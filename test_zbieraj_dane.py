@@ -84351,6 +84351,28 @@ class MetaleCochilcoUklad20261120(unittest.TestCase):
         self.assertEqual(zd.parse_mt_co(_b64_v339.b64decode(_MT_CO_V339_B64)),
                          {'lme': 233025, 'comex': 711610, 'shfe': 58744, 'razem': 1003379, 'asof': '2026-10-09'})
 
+    def test_raport_27_listopada_ma_naglowek_w_trzech_wierszach(self):
+        tx = [
+            'Reporte al viernes 27 de noviembre de 2026',
+            'INVENTARIOS POR BOLSA DE METALES',
+            'tekst z sąsiedniej kolumny',
+            'Stock Cambio Cambio Cambio',
+            'Bolsa',
+            'actual, t semanal, t semanal anual',
+            'tekst z sąsiedniej kolumny',
+            'LME · Londres 338.325 +6.300 +1,9% +115,3%',
+            'COMEX · EE.UU. 731.858 +1.425 +0,2% +93,2%',
+            'tekst z sąsiedniej kolumny',
+            'SHFE · Shanghái 35.477 +4.631 +15,0% 67,9%',
+            'TOTAL 1.105.660 +12.356 +1,1% +71,0%',
+        ]
+        with mock.patch.object(zd, 'mt_pdf_tekst', return_value=tx):
+            self.assertEqual(zd.parse_mt_co(b''), {'lme': 338325, 'comex': 731858, 'shfe': 35477, 'razem': 1105660, 'asof': '2026-11-27'})
+        for zla_linia in ('actual, lb semanal, t semanal anual', 'actual, t semanal, t semanal'):
+            with self.subTest(zla_linia=zla_linia), mock.patch.object(zd, 'mt_pdf_tekst', return_value=tx[:5] + [zla_linia] + tx[6:]):
+                with self.assertRaisesRegex(ValueError, 'brak wiersza tabeli'):
+                    zd.parse_mt_co(b'')
+
     def test_nowa_tabela_wymaga_tytulu_jednostki_i_kolumn(self):
         tx = zd.mt_pdf_tekst(self.PDF)
         for przed, po in [('INVENTARIOS POR BOLSA DE METALES', 'OTRA TABLA'), ('Stock TM', 'Stock lb'),
@@ -84375,7 +84397,7 @@ class MetaleCochilcoUklad20261120(unittest.TestCase):
                 zd.parse_mt_co(self.PDF)
 
     def test_zwykle_ponowienie_po_szesc_godzinach_i_url_po_sukcesie(self):
-        state = {'asof': '2026-10-16', 'at': '2026-10-22T18:16:38+00:00', 'try': '2026-11-23T05:34:54+00:00', 'parser': 1,
+        state = {'asof': '2026-10-16', 'at': '2026-10-22T18:16:38+00:00', 'try': '2026-11-23T05:34:54+00:00', 'parser': zd.MT_CO_PARSER,
                  'url': self.OLD_URL, 'err': 'co: raport o miedzi: brak wiersza tabeli zapasów (comex, lme, razem, shfe)'}
         self.assertFalse(zd.mt_due('co', state, datetime.datetime(2026, 11, 23, 11, 34, 53, tzinfo=datetime.timezone.utc)))
         self.assertTrue(zd.mt_due('co', state, datetime.datetime(2026, 11, 23, 11, 34, 54, tzinfo=datetime.timezone.utc)))
@@ -84393,12 +84415,13 @@ class MetaleCochilcoUklad20261120(unittest.TestCase):
         self.assertIsNone(zd._mt_pobierz_co(ctx, state), 'po sukcesie ten sam PDF nie jest pobierany ponownie')
         self.assertEqual(log, [zd.MT_CO_URL, self.URL, zd.MT_CO_URL, self.URL, zd.MT_CO_URL])
 
-    def test_wznowienie_obejmuje_tylko_znany_blad_bez_wersji(self):
+    def test_wznowienie_obejmuje_tylko_znany_blad_w_starszym_parserze(self):
         now = datetime.datetime(2026, 11, 23, 10, 45, tzinfo=datetime.timezone.utc)
         z = {'asof': '2026-10-16', 'at': '2026-10-22T18:16:38+00:00', 'try': now.isoformat(),
              'err': 'co: raport o miedzi: brak wiersza tabeli zapasów (comex, lme, razem, shfe)'}
         self.assertTrue(zd.mt_due('co', z, now))
-        for zmiana in ({'parser': 1}, {'err': 'co: HTTP 429'}, {'err': 'co: raport o miedzi: suma giełd ≠ razem'},
+        self.assertTrue(zd.mt_due('co', dict(z, parser=1), now))
+        for zmiana in ({'parser': zd.MT_CO_PARSER}, {'err': 'co: HTTP 429'}, {'err': 'co: raport o miedzi: suma giełd ≠ razem'},
                        {'err': 'co: raport o miedzi: brak wiersza tabeli zapasów (comex)'}):
             with self.subTest(zmiana=zmiana):
                 self.assertFalse(zd.mt_due('co', dict(z, **zmiana), now))
@@ -84430,7 +84453,7 @@ class MetaleCochilcoUklad20261120(unittest.TestCase):
                 self.assertIs(bad['ok']['cu'], False)
                 self.assertEqual(bad['cu'], prev['cu'])
                 self.assertEqual(bad['part_at']['cu'], prev['part_at']['cu'])
-                self.assertEqual((bad['st']['co']['parser'], bad['st']['co']['url']), (1, self.OLD_URL))
+                self.assertEqual((bad['st']['co']['parser'], bad['st']['co']['url']), (zd.MT_CO_PARSER, self.OLD_URL))
                 again = zd.build_metale(bad, now=now + datetime.timedelta(minutes=10), fetch=fetch)
                 self.assertEqual(len(log), 2, 'po błędzie nie ma dodatkowej serii prób')
                 self.assertEqual(again['cu'], prev['cu'])
@@ -84440,7 +84463,7 @@ class MetaleCochilcoUklad20261120(unittest.TestCase):
         self.assertEqual(recovered['cu']['d'][-1], ['2026-11-20', 332025, 730433, 30846, 1093304])
         self.assertEqual(recovered['cu']['d'][0], prev['cu']['d'][0], 'historia pozostaje')
         self.assertEqual(recovered['part_at']['cu'], now.isoformat())
-        self.assertEqual(recovered['st']['co']['parser'], 1)
+        self.assertEqual(recovered['st']['co']['parser'], zd.MT_CO_PARSER)
         self.assertNotIn('cu', recovered['err'])
         self.assertNotIn('err', recovered['st']['co'])
 

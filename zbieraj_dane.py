@@ -30299,6 +30299,8 @@ MT_KX_URL = 'https://www.shfe.com.cn/data/tradedata/future/dailydata/kx{d}.dat'
 MT_SD_URL = 'https://www.shfe.com.cn/data/tradedata/future/stockdata/dailystock_{d}/ZH/all.html'
 MT_SW_URL = 'https://www.shfe.com.cn/data/tradedata/future/stockdata/weeklystock_{d}/ZH/all.html'
 MT_CO_URL = 'https://www.cochilco.cl/web/informe-semanal-del-cobre/'
+MT_CO_PARSER = 2   # wersja rozpoznawania tabeli zapasów, do pojedynczego wznowienia
+MT_CO_RETRY_ERR = 'co: raport o miedzi: brak wiersza tabeli zapasów (comex, lme, razem, shfe)'
 MT_CO_PDF = re.compile(r'href="(https://www\.cochilco\.cl/web/download/\d+/\d{4}/\d+/informe-del-mercado-internacional-del-cobre[\w-]*\.pdf)"')
 MT_LIMIT_S = {'wm': 20, 'wmh': 20, 'kx': 25, 'sd': 25, 'sw': 30, 'co': 45}     # s — limit jednego zapytania (sondy 10.10.2026: 0,1–1,5 s; 2–4 s; 2,2 s; 3,9 s; 3,6–7,4 s)
 MT_ZAPYTANIA = {'wm': 1, 'kx': 2, 'sd': 2, 'sw': 2, 'co': 2}                 # typowo najwięcej zapytań źródła w przebiegu (start tylko, gdy się zmieszczą)
@@ -30603,7 +30605,7 @@ def mt_pdf_tekst(dane):
 def parse_mt_co(dane):
     """Tygodniowy raport o miedzi (PDF) → {'asof': dzień raportu, 'lme', 'comex', 'shfe', 'razem'} (t). Dzień z nagłówka „Reporte al <dzień
     tygodnia> DD de <miesiąc> de RRRR”; wiersze tabeli zapasów „BML-Londres / COMEX-EE.UU / SHFE-Shanghai / TOTAL GLOBAL” (liczby z kropką
-    tysięcy). Rozpoznaje także tabelę „INVENTARIOS POR BOLSA DE METALES” z kolumną „Stock TM” i etykietami
+    tysięcy). Rozpoznaje także tabelę „INVENTARIOS POR BOLSA DE METALES” z kolumną „Stock TM” lub „Stock actual, t” i etykietami
     „LME · Londres / COMEX · EE.UU. / SHFE · Shanghái / TOTAL”. Brak dnia, wiersza albo suma ≠ razem (± 3 t) = ValueError."""
     tx = mt_pdf_tekst(dane)
     asof = None
@@ -30622,16 +30624,19 @@ def parse_mt_co(dane):
         if m and K[m.group(1)] not in out:
             out[K[m.group(1)]] = int(m.group(2).replace('.', ''))
     if not out:
-        # Cochilco 20.11.2026: nowe etykiety; Stock TM = ten sam zapas w tonach.
-        # W tym PDF glif minus w zmianach nie trafia do tekstu. Stan odczytujemy
-        # z osobnej kolumny po ścisłym rozpoznaniu tytułu, jednostki i 5 kolumn.
+        # Nagłówek pięciu kolumn w tonach jest zwarty w PDF 20.11, a w PDF 27.11
+        # ekstraktor czyta go w trzech wierszach. Nie odczytujemy zmian: glif
+        # minus w tych PDF może zniknąć z tekstu, a stan ma osobną kolumnę.
         nowy_klucz = {'LME · Londres': 'lme', 'COMEX · EE.UU.': 'comex', 'SHFE · Shanghái': 'shfe', 'TOTAL': 'razem'}
-        tytul, tabela = False, False
-        for w in tx:
-            w = ' '.join(w.split())
+        tytul, tabela = None, False
+        linie = [' '.join(w.split()) for w in tx]
+        naglowek = 'Bolsa Stock TM Var. sem. TM Var. sem. % Var. anual %'
+        naglowek_trzy = ['Stock Cambio Cambio Cambio', 'Bolsa', 'actual, t semanal, t semanal anual']
+        for i, w in enumerate(linie):
             if w == 'INVENTARIOS POR BOLSA DE METALES':
-                tytul = True
-            elif tytul and w == 'Bolsa Stock TM Var. sem. TM Var. sem. % Var. anual %':
+                tytul, tabela = i, False
+            elif tytul is not None and (w == naglowek or (
+                    3 <= i - tytul <= 12 and linie[i - 2:i + 1] == naglowek_trzy)):
                 tabela = True
             elif tabela:
                 m = re.fullmatch(r'(LME · Londres|COMEX · EE\.UU\.|SHFE · Shanghái|TOTAL) '
@@ -30712,7 +30717,7 @@ def mt_due(src, z, now):
     """Czy pobrać źródło w tym przebiegu: pierwsze pobranie — co godzinę do skutku; spodziewany dzień jeszcze nie przyszedł — w oknie co
     MT_CZESTO min, po oknie co MT_ZALEGLE min; dane aktualne — co MT_RZADKO min (i nie częściej niż co godzinę po próbie)."""
     # Jedna próba po naprawie rozpoznanego układu PDF; nie obejmuje błędów dostawcy.
-    if src == 'co' and z.get('parser') is None and z.get('err') == 'co: raport o miedzi: brak wiersza tabeli zapasów (comex, lme, razem, shfe)':
+    if src == 'co' and z.get('parser') in (None, 1) and z.get('err') == MT_CO_RETRY_ERR:
         return True
     at, tr = _su_min(now, z.get('at')), _su_min(now, z.get('try'))
     if at == float('inf'):
@@ -31016,7 +31021,7 @@ def build_metale(prev=None, now=None, fetch=None, budzet_s=None, run_t0=None, fx
         prev_try, prev_asof = z.get('try'), z.get('asof')
         z['try'] = now_iso
         if src == 'co':
-            z['parser'] = 1   # tylko rzeczywista próba; także błąd wraca potem do zwykłego harmonogramu
+            z['parser'] = MT_CO_PARSER   # tylko rzeczywista próba; także błąd wraca potem do zwykłego harmonogramu
         proby[part] += 1
         try:
             if src == 'wm':

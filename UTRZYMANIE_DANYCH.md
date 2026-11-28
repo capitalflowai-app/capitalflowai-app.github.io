@@ -90,3 +90,8 @@ Nie wyłączaj testów ani kontroli dla obejścia błędu. Zmianę wyglądu, now
 - Zbiór dziennych cen uwzględnia 15 min od zamknięcia również w skróconej sesji. ETF-y USA liczą spodziewany dzień i brakujące sesje z kalendarzem NYSE; rytm publikacji dostawcy i progi pozostają takie jak dotąd. Źródło definicji danych ETF https://sosovalue.com/developer/docs/reference/etf-summary-history .
 - GLOBAL startuje od DZIŚ. Czytelnik może wybrać dowolny okres także w trakcie wczytywania. Brak dziennych notowań oznacza brak liczby i brak daty dziennej, więc wybór nie przeskakuje na miesiąc.
 - Odbiór po publikacji obejmuje znacznik wydania, porównanie `data/meta.json` z datami obserwacji i sprawdzenie przycisków w uruchomionej stronie. Po zmianie kalendarza utrzymać zgodność list świąt w zbieraczu i kontroli. Bieżące ostrzeżenia dostawców pozostają w kontroli automatycznej.
+
+## Raport zapasów miedzi Cochilco — 28.11.2026
+
+- PDF za tydzień do 27.11 rozdziela nagłówek „Stock actual, t” na trzy wiersze. Zbieracz rozpoznaje układ pod tym samym tytułem tabeli oraz dotychczasowe układy. Zachowuje kontrolę kompletności, jednostki i sumy. Wynik raportu 27.11 to 338 325 t LME, 731 858 t COMEX i 35 477 t SHFE, razem 1 105 660 t. LME i SHFE mają odczyt 27.11, COMEX 25.11. Źródło https://www.cochilco.cl/web/informe-semanal-del-cobre/ .
+- Pojedyncze wznowienie obejmuje znany błąd starego parsera 1 i stanu bez wersji. Budżet czasu i zwykłe odstępy między próbami obowiązują po wznowieniu. Oryginalny PDF i poprzedni publiczny plik odtworzyły odzyskanie z zachowaniem historii. Po publikacji sprawdzić `cu.asof=2026-11-27`, ostatni wiersz, `st.co.parser=2` i osobny czas odczytu `part_at.cu`.
