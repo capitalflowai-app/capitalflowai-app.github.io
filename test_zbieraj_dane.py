@@ -31767,7 +31767,7 @@ class SurowceV295(unittest.TestCase):
                          'API do 29.09 + strona dzienna 6.10 (T+1, wstępnie)')
         self.assertEqual(C['wti']['q'], [['2026-09-25', 'skok', 'niepotw']])
         self.assertEqual((C['ttf']['x'], C['ttf']['d'][-2:]), (['wyl'], [['2026-10-06', 75.691], ['2026-10-07', None]]))
-        self.assertEqual(C['gold']['live'], {'v': 4171.35, 'at': '2026-10-07T15:40:00+00:00', 'z': 'td'})
+        self.assertEqual(C['gold']['live'], {'v': 4171.35, 'at': '2026-10-07T15:40:00+00:00', 'z': 'td', 'at_zrodla': True})
         self.assertEqual((C['gold']['d'][-1], C['gold']['x']), (['2026-10-06', round(381.025846 / 0.09167208, 2)], ['wyl']))
         self.assertEqual((C['silver']['x'], C['silver']['d'][-1]), (['kontr'], ['2026-10-06', 64.11]))
         self.assertEqual((C['copper']['d'], C['uran']['d'], C['uran']['x']), ([['2026-10-06', 14627.0]], [['2026-10-06', 89.62]], ['wyl', 'fund']))
@@ -31846,6 +31846,53 @@ class SurowceV295(unittest.TestCase):
         self.assertEqual(zm & {'eia', 'eia_t', 'td', 'fmp'}, set()); self.assertIn('eia_dz', zm)
         self.assertTrue(any('brak EIA_KEY' in n and 'brak FMP_KEY' in n for n in zd.META['notes']))
         self.assertEqual(out['ceny']['wti']['d'], [['2026-10-06', 96.24]], 'bez klucza — tylko strona dzienna (bez zer w miejscu braków)')
+
+    def test_sprott_kontrola_zlota_w_dniu_trustu(self):
+        d = '2026-11-27'
+        rows = [dict(x, dateTimeStamp=d + 'T00:00:00Z') for x in self.SPROTT[:2]]
+        vals = {'gold': 3653.53, 'silver': 43.76}
+        lv = {'v': 3654.67, 'at': d + 'T21:56:00+00:00', 'z': 'td'}
+        H = {'gold': {'2026-11-25': 3466.35}, 'silver': {d: 43.702}, 'gold_fut': {d: 3668.5}}
+        z = {'td': {'live': lv}}
+        ctx = {'st': z, 'H': {'d': H}}
+        zd._su_sprott_kontrola(ctx, rows, d, vals)
+
+        self.assertIs(zd.parse_td_quote({'close': lv['v']})['at_zrodla'], False)
+        with self.assertRaisesRegex(RuntimeError, 'gold z listy'):
+            z['td']['live'] = dict(lv, at_zrodla=False)
+            zd._su_sprott_kontrola(ctx, rows, d, vals)
+        z['td']['live'] = dict(lv, at_zrodla=True)
+        H['gold_fut'].clear()
+        zd._su_sprott_kontrola(ctx, rows, d, vals)
+
+        for other in (lv, dict(lv, at='2026-11-26T21:56:00+00:00', at_zrodla=True),
+                      dict(lv, v=4500, at_zrodla=True)):
+            with self.subTest(other=other), self.assertRaisesRegex(RuntimeError, 'gold z listy'):
+                z['td']['live'] = other
+                zd._su_sprott_kontrola(ctx, rows, d, vals)
+        z['td']['live'] = dict(lv, at_zrodla=True)
+        H['gold'][d] = 3450
+        with self.assertRaisesRegex(RuntimeError, 'wobec 3450'):
+            zd._su_sprott_kontrola(ctx, rows, d, vals)
+
+    def test_sprott_cena_utrzymuje_wlasny_dzien_zrodla(self):
+        j = [dict(x) for x in self.SPROTT[:6]]
+        j[4]['dateTimeStamp'] = '2026-11-27T00:00:00Z'
+        j[5]['dateTimeStamp'] = '2026-11-26T00:00:00Z'
+        ctx = {'H': {'d': {}}, 'bledy': [], 'uwagi': []}
+        with mock.patch.object(zd, '_su_get', return_value=json.dumps(j).encode()):
+            self.assertEqual(zd._su_sprott(ctx), '2026-11-27')
+        self.assertEqual(ctx['H']['d']['uran'], {'2026-11-27': 89.62})
+        self.assertEqual(ctx['H']['d']['copper'], {'2026-11-26': 14627.0})
+
+    def test_sprott_ponawia_stary_blad_kontroli_raz(self):
+        now = datetime.datetime(2026, 11, 29, 19, tzinfo=datetime.timezone.utc)
+        err = 'sprott: gold z listy 3653.53 wobec 3466.35 (2026-11-25) — zmiana kolejności listy? odpowiedź odrzucona'
+        z = {'asof': '2026-11-26', 'at': '2026-11-27T19:51:35+00:00', 'try': now.isoformat(), 'err': err}
+        self.assertTrue(zd._su_due('sprott', z, now, {}))
+        self.assertFalse(zd._su_due('sprott', dict(z, err='sprott: HTTP 429'), now, {}))
+        self.assertFalse(zd._su_due('sprott', dict(z, kontrola=zd.SU_SPROTT_KONTROLA), now, {}))
+        self.assertNotIn('kontrola', z)
 
     def test_sprott_skok_odrzucony(self):
         hist = {'d': {'uran': [['2026-10-05', 60.0]], 'copper': [['2026-10-05', 14500.0]]}}
@@ -32049,7 +32096,7 @@ class SurowceV295(unittest.TestCase):
         # archiwum funduszu (seria dzienna złota) z błędem przy pierwszym przebiegu: notowanie z Twelve Data (zużyty kredyt) zostaje w stanie źródła
         out, h, zm, _ = self.build(fail=('spdrgoldshares',))
         self.assertIn('td', zm); self.assertNotIn('gold', out['ceny'])
-        lv = {'v': 4171.35, 'at': '2026-10-07T15:40:00+00:00', 'z': 'td'}
+        lv = {'v': 4171.35, 'at': '2026-10-07T15:40:00+00:00', 'z': 'td', 'at_zrodla': True}
         self.assertEqual(out['st']['td']['live'], lv)
         keys = {k: v for k, v in self.keys().items() if k != 'TWELVEDATA_KEY'}   # następny przebieg bez notowania — odtworzenie ze stanu źródła
         out2, _, zm2, calls2 = self.build(out, h, now=self.NOW + datetime.timedelta(minutes=61), keys=keys)

@@ -11924,6 +11924,8 @@ SU_EIA_DZ_URL = 'https://www.eia.gov/todayinenergy/prices.php'
 SU_ACER_URL = 'https://aegis.acer.europa.eu/terminal/price_assessments/historical_data'
 SU_GLD_URL = 'https://api.spdrgoldshares.com/api/v1/historical-archive?product=gld&exchange=NYSE&lang=en'
 SU_SPROTT_URL = 'https://sprott.com/api/FinancialData/v1/BullionCalculatorData'
+SU_SPROTT_KONTROLA = 1
+SU_SPROTT_ERR_STARE = re.compile(r'^sprott: gold z listy [\d.]+ wobec [\d.]+ \(\d{4}-\d{2}-\d{2}\) — zmiana kolejności listy\? odpowiedź odrzucona$')
 SU_TD_URL = TD + '/quote?symbol=XAU/USD&apikey={key}'
 SU_WPSR_URL = 'https://ir.eia.gov/wpsr/table1.csv'
 SU_WNGSR_URL = 'https://ir.eia.gov/ngs/wngsr.json'
@@ -12101,6 +12103,9 @@ def _su_due(src, z, now, S):
     if src == 'fmp':      # raz na dobę po zamknięciu (22:30 UTC, dni robocze) — 3 zapytania z planu 250 na dobę
         return _su_termin(now, z, ((22, 30),), range(5), ponow=120)
     if src == 'sprott':
+        # Tylko stary błąd porównania złota i tylko raz po naprawie.
+        if z.get('kontrola') is None and SU_SPROTT_ERR_STARE.fullmatch(str(z.get('err') or '')):
+            return True
         return at >= 360 and tr >= 60
     if src in ('wpsr', 'wngsr'):   # pliki raportów tygodniowych: ropa w środę, gaz w czwartek (dzień później w tygodniu ze świętem) od 10:35
         # czasu Nowego Jorku (14:35 UTC latem, 15:35 UTC zimą — v325, zb07-05)
@@ -12355,15 +12360,16 @@ def parse_gld_archive(data):
 
 
 def parse_td_quote(j):
-    """Twelve Data /quote XAU/USD → {'v', 'at', 'z': 'td'}; komunikat błędu dostawcy (np. limit, plan) = wyjątek."""
+    """Twelve Data /quote XAU/USD → cena, czas i flaga jego pochodzenia. Błąd dostawcy (np. limit, plan) = wyjątek."""
     if not isinstance(j, dict) or j.get('status') == 'error' or (j.get('code') not in (None, 200)):
         raise RuntimeError(str((j or {}).get('message') if isinstance(j, dict) else 'nieznany kształt odpowiedzi')[:140])
     v = _num(j.get('close'))
     if not (_isnum(v) and 100 < v < 100000):
         raise RuntimeError('brak ceny')
     ts = _num(j.get('last_quote_at') if j.get('last_quote_at') is not None else j.get('timestamp'))
-    at = (datetime.datetime.fromtimestamp(int(ts), datetime.timezone.utc).isoformat() if _isnum(ts) and ts > 0 else NOW)
-    return {'v': round(v, 2), 'at': at, 'z': 'td'}
+    at_zrodla = _isnum(ts) and ts > 0
+    at = datetime.datetime.fromtimestamp(int(ts), datetime.timezone.utc).isoformat() if at_zrodla else NOW
+    return {'v': round(v, 2), 'at': at, 'z': 'td', 'at_zrodla': at_zrodla}
 
 
 def parse_sprott(j):
@@ -12944,22 +12950,44 @@ def _su_fmp(ctx):
     return asof
 
 
-def _su_sprott(ctx):
-    day, vals, kon = parse_sprott(_su_json(_su_get(ctx, 'sprott', SU_SPROTT_URL)))
-    od = (datetime.date.fromisoformat(day) - datetime.timedelta(days=7)).isoformat()
-    for cid, tol in (('gold', 0.05), ('silver', 0.10)):   # kolejność listy: złoto i srebro z trustów wobec własnych serii (te same dni ±7)
-        ref = _su_last(sorted((d, x) for d, x in (ctx['H']['d'].get(cid) or {}).items() if od <= d <= day))
+def _su_sprott_kontrola(ctx, j, day, kon):
+    # Preferuj odczyt na datę danego trustu. Starsza seria zostaje zapasem.
+    H = ctx['H']['d']
+    st = _dict(ctx.get('st'))
+    lv = _dict(_dict(st.get('td')).get('live'))
+    ts, spot = _ix_dt(lv.get('at')), lv.get('v')
+    for cid, i, tol in (('gold', 0, 0.05), ('silver', 1, 0.10)):
+        data = _d(j[i].get('dateTimeStamp'))
+        d = (data or _d(day)).isoformat()
+        od = (_d(d) - datetime.timedelta(days=7)).isoformat()
+        ref = _su_last(sorted((a, x) for a, x in (H.get(cid) or {}).items() if od <= a <= d))
+        if (cid == 'gold' and data and (not ref or ref[0] != d) and lv.get('z') == 'td'
+                and ts is not None and ts.astimezone(datetime.timezone.utc).date() == data and _isnum(spot) and spot > 0):
+            # Dawny zapis nie oznaczał czasu zastępczego. Wtedy potrzebne jest również
+            # niezależne potwierdzenie z tej samej daty. Kontrakt służy tu tylko do kontroli.
+            fut = (H.get('gold_fut') or {}).get(d)
+            legacy = ('at_zrodla' not in lv and _isnum(fut) and fut > 0
+                      and abs(spot / fut - 1) <= tol and abs(kon[cid] / fut - 1) <= tol)
+            if lv.get('at_zrodla') is True or legacy:
+                ref = (d, spot)
         if ref and abs(kon[cid] / ref[1] - 1) > tol:
             raise RuntimeError(f'{cid} z listy {kon[cid]:.2f} wobec {ref[1]} ({ref[0]}) — zmiana kolejności listy? odpowiedź odrzucona')
-    for cid, v in vals.items():
+
+
+def _su_sprott(ctx):
+    j = _su_json(_su_get(ctx, 'sprott', SU_SPROTT_URL))
+    day, vals, kon = parse_sprott(j)
+    _su_sprott_kontrola(ctx, j, day, kon)
+    for cid, i in (('uran', 4), ('copper', 5)):
+        v, d = vals[cid], str(j[i]['dateTimeStamp'])[:10]
         tgt = ctx['H']['d'].setdefault(cid, {})
-        p = _su_last(sorted((d, x) for d, x in tgt.items() if d < day))
+        p = _su_last(sorted((a, x) for a, x in tgt.items() if a < d))
         if p and abs(v / p[1] - 1) > SU_SKOK:
-            if (datetime.date.fromisoformat(day) - datetime.date.fromisoformat(p[0])).days <= SU_SKOK_DNI:
+            if (datetime.date.fromisoformat(d) - datetime.date.fromisoformat(p[0])).days <= SU_SKOK_DNI:
                 ctx['bledy'].append(f'sprott {cid}: {p[1]} → {v} ({(v / p[1] - 1) * 100:+.0f}%) — punkt odrzucony (zmiana kolejności listy?)'); continue
-            ctx['uwagi'].append(f'sprott {cid}: {p[1]} ({p[0]}) → {v} ({day}, {(v / p[1] - 1) * 100:+.0f}%) — punkt odniesienia starszy niż '
+            ctx['uwagi'].append(f'sprott {cid}: {p[1]} ({p[0]}) → {v} ({d}, {(v / p[1] - 1) * 100:+.0f}%) — punkt odniesienia starszy niż '
                                 f'{SU_SKOK_DNI} dni (przerwa źródła): przyjęte bez sprawdzenia skoku (kolejność listy sprawdzona złotem i srebrem)')
-        tgt[day] = v
+        tgt[d] = v
     return day
 
 
@@ -13788,11 +13816,7 @@ def _su_fu_sprott(ctx):
     j = _su_json(_su_raw(ctx, 'sprott_t', SU_SPROTT_URL))
     day, _vals, kon = parse_sprott(j)
     if 'sprott' not in (ctx.get('udane') or ()):
-        od = (datetime.date.fromisoformat(day) - datetime.timedelta(days=7)).isoformat()
-        for cid, tol in (('gold', 0.05), ('silver', 0.10)):
-            ref = _su_last(sorted((d, x) for d, x in (ctx['H']['d'].get(cid) or {}).items() if od <= d <= day))
-            if ref and abs(kon[cid] / ref[1] - 1) > tol:
-                raise RuntimeError(f'{cid} z listy {kon[cid]:.2f} wobec {ref[1]} ({ref[0]}) — zmiana kolejności listy? odpowiedź odrzucona')
+        _su_sprott_kontrola(ctx, j, day, kon)
     il = parse_sprott_ilosci(j)
     jedn = {fid: qu for fid, _m, _u, _z, qu in SU_FU}
     q, asof = {}, ''
@@ -14144,6 +14168,8 @@ def build_surowce(prev=None, prev_hist=None, keys=None, now=None, fetch=None, bu
             pominiete.append(f'{src} (budżet czasu)'); continue
         nb = len(ctx['bledy'])
         z['try'] = now_iso
+        if src == 'sprott':
+            z['kontrola'] = SU_SPROTT_KONTROLA   # dopiero po bramkach i rezerwacji budżetu
         try:
             asof = SU_POBIERZ[src](ctx)
         except Exception as e:
