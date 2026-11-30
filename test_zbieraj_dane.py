@@ -31858,11 +31858,11 @@ class SurowceV295(unittest.TestCase):
         zd._su_sprott_kontrola(ctx, rows, d, vals)
 
         self.assertIs(zd.parse_td_quote({'close': lv['v']})['at_zrodla'], False)
+        H['gold_fut'].clear()
         with self.assertRaisesRegex(RuntimeError, 'gold z listy'):
             z['td']['live'] = dict(lv, at_zrodla=False)
             zd._su_sprott_kontrola(ctx, rows, d, vals)
         z['td']['live'] = dict(lv, at_zrodla=True)
-        H['gold_fut'].clear()
         zd._su_sprott_kontrola(ctx, rows, d, vals)
 
         for other in (lv, dict(lv, at='2026-11-26T21:56:00+00:00', at_zrodla=True),
@@ -31874,6 +31874,29 @@ class SurowceV295(unittest.TestCase):
         H['gold'][d] = 3450
         with self.assertRaisesRegex(RuntimeError, 'wobec 3450'):
             zd._su_sprott_kontrola(ctx, rows, d, vals)
+
+    def test_sprott_zamykanie_kontraktu_po_zmianie_dnia_spot(self):
+        d = '2026-11-27'
+        rows = [dict(x, dateTimeStamp=d + 'T00:00:00Z') for x in self.SPROTT[:2]]
+        kon = {'gold': 3653.53, 'silver': 43.76}
+        H = {'gold': {'2026-11-25': 3466.35}, 'silver': {d: 43.702}, 'gold_fut': {d: 3668.5}}
+        lv = {'v': 3664.75, 'at': '2026-11-30T07:25:00+00:00', 'z': 'td', 'at_zrodla': True}
+        z = {'td': {'live': lv}}
+        ctx = {'st': z, 'H': {'d': H}}
+        zd._su_sprott_kontrola(ctx, rows, d, kon)
+        self.assertEqual(H['gold'], {'2026-11-25': 3466.35}, 'kontrakt służy wyłącznie do kontroli')
+        H['gold_fut'][d] = 4000
+        with self.assertRaisesRegex(RuntimeError, 'wobec 4000'):
+            zd._su_sprott_kontrola(ctx, rows, d, kon)
+        H['gold_fut'] = {'2026-11-30': 3668.5}
+        with self.assertRaisesRegex(RuntimeError, 'wobec 3466.35'):
+            zd._su_sprott_kontrola(ctx, rows, d, kon)
+        H['gold_fut'] = {d: 3668.5}
+        z['td']['live'] = dict(lv, at=d + 'T21:56:00+00:00', v=3450)
+        with self.assertRaisesRegex(RuntimeError, 'wobec 3450'):
+            zd._su_sprott_kontrola(ctx, rows, d, kon)
+        z['td']['live']['at_zrodla'] = False
+        zd._su_sprott_kontrola(ctx, rows, d, kon)
 
     def test_sprott_cena_utrzymuje_wlasny_dzien_zrodla(self):
         j = [dict(x) for x in self.SPROTT[:6]]
@@ -31890,7 +31913,8 @@ class SurowceV295(unittest.TestCase):
         err = 'sprott: gold z listy 3653.53 wobec 3466.35 (2026-11-25) — zmiana kolejności listy? odpowiedź odrzucona'
         z = {'asof': '2026-11-26', 'at': '2026-11-27T19:51:35+00:00', 'try': now.isoformat(), 'err': err}
         self.assertTrue(zd._su_due('sprott', z, now, {}))
-        self.assertFalse(zd._su_due('sprott', dict(z, err='sprott: HTTP 429'), now, {}))
+        self.assertTrue(zd._su_due('sprott', dict(z, kontrola=1), now, {}))
+        self.assertFalse(zd._su_due('sprott', dict(z, kontrola=1, err='sprott: HTTP 429'), now, {}))
         self.assertFalse(zd._su_due('sprott', dict(z, kontrola=zd.SU_SPROTT_KONTROLA), now, {}))
         self.assertNotIn('kontrola', z)
 

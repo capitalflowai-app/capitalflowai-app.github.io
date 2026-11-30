@@ -11924,7 +11924,7 @@ SU_EIA_DZ_URL = 'https://www.eia.gov/todayinenergy/prices.php'
 SU_ACER_URL = 'https://aegis.acer.europa.eu/terminal/price_assessments/historical_data'
 SU_GLD_URL = 'https://api.spdrgoldshares.com/api/v1/historical-archive?product=gld&exchange=NYSE&lang=en'
 SU_SPROTT_URL = 'https://sprott.com/api/FinancialData/v1/BullionCalculatorData'
-SU_SPROTT_KONTROLA = 1
+SU_SPROTT_KONTROLA = 2
 SU_SPROTT_ERR_STARE = re.compile(r'^sprott: gold z listy [\d.]+ wobec [\d.]+ \(\d{4}-\d{2}-\d{2}\) — zmiana kolejności listy\? odpowiedź odrzucona$')
 SU_TD_URL = TD + '/quote?symbol=XAU/USD&apikey={key}'
 SU_WPSR_URL = 'https://ir.eia.gov/wpsr/table1.csv'
@@ -12103,8 +12103,8 @@ def _su_due(src, z, now, S):
     if src == 'fmp':      # raz na dobę po zamknięciu (22:30 UTC, dni robocze) — 3 zapytania z planu 250 na dobę
         return _su_termin(now, z, ((22, 30),), range(5), ponow=120)
     if src == 'sprott':
-        # Tylko stary błąd porównania złota i tylko raz po naprawie.
-        if z.get('kontrola') is None and SU_SPROTT_ERR_STARE.fullmatch(str(z.get('err') or '')):
+        # Jedna próba po zmianie kontroli, tylko dla rozpoznanego błędu porównania złota.
+        if z.get('kontrola') in (None, 1) and SU_SPROTT_ERR_STARE.fullmatch(str(z.get('err') or '')):
             return True
         return at >= 360 and tr >= 60
     if src in ('wpsr', 'wngsr'):   # pliki raportów tygodniowych: ropa w środę, gaz w czwartek (dzień później w tygodniu ze świętem) od 10:35
@@ -12961,15 +12961,20 @@ def _su_sprott_kontrola(ctx, j, day, kon):
         d = (data or _d(day)).isoformat()
         od = (_d(d) - datetime.timedelta(days=7)).isoformat()
         ref = _su_last(sorted((a, x) for a, x in (H.get(cid) or {}).items() if od <= a <= d))
-        if (cid == 'gold' and data and (not ref or ref[0] != d) and lv.get('z') == 'td'
-                and ts is not None and ts.astimezone(datetime.timezone.utc).date() == data and _isnum(spot) and spot > 0):
-            # Dawny zapis nie oznaczał czasu zastępczego. Wtedy potrzebne jest również
-            # niezależne potwierdzenie z tej samej daty. Kontrakt służy tu tylko do kontroli.
+        if cid == 'gold' and data and (not ref or ref[0] != d):
+            # Zamknięcie kontraktu z dnia trustu służy do kontroli kolejności listy.
+            # Pozostaje dostępne, gdy notowanie spot zostało zastąpione kursem z kolejnego dnia.
             fut = (H.get('gold_fut') or {}).get(d)
-            legacy = ('at_zrodla' not in lv and _isnum(fut) and fut > 0
-                      and abs(spot / fut - 1) <= tol and abs(kon[cid] / fut - 1) <= tol)
-            if lv.get('at_zrodla') is True or legacy:
-                ref = (d, spot)
+            fut_ok = _isnum(fut) and fut > 0
+            if fut_ok:
+                ref = (d, fut)
+            if (lv.get('z') == 'td' and ts is not None and ts.astimezone(datetime.timezone.utc).date() == data
+                    and _isnum(spot) and spot > 0):
+                # Starszy zapis spot bez flagi wymaga potwierdzenia kontraktem z tego dnia.
+                legacy = ('at_zrodla' not in lv and fut_ok
+                          and abs(spot / fut - 1) <= tol and abs(kon[cid] / fut - 1) <= tol)
+                if lv.get('at_zrodla') is True or legacy:
+                    ref = (d, spot)
         if ref and abs(kon[cid] / ref[1] - 1) > tol:
             raise RuntimeError(f'{cid} z listy {kon[cid]:.2f} wobec {ref[1]} ({ref[0]}) — zmiana kolejności listy? odpowiedź odrzucona')
 
