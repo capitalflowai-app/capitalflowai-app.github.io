@@ -81544,6 +81544,24 @@ def _v475_rsc(modele, fragment=0):
     return ('<html>' + ''.join('<script>self.__next_f.push(' + json.dumps([1, c], separators=(',', ':')) + ')</script>' for c in czesci) + '</html>').encode()
 
 
+def _v475_rsc_sekcje(ticker, dzien, aum):
+    def element(tag, children, **props):
+        return ['$', tag, None, dict(props, children=children)]
+
+    r = _V475_BW_RSC[ticker]
+    return {
+        '7e': element('$L7d', None, ticker=ticker, sections=[
+            {'title': 'Holdings', 'id': 'sekcja-1'},
+            {'title': 'Product Details', 'id': 'sekcja-2'},
+        ]),
+        '8a': element('section', element('$L93', None, holdings=copy.deepcopy(r['holdings'])), id='sekcja-1'),
+        '8d': element('section', [
+            element('p', ['Data as of: ', dzien]),
+            element('ul', [element('li', [element('span', ['AUM', None]), element('span', aum)])]),
+        ], id='sekcja-2'),
+    }
+
+
 class EtfSnapV475(unittest.TestCase):
     """v475: kolejne fundusze w zapasie — odczyty (migawki) z publicznych danych emitentów, przepływ z różnicy stanu, uczciwe pokrycie, odmowa emitenta (403/429) = stop bez obchodzenia."""
 
@@ -81584,6 +81602,39 @@ class EtfSnapV475(unittest.TestCase):
         m['a'] = copy.deepcopy(m['1']['fund'])
         m['2']['tekst'] = 'legalna treść JSON: linia\u2028druga linia\u2029trzecia linia'
         self.assertEqual(zd.etfz_bw_parse(_v475_rsc(m), 'BITCOIN'), ('2026-11-16', 36698.0911312, 2384726000.33))
+
+    def test_bitwise_rsc_sekcje_zgodny_dzien_i_dokladne_zasoby(self):
+        for ticker, nazwa, aum in (
+            ('BITB', 'BITCOIN', '$$2.38B'),
+            ('ETHW', 'ETHEREUM', '$$194.65M'),
+            ('XRP', 'XRP', '$$389.21M'),
+        ):
+            p = _V475_BW_RSC[ticker]['holdings']['basket'][0]
+            with self.subTest(ticker=ticker):
+                self.assertEqual(zd.etfz_bw_parse(_v475_rsc(_v475_rsc_sekcje(ticker, '11/16/2026', aum), 17), nazwa),
+                                 ('2026-11-16', p['assetInTrust'], p['marketValue']))
+
+    def test_bitwise_rsc_sekcje_nie_laczy_dat_i_nie_rozszerza_progu_nav(self):
+        for dzien, aum, blad in (
+            ('11/13/2026', '$$2.38B', 'niespójny dzień'),
+            ('11/16/2026', '$$2.60B', 'niezgodna z aktywami'),
+            # 2.384726 mld jest w granicy 5% dla 2.51 mld, lecz nie dla górnej granicy 2.52 mld.
+            ('11/16/2026', '$$2.51B', 'niezgodna z aktywami'),
+            ('11/16/2026', 'brak', 'zły zapis AUM'),
+        ):
+            with self.subTest(dzien=dzien, aum=aum), self.assertRaisesRegex(ValueError, blad):
+                zd.etfz_bw_parse(_v475_rsc(_v475_rsc_sekcje('BITB', dzien, aum)), 'BITCOIN')
+
+    def test_bitwise_rsc_sekcje_wymaga_wlasciwego_funduszu_i_jednej_sekcji(self):
+        m = _v475_rsc_sekcje('BITB', '11/16/2026', '$$2.38B')
+        with self.assertRaisesRegex(ValueError, 'jednego dostępnego funduszu'):
+            zd.etfz_bw_parse(_v475_rsc(m), 'ETHEREUM')
+        m['a'] = copy.deepcopy(m['8a'])
+        with self.assertRaisesRegex(ValueError, 'jednej sekcji'):
+            zd.etfz_bw_parse(_v475_rsc(m), 'BITCOIN')
+        m.pop('a'); m.pop('8d')
+        with self.assertRaisesRegex(ValueError, 'jednej sekcji'):
+            zd.etfz_bw_parse(_v475_rsc(m), 'BITCOIN')
 
     def test_bitwise_rsc_odrzuca_niepewny_fundusz_modele_i_referencje(self):
         przypadki = []

@@ -35864,8 +35864,63 @@ def _etfz_liczba(v):
     return float(v)
 
 
+def _etfz_bw_elementy(drzewo):
+    """Elementy React dostępne bez rozwiązywania odwołań spoza sekcji."""
+    stos = [drzewo]
+    while stos:
+        v = stos.pop()
+        if isinstance(v, list):
+            if len(v) == 4 and v[0] == '$' and isinstance(v[3], dict):
+                yield v[1], v[3]
+                stos.append(v[3].get('children'))
+            else:
+                stos.extend(reversed(v))
+
+
+def _etfz_bw_sekcje(modele, ticker):
+    """Bitwise rozdziela zasoby i szczegóły funduszu na sekcje nawigacji. AUM zaokrąglone służy tylko do kontroli wartości."""
+    elementy = [(tag, props) for model in modele.values() for tag, props in _etfz_bw_elementy(model)]
+    nawigacja = [p for _, p in elementy if 'ticker' in p and isinstance(p.get('sections'), list)]
+    if len(nawigacja) != 1 or nawigacja[0]['ticker'] != ticker:
+        raise ValueError('dane funduszu RSC: brak jednego dostępnego funduszu')
+    tresc = {}
+    for nazwa in ('Holdings', 'Product Details'):
+        ids = [p.get('id') for p in nawigacja[0]['sections'] if isinstance(p, dict) and p.get('title') == nazwa]
+        if len(ids) != 1 or not isinstance(ids[0], str) or not ids[0]:
+            raise ValueError('dane funduszu RSC: brak jednoznacznego identyfikatora sekcji')
+        sekcje = [p for tag, p in elementy if tag == 'section' and p.get('id') == ids[0]]
+        if len(sekcje) != 1:
+            raise ValueError('dane funduszu RSC: brak jednej sekcji funduszu')
+        tresc[nazwa] = list(_etfz_bw_elementy(sekcje[0].get('children')))
+
+    zasoby = [p['holdings'] for _, p in tresc['Holdings'] if isinstance(p.get('holdings'), dict)]
+    szczegoly = tresc['Product Details']
+    daty = [v[1] for tag, p in szczegoly if tag == 'p' and isinstance(v := p.get('children'), list)
+            and len(v) == 2 and v[0] == 'Data as of: ' and isinstance(v[1], str)]
+    aum = []
+    for tag, p in szczegoly:
+        if tag == 'li':
+            komorki = [s.get('children') for etykieta, s in _etfz_bw_elementy(p.get('children')) if etykieta == 'span']
+            if len(komorki) == 2 and komorki[0] == ['AUM', None] and isinstance(komorki[1], str):
+                aum.append(komorki[1])
+    if len(zasoby) != 1 or len(daty) != 1 or len(aum) != 1:
+        raise ValueError('dane funduszu RSC: brak jednoznacznych zasobów, daty lub AUM')
+    wartosc = re.fullmatch(r'\${1,2}(\d{1,4})(?:\.(\d{1,2}))?([MB])', aum[0])
+    if not wartosc:
+        raise ValueError('dane funduszu RSC: zły zapis AUM')
+    calosc, czesc, jednostka = wartosc.groups()
+    skala = {'M': 1e6, 'B': 1e9}[jednostka]
+    na = float(calosc + ('.' + czesc if czesc else '')) * skala
+    # Ostatnia wyświetlana cyfra pokrywa zarówno zaokrąglenie, jak i obcięcie.
+    margines = skala * 10 ** -len(czesc or '')
+    if na <= margines:
+        raise ValueError('dane funduszu RSC: zła wartość AUM')
+    dzien = datetime.datetime.strptime(daty[0], '%m/%d/%Y').date().isoformat()
+    return zasoby[0], {'asOfDate': dzien, 'netAssets': na}, margines
+
+
 def _etfz_bw_rsc(html, nazwa):
-    """Nowa strona Bitwise: jeden wskazany fundusz z modeli RSC → stare holdings/fundDetails. Tylko lokalne referencje, bez wybierania cudzych zasobów."""
+    """Modele RSC Bitwise → zasoby, dane funduszu i margines zaokrąglenia AUM. Wybiera tylko jeden wskazany fundusz."""
     tickery = [t for _c, t, rodzaj, _u, n in ETFZ_SNAP if rodzaj == 'bw' and n == nazwa]
     if len(tickery) != 1:
         raise ValueError('dane funduszu RSC: niejednoznaczny symbol funduszu')
@@ -35927,17 +35982,21 @@ def _etfz_bw_rsc(html, nazwa):
             stos.extend((x, glebokosc + 1) for x in v.values())
         elif isinstance(v, list):
             stos.extend((x, glebokosc + 1) for x in v)
-    if len(fundusze) != 1 or fundusze[0].get('kind') != 'available' or fundusze[0].get('ticker') != ticker:
-        raise ValueError('dane funduszu RSC: brak jednego dostępnego funduszu')
+    margines = 0
     try:
-        a = rozwiaz(fundusze[0]['aggregate'])
-        if not isinstance(a, dict) or a.get('ticker') != ticker:
-            raise ValueError('dane funduszu RSC: niezgodny symbol funduszu')
-        h, fd = rozwiaz(a['holdings']), rozwiaz(a['details'])
+        if not fundusze:
+            h, fd, margines = _etfz_bw_sekcje(modele, ticker)
+        else:
+            if len(fundusze) != 1 or fundusze[0].get('kind') != 'available' or fundusze[0].get('ticker') != ticker:
+                raise ValueError('dane funduszu RSC: brak jednego dostępnego funduszu')
+            a = rozwiaz(fundusze[0]['aggregate'])
+            if not isinstance(a, dict) or a.get('ticker') != ticker:
+                raise ValueError('dane funduszu RSC: niezgodny symbol funduszu')
+            h, fd = rozwiaz(a['holdings']), rozwiaz(a['details'])
         if not isinstance(h, dict) or not isinstance(fd, dict) or not isinstance(h.get('basket'), list):
             raise ValueError('dane funduszu RSC: zły układ zasobów')
         basket = [dict(x, companyName=x.get('name'), shares=x.get('assetInTrust')) if isinstance(x, dict) else x for x in h['basket']]
-        return dict(h, basket=basket), fd
+        return dict(h, basket=basket), fd, margines
     except (KeyError, TypeError):
         raise ValueError('dane funduszu RSC: zmieniony układ danych') from None
 
@@ -35947,6 +36006,7 @@ def etfz_bw_parse(b, nazwa):
     danych, dzień danych różni się między sekcjami, składnik nie występuje dokładnie raz, liczby są złe albo wartość zasobów różni się od aktywów netto o ponad 5%."""
     html = b.decode('utf-8', 'replace')
     m = _ETFZ_NEXT.search(html)
+    margines = 0
     if m:
         try:
             d = json.loads(m.group(1))['props']['pageProps']['fundData']['data']
@@ -35956,7 +36016,7 @@ def etfz_bw_parse(b, nazwa):
     else:
         if not _RWE_NEXTF.search(html):
             raise ValueError('brak danych funduszu na stronie (zmieniony układ?)')
-        h, fd = _etfz_bw_rsc(html, nazwa)
+        h, fd, margines = _etfz_bw_rsc(html, nazwa)
     try:
         dzien, dzien2 = h['asOfDate'], fd['asOfDate']
         poz = [x for x in h['basket'] if isinstance(x, dict) and str(x.get('companyName', '')).strip().upper() == nazwa]
@@ -35969,8 +36029,10 @@ def etfz_bw_parse(b, nazwa):
     datetime.date.fromisoformat(dzien)
     u, usd = _etfz_liczba(poz[0].get('shares')), _etfz_liczba(poz[0].get('marketValue'))
     na = fd.get('netAssets')
-    if isinstance(na, (int, float)) and not isinstance(na, bool) and na > 0 and abs(usd / na - 1) > 0.05:
-        raise ValueError('dane funduszu: wartość zasobów niezgodna z aktywami netto')
+    if isinstance(na, (int, float)) and not isinstance(na, bool) and na > 0:
+        # Przy zaokrąglonym AUM cały możliwy przedział musi spełniać ten sam próg 5%.
+        if any(abs(usd / x - 1) > 0.05 for x in (na - margines, na + margines)):
+            raise ValueError('dane funduszu: wartość zasobów niezgodna z aktywami netto')
     return dzien, u, usd
 
 
