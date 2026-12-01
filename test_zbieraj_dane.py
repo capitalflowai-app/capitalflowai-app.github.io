@@ -7234,6 +7234,64 @@ class TrendyDailyWorldV127(unittest.TestCase):
         self.assertEqual((w['ob']['tw']['d'][0][:2], w['ob']['tw']['empty'], w['ob']['hk']['d']), (['2026-09-24', 1.0], ['2026-09-25'], []))
         self.assertNotRegex(json.dumps(w), r'"(open|close|nav)"', 'wiersze to listy, nie słowniki')
 
+    def _zapas_indeksy(self, wd, nowsze=('2026-09-28', '2026-09-29', '2026-09-30')):
+        return {'etf': {'src': 'massive', 'date': max(nowsze), 'q': {
+            t: [[r[0], r[2]] for r in wd['px'][t]['d'][-3:]]
+               + [[d, 101.5 + i] for i, d in enumerate(nowsze)] for t in zd.TD_W_SYMS}}}
+
+    def test_swiat_zapas_z_indeksow_wznawia_karty_bez_otwarc_i_dodatkowej_sieci(self):
+        prev = self.ready()
+        prev['nq'] = {'fails': 4, 'next': '2026-09-30T14:00:00Z'}
+        now = self.at(2026, 9, 30, 12)
+        saved = dict(self.SAVED_WD, indeksy=self._zapas_indeksy(prev))
+        env = self.Env()
+        wd = env.run(now, prev, saved)
+        self.assertEqual(env.calls, [], 'zapas korzysta z cen pobranych wcześniej do indeksy.json')
+        self.assertEqual(wd['cal'], prev['cal'])
+        self.assertEqual(wd['px'], prev['px'])
+        self.assertEqual(wd['nq'], prev['nq'])
+        self.assertEqual(set(wd['ix_px']), set(zd.TD_W_SYMS))
+        self.assertEqual(wd['ix_px']['SPY'], [['2026-09-28', 101.5, '2026-09-30T12:00:00Z'],
+                                            ['2026-09-29', 102.5, '2026-09-30T12:00:00Z']])
+        again = env.run(now + datetime.timedelta(minutes=1), wd, saved)
+        self.assertEqual(again['ix_px'], wd['ix_px'], 'pierwszy odczyt zamknięcia pozostaje')
+        widok = zd._wd_ceny_trendy(wd)
+        self.assertEqual(widok['cal'][-3:], ['2026-09-25', '2026-09-28', '2026-09-29'])
+        self.assertEqual(widok['px']['SPY']['d'][-1], ['2026-09-29', None, 102.5, '2026-09-30T12:00:00Z'])
+        sygnal = zd._tdw_series(widok, 'SPY')
+        self.assertIsNone(sygnal['y'][-2], 'brak wyniku sesji bez ceny otwarcia')
+        self.assertFalse(sygnal['on']['p'][-2], 'ceny dopisane później nie dają głosu wstecz')
+        with mock.patch.object(zd, '_now_utc', return_value=now):
+            rows, _ = zd.build_daily_w2({'swiat-dzien': wd})
+        self.assertEqual(len(rows), len(zd.TD_W_SYMS))
+        self.assertEqual({(r['date'], r['nx'], r['live']) for r in rows}, {('2026-09-29', '2026-09-30', True)})
+        self.assertFalse(any(r[0] > '2026-09-28' for r in zd._W_LOG[1]['rows']), 'brak wpisów sygnałów po czasie')
+
+    def test_swiat_zapas_odrzuca_niezgodna_podstawe_i_nie_przeskakuje_sesji_spy(self):
+        wd = self.ready()
+        wd['nq']['fails'] = 1
+        e = self._zapas_indeksy(wd, ('2026-09-29',))
+        zd._wd_index_px(wd, e, '2026-09-29', '2026-09-30T12:00:00Z')
+        self.assertNotIn('ix_px', wd, 'bez rzeczywistego zamknięcia SPY z poniedziałku brak nowszej osi')
+        e = self._zapas_indeksy(wd)
+        e['etf']['q']['GLD'][1][1] *= 2
+        e['etf']['q']['SPY'][0] = ['2026-09-22', None]
+        zd._wd_index_px(wd, e, '2026-09-29', '2026-09-30T12:00:00Z')
+        self.assertIn('SPY', wd['ix_px'])
+        self.assertNotIn('GLD', wd['ix_px'])
+        self.assertEqual(zd._wd_ceny_trendy(wd)['cal'][-1], '2026-09-29')
+
+    def test_swiat_zapas_otwarcie_z_nasdaq_i_wczesniejszy_czas_zamkniecia(self):
+        wd = self.ready()
+        wd['cal'].append('2026-09-28')
+        wd['px']['SPY']['d'].append(['2026-09-28', 100.0, 101.5, '2026-09-30T12:05:00Z'])
+        wd['ix_px'] = {'SPY': [['2026-09-28', 101.5, '2026-09-29T08:00:00Z']]}
+        self.assertEqual(zd._wd_ceny_trendy(wd)['px']['SPY']['d'][-1],
+                         ['2026-09-28', 100.0, 101.5, '2026-09-29T08:00:00Z'])
+        wd['px']['SPY']['d'][-1][2] = 100.8
+        self.assertEqual(zd._wd_ceny_trendy(wd)['px']['SPY']['d'][-1],
+                         ['2026-09-28', 100.0, 100.8, '2026-09-30T12:05:00Z'])
+
     def test_nasdaq_down_backoff_skeleton_no_issuer_requests(self):
         down = lambda t, u: (_ for _ in ()).throw(RuntimeError('HTTP 403'))             # noqa: E731
         env = self.Env(nq=down)

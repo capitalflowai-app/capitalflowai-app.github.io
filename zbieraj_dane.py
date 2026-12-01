@@ -9552,6 +9552,7 @@ def build_daily_w2(S):
     wd = S.get('swiat-dzien') if isinstance(S.get('swiat-dzien'), dict) else None
     if not wd:
         return None, None
+    wd = _wd_ceny_trendy(wd)
     now_utc = _now_utc(); today = now_utc.date()
     series = []
     for sym in TD_W_SYMS:
@@ -9813,6 +9814,70 @@ def _wd_merge_px(wd, got, iso, stamp_all=False):
             p['d'] = sorted(p['d'] + add)
 
 
+def _wd_index_px(wd, indeksy, want, seen):
+    """Przy przerwie Nasdaq zachowaj już publikowane zamknięcia ETF, wyłącznie do Trendów GLOBAL."""
+    etf = _dict(_dict(indeksy).get('etf'))
+    cal = wd['cal']
+    if not cal or not wd['nq'].get('fails') or etf.get('src') not in ('massive', 'tiingo'):
+        return
+    data = etf.get('date')
+    if not isinstance(data, str) or not _d(data):
+        return
+    limit = min(want, data, TD_NYSE_LAST)
+    q = _dict(etf.get('q'))
+    zapas = wd.get('ix_px') or {}
+    zgodne = {}
+    for t in TD_W_SYMS:
+        wiersze = q.get(t)
+        if not isinstance(wiersze, list):
+            continue
+        nowa = {r[0]: r[1] for r in wiersze if isinstance(r, list) and len(r) == 2 and isinstance(r[0], str)
+                and _d(r[0]) and r[0] <= limit and _isnum(r[1]) and r[1] > 0}
+        stara = {r[0]: r[1] for r in zapas.get(t, [])}
+        stara.update({r[0]: r[2] for r in (wd['px'].get(t) or {}).get('d', []) if _isnum(r[2]) and r[2] > 0})
+        wspolne = sorted(stara.keys() & nowa.keys())[-2:]
+        # Zmiana podstawy ceny (np. korekta podziału jednostek) nie może stworzyć ruchu między dostawcami.
+        if len(wspolne) == 2 and all(abs(stara[d] / nowa[d] - 1) <= 5e-4 for d in wspolne):
+            zgodne[t] = {d: [d, c, seen] for d, c in nowa.items() if d >= cal[-1] and d not in stara}
+    sesje = set(cal) | {r[0] for r in zapas.get('SPY', [])}
+    d = _tdw_next(max(sesje))
+    while d in zgodne.get('SPY', {}):
+        sesje.add(d)
+        d = _tdw_next(d)
+    for t, nowe in zgodne.items():
+        wiersze = [r for d, r in sorted(nowe.items()) if d in sesje]
+        if wiersze:
+            zapas[t] = sorted(zapas.get(t, []) + wiersze)[-WD_KEEP:]
+    if zapas:
+        wd['ix_px'] = zapas
+        META['notes'].append(f'{WD_LABEL}: Trendy GLOBAL korzystają z zamknięć w pliku indeksy.json do {max(sesje)}; '
+                             'wynik sesji wymaga ceny otwarcia')
+
+
+def _wd_ceny_trendy(wd):
+    """Widok cen dla reguł i dziennika GLOBAL. Zapas zamknięć pozostawia otwarcie jako brak."""
+    zapas = wd.get('ix_px') or {}
+    if not zapas:
+        return wd
+    cal = sorted(set(wd['cal']) | {r[0] for r in zapas.get('SPY', [])})[-WD_KEEP:]
+    cz = set(cal)
+    px = dict(wd['px'])
+    for t, dane in zapas.items():
+        rynek = px.get(t) or {}
+        rows = {r[0]: r for r in rynek.get('d', []) if r[0] in cz}
+        for d, c, seen in dane:
+            if d not in cz:
+                continue
+            original = rows.get(d)
+            if original is None:
+                rows[d] = [d, None, c, seen]
+            elif original[2] == c and _tdw_seen(original, 3) and seen < original[3]:
+                # Rzeczywiste otwarcie pozwala rozliczyć sesję; zamknięcie było znane wcześniej.
+                rows[d] = [d, original[1], c, seen]
+        px[t] = dict(rynek, d=sorted(rows.values()))
+    return dict(wd, cal=cal, px=px)
+
+
 def _wd_rows_merge(wd, part, key, P, rows, iso, stamp_all=False):
     """Wiersze wydawcy [dzień, NAV, jednostki] → P['d'] [dzień, NAV, jednostki, seen]; tylko nowe dni (pierwsza publikacja); różnica
     przy ponownym odczycie → rv (raz na dzień)."""
@@ -10065,11 +10130,13 @@ def build_swiat_dzien(prev=None, saved=None, run_t0=None):
     stop = False
     su_err = {}                                           # v309: problemy funduszy surowcowych — uwaga w meta (bledy i stan pliku bez zmian)
     today_ny = ny.date().isoformat(); mins = ny.hour * 60 + ny.minute
+    is_s = ny.weekday() < 5 and today_ny not in TD_NYSE_CLOSED
+    want = today_ny if (is_s and mins >= WD_POLL_M) else _wd_prev_session(today_ny)
+    if prev.get('ix_px'):
+        wd['ix_px'] = cp('ix_px')
     # (1) ceny dnia
     try:
         if wd['bf'].get('px') and wd['cal']:
-            is_s = ny.weekday() < 5 and today_ny not in TD_NYSE_CLOSED
-            want = today_ny if (is_s and mins >= WD_POLL_M) else _wd_prev_session(today_ny)
             a = (_d(today_ny) - datetime.timedelta(days=20)).isoformat()
             su_px = tuple(t for t in WD_SU_PX if (wd['px'].get(t) or {}).get('seed'))   # v309: fundusze surowcowe po serii wstępnej
             lack = [t for t in TD_W_SYMS + su_px if not any(r[0] == wd['cal'][-1] for r in (wd['px'].get(t) or {}).get('d', [])[-3:])
@@ -10229,7 +10296,11 @@ def build_swiat_dzien(prev=None, saved=None, run_t0=None):
     except Exception as e:
         su_err['seed'] = mask(str(e))[:140]
     stop = stop or _WD_CUT[0]
-    # (5) przycięcie, flagi, błędy
+    # (5) zamknięcia już dostępne w pliku indeksów; przed dostępnością otwarcia wynik sesji pozostaje brakujący
+    try:
+        _wd_index_px(wd, saved.get('indeksy'), want, _wd_iso())
+    except (TypeError, ValueError, IndexError) as e:
+        META['notes'].append(mask(f'{WD_LABEL}: zapas zamknięć ETF: {e}')[:200])
     _wd_trim(wd)
     wd['ready'] = bool(wd['cal']) and (wd['ready'] or all(wd['bf'].get(k) for k in ('px', 'fl', 'ob')))
     run_rv = {k: v for k, v in wd['rv'].items() if v}
