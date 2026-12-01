@@ -1,5 +1,5 @@
 {
- "at": "2026-11-30T09:51:59+00:00",
+ "at": "2026-12-01T03:03:20+00:00",
  "credit": "Archiwum własne CapitalFlowAI",
  "files": {
   "wieloryby": {
@@ -22,12 +22,12 @@
     "asset"
    ],
    "ok": true,
-   "at": "2026-11-30T09:51:59+00:00",
-   "rows": 858,
+   "at": "2026-12-01T03:03:20+00:00",
+   "rows": 871,
    "first": "2026-09-26",
-   "last": "2026-11-30",
-   "added": 0,
-   "revised": 13,
+   "last": "2026-12-01",
+   "added": 13,
+   "revised": 0,
    "revisions_total": 559,
    "fetched": 13
   },
@@ -44,12 +44,12 @@
     "token"
    ],
    "ok": true,
-   "at": "2026-11-30T09:51:59+00:00",
-   "rows": 132,
+   "at": "2026-12-01T03:03:20+00:00",
+   "rows": 134,
    "first": "2026-09-26",
-   "last": "2026-11-30",
-   "added": 0,
-   "revised": 1,
+   "last": "2026-12-01",
+   "added": 2,
+   "revised": 0,
    "revisions_total": 50,
    "fetched": 2
   },
@@ -68,14 +68,14 @@
     "date"
    ],
    "ok": true,
-   "at": "2026-11-30T09:51:59+00:00",
-   "rows": 791,
+   "at": "2026-12-01T03:03:20+00:00",
+   "rows": 792,
    "first": "2023-09-26",
-   "last": "2026-11-27",
-   "added": 0,
+   "last": "2026-11-30",
+   "added": 1,
    "revised": 0,
    "revisions_total": 763,
-   "fetched": 791,
+   "fetched": 792,
    "error_at": "2026-11-01T07:32:06+00:00",
    "error": "plynnosc: HTTP Error 500: Internal Server Error"
   },
@@ -94,7 +94,7 @@
     "table"
    ],
    "ok": true,
-   "at": "2026-11-30T09:51:59+00:00",
+   "at": "2026-12-01T03:03:20+00:00",
    "rows": 9196,
    "first": "2023-02",
    "last": "2026-09",
@@ -120,14 +120,14 @@
     "group"
    ],
    "ok": true,
-   "at": "2026-11-30T09:51:59+00:00",
-   "rows": 1120,
+   "at": "2026-12-01T03:03:20+00:00",
+   "rows": 1130,
    "first": "2024-10-01",
-   "last": "2026-11-17",
-   "added": 0,
+   "last": "2026-11-24",
+   "added": 10,
    "revised": 0,
    "revisions_total": 0,
-   "fetched": 1030
+   "fetched": 1040
   },
   "rentownosci": {
    "file": "rentownosci.csv",
@@ -142,14 +142,14 @@
     "date"
    ],
    "ok": true,
-   "at": "2026-11-30T09:51:59+00:00",
-   "rows": 562,
+   "at": "2026-12-01T03:03:20+00:00",
+   "rows": 563,
    "first": "2024-09-26",
-   "last": "2026-11-27",
-   "added": 0,
+   "last": "2026-11-30",
+   "added": 1,
    "revised": 0,
    "revisions_total": 2,
-   "fetched": 515
+   "fetched": 516
   },
   "binance-metrics": {
    "file": "binance-metrics.csv",
@@ -172,14 +172,14 @@
     "sym"
    ],
    "ok": true,
-   "at": "2026-11-30T09:51:59+00:00",
+   "at": "2026-12-01T03:03:20+00:00",
    "rows": 4106,
    "first": "2020-09-01",
    "last": "2026-11-29",
-   "added": 2,
+   "added": 0,
    "revised": 0,
    "revisions_total": 0,
-   "fetched": 2
+   "fetched": 0
   },
   "binance-funding": {
    "file": "binance-funding.csv",
@@ -196,7 +196,7 @@
     "sym"
    ],
    "ok": true,
-   "at": "2026-11-30T09:51:59+00:00",
+   "at": "2026-12-01T03:03:20+00:00",
    "rows": 4992,
    "first": "2020-01-01",
    "last": "2026-10-31",
@@ -221,14 +221,14 @@
     "cur"
    ],
    "ok": true,
-   "at": "2026-11-30T09:51:59+00:00",
-   "rows": 4154,
+   "at": "2026-12-01T03:03:20+00:00",
+   "rows": 4156,
    "first": "2021-03-24",
-   "last": "2026-11-29",
-   "added": 0,
+   "last": "2026-11-30",
+   "added": 2,
    "revised": 0,
    "revisions_total": 0,
-   "fetched": 0
+   "fetched": 2
   },
   "krypto-dziennik": {
    "file": "krypto-dziennik.csv",
@@ -251,13 +251,13 @@
     "since"
    ],
    "ok": true,
-   "at": "2026-11-30T09:51:59+00:00",
+   "at": "2026-12-01T03:03:20+00:00",
    "rows": 570,
    "first": "2026-09-28",
    "last": "2026-11-29",
-   "added": 10,
-   "revised": 0,
-   "revisions_total": 550,
+   "added": 0,
+   "revised": 10,
+   "revisions_total": 560,
    "fetched": 570,
    "error_at": "2026-11-17T09:13:01+00:00",
    "error": "krypto-dziennik: HTTP Error 503: Service Unavailable"
@@ -283,7 +283,7 @@
     "since"
    ],
    "ok": true,
-   "at": "2026-11-30T09:51:59+00:00",
+   "at": "2026-12-01T03:03:20+00:00",
    "rows": 1012,
    "first": "2026-10-05",
    "last": "2026-11-10",
@@ -323,7 +323,7 @@
     "c"
    ],
    "ok": true,
-   "at": "2026-11-30T09:51:59+00:00",
+   "at": "2026-12-01T03:03:20+00:00",
    "rows": 0,
    "first": null,
    "last": null,
@@ -356,14 +356,14 @@
     "reg"
    ],
    "ok": true,
-   "at": "2026-11-30T09:51:59+00:00",
-   "rows": 270,
+   "at": "2026-12-01T03:03:20+00:00",
+   "rows": 274,
    "first": "2026-10-08",
-   "last": "2026-11-30",
-   "added": 0,
+   "last": "2026-12-01",
+   "added": 4,
    "revised": 3,
-   "revisions_total": 589,
-   "fetched": 270
+   "revisions_total": 592,
+   "fetched": 274
   },
   "ng-dziennik": {
    "file": "ng-dziennik.csv",
@@ -389,14 +389,14 @@
     "reg"
    ],
    "ok": true,
-   "at": "2026-11-30T09:51:59+00:00",
-   "rows": 779,
+   "at": "2026-12-01T03:03:20+00:00",
+   "rows": 791,
    "first": "2026-10-15",
-   "last": "2026-11-30",
-   "added": 3,
-   "revised": 23,
-   "revisions_total": 1686,
-   "fetched": 779
+   "last": "2026-12-01",
+   "added": 12,
+   "revised": 26,
+   "revisions_total": 1712,
+   "fetched": 791
   },
   "fw-dziennik": {
    "file": "fw-dziennik.csv",
@@ -422,14 +422,14 @@
     "reg"
    ],
    "ok": true,
-   "at": "2026-11-30T09:51:59+00:00",
-   "rows": 65,
+   "at": "2026-12-01T03:03:20+00:00",
+   "rows": 69,
    "first": "2026-10-19",
-   "last": "2026-11-30",
-   "added": 0,
+   "last": "2026-12-01",
+   "added": 4,
    "revised": 3,
-   "revisions_total": 158,
-   "fetched": 65
+   "revisions_total": 161,
+   "fetched": 69
   }
  },
  "errors": [],
@@ -446,18 +446,18 @@
   "rent.spread": 400,
   "tic.in": 44,
   "tic.out": 44,
-  "cftc.btc.lev": 112,
-  "cftc.btc.am": 112,
-  "cftc.btc.dealer": 112,
-  "cftc.eth.lev": 112,
-  "cftc.eth.am": 112,
-  "cftc.eth.dealer": 112,
-  "stab.usdt": 66,
-  "stab.usdc": 66,
-  "wh.Binance": 66,
-  "wh.Bitfinex": 66,
-  "wh.Bybit": 66,
-  "wh.KuCoin": 66,
-  "wh.OKX": 66
+  "cftc.btc.lev": 113,
+  "cftc.btc.am": 113,
+  "cftc.btc.dealer": 113,
+  "cftc.eth.lev": 113,
+  "cftc.eth.am": 113,
+  "cftc.eth.dealer": 113,
+  "stab.usdt": 67,
+  "stab.usdc": 67,
+  "wh.Binance": 67,
+  "wh.Bitfinex": 67,
+  "wh.Bybit": 67,
+  "wh.KuCoin": 67,
+  "wh.OKX": 67
  }
 }
