@@ -56696,6 +56696,39 @@ class PolskaDwaV380(unittest.TestCase):
         self.assertIsNone(zd.p2_szukaj(R, (r'zadłużenie zagraniczne brutto', r'nie ma takiej'), 'q')); self.assertIsNone(zd.p2_szukaj(R, (r'złoto monetarne',), 'q'), 'złoto jest miesięczne — rodzaj q nie pasuje')
 
     # ---------------- sdds ----------------
+    def test_sdds_wersja_w_nazwie_pobiera_arkusz_ponownie_tego_samego_dnia(self):
+        prev = self.plik()
+        uid = 'sdds_dane_gospodarcze_i_finansowe_dla_polski_15-10-2026_2.xlsx'
+        link = self.GUS + uid
+        rel = link.removeprefix(zd.P2_GUS_HOST)
+        strona = self.strony('15-10-2026_2')[0] + f"<a HREF = '{link}'>ten sam plik</a>"
+        strona += f'<a href="https://example.org{rel}">obcy serwer</a><script>href="{self.SDDS_URL}"</script>'
+        get = self.stub(P2_GUS_STRONA=strona.encode())
+
+        def pobierz(url, *args):
+            if url == link:
+                self.urls.append(url)
+                return _p2t_xlsx(_p2t_sdds()), None
+            return get(url, *args)
+
+        with mock.patch.object(zd, 'p2_get', pobierz):
+            p = zd.build_polska2(prev, now='2026-10-16T05:00:00+00:00')
+        self.assertTrue(p['ok']['sdds'])
+        self.assertEqual(self.urls[:3], [zd.P2_GUS_STRONA, self.CPI_URL, link])
+        self.assertEqual(p['sdds']['uid'], uid)
+        self.assertEqual(p['sdds']['asof'], '2026-10-15', 'numer wydania nie jest częścią daty')
+        self.assertEqual(p['sdds']['a'], prev['sdds']['a'], 'okres wskaźnika pochodzi z arkusza')
+
+    def test_sdds_niejednoznaczny_lub_niepoprawny_link_zachowuje_dane(self):
+        prev = self.plik()
+        for strona in (self.strony()[0] + self.strony('15-10-2026_2')[0], self.strony('31-11-2026_2')[0]):
+            with self.subTest(strona=strona):
+                p = self.zbuduj(prev, now='2026-10-16T05:00:00+00:00', P2_GUS_STRONA=strona.encode())
+                self.assertFalse(p['ok']['sdds'])
+                self.assertEqual(p['sdds'], prev['sdds'])
+                self.assertEqual(p['part_at']['sdds'], prev['part_at']['sdds'])
+                self.assertEqual([u for u in self.urls if u.startswith(zd.P2_GUS_HOST + '/')], [zd.P2_GUS_STRONA])
+
     def test_sdds_pobiera_wersjonowany_arkusz_cpi(self):
         cpi_url = self.GUS + 'pl_cpi_1998_2.xlsx'
         strona = self.strony()[0].replace('pl_cpi_1998.xlsx', 'pl_cpi_1998_2.xlsx')

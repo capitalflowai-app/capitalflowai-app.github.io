@@ -40721,7 +40721,7 @@ P2_PONOW_H = {'sdds': 2, 'knf': 3, 'wibor': 1, 'wiron': 1, 'mieszk': 3}   # godz
 P2_ODSW_DNI = 8                 # dni — ten sam identyfikator pliku: ponowne pobranie najwyżej raz na tyle dni
 P2_GUS_STRONA = 'https://stat.gov.pl/banki-i-bazy-danych/sdds/'
 P2_GUS_HOST = 'https://stat.gov.pl'
-P2_GUS_PLIK = re.compile(r'href="([^"]*/(sdds_dane_gospodarcze_i_finansowe_dla_polski_(\d{2})-(\d{2})-(\d{4})\.xlsx))"')
+P2_GUS_PLIK = re.compile(r'/download/(?:[A-Za-z0-9_-]+/)+(sdds_dane_gospodarcze_i_finansowe_dla_polski_(\d{2})-(\d{2})-(\d{4})(?:_[0-9]+)*\.xlsx)')
 P2_GUS_CPI = re.compile(r'/download/(?:[A-Za-z0-9_-]+/)+pl_cpi_1998(?:_[0-9]+)*\.xlsx')
 P2_KNF_STRONA = 'https://www.knf.gov.pl/?articleId=56224&p_id=18'
 P2_KNF_HOST = 'https://www.knf.gov.pl'
@@ -41238,9 +41238,10 @@ def _p2_stary(prev, now_t):
     return dl is None or (now_t - dl) >= datetime.timedelta(days=P2_ODSW_DNI)
 
 
-class _P2CpiLinks(_mt_hp.HTMLParser):
-    def __init__(self):
+class _P2GusLinks(_mt_hp.HTMLParser):
+    def __init__(self, wzor):
         super().__init__()
+        self.wzor = wzor
         self.pliki = set()
 
     def handle_starttag(self, tag, attrs):
@@ -41249,19 +41250,36 @@ class _P2CpiLinks(_mt_hp.HTMLParser):
         for nazwa, href in attrs:
             if nazwa == 'href' and href:
                 sciezka = href.removeprefix(P2_GUS_HOST)
-                if P2_GUS_CPI.fullmatch(sciezka):
-                    self.pliki.add(P2_GUS_HOST + sciezka)
+                if self.wzor.fullmatch(sciezka):
+                    self.pliki.add(sciezka)
+
+
+def _p2_gus_linki(tekst, wzor):
+    parser = _P2GusLinks(wzor)
+    parser.feed(tekst)
+    parser.close()
+    return parser.pliki
 
 
 def p2_gus_cpi_url(tekst):
     """Wybierz jeden arkusz CPI podlinkowany w SDDS, także z numerem wersji."""
-    parser = _P2CpiLinks()
-    parser.feed(tekst)
-    parser.close()
-    pliki = parser.pliki
+    pliki = _p2_gus_linki(tekst, P2_GUS_CPI)
     if len(pliki) != 1:
         raise RuntimeError(f'GUS: oczekiwano jednego odnośnika do indeksu cen, znaleziono {len(pliki)}')
-    return pliki.pop()
+    return P2_GUS_HOST + pliki.pop()
+
+
+def p2_gus_sdds_link(tekst):
+    """Oficjalny odnośnik SDDS → (URL, pełna nazwa wydania, dzień w nazwie)."""
+    pliki = _p2_gus_linki(tekst, P2_GUS_PLIK)
+    if len(pliki) != 1:
+        raise RuntimeError(f'GUS: oczekiwano jednego odnośnika do pliku danych SDDS, znaleziono {len(pliki)}')
+    sciezka = pliki.pop()
+    uid, d, m, y = P2_GUS_PLIK.fullmatch(sciezka).groups()
+    plik = f'{y}-{m}-{d}'
+    if _p2_data(plik) is None:
+        raise RuntimeError('GUS: data w nazwie pliku nie jest datą')
+    return P2_GUS_HOST + sciezka, uid, plik
 
 
 def p2_czesc(n, prev, prev_at, proba, now_t):
@@ -41272,20 +41290,14 @@ def p2_czesc(n, prev, prev_at, proba, now_t):
     znak = {'at': NOW, 'dl': now_t.replace(microsecond=0).isoformat()}
     if n == 'sdds':
         strona = p2_get(P2_GUS_STRONA, 40, P2_MAX_STRONA)[0].decode('utf-8', 'replace')
-        lk = P2_GUS_PLIK.search(strona)
-        if lk is None:
-            raise RuntimeError('GUS: na stronie nie ma odnośnika do pliku danych')
+        sdds_url, uid, plik = p2_gus_sdds_link(strona)
         cpi_url = p2_gus_cpi_url(strona)
-        uid = lk.group(2)
-        plik = f'{lk.group(5)}-{lk.group(4)}-{lk.group(3)}'
-        if _p2_data(plik) is None:
-            raise RuntimeError('GUS: data w nazwie pliku nie jest datą')
         cpi = p2_cpi_zloz(p2_get(cpi_url, 60, P2_MAX_PLIK)[0])
         if mam and prev.get('uid') == uid and not _p2_stary(prev, now_t):
             nowa = dict(prev, cpi=cpi)
             nowa['at'] = NOW
             return nowa, True, None, True
-        nowa = p2_sdds_zloz(p2_get(P2_GUS_HOST + lk.group(1), 60, P2_MAX_PLIK)[0], cpi, prev if mam else None)
+        nowa = p2_sdds_zloz(p2_get(sdds_url, 60, P2_MAX_PLIK)[0], cpi, prev if mam else None)
         nowa.update(znak, uid=uid, plik=plik, asof=plik)
         if mam and nowa['asof'] < prev['asof']:
             META['notes'].append(f'Polska 2 (sdds): plik z {nowa["asof"]}, a poprzedni z {prev["asof"]} — zostaje poprzedni')
