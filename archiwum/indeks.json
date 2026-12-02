@@ -1,5 +1,5 @@
 {
- "at": "2026-12-02T03:00:39+00:00",
+ "at": "2026-12-02T22:43:41+00:00",
  "credit": "Archiwum własne CapitalFlowAI",
  "files": {
   "wieloryby": {
@@ -22,13 +22,13 @@
     "asset"
    ],
    "ok": true,
-   "at": "2026-12-02T03:00:39+00:00",
+   "at": "2026-12-02T22:43:41+00:00",
    "rows": 884,
    "first": "2026-09-26",
    "last": "2026-12-02",
-   "added": 13,
-   "revised": 0,
-   "revisions_total": 572,
+   "added": 0,
+   "revised": 13,
+   "revisions_total": 585,
    "fetched": 13
   },
   "stablecoiny-eth": {
@@ -44,13 +44,13 @@
     "token"
    ],
    "ok": true,
-   "at": "2026-12-02T03:00:39+00:00",
+   "at": "2026-12-02T22:43:41+00:00",
    "rows": 136,
    "first": "2026-09-26",
    "last": "2026-12-02",
-   "added": 2,
-   "revised": 0,
-   "revisions_total": 51,
+   "added": 0,
+   "revised": 1,
+   "revisions_total": 52,
    "fetched": 2
   },
   "plynnosc": {
@@ -68,14 +68,14 @@
     "date"
    ],
    "ok": true,
-   "at": "2026-12-02T03:00:39+00:00",
-   "rows": 793,
+   "at": "2026-12-02T22:43:41+00:00",
+   "rows": 794,
    "first": "2023-09-26",
-   "last": "2026-12-01",
+   "last": "2026-12-02",
    "added": 1,
    "revised": 0,
    "revisions_total": 763,
-   "fetched": 793,
+   "fetched": 794,
    "error_at": "2026-11-01T07:32:06+00:00",
    "error": "plynnosc: HTTP Error 500: Internal Server Error"
   },
@@ -94,7 +94,7 @@
     "table"
    ],
    "ok": true,
-   "at": "2026-12-02T03:00:39+00:00",
+   "at": "2026-12-02T22:43:41+00:00",
    "rows": 9196,
    "first": "2023-02",
    "last": "2026-09",
@@ -120,7 +120,7 @@
     "group"
    ],
    "ok": true,
-   "at": "2026-12-02T03:00:39+00:00",
+   "at": "2026-12-02T22:43:41+00:00",
    "rows": 1130,
    "first": "2024-10-01",
    "last": "2026-11-24",
@@ -142,14 +142,14 @@
     "date"
    ],
    "ok": true,
-   "at": "2026-12-02T03:00:39+00:00",
-   "rows": 564,
+   "at": "2026-12-02T22:43:41+00:00",
+   "rows": 565,
    "first": "2024-09-26",
-   "last": "2026-12-01",
-   "added": 0,
+   "last": "2026-12-02",
+   "added": 1,
    "revised": 0,
    "revisions_total": 489,
-   "fetched": 506
+   "fetched": 507
   },
   "binance-metrics": {
    "file": "binance-metrics.csv",
@@ -172,14 +172,14 @@
     "sym"
    ],
    "ok": true,
-   "at": "2026-12-02T03:00:39+00:00",
-   "rows": 4108,
+   "at": "2026-12-02T22:43:41+00:00",
+   "rows": 4110,
    "first": "2020-09-01",
-   "last": "2026-11-30",
-   "added": 0,
+   "last": "2026-12-01",
+   "added": 2,
    "revised": 0,
    "revisions_total": 0,
-   "fetched": 0
+   "fetched": 2
   },
   "binance-funding": {
    "file": "binance-funding.csv",
@@ -196,7 +196,7 @@
     "sym"
    ],
    "ok": true,
-   "at": "2026-12-02T03:00:39+00:00",
+   "at": "2026-12-02T22:43:41+00:00",
    "rows": 5052,
    "first": "2020-01-01",
    "last": "2026-11-30",
@@ -221,14 +221,14 @@
     "cur"
    ],
    "ok": true,
-   "at": "2026-12-02T03:00:39+00:00",
+   "at": "2026-12-02T22:43:41+00:00",
    "rows": 4158,
    "first": "2021-03-24",
    "last": "2026-12-01",
-   "added": 2,
+   "added": 0,
    "revised": 0,
    "revisions_total": 0,
-   "fetched": 2
+   "fetched": 0
   },
   "krypto-dziennik": {
    "file": "krypto-dziennik.csv",
@@ -251,14 +251,14 @@
     "since"
    ],
    "ok": true,
-   "at": "2026-12-02T03:00:39+00:00",
-   "rows": 580,
+   "at": "2026-12-02T22:43:41+00:00",
+   "rows": 590,
    "first": "2026-09-28",
-   "last": "2026-11-30",
-   "added": 0,
-   "revised": 10,
+   "last": "2026-12-01",
+   "added": 10,
+   "revised": 0,
    "revisions_total": 570,
-   "fetched": 580,
+   "fetched": 590,
    "error_at": "2026-11-17T09:13:01+00:00",
    "error": "krypto-dziennik: HTTP Error 503: Service Unavailable"
   },
@@ -283,14 +283,14 @@
     "since"
    ],
    "ok": true,
-   "at": "2026-12-02T03:00:39+00:00",
-   "rows": 1056,
+   "at": "2026-12-02T22:43:41+00:00",
+   "rows": 1100,
    "first": "2026-10-05",
-   "last": "2026-12-01",
-   "added": 0,
+   "last": "2026-12-02",
+   "added": 44,
    "revised": 0,
    "revisions_total": 528,
-   "fetched": 1056
+   "fetched": 1100
   },
   "swiat-dziennik-pk": {
    "file": "swiat-dziennik-pk.csv",
@@ -323,7 +323,7 @@
     "c"
    ],
    "ok": true,
-   "at": "2026-12-02T03:00:39+00:00",
+   "at": "2026-12-02T22:43:41+00:00",
    "rows": 0,
    "first": null,
    "last": null,
@@ -356,13 +356,13 @@
     "reg"
    ],
    "ok": true,
-   "at": "2026-12-02T03:00:39+00:00",
+   "at": "2026-12-02T22:43:41+00:00",
    "rows": 278,
    "first": "2026-10-08",
    "last": "2026-12-02",
-   "added": 3,
-   "revised": 1,
-   "revisions_total": 597,
+   "added": 0,
+   "revised": 4,
+   "revisions_total": 601,
    "fetched": 278
   },
   "ng-dziennik": {
@@ -389,14 +389,14 @@
     "reg"
    ],
    "ok": true,
-   "at": "2026-12-02T03:00:39+00:00",
-   "rows": 812,
+   "at": "2026-12-02T22:43:41+00:00",
+   "rows": 834,
    "first": "2026-10-15",
    "last": "2026-12-02",
-   "added": 5,
-   "revised": 0,
-   "revisions_total": 1723,
-   "fetched": 812
+   "added": 22,
+   "revised": 5,
+   "revisions_total": 1728,
+   "fetched": 834
   },
   "fw-dziennik": {
    "file": "fw-dziennik.csv",
@@ -422,19 +422,18 @@
     "reg"
    ],
    "ok": true,
-   "at": "2026-12-02T03:00:39+00:00",
-   "rows": 72,
+   "at": "2026-12-02T22:43:41+00:00",
+   "rows": 76,
    "first": "2026-10-19",
-   "last": "2026-12-02",
-   "added": 1,
-   "revised": 2,
-   "revisions_total": 167,
-   "fetched": 72
+   "last": "2026-12-03",
+   "added": 4,
+   "revised": 3,
+   "revisions_total": 170,
+   "fetched": 76
   }
  },
  "errors": [],
  "notes": [
-  "wieloryby: doba 2026-12-01: rotacja portfeli ETH nie objęła całej doby — przepływy ETH puste",
   "rentownosci: Skarb USA 2024: HTTP Error 404: Not Found; Skarb USA 2025: HTTP Error 404: Not Found; Skarb USA 2026: HTTP Error 404: Not Found",
   "swiat-dziennik-pk: dziennik świata wersji 2 od 2026-10-05 jeszcze bez punktów kontrolnych i bez poprzednich wersji — nic do zapisania"
  ],
