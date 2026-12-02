@@ -1,12 +1,12 @@
 {
  "Bybit": {
-  "dzien": "2026-11-30",
+  "dzien": "2026-12-02",
   "powod": "brak nowszego niż 2026-10-27",
   "status": "brak"
  },
  "KuCoin": {
-  "dzien": "2026-11-30",
-  "powod": "audyt z 2026-10-31 jest, link do raportu jeszcze niepodany",
+  "dzien": "2026-12-02",
+  "powod": "audyt z 2026-11-30 jest, link do raportu jeszcze niepodany",
   "status": "czeka"
  },
  "v": 1
