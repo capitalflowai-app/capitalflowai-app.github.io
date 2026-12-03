@@ -54,6 +54,17 @@ class Fresh(unittest.TestCase):
     def test_old_file_is_not_fresh(self):
         self.assertFalse(zd.fresh({'at': _iso(120)}, 55))
 
+    def test_future_file_is_not_fresh(self):
+        self.assertFalse(zd.fresh({'at': _iso(-60)}, 55))
+
+    def test_reserve_age_excludes_future_and_keeps_inclusive_limit(self):
+        with mock.patch.object(zd, 'NOW', '2026-12-02T03:00:00+00:00'):
+            self.assertFalse(zd._zapas_wiek_ok('2026-12-02T04:30:01+01:00', 6))
+            self.assertTrue(zd._zapas_wiek_ok('2026-12-02T04:00:00+01:00', 6))
+            self.assertTrue(zd._zapas_wiek_ok('2026-11-26T03:00:00+00:00', 6))
+            self.assertFalse(zd._zapas_wiek_ok('2026-11-26T02:59:59+00:00', 6))
+            self.assertFalse(zd._zapas_wiek_ok(None, 6))
+
     def test_broken_or_missing_at_is_not_fresh(self):
         self.assertFalse(zd.fresh({}, 55))
         self.assertFalse(zd.fresh({'at': 'wczoraj'}, 55))

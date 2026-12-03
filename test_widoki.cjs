@@ -15680,7 +15680,8 @@ const v299 = (() => {
       oecdSrv: j => j ? {share: {USA: [['2026-09', 1]]}, irlt: {USA: [['2026-09', 4]]}, cli: {USA: [['2026-09', 100]]}} : {},
       rynkiSrv: j => j ? {fx: {now: {date: '2026-10-07'}}, ust: [['2026-10-06', 4]], buba: [['2026-10-06', 2]]} : {},
       krStabh: () => { const D = KR.data; return D && D.stabh && D.stabh.d && D.stabh.pct ? D.stabh : null; },
-      gOk: k => { c.ok.push(k); }, gBuild: () => { c.build++; }, gRenderAll: () => { c.render++; }, gMemSave: () => { c.mem++; },
+      gOk: k => { c.ok.push(k); E.GLIVE.srcAt[k] = Date.now(); },
+      gUdane: at => { E.GLIVE.tms = at; E.GLIVE.failN = 0; }, gBuild: () => { c.build++; }, gRenderAll: () => { c.render++; }, gMemSave: () => { c.mem++; },
       gStatus() {}, gDay() {}, gLinks() {}, gAuto() {}, gCenyApply() {}, gOecd: x => x, gFxRefs: x => x, gBuba: () => [], cgUrl: u => u,
       gUstLoad: () => Promise.resolve(), tdLoad: () => Promise.resolve(), gFiat: () => null
     };
@@ -19977,39 +19978,75 @@ const S1T = (() => {
   const tk = (k, o) => k + (o ? ':' + JSON.stringify(o) : '');
   const clock = ms => { let now = ms; class D extends Date { constructor(...a) { if (a.length) super(...a); else super(now); } static now() { return now; } }
     return {D, set: v => { now = v; }, add: v => { now += v; }, get now() { return now; }}; };
-  const glob = proto => {   /* gUdane, gNieakt, gStatus, gRenderRefresh, gDay — prawdziwy kod strony */
-    const src = cut('function gUdane(){', 'function gStatus(){') + cut('function gStatus(){', '\n/* wiek danych:') + '\n' + cut('function gRenderRefresh(){', '\nfunction gRenderAll(){') + '\n' +
+  const glob = (proto, lang = 'pl') => {   /* gUdane, gNieakt, gStatus, gRenderRefresh, gDay — prawdziwy kod strony */
+    const src = cut('function gUdane(', 'function gStatus(){') + cut('function gStatus(){', '\n/* wiek danych:') + '\n' + cut('function gRenderRefresh(){', '\nfunction gRenderAll(){') + '\n' +
       cut('function gDay(cb){', '\nfunction gDayLive(cb){');
     const C = clock(Date.parse('2026-10-10T08:00:00Z')), el = {'#g-live': {className: '', innerHTML: ''}, '#g-sample': {hidden: true}, '#g-refresh': {innerHTML: ''}, '[data-i18n="upd.v"]': {textContent: ''}};
-    const GLIVE = {st: 'ok', oecd: {USA: [['2026-08', 1]]}, src: {a: 1}, at: '', tms: 0, failN: 0}, box = {dzis: {at: 'x', q: {}}};
+    const GLIVE = {st: 'ok', oecd: {USA: [['2026-08', 1]]}, src: {a: 1}, at: '', tms: 0, failN: 0}, box = {dzis: {at: 'x', q: {SPY: {dp: 0, t: 1791576000}}}};
     const F = new Function('$', 't', 'GLIVE', 'LOCALE', 'LANG', 'Date', 'location', 'srvJSON', 'gDayApply', 'gDayLive', 'gPeriodButtons', src + '\nreturn {gUdane, gNieakt, gStatus, gRenderRefresh, gDay};')(
-      q => el[q] || null, tk, GLIVE, {pl: 'pl-PL'}, 'pl', C.D, {protocol: proto || 'https:'}, () => v312.SP.resolve(box.dzis), () => 0, () => {}, () => {});
+      q => el[q] || null, tk, GLIVE, {pl: 'pl-PL', en: 'en-US'}, lang, C.D, {protocol: proto || 'https:'}, () => v312.SP.resolve(box.dzis),
+      q => Number.isFinite(q.SPY?.dp) ? 1 : 0, cb => cb?.(), () => {});
     const show = () => { F.gStatus(); F.gRenderRefresh(); return {cls: el['#g-live'].className, live: el['#g-live'].innerHTML, bar: el['#g-refresh'].innerHTML, sample: el['#g-sample'].hidden, upd: el['[data-i18n="upd.v"]'].textContent}; };
     return {F, C, GLIVE, box, show};
   };
   return {cut, tk, clock, glob};
 })();
 
-test('v333 (S1, GL-01): GLOBAL — 15 min zwykłej pracy bez „brak nowych danych”; dwa nieudane pobrania z rzędu albo ponad 11 min bez udanego — komunikat; odczyt dzis.json przesuwa „Odświeżone”', () => {
+test('v333 (S1, GL-01): GLOBAL — 15 min zwykłej pracy bez ostrzeżenia o odświeżaniu; dwa nieudane pobrania z rzędu albo ponad 11 min bez udanego — komunikat; odczyt dzis.json przesuwa „Odświeżone”', () => {
   const G = S1T.glob(), t0 = G.C.now; G.F.gUdane(); const bad = [];
   for (let s = 30; s <= 15 * 60; s += 30) {   /* plik dnia co 5 min (zegar gAuto), znacznik i pasek co 30 s */
     G.C.set(t0 + s * 1000); if (s % 300 === 0) G.F.gDay();
     const v = G.show(); if (v.cls !== 'live on' || /g\.rf\.stale/.test(v.live + v.bar)) bad.push(s);
   }
-  assert.deepEqual(bad, [], 'zwykła praca — ani razu „brak nowych danych” (dawniej co 5 min przez ok. 2 min)');
+  assert.deepEqual(bad, [], 'zwykła praca — bez ostrzeżenia o odświeżaniu (dawniej co 5 min przez ok. 2 min)');
   assert.ok(/g\.rf\.(now|at)/.test(G.show().bar), 'pasek: „Odświeżone…”');
   G.box.dzis = null; G.F.gDay(); let v = G.show();
   assert.equal(v.cls, 'live on', 'jedno nieudane pobranie — jeszcze bez komunikatu'); assert.equal(G.GLIVE.failN, 1);
   G.F.gDay(); v = G.show();
   assert.equal(v.cls, 'live off', 'dwa nieudane z rzędu — żółta kropka'); assert.ok(v.live.startsWith('<i></i>g.rf.stale:') && v.bar.includes('g.rf.stale:'), v.live);
-  G.box.dzis = {at: 'x', q: {}}; G.F.gDay(); v = G.show();
-  assert.equal(G.GLIVE.failN, 0); assert.equal(v.cls, 'live on', 'udany odczyt — znowu na żywo');
+  const previousRead = G.GLIVE.tms;
+  for (const q of [{}, {SPY: {dp: null}}]) {
+    G.box.dzis = {at: 'x', q}; G.C.add(60000); G.F.gDay();
+    assert.equal(G.GLIVE.tms, previousRead, 'pusty lub wadliwy plik nie przesuwa czasu poprawnego odczytu');
+    assert.equal(G.show().cls, 'live off');
+  }
+  G.box.dzis = {at: 'x', q: {SPY: {dp: 0, t: 1791576000}}}; G.F.gDay(); v = G.show();
+  assert.equal(G.GLIVE.failN, 0); assert.equal(v.cls, 'live on', 'rzeczywiste zero jest poprawnym odczytem');
+  assert.equal(G.GLIVE.tms, G.C.now);
   G.C.add(11 * 60 * 1000 + 1000); v = G.show();
   assert.equal(v.cls, 'live off', 'ponad 11 min bez żadnego udanego pobrania (np. zegary stoją) — komunikat'); assert.ok(v.bar.includes('g.rf.stale:'));
   assert.ok(!html.includes('(Date.now()-GLIVE.tms)>150000') && !html.includes('age>150;'), 'dawny próg 150 s usunięty');
 });
 
-test('v333 (S1, GL-02): GLOBAL — bez wskaźników miesięcznych: „na żywo” z uwagą o rankingu, bez „dane przykładowe”; brak wszystkiego — „brak połączenia”; „dane przykładowe” tylko w pliku z dysku', () => {
+test('GLOBAL: pełne odświeżenie bez poprawnych odpowiedzi zachowuje ostatni odczyt', async () => {
+  const A = v299.mk();
+  const old = Date.parse('2026-11-09T22:00:00Z');
+  Object.assign(A.E.GLIVE, {day: {usa: {dp: 0.1}}, tms: old, failN: 2});
+  A.E.GLIVE.srcAt.finnhub = old;
+  A.E.srvJSON = () => Promise.resolve(null);
+  A.E.gJSON = () => Promise.reject(new Error('sieć'));
+  A.gLoad();
+  await v299.tick();
+  assert.equal(A.E.GLIVE.st, 'ok', 'zachowaj ostatnie poprawne dane');
+  assert.equal(A.E.GLIVE.tms, old);
+  assert.equal(A.E.GLIVE.failN, 2);
+});
+
+test('GLOBAL: nagłówek przedstawia czas odczytu, także kiedy obserwacja pochodzi z poprzedniej sesji', () => {
+  const translations = v142Dicts(html).find(d => d.obj.pl && Object.hasOwn(d.obj.pl, 'g.live.on'))?.obj;
+  assert.ok(translations);
+  const oldQuote = {SPY: {dp: 0.1, t: Date.parse('2026-10-09T20:00:00Z') / 1000}};
+  for (const lang of ['pl', 'en']) {
+    const G = S1T.glob('https:', lang);
+    G.box.dzis = {at: '2026-10-10T07:59:00Z', q: oldQuote};
+    G.F.gDay();
+    assert.equal(G.GLIVE.tms, G.C.now);
+    assert.ok(G.show().live.includes('g.live.on:'));
+    assert.equal(translations[lang]['g.live.on'], lang === 'pl' ? 'Ostatni odczyt · {t}' : 'Last read · {t}');
+  }
+});
+
+test('v333 (S1, GL-02): GLOBAL — bez wskaźników miesięcznych: czas odczytu z uwagą o rankingu, bez „dane przykładowe”; brak wszystkiego — „brak połączenia”; „dane przykładowe” tylko w pliku z dysku', () => {
   const G = S1T.glob(); G.GLIVE.oecd = null; G.GLIVE.sample = true; G.F.gUdane(); let v = G.show();
   assert.equal(v.cls, 'live on'); assert.ok(v.live.includes('g.live.on:') && v.live.endsWith(' · s1.g.nooecd'), v.live);
   assert.ok(!/g\.live\.off|g\.rf\.sample/.test(v.live + v.bar), 'bez napisu o danych przykładowych nad prawdziwymi liczbami'); assert.ok(v.upd && v.upd !== '—', 'pasek boczny: czas pobrania');
@@ -20021,7 +20058,7 @@ test('v333 (S1, GL-02): GLOBAL — bez wskaźników miesięcznych: „na żywo�
   assert.equal(v.live, '<i></i>g.live.off'); assert.ok(v.bar.includes('g.rf.sample')); assert.equal(v.sample, false, 'plik z dysku — plakietka „dane przykładowe”');
 });
 
-test('v333 (S1, GL-02, GL-12): gLoad — zapasy wprost ze źródeł czekają w pierwszym widoku najwyżej 5 s; bez wskaźników miesięcznych stan „na żywo” i czas pobrania; spóźnione — jeszcze raz', async () => {
+test('v333 (S1, GL-02, GL-12): gLoad — zapasy wprost ze źródeł czekają w pierwszym widoku najwyżej 5 s; bez wskaźników miesięcznych stan odczytu i jego czas; spóźnione — jeszcze raz', async () => {
   const A = v299.mk(), T = []; let id = 0;
   A.E.setTimeout = (f, ms) => { T.push([ms, f, ++id]); return id; }; A.E.clearTimeout = x => { const i = T.findIndex(r => r[2] === x); if (i >= 0) T.splice(i, 1); };
   const hold = {}; A.E.oecdSrv = () => ({});   /* plik OECD przeterminowany — strona pyta źródło wprost */
@@ -20030,7 +20067,7 @@ test('v333 (S1, GL-02, GL-12): gLoad — zapasy wprost ze źródeł czekają w p
   assert.equal(A.c.cb, 0, 'przed upływem 5 s — czeka'); assert.deepEqual(T.map(r => r[0]), [5000], 'jeden limit (zapas OECD); kursy z pliku — bez czekania');
   T.splice(0).forEach(r => r[1]()); await v299.tick();
   assert.deepEqual([A.c.cb, A.c.build, A.c.render], [1, 1, 0], 'po 5 s pierwszy widok bez odpowiedzi źródła');
-  assert.equal(A.E.GLIVE.st, 'ok', 'GL-02: kursy i ceny są — „na żywo” (dawniej „err” i „dane przykładowe”)'); assert.ok(A.E.GLIVE.tms > 0 && A.E.GLIVE.asof === '');
+  assert.equal(A.E.GLIVE.st, 'ok', 'GL-02: przyjęto kursy i ceny (dawniej „err” i „dane przykładowe”)'); assert.ok(A.E.GLIVE.tms > 0 && A.E.GLIVE.asof === '');
   for (const k in hold) hold[k](new Error('429')); await v299.tick();
   assert.deepEqual([A.c.build, A.c.render], [2, 1], 'odpowiedź (tu: odmowa) po pierwszym widoku — mapa i kafelki jeszcze raz');
   const B = v299.mk(), TB = []; B.E.setTimeout = (f, ms) => { TB.push(ms); return 1; }; B.E.clearTimeout = () => {}; B.gLoad(); await v299.tick();

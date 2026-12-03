@@ -483,7 +483,8 @@ def fresh(prev, minutes):
     """Czy poprzedni plik (z opublikowanej strony) jest młodszy niż `minutes` minut."""
     try:
         at = datetime.datetime.fromisoformat(prev['at'])
-        return (datetime.datetime.now(datetime.timezone.utc) - at).total_seconds() < minutes * 60
+        age = (datetime.datetime.now(datetime.timezone.utc) - at).total_seconds()
+        return 0 <= age < minutes * 60
     except Exception:
         return False
 
@@ -513,7 +514,7 @@ def _zapas_czas(prev, name):
 def _zapas_wiek_ok(kiedy, max_dni):
     """v328: czy część pobrana `kiedy` (ISO) nie jest starsza niż max_dni dni wobec chwili przebiegu (NOW); brak albo zły czas = nie."""
     tk, tn = _ix_dt(kiedy), _ix_dt(NOW)
-    return tk is not None and tn is not None and (tn - tk).total_seconds() <= max_dni * 86400
+    return tk is not None and tn is not None and 0 <= (tn - tk).total_seconds() <= max_dni * 86400
 
 
 def save(name, obj):
