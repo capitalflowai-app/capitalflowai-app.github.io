@@ -9076,7 +9076,8 @@ class RynkiV101(unittest.TestCase):
             o = zd.build_rynki(None, today=datetime.date(2026, 9, 26))
         self.assertEqual(o['ok'], {'fx': True, 'ust': True, 'buba': True})
         self.assertEqual(sorted(o['fx']), ['1D', '1M', '1Q', '1R', '1T', 'now'])
-        self.assertEqual(sum('field_tdr_date_value=2025' in c for c in calls), 1, 'poprzedni rok pobrany, gdy go brak')
+        self.assertEqual(sum(c.endswith('/par-yield-curve-rates-2025.xml') for c in calls), 1, 'poprzedni rok pobrany, gdy go brak')
+        self.assertIn('https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/par-yield-curve-rates-2026.xml', calls)
         self.assertIn('startPeriod=2025-08-26', [c for c in calls if 'bundesbank' in c][0])
         prev = {'at': '2026-09-25T00:00:00+00:00', 'fx': {'now': self.FX}, 'part_at': {'fx': '2026-09-25T10:00:00+00:00'},
                 'ust': [['2025-%02d-%02d' % (1 + i // 28, 1 + i % 28), 4.0] for i in range(250)]}
@@ -9092,8 +9093,14 @@ class RynkiV101(unittest.TestCase):
         self.assertEqual(o['ok']['fx'], False)
         self.assertEqual(o['fx'], prev['fx']); self.assertEqual(o['part_at']['fx'], '2026-09-25T10:00:00+00:00', 'część z błędem — poprzednia, z własnym czasem')
         self.assertTrue(any(e.startswith('Frankfurter:') for e in zd.META['errors']))
-        self.assertFalse(any('field_tdr_date_value=2025' in c for c in calls), 'poprzedni rok z pliku — bez pobierania')
+        self.assertFalse(any(c.endswith('/par-yield-curve-rates-2025.xml') for c in calls), 'poprzedni rok z pliku — bez pobierania')
         self.assertEqual(o['ust'][-1], ['2026-09-25', 5.17])
+        prev_ust = dict(o, part_at=dict(o['part_at'], ust='2026-09-25T18:00:00+00:00'))
+        with mock.patch.object(zd, 'get_json', side_effect=gj), mock.patch.object(zd, 'get', side_effect=OSError('offline')):
+            cached = zd.build_rynki(prev_ust, today=datetime.date(2026, 9, 26))
+        self.assertFalse(cached['ok']['ust'])
+        self.assertEqual(cached['ust'], prev_ust['ust'])
+        self.assertEqual(cached['part_at']['ust'], '2026-09-25T18:00:00+00:00')
         zd.META['errors'].clear()
         with mock.patch.object(zd, 'get_json', side_effect=RuntimeError('offline')), mock.patch.object(zd, 'get', side_effect=RuntimeError('offline')):
             with self.assertRaises(RuntimeError):
@@ -41551,7 +41558,7 @@ class OdpornoscPrzebieguV331(unittest.TestCase):
         pytania = []
 
         def gt(url, headers=None, timeout=30):
-            y = int(url.rsplit('=', 1)[1]); pytania.append(y)
+            y = int(re.search(r'/par-yield-curve-rates-(\d{4})\.xml$', url).group(1)); pytania.append(y)
             if lata.get(y) is None:
                 raise OSError(f'brak pliku {y}')
             return 200, self._xml(lata[y])
@@ -49891,14 +49898,14 @@ class KrzyweV362(unittest.TestCase):
                 'xmlns:d="http://schemas.microsoft.com/ado/2007/08/dataservices" xmlns:m="http://schemas.microsoft.com/ado/2007/08/dataservices/metadata" xmlns="http://www.w3.org/2005/Atom"> \n'
                 '<title type="text">DailyTreasuryYieldCurveRateData</title>\n' + ent + '</feed>')
 
-    def us_get(self, kal=None):
-        """get(url) dla Skarbu USA: wiersze z danego miesiąca (parametr field_tdr_date_value_month)."""
+    def us_get(self):
+        """get(url) dla Skarbu USA: oficjalny plik XML za wybrany rok."""
         def f(url, headers=None, timeout=30):
-            m = re.search(r'data=daily_treasury_(real_)?yield_curve&field_tdr_date_value_month=(\d{6})$', url)
+            m = re.fullmatch(r'https://home\.treasury\.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/par-(real-)?yield-curve-rates-(\d{4})\.xml', url)
             self.assertTrue(m, url)
-            real, ym = bool(m.group(1)), m.group(2)
+            real, year = bool(m.group(1)), m.group(2)
             src = self.US_R if real else self.US_N
-            rows = {d: v for d, v in src.items() if d.replace('-', '')[:6] == ym}
+            rows = {d: v for d, v in src.items() if d[:4] == year}
             return 200, self.ust_xml(rows, self.US_R_TAGI if real else self.US_N_TAGI, None if real else {'BC_1MONTH': '4.06', 'BC_30YEARDISPLAY': '5.61'})
         return f
 
@@ -50098,9 +50105,10 @@ class KrzyweV362(unittest.TestCase):
         # 10L USA i Niemiec = dotychczasowe liczby z rynki.json (te same pola źródeł)
         self.assertEqual(zd.ust_parse(self.ust_xml({'2026-10-09': self.US_N['2026-10-09']}, self.US_N_TAGI))[-1], ['2026-10-09', C['us']['now']['10Y']])
         self.assertEqual(zd.buba_parse(self.sdmx_de({'2026-10-13': [self.DE['2026-10-13'][5]]}, lat=(10,), dod=False)), [['2026-10-13', C['de']['now']['10Y']]])
-        # zapytania: Skarb USA 4 (wrzesień i październik × nominalna i realna), po jednym do pozostałych + plik historyczny Japonii (brak odniesienia sprzed miesiąca)
-        self.assertEqual(len(calls), 9, calls)
-        us = [u for u in calls if 'treasury.gov' in u]; self.assertEqual(sorted(re.search(r'month=(\d{6})', u).group(1) for u in us), ['202609', '202609', '202610', '202610'])
+        # Wersje nominalna i realna za dany rok zawierają oba miesiące.
+        self.assertEqual(len(calls), 7, calls)
+        us = [u for u in calls if 'treasury.gov' in u]
+        self.assertEqual([u.rsplit('/', 1)[-1] for u in us], ['par-yield-curve-rates-2026.xml', 'par-real-yield-curve-rates-2026.xml'])
         self.assertTrue(any('startPeriod=2026-09-02' in u for u in calls if 'bundesbank' in u), 'okno wierszy od miesiąca temu z zapasem 11 dni'); self.assertTrue(calls[-1].endswith('recent=35'))
         self.assertTrue(any('jgbcme_all.csv' in u for u in calls)); self.assertEqual(p['jp_hist_at'], self.NOW)
         self.assertEqual(sorted(p['jp_rows']), ['2026-09-08', '2026-09-09', '2026-09-10', '2026-09-30', '2026-10-01', '2026-10-02', '2026-10-08', '2026-10-09'], 'wiersze Japonii zostają w pliku (plik bieżący obejmuje tylko miesiąc)')
@@ -50148,6 +50156,12 @@ class KrzyweV362(unittest.TestCase):
         self.assertEqual(set(p2['errs']), {'de', 'ea'}); self.assertTrue(p2['errs']['de'].startswith('de: sieć'))
         self.assertTrue(any(e.startswith('Rynki krzywa Niemcy: ') for e in zd.META['errors'])); self.assertTrue(any(e.startswith('Rynki krzywa strefa euro: ') for e in zd.META['errors']))
         self.assertEqual(p2['c']['us_de'], p1['c']['us_de'], 'różnica USA − Niemcy bez DE w tym przebiegu = poprzednia')
+        with mock.patch.object(zd, 'NOW', '2026-10-13T23:45:00+00:00'):
+            p_us, _ = self.zbuduj(prev=prev, bez=('us',))
+        self.assertFalse(p_us['ok']['us'])
+        for key in ('us', 'us_real', 'us_be'):
+            self.assertEqual(p_us['c'][key], prev['c'][key])
+        self.assertEqual(p_us['part_at']['us'], prev['part_at']['us'])
         # część z błędem bez poprzedniego pliku: brak krzywej (nie zero), reszta działa
         zd.META['errors'].clear()
         p3, _ = self.zbuduj(bez=('ca',))
@@ -50168,17 +50182,17 @@ class KrzyweV362(unittest.TestCase):
         self.assertEqual(p2['c']['de']['asof'], '2026-10-15', 'zostaje poprzedni'); self.assertTrue(any('zostaje poprzedni' in n for n in zd.META['notes']))
         self.assertTrue(p2['ok']['de'], 'źródło odpowiedziało — to nie awaria')
 
-    def test_okno_miesiecy_zapytan_tylko_tyle_ile_trzeba(self):
-        """Skarb USA: miesiące od bieżącego wstecz, aż znajdzie się dzień „miesiąc temu” (najwyżej trzy); przełom roku."""
+    def test_okno_obserwacji_i_krzywa_na_przelomie_roku(self):
+        """Skarb USA: roczne pliki dostarczają tylko lata potrzebne do porównania."""
         def sieć_us(dni_nom, dni_rea, wywolane):
             def get(url, headers=None, timeout=30):
-                ym = re.search(r'month=(\d{6})', url).group(1); real = 'real_yield' in url; wywolane.append((ym, real))
+                year = re.search(r'-rates-(\d{4})\.xml$', url).group(1); real = 'par-real-yield' in url; wywolane.append((year, real))
                 src = dni_rea if real else dni_nom
-                return 200, self.ust_xml({d: v for d, v in src.items() if d.replace('-', '')[:6] == ym}, self.US_R_TAGI if real else self.US_N_TAGI)
+                return 200, self.ust_xml({d: v for d, v in src.items() if d[:4] == year}, self.US_R_TAGI if real else self.US_N_TAGI)
             return get
         n = lambda x: [x, x + 0.1, x + 0.2, x + 0.3, x + 0.4, x + 0.5, x + 0.6, x + 0.7, x + 0.8]  # noqa: E731
         r = lambda x: [x, x + 0.1, x + 0.2, x + 0.3, x + 0.4]  # noqa: E731
-        # 5.01.2027: styczeń ma tylko 2.01 (dzień danych), grudniowe 1.12 i 2.12 wystarczą na cel 2.12 — dwa miesiące, nie trzy
+        # 5.01.2027: styczeń ma tylko 2.01 (dzień danych), grudniowe 1.12 i 2.12 wystarczą na cel 2.12 — potrzebne dwa roczne pliki każdej krzywej
         N = {'2026-11-30': n(3), '2026-12-01': n(3.1), '2026-12-02': n(3.2), '2026-12-31': n(3.3), '2027-01-02': n(3.4)}
         Rr = {d: r(1.0) for d in N}
         w = []
@@ -50186,20 +50200,20 @@ class KrzyweV362(unittest.TestCase):
             # budowa tylko części USA: reszta zaślepiona błędem
             with mock.patch.object(zd, 'get_json', side_effect=OSError('x')), mock.patch.object(zd, 'get_bytes', side_effect=OSError('x')):
                 p = zd.build_krzywe(None, datetime.date(2027, 1, 5))
-        self.assertEqual(sorted({ym for ym, _ in w}), ['202612', '202701'], w); self.assertEqual(len(w), 4)
+        self.assertEqual(sorted({year for year, _ in w}), ['2026', '2027'], w); self.assertEqual(len(w), 4)
         self.assertEqual((p['c']['us']['asof'], p['c']['us']['pasof']), ('2027-01-02', '2026-12-02'))
-        # brak dnia w oknie tolerancji → trzeci miesiąc (najwyżej), potem koniec
+        # brak dnia w oknie tolerancji przy tej samej liczbie zapytań
         w.clear(); zd.META['errors'].clear()
         N2 = {'2026-11-02': n(3), '2027-01-02': n(3.4)}
         with mock.patch.object(zd, 'get', side_effect=sieć_us(N2, {d: r(1.0) for d in N2}, w)), mock.patch.object(zd, 'get_json', side_effect=OSError('x')), mock.patch.object(zd, 'get_bytes', side_effect=OSError('x')):
             p2 = zd.build_krzywe(None, datetime.date(2027, 1, 5))
-        self.assertEqual(sorted({ym for ym, _ in w}), ['202611', '202612', '202701']); self.assertIsNone(p2['c']['us']['pasof'], 'odniesienie sprzed 2.12 o ponad 8 dni = brak, nie podstawienie')
-        # koniec roku w oknie: dzień przypięty 31.03 → cel 28.02 (luty ma 28 dni)
+        self.assertEqual(sorted({year for year, _ in w}), ['2026', '2027']); self.assertIsNone(p2['c']['us']['pasof'], 'odniesienie sprzed 2.12 o ponad 8 dni = brak, nie podstawienie')
+        # koniec miesiąca w oknie: dzień przypięty 31.03 → cel 28.02 (luty ma 28 dni)
         w.clear()
         N3 = {'2026-02-27': n(3), '2026-03-31': n(3.4)}
         with mock.patch.object(zd, 'get', side_effect=sieć_us(N3, {d: r(1.0) for d in N3}, w)), mock.patch.object(zd, 'get_json', side_effect=OSError('x')), mock.patch.object(zd, 'get_bytes', side_effect=OSError('x')):
             p3 = zd.build_krzywe(None, datetime.date(2026, 3, 31))
-        self.assertEqual(p3['c']['us']['pasof'], '2026-02-27'); self.assertEqual(sorted({ym for ym, _ in w}), ['202602', '202603'])
+        self.assertEqual(p3['c']['us']['pasof'], '2026-02-27'); self.assertEqual(sorted({year for year, _ in w}), ['2026'])
 
     # ---------------- tabela źródeł, okablowanie main ----------------
     def test_tabela_zrodel_liczba_bez_zmian_i_meta_ok(self):

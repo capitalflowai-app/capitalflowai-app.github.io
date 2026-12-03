@@ -134,3 +134,9 @@ Nie wyłączaj testów ani kontroli dla obejścia błędu. Zmianę wyglądu, now
 - Nagłówek GLOBAL podaje godzinę ostatniego poprawnego odczytu. Daty obserwacji pozostają przy właściwych danych. Pusty plik notowań oraz pełne odświeżenie bez poprawnych odpowiedzi zachowują poprzedni czas. Obowiązujące progi ponowienia zostają zachowane.
 - Kontrole wieku pliku i odczytu zapasowego odrzucają znaczniki z przyszłości. Granice wieku pozostają odpowiednio ścisła dla bieżącego pliku i włącznie dla zapasu.
 - Odbiór rozliczania Trendów GLOBAL jest osobny. Odczyt z 02.12 z godz. 04:23 CET zawierał 1 056 wpisów oraz 22 z 100 sesji z ocenionym sygnałem. Najnowszy wynik dotyczył 09.11. Oczekujące wpisy można rozliczyć po potwierdzeniu rzeczywistego otwarcia i zamknięcia tej samej sesji oraz praw do użycia wyniku. Sama najnowsza cena zamknięcia umożliwia obliczenie nowych kart.
+
+## Oficjalne pliki rentowności Skarbu USA — 03.12.2026
+
+- Stary kanał XML zwracał HTTP 404. Roczne pliki wskazane w oficjalnej tabeli odpowiadają HTTP 200 w tym samym formacie Atom. Zbieracz używa ich dla rentowności nominalnej 10L oraz krzywych nominalnej i realnej. Miary, daty obserwacji i format danych publicznych pozostają zgodne z dotychczasowym kontraktem.
+- Kontrola XML i CSV dla 02.12 potwierdziła 5,07% nominalnie i 2,91% realnie dla 10L. Różnicę 2,16 p.p. wyliczono ze wspólnej daty. Po publikacji należy porównać ostatni wiersz `rynki.json` z częścią USA w `krzywe.json` oraz sprawdzić `rynki_ust` i `krzywe_us` w metadanych.
+- Roczne pliki ograniczają liczbę zapytań dla krzywych. Testy pokrywają przełom roku, brak daty porównawczej oraz zachowanie ostatniej poprawnej części przy błędzie.

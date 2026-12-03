@@ -15801,7 +15801,9 @@ def build_oecd(prev=None, today=None):
 # Strona pobierała je z przeglądarki przy każdym wejściu (6 zapytań kursów, 2 pliki XML Skarbu USA po ~0,5 MB, Bundesbank).
 # Teraz: zbieracz co godzinę → data/rynki.json; strona pyta źródła sama tylko, gdy części pliku brak albo jest za stara.
 FX_URL = 'https://api.frankfurter.dev/v1/{d}?from=USD'
-UST_URL = 'https://home.treasury.gov/resource-center/data-chart-center/interest-rates/pages/xml?data=daily_treasury_yield_curve&field_tdr_date_value={y}'
+UST_ARCHIVE = 'https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/'
+UST_URL = UST_ARCHIVE + 'par-yield-curve-rates-{y}.xml'
+UST_REAL_URL = UST_ARCHIVE + 'par-real-yield-curve-rates-{y}.xml'
 BUBA_URL = 'https://api.statistiken.bundesbank.de/rest/data/BBSIS/D.I.ZAR.ZI.EUR.S1311.B.A604.R10XX.R.A.A._Z._Z.A?startPeriod={f}&format=json'
 RYNKI_EVERY = 60     # kursy EBC i rentowności zmieniają się raz dziennie — co godzinę wystarczy
 RYNKI_RETRY = 60     # v331 (zb07-04): część z błędem ponawiana najwcześniej po tylu minutach od ostatniej budowy (dawniej co przebieg, 8 zapytań co 10 min)
@@ -37017,10 +37019,6 @@ KRZ_JP_H_MAX = 4_000_000  # bajty — plik historyczny Japonii (ok. 1,2 MB); wi�
 KRZ_JP_H_MIN = 20 * 60   # min — plik historyczny pobierany najwyżej raz na dobę
 KRZ_PX = {'us': 'Rynki krzywa USA', 'de': 'Rynki krzywa Niemcy', 'jp': 'Rynki krzywa Japonia', 'ea': 'Rynki krzywa strefa euro', 'ca': 'Rynki krzywa Kanada'}   # początek komunikatu błędu
 KRZ_CZESCI = {'us': ('us', 'us_real', 'us_be'), 'de': ('de',), 'jp': ('jp',), 'ea': ('ea', 'ea_aaa', 'ea_prem'), 'ca': ('ca', 'ca_real', 'ca_be')}
-KRZ_UST_N = ('https://home.treasury.gov/resource-center/data-chart-center/interest-rates/pages/xml?data=daily_treasury_yield_curve'
-             '&field_tdr_date_value_month={ym}')
-KRZ_UST_R = ('https://home.treasury.gov/resource-center/data-chart-center/interest-rates/pages/xml?data=daily_treasury_real_yield_curve'
-             '&field_tdr_date_value_month={ym}')
 KRZ_UST_MAP = {'BC_3MONTH': '3M', 'BC_1YEAR': '1Y', 'BC_2YEAR': '2Y', 'BC_3YEAR': '3Y', 'BC_5YEAR': '5Y', 'BC_7YEAR': '7Y', 'BC_10YEAR': '10Y', 'BC_20YEAR': '20Y', 'BC_30YEAR': '30Y'}
 KRZ_UST_R_MAP = {'TC_5YEAR': '5Y', 'TC_7YEAR': '7Y', 'TC_10YEAR': '10Y', 'TC_20YEAR': '20Y', 'TC_30YEAR': '30Y'}
 KRZ_BE_US = ('5Y', '7Y', '10Y', '20Y', '30Y')   # zapadalności, w których Skarb USA podaje obie krzywe
@@ -37054,7 +37052,7 @@ def krz_dzien(s):
 
 
 def krz_ust_wiersze(xml_text, mapa):
-    """XML Skarbu USA (jeden miesiąc) → {dzień: {zapadalność: rentowność}}; kolumny spoza mapy pominięte, brak liczby = brak klucza."""
+    """XML Skarbu USA → {dzień: {zapadalność: rentowność}}; kolumny spoza mapy pominięte, brak liczby = brak klucza."""
     import xml.etree.ElementTree as ET
     root = ET.fromstring(xml_text)
     loc = lambda e: e.tag.rsplit('}', 1)[-1]  # noqa: E731
@@ -37222,8 +37220,8 @@ def krz_roznica(a, b, klucze):
 
 
 def build_krzywe(prev=None, today=None):
-    """Plik data/krzywe.json (v362): pięć części (us, de, jp, ea, ca) z własnym ok/part_at/errs; część z błędem zostaje z poprzedniego pliku. Zapytania: Skarb USA (miesiące wstecz od
-    bieżącego, aż znajdzie się dzień „miesiąc temu” — zwykle dwa × dwie krzywe), Bundesbank 1, Japonia 1 (+ plik historyczny najwyżej raz na dobę, gdy brak odniesienia), EBC 1 (z przerwą ECB_SLEEP), Bank Kanady 1."""
+    """Plik data/krzywe.json (v362): pięć części (us, de, jp, ea, ca) z własnym ok/part_at/errs; część z błędem zostaje z poprzedniego pliku. Zapytania: Skarb USA (pliki roczne obu krzywych obejmujące
+    okno porównania), Bundesbank 1, Japonia 1 (+ plik historyczny najwyżej raz na dobę, gdy brak odniesienia), EBC 1 (z przerwą ECB_SLEEP), Bank Kanady 1."""
     today = today or datetime.datetime.now(datetime.timezone.utc).date()
     prev = prev if isinstance(prev, dict) else {}
     pat, pc = _dict(prev.get('part_at')), _dict(prev.get('c'))
@@ -37255,17 +37253,16 @@ def build_krzywe(prev=None, today=None):
             if have:
                 out['part_at'][k] = pat.get(k) or prev.get('at')
 
-    def us():   # miesiące od bieżącego wstecz — tylko tyle, ile trzeba, by znaleźć dzień „miesiąc temu” (najwyżej trzy)
-        y, m, nom, rea, n = today.year, today.month, {}, {}, 0
-        while True:
-            ym = f'{y}{m:02d}'
-            nom.update(krz_ust_wiersze(get(KRZ_UST_N.format(ym=ym), timeout=60)[1], KRZ_UST_MAP))
-            rea.update(krz_ust_wiersze(get(KRZ_UST_R.format(ym=ym), timeout=60)[1], KRZ_UST_R_MAP))
-            n += 1
-            dni = sorted(d for d, r in nom.items() if '2Y' in r and '10Y' in r)
-            if n >= 3 or (dni and (krz_poprzedni(nom, dni[-1], ('2Y', '10Y')) or f'{y}-{m:02d}-01' <= (months_back(_d(dni[-1]), 1) - datetime.timedelta(days=KRZ_OKNO_PREV)).isoformat())):
-                break
-            y, m = (y, m - 1) if m > 1 else (y - 1, 12)
+    def us():
+        # Roczne pliki zastąpiły dawny kanał miesięczny. Zachowaj okno najwyżej trzech miesięcy.
+        lim = months_back(today.replace(day=1), 2)
+        od_us = lim.isoformat()
+        nom, rea = {}, {}
+        for year in range(lim.year, today.year + 1):
+            n = krz_ust_wiersze(get(UST_URL.format(y=year), timeout=60)[1], KRZ_UST_MAP)
+            r = krz_ust_wiersze(get(UST_REAL_URL.format(y=year), timeout=60)[1], KRZ_UST_R_MAP)
+            nom.update((d, v) for d, v in n.items() if d >= od_us)
+            rea.update((d, v) for d, v in r.items() if d >= od_us)
         rows['us'] = nom
         o = {'us': krz_obraz(nom, today)}
         if rea:
