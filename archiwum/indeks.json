@@ -1,5 +1,5 @@
 {
- "at": "2026-12-03T03:06:44+00:00",
+ "at": "2026-12-04T01:59:24+00:00",
  "credit": "Archiwum własne CapitalFlowAI",
  "files": {
   "wieloryby": {
@@ -22,10 +22,10 @@
     "asset"
    ],
    "ok": true,
-   "at": "2026-12-03T03:06:44+00:00",
-   "rows": 897,
+   "at": "2026-12-04T01:59:24+00:00",
+   "rows": 910,
    "first": "2026-09-26",
-   "last": "2026-12-03",
+   "last": "2026-12-04",
    "added": 13,
    "revised": 0,
    "revisions_total": 585,
@@ -44,10 +44,10 @@
     "token"
    ],
    "ok": true,
-   "at": "2026-12-03T03:06:44+00:00",
-   "rows": 138,
+   "at": "2026-12-04T01:59:24+00:00",
+   "rows": 140,
    "first": "2026-09-26",
-   "last": "2026-12-03",
+   "last": "2026-12-04",
    "added": 2,
    "revised": 0,
    "revisions_total": 52,
@@ -68,14 +68,14 @@
     "date"
    ],
    "ok": true,
-   "at": "2026-12-03T03:06:44+00:00",
-   "rows": 794,
+   "at": "2026-12-04T01:59:24+00:00",
+   "rows": 795,
    "first": "2023-09-26",
-   "last": "2026-12-02",
-   "added": 0,
-   "revised": 0,
-   "revisions_total": 763,
-   "fetched": 794,
+   "last": "2026-12-03",
+   "added": 1,
+   "revised": 1,
+   "revisions_total": 764,
+   "fetched": 795,
    "error_at": "2026-11-01T07:32:06+00:00",
    "error": "plynnosc: HTTP Error 500: Internal Server Error"
   },
@@ -94,7 +94,7 @@
     "table"
    ],
    "ok": true,
-   "at": "2026-12-03T03:06:44+00:00",
+   "at": "2026-12-04T01:59:24+00:00",
    "rows": 9196,
    "first": "2023-02",
    "last": "2026-09",
@@ -120,14 +120,14 @@
     "group"
    ],
    "ok": true,
-   "at": "2026-12-03T03:06:44+00:00",
+   "at": "2026-12-04T01:59:24+00:00",
    "rows": 1130,
    "first": "2024-10-01",
    "last": "2026-11-24",
    "added": 0,
    "revised": 0,
    "revisions_total": 0,
-   "fetched": 1040
+   "fetched": 1030
   },
   "rentownosci": {
    "file": "rentownosci.csv",
@@ -142,14 +142,14 @@
     "date"
    ],
    "ok": true,
-   "at": "2026-12-03T03:06:44+00:00",
-   "rows": 565,
+   "at": "2026-12-04T01:59:24+00:00",
+   "rows": 566,
    "first": "2024-09-26",
-   "last": "2026-12-02",
-   "added": 0,
-   "revised": 0,
-   "revisions_total": 489,
-   "fetched": 506
+   "last": "2026-12-03",
+   "added": 1,
+   "revised": 487,
+   "revisions_total": 976,
+   "fetched": 517
   },
   "binance-metrics": {
    "file": "binance-metrics.csv",
@@ -172,14 +172,14 @@
     "sym"
    ],
    "ok": true,
-   "at": "2026-12-03T03:06:44+00:00",
-   "rows": 4110,
+   "at": "2026-12-04T01:59:24+00:00",
+   "rows": 4112,
    "first": "2020-09-01",
-   "last": "2026-12-01",
-   "added": 0,
+   "last": "2026-12-02",
+   "added": 2,
    "revised": 0,
    "revisions_total": 0,
-   "fetched": 0
+   "fetched": 2
   },
   "binance-funding": {
    "file": "binance-funding.csv",
@@ -196,7 +196,7 @@
     "sym"
    ],
    "ok": true,
-   "at": "2026-12-03T03:06:44+00:00",
+   "at": "2026-12-04T01:59:24+00:00",
    "rows": 5052,
    "first": "2020-01-01",
    "last": "2026-11-30",
@@ -221,10 +221,10 @@
     "cur"
    ],
    "ok": true,
-   "at": "2026-12-03T03:06:44+00:00",
-   "rows": 4160,
+   "at": "2026-12-04T01:59:24+00:00",
+   "rows": 4162,
    "first": "2021-03-24",
-   "last": "2026-12-02",
+   "last": "2026-12-03",
    "added": 2,
    "revised": 0,
    "revisions_total": 0,
@@ -251,14 +251,14 @@
     "since"
    ],
    "ok": true,
-   "at": "2026-12-03T03:06:44+00:00",
-   "rows": 590,
+   "at": "2026-12-04T01:59:24+00:00",
+   "rows": 600,
    "first": "2026-09-28",
-   "last": "2026-12-01",
-   "added": 0,
-   "revised": 10,
+   "last": "2026-12-02",
+   "added": 10,
+   "revised": 0,
    "revisions_total": 580,
-   "fetched": 590,
+   "fetched": 600,
    "error_at": "2026-11-17T09:13:01+00:00",
    "error": "krypto-dziennik: HTTP Error 503: Service Unavailable"
   },
@@ -283,14 +283,14 @@
     "since"
    ],
    "ok": true,
-   "at": "2026-12-03T03:06:44+00:00",
-   "rows": 1100,
+   "at": "2026-12-04T01:59:24+00:00",
+   "rows": 1144,
    "first": "2026-10-05",
-   "last": "2026-12-02",
-   "added": 0,
+   "last": "2026-12-03",
+   "added": 44,
    "revised": 0,
    "revisions_total": 528,
-   "fetched": 1100
+   "fetched": 1144
   },
   "swiat-dziennik-pk": {
    "file": "swiat-dziennik-pk.csv",
@@ -323,7 +323,7 @@
     "c"
    ],
    "ok": true,
-   "at": "2026-12-03T03:06:44+00:00",
+   "at": "2026-12-04T01:59:24+00:00",
    "rows": 0,
    "first": null,
    "last": null,
@@ -356,14 +356,14 @@
     "reg"
    ],
    "ok": true,
-   "at": "2026-12-03T03:06:44+00:00",
-   "rows": 279,
+   "at": "2026-12-04T01:59:24+00:00",
+   "rows": 283,
    "first": "2026-10-08",
-   "last": "2026-12-03",
-   "added": 1,
+   "last": "2026-12-04",
+   "added": 4,
    "revised": 1,
-   "revisions_total": 602,
-   "fetched": 279
+   "revisions_total": 603,
+   "fetched": 283
   },
   "ng-dziennik": {
    "file": "ng-dziennik.csv",
@@ -389,14 +389,14 @@
     "reg"
    ],
    "ok": true,
-   "at": "2026-12-03T03:06:44+00:00",
-   "rows": 848,
+   "at": "2026-12-04T01:59:24+00:00",
+   "rows": 866,
    "first": "2026-10-15",
-   "last": "2026-12-03",
-   "added": 14,
-   "revised": 0,
-   "revisions_total": 1728,
-   "fetched": 848
+   "last": "2026-12-04",
+   "added": 18,
+   "revised": 14,
+   "revisions_total": 1742,
+   "fetched": 866
   },
   "fw-dziennik": {
    "file": "fw-dziennik.csv",
@@ -422,19 +422,18 @@
     "reg"
    ],
    "ok": true,
-   "at": "2026-12-03T03:06:44+00:00",
-   "rows": 77,
+   "at": "2026-12-04T01:59:24+00:00",
+   "rows": 79,
    "first": "2026-10-19",
-   "last": "2026-12-03",
-   "added": 1,
-   "revised": 3,
-   "revisions_total": 173,
-   "fetched": 77
+   "last": "2026-12-04",
+   "added": 2,
+   "revised": 4,
+   "revisions_total": 177,
+   "fetched": 79
   }
  },
  "errors": [],
  "notes": [
-  "rentownosci: Skarb USA 2024: HTTP Error 404: Not Found; Skarb USA 2025: HTTP Error 404: Not Found; Skarb USA 2026: HTTP Error 404: Not Found",
   "swiat-dziennik-pk: dziennik świata wersji 2 od 2026-10-05 jeszcze bez punktów kontrolnych i bez poprzednich wersji — nic do zapisania"
  ],
  "seria": {
@@ -442,9 +441,9 @@
   "plyn.walcl": 400,
   "plyn.tga": 400,
   "plyn.rrp": 400,
-  "rent.ust": 55,
+  "rent.ust": 400,
   "rent.bund": 400,
-  "rent.spread": 44,
+  "rent.spread": 400,
   "tic.in": 44,
   "tic.out": 44,
   "cftc.btc.lev": 113,
@@ -453,12 +452,12 @@
   "cftc.eth.lev": 113,
   "cftc.eth.am": 113,
   "cftc.eth.dealer": 113,
-  "stab.usdt": 69,
-  "stab.usdc": 69,
-  "wh.Binance": 69,
-  "wh.Bitfinex": 69,
-  "wh.Bybit": 69,
-  "wh.KuCoin": 69,
-  "wh.OKX": 69
+  "stab.usdt": 70,
+  "stab.usdc": 70,
+  "wh.Binance": 70,
+  "wh.Bitfinex": 70,
+  "wh.Bybit": 70,
+  "wh.KuCoin": 70,
+  "wh.OKX": 70
  }
 }
