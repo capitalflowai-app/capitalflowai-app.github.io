@@ -50116,6 +50116,34 @@ class KrzyweV362(unittest.TestCase):
         self.assertLess(len(json.dumps(p, separators=(',', ':'))), 12_000, 'plik krzywe.json: kilka KB')
         self.assertEqual(json.loads(json.dumps(p)), p)
 
+    def test_ea_503_ponawia_w_puli_ebc_lub_zachowuje_poprzedni_odczyt(self):
+        prev, _ = self.zbuduj()
+        prev['part_at']['ea'] = '2026-10-13T10:00:00+00:00'
+        for failures in (1, 2):
+            with self.subTest(failures=failures):
+                get, get_json, get_bytes, _ = self.sieć()
+                attempts = []
+
+                def flaky(url, headers=None, timeout=30):
+                    if '/data/YC/' in url:
+                        attempts.append((url, timeout))
+                        if len(attempts) <= failures:
+                            raise zd.urllib.error.HTTPError(url, 503, 'Service Temporarily Unavailable', {}, None)
+                    return get_json(url, headers, timeout)
+
+                zd.META['errors'].clear()
+                with mock.patch.object(zd, 'get', side_effect=get), mock.patch.object(zd, 'get_json', side_effect=flaky), \
+                        mock.patch.object(zd, 'get_bytes', side_effect=get_bytes), mock.patch.object(zd, '_ECB_LAST', -1e9), \
+                        mock.patch.object(zd, '_ECB_PONOW', [0, True]):
+                    result = zd.build_krzywe(prev, self.TODAY)
+                    self.assertEqual(zd._ECB_PONOW, [1, failures == 1])
+                self.assertEqual(attempts, [(zd.KRZ_EA_URL.format(f='2026-09-02'), 60)] * 2)
+                self.assertEqual(result['ok']['ea'], failures == 1)
+                self.assertEqual(result['part_at']['ea'], self.NOW if failures == 1 else prev['part_at']['ea'])
+                for part in ('ea', 'ea_aaa', 'ea_prem'):
+                    self.assertEqual(result['c'][part], prev['c'][part])
+                self.assertEqual(any('HTTP Error 503' in e for e in zd.META['errors']), failures == 2)
+
     def test_japonia_plik_historyczny_najwyzej_raz_na_dobe_i_wiersze_z_poprzedniego_pliku(self):
         p1, c1 = self.zbuduj()
         prev = json.loads(json.dumps(p1))

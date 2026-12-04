@@ -702,7 +702,7 @@ def _ecb_przejsciowy(e):
     return isinstance(e, TimeoutError) or (isinstance(e, urllib.error.URLError) and isinstance(getattr(e, 'reason', None), TimeoutError))
 
 
-def _ecb_json(url):
+def _ecb_json(url, **opcje):
     """EBC blokuje serie szybkich zapytań: odstęp ECB_SLEEP od poprzedniego zapytania do EBC (User-Agent ustawia get).
     v148: błąd przejściowy (_ecb_przejsciowy) → jedno ponowienie po ECB_PONOW_S s; najwyżej ECB_PONOW_MAX ponowień w przebiegu, nieudane
     ponowienie wyłącza dalsze (EBC wtedy naprawdę nie odpowiada — przebieg się nie wydłuża). W logu tylko rodzaj błędu."""
@@ -712,7 +712,7 @@ def _ecb_json(url):
         if wait > 0:
             time.sleep(wait)
         try:
-            return get_json(url)
+            return get_json(url, **opcje)
         except Exception as e:
             if proba:
                 _ECB_PONOW[1] = False
@@ -37295,8 +37295,7 @@ def build_krzywe(prev=None, today=None):
         return {'jp': o}
 
     def ea():
-        time.sleep(ECB_SLEEP)   # EBC blokuje serie szybkich zapytań
-        r = krz_ea_wiersze(get_json(KRZ_EA_URL.format(f=od), timeout=60))
+        r = krz_ea_wiersze(_ecb_json(KRZ_EA_URL.format(f=od), timeout=60))
         o = {'ea': krz_obraz(r['G_N_C'], today)}
         if r['G_N_A']:
             o['ea_aaa'] = krz_obraz(r['G_N_A'], today)
