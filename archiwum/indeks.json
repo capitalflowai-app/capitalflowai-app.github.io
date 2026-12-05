@@ -1,5 +1,5 @@
 {
- "at": "2026-12-04T01:59:24+00:00",
+ "at": "2026-12-05T03:10:02+00:00",
  "credit": "Archiwum własne CapitalFlowAI",
  "files": {
   "wieloryby": {
@@ -22,10 +22,10 @@
     "asset"
    ],
    "ok": true,
-   "at": "2026-12-04T01:59:24+00:00",
-   "rows": 910,
+   "at": "2026-12-05T03:10:02+00:00",
+   "rows": 923,
    "first": "2026-09-26",
-   "last": "2026-12-04",
+   "last": "2026-12-05",
    "added": 13,
    "revised": 0,
    "revisions_total": 585,
@@ -44,10 +44,10 @@
     "token"
    ],
    "ok": true,
-   "at": "2026-12-04T01:59:24+00:00",
-   "rows": 140,
+   "at": "2026-12-05T03:10:02+00:00",
+   "rows": 142,
    "first": "2026-09-26",
-   "last": "2026-12-04",
+   "last": "2026-12-05",
    "added": 2,
    "revised": 0,
    "revisions_total": 52,
@@ -68,14 +68,14 @@
     "date"
    ],
    "ok": true,
-   "at": "2026-12-04T01:59:24+00:00",
-   "rows": 795,
+   "at": "2026-12-05T03:10:02+00:00",
+   "rows": 796,
    "first": "2023-09-26",
-   "last": "2026-12-03",
+   "last": "2026-12-04",
    "added": 1,
-   "revised": 1,
+   "revised": 0,
    "revisions_total": 764,
-   "fetched": 795,
+   "fetched": 796,
    "error_at": "2026-11-01T07:32:06+00:00",
    "error": "plynnosc: HTTP Error 500: Internal Server Error"
   },
@@ -94,7 +94,7 @@
     "table"
    ],
    "ok": true,
-   "at": "2026-12-04T01:59:24+00:00",
+   "at": "2026-12-05T03:10:02+00:00",
    "rows": 9196,
    "first": "2023-02",
    "last": "2026-09",
@@ -120,14 +120,14 @@
     "group"
    ],
    "ok": true,
-   "at": "2026-12-04T01:59:24+00:00",
-   "rows": 1130,
+   "at": "2026-12-05T03:10:02+00:00",
+   "rows": 1140,
    "first": "2024-10-01",
-   "last": "2026-11-24",
-   "added": 0,
+   "last": "2026-12-01",
+   "added": 10,
    "revised": 0,
    "revisions_total": 0,
-   "fetched": 1030
+   "fetched": 1040
   },
   "rentownosci": {
    "file": "rentownosci.csv",
@@ -142,12 +142,12 @@
     "date"
    ],
    "ok": true,
-   "at": "2026-12-04T01:59:24+00:00",
-   "rows": 566,
+   "at": "2026-12-05T03:10:02+00:00",
+   "rows": 567,
    "first": "2024-09-26",
-   "last": "2026-12-03",
+   "last": "2026-12-04",
    "added": 1,
-   "revised": 487,
+   "revised": 0,
    "revisions_total": 976,
    "fetched": 517
   },
@@ -172,10 +172,10 @@
     "sym"
    ],
    "ok": true,
-   "at": "2026-12-04T01:59:24+00:00",
-   "rows": 4112,
+   "at": "2026-12-05T03:10:02+00:00",
+   "rows": 4114,
    "first": "2020-09-01",
-   "last": "2026-12-02",
+   "last": "2026-12-03",
    "added": 2,
    "revised": 0,
    "revisions_total": 0,
@@ -196,7 +196,7 @@
     "sym"
    ],
    "ok": true,
-   "at": "2026-12-04T01:59:24+00:00",
+   "at": "2026-12-05T03:10:02+00:00",
    "rows": 5052,
    "first": "2020-01-01",
    "last": "2026-11-30",
@@ -221,10 +221,10 @@
     "cur"
    ],
    "ok": true,
-   "at": "2026-12-04T01:59:24+00:00",
-   "rows": 4162,
+   "at": "2026-12-05T03:10:02+00:00",
+   "rows": 4164,
    "first": "2021-03-24",
-   "last": "2026-12-03",
+   "last": "2026-12-04",
    "added": 2,
    "revised": 0,
    "revisions_total": 0,
@@ -251,14 +251,14 @@
     "since"
    ],
    "ok": true,
-   "at": "2026-12-04T01:59:24+00:00",
-   "rows": 600,
+   "at": "2026-12-05T03:10:02+00:00",
+   "rows": 610,
    "first": "2026-09-28",
-   "last": "2026-12-02",
+   "last": "2026-12-03",
    "added": 10,
-   "revised": 0,
-   "revisions_total": 580,
-   "fetched": 600,
+   "revised": 20,
+   "revisions_total": 600,
+   "fetched": 610,
    "error_at": "2026-11-17T09:13:01+00:00",
    "error": "krypto-dziennik: HTTP Error 503: Service Unavailable"
   },
@@ -283,14 +283,14 @@
     "since"
    ],
    "ok": true,
-   "at": "2026-12-04T01:59:24+00:00",
-   "rows": 1144,
+   "at": "2026-12-05T03:10:02+00:00",
+   "rows": 1188,
    "first": "2026-10-05",
-   "last": "2026-12-03",
+   "last": "2026-12-04",
    "added": 44,
    "revised": 0,
    "revisions_total": 528,
-   "fetched": 1144
+   "fetched": 1188
   },
   "swiat-dziennik-pk": {
    "file": "swiat-dziennik-pk.csv",
@@ -323,7 +323,7 @@
     "c"
    ],
    "ok": true,
-   "at": "2026-12-04T01:59:24+00:00",
+   "at": "2026-12-05T03:10:02+00:00",
    "rows": 0,
    "first": null,
    "last": null,
@@ -356,14 +356,14 @@
     "reg"
    ],
    "ok": true,
-   "at": "2026-12-04T01:59:24+00:00",
-   "rows": 283,
+   "at": "2026-12-05T03:10:02+00:00",
+   "rows": 287,
    "first": "2026-10-08",
-   "last": "2026-12-04",
+   "last": "2026-12-07",
    "added": 4,
-   "revised": 1,
-   "revisions_total": 603,
-   "fetched": 283
+   "revised": 3,
+   "revisions_total": 606,
+   "fetched": 287
   },
   "ng-dziennik": {
    "file": "ng-dziennik.csv",
@@ -389,14 +389,14 @@
     "reg"
    ],
    "ok": true,
-   "at": "2026-12-04T01:59:24+00:00",
-   "rows": 866,
+   "at": "2026-12-05T03:10:02+00:00",
+   "rows": 898,
    "first": "2026-10-15",
-   "last": "2026-12-04",
-   "added": 18,
-   "revised": 14,
-   "revisions_total": 1742,
-   "fetched": 866
+   "last": "2026-12-07",
+   "added": 32,
+   "revised": 5,
+   "revisions_total": 1747,
+   "fetched": 898
   },
   "fw-dziennik": {
    "file": "fw-dziennik.csv",
@@ -422,14 +422,14 @@
     "reg"
    ],
    "ok": true,
-   "at": "2026-12-04T01:59:24+00:00",
-   "rows": 79,
+   "at": "2026-12-05T03:10:02+00:00",
+   "rows": 84,
    "first": "2026-10-19",
-   "last": "2026-12-04",
-   "added": 2,
-   "revised": 4,
-   "revisions_total": 177,
-   "fetched": 79
+   "last": "2026-12-07",
+   "added": 5,
+   "revised": 2,
+   "revisions_total": 179,
+   "fetched": 84
   }
  },
  "errors": [],
@@ -446,18 +446,18 @@
   "rent.spread": 400,
   "tic.in": 44,
   "tic.out": 44,
-  "cftc.btc.lev": 113,
-  "cftc.btc.am": 113,
-  "cftc.btc.dealer": 113,
-  "cftc.eth.lev": 113,
-  "cftc.eth.am": 113,
-  "cftc.eth.dealer": 113,
-  "stab.usdt": 70,
-  "stab.usdc": 70,
-  "wh.Binance": 70,
-  "wh.Bitfinex": 70,
-  "wh.Bybit": 70,
-  "wh.KuCoin": 70,
-  "wh.OKX": 70
+  "cftc.btc.lev": 114,
+  "cftc.btc.am": 114,
+  "cftc.btc.dealer": 114,
+  "cftc.eth.lev": 114,
+  "cftc.eth.am": 114,
+  "cftc.eth.dealer": 114,
+  "stab.usdt": 71,
+  "stab.usdc": 71,
+  "wh.Binance": 71,
+  "wh.Bitfinex": 71,
+  "wh.Bybit": 71,
+  "wh.KuCoin": 71,
+  "wh.OKX": 71
  }
 }
