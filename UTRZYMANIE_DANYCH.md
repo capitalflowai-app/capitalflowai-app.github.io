@@ -145,3 +145,8 @@ Nie wyłączaj testów ani kontroli dla obejścia błędu. Zmianę wyglądu, now
 
 - Kontrola potwierdziła HTTP 503 oficjalnego API dla krzywych. Ten odczyt omijał wspólny mechanizm ponowienia EBC. Zbieracz wykona teraz najwyżej jedno ponowienie przejściowego błędu w ramach istniejącej puli EBC, z tym samym oknem danych, odstępem i limitem czasu połączenia.
 - Gdy kolejne pobranie zawiedzie lub po pierwszym błędzie brakuje ponowienia w puli, zachowane zostają oryginalne daty i wartości ostatnich poprawnych krzywych oraz jawny status błędu. Regresja sprawdza skuteczne ponowienie po HTTP 503 i zachowanie wszystkich trzech serii po powtórnym HTTP 503.
+
+## Raport zapasów miedzi Cochilco — 06.12.2026
+
+- Tabela w pliku z 04.12 nie była dostępna w warstwie tekstowej PDF. Druga strona tego samego raportu podaje stany w tonach dla trzech giełd i łączną wartość. Zbieracz ma teraz zapasowy odczyt tego akapitu z ograniczeniem do jego nagłówka i kontrolą kompletności oraz sumy. Wersja odczytu 3 daje jedną wcześniejszą próbę po rozpoznanym błędzie braku tabeli. Pozostałe warunki ponowienia i budżet pozostają zgodne z dotychczasowymi.
+- Raport z 04.12 podaje 343 825 t LME, 735 774 t COMEX i 30 003 t SHFE, razem 1 109 602 t. Datą zestawienia jest 04.12. Dane COMEX mają w raporcie datę 03.12, a LME i SHFE 04.12. Do historii trafiają stany bieżącego raportu. Źródło https://www.cochilco.cl/web/informe-semanal-del-cobre/ .

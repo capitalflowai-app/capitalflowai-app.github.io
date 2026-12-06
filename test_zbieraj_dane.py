@@ -84647,6 +84647,36 @@ class MetaleCochilcoUklad20261120(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, 'brak wiersza tabeli'):
                     zd.parse_mt_co(self.PDF)
 
+    def test_raport_04_grudnia_zapasy_w_opisie_z_dwiema_kolumnami(self):
+        tx = [
+            'Reporte al viernes 04 de diciembre de 2026',
+            'INVENTARIOS POR BOLSA DE METALES',
+            'Corte: LME y SHFE 04/12; COMEX 03/12.',
+            'INVENTARIOS EN BOLSAS DE METALES ENERGÍA Y POLÍTICA COMERCIAL',
+            'Los inventarios de las tres bolsas sumaron',
+            'tekst drugiej kolumny',
+            '1.109.602 toneladas,',
+            'COMEX de Nueva York registró',
+            'tekst drugiej kolumny',
+            '735.774 toneladas; Londres (LME), 343.825',
+            'tekst drugiej kolumny',
+            'toneladas; y Shanghái, 30.003 toneladas.',
+        ]
+        with mock.patch.object(zd, 'mt_pdf_tekst', return_value=tx):
+            self.assertEqual(zd.parse_mt_co(b''), {'lme': 343825, 'comex': 735774,
+                                                'shfe': 30003, 'razem': 1109602, 'asof': '2026-12-04'})
+        for wiersz, zly, err in (
+            (3, 'ENERGÍA Y POLÍTICA COMERCIAL', 'brak wiersza tabeli'),
+            (9, '735.774 libras; Londres (LME), 343.825', 'brak wiersza tabeli'),
+            (11, 'toneladas; y Shanghái, — toneladas.', 'brak wiersza tabeli'),
+            (6, '1.109.606 toneladas,', 'suma giełd'),
+        ):
+            inny = list(tx)
+            inny[wiersz] = zly
+            with self.subTest(wiersz=wiersz), mock.patch.object(zd, 'mt_pdf_tekst', return_value=inny):
+                with self.assertRaisesRegex(ValueError, err):
+                    zd.parse_mt_co(b'')
+
     def test_brak_wiersza_lub_stanu_nie_jest_zerem(self):
         tx = zd.mt_pdf_tekst(self.PDF)
         for przed, po in [('LME · Londres', 'LME desconocida'), ('730.433', '-'), ('30.846', '30,846'), ('TOTAL 1.093.304', 'TOTAL -')]:
@@ -84687,6 +84717,7 @@ class MetaleCochilcoUklad20261120(unittest.TestCase):
              'err': 'co: raport o miedzi: brak wiersza tabeli zapasów (comex, lme, razem, shfe)'}
         self.assertTrue(zd.mt_due('co', z, now))
         self.assertTrue(zd.mt_due('co', dict(z, parser=1), now))
+        self.assertTrue(zd.mt_due('co', dict(z, parser=2), now))
         for zmiana in ({'parser': zd.MT_CO_PARSER}, {'err': 'co: HTTP 429'}, {'err': 'co: raport o miedzi: suma giełd ≠ razem'},
                        {'err': 'co: raport o miedzi: brak wiersza tabeli zapasów (comex)'}):
             with self.subTest(zmiana=zmiana):

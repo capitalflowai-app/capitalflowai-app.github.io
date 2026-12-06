@@ -30404,7 +30404,7 @@ MT_KX_URL = 'https://www.shfe.com.cn/data/tradedata/future/dailydata/kx{d}.dat'
 MT_SD_URL = 'https://www.shfe.com.cn/data/tradedata/future/stockdata/dailystock_{d}/ZH/all.html'
 MT_SW_URL = 'https://www.shfe.com.cn/data/tradedata/future/stockdata/weeklystock_{d}/ZH/all.html'
 MT_CO_URL = 'https://www.cochilco.cl/web/informe-semanal-del-cobre/'
-MT_CO_PARSER = 2   # wersja rozpoznawania tabeli zapasów, do pojedynczego wznowienia
+MT_CO_PARSER = 3   # wersja rozpoznawania zapasów, do pojedynczego wznowienia
 MT_CO_RETRY_ERR = 'co: raport o miedzi: brak wiersza tabeli zapasów (comex, lme, razem, shfe)'
 MT_CO_PDF = re.compile(r'href="(https://www\.cochilco\.cl/web/download/\d+/\d{4}/\d+/informe-del-mercado-internacional-del-cobre[\w-]*\.pdf)"')
 MT_LIMIT_S = {'wm': 20, 'wmh': 20, 'kx': 25, 'sd': 25, 'sw': 30, 'co': 45}     # s — limit jednego zapytania (sondy 10.10.2026: 0,1–1,5 s; 2–4 s; 2,2 s; 3,9 s; 3,6–7,4 s)
@@ -30707,11 +30707,31 @@ def mt_pdf_tekst(dane):
     return [''.join(s for _, s in sorted(wiersze[k], key=lambda a: a[0])) for k in sorted(wiersze, key=lambda k: (k[0], -k[1]))]
 
 
+def _mt_co_z_opisu(linie):
+    """Stan w tonach z akapitu pod nagłówkiem zapasów, gdy tabela PDF nie ma tekstu."""
+    tytul = 'INVENTARIOS EN BOLSAS DE METALES'
+    poczatki = [i for i, w in enumerate(linie) if w == tytul or w.startswith(tytul + ' ')]
+    if len(poczatki) != 1:
+        return {}
+    poczatek = poczatki[0] + 1
+    opis = '\n'.join(linie[poczatek:poczatek + 16])
+    liczba = r'(\d{1,3}(?:\.\d{3})*)'
+    # Ekstraktor może umieścić pojedynczy wiersz drugiej kolumny między wierszami opisu.
+    przerwa = r'(?: |\n(?:[^\n]+\n)?)'
+    razem = re.findall(rf'(?m)^Los inventarios de las tres bolsas sumaron{przerwa}{liczba} toneladas\b', opis)
+    gieldy = re.findall(rf'\bCOMEX de Nueva York registró{przerwa}{liczba} toneladas; Londres \(LME\), '
+                        rf'{liczba}{przerwa}toneladas; y Shanghái, {liczba} toneladas\b', opis)
+    if len(razem) != 1 or len(gieldy) != 1:
+        return {}
+    return {k: int(v.replace('.', '')) for k, v in zip(('comex', 'lme', 'shfe', 'razem'), (*gieldy[0], razem[0]))}
+
+
 def parse_mt_co(dane):
     """Tygodniowy raport o miedzi (PDF) → {'asof': dzień raportu, 'lme', 'comex', 'shfe', 'razem'} (t). Dzień z nagłówka „Reporte al <dzień
     tygodnia> DD de <miesiąc> de RRRR”; wiersze tabeli zapasów „BML-Londres / COMEX-EE.UU / SHFE-Shanghai / TOTAL GLOBAL” (liczby z kropką
     tysięcy). Rozpoznaje także tabelę „INVENTARIOS POR BOLSA DE METALES” z kolumną „Stock TM” lub „Stock actual, t” i etykietami
-    „LME · Londres / COMEX · EE.UU. / SHFE · Shanghái / TOTAL”. Brak dnia, wiersza albo suma ≠ razem (± 3 t) = ValueError."""
+    „LME · Londres / COMEX · EE.UU. / SHFE · Shanghái / TOTAL”. Jeśli brak czytelnej tabeli, dopuszcza pełny opis zapasów w tonach.
+    Brak dnia, wiersza albo suma ≠ razem (± 3 t) = ValueError."""
     tx = mt_pdf_tekst(dane)
     asof = None
     for w in tx:
@@ -30751,6 +30771,8 @@ def parse_mt_co(dane):
                     out[nowy_klucz[m.group(1)]] = int(m.group(2).replace('.', ''))
                 if m and m.group(1) == 'TOTAL':
                     break
+        if not out:
+            out = _mt_co_z_opisu(linie)
     if not asof:
         raise ValueError('raport o miedzi: brak dnia raportu')
     if set(out) != {'lme', 'comex', 'shfe', 'razem'}:
@@ -30822,7 +30844,7 @@ def mt_due(src, z, now):
     """Czy pobrać źródło w tym przebiegu: pierwsze pobranie — co godzinę do skutku; spodziewany dzień jeszcze nie przyszedł — w oknie co
     MT_CZESTO min, po oknie co MT_ZALEGLE min; dane aktualne — co MT_RZADKO min (i nie częściej niż co godzinę po próbie)."""
     # Jedna próba po naprawie rozpoznanego układu PDF; nie obejmuje błędów dostawcy.
-    if src == 'co' and z.get('parser') in (None, 1) and z.get('err') == MT_CO_RETRY_ERR:
+    if src == 'co' and z.get('parser') in (None, 1, 2) and z.get('err') == MT_CO_RETRY_ERR:
         return True
     at, tr = _su_min(now, z.get('at')), _su_min(now, z.get('try'))
     if at == float('inf'):
