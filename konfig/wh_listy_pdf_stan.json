@@ -1,11 +1,11 @@
 {
  "Bybit": {
-  "dzien": "2026-12-05",
-  "powod": "nowa lista z 2026-12-01: 124 portfeli (było 124)",
-  "status": "ok"
+  "dzien": "2026-12-06",
+  "powod": "raport miesięczny — sprawdzanie od 2026-12-21",
+  "status": "brak"
  },
  "KuCoin": {
-  "dzien": "2026-12-05",
+  "dzien": "2026-12-06",
   "powod": "audyt z 2026-11-30 jest, link do raportu jeszcze niepodany",
   "status": "czeka"
  },
