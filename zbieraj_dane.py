@@ -46528,8 +46528,8 @@ ZRODLA_META.update({'interw_jp': 'mof-japonii', 'interw_hk': 'hkma', 'interw_ar'
 # Cztery niezależne części jednego pliku (każda z własnym czasem pobrania, 'ok' i poprzednią wersją przy awarii), publiczne zapytania GET bez klucza, nagłówek zbieracza, Accept-Encoding: gzip.
 # Ta sama usługa co stablecoiny, RWA, giełdy i DEX (zgoda właściciela z 11.10.2026) — liczba źródeł bez zmian. Bez endpointów płatnych (HTTP 402) i bez list pul (yields: odpowiedź 11,5 MB — pominięta).
 #  (1) fees — opłaty i przychody protokołów (/overview/fees, drugi raz z dataType=dailyRevenue; odpowiedzi ok. 1 MB po spakowaniu): sumy doby, 7 i 30 dób, 12 największych produktów wg opłat z 30 dób
-#      (wersje i produkty tej samej firmy liczone osobno), kategorie, dzienna seria sum z 90 dób. Doba total24h NIE jest podana w odpowiedzi: ostatni punkt wykresu to doba w toku, więc dobę wskazuje
-#      punkt wykresu najbliższy total24h (tolerancja 1 %) i zgodna z nim suma 7 dób (tolerancja 5 %; sprawdzone 17.10.2026: różnica 0,04 % i 0,13 %) — brak zgodności = błąd części, nigdy zgadywanie.
+#      (wersje i produkty tej samej firmy liczone osobno), kategorie, dzienna seria sum z 90 dób. Pole totalLastFullDay dla opłat i przychodów
+#      musi potwierdzić datowany punkt ostatniej pełnej doby UTC i sumę 7 dób. Starszy format opłat bez pola używa dotychczasowego porównania total24h.
 #      Suma wierszy protokołów jest o kilka procent większa niż suma serwisu (podwójne liczenie warstw; sprawdzone 17.10.2026: doba +0,5 %, 30 dób +8,1 %) — udziały liczymy względem sumy kategorii, a sumy doby/7/30 dób bierzemy z serwisu.
 #  (2) peg — dzienne ceny stablecoinów w USD (/stablecoinprices, 6 MB, ok. 215 monet od 2021; jedna cena na dobę) dla monet dolarowych (lista monet jak w panelu emitentów: pegType peggedUSD)
 #      z podażą co najmniej DF2_PEG_MIN. Odchylenie od 1 USD, liczba monet powyżej 0,5 / 1 / 5 %, 12 największych (cena, najgorsza doba z 30 dób), monety odchylone o ≥ 1 %, największe odchylenie
@@ -46543,7 +46543,7 @@ ZRODLA_META.update({'interw_jp': 'mof-japonii', 'interw_hk': 'hkma', 'interw_ar'
 DF2_V = 1
 DF2_API = 'https://api.llama.fi'
 DF2_URL = {'fees': DF2_API + '/overview/fees?excludeTotalDataChartBreakdown=true',
-           'rev': DF2_API + '/overview/fees?excludeTotalDataChart=true&excludeTotalDataChartBreakdown=true&dataType=dailyRevenue',
+           'rev': DF2_API + '/overview/fees?excludeTotalDataChartBreakdown=true&dataType=dailyRevenue',
            'opt': DF2_API + '/overview/options?excludeTotalDataChartBreakdown=true&dataType=dailyNotionalVolume',
            'hacks': DF2_API + '/hacks',
            'ceny': 'https://stablecoins.llama.fi/stablecoinprices'}
@@ -46671,19 +46671,44 @@ def df2_wiersze(j):
     return [p for p in (j.get('protocols') if isinstance(j, dict) else None) or [] if isinstance(p, dict)]
 
 
+def _df2_pelna_doba(j, W, dzis):
+    """Potwierdź kwotę ostatniej pełnej doby UTC punktem wykresu i sumą siedmiu kolejnych dni."""
+    data = _d(dzis)
+    if data is None:
+        raise ValueError('pełna doba: brak bieżącej daty UTC')
+    dzien = (data - datetime.timedelta(days=1)).isoformat()
+    i = next((k for k in range(len(W) - 1, -1, -1) if W[k][0] <= dzien), -1)
+    kwota = df2_num(j.get('totalLastFullDay'), 0)
+    if i < 0 or W[i][0] != dzien or kwota is None or abs(W[i][1] - kwota) > 0.01:
+        raise ValueError('pełna doba totalLastFullDay nie pasuje do wykresu')
+    t7 = df2_num(j.get('total7d'), 0)
+    if i < 6 or W[i - 6][0] != (data - datetime.timedelta(days=7)).isoformat() or t7 is None \
+            or abs(sum(v for _, v in W[i - 6:i + 1]) - t7) > DF2_TOL_7D * t7:
+        raise ValueError('suma 7 dób nie pasuje do wykresu')
+    return dzien, i
+
+
 def df2_fees(fj, rj=None):
     """/overview/fees (+ wariant przychodów) → część 'fees': {dzien, f24, f7, f7p, f30, f30p, r24, r30, rows, kat, seria, t}. Wiersz produktu: [nazwa, kategoria, opłaty doby, 7 dób, 30 dób,
     przychód 30 dób albo None, opłaty poprzednich 7 dób albo None]."""
     W = df2_wykres(fj)
-    dzien, i = df2_doba(fj, W, df2_dzis())
+    dzis = df2_dzis()
+    pelna = 'totalLastFullDay' in fj
+    pole_doby = 'totalLastFullDay' if pelna else 'total24h'
+    dzien, i = _df2_pelna_doba(fj, W, dzis) if pelna else df2_doba(fj, W, dzis)
     g = lambda k: df2_num(fj.get(k), 0)  # noqa: E731
-    f24, f7, f7p, f30, f30p = g('total24h'), g('total7d'), g('total14dto7d'), g('total30d'), g('total60dto30d')
+    f24, f7, f7p, f30, f30p = g(pole_doby), g('total7d'), g('total14dto7d'), g('total30d'), g('total60dto30d')
     if f24 is None or not DF2_FEES_ZAKRES[0] <= f24 <= DF2_FEES_ZAKRES[1] or f30 is None or f30 < f24:
         raise ValueError('sumy opłat poza przedziałem')
     rev = {}
     r24 = r30 = None
     if isinstance(rj, dict):
-        r24, r30 = df2_num(rj.get('total24h'), 0), df2_num(rj.get('total30d'), 0)
+        r24, r30 = df2_num(rj.get(pole_doby), 0), df2_num(rj.get('total30d'), 0)
+        if pelna and r24 is not None:
+            try:
+                _df2_pelna_doba(rj, df2_wykres(rj), dzis)
+            except (TypeError, ValueError):
+                r24 = None
         if r24 is not None and r30 is not None and r24 <= f24 * 1.05 and r30 <= f30 * 1.05:
             for p in df2_wiersze(rj):
                 v = df2_num(p.get('total30d'), 0)
@@ -46698,11 +46723,12 @@ def df2_fees(fj, rj=None):
         if not a30 or not nm:
             continue
         k = DF2_KAT.get(p.get('category'), 'x')
-        a24, a7, a7p = df2_num(p.get('total24h'), 0), df2_num(p.get('total7d'), 0), df2_num(p.get('total14dto7d'), 0)
+        a24, a7, a7p = df2_num(p.get(pole_doby), 0), df2_num(p.get('total7d'), 0), df2_num(p.get('total14dto7d'), 0)
         rv = rev.get(str(p.get('id')))
-        wier.append([nm, k, round(a24 or 0), round(a7 or 0), round(a30), round(rv) if rv else None, round(a7p) if a7p else None])
+        wier.append([nm, k, round(a24) if a24 is not None else None, round(a7) if a7 is not None else None,
+                     round(a30), round(rv) if rv else None, round(a7p) if a7p else None])
         s = kat.setdefault(k, [0.0, 0.0, 0.0])
-        s[0] += a24 or 0
+        s[0] = s[0] + a24 if s[0] is not None and a24 is not None else None
         s[1] += a30
         s[2] += rv or 0
     if len(wier) < 5:
@@ -46711,10 +46737,12 @@ def df2_fees(fj, rj=None):
     jawne = sorted(((k, v) for k, v in kat.items() if k != 'x'), key=lambda kv: -kv[1][1])
     reszta = [0.0, 0.0, 0.0]
     for k, v in jawne[DF2_KAT_N:] + ([('x', kat['x'])] if 'x' in kat else []):
-        reszta = [a + b for a, b in zip(reszta, v)]
-    kat_out = [[k, round(v[0]), round(v[1]), round(v[2]) if r30 is not None else None] for k, v in jawne[:DF2_KAT_N]]
+        reszta = [a + b if a is not None and b is not None else None for a, b in zip(reszta, v)]
+    kat_out = [[k, round(v[0]) if v[0] is not None else None, round(v[1]), round(v[2]) if r30 is not None else None]
+               for k, v in jawne[:DF2_KAT_N]]
     if reszta[1] > 0:
-        kat_out.append(['x', round(reszta[0]), round(reszta[1]), round(reszta[2]) if r30 is not None else None])
+        kat_out.append(['x', round(reszta[0]) if reszta[0] is not None else None, round(reszta[1]),
+                        round(reszta[2]) if r30 is not None else None])
     seria = [[d, round(v / 1e6, 3)] for d, v in W[:i + 1]][-DF2_SER:]
     return {'dzien': dzien, 'f24': round(f24), 'f7': round(f7) if f7 is not None else None, 'f7p': round(f7p) if f7p is not None else None, 'f30': round(f30),
             'f30p': round(f30p) if f30p is not None else None, 'r24': round(r24) if r24 is not None else None, 'r30': round(r30) if r30 is not None else None,

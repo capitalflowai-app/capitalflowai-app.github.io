@@ -65269,6 +65269,42 @@ class Defi2V402(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, rx):
                 zd.df2_fees(zla, None)
 
+    def test_oplaty_i_przychody_pelnej_doby_utc_zamiast_ruchomych_24h(self):
+        j = _v402_fees()
+        j['totalLastFullDay'] = j['totalDataChart'][-2][1]
+        j['total24h'] = j['totalLastFullDay'] * 1.034
+        j['protocols'][0]['totalLastFullDay'] = 17000000
+        j['protocols'][1]['totalLastFullDay'] = 0
+        r = _v402_rev()
+        r['totalDataChart'] = [[d, v * .55] for d, v in j['totalDataChart']]
+        r['totalLastFullDay'] = r['totalDataChart'][-2][1]
+        r['total7d'] = sum(v for _, v in r['totalDataChart'][-8:-1])
+        r['total24h'] = r['totalLastFullDay'] * 1.03
+
+        f = zd.df2_fees(j, r)
+        self.assertEqual((f['dzien'], f['f24'], f['r24']),
+                         ('2026-10-16', round(j['totalLastFullDay']), round(r['totalLastFullDay'])))
+        self.assertEqual((f['f7'], f['f30'], f['seria'][-1][0]), (round(j['total7d']), round(j['total30d']), f['dzien']))
+        self.assertEqual([w[2] for w in f['rows'][:3]], [17000000, 0, None])
+        self.assertIsNone(next(k[1] for k in f['kat'] if k[0] == 'dex'))
+        self.assertEqual(next(k[1] for k in f['kat'] if k[0] == 'stab'), 17000000)
+
+        nowsze = dict(r, totalLastFullDay=r['totalDataChart'][-1][1])
+        f = zd.df2_fees(j, nowsze)
+        self.assertIsNone(f['r24'])
+        self.assertIsNone(f['r30'])
+        self.assertEqual(f['f24'], round(j['totalLastFullDay']))
+
+        for zmiany in (
+            {'totalLastFullDay': None, 'total24h': j['totalLastFullDay']},
+            {'totalLastFullDay': j['totalDataChart'][-1][1]},
+            {'total7d': j['total7d'] * 1.2},
+            {'totalDataChart': j['totalDataChart'][:-2] + j['totalDataChart'][-1:]},
+        ):
+            with self.subTest(pola=tuple(zmiany)):
+                with self.assertRaisesRegex(ValueError, 'pełn|7 dób'):
+                    zd.df2_fees(dict(j, **zmiany), r)
+
     # ---------------------------------------------------------------- ceny stablecoinów
     def test_peg_moneta_dolarowa_podaz_prog_cena_ostatnich_trzech_dob_i_liczniki(self):
         P = zd.df2_peg(_v402_lista(), _v402_ceny())
