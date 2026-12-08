@@ -1332,6 +1332,8 @@ def czas_pl(iso):
         return '—'
 
 
+BUDOWA_LIMIT_MIN = 35   # v519: limit zadania budowy w .github/workflows/strona.yml (timeout-minutes); ostrzeżenie przy > 80% limitu
+BUDOWA_OSTRZEZ_MIN = BUDOWA_LIMIT_MIN * 0.8
 AW_UWAGA_H = 3        # v207: część automatu nie działa co najmniej tyle godzin (seria trwa) = ⚠️ z datą początku
 AW_BLAD_H = 24        # v207: … co najmniej tyle godzin = BŁĄD (e-mail do właściciela): automat nie naprawił tego sam. v385 (CRYPTO-5): było 48 h — awaria
                       # 'rwa-emitenci' 16.10.2026 trwała 12 h jako ⚠️, a tak samo długie serie samonaprawiających się części kończyły się w 11–21 h.
@@ -17491,10 +17493,10 @@ def raport_md(R):
             nd, bm = a['najdluzszy_min'], a.get('budowa_max_min')
             if isinstance(bm, (int, float)) and not isinstance(bm, bool):   # v194: ostrzeżenie z czasu samego zadania budowy (bez czekania na maszyny)
                 L.append(f'- Najdłuższy udany przebieg w 24 h: {nd:.1f} min'.replace('.', ',') + ' (od startu do końca, z czekaniem na maszyny); samo zadanie budowy najdłużej '
-                         + f'{bm:.1f} min'.replace('.', ',') + ' z limitu 25 min' + (' ⚠️ blisko limitu.' if bm > 20 else '.'))
+                         + f'{bm:.1f} min'.replace('.', ',') + f' z limitu {BUDOWA_LIMIT_MIN} min' + (' ⚠️ blisko limitu.' if bm > BUDOWA_OSTRZEZ_MIN else '.'))
             else:
-                L.append(f'- Najdłuższy udany przebieg w 24 h: {nd:.1f} min'.replace('.', ',') + ' (od startu do końca, z czekaniem na maszyny; limit zadania budowy 25 min)'
-                         + (' ⚠️ blisko limitu.' if nd > 20 else '.'))
+                L.append(f'- Najdłuższy udany przebieg w 24 h: {nd:.1f} min'.replace('.', ',') + f' (od startu do końca, z czekaniem na maszyny; limit zadania budowy {BUDOWA_LIMIT_MIN} min)'
+                         + (' ⚠️ blisko limitu.' if nd > BUDOWA_OSTRZEZ_MIN else '.'))
         if a.get('porazki'):   # v124.1: każda porażka z godziną i krokiem; czy automat już działa
             L.append('- Nieudane przebiegi (24 h): ' + '; '.join(czas_pl(p['at']) + (f' — {p["krok"]}' if p.get('krok') else '') for p in a['porazki'])
                      + (f'. Od ostatniej porażki {pl_udane(a["udane_po_porazce"])} z rzędu.' if a.get('udane_po_porazce') else '. Ostatni zakończony przebieg nieudany.'))

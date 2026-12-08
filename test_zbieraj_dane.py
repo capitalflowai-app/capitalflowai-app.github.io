@@ -24247,7 +24247,7 @@ class CzasPrzebieguV185(unittest.TestCase):
     def test_limit_zadania(self):
         wf = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '.github', 'workflows', 'strona.yml'), encoding='utf-8').read()
         z0 = wf.index('  zbuduj:'); o0 = wf.index('  opublikuj:')
-        self.assertIn('    timeout-minutes: 25   # v185', wf[z0:o0]); self.assertNotIn('timeout-minutes: 15', wf[z0:o0])
+        self.assertIn('    timeout-minutes: 35   # v185', wf[z0:o0]); self.assertNotIn('timeout-minutes: 15', wf[z0:o0]); self.assertNotIn('timeout-minutes: 25', wf[z0:o0])
 
     def test_czas_przebiegu(self):
         f = zd.czas_przebiegu
@@ -24381,9 +24381,11 @@ class PoPrzegladzieV190(unittest.TestCase):
              'meta': {'at': f(5), 'wiek_min': 5, 'zrodla': 76, 'bez_odpowiedzi': [], 'errors': [], 'notes': []}, 'pliki': {}, 'swiezosc': [], 'zgodnosc': {},
              'actions': A}
         md = k.raport_md(R)
-        self.assertIn('- Najdłuższy udany przebieg w 24 h: 14,5 min (od startu do końca, z czekaniem na maszyny; limit zadania budowy 25 min).', md)
+        self.assertIn('- Najdłuższy udany przebieg w 24 h: 14,5 min (od startu do końca, z czekaniem na maszyny; limit zadania budowy 35 min).', md)
         A['najdluzszy_min'] = 21.0
-        self.assertIn('21,0 min (od startu do końca, z czekaniem na maszyny; limit zadania budowy 25 min) ⚠️ blisko limitu.', k.raport_md(R))
+        self.assertIn('21,0 min (od startu do końca, z czekaniem na maszyny; limit zadania budowy 35 min).', k.raport_md(R))   # v519: 21 min to 60% limitu 35 min — bez ostrzeżenia
+        A['najdluzszy_min'] = 29.0
+        self.assertIn('29,0 min (od startu do końca, z czekaniem na maszyny; limit zadania budowy 35 min) ⚠️ blisko limitu.', k.raport_md(R))
         A['najdluzszy_min'] = None
         self.assertNotIn('Najdłuższy udany przebieg', k.raport_md(R))
         self.assertTrue(md.startswith('# Kontrola strony — ') and '**Wynik: OK**' in md)
@@ -24612,11 +24614,14 @@ class PoPrzegladzieV194(unittest.TestCase):
         R = {'at': NOW.isoformat(), 'wynik': 'OK', 'uwagi': [], 'bledy': [], 'strona': {'ok': True, 'http': 200, 'ms': 1},
              'meta': {'at': f(5), 'wiek_min': 5, 'zrodla': 76, 'bez_odpowiedzi': [], 'errors': [], 'notes': []}, 'pliki': {}, 'swiezosc': [], 'zgodnosc': {}, 'actions': A}
         md = k.raport_md(R)
-        self.assertIn('- Najdłuższy udany przebieg w 24 h: 24,0 min (od startu do końca, z czekaniem na maszyny); samo zadanie budowy najdłużej 13,3 min z limitu 25 min.', md)
-        A['budowa_max_min'] = 21.5
-        self.assertIn('samo zadanie budowy najdłużej 21,5 min z limitu 25 min ⚠️ blisko limitu.', k.raport_md(R))
+        self.assertIn('- Najdłuższy udany przebieg w 24 h: 24,0 min (od startu do końca, z czekaniem na maszyny); samo zadanie budowy najdłużej 13,3 min z limitu 35 min.', md)
+        A['budowa_max_min'] = 21.8
+        self.assertIn('samo zadanie budowy najdłużej 21,8 min z limitu 35 min.', k.raport_md(R))   # v519: 08.12.2026 — 21,8 min z limitu 35 to jeszcze nie „blisko”
+        A['budowa_max_min'] = 28.5
+        self.assertIn('samo zadanie budowy najdłużej 28,5 min z limitu 35 min ⚠️ blisko limitu.', k.raport_md(R))
         del A['budowa_max_min']
-        self.assertIn('24,0 min (od startu do końca, z czekaniem na maszyny; limit zadania budowy 25 min) ⚠️ blisko limitu.', k.raport_md(R), 'bez czasu zadań — jak w v190')
+        A['najdluzszy_min'] = 29.0
+        self.assertIn('29,0 min (od startu do końca, z czekaniem na maszyny; limit zadania budowy 35 min) ⚠️ blisko limitu.', k.raport_md(R), 'bez czasu zadań — jak w v190')
         with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'narzedzia', 'kontrola.py'), encoding='utf-8') as fh:
             src = fh.read()
         i = src.index('# 4. przebiegi Actions'); j = src.index('# 5. v115', i)
