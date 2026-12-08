@@ -84898,3 +84898,38 @@ class UsdtHistoriaCacheV20261123(unittest.TestCase):
                 prev = self._prev(); prev['hist'] = hist
                 result, saved = self._run(prev, True, mock.Mock(side_effect=AssertionError('bez budowy')))
                 self.assertEqual(result, ('cached', 'cached')); self.assertIs(saved, prev)
+
+
+class TestV515GusNazwaPliku(unittest.TestCase):
+    """v515 (08.12.2026): strona SDDS GUS podaje kalendarz 2026 jako ..._2026_0712.xlsx (bez „_r”) — odczyt 08.12.2026; stary wzorzec dawał „jest 0” od 08.12 03:00 UTC."""
+    P = '/download/gfx/portalinformacyjny/pl/defaultstronaopisowa/6610/3/1/sdds_kalendarz_upowszechniania_danych_w_%s.xlsx'
+
+    @staticmethod
+    def A(u):
+        return '<a href="' + u + '">Kalendarz</a>'
+
+    def test_nowa_nazwa_bez_r_i_dawne_warianty(self):
+        for suf in ('2026_0712', '2026_r', '2026_r_11_06', '2026'):
+            with self.subTest(suf=suf):
+                self.assertEqual(zd.kal2_gus_url(self.A(self.P % suf), 2026), 'https://stat.gov.pl' + self.P % suf)
+        self.assertEqual(zd.kal2_gus_url(self.A(self.P % '2026_0712') + self.A(self.P % '2027_0105'), 2027), 'https://stat.gov.pl' + self.P % '2027_0105')
+        with self.assertRaisesRegex(ValueError, 'kalendarza 2026, jest 2'):
+            zd.kal2_gus_url(self.A(self.P % '2026_0712') + self.A(self.P % '2026_r'), 2026)
+        for zly in ('2026_x', '2026_0712_', '2262_0712', '1999_0712'):
+            with self.subTest(zly=zly), self.assertRaisesRegex(ValueError, 'jest 0'):
+                zd.kal2_gus_url(self.A(self.P % zly), 2026)
+        with self.assertRaisesRegex(ValueError, 'jest 0'):
+            zd.kal2_gus_url(self.A('https://example.invalid' + self.P % '2026_0712'), 2026)
+
+    def test_przelom_roku_brak_odnosnika_jednego_roku_nie_przerywa(self):
+        od, do = datetime.date(2026, 12, 28), datetime.date(2027, 1, 10)
+        ev = [{'t': '2027-01-08T09:00Z', 'k': 'pl_cpi', 'r': 'pl', 'w': 2, 'g': 'r', 'p': '2026-12'}]
+        strona = self.A(self.P % '2027_0105').encode()
+        with mock.patch.object(zd, 'kal2_http', side_effect=lambda u: strona if u == zd.KAL2_GUS_STRONA else b'xlsx'), \
+                mock.patch.object(zd, 'kal2_gus', return_value=(ev, 30)) as g:
+            out, n = zd.kal2_czesc('dane_pl', od, do, None)
+        self.assertEqual((out, n), (ev, [30, 1]), 'sam odnośnik 2027 wystarcza (2026 zdjęty ze strony)')
+        self.assertEqual(g.call_count, 1)
+        with mock.patch.object(zd, 'kal2_http', side_effect=lambda u: b'<html>pusto</html>' if u == zd.KAL2_GUS_STRONA else b'x'):
+            with self.assertRaisesRegex(ValueError, 'kalendarza 2026, jest 0'):
+                zd.kal2_czesc('dane_pl', od, do, None)

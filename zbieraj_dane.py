@@ -39862,7 +39862,8 @@ def kal2_gus_url(tekst, rok):
     pliki = set()
     for href in re.findall(r"(?i)\bhref\s*=\s*[\"']([^\"']+)[\"']", tekst):
         href = _kal2_html.unescape(href)
-        m = re.fullmatch(r'(?:https://stat\.gov\.pl)?(/download/[^?#<>]+/sdds_kalendarz_upowszechniania_danych_w_(20\d{2})_r(?:_\d+)*\.xlsx)', href)
+        # v515: od 08.12.2026 plik nazywa się ..._w_2026_0712.xlsx (bez „_r”); przyjmujemy „_r” opcjonalnie i przyrostki liczbowe (data wersji)
+        m = re.fullmatch(r'(?:https://stat\.gov\.pl)?(/download/[^?#<>]+/sdds_kalendarz_upowszechniania_danych_w_(20\d{2})(?:_r)?(?:_\d+)*\.xlsx)', href)
         if m and int(m.group(2)) == rok:
             pliki.add('https://stat.gov.pl' + m.group(1))
     if len(pliki) != 1:
@@ -40009,15 +40010,22 @@ def kal2_czesc(k, od, do, key):
         ev = kal_koniec(ev)
     elif k == 'dane_pl':
         strona = kal2_http(KAL2_GUS_STRONA).decode('utf-8', 'replace')
-        ev, rozp = [], 0
+        ev, rozp, brak = [], 0, None
         for i, y in enumerate(sorted({od.year, do.year})):
             try:
-                e_, r_ = kal2_gus(kal2_http(kal2_gus_url(strona, y)), od, do)
+                url_y = kal2_gus_url(strona, y)
+            except ValueError as e0:   # v515: brak odnośnika roku (rok następny jeszcze nieopublikowany albo poprzedni już zdjęty ze strony); bez żadnego odnośnika — błąd
+                brak = brak or e0
+                continue
+            try:
+                e_, r_ = kal2_gus(kal2_http(url_y), od, do)
             except Exception:  # noqa — plik roku następnego bywa jeszcze nieopublikowany; wymagany jest tylko pierwszy
                 if i == 0:
                     raise
                 continue
             ev += e_; rozp += r_
+        if brak is not None and not rozp:
+            raise brak
         ev = kal_koniec(ev)
     elif k == 'bc_uk':
         ev, rozp = kal2_boe(kal2_http(KAL2_URL_BOE).decode('utf-8', 'replace'), od, do)
