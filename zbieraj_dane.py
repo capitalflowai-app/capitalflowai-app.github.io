@@ -27590,6 +27590,8 @@ def rwe_xs_var_ceny(symbole):
 
 
 RWE_MAX_HTML = 5_000_000   # bajtów — strona Ondo (05.10: 672 KB)
+RWE_GM_STARE_DNI = 4       # v517: wykres emitenta stoi (najnowszy punkt starszy niż tyle dób od dnia odczytu) — nagłówek strony z innej chwili niczego nie sprawdza
+RWE_GM_SKOK_STARY = 0.05   # v517: zatrzymany wykres — ostatni punkt najwyżej tyle różni się od poprzedniego (inaczej punkt niepełny = wyjątek)
 RWE_GM_ZGODA = 0.02        # v302: punkt dnia wykresu emitenta (gmTvlHistory) a liczba z nagłówka strony (gmTvl, bez daty) — najwyżej 2% różnicy
                            # (pełność punktu; test wsteczny 36 kopii strony 05–10.2026: od 25.09 0–1,48%, niepełne punkty −5…−17%)
 _RWE_NEXTF = re.compile(r'self\.__next_f\.push\(\[1,"((?:[^"\\]|\\.)*)"\]\)')
@@ -27688,6 +27690,12 @@ def rwe_ondo_gm_parse(s, read=None):
     d, y = max(pelne)
     dn, yn = max(P)   # v307: najnowszy punkt wykresu (także bieżącej doby) — chwila, którą zwykle opisuje nagłówek
     zg = RWE_GM_ZGODA
+    if (datetime.date.fromisoformat(day) - datetime.date.fromisoformat(dn[:10])).days > RWE_GM_STARE_DNI:   # v517: wykres stoi — nagłówek jest z innej chwili
+        pop = [p for p in P if p[0] < d]   # punkt dnia zostaje z własną datą; niepełny (skok wobec poprzedniego) = wyjątek
+        if pop and abs(y / max(pop)[1] - 1) > RWE_GM_SKOK_STARY:
+            raise ValueError(f'wykres stoi od {d[:10]}, a ostatni punkt ({y / 1e6:.1f} mln USD) różni się od poprzedniego ({max(pop)[1] / 1e6:.1f}) o '
+                             f'{(y / max(pop)[1] - 1) * 100:+.2f}% — więcej niż {RWE_GM_SKOK_STARY * 100:g}%')
+        return {'v': y, 'as_of': d, 'n': len(H), 'hl': round(hl, 2)}
     if abs(y - hl) > zg * hl and (abs(yn - hl) > zg * hl or abs(y - yn) > zg * yn):
         if dn == d:
             raise ValueError(f'dzienny punkt {d[:10]} ({y / 1e6:.1f} mln USD) różni się od nagłówka strony ({hl / 1e6:.1f} mln USD) o '

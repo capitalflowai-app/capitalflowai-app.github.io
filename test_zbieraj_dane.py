@@ -84970,3 +84970,38 @@ class TestV516GscpiNaglowkiDat(unittest.TestCase):
     def test_dawny_uklad_bez_zmian(self):
         text = 'Date,46296,46327\n30-Sep-2026,1.28,1.30\n31-Oct-2026,1.26,#N/A\n'
         self.assertEqual(zd.parse_gscpi(text), ('2026-11', {'2026-09': 1.3}))
+
+
+class TestV517OndoWykresStoi(unittest.TestCase):
+    """v517 (08.12.2026): wykres Ondo Global Markets stoi od 21.11.2026 (ostatni punkt 1364,1 mln USD), nagłówek strony z 08.12.2026 = 1428,9 mln USD —
+    bramka porównywała różne chwile (−4,54% wobec progu 2%) i odrzucała odczyt od 24.11. Nagranie: końcówka gmTvlHistory z odczytu 08.12.2026."""
+    PTS = [('2026-11-19', 1385881369.9638329), ('2026-11-20', 1362723760.752842), ('2026-11-21', 1364083692.6861806)]
+
+    def s(self, hl=1428939816.5539773, pts=None):
+        return '"gmTvl":' + str(hl) + ',"gmTvlHistory":[' + ','.join('{"x":"$D%sT00:00:00.000Z","y":%s}' % p for p in (pts or self.PTS)) + ']'
+
+    def test_wykres_stoi_punkt_zostaje_z_wlasna_data(self):
+        r = zd.rwe_ondo_gm_parse(self.s(), '2026-12-08T07:50:08+00:00')
+        self.assertEqual((r['v'], r['as_of'], r['n']), (1364083692.6861806, '2026-11-21T00:00:00+00:00', 3))
+        self.assertEqual(r['hl'], 1428939816.55, 'nagłówek tylko zapisany obok, niczego nie sprawdza')
+
+    def test_granica_dni_i_skok_ostatniego_punktu(self):
+        zd.rwe_ondo_gm_parse(self.s(), '2026-11-26T01:00:00+00:00')   # 5 dób bez nowego punktu — wykres stoi
+        for czytaj in ('2026-11-25T23:00:00+00:00', '2026-11-22T12:00:00+00:00'):   # 4 doby i mniej: nagłówek sprawdza jak dotąd (−4,54% > 2%)
+            with self.subTest(czytaj=czytaj), self.assertRaisesRegex(ValueError, 'różni się od nagłówka'):
+                zd.rwe_ondo_gm_parse(self.s(), czytaj)
+        niepelny = self.PTS[:2] + [('2026-11-21', 1200000000.0)]
+        with self.assertRaisesRegex(ValueError, 'wykres stoi od 2026-11-21.*więcej niż 5%'):
+            zd.rwe_ondo_gm_parse(self.s(pts=niepelny), '2026-12-08T07:50:08+00:00')
+        r = zd.rwe_ondo_gm_parse(self.s(pts=[('2026-11-21', 1364083692.6861806)]), '2026-12-08T07:50:08+00:00')
+        self.assertEqual(r['as_of'], '2026-11-21T00:00:00+00:00', 'jeden punkt — bez poprzedniego do porównania')
+
+    def test_blok_emitentow_bez_bledu_punkt_poza_sumami_z_notatka(self):
+        now = datetime.datetime(2026, 12, 8, 7, 50, 8, tzinfo=datetime.timezone.utc)
+        o = zd.rwe_ondo_gm_parse(self.s(), now.isoformat())
+        with mock.patch.object(zd, 'RWE_NOTES', 200):   # notatki innych produktów (brak odpowiedzi w tym teście) nie mogą wypchnąć notatki Ondo
+            blok = zd.rwe_blok({'at': '2026-12-08T07:50:08+00:00', 'r': {'ondo-global-markets': o}}, None, now)
+        p = blok['p']['ondo-global-markets']
+        self.assertEqual((p['v'], p['as_of'], p.get('err'), p['full']), (1364083692.69, '2026-11-21T00:00:00+00:00', None, False))
+        self.assertTrue(any('Ondo Global Markets: stan emitenta 2026-11-21' in n and 'poza sumami' in n for n in blok['notes']), blok['notes'])
+        self.assertFalse(any('Ondo Global Markets: ValueError' in n or 'różni się od nagłówka' in n for n in blok['notes']))
