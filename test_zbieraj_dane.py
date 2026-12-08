@@ -71881,31 +71881,31 @@ class PolskaCzlonkowieV428(unittest.TestCase):
     # ---------------- klasyfikacja ----------------
     def test_tablica_klasyfikacji_zgodna_z_prawdziwymi_wierszami(self):
         kody = {r[0]: r[1] for r in _CZ428['rows']}
-        self.assertEqual({k: v[0] for k, v in zd.PLR_CZ_GR.items()}, {k: n for k, n in kody.items() if k != '959'}, 'każdy znany członek z nazwą jak na stronie; 959 celowo poza tablicą')
+        self.assertEqual({k: v[0] for k, v in zd.PLR_CZ_GR.items()}, kody, 'każdy członek z tabeli ma wpis z nazwą jak na stronie')
         for k, (n, g, pokaz) in zd.PLR_CZ_GR.items():
             self.assertEqual(g, 'z' if k.startswith('7') else 'k', f'{k} {n}: kody 7xx to członkowie zdalni (za granicą), 8xx i 9xx — krajowi'); self.assertTrue(pokaz)
-        self.assertEqual((sum(1 for v in zd.PLR_CZ_GR.values() if v[1] == 'z'), sum(1 for v in zd.PLR_CZ_GR.values() if v[1] == 'k')), (19, 19))
+        self.assertEqual(sum(1 for v in zd.PLR_CZ_GR.values() if v[1] == 'z') + sum(1 for v in zd.PLR_CZ_GR.values() if v[1] == 'k'), len(zd.PLR_CZ_GR), 'w tablicy tylko „z” i „k”')
 
     def test_klasyfikacja_tylko_przy_zgodnej_nazwie(self):
         g = zd.plr_cz_grupa
-        self.assertEqual((g('756', 'GS AG'), g('912', 'BM PKO BP'), g('959', 'ERSTE')), ('z', 'k', 'n'))
+        self.assertEqual((g('756', 'GS AG'), g('912', 'BM PKO BP'), g('959', 'ERSTE')), ('z', 'k', 'k'))
         self.assertEqual(g('756', 'GS AG 2'), 'n', 'ten sam kod, inna nazwa = nieustalona (kod mógł zostać oddany innemu podmiotowi)')
         self.assertEqual((g('999', 'NOWY'), g(756, 'GS AG'), g('', '')), ('n', 'z', 'n'))
 
     def test_zloz_z_prawdziwych_danych(self):
         p = zd.plr_cz_zloz(zd.plr_cz_parse(_cz428_strona(), self.t()))
         self.assertEqual((p['asof'], p['razem'], p['ile'], p['akt']), ('2026-09-30', 118810.79, 39, 29)); self.assertEqual(len(p['top']), 12, 'dwanaście największych (PLR_CZ_TOP)')
-        self.assertEqual(p['g'], {'z': 74795.2, 'k': 42559.67, 'n': 1455.92})
+        self.assertEqual(p['g'], {'z': 74795.2, 'k': 44015.59, 'n': 0.0})
         self.assertEqual(round(sum(p['g'].values()), 2), p['razem'])
         self.assertEqual(p['top'][0], ['756', 'Goldman Sachs', 27569.17, 'z']); self.assertEqual(len(p['top']), zd.PLR_CZ_TOP)
         self.assertEqual([x[0] for x in p['top'][:4]], ['756', '912', '754', '753'])
         self.assertTrue(all(a[2] >= b[2] for a, b in zip(p['top'], p['top'][1:])) and all(x[2] > 0 for x in p['top']))
-        self.assertEqual(p['nowi'], [['959', 'ERSTE', 1455.92]])
+        self.assertEqual(p['nowi'], [])
         self.assertAlmostEqual(p['g']['z'] / p['razem'], 0.6295, places=3)
 
     def test_zloz_nieznani_czlonkowie_powyzej_progu_to_blad_i_brak_jednej_strony_to_blad(self):
         w = _cz428_wiersze(); w[12][1] = 'GS AG ZMIENIONE'   # największy członek (23%) traci klasyfikację
-        with self.assertRaisesRegex(RuntimeError, 'nieznani członkowie mają 24%'):
+        with self.assertRaisesRegex(RuntimeError, 'nieznani członkowie mają 23%'):
             zd.plr_cz_zloz(zd.plr_cz_parse(_cz428_strona(rows=w), self.t()))
         w = _cz428_wiersze()
         for r in w:
@@ -71921,13 +71921,13 @@ class PolskaCzlonkowieV428(unittest.TestCase):
             zd.plr_cz_zloz(zd.plr_cz_parse(_cz428_strona(rows=w), self.t()))
         w = _cz428_wiersze(); w[0][1] = 'WOOD CO'   # 4,4% < 15% — przechodzi, ale widać w nowych
         p = zd.plr_cz_zloz(zd.plr_cz_parse(_cz428_strona(rows=w), self.t()))
-        self.assertEqual({x[0] for x in p['nowi']}, {'702', '959'}); self.assertAlmostEqual(p['g']['n'], 5235.0 + 1455.92, places=2)
+        self.assertEqual({x[0] for x in p['nowi']}, {'702'}); self.assertAlmostEqual(p['g']['n'], 5235.0, places=2)
 
     # ---------------- rytm i historia ----------------
     def test_pierwsza_budowa_i_rytm_zapytan(self):
         c, stan, blad = self.czesc(None, '2026-10-18T12:00:00+00:00', [_cz428_strona()])
         self.assertEqual((stan, blad, self.urls), (True, None, [zd.PLR_CZ_URL])); self.assertEqual(c['at'], self.NOW)
-        self.assertEqual(c['h'], {'2026-09': [74795.2, 42559.67, 1455.92]}); self.assertEqual(c['asof'], '2026-09-30')
+        self.assertEqual(c['h'], {'2026-09': [74795.2, 44015.59, 0.0]}); self.assertEqual(c['asof'], '2026-09-30')
         json.dumps(c); self.assertLess(len(json.dumps(c, separators=(',', ':'))), 3000)
         # ten sam przebieg i kilka godzin później (przed nowym miesiącem, odstęp 48 h): bez zapytań
         c2, stan2, _ = self.czesc(c, '2026-10-18T12:00:00+00:00', [_cz428_strona()]); self.assertEqual((stan2, self.urls), ('cached', [])); self.assertIs(c2, c)
@@ -72083,7 +72083,7 @@ class PolskaCzlonkowieV428(unittest.TestCase):
         P = k.polska_rynek_porownania(j, {}); self.assertTrue(any(x[0].startswith('członkowie giełdy 2026-09') and x[1] == '✅' for x in P['wiersze'])); self.assertEqual(P['uwagi'], [])
         w, u = k.polska_rynek_czlonkowie_wiersze(j)
         self.assertEqual(len(w), 1); self.assertEqual(w[0][1], '✅'); self.assertEqual(u, [])
-        self.assertIn('siedziba za granicą 63,0%', w[0][0]); self.assertIn('w Polsce 35,8%', w[0][0]); self.assertIn('nieustalona 1,2%', w[0][0]); self.assertIn('118811 mln zł', w[0][0])
+        self.assertIn('siedziba za granicą 63,0%', w[0][0]); self.assertIn('w Polsce 37,0%', w[0][0]); self.assertIn('nieustalona 0,0%', w[0][0]); self.assertIn('118811 mln zł', w[0][0])
         z = json.loads(json.dumps(j)); c = z['czlonkowie']; c['g'] = {'z': 75000.0, 'k': 40000.0, 'n': 10000.0}; c['razem'] = 125000.0; c['h'] = {'2026-09': [75000.0, 40000.0, 10000.0]}; c['nowi'] = [['702', 'WOOD', 5235.0], ['959', 'ERSTE', 1455.92]]
         w2, u2 = k.polska_rynek_czlonkowie_wiersze(z); self.assertEqual(w2[0][1], '⚠️'); self.assertEqual(len(u2), 1)
         self.assertIn('8,0%', u2[0]); self.assertIn('WOOD, ERSTE', u2[0]); self.assertIn('najwyżej uwaga', u2[0])
@@ -85366,3 +85366,64 @@ class NgCenyZapasV521(unittest.TestCase):
             o = self.run_ng(self.t('2026-12-08T10:00:00'), prev, saved, gj)
         self.assertTrue(fp.called)
         self.assertEqual(calls, [], 'zapas nie rusza, gdy Nasdaq działa')
+
+
+class TestV511Gpw959Erste(unittest.TestCase):
+    """v511 (B15): członek giełdy o kodzie 959 „ERSTE” ma siedzibę w Polsce (oficjalna lista członków: dwa podmioty Erste, oba w Warszawie), nie wpada do „nowych”,
+    a plik z poprzedniego przebiegu jest przeklasyfikowany od razu (bez czekania na październik). Bez sieci i bez zegara."""
+    NOW = '2026-10-19T12:00:00+00:00'
+
+    def setUp(self):
+        zd.META['errors'].clear(); zd.META['notes'].clear()
+        p = mock.patch.object(zd, 'NOW', self.NOW); p.start(); self.addCleanup(p.stop)
+
+    def t(self):
+        return datetime.datetime.fromisoformat(self.NOW)
+
+    def stary(self):
+        """Część w postaci sprzed v511: tablica bez kodu 959."""
+        with mock.patch.dict(zd.PLR_CZ_GR):
+            del zd.PLR_CZ_GR['959']
+            c = zd.plr_cz_zloz(zd.plr_cz_parse(_cz428_strona(), self.t()))
+        self.assertEqual((c['nowi'], c['g']['n']), ([['959', 'ERSTE', 1455.92]], 1455.92))
+        return dict(c, at='2026-10-18T12:00:00+00:00', h={'2026-09': [c['g']['z'], c['g']['k'], c['g']['n']]})
+
+    def test_kod_959_klasyfikowany_tylko_przy_zgodnej_nazwie(self):
+        self.assertEqual(zd.PLR_CZ_GR['959'], ('ERSTE', 'k', 'Erste'))
+        self.assertEqual((zd.plr_cz_grupa('959', 'ERSTE'), zd.plr_cz_grupa('959', 'ERSTE INNY'), zd.plr_cz_grupa('915', 'ERSTE BM')), ('k', 'n', 'k'))
+
+    def test_pelna_tabela_bez_nieustalonych(self):
+        p = zd.plr_cz_parse(_cz428_strona(), self.t())
+        self.assertTrue(all(zd.plr_cz_grupa(k, n) != 'n' for k, n, *_ in p['w']), 'każdy członek tabeli ma siedzibę')
+        c = zd.plr_cz_zloz(p)
+        self.assertEqual((c['nowi'], c['g']['n']), ([], 0.0))
+        self.assertAlmostEqual(c['g']['z'] + c['g']['k'], c['razem'], places=2, msg='udziały zagranica + kraj = 100%')
+
+    def test_poprzedni_plik_przeklasyfikowany_bez_zapytania(self):
+        st = self.stary()
+        with mock.patch.object(zd, 'get', side_effect=AssertionError('bez zapytania')):
+            c, stan, blad = zd.plr_czesc_czlonkowie(st, self.t())
+        self.assertEqual((stan, blad), ('cached', None))
+        self.assertEqual((c['nowi'], c['g'], c['h']['2026-09']), ([], {'z': 74795.2, 'k': 44015.59, 'n': 0.0}, [74795.2, 44015.59, 0.0]))
+        self.assertEqual((c['at'], c['asof'], c['razem'], c['top']), (st['at'], st['asof'], st['razem'], st['top']), 'reszta bez zmian; 1,2% nie wchodzi do dwunastu największych')
+        self.assertAlmostEqual(sum(c['g'].values()), c['razem'], places=2)
+        with mock.patch.object(zd, 'get', side_effect=AssertionError('bez zapytania')):
+            c2, _, _ = zd.plr_czesc_czlonkowie(c, self.t())
+        self.assertIs(c2, c, 'drugi raz bez zmian — ten sam obiekt')
+
+    def test_przeklasyfikowany_wchodzi_do_najwiekszych_gdy_sie_miesci(self):
+        st = self.stary(); st['top'] = st['top'][:3]
+        c = zd.plr_cz_przeklasyfikuj(st)
+        self.assertEqual(c['top'][-1], ['959', 'Erste', 1455.92, 'k'])
+        self.assertTrue(all(a[2] >= b[2] for a, b in zip(c['top'], c['top'][1:])))
+
+    def test_nie_rusza_tego_czego_nie_wie(self):
+        st = self.stary()
+        obce = dict(st, nowi=[['959', 'ERSTE INNY', 1455.92], ['999', 'NOWY', 10.0]])
+        self.assertIs(zd.plr_cz_przeklasyfikuj(obce), obce, 'inna nazwa albo nieznany kod zostają „nowi”')
+        sprzeczny = dict(st, g=dict(st['g'], n=100.0))
+        self.assertIs(zd.plr_cz_przeklasyfikuj(sprzeczny), sprzeczny, 'nowi większe niż nieustalone w g = plik niespójny, nie ruszamy')
+        for zly in ({}, {'g': 'x', 'nowi': [['959', 'ERSTE', 1.0]]}, dict(st, nowi='x'), dict(st, nowi=[['959', 'ERSTE', 'x']]), dict(st, nowi=[None, 5])):
+            self.assertIs(zd.plr_cz_przeklasyfikuj(zly), zly)
+        inny_h = dict(st, h={'2026-09': [1.0, 2.0, 3.0]})
+        self.assertEqual(zd.plr_cz_przeklasyfikuj(inny_h)['h'], {'2026-09': [1.0, 2.0, 3.0]}, 'historia, która nie zgadza się z g, zostaje')

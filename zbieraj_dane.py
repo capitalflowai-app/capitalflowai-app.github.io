@@ -37139,7 +37139,8 @@ PLR_CZ_DUE_DZIEN = 1               # nowy miesiąc ukazuje się 1. dnia miesiąc
 PLR_CZ_DUE = (6, 0)                # godzina i minuta UTC
 PLR_CZ_NAGL = ('lp', 'kod', 'nazwa', 'transakcje sesyjne (mln zł)', 'transakcje sesyjne (%)', 'transakcje pakietowe (mln zł)', 'transakcje pakietowe (%)',
                'transakcje inne (mln zł)', 'transakcje inne (%)')
-# kod → (nazwa na stronie giełdy, grupa, nazwa do pokazania). Klasyfikacja obowiązuje tylko przy zgodnej nazwie. 959 „ERSTE” (nie wiadomo, czy to spółka austriacka, czy polska) celowo poza tablicą.
+# kod → (nazwa na stronie giełdy, grupa, nazwa do pokazania). Klasyfikacja obowiązuje tylko przy zgodnej nazwie. 959 „ERSTE” (v511): oficjalna lista członków giełdy (20.10.2026) ma tylko dwa podmioty Erste,
+# oba z siedzibą w Warszawie (bank i dom maklerski); austriackiego Erste Group tam nie ma — grupa „k”. Lista nie podaje kodów, więc nazwa pokazywana jest ogólna: „Erste”.
 PLR_CZ_GR = {
     '702': ('WOOD', 'z', 'Wood & Company'), '703': ('RBI', 'z', 'Raiffeisen (RBI)'), '710': ('UNICREDIT', 'z', 'UniCredit'), '712': ('SOCIETE', 'z', 'Société Générale'),
     '728': ('UBS EUROPE', 'z', 'UBS Europe'), '733': ('EQUILOR', 'z', 'Equilor'), '734': ('BNP PARIBAS', 'z', 'BNP Paribas'), '738': ('ING BANK', 'z', 'ING Bank N.V.'),
@@ -37150,7 +37151,7 @@ PLR_CZ_GR = {
     '850': ('VELOBANK S.A.', 'k', 'VeloBank'), '863': ('MICHAEL/STRÖM DM', 'k', 'Michael/Ström DM'), '875': ('Q SECURITIES', 'k', 'Q Securities'), '880': ('XTB', 'k', 'XTB'),
     '902': ('BM ING BSK', 'k', 'BM ING BSK'), '912': ('BM PKO BP', 'k', 'BM PKO BP'), '914': ('BM MBANK', 'k', 'BM mBank'), '915': ('ERSTE BM', 'k', 'Erste BM'),
     '916': ('NOBLE', 'k', 'Noble'), '920': ('BM BNP PARIBAS', 'k', 'BM BNP Paribas'), '922': ('HANDLOWY', 'k', 'Handlowy'), '950': ('TRIGON', 'k', 'Trigon'),
-    '954': ('DM BOS', 'k', 'DM BOŚ'), '956': ('MILLENNIUM', 'k', 'Millennium'), '965': ('DM BDM', 'k', 'DM BDM'),
+    '954': ('DM BOS', 'k', 'DM BOŚ'), '956': ('MILLENNIUM', 'k', 'Millennium'), '959': ('ERSTE', 'k', 'Erste'), '965': ('DM BDM', 'k', 'DM BDM'),
 }
 
 
@@ -37224,6 +37225,38 @@ def plr_cz_parse(htm, now_t=None):
     return {'asof': asof.isoformat(), 'razem': razem, 'w': w}
 
 
+def plr_cz_przeklasyfikuj(prev):
+    """v511: członkowie z listy „nowi” poprzedniego pliku, którzy mają już wpis w tablicy (przy zgodnej nazwie), przechodzą z grupy „n” do swojej — bez czekania na następny miesiąc.
+    Zmienia g, nowi, top i wpis historii bieżącego miesiąca (tylko gdy zgadzał się z g); niespójny plik (nowi > g.n) albo brak zmian = ten sam obiekt."""
+    g, nowi = prev.get('g'), prev.get('nowi')
+    if not (isinstance(g, dict) and isinstance(nowi, list) and nowi and all(_plr_liczba(g.get(k)) and g[k] >= 0 for k in ('z', 'k', 'n'))):
+        return prev
+    ruch, zostaje = [], []
+    for r in nowi:
+        gr = plr_cz_grupa(r[0], r[1]) if isinstance(r, list) and len(r) >= 3 and _plr_liczba(r[2]) and r[2] >= 0 else 'n'
+        (zostaje if gr == 'n' else ruch).append((r, gr))
+    if not ruch:
+        return prev
+    suma = sum(r[2] for r, _ in ruch)
+    if suma > g['n'] + 0.05:
+        return prev
+    g2 = dict(g)
+    for r, gr in ruch:
+        g2['n'] = round(max(g2['n'] - r[2], 0.0), 2)
+        g2[gr] = round(g2[gr] + r[2], 2)
+    h = prev.get('h') if isinstance(prev.get('h'), dict) else {}
+    m = str(prev.get('asof'))[:7]
+    e = h.get(m)
+    if isinstance(e, list) and len(e) == 3 and all(_plr_liczba(x) for x in e) and all(abs(e[i] - g[k]) <= 0.05 for i, k in enumerate(('z', 'k', 'n'))):
+        h = dict(h, **{m: [g2['z'], g2['k'], g2['n']]})
+    top = [x for x in (prev.get('top') or []) if isinstance(x, list) and len(x) >= 4]
+    for r, gr in ruch:
+        if r[2] > 0 and all(x[0] != r[0] for x in top):
+            top.append([r[0], PLR_CZ_GR[str(r[0])][2], round(r[2], 2), gr])
+    top = sorted(top, key=lambda x: (-x[2], x[0]))[:PLR_CZ_TOP]
+    return dict(prev, g=g2, nowi=[r for r, _ in zostaje], top=top, h=h)
+
+
 def plr_cz_zloz(p):
     """Wynik plr_cz_parse → część pliku (bez at i h). RuntimeError, gdy nieznani członkowie mają ponad PLR_CZ_NIEZN_MAX udziału albo brak członków z jednej ze stron."""
     g = {'z': 0.0, 'k': 0.0, 'n': 0.0}
@@ -37256,7 +37289,7 @@ def _plr_due_czlonkowie(asof):
 
 def plr_czesc_czlonkowie(prev, now_t):
     """→ (część, stan, błąd). Rytm: przed spodziewanym wydaniem co 48 h, po nim co 3 godziny (po 2 dobach co 6 godzin). Miesiąc nie późniejszy niż w poprzedniej części = poprzednia z nową chwilą."""
-    prev = prev if isinstance(prev, dict) else {}
+    prev = plr_cz_przeklasyfikuj(prev) if isinstance(prev, dict) else {}   # v511
     due = _plr_due_czlonkowie(prev.get('asof'))
     if prev.get('g') and due is not None:
         po = 180 if (now_t - due).total_seconds() < 48 * 3600 else 360
