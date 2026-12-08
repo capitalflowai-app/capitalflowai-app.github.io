@@ -38129,3 +38129,46 @@ test('v512 (PRAD_PF_WIEK): przepływy prądu przez granice Polski — wiek pomia
   assert.equal(tp('prd512.age.m', {n: 5}), 'sprzed 5 min'); assert.equal(te('prd512.age.m', {n: 5}), '5 min ago');
   assert.ok(/\{a\}/.test(tp('prd396.pf.stan')) && /\{a\}/.test(te('prd396.pf.stan')) && /\{h\}/.test(tp('prd396.pf.stan')) && /\{h\}/.test(te('prd396.pf.stan')));
 });
+
+
+/* ---------- v514: xStocks — tokeny wstrzymane przez emitenta (poza sumą); słownik xs514.* (pl, en) ---------- */
+test('v514: zdanie o tokenach wstrzymanych przez emitenta xStocks — liczba, sztuki w obiegu, chwila odczytu; krótka karta i pełne opisy; odmiana pl i en', () => {
+  const NOW = '2026-10-10T07:00:00Z', F = v311Plik(V311_BEZ); F.issuer.p.xstocks.ws = {n: 7, sym: ['WBDx'], obieg: 3808.6347};
+  const o = rw133.run(F, {real: true, lang: 'pl', now: NOW}).el.innerHTML, k = rw133.run(F, {real: true, lang: 'pl', now: NOW, krotko: true}).el.innerHTML;
+  for (const h of [o, k]) assert.ok(/xStocks: 7 tokenów jest wstrzymanych przez emitenta \(brak ceny rynkowej\), więc nie wliczamy ich do sumy\. Sztuk w obiegu: 3[\s  .]?809; odczyt /.test(h), 'zdanie, liczby');
+  assert.ok(o.indexOf('pominęliśmy 58 rodzajów tokenów') < o.indexOf('wstrzymanych przez emitenta'), 'pełne opisy: po zdaniu o tokenach bez dowodu rezerw');
+  assert.ok(!/NaN|undefined|null|xs514\.[a-z]/.test(RWC150.txt(o)) && !/NaN|undefined|null|xs514\.[a-z]/.test(RWC150.txt(k)), 'bez NaN i surowych kluczy');
+  assert.ok(!/wstrzymany|wstrzymane|wstrzymanych/.test(rw133.run(v311Plik(), {real: true, lang: 'pl', now: NOW, krotko: true}).el.innerHTML), 'bez pola ws — bez zdania');
+  const G = v311Plik(); G.issuer.p.xstocks.ws = {n: 2, sym: ['WBDx']};
+  assert.ok(/Sztuk w obiegu: —; odczyt /.test(rw133.run(G, {real: true, lang: 'pl', now: NOW, krotko: true}).el.innerHTML), 'brak liczby sztuk = „—”');
+  const e = rw133.run(F, {real: true, lang: 'en', now: NOW, krotko: true}).el.innerHTML;
+  assert.ok(e.includes('xStocks: 7 tokens are halted by the issuer (no market price), so they are not in the total. Units in circulation: '), 'po angielsku');
+  const I = g126I18N(), pl = v183tN({pl: I.pl, en: I.en}, 'pl'), en = v183tN({en: I.en}, 'en'), a = {p: 'xStocks', o: '1', t: 't'};
+  const f = (g, n) => g('xs514.ws', n, Object.assign({n}, a));
+  assert.ok(f(pl, 1).startsWith('xStocks: 1 token jest wstrzymany przez emitenta') && f(pl, 1).includes('nie wliczamy go do sumy'), 'pl 1');
+  assert.ok(f(pl, 3).startsWith('xStocks: 3 tokeny są wstrzymane przez emitenta') && f(pl, 22).startsWith('xStocks: 22 tokeny są wstrzymane'), 'pl 3, 22');
+  assert.ok(f(pl, 5).startsWith('xStocks: 5 tokenów jest wstrzymanych') && f(pl, 12).startsWith('xStocks: 12 tokenów jest wstrzymanych'), 'pl 5, 12');
+  assert.ok(f(en, 1).startsWith('xStocks: 1 token is halted by the issuer') && f(en, 2).startsWith('xStocks: 2 tokens are halted by the issuer'), 'en 1, 2');
+});
+test('v514: zły zapis pola ws albo produkt poza sumami — bez zdania (nigdy NaN ani 0)', () => {
+  const NOW = '2026-10-10T07:00:00Z', run = F => rw133.run(F, {real: true, lang: 'pl', now: NOW, krotko: true}).el.innerHTML;
+  for (const zle of [null, 'x', {n: 0}, {n: 1.5}, {n: '3'}, {n: NaN}, {sym: ['WBDx']}, [], 5]) {
+    const P = v311Plik(); P.issuer.p.xstocks.ws = zle;
+    assert.ok(!/wstrzyman/.test(run(P)), JSON.stringify(zle));
+  }
+  const P = v311Plik(); P.issuer.p.xstocks.ws = {n: 2, sym: ['WBDx']}; delete P.issuer.used.xstocks; P.issuer.p.xstocks.stan = 'poza';
+  assert.ok(!/wstrzyman/.test(run(P)), 'poza sumami — bez zdania');
+});
+test('v514: słownik xs514.* — czysty JSON (pl, en), te same pola {x}, klucz użyty w bloku RWA, linia nakładania zaraz po słowniku', () => {
+  const i = html.indexOf('{"pl":{"xs514.ws"'), a = html.lastIndexOf('const EXTRA', i), name = html.slice(a + 6, i - 1);
+  assert.ok(i > 0 && /^EXTRA\d+$/.test(name) && html.split('const ' + name + '=').length === 2, 'słownik xs514: ' + name);
+  const end = html.indexOf(';\n', i), D = JSON.parse(html.slice(i, end));
+  assert.deepEqual(Object.keys(D).sort(), ['en', 'pl']);
+  assert.deepEqual(Object.keys(D.pl).sort(), ['odm.xs514.ws.few', 'odm.xs514.ws.one', 'xs514.ws']); assert.deepEqual(Object.keys(D.en).sort(), ['odm.xs514.ws.one', 'xs514.ws']);
+  const pola = s => (s.match(/\{[a-z]+\}/g) || []).sort().join();
+  for (const kk of Object.keys(D.pl)) { assert.equal(pola(D.pl[kk]), '{n},{o},{p},{t}', kk); assert.ok(D.pl[kk].length < 190, 'krótki tekst: ' + kk); }
+  for (const kk of Object.keys(D.en)) assert.equal(pola(D.en[kk]), '{n},{o},{p},{t}', kk);
+  assert.ok(html.slice(end + 2).startsWith('for(const l in ' + name + ')if(I18N[l])Object.assign(I18N[l],' + name + '[l]);'), 'linia nakładania zaraz po słowniku');
+  assert.ok(rw133.BLK.includes("'xs514.ws',w.n,{") && rw133.BLK.includes('for(const z of rwWkL(D))L.push(z);'), 'klucz i wywołanie w kodzie bloku RWA');
+  assert.ok(!/BlackRock|Backed|Binance|Ondo|Securitize/i.test(JSON.stringify(D)), 'zero nazw dostawców w tekstach');
+});

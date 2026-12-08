@@ -5319,6 +5319,15 @@ def rwe_porownanie(j, now=None):
             cz.append(f"{nm(s)}: wartość wstępna — {nb} {_odm(nb, 'token', 'tokeny', 'tokenów')} wycenione ostatnią ceną zamknięcia z {wk['od'][:10]} (dzień wolny od sesji), razem {kw}"
                       + ((f' ({pr:.3f}% wartości)' if pr >= 0.001 else ' (<0.001% wartości)') if pr is not None else '')
                       + (f", odczyt {p['read'][:16].replace('T', ' ')} UTC" if isinstance(p.get('read'), str) else '') + ' ℹ️')
+    for s, p in sorted(P.items()):   # v514: tokeny wstrzymane przez emitenta (brak ceny rynkowej) — poza sumą i poza granicą błędu odczytu — informacja
+        ws = p.get('ws') if isinstance(p, dict) and isinstance(p.get('ws'), dict) else None
+        if ws and num(ws.get('n')) and ws['n'] >= 1 and ws['n'] == int(ws['n']):
+            nb = int(ws['n'])
+            sy = [y for y in (ws['sym'] if isinstance(ws.get('sym'), list) else []) if isinstance(y, str)][:3]
+            cz.append(f"{nm(s)}: tokeny wstrzymane przez emitenta (bez ceny rynkowej) — {nb} {_odm(nb, 'token', 'tokeny', 'tokenów')}"
+                      + (f" (np. {', '.join(sy)})" if sy else '') + (f", w obiegu łącznie {ws['obieg']:g}" if num(ws.get('obieg')) and ws['obieg'] >= 0 else '')
+                      + ', poza sumą i poza granicą błędu odczytu'
+                      + (f", odczyt {p['read'][:16].replace('T', ' ')} UTC" if isinstance(p.get('read'), str) else '') + ' ℹ️')
     for s, p in sorted(P.items()):   # v398: tokeny z rezerwą, których ceny emitent nie podaje (wycena po jego stronie kończy się błędem) — nie wliczone, z górną granicą wartości — informacja
         nc = p.get('nc') if isinstance(p, dict) and isinstance(p.get('nc'), dict) else None
         if nc and num(nc.get('n')) and nc['n'] >= 1 and num(nc.get('max_usd')) and nc['max_usd'] >= 0:

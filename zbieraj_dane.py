@@ -27783,6 +27783,8 @@ def rwe_cfg_parse(j):
 RWE_ONDO = 'https://ondo.finance/'
 RWE_XS = 'https://api.backed.fi/graphql'
 RWE_XS_OBIEG = 'https://api.xstocks.fi/api/v2/public/assets/{}/circulating-supply'   # v311: liczba tokenów w obiegu (dokumentowane API emitenta)
+RWE_XS_AKT = 'https://api.xstocks.fi/api/v2/public/assets/{}'   # v514: karta tokenu (publiczny GET, bez klucza) — pole isTradingHalted: obrót wstrzymany przez emitenta (WBDx 20.10.2026: zapytanie o cenę zawsze z błędem)
+RWE_XS_WST_MAX = 8        # v514: najwyżej tyle tokenów bez ceny sprawdzamy pod kątem wstrzymania obrotu (jedno małe zapytanie na token); więcej = nie sprawdzamy, granica jak dotąd
 RWE_XS_Q = ('query Reserves($page:Int!,$pageSize:Int!,$where:TokensWhereInput,$orderBy:TokenSortInput,$maxAge:Int,$maxDivergencePercent:Float,'
             '$ignoreCurrentSession:Boolean){ tokens(page:$page,pageSize:$pageSize,where:$where,orderBy:$orderBy){ nodes{ symbol proofOfReserves{ at '
             'sharesHeld{ quantity } } tokenCollaterals{ collateral{ price(maxAge:$maxAge,maxDivergencePercent:$maxDivergencePercent,'
@@ -28222,7 +28224,7 @@ def _rwe_xs_dop(j, symbole):
     return [n for n in N if str(n.get('symbol')) not in symbole]
 
 
-def rwe_xs_parse(j, fx, obieg=None, dop=None, ceny=None):
+def rwe_xs_parse(j, fx, obieg=None, dop=None, ceny=None, wstrz=None):
     """v364: xStocks — jak _rwe_xs_licz; gdy reszta listy poza stroną odpowiedzi ma zbyt dużą górną granicę (`dop` podane), jedno zapytanie dopełniające
     `dop()` → odpowiedź z listą od NAJMNIEJSZYCH tokenów (rwe_xs_var_dop): tokeny o symbolach spoza głównej listy liczone dokładnie, jak te z głównej, a reszta
     (totalNodes − obie listy) dalej tylko z górną granicą (pole 'ogon'). 13.10.2026 granica reszty (450+ tokenów) przekroczyła 0,5% sumy i produkt odpadał z
@@ -28235,7 +28237,7 @@ def rwe_xs_parse(j, fx, obieg=None, dop=None, ceny=None):
     if st is not None:
         j = _rwe_xs_j_ceny(j, st)
     try:
-        return _rwe_xs_licz(j, fx, obieg, pm=pm)
+        return _rwe_xs_licz(j, fx, obieg, pm=pm, wstrz=wstrz)
     except ValueError as e0:
         if dop is None or not getattr(e0, 'ogon', False):
             raise
@@ -28243,14 +28245,14 @@ def rwe_xs_parse(j, fx, obieg=None, dop=None, ceny=None):
             extra = _rwe_xs_dop(dop(), {str(n.get('symbol')) for n in j['data']['tokens']['nodes']})
             if st is not None:   # v391: lista dopełnienia bez cen (RWE_XS_Q_DOP) — ceny osobnym zapytaniem, tylko tokenom, które ich potrzebują
                 extra = _rwe_xs_ceny(extra, st)
-            return _rwe_xs_licz(j, fx, obieg, extra, pm=pm)
+            return _rwe_xs_licz(j, fx, obieg, extra, pm=pm, wstrz=wstrz)
         except Exception as e1:  # noqa — dopełnienie jest dodatkiem: jego błąd nie zmienia przyczyny (reszta listy za duża), tylko ją uzupełnia
             txt = 'reszta po dopełnieniu nadal za duża' if getattr(e1, 'ogon', False) else f'{type(e1).__name__}: {e1}'
             room = max(20, RWE_ERR_MAX - 20 - len(str(e0)) - len('; dopełnienie: '))   # opis błędu w pliku jest ucinany do RWE_ERR_MAX znaków razem z nazwą wyjątku
             raise ValueError(f'{e0}; dopełnienie: {txt[:room]}') from None
 
 
-def _rwe_xs_licz(j, fx, obieg=None, extra=(), pm=None):
+def _rwe_xs_licz(j, fx, obieg=None, extra=(), pm=None, wstrz=None):
     """v170: xStocks — dowód rezerw emitenta (GraphQL tokens, strona 0, do 1000 tokenów od największych): Σ po tokenach z rezerwą: akcje w rezerwie
     (Σ sharesHeld) × cena akcji / 100 (setne części waluty notowania), w USD — inne waluty po kursie `fx` (GBX = pensy: jeszcze / 100 → GBP). Lista
     dłuższa niż strona (totalNodes) — reszta ograniczona z góry, pole 'ogon' (v265/v267); pełna strona bez totalNodes — wyjątek (v268). Dowód rezerw
@@ -28350,6 +28352,24 @@ def _rwe_xs_licz(j, fx, obieg=None, extra=(), pm=None):
             e.ogon = True   # v364: rwe_xs_parse w tym jednym przypadku próbuje dopełnienia listy
             raise e
         ogon = {'n': tn - len(N), 'max_usd': round(gr)}
+    ws = None   # v514: tokeny bez ceny, którym emitent wstrzymał obrót (isTradingHalted) — poza granicą i poza sumą, jawnie w polu 'ws' (n, sym, obieg); sprawdzenie tylko gdy są tokeny bez ceny
+    if wstrz is not None:
+        cs = [x for x in dict.fromkeys([str(n_.get('symbol')) for _s, n_ in B if n_.get('_np') is True] + [t_ for t_, _a in NC]) if _RWE_XS_SYM.match(x)]
+        if 0 < len(cs) <= RWE_XS_WST_MAX:
+            try:
+                H = wstrz(cs)
+            except Exception:  # noqa — brak odpowiedzi o wstrzymaniu = dotychczasowa granica
+                H = {}
+            hs = sorted(x for x in cs if isinstance(H, dict) and H.get(x) is True)
+            if hs:
+                try:
+                    Oq = obieg(hs) if obieg is not None else {}
+                except Exception:  # noqa — liczba sztuk jest tylko opisem
+                    Oq = {}
+                qs = [_rwc_rez_num(Oq.get(x)) if isinstance(Oq, dict) else None for x in hs]
+                ws = {'n': len(hs), 'sym': hs[:RWE_XS_BEZ_SYM], **({'obieg': round(sum(qs), 4)} if all(q is not None and q >= 0 for q in qs) else {})}
+                B = [(s_, n_) for s_, n_ in B if str(n_.get('symbol')) not in hs]
+                NC = [(t_, a_) for t_, a_ in NC if t_ not in hs]
     kap, nc, gnc = [None], None, 0.0   # v398: tokeny z rezerwą bez ceny (NC) i tokeny bez dowodu rezerw, których ceny też nie ma — wartość najwyżej akcje × granica ceny
 
     def cap():   # v398: granica ceny akcji z percentyla cen wycenionych tokenów — tylko gdy brakuje pamięci ceny tokenu (liczona raz)
@@ -28380,7 +28400,7 @@ def _rwe_xs_licz(j, fx, obieg=None, extra=(), pm=None):
         raise ValueError('suma rezerw zero')
     wk = {'n': len(WK), 'usd': round(sum(x for x, _d, _p in WK), 2), 'od': min(p for _x, _d, p in WK)} if WK else None   # v468: wartość wstępna (ostatnia cena z pamięci)
     return {'v': tot, 'as_of': min(big), 'n': len(V) + len(WK), 'fx': {'d': fx['d']} if used_fx else None, 'cur': {k: round(x, 2) for k, x in sorted(cur.items())},
-            **({'ogon': ogon} if ogon else {}), **({'bez': bez} if bez else {}), **({'nc': nc} if nc else {}), **({'wk': wk} if wk else {})}
+            **({'ogon': ogon} if ogon else {}), **({'bez': bez} if bez else {}), **({'nc': nc} if nc else {}), **({'wk': wk} if wk else {}), **({'ws': ws} if ws else {})}
 
 
 def _rwe_xs_bez(B, R, obieg, tot, ogon, cap=None, dod=0.0, pm=None):
@@ -28482,6 +28502,9 @@ def rwe_xs_czytaj(post, fx, tmo, get=None, sleep=None, clock=None, podejrzani=()
                     raise
                 (sleep or time.sleep)(RWE_PRZERWA)
 
+    def wstrz(S):   # v514: czy emitent wstrzymał obrót tokenami bez ceny (małe publiczne zapytania, bez wpływu na kroki i czasy w diagnostyce)
+        return rwe_xs_wstrz(S, tmo, get, sleep)
+
     def obieg(S):
         krok[0] = 'obieg'
         if czas_na is not None:
@@ -28495,7 +28518,7 @@ def rwe_xs_czytaj(post, fx, tmo, get=None, sleep=None, clock=None, podejrzani=()
     try:
         j = zapytanie('lista', RWE_XS_VAR, RWE_XS_LISTA_TMO, 2)
         krok[0] = 'ceny'
-        r = rwe_xs_parse(j, fx, obieg=obieg, dop=lambda: zapytanie('dopełnienie', rwe_xs_var_dop(), RWE_XS_DOP_TMO, 1), ceny=st)
+        r = rwe_xs_parse(j, fx, obieg=obieg, dop=lambda: zapytanie('dopełnienie', rwe_xs_var_dop(), RWE_XS_DOP_TMO, 1), ceny=st, wstrz=wstrz)
     except Exception as e:  # noqa — opis kroku i czasów do pliku i do opisu błędu
         raise RweXsBlad(e, krok[0], dg.tekst(st), st.np if st.kroki and not st.stop else None, pm.wynik() or None) from None
     r['dg'] = dg.tekst(st)
@@ -28519,6 +28542,25 @@ def rwe_xs_obieg(S, tmo, get=None, sleep=None):
                 j = _rwe_json(RWE_XS_OBIEG.format(urllib.parse.quote(s, safe='')), tmo(), get)
                 return s, _rwc_rez_num(j.get('value') if isinstance(j, dict) else j)
             except Exception as e:  # noqa — bez liczby: token bez granicy = odczyt odrzucony (_rwe_xs_bez), nigdy zero
+                if i + 1 >= RWE_PROBY or not _rwe_ponow(e):
+                    return s, None
+                (sleep or time.sleep)(RWE_PRZERWA)
+        return s, None
+    with _rwa_cf.ThreadPoolExecutor(max(1, min(RWE_XS_OBIEG_W, len(S)))) as ex:
+        return dict(ex.map(jeden, S))
+
+
+def rwe_xs_wstrz(S, tmo, get=None, sleep=None):
+    """v514: czy emitent wstrzymał obrót tokenami S (xStocks) → {symbol: True | False | None}. Publiczny GET karty tokenu (RWE_XS_AKT), bez klucza; wstrzymany tylko wtedy,
+    gdy pole `isTradingHalted` jest dokładnie true, a odpowiedź dotyczy tego symbolu (inaczej False albo None). Błąd sieci, zły kształt, koniec budżetu = None (nieznane — liczymy jak dotąd).
+    20.10.2026: WBDx — isTradingHalted true, wycena po stronie emitenta zawsze z błędem. Po chwilowym błędzie jedna ponowna próba (jak obieg), najwyżej RWE_XS_OBIEG_W zapytań naraz."""
+    def jeden(s):
+        for i in range(RWE_PROBY):
+            try:
+                j = _rwe_json(RWE_XS_AKT.format(urllib.parse.quote(s, safe='')), tmo(), get)
+                h = j.get('isTradingHalted') if isinstance(j, dict) and j.get('symbol') == s else None
+                return s, (h if isinstance(h, bool) else None)
+            except Exception as e:  # noqa — bez odpowiedzi: stan nieznany, token liczony z dotychczasową granicą (nigdy „wstrzymany” z domysłu)
                 if i + 1 >= RWE_PROBY or not _rwe_ponow(e):
                     return s, None
                 (sleep or time.sleep)(RWE_PRZERWA)
@@ -28690,7 +28732,7 @@ def rwe_blok(rd, prev_em=None, now=None, oc=None, ref=None):
         err = cur.get('err') if isinstance(cur, dict) and isinstance(cur.get('err'), str) else (None if isinstance(cur, dict) else 'brak odpowiedzi')
         new = None
         if err is None:
-            new = {k: x for k, x in cur.items() if k in ('v', 'as_of', 'hl', 'bez', 'n', 'cls', 'fx', 'u', 'oz', 'nde', 'nx', 'cz', 'cur', 'ogon', 'nc', 'np', 'dg', 'pm', 'wk')}   # v267: + ogon; v302: + hl; v311: + bez; v398: + nc, np, dg, pm
+            new = {k: x for k, x in cur.items() if k in ('v', 'as_of', 'hl', 'bez', 'n', 'cls', 'fx', 'u', 'oz', 'nde', 'nx', 'cz', 'cur', 'ogon', 'nc', 'np', 'dg', 'pm', 'wk', 'ws')}   # v267: + ogon; v302: + hl; v311: + bez; v398: + nc, np, dg, pm
             new['read'] = rd['at']
             if c['kind'] == 'xaum':
                 new['v'] = round(new['oz'] * gp['v'], 2) if gp else None
@@ -28712,7 +28754,7 @@ def rwe_blok(rd, prev_em=None, now=None, oc=None, ref=None):
             ok = False
             notes.append(f'{nm}: {err}' + (f" — poprzedni odczyt (stan {pv['as_of']})" if pv is not None else ' — bez wartości'))
         if new is None and pv is not None:
-            new = {k: x for k, x in pv.items() if k in ('v', 'as_of', 'read', 'hl', 'bez', 'n', 'cls', 'fx', 'u', 'oz', 'nde', 'nx', 'cz', 'cur', 'ogon', 'nc', 'np', 'dg', 'pm', 'wk')}   # v267: + ogon; v302: + hl; v311: + bez; v398: + nc, np, dg, pm
+            new = {k: x for k, x in pv.items() if k in ('v', 'as_of', 'read', 'hl', 'bez', 'n', 'cls', 'fx', 'u', 'oz', 'nde', 'nx', 'cz', 'cur', 'ogon', 'nc', 'np', 'dg', 'pm', 'wk', 'ws')}   # v267: + ogon; v302: + hl; v311: + bez; v398: + nc, np, dg, pm
             new['k'] = 1
             if c['kind'] == 'xaum':
                 new['v'] = round(new['oz'] * gp['v'], 2) if gp else None

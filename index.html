@@ -4056,6 +4056,8 @@ const EXTRA325={"pl":{"g.age.session":"ostatnia zamknięta sesja","g.age.session
 for(const l in EXTRA325)if(I18N[l])Object.assign(I18N[l],EXTRA325[l]);
 const EXTRA326={"pl":{"prd512.age.m":"sprzed {n} min","prd512.age.h":"sprzed {n} godz."},"en":{"prd512.age.m":"{n} min ago","prd512.age.h":"{n} h ago"}};
 for(const l in EXTRA326)if(I18N[l])Object.assign(I18N[l],EXTRA326[l]);
+const EXTRA327={"pl":{"xs514.ws":"{p}: {n} tokenów jest wstrzymanych przez emitenta (brak ceny rynkowej), więc nie wliczamy ich do sumy. Sztuk w obiegu: {o}; odczyt {t}.","odm.xs514.ws.one":"{p}: {n} token jest wstrzymany przez emitenta (brak ceny rynkowej), więc nie wliczamy go do sumy. Sztuk w obiegu: {o}; odczyt {t}.","odm.xs514.ws.few":"{p}: {n} tokeny są wstrzymane przez emitenta (brak ceny rynkowej), więc nie wliczamy ich do sumy. Sztuk w obiegu: {o}; odczyt {t}."},"en":{"xs514.ws":"{p}: {n} tokens are halted by the issuer (no market price), so they are not in the total. Units in circulation: {o}; read {t}.","odm.xs514.ws.one":"{p}: {n} token is halted by the issuer (no market price), so it is not in the total. Units in circulation: {o}; read {t}."}};
+for(const l in EXTRA327)if(I18N[l])Object.assign(I18N[l],EXTRA327[l]);
 
 /* v151: ze słowników usunięto klucze, których kod strony nie czyta (150 kluczy: dawne podpisy źródeł i teksty bez użycia); lista i strażnik: testy v151 w test_widoki.cjs */
 /* v152: ze słowników usunięto wpisy zasłonięte (tekst, który później nakładany słownik zastępuje w tym samym języku — widz go nigdy nie widział); kolejność nakładania = kolejność linii for(…); strażnik: testy v152 w test_widoki.cjs */
@@ -13196,6 +13198,9 @@ const RW_OPISY=false;
 function rwWkL(D){const o=rwEm(D),L=[];if(!o)return L;
   for(const s of rwEmUsed(D).sort((a,b)=>o.used[b]-o.used[a])){const w=o.p[s].wk;if(!rwObj(w)||!rwNum(w.n)||w.n<1||w.n!==Math.floor(w.n)||!rwNum(w.usd)||w.usd<0||!rwIsDay(w.od))continue;
     L.push(t('xs468.wk',{p:escH(typeof o.p[s].name==='string'?o.p[s].name:s),d:rwDayS(w.od)+(typeof gAgeNote==='function'?gAgeNote(w.od):''),n:nfmt(w.n,0),v:rwUsd(w.usd),pr:xs311Pr(w.usd,o.used[s]),t:rwWhen(o.p[s].read)}));}
+  for(const s of rwEmUsed(D).sort((a,b)=>o.used[b]-o.used[a])){const w=o.p[s].ws;if(!rwObj(w)||!rwNum(w.n)||w.n<1||w.n!==Math.floor(w.n))continue;   /* v514: tokeny wstrzymane przez emitenta — poza sumą */
+    const ob=rwNum(w.obieg)&&w.obieg>=0?nfmt(w.obieg,w.obieg<100&&w.obieg!==Math.floor(w.obieg)?2:0):'—';
+    L.push((typeof tN==='function'?tN:(k,x,v)=>t(k,v))('xs514.ws',w.n,{p:escH(typeof o.p[s].name==='string'?o.p[s].name:s),n:nfmt(w.n,0),o:ob,t:rwWhen(o.p[s].read)}));}
   return L;}
 function rwSrcNote(D){const p=[];if(rwOc(D))p.push(t('rwa463.o',{m:RW_OC}));if(rwEm(D))p.push(t('rwa463.e',{m:RW_EM}));const w=rwWkL(D);
   return p.length||w.length?`<p class="pnote">${p.length?p.join(' · ')+'.':''}${w.length?(p.length?' ':'')+w.join(' '):''}</p>`:'';}

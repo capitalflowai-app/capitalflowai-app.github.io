@@ -85518,3 +85518,125 @@ class PradV512(unittest.TestCase):
                     odst.append(i - ost)
                 ost = i
         self.assertTrue(odst and max(odst) * 10 <= 150 + 30, 'odstępy między pobraniami przepływów (w przebiegach co 10 min): %s' % odst)
+
+
+class TestV514XstocksWstrzymany(unittest.TestCase):
+    """v514 (20.10.2026): xStocks — WBDx ma wstrzymany obrót u emitenta (isTradingHalted true), zapytanie o jego cenę kończy się błędem; granica z pamięci cen razem z resztą listy
+    przekraczała 0,5% sumy i odczyt odpadał. Nagranie: 3 × 100 mln USD + 60 małych tokenów + token bez dowodu rezerw i bez ceny (znacznik _np), pamięć cen z ostatnią ceną."""
+    FX = {'d': '2026-10-20', 'rates': {}}
+    AT = '2026-10-20T06:00:00Z'
+
+    def _N(self, np_syms=('WBDx',)):
+        N = [_rwe170_xn(f'B{i}x', 1000000, 10000, 'USD', self.AT) for i in range(3)] + [_rwe170_xn(f'S{i}x', 1, 38900, 'USD', self.AT) for i in range(60)]
+        for s in np_syms:
+            N.append(dict(_xs311_null(s, 1), _np=True)); N[-1].pop('tokenCollaterals')
+        return N
+
+    @staticmethod
+    def _pm(**kw):
+        return zd._XsPm({s: [c, '2026-10-20'] for s, c in kw.items()}, '2026-10-20')
+
+    @staticmethod
+    def _ob(q=3808.6347):
+        return lambda S: {s: q for s in S}
+
+    def test_wstrzymany_token_poza_granica_jawnie_w_polu_ws(self):
+        N, tot = self._N(), 3 * 100000000 + 60 * 389
+        with self.assertRaises(ValueError) as c:
+            zd._rwe_xs_licz(_rwe170_xs(N), self.FX, self._ob(), pm=self._pm(WBDx=3000.0))
+        self.assertIn('— ponad 0.5% sumy; największy WBDx', str(c.exception), 'bez informacji o wstrzymaniu: dotychczasowy błąd')
+        wywolania = []
+        r = zd._rwe_xs_licz(_rwe170_xs(N), self.FX, self._ob(), pm=self._pm(WBDx=3000.0), wstrz=lambda S: wywolania.append(list(S)) or {'WBDx': True})
+        self.assertEqual(wywolania, [['WBDx']], 'jedno sprawdzenie, tylko tokeny bez ceny')
+        self.assertEqual(r['ws'], {'n': 1, 'sym': ['WBDx'], 'obieg': 3808.6347})
+        self.assertNotIn('bez', r); self.assertNotIn('nc', r)
+        self.assertAlmostEqual(r['v'], tot, places=2, msg='wartość tylko z dowodów — wstrzymany token nie jest doliczany ani szacowany')
+
+    def test_niewstrzymany_albo_nieznany_stan_to_dotychczasowa_granica(self):
+        N = self._N()
+        for H in ({'WBDx': False}, {'WBDx': None}, {}, {'INNYx': True}, None, 'x', {'WBDx': 1}, {'WBDx': 'true'}):
+            with self.assertRaises(ValueError, msg=repr(H)) as c:
+                zd._rwe_xs_licz(_rwe170_xs(N), self.FX, self._ob(), pm=self._pm(WBDx=3000.0), wstrz=lambda S, H=H: H)
+            self.assertIn('— ponad 0.5% sumy', str(c.exception))
+
+        def zly(S):
+            raise OSError('sieć')
+        with self.assertRaises(ValueError) as c:
+            zd._rwe_xs_licz(_rwe170_xs(N), self.FX, self._ob(), pm=self._pm(WBDx=3000.0), wstrz=zly)
+        self.assertIn('— ponad 0.5% sumy', str(c.exception), 'wyjątek sprawdzenia nie wyłącza granicy')
+
+    def test_drugi_token_bez_ceny_niewstrzymany_zostaje_w_polu_bez(self):
+        N = self._N(('WBDx', 'ZZx'))
+        r = zd._rwe_xs_licz(_rwe170_xs(N), self.FX, self._ob(), pm=self._pm(WBDx=3000.0, ZZx=10.0), wstrz=lambda S: {'WBDx': True, 'ZZx': False})
+        self.assertEqual((r['ws']['n'], r['ws']['sym']), (1, ['WBDx']))
+        self.assertEqual((r['bez']['n'], r['bez']['sym'], r['bez']['max_usd']), (1, ['ZZx'], round((2 * 3808.6347 + 1) * 30.0)), 'tylko niewstrzymany w granicy')
+
+    def test_wstrzymany_token_z_rezerwa_bez_ceny_poza_nc(self):
+        N = self._N(()) + [{'symbol': 'HPx', 'proofOfReserves': {'at': self.AT, 'sharesHeld': [{'quantity': '1000000'}]}, '_np': True}]
+        with self.assertRaises(ValueError) as c:
+            zd._rwe_xs_licz(_rwe170_xs(N), self.FX, self._ob(), pm=self._pm())
+        self.assertIn('tokenów z rezerwą bez ceny 1 (np. HPx)', str(c.exception))
+        r = zd._rwe_xs_licz(_rwe170_xs(N), self.FX, self._ob(), pm=self._pm(), wstrz=lambda S: {'HPx': True})
+        self.assertEqual(r['ws'], {'n': 1, 'sym': ['HPx'], 'obieg': 3808.6347}); self.assertNotIn('nc', r)
+
+    def test_liczba_sprawdzanych_tokenow_jest_ograniczona(self):
+        syms = tuple(f'N{i:02d}x' for i in range(zd.RWE_XS_WST_MAX + 1))
+        wyw = []
+        with self.assertRaises(ValueError):
+            zd._rwe_xs_licz(_rwe170_xs(self._N(syms)), self.FX, self._ob(), pm=self._pm(**{s: 3000.0 for s in syms}), wstrz=lambda S: wyw.append(S) or {s: True for s in S})
+        self.assertEqual(wyw, [], 'ponad RWE_XS_WST_MAX tokenów bez ceny — bez sprawdzania, granica jak dotąd')
+
+    def test_karta_tokenu_tylko_dokladnie_true_i_ten_sam_symbol(self):
+        zap, odp = [], {}
+
+        def get(url, headers=None, timeout=60):
+            zap.append(url)
+            v = odp[url.rsplit('/', 1)[1]]
+            if isinstance(v, Exception):
+                raise v
+            return json.dumps(v).encode()
+        U = 'https://api.xstocks.fi/api/v2/public/assets/'
+        odp.update({'WBDx': {'symbol': 'WBDx', 'isTradingHalted': True}, 'AAPLx': {'symbol': 'AAPLx', 'isTradingHalted': False}, 'ZLEx': {'symbol': 'INNYx', 'isTradingHalted': True},
+                    'STRx': {'symbol': 'STRx', 'isTradingHalted': 'true'}, 'BRAKx': {'symbol': 'BRAKx'}, 'BLADx': OSError('x'), 'H404x': __import__('urllib.error').error.HTTPError(U, 404, 'x', {}, __import__('io').BytesIO(b''))})
+        r = zd.rwe_xs_wstrz(['WBDx', 'AAPLx', 'ZLEx', 'STRx', 'BRAKx', 'BLADx', 'H404x'], lambda: 5, get=get, sleep=lambda s: None)
+        self.assertEqual(r, {'WBDx': True, 'AAPLx': False, 'ZLEx': None, 'STRx': None, 'BRAKx': None, 'BLADx': None, 'H404x': None})
+        self.assertIn(U + 'WBDx', zap); self.assertTrue(all(u.startswith(U) for u in zap))
+        self.assertEqual(zap.count(U + 'H404x'), 1, '404 bez ponowienia')
+
+    def test_odczyt_xstocks_od_poczatku_do_konca_z_wstrzymanym_tokenem(self):
+        pelna = _rwe170_xs(self._N(()) + [_xs311_null('WBDx', 3000)])   # lista emitenta: WBDx bez dowodu rezerw (cena akcji 30 USD)
+        zap = []
+
+        def post(url, obj, timeout=60):
+            sel = ((obj['variables'].get('where') or {}).get('symbol') or {}).get('in')
+            if sel is not None and 'WBDx' in sel:
+                raise ValueError('Internal server error')   # wycena po stronie emitenta
+            return _xs398_odp(pelna, obj)
+
+        def get(url, headers=None, timeout=60):
+            zap.append(url)
+            if url.endswith('/circulating-supply'):
+                return b'{"value":3808.6347}'
+            if url.endswith('/assets/WBDx'):
+                return b'{"symbol":"WBDx","isTradingHalted":true}'
+            raise AssertionError(url)
+        r = zd.rwe_xs_czytaj(post, self.FX, lambda: 5, get=get, sleep=lambda s: None, pm_prev={'WBDx': [3000.0, '2026-10-20']}, dzis='2026-10-20', podejrzani=('WBDx',))
+        self.assertEqual(r['ws'], {'n': 1, 'sym': ['WBDx'], 'obieg': 3808.6347}); self.assertNotIn('bez', r)
+        self.assertEqual(r['np'], ['WBDx']); self.assertIn('https://api.xstocks.fi/api/v2/public/assets/WBDx', zap)
+        blok = zd.rwe_blok({'at': '2026-10-20T10:00:00+00:00', 'r': {'xstocks': dict(r, read='2026-10-20T10:00:00+00:00')}}, None, datetime.datetime(2026, 10, 20, 10, 0, tzinfo=datetime.timezone.utc))
+        self.assertEqual(blok['p']['xstocks']['ws'], r['ws'], 'pole ws przechodzi przez blok pliku')
+
+    def test_kontrola_informacja_o_wstrzymanych_tokenach(self):
+        import importlib.util, tempfile
+        tmp = tempfile.mkdtemp(prefix='kontrola514-')
+        with mock.patch.dict(os.environ, {'KONTROLA_DIR': os.path.join(tmp, 'k'), 'KONTROLA_ARCH': os.path.join(tmp, 'a')}):
+            spec = importlib.util.spec_from_file_location('v514_k', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'narzedzia', 'kontrola.py'))
+            k = importlib.util.module_from_spec(spec); spec.loader.exec_module(k)
+        p = {'name': 'xStocks', 'kind': 'xs', 'v': 900000000.0, 'as_of': '2026-10-20T14:50:00+00:00', 'read': '2026-10-20T15:07:29+00:00', 'stan': 'e', 'full': True,
+             'ws': {'n': 1, 'sym': ['WBDx'], 'obieg': 3808.6347}}
+        j = {'issuer': {'at': '2026-10-20T15:07:29+00:00', 'ok': True, 'used': {'xstocks': p['v']}, 'p': {'xstocks': p}}}
+        Z = k.rwe_porownanie(j)
+        self.assertIn('xStocks: tokeny wstrzymane przez emitenta (bez ceny rynkowej) — 1 token (np. WBDx), w obiegu łącznie 3808.63, poza sumą i poza granicą błędu odczytu, odczyt 2026-10-20 15:07 UTC ℹ️', Z['opis'])
+        self.assertEqual((Z['status'], Z['uwagi']), ('✅', []), 'tylko informacja — bez ostrzeżenia')
+        for zle in ({'n': 0}, {'n': 'x'}, {'n': 1.5}, {'sym': ['WBDx']}, 'x', None):
+            self.assertNotIn('wstrzymane', k.rwe_porownanie({'issuer': dict(j['issuer'], p={'xstocks': dict(p, ws=zle)})})['opis'], zle)
