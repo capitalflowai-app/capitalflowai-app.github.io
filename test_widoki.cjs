@@ -38288,3 +38288,11 @@ test('v522b: słownik inflacji urzędowej — pl i en, te same klucze i znacznik
   for (const L of ['pl', 'en']) assert.ok(!/1998 = 100|approximation/.test(O[L]['p2v380.not.sdds']) && O[L]['p2v380.not.sdds'].length > 200, L + ': ogólna notatka bez zdań o inflacji');
   assert.ok(!/\b(GUS|stat\.gov)\b/.test(pl2t.code.replace(/\/\*[\s\S]*?\*\//g, '')), 'kod bez nazw dostawców');
 });
+
+
+test('v522c: grupa „Inne wyspy Pacyfiku” (kod OP) w eksporcie zbóż USA — nazwa PL i EN, bez flagi, bez nazw dostawców', () => {
+  const m = [...html.matchAll(/^const EXTRA(\d+)=(\{.*\});$/gm)].filter(r => r[2].includes('"ux392.c.AN"')); assert.equal(m.length, 1);
+  const D = JSON.parse(m[0][2]);
+  assert.equal(D.pl['ux392.c.OP'], 'Inne wyspy Pacyfiku'); assert.equal(D.en['ux392.c.OP'], 'Other Pacific Islands');
+  assert.ok(html.includes("const UXP_GRP=['ZZ','BX','WA','LW','FW','AN','OP'],"), 'grupa bez flagi');
+});

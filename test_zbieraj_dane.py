@@ -85874,3 +85874,20 @@ class PolskaV513UrzedowaInflacja(unittest.TestCase):
         for f in (lambda x: x['sdds']['urz']['v'].pop(), lambda x: x['sdds']['urz']['v'].__setitem__(-1, 99.0), lambda x: x['sdds']['urz']['v'].__setitem__(-1, None)):
             x = self.kopia(j); f(x); self.assertTrue(any('sdds.urz' in z for z in k.polska2_spojnosc(x)))
         self.assertIn('zostaje z datą', k.AW_BEZ_BLEDU['polska2_cpi'])
+
+
+class TestV522cEksportUsaWyspyPacyfiku(unittest.TestCase):
+    """v522c (08.12.2026): „OTHER PACIFIC ISLANDS, NEC” to grupa w źródle (nie kraj) — ma kod OP, nie trafia do nazw bez kodu."""
+
+    def test_kod_grupy_i_unikalnosc(self):
+        self.assertEqual(zd.usd_kod('OTHER PACIFIC ISLANDS, NEC'), 'OP')
+        self.assertEqual(zd.USD_KOD['OP'], ['OTHER PACIFIC ISLANDS, NEC'])
+        self.assertEqual(len(set(zd.USD_KRAJE)), len(zd.USD_KRAJE))
+        self.assertTrue(all(zd.USD_RE_KOD.match(k) for k in zd.USD_KRAJE.values()))
+
+    def test_kraje_bez_nazw_nieznanych(self):
+        dni = [datetime.date(2026, 11, 26) - datetime.timedelta(days=7 * k) for k in range(55, -1, -1)]
+        sumy = {t: {'w': [[d.isoformat(), 0, 0, 0, 0] for d in dni[:-1]] + [[dni[-1].isoformat(), 1000, 500, 0, 0]], 'kind': {}} for t in zd.USD_TOWL}
+        rows = [{'commodity': c, 'country': 'OTHER PACIFIC ISLANDS, NEC', 'ns': '1000', 'wk': '500'} for c in zd.USD_TOW]
+        kr, nie = zd.parse_usd_kraje(rows, [], sumy)
+        self.assertEqual(nie, set()); self.assertEqual(kr['soja']['OP'], [1000, 500])
