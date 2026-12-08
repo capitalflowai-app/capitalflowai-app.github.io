@@ -85005,3 +85005,69 @@ class TestV517OndoWykresStoi(unittest.TestCase):
         self.assertEqual((p['v'], p['as_of'], p.get('err'), p['full']), (1364083692.69, '2026-11-21T00:00:00+00:00', None, False))
         self.assertTrue(any('Ondo Global Markets: stan emitenta 2026-11-21' in n and 'poza sumami' in n for n in blok['notes']), blok['notes'])
         self.assertFalse(any('Ondo Global Markets: ValueError' in n or 'różni się od nagłówka' in n for n in blok['notes']))
+
+
+class TestV518ThaibmaPrzerwa(unittest.TestCase):
+    """v518 (08.12.2026): ThaiBMA odpowiada HTTP 403 (wyzwanie ochrony przed automatami, cf-mitigated: challenge) od 21.11.2026 — przerwa po stronie źródła:
+    dane z datą + notatka zamiast błędu co 10 minut; kolejne próby po 3 h, 6 h, 12 h, 24 h. Blokady nie obchodzimy."""
+    T0 = '2026-12-08T08:00:00+00:00'
+    D = [['2026-11-20', 10.0, 10.0, 0.0, 0.0, 0.0, 5000.0, 0.3, 32.5, '2026-11-19']]
+
+    def e403(self, kod=403):
+        return urllib.error.HTTPError('https://www.thaibma.or.th/nrdaily/GetNR/', kod, 'Forbidden', {}, io.BytesIO(b''))
+
+    def build(self, prev, now, th_exc=None):
+        czesc = lambda *a, **k: {'at': now, 'asof': '2026-12-07', 'd': [['2026-12-07', 1.0]]}   # noqa: E731
+        th = mock.Mock(side_effect=th_exc) if th_exc is not None else mock.Mock(return_value={'at': now, 'asof': '2026-12-07', 'd': self.D})
+        meta = {'errors': [], 'notes': [], 'ok': {}}
+        with mock.patch.object(zd, 'META', meta), mock.patch.object(zd, 'NOW', now), mock.patch.object(zd, 'nsdl_part', czesc), mock.patch.object(zd, 'twse_part', czesc), \
+                mock.patch.object(zd, 'hkex_part', czesc), mock.patch.object(zd, 'bcb_part', czesc), mock.patch.object(zd, 'tcmb_part', czesc), mock.patch.object(zd, 'thbma_part', th):
+            out = zd.build_obce('', prev)
+        return out, meta, th
+
+    def prev_th(self):
+        return {'at': '2026-11-21T07:00:00+00:00', 'asof': '2026-11-20', 'd': self.D}
+
+    def plus(self, min_):
+        return (datetime.datetime.fromisoformat(self.T0) + datetime.timedelta(minutes=min_)).isoformat()
+
+    def test_odmowa_403_dane_z_data_notatka_bez_bledu_i_rosnaca_przerwa(self):
+        prev = {'at': '2026-11-21T07:00:00+00:00', 'ok': {'th': True}, 'th': self.prev_th()}
+        out, meta, th = self.build(prev, self.T0, self.e403())
+        self.assertEqual(th.call_count, 1)
+        self.assertEqual(out['th']['d'], self.D, 'dane bez zmian'); self.assertEqual(out['th']['at'], '2026-11-21T07:00:00+00:00', 'data pobrania danych nie przesuwa się')
+        self.assertEqual(out['th']['przerwa'], {'od': self.T0, 'ost': self.T0, 'n': 1, 'kod': 403})
+        self.assertEqual((meta['errors'], out['ok']['th'], meta['ok']['obce_th']), ([], False, False))
+        self.assertEqual(out['errs'].get('th'), None)
+        nota = [n for n in meta['notes'] if n.startswith('ThaiBMA: strona odrzuca zapytania automatów (HTTP 403')]
+        self.assertEqual(len(nota), 1); self.assertIn('zostają dane z dnia 2026-11-20 (pobrane 2026-11-21 07:00 UTC); następna próba po 2026-12-08 11:00 UTC', nota[0])
+        # w przerwie (59 min, 179 min) — bez zapytania, ta sama przerwa, notatka dalej
+        for m in (59, 179):
+            out2, meta2, th2 = self.build(out, self.plus(m), self.e403())
+            self.assertEqual(th2.call_count, 0, m); self.assertEqual(out2['th'], out['th']); self.assertEqual(meta2['errors'], [])
+            self.assertEqual(len([n for n in meta2['notes'] if n.startswith('ThaiBMA: strona odrzuca')]), 1)
+        # po 3 h — kolejna próba, n = 2, „od” zostaje; następna po 6 h
+        out3, meta3, th3 = self.build(out, self.plus(180), self.e403())
+        self.assertEqual(th3.call_count, 1); self.assertEqual(out3['th']['przerwa'], {'od': self.T0, 'ost': self.plus(180), 'n': 2, 'kod': 403})
+        out4, _, th4 = self.build(out3, self.plus(180 + 359), self.e403())
+        self.assertEqual(th4.call_count, 0)
+        out5, _, th5 = self.build(out3, self.plus(180 + 360), self.e403(429))
+        self.assertEqual((th5.call_count, out5['th']['przerwa']['n'], out5['th']['przerwa']['kod']), (1, 3, 429))
+        self.assertEqual([zd.thbma_odstep_min(n) for n in (None, 0, 1, 2, 3, 4, 5, 50, True)], [180, 180, 180, 360, 720, 1440, 1440, 1440, 180])
+
+    def test_po_przerwie_udane_pobranie_czysci_znacznik(self):
+        prev = {'at': self.T0, 'ok': {'th': False}, 'th': {**self.prev_th(), 'przerwa': {'od': self.T0, 'ost': self.T0, 'n': 1, 'kod': 403}}}
+        out, meta, th = self.build(prev, self.plus(180))
+        self.assertEqual(th.call_count, 1); self.assertNotIn('przerwa', out['th']); self.assertEqual((out['ok']['th'], meta['errors']), (True, []))
+
+    def test_inne_bledy_i_brak_danych_bez_zmian(self):
+        prev = {'at': '2026-11-21T07:00:00+00:00', 'ok': {'th': True}, 'th': self.prev_th()}
+        for exc in (RuntimeError('odpowiedź nie jest JSON (np. przerwa techniczna)'), self.e403(500), urllib.error.URLError('timeout')):
+            with self.subTest(exc=str(exc)):
+                out, meta, _ = self.build(prev, self.T0, exc)
+                self.assertEqual(len([e for e in meta['errors'] if e.startswith('ThaiBMA:')]), 1); self.assertNotIn('przerwa', out['th'])
+                self.assertFalse(any(n.startswith('ThaiBMA: strona odrzuca') for n in meta['notes']))
+        # bez danych części (pierwsze pobranie) — odmowa to błąd jak dotąd
+        out, meta, _ = self.build({'at': self.T0, 'ok': {}}, self.T0, self.e403())
+        self.assertEqual(meta['errors'], ['ThaiBMA: HTTP Error 403: Forbidden']); self.assertNotIn('th', out)
+        self.assertFalse(zd.thbma_przerwa_dozwolona(self.e403(), {'d': []})); self.assertFalse(zd.thbma_przerwa_dozwolona(RuntimeError('x'), self.prev_th()))

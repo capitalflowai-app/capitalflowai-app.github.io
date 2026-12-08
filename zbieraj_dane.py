@@ -4487,6 +4487,53 @@ def _th_scale_ok(r):
     return r[1] is None or (abs(r[1]) <= 2e5 and (r[6] is None or 1e5 < r[6] < 1e7))   # dzień ≤ 200 mld THB; stan 0,1–10 bln THB
 
 
+TH_PRZERWA_MIN = 180            # v518: pierwsza przerwa po odmowie źródła (min); kolejne podwajane do TH_PRZERWA_MAX_MIN
+TH_PRZERWA_MAX_MIN = 24 * 60
+
+
+def thbma_przerwa_blad(e):
+    """v518: odmowa dostępu po stronie źródła (HTTP 403 — ochrona przed automatami, 429 — limit) — nie błąd danych; blokady nie obchodzimy."""
+    return isinstance(e, urllib.error.HTTPError) and e.code in (403, 429)
+
+
+def thbma_odstep_min(n):
+    """v518: odstęp do następnej próby po n-tej odmowie z rzędu: 3 h, 6 h, 12 h, potem doba."""
+    n = n if isinstance(n, int) and not isinstance(n, bool) and n >= 1 else 1
+    return min(TH_PRZERWA_MAX_MIN, TH_PRZERWA_MIN * 2 ** min(n - 1, 10))
+
+
+def thbma_przerwa_dozwolona(e, pp):
+    """v518: odmowa źródła przy istniejących danych części (bez danych — błąd jak dotąd, nie ma czego pokazać z datą)."""
+    return thbma_przerwa_blad(e) and isinstance(pp, dict) and bool(pp.get('d'))
+
+
+def thbma_przerwa_wynik(pp, e):
+    """v518: poprzednia część bez zmian danych + znacznik przerwy (od kiedy, ostatnia próba, ile prób, kod odpowiedzi)."""
+    m = pp.get('przerwa') if isinstance(pp.get('przerwa'), dict) else {}
+    n = m.get('n') if isinstance(m.get('n'), int) and not isinstance(m.get('n'), bool) else 0
+    return {**pp, 'przerwa': {'od': m.get('od') or NOW, 'ost': NOW, 'n': n + 1, 'kod': getattr(e, 'code', None)}}
+
+
+def thbma_przerwa_odczekaj(pp, prev):
+    """v518: czy po poprzedniej odmowie źródła trzeba jeszcze poczekać (ostatnia próba młodsza niż thbma_odstep_min)."""
+    if not isinstance(pp, dict) or (prev.get('ok') or {}).get('th') is not False or not isinstance(pp.get('przerwa'), dict):
+        return False
+    t0, t1 = _ix_dt(pp['przerwa'].get('ost')), _ix_dt(NOW)
+    if t0 is None or t1 is None:
+        return False
+    return 0 <= (t1 - t0).total_seconds() < thbma_odstep_min(pp['przerwa'].get('n')) * 60
+
+
+def thbma_przerwa_nota(pp):
+    """v518: notatka o odmowie źródła — od kiedy, dane z datą (dzień danych i chwila pobrania), kiedy następna próba."""
+    m = pp.get('przerwa') or {}
+    t0 = _ix_dt(m.get('ost'))
+    nast = (t0 + datetime.timedelta(minutes=thbma_odstep_min(m.get('n')))).strftime('%Y-%m-%d %H:%M') if t0 is not None else '—'
+    return (f"ThaiBMA: strona odrzuca zapytania automatów (HTTP {m.get('kod') or '—'}, ochrona przed automatami — blokady nie obchodzimy) od "
+            f"{str(m.get('od') or '—')[:16].replace('T', ' ')} UTC — zostają dane z dnia {pp.get('asof') or '—'} (pobrane "
+            f"{str(pp.get('at') or '—')[:16].replace('T', ' ')} UTC); następna próba po {nast} UTC")
+
+
 def thbma_part(prev_th, key):
     prev_th = prev_th if isinstance(prev_th, dict) else {}
     try:
@@ -4575,6 +4622,10 @@ def build_obce(key, prev=None, evds_key=''):
                      ('th', lambda: thbma_part(prev.get('th'), key))):   # v86: Tajlandia — nierezydenci w obligacjach (ThaiBMA)
         n0 = len(META['errors'])
         pp = prev.get(part)
+        if part == 'th' and thbma_przerwa_odczekaj(pp, prev):   # v518: źródło odrzuca automaty — bez zapytania do końca przerwy; dane z datą, ⚠️ (nie ❌)
+            out[part] = pp; META['ok']['obce_th'] = False; out['ok'][part] = False
+            META['notes'].append(mask(thbma_przerwa_nota(pp)))
+            continue
         if part == 'br' and bcb_przerwa_odczekaj(pp, prev):   # v416: bank w przerwie — kolejne zapytanie nie wcześniej niż po BCB_PRZERWA_PONOW_MIN min; dane z datą, ⚠️ (nie ❌)
             out[part] = pp; META['ok']['obce_br'] = False; out['ok'][part] = False
             META['notes'].append(mask(bcb_przerwa_nota(pp)))
@@ -4593,6 +4644,10 @@ def build_obce(key, prev=None, evds_key=''):
         try:
             out[part] = fn(); META['ok']['obce_' + part] = True
         except Exception as e:
+            if part == 'th' and thbma_przerwa_dozwolona(e, pp):   # v518: odmowa 403/429 przy istniejących danych — poprzednia część z datą + notatka, nie błąd
+                out[part] = thbma_przerwa_wynik(pp, e); META['ok']['obce_th'] = False; out['ok'][part] = False
+                META['notes'].append(mask(thbma_przerwa_nota(out[part])))
+                continue
             if part == 'br' and bcb_przerwa_dozwolona(e, pp):   # v416: przerwa po stronie banku, dane młodsze niż 3 doby — poprzednia część z datą + notatka, nie błąd
                 out[part] = bcb_przerwa_wynik(pp, e); META['ok']['obce_br'] = False; out['ok'][part] = False
                 META['notes'].append(mask(bcb_przerwa_nota(out[part])))
