@@ -58,6 +58,7 @@ jobs:
           TWELVEDATA_KEY: ${{ secrets.TWELVEDATA_KEY }}   # v294p: sonda surowców — nazwy sekretów jak w strona.yml
           EIA_KEY: ${{ secrets.EIA_KEY }}
           COINGECKO_KEY: ${{ secrets.COINGECKO_KEY }}
+          SEC_CONTACT: ${{ secrets.SEC_CONTACT }}   # v524p: nagłówek zapytań do danych urzędu (istniejący sekret; nigdy w plikach strony)
         run: |
           python3 narzedzia/sondy.py > sondy.txt 2>&1 || true
           cat sondy.txt

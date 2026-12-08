@@ -49068,6 +49068,282 @@ def build_kapitalizacje(prev=None, run_t0=None):
 # v420: koniec modułu Kapitalizacje rynków
 
 
+# ===================== v524: KAPITALIZACJA USA Z DANYCH URZĘDOWYCH I NOTOWAŃ DNIA (zamiast zestawienia giełdy, które od 09.11.2026 odmawia serwerom GitHuba — HTTP 403, bez obchodzenia) =====================
+# Kapitalizacja spółki = liczba akcji z jej ostatniego sprawozdania × zamknięcie z dnia sesji. Dwa darmowe, legalne źródła:
+#   • liczba akcji — publiczne ramki XBRL amerykańskiego urzędu nadzoru (jedno zapytanie na okres, wszystkie spółki naraz; nagłówek z nazwą programu i adresem kontaktowym z sekretu SEC_CONTACT, odstęp
+#     INS_TEMPO = najwyżej 8 zapytań na sekundę przy limicie 10): okładka sprawozdania (liczba akcji w obrocie) z ostatnich KAP_SEC_KW kwartałów; dla spółek z kilkoma klasami akcji, które nie podają sumy
+#     na okładce, zapas = średnia ważona liczba akcji (rozwodniona, potem podstawowa) z ostatnich sprawozdań; dane starsze niż KAP_SEC_DNI dni od dnia sesji odrzucone; wygrywa wpis o późniejszym dniu;
+#     gdy zapas jest ponad KAP_SEC_WA_ROZNICA razy większy niż okładka — okładka podaje tylko jedną klasę akcji, bierzemy zapas;
+#   • zamknięcie dnia — zapytanie o notowania całego rynku USA z jednego dnia (plan darmowy dostawcy cen, który już służy ETF-om i zapasowi cen dnia świata: 5 zapytań na minutę, bez limitu dobowego;
+#     licznik „ms” w meta.json zlicza je razem z tamtymi), plus poprzednia sesja do zmiany dnia i jako cena zapasowa spółek, które danego dnia nie notowały.
+# Tylko spółki z siedzibą w USA (pole loc ramki „US-…”) notowane na giełdach NASDAQ, NYSE, CBOE (lista tickerów urzędu z giełdą, bez rynku pozagiełdowego); fundusze i trusty towarowe odsiane po nazwie;
+# jedna spółka = jedna kapitalizacja (kilka tickerów = ten z największym obrotem dnia). Bez podziału na sektory (ramki ich nie mają). Znane ograniczenie: kilka spółek z kilkoma klasami akcji, które
+# nie podają sumy w danych urzędowych (np. Visa, Berkshire), nie jest liczonych — liczba spółek w pliku i brak tych nazw w czołówce to widać; dzielenie akcji po dniu sprawozdania bywa nieuwzględnione.
+KAP_SEC_RAMKA = 'https://data.sec.gov/api/xbrl/frames/{tax}/{tag}/shares/{per}.json'
+KAP_SEC_TICKERY = 'https://www.sec.gov/files/company_tickers_exchange.json'
+KAP_SEC_GIELDY = ('Nasdaq', 'NYSE', 'CBOE')
+KAP_SEC_KW = 5                  # kwartałów okładek do przeglądu (od ostatniego zakończonego)
+KAP_SEC_WA_KW = 3               # kwartałów zapasu (średnia ważona akcji) + ostatni rok kalendarzowy
+KAP_SEC_DNI = 460               # dni — najstarsze dopuszczone dane o liczbie akcji (≈ 15 miesięcy) względem dnia sesji
+KAP_SEC_WA_ROZNICA = 1.5        # zapas > okładka × tyle = okładka obejmuje jedną klasę akcji
+KAP_SEC_MAXB = {'ramka': 4000000, 'tickery': 1500000}   # B (zmierzone 08.12.2026: 0,56–0,8 MB / 0,18 MB)
+KAP_MS_MAXB = 14000000          # B — notowania całego rynku z jednego dnia (ok. 1,5–2 MB)
+KAP_MS_TIMEOUT = 40             # s
+KAP_MS_ODSTEP = 13.0            # s — między zapytaniami do dostawcy cen (5 na minutę)
+KAP_US_SEC_MIN_SPOLEK = 2000    # spółek z liczbą akcji i ceną
+KAP_US_SEC_SKOK = 0.15          # największa dopuszczalna różnica sumy względem ostatniej dobrej wartości (młodszej niż KAP_US_SEC_STARE dni)
+KAP_US_SEC_STARE = 45           # dni — starsza ostatnia dobra wartość nie służy do porównania (rynek mógł się przesunąć)
+KAP_SEC_NIE_SPOLKA = re.compile(r'\b(ETF|ETN|funds?|futures|index(?:ed)?|grayscale|tracking|ishares|proshares|spdr|vaneck|wisdomtree|direxion|teucrium|currencyshares|invesco db)\b|\bunited states (oil|natural gas|gasoline|brent|commodity|12 month)\b|\b(bitcoin|ethereum|solana|xrp|litecoin|gold|silver|platinum|palladium|currency|commodit\w*|treasury|uranium)\s+(trust|shares|fund|etf|minishares)\b|\bminishares\b', re.I)
+_KAP_SEC_DZIEN = re.compile(r'^\d{4}-\d{2}-\d{2}$')
+
+
+def kap_sec_okresy(exp):
+    """Dzień sesji (RRRR-MM-DD) → (okładki, zapas, od): nazwy ram okresów (okładki: ostatnie KAP_SEC_KW zakończonych kwartałów, od najnowszego; zapas: ostatnie KAP_SEC_WA_KW kwartałów i ostatni rok
+    kalendarzowy) oraz najstarszy dopuszczony dzień danych."""
+    d = datetime.date.fromisoformat(exp)
+    y, q = d.year, (d.month - 1) // 3 + 1
+    kw = []
+    for _ in range(KAP_SEC_KW):
+        q -= 1
+        if q == 0:
+            y, q = y - 1, 4
+        kw.append((y, q))
+    return ([f'CY{a}Q{b}I' for a, b in kw], [f'CY{a}Q{b}' for a, b in kw[:KAP_SEC_WA_KW]] + [f'CY{d.year - 1}'],
+            (d - datetime.timedelta(days=KAP_SEC_DNI)).isoformat())
+
+
+def kap_sec_ramka_parse(raw, od):
+    """Ramka XBRL urzędu (bajty albo już rozpakowany słownik) → {cik: (liczba akcji, dzień danych)}: tylko spółki z siedzibą w USA (loc „US-…”), dodatnia skończona liczba, dzień danych ≥ od (RRRR-MM-DD);
+    przy kilku wpisach spółki — najnowszy dzień. Zły kształt = ValueError (brak ramki okresu bez wpisów to osobna sprawa wołającego)."""
+    j = json.loads(raw) if isinstance(raw, (bytes, bytearray, str)) else raw
+    rows = j.get('data') if isinstance(j, dict) else None
+    if not isinstance(rows, list):
+        raise ValueError('ramka urzędu: zły kształt')
+    out = {}
+    for r in rows:
+        if not isinstance(r, dict):
+            continue
+        cik, v, e, loc = r.get('cik'), r.get('val'), r.get('end'), r.get('loc')
+        if isinstance(cik, bool) or not isinstance(cik, int) or isinstance(v, bool) or not isinstance(v, (int, float)) or not isinstance(e, str):
+            continue
+        if not (v == v and 0 < v < 1e12) or not _KAP_SEC_DZIEN.match(e) or e < od or not (isinstance(loc, str) and loc.startswith('US-')):
+            continue
+        if cik not in out or e > out[cik][1]:
+            out[cik] = (float(v), e)
+    return out
+
+
+def kap_sec_akcje(okladki, zapasy):
+    """Listy rozpakowanych ram ({cik: (akcje, dzień)}): okładki (kwartały od najnowszego), zapasy (średnia ważona akcji: rozwodniona potem podstawowa, kwartały i rok) → {cik: (akcje, dzień, 'dei'|'wa')}.
+    Okładka: najnowszy dzień ze wszystkich ram; zapas: tak samo, ale tylko dla spółki bez okładki albo gdy okładka podaje jedną klasę akcji (zapas > okładka × KAP_SEC_WA_ROZNICA)."""
+    def najnowsze(listy):
+        m = {}
+        for r in listy:
+            for cik, (v, e) in r.items():
+                if cik not in m or e > m[cik][1]:
+                    m[cik] = (v, e)
+        return m
+    dei, wa = najnowsze(okladki), najnowsze(zapasy)
+    out = {}
+    for cik in set(dei) | set(wa):
+        d, w = dei.get(cik), wa.get(cik)
+        if d and w and w[0] > d[0] * KAP_SEC_WA_ROZNICA:
+            out[cik] = (w[0], w[1], 'wa')
+        elif d:
+            out[cik] = (d[0], d[1], 'dei')
+        else:
+            out[cik] = (w[0], w[1], 'wa')
+    return out
+
+
+def kap_sec_tickery(raw):
+    """Plik tickerów urzędu (pola cik, name, ticker, exchange) → lista [cik, nazwa, ticker, giełda] tylko giełd z KAP_SEC_GIELDY; zły kształt = ValueError."""
+    j = json.loads(raw) if isinstance(raw, (bytes, bytearray, str)) else raw
+    f, rows = (j.get('fields'), j.get('data')) if isinstance(j, dict) else (None, None)
+    if not isinstance(rows, list) or f != ['cik', 'name', 'ticker', 'exchange']:
+        raise ValueError('lista tickerów urzędu: zły kształt')
+    out = []
+    for r in rows:
+        if isinstance(r, list) and len(r) == 4 and isinstance(r[0], int) and not isinstance(r[0], bool) and isinstance(r[1], str) and isinstance(r[2], str) and r[3] in KAP_SEC_GIELDY and r[2].strip():
+            out.append([r[0], r[1], r[2].strip().upper(), r[3]])
+    return out
+
+
+def kap_ms_ceny(j):
+    """Notowania dzienne całego rynku USA (jedna odpowiedź) → {ticker: (zamknięcie, wolumen)}: tylko dodatnie skończone zamknięcie, wolumen ≥ 0. Status inny niż OK/DELAYED albo zły kształt = RuntimeError;
+    brak wyników (dzień bez sesji albo dane jeszcze niegotowe) = {}."""
+    if not isinstance(j, dict):
+        raise RuntimeError('nieznany kształt odpowiedzi')
+    if str(j.get('status') or '').upper() not in ('OK', 'DELAYED'):
+        raise RuntimeError(str(j.get('error') or j.get('message') or j.get('status') or 'nieznany kształt odpowiedzi')[:140])
+    res = j.get('results')
+    if res is not None and not isinstance(res, list):
+        raise RuntimeError('nieznany kształt odpowiedzi')
+    out = {}
+    for r in res or []:
+        if not isinstance(r, dict) or not isinstance(r.get('T'), str):
+            continue
+        c, v = _num(r.get('c')), _num(r.get('v'))
+        if c is not None and c == c and 0 < c < float('inf'):
+            out[r['T']] = (c, v if v is not None and v == v and v >= 0 else 0.0)
+    return out
+
+
+def kap_sec_licz(tickery, akcje, c1, c0, asof):
+    """Kapitalizacja rynku USA z liczby akcji i zamknięć → słownik w kształcie kap_us_parse ('n', 'mld', 'zm', 'top', 'top10', 'sek' puste) + 'met' = 'sec', 'n_dei', 'n_wa', 'bez_ceny', 'n_wyl' (odsiane po nazwie).
+    tickery — kap_sec_tickery, akcje — kap_sec_akcje, c1 / c0 — kap_ms_ceny dnia sesji i poprzedniej sesji (spółka bez notowania dnia sesji dostaje cenę z poprzedniej). Spółka = CIK; kilka tickerów = ten
+    z największym obrotem (cena × wolumen); fundusze i trusty towarowe po nazwie odsiane. Zmiana dnia: ważona kapitalizacją, tylko spółki z obiema cenami (≥ 90 % sumy). Za mało spółek, suma poza zakresem,
+    udział jednej spółki > 30 %, zmiana dnia > 25 % = ValueError."""
+    kand, wyl = {}, set()
+    for cik, nazwa, t, _g in tickery:
+        if cik not in akcje:
+            continue
+        if KAP_SEC_NIE_SPOLKA.search(nazwa):
+            wyl.add(cik)
+            continue
+        for w in dict.fromkeys((t, t.replace('-', '.'))):
+            if w in c1:
+                p, v, z = c1[w][0], c1[w][1], 1
+            elif w in c0:
+                p, v, z = c0[w][0], c0[w][1], 0
+            else:
+                continue
+            kand.setdefault(cik, []).append((p * v, w, p, z))
+    wier, bez = [], 0
+    for cik in {c for c, *_ in tickery if c in akcje and c not in wyl}:
+        k = kand.get(cik)
+        if not k:
+            bez += 1
+            continue
+        obrot, sym, p, z = max(k)
+        sh, _e, zr = akcje[cik]
+        cap = sh * p
+        if not (1e6 <= cap <= 2e13):
+            continue
+        cap0 = sh * c0[sym][0] if sym in c0 else None
+        wier.append((cap, sym, cap0 if z else None, zr))
+    if len(wier) < KAP_US_SEC_MIN_SPOLEK:
+        raise ValueError(f'kapitalizacja USA z danych urzędowych: tylko {len(wier)} spółek z liczbą akcji i ceną')
+    razem = sum(w[0] for w in wier) / 1e9
+    if not KAP_US_ZAKRES[0] <= razem <= KAP_US_ZAKRES[1]:
+        raise ValueError(f'kapitalizacja USA z danych urzędowych: suma {razem:.0f} mld USD poza zakresem')
+    wg = sorted(wier, key=lambda w: (-w[0], w[1]))
+    if wg[0][0] / 1e9 > 0.30 * razem:
+        raise ValueError('kapitalizacja USA z danych urzędowych: jedna spółka ponad 30 % sumy')
+    teraz = pop = 0.0
+    for cap, _s, cap0, _z in wg:
+        if cap0:
+            teraz += cap
+            pop += cap0
+    zm = None
+    if pop > 0 and teraz / (razem * 1e9) >= 0.9:
+        zm = round((teraz / pop - 1) * 100, 2)
+        if abs(zm) > 25:
+            raise ValueError(f'kapitalizacja USA z danych urzędowych: zmiana dnia {zm} % nieprawdopodobna')
+    return {'n': len(wier), 'mld': round(razem, 1), 'zm': zm, 'top': [[s, round(c / 1e9, 1)] for c, s, _p, _z in wg[:5]],
+            'top10': round(sum(w[0] for w in wg[:10]) / 1e9 / razem * 100, 1), 'sek': [], 'met': 'sec',
+            'n_dei': sum(1 for w in wier if w[3] == 'dei'), 'n_wa': sum(1 for w in wier if w[3] == 'wa'), 'bez_ceny': bez, 'n_wyl': len(wyl)}
+
+
+def _kap_sec_pobierz(url, ua, maks):
+    """Jedyne miejsce sieci urzędu w tej części (testy je łatają): bajty odpowiedzi albo None, gdy ramki okresu nie ma (404: okres bez wpisów)."""
+    try:
+        return sec_maly(url, ua, None, maks)[0]
+    except urllib.error.HTTPError as e:
+        try:
+            e.close()
+        except Exception:  # noqa
+            pass
+        if e.code == 404:
+            return None
+        raise
+
+
+def _kap_ms_pobierz(d, mk):
+    """Jedyne miejsce sieci dostawcy cen w tej części (testy je łatają): notowania całego rynku USA z dnia d → słownik JSON (licznik „ms” w meta zlicza zapytanie)."""
+    return json.loads(get_bytes_maks(ETF_URL.format(d=d, key=mk), None, timeout=KAP_MS_TIMEOUT, maks=KAP_MS_MAXB).decode('utf-8'))
+
+
+def kap_us_sec_dane(exp, ua, mk, sec=_kap_sec_pobierz, ms=_kap_ms_pobierz, spij=time.sleep, tick=None, diag=None):
+    """Zbiera dane i liczy (kap_sec_licz) dla dnia sesji exp → (wynik, dzień poprzedniej sesji albo None) albo (None, None), gdy dzień exp nie ma notowań (święto giełdy). Błąd sieci albo kształtu = wyjątek
+    bez adresu i klucza w treści (komunikat: tylko kod HTTP). `tick` — zegar budżetu (wołany przed każdym zapytaniem; może rzucić wyjątek)."""
+    tick = tick or (lambda: None)
+    try:
+        tick()
+        c1 = kap_ms_ceny(ms(exp, mk))
+        if not c1:
+            return None, None
+        prev, c0 = etf_prev_day(datetime.date.fromisoformat(exp)), {}
+        for _ in range(2):   # poprzednia sesja (święto → dzień wcześniej); brak = bez zmiany dnia i bez ceny zapasowej
+            tick(); spij(KAP_MS_ODSTEP)
+            try:
+                c0 = kap_ms_ceny(ms(prev.isoformat(), mk))
+            except urllib.error.HTTPError:
+                c0 = {}
+                break
+            if c0:
+                break
+            prev = etf_prev_day(prev)
+    except urllib.error.HTTPError as e:
+        raise RuntimeError(f'dostawca cen HTTP {e.code}') from None
+    ok, zap, od = kap_sec_okresy(exp)
+    try:
+        tick()
+        tickery = kap_sec_tickery(sec(KAP_SEC_TICKERY, ua, KAP_SEC_MAXB['tickery']))
+        ram = {}
+        for tax, tag, per in [('dei', 'EntityCommonStockSharesOutstanding', p) for p in ok] + [('us-gaap', t, p) for t in ('WeightedAverageNumberOfDilutedSharesOutstanding', 'WeightedAverageNumberOfSharesOutstandingBasic') for p in zap]:
+            tick()
+            raw = sec(KAP_SEC_RAMKA.format(tax=tax, tag=tag, per=per), ua, KAP_SEC_MAXB['ramka'])
+            if raw is not None:
+                ram[(tag, per)] = kap_sec_ramka_parse(raw, od)
+    except urllib.error.HTTPError as e:
+        raise RuntimeError(f'dane urzędu HTTP {e.code}') from None
+    okl = [ram[('EntityCommonStockSharesOutstanding', p)] for p in ok if ('EntityCommonStockSharesOutstanding', p) in ram]
+    if not okl:
+        raise ValueError('dane urzędu: brak okładek sprawozdań')
+    # zapas: rozwodniona przed podstawową — wpis spółki z rozwodnionej ma pierwszeństwo przy równym dniu (kolejność list; kap_sec_akcje bierze najnowszy dzień, przy remisie pierwszy)
+    zapl = [ram[(t, p)] for t in ('WeightedAverageNumberOfDilutedSharesOutstanding', 'WeightedAverageNumberOfSharesOutstandingBasic') for p in zap if (t, p) in ram]
+    ak = kap_sec_akcje(okl, zapl)
+    if isinstance(diag, dict):   # tylko dla sondy: dane pośrednie do analizy (bez zapisu)
+        diag.update(c1=c1, c0=c0, tickery=tickery, akcje=ak)
+    return kap_sec_licz(tickery, ak, c1, c0, exp), (prev.isoformat() if c0 else None)
+
+
+def kap_us_sec(pk, now):
+    """Część us z danych urzędowych i notowań dnia (v524): dzień = kap_us_sesja(now); dzień bez notowań (święto giełdy) = poprzednia wartość z zapisanym sprawdzeniem; suma różna o więcej niż
+    KAP_US_SEC_SKOK od ostatniej dobrej wartości (młodszej niż KAP_US_SEC_STARE dni) = ValueError (odrzucona, ostrzeżenie w meta)."""
+    exp = kap_us_sesja(now)
+    if exp is None:
+        raise RuntimeError('odczyt poza ciszą między sesjami')
+    ua = ins_ua(os.environ.get('SEC_CONTACT', ''))
+    if not ua:
+        raise RuntimeError('brak SEC_CONTACT (adres kontaktowy do nagłówka zapytań urzędu)')
+    mk = klucz('MASSIVE_KEY')
+    if not mk:
+        raise RuntimeError('brak MASSIVE_KEY')
+    t0 = _KAP_T0[0]
+
+    def tick():
+        if t0 is not None and KAP_LIMIT_S - (time.monotonic() - t0) < 5:
+            raise RuntimeError(f'limit czasu budowy ({KAP_LIMIT_S} s)')
+    o, _prev = kap_us_sec_dane(exp, ua, mk, tick=tick)
+    if o is None:
+        if isinstance(pk, dict) and isinstance(pk.get('asof'), str):
+            return dict(pk, checked_for=exp)   # święto giełdy: dzień nie rusza się, sprawdzenie zapisane
+        raise ValueError(f'dostawca cen: brak notowań z dnia {exp} i brak poprzedniej wartości')
+    if isinstance(pk, dict) and isinstance(pk.get('mld'), (int, float)) and isinstance(pk.get('asof'), str):
+        if pk['asof'] >= exp:
+            raise ValueError(f'kapitalizacja zmieniła się mimo tego samego dnia sesji ({exp})')
+        if (datetime.date.fromisoformat(exp) - datetime.date.fromisoformat(pk['asof'])).days <= KAP_US_SEC_STARE and abs(o['mld'] / pk['mld'] - 1) > KAP_US_SEC_SKOK:
+            raise ValueError(f"kapitalizacja USA z danych urzędowych: suma {o['mld']:.0f} mld USD przy poprzedniej {pk['mld']:.0f} — różnica ponad {int(KAP_US_SEC_SKOK * 100)} %")
+    o['asof'] = exp
+    o['checked_for'] = exp
+    o['h'] = kap_scal(pk.get('h') if isinstance(pk, dict) else None, [[exp, o['mld']]], KAP_H['us'])
+    return o
+
+# v524: koniec modułu kapitalizacji USA z danych urzędowych
+
+
 # ===================== v422 (F11Z25): SKARBCE SPÓŁEK — BTC I ETH W SPÓŁKACH PUBLICZNYCH I NOWE WNIOSKI O FUNDUSZE KRYPTO W KOLEJCE URZĘDU — data/krypto-firmy.json =====================
 # Trzy niezależne części, każda z własnym czasem pobrania i raz na ~dobę (jedno zapytanie na dobę na część — limit publicznego planu usługi cen krypto):
 #   btc / eth — zestawienie spółek publicznych z ich posiadaniem BTC albo ETH (to samo źródło i klucz co ceny krypto: klucz tylko w nagłówku, nigdy w adresie ani w pliku).

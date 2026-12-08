@@ -85979,3 +85979,190 @@ class TestV523StatusyDanych(unittest.TestCase):
             self.assertTrue(_re.fullmatch(r'[a-z_]+', k)); self.assertEqual(set(v), {'s', 'w', 'd'}); self.assertIn(v['s'], self.S.STATUSY)
         src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'zbieraj_dane.py'), encoding='utf-8').read()
         self.assertEqual(src.count("META['statusy'] = _ST.statusy_meta(SAVED, META['ok'], _now_utc())"), 1, 'zbieracz zapisuje pole statusy')
+
+
+# ===================== v524: kapitalizacja USA z danych urzędowych (liczba akcji) i notowań dnia — sieć zaślepiona, nagrane kształty odpowiedzi =====================
+def _v524_ramka(wiersze):
+    return {'taxonomy': 'dei', 'data': [{'accn': 'x', 'cik': c, 'entityName': 'N', 'loc': loc, 'end': e, 'val': v} for c, v, e, loc in wiersze]}
+
+
+def _v524_firmy(n=2100):
+    """n spółek po 10 mld USD (cena 100 × 100 mln akcji) + osobne wiersze: dwa tickery jednej spółki, trust towarowy, spółka bez ceny."""
+    tick = [[1000 + i, f'Firma {i} Inc', f'T{i}', 'Nasdaq' if i % 2 else 'NYSE'] for i in range(n)]
+    akc = {1000 + i: (100e6, '2026-09-30', 'dei') for i in range(n)}
+    c1 = {f'T{i}': (100.0, 1e6) for i in range(n)}
+    c0 = {f'T{i}': (99.0, 1e6) for i in range(n)}
+    return tick, akc, c1, c0
+
+
+class KapSecV524(unittest.TestCase):
+    def test_okresy(self):
+        ok, wa, od = zd.kap_sec_okresy('2026-12-07')
+        self.assertEqual(ok, ['CY2026Q3I', 'CY2026Q2I', 'CY2026Q1I', 'CY2025Q4I', 'CY2025Q3I'])
+        self.assertEqual(wa, ['CY2026Q3', 'CY2026Q2', 'CY2026Q1', 'CY2025'])
+        self.assertEqual(od, (datetime.date(2026, 12, 7) - datetime.timedelta(days=460)).isoformat())
+        ok, wa, _ = zd.kap_sec_okresy('2027-01-08')
+        self.assertEqual(ok[0], 'CY2026Q4I'); self.assertEqual(wa[-1], 'CY2026')
+
+    def test_ramka_parse_odsiewa_i_bierze_najnowsze(self):
+        j = _v524_ramka([(1, 100, '2026-09-30', 'US-CA'), (1, 120, '2026-10-20', 'US-CA'), (2, 50, '2026-09-30', 'IL'), (3, 70, '2025-01-31', 'US-NY'),
+                         (4, -5, '2026-09-30', 'US-TX'), (5, 10, 'zły', 'US-TX'), (6, 0, '2026-09-30', 'US-TX'), (7, 5e12, '2026-09-30', 'US-TX'), (8, 9, '2026-09-30', None)])
+        j['data'].append('nie słownik'); j['data'].append({'cik': True, 'val': 5, 'end': '2026-09-30', 'loc': 'US-CA'})
+        self.assertEqual(zd.kap_sec_ramka_parse(json.dumps(j).encode(), '2025-09-01'), {1: (120.0, '2026-10-20')})
+        self.assertEqual(zd.kap_sec_ramka_parse(j, '2024-01-01').keys(), {1, 3})
+        for zly in ({}, {'data': 5}, [], b'{"data":'):
+            with self.assertRaises(ValueError):
+                zd.kap_sec_ramka_parse(zly, '2025-01-01')
+
+    def test_akcje_okladka_zapas_i_jedna_klasa(self):
+        okl = [{1: (100.0, '2026-10-20'), 3: (100.0, '2026-10-01')}, {1: (90.0, '2026-07-20'), 2: (50.0, '2026-07-01')}]
+        zap = [{2: (999.0, '2026-09-30'), 3: (400.0, '2026-09-30'), 4: (700.0, '2026-09-30')}, {4: (111.0, '2026-09-30')}]
+        a = zd.kap_sec_akcje(okl, zap)
+        self.assertEqual(a[1], (100.0, '2026-10-20', 'dei'), 'najnowszy dzień okładki')
+        self.assertEqual(a[2][2], 'wa', 'zapas > okładka × 1,5 = okładka obejmuje jedną klasę'); self.assertEqual(a[2][0], 999.0)
+        self.assertEqual(a[3][2], 'wa'); self.assertEqual(a[3][0], 400.0)
+        self.assertEqual(a[4], (700.0, '2026-09-30', 'wa'), 'przy remisie dnia pierwsza lista (rozwodniona) wygrywa')
+        a = zd.kap_sec_akcje([{1: (100.0, '2026-10-20')}], [{1: (140.0, '2026-09-30')}])
+        self.assertEqual(a[1][2], 'dei', 'zapas tylko 1,4 × okładki — zostaje okładka')
+
+    def test_tickery(self):
+        j = {'fields': ['cik', 'name', 'ticker', 'exchange'], 'data': [[1, 'A', 'aa', 'Nasdaq'], [2, 'B', 'BB', 'OTC'], [3, 'C', 'CC', None], [4, 'D', ' ', 'NYSE'], [True, 'E', 'EE', 'NYSE'], [5, 'F', 'FF', 'CBOE'], 'x']}
+        self.assertEqual(zd.kap_sec_tickery(j), [[1, 'A', 'AA', 'Nasdaq'], [5, 'F', 'FF', 'CBOE']])
+        for zly in ({'fields': ['a'], 'data': []}, {'fields': j['fields'], 'data': 5}, []):
+            with self.assertRaises(ValueError):
+                zd.kap_sec_tickery(zly)
+
+    def test_ceny_dnia(self):
+        j = {'status': 'OK', 'results': [{'T': 'A', 'c': 10.5, 'v': 100}, {'T': 'B', 'c': 0, 'v': 1}, {'T': 'C', 'c': 'x'}, {'T': 'D', 'c': 3, 'v': -1}, {'c': 1}, 'z', {'T': 'E', 'c': float('inf'), 'v': 1}]}
+        self.assertEqual(zd.kap_ms_ceny(j), {'A': (10.5, 100), 'D': (3, 0.0)})
+        self.assertEqual(zd.kap_ms_ceny({'status': 'OK', 'resultsCount': 0}), {}); self.assertEqual(zd.kap_ms_ceny({'status': 'DELAYED', 'results': []}), {})
+        for zly in ({'status': 'ERROR', 'error': 'plan'}, [], {'status': 'OK', 'results': 5}):
+            with self.assertRaises(RuntimeError):
+                zd.kap_ms_ceny(zly)
+
+    def test_licz_suma_zmiana_i_wyjatki(self):
+        tick, akc, c1, c0 = _v524_firmy()
+        o = zd.kap_sec_licz(tick, akc, c1, c0, '2026-12-07')
+        self.assertEqual((o['n'], o['mld'], o['met'], o['n_dei'], o['n_wa'], o['bez_ceny'], o['n_wyl']), (2100, 21000.0, 'sec', 2100, 0, 0, 0)); self.assertEqual(o['sek'], [])
+        self.assertAlmostEqual(o['zm'], round((100 / 99 - 1) * 100, 2)); self.assertEqual(len(o['top']), 5); self.assertEqual(o['top10'], round(100 / 21000 * 100, 1))
+        # dwa tickery jednej spółki: liczy się ten z większym obrotem; ticker z myślnikiem → kropka; trust towarowy odsiany; spółka bez ceny zliczona; cena zapasowa z poprzedniej sesji
+        tick += [[5000, 'Alpha Inc', 'ALPHA', 'Nasdaq'], [5000, 'Alpha Inc', 'ALPHB', 'Nasdaq'], [5001, 'Berk Hathaway', 'BRK-B', 'NYSE'], [5002, 'SPDR Gold Trust', 'GLD', 'NYSE'],
+                 [5003, 'Cichy Corp', 'CICHY', 'NYSE'], [5004, 'Bez Corp', 'BEZ', 'NYSE'], [5005, 'Bitcoin Trust ETF', 'BTCX', 'NYSE'], [5006, 'ProShares Trust II', 'UVXY', 'NYSE']]
+        for c in (5000, 5001, 5002, 5003, 5004, 5005, 5006):
+            akc[c] = (1e9, '2026-09-30', 'wa' if c == 5000 else 'dei')
+        c1.update({'ALPHA': (200.0, 1e5), 'ALPHB': (50.0, 9e6), 'BRK.B': (400.0, 1e6), 'GLD': (300.0, 1e6), 'BTCX': (30.0, 1e6), 'UVXY': (20.0, 1e6)}); c0.update({'ALPHA': (190.0, 1e5), 'CICHY': (7.0, 10), 'BRK.B': (390.0, 1e6)})
+        o = zd.kap_sec_licz(tick, akc, c1, c0, '2026-12-07')
+        self.assertEqual((o['n'], o['bez_ceny'], o['n_wyl'], o['n_wa']), (2103, 1, 3, 1), 'Alpha, Berk, Cichy; Bez bez ceny; GLD/BTCX/UVXY odsiane po nazwie')
+        self.assertEqual(o['top'][:2], [['BRK.B', 400.0], ['ALPHB', 50.0]], 'ALPHB ma większy obrót niż ALPHA — jego cena (50 × 1 mld = 50 mld); Berkshire 400 mld')
+        self.assertAlmostEqual(o['mld'], 21000 + 400 + 50 + 7, delta=0.1)
+        # zmiana dnia tylko ze spółek z obiema cenami; Cichy ma tylko cenę zapasową (bez udziału w zmianie)
+        # za mało spółek / suma poza zakresem / jedna spółka ponad 30 %
+        t2, a2, p1, p0 = _v524_firmy(100)
+        with self.assertRaises(ValueError):
+            zd.kap_sec_licz(t2, a2, p1, p0, '2026-12-07')
+        t3, a3, q1, q0 = _v524_firmy(2100)
+        a3[1000] = (9e10, '2026-09-30', 'dei')
+        with self.assertRaises(ValueError) as e:
+            zd.kap_sec_licz(t3, a3, q1, q0, '2026-12-07')
+        self.assertIn('30 %', str(e.exception))
+        t4, a4, r1, r0 = _v524_firmy(2100)
+        for k in r1:
+            r1[k] = (0.01, 1e6)
+        with self.assertRaises(ValueError):
+            zd.kap_sec_licz(t4, a4, r1, r0, '2026-12-07')
+        t5, a5, s1, s0 = _v524_firmy(2100)
+        for k in list(s0)[:1500]:
+            s0[k] = (50.0, 1e6)   # zmiana dnia +100 % u 70 % sumy
+        with self.assertRaises(ValueError) as e:
+            zd.kap_sec_licz(t5, a5, s1, s0, '2026-12-07')
+        self.assertIn('nieprawdopodobna', str(e.exception))
+
+    def _siec(self, tick_n=2100, ms_puste=(), brak_ramek=()):
+        tick, akc, c1, c0 = _v524_firmy(tick_n)
+        zad = []
+        tj = {'fields': ['cik', 'name', 'ticker', 'exchange'], 'data': tick}
+        ud = [{'cik': c, 'val': 100e6, 'end': '2026-09-30', 'loc': 'US-CA'} for c in akc]
+
+        def sec(url, ua, maks):
+            zad.append(('sec', url, ua, maks))
+            if url == zd.KAP_SEC_TICKERY:
+                return json.dumps(tj).encode()
+            if any(b in url for b in brak_ramek):
+                return None
+            return json.dumps({'data': ud if 'EntityCommon' in url else []}).encode()
+
+        def ms(d, mk):
+            zad.append(('ms', d, mk))
+            if d in ms_puste:
+                return {'status': 'OK', 'resultsCount': 0}
+            return {'status': 'OK', 'results': [{'T': t, 'c': (c1 if d == '2026-12-07' else c0)[t][0], 'v': 1e6} for t in c1]}
+        return zad, sec, ms
+
+    def test_dane_zapytania_i_odstepy(self):
+        zad, sec, ms = self._siec()
+        spij = []
+        o, prev = zd.kap_us_sec_dane('2026-12-07', 'UA-testowy', 'klucz-testowy', sec=sec, ms=ms, spij=spij.append)
+        self.assertEqual((o['n'], o['mld'], prev), (2100, 21000.0, '2026-12-04'))
+        self.assertEqual([z[1] for z in zad if z[0] == 'ms'], ['2026-12-07', '2026-12-04']); self.assertEqual(spij, [zd.KAP_MS_ODSTEP])
+        sz = [z for z in zad if z[0] == 'sec']
+        self.assertEqual(len(sz), 1 + 5 + 4 * 2, 'lista tickerów + 5 okładek + (3 kwartały + rok) × (rozwodniona, podstawowa)'); self.assertTrue(all(z[2] == 'UA-testowy' for z in sz))
+        self.assertTrue(all('/frames/' in z[1] or z[1] == zd.KAP_SEC_TICKERY for z in sz)); self.assertTrue(len(sz) <= 14, 'limit urzędu 10 na sekundę, własny odstęp 8 — kilka sekund łącznie')
+        self.assertIn('/dei/EntityCommonStockSharesOutstanding/shares/CY2026Q3I.json', sz[1][1])
+
+    def test_dane_swieto_brak_ramek_i_bledy(self):
+        zad, sec, ms = self._siec(ms_puste=('2026-12-07',))
+        self.assertEqual(zd.kap_us_sec_dane('2026-12-07', 'ua', 'k', sec=sec, ms=ms, spij=lambda s: None), (None, None)); self.assertEqual(len([z for z in zad if z[0] == 'sec']), 0, 'święto: urząd nie pytany')
+        zad, sec, ms = self._siec(ms_puste=('2026-12-04', '2026-12-03'))
+        o, prev = zd.kap_us_sec_dane('2026-12-07', 'ua', 'k', sec=sec, ms=ms, spij=lambda s: None)
+        self.assertIsNone(prev); self.assertIsNone(o['zm']); self.assertEqual(o['n'], 2100)
+        zad, sec, ms = self._siec(brak_ramek=('WeightedAverage', 'Q1I', 'Q4I', 'Q3I'))
+        o, _p = zd.kap_us_sec_dane('2026-12-07', 'ua', 'k', sec=sec, ms=ms, spij=lambda s: None)   # ramki okresu bez wpisów (404) są pomijane
+        self.assertEqual(o['n'], 2100)
+        zad, sec, ms = self._siec(brak_ramek=('EntityCommon',))
+        with self.assertRaises(ValueError):
+            zd.kap_us_sec_dane('2026-12-07', 'ua', 'k', sec=sec, ms=ms, spij=lambda s: None)
+        kluczowy = 'sekretny-klucz-xyz'
+        for e_ in (urllib.error.HTTPError('https://x/' + kluczowy, 403, 'Forbidden', {}, None), urllib.error.HTTPError('https://data.sec.gov/a', 429, 'x', {}, None)):
+            def zly(d, mk, e_=e_):
+                raise e_
+            with self.assertRaises(RuntimeError) as c:
+                zd.kap_us_sec_dane('2026-12-07', 'ua', kluczowy, ms=zly, spij=lambda s: None)
+            self.assertNotIn(kluczowy, str(c.exception)); self.assertIn('HTTP', str(c.exception))
+        zad, sec, ms = self._siec()
+
+        def sec_zly(url, ua, maks):
+            raise urllib.error.HTTPError(url, 403, 'x', {}, None)
+        with self.assertRaises(RuntimeError) as c:
+            zd.kap_us_sec_dane('2026-12-07', 'ua', 'k', sec=sec_zly, ms=ms, spij=lambda s: None)
+        self.assertEqual(str(c.exception), 'dane urzędu HTTP 403')
+
+    def test_czesc_us_bramki(self):
+        czas = datetime.datetime(2026, 12, 8, 3, 0, tzinfo=datetime.timezone.utc)   # wtorek 03:00 UTC: cisza między sesjami, dzień sesji = poniedziałek 2026-12-07
+        gotowy = {'n': 2100, 'mld': 80000.0, 'zm': 0.5, 'top': [['A', 1.0]], 'top10': 10.0, 'sek': [], 'met': 'sec', 'n_dei': 2000, 'n_wa': 100, 'bez_ceny': 0, 'n_wyl': 3}
+        pk = {'asof': '2026-11-09', 'mld': 77202.9, 'n': 3821, 'h': [['2026-11-06', 76878.7], ['2026-11-09', 77202.9]], 'checked_for': '2026-11-09'}
+        env = {'SEC_CONTACT': 'osoba@example.org', 'MASSIVE_KEY': 'klucz-testowy'}
+        with mock.patch.dict(os.environ, env):
+            with mock.patch.object(zd, 'kap_us_sec_dane', return_value=(dict(gotowy), '2026-12-04')) as m:
+                o = zd.kap_us_sec(pk, czas)
+                self.assertEqual((o['asof'], o['checked_for'], o['mld']), ('2026-12-07', '2026-12-07', 80000.0)); self.assertEqual(o['h'][-1], ['2026-12-07', 80000.0]); self.assertEqual(len(o['h']), 3)
+                self.assertEqual(m.call_args.args[:3], ('2026-12-07', zd.ins_ua('osoba@example.org'), 'klucz-testowy'))
+            # pk starsze niż 45 dni — bez porównania; młodsze — skok > 15 % odrzucony
+            with mock.patch.object(zd, 'kap_us_sec_dane', return_value=(dict(gotowy, mld=90000.0), None)):
+                with self.assertRaises(ValueError) as e:
+                    zd.kap_us_sec(dict(pk, asof='2026-12-01', mld=77202.9), czas)
+                self.assertIn('15 %', str(e.exception))
+                self.assertEqual(zd.kap_us_sec(dict(pk, asof='2026-10-01'), czas)['mld'], 90000.0)
+            with mock.patch.object(zd, 'kap_us_sec_dane', return_value=(None, None)):
+                self.assertEqual(zd.kap_us_sec(pk, czas)['checked_for'], '2026-12-07'); self.assertEqual(zd.kap_us_sec(pk, czas)['asof'], '2026-11-09')
+                with self.assertRaises(ValueError):
+                    zd.kap_us_sec(None, czas)
+            with self.assertRaises(RuntimeError):
+                zd.kap_us_sec(pk, datetime.datetime(2026, 12, 8, 14, 0, tzinfo=datetime.timezone.utc))   # poza ciszą
+        with mock.patch.dict(os.environ, dict(env, SEC_CONTACT='to nie adres')):
+            with self.assertRaises(RuntimeError) as e:
+                zd.kap_us_sec(pk, czas)
+            self.assertIn('SEC_CONTACT', str(e.exception))
+        with mock.patch.dict(os.environ, dict(env, MASSIVE_KEY='')):
+            with self.assertRaises(RuntimeError) as e:
+                zd.kap_us_sec(pk, czas)
+            self.assertIn('MASSIVE_KEY', str(e.exception))

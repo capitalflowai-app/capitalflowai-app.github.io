@@ -3139,7 +3139,71 @@ for _g in F11_GRUPY:
     GROUPS.insert(GROUPS.index(g_nasdaq), _g)       # g_nasdaq zostaje ostatnia (test v127)
 F11_TYLKO = tuple(g.__name__ for g in F11_GRUPY)     # w sondy.py: TYLKO = F11_TYLKO — przebieg tylko tej sondy
 
-TYLKO = ('g_banxico',)   # v483p (19.10): sprawdzenie nowego BANXICO_TOKEN właściciela — tylko sonda Banxico. Wcześniej v379p: F11_TYLKO; ten przebieg — tylko sonda F11S1 (v324p: PZ_TYLKO; v294p: g_su_*; v288p: g_jse2; v272p: g_ix_fmp, g_ix_massive; pusta krotka = wszystkie)
+# --------------------------------------------------------------------------- v524p: sonda kapitalizacji USA (liczba akcji z danych urzędowych × zamknięcie dnia z planu cen)
+# Jeden przebieg z serwera GitHub: pełna ścieżka produkcyjna zbieracza (kap_us_sec_dane) dla dnia 2026-11-09 (ostatni odczyt starej drogi: 77 202,9 mld USD, 3821 spółek — do porównania) i dla ostatniej
+# sesji. Wypisuje tylko liczby zbiorcze (suma, liczba spółek, udziały źródeł liczby akcji, największe symbole, największe symbole BEZ liczby akcji) i kody błędów — nigdy adresów, kluczy ani treści odpowiedzi.
+def g_kap_sec():
+    name, key = find_key("massive")
+    if not key:
+        skipped("kap-sec", "kapitalizacja USA: brak klucza dostawcy cen")
+        return
+    try:
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        if root not in sys.path:
+            sys.path.insert(0, root)
+        import zbieraj_dane as z
+    except Exception as e:
+        with _print_lock:
+            print(f"summary kap-sec import {type(e).__name__}", flush=True)
+        return
+    ua = z.ins_ua((os.environ.get("SEC_CONTACT") or "").strip()) or F11_SEC_UA["User-Agent"]
+    last = [0.0]
+
+    def ms(d, mk):
+        w = last[0] + z.KAP_MS_ODSTEP - time.monotonic()
+        if w > 0:
+            time.sleep(w)
+        try:
+            return z._kap_ms_pobierz(d, mk)
+        finally:
+            last[0] = time.monotonic()
+    for exp in ("2026-11-09", _last_weekday(1).isoformat()):
+        t = time.monotonic()
+        diag = {}
+        try:
+            o, prev = z.kap_us_sec_dane(exp, ua, key, ms=ms, diag=diag)
+        except Exception as e:
+            with _print_lock:
+                print(_scrub(f"summary kap-sec {exp} BLAD {type(e).__name__} {str(e)[:120]}"), flush=True)
+            continue
+        if o is None:
+            with _print_lock:
+                print(f"summary kap-sec {exp} brak notowan (swieto?)", flush=True)
+            continue
+        tk, ak, c1 = diag["tickery"], diag["akcje"], diag["c1"]
+        caps, brak = {}, {}
+        for cik, nazwa, tc, _g in tk:
+            for w in dict.fromkeys((tc, tc.replace("-", "."))):
+                if w not in c1:
+                    continue
+                dv = c1[w][0] * c1[w][1]
+                if cik in ak:
+                    if cik not in caps or dv > caps[cik][0]:
+                        caps[cik] = (dv, w, ak[cik][0] * c1[w][0], ak[cik][2])
+                elif cik not in brak or dv > brak[cik][0]:
+                    brak[cik] = (dv, w)
+        top = sorted(caps.values(), key=lambda x: -x[2])[:20]
+        mis = sorted(brak.values(), key=lambda x: -x[0])[:14]
+        with _print_lock:
+            print(f"summary kap-sec {exp} mld={o['mld']} n={o['n']} zm={o['zm']} dei={o['n_dei']} wa={o['n_wa']} bez_ceny={o['bez_ceny']} wyl={o['n_wyl']} top10={o['top10']} prev={prev}"
+                  f" vsNasdaq={round(o['mld'] / 77202.9, 3) if exp == '2026-11-09' else '-'} {int(time.monotonic() - t)}s", flush=True)
+            print("summary kap-sec " + exp + " TOP " + " ".join(f"{w}:{c / 1e9:.0f}{'*' if z_ == 'wa' else ''}" for _d, w, c, z_ in top), flush=True)
+            print("summary kap-sec " + exp + " BEZ_AKCJI(obrot mld) " + " ".join(f"{w}:{d / 1e9:.1f}" for d, w in mis), flush=True)
+
+
+GROUPS.insert(GROUPS.index(g_nasdaq), g_kap_sec)   # g_nasdaq zostaje ostatnia (test v127)
+
+TYLKO = ('g_kap_sec',)   # v524p (08.12): sonda kapitalizacji USA z danych urzędowych — tylko ta grupa. Wcześniej v483p: ('g_banxico',)
 
 
 # --------------------------------------------------------------------------- main
