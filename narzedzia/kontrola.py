@@ -2438,7 +2438,9 @@ def _wh_rozb(a, b):
 ZUZ_PLANY = (('cg', 'CoinGecko (Demo)', 'mies', 10000, 'zapytań'),        # v222: limity darmowych planów (stan 06.10.2026; inny plan = zmiana tutaj)
              ('cmc', 'CoinMarketCap (Basic)', 'mies', 15000, 'zapytań'),       # v226: 15 000 według dostawcy (06.10.2026)
              ('td', 'Twelve Data (Basic)', 'doba', 800, 'kredytów'),
-             ('fmp', 'FMP (darmowy)', 'doba', 250, 'zapytań'))       # v295: indeksy (v273) i surowce (srebro, kontrolnie Brent i złoto)
+             ('fmp', 'FMP (darmowy)', 'doba', 250, 'zapytań'),       # v295: indeksy (v273) i surowce (srebro, kontrolnie Brent i złoto)
+             ('ms', 'Massive (darmowy)', 'doba', 7200, 'zapytań'),   # v520: plan bez limitu dobowego, 5 zapytań na minutę (5 × 1440 = 7200 — górna granica teoretyczna)
+             ('ti', 'Tiingo (darmowy)', 'doba', 1000, 'zapytań'))    # v520: 50 zapytań na godzinę i 1000 na dobę
 ZUZ_UWAGA = 0.8       # v222: prognoza miesiąca albo wczorajsza doba ≥ 80% limitu = ⚠️
 ZUZ_BLAD = 0.95       # v222: zużyte w miesiącu ≥ 95% limitu albo wczoraj ≥ 100% limitu doby = ❌
 ZUZ_PROG_H = 24       # v222: prognoza miesiąca dopiero po dobie liczenia

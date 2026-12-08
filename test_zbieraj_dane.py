@@ -7238,7 +7238,7 @@ class TrendyDailyWorldV127(unittest.TestCase):
         w = self.ready(); self.assertTrue(w['ready'])
         self.assertEqual(w['px']['SPY']['d'][-1][3][:10], '2026-09-26')                   # najnowsze wiersze: czas zapisu (później surowo)
         self.assertIsNone(w['px']['SPY']['d'][0][3])
-        self.assertEqual(set(w), {'at', 'v', 'src', 'keep', 'cut', 'cal', 'px', 'fl', 'ob', 'rv', 'rvd', 'bf', 'try', 'nq', 'ready', 'bledy', 'req', 'tr', 't'})
+        self.assertEqual(set(w), {'at', 'v', 'src', 'keep', 'cut', 'cal', 'px', 'fl', 'ob', 'rv', 'rvd', 'bf', 'try', 'nq', 'ready', 'bledy', 'req', 'tr', 't', 'alt'})   # v520: + alt (stan drogi zapasowej cen)
         self.assertEqual((w['v'], w['keep'], w['cut'], w['bf'], w['bledy']), (1, 2520, 540, {'px': True, 'fl': True, 'ob': True}, {}))
         self.assertEqual(sorted(w['px']), sorted(zd.TD_W_SYMS + zd.WD_SU_PX)); self.assertEqual(sorted(w['fl']), sorted(zd.WD_SSGA + zd.WD_ISH))   # v309: + 7 funduszy surowcowych (krok 4b)
         self.assertEqual((w['fl']['SPY']['iss'], w['fl']['EWJ']['iss']), ('ssga', 'ishares'))
@@ -25812,7 +25812,7 @@ class LicznikZuzyciaV222(unittest.TestCase):
         z = zd.zuzycie
         a = z(None, {'cg': 4, 'cmc': 1, 'td': 7}, '2026-10-06T07:30:00+00:00')
         self.assertEqual(a['cg'], {'od': '2026-10-06T07:30:00+00:00', 'd': '2026-10-06', 'n': 4, 'm': '2026-10', 'nm': 4})
-        self.assertEqual((a['cmc']['n'], a['td']['n'], sorted(a)), (1, 7, ['cg', 'cmc', 'fmp', 'td']))   # v295: + FMP
+        self.assertEqual((a['cmc']['n'], a['td']['n'], sorted(a)), (1, 7, ['cg', 'cmc', 'fmp', 'ms', 'td', 'ti']))   # v295: + FMP; v520: + Massive, Tiingo
         b = z(a, {'cg': 1}, '2026-10-06T07:40:00+00:00')
         self.assertEqual((b['cg']['n'], b['cg']['nm'], b['cmc']['n'], b['td']['nm'], b['cg']['od']), (5, 5, 1, 7, '2026-10-06T07:30:00+00:00'))
         c = z(b, {'cg': 2}, '2026-10-07T00:00:05+00:00')   # nowa doba UTC
@@ -26247,7 +26247,7 @@ class PoPrzegladzieV226(unittest.TestCase):
         import importlib.util
         spec = importlib.util.spec_from_file_location('kontrola_v226', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'narzedzia', 'kontrola.py'))
         k = importlib.util.module_from_spec(spec); spec.loader.exec_module(k)
-        self.assertEqual([x[3] for x in k.ZUZ_PLANY], [10000, 15000, 800, 250])   # v295: + FMP (250 zapytań na dobę)
+        self.assertEqual([x[3] for x in k.ZUZ_PLANY], [10000, 15000, 800, 250, 7200, 1000])   # v295: + FMP (250 zapytań na dobę); v520: + Massive i Tiingo
         q = {'od': '2026-10-06T07:16:20+00:00', 'd': '2026-11-02', 'n': 150, 'm': '2026-11', 'nm': 300, 'mp': ['2026-10', 9700], 'dp': ['2026-11-01', 150]}
         o = k.zuzycie_ocena({'at': '2026-11-02T06:20:00+00:00', 'zuzycie': {'cg': q}})
         self.assertEqual(o['plany'][0]['znak'], '⚠️'); self.assertEqual(o['bledy'], [])
@@ -85076,3 +85076,204 @@ class TestV518ThaibmaPrzerwa(unittest.TestCase):
         out, meta, _ = self.build({'at': self.T0, 'ok': {}}, self.T0, self.e403())
         self.assertEqual(meta['errors'], ['ThaiBMA: HTTP Error 403: Forbidden']); self.assertNotIn('th', out)
         self.assertFalse(zd.thbma_przerwa_dozwolona(self.e403(), {'d': []})); self.assertFalse(zd.thbma_przerwa_dozwolona(RuntimeError('x'), self.prev_th()))
+
+
+class SwiatDzienZapasV520(unittest.TestCase):
+    """v520 (08.12.2026): ceny dnia świata z drogi zapasowej, gdy Nasdaq odpowiada maszynom GitHuba HTTP 403 (od 10.11.2026; blokady nie
+    obchodzimy). Massive: jedno zapytanie na dzień (otwarcia i zamknięcia wszystkich funduszy), do 3 dni na przebieg w odstępie 13 s (limit 5 na
+    minutę); Tiingo tylko po błędzie Massive. Nagrania w kształcie odpowiedzi dostawców (status/results/T/o/c; lista dni z open/close), bez sieci,
+    czas przypięty, klucze testowe."""
+    UTC = datetime.timezone.utc
+
+    def setUp(self):
+        zd.META['notes'].clear(); zd.META['errors'].clear()
+        self.addCleanup(zd.META['notes'].clear); self.addCleanup(zd.META['errors'].clear)
+        self.env = mock.patch.dict(os.environ, {'MASSIVE_KEY': 'klucz-massive-testowy', 'TIINGO_KEY': 'klucz-tiingo-testowy'})
+        self.env.start(); self.addCleanup(self.env.stop)
+        self.sl = mock.patch.object(zd.time, 'sleep'); self.sleeps = self.sl.start(); self.addCleanup(self.sl.stop)
+
+    def t(self, s):
+        return datetime.datetime.fromisoformat(s).replace(tzinfo=self.UTC)
+
+    def sesje(self, a, b):
+        out, d = [], a
+        while d <= b:
+            out.append(d); d = zd._tdw_next(d)
+        return out
+
+    def prev(self, ostatni='2026-11-09'):
+        cal = [d for d in self.sesje('2026-09-01', ostatni)]
+        px = {t: {'d': [[d, 100.0, 100.5, None] for d in cal], 'miss': [], 'seed': True} for t in zd.TD_W_SYMS}
+        fl = {t: {'iss': 'ssga' if t in zd.FUND_SSGA else 'ishares', 'd': [[d, 10.0, 1000 + i, None] for i, d in enumerate(cal)], 'seed': True}
+              for t in zd.WD_SSGA + zd.WD_ISH}
+        ob = {p: {'d': [[d, 1.0, None] for d in cal], 'empty': []} for p in ('tw', 'hk', 'in')}
+        return {'at': '2026-11-10T00:00:00+00:00', 'v': 1, 'cal': cal, 'px': px, 'fl': fl, 'ob': ob, 'rv': {}, 'rvd': {},
+                'bf': {'px': True, 'fl': True, 'ob': True}, 'try': None, 'ready': True,
+                'nq': {'fails': 96, 'next': '2027-01-01T00:00:00Z', 'since': '2026-11-10T22:08:05Z'}}
+
+    def massive(self, bez=(), blad=None, pusty=()):
+        """Atrapa _wd_get_json: adres Massive → nagranie dnia (wszystkie fundusze: o = 200 + numer dnia, c = o + 0,5); Tiingo → lista dni."""
+        calls = []
+
+        def gj(url, timeout):
+            calls.append(url)
+            if 'api.massive.com' in url:
+                dd = url.split('/stocks/')[1].split('?')[0]
+                if blad:
+                    raise urllib.error.HTTPError(url, blad, 'x', {}, None)
+                if dd in pusty:
+                    return {'status': 'OK', 'resultsCount': 0, 'queryCount': 0, 'adjusted': True}
+                o = 200 + int(dd[8:10])
+                return {'status': 'OK', 'resultsCount': 3, 'results': [
+                    {'T': t, 'o': o, 'c': o + 0.5, 'h': o + 1, 'l': o - 1, 'v': 1000, 'vw': o, 'n': 5, 't': 1} for t in list(zd.TD_W_SYMS) + ['ZZZZ'] if t not in bez]}
+            if 'api.tiingo.com' in url:
+                t = url.split('/daily/')[1].split('/')[0]
+                return [{'date': d + 'T00:00:00.000Z', 'open': 300.0 + int(d[8:10]), 'close': 300.5 + int(d[8:10]), 'high': 1, 'low': 1,
+                         'volume': 5, 'adjClose': 1} for d in self.sesje('2026-11-09', '2026-12-07')]
+            raise AssertionError('nieznany adres ' + url)
+        return calls, gj
+
+    def run_wd(self, now, prev, gj):
+        with mock.patch.object(zd, '_now_utc', lambda: now), mock.patch.object(zd, '_wd_get_json', gj), \
+                mock.patch.object(zd, '_wd_get_bytes', side_effect=AssertionError('plik wydawcy w tym teście')), \
+                mock.patch.object(zd, '_wd_ssga_fetch', lambda tickers: ({}, {})):   # poranne pliki State Street poza tym testem
+            return zd.build_swiat_dzien(prev, {'fundusze': None}, run_t0=None)
+
+    def test_massive_zaleglosc_nadrabiana_po_3_dni_na_przebieg(self):
+        wd = self.prev(); now = self.t('2026-12-08T10:00:00'); biegi = 0
+        exp = self.sesje('2026-11-10', '2026-12-07')
+        calls, gj = self.massive()
+        wd1 = self.run_wd(now, wd, gj)
+        self.assertEqual([c.split('/stocks/')[1][:10] for c in calls], exp[:3], '3 dni sesji, w kolejności')
+        self.assertEqual([c[0][0] for c in self.sleeps.call_args_list], [zd.WD_ALT_ODSTEP] * 2, 'odstęp 13 s między zapytaniami (5 na minutę)')
+        self.assertEqual(wd1['cal'][-3:], exp[:3])
+        r = [r for r in wd1['px']['SPY']['d'] if r[0] == exp[0]][0]
+        self.assertEqual(r, [exp[0], 210.0, 210.5, '2026-12-08T10:00:00Z'], 'otwarcie i zamknięcie z nagrania, czas zapisu = chwila pobrania')
+        self.assertEqual(wd1['nq']['fails'], 96, 'stan Nasdaq bez zmian (blokady nie obchodzimy)')
+        self.assertEqual((wd1['bledy'], zd.META['errors']), ({}, []), 'zapas działa — bez błędu pliku i meta')
+        self.assertEqual((wd1['alt']['src'], wd1['alt']['err'], wd1['alt']['ok']), ('massive', None, False), 'zaległość — jeszcze nie „zdrowy”')
+        self.assertEqual(wd1['req'], 3)
+        while wd1['cal'][-1] < '2026-12-07' and biegi < 12:
+            biegi += 1; now += datetime.timedelta(minutes=10); calls.clear()
+            wd1 = self.run_wd(now, wd1, gj)
+            self.assertLessEqual(len(calls), 3)
+        self.assertEqual((len(exp), wd1['cal'][-1], biegi), (19, '2026-12-07', 6), '19 sesji w 7 przebiegach po 3 dni')
+        self.assertEqual(wd1['cal'][-19:], exp)
+        self.assertTrue(wd1['alt']['ok'], 'zaległość nadrobiona')
+        self.assertTrue(all(wd1['px'][t]['d'][-1][0] == '2026-12-07' for t in zd.TD_W_SYMS))
+        self.assertEqual(wd1['bledy'], {})
+        calls.clear(); wd2 = self.run_wd(now + datetime.timedelta(minutes=10), wd1, gj)
+        self.assertEqual((calls, wd2['cal'][-1]), ([], '2026-12-07'), 'kalendarz aktualny — bez zapytań')
+        self.assertTrue(any('ceny dnia z zapasowego dostawcy (massive)' in n for n in zd.META['notes']), zd.META['notes'])
+
+    def test_dzien_bez_notowan_to_nie_blad_i_czekanie_25_minut(self):
+        wd = self.prev('2026-12-03'); now = self.t('2026-12-08T10:00:00')
+        calls, gj = self.massive(pusty=('2026-12-04',))
+        wd1 = self.run_wd(now, wd, gj)
+        self.assertEqual((len(calls), wd1['cal'][-1], wd1['bledy'], zd.META['errors']), (1, '2026-12-03', {}, []))
+        self.assertEqual((wd1['alt']['err'], wd1['alt']['wait'], wd1['alt']['ok']), (None, '2026-12-08T10:25:00Z', False))
+        calls.clear(); self.run_wd(now + datetime.timedelta(minutes=20), wd1, gj)
+        self.assertEqual(calls, [], 'przed upływem 25 min — bez zapytań')
+        calls2, gj2 = self.massive()
+        wd3 = self.run_wd(now + datetime.timedelta(minutes=26), wd1, gj2)
+        self.assertEqual([c.split('/stocks/')[1][:10] for c in calls2], ['2026-12-04', '2026-12-07'])
+        self.assertEqual(wd3['cal'][-2:], ['2026-12-04', '2026-12-07'])
+
+    def test_dzien_biezacej_sesji_dopiero_po_20_ny_i_lack(self):
+        wd = self.prev('2026-12-07')
+        calls, gj = self.massive()
+        self.run_wd(self.t('2026-12-08T23:30:00'), wd, gj)       # 18:30 NY — zamknięcie świeże, jeszcze nie z zapasu
+        self.assertEqual(calls, [])
+        wd2 = self.run_wd(self.t('2026-12-09T01:30:00'), wd, gj)  # 20:30 NY
+        self.assertEqual(([c.split('/stocks/')[1][:10] for c in calls], wd2['cal'][-1]), (['2026-12-08'], '2026-12-08'))
+        # fundusz bez ceny ostatniej sesji (brak w nagraniu dnia) — ten jeden dzień pobrany ponownie, tylko brakujący fundusz dopisany
+        wd3 = self.prev('2026-12-07')
+        wd3['px']['EWJ']['d'] = wd3['px']['EWJ']['d'][:-1]
+        calls.clear()
+        wd4 = self.run_wd(self.t('2026-12-08T10:00:00'), wd3, gj)
+        self.assertEqual(([c.split('/stocks/')[1][:10] for c in calls], wd4['px']['EWJ']['d'][-1][:3]), (['2026-12-07'], ['2026-12-07', 207.0, 207.5]))
+        self.assertEqual(wd4['px']['SPY']['d'][-1], [ '2026-12-07', 100.0, 100.5, None], 'wiersz raz zapisany nie jest nadpisywany')
+
+    def test_blad_massive_zapas_tiingo_i_czekanie_3_godziny(self):
+        wd = self.prev('2026-12-03'); now = self.t('2026-12-08T10:00:00')
+        calls, gj = self.massive(blad=429)
+        wd1 = self.run_wd(now, wd, gj)
+        ti = [c for c in calls if 'api.tiingo.com' in c]
+        self.assertEqual(len(calls) - len(ti), 1, 'Massive: jedno zapytanie, błąd 429')
+        self.assertEqual(len(ti), zd.WD_TI_MAX, 'Tiingo: najwyżej 40 funduszy na próbę, SPY pierwszy')
+        self.assertIn('/daily/SPY/', ti[0])
+        self.assertEqual((wd1['alt']['src'], wd1['cal'][-2:]), ('tiingo', ['2026-12-04', '2026-12-07']))
+        r = [r for r in wd1['px']['SPY']['d'] if r[0] == '2026-12-07'][0]
+        self.assertEqual(r, ['2026-12-07', 307.0, 307.5, '2026-12-08T10:00:00Z'])
+        self.assertEqual((wd1['bledy'], zd.META['errors']), ({}, []))
+        self.assertEqual(wd1['alt']['ti'], '2026-12-08T13:00:00Z')
+        # pozostałe fundusze (poza 40) — następna próba dopiero po 3 h
+        pierwsze = {t for t in zd.TD_W_SYMS if wd1['px'][t]['d'][-1][0] == '2026-12-07'}
+        self.assertEqual(len(pierwsze), zd.WD_TI_MAX)
+        calls.clear(); wd2 = self.run_wd(now + datetime.timedelta(minutes=60), wd1, gj)
+        self.assertEqual([c for c in calls if 'api.tiingo.com' in c], [], 'przed upływem 3 h — Tiingo bez zapytań')
+        calls.clear(); wd3 = self.run_wd(now + datetime.timedelta(minutes=181), wd2, gj)
+        self.assertEqual(len([c for c in calls if 'api.tiingo.com' in c]), len(zd.TD_W_SYMS) - zd.WD_TI_MAX)
+        self.assertTrue(all(wd3['px'][t]['d'][-1][0] == '2026-12-07' for t in zd.TD_W_SYMS))
+
+    def test_oba_zapasy_zawodza_blad_w_pliku_bez_zmiany_danych(self):
+        wd = self.prev('2026-12-03'); calls, gj = self.massive(blad=500)
+
+        def gj2(url, timeout):
+            if 'api.tiingo.com' in url:
+                raise urllib.error.HTTPError(url, 401, 'x', {}, None)
+            return gj(url, timeout)
+        wd1 = self.run_wd(self.t('2026-12-08T10:00:00'), wd, gj2)
+        self.assertEqual(wd1['cal'], wd['cal'], 'brak nowych danych — kalendarz bez zmian')
+        self.assertIn('px', wd1['bledy']); self.assertEqual(wd1['alt']['ok'], False)
+        self.assertFalse(wd1['alt']['err'] is None)
+        self.assertTrue(any('Świat dziennie' in e for e in zd.META['errors']))
+
+    def test_bez_kluczy_i_przy_sprawnym_nasdaq_zapas_nic_nie_robi(self):
+        calls, gj = self.massive()
+        with mock.patch.dict(os.environ, {'MASSIVE_KEY': '', 'TIINGO_KEY': ''}):
+            wd1 = self.run_wd(self.t('2026-12-08T10:00:00'), self.prev('2026-12-03'), gj)
+        self.assertEqual((calls, wd1['bledy'], wd1['cal'][-1], wd1['alt']), ([], {}, '2026-12-03', {'ok': False}))
+        p = self.prev('2026-12-03'); p['nq'] = {'fails': 0, 'next': None, 'since': None}
+        nq_calls = []
+
+        def nq(url, timeout):
+            nq_calls.append(url)
+            raise RuntimeError('HTTP Error 503: Service Unavailable')
+        wd2 = self.run_wd(self.t('2026-12-08T10:00:00'), p, nq)
+        self.assertTrue(all('api.nasdaq.com' in c for c in nq_calls[:1]))
+        self.assertEqual(wd2['nq']['fails'], 1, 'pierwsza awaria Nasdaq liczy się jak dotąd')
+
+    def test_parsery_nagran(self):
+        j = {'status': 'OK', 'resultsCount': 3, 'results': [{'T': 'SPY', 'o': 700.1, 'c': '701.25', 'h': 1}, {'T': 'GLD', 'o': 0, 'c': 4},
+                                                        {'T': 'XYZ', 'o': 1, 'c': 1}, {'T': 'EWJ', 'o': None, 'c': 3}, 'x']}
+        self.assertEqual(zd.wd_parse_massive(j, ('SPY', 'GLD', 'EWJ')), {'SPY': (700.1, 701.25)}, 'brak liczby albo 0 — brak wpisu, nigdy 0')
+        self.assertEqual(zd.wd_parse_massive({'status': 'DELAYED', 'results': []}, ('SPY',)), {})
+        self.assertEqual(zd.wd_parse_massive({'status': 'OK', 'resultsCount': 0}, ('SPY',)), {})
+        for zly in ({'status': 'ERROR', 'error': 'plan'}, {'status': 'NOT_AUTHORIZED', 'message': 'x'}, [], {'status': 'OK', 'results': {'a': 1}}):
+            with self.assertRaises(RuntimeError):
+                zd.wd_parse_massive(zly, ('SPY',))
+        ti = [{'date': '2026-12-07T00:00:00.000Z', 'open': 1.5, 'close': 2.5}, {'date': '2026-12-06', 'open': 1, 'close': 0},
+              {'date': '2026-11-01T00:00:00.000Z', 'open': 1, 'close': 1}, {'date': 'zle', 'open': 1, 'close': 1}]
+        self.assertEqual(zd.wd_parse_tiingo(ti, '2026-12-01', '2026-12-07'), {'2026-12-07': (1.5, 2.5)})
+        with self.assertRaises(RuntimeError):
+            zd.wd_parse_tiingo({'detail': 'Invalid token'}, 'a', 'b')
+
+    def test_licznik_zuzycia_massive_i_tiingo(self):
+        zd._ZUZ.clear()
+        zd._zuz_licz('https://api.massive.com/v2/aggs/grouped/locale/us/market/stocks/2026-12-07?adjusted=true&apiKey=x')
+        zd._zuz_licz('https://api.tiingo.com/tiingo/daily/SPY/prices?token=x&startDate=2026-12-01')
+        zd._zuz_licz('https://api.nasdaq.com/api/quote/SPY/historical')
+        self.assertEqual(dict(zd._ZUZ), {'ms': 1, 'ti': 1})
+        zd._ZUZ.clear()
+        z = zd.zuzycie(None, {'ms': 3, 'ti': 40}, '2026-12-08T10:00:00+00:00')
+        self.assertEqual((z['ms']['n'], z['ti']['n'], z['ms']['d']), (3, 40, '2026-12-08'))
+        import importlib.util
+        sp = importlib.util.spec_from_file_location('kontrola_v520', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'narzedzia', 'kontrola.py'))
+        k = importlib.util.module_from_spec(sp); sp.loader.exec_module(k)
+        lim = {p[0]: p[3] for p in k.ZUZ_PLANY}
+        self.assertEqual((lim['ms'], lim['ti']), (7200, 1000))
+        # doba z najgorszą możliwą pracą zapasu: 144 próby × 3 dni Massive = 432 (6% limitu minutowego × doba), Tiingo 8 × 40 = 320 (32% doby) — poniżej 70%
+        self.assertLess(8 * zd.WD_TI_MAX, 0.7 * lim['ti'])
+        self.assertLess(zd.WD_ALT_DNI * 1440 / zd.WD_ALT_CZEKAJ_M * 5, 0.7 * lim['ms'])
+        self.assertLessEqual(60 / zd.WD_ALT_ODSTEP, 5, 'odstęp między zapytaniami mieści się w limicie 5 na minutę')

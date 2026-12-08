@@ -307,7 +307,9 @@ import threading as _zuz_th, urllib.parse as _zuz_parse   # v222: blokada liczni
 ZUZ_PLANY = {'cg': ('api.coingecko.com', 'x-cg-demo-api-key'),   # v222: darmowe plany z limitem — host i nagłówek klucza (bez klucza = nie z planu)
              'cmc': ('pro-api.coinmarketcap.com', None),
              'td': ('api.twelvedata.com', None),                # Twelve Data: kredyty = liczba symboli w zapytaniu
-             'fmp': ('financialmodelingprep.com', None)}        # v295: FMP (plan darmowy 250 zapytań na dobę: indeksy i surowce)
+             'fmp': ('financialmodelingprep.com', None),        # v295: FMP (plan darmowy 250 zapytań na dobę: indeksy i surowce)
+             'ms': ('api.massive.com', None),                   # v520: Massive (plan darmowy: 5 zapytań na minutę, bez limitu dobowego) — zamknięcia ETF i zapas cen dnia świata
+             'ti': ('api.tiingo.com', None)}                    # v520: Tiingo (plan darmowy: 50 zapytań na godzinę, 1000 na dobę) — zapas zapasu
 ZUZ_DOST_H = 6        # v222: raport zużycia od dostawcy (CoinMarketCap) najwyżej raz na blok 6 godzin UTC
 _ZUZ = {}             # v222: zapytania tego przebiegu do planów z limitem (td: kredyty)
 _ZUZ_LOCK = _zuz_th.Lock()
@@ -8836,6 +8838,150 @@ def build_daily_cr2(S):
     return rows, bd
 
 
+# ---- v520: zapas cen dnia (Nasdaq odpowiada maszynom GitHuba HTTP 403 od 10.11.2026 — blokada centrów danych, nie obchodzimy) ----
+# Pierwsza droga: Massive (dawniej Polygon; klucz właściciela) — JEDNO zapytanie na dzień sesji zwraca otwarcia i zamknięcia wszystkich funduszy
+# (ten sam adres co zamknięcia w części etf pliku indeksy; plan bezpłatny: 5 zapytań na minutę, bez limitu dobowego). Najwyżej WD_ALT_DNI dni
+# na przebieg w odstępie WD_ALT_ODSTEP s (≤ 4,6 zapytania na minutę — 92% limitu minutowego tylko w przebiegu z zaległością, potem 1 dzień na dobę);
+# brak notowań dnia (dane jeszcze niegotowe) = następna próba po WD_ALT_CZEKAJ_M min, nie błąd. Dzień bieżącej sesji dopiero po WD_ALT_M (20:00 NY).
+# Druga droga (zapas zapasu): Tiingo, tylko gdy Massive odpowiedział błędem (HTTP, brak odpowiedzi): fundusz po funduszu, SPY pierwszy, najwyżej
+# WD_TI_MAX na próbę i raz na WD_TI_CZEKAJ_M min (limit planu: 50 zapytań na godzinę, 1000 na dobę — najwyżej 8 prób × 40 = 320 na dobę = 32%).
+# Bez żadnego z kluczy — nic nie robi (brak klucza zgłasza ZRODLA_WYLACZONE). Wiersze mają czas zapisu z chwili pobrania (stamp_all), nic nie
+# jest nadpisywane (pierwsza publikacja). Ceny wchodzą do TEGO SAMEGO kształtu co z Nasdaq: {fundusz: ({dzień: (otwarcie, zamknięcie)}, {daty})}.
+WD_ALT_DNI = 3                          # dni sesji na przebieg (zaległość po przerwie Nasdaq nadrabiana kilkoma przebiegami)
+WD_ALT_ODSTEP = 13.0                    # s — między zapytaniami Massive (limit planu: 5 na minutę)
+WD_ALT_CZEKAJ_M = 25                    # min — po odpowiedzi bez nowych notowań (albo błędzie bez postępu) następna próba najwcześniej za tyle
+WD_ALT_M = 1200                         # 20:00 NY — dzień bieżącej sesji z drogi zapasowej dopiero od tej chwili (zamknięcie ostateczne)
+WD_ALT_TIMEOUT = 20                     # s — jedno zapytanie Massive (ok. 1,5 MB)
+WD_TI_MAX = 40                          # funduszy Tiingo na próbę (limit 50 na godzinę; część etf pliku indeksy też używa Tiingo jako zapasu)
+WD_TI_CZEKAJ_M = 180                    # min — próby Tiingo najwyżej raz na tyle
+WD_TI_SLEEP = 0.25                      # s — między zapytaniami Tiingo
+WD_ALT_OK_DNI = 2                       # droga zapasowa jest „zdrowa”, gdy najnowsza sesja pliku ma najwyżej tyle sesji zaległości
+
+
+def wd_parse_massive(j, syms):
+    """Massive: notowania dzienne całego rynku USA z jednego zapytania → {fundusz: (otwarcie, zamknięcie)} tylko dla `syms`. Brak wyników (status OK,
+    resultsCount 0 — dzień bez sesji albo dane jeszcze niegotowe) = {}; inny kształt albo status błędu = RuntimeError; wiersz bez dodatniej liczby
+    otwarcia albo zamknięcia pominięty (brak, nigdy 0)."""
+    if not isinstance(j, dict):
+        raise RuntimeError('nieznany kształt odpowiedzi')
+    if str(j.get('status') or '').upper() not in ('OK', 'DELAYED'):
+        raise RuntimeError(str(j.get('error') or j.get('message') or j.get('status') or 'nieznany kształt odpowiedzi')[:140])
+    res = j.get('results')
+    if res is not None and not isinstance(res, list):
+        raise RuntimeError('nieznany kształt odpowiedzi')
+    want, out = set(syms), {}
+    for r in res or []:
+        if isinstance(r, dict) and r.get('T') in want:
+            o, c = wd_num(r.get('o')), wd_num(r.get('c'))
+            if o and c:
+                out[r['T']] = (round(o, 4), round(c, 4))
+    return out
+
+
+def wd_parse_tiingo(j, od, do):
+    """Tiingo: lista dni cen jednego funduszu → {dzień: (otwarcie, zamknięcie)} w przedziale [od, do] (ceny surowe: open, close); słownik = komunikat
+    błędu (RuntimeError); wiersz bez dodatniej liczby pominięty."""
+    if isinstance(j, dict):
+        raise RuntimeError(str(j.get('detail') or j.get('message') or j)[:140])
+    if not isinstance(j, list):
+        raise RuntimeError('nieznany kształt odpowiedzi')
+    out = {}
+    for r in j:
+        if not isinstance(r, dict):
+            continue
+        d = str(r.get('date') or '')[:10]
+        o, c = wd_num(r.get('open')), wd_num(r.get('close'))
+        if o and c and re.match(r'^\d{4}-\d{2}-\d{2}$', d) and od <= d <= do:
+            out[d] = (round(o, 4), round(c, 4))
+    return out
+
+
+def _wd_alt_px(wd, syms, want, today_ny, mins, iso, lack):
+    """v520: ceny dnia z drogi zapasowej (patrz komentarz wyżej) → (got, err) w kształcie _wd_fetch_px; got puste = nic nowego. Dni do pobrania: kolejne
+    sesje po wd['cal'][-1] do `want` (dziś — dopiero od WD_ALT_M), najwyżej WD_ALT_DNI; gdy kalendarz aktualny, a część funduszy nie ma ceny
+    ostatniej sesji (`lack`) — ten jeden dzień. Stan w wd['alt']: src, at (ostatnie nowe dane), okat (ostatnia odpowiedź bez błędu), err, wait, ti."""
+    al = wd.setdefault('alt', {})
+    cal = wd['cal']; last = cal[-1]
+    mk, tk = klucz('MASSIVE_KEY'), klucz('TIINGO_KEY')
+    if not (mk or tk) or (al.get('wait') and iso[:19] < al['wait'][:19]):
+        return {}, {}
+    lim = want if (want != today_ny or mins >= WD_ALT_M) else _wd_prev_session(today_ny)
+    days, d = [], last
+    while len(days) < WD_ALT_DNI:
+        d = _tdw_next(d)
+        if d > lim:
+            break
+        days.append(d)
+    redo = not days and bool(lack)
+    if redo:
+        days = [last]
+    if not days:
+        return {}, {}
+    need = list(lack) if redo else list(syms)
+    got, err, src, failed = {}, {}, None, False
+    if mk:
+        ws = set(need) | {'SPY'}
+        for i, dd in enumerate(days):
+            if i:
+                if _WD_TERMIN[0] and _WD_TERMIN[0] - time.monotonic() < WD_ALT_ODSTEP + 2:
+                    _WD_CUT[0] = True
+                    break
+                time.sleep(WD_ALT_ODSTEP)
+            try:
+                rows = wd_parse_massive(_wd_req(_wd_get_json, ETF_URL.format(d=dd, key=mk), WD_ALT_TIMEOUT), ws)
+            except WdBudget:
+                break
+            except urllib.error.HTTPError as e:
+                err['massive'] = f'HTTP {e.code}'; failed = True; break
+            except Exception as e:  # noqa
+                err['massive'] = mask(str(e))[:60]; failed = True; break
+            if 'SPY' not in rows:                          # dzień bez notowań (dane jeszcze niegotowe) — to nie błąd
+                break
+            for t, oc in rows.items():
+                q, ds = got.setdefault(t, ({}, set())); q[dd] = oc; ds.add(dd)
+        if redo:
+            got = {t: v for t, v in got.items() if t in need}   # tylko brakujące fundusze — dzień już zapisany nie jest czytany ponownie
+        if got:
+            src = 'massive'
+    if not got and (failed or not mk) and tk and not (al.get('ti') and iso[:19] < al['ti'][:19]):
+        al['ti'] = _wd_plus(iso, WD_TI_CZEKAJ_M)
+        frm = last if redo else (_d(last) + datetime.timedelta(days=1)).isoformat()
+        for i, t in enumerate((need if redo else ['SPY'] + [x for x in need if x != 'SPY'])[:WD_TI_MAX]):
+            if i:
+                time.sleep(WD_TI_SLEEP)
+            try:
+                q = wd_parse_tiingo(_wd_req(_wd_get_json, TIINGO_URL.format(t=t, key=tk, frm=frm), TIINGO_TIMEOUT), frm, lim)
+            except WdBudget:
+                break
+            except urllib.error.HTTPError as e:
+                err['tiingo'] = f'HTTP {e.code}'
+                if e.code in (401, 403, 429) or i == 0:
+                    break
+                continue
+            except Exception as e:  # noqa
+                err['tiingo'] = mask(str(e))[:60]
+                if i == 0:
+                    break
+                continue
+            if q:
+                got[t] = (q, set(q))
+            elif i == 0:
+                break
+        if got and (redo or 'SPY' in got):
+            src = 'tiingo'
+        else:
+            got = {}
+    if got:
+        al.update(src=src, at=iso, okat=iso, err=None); al.pop('wait', None)
+        return got, {}
+    if err:
+        al['err'] = '; '.join(f'{k}: {v}' for k, v in err.items())[:100]
+    else:
+        al['okat'] = iso; al['err'] = None
+    al['wait'] = _wd_plus(iso, WD_ALT_CZEKAJ_M)
+    return {}, err
+
+
 # v127: sygnały dzienne świata, wersja reguły 2 (rodziny eq / bd / pm) — reguły, linie, ocena, dziennik (Zw2) i budowniczy pliku data/swiat-dzien.json (Zw4)
 def _tdw_fam(sym):
     return next((f for f, ms in TD_FAM.items() if sym in ms), 'eq')
@@ -9706,7 +9852,8 @@ WD_SU_PX = ('GSG', 'CMDY', 'COMT', 'DBC', 'USO', 'CPER', 'DBA')   # v309: fundus
 #   (_wd_px_ok, _wd_blockers, bledy — 44 rynki). Ta sama droga co 44 rynki: giełda Nasdaq bez klucza, kalendarz SPY, pierwsza publikacja
 #   z czasem zapisu; seria wstępna w kroku 4b (po gotowych cenach 44 rynków), potem ceny dnia na końcu kolejki
 WD_SU_FL = FUND_ISH_SU                                            # v309: NAV i jednostki (część fl) dla linii su.cm.f — z części 'su' pliku fundusze
-WD_SRC = ('ceny: otwarcie i zamknięcie sesji w USA (Nasdaq, bez klucza); przepływy: pliki wydawców (State Street, iShares); '
+WD_SRC = ('ceny: otwarcie i zamknięcie sesji w USA (Nasdaq, bez klucza; v520: przy blokadzie Nasdaq — zapas z planów dostawców cen); '
+          'przepływy: pliki wydawców (State Street, iShares); '
           'zagraniczni: TWSE, HKEX, NSDL (z pliku obce)')
 _WD_TERMIN = [None]
 _WD_SENT = []                           # v127 (przegląd): zapytania naprawdę wysłane w tym przebiegu (pole req) …
@@ -9906,8 +10053,9 @@ def _wd_index_px(wd, indeksy, want, seen):
             zapas[t] = sorted(zapas.get(t, []) + wiersze)[-WD_KEEP:]
     if zapas:
         wd['ix_px'] = zapas
-        META['notes'].append(f'{WD_LABEL}: Trendy GLOBAL korzystają z zamknięć w pliku indeksy.json do {max(sesje)}; '
-                             'wynik sesji wymaga ceny otwarcia')
+        if max(sesje) > cal[-1]:   # v520: po nadrobieniu cen z drogi zapasowej uwaga nie jest już prawdziwa
+            META['notes'].append(f'{WD_LABEL}: Trendy GLOBAL korzystają z zamknięć w pliku indeksy.json do {max(sesje)}; '
+                                 'wynik sesji wymaga ceny otwarcia')
 
 
 def _wd_ceny_trendy(wd):
@@ -10181,7 +10329,7 @@ def build_swiat_dzien(prev=None, saved=None, run_t0=None):
     wd = {'at': NOW, 'v': 1, 'src': WD_SRC, 'keep': WD_KEEP, 'cut': TD_W_CUT,
           'cal': list(prev.get('cal') or []), 'px': cp('px'), 'fl': cp('fl'), 'ob': cp('ob'), 'rv': {}, 'rvd': cp('rvd'),
           'bf': dict(prev.get('bf') or {}), 'try': prev.get('try'), 'nq': cp('nq') or {'fails': 0, 'next': None, 'since': None},
-          'ready': prev.get('ready') is True, 'bledy': {}, 'req': 0, 'tr': tr}
+          'alt': cp('alt'), 'ready': prev.get('ready') is True, 'bledy': {}, 'req': 0, 'tr': tr}
     saved = saved if isinstance(saved, dict) else {}
     stop = False
     su_err = {}                                           # v309: problemy funduszy surowcowych — uwaga w meta (bledy i stan pliku bez zmian)
@@ -10213,6 +10361,16 @@ def build_swiat_dzien(prev=None, saved=None, run_t0=None):
                     (not wd.get('try') or wd['try'][:19] <= _wd_plus(iso, -WD_RETRY_M)[:19]):
                 got, err = _wd_fetch_px(lack, a, today_ny, 15, now); wd['try'] = _wd_iso()   # najwyżej co godzinę, do 48 h
                 _wd_merge_px(wd, got, _wd_iso(), True)
+            if wd['nq'].get('fails'):   # v520: Nasdaq niedostępny (HTTP 403 centrów danych) — ceny dnia z drogi zapasowej (Massive, potem Tiingo)
+                ga, ea = _wd_alt_px(wd, TD_W_SYMS + su_px, want, today_ny, mins, iso, lack)
+                if ga:
+                    _wd_merge_px(wd, ga, _wd_iso(), True); err = {}
+                    lack = [t for t in TD_W_SYMS + su_px if not any(r[0] == wd['cal'][-1] for r in (wd['px'].get(t) or {}).get('d', [])[-3:])
+                            and wd['cal'][-1] not in ((wd['px'].get(t) or {}).get('miss') or [])]
+                elif ea:
+                    err.update(ea)
+                elif wd['alt'].get('okat') and not wd['alt'].get('err'):
+                    err = {}                  # droga zapasowa odpowiada, tylko nowych notowań jeszcze nie ma — błąd Nasdaq to już uwaga w meta
             end = datetime.datetime.fromisoformat(_tdw_at(wd['cal'][-1], TD_W_CLOSE))
             if (now.astimezone(datetime.timezone.utc).replace(tzinfo=None) - end).total_seconds() > WD_GAP_H * 3600:
                 for t in lack:
@@ -10362,8 +10520,16 @@ def build_swiat_dzien(prev=None, saved=None, run_t0=None):
     run_rv = {k: v for k, v in wd['rv'].items() if v}
     wd['rv'] = {k: (prev.get('rv') or {}).get(k, 0) + wd['rv'].get(k, 0) for k in ('px', 'fl', 'ob')}   # licznik narastający
     q = wd['nq']
+    al = wd['alt']
+    ref = today_ny
+    for _ in range(WD_ALT_OK_DNI):
+        ref = _wd_prev_session(ref)
+    al['ok'] = bool(wd['cal'] and al.get('okat') and not al.get('err') and wd['cal'][-1] >= ref)
     if q.get('fails'):
         META['notes'].append(f"{WD_LABEL}: Nasdaq niedostępny od {q.get('since')} ({q.get('fails')} prób) — następna próba po {q.get('next')}")
+        if al.get('src'):
+            META['notes'].append(f"{WD_LABEL}: ceny dnia z zapasowego dostawcy ({al['src']}), kalendarz sesji do {(wd['cal'] or ['—'])[-1]}"
+                                 + ('' if al.get('ok') else ' — nadrabianie zaległości albo błąd zapasu' + (f": {al['err']}" if al.get('err') else '')))
     if not wd['cal']:
         META['notes'].append(f'{WD_LABEL}: brak kalendarza sesji (seria wstępna cen jeszcze niepobrana) — plik bez danych, wersja 1 świata zostaje')
     if stop:
@@ -34876,7 +35042,7 @@ def main():
     prev_wd = pc_wd if isinstance(pc_wd, dict) and fresh(pc_wd, 60) else previous('swiat-dzien')
     try:
         wd = build_swiat_dzien(prev_wd, SAVED, run_t0=_RUN_T0[0]); save('swiat-dzien', wd)
-        META['ok']['swiat-dzien'] = not wd.get('bledy') and not (wd.get('nq') or {}).get('fails')
+        META['ok']['swiat-dzien'] = not wd.get('bledy') and (not (wd.get('nq') or {}).get('fails') or bool((wd.get('alt') or {}).get('ok')))   # v520
     except Exception as e:
         META['errors'].append(mask(f'{WD_LABEL}: {e}')); META['ok']['swiat-dzien'] = False
         if prev_wd: save('swiat-dzien', prev_wd)
