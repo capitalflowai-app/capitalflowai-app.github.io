@@ -1,390 +1,392 @@
-# Kontrola strony — 08.12.2026, 09:38 (czas polski)
+# Kontrola strony — 08.12.2026, 13:32 (czas polski)
 
 **Wynik: UWAGA**
 
-⚠️ Uwag: 35 — nic nie wymaga natychmiastowej reakcji.
+⚠️ Uwag: 30 — nic nie wymaga natychmiastowej reakcji.
 
-**Ostrzeżenia o źródłach danych: 4** ⚠️ — strona i publikacja działają, dane tych źródeł mają swój wiek na stronie (pełna lista z czasem trwania: sekcja „Uwagi” niżej). Jeśli trwa dłużej niż 3 dni: uruchom naprawę (np. Claude) z plikiem kontrola/ostatnia.md albo poproś osobę techniczną.
+**Ostrzeżenia o źródłach danych: 2** ⚠️ — strona i publikacja działają, dane tych źródeł mają swój wiek na stronie (pełna lista z czasem trwania: sekcja „Uwagi” niżej). Jeśli trwa dłużej niż 3 dni: uruchom naprawę (np. Claude) z plikiem kontrola/ostatnia.md albo poproś osobę techniczną.
 
-- Strona główna: działa (HTTP 200, 552 ms).
-- Ostatni przebieg automatu: 08.12.2026, 09:39 — sprzed 0 min; źródeł: 283, bez odpowiedzi: kalendarz2_dane_pl, obce_th, rwa-emitenci, swiat-dzien; błędów zbieracza: 3.
+- Strona główna: działa (HTTP 200, 193 ms).
+- Ostatni przebieg automatu: 08.12.2026, 13:29 — sprzed 2 min; źródeł: 282, bez odpowiedzi: obce_th, premie_fx, swiat-dzien; błędów zbieracza: 0.
 - Źródło archiwalne dzwignia_cb: Coinbase International przeniesione do Deribit; historyczne dane pozostają z własnymi datami, poza bieżącymi sumami; data migracji: 2026-10-01; oficjalna informacja: https://help.coinbase.com/en/international-exchange/deribit/institutional-faqs.
-- Czas tego przebiegu automatu: 1 min 3 s; najdłużej: wieloryby 19 s, trendy 12 s, etf 4 s.
-- Strona w przeglądarce (bez okna, ekran telefonu 390 px): zrzut po 7,0 s — grafik 527, wykresów liniowych 38; błędów JavaScriptu: 0 ✅; nieudane wczytania: 1 (api.coingecko.com) ℹ️.
-- Strona jak u czytelnika (bez ?pelna=1 — pliki CRYPTO dopiero po otwarciu zakładki): zrzut po 6,0 s; błędów JavaScriptu: 0 ✅.
-- Przebiegi Actions w 24 h: 77 (in_progress: 1, success: 76).
+- Czas tego przebiegu automatu: 1 min 38 s; najdłużej: wieloryby 22 s, premie 15 s, dzwignia2 9 s.
+- Strona w przeglądarce (bez okna, ekran telefonu 390 px): zrzut po 10,0 s — grafik 527, wykresów liniowych 38; błędów JavaScriptu: 0 ✅; nieudane wczytania: 1 (api.coingecko.com) ℹ️.
+- Strona jak u czytelnika (bez ?pelna=1 — pliki CRYPTO dopiero po otwarciu zakładki): zrzut po 9,0 s; błędów JavaScriptu: 0 ✅.
+- Przebiegi Actions w 24 h: 76 (in_progress: 1, success: 75).
 - Najdłuższy udany przebieg w 24 h: 22,5 min (od startu do końca, z czekaniem na maszyny); samo zadanie budowy najdłużej 21,8 min z limitu 35 min.
 - Strażnik harmonogramów (raz w tygodniu): przepływy z harmonogramem czynne 8 z 8; ostatni przebieg strażnika dziś (success); ostatni commit w repozytorium dziś ✅.
 - Ostrzeżenia GitHuba o przestarzałych akcjach (ostatni przebieg każdego z 6 przepływów): brak ✅.
-- Pliki danych (wiek): etf 0h00, trendy 0h00, oecd 0h32, rynki 0h00, dzwignia 0h00, wieloryby 0h00, energia 5h02, surowce 0h15, surowce-hist 0h15, usa-makro 0h32, bilans-usa 6h38, krypto 0h48, krypto-top10 0h25, cmc 0h00, instytucje 0h48, tic 17h55, cm 0h00, fred 0h32, cftc 0h32, ceny 0h32, indeksy 0h48, ceny-krypto 0h15, snb 6h38, ici 6h38, fed 0h00, lancuch 0h00, wycena 4h22, insider 0h00, nastroj 0h32, stres 0h32, aukcje 0h32, swiat-dzien 0h00, swiat-dziennik 0h00, surowce-dziennik 0h00, premie 0h00, dolar 0h27, stopy 0h32, jpx 6h27, rwa 0h12, zloto-krypto 0h00, szlaki 16h09, polska 1h08, surowce-raporty 158h52, dzis 0h00, fundusze 0h00, obce 0h15, krypto-top10-logo 0h25, eer 0h32, meksyk 0h32, kursy 6h38, bis 17h55, rezerwy 17h55, cofer 18h34, bilans 18h34, safe 18h34, ue 18h34, kanada 16h11, korea 18h21, spw 17h44, pip 18h34, fundusze-przeplywy 0h00, zboza-dzien 0h15, metale 1h08, azja2 0h32, ng-dziennik 0h00, ng-ceny 0h00, fw-dziennik 0h00, porty 5h43, lng 0h58, rosja 6h33, polska-rynek 0h00, polska-kapital 0h00, polska-dlug 0h00, polska-2 0h00, bis2 6h38, gieldy 0h28, dex 0h28, target 18h49, mica 19h33, etf-zapas 0h32, soma-sklad 0h15, eurosystem 3h30, hedge 6h38, krzywe 0h48, stable-emitenci 0h48, inflacja 6h38, koniunktura 0h32, prad 0h00, niepewnosc 0h32, kalendarz 0h32, kalendarz2 0h48, nowcasty 0h32, usdt-skarbiec 0h00, europa-fundusze 0h32, plynnosc-usa 0h15, skarb-usa 0h32, usda-eksport 0h32, premie-stable 0h00, energia-usa 0h32, dzwignia2 0h15, indie 0h15, chiny-tw 0h15, interwencje 0h32, defi2 6h06, eth-lancuch 0h15, ucits-przeplywy 0h00, kanada-dlug 0h15, fred2 0h32, kapitalizacje 0h15, krypto-firmy 6h38, fed-ddp 0h15, short-eu 0h32, ropa-swiat 6h38, iip 1h23, usa-pakiet 0h32, surowce-247 0h32, waluty 0h32, zloto-uk 6h38, hl-aave 0h15, nastroje 0h00, sec-13f 6h38, nastroje-gosp 0h32, em2 0h32, klimat 0h32, zmiennosc 0h32, krypto-dzien 0h00, krypto-dziennik 0h00, robots.txt HTTP 200, sitemap.xml HTTP 200, google433f7c24524100a9.html HTTP 200, count.js HTTP 200, sw.js HTTP 200.
-- Awarie części automatu — trwają: eurosystem od 08.12.2026, 09:23 (0 godz., nieudanych przebiegów: 1) ℹ️ (bilans Eurosystemu — część z błędem zostaje z datą (v357); wiek danych w wierszu świeżości); kalendarz2_dane_pl od 08.12.2026, 03:00 (6 godz., nieudanych przebiegów: 33) ℹ️ (kalendarz 2 — część z błędem zostaje ze starymi terminami i datą (v375); wiek pobrania w wierszach świeżości); kap_us od 11.11.2026, 02:40 (27 dni 7 godz., nieudanych przebiegów: 1451) ℹ️ (Kapitalizacje rynków akcji (USA, Europa, Japonia) — część z błędem zostaje z ostatnimi danymi i datą (v420); wiek pobrania i rytm danych w wierszach świeżości); nastr_alt od 08.12.2026, 09:05 (0 godz., nieudanych przebiegów: 1) ℹ️ (Rynki prognoz i uwaga detalu — część z błędem zostaje z datą (v454); wiek danych w wierszach świeżości); obce_th od 21.11.2026, 13:24 (16 dni 20 godz., nieudanych przebiegów: 1854) ⚠️; rwa-emitenci od 24.11.2026, 17:13 (13 dni 16 godz., nieudanych przebiegów: 1483) ⚠️; swiat-dzien od 10.11.2026, 23:07 (27 dni 10 godz., nieudanych przebiegów: 3028) ⚠️; szlaki_presja od 04.12.2026, 16:08 (3 dni 17 godz., nieudanych przebiegów: 26) ℹ️ (szlaki — część z błędem zostaje z datą (v305); wiek danych w wierszach świeżości).
-- Naprawiły się same (24 h): bop 07.12.2026, 14:14 – 07.12.2026, 15:17 (1 godz., nieudanych przebiegów: 1) ℹ️; bop 07.12.2026, 16:20 – 07.12.2026, 17:16 (0 godz., nieudanych przebiegów: 1) ℹ️; defi2_fees 07.12.2026, 03:13 – 07.12.2026, 12:26 (9 godz., nieudanych przebiegów: 46) ℹ️; defi2_opt 08.12.2026, 03:00 – 08.12.2026, 03:32 (0 godz., nieudanych przebiegów: 2) ℹ️; dzwignia_cz 07.12.2026, 16:30 – 07.12.2026, 16:46 (0 godz., nieudanych przebiegów: 1) ℹ️; dzwignia_hx 07.12.2026, 16:30 – 07.12.2026, 16:46 (0 godz., nieudanych przebiegów: 1) ℹ️; em2_in 08.12.2026, 03:00 – 08.12.2026, 04:36 (1 godz., nieudanych przebiegów: 7) ℹ️; etf_zapas 07.12.2026, 09:37 – 07.12.2026, 15:30 (5 godz., nieudanych przebiegów: 6) ℹ️; etf_zapas_snap 05.12.2026, 04:40 – 07.12.2026, 16:30 (2 dni 11 godz., nieudanych przebiegów: 60) ℹ️; eth_wal 08.12.2026, 03:00 – 08.12.2026, 03:54 (0 godz., nieudanych przebiegów: 4) ℹ️; eurosystem 07.12.2026, 17:07 – 08.12.2026, 03:00 (9 godz., nieudanych przebiegów: 1) ℹ️; ilm 07.12.2026, 17:16 – 07.12.2026, 18:19 (1 godz., nieudanych przebiegów: 1) ℹ️; lancuch 08.12.2026, 09:23 – 08.12.2026, 09:39 (0 godz., nieudanych przebiegów: 1) ℹ️; lng_dz 07.12.2026, 13:37 – 07.12.2026, 14:49 (1 godz., nieudanych przebiegów: 6) ℹ️; lng_dz 08.12.2026, 07:39 – 08.12.2026, 08:40 (1 godz., nieudanych przebiegów: 5) ℹ️; m3 07.12.2026, 17:16 – 07.12.2026, 18:19 (1 godz., nieudanych przebiegów: 1) ℹ️; metale_sh 08.12.2026, 07:06 – 08.12.2026, 08:14 (1 godz., nieudanych przebiegów: 2) ℹ️; nkg_mi 07.12.2026, 15:54 – 07.12.2026, 16:08 (0 godz., nieudanych przebiegów: 1) ℹ️; polska_hurt 08.12.2026, 03:00 – 08.12.2026, 05:11 (2 godz., nieudanych przebiegów: 1) ℹ️; premie_fx 07.12.2026, 14:35 – 07.12.2026, 15:30 (0 godz., nieudanych przebiegów: 4) ℹ️; premie_fx 08.12.2026, 04:08 – 08.12.2026, 04:26 (0 godz., nieudanych przebiegów: 1) ℹ️; premie_st_br 07.12.2026, 15:54 – 07.12.2026, 16:08 (0 godz., nieudanych przebiegów: 1) ℹ️; premie_st_id 07.12.2026, 15:54 – 07.12.2026, 16:08 (0 godz., nieudanych przebiegów: 1) ℹ️; premie_st_in 07.12.2026, 15:54 – 07.12.2026, 16:08 (0 godz., nieudanych przebiegów: 1) ℹ️; premie_st_mx 07.12.2026, 15:54 – 07.12.2026, 16:08 (0 godz., nieudanych przebiegów: 1) ℹ️; premie_st_tr 07.12.2026, 15:54 – 07.12.2026, 16:08 (0 godz., nieudanych przebiegów: 1) ℹ️; premie_st_za 07.12.2026, 15:54 – 07.12.2026, 16:08 (0 godz., nieudanych przebiegów: 1) ℹ️; short_se 07.12.2026, 16:08 – 07.12.2026, 16:20 (0 godz., nieudanych przebiegów: 1) ℹ️; target 07.12.2026, 14:35 – 07.12.2026, 14:49 (0 godz., nieudanych przebiegów: 1) ℹ️; usdt_eth 07.12.2026, 12:50 – 07.12.2026, 13:25 (0 godz., nieudanych przebiegów: 1) ℹ️; usdt_tron 07.12.2026, 14:49 – 07.12.2026, 15:43 (0 godz., nieudanych przebiegów: 2) ℹ️; zboza_dzien_nawozy 07.12.2026, 14:35 – 08.12.2026, 06:08 (15 godz., nieudanych przebiegów: 3) ℹ️.
-- Zużycie darmowych planów (licznik automatu — dolna granica): CoinGecko (Demo) — zapytań w tym miesiącu: 1 459, prognoza na miesiąc ok. 6 145 z limitu 10 000 (61%) ✅; CoinMarketCap (Basic) — zapytań w tym miesiącu: 825, prognoza na miesiąc ok. 3 475 z limitu 15 000 (23%); według dostawcy w miesiącu: 754 z 15 000 (5%, stan 08.12.2026, 07:06) ✅; Twelve Data (Basic) — kredytów wczoraj (doba UTC): 256 z limitu 800 (32%); w bieżącej dobie (od północy UTC): 105 ✅; FMP (darmowy) — zapytań wczoraj (doba UTC): 2 z limitu 250 (1%); w bieżącej dobie (od północy UTC): 8 ✅.
-- Notatki automatu: Świat dziennie: Trendy GLOBAL korzystają z zamknięć w pliku indeksy.json do 2026-12-07; wynik sesji wymaga ceny otwarcia · Świat dziennie: Nasdaq niedostępny od 2026-11-10T22:08:05Z (108 prób) — następna próba po 2026-12-08T14:13:11Z.
+- Pliki danych (wiek): etf 0h30, trendy 0h02, oecd 4h26, rynki 0h30, dzwignia 0h02, wieloryby 0h02, energia 0h02, surowce 0h02, surowce-hist 0h02, usa-makro 4h26, bilans-usa 10h32, krypto 0h43, krypto-top10 0h11, cmc 0h02, instytucje 0h43, tic 21h49, cm 0h30, fred 0h30, cftc 4h26, ceny 0h30, indeksy 0h43, ceny-krypto 0h55, snb 10h32, ici 10h32, fed 0h02, lancuch 0h02, wycena 2h06, insider 0h02, nastroj 4h26, stres 4h26, aukcje 4h26, swiat-dzien 0h02, swiat-dziennik 0h01, surowce-dziennik 0h01, premie 0h02, dolar 0h11, stopy 4h26, jpx 10h21, rwa 1h05, zloto-krypto 0h01, szlaki 0h12, polska 2h28, surowce-raporty 162h46, dzis 0h02, fundusze 0h02, obce 0h55, krypto-top10-logo 0h11, eer 4h26, meksyk 4h26, kursy 10h32, bis 21h49, rezerwy 21h49, cofer 22h28, bilans 22h28, safe 22h28, ue 22h28, kanada 20h04, korea 22h14, spw 21h38, pip 22h28, fundusze-przeplywy 0h02, zboza-dzien 1h06, metale 5h02, azja2 4h26, ng-dziennik 0h01, ng-ceny 0h02, fw-dziennik 0h01, porty 0h12, lng 4h52, rosja 10h27, polska-rynek 0h02, polska-kapital 0h02, polska-dlug 0h02, polska-2 0h02, bis2 10h32, gieldy 0h11, dex 0h11, target 22h43, mica 23h27, etf-zapas 4h26, soma-sklad 1h06, eurosystem 1h06, hedge 10h32, krzywe 1h44, stable-emitenci 0h43, inflacja 10h32, koniunktura 4h26, prad 0h01, niepewnosc 4h26, kalendarz 4h26, kalendarz2 3h44, nowcasty 1h30, usdt-skarbiec 0h02, europa-fundusze 4h26, plynnosc-usa 0h02, skarb-usa 1h30, usda-eksport 1h30, premie-stable 0h02, energia-usa 1h30, dzwignia2 0h02, indie 0h02, chiny-tw 0h30, interwencje 1h30, defi2 9h59, eth-lancuch 0h02, ucits-przeplywy 0h02, kanada-dlug 0h30, fred2 1h30, kapitalizacje 0h02, krypto-firmy 10h32, fed-ddp 0h30, short-eu 4h26, ropa-swiat 10h32, iip 5h17, usa-pakiet 4h26, surowce-247 0h30, waluty 4h26, zloto-uk 10h32, hl-aave 1h06, nastroje 0h12, sec-13f 10h32, nastroje-gosp 4h26, em2 0h30, klimat 4h26, zmiennosc 4h26, krypto-dzien 0h02, krypto-dziennik 0h01, robots.txt HTTP 200, sitemap.xml HTTP 200, google433f7c24524100a9.html HTTP 200, count.js HTTP 200, sw.js HTTP 200.
+- Awarie części automatu — trwają: bop od 08.12.2026, 12:49 (0 godz., nieudanych przebiegów: 1) ℹ️; kap_us od 11.11.2026, 02:40 (27 dni 10 godz., nieudanych przebiegów: 1451) ℹ️ (Kapitalizacje rynków akcji (USA, Europa, Japonia) — część z błędem zostaje z ostatnimi danymi i datą (v420); wiek pobrania i rytm danych w wierszach świeżości); m3 od 08.12.2026, 12:49 (0 godz., nieudanych przebiegów: 1) ℹ️; nastr_alt od 08.12.2026, 09:05 (4 godz., nieudanych przebiegów: 3) ℹ️ (Rynki prognoz i uwaga detalu — część z błędem zostaje z datą (v454); wiek danych w wierszach świeżości); obce_th od 21.11.2026, 13:24 (17 dni 0 godz., nieudanych przebiegów: 1873) ⚠️; premie_fx od 08.12.2026, 13:29 (0 godz., nieudanych przebiegów: 1) ℹ️; swiat-dzien od 10.11.2026, 23:07 (27 dni 14 godz., nieudanych przebiegów: 3047) ⚠️; szlaki_presja od 04.12.2026, 16:08 (3 dni 21 godz., nieudanych przebiegów: 26) ℹ️ (szlaki — część z błędem zostaje z datą (v305); wiek danych w wierszach świeżości).
+- Naprawiły się same (24 h): bop 07.12.2026, 14:14 – 07.12.2026, 15:17 (1 godz., nieudanych przebiegów: 1) ℹ️; defi2_opt 08.12.2026, 03:00 – 08.12.2026, 03:32 (0 godz., nieudanych przebiegów: 2) ℹ️; dzwignia_cz 07.12.2026, 16:30 – 07.12.2026, 16:46 (0 godz., nieudanych przebiegów: 1) ℹ️; dzwignia_hx 07.12.2026, 16:30 – 07.12.2026, 16:46 (0 godz., nieudanych przebiegów: 1) ℹ️; em2_in 08.12.2026, 03:00 – 08.12.2026, 04:36 (1 godz., nieudanych przebiegów: 7) ℹ️; etf_zapas 07.12.2026, 09:37 – 07.12.2026, 15:30 (5 godz., nieudanych przebiegów: 6) ℹ️; etf_zapas_snap 05.12.2026, 04:40 – 07.12.2026, 16:30 (2 dni 11 godz., nieudanych przebiegów: 60) ℹ️; eth_wal 08.12.2026, 03:00 – 08.12.2026, 03:54 (0 godz., nieudanych przebiegów: 4) ℹ️; eurosystem 07.12.2026, 17:07 – 08.12.2026, 03:00 (9 godz., nieudanych przebiegów: 1) ℹ️; eurosystem 08.12.2026, 09:23 – 08.12.2026, 12:26 (3 godz., nieudanych przebiegów: 1) ℹ️; ilm 07.12.2026, 17:16 – 07.12.2026, 18:19 (1 godz., nieudanych przebiegów: 1) ℹ️; ilm 08.12.2026, 09:48 – 08.12.2026, 10:51 (1 godz., nieudanych przebiegów: 1) ℹ️; kalendarz2_dane_pl 08.12.2026, 03:00 – 08.12.2026, 09:48 (6 godz., nieudanych przebiegów: 33) ℹ️; lancuch 08.12.2026, 12:37 – 08.12.2026, 12:49 (0 godz., nieudanych przebiegów: 1) ℹ️; lng_dz 07.12.2026, 13:37 – 07.12.2026, 14:49 (1 godz., nieudanych przebiegów: 6) ℹ️; lng_dz 08.12.2026, 07:39 – 08.12.2026, 08:40 (1 godz., nieudanych przebiegów: 5) ℹ️; m3 08.12.2026, 09:48 – 08.12.2026, 11:48 (2 godz., nieudanych przebiegów: 2) ℹ️; metale_sh 08.12.2026, 07:06 – 08.12.2026, 08:14 (1 godz., nieudanych przebiegów: 2) ℹ️; nkg_mi 07.12.2026, 15:54 – 07.12.2026, 16:08 (0 godz., nieudanych przebiegów: 1) ℹ️; polska_hurt 08.12.2026, 03:00 – 08.12.2026, 05:11 (2 godz., nieudanych przebiegów: 1) ℹ️; premie_fx 07.12.2026, 14:35 – 07.12.2026, 15:30 (0 godz., nieudanych przebiegów: 4) ℹ️; premie_st_br 07.12.2026, 15:54 – 07.12.2026, 16:08 (0 godz., nieudanych przebiegów: 1) ℹ️; premie_st_id 07.12.2026, 15:54 – 07.12.2026, 16:08 (0 godz., nieudanych przebiegów: 1) ℹ️; premie_st_in 07.12.2026, 15:54 – 07.12.2026, 16:08 (0 godz., nieudanych przebiegów: 1) ℹ️; premie_st_mx 07.12.2026, 15:54 – 07.12.2026, 16:08 (0 godz., nieudanych przebiegów: 1) ℹ️; premie_st_tr 07.12.2026, 15:54 – 07.12.2026, 16:08 (0 godz., nieudanych przebiegów: 1) ℹ️; premie_st_za 07.12.2026, 15:54 – 07.12.2026, 16:08 (0 godz., nieudanych przebiegów: 1) ℹ️; rwa-emitenci 24.11.2026, 17:13 – 08.12.2026, 12:26 (13 dni 19 godz., nieudanych przebiegów: 1496) ℹ️; short_se 07.12.2026, 16:08 – 07.12.2026, 16:20 (0 godz., nieudanych przebiegów: 1) ℹ️; target 07.12.2026, 14:35 – 07.12.2026, 14:49 (0 godz., nieudanych przebiegów: 1) ℹ️; usdt_tron 07.12.2026, 14:49 – 07.12.2026, 15:43 (0 godz., nieudanych przebiegów: 2) ℹ️; zboza_dzien_nawozy 07.12.2026, 14:35 – 08.12.2026, 06:08 (15 godz., nieudanych przebiegów: 3) ℹ️.
+- Zużycie darmowych planów (licznik automatu — dolna granica): CoinGecko (Demo) — zapytań w tym miesiącu: 1 497, prognoza na miesiąc ok. 6 171 z limitu 10 000 (62%) ✅; CoinMarketCap (Basic) — zapytań w tym miesiącu: 847, prognoza na miesiąc ok. 3 491 z limitu 15 000 (23%); według dostawcy w miesiącu: 783 z 15 000 (5%, stan 08.12.2026, 13:02) ✅; Twelve Data (Basic) — kredytów wczoraj (doba UTC): 256 z limitu 800 (32%); w bieżącej dobie (od północy UTC): 165 ✅; FMP (darmowy) — zapytań wczoraj (doba UTC): 2 z limitu 250 (1%); w bieżącej dobie (od północy UTC): 9 ✅.
+- Notatki automatu: Premie krypto: kurs wymiany z poprzedniego odczytu (2026-12-07) — kurs EBC wprost niedostępny · Premie krypto: EBC: The read operation timed out — ponowienie w następnym przebiegu · Świat dziennie: Trendy GLOBAL korzystają z zamknięć w pliku indeksy.json do 2026-12-07; wynik sesji wymaga ceny otwarcia · Świat dziennie: Nasdaq niedostępny od 2026-11-10T22:08:05Z (108 prób) — następna próba po 2026-12-08T14:13:11Z.
 
 ## Świeżość źródeł
 
 | Źródło | Status | Wiek danych | Data danych | Uwaga |
 |---|---|---|---|---|
-| rynki (kursy EBC, rentowności) | ✅ | 0 h 00 min | 2026-12-08T08:39:01+00:00 | — |
-| wieloryby (salda portfeli giełd) | ✅ | 0 h 00 min | 2026-12-08T08:39:01+00:00 | — |
-| dźwignia (giełdy pochodnych) | ✅ | 0 h 32 min | 2026-12-08T08:05:59+00:00 | — |
-| premie krypto (minuty giełd) | ✅ | 0 h 00 min | 2026-12-08T08:38 | — |
-| TGA (Fiscal Data, dziennie) | ✅ | 32 h 38 min | 2026-12-04 | — |
-| ETF krypto (SoSoValue, dziennie) | ✅ | 32 h 38 min | 2026-12-04 – 2026-12-07 | — |
-| FRED dzienne (RRPONTSYD) | ✅ | 8 h 38 min | 2026-12-07 | — |
-| EIA ceny dzienne (publikowane co tydzień) | ✅ | 3 d 8 h | 2026-12-04 | — |
-| CFTC (raport tygodniowy) | ✅ | 6 d 8 h | 2026-12-01 | — |
-| FRED tygodniowe (WALCL) | ✅ | 5 d 8 h | 2026-12-02 | — |
-| TIC (miesięcznie) | ✅ | 68 d 8 h | 2026-09 | — |
-| OECD (miesięcznie) | ✅ | 7 d 8 h | 2026-11 | — |
-| BLS (miesięcznie) | ✅ | 37 d 8 h | 2026-10 | — |
-| szanse decyzji Fed (rynek zakładów) | ✅ | 0 h 00 min | 2026-12-08T08:39:40+00:00 | — |
-| wycena BTC — MVRV, średnia cena zakupu (dziennie) | ✅ | 8 h 38 min | 2026-12-07 | — |
-| SOPR BTC (źródło opóźnia 7 dni) | ✅ | 6 d 8 h | 2026-12-01 | — |
-| kursy dolara Ameryki Łacińskiej (co godzinę) | ✅ | 0 h 27 min | 2026-12-08T08:11:37+00:00 | — |
-| Fundusze USA: napływy (tydzień do środy, publ. w środę) | ✅ | 13 d 8 h | 2026-11-24 | — |
-| Fundusze USA: rynek pieniężny (tydzień do środy, publ. w czwartek) | ✅ | 5 d 8 h | 2026-12-02 | — |
-| surowce: ropa i gaz dziennie (strona dzienna T+1, API co tydzień) | ✅ | 32 h 38 min | 2026-12-04 | — |
-| surowce: złoto dziennie (LBMA PM wyliczona) | ✅ | 32 h 38 min | 2026-12-04 | — |
-| surowce: złoto teraz (notowanie co godzinę) | ✅ | 0 h 15 min | 2026-12-08T08:23:00+00:00 | — |
-| surowce: zapasy w USA (tydzień do piątku, publ. w środę) | ✅ | 10 d 8 h | 2026-11-27 | — |
-| surowce: ceny miesięczne (publ. ok. 2. dnia roboczego) | ✅ | 7 d 8 h | 2026-11 | — |
-| surowce: pozycje funduszy (stan na wtorek, publ. w piątek) | ✅ | 6 d 8 h | 2026-12-01 | — |
-| surowce: pozycje funduszy — USA, 30 rynków + fundusze indeksowe + indeks (stan na wtorek, publ. w piątek) | ✅ | 6 d 8 h | 2026-12-01 | — |
-| surowce: pozycje funduszy — Londyn (stan na wtorek, publ. w piątek) | ⚠️ | 34 d 8 h | 2026-11-03 | próg 14 d 0 h — najwyżej uwaga |
-| surowce: pozycje producentów — ropa Murban, Abu Zabi (stan na wtorek, publ. w piątek) | ⚠️ | 41 d 8 h | 2026-10-27 | próg 14 d 0 h — najwyżej uwaga |
-| surowce: złoto w funduszach (tony; po sesji w USA) | ✅ | 32 h 38 min | 2026-12-04 | — |
-| surowce: złoto banków centralnych (miesięcznie; każdy kraj ze swoim miesiącem) | ℹ️ | 7 d 8 h | 2026-11 | bez progu (MFW publikuje kraje w różnych dniach); dane starsze niż 120 dni: AT 2026-07, GH 2026-07, KG 2026-06, UZ 2026-07 |
-| szlaki: ruch statków w 8 cieśninach (dziennie, publ. we wtorek) | ✅ | 8 d 8 h | 2026-11-29 | — |
-| szlaki: wskaźnik presji w łańcuchach dostaw (miesięcznie, publ. ok. 4. dnia roboczego) | ✅ | 37 d 8 h | 2026-10 | — |
-| szlaki: indeks cen surowców (tydzień do środy, publ. ok. tydzień później) | ✅ | 5 d 8 h | 2026-12-02 | — |
-| porty: świat wg ładunku (dziennie, publ. raz w tygodniu) | ✅ | 10 d 8 h | 2026-11-27 | — |
-| porty: 20 dużych portów (dziennie, publ. raz w tygodniu) | ✅ | 10 d 8 h | 2026-11-27 | — |
-| gaz i LNG: Świnoujście, dobowa wysyłka z terminalu (doba gazowa) | ✅ | 8 h 38 min | 2026-12-07 | — |
-| gaz i LNG: terminale UE razem, dobowa wysyłka (doba kompletna) | ✅ | 32 h 38 min | 2026-12-06 | — |
-| gaz i LNG: import LNG do UE27 wg pochodzenia (miesięcznie) | ✅ | 68 d 8 h | 2026-09 | — |
-| gaz i LNG: import LNG do Polski (miesięcznie) | ✅ | 37 d 8 h | 2026-10 | — |
-| gaz i LNG: zapasy gazu w magazynach UE27 (miesięcznie) | ✅ | 68 d 8 h | 2026-09 | — |
-| gaz i LNG: zapasy gazu w magazynach Polski (miesięcznie) | ✅ | 37 d 8 h | 2026-10 | — |
-| zmienność: VIX (S&P 500, 30 dni; dni robocze USA) | ✅ | 32 h 38 min | 2026-12-04 | — |
-| zmienność: VIX 3M (S&P 500, 3 miesiące; dni robocze USA) | ✅ | 32 h 38 min | 2026-12-04 | — |
-| zmienność: Nasdaq 100 (dni robocze USA) | ✅ | 32 h 38 min | 2026-12-04 | — |
-| zmienność: rynki wschodzące (dni robocze USA) | ✅ | 32 h 38 min | 2026-12-04 | — |
-| zmienność: ropa (dni robocze USA) | ✅ | 32 h 38 min | 2026-12-04 | — |
-| zmienność: złoto (dni robocze USA) | ✅ | 32 h 38 min | 2026-12-04 | — |
-| put/call: wskaźniki dzienne giełdy opcji USA (sesje USA) | ✅ | 8 h 38 min | 2026-12-07 | — |
-| indeks stresu finansowego USA (dni robocze, opóźnienie 2 dni) | ✅ | 2 d 8 h | 2026-12-03 | — |
-| Rosja: handel UE z Rosją (miesięcznie) | ✅ | 68 d 8 h | 2026-09 | — |
-| Rosja: należności banków świata (kwartalnie) | ✅ | 160 d 8 h | 2026-Q2 | — |
-| Rosja: handel Rosji wg partnerów (miesięcznie) | ✅ | 98 d 8 h | 2026-08 | — |
-| Rosja: rezerwy walutowe (miesięcznie) | ⚠️ | 372 d 8 h | 2025-11 | próg 180 d 0 h — najwyżej uwaga; spodziewana zmiana 08.12.2026, 15:43; źródło międzynarodowe publikuje rezerwy Rosji z dużym opóźnieniem (nowy miesiąc zależy od Rosji, nie od zbieracza) — ostatni miesiąc w tabeli międzynarodowej widać w kolumnie daty |
-| Rosja: złoto banku centralnego w tonach (miesięcznie) | ✅ | 37 d 8 h | 2026-10 | — |
-| Polska: indeksy giełdy w Warszawie (dziennie) | ✅ | 8 h 38 min | 2026-12-07 | — |
-| Polska: krzywa rentowności obligacji skarbowych (dziennie) | ✅ | 8 h 38 min | 2026-12-07 | — |
-| Polska: przepływy do funduszy inwestycyjnych (miesięcznie) | ✅ | 37 d 8 h | 2026-10-31 | — |
-| Polska: członkowie giełdy w obrotach akcjami (miesięcznie) | ✅ | 7 d 8 h | 2026-11-30 | — |
-| Polska: inwestycje bezpośrednie według kraju (kwartalnie) | ✅ | 160 d 8 h | 2026-06-30 | — |
-| Polska: wypłaty z budżetu UE 2021–2027 (dziennie w dni robocze) | ✅ | 25 h 49 min | 2026-12-07 | — |
-| Polska: kto trzyma dług skarbowy (struktura posiadaczy, miesięcznie) | ✅ | 37 d 8 h | 2026-10 | — |
-| Polska: sprzedaż obligacji detalicznych (miesięcznie) | ✅ | 37 d 8 h | 2026-10 | — |
-| Polska 2: dług zagraniczny i pozycja inwestycyjna (kwartalnie) | ✅ | 160 d 8 h | 2026-Q2 | — |
-| Polska 2: oficjalne rezerwy i złoto (miesięcznie) | ✅ | 7 d 8 h | 2026-11 | — |
-| Polska 2: indeks cen konsumpcyjnych od 1999 (miesięcznie) | ✅ | 37 d 8 h | 2026-10 | — |
-| Polska 2: depozyty i kredyty banków (miesięcznie) | ✅ | 68 d 8 h | 2026-09 | — |
-| Polska 2: WIBID i WIBOR (dziennie) | ✅ | 3 d 8 h | 2026-12-04 | — |
-| Polska 2: WIRON i POLSTR (dziennie) | ✅ | 3 d 8 h | 2026-12-04 | — |
-| Polska 2: ceny mieszkań (kwartalnie) | ✅ | 68 d 8 h | 2026-Q3 | — |
-| Giełdy: salda i przepływy netto giełd scentralizowanych (szacunek z portfeli) | ✅ | 0 h 48 min | 2026-12-08T07:49:52+00:00 | — |
-| DEX: obrót ostatniej pełnej doby UTC | ✅ | 8 h 38 min | 2026-12-07 | — |
-| Kontrakty na łańcuchu: otwarte pozycje | ✅ | 0 h 28 min | 2026-12-08T08:10:22+00:00 | — |
-| surowce: podaż ropy OPEC+ (raport miesięczny — szacunek i prognoza) | ✅ | 27 d 8 h | 2026-11-10 | — |
-| surowce: bilans zbóż świata i USA (raport miesięczny) | ✅ | 27 d 8 h | 2026-11-10 | — |
-| surowce: uran — średnia branżowa z końca miesiąca | ✅ | 7 d 8 h | 2026-11-30 | — |
-| zboża: indeks dzienny (dni robocze, dane z poprzedniego dnia roboczego) | ✅ | 32 h 38 min | 2026-12-04 | — |
-| zboża: indeks frachtu (tygodniowo, środa, dane za wtorek) | ✅ | 6 d 8 h | 2026-12-01 | — |
-| żywność: podindeksy cen FAO (miesięcznie, publ. ok. 1. piątku) | ✅ | 7 d 8 h | 2026-11 | — |
-| zboża i rzepak w UE: ceny tygodniowe (czwartek, tydzień do niedzieli) | ✅ | 8 d 8 h | 2026-11-29 | — |
-| nawozy w UE (miesięcznie, publ. ok. 10. dnia) | ⚠️ | 68 d 8 h | 2026-09 | próg 50 d 0 h — najwyżej uwaga; spodziewana publikacja 10.11.2026, 13:00 — zaległa (przerwa u źródła?) |
-| Meksyk: obligacje rządu u nierezydentów (dziennie, opóźnienie ok. 1,5 tygodnia) | ✅ | 11 d 8 h | 2026-11-26 | — |
-| Polska: nierezydenci w obligacjach skarbowych (miesięcznie) | ✅ | 37 d 8 h | 2026-10 | — |
-| Korea Płd.: inwestorzy zagraniczni w akcjach i obligacjach (komunikat miesięczny) | ✅ | 37 d 8 h | 2026-10 | — |
-| MFW PIP — Polska jako emitent (półrocze) | ✅ | 341 d 8 h | 2025-S2 | — |
-| MFW PIP — 20 największych par (półrocze) | ✅ | 341 d 8 h | 2025-S2 | — |
+| rynki (kursy EBC, rentowności) | ✅ | 0 h 30 min | 2026-12-08T12:02:25+00:00 | — |
+| wieloryby (salda portfeli giełd) | ✅ | 0 h 02 min | 2026-12-08T12:29:50+00:00 | — |
+| dźwignia (giełdy pochodnych) | ✅ | 0 h 30 min | 2026-12-08T12:02:25+00:00 | — |
+| premie krypto (minuty giełd) | ✅ | 0 h 03 min | 2026-12-08T12:29 | — |
+| TGA (Fiscal Data, dziennie) | ✅ | 36 h 32 min | 2026-12-04 | — |
+| ETF krypto (SoSoValue, dziennie) | ⚠️ | 36 h 32 min | 2026-12-04 – 2026-12-07 | próg 36 h 00 min (godziny robocze) |
+| FRED dzienne (RRPONTSYD) | ✅ | 12 h 32 min | 2026-12-07 | — |
+| EIA ceny dzienne (publikowane co tydzień) | ✅ | 3 d 12 h | 2026-12-04 | — |
+| CFTC (raport tygodniowy) | ✅ | 6 d 12 h | 2026-12-01 | — |
+| FRED tygodniowe (WALCL) | ✅ | 5 d 12 h | 2026-12-02 | — |
+| TIC (miesięcznie) | ✅ | 68 d 12 h | 2026-09 | — |
+| OECD (miesięcznie) | ✅ | 7 d 12 h | 2026-11 | — |
+| BLS (miesięcznie) | ✅ | 37 d 12 h | 2026-10 | — |
+| szanse decyzji Fed (rynek zakładów) | ✅ | 0 h 01 min | 2026-12-08T12:30:45+00:00 | — |
+| wycena BTC — MVRV, średnia cena zakupu (dziennie) | ✅ | 12 h 32 min | 2026-12-07 | — |
+| SOPR BTC (źródło opóźnia 7 dni) | ✅ | 6 d 12 h | 2026-12-01 | — |
+| kursy dolara Ameryki Łacińskiej (co godzinę) | ✅ | 0 h 11 min | 2026-12-08T12:20:59+00:00 | — |
+| Fundusze USA: napływy (tydzień do środy, publ. w środę) | ✅ | 13 d 12 h | 2026-11-24 | — |
+| Fundusze USA: rynek pieniężny (tydzień do środy, publ. w czwartek) | ✅ | 5 d 12 h | 2026-12-02 | — |
+| surowce: ropa i gaz dziennie (strona dzienna T+1, API co tydzień) | ℹ️ | 36 h 32 min | 2026-12-04 | zgodnie z kalendarzem publikacji (święto w USA): spodziewany najnowszy dzień 2026-12-04; próg 36 h 00 min (godziny robocze) przekroczony z powodu przerwy |
+| surowce: złoto dziennie (LBMA PM wyliczona) | ⚠️ | 36 h 32 min | 2026-12-04 | próg 36 h 00 min (godziny robocze) — najwyżej uwaga |
+| surowce: złoto teraz (notowanie co godzinę) | ✅ | 0 h 03 min | 2026-12-08T12:29:00+00:00 | — |
+| surowce: zapasy w USA (tydzień do piątku, publ. w środę) | ✅ | 10 d 12 h | 2026-11-27 | — |
+| surowce: ceny miesięczne (publ. ok. 2. dnia roboczego) | ✅ | 7 d 12 h | 2026-11 | — |
+| surowce: pozycje funduszy (stan na wtorek, publ. w piątek) | ✅ | 6 d 12 h | 2026-12-01 | — |
+| surowce: pozycje funduszy — USA, 30 rynków + fundusze indeksowe + indeks (stan na wtorek, publ. w piątek) | ✅ | 6 d 12 h | 2026-12-01 | — |
+| surowce: pozycje funduszy — Londyn (stan na wtorek, publ. w piątek) | ⚠️ | 34 d 12 h | 2026-11-03 | próg 14 d 0 h — najwyżej uwaga |
+| surowce: pozycje producentów — ropa Murban, Abu Zabi (stan na wtorek, publ. w piątek) | ⚠️ | 41 d 12 h | 2026-10-27 | próg 14 d 0 h — najwyżej uwaga |
+| surowce: złoto w funduszach (tony; po sesji w USA) | ⚠️ | 36 h 32 min | 2026-12-04 | próg 36 h 00 min (godziny robocze) — najwyżej uwaga; spodziewana publikacja 09.12.2026, 02:00 |
+| surowce: złoto banków centralnych (miesięcznie; każdy kraj ze swoim miesiącem) | ℹ️ | 7 d 12 h | 2026-11 | bez progu (MFW publikuje kraje w różnych dniach); dane starsze niż 120 dni: AT 2026-07, GH 2026-07, KG 2026-06, UZ 2026-07 |
+| szlaki: ruch statków w 8 cieśninach (dziennie, publ. we wtorek) | ✅ | 8 d 12 h | 2026-11-29 | — |
+| szlaki: wskaźnik presji w łańcuchach dostaw (miesięcznie, publ. ok. 4. dnia roboczego) | ✅ | 37 d 12 h | 2026-10 | — |
+| szlaki: indeks cen surowców (tydzień do środy, publ. ok. tydzień później) | ✅ | 5 d 12 h | 2026-12-02 | — |
+| porty: świat wg ładunku (dziennie, publ. raz w tygodniu) | ✅ | 10 d 12 h | 2026-11-27 | — |
+| porty: 20 dużych portów (dziennie, publ. raz w tygodniu) | ✅ | 10 d 12 h | 2026-11-27 | — |
+| gaz i LNG: Świnoujście, dobowa wysyłka z terminalu (doba gazowa) | ✅ | 12 h 32 min | 2026-12-07 | — |
+| gaz i LNG: terminale UE razem, dobowa wysyłka (doba kompletna) | ✅ | 36 h 32 min | 2026-12-06 | — |
+| gaz i LNG: import LNG do UE27 wg pochodzenia (miesięcznie) | ✅ | 68 d 12 h | 2026-09 | — |
+| gaz i LNG: import LNG do Polski (miesięcznie) | ✅ | 37 d 12 h | 2026-10 | — |
+| gaz i LNG: zapasy gazu w magazynach UE27 (miesięcznie) | ✅ | 68 d 12 h | 2026-09 | — |
+| gaz i LNG: zapasy gazu w magazynach Polski (miesięcznie) | ✅ | 37 d 12 h | 2026-10 | — |
+| zmienność: VIX (S&P 500, 30 dni; dni robocze USA) | ✅ | 36 h 32 min | 2026-12-04 | — |
+| zmienność: VIX 3M (S&P 500, 3 miesiące; dni robocze USA) | ✅ | 36 h 32 min | 2026-12-04 | — |
+| zmienność: Nasdaq 100 (dni robocze USA) | ✅ | 36 h 32 min | 2026-12-04 | — |
+| zmienność: rynki wschodzące (dni robocze USA) | ✅ | 36 h 32 min | 2026-12-04 | — |
+| zmienność: ropa (dni robocze USA) | ✅ | 36 h 32 min | 2026-12-04 | — |
+| zmienność: złoto (dni robocze USA) | ✅ | 36 h 32 min | 2026-12-04 | — |
+| put/call: wskaźniki dzienne giełdy opcji USA (sesje USA) | ✅ | 12 h 32 min | 2026-12-07 | — |
+| indeks stresu finansowego USA (dni robocze, opóźnienie 2 dni) | ✅ | 2 d 12 h | 2026-12-03 | — |
+| Rosja: handel UE z Rosją (miesięcznie) | ✅ | 68 d 12 h | 2026-09 | — |
+| Rosja: należności banków świata (kwartalnie) | ✅ | 160 d 12 h | 2026-Q2 | — |
+| Rosja: handel Rosji wg partnerów (miesięcznie) | ✅ | 98 d 12 h | 2026-08 | — |
+| Rosja: rezerwy walutowe (miesięcznie) | ⚠️ | 372 d 12 h | 2025-11 | próg 180 d 0 h — najwyżej uwaga; spodziewana zmiana 08.12.2026, 15:43; źródło międzynarodowe publikuje rezerwy Rosji z dużym opóźnieniem (nowy miesiąc zależy od Rosji, nie od zbieracza) — ostatni miesiąc w tabeli międzynarodowej widać w kolumnie daty |
+| Rosja: złoto banku centralnego w tonach (miesięcznie) | ✅ | 37 d 12 h | 2026-10 | — |
+| Polska: indeksy giełdy w Warszawie (dziennie) | ✅ | 12 h 32 min | 2026-12-07 | — |
+| Polska: krzywa rentowności obligacji skarbowych (dziennie) | ✅ | 12 h 32 min | 2026-12-07 | — |
+| Polska: przepływy do funduszy inwestycyjnych (miesięcznie) | ✅ | 37 d 12 h | 2026-10-31 | — |
+| Polska: członkowie giełdy w obrotach akcjami (miesięcznie) | ✅ | 7 d 12 h | 2026-11-30 | — |
+| Polska: inwestycje bezpośrednie według kraju (kwartalnie) | ✅ | 160 d 12 h | 2026-06-30 | — |
+| Polska: wypłaty z budżetu UE 2021–2027 (dziennie w dni robocze) | ✅ | 29 h 43 min | 2026-12-07 | — |
+| Polska: kto trzyma dług skarbowy (struktura posiadaczy, miesięcznie) | ✅ | 37 d 12 h | 2026-10 | — |
+| Polska: sprzedaż obligacji detalicznych (miesięcznie) | ✅ | 37 d 12 h | 2026-10 | — |
+| Polska 2: dług zagraniczny i pozycja inwestycyjna (kwartalnie) | ✅ | 160 d 12 h | 2026-Q2 | — |
+| Polska 2: oficjalne rezerwy i złoto (miesięcznie) | ✅ | 7 d 12 h | 2026-11 | — |
+| Polska 2: indeks cen konsumpcyjnych od 1999 (miesięcznie) | ✅ | 37 d 12 h | 2026-10 | — |
+| Polska 2: depozyty i kredyty banków (miesięcznie) | ✅ | 68 d 12 h | 2026-09 | — |
+| Polska 2: WIBID i WIBOR (dziennie) | ✅ | 3 d 12 h | 2026-12-04 | — |
+| Polska 2: WIRON i POLSTR (dziennie) | ✅ | 3 d 12 h | 2026-12-04 | — |
+| Polska 2: ceny mieszkań (kwartalnie) | ✅ | 68 d 12 h | 2026-Q3 | — |
+| Giełdy: salda i przepływy netto giełd scentralizowanych (szacunek z portfeli) | ✅ | 0 h 42 min | 2026-12-08T11:49:58+00:00 | — |
+| DEX: obrót ostatniej pełnej doby UTC | ✅ | 12 h 32 min | 2026-12-07 | — |
+| Kontrakty na łańcuchu: otwarte pozycje | ✅ | 0 h 15 min | 2026-12-08T12:17:03+00:00 | — |
+| surowce: podaż ropy OPEC+ (raport miesięczny — szacunek i prognoza) | ✅ | 27 d 12 h | 2026-11-10 | — |
+| surowce: bilans zbóż świata i USA (raport miesięczny) | ✅ | 27 d 12 h | 2026-11-10 | — |
+| surowce: uran — średnia branżowa z końca miesiąca | ✅ | 7 d 12 h | 2026-11-30 | — |
+| zboża: indeks dzienny (dni robocze, dane z poprzedniego dnia roboczego) | ✅ | 36 h 32 min | 2026-12-04 | — |
+| zboża: indeks frachtu (tygodniowo, środa, dane za wtorek) | ✅ | 6 d 12 h | 2026-12-01 | — |
+| żywność: podindeksy cen FAO (miesięcznie, publ. ok. 1. piątku) | ✅ | 7 d 12 h | 2026-11 | — |
+| zboża i rzepak w UE: ceny tygodniowe (czwartek, tydzień do niedzieli) | ✅ | 8 d 12 h | 2026-11-29 | — |
+| nawozy w UE (miesięcznie, publ. ok. 10. dnia) | ⚠️ | 68 d 12 h | 2026-09 | próg 50 d 0 h — najwyżej uwaga; spodziewana publikacja 10.11.2026, 13:00 — zaległa (przerwa u źródła?) |
+| Meksyk: obligacje rządu u nierezydentów (dziennie, opóźnienie ok. 1,5 tygodnia) | ✅ | 11 d 12 h | 2026-11-26 | — |
+| Polska: nierezydenci w obligacjach skarbowych (miesięcznie) | ✅ | 37 d 12 h | 2026-10 | — |
+| Korea Płd.: inwestorzy zagraniczni w akcjach i obligacjach (komunikat miesięczny) | ✅ | 37 d 12 h | 2026-10 | — |
+| MFW PIP — Polska jako emitent (półrocze) | ✅ | 341 d 12 h | 2025-S2 | — |
+| MFW PIP — 20 największych par (półrocze) | ✅ | 341 d 12 h | 2025-S2 | — |
 | MFW PIP — kto trzyma polskie papiery: suma = świat | ✅ | — | 193.3 vs 193.3 mld USD (2025-S2) | — |
 | MFW PIP — Polska jako inwestor: suma = świat | ✅ | — | 94.3 vs 94.3 mld USD (2025-S2) | — |
-| Dźwignia — krzywa terminowa Deribit (BTC, ETH) | ✅ | 0 h 29 min | 2026-12-08T08:09:36+00:00 | — |
-| Dźwignia — Coinbase USA (kontrakty BTC, ETH) | ✅ | 0 h 29 min | 2026-12-08T08:09:39+00:00 | — |
-| Dźwignia — basis Deribit vs OKX (ten sam termin) | ✅ | — | BTC: 5 terminów, największa różnica 0.90 pp (tolerancja 1.26); ETH: 5 terminów, największa różnica 0.14 pp (tolerancja 1.26) | — |
-| Dźwignia — Bitget (BTC, ETH) | ✅ | 0 h 29 min | 2026-12-08T08:09:40+00:00 | — |
-| Dźwignia — Gate (BTC, ETH, likwidacje) | ✅ | 0 h 32 min | 2026-12-08T08:05:59+00:00 | — |
-| Dźwignia — KuCoin (BTC, ETH) | ✅ | 0 h 32 min | 2026-12-08T08:05:59+00:00 | — |
-| Dźwignia — MEXC (BTC, ETH) | ✅ | 0 h 29 min | 2026-12-08T08:09:43+00:00 | — |
-| Dźwignia — HTX (BTC, ETH) | ✅ | 0 h 29 min | 2026-12-08T08:09:46+00:00 | — |
-| Dźwignia — suma otwartych pozycji, wobec poprzedniego zestawu giełd (informacja) | ✅ | — | BTC: 11 giełd 13.08 mld USD (2026-12-08), poprzednio 5 giełd 5.91 mld USD (2026-10-12); ETH: 11 giełd 4.96 mld USD (2026-12-08), poprzednio 5 giełd 4.22 mld USD (2026-10-12) | — |
-| metale: giełda w Londynie — ceny i zapasy (dziennie, publ. wieczorem UTC) | ✅ | 8 h 38 min | 2026-12-07 | — |
+| Dźwignia — krzywa terminowa Deribit (BTC, ETH) | ✅ | 0 h 26 min | 2026-12-08T12:06:22+00:00 | — |
+| Dźwignia — Coinbase USA (kontrakty BTC, ETH) | ✅ | 0 h 26 min | 2026-12-08T12:06:24+00:00 | — |
+| Dźwignia — basis Deribit vs OKX (ten sam termin) | ✅ | — | BTC: 5 terminów, największa różnica 0.93 pp (tolerancja 1.26); ETH: 5 terminów, największa różnica 0.14 pp (tolerancja 1.26) | — |
+| Dźwignia — Bitget (BTC, ETH) | ✅ | 0 h 26 min | 2026-12-08T12:06:27+00:00 | — |
+| Dźwignia — Gate (BTC, ETH, likwidacje) | ✅ | 0 h 30 min | 2026-12-08T12:02:25+00:00 | — |
+| Dźwignia — KuCoin (BTC, ETH) | ✅ | 0 h 30 min | 2026-12-08T12:02:25+00:00 | — |
+| Dźwignia — MEXC (BTC, ETH) | ✅ | 0 h 26 min | 2026-12-08T12:06:26+00:00 | — |
+| Dźwignia — HTX (BTC, ETH) | ✅ | 0 h 26 min | 2026-12-08T12:06:31+00:00 | — |
+| Dźwignia — suma otwartych pozycji, wobec poprzedniego zestawu giełd (informacja) | ✅ | — | BTC: 11 giełd 13.10 mld USD (2026-12-08), poprzednio 5 giełd 5.91 mld USD (2026-10-12); ETH: 11 giełd 5.01 mld USD (2026-12-08), poprzednio 5 giełd 4.22 mld USD (2026-10-12) | — |
+| metale: giełda w Londynie — ceny i zapasy (dziennie, publ. wieczorem UTC) | ✅ | 12 h 32 min | 2026-12-07 | — |
 | metale: giełda w Szanghaju — ceny (dziennie, ok. 07:30 UTC) | ✅ | 0 h 00 min | 2026-12-08 | — |
 | metale: giełda w Szanghaju — kwity magazynowe (dziennie) | ✅ | 0 h 00 min | 2026-12-08 | — |
-| metale: giełda w Szanghaju — zapasy w magazynach (tygodniowo) | ✅ | 3 d 8 h | 2026-12-04 | — |
-| metale: raport tygodniowy o zapasach miedzi (Londyn, USA, Chiny) | ✅ | 3 d 8 h | 2026-12-04 | — |
-| Fundusze ETF (USA) — fundusze z ostatnią sesją (State Street, iShares) | ✅ | — | 94 z 94 (100%) — oczekiwana sesja: iShares 2026-12-04, State Street 2026-12-04 | — |
+| metale: giełda w Szanghaju — zapasy w magazynach (tygodniowo) | ✅ | 3 d 12 h | 2026-12-04 | — |
+| metale: raport tygodniowy o zapasach miedzi (Londyn, USA, Chiny) | ✅ | 3 d 12 h | 2026-12-04 | — |
+| Fundusze ETF (USA) — fundusze z ostatnią sesją (State Street, iShares) | ✅ | — | 94 z 94 (100%) — oczekiwana sesja: iShares 2026-12-04, State Street 2026-12-07 | — |
 | Fundusze ETF (USA) — NAV a zamknięcie na giełdzie (kontrola krzyżowa) | ✅ | — | 12 funduszy, największa różnica 0,43% (KSA, 2026-12-07) | — |
-| Polska: złoto w zł/g (dni robocze w Polsce) | ✅ | 8 h 38 min | 2026-12-07 | — |
+| Polska: złoto w zł/g (dni robocze w Polsce) | ✅ | 0 h 00 min | 2026-12-08 | — |
 | Polska: ceny hurtowe paliw (dni obowiązywania wt–sob) | ✅ | 0 h 00 min | 2026-12-08 | — |
 | Polska: gaz i prąd z giełdy (dzień dostawy, 7 dni w tygodniu) | ✅ | 0 h 00 min | 2026-12-08 | — |
-| Polska: ceny na stacjach na tle UE (poniedziałki, pobierane w nocy) | ✅ | 7 d 8 h | 2026-11-30 | — |
-| Polska: pszenica (tydzień do niedzieli, publ. w czwartek) | ✅ | 8 d 8 h | 2026-11-29 | — |
-| Japonia: kto handluje akcjami na giełdzie (tydzień) | ✅ | 10 d 8 h | 2026-11-27 | — |
-| TRENDY krypto — ostatni dzień z wynikiem sygnałów | ✅ | 2 d 8 h | 2026-12-05 | — |
-| TRENDY świat — ostatnia sesja z wynikiem sygnałów | ⚠️ | 20 d 8 h | 2026-11-09 | próg 2 d 0 h — wyniki sygnałów przestały dochodzić (tylko uwaga) |
-| TRENDY surowce — ostatni dzień z wynikiem reguł w cieniu | ✅ | 3 d 8 h | 2026-12-04 | — |
-| TRENDY surowce — ceny 7 funduszy surowcowych (sesja w USA; reguły w cieniu) | ⚠️ | 20 d 8 h | 2026-11-09 | próg 2 d 12 h (godziny robocze) — dane przestały dochodzić: CMDY, COMT, CPER, DBA, DBC, GSG, USO (tylko uwaga) |
-| TRENDY surowce — NAV i jednostki 3 funduszy surowcowych (reguły w cieniu) | ✅ | 8 h 38 min | 2026-12-07 | — |
-| TRENDY nowe grupy — ostatni dzień z wynikiem reguł w cieniu | ⚠️ | 20 d 8 h | 2026-11-09 | próg 2 d 12 h (godziny robocze) — wyniki reguł w cieniu przestały dochodzić (tylko uwaga) |
-| TRENDY nowe grupy — fundusze: ostatni dzień z wynikiem reguł w cieniu | ⚠️ | 20 d 8 h | 2026-11-09 | próg 4 d 0 h (godziny robocze) — wyniki tej grupy przestały dochodzić, pozostałe grupy mogą być świeże (tylko uwaga) |
-| TRENDY nowe grupy — rynek polski: ostatni dzień z wynikiem reguł w cieniu | ⚠️ | 20 d 8 h | 2026-11-09 | próg 4 d 0 h (godziny robocze) — wyniki tej grupy przestały dochodzić, pozostałe grupy mogą być świeże (tylko uwaga) |
-| TRENDY nowe grupy — metale: ostatni dzień z wynikiem reguł w cieniu | ⚠️ | 20 d 8 h | 2026-11-09 | próg 4 d 0 h (godziny robocze) — wyniki tej grupy przestały dochodzić, pozostałe grupy mogą być świeże (tylko uwaga) |
-| TRENDY nowe grupy — zboża: ostatni dzień z wynikiem reguł w cieniu | ⚠️ | 21 d 8 h | 2026-11-06 | próg 4 d 0 h (godziny robocze) — wyniki tej grupy przestały dochodzić, pozostałe grupy mogą być świeże (tylko uwaga) |
-| TRENDY nowe grupy — ceny 14 funduszy wyników (sesja w USA; reguły w cieniu) | ⚠️ | 20 d 8 h | 2026-11-09 | próg 2 d 12 h (godziny robocze) — dane przestały dochodzić: ECH, EIDO, EPHE, EPOL, EWM, EWS, EWW, KWT, QAT, THD, UAE, XLB, XLC, XLRE (tylko uwaga) |
-| TRENDY najnowsze źródła — ostatni dzień z wynikiem reguł w cieniu | ⚠️ | 20 d 8 h | 2026-11-09 | próg 2 d 12 h (godziny robocze) — wyniki reguł w cieniu przestały dochodzić (tylko uwaga) |
-| tokenizowane aktywa RWA (co 3 h) | ✅ | 0 h 12 min | 2026-12-08T08:26:18+00:00 | — |
-| tokenizowane aktywa — odczyt własny z łańcucha (co 3 h) | ✅ | 0 h 12 min | 2026-12-08T08:26:18+00:00 | — |
-| tokenizowane aktywa — dane emitentów (co 3 h) | ✅ | 0 h 12 min | 2026-12-08T08:26:18+00:00 | — |
-| TARGET: salda krajów strefy euro (EBC, miesięcznie) | ✅ | 37 d 8 h | 2026-10 | — |
-| Rejestry MiCA: wykaz firm z licencją CASP (plik zmieniany nieregularnie) | ✅ | 4 d 15 h | 2026-12-03 | — |
-| Rejestry MiCA: wykaz emitentów tokenów powiązanych z walutą (EMT) | ✅ | 4 d 15 h | 2026-12-03 | — |
-| Portfel papierów Fed: skład (tygodniowo, stan na środę) | ✅ | 5 d 8 h | 2026-12-02 | — |
-| Bilans Eurosystemu: główne pozycje (tygodniowo, stan na piątek) | ✅ | 10 d 8 h | 2026-11-27 | — |
-| Fundusze hedgingowe w USA: aktywa (kwartalnie) | ⚠️ | 160 d 8 h | 2026-06-30 | dzień danych starszy niż 150 dni — źródło spóźnia się z publikacją albo plik przestał się odświeżać; najwyżej uwaga |
-| Stablecoiny — raport Tether (zobowiązania, sieci) | ✅ | 9 h 08 min | 2026-12-07 23:30 UTC | — |
-| Stablecoiny — raport Circle (USDC, EURC) | ✅ | 0 h 46 min | 2026-12-08 07:52 UTC | — |
-| USDT skarbiec — odczyt sieci Ethereum | ✅ | 0 h 00 min | 2026-12-08 08:39 UTC | — |
-| USDT skarbiec — odczyt sieci Tron | ✅ | 0 h 32 min | 2026-12-08 08:05 UTC | — |
-| Dźwignia 2 — odczyt statystyk dziennych giełdy OKX | ✅ | 0 h 15 min | 2026-12-08 08:23 UTC | — |
-| Dźwignia 2 — odczyt stanów Bitfinex | ✅ | 0 h 15 min | 2026-12-08 08:23 UTC | — |
-| Ethereum — odczyt kolejek stakingu | ✅ | 5 h 44 min | 2026-12-08 02:54 UTC | — |
-| Ethereum — odczyt spalania i podaży | ✅ | 0 h 15 min | 2026-12-08 08:23 UTC | — |
-| Sieci L2 — odczyt aktywności | ✅ | 2 h 32 min | 2026-12-08 06:06 UTC | — |
-| Sieci L2 — odczyt drugiego źródła TVL | ✅ | 2 h 32 min | 2026-12-08 06:06 UTC | — |
-| Fundusze ETF — odczyt kursów walut | ✅ | 4 h 51 min | 2026-12-08 03:47 UTC | — |
-| Fundusze ETF — odczyt zestawienia funduszy | ✅ | 0 h 15 min | 2026-12-08 08:23 UTC | — |
-| Fundusze ETF — pliki historii funduszy | ✅ | 4 d 12 h | najstarszy plik sprzed 4 d 12 h | — |
-| Hyperliquid — ranking kont (pobranie) | ✅ | 6 h 38 min | 2026-12-08 02:00 UTC | — |
-| Hyperliquid — ranking kont (plik wydawcy) | ✅ | 6 h 50 min | 2026-12-08 01:47 UTC | — |
-| Pożyczki DeFi (Aave) (pobranie) | ✅ | 0 h 15 min | 2026-12-08 08:23 UTC | — |
-| DeFi 2 — opłaty i przychody protokołów (doba danych) | ✅ | 8 h 38 min | 2026-12-07 | — |
+| Polska: ceny na stacjach na tle UE (poniedziałki, pobierane w nocy) | ✅ | 7 d 12 h | 2026-11-30 | — |
+| Polska: pszenica (tydzień do niedzieli, publ. w czwartek) | ✅ | 8 d 12 h | 2026-11-29 | — |
+| Japonia: kto handluje akcjami na giełdzie (tydzień) | ✅ | 10 d 12 h | 2026-11-27 | — |
+| TRENDY krypto — ostatni dzień z wynikiem sygnałów | ✅ | 2 d 12 h | 2026-12-05 | — |
+| TRENDY świat — ostatnia sesja z wynikiem sygnałów | ⚠️ | 20 d 12 h | 2026-11-09 | próg 2 d 0 h — wyniki sygnałów przestały dochodzić (tylko uwaga) |
+| TRENDY surowce — ostatni dzień z wynikiem reguł w cieniu | ✅ | 3 d 12 h | 2026-12-04 | — |
+| TRENDY surowce — ceny 7 funduszy surowcowych (sesja w USA; reguły w cieniu) | ⚠️ | 20 d 12 h | 2026-11-09 | próg 2 d 12 h (godziny robocze) — dane przestały dochodzić: CMDY, COMT, CPER, DBA, DBC, GSG, USO (tylko uwaga) |
+| TRENDY surowce — NAV i jednostki 3 funduszy surowcowych (reguły w cieniu) | ✅ | 12 h 32 min | 2026-12-07 | — |
+| TRENDY nowe grupy — ostatni dzień z wynikiem reguł w cieniu | ⚠️ | 20 d 12 h | 2026-11-09 | próg 2 d 12 h (godziny robocze) — wyniki reguł w cieniu przestały dochodzić (tylko uwaga) |
+| TRENDY nowe grupy — fundusze: ostatni dzień z wynikiem reguł w cieniu | ⚠️ | 20 d 12 h | 2026-11-09 | próg 4 d 0 h (godziny robocze) — wyniki tej grupy przestały dochodzić, pozostałe grupy mogą być świeże (tylko uwaga) |
+| TRENDY nowe grupy — rynek polski: ostatni dzień z wynikiem reguł w cieniu | ⚠️ | 20 d 12 h | 2026-11-09 | próg 4 d 0 h (godziny robocze) — wyniki tej grupy przestały dochodzić, pozostałe grupy mogą być świeże (tylko uwaga) |
+| TRENDY nowe grupy — metale: ostatni dzień z wynikiem reguł w cieniu | ⚠️ | 20 d 12 h | 2026-11-09 | próg 4 d 0 h (godziny robocze) — wyniki tej grupy przestały dochodzić, pozostałe grupy mogą być świeże (tylko uwaga) |
+| TRENDY nowe grupy — zboża: ostatni dzień z wynikiem reguł w cieniu | ⚠️ | 21 d 12 h | 2026-11-06 | próg 4 d 0 h (godziny robocze) — wyniki tej grupy przestały dochodzić, pozostałe grupy mogą być świeże (tylko uwaga) |
+| TRENDY nowe grupy — ceny 14 funduszy wyników (sesja w USA; reguły w cieniu) | ⚠️ | 20 d 12 h | 2026-11-09 | próg 2 d 12 h (godziny robocze) — dane przestały dochodzić: ECH, EIDO, EPHE, EPOL, EWM, EWS, EWW, KWT, QAT, THD, UAE, XLB, XLC, XLRE (tylko uwaga) |
+| TRENDY najnowsze źródła — ostatni dzień z wynikiem reguł w cieniu | ⚠️ | 20 d 12 h | 2026-11-09 | próg 2 d 12 h (godziny robocze) — wyniki reguł w cieniu przestały dochodzić (tylko uwaga) |
+| tokenizowane aktywa RWA (co 3 h) | ✅ | 1 h 05 min | 2026-12-08T11:27:27+00:00 | — |
+| tokenizowane aktywa — odczyt własny z łańcucha (co 3 h) | ✅ | 1 h 05 min | 2026-12-08T11:27:27+00:00 | — |
+| tokenizowane aktywa — dane emitentów (co 3 h) | ✅ | 1 h 05 min | 2026-12-08T11:27:27+00:00 | — |
+| TARGET: salda krajów strefy euro (EBC, miesięcznie) | ✅ | 37 d 12 h | 2026-10 | — |
+| Rejestry MiCA: wykaz firm z licencją CASP (plik zmieniany nieregularnie) | ✅ | 4 d 19 h | 2026-12-03 | — |
+| Rejestry MiCA: wykaz emitentów tokenów powiązanych z walutą (EMT) | ✅ | 4 d 19 h | 2026-12-03 | — |
+| Portfel papierów Fed: skład (tygodniowo, stan na środę) | ✅ | 5 d 12 h | 2026-12-02 | — |
+| Bilans Eurosystemu: główne pozycje (tygodniowo, stan na piątek) | ✅ | 10 d 12 h | 2026-11-27 | — |
+| Fundusze hedgingowe w USA: aktywa (kwartalnie) | ⚠️ | 160 d 12 h | 2026-06-30 | dzień danych starszy niż 150 dni — źródło spóźnia się z publikacją albo plik przestał się odświeżać; najwyżej uwaga |
+| Stablecoiny — raport Tether (zobowiązania, sieci) | ✅ | 13 h 02 min | 2026-12-07 23:30 UTC | — |
+| Stablecoiny — raport Circle (USDC, EURC) | ✅ | 0 h 43 min | 2026-12-08 11:49 UTC | — |
+| USDT skarbiec — odczyt sieci Ethereum | ✅ | 0 h 02 min | 2026-12-08 12:29 UTC | — |
+| USDT skarbiec — odczyt sieci Tron | ✅ | 0 h 55 min | 2026-12-08 11:37 UTC | — |
+| Dźwignia 2 — odczyt statystyk dziennych giełdy OKX | ✅ | 0 h 02 min | 2026-12-08 12:29 UTC | — |
+| Dźwignia 2 — odczyt stanów Bitfinex | ✅ | 0 h 02 min | 2026-12-08 12:29 UTC | — |
+| Ethereum — odczyt kolejek stakingu | ✅ | 3 h 06 min | 2026-12-08 09:26 UTC | — |
+| Ethereum — odczyt spalania i podaży | ✅ | 0 h 02 min | 2026-12-08 12:29 UTC | — |
+| Sieci L2 — odczyt aktywności | ✅ | 0 h 02 min | 2026-12-08 12:29 UTC | — |
+| Sieci L2 — odczyt drugiego źródła TVL | ✅ | 0 h 02 min | 2026-12-08 12:29 UTC | — |
+| Fundusze ETF — odczyt kursów walut | ✅ | 8 h 45 min | 2026-12-08 03:47 UTC | — |
+| Fundusze ETF — odczyt zestawienia funduszy | ✅ | 0 h 02 min | 2026-12-08 12:29 UTC | — |
+| Fundusze ETF — pliki historii funduszy | ✅ | 4 d 16 h | najstarszy plik sprzed 4 d 16 h | — |
+| Hyperliquid — ranking kont (pobranie) | ✅ | 10 h 32 min | 2026-12-08 02:00 UTC | — |
+| Hyperliquid — ranking kont (plik wydawcy) | ✅ | 10 h 44 min | 2026-12-08 01:47 UTC | — |
+| Pożyczki DeFi (Aave) (pobranie) | ✅ | 1 h 06 min | 2026-12-08 11:26 UTC | — |
+| DeFi 2 — opłaty i przychody protokołów (doba danych) | ✅ | 12 h 32 min | 2026-12-07 | — |
 | DeFi 2 — ceny stablecoinów (doba danych) | ✅ | 0 h 00 min | 2026-12-08 | — |
-| DeFi 2 — lista włamań (pobranie) | ✅ | 6 h 38 min | 2026-12-08 02:00 UTC | — |
-| DeFi 2 — opcje na zdecentralizowanych giełdach (doba danych) | ✅ | 8 h 38 min | 2026-12-07 | — |
-| Indie — odczyt wyceny indeksów | ✅ | 1 h 23 min | sesja 2026-12-07 · sprawdzone 2026-12-08 07:14 UTC | — |
-| Indie — odczyt pozycji w kontraktach | ✅ | 1 h 23 min | sesja 2026-12-07 · sprawdzone 2026-12-08 07:14 UTC | — |
-| Indie — odczyt dostaw akcji | ✅ | 1 h 23 min | sesja 2026-12-07 · sprawdzone 2026-12-08 07:14 UTC | — |
+| DeFi 2 — lista włamań (pobranie) | ✅ | 10 h 32 min | 2026-12-08 02:00 UTC | — |
+| DeFi 2 — opcje na zdecentralizowanych giełdach (doba danych) | ✅ | 12 h 32 min | 2026-12-07 | — |
+| Indie — odczyt wyceny indeksów | ✅ | 0 h 02 min | sesja 2026-12-08 · sprawdzone 2026-12-08 12:29 UTC | — |
+| Indie — odczyt pozycji w kontraktach | ✅ | 0 h 02 min | sesja 2026-12-07 · sprawdzone 2026-12-08 12:29 UTC | — |
+| Indie — odczyt dostaw akcji | ✅ | 0 h 02 min | sesja 2026-12-08 · sprawdzone 2026-12-08 12:29 UTC | — |
 | Premia USDT — Turcja | ✅ | 24 h 00 min | 2026-12-07 | — |
 | Premia USDT — Brazylia | ✅ | 24 h 00 min | 2026-12-07 | — |
 | Premia USDT — RPA | ✅ | 24 h 00 min | 2026-12-07 | — |
 | Premia USDT — Indonezja | ✅ | 24 h 00 min | 2026-12-07 | — |
 | Premia USDT — Indie | ✅ | 24 h 00 min | 2026-12-07 | — |
 | Premia USDT — Meksyk | ✅ | 24 h 00 min | 2026-12-07 | — |
-| Krzywa rentowności USA (dni robocze) | ✅ | 8 h 38 min | 2026-12-07 | — |
-| Krzywa rentowności Niemiec (dni robocze) | ✅ | 8 h 38 min | 2026-12-07 | — |
-| Krzywa rentowności Japonii (dni robocze) | ✅ | 8 h 38 min | 2026-12-07 | — |
-| Krzywa rentowności strefy euro (dni robocze) | ✅ | 32 h 38 min | 2026-12-04 | — |
-| Krzywa rentowności Kanady (dni robocze) | ✅ | 32 h 38 min | 2026-12-04 | — |
-| BIS: luka kredytowa (kwartalnie) | ✅ | 160 d 8 h | 2026-Q2 | — |
-| BIS: obsługa długu (kwartalnie) | ✅ | 160 d 8 h | 2026-Q2 | — |
-| BIS: ceny mieszkań (kwartalnie) | ✅ | 160 d 8 h | 2026-Q2 | — |
-| BIS: należności banków wobec rynków wschodzących (kwartalnie) | ✅ | 160 d 8 h | 2026-Q2 | — |
-| BIS: emisje obligacji międzynarodowych (kwartalnie) | ✅ | 68 d 8 h | 2026-Q3 | — |
-| BIS: płynność globalna (kwartalnie) | ✅ | 160 d 8 h | 2026-Q2 | — |
-| BIS: aktywa banków centralnych (miesięcznie) | ✅ | 37 d 8 h | 2026-10 | — |
-| Inflacja r/r (miesięcznie, najnowszy miesiąc) | ✅ | 37 d 8 h | 2026-10 | — |
-| Koniunktura: zaufanie konsumentów i firm (miesięcznie) | ✅ | 37 d 8 h | 2026-10 | — |
+| Krzywa rentowności USA (dni robocze) | ✅ | 12 h 32 min | 2026-12-07 | — |
+| Krzywa rentowności Niemiec (dni robocze) | ✅ | 12 h 32 min | 2026-12-07 | — |
+| Krzywa rentowności Japonii (dni robocze) | ✅ | 12 h 32 min | 2026-12-07 | — |
+| Krzywa rentowności strefy euro (dni robocze) | ✅ | 36 h 32 min | 2026-12-04 | — |
+| Krzywa rentowności Kanady (dni robocze) | ✅ | 36 h 32 min | 2026-12-04 | — |
+| BIS: luka kredytowa (kwartalnie) | ✅ | 160 d 12 h | 2026-Q2 | — |
+| BIS: obsługa długu (kwartalnie) | ✅ | 160 d 12 h | 2026-Q2 | — |
+| BIS: ceny mieszkań (kwartalnie) | ✅ | 160 d 12 h | 2026-Q2 | — |
+| BIS: należności banków wobec rynków wschodzących (kwartalnie) | ✅ | 160 d 12 h | 2026-Q2 | — |
+| BIS: emisje obligacji międzynarodowych (kwartalnie) | ✅ | 68 d 12 h | 2026-Q3 | — |
+| BIS: płynność globalna (kwartalnie) | ✅ | 160 d 12 h | 2026-Q2 | — |
+| BIS: aktywa banków centralnych (miesięcznie) | ✅ | 37 d 12 h | 2026-10 | — |
+| Inflacja r/r (miesięcznie, najnowszy miesiąc) | ✅ | 37 d 12 h | 2026-10 | — |
+| Koniunktura: zaufanie konsumentów i firm (miesięcznie) | ✅ | 37 d 12 h | 2026-10 | — |
 | Prąd w Polsce: cena w kwadransach, dziś i jutro (dziennie) | ✅ | 0 h 00 min | 2026-12-08 | — |
-| Prąd i CO2: cena uprawnień do emisji (dziennie, także w weekend) | ✅ | 8 h 38 min | 2026-12-07 | — |
+| Prąd i CO2: cena uprawnień do emisji (dziennie, także w weekend) | ✅ | 12 h 32 min | 2026-12-07 | — |
 | Prąd w Europie: ceny w 15 strefach (dziś i jutro) | ✅ | 0 h 00 min | 2026-12-08 | — |
-| Prąd w Europie: miks produkcji Niemiec, Polski i Francji (co 2 h na kraj) | ✅ | 4 h 08 min | 2026-12-08T04:30:00+00:00 | — |
-| Prąd w Polsce: przepływy z sąsiadami (co godzinę) | ✅ | 3 h 53 min | 2026-12-08T04:45:00+00:00 | — |
-| Prąd w Wielkiej Brytanii: miks i emisyjność (co 30 min) | ✅ | 0 h 11 min | 2026-12-08T08:27:11+00:00 | — |
-| Stres i niepewność: stres systemowy CISS (strefa euro; dni robocze) | ✅ | 32 h 38 min | 2026-12-04 | — |
-| Stres i niepewność: niepewność polityki USA (EPU) | ✅ | 8 h 38 min | 2026-12-07 | — |
-| Stres i niepewność: ryzyko geopolityczne (GPR) | ✅ | 8 h 38 min | 2026-12-07 | — |
-| Kalendarz: terminarz Rezerwy Federalnej (pobranie) | ✅ | 0 h 32 min | 2026-12-08T08:05:59+00:00 | — |
-| Kalendarz: terminarz PKB i inflacji PCE USA (pobranie) | ✅ | 0 h 32 min | 2026-12-08T08:05:59+00:00 | — |
-| Kalendarz: terminarz sprzedaży i budownictwa USA (pobranie) | ✅ | 0 h 32 min | 2026-12-08T08:05:59+00:00 | — |
-| Kalendarz: terminarz statystyk strefy euro (pobranie) | ✅ | 0 h 32 min | 2026-12-08T08:05:59+00:00 | — |
-| Kalendarz: terminarz posiedzeń EBC (pobranie) | ✅ | 0 h 32 min | 2026-12-08T08:05:59+00:00 | — |
-| Kalendarz 2: terminy inflacji i zatrudnienia USA (pobranie) | ✅ | 0 h 48 min | 2026-12-08T07:50:08+00:00 | — |
-| Kalendarz 2: kalendarz danych Polski (pobranie) | ✅ | 18 h 34 min | 2026-12-07T14:04:04+00:00 | ostatnie pobranie nieudane — terminy z poprzedniego pobrania |
-| Kalendarz 2: terminy decyzji banku Anglii (pobranie) | ✅ | 0 h 48 min | 2026-12-08T07:50:08+00:00 | — |
-| Kalendarz 2: terminy posiedzeń banku Japonii (pobranie) | ✅ | 0 h 48 min | 2026-12-08T07:50:08+00:00 | — |
-| Nowcasty: szacunek PKB USA (pobranie) | ✅ | 0 h 32 min | 2026-12-08T08:05:59+00:00 | — |
-| Nowcasty: szacunek PKB USA (rytm aktualizacji) | ✅ | 6 d 8 h | 2026-12-01 | — |
-| Nowcasty: szacunek inflacji CPI USA (pobranie) | ✅ | 0 h 32 min | 2026-12-08T08:05:59+00:00 | — |
-| Nowcasty: szacunek inflacji CPI USA (rytm aktualizacji) | ✅ | 8 h 38 min | 2026-12-07 | — |
-| Europa fundusze: napływy do funduszy (pobranie) | ✅ | 0 h 32 min | 2026-12-08T08:05:59+00:00 | — |
-| Europa fundusze: napływy do funduszy (rytm publikacji) | ✅ | 68 d 8 h | 2026-09 | — |
-| Europa fundusze: oszczędności gospodarstw domowych (pobranie) | ✅ | 0 h 32 min | 2026-12-08T08:05:59+00:00 | — |
-| Europa fundusze: oszczędności gospodarstw domowych (rytm publikacji) | ⚠️ | 160 d 8 h | 2026-Q2 | ostatni kwartał 2026-Q2 — od jego końca minęło 160 d 8 h (publikacja ok. 3,5 miesiąca po kwartale; kolejny kwartał po ok. 105 dniach, próg 150 dni) |
-| Płynność USA: stopy SOFR (pobranie) | ✅ | 0 h 15 min | 2026-12-08T08:23:06+00:00 | — |
-| Płynność USA: SOFR (najnowszy dzień) | ✅ | 3 d 8 h | 2026-12-04 | — |
-| Płynność USA: operacje repo Fed (pobranie) | ✅ | 0 h 15 min | 2026-12-08T08:23:06+00:00 | — |
-| Płynność USA: operacje repo (najnowszy dzień) | ✅ | 8 h 38 min | 2026-12-07 | — |
-| Płynność USA: wolumeny repo (pobranie) | ✅ | 0 h 15 min | 2026-12-08T08:23:06+00:00 | — |
-| Płynność USA: wolumeny repo (najnowszy dzień) | ✅ | 4 d 8 h | 2026-12-03 | — |
-| Skarb USA: wpływy dzienne — cła i podatki (pobranie) | ✅ | 0 h 32 min | 2026-12-08T08:05:59+00:00 | — |
-| Skarb USA: wpływy dzienne (rytm publikacji) | ✅ | 3 d 8 h | 2026-12-04 | — |
-| Skarb USA: emisje i umorzenia długu (pobranie) | ✅ | 0 h 32 min | 2026-12-08T08:05:59+00:00 | — |
-| Skarb USA: dług dzienny (rytm publikacji) | ✅ | 3 d 8 h | 2026-12-04 | — |
-| Skarb USA: wykupy papierów z rynku (pobranie) | ✅ | 0 h 32 min | 2026-12-08T08:05:59+00:00 | — |
-| Skarb USA: wykupy (rytm operacji) | ✅ | 4 d 8 h | 2026-12-03 | — |
-| Eksport zbóż USA (pobranie) | ✅ | 0 h 32 min | 2026-12-08T08:05:59+00:00 | — |
-| Eksport zbóż USA (rytm publikacji tygodniowej) | ✅ | 11 d 8 h | 2026-11-26 | — |
-| Energia USA: raport ropy (pobranie) | ✅ | 0 h 32 min | 2026-12-08T08:05:59+00:00 | — |
-| Energia USA: raport ropy (rytm publikacji) | ✅ | 10 d 8 h | 2026-11-27 | — |
-| Energia USA: stopniodni (pobranie) | ✅ | 0 h 32 min | 2026-12-08T08:05:59+00:00 | — |
-| Energia USA: stopniodni (rytm publikacji) | ✅ | 32 h 38 min | 2026-12-06 | — |
-| Azja: kontrakty w Japonii wg typu inwestora (pobranie) | ✅ | 0 h 32 min | 2026-12-08 08:05 UTC | — |
-| Azja: kontrakty w Japonii wg typu inwestora (data danych) | ✅ | 10 d 8 h | 2026-11-27 | — |
-| Azja: stan posiadania zagranicy w Korei (pobranie) | ✅ | 6 h 38 min | 2026-12-08 02:00 UTC | — |
-| Azja: stan posiadania zagranicy w Korei (data danych) | ✅ | 37 d 8 h | 2026-10 | — |
-| Azja: Shenzhen i ETF Chin (pobranie) | ✅ | 0 h 32 min | 2026-12-08 08:05 UTC | — |
-| Azja: Shenzhen i ETF Chin (data danych) | ✅ | 8 h 38 min | 2026-12-07 | — |
-| Azja: Shenzhen i ETF Chin — lista ETF (data danych) | ✅ | 8 h 38 min | 2026-12-07 | — |
-| Brazylia: fundusze (wpłaty i wypłaty) (pobranie) | ✅ | 6 h 38 min | 2026-12-08 02:00 UTC | — |
-| Brazylia: fundusze (wpłaty i wypłaty) (data danych) | ✅ | 5 d 8 h | 2026-12-02 | — |
-| Chiny: krzywa rentowności (pobranie) | ✅ | 0 h 15 min | 2026-12-08T08:23:06+00:00 | — |
-| Chiny: krzywa rentowności (rytm sesji) | ✅ | 8 h 38 min | 2026-12-07 | — |
-| Chiny: Shibor (pobranie) | ✅ | 0 h 15 min | 2026-12-08T08:23:06+00:00 | — |
+| Prąd w Europie: miks produkcji Niemiec, Polski i Francji (co 2 h na kraj) | ✅ | 6 h 02 min | 2026-12-08T06:30:00+00:00 | — |
+| Prąd w Polsce: przepływy z sąsiadami (co godzinę) | ✅ | 4 h 17 min | 2026-12-08T08:15:00+00:00 | — |
+| Prąd w Wielkiej Brytanii: miks i emisyjność (co 30 min) | ✅ | 0 h 24 min | 2026-12-08T12:08:15+00:00 | — |
+| Stres i niepewność: stres systemowy CISS (strefa euro; dni robocze) | ✅ | 36 h 32 min | 2026-12-04 | — |
+| Stres i niepewność: niepewność polityki USA (EPU) | ✅ | 12 h 32 min | 2026-12-07 | — |
+| Stres i niepewność: ryzyko geopolityczne (GPR) | ✅ | 12 h 32 min | 2026-12-07 | — |
+| Kalendarz: terminarz Rezerwy Federalnej (pobranie) | ✅ | 4 h 26 min | 2026-12-08T08:05:59+00:00 | — |
+| Kalendarz: terminarz PKB i inflacji PCE USA (pobranie) | ✅ | 4 h 26 min | 2026-12-08T08:05:59+00:00 | — |
+| Kalendarz: terminarz sprzedaży i budownictwa USA (pobranie) | ✅ | 4 h 26 min | 2026-12-08T08:05:59+00:00 | — |
+| Kalendarz: terminarz statystyk strefy euro (pobranie) | ✅ | 4 h 26 min | 2026-12-08T08:05:59+00:00 | — |
+| Kalendarz: terminarz posiedzeń EBC (pobranie) | ✅ | 4 h 26 min | 2026-12-08T08:05:59+00:00 | — |
+| Kalendarz 2: terminy inflacji i zatrudnienia USA (pobranie) | ✅ | 3 h 44 min | 2026-12-08T08:48:13+00:00 | — |
+| Kalendarz 2: kalendarz danych Polski (pobranie) | ✅ | 3 h 44 min | 2026-12-08T08:48:13+00:00 | — |
+| Kalendarz 2: terminy decyzji banku Anglii (pobranie) | ✅ | 3 h 44 min | 2026-12-08T08:48:13+00:00 | — |
+| Kalendarz 2: terminy posiedzeń banku Japonii (pobranie) | ✅ | 3 h 44 min | 2026-12-08T08:48:13+00:00 | — |
+| Nowcasty: szacunek PKB USA (pobranie) | ✅ | 1 h 30 min | 2026-12-08T11:02:27+00:00 | — |
+| Nowcasty: szacunek PKB USA (rytm aktualizacji) | ✅ | 6 d 12 h | 2026-12-01 | — |
+| Nowcasty: szacunek inflacji CPI USA (pobranie) | ✅ | 1 h 30 min | 2026-12-08T11:02:27+00:00 | — |
+| Nowcasty: szacunek inflacji CPI USA (rytm aktualizacji) | ✅ | 12 h 32 min | 2026-12-07 | — |
+| Europa fundusze: napływy do funduszy (pobranie) | ✅ | 4 h 26 min | 2026-12-08T08:05:59+00:00 | — |
+| Europa fundusze: napływy do funduszy (rytm publikacji) | ✅ | 68 d 12 h | 2026-09 | — |
+| Europa fundusze: oszczędności gospodarstw domowych (pobranie) | ✅ | 4 h 26 min | 2026-12-08T08:05:59+00:00 | — |
+| Europa fundusze: oszczędności gospodarstw domowych (rytm publikacji) | ⚠️ | 160 d 12 h | 2026-Q2 | ostatni kwartał 2026-Q2 — od jego końca minęło 160 d 12 h (publikacja ok. 3,5 miesiąca po kwartale; kolejny kwartał po ok. 105 dniach, próg 150 dni) |
+| Płynność USA: stopy SOFR (pobranie) | ✅ | 0 h 02 min | 2026-12-08T12:29:50+00:00 | — |
+| Płynność USA: SOFR (najnowszy dzień) | ✅ | 3 d 12 h | 2026-12-04 | — |
+| Płynność USA: operacje repo Fed (pobranie) | ✅ | 0 h 02 min | 2026-12-08T12:29:50+00:00 | — |
+| Płynność USA: operacje repo (najnowszy dzień) | ✅ | 12 h 32 min | 2026-12-07 | — |
+| Płynność USA: wolumeny repo (pobranie) | ✅ | 0 h 02 min | 2026-12-08T12:29:50+00:00 | — |
+| Płynność USA: wolumeny repo (najnowszy dzień) | ✅ | 4 d 12 h | 2026-12-03 | — |
+| Skarb USA: wpływy dzienne — cła i podatki (pobranie) | ✅ | 1 h 30 min | 2026-12-08T11:02:27+00:00 | — |
+| Skarb USA: wpływy dzienne (rytm publikacji) | ✅ | 3 d 12 h | 2026-12-04 | — |
+| Skarb USA: emisje i umorzenia długu (pobranie) | ✅ | 1 h 30 min | 2026-12-08T11:02:27+00:00 | — |
+| Skarb USA: dług dzienny (rytm publikacji) | ✅ | 3 d 12 h | 2026-12-04 | — |
+| Skarb USA: wykupy papierów z rynku (pobranie) | ✅ | 1 h 30 min | 2026-12-08T11:02:27+00:00 | — |
+| Skarb USA: wykupy (rytm operacji) | ✅ | 4 d 12 h | 2026-12-03 | — |
+| Eksport zbóż USA (pobranie) | ✅ | 1 h 30 min | 2026-12-08T11:02:27+00:00 | — |
+| Eksport zbóż USA (rytm publikacji tygodniowej) | ✅ | 11 d 12 h | 2026-11-26 | — |
+| Energia USA: raport ropy (pobranie) | ✅ | 1 h 30 min | 2026-12-08T11:02:27+00:00 | — |
+| Energia USA: raport ropy (rytm publikacji) | ✅ | 10 d 12 h | 2026-11-27 | — |
+| Energia USA: stopniodni (pobranie) | ✅ | 1 h 30 min | 2026-12-08T11:02:27+00:00 | — |
+| Energia USA: stopniodni (rytm publikacji) | ✅ | 36 h 32 min | 2026-12-06 | — |
+| Azja: kontrakty w Japonii wg typu inwestora (pobranie) | ✅ | 4 h 26 min | 2026-12-08 08:05 UTC | — |
+| Azja: kontrakty w Japonii wg typu inwestora (data danych) | ✅ | 10 d 12 h | 2026-11-27 | — |
+| Azja: stan posiadania zagranicy w Korei (pobranie) | ✅ | 10 h 32 min | 2026-12-08 02:00 UTC | — |
+| Azja: stan posiadania zagranicy w Korei (data danych) | ✅ | 37 d 12 h | 2026-10 | — |
+| Azja: Shenzhen i ETF Chin (pobranie) | ✅ | 4 h 26 min | 2026-12-08 08:05 UTC | — |
+| Azja: Shenzhen i ETF Chin (data danych) | ✅ | 12 h 32 min | 2026-12-07 | — |
+| Azja: Shenzhen i ETF Chin — lista ETF (data danych) | ✅ | 12 h 32 min | 2026-12-07 | — |
+| Brazylia: fundusze (wpłaty i wypłaty) (pobranie) | ✅ | 10 h 32 min | 2026-12-08 02:00 UTC | — |
+| Brazylia: fundusze (wpłaty i wypłaty) (data danych) | ✅ | 5 d 12 h | 2026-12-02 | — |
+| Chiny: krzywa rentowności (pobranie) | ✅ | 1 h 44 min | 2026-12-08T10:48:31+00:00 | — |
+| Chiny: krzywa rentowności (rytm sesji) | ✅ | 0 h 00 min | 2026-12-08 | — |
+| Chiny: Shibor (pobranie) | ✅ | 4 h 09 min | 2026-12-08T08:23:06+00:00 | — |
 | Chiny: Shibor (rytm sesji) | ✅ | 0 h 00 min | 2026-12-08 | — |
-| Tajwan: put/call i pozycje (pobranie) | ✅ | 1 h 59 min | 2026-12-08T06:39:23+00:00 | — |
-| Tajwan: put/call i pozycje — put/call (rytm sesji) | ✅ | 8 h 38 min | 2026-12-07 | — |
-| Tajwan: put/call i pozycje — pozycje (rytm sesji) | ✅ | 8 h 38 min | 2026-12-07 | — |
-| Hongkong: krótka sprzedaż (rytm sesji) | ✅ | 8 h 38 min | 2026-12-07 | — |
-| Chiny: indeks CSI 300 (pobranie) | ✅ | 0 h 15 min | 2026-12-08T08:23:06+00:00 | — |
-| Chiny: indeks CSI 300 (rytm sesji) | ✅ | 8 h 38 min | 2026-12-07 | — |
-| Interwencje i rezerwy: Japonia (pobranie) | ✅ | 6 h 38 min | 2026-12-08T02:00:04+00:00 | — |
-| Interwencje i rezerwy: Japonia (rytm publikacji) | ✅ | 11 d 8 h | 2026-11-26 | — |
-| Interwencje i rezerwy: Hongkong (pobranie) | ✅ | 0 h 32 min | 2026-12-08T08:05:59+00:00 | — |
-| Interwencje i rezerwy: Hongkong (rytm publikacji) | ✅ | 8 h 38 min | 2026-12-07 | — |
-| Interwencje i rezerwy: Argentyna (pobranie) | ✅ | 0 h 32 min | 2026-12-08T08:05:59+00:00 | — |
-| Interwencje i rezerwy: Argentyna (rytm publikacji) | ✅ | 5 d 8 h | 2026-12-02 | — |
-| Interwencje i rezerwy: Brazylia (pobranie) | ✅ | 0 h 32 min | 2026-12-08T08:05:59+00:00 | — |
-| Interwencje i rezerwy: Brazylia (rytm publikacji) | ✅ | 3 d 8 h | 2026-12-04 | — |
-| Interwencje i rezerwy: Kanada (pobranie) | ✅ | 6 h 38 min | 2026-12-08T02:00:04+00:00 | — |
-| Interwencje i rezerwy: Kanada (rytm publikacji) | ✅ | 22 d 8 h | 2026-11-15 | — |
-| Interwencje i rezerwy: oczekiwania w Brazylii (pobranie) | ✅ | 6 h 38 min | 2026-12-08T02:00:04+00:00 | — |
-| Interwencje i rezerwy: oczekiwania w Brazylii (rytm publikacji) | ✅ | 3 d 8 h | 2026-12-04 | — |
-| Kanada: aukcje obligacji (pobranie) | ✅ | 2 h 32 min | 2026-12-08T06:06:09+00:00 | — |
-| Kanada: aukcje obligacji (rytm danych) | ✅ | 5 d 8 h | 2026-12-02 | — |
-| Kanada: posiadacze długu rządu (pobranie) | ✅ | 0 h 15 min | 2026-12-08T08:23:06+00:00 | — |
-| Kanada: posiadacze długu rządu (rytm danych) | ✅ | 12 d 8 h | 2026-11-25 | — |
-| Kanada: stawka CORRA (pobranie) | ✅ | 3 h 03 min | 2026-12-08T05:35:07+00:00 | — |
-| Kanada: stawka CORRA (rytm danych) | ✅ | 3 d 8 h | 2026-12-04 | — |
-| Kanada: bilans Banku Kanady (pobranie) | ✅ | 0 h 15 min | 2026-12-08T08:23:06+00:00 | — |
-| Kanada: bilans Banku Kanady (rytm danych) | ✅ | 5 d 8 h | 2026-12-02 | — |
-| Kanada: ropociągi (Keystone, Trans Mountain) (pobranie) | ✅ | 4 h 13 min | 2026-12-08T04:25:39+00:00 | — |
-| Kanada: ropociągi (Keystone, Trans Mountain) (rytm danych) | ✅ | 68 d 8 h | 2026-09 | — |
-| FRED 2: serie (pobranie) | ✅ | 0 h 32 min | 2026-12-08T08:05:59+00:00 | — |
-| FRED 2: serie (rytm publikacji) | ✅ | 16 d 8 h | 2026-11-21 | — |
-| Kapitalizacje: USA (pobranie) | ⚠️ | 28 d 7 h | 2026-11-10T01:38:37+00:00 | pobranie starsze niż 4 d 0 h — dane mogą być nieaktualne; najwyżej uwaga |
-| Kapitalizacje: USA (rytm danych) | ⚠️ | 28 d 8 h | 2026-11-09 | dane starsze niż 5 dób (próg z testu wstecznego) — źródło mogło stanąć; najwyżej uwaga |
-| Kapitalizacje: Europa (7 krajów) (pobranie) | ✅ | 2 d 7 h | 2026-12-06T00:57:21+00:00 | — |
-| Kapitalizacje: Europa (7 krajów) (rytm danych) | ✅ | 160 d 8 h | 2026-06-30 | — |
-| Kapitalizacje: Japonia (pobranie) | ✅ | 3 h 30 min | 2026-12-08T05:08:02+00:00 | — |
-| Kapitalizacje: Japonia (rytm danych) | ✅ | 7 d 8 h | 2026-11-30 | — |
-| Skarbce spółek — BTC w spółkach publicznych (pobranie) | ✅ | 6 h 38 min | 2026-12-08 02:00 UTC | — |
-| Skarbce spółek — ETH w spółkach publicznych (pobranie) | ✅ | 6 h 38 min | 2026-12-08 02:00 UTC | — |
-| Wnioski o fundusze krypto w kolejce urzędu (pobranie) | ✅ | 6 h 38 min | 2026-12-08 02:00 UTC | — |
-| Fed: banki komercyjne w USA (tygodniowo) (pobranie) | ✅ | 3 h 03 min | 2026-12-08T05:35:07+00:00 | — |
-| Fed: banki komercyjne w USA (tygodniowo) (rytm danych) | ✅ | 12 d 8 h | 2026-11-25 | — |
-| Fed: papiery komercyjne (pobranie) | ✅ | 3 h 03 min | 2026-12-08T05:35:07+00:00 | — |
-| Fed: papiery komercyjne (rytm danych) | ✅ | 5 d 8 h | 2026-12-02 | — |
-| Fed: papiery komercyjne (rytm stawek) | ✅ | 4 d 8 h | 2026-12-03 | — |
-| Fed: ankieta dealerów (fundusze hedgingowe) (pobranie) | ✅ | 4 h 13 min | 2026-12-08T04:25:39+00:00 | — |
-| Fed: ankieta dealerów (fundusze hedgingowe) (rytm danych) | ✅ | 74 d 8 h | 2026-09-24 | — |
-| Fed: ankieta kredytowa banków (pobranie) | ✅ | 4 h 13 min | 2026-12-08T04:25:39+00:00 | — |
-| Fed: ankieta kredytowa banków (rytm danych) | ✅ | 35 d 8 h | 2026-11-02 | — |
-| Krótka sprzedaż — Wielka Brytania (pobranie) | ✅ | 0 h 32 min | 2026-12-08 08:05 UTC | — |
-| Krótka sprzedaż — Wielka Brytania (data pozycji) | ✅ | 3 d 8 h | 2026-12-04 | — |
-| Krótka sprzedaż — Szwecja (pobranie) | ✅ | 0 h 32 min | 2026-12-08 08:05 UTC | — |
-| Krótka sprzedaż — Szwecja (data pozycji) | ✅ | 8 h 38 min | 2026-12-07 | — |
-| Rynki prognoz — cena BTC i ETH (pobranie) | ✅ | 0 h 00 min | 2026-12-08 08:39 UTC | — |
-| Uwaga detalu — odsłony artykułów (pobranie) | ✅ | 6 h 38 min | 2026-12-08 02:00 UTC | — |
-| Uwaga detalu — odsłony artykułów (dzień danych) | ✅ | 32 h 38 min | 2026-12-06 | — |
-| Indeks sezonu altcoinów (pobranie) | ✅ | 6 h 38 min | 2026-12-08 02:00 UTC | — |
+| Tajwan: put/call i pozycje (pobranie) | ✅ | 1 h 06 min | 2026-12-08T11:26:16+00:00 | — |
+| Tajwan: put/call i pozycje — put/call (rytm sesji) | ✅ | 12 h 32 min | 2026-12-07 | — |
+| Tajwan: put/call i pozycje — pozycje (rytm sesji) | ✅ | 12 h 32 min | 2026-12-07 | — |
+| Hongkong: krótka sprzedaż (rytm sesji) | ✅ | 0 h 00 min | 2026-12-08 | — |
+| Chiny: indeks CSI 300 (pobranie) | ✅ | 1 h 44 min | 2026-12-08T10:48:31+00:00 | — |
+| Chiny: indeks CSI 300 (rytm sesji) | ✅ | 0 h 00 min | 2026-12-08 | — |
+| Interwencje i rezerwy: Japonia (pobranie) | ✅ | 10 h 32 min | 2026-12-08T02:00:04+00:00 | — |
+| Interwencje i rezerwy: Japonia (rytm publikacji) | ✅ | 11 d 12 h | 2026-11-26 | — |
+| Interwencje i rezerwy: Hongkong (pobranie) | ✅ | 4 h 26 min | 2026-12-08T08:05:59+00:00 | — |
+| Interwencje i rezerwy: Hongkong (rytm publikacji) | ✅ | 12 h 32 min | 2026-12-07 | — |
+| Interwencje i rezerwy: Argentyna (pobranie) | ✅ | 4 h 26 min | 2026-12-08T08:05:59+00:00 | — |
+| Interwencje i rezerwy: Argentyna (rytm publikacji) | ✅ | 5 d 12 h | 2026-12-02 | — |
+| Interwencje i rezerwy: Brazylia (pobranie) | ✅ | 4 h 26 min | 2026-12-08T08:05:59+00:00 | — |
+| Interwencje i rezerwy: Brazylia (rytm publikacji) | ✅ | 3 d 12 h | 2026-12-04 | — |
+| Interwencje i rezerwy: Kanada (pobranie) | ✅ | 10 h 32 min | 2026-12-08T02:00:04+00:00 | — |
+| Interwencje i rezerwy: Kanada (rytm publikacji) | ✅ | 22 d 12 h | 2026-11-15 | — |
+| Interwencje i rezerwy: oczekiwania w Brazylii (pobranie) | ✅ | 10 h 32 min | 2026-12-08T02:00:04+00:00 | — |
+| Interwencje i rezerwy: oczekiwania w Brazylii (rytm publikacji) | ✅ | 3 d 12 h | 2026-12-04 | — |
+| Kanada: aukcje obligacji (pobranie) | ✅ | 2 h 17 min | 2026-12-08T10:14:45+00:00 | — |
+| Kanada: aukcje obligacji (rytm danych) | ✅ | 5 d 12 h | 2026-12-02 | — |
+| Kanada: posiadacze długu rządu (pobranie) | ✅ | 4 h 09 min | 2026-12-08T08:23:06+00:00 | — |
+| Kanada: posiadacze długu rządu (rytm danych) | ✅ | 12 d 12 h | 2026-11-25 | — |
+| Kanada: stawka CORRA (pobranie) | ✅ | 0 h 30 min | 2026-12-08T12:02:25+00:00 | — |
+| Kanada: stawka CORRA (rytm danych) | ✅ | 3 d 12 h | 2026-12-04 | — |
+| Kanada: bilans Banku Kanady (pobranie) | ✅ | 4 h 09 min | 2026-12-08T08:23:06+00:00 | — |
+| Kanada: bilans Banku Kanady (rytm danych) | ✅ | 5 d 12 h | 2026-12-02 | — |
+| Kanada: ropociągi (Keystone, Trans Mountain) (pobranie) | ✅ | 8 h 06 min | 2026-12-08T04:25:39+00:00 | — |
+| Kanada: ropociągi (Keystone, Trans Mountain) (rytm danych) | ✅ | 68 d 12 h | 2026-09 | — |
+| FRED 2: serie (pobranie) | ✅ | 1 h 30 min | 2026-12-08T11:02:27+00:00 | — |
+| FRED 2: serie (rytm publikacji) | ✅ | 16 d 12 h | 2026-11-21 | — |
+| Kapitalizacje: USA (pobranie) | ⚠️ | 28 d 10 h | 2026-11-10T01:38:37+00:00 | pobranie starsze niż 4 d 0 h — dane mogą być nieaktualne; najwyżej uwaga |
+| Kapitalizacje: USA (rytm danych) | ⚠️ | 28 d 12 h | 2026-11-09 | dane starsze niż 5 dób (próg z testu wstecznego) — źródło mogło stanąć; najwyżej uwaga |
+| Kapitalizacje: Europa (7 krajów) (pobranie) | ✅ | 2 d 11 h | 2026-12-06T00:57:21+00:00 | — |
+| Kapitalizacje: Europa (7 krajów) (rytm danych) | ✅ | 160 d 12 h | 2026-06-30 | — |
+| Kapitalizacje: Japonia (pobranie) | ✅ | 7 h 24 min | 2026-12-08T05:08:02+00:00 | — |
+| Kapitalizacje: Japonia (rytm danych) | ✅ | 7 d 12 h | 2026-11-30 | — |
+| Skarbce spółek — BTC w spółkach publicznych (pobranie) | ✅ | 10 h 32 min | 2026-12-08 02:00 UTC | — |
+| Skarbce spółek — ETH w spółkach publicznych (pobranie) | ✅ | 10 h 32 min | 2026-12-08 02:00 UTC | — |
+| Wnioski o fundusze krypto w kolejce urzędu (pobranie) | ✅ | 10 h 32 min | 2026-12-08 02:00 UTC | — |
+| Fed: banki komercyjne w USA (tygodniowo) (pobranie) | ✅ | 6 h 57 min | 2026-12-08T05:35:07+00:00 | — |
+| Fed: banki komercyjne w USA (tygodniowo) (rytm danych) | ✅ | 12 d 12 h | 2026-11-25 | — |
+| Fed: papiery komercyjne (pobranie) | ✅ | 6 h 57 min | 2026-12-08T05:35:07+00:00 | — |
+| Fed: papiery komercyjne (rytm danych) | ✅ | 5 d 12 h | 2026-12-02 | — |
+| Fed: papiery komercyjne (rytm stawek) | ✅ | 4 d 12 h | 2026-12-03 | — |
+| Fed: ankieta dealerów (fundusze hedgingowe) (pobranie) | ✅ | 8 h 06 min | 2026-12-08T04:25:39+00:00 | — |
+| Fed: ankieta dealerów (fundusze hedgingowe) (rytm danych) | ✅ | 74 d 12 h | 2026-09-24 | — |
+| Fed: ankieta kredytowa banków (pobranie) | ✅ | 8 h 06 min | 2026-12-08T04:25:39+00:00 | — |
+| Fed: ankieta kredytowa banków (rytm danych) | ✅ | 35 d 12 h | 2026-11-02 | — |
+| Krótka sprzedaż — Wielka Brytania (pobranie) | ✅ | 4 h 26 min | 2026-12-08 08:05 UTC | — |
+| Krótka sprzedaż — Wielka Brytania (data pozycji) | ✅ | 3 d 12 h | 2026-12-04 | — |
+| Krótka sprzedaż — Szwecja (pobranie) | ✅ | 4 h 26 min | 2026-12-08 08:05 UTC | — |
+| Krótka sprzedaż — Szwecja (data pozycji) | ✅ | 12 h 32 min | 2026-12-07 | — |
+| Rynki prognoz — cena BTC i ETH (pobranie) | ✅ | 0 h 12 min | 2026-12-08 12:20 UTC | — |
+| Uwaga detalu — odsłony artykułów (pobranie) | ✅ | 10 h 32 min | 2026-12-08 02:00 UTC | — |
+| Uwaga detalu — odsłony artykułów (dzień danych) | ✅ | 36 h 32 min | 2026-12-06 | — |
+| Indeks sezonu altcoinów (pobranie) | ✅ | 10 h 32 min | 2026-12-08 02:00 UTC | — |
 | Indeks sezonu altcoinów (dzień danych) | ✅ | 0 h 00 min | 2026-12-08 | — |
-| Ropa świata — bilans krajów (sprawdzenie źródła) | ✅ | 6 h 38 min | 2026-12-08 02:00 UTC | — |
-| Ropa świata — bilans krajów (ostatni miesiąc danych) | ✅ | 68 d 8 h | 2026-09 | — |
-| Ropa świata — zapasy w Europie (sprawdzenie źródła) | ✅ | 6 h 38 min | 2026-12-08 02:00 UTC | — |
-| Ropa świata — zapasy UE27 (ostatni miesiąc danych) | ✅ | 98 d 8 h | 2026-08 | — |
-| Złoto Wielkiej Brytanii (sprawdzenie źródła) | ✅ | 6 h 38 min | 2026-12-08 02:00 UTC | — |
-| Złoto Wielkiej Brytanii (ostatni miesiąc danych) | ✅ | 68 d 8 h | 2026-09 | — |
-| USA zadłużenie gospodarstw (pobranie) | ✅ | 6 h 38 min | 2026-12-08 02:00 UTC | — |
-| USA zadłużenie gospodarstw (data danych) | ✅ | 68 d 8 h | 2026-09-30 | — |
-| USA stopy hipoteczne (pobranie) | ✅ | 0 h 32 min | 2026-12-08 08:05 UTC | — |
-| USA stopy hipoteczne (data danych) | ✅ | 4 d 8 h | 2026-12-03 | — |
-| USA niepewność handlowa (pobranie) | ✅ | 0 h 32 min | 2026-12-08 08:05 UTC | — |
-| USA niepewność handlowa (data danych) | ✅ | 8 h 38 min | 2026-12-07 | — |
-| USA przewozy (pobranie) | ✅ | 6 h 38 min | 2026-12-08 02:00 UTC | — |
-| USA przewozy (data danych) | ✅ | 68 d 8 h | 2026-09 | — |
-| Waluty świata — kursy wobec dolara (pobranie) | ✅ | 0 h 32 min | 2026-12-08 08:05 UTC | — |
+| Ropa świata — bilans krajów (sprawdzenie źródła) | ✅ | 10 h 32 min | 2026-12-08 02:00 UTC | — |
+| Ropa świata — bilans krajów (ostatni miesiąc danych) | ✅ | 68 d 12 h | 2026-09 | — |
+| Ropa świata — zapasy w Europie (sprawdzenie źródła) | ✅ | 10 h 32 min | 2026-12-08 02:00 UTC | — |
+| Ropa świata — zapasy UE27 (ostatni miesiąc danych) | ✅ | 98 d 12 h | 2026-08 | — |
+| Złoto Wielkiej Brytanii (sprawdzenie źródła) | ✅ | 10 h 32 min | 2026-12-08 02:00 UTC | — |
+| Złoto Wielkiej Brytanii (ostatni miesiąc danych) | ✅ | 68 d 12 h | 2026-09 | — |
+| USA zadłużenie gospodarstw (pobranie) | ✅ | 10 h 32 min | 2026-12-08 02:00 UTC | — |
+| USA zadłużenie gospodarstw (data danych) | ✅ | 68 d 12 h | 2026-09-30 | — |
+| USA stopy hipoteczne (pobranie) | ✅ | 4 h 26 min | 2026-12-08 08:05 UTC | — |
+| USA stopy hipoteczne (data danych) | ✅ | 4 d 12 h | 2026-12-03 | — |
+| USA niepewność handlowa (pobranie) | ✅ | 4 h 26 min | 2026-12-08 08:05 UTC | — |
+| USA niepewność handlowa (data danych) | ✅ | 12 h 32 min | 2026-12-07 | — |
+| USA przewozy (pobranie) | ✅ | 10 h 32 min | 2026-12-08 02:00 UTC | — |
+| USA przewozy (data danych) | ✅ | 68 d 12 h | 2026-09 | — |
+| Waluty świata — kursy wobec dolara (pobranie) | ✅ | 4 h 26 min | 2026-12-08 08:05 UTC | — |
 | Waluty świata — kursy wobec dolara (dzień danych) | ✅ | 0 h 00 min | 2026-12-08 | — |
-| Waluty świata — kurs centralny juana (pobranie) | ✅ | 0 h 32 min | 2026-12-08 08:05 UTC | — |
+| Waluty świata — kurs centralny juana (pobranie) | ✅ | 4 h 26 min | 2026-12-08 08:05 UTC | — |
 | Waluty świata — kurs centralny juana (dzień danych) | ✅ | 0 h 00 min | 2026-12-08 | — |
-| Waluty świata — gilty i inflacja oczekiwana (pobranie) | ✅ | 0 h 32 min | 2026-12-08 08:05 UTC | — |
-| Waluty świata — gilty i inflacja oczekiwana (dzień danych) | ✅ | 4 d 8 h | 2026-12-03 | — |
-| Pozycje instytucji USA (13F) (sprawdzenie) | ✅ | 6 h 38 min | 2026-12-08 02:00 UTC | — |
-| Pozycje instytucji USA (13F) (dzień danych) | ✅ | 160 d 8 h | 2026-06-30 | — |
-| Niedostarczone akcje USA (sprawdzenie) | ✅ | 6 h 38 min | 2026-12-08 02:00 UTC | — |
-| Niedostarczone akcje USA (dzień danych) | ✅ | 24 d 8 h | 2026-11-13 | — |
-| USA nastroje konsumentów (pobranie) | ✅ | 0 h 32 min | 2026-12-08 08:05 UTC | — |
+| Waluty świata — gilty i inflacja oczekiwana (pobranie) | ✅ | 4 h 26 min | 2026-12-08 08:05 UTC | — |
+| Waluty świata — gilty i inflacja oczekiwana (dzień danych) | ✅ | 4 d 12 h | 2026-12-03 | — |
+| Pozycje instytucji USA (13F) (sprawdzenie) | ✅ | 10 h 32 min | 2026-12-08 02:00 UTC | — |
+| Pozycje instytucji USA (13F) (dzień danych) | ✅ | 160 d 12 h | 2026-06-30 | — |
+| Niedostarczone akcje USA (sprawdzenie) | ✅ | 10 h 32 min | 2026-12-08 02:00 UTC | — |
+| Niedostarczone akcje USA (dzień danych) | ✅ | 24 d 12 h | 2026-11-13 | — |
+| USA nastroje konsumentów (pobranie) | ✅ | 4 h 26 min | 2026-12-08 08:05 UTC | — |
 | USA nastroje konsumentów (data danych) | ✅ | 0 h 00 min | 2026-12 | — |
-| USA oczekiwana inflacja gospodarstw (pobranie) | ✅ | 6 h 38 min | 2026-12-08 02:00 UTC | — |
-| USA oczekiwana inflacja gospodarstw (data danych) | ✅ | 7 d 8 h | 2026-11 | — |
-| Strefa euro oczekiwana inflacja (pobranie) | ✅ | 6 h 38 min | 2026-12-08 02:00 UTC | — |
-| Strefa euro oczekiwana inflacja (data danych) | ✅ | 37 d 8 h | 2026-10 | — |
-| USA zadłużenie marżowe (pobranie) | ✅ | 6 h 38 min | 2026-12-08 02:00 UTC | — |
-| USA zadłużenie marżowe (data danych) | ✅ | 37 d 8 h | 2026-10 | — |
-| RPA (pobranie) | ✅ | 0 h 32 min | 2026-12-08 08:05 UTC | — |
-| RPA (data danych) | ✅ | 3 d 8 h | 2026-12-04 | — |
-| RPA inflacja (data danych) | ✅ | 37 d 8 h | 2026-10 | — |
-| Indie płynność banków (pobranie) | ✅ | 5 h 02 min | 2026-12-08 03:36 UTC | — |
-| Indie płynność banków (data danych) | ✅ | 8 h 38 min | 2026-12-07 | — |
-| Izrael fundusze (pobranie) | ✅ | 5 h 53 min | 2026-12-08 02:45 UTC | — |
-| Izrael fundusze (data danych) | ✅ | 37 d 8 h | 2026-10 | — |
-| Przekazy migrantów (pobranie) | ✅ | 15 h 29 min | 2026-12-07 17:09 UTC | — |
-| Przekazy migrantów (data danych) | ✅ | 341 d 8 h | 2025-12 | — |
-| Pogoda: El Niño (ONI) (pobranie) | ✅ | 6 h 38 min | 2026-12-08 02:00 UTC | — |
-| Pogoda: El Niño (ONI) (data danych) | ✅ | 37 d 8 h | 2026-10 | — |
-| Pogoda: susza w USA (pobranie) | ✅ | 6 h 38 min | 2026-12-08 02:00 UTC | — |
-| Pogoda: susza w USA (data danych) | ✅ | 6 d 8 h | 2026-12-01 | — |
-| Pogoda: Ren w Kaub (pobranie) | ✅ | 0 h 32 min | 2026-12-08 08:05 UTC | — |
+| USA oczekiwana inflacja gospodarstw (pobranie) | ✅ | 10 h 32 min | 2026-12-08 02:00 UTC | — |
+| USA oczekiwana inflacja gospodarstw (data danych) | ✅ | 7 d 12 h | 2026-11 | — |
+| Strefa euro oczekiwana inflacja (pobranie) | ✅ | 10 h 32 min | 2026-12-08 02:00 UTC | — |
+| Strefa euro oczekiwana inflacja (data danych) | ✅ | 37 d 12 h | 2026-10 | — |
+| USA zadłużenie marżowe (pobranie) | ✅ | 10 h 32 min | 2026-12-08 02:00 UTC | — |
+| USA zadłużenie marżowe (data danych) | ✅ | 37 d 12 h | 2026-10 | — |
+| RPA (pobranie) | ✅ | 4 h 26 min | 2026-12-08 08:05 UTC | — |
+| RPA (data danych) | ✅ | 3 d 12 h | 2026-12-04 | — |
+| RPA inflacja (data danych) | ✅ | 37 d 12 h | 2026-10 | — |
+| Indie płynność banków (pobranie) | ✅ | 0 h 30 min | 2026-12-08 12:02 UTC | — |
+| Indie płynność banków (data danych) | ✅ | 12 h 32 min | 2026-12-07 | — |
+| Izrael fundusze (pobranie) | ✅ | 9 h 47 min | 2026-12-08 02:45 UTC | — |
+| Izrael fundusze (data danych) | ✅ | 37 d 12 h | 2026-10 | — |
+| Przekazy migrantów (pobranie) | ✅ | 19 h 22 min | 2026-12-07 17:09 UTC | — |
+| Przekazy migrantów (data danych) | ✅ | 341 d 12 h | 2025-12 | — |
+| Pogoda: El Niño (ONI) (pobranie) | ✅ | 10 h 32 min | 2026-12-08 02:00 UTC | — |
+| Pogoda: El Niño (ONI) (data danych) | ✅ | 37 d 12 h | 2026-10 | — |
+| Pogoda: susza w USA (pobranie) | ✅ | 10 h 32 min | 2026-12-08 02:00 UTC | — |
+| Pogoda: susza w USA (data danych) | ✅ | 6 d 12 h | 2026-12-01 | — |
+| Pogoda: Ren w Kaub (pobranie) | ✅ | 4 h 26 min | 2026-12-08 08:05 UTC | — |
 | Pogoda: Ren w Kaub (data danych) | ✅ | 0 h 00 min | 2026-12-08 | — |
-| Pogoda: Missisipi (pobranie) | ✅ | 0 h 32 min | 2026-12-08 08:05 UTC | — |
-| Pogoda: Missisipi (data danych) | ✅ | 32 h 38 min | 2026-12-06 | — |
-| Pogoda: temperatura świata (pobranie) | ✅ | 6 h 38 min | 2026-12-08 02:00 UTC | — |
-| Pogoda: temperatura świata (data danych) | ✅ | 6 d 8 h | 2026-12-01 | — |
-| Pogoda: pas kukurydzy USA (pobranie) | ✅ | 0 h 32 min | 2026-12-08 08:05 UTC | — |
+| Pogoda: Missisipi (pobranie) | ✅ | 4 h 26 min | 2026-12-08 08:05 UTC | — |
+| Pogoda: Missisipi (data danych) | ✅ | 36 h 32 min | 2026-12-06 | — |
+| Pogoda: temperatura świata (pobranie) | ✅ | 10 h 32 min | 2026-12-08 02:00 UTC | — |
+| Pogoda: temperatura świata (data danych) | ✅ | 6 d 12 h | 2026-12-01 | — |
+| Pogoda: pas kukurydzy USA (pobranie) | ✅ | 4 h 26 min | 2026-12-08 08:05 UTC | — |
 | Pogoda: pas kukurydzy USA (data danych) | ✅ | 0 h 00 min | 2026-12-08 | — |
 
 ## Zgodność liczb (porównania krzyżowe)
 
-- Kapitalizacja krypto, dwa źródła: różnica dziś — — ? brak odczytu.
+- Kapitalizacja krypto, dwa źródła: różnica dziś 4.74%, norma (mediana 30 dni) 3.59% — ✅ odchylenie od mediany 1.16 pkt proc. (progi 2 / 5).
+- Cena BTC: 47 760 vs 47 775 USD — różnica 0.03% ✅.
+- Cena ETH: 1 455 vs 1 456 USD — różnica 0.04% ✅.
 - TGA 2026-12-02: Fiscal Data 944 665 vs FRED 944 665 mln USD — różnica 0.00% — ✅ próg stały 1% (stan na środę = saldo zamknięcia tego dnia).
-- Podaż stablecoinów, dwa źródła: 279.4 vs 264.2 mld USD — różnica dziś +5.75%, norma (mediana 30 dni) +5.71% — ✅ odchylenie od mediany 0.04 pkt proc. (progi 2).
+- Podaż stablecoinów, dwa źródła: 279.4 vs 264.3 mld USD — różnica dziś +5.73%, norma (mediana 30 dni) +5.71% — ✅ odchylenie od mediany 0.01 pkt proc. (progi 2).
 - Rentowność 10L USA (Skarb USA vs H.15 — Fed, te same dni): porównane 9 dat (do 2026-12-04), różnice > 0.02 pkt proc.: 0 ✅.
 - Stopy banków centralnych (strona vs źródło banku, ten sam dzień): Fed 3,875% = 3,875% (NY Fed) ✅; EBC 2,5% = 2,5% (EBC) ✅; Bank Anglii 4% = 4% (BoE) ✅; Bank Szwajcarii 0% = 0% (SNB) ✅; Bank Szwecji 2% = 2% (Riksbank) ✅; Bank Norwegii 4,5% = 4,5% (Norges Bank) ✅; NBP 3,75% = 3,75% (NBP) ✅; Bank Kanady 2,5% = 2,5% (BoC) ✅; Bank Brazylii 13,75% = 13,75% (BCB) ✅.
 - Kursy walut (strona: kurs EBC; H.10: Fed, Nowy Jork; te same dni): 2025-12-05 — 20 walut, mediana różnicy 0,08%, najwięcej BRL -1,84%; 2026-11-06 — 20 walut, mediana różnicy 0,07%, najwięcej MXN +0,44% ✅.
-- Indeksy giełdowe: świeże 23 z 24 (do 2026-12-08); bez danych (dostawca nie podaje): JTOPI ℹ️; zamknięcia poprawione przez dostawcę po pobraniu (7 dni): MXX 2026-12-04 -0,38%, MXX 2026-12-03 -0,32%, OMXS30 2026-12-03 +0,02%, TA125 2026-12-03 +1,20%, MXX 2026-12-02 +0,36%, MXX 2026-12-01 -0,96%, GSPC 2026-11-30 -0,02%, MXX 2026-11-30 +0,62%; ostatnia sesja pobrana za wcześnie: GSPC, MXX, OMXS30, TA125 ℹ️; pora pobierania przesunięta (nauczone z poprawek i spóźnień dostawcy): AEX +3 h, GDAXI +1 h, KS11 +1 h, MXX +1 h, TA125 +1 h, XU100 +1 h ℹ️.
+- Indeksy giełdowe: świeże 23 z 24 (do 2026-12-08); bez danych (dostawca nie podaje): JTOPI ℹ️; zamknięcia poprawione przez dostawcę po pobraniu (7 dni): BSESN 2026-12-07 +0,33%, MXX 2026-12-04 -0,38%, MXX 2026-12-03 -0,32%, OMXS30 2026-12-03 +0,02%, TA125 2026-12-03 +1,20%, MXX 2026-12-02 +0,36%, MXX 2026-12-01 -0,96%, GSPC 2026-11-30 -0,02% (+1); ostatnia sesja pobrana za wcześnie: BSESN, GSPC, MXX, OMXS30, TA125 ℹ️; pora pobierania przesunięta (nauczone z poprawek i spóźnień dostawcy): AEX +3 h, BSESN +1 h, GDAXI +1 h, KS11 +1 h, MXX +1 h, TA125 +1 h, XU100 +1 h ℹ️.
 - Indeksy vs wydawcy (FRED, 45 dni): S&P 500 — zgodne 30 z 30 sesji (wydawca do 2026-12-07) ✅ · Nasdaq Composite — zgodne 30 z 30 sesji (wydawca do 2026-12-07) ✅ · Dow Jones — zgodne 30 z 30 sesji (wydawca do 2026-12-07) ✅ · Nikkei 225 — zgodne 29 z 29 sesji (wydawca do 2026-12-07) ✅.
 - ETF mapy (dwa źródła, ta sama data): porównane 14 symboli, różnice > 1%: 0 ✅.
-- Wieloryby 2026-12-08 vs 2026-12-07: odstęp migawek 17.4 h — porównanie z przepływami 24 h tylko przy ok. dobie; migawki o północy brak albo później niż 2 h po północy UTC: 2026-12-08 — Binance, Bitfinex, Bybit, KuCoin, OKX ℹ️.
+- Wieloryby 2026-12-08 vs 2026-12-07: odstęp migawek 25.9 h — porównanie z przepływami 24 h tylko przy ok. dobie; migawki o północy brak albo później niż 2 h po północy UTC: 2026-12-08 — Binance, Bitfinex, Bybit, KuCoin, OKX ℹ️.
 - Listy portfeli giełd z raportów miesięcznych (wiek): OKX 5 dni, Bybit 7 dni, KuCoin 99 dni ℹ️ — starzenie bez alarmu: strona pokazuje datę listy i jej wiek (⚠️ po 180 dniach).
 - Nowe raporty dowodu rezerw giełd (listy portfeli; sprawdzone dziś): OKX — sprawdzanie od 2026-12-23 (raport miesięczny); Bybit — sprawdzanie od 2026-12-21 (raport miesięczny); KuCoin — audyt z 2026-11-30, raport z listą portfeli jeszcze niedostępny ℹ️.
 - Samodzielne odświeżanie list portfeli giełd z raportów PDF (Bybit, KuCoin; codziennie): Bybit — raport miesięczny — sprawdzanie od 2026-12-21 ✅; KuCoin — audyt z 2026-11-30 jest, link do raportu jeszcze niepodany ℹ️.
 - Lista portfeli OKX (z 2026-12-03): automat odświeża sam (ostatni przebieg 2026-12-07); ostrzeżenie, gdy odświeżenie zawodzi > 7 dni ✅.
 - MVRV BTC, dwa źródła: różnica najnowszego wspólnego dnia +0.10% (2026-12-01), norma (mediana 54 dni) +0.24% — ✅ odchylenie najnowszego dnia od normy 0.14 pkt proc. (próg 1.5), norma +0.24% (próg ±3%).
-- Premie krypto: USA BTC +0.01% (przez USDC -0.01%, różnica 0.02 pkt proc.); Korea BTC +3.15% (kurs z 2026-12-07); kurs KRW/USD 2026-12-07: wprost 1312.324, w pliku rynki 1312.320 (różnica 0.000%) ✅.
+- Premie krypto: USA BTC +0.00% (przez USDC -0.01%, różnica 0.01 pkt proc.); Korea BTC +2.77% (kurs z 2026-12-07); kurs KRW/USD 2026-12-07: wprost 1312.324, w pliku rynki 1312.320 (różnica 0.000%) ✅.
 - ETF krypto u źródła — przepływy funduszy na stronie vs wyliczenie z plików emitenta (dzień D = zmiana liczby jednostek D → D+1 × NAV z D; próg max 0.5 mln USD / 2%): IBIT ⚠️ porównane sesje: 5 (2026-11-30 – 2026-12-04), różnic ponad próg: 1, największa różnica 408.8 mln USD — 2026-12-04: +408.7 mln USD (+77.4%); plik emitenta do 2026-12-07, nowszych sesji na stronie: 0; czeka na porównanie: 0 · ETHA ✅ porównane sesje: 5 (2026-11-30 – 2026-12-04), różnic ponad próg: 0, największa różnica 0.0 mln USD; plik emitenta do 2026-12-07, nowszych sesji na stronie: 0; czeka na porównanie: 1 (2026-12-07).
 - ETF bitcoina — druga, niezależna kontrola przepływu ARKB (zmiana liczby BTC w pliku emitenta × cena z pliku vs przepływ na stronie; próg max 1 mln USD / 10%): ℹ️ porównane sesje: 4 (2026-12-02 – 2026-12-07), różnic ponad próg: 1 — 2026-12-07: +23.2 mln USD; pominięte: 2026-12-08 (brak przepływu strony z tego dnia); plik emitenta do 2026-12-08.
 - Argentyna — dwa odczyty tych samych kursów: blue ? (odczyty dalej niż 3 dni od siebie), hurtowy ✅ 0.00%, oficjalny w banku ✅ 0.06%, MEP ✅ 0.35%, CCL ✅ 0.04%; hurtowy vs bank centralny (2026-12-04) ✅ 0.00%; główne luki: AR ✅, VE ✅, BO ✅.
@@ -400,14 +402,14 @@
 - Polska: kapitał z zagranicy i wypłaty UE (z pliku strony): 2026-Q2 do Polski: kwartał 4 430 mln EUR ↔ suma 3 miesięcy z pliku miesięcznego 4 436 mln EUR (różnica 6) ✅ · 2026-Q2 z Polski: kwartał 482 mln EUR ↔ suma 3 miesięcy z pliku miesięcznego 482 mln EUR (różnica 0) ✅.
 - Polska: dług skarbowy i obligacje detaliczne (z pliku strony): Zagranica: 25 wspólnych miesięcy z plikiem nierezydentów, największa różnica 0,05 mln zł (2025-05: struktura 157 223,7 ↔ nierezydenci 157 223,7) ✅.
 - Polska 2: dług zagraniczny, depozyty, WIBOR, WIRON, ceny mieszkań (z pliku strony): bez sprzeczności ✅.
-- Giełdy scentralizowane, DEX i kontrakty na łańcuchu (z plików strony): podejrzany skok listy portfeli (próg planu F6Z1): brak ✅ · przepływ 7 dni ponad 25% salda (saldo ≥ 10 mln USD): Poloniex — poza sumą 7 dni ℹ️ · przepływ 30 dni ponad 50% salda (saldo ≥ 10 mln USD): Backpack, Bitrue, Okcoin — poza sumą 30 dni ℹ️ · suma sald między dobami 2026-12-07 → 2026-12-08: +0,1% ✅ · znak przepływu 7 dni: giełdy z listy (wszystkie aktywa) plus; BTC + ETH z drugiego źródła (do 2026-12-07) plus (inne zbiory portfeli i aktywów — tylko informacja) ✅ · obrót DEX doby ÷ obrót spot giełd scentralizowanych (kroczące 24 h): 0,12 ✅.
+- Giełdy scentralizowane, DEX i kontrakty na łańcuchu (z plików strony): podejrzany skok listy portfeli (próg planu F6Z1): brak ✅ · przepływ 24 h ponad 10% salda (saldo ≥ 100 mln USD): Bitvavo — do sprawdzenia, czy to nie zmiana listy portfeli ℹ️ · przepływ 7 dni ponad 25% salda (saldo ≥ 10 mln USD): Poloniex — poza sumą 7 dni ℹ️ · przepływ 30 dni ponad 50% salda (saldo ≥ 10 mln USD): Backpack, Bitrue, Okcoin — poza sumą 30 dni ℹ️ · suma sald między dobami 2026-12-07 → 2026-12-08: +0,0% ✅ · znak przepływu 7 dni: giełdy z listy (wszystkie aktywa) plus; BTC + ETH z drugiego źródła (do 2026-12-07) plus (inne zbiory portfeli i aktywów — tylko informacja) ✅ · obrót DEX doby ÷ obrót spot giełd scentralizowanych (kroczące 24 h): 0,13 ✅.
 - Salda TARGET krajów strefy euro (z pliku strony; porównanie z panelem „dane urzędowe”): spójność pliku (miesiące rosnące, suma sald = 0) ✅ · zgodność z panelem „dane urzędowe” (27 porównań kraj-miesiąc) ✅.
 - Rejestry MiCA (z pliku strony): spójność pliku (sumy w krajach, usługi, szereg) ✅.
 - BIS: kredyt, obsługa długu, wierzyciele i płynność (z pliku strony): porównanie zmiany r/r kredytu w trzech walutach: zgodne ✅.
 - Indie, wycena indeksów, pozycje w kontraktach i dostawy akcji (z pliku strony): spójność pliku (wycena, pozycje, dostawy, historia) ✅.
 - Hyperliquid (ranking kont, pozycje) i pożyczki DeFi (z pliku strony): spójność pliku (ranking kont Hyperliquid, pozycje, pożyczki DeFi) ✅.
 - DeFi 2, opłaty, ceny stablecoinów, włamania i opcje (z pliku strony; porównanie podaży USDT z plikiem emitentów tylko informacyjnie): niespójności w pliku: opłaty: kategorie razem większe niż suma serwisu ⚠️ · spójność pliku (sumy, sortowanie, serie, lata) ⚠️ · podaż USDT zgodna z plikiem emitentów ✅.
-- Dźwignia krypto 2, nastroje detalu i kredyt marżowy (z pliku strony; porównanie z dzwignia.json tylko informacyjnie): spójność pliku (doby, pasma, wolumeny, pozycje, historia) ✅ · stosunek kont long/short różni się od dzwignia.json (BTC: 1,88 i 1,9) ℹ️.
+- Dźwignia krypto 2, nastroje detalu i kredyt marżowy (z pliku strony; porównanie z dzwignia.json tylko informacyjnie): spójność pliku (doby, pasma, wolumeny, pozycje, historia) ✅ · stosunek kont long/short różni się od dzwignia.json (BTC: 1,78 i 1,82; ETH: 2,71 i 2,74) ℹ️.
 - Fundusze ETF w Europie, dzienne przepływy netto pięciu grup (z pliku strony; wiek części, dzień danych, historia największych funduszy): spójność pliku (zestawienie, największe fundusze, historia, szereg przepływów) ✅ · dzień danych zestawienia 2026-12-07 jest 1 d przed dobą kontroli ✅ · odrzucone skoki liczby jednostek: 0 z 4128 par notowań (0,0%) ✅ · grupy z gotowym szeregiem przepływów: 5 z 5 ✅.
 - Ethereum i warstwa 2, kolejki stakingu, podaż i sieci L2 (z pliku strony; porównanie TVL z drugim źródłem): spójność pliku (kolejki, spalanie, podaż, sieci L2) ✅ · dzień danych sieci L2 2026-12-07 ma 1 d wobec doby odczytu ✅ · TVL sieci L2 zgodny z drugim źródłem (stosunek 0,94) ✅ · największe sieci zgodne z drugim źródłem ✅.
 - Skarbce spółek (BTC, ETH) i wnioski o fundusze krypto w kolejce urzędu (z pliku strony; cena BTC z posiadania spółek wobec pliku cen krypto tylko informacyjnie): spójność pliku (sumy, sortowanie, cena, historia, zrzuty, wnioski) ✅.
@@ -425,11 +427,11 @@
 - Pogoda i klimat: El Niño, susza w USA, Ren, Missisipi, temperatura świata i pas kukurydzy (z pliku strony): spójność pliku (El Niño, susza, Ren, Missisipi, temperatura świata, pas kukurydzy) ✅.
 - USDT na żywo, skarbiec emitenta (z pliku strony; porównanie z raportem emitenta tylko informacyjnie): spójność pliku (saldo, podaż, 30 dób, zdarzenia, historia) ✅ · Ethereum: skarbiec w sieci 2,56 mld, w raporcie emitenta 2,66 mld (z 2026-12-07), różnica −100 mln — ruch po raporcie; podaż w sieci 80,28 mld a „wybite” w raporcie 80,28 mld (+0,000%, bez emisji i umorzeń po raporcie) ℹ️ · Tron: skarbiec w sieci 3,51 mld, w raporcie emitenta 3,41 mld (z 2026-12-07), różnica 100 mln — ruch po raporcie ℹ️.
 - Premie USDT na lokalnych giełdach (z pliku strony; jeden odczyt na dzień roboczy po opublikowaniu kursu referencyjnego): spójność pliku (doby, premie, minuty, koszyk) ✅.
-- Emitenci stablecoinów (z pliku strony; porównania z drugim źródłem tylko informacyjnie): spójność pliku (sieci, kapitał, sumy, zabezpieczenie) ✅ · suma emitentów a podaż z drugiego źródła: różnica dziś +6.40% (norma +6.08%, mediana 30 dni) — odchylenie od mediany 0.33 pkt proc. (progi 2) ✅ · USDC: raport Circle a lista monet: różnica dziś +0.13% (norma -0.12%, mediana 30 dni) — odchylenie od mediany 0.25 pkt proc. (progi 1) ✅ · USDT: zobowiązania w raporcie Tether a lista monet: różnica dziś +0.04% (norma +0.16%, mediana 30 dni) — odchylenie od mediany 0.13 pkt proc. (progi 1) ✅.
+- Emitenci stablecoinów (z pliku strony; porównania z drugim źródłem tylko informacyjnie): spójność pliku (sieci, kapitał, sumy, zabezpieczenie) ✅ · suma emitentów a podaż z drugiego źródła: różnica dziś +6.40% (norma +6.08%, mediana 30 dni) — odchylenie od mediany 0.33 pkt proc. (progi 2) ✅ · USDC: raport Circle a lista monet: różnica dziś +0.09% (norma -0.12%, mediana 30 dni) — odchylenie od mediany 0.21 pkt proc. (progi 1) ✅ · USDT: zobowiązania w raporcie Tether a lista monet: różnica dziś +0.02% (norma +0.16%, mediana 30 dni) — odchylenie od mediany 0.15 pkt proc. (progi 1) ✅.
 - Płynność dolara i euro oraz fundusze hedgingowe (z plików strony; porównanie z panelem „dane urzędowe”): portfel Fed razem: zgodność z panelem „dane urzędowe” (12 wspólnych tygodni) ✅ · aktywa Eurosystemu razem: zgodność z panelem „dane urzędowe” (13 wspólnych tygodni) ✅ · spójność plików (dni rosnące, sumy grup, szczyt, brutto ≥ netto) ✅.
 - Krzywe rentowności (z plików strony; porównanie 10L USA i Niemiec z rynki.json): rentowność 10L USA: zgodność z plikiem rynki (2 wspólne dni) ✅ · rentowność 10L Niemcy: zgodność z plikiem rynki (2 wspólne dni) ✅ · spójność pliku (dni, „miesiąc temu”, liczby, różnice nominalna − realna, wszyscy − AAA) ✅.
 - Inflacja, koniunktura i stopy realne (z plików strony; inflacja USA a CPI-U z pliku usa-makro tylko informacyjnie): inflacja USA 2026-09: 3.74 % (plik inflacja) a 3.7 % (CPI-U z pliku usa-makro) — tylko informacja ✅ · stopa realna policzona dla 36 z 37 banków (reszta: brak inflacji albo starsza niż 3 mies. od stanu stopy) ✅ · spójność plików (miesiące, liczby, Polska w obu miarach zaufania) ✅.
-- Prąd i CO2 (z pliku strony): Polska 2026-12-08: średnia 608.0 zł/MWh, minimum 411.8, maksimum 975.0; kwadransów z ceną ujemną: 0 (dozwolone — tylko informacja) ℹ️ · Polska 2026-12-08: RCE 137.0 €/MWh (orientacyjnie po kursie z ceny CO2 z 2026-12-07) wobec strefy Polska 130.7 €/MWh (cena dnia następnego) — różnica 4.8%; różne miary RDN, średnie arytmetyczne doby; ceny RCE w kwadransach ważone wolumenem sesji ✅ · Polska 2026-12-08: RCE 608.0 zł/MWh wobec indeksu giełdowego 613.4 zł/MWh (inny rynek) — różnica 0.9% ✅ · Miks DE 2026-12-08: odnawialne 48.0% z podziału wobec 48.9% z serii źródła — różnica 0.9 pkt proc. ✅ · Miks PL 2026-12-08: odnawialne 37.5% z podziału wobec 37.5% z serii źródła — różnica 0.0 pkt proc. ✅ · Miks FR 2026-12-08: odnawialne 9.2% z podziału wobec 9.6% z serii źródła — różnica 0.4 pkt proc. ✅ · Przepływy Polski 2026-12-08T04:45:00+00:00: saldo -2096 MW (eksport; tylko informacja) ℹ️ · Wielka Brytania 2026-12-08T07:30Z: emisyjność 243 gCO2/kWh, skala „very high” (tylko informacja) ℹ️.
+- Prąd i CO2 (z pliku strony): Polska 2026-12-08: średnia 608.0 zł/MWh, minimum 411.8, maksimum 975.0; kwadransów z ceną ujemną: 0 (dozwolone — tylko informacja) ℹ️ · Polska 2026-12-08: RCE 137.0 €/MWh (orientacyjnie po kursie z ceny CO2 z 2026-12-07) wobec strefy Polska 130.7 €/MWh (cena dnia następnego) — różnica 4.8%; różne miary RDN, średnie arytmetyczne doby; ceny RCE w kwadransach ważone wolumenem sesji ✅ · Polska 2026-12-08: RCE 608.0 zł/MWh wobec indeksu giełdowego 613.4 zł/MWh (inny rynek) — różnica 0.9% ✅ · Miks DE 2026-12-08: odnawialne 48.1% z podziału wobec 49.1% z serii źródła — różnica 1.0 pkt proc. ✅ · Miks PL 2026-12-08: odnawialne 34.8% z podziału wobec 34.8% z serii źródła — różnica 0.0 pkt proc. ✅ · Miks FR 2026-12-08: odnawialne 16.2% z podziału wobec 16.5% z serii źródła — różnica 0.3 pkt proc. ✅ · Przepływy Polski 2026-12-08T08:15:00+00:00: saldo -493 MW (eksport; tylko informacja) ℹ️ · Wielka Brytania 2026-12-08T11:30Z: emisyjność 220 gCO2/kWh, skala „high” (tylko informacja) ℹ️.
 - Stres i niepewność (CISS, EPU, GPR; z pliku strony; CISS USA a indeks stresu USA tylko informacyjnie): CISS USA a indeks stresu USA (plik stres): korelacja poziomów 0.26 na 259 wspólnych dniach — tylko informacja ℹ️ · spójność pliku (zakresy, skoki dzienne, wykresy, percentyle, komplet obszarów) ✅.
 - Kalendarz (z pliku strony): terminy w następnych 14 dniach: 12 (w tym wagi 3: 2) ✅ · decyzja FOMC: terminarz 2026-12-09 a rynek zakładów 2026-12-09 ✅.
 - Kalendarz 2 (z pliku strony): terminy: FRED 1, GUS 3, BoE 1, BoJ 1 ✅.
@@ -446,24 +448,24 @@
 - Kapitalizacje rynków akcji, USA / siedem krajów Europy / Japonia (z pliku strony): —.
 - Fed: banki komercyjne USA, papiery komercyjne, ankieta dealerów, ankieta kredytowa banków (z pliku strony): banki komercyjne w USA (tygodniowo) 2026-11-25 ✅ · papiery komercyjne 2026-12-02 ✅ · papiery komercyjne stawki 2026-12-03 ✅ · ankieta dealerów (fundusze hedgingowe) 2026-09-24 ✅ · ankieta kredytowa banków 2026-11-02 ✅.
 - Wierzyciele i dłużnicy świata, pozycja inwestycyjna ok. 100 gospodarek (z pliku strony): IIP: kwartał 2026-Q2, 102 krajów ✅.
-- Surowce całą dobę, kontrakty na ropę, gaz, złoto, srebro i miedź (z pliku strony): Surowce 24/7: 6 z 6 kontraktów, najstarszy odczyt sprzed 0.5 h (złoto) ✅.
+- Surowce całą dobę, kontrakty na ropę, gaz, złoto, srebro i miedź (z pliku strony): Surowce 24/7: 6 z 6 kontraktów, najstarszy odczyt sprzed 0.4 h (złoto) ✅.
 - Surowce — raporty miesięczne (podaż ropy, zboża, uran; z plików strony): ropa: wydanie 2026-11-10, szacunki do 2026-10, prognoza od 2026-11; OPEC+ = objęci porozumieniem + pozostali uczestnicy, cały OPEC ≥ objęci ✅ · zboża: raport 2026-11 (nr 677), sezon 2026/27; z poprzednim raportem: 8 z 8 wpisów ℹ️ · uran 2026-11-30: wycena funduszu fizycznego (2026-11-30) 89,79 vs średnia branżowa 89,78 USD/lb (+0,01%) — informacja (inne definicje i chwile wyceny), bez progu ℹ️.
 - Zboża dziennie i koszt transportu (z plików strony): indeks dzienny: skoki dnia ✅ · indeks frachtu: skoki tygodnia ✅ · podindeksy żywności: skoki miesiąca ✅ · ceny w UE: skoki tygodnia ✅ · nawozy w UE: skoki miesiąca ✅ · indeks dzienny: tabela źródła vs seria ✅ · indeks dzienny vs podindeks zbóż w żywności (zmiany miesięczne) ✅ · indeks dzienny vs indeks zbóż świata (zmiany miesięczne) ✅ · azot w UE vs indeks nawozów świata (zmiany miesięczne) ✅ · pszenica w Polsce: ten sam portal w dwóch plikach ✅.
 - Surowce — pozycje funduszy USA, plik tygodniowy vs drugi kanał urzędu (ten sam raport): raport 2026-12-01: 30 rynków × 14 liczb i 350 wcześniejszych wpisów rynków (open interest i netto funduszy zarządzających) — zgodne ✅.
-- Polska (porównanie z plików strony): złoto w Polsce 2026-12-07 (zł/g) vs cena w USD z 2026-12-04 × kurs USD/PLN: -2,33% (próg 3%) ✅ · ceny na stacjach: tydzień 2026-11-30 — obniżony VAT na paliwa (akcyza i opłaty, jakie musiałyby być w cenie benzyny przy VAT 23%: 0,886 zł/l, mniej niż 0,85 × minimalna akcyza UE 1,606 zł/l); strona to opisuje ℹ️.
-- Tokenizowane aktywa (RWA): zmiana 7 dni produktów z listy: własna -3.77% vs źródło -3.51% (różnica 0.26 pkt proc.) ✅; ℹ️ produkty spoza listy z wartością 0 (próg 20) — źródło nie podaje ich wartości od 2026-10-05 (64 dni, stan trwały); bez bieżącej wyceny 4,2% sumy — bez uwagi; bez bieżącej wyceny 4% wartości (1.0 mld USD, liczba produktów 1: 1 bez wartości od 2026-10-05), z bieżącą wyceną 22.2 mld USD ℹ️; skoków sumy ponad 25% w tygodniu: brak ✅.
+- Polska (porównanie z plików strony): złoto w Polsce 2026-12-08 (zł/g) vs cena w USD z 2026-12-04 × kurs USD/PLN: +0,69% (próg 3%) ✅ · ceny na stacjach: tydzień 2026-11-30 — obniżony VAT na paliwa (akcyza i opłaty, jakie musiałyby być w cenie benzyny przy VAT 23%: 0,886 zł/l, mniej niż 0,85 × minimalna akcyza UE 1,606 zł/l); strona to opisuje ℹ️.
+- Tokenizowane aktywa (RWA): zmiana 7 dni produktów z listy: własna -3.70% vs źródło -3.84% (różnica 0.14 pkt proc.) ✅; ℹ️ produkty spoza listy z wartością 0 (próg 20) — źródło nie podaje ich wartości od 2026-10-05 (64 dni, stan trwały); bez bieżącej wyceny 4,2% sumy — bez uwagi; bez bieżącej wyceny 4% wartości (1.0 mld USD, liczba produktów 1: 1 bez wartości od 2026-10-05), z bieżącą wyceną 22.2 mld USD ℹ️; skoków sumy ponad 25% w tygodniu: brak ✅.
 - Tokenizowane aktywa — odczyt własny z łańcucha: podaż 24 h: zmian ponad 50% brak ✅; wartość vs ostatnio znana: w paśmie 1/3–3× ✅; w sumach z odczytu własnego: 7 z 7 produktów, 9.4 mld USD.
-- Tokenizowane aktywa — dane emitentów: w sumach wg emitentów: 13 z 14 produktów, 10.3 mld USD; inny zakres niż ostatnio znana (opisane na stronie): Centrifuge Protocol 692 mln USD vs ostatnio znana 1482 mln (0.47×); Hastra 444 mln USD vs ostatnio znana 593 mln (0.75×); Securitize Tokenized AAA CLO Fund 287 mln USD vs ostatnio znana 104 mln (2.77×); Spiko 3466 mln USD vs ostatnio znana 2625 mln (1.32×) ℹ️; xStocks: reszta listy emitenta poza odczytem (520 tokenów) najwyżej 5.17 mln USD (0.466% wartości) ℹ️; xStocks: pominięte tokeny bez dowodu rezerw u emitenta — 1 token (np. KVUEx), w obiegu łącznie 267.195 — najwyżej 10.3 tys. USD (<0.001% wartości), odczyt 2026-12-08 08:26 UTC ℹ️; bez bieżących danych emitenta (poza sumami): Ondo Global Markets: ValueError: dzienny punkt 2026-11-21 (1364.1 mln USD) różni się od nagłówka strony (1428.9 mln USD) o -4.54% — więcej ni ℹ️; ostatni odczyt niepełny ⚠️.
+- Tokenizowane aktywa — dane emitentów: w sumach wg emitentów: 13 z 14 produktów, 10.3 mld USD; inny zakres niż ostatnio znana (opisane na stronie): Centrifuge Protocol 693 mln USD vs ostatnio znana 1482 mln (0.47×); Hastra 443 mln USD vs ostatnio znana 593 mln (0.75×); Securitize Tokenized AAA CLO Fund 287 mln USD vs ostatnio znana 104 mln (2.77×); Spiko 3469 mln USD vs ostatnio znana 2625 mln (1.32×) ℹ️; Ondo Global Markets: punkt dnia emitenta (2026-11-21) 1364 mln USD vs liczba w nagłówku jego strony 1429 mln (-4.54%) — w sumach punkt dnia (nagłówek bez daty) ℹ️; xStocks: reszta listy emitenta poza odczytem (520 tokenów) najwyżej 5.18 mln USD (0.466% wartości) ℹ️; xStocks: pominięte tokeny bez dowodu rezerw u emitenta — 1 token (np. KVUEx), w obiegu łącznie 267.195 — najwyżej 10.3 tys. USD (<0.001% wartości), odczyt 2026-12-08 11:27 UTC ℹ️; bez bieżących danych emitenta (poza sumami): Ondo Global Markets: stan emitenta za stary albo brak ceny ℹ️.
 
 ## Kontrola zakładek GLOBAL, CRYPTO i TRENDY (przeglądarka bez okna, ekran telefonu 390 px)
 
-- Zakres: przełączanie zakładek, przełączniki i zakresy, rozwijanie bloków, wykresy, błędy JavaScriptu, napisy-błędy, czas pierwszego widoku; potem to samo przy 7 podmienionych plikach danych (kopia strony, żywa strona bez zmian). Kroków: 127; czas: 94,1 s.
+- Zakres: przełączanie zakładek, przełączniki i zakresy, rozwijanie bloków, wykresy, błędy JavaScriptu, napisy-błędy, czas pierwszego widoku; potem to samo przy 7 podmienionych plikach danych (kopia strony, żywa strona bez zmian). Kroków: 122; czas: 112,4 s.
 
 ### GLOBAL
 - ✅ przełączenie zakładki
 - ✅ rysowanie wykresów (159, w 59 panelach)
 - ✅ napisy-błędy (NaN, undefined…)
-- ✅ czas pierwszego widoku (0,9 s)
+- ✅ czas pierwszego widoku (1,3 s)
 - ✅ powrót do zakładki GLOBAL (wykresów 1 z 1)
 - ✅ Przełączniki i zakresy (9): Okres (GLOBAL): 1T, 1M, 1KW, 1R · Kalendarz makro (Okres kalendarza): Dzień, Miesiąc · Widok: Karty / Wykresy: Wykresy · Archiwum własne — świat (Okno czasu): 30 dni, 365 dni
 - ✅ Rozwijane bloki (51): Gdzie warunki sprzyjają wzrostom, a gdzie spa…, Fed: czego spodziewa się rynek zakładów, Krzywe rentowności obligacji rządowych, Jakość danych mapy, Strach i chciwość GLOBALi, Przepływy kapitału USA ↔ świat, Przepływy bankowe między regionami (pomiar kw…, Dokąd płynie kapitał portfelowy, Kto trzyma czyje papiery, Pozycje w kontraktach na euro i inne rynki, Surowce — paliwo gospodarki, USA: energia, gospodarka i przepływ kapitału, Kto kupuje amerykańskie zboże i soję, USA: kredyty hipoteczne, długi gospodarstw, n…, USA: dokąd płyną pieniądze inwestorów — fundu…, Indeksy giełdowe świata, Archiwum własne — świat, Aukcje papierów skarbowych USA: popyt (stosun…, Kanada: kto kupuje i trzyma dług, stopa na je…, Banki USA: kredyty, papiery komercyjne i waru…, Wielkość rynków akcji: USA, Europa, Japonia —…, Szwajcaria: depozyty banków w banku centralny…, Interwencje walutowe i rezerwy banków central…, Brazylia: czego oczekuje rynek, Rynki wschodzące: RPA, Indie, Izrael i przeka…, Stres finansowy USA i nastroje na opcjach, Zmienność rynków, Stres i niepewność, Kalendarz: najbliższe 14 dni, Szacunek na bieżąco vs ostatni odczyt, Oszczędności i fundusze w Europie, Wybrane fundusze ETF w Europie: dokąd płyną p…, Premia terminowa, dolar, stres kredytowy i za…, Płynność USA, Skarb USA: wpływy, dług i wykupy dziennie, Insiderzy spółek USA: zakupy i sprzedaż na ry…, Krótka sprzedaż w Europie: pozycje netto w Wi…, Energia USA: rafinerie, import ropy i pogoda, Ropa świata: kraje i zapasy, Pogoda i klimat: El Niño, susza, rzeki, Surowce całą dobę: ropa, gaz, złoto, srebro i…, Złoto w handlu Wielkiej Brytanii, Chiny, Hongkong i Tajwan: obligacje, indeks i…, Azja i Brazylia: kto kupuje i sprzedaje, Nastroje konsumentów, oczekiwana inflacja i d…, Instytucje i niedostarczone akcje w USA, Waluty świata i koszt pieniądza, Ameryka Łacińska: ile więcej kosztuje dolar p…, Prosto od banków centralnych, rządów i giełd:…, Napływy ETF do krypto, Gdzie płynie kapitał? (przycisk „Widok”)
@@ -473,7 +475,7 @@
 - ✅ rysowanie wykresów (35, w 38 panelach)
 - ✅ napisy-błędy (NaN, undefined…)
 - ✅ czas pierwszego widoku (0,4 s)
-- ✅ Przełączniki i zakresy (30): Okres (CRYPTO): 7D, 30D, 1R · Scena krypto (TOP 10, pełny ekran): Pełny ekran, TOP 10, TOP 100 · Sektory krypto (chipy): Giełdy, BTC, ETH, L1/L2, Stablecoiny, Memecoiny, DeFi, AI, RWA, DePIN, Gaming · Widok: Karty / Wykresy: Wykresy · Archiwum własne — krypto (Okno czasu): 30 dni, 365 dni · Kapitał w krypto: BTC → Stablecoiny +623 ml…, ETH → Stablecoiny +338 ml…, L1/L2 → Stablecoiny +85 m…, Memecoiny → Stablecoiny +…, DeFi → Stablecoiny +10 ml…, BTC → Giełdy −15 987 mln …, ETH → Giełdy −8661 mln US…, L1/L2 → Giełdy −2183 mln …, Memecoiny → Giełdy −337 m…, DeFi → Giełdy −251 mln US…
+- ✅ Przełączniki i zakresy (25): Okres (CRYPTO): 7D, 30D, 1R · Scena krypto (TOP 10, pełny ekran): Pełny ekran, TOP 10, TOP 100 · Sektory krypto (chipy): Giełdy, BTC, Stablecoiny, ETH, L1/L2, AI, DeFi, Memecoiny, RWA, DePIN, Gaming · Widok: Karty / Wykresy: Wykresy · Archiwum własne — krypto (Okno czasu): 30 dni, 365 dni · Kapitał w krypto: Giełdy → BTC +22 058 mln …, Giełdy → Stablecoiny +113…, ETH → BTC +462 mln USD ›, L1/L2 → BTC +303 mln USD ›, Giełdy → AI +299 mln USD ›
 - ✅ Rozwijane bloki (26): Czy bitcoin i ether płyną na giełdy (pomiar), Wieloryby: portfele giełd na Ethereum, Giełdy: salda i przepływy netto, Obrót na giełdach zdecentralizowanych, Kontrakty na łańcuchu, Na które sieci płyną stablecoiny, Emitenci stablecoinów, Rejestry MiCA: kto w Europie ma licencję na k…, Skarbce spółek: krypto w spółkach publicznych…, Tokenizowane aktywa: obligacje, fundusze i zł…, Złoto i surowce a krypto, DeFi: opłaty, stres stablecoinów i włamania, Hyperliquid: największe konta, Aave: pożyczki w DeFi, Kontrakty na Bitcoin i Ether (CME), Dźwignia i pozycje w krypto, Premie cenowe krypto: Korea i USA, Archiwum własne — krypto, Zamknięcia dzienne 10 kryptowalut, Sieć Bitcoin: opłaty, kolejka transakcji i mo…, Ethereum: staking, podaż i sieci warstwy 2, Bitcoin: wycena z łańcucha bloków, Rynki prognoz i uwaga detalu, Rynek krypto: kapitalizacja i udziały, Rynek krypto: kontrakty i DeFi, Widok (przycisk „Widok”)
 
 ### TRENDY
@@ -497,40 +499,35 @@
 - ✅ plik „meta”: plik z datami sprzed 14 dni: bez nowych błędów JavaScriptu i napisów-błędów, zakładki się przełączają; ✅ pasek o nieaktualnych danych serwera
 
 ## Uwagi
-- część automatu „obce_th” nie działa od 21.11.2026, 13:24 (16 dni 20 godz., nieudanych przebiegów z rzędu: 1854) — automat nie naprawił tego sam; jeśli trwa dłużej niż 3 dni: uruchom naprawę (np. Claude) z plikiem kontrola/ostatnia.md albo poproś osobę techniczną (zadanie: „napraw część obce_th”)
-- część automatu „rwa-emitenci” nie działa od 24.11.2026, 17:13 (13 dni 16 godz., nieudanych przebiegów z rzędu: 1483) — automat nie naprawił tego sam; jeśli trwa dłużej niż 3 dni: uruchom naprawę (np. Claude) z plikiem kontrola/ostatnia.md albo poproś osobę techniczną (zadanie: „napraw część rwa-emitenci”)
-- część automatu „swiat-dzien” nie działa od 10.11.2026, 23:07 (27 dni 10 godz., nieudanych przebiegów z rzędu: 3028) — automat nie naprawił tego sam; jeśli trwa dłużej niż 3 dni: uruchom naprawę (np. Claude) z plikiem kontrola/ostatnia.md albo poproś osobę techniczną (zadanie: „napraw część swiat-dzien”)
-- źródła bez odpowiedzi w ostatnim przebiegu: kalendarz2_dane_pl, obce_th, rwa-emitenci, swiat-dzien
-- błąd zbieracza: ThaiBMA: HTTP Error 403: Forbidden
-- błąd zbieracza: Tokenizowane aktywa — dane emitentów: Ondo Global Markets: ValueError: dzienny punkt 2026-11-21 (1364.1 mln USD) różni się od nagłówka strony (1428.9 mln USD) o
-- błąd zbieracza: Kalendarz 2 GUS: GUS: oczekiwano jednego odnośnika kalendarza 2026, jest 0
+- część automatu „obce_th” nie działa od 21.11.2026, 13:24 (17 dni 0 godz., nieudanych przebiegów z rzędu: 1873) — automat nie naprawił tego sam; jeśli trwa dłużej niż 3 dni: uruchom naprawę (np. Claude) z plikiem kontrola/ostatnia.md albo poproś osobę techniczną (zadanie: „napraw część obce_th”)
+- część automatu „swiat-dzien” nie działa od 10.11.2026, 23:07 (27 dni 14 godz., nieudanych przebiegów z rzędu: 3047) — automat nie naprawił tego sam; jeśli trwa dłużej niż 3 dni: uruchom naprawę (np. Claude) z plikiem kontrola/ostatnia.md albo poproś osobę techniczną (zadanie: „napraw część swiat-dzien”)
+- źródła bez odpowiedzi w ostatnim przebiegu: obce_th, premie_fx, swiat-dzien
+- premie.json: części bez odpowiedzi: fx
 - obce.json: części bez odpowiedzi: th
-- kalendarz2.json: części bez odpowiedzi: dane_pl
 - nastroje.json: części bez odpowiedzi: alt
-- surowce: pozycje funduszy — Londyn (stan na wtorek, publ. w piątek): dane z 2026-11-03 — 34 d 8 h temu (próg 14 d 0 h — najwyżej uwaga)
-- surowce: pozycje producentów — ropa Murban, Abu Zabi (stan na wtorek, publ. w piątek): dane z 2026-10-27 — 41 d 8 h temu (próg 14 d 0 h — najwyżej uwaga)
-- Rosja: rezerwy walutowe (miesięcznie): dane z 2025-11 — 372 d 8 h temu (próg 180 d 0 h — najwyżej uwaga; spodziewana zmiana 08.12.2026, 15:43; źródło międzynarodowe publikuje rezerwy Rosji z dużym opóźnieniem (nowy miesiąc zależy od Rosji, nie od zbieracza) — ostatni miesiąc w tabeli międzynarodowej widać w kolumnie daty)
-- nawozy w UE (miesięcznie, publ. ok. 10. dnia): dane z 2026-09 — 68 d 8 h temu (próg 50 d 0 h — najwyżej uwaga; spodziewana publikacja 10.11.2026, 13:00 — zaległa (przerwa u źródła?))
-- TRENDY świat — ostatnia sesja z wynikiem sygnałów: ostatni wynik z 2026-11-09 — 20 d 8 h temu (próg 2 d 0 h — wyniki sygnałów przestały dochodzić (tylko uwaga))
-- TRENDY surowce — ceny 7 funduszy surowcowych (sesja w USA; reguły w cieniu): dane z 2026-11-09 — 20 d 8 h temu (próg 2 d 12 h (godziny robocze) — dane przestały dochodzić: CMDY, COMT, CPER, DBA, DBC, GSG, USO (tylko uwaga))
-- TRENDY nowe grupy — ostatni dzień z wynikiem reguł w cieniu: ostatni wynik z 2026-11-09 — 20 d 8 h temu (próg 2 d 12 h (godziny robocze) — wyniki reguł w cieniu przestały dochodzić (tylko uwaga))
-- TRENDY nowe grupy — fundusze: ostatni dzień z wynikiem reguł w cieniu: ostatni wynik z 2026-11-09 — 20 d 8 h temu (próg 4 d 0 h (godziny robocze) — wyniki tej grupy przestały dochodzić, pozostałe grupy mogą być świeże (tylko uwaga))
-- TRENDY nowe grupy — rynek polski: ostatni dzień z wynikiem reguł w cieniu: ostatni wynik z 2026-11-09 — 20 d 8 h temu (próg 4 d 0 h (godziny robocze) — wyniki tej grupy przestały dochodzić, pozostałe grupy mogą być świeże (tylko uwaga))
-- TRENDY nowe grupy — metale: ostatni dzień z wynikiem reguł w cieniu: ostatni wynik z 2026-11-09 — 20 d 8 h temu (próg 4 d 0 h (godziny robocze) — wyniki tej grupy przestały dochodzić, pozostałe grupy mogą być świeże (tylko uwaga))
-- TRENDY nowe grupy — zboża: ostatni dzień z wynikiem reguł w cieniu: ostatni wynik z 2026-11-06 — 21 d 8 h temu (próg 4 d 0 h (godziny robocze) — wyniki tej grupy przestały dochodzić, pozostałe grupy mogą być świeże (tylko uwaga))
-- TRENDY nowe grupy — ceny 14 funduszy wyników (sesja w USA; reguły w cieniu): ostatni wynik z 2026-11-09 — 20 d 8 h temu (próg 2 d 12 h (godziny robocze) — dane przestały dochodzić: ECH, EIDO, EPHE, EPOL, EWM, EWS, EWW, KWT, QAT, THD, UAE, XLB, XLC, XLRE (tylko uwaga))
-- TRENDY najnowsze źródła — ostatni dzień z wynikiem reguł w cieniu: ostatni wynik z 2026-11-09 — 20 d 8 h temu (próg 2 d 12 h (godziny robocze) — wyniki reguł w cieniu przestały dochodzić (tylko uwaga))
-- Fundusze hedgingowe w USA: aktywa (kwartalnie): dane z 2026-06-30 — 160 d 8 h temu (dzień danych starszy niż 150 dni — źródło spóźnia się z publikacją albo plik przestał się odświeżać; najwyżej uwaga)
+- ETF krypto (SoSoValue, dziennie): dane z 2026-12-04 – 2026-12-07 — 36 h 32 min temu (próg 36 h 00 min (godziny robocze))
+- surowce: złoto dziennie (LBMA PM wyliczona): dane z 2026-12-04 — 36 h 32 min temu (próg 36 h 00 min (godziny robocze) — najwyżej uwaga)
+- surowce: pozycje funduszy — Londyn (stan na wtorek, publ. w piątek): dane z 2026-11-03 — 34 d 12 h temu (próg 14 d 0 h — najwyżej uwaga)
+- surowce: pozycje producentów — ropa Murban, Abu Zabi (stan na wtorek, publ. w piątek): dane z 2026-10-27 — 41 d 12 h temu (próg 14 d 0 h — najwyżej uwaga)
+- surowce: złoto w funduszach (tony; po sesji w USA): dane z 2026-12-04 — 36 h 32 min temu (próg 36 h 00 min (godziny robocze) — najwyżej uwaga; spodziewana publikacja 09.12.2026, 02:00)
+- Rosja: rezerwy walutowe (miesięcznie): dane z 2025-11 — 372 d 12 h temu (próg 180 d 0 h — najwyżej uwaga; spodziewana zmiana 08.12.2026, 15:43; źródło międzynarodowe publikuje rezerwy Rosji z dużym opóźnieniem (nowy miesiąc zależy od Rosji, nie od zbieracza) — ostatni miesiąc w tabeli międzynarodowej widać w kolumnie daty)
+- nawozy w UE (miesięcznie, publ. ok. 10. dnia): dane z 2026-09 — 68 d 12 h temu (próg 50 d 0 h — najwyżej uwaga; spodziewana publikacja 10.11.2026, 13:00 — zaległa (przerwa u źródła?))
+- TRENDY świat — ostatnia sesja z wynikiem sygnałów: ostatni wynik z 2026-11-09 — 20 d 12 h temu (próg 2 d 0 h — wyniki sygnałów przestały dochodzić (tylko uwaga))
+- TRENDY surowce — ceny 7 funduszy surowcowych (sesja w USA; reguły w cieniu): dane z 2026-11-09 — 20 d 12 h temu (próg 2 d 12 h (godziny robocze) — dane przestały dochodzić: CMDY, COMT, CPER, DBA, DBC, GSG, USO (tylko uwaga))
+- TRENDY nowe grupy — ostatni dzień z wynikiem reguł w cieniu: ostatni wynik z 2026-11-09 — 20 d 12 h temu (próg 2 d 12 h (godziny robocze) — wyniki reguł w cieniu przestały dochodzić (tylko uwaga))
+- TRENDY nowe grupy — fundusze: ostatni dzień z wynikiem reguł w cieniu: ostatni wynik z 2026-11-09 — 20 d 12 h temu (próg 4 d 0 h (godziny robocze) — wyniki tej grupy przestały dochodzić, pozostałe grupy mogą być świeże (tylko uwaga))
+- TRENDY nowe grupy — rynek polski: ostatni dzień z wynikiem reguł w cieniu: ostatni wynik z 2026-11-09 — 20 d 12 h temu (próg 4 d 0 h (godziny robocze) — wyniki tej grupy przestały dochodzić, pozostałe grupy mogą być świeże (tylko uwaga))
+- TRENDY nowe grupy — metale: ostatni dzień z wynikiem reguł w cieniu: ostatni wynik z 2026-11-09 — 20 d 12 h temu (próg 4 d 0 h (godziny robocze) — wyniki tej grupy przestały dochodzić, pozostałe grupy mogą być świeże (tylko uwaga))
+- TRENDY nowe grupy — zboża: ostatni dzień z wynikiem reguł w cieniu: ostatni wynik z 2026-11-06 — 21 d 12 h temu (próg 4 d 0 h (godziny robocze) — wyniki tej grupy przestały dochodzić, pozostałe grupy mogą być świeże (tylko uwaga))
+- TRENDY nowe grupy — ceny 14 funduszy wyników (sesja w USA; reguły w cieniu): ostatni wynik z 2026-11-09 — 20 d 12 h temu (próg 2 d 12 h (godziny robocze) — dane przestały dochodzić: ECH, EIDO, EPHE, EPOL, EWM, EWS, EWW, KWT, QAT, THD, UAE, XLB, XLC, XLRE (tylko uwaga))
+- TRENDY najnowsze źródła — ostatni dzień z wynikiem reguł w cieniu: ostatni wynik z 2026-11-09 — 20 d 12 h temu (próg 2 d 12 h (godziny robocze) — wyniki reguł w cieniu przestały dochodzić (tylko uwaga))
+- Fundusze hedgingowe w USA: aktywa (kwartalnie): dane z 2026-06-30 — 160 d 12 h temu (dzień danych starszy niż 150 dni — źródło spóźnia się z publikacją albo plik przestał się odświeżać; najwyżej uwaga)
 - DeFi 2 (defi2.json): opłaty: kategorie razem większe niż suma serwisu
-- Europa fundusze: oszczędności gospodarstw domowych (rytm publikacji): dane z 2026-Q2 — 160 d 8 h temu (ostatni kwartał 2026-Q2 — od jego końca minęło 160 d 8 h (publikacja ok. 3,5 miesiąca po kwartale; kolejny kwartał po ok. 105 dniach, próg 150 dni))
+- Europa fundusze: oszczędności gospodarstw domowych (rytm publikacji): dane z 2026-Q2 — 160 d 12 h temu (ostatni kwartał 2026-Q2 — od jego końca minęło 160 d 12 h (publikacja ok. 3,5 miesiąca po kwartale; kolejny kwartał po ok. 105 dniach, próg 150 dni))
 - eksport zbóż USA: 1 nazw krajów bez kodu w sumach (OTHER PACIFIC ISLANDS, NEC) — dopisać do tabeli krajów
-- Kapitalizacje: USA (pobranie): dane z 2026-11-10T01:38:37+00:00 — 28 d 7 h temu (pobranie starsze niż 4 d 0 h — dane mogą być nieaktualne; najwyżej uwaga)
-- Kapitalizacje: USA (rytm danych): dane z 2026-11-09 — 28 d 8 h temu (dane starsze niż 5 dób (próg z testu wstecznego) — źródło mogło stanąć; najwyżej uwaga)
-- zgodność kapitalizacji: brak odczytu (HTTP Error 429: Too Many Requests)
-- zgodność cen BTC/ETH: brak odczytu (HTTP Error 429: Too Many Requests)
+- Kapitalizacje: USA (pobranie): dane z 2026-11-10T01:38:37+00:00 — 28 d 10 h temu (pobranie starsze niż 4 d 0 h — dane mogą być nieaktualne; najwyżej uwaga)
+- Kapitalizacje: USA (rytm danych): dane z 2026-11-09 — 28 d 12 h temu (dane starsze niż 5 dób (próg z testu wstecznego) — źródło mogło stanąć; najwyżej uwaga)
 - ETF IBIT: przepływ na stronie ≠ wyliczenie z pliku emitenta (próg max 0.5 mln USD / 2%) — 2026-12-04: +408.7 mln USD (+77.4%)
 - Rosja: iloraz importu Rosji z UE do eksportu UE do Rosji 1,14 poza pasmem 1,20–6,00 (2026-08) — najwyżej uwaga
-- tokenizowane aktywa (dane emitentów): ostatni odczyt niepełny — Ondo Global Markets: ValueError: dzienny punkt 2026-11-21 (1364.1 mln USD) różni się od nagłówka strony (1428.9 mln USD) o -4.54% — więcej niż 2% — bez wartości (poprzednie odczyty z ich stanem; tylko uwaga)
-- zbieracz zgłasza błędy w 5 kolejnych dniach kontroli (ThaiBMA: HTTP Error 403: Forbidden; Tokenizowane aktywa — dane emitentów: Ondo Global Markets: ValueError: dzienny punkt 2026-11-21 (1364.1 mln USD) różni się od nagłówka strony (1428.9 mln USD) o) — strona i publikacja działają; jeśli trwa dłużej niż 3 dni: uruchom naprawę (np. Claude) z plikiem kontrola/ostatnia.md albo poproś osobę techniczną
 
 Kontrola wykonana przez GitHub Actions (plik `narzedzia/kontrola.py`), bez kluczy, tylko odczyt.
