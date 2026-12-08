@@ -8896,7 +8896,7 @@ def wd_parse_tiingo(j, od, do):
     return out
 
 
-def _wd_alt_px(wd, syms, want, today_ny, mins, iso, lack):
+def _wd_alt_px(wd, syms, want, today_ny, mins, iso, lack, dni=None):
     """v520: ceny dnia z drogi zapasowej (patrz komentarz wyżej) → (got, err) w kształcie _wd_fetch_px; got puste = nic nowego. Dni do pobrania: kolejne
     sesje po wd['cal'][-1] do `want` (dziś — dopiero od WD_ALT_M), najwyżej WD_ALT_DNI; gdy kalendarz aktualny, a część funduszy nie ma ceny
     ostatniej sesji (`lack`) — ten jeden dzień. Stan w wd['alt']: src, at (ostatnie nowe dane), okat (ostatnia odpowiedź bez błędu), err, wait, ti."""
@@ -8907,7 +8907,7 @@ def _wd_alt_px(wd, syms, want, today_ny, mins, iso, lack):
         return {}, {}
     lim = want if (want != today_ny or mins >= WD_ALT_M) else _wd_prev_session(today_ny)
     days, d = [], last
-    while len(days) < WD_ALT_DNI:
+    while len(days) < (dni or WD_ALT_DNI):
         d = _tdw_next(d)
         if d > lim:
             break
@@ -12066,7 +12066,20 @@ NGC_V = 1
 NGC_SEED_DNI = 420                      # dni kalendarzowych serii wstępnej (≈ 290 sesji — z zapasem na udział sesji wzrostowych w 250 sesjach przed parą)
 NGC_T = 60                              # s — cały budowniczy (zapytania: 14 funduszy równolegle, limit zapytania WD_TIMEOUT)
 NGC_KEEP = 520                          # sesji w pliku (≈ 2 lata)
+NGC_ALT_DNI = 2                         # v521: dni sesji drogi zapasowej na przebieg (plik świat dziennie bierze 3 — razem 5 zapytań Massive na minutę)
 NGC_SRC = 'ceny: otwarcie i zamknięcie sesji w USA (jak plik świat dziennie) dodatkowych funduszy linii reguł w cieniu'
+
+
+def _ngc_alt(out, lack, cal, today_ny, mins, iso):
+    """v521: ceny dnia funduszy `lack` (bez wiersza sesji cal[-1]) z drogi zapasowej v520 → (got, err) jak _wd_fetch_px. Dni do pobrania: sesje po
+    najstarszym ostatnim wierszu tych funduszy, najwyżej NGC_ALT_DNI na przebieg; stan (wait, src, err) w out['alt']."""
+    fr = [out['px'][t]['d'][-1][0] for t in lack if out['px'][t].get('d')]
+    cs = [c for c in cal if fr and c <= min(fr)]
+    if not cs:
+        return {}, {}
+    got, err = _wd_alt_px({'cal': cs, 'alt': out.setdefault('alt', {})}, list(lack), cal[-1], today_ny, mins, iso, [], NGC_ALT_DNI)
+    got.pop('SPY', None)                                   # sonda kalendarza — fundusz spoza listy 14
+    return got, err
 
 
 def _ngc_build(prev, saved):
@@ -12076,7 +12089,7 @@ def _ngc_build(prev, saved):
     now = _now_utc(); iso = _wd_iso(); ny = _wd_ny(now)
     prev = prev if isinstance(prev, dict) and prev.get('v') == NGC_V and isinstance(prev.get('px'), dict) else {}
     cp = lambda k: json.loads(json.dumps(prev.get(k) or {}))  # noqa: E731
-    out = {'at': NOW, 'v': NGC_V, 'src': NGC_SRC, 'px': cp('px'), 'rv': {}, 'rvd': cp('rvd'), 'try': prev.get('try'), 'bledy': {}}
+    out = {'at': NOW, 'v': NGC_V, 'src': NGC_SRC, 'px': cp('px'), 'rv': {}, 'rvd': cp('rvd'), 'try': prev.get('try'), 'alt': cp('alt'), 'bledy': {}}
     wd0 = (saved or {}).get('swiat-dzien') if isinstance(saved, dict) else None
     cal = [c for c in (wd0.get('cal') or []) if isinstance(c, str) and _d(c)] if isinstance(wd0, dict) and wd0.get('ready') is True else []
     if not cal:
@@ -12091,7 +12104,13 @@ def _ngc_build(prev, saved):
     try:
         lack = [t for t in WD_NG_PX if out['px'][t].get('seed') and not any(r[0] == cal[-1] for r in out['px'][t]['d'][-3:])
                 and cal[-1] not in (out['px'][t].get('miss') or [])]
-        if lack and _wd_nq_ok(wd0, iso) and (not out['try'] or out['try'][:19] <= _wd_plus(iso, -WD_RETRY_M)[:19]):
+        if lack and (wd0.get('nq') or {}).get('fails'):   # v521: Nasdaq niedostępny (HTTP 403 centrów danych) — ceny z drogi zapasowej, bez pytania Nasdaq
+            got, err = _ngc_alt(out, lack, cal, today_ny, ny.hour * 60 + ny.minute, iso)
+            _wd_merge_px(wd, got, _wd_iso(), True)
+            lack = [t for t in lack if not any(r[0] == cal[-1] for r in out['px'][t]['d'][-3:])]
+            if err and not got:
+                out['bledy']['px'] = _wd_esum(err)
+        elif lack and _wd_nq_ok(wd0, iso) and (not out['try'] or out['try'][:19] <= _wd_plus(iso, -WD_RETRY_M)[:19]):
             a = (_d(today_ny) - datetime.timedelta(days=20)).isoformat()
             got, err = _wd_fetch_px(lack, a, today_ny, 15, now); out['try'] = iso
             _wd_merge_px(wd, got, iso, True)

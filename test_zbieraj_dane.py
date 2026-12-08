@@ -85277,3 +85277,92 @@ class SwiatDzienZapasV520(unittest.TestCase):
         self.assertLess(8 * zd.WD_TI_MAX, 0.7 * lim['ti'])
         self.assertLess(zd.WD_ALT_DNI * 1440 / zd.WD_ALT_CZEKAJ_M * 5, 0.7 * lim['ms'])
         self.assertLessEqual(60 / zd.WD_ALT_ODSTEP, 5, 'odstęp między zapytaniami mieści się w limicie 5 na minutę')
+
+
+class NgCenyZapasV521(unittest.TestCase):
+    """v521 (08.12.2026): ceny 14 funduszy reguł w cieniu (ng-ceny) z drogi zapasowej, gdy Nasdaq odpowiada HTTP 403. Nagrania odpowiedzi Massive
+    i Tiingo, bez sieci, czas przypięty, klucze testowe; Nasdaq nie jest pytany."""
+    UTC = datetime.timezone.utc
+
+    def setUp(self):
+        self.env = mock.patch.dict(os.environ, {'MASSIVE_KEY': 'klucz-massive-testowy', 'TIINGO_KEY': 'klucz-tiingo-testowy'})
+        self.env.start(); self.addCleanup(self.env.stop)
+        self.sl = mock.patch.object(zd.time, 'sleep'); self.sleeps = self.sl.start(); self.addCleanup(self.sl.stop)
+
+    def t(self, s):
+        return datetime.datetime.fromisoformat(s).replace(tzinfo=self.UTC)
+
+    def sesje(self, a, b):
+        out, d = [], a
+        while d <= b:
+            out.append(d); d = zd._tdw_next(d)
+        return out
+
+    def stan(self, nq_fails=96):
+        cal = self.sesje('2026-09-01', '2026-12-07')
+        old = [d for d in cal if d <= '2026-11-09']
+        wd0 = {'ready': True, 'cal': cal, 'nq': {'fails': nq_fails, 'next': '2027-01-01T00:00:00Z', 'since': '2026-11-10T22:08:05Z'}}
+        prev = {'at': '2026-11-10T00:00:00+00:00', 'v': zd.NGC_V, 'src': 'x', 'rv': {}, 'rvd': {}, 'try': '2026-11-10T02:04:55Z', 'bledy': {},
+                'px': {t: {'d': [[d, 100.0, 100.5, '2026-11-10T02:04:55Z'] for d in old], 'miss': [], 'seed': True} for t in zd.WD_NG_PX}}
+        return prev, {'swiat-dzien': wd0}, cal
+
+    def gj(self, blad=None, calls=None):
+        calls = [] if calls is None else calls
+
+        def f(url, timeout):
+            calls.append(url)
+            if 'api.nasdaq.com' in url:
+                raise AssertionError('Nasdaq nie jest pytany przy blokadzie')
+            if 'api.massive.com' in url:
+                dd = url.split('/stocks/')[1].split('?')[0]
+                if blad:
+                    raise urllib.error.HTTPError(url, blad, 'x', {}, None)
+                o = 200 + int(dd[8:10])
+                return {'status': 'OK', 'resultsCount': 3, 'results': [{'T': t, 'o': o, 'c': o + 0.5} for t in list(zd.WD_NG_PX) + ['SPY', 'ZZZZ']]}
+            if 'api.tiingo.com' in url:
+                return [{'date': d + 'T00:00:00.000Z', 'open': 300.0 + int(d[8:10]), 'close': 300.5 + int(d[8:10])}
+                        for d in self.sesje('2026-11-09', '2026-12-07')]
+            raise AssertionError('nieznany adres ' + url)
+        return calls, f
+
+    def run_ng(self, now, prev, saved, gj):
+        with mock.patch.object(zd, '_now_utc', lambda: now), mock.patch.object(zd, '_wd_get_json', gj):
+            return zd.build_ng_ceny(prev, saved)
+
+    def test_zaleglosc_nadrabiana_po_2_dni_bez_pytania_nasdaq(self):
+        prev, saved, cal = self.stan(); now = self.t('2026-12-08T10:00:00')
+        exp = self.sesje('2026-11-10', '2026-12-07')
+        calls, gj = self.gj()
+        o = self.run_ng(now, prev, saved, gj)
+        self.assertEqual([c.split('/stocks/')[1][:10] for c in calls], exp[:2])
+        self.assertEqual(o['px']['EPOL']['d'][-1], [exp[1], 200 + int(exp[1][8:10]), 200.5 + int(exp[1][8:10]), '2026-12-08T10:00:00Z'])
+        self.assertEqual((sorted(o['px']), o['alt']['src'], o['bledy']), (sorted(zd.WD_NG_PX), 'massive', {}), 'bez SPY w pliku')
+        biegi = 0
+        while any(o['px'][t]['d'][-1][0] < '2026-12-07' for t in zd.WD_NG_PX) and biegi < 15:
+            biegi += 1; now += datetime.timedelta(minutes=10); calls.clear()
+            o = self.run_ng(now, o, saved, gj)
+            self.assertLessEqual(len(calls), 2)
+        self.assertEqual((len(exp), biegi), (19, 9), '19 sesji po 2 dni na przebieg')
+        self.assertEqual([r[0] for r in o['px']['XLC']['d'][-19:]], exp)
+        calls.clear(); self.run_ng(now + datetime.timedelta(minutes=10), o, saved, gj)
+        self.assertEqual(calls, [], 'plik aktualny — bez zapytań')
+
+    def test_blad_massive_przechodzi_na_tiingo_a_brak_kluczy_to_cisza(self):
+        prev, saved, cal = self.stan(); now = self.t('2026-12-08T10:00:00')
+        calls, gj = self.gj(blad=500)
+        o = self.run_ng(now, prev, saved, gj)
+        self.assertTrue(any('api.tiingo.com' in c for c in calls))
+        self.assertEqual((o['alt']['src'], o['px']['EWW']['d'][-1][0]), ('tiingo', '2026-12-07'))
+        with mock.patch.dict(os.environ, {'MASSIVE_KEY': '', 'TIINGO_KEY': ''}):
+            calls2, gj2 = self.gj()
+            o2 = self.run_ng(now, prev, saved, gj2)
+        self.assertEqual((calls2, o2['px']['EWW']['d'][-1][0]), ([], '2026-11-09'), 'bez kluczy nic nie robi i nie pyta Nasdaq')
+
+    def test_nasdaq_sprawny_stara_droga_bez_zmian(self):
+        prev, saved, cal = self.stan(nq_fails=0)
+        saved['swiat-dzien']['nq']['next'] = None
+        calls, gj = self.gj()
+        with mock.patch.object(zd, '_wd_fetch_px', return_value=({}, {})) as fp:
+            o = self.run_ng(self.t('2026-12-08T10:00:00'), prev, saved, gj)
+        self.assertTrue(fp.called)
+        self.assertEqual(calls, [], 'zapas nie rusza, gdy Nasdaq działa')
