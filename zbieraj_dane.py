@@ -29631,6 +29631,10 @@ def _sz_vint(h):
         # NY Fed CSV: nagłówki wydań to pierwsze dni miesięcy, w systemie dat Excela 1900.
         d = datetime.date(1899, 12, 30) + datetime.timedelta(days=int(s))
         return d.strftime('%Y-%m') if 2000 <= d.year <= 2099 and d.day == 1 else None
+    m = re.fullmatch(r'(\d{1,2})/(\d{1,2})/(\d{4})', s)   # v516: nagłówki wydań (od 12.2026) to daty „12/1/2026”; tylko pierwszy dzień miesiąca 2000–2099
+    if m:
+        mo, dd, yy = int(m.group(1)), int(m.group(2)), int(m.group(3))
+        return f'{yy}-{mo:02d}' if dd == 1 and 1 <= mo <= 12 and 2000 <= yy <= 2099 else None
     m = re.match(r'^([A-Za-z]{3})-(\d{2})$', s)
     if not m or m.group(1).lower() not in SZ_MIES_EN:
         return None
@@ -29639,10 +29643,11 @@ def _sz_vint(h):
 
 def _sz_mies(s):
     """Koniec miesiąca danych '30-Sep-2026' → '2026-09'; inaczej None."""
-    m = re.match(r'^\s*(\d{1,2})-([A-Za-z]{3})-(\d{4})\s*$', str(s or ''))
+    m = re.match(r'^\s*(\d{1,2})-([A-Za-z]{3})-(\d{4}|\d{2})\s*$', str(s or ''))   # v516: od 12.2026 rok dwucyfrowy („30-Nov-26”)
     if not m or m.group(2).lower() not in SZ_MIES_EN:
         return None
-    return f'{m.group(3)}-{SZ_MIES_EN.index(m.group(2).lower()) + 1:02d}'
+    rok = m.group(3) if len(m.group(3)) == 4 else ('19' if int(m.group(3)) >= 70 else '20') + m.group(3)
+    return f'{rok}-{SZ_MIES_EN.index(m.group(2).lower()) + 1:02d}'
 
 
 def parse_gscpi(text):

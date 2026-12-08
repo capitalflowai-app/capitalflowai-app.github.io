@@ -84933,3 +84933,40 @@ class TestV515GusNazwaPliku(unittest.TestCase):
         with mock.patch.object(zd, 'kal2_http', side_effect=lambda u: b'<html>pusto</html>' if u == zd.KAL2_GUS_STRONA else b'x'):
             with self.assertRaisesRegex(ValueError, 'kalendarza 2026, jest 0'):
                 zd.kal2_czesc('dane_pl', od, do, None)
+
+
+class TestV516GscpiNaglowkiDat(unittest.TestCase):
+    """v516 (08.12.2026): plik CSV NY Fed (odczyt 08.12.2026): nagłówki wydań „12/1/2026” (dawniej numery dat Excela), wiersze z rokiem dwucyfrowym
+    („30-Nov-26”); stary odczyt dawał „brak kolumn wydań” od 04.12 (wydanie grudniowe). Nagranie: skrócony układ pliku z 08.12.2026."""
+    CSV = ('Date,9/1/2025,11/1/2025,11/1/2026,12/1/2026\n'
+           '30-Sep-97,-0.49,-0.41,-0.30,-0.25\n'
+           '31-Aug-26,1.20,1.22,1.27,1.30\n'
+           '30-Sep-26,#N/A,#N/A,1.36,1.34\n'
+           '31-Oct-26,#N/A,#N/A,1.26,1.24\n'
+           '30-Nov-26,#N/A,#N/A,#N/A,1.078670907\n')
+
+    def test_naglowki_dat_i_rok_dwucyfrowy(self):
+        wyd, M = zd.parse_gscpi(self.CSV)
+        self.assertEqual(wyd, '2026-12', 'najnowsze wydanie = kolumna 12/1/2026')
+        self.assertEqual(M['1997-09'], -0.25)
+        self.assertEqual((M['2026-10'], M['2026-11']), (1.24, 1.08))
+        self.assertEqual(max(M), '2026-11')
+        self.assertEqual(zd.parse_gscpi(self.CSV.encode('utf-8-sig')), (wyd, M))
+
+    def test_daty_wydan_tylko_pierwszy_dzien_miesiaca_i_zakres(self):
+        for h, ocz in (('12/1/2026', '2026-12'), ('1/1/2022', '2022-01'), ('10/01/2026', '2026-10'), ('12/2/2026', None), ('13/1/2026', None),
+                       ('0/1/2026', None), ('12/1/1999', None), ('12/1/2100', None), ('12/1/26', None), ('2026-12-01', None), ('12/1/2026x', None)):
+            with self.subTest(h=h):
+                self.assertEqual(zd._sz_vint(h), ocz)
+        for h, ocz in (('Oct-26', '2026-10'), ('46327', '2026-11')):
+            self.assertEqual(zd._sz_vint(h), ocz, 'dawne układy nagłówków bez zmian')
+
+    def test_rok_dwucyfrowy_w_wierszach_i_stary_zapis(self):
+        for s, ocz in (('30-Sep-97', '1997-09'), ('31-Dec-69', '2069-12'), ('31-Dec-70', '1970-12'), ('30-Nov-26', '2026-11'), ('30-Sep-2026', '2026-09'),
+                       ('30-Sep-202', None), ('30-Foo-26', None), ('', None), (None, None), ('30-Sep-2', None)):
+            with self.subTest(s=s):
+                self.assertEqual(zd._sz_mies(s), ocz)
+
+    def test_dawny_uklad_bez_zmian(self):
+        text = 'Date,46296,46327\n30-Sep-2026,1.28,1.30\n31-Oct-2026,1.26,#N/A\n'
+        self.assertEqual(zd.parse_gscpi(text), ('2026-11', {'2026-09': 1.3}))
