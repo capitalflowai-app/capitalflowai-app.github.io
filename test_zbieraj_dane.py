@@ -70033,7 +70033,7 @@ class KapitalizacjeV420(unittest.TestCase):
 
     def _build(self, siec=None, prev=None, now=_V420_ISO):
         s = siec or _V420Siec()
-        with mock.patch.object(zd, 'get_bytes_maks', s), mock.patch.object(zd, 'NOW', now):
+        with mock.patch.object(zd, 'get_bytes_maks', s), mock.patch.object(zd, 'NOW', now), mock.patch.dict(zd.KAP_BUDOWA, {'us': lambda pk, now_, fxc: zd.kap_us(pk, now_)}):   # v524: mechanika budowy na nagraniach starej drogi USA
             return zd.build_kapitalizacje(prev), s
 
     # ---------------------------------------------------------------- us
@@ -70341,11 +70341,11 @@ class KapitalizacjeV420(unittest.TestCase):
 
     # ---------------------------------------------------------------- wpięcie i zasady
     def test_zrodla_bez_nowego_zrodla_i_wpiecie_w_main(self):
-        self.assertEqual(zd.ZRODLA_META['kap_us'], 'nasdaq'); self.assertEqual(zd.ZRODLA_META['kap_eu'], ('eurostat', 'ecb')); self.assertEqual(zd.ZRODLA_META['kap_jp'], ('jpx', 'ecb'))
-        self.assertEqual(zd.zrodla_meta({'kap_us': True, 'kap_eu': True, 'kap_jp': True}), {'n': 4, 'ok': 4}, 'giełda Nasdaq, Eurostat, giełda w Tokio, EBC')
+        self.assertEqual(zd.ZRODLA_META['kap_us'], ('sec', 'massive')); self.assertEqual(zd.ZRODLA_META['kap_eu'], ('eurostat', 'ecb')); self.assertEqual(zd.ZRODLA_META['kap_jp'], ('jpx', 'ecb'))
+        self.assertEqual(zd.zrodla_meta({'kap_us': True, 'kap_eu': True, 'kap_jp': True}), {'n': 5, 'ok': 5}, 'urząd SEC, dostawca cen, Eurostat, giełda w Tokio, EBC')
         przed = zd.zrodla_meta({'swiat-dzien': True, 'ue': True, 'jpx': True, 'kursy': True})
         po = zd.zrodla_meta({'swiat-dzien': True, 'ue': True, 'jpx': True, 'kursy': True, 'kap_us': True, 'kap_eu': True, 'kap_jp': True})
-        self.assertEqual(przed, po, 'wszystkie źródła (giełda Nasdaq, Eurostat, giełda w Tokio, EBC) były już liczone — liczba źródeł bez zmian')
+        self.assertEqual(po['n'], przed['n'] + 2, 'v524: urząd SEC i dostawca cen (w pełnym przebiegu już liczeni przez insiderów i ETF)')
         self.assertEqual(zd.KAP_PARTS, ('us', 'eu', 'jp'))
         with open(zd.__file__, encoding='utf-8') as f:
             s = f.read()
@@ -70370,7 +70370,7 @@ class KapitalizacjeV420(unittest.TestCase):
 def _v420_plik():
     """Plik kapitalizacje.json zbudowany przez zbieracz na nagraniach z 18.10.2026 (zaślepka sieci, zegar przypięty)."""
     with mock.patch.object(zd, 'get_bytes_maks', _V420Siec()), mock.patch.object(zd, 'NOW', _V420_ISO), mock.patch.object(zd.time, 'sleep', lambda s: None), \
-            mock.patch.object(zd, 'META', {'errors': [], 'notes': [], 'ok': {}}):
+            mock.patch.object(zd, 'META', {'errors': [], 'notes': [], 'ok': {}}), mock.patch.dict(zd.KAP_BUDOWA, {'us': lambda pk, now_, fxc: zd.kap_us(pk, now_)}):
         return json.loads(json.dumps(zd.build_kapitalizacje(None)))
 
 
@@ -86049,19 +86049,19 @@ class KapSecV524(unittest.TestCase):
         tick += [[5000, 'Alpha Inc', 'ALPHA', 'Nasdaq'], [5000, 'Alpha Inc', 'ALPHB', 'Nasdaq'], [5001, 'Berk Hathaway', 'BRK-B', 'NYSE'], [5002, 'SPDR Gold Trust', 'GLD', 'NYSE'],
                  [5003, 'Cichy Corp', 'CICHY', 'NYSE'], [5004, 'Bez Corp', 'BEZ', 'NYSE'], [5005, 'Bitcoin Trust ETF', 'BTCX', 'NYSE'], [5006, 'ProShares Trust II', 'UVXY', 'NYSE']]
         for c in (5000, 5001, 5002, 5003, 5004, 5005, 5006):
-            akc[c] = (1e9, '2026-09-30', 'wa' if c == 5000 else 'dei')
+            akc[c] = (5e8 if c == 5003 else 1e9, '2026-09-30', 'wa' if c == 5000 else 'dei')
         c1.update({'ALPHA': (200.0, 1e5), 'ALPHB': (50.0, 9e6), 'BRK.B': (400.0, 1e6), 'GLD': (300.0, 1e6), 'BTCX': (30.0, 1e6), 'UVXY': (20.0, 1e6)}); c0.update({'ALPHA': (190.0, 1e5), 'CICHY': (7.0, 10), 'BRK.B': (390.0, 1e6)})
         o = zd.kap_sec_licz(tick, akc, c1, c0, '2026-12-07')
         self.assertEqual((o['n'], o['bez_ceny'], o['n_wyl'], o['n_wa']), (2103, 1, 3, 1), 'Alpha, Berk, Cichy; Bez bez ceny; GLD/BTCX/UVXY odsiane po nazwie')
         self.assertEqual(o['top'][:2], [['BRK.B', 400.0], ['ALPHB', 50.0]], 'ALPHB ma większy obrót niż ALPHA — jego cena (50 × 1 mld = 50 mld); Berkshire 400 mld')
-        self.assertAlmostEqual(o['mld'], 21000 + 400 + 50 + 7, delta=0.1)
+        self.assertAlmostEqual(o['mld'], 21000 + 400 + 50 + 3.5, delta=0.1)
         # zmiana dnia tylko ze spółek z obiema cenami; Cichy ma tylko cenę zapasową (bez udziału w zmianie)
         # za mało spółek / suma poza zakresem / jedna spółka ponad 30 %
         t2, a2, p1, p0 = _v524_firmy(100)
         with self.assertRaises(ValueError):
             zd.kap_sec_licz(t2, a2, p1, p0, '2026-12-07')
         t3, a3, q1, q0 = _v524_firmy(2100)
-        a3[1000] = (9e10, '2026-09-30', 'dei')
+        a3[1000] = (9e10, '2026-09-30', 'dei'); q1['T0'] = (100.0, 1e9)   # v524: obrót zgodny z kapitalizacją (inaczej odrzucona)
         with self.assertRaises(ValueError) as e:
             zd.kap_sec_licz(t3, a3, q1, q0, '2026-12-07')
         self.assertIn('30 %', str(e.exception))
@@ -86166,3 +86166,25 @@ class KapSecV524(unittest.TestCase):
             with self.assertRaises(RuntimeError) as e:
                 zd.kap_us_sec(pk, czas)
             self.assertIn('MASSIVE_KEY', str(e.exception))
+
+
+class KapSecWpiecieV524(unittest.TestCase):
+    def test_zapas_tylko_do_25_razy(self):
+        a = zd.kap_sec_akcje([{1: (101.8e6, '2026-11-02'), 2: (100.0, '2026-11-02')}], [{1: (183e9, '2026-09-30'), 2: (1000.0, '2026-09-30'), 3: (285e9, '2026-09-30')}])
+        self.assertEqual(a[1][2], 'dei', 'zapas 1800 × okładki = błąd jednostek w sprawozdaniu — zostaje okładka')
+        self.assertEqual(a[2][2], 'wa', 'zapas 10 × okładki = druga klasa akcji'); self.assertEqual(a[3][2], 'wa')
+
+    def test_obrot_odrzuca_wielkie_kapitalizacje_bez_obrotu(self):
+        tick, akc, c1, c0 = _v524_firmy()
+        tick += [[7000, 'Blad Inc', 'BLAD', 'NYSE'], [7001, 'Duza Inc', 'DUZA', 'NYSE'], [7002, 'Mala Inc', 'MALA', 'NYSE']]
+        akc[7000] = (14e9, '2026-09-30', 'wa'); akc[7001] = (1e9, '2026-09-30', 'dei'); akc[7002] = (1e9, '2026-09-30', 'wa')
+        c1.update({'BLAD': (100.0, 1e4), 'DUZA': (100.0, 1e6), 'MALA': (1.0, 10)}); c0.update({'BLAD': (100.0, 1e4)})
+        o = zd.kap_sec_licz(tick, akc, c1, c0, '2026-12-07')
+        self.assertEqual((o['n'], o['n_odrz']), (2102, 1), 'BLAD: 1400 mld przy obrocie 1 mln = odrzucona; DUZA przy obrocie 100 mln zostaje; MALA (1 mld) poniżej progu 5 mld zostaje')
+        self.assertAlmostEqual(o['mld'], 21000 + 100 + 1, delta=0.1)
+
+    def test_wpiecie_w_budowe_i_zrodla(self):
+        czas = datetime.datetime(2026, 12, 8, 3, 0, tzinfo=datetime.timezone.utc)
+        with mock.patch.object(zd, 'kap_us_sec', return_value={'mld': 1.0}) as m, mock.patch.object(zd, 'kap_us', side_effect=AssertionError('stara droga')):
+            self.assertEqual(zd.KAP_BUDOWA['us'](None, czas, {}), {'mld': 1.0}); m.assert_called_once_with(None, czas)
+        self.assertEqual(zd.ZRODLA_META['kap_us'], ('sec', 'massive'))

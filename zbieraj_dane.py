@@ -48700,9 +48700,9 @@ KAP_H = {'us': 130, 'jp': 30}   # wierszy historii (sesje; miesiące)
 KAP_SEKTORY = {'Technology': 'tech', 'Health Care': 'zdr', 'Finance': 'fin', 'Consumer Discretionary': 'kons', 'Consumer Staples': 'baz', 'Industrials': 'przem',
                'Energy': 'ener', 'Utilities': 'kom', 'Real Estate': 'nier', 'Telecommunications': 'tele', 'Basic Materials': 'mat'}   # reszta (puste, „Miscellaneous”) = 'inne'
 KAP_NIE_AKCJE = re.compile(r'\b(notes?|debentures?|warrants?|rights?|units?|preferred|depositary|subordinated|senior|bonds?|due \d{4})\b|%', re.I)
-KAP_SRC = ('CapitalFlowAI — kapitalizacje rynków akcji: USA (suma po odsianiu duplikatów klas akcji, sektory, zmiana dnia), siedem krajów Europy (rachunki kwartalne), Japonia (koniec miesiąca); '
+KAP_SRC = ('CapitalFlowAI — kapitalizacje rynków akcji: USA (liczba akcji z ostatniego sprawozdania spółki × zamknięcie dnia sesji, zmiana dnia), siedem krajów Europy (rachunki kwartalne), Japonia (koniec miesiąca); '
            'publiczne dane giełd i urzędów, dzień danych przy każdej części')
-ZRODLA_META.update({'kap_us': 'nasdaq', 'kap_eu': ('eurostat', 'ecb'), 'kap_jp': ('jpx', 'ecb')})   # v420: wszystkie źródła były już liczone (giełda Nasdaq w ZRODLA_META swiat-dzien) — liczba źródeł bez zmian
+ZRODLA_META.update({'kap_us': ('sec', 'massive'), 'kap_eu': ('eurostat', 'ecb'), 'kap_jp': ('jpx', 'ecb')})   # v420: wszystkie źródła były już liczone (giełda Nasdaq w ZRODLA_META swiat-dzien) — liczba źródeł bez zmian
 _KAP_T0 = [None]
 
 
@@ -49012,7 +49012,7 @@ def kap_jp(pk, now, fxc):
 
 
 # ---------------------------------------------------------------- budowa pliku ----------------------------------------------------------------
-KAP_BUDOWA = {'us': lambda pk, now, fxc: kap_us(pk, now), 'eu': kap_eu, 'jp': kap_jp}
+KAP_BUDOWA = {'us': lambda pk, now, fxc: kap_us_sec(pk, now), 'eu': kap_eu, 'jp': kap_jp}   # v524: USA z danych urzędowych i notowań dnia (giełda odmawia GitHubowi od 09.11.2026; kap_us zostaje nieużywana)
 
 
 def kap_wymagana(k, pk, pok, pat, now):
@@ -49086,6 +49086,9 @@ KAP_SEC_KW = 5                  # kwartałów okładek do przeglądu (od ostatni
 KAP_SEC_WA_KW = 3               # kwartałów zapasu (średnia ważona akcji) + ostatni rok kalendarzowy
 KAP_SEC_DNI = 460               # dni — najstarsze dopuszczone dane o liczbie akcji (≈ 15 miesięcy) względem dnia sesji
 KAP_SEC_WA_ROZNICA = 1.5        # zapas > okładka × tyle = okładka obejmuje jedną klasę akcji
+KAP_SEC_WA_MAX = 25.0           # zapas > okładka × tyle = błąd jednostek w sprawozdaniu (08.12: 183 mld akcji przy okładce 102 mln) — zostaje okładka
+KAP_US_SEC_OBROT = 5000.0       # spółka z kapitalizacją > KAP_US_SEC_OBROT_OD i > tyle × obrót dnia (cena × wolumen) = błąd liczby akcji, odrzucona (n_odrz)
+KAP_US_SEC_OBROT_OD = 5e9       # USD
 KAP_SEC_MAXB = {'ramka': 4000000, 'tickery': 1500000}   # B (zmierzone 08.12.2026: 0,56–0,8 MB / 0,18 MB)
 KAP_MS_MAXB = 14000000          # B — notowania całego rynku z jednego dnia (ok. 1,5–2 MB)
 KAP_MS_TIMEOUT = 40             # s
@@ -49147,7 +49150,7 @@ def kap_sec_akcje(okladki, zapasy):
     out = {}
     for cik in set(dei) | set(wa):
         d, w = dei.get(cik), wa.get(cik)
-        if d and w and w[0] > d[0] * KAP_SEC_WA_ROZNICA:
+        if d and w and d[0] * KAP_SEC_WA_ROZNICA < w[0] <= d[0] * KAP_SEC_WA_MAX:
             out[cik] = (w[0], w[1], 'wa')
         elif d:
             out[cik] = (d[0], d[1], 'dei')
@@ -49209,7 +49212,7 @@ def kap_sec_licz(tickery, akcje, c1, c0, asof):
             else:
                 continue
             kand.setdefault(cik, []).append((p * v, w, p, z))
-    wier, bez = [], 0
+    wier, bez, odrz = [], 0, 0
     for cik in {c for c, *_ in tickery if c in akcje and c not in wyl}:
         k = kand.get(cik)
         if not k:
@@ -49219,6 +49222,9 @@ def kap_sec_licz(tickery, akcje, c1, c0, asof):
         sh, _e, zr = akcje[cik]
         cap = sh * p
         if not (1e6 <= cap <= 2e13):
+            continue
+        if cap > KAP_US_SEC_OBROT_OD and cap > KAP_US_SEC_OBROT * obrot:
+            odrz += 1
             continue
         cap0 = sh * c0[sym][0] if sym in c0 else None
         wier.append((cap, sym, cap0 if z else None, zr))
@@ -49242,7 +49248,7 @@ def kap_sec_licz(tickery, akcje, c1, c0, asof):
             raise ValueError(f'kapitalizacja USA z danych urzędowych: zmiana dnia {zm} % nieprawdopodobna')
     return {'n': len(wier), 'mld': round(razem, 1), 'zm': zm, 'top': [[s, round(c / 1e9, 1)] for c, s, _p, _z in wg[:5]],
             'top10': round(sum(w[0] for w in wg[:10]) / 1e9 / razem * 100, 1), 'sek': [], 'met': 'sec',
-            'n_dei': sum(1 for w in wier if w[3] == 'dei'), 'n_wa': sum(1 for w in wier if w[3] == 'wa'), 'bez_ceny': bez, 'n_wyl': len(wyl)}
+            'n_dei': sum(1 for w in wier if w[3] == 'dei'), 'n_wa': sum(1 for w in wier if w[3] == 'wa'), 'bez_ceny': bez, 'n_wyl': len(wyl), 'n_odrz': odrz}
 
 
 def _kap_sec_pobierz(url, ua, maks):
