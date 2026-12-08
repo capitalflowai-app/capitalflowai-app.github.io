@@ -29441,8 +29441,8 @@ test('v396 (F11Z10): przepływy Polski z sąsiadami — słupki ze znakiem (impo
   assert.deepEqual(b.rows.map(r => sp(r.vt)), ['+1895 MW', '−866 MW', '−426 MW', '+485 MW', '+204 MW', '−314 MW', '+978 MW']);
   assert.ok(b.rows[0].l.includes('[f:de]') && b.rows[0].l.includes('Niemcy') && b.rows[3].l.includes('Szwecja') && b.rows[5].l.includes('Ukraina') && b.rows[6].l.includes('<b>Razem (saldo)</b>'));
   assert.equal(sp(b.rows[0].tip), 'Niemcy: import 1895 MW · średnio w ciągu 24 godzin +1486 MW'); assert.equal(sp(b.rows[1].tip), 'Czechy: eksport 866 MW · średnio w ciągu 24 godzin −1199 MW');
-  assert.ok(text.includes(`W ostatnim pomiarze (${K.api.suHM(P.ts)}) Polska importowała netto 978 MW. Największy import: Niemcy (1895 MW). Największy eksport: Czechy (866 MW).`), text);
-  assert.ok(text.includes(`Pomiar z ${K.api.suHM(P.ts)}. Źródło publikuje przepływy z opóźnieniem kilku godzin, a ostatnie kwadranse uzupełnia zerami — takich punktów nie pokazujemy. · wiek(2026-10-17)`));
+  assert.ok(new RegExp(`W ostatnim pomiarze \\(${K.api.suHM(P.ts)}(, [^)]+)?\\) Polska importowała netto 978 MW\\. Największy import: Niemcy \\(1895 MW\\)\\. Największy eksport: Czechy \\(866 MW\\)\\.`).test(text), text);   // v512: godzina z wiekiem — szczegóły w teście v512
+  assert.ok(text.includes(`Pomiar z ${K.api.suHM(P.ts)} (`) && /Przepływy przez granice docierają później niż dane o produkcji prądu\./.test(text), 'przypis: godzina pomiaru, wiek i wyjaśnienie różnicy względem produkcji');   // v512
   assert.ok(text.includes('Przepływy prądu między Polską a sąsiadami · megawaty (MW); plus = Polska importuje, minus = eksportuje'));
   // łącze bez liczby: „—”, saldo nieznane (nie suma częściowa), zdanie bez salda
   const F1 = prd396.clone(PRAD396); F1.przeplywy.now[2] = null; const A = pm('pl', {file: F1}), a = A.bars.find(x => /przepływy prądu/.test(x.op.aria));
@@ -38094,4 +38094,38 @@ test('GLOBAL po wejściu wybiera DZIŚ i zachowuje ręczny okres bez danych', ()
   assert.equal(run.gst.period,'1T','kliknięcie przed pierwszym odczytem zapisuje wybór bez wyjątku');
   run.gPeriodButtons();
   assert.equal(selected(),'1T','odczyt danych zachowuje wybrany tydzień');
+});
+
+
+test('v512 (PRAD_PF_WIEK): przepływy prądu przez granice Polski — wiek pomiaru wprost w zdaniu i w przypisie (minuty, godziny, dni), pl i en, bez opisu wewnętrznej metody', () => {
+  const P = PRAD396.przeplywy, hm = pm().K.api.suHM(P.ts);
+  // 12:30 UTC tego dnia, pomiar 06:15 UTC: sprzed 6 godzin
+  let r = pm('pl'), T = r.text;
+  assert.ok(T.includes(`W ostatnim pomiarze (${hm}, sprzed 6 godz.) Polska importowała netto 978 MW.`), T);
+  assert.ok(T.includes(`Pomiar z ${hm} (sprzed 6 godz.). Przepływy przez granice docierają później niż dane o produkcji prądu.`), T);
+  assert.ok(!/dane z dzisiaj|wiek\(/.test(T.slice(T.indexOf('Pomiar z'), T.indexOf('Pomiar z') + 140)), 'wiek godzinowy zastępuje „dane z dzisiaj”');
+  // angielski
+  T = pm('en').text;
+  assert.ok(T.includes(`In the latest reading (${pm('en').K.api.suHM(P.ts)}, 6 h ago) Poland imported 978 MW net.`), T);
+  assert.ok(/Reading from .+ \(6 h ago\)\. Cross-border flows arrive later than generation data\./.test(T), T);
+  // granice: minuty do godziny, potem godziny, od dwóch dób wiek w dniach z dnia danych
+  const tx = (now, L) => pm(L || 'pl', {now}).text;
+  assert.ok(tx('2026-10-17T06:40:00Z').includes('(sprzed 25 min)'), 'poniżej godziny: minuty');
+  assert.ok(tx('2026-10-17T06:15:20Z').includes('(sprzed 1 min)') && tx('2026-10-17T07:14:00Z').includes('(sprzed 59 min)') && tx('2026-10-17T07:15:00Z').includes('(sprzed 1 godz.)'), 'minimum 1 min, 59 min, od 60 min godziny');
+  assert.ok(tx('2026-10-17T06:15:00Z').includes('(sprzed 1 min)') && tx('2026-10-17T06:15:00Z').includes('sprzed 1 min)'), 'pomiar z tej samej minuty: 1 min, nie 0');
+  const pf = x => x.slice(x.indexOf('W ostatnim pomiarze'), x.indexOf('Przepływy przez granice') + 60);   // tylko zdanie i przypis przepływów (inne noty panelu mają własny wiek)
+  assert.ok(pf(tx('2026-10-19T04:00:00Z')).includes('(sprzed 45 godz.)') && !pf(tx('2026-10-19T04:00:00Z')).includes('wiek('), 'do dwóch dób — godziny');
+  assert.ok(tx('2026-10-20T12:00:00Z').includes('(wiek(2026-10-17))'), 'od dwóch dób — wiek w dniach z dnia danych (jak inne kafle)');
+  assert.ok(tx('2026-10-17T05:00:00Z').includes('(wiek(2026-10-17))'), 'zegar przed pomiarem (przyszłość) — wiek w dniach, nie ujemne godziny');
+  assert.ok(!/sprzed -|\bNaN\b|undefined/.test(pf(tx('2026-10-17T05:00:00Z')) + pf(tx('2026-10-20T12:00:00Z'))), 'bez NaN i ujemnych wieków');
+  // bez opisu wewnętrznej metody i bez nazw dostawców
+  for (const L of ['pl', 'en']) {
+    const x = pm(L).text.slice(pm(L).text.indexOf(L === 'pl' ? 'Pomiar z' : 'Reading from'));
+    assert.ok(!/zer(ami|o)|zeros|pad|kwadrans|quarter|ENTSO|energy-charts|PSE/i.test(x.slice(0, 160)), L + ': przypis bez metody: ' + x.slice(0, 160));
+  }
+  // dwa języki mają te same klucze i symbole zastępcze
+  const tp = v96src.tFor('pl'), te = v96src.tFor('en');
+  assert.equal(tp('prd512.age.h', {n: 9}), 'sprzed 9 godz.'); assert.equal(te('prd512.age.h', {n: 9}), '9 h ago');
+  assert.equal(tp('prd512.age.m', {n: 5}), 'sprzed 5 min'); assert.equal(te('prd512.age.m', {n: 5}), '5 min ago');
+  assert.ok(/\{a\}/.test(tp('prd396.pf.stan')) && /\{a\}/.test(te('prd396.pf.stan')) && /\{h\}/.test(tp('prd396.pf.stan')) && /\{h\}/.test(te('prd396.pf.stan')));
 });

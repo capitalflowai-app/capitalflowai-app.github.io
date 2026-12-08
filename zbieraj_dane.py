@@ -38489,7 +38489,7 @@ def _prad_due_co2(z, prev, now):
     return not (isinstance(prev, dict) and prev.get('d')) or at >= PRAD_CO2_ODSW_MIN
 
 
-def _prad_wybierz_strefe(prev_str, st, now, tylko_pilne=False):
+def _prad_wybierz_strefe(prev_str, st, now, tylko_pilne=False, tylko_brak_dzis=False):
     """Strefa do odpytania w tym przebiegu albo None: najpierw bez dzisiejszej doby, potem bez jutrzejszej (po godzinie publikacji), potem najstarsza stan ≥ PRAD_STR_ODSW_MIN min;
     wewnątrz grupy najdawniej próbowana. Co najwyżej jedna na przebieg i nie w czasie wstrzymania."""
     h = _aw_t(st['hold']) if isinstance(st.get('hold'), str) else None
@@ -38516,6 +38516,8 @@ def _prad_wybierz_strefe(prev_str, st, now, tylko_pilne=False):
         elif at >= (PRAD_STR_PILNE_MIN if tylko_pilne else PRAD_STR_ODSW_MIN):   # v396: gdy zadanie rozszerzenia czeka na jedyne zapytanie przebiegu, odświeżanie stref tylko pilne
             kl = 2
         else:
+            continue
+        if tylko_brak_dzis and kl > 0:   # v512: zaległe przepływy czekają na jedyne zapytanie przebiegu — strefa zwykła (jutro, odświeżenie) ustępuje, strefa bez dzisiejszej doby nie
             continue
         kand.append((kl, -min(tr, 1e9), PRAD_STREFY.index(z), z))
     return min(kand)[3] if kand else None
@@ -38595,7 +38597,7 @@ def _prad_pobierz_co2(ctx):
 def _prad_pobierz_str(ctx):
     now = ctx['now']
     prev = ctx['prev'].get('str') if isinstance(ctx['prev'].get('str'), dict) else {}
-    z = _prad_wybierz_strefe(prev, ctx['st'], now, ctx.get('str_pilne', False))
+    z = _prad_wybierz_strefe(prev, ctx['st'], now, ctx.get('str_pilne', False), ctx.get('str_tylko_dzis', False))
     if z is None:
         return None
     ctx['ec_uzyty'] = True   # v396: jedyne zapytanie do interfejsu danych o energii w tym przebiegu
@@ -38660,6 +38662,7 @@ PRAD_MX_SUMA = (500.0, 250000.0)       # wiarygodna suma produkcji kraju w punkc
 PRAD_PF_NAZWY = {'Germany': 'DE', 'Czech Republic': 'CZ', 'Slovakia': 'SK', 'Sweden': 'SE', 'Lithuania': 'LT', 'Ukraine': 'UA'}
 PRAD_PF_KRAJE = ('DE', 'CZ', 'SK', 'SE', 'LT', 'UA')
 PRAD_PF_ZERA_MAX = 6                   # kwadranse: krótszy ciąg zer na końcu serii = brak publikacji, nie pomiar
+PRAD_PF_BEZ_OGONA = ('SE',)            # v512: łącze stałoprądowe bywa wyłączone (w danych z 19–20.10 do 4 zer pod rząd, 14 zer w dobie) — jego zera na końcu serii nie odcinają punktu pozostałych łączy
 PRAD_PF_GW = 10.0                      # wiarygodny moduł przepływu jednego łącza (GW)
 PRAD_PF_OKNO = 96                      # kwadranse średniej i serii salda (24 h)
 PRAD_PF_MIN_OKNO = 90                  # średnia 24 h tylko z co najmniej tylu punktów
@@ -38669,6 +38672,7 @@ PRAD_UK_CI_MAX = 1000
 PRAD_RZ_JOBS = ('pf', 'mx:DE', 'mx:PL', 'mx:FR')
 PRAD_RZ_CZESC = {'pf': 'przeplywy', 'mx': 'miks'}
 PRAD_RZ_ODSW_MIN = {'pf': 60, 'mx': 120}
+PRAD_PF_PILNE_MIN = 150                # v512: przepływy z danymi starszymi niż tyle minut wyprzedzają zwykłe odświeżanie stref (ale nie strefę bez dzisiejszej doby)
 PRAD_UK_ODSW_MIN = 25
 PRAD_STR_PILNE_MIN = 300               # strefa cenowa nieodświeżana tak długo ma pierwszeństwo przed zadaniem rozszerzenia (próg kontroli: 6 h)
 PRAD_BUDZET_DODATEK_S = 40
@@ -38787,7 +38791,7 @@ def parse_prad_przeplywy(j):
         while r < len(v) and (v[-1 - r] is None or v[-1 - r] == 0.0):
             r += 1
         return r
-    cut = max([r for r in (ogon(S[k]) for k in K) if r <= PRAD_PF_ZERA_MAX] or [0])
+    cut = max([r for r in (ogon(S[k]) for k in K if k not in PRAD_PF_BEZ_OGONA) if r <= PRAD_PF_ZERA_MAX] or [0])   # v512: łącza, które często bywają prawdziwie zerowe, nie decydują o odcięciu
     L = len(T) - 1 - cut
     while L >= 0 and any(S[k][L] is None for k in K):
         L -= 1
@@ -38878,7 +38882,7 @@ def _prad_rz_wybierz(prev, st, now):
         if at == float('inf'):
             kl = 0
         elif at >= PRAD_RZ_ODSW_MIN[job.split(':')[0]]:
-            kl = 1
+            kl = 0 if job == 'pf' and at >= PRAD_PF_PILNE_MIN else 1   # v512: zaległe przepływy przed zadaniami miksu
         else:
             continue
         kand.append((kl, -min(tr, 1e9), i, job))
@@ -38991,6 +38995,7 @@ def build_prad(prev=None, now=None, fetch=None, budzet_s=None, run_t0=None, rozs
     czesci = PRAD_PARTS + (PRAD_ROZSZ if rozsz else ())
     ctx['rz_job'] = _prad_rz_wybierz(prev, st, now) if rozsz else None
     ctx['str_pilne'] = ctx['rz_job'] is not None   # zadanie rozszerzenia ma pierwszeństwo przed zwykłym odświeżaniem stref
+    ctx['str_tylko_dzis'] = ctx['rz_job'] == 'pf' and PRAD_PF_PILNE_MIN <= _prad_rz_wiek(prev, 'pf', now) < float('inf')   # v512: pobrane już kiedyś, ale zaległe
     proby, zle, pominiete = {p: 0 for p in czesci}, {}, []
     for p in czesci:
         z = st.setdefault('cz', {}).setdefault(p, {})
@@ -38999,7 +39004,7 @@ def build_prad(prev=None, now=None, fetch=None, budzet_s=None, run_t0=None, rozs
         elif p == 'co2':
             due = _prad_due_co2(z, prev.get('co2'), now)
         elif p == 'str':
-            due = _prad_wybierz_strefe(prev.get('str'), st, now, ctx['str_pilne']) is not None
+            due = _prad_wybierz_strefe(prev.get('str'), st, now, ctx['str_pilne'], ctx['str_tylko_dzis']) is not None
         elif p == 'uk':
             due = _prad_due_uk(z, prev.get('uk'), now)
         else:   # miks, przeplywy: zadanie wybrane na początku przebiegu, o ile strefa nie zajęła jedynego zapytania

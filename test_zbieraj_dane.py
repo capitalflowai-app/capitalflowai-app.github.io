@@ -85427,3 +85427,94 @@ class TestV511Gpw959Erste(unittest.TestCase):
             self.assertIs(zd.plr_cz_przeklasyfikuj(zly), zly)
         inny_h = dict(st, h={'2026-09': [1.0, 2.0, 3.0]})
         self.assertEqual(zd.plr_cz_przeklasyfikuj(inny_h)['h'], {'2026-09': [1.0, 2.0, 3.0]}, 'historia, która nie zgadza się z g, zostaje')
+
+
+class PradV512(unittest.TestCase):
+    """v512 (20.10.2026): przepływy prądu przez granice Polski — zera na końcu serii Szwecji (łącze stałoprądowe bywa prawdziwie wyłączone: w danych z 19–20.10
+    do czterech kwadransów zer pod rząd, 14 zer w dobie) nie odcinają punktu „teraz” pozostałych łączy. Zera pozostałych łączy na końcu (brak publikacji) odcinają jak dotąd."""
+    F = PR396_FIX
+    U = PradV396.U
+    DNI = PradV396.DNI
+    cb, pp, uk, serwer, t, setUp = PradV396.cb, PradV396.pp, PradV396.uk, PradV396.serwer, PradV396.t, PradV396.setUp
+    sk = staticmethod(PradV396.sk)
+    etyk = staticmethod(PradV396.etyk)
+
+    def test_zera_szwecji_na_koncu_nie_cofaja_punktu(self):
+        base, _ = zd.parse_prad_przeplywy(self.cb())
+        self.assertEqual(base['ts'], '2026-10-17T06:15:00+00:00', 'nagranie: dwa ostatnie kwadranse z zerami wypełniającymi w kilku łączach')
+        e, _ = zd.parse_prad_przeplywy(self.cb(lambda j: self.sk(j, 'Sweden').__setitem__(slice(-4, None), [0.0] * 4)))
+        self.assertEqual(e['ts'], base['ts'], 'cztery zera Szwecji na końcu nie cofają punktu (wcześniej cofały o 2 kwadranse)')
+        self.assertEqual(e['now'][3], 0.0, 'Szwecja = prawdziwe zero, nie brak')
+        self.assertEqual([x for i, x in enumerate(e['now']) if i != 3], [x for i, x in enumerate(base['now']) if i != 3], 'pozostałe łącza bez zmian')
+        self.assertEqual(e['net']['v'][-1], round(sum(e['now']), 1), 'saldo = suma łączy w tym samym punkcie')
+        # sześć zer Szwecji (próg) i zera pozostałych łączy: o odcięciu decydują pozostałe (tu Niemcy, trzy kwadranse)
+        e2, _ = zd.parse_prad_przeplywy(self.cb(lambda j: (self.sk(j, 'Sweden').__setitem__(slice(-6, None), [0.0] * 6), self.sk(j, 'Germany').__setitem__(slice(-3, None), [0.0] * 3))))
+        self.assertEqual(e2['ts'], '2026-10-17T06:00:00+00:00', 'trzy zera Niemiec = ogon trzech kwadransów (nagranie ma już dwa), Szwecja nie liczy się do odcięcia')
+        self.assertEqual(e2['now'][0], round(self.sk(self.cb(), 'Germany')[-4] * 1000, 1))
+        # inne łącza (Litwa, Ukraina) dalej decydują: cztery zera Litwy na końcu cofają punkt do kwadransa przed nimi
+        e3, _ = zd.parse_prad_przeplywy(self.cb(lambda j: self.sk(j, 'Lithuania').__setitem__(slice(-4, None), [0.0] * 4)))
+        self.assertEqual(e3['ts'], '2026-10-17T05:45:00+00:00', 'zera Litwy na końcu to brak publikacji — jak dotąd')
+        # kontrola: stała lista i brak zmian progu
+        self.assertEqual(zd.PRAD_PF_BEZ_OGONA, ('SE',)); self.assertEqual(zd.PRAD_PF_ZERA_MAX, 6)
+
+    def test_zalegle_przeplywy_wyprzedzaja_zwykle_odswiezanie_stref(self):
+        """20.10.2026: przepływy pobrane o 07:09 UTC, kolejna próba po 12:35 — jedno zapytanie na przebieg zajmowały strefy (15 stref co 5 h) i trzy zadania miksu.
+        Teraz przepływy z danymi starszymi niż 150 min wyprzedzają strefę, która tylko czeka na odświeżenie albo na jutrzejszą dobę; strefa bez dzisiejszej doby nadal ma pierwszeństwo."""
+        f, log = self.serwer(); o = None
+        for i in range(60):   # dziesięć godzin co 10 min: wszystkie części są pobrane
+            o = json.loads(json.dumps(zd.build_prad(o, now=self.t(0, 0) + datetime.timedelta(minutes=10 * i), fetch=f, rozsz=True)))
+        now = self.t(12, 30)
+        mn = lambda m: (now - datetime.timedelta(minutes=m)).isoformat()
+        self.assertIsInstance(o.get('przeplywy'), dict)
+        for z, e in o['str']['z'].items():
+            e['at'] = mn(30); e['d'] = {'2026-10-17': [1.0, 1.0, 1.0, 96], '2026-10-18': [1.0, 1.0, 1.0, 96]}
+        o['st']['try'] = {z: mn(60) for z in zd.PRAD_STREFY}
+        for c in o['miks']['k'].values():
+            c['at'] = mn(10)
+        o['st'].pop('hold', None)
+
+        def krok(oo, pf_min, uzupelnij=None):
+            oo = json.loads(json.dumps(oo))
+            oo['st']['rz'] = {'try': {'mx:DE': mn(10), 'mx:PL': mn(10), 'mx:FR': mn(10)}}   # zadania miksu świeże i niedawno próbowane
+            if pf_min is None:
+                oo.pop('przeplywy', None)
+            else:
+                oo['przeplywy']['at'] = mn(pf_min); oo['st']['rz']['try']['pf'] = mn(pf_min)
+            if uzupelnij:
+                uzupelnij(oo)
+            n0 = len(log); zd.build_prad(oo, now=now, fetch=f, rozsz=True)
+            return [self.etyk(u) for u in log[n0:] if 'energy-charts' in u]
+        stara = lambda oo: oo['str']['z']['AT'].__setitem__('at', mn(301))               # strefa nieodświeżana 301 min (pilna wg dotychczasowej reguły)
+        bez_jutra = lambda oo: oo['str']['z']['FR']['d'].pop('2026-10-18')                # strefa bez jutrzejszej doby po godzinie publikacji
+        bez_dzis = lambda oo: oo['str']['z']['FR']['d'].pop('2026-10-17')                 # strefa bez dzisiejszej doby
+        self.assertEqual(krok(o, 200, stara), ['cb'], 'przepływy sprzed 200 min wyprzedzają strefę stojącą tylko na odświeżeniu')
+        self.assertEqual(krok(o, 200, bez_jutra), ['cb'], '… i strefę bez jutrzejszej doby')
+        self.assertEqual(krok(o, 200, bez_dzis), ['price:FR'], 'strefa bez dzisiejszej doby ma pierwszeństwo także przed zaległymi przepływami')
+        self.assertEqual(krok(o, 100, stara), ['price:AT'], 'przepływy sprzed 100 min (poniżej progu 150): bez zmian — pilna strefa pierwsza')
+        self.assertEqual(krok(o, 149, stara), ['price:AT']); self.assertEqual(krok(o, 150, stara), ['cb'], 'próg 150 min')
+        self.assertEqual(krok(o, None, stara), ['price:AT'], 'przepływy jeszcze nigdy nie pobrane: bez zmian (pilna strefa pierwsza)')
+        self.assertEqual(krok(o, 200), ['cb'], 'bez stref do zrobienia — przepływy jak dotąd')
+        # zaległe przepływy wyprzedzają też zaległy miks (przy równym wieku — najdawniej próbowane było pierwsze)
+        def miks_stary(oo):
+            oo['st']['rz']['try'] = {'mx:DE': mn(400), 'mx:PL': mn(400), 'mx:FR': mn(400), 'pf': mn(200)}
+            for c in oo['miks']['k'].values():
+                c['at'] = mn(400)
+        self.assertEqual(krok(o, 200, miks_stary), ['cb'], 'zaległe przepływy przed zadaniami miksu')
+        # przy 15 strefach pilnych co 10 min przepływy dostają zapytanie najpóźniej po 150 min + jeden przebieg (a nie po kilku godzinach)
+        oo, maks = json.loads(json.dumps(o)), 0
+        for z, e in oo['str']['z'].items():
+            e['at'] = mn(400)
+        oo['st']['try'] = {z: mn(400) for z in zd.PRAD_STREFY}; oo['st']['rz'] = {'try': {'mx:DE': mn(10), 'mx:PL': mn(10), 'mx:FR': mn(10), 'pf': mn(60)}}
+        oo['przeplywy']['at'] = mn(60)
+        ost, odst = None, []
+        for i in range(30):
+            t_ = now + datetime.timedelta(minutes=10 * i); n0 = len(log)
+            oo = json.loads(json.dumps(zd.build_prad(oo, now=t_, fetch=f, rozsz=True)))
+            e_ = [self.etyk(u) for u in log[n0:] if 'energy-charts' in u]
+            for c in oo['miks']['k'].values():   # miks bez ruchu w tym teście
+                c['at'] = (t_ - datetime.timedelta(minutes=10)).isoformat()
+            if 'cb' in e_:
+                if ost is not None:
+                    odst.append(i - ost)
+                ost = i
+        self.assertTrue(odst and max(odst) * 10 <= 150 + 30, 'odstępy między pobraniami przepływów (w przebiegach co 10 min): %s' % odst)
