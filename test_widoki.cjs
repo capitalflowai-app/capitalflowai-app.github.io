@@ -38296,3 +38296,20 @@ test('v522c: grupa „Inne wyspy Pacyfiku” (kod OP) w eksporcie zbóż USA —
   assert.equal(D.pl['ux392.c.OP'], 'Inne wyspy Pacyfiku'); assert.equal(D.en['ux392.c.OP'], 'Other Pacific Islands');
   assert.ok(html.includes("const UXP_GRP=['ZZ','BX','WA','LW','FW','AN','OP'],"), 'grupa bez flagi');
 });
+
+
+test('v523: etykieta statusu danych z meta.json (dsLabel) — PL i EN, nieznany status i brak pola = nic, bez nazw dostawców', () => {
+  const a = html.indexOf('const DS_KEYS={'), b = html.indexOf('function etfMetaLine(){', a);
+  assert.ok(a > 0 && b > a);
+  const dsLabel = new Function('t', html.slice(a, b) + '\nreturn dsLabel;')(k => '[' + k + ']');
+  const m = { statusy: { etf: { s: 'DELAYED', w: 2400, d: '2026-12-07' }, x: { s: 'ZLY' }, y: 5 } };
+  assert.equal(dsLabel(m, 'etf'), '[ds.DELAYED]');
+  for (const id of ['x', 'y', 'brak']) assert.equal(dsLabel(m, id), '');
+  assert.equal(dsLabel({}, 'etf'), ''); assert.equal(dsLabel(null, 'etf'), ''); assert.equal(dsLabel({ statusy: 'tekst' }, 'etf'), '');
+  assert.equal(dsLabel({ statusy: { etf: { s: 'constructor' } } }, 'etf'), '', 'klucze z prototypu nie są statusami');
+  const e = [...html.matchAll(/^const EXTRA(\d+)=(\{.*\});$/gm)].filter(r => r[2].includes('"ds.CURRENT"')); assert.equal(e.length, 1);
+  const D = JSON.parse(e[0][2]);
+  for (const s of ['LIVE', 'CURRENT', 'DELAYED', 'CACHED', 'STALE', 'UNAVAILABLE', 'INVALID']) { assert.ok(D.pl['ds.' + s] && D.en['ds.' + s], s); assert.ok(html.includes("'ds." + s + "'")); }
+  assert.deepEqual(Object.keys(D.pl), Object.keys(D.en));
+  assert.ok(html.includes("const ds=dsLabel(m,'etf');"), 'linia stanu ETF pokazuje etykietę');
+});

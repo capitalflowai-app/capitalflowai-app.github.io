@@ -11,7 +11,7 @@ on:
     - cron: '20 21 * * *'
   push:
     branches: [main]
-    paths: ['narzedzia/kontrola.py', 'narzedzia/kontrola_zakladki.py', 'narzedzia/kontrola_zakladki.js', 'narzedzia/zegar.py', 'test_kontrola_harmonogram.py', '.github/workflows/kontrola.yml']
+    paths: ['narzedzia/kontrola.py', 'narzedzia/statusy.py', 'narzedzia/kontrola_zakladki.py', 'narzedzia/kontrola_zakladki.js', 'narzedzia/zegar.py', 'test_kontrola_harmonogram.py', '.github/workflows/kontrola.yml']
   workflow_dispatch:
 
 permissions: {}

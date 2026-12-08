@@ -85891,3 +85891,91 @@ class TestV522cEksportUsaWyspyPacyfiku(unittest.TestCase):
         rows = [{'commodity': c, 'country': 'OTHER PACIFIC ISLANDS, NEC', 'ns': '1000', 'wk': '500'} for c in zd.USD_TOW]
         kr, nie = zd.parse_usd_kraje(rows, [], sumy)
         self.assertEqual(nie, set()); self.assertEqual(kr['soja']['OP'], [1000, 500])
+
+
+class TestV523StatusyDanych(unittest.TestCase):
+    """v523 (08.12.2026, etap P0): wspólny zestaw statusów danych z rytmu publikacji (narzedzia/statusy.py), pole `statusy` w meta.json, kontrola dzienna na tym samym module."""
+    S = zd._ST
+    UTC = datetime.timezone.utc
+
+    def D(self, *a):
+        return datetime.datetime(*a, tzinfo=self.UTC)
+
+    def test_zestaw_i_kryteria(self):
+        S = self.S
+        self.assertEqual(S.STATUSY, ('LIVE', 'CURRENT', 'DELAYED', 'CACHED', 'STALE', 'UNAVAILABLE', 'INVALID'))
+        sd = S.status_danych
+        self.assertEqual(sd(None, 180), 'UNAVAILABLE')
+        self.assertEqual(sd(10, 180, niepoprawne=True), 'INVALID')
+        self.assertEqual(sd(10, 180, niepoprawne=True, nieudane=True), 'INVALID', 'odrzucone dane mają pierwszeństwo')
+        self.assertEqual(sd(0, 180), 'CURRENT'); self.assertEqual(sd(180, 180), 'CURRENT', 'granica okna: jeszcze aktualne')
+        self.assertEqual(sd(181, 180), 'DELAYED'); self.assertEqual(sd(360, 180), 'DELAYED', 'granica 2 okien: jeszcze opóźnione')
+        self.assertEqual(sd(361, 180), 'STALE')
+        self.assertEqual(sd(50, 180, nieudane=True), 'CACHED'); self.assertEqual(sd(400, 180, nieudane=True), 'STALE', 'stara wartość z pamięci to nieaktualne')
+        self.assertEqual(sd(12, 180, live_min=15), 'LIVE'); self.assertEqual(sd(15, 180, live_min=15), 'LIVE')
+        self.assertEqual(sd(16, 180, live_min=15), 'CURRENT'); self.assertEqual(sd(12, 180), 'CURRENT', 'LIVE tylko dla rytmu <= 15 min')
+        self.assertEqual(sd(12, 180, nieudane=True, live_min=15), 'CACHED', 'po błędzie pobrania nie „na żywo”')
+        self.assertEqual([r[0] for r in S.RYTMY if r[6]], ['premie'], 'LIVE tylko minutowe premie')
+        self.assertEqual(S.LIVE_MAX_MIN, 15)
+
+    def test_zgodnosc_z_kontrola_dzienna(self):
+        """Te same progi co kontrola (test wsteczny v115/v225/v327: 424 raporty 26.09–05.12.2026): CURRENT=✅, DELAYED=⚠️, STALE=❌ dla każdego wiersza RYTMY."""
+        import importlib.util
+        spec = importlib.util.spec_from_file_location('kontrola_v523', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'narzedzia', 'kontrola.py'))
+        k = importlib.util.module_from_spec(spec); spec.loader.exec_module(k)
+        self.assertEqual([(x[1], x[2], x[3]) for x in k.SWIEZOSC], [(r[1], r[3], r[4]) for r in self.S.RYTMY], 'lista SWIEZOSC = RYTMY')
+        self.assertEqual(len(k.SWIEZOSC), 13)
+        zn = {'✅': 'CURRENT', '⚠️': 'DELAYED', '❌': 'STALE'}
+        for r in self.S.RYTMY:
+            for w in (0, 1, r[4] - 1, r[4], r[4] + 1, 2 * r[4], 2 * r[4] + 1, 5 * r[4]):
+                self.assertEqual(self.S.status_danych(w, r[4]), zn[k.ocena(w, r[4])], (r[0], w))
+        a, b = self.D(2026, 12, 4, 12), self.D(2026, 12, 7, 6)
+        self.assertEqual(k.godziny_robocze(a, b), self.S.godziny_robocze(a, b)); self.assertEqual(self.S.godziny_robocze(a, b), 18.0)
+        self.assertEqual(k.wiek_danych('2026-12-07', 'day', 'd', self.D(2026, 12, 8, 15)), self.S.wiek_danych('2026-12-07', 'day', 'd', self.D(2026, 12, 8, 15)))
+
+    def test_rytm_dzienny_nie_starzeje_sie_przez_weekend(self):
+        S = self.S
+        f = {'etf': {'asof': '2026-12-04'}}   # piątek
+        r = [x for x in S.RYTMY if x[0] == 'etf'][0]
+        self.assertEqual(S.status_rytmu(r, f, {}, self.D(2026, 12, 6, 12))['s'], 'CURRENT', 'niedziela: dane z piątku nie są spóźnione')
+        self.assertEqual(S.status_rytmu(r, f, {}, self.D(2026, 12, 8, 6))['s'], 'CURRENT', 'wtorek rano: 30 h roboczych (okno 36 h)')
+        self.assertEqual(S.status_rytmu(r, f, {}, self.D(2026, 12, 9, 6))['s'], 'DELAYED')
+        self.assertEqual(S.status_rytmu(r, f, {}, self.D(2026, 12, 11, 6))['s'], 'STALE')
+
+    def test_czesc_po_bledzie_pobrania_i_dane_z_przyszlosci(self):
+        S = self.S
+        now = self.D(2026, 12, 8, 15)
+        r = [x for x in S.RYTMY if x[0] == 'etf'][0]
+        f = {'etf': {'asof': '2026-12-07'}}
+        self.assertEqual(S.status_rytmu(r, f, {'sosovalue': True}, now)['s'], 'CURRENT')
+        self.assertEqual(S.status_rytmu(r, f, {'sosovalue': 'cached'}, now)['s'], 'CURRENT', '„cached” w meta.ok = odczyt jeszcze niepotrzebny, nie błąd')
+        self.assertEqual(S.status_rytmu(r, f, {'sosovalue': False}, now)['s'], 'CACHED')
+        self.assertEqual(S.status_rytmu(r, {'etf': {'asof': '2026-12-20'}}, {}, now)['s'], 'INVALID')
+        self.assertEqual(S.status_rytmu(r, {}, {}, now), {'s': 'UNAVAILABLE', 'w': None, 'd': None})
+        self.assertEqual(S.status_rytmu(r, {'etf': {}}, {}, now)['s'], 'UNAVAILABLE')
+        t = [x for x in S.RYTMY if x[0] == 'tic'][0]
+        self.assertEqual(S.status_rytmu(t, {'tic': {'asof': '2027-03'}}, {}, now)['s'], 'INVALID')
+        self.assertEqual(S.status_rytmu(t, {'tic': {'asof': '2026-09'}}, {}, now)['s'], 'CURRENT', 'wrzesień w grudniu: 69 d < okno 85 d')
+
+    def test_fred_dwie_serie_i_premie_na_zywo(self):
+        S = self.S
+        now = self.D(2026, 12, 8, 15, 20)
+        f = {'fred': {'series': {'RRPONTSYD': {'asof': '2026-12-07'}, 'WALCL': {'asof': '2026-11-18'}}},
+             'premie': {'now': {'cb': {'win': ['2026-12-08T15:00', '2026-12-08T15:10']}}}}
+        st = S.statusy_meta(f, {}, now)
+        self.assertEqual(set(st), {r[0] for r in S.RYTMY}); self.assertEqual(len(st), 13)
+        self.assertEqual(st['fred_d']['s'], 'CURRENT'); self.assertEqual(st['fred_w']['s'], 'STALE', 'WALCL z 18.11 w grudniu: 19,6 d > 2 × 9 d')
+        self.assertEqual(st['premie']['s'], 'LIVE'); self.assertEqual(st['premie']['w'], 10)
+        self.assertEqual(st['etf']['s'], 'UNAVAILABLE')
+
+    def test_pole_statusy_w_meta_bez_nazw_dostawcow(self):
+        import re as _re
+        st = self.S.statusy_meta({'cftc': {'asof': '2026-12-01'}}, {'cftc': False}, self.D(2026, 12, 8, 15))
+        self.assertEqual(st['cftc']['s'], 'CACHED')
+        txt = json.dumps(st)
+        for nazwa in ('sosovalue', 'fiscal', 'binance', 'coinbase', 'http', 'eia', 'treasury'):
+            self.assertNotIn(nazwa, txt.lower())
+        for k, v in st.items():
+            self.assertTrue(_re.fullmatch(r'[a-z_]+', k)); self.assertEqual(set(v), {'s', 'w', 'd'}); self.assertIn(v['s'], self.S.STATUSY)
+        src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'zbieraj_dane.py'), encoding='utf-8').read()
+        self.assertEqual(src.count("META['statusy'] = _ST.statusy_meta(SAVED, META['ok'], _now_utc())"), 1, 'zbieracz zapisuje pole statusy')

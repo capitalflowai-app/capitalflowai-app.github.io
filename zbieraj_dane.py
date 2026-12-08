@@ -19,6 +19,19 @@ Tylko biblioteka standardowa — zero zależności.
 import csv, io, json, os, re, sys, time, datetime, urllib.request, urllib.error
 import gzip as _http_gzip
 
+
+def _laduj_statusy():
+    """v523: wspólny moduł statusów danych (narzedzia/statusy.py) — ładowany z pliku, bez zmiany sys.path; brak modułu = bez pola `statusy`."""
+    import importlib.util
+    sp = importlib.util.spec_from_file_location('statusy', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'narzedzia', 'statusy.py'))
+    m = importlib.util.module_from_spec(sp)
+    sp.loader.exec_module(m)
+    return m
+try:
+    _ST = _laduj_statusy()
+except Exception:   # noqa — brak modułu nie zatrzymuje zbierania danych
+    _ST = None
+
 SOSO = 'https://openapi.sosovalue.com/openapi/v1'
 ETF_SYMS = ['btc', 'eth', 'sol', 'xrp']
 CG_IDS = {'btc': 'bitcoin', 'eth': 'ethereum', 'sol': 'solana', 'xrp': 'ripple'}
@@ -35642,6 +35655,11 @@ def main():
             META['zrodla'] = z_
     except Exception as e:  # noqa
         META['notes'].append(mask(f'liczba źródeł: {e}')[:160])
+    try:   # v523: wspólne statusy danych (LIVE/CURRENT/DELAYED/CACHED/STALE/UNAVAILABLE/INVALID) z rytmu publikacji; id neutralne, bez nazw dostawców
+        if _ST is not None:
+            META['statusy'] = _ST.statusy_meta(SAVED, META['ok'], _now_utc())
+    except Exception as e:  # noqa
+        META.pop('statusy', None); META['notes'].append(mask(f'statusy danych: {e}')[:160])
     META['nyse'] = _nyse_session_meta(_now_utc())
     if NOW[:10] >= TD_NYSE_LAST[:7] + '-01':
         META['notes'].append(f"kalendarz sesji NYSE jest potwierdzony do {TD_NYSE_LAST} — dopisać następny rok")

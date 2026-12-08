@@ -44,6 +44,18 @@ TOKEN = os.environ.get('GITHUB_TOKEN', '')          # tylko do odczytu listy prz
 OUT_DIR = os.environ.get('KONTROLA_DIR', 'kontrola')
 ARCH_DIR = os.environ.get('KONTROLA_ARCH', 'archiwum')   # archiwum własne z tego samego checkoutu (v113)
 NOW = dt.datetime.now(dt.timezone.utc).replace(microsecond=0)
+
+
+def _laduj_statusy():
+    """v523: wspólny moduł statusów danych (narzedzia/statusy.py) — ładowany z pliku, bez zmiany sys.path; brak modułu = bez pola `statusy`."""
+    import importlib.util
+    sp = importlib.util.spec_from_file_location('statusy', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'statusy.py'))
+    m = importlib.util.module_from_spec(sp)
+    sp.loader.exec_module(m)
+    return m
+
+
+ST = _laduj_statusy()   # v523: godziny robocze, data danych, wiek danych i rytmy publikacji — jedno miejsce (narzedzia/statusy.py)
 PLIKI = ['meta', 'etf', 'trendy', 'oecd', 'rynki', 'dzwignia', 'wieloryby', 'energia', 'surowce', 'surowce-hist', 'usa-makro', 'bilans-usa', 'krypto', 'krypto-top10', 'cmc', 'instytucje', 'tic', 'cm', 'fred', 'cftc', 'ceny', 'indeksy', 'ceny-krypto', 'snb', 'ici', 'fed', 'lancuch', 'wycena', 'insider', 'nastroj', 'stres', 'aukcje', 'swiat-dzien', 'swiat-dziennik', 'surowce-dziennik', 'premie', 'dolar', 'stopy', 'jpx', 'rwa', 'zloto-krypto', 'szlaki', 'krypto-dzien', 'krypto-dziennik']
 LIMIT_MIN = {'stopy': 24 * 60, 'meta': 90, 'etf': 180, 'trendy': 180, 'oecd': 24 * 60, 'rynki': 180, 'dzwignia': 180, 'wieloryby': 90, 'energia': 24 * 60, 'surowce': 24 * 60, 'surowce-hist': 48 * 60,
              'usa-makro': 24 * 60, 'bilans-usa': 48 * 60, 'krypto': 180, 'krypto-top10': 180, 'cmc': 90, 'instytucje': 180, 'tic': 48 * 60, 'cm': 180, 'fred': 180, 'cftc': 24 * 60, 'ceny': 180, 'indeksy': 24 * 60, 'ceny-krypto': 180, 'snb': 24 * 60, 'ici': 24 * 60, 'fed': 90, 'lancuch': 90, 'wycena': 8 * 60, 'insider': 48 * 60, 'nastroj': 12 * 60, 'stres': 24 * 60, 'aukcje': 24 * 60, 'swiat-dzien': 180, 'swiat-dziennik': 180, 'surowce-dziennik': 180, 'premie': 90, 'dolar': 180, 'jpx': 26 * 60, 'rwa': 12 * 60, 'zloto-krypto': 90, 'szlaki': 26 * 60, 'krypto-dzien': 180, 'krypto-dziennik': 180}
@@ -698,14 +710,11 @@ def wylaczone(meta):
 # v182: TGA — zestawienie Skarbu USA za dzień D ukazuje się o 16:00 czasu nowojorskiego NASTĘPNEGO dnia roboczego (20:00 UTC latem, 21:00 zimą), więc
 # przed publikacją najnowsze jest D−2 dni robocze: normalny wiek do ok. 45 h roboczych (+ do 1 h na odświeżenie pliku). Próg 36 h dawał ⚠️ w każdy
 # dzień roboczy od 12:00 do ok. 21:00 UTC (05.10, 12:03 UTC: „36 h 03 min”) — teraz 48 h; święto federalne USA = ⚠️ (informacja, nigdy BŁĄD).
-SWIEZOSC = [
-    ('rynki (kursy EBC, rentowności)', 'rynki', 'h', 180), ('wieloryby (salda portfeli giełd)', 'wieloryby', 'h', 180), ('dźwignia (giełdy pochodnych)', 'dzwignia', 'h', 180),
-    ('premie krypto (minuty giełd)', 'premie', 'h', 180),
-    ('TGA (Fiscal Data, dziennie)', 'instytucje', 'd', 48 * 60), ('ETF krypto (SoSoValue, dziennie)', 'etf', 'd', 36 * 60),
-    ('FRED dzienne (RRPONTSYD)', 'fred', 'd', 36 * 60), ('EIA ceny dzienne (publikowane co tydzień)', 'energia', 'w', 9 * 24 * 60),
-    ('CFTC (raport tygodniowy)', 'cftc', 'w', 13 * 24 * 60), ('FRED tygodniowe (WALCL)', 'fred', 'w', 9 * 24 * 60),
-    ('TIC (miesięcznie)', 'tic', 'm', (45 + 40) * 24 * 60), ('OECD (miesięcznie)', 'oecd', 'm', 45 * 24 * 60), ('BLS (miesięcznie)', 'usa-makro', 'm', 45 * 24 * 60),
-]
+SW_ETYKIETY = {'rynki': 'rynki (kursy EBC, rentowności)', 'wieloryby': 'wieloryby (salda portfeli giełd)', 'dzwignia': 'dźwignia (giełdy pochodnych)',
+               'premie': 'premie krypto (minuty giełd)', 'tga': 'TGA (Fiscal Data, dziennie)', 'etf': 'ETF krypto (SoSoValue, dziennie)',
+               'fred_d': 'FRED dzienne (RRPONTSYD)', 'energia_d': 'EIA ceny dzienne (publikowane co tydzień)', 'cftc': 'CFTC (raport tygodniowy)',
+               'fred_w': 'FRED tygodniowe (WALCL)', 'tic': 'TIC (miesięcznie)', 'oecd': 'OECD (miesięcznie)', 'bls': 'BLS (miesięcznie)'}
+SWIEZOSC = [(SW_ETYKIETY[r[0]], r[1], r[3], r[4]) for r in ST.RYTMY]   # v523: progi i rytmy z narzedzia/statusy.py (te same co w v115–v327; test: lista bez zmian)
 CG_GLOBAL = 'https://api.coingecko.com/api/v3/global'
 CP_GLOBAL = 'https://api.coinpaprika.com/v1/global'
 CG_PRICE = 'https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum&vs_currencies=usd'
@@ -1581,58 +1590,8 @@ def fmt_wiek(m):
 
 
 # ---------------------------------------------------------------- v115: świeżość źródeł ----------------------------------------------------------------
-def godziny_robocze(od, do):
-    """Godziny między od i do (UTC) bez sobót i niedziel — dane dzienne nie starzeją się przez weekend."""
-    if do <= od:
-        return 0.0
-    h, t = 0.0, od
-    while t < do:
-        nxt = min(do, (t + dt.timedelta(days=1)).replace(hour=0, minute=0, second=0, microsecond=0))
-        if t.weekday() < 5:
-            h += (nxt - t).total_seconds() / 3600
-        t = nxt
-    return h
-
-
-def data_danych(name, j):
-    """Data/czas danych z pliku wg jego kształtu → (tekst daty, rodzaj: 'ts' | 'day' | 'month') albo None."""
-    try:
-        if name in ('rynki', 'dzwignia'):
-            pa = j.get('part_at') or {}
-            if name == 'dzwignia':   # v126: część `cz` (źródło zbiorcze, dobierana co przebieg) nie świadczy o świeżości odczytów bezpośrednich
-                pa = {k: x for k, x in pa.items() if k != 'cz'}
-            v = max((x for x in pa.values() if isinstance(x, str)), default=None)
-            return (v, 'ts') if v else None
-        if name == 'premie':   # v128: najnowsza minuta odczytu na żywo (koniec okna) spośród bloków now.*
-            N = j.get('now') or {}
-            v = max((B['win'][1] for B in N.values() if isinstance(B, dict) and isinstance(B.get('win'), list) and len(B['win']) == 2
-                     and isinstance(B['win'][1], str)), default=None)
-            return (v, 'ts') if v else None
-        if name == 'wieloryby':
-            v = (j.get('part_at') or {}).get('salda') or j.get('at')
-            return (v, 'ts') if isinstance(v, str) else None
-        if name == 'instytucje':
-            return (j['tga']['asof'], 'day')
-        if name == 'etf':
-            return (j['asof'], 'day')
-        if name == 'energia':
-            d = j['s']['wti']['d']; return (d[-1][0], 'day')
-        if name == 'cftc':
-            return (j['asof'], 'day')
-        if name == 'tic':
-            return (j['asof'], 'month')
-        if name == 'oecd':
-            last = None
-            for part in ('cli', 'irlt', 'share'):
-                for rows in (j.get(part) or {}).values():
-                    if rows and isinstance(rows[-1], list):
-                        last = max(last or '', str(rows[-1][0]))
-            return (last, 'month') if last else None
-        if name == 'usa-makro':
-            d = j['s']['cpi']['d']; return (d[-1][0], 'month')
-    except Exception:
-        return None
-    return None
+godziny_robocze = ST.godziny_robocze   # v523: przeniesione do narzedzia/statusy.py bez zmian
+data_danych = ST.data_danych   # v523: j.w.
 
 
 # ---------------------------------------------------------------- v460 (F11Z42): AZJA I BRAZYLIA (data/azja2.json, data/azja2-stan.json) --------------------
@@ -1828,25 +1787,8 @@ def azk_kontrola(j, now=None):
 
 
 def wiek_danych(txt, kind, kat, now=None):
-    """Wiek danych w minutach dla kategorii progu: 'ts' → od znacznika czasu; 'day' → od końca dnia danych; 'month' → od końca
-    miesiąca danych; kategoria 'd' liczy godziny robocze (bez sobót i niedziel). None = nie da się policzyć."""
-    now = now or NOW
-    try:
-        if kind == 'ts':
-            t = dt.datetime.fromisoformat(str(txt).replace('Z', '+00:00'))
-            if t.tzinfo is None:
-                t = t.replace(tzinfo=dt.timezone.utc)
-            return max(0, int((now - t).total_seconds() // 60))
-        if kind == 'day':
-            d = dt.datetime.fromisoformat(str(txt)[:10]).replace(tzinfo=dt.timezone.utc) + dt.timedelta(days=1)
-        else:   # month 'YYYY-MM' → pierwszy dzień następnego miesiąca
-            y, m = int(str(txt)[:4]), int(str(txt)[5:7])
-            d = dt.datetime(y + (m == 12), m % 12 + 1, 1, tzinfo=dt.timezone.utc)
-        if kat == 'd':
-            return int(godziny_robocze(d, now) * 60)
-        return max(0, int((now - d).total_seconds() // 60))
-    except Exception:
-        return None
+    """v523: jak ST.wiek_danych (narzedzia/statusy.py); domyślna chwila = NOW kontroli."""
+    return ST.wiek_danych(txt, kind, kat, now or NOW)
 
 
 def ocena(wiek, prog):

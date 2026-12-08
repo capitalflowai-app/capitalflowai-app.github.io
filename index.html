@@ -4062,6 +4062,8 @@ const EXTRA328={"pl":{"zb510.stale":"Źródło nie opublikowało jeszcze nowszeg
 for(const l in EXTRA328)if(I18N[l])Object.assign(I18N[l],EXTRA328[l]);
 const EXTRA329={"pl":{"p2v522b.k.cpi":"Inflacja CPI rok do roku (odczyt urzędowy)","p2v522b.c.cpi.u":"% rok do roku, odczyt urzędowy","p2v522b.c.cpi.aria":"Inflacja w Polsce rok do roku (odczyt urzędowy) od {a} do {b}","p2v522b.not.u":"Inflacja CPI to roczna zmiana cen towarów i usług konsumpcyjnych — odczyt urzędowy.","p2v522b.not.a":"Inflacja jest liczona z indeksu cen (1998 = 100) jako zmiana do tego samego miesiąca rok wcześniej. To przybliżenie — może się różnić od odczytu urzędowego nawet o ok. 0,7 pp."},"en":{"p2v522b.k.cpi":"CPI inflation, year on year (official reading)","p2v522b.c.cpi.u":"% year on year, official reading","p2v522b.c.cpi.aria":"Inflation in Poland, year on year (official reading), from {a} to {b}","p2v522b.not.u":"CPI inflation is the annual change in consumer prices — the official reading.","p2v522b.not.a":"Inflation is calculated from the price index (1998 = 100) as the change against the same month a year earlier. This is an approximation and may differ from the official reading by up to about 0.7 pp."}};
 for(const l in EXTRA329)if(I18N[l])Object.assign(I18N[l],EXTRA329[l]);
+const EXTRA330={"pl":{"ds.LIVE":"na żywo","ds.CURRENT":"aktualne","ds.DELAYED":"opóźnione","ds.CACHED":"z pamięci","ds.STALE":"nieaktualne","ds.UNAVAILABLE":"niedostępne","ds.INVALID":"odrzucone"},"en":{"ds.LIVE":"live","ds.CURRENT":"current","ds.DELAYED":"delayed","ds.CACHED":"cached","ds.STALE":"outdated","ds.UNAVAILABLE":"unavailable","ds.INVALID":"rejected"}};
+for(const l in EXTRA330)if(I18N[l])Object.assign(I18N[l],EXTRA330[l]);
 
 /* v151: ze słowników usunięto klucze, których kod strony nie czyta (150 kluczy: dawne podpisy źródeł i teksty bez użycia); lista i strażnik: testy v151 w test_widoki.cjs */
 /* v152: ze słowników usunięto wpisy zasłonięte (tekst, który później nakładany słownik zastępuje w tym samym języku — widz go nigdy nie widział); kolejność nakładania = kolejność linii for(…); strażnik: testy v152 w test_widoki.cjs */
@@ -9398,13 +9400,17 @@ function etfBadge(){
   return `<span class="live off"><i></i>${t('etf.b.snap',{d})}</span>`+(ETF.st==='err'?` <span class="pchip n">${t('etf.b.err',{e:ETF.err==='KEY'?t('etf.e.key'):escH(ETF.err)})}</span>`:'');
 }
 /* stan zbieracza na serwerze (data/meta.json): kiedy ostatnio działał i czy zgłosił błędy */
+/* v523: wspólne statusy danych z pliku stanu (meta.json → statusy[id].s, liczone w zbieraczu z rytmu publikacji); strona tylko pokazuje etykietę, nieznany status = nic */
+const DS_KEYS={LIVE:'ds.LIVE',CURRENT:'ds.CURRENT',DELAYED:'ds.DELAYED',CACHED:'ds.CACHED',STALE:'ds.STALE',UNAVAILABLE:'ds.UNAVAILABLE',INVALID:'ds.INVALID'};
+function dsLabel(m,id){const r=m&&typeof m==='object'&&m.statusy&&typeof m.statusy==='object'?m.statusy[id]:null;const k=r&&typeof r==='object'&&typeof r.s==='string'&&Object.prototype.hasOwnProperty.call(DS_KEYS,r.s)?DS_KEYS[r.s]:null;return k?t(k):'';}
 function etfMetaLine(){
   const m=ETF.meta;if(!m||!m.at)return '';
   const at=new Date(m.at).toLocaleString(LOCALE[LANG],{dateStyle:'short',timeStyle:'short'});
   const ok=m.ok||{},s=ok.sosovalue===true?t('etf.meta.okv'):ok.sosovalue==='cached'?t('etf.meta.cached'):t('etf.meta.err');
   /* v96: bez nazw dostawców i treści błędów na stronie głównej — szczegóły w menu „Źródła” */
   const errs=Array.isArray(m.errors)&&m.errors.length>0;
-  return ' · '+t('etf.meta2',{t:escH(at),s})+(errs?' · '+t('etf.meta.errs2'):'');
+  const ds=dsLabel(m,'etf');   /* v523: status danych ETF z rytmu publikacji */
+  return ' · '+t('etf.meta2',{t:escH(at),s})+(ds?' · '+ds:'')+(errs?' · '+t('etf.meta.errs2'):'');
 }
 function etfTotals(D){
   const A=ETF_SYMS.map(s=>D.assets[s]),full=A.length>0&&A.every(Boolean),d=full?A[0].asof:null;
