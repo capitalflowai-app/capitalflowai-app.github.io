@@ -7478,7 +7478,7 @@ def polska_dlug_kontrola(files, R):
 # ❌ / BŁĄD wyłącznie przy sprzeczności wewnątrz pliku (sektory długu ≠ dług brutto, aktywa − zobowiązania ≠ saldo, depozyty razem ≠ suma walut, WIBID powyżej WIBOR, serie o różnych długościach, okresy nie kolejne).
 PLIKI.insert(PLIKI.index('krypto-dzien'), 'polska-2')   # przed plikami krypto dziennie (test: PLIKI[-2:] bez zmian)
 LIMIT_MIN['polska-2'] = 180   # plik zapisywany co przebieg (części mają własny rytm); wiek danych każdego odczytu ocenia wiersz świeżości
-AW_BEZ_BLEDU.update({'polska2_' + p: 'Polska 2 — dług zagraniczny, depozyty, WIBOR, WIRON, ceny mieszkań: część z błędem zostaje z datą (v380); wiek danych w wierszach świeżości' for p in ('sdds', 'knf', 'wibor', 'wiron', 'mieszk')})
+AW_BEZ_BLEDU.update({'polska2_' + p: 'Polska 2 — dług zagraniczny, depozyty, WIBOR, WIRON, ceny mieszkań: część z błędem zostaje z datą (v380); wiek danych w wierszach świeżości' for p in ('sdds', 'knf', 'wibor', 'wiron', 'mieszk', 'cpi')})
 P2_K_PROG = (   # (etykieta, ścieżka do daty w pliku, rodzaj daty, próg w dniach od końca okresu danych)
     ('Polska 2: dług zagraniczny i pozycja inwestycyjna (kwartalnie)', ('sdds', 'a', 'dz'), 'q', 205),
     ('Polska 2: oficjalne rezerwy i złoto (miesięcznie)', ('sdds', 'a', 'rez'), 'm', 55),
@@ -7487,6 +7487,7 @@ P2_K_PROG = (   # (etykieta, ścieżka do daty w pliku, rodzaj daty, próg w dni
     ('Polska 2: WIBID i WIBOR (dziennie)', ('wibor', 'asof'), 'd', 7),
     ('Polska 2: WIRON i POLSTR (dziennie)', ('wiron', 'asof'), 'd', 7),
     ('Polska 2: ceny mieszkań (kwartalnie)', ('mieszk', 'asof'), 'q', 150),
+    ('Polska 2: inflacja CPI, odczyt urzędowy (miesięcznie)', ('sdds', 'urz', 'asof'), 'm', 60),   # v522b: ten sam rytm co indeks cen (publikacja ok. 15. dnia następnego miesiąca)
 )
 P2_K_TOL_USD = 3.5       # mln USD: sumy częściowe w pliku urzędu (zbieracz: 3,0) + zaokrąglenie do 0,1
 P2_K_TOL_MLD = 0.002     # mld zł: sumy w pliku nadzoru (zbieracz: 0,0015) + zaokrąglenie do 0,001
@@ -7565,6 +7566,12 @@ def polska2_spojnosc(j):
             a, o = _p2_k_mi(C.get('asof')), _p2_k_mi(C.get('od'))
             if a is None or o is None or n != a - o + 1 or any(not _p2_k_num(x) or not 50 <= x <= 2000 for x in C['v']):
                 zle.append('sdds.cpi: długość szeregu ≠ liczba miesięcy między początkiem a datą danych albo wartość poza zakresem')
+        U = S.get('urz') if isinstance(S.get('urz'), dict) else None
+        if U:   # v522b: odczyt urzędowy inflacji (% rok do roku od 2000-01)
+            nu = len(U.get('v') or [])
+            au, ou = _p2_k_mi(U.get('asof')), _p2_k_mi(U.get('od'))
+            if au is None or ou is None or nu != au - ou + 1 or any(not _p2_k_num(x) or not -10 <= x <= 60 for x in U['v']):
+                zle.append('sdds.urz: długość szeregu ≠ liczba miesięcy między początkiem a datą danych albo wartość poza zakresem')
     K = j.get('knf') if isinstance(j.get('knf'), dict) else None
     if K:
         m, s = K.get('m'), K.get('s')

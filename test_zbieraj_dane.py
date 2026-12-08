@@ -56766,8 +56766,9 @@ class PolskaDwaV380(unittest.TestCase):
         wyn = {zd.P2_GUS_STRONA: gus.encode(), self.CPI_URL: self.plik_b('cpi', lambda: _p2t_xlsx(_p2t_cpi())), self.SDDS_URL: sdds,
                zd.P2_KNF_STRONA: knf.encode(), self.KNF_URL: self.plik_b('knf', lambda: _p2t_xlsx(_p2t_knf())),
                zd.P2_GPW_OPOZ: _p2t_html_wibor().encode(), zd.P2_GPW_WART: _p2t_html_wiron().encode(),
-               zd.P2_NBP_PLIK: self.plik_b('mieszk', lambda: _p2t_xlsx(_p2t_mieszk()))}
-        wyn.update({(getattr(zd, k) if hasattr(zd, k) else getattr(self, k)): v for k, v in o.items()})
+               zd.P2_NBP_PLIK: self.plik_b('mieszk', lambda: _p2t_xlsx(_p2t_mieszk())),
+               zd.P2_GUS_CPI_STRONA: _p2t_urz_strona().encode(), _P2T_URZ_URL: self.plik_b('urz', lambda: _p2t_urz_csv())}
+        wyn.update({(getattr(zd, k) if hasattr(zd, k) else (globals()[k] if k.startswith('_P2T_') else getattr(self, k))): v for k, v in o.items()})
         self.urls = []
 
         def get(url, timeout=25, maks=None, ucieta=False):
@@ -56861,7 +56862,7 @@ class PolskaDwaV380(unittest.TestCase):
         with mock.patch.object(zd, 'p2_get', pobierz):
             p = zd.build_polska2(now=self.NOW)
         self.assertTrue(p['ok']['sdds'])
-        self.assertEqual(self.urls[:3], [zd.P2_GUS_STRONA, cpi_url, self.SDDS_URL])
+        self.assertEqual([u for u in self.urls if 'wskazniki-cen' not in u and 'wskaznikicen' not in u][:3], [zd.P2_GUS_STRONA, cpi_url, self.SDDS_URL])
         self.assertEqual(p['sdds']['cpi']['asof'], '2026-09')
         self.assertEqual(p['sdds']['asof'], '2026-10-15')
 
@@ -57113,7 +57114,7 @@ class PolskaDwaV380(unittest.TestCase):
     def test_build_pierwszy_przebieg_piec_czesci_daty_i_adresy(self):
         p = self.zbuduj()
         self.assertEqual(p['v'], 1); self.assertEqual(p['ok'], {n: True for n in zd.P2_CZESCI}); self.assertEqual(p['part_at'], {n: self.NOW for n in zd.P2_CZESCI}); self.assertNotIn('proba', p)
-        self.assertEqual(self.urls, [zd.P2_GUS_STRONA, self.CPI_URL, self.SDDS_URL, zd.P2_KNF_STRONA, self.KNF_URL, zd.P2_GPW_OPOZ, zd.P2_GPW_WART, zd.P2_NBP_PLIK], 'strona i pliki każdej części, nic więcej')
+        self.assertEqual([u for u in self.urls if 'wskazniki-cen' not in u and 'wskaznikicen' not in u], [zd.P2_GUS_STRONA, self.CPI_URL, self.SDDS_URL, zd.P2_KNF_STRONA, self.KNF_URL, zd.P2_GPW_OPOZ, zd.P2_GPW_WART, zd.P2_NBP_PLIK], 'strona i pliki każdej części, nic więcej')
         self.assertEqual((p['sdds']['uid'], p['sdds']['plik'], p['sdds']['asof']), ('sdds_dane_gospodarcze_i_finansowe_dla_polski_15-10-2026.xlsx', '2026-10-15', '2026-10-15'))
         self.assertEqual((p['knf']['uid'], p['knf']['asof']), ('2026_08-Dane_statystyczne_100100.xlsx', '2026-08')); self.assertEqual(p['mieszk']['lm'], '2026-08-07T10:50:28Z')
         self.assertEqual((p['wibor']['asof'], p['wiron']['asof'], p['mieszk']['asof']), ('2026-10-13', '2026-10-14', '2026-Q2')); self.assertEqual(zd.META['errors'], [])
@@ -57124,14 +57125,14 @@ class PolskaDwaV380(unittest.TestCase):
         p2 = self.zbuduj(self.kopia(p1), now='2026-10-15T23:00:00+00:00')
         self.assertEqual(self.urls, [], '3 godziny po sprawdzeniu — bez zapytań'); self.assertEqual(p2['ok'], {n: 'cached' for n in zd.P2_CZESCI}); self.assertEqual(p2['part_at'], p1['part_at'])
         p3 = self.zbuduj(self.kopia(p1), now='2026-10-16T05:00:00+00:00', CPI_URL=_p2t_xlsx(_p2t_cpi(m26=10)))
-        self.assertEqual(self.urls, [zd.P2_GUS_STRONA, self.CPI_URL, zd.P2_GPW_OPOZ, zd.P2_GPW_WART], '9 godzin: urząd (strona + plik indeksu cen, ten sam plik danych nie jest pobierany ponownie) i dwie strony stawek')
+        self.assertEqual([u for u in self.urls if 'wskazniki-cen' not in u and 'wskaznikicen' not in u], [zd.P2_GUS_STRONA, self.CPI_URL, zd.P2_GPW_OPOZ, zd.P2_GPW_WART], '9 godzin: urząd (strona + plik indeksu cen, ten sam plik danych nie jest pobierany ponownie) i dwie strony stawek')
         self.assertEqual([p3['ok'][n] for n in zd.P2_CZESCI], [True, 'cached', True, True, 'cached']); self.assertEqual(p3['part_at']['sdds'], '2026-10-16T05:00:00+00:00'); self.assertEqual(p3['part_at']['knf'], p1['part_at']['knf'])
         self.assertEqual((p1['sdds']['cpi']['asof'], p3['sdds']['cpi']['asof']), ('2026-09', '2026-10'), 'ten sam plik danych, ale plik indeksu cen odczytany na nowo (nowy miesiąc)'); self.assertEqual(p3['sdds']['h'], p1['sdds']['h'])
         p4 = self.zbuduj(self.kopia(p1), now='2026-10-16T17:00:00+00:00')
-        self.assertEqual(self.urls, [zd.P2_GUS_STRONA, self.CPI_URL, zd.P2_KNF_STRONA, zd.P2_GPW_OPOZ, zd.P2_GPW_WART], '21 godzin: strona nadzoru, ale ten sam plik — bez pobierania')
+        self.assertEqual([u for u in self.urls if 'wskazniki-cen' not in u and 'wskaznikicen' not in u], [zd.P2_GUS_STRONA, self.CPI_URL, zd.P2_KNF_STRONA, zd.P2_GPW_OPOZ, zd.P2_GPW_WART], '21 godzin: strona nadzoru, ale ten sam plik — bez pobierania')
         self.assertEqual(p4['ok']['knf'], 'cached'); self.assertEqual(p4['part_at']['knf'], '2026-10-16T17:00:00+00:00'); self.assertEqual(p4['knf'], p1['knf'])
         p5 = self.zbuduj(self.kopia(p1), now='2026-10-24T21:00:00+00:00')
-        self.assertEqual(self.urls, [zd.P2_GUS_STRONA, self.CPI_URL, self.SDDS_URL, zd.P2_KNF_STRONA, self.KNF_URL, zd.P2_GPW_OPOZ, zd.P2_GPW_WART, zd.P2_NBP_PLIK], 'po 8 dniach od pobrania pliki pobrane ponownie')
+        self.assertEqual([u for u in self.urls if 'wskazniki-cen' not in u and 'wskaznikicen' not in u], [zd.P2_GUS_STRONA, self.CPI_URL, self.SDDS_URL, zd.P2_KNF_STRONA, self.KNF_URL, zd.P2_GPW_OPOZ, zd.P2_GPW_WART, zd.P2_NBP_PLIK], 'po 8 dniach od pobrania pliki pobrane ponownie')
         self.assertEqual(p5['ok'], {n: True for n in zd.P2_CZESCI})
         # nowa nazwa pliku (nowy miesiąc u nadzoru, nowa data u urzędu) → pobranie od razu przy najbliższym sprawdzeniu
         stub = self.stub(knf_plik='2026_09', sdds_plik='20-10-2026')
@@ -57183,7 +57184,7 @@ class PolskaDwaV380(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, 'żadna część'):
                 zd.build_polska2(None, now=self.NOW)
         p2 = self.zbuduj({'v': 2, 'at': self.NOW, 'wibor': {'asof': '2026-10-13'}, 'part_at': {}})
-        self.assertEqual(p2['v'], 1); self.assertEqual(len(self.urls), 8, 'zła wersja poprzedniego pliku = budowa od zera')
+        self.assertEqual(p2['v'], 1); self.assertEqual(len([u for u in self.urls if 'wskazniki-cen' not in u and 'wskaznikicen' not in u]), 8, 'zła wersja poprzedniego pliku = budowa od zera')
 
     # ---------------- źródła, okablowanie main() ----------------
     def test_tabela_zrodel_dwa_nowe_zrodla(self):
@@ -57255,8 +57256,8 @@ class PolskaDwaV380(unittest.TestCase):
         k = self.kt(); j = self.plik()
         T = lambda *a: datetime.datetime(*a, tzinfo=self.U)
         R = k.polska2_swiezosc(j, T(2026, 10, 15, 21, 0))
-        self.assertEqual([r[0] for r in R], [p[0] for p in k.P2_K_PROG]); self.assertEqual([r[1] for r in R], ['✅'] * 7, R)
-        self.assertEqual([r[3] for r in R], ['2026-Q2', '2026-09', '2026-09', '2026-08', '2026-10-13', '2026-10-14', '2026-Q2'])
+        self.assertEqual([r[0] for r in R], [p[0] for p in k.P2_K_PROG]); self.assertEqual([r[1] for r in R], ['✅'] * len(k.P2_K_PROG), R)
+        self.assertEqual([r[3] for r in R], ['2026-Q2', '2026-09', '2026-09', '2026-08', '2026-10-13', '2026-10-14', '2026-Q2', '2026-09'])
         # progi: kwartalny dług 205 dni od końca kwartału (30.06 → 21.01.2027 = 205; dane za III kw. pojawiają się ok. 7.01, wiek tuż przed nimi ok. 191 dni), rezerwy 55 dni, indeks cen 60, nadzór 85, stawki 7, mieszkania 150
         for kiedy, oczek in ((T(2026, 11, 9, 12), '✅'), (T(2027, 1, 6, 12), '✅'), (T(2027, 1, 20, 12), '✅'), (T(2027, 1, 23, 12), '⚠️')):
             self.assertEqual(k.polska2_swiezosc(j, kiedy)[0][1], oczek, kiedy)
@@ -85707,3 +85708,169 @@ class TestV522EtfFunduszeInnyDzien(unittest.TestCase):
         u = k.etf_niezgodne_fundusze(etf)
         self.assertEqual(len(u), 1); self.assertIn('ETF BTC: suma przepływów funduszy (+213.9 mln USD) ≠ przepływ dnia 2026-12-04 (-535.6 mln USD)', u[0])
         self.assertEqual(k.etf_niezgodne_fundusze(None), []); self.assertEqual(k.etf_niezgodne_fundusze({'assets': {'btc': {'funds_d1_suma': True}}}), [])
+
+
+_P2T_URZ_URL = 'https://stat.gov.pl/download/gfx/portalinformacyjny/pl/defaultstronaopisowa/4741/1/1/miesiecznewskaznikicentowarowiuslugkonsumpcyjnychod1982roku_9.csv'
+
+
+def _p2t_urz_strona():
+    return ('<html><a href="/download/gfx/portalinformacyjny/pl/defaultstronaopisowa/4741/1/1/miesiecznewskaznikicentowarowiuslugkonsumpcyjnychod1982roku_9.xlsx">xlsx</a>'
+            '<a href="/download/gfx/portalinformacyjny/pl/defaultstronaopisowa/4741/1/1/miesiecznewskaznikicentowarowiuslugkonsumpcyjnychod1982roku_9.csv" title="csv">csv</a></html>')
+
+
+def _p2t_urz_csv(over=None, kodowanie='cp1250', dup=None, naglowek='Nazwa zmiennej;Jednostka terytorialna;Sposób prezentacji;Rok;Miesiąc;Wartość;Flaga;;'):
+    """Plik jak prawdziwy (układ długi, CRLF, przecinek dziesiętny, strona kodowa 1250; kilka sposobów prezentacji; puste miesiące po ostatnim odczycie) — wartości z indeksu cen fixture
+    (rok do roku ×100), wrzesień i sierpień 2026 jak w prawdziwym pliku (104,1 i 103,4: odczyt różni się o 0,1 pp od przybliżenia). over: {(rok, miesiąc): wartość albo None = puste}."""
+    c = zd.p2_cpi_zloz(_p2t_xlsx(_p2t_cpi()))['v']
+    yy = {(1999, m): 107.3 for m in range(1, 13)}
+    for i in range(12, len(c)):
+        yy[(1999 + i // 12, i % 12 + 1)] = round((c[i] / c[i - 12] - 1) * 100 + 100, 1)
+    yy.update({(2026, 8): 103.4, (2026, 9): 104.1}); yy.update(over or {})
+    nm = 'Wskaźnik cen towarów i usług konsumpcyjnych;Polska;'
+    fm = lambda x: '' if x is None else f'{x:.1f}'.replace('.', ',')
+    L = [naglowek]
+    for sp in ('Poprzedni miesiąc = 100', 'Analogiczny miesiąc poprzedniego roku = 100', 'Rok poprzedni = 100'):
+        for y in range(1999, 2027):
+            for m in range(1, 13):
+                if sp.startswith('Analog'):
+                    if (y, m) not in yy and (y, m) < (2026, 10):
+                        continue
+                    x = yy.get((y, m))
+                    if (y, m) == dup:
+                        L.append(f'{nm}{sp};{y};{m};{fm(x)};;;')
+                else:
+                    x = 100.3 if (y, m) < (2026, 10) else None
+                L.append(f'{nm}{sp};{y};{m};{fm(x)};;;')
+    return ('\r\n'.join(L) + '\r\n').encode(kodowanie)
+
+
+class PolskaV513UrzedowaInflacja(unittest.TestCase):
+    """v522b (B17): inflacja w „Polska 2” z odczytu urzędowego (miesięczny wskaźnik cen konsumpcyjnych, rok do roku) zamiast przybliżenia z indeksu cen. Plik .csv budowany w teście (układ
+    długi jak prawdziwy, sprawdzony 20.10.2026: Analogiczny miesiąc poprzedniego roku = 100, wrzesień 2026 = 104,1), strony z odnośnikami, bez sieci i bez zegara (NOW przypięty)."""
+    U = datetime.timezone.utc
+
+    def setUp(self):
+        self.b = PolskaDwaV380('test_liczba_okres_i_okres_wstecz'); self.b.setUp(); self.addCleanup(self.b.doCleanups)
+        self.NOW = self.b.NOW
+        self.cpi = zd.p2_cpi_zloz(_p2t_xlsx(_p2t_cpi()))
+
+    def kopia(self, x):
+        return json.loads(json.dumps(x))
+
+    def inf(self, urls):
+        return [u for u in urls if 'wskazniki-cen' in u or 'wskaznikicen' in u]
+
+    def test_szereg_z_pliku_bez_dziur_od_2000(self):
+        u = zd.p2_urz_zloz(_p2t_urz_csv(), self.cpi)
+        self.assertEqual((u['od'], u['asof'], len(u['v'])), ('2000-01', '2026-09', 321))
+        self.assertEqual(u['v'][-2:], [3.4, 4.1], 'liczby urzędowe, nie przybliżenie (4,0)'); self.assertEqual(sorted(u), ['asof', 'od', 'v'])
+        self.assertTrue(all(isinstance(x, float) for x in u['v']))
+        n = (self.cpi['v'][-1] / self.cpi['v'][-13] - 1) * 100
+        self.assertNotEqual(round(n, 1), u['v'][-1], 'przybliżenie z indeksu daje 4,0 — odczyt urzędowy 4,1')
+        self.assertEqual(zd.p2_urz_zloz(_p2t_urz_csv(kodowanie='utf-8'), self.cpi), u, 'to samo w UTF-8 i w stronie kodowej 1250')
+        self.assertEqual(zd.p2_urz_zloz(_p2t_urz_csv(kodowanie='utf-8-sig'), None), u, 'ze znacznikiem BOM i bez porównania z indeksem')
+        o = zd.p2_urz_zloz(_p2t_urz_csv({(2026, 9): None, (2026, 8): None}), self.cpi)
+        self.assertEqual((o['asof'], len(o['v'])), ('2026-07', 319), 'puste miesiące na końcu to przyszłość, nie dziura')
+
+    def test_zly_plik_to_wyjatek_nigdy_zero(self):
+        def zle(rx, **kw):
+            with self.assertRaisesRegex(RuntimeError, rx):
+                zd.p2_urz_zloz(_p2t_urz_csv(**kw), self.cpi)
+        zle('dziura', over={(2015, 6): None}); zle('dwa razy', dup=(2020, 3)); zle('układ pliku', naglowek='A;B;C;D;E;F')
+        zle('poza zakresem', over={(2020, 1): 190.0}); zle('≠ inflacja z indeksu cen', over={(2026, 9): 106.0})
+        zle('brak stycznia 2000', over={(2000, 1): None}); zle('dziura', over={(2026, 5): None})
+        for bad in (b'', b'Nazwa zmiennej;Jednostka terytorialna;Sposob prezentacji;Rok;Miesiac;Wartosc\r\n'):
+            with self.assertRaises(RuntimeError):
+                zd.p2_urz_zloz(bad, self.cpi)
+        with self.assertRaisesRegex(RuntimeError, 'brak stycznia 2000|za mało'):
+            zd.p2_urz_zloz(('Nazwa zmiennej;Jednostka terytorialna;Sposób prezentacji;Rok;Miesiąc;Wartość\r\n'
+                            'Wskaźnik cen towarów i usług konsumpcyjnych;Polska;Rok poprzedni = 100;2026;1;101,2\r\n').encode('cp1250'), self.cpi)
+        self.assertEqual(zd.p2_urz_zloz(_p2t_urz_csv({(2026, 9): 105.0}), self.cpi)['v'][-1], 5.0, 'różnica 1,0 pp (poniżej progu 1,5) przechodzi')
+
+    def test_prog_zgodnosci_z_indeksem_zgodny_z_historia(self):
+        # w prawdziwych danych 2000–2026 największa różnica odczytu urzędowego i przybliżenia z indeksu = 0,78 pp (styczeń 2023); próg 1,5 pp nie daje fałszywych alarmów
+        self.assertGreaterEqual(zd.P2_URZ_TOL, 0.78 * 1.9); self.assertLessEqual(zd.P2_URZ_TOL, 2.0)
+
+    def test_budowa_pobiera_strone_i_plik_raz_potem_nie(self):
+        p = self.b.zbuduj()
+        s = p['sdds']; self.assertEqual(s['urz']['asof'], '2026-09'); self.assertEqual(s['urz']['dl'], '2026-10-15T20:00:00+00:00'); self.assertNotIn('urz_blad', s)
+        self.assertEqual(len(self.inf(self.b.urls)), 2, 'strona z odnośnikiem + plik'); self.assertTrue(p['ok']['sdds'] is True)
+        self.assertEqual(s['cpi']['asof'], '2026-09', 'indeks cen jak dotąd (zapas)')
+        # 10 godzin później: sdds do sprawdzenia, odczyt świeży i nie starszy od indeksu → brak zapytań o inflację
+        n2 = (datetime.datetime.fromisoformat(self.NOW) + datetime.timedelta(hours=10)).isoformat()
+        with mock.patch.object(zd, 'NOW', n2):
+            q = self.b.zbuduj(self.kopia(p), now=n2)
+        self.assertEqual(self.inf(self.b.urls), [], 'odczyt aktualny — bez pobierania'); self.assertEqual(q['sdds']['urz'], s['urz'])
+        # po 9 dniach: odświeżenie (zabezpieczenie przed podmianą)
+        n3 = (datetime.datetime.fromisoformat(self.NOW) + datetime.timedelta(days=9)).isoformat()
+        with mock.patch.object(zd, 'NOW', n3):
+            r = self.b.zbuduj(self.kopia(p), now=n3)
+        self.assertEqual(len(self.inf(self.b.urls)), 2); self.assertEqual(r['sdds']['urz']['dl'], n3)
+
+    def test_nowy_miesiac_w_indeksie_wymusza_pobranie(self):
+        p = self.kopia(self.b.zbuduj())
+        p['sdds']['urz'] = dict(p['sdds']['urz'], asof='2026-08', v=p['sdds']['urz']['v'][:-1])
+        n2 = (datetime.datetime.fromisoformat(self.NOW) + datetime.timedelta(hours=10)).isoformat()
+        with mock.patch.object(zd, 'NOW', n2):
+            q = self.b.zbuduj(p, now=n2)
+        self.assertEqual(len(self.inf(self.b.urls)), 2); self.assertEqual((q['sdds']['urz']['asof'], len(q['sdds']['urz']['v'])), ('2026-09', 321))
+
+    def test_awaria_pobrania_nie_psuje_reszty_a_odczyt_zostaje(self):
+        p0 = self.kopia(self.b.zbuduj())
+        for blad in (OSError('offline'), urllib.error.HTTPError('x', 503, 'zajęty', {}, None)):
+            p = self.kopia(p0); p['sdds']['urz'] = dict(p['sdds']['urz'], asof='2026-08', v=p['sdds']['urz']['v'][:-1])
+            n2 = (datetime.datetime.fromisoformat(self.NOW) + datetime.timedelta(hours=10)).isoformat()
+            zd.META['notes'].clear()
+            with mock.patch.object(zd, 'NOW', n2):
+                q = self.b.zbuduj(p, now=n2, P2_GUS_CPI_STRONA=blad)
+            self.assertTrue(q['ok']['sdds'] is True, 'dług i rezerwy działają mimo awarii inflacji')
+            self.assertEqual((q['sdds']['urz']['asof'], len(q['sdds']['urz']['v'])), ('2026-08', 320), 'zostaje poprzedni odczyt')
+            self.assertTrue(q['sdds']['urz_blad']); self.assertTrue(any('inflacja urzędowa' in x for x in zd.META['notes']))
+        q = self.b.zbuduj(None, P2_GUS_CPI_STRONA=OSError('offline'))   # pierwszy przebieg bez odczytu
+        self.assertNotIn('urz', q['sdds']); self.assertTrue(q['sdds']['urz_blad']); self.assertEqual(q['sdds']['cpi']['asof'], '2026-09', 'zapas z indeksu cen działa')
+        q = self.b.zbuduj(None, P2_GUS_CPI_STRONA='<html>bez odnośnika</html>'.encode())
+        self.assertNotIn('urz', q['sdds']); self.assertIn('nie ma pliku', q['sdds']['urz_blad'])
+        zly = _p2t_urz_csv({(2026, 9): 120.0})
+        q = self.b.zbuduj(None, **{'_P2T_URZ_URL': zly})
+        self.assertNotIn('urz', q['sdds']); self.assertTrue(q['sdds']['urz_blad'], 'odczyt sprzeczny z indeksem nie wchodzi do pliku')
+        # udane pobranie po awarii czyści błąd
+        p = self.kopia(q); n2 = (datetime.datetime.fromisoformat(self.NOW) + datetime.timedelta(hours=10)).isoformat()
+        with mock.patch.object(zd, 'NOW', n2):
+            r = self.b.zbuduj(p, now=n2)
+        self.assertNotIn('urz_blad', r['sdds']); self.assertEqual(r['sdds']['urz']['asof'], '2026-09')
+
+    def test_starszy_plik_nie_cofa_odczytu(self):
+        p = self.kopia(self.b.zbuduj())
+        p['sdds']['urz']['dl'] = '2026-10-01T00:00:00+00:00'   # stary zapis → pobranie; plik na stronie kończy się na wrześniu, zapisany odczyt na październiku
+        p['sdds']['urz'] = dict(p['sdds']['urz'], asof='2026-10', v=p['sdds']['urz']['v'] + [4.0])
+        n2 = (datetime.datetime.fromisoformat(self.NOW) + datetime.timedelta(hours=10)).isoformat()
+        zd.META['notes'].clear()
+        with mock.patch.object(zd, 'NOW', n2):
+            q = self.b.zbuduj(p, now=n2)
+        self.assertEqual(q['sdds']['urz']['asof'], '2026-10'); self.assertTrue(any('zostaje zapisany' in x for x in zd.META['notes']))
+
+    def test_meta_i_zrodla_bez_nowego_zrodla(self):
+        self.assertEqual(zd.ZRODLA_META['polska2_cpi'], 'gus')
+        baza = {'polska_zloto': True, 'kalendarz2_dane_pl': True}
+        self.assertEqual(zd.zrodla_meta(dict(baza, polska2_sdds=True, polska2_cpi=True))['n'], zd.zrodla_meta(dict(baza, polska2_sdds=True))['n'], 'ten sam urząd — liczba źródeł bez zmiany')
+        self.assertEqual(zd.zrodla_meta({'polska2_sdds': True, 'polska2_cpi': False}), {'n': 1, 'ok': 1}, 'awaria inflacji nie wyłącza urzędu, który odpowiada')
+        okp = lambda urz, blad=None: {'v': 1, 'at': self.NOW, 'ok': {}, 'sdds': dict({'urz': urz} if urz else {}, **({'urz_blad': blad} if blad else {}))}
+        u = {'od': '2000-01', 'asof': '2026-09', 'v': [1.0] * 321}
+        for plik, oczek in ((okp(u), True), (okp(u, 'HTTP 503'), False), (okp(None, 'HTTP 503'), False), ({'v': 1, 'at': self.NOW, 'ok': {}}, False)):
+            self.b.main_wynik({'v': 1, 'at': '2026-10-15T16:00:00+00:00'}, mock.Mock(return_value=plik))
+            self.assertIs(zd.META['ok']['polska2_cpi'], oczek, plik)
+        self.b.main_wynik({'v': 1, 'at': '2026-10-15T16:00:00+00:00'}, mock.Mock(side_effect=RuntimeError('x')))
+        self.assertIs(zd.META['ok']['polska2_cpi'], False)
+
+    def test_kontrola_wiersz_swiezosci_spojnosc_i_wpis_awarii(self):
+        k = self.b.kt(); j = self.b.plik(); T = lambda *a: datetime.datetime(*a, tzinfo=self.U)
+        R = k.polska2_swiezosc(j, T(2026, 10, 15, 21, 0))
+        self.assertEqual(R[-1][0], 'Polska 2: inflacja CPI, odczyt urzędowy (miesięcznie)'); self.assertEqual(R[-1][1:4], ('✅', R[-1][2], '2026-09'))
+        self.assertEqual([k.polska2_swiezosc(j, T(2026, 11, 28, 12))[-1][1], k.polska2_swiezosc(j, T(2026, 12, 2, 12))[-1][1]], ['✅', '⚠️'], 'wrzesień + 60 dni — jak indeks cen (publikacja ok. 15. dnia następnego miesiąca)')
+        self.assertEqual({r[1] for r in k.polska2_swiezosc(j, T(2027, 8, 1))}, {'⚠️'}, 'bez ❌ nawet po wielu miesiącach')
+        j2 = self.kopia(j); del j2['sdds']['urz']
+        R2 = k.polska2_swiezosc(j2, T(2026, 10, 15, 21, 0)); self.assertEqual((R2[-1][1], R2[-1][3]), ('?', None), 'brak odczytu urzędowego = ?, nie zero')
+        self.assertEqual(k.polska2_spojnosc(j), [])
+        for f in (lambda x: x['sdds']['urz']['v'].pop(), lambda x: x['sdds']['urz']['v'].__setitem__(-1, 99.0), lambda x: x['sdds']['urz']['v'].__setitem__(-1, None)):
+            x = self.kopia(j); f(x); self.assertTrue(any('sdds.urz' in z for z in k.polska2_spojnosc(x)))
+        self.assertIn('zostaje z datą', k.AW_BEZ_BLEDU['polska2_cpi'])

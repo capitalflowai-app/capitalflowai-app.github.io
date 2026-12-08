@@ -38216,3 +38216,75 @@ test('v510 (B14): kafle rzepaku, śruty i oleju w Polsce — zmiana z najbliższ
   assert.ok(nz.includes('4 tyg. +5,2% · rok —'), 'dokładny wpis: etykieta bez daty, jak dotąd');
   assert.ok(/function zdNear\(V,k\)/.test(html) && /dd<=7&&dd<bd/.test(html), 'okno ±7 dni');
 });
+
+
+/* ===================== v522b B17: Polska 2 — inflacja z odczytu urzędowego (sdds.urz); zapas: przybliżenie z indeksu cen ===================== */
+const p513 = {
+  urz(F, over) { const C = F.sdds.cpi.v, v = []; for (let i = 12; i < C.length; i++) v.push(Math.round((C[i] / C[i - 12] - 1) * 1000) / 10);
+    const n = v.length; v[n - 1] = 4.1; v[n - 2] = 3.4; return Object.assign({od: '2000-01', asof: F.sdds.cpi.asof, v, dl: '2026-10-15T20:00:00+00:00'}, over || {}); },
+  F(over, f) { const F = pl2t.F(); F.sdds.urz = p513.urz(F, over); if (f) f(F); return F; },
+  html(L, F) { return su295.sp(pl2t.blk(pl2t.open(L, {'polska-2': F}).el.innerHTML)); },
+  sec(b) { return pl2t.sec(b, 'Ile Polska jest winna zagranicy', 'Gdzie są oszczędności'); },
+};
+const p513dm = 'dane za: wrzesień 2026 · wiek(2026-09)';
+
+test('v522b: kafel i wykres inflacji z odczytu urzędowego — 4,1% (nie przybliżone 4,0%), zmiana +0,7 pp zielona, 321 miesięcy od stycznia 2000, opis bez słowa „przybliżenie”', () => {
+  const b = p513.html('pl', p513.F()), T = pl2t.tiles(b), sec = p513.sec(b);
+  assert.ok(T.cpi.includes('Inflacja CPI rok do roku (odczyt urzędowy)') && T.cpi.includes('<b>4,1%</b>') && T.cpi.includes('<small class="mtxt su-x pos">▲ +0,7 pp od poprzedniego miesiąca</small>') && T.cpi.includes(p513dm), T.cpi);
+  assert.ok(!T.cpi.includes('przybliżenie') && T.cpi.includes('img/flagi/pl.svg') && Object.keys(pl2t.tiles(sec)).join() === 'dz,iip,rez,cpi,rb', 'ta sama kolejność kafli, flaga Polski');
+  const lin = sec.slice(sec.indexOf('Inflacja w Polsce od 2000 roku')), tips = pl2t.tips(lin);
+  assert.equal(tips.length, 321); assert.equal(tips[0], 'styczeń 2000 · 10,0%'); assert.equal(tips[tips.length - 1], 'wrzesień 2026 · 4,1%'); assert.equal(tips[tips.length - 2], 'sierpień 2026 · 3,4%');
+  assert.ok(lin.includes('% rok do roku, odczyt urzędowy') && !lin.includes('przybliżenie') && /<polyline class="wk-l pl22"/.test(lin), 'podpis wykresu i kolor serii');
+  assert.ok(sec.includes('Inflacja CPI to roczna zmiana cen towarów i usług konsumpcyjnych — odczyt urzędowy.') && !sec.includes('To przybliżenie') && !sec.includes('Inflacja jest liczona z indeksu cen'), 'notatka urzędowa zamiast opisu przybliżenia');
+  assert.ok(sec.includes('Kwoty w dolarach, dane wstępne mogą się zmieniać.') && !/NaN|undefined|Infinity/.test(pl2txt(b)), 'reszta notatki bez zmian, bez śmieci');
+  assert.ok(lin.includes('aria-label="Inflacja w Polsce rok do roku (odczyt urzędowy) od 2000 do wrzesień 2026"'), lin.slice(0, 300));
+});
+
+test('v522b: angielska wersja inflacji urzędowej; kolory zmiany wg znaku (spadek czerwony, bez zmian żółty)', () => {
+  const T = pl2t.tiles(p513.html('en', p513.F())), b = p513.html('en', p513.F());
+  assert.ok(T.cpi.includes('CPI inflation, year on year (official reading)') && T.cpi.includes('<b>4.1%</b>') && T.cpi.includes('since the previous month') && T.cpi.includes('class="mtxt su-x pos"'), T.cpi);
+  assert.ok(b.includes('CPI inflation is the annual change in consumer prices — the official reading.') && b.includes('% year on year, official reading') && !b.includes('approximation'), 'notatka i podpis po angielsku');
+  const dn = pl2t.tiles(p513.html('pl', p513.F(null, F => { F.sdds.urz.v[F.sdds.urz.v.length - 1] = 3.0; }))).cpi;
+  assert.ok(dn.includes('<b>3,0%</b>') && dn.includes('<small class="mtxt su-x neg">▼ −0,4 pp od poprzedniego miesiąca</small>'), dn);
+  const rw = pl2t.tiles(p513.html('pl', p513.F(null, F => { F.sdds.urz.v[F.sdds.urz.v.length - 1] = F.sdds.urz.v[F.sdds.urz.v.length - 2]; }))).cpi;
+  assert.ok(rw.includes('<small class="mtxt su-x neu">• 0,0 pp od poprzedniego miesiąca</small>'), rw);
+});
+
+test('v522b: zapas — odczyt starszy niż indeks cen, niespójny albo z błędnym układem → kafel i wykres z przybliżenia z dotychczasowym opisem; brak danych → brak kafla, nigdy zero', () => {
+  const bad = [
+    ['starszy niż indeks', F => { F.sdds.urz.asof = '2026-08'; F.sdds.urz.v.pop(); }],
+    ['długość ≠ miesiące', F => { F.sdds.urz.v.pop(); }],
+    ['zły początek', F => { F.sdds.urz.od = '1999-01'; }],
+    ['wartość nie jest liczbą', F => { F.sdds.urz.v[5] = null; }],
+    ['wartość absurdalna', F => { F.sdds.urz.v[5] = 99; }],
+    ['zła data', F => { F.sdds.urz.asof = '2026-13'; }],
+    ['nie obiekt', F => { F.sdds.urz = 'x'; }],
+    ['za krótki', F => { F.sdds.urz.od = '2000-01'; F.sdds.urz.v = F.sdds.urz.v.slice(0, 100); F.sdds.urz.asof = '2008-05'; }],
+  ];
+  for (const [nazwa, f] of bad) {
+    const b = p513.html('pl', p513.F(null, f)), T = pl2t.tiles(b), sec = p513.sec(b);
+    assert.ok(T.cpi.includes('Inflacja rok do roku (przybliżenie z indeksu cen)') && T.cpi.includes('<b>4,0%</b>') && T.cpi.includes('▲ +0,7 pp od poprzedniego miesiąca'), nazwa + ': ' + T.cpi);
+    assert.ok(sec.includes('To przybliżenie — może się różnić od odczytu urzędowego nawet o ok. 0,7 pp.') && sec.includes('Inflacja jest liczona z indeksu cen (1998 = 100)') && !sec.includes('odczyt urzędowy.'), nazwa + ': opis przybliżenia');
+    assert.equal(pl2t.tips(sec.slice(sec.indexOf('Inflacja w Polsce od 2000 roku'))).length, 321, nazwa);
+  }
+  const bez = p513.html('pl', p513.F(null, F => { delete F.sdds.cpi; delete F.sdds.urz; })), Tb = pl2t.tiles(bez);
+  assert.deepEqual(Object.keys(Tb).slice(0, 4), ['dz', 'iip', 'rez', 'rb'], 'bez indeksu i bez odczytu — bez kafla'); assert.ok(!bez.includes('Inflacja w Polsce od 2000 roku') && !bez.includes('odczyt urzędowy') && !bez.includes('To przybliżenie'));
+  const sam = p513.html('pl', p513.F(null, F => { delete F.sdds.cpi; })), Ts = pl2t.tiles(sam), ss = p513.sec(sam);
+  assert.ok(Ts.cpi.includes('<b>4,1%</b>') && Ts.cpi.includes('Inflacja CPI rok do roku (odczyt urzędowy)') && pl2t.tips(ss.slice(ss.indexOf('Inflacja w Polsce od 2000 roku'))).length === 321, 'sam odczyt urzędowy (bez indeksu) wystarcza');
+});
+
+test('v522b: słownik inflacji urzędowej — pl i en, te same klucze i znaczniki, wszystkie użyte w kodzie, zero nazw dostawców; stara notatka bez zdań o inflacji', () => {
+  const m = [...html.matchAll(/^const EXTRA(\d+)=(\{.*\});$/gm)].filter(r => r[2].includes('"p2v522b.k.cpi"')); assert.equal(m.length, 1, 'jeden słownik v522b');
+  const D = JSON.parse(m[0][2]); assert.deepEqual(Object.keys(D), ['pl', 'en']); const keys = Object.keys(D.pl); assert.equal(keys.length, 5); assert.ok(keys.every(k => k.startsWith('p2v522b.')));
+  assert.ok(new RegExp('for\\(const l in EXTRA' + m[0][1] + '\\)if\\(I18N\\[l\\]\\)Object.assign\\(I18N\\[l\\],EXTRA' + m[0][1] + '\\[l\\]\\);').test(html), 'jedna linia for pod słownikiem');
+  for (const L of ['pl', 'en']) { assert.deepEqual(Object.keys(D[L]), keys, L); for (const k of keys) { assert.ok(typeof D[L][k] === 'string' && D[L][k].length > 0, L + ' ' + k);
+    assert.deepEqual((D[L][k].match(/\{[a-z]+\}/g) || []).sort(), (D.pl[k].match(/\{[a-z]+\}/g) || []).sort(), L + ' ' + k + ': znaczniki'); } }
+  const used = new Set([...pl2t.code.matchAll(/p2v522b\.[A-Za-z0-9_.]+/g)].map(r => r[0]));
+  assert.ok(keys.every(k => used.has(k)), 'nieużywane: ' + keys.filter(k => !used.has(k))); assert.ok([...used].every(k => keys.includes(k)), 'brakuje: ' + [...used].filter(k => !keys.includes(k)));
+  const names = /\b(GUS|KNF|NBP|GPW|Eurostat|FRED|IMF|SDDS|Statistics Poland|Główny Urząd)\b|stat\.gov/i;
+  for (const L of ['pl', 'en']) for (const [k, v] of Object.entries(D[L])) assert.ok(!names.test(v), L + ' ' + k + ': nazwa dostawcy');
+  assert.ok(D.pl['p2v522b.not.a'].includes('To przybliżenie — może się różnić od odczytu urzędowego nawet o ok. 0,7 pp.') && D.en['p2v522b.not.a'].includes('This is an approximation and may differ from the official reading by up to about 0.7 pp.'), 'opis zapasu bez zmian');
+  const o = [...html.matchAll(/^const EXTRA(\d+)=(\{.*\});$/gm)].filter(r => r[2].includes('"p2v380.t"')), O = JSON.parse(o[0][2]);
+  for (const L of ['pl', 'en']) assert.ok(!/1998 = 100|approximation/.test(O[L]['p2v380.not.sdds']) && O[L]['p2v380.not.sdds'].length > 200, L + ': ogólna notatka bez zdań o inflacji');
+  assert.ok(!/\b(GUS|stat\.gov)\b/.test(pl2t.code.replace(/\/\*[\s\S]*?\*\//g, '')), 'kod bez nazw dostawców');
+});

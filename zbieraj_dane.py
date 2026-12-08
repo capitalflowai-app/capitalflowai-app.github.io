@@ -149,7 +149,7 @@ ZRODLA_META = {
     'etf_zapas': 'ishares',   # v360: zapas przepływów ETF krypto z plików emitenta (IBIT, ETHA) — ten sam wydawca co fundusze (iShares): liczba źródeł bez zmian
     'polska_kapital_fdi': 'eurostat', 'polska_kapital_ue': 'komisja-europejska',   # v365: kapitał z zagranicy do Polski (inwestycje według kraju) i wypłaty UE — oba źródła już liczone, bez zmiany liczby źródeł
     'polska_dlug_pos': 'mf-polska', 'polska_dlug_det': 'mf-polska',   # v371: kto trzyma dług skarbowy i sprzedaż obligacji detalicznych — ten sam wydawca co plik nierezydentów (spw), bez zmiany liczby źródeł
-    'polska2_sdds': 'gus', 'polska2_knf': 'knf', 'polska2_wibor': 'gpw-benchmark', 'polska2_wiron': 'gpw-benchmark', 'polska2_mieszk': 'nbp',   # v380: Polska 2 — nadzór bankowy i administrator wskaźników to dwa nowe źródła, urząd statystyczny liczony od v375 (kalendarz2_dane_pl), bank centralny od polska_zloto
+    'polska2_sdds': 'gus', 'polska2_knf': 'knf', 'polska2_wibor': 'gpw-benchmark', 'polska2_wiron': 'gpw-benchmark', 'polska2_mieszk': 'nbp', 'polska2_cpi': 'gus',   # v380: Polska 2 — nadzór bankowy i administrator wskaźników to dwa nowe źródła, urząd statystyczny liczony od v375 (kalendarz2_dane_pl), bank centralny od polska_zloto
     'polska_rynek_gpw': 'gpw', 'polska_rynek_krzywa': 'bondspot', 'polska_rynek_fundusze': 'izfia', 'polska_rynek_czlonkowie': 'gpw',   # v428: członkowie giełdy — ta sama giełda co indeksy, liczba źródeł bez zmian; v361: Polska na rynku dziennie — giełda w Warszawie, rynek obligacji skarbowych, izba funduszy: trzy nowe źródła
     'krzywe_us': 'skarb-usa', 'krzywe_de': 'bundesbank', 'krzywe_jp': 'mof-japonii', 'krzywe_ea': 'ecb', 'krzywe_ca': 'bank-kanady',   # v362: krzywe rentowności — te same pięć instytucji co dotąd (Skarb USA, Bundesbank, MF Japonii, EBC, Bank Kanady): liczba źródeł bez zmian
     'emit_llama': 'defillama', 'emit_tether': 'tether', 'emit_circle': 'circle',   # v363: emitenci stablecoinów — lista monet (ta sama usługa co podaż stablecoinów), raport Tether (jak karta XAUT) i raport Circle (+1 źródło)
@@ -34484,9 +34484,11 @@ def main():
         META['ok']['polska2_wibor'] = p2_['ok'].get('wibor', False)
         META['ok']['polska2_wiron'] = p2_['ok'].get('wiron', False)
         META['ok']['polska2_mieszk'] = p2_['ok'].get('mieszk', False)
+        _sd = p2_.get('sdds') if isinstance(p2_.get('sdds'), dict) else {}   # v522b: odczyt urzędowy inflacji — ok = jest odczyt i ostatnie pobranie bez błędu
+        META['ok']['polska2_cpi'] = bool(isinstance(_sd.get('urz'), dict) and _sd['urz'].get('asof') and not _sd.get('urz_blad'))
     except Exception as e:  # noqa
         META['errors'].append(mask(f'Polska 2: {e}')[:200])
-        META['ok']['polska2_sdds'] = META['ok']['polska2_knf'] = META['ok']['polska2_wibor'] = META['ok']['polska2_wiron'] = META['ok']['polska2_mieszk'] = False
+        META['ok']['polska2_sdds'] = META['ok']['polska2_knf'] = META['ok']['polska2_wibor'] = META['ok']['polska2_wiron'] = META['ok']['polska2_mieszk'] = META['ok']['polska2_cpi'] = False
         if isinstance(prev_p2, dict):
             save('polska-2', prev_p2)
     # v104: dźwignia i pozycje w krypto (bez klucza) — co godzinę od pełnej budowy; młody plik z częścią z błędem: dobieramy tylko tę część (strona Źródła: dzwignia)
@@ -41164,6 +41166,15 @@ P2_GUS_STRONA = 'https://stat.gov.pl/banki-i-bazy-danych/sdds/'
 P2_GUS_HOST = 'https://stat.gov.pl'
 P2_GUS_PLIK = re.compile(r'/download/(?:[A-Za-z0-9_-]+/)+(sdds_dane_gospodarcze_i_finansowe_dla_polski_(\d{2})-(\d{2})-(\d{4})(?:_[0-9]+)*\.xlsx)')
 P2_GUS_CPI = re.compile(r'/download/(?:[A-Za-z0-9_-]+/)+pl_cpi_1998(?:_[0-9]+)*\.xlsx')
+# v522b (B17): inflacja z odczytu urzędowego — miesięczny wskaźnik cen konsumpcyjnych (plik .csv, układ długi: zmienna, jednostka, sposób prezentacji, rok, miesiąc, wartość) ze strony
+# urzędu statystycznego; adres pliku ma numer wersji, więc odnośnik czytamy ze strony (jak plik danych). Pobieramy tylko gdy indeks cen ma nowszy miesiąc niż zapisany odczyt albo odczyt ma P2_ODSW_DNI dni.
+P2_GUS_CPI_STRONA = 'https://stat.gov.pl/obszary-tematyczne/ceny-handel/wskazniki-cen/wskazniki-cen-towarow-i-uslug-konsumpcyjnych-pot-inflacja-/miesieczne-wskazniki-cen-towarow-i-uslug-konsumpcyjnych-od-1982-roku/'
+P2_GUS_CPI_CSV = re.compile(r'href="([^"]*/miesiecznewskaznikicentowarowiuslugkonsumpcyjnychod1982roku[\w\-]*\.csv)"')
+P2_MAX_CSV = 2_000_000          # plik .csv: ok. 0,23 MB; większa odpowiedź = nie ten plik
+P2_URZ_ZM = 'wskaźnik cen towarów i usług konsumpcyjnych'
+P2_URZ_SP = 'analogiczny miesiąc poprzedniego roku = 100'
+P2_URZ_MIN_MC = 300             # najmniej miesięcy szeregu od 2000-01 (jest 321)
+P2_URZ_TOL = 1.5                # pp — największa dopuszczona różnica odczytu i inflacji z indeksu cen w ostatnich 24 miesiącach (w danych od 2000 najwyżej 0,8)
 P2_KNF_STRONA = 'https://www.knf.gov.pl/?articleId=56224&p_id=18'
 P2_KNF_HOST = 'https://www.knf.gov.pl'
 P2_KNF_PLIK = re.compile(r'href="(/knf/pl/komponenty/img/((\d{4})_(\d{2})-Dane_statystyczne[\w.\-]*\.xlsx))"')
@@ -41310,6 +41321,91 @@ def p2_cpi_zloz(raw):
         v += a[:n]
     nl = max(i + 1 for i, x in enumerate(ry[ys[-1]]) if x is not None)
     return {'od': '1999-01', 'asof': f'{ys[-1]}-{nl:02d}', 'v': [round(x, 1) for x in v]}
+
+
+def p2_urz_zloz(raw, cpi=None):
+    """Plik .csv z miesięcznym wskaźnikiem cen konsumpcyjnych (bajty; układ długi, „Analogiczny miesiąc poprzedniego roku = 100”) → {'od': '2000-01', 'asof': 'RRRR-MM', 'v': [% rok do roku]} albo wyjątek.
+    Szereg musi zaczynać się w styczniu 2000 i iść bez dziur do ostatniego miesiąca z wartością (puste miesiące na końcu to przyszłość — pomijane); powtórzony miesiąc, zły układ, wartość spoza
+    −10…60 % albo różnica > P2_URZ_TOL pp wobec inflacji z indeksu cen `cpi` w jego ostatnich 24 miesiącach = błąd."""
+    try:
+        txt = raw.decode('utf-8-sig')
+    except UnicodeDecodeError:
+        txt = raw.decode('cp1250')
+    rows = list(csv.reader(io.StringIO(txt), delimiter=';'))
+    if not rows:
+        raise RuntimeError('GUS inflacja: pusty plik')
+    h = [_p2_norm(x) for x in rows[0]]
+    try:
+        zm, jt, sp, ir, im, iw = (h.index(x) for x in ('nazwa zmiennej', 'jednostka terytorialna', 'sposób prezentacji', 'rok', 'miesiąc', 'wartość'))
+    except ValueError:
+        raise RuntimeError('GUS inflacja: nieznany układ pliku (brak kolumn)')
+    yy = {}
+    for r in rows[1:]:
+        if len(r) <= max(zm, jt, sp, ir, im, iw) or _p2_norm(r[zm]) != P2_URZ_ZM or _p2_norm(r[jt]) != 'polska' or _p2_norm(r[sp]) != P2_URZ_SP:
+            continue
+        try:
+            y, m = int(r[ir]), int(r[im])
+        except ValueError:
+            raise RuntimeError('GUS inflacja: rok albo miesiąc nie jest liczbą')
+        if not 1982 <= y <= 2100 or not 1 <= m <= 12:
+            raise RuntimeError('GUS inflacja: rok albo miesiąc poza zakresem')
+        if (y, m) in yy:
+            raise RuntimeError(f'GUS inflacja: miesiąc {y}-{m:02d} dwa razy')
+        yy[(y, m)] = p2_liczba(r[iw])
+    z = sorted(k for k, x in yy.items() if x is not None and k >= (2000, 1))
+    if not z or z[0] != (2000, 1):
+        raise RuntimeError('GUS inflacja: brak stycznia 2000 na początku szeregu')
+    n = (z[-1][0] - 2000) * 12 + z[-1][1]
+    if len(z) != n or n < P2_URZ_MIN_MC:
+        raise RuntimeError(f'GUS inflacja: {len(z)} miesięcy, dziura w szeregu albo za mało (najmniej {P2_URZ_MIN_MC})')
+    v = [round(yy[k] - 100, 1) for k in z]
+    if any(not -10 <= x <= 60 for x in v):
+        raise RuntimeError('GUS inflacja: wartość poza zakresem')
+    if cpi:
+        c = cpi['v']
+        for i in range(max(12, len(c) - 24), len(c)):
+            k = (1999 + i // 12 - 2000) * 12 + i % 12
+            if 0 <= k < n and abs((c[i] / c[i - 12] - 1) * 100 - v[k]) > P2_URZ_TOL:
+                raise RuntimeError(f'GUS inflacja: odczyt {v[k]} % ≠ inflacja z indeksu cen {(c[i] / c[i - 12] - 1) * 100:.1f} % w {1999 + i // 12}-{i % 12 + 1:02d}')
+    return {'od': '2000-01', 'asof': f'{z[-1][0]}-{z[-1][1]:02d}', 'v': v}
+
+
+def p2_urz(prev, cpi, now_t):
+    """→ (odczyt urzędowy albo None, opis błędu albo None). Nie zgłasza wyjątków: awaria tego pobrania nigdy nie psuje reszty części sdds (zostaje poprzedni odczyt, błąd w polu urz_blad).
+    Pobranie (strona + plik) tylko wtedy, gdy nie ma odczytu, indeks cen ma nowszy miesiąc niż odczyt albo odczyt ma P2_ODSW_DNI dni."""
+    pu = prev.get('urz') if isinstance(prev, dict) and isinstance(prev.get('urz'), dict) else None
+    if pu and not (isinstance(pu.get('v'), list) and isinstance(pu.get('asof'), str) and re.fullmatch(r'\d{4}-\d{2}', pu['asof'])):
+        pu = None
+    if pu and pu['asof'] >= cpi['asof'] and not _p2_stary(pu, now_t):
+        return pu, None
+    try:
+        strona = p2_get(P2_GUS_CPI_STRONA, 40, P2_MAX_STRONA)[0].decode('utf-8', 'replace')
+        lk = P2_GUS_CPI_CSV.search(strona)
+        if lk is None:
+            raise RuntimeError('GUS: na stronie nie ma pliku z miesięcznym wskaźnikiem cen')
+        adres = lk.group(1) if lk.group(1).startswith('http') else P2_GUS_HOST + lk.group(1)
+        u = p2_urz_zloz(p2_get(adres, 60, P2_MAX_CSV)[0], cpi)
+    except Exception as e:  # noqa
+        META['notes'].append(mask(f'Polska 2 (inflacja urzędowa): {e}')[:200])
+        return pu, mask(str(e))[:160]
+    if pu and u['asof'] < pu['asof']:
+        META['notes'].append(f'Polska 2 (inflacja urzędowa): plik kończy się na {u["asof"]}, a zapisany odczyt na {pu["asof"]} — zostaje zapisany')
+        return pu, None
+    u['dl'] = now_t.replace(microsecond=0).isoformat()
+    return u, None
+
+
+def p2_urz_wpisz(d, urz, blad):
+    """Wpisuje odczyt urzędowy i ewentualny błąd ostatniego pobrania do części sdds (brak odczytu = brak pola, nigdy zero)."""
+    if urz:
+        d['urz'] = urz
+    else:
+        d.pop('urz', None)
+    if blad:
+        d['urz_blad'] = blad
+    else:
+        d.pop('urz_blad', None)
+    return d
 
 
 def p2_sdds_zloz(raw, cpi, prev=None):
@@ -41734,12 +41830,15 @@ def p2_czesc(n, prev, prev_at, proba, now_t):
         sdds_url, uid, plik = p2_gus_sdds_link(strona)
         cpi_url = p2_gus_cpi_url(strona)
         cpi = p2_cpi_zloz(p2_get(cpi_url, 60, P2_MAX_PLIK)[0])
+        urz, urz_blad = p2_urz(prev if mam else None, cpi, now_t)   # v522b: odczyt urzędowy inflacji (nie zgłasza wyjątków)
         if mam and prev.get('uid') == uid and not _p2_stary(prev, now_t):
             nowa = dict(prev, cpi=cpi)
             nowa['at'] = NOW
+            p2_urz_wpisz(nowa, urz, urz_blad)
             return nowa, True, None, True
         nowa = p2_sdds_zloz(p2_get(sdds_url, 60, P2_MAX_PLIK)[0], cpi, prev if mam else None)
         nowa.update(znak, uid=uid, plik=plik, asof=plik)
+        p2_urz_wpisz(nowa, urz, urz_blad)
         if mam and nowa['asof'] < prev['asof']:
             META['notes'].append(f'Polska 2 (sdds): plik z {nowa["asof"]}, a poprzedni z {prev["asof"]} — zostaje poprzedni')
             return prev, 'cached', None, True
