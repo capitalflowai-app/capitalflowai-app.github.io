@@ -85640,3 +85640,70 @@ class TestV514XstocksWstrzymany(unittest.TestCase):
         self.assertEqual((Z['status'], Z['uwagi']), ('✅', []), 'tylko informacja — bez ostrzeżenia')
         for zle in ({'n': 0}, {'n': 'x'}, {'n': 1.5}, {'sym': ['WBDx']}, 'x', None):
             self.assertNotIn('wstrzymane', k.rwe_porownanie({'issuer': dict(j['issuer'], p={'xstocks': dict(p, ws=zle)})})['opis'], zle)
+
+
+class TestV522EtfFunduszeInnyDzien(unittest.TestCase):
+    """v522 (08.12.2026): zestawienie BTC do piątku 04.12 (−535,6 mln USD), migawki funduszy już z poniedziałku (suma +213,9). Liczby funduszy z innego dnia nie mogą
+    stać pod datą zestawienia; kontrola nie zapisuje ich jako odczytu IBIT (−119,6 vs plik emitenta −528,4 dawało fałszywe +408,7)."""
+    NOW = datetime.datetime(2026, 12, 8, 14, 0, tzinfo=datetime.timezone.utc)
+
+    def setUp(self):
+        zd.META['errors'].clear(); zd.META['ok'].clear(); zd.META['notes'].clear()
+        self.enterContext(mock.patch.object(zd, '_now_utc', lambda: self.NOW))
+        self.enterContext(mock.patch.object(zd, 'NOW', self.NOW.isoformat()))
+        self.enterContext(mock.patch.object(zd, 'ETF_SYMS', ['btc']))
+        self.enterContext(mock.patch.object(zd, 'get_json', lambda url, headers=None: {'bitcoin': {'usd_market_cap': 1.7e12}}))
+        self.enterContext(mock.patch.object(zd, 'SOSO_SLEEP', 0))
+
+    def _run(self, prev, snaps):
+        funds = {'btc': [{'ticker': t, 'name': t} for t in snaps]}
+        rows = [{'date': d, 'total_net_inflow': v * 1e6, 'cum_net_inflow': 5e10, 'total_net_assets': 5.6e10}
+                for d, v in (('2026-12-03', -715.607611595), ('2026-12-04', -535.59957709))]
+        base = _soso_factory({'btc': rows}, funds, snaps)
+        with mock.patch.object(zd, 'soso', base), mock.patch.object(zd, 'build_etf_hk', lambda *a, **k: [], create=True):
+            return zd.build_etf('k', 'c', prev)
+
+    SN = {'IBIT': {'net_assets': 6.8e10, 'cum_inflow': 6.5e10, 'net_inflow': -119.6136e6, 'sponsor_fee': 0.0025},
+          'FBTC': {'net_assets': 1.5e10, 'cum_inflow': 1.1e10, 'net_inflow': 340.384905175e6, 'sponsor_fee': 0},
+          'ARKB': {'net_assets': 2.9e9, 'cum_inflow': 1.4e9, 'net_inflow': 29.9813787e6, 'sponsor_fee': 0.0021}}
+
+    def test_suma_funduszy_inna_niz_dzien_ukrywa_przeplywy(self):
+        out = self._run(None, self.SN)
+        a = out['assets']['btc']
+        self.assertEqual(a['asof'], '2026-12-04'); self.assertAlmostEqual(a['d1'], -535.59957709)
+        self.assertEqual([f['d1'] for f in a['funds']], [None, None, None], 'liczby z innego dnia nie stoją pod datą zestawienia')
+        self.assertAlmostEqual(a['funds_d1_suma'], 250.753, places=2)
+        self.assertNotIn('funds_at', a); self.assertEqual(a['funds_try'], zd.NOW)
+        self.assertTrue(any('niezgodna z przepływem dnia' in n for n in zd.META['notes']))
+        self.assertEqual([f['aum'] > 0 for f in a['funds']], [True] * 3, 'aktywa funduszy zostają')
+
+    def test_zgodna_suma_zostaje(self):
+        sn = {t: dict(v) for t, v in self.SN.items()}
+        sn['IBIT']['net_inflow'] = (-535.59957709 - 340.384905175 - 29.9813787) * 1e6
+        a = self._run(None, sn)['assets']['btc']
+        self.assertNotIn('funds_d1_suma', a); self.assertEqual(a['funds_at'], zd.NOW)
+        self.assertAlmostEqual(sum(f['d1'] for f in a['funds']), a['d1'], places=3)
+
+    def test_wstrzymana_lista_zachowuje_ukrycie(self):
+        out = self._run(None, self.SN)
+        prev = {'assets': {'btc': dict(out['assets']['btc'])}}
+        prev['assets']['btc']['funds_try'] = (self.NOW - datetime.timedelta(minutes=5)).isoformat()
+        out2 = self._run(prev, self.SN)
+        a = out2['assets']['btc']
+        self.assertEqual([f['d1'] for f in a['funds']], [None, None, None]); self.assertIn('funds_d1_suma', a)
+
+    def test_kontrola_nie_zapisuje_ukrytych_i_kasuje_blad(self):
+        import importlib.util, tempfile
+        tmp = tempfile.mkdtemp(prefix='kontrola522-')
+        os.environ['KONTROLA_DIR'] = os.path.join(tmp, 'kontrola'); os.environ['KONTROLA_ARCH'] = os.path.join(tmp, 'archiwum')
+        spec = importlib.util.spec_from_file_location('v522_k', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'narzedzia', 'kontrola.py'))
+        k = importlib.util.module_from_spec(spec); spec.loader.exec_module(k)
+        etf = {'at': '2026-12-08T13:59:15+00:00', 'assets': {'btc': {'asof': '2026-12-04', 'd1': -535.59957709, 'funds_d1_suma': 213.879,
+               'funds': [{'t': 'IBIT', 'd1': None}, {'t': 'ARKB', 'd1': None}]}, 'eth': {'asof': '2026-12-04', 'funds': [{'t': 'ETHA', 'd1': -63.65}]}}}
+        rows = {('2026-12-04', 'IBIT'): [-119.6136, '2026-12-08T13:00:00+00:00']}
+        self.assertEqual(k.emitent_odczyt(rows, etf), [])
+        self.assertEqual(rows[('2026-12-04', 'IBIT')], [None, '2026-12-08T13:59:15+00:00'], 'błędny zapis z innego dnia skasowany')
+        self.assertEqual(rows[('2026-12-04', 'ETHA')][0], -63.65, 'moneta bez ukrycia — bez zmian')
+        u = k.etf_niezgodne_fundusze(etf)
+        self.assertEqual(len(u), 1); self.assertIn('ETF BTC: suma przepływów funduszy (+213.9 mln USD) ≠ przepływ dnia 2026-12-04 (-535.6 mln USD)', u[0])
+        self.assertEqual(k.etf_niezgodne_fundusze(None), []); self.assertEqual(k.etf_niezgodne_fundusze({'assets': {'btc': {'funds_d1_suma': True}}}), [])

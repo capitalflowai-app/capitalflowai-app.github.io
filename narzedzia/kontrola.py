@@ -3786,6 +3786,8 @@ def emitent_odczyt(rows, etf):
             brak.append(t)
         v = _em_skonczona(f.get('d1')) if f else None
         old = rows.get((d, t))
+        if A.get('funds_d1_suma') is not None:   # v522: przepływy funduszy ukryte (inny dzień niż zestawienie) — błędny wcześniejszy zapis znika
+            rows[(d, t)] = [None, at]; continue
         if v is not None or old is None or old[0] is None:
             rows[(d, t)] = [v, at]
     return brak
@@ -3850,6 +3852,20 @@ def emitent_linia(t, F):
     return s + f'; czeka na porównanie: {len(cz)}' + (' (' + ('…, ' if len(cz) > 3 else '') + ', '.join(cz[-3:]) + ')' if cz else '')
 
 
+def etf_niezgodne_fundusze(etf):
+    """v522: uwagi o monetach, których przepływy funduszy zbieracz ukrył (suma funduszy ≠ przepływ dnia z zestawienia: źródło podaje fundusze z innego dnia)."""
+    out = []
+    A = (etf.get('assets') if isinstance(etf, dict) else None)
+    for c, a in (A.items() if isinstance(A, dict) else ()):
+        if not isinstance(a, dict) or isinstance(a.get('funds_d1_suma'), bool) or not isinstance(a.get('funds_d1_suma'), (int, float)):
+            continue
+        d1 = a.get('d1')
+        out.append(f'ETF {str(c).upper()}: suma przepływów funduszy ({a["funds_d1_suma"]:+.1f} mln USD) ≠ przepływ dnia {str(a.get("asof"))[:10]}'
+                   + (f' ({d1:+.1f} mln USD)' if isinstance(d1, (int, float)) and not isinstance(d1, bool) else '')
+                   + ' — źródło podaje fundusze z innego dnia niż zestawienie; przepływy funduszy ukryte do zgodności, w zapisie kontroli nie liczone')
+    return out
+
+
 def etf_emitent(files, R):
     """Krok 3e kontroli: zapis przepływów IBIT i ETHA ze strony, 2 zapytania o pliki emitenta (bez ponawiania), porównanie → słownik do
     R['zgodnosc']['etf_emitent']; uwagi dopisane do R['uwagi'] (nigdy do listy błędów)."""
@@ -3862,6 +3878,7 @@ def etf_emitent(files, R):
     except Exception as e:  # noqa
         R['uwagi'].append(f'{EM_CSV}: nie zapisano ({str(e)[:80]})')
     E = {'fundusze': {}, 'zapis_dni': len({d for d, _ in zap})}
+    R['uwagi'].extend(etf_niezgodne_fundusze(files.get('etf')))   # v522
     for i, (t, a, pid) in enumerate(EM_FUNDS):
         if i:
             time.sleep(EM_PAUZA)
@@ -9132,7 +9149,7 @@ def arkb_kontrola(files, R):
         pass
     f = next((x for x in (A.get('funds') if isinstance(A.get('funds'), list) else []) if isinstance(x, dict) and x.get('t') == 'ARKB'), None)
     v = _em_skonczona(f.get('d1')) if f else None
-    if asof and v is not None:
+    if asof and (v is not None or A.get('funds_d1_suma') is not None):   # v522: ukryte przepływy funduszy = kasuje zapis z tej daty
         x = rows.setdefault(asof, {'btc': None, 'usd': None, 'flow': None, 'at': None})
         x['flow'] = v; x['at'] = at or x['at']
     E = {'status': '?', 'bez_funduszu': bool(asof and f is None)}   # fundusz spoza listy strony: tylko zapis pliku wydawcy, bez porównania (informacja w linii raportu, bez uwagi)

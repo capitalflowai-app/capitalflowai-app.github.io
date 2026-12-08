@@ -6674,8 +6674,12 @@ def _etf_coin(out, s, key, prev_day=None, prev_a=None):
                 META['errors'].append(mask(f'SoSoValue {s.upper()}: lista funduszy — {e}')); pelna = False
                 if pf and isinstance(prev_a, dict) and prev_a.get('asof') == last['date']:
                     a['funds'] = [dict(f) for f in pf if isinstance(f, dict)]
+                    if prev_a.get('funds_d1_suma') is not None:
+                        a['funds_d1_suma'] = prev_a['funds_d1_suma']   # v522: ukryte przepływy zostają ukryte
         elif wstrzymana:   # v282: niezgodna lista z poprzedniego pliku, bez czasu listy — ponowienie po ETF_FUNDS_PONOW min
             a['funds'] = [dict(f) for f in pf if isinstance(f, dict)]; a['funds_try'] = prev_a['funds_try']
+            if prev_a.get('funds_d1_suma') is not None:
+                a['funds_d1_suma'] = prev_a['funds_d1_suma']   # v522
         else:
             a['funds'] = [dict(f) for f in pf if isinstance(f, dict)]; a['funds_at'] = prev_a['funds_at']
         obc = len(lst or []) > ETF_FUNDS_MAX   # v203
@@ -6708,6 +6712,12 @@ def _etf_coin(out, s, key, prev_day=None, prev_a=None):
             else:
                 META['notes'].append(f'SoSoValue {s.upper()}: lista funduszy niezgodna z przepływem dnia ({a["d1"]:+.1f} mln; suma {sum(nl):+.1f} mln z '
                                      f'{len(nl)} z {len(d1f)} funduszy) — znowu za {ETF_FUNDS_PONOW} min albo przy nowym dniu danych')
+                if a['funds'] and len(nl) == len(d1f):
+                    # v522: przepływy funduszy z innego dnia niż zestawienie (08.12: zestawienie BTC do piątku, migawki z poniedziałku) — liczba pod
+                    # datą zestawienia byłaby nieprawdziwa: ukryte (brak, nie zero), suma zostaje w polu do uwagi kontroli
+                    a['funds_d1_suma'] = round(sum(nl), 3)
+                    for f in a['funds']:
+                        f['d1'] = None
         if stara and 'funds_at' not in a:   # v282: pobrana, ale niezgodna albo niepełna — czas próby (ponowienie najwyżej co ETF_FUNDS_PONOW min)
             a['funds_try'] = NOW
         a['funds'].sort(key=lambda f: -(f['aum'] or 0))
