@@ -28614,6 +28614,7 @@ test('v389 (TRENDY-3): blok rejestracji reguł „w cieniu” wychodzi ze „Szc
 // ===================== v392 (F11Z6): Kto kupuje amerykańskie zboże — eksport USA wg kraju kupującego w GLOBAL (data/usda-eksport.json) =====================
 // Fixtura: plik usda-eksport.json w układzie, jaki buduje zbieracz (ostatni tydzień sprawozdawczy 1.10.2026, 56 tygodni, 10 kupujących na towar, Chiny z lukami bez wpisu). Czas przypięty (Date.now), bez zegara.
 const ux392 = (() => {
+  const mkFD = n => class extends Date { constructor(...a) { if (a.length === 0) super(n); else super(...a); } static now() { return n; } };   // v510: własny czas na wywołanie
   const a0 = html.indexOf('/* ===================== v392 (F11Z6): KTO KUPUJE'), a1 = html.indexOf('/* ---------- koniec bloku eksportu zbóż USA (v392) ---------- */');
   assert.ok(a0 > 0 && a1 > a0, 'blok v392 w stronie');
   const h0 = html.indexOf('const strNum='), h1 = html.indexOf('function strFsi(', h0);
@@ -28640,7 +28641,7 @@ const ux392 = (() => {
       function (cb) { this.observe = (tg, o) => mos.push({cb, tg, o}); }, (f, ms) => { ivs.push([f, ms]); return ivs.length; },
       (X, o) => { cols.push({X, o}); return '<cols n=' + X.length + ' first=' + X[0].x + ' last=' + X[X.length - 1].x + ' ser=' + (o.ser ? o.ser.length : 0) + ' aria="' + o.aria + '">'; },
       (R, o) => { bars.push({R, o}); return '<bars n=' + R.length + ' aria="' + o.aria + '">'; },
-      d => Date.parse(String(d).slice(0, 10) + 'T12:00:00Z'), (ms, y) => new Date(ms).toISOString().slice(0, y ? 10 : 7), {}, FD);
+      d => Date.parse(String(d).slice(0, 10) + 'T12:00:00Z'), (ms, y) => new Date(ms).toISOString().slice(0, y ? 10 : 7), {}, (opt && opt.now ? mkFD(opt.now) : FD));
     const fire = () => mos.filter(m => m.tg === el).forEach(m => m.cb());
     const expand = () => { el.classList.s.add('zw-on'); el.classList.s.delete('zw'); fire(); };
     const collapse = () => { el.classList.s.add('zw-on'); el.classList.s.add('zw'); fire(); };
@@ -38171,4 +38172,47 @@ test('v514: słownik xs514.* — czysty JSON (pl, en), te same pola {x}, klucz u
   assert.ok(html.slice(end + 2).startsWith('for(const l in ' + name + ')if(I18N[l])Object.assign(I18N[l],' + name + '[l]);'), 'linia nakładania zaraz po słowniku');
   assert.ok(rw133.BLK.includes("'xs514.ws',w.n,{") && rw133.BLK.includes('for(const z of rwWkL(D))L.push(z);'), 'klucz i wywołanie w kodzie bloku RWA');
   assert.ok(!/BlackRock|Backed|Binance|Ondo|Securitize/i.test(JSON.stringify(D)), 'zero nazw dostawców w tekstach');
+});
+
+
+// ===================== v510 (B14): zboża — notka o spóźnionym eksporcie USA, zmiana z najbliższego tygodnia przy lukach w serii, separator kafelka =====================
+test('v510 (B14): eksport zbóż USA — notka o braku nowszego tygodnia tylko przy danych starszych niż 14 dni (czas przypięty)', () => {
+  const pl = 'Źródło nie opublikowało jeszcze nowszego tygodnia; ostatni raport dotyczy tygodnia do 1 paź 2026.';
+  const dla = (L, now) => { const K = ux392.mk(L, ux392.files(), {open: true, now: Date.parse(now)}); K.expand(); return K.html(); };
+  assert.ok(!ux392.txt(dla('pl', '2026-10-09T10:00:00Z')).includes('nowszego tygodnia'), '8 dni — bez notki');
+  assert.ok(!ux392.txt(dla('pl', '2026-10-15T12:00:00Z')).includes('nowszego tygodnia'), 'dokładnie 14 dni — bez notki');
+  const h = dla('pl', '2026-10-16T10:00:00Z');
+  assert.ok(ux392.txt(h).includes(pl), 'ponad 14 dni — notka z datą ostatniego tygodnia: ' + ux392.txt(h).slice(0, 400));
+  assert.equal(h.split('nowszego tygodnia').length - 1, 1, 'jedna notka');
+  assert.ok(h.includes('<p class="pnote neu">Źródło nie opublikowało'), 'żółta informacja, nie błąd');
+  assert.ok(h.indexOf('Źródło nie opublikowało') < h.indexOf('etfkpis'), 'notka nad kaflami');
+  assert.ok(!/USDA|agtransport|Socrata|Foreign Agricultural|FAS\b|undefined|NaN|\{d\}/.test(h), 'bez nazw dostawców i surowych pól');
+  const he = ux392.txt(dla('en', '2026-10-20T10:00:00Z'));
+  assert.ok(/No newer week has been published yet; the latest report covers the week ended Oct 1, 2026\./.test(he), he.slice(0, 400));
+  const J = ux392.J(); J.ok.eksport = false;
+  const K = ux392.mk('pl', ux392.files(J), {open: true, now: Date.parse('2026-10-20T10:00:00Z')}); K.expand();
+  assert.ok(K.html().includes('Źródło nie opublikowało') && K.html().includes('Ostatnie pobranie nie udało się'), 'obie informacje niezależnie');
+});
+
+test('v510 (B14): kafle rzepaku, śruty i oleju w Polsce — zmiana z najbliższego tygodnia w oknie ±7 dni, etykieta z datą, bez wpisu w oknie „—”, kropka nie zaczyna linii', () => {
+  const X = zd341.clone(ZD341_FILE);
+  const rz = X.ue.rz.PL.d, pol = (a, d) => { const i = a.findIndex(r => r[0] === d); assert.ok(i >= 0, d); return i; };
+  rz.splice(pol(rz, '2026-09-06'), 1);                                   // luka dokładnie w dniu porównania (4 tygodnie przed 4.10)
+  const sr = X.ue.pl.sruta.d; sr.splice(pol(sr, '2026-09-06'), 1); sr.push(['2026-09-13', 240]);
+  sr.sort((a, b) => a[0] < b[0] ? -1 : 1);                               // remis ±7 dni (30.08 i 13.09): wcześniejszy tydzień
+  sr.unshift(['2025-10-12', 200]);                                       // rok: 364 dni = 5.10.2025, najbliższy wpis 12.10.2025 (7 dni dalej)
+  const h = zd341.loaded('pl', X).B['su-b-zu'], T = zd341.kafle(h);
+  const a = zd341.tx(T.rzPL), b = zd341.tx(T.plsruta), c = zd341.tx(T.plolej);
+  assert.ok(a.startsWith('Rzepak (Polska) 564 EUR/t ▼ −0,33% tydzień 4 tyg. (od 30 sie) +7,4% · rok —'), a);
+  assert.ok(b.includes('4 tyg. (od 30 sie) +0,3% · rok (od 12 paź) +19,5%'), b);
+  assert.ok(c.startsWith('Olej rzepakowy (Polska) 1247 EUR/t ▲ +0,12% tydzień 4 tyg. — · rok +14,3%'), 'olej: brak wpisu w oknie = „—”, rok dokładnie z 5.10.2025 bez daty: ' + c);
+  assert.ok(T.rzPL.includes('<span class="pos">4 tyg. (od 30 sie) +7,4%</span>') && !/4 tyg\. \(od [^)]*\) —/.test(a), 'kolor z pokazanej liczby');
+  assert.ok(/<span class="zd-i"><span class="[a-z]+">4 tyg\. \(od 30 sie\) \+7,4%<\/span> ·<\/span> <span class="zd-i"><span>rok —<\/span><\/span>/.test(T.rzPL) && !/<\/span> · <span/.test(T.rzPL), 'kropka w tym samym fragmencie co poprzednia zmiana, łamanie dopiero po niej');   // spacja nierozdzielająca zamieniona w teście przez sp()
+  assert.ok(html.includes("'\\u00a0·'"), 'w kodzie: spacja nierozdzielająca przed kropką');
+  assert.ok(html.includes('#g-surowce .zd-k .zd-ch>.zd-i{white-space:nowrap}'), 'fragmenty zmian nie łamią się w środku');
+  const e = zd341.tx(zd341.kafle(zd341.loaded('en', X).B['su-b-zu']).rzPL);
+  assert.ok(e.includes('4 wk. (from Aug 30) +7.4% · year —'), e);
+  const nz = zd341.tx(zd341.kafle(zd341.loaded('pl', ZD341_FILE).B['su-b-zu']).rzPL);
+  assert.ok(nz.includes('4 tyg. +5,2% · rok —'), 'dokładny wpis: etykieta bez daty, jak dotąd');
+  assert.ok(/function zdNear\(V,k\)/.test(html) && /dd<=7&&dd<bd/.test(html), 'okno ±7 dni');
 });

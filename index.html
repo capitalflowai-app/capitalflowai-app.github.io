@@ -866,7 +866,7 @@ td .cell .logo-img{width:34px;height:34px}
 /* v341 (F5Z3): zboża dziennie, fracht, koszyk żywności, ceny zbóż i rzepaku w UE, nawozy (bloki #su-b-zd … #su-b-zn panelu surowców) — kafle jak puls (4 kolumny, telefon 2),
    pasek położenia indeksu w przedziale ostatnich 365 dni (znacznik niebieski — to nie kierunek); kolory linii i słupków krajów: Polska niebieski, Francja pomarańczowy, Niemcy
    turkusowy, Rumunia żółty (bez zieleni i czerwieni — to nie kierunek); kolory zmian jak w całym panelu (zielony wzrost, czerwony spadek, żółty bez zmian) */
-#g-surowce .zd-kpis{margin:6px 0 10px}#g-surowce .zd-k .zd-ch{display:block;line-height:1.35}
+#g-surowce .zd-kpis{margin:6px 0 10px}#g-surowce .zd-k .zd-ch{display:block;line-height:1.35}#g-surowce .zd-k .zd-ch>.zd-i{white-space:nowrap}
 #g-surowce .zd-rng{display:block;position:relative;height:6px;margin:9px 2px 3px;border-radius:3px;background:rgba(var(--gy-rgb),.28)}
 #g-surowce .zd-rng i{position:absolute;top:-3px;width:4px;height:12px;border-radius:2px;background:var(--bl);transform:translateX(-50%)}
 #g-surowce .su-k>small.zd-rl{display:flex;justify-content:space-between;gap:4px;font-size:10.5px;line-height:1.3}
@@ -4058,6 +4058,8 @@ const EXTRA326={"pl":{"prd512.age.m":"sprzed {n} min","prd512.age.h":"sprzed {n}
 for(const l in EXTRA326)if(I18N[l])Object.assign(I18N[l],EXTRA326[l]);
 const EXTRA327={"pl":{"xs514.ws":"{p}: {n} tokenów jest wstrzymanych przez emitenta (brak ceny rynkowej), więc nie wliczamy ich do sumy. Sztuk w obiegu: {o}; odczyt {t}.","odm.xs514.ws.one":"{p}: {n} token jest wstrzymany przez emitenta (brak ceny rynkowej), więc nie wliczamy go do sumy. Sztuk w obiegu: {o}; odczyt {t}.","odm.xs514.ws.few":"{p}: {n} tokeny są wstrzymane przez emitenta (brak ceny rynkowej), więc nie wliczamy ich do sumy. Sztuk w obiegu: {o}; odczyt {t}."},"en":{"xs514.ws":"{p}: {n} tokens are halted by the issuer (no market price), so they are not in the total. Units in circulation: {o}; read {t}.","odm.xs514.ws.one":"{p}: {n} token is halted by the issuer (no market price), so it is not in the total. Units in circulation: {o}; read {t}."}};
 for(const l in EXTRA327)if(I18N[l])Object.assign(I18N[l],EXTRA327[l]);
+const EXTRA328={"pl":{"zb510.stale":"Źródło nie opublikowało jeszcze nowszego tygodnia; ostatni raport dotyczy tygodnia do {d}.","zb510.m4f":"4 tyg. (od {d})","zb510.yf":"rok (od {d})"},"en":{"zb510.stale":"No newer week has been published yet; the latest report covers the week ended {d}.","zb510.m4f":"4 wk. (from {d})","zb510.yf":"year (from {d})"}};
+for(const l in EXTRA328)if(I18N[l])Object.assign(I18N[l],EXTRA328[l]);
 
 /* v151: ze słowników usunięto klucze, których kod strony nie czyta (150 kluczy: dawne podpisy źródeł i teksty bez użycia); lista i strażnik: testy v151 w test_widoki.cjs */
 /* v152: ze słowników usunięto wpisy zasłonięte (tekst, który później nakładany słownik zastępuje w tym samym języku — widz go nigdy nie widział); kolejność nakładania = kolejność linii for(…); strażnik: testy v152 w test_widoki.cjs */
@@ -14472,9 +14474,10 @@ function uxpBody(){const J=UXP.j;
   const seg=`<div class="seg uxp-seg" role="group" aria-label="${escH(t('ux392.seg'))}">${UXP_C.map(c=>`<button type="button" data-uxp-c="${c}" aria-pressed="${UXP.c===c}">${t('ux392.c.'+c)}</button>`).join('')}</div>`;
   const X=uxpTow(J,UXP.c),when=uxpWhen(J.asof),bad=uxpObj(J.ok)&&J.ok.eksport===false;
   const head=`<div class="uxp-top">${seg}<span class="pnote">${t('ux392.wkto',{d:uxpWhen(J.asof)})}</span></div>`;
+  const stale=Date.now()-Date.parse(J.asof+'T12:00:00Z')>14*864e5?`<p class="pnote neu">${t('zb510.stale',{d:strDay(J.asof)})}</p>`:'';   /* v510: źródło nie dało nowszego tygodnia (rytm tygodniowy + 7 dni zapasu) */
   const body=X?`<div class="etfkpis">${uxpTiles(X,when)}</div>`+uxpChart(X)+uxpBuyers(X)+uxpFocus(X)
     :`<div class="etfkpis">${strTile(uxpIco(UXP.c),t('ux392.k.ns'),'—',[{txt:t('ux392.na'),cls:'na'}],'')}</div>`;
-  return head+body+(bad?`<p class="pnote neu">${t('ux392.errp')}</p>`:'')+
+  return head+stale+body+(bad?`<p class="pnote neu">${t('ux392.errp')}</p>`:'')+
     `<p class="pnote">${t('ux392.n1')}</p><p class="pnote">${t('ux392.n2')}</p><p class="pnote">${t('ux392.n3')}</p><p class="pnote">${t('ux392.n4')}</p>`+
     `<p class="pfoot">${t('inst.file',{t:engDate(J.at)})} · ${t('eng.disclaimer')}</p>`;}
 /* karta rozwinięta: silnik kart zwijanych ma klasę zw-on, a nie zw */
@@ -18682,6 +18685,12 @@ const zdSp=()=>LANG==='zh'||LANG==='ja'?'':' ';   /* odstęp między zdaniami: p
 const zdAt=(V,d)=>V.find(r=>r[0]===d)||null;
 const zdMb=(m,k)=>{const n=+m.slice(0,4)*12+(+m.slice(5,7)-1)-k;return suNum(n)&&n>=0?`${String(Math.floor(n/12)).padStart(4,'0')}-${String(n%12+1).padStart(2,'0')}`:'';};
 function zdCh(V,k,mon){const l=V.length?V[V.length-1]:null;if(!l)return null;const p=zdAt(V,mon?zdMb(l[0],k):szDm(l[0],k));return p&&p[1]>0?(l[1]/p[1]-1)*100:null;}
+/* v510: punkt do porównania z okna ±7 dni wokół dnia sprzed k dni (tylko starszy od ostatniego punktu; remis = wcześniejszy); brak punktu w oknie = brak („—”).
+   Seria tygodniowa ma luki, więc szukanie dokładnie k dni dawało „—” mimo sąsiednich tygodni. Etykieta pokazuje datę porównania, gdy to nie dokładnie k dni. */
+function zdNear(V,k){const l=V.length?V[V.length-1]:null;if(!l)return null;const w=Date.parse(szDm(l[0],k)+'T00:00:00Z');if(!isFinite(w))return null;let b=null,bd=1e9;
+  for(const r of V){if(!(r[0]<l[0])||!(r[1]>0))continue;const dd=Math.abs(Date.parse(r[0]+'T00:00:00Z')-w)/864e5;if(dd<=7&&dd<bd){b=r;bd=dd;}}return b?{r:b,ex:bd===0}:null;}
+function zdChN(V,k,kt,kf){const l=V.length?V[V.length-1]:null,n=l?zdNear(V,k):null;if(!n)return [null,t(kt)];
+  return [(l[1]/n.r[1]-1)*100,n.ex?t(kt):t(kf,{d:wkDay(wkMs(n.r[0]))})];}
 /* pasek położenia w przedziale 365 dni: najniższa — ostatnia (znacznik) — najwyższa; bez przedziału (za krótka seria) — jedno zdanie */
 function zdRng(st){if(!suObj(st)||!suNum(st.lo)||!suNum(st.hi)||!suNum(st.pos))return `<small class="mtxt">${t('zd341.rng0')}</small>`;
   const pos=Math.max(0,Math.min(100,st.pos));
@@ -18692,7 +18701,7 @@ function zdTile(o){
   const head=`<span>${o.ico||''}${o.name}</span>`;
   if(!suNum(o.last))return `<div class="etfk su-k zd-k" data-zd="${escH(o.id)}">${head}<b class="na">—</b><small class="mtxt">${t('eng.gap')}</small></div>`;
   const m=o.main&&suNum(o.main[0])?` <small class="${suTone(o.main[0],2)}">${suChg(o.main[0],2,'%',o.main[1])}</small>`:'';
-  const more=o.more.map(([v,l])=>suNum(v)?`<span class="${suTone(v,1)}">${l} ${wkPct(v,1)}</span>`:`<span>${l} —</span>`).join(' · ');
+  const more=o.more.map(([v,l])=>suNum(v)?`<span class="${suTone(v,1)}">${l} ${wkPct(v,1)}</span>`:`<span>${l} —</span>`).map((s,i,a)=>`<span class="zd-i">${s}${i<a.length-1?'\u00a0·':''}</span>`).join(' ');   /* v510: kropka w tym samym nierozdzielnym fragmencie co poprzednia zmiana — nie zaczyna drugiej linii */
   const sp=o.sp&&o.sp.length>1?suSpark(o.sp,new Map()):'';
   return `<div class="etfk su-k zd-k" data-zd="${escH(o.id)}">${head}<b>${zdF(o.last,o.dec)} <small class="mtxt">${o.unit}</small>${m}</b>`+
     `<small class="mtxt zd-ch">${more}</small>${o.rng===undefined?'':zdRng(o.rng)}${sp}<small class="mtxt su-d">${SU_M.test(String(o.dt))?suMon(o.dt,1):suDay(o.dt)}${gAgeNote(o.dt)}</small></div>`;}
@@ -18777,7 +18786,7 @@ function zdUe(){
     return `<p class="su-gh">${suIco(p==='pszenica'||p==='jeczmien'?'wheat':'corn',[],'sm')}${t('zd341.n.'+p)}${top?' · '+suDay(top)+gAgeNote(top):''}</p>`+wkBars(rows,{lw:'34%',dom:[0,mx||1],aria:t('zd341.ue.aria',{n:t('zd341.n.'+p)})});}).join('');
   /* rzepak i produkty z niego w Polsce: kafle z ostatnią ceną i zmianami z punktów sprzed dokładnie 7 / 28 / 364 dni */
   const wkTile=(g,c,name,ico)=>{const V=zdRows(zdUeSer(g,'',c)),l=V.length?V[V.length-1]:null;
-    return zdTile({id:g+c,name,ico:suIco(ico,[ZD_KFL[c]||'pl']),last:l?l[1]:null,dec:0,unit:t('zd341.u.eur'),main:[zdCh(V,7),t('zd341.c.w')],more:[[zdCh(V,28),t('zd341.c.m4')],[zdCh(V,364),t('zd341.c.y')]],
+    return zdTile({id:g+c,name,ico:suIco(ico,[ZD_KFL[c]||'pl']),last:l?l[1]:null,dec:0,unit:t('zd341.u.eur'),main:[zdCh(V,7),t('zd341.c.w')],more:[zdChN(V,28,'zd341.c.m4','zb510.m4f'),zdChN(V,364,'zd341.c.y','zb510.yf')],
       rng:undefined,sp:V.slice(-60),dt:l?l[0]:''});};
   const tiles=[['rz','PL','rzepak'],['pl','sruta','sruta'],['pl','olej','olej']].some(([g,c])=>zdRows(zdUeSer(g,'',c)).length)?
     wkTile('rz','PL',t('zd341.n.rzepak'),'')+wkTile('pl','sruta',t('zd341.n.sruta'),'')+wkTile('pl','olej',t('zd341.n.olej'),''):'';   /* kafle tylko, gdy którakolwiek z trzech serii ma dane */
