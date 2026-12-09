@@ -1,0 +1,2 @@
+date,saved_at,cyc_day,cyc_phase,cyc_since,cyc_sessions,cyc_up,cyc_n,st_total,st_ok,st_bad,gold_day,gold,gold_chg,brent_day,brent,brent_chg,ust10_day,ust10,ust10_chg,fg_day,fg
+2026-12-09,2026-12-09T18:20:53+00:00,2026-12-08,O,2026-10-12,41,1,14,56,53,su_ice:S;su_murban:S;su_zapasy:H,2026-12-08,3787.35,0.116,2026-12-08,101.36,6.482,2026-12-08,5.01,0,2026-12-08,9.8
