@@ -20494,8 +20494,8 @@ class ZegarV145(unittest.TestCase):
             raise OSError('Authorization: Bearer ghs_TAJNY_TOKEN_123 refused')
         out = io.StringIO()
         with mock.patch.dict(os.environ, {'GH_TOKEN': 'ghs_TAJNY_TOKEN_123'}), mock.patch.object(self.Z, '_api', zle), mock.patch('sys.stdout', out):
-            self.assertEqual(self.Z.main(['zegar.py', 'zbudz']), 0, 'błąd sieci/API = kod 0 (strona nie cierpi)')
-            self.assertEqual(self.Z.main(['zegar.py', 'prowadz']), 0)
+            self.assertEqual(self.Z.main(['zegar.py', 'zbudz'], sleep=lambda s: None), 0, 'błąd sieci/API = kod 0 (strona nie cierpi)')   # v525b: sleep podmieniony (v525: ponowienia z prawdziwymi przerwami)
+            self.assertEqual(self.Z.main(['zegar.py', 'prowadz'], sleep=lambda s: None), 0)
         self.assertNotIn('TAJNY', out.getvalue()); self.assertIn('OSError', out.getvalue())
         with mock.patch('sys.stdout', io.StringIO()):
             self.assertEqual(self.Z.main(['zegar.py', 'cos']), 2)
@@ -20507,7 +20507,7 @@ class ZegarV145(unittest.TestCase):
         for frag in ('needs: [zbuduj, opublikuj]', 'if: always()', 'actions: write', 'GH_TOKEN: ${{ github.token }}',
                      'python3 narzedzia/zegar.py zbudz || echo'):
             self.assertIn(frag, j, frag)
-        for frag in ('workflow_dispatch:', 'group: zegar', 'cancel-in-progress: true', 'timeout-minutes: 40', 'actions: write',
+        for frag in ('workflow_dispatch:', 'group: zegar', 'cancel-in-progress: true', 'timeout-minutes: 55', 'actions: write',
                      'python3 narzedzia/zegar.py prowadz', 'ZEGAR_OFF: ${{ vars.ZEGAR_OFF }}'):
             self.assertIn(frag, z, frag)
         self.assertNotIn('secrets.', z, 'zegar bez sekretów — tylko token przebiegu')
