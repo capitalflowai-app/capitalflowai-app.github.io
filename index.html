@@ -914,6 +914,19 @@ td .cell .logo-img{width:34px;height:34px}
 #page-sources .zr-refresh b.na{color:var(--dim);font-weight:500}
 #page-sources .zr-refresh b.neu,#page-sources .zr-count.neu{color:var(--yl-tx)}
 #page-sources .zr-legal{font-size:15px;color:var(--tx)}
+/* v527: Centrum jakości danych — pasek i kafelki statusów; kolory jak w statusach strony (zielony/żółty/niebieski/czerwony/szary/pomarańczowy), zawsze z ikoną i etykietą */
+#page-sources .zq{margin-top:14px;padding:20px 22px;min-width:0}#page-sources .zq h2{margin:0 0 4px;font-size:18px}#page-sources .zq p{margin:0;line-height:1.5}
+#page-sources .zq-sub{color:var(--mut);font-size:13px}
+#page-sources .zq-bar{display:flex;gap:2px;height:12px;margin:12px 0;border-radius:6px;overflow:hidden;background:var(--line)}
+#page-sources .zq-s{display:block;min-width:4px;height:100%}
+#page-sources .zq-cur{--zc:var(--gr)}#page-sources .zq-del{--zc:var(--yl)}#page-sources .zq-cac{--zc:var(--bl)}#page-sources .zq-stl{--zc:var(--rd)}#page-sources .zq-una{--zc:var(--gy)}#page-sources .zq-inv{--zc:var(--or)}
+#page-sources .zq-s{background:var(--zc)}
+#page-sources .zq-list{list-style:none;margin:0 0 10px;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}
+#page-sources .zq-i{display:grid;grid-template-columns:22px minmax(0,1fr) auto;column-gap:8px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--panel-2);min-width:0}
+#page-sources .zq-ic{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;background:var(--zc);color:#000;font-size:13px;font-weight:700;line-height:1}
+#page-sources .zq-l{font-size:13px;color:var(--tx);overflow-wrap:anywhere}#page-sources .zq-i b{font-size:16px;font-variant-numeric:tabular-nums;color:var(--tx)}
+#page-sources .zq-p{grid-column:2/4;color:var(--mut);font-size:12px;font-variant-numeric:tabular-nums}
+#page-sources .zq-ft{color:var(--mut);font-size:13px}#page-sources .zq-ft b{color:var(--tx);font-weight:600}
 #page-sources .zr-legal .icos,#page-sources .zr-refresh .icos{vertical-align:-3px}
 #page-sources .zr-n{font-size:clamp(22px,6vw,34px);font-weight:500;line-height:1.15;color:var(--tx);cursor:help}   /* v347: „Dane z N źródeł” na górze zakładki Źródła */
 #page-sources .zr-n b{font-weight:700;font-variant-numeric:tabular-nums}
@@ -4064,6 +4077,8 @@ const EXTRA329={"pl":{"p2v522b.k.cpi":"Inflacja CPI rok do roku (odczyt urzędow
 for(const l in EXTRA329)if(I18N[l])Object.assign(I18N[l],EXTRA329[l]);
 const EXTRA330={"pl":{"ds.LIVE":"na żywo","ds.CURRENT":"aktualne","ds.DELAYED":"opóźnione","ds.CACHED":"z pamięci","ds.STALE":"nieaktualne","ds.UNAVAILABLE":"niedostępne","ds.INVALID":"odrzucone"},"en":{"ds.LIVE":"live","ds.CURRENT":"current","ds.DELAYED":"delayed","ds.CACHED":"cached","ds.STALE":"outdated","ds.UNAVAILABLE":"unavailable","ds.INVALID":"rejected"}};
 for(const l in EXTRA330)if(I18N[l])Object.assign(I18N[l],EXTRA330[l]);
+const EXTRA331={"pl":{"zq.t":"Centrum jakości danych","zq.sub":"Części danych na stronie: {n}","zq.upd":"Ostatnia aktualizacja: {t}","zq.upd0":"Ostatnia aktualizacja: brak danych","zq.ctl":"Uwagi kontroli: {n}","zq.ctl.err":"błędy: {n}","zq.ctl.at":"kontrola z {t}","zq.ctl.none":"Uwagi kontroli: brak danych"},"en":{"zq.t":"Data quality centre","zq.sub":"Data parts on the site: {n}","zq.upd":"Last update: {t}","zq.upd0":"Last update: no data","zq.ctl":"Check notes: {n}","zq.ctl.err":"errors: {n}","zq.ctl.at":"check from {t}","zq.ctl.none":"Check notes: no data"}};
+for(const l in EXTRA331)if(I18N[l])Object.assign(I18N[l],EXTRA331[l]);
 
 /* v151: ze słowników usunięto klucze, których kod strony nie czyta (150 kluczy: dawne podpisy źródeł i teksty bez użycia); lista i strażnik: testy v151 w test_widoki.cjs */
 /* v152: ze słowników usunięto wpisy zasłonięte (tekst, który później nakładany słownik zastępuje w tym samym języku — widz go nigdy nie widział); kolejność nakładania = kolejność linii for(…); strażnik: testy v152 w test_widoki.cjs */
@@ -9127,6 +9142,33 @@ async function ktSend(hp){
   KT.busy=false;KT.st=wynik;ktPaint();return wynik;
 }
 /* v406: koniec kontaktu */
+/* v527: Centrum jakości danych (strona Źródła) — liczby wyłącznie z pliku stanu (meta.json: statusy, at, kontrola); bez nazw źródeł i opisów metod; brak statusów = panel pominięty */
+const ZQ_GROUPS=[['cur',['LIVE','CURRENT'],'CURRENT','✓'],['del',['DELAYED'],'DELAYED','…'],['cac',['CACHED'],'CACHED','↻'],['stl',['STALE'],'STALE','!'],['una',['UNAVAILABLE'],'UNAVAILABLE','×'],['inv',['INVALID'],'INVALID','⊘']];
+function zqCalc(m){
+  const S=m&&typeof m==='object'&&m.statusy&&typeof m.statusy==='object'&&!Array.isArray(m.statusy)?m.statusy:null;if(!S)return null;
+  const c={};let n=0;
+  for(const k of Object.keys(S)){const r=S[k],s=r&&typeof r==='object'&&typeof r.s==='string'&&Object.prototype.hasOwnProperty.call(DS_KEYS,r.s)?r.s:null;if(s){c[s]=(c[s]||0)+1;n++;}}
+  if(!n)return null;
+  const g=ZQ_GROUPS.map(([id,ss,lab,ic])=>({id,lab,ic,n:ss.reduce((a,s)=>a+(c[s]||0),0)}));
+  const raw=g.map(x=>x.n*100/n),pc=raw.map(Math.floor);let rest=100-pc.reduce((a,b)=>a+b,0);   /* udziały w całych %, suma zawsze 100 (największe reszty) */
+  raw.map((v,i)=>[v-Math.floor(v),i]).sort((a,b)=>b[0]-a[0]||a[1]-b[1]).forEach(([,i])=>{if(rest>0){pc[i]++;rest--;}});
+  g.forEach((x,i)=>{x.p=pc[i];});
+  return {n,g,live:c.LIVE||0};
+}
+function zqPanel(m){
+  const Z=zqCalc(m);if(!Z)return '';
+  const raw=typeof m.at==='string'&&/^\d{4}-\d{2}-\d{2}T/.test(m.at)&&isFinite(Date.parse(m.at))?m.at:'';
+  const K=m.kontrola&&typeof m.kontrola==='object'?m.kontrola:null,nn=v=>typeof v==='number'&&isFinite(v)&&v>=0&&Math.floor(v)===v;
+  const kok=!!K&&nn(K.uwagi)&&nn(K.bledy)&&typeof K.at==='string'&&isFinite(Date.parse(K.at));
+  const show=Z.g.filter(x=>x.n>0||x.id!=='inv'),lab=x=>t(DS_KEYS[x.lab]);
+  const bar=Z.g.filter(x=>x.n>0).map(x=>`<i class="zq-s zq-${x.id}" style="flex:${x.n} 1 0" title="${escH(lab(x)+': '+x.n)}"></i>`).join('');
+  const li=show.map(x=>`<li class="zq-i zq-${x.id}"><span class="zq-ic" aria-hidden="true">${x.ic}</span><span class="zq-l">${escH(lab(x))}</span><b>${x.n}</b><span class="zq-p">${x.p}%</span></li>`).join('');
+  const aria=show.map(x=>lab(x)+' '+x.p+'%').join(', ');
+  const ctl=kok?`<p class="zq-ft"><b>${t('zq.ctl',{n:K.uwagi})}</b>${K.bledy?' · '+t('zq.ctl.err',{n:K.bledy}):''} · ${t('zq.ctl.at',{t:escH(engDate(K.at))})}${gAgeNote(K.at)}</p>`:`<p class="zq-ft">${t('zq.ctl.none')}</p>`;
+  return `<section class="panel zq" id="zq" aria-label="${escH(t('zq.t'))}"><h2>${t('zq.t')}</h2><p class="zq-sub">${t('zq.sub',{n:Z.n})}</p>
+    <div class="zq-bar" role="img" aria-label="${escH(aria)}">${bar}</div><ul class="zq-list">${li}</ul>
+    <p class="zq-ft">${raw?t('zq.upd',{t:'<b>'+escH(engDate(raw))+'</b>'})+gAgeNote(raw):t('zq.upd0')}</p>${ctl}</section>`;
+}
 function renderSources(){
   const w=$('#page-sources');if(!w)return;
   const m=(typeof GLIVE!=='undefined'&&GLIVE&&GLIVE.meta&&typeof GLIVE.meta==='object')?GLIVE.meta:null;   /* wczytany plik stanu; null = jeszcze nie pobrany */
@@ -9148,7 +9190,7 @@ function renderSources(){
     <p class="zr-legal">${iL}${t('zr2.legal')}</p>
     <p class="mtxt">${t('zr2.note')}</p>
     <p class="mtxt zr-kont">${t('kont.t',{m:ktBtn()})}</p>${ktForm()}
-   </section>`;
+   </section>${zqPanel(m)}`;
 }
 function renderMethod(){
   const w=$('#page-method');if(!w)return;

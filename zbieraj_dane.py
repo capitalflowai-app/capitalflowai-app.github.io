@@ -32,6 +32,20 @@ try:
 except Exception:   # noqa — brak modułu nie zatrzymuje zbierania danych
     _ST = None
 
+
+def _kontrola_jawna(sciezka=None):
+    """v527: liczby z ostatniej kontroli dziennej (kontrola/ostatnia.json z repozytorium) dla panelu „Centrum jakości danych”: {'at', 'uwagi', 'bledy'} — tylko liczby i czas
+    (treści uwag nie wychodzą na stronę); brak pliku, zły kształt albo zły czas = None."""
+    p = sciezka or os.path.join(os.path.dirname(os.path.abspath(__file__)), 'kontrola', 'ostatnia.json')
+    with open(p, encoding='utf-8') as f:
+        j = json.load(f)
+    at = j.get('at') if isinstance(j, dict) else None
+    if not (isinstance(at, str) and re.fullmatch(r'\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})', at)):
+        return None
+    n = lambda v: len(v) if isinstance(v, list) else (v if isinstance(v, int) and not isinstance(v, bool) and v >= 0 else None)
+    u, b = n(j.get('uwagi')), n(j.get('bledy'))
+    return None if u is None or b is None else {'at': at, 'uwagi': u, 'bledy': b}
+
 SOSO = 'https://openapi.sosovalue.com/openapi/v1'
 ETF_SYMS = ['btc', 'eth', 'sol', 'xrp']
 CG_IDS = {'btc': 'bitcoin', 'eth': 'ethereum', 'sol': 'solana', 'xrp': 'ripple'}
@@ -35660,6 +35674,12 @@ def main():
             META['statusy'] = _ST.statusy_meta(SAVED, META['ok'], _now_utc(), _prev_cache)
     except Exception as e:  # noqa
         META.pop('statusy', None); META['notes'].append(mask(f'statusy danych: {e}')[:160])
+    try:   # v527: liczba uwag ostatniej kontroli (tylko liczby i czas) do panelu „Centrum jakości danych”; brak pliku kontroli = bez pola
+        _kj = _kontrola_jawna()
+        if _kj:
+            META['kontrola'] = _kj
+    except Exception:  # noqa
+        META.pop('kontrola', None)
     META['nyse'] = _nyse_session_meta(_now_utc())
     if NOW[:10] >= TD_NYSE_LAST[:7] + '-01':
         META['notes'].append(f"kalendarz sesji NYSE jest potwierdzony do {TD_NYSE_LAST} — dopisać następny rok")

@@ -38334,3 +38334,43 @@ test('v526: etykieta statusu przy wieku danych (gAgeNote z id części) — PL/E
   const ids = ['sz_cies', 'sz_presja', 'sz_bcpi', 'sr_ropa', 'sr_zboza', 'zd_goi', 'zd_fracht', 'zd_fao', 'zd_ue', 'zd_nawozy', 'mt_cu', 'cftc'];
   for (const id of ids) assert.ok(html.includes(",'" + id + "')"), 'panel z id ' + id);
 });
+
+
+test('v527: Centrum jakości danych — udziały z pola statusy (suma 100), ikona + etykieta, PL/EN, bez statusów = nic, uwagi kontroli, bez nazw dostawców', () => {
+  const a0 = html.indexOf('const DS_KEYS={'), a1 = html.indexOf('function etfMetaLine(){', a0);
+  const z0 = html.indexOf('const ZQ_GROUPS='), z1 = html.indexOf('function renderSources(){', z0);
+  assert.ok(a0 > 0 && a1 > a0 && z0 > 0 && z1 > z0);
+  const e = [...html.matchAll(/^const EXTRA(\d+)=(\{.*\});$/gm)].filter(r => r[2].includes('"zq.t"')); assert.equal(e.length, 1);
+  const D = JSON.parse(e[0][2]); assert.deepEqual(Object.keys(D.pl), Object.keys(D.en)); assert.deepEqual(Object.keys(D), ['pl', 'en']);
+  const ds = JSON.parse([...html.matchAll(/^const EXTRA(\d+)=(\{.*\});$/gm)].filter(r => r[2].includes('"ds.CURRENT"'))[0][2]);
+  const mk = (L) => new Function('t', 'escH', 'engDate', 'gAgeNote', 'GLIVE', html.slice(a0, a1) + '\n' + html.slice(z0, z1) + '\nreturn {zqCalc, zqPanel};')(
+    (k, v) => { let s = (D[L][k] || ds[L][k] || '[' + k + ']'); for (const x in (v || {})) s = s.replace('{' + x + '}', v[x]); return s; },
+    s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'), iso => iso.slice(0, 16).replace('T', ' '), d => ' · age', {});
+  const mkS = (obj) => { const o = {}; let i = 0; for (const [s, n] of Object.entries(obj)) for (let k = 0; k < n; k++) o['p' + (i++)] = { s, w: 1, d: '2026-12-09' }; return o; };
+  const meta = { at: '2026-12-09T07:28:41+00:00', statusy: mkS({ LIVE: 1, CURRENT: 38, DELAYED: 3, CACHED: 2, STALE: 2, UNAVAILABLE: 1 }), kontrola: { at: '2026-12-09T07:44:15+00:00', uwagi: 34, bledy: 0 } };
+  const pl = mk('pl'), en = mk('en');
+  const c = pl.zqCalc(meta); assert.equal(c.n, 47); assert.equal(c.live, 1);
+  assert.deepEqual(c.g.map(x => [x.id, x.n]), [['cur', 39], ['del', 3], ['cac', 2], ['stl', 2], ['una', 1], ['inv', 0]]);
+  assert.equal(c.g.reduce((a, x) => a + x.p, 0), 100, 'suma udziałów 100');
+  for (let n = 1; n <= 60; n++) for (const mix of [[n, 0, 0], [Math.ceil(n / 3), Math.floor(n / 3), n - Math.ceil(n / 3) - Math.floor(n / 3)], [1, n, 1]]) {
+    const cc = pl.zqCalc({ statusy: mkS({ CURRENT: mix[0], DELAYED: mix[1], STALE: mix[2] }) }); assert.equal(cc.g.reduce((a, x) => a + x.p, 0), 100);
+  }
+  const h = pl.zqPanel(meta);
+  for (const w of ['Centrum jakości danych', 'aktualne', 'opóźnione', 'z pamięci', 'nieaktualne', 'niedostępne', 'Części danych na stronie: 47', 'Uwagi kontroli: 34', 'kontrola z 2026-12-09 07:44', 'Ostatnia aktualizacja']) assert.ok(h.includes(w), w);
+  assert.ok(!h.includes('odrzucone'), 'odrzucone tylko gdy są'); assert.ok(!h.includes('błędy:'), 'błędy kontroli tylko gdy > 0');
+  for (const ic of ['✓', '…', '↻', '!', '×']) assert.ok(h.includes('aria-hidden="true">' + ic + '</span>'), 'ikona ' + ic);
+  assert.equal((h.match(/<li class="zq-i /g) || []).length, 5); assert.ok(/role="img" aria-label="[^"]*aktualne 83%/.test(h), 'opis paska dla czytników');
+  const he = en.zqPanel(meta); for (const w of ['Data quality centre', 'current', 'delayed', 'cached', 'outdated', 'unavailable', 'Data parts on the site: 47', 'Check notes: 34', 'Last update']) assert.ok(he.includes(w), w);
+  const m2 = JSON.parse(JSON.stringify(meta)); m2.statusy.x1 = { s: 'INVALID' }; m2.kontrola = { at: '2026-12-09T07:44:15+00:00', uwagi: 0, bledy: 2 };
+  const h2 = pl.zqPanel(m2); assert.ok(h2.includes('odrzucone') && h2.includes('Uwagi kontroli: 0') && h2.includes('błędy: 2')); assert.equal((h2.match(/<li class="zq-i /g) || []).length, 6);
+  assert.ok(pl.zqPanel({ at: meta.at, statusy: meta.statusy }).includes('Uwagi kontroli: brak danych'), 'bez pola kontrola');
+  assert.ok(pl.zqPanel({ statusy: meta.statusy }).includes('Ostatnia aktualizacja: brak danych'), 'bez czasu');
+  for (const bad of [null, undefined, {}, { statusy: null }, { statusy: [] }, { statusy: 'x' }, { statusy: { a: 1, b: { s: 'ZLY' }, c: { s: 'constructor' } } }]) assert.equal(pl.zqPanel(bad), '', 'brak statusów = brak panelu');
+  assert.equal(pl.zqCalc({ statusy: { a: { s: 'CURRENT' }, b: { s: '<script>' } } }).n, 1, 'nieznane statusy pomijane');
+  for (const bad of [{ at: 'x', uwagi: -1, bledy: 0 }, { at: 'x', uwagi: 1.5, bledy: 0 }, 'tekst', 5, { uwagi: 2, bledy: 0 }]) assert.ok(pl.zqPanel({ statusy: meta.statusy, kontrola: bad }).includes('Uwagi kontroli: brak danych'), JSON.stringify(bad));
+  assert.ok(!/(sosovalue|coingecko|nasdaq|deribit|binance|massive|tiingo|fred|eurostat|http)/i.test(h + he + JSON.stringify(D)), 'zero nazw dostawców');
+  assert.ok(html.includes("   </section>${zqPanel(m)}`;\n}\nfunction renderMethod(){"), 'panel po karcie stanu');
+  assert.ok(html.includes("${ktForm()}\n   </section>${zqPanel(m)}"), 'formularz kontaktu bez zmian, panel po nim');
+  const css = html.slice(html.indexOf('#page-sources .zq{'), html.indexOf('#page-sources .zq-ft b{') + 60);
+  assert.ok(css.includes('minmax(140px,1fr)') && css.includes('min-width:0') && css.includes('--zc:var(--gr)') && css.includes('--zc:var(--rd)'), 'układ siatki 390 px i kolory statusów');
+});

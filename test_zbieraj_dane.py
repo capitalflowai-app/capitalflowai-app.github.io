@@ -86344,3 +86344,40 @@ class TestV526StatusyDalsze(unittest.TestCase):
             self.assertNotIn(nazwa, txt)
         src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'zbieraj_dane.py'), encoding='utf-8').read()
         self.assertEqual(src.count("_ST.statusy_meta(SAVED, META['ok'], _now_utc(), _prev_cache)"), 1)
+
+
+class TestV527CentrumJakosci(unittest.TestCase):
+    """v527 (09.12.2026, etap P1): pole `kontrola` w meta.json dla panelu „Centrum jakości danych” — tylko liczby i czas, bez treści uwag."""
+
+    def _plik(self, tresc):
+        import tempfile
+        d = tempfile.mkdtemp()
+        p = os.path.join(d, 'ostatnia.json')
+        with open(p, 'w', encoding='utf-8') as f:
+            f.write(tresc if isinstance(tresc, str) else json.dumps(tresc, ensure_ascii=False))
+        return p
+
+    def test_liczby_bez_tresci_uwag(self):
+        j = {'at': '2026-12-09T07:44:15+00:00', 'uwagi': ['część „obce_th” nie działa — tajna treść', 'druga'], 'bledy': [], 'wynik': 'UWAGA', 'strona': {'ok': True}}
+        k = zd._kontrola_jawna(self._plik(j))
+        self.assertEqual(k, {'at': '2026-12-09T07:44:15+00:00', 'uwagi': 2, 'bledy': 0})
+        self.assertNotIn('obce', json.dumps(k)); self.assertEqual(set(k), {'at', 'uwagi', 'bledy'})
+        self.assertEqual(zd._kontrola_jawna(self._plik({'at': '2026-12-09T07:44:15Z', 'uwagi': 5, 'bledy': 1}))['uwagi'], 5, 'liczby też przyjmowane')
+
+    def test_zly_ksztalt_lub_brak_pliku(self):
+        for z in ({'uwagi': [], 'bledy': []}, {'at': 'wczoraj', 'uwagi': [], 'bledy': []}, {'at': '2026-12-09T07:44:15Z', 'uwagi': 'x', 'bledy': []},
+                  {'at': '2026-12-09T07:44:15Z', 'uwagi': [], 'bledy': True}, {'at': '2026-12-09T07:44:15Z', 'uwagi': -1, 'bledy': []}, [1, 2], 'tekst'):
+            self.assertIsNone(zd._kontrola_jawna(self._plik(json.dumps(z))), z)
+        with self.assertRaises(Exception):
+            zd._kontrola_jawna(self._plik('{nie json'))
+        with self.assertRaises(Exception):
+            zd._kontrola_jawna('/nie/ma/takiego/pliku.json')
+
+    def test_zbieracz_zapisuje_pole_kontrola(self):
+        src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'zbieraj_dane.py'), encoding='utf-8').read()
+        self.assertEqual(src.count("META['kontrola'] = _kj"), 1)
+        self.assertEqual(src.count("        _kj = _kontrola_jawna()\n"), 1)
+        self.assertIn("os.path.join(os.path.dirname(os.path.abspath(__file__)), 'kontrola', 'ostatnia.json')", src)
+        j = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'kontrola', 'ostatnia.json'), encoding='utf-8'))
+        k = zd._kontrola_jawna()   # prawdziwy plik kontroli z repozytorium
+        self.assertEqual(k['uwagi'], len(j['uwagi'])); self.assertEqual(k['bledy'], len(j['bledy']))
