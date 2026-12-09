@@ -29,7 +29,7 @@ Pliki CSV (UTF-8, przecinek, kropka dziesiętna, nagłówek po angielsku bez pol
                        (v408; otwarte pozycje, stosunki kont i pozycji, kupno/sprzedaż po rynku; CC BY-NC-SA 4.0, użycie niekomercyjne); dane wejściowe testów wstecznych
   binance-funding.csv  dzień × kontrakt (od 2020-01) — suma i ostatnie rozliczenie doby ze stawek finansowania (pliki miesięczne, punkty bazowe; ta sama licencja)
   deribit-dvol.csv     dzień × moneta (BTC, ETH od 2021-03) — dzienne świece indeksu zmienności opcji (pełne doby); szczegóły i filtr przyczynowy: narzedzia/backfill_pochodne.py
-  global-dzien.csv     dzień — dziennik GLOBAL (v536; obliczenie własne): faza cyklu rynku, statusy danych, ostatnie liczby wejściowe kafli; najwyżej 400 ostatnich dni
+  global-dzien.csv     dzień — dziennik GLOBAL (v536; obliczenie własne): faza cyklu rynku, statusy danych, ostatnie liczby wejściowe kafli; od v537 na końcu: wiersz rentowności macierzy klas aktywów (M1) i nogi/werdykty zgodności rynków (M2) liczone w Pythonie z danych archiwum; najwyżej 400 ostatnich dni
   fw-dziennik.csv      dzień × linia × symbol — dziennik kart reguł „w cieniu” najnowszych źródeł danych (v413; obliczenie własne zbieracza: karta liczona przed granicą
                        9:00 NY, i wynik); zbieracz odtwarza z niej zgubiony dziennik
 Zasady: operacja idempotentna (jeden wiersz na klucz; ponowne uruchomienie tego samego dnia nadpisuje ten sam dzień); brak danych
@@ -98,8 +98,8 @@ FILES = {
     'fw-dziennik': {'file': 'fw-dziennik.csv', 'cols': ['date', 'line', 'sym', 'g', 'state', 'z', 'saved_at', 'y', 'dd', 'v', 'reg'],
                     'key': ['date', 'line', 'sym', 'v', 'reg'], 'back': None,
                     'src': 'Obliczenia własne CapitalFlowAI: dziennik kart reguł „w cieniu” najnowszych źródeł danych (rejestracja z góry 17.10.2026: pozycje zagranicznych inwestorów w Indiach i na Tajwanie, put/call na Tajwanie, indeks CSI 300, napięcie na rynku repo w USA, lokalne premie stablecoina) zapisanych przed granicą karty — 9:00 w Nowym Jorku; g = głos, z = odchylenie wejścia, y = wynik sesji w %, dd = dzień danych wejścia'},
-    'global-dzien': {'file': 'global-dzien.csv', 'cols': ['date', 'saved_at', 'cyc_day', 'cyc_phase', 'cyc_since', 'cyc_sessions', 'cyc_up', 'cyc_n', 'st_total', 'st_ok', 'st_bad', 'gold_day', 'gold', 'gold_chg', 'brent_day', 'brent', 'brent_chg', 'ust10_day', 'ust10', 'ust10_chg', 'fg_day', 'fg'], 'key': ['date'], 'back': None, 'cap': 400,
-                     'src': 'Obliczenia własne CapitalFlowAI: dziennik GLOBAL — raz dziennie zrzut stanu (faza cyklu rynku akcji z danych 14 funduszy, liczby statusów danych i lista części nie-bieżących, ostatnie liczby wejściowe kafli: złoto, ropa, rentowność 10L USA, strach i chciwość); najwyżej 400 ostatnich dni; kolumny: robocze/armia/master/METODY_P2.md (M4)'},
+    'global-dzien': {'file': 'global-dzien.csv', 'cols': ['date', 'saved_at', 'cyc_day', 'cyc_phase', 'cyc_since', 'cyc_sessions', 'cyc_up', 'cyc_n', 'st_total', 'st_ok', 'st_bad', 'gold_day', 'gold', 'gold_chg', 'brent_day', 'brent', 'brent_chg', 'ust10_day', 'ust10', 'ust10_chg', 'fg_day', 'fg'] + ['mxa_ust_day', 'mxa_ust_1m', 'mxa_ust_vol', 'zgz_ust_x', 'zgz_ust_end', 'zgz_liq_x', 'zgz_liq_end', 'zgz_gold_x', 'zgz_gold_end', 'zgz_dolar_akcje', 'zgz_rent_akcje', 'zgz_plyn_krypto', 'zgz_etf_btc', 'zgz_zloto_dolar'], 'key': ['date'], 'back': None, 'cap': 400,
+                     'src': 'Obliczenia własne CapitalFlowAI: dziennik GLOBAL — raz dziennie zrzut stanu (faza cyklu rynku akcji z danych 14 funduszy, liczby statusów danych i lista części nie-bieżących, ostatnie liczby wejściowe kafli: złoto, ropa, rentowność 10L USA, strach i chciwość); najwyżej 400 ostatnich dni; od v537 także wiersz rentowności macierzy klas aktywów (M1) i nogi/werdykty zgodności rynków (M2) liczone z danych archiwum (nogi bez danych w archiwum: puste pola); kolumny: robocze/armia/master/METODY_P2.md (M4)'},
 }
 TIC_OD = '2020-01'
 STABLE = {'USDT': zd.WH_USDT, 'USDC': zd.WH_USDC}   # oba po 6 miejsc
@@ -141,6 +141,9 @@ def read_csv(path, cols):
     with open(path, encoding='utf-8', newline='') as f:
         r = csv.reader(f)
         head = next(r, None)
+        if head and len(head) < len(cols) and cols[:len(head)] == head:   # v537: kolumny dopisane na końcu — stare wiersze dostają puste pola, historia zostaje
+            pad = [''] * (len(cols) - len(head))
+            return {tuple(row + pad): row + pad for row in r if len(row) == len(head)}, f'kolumny dopisane na końcu ({len(pad)}): stare wiersze z pustymi polami'
         if head != cols:
             return {}, f'nagłówek {head} ≠ {cols} — plik zapisany od nowa'
         return {tuple(row): row for row in r if len(row) == len(cols)}, None
@@ -557,7 +560,7 @@ def _gd_seria(d, proc):
     return (a[0][:10], a[1], chg)
 
 
-def gd_row(today, now, cykl, meta, surowce, nastroj, ust):
+def gd_row(today, now, cykl, meta, surowce, nastroj, ust, ext=None):
     """Pliki strony (cykl.json, meta.json, surowce.json, nastroj.json) + ostatnie wiersze rentownosci.csv ([[dzień, rentowność 10L USA]]) → jeden wiersz GD_COLS albo wyjątek,
     gdy nie ma żadnych danych. Brak części = puste pola (nigdy 0). Tylko stan z chwili zapisu — nic z przyszłości."""
     cy = [None] * 5
@@ -579,6 +582,9 @@ def gd_row(today, now, cykl, meta, surowce, nastroj, ust):
     a = cykl.get('a') if cy[0] else None; n = cykl.get('n') if cy[0] else None
     row = [today.isoformat(), now.isoformat(), cy[0], cy[1], cy[2], cy[3], _gd_num(a), _gd_num(n), tot, ok, bad or None,
            gold[0], gold[1], gold[2], brent[0], brent[1], brent[2], u[0], u[1], u[2], fg[0], fg[1]]
+    if ext is not None and len(ext) != len(GD_COLS) - len(row):   # v537: kolumny na końcu (M1/M2) z gd_ext
+        raise ValueError('dziennik GLOBAL: zła liczba pól rozszerzenia')
+    row = row + (list(ext) if ext is not None else [None] * (len(GD_COLS) - len(row)))
     if all(x is None for x in row[2:10]) and all(x is None for x in row[11:]):
         raise RuntimeError('dziennik GLOBAL: żadna część danych nie odpowiedziała')
     return row
@@ -597,6 +603,236 @@ def _gd_ust(arch=None):
     return out
 
 
+# ------------------------------------------------------------------ v537: Dziennik GLOBAL — macierz klas aktywów (M1) i zgodność rynków (M2) liczone w Pythonie ----------
+# Port reguł strony (index.html: mxaRows/mxaChg/mxaVol/pdFresh, zgzLeg/zgzFlow/zgzState/zgzVerdict/zgzPair) — ta sama arytmetyka, te same progi; zgodność sprawdzają testy na 35 nagraniach strony.
+# Dane tylko z tego, co archiwum już ma: rentownosci.csv, plynnosc.csv (dysk), surowce.json i meta.json (pobrane w tym przebiegu do v536). Nogi bez danych w archiwum (dolar, akcje USA, bitcoin,
+# przepływy ETF) — puste pola (nigdy zero ani zgadywanie); werdykt pary tylko gdy obie nogi są policzone.
+GD_TH = {'spy': 2.9, 'dxy': 1.2, 'gold': 5, 'us10': .12, 'btc': 8, 'liq': 1.5, 'etf': 2200}
+GD_DP = {'spy': 1, 'dxy': 1, 'gold': 1, 'us10': 2, 'btc': 1, 'liq': 1, 'etf': 0}
+GD_ZGZ_PAIRS = [('dolar-akcje', 'dxy', 'spy', -1), ('rent-akcje', 'us10', 'spy', -1), ('plyn-krypto', 'liq', 'btc', 1), ('etf-btc', 'etf', 'btc', 1), ('zloto-dolar', 'gold', 'dxy', -1)]
+GD_ZGZ_SID = {'dxy': 'rynki', 'us10': 'rynki', 'gold': 'su_zloto', 'etf': 'etf'}
+GD_PD_BAD = ('STALE', 'UNAVAILABLE', 'INVALID')
+GD_MAXAGE, GD_LIQAGE, GD_GAP, GD_END, GD_MINFL, GD_VOLN, GD_K1M = 4, 10, 5, 3, 15, 21, 21
+GD_EXT = GD_COLS[22:]   # kolumny dopisane na końcu w v537 (starsze wiersze: puste pola)
+
+
+def _gd_valid_day(s):
+    try:
+        return len(s) == 10 and datetime.date.fromisoformat(s).isoformat() == s
+    except (ValueError, TypeError):
+        return False
+
+
+def gd_mxa_rows(a, any_=False):
+    """JS mxaRows: [[dzień, liczba]] → ostatnia liczba dnia, poprawny dzień (pierwsze 10 znaków), liczba skończona (i > 0, gdy nie any_), rosnąco."""
+    m = {}
+    for r in a if isinstance(a, list) else []:
+        if not isinstance(r, (list, tuple)) or len(r) < 2 or not isinstance(r[0], str):
+            continue
+        d, v = r[0].strip()[:10], r[1]
+        if _gd_valid_day(d) and _gd_num(v) is not None and (any_ or v > 0):
+            m[d] = v
+    return sorted(m.items())
+
+
+def gd_su_rows(a):
+    """JS suVal(suRows(a, SU_D)): [[dzień RRRR-MM-DD, liczba|None]] → tylko liczby, rosnąco, ostatnia liczba dnia."""
+    import re
+    m = {}
+    for r in a if isinstance(a, list) else []:
+        if isinstance(r, (list, tuple)) and len(r) >= 2 and isinstance(r[0], str) and re.fullmatch(r'\d{4}-\d{2}-\d{2}', r[0]) and (r[1] is None or _gd_num(r[1]) is not None):
+            m[r[0]] = r[1]
+    return [[d, v] for d, v in sorted(m.items()) if v is not None]
+
+
+def gd_mxa_chg(rows, k, pp=False):
+    """JS mxaChg: zmiana % (pp, gdy pp) wobec k obserwacji wcześniej; za krótka historia albo zły poziom wyjściowy = None."""
+    if k < 1 or len(rows) <= k:
+        return None
+    a, b = rows[-1][1], rows[-1 - k][1]
+    return a - b if pp else ((a / b - 1) * 100 if b > 0 else None)
+
+
+def gd_mxa_vol(rows, pp=False):
+    """JS mxaVol: odch. std. (n−1) 21 kolejnych zmian dziennych z 22 ostatnich wierszy; za mało wierszy albo zły poziom = None. Sumy po kolei (jak JS reduce)."""
+    import math
+    if len(rows) < GD_VOLN + 1:
+        return None
+    w, r = rows[-(GD_VOLN + 1):], []
+    for i in range(1, len(w)):
+        a, b = w[i][1], w[i - 1][1]
+        if pp:
+            r.append(a - b)
+        else:
+            if not b > 0:
+                return None
+            r.append((a / b - 1) * 100)
+    s = 0.0
+    for x in r:
+        s += x
+    m = s / len(r); q = 0.0
+    for x in r:
+        q += (x - m) * (x - m)
+    return math.sqrt(q / (len(r) - 1))
+
+
+def gd_pd_fresh(day, sid, statusy, td):
+    """JS pdFresh: dzień poprawny, nie z przyszłości, nie starszy niż 4 dni, status części poza STALE / UNAVAILABLE / INVALID."""
+    if not day or not _gd_valid_day(day):
+        return False
+    q = ''
+    if sid and isinstance(statusy, dict) and isinstance(statusy.get(sid), dict):
+        q = statusy[sid].get('s')
+    age = (datetime.date.fromisoformat(td) - datetime.date.fromisoformat(day)).days
+    return 0 <= age <= GD_MAXAGE and q not in GD_PD_BAD
+
+
+def gd_mxa_ust(td, rows, statusy):
+    """Wiersz „Rentowność 10L USA” macierzy M1 dla okna 1M (21 sesji): (dzień ostatniej obserwacji, zmiana w pp po zaokrągleniu do 0,01, zmienność 21 zmian dziennych w pp). Dane nieaktualne
+    (starsze niż 4 dni albo status STALE / UNAVAILABLE / INVALID) = zmiana i zmienność puste (dzień zostaje). Pozostałych wierszy macierzy (kafle i ceny funduszy w JS) archiwum nie ma — brak."""
+    import math
+    if not rows:
+        return (None, None, None)
+    day = rows[-1][0]
+    if not gd_pd_fresh(day, 'rynki', statusy, td):
+        return (day, None, None)
+    x = gd_mxa_chg(rows, GD_K1M, True)
+    if x is not None:
+        a = math.floor(abs(x) * 100 + .5) / 100   # JS Math.round(|x|·f)/f
+        x = -a if x < 0 and a > 0 else a
+    v = gd_mxa_vol(rows, True)
+    return (day, x, v if v is not None and v >= 0 else None)
+
+
+def _zg_days(a, b):
+    return (datetime.date.fromisoformat(a) - datetime.date.fromisoformat(b)).days
+
+
+def _zg_back(d0):
+    """JS gFxBack(d0, '1M'): ten sam dzień miesiąc wcześniej, koniec miesiąca przycięty (31 → 30 itd.)."""
+    import calendar
+    y, m, d = int(d0[:4]), int(d0[5:7]) - 1, int(d0[8:10])
+    M = y * 12 + m - 1; Y, mo = M // 12, M % 12
+    return datetime.date(Y, mo + 1, min(d, calendar.monthrange(Y, mo + 1)[1])).isoformat()
+
+
+def _zg_r(x, dp):
+    import math
+    f = 10.0 ** dp; a = math.floor(abs(x) * f + .5 + 1e-9) / f
+    return -a if x < 0 and a > 0 else a
+
+
+def zgz_leg(kind, rows, td, obs=None):
+    """JS zgzLeg: noga pary — zmiana za miesiąc kalendarzowy; {'x', 'end', 'ref'} albo {'why': brak|stare|historia, 'end'}."""
+    import math
+    R = [r for r in rows if r[0] <= td]
+    if not R:
+        return {'why': 'brak'}
+    last = R[-1]; ed = obs(last[0]) if kind == 'liq' and callable(obs) else last[0]; age = _zg_days(td, ed)
+    if age < 0 or age > (GD_LIQAGE if kind == 'liq' else GD_MAXAGE):
+        return {'why': 'stare', 'end': ed}
+    rd = _zg_back(last[0]); ref = None
+    for i in range(len(R) - 1, -1, -1):
+        if R[i][0] <= rd:
+            ref = R[i]; break
+    if ref is None or _zg_days(rd, ref[0]) > GD_GAP:
+        return {'why': 'historia', 'end': ed}
+    x = last[1] - ref[1] if kind == 'us10' else ((last[1] / ref[1] - 1) * 100 if ref[1] > 0 else None)
+    if x is None or not math.isfinite(x):
+        return {'why': 'historia', 'end': ed}
+    return {'x': _zg_r(x, GD_DP[kind]), 'end': ed, 'ref': ref[0]}
+
+
+def zgz_flow(rows, td):
+    """JS zgzFlow: suma dziennych napływów w oknie miesiąca kalendarzowego (min. 15 sesji, historia sięga początku okna)."""
+    R = [r for r in rows if r[0] <= td]
+    if not R:
+        return {'why': 'brak'}
+    e = R[-1][0]; age = _zg_days(td, e)
+    if age < 0 or age > GD_MAXAGE:
+        return {'why': 'stare', 'end': e}
+    rd = _zg_back(e); w = [r for r in R if rd < r[0] <= e]
+    if len(w) < GD_MINFL or rows[0][0] > rd:
+        return {'why': 'historia', 'end': e}
+    s = 0.0
+    for r in w:
+        s += r[1]
+    return {'x': _zg_r(s, 0), 'end': e, 'ref': rd}
+
+
+def zgz_state(x, kind):
+    th = GD_TH[kind]; a = abs(x)
+    return (1 if x > 0 else -1) if a >= th * 1.25 - 1e-9 else (0 if a < th * .75 - 1e-9 else 9)
+
+
+def zgz_verdict(la, lb, ka, kb, rel):
+    if 'x' not in la or 'x' not in lb:
+        return ('Z', la.get('why') or lb.get('why') or 'brak')
+    if abs(_zg_days(la['end'], lb['end'])) > GD_END:
+        return ('Z', 'koniec')
+    sa, sb = zgz_state(la['x'], ka), zgz_state(lb['x'], kb)
+    if sa in (0, 9) or sb in (0, 9):
+        return ('M', '')
+    return ('P' if sa * sb == rel else 'K', '')
+
+
+def zgz_pair(p, S, td, bad=None, obs=None):
+    """JS zgzPair (bez trybu „bitcoin tylko z zestawienia rynku”, którego archiwum nie ma): (werdykt, powód, noga A, noga B). S = {rodzaj: [[dzień, wartość]]}; bad(rodzaj) = status danych zły."""
+    ka, kb, rel = p[1], p[2], p[3]; B = bad if callable(bad) else (lambda k: False)
+    la = {'why': 'stare'} if B(ka) else zgz_flow(S.get(ka) or [], td) if ka == 'etf' else zgz_leg(ka, S.get(ka) or [], td, obs)
+    lb = {'why': 'stare'} if B(kb) else zgz_leg(kb, S.get(kb) or [], la['end'], obs) if ka in ('etf', 'liq') and 'x' in la else zgz_leg(kb, S.get(kb) or [], td, obs)
+    r = zgz_verdict(la, lb, ka, kb, rel)
+    return (r[0], r[1], la, lb)
+
+
+def gd_ext(today, meta, surowce, arch=None, extra=None):
+    """Kolumny GD_EXT (v537) z archiwum na dysku (rentownosci.csv, plynnosc.csv) oraz surowce.json i meta.json: wiersz macierzy M1 (rentowność, okno 1M), trzy nogi M2 (rentowność, płynność netto
+    Fed, złoto: zmiana za miesiąc kalendarzowy i dzień końca) i werdykty pięciu par (P / K / M / Z:powód) — tylko gdy obie nogi pary są policzone. Tylko wiersze ≤ dzień zapisu. Brak danych = None.
+    extra: zapas na przyszłość — {rodzaj: [[dzień, wartość]]} dla nóg spoza archiwum (dolar 'dxy', akcje USA 'spy', bitcoin 'btc', przepływy ETF 'etf'); dziś nieużywany (żadnego nowego żądania), przez niego pary z tymi nogami dostałyby werdykt."""
+    td = today.isoformat(); arch = arch or ARCH
+    st = meta.get('statusy') if isinstance(meta, dict) and isinstance(meta.get('statusy'), dict) else {}
+    S, obs = {}, None
+    rows, _ = read_csv(os.path.join(arch, FILES['rentownosci']['file']), FILES['rentownosci']['cols'])
+    u = [r for r in gd_mxa_rows([[r[0], _f(r[1])] for r in rows.values()], True) if r[0] <= td]
+    if u:
+        S['us10'] = u
+    rows, _ = read_csv(os.path.join(arch, FILES['plynnosc']['file']), FILES['plynnosc']['cols'])
+    rw = [r for r in rows.values() if r[0] <= td]
+    liq = sorted([r[0], _f(r[4])] for r in rw if _gd_valid_day(r[0]) and _f(r[4]) is not None)
+    if liq:
+        S['liq'] = liq; o = _obs(rw, 1, 'walcl'); obs = (lambda day, o=o: o if o and o <= day else day)
+    sc = surowce.get('ceny') if isinstance(surowce, dict) and isinstance(surowce.get('ceny'), dict) else {}
+    gold = [r for r in gd_su_rows((sc.get('gold') or {}).get('d') if isinstance(sc.get('gold'), dict) else None) if r[0] <= td]
+    if gold:
+        S['gold'] = gold
+
+    for k, v in (extra or {}).items():
+        if k in ('dxy', 'spy', 'btc', 'etf') and isinstance(v, list) and v:
+            S[k] = v
+
+    def bad(k):
+        q = st.get(GD_ZGZ_SID.get(k)) if GD_ZGZ_SID.get(k) else None
+        return isinstance(q, dict) and q.get('s') in GD_PD_BAD
+    leg = {}
+    for k in ('us10', 'liq', 'gold'):
+        if k in S:
+            leg[k] = {'why': 'stare'} if bad(k) else zgz_leg(k, S[k], td, obs)
+    ver = []
+    for p in GD_ZGZ_PAIRS:
+        if p[1] in S and p[2] in S:
+            r = zgz_pair(p, S, td, bad, obs); ver.append(r[0] + (':' + r[1] if r[0] == 'Z' else ''))
+        else:
+            ver.append(None)   # któraś noga bez danych w archiwum (dolar, akcje USA, bitcoin, przepływy ETF) — nie liczymy, puste pole
+    m = gd_mxa_ust(td, S.get('us10') or [], st)
+    out = list(m)
+    for k in ('us10', 'liq', 'gold'):
+        L = leg.get(k) or {}
+        out += [L.get('x'), L.get('end') if 'x' in L else None]   # dzień końca tylko przy policzonej zmianie
+    out += ver
+    assert len(out) == len(GD_EXT)
+    return out
+
+
 def src_global_dzien(today=None, now=None, arch=None):
     """v536: zrzut stanu GLOBAL z opublikowanych plików strony (cykl.json, meta.json, surowce.json, nastroj.json) i rentownosci.csv → jeden wiersz na dzień (klucz = dzień
     zapisu; drugi przebieg tego samego dnia nadpisuje ten wiersz). Część pliku bez odpowiedzi = puste pola i uwaga; wszystkie bez odpowiedzi = wyjątek."""
@@ -607,7 +843,8 @@ def src_global_dzien(today=None, now=None, arch=None):
             return zd.get_json(f'{SITE}/data/{n}.json?t={int(time.time())}', timeout=60)
         except Exception as e:  # noqa
             NOTES.append(zd.mask(f'{n}: {e}')[:120]); return None
-    return [gd_row(today, now, pob('cykl'), pob('meta'), pob('surowce'), pob('nastroj'), _gd_ust(arch))]
+    cy, me, su, na = pob('cykl'), pob('meta'), pob('surowce'), pob('nastroj')   # te same cztery pliki strony co w v536
+    return [gd_row(today, now, cy, me, su, na, _gd_ust(arch), gd_ext(today, me, su, arch))]
 
 
 def src_swiat_dziennik_pk():

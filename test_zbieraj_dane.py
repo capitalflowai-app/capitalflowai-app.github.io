@@ -86574,3 +86574,202 @@ class DziennikGlobalV536(unittest.TestCase):
         with mock.patch.object(A.zd, 'get_json', side_effect=RuntimeError('brak sieci')):
             with self.assertRaises(RuntimeError):
                 A.src_global_dzien(datetime.date(2026, 12, 9), datetime.datetime(2026, 12, 9, tzinfo=datetime.timezone.utc), '/nie/ma')
+
+
+class DziennikGlobalMxaZgzV537(unittest.TestCase):
+    """v537: Dziennik GLOBAL — macierz klas aktywów (M1) i zgodność rynków (M2) liczone w Pythonie tą samą regułą co strona: zgodność na nagraniach strony, przyczynowość, puste pola, stare CSV."""
+
+    @classmethod
+    def setUpClass(cls):
+        import importlib.util
+        cls.root = os.path.dirname(os.path.abspath(__file__))
+        spec = importlib.util.spec_from_file_location('arch_v537', os.path.join(cls.root, 'narzedzia', 'archiwum.py'))
+        cls.A = importlib.util.module_from_spec(spec); spec.loader.exec_module(cls.A)
+
+    def _nagranie(self, nazwa):
+        pre = 'const %s = ' % nazwa
+        with open(os.path.join(self.root, 'test_widoki.cjs'), encoding='utf-8') as f:
+            for l in f:
+                if l.startswith(pre):
+                    return json.loads(l[len(pre):].rstrip().rstrip(';'))
+        self.fail('brak nagrania ' + nazwa)
+
+    def _arch(self, tmp, n=120, end=datetime.date(2026, 12, 8), futur=0):
+        """Dane syntetyczne: rentowność co dzień (+0,01 dziennie z szumem), płynność z obserwacją 2026-12-02, złoto; `futur` dni wiersze z przyszłości."""
+        def d(i):
+            return (end - datetime.timedelta(days=n - 1 - i)).isoformat()
+        tot = n + futur
+        ust = ['date,ust10y,bund10y,spread'] + ['%s,%s,,' % (d(i), round(4.0 + 0.01 * i + (0.02 if i % 2 else 0) if i < n else 9.0, 4)) for i in range(tot)]
+        pl = ['date,walcl_musd,tga_musd,rrp_musd,net_liquidity_musd,method']
+        for i in range(tot):
+            dd = d(i); v = 5000000 + (100000 * (i - (n - 31)) / 30 if i >= n - 31 and i < n else 0) if i < n else 1
+            pl.append('%s,1,1,1,%s,"walcl@%s,tga@%s"' % (dd, v if i < n else 7, '2026-12-02' if i < n else dd, '2026-12-02' if i < n else dd))
+        open(os.path.join(tmp, 'rentownosci.csv'), 'w').write('\n'.join(ust) + '\n')
+        open(os.path.join(tmp, 'plynnosc.csv'), 'w').write('\n'.join(pl) + '\n')
+        g = [[d(i), 4000.0 if i <= n - 31 else 4000.0 + 300.0 * (i - (n - 31)) / 30] for i in range(n)] + [[d(n + j), 1.0] for j in range(futur)]
+        return {'ceny': {'gold': {'d': g}}}
+
+    def test_zgodnosc_m2_z_nagraniami_strony(self):
+        A = self.A; C = self._nagranie('ZGZ_CASES'); P = {p[0]: p for p in A.GD_ZGZ_PAIRS}
+        self.assertGreaterEqual(len(C), 30); seen = set()
+        for c in C:
+            S = dict(c['rows']); obs = (lambda d, o=c['obs']: o.get(d) or d)
+            r = A.zgz_pair(P[c['pair']], S, c['td'], None, obs); e = c['exp']; i = c['pair'] + ' ' + c['td']
+            self.assertEqual(r[0], e['v'], i + ' werdykt')
+            if e['v'] == 'Z':
+                self.assertEqual(r[1], e['why'], i + ' powód')
+            for leg, x, end in ((r[2], e['xa'], e['ea']), (r[3], e['xb'], e['eb'])):
+                if x is None:
+                    self.assertNotIn('x', leg, i + ' brak x')
+                else:
+                    self.assertAlmostEqual(leg['x'], x, places=9, msg=i + ' x')
+                if end:
+                    self.assertEqual(leg['end'], end, i + ' koniec')
+            seen.add(e['v'])
+        self.assertEqual(sorted(seen), ['K', 'M', 'P', 'Z'])
+        self.assertTrue(any(c['pair'] == 'etf-btc' for c in C) and any(c['pair'] == 'plyn-krypto' for c in C) and any(c['pair'] == 'zloto-dolar' for c in C))
+
+    def test_zgodnosc_m1_z_nagraniami_strony(self):
+        A = self.A; F = self._nagranie('MXA_FX'); K = {'1D': 1, '1T': 5, '1M': 21}
+        us = A.gd_mxa_rows(F['US'], True); spy = A.gd_mxa_rows(F['Q']['SPY']['d']); vgk = A.gd_mxa_rows(F['VGK'])
+        self.assertEqual(len(spy), 36)
+        for per, k in K.items():
+            E = F['EXP'][per]
+            for nm, rows, pp in (('us10', us, True), ('equs', spy, False), ('eqeu', vgk, False)):
+                self.assertAlmostEqual(A.gd_mxa_chg(rows, k, pp), E[nm][0], delta=1e-9 * max(1, abs(E[nm][0])), msg=nm + ' zmiana ' + per)
+                self.assertAlmostEqual(A.gd_mxa_vol(rows, pp), E[nm][1], delta=1e-9 * max(1, abs(E[nm][1])), msg=nm + ' zmienność')
+        self.assertEqual(A.gd_mxa_rows([['2026-12-01', 1], ['2026-12-01', 2], ['zły', 3], ['2026-02-30', 4], ['2026-11-30', 5], ['2026-12-02', 0], ['2026-12-03', float('nan')], None, ['2026-12-04', '7']]), [('2026-11-30', 5), ('2026-12-01', 2)])
+        self.assertEqual(A.gd_mxa_rows([['2026-12-02', 0], ['2026-12-01', -0.5]], True), [('2026-12-01', -0.5), ('2026-12-02', 0)])
+        self.assertIsNone(A.gd_mxa_chg([['2026-12-01', 100]], 1)); self.assertIsNone(A.gd_mxa_chg([['2026-12-01', 0], ['2026-12-02', 5]], 1))
+        self.assertIsNone(A.gd_mxa_vol(spy[-21:])); self.assertIsNotNone(A.gd_mxa_vol(spy[-22:]))
+        z = [list(r) for r in spy[-22:]]; z[10][1] = 0
+        self.assertIsNone(A.gd_mxa_vol(z))
+        # zaokrąglenie wiersza rentowności jak na stronie (0,01 pp, znak zachowany) i świeżość (4 dni, status)
+        rows = [('2026-11-%02d' % (i + 1), 4.0) for i in range(22)]; rows[-1] = ('2026-11-22', 4.004)
+        self.assertEqual(A.gd_mxa_ust('2026-11-23', rows, {})[1], 0.0); rows[-1] = ('2026-11-22', 3.996)
+        self.assertEqual(A.gd_mxa_ust('2026-11-23', rows, {})[1], 0.0); rows[-1] = ('2026-11-22', 3.9949)
+        self.assertEqual(A.gd_mxa_ust('2026-11-23', rows, {})[1], -0.01)
+        self.assertIsNotNone(A.gd_mxa_ust('2026-11-26', rows, {})[1]); self.assertEqual(A.gd_mxa_ust('2026-11-27', rows, {}), ('2026-11-22', None, None))
+        self.assertEqual(A.gd_mxa_ust('2026-11-23', rows, {'rynki': {'s': 'STALE'}}), ('2026-11-22', None, None)); self.assertIsNotNone(A.gd_mxa_ust('2026-11-23', rows, {'rynki': {'s': 'LIVE'}})[1])
+        self.assertEqual(A.gd_mxa_ust('2026-11-21', rows, {}), ('2026-11-22', None, None), 'dzień z przyszłości = nieświeży')
+
+    def test_kolumny_wartosci_i_puste_nogi(self):
+        import tempfile
+        A = self.A; meta = {'statusy': {'rynki': {'s': 'CURRENT'}, 'su_zloto': {'s': 'LIVE'}}}
+        self.assertEqual(A.GD_COLS[:22], ['date', 'saved_at', 'cyc_day', 'cyc_phase', 'cyc_since', 'cyc_sessions', 'cyc_up', 'cyc_n', 'st_total', 'st_ok', 'st_bad', 'gold_day', 'gold', 'gold_chg', 'brent_day', 'brent', 'brent_chg', 'ust10_day', 'ust10', 'ust10_chg', 'fg_day', 'fg'], 'stare kolumny bez zmian, nowe na końcu')
+        self.assertEqual(len(A.GD_EXT), 14); self.assertEqual(A.GD_COLS[-14:], A.GD_EXT)
+        with tempfile.TemporaryDirectory() as tmp:
+            sur = self._arch(tmp)
+            X = dict(zip(A.GD_EXT, A.gd_ext(datetime.date(2026, 12, 9), meta, sur, tmp)))
+            import statistics
+            rows = A.gd_mxa_rows([[r.split(',')[0], float(r.split(',')[1])] for r in open(os.path.join(tmp, 'rentownosci.csv')).read().split('\n')[1:] if r], True)
+            dif = [rows[i][1] - rows[i - 1][1] for i in range(len(rows) - 21, len(rows))]
+            self.assertEqual(X['mxa_ust_day'], '2026-12-08'); self.assertAlmostEqual(X['mxa_ust_1m'], round(rows[-1][1] - rows[-22][1], 2), places=9); self.assertAlmostEqual(X['mxa_ust_vol'], statistics.stdev(dif), places=9)
+            self.assertAlmostEqual(X['zgz_ust_x'], 0.3, places=9); self.assertEqual(X['zgz_ust_end'], '2026-12-08')
+            self.assertAlmostEqual(X['zgz_liq_x'], 2.0, places=9); self.assertEqual(X['zgz_liq_end'], '2026-12-02', 'płynność kończy się dniem obserwacji składnika tygodniowego')
+            self.assertAlmostEqual(X['zgz_gold_x'], 7.5, places=9); self.assertEqual(X['zgz_gold_end'], '2026-12-08')
+            for k in ('zgz_dolar_akcje', 'zgz_rent_akcje', 'zgz_plyn_krypto', 'zgz_etf_btc', 'zgz_zloto_dolar'):
+                self.assertIsNone(X[k], k + ': noga spoza archiwum — puste pole, nie werdykt')
+            self.assertEqual([A.fmt(X[k]) for k in ('zgz_dolar_akcje', 'zgz_zloto_dolar')], ['', ''])
+            # zapas na nogi spoza archiwum: z nogą akcji USA werdykt pary liczy ta sama reguła (rentowność +0,30 pp, akcje −5 % = zgodnie z oczekiwanym kierunkiem)
+            spy = [['2026-11-08', 100.0], ['2026-12-08', 95.0]]
+            Y = dict(zip(A.GD_EXT, A.gd_ext(datetime.date(2026, 12, 9), meta, sur, tmp, {'spy': spy, 'zly': [[1, 2]], 'btc': []})))
+            self.assertEqual(Y['zgz_rent_akcje'], 'P'); self.assertIsNone(Y['zgz_dolar_akcje']); self.assertIsNone(Y['zgz_plyn_krypto'])
+            Y = dict(zip(A.GD_EXT, A.gd_ext(datetime.date(2026, 12, 9), meta, sur, tmp, {'spy': [['2026-11-08', 100.0], ['2026-12-08', 105.0]], 'dxy': [['2026-11-08', 100.0], ['2026-12-08', 98.0]]})))
+            self.assertEqual([Y['zgz_rent_akcje'], Y['zgz_dolar_akcje'], Y['zgz_zloto_dolar']], ['K', 'P', 'P'], 'rentowność w górę i akcje w górę = konflikt; dolar słabszy, akcje i złoto w górę = potwierdzenie')
+            Y = dict(zip(A.GD_EXT, A.gd_ext(datetime.date(2026, 12, 9), meta, sur, tmp, {'spy': [['2026-11-08', 100.0], ['2026-12-08', 99.5]]})))
+            self.assertEqual(Y['zgz_rent_akcje'], 'M', 'akcje bez wyraźnego ruchu = mieszane')
+            Y = dict(zip(A.GD_EXT, A.gd_ext(datetime.date(2026, 12, 9), meta, sur, tmp, {'spy': [['2026-10-01', 100.0], ['2026-10-20', 105.0]]})))
+            self.assertEqual(Y['zgz_rent_akcje'], 'Z:stare', 'noga akcji sprzed 50 dni = za mało danych (stare)')
+            # statusy złego stanu: rentowność (rynki) i złoto (su_zloto) wyłączają swoje nogi, dzień zostaje
+            Z = dict(zip(A.GD_EXT, A.gd_ext(datetime.date(2026, 12, 9), {'statusy': {'rynki': {'s': 'STALE'}, 'su_zloto': {'s': 'INVALID'}}}, sur, tmp)))
+            self.assertEqual([Z['mxa_ust_day'], Z['mxa_ust_1m'], Z['mxa_ust_vol'], Z['zgz_ust_x'], Z['zgz_gold_x']], ['2026-12-08', None, None, None, None]); self.assertAlmostEqual(Z['zgz_liq_x'], 2.0)
+            # dane nieaktualne (dzień zapisu 20.12): rentowność (4 dni), złoto, płynność (10 dni od dnia obserwacji) bez liczb
+            O = dict(zip(A.GD_EXT, A.gd_ext(datetime.date(2026, 12, 20), meta, sur, tmp)))
+            self.assertEqual([O['mxa_ust_1m'], O['zgz_ust_x'], O['zgz_liq_x'], O['zgz_gold_x']], [None] * 4); self.assertEqual(O['mxa_ust_day'], '2026-12-08')
+
+    def test_przyczynowosc_dane_z_przyszlosci_nie_wplywaja(self):
+        import tempfile
+        A = self.A; meta = {'statusy': {}}
+        for td in (datetime.date(2026, 11, 20), datetime.date(2026, 12, 1), datetime.date(2026, 12, 8)):
+            with tempfile.TemporaryDirectory() as t1, tempfile.TemporaryDirectory() as t2:
+                full = self._arch(t1, futur=25); cut = self._arch(t2)
+                # t2 = ten sam szereg obcięty fizycznie do dnia td
+                for fn in ('rentownosci.csv', 'plynnosc.csv'):
+                    L = open(os.path.join(t2, fn)).read().split('\n'); L = [x for x in L if x and (x.startswith('date') or x[:10] <= td.isoformat())]
+                    open(os.path.join(t2, fn), 'w').write('\n'.join(L) + '\n')
+                cut = {'ceny': {'gold': {'d': [r for r in cut['ceny']['gold']['d'] if r[0] <= td.isoformat()]}}}
+                a = A.gd_ext(td, meta, full, t1); b = A.gd_ext(td, meta, cut, t2)
+                self.assertEqual(a, b, str(td) + ': wynik z danymi z przyszłości = wynik z danymi obciętymi do dnia')
+                self.assertTrue(any(v is not None for v in a))
+
+    def test_brak_danych_to_puste_pola_nigdy_zero(self):
+        import tempfile
+        A = self.A
+        with tempfile.TemporaryDirectory() as tmp:
+            X = A.gd_ext(datetime.date(2026, 12, 9), None, None, tmp); self.assertEqual(X, [None] * 14)
+            self.assertEqual([A.fmt(v) for v in X], [''] * 14)
+            open(os.path.join(tmp, 'rentownosci.csv'), 'w').write('date,ust10y,bund10y,spread\n2026-12-08,4.1,,\n2026-12-07,4.0,,\n')
+            X = dict(zip(A.GD_EXT, A.gd_ext(datetime.date(2026, 12, 9), {}, {}, tmp)))
+            self.assertEqual(X['mxa_ust_day'], '2026-12-08'); self.assertIsNone(X['mxa_ust_1m'], 'za krótka historia: puste pole'); self.assertIsNone(X['zgz_ust_x']); self.assertIsNone(X['zgz_gold_end'])
+            self.assertEqual(sum(1 for v in X.values() if v is not None), 1)
+
+    def test_wiersz_dziennika_z_kolumnami_v537_i_stare_csv(self):
+        import tempfile
+        A = self.A; F = A.FILES['global-dzien']; stare = F['cols'][:22]
+        pliki = (lambda cyk={'v': 1, 'day': '2026-12-08', 'a': 1, 'n': 14, 'runs': [['O', '2026-10-12', '2026-12-08', 41]]}: (cyk, {'statusy': {'a': {'s': 'LIVE'}}}, {'ceny': {'gold': {'d': [['2026-12-07', 1.0], ['2026-12-08', 2.0]]}}}, {'now': {'date': '2026-12-08', 'v': 31}}, [['2026-12-08', 4.1]]))()
+        d = datetime.date(2026, 12, 9); n = datetime.datetime(2026, 12, 9, 1, 20, tzinfo=datetime.timezone.utc)
+        row = A.gd_row(d, n, *pliki); self.assertEqual(len(row), len(A.GD_COLS)); self.assertEqual(row[22:], [None] * 14)
+        ext = ['2026-12-08', 0.05, 0.01, 0.3, '2026-12-08', 2.0, '2026-12-02', 7.5, '2026-12-08', None, 'K', None, None, 'Z:stare']
+        row = A.gd_row(d, n, *pliki, ext=ext); self.assertEqual(row[22:], ext)
+        with self.assertRaises(ValueError):
+            A.gd_row(d, n, *pliki, ext=[1, 2])
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, F['file'])
+            with open(path, 'w', encoding='utf-8') as f:   # plik z v536: 22 kolumny, dwa dni
+                f.write(','.join(stare) + '\n2026-12-07,2026-12-07T01:20:00+00:00,2026-12-04,O,2026-10-12,40,1,14,56,53,,2026-12-04,3700,0.1,,,,,,,2026-12-04,10\n2026-12-08,2026-12-08T01:20:00+00:00,2026-12-05,O,2026-10-12,41,1,14,56,53,,2026-12-05,3710,0.2,,,,,,,2026-12-05,11\n')
+            old, note = A.read_csv(path, F['cols']); self.assertEqual(len(old), 2); self.assertIn('dopisane', note)
+            self.assertTrue(all(len(r) == len(F['cols']) and r[22:] == [''] * 14 for r in old.values()))
+            self.assertEqual(sorted(r[0] for r in old.values()), ['2026-12-07', '2026-12-08'])
+            idx = A.run({'global-dzien': lambda: [row]}, arch=tmp); self.assertEqual(idx['errors'], []); self.assertEqual(idx['files']['global-dzien']['rows'], 3)
+            self.assertTrue(any('dopisane' in x for x in idx['notes']))
+            L = open(path, encoding='utf-8').read().strip().split('\n'); self.assertEqual(L[0], ','.join(F['cols'])); self.assertEqual(len(L), 4)
+            self.assertTrue(L[1].startswith('2026-12-07,') and L[1].endswith(',' * 14), 'stary wiersz: nowe pola puste'); self.assertIn('K,,,Z:stare', L[3])
+            before = open(path, encoding='utf-8').read()
+            idx = A.run({'global-dzien': lambda: [row]}, arch=tmp); idx = A.run({'global-dzien': lambda: [row]}, arch=tmp)
+            self.assertEqual(open(path, encoding='utf-8').read(), before, 'drugi i trzeci przebieg tego samego dnia: plik bez zmian'); self.assertEqual((idx['files']['global-dzien']['added'], idx['files']['global-dzien']['revised']), (0, 0))
+            self.assertFalse(any('dopisane' in x for x in idx['notes']), 'notatka o migracji tylko raz')
+            # inny nagłówek (nie prefiks) = plik od nowa, jak dotąd
+            with open(path, 'w', encoding='utf-8') as f:
+                f.write('x,y\n1,2\n')
+            old, note = A.read_csv(path, F['cols']); self.assertEqual(old, {}); self.assertIn('od nowa', note)
+
+    def test_zrodlo_zapisuje_kolumny_v537_z_archiwum_bez_nowych_zadan(self):
+        import tempfile
+        A = self.A
+        with tempfile.TemporaryDirectory() as tmp:
+            sur = self._arch(tmp); urls = []
+            odp = {'cykl': None, 'meta': {'statusy': {'rynki': {'s': 'CURRENT'}}}, 'surowce': sur, 'nastroj': None}
+
+            def gj(url, timeout=60):
+                urls.append(url); return odp[url.split('/data/')[1].split('.json')[0]]
+            with mock.patch.object(A.zd, 'get_json', gj):
+                r = A.src_global_dzien(datetime.date(2026, 12, 9), datetime.datetime(2026, 12, 9, 1, 20, tzinfo=datetime.timezone.utc), tmp)[0]
+            R = dict(zip(A.GD_COLS, r)); self.assertEqual(R['mxa_ust_day'], '2026-12-08'); self.assertAlmostEqual(R['zgz_gold_x'], 7.5); self.assertEqual(R['zgz_liq_end'], '2026-12-02'); self.assertIsNone(R['zgz_rent_akcje'])
+            self.assertEqual(sorted(u.split('/data/')[1].split('.json')[0] for u in urls), ['cykl', 'meta', 'nastroj', 'surowce'], 'te same cztery pliki strony co w v536 — żadnych nowych żądań')
+            self.assertTrue(all(u.startswith(A.SITE + '/data/') for u in urls))
+
+    def test_stale_i_pary_te_same_co_na_stronie(self):
+        """Strażnik rozjazdu: progi, okna, pary i statusy w Pythonie = stałe w index.html (zmiana reguły na stronie bez zmiany w Pythonie czerwieni test)."""
+        import re
+        A = self.A; h = open(os.path.join(self.root, 'index.html'), encoding='utf-8').read()
+        obj = lambda s: {k: float(v) if '.' in v else int(v) for k, v in re.findall(r'(\w+):(\.?\d+(?:\.\d+)?)', s)}
+        m = re.search(r'const ZGZ_TH=\{([^}]*)\},ZGZ_DP=\{([^}]*)\},ZGZ_MAXAGE=(\d+),ZGZ_LIQAGE=(\d+),ZGZ_GAP=(\d+),ZGZ_END=(\d+),ZGZ_MINFL=(\d+),', h); self.assertTrue(m)
+        self.assertEqual(obj(m.group(1)), A.GD_TH); self.assertEqual(obj(m.group(2)), A.GD_DP)
+        self.assertEqual([int(x) for x in m.groups()[2:]], [A.GD_MAXAGE, A.GD_LIQAGE, A.GD_GAP, A.GD_END, A.GD_MINFL])
+        pj = re.search(r'ZGZ_PAIRS=\[(.*?)\],\s*ZGZ_SID=\{([^}]*)\}', h, re.S); self.assertTrue(pj)
+        self.assertEqual([(a, b, c, int(d)) for a, b, c, d in re.findall(r"\['([\w-]+)','(\w+)','(\w+)',(-?1)\]", pj.group(1))], list(A.GD_ZGZ_PAIRS))
+        self.assertEqual(dict(re.findall(r"(\w+):'(\w+)'", pj.group(2))), A.GD_ZGZ_SID)
+        self.assertEqual(re.search(r"const PD_MAXAGE=(\d+),PD_MAX=\d+,PD_BAD=\[([^\]]*)\]", h).groups(), (str(A.GD_MAXAGE), ','.join("'%s'" % x for x in A.GD_PD_BAD)))
+        self.assertIn("MXA_K={'1D':1,'1T':5,'1M':%d," % A.GD_K1M, h); self.assertIn('MXA_VOLN=%d,' % A.GD_VOLN, h)
+        self.assertIn("MXA_SID={us10:'rynki',", h)
