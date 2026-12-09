@@ -673,6 +673,14 @@ td .cell .logo-img{width:34px;height:34px}
 #g-pd .pd-l li b{font-weight:600}#g-pd .pd-d{color:var(--mut);white-space:nowrap}
 #g-pd .pd-n,#g-pd .pd-ft{margin:8px 0 0;color:var(--mut);font-size:13px;line-height:1.45}
 @media (max-width:620px){#g-pd{padding:14px 16px}#g-pd .pd-l li{font-size:14px}}
+/* v529: Co się zmieniło — ten sam układ listy co przegląd dnia */
+#g-zm{padding:16px 20px;min-width:0}#g-zm h2{margin:0 0 8px;font-size:18px}
+#g-zm .pd-l{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+#g-zm .pd-l li{position:relative;padding-left:14px;font-size:15px;line-height:1.45;color:var(--tx);overflow-wrap:anywhere;min-width:0}
+#g-zm .pd-l li::before{content:"";position:absolute;left:0;top:.62em;width:6px;height:6px;border-radius:50%;background:var(--mut)}
+#g-zm .pd-l li b{font-weight:600}#g-zm .pd-d{color:var(--mut);white-space:nowrap}
+#g-zm .pd-n,#g-zm .pd-ft{margin:8px 0 0;color:var(--mut);font-size:13px;line-height:1.45}#g-zm .pd-ok{margin:0;font-size:15px;color:var(--tx)}
+@media (max-width:620px){#g-zm{padding:14px 16px}#g-zm .pd-l li{font-size:14px}}
 #g-kpis .dlt.zero{color:var(--yl-tx)}   /* v321 (decyzja właściciela 10.10): bez zmian — żółty (dawniej kolor tekstu) */
 #g-kpis .k-val small.k-un{font-size:11px;font-weight:500;color:var(--mut);white-space:nowrap}   /* v321: jednostka kafla surowca (USD za uncję / za baryłkę) */
 #g-kpis .k-foot .ksrc.k-qr,#g-kpis .dlt.na.k-why{color:var(--yl-tx)}   /* v321: cena bez potwierdzenia — uwaga jak w Pulsie surowców (su-qr) */
@@ -3069,7 +3077,7 @@ window.addEventListener('load',function(){setTimeout(function(){tr(function(){S.
       <div class="detail" id="g-detail" aria-live="polite"></div>
     </section>
     <section class="panel sg-pair" id="g-sg" hidden></section><!-- v321: telefon (≤ 900 px) — „Pokrycie danych GLOBAL” i „Strach i chciwość GLOBAL” zaraz pod mapą; szerzej — w lewej kolumnie -->
-    <section class="panel kmi" id="g-kmi" hidden></section><!-- v414: mały kalendarz makro pod parą wskaźników (do 1240 px; od 1241 px — w prawej kolumnie #g-rail) -->
+    <section class="panel kmi" id="g-kmi" hidden></section><section class="panel pd" id="g-zm" data-i18n-aria="zm.t" hidden></section><!-- v529: Co się zmieniło — tylko zmiany ponad jawne progi --><!-- v414: mały kalendarz makro pod parą wskaźników (do 1240 px; od 1241 px — w prawej kolumnie #g-rail) -->
     <div class="zw-bar" data-zw="global"><button type="button" class="zw-fb" id="zw-fb-global" aria-expanded="false" aria-controls="zw-rest-global" data-i18n="wk.view"></button><span class="zw-rest" id="zw-rest-global" hidden><span class="zw-hint" data-i18n="zw.hint"></span><span class="wk-hint" data-i18n="wk.hint"></span><span class="wk-sel" role="group" data-i18n-aria="wk.view"><span class="wk-lab" data-i18n="wk.view"></span><span class="wk-seg"><button type="button" class="wk-v" data-wk-v="karty" aria-pressed="true" data-i18n="wk.cards"></button><button type="button" class="wk-v" data-wk-v="wykresy" aria-pressed="false" data-i18n="wk.charts"></button></span></span><span class="zw-bs"><button type="button" class="zw-a" data-zw-all="1" data-i18n="zw.all"></button><button type="button" class="zw-a" data-zw-all="0" data-i18n="zw.none"></button></span></span></div><!-- v154: sekcje do wyboru -->
     <div class="wk-dash" id="wk-global" hidden></div><!-- v157: widok „Wykresy” — kafle z wykresami -->
     <section class="panel pcard" id="g-prob" hidden></section>
@@ -4090,6 +4098,8 @@ const EXTRA331={"pl":{"zq.t":"Centrum jakości danych","zq.sub":"Części danych
 for(const l in EXTRA331)if(I18N[l])Object.assign(I18N[l],EXTRA331[l]);
 const EXTRA332={"pl":{"pd.t":"Krótki przegląd dnia","pd.l.eq":"Akcje świata","pd.l.dxy":"Dolar wobec 6 walut","pd.l.us10":"Rentowność 10-letnich obligacji USA","pd.l.gold":"Złoto","pd.l.brent":"Ropa Brent","pd.l.cry":"Rynek krypto (24 h)","pd.l.etf":"Fundusze ETF na krypto","pd.l.fg":"Strach i chciwość (świat)","pd.i.x.up":"wyraźnie w górę","pd.i.x.dn":"wyraźnie w dół","pd.i.dxy.up":"dolar wyraźnie silniejszy","pd.i.dxy.dn":"dolar wyraźnie słabszy","pd.i.us10.up":"rentowność wyraźnie w górę","pd.i.us10.dn":"rentowność wyraźnie w dół","pd.i.etf.up":"duży napływ","pd.i.etf.dn":"duży odpływ","pd.etf.in":"napływ netto {v}","pd.etf.out":"odpływ netto {v}","pd.etf.0":"bez przepływu netto","pd.stale":"Brak świeżych danych: {l}.","pd.none":"Brak świeżych danych do przeglądu dnia.","pd.ft":"Liczby ze strony, każda z datą. To nie jest porada inwestycyjna."},"en":{"pd.t":"Daily snapshot","pd.l.eq":"World equities","pd.l.dxy":"Dollar vs 6 currencies","pd.l.us10":"US 10-year Treasury yield","pd.l.gold":"Gold","pd.l.brent":"Brent crude","pd.l.cry":"Crypto market (24 h)","pd.l.etf":"Crypto ETFs","pd.l.fg":"Fear and greed (world)","pd.i.x.up":"clearly up","pd.i.x.dn":"clearly down","pd.i.dxy.up":"dollar clearly stronger","pd.i.dxy.dn":"dollar clearly weaker","pd.i.us10.up":"yield clearly higher","pd.i.us10.dn":"yield clearly lower","pd.i.etf.up":"large inflow","pd.i.etf.dn":"large outflow","pd.etf.in":"net inflow {v}","pd.etf.out":"net outflow {v}","pd.etf.0":"no net flow","pd.stale":"{l}: no fresh data.","pd.none":"No fresh data for the daily snapshot.","pd.ft":"Figures from this site, each with its date. Not investment advice."}};
 for(const l in EXTRA332)if(I18N[l])Object.assign(I18N[l],EXTRA332[l]);
+const EXTRA333={"pl":{"zm.t":"Co się zmieniło","zm.none":"Bez istotnych zmian.","zm.nodata":"Brak świeżych danych do oceny zmian.","zm.fg":"Strach i chciwość (świat): z „{a}” na „{b}”","zm.etf.in":"Fundusze ETF na krypto: duży napływ netto {v}","zm.etf.out":"Fundusze ETF na krypto: duży odpływ netto {v}","zm.n.us":"Rentowność 10-letnich obligacji USA","zm.n.de":"Rentowność 10-letnich obligacji Niemiec","zm.y.up":"{n}: wzrost o {d} pp do {l}%","zm.y.dn":"{n}: spadek o {d} pp do {l}%","zm.hi":"Nowe maksimum z 52 tygodni: {l}","zm.lo":"Nowe minimum z 52 tygodni: {l}","zm.more":"{l} i {n} innych","zm.stale":"Brak świeżych danych: {l}.","zm.ft":"Tylko zmiany ponad ustalone progi, każda z datą."},"en":{"zm.t":"What changed","zm.none":"No significant changes.","zm.nodata":"No fresh data to assess changes.","zm.fg":"Fear and greed (world): from “{a}” to “{b}”","zm.etf.in":"Crypto ETFs: large net inflow {v}","zm.etf.out":"Crypto ETFs: large net outflow {v}","zm.n.us":"US 10-year Treasury yield","zm.n.de":"German 10-year Bund yield","zm.y.up":"{n}: up {d} pp to {l}%","zm.y.dn":"{n}: down {d} pp to {l}%","zm.hi":"New 52-week high: {l}","zm.lo":"New 52-week low: {l}","zm.more":"{l} and {n} more","zm.stale":"{l}: no fresh data.","zm.ft":"Only changes above set thresholds, each with its date."}};
+for(const l in EXTRA333)if(I18N[l])Object.assign(I18N[l],EXTRA333[l]);
 
 /* v151: ze słowników usunięto klucze, których kod strony nie czyta (150 kluczy: dawne podpisy źródeł i teksty bez użycia); lista i strażnik: testy v151 w test_widoki.cjs */
 /* v152: ze słowników usunięto wpisy zasłonięte (tekst, który później nakładany słownik zastępuje w tym samym języku — widz go nigdy nie widział); kolejność nakładania = kolejność linii for(…); strażnik: testy v152 w test_widoki.cjs */
@@ -7824,15 +7834,20 @@ function pdDay(x){
   if(typeof x!=='string')return '';const s=x.trim().slice(0,10);
   return /^\d{4}-\d{2}-\d{2}$/.test(s)&&isFinite(Date.parse(s+'T12:00:00Z'))&&new Date(Date.parse(s+'T12:00:00Z')).toISOString().slice(0,10)===s?s:'';
 }
+/* v529: jedna reguła świeżości dla przeglądu dnia i „Co się zmieniło”: dzień poprawny, nie z przyszłości, nie starszy niż PD_MAXAGE dni, status części (S[sid].s) poza PD_BAD; td = dziś (UTC, RRRR-MM-DD) */
+function pdFresh(day,sid,S,td){
+  if(!day)return false;const q=sid&&S&&S[sid]&&typeof S[sid]==='object'?S[sid].s:'';
+  const age=Math.round((Date.parse(td+'T00:00:00Z')-Date.parse(day+'T00:00:00Z'))/864e5);
+  return age>=0&&age<=PD_MAXAGE&&!PD_BAD.includes(q);
+}
 /* I = {id: {x: zmiana albo (fg) liczba 0–100, l: poziom (rentowność), s: stan (fg), day}}; M = meta.json; now = ms. Zwraca {items, stale, n}. */
 function pdBuild(I,M,now){
   const S=M&&typeof M==='object'&&M.statusy&&typeof M.statusy==='object'?M.statusy:{},td=new Date(now).toISOString().slice(0,10),all=[],stale=[];
   PD_ORDER.forEach((id,ix)=>{
     const r=I&&typeof I==='object'?I[id]:null;
     if(!r||typeof r!=='object'||typeof r.x!=='number'||!isFinite(r.x))return;   /* jeszcze niewczytane albo brak liczby — to nie „nieaktualne” */
-    const day=pdDay(r.day),sid=PD_SID[id],q=sid&&S[sid]&&typeof S[sid]==='object'?S[sid].s:'';
-    const age=day?Math.round((Date.parse(td+'T00:00:00Z')-Date.parse(day+'T00:00:00Z'))/864e5):null;
-    if(age===null||age<0||age>PD_MAXAGE||PD_BAD.includes(q)){stale.push(id);return;}
+    const day=pdDay(r.day);
+    if(!pdFresh(day,PD_SID[id],S,td)){stale.push(id);return;}
     if(id==='fg'){
       if(!PD_FGS.includes(r.s)||r.x<0||r.x>100)return;
       all.push({id,ix,x:Math.round(r.x),s:r.s,day,hi:null,score:r.s==='xf'||r.s==='xg'?2:.2});return;
@@ -7873,6 +7888,7 @@ function pdInputs(){
   const put=(id,k,o)=>{if(k&&num(k.d)!==null)I[id]=Object.assign({x:k.d,day:k.fresh},o||{});};
   put('eq',g('g.k.eq'));put('dxy',g('g.k.dxy'));
   const u=g('g.k.us10');put('us10',u,{l:u?num(u.v):null});
+  const de=g('g.k.de10');put('de10',de,{l:de?num(de.v):null});   /* v529: Niemcy do „Co się zmieniło” (przegląd dnia ich nie używa) */
   put('gold',g('w321.k.gold'));put('brent',g('w321.k.brent'));put('cry',g('g.k.cry'));
   try{if(typeof ETF!=='undefined'&&ETF.data&&ETF.data.assets){const T=etfTotals(ETF.data),a=String(ETF.data.asof||'').split('–').pop().trim();if(num(T.d1)!==null)I.etf={x:T.d1,day:a};}}catch(e){}
   try{if(typeof FG!=='undefined'&&FG.g){const X=fgGlobal(FG.g);if(num(X.v)!==null&&X.s)I.fg={x:X.v,s:X.s,day:X.date};}}catch(e){}
@@ -7880,10 +7896,87 @@ function pdInputs(){
 }
 function pdRender(){
   const el=$('#g-pd');if(!el)return;
-  let P=null;
-  try{const I=pdInputs();P=I?pdBuild(I,typeof GLIVE==='object'&&GLIVE?GLIVE.meta:null,Date.now()):null;}catch(e){P=null;}
+  let P=null,I=null;
+  try{I=pdInputs();P=I?pdBuild(I,typeof GLIVE==='object'&&GLIVE?GLIVE.meta:null,Date.now()):null;}catch(e){P=null;}
+  if(typeof zmRender==='function')zmRender(I);   /* v529: te same dane wejściowe dla „Co się zmieniło” */
   if(!P||(!P.items.length&&!P.stale.length)){el.hidden=true;el.innerHTML='';return;}
   el.innerHTML=pdHtml(P);el.hidden=false;
+}
+/* v529: Co się zmieniło (GLOBAL, pod miniaturą kalendarza) — tylko zmiany ponad jawne progi, 0–6 punktów w stałej kolejności: (1) zmiana STANU strachu i chciwości (świat) między kolejnymi
+   sesjami; (2) duży przepływ netto ETF na krypto (|przepływ| ≥ PD_TH.etf, liczba pokazana); (3, 4) skok rentowności 10L USA / Niemiec o ≥ PD_TH.us10 pp w dzień; (5, 6) nowe maksimum / minimum 52 tygodni
+   (zamknięcie wyższe niż każde z poprzednich 364 dni, min. ZM_MINROWS zamknięć w oknie) na co najmniej ZM_K52 indeksach giełdowych świata (nazwy z panelu indeksów, najwyżej ZM_NAMES). Bez zmian — „Bez istotnych
+   zmian.” (tylko gdy coś dało się sprawdzić na świeżych danych); dane nieaktualne (pdFresh) — „Brak świeżych danych: …”, nigdy zmiana. „Zmiana reżimu rynku” — strona nie ma takiego wskaźnika, punktu nie ma. Progi i ZM_K52
+   z testu wstecznego (ws53/v529-zmiany/backtest.py): na wspólnych sesjach archiwum 0–3 punkty dziennie, nigdy więcej niż 3 (ZM_K52 = 1 dawałoby maksima w 39% dni — za często). */
+const ZM_K52=3,ZM_NAMES=3,ZM_WIN=364,ZM_MINROWS=200,ZM_MINIX=12;
+/* rows = [[RRRR-MM-DD, zamknięcie>0]] rosnąco: 'hi' / 'lo' / null (+ dzień ostatniego zamknięcia); za krótka historia = null */
+function zmExt(rows){
+  if(!Array.isArray(rows)||rows.length<ZM_MINROWS+1)return null;
+  const L=rows[rows.length-1],day=pdDay(L&&L[0]);if(!day||typeof L[1]!=='number'||!isFinite(L[1]))return null;
+  const lim=new Date(Date.parse(day+'T12:00:00Z')-ZM_WIN*864e5).toISOString().slice(0,10);
+  let mx=-Infinity,mn=Infinity,n=0;
+  for(let i=0;i<rows.length-1;i++){const r=rows[i];if(!r||pdDay(r[0])<=lim||pdDay(r[0])>=day||typeof r[1]!=='number'||!isFinite(r[1]))continue;n++;if(r[1]>mx)mx=r[1];if(r[1]<mn)mn=r[1];}
+  if(n<ZM_MINROWS)return null;
+  return {k:L[1]>mx?'hi':L[1]<mn?'lo':null,day};
+}
+/* C = {fg:{now:{s,day},prev:{s,day}}, etf:{x,day}, us10:{x,l,day}, de10:{x,l,day}, ix:[{n,rows}]}; M = meta.json; now = ms. Zwraca {items, stale, n} (n = ile sprawdzeń na świeżych danych). */
+function zmBuild(C,M,now){
+  const S=M&&typeof M==='object'&&M.statusy&&typeof M.statusy==='object'?M.statusy:{},td=new Date(now).toISOString().slice(0,10),items=[],stale=[];let n=0;
+  const f=C&&C.fg;
+  if(f&&f.now&&f.prev&&PD_FGS.includes(f.now.s)&&PD_FGS.includes(f.prev.s)){
+    const dn=pdDay(f.now.day),dp=pdDay(f.prev.day);
+    if(!pdFresh(dn,null,S,td)||!dp||dp>=dn||Math.round((Date.parse(dn+'T00:00:00Z')-Date.parse(dp+'T00:00:00Z'))/864e5)>5)stale.push('fg');
+    else{n++;if(f.now.s!==f.prev.s)items.push({id:'fg',a:f.prev.s,b:f.now.s,day:dn});}
+  }
+  const e=C&&C.etf;
+  if(e&&typeof e.x==='number'&&isFinite(e.x)){
+    const day=pdDay(e.day);
+    if(!pdFresh(day,PD_SID.etf,S,td))stale.push('etf');
+    else{n++;const x=Math.round(e.x);if(Math.abs(x)>=PD_TH.etf)items.push({id:'etf',x,day});}
+  }
+  [['y_us','us10'],['y_de','de10']].forEach(([id,k])=>{
+    const y=C&&C[k];if(!y||typeof y.x!=='number'||!isFinite(y.x))return;
+    const day=pdDay(y.day);
+    if(!pdFresh(day,PD_SID.us10,S,td))stale.push(id);
+    else{n++;const a=Math.round(Math.abs(y.x)*100)/100;if(a>=PD_TH.us10&&typeof y.l==='number'&&isFinite(y.l))items.push({id,x:y.x<0?-a:a,l:y.l,day});}
+  });
+  const H=[],Lw=[];let ok=0,hd='',ld='';
+  (Array.isArray(C&&C.ix)?C.ix:[]).forEach(r=>{
+    const z=r&&typeof r==='object'?zmExt(r.rows):null;if(!z||!pdFresh(z.day,null,S,td))return;
+    ok++;if(z.k==='hi'){H.push(String(r.n));if(z.day>hd)hd=z.day;}else if(z.k==='lo'){Lw.push(String(r.n));if(z.day>ld)ld=z.day;}
+  });
+  if(ok>=ZM_MINIX){n++;if(H.length>=ZM_K52)items.push({id:'hi',names:H,day:hd});if(Lw.length>=ZM_K52)items.push({id:'lo',names:Lw,day:ld});}
+  return {items,stale,n};
+}
+function zmLine(it){
+  const id=it.id,dt=typeof fgShort==='function'?fgShort(it.day):it.day;let v;
+  if(id==='fg')v=t('zm.fg',{a:t('fg.s.'+it.a),b:t('fg.s.'+it.b)});
+  else if(id==='etf')v=t(it.x>0?'zm.etf.in':'zm.etf.out',{v:pdMln(Math.abs(it.x))});
+  else if(id==='y_us'||id==='y_de')v=t(it.x>0?'zm.y.up':'zm.y.dn',{n:t('zm.n.'+(id==='y_us'?'us':'de')),d:nfmt(Math.abs(it.x),2),l:nfmt(it.l,2)});
+  else{const sh=it.names.slice(0,ZM_NAMES).join(', '),l=it.names.length>ZM_NAMES?t('zm.more',{l:sh,n:it.names.length-ZM_NAMES}):sh;v=t('zm.'+id,{l});}
+  return `<li>${escH(v)} <span class="pd-d">(${escH(dt)})</span>.</li>`;
+}
+function zmHtml(Z){
+  const li=Z.items.map(zmLine).join(''),lab=id=>id==='y_us'?t('zm.n.us'):id==='y_de'?t('zm.n.de'):t('pd.l.'+id);
+  const st=Z.stale.length?`<p class="pd-n">${t('zm.stale',{l:Z.stale.map(lab).join(', ')})}</p>`:'';
+  const body=li?`<ul class="pd-l">${li}</ul>`:Z.n?`<p class="pd-ok">${t('zm.none')}</p>`:`<p class="pd-n">${t('zm.nodata')}</p>`;
+  return `<h2>${t('zm.t')}</h2>${body}${li||Z.n?st:''}<p class="pd-ft">${t('zm.ft')}</p>`;
+}
+/* dane wejściowe z tych samych kafli i plików co przegląd dnia (I z pdInputs) + zmiana stanu strachu i chciwości + indeksy giełdowe z panelu indeksów (bez pliku — tylko to, co jest) */
+function zmInputs(I){
+  if(!I)return null;
+  const C={etf:I.etf||null,us10:I.us10||null,de10:I.de10||null,fg:null,ix:[]};
+  try{if(typeof FG!=='undefined'&&FG.g){const X=fgGlobal(FG.g),R=X.hist&&X.hist[1]?X.hist[1][1]:null;
+    if(X.s&&X.date&&Array.isArray(R)&&typeof R[1]==='number'&&fgState(R[1]))C.fg={now:{s:X.s,day:X.date},prev:{s:fgState(R[1]),day:R[0]}};}}catch(e){}
+  try{const S=typeof IX!=='undefined'&&IX.data&&IX.data.ix&&typeof IX.data.ix==='object'?IX.data.ix:null;
+    if(S)for(const sym in IX_META){const R=S[sym];if(R&&typeof R==='object')C.ix.push({n:IX_META[sym][1],rows:ixRows(R.d)});}}catch(e){}
+  return C;
+}
+function zmRender(I){
+  const el=$('#g-zm');if(!el)return;
+  let Z=null;
+  try{if(arguments.length<1&&typeof pdInputs==='function')I=pdInputs();const C=zmInputs(I);Z=C?zmBuild(C,typeof GLIVE==='object'&&GLIVE?GLIVE.meta:null,Date.now()):null;}catch(e){Z=null;}
+  if(!Z||(!Z.items.length&&!Z.n&&!Z.stale.length)){el.hidden=true;el.innerHTML='';return;}
+  el.innerHTML=zmHtml(Z);el.hidden=false;
 }
 function gRenderKpi(){
   const wrap=$('#g-kpis');if(!wrap||!GKPI)return;
@@ -22233,7 +22326,8 @@ function ixApply(j){
   const ok=!!(j&&typeof j==='object'&&typeof j.at==='string'&&isFinite(ms)&&Date.now()-ms<IX_MAX_AGE*864e5&&j.ix&&typeof j.ix==='object'&&Object.keys(j.ix).length);
   if(!ok&&IX.data)return;   /* chwilowy błąd pobrania nie zasłania wcześniej wczytanych danych */
   IX.data=ok?j:null;renderIx();
-  if(typeof fgRenderG==='function')fgRenderG();   /* v318: nota o S&P 500 w „Strachu i chciwości” zależy od dnia sesji w tym panelu */
+  if(typeof fgRenderG==='function')fgRenderG();
+  if(typeof zmRender==='function')zmRender();   /* v529: nowe indeksy → „Co się zmieniło” */   /* v318: nota o S&P 500 w „Strachu i chciwości” zależy od dnia sesji w tym panelu */
 }
 /* zapas dla cen ETF na stronie (część etf pliku): seria [dzień, zamknięcie] i ostatnie zamknięcie; dziś nieużywany przez mapę — RAPORT v106 */
 function ixEtfSeries(sym){const E=IX.data&&IX.data.etf;const q=E&&E.q&&typeof E.q==='object'?E.q[String(sym||'').toUpperCase()]:null;return ixRows(q);}

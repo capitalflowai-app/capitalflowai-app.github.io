@@ -38458,3 +38458,78 @@ test('v528: pdKpis liczy kafle dla 1D i zawsze przywraca okres oraz kafle (takż
   assert.equal(mk({ period: '1M' }, old, null, 'ok', []).pdKpis(), null); assert.equal(mk({ period: '1M' }, old, {}, 'ok', []).pdKpis(), null);
   assert.equal(mk({ period: '1D' }, null, { '1D': {} }, 'ok', []).pdKpis(), null);
 });
+
+
+test('v529: Co się zmieniło — progi, stan strachu i chciwości, ETF, rentowności, 52 tygodnie, świeżość, PL/EN', () => {
+  const a0 = html.indexOf('const nSg='), a1 = html.indexOf('const compactU=', a0);
+  const p0 = html.indexOf('const PD_TH='), p1 = html.indexOf('/* kafle GLOBAL dla okresu 1D niezależnie od wybranego', p0);
+  const z0 = html.indexOf('const ZM_K52='), z1 = html.indexOf('/* dane wejściowe z tych samych kafli i plików co przegląd dnia', z0);
+  assert.ok(a0 > 0 && p0 > 0 && p1 > p0 && z0 > p1 && z1 > z0);
+  const e = [...html.matchAll(/^const EXTRA(\d+)=(\{.*\});$/gm)].filter(r => r[2].includes('"zm.t"')); assert.equal(e.length, 1);
+  const D = JSON.parse(e[0][2]); assert.deepEqual(Object.keys(D), ['pl', 'en']); assert.deepEqual(Object.keys(D.pl), Object.keys(D.en));
+  const mk = (L) => {
+    const T = Object.assign({ 'u.pp': 'pp', 'u.m': L === 'pl' ? 'mln USD' : 'M USD', 'u.b': L === 'pl' ? 'mld USD' : 'B USD' }, PD_DICT(L)), LOC = { pl: 'pl-PL', en: 'en-GB' };
+    const t = (k, v) => { let s = T[k]; if (s === undefined) s = '[' + k + ']'; for (const x in (v || {})) s = s.replace('{' + x + '}', v[x]); return s; };
+    const nf = (v, d = 0) => new Intl.NumberFormat(LOC[L], { minimumFractionDigits: d, maximumFractionDigits: d }).format(v);
+    const fgShort = iso => new Date(Date.parse(iso + 'T12:00:00Z')).toLocaleDateString(LOC[L], { day: 'numeric', month: 'short', timeZone: 'UTC' });
+    const escH = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    return new Function('t', 'nfmt', 'fgShort', 'escH', html.slice(a0, a1) + '\n' + html.slice(p0, p1) + '\n' + html.slice(z0, z1) + '\nreturn {zmExt,zmBuild,zmHtml,zmLine,pdFresh,pdBuild,PD_TH};')(t, nf, fgShort, escH);
+  };
+  const pl = mk('pl'), en = mk('en');
+  const NOW = Date.parse('2026-12-09T12:00:00Z'), M = { statusy: { rynki: { s: 'CURRENT' }, etf: { s: 'CURRENT' } } };
+  // 52 tygodnie: zamknięcia z okna 364 dni (bez ostatniego); wyższe = maksimum, niższe = minimum, równe = nic, za krótka historia = null
+  const mkRows = (n, f, last) => { const r = []; const d0 = Date.parse('2026-12-08T12:00:00Z'); for (let i = n; i >= 1; i--) r.push([new Date(d0 - i * 864e5 * 1.2).toISOString().slice(0, 10), f(i)]); r.push(['2026-12-08', last]); return r; };
+  const flat = (i) => 100 + (i % 7);   // 100..106
+  assert.deepEqual(pl.zmExt(mkRows(250, flat, 107)), { k: 'hi', day: '2026-12-08' });
+  assert.deepEqual(pl.zmExt(mkRows(250, flat, 99)), { k: 'lo', day: '2026-12-08' });
+  assert.equal(pl.zmExt(mkRows(250, flat, 106)).k, null, 'równe maksimum to nie nowe maksimum'); assert.equal(pl.zmExt(mkRows(250, flat, 103)).k, null);
+  assert.equal(pl.zmExt(mkRows(150, flat, 200)), null, 'za mało zamknięć w oknie 52 tygodni'); assert.equal(pl.zmExt(null), null); assert.equal(pl.zmExt([]), null);
+  const old = mkRows(250, flat, 107); old.unshift(['2025-11-01', 500]);   // zamknięcie sprzed okna nie liczy się do maksimum
+  assert.equal(pl.zmExt(old).k, 'hi');
+  const badRow = mkRows(250, flat, 107); badRow[10] = ['zły', 'x']; assert.equal(pl.zmExt(badRow).k, 'hi', 'zły wiersz pominięty');
+  // zmiana stanu strachu i chciwości
+  const base = () => ({ fg: { now: { s: 'xf', day: '2026-12-08' }, prev: { s: 'f', day: '2026-12-05' } }, etf: { x: 300, day: '2026-12-08' }, us10: { x: 0.05, l: 4.3, day: '2026-12-08' }, de10: { x: -0.04, l: 2.6, day: '2026-12-08' }, ix: [] });
+  let r = pl.zmBuild(base(), M, NOW); assert.deepEqual(r.items.map(x => x.id), ['fg']); assert.equal(r.items[0].a, 'f'); assert.equal(r.items[0].b, 'xf'); assert.equal(r.n, 4);
+  const same = base(); same.fg.prev.s = 'xf'; r = pl.zmBuild(same, M, NOW); assert.deepEqual(r.items, []); assert.equal(r.n, 4, 'bez zmian — sprawdzone na świeżych danych');
+  const gap = base(); gap.fg.prev.day = '2026-11-20'; assert.deepEqual(pl.zmBuild(gap, M, NOW).stale, ['fg'], 'luka > 5 dni — nie porównujemy');
+  const rev = base(); rev.fg.prev.day = '2026-12-08'; assert.deepEqual(pl.zmBuild(rev, M, NOW).stale, ['fg'], 'ten sam dzień nie jest „poprzednią sesją”');
+  // ETF i rentowności: progi z liczby pokazanej
+  const et = (x) => { const c = base(); c.fg = null; c.etf.x = x; return pl.zmBuild(c, M, NOW).items.filter(i => i.id === 'etf'); };
+  assert.equal(et(749.4).length, 0); assert.equal(et(750).length, 1); assert.equal(et(-900)[0].x, -900); assert.equal(et(0).length, 0);
+  const yl = (k, x) => { const c = base(); c.fg = null; c[k].x = x; return pl.zmBuild(c, M, NOW).items.filter(i => i.id === (k === 'us10' ? 'y_us' : 'y_de')); };
+  assert.equal(yl('us10', 0.094).length, 0); assert.equal(yl('us10', 0.1).length, 1); assert.equal(yl('us10', -0.12)[0].x, -0.12); assert.equal(yl('de10', 0.1).length, 1); assert.equal(yl('de10', -0.09).length, 0);
+  // maksima i minima 52 tyg.: grupa od ZM_K52 indeksów, najwyżej 3 nazwy w tekście, „i N innych”; minimum 12 indeksów ze świeżą historią
+  const ixs = (nHi, nLo, nTot) => { const a = []; for (let i = 0; i < nTot; i++) a.push({ n: 'Ind' + i, rows: mkRows(250, flat, i < nHi ? 107 : i < nHi + nLo ? 99 : 103) }); return a; };
+  const c3 = base(); c3.fg = null; c3.etf = null; c3.us10 = null; c3.de10 = null; c3.ix = ixs(4, 3, 24);
+  r = pl.zmBuild(c3, M, NOW); assert.deepEqual(r.items.map(x => x.id), ['hi', 'lo']); assert.equal(r.items[0].names.length, 4); assert.equal(r.n, 1);
+  c3.ix = ixs(2, 2, 24); assert.deepEqual(pl.zmBuild(c3, M, NOW).items, [], 'poniżej ZM_K52 — brak wiersza'); assert.equal(pl.zmBuild(c3, M, NOW).n, 1);
+  c3.ix = ixs(5, 0, 11); r = pl.zmBuild(c3, M, NOW); assert.deepEqual(r.items, []); assert.equal(r.n, 0, 'mniej niż 12 indeksów — nic nie sprawdzono');
+  const stale0 = ixs(5, 0, 24); stale0.forEach(x => { x.rows[x.rows.length - 1][0] = '2026-11-20'; }); c3.ix = stale0; r = pl.zmBuild(c3, M, NOW); assert.deepEqual(r.items, []); assert.equal(r.n, 0, 'stare zamknięcia nie dają maksimum');
+  // nieaktualne dane: status albo wiek → „Brak świeżych danych”, nigdy zmiana
+  const c4 = base(); c4.etf.x = 5000; c4.us10.x = 0.5;
+  r = pl.zmBuild(c4, { statusy: { rynki: { s: 'STALE' }, etf: { s: 'UNAVAILABLE' } } }, NOW); assert.deepEqual(r.items.map(x => x.id), ['fg']); assert.deepEqual(r.stale, ['etf', 'y_us', 'y_de']); assert.equal(r.n, 1);
+  const c5 = base(); c5.etf.day = '2026-12-01'; c5.us10.day = '2026-12-10'; r = pl.zmBuild(c5, M, NOW); assert.deepEqual(r.stale, ['etf', 'y_us']);
+  assert.deepEqual(pl.zmBuild(null, M, NOW), { items: [], stale: [], n: 0 }); assert.deepEqual(pl.zmBuild({}, null, NOW), { items: [], stale: [], n: 0 });
+  assert.equal(pl.pdFresh('2026-12-05', 'rynki', {}, '2026-12-09'), true); assert.equal(pl.pdFresh('2026-12-04', 'rynki', {}, '2026-12-09'), false); assert.equal(pl.pdFresh('', null, {}, '2026-12-09'), false);
+  // teksty
+  const full = base(); full.etf.x = 820; full.us10.x = 0.14; full.de10.x = -0.11; full.ix = ixs(5, 3, 24);
+  r = pl.zmBuild(full, M, NOW); assert.equal(r.items.length, 6); assert.ok(r.items.length <= 6);
+  const h = pl.zmHtml(r).replace(/<[^>]+>/g, '');
+  for (const w of ['Co się zmieniło', 'Strach i chciwość (świat): z „Strach” na „Skrajny strach” (8 gru).', 'Fundusze ETF na krypto: duży napływ netto 820 mln USD (8 gru).',
+    'Rentowność 10-letnich obligacji USA: wzrost o 0,14 pp do 4,30% (8 gru).', 'Rentowność 10-letnich obligacji Niemiec: spadek o 0,11 pp do 2,60% (8 gru).',
+    'Nowe maksimum z 52 tygodni: Ind0, Ind1, Ind2 i 2 innych (8 gru).', 'Nowe minimum z 52 tygodni: Ind5, Ind6, Ind7 (8 gru).', 'Tylko zmiany ponad ustalone progi']) assert.ok(h.includes(w), w + '\n' + h);
+  const he = en.zmHtml(r).replace(/<[^>]+>/g, '');
+  for (const w of ['What changed', 'from “Fear” to “Extreme fear”', 'Crypto ETFs: large net inflow 820 M USD', 'US 10-year Treasury yield: up 0.14 pp to 4.30%', 'German 10-year Bund yield: down 0.11 pp to 2.60%', 'New 52-week high: Ind0, Ind1, Ind2 and 2 more', 'New 52-week low: Ind5, Ind6, Ind7']) assert.ok(he.includes(w), w + '\n' + he);
+  assert.ok(pl.zmHtml(pl.zmBuild(same, M, NOW)).includes('Bez istotnych zmian.')); assert.ok(en.zmHtml(en.zmBuild(same, M, NOW)).includes('No significant changes.'));
+  const hn = pl.zmHtml({ items: [], stale: ['etf'], n: 0 }); assert.ok(hn.includes('Brak świeżych danych do oceny zmian.') && !hn.includes('Bez istotnych zmian') && !hn.includes('Brak świeżych danych: '), 'bez sprawdzeń nie ma „bez zmian”');
+  const hs = pl.zmHtml({ items: [], stale: ['etf', 'y_us'], n: 2 }); assert.ok(hs.includes('Bez istotnych zmian.') && hs.includes('Brak świeżych danych: Fundusze ETF na krypto, Rentowność 10-letnich obligacji USA.'));
+  const txt = JSON.stringify(D) + h + he;
+  assert.ok(!/(kup(uj|ić)|sprzedaj|sprzedać|prognoz|przewid|buy\b|sell\b|forecast|predict|recommend|reżim|regime)/i.test(txt), 'bez porad, prognoz i wymyślonego reżimu');
+  assert.ok(!/(sosovalue|coingecko|coinmarketcap|finnhub|twelve|fred|massive|binance|deribit|http)/i.test(txt), 'zero nazw dostawców');
+  // układ i przeliczanie
+  assert.ok(html.includes('<section class="panel kmi" id="g-kmi" hidden></section><section class="panel pd" id="g-zm" data-i18n-aria="zm.t" hidden></section>'), 'panel po miniaturze kalendarza');
+  assert.ok(html.indexOf('id="g-zm"') > html.indexOf('id="gmap"') && html.indexOf('id="g-zm"') < html.indexOf('data-zw="global"'), 'po mapie, przed paskiem widoku');
+  assert.ok(html.includes("if(typeof zmRender==='function')zmRender(I);") && html.includes("fgRenderG();\n  if(typeof zmRender==='function')zmRender();"), 'przeliczenie z przeglądem dnia i po indeksach');
+  const css = html.slice(html.indexOf('#g-zm{padding'), html.indexOf('#g-zm .pd-n,#g-zm .pd-ft') + 300);
+  assert.ok(css.includes('min-width:0') && css.includes('overflow-wrap:anywhere') && css.includes('@media (max-width:620px){#g-zm'), 'układ bez przewijania poziomego na telefonie');
+});
