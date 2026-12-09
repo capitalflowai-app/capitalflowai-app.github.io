@@ -12,6 +12,9 @@ STOI_MIN 25, czekanie najwyżej 16 min.
 v159 (04.10.2026): harmonogram GitHub nie uruchomił też kontroli dziennej (27.09–03.10 ruszała 06:37–06:49 UTC; 04.10 wcale), a archiwum
 ruszyło o 04:01 zamiast 01:20. Na początku każdego czuwania krótki tryb `dzienne` uruchamia zadanie dzienne, gdy minął jego termin + zapas,
 a dziś nie powstał żaden jego przebieg (DZIENNE; wyłącznik ZEGAR_DZIENNE_OFF=1). Oba zadania są idempotentne (ten sam dzień nadpisywany).
+v525 (09.12.2026): zegar budzony przez zadanie „zegar” przebiegu strony startuje jeszcze przed zamknięciem tego przebiegu — widział go jako aktywny,
+kończył po 20 s „nic” i łańcuch gasł (cron milczał 5 h). Teraz prowadz czeka na koniec aktywnych przebiegów (AKTYWNE_CZEKAJ_MAX), odczyty API i
+dispatch czuwania mają kilka prób; nigdy bez końca (limity czasu), nigdy dwóch przebiegów naraz (decyzja bez zmian, concurrency „pages”).
 Tryby:
   python3 narzedzia/zegar.py zbudz    — (koniec przebiegu „Strona i dane”) uruchom workflow „Zegar zapasowy” (zegar.yml); poprzednie czuwanie
                                         anuluje GitHub (concurrency zegar, cancel-in-progress)
@@ -40,6 +43,12 @@ STOI_MIN = 25       # v171: brak przebiegu z harmonogramu dłużej = harmonogram
 ODSTEP_MIN = 10     # v171: próg czuwania, gdy harmonogram stoi (jak odstęp w harmonogramie); było 20
 LUZ_MIN = 15        # v145.2 / v171: próg czuwania, gdy harmonogram niedawno działał (5 min zapasu na jego opóźnienie — bez dublowania); było 30
 MAX_CZEKAJ = 16 * 60   # s — pełny LUZ_MIN + zapas (v145.1: ucięte czekanie zrywało łańcuch); zadanie zegara ma limit 40 min; było 31 min
+AKTYWNE_CZEKAJ_MAX = 30 * 60   # v525: s — tak długo prowadz czeka, aż aktywny przebieg strony się skończy (zwykle sekundy: to przebieg, który nas obudził; najdłuższe
+                               # przebiegi trwają ok. 22 min); potem „nic” — własne czuwanie tego przebiegu przejmie łańcuch
+AKTYWNE_KROK_S = 15            # v525: s między odczytami stanu przebiegów podczas czekania
+ODBLOKUJ_CO_S = 300            # v525: co tyle s czekania ponawiamy `odblokuj` (zawieszony „waiting” trzymałby grupę „pages” i zegar czekałby na próżno)
+PROBY_API = 3                  # v525: odczyt API / dispatch czuwania — tyle prób, przerwy PRZERWY_API_S (s) przed 2. i 3.
+PRZERWY_API_S = (5, 20)
 DOCZEKAJ_S = 120       # v145.1: po czekaniu brakuje najwyżej tylu sekund (różnice zegarów GitHub i maszyny) → doczekaj raz, nie zrywaj łańcucha
 AKTYWNE = ('queued', 'in_progress', 'waiting', 'pending', 'requested')
 # v159: zadania dzienne pilnowane przez zegar — (plik workflow, nazwa w logu, godzina UTC, minuta, zapas w min) zgodne z ich cron (test pilnuje).
@@ -116,6 +125,43 @@ def przebiegi(token):
     """Ostatnie przebiegi workflow „Strona i dane” (najwyżej 30)."""
     _, j = _api(f'/repos/{REPO}/actions/workflows/{WF_STRONA}/runs?per_page=30', token)
     return (j.get('workflow_runs') or []) if isinstance(j, dict) else []
+
+
+def z_ponowieniem(fn, sleep, nazwa):
+    """v525: wywołaj fn() do PROBY_API razy (przerwy PRZERWY_API_S); po ostatniej próbie wyjątek leci dalej. W logu tylko rodzaj błędu."""
+    for i in range(PROBY_API):
+        try:
+            return fn()
+        except Exception as e:  # noqa — bez treści wyjątku (mogłaby zawierać nagłówki)
+            if i == PROBY_API - 1:
+                raise
+            print(f'zegar: {nazwa}: błąd {type(e).__name__} — próba {i + 2} z {PROBY_API} za {PRZERWY_API_S[min(i, len(PRZERWY_API_S) - 1)]} s')
+            sleep(PRZERWY_API_S[min(i, len(PRZERWY_API_S) - 1)])
+
+
+def poczekaj_na_wolne(token, now_fn, sleep):
+    """v525: czekaj, aż żaden przebieg „Strona i dane” nie będzie aktywny. Zwraca (przebiegi, przeczekane_s) albo (przebiegi, None) po
+    AKTYWNE_CZEKAJ_MAX s. Odczyt z błędem sieci liczy się jak „nie wiadomo” (próba za AKTYWNE_KROK_S); co ODBLOKUJ_CO_S odblokowuje zawieszony waiting."""
+    czekano = 0
+    while True:
+        runs = None
+        try:
+            runs = przebiegi(token)
+        except Exception as e:  # noqa — tylko rodzaj błędu
+            print(f'zegar: odczyt przebiegów: błąd {type(e).__name__} — ponawiam')
+        if runs is not None and not any(isinstance(r, dict) and r.get('status') in AKTYWNE for r in runs):
+            return runs, czekano
+        if czekano >= AKTYWNE_CZEKAJ_MAX:
+            return runs or [], None
+        if czekano == 0:
+            print('zegar: przebieg strony jeszcze aktywny (to zwykle ten, który mnie obudził) — czekam na jego koniec')
+        elif czekano % ODBLOKUJ_CO_S == 0:
+            try:
+                _odblokuj(token, now_fn(), sleep)
+            except Exception as e:  # noqa — tylko rodzaj błędu
+                print(f'zegar: odblokuj w czekaniu: błąd {type(e).__name__}')
+        sleep(AKTYWNE_KROK_S)
+        czekano += AKTYWNE_KROK_S
 
 
 def uruchom(wf, token):
@@ -298,23 +344,27 @@ def _main(argv, now_fn, sleep):
     if tryb == 'odblokuj':   # v232: krótko, bez czekania — przed czuwaniem (zawieszony przebieg trzyma grupę „pages”)
         return _odblokuj(token, now_fn(), sleep)
     if tryb == 'zbudz':   # v145.2: zawsze — czuwanie po każdym przebiegu (próg zależy od stanu harmonogramu, liczony w trybie prowadz)
-        st = uruchom(WF_ZEGAR, token)
+        st = z_ponowieniem(lambda: uruchom(WF_ZEGAR, token), sleep, 'czuwanie')   # v525: trzy próby — jedyny wyzwalacz niezależny od crona
         print(f'zegar: czuwanie po przebiegu — uruchomiony zegar zapasowy (HTTP {st})'); return 0
-    runs = przebiegi(token)
+    runs, przeczekano = poczekaj_na_wolne(token, now_fn, sleep)   # v525: najpierw koniec aktywnych przebiegów (także tego, który nas obudził)
+    if przeczekano is None:
+        print(f'zegar: nic (przebieg strony nadal aktywny po {AKTYWNE_CZEKAJ_MAX // 60} min — jego własne czuwanie przejmie łańcuch)'); return 0
+    if przeczekano:
+        print(f'zegar: przebieg strony zakończył się po {przeczekano} s czekania')
     now = now_fn()
     s, p = start_ostatni(runs), prog_min(runs, now)
     if s is not None:
         czekaj = int(min(MAX_CZEKAJ, max(0, (s + dt.timedelta(minutes=p) - now).total_seconds() + 5)))
         if czekaj:
             print(f'zegar: czekam {czekaj} s (do {p} min od startu ostatniego przebiegu)'); sleep(czekaj)
-    runs = przebiegi(token)
+    runs = z_ponowieniem(lambda: przebiegi(token), sleep, 'odczyt przebiegów')
     d = decyzja(runs, now_fn())
     if d[0] == 'czekaj' and d[1] <= DOCZEKAJ_S:   # v145.1: kilka sekund za wcześnie — doczekaj raz i sprawdź ponownie
         print(f'zegar: doczekuję {d[1]} s'); sleep(d[1])
-        runs = przebiegi(token)
+        runs = z_ponowieniem(lambda: przebiegi(token), sleep, 'odczyt przebiegów')
         d = decyzja(runs, now_fn())
     if d[0] == 'uruchom':
-        st = uruchom(WF_STRONA, token)
+        st = z_ponowieniem(lambda: uruchom(WF_STRONA, token), sleep, 'uruchomienie strony')   # v525
         print(f'zegar: {d[1]} — uruchomiony „Strona i dane” (HTTP {st})')
     else:
         print(f'zegar: nic ({d[1]})')
