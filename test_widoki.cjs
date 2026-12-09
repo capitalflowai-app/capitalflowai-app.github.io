@@ -38533,3 +38533,24 @@ test('v529: Co się zmieniło — progi, stan strachu i chciwości, ETF, rentown
   const css = html.slice(html.indexOf('#g-zm{padding'), html.indexOf('#g-zm .pd-n,#g-zm .pd-ft') + 300);
   assert.ok(css.includes('min-width:0') && css.includes('overflow-wrap:anywhere') && css.includes('@media (max-width:620px){#g-zm'), 'układ bez przewijania poziomego na telefonie');
 });
+
+
+test('v530: etykiety statusu w dalszych panelach (TIC, TGA, FRED, krzywe, giełdy, BLS) — wywołania dsTail z id części i tylko tam; wycinki bez dsTail nie padają', () => {
+  const d0 = html.indexOf('const DS_KEYS={'), d1 = html.indexOf('function etfMetaLine(){', d0); assert.ok(d0 > 0 && d1 > d0);
+  const T = { 'ds.CURRENT': 'aktualne', 'ds.STALE': 'nieaktualne' };
+  const mk = (meta) => new Function('t', 'GLIVE', html.slice(d0, d1) + '\nreturn dsTail;')(k => T[k] || k, { meta });
+  const tail = mk({ statusy: { tic: { s: 'CURRENT' }, kr_ea: { s: 'STALE' } } });
+  assert.equal(tail('tic'), ' · aktualne'); assert.equal(tail('kr_ea'), ' · nieaktualne'); assert.equal(tail('kr_de'), '', 'brak statusu — bez etykiety'); assert.equal(mk(null)('tic'), '', 'brak meta.json');
+  const blk = (head) => { const i = html.indexOf(head), j = html.indexOf('\nfunction ', i + 10); return html.slice(i, j); };
+  const G = (sid) => "${(typeof dsTail==='function'?dsTail('" + sid + "'):'')}";
+  const tic = blk('function renderTic(){');
+  assert.equal((tic.match(/instFoot\((mon|l\[0\]|H\.asof)\)\}\$\{\(typeof dsTail==='function'\?dsTail\('tic'\):''\)\}/g) || []).length, 6); assert.equal((tic.match(/instFoot\(/g) || []).length, 6);
+  for (const [row, sid] of [["html+=instRow(t('inst.tga'),", 'tga'], ["html+=instRow(t('inst.fred.walcl'),", 'fred_w'], ["html+=instRow(t('inst.fred.tga'),", 'fred_w'], ["html+=instRow(t('inst.fred.rrp'),", 'fred_d']]) {
+    const i = html.indexOf(row); assert.ok(i > 0, row); assert.ok(html.slice(i, i + 330).includes(G(sid)), row);
+  }
+  for (const row of ["html+=instRow(t('inst.rrp'),", "html+=instRow(t('inst.soma'),", "html+=instRow(t('inst.fred.dxy'),"]) { const i = html.indexOf(row); assert.ok(i > 0 && !html.slice(i, i + 330).includes('dsTail'), 'inny plik — bez etykiety: ' + row); }
+  for (const [fn, sid] of [['function renderGxCex(){', 'gieldy_cex'], ['function renderGxDex(){', 'gieldy_dex'], ['function renderGxOi(){', 'gieldy_oi']]) assert.equal(blk(fn).split(G(sid)).length - 1, 1, fn);
+  const usa = blk('function usaMacro(){');
+  assert.equal((usa.match(/gAgeNote\(l\[0\]\)\+\(typeof dsTail==='function'\?dsTail\('bls'\):''\)/g) || []).length, 3); assert.ok(usa.includes('USA.b'), 'PKB bez etykiety BLS');
+  assert.equal((html.match(/dsTail\('kr_'\+(k|key)\.slice\(0,2\)\)/g) || []).length, 2, 'krzywe: kafel krzywej i kafel różnicy');
+});

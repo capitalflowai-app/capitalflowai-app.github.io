@@ -6056,11 +6056,11 @@ function renderTic(){
   const el=$('#tic');if(!el)return;const D=TIC.data;if(!D){el.hidden=true;el.innerHTML='';return;}
   const W=D.world,mon=D.asof,bln=v=>typeof v==='number'?gfmt(v/1000):t('eng.gap'),I=typeof gtI==='function'?gtI:(k,a,c)=>k==='w'?c:'',cn=n=>escH((typeof ctyName==='function'&&ctyName(null,n))||n);   /* gfmt przyjmuje mld: mln/1000; v96: flagi i kolory; v147: cn — nazwa z pliku w języku widza (de–ja), pl i en bez zmian */
   const kpi=(label,rows,extra,inv)=>{const l=ticLast(rows);if(!l||typeof l[1]!=='number')return instRow(label,'—','',t('eng.gap'));const s12=bopSum(rows,12);
-    return instRow(label,I('w',l[1],`${bopMld(l[1])} ${t('inst.mld.usd')}`,inv),t('inst.exact',{v:engNum(l[1])+' '+t('inst.mln.usd')}),`${t('inst.asof')} ${instFoot(l[0])}${s12==null?'':' · '+t('tic.s12',{v:I('w',s12,bopMld(s12))})}${extra||''}`);};   /* v321: suma 12 mies. w kolorze kierunku */
+    return instRow(label,I('w',l[1],`${bopMld(l[1])} ${t('inst.mld.usd')}`,inv),t('inst.exact',{v:engNum(l[1])+' '+t('inst.mln.usd')}),`${t('inst.asof')} ${instFoot(l[0])}${(typeof dsTail==='function'?dsTail('tic'):'')}${s12==null?'':' · '+t('tic.s12',{v:I('w',s12,bopMld(s12))})}${extra||''}`);};   /* v321: suma 12 mies. w kolorze kierunku */
   let html=`<div class="etfh"><div><h2>${I('f','us')}${t('tic.t')}</h2><p class="pnote">${t('tic.sub')}</p></div><div class="etfb"><span class="live on"><i></i>${t('inst.file',{t:engDate(D.at)})}</span></div></div>`;
   html+=`<h3 class="mtxt">${I('g','globe')}<b>${t('tic.world')}</b></h3><div class="etfkpis">`+kpi(I('f','us','sm')+t('tic.in'),W.in)+kpi(I('f','us','sm')+t('tic.out'),W.out,'',1);
-  {const n1=ticNet(W,0),n12=ticNet(W,12);html+=instRow(I('f','us','sm')+t('tic.net'),n1==null?'—':I('w',n1,`${bopMld(n1)} ${t('inst.mld.usd')}`),'',n1==null?t('eng.gap'):`${t('inst.asof')} ${instFoot(mon)}${n12==null?'':' · '+t('tic.s12',{v:I('w',n12,bopMld(n12))})}`);}
-  html+=instRow(I('f','us','sm')+t('tic.hold.in'),bln(ticVal(W.hold_in)),'',`${t('inst.asof')} ${instFoot(mon)}`)+instRow(I('f','us','sm')+t('tic.hold.out'),bln(ticVal(W.hold_out)),'',`${t('inst.asof')} ${instFoot(mon)}`)+`</div>`;
+  {const n1=ticNet(W,0),n12=ticNet(W,12);html+=instRow(I('f','us','sm')+t('tic.net'),n1==null?'—':I('w',n1,`${bopMld(n1)} ${t('inst.mld.usd')}`),'',n1==null?t('eng.gap'):`${t('inst.asof')} ${instFoot(mon)}${(typeof dsTail==='function'?dsTail('tic'):'')}${n12==null?'':' · '+t('tic.s12',{v:I('w',n12,bopMld(n12))})}`);}
+  html+=instRow(I('f','us','sm')+t('tic.hold.in'),bln(ticVal(W.hold_in)),'',`${t('inst.asof')} ${instFoot(mon)}${(typeof dsTail==='function'?dsTail('tic'):'')}`)+instRow(I('f','us','sm')+t('tic.hold.out'),bln(ticVal(W.hold_out)),'',`${t('inst.asof')} ${instFoot(mon)}${(typeof dsTail==='function'?dsTail('tic'):'')}`)+`</div>`;
   const ids=Object.keys(D.regions).filter(id=>GB_[id]).sort((a,b)=>{const x=ticNet(D.regions[a],12),y=ticNet(D.regions[b],12);return (y==null?-1e18:y)-(x==null?-1e18:x);});
   /* v314 (audyt G2): suma 12 mies. — dopisek „(k z n krajów)”, gdy w którymkolwiek z 12 miesięcy sumy liczba krajów jest mniejsza niż skład regionu
      (netto: kraje obecne w obu tabelach; bez wierszy netto — do i z); różna liczba w miesiącach — zakres „a–b”. Dawniej tylko komórki ostatniego miesiąca:
@@ -6069,11 +6069,11 @@ function renderTic(){
     if(!reg.n||!ns.length)return '';const a=Math.min(...ns),b=Math.max(...ns);return a<reg.n?` <small class="mtxt">(${t('tic.partial',{k:a===b?a:a+'–'+b,n:reg.n})})</small>`:'';};
   const row=(name,reg)=>{const i=ticLast(reg.in),o=ticLast(reg.out),n1=ticNet(reg,0),n12=ticNet(reg,12),h=ticVal(reg.hold_in);
     return `<tr><td><span class="cell">${name}</span></td><td><span class="cell mono${I('t',i&&i[1])}">${i?bopMld(i[1]):'—'}${ticPartial(reg,reg.in)}</span></td><td><span class="cell mono${I('t',o&&o[1],1)}">${o?bopMld(o[1]):'—'}${ticPartial(reg,reg.out)}</span></td><td><span class="cell mono${I('t',n1)}">${n1==null?'—':bopMld(n1)}${ticPartial(reg,reg.net)}</span></td><td><span class="cell mono${I('t',n12)}">${n12==null?'—':bopMld(n12)+p12(reg)}</span></td><td><span class="cell mono">${h==null?'—':(h>0&&h<5000?'&lt;'+nfmt(0.01,2):nfmt(h/1e6,2))}</span></td></tr>`;};
-  html+=`<h3 class="mtxt"><b>${t('tic.tab')}</b></h3><div class="list-wrap"><table class="etft"><thead><tr><th>${t('tic.c.reg')}</th><th>${t('tic.c.in')}</th><th>${t('tic.c.out')}</th><th>${t('tic.c.net')}</th><th>${t('tic.c.net12')}</th><th>${t('tic.c.hold')}</th></tr></thead><tbody>${ids.map(id=>row(I('r',id)+t('g.n.'+id),D.regions[id])).join('')}${D.carib?row(I('f',['ky','bs','bm'])+t('tic.carib'),D.carib):''}${D.twn?row(I('f','tw')+t('tic.twn'),D.twn):''}</tbody></table></div><p class="pnote">${t('inst.mld.usd')} · ${t('inst.asof')} ${instFoot(mon)} · ${t('gt.tic.meth')}</p>`;
+  html+=`<h3 class="mtxt"><b>${t('tic.tab')}</b></h3><div class="list-wrap"><table class="etft"><thead><tr><th>${t('tic.c.reg')}</th><th>${t('tic.c.in')}</th><th>${t('tic.c.out')}</th><th>${t('tic.c.net')}</th><th>${t('tic.c.net12')}</th><th>${t('tic.c.hold')}</th></tr></thead><tbody>${ids.map(id=>row(I('r',id)+t('g.n.'+id),D.regions[id])).join('')}${D.carib?row(I('f',['ky','bs','bm'])+t('tic.carib'),D.carib):''}${D.twn?row(I('f','tw')+t('tic.twn'),D.twn):''}</tbody></table></div><p class="pnote">${t('inst.mld.usd')} · ${t('inst.asof')} ${instFoot(mon)}${(typeof dsTail==='function'?dsTail('tic'):'')} · ${t('gt.tic.meth')}</p>`;
   html+=`<details class="etfd"><summary>${t('tic.members')}</summary><p class="pnote">${ids.map(id=>`${I('r',id,'sm')}<b>${t('g.n.'+id)}</b>${typeof sepK==='function'?sepK():': '}${(D.regions[id].members||[]).map(n=>I('n',n,'sm')+cn(n)).join((typeof sepL==='function'?sepL():', '))}`).join('<br>')}<br>${I('f',['ky','bs','bm'],'sm')}<b>${t('tic.carib')}</b>${typeof sepK==='function'?sepK():': '}${cn('Total Caribbean')}<br>${I('f','tw','sm')}<b>${t('tic.twn')}</b>${typeof sepK==='function'?sepK():': '}${cn('Taiwan')}</p></details>`;
   if(D.holders&&Array.isArray(D.holders.top)&&D.holders.top.length){const H=D.holders,sg=v=>v==null?'—':instSign(v)+nfmt(Math.abs(v),1);
     html+=`<details class="etfd" open><summary>${I('f','us','sm')}${t('tic.hold.t')}</summary><div class="list-wrap"><table class="etft"><thead><tr><th>${t('tic.c.country')}</th><th>${t('tic.c.bln')}</th><th>${t('tic.c.d1')}</th><th>${t('tic.c.d12')}</th></tr></thead><tbody>${H.top.map(r=>`<tr><td><span class="cell">${I('n',r[0])}${cn(r[0])}</span></td><td><span class="cell mono">${nfmt(r[1],1)}</span></td><td><span class="cell mono${I('t',r[2],0,sg(r[2]))}">${sg(r[2])}</span></td><td><span class="cell mono${I('t',r[3],0,sg(r[3]))}">${sg(r[3])}</span></td></tr>`).join('')}</tbody></table></div>`+
-      `<p class="pnote">${typeof H.total==='number'?t('tic.hold.total',{v:nfmt(H.total,1),d:I('w',H.total_d12,sg(H.total_d12))}):''} · ${t('inst.asof')} ${instFoot(H.asof)}</p></details>`;}
+      `<p class="pnote">${typeof H.total==='number'?t('tic.hold.total',{v:nfmt(H.total,1),d:I('w',H.total_d12,sg(H.total_d12))}):''} · ${t('inst.asof')} ${instFoot(H.asof)}${(typeof dsTail==='function'?dsTail('tic'):'')}</p></details>`;}
   html+=`<details class="etfd"><summary>${t('eng.notsays')}</summary><p class="pnote">${t('tic.not1')}</p><p class="pnote">${t('tic.not2')}</p><p class="pnote">${t('tic.not3')}</p></details>`;
   html+=`<p class="pfoot">${t('inst.file',{t:engDate(D.at)})} · ${t('eng.disclaimer')}</p>`;   /* v96: zdanie o źródle tylko na stronie Źródła */
   el.innerHTML=html;el.hidden=false;
@@ -6505,7 +6505,7 @@ function renderInst(){
   if(tga||rrp||soma){
     html+=`<h3 class="mtxt">${I('f','us')}<b>${t('inst.usd.t')}</b></h3><p class="pnote">${t('inst.usd.plain')}</p><div class="etfkpis">`;
     if(tga&&Array.isArray(tga.d)&&tga.d.length){const last=tga.d[tga.d.length-1],d5=instDelta(tga.d,5);
-      html+=instRow(t('inst.tga'),`${mV(last[1],'inst.mld.usd')}`,xV(last[1],'inst.mln.usd'),`${t('inst.asof')} ${instFoot(last[0])}${d5==null?'':' · '+t('inst.d5',{v:chg(d5,sM(d5))})}`);}
+      html+=instRow(t('inst.tga'),`${mV(last[1],'inst.mld.usd')}`,xV(last[1],'inst.mln.usd'),`${t('inst.asof')} ${instFoot(last[0])}${(typeof dsTail==='function'?dsTail('tga'):'')}${d5==null?'':' · '+t('inst.d5',{v:chg(d5,sM(d5))})}`);}
     else html+=instRow(t('inst.tga'),'—','',t('eng.gap'));
     if(rrp&&Array.isArray(rrp.d)&&rrp.d.length){const last=rrp.d[rrp.d.length-1],d1=instDelta(rrp.d,1);
       html+=instRow(t('inst.rrp'),`${eV(last[1],'inst.mln.usd')}`,'',`${t('inst.asof')} ${instFoot(last[0])}${d1==null?'':' · '+t('inst.d1m',{v:chg(d1,sE(d1))})}`);}
@@ -6524,16 +6524,16 @@ function renderInst(){
     const walcl=sr('WALCL'),rrp2=sr('RRPONTSYD'),dxy=sr('DTWEXBGS'),tga2=sr('WDTGAL');   /* v293 (audyt G2): stan na środę jak etykieta (WTREGEN to średnia tygodnia czwartek–środa) */
     html+=`<h3 class="mtxt">${I('f','us')}<b>${t('inst.fred.t')}</b></h3><p class="pnote">${t('inst.fred.sub')}</p><div class="etfkpis">`;
     if(walcl){const l=walcl[walcl.length-1],d1=instDelta(walcl,1);
-      html+=instRow(t('inst.fred.walcl'),`${mV(l[1],'inst.mld.usd')}`,xV(l[1],'inst.mln.usd'),`${t('inst.asof')} ${instFoot(l[0])}${d1==null?'':' · '+t('inst.dw',{v:chg(d1,sM(d1))})}`);}
+      html+=instRow(t('inst.fred.walcl'),`${mV(l[1],'inst.mld.usd')}`,xV(l[1],'inst.mln.usd'),`${t('inst.asof')} ${instFoot(l[0])}${(typeof dsTail==='function'?dsTail('fred_w'):'')}${d1==null?'':' · '+t('inst.dw',{v:chg(d1,sM(d1))})}`);}
     else html+=instRow(t('inst.fred.walcl'),'—','',t('eng.gap'));
     if(rrp2){const l=rrp2[rrp2.length-1],d1=instDelta(rrp2,1);
-      html+=instRow(t('inst.fred.rrp'),`${nV(l[1],3,'inst.mld.usd')}`,'',`${t('inst.asof')} ${instFoot(l[0])}${d1==null?'':' · '+t('inst.d1',{v:chg(d1,sN(d1,3))})}`);}
+      html+=instRow(t('inst.fred.rrp'),`${nV(l[1],3,'inst.mld.usd')}`,'',`${t('inst.asof')} ${instFoot(l[0])}${(typeof dsTail==='function'?dsTail('fred_d'):'')}${d1==null?'':' · '+t('inst.d1',{v:chg(d1,sN(d1,3))})}`);}
     else html+=instRow(t('inst.fred.rrp'),'—','',t('eng.gap'));
     if(dxy){const l=dxy[dxy.length-1],p5=fredPct(dxy,5),p21=fredPct(dxy,21);
       html+=instRow(t('inst.fred.dxy'),nV(l[1],2),t('inst.fred.dxy.base'),`${t('inst.asof')} ${instFoot(l[0])}${p5==null?'':' · '+t('inst.fred.p5',{v:chg(p5,fredSignPct(p5))})}${p21==null?'':' · '+t('inst.fred.p21',{v:chg(p21,fredSignPct(p21))})}`);}
     else html+=instRow(t('inst.fred.dxy'),'—','',t('eng.gap'));
     if(tga2){const l=tga2[tga2.length-1],d1=instDelta(tga2,1);
-      html+=instRow(t('inst.fred.tga'),`${mV(l[1],'inst.mld.usd')}`,xV(l[1],'inst.mln.usd'),`${t('inst.asof')} ${instFoot(l[0])}${d1==null?'':' · '+t('inst.dw',{v:chg(d1,sM(d1))})}`);}
+      html+=instRow(t('inst.fred.tga'),`${mV(l[1],'inst.mld.usd')}`,xV(l[1],'inst.mln.usd'),`${t('inst.asof')} ${instFoot(l[0])}${(typeof dsTail==='function'?dsTail('fred_w'):'')}${d1==null?'':' · '+t('inst.dw',{v:chg(d1,sM(d1))})}`);}
     else html+=instRow(t('inst.fred.tga'),'—','',t('eng.gap'));
     html+=fredCustKpis(F);   /* v50: papiery w depozycie Fed dla zagranicznych instytucji oficjalnych (H.4.1) */
     html+=`</div>`;
@@ -13089,7 +13089,7 @@ function renderGxCex(){
   if(!D){if(COFF.f.gieldy)coffPanel(el,'gx349.c.t',icoWrap(gxI('glyph','globe','sm')));else{el.hidden=true;el.innerHTML='';return;}return;}
   const old=gxAge(D.cex.src_at)>GX_OLD,live=gxAge(D.at)<GX_LIVE;
   const open=typeof el.querySelectorAll==='function'?[...el.querySelectorAll('details')].map(d=>[d.id,!!d.open]).filter(x=>x[0]):[];
-  el.innerHTML=`<div class="etfh"><div><h2>${icoWrap(gxI('glyph','globe','sm'))}${t('gx349.c.t')}</h2><p class="pnote">${t('gx349.c.sub')}</p></div><div class="etfb"><span class="live ${live?'on':'off'}"><i></i>${t('inst.file',{t:engDate(D.at)})}</span></div></div>`
+  el.innerHTML=`<div class="etfh"><div><h2>${icoWrap(gxI('glyph','globe','sm'))}${t('gx349.c.t')}</h2><p class="pnote">${t('gx349.c.sub')}</p></div><div class="etfb"><span class="live ${live?'on':'off'}"><i></i>${t('inst.file',{t:engDate(D.at)})}${(typeof dsTail==='function'?dsTail('gieldy_cex'):'')}</span></div></div>`
     +gxCexBody(D,old)
     +`<details class="etfd" id="gx-not"><summary>${t('eng.notsays')}</summary>${[1,2,3,4,5].map(i=>`<p class="pnote">${t('gx349.c.not'+i)}</p>`).join('')}</details>`
     +`<p class="pfoot">${t('inst.file',{t:engDate(D.at)})} · ${t('gx349.c.foot')} ${t('eng.disclaimer')}</p>`;
@@ -13135,7 +13135,7 @@ function renderGxDex(){
   if(!d){if(!D&&COFF.f.dex)coffPanel(el,'gx349.d.t',icoWrap(gxI('glyph','chart','sm')));else{el.hidden=true;el.innerHTML='';return;}return;}
   const live=gxAge(D.part_at&&D.part_at.dex||D.at)<36*3600e3;
   const open=typeof el.querySelectorAll==='function'?[...el.querySelectorAll('details')].map(x=>[x.id,!!x.open]).filter(x=>x[0]):[];
-  el.innerHTML=`<div class="etfh"><div><h2>${icoWrap(gxI('glyph','chart','sm'))}${t('gx349.d.t')}</h2><p class="pnote">${t('gx349.d.sub')}</p></div><div class="etfb"><span class="live ${live?'on':'off'}"><i></i>${t('inst.file',{t:engDate(D.at)})}</span></div></div>`
+  el.innerHTML=`<div class="etfh"><div><h2>${icoWrap(gxI('glyph','chart','sm'))}${t('gx349.d.t')}</h2><p class="pnote">${t('gx349.d.sub')}</p></div><div class="etfb"><span class="live ${live?'on':'off'}"><i></i>${t('inst.file',{t:engDate(D.at)})}${(typeof dsTail==='function'?dsTail('gieldy_dex'):'')}</span></div></div>`
     +gxDexBody(d)
     +`<details class="etfd" id="gxd-not"><summary>${t('eng.notsays')}</summary>${[1,2,3,4].map(i=>`<p class="pnote">${t('gx349.d.not'+i)}</p>`).join('')}</details>`
     +`<p class="pfoot">${t('inst.file',{t:engDate(D.at)})} · ${t('gx349.d.foot')} ${t('eng.disclaimer')}</p>`;
@@ -13168,7 +13168,7 @@ function renderGxOi(){
   if(!o){if(!D&&COFF.f.dex)coffPanel(el,'gx349.o.t',icoWrap(gxI('glyph','chart','sm')));else{el.hidden=true;el.innerHTML='';return;}return;}
   const live=gxAge(D.part_at&&D.part_at.oi||D.at)<GX_LIVE;
   const open=typeof el.querySelectorAll==='function'?[...el.querySelectorAll('details')].map(x=>[x.id,!!x.open]).filter(x=>x[0]):[];
-  el.innerHTML=`<div class="etfh"><div><h2>${icoWrap(gxI('glyph','chart','sm'))}${t('gx349.o.t')}</h2><p class="pnote">${t('gx349.o.sub')}</p></div><div class="etfb"><span class="live ${live?'on':'off'}"><i></i>${t('inst.file',{t:engDate(D.at)})}</span></div></div>`
+  el.innerHTML=`<div class="etfh"><div><h2>${icoWrap(gxI('glyph','chart','sm'))}${t('gx349.o.t')}</h2><p class="pnote">${t('gx349.o.sub')}</p></div><div class="etfb"><span class="live ${live?'on':'off'}"><i></i>${t('inst.file',{t:engDate(D.at)})}${(typeof dsTail==='function'?dsTail('gieldy_oi'):'')}</span></div></div>`
     +gxOiBody(o)
     +`<details class="etfd" id="gxo-not"><summary>${t('eng.notsays')}</summary>${[1,2,3].map(i=>`<p class="pnote">${t('gx349.o.not'+i)}</p>`).join('')}<p class="pnote">${t('cr359.oi.not4')}</p></details>`
     +`<p class="pfoot">${t('inst.file',{t:engDate(D.at)})} · ${t('gx349.o.foot')} ${t('eng.disclaimer')}</p>`;
@@ -16782,12 +16782,12 @@ function ycSlopeTile(j,k){const C=ycCur(j,k),lab=ycName(k);
   if(s!=null&&Math.round(s*100)/100<0)lines.push({txt:t('yc362.inv'),cls:'neu'});
   const yl=a!=null&&b!=null?t('yc362.yl',{a:ycNum(a,2),b:ycNum(b,2)})+' · ':'';
   const sc=s==null?'':Math.round(s*100)===0?'neu':s>0?'pos':'neg';   /* v418: kolor znaku widocznej liczby (zero po zaokrągleniu = żółta) */
-  return strTile(ycFlag(k),lab,s==null?'—':ycPp(s,2),lines,yl+ycWhen(C.asof)).replace('</span><b>','</span><b'+(sc?' class="'+sc+'"':'')+'>');}
+  return strTile(ycFlag(k),lab,s==null?'—':ycPp(s,2),lines,yl+ycWhen(C.asof)+(C.asof&&typeof dsTail==='function'&&/^(us|de|jp|ea|ca)(_|$)/.test(k)?dsTail('kr_'+k.slice(0,2)):'')).replace('</span><b>','</span><b'+(sc?' class="'+sc+'"':'')+'>');}
 /* kafel różnicy w jednym punkcie krzywej (inflacja oczekiwana, premia, różnica między krajami): wartość now/prev z obiektu pliku */
 function ycDiffTile(j,key,l,lab,ico,unit){const C=ycCur(j,key);
   if(!C||ycV(C,'now',l)==null)return strTile(ico,lab,'—',[{txt:t('yc362.na'),cls:'na'}],'');
   const v=ycV(C,'now',l),p=ycV(C,'prev',l);
-  return strTile(ico,lab,unit==='%'?ycNum(v,2)+'%':ycPp(v,2),[strDelta(p==null?null:yc3(v-p),2,t('yc362.vsm'))],ycWhen(C.asof));}
+  return strTile(ico,lab,unit==='%'?ycNum(v,2)+'%':ycPp(v,2),[strDelta(p==null?null:yc3(v-p),2,t('yc362.vsm'))],ycWhen(C.asof)+(C.asof&&typeof dsTail==='function'&&/^(us|de|jp|ea|ca)(_|$)/.test(key)?dsTail('kr_'+key.slice(0,2)):''));}
 /* wykres krzywej: oś = kolejne zapadalności (równe odstępy), dwie serie: dzień danych i dzień sprzed miesiąca; brak punktu = przerwa */
 function ycChart(C,labs,name,aria0,aria1){
   const ser=(w)=>labs.map((l,i)=>[i,ycV(C,w,l)]).filter(r=>r[1]!=null);
@@ -19187,11 +19187,11 @@ function usaEnergy(){
 function usaMacro(){
   const S=(USA.m&&USA.m.s)||{},out=[],us=usaF('us');
   const yoy=(k,label)=>{const s=S[k];const l=s&&usaLast(s.yoy);if(!l)return;const p=usaBack(s.yoy,l[0],1);const ch=p?l[1]-p[1]:null;
-    out.push(usaTile(us,t(label),fPct(l[1],1).replace(/^\+/,''),'',usaNum(ch)?usaChg(ch,1,'',t('usa.pp')):'',usaTone(ch,1),usaMon(l[0]),gAgeNote(l[0])));};
+    out.push(usaTile(us,t(label),fPct(l[1],1).replace(/^\+/,''),'',usaNum(ch)?usaChg(ch,1,'',t('usa.pp')):'',usaTone(ch,1),usaMon(l[0]),gAgeNote(l[0])+(typeof dsTail==='function'?dsTail('bls'):'')));};
   yoy('cpi','usa.cpi');yoy('core','usa.core');
   {const s=S.unemp;const l=s&&usaLast(s.d);if(l){const p=usaBack(s.d,l[0],1);const ch=p?l[1]-p[1]:null;
-    out.push(usaTile(us,t('usa.unemp'),nfmt(l[1],1)+'%','',usaNum(ch)?usaChg(ch,1,'',t('usa.pp')):'',usaTone(ch,1),usaMon(l[0]),gAgeNote(l[0])));}}
-  {const s=S.nfp;const l=s&&usaLast(s.chg);if(l)out.push(usaTile(us,t('usa.nfp'),`${sg(Math.round(l[1]))}${nfmt(Math.abs(l[1]),0)} <small class="mtxt">${t('usa.u.k')}</small>`,usaTone(l[1],0),'','',usaMon(l[0]),gAgeNote(l[0])));}
+    out.push(usaTile(us,t('usa.unemp'),nfmt(l[1],1)+'%','',usaNum(ch)?usaChg(ch,1,'',t('usa.pp')):'',usaTone(ch,1),usaMon(l[0]),gAgeNote(l[0])+(typeof dsTail==='function'?dsTail('bls'):'')));}}
+  {const s=S.nfp;const l=s&&usaLast(s.chg);if(l)out.push(usaTile(us,t('usa.nfp'),`${sg(Math.round(l[1]))}${nfmt(Math.abs(l[1]),0)} <small class="mtxt">${t('usa.u.k')}</small>`,usaTone(l[1],0),'','',usaMon(l[0]),gAgeNote(l[0])+(typeof dsTail==='function'?dsTail('bls'):'')));}
   yoy('ahe','usa.ahe');
   {const g=usaRows(USA.b&&USA.b.gdp),l=usaLast(g);if(l)out.push(usaTile(us,t('usa.gdp'),fPct(Math.round(l[1]*10)/10,1),usaTone(l[1],1),'','',usaQ(l[0]),gAgeNote(l[0])));}
   return out.length?`<h3 class="mtxt"><span class="icos">${usaF('us','sm')}</span><b>${t('usa.h.m')}</b></h3><p class="pnote">${t('usa.m.sub')}</p><div class="etfkpis">${out.join('')}</div>`:'';
