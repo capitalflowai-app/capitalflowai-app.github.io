@@ -38313,3 +38313,24 @@ test('v523: etykieta statusu danych z meta.json (dsLabel) — PL i EN, nieznany 
   assert.deepEqual(Object.keys(D.pl), Object.keys(D.en));
   assert.ok(html.includes("const ds=dsLabel(m,'etf');"), 'linia stanu ETF pokazuje etykietę');
 });
+
+
+test('v526: etykieta statusu przy wieku danych (gAgeNote z id części) — PL/EN, brak statusu = sam wiek, podłączone panele', () => {
+  const g0 = html.indexOf('function gAgeNote(fresh,nyse=false){'), g1 = html.indexOf('\nfunction gRenderKpi(){', g0);
+  const d0 = html.indexOf('function dsTail(id){'), d1 = html.indexOf('\n', d0);
+  const a0 = html.indexOf('const DS_KEYS={'), a1 = html.indexOf('function etfMetaLine(){', a0);
+  assert.ok(g0 > 0 && g1 > g0 && d0 > a0 && a1 > d0);
+  const mk = (meta) => new Function('t', 'GLIVE', html.slice(a0, d1) + '\n' + html.slice(g0, g1) + '\nreturn gAgeNote;')(k => '[' + k + ']', { meta });
+  const day = (b) => { const n = new Date(Date.now()), d = new Date(n.getFullYear(), n.getMonth(), n.getDate() - b); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+  const meta = { statusy: { sz_cies: { s: 'DELAYED', w: 20000, d: '2026-11-20' }, zd_goi: { s: 'BOGUS' }, x: 3 } };
+  const f = mk(meta), sam = mk(null);
+  assert.ok(f(day(2)).startsWith(' · [g.age'), 'dwuargumentowe bez zmian: sam wiek');
+  assert.equal(f(day(2), false, 'sz_cies'), f(day(2)) + ' · [ds.DELAYED]');
+  assert.equal(f(day(2), true, 'sz_cies'), f(day(2), true) + ' · [ds.DELAYED]');
+  for (const id of ['zd_goi', 'x', 'brak', '', null, undefined]) assert.equal(f(day(2), false, id), f(day(2)), 'bez etykiety: ' + id);
+  assert.equal(sam(day(2), false, 'sz_cies'), sam(day(2)), 'brak meta.json = sam wiek');
+  assert.equal(f('', false, 'sz_cies'), '', 'brak daty = nic, także z id');
+  assert.equal(f(null, false, 'sz_cies'), '');
+  const ids = ['sz_cies', 'sz_presja', 'sz_bcpi', 'sr_ropa', 'sr_zboza', 'zd_goi', 'zd_fracht', 'zd_fao', 'zd_ue', 'zd_nawozy', 'mt_cu', 'cftc'];
+  for (const id of ids) assert.ok(html.includes(",'" + id + "')"), 'panel z id ' + id);
+});

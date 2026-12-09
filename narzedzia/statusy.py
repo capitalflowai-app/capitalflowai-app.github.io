@@ -32,6 +32,111 @@ RYTMY = (
     ('bls', 'usa-makro', None, 'm', 45 * 24 * 60, ('bls',), None),
 )
 
+
+# ---- v526: dalsze części (pliki z własną datą danych; progi = stałe kontroli dziennej, sprawdzane testem) ------------------------------------------------------
+def _g(j, *ks):
+    """Wartość pod ścieżką kluczy albo None (brak / zły kształt)."""
+    for k in ks:
+        if not isinstance(j, dict):
+            return None
+        j = j.get(k)
+    return j
+
+
+def _ostatnia(e):
+    """Data ostatniego punktu szeregu e = {'d': [[data, liczba], ...]} (punkty bez liczby pomijane) albo None."""
+    d = e.get('d') if isinstance(e, dict) else None
+    r = [x for x in d if isinstance(x, list) and len(x) == 2 and isinstance(x[1], (int, float)) and not isinstance(x[1], bool)] if isinstance(d, list) else []
+    return r[-1][0] if r else None
+
+
+def _tekst(v, rodzaj):
+    return (v, rodzaj) if isinstance(v, str) and v else None
+
+
+def _sciezka(*ks, rodzaj='day'):
+    """Wyciąg daty z pliku: tekst pod ścieżką kluczy."""
+    return lambda j: _tekst(_g(j, *ks), rodzaj)
+
+
+def _ceny_ropa(j):   # najnowszy z dwóch szeregów (Brent, WTI) — jak kontrola
+    ds = [x for x in (_ostatnia(_g(j, 'ceny', 'brent')), _ostatnia(_g(j, 'ceny', 'wti'))) if x]
+    return _tekst(max(ds), 'day') if ds else None
+
+
+def _seria(*ks):
+    return lambda j: _tekst(_ostatnia(_g(j, *ks)), 'day')
+
+
+def _pozycje_raport(j):   # najstarsza z trzech części tego samego raportu (zalegająca część widać) — jak kontrola
+    a = []
+    for sub in ('cftc', 'cit', 'tff'):
+        v = [e['asof'] for e in (_g(j, 'pozycje', sub) or {}).values() if isinstance(e, dict) and isinstance(e.get('asof'), str)] if isinstance(_g(j, 'pozycje', sub), dict) else []
+        if v:
+            a.append(max(v))
+    return _tekst(min(a), 'day') if a else None
+
+
+def _pozycje_ice(sub):
+    def f(j):
+        v = [e['asof'] for e in (_g(j, 'pozycje', sub) or {}).values() if isinstance(e, dict) and isinstance(e.get('asof'), str)] if isinstance(_g(j, 'pozycje', sub), dict) else []
+        return _tekst(max(v), 'day') if v else None
+    return f
+
+
+def _dolar(j):   # najnowsza z części Argentyny, Wenezueli i Boliwii — jak kontrola
+    pa = _g(j, 'part_at')
+    v = max((pa[k] for k in ('ar', 've', 'bo') if isinstance(pa.get(k), str)), default=None) if isinstance(pa, dict) else None
+    return _tekst(v, 'ts')
+
+
+_DZ = 24 * 60
+# id, plik, wyciąg daty (plik → (tekst, rodzaj) | None), kat, okno (min), klucze ok w meta.json, live_min — ten sam kształt co RYTMY
+RYTMY2 = (
+    ('su_ceny', 'surowce', _ceny_ropa, 'd', 36 * 60, ('surowce_ceny',), None),
+    ('su_zloto', 'surowce', _seria('ceny', 'gold'), 'd', 36 * 60, ('surowce_ceny',), None),
+    ('su_zapasy', 'surowce', _seria('zapasy', 'us_crude'), 'w', 13 * _DZ, ('surowce_zapasy',), None),
+    ('su_mies', 'surowce', _sciezka('mies', 'asof', rodzaj='month'), 'm', 45 * _DZ, ('surowce_mies',), None),
+    ('su_pozycje', 'surowce', _pozycje_raport, 'w', 13 * _DZ, ('surowce_pozycje',), None),
+    ('su_ice', 'surowce', _pozycje_ice('ice'), 'w', 14 * _DZ, ('surowce_pozycje',), None),
+    ('su_murban', 'surowce', _pozycje_ice('iceab'), 'w', 14 * _DZ, ('surowce_pozycje',), None),
+    ('su_fundusze', 'surowce', _sciezka('fundusze', 'f', 'GLD', 'asof'), 'd', 36 * 60, ('surowce_fundusze',), None),
+    ('sz_cies', 'szlaki', _sciezka('cies', 'asof'), 'w', 10 * _DZ, ('szlaki_cies',), None),
+    ('sz_presja', 'szlaki', _sciezka('presja', 'asof', rodzaj='month'), 'm', 45 * _DZ, ('szlaki_presja',), None),
+    ('sz_bcpi', 'szlaki', _sciezka('bcpi', 'asof'), 'w', 16 * _DZ, ('szlaki_bcpi',), None),
+    ('porty_sw', 'porty', _sciezka('sw', 'asof'), 'w', 18 * _DZ, ('porty_sw',), None),
+    ('porty_pt', 'porty', _sciezka('pt', 'asof'), 'w', 18 * _DZ, ('porty_pt',), None),
+    ('lng_pl', 'lng', _sciezka('dz', 'pl', 'asof'), 'w', 3 * _DZ, ('lng_dz',), None),
+    ('lng_ue', 'lng', _sciezka('dz', 'ue', 'asof'), 'w', 5 * _DZ, ('lng_dz',), None),
+    ('lng_skad_ue', 'lng', _sciezka('skad', 'ue', 'm', rodzaj='month'), 'm', 120 * _DZ, ('lng_skad',), None),
+    ('lng_skad_pl', 'lng', _sciezka('skad', 'pl', 'm', rodzaj='month'), 'm', 90 * _DZ, ('lng_skad',), None),
+    ('lng_zap_ue', 'lng', _sciezka('zapasy', 'k', 'EU27_2020', 'm', rodzaj='month'), 'm', 120 * _DZ, ('lng_zapasy',), None),
+    ('lng_zap_pl', 'lng', _sciezka('zapasy', 'k', 'PL', 'm', rodzaj='month'), 'm', 90 * _DZ, ('lng_zapasy',), None),
+    ('gieldy_cex', 'gieldy', _sciezka('cex', 'src_at', rodzaj='ts'), 'k', 240, ('gieldy',), None),
+    ('gieldy_dex', 'dex', _sciezka('dex', 'day'), 'k', 3600, ('dex',), None),
+    ('gieldy_oi', 'dex', _sciezka('oi', 'src_at', rodzaj='ts'), 'k', 240, ('dex_oi',), None),
+    ('sr_ropa', 'surowce-raporty', _sciezka('ropa', 'wyd'), 'w', 38 * _DZ, ('surowce_raporty_ropa',), None),
+    ('sr_zboza', 'surowce-raporty', _sciezka('zboza', 'wyd'), 'w', 40 * _DZ, ('surowce_raporty_zboza',), None),
+    ('sr_uran', 'surowce-raporty', _sciezka('uran', 'asof'), 'w', 45 * _DZ, ('surowce_raporty_uran',), None),
+    ('zd_goi', 'zboza-dzien', _sciezka('goi', 'asof'), 'd', 96 * 60, ('zboza_dzien_goi',), None),
+    ('zd_fracht', 'zboza-dzien', _sciezka('fracht', 'asof'), 'w', 14 * _DZ, ('zboza_dzien_fracht',), None),
+    ('zd_fao', 'zboza-dzien', _sciezka('fao', 'asof', rodzaj='month'), 'm', 45 * _DZ, ('zboza_dzien_fao',), None),
+    ('zd_ue', 'zboza-dzien', _sciezka('ue', 'asof'), 'w', 14 * _DZ, ('zboza_dzien_ue',), None),
+    ('zd_nawozy', 'zboza-dzien', _sciezka('nawozy', 'asof', rodzaj='month'), 'm', 50 * _DZ, ('zboza_dzien_nawozy',), None),
+    ('mt_lme', 'metale', _sciezka('lme', 'asof'), 'k', 6 * _DZ, ('metale_lme',), None),
+    ('mt_sh', 'metale', _sciezka('sh', 'asof'), 'k', 12 * _DZ, ('metale_sh',), None),
+    ('mt_shd', 'metale', _sciezka('shd', 'asof'), 'k', 12 * _DZ, ('metale_shd',), None),
+    ('mt_shw', 'metale', _sciezka('shw', 'asof'), 'k', 15 * _DZ, ('metale_shw',), None),
+    ('mt_cu', 'metale', _sciezka('cu', 'asof'), 'k', 14 * _DZ, ('metale_cu',), None),
+    ('kr_us', 'krzywe', _sciezka('c', 'us', 'asof'), 'd', 72 * 60, ('krzywe_us',), None),
+    ('kr_de', 'krzywe', _sciezka('c', 'de', 'asof'), 'd', 96 * 60, ('krzywe_de',), None),
+    ('kr_jp', 'krzywe', _sciezka('c', 'jp', 'asof'), 'd', 144 * 60, ('krzywe_jp',), None),
+    ('kr_ea', 'krzywe', _sciezka('c', 'ea', 'asof'), 'd', 96 * 60, ('krzywe_ea',), None),
+    ('kr_ca', 'krzywe', _sciezka('c', 'ca', 'asof'), 'd', 96 * 60, ('krzywe_ca',), None),
+    ('fed', 'fed', _sciezka('part_at', 'ks', rodzaj='ts'), 'h', 90, ('fed',), None),
+    ('dolar', 'dolar', _dolar, 'h', 180, ('dolar',), None),
+)
+
 def godziny_robocze(od, do):
     """Godziny między od i do (UTC) bez sobót i niedziel — dane dzienne nie starzeją się przez weekend."""
     if do <= od:
@@ -113,6 +218,11 @@ def data_rytmu(r, files):
     j = files.get(r[1])
     if not isinstance(j, dict):
         return None
+    if callable(r[2]):   # v526: wyciąg daty własny części (RYTMY2)
+        try:
+            return r[2](j)
+        except Exception:
+            return None
     if r[2]:
         try:
             return j['series'][r[2]]['asof'], 'day'
@@ -162,6 +272,18 @@ def status_rytmu(r, files, ok, now):
     return {'s': status_danych(w, r[4], nieudane, _z_przyszlosci(txt, kind, now), r[6]), 'w': w, 'd': str(txt)[:25]}
 
 
-def statusy_meta(files, ok, now):
-    """Pole `statusy` meta.json: {id: {'s', 'w', 'd'}} dla każdego wiersza RYTMY (id neutralne, bez nazw dostawców)."""
-    return {r[0]: status_rytmu(r, files, ok, now) for r in RYTMY}
+def statusy_meta(files, ok, now, zapas=None):
+    """Pole `statusy` meta.json: {id: {'s', 'w', 'd'}} dla każdego wiersza RYTMY i RYTMY2 (id neutralne, bez nazw dostawców). zapas(nazwa) → plik z pamięci
+    przebiegu dla pliku, którego ten przebieg nie zapisał (v526; brak = UNAVAILABLE, nie fałszywy alarm o nieaktualności)."""
+    out = {}
+    for r in RYTMY + RYTMY2:
+        f = files
+        if zapas is not None and not isinstance(files.get(r[1]), dict):
+            try:
+                z = zapas(r[1])
+            except Exception:
+                z = None
+            if isinstance(z, dict):
+                f = dict(files); f[r[1]] = z
+        out[r[0]] = status_rytmu(r, f, ok, now)
+    return out

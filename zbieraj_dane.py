@@ -35657,7 +35657,7 @@ def main():
         META['notes'].append(mask(f'liczba źródeł: {e}')[:160])
     try:   # v523: wspólne statusy danych (LIVE/CURRENT/DELAYED/CACHED/STALE/UNAVAILABLE/INVALID) z rytmu publikacji; id neutralne, bez nazw dostawców
         if _ST is not None:
-            META['statusy'] = _ST.statusy_meta(SAVED, META['ok'], _now_utc())
+            META['statusy'] = _ST.statusy_meta(SAVED, META['ok'], _now_utc(), _prev_cache)
     except Exception as e:  # noqa
         META.pop('statusy', None); META['notes'].append(mask(f'statusy danych: {e}')[:160])
     META['nyse'] = _nyse_session_meta(_now_utc())

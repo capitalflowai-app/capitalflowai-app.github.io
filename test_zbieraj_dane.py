@@ -85963,7 +85963,7 @@ class TestV523StatusyDanych(unittest.TestCase):
         f = {'fred': {'series': {'RRPONTSYD': {'asof': '2026-12-07'}, 'WALCL': {'asof': '2026-11-18'}}},
              'premie': {'now': {'cb': {'win': ['2026-12-08T15:00', '2026-12-08T15:10']}}}}
         st = S.statusy_meta(f, {}, now)
-        self.assertEqual(set(st), {r[0] for r in S.RYTMY}); self.assertEqual(len(st), 13)
+        self.assertEqual(set(st), {r[0] for r in S.RYTMY + S.RYTMY2}); self.assertEqual(len(st), 13 + len(S.RYTMY2))   # v526: 13 + RYTMY2
         self.assertEqual(st['fred_d']['s'], 'CURRENT'); self.assertEqual(st['fred_w']['s'], 'STALE', 'WALCL z 18.11 w grudniu: 19,6 d > 2 × 9 d')
         self.assertEqual(st['premie']['s'], 'LIVE'); self.assertEqual(st['premie']['w'], 10)
         self.assertEqual(st['etf']['s'], 'UNAVAILABLE')
@@ -85978,7 +85978,7 @@ class TestV523StatusyDanych(unittest.TestCase):
         for k, v in st.items():
             self.assertTrue(_re.fullmatch(r'[a-z_]+', k)); self.assertEqual(set(v), {'s', 'w', 'd'}); self.assertIn(v['s'], self.S.STATUSY)
         src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'zbieraj_dane.py'), encoding='utf-8').read()
-        self.assertEqual(src.count("META['statusy'] = _ST.statusy_meta(SAVED, META['ok'], _now_utc())"), 1, 'zbieracz zapisuje pole statusy')
+        self.assertEqual(src.count("META['statusy'] = _ST.statusy_meta(SAVED, META['ok'], _now_utc(), _prev_cache)"), 1, 'zbieracz zapisuje pole statusy (v526: z pamięcią przebiegu)')
 
 
 # ===================== v524: kapitalizacja USA z danych urzędowych (liczba akcji) i notowań dnia — sieć zaślepiona, nagrane kształty odpowiedzi =====================
@@ -86188,3 +86188,159 @@ class KapSecWpiecieV524(unittest.TestCase):
         with mock.patch.object(zd, 'kap_us_sec', return_value={'mld': 1.0}) as m, mock.patch.object(zd, 'kap_us', side_effect=AssertionError('stara droga')):
             self.assertEqual(zd.KAP_BUDOWA['us'](None, czas, {}), {'mld': 1.0}); m.assert_called_once_with(None, czas)
         self.assertEqual(zd.ZRODLA_META['kap_us'], ('sec', 'massive'))
+
+
+class TestV526StatusyDalsze(unittest.TestCase):
+    """v526 (09.12.2026, etap P0): status danych dla dalszych 42 części (RYTMY2) — progi z kontroli dziennej, ta sama ocena co jej wiersze świeżości."""
+    S = zd._ST
+    UTC = datetime.timezone.utc
+
+    def D(self, *a):
+        return datetime.datetime(*a, tzinfo=self.UTC)
+
+    def _kontrola(self):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location('kontrola_v526', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'narzedzia', 'kontrola.py'))
+        k = importlib.util.module_from_spec(spec); spec.loader.exec_module(k)
+        return k
+
+    def test_progi_to_stale_kontroli(self):
+        k, S = self._kontrola(), self.S
+        r = {x[0]: x for x in S.RYTMY2}
+        self.assertEqual(len(S.RYTMY2), 42)
+        self.assertEqual(len({x[0] for x in S.RYTMY + S.RYTMY2}), 13 + 42, 'id bez powtórzeń')
+        sp = lambda i: (r[i][3], r[i][4])
+        for i, kl in (('ceny', 'su_ceny'), ('zloto', 'su_zloto'), ('zapasy', 'su_zapasy'), ('mies', 'su_mies')):
+            self.assertEqual(sp(kl), k.SU_PROG[i], kl)
+        for i, kl in (('pozycje', 'su_pozycje'), ('pozycje_ice', 'su_ice'), ('pozycje_iceab', 'su_murban'), ('fundusze', 'su_fundusze')):
+            self.assertEqual(sp(kl), k.SU3_PROG[i], kl)
+        for i in ('cies', 'presja', 'bcpi'):
+            self.assertEqual(sp('sz_' + i), k.SZ_K_PROG[i])
+        for i in ('sw', 'pt'):
+            self.assertEqual(sp('porty_' + i), ('w', k.PRT_K_PROG_MIN))
+        for i, kl in (('pl', 'lng_pl'), ('ue', 'lng_ue'), ('skad', 'lng_skad_ue'), ('skad_pl', 'lng_skad_pl'), ('zap', 'lng_zap_ue'), ('zap_pl', 'lng_zap_pl')):
+            self.assertEqual(sp(kl), k.LNG_K_PROG[i], kl)
+        for i, kl in (('cex', 'gieldy_cex'), ('dex', 'gieldy_dex'), ('oi', 'gieldy_oi')):
+            self.assertEqual(r[kl][4], k.GX_K_PROG[i][1], kl); self.assertEqual(r[kl][3], 'k')
+        for i in ('ropa', 'zboza', 'uran'):
+            self.assertEqual(sp('sr_' + i), k.SR_K_PROG[i])
+        for i, kl in (('goi', 'zd_goi'), ('fracht', 'zd_fracht'), ('fao', 'zd_fao'), ('ue', 'zd_ue'), ('nawozy', 'zd_nawozy')):
+            self.assertEqual(sp(kl), k.ZD_K_PROG[i], kl)
+        for i in ('lme', 'sh', 'shd', 'shw', 'cu'):
+            self.assertEqual(sp('mt_' + i), ('k', k.MT_K_PROG[i]))
+        for i in ('us', 'de', 'jp', 'ea', 'ca'):
+            self.assertEqual(sp('kr_' + i), ('d', k.KR_K_PROG[i]))
+        self.assertEqual(sp('fed'), ('h', k.FED_PROG)); self.assertEqual(sp('dolar'), ('h', k.DL_PROG))
+        for x in S.RYTMY2:
+            self.assertRegex(x[0], r'^[a-z_]+$'); self.assertIn(x[3], ('h', 'd', 'w', 'm', 'k')); self.assertTrue(callable(x[2]))
+
+    def _pliki(self):
+        d = lambda x: {'d': [['2026-11-20', 1.0], [x, 2.0]]}
+        return {
+            'surowce': {'v': 2, 'ceny': {'brent': d('2026-12-07'), 'wti': d('2026-12-04'), 'gold': d('2026-12-07')}, 'zapasy': {'us_crude': d('2026-11-27')},
+                        'mies': {'asof': '2026-11'}, 'next': {},
+                        'pozycje': {'cftc': {'a': {'asof': '2026-12-01'}}, 'cit': {'a': {'asof': '2026-12-01'}}, 'tff': {'a': {'asof': '2026-11-24'}},
+                                    'ice': {'a': {'asof': '2026-11-03'}}, 'iceab': {'a': {'asof': '2026-10-27'}}},
+                        'fundusze': {'f': {'GLD': {'asof': '2026-12-07'}}}},
+            'szlaki': {'v': 1, 'cies': {'asof': '2026-12-06'}, 'presja': {'asof': '2026-11'}, 'bcpi': {'asof': '2026-12-02'}, 'next': {}},
+            'porty': {'v': 1, 'sw': {'asof': '2026-12-04'}, 'pt': {'asof': '2026-12-04', 'p': {}}, 'next': {}},
+            'lng': {'v': 1, 'dz': {'pl': {'asof': '2026-12-07'}, 'ue': {'asof': '2026-12-06'}}, 'skad': {'ue': {'m': '2026-09'}, 'pl': {'m': '2026-10'}},
+                    'zapasy': {'k': {'EU27_2020': {'m': '2026-09'}, 'PL': {'m': '2026-10'}}}, 'next': {}},
+            'gieldy': {'v': 1, 'cex': {'src_at': '2026-12-09T07:13:27+00:00'}},
+            'dex': {'v': 1, 'dex': {'day': '2026-12-08'}, 'oi': {'src_at': '2026-12-09T07:34:55+00:00'}},
+            'surowce-raporty': {'v': 1, 'ropa': {'wyd': '2026-12-08'}, 'zboza': {'wyd': '2026-11-10'}, 'uran': {'asof': '2026-11-30'}, 'next': {}},
+            'zboza-dzien': {'v': 1, 'goi': {'asof': '2026-12-07'}, 'fracht': {'asof': '2026-12-01'}, 'fao': {'asof': '2026-11'}, 'ue': {'asof': '2026-11-29'},
+                            'nawozy': {'asof': '2026-11'}, 'next': {}},
+            'metale': {'v': 1, 'lme': {'asof': '2026-12-08'}, 'sh': {'asof': '2026-12-09'}, 'shd': {'asof': '2026-12-09'}, 'shw': {'asof': '2026-12-04'},
+                       'cu': {'asof': '2026-12-04'}, 'next': {}},
+            'fed': {'part_at': {'ks': '2026-12-09T11:30:00+00:00'}, 'ok': {}},
+            'dolar': {'part_at': {'ar': '2026-12-09T08:00:00+00:00', 've': '2026-12-09T10:00:00+00:00', 'bo': '2026-12-09T09:00:00+00:00', 'hist_ar': '2026-10-03T09:18:44+00:00'}},
+        }
+
+    def test_ocena_jak_wiersze_swiezosci_kontroli(self):
+        """Na tych samych plikach i chwili: data danych i wiek części = wiersz świeżości kontroli; ✅ = CURRENT, ⚠️ = DELAYED (do 2 okien), dalej STALE."""
+        k, S = self._kontrola(), self.S
+        now = self.D(2026, 12, 9, 12, 0)
+        F = self._pliki()
+        zn = {'✅': 'CURRENT', '⚠️': 'DELAYED'}   # kr_*: kontrola krzywych ocenia dokładnie tak
+        kw = {}
+        for lab, i in k.SU_ETYKIETA.items():
+            pass
+        for row in k.surowce_swiezosc(F['surowce'], now) + k.surowce_swiezosc3(F['surowce'], now):
+            kw[row[0]] = row
+        for row in k.szlaki_swiezosc(F['szlaki'], now) + k.porty_swiezosc(F['porty'], now) + k.lng_swiezosc(F['lng'], now) + k.gx_swiezosc(F['gieldy'], F['dex'], now) \
+                + k.surowce_raporty_swiezosc(F['surowce-raporty'], now) + k.zboza_swiezosc(F['zboza-dzien'], now) + k.metale_swiezosc(F['metale'], now):
+            kw[row[0]] = row
+        kw[k.FED_ETYKIETA] = k.fed_swiezosc(F['fed'], now); kw[k.DL_ETYKIETA] = k.dolar_swiezosc(F['dolar'], now)
+        eti = {'su_ceny': k.SU_ETYKIETA['ceny'], 'su_zloto': k.SU_ETYKIETA['zloto'], 'su_zapasy': k.SU_ETYKIETA['zapasy'], 'su_mies': k.SU_ETYKIETA['mies'],
+               'su_pozycje': k.SU3_ETYKIETA['pozycje'], 'su_ice': k.SU3_ETYKIETA['pozycje_ice'], 'su_murban': k.SU3_ETYKIETA['pozycje_iceab'],
+               'su_fundusze': k.SU3_ETYKIETA['fundusze'], 'fed': k.FED_ETYKIETA, 'dolar': k.DL_ETYKIETA}
+        for p in ('cies', 'presja', 'bcpi'):
+            eti['sz_' + p] = k.SZ_K_ETYKIETA[p]
+        for p in ('sw', 'pt'):
+            eti['porty_' + p] = k.PRT_K_ETYKIETA[p]
+        for i, p in (('lng_pl', 'pl'), ('lng_ue', 'ue'), ('lng_skad_ue', 'skad'), ('lng_skad_pl', 'skad_pl'), ('lng_zap_ue', 'zap'), ('lng_zap_pl', 'zap_pl')):
+            eti[i] = k.LNG_K_ETYKIETA[p]
+        for i, p in (('gieldy_cex', 'cex'), ('gieldy_dex', 'dex'), ('gieldy_oi', 'oi')):
+            eti[i] = k.GX_K_ETYKIETA[p]
+        for p in ('ropa', 'zboza', 'uran'):
+            eti['sr_' + p] = k.SR_K_ETYKIETA[p]
+        for p in ('goi', 'fracht', 'fao', 'ue', 'nawozy'):
+            eti['zd_' + p] = k.ZD_K_ETYKIETA[p]
+        for p in ('lme', 'sh', 'shd', 'shw', 'cu'):
+            eti['mt_' + p] = k.MT_K_ETYKIETA[p]
+        spr = 0
+        for r in S.RYTMY2:
+            if r[0].startswith('kr_'):
+                continue
+            row = kw.get(eti[r[0]])
+            self.assertIsNotNone(row, r[0]); self.assertIn(row[1], ('✅', '⚠️'), (r[0], row))
+            res = S.status_rytmu(r, F, {}, now)
+            self.assertEqual(res['d'], str(row[3])[:25], r[0]); self.assertEqual(res['w'], row[2], r[0])
+            # kontrola ocenia najwyżej ⚠️ (zastój źródła to nie awaria strony); status danych jest szczery: ⚠️ do 2 okien = DELAYED, dalej STALE
+            oczek = 'CURRENT' if row[1] == '✅' else ('DELAYED' if row[2] <= 2 * r[4] else 'STALE')
+            self.assertEqual(res['s'], oczek, (r[0], row)); spr += 1
+        self.assertEqual(spr, 37)
+        kr = {'v': 1, 'c': {c: {'asof': '2026-12-08'} for c in ('us', 'de', 'jp')}}
+        kr['c']['ea'] = {'asof': '2026-12-07'}; kr['c']['ca'] = {'asof': '2026-12-07'}
+        rows = {x[0]: x for x in k.krzywe_kontrola(kr, None, now)['rows']}
+        for c in ('us', 'de', 'jp', 'ea', 'ca'):
+            row = rows[k.KR_K_ETYKIETA[c]]; res = S.status_rytmu([x for x in S.RYTMY2 if x[0] == 'kr_' + c][0], {'krzywe': kr}, {}, now)
+            self.assertEqual((res['d'], res['w']), (row[3], row[2]), c); self.assertEqual(res['s'], zn[row[1]], c)
+
+    def test_progi_przekroczone_i_pamiec(self):
+        S = self.S
+        now = self.D(2026, 12, 9, 12, 0)
+        r = [x for x in S.RYTMY2 if x[0] == 'sz_cies'][0]   # okno 10 dni
+        f = lambda d: {'szlaki': {'cies': {'asof': d}}}
+        self.assertEqual(S.status_rytmu(r, f('2026-12-06'), {}, now)['s'], 'CURRENT')
+        self.assertEqual(S.status_rytmu(r, f('2026-11-25'), {}, now)['s'], 'DELAYED')
+        self.assertEqual(S.status_rytmu(r, f('2026-11-10'), {}, now)['s'], 'STALE')
+        self.assertEqual(S.status_rytmu(r, f('2026-12-06'), {'szlaki_cies': 'cached'}, now)['s'], 'CURRENT', '„cached” = odczyt jeszcze niepotrzebny')
+        self.assertEqual(S.status_rytmu(r, f('2026-12-06'), {'szlaki_cies': False}, now)['s'], 'CACHED')
+        self.assertEqual(S.status_rytmu(r, f('2027-02-01'), {}, now)['s'], 'INVALID', 'dzień z przyszłości')
+        self.assertEqual(S.status_rytmu(r, {'szlaki': {}}, {}, now), {'s': 'UNAVAILABLE', 'w': None, 'd': None})
+        self.assertEqual(S.status_rytmu(r, {'szlaki': {'cies': 5}}, {}, now)['s'], 'UNAVAILABLE', 'zły kształt = brak, bez wyjątku')
+        m = [x for x in S.RYTMY2 if x[0] == 'su_mies'][0]
+        self.assertEqual(S.status_rytmu(m, {'surowce': {'mies': {'asof': '2027-03'}}}, {}, now)['s'], 'INVALID')
+
+    def test_plik_z_pamieci_gdy_przebieg_go_nie_zapisal(self):
+        S = self.S
+        now = self.D(2026, 12, 9, 12, 0)
+        F = self._pliki()
+        wywolane = []
+        def zapas(n):
+            wywolane.append(n); return F.get(n)
+        st = S.statusy_meta({'szlaki': F['szlaki']}, {}, now, zapas)
+        self.assertEqual(st['sz_cies']['s'], 'CURRENT'); self.assertEqual(st['mt_lme']['s'], 'CURRENT', 'metale z pamięci przebiegu')
+        self.assertNotIn('szlaki', wywolane, 'plik zapisany w przebiegu — bez pamięci')
+        st2 = S.statusy_meta({}, {}, now)
+        self.assertEqual({v['s'] for v in st2.values()}, {'UNAVAILABLE'}, 'bez pliku i bez pamięci — brak, nie nieaktualne')
+        self.assertEqual(len(st2), 13 + 42)
+        st3 = S.statusy_meta({}, {}, now, lambda n: (_ for _ in ()).throw(OSError('x')))
+        self.assertEqual({v['s'] for v in st3.values()}, {'UNAVAILABLE'}, 'błąd pamięci nie zatrzymuje')
+        txt = json.dumps(S.statusy_meta(F, {}, now)).lower()
+        for nazwa in ('sosovalue', 'nasdaq', 'cftc.gov', 'bankofengland', 'deribit', 'http'):
+            self.assertNotIn(nazwa, txt)
+        src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'zbieraj_dane.py'), encoding='utf-8').read()
+        self.assertEqual(src.count("_ST.statusy_meta(SAVED, META['ok'], _now_utc(), _prev_cache)"), 1)
