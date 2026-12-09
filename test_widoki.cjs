@@ -38983,3 +38983,117 @@ test('v539: hasło w nagłówku — jeden element w .top-row, klucz w słownikac
   assert.equal((html.match(/id="nav-(overview|settings|flows|assets|sectors|sources)"/g) || []).length, 6, 'nawigacja bez zmian');
   assert.ok(!/(binance|coingecko|coinglass|farside|fred|eia|sosovalue|defillama|bybit)/i.test(JSON.stringify(D)));
 });
+
+// v540: Capital Intelligence — szablony zależne od stanu, wszystkie kombinacje, PL i EN, brak danych, bez pobrań
+function ciLoad(L) {
+  const z0 = html.indexOf('const ZQ_GROUPS='), z1 = html.indexOf('function zqPanel(', z0), c0 = html.indexOf('const CI_ST='), c1 = html.indexOf('function gRenderKpi(){', c0);
+  const dsk = html.match(/^const DS_KEYS=\{.*\};$/m), f0 = html.match(/^const fPct=.*$/m), s0 = html.match(/^const nSg=.*$/m);
+  assert.ok(z0 > 0 && z1 > z0 && c0 > 0 && c1 > c0 && dsk && f0 && s0, 'wycinki kodu v540');
+  const D = Object.assign({}, ...[...html.matchAll(/^const EXTRA(\d+)=(\{.*\});$/gm)].map(r => { try { return JSON.parse(r[2])[L] || {}; } catch (x) { return {}; } })), LOC = { pl: 'pl-PL', en: 'en-GB' };
+  const T = Object.assign({}, D);
+  const t = (k, v) => { let s = T[k]; if (s === undefined) s = '[' + k + ']'; for (const x in (v || {})) s = s.replace('{' + x + '}', v[x]); return s; };
+  const nf = (v, d = 0) => new Intl.NumberFormat(LOC[L], { minimumFractionDigits: d, maximumFractionDigits: d }).format(v);
+  const escH = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const H = { el: null }, GLIVE = { meta: null };
+  const F = new Function('t', 'nfmt', 'escH', '$', 'GLIVE', dsk[0] + '\n' + f0[0] + '\n' + s0[0] + '\n' + html.slice(z0, z1) + '\n' + html.slice(c0, c1) + '\nreturn {ciBuild,ciHtml,ciRender,CI_ST,CI_ORDER};')(t, nf, escH, () => H.el, GLIVE);
+  return Object.assign(F, { H, GLIVE, T });
+}
+const CI_NOW = Date.parse('2026-12-09T12:00:00Z'), CI_AT = '2026-12-09T11:50:00Z';
+const ciMeta = (o) => ({ at: o && o.at !== undefined ? o.at : CI_AT, statusy: (o && o.st) || { a: { s: 'LIVE' }, b: { s: 'CURRENT' }, c: { s: 'CURRENT' }, d: { s: 'LIVE' } } });
+const ciTxt = (h) => h.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+const ciZ = (v) => ({ items: v.split('').map((x, i) => ({ id: 'p' + i, v: x })) });
+const ciMx = (arr, per) => ({ per: per || '1D', P: { n: arr.length, items: arr.map(([id, x, rk]) => ({ id, x, rank: rk === undefined ? 1 : rk, stale: false })) } });
+const ciRun = (z, S) => z.ciBuild(S, CI_NOW);
+
+test('v540: Capital Intelligence — cykl: cztery fazy z liczbą funduszy (PL i EN), nieaktualne / za mało danych = „brak danych”, brak wyniku = pominięty', () => {
+  const pl = ciLoad('pl'), en = ciLoad('en');
+  const ph = { R: ['Rozkwit', 'Expansion', 'Wzrosty obejmują większość rynków.'], Z: ['Ożywienie', 'Recovery', 'Wzrosty szerzą się z niskiego poziomu.'], S: ['Schładzanie', 'Cooling', 'Wzrosty są szerokie, ale się zawężają.'], O: ['Ochłodzenie', 'Downturn', 'Wzrosty obejmują niewiele rynków.'] };
+  for (const p of 'RZSO') {
+    const P = { st: 'OK', cur: { p, from: '2026-10-12', n: 40 }, a: 3, n: 14 }, l = ciRun(pl, { cyk: P });
+    assert.equal(l.length, 1); assert.equal(l[0].id, 'cyk'); assert.equal(l[0].tx, ph[p][0] + ' — ' + ph[p][2] + ' W trendzie wzrostowym: 3 z 14 funduszy akcji.');
+    assert.ok(ciRun(en, { cyk: P })[0].tx.startsWith(ph[p][1] + ' — ') && ciRun(en, { cyk: P })[0].tx.endsWith('In an uptrend: 3 of 14 equity funds.'), ciRun(en, { cyk: P })[0].tx);
+  }
+  for (const P of [{ st: 'S', day: '2026-11-20' }, { st: 'Z', why: 'historia' }, { st: 'Z', why: 'fundusze' }]) { assert.equal(ciRun(pl, { cyk: P })[0].tx, 'brak danych.'); assert.equal(ciRun(en, { cyk: P })[0].tx, 'no data.'); }
+  for (const P of [null, undefined, {}, { st: 'OK' }, { st: 'OK', cur: { p: 'X' }, a: 1, n: 2 }, { st: 'OK', cur: { p: 'R' }, a: '3', n: 14 }]) assert.equal(ciRun(pl, { cyk: P }).length, 0, 'pominięty: ' + JSON.stringify(P));
+});
+
+test('v540: Capital Intelligence — zgodność rynków: konflikty / bez konfliktów / mieszane / pary bez oceny / brak oceny; PL i EN', () => {
+  const pl = ciLoad('pl'), en = ciLoad('en'), g = (z, v) => ciRun(z, { zgz: ciZ(v) });
+  assert.equal(g(pl, 'PPMKZ')[0].tx, 'konfliktów: 1, potwierdzeń: 2, mieszanych: 1 (par ocenionych: 4). Bez oceny (za mało danych): 1.');
+  assert.equal(g(pl, 'PPPPP')[0].tx, 'bez konfliktów — potwierdzeń: 5, mieszanych: 0 (par ocenionych: 5).');
+  assert.equal(g(pl, 'MMPZZ')[0].tx, 'bez konfliktów — potwierdzeń: 1, mieszanych: 2 (par ocenionych: 3). Bez oceny (za mało danych): 2.');
+  assert.equal(g(pl, 'KKKKK')[0].tx, 'konfliktów: 5, potwierdzeń: 0, mieszanych: 0 (par ocenionych: 5).');
+  assert.equal(g(en, 'PPMKZ')[0].tx, 'conflicts: 1, confirmations: 2, mixed: 1 (pairs assessed: 4). Not assessed (too little data): 1.');
+  assert.equal(g(en, 'PPPPP')[0].tx, 'no conflicts — confirmations: 5, mixed: 0 (pairs assessed: 5).');
+  for (const z of [pl, en]) { assert.equal(g(z, 'ZZZZZ')[0].tx, z === pl ? 'brak danych.' : 'no data.'); assert.equal(g(z, '')[0].tx, z === pl ? 'brak danych.' : 'no data.'); }
+  for (const B of [null, undefined, {}, { items: 'x' }]) assert.equal(ciRun(pl, { zgz: B }).length, 0);
+  assert.equal(ciRun(pl, { zgz: { items: [{ v: 'P' }, null, { v: 'Q' }, { v: 'K' }] } })[0].tx, 'konfliktów: 1, potwierdzeń: 1, mieszanych: 0 (par ocenionych: 2).', 'nieznany werdykt i pusty wpis nie liczą się');
+});
+
+test('v540: Capital Intelligence — klasy aktywów: najmocniejsza i najsłabsza, remis, równe, za mało klas, rentowność nie jest klasą ceny, okres w zdaniu; PL i EN', () => {
+  const pl = ciLoad('pl'), en = ciLoad('en');
+  let l = ciRun(pl, { mxa: ciMx([['gold', 1.04], ['eqw', -0.21], ['btc', 3.5], ['dxy', -0.9]]) });
+  assert.equal(l[0].tx, 'najmocniejsza — Bitcoin (+3,5%), najsłabsza — Dolar (−0,9%); okres: dzień (ostatnia sesja).');
+  l = ciRun(en, { mxa: ciMx([['gold', 1.04], ['eqw', -0.21], ['btc', 3.5], ['dxy', -0.9]]) }); assert.equal(l[0].tx, 'strongest — Bitcoin (+3.5%), weakest — Dollar (−0.9%); period: day (latest session).');
+  l = ciRun(pl, { mxa: ciMx([['gold', 2], ['eqw', 2], ['btc', -1], ['dxy', 0]], '1T') }); assert.equal(l[0].tx, 'najmocniejsza — Złoto, Akcje świata (+2,0%), najsłabsza — Bitcoin (−1,0%); okres: tydzień (5 sesji).');
+  assert.equal(ciRun(pl, { mxa: ciMx([['gold', 0.5], ['eqw', 0.5], ['btc', 0.5]], '1M') })[0].tx, 'brak różnic między klasami; okres: miesiąc.');
+  assert.equal(ciRun(en, { mxa: ciMx([['gold', 0.5], ['eqw', 0.5]], '1M') })[0].tx, 'no differences between the classes; period: month.');
+  assert.equal(ciRun(pl, { mxa: ciMx([['gold', 1], ['us10', 0.3]]) })[0].tx, 'brak danych.', 'rentowność (pp) nie jest klasą ceny — jedna klasa to za mało');
+  assert.equal(ciRun(pl, { mxa: ciMx([['gold', 1, null], ['eqw', 2, null], ['btc', 3, 1]]) })[0].tx, 'brak danych.', 'wiersze bez rangi (nieaktualne) nie liczą się');
+  assert.equal(ciRun(pl, { mxa: { per: '1D', P: { items: [] } } })[0].tx, 'brak danych.');
+  for (const X of [null, undefined, {}, { P: null }, { P: {} }]) assert.equal(ciRun(pl, { mxa: X }).length, 0);
+  assert.equal(ciRun(pl, { mxa: ciMx([['gold', 0], ['eqw', 0]]) })[0].tx, 'brak różnic między klasami; okres: dzień (ostatnia sesja).', 'macierz zaokrągla zmiany przed rangą — równe po zaokrągleniu = brak różnic');
+  assert.equal(ciRun(pl, { mxa: ciMx([['gold', 0.1], ['eqw', 0]]) })[0].tx, 'najmocniejsza — Złoto (+0,1%), najsłabsza — Akcje świata (0,0%); okres: dzień (ostatnia sesja).');
+});
+
+test('v540: Capital Intelligence — jakość danych: wszystko bieżące / część / nieaktualne, stary plik stanu, brak statusów, brak pliku; PL i EN', () => {
+  const pl = ciLoad('pl'), en = ciLoad('en'), g = (z, m) => ciRun(z, { meta: m });
+  assert.equal(g(pl, ciMeta())[0].tx, 'wszystkie części bieżące (4).'); assert.equal(g(en, ciMeta())[0].tx, 'all parts current (4).');
+  const st1 = { a: { s: 'LIVE' }, b: { s: 'CURRENT' }, c: { s: 'DELAYED' }, d: { s: 'CACHED' } };
+  assert.equal(g(pl, ciMeta({ st: st1 }))[0].tx, 'bieżących: 2 z 4 części (50%); nie w pełni bieżących: 2.'); assert.equal(g(en, ciMeta({ st: st1 }))[0].tx, 'current: 2 of 4 parts (50%); not fully current: 2.');
+  const st2 = { a: { s: 'LIVE' }, b: { s: 'STALE' }, c: { s: 'UNAVAILABLE' }, d: { s: 'INVALID' }, e: { s: 'DELAYED' }, f: { s: 'CURRENT' } };
+  assert.equal(g(pl, ciMeta({ st: st2 }))[0].tx, 'bieżących: 2 z 6 części (33%); nie w pełni bieżących: 4, w tym nieaktualnych lub niedostępnych: 3.');
+  assert.equal(g(en, ciMeta({ st: st2 }))[0].tx, 'current: 2 of 6 parts (33%); not fully current: 4, of which out of date or unavailable: 3.');
+  assert.equal(g(pl, ciMeta({ at: '2026-12-09T08:40:00Z' }))[0].tx, 'stan danych z 3 h temu — starszy niż godzina.'); assert.equal(g(en, ciMeta({ at: '2026-12-09T08:40:00Z' }))[0].tx, 'data status from 3 h ago — older than one hour.');
+  assert.equal(g(pl, ciMeta({ at: '2026-12-09T10:59:00Z' }))[0].tx, 'stan danych z 1 h temu — starszy niż godzina.', 'tuż ponad godzinę = 1 h, nigdy „0 h”');
+  for (const m of [ciMeta({ at: undefined, st: {} }), { at: CI_AT }, { at: CI_AT, statusy: {} }, { at: CI_AT, statusy: { a: { s: 'ZLY' } } }, { statusy: ciMeta().statusy }, ciMeta({ at: 'wczoraj' }), ciMeta({ at: '2026-12-09T13:00:00Z' })]) { assert.equal(g(pl, m)[0].tx, 'brak danych.', JSON.stringify(m)); assert.equal(g(en, m)[0].tx, 'no data.'); }
+  assert.equal(g(pl, ciMeta({ at: '2026-12-09T11:05:00Z' }))[0].tx, 'wszystkie części bieżące (4).', '55 min — jeszcze bieżący plik');
+  assert.equal(g(pl, ciMeta({ at: '2026-12-09T12:04:00Z' }))[0].tx, 'wszystkie części bieżące (4).', 'drobna różnica zegarów (< 5 min) nie psuje');
+  for (const m of [null, undefined]) assert.equal(g(pl, m).length, 0);
+});
+
+test('v540: Capital Intelligence — karta: stała kolejność, najwyżej 4 punkty, PL i EN bez brakujących tekstów, bez porad i nazw dostawców, ukryta bez wyników, odświeża się po modułach', () => {
+  for (const L of ['pl', 'en']) {
+    const z = ciLoad(L), S = { cyk: { st: 'OK', cur: { p: 'S' }, a: 8, n: 14 }, zgz: ciZ('PKMPZ'), mxa: ciMx([['gold', 1], ['btc', -2], ['eqw', 0.3]]), meta: ciMeta() }, l = ciRun(z, S);
+    assert.deepEqual(l.map(x => x.id), ['cyk', 'zgz', 'mxa', 'dq']);
+    const h = z.ciHtml(l), tx = ciTxt(h);
+    assert.equal((h.match(/<li>/g) || []).length, 4); assert.ok(h.startsWith('<h2>Capital Intelligence</h2><ul class="pd-l">'));
+    assert.ok(!/\[[a-z]+\.[a-z0-9.]+\]|undefined|NaN|\{[a-z]\}/.test(tx), tx);
+    assert.ok(!/kupuj|sprzedaj|buy now|sell now|you should|powinieneś|zalecamy|we recommend|zysk gwarantowan|guaranteed/i.test(tx), tx);
+    assert.ok(!/(binance|coingecko|coinglass|farside|fred|eia|sosovalue|defillama|bybit|yahoo|stooq)/i.test(JSON.stringify(Object.keys(z.T).filter(k => k.startsWith('ci.')).map(k => z.T[k]))));
+    assert.ok(/nie prognoza i nie porada|not a forecast and not investment advice/.test(tx), 'stopka');
+    const ord = ['cyk', 'zgz', 'mxa', 'dq'].map(id => tx.indexOf(z.T['ci.l.' + id] + ':')); assert.ok(ord.every(i => i >= 0) && ord.slice(1).every((v, i) => v > ord[i]));
+    // pominięcie elementów bez wyniku: tylko cykl i jakość
+    assert.deepEqual(ciRun(z, { cyk: S.cyk, meta: S.meta }).map(x => x.id), ['cyk', 'dq']);
+    // brak wszystkiego = pusta karta
+    assert.equal(z.ciHtml(ciRun(z, {})), ''); assert.equal(z.ciHtml(ciRun(z, null)), ''); assert.equal(z.ciHtml([]), '');
+    // render: ukrywa przy braku, pokazuje i odświeża po zapisaniu wyniku modułu
+    const el = { hidden: false, innerHTML: 'x' }; z.H.el = el; z.GLIVE.meta = null; z.ciRender(); assert.equal(el.hidden, true); assert.equal(el.innerHTML, '');
+    z.CI_ST.cyk = S.cyk; z.ciRender(); assert.equal(el.hidden, false); assert.equal((el.innerHTML.match(/<li>/g) || []).length, 1);
+    z.CI_ST.zgz = S.zgz; z.CI_ST.mxa = S.mxa; z.GLIVE.meta = ciMeta({ at: new Date().toISOString() }); z.ciRender(); assert.equal((el.innerHTML.match(/<li>/g) || []).length, 4);
+    z.CI_ST.cyk = z.CI_ST.zgz = z.CI_ST.mxa = null; z.GLIVE.meta = null; z.ciRender(); assert.equal(el.hidden, true);
+    z.H.el = null; z.ciRender();   // brak elementu: bez wyjątku
+  }
+});
+
+test('v540: Capital Intelligence — kod karty nie pobiera plików; jedna sekcja zaraz pod przeglądem dnia; moduły zapisują wynik i odświeżają kartę; klucze PL i EN identyczne', () => {
+  const c0 = html.indexOf('const CI_ST='), c1 = html.indexOf('function gRenderKpi(){', c0); assert.ok(c0 > 0 && c1 > c0);
+  assert.ok(!/fetch\(|srvJSON\(|XMLHttpRequest|new Date\(\)\.getTime/.test(html.slice(c0, c1)), 'zero nowych żądań');
+  assert.equal((html.match(/id="g-ci"/g) || []).length, 1);
+  assert.ok(html.indexOf('id="g-ci"') > html.indexOf('id="g-pd"') && html.indexOf('id="g-ci"') < html.indexOf('id="g-kmi"') && /<section class="panel pd" id="g-pd"[^>]*hidden><\/section><!--[^>]*--><section class="panel pd ci" id="g-ci" data-i18n-aria="ci\.t" hidden><\/section>/.test(html), 'tuż pod przeglądem dnia');
+  const rz = (name) => { const a = html.indexOf('function ' + name + '(){'), b = html.indexOf('\n}\n', a); return html.slice(a, b); };
+  for (const [n, k] of [['zgzRender', 'zgz'], ['cykRender', 'cyk'], ['mxaRender', 'mxa']]) { const f = rz(n); assert.ok(f.includes('CI_ST.' + k + '=') && f.includes('ciRender()'), n); assert.ok(/CI_ST\.\w+=null/.test(f), n + ': brak wyniku zeruje element'); }
+  const D = [...html.matchAll(/^const EXTRA(\d+)=(\{.*\});$/gm)].filter(r => r[2].includes('"ci.t"')); assert.equal(D.length, 1);
+  const J = JSON.parse(D[0][2]); assert.deepEqual(Object.keys(J), ['pl', 'en']); assert.equal(Object.keys(J.pl).sort().join(), Object.keys(J.en).sort().join());
+  assert.equal(J.pl['ci.t'], 'Capital Intelligence'); assert.equal(J.en['ci.t'], 'Capital Intelligence');
+});

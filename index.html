@@ -676,6 +676,14 @@ td .cell .logo-img{width:34px;height:34px}
 #g-pd .pd-l li b{font-weight:600}#g-pd .pd-d{color:var(--mut);white-space:nowrap}
 #g-pd .pd-n,#g-pd .pd-ft{margin:8px 0 0;color:var(--mut);font-size:13px;line-height:1.45}
 @media (max-width:620px){#g-pd{padding:14px 16px}#g-pd .pd-l li{font-size:14px}}
+/* v540: Capital Intelligence — ten sam wygląd co „Krótki przegląd dnia” (lista punktów + stopka), zawijanie bez przewijania w bok */
+#g-ci{padding:16px 20px;min-width:0}#g-ci h2{margin:0 0 8px;font-size:18px}
+#g-ci .pd-l{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+#g-ci .pd-l li{position:relative;padding-left:14px;font-size:15px;line-height:1.45;color:var(--tx);overflow-wrap:anywhere;min-width:0}
+#g-ci .pd-l li::before{content:"";position:absolute;left:0;top:.62em;width:6px;height:6px;border-radius:50%;background:var(--mut)}
+#g-ci .pd-l li b{font-weight:600}
+#g-ci .pd-ft{margin:8px 0 0;color:var(--mut);font-size:13px;line-height:1.45}
+@media (max-width:620px){#g-ci{padding:14px 16px}#g-ci .pd-l li{font-size:14px}}
 /* v529: Co się zmieniło — ten sam układ listy co przegląd dnia */
 #g-zm{padding:16px 20px;min-width:0}#g-zm h2{margin:0 0 8px;font-size:18px}
 #g-zm .pd-l{list-style:none;margin:0;padding:0;display:grid;gap:6px}
@@ -3096,7 +3104,7 @@ window.addEventListener('load',function(){setTimeout(function(){tr(function(){S.
       </div>
     </div>
     <section class="kpis gkpis" id="g-kpis"></section>
-    <section class="panel pd" id="g-pd" data-i18n-aria="pd.t" hidden></section><!-- v528: Krótki przegląd dnia — zdania z reguł na liczbach strony -->
+    <section class="panel pd" id="g-pd" data-i18n-aria="pd.t" hidden></section><!-- v528: Krótki przegląd dnia — zdania z reguł na liczbach strony --><section class="panel pd ci" id="g-ci" data-i18n-aria="ci.t" hidden></section><!-- v540: Capital Intelligence — zbiorcza karta z wyników modułów -->
     <section class="panel map-panel">
       <div class="gstage">
         <canvas id="gmap" role="img" data-i18n-aria="g.aria"></canvas>
@@ -4146,6 +4154,8 @@ const EXTRA336={"pl":{"cyk.t":"Cykl rynku","cyk.sub":"Na jakim etapie jest rynek
 for(const l in EXTRA336)if(I18N[l])Object.assign(I18N[l],EXTRA336[l]);
 const EXTRA337={"pl":{"slogan":"Podążaj za kapitałem. Zrozum rynek."},"en":{"slogan":"Follow the capital. Understand the market."}};
 for(const l in EXTRA337)if(I18N[l])Object.assign(I18N[l],EXTRA337[l]);
+const EXTRA338={"pl":{"ci.t":"Capital Intelligence","ci.l.cyk":"Cykl rynku","ci.l.zgz":"Zgodność rynków (miesiąc)","ci.l.mxa":"Klasy aktywów","ci.l.dq":"Jakość danych","ci.nd":"brak danych.","ci.cyk":"{p} — {d} W trendzie wzrostowym: {a} z {n} funduszy akcji.","ci.zgz.0":"bez konfliktów — potwierdzeń: {p}, mieszanych: {m} (par ocenionych: {n}).","ci.zgz.k":"konfliktów: {k}, potwierdzeń: {p}, mieszanych: {m} (par ocenionych: {n}).","ci.zgz.z":"Bez oceny (za mało danych): {z}.","ci.mxa":"najmocniejsza — {a} ({av}), najsłabsza — {b} ({bv}); okres: {p}.","ci.mxa.eq":"brak różnic między klasami; okres: {p}.","ci.dq.0":"wszystkie części bieżące ({n}).","ci.dq.1":"bieżących: {c} z {n} części ({p}%); nie w pełni bieżących: {o}.","ci.dq.2":"bieżących: {c} z {n} części ({p}%); nie w pełni bieżących: {o}, w tym nieaktualnych lub niedostępnych: {b}.","ci.dq.old":"stan danych z {h} h temu — starszy niż godzina.","ci.ft":"Opis stanu — nie prognoza i nie porada inwestycyjna."},"en":{"ci.t":"Capital Intelligence","ci.l.cyk":"Market cycle","ci.l.zgz":"Market agreement (month)","ci.l.mxa":"Asset classes","ci.l.dq":"Data quality","ci.nd":"no data.","ci.cyk":"{p} — {d} In an uptrend: {a} of {n} equity funds.","ci.zgz.0":"no conflicts — confirmations: {p}, mixed: {m} (pairs assessed: {n}).","ci.zgz.k":"conflicts: {k}, confirmations: {p}, mixed: {m} (pairs assessed: {n}).","ci.zgz.z":"Not assessed (too little data): {z}.","ci.mxa":"strongest — {a} ({av}), weakest — {b} ({bv}); period: {p}.","ci.mxa.eq":"no differences between the classes; period: {p}.","ci.dq.0":"all parts current ({n}).","ci.dq.1":"current: {c} of {n} parts ({p}%); not fully current: {o}.","ci.dq.2":"current: {c} of {n} parts ({p}%); not fully current: {o}, of which out of date or unavailable: {b}.","ci.dq.old":"data status from {h} h ago — older than one hour.","ci.ft":"A description of the current state — not a forecast and not investment advice."}};
+for(const l in EXTRA338)if(I18N[l])Object.assign(I18N[l],EXTRA338[l]);
 
 /* v151: ze słowników usunięto klucze, których kod strony nie czyta (150 kluczy: dawne podpisy źródeł i teksty bez użycia); lista i strażnik: testy v151 w test_widoki.cjs */
 /* v152: ze słowników usunięto wpisy zasłonięte (tekst, który później nakładany słownik zastępuje w tym samym języku — widz go nigdy nie widział); kolejność nakładania = kolejność linii for(…); strażnik: testy v152 w test_widoki.cjs */
@@ -8152,8 +8162,8 @@ function mxaRender(){
   const el=$('#g-mxa');if(!el)return;
   let P=null,per='1D';
   try{per=typeof gst==='object'&&gst&&MXA_K[gst.period]?gst.period:'1D';const I=mxaInputs(per);P=I?mxaBuild(I,per,typeof GLIVE==='object'&&GLIVE?GLIVE.meta:null,Date.now()):null;}catch(e){P=null;}
-  if(!P||!P.items.length){el.hidden=true;el.innerHTML='';return;}
-  el.innerHTML=mxaHtml(P,per);el.hidden=false;
+  if(!P||!P.items.length){el.hidden=true;el.innerHTML='';CI_ST.mxa=null;ciRender();return;}
+  el.innerHTML=mxaHtml(P,per);el.hidden=false;CI_ST.mxa={P,per};ciRender();   /* v540 */
 }
 /* v532: Zgodność rynków (GLOBAL, pod macierzą klas aktywów) — metoda M2 z robocze/armia/master/METODY_P2.md; implementacja wzorcowa i test wsteczny: ws53/v532-zgodnosc/backtest.py (test strony porównuje werdykty).
    Para = dwie nogi, każda: zmiana za MIESIĄC KALENDARZOWY (ta sama reguła dnia co gFxBack: wrzesień 31 → 30 itd.), pokazana z zaokrągleniem; punkt odniesienia najpóźniej 5 dni przed początkiem okna, dane nie starsze niż PD_MAXAGE dni
@@ -8242,8 +8252,8 @@ function zgzRender(){
   const el=$('#g-zgz');if(!el)return;
   let B=null;
   try{B=zgzBuild(zgzInputs(),typeof GLIVE==='object'&&GLIVE?GLIVE.meta:null,Date.now());}catch(e){B=null;}
-  if(!B||B.items.every(i=>i.v==='Z'&&i.why==='brak')){el.hidden=true;el.innerHTML='';return;}
-  el.innerHTML=zgzHtml(B);el.hidden=false;
+  if(!B||B.items.every(i=>i.v==='Z'&&i.why==='brak')){el.hidden=true;el.innerHTML='';CI_ST.zgz=null;ciRender();return;}
+  el.innerHTML=zgzHtml(B);el.hidden=false;CI_ST.zgz=B;ciRender();   /* v540: wynik dla karty Capital Intelligence */
 }
 /* v534: Cykl rynku (GLOBAL, pod „Zgodnością rynków”) — metoda M3 z robocze/armia/master/METODY_P2.md; implementacja wzorcowa i test wsteczny: ws53/m3-cykl/cyklib.py + backtest.py (test strony porównuje listę faz).
    Szerokość = ile z 14 funduszy akcji (GLIVE.ceny, bez nowych żądań) ma zamknięcie wyżej niż średnia z ich 100 ostatnich zamknięć; A = średnia 21 ostatnich szerokości; Δ = A − A sprzed 63 dni z szerokością.
@@ -8335,8 +8345,60 @@ function cykRender(){
   if(!cykRender.l&&typeof srvJSON==='function'){cykRender.l=1;srvJSON('cykl').then(j=>{if(j&&typeof j==='object'){CYK_FILE=j;cykRender();}}).catch(()=>{});}
   let P=null;
   try{const Q=typeof GLIVE==='object'&&GLIVE&&GLIVE.ceny?GLIVE.ceny.q:null;P=cykExt(cykBuild(Q,typeof GLIVE==='object'&&GLIVE?GLIVE.meta:null,Date.now()),CYK_FILE);}catch(e){P=null;}
-  if(!P||(P.st==='Z'&&P.why==='brak')){el.hidden=true;el.innerHTML='';return;}
-  el.innerHTML=cykHtml(P);el.hidden=false;
+  if(!P||(P.st==='Z'&&P.why==='brak')){el.hidden=true;el.innerHTML='';CI_ST.cyk=null;ciRender();return;}
+  el.innerHTML=cykHtml(P);el.hidden=false;CI_ST.cyk=P;ciRender();   /* v540: także po późnym wczytaniu pliku cykl.json */
+}
+/* v540: Capital Intelligence (GLOBAL, zaraz pod „Krótkim przeglądem dnia”) — metoda P3/M5 z robocze/armia/master/METODY_P2.md. NIC nowego nie liczy i nic nie pobiera: zbiera wyniki, które strona już policzyła
+   (cykl rynku, zgodność rynków, macierz klas aktywów — każdy moduł po policzeniu zapisuje wynik w CI_ST i odświeża kartę; statusy danych z meta.json tą samą funkcją co „Centrum jakości danych”).
+   Każde zdanie = szablon PL/EN zależny od stanu (bez tekstu generowanego). Element bez wyniku modułu (jeszcze niewczytane / moduł ukryty) jest pomijany; policzone „brak / za mało / nieaktualne” = „brak danych”.
+   Opis stanu — nie prognoza i nie porada. */
+const CI_ST={cyk:null,zgz:null,mxa:null},CI_DQAGE=60*60e3,CI_ORDER=['cyk','zgz','mxa','dq'];
+/* S = {cyk: wynik cykBuild/cykExt, zgz: wynik zgzBuild, mxa: {P: wynik mxaBuild, per}, meta: meta.json}; now = ms → [{id, tx}] w stałej kolejności CI_ORDER */
+function ciBuild(S,now){
+  const L=[],nd=id=>L.push({id,tx:t('ci.nd')}),num=v=>typeof v==='number'&&isFinite(v);
+  const C=S&&S.cyk;
+  if(C&&typeof C==='object'){
+    if(C.st==='OK'&&C.cur&&typeof C.cur.p==='string'&&['R','Z','S','O'].includes(C.cur.p)&&num(C.a)&&num(C.n))L.push({id:'cyk',tx:t('ci.cyk',{p:t('cyk.ph.'+C.cur.p),d:t('cyk.d.'+C.cur.p),a:C.a,n:C.n})});
+    else if(C.st==='S'||C.st==='Z')nd('cyk');
+  }
+  const B=S&&S.zgz;
+  if(B&&typeof B==='object'&&Array.isArray(B.items)){
+    const c={P:0,K:0,M:0,Z:0};B.items.forEach(i=>{if(i&&Object.prototype.hasOwnProperty.call(c,i.v))c[i.v]++;});
+    const n=c.P+c.K+c.M;
+    if(!n)nd('zgz');
+    else L.push({id:'zgz',tx:t(c.K?'ci.zgz.k':'ci.zgz.0',{p:c.P,k:c.K,m:c.M,n})+(c.Z?' '+t('ci.zgz.z',{z:c.Z}):'')});
+  }
+  const X=S&&S.mxa;
+  if(X&&X.P&&typeof X.P==='object'&&Array.isArray(X.P.items)){
+    const R=X.P.items.filter(it=>it&&it.rank!==null&&it.rank!==undefined&&num(it.x)&&it.id!=='us10'),p=t('g.per.'+X.per);
+    if(R.length<2)nd('mxa');
+    else{
+      const mx=Math.max(...R.map(it=>it.x)),mn=Math.min(...R.map(it=>it.x)),nm=v=>R.filter(it=>it.x===v).map(it=>t('mxa.r.'+it.id)).join(', ');
+      L.push({id:'mxa',tx:mx===mn?t('ci.mxa.eq',{p}):t('ci.mxa',{p,a:nm(mx),av:fPct(mx,1),b:nm(mn),bv:fPct(mn,1)})});
+    }
+  }
+  const M=S&&S.meta;
+  if(M&&typeof M==='object'){
+    const Z=zqCalc(M),at=typeof M.at==='string'&&/^\d{4}-\d{2}-\d{2}T/.test(M.at)?Date.parse(M.at):NaN,age=now-at;
+    if(!Z||!isFinite(at)||age<-5*60e3)nd('dq');
+    else if(age>CI_DQAGE)L.push({id:'dq',tx:t('ci.dq.old',{h:Math.max(1,Math.round(age/36e5))})});
+    else{
+      const g=id=>(Z.g.find(x=>x.id===id)||{n:0,p:0}),cur=g('cur'),o=Z.n-cur.n,b=g('stl').n+g('una').n+g('inv').n;
+      L.push({id:'dq',tx:o===0?t('ci.dq.0',{n:Z.n}):t(b?'ci.dq.2':'ci.dq.1',{c:cur.n,n:Z.n,p:cur.p,o,b})});
+    }
+  }
+  return CI_ORDER.map(id=>L.find(x=>x.id===id)).filter(Boolean);
+}
+function ciHtml(L){
+  if(!Array.isArray(L)||!L.length)return '';
+  return `<h2>${t('ci.t')}</h2><ul class="pd-l">${L.map(i=>`<li><b>${t('ci.l.'+i.id)}:</b> ${escH(i.tx)}</li>`).join('')}</ul><p class="pd-ft">${t('ci.ft')}</p>`;
+}
+function ciRender(){
+  const el=$('#g-ci');if(!el)return;
+  let h='';
+  try{h=ciHtml(ciBuild({cyk:CI_ST.cyk,zgz:CI_ST.zgz,mxa:CI_ST.mxa,meta:typeof GLIVE==='object'&&GLIVE?GLIVE.meta:null},Date.now()));}catch(e){h='';}
+  if(!h){el.hidden=true;el.innerHTML='';return;}
+  el.innerHTML=h;el.hidden=false;
 }
 function gRenderKpi(){
   const wrap=$('#g-kpis');if(!wrap||!GKPI)return;
