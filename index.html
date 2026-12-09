@@ -705,6 +705,16 @@ td .cell .logo-img{width:34px;height:34px}
 #g-zgz .zgz-P{color:var(--gr-tx)}#g-zgz .zgz-K{color:var(--or)}#g-zgz .zgz-M{color:var(--yl-tx)}#g-zgz .zgz-Z{color:var(--mut)}
 #g-zgz .zgz-v{margin-top:4px;font-size:14px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}#g-zgz .zgz-x,#g-zgz .zgz-d{margin-top:2px;color:var(--mut);font-size:13px;line-height:1.4;overflow-wrap:anywhere}
 @media (max-width:620px){#g-zgz{padding:14px 16px}}
+/* v534: Cykl rynku (GLOBAL) — chip fazy (ikona + napis), jedna linia liczb, pasek historii (kratka na sesję, kolor fazy, szerokość wg liczby sesji), legenda; zawijanie bez przewijania w bok */
+#g-cyk{padding:16px 20px;min-width:0}#g-cyk h2{margin:0 0 4px;font-size:18px}#g-cyk .cyk-sub{margin:4px 0 10px;color:var(--mut);font-size:13px;line-height:1.45}
+#g-cyk .cyk-h{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;min-width:0}#g-cyk .cyk-d{color:var(--mut);font-size:14px;line-height:1.4;min-width:0;overflow-wrap:anywhere}
+#g-cyk .cyk-c{display:inline-block;padding:2px 12px;border:1px solid currentColor;border-radius:999px;font-size:14px;font-weight:600;line-height:1.5;white-space:nowrap}
+#g-cyk .cyk-R{--k:var(--gr);color:var(--gr-tx)}#g-cyk .cyk-Z{--k:var(--bl);color:var(--bl)}#g-cyk .cyk-S{--k:var(--or);color:var(--or)}#g-cyk .cyk-O{--k:var(--rd);color:var(--rd-tx)}#g-cyk .cyk-N{color:var(--mut)}
+#g-cyk .cyk-v{margin-top:8px;font-size:14px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}#g-cyk .cyk-x,#g-cyk .cyk-a{margin-top:2px;color:var(--mut);font-size:13px;line-height:1.4;overflow-wrap:anywhere}
+#g-cyk .cyk-bar{display:flex;gap:2px;height:12px;margin:12px 0 4px;min-width:0}#g-cyk .cyk-bar i{display:block;min-width:2px;border-radius:2px;background:var(--k)}
+#g-cyk .cyk-ax{display:flex;justify-content:space-between;gap:8px;color:var(--dim);font-size:11px;font-variant-numeric:tabular-nums}
+#g-cyk .cyk-lg{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:8px;color:var(--mut);font-size:12px}#g-cyk .cyk-lg span::before{content:'';display:inline-block;width:10px;height:10px;margin-right:5px;border-radius:2px;background:var(--k)}
+@media (max-width:620px){#g-cyk{padding:14px 16px}}
 #g-kpis .dlt.zero{color:var(--yl-tx)}   /* v321 (decyzja właściciela 10.10): bez zmian — żółty (dawniej kolor tekstu) */
 #g-kpis .k-val small.k-un{font-size:11px;font-weight:500;color:var(--mut);white-space:nowrap}   /* v321: jednostka kafla surowca (USD za uncję / za baryłkę) */
 #g-kpis .k-foot .ksrc.k-qr,#g-kpis .dlt.na.k-why{color:var(--yl-tx)}   /* v321: cena bez potwierdzenia — uwaga jak w Pulsie surowców (su-qr) */
@@ -3101,7 +3111,7 @@ window.addEventListener('load',function(){setTimeout(function(){tr(function(){S.
       <div class="detail" id="g-detail" aria-live="polite"></div>
     </section>
     <section class="panel sg-pair" id="g-sg" hidden></section><!-- v321: telefon (≤ 900 px) — „Pokrycie danych GLOBAL” i „Strach i chciwość GLOBAL” zaraz pod mapą; szerzej — w lewej kolumnie -->
-    <section class="panel kmi" id="g-kmi" hidden></section><section class="panel pd" id="g-zm" data-i18n-aria="zm.t" hidden></section><section class="panel pd mxa" id="g-mxa" data-i18n-aria="mxa.t" hidden></section><section class="panel pd zgz" id="g-zgz" data-i18n-aria="zgz.t" hidden></section><!-- v532: Zgodność rynków — pod macierzą --><!-- v531: Macierz klas aktywów — pod „Co się zmieniło” --><!-- v529: Co się zmieniło — tylko zmiany ponad jawne progi --><!-- v414: mały kalendarz makro pod parą wskaźników (do 1240 px; od 1241 px — w prawej kolumnie #g-rail) -->
+    <section class="panel kmi" id="g-kmi" hidden></section><section class="panel pd" id="g-zm" data-i18n-aria="zm.t" hidden></section><section class="panel pd mxa" id="g-mxa" data-i18n-aria="mxa.t" hidden></section><section class="panel pd zgz" id="g-zgz" data-i18n-aria="zgz.t" hidden></section><section class="panel pd cyk" id="g-cyk" data-i18n-aria="cyk.t" hidden></section><!-- v534: Cykl rynku — pod zgodnością --><!-- v532: Zgodność rynków — pod macierzą --><!-- v531: Macierz klas aktywów — pod „Co się zmieniło” --><!-- v529: Co się zmieniło — tylko zmiany ponad jawne progi --><!-- v414: mały kalendarz makro pod parą wskaźników (do 1240 px; od 1241 px — w prawej kolumnie #g-rail) -->
     <div class="zw-bar" data-zw="global"><button type="button" class="zw-fb" id="zw-fb-global" aria-expanded="false" aria-controls="zw-rest-global" data-i18n="wk.view"></button><span class="zw-rest" id="zw-rest-global" hidden><span class="zw-hint" data-i18n="zw.hint"></span><span class="wk-hint" data-i18n="wk.hint"></span><span class="wk-sel" role="group" data-i18n-aria="wk.view"><span class="wk-lab" data-i18n="wk.view"></span><span class="wk-seg"><button type="button" class="wk-v" data-wk-v="karty" aria-pressed="true" data-i18n="wk.cards"></button><button type="button" class="wk-v" data-wk-v="wykresy" aria-pressed="false" data-i18n="wk.charts"></button></span></span><span class="zw-bs"><button type="button" class="zw-a" data-zw-all="1" data-i18n="zw.all"></button><button type="button" class="zw-a" data-zw-all="0" data-i18n="zw.none"></button></span></span></div><!-- v154: sekcje do wyboru -->
     <div class="wk-dash" id="wk-global" hidden></div><!-- v157: widok „Wykresy” — kafle z wykresami -->
     <section class="panel pcard" id="g-prob" hidden></section>
@@ -4128,6 +4138,8 @@ const EXTRA334={"pl":{"mxa.t":"Macierz klas aktywów","mxa.sub":"Zmiana za wybra
 for(const l in EXTRA334)if(I18N[l])Object.assign(I18N[l],EXTRA334[l]);
 const EXTRA335={"pl":{"zgz.t":"Zgodność rynków","zgz.sub":"Czy ruchy rynków w ostatnim miesiącu zgadzają się ze zwykłymi zależnościami. Opis tego, co było — nie prognoza i nie porada inwestycyjna.","zgz.v.P":"POTWIERDZENIE","zgz.v.K":"KONFLIKT","zgz.v.M":"MIESZANE","zgz.v.Z":"ZA MAŁO DANYCH","zgz.s.M":"Jeden z ruchów jest mały albo niewyraźny — brak jasnego obrazu.","zgz.z":"Za mało danych: {r}.","zgz.asof":"stan na {d}","zgz.w.brak":"brak danych","zgz.w.stare":"dane nieaktualne","zgz.w.historia":"za krótka historia","zgz.w.koniec":"dane z różnych dni","zgz.k.dxy":"Dolar","zgz.k.spy":"Akcje USA","zgz.k.us10":"Rentowność 10L USA","zgz.k.liq":"Płynność USA","zgz.k.btc":"Bitcoin","zgz.k.etf":"Napływy do ETF","zgz.k.gold":"Złoto","zgz.n.dolar-akcje":"Dolar a akcje","zgz.n.rent-akcje":"Rentowności a akcje","zgz.n.plyn-krypto":"Płynność a bitcoin","zgz.n.etf-btc":"Napływy ETF a cena bitcoina","zgz.n.zloto-dolar":"Złoto a dolar","zgz.s.dolar-akcje.P":"Dolar i akcje poszły w przeciwne strony — jak zwykle.","zgz.s.dolar-akcje.K":"Dolar i akcje poszły w tę samą stronę — wbrew zwykłej zależności.","zgz.s.rent-akcje.P":"Rentowność i akcje poszły w przeciwne strony — jak zwykle.","zgz.s.rent-akcje.K":"Rentowność i akcje poszły w tę samą stronę — wbrew zwykłej zależności.","zgz.s.plyn-krypto.P":"Płynność i bitcoin poszły w tę samą stronę — jak zwykle.","zgz.s.plyn-krypto.K":"Płynność i bitcoin poszły w przeciwne strony — wbrew zwykłej zależności.","zgz.s.etf-btc.P":"Napływy do ETF i cena bitcoina poszły w tę samą stronę — jak zwykle.","zgz.s.etf-btc.K":"Napływy do ETF i cena bitcoina poszły w przeciwne strony — wbrew zwykłej zależności.","zgz.s.zloto-dolar.P":"Złoto i dolar poszły w przeciwne strony — jak zwykle.","zgz.s.zloto-dolar.K":"Złoto i dolar poszły w tę samą stronę — wbrew zwykłej zależności."},"en":{"zgz.t":"Market agreement","zgz.sub":"Whether market moves over the last month agree with the usual relationships. A description of what happened — not a forecast and not investment advice.","zgz.v.P":"CONFIRMATION","zgz.v.K":"CONFLICT","zgz.v.M":"MIXED","zgz.v.Z":"TOO LITTLE DATA","zgz.s.M":"One of the moves is small or unclear — no clear picture.","zgz.z":"Too little data: {r}.","zgz.asof":"as of {d}","zgz.w.brak":"no data","zgz.w.stare":"data not up to date","zgz.w.historia":"history too short","zgz.w.koniec":"data from different days","zgz.k.dxy":"Dollar","zgz.k.spy":"US equities","zgz.k.us10":"US 10-year yield","zgz.k.liq":"US liquidity","zgz.k.btc":"Bitcoin","zgz.k.etf":"ETF inflows","zgz.k.gold":"Gold","zgz.n.dolar-akcje":"Dollar vs equities","zgz.n.rent-akcje":"Yields vs equities","zgz.n.plyn-krypto":"Liquidity vs bitcoin","zgz.n.etf-btc":"ETF flows vs bitcoin price","zgz.n.zloto-dolar":"Gold vs dollar","zgz.s.dolar-akcje.P":"Dollar and equities moved in opposite directions, as usual.","zgz.s.dolar-akcje.K":"Dollar and equities moved in the same direction, against the usual relationship.","zgz.s.rent-akcje.P":"Yield and equities moved in opposite directions, as usual.","zgz.s.rent-akcje.K":"Yield and equities moved in the same direction, against the usual relationship.","zgz.s.plyn-krypto.P":"Liquidity and bitcoin moved in the same direction, as usual.","zgz.s.plyn-krypto.K":"Liquidity and bitcoin moved in opposite directions, against the usual relationship.","zgz.s.etf-btc.P":"ETF inflows and the bitcoin price moved in the same direction, as usual.","zgz.s.etf-btc.K":"ETF inflows and the bitcoin price moved in opposite directions, against the usual relationship.","zgz.s.zloto-dolar.P":"Gold and the dollar moved in opposite directions, as usual.","zgz.s.zloto-dolar.K":"Gold and the dollar moved in the same direction, against the usual relationship."}};
 for(const l in EXTRA335)if(I18N[l])Object.assign(I18N[l],EXTRA335[l]);
+const EXTRA336={"pl":{"cyk.t":"Cykl rynku","cyk.sub":"Na jakim etapie jest rynek akcji na świecie. Opis tego, co było — nie prognoza i nie porada inwestycyjna.","cyk.k":"W trendzie wzrostowym: {a} z {n} funduszy akcji","cyk.since":"Od {d} (sesji: {n})","cyk.since.min":"Od co najmniej {d} (sesji: co najmniej {n})","cyk.prev":"Poprzednio: {p} (sesji: {n})","cyk.prev.min":"Poprzednio: {p} (sesji: co najmniej {n})","cyk.noprev":"Poprzednia faza jest poza dostępną historią.","cyk.seg":"{p}: {a} – {b} (sesji: {n})","cyk.strip":"Pasek historii faz od {a} do {b}","cyk.asof":"stan na {d}","cyk.old":"Ostatnia sesja: {d} — dane nieaktualne.","cyk.v.Z":"ZA MAŁO DANYCH","cyk.z":"Za mało danych: {r}.","cyk.w.brak":"brak danych","cyk.w.historia":"za krótka historia","cyk.w.fundusze":"za mało funduszy z notowaniem","cyk.ph.R":"Rozkwit","cyk.d.R":"Wzrosty obejmują większość rynków.","cyk.ph.Z":"Ożywienie","cyk.d.Z":"Wzrosty szerzą się z niskiego poziomu.","cyk.ph.S":"Schładzanie","cyk.d.S":"Wzrosty są szerokie, ale się zawężają.","cyk.ph.O":"Ochłodzenie","cyk.d.O":"Wzrosty obejmują niewiele rynków."},"en":{"cyk.t":"Market cycle","cyk.sub":"Where the world equity market stands in its cycle. A description of what happened — not a forecast and not investment advice.","cyk.k":"In an uptrend: {a} of {n} equity funds","cyk.since":"Since {d} (sessions: {n})","cyk.since.min":"Since at least {d} (sessions: at least {n})","cyk.prev":"Previously: {p} (sessions: {n})","cyk.prev.min":"Previously: {p} (sessions: at least {n})","cyk.noprev":"The previous phase is outside the available history.","cyk.seg":"{p}: {a} – {b} (sessions: {n})","cyk.strip":"Phase history bar from {a} to {b}","cyk.asof":"as of {d}","cyk.old":"Last session: {d} — data not up to date.","cyk.v.Z":"TOO LITTLE DATA","cyk.z":"Too little data: {r}.","cyk.w.brak":"no data","cyk.w.historia":"history too short","cyk.w.fundusze":"too few funds with a quote","cyk.ph.R":"Expansion","cyk.d.R":"Gains cover most markets.","cyk.ph.Z":"Recovery","cyk.d.Z":"Gains are spreading from a low level.","cyk.ph.S":"Cooling","cyk.d.S":"Gains are broad but narrowing.","cyk.ph.O":"Downturn","cyk.d.O":"Gains cover few markets."}};
+for(const l in EXTRA336)if(I18N[l])Object.assign(I18N[l],EXTRA336[l]);
 
 /* v151: ze słowników usunięto klucze, których kod strony nie czyta (150 kluczy: dawne podpisy źródeł i teksty bez użycia); lista i strażnik: testy v151 w test_widoki.cjs */
 /* v152: ze słowników usunięto wpisy zasłonięte (tekst, który później nakładany słownik zastępuje w tym samym języku — widz go nigdy nie widział); kolejność nakładania = kolejność linii for(…); strażnik: testy v152 w test_widoki.cjs */
@@ -8130,6 +8142,7 @@ function mxaInputs(per){
 }
 function mxaRender(){
   if(typeof zgzRender==='function')zgzRender();   /* v532: zgodność rynków przelicza się razem z macierzą */
+  if(typeof cykRender==='function')cykRender();   /* v534: cykl rynku — te same ceny funduszy */
   const el=$('#g-mxa');if(!el)return;
   let P=null,per='1D';
   try{per=typeof gst==='object'&&gst&&MXA_K[gst.period]?gst.period:'1D';const I=mxaInputs(per);P=I?mxaBuild(I,per,typeof GLIVE==='object'&&GLIVE?GLIVE.meta:null,Date.now()):null;}catch(e){P=null;}
@@ -8225,6 +8238,74 @@ function zgzRender(){
   try{B=zgzBuild(zgzInputs(),typeof GLIVE==='object'&&GLIVE?GLIVE.meta:null,Date.now());}catch(e){B=null;}
   if(!B||B.items.every(i=>i.v==='Z'&&i.why==='brak')){el.hidden=true;el.innerHTML='';return;}
   el.innerHTML=zgzHtml(B);el.hidden=false;
+}
+/* v534: Cykl rynku (GLOBAL, pod „Zgodnością rynków”) — metoda M3 z robocze/armia/master/METODY_P2.md; implementacja wzorcowa i test wsteczny: ws53/m3-cykl/cyklib.py + backtest.py (test strony porównuje listę faz).
+   Szerokość = ile z 14 funduszy akcji (GLIVE.ceny, bez nowych żądań) ma zamknięcie wyżej niż średnia z ich 100 ostatnich zamknięć; A = średnia 21 ostatnich szerokości; Δ = A − A sprzed 63 dni z szerokością.
+   Poziom z histerezą (wysoki od A ≥ 0,60, niski od A ≤ 0,40). ROZKWIT = poziom wysoki, OCHŁODZENIE = niski; SCHŁADZANIE = wysoki i Δ ≤ −0,15 (do Δ ≥ 0), OŻYWIENIE = niski i Δ ≥ +0,15 (do Δ ≤ 0).
+   Dane tylko do dnia ostatniej sesji (przyczynowo); starsze niż PD_MAXAGE dni = „nieaktualne”; za krótka historia (< 223 sesje: 100 + 83 + 40) albo < 10 funduszy = ZA MAŁO DANYCH. Opis tego, co było — nie prognoza i nie porada. */
+const CYK_F=['SPY','EWC','ILF','VGK','KSA','TUR','EIS','EZA','INDA','MCHI','EWJ','EWY','ASEA','EWA'],CYK_SMA=100,CYK_MINF=10,CYK_SM=21,CYK_LAG=63,CYK_HI=.6,CYK_LO=.4,CYK_UP=.15,CYK_WARM=40,CYK_ICO={R:'▲',Z:'↗',S:'↘',O:'▼'},CYK_ORD=['Z','R','S','O'];
+function cykSum(v){let s=0;for(let i=0;i<v.length;i++)s+=v[i];return s;}   /* suma po kolei od lewej — ta sama kolejność działań co w implementacji wzorcowej */
+/* Q = {symbol: {d: [[dzień, zamknięcie, …]]}}, cal = dni sesji SPY rosnąco → [[dzień, udział funduszy powyżej średniej, liczba liczonych funduszy, liczba powyżej]] dla dni z min. CYK_MINF funduszami */
+function cykBreadth(Q,cal){
+  const P={},H={},out=[];
+  CYK_F.forEach(s=>{P[s]=new Map(Q&&Q[s]&&Array.isArray(Q[s].d)?mxaRows(Q[s].d):[]);H[s]=[];});
+  cal.forEach(d=>{
+    let a=0,n=0;
+    CYK_F.forEach(s=>{const c=P[s].get(d);if(c===undefined)return;const h=H[s];h.push(c);if(h.length>=CYK_SMA){n++;if(c>cykSum(h.slice(-CYK_SMA))/CYK_SMA)a++;}});
+    if(n>=CYK_MINF)out.push([d,a/n,n,a]);
+  });
+  return out;
+}
+/* B z cykBreadth → [[dzień, faza R|S|O|Z, A, Δ, liczba powyżej, liczba liczonych]] od dnia z CYK_SM+CYK_LAG szerokościami */
+function cykPhases(B){
+  const out=[],A=[];let lev=0,fl=0;
+  B.forEach(r=>{
+    A.push(r[1]);if(A.length<CYK_SM+CYK_LAG)return;
+    const av=cykSum(A.slice(-CYK_SM))/CYK_SM,dl=av-cykSum(A.slice(-CYK_SM-CYK_LAG,-CYK_LAG))/CYK_SM,old=lev;
+    if(lev===0)lev=av>=.5?1:-1;else if(lev===-1&&av>=CYK_HI)lev=1;else if(lev===1&&av<=CYK_LO)lev=-1;
+    if(lev!==old)fl=0;
+    if(lev===1){if(fl===0&&dl<=-CYK_UP)fl=1;else if(fl===1&&dl>=0)fl=0;}
+    else{if(fl===0&&dl>=CYK_UP)fl=1;else if(fl===1&&dl<=0)fl=0;}
+    out.push([r[0],lev===1?(fl?'S':'R'):(fl?'Z':'O'),av,dl,r[3],r[2]]);
+  });
+  return out;
+}
+function cykRuns(ph){const R=[];ph.forEach(r=>{if(R.length&&R[R.length-1][0]===r[1]){R[R.length-1][2]=r[0];R[R.length-1][3]++;}else R.push([r[1],r[0],r[0],1]);});return R;}
+/* Zwraca {st: 'OK'|'S' (nieaktualne)|'Z' (za mało danych), why, day, age, td, runs, cur, prev}; M = meta.json; now = ms */
+function cykBuild(Q,M,now){
+  const S=M&&typeof M==='object'&&M.statusy&&typeof M.statusy==='object'?M.statusy:{},td=new Date(now).toISOString().slice(0,10),sp=Q&&Q.SPY&&Array.isArray(Q.SPY.d)?mxaRows(Q.SPY.d):[];
+  if(!sp.length)return {st:'Z',why:'brak',td};
+  const cal=sp.map(r=>r[0]),day=cal[cal.length-1],age=Math.round((Date.parse(td+'T00:00:00Z')-Date.parse(day+'T00:00:00Z'))/864e5),R0={day,age,td};
+  if(!pdFresh(day,'',S,td))return Object.assign({st:'S'},R0);
+  const B=cykBreadth(Q,cal),ph=cykPhases(B).slice(CYK_WARM);   /* pierwsze CYK_WARM dni z fazą = rozgrzewka histerezy (zależy od początku okna) — nie pokazywane */
+  if(!ph.length)return Object.assign({st:'Z',why:CYK_F.filter(s=>Q[s]&&Array.isArray(Q[s].d)&&mxaRows(Q[s].d).length>0).length<CYK_MINF?'fundusze':'historia'},R0);   /* brak szerokości: za mało funduszy w danych albo za krótka historia */
+  if(ph[ph.length-1][0]!==day)return Object.assign({st:'Z',why:'fundusze'},R0);
+  const runs=cykRuns(ph),L=runs[runs.length-1],Pv=runs.length>1?runs[runs.length-2]:null,f0=ph[0][0],last=ph[ph.length-1];
+  return Object.assign({st:'OK',ph,runs,a:last[4],n:last[5],
+    cur:{p:L[0],from:L[1],n:L[3],min:L[1]===f0},prev:Pv?{p:Pv[0],from:Pv[1],to:Pv[2],n:Pv[3],min:Pv[1]===f0}:null},R0);
+}
+function cykHtml(P){
+  const nm=p=>t('cyk.ph.'+p),sh=d=>typeof fgShort==='function'?fgShort(d):d,ag=P.age===null||P.age===undefined?'':P.age===0?t('mxa.age0'):t('mxa.age',{n:P.age});let body;
+  if(P.st==='Z')body=`<div class="cyk-h"><span class="cyk-c cyk-N">– ${t('cyk.v.Z')}</span></div><div class="cyk-x">${t('cyk.z',{r:t('cyk.w.'+P.why)})}</div>`;
+  else if(P.st==='S')body=`<div class="cyk-h"><span class="cyk-c cyk-N">– ${t('mxa.stale')}</span></div><div class="cyk-x">${t('cyk.old',{d:escH(sh(P.day))})}</div>`;
+  else{
+    const c=P.cur,p=P.prev,f0=P.ph[0][0],fl=P.ph[P.ph.length-1][0],
+      bar=P.runs.map(r=>`<i class="cyk-${r[0]}" style="flex:${r[3]} 1 0" title="${escH(t('cyk.seg',{p:nm(r[0]),a:sh(r[1]),b:sh(r[2]),n:r[3]}))}"></i>`).join('');
+    body=`<div class="cyk-h"><span class="cyk-c cyk-${c.p}">${CYK_ICO[c.p]} ${nm(c.p)}</span><span class="cyk-d">${t('cyk.d.'+c.p)}</span></div>`
+      +`<div class="cyk-v">${t('cyk.k',{a:P.a,n:P.n})}</div>`
+      +`<div class="cyk-x">${t(c.min?'cyk.since.min':'cyk.since',{d:escH(sh(c.from)),n:c.n})}</div>`
+      +`<div class="cyk-x">${p?t(p.min?'cyk.prev.min':'cyk.prev',{p:nm(p.p),n:p.n}):t('cyk.noprev')}</div>`
+      +`<div class="cyk-bar" role="img" aria-label="${escH(t('cyk.strip',{a:sh(f0),b:sh(fl)}))}">${bar}</div><div class="cyk-ax"><span>${escH(sh(f0))}</span><span>${escH(sh(fl))}</span></div>`
+      +`<div class="cyk-lg">${CYK_ORD.map(k=>`<span class="cyk-${k}">${nm(k)}</span>`).join('')}</div>`;
+  }
+  return `<h2>${t('cyk.t')}</h2><p class="cyk-sub">${t('cyk.sub')}</p>${body}`+(P.day?`<div class="cyk-a">${t('cyk.asof',{d:escH(sh(P.day))})}${ag?' · '+escH(ag):''}</div>`:'');
+}
+function cykRender(){
+  const el=$('#g-cyk');if(!el)return;
+  let P=null;
+  try{const Q=typeof GLIVE==='object'&&GLIVE&&GLIVE.ceny?GLIVE.ceny.q:null;P=cykBuild(Q,typeof GLIVE==='object'&&GLIVE?GLIVE.meta:null,Date.now());}catch(e){P=null;}
+  if(!P||(P.st==='Z'&&P.why==='brak')){el.hidden=true;el.innerHTML='';return;}
+  el.innerHTML=cykHtml(P);el.hidden=false;
 }
 function gRenderKpi(){
   const wrap=$('#g-kpis');if(!wrap||!GKPI)return;
