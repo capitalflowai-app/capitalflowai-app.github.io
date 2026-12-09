@@ -139,6 +139,9 @@ body[data-bg="off"] #hex{display:none}
 .tabs button{background:var(--panel-2);border:0;padding:10px 38px;font-weight:600;letter-spacing:.04em;color:var(--mut)}
 .tabs button[aria-selected="true"]{background:var(--sel);color:var(--tx);box-shadow:inset 0 -2px 0 var(--bl)}
 .tools{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+/* v539: hasło w nagłówku — mały, dyskretny napis; ≥ 1180 px nałożony po lewej (nie zmienia wysokości nagłówka ani położenia zakładek), węziej osobna linia pod zakładkami */
+.slogan{margin:-6px 0 0;color:var(--mut);font-size:12px;line-height:1.3;letter-spacing:.01em;flex:0 0 100%;min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (min-width:1180px){.top-row{position:relative}.slogan{margin:0;position:absolute;left:0;top:50%;transform:translateY(-50%);flex:none;max-width:calc(50% - 150px)}}
 .tool{display:flex;align-items:center;gap:8px;color:var(--mut);font-size:12.5px}
 .seg{display:inline-flex;border:1px solid var(--line-2);border-radius:8px;overflow:hidden;background:var(--panel-2)}
 .seg button{background:none;border:0;padding:6px 11px;color:var(--mut);font-weight:500;font-size:12.5px}
@@ -2951,6 +2954,7 @@ window.addEventListener('load',function(){setTimeout(function(){tr(function(){S.
         <button class="icon-btn" id="lang-sw" type="button" data-to="en"><img src="img/flagi/pl.svg" alt="" width="20" height="20"></button>
         <button class="icon-btn" id="help" data-i18n-aria="help"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-.7.4-1.1.9-1.1 1.8M12 17v.5"/></svg></button>
       </div>
+      <p class="slogan" id="slogan" data-i18n="slogan"></p>
     </div>
     <p class="srv-stale" id="srv-stale" role="status" hidden></p>
   </header>
@@ -4140,6 +4144,8 @@ const EXTRA335={"pl":{"zgz.t":"Zgodność rynków","zgz.sub":"Czy ruchy rynków 
 for(const l in EXTRA335)if(I18N[l])Object.assign(I18N[l],EXTRA335[l]);
 const EXTRA336={"pl":{"cyk.t":"Cykl rynku","cyk.sub":"Na jakim etapie jest rynek akcji na świecie. Opis tego, co było — nie prognoza i nie porada inwestycyjna.","cyk.k":"W trendzie wzrostowym: {a} z {n} funduszy akcji","cyk.since":"Od {d} (sesji: {n})","cyk.since.min":"Od co najmniej {d} (sesji: co najmniej {n})","cyk.prev":"Poprzednio: {p} (sesji: {n})","cyk.prev.min":"Poprzednio: {p} (sesji: co najmniej {n})","cyk.noprev":"Poprzednia faza jest poza dostępną historią.","cyk.seg":"{p}: {a} – {b} (sesji: {n})","cyk.strip":"Pasek historii faz od {a} do {b}","cyk.asof":"stan na {d}","cyk.old":"Ostatnia sesja: {d} — dane nieaktualne.","cyk.v.Z":"ZA MAŁO DANYCH","cyk.z":"Za mało danych: {r}.","cyk.w.brak":"brak danych","cyk.w.historia":"za krótka historia","cyk.w.fundusze":"za mało funduszy z notowaniem","cyk.ph.R":"Rozkwit","cyk.d.R":"Wzrosty obejmują większość rynków.","cyk.ph.Z":"Ożywienie","cyk.d.Z":"Wzrosty szerzą się z niskiego poziomu.","cyk.ph.S":"Schładzanie","cyk.d.S":"Wzrosty są szerokie, ale się zawężają.","cyk.ph.O":"Ochłodzenie","cyk.d.O":"Wzrosty obejmują niewiele rynków."},"en":{"cyk.t":"Market cycle","cyk.sub":"Where the world equity market stands in its cycle. A description of what happened — not a forecast and not investment advice.","cyk.k":"In an uptrend: {a} of {n} equity funds","cyk.since":"Since {d} (sessions: {n})","cyk.since.min":"Since at least {d} (sessions: at least {n})","cyk.prev":"Previously: {p} (sessions: {n})","cyk.prev.min":"Previously: {p} (sessions: at least {n})","cyk.noprev":"The previous phase is outside the available history.","cyk.seg":"{p}: {a} – {b} (sessions: {n})","cyk.strip":"Phase history bar from {a} to {b}","cyk.asof":"as of {d}","cyk.old":"Last session: {d} — data not up to date.","cyk.v.Z":"TOO LITTLE DATA","cyk.z":"Too little data: {r}.","cyk.w.brak":"no data","cyk.w.historia":"history too short","cyk.w.fundusze":"too few funds with a quote","cyk.ph.R":"Expansion","cyk.d.R":"Gains cover most markets.","cyk.ph.Z":"Recovery","cyk.d.Z":"Gains are spreading from a low level.","cyk.ph.S":"Cooling","cyk.d.S":"Gains are broad but narrowing.","cyk.ph.O":"Downturn","cyk.d.O":"Gains cover few markets."}};
 for(const l in EXTRA336)if(I18N[l])Object.assign(I18N[l],EXTRA336[l]);
+const EXTRA337={"pl":{"slogan":"Podążaj za kapitałem. Zrozum rynek."},"en":{"slogan":"Follow the capital. Understand the market."}};
+for(const l in EXTRA337)if(I18N[l])Object.assign(I18N[l],EXTRA337[l]);
 
 /* v151: ze słowników usunięto klucze, których kod strony nie czyta (150 kluczy: dawne podpisy źródeł i teksty bez użycia); lista i strażnik: testy v151 w test_widoki.cjs */
 /* v152: ze słowników usunięto wpisy zasłonięte (tekst, który później nakładany słownik zastępuje w tym samym języku — widz go nigdy nie widział); kolejność nakładania = kolejność linii for(…); strażnik: testy v152 w test_widoki.cjs */

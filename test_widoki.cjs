@@ -38968,3 +38968,18 @@ test('v535: Cykl rynku — pasek z dłuższej historii (≥ 250 sesji, całe odc
   const c0 = html.indexOf('const CYK_F='), c1 = html.indexOf('function cykRender(){', c0); assert.ok(!/fetch\(|srvJSON\(/.test(html.slice(c0, c1)), 'kod liczący bez pobrań');
   assert.equal((html.match(/srvJSON\('cykl'\)/g) || []).length, 1, 'jedno pobranie małego pliku, tylko z cykRender'); assert.ok(html.includes('let CYK_FILE=null;'));
 });
+
+test('v539: hasło w nagłówku — jeden element w .top-row, klucz w słownikach PL i EN (dokładne teksty), logo i nawigacja bez zmian, bez nazw dostawców', () => {
+  const hd = html.slice(html.indexOf('<header class="top">'), html.indexOf('</header>'));
+  assert.equal((hd.match(/class="slogan"/g) || []).length, 1);
+  assert.ok(/<p class="slogan" id="slogan" data-i18n="slogan"><\/p>/.test(hd));
+  assert.ok(hd.indexOf('class="slogan"') > hd.indexOf('class="top-row"') && hd.indexOf('class="slogan"') > hd.indexOf('id="top-tools"'), 'po narzędziach, w tym samym wierszu');
+  const D = JSON.parse([...html.matchAll(/^const EXTRA(\d+)=(\{.*\});$/gm)].filter(r => r[2].includes('"slogan"'))[0][2]);
+  assert.deepEqual(Object.keys(D), ['pl', 'en']); assert.deepEqual(Object.keys(D.pl), ['slogan']); assert.deepEqual(Object.keys(D.en), ['slogan']);
+  assert.equal(D.pl.slogan, 'Podążaj za kapitałem. Zrozum rynek.'); assert.equal(D.en.slogan, 'Follow the capital. Understand the market.');
+  const css = html.slice(html.indexOf('.slogan{'), html.indexOf('.slogan{') + 700);
+  assert.ok(css.includes('white-space:nowrap') && css.includes('text-overflow:ellipsis') && css.includes('flex:0 0 100%') && css.includes('position:absolute'), 'bez zawijania i bez przesuwania układu');
+  assert.ok(html.includes('<a class="logo" id="logo-home" href="./" data-i18n-aria="nav.home">') && html.includes('<span>CapitalFlow<b>AI</b></span>'), 'logo bez zmian');
+  assert.equal((html.match(/id="nav-(overview|settings|flows|assets|sectors|sources)"/g) || []).length, 6, 'nawigacja bez zmian');
+  assert.ok(!/(binance|coingecko|coinglass|farside|fred|eia|sosovalue|defillama|bybit)/i.test(JSON.stringify(D)));
+});
