@@ -136,6 +136,10 @@ RYTMY2 = (
     ('fed', 'fed', _sciezka('part_at', 'ks', rodzaj='ts'), 'h', 90, ('fed',), None),
     ('dolar', 'dolar', _dolar, 'h', 180, ('dolar',), None),
 )
+# v535: historia faz Cyklu rynku (data/cykl.json) — dzień ostatniej sesji z fazą; rytm dzienny jak ETF (okno 48 h roboczych); część bez własnego klucza ok (awaria = uwaga w meta, status z wieku)
+RYTMY3 = (
+    ('cykl', 'cykl', _sciezka('day'), 'd', 48 * 60, (), None),
+)
 
 def godziny_robocze(od, do):
     """Godziny między od i do (UTC) bez sobót i niedziel — dane dzienne nie starzeją się przez weekend."""
@@ -276,7 +280,7 @@ def statusy_meta(files, ok, now, zapas=None):
     """Pole `statusy` meta.json: {id: {'s', 'w', 'd'}} dla każdego wiersza RYTMY i RYTMY2 (id neutralne, bez nazw dostawców). zapas(nazwa) → plik z pamięci
     przebiegu dla pliku, którego ten przebieg nie zapisał (v526; brak = UNAVAILABLE, nie fałszywy alarm o nieaktualności)."""
     out = {}
-    for r in RYTMY + RYTMY2:
+    for r in RYTMY + RYTMY2 + RYTMY3:
         f = files
         if zapas is not None and not isinstance(files.get(r[1]), dict):
             try:

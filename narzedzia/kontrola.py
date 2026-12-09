@@ -4086,6 +4086,8 @@ PLIKI.insert(PLIKI.index('krypto-dzien'), 'ng-dziennik')   # v373: dziennik regu
 LIMIT_MIN['ng-dziennik'] = 180
 PLIKI.insert(PLIKI.index('krypto-dzien'), 'ng-ceny')   # v373: ceny 14 dodatkowych funduszy wyników
 LIMIT_MIN['ng-ceny'] = 180
+PLIKI.insert(PLIKI.index('krypto-dzien'), 'cykl')   # v535: historia faz Cyklu rynku (data/cykl.json) — przed plikami krypto dziennie
+LIMIT_MIN['cykl'] = 5 * 24 * 60   # `at` stały przy tej samej treści; po weekendzie i święcie dzień sesji bez zmian
 NGK_PROG = 60 * 60              # min = 60 godzin roboczych (kategoria 'd')
 NGK_START_DNI = 14              # dziennik bez wyniku dłużej niż tyle dni od startu — uwaga
 NGK_PX = ('EPOL', 'EWW', 'ECH', 'UAE', 'QAT', 'KWT', 'EWS', 'EIDO', 'THD', 'EWM', 'EPHE', 'XLB', 'XLRE', 'XLC')   # = WD_NG_PX w zbieraj_dane.py (test pilnuje zgodności)

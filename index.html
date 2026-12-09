@@ -8281,16 +8281,39 @@ function cykBuild(Q,M,now){
   if(!ph.length)return Object.assign({st:'Z',why:CYK_F.filter(s=>Q[s]&&Array.isArray(Q[s].d)&&mxaRows(Q[s].d).length>0).length<CYK_MINF?'fundusze':'historia'},R0);   /* brak szerokości: za mało funduszy w danych albo za krótka historia */
   if(ph[ph.length-1][0]!==day)return Object.assign({st:'Z',why:'fundusze'},R0);
   const runs=cykRuns(ph),L=runs[runs.length-1],Pv=runs.length>1?runs[runs.length-2]:null,f0=ph[0][0],last=ph[ph.length-1];
-  return Object.assign({st:'OK',ph,runs,a:last[4],n:last[5],
+  return Object.assign({st:'OK',ph,runs,cal,a:last[4],n:last[5],
     cur:{p:L[0],from:L[1],n:L[3],min:L[1]===f0},prev:Pv?{p:Pv[0],from:Pv[1],to:Pv[2],n:Pv[3],min:Pv[1]===f0}:null},R0);
 }
+/* v535: historia PRZED oknem cen z małego pliku cykl.json (zbieracz liczy te same fazy z pełnej historii; odcinki [faza, od, do, sesje]). Plik ważny tylko gdy: kształt poprawny, sięga przed pierwszy dzień z fazą w oknie,
+   a jego faza zgadza się z fazą okna w pierwszym i w ostatnim wspólnym dniu. Wtedy: odcinki przed oknem z pliku + odcinki okna (liczone przez stronę; to samo „dziś”), odcinek na granicy skrócony o sesje okna i scalony.
+   Plik nowszy od okna cen, gdy ta sama faza trwa dalej poza oknem (liczba sesji nie do policzenia) = bez rozszerzenia. Brak / zły plik = P bez zmian (jak v534). */
+const CYK_BARN=250;
+function cykExt(P,F){
+  if(!P||P.st!=='OK'||!F||typeof F!=='object'||F.v!==1||!Array.isArray(F.runs)||!F.runs.length||typeof F.day!=='string'||!Array.isArray(P.cal))return P;
+  const iso=/^\d{4}-\d{2}-\d{2}$/,R=F.runs;let pt='';
+  for(const r of R){if(!Array.isArray(r)||r.length!==4||!/^[RSOZ]$/.test(r[0])||!iso.test(r[1])||!iso.test(r[2])||r[1]>r[2]||r[1]<=pt||!Number.isInteger(r[3])||r[3]<1)return P;pt=r[2];}
+  if(pt!==F.day)return P;
+  const f0=P.ph[0][0],last=P.ph[P.ph.length-1][0],at=d=>{for(const r of R)if(d>=r[1]&&d<=r[2])return r[0];return null;},ov=P.ph.filter(r=>r[0]<=F.day);
+  if(R[0][1]>=f0||!ov.length||at(f0)!==P.ph[0][1]||at(ov[ov.length-1][0])!==ov[ov.length-1][1])return P;
+  const H=[],ci=P.cal.indexOf(f0);
+  for(const r of R){
+    if(r[2]<f0)H.push(r.slice());
+    else if(r[1]<f0){if(r[2]>last||ci<1)return P;const n=r[3]-P.ph.filter(x=>x[0]<=r[2]).length;if(n>=1)H.push([r[0],r[1],P.cal[ci-1],n]);}
+  }
+  if(!H.length)return P;
+  const M=[];H.concat(P.runs.map(r=>r.slice())).forEach(r=>{const q=M[M.length-1];if(q&&q[0]===r[0]){q[2]=r[2];q[3]+=r[3];}else M.push(r);});
+  const L=M[M.length-1],Pv=M.length>1?M[M.length-2]:null,mn=r=>typeof F.f0==='string'&&r[1]===F.f0;
+  return Object.assign({},P,{runs:M,ext:true,cur:{p:L[0],from:L[1],n:L[3],min:mn(L)},prev:Pv?{p:Pv[0],from:Pv[1],to:Pv[2],n:Pv[3],min:mn(Pv)}:null});
+}
+/* ostatnie całe odcinki obejmujące co najmniej CYK_BARN sesji (bez obcinania odcinka: szerokości pasków = prawdziwe liczby sesji) */
+function cykBarRuns(runs){const o=[];let s=0;for(let i=runs.length-1;i>=0&&s<CYK_BARN;i--){o.unshift(runs[i]);s+=runs[i][3];}return o;}
 function cykHtml(P){
   const nm=p=>t('cyk.ph.'+p),sh=d=>typeof fgShort==='function'?fgShort(d):d,ag=P.age===null||P.age===undefined?'':P.age===0?t('mxa.age0'):t('mxa.age',{n:P.age});let body;
   if(P.st==='Z')body=`<div class="cyk-h"><span class="cyk-c cyk-N">– ${t('cyk.v.Z')}</span></div><div class="cyk-x">${t('cyk.z',{r:t('cyk.w.'+P.why)})}</div>`;
   else if(P.st==='S')body=`<div class="cyk-h"><span class="cyk-c cyk-N">– ${t('mxa.stale')}</span></div><div class="cyk-x">${t('cyk.old',{d:escH(sh(P.day))})}</div>`;
   else{
-    const c=P.cur,p=P.prev,f0=P.ph[0][0],fl=P.ph[P.ph.length-1][0],
-      bar=P.runs.map(r=>`<i class="cyk-${r[0]}" style="flex:${r[3]} 1 0" title="${escH(t('cyk.seg',{p:nm(r[0]),a:sh(r[1]),b:sh(r[2]),n:r[3]}))}"></i>`).join('');
+    const c=P.cur,p=P.prev,br=cykBarRuns(P.runs),f0=br[0][1],fl=P.ph[P.ph.length-1][0],
+      bar=br.map(r=>`<i class="cyk-${r[0]}" style="flex:${r[3]} 1 0" title="${escH(t('cyk.seg',{p:nm(r[0]),a:sh(r[1]),b:sh(r[2]),n:r[3]}))}"></i>`).join('');
     body=`<div class="cyk-h"><span class="cyk-c cyk-${c.p}">${CYK_ICO[c.p]} ${nm(c.p)}</span><span class="cyk-d">${t('cyk.d.'+c.p)}</span></div>`
       +`<div class="cyk-v">${t('cyk.k',{a:P.a,n:P.n})}</div>`
       +`<div class="cyk-x">${t(c.min?'cyk.since.min':'cyk.since',{d:escH(sh(c.from)),n:c.n})}</div>`
@@ -8300,10 +8323,12 @@ function cykHtml(P){
   }
   return `<h2>${t('cyk.t')}</h2><p class="cyk-sub">${t('cyk.sub')}</p>${body}`+(P.day?`<div class="cyk-a">${t('cyk.asof',{d:escH(sh(P.day))})}${ag?' · '+escH(ag):''}</div>`:'');
 }
+let CYK_FILE=null;   /* v535: cykl.json (historia faz) — jedno małe pobranie, dopiero przy pierwszym rysowaniu karty; brak pliku = jak v534 */
 function cykRender(){
   const el=$('#g-cyk');if(!el)return;
+  if(!cykRender.l&&typeof srvJSON==='function'){cykRender.l=1;srvJSON('cykl').then(j=>{if(j&&typeof j==='object'){CYK_FILE=j;cykRender();}}).catch(()=>{});}
   let P=null;
-  try{const Q=typeof GLIVE==='object'&&GLIVE&&GLIVE.ceny?GLIVE.ceny.q:null;P=cykBuild(Q,typeof GLIVE==='object'&&GLIVE?GLIVE.meta:null,Date.now());}catch(e){P=null;}
+  try{const Q=typeof GLIVE==='object'&&GLIVE&&GLIVE.ceny?GLIVE.ceny.q:null;P=cykExt(cykBuild(Q,typeof GLIVE==='object'&&GLIVE?GLIVE.meta:null,Date.now()),CYK_FILE);}catch(e){P=null;}
   if(!P||(P.st==='Z'&&P.why==='brak')){el.hidden=true;el.innerHTML='';return;}
   el.innerHTML=cykHtml(P);el.hidden=false;
 }

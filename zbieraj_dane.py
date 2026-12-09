@@ -12104,6 +12104,124 @@ def _fwt_build(S):
     return _fwt_summary(_FWT_LOG[1])
 
 
+# ===================== v535: historia faz „Cyklu rynku” (osobny mały plik data/cykl.json) =====================
+# Ta sama reguła co strona (v534, metoda M3 w robocze/armia/master/METODY_P2.md), liczona z PEŁNEJ historii cen 14 funduszy w pliku świat dziennie tego przebiegu
+# (do ~2520 sesji, bez sieci). Plik niesie tylko odcinki faz [faza, od, do, sesje] z ostatnich ~CYKL_KEEP sesji i ostatnią szerokość (kilka KB mniej niż wydłużenie ceny.json
+# o ~60 KB). Strona używa go tylko do historii PRZED swoim oknem; brak albo niezgodność = zachowanie jak w v534. Tylko dane do danego dnia (przyczynowo).
+CYKL_SMA, CYKL_MINF, CYKL_SM, CYKL_LAG, CYKL_WARM = 100, 10, 21, 63, 40
+CYKL_HI, CYKL_LO, CYKL_UP = 0.6, 0.4, 0.15
+CYKL_KEEP = 520                  # ile ostatnich sesji z fazą obejmują odcinki w pliku
+CYKL_LABEL = 'Cykl rynku (historia faz)'
+
+
+def _cykl_sum(v):
+    t = 0.0
+    for x in v:   # suma po kolei od lewej — ta sama kolejność działań co na stronie (reduce) i w implementacji wzorcowej
+        t += x
+    return t
+
+
+def _cykl_ceny(sd):
+    """Plik świat dziennie → ({fundusz: {dzień: zamknięcie}}, kalendarz = dni SPY z zamknięciem). Podziały jednostek jak w ceny_z_swiata (_ceny_podzial)."""
+    px = sd.get('px') if isinstance(sd, dict) and isinstance(sd.get('px'), dict) else {}
+    ical = sorted({d for d in (sd.get('cal') if isinstance(sd, dict) and isinstance(sd.get('cal'), list) else []) if isinstance(d, str)})
+    ci = {d: i for i, d in enumerate(ical)}
+    P = {}
+    for s in DAY_SYMS:
+        rec = px.get(s) if isinstance(px.get(s), dict) else {}
+        m = {}
+        for r in (rec.get('d') if isinstance(rec.get('d'), list) else []):
+            if isinstance(r, list) and len(r) >= 3 and isinstance(r[0], str) and re.match(r'^\d{4}-\d{2}-\d{2}$', r[0][:10]) \
+                    and isinstance(r[2], (int, float)) and not isinstance(r[2], bool) and 0 < r[2] < float('inf'):
+                m[r[0][:10]] = float(r[2])
+        ds = sorted(m)
+        for i in range(len(ds) - 1, 0, -1):
+            f = _ceny_podzial(m[ds[i]] / m[ds[i - 1]], ci.get(ds[i], 0) - ci.get(ds[i - 1], -9) == 1)
+            if f is not None:
+                for d in ds[:i]:
+                    m[d] *= f
+        P[s] = m
+    return P, sorted(P.get('SPY') or {})
+
+
+def cykl_fazy(P, cal):
+    """P: {fundusz: {dzień: zamknięcie}}, cal: dni sesji rosnąco → [(dzień, faza R|S|O|Z, A, delta, powyżej, liczone)] od dnia z CYKL_SM+CYKL_LAG szerokościami
+    (bez odcinania rozgrzewki). Szerokość = udział funduszy z zamknięciem powyżej średniej ich CYKL_SMA ostatnich zamknięć (min. CYKL_MINF funduszy w dniu)."""
+    hist = {s: [] for s in DAY_SYMS}
+    Aw, out, lev, fl = [], [], 0, 0
+    for d in cal:
+        a = n = 0
+        for s in DAY_SYMS:
+            c = (P.get(s) or {}).get(d)
+            if c is None:
+                continue
+            h = hist[s]; h.append(c)
+            if len(h) >= CYKL_SMA:
+                n += 1
+                a += 1 if c > _cykl_sum(h[-CYKL_SMA:]) / CYKL_SMA else 0
+        if n < CYKL_MINF:
+            continue
+        Aw.append(a / n)
+        if len(Aw) < CYKL_SM + CYKL_LAG:
+            continue
+        av = _cykl_sum(Aw[-CYKL_SM:]) / CYKL_SM
+        dl = av - _cykl_sum(Aw[-CYKL_SM - CYKL_LAG:-CYKL_LAG]) / CYKL_SM
+        old = lev
+        if lev == 0:
+            lev = 1 if av >= .5 else -1
+        elif lev == -1 and av >= CYKL_HI:
+            lev = 1
+        elif lev == 1 and av <= CYKL_LO:
+            lev = -1
+        if lev != old:
+            fl = 0
+        if lev == 1:
+            if fl == 0 and dl <= -CYKL_UP:
+                fl = 1
+            elif fl == 1 and dl >= 0:
+                fl = 0
+        else:
+            if fl == 0 and dl >= CYKL_UP:
+                fl = 1
+            elif fl == 1 and dl <= 0:
+                fl = 0
+        out.append((d, ('S' if fl else 'R') if lev == 1 else ('Z' if fl else 'O'), av, dl, a, n))
+    return out
+
+
+def cykl_odcinki(ph):
+    """[(dzień, faza, …)] → [[faza, od, do, sesje]]"""
+    R = []
+    for r in ph:
+        if R and R[-1][0] == r[1]:
+            R[-1][2] = r[0]; R[-1][3] += 1
+        else:
+            R.append([r[1], r[0], r[0], 1])
+    return R
+
+
+def build_cykl(sd, prev=None):
+    """data/cykl.json = {at, v, src, day (ostatni dzień z fazą), f0 (pierwszy dzień z fazą po rozgrzewce), a, n (fundusze w trendzie wzrostowym / liczone w dniu day),
+    sesji (dni z fazą w całej historii), runs [[faza, od, do, sesje]] z ostatnich CYKL_KEEP sesji}. Za krótka historia (< 223 sesje) albo za mało funduszy = wyjątek.
+    `at` zostaje z poprzedniego pliku, gdy treść się nie zmieniła (bez zbędnych pobrań strony)."""
+    P, cal = _cykl_ceny(sd)
+    ph = cykl_fazy(P, cal)[CYKL_WARM:]
+    if not ph:
+        raise RuntimeError('za krótka historia cen funduszy (< 223 sesje) albo za mało funduszy z notowaniem')
+    R = cykl_odcinki(ph)
+    keep, tot = [], 0
+    for r in reversed(R):
+        keep.append(r); tot += r[3]
+        if tot >= CYKL_KEEP:
+            break
+    keep.reverse()
+    out = {'at': NOW, 'v': 1, 'src': 'cykl rynku akcji (szerokość 14 funduszy), historia faz', 'day': ph[-1][0], 'f0': ph[0][0], 'a': ph[-1][4], 'n': ph[-1][5],
+           'sesji': len(ph), 'runs': keep}
+    if isinstance(prev, dict) and prev.get('at') and {k: v for k, v in prev.items() if k != 'at'} == {k: v for k, v in out.items() if k != 'at'}:
+        out['at'] = prev['at']
+    return out
+
+
 # ===================== v373: ceny dodatkowych funduszy dla bloku TD_SH_NG (osobny plik data/ng-ceny.json) =====================
 # Wyniki linii bloku „w cieniu” nowych grup (otwarcie → zamknięcie sesji NYSE) potrzebują cen 14 funduszy, których nie ma w pliku świat dziennie (44 rynki
 # reguł głównych + 7 funduszy surowcowych): EPOL, EWW, ECH, UAE, QAT, KWT, EWS, EIDO, THD, EWM, EPHE, XLB, XLRE, XLC. Osobny plik, żeby nie ruszać pliku
@@ -35158,6 +35276,14 @@ def main():
     except Exception as e:
         META['errors'].append(mask(f'{WD_LABEL}: {e}')); META['ok']['swiat-dzien'] = False
         if prev_wd: save('swiat-dzien', prev_wd)
+    # v535: historia faz „Cyklu rynku” (data/cykl.json, kilka KB) z pliku świat dziennie tego przebiegu — bez sieci; awaria = uwaga w meta i poprzedni plik (strona działa wtedy jak w v534)
+    prev_cy = previous('cykl')
+    try:
+        save('cykl', build_cykl(SAVED.get('swiat-dzien'), prev_cy))
+    except Exception as e:  # noqa
+        META['notes'].append(mask(f'{CYKL_LABEL}: {e}')[:200])
+        if isinstance(prev_cy, dict):
+            save('cykl', prev_cy)
     # v373: ceny 14 dodatkowych funduszy (wyniki linii bloku „w cieniu” TD_SH_NG; plik data/ng-ceny.json) — po pliku świat dziennie (jego kalendarz sesji);
     # awaria = uwaga w meta i poprzedni plik (dane reguł w cieniu, nie liczby strony)
     prev_nc = previous('ng-ceny')
