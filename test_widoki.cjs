@@ -38813,3 +38813,15 @@ test('v532: zgzInputs — dane z tego, co strona już ma (ceny funduszy, rentown
   const G3 = base(); G3.GLIVE = {}; G3.krData = () => null; G3.arcSer = () => []; G3.ETF = undefined; G3.suSer = () => null; S = mk(G3); assert.deepEqual(Object.keys(S), ['obs'], 'bez danych — pusto, bez wyjątku');
   const G4 = base(); G4.gDxy = () => null; assert.equal(mk(G4).dxy, undefined);
 });
+
+test('v533: zgzInputs bierze dzienne zamknięcia bitcoina z pliku ETF (btc_px), gdy cen krypto jeszcze nie ma — para płynność–bitcoin się pokazuje, bez przybliżenia', () => {
+  const R = ZGZ_ROWS, rows = r => r.filter(x => Array.isArray(x) && typeof x[0] === 'string' && typeof x[1] === 'number');
+  const G = (extra) => Object.assign({ GLIVE: {}, KC: { data: null }, krData: () => ({ mk: { asof: '2026-12-09T11:31:58', cols: ['sym', 'p30d'], rows: [['BTC', -34.5]] } }), mxaRows: rows,
+    arcSer: id => id === 'plyn.net' ? R('2026-12-08', 45, 6e6, 1000) : [], arcObs: d => '2026-12-02', gDxy: () => null, suSer: () => null, suEff: x => x, suVal: x => x, suRows: x => x, SU_D: /./,
+    ETF: { data: { btc_px: R('2026-12-08', 59, 100, 1), assets: {} } } }, extra || {});
+  const z = zgzLoad('pl', true)(G()), S = z.zgzInputs();
+  assert.equal(S.btc.length, 60); assert.equal(S.apx, undefined, 'prawdziwe zamknięcia — bez znacznika przybliżenia');
+  const B = z.zgzBuild(S, null, Date.parse('2026-12-09T12:00:00Z')); assert.ok(B.items.some(i => i.id === 'plyn-krypto'), 'para płynność–bitcoin pokazana'); assert.ok(['P', 'K', 'M'].includes(B.items.find(i => i.id === 'plyn-krypto').v), 'werdykt policzony, nie „za mało danych”');
+  const S2 = zgzLoad('pl', true)(G({ ETF: { data: { assets: {} } } })).zgzInputs(); assert.equal(S2.apx, true, 'bez btc_px — jak w v532 (przybliżenie, para płynności ukryta)');
+  const S3 = zgzLoad('pl', true)(G({ KC: { data: { q: { BTC: { d: R('2026-12-08', 45, 100, 1) } } } } })).zgzInputs(); assert.equal(S3.btc.length, 46, 'ceny krypto mają pierwszeństwo przed polem z pliku ETF');
+});

@@ -8209,7 +8209,7 @@ function zgzInputs(){
   try{const s=suSer('ceny',suEff('gold')),V=s?suVal(suRows(s.d,SU_D)):[];if(V.length)S.gold=V;}catch(e){}
   try{const F=GLIVE.fx,x=typeof gDxy==='function'?gDxy('1M'):null;if(F&&F.now&&F['1M']&&x&&num(x[1])&&ok(F.now.date)&&ok(F['1M'].date))S.dxy=[[F['1M'].date,100],[F.now.date,100*(1+x[1]/100)]];}catch(e){}
   try{
-    const KQ=typeof KC!=='undefined'&&KC.data&&KC.data.q?KC.data.q:null,R=KQ&&KQ.BTC&&Array.isArray(KQ.BTC.d)?mxaRows(KQ.BTC.d):[];
+    const KQ=typeof KC!=='undefined'&&KC.data&&KC.data.q?KC.data.q:null,EP=typeof ETF!=='undefined'&&ETF.data&&Array.isArray(ETF.data.btc_px)?mxaRows(ETF.data.btc_px):[],R=KQ&&KQ.BTC&&Array.isArray(KQ.BTC.d)?mxaRows(KQ.BTC.d):EP;   /* v533: ceny dobowe z pliku ETF (60 dni), gdy ceny krypto jeszcze niewczytane */
     if(R.length)S.btc=R;
     else{const KD=typeof krData==='function'?krData():null,MK=KD&&KD.mk&&Array.isArray(KD.mk.rows)&&Array.isArray(KD.mk.cols)?KD.mk:null,ci=MK?MK.cols.indexOf('p30d'):-1,row=MK?MK.rows.find(r=>Array.isArray(r)&&r[0]==='BTC'):null,d=MK?pdDay(MK.asof):'';
       if(row&&ci>0&&num(row[ci])&&d){S.btc=[[gFxBack(d,'1M'),100],[d,100*(1+row[ci]/100)]];S.apx=true;}}   /* do czasu wczytania cen dobowych (zakładka CRYPTO): zmiana 30 dób z zestawienia rynku — bez dodatkowego pobrania */

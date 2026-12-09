@@ -86381,3 +86381,31 @@ class TestV527CentrumJakosci(unittest.TestCase):
         j = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'kontrola', 'ostatnia.json'), encoding='utf-8'))
         k = zd._kontrola_jawna()   # prawdziwy plik kontroli z repozytorium
         self.assertEqual(k['uwagi'], len(j['uwagi'])); self.assertEqual(k['bledy'], len(j['bledy']))
+
+
+class EtfBtcPxV533(unittest.TestCase):
+    """v533: etf.json niesie dzienne zamknięcia BTC (btc_px) dla strony."""
+
+    def test_btc_px_z_pliku_cen_60_dni_posortowane(self):
+        rows = [[(datetime.date(2026, 9, 1) + datetime.timedelta(days=i)).isoformat(), 80000.0 + i] for i in range(90)] + [['2026-12-01', 0], ['x'], 'y']
+        with mock.patch.dict(zd.SAVED, {'ceny-krypto': {'q': {'BTC': {'d': rows}}}}):
+            px = zd.etf_btc_px(); px5 = zd.etf_btc_px(5)
+        self.assertEqual(len(px), 60); self.assertEqual(px[-1], ['2026-11-29', 80089.0]); self.assertEqual(px[0], ['2026-10-01', 80030.0])
+        self.assertEqual([r[0] for r in px], sorted(r[0] for r in px))
+        self.assertEqual(len(px5), 5)
+
+    def test_brak_pliku_cen_to_pusta_lista(self):
+        with mock.patch.dict(zd.SAVED, {'ceny-krypto': None}), mock.patch.object(zd, '_prev_cache', lambda name: None):
+            self.assertEqual(zd.etf_btc_px(), [])
+
+    def test_build_etf_dopisuje_btc_px_tylko_gdy_sa_ceny(self):
+        history = {s: _rows(['2026-09-23'], assets=None) for s in zd.ETF_SYMS}
+        funds = {s: [{'ticker': s.upper() + 'A', 'name': 'A'}] for s in zd.ETF_SYMS}
+        snaps = {s.upper() + 'A': {'net_assets': 1e9} for s in zd.ETF_SYMS}
+        with mock.patch.object(zd, 'get_json', side_effect=RuntimeError('brak sieci')), mock.patch.object(zd, 'soso', _soso_factory(history, funds, snaps)):
+            with mock.patch.object(zd, 'etf_btc_px', lambda n=60: [['2026-12-08', 90000.0]]):
+                out = zd.build_etf('klucz', '')
+            self.assertEqual(out['btc_px'], [['2026-12-08', 90000.0]])
+            with mock.patch.object(zd, 'etf_btc_px', lambda n=60: []):
+                out = zd.build_etf('klucz', '')
+            self.assertNotIn('btc_px', out)

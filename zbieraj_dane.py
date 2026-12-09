@@ -6498,6 +6498,15 @@ def etf_pub(prev_pub, prev_assets, assets, stare, now_iso):
     return out
 
 
+ETF_BTC_PX_DNI = 60   # v533: ile ostatnich dziennych zamknięć BTC trafia do etf.json (ok. 1 KB)
+
+
+def etf_btc_px(n=ETF_BTC_PX_DNI):
+    """v533: [[dzień, zamknięcie w USDT]] — ostatnie n dni z pliku cen krypto (ten sam odczyt co _etf_hk_px: plik z tego przebiegu albo z pamięci Actions); brak = []"""
+    px = _etf_hk_px('BTC')
+    return [[d, round(v, 2)] for d, v in sorted(px.items())[-n:]]
+
+
 def build_etf(key, cg_key, prev=None, tylko=None):
     """v282: tylko — zbiór monet do pobrania (tryb szybki: monety bez oczekiwanego dnia); pozostałe z poprzedniego pliku bez zapytań
     (z historią dni i stanem); None = wszystkie (pełna budowa, 'pelne_at' = teraz)."""
@@ -6579,6 +6588,9 @@ def build_etf(key, cg_key, prev=None, tylko=None):
     out['pub'] = etf_pub(prev.get('pub') if isinstance(prev, dict) else None, prev_assets, out['assets'], set(stare) | pominiete, NOW)   # v279: pora publikacji
     out['okno'] = {s: dict(zip(('od', 'do', 'n'), etf_okno(out['pub'], s))) for s in ETF_SYMS}   # v282: okno publikacji każdej monety (min od północy UTC dnia danych)
     out['pelne_at'] = NOW if tylko is None else ((prev.get('pelne_at') or prev.get('at')) if isinstance(prev, dict) else NOW)   # v282: ostatnia pełna budowa
+    px = etf_btc_px()
+    if px:
+        out['btc_px'] = px   # v533: dzienne zamknięcia BTC (60 dni) dla strony — zgodność rynków liczy bitcoina bez dodatkowego pobrania
     dates = sorted({a['asof'] for a in out['assets'].values()})
     out['asof'] = dates[0] if len(dates) == 1 else f'{dates[0]} – {dates[-1]}'
     return out
