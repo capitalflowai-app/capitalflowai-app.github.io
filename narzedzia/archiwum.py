@@ -29,6 +29,7 @@ Pliki CSV (UTF-8, przecinek, kropka dziesiętna, nagłówek po angielsku bez pol
                        (v408; otwarte pozycje, stosunki kont i pozycji, kupno/sprzedaż po rynku; CC BY-NC-SA 4.0, użycie niekomercyjne); dane wejściowe testów wstecznych
   binance-funding.csv  dzień × kontrakt (od 2020-01) — suma i ostatnie rozliczenie doby ze stawek finansowania (pliki miesięczne, punkty bazowe; ta sama licencja)
   deribit-dvol.csv     dzień × moneta (BTC, ETH od 2021-03) — dzienne świece indeksu zmienności opcji (pełne doby); szczegóły i filtr przyczynowy: narzedzia/backfill_pochodne.py
+  global-dzien.csv     dzień — dziennik GLOBAL (v536; obliczenie własne): faza cyklu rynku, statusy danych, ostatnie liczby wejściowe kafli; najwyżej 400 ostatnich dni
   fw-dziennik.csv      dzień × linia × symbol — dziennik kart reguł „w cieniu” najnowszych źródeł danych (v413; obliczenie własne zbieracza: karta liczona przed granicą
                        9:00 NY, i wynik); zbieracz odtwarza z niej zgubiony dziennik
 Zasady: operacja idempotentna (jeden wiersz na klucz; ponowne uruchomienie tego samego dnia nadpisuje ten sam dzień); brak danych
@@ -97,6 +98,8 @@ FILES = {
     'fw-dziennik': {'file': 'fw-dziennik.csv', 'cols': ['date', 'line', 'sym', 'g', 'state', 'z', 'saved_at', 'y', 'dd', 'v', 'reg'],
                     'key': ['date', 'line', 'sym', 'v', 'reg'], 'back': None,
                     'src': 'Obliczenia własne CapitalFlowAI: dziennik kart reguł „w cieniu” najnowszych źródeł danych (rejestracja z góry 17.10.2026: pozycje zagranicznych inwestorów w Indiach i na Tajwanie, put/call na Tajwanie, indeks CSI 300, napięcie na rynku repo w USA, lokalne premie stablecoina) zapisanych przed granicą karty — 9:00 w Nowym Jorku; g = głos, z = odchylenie wejścia, y = wynik sesji w %, dd = dzień danych wejścia'},
+    'global-dzien': {'file': 'global-dzien.csv', 'cols': ['date', 'saved_at', 'cyc_day', 'cyc_phase', 'cyc_since', 'cyc_sessions', 'cyc_up', 'cyc_n', 'st_total', 'st_ok', 'st_bad', 'gold_day', 'gold', 'gold_chg', 'brent_day', 'brent', 'brent_chg', 'ust10_day', 'ust10', 'ust10_chg', 'fg_day', 'fg'], 'key': ['date'], 'back': None, 'cap': 400,
+                     'src': 'Obliczenia własne CapitalFlowAI: dziennik GLOBAL — raz dziennie zrzut stanu (faza cyklu rynku akcji z danych 14 funduszy, liczby statusów danych i lista części nie-bieżących, ostatnie liczby wejściowe kafli: złoto, ropa, rentowność 10L USA, strach i chciwość); najwyżej 400 ostatnich dni; kolumny: robocze/armia/master/METODY_P2.md (M4)'},
 }
 TIC_OD = '2020-01'
 STABLE = {'USDT': zd.WH_USDT, 'USDC': zd.WH_USDC}   # oba po 6 miejsc
@@ -532,6 +535,81 @@ def src_fw_dziennik():
     return out
 
 
+# ------------------------------------------------------------------ v536: Dziennik GLOBAL (raz dziennie mały zrzut stanu; bez interfejsu odtwarzania) ----------
+GD_COLS = FILES['global-dzien']['cols']
+GD_LIT = {'LIVE': 'L', 'CURRENT': 'C', 'DELAYED': 'D', 'CACHED': 'H', 'STALE': 'S', 'UNAVAILABLE': 'U', 'INVALID': 'I'}
+GD_CAP = 400   # najwyżej tyle ostatnich dni w pliku (kolejne dni wypychają najstarsze)
+
+
+def _gd_num(x):
+    return x if isinstance(x, (int, float)) and not isinstance(x, bool) and x == x and abs(x) != float('inf') else None
+
+
+def _gd_seria(d, proc):
+    """[[dzień, liczba], …] → (dzień ostatniego punktu, ostatnia liczba, zmiana względem poprzedniego punktu albo None); proc=True: zmiana w %, inaczej różnica (pkt proc.)."""
+    r = [x for x in d if isinstance(x, list) and len(x) >= 2 and isinstance(x[0], str) and _gd_num(x[1]) is not None] if isinstance(d, list) else []
+    if not r:
+        return (None, None, None)
+    a = r[-1]; b = r[-2] if len(r) > 1 else None
+    chg = None
+    if b is not None:
+        chg = round((a[1] / b[1] - 1) * 100, 3) if proc and b[1] else (None if proc else round(a[1] - b[1], 3))
+    return (a[0][:10], a[1], chg)
+
+
+def gd_row(today, now, cykl, meta, surowce, nastroj, ust):
+    """Pliki strony (cykl.json, meta.json, surowce.json, nastroj.json) + ostatnie wiersze rentownosci.csv ([[dzień, rentowność 10L USA]]) → jeden wiersz GD_COLS albo wyjątek,
+    gdy nie ma żadnych danych. Brak części = puste pola (nigdy 0). Tylko stan z chwili zapisu — nic z przyszłości."""
+    cy = [None] * 5
+    runs = cykl.get('runs') if isinstance(cykl, dict) and cykl.get('v') == 1 else None
+    if isinstance(runs, list) and runs and isinstance(runs[-1], list) and len(runs[-1]) == 4 and runs[-1][0] in ('R', 'S', 'O', 'Z') and isinstance(cykl.get('day'), str):
+        cy = [cykl['day'], runs[-1][0], runs[-1][1], runs[-1][3], None]
+    st = meta.get('statusy') if isinstance(meta, dict) and isinstance(meta.get('statusy'), dict) else None
+    tot = ok = None; bad = ''
+    if st:
+        s = {k: v.get('s') for k, v in st.items() if isinstance(v, dict) and v.get('s') in GD_LIT}
+        tot = len(s); ok = sum(1 for v in s.values() if v in ('LIVE', 'CURRENT'))
+        bad = ';'.join('%s:%s' % (k, GD_LIT[v]) for k, v in sorted(s.items()) if v not in ('LIVE', 'CURRENT'))
+    sc = surowce.get('ceny') if isinstance(surowce, dict) and isinstance(surowce.get('ceny'), dict) else {}
+    gold = _gd_seria((sc.get('gold') or {}).get('d') if isinstance(sc.get('gold'), dict) else None, True)
+    brent = _gd_seria((sc.get('brent') or {}).get('d') if isinstance(sc.get('brent'), dict) else None, True)
+    u = _gd_seria(ust, False)
+    nw = nastroj.get('now') if isinstance(nastroj, dict) and isinstance(nastroj.get('now'), dict) else {}
+    fg = (str(nw['date'])[:10], nw['v']) if isinstance(nw.get('date'), str) and _gd_num(nw.get('v')) is not None else (None, None)
+    a = cykl.get('a') if cy[0] else None; n = cykl.get('n') if cy[0] else None
+    row = [today.isoformat(), now.isoformat(), cy[0], cy[1], cy[2], cy[3], _gd_num(a), _gd_num(n), tot, ok, bad or None,
+           gold[0], gold[1], gold[2], brent[0], brent[1], brent[2], u[0], u[1], u[2], fg[0], fg[1]]
+    if all(x is None for x in row[2:10]) and all(x is None for x in row[11:]):
+        raise RuntimeError('dziennik GLOBAL: żadna część danych nie odpowiedziała')
+    return row
+
+
+def _gd_ust(arch=None):
+    """Ostatnie wiersze rentownosci.csv (z dysku, ten sam przebieg archiwum) → [[dzień, ust10y]] bez pustych."""
+    p = os.path.join(arch or ARCH, FILES['rentownosci']['file'])
+    rows, _ = read_csv(p, FILES['rentownosci']['cols'])
+    out = []
+    for r in sorted(rows.values(), key=lambda x: x[0])[-5:]:
+        try:
+            out.append([r[0], float(r[1])])
+        except (ValueError, IndexError):
+            pass
+    return out
+
+
+def src_global_dzien(today=None, now=None, arch=None):
+    """v536: zrzut stanu GLOBAL z opublikowanych plików strony (cykl.json, meta.json, surowce.json, nastroj.json) i rentownosci.csv → jeden wiersz na dzień (klucz = dzień
+    zapisu; drugi przebieg tego samego dnia nadpisuje ten wiersz). Część pliku bez odpowiedzi = puste pola i uwaga; wszystkie bez odpowiedzi = wyjątek."""
+    today = today or TODAY; now = now or NOW
+
+    def pob(n):
+        try:
+            return zd.get_json(f'{SITE}/data/{n}.json?t={int(time.time())}', timeout=60)
+        except Exception as e:  # noqa
+            NOTES.append(zd.mask(f'{n}: {e}')[:120]); return None
+    return [gd_row(today, now, pob('cykl'), pob('meta'), pob('surowce'), pob('nastroj'), _gd_ust(arch))]
+
+
 def src_swiat_dziennik_pk():
     """v127 (przegląd): data/swiat-dziennik.json ze strony → zamrożone punkty kontrolne licznika „od wdrożenia” każdej wersji reguły
     (kind cp) i sumy poprzednich wersji (kind oos, c = 0) — wiersze [od, wersja, linia, rodzaj, c, k, n, sesje, b0, h1, h2, lo, hi, ocena,
@@ -724,6 +802,8 @@ def run(sources, arch=None, prev_index=None):
             NOTES.clear()
             rows = fn()
             merged, added, revised = merge(old, rows, spec['cols'], spec['key'])
+            if spec.get('cap') and len(merged) > spec['cap']:   # v536: tylko ostatnie `cap` kluczy (kluczem pierwszym jest dzień) — najstarsze wypadają
+                merged = {k: merged[k] for k in sorted(merged)[-spec['cap']:]}
             write_csv(path, spec['cols'], merged)
             keys = sorted(merged)
             rec.update({'ok': True, 'at': NOW.isoformat(), 'rows': len(merged), 'first': keys[0][0] if keys else None, 'last': keys[-1][0] if keys else None,
@@ -763,7 +843,7 @@ def main():
                'cftc-krypto': src_cftc, 'rentownosci': src_rentownosci,
                'binance-metrics': src_binance_metrics, 'binance-funding': src_binance_funding, 'deribit-dvol': src_deribit_dvol,
                'krypto-dziennik': src_krypto_dziennik, 'swiat-dziennik': src_swiat_dziennik, 'swiat-dziennik-pk': src_swiat_dziennik_pk,
-               'surowce-dziennik': src_surowce_dziennik, 'ng-dziennik': src_ng_dziennik, 'fw-dziennik': src_fw_dziennik}, prev_index=prev)
+               'surowce-dziennik': src_surowce_dziennik, 'ng-dziennik': src_ng_dziennik, 'fw-dziennik': src_fw_dziennik, 'global-dzien': src_global_dzien}, prev_index=prev)
     summ = os.environ.get('GITHUB_STEP_SUMMARY')
     lines = [f'## Archiwum własne — {NOW.isoformat()}', '', '| plik | wiersze | od | do | nowe | rewizje | stan |', '|---|---|---|---|---|---|---|']
     for n, r in idx['files'].items():

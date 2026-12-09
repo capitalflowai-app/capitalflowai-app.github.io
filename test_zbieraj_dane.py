@@ -86489,3 +86489,88 @@ class CyklHistoriaV535(unittest.TestCase):
         self.assertEqual(S.statusy_meta({'cykl': {'day': '2026-11-20'}}, {}, now)['cykl']['s'], 'STALE')
         self.assertEqual(S.statusy_meta({}, {}, now)['cykl']['s'], 'UNAVAILABLE')
         self.assertEqual(S.statusy_meta({'cykl': {'day': '2027-03-01'}}, {}, now)['cykl']['s'], 'INVALID')
+
+
+class DziennikGlobalV536(unittest.TestCase):
+    """v536: Dziennik GLOBAL — wiersz dzienny archiwum (faza cyklu, statusy, liczby wejściowe kafli), idempotencja, limit 400 dni, brak części = puste pola."""
+
+    @classmethod
+    def setUpClass(cls):
+        import importlib.util
+        root = os.path.dirname(os.path.abspath(__file__))
+        spec = importlib.util.spec_from_file_location('arch_v536', os.path.join(root, 'narzedzia', 'archiwum.py'))
+        cls.A = importlib.util.module_from_spec(spec); spec.loader.exec_module(cls.A)
+
+    def _pliki(self):
+        cyk = {'v': 1, 'day': '2026-12-08', 'f0': '2017-10-17', 'a': 1, 'n': 14, 'sesji': 2297, 'runs': [['R', '2026-09-02', '2026-10-09', 27], ['O', '2026-10-12', '2026-12-08', 41]]}
+        meta = {'statusy': {'a': {'s': 'CURRENT'}, 'b': {'s': 'LIVE'}, 'c': {'s': 'STALE'}, 'd': {'s': 'DELAYED'}, 'e': {'s': 'xx'}, 'f': 'zly'}}
+        sur = {'ceny': {'gold': {'d': [['2026-12-07', 3782.95], ['2026-12-08', 3787.35]]}, 'brent': {'d': [['2026-12-04', 70.0], ['2026-12-07', None], ['2026-12-08', 71.4]]}}}
+        return cyk, meta, sur, {'now': {'date': '2026-12-08', 'v': 31, 'n': 4}}, [['2026-12-05', 4.10], ['2026-12-08', 4.15]]
+
+    def test_wiersz_ma_kolumny_i_liczby(self):
+        A = self.A; d = datetime.date(2026, 12, 9); n = datetime.datetime(2026, 12, 9, 1, 20, tzinfo=datetime.timezone.utc)
+        row = A.gd_row(d, n, *self._pliki()); R = dict(zip(A.GD_COLS, row))
+        self.assertEqual(len(row), len(A.GD_COLS)); self.assertEqual(A.GD_COLS[0], 'date')
+        self.assertEqual([R['cyc_day'], R['cyc_phase'], R['cyc_since'], R['cyc_sessions'], R['cyc_up'], R['cyc_n']], ['2026-12-08', 'O', '2026-10-12', 41, 1, 14])
+        self.assertEqual([R['st_total'], R['st_ok'], R['st_bad']], [4, 2, 'c:S;d:D'])
+        self.assertEqual([R['gold_day'], R['gold'], R['gold_chg']], ['2026-12-08', 3787.35, round((3787.35 / 3782.95 - 1) * 100, 3)])
+        self.assertEqual([R['brent_day'], R['brent'], R['brent_chg']], ['2026-12-08', 71.4, round((71.4 / 70.0 - 1) * 100, 3)], 'punkt bez liczby pominięty')
+        self.assertEqual([R['ust10_day'], R['ust10'], R['ust10_chg']], ['2026-12-08', 4.15, 0.05]); self.assertEqual([R['fg_day'], R['fg']], ['2026-12-08', 31])
+        self.assertEqual(len(','.join(A.fmt(x) for x in row)), len(','.join(A.fmt(x) for x in row))); self.assertLess(len(','.join(A.fmt(x) for x in row)), 300, 'mały wiersz')
+
+    def test_brak_czesci_to_puste_pola_nigdy_zero(self):
+        A = self.A; d = datetime.date(2026, 12, 9); n = datetime.datetime(2026, 12, 9, 1, 20, tzinfo=datetime.timezone.utc)
+        cyk, meta, sur, fg, ust = self._pliki()
+        R = dict(zip(A.GD_COLS, A.gd_row(d, n, None, meta, None, None, []))); self.assertEqual(R['cyc_phase'], None); self.assertEqual(R['gold'], None); self.assertEqual(R['st_total'], 4)
+        self.assertEqual([A.fmt(R[k]) for k in ('cyc_phase', 'gold', 'fg')], ['', '', ''])
+        bad = dict(cyk); bad['runs'] = [['Q', 'x', 'y', 1]]
+        self.assertEqual(dict(zip(A.GD_COLS, A.gd_row(d, n, bad, meta, sur, fg, ust)))['cyc_phase'], None, 'zły odcinek = brak fazy')
+        with self.assertRaises(RuntimeError):
+            A.gd_row(d, n, None, None, None, None, [])
+        with self.assertRaises(RuntimeError):
+            A.gd_row(d, n, 'x', [], 5, 'y', [])
+
+    def test_idempotencja_i_limit_400_dni(self):
+        import tempfile
+        A = self.A; F = A.FILES['global-dzien']; self.assertEqual(F['key'], ['date']); self.assertEqual(F['cap'], 400); self.assertTrue(F['src'].startswith('Obliczenia własne CapitalFlowAI'))
+        self.assertTrue(all(c.isascii() and c == c.lower() for c in F['cols'])); self.assertIn('global-dzien.csv', A.__doc__)
+        self.assertIn("'global-dzien': src_global_dzien", open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'narzedzia', 'archiwum.py'), encoding='utf-8').read().split('def main():')[1])
+        pliki = self._pliki(); odp = {'cykl': pliki[0], 'meta': pliki[1], 'surowce': pliki[2], 'nastroj': pliki[3]}
+        with tempfile.TemporaryDirectory() as tmp:
+            seed = ['date,ust10y,bund10y,spread', '2026-12-05,4.1,2.0,2.1', '2026-12-08,4.15,2.1,2.05']
+            open(os.path.join(tmp, 'rentownosci.csv'), 'w').write('\n'.join(seed) + '\n')
+            urls = []
+
+            def gj(url, timeout=60):
+                urls.append(url); return odp[url.split('/data/')[1].split('.json')[0]]
+
+            def dzien(i):
+                d = datetime.date(2025, 1, 1) + datetime.timedelta(days=i)
+                with mock.patch.object(A.zd, 'get_json', gj):
+                    return A.src_global_dzien(d, datetime.datetime(d.year, d.month, d.day, 1, 20, tzinfo=datetime.timezone.utc), tmp)
+            path = os.path.join(tmp, F['file']); old = {}
+            for i in range(430):   # 430 dni, każdy raz; potem ten sam dzień drugi raz
+                m, a, r = A.merge(old, dzien(i), F['cols'], F['key'])
+                if len(m) > F['cap']:
+                    m = {k: m[k] for k in sorted(m)[-F['cap']:]}
+                old = m
+            self.assertEqual(len(old), 400); self.assertEqual(min(old)[0], '2025-01-31'); self.assertEqual(max(old)[0], '2026-03-06')
+            m2, a2, r2 = A.merge(old, dzien(429), F['cols'], F['key']); self.assertEqual((a2, r2, len(m2)), (0, 0, 400), 'podwójny przebieg tego samego dnia: bez zmian')
+            odp['surowce'] = {'ceny': {'gold': {'d': [['2026-12-07', 1.0], ['2026-12-08', 2.0]]}}}
+            m3, a3, r3 = A.merge(old, dzien(429), F['cols'], F['key']); self.assertEqual((a3, r3, len(m3)), (0, 1, 400), 'poprawione dane tego samego dnia = jedna rewizja')
+            idx = A.run({'global-dzien': lambda: dzien(500)}, arch=tmp); self.assertEqual(idx['errors'], [])
+            self.assertEqual(idx['files']['global-dzien']['rows'], 1)
+            A.run({'global-dzien': lambda: dzien(501)}, arch=tmp); A.run({'global-dzien': lambda: dzien(501)}, arch=tmp)
+            self.assertEqual(len(open(path, encoding='utf-8').read().strip().split('\n')), 3, 'nagłówek + 2 dni (dwa przebiegi dnia 501 = jeden wiersz)')
+            self.assertTrue(all(u.startswith(A.SITE + '/data/') for u in urls))
+            # ograniczenie w run(): plik z 405 dniami → po przebiegu 400
+            rows = [[(datetime.date(2024, 1, 1) + datetime.timedelta(days=i)).isoformat()] + [''] * (len(F['cols']) - 1) for i in range(405)]
+            write = A.write_csv(path, F['cols'], {tuple([r[0]]): r for r in rows})
+            A.run({'global-dzien': lambda: dzien(502)}, arch=tmp)
+            self.assertEqual(len(open(path, encoding='utf-8').read().strip().split('\n')) - 1, 400)
+
+    def test_awaria_strony_to_blad_zrodla(self):
+        A = self.A
+        with mock.patch.object(A.zd, 'get_json', side_effect=RuntimeError('brak sieci')):
+            with self.assertRaises(RuntimeError):
+                A.src_global_dzien(datetime.date(2026, 12, 9), datetime.datetime(2026, 12, 9, tzinfo=datetime.timezone.utc), '/nie/ma')
