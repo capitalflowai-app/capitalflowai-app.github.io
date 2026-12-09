@@ -20507,7 +20507,7 @@ class ZegarV145(unittest.TestCase):
         for frag in ('needs: [zbuduj, opublikuj]', 'if: always()', 'actions: write', 'GH_TOKEN: ${{ github.token }}',
                      'python3 narzedzia/zegar.py zbudz || echo'):
             self.assertIn(frag, j, frag)
-        for frag in ('workflow_dispatch:', 'group: zegar', 'cancel-in-progress: true', 'timeout-minutes: 55', 'actions: write',
+        for frag in ('workflow_dispatch:', 'group: zegar', 'cancel-in-progress: true', 'timeout-minutes: 40', 'actions: write',
                      'python3 narzedzia/zegar.py prowadz', 'ZEGAR_OFF: ${{ vars.ZEGAR_OFF }}'):
             self.assertIn(frag, z, frag)
         self.assertNotIn('secrets.', z, 'zegar bez sekretów — tylko token przebiegu')
