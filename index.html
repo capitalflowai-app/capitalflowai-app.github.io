@@ -697,6 +697,14 @@ td .cell .logo-img{width:34px;height:34px}
 #g-mxa .mxa-t td>*{grid-column:2}#g-mxa .mxa-t td::before{grid-column:1}
 #g-mxa .mxa-t td::before{content:attr(data-l);text-align:left;color:var(--mut);font-size:12px;font-weight:400}
 #g-mxa .mxa-t td:first-child{display:block;text-align:left;font-size:15px}#g-mxa .mxa-t td:first-child::before{content:none}}
+/* v532: Zgodność rynków (GLOBAL) — lista par z chipem werdyktu (ikona + napis; zielony / pomarańczowy / żółty / szary jak statusy), zawijanie bez przewijania w bok */
+#g-zgz{padding:16px 20px;min-width:0}#g-zgz h2{margin:0 0 4px;font-size:18px}#g-zgz .zgz-sub{margin:4px 0 10px;color:var(--mut);font-size:13px;line-height:1.45}
+#g-zgz .zgz-l{list-style:none;margin:0;padding:0}#g-zgz .zgz-i{padding:10px 0;border-bottom:1px solid var(--line);min-width:0}#g-zgz .zgz-i:last-child{border-bottom:0}
+#g-zgz .zgz-h{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px}#g-zgz .zgz-n{font-weight:600;color:var(--tx);font-size:15px;min-width:0;overflow-wrap:anywhere}
+#g-zgz .zgz-c{display:inline-block;padding:2px 10px;border:1px solid currentColor;border-radius:999px;font-size:12px;font-weight:600;line-height:1.5;white-space:nowrap}
+#g-zgz .zgz-P{color:var(--gr-tx)}#g-zgz .zgz-K{color:var(--or)}#g-zgz .zgz-M{color:var(--yl-tx)}#g-zgz .zgz-Z{color:var(--mut)}
+#g-zgz .zgz-v{margin-top:4px;font-size:14px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}#g-zgz .zgz-x,#g-zgz .zgz-d{margin-top:2px;color:var(--mut);font-size:13px;line-height:1.4;overflow-wrap:anywhere}
+@media (max-width:620px){#g-zgz{padding:14px 16px}}
 #g-kpis .dlt.zero{color:var(--yl-tx)}   /* v321 (decyzja właściciela 10.10): bez zmian — żółty (dawniej kolor tekstu) */
 #g-kpis .k-val small.k-un{font-size:11px;font-weight:500;color:var(--mut);white-space:nowrap}   /* v321: jednostka kafla surowca (USD za uncję / za baryłkę) */
 #g-kpis .k-foot .ksrc.k-qr,#g-kpis .dlt.na.k-why{color:var(--yl-tx)}   /* v321: cena bez potwierdzenia — uwaga jak w Pulsie surowców (su-qr) */
@@ -3093,7 +3101,7 @@ window.addEventListener('load',function(){setTimeout(function(){tr(function(){S.
       <div class="detail" id="g-detail" aria-live="polite"></div>
     </section>
     <section class="panel sg-pair" id="g-sg" hidden></section><!-- v321: telefon (≤ 900 px) — „Pokrycie danych GLOBAL” i „Strach i chciwość GLOBAL” zaraz pod mapą; szerzej — w lewej kolumnie -->
-    <section class="panel kmi" id="g-kmi" hidden></section><section class="panel pd" id="g-zm" data-i18n-aria="zm.t" hidden></section><section class="panel pd mxa" id="g-mxa" data-i18n-aria="mxa.t" hidden></section><!-- v531: Macierz klas aktywów — pod „Co się zmieniło” --><!-- v529: Co się zmieniło — tylko zmiany ponad jawne progi --><!-- v414: mały kalendarz makro pod parą wskaźników (do 1240 px; od 1241 px — w prawej kolumnie #g-rail) -->
+    <section class="panel kmi" id="g-kmi" hidden></section><section class="panel pd" id="g-zm" data-i18n-aria="zm.t" hidden></section><section class="panel pd mxa" id="g-mxa" data-i18n-aria="mxa.t" hidden></section><section class="panel pd zgz" id="g-zgz" data-i18n-aria="zgz.t" hidden></section><!-- v532: Zgodność rynków — pod macierzą --><!-- v531: Macierz klas aktywów — pod „Co się zmieniło” --><!-- v529: Co się zmieniło — tylko zmiany ponad jawne progi --><!-- v414: mały kalendarz makro pod parą wskaźników (do 1240 px; od 1241 px — w prawej kolumnie #g-rail) -->
     <div class="zw-bar" data-zw="global"><button type="button" class="zw-fb" id="zw-fb-global" aria-expanded="false" aria-controls="zw-rest-global" data-i18n="wk.view"></button><span class="zw-rest" id="zw-rest-global" hidden><span class="zw-hint" data-i18n="zw.hint"></span><span class="wk-hint" data-i18n="wk.hint"></span><span class="wk-sel" role="group" data-i18n-aria="wk.view"><span class="wk-lab" data-i18n="wk.view"></span><span class="wk-seg"><button type="button" class="wk-v" data-wk-v="karty" aria-pressed="true" data-i18n="wk.cards"></button><button type="button" class="wk-v" data-wk-v="wykresy" aria-pressed="false" data-i18n="wk.charts"></button></span></span><span class="zw-bs"><button type="button" class="zw-a" data-zw-all="1" data-i18n="zw.all"></button><button type="button" class="zw-a" data-zw-all="0" data-i18n="zw.none"></button></span></span></div><!-- v154: sekcje do wyboru -->
     <div class="wk-dash" id="wk-global" hidden></div><!-- v157: widok „Wykresy” — kafle z wykresami -->
     <section class="panel pcard" id="g-prob" hidden></section>
@@ -4118,6 +4126,8 @@ const EXTRA333={"pl":{"zm.t":"Co się zmieniło","zm.none":"Bez istotnych zmian.
 for(const l in EXTRA333)if(I18N[l])Object.assign(I18N[l],EXTRA333[l]);
 const EXTRA334={"pl":{"mxa.t":"Macierz klas aktywów","mxa.sub":"Zmiana za wybrany okres: {p}. Przepływy rzeczywiste są osobno od zmiany ceny.","mxa.c.cls":"Klasa","mxa.c.chg":"Zmiana","mxa.c.rk":"Siła względna","mxa.c.vol":"Zmienność","mxa.c.fl":"Przepływy rzeczywiste","mxa.c.age":"Dane","mxa.r.eqw":"Akcje świata","mxa.r.equs":"Akcje USA","mxa.r.eqeu":"Akcje Europa","mxa.r.eqem":"Akcje rynków wschodzących","mxa.r.us10":"Rentowność 10L USA","mxa.r.dxy":"Dolar","mxa.r.gold":"Złoto","mxa.r.brent":"Ropa Brent","mxa.r.btc":"Bitcoin","mxa.r.eth":"Ethereum","mxa.rank":"{n}. z {m}","mxa.age":"{n} dn. temu","mxa.age0":"dziś","mxa.perday":"dziennie","mxa.stale":"nieaktualne","mxa.fl.etf":"fundusze ETF · {p}","mxa.fl.dom":"fundusze akcji USA · tydzień do {d}","mxa.fl.bd":"fundusze obligacji USA · tydzień do {d}","mxa.ft":"Zmiana ceny i przepływy to osobne liczby. Zmienność opisuje dotychczasowe zachowanie, nie prognozę. Rentowność poza rankingiem (inna jednostka). To nie jest porada inwestycyjna."},"en":{"mxa.t":"Asset class matrix","mxa.sub":"Change over the selected period: {p}. Actual flows are shown separately from price change.","mxa.c.cls":"Class","mxa.c.chg":"Change","mxa.c.rk":"Relative strength","mxa.c.vol":"Volatility","mxa.c.fl":"Actual flows","mxa.c.age":"Data","mxa.r.eqw":"World equities","mxa.r.equs":"US equities","mxa.r.eqeu":"European equities","mxa.r.eqem":"Emerging-market equities","mxa.r.us10":"US 10-year yield","mxa.r.dxy":"Dollar","mxa.r.gold":"Gold","mxa.r.brent":"Brent crude","mxa.r.btc":"Bitcoin","mxa.r.eth":"Ethereum","mxa.rank":"#{n} of {m}","mxa.age":"{n}d ago","mxa.age0":"today","mxa.perday":"daily","mxa.stale":"stale","mxa.fl.etf":"ETFs · {p}","mxa.fl.dom":"US equity funds · week to {d}","mxa.fl.bd":"US bond funds · week to {d}","mxa.ft":"Price change and flows are separate figures. Volatility describes past behaviour, not a forecast. The yield is outside the ranking (different unit). Not investment advice."}};
 for(const l in EXTRA334)if(I18N[l])Object.assign(I18N[l],EXTRA334[l]);
+const EXTRA335={"pl":{"zgz.t":"Zgodność rynków","zgz.sub":"Czy ruchy rynków w ostatnim miesiącu zgadzają się ze zwykłymi zależnościami. Opis tego, co było — nie prognoza i nie porada inwestycyjna.","zgz.v.P":"POTWIERDZENIE","zgz.v.K":"KONFLIKT","zgz.v.M":"MIESZANE","zgz.v.Z":"ZA MAŁO DANYCH","zgz.s.M":"Jeden z ruchów jest mały albo niewyraźny — brak jasnego obrazu.","zgz.z":"Za mało danych: {r}.","zgz.asof":"stan na {d}","zgz.w.brak":"brak danych","zgz.w.stare":"dane nieaktualne","zgz.w.historia":"za krótka historia","zgz.w.koniec":"dane z różnych dni","zgz.k.dxy":"Dolar","zgz.k.spy":"Akcje USA","zgz.k.us10":"Rentowność 10L USA","zgz.k.liq":"Płynność USA","zgz.k.btc":"Bitcoin","zgz.k.etf":"Napływy do ETF","zgz.k.gold":"Złoto","zgz.n.dolar-akcje":"Dolar a akcje","zgz.n.rent-akcje":"Rentowności a akcje","zgz.n.plyn-krypto":"Płynność a bitcoin","zgz.n.etf-btc":"Napływy ETF a cena bitcoina","zgz.n.zloto-dolar":"Złoto a dolar","zgz.s.dolar-akcje.P":"Dolar i akcje poszły w przeciwne strony — jak zwykle.","zgz.s.dolar-akcje.K":"Dolar i akcje poszły w tę samą stronę — wbrew zwykłej zależności.","zgz.s.rent-akcje.P":"Rentowność i akcje poszły w przeciwne strony — jak zwykle.","zgz.s.rent-akcje.K":"Rentowność i akcje poszły w tę samą stronę — wbrew zwykłej zależności.","zgz.s.plyn-krypto.P":"Płynność i bitcoin poszły w tę samą stronę — jak zwykle.","zgz.s.plyn-krypto.K":"Płynność i bitcoin poszły w przeciwne strony — wbrew zwykłej zależności.","zgz.s.etf-btc.P":"Napływy do ETF i cena bitcoina poszły w tę samą stronę — jak zwykle.","zgz.s.etf-btc.K":"Napływy do ETF i cena bitcoina poszły w przeciwne strony — wbrew zwykłej zależności.","zgz.s.zloto-dolar.P":"Złoto i dolar poszły w przeciwne strony — jak zwykle.","zgz.s.zloto-dolar.K":"Złoto i dolar poszły w tę samą stronę — wbrew zwykłej zależności."},"en":{"zgz.t":"Market agreement","zgz.sub":"Whether market moves over the last month agree with the usual relationships. A description of what happened — not a forecast and not investment advice.","zgz.v.P":"CONFIRMATION","zgz.v.K":"CONFLICT","zgz.v.M":"MIXED","zgz.v.Z":"TOO LITTLE DATA","zgz.s.M":"One of the moves is small or unclear — no clear picture.","zgz.z":"Too little data: {r}.","zgz.asof":"as of {d}","zgz.w.brak":"no data","zgz.w.stare":"data not up to date","zgz.w.historia":"history too short","zgz.w.koniec":"data from different days","zgz.k.dxy":"Dollar","zgz.k.spy":"US equities","zgz.k.us10":"US 10-year yield","zgz.k.liq":"US liquidity","zgz.k.btc":"Bitcoin","zgz.k.etf":"ETF inflows","zgz.k.gold":"Gold","zgz.n.dolar-akcje":"Dollar vs equities","zgz.n.rent-akcje":"Yields vs equities","zgz.n.plyn-krypto":"Liquidity vs bitcoin","zgz.n.etf-btc":"ETF flows vs bitcoin price","zgz.n.zloto-dolar":"Gold vs dollar","zgz.s.dolar-akcje.P":"Dollar and equities moved in opposite directions, as usual.","zgz.s.dolar-akcje.K":"Dollar and equities moved in the same direction, against the usual relationship.","zgz.s.rent-akcje.P":"Yield and equities moved in opposite directions, as usual.","zgz.s.rent-akcje.K":"Yield and equities moved in the same direction, against the usual relationship.","zgz.s.plyn-krypto.P":"Liquidity and bitcoin moved in the same direction, as usual.","zgz.s.plyn-krypto.K":"Liquidity and bitcoin moved in opposite directions, against the usual relationship.","zgz.s.etf-btc.P":"ETF inflows and the bitcoin price moved in the same direction, as usual.","zgz.s.etf-btc.K":"ETF inflows and the bitcoin price moved in opposite directions, against the usual relationship.","zgz.s.zloto-dolar.P":"Gold and the dollar moved in opposite directions, as usual.","zgz.s.zloto-dolar.K":"Gold and the dollar moved in the same direction, against the usual relationship."}};
+for(const l in EXTRA335)if(I18N[l])Object.assign(I18N[l],EXTRA335[l]);
 
 /* v151: ze słowników usunięto klucze, których kod strony nie czyta (150 kluczy: dawne podpisy źródeł i teksty bez użycia); lista i strażnik: testy v151 w test_widoki.cjs */
 /* v152: ze słowników usunięto wpisy zasłonięte (tekst, który później nakładany słownik zastępuje w tym samym języku — widz go nigdy nie widział); kolejność nakładania = kolejność linii for(…); strażnik: testy v152 w test_widoki.cjs */
@@ -8119,11 +8129,102 @@ function mxaInputs(per){
   return I;
 }
 function mxaRender(){
+  if(typeof zgzRender==='function')zgzRender();   /* v532: zgodność rynków przelicza się razem z macierzą */
   const el=$('#g-mxa');if(!el)return;
   let P=null,per='1D';
   try{per=typeof gst==='object'&&gst&&MXA_K[gst.period]?gst.period:'1D';const I=mxaInputs(per);P=I?mxaBuild(I,per,typeof GLIVE==='object'&&GLIVE?GLIVE.meta:null,Date.now()):null;}catch(e){P=null;}
   if(!P||!P.items.length){el.hidden=true;el.innerHTML='';return;}
   el.innerHTML=mxaHtml(P,per);el.hidden=false;
+}
+/* v532: Zgodność rynków (GLOBAL, pod macierzą klas aktywów) — metoda M2 z robocze/armia/master/METODY_P2.md; implementacja wzorcowa i test wsteczny: ws53/v532-zgodnosc/backtest.py (test strony porównuje werdykty).
+   Para = dwie nogi, każda: zmiana za MIESIĄC KALENDARZOWY (ta sama reguła dnia co gFxBack: wrzesień 31 → 30 itd.), pokazana z zaokrągleniem; punkt odniesienia najpóźniej 5 dni przed początkiem okna, dane nie starsze niż PD_MAXAGE dni
+   (płynność USA: dzień obserwacji tygodniowej, 10 dni), końce okien obu nóg nie dalej niż 3 dni od siebie, napływy ETF: min. 15 sesji w oknie. Stan nogi: wyraźny ruch (|x| ≥ 1,25 θ), brak ruchu (< 0,75 θ), pomiędzy = niewyraźny.
+   θ = mediana |zmiany za miesiąc| z historii (ZGZ_TH). Werdykt: obie nogi wyraźne → POTWIERDZENIE (zgodnie z oczekiwanym kierunkiem pary) albo KONFLIKT; któraś niewyraźna albo bez ruchu → MIESZANE; brak świeżych albo zbyt krótkich danych → ZA MAŁO DANYCH.
+   Szare pasmo ±25 % wokół θ i okno miesięczne zamiast tygodnia usuwają migotanie dzień do dnia (bez pamięci stanu — strona nie ma dziennej historii dolara). Opis tego, co było — nie prognoza i nie porada. */
+const ZGZ_TH={spy:2.9,dxy:1.2,gold:5,us10:.12,btc:8,liq:1.5,etf:2200},ZGZ_DP={spy:1,dxy:1,gold:1,us10:2,btc:1,liq:1,etf:0},ZGZ_MAXAGE=4,ZGZ_LIQAGE=10,ZGZ_GAP=5,ZGZ_END=3,ZGZ_MINFL=15,
+  ZGZ_PAIRS=[['dolar-akcje','dxy','spy',-1],['rent-akcje','us10','spy',-1],['plyn-krypto','liq','btc',1],['etf-btc','etf','btc',1],['zloto-dolar','gold','dxy',-1]],
+  ZGZ_SID={dxy:'rynki',us10:'rynki',gold:'su_zloto',etf:'etf'},ZGZ_ICO={P:'✓',K:'✕',M:'≈',Z:'–'};
+const zgzDays=(a,b)=>Math.round((Date.parse(a+'T00:00:00Z')-Date.parse(b+'T00:00:00Z'))/864e5);
+function zgzR(x,dp){const f=Math.pow(10,dp),a=Math.floor(Math.abs(x)*f+.5+1e-9)/f;return x<0&&a>0?-a:a;}
+/* noga: rows = [[dzień, wartość]] rosnąco; td = dzień obliczenia; obs = dzień obserwacji składnika tygodniowego (płynność) */
+function zgzLeg(kind,rows,td,obs){
+  const R=rows.filter(r=>r[0]<=td);if(!R.length)return {why:'brak'};
+  const last=R[R.length-1],ed=kind==='liq'&&typeof obs==='function'?obs(last[0]):last[0],age=zgzDays(td,ed);
+  if(age<0||age>(kind==='liq'?ZGZ_LIQAGE:ZGZ_MAXAGE))return {why:'stare',end:ed};
+  const rd=gFxBack(last[0],'1M');let ref=null;
+  for(let i=R.length-1;i>=0;i--)if(R[i][0]<=rd){ref=R[i];break;}
+  if(!ref||zgzDays(rd,ref[0])>ZGZ_GAP)return {why:'historia',end:ed};
+  const x=kind==='us10'?last[1]-ref[1]:ref[1]>0?(last[1]/ref[1]-1)*100:null;
+  if(x===null||!isFinite(x))return {why:'historia',end:ed};
+  return {x:zgzR(x,ZGZ_DP[kind]),end:ed,ref:ref[0]};
+}
+function zgzFlow(rows,td){   /* suma dziennych napływów w oknie miesiąca kalendarzowego */
+  const R=rows.filter(r=>r[0]<=td);if(!R.length)return {why:'brak'};
+  const e=R[R.length-1][0],age=zgzDays(td,e);if(age<0||age>ZGZ_MAXAGE)return {why:'stare',end:e};
+  const rd=gFxBack(e,'1M'),w=R.filter(r=>r[0]>rd&&r[0]<=e);
+  if(w.length<ZGZ_MINFL||rows[0][0]>rd)return {why:'historia',end:e};
+  return {x:zgzR(w.reduce((a,r)=>a+r[1],0),0),end:e,ref:rd};
+}
+function zgzState(x,kind){const th=ZGZ_TH[kind],a=Math.abs(x);return a>=th*1.25-1e-9?(x>0?1:-1):a<th*.75-1e-9?0:9;}
+function zgzVerdict(la,lb,ka,kb,rel){
+  if(la.x===undefined||lb.x===undefined)return ['Z',la.why||lb.why||'brak'];
+  if(Math.abs(zgzDays(la.end,lb.end))>ZGZ_END)return ['Z','koniec'];
+  const sa=zgzState(la.x,ka),sb=zgzState(lb.x,kb);
+  if(sa===0||sa===9||sb===0||sb===9)return ['M',''];
+  return [sa*sb===rel?'P':'K',''];
+}
+/* S = {spy, dxy, us10, gold, btc, liq, etf: [[dzień, wartość]], obs: dzień→dzień obserwacji płynności}; bad(rodzaj) = status danych STALE / UNAVAILABLE / INVALID */
+function zgzPair(p,S,td,bad){
+  const ka=p[1],kb=p[2],rel=p[3],B=typeof bad==='function'?bad:()=>false,
+    la=B(ka)?{why:'stare'}:ka==='etf'?zgzFlow(S.etf||[],td):zgzLeg(ka,S[ka]||[],td,S.obs),
+    lb=B(kb)?{why:'stare'}:(ka==='etf'||ka==='liq')&&la.x!==undefined&&!(S.apx&&kb==='btc')?zgzLeg(kb,S[kb]||[],la.end,S.obs):zgzLeg(kb,S[kb]||[],td,S.obs),   /* apx = bitcoin tylko z zestawienia rynku (dwa punkty): bez obcinania do końca nogi A */
+    r=S.apx&&kb==='btc'&&ka==='liq'?['L','']:zgzVerdict(la,lb,ka,kb,rel);   /* płynność kończy się dniem obserwacji, a bitcoin jest tylko z zestawienia: para ukryta do czasu dziennych cen bitcoina w pliku ładowanym przez GLOBAL */
+  return [r[0],r[1],la,lb];
+}
+/* zwraca {items:[{id,ka,kb,v,why,la,lb}], n (ile par z werdyktem), td}; M = meta.json; now = ms */
+function zgzBuild(S,M,now){
+  const St=M&&typeof M==='object'&&M.statusy&&typeof M.statusy==='object'?M.statusy:{},td=new Date(now).toISOString().slice(0,10),
+    bad=k=>{const q=ZGZ_SID[k]&&St[ZGZ_SID[k]]&&typeof St[ZGZ_SID[k]]==='object'?St[ZGZ_SID[k]].s:'';return PD_BAD.includes(q);},
+    items=ZGZ_PAIRS.map(p=>{const r=zgzPair(p,S||{},td,bad);return {id:p[0],ka:p[1],kb:p[2],v:r[0],why:r[1],la:r[2],lb:r[3]};}).filter(i=>i.v!=='L');   /* L = czeka na dzienne ceny bitcoina: wiersz ukryty, nie „ładowanie…” na stałe */
+  return {items,n:items.filter(i=>i.v!=='Z').length,td};
+}
+function zgzVal(k,x){return k==='us10'?pdSg(x,2)+' '+t('u.pp'):k==='etf'?(x>0?'+':x<0?'−':'')+pdMln(Math.abs(x)):fPct(x,1);}
+function zgzHtml(P){
+  const rows=P.items.map(it=>{
+    const part=(k,l)=>l&&l.x!==undefined?t('zgz.k.'+k)+' '+zgzVal(k,l.x):'',vals=[part(it.ka,it.la),part(it.kb,it.lb)].filter(Boolean).join(' · '),
+      ends=[it.la,it.lb].map(l=>l&&l.end).filter(Boolean).sort(),
+      tx=it.v==='Z'?t('zgz.z',{r:t('zgz.w.'+it.why)}):it.v==='M'?t('zgz.s.M'):t('zgz.s.'+it.id+'.'+it.v);
+    return `<li class="zgz-i"><div class="zgz-h"><span class="zgz-n">${t('zgz.n.'+it.id)}</span><span class="zgz-c zgz-${it.v}">${ZGZ_ICO[it.v]} ${t('zgz.v.'+it.v)}</span></div>`
+      +(vals?`<div class="zgz-v">${escH(vals)} (${t('g.p.1M')})</div>`:'')+`<div class="zgz-x">${escH(tx)}</div>`
+      +(ends.length?`<div class="zgz-d">${t('zgz.asof',{d:escH(typeof fgShort==='function'?fgShort(ends[0]):ends[0])})}</div>`:'')+'</li>';
+  }).join('');
+  return `<h2>${t('zgz.t')}</h2><p class="zgz-sub">${t('zgz.sub')}</p><ul class="zgz-l">${rows}</ul>`;
+}
+/* dane wejściowe z tego, co strona już ma (bez nowych pobrań): ceny funduszy (SPY), rentowność, złoto (seria cen surowców), dolar (kursy: teraz i sprzed miesiąca), bitcoin (ceny dobowe albo zestawienie rynku),
+   płynność USA (archiwum własne), dzienne napływy ETF na bitcoina */
+function zgzInputs(){
+  const S={obs:null},num=v=>typeof v==='number'&&isFinite(v),ok=d=>typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d);
+  try{const Q=GLIVE.ceny&&GLIVE.ceny.q;if(Q&&Q.SPY&&Array.isArray(Q.SPY.d)){const R=mxaRows(Q.SPY.d);if(R.length)S.spy=R;}}catch(e){}
+  try{const U=mxaRows(GLIVE.ust,true);if(U.length)S.us10=U;}catch(e){}
+  try{const s=suSer('ceny',suEff('gold')),V=s?suVal(suRows(s.d,SU_D)):[];if(V.length)S.gold=V;}catch(e){}
+  try{const F=GLIVE.fx,x=typeof gDxy==='function'?gDxy('1M'):null;if(F&&F.now&&F['1M']&&x&&num(x[1])&&ok(F.now.date)&&ok(F['1M'].date))S.dxy=[[F['1M'].date,100],[F.now.date,100*(1+x[1]/100)]];}catch(e){}
+  try{
+    const KQ=typeof KC!=='undefined'&&KC.data&&KC.data.q?KC.data.q:null,R=KQ&&KQ.BTC&&Array.isArray(KQ.BTC.d)?mxaRows(KQ.BTC.d):[];
+    if(R.length)S.btc=R;
+    else{const KD=typeof krData==='function'?krData():null,MK=KD&&KD.mk&&Array.isArray(KD.mk.rows)&&Array.isArray(KD.mk.cols)?KD.mk:null,ci=MK?MK.cols.indexOf('p30d'):-1,row=MK?MK.rows.find(r=>Array.isArray(r)&&r[0]==='BTC'):null,d=MK?pdDay(MK.asof):'';
+      if(row&&ci>0&&num(row[ci])&&d){S.btc=[[gFxBack(d,'1M'),100],[d,100*(1+row[ci]/100)]];S.apx=true;}}   /* do czasu wczytania cen dobowych (zakładka CRYPTO): zmiana 30 dób z zestawienia rynku — bez dodatkowego pobrania */
+  }catch(e){}
+  try{const L=arcSer('plyn.net');if(L.length){S.liq=L;S.obs=d=>arcObs('plyn.walcl',d);}}catch(e){}
+  try{const a=typeof ETF!=='undefined'&&ETF.data&&ETF.data.assets?ETF.data.assets.btc:null;
+    if(a&&Array.isArray(a.day)){const R=a.day.filter(r=>Array.isArray(r)&&num(r[0])&&num(r[1])).map(r=>[new Date(r[0]*1000).toISOString().slice(0,10),r[1]]);if(R.length)S.etf=R;}}catch(e){}
+  return S;
+}
+function zgzRender(){
+  const el=$('#g-zgz');if(!el)return;
+  let B=null;
+  try{B=zgzBuild(zgzInputs(),typeof GLIVE==='object'&&GLIVE?GLIVE.meta:null,Date.now());}catch(e){B=null;}
+  if(!B||B.items.every(i=>i.v==='Z'&&i.why==='brak')){el.hidden=true;el.innerHTML='';return;}
+  el.innerHTML=zgzHtml(B);el.hidden=false;
 }
 function gRenderKpi(){
   const wrap=$('#g-kpis');if(!wrap||!GKPI)return;
@@ -9842,6 +9943,7 @@ function renderEtf(){
   if(typeof cBal==='function')cBal();   /* v57: bilans krypto także bez danych ETF (stablecoiny, giełdy, CME) */
   const D=ETF.data;if(!D)return;
   try{document.dispatchEvent(new Event('cfai-etf'));}catch(e){}
+  if(typeof zgzRender==='function')zgzRender();   /* v532: nowe przepływy ETF → zgodność */
   if(typeof pdRender==='function')pdRender();   /* v528: nowe dane ETF → przegląd dnia */
   const T=etfTotals(D);
   const g=$('#g-etf'),c=$('#c-etf');
@@ -19658,7 +19760,7 @@ function renderArc(){const g=$('#g-archiwum'),c=$('#c-archiwum');if(!g||!c)retur
   const W=Object.keys(S).filter(x=>x.startsWith('wh.')&&arcSer(x).length).sort((a,b)=>{const la=arcSer(a),lb=arcSer(b);return lb[lb.length-1][1]-la[la.length-1][1];});
   if(W.length)k+=`<h3 class="mtxt"><b>${t('arc.k.wh')}</b></h3><div class="arc-grid">${W.map(x=>{const n=x.slice(3);return arcBlock(x,ex(n)+escH(n),[{sid:x,cls:'l1',name:n}],'USD',true);}).join('')}</div>`+arcWhLista(W,(()=>{try{return WH.data?WH.data.gieldy:null;}catch(e){return null;}})(),x=>arcWin(arcSer(x),ARC.per));   /* v230: nowa lista portfeli — nota; v233: w oknie wykresu */
   c.innerHTML=k?arcHead('arc.t.c')+k+`<p class="pfoot">${t('arc.foot')}</p>`:'';c.hidden=!k;}
-function arcApply(j){const ok=arcOk(j);if(!ok&&ARC.data)return;ARC.data=ok?j:null;renderArc();}   /* chwilowy błąd pobrania nie zasłania wczytanych danych */
+function arcApply(j){const ok=arcOk(j);if(!ok&&ARC.data)return;ARC.data=ok?j:null;renderArc();if(typeof zgzRender==='function')zgzRender();}   /* v532: nowe archiwum (płynność) → zgodność */   /* chwilowy błąd pobrania nie zasłania wczytanych danych */
 function arcLoad(){if(location.protocol==='file:')return;fetch('archiwum/seria.json?t='+Math.floor(Date.now()/60000),{cache:'no-store',priority:srvJSON.lo?'low':'auto',signal:(typeof AbortSignal!=='undefined'&&AbortSignal.timeout)?AbortSignal.timeout(20000):undefined}).then(r=>r.ok?r.json():null).catch(()=>null).then(arcApply);}
 function arcAuto(){if(ARC.timer)return;ARC.timer=setInterval(()=>{if(!document.hidden)arcLoad();},60*60*1000);}   /* plik zmienia się raz na dobę — co godzinę wystarczy */
 document.addEventListener('click',e=>{const b=e.target.closest('button[data-arc-per]');if(!b)return;const p=+b.dataset.arcPer;if(!ARC.ok.includes(p)||p===ARC.per)return;ARC.per=p;try{localStorage.setItem('cfai.arc.per',String(p));}catch(_){}renderArc();const f=document.querySelector('button[data-arc-per][aria-pressed="true"]');if(f)f.focus();});
