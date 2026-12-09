@@ -542,6 +542,7 @@ def src_fw_dziennik():
 GD_COLS = FILES['global-dzien']['cols']
 GD_LIT = {'LIVE': 'L', 'CURRENT': 'C', 'DELAYED': 'D', 'CACHED': 'H', 'STALE': 'S', 'UNAVAILABLE': 'U', 'INVALID': 'I'}
 GD_CAP = 400   # najwyżej tyle ostatnich dni w pliku (kolejne dni wypychają najstarsze)
+GD_FDIG = 4    # v538: liczby zmiennoprzecinkowe wiersza zaokrąglone do 4 miejsc (zmienność miała 18 cyfr)
 
 
 def _gd_num(x):
@@ -585,6 +586,7 @@ def gd_row(today, now, cykl, meta, surowce, nastroj, ust, ext=None):
     if ext is not None and len(ext) != len(GD_COLS) - len(row):   # v537: kolumny na końcu (M1/M2) z gd_ext
         raise ValueError('dziennik GLOBAL: zła liczba pól rozszerzenia')
     row = row + (list(ext) if ext is not None else [None] * (len(GD_COLS) - len(row)))
+    row = [round(x, GD_FDIG) if isinstance(x, float) else x for x in row]   # v538: ta sama precyzja wszystkich liczb zmiennoprzecinkowych w CSV
     if all(x is None for x in row[2:10]) and all(x is None for x in row[11:]):
         raise RuntimeError('dziennik GLOBAL: żadna część danych nie odpowiedziała')
     return row
@@ -788,7 +790,7 @@ def zgz_pair(p, S, td, bad=None, obs=None):
 def gd_ext(today, meta, surowce, arch=None, extra=None):
     """Kolumny GD_EXT (v537) z archiwum na dysku (rentownosci.csv, plynnosc.csv) oraz surowce.json i meta.json: wiersz macierzy M1 (rentowność, okno 1M), trzy nogi M2 (rentowność, płynność netto
     Fed, złoto: zmiana za miesiąc kalendarzowy i dzień końca) i werdykty pięciu par (P / K / M / Z:powód) — tylko gdy obie nogi pary są policzone. Tylko wiersze ≤ dzień zapisu. Brak danych = None.
-    extra: zapas na przyszłość — {rodzaj: [[dzień, wartość]]} dla nóg spoza archiwum (dolar 'dxy', akcje USA 'spy', bitcoin 'btc', przepływy ETF 'etf'); dziś nieużywany (żadnego nowego żądania), przez niego pary z tymi nogami dostałyby werdykt."""
+    extra: {rodzaj: [[dzień, wartość]]} dla nóg spoza archiwum (dolar 'dxy', akcje USA 'spy', bitcoin 'btc', przepływy ETF 'etf') — od v538 z gd_nogi (publiczne pliki własnej strony); brak nogi = pary z nią puste."""
     td = today.isoformat(); arch = arch or ARCH
     st = meta.get('statusy') if isinstance(meta, dict) and isinstance(meta.get('statusy'), dict) else {}
     S, obs = {}, None
@@ -833,6 +835,99 @@ def gd_ext(today, meta, surowce, arch=None, extra=None):
     return out
 
 
+GD_DXYW = (('EUR', .576), ('JPY', .136), ('GBP', .119), ('CAD', .091), ('SEK', .042), ('CHF', .036))
+GD_FX_MAXAGE = 36 * 3600   # s: JS rynkiSrv — plik kursów starszy niż 36 h strona odrzuca (pobiera wprost ze źródła; archiwum tego nie robi → noga dolara pusta)
+GD_KC_MAXAGE = 14          # dni: JS KC_MAX_AGE
+
+
+def _gd_iso(s):
+    import re
+    return isinstance(s, str) and re.fullmatch(r'\d{4}-\d{2}-\d{2}', s) is not None
+
+
+def _gd_ts(s):
+    """JS Date.parse dla znacznika ISO z pliku strony → sekundy UTC albo None."""
+    try:
+        d = datetime.datetime.fromisoformat(s)
+        return (d if d.tzinfo else d.replace(tzinfo=datetime.timezone.utc)).timestamp()
+    except (ValueError, TypeError, AttributeError):
+        return None
+
+
+def _gd_day_ts(s):
+    return datetime.datetime.fromisoformat(s).replace(tzinfo=datetime.timezone.utc).timestamp()
+
+
+def gd_dxy(rynki, now):
+    """JS zgzInputs (dolar): rynki.json → [[dzień kursu sprzed miesiąca, 100], [dzień ostatniego kursu, 100·(1+zmiana%/100)]] albo None. Zmiana = gDxy('1M'): koszyk 6 walut (wagi DXYW), logarytmy kursów
+    za 1 USD; plik ważny jak w JS rynkiSrv (wszystkie 6 odniesień z kursami, baza USD, nie starszy niż 36 h). Dolar nie ma dziennej historii — jak na stronie są to dwa punkty."""
+    import math
+    if not isinstance(rynki, dict) or not isinstance(rynki.get('fx'), dict):
+        return None
+    F = rynki['fx']; pat = rynki.get('part_at') if isinstance(rynki.get('part_at'), dict) else {}
+    for k in ('now', '1M', '1Q', '1R', '1D', '1T'):
+        x = F.get(k)
+        if not (isinstance(x, dict) and isinstance(x.get('rates'), dict) and x['rates'] and x.get('base') in (None, 'USD')):
+            return None
+    t = _gd_ts(pat.get('fx') or rynki.get('at') or '')
+    if t is None or not now.timestamp() - t < GD_FX_MAXAGE:
+        return None
+    nw, th = F['now']['rates'], F['1M']['rates']; lv = lp = 0.0
+    for c, w in GD_DXYW:
+        a, b = nw.get(c), th.get(c)
+        if not (isinstance(a, (int, float)) and isinstance(b, (int, float)) and not isinstance(a, bool) and not isinstance(b, bool) and a > 0 and b > 0):
+            return None
+        lv += w * math.log(a); lp += w * math.log(b)
+    x = (math.exp(lv - lp) - 1) * 100
+    if not math.isfinite(x) or not (_gd_iso(F['now'].get('date')) and _gd_iso(F['1M'].get('date'))):
+        return None
+    return [[F['1M']['date'], 100], [F['now']['date'], 100 * (1 + x / 100)]]
+
+
+def gd_nogi(now, rynki, ceny, krypto, etf):
+    """v538: nogi „Zgodności rynków” spoza archiwum — z TYCH SAMYCH publicznych plików strony, z których korzysta przeglądarka (zgzInputs): akcje USA = ceny.json q.SPY.d, dolar = rynki.json (gd_dxy),
+    bitcoin = ceny-krypto.json q.BTC.d (plik ważny jak kcOk: ≥ 1 para z zamknięciem nie starszym niż 14 dni), a gdy go brak — etf.json btc_px; przepływy ETF = etf.json assets.btc.day (dni z sekund UTC,
+    kolejność pliku jak na stronie). Zwraca {rodzaj: [[dzień, liczba]]} dla gd_ext(extra=); noga bez poprawnych danych jest pominięta (puste werdykty), nigdy zero. Bez żadnych kluczy i dostawców zewnętrznych."""
+    import math
+    out = {}
+    q = ceny.get('q') if isinstance(ceny, dict) and isinstance(ceny.get('q'), dict) else {}
+    s = q.get('SPY')
+    spy = gd_mxa_rows(s.get('d')) if isinstance(s, dict) else []
+    if spy:
+        out['spy'] = [list(r) for r in spy]
+    dx = gd_dxy(rynki, now)
+    if dx:
+        out['dxy'] = dx
+    ea = etf.get('assets') if isinstance(etf, dict) and isinstance(etf.get('assets'), dict) else {}
+    ab = ea.get('btc') if isinstance(ea.get('btc'), dict) else {}
+    etf_ok = isinstance(ab.get('day'), list) and len(ab['day']) > 0   # JS etfLoad: plik przyjęty tylko z dniową serią bitcoinowych funduszy
+    kq = krypto.get('q') if isinstance(krypto, dict) and _gd_ts(krypto.get('at')) is not None and isinstance(krypto.get('q'), dict) else None
+    if kq is not None:
+        def kc_rows(a):   # JS kcRows: poprawny dzień i liczba skończona > 0, rosnąco
+            return sorted([x for x in a if isinstance(x, list) and len(x) >= 2 and _gd_iso(x[0]) and isinstance(x[1], (int, float)) and not isinstance(x[1], bool) and math.isfinite(x[1]) and x[1] > 0], key=lambda x: x[0]) if isinstance(a, list) else []
+        lasts = sorted(r[-1][0] for r in (kc_rows(v.get('d')) for v in kq.values() if isinstance(v, dict)) if r)
+        if not lasts or not now.timestamp() - _gd_day_ts(lasts[-1]) < GD_KC_MAXAGE * 86400:
+            kq = None
+    b = kq.get('BTC') if kq is not None else None
+    if isinstance(b, dict) and isinstance(b.get('d'), list):
+        btc = gd_mxa_rows(b['d'])
+    else:
+        btc = gd_mxa_rows(etf.get('btc_px')) if etf_ok else []   # v533 strony: ceny dobowe z pliku ETF, gdy ceny krypto jeszcze niewczytane
+    if btc:
+        out['btc'] = [list(r) for r in btc]
+    if etf_ok:
+        fl = []
+        for r in ab['day']:
+            if isinstance(r, list) and len(r) >= 2 and all(isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v) for v in r[:2]):
+                try:
+                    fl.append([datetime.datetime.fromtimestamp(r[0], datetime.timezone.utc).date().isoformat(), r[1]])
+                except (OverflowError, OSError, ValueError):   # JS toISOString rzuca RangeError — try/catch strony gubi wtedy całą nogę
+                    fl = []; break
+        if fl:
+            out['etf'] = fl
+    return out
+
+
 def src_global_dzien(today=None, now=None, arch=None):
     """v536: zrzut stanu GLOBAL z opublikowanych plików strony (cykl.json, meta.json, surowce.json, nastroj.json) i rentownosci.csv → jeden wiersz na dzień (klucz = dzień
     zapisu; drugi przebieg tego samego dnia nadpisuje ten wiersz). Część pliku bez odpowiedzi = puste pola i uwaga; wszystkie bez odpowiedzi = wyjątek."""
@@ -844,7 +939,12 @@ def src_global_dzien(today=None, now=None, arch=None):
         except Exception as e:  # noqa
             NOTES.append(zd.mask(f'{n}: {e}')[:120]); return None
     cy, me, su, na = pob('cykl'), pob('meta'), pob('surowce'), pob('nastroj')   # te same cztery pliki strony co w v536
-    return [gd_row(today, now, cy, me, su, na, _gd_ust(arch), gd_ext(today, me, su, arch))]
+    ry, ce, kr, et = pob('rynki'), pob('ceny'), pob('ceny-krypto'), pob('etf')   # v538: nogi zgodności spoza archiwum — pliki, z których korzysta przeglądarka
+    try:
+        extra = gd_nogi(now, ry, ce, kr, et)
+    except Exception as e:  # noqa — błąd nóg nie psuje reszty wiersza
+        NOTES.append(zd.mask(f'nogi zgodności: {e}')[:120]); extra = {}
+    return [gd_row(today, now, cy, me, su, na, _gd_ust(arch), gd_ext(today, me, su, arch, extra))]
 
 
 def src_swiat_dziennik_pk():
