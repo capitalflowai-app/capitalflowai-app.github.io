@@ -1,5 +1,5 @@
 {
- "at": "2026-12-09T18:20:53+00:00",
+ "at": "2026-12-09T19:37:28+00:00",
  "credit": "Archiwum własne CapitalFlowAI",
  "files": {
   "wieloryby": {
@@ -22,13 +22,13 @@
     "asset"
    ],
    "ok": true,
-   "at": "2026-12-09T18:20:53+00:00",
+   "at": "2026-12-09T19:37:28+00:00",
    "rows": 975,
    "first": "2026-09-26",
    "last": "2026-12-09",
    "added": 0,
    "revised": 13,
-   "revisions_total": 663,
+   "revisions_total": 676,
    "fetched": 13
   },
   "stablecoiny-eth": {
@@ -44,13 +44,13 @@
     "token"
    ],
    "ok": true,
-   "at": "2026-12-09T18:20:53+00:00",
+   "at": "2026-12-09T19:37:28+00:00",
    "rows": 150,
    "first": "2026-09-26",
    "last": "2026-12-09",
    "added": 0,
    "revised": 1,
-   "revisions_total": 58,
+   "revisions_total": 59,
    "fetched": 2
   },
   "plynnosc": {
@@ -68,14 +68,14 @@
     "date"
    ],
    "ok": true,
-   "at": "2026-12-09T18:20:53+00:00",
-   "rows": 798,
+   "at": "2026-12-09T19:37:28+00:00",
+   "rows": 799,
    "first": "2023-09-26",
-   "last": "2026-12-08",
-   "added": 0,
+   "last": "2026-12-09",
+   "added": 1,
    "revised": 0,
    "revisions_total": 764,
-   "fetched": 798,
+   "fetched": 799,
    "error_at": "2026-11-01T07:32:06+00:00",
    "error": "plynnosc: HTTP Error 500: Internal Server Error"
   },
@@ -94,7 +94,7 @@
     "table"
    ],
    "ok": true,
-   "at": "2026-12-09T18:20:53+00:00",
+   "at": "2026-12-09T19:37:28+00:00",
    "rows": 9196,
    "first": "2023-02",
    "last": "2026-09",
@@ -120,7 +120,7 @@
     "group"
    ],
    "ok": true,
-   "at": "2026-12-09T18:20:53+00:00",
+   "at": "2026-12-09T19:37:28+00:00",
    "rows": 1140,
    "first": "2024-10-01",
    "last": "2026-12-01",
@@ -142,7 +142,7 @@
     "date"
    ],
    "ok": true,
-   "at": "2026-12-09T18:20:53+00:00",
+   "at": "2026-12-09T19:37:28+00:00",
    "rows": 570,
    "first": "2024-09-26",
    "last": "2026-12-09",
@@ -172,7 +172,7 @@
     "sym"
    ],
    "ok": true,
-   "at": "2026-12-09T18:20:53+00:00",
+   "at": "2026-12-09T19:37:28+00:00",
    "rows": 4124,
    "first": "2020-09-01",
    "last": "2026-12-08",
@@ -196,7 +196,7 @@
     "sym"
    ],
    "ok": true,
-   "at": "2026-12-09T18:20:53+00:00",
+   "at": "2026-12-09T19:37:28+00:00",
    "rows": 5052,
    "first": "2020-01-01",
    "last": "2026-11-30",
@@ -221,7 +221,7 @@
     "cur"
    ],
    "ok": true,
-   "at": "2026-12-09T18:20:53+00:00",
+   "at": "2026-12-09T19:37:28+00:00",
    "rows": 4172,
    "first": "2021-03-24",
    "last": "2026-12-08",
@@ -251,7 +251,7 @@
     "since"
    ],
    "ok": true,
-   "at": "2026-12-09T18:20:53+00:00",
+   "at": "2026-12-09T19:37:28+00:00",
    "rows": 650,
    "first": "2026-09-28",
    "last": "2026-12-07",
@@ -283,11 +283,11 @@
     "since"
    ],
    "ok": true,
-   "at": "2026-12-09T18:20:53+00:00",
+   "at": "2026-12-09T19:37:28+00:00",
    "rows": 1320,
    "first": "2026-10-05",
    "last": "2026-12-09",
-   "added": 44,
+   "added": 0,
    "revised": 0,
    "revisions_total": 792,
    "fetched": 1320
@@ -323,7 +323,7 @@
     "c"
    ],
    "ok": true,
-   "at": "2026-12-09T18:20:53+00:00",
+   "at": "2026-12-09T19:37:28+00:00",
    "rows": 0,
    "first": null,
    "last": null,
@@ -356,13 +356,13 @@
     "reg"
    ],
    "ok": true,
-   "at": "2026-12-09T18:20:53+00:00",
+   "at": "2026-12-09T19:37:28+00:00",
    "rows": 312,
    "first": "2026-10-08",
    "last": "2026-12-09",
-   "added": 1,
-   "revised": 10,
-   "revisions_total": 716,
+   "added": 0,
+   "revised": 1,
+   "revisions_total": 717,
    "fetched": 312
   },
   "ng-dziennik": {
@@ -389,14 +389,14 @@
     "reg"
    ],
    "ok": true,
-   "at": "2026-12-09T18:20:53+00:00",
-   "rows": 968,
+   "at": "2026-12-09T19:37:28+00:00",
+   "rows": 972,
    "first": "2026-10-15",
-   "last": "2026-12-09",
-   "added": 0,
-   "revised": 27,
+   "last": "2026-12-10",
+   "added": 4,
+   "revised": 0,
    "revisions_total": 2471,
-   "fetched": 968
+   "fetched": 972
   },
   "fw-dziennik": {
    "file": "fw-dziennik.csv",
@@ -422,18 +422,18 @@
     "reg"
    ],
    "ok": true,
-   "at": "2026-12-09T18:20:53+00:00",
+   "at": "2026-12-09T19:37:28+00:00",
    "rows": 95,
    "first": "2026-10-19",
    "last": "2026-12-10",
-   "added": 2,
-   "revised": 4,
-   "revisions_total": 270,
+   "added": 0,
+   "revised": 2,
+   "revisions_total": 272,
    "fetched": 95
   },
   "global-dzien": {
    "file": "global-dzien.csv",
-   "src": "Obliczenia własne CapitalFlowAI: dziennik GLOBAL — raz dziennie zrzut stanu (faza cyklu rynku akcji z danych 14 funduszy, liczby statusów danych i lista części nie-bieżących, ostatnie liczby wejściowe kafli: złoto, ropa, rentowność 10L USA, strach i chciwość); najwyżej 400 ostatnich dni; kolumny: robocze/armia/master/METODY_P2.md (M4)",
+   "src": "Obliczenia własne CapitalFlowAI: dziennik GLOBAL — raz dziennie zrzut stanu (faza cyklu rynku akcji z danych 14 funduszy, liczby statusów danych i lista części nie-bieżących, ostatnie liczby wejściowe kafli: złoto, ropa, rentowność 10L USA, strach i chciwość); najwyżej 400 ostatnich dni; od v537 także wiersz rentowności macierzy klas aktywów (M1) i nogi/werdykty zgodności rynków (M2) liczone z danych archiwum (nogi bez danych w archiwum: puste pola); kolumny: robocze/armia/master/METODY_P2.md (M4)",
    "cols": [
     "date",
     "saved_at",
@@ -456,25 +456,40 @@
     "ust10",
     "ust10_chg",
     "fg_day",
-    "fg"
+    "fg",
+    "mxa_ust_day",
+    "mxa_ust_1m",
+    "mxa_ust_vol",
+    "zgz_ust_x",
+    "zgz_ust_end",
+    "zgz_liq_x",
+    "zgz_liq_end",
+    "zgz_gold_x",
+    "zgz_gold_end",
+    "zgz_dolar_akcje",
+    "zgz_rent_akcje",
+    "zgz_plyn_krypto",
+    "zgz_etf_btc",
+    "zgz_zloto_dolar"
    ],
    "key": [
     "date"
    ],
    "ok": true,
-   "at": "2026-12-09T18:20:53+00:00",
+   "at": "2026-12-09T19:37:28+00:00",
    "rows": 1,
    "first": "2026-12-09",
    "last": "2026-12-09",
-   "added": 1,
-   "revised": 0,
-   "revisions_total": 0,
+   "added": 0,
+   "revised": 1,
+   "revisions_total": 1,
    "fetched": 1
   }
  },
  "errors": [],
  "notes": [
-  "swiat-dziennik-pk: dziennik świata wersji 2 od 2026-10-05 jeszcze bez punktów kontrolnych i bez poprzednich wersji — nic do zapisania"
+  "swiat-dziennik-pk: dziennik świata wersji 2 od 2026-10-05 jeszcze bez punktów kontrolnych i bez poprzednich wersji — nic do zapisania",
+  "global-dzien: kolumny dopisane na końcu (14): stare wiersze z pustymi polami"
  ],
  "seria": {
   "plyn.net": 400,
