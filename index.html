@@ -681,6 +681,22 @@ td .cell .logo-img{width:34px;height:34px}
 #g-zm .pd-l li b{font-weight:600}#g-zm .pd-d{color:var(--mut);white-space:nowrap}
 #g-zm .pd-n,#g-zm .pd-ft{margin:8px 0 0;color:var(--mut);font-size:13px;line-height:1.45}#g-zm .pd-ok{margin:0;font-size:15px;color:var(--tx)}
 @media (max-width:620px){#g-zm{padding:14px 16px}#g-zm .pd-l li{font-size:14px}}
+/* v531: Macierz klas aktywów (GLOBAL) — tabela; do 760 px każdy wiersz jako blok z podpisami kolumn (bez przewijania strony w bok) */
+#g-mxa{padding:16px 20px;min-width:0}#g-mxa h2{margin:0 0 4px;font-size:18px}
+#g-mxa .mxa-sub,#g-mxa .mxa-ft{margin:4px 0 10px;color:var(--mut);font-size:13px;line-height:1.45}#g-mxa .mxa-ft{margin:10px 0 0}
+#g-mxa .mxa-w{min-width:0;overflow-x:auto}#g-mxa .mxa-t{width:100%;min-width:0;border-collapse:collapse;font-size:14px}
+#g-mxa .mxa-t th{padding:6px 8px;text-align:right;font-size:12px;font-weight:600;color:var(--mut);border-bottom:1px solid var(--line);white-space:nowrap}
+#g-mxa .mxa-t td{padding:8px;text-align:right;vertical-align:top;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums;overflow-wrap:anywhere;min-width:0}
+#g-mxa .mxa-t th:first-child,#g-mxa .mxa-t td:first-child{text-align:left}#g-mxa .mxa-t td:first-child{font-weight:600;color:var(--tx)}
+#g-mxa .mxa-t tr:last-child td{border-bottom:0}#g-mxa .dlt.zero{color:var(--mut)}
+#g-mxa .mxa-s2{display:block;margin-top:2px;color:var(--mut);font-size:12px;font-weight:400;line-height:1.3}
+#g-mxa .mxa-na{color:var(--mut)}#g-mxa tr.mxa-st td{color:var(--mut)}
+@media (max-width:760px){#g-mxa{padding:14px 16px}#g-mxa .mxa-t,#g-mxa .mxa-t tbody,#g-mxa .mxa-t tr,#g-mxa .mxa-t td{display:block;width:100%}#g-mxa .mxa-t thead{display:none}
+#g-mxa .mxa-t tr{padding:8px 0;border-bottom:1px solid var(--line)}#g-mxa .mxa-t tr:last-child{border-bottom:0}
+#g-mxa .mxa-t td{display:grid;grid-template-columns:minmax(96px,40%) minmax(0,1fr);gap:8px;padding:3px 0;border:0;text-align:right}
+#g-mxa .mxa-t td>*{grid-column:2}#g-mxa .mxa-t td::before{grid-column:1}
+#g-mxa .mxa-t td::before{content:attr(data-l);text-align:left;color:var(--mut);font-size:12px;font-weight:400}
+#g-mxa .mxa-t td:first-child{display:block;text-align:left;font-size:15px}#g-mxa .mxa-t td:first-child::before{content:none}}
 #g-kpis .dlt.zero{color:var(--yl-tx)}   /* v321 (decyzja właściciela 10.10): bez zmian — żółty (dawniej kolor tekstu) */
 #g-kpis .k-val small.k-un{font-size:11px;font-weight:500;color:var(--mut);white-space:nowrap}   /* v321: jednostka kafla surowca (USD za uncję / za baryłkę) */
 #g-kpis .k-foot .ksrc.k-qr,#g-kpis .dlt.na.k-why{color:var(--yl-tx)}   /* v321: cena bez potwierdzenia — uwaga jak w Pulsie surowców (su-qr) */
@@ -3077,7 +3093,7 @@ window.addEventListener('load',function(){setTimeout(function(){tr(function(){S.
       <div class="detail" id="g-detail" aria-live="polite"></div>
     </section>
     <section class="panel sg-pair" id="g-sg" hidden></section><!-- v321: telefon (≤ 900 px) — „Pokrycie danych GLOBAL” i „Strach i chciwość GLOBAL” zaraz pod mapą; szerzej — w lewej kolumnie -->
-    <section class="panel kmi" id="g-kmi" hidden></section><section class="panel pd" id="g-zm" data-i18n-aria="zm.t" hidden></section><!-- v529: Co się zmieniło — tylko zmiany ponad jawne progi --><!-- v414: mały kalendarz makro pod parą wskaźników (do 1240 px; od 1241 px — w prawej kolumnie #g-rail) -->
+    <section class="panel kmi" id="g-kmi" hidden></section><section class="panel pd" id="g-zm" data-i18n-aria="zm.t" hidden></section><section class="panel pd mxa" id="g-mxa" data-i18n-aria="mxa.t" hidden></section><!-- v531: Macierz klas aktywów — pod „Co się zmieniło” --><!-- v529: Co się zmieniło — tylko zmiany ponad jawne progi --><!-- v414: mały kalendarz makro pod parą wskaźników (do 1240 px; od 1241 px — w prawej kolumnie #g-rail) -->
     <div class="zw-bar" data-zw="global"><button type="button" class="zw-fb" id="zw-fb-global" aria-expanded="false" aria-controls="zw-rest-global" data-i18n="wk.view"></button><span class="zw-rest" id="zw-rest-global" hidden><span class="zw-hint" data-i18n="zw.hint"></span><span class="wk-hint" data-i18n="wk.hint"></span><span class="wk-sel" role="group" data-i18n-aria="wk.view"><span class="wk-lab" data-i18n="wk.view"></span><span class="wk-seg"><button type="button" class="wk-v" data-wk-v="karty" aria-pressed="true" data-i18n="wk.cards"></button><button type="button" class="wk-v" data-wk-v="wykresy" aria-pressed="false" data-i18n="wk.charts"></button></span></span><span class="zw-bs"><button type="button" class="zw-a" data-zw-all="1" data-i18n="zw.all"></button><button type="button" class="zw-a" data-zw-all="0" data-i18n="zw.none"></button></span></span></div><!-- v154: sekcje do wyboru -->
     <div class="wk-dash" id="wk-global" hidden></div><!-- v157: widok „Wykresy” — kafle z wykresami -->
     <section class="panel pcard" id="g-prob" hidden></section>
@@ -4100,6 +4116,8 @@ const EXTRA332={"pl":{"pd.t":"Krótki przegląd dnia","pd.l.eq":"Akcje świata",
 for(const l in EXTRA332)if(I18N[l])Object.assign(I18N[l],EXTRA332[l]);
 const EXTRA333={"pl":{"zm.t":"Co się zmieniło","zm.none":"Bez istotnych zmian.","zm.nodata":"Brak świeżych danych do oceny zmian.","zm.fg":"Strach i chciwość (świat): z „{a}” na „{b}”","zm.etf.in":"Fundusze ETF na krypto: duży napływ netto {v}","zm.etf.out":"Fundusze ETF na krypto: duży odpływ netto {v}","zm.n.us":"Rentowność 10-letnich obligacji USA","zm.n.de":"Rentowność 10-letnich obligacji Niemiec","zm.y.up":"{n}: wzrost o {d} pp do {l}%","zm.y.dn":"{n}: spadek o {d} pp do {l}%","zm.hi":"Nowe maksimum z 52 tygodni: {l}","zm.lo":"Nowe minimum z 52 tygodni: {l}","zm.more":"{l} i {n} innych","zm.stale":"Brak świeżych danych: {l}.","zm.ft":"Tylko zmiany ponad ustalone progi, każda z datą."},"en":{"zm.t":"What changed","zm.none":"No significant changes.","zm.nodata":"No fresh data to assess changes.","zm.fg":"Fear and greed (world): from “{a}” to “{b}”","zm.etf.in":"Crypto ETFs: large net inflow {v}","zm.etf.out":"Crypto ETFs: large net outflow {v}","zm.n.us":"US 10-year Treasury yield","zm.n.de":"German 10-year Bund yield","zm.y.up":"{n}: up {d} pp to {l}%","zm.y.dn":"{n}: down {d} pp to {l}%","zm.hi":"New 52-week high: {l}","zm.lo":"New 52-week low: {l}","zm.more":"{l} and {n} more","zm.stale":"{l}: no fresh data.","zm.ft":"Only changes above set thresholds, each with its date."}};
 for(const l in EXTRA333)if(I18N[l])Object.assign(I18N[l],EXTRA333[l]);
+const EXTRA334={"pl":{"mxa.t":"Macierz klas aktywów","mxa.sub":"Zmiana za wybrany okres: {p}. Przepływy rzeczywiste są osobno od zmiany ceny.","mxa.c.cls":"Klasa","mxa.c.chg":"Zmiana","mxa.c.rk":"Siła względna","mxa.c.vol":"Zmienność","mxa.c.fl":"Przepływy rzeczywiste","mxa.c.age":"Dane","mxa.r.eqw":"Akcje świata","mxa.r.equs":"Akcje USA","mxa.r.eqeu":"Akcje Europa","mxa.r.eqem":"Akcje rynków wschodzących","mxa.r.us10":"Rentowność 10L USA","mxa.r.dxy":"Dolar","mxa.r.gold":"Złoto","mxa.r.brent":"Ropa Brent","mxa.r.btc":"Bitcoin","mxa.r.eth":"Ethereum","mxa.rank":"{n}. z {m}","mxa.age":"{n} dn. temu","mxa.age0":"dziś","mxa.perday":"dziennie","mxa.stale":"nieaktualne","mxa.fl.etf":"fundusze ETF · {p}","mxa.fl.dom":"fundusze akcji USA · tydzień do {d}","mxa.fl.bd":"fundusze obligacji USA · tydzień do {d}","mxa.ft":"Zmiana ceny i przepływy to osobne liczby. Zmienność opisuje dotychczasowe zachowanie, nie prognozę. Rentowność poza rankingiem (inna jednostka). To nie jest porada inwestycyjna."},"en":{"mxa.t":"Asset class matrix","mxa.sub":"Change over the selected period: {p}. Actual flows are shown separately from price change.","mxa.c.cls":"Class","mxa.c.chg":"Change","mxa.c.rk":"Relative strength","mxa.c.vol":"Volatility","mxa.c.fl":"Actual flows","mxa.c.age":"Data","mxa.r.eqw":"World equities","mxa.r.equs":"US equities","mxa.r.eqeu":"European equities","mxa.r.eqem":"Emerging-market equities","mxa.r.us10":"US 10-year yield","mxa.r.dxy":"Dollar","mxa.r.gold":"Gold","mxa.r.brent":"Brent crude","mxa.r.btc":"Bitcoin","mxa.r.eth":"Ethereum","mxa.rank":"#{n} of {m}","mxa.age":"{n}d ago","mxa.age0":"today","mxa.perday":"daily","mxa.stale":"stale","mxa.fl.etf":"ETFs · {p}","mxa.fl.dom":"US equity funds · week to {d}","mxa.fl.bd":"US bond funds · week to {d}","mxa.ft":"Price change and flows are separate figures. Volatility describes past behaviour, not a forecast. The yield is outside the ranking (different unit). Not investment advice."}};
+for(const l in EXTRA334)if(I18N[l])Object.assign(I18N[l],EXTRA334[l]);
 
 /* v151: ze słowników usunięto klucze, których kod strony nie czyta (150 kluczy: dawne podpisy źródeł i teksty bez użycia); lista i strażnik: testy v151 w test_widoki.cjs */
 /* v152: ze słowników usunięto wpisy zasłonięte (tekst, który później nakładany słownik zastępuje w tym samym języku — widz go nigdy nie widział); kolejność nakładania = kolejność linii for(…); strażnik: testy v152 w test_widoki.cjs */
@@ -7899,6 +7917,7 @@ function pdRender(){
   let P=null,I=null;
   try{I=pdInputs();P=I?pdBuild(I,typeof GLIVE==='object'&&GLIVE?GLIVE.meta:null,Date.now()):null;}catch(e){P=null;}
   if(typeof zmRender==='function')zmRender(I);   /* v529: te same dane wejściowe dla „Co się zmieniło” */
+  if(typeof mxaRender==='function')mxaRender();   /* v531: macierz klas aktywów po kaflach (okres, język) */
   if(!P||(!P.items.length&&!P.stale.length)){el.hidden=true;el.innerHTML='';return;}
   el.innerHTML=pdHtml(P);el.hidden=false;
 }
@@ -7977,6 +7996,134 @@ function zmRender(I){
   try{if(arguments.length<1&&typeof pdInputs==='function')I=pdInputs();const C=zmInputs(I);Z=C?zmBuild(C,typeof GLIVE==='object'&&GLIVE?GLIVE.meta:null,Date.now()):null;}catch(e){Z=null;}
   if(!Z||(!Z.items.length&&!Z.n&&!Z.stale.length)){el.hidden=true;el.innerHTML='';return;}
   el.innerHTML=zmHtml(Z);el.hidden=false;
+}
+/* v531: Macierz klas aktywów (GLOBAL, pod „Co się zmieniło”) — metoda M1 z robocze/armia/master/METODY_P2.md, test wsteczny ws53/v531-macierz/backtest.py (dla każdego dnia tylko dane do tego dnia).
+   Wiersze: akcje świata (kafel), akcje USA / Europa (ceny funduszy), akcje rynki wschodzące (indeks własny: średnia równo ważona dziennych zmian 7 funduszy, min. MXA_EMMIN w dniu), rentowność 10L USA (pp, bez rankingu),
+   dolar (kafel), złoto i ropa Brent (kafle: ta sama liczba co kafle GLOBAL), bitcoin i ethereum (zamknięcia dobowe). Okres = przełącznik GLOBAL (sesje 1/5/21/63/252, krypto 1/7/30/90/365 dób).
+   Ranking = miejsce wg zmiany POKAZANEJ (zaokrąglonej do 0,1), remis = to samo miejsce, bez rentowności. Zmienność = odch. std. MXA_VOLN ostatnich zmian dziennych (brak historii = „—”).
+   Przepływy rzeczywiste w osobnej kolumnie, nigdy dodawane do ceny: fundusze ETF na bitcoina i ethereum (DZIŚ / 1T / 1M) oraz tygodniowe zestawienie funduszy USA (akcje krajowe, obligacje) z własną datą.
+   Dane starsze niż PD_MAXAGE dni albo ze statusem STALE / UNAVAILABLE / INVALID: wiersz „nieaktualne”, bez liczby i bez rankingu. Opis dotychczasowego zachowania — nie prognoza i nie porada. */
+const MXA_K={'1D':1,'1T':5,'1M':21,'1Q':63,'1R':252},MXA_KD={'1D':1,'1T':7,'1M':30,'1Q':90,'1R':365},MXA_VOLN=21,MXA_EM=['ILF','KSA','TUR','EZA','INDA','MCHI','EWY'],MXA_EMMIN=5,MXA_GAP=5,MXA_WEEKAGE=21;
+const MXA_ORDER=['eqw','equs','eqeu','eqem','us10','dxy','gold','brent','btc','eth'],MXA_SID={us10:'rynki',dxy:'rynki',gold:'su_zloto',brent:'su_ceny'},MXA_ETFK={'1D':'d1','1T':'w','1M':'m'};
+/* wiersze [[dzień, liczba]] rosnąco: poprawny dzień, liczba skończona (dodatnia, chyba że any), ostatnia wartość dnia */
+function mxaRows(a,any){
+  if(!Array.isArray(a))return [];const M=new Map();
+  a.forEach(r=>{if(!Array.isArray(r))return;const d=pdDay(r[0]),v=r[1];if(d&&typeof v==='number'&&isFinite(v)&&(any||v>0))M.set(d,v);});
+  return [...M.entries()].sort((x,y)=>x[0]<y[0]?-1:x[0]>y[0]?1:0);
+}
+/* zmiana % (pp, gdy pp) wobec k obserwacji wcześniej; za krótka historia albo zły poziom wyjściowy = null */
+function mxaChg(rows,k,pp){
+  if(!Array.isArray(rows)||k<1||rows.length<=k)return null;
+  const a=rows[rows.length-1][1],b=rows[rows.length-1-k][1];
+  return pp?a-b:(b>0?(a/b-1)*100:null);
+}
+/* to samo wg dni kalendarzowych (rynek codzienny): odniesienie = ostatni wiersz z dniem <= ostatni − n dni, nie dalej niż MXA_GAP dni od tego dnia */
+function mxaChgD(rows,n){
+  if(!Array.isArray(rows)||!rows.length)return null;
+  const L=rows[rows.length-1],lim=new Date(Date.parse(L[0]+'T00:00:00Z')-n*864e5).toISOString().slice(0,10);let ref=null;
+  for(let i=rows.length-1;i>=0;i--){if(rows[i][0]<=lim){ref=rows[i];break;}}
+  if(!ref||(Date.parse(lim+'T00:00:00Z')-Date.parse(ref[0]+'T00:00:00Z'))/864e5>MXA_GAP||!(ref[1]>0))return null;
+  return (L[1]/ref[1]-1)*100;
+}
+/* odch. std. (n−1) MXA_VOLN kolejnych zmian dziennych z MXA_VOLN+1 ostatnich wierszy (% albo, gdy pp, różnice); za mało wierszy = null */
+function mxaVol(rows,pp){
+  if(!Array.isArray(rows)||rows.length<MXA_VOLN+1)return null;
+  const w=rows.slice(-(MXA_VOLN+1)),r=[];
+  for(let i=1;i<w.length;i++){const a=w[i][1],b=w[i-1][1];if(pp)r.push(a-b);else{if(!(b>0))return null;r.push((a/b-1)*100);}}
+  const m=r.reduce((s,x)=>s+x,0)/r.length;return Math.sqrt(r.reduce((s,x)=>s+(x-m)*(x-m),0)/(r.length-1));
+}
+/* indeks rynków wschodzących: poziom 100 na starcie, dzień = średnia równo ważona zmian funduszy z notowaniem (zmiana względem poprzedniego notowania danego funduszu), min. MXA_EMMIN; cal = dni sesji */
+function mxaEm(Q,cal){
+  const P={};MXA_EM.forEach(s=>{P[s]=new Map(Q&&Q[s]&&Array.isArray(Q[s].d)?mxaRows(Q[s].d):[]);});
+  const last={},out=[];let lv=100;
+  (Array.isArray(cal)?cal:[]).forEach(d=>{
+    const rets=[];MXA_EM.forEach(s=>{const c=P[s].get(d);if(c!==undefined){if(last[s]!==undefined)rets.push(c/last[s]-1);last[s]=c;}});
+    if(rets.length>=MXA_EMMIN){lv*=1+rets.reduce((a,b)=>a+b,0)/rets.length;out.push([d,lv]);}
+  });
+  return out;
+}
+/* I = {id: {x: zmiana (% albo pp) albo null, vol, day, l (poziom rentowności), fl: {v (mln USD), day, k: 'etf'|'dom'|'bd'}}}; M = meta.json; now = ms. Zwraca {items, n} (n = ile wierszy w rankingu). */
+function mxaBuild(I,per,M,now){
+  const S=M&&typeof M==='object'&&M.statusy&&typeof M.statusy==='object'?M.statusy:{},td=new Date(now).toISOString().slice(0,10),num=v=>typeof v==='number'&&isFinite(v),items=[];
+  MXA_ORDER.forEach(id=>{
+    const r=I&&typeof I==='object'?I[id]:null;if(!r||typeof r!=='object')return;
+    const day=pdDay(r.day),sid=MXA_SID[id],fresh=pdFresh(day,sid,S,td),it={id,day,sid,x:null,l:null,vol:null,rank:null,stale:!fresh,fl:null,age:day?Math.round((Date.parse(td+'T00:00:00Z')-Date.parse(day+'T00:00:00Z'))/864e5):null};
+    if(fresh){
+      if(num(r.x)){const f=id==='us10'?100:10,a=Math.round(Math.abs(r.x)*f)/f;it.x=r.x<0&&a>0?-a:a;}
+      if(num(r.vol)&&r.vol>=0)it.vol=r.vol;
+      if(id==='us10'&&num(r.l))it.l=r.l;
+    }
+    const q=r.fl;
+    if(q&&typeof q==='object'&&num(q.v)){
+      const d2=pdDay(q.day),age=d2?Math.round((Date.parse(td+'T00:00:00Z')-Date.parse(d2+'T00:00:00Z'))/864e5):null,
+        ok=q.k==='etf'?pdFresh(d2,'etf',S,td):age!==null&&age>=0&&age<=MXA_WEEKAGE;
+      it.fl={v:ok?Math.round(q.v):null,day:d2,k:q.k};
+    }
+    items.push(it);
+  });
+  const R=items.filter(it=>!it.stale&&it.x!==null&&it.id!=='us10');
+  R.forEach(it=>{it.rank=1+R.filter(o=>o.x>it.x).length;});
+  return {items,n:R.length};
+}
+function mxaChgHtml(it){
+  if(it.stale)return `<span class="mxa-na">${t('mxa.stale')}</span>`;
+  if(it.x===null)return '—';
+  const s=it.id==='us10'?pdSg(it.x,2)+' '+t('u.pp'):fPct(it.x,1),c=it.x>0?'up':it.x<0?'dn':'zero';
+  return `<span class="dlt ${c}">${escH(s)}</span>`+(it.l!==null?`<span class="mxa-s2">${escH(nfmt(it.l,2))}%</span>`:'');
+}
+function mxaFlHtml(it,per){
+  const f=it.fl;if(!f)return '—';
+  if(f.v===null)return `<span class="mxa-na">${t('mxa.stale')}</span>`;
+  const c=f.v>0?'up':f.v<0?'dn':'zero',s=(f.v>0?'+':f.v<0?'−':'')+pdMln(Math.abs(f.v)),lab=f.k==='etf'?t('mxa.fl.etf',{p:t('g.p.'+per)}):t('mxa.fl.'+f.k,{d:typeof fgShort==='function'?fgShort(f.day):f.day});
+  return `<span class="dlt ${c}">${escH(s)}</span><span class="mxa-s2">${escH(lab)}</span>`;
+}
+function mxaHtml(P,per){
+  const dt=it=>{
+    if(!it.day)return '—';
+    const st=typeof dsLabel==='function'?dsLabel(typeof GLIVE==='object'&&GLIVE?GLIVE.meta:null,it.sid):'',ag=it.age===null?'':it.age===0?t('mxa.age0'):t('mxa.age',{n:it.age}),s2=[ag,st].filter(Boolean).join(' · ');
+    return escH(typeof fgShort==='function'?fgShort(it.day):it.day)+(s2?`<span class="mxa-s2">${escH(s2)}</span>`:'');
+  };
+  const rows=P.items.map(it=>{
+    const vol=it.vol===null?'—':nfmt(it.vol,2)+(it.id==='us10'?' '+t('u.pp'):'%')+' '+t('mxa.perday'),rk=it.rank===null?'—':t('mxa.rank',{n:it.rank,m:P.n});
+    return `<tr${it.stale?' class="mxa-st"':''}><td>${t('mxa.r.'+it.id)}</td><td data-l="${escH(t('mxa.c.chg'))}">${mxaChgHtml(it)}</td><td data-l="${escH(t('mxa.c.rk'))}">${rk}</td>`
+      +`<td data-l="${escH(t('mxa.c.vol'))}">${vol}</td><td data-l="${escH(t('mxa.c.fl'))}">${mxaFlHtml(it,per)}</td><td data-l="${escH(t('mxa.c.age'))}">${dt(it)}</td></tr>`;
+  }).join('');
+  return `<h2>${t('mxa.t')}</h2><p class="mxa-sub">${t('mxa.sub',{p:t('g.per.'+per)})}</p><div class="mxa-w"><table class="mxa-t"><thead><tr><th>${t('mxa.c.cls')}</th><th>${t('mxa.c.chg')}</th><th>${t('mxa.c.rk')}</th><th>${t('mxa.c.vol')}</th><th>${t('mxa.c.fl')}</th><th>${t('mxa.c.age')}</th></tr></thead><tbody>${rows}</tbody></table></div><p class="mxa-ft">${t('mxa.ft')}</p>`;
+}
+/* dane wejściowe z tego, co strona już ma: kafle GLOBAL (okres = gst.period), ceny funduszy (GLIVE.ceny), rentowności (GLIVE.ust), ceny krypto (KC), serie surowców (jak kafle), przepływy ETF (ETF) i zestawienie funduszy USA (FND) */
+function mxaInputs(per){
+  const K=typeof GKPI!=='undefined'&&Array.isArray(GKPI)?GKPI:null;if(!K)return null;
+  const g=k=>K.find(x=>x&&x.k===k)||null,num=v=>typeof v==='number'&&isFinite(v),I={},kp=(id,k)=>{if(k)I[id]={x:num(k.d)?k.d:null,day:k.fresh,vol:null};};
+  kp('eqw',g('g.k.eq'));kp('dxy',g('g.k.dxy'));kp('gold',g('w321.k.gold'));kp('brent',g('w321.k.brent'));
+  ['gold','brent'].forEach(id=>{try{const s=suSer('ceny',suEff(id)),V=s?suVal(suRows(s.d,SU_D)):[];if(I[id]&&V.length)I[id].vol=mxaVol(V);}catch(e){}});
+  try{
+    const Q=GLIVE.ceny&&GLIVE.ceny.q,sp=Q&&Q.SPY&&Array.isArray(Q.SPY.d)?mxaRows(Q.SPY.d):[];
+    [['equs','SPY'],['eqeu','VGK']].forEach(([id,s])=>{const R=Q&&Q[s]&&Array.isArray(Q[s].d)?mxaRows(Q[s].d):[];if(R.length)I[id]={x:mxaChg(R,MXA_K[per]),vol:mxaVol(R),day:R[R.length-1][0]};});
+    const E=mxaEm(Q,sp.map(r=>r[0]));if(E.length)I.eqem={x:mxaChg(E,MXA_K[per]),vol:mxaVol(E),day:E[E.length-1][0]};
+  }catch(e){}
+  try{const U=mxaRows(GLIVE.ust,true);if(U.length)I.us10={x:mxaChg(U,MXA_K[per],true),vol:mxaVol(U,true),day:U[U.length-1][0],l:U[U.length-1][1]};}catch(e){}
+  /* bitcoin i ethereum: dzienne zamknięcia (ceny krypto — plik wczytywany dopiero po otwarciu CRYPTO) albo, gdy go jeszcze nie ma, zmiana z zestawienia rynku (24 h / 7 d / 30 d / rok) bez zmienności */
+  try{
+    const KQ=typeof KC!=='undefined'&&KC.data&&KC.data.q?KC.data.q:null,KD=typeof krData==='function'?krData():null,MK=KD&&KD.mk&&Array.isArray(KD.mk.rows)&&Array.isArray(KD.mk.cols)?KD.mk:null,CK={'1D':'p24h','1T':'p7d','1M':'p30d','1R':'p1y'};
+    [['btc','BTC'],['eth','ETH']].forEach(([id,s])=>{
+      const R=KQ&&KQ[s]&&Array.isArray(KQ[s].d)?mxaRows(KQ[s].d):[];
+      if(R.length){I[id]={x:mxaChgD(R,MXA_KD[per]),vol:mxaVol(R),day:R[R.length-1][0]};return;}
+      const ci=MK&&CK[per]?MK.cols.indexOf(CK[per]):-1,row=MK?MK.rows.find(r=>Array.isArray(r)&&r[0]===s):null;
+      if(row&&ci>0&&num(row[ci])&&pdDay(MK.asof))I[id]={x:row[ci],vol:null,day:pdDay(MK.asof)};
+    });
+  }catch(e){}
+  try{if(typeof ETF!=='undefined'&&ETF.data&&ETF.data.assets&&MXA_ETFK[per])[['btc','btc'],['eth','eth']].forEach(([id,s])=>{const a=ETF.data.assets[s];
+    if(a&&I[id]&&num(a[MXA_ETFK[per]])&&!a.stale&&typeof a.asof==='string')I[id].fl={v:a[MXA_ETFK[per]],day:a.asof,k:'etf'};});}catch(e){}
+  try{const L=typeof FND!=='undefined'&&FND.data&&FND.data.lt;if(L&&Array.isArray(L.cols)&&Array.isArray(L.w)&&L.w.length){const w=L.w[L.w.length-1];
+    [['equs','dom'],['us10','bd']].forEach(([id,c])=>{const i=L.cols.indexOf(c)+1;if(I[id]&&i>0&&num(w[i]))I[id].fl={v:w[i],day:w[0],k:c};});}}catch(e){}
+  return I;
+}
+function mxaRender(){
+  const el=$('#g-mxa');if(!el)return;
+  let P=null,per='1D';
+  try{per=typeof gst==='object'&&gst&&MXA_K[gst.period]?gst.period:'1D';const I=mxaInputs(per);P=I?mxaBuild(I,per,typeof GLIVE==='object'&&GLIVE?GLIVE.meta:null,Date.now()):null;}catch(e){P=null;}
+  if(!P||!P.items.length){el.hidden=true;el.innerHTML='';return;}
+  el.innerHTML=mxaHtml(P,per);el.hidden=false;
 }
 function gRenderKpi(){
   const wrap=$('#g-kpis');if(!wrap||!GKPI)return;
@@ -12406,7 +12553,7 @@ function renderKc(){
 /* plik przyjęty, gdy ma czas, obiekt q i choć jedna para z zamknięciem nie starszym niż KC_MAX_AGE dni */
 function kcOk(j){if(!(j&&typeof j==='object'&&typeof j.at==='string'&&isFinite(Date.parse(j.at))&&j.q&&typeof j.q==='object'))return false;
   const last=Object.values(j.q).map(r=>kcRows(r&&r.d)).filter(r=>r.length).map(r=>r[r.length-1][0]).sort().pop();return !!last&&Date.now()-Date.parse(last+'T00:00:00Z')<KC_MAX_AGE*864e5;}
-function kcApply(j){const ok=kcOk(j);if(!ok&&KC.data)return;KC.data=ok?j:null;renderKc();}   /* chwilowy błąd pobrania nie zasłania wczytanych danych */
+function kcApply(j){const ok=kcOk(j);if(!ok&&KC.data)return;KC.data=ok?j:null;renderKc();if(typeof mxaRender==='function')mxaRender();}   /* v531: nowe ceny krypto → macierz */   /* chwilowy błąd pobrania nie zasłania wczytanych danych */
 function kcLoad(){srvJSON('ceny-krypto').then(kcApply);}
 function kcAuto(){if(KC.timer)return;KC.timer=setInterval(()=>{if(!document.hidden)kcLoad();},60*60*1000);}
 kcLoad();kcAuto();try{new MutationObserver(()=>renderKc()).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});}catch(e){}   /* v121: ceny krypto; zmiana języka = nowe etykiety */
@@ -17342,6 +17489,7 @@ function fndApply(j){
   const ok=!!(j&&typeof j==='object'&&typeof j.at==='string'&&isFinite(ms)&&Date.now()-ms<FND_MAX_AGE*864e5&&fndBody(j));
   if(!ok&&FND.data)return;   /* chwilowy błąd pobrania nie zasłania wcześniej wczytanych danych */
   FND.data=ok?j:null;renderFnd();
+  if(typeof mxaRender==='function')mxaRender();   /* v531: nowe zestawienie funduszy → macierz */
 }
 function fndLoad(){srvJSON('ici').then(fndApply);}
 function fndAuto(){if(FND.timer)return;FND.timer=setInterval(()=>{if(!document.hidden)fndLoad();},60*60*1000);}
