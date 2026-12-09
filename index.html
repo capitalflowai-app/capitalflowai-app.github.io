@@ -665,6 +665,14 @@ td .cell .logo-img{width:34px;height:34px}
 /* GLOBAL — kafelki, szczegóły regionu, „Gdzie warunki sprzyjają”: flagi, loga, waluty */
 #g-kpis .k-head .icos{margin-right:0}
 #g-kpis .ksym{font:700 11px/1 "Instrument Sans",system-ui,sans-serif;color:var(--mut);margin-left:3px}
+/* v528: Krótki przegląd dnia (GLOBAL, pod kaflami) — lista 3–5 zdań, bez poziomego przewijania na telefonie */
+#g-pd{padding:16px 20px;min-width:0}#g-pd h2{margin:0 0 8px;font-size:18px}
+#g-pd .pd-l{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+#g-pd .pd-l li{position:relative;padding-left:14px;font-size:15px;line-height:1.45;color:var(--tx);overflow-wrap:anywhere;min-width:0}
+#g-pd .pd-l li::before{content:"";position:absolute;left:0;top:.62em;width:6px;height:6px;border-radius:50%;background:var(--mut)}
+#g-pd .pd-l li b{font-weight:600}#g-pd .pd-d{color:var(--mut);white-space:nowrap}
+#g-pd .pd-n,#g-pd .pd-ft{margin:8px 0 0;color:var(--mut);font-size:13px;line-height:1.45}
+@media (max-width:620px){#g-pd{padding:14px 16px}#g-pd .pd-l li{font-size:14px}}
 #g-kpis .dlt.zero{color:var(--yl-tx)}   /* v321 (decyzja właściciela 10.10): bez zmian — żółty (dawniej kolor tekstu) */
 #g-kpis .k-val small.k-un{font-size:11px;font-weight:500;color:var(--mut);white-space:nowrap}   /* v321: jednostka kafla surowca (USD za uncję / za baryłkę) */
 #g-kpis .k-foot .ksrc.k-qr,#g-kpis .dlt.na.k-why{color:var(--yl-tx)}   /* v321: cena bez potwierdzenia — uwaga jak w Pulsie surowców (su-qr) */
@@ -3042,6 +3050,7 @@ window.addEventListener('load',function(){setTimeout(function(){tr(function(){S.
       </div>
     </div>
     <section class="kpis gkpis" id="g-kpis"></section>
+    <section class="panel pd" id="g-pd" data-i18n-aria="pd.t" hidden></section><!-- v528: Krótki przegląd dnia — zdania z reguł na liczbach strony -->
     <section class="panel map-panel">
       <div class="gstage">
         <canvas id="gmap" role="img" data-i18n-aria="g.aria"></canvas>
@@ -4079,6 +4088,8 @@ const EXTRA330={"pl":{"ds.LIVE":"na żywo","ds.CURRENT":"aktualne","ds.DELAYED":
 for(const l in EXTRA330)if(I18N[l])Object.assign(I18N[l],EXTRA330[l]);
 const EXTRA331={"pl":{"zq.t":"Centrum jakości danych","zq.sub":"Części danych na stronie: {n}","zq.upd":"Ostatnia aktualizacja: {t}","zq.upd0":"Ostatnia aktualizacja: brak danych","zq.ctl":"Uwagi kontroli: {n}","zq.ctl.err":"błędy: {n}","zq.ctl.at":"kontrola z {t}","zq.ctl.none":"Uwagi kontroli: brak danych"},"en":{"zq.t":"Data quality centre","zq.sub":"Data parts on the site: {n}","zq.upd":"Last update: {t}","zq.upd0":"Last update: no data","zq.ctl":"Check notes: {n}","zq.ctl.err":"errors: {n}","zq.ctl.at":"check from {t}","zq.ctl.none":"Check notes: no data"}};
 for(const l in EXTRA331)if(I18N[l])Object.assign(I18N[l],EXTRA331[l]);
+const EXTRA332={"pl":{"pd.t":"Krótki przegląd dnia","pd.l.eq":"Akcje świata","pd.l.dxy":"Dolar wobec 6 walut","pd.l.us10":"Rentowność 10-letnich obligacji USA","pd.l.gold":"Złoto","pd.l.brent":"Ropa Brent","pd.l.cry":"Rynek krypto (24 h)","pd.l.etf":"Fundusze ETF na krypto","pd.l.fg":"Strach i chciwość (świat)","pd.i.x.up":"wyraźnie w górę","pd.i.x.dn":"wyraźnie w dół","pd.i.dxy.up":"dolar wyraźnie silniejszy","pd.i.dxy.dn":"dolar wyraźnie słabszy","pd.i.us10.up":"rentowność wyraźnie w górę","pd.i.us10.dn":"rentowność wyraźnie w dół","pd.i.etf.up":"duży napływ","pd.i.etf.dn":"duży odpływ","pd.etf.in":"napływ netto {v}","pd.etf.out":"odpływ netto {v}","pd.etf.0":"bez przepływu netto","pd.stale":"Brak świeżych danych: {l}.","pd.none":"Brak świeżych danych do przeglądu dnia.","pd.ft":"Liczby ze strony, każda z datą. To nie jest porada inwestycyjna."},"en":{"pd.t":"Daily snapshot","pd.l.eq":"World equities","pd.l.dxy":"Dollar vs 6 currencies","pd.l.us10":"US 10-year Treasury yield","pd.l.gold":"Gold","pd.l.brent":"Brent crude","pd.l.cry":"Crypto market (24 h)","pd.l.etf":"Crypto ETFs","pd.l.fg":"Fear and greed (world)","pd.i.x.up":"clearly up","pd.i.x.dn":"clearly down","pd.i.dxy.up":"dollar clearly stronger","pd.i.dxy.dn":"dollar clearly weaker","pd.i.us10.up":"yield clearly higher","pd.i.us10.dn":"yield clearly lower","pd.i.etf.up":"large inflow","pd.i.etf.dn":"large outflow","pd.etf.in":"net inflow {v}","pd.etf.out":"net outflow {v}","pd.etf.0":"no net flow","pd.stale":"{l}: no fresh data.","pd.none":"No fresh data for the daily snapshot.","pd.ft":"Figures from this site, each with its date. Not investment advice."}};
+for(const l in EXTRA332)if(I18N[l])Object.assign(I18N[l],EXTRA332[l]);
 
 /* v151: ze słowników usunięto klucze, których kod strony nie czyta (150 kluczy: dawne podpisy źródeł i teksty bez użycia); lista i strażnik: testy v151 w test_widoki.cjs */
 /* v152: ze słowników usunięto wpisy zasłonięte (tekst, który później nakładany słownik zastępuje w tym samym języku — widz go nigdy nie widział); kolejność nakładania = kolejność linii for(…); strażnik: testy v152 w test_widoki.cjs */
@@ -5835,7 +5846,7 @@ function fgRenderG(){
   el.hidden=false;
 }
 /* plik GLOBAL: poprawny = obiekt z datowanym „at” i listą d; chwilowy błąd pobrania nie zasłania wczytanych danych */
-function fgApplyG(j){const ok=!!(j&&typeof j==='object'&&typeof j.at==='string'&&isFinite(Date.parse(j.at))&&Array.isArray(j.d));if(!ok&&FG.g)return;FG.g=ok?j:null;fgRenderG();}
+function fgApplyG(j){const ok=!!(j&&typeof j==='object'&&typeof j.at==='string'&&isFinite(Date.parse(j.at))&&Array.isArray(j.d));if(!ok&&FG.g)return;FG.g=ok?j:null;fgRenderG();if(typeof pdRender==='function')pdRender();}   /* v528: nowy stan strachu i chciwości → przegląd dnia */
 function fgLoadG(){srvJSON('nastroj').then(fgApplyG);}
 function fgAutoG(){if(FG.timer)return;FG.timer=setInterval(()=>{if(!document.hidden)fgLoadG();},60*60*1000);}
 fgLoadG();fgAutoG();document.addEventListener('click',fgHowClick);try{new MutationObserver(()=>{fgRenderC();fgRenderG();}).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});}catch(e){}   /* v139: zmiana języka = nowe etykiety */
@@ -7799,6 +7810,81 @@ function gNyseRefresh(){
    v290 (przegląd v287): chwila ze strefą pokazana jako data i godzina czytelnika (engDate) — ta sama, od której gAgeNote liczy wiek;
    dzień, miesiąc i kwartał — bez zmian */
 function gFreshTxt(f){if(typeof f==='string'&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(f)&&typeof engDate==='function')return engDate(f);return typeof f==='string'&&typeof fgIso==='function'&&typeof fgLong==='function'&&fgIso(f)?fgLong(f):f;}   /* v356: data danych bez godziny — „9 paź 2026” jak w tabelach i lewej kolumnie (fgLong), nie „2026-10-09”; miesiąc i kwartał bez zmian */
+/* v528: Krótki przegląd dnia (GLOBAL, pod kaflami): 3–5 zdań z REGUŁ na liczbach, które strona już ma — zmiana dnia (1D) akcji świata, dolara, rentowności 10L USA, złota, ropy Brent,
+   rynku krypto (24 h), napływu ETF na krypto i stan strachu i chciwości. Bez AI, prognoz i porad. Zdanie = liczba + data; słowo „wyraźnie” tylko od progu PD_TH liczonego z liczby POKAZANEJ
+   (zaokrąglonej, PD_RD miejsc); poniżej progu — sama liczba. Część nieaktualna (status STALE / UNAVAILABLE / INVALID z meta.json, dzień starszy niż PD_MAXAGE dni — weekend + 1, z przyszłości
+   albo bez dnia) NIE wchodzi jako liczba: tylko „Brak świeżych danych: …”. Wybór najwyżej PD_MAX zdań: trzy podstawowe (PD_CORE) zawsze, resztę dopełniają części o największym stosunku zmiany do progu
+   (strach i chciwość: stan skrajny = 2, inny = 0,2); kolejność wyświetlania stała (PD_ORDER). Progi: % (akcje, dolar, złoto, ropa, krypto), pp (rentowność), mln USD (przepływ ETF) — ustawione tak, by „wyraźnie” padało w ok. 6–13% dni (test wsteczny v528 na archiwum: akcje USA 2518 sesji, rentowności USA 545 dni, złoto i ropa 399 dni, bitcoin 1099 dni, suma ETF 68 sesji; dolar bez historii dziennej w archiwum — próg niesprawdzony). */
+const PD_TH={eq:1.5,dxy:.5,us10:.1,gold:2.5,brent:5,cry:4,etf:750},PD_RD={eq:1,dxy:1,us10:2,gold:1,brent:1,cry:1,etf:0};
+const PD_MAXAGE=4,PD_MAX=5,PD_BAD=['STALE','UNAVAILABLE','INVALID'];
+const PD_ORDER=['eq','dxy','us10','gold','brent','cry','etf','fg'],PD_CORE=['eq','dxy','us10'],PD_FGS=['xf','f','n','g','xg'];
+const PD_SID={dxy:'rynki',us10:'rynki',gold:'su_zloto',brent:'su_ceny',etf:'etf'};   /* id części ze statusem w meta.json; reszta — tylko reguła wieku dnia */
+/* dzień RRRR-MM-DD z napisu (data albo chwila ISO); zły dzień (30.02 itp.) albo brak = pusty tekst */
+function pdDay(x){
+  if(typeof x!=='string')return '';const s=x.trim().slice(0,10);
+  return /^\d{4}-\d{2}-\d{2}$/.test(s)&&isFinite(Date.parse(s+'T12:00:00Z'))&&new Date(Date.parse(s+'T12:00:00Z')).toISOString().slice(0,10)===s?s:'';
+}
+/* I = {id: {x: zmiana albo (fg) liczba 0–100, l: poziom (rentowność), s: stan (fg), day}}; M = meta.json; now = ms. Zwraca {items, stale, n}. */
+function pdBuild(I,M,now){
+  const S=M&&typeof M==='object'&&M.statusy&&typeof M.statusy==='object'?M.statusy:{},td=new Date(now).toISOString().slice(0,10),all=[],stale=[];
+  PD_ORDER.forEach((id,ix)=>{
+    const r=I&&typeof I==='object'?I[id]:null;
+    if(!r||typeof r!=='object'||typeof r.x!=='number'||!isFinite(r.x))return;   /* jeszcze niewczytane albo brak liczby — to nie „nieaktualne” */
+    const day=pdDay(r.day),sid=PD_SID[id],q=sid&&S[sid]&&typeof S[sid]==='object'?S[sid].s:'';
+    const age=day?Math.round((Date.parse(td+'T00:00:00Z')-Date.parse(day+'T00:00:00Z'))/864e5):null;
+    if(age===null||age<0||age>PD_MAXAGE||PD_BAD.includes(q)){stale.push(id);return;}
+    if(id==='fg'){
+      if(!PD_FGS.includes(r.s)||r.x<0||r.x>100)return;
+      all.push({id,ix,x:Math.round(r.x),s:r.s,day,hi:null,score:r.s==='xf'||r.s==='xg'?2:.2});return;
+    }
+    const f=Math.pow(10,PD_RD[id]),a=Math.round(Math.abs(r.x)*f)/f,x=r.x<0&&a>0?-a:a;   /* najpierw zaokrąglenie (jak liczba na ekranie), potem próg */
+    all.push({id,ix,x,l:typeof r.l==='number'&&isFinite(r.l)?r.l:null,day,hi:a>=PD_TH[id]?(x>0?'up':'dn'):null,score:(PD_CORE.includes(id)?1000:0)+a/PD_TH[id]});
+  });
+  const items=all.slice().sort((a,b)=>b.score-a.score||a.ix-b.ix).slice(0,PD_MAX).sort((a,b)=>a.ix-b.ix);
+  return {items,stale,n:all.length};
+}
+const pdSg=(v,d)=>{const s=nfmt(Math.abs(v),d);return nSg(v,s)+s;};
+const pdMln=a=>+a.toFixed(0)>=1000?nfmt(a/1000,1)+' '+t('u.b'):nfmt(a,0)+' '+t('u.m');
+function pdLine(it){
+  const id=it.id,dt=typeof fgShort==='function'?fgShort(it.day):it.day;
+  let v,w='';
+  if(id==='us10'){v=(it.l!=null?nfmt(it.l,2)+'% (':'(')+pdSg(it.x,2)+' '+t('u.pp')+')';}
+  else if(id==='etf'){v=it.x>0?t('pd.etf.in',{v:pdMln(it.x)}):it.x<0?t('pd.etf.out',{v:pdMln(-it.x)}):t('pd.etf.0');}
+  else if(id==='fg'){v=nfmt(it.x,0)+' — '+t('fg.s.'+it.s);}
+  else v=fPct(it.x,1);
+  if(it.hi)w=t('pd.i.'+(id==='dxy'||id==='us10'||id==='etf'?id:'x')+'.'+it.hi);
+  return `<li><b>${t('pd.l.'+id)}:</b> ${escH(v)}${w?' — '+escH(w):''} <span class="pd-d">(${escH(dt)})</span>.</li>`;
+}
+function pdHtml(P){
+  const li=P.items.map(pdLine).join('');
+  const st=P.stale.length&&li?`<p class="pd-n">${t('pd.stale',{l:P.stale.map(id=>t('pd.l.'+id)).join(', ')})}</p>`:'';
+  return `<h2>${t('pd.t')}</h2>`+(li?`<ul class="pd-l">${li}</ul>${st}`:`<p class="pd-n">${t('pd.none')}</p>`)+`<p class="pd-ft">${t('pd.ft')}</p>`;
+}
+/* kafle GLOBAL dla okresu 1D niezależnie od wybranego: gdy wybrany inny okres — chwilowo 1D, po liczeniu stan przywrócony (także przy błędzie) */
+function pdKpis(){
+  if(typeof GDATA==='undefined'||!GDATA||!GDATA['1D'])return null;
+  if(gst.period==='1D')return Array.isArray(GKPI)?GKPI:null;
+  const sp=gst.period,sk=GKPI;
+  try{gst.period='1D';gKpis();return Array.isArray(GKPI)?GKPI:null;}finally{gst.period=sp;GKPI=sk;}
+}
+function pdInputs(){
+  const K=pdKpis();if(!K)return null;
+  const g=k=>K.find(x=>x&&x.k===k)||null,num=v=>typeof v==='number'&&isFinite(v)?v:null,I={};
+  const put=(id,k,o)=>{if(k&&num(k.d)!==null)I[id]=Object.assign({x:k.d,day:k.fresh},o||{});};
+  put('eq',g('g.k.eq'));put('dxy',g('g.k.dxy'));
+  const u=g('g.k.us10');put('us10',u,{l:u?num(u.v):null});
+  put('gold',g('w321.k.gold'));put('brent',g('w321.k.brent'));put('cry',g('g.k.cry'));
+  try{if(typeof ETF!=='undefined'&&ETF.data&&ETF.data.assets){const T=etfTotals(ETF.data),a=String(ETF.data.asof||'').split('–').pop().trim();if(num(T.d1)!==null)I.etf={x:T.d1,day:a};}}catch(e){}
+  try{if(typeof FG!=='undefined'&&FG.g){const X=fgGlobal(FG.g);if(num(X.v)!==null&&X.s)I.fg={x:X.v,s:X.s,day:X.date};}}catch(e){}
+  return I;
+}
+function pdRender(){
+  const el=$('#g-pd');if(!el)return;
+  let P=null;
+  try{const I=pdInputs();P=I?pdBuild(I,typeof GLIVE==='object'&&GLIVE?GLIVE.meta:null,Date.now()):null;}catch(e){P=null;}
+  if(!P||(!P.items.length&&!P.stale.length)){el.hidden=true;el.innerHTML='';return;}
+  el.innerHTML=pdHtml(P);el.hidden=false;
+}
 function gRenderKpi(){
   const wrap=$('#g-kpis');if(!wrap||!GKPI)return;
   /* v96: ikona przy każdym kafelku (flaga kraju, logo monety albo glob). Pod kafelkiem: pokrycie, data i wiek danych —
@@ -7826,6 +7912,7 @@ function gRenderKpi(){
       <div class="k-val"${tip?` title="${escH(tip)}"`:''}>${val}${unit}</div>
       <div class="k-foot">${d}<span class="ksrc">${foot}</span>${k.note&&has?`<span class="ksrc k-qr">${k.note}</span>`:''}</div></div>`;   /* v321: cena bez potwierdzenia — uwaga jak w Pulsie */
   }).join('');
+  if(typeof pdRender==='function')pdRender();   /* v528: przegląd dnia po kaflach (także po zmianie języka i okresu) */
 }
 function gNameL(id){const k='g.nl.'+id;return ((I18N[LANG]&&I18N[LANG][k])||I18N.en[k]||(I18N.pl&&I18N.pl[k]))?t(k):t('g.n.'+id);}   /* v163: także tekst tylko po polsku */
 function gRenderDetail(){
@@ -9515,6 +9602,7 @@ function renderEtf(){
   if(typeof cBal==='function')cBal();   /* v57: bilans krypto także bez danych ETF (stablecoiny, giełdy, CME) */
   const D=ETF.data;if(!D)return;
   try{document.dispatchEvent(new Event('cfai-etf'));}catch(e){}
+  if(typeof pdRender==='function')pdRender();   /* v528: nowe dane ETF → przegląd dnia */
   const T=etfTotals(D);
   const g=$('#g-etf'),c=$('#c-etf');
   const stab=etfStabCompare();

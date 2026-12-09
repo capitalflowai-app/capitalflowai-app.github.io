@@ -38374,3 +38374,87 @@ test('v527: Centrum jakości danych — udziały z pola statusy (suma 100), ikon
   const css = html.slice(html.indexOf('#page-sources .zq{'), html.indexOf('#page-sources .zq-ft b{') + 60);
   assert.ok(css.includes('minmax(140px,1fr)') && css.includes('min-width:0') && css.includes('--zc:var(--gr)') && css.includes('--zc:var(--rd)'), 'układ siatki 390 px i kolory statusów');
 });
+
+
+const PD_DICT = (L) => Object.assign({}, ...[...html.matchAll(/^const EXTRA(\d+)=(\{.*\});$/gm)].map(r => { try { return JSON.parse(r[2])[L] || {}; } catch (x) { return {}; } }));
+
+test('v528: Krótki przegląd dnia — progi z liczby pokazanej, wiek i status, wybór 3–5 zdań, PL/EN, bez nazw dostawców i porad', () => {
+  const a0 = html.indexOf('const nSg='), a1 = html.indexOf('const compactU=', a0);
+  const p0 = html.indexOf('const PD_TH='), p1 = html.indexOf('/* kafle GLOBAL dla okresu 1D niezależnie od wybranego', p0);
+  assert.ok(a0 > 0 && a1 > a0 && html.slice(a0, a1).includes('const fPct=') && p0 > 0 && p1 > p0);
+  const e = [...html.matchAll(/^const EXTRA(\d+)=(\{.*\});$/gm)].filter(r => r[2].includes('"pd.t"')); assert.equal(e.length, 1);
+  const D = JSON.parse(e[0][2]); assert.deepEqual(Object.keys(D), ['pl', 'en']); assert.deepEqual(Object.keys(D.pl), Object.keys(D.en));
+  const mk = (L) => {
+    const T = Object.assign({ 'u.pp': 'pp', 'u.m': L === 'pl' ? 'mln USD' : 'M USD', 'u.b': L === 'pl' ? 'mld USD' : 'B USD' }, PD_DICT(L)), LOC = { pl: 'pl-PL', en: 'en-GB' };
+    const t = (k, v) => { let s = T[k]; if (s === undefined) s = '[' + k + ']'; for (const x in (v || {})) s = s.replace('{' + x + '}', v[x]); return s; };
+    const nf = (v, d = 0) => new Intl.NumberFormat(LOC[L], { minimumFractionDigits: d, maximumFractionDigits: d }).format(v);
+    const fgShort = iso => new Date(Date.parse(iso + 'T12:00:00Z')).toLocaleDateString(LOC[L], { day: 'numeric', month: 'short', timeZone: 'UTC' });
+    const escH = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    return new Function('t', 'nfmt', 'fgShort', 'escH', html.slice(a0, a1) + '\n' + html.slice(p0, p1) + '\nreturn {pdBuild,pdHtml,pdDay,pdLine,PD_TH};')(t, nf, fgShort, escH);
+  };
+  const pl = mk('pl'), en = mk('en');
+  const NOW = Date.parse('2026-12-09T12:00:00Z'), M = { statusy: { rynki: { s: 'CURRENT' }, su_zloto: { s: 'CURRENT' }, su_ceny: { s: 'CACHED' }, etf: { s: 'CURRENT' } } };
+  const base = () => ({ eq: { x: 0.4, day: '2026-12-08T21:00:00+00:00' }, dxy: { x: -0.2, day: '2026-12-08' }, us10: { x: 0.06, l: 4.35, day: '2026-12-08' },
+    gold: { x: -0.8, day: '2026-12-08' }, brent: { x: 1.2, day: '2026-12-08' }, cry: { x: 1.0, day: '2026-12-09T10:04:59.999Z' }, etf: { x: 150, day: '2026-12-08' }, fg: { x: 12.4, s: 'xf', day: '2026-12-08' } });
+  // progi: liczba pokazana (zaokrąglona) decyduje o słowie „wyraźnie”
+  const hi = (id, x) => { const I = {}; I[id] = Object.assign(base()[id], { x }); return pl.pdBuild(I, M, NOW).items[0].hi; };
+  assert.deepEqual(pl.PD_TH, { eq: 1.5, dxy: 0.5, us10: 0.1, gold: 2.5, brent: 5, cry: 4, etf: 750 });
+  assert.equal(hi('eq', 1.44), null); assert.equal(hi('eq', 1.46), 'up', 'pokazane 1,5 = próg'); assert.equal(hi('eq', -1.6), 'dn'); assert.equal(hi('eq', 0), null);
+  assert.equal(hi('dxy', 0.44), null); assert.equal(hi('dxy', 0.49), 'up', 'pokazane 0,5 = próg'); assert.equal(hi('dxy', 0.5), 'up'); assert.equal(hi('dxy', -0.7), 'dn');
+  assert.equal(hi('us10', 0.094), null); assert.equal(hi('us10', 0.1), 'up'); assert.equal(hi('us10', -0.12), 'dn');
+  assert.equal(hi('gold', 2.44), null); assert.equal(hi('gold', -2.6), 'dn'); assert.equal(hi('brent', 4.94), null); assert.equal(hi('brent', 5), 'up');
+  assert.equal(hi('cry', 3.9), null); assert.equal(hi('cry', -4.1), 'dn'); assert.equal(hi('etf', 749.4), null); assert.equal(hi('etf', 750), 'up'); assert.equal(hi('etf', -900), 'dn');
+  // wiek i status: stare, przyszłe, bez dnia, zły dzień i STALE/UNAVAILABLE/INVALID nie dają liczby; CACHED z datą jest dozwolone
+  const one = (id, over, meta) => { const I = {}; I[id] = Object.assign(base()[id], over); return pl.pdBuild(I, meta || M, NOW); };
+  assert.equal(one('eq', { day: '2026-12-05' }).items.length, 1, 'wiek 4 dni (weekend) jeszcze jest');
+  for (const day of ['2026-12-04', '2026-12-10', '', 'wczoraj', '2026-02-30', null, 12]) { const r = one('eq', { day }); assert.equal(r.items.length, 0, String(day)); assert.deepEqual(r.stale, ['eq']); }
+  for (const s of ['STALE', 'UNAVAILABLE', 'INVALID']) { const r = one('gold', {}, { statusy: { su_zloto: { s } } }); assert.equal(r.items.length, 0, s); assert.deepEqual(r.stale, ['gold']); }
+  assert.equal(one('brent', {}).items.length, 1, 'CACHED z datą — dozwolone');
+  assert.equal(one('eq', { x: NaN }).items.length + one('eq', { x: NaN }).stale.length, 0, 'brak liczby — nie „nieaktualne”');
+  assert.deepEqual(pl.pdBuild(null, M, NOW), { items: [], stale: [], n: 0 }); assert.deepEqual(pl.pdBuild({}, null, NOW), { items: [], stale: [], n: 0 });
+  assert.equal(pl.pdDay('2026-12-09T10:04:59.999Z'), '2026-12-09'); assert.equal(pl.pdDay('2026-11'), '');
+  // wybór: wszystkie świeże → 5 zdań, trzy podstawowe zawsze, resztę największy stosunek do progu, kolejność stała
+  const all = pl.pdBuild(base(), M, NOW);
+  assert.equal(all.items.length, 5); assert.equal(all.n, 8);
+  assert.deepEqual(all.items.map(x => x.id), ['eq', 'dxy', 'us10', 'gold', 'fg'], 'podstawowe + fg (skrajny stan = 2) + złoto (0,32 > krypto 0,25 > ropa 0,24 > etf 0,2)');
+  const calm = base(); calm.fg = { x: 50, s: 'n', day: '2026-12-08' }; calm.etf.x = 900;
+  assert.deepEqual(pl.pdBuild(calm, M, NOW).items.map(x => x.id), ['eq', 'dxy', 'us10', 'gold', 'etf'], 'etf ponad progiem (1,2) wchodzi, fg neutralny (0,2) odpada');
+  const few = pl.pdBuild({ eq: base().eq, fg: base().fg }, M, NOW); assert.deepEqual(few.items.map(x => x.id), ['eq', 'fg']);
+  // teksty PL / EN: liczba + data, słowo progu tylko ponad progiem, wiersz „Brak świeżych danych” bez starej liczby
+  const I2 = base(); I2.eq.x = 1.66; I2.dxy.x = -0.74; I2.us10.x = 0.14; I2.gold.day = '2026-11-20'; I2.gold.x = -9.99;
+  const h = pl.pdHtml(pl.pdBuild(I2, M, NOW)), hp = h.replace(/<[^>]+>/g, '');
+  for (const w of ['Krótki przegląd dnia', 'Akcje świata: +1,7% — wyraźnie w górę (8 gru).', 'Dolar wobec 6 walut: −0,7% — dolar wyraźnie słabszy (8 gru).',
+    'Rentowność 10-letnich obligacji USA: 4,35% (+0,14 pp) — rentowność wyraźnie w górę (8 gru).', 'Rynek krypto (24 h): +1,0% (9 gru).', 'Strach i chciwość (świat): 12 — Skrajny strach (8 gru).', 'Brak świeżych danych: Złoto.', 'To nie jest porada inwestycyjna'])
+    assert.ok(hp.includes(w), w + '\n' + hp);
+  assert.ok(!h.includes('9,99') && !h.includes('9.99'), 'stara liczba złota nie jako dzisiejsza'); assert.equal((h.match(/<li>/g) || []).length, 5);
+  const he = en.pdHtml(en.pdBuild(I2, M, NOW)).replace(/<[^>]+>/g, '');
+  for (const w of ['Daily snapshot', 'World equities: +1.7% — clearly up (8 Dec).', 'dollar clearly weaker', 'US 10-year Treasury yield: 4.35% (+0.14 pp)', 'Gold: no fresh data.', 'Not investment advice']) assert.ok(he.includes(w), w + '\n' + he);
+  const hn = pl.pdHtml(pl.pdBuild({ eq: Object.assign(base().eq, { day: '2026-11-01' }) }, M, NOW)); assert.ok(hn.includes('Brak świeżych danych do przeglądu dnia.') && !hn.includes('<li>') && !hn.includes('0,4') && !hn.includes('+0'));
+  const hE = pl.pdLine({ id: 'etf', ix: 6, x: 1250, day: '2026-12-08', hi: 'up' }) + pl.pdLine({ id: 'etf', ix: 6, x: -320, day: '2026-12-08', hi: 'dn' }) + pl.pdLine({ id: 'etf', ix: 6, x: 0, day: '2026-12-08', hi: null });
+  for (const w of ['napływ netto 1,3 mld USD — duży napływ', 'odpływ netto 320 mln USD — duży odpływ', 'bez przepływu netto']) assert.ok(hE.replace(/<[^>]+>/g, '').includes(w), w + '\n' + hE);
+  // żadnych porad, prognoz ani nazw dostawców w tekstach przeglądu
+  const txt = JSON.stringify(D) + h + he;
+  assert.ok(!/(kup(uj|ić)|sprzedaj|sprzedać|prognoz|przewid|buy\b|sell\b|forecast|predict|recommend)/i.test(txt), 'bez porad i prognoz');
+  assert.ok(!/(sosovalue|coingecko|coinmarketcap|finnhub|twelve|fred|massive|binance|deribit|http)/i.test(txt), 'zero nazw dostawców');
+  // układ: panel pod kaflami (przed mapą), przeliczenie po kaflach / ETF / strachu i chciwości
+  assert.ok(html.includes('<section class="kpis gkpis" id="g-kpis"></section>\n    <section class="panel pd" id="g-pd" data-i18n-aria="pd.t" hidden></section>'), 'panel zaraz pod kaflami');
+  assert.ok(html.indexOf('id="g-pd"') < html.indexOf('id="gmap"'), 'przed mapą');
+  assert.equal((html.match(/if\(typeof pdRender==='function'\)pdRender\(\);/g) || []).length, 3, 'kafle, ETF, strach i chciwość');
+  const css = html.slice(html.indexOf('#g-pd{padding'), html.indexOf('#g-pd .pd-n,#g-pd .pd-ft') + 300);
+  assert.ok(css.includes('min-width:0') && css.includes('overflow-wrap:anywhere') && css.includes('@media (max-width:620px){#g-pd'), 'układ bez przewijania poziomego na telefonie');
+});
+
+test('v528: pdKpis liczy kafle dla 1D i zawsze przywraca okres oraz kafle (także przy błędzie)', () => {
+  const k0 = html.indexOf('function pdKpis(){'), k1 = html.indexOf('function pdInputs(){', k0); assert.ok(k0 > 0 && k1 > k0);
+  const mk = (gst, GKPI, GDATA, mode, seen) => new Function('gst', 'GKPI', 'GDATA', 'mode', 'seen',
+    "function gKpis(){seen.push(gst.period);if(mode==='throw'){GKPI=[{k:'polowa'}];throw new Error('x');}GKPI=[{k:'k1D'}];}\n" + html.slice(k0, k1) + '\nreturn {pdKpis, st: () => ({p: gst.period, k: GKPI})};')(gst, GKPI, GDATA, mode, seen);
+  const old = [{ k: 'stare' }];
+  let seen = [], m = mk({ period: '1D' }, old, { '1D': {} }, 'ok', seen);
+  assert.equal(m.pdKpis(), old); assert.deepEqual(seen, [], 'okres 1D: bez przeliczania');
+  seen = []; m = mk({ period: '1M' }, old, { '1D': {} }, 'ok', seen);
+  assert.deepEqual(m.pdKpis(), [{ k: 'k1D' }]); assert.deepEqual(seen, ['1D']); assert.equal(m.st().p, '1M'); assert.equal(m.st().k, old, 'kafle okresu przywrócone');
+  seen = []; m = mk({ period: '1T' }, old, { '1D': {} }, 'throw', seen);
+  assert.throws(() => m.pdKpis()); assert.equal(m.st().p, '1T'); assert.equal(m.st().k, old, 'po błędzie też przywrócone');
+  assert.equal(mk({ period: '1M' }, old, null, 'ok', []).pdKpis(), null); assert.equal(mk({ period: '1M' }, old, {}, 'ok', []).pdKpis(), null);
+  assert.equal(mk({ period: '1D' }, null, { '1D': {} }, 'ok', []).pdKpis(), null);
+});
