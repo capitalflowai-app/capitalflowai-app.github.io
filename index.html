@@ -136,7 +136,7 @@ body[data-bg="off"] #hex{display:none}
 .top-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .srv-stale{margin:0;padding:6px 10px;border:1px solid var(--line);border-radius:8px;font-size:12.5px;line-height:1.35;color:var(--yl-tx);background:var(--panel)}   /* v191 */
 .tabs{display:inline-flex;border:1px solid var(--line-2);border-radius:10px;overflow:hidden;margin-inline:auto}
-.tabs button{background:var(--panel-2);border:0;padding:10px 38px;font-weight:600;letter-spacing:.04em;color:var(--mut)}
+.tabs button{background:var(--panel-2);border:0;padding:10px 24px;font-weight:600;letter-spacing:.04em;color:var(--mut)}
 .tabs button[aria-selected="true"]{background:var(--sel);color:var(--tx);box-shadow:inset 0 -2px 0 var(--bl)}
 .tools{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
 /* v539: hasło w nagłówku — mały, dyskretny napis; ≥ 1180 px nałożony po lewej (nie zmienia wysokości nagłówka ani położenia zakładek), węziej osobna linia pod zakładkami */
@@ -684,6 +684,44 @@ td .cell .logo-img{width:34px;height:34px}
 #g-ci .pd-l li b{font-weight:600}
 #g-ci .pd-ft{margin:8px 0 0;color:var(--mut);font-size:13px;line-height:1.45}
 @media (max-width:620px){#g-ci{padding:14px 16px}#g-ci .pd-l li{font-size:14px}}
+/* v548: ekran „Dziś” (F1) */
+#dzis{max-width:860px;width:100%;margin-inline:auto;gap:16px}
+#dzis .dz-head h1{margin:0;font-size:34px;line-height:1.1;letter-spacing:-.01em}
+.dz-lead{margin:4px 0 14px;color:var(--mut);font-size:17px;line-height:1.4}
+.dz-mode{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:4px;background:var(--panel-2);border:1px solid var(--line-2);border-radius:14px}
+.dz-mode button{min-height:54px;border:0;border-radius:10px;background:transparent;color:var(--mut);font-size:19px;font-weight:700;cursor:pointer}
+.dz-mode button[aria-pressed="true"]{background:var(--bl);color:#fff}
+.dz-md{margin:8px 2px 0;color:var(--mut);font-size:15px;line-height:1.45;min-height:1.45em}
+.dz-cards{display:flex;flex-direction:column;gap:16px;min-width:0}
+.dz-card{padding:18px 20px;min-width:0}
+.dz-card h2{margin:0;font-size:23px;line-height:1.2}
+.dz-sub{margin:4px 0 14px;color:var(--mut);font-size:15px;line-height:1.45}
+.dz-rows{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.dz-row{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-radius:12px;background:var(--panel-2);border:1px solid var(--line-2);border-left:5px solid var(--line-2);min-width:0}
+.dz-row.dz-G{border-left-color:var(--gr)}.dz-row.dz-Y{border-left-color:var(--yl)}.dz-row.dz-R{border-left-color:var(--rd)}
+.dz-dot{font-size:26px;line-height:1.1}
+.dz-rb{min-width:0;flex:1}
+.dz-rh{display:flex;justify-content:space-between;gap:4px 10px;flex-wrap:wrap;align-items:baseline}
+.dz-rh b{font-size:18px}.dz-st{font-size:16px;font-weight:700}
+.dz-rb p{margin:4px 0 0;font-size:15px;line-height:1.5;color:var(--tx);overflow-wrap:anywhere}
+.dz-ch,.dz-cal{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.dz-ch li{padding:10px 12px;border-radius:10px;background:var(--panel-2);font-size:16px;line-height:1.45;overflow-wrap:anywhere}
+.dz-q{margin:0;font-size:16px;line-height:1.5;color:var(--tx)}
+.dz-h3{margin:16px 0 8px;font-size:16px}
+.dz-cal li{display:flex;gap:10px;align-items:baseline;font-size:15px;line-height:1.4;min-width:0}
+.dz-cd{color:var(--mut);min-width:3.8em}.dz-ct{min-width:3.6em}
+.dz-sit{padding:12px 14px;border-radius:12px;background:var(--panel-2);border:1px solid var(--line-2);margin-bottom:10px}
+.dz-sit h3{margin:0 0 6px;font-size:16px;line-height:1.3}
+.dz-sit p{margin:4px 0 0;font-size:15px;line-height:1.5;overflow-wrap:anywhere}
+.dz-sit small{display:block;margin-top:8px;color:var(--mut);font-size:13px;line-height:1.4}
+.dz-more{margin-top:12px;border-top:1px solid var(--line-2);padding-top:6px}
+.dz-more summary{cursor:pointer;color:var(--bl);font-weight:600;font-size:16px;min-height:40px;display:flex;align-items:center}
+.dz-more p{font-size:14px;color:var(--mut);line-height:1.5;margin:8px 0 0}
+.dz-warn{margin:0;padding:12px 14px;border-radius:12px;border:1px solid var(--yl);color:var(--tx);font-size:15px;line-height:1.45}
+.dz-disc{margin:0 4px;color:var(--mut);font-size:14px;text-align:center;line-height:1.45}
+.dz-all{display:block;padding:16px 20px;border-radius:14px;border:1px solid var(--line-2);background:var(--panel);text-decoration:none;color:var(--tx)}
+.dz-all b{display:block;font-size:18px;color:var(--bl)}.dz-all span{display:block;margin-top:2px;color:var(--mut);font-size:14px}
+@media (max-width:620px){#dzis{gap:14px}#dzis .dz-head h1{font-size:30px}.dz-card{padding:16px}.dz-card h2{font-size:21px}.dz-row{padding:10px 12px}}
 /* v529: Co się zmieniło — ten sam układ listy co przegląd dnia */
 #g-zm{padding:16px 20px;min-width:0}#g-zm h2{margin:0 0 8px;font-size:18px}
 #g-zm .pd-l{list-style:none;margin:0;padding:0;display:grid;gap:6px}
@@ -2953,7 +2991,8 @@ window.addEventListener('load',function(){setTimeout(function(){tr(function(){S.
   <header class="top">
     <div class="top-row">
       <div class="tabs" role="tablist">
-        <button role="tab" id="tab-global" aria-selected="true" aria-controls="global" data-i18n="tab.global"></button>
+        <button role="tab" id="tab-dzis" aria-selected="true" aria-controls="dzis" data-i18n="tab.dzis"></button>
+        <button role="tab" id="tab-global" aria-selected="false" aria-controls="global" data-i18n="tab.global"></button>
         <button role="tab" id="tab-crypto" aria-selected="false" aria-controls="crypto" data-i18n="tab.crypto"></button>
         <button role="tab" id="tab-trendy" aria-selected="false" aria-controls="trendy" data-i18n="tab.trendy"></button>
       </div>
@@ -3089,6 +3128,20 @@ window.addEventListener('load',function(){setTimeout(function(){tr(function(){S.
   <section class="page" id="page-sources" hidden></section>
   <section class="page" id="page-method" hidden></section>
 
+  <section class="global dzis" id="dzis" role="tabpanel" aria-labelledby="tab-dzis" hidden>
+    <div class="dz-head">
+      <h1 data-i18n="dz.h1"></h1>
+      <p class="dz-lead" data-i18n="dz.lead"></p>
+      <div class="dz-mode" role="group" data-i18n-aria="dz.mode.aria">
+        <button type="button" data-dz-mode="i" aria-pressed="true" data-i18n="dz.mode.i"></button>
+        <button type="button" data-dz-mode="t" aria-pressed="false" data-i18n="dz.mode.t"></button>
+      </div>
+      <p class="dz-md" id="dz-mode-d"></p>
+    </div>
+    <div class="dz-cards" id="dz-cards" aria-live="polite"></div>
+    <p class="dz-disc" data-i18n="dz.disc"></p>
+    <a class="dz-all" href="#global" data-dz-go="global"><b data-i18n="dz.all"></b><span data-i18n="dz.all.sub"></span></a>
+  </section>
   <aside class="rail" id="g-rail" hidden></aside><!-- v350: prawa kolumna GLOBAL (jak #rail CRYPTO): „Strach i chciwość GLOBAL” i pod nim „Pokrycie danych GLOBAL” -->
   <section class="global" id="global" role="tabpanel" aria-labelledby="tab-global" hidden>
     <div class="head-row">
@@ -4163,6 +4216,8 @@ const EXTRA340={"pl":{"v545.hl.n0":"W dobie {a} z {b} kont z wynikiem nie handlo
 for(const l in EXTRA340)if(I18N[l])Object.assign(I18N[l],EXTRA340[l]);
 const EXTRA341={"pl":{"v546.t10.old":"plik sprzed {m} min — zmiany 24 h mogą być już nieaktualne","v546.t10.rwabig":"{n} ma tu wartość większą niż cały rynek tokenizowanych aktywów z panelu obok — to inna miara, nie suma aktywów"},"en":{"v546.t10.old":"file from {m} min ago — 24 h changes may be out of date","v546.t10.rwabig":"{n} is worth more here than the whole tokenized-assets market in the panel beside it — a different measure, not a sum of assets"}};
 for(const l in EXTRA341)if(I18N[l])Object.assign(I18N[l],EXTRA341[l]);
+const EXTRA342={"pl":{"tab.dzis":"Dziś","dz.h1":"Dziś","dz.lead":"Co dzieje się z rynkami — w 2 minuty.","dz.mode.aria":"Jak patrzysz na rynek","dz.mode.i":"Inwestor","dz.mode.t":"Trader","dz.mode.i.d":"Patrzysz na tygodnie i miesiące — krótkie wahania nie są dla Ciebie najważniejsze.","dz.mode.t.d":"Patrzysz na dni — liczy się, co rusza rynkiem dziś i jutro.","dz.load":"Wczytuję dane…","dz.more":"Więcej","dz.none":"Nie udało się wczytać danych na ten ekran. Odśwież stronę albo zajrzyj do wszystkich danych poniżej.","dz.stale":"Dane są nieaktualne (stan z {d}). Poniższe karty mogą nie opisywać dzisiejszej sytuacji.","dz.asof":"Stan na ostatnią sesję: {d}.","dz.a1.t":"Temperatura rynku","dz.a1.sub.i":"Czy rynki są spokojne, czy mocno się ruszają — w ostatnich tygodniach.","dz.a1.sub.t":"Czy rynki są spokojne, czy mocno się ruszają — w ostatnich dniach.","dz.a.swiat":"Akcje świata","dz.a.krypto":"Krypto","dz.a.zloto":"Złoto","dz.a.pln":"Złoty (PLN)","dz.s.G":"Spokojnie","dz.s.Y":"Uwaga","dz.s.R":"Duże ruchy","dz.s.N":"Brak danych","dz.per.1":"w ostatniej sesji","dz.per.1c":"w ostatniej dobie","dz.per.3":"w ostatnich 3 sesjach","dz.per.3c":"w ostatnich 3 dobach","dz.per.5":"w ostatnim tygodniu","dz.per.21":"w ostatnim miesiącu","dz.per.m":"w ostatnim miesiącu","dz.per.w":"w ostatnim tygodniu","dz.per.d":"od wczoraj","dz.why.G":"{Per}: {p}. Zwykły ruch.","dz.why.Y":"{Per}: {p} — ruch ok. {x} razy większy niż zwykle.","dz.why.R":"{Per}: {p} — ruch ok. {x} razy większy niż zwykle. Takie ruchy zdarzają się rzadko.","dz.why.fg.EF":"Nastroje na rynku krypto: skrajny strach. Ruch cen na razie zwykły.","dz.why.fg.EG":"Nastroje na rynku krypto: skrajna chciwość. Ruch cen na razie zwykły.","dz.why.cy.S":"Coraz mniej rynków akcji rośnie — faza „schładzanie”. Ruch cen na razie zwykły.","dz.why.fu.H":"Zakłady na wzrost bitcoina kosztują nietypowo dużo. Ruch cen na razie zwykły.","dz.why.fu.L":"Zakłady na spadek bitcoina kosztują nietypowo dużo. Ruch cen na razie zwykły.","dz.why.pln.G":"Kurs {cur} w złotych {per}: {p} ({dir}). Zwykły ruch.","dz.why.pln.Y":"Kurs {cur} w złotych {per}: {p} ({dir}) — ruch ok. {x} razy większy niż zwykle.","dz.why.pln.R":"Kurs {cur} w złotych {per}: {p} ({dir}) — ruch ok. {x} razy większy niż zwykle. Takie ruchy zdarzają się rzadko.","dz.why.ho":"{Per}: {p}. Po niedawnych dużych ruchach stan zostaje podwyższony, aż rynek się uspokoi.","dz.why.nd":"Brak aktualnych danych.","dz.pln.USD":"dolara","dz.pln.EUR":"euro","dz.pln.up":"złoty słabszy","dz.pln.dn":"złoty mocniejszy","dz.pln.0":"bez zmiany","dz.a1.how":"Jak to liczymy: ruch ceny porównujemy z ruchami z ostatnich 3 lat (typowy ruch to ich mediana; bieżący okres do porównania nie wchodzi). Spokojnie — ruch mieści się wśród 90% zwykłych ruchów, uwaga — wśród 10% największych, duże ruchy — wśród 2% największych.","dz.a1.how.i":"Tryb Inwestor patrzy na ostatni tydzień i ostatni miesiąc. Podwyższony stan trzymamy co najmniej 21 sesji i obniżamy go dopiero, gdy ruchy wyraźnie ucichną — dzięki temu kolory nie migają.","dz.a1.how.t":"Tryb Trader patrzy na ostatnią sesję i ostatnie 3 sesje. Podwyższony stan trzymamy co najmniej 10 sesji i obniżamy go dopiero, gdy ruchy ucichną.","dz.a1.def":"Akcje świata to średnia z 14 funduszy ETF na akcje z różnych krajów, złoto to fundusz na złoto, krypto to bitcoin. Złoty to kurs wobec dolara i euro — wstępnie, bo mamy tylko kilka odczytów kursu, a nie historię dzienną.","dz.a1.extra":"Spokojny stan podnosimy do „uwaga”, gdy nastroje na rynku krypto są skrajne (strach albo chciwość), gdy rynek akcji jest w fazie „schładzanie” (tryb Inwestor) albo gdy finansowanie kontraktów na bitcoina jest skrajne (tryb Trader).","dz.a2.t":"Co się zmieniło","dz.a2.since.i":"od zeszłego tygodnia","dz.a2.since.t":"od wczoraj","dz.a2.sub":"Najwyżej trzy najważniejsze zmiany {since}.","dz.a2.quiet":"Nic ważnego {since} — możesz spokojnie zamknąć stronę.","dz.a2.quiet.ev":"Nic ważnego {since} — zwróć uwagę na wydarzenia poniżej.","dz.a2.ts":"{a}: z {f} na {s}.","dz.a2.cy":"Rynek akcji zmienił fazę: z „{f}” na „{s}”.","dz.a2.fz":"Nastroje na rynku krypto: z „{f}” na „{s}”.","dz.ph.R":"rozkwit","dz.ph.S":"schładzanie","dz.ph.O":"ochłodzenie","dz.ph.Z":"ożywienie","dz.fz.EF":"skrajny strach","dz.fz.F":"strach","dz.fz.N":"neutralnie","dz.fz.G":"chciwość","dz.fz.EG":"skrajna chciwość","dz.cal.t":"Dziś i jutro w kalendarzu (czas polski)","dz.cal.today":"dziś","dz.cal.tom":"jutro","dz.cal.approx":"ok. {h}","dz.cal.none":"Brak ważnych wydarzeń dziś i jutro.","dz.a2.how":"Pokazujemy zmianę stanu z karty „Temperatura rynku”, zmianę fazy rynku akcji i zmianę nastrojów na rynku krypto — najwyżej trzy najważniejsze. Złoty nie ma dziennej historii, więc jego zmian nie śledzimy.","dz.a2.how.t":"Kalendarz pokazuje wydarzenia o większym znaczeniu (decyzje banków centralnych, inflacja, rynek pracy). Godziny z dopiskiem „ok.” są orientacyjne.","dz.a3.t":"Co mówi historia","dz.a3.sub.i":"Jak było po podobnych sytuacjach w ciągu 3 i 12 miesięcy.","dz.a3.sub.t":"Jak było po podobnych sytuacjach w ciągu 1, 5 i 10 dni.","dz.a3.none.i":"Dziś nie ma sytuacji, do której moglibyśmy znaleźć podobne przypadki w historii.","dz.a3.none.t":"Dziś nie ma nietypowego ruchu — nie ma podobnych sytuacji do pokazania.","dz.sit.dd10":"spadek o 10–20% od rocznego szczytu","dz.sit.dd20":"spadek o 20% lub więcej od rocznego szczytu","dz.sit.cy":"faza rynku akcji: „{f}”","dz.sit.dn1":"mocny spadek w ostatniej sesji","dz.sit.up1":"mocny wzrost w ostatniej sesji","dz.sit.dn5":"mocny spadek w ostatnim tygodniu","dz.hor.63":"Po 3 miesiącach","dz.hor.252":"Po 12 miesiącach","dz.hor.91":"Po 3 miesiącach","dz.hor.365":"Po 12 miesiącach","dz.hor.1":"Po 1 dniu","dz.hor.5":"Po 5 dniach","dz.hor.10":"Po 10 dniach","dz.hist.ok":"{hor}: wyżej w {u} z {n} przypadków. Najgorszy przypadek: {w}.","dz.hist.base":" Zwykle: wyżej w {b}% okresów.","dz.hist.few":"{hor}: za mało podobnych przypadków.","dz.hist.foot":"To nie prognoza. Dane od {od}; przypadki nie nakładają się na siebie.","dz.a3.how":"Szukamy w historii dni, w których było to samo co dziś, i patrzymy, co działo się dalej. Liczymy tylko przypadki, które się nie nakładają. Gdy takich przypadków jest mniej niż 8, nie pokazujemy liczb. „Zwykle” to ten sam rynek w dowolnym dniu. W naszym teście na 10 latach danych takie sytuacje nie przewidywały kierunku lepiej niż zwykły wynik — dlatego zawsze pokazujemy „zwykle” obok. Przeszłość nie mówi, co będzie dalej.","dz.disc":"To opis sytuacji i historii, nie porada inwestycyjna.","dz.all":"Zobacz wszystkie dane →","dz.all.sub":"GLOBAL, CRYPTO i TRENDY — dla dociekliwych."},"en":{"tab.dzis":"Today","dz.h1":"Today","dz.lead":"What is happening in the markets — in 2 minutes.","dz.mode.aria":"How you look at the market","dz.mode.i":"Investor","dz.mode.t":"Trader","dz.mode.i.d":"You look at weeks and months — short swings matter less to you.","dz.mode.t.d":"You look at days — what moves the market today and tomorrow matters.","dz.load":"Loading data…","dz.more":"More","dz.none":"The data for this screen could not be loaded. Refresh the page or open all the data below.","dz.stale":"The data is out of date (as of {d}). The cards below may not describe today’s situation.","dz.asof":"As of the last session: {d}.","dz.a1.t":"Market temperature","dz.a1.sub.i":"Are markets calm or moving a lot — over the past weeks.","dz.a1.sub.t":"Are markets calm or moving a lot — over the past days.","dz.a.swiat":"World stocks","dz.a.krypto":"Crypto","dz.a.zloto":"Gold","dz.a.pln":"Polish zloty (PLN)","dz.s.G":"Calm","dz.s.Y":"Caution","dz.s.R":"Big moves","dz.s.N":"No data","dz.per.1":"in the last session","dz.per.1c":"in the last day","dz.per.3":"over the last 3 sessions","dz.per.3c":"over the last 3 days","dz.per.5":"over the past week","dz.per.21":"over the past month","dz.per.m":"over the past month","dz.per.w":"over the past week","dz.per.d":"since yesterday","dz.why.G":"{Per}: {p}. A normal move.","dz.why.Y":"{Per}: {p} — about {x} times bigger than usual.","dz.why.R":"{Per}: {p} — about {x} times bigger than usual. Moves like this are rare.","dz.why.fg.EF":"Crypto sentiment: extreme fear. Price moves are normal so far.","dz.why.fg.EG":"Crypto sentiment: extreme greed. Price moves are normal so far.","dz.why.cy.S":"Fewer and fewer stock markets are rising — the “cooling” phase. Price moves are normal so far.","dz.why.fu.H":"Bets on a bitcoin rise cost unusually much. Price moves are normal so far.","dz.why.fu.L":"Bets on a bitcoin fall cost unusually much. Price moves are normal so far.","dz.why.pln.G":"The price of {cur} in zloty {per}: {p} ({dir}). A normal move.","dz.why.pln.Y":"The price of {cur} in zloty {per}: {p} ({dir}) — about {x} times bigger than usual.","dz.why.pln.R":"The price of {cur} in zloty {per}: {p} ({dir}) — about {x} times bigger than usual. Moves like this are rare.","dz.why.ho":"{Per}: {p}. After recent big moves the state stays raised until the market calms down.","dz.why.nd":"No current data.","dz.pln.USD":"the dollar","dz.pln.EUR":"the euro","dz.pln.up":"zloty weaker","dz.pln.dn":"zloty stronger","dz.pln.0":"no change","dz.a1.how":"How we calculate it: we compare the price move with moves from the past 3 years (the typical move is their median; the current period is not part of the comparison). Calm — the move is within the 90% of usual moves, caution — within the largest 10%, big moves — within the largest 2%.","dz.a1.how.i":"Investor mode looks at the past week and the past month. A raised state is kept for at least 21 sessions and lowered only when moves clearly quiet down, so the colours do not flicker.","dz.a1.how.t":"Trader mode looks at the last session and the last 3 sessions. A raised state is kept for at least 10 sessions and lowered only when moves quiet down.","dz.a1.def":"World stocks is the average of 14 equity ETFs from different countries, gold is a gold fund, crypto is bitcoin. The zloty is its rate against the dollar and the euro — preliminary, because we only have a few rate readings, not a daily history.","dz.a1.extra":"A calm state is raised to “caution” when crypto sentiment is extreme (fear or greed), when the stock market is in the “cooling” phase (Investor mode) or when bitcoin contract funding is extreme (Trader mode).","dz.a2.t":"What changed","dz.a2.since.i":"since last week","dz.a2.since.t":"since yesterday","dz.a2.sub":"At most three most important changes {since}.","dz.a2.quiet":"Nothing important {since} — you can safely close the page.","dz.a2.quiet.ev":"Nothing important {since} — keep an eye on the events below.","dz.a2.ts":"{a}: from {f} to {s}.","dz.a2.cy":"The stock market changed phase: from “{f}” to “{s}”.","dz.a2.fz":"Crypto sentiment: from “{f}” to “{s}”.","dz.ph.R":"expansion","dz.ph.S":"cooling","dz.ph.O":"downturn","dz.ph.Z":"recovery","dz.fz.EF":"extreme fear","dz.fz.F":"fear","dz.fz.N":"neutral","dz.fz.G":"greed","dz.fz.EG":"extreme greed","dz.cal.t":"Today and tomorrow in the calendar (Polish time)","dz.cal.today":"today","dz.cal.tom":"tomorrow","dz.cal.approx":"about {h}","dz.cal.none":"No major events today or tomorrow.","dz.a2.how":"We show the change of state from the “Market temperature” card, a change of the stock market phase and a change of crypto sentiment — at most the three most important. The zloty has no daily history, so we do not track its changes.","dz.a2.how.t":"The calendar shows the more important events (central bank decisions, inflation, labour market). Times marked “about” are approximate.","dz.a3.t":"What history says","dz.a3.sub.i":"What happened after similar situations within 3 and 12 months.","dz.a3.sub.t":"What happened after similar situations within 1, 5 and 10 days.","dz.a3.none.i":"There is no situation today for which we could find similar cases in history.","dz.a3.none.t":"There is no unusual move today — no similar situations to show.","dz.sit.dd10":"a 10–20% fall from the 1-year high","dz.sit.dd20":"a fall of 20% or more from the 1-year high","dz.sit.cy":"stock market phase: “{f}”","dz.sit.dn1":"a sharp fall in the last session","dz.sit.up1":"a sharp rise in the last session","dz.sit.dn5":"a sharp fall over the past week","dz.hor.63":"After 3 months","dz.hor.252":"After 12 months","dz.hor.91":"After 3 months","dz.hor.365":"After 12 months","dz.hor.1":"After 1 day","dz.hor.5":"After 5 days","dz.hor.10":"After 10 days","dz.hist.ok":"{hor}: higher in {u} of {n} cases. Worst case: {w}.","dz.hist.base":" Usually: higher in {b}% of periods.","dz.hist.few":"{hor}: too few similar cases.","dz.hist.foot":"This is not a forecast. Data since {od}; the cases do not overlap.","dz.a3.how":"We look through history for days when the same thing was true as today and see what happened next. We count only cases that do not overlap. When there are fewer than 8 such cases, we do not show numbers. “Usually” is the same market on any day. In our test on 10 years of data such situations did not predict direction better than the usual result — which is why we always show “usually” next to it. The past does not say what comes next.","dz.disc":"This is a description of the situation and its history, not investment advice.","dz.all":"See all the data →","dz.all.sub":"GLOBAL, CRYPTO and TRENDS — for the curious."}};
+for(const l in EXTRA342)if(I18N[l])Object.assign(I18N[l],EXTRA342[l]);
 
 /* v151: ze słowników usunięto klucze, których kod strony nie czyta (150 kluczy: dawne podpisy źródeł i teksty bez użycia); lista i strażnik: testy v151 w test_widoki.cjs */
 /* v152: ze słowników usunięto wpisy zasłonięte (tekst, który później nakładany słownik zastępuje w tym samym języku — widz go nigdy nie widział); kolejność nakładania = kolejność linii for(…); strażnik: testy v152 w test_widoki.cjs */
@@ -5584,6 +5639,7 @@ function srvJSON(name){
    i przed gLoad na końcu skryptu (dawniej szły na końcu i dzieliły łącze z plikami, których czytelnik jeszcze nie widzi). To te same
    pobrania (pamięć minutowa srvJSON.c): gLoad, gDay, krLoad i cmcLoad w tej samej minucie biorą je z pamięci. */
 ['oecd','rynki','ceny','kursy','dzis','krypto','cmc'].forEach(n=>srvJSON(n));
+srvJSON('dzis-hist');   /* v548: mały plik ekranu „Dziś” (1–3 KB) — start razem z pierwszym widokiem, zwykły priorytet */
 /* v308 (szybkość, etap 2): bramka grup plików serwera. Grupa 'c' — pliki tylko kart zakładki CRYPTO — pobierana dopiero przy pierwszym otwarciu
    CRYPTO albo TRENDÓW (setMode: zakładka, lewy pasek, „Szczegóły”) albo przy zamiarze (najechanie, dotknięcie, fokus zakładki); ?pelna=1 w adresie
    (kontrola dzienna) = grupa otwarta od startu, wszystko jak dawniej. Do otwarcia srvJSON pliku grupy nie pobiera i zwraca obietnicę, która się nie
@@ -12348,6 +12404,7 @@ function applyVis(){
   $('#crypto').hidden=!(ov&&st.mode==='crypto');
   $('#rail').hidden=!(ov&&st.mode==='crypto');
   {const gr=$('#g-rail');if(gr)gr.hidden=!(ov&&st.mode==='global');}   /* v350: prawa kolumna GLOBAL */
+  {const dz=$('#dzis');if(dz)dz.hidden=!(ov&&st.mode==='dzis');}   /* v548 */
   $('#global').hidden=!(ov&&st.mode==='global');
   $('#trendy').hidden=!(ov&&st.mode==='trendy');
   PAGES.forEach(k=>{const el=$('#page-'+k);if(el)el.hidden=page!==k;});
@@ -12363,7 +12420,8 @@ function setPage(p){if(page===p)return;page=p;applyVis();window.scrollTo({top:0,
 let gStarted=false;
 function setMode(m){
   st.mode=m;['global','crypto','trendy'].forEach(k=>$('#tab-'+k).setAttribute('aria-selected',m===k));
-  if(m!=='global')srvOpen('c');   /* v308 (szybkość, etap 2): pierwsze otwarcie CRYPTO albo TRENDÓW — pliki grupy 'c' i dane na żywo sceny */
+  {const d=$('#tab-dzis');if(d)d.setAttribute('aria-selected',m==='dzis');}   /* v548 */
+  if(m!=='global'&&m!=='dzis')srvOpen('c');   /* v308 (szybkość, etap 2): pierwsze otwarcie CRYPTO albo TRENDÓW — pliki grupy 'c' i dane na żywo sceny */
   applyVis();
   if(m==='trendy'&&!TRD.data&&Date.now()-(TRD.last||0)>=TRD_RETRY.gap)trdLoad();   /* v335 (TR8-4): puste dane — pobranie od razu przy wejściu w zakładkę (nie częściej niż co minutę) */
   if(m==='trendy')renderTrendy();
@@ -12374,7 +12432,7 @@ $('#nav-overview').addEventListener('click',()=>setPage('overview'));
 $('#nav-settings').addEventListener('click',()=>setPage('settings'));
 PAGES.forEach(k=>{const b=$('#nav-'+k);if(b)b.addEventListener('click',()=>setPage(k));});
 $('#set-done').addEventListener('click',()=>setPage('overview'));
-$('#logo-home').addEventListener('click',e=>{if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||e.button)return;e.preventDefault();page='overview';setMode('global');window.scrollTo({top:0,behavior:st.anim?'smooth':'auto'});});   /* v96: logo = strona główna GLOBAL */
+$('#logo-home').addEventListener('click',e=>{if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||e.button)return;e.preventDefault();page='overview';setMode('dzis');window.scrollTo({top:0,behavior:st.anim?'smooth':'auto'});});   /* v96: logo = strona główna GLOBAL */
 document.addEventListener('click',e=>{const a=e.target&&e.target.closest?e.target.closest('[data-go="sources"]'):null;if(!a)return;e.preventDefault();if(!gModal.hidden||!hModal.hidden)closeHelp();setPage('sources');const h=$('#page-sources h1');if(h){h.tabIndex=-1;h.focus({preventScroll:true});}});   /* v96: stopka, okno pomocy i Metodologia prowadzą do strony Źródła */
 /* v153: strzałka „Na górę” (cel właściciela 04.10: długie zakładki GLOBAL i CRYPTO) — po przewinięciu w dół ponad półtora ekranu (min. 600 px)
    w prawym dolnym rogu; kliknięcie = powrót na górę strony (płynnie; bez animacji, gdy animacje wyłączone w Ustawieniach albo system ogranicza
@@ -12634,7 +12692,8 @@ function applyLang(){
   if(typeof renderTrendy==='function'&&st.mode==='trendy')renderTrendy();   /* v89 */
   if(typeof renderStatus==='function')renderStatus();   /* v98.2: plakietka stanu danych CRYPTO też w nowym języku */
   if(typeof updSrc==='function')updSrc();   /* v347: „Dane z N źródeł” w nowym języku */
-  if(typeof gUpdAt==='function')gUpdAt();   /* v358 (audyt G11-6): „Ostatnia aktualizacja” w nowym języku także na zakładce CRYPTO */
+  if(typeof gUpdAt==='function')gUpdAt();
+  if(typeof dzRender==='function')dzRender();   /* v548: ekran „Dziś” w nowym języku */   /* v358 (audyt G11-6): „Ostatnia aktualizacja” w nowym języku także na zakładce CRYPTO */
 }
 
 /* ---------- motyw ---------- */
@@ -22911,6 +22970,127 @@ function fedLoad(){FED.ms=Date.now();srvJSON('fed').then(fedApply);}
 function fedAuto(){if(FED.timer)return;FED.timer=setInterval(()=>{if(!document.hidden)fedLoad();},10*60*1000);
   try{document.addEventListener('visibilitychange',()=>{if(document.hidden)return;if(Date.now()-FED.ms>60*1000)fedLoad();else renderFed();});}catch(e){}}
 fedLoad();fedAuto();try{new MutationObserver(()=>renderFed()).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});}catch(e){}   /* v131: Fed — szanse decyzji; zmiana języka = nowe etykiety */
+/* ===================== v548 (F1/H1-H3, METODY_P2.md): ekran „Dziś” — trzy karty z jednego małego pliku data/dzis-hist.json =====================
+   Strona niczego tu nie liczy: plik (zbieracz, narzedzia/dzis.py) niesie stany, zmiany i statystyki historyczne; kod wybiera tryb (Inwestor / Trader, zapis w
+   przeglądarce: cfai.dzis.mode, domyślnie Inwestor) i składa zdania z szablonów PL / EN. Jedno pobranie (plik ~1–3 KB, start z nagłówka strony); bez innych żądań.
+   Brak pliku, zły kształt albo plik starszy niż 36 h = „brak danych” (nigdy stare liczby jako bieżące). Bez słów „kup” i „sprzedaj”, bez obietnic. */
+var DZ={j:null,l:false,m:'i',first:true,fail:false};
+const DZ_EM={G:'🟢',Y:'🟡',R:'🔴',N:'⚪'},DZ_AS=['swiat','krypto','zloto','pln'],DZ_MAXAGE=36*3600*1000;
+function dzModeGet(){try{return localStorage.getItem('cfai.dzis.mode')==='t'?'t':'i';}catch(e){return 'i';}}
+function dzModeSet(m){DZ.m=m==='t'?'t':'i';try{localStorage.setItem('cfai.dzis.mode',DZ.m);}catch(e){}dzRender();}
+const dzNum=(v,d)=>Number(v).toLocaleString(LOCALE[LANG]||'pl-PL',{minimumFractionDigits:d,maximumFractionDigits:d});
+const dzP=v=>(v>0?'+':v<0?'−':'')+dzNum(Math.abs(v),1)+'%';
+const dzCap=s=>s?s.charAt(0).toUpperCase()+s.slice(1):s;
+function dzHas(k){const v=t(k);return !!v&&v!==k&&!/^\[.*\]$/.test(v);}
+function dzDate(d){const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(d||'');if(!m)return '';try{return new Intl.DateTimeFormat(LOCALE[LANG]||'pl-PL',{day:'numeric',month:'numeric',year:'numeric',timeZone:'UTC'}).format(new Date(Date.UTC(+m[1],+m[2]-1,+m[3])));}catch(e){return d;}}
+function dzOk(j){return !!j&&typeof j==='object'&&j.v===1&&typeof j.at==='string'&&!!j.a1&&typeof j.a1==='object'&&!!j.a2&&typeof j.a2==='object'&&!!j.a3&&typeof j.a3==='object';}
+function dzStale(j,now){const a=Date.parse(j&&j.at);return !isFinite(a)||now-a>DZ_MAXAGE||a-now>3600*1000;}
+const dzSt=s=>s==='G'||s==='Y'||s==='R';
+function dzPer(h,a){return t('dz.per.'+h+(a==='krypto'&&(h===1||h===3)?'c':''));}
+/* zdanie „dlaczego” jednej pozycji temperatury (s = stan {s,k,h,p,x,…} z pliku) */
+function dzWhy(a,s){
+  if(!s||!dzSt(s.s))return t('dz.why.nd');
+  try{
+    if(s.k==='fg'&&dzHas('dz.why.fg.'+s.z))return t('dz.why.fg.'+s.z);
+    if(s.k==='cy'&&dzHas('dz.why.cy.'+s.f))return t('dz.why.cy.'+s.f);
+    if(s.k==='fu'&&dzHas('dz.why.fu.'+s.u))return t('dz.why.fu.'+s.u);
+    if(s.k==='ho'&&typeof s.p==='number'&&dzHas('dz.why.ho')){const per=dzPer(s.h,a);return t('dz.why.ho',{Per:dzCap(per),per,p:dzP(s.p)});}
+    if(s.k!=='mv'||typeof s.p!=='number'||typeof s.x!=='number')return t('dz.why.nd');
+    const per=dzPer(s.h,a),p=dzP(s.p),x=dzNum(s.x,1);
+    if(a==='pln'){const dir=t(s.p>0?'dz.pln.up':s.p<0?'dz.pln.dn':'dz.pln.0');return t('dz.why.pln.'+s.s,{cur:t('dz.pln.'+(s.c==='EUR'?'EUR':'USD')),per,p,dir,x});}
+    return t('dz.why.'+s.s,{Per:dzCap(per),per,p,x});
+  }catch(e){return t('dz.why.nd');}
+}
+function dzA1(j,m){
+  const rows=DZ_AS.map(a=>{const e=j&&j.a1&&j.a1[a],s=e&&typeof e==='object'&&e[m]&&dzSt(e[m].s)?e[m]:null,k=s?s.s:'N';
+    return `<li class="dz-row dz-${k}"><span class="dz-dot" aria-hidden="true">${DZ_EM[k]}</span><div class="dz-rb"><div class="dz-rh"><b>${escH(t('dz.a.'+a))}</b><span class="dz-st">${escH(t('dz.s.'+k))}</span></div><p>${escH(dzWhy(a,s))}</p></div></li>`;}).join('');
+  return `<ul class="dz-rows">${rows}</ul>`;
+}
+function dzEvName(k){return dzHas('kal375.e.'+k)?t('kal375.e.'+k):dzHas('kal372.e.'+k)?t('kal372.e.'+k):k;}
+/* wydarzenia z pliku (UTC) wybrane na dziś i jutro w czasie polskim (jak kalendarz GLOBAL); od godziny przed „teraz” */
+function dzCal(j,now){
+  const ev=j&&j.a2&&Array.isArray(j.a2.cal)?j.a2.cal:[];
+  try{
+    const fd=ms=>new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Warsaw',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(ms));
+    const today=fd(now),tom=new Date(Date.parse(today+'T12:00:00Z')+86400000).toISOString().slice(0,10);
+    const tf=new Intl.DateTimeFormat(LOCALE[LANG]||'pl-PL',{timeZone:'Europe/Warsaw',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+    return ev.map(e=>{const ms=typeof e.t==='string'?Date.parse(e.t.slice(0,16)+':00Z'):NaN;return isFinite(ms)&&typeof e.k==='string'?{ms,w:+e.w||0,k:e.k,g:e.g==='r',day:fd(ms),time:tf.format(new Date(ms))}:null;})
+      .filter(e=>e&&(e.day===today||e.day===tom)&&e.ms>=now-3600*1000).sort((a,b)=>a.ms-b.ms||b.w-a.w).map(e=>Object.assign(e,{when:e.day===today?'today':'tom'}));
+  }catch(e){return [];}
+}
+function dzStl(s){return DZ_EM[dzSt(s)?s:'N']+' '+t('dz.s.'+(dzSt(s)?s:'N')).toLowerCase();}
+function dzChg(j,m,now,ok){
+  const since=t('dz.a2.since.'+m),it=ok&&j.a2&&Array.isArray(j.a2[m])?j.a2[m].slice(0,3):[],L=[];
+  for(const x of it){if(!x||typeof x!=='object')continue;
+    if(x.k==='ts'&&DZ_AS.includes(x.a)&&dzSt(x.f)&&dzSt(x.s))L.push(t('dz.a2.ts',{a:t('dz.a.'+x.a),f:dzStl(x.f),s:dzStl(x.s)}));
+    else if(x.k==='cy'&&/^[RSOZ]$/.test(x.f)&&/^[RSOZ]$/.test(x.s))L.push(t('dz.a2.cy',{f:t('dz.ph.'+x.f),s:t('dz.ph.'+x.s)}));
+    else if(x.k==='fz'&&dzHas('dz.fz.'+x.f)&&dzHas('dz.fz.'+x.s))L.push(t('dz.a2.fz',{f:t('dz.fz.'+x.f),s:t('dz.fz.'+x.s)}));}
+  const cal=m==='t'&&ok?dzCal(j,now):[];
+  return {since,L,cal,quiet:ok&&!L.length,big:cal.some(e=>e.w>=3)};
+}
+function dzA2(j,m,now,ok){
+  const c=dzChg(j,m,now,ok);let h='';
+  if(!ok)h=`<p class="dz-q">${escH(t('dz.why.nd'))}</p>`;
+  else if(c.L.length)h=`<ul class="dz-ch">${c.L.map(x=>`<li>${escH(x)}</li>`).join('')}</ul>`;
+  else h=`<p class="dz-q">${escH(t(c.big?'dz.a2.quiet.ev':'dz.a2.quiet',{since:c.since}))}</p>`;
+  if(m==='t'&&ok){
+    h+=`<h3 class="dz-h3">${escH(t('dz.cal.t'))}</h3>`;
+    h+=c.cal.length?`<ul class="dz-cal">${c.cal.map(e=>`<li><span class="dz-cd">${escH(t(e.when==='today'?'dz.cal.today':'dz.cal.tom'))}</span><b class="dz-ct">${escH(e.g?t('dz.cal.approx',{h:e.time}):e.time)}</b><span>${escH(dzEvName(e.k))}</span></li>`).join('')}</ul>`:`<p class="dz-q">${escH(t('dz.cal.none'))}</p>`;
+  }
+  return h;
+}
+function dzSit(c){if(/^(dd10|dd20|dn1|up1|dn5)$/.test(c))return t('dz.sit.'+c);return /^cy[RSOZ]$/.test(c)?t('dz.sit.cy',{f:t('dz.ph.'+c.charAt(2))}):'';}
+function dzA3(j,m,ok){
+  const rows=ok&&j.a3&&Array.isArray(j.a3[m])?j.a3[m].slice(0,2):[];let h='';
+  for(const r of rows){
+    if(!r||!DZ_AS.includes(r.a)||r.a==='pln'||typeof r.c!=='string'||!Array.isArray(r.h)||!dzSit(r.c))continue;
+    const L=r.h.map(e=>{if(!e||!dzHas('dz.hor.'+e.h))return '';const hor=t('dz.hor.'+e.h);
+      if(typeof e.u==='number'&&typeof e.n==='number'&&e.n>=8&&typeof e.w==='number'){
+        const b=typeof e.bn==='number'&&typeof e.bu==='number'&&e.bn>=8?t('dz.hist.base',{b:Math.round(100*e.bu/e.bn)}):'';
+        return `<p>${escH(t('dz.hist.ok',{hor,u:e.u,n:e.n,w:dzP(e.w)})+b)}</p>`;}
+      return `<p>${escH(t('dz.hist.few',{hor}))}</p>`;}).join('');
+    h+=`<div class="dz-sit"><h3>${escH(t('dz.a.'+r.a)+' — '+dzSit(r.c))}</h3>${L}<small>${escH(t('dz.hist.foot',{od:dzDate(r.od)}))}</small></div>`;
+  }
+  return h||`<p class="dz-q">${escH(ok?t('dz.a3.none.'+m):t('dz.why.nd'))}</p>`;
+}
+function dzCard(id,title,sub,body,more){
+  return `<section class="panel dz-card" id="${id}" aria-labelledby="${id}-h"><h2 id="${id}-h">${escH(title)}</h2><p class="dz-sub">${escH(sub)}</p>${body}${more?`<details class="dz-more"><summary>${escH(t('dz.more'))}</summary>${more}</details>`:''}</section>`;
+}
+/* cały ekran z pliku j (albo null) w trybie m ('i' | 't') o chwili now (ms) */
+function dzHtml(j,m,now){
+  const ok=dzOk(j),stale=ok&&dzStale(j,now),use=ok&&!stale,jj=use?j:null;
+  let h='';
+  if(!ok)h+=`<p class="dz-warn" role="status">${escH(t('dz.none'))}</p>`;
+  else if(stale)h+=`<p class="dz-warn" role="status">${escH(t('dz.stale',{d:dzDate(j.at)}))}</p>`;
+  const asof=use&&typeof j.day==='string'?`<p>${escH(t('dz.asof',{d:dzDate(j.day)}))}</p>`:'';
+  h+=dzCard('dz-a1',t('dz.a1.t'),t('dz.a1.sub.'+m),dzA1(jj,m),`<p>${escH(t('dz.a1.how'))}</p><p>${escH(t('dz.a1.how.'+m))}</p><p>${escH(t('dz.a1.def'))}</p><p>${escH(t('dz.a1.extra'))}</p>${asof}`);
+  h+=dzCard('dz-a2',t('dz.a2.t'),t('dz.a2.sub',{since:t('dz.a2.since.'+m)}),dzA2(j,m,now,use),`<p>${escH(t('dz.a2.how'))}</p>${m==='t'?`<p>${escH(t('dz.a2.how.t'))}</p>`:''}`);
+  h+=dzCard('dz-a3',t('dz.a3.t'),t('dz.a3.sub.'+m),dzA3(j,m,use),`<p>${escH(t('dz.a3.how'))}</p>`);
+  return h;
+}
+function dzRender(){
+  const el=typeof DZ==='object'&&DZ?$('#dz-cards'):null;if(!el)return;   /* applyLang bywa wołane przed tym blokiem (var: bez strefy martwej) */
+  DZ.m=DZ.first?dzModeGet():DZ.m;DZ.first=false;
+  $$('[data-dz-mode]').forEach(b=>b.setAttribute('aria-pressed',b.getAttribute('data-dz-mode')===DZ.m?'true':'false'));
+  const d=$('#dz-mode-d');if(d)d.textContent=t('dz.mode.'+DZ.m+'.d');
+  if(DZ.j===null&&!DZ.fail&&DZ.l){el.innerHTML=`<p class="dz-q">${escH(t('dz.load'))}</p>`;return;}
+  el.innerHTML=dzHtml(DZ.j,DZ.m,Date.now());
+  try{if(typeof performance==='object'&&performance.mark&&!DZ.mk){DZ.mk=true;performance.mark('dz-cards');}}catch(e){}
+}
+function dzLoad(){
+  if(DZ.l)return;DZ.l=true;
+  srvJSON('dzis-hist').then(j=>{DZ.l=false;if(dzOk(j)){DZ.j=j;DZ.fail=false;}else if(!DZ.j)DZ.fail=true;dzRender();}).catch(()=>{DZ.l=false;DZ.fail=true;dzRender();});
+}
+function dzStart(){try{const h=location.hash.slice(1);if(/^[a-z0-9-]{1,40}$/.test(h)){const el=document.getElementById(h);if(el&&el.closest){if(el.closest('#global'))return 'global';if(el.closest('#crypto')||el.closest('#rail'))return 'crypto';}}}catch(e){}return 'dzis';}
+document.addEventListener('click',e=>{
+  const m=e.target&&e.target.closest?e.target.closest('[data-dz-mode]'):null;if(m){dzModeSet(m.getAttribute('data-dz-mode'));return;}
+  const g=e.target&&e.target.closest?e.target.closest('[data-dz-go]'):null;
+  if(g){e.preventDefault();if(page!=='overview')setPage('overview');setMode('global');window.scrollTo({top:0,behavior:'auto'});}
+});
+$('#tab-dzis').addEventListener('click',()=>setMode('dzis'));
+setInterval(()=>{if(!document.hidden&&st.mode==='dzis')dzLoad();},10*60*1000);
+dzLoad();dzRender();
+/* v548: koniec ekranu „Dziś” */
 /* ===================== v157: WIDOK „WYKRESY” — PROSTE WYKRESY Z DANYCH KART (GLOBAL i CRYPTO) =====================
    Właściciel 04.10: „wszystkie dane jak dotąd, ale też OPCJA pokazania ich na diagramach (jak na obrazku), z przezroczystym tłem; co się da —
    prostymi wykresami, co prościej pokazać jak teraz — zostaje; diagramy TYLKO jako dodatkowa opcja; zwijanie kart zostaje”.
@@ -23502,8 +23682,8 @@ function wkTip(ch,m){
   }
   wkApply('global');wkApply('crypto');
 })();   /* v157: koniec widoku „Wykresy” */
-/* GLOBAL jest oknem startowym projektu */
-setMode('global');
+/* v548: „Dziś” jest oknem startowym projektu (GLOBAL i CRYPTO — po kliknięciu zakładki albo z adresu #id karty) */
+setMode(dzStart());
 /* v351 (F4Z4): pasek „zapisana kopia” — pokazuje się tylko wtedy, gdy Service Worker (sw.js) podał stronę albo dane z pamięci, bo sieć nie odpowiadała;
    podaje datę i wiek kopii (nic nie udaje świeżych danych). Po powrocie internetu pasek znika; „Odśwież” przeładowuje stronę. */
 try{(function(){

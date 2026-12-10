@@ -308,7 +308,8 @@
   async function glowne() {
     try {
       sig('start');
-      /* pierwszy widok GLOBAL (zakładka domyślna) */
+      /* pierwszy widok GLOBAL (od v548 zakładką domyślną jest „Dziś” — wchodzimy w GLOBAL jak czytelnik) */
+      try { var tg = document.getElementById('tab-global'); if (tg && tg.getAttribute('aria-selected') !== 'true') tg.click(); } catch (e) { /* bez przycisku — jak dotąd */ }
       var v = await pierwszyWidok('global', 30000);
       KZ.tab.global0 = { widok_v: v };
       await osiadz('global');
