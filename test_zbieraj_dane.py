@@ -26143,6 +26143,24 @@ class KontrolaKursyV225(unittest.TestCase):
            '2026-10-01,ND,1.1232,157.6300,18.4001,0.8263,1.4253,0\n'
            '2026-10-02,0.6953,1.1259,157.8100,18.1920,0.8306,1.4253,850.1\n')
 
+    # v543: od 12.2026 wiersz „Currency:” pliku Fed ma w każdej kolumnie „NA” (kody tylko w identyfikatorach serii)
+    CSV_NA = ('"Series Description","Australian Dollar","Euro-Area Euro","Japanese Yen","Venezuelan Bolivar","Thailand Baht"\n'
+              '"Unit:","Number","Number","Number","Number","Number"\n'
+              '"Multiplier:","1","1","1","1","1"\n'
+              '"Currency:","NA","NA","NA","NA","NA"\n'
+              '"Unique Identifier: ","H10/H10/RXI$US_N.B.AL","H10/H10/RXI$US_N.B.EU","H10/H10/RXI_N.B.JA","H10/H10/RXI_N.B.VES","H10/H10/RXI_N.B.TH"\n'
+              '"Time Period","RXI$US_N.B.AL","RXI$US_N.B.EU","RXI_N.B.JA","RXI_N.B.VES","RXI_N.B.TH"\n'
+              '2026-12-03,0.6624,1.0819,160.8700,ND,33.4\n'
+              '2026-12-04,0.6597,1.0841,160.5500,ND,33.5\n')
+
+    def test_csv_nowy_uklad_kody_z_identyfikatorow_v543(self):
+        H = self.k.fx_h10_csv(self.CSV_NA)
+        self.assertEqual(sorted(H), ['2026-12-03', '2026-12-04'])
+        self.assertAlmostEqual(H['2026-12-04']['EUR'], 1 / 1.0841); self.assertAlmostEqual(H['2026-12-04']['AUD'], 1 / 0.6597, msg='RXI$US — odwrotność')
+        self.assertEqual((H['2026-12-04']['JPY'], H['2026-12-04']['THB']), (160.55, 33.5)); self.assertNotIn('VES', H['2026-12-04'], 'ND — brak, nie zero')
+        self.assertEqual(sorted(H['2026-12-04']), ['AUD', 'EUR', 'JPY', 'THB'])
+        self.assertEqual(self.k.fx_h10_csv(self.CSV_NA.replace('"RXI_N.B.TH"', '"RXI_N.B.ZZ"', 1).replace('H10/H10/RXI_N.B.TH', 'H10/H10/RXI_N.B.ZZ'))['2026-12-04'].keys() & {'THB', 'ZZZ'}, set(), 'nieznany kod serii — kolumna pominięta')
+
     @staticmethod
     def R(**m):
         return {'fx': {k: {'amount': 1.0, 'base': 'USD', 'date': d, 'rates': r} for k, (d, r) in m.items()}}
@@ -31495,6 +31513,15 @@ class SurowceV295(unittest.TestCase):
 "STUB_1","STUB_2","10/2/26","9/25/26","Difference","10/3/25","Difference","10/2/26","10/3/25","Percent Change","10/2/26","10/3/25","Percent Change"
 "Crude Oil Supply ","(1)     Domestic Production","13,979","13,955","24","13,629","350","13,954","13,529","3.1","13,747","13,445","2.2"
 '''
+    # ir.eia.gov/wpsr/psw01.2.csv (v543) — te same zapasy tygodnia 2.10.2026 w układzie długim (tys. barek); tylko bieżący tydzień
+    PSW0112 = ('Release_Date,Date,Description,Sourcekey,Frequency,Value,Units,Suppression_Flag\n'
+               '2026-10-07,2026-10-02,Weekly U.S. Ending Stocks excluding SPR of Crude Oil  (thousand barrels),WCESTUS1,Weekly,424134.0,thousand barrels,\n'
+               '2026-10-07,2026-10-02,Weekly U.S. Ending Stocks excluding SPR of Crude Oil  (thousand barrels),WCESTUS1,4-Week,420000.0,thousand barrels,\n'
+               '2026-10-07,2026-10-02,Weekly U.S. Ending Stocks of Crude Oil in SPR  (thousand barrels),WCSSTUS1,Weekly,282983.0,thousand barrels,\n'
+               '2026-10-07,2026-10-02,Weekly U.S. Ending Stocks of Total Gasoline  (thousand barrels),WGTSTUS1,Weekly,204744.0,thousand barrels,\n'
+               '2026-10-07,2026-10-02,Weekly U.S. Ending Stocks of Kerosene-Type Jet Fuel  (thousand barrels),WKJSTUS1,Weekly,42504.0,thousand barrels,\n'
+               '2026-10-07,2026-10-02,Weekly U.S. Ending Stocks of Distillate Fuel Oil  (thousand barrels),WDISTUS1,Weekly,105138.0,thousand barrels,\n'
+               '2026-10-07,2026-10-02,Weekly U.S. Ending Stocks of Propane and Propylene  (thousand barrels),WPRSTUS1,Weekly,100439.0,thousand barrels,\n')
     WNGSR = {"release_name": "Weekly Natural Gas Storage Report", "release_date": "2026-Oct-01 00:00:00", "current_week": "2026-09-25",
              "week_ago": "2026-09-18", "year_ago": "2025-09-25", "5yr_avg": "5-year (2021-25) average",
              "series": [{"series_id": "png.nw2_epg0_swo_r48_bcf.w", "name": "total lower 48 states", "units": "billion cubic feet",
@@ -31635,7 +31662,7 @@ class SurowceV295(unittest.TestCase):
                 sym = url.split('symbol=')[1].split('&')[0]
                 return json.dumps([{'symbol': sym, 'date': d, 'price': p, 'volume': 1} for d, p in fmp[sym]]).encode()
             if url == zd.SU_WPSR_URL:
-                return self.T1.encode()
+                return self.PSW0112.encode()
             if url == zd.SU_WNGSR_URL:
                 return b'\xef\xbb\xbf' + json.dumps(self.WNGSR).encode()
             if url in cf:
@@ -31688,6 +31715,20 @@ class SurowceV295(unittest.TestCase):
         self.assertRaisesRegex(RuntimeError, 'brak tabeli', zd.parse_eia_dzien, '<html>Maintenance</html>', datetime.date(2026, 10, 7))
         inny = self.DZ.replace('<td>Henry Hub</td>', '<td>Katy</td>')
         self.assertNotIn('hh', zd.parse_eia_dzien(inny, datetime.date(2026, 10, 7))[1], 'region Louisiana to nie Henry Hub — bez gazu')
+
+    def test_zapasy_ropy_z_pliku_psw01_2_v543(self):
+        """Od 9.12.2026 table1.csv daje 403; ten sam tydzień zapasów jest w psw01.2.csv (układ długi, tylko bieżący tydzień)."""
+        self.assertEqual(zd.SU_WPSR_URL, 'https://ir.eia.gov/wpsr/psw01.2.csv')
+        w1, a, w0, b = zd.parse_wpsr_psw0112(self.PSW0112)
+        self.assertEqual((w1, w0, b), ('2026-10-02', None, {})); self.assertEqual(a, {'us_crude': 424.134, 'us_spr': 282.983, 'us_gasoline': 204.744, 'us_jet': 42.504, 'us_dist': 105.138})
+        w1t, at_, _, _ = zd.parse_wpsr_table1(self.T1); self.assertEqual((w1, a), (w1t, at_), 'te same liczby co w dawnej tabeli 1')
+        zle = lambda f, regex: self.assertRaisesRegex(RuntimeError, regex, zd.parse_wpsr_psw0112, f(self.PSW0112))   # noqa: E731
+        zle(lambda s: s.replace('Release_Date', 'Release'), 'nieznany nagłówek')
+        zle(lambda s: s.replace('WDISTUS1', 'WDISTXX1'), 'brak wierszy: us_dist')
+        zle(lambda s: s.replace('2026-10-02,Weekly U.S. Ending Stocks of Total Gasoline', '2026-09-25,Weekly U.S. Ending Stocks of Total Gasoline'), 'różnych tygodni')
+        zle(lambda s: s.replace('2026-10-02', '2026-10-03'), 'nie kończy się w piątek')
+        zle(lambda s: s.replace('282983.0,thousand barrels', '282983.0,million barrels'), 'inna jednostka')
+        zle(lambda s: s.replace('424134.0', 'x'), 'brak wierszy: us_crude')
 
     def test_pliki_raportow_tygodniowych(self):
         w1, a, w0, b = zd.parse_wpsr_table1(self.T1)
@@ -31877,9 +31918,7 @@ class SurowceV295(unittest.TestCase):
                          'plik raportu ma 2.10 przed API — wartość wstępna')
         self.assertEqual(Z['us_cushing']['d'], [['2026-09-18', 23.748], ['2026-09-25', 24.301]], 'Cushing tylko z API')
         self.assertEqual((Z['us_gas']['u'], Z['us_gas']['d'], Z['us_gas']['avg5_zr']), ('Bcf', [['2026-09-18', 3351.0], ['2026-09-25', 3415.0]], ['2026-09-25', 3336.0]))
-        self.assertEqual(out['kontr']['wpsr'], {'d': '2026-09-25', 'at': self.NOW.isoformat(), 'wst': {'us_crude': 427.32, 'us_spr': 283.767, 'us_gasoline': 204.362,
-                                                 'us_jet': 43.612, 'us_dist': 105.18}, 'api': {'us_crude': 427.32, 'us_spr': 283.767, 'us_gasoline': 204.362,
-                                                 'us_jet': 43.612, 'us_dist': 105.18}}, 'plik i API, ten sam tydzień — do kontroli')
+        self.assertNotIn('wpsr', out['kontr'], 'v543: plik psw01.2.csv ma tylko bieżący tydzień (2.10, wstępnie) — porównanie z API dopiero, gdy API przyniesie ten tydzień (dawna tabela 1 miała też poprzedni)')
         M = out['mies']
         self.assertEqual((M['asof'], M['pub'], M['s']['ropa']['d'][-1], M['s']['kobalt']['x'], M['s']['kobalt']['staly']),
                          ('2026-09', '2026-10-02', ['2026-09', 102.3], ['niepewny'], [['2026-02', '2026-08']]))
@@ -61794,10 +61833,25 @@ class EnergiaUsaV395(unittest.TestCase):
             zd.eu_pogoda_czesc(bez_norm, dzis); self.assertEqual(len(adresy), 6, 'uszkodzone normy w poprzednim pliku = ponowne pobranie')
 
     # ---------------- budowa pliku ----------------
+    def zip_tabel(self, zm=None):
+        """Pakiet raportu (zip) z siedmioma tabelami z nagrań; zm: {numer tabeli: funkcja tekst → tekst} do mutacji."""
+        import zipfile
+        bio = io.BytesIO()
+        with zipfile.ZipFile(bio, 'w', zipfile.ZIP_DEFLATED) as zf:
+            for n, tekst in self.tabele(zm).items():
+                zf.writestr(f'table{n}.csv', tekst)
+            zf.writestr('summary.txt', 'x')
+        return bio.getvalue()
+
+    @staticmethod
+    def podsumowanie(data='October 09, 2026'):
+        return f'For the week ending {data}, U.S. refineries processed 17.4 million barrels per day (b/d), up 37,000 b/d from the previous week, at 97.7% capacity utilization.\n'
+
     def odp(self, url):
-        m = re.fullmatch(r'https://ir\.eia\.gov/wpsr/table(\d)\.csv', url)
-        if m:
-            return 200, self.nagr('t' + m.group(1))
+        if url == zd.EU_WPSR_PODSUM_URL:
+            return 200, self.podsumowanie()
+        if url == zd.EU_WPSR_ZIP_URL:
+            return 200, self.zip_tabel()
         m = re.fullmatch(r'https://ftp\.cpc\.ncep\.noaa\.gov/htdocs/degree_days/weighted/daily_data/(2026|climatology/1981-2010)/Population\.(Heating|Cooling)\.txt', url)
         if m:
             return 200, self.nagr(('n' if m.group(1) != '2026' else '') + ('h' if m.group(2) == 'Heating' else 'c'))
@@ -61809,19 +61863,26 @@ class EnergiaUsaV395(unittest.TestCase):
         def g(url, headers=None, timeout=30):
             calls.append((url, headers, timeout))
             return (odp or self.odp)(url)
-        with mock.patch.object(zd, 'get', side_effect=g), mock.patch.object(zd, 'NOW', now or self.NOW):
+
+        def gb(url, headers=None, timeout=30, maks=None):
+            calls.append((url, headers, timeout))
+            st, body = (odp or self.odp)(url)
+            if st != 200:
+                raise urllib.error.HTTPError(url, st, 'x', {}, None)
+            return body if isinstance(body, bytes) else body.encode('utf-8')
+        with mock.patch.object(zd, 'get', side_effect=g), mock.patch.object(zd, 'get_bytes_maks', side_effect=gb), mock.patch.object(zd, 'NOW', now or self.NOW):
             o = zd.build_energia_usa(prev)
         self.calls = calls
         return json.loads(json.dumps(o))
 
-    def test_plik_komplet_pol_jedenascie_zapytan_bez_klucza_i_bez_nazw_dostawcow(self):
+    def test_plik_komplet_szesc_zapytan_bez_klucza_i_bez_nazw_dostawcow(self):
         o = self.build()
         self.assertEqual((o['v'], o['at']), (1, self.NOW)); self.assertEqual(o['ok'], {'wpsr': True, 'pogoda': True}); self.assertEqual(o['errs'], {}); self.assertEqual(o['part_at'], {k: self.NOW for k in zd.EU_PARTS})
         self.assertEqual((o['wpsr']['t'], o['wpsr']['full_at'], o['pogoda']['t']), (self.NOW, self.NOW, self.NOW))
-        self.assertEqual(len(self.calls), 11, 'tabela 2 (sprawdzenie) + 6 pozostałych tabel + 2 pliki stopniodni + 2 pliki norm')
-        self.assertEqual([c[0] for c in self.calls[:7]], ['https://ir.eia.gov/wpsr/table%d.csv' % n for n in (2, 3, 5, 6, 7, 8, 9)])
+        self.assertEqual(len(self.calls), 6, 'podsumowanie tygodnia + pakiet z siedmioma tabelami + 2 pliki stopniodni + 2 pliki norm')
+        self.assertEqual([c[0] for c in self.calls[:2]], ['https://ir.eia.gov/wpsr/summary.txt', 'https://ir.eia.gov/wpsr/wpsr_legacy.zip'])
         for url, h, to in self.calls:
-            self.assertIsNone(h, 'bez nagłówków kluczy'); self.assertEqual(to, zd.EU_TIMEOUT); self.assertNotRegex(url.lower(), r'key|token|secret|apikey|password')
+            self.assertIsNone(h, 'bez nagłówków kluczy'); self.assertEqual(to, zd.EU_ZIP_TIMEOUT if url == zd.EU_WPSR_ZIP_URL else zd.EU_TIMEOUT); self.assertNotRegex(url.lower(), r'key|token|secret|apikey|password')
             self.assertTrue(url.startswith(('https://ir.eia.gov/wpsr/', 'https://ftp.cpc.ncep.noaa.gov/htdocs/degree_days/weighted/daily_data/')), url)
         tekst = json.dumps(o, ensure_ascii=False)
         for zabronione in ('eia.gov', 'EIA', 'NOAA', 'noaa', 'CPC', 'ncep', 'Weather', 'PADD', 'STUB_'):
@@ -61829,23 +61890,49 @@ class EnergiaUsaV395(unittest.TestCase):
         self.assertLess(len(tekst), 12000, 'plik ma kilka KB')
         self.assertEqual(o['wpsr']['asof'], '2026-10-09'); self.assertEqual(o['pogoda']['asof'], '2026-10-15')
 
-    def test_ten_sam_tydzien_to_jedno_zapytanie_o_raport_pelne_pobranie_raz_na_dobe(self):
+    def test_ten_sam_tydzien_to_jedno_male_zapytanie_o_raport_pelne_pobranie_raz_na_dobe(self):
         pk = self.build()
-        self.assertEqual(len(self.calls), 11)
-        # po 3 godzinach: tabela 2 (ten sam tydzień) + pliki stopniodni; normy z poprzedniego pliku
+        self.assertEqual(len(self.calls), 6)
+        # po 3 godzinach: podsumowanie tygodnia (ten sam tydzień, 1 KB) + pliki stopniodni; normy z poprzedniego pliku; pakiet nie jest pobierany
         o = self.build(prev=pk, now='2026-10-17T15:00:00+00:00')
-        self.assertEqual([c[0] for c in self.calls if 'ir.eia.gov' in c[0]], ['https://ir.eia.gov/wpsr/table2.csv']); self.assertEqual(len(self.calls), 3)
+        self.assertEqual([c[0] for c in self.calls if 'ir.eia.gov' in c[0]], ['https://ir.eia.gov/wpsr/summary.txt']); self.assertEqual(len(self.calls), 3)
         self.assertEqual(o['wpsr'], dict(pk['wpsr'], t='2026-10-17T15:00:00+00:00')); self.assertEqual(o['wpsr']['full_at'], self.NOW, 'chwila pełnego pobrania bez zmian')
         self.assertEqual(o['part_at'], {k: '2026-10-17T15:00:00+00:00' for k in zd.EU_PARTS}); self.assertEqual(o['pogoda']['nrm'], pk['pogoda']['nrm'])
-        # po dobie: pełne pobranie wszystkich siedmiu tabel (poprawki raportu), normy nadal z pliku
+        # po dobie: pełne pobranie pakietu (poprawki raportu), normy nadal z pliku
         o = self.build(prev=pk, now='2026-10-18T12:00:01+00:00')
-        self.assertEqual(len([c for c in self.calls if 'ir.eia.gov' in c[0]]), 7); self.assertEqual(len(self.calls), 9); self.assertEqual(o['wpsr']['full_at'], '2026-10-18T12:00:01+00:00')
-        # nowy tydzień w tabeli 2 (inny dzień w nagłówku) → pełne pobranie; tabele spoza tego tygodnia = błąd części, poprzednie dane zostają
-        nowy = self.przesun_tydzien(self.nagr('t2'))
-        o = self.build(prev=pk, odp=lambda url: (200, nowy) if url.endswith('table2.csv') else self.odp(url))
-        self.assertEqual(len([c for c in self.calls if 'ir.eia.gov' in c[0]]), 7)
+        self.assertEqual([c[0] for c in self.calls if 'ir.eia.gov' in c[0]], ['https://ir.eia.gov/wpsr/summary.txt', 'https://ir.eia.gov/wpsr/wpsr_legacy.zip']); self.assertEqual(len(self.calls), 4)
+        self.assertEqual(o['wpsr']['full_at'], '2026-10-18T12:00:01+00:00')
+        # nowy tydzień w podsumowaniu → pełne pobranie; tabela z innego tygodnia w pakiecie = błąd części, poprzednie dane zostają
+        nowa = lambda zip_: (lambda url: (200, self.podsumowanie('October 16, 2026')) if url == zd.EU_WPSR_PODSUM_URL else (200, zip_) if url == zd.EU_WPSR_ZIP_URL else self.odp(url))   # noqa: E731
+        o = self.build(prev=pk, odp=nowa(self.zip_tabel({2: self.przesun_tydzien})))
+        self.assertEqual(len([c for c in self.calls if 'ir.eia.gov' in c[0]]), 2)
         self.assertFalse(o['ok']['wpsr']); self.assertTrue(o['ok']['pogoda']); self.assertEqual(o['wpsr'], pk['wpsr']); self.assertIn('tabele z różnych tygodni', o['errs']['wpsr'])
         self.assertTrue(zd.META['errors'][0].startswith('Energia USA raport ropy: '))
+        # podsumowanie zapowiada nowy tydzień, a pakiet jeszcze ma stary (chwila publikacji) = błąd części do następnej próby, nie dane ze starego tygodnia pod nową datą
+        o = self.build(prev=pk, odp=nowa(self.zip_tabel()))
+        self.assertFalse(o['ok']['wpsr']); self.assertEqual(o['wpsr'], pk['wpsr']); self.assertIn('pakiet raportu z tygodnia 2026-10-09, podsumowanie z 2026-10-16', o['errs']['wpsr'])
+
+    def test_podsumowanie_tygodnia_i_pakiet_bramki(self):
+        self.assertEqual(zd.eu_wpsr_tydzien(self.podsumowanie('December 04, 2026')), '2026-12-04')
+        for zle, regex in (('brak daty w tekście', 'bez tygodnia'), ('For the week ending Smarch 04, 2026, x', 'bez tygodnia'), ('For the week ending December 05, 2026, x', 'nie kończy się w piątek')):
+            with self.assertRaisesRegex(RuntimeError, regex):
+                zd.eu_wpsr_tydzien(zle)
+        T = zd.eu_wpsr_tabele_z_zip(self.zip_tabel())
+        self.assertEqual(sorted(T), list(zd.EU_WPSR_TABELE)); self.assertEqual(zd.eu_wpsr_buduj(T)['asof'], '2026-10-09')
+        with self.assertRaisesRegex(RuntimeError, 'nie jest poprawnym zip'):
+            zd.eu_wpsr_tabele_z_zip(b'PK' + b'x' * 200)
+        import zipfile
+        bio = io.BytesIO()
+        with zipfile.ZipFile(bio, 'w') as zf:
+            zf.writestr('table2.csv', 'x')
+        with self.assertRaisesRegex(RuntimeError, 'bez tabeli 3'):
+            zd.eu_wpsr_tabele_z_zip(bio.getvalue())
+        bio = io.BytesIO()
+        with zipfile.ZipFile(bio, 'w', zipfile.ZIP_DEFLATED) as zf:
+            for n in zd.EU_WPSR_TABELE:
+                zf.writestr(f'table{n}.csv', 'a' * (zd.EU_WPSR_TABELA_MAKS + 1) if n == 2 else 'x')
+        with self.assertRaisesRegex(RuntimeError, 'za duża'):
+            zd.eu_wpsr_tabele_z_zip(bio.getvalue())
 
     def test_czesc_z_bledem_zostaje_z_poprzednimi_danymi_i_wlasna_chwila(self):
         pk = self.build()
@@ -61865,8 +61952,8 @@ class EnergiaUsaV395(unittest.TestCase):
         self.assertNotIn('pogoda', o); self.assertEqual(o['ok']['pogoda'], False); self.assertIn('wpsr', o)
 
         def zly_uklad(url):
-            if url.endswith('table8.csv'):
-                return 200, self.nagr('t8').replace('"Canada"', '"Canada ", "x"', 1)
+            if url == zd.EU_WPSR_ZIP_URL:
+                return 200, self.zip_tabel({8: lambda s: s.replace('"Canada"', '"Canada ", "x"', 1)})
             return self.odp(url)
         o = self.build(prev=pk, odp=zly_uklad)
         self.assertFalse(o['ok']['wpsr']); self.assertEqual(o['wpsr'], pk['wpsr']); self.assertIn('kolumn zamiast', o['errs']['wpsr'])
@@ -61875,8 +61962,13 @@ class EnergiaUsaV395(unittest.TestCase):
             return (200, 'x') if 'ir.eia.gov' in url else self.odp(url)
         o = self.build(prev=pk, odp=pusty)
         self.assertFalse(o['ok']['wpsr']); self.assertIn('odpowiedź bez treści', o['errs']['wpsr'])
+        o = self.build(prev=pk, odp=lambda url: (200, b'x' * 300) if url == zd.EU_WPSR_ZIP_URL else self.odp(url))
+        self.assertFalse(o['ok']['wpsr']); self.assertIn('nie jest pakietem zip', o['errs']['wpsr'])
         o = self.build(prev=pk, odp=lambda url: (404, '') if 'ir.eia.gov' in url else self.odp(url))
         self.assertIn('HTTP 404', o['errs']['wpsr'])
+        # tabele przeniesione (403 jak 10.12.2026 na adresach tabel) nie dotyczą już zbieracza — pakiet z 403 to błąd części z kodem
+        o = self.build(prev=pk, odp=lambda url: (403, b'') if url == zd.EU_WPSR_ZIP_URL else self.odp(url))
+        self.assertFalse(o['ok']['wpsr']); self.assertIn('HTTP Error 403', o['errs']['wpsr']); self.assertEqual(o['wpsr'], pk['wpsr'])
 
     def test_zadna_czesc_nie_odpowiedziala_wyjatek(self):
         with mock.patch.object(zd, 'get', side_effect=RuntimeError('offline')):
@@ -81874,7 +81966,7 @@ class EtfSnapV475(unittest.TestCase):
     def test_dane_strony_funduszu(self):
         self.assertEqual(zd.etfz_bw_parse(_v475_strona(), 'BITCOIN'), ('2026-10-16', 37317.87985994, 3033631655.14))
         self.assertEqual(zd.etfz_bw_parse(_v475_strona('Solana', 10853896.1, 1118611216.4, na=1118483622.9), 'SOLANA')[0], '2026-10-16', 'wielkość liter składnika bez znaczenia')
-        for zle, co in ((_v475_strona(blok=False), 'brak bloku danych'), (_v475_strona(dzien2='2026-10-15'), 'dzień danych różni się między sekcjami'),
+        for zle, co in ((_v475_strona(blok=False), 'brak bloku danych'), (_v475_strona(dzien2='2026-10-09'), 'dzień danych różni się między sekcjami (7 dni)'), (_v475_strona(dzien2='2026-10-17'), 'aktywa nowsze niż portfel'),
                         (_v475_strona(ile=2), 'składnik dwa razy'), (_v475_strona(nazwa='ETHEREUM'), 'inny składnik'), (_v475_strona(dzien='16.10.2026'), 'zły dzień'),
                         (_v475_strona(dzien='2026-13-45'), 'dzień nie istnieje'), (_v475_strona(u=0), 'zero monet'), (_v475_strona(u=-5), 'ujemna liczba'),
                         (_v475_strona(usd=float('nan')), 'nie liczba'), (_v475_strona(u=True), 'wartość logiczna'), (_v475_strona(na=5e9), 'aktywa netto ≠ wartość zasobów'),
@@ -81882,6 +81974,7 @@ class EtfSnapV475(unittest.TestCase):
             with self.assertRaises(ValueError, msg=co):
                 zd.etfz_bw_parse(zle, 'BITCOIN')
         self.assertEqual(zd.etfz_bw_parse(_v475_strona(na=None), 'BITCOIN')[0], '2026-10-16', 'brak aktywów netto: bez porównania')
+        self.assertEqual(zd.etfz_bw_parse(_v475_strona(dzien2='2026-10-15'), 'BITCOIN'), ('2026-10-16', 37317.87985994, 3033631655.14), 'v543: aktywa z poprzedniego dnia — przyjęte z datą portfela')
 
     def test_bitwise_rsc_cztery_nagrania_dat_jednostek_i_fragmentacja(self):
         for ticker, nazwa in (('BITB', 'BITCOIN'), ('ETHW', 'ETHEREUM'), ('BSOL', 'SOLANA'), ('XRP', 'XRP')):
@@ -81913,12 +82006,24 @@ class EtfSnapV475(unittest.TestCase):
 
     def test_bitwise_rsc_sekcje_nie_laczy_dat_i_nie_rozszerza_progu_nav(self):
         for dzien, aum, blad in (
-            ('11/13/2026', '$$2.38B', 'niespójny dzień'),
+            ('11/09/2026', '$$2.38B', 'niespójny dzień'),   # v543: portfel nowszy o 7 dni niż aktywa; o 0–4 dni jest przyjmowany
             ('11/16/2026', '$$2.60B', 'niezgodna z aktywami'),
             # 2.384726 mld jest w granicy 5% dla 2.51 mld, lecz nie dla górnej granicy 2.52 mld.
             ('11/16/2026', '$$2.51B', 'niezgodna z aktywami'),
             ('11/16/2026', 'brak', 'zły zapis AUM'),
         ):
+            with self.subTest(dzien=dzien, aum=aum), self.assertRaisesRegex(ValueError, blad):
+                zd.etfz_bw_parse(_v475_rsc(_v475_rsc_sekcje('BITB', dzien, aum)), 'BITCOIN')
+
+    def test_bitwise_rsc_sekcje_portfel_nowszy_o_kilka_dni_niz_aktywa_v543(self):
+        """10.12.2026: strona funduszu ma portfel z 9.12, a aktywa netto z 8.12 (źródło odświeża portfel wcześniej) — cztery fundusze dawały błąd „niespójny dzień” co przebieg.
+        Portfel o 0–4 dni nowszy niż aktywa jest przyjmowany z datą portfela; aktywa nowsze albo starsze o ponad 4 dni — nadal błąd; przy opóźnionych aktywach tolerancja 15 %."""
+        p = _V475_BW_RSC['BITB']['holdings']['basket'][0]
+        for dzien in ('11/16/2026', '11/13/2026', '11/12/2026'):
+            with self.subTest(dzien=dzien):
+                self.assertEqual(zd.etfz_bw_parse(_v475_rsc(_v475_rsc_sekcje('BITB', dzien, '$$2.38B')), 'BITCOIN'), ('2026-11-16', p['assetInTrust'], p['marketValue']))
+        self.assertEqual(zd.etfz_bw_parse(_v475_rsc(_v475_rsc_sekcje('BITB', '11/13/2026', '$$2.60B')), 'BITCOIN')[0], '2026-11-16', '2,38 mld vs 2,60 mld = 8 % — w tolerancji 15 % przy opóźnionych aktywach')
+        for dzien, aum, blad in (('11/11/2026', '$$2.38B', 'niespójny dzień'), ('11/17/2026', '$$2.38B', 'niespójny dzień'), ('11/13/2026', '$$2.00B', 'niezgodna z aktywami')):
             with self.subTest(dzien=dzien, aum=aum), self.assertRaisesRegex(ValueError, blad):
                 zd.etfz_bw_parse(_v475_rsc(_v475_rsc_sekcje('BITB', dzien, aum)), 'BITCOIN')
 
@@ -81969,7 +82074,7 @@ class EtfSnapV475(unittest.TestCase):
     def test_bitwise_rsc_zachowuje_walidacje_dat_liczb_i_nav(self):
         for opis in ('różne daty', 'zero monet', 'logiczna liczba monet', 'nan', 'NAV ponad 5%', 'brak monet mimo sharesOutstanding'):
             m = _v475_rsc_modele(inline=True); a = m['1']['fund']['aggregate']; p = a['holdings']['basket'][0]
-            if opis == 'różne daty': a['details']['asOfDate'] = '2026-11-13'
+            if opis == 'różne daty': a['details']['asOfDate'] = '2026-11-09'
             elif opis == 'zero monet': p['assetInTrust'] = 0
             elif opis == 'logiczna liczba monet': p['assetInTrust'] = True
             elif opis == 'nan': p['marketValue'] = float('nan')
@@ -81982,7 +82087,7 @@ class EtfSnapV475(unittest.TestCase):
     def test_bitwise_rsc_blad_zachowuje_historie_i_rzeczywisty_czas(self):
         prev = {'BITB': {'coin': 'btc', 'hist': [['2026-11-13', 37000.0, 2400000000.0]], 'at': '2026-11-16T14:00:00+00:00'}}
         zachowane = copy.deepcopy(prev)
-        m = _v475_rsc_modele(); m['1']['fund']['aggregate']['details']['asOfDate'] = '2026-11-13'
+        m = _v475_rsc_modele(); m['1']['fund']['aggregate']['details']['asOfDate'] = '2026-11-09'
         now = datetime.datetime(2026, 11, 17, 19, 30, tzinfo=datetime.timezone.utc)
         with mock.patch.object(zd, 'get_bytes_maks', return_value=_v475_rsc(m)), mock.patch.object(zd, '_now_utc', return_value=now), \
                 mock.patch.object(zd, 'NOW', now.isoformat()):
@@ -85146,7 +85251,30 @@ class TestV518ThaibmaPrzerwa(unittest.TestCase):
         self.assertEqual(th4.call_count, 0)
         out5, _, th5 = self.build(out3, self.plus(180 + 360), self.e403(429))
         self.assertEqual((th5.call_count, out5['th']['przerwa']['n'], out5['th']['przerwa']['kod']), (1, 3, 429))
-        self.assertEqual([zd.thbma_odstep_min(n) for n in (None, 0, 1, 2, 3, 4, 5, 50, True)], [180, 180, 180, 360, 720, 1440, 1440, 1440, 180])
+        self.assertEqual([zd.thbma_odstep_min(n) for n in (None, 0, 1, 2, 3, 4, 5, 6, 7, 8, 50, True)], [180, 180, 180, 360, 720, 1440, 2880, 5760, 10080, 10080, 10080, 180],
+                         'v543: 3 h, 6 h, 12 h, 24 h, 48 h, 96 h, potem 7 dni')
+
+    def test_v543_przerwa_w_kontroli_to_informacja_a_po_tygodniu_proba(self):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location('kontrola_v543', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'narzedzia', 'kontrola.py'))
+        k = importlib.util.module_from_spec(spec); spec.loader.exec_module(k)
+        prev = {'at': '2026-11-21T07:00:00+00:00', 'ok': {'th': True}, 'th': self.prev_th()}
+        out, meta, _ = self.build(prev, self.T0, self.e403())
+        self.assertTrue(meta['notes'][0].startswith(k.AW_PRZERWA_BANKU['obce_th'][0]), 'przedrostek notatki w kontroli = notatka zbieracza')
+        t = lambda h: (datetime.datetime(2026, 12, 8, 7, 0, tzinfo=datetime.timezone.utc) + datetime.timedelta(hours=h)).isoformat()
+        now = datetime.datetime(2026, 12, 30, 12, 0, tzinfo=datetime.timezone.utc)
+        aw = {'obce_th': {'od': t(0), 'ost': t(500), 'n': 2052, 'do': None}}
+        Z = k.awarie_ocena({'at': t(501), 'awarie': aw, 'notes': meta['notes']}, now)
+        self.assertTrue(Z['trwa'][0]['bez']); self.assertEqual((Z['bledy'], Z['uwagi']), ([], []), 'źródło zabrania automatów: informacja, nie ❌ ani ⚠️')
+        self.assertIn('raz na 7 dni', k.aw_bez_opis('obce_th'))
+        Z = k.awarie_ocena({'at': t(501), 'awarie': aw, 'notes': ['inna notatka']}, now)
+        self.assertEqual(len(Z['bledy']), 1, 'bez notatki o odmowie (inny błąd) ocena jak dotąd')
+        # kolejna próba po 4 dobach nie wychodzi: n = 7 → odstęp 7 dni
+        pp = {**self.prev_th(), 'przerwa': {'od': self.T0, 'ost': self.T0, 'n': 7, 'kod': 403}}
+        prev7 = {'at': self.T0, 'ok': {'th': False}, 'th': pp}
+        for dni, wywolan in ((6, 0), (7, 1)):
+            _, _, th = self.build(prev7, self.plus(dni * 1440 - (1 if dni == 6 else 0)), self.e403())
+            self.assertEqual(th.call_count, wywolan, dni)
 
     def test_po_przerwie_udane_pobranie_czysci_znacznik(self):
         prev = {'at': self.T0, 'ok': {'th': False}, 'th': {**self.prev_th(), 'przerwa': {'od': self.T0, 'ost': self.T0, 'n': 1, 'kod': 403}}}
@@ -85798,6 +85926,18 @@ class TestV522EtfFunduszeInnyDzien(unittest.TestCase):
 
 
 _P2T_URZ_URL = 'https://stat.gov.pl/download/gfx/portalinformacyjny/pl/defaultstronaopisowa/4741/1/1/miesiecznewskaznikicentowarowiuslugkonsumpcyjnychod1982roku_9.csv'
+_P2T_URZ_NOWY = ('/download/gfx/portalinformacyjny/pl/defaultstronaopisowa/4741/1/1/miesieczne_wskazniki_cen_towarow_i_uslug_konsumpcyjnych_od_1982_roku__102026_2.csv')   # v543: nazwa z 10.12.2026
+
+
+class TestV543GusNazwaPliku(unittest.TestCase):
+    def test_wzor_odnosnika_stara_i_nowa_nazwa(self):
+        rx = zd.P2_GUS_CPI_CSV
+        nowa = f'<a href="{_P2T_URZ_NOWY[:-4]}.xlsx">xlsx</a><a href="{_P2T_URZ_NOWY}" title="csv">csv</a>'
+        self.assertEqual(rx.search(nowa).group(1), _P2T_URZ_NOWY, 'nazwa z podkreślnikami (od 10.12.2026), tylko .csv')
+        stara = _p2t_urz_strona()
+        self.assertTrue(rx.search(stara).group(1).endswith('miesiecznewskaznikicentowarowiuslugkonsumpcyjnychod1982roku_9.csv'), 'dawna nazwa nadal działa')
+        self.assertIsNone(rx.search('<a href="/download/x/inny_plik.csv">x</a>')); self.assertIsNone(rx.search(f'<a href="{_P2T_URZ_NOWY[:-4]}.xlsx">x</a>'))
+
 
 
 def _p2t_urz_strona():

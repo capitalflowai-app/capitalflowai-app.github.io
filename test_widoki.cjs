@@ -1513,6 +1513,10 @@ test('v86: Tajlandia (ThaiBMA): blok, sumy, stan, linia regionu, przegląd, podp
   assert.ok(h.includes('[th.sum{"n":20,"w":"sesji"}|+22.2 th.mld|th.s5{"v":"+7.2"}]'), h);
   assert.ok(h.includes('[th.hold|920.5 th.mld|inst.asof F2026-09-24 · th.hold.usd{"v":"28.3"} · th.hold.ch{"d":"2026-08-03","v":"+20.3"}]'), h);
   d[22][5] = 3; assert.ok(f.thBlock().includes('"x":"&lt;0.1"'), 'wykup 3 mln THB — „<0,1”, nie „0,0”'); d[22][5] = 0;
+  assert.ok(!h.includes('br474'), 'bez pola przerwa — bez zdania o przerwie');
+  f.ZAG.data.th.przerwa = {od: '2026-12-08T09:26:02+00:00', ost: '2026-12-10T08:01:09+00:00', n: 5, kod: 403};
+  assert.ok(f.thBlock().includes('<p class="pnote">br474.przerwa{"od":"2026-12-08T09:26:02+00:00","d":"F2026-09-24"}</p><p class="pnote">inst.file'), 'v543: zdanie o przerwie z datą ostatnich danych tuż przed linią pliku');
+  f.ZAG.data.th.przerwa = 'x'; assert.ok(!f.thBlock().includes('br474'), 'zepsute pole przerwa ignorowane'); delete f.ZAG.data.th.przerwa;
   d[20][1] = null; assert.ok(f.thBlock().includes('th.s5{"v":"—"}'), 'brak dnia w oknie = brak sumy, nie zero');
   const r = f.thRegion('asean'); assert.ok(r.includes('<dt>th.reg</dt>') && r.includes('"v":"+3.2"') && r.includes('"n":20') && r.includes('"h":"920.5"'), r);
   assert.equal(f.thRegion('chn'), '');

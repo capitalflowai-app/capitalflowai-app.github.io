@@ -4526,7 +4526,7 @@ def _th_scale_ok(r):
 
 
 TH_PRZERWA_MIN = 180            # v518: pierwsza przerwa po odmowie źródła (min); kolejne podwajane do TH_PRZERWA_MAX_MIN
-TH_PRZERWA_MAX_MIN = 24 * 60
+TH_PRZERWA_MAX_MIN = 7 * 24 * 60   # v543: źródło pisze wprost, że automatyczne pobieranie jest niedozwolone (strona warunków dostępu przy HTTP 403) — po kilku odmowach próba raz na 7 dni (dotąd raz na dobę)
 
 
 def thbma_przerwa_blad(e):
@@ -4535,7 +4535,7 @@ def thbma_przerwa_blad(e):
 
 
 def thbma_odstep_min(n):
-    """v518: odstęp do następnej próby po n-tej odmowie z rzędu: 3 h, 6 h, 12 h, potem doba."""
+    """v518: odstęp do następnej próby po n-tej odmowie z rzędu: 3 h, 6 h, 12 h, 24 h, 48 h, 96 h, potem 7 dni (v543)."""
     n = n if isinstance(n, int) and not isinstance(n, bool) and n >= 1 else 1
     return min(TH_PRZERWA_MAX_MIN, TH_PRZERWA_MIN * 2 ** min(n - 1, 10))
 
@@ -12415,7 +12415,8 @@ SU_SPROTT_URL = 'https://sprott.com/api/FinancialData/v1/BullionCalculatorData'
 SU_SPROTT_KONTROLA = 2
 SU_SPROTT_ERR_STARE = re.compile(r'^sprott: gold z listy [\d.]+ wobec [\d.]+ \(\d{4}-\d{2}-\d{2}\) — zmiana kolejności listy\? odpowiedź odrzucona$')
 SU_TD_URL = TD + '/quote?symbol=XAU/USD&apikey={key}'
-SU_WPSR_URL = 'https://ir.eia.gov/wpsr/table1.csv'
+SU_WPSR_URL = 'https://ir.eia.gov/wpsr/psw01.2.csv'   # v543: od 9.12.2026 table1.csv daje 403 — to samo (zapasy tygodnia) w układzie długim: Date, Sourcekey, Frequency, Value (tys. bbl)
+SU_WPSR_KLUCZE = {'WCESTUS1': 'us_crude', 'WCSSTUS1': 'us_spr', 'WGTSTUS1': 'us_gasoline', 'WKJSTUS1': 'us_jet', 'WDISTUS1': 'us_dist'}
 SU_WNGSR_URL = 'https://ir.eia.gov/ngs/wngsr.json'
 SU_WB_PAGE = 'https://www.worldbank.org/en/research/commodity-markets'
 SU_IMF_URL = ('https://api.imf.org/external/sdmx/3.0/data/dataflow/IMF.RES/PCPS/+/G001.PLITH+PCOBA+PREODOM+PGOLD+PCOPP+PALLMETA+PENTM'
@@ -12775,6 +12776,36 @@ def parse_wpsr_table1(text):
     if len(a) < len(SU_WPSR):
         raise RuntimeError(f'brak wierszy: {", ".join(sorted(set(SU_WPSR.values()) - set(a)))}')
     return w1, a, w0, b
+
+
+def parse_wpsr_psw0112(text):
+    """v543: ir.eia.gov/wpsr/psw01.2.csv (Release_Date, Date, Description, Sourcekey, Frequency, Value, Units, Suppression_Flag; tylko bieżący tydzień) → (tydzień, {id: mln baryłek}, None, {}).
+    Tylko wiersze Frequency = Weekly i jednostka „thousand barrels”; tydzień kończy się w piątek i jest ten sam dla wszystkich pięciu zapasów; brak serii = błąd (brak, nie zero)."""
+    rows = list(csv.reader(io.StringIO(text.lstrip('\ufeff'))))
+    if not rows or [c.strip() for c in rows[0][:8]] != ['Release_Date', 'Date', 'Description', 'Sourcekey', 'Frequency', 'Value', 'Units', 'Suppression_Flag']:
+        raise RuntimeError('nieznany nagłówek pliku')
+    by = {}
+    for r in rows[1:]:
+        if len(r) < 7 or r[3].strip() not in SU_WPSR_KLUCZE or r[4].strip() != 'Weekly':
+            continue
+        if r[6].strip() != 'thousand barrels':
+            raise RuntimeError(f'inna jednostka serii {r[3].strip()}')
+        v = _num(r[5])
+        if _isnum(v):
+            by.setdefault(SU_WPSR_KLUCZE[r[3].strip()], {})[r[1].strip()] = round(v / 1000, 3)
+    brak = sorted(set(SU_WPSR_KLUCZE.values()) - set(by))
+    if brak:
+        raise RuntimeError(f'brak wierszy: {", ".join(brak)}')
+    dni = {d for cid in by for d in by[cid]}
+    if len(dni) != 1:
+        raise RuntimeError('zapasy z różnych tygodni')
+    w = next(iter(dni))
+    try:
+        if datetime.date.fromisoformat(w).weekday() != 4:
+            raise RuntimeError(f'tydzień {w} nie kończy się w piątek')
+    except ValueError:
+        raise RuntimeError('zła data tygodnia') from None
+    return w, {cid: by[cid][w] for cid in by}, None, {}
 
 
 def parse_wngsr(j):
@@ -13485,7 +13516,7 @@ def _su_sprott(ctx):
 
 
 def _su_wpsr(ctx):
-    w1, a, w0, b = parse_wpsr_table1(_su_get(ctx, 'wpsr', SU_WPSR_URL).decode('utf-8', 'replace'))
+    w1, a, w0, b = parse_wpsr_psw0112(_su_get(ctx, 'wpsr', SU_WPSR_URL).decode('utf-8', 'replace'))   # v543: psw01.2.csv ma tylko bieżący tydzień (poprzedni — z API i z poprzednich plików)
     for d, vals in ((w0, b), (w1, a)):
         for cid, v in vals.items():
             _su_wstepne(ctx, 'w', cid, d, v)
@@ -36446,6 +36477,8 @@ ETFZ_SNAP = (('btc', 'BITB', 'bw', 'https://bitbetf.com/', 'BITCOIN'),
 ETFZ_SNAP_BAZA = {'sol': 'BSOL', 'xrp': 'XRP'}   # monety bez pliku z historią: ten fundusz jest podstawą (dla BTC i ETH podstawą zostają IBIT i ETHA)
 ETFZ_SNAP_WIERSZE = 45     # tyle ostatnich odczytów (dni danych) na fundusz
 ETFZ_SNAP_MAKS = 2_000_000  # B — większa odpowiedź = nie ta strona (typowo 0,2–0,3 MB)
+ETFZ_BW_AUM_OPOZN_DNI = 4   # v543: data portfela na stronie funduszu może wyprzedzać datę aktywów netto o tyle dni (10.12.2026: portfel 9.12, aktywa 8.12; piątek → poniedziałek = 3 dni)
+ETFZ_BW_AUM_PROG_OPOZN = 0.15   # v543: przy opóźnionych aktywach wartość portfela może różnić się od nich o ruch ceny i napływy z kilku dni (zamiast 5 % przy tej samej dacie)
 ETFZ_SNAP_KOLEJNOSC = ('btc', 'eth', 'sol', 'xrp')
 _ETFZ_NEXT = re.compile(r'<script id="__NEXT_DATA__"[^>]*>(.*?)</script>', re.S)
 
@@ -36617,14 +36650,16 @@ def etfz_bw_parse(b, nazwa):
         raise ValueError('dane funduszu: zmieniony układ strony') from None
     if len(poz) != 1:
         raise ValueError('dane funduszu: składnik nie występuje dokładnie raz')
-    if not (isinstance(dzien, str) and re.fullmatch(r'\d{4}-\d{2}-\d{2}', dzien) and dzien == dzien2):
+    if not (isinstance(dzien, str) and re.fullmatch(r'\d{4}-\d{2}-\d{2}', dzien) and isinstance(dzien2, str) and re.fullmatch(r'\d{4}-\d{2}-\d{2}', dzien2)):
         raise ValueError('dane funduszu: zły albo niespójny dzień danych')
-    datetime.date.fromisoformat(dzien)
+    opozn = (datetime.date.fromisoformat(dzien) - datetime.date.fromisoformat(dzien2)).days   # v543: portfel o 0–ETFZ_BW_AUM_OPOZN_DNI dni nowszy niż aktywa netto
+    if not 0 <= opozn <= ETFZ_BW_AUM_OPOZN_DNI:
+        raise ValueError('dane funduszu: zły albo niespójny dzień danych')
     u, usd = _etfz_liczba(poz[0].get('shares')), _etfz_liczba(poz[0].get('marketValue'))
     na = fd.get('netAssets')
     if isinstance(na, (int, float)) and not isinstance(na, bool) and na > 0:
         # Przy zaokrąglonym AUM cały możliwy przedział musi spełniać ten sam próg 5%.
-        if any(abs(usd / x - 1) > 0.05 for x in (na - margines, na + margines)):
+        if any(abs(usd / x - 1) > (0.05 if opozn == 0 else ETFZ_BW_AUM_PROG_OPOZN) for x in (na - margines, na + margines)):
             raise ValueError('dane funduszu: wartość zasobów niezgodna z aktywami netto')
     return dzien, u, usd
 
@@ -41354,7 +41389,7 @@ P2_GUS_CPI = re.compile(r'/download/(?:[A-Za-z0-9_-]+/)+pl_cpi_1998(?:_[0-9]+)*\
 # v522b (B17): inflacja z odczytu urzędowego — miesięczny wskaźnik cen konsumpcyjnych (plik .csv, układ długi: zmienna, jednostka, sposób prezentacji, rok, miesiąc, wartość) ze strony
 # urzędu statystycznego; adres pliku ma numer wersji, więc odnośnik czytamy ze strony (jak plik danych). Pobieramy tylko gdy indeks cen ma nowszy miesiąc niż zapisany odczyt albo odczyt ma P2_ODSW_DNI dni.
 P2_GUS_CPI_STRONA = 'https://stat.gov.pl/obszary-tematyczne/ceny-handel/wskazniki-cen/wskazniki-cen-towarow-i-uslug-konsumpcyjnych-pot-inflacja-/miesieczne-wskazniki-cen-towarow-i-uslug-konsumpcyjnych-od-1982-roku/'
-P2_GUS_CPI_CSV = re.compile(r'href="([^"]*/miesiecznewskaznikicentowarowiuslugkonsumpcyjnychod1982roku[\w\-]*\.csv)"')
+P2_GUS_CPI_CSV = re.compile(r'href="([^"]*/miesieczne_?wskazniki_?cen_?towarow_?i_?uslug_?konsumpcyjnych_?od_?1982_?roku[\w\-]*\.csv)"')   # v543: od 12.2026 nazwa z podkreślnikami (miesieczne_wskazniki_cen_…_od_1982_roku__102026_2.csv); wcześniej bez
 P2_MAX_CSV = 2_000_000          # plik .csv: ok. 0,23 MB; większa odpowiedź = nie ten plik
 P2_URZ_ZM = 'wskaźnik cen towarów i usług konsumpcyjnych'
 P2_URZ_SP = 'analogiczny miesiąc poprzedniego roku = 100'
@@ -43841,7 +43876,11 @@ EU_EVERY_MIN = 180            # min — raport tygodniowy sprawdzany tabelą 2, 
 EU_PARTS = ('wpsr', 'pogoda')
 EU_LABEL = {'wpsr': 'raport ropy', 'pogoda': 'stopniodni'}
 EU_PX = 'Energia USA'
-EU_WPSR_URL = 'https://ir.eia.gov/wpsr/table{n}.csv'
+EU_WPSR_PODSUM_URL = 'https://ir.eia.gov/wpsr/summary.txt'      # v543: streszczenie raportu (1 KB, „For the week ending …”) — sprawdzenie tygodnia zamiast tabeli 2
+EU_WPSR_ZIP_URL = 'https://ir.eia.gov/wpsr/wpsr_legacy.zip'     # v543: pakiet z tabelami tableN.csv w dawnym układzie (od 9.12.2026 adresy tableN.csv dają 403; odpowiedź = podpisane przekierowanie na tym samym serwerze)
+EU_WPSR_ZIP_MAKS = 12_000_000     # B — pakiet ma 5,4 MB; większa odpowiedź = nie ten plik
+EU_WPSR_TABELA_MAKS = 2_000_000   # B — jedna tabela po rozpakowaniu (największa ok. 47 KB)
+EU_ZIP_TIMEOUT = 120              # s — pobranie pakietu
 EU_WPSR_TABELE = (2, 3, 5, 6, 7, 8, 9)
 EU_NOAA_URL = 'https://ftp.cpc.ncep.noaa.gov/htdocs/degree_days/weighted/daily_data'
 EU_TIMEOUT = 45               # s — jedno zapytanie
@@ -43908,6 +43947,48 @@ def eu_pobierz(url):
     if st != 200 or not isinstance(body, str) or len(body) < 100:
         raise RuntimeError(f'odpowiedź bez treści (HTTP {st})')
     return body
+
+
+def eu_pobierz_zip(url):
+    """v543: pobranie pakietu zip raportu (bajty; limit EU_WPSR_ZIP_MAKS) z odstępem EU_SLEEP; bez klucza, z identyfikatorem zbieracza."""
+    time.sleep(EU_SLEEP)
+    b = get_bytes_maks(url, timeout=EU_ZIP_TIMEOUT, maks=EU_WPSR_ZIP_MAKS)
+    if len(b) < 100 or b[:2] != b'PK':
+        raise RuntimeError('odpowiedź nie jest pakietem zip')
+    return b
+
+
+def eu_wpsr_tydzien(tekst):
+    """v543: streszczenie raportu („For the week ending December 04, 2026, …”) → tydzień ISO (piątek). Brak daty, zła data albo dzień inny niż piątek = RuntimeError."""
+    m = re.search(r'week ending ([A-Z][a-z]+ \d{1,2}, \d{4})', tekst)
+    if not m:
+        raise RuntimeError('streszczenie raportu bez tygodnia')
+    try:
+        d = datetime.datetime.strptime(m.group(1), '%B %d, %Y').date()
+    except ValueError:
+        raise RuntimeError('streszczenie raportu bez tygodnia') from None
+    if d.weekday() != 4:
+        raise RuntimeError(f'tydzień {d} nie kończy się w piątek')
+    return d.isoformat()
+
+
+def eu_wpsr_tabele_z_zip(b):
+    """v543: pakiet zip raportu → {numer: tekst tabeli} dla EU_WPSR_TABELE (pliki tableN.csv; brak, zły zip albo tabela większa niż EU_WPSR_TABELA_MAKS = RuntimeError)."""
+    try:
+        zf = zipfile.ZipFile(io.BytesIO(b))
+    except zipfile.BadZipFile:
+        raise RuntimeError('pakiet raportu nie jest poprawnym zip') from None
+    out = {}
+    with zf:
+        for n in EU_WPSR_TABELE:
+            try:
+                info = zf.getinfo(f'table{n}.csv')
+            except KeyError:
+                raise RuntimeError(f'pakiet raportu bez tabeli {n}') from None
+            if info.file_size > EU_WPSR_TABELA_MAKS:
+                raise RuntimeError(f'tabela {n} w pakiecie za duża')
+            out[n] = zf.read(info).decode('utf-8', 'replace')
+    return out
 
 
 def eu_tabela(tekst, n):
@@ -44121,19 +44202,19 @@ def eu_wpsr_buduj(teksty):
 
 
 def eu_wpsr_czesc(prev):
-    """Część raportu: tabela 2 (sprawdzenie tygodnia); ten sam tydzień i pełne pobranie młodsze niż EU_PELNE_H = poprzednia część z nową chwilą sprawdzenia, bez sześciu zapytań."""
-    t2 = eu_pobierz(EU_WPSR_URL.format(n=2))
-    cur = eu_tabela(t2, 2)[0]['cur'].isoformat()
+    """Część raportu: tydzień ze streszczenia (v543: 1 KB zamiast tabeli 2); ten sam tydzień i pełne pobranie młodsze niż EU_PELNE_H = poprzednia część z nową chwilą sprawdzenia, bez pakietu.
+    Nowy tydzień albo pełne pobranie sprzed doby: pakiet zip z tabelami (jedno zapytanie zamiast sześciu). Tydzień w tabelach musi być tym ze streszczenia (chwila publikacji: jedno ze źródeł
+    bywa o minuty do przodu) — inaczej błąd części do następnej próby, nigdy dane starego tygodnia pod nową datą."""
+    cur = eu_wpsr_tydzien(eu_pobierz(EU_WPSR_PODSUM_URL))
     if isinstance(prev, dict) and prev.get('asof') == cur and isinstance(prev.get('rafin'), dict):
         pf = datetime.datetime.fromisoformat(str(prev.get('full_at') or '2000-01-01T00:00:00+00:00'))
         if (datetime.datetime.fromisoformat(NOW) - pf).total_seconds() < EU_PELNE_H * 3600:
             out = dict(prev)
             out['t'] = NOW
             return out
-    teksty = {2: t2}
-    for n in EU_WPSR_TABELE[1:]:
-        teksty[n] = eu_pobierz(EU_WPSR_URL.format(n=n))
-    out = eu_wpsr_buduj(teksty)
+    out = eu_wpsr_buduj(eu_wpsr_tabele_z_zip(eu_pobierz_zip(EU_WPSR_ZIP_URL)))
+    if out.get('asof') != cur:
+        raise RuntimeError(f"pakiet raportu z tygodnia {out.get('asof')}, podsumowanie z {cur}")
     out['t'] = NOW
     out['full_at'] = NOW
     return out

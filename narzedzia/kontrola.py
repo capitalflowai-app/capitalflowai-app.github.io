@@ -1353,7 +1353,8 @@ AW_KLUCZ = re.compile(r'klucz\w*(?:\s+\S+)?\s+odrzuc|zły klucz|unauthori[sz]ed|
 AW_LIMIT = re.compile(r'HTTP\D{0,7}(?:429|402)\b|too many requests|rate limit|credits|limit zapytań(?! w przebiegu)|dobowy limit|limit planu', re.I)   # v211: bez własnego limitu zbieracza
 # v416: część z przerwą po stronie źródła, o której zbieracz zostawia notatkę w meta.notes (początek tekstu): seria awarii tej części jest informacją (bez ❌), dopóki
 # notatka jest — zbieracz sam kończy ją po 7 dobach (v474) od ostatniego udanego pobrania (wtedy znów ❌ po AW_BLAD_H); bez notatki (inny błąd) — ocena jak dotąd
-AW_PRZERWA_BANKU = {'obce_br': ('BCB: bank nie podaje danych', 'Brazylia — przerwa po stronie banku: dane z datą, do 7 dób (v474); wiek danych w wierszach świeżości')}
+AW_PRZERWA_BANKU = {'obce_br': ('BCB: bank nie podaje danych', 'Brazylia — przerwa po stronie banku: dane z datą, do 7 dób (v474); wiek danych w wierszach świeżości'),
+                    'obce_th': ('ThaiBMA: strona odrzuca', 'Tajlandia — źródło zabrania automatycznego pobierania (ochrona przed automatami, blokady nie obchodzimy): dane z datą, próba raz na 7 dni (v543); wiek danych w wierszach świeżości')}
 
 
 def aw_bez_opis(czesc):
@@ -2135,11 +2136,16 @@ def ust_fed_csv(txt):
     return out
 
 
+FX_H10_KODY = {'AL': 'AUD', 'EU': 'EUR', 'NZ': 'NZD', 'UK': 'GBP', 'BZ': 'BRL', 'CA': 'CAD', 'CH': 'CNY', 'DN': 'DKK', 'HK': 'HKD', 'IN': 'INR', 'JA': 'JPY', 'MA': 'MYR', 'MX': 'MXN',
+               'NO': 'NOK', 'SF': 'ZAR', 'SI': 'SGD', 'KO': 'KRW', 'SL': 'LKR', 'SD': 'SEK', 'SZ': 'CHF', 'TA': 'TWD', 'TH': 'THB', 'VE': 'VEB', 'VES': 'VES'}   # v543: kody serii Fed → ISO
+
+
 def fx_h10_csv(txt):
     """v225: CSV H.10 z serwisu danych Rady Gubernatorów Fed (wiersze opisu — „Currency:” z kodami walut, „Unique Identifier:” z kodami serii:
     RXI$US = USD za jednostkę waluty, RXI = waluta za 1 USD; potem dni) → {dzień: {waluta: ile waluty za 1 USD}}; 'ND' (brak notowania), zera,
-    kody spoza trzech liter i złe wiersze pominięte; bez wierszy walut = {}."""
-    cur, inv, out = None, None, {}
+    kody spoza trzech liter i złe wiersze pominięte; bez wierszy walut = {}.
+    v543: od 12.2026 wiersz „Currency:” ma w każdej kolumnie „NA” — kod waluty z końcówki identyfikatora serii (AL, EU, … → FX_H10_KODY)."""
+    cur, inv, ids, out = None, None, None, {}
     for r in csv.reader(str(txt or '').splitlines()):
         if not r:
             continue
@@ -2149,10 +2155,14 @@ def fx_h10_csv(txt):
             continue
         if k.startswith('Unique Identifier'):
             inv = ['$US' in c for c in r[1:]]
+            ids = [c.strip().rsplit('.', 1)[-1] for c in r[1:]]
             continue
-        if cur and inv and len(inv) == len(cur) and re.match(r'^\d{4}-\d{2}-\d{2}$', k):
+        if inv and re.match(r'^\d{4}-\d{2}-\d{2}$', k) and (not cur or len(cur) == len(inv)):
             d = {}
-            for c, i, v in zip(cur, inv, r[1:]):
+            for j, (i, v) in enumerate(zip(inv, r[1:])):
+                c = cur[j] if cur else ''
+                if not re.match(r'^[A-Z]{3}$', c):
+                    c = FX_H10_KODY.get(ids[j], '')
                 try:
                     x = float(v)
                 except ValueError:
