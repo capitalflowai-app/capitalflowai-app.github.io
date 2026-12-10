@@ -1929,6 +1929,22 @@ class ImfRezerwyV50(unittest.TestCase):
         self.assertIn('International Monetary Fund', r['src']); self.assertTrue(r['url'].startswith('https://data.imf.org/'))
         json.dumps(r, allow_nan=False)   # żadnego NaN w pliku
 
+    def test_v542_najnowszy_miesiac_bez_wyceny_zlota_jest_pomijany(self):
+        per = ['2026-M07', '2026-M08', '2026-M09']
+        def bra(razem, bez):   # BRA: 0 = waluty, 1 = bez złota, 2 = razem
+            return {'0:2:0:0': razem, '0:1:0:0': bez, '0:0:0:0': {0: '320000000000', 1: '324000000000', 2: '316000000000'}}
+        # wrzesień: razem = bez złota co do dolara, a w sierpniu złoto było (25 mld) — miesiąc niekompletny
+        r = zd.parse_rezerwy(_imf_sdmx(bra({0: '369649000000', 1: '373355000000', 2: '339898000000'}, {0: '347324000000', 1: '348057000000', 2: '339898000000'}), per))
+        b = r['countries']['BRA']
+        self.assertEqual((b['asof'], b['total'], b['ex_gold'], b['gold'], b['d1m']), ('2026-08', 373.4, 348.1, 25.3, 3.7))
+        self.assertEqual([m for m, _ in b['d']], ['2026-07', '2026-08']); self.assertTrue(any('rezerwy BRA: miesiąc 2026-09 bez wyceny złota' in n for n in zd.META['notes']))
+        # złota nie było także wcześniej (kraj bez złota): najnowszy miesiąc zostaje
+        r = zd.parse_rezerwy(_imf_sdmx(bra({0: '347324000000', 1: '348057000000', 2: '339898000000'}, {0: '347324000000', 1: '348057000000', 2: '339898000000'}), per))
+        self.assertEqual((r['countries']['BRA']['asof'], r['countries']['BRA']['gold']), ('2026-09', 0.0))
+        # tylko jeden miesiąc: nie ma z czym porównać — zostaje
+        r = zd.parse_rezerwy(_imf_sdmx({'0:2:0:0': {2: '339898000000'}, '0:1:0:0': {2: '339898000000'}}, per))
+        self.assertEqual(r['countries']['BRA']['asof'], '2026-09')
+
     def test_empty_answer_or_scaled_values_are_errors_not_zeros(self):
         empty = _imf_sdmx({}, self.PER); del empty['data']['dataSets'][0]['series']
         for bad in (empty, {'errors': [{'code': 404}]}, _imf_sdmx({'1:2:0:0': {1: '3786110.83'}, '0:2:0:0': {3: '373354.6'}}, self.PER)):
@@ -60125,6 +60141,16 @@ class UsdaEksportV392(unittest.TestCase):
             self.assertNotIn('CN', [r[0] for r in S['top']]); self.assertEqual(len(S['top']), 10); self.assertIn('CN', S['ser']); self.assertEqual(len(S['ser']['CN']), 56)
             self.assertTrue(any(x is not None for x in S['ser']['CN'])); self.assertIn('CHINA%2C%20PEOPLES%20REPUBLIC%20OF', self.calls[4][0])
             self.assertEqual(set(S['ser']), {r[0] for r in S['top']} | {'CN'})
+
+    def test_v542_nazwa_dopisana_do_mapy_przebudowuje_plik_mimo_tego_samego_tygodnia(self):
+        o = self.build()
+        self.assertEqual(len(self.calls), 5, 'pełna budowa: meta + 4 zapytania')
+        o['nie'] = ['OTHER PACIFIC ISLANDS, NEC']   # plik sprzed v522c: nazwa miała jeszcze brak kodu
+        o2 = self.build(prev=o)
+        self.assertGreater(len(self.calls), 1); self.assertNotIn('OTHER PACIFIC ISLANDS, NEC', o2['nie'])
+        self.build(prev=o2); self.assertEqual(len(self.calls), 1, 'bez zmian źródła i bez nazw do dopisania — tylko zapytanie o tydzień')
+        o2['nie'] = ['ATLANTYDA, NEC']   # nazwa nadal bez kodu: zmieni ją dopiero nowy tydzień źródła albo nowa mapa
+        self.build(prev=o2); self.assertEqual(len(self.calls), 1)
 
     # ---------------- bramki ----------------
     def test_bramki_meta(self):

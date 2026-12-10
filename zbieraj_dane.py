@@ -2862,6 +2862,7 @@ RES_NAMES = {'CHN': ('Chiny', 'China'), 'JPN': ('Japonia', 'Japan'), 'CHE': ('Sz
              'IND': ('Indie', 'India'), 'TWN': ('Tajwan', 'Taiwan'), 'SAU': ('Arabia Saudyjska', 'Saudi Arabia'),
              'KOR': ('Korea Płd.', 'Korea'), 'BRA': ('Brazylia', 'Brazil')}
 RES_IND = {'TRGMV_REVS': 'total', 'RXF11_REVS': 'ex_gold', 'RXF11FX_REVS': 'fx'}   # razem ze złotem rynkowo; bez złota; waluty obce
+RES_ZLOTO_MIN = 5e8   # USD — v542: poprzedni miesiąc ze złotem co najmniej tyle, a najnowszy bez wyceny złota (razem = bez złota) = najnowszy miesiąc niekompletny u źródła
 IMF_IL_URL = ('https://api.imf.org/external/sdmx/3.0/data/dataflow/IMF.STA/IL/+/'
               + '+'.join(RES_COUNTRIES) + '.' + '+'.join(RES_IND) + '.USD.M?lastNObservations=13')
 IMF_IL_PAGE = 'https://data.imf.org/en/datasets/IMF.STA:IL'
@@ -2927,6 +2928,14 @@ def parse_rezerwy(j):
         if not by['total']:
             missing.append(c); continue
         tot_rows = sorted(by['total'].items())
+        while len(tot_rows) > 1:   # v542: miesiąc bez wyceny złota (razem = bez złota co do dolara, a miesiąc wcześniej złoto było) — źródło jeszcze go nie uzupełniło; Brazylia 2026-11: 339,9 zamiast ok. 360 mld USD
+            m_, t_ = tot_rows[-1]; p_m, p_t = tot_rows[-2]
+            e_, p_e = by['ex_gold'].get(m_), by['ex_gold'].get(p_m)
+            if e_ is not None and p_e is not None and abs(t_ - e_) < 1e6 and p_t - p_e >= RES_ZLOTO_MIN:
+                META['notes'].append(f'rezerwy {c}: miesiąc {m_} bez wyceny złota u źródła — pominięty, kraj zostaje przy {p_m}')
+                del by['total'][m_]; tot_rows.pop()
+                continue
+            break
         asof, total = tot_rows[-1]
         ex_gold, fx = by['ex_gold'].get(asof), by['fx'].get(asof)
         p1, p12 = by['total'].get(_imf_month_add(asof, -1)), by['total'].get(_imf_month_add(asof, -12))
@@ -43527,7 +43536,8 @@ def usd_czesc(prev, dzis):
     """Pobranie i rozbiór: zapytanie o ostatni tydzień i czas załadowania; bez zmian względem poprzedniego pliku — jego dane; inaczej trzy zapytania i pełny rozbiór."""
     asof, upd, nw = parse_usd_meta(usd_zapytanie(select='max(date) as d,max(:updated_at) as u,count(*) as n'), dzis)
     if isinstance(prev, dict) and prev.get('v') == USD_V and (prev.get('asof'), prev.get('upd'), prev.get('nw')) == (asof.isoformat(), upd, nw) \
-            and isinstance(prev.get('tow'), dict) and set(prev['tow']) == set(USD_TOWL):
+            and isinstance(prev.get('tow'), dict) and set(prev['tow']) == set(USD_TOWL) \
+            and not any(n in USD_KRAJE for n in (prev.get('nie') if isinstance(prev.get('nie'), list) else [])):   # v542: nazwa z listy „bez kodu” dopisana do mapy = przebudowa mimo tego samego tygodnia źródła
         return {k: prev[k] for k in ('asof', 'upd', 'nw', 'tow', 'nie')}, False
     dni = usd_tygodnie(asof)
     od56, od52 = dni[0].isoformat(), dni[-USD_TYG52].isoformat()
