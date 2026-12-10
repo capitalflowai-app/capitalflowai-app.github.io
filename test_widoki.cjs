@@ -2559,7 +2559,7 @@ test('v96-crypto: panele krypto bez nazw dostawców i linków; logo giełdy, DeF
   const det = body('function renderDetails(){', '\nfunction renderChips(');
   assert.ok(!det.includes("t('d.meth')") && !det.includes("t('d.source')") && det.includes('cGrpW(e.f)') && det.includes("cGrpW(s.id,'lg')"), 'szczegóły: bez „jak liczymy” i bez „źródło”, logo (v449)');
   const rail = body('function renderRail(){', '\nconst SEC_IDS=');
-  assert.ok(rail.includes('<span class="ep">${cGrpW(e.f,\'sm\')}${nName(e.f)}</span> <span class="ra">→</span> <span class="ep">${cGrpW(e.t,\'sm\')}${nName(e.t)}</span>'), 'szyna: logo obu końców przepływu, logo i nazwa razem');   /* v322 (pkt 5): strzałka w kolorze grupy (napływy zielone, odpływy czerwone; dawniej szara) */
+  assert.ok(rail.includes('<span class="ep">${cGrpW(n.id,\'sm\')}${n.nm}</span>'), 'szyna: logo elementu i nazwa razem (v544: wiersz = element sceny jak na stronie Przepływy)');   /* v322 (pkt 5): strzałka w kolorze grupy (napływy zielone, odpływy czerwone; dawniej szara) */
   const sec = body('function renderSectors(){', '\nfunction renderGauge(');
   assert.ok(!sec.includes('hsl(') && sec.includes("cGrpW(id,'sm')"), 'sektory: logo, poziom aktywności bez czerwieni');
   const bal = body('function cBal(){', '\nfunction renderEtf(');
@@ -11927,11 +11927,11 @@ test('v157: CRYPTO — wieloryby (tokeny z listy giełdy; ETH po kursie), dźwig
   assert.equal(v157.tags(wn.ch, 'rect', 'wk-b').length, 1, 'słupek tylko pełnej sumy (OKX)'); assert.ok(wn.ch.includes('aria-label="Wieloryby: salda portfeli 5 giełd; najwięcej OKX (1,39 mld USD)."'));
   C.LEV.data = v157.fix('dzwignia');
   const l = C.wkCLev(), L = v157.tips(l.ch);
-  assert.deepEqual(L.map(x => x.split(' · ')[0]), ['Hyperliquid', 'OKX', 'Kraken', 'dYdX'], 'Coinbase (stan z 01.10) i Binance (plik dzienny) poza wykresem');
+  assert.deepEqual(L.map(x => x.split(' · ')[0]), ['Hyperliquid', 'OKX', 'Kraken', 'dYdX', 'Binance'], 'Coinbase (stan z 01.10) poza wykresem; Binance (plik dzienny) na końcu z datą przy nazwie (v544)');
   assert.ok(L[0].includes('BTC: ') && L[0].includes('ETH: ') && L[0].endsWith(' · D(2026-10-04T10:16:28+00:00)'), 'oba rynki i chwila stanu giełdy');
   const Lp = v157C(); const LD = v157.fix('dzwignia'); LD.okx.ETH.t = '2026-10-03T09:00:00+00:00'; Lp.LEV.data = LD;
   const lp = Lp.wkCLev(), LP = v157.tips(lp.ch);
-  assert.deepEqual(LP.map(x => x.split(' · ')[0]), ['Hyperliquid', 'Kraken', 'dYdX', 'OKX'], 'giełda bez jednej monety (stan ETH starszy niż 6 h) — po pełnych');
+  assert.deepEqual(LP.map(x => x.split(' · ')[0]), ['Hyperliquid', 'Kraken', 'dYdX', 'Binance', 'OKX'], 'giełda bez jednej monety (stan ETH starszy niż 6 h) — po pełnych (Binance z pliku dziennego też pełny)');
   assert.ok(lp.ch.includes('<span class="wk-bv">BTC 2,43 mld</span>') && LP[3].includes('ETH: brak danych — to nie zero'), 'wartość: nazwa i kwota monety, która jest — nie „suma”');
   const Lo = v157C('2026-10-04T20:00:00Z'); Lo.LEV.data = v157.fix('dzwignia');
   assert.equal(Lo.wkCLev().na, v157.t('lev.nosum'), 'żadna giełda ze stanem z 6 h — brak');
@@ -12524,7 +12524,7 @@ test('v167: „Kapitał w krypto” — kliknięcie wiersza przewija do szczegó
   assert.equal(mk(el(1200, false), false)(), true); assert.deepEqual(calls[1], {behavior: 'auto', block: 'start'});
   assert.equal(mk(el(400, false), true)(), false, 'w oknie — bez przewijania'); assert.equal(mk(el(-300, true), true)(), false, 'odznaczone (ukryte) — bez przewijania');
   assert.equal(mk(null, true)(), false); assert.equal(calls.length, 2);
-  assert.ok(html.includes("b.addEventListener('click',()=>{select({type:'edge',id:b.dataset.e});railShow();})"));
+  assert.ok(html.includes("b.addEventListener('click',()=>{select({type:'node',id:b.dataset.n});railShow();})"));
 });
 test('v167: kontrast drobnego szarego tekstu (--dim) co najmniej 4,5:1 w obu motywach, hierarchia z --mut zachowana', () => {
   const tok = (blk, k) => { const m = new RegExp('--' + k + ':(#[0-9a-f]{6})').exec(blk); return m ? m[1] : null; };
@@ -19480,7 +19480,7 @@ test('v322 (pkt 5): kolory kierunku w CRYPTO i na stronach Przepływy / Sektory 
   const R = t10B.open(1100, 680), A = R.api;
   Object.assign(A.PAL, {gr: '48,209,88', rd: '255,69,58', yl: '255,204,1'});   /* atrapa nie liczy zmiennych CSS (żółty inny niż kolor grupy RWA top 10) */
   const ri = R.el('rows-in').innerHTML, ro = R.el('rows-out').innerHTML;
-  assert.ok(ri.includes('<span class="ra">→</span>') && ro.includes('<span class="ra">→</span>') && !/<\/span> → <span class="ep">/.test(ri + ro), 'prawa kolumna: strzałka w znaczniku ra (zielona w napływach, czerwona w odpływach)');
+  assert.ok(!ri.includes('<span class="ra">') && !ro.includes('<span class="ra">') && (!ri || ri.includes('class="amt in pos"')) && (!ro || ro.includes('class="amt out neg"')), 'prawa kolumna (v544): kwota w kolorze znaku (zielona w napływach, czerwona w odpływach), bez korytarzy');
   const e = A.EDGES.find(x => x.k === 'in'), o = A.EDGES.find(x => x.k === 'out');
   for (const [x, col, sg] of [[e, A.PAL.gr, '▲ +'], [o, A.PAL.rd, '▼ −']]) { if (!x) continue;
     A.st.sel = {type: 'edge', id: x.id}; const f = t10B.frame(R, .78), l = f.text.find(tx => tx.s.startsWith(sg) && tx.s.endsWith(A.t('u.m')));
@@ -20246,23 +20246,26 @@ const s2v334 = (() => {
 
 test('v334 (CR8-02): kliknięcie wiersza rankingu na stronie Przepływy nie zaznacza linii; zaznaczenie bez elementu sceny — bez wyjątków w szczegółach, scenie i przerysowaniu', () => {
   const rr = s2v334.cut('function renderRail(){', '\nconst SEC_IDS=');
-  assert.ok(rr.includes("$$('#rows-in .row, #rows-out .row')") && !rr.includes("$$('.row')"), 'słuchacze tylko na wierszach paska bocznego');
-  /* renderRail w atrapie: wiersze paska bocznego (z data-e) i ranking strony Przepływy (div.row bez data-e), dwa odświeżenia jak co 5 min */
-  const mkEl = e => ({dataset: e ? {e} : {}, L: [], addEventListener(ty, f) { if (ty === 'click') this.L.push(f); }});
+  assert.ok(rr.includes("$$('#rows-in .row, #rows-out .row, #rows-ex .row')") && !rr.includes("$$('.row')"), 'słuchacze tylko na wierszach paska bocznego');
+  /* renderRail w atrapie (v544: wiersze = elementy sceny, data-n): wiersze paska bocznego i ranking strony Przepływy (div.row bez data-n), dwa odświeżenia jak co 5 min */
+  const mkEl = e => ({dataset: e ? {n: e} : {}, L: [], addEventListener(ty, f) { if (ty === 'click') this.L.push(f); }});
   /* każde przypisanie innerHTML tworzy nowe wiersze (jak przeglądarka); ranking strony Przepływy stoi, aż strona się przerysuje */
-  const mkBox = () => ({els: [], set innerHTML(v) { this.els = [...String(v).matchAll(/data-e="([^"]+)"/g)].map(m => mkEl(m[1])); }, get innerHTML() { return ''; }});
-  const flows = [mkEl(), mkEl()], box = {'#rows-in': mkBox(), '#rows-out': mkBox()};
-  const $$ = q => q.split(',').map(x => x.trim()).flatMap(p => p === '.row' ? box['#rows-in'].els.concat(box['#rows-out'].els, flows)
-    : p === '#rows-in .row' ? box['#rows-in'].els : p === '#rows-out .row' ? box['#rows-out'].els : []);
+  const mkBox = () => ({els: [], set innerHTML(v) { this.els = [...String(v).matchAll(/data-n="([^"]+)"/g)].map(m => mkEl(m[1])); }, get innerHTML() { return ''; }});
+  const flows = [mkEl(), mkEl()], box = {'#rows-in': mkBox(), '#rows-out': mkBox(), '#rows-ex': mkBox(), '#grp-ex': {hidden: true}};
+  const $$ = q => q.split(',').map(x => x.trim()).flatMap(p => p === '.row' ? box['#rows-in'].els.concat(box['#rows-out'].els, box['#rows-ex'].els, flows)
+    : p === '#rows-in .row' ? box['#rows-in'].els : p === '#rows-out .row' ? box['#rows-out'].els : p === '#rows-ex .row' ? box['#rows-ex'].els : []);
   const sel = [];
   const EDGES = [{id: 'btc>eth', f: 'btc', t: 'eth', a: 5, k: 'in'}, {id: 'eth>exch', f: 'eth', t: 'exch', a: 3, k: 'out'}];
-  const run = new Function('EDGES', 'st', '$', '$$', 'cGrpW', 'nName', 'nfmt', 'eAmt', 't', 'select', 'railShow', rr + '\nreturn renderRail;')(
-    EDGES, {sel: null}, q => box[q], $$, () => '', id => id, v => String(v), e => e.a, k => k, s => sel.push(s), () => false);
+  const NOD = [{id: 'btc'}, {id: 'eth'}, {id: 'exch'}], DT = {'24H': {btc: [-5, 0], eth: [5, 0], exch: [0.2, 0]}};
+  const run = new Function('st', '$', '$$', 'cGrpW', 'nName', 'nfmt', 't', 'select', 'railShow', 'isLive', 'DATA', 'NODES', 'pgToneU', 'pgFmt', 'pgSign', rr + '\nreturn renderRail;')(
+    {sel: null, period: '24H'}, q => box[q], $$, () => '', id => id, v => String(v), k => k, s => sel.push(s), () => false, () => true, DT, NOD,
+    (v, u) => (u === 'u.m' ? Math.round(v) : v) > 0 ? 'pos' : (u === 'u.m' ? Math.round(v) : v) < 0 ? 'neg' : '', (v, u) => String(Math.abs(v)), c => c === 'pos' ? '+' : c === 'neg' ? '−' : '');
   run(); run();
   for (const r of flows) r.L.forEach(f => f());
   assert.deepEqual(sel, [], 'kliknięcie wiersza rankingu Przepływów — bez zaznaczenia (dawniej {type:"edge"} bez id)');
-  const r0 = box['#rows-in'].els[0]; assert.ok(r0 && r0.dataset.e === 'btc>eth'); r0.L.forEach(f => f());
-  assert.deepEqual(sel, [{type: 'edge', id: 'btc>eth'}], 'wiersz paska bocznego zaznacza swoją linię (jeden słuchacz)');
+  const r0 = box['#rows-in'].els[0]; assert.ok(r0 && r0.dataset.n === 'eth'); r0.L.forEach(f => f());
+  assert.deepEqual(sel, [{type: 'node', id: 'eth'}], 'wiersz paska bocznego zaznacza swój element sceny (jeden słuchacz)');
+  assert.deepEqual(box['#rows-ex'].els.map(e => e.dataset.n), ['exch'], 'reszta bilansu — osobny wiersz'); assert.equal(box['#grp-ex'].hidden, false);
   /* select(): element bez wpisu w EB / NB — zaznaczenie bez zmian i bez przerysowania */
   const sc = s2v334.cut('function select(s){', '\nfunction renderTop10(');
   const ev = [], st = {sel: null, view: 'list'};
@@ -22543,35 +22546,39 @@ test('v344 (T10-07): karta „Pokrycie danych GLOBAL” w lewej kolumnie — sam
 
 /* ===================== v345 (CRYPTO_FIX): naprawy CRYPTO po audycie m10 — testy (bez zegara: czasy z przypiętych napisów albo względne do jednego Date.now() fixture'a dźwigni) ===================== */
 
-test('v345 (C-02): pasek „Kapitał w krypto” — każdy korytarz na jednej liście (napływy: linie do elementów, odpływy: linie do „Giełd”); brak odpływów do giełd — własne zdanie; scena w atrapie: zbiory rozłączne', () => {
+test('v345 (C-02) -> v544: pasek „Kapitał w krypto” — wiersze z tego samego modelu co strona Przepływy (element sceny, ta sama liczba i znak), reszta bilansu „Giełdy” osobno; brak spadków — własne zdanie; scena w atrapie zgodna ze stroną', () => {
   const rr = s2v334.cut('function renderRail(){', '\nconst SEC_IDS=');
-  const run = EDGES => { const box = {'#rows-in': {innerHTML: ''}, '#rows-out': {innerHTML: ''}};
-    new Function('EDGES', 'st', '$', '$$', 'cGrpW', 'nName', 'nfmt', 'eAmt', 't', 'select', 'railShow', rr + '\nrenderRail();')(
-      EDGES, {sel: null}, q => box[q], () => [], () => '', id => id, v => String(v), e => e.a, k => k, () => {}, () => false);
-    const ids = h => [...h.matchAll(/data-e="([^"]+)"/g)].map(m => m[1]);
-    return {ri: ids(box['#rows-in'].innerHTML), ro: ids(box['#rows-out'].innerHTML), hi: box['#rows-in'].innerHTML, ho: box['#rows-out'].innerHTML}; };
-  const E = (f, t, a, k) => ({id: f + '>' + t, f, t, a, k});
-  const r = run([E('exch', 'btc', 4182, 'in'), E('meme', 'btc', 154, 'in'), E('l12', 'btc', 77, 'in'), E('btc', 'exch', 90, 'out'), E('defi', 'exch', 30, 'out')]);
-  assert.deepEqual(r.ri, ['exch>btc', 'meme>btc', 'l12>btc'], 'napływy: korytarze do elementów (także z „Giełd”)');
-  assert.deepEqual(r.ro, ['btc>exch', 'defi>exch'], 'odpływy: korytarze do „Giełd”');
-  assert.ok(!r.ri.some(x => r.ro.includes(x)), 'żaden korytarz nie stoi na obu listach (dawniej „Memecoiny → BTC +154” i „−154”)');
-  assert.ok(r.hi.includes('<span class="amt in">+154 u.m</span>') && r.ho.includes('<span class="amt out">−90 u.m</span>'), 'znak i klasa zgodne z listą');
-  const r2 = run([E('exch', 'btc', 4182, 'in'), E('meme', 'btc', 154, 'in')]);
-  assert.equal(r2.ro.length, 0); assert.ok(r2.ho.includes('<p class="rail-none">v345.rail.noneOut</p>') && !r2.hi.includes('rail-none'), 'giełdy oddały kapitał (24H 11.10) — odpływów do giełd brak: własne zdanie');
-  const r3 = run([E('btc', 'exch', 90, 'out')]);
-  assert.ok(r3.hi.includes('<p class="rail-none">rail.none</p>') && r3.ro.length === 1, 'brak napływów — ogólne zdanie');
-  const r4 = run([...Array.from({length: 7}, (_, i) => E('x' + i, 'btc', 100 - i, 'in')), E('btc', 'exch', 5, 'out')]);
-  assert.deepEqual([r4.ri.length, r4.ro.length], [5, 1], 'nadal pięć największych na liście');
-  /* strona w atrapie (dane z migawki testów): obie listy rozłączne, odpływy kończą się na „Giełdach”, napływy — nie */
-  const R = t10B.open(1100, 680), A = R.api, ids = h => [...h.matchAll(/data-e="([^"]+)"/g)].map(m => m[1]);
-  const E0 = A.EDGES.slice(); A.EDGES.push(E('btc', 'exch', 77, 'out')); A.EDGES.push(E('meme', 'stab', 55, 'in')); A.EDGES.push(E('exch', 'meme', 66, 'in'));
+  const tone = (v, u) => { const r = u === 'u.m' ? Math.round(v) : v; return r > 0 ? 'pos' : r < 0 ? 'neg' : ''; };
+  const run = D => { const box = {'#rows-in': {innerHTML: ''}, '#rows-out': {innerHTML: ''}, '#rows-ex': {innerHTML: ''}, '#grp-ex': {hidden: true}};
+    const NOD = Object.keys(D).map(id => ({id}));
+    new Function('st', '$', '$$', 'cGrpW', 'nName', 'nfmt', 't', 'select', 'railShow', 'isLive', 'DATA', 'NODES', 'pgToneU', 'pgFmt', 'pgSign', rr + '\nrenderRail();')(
+      {sel: null, period: '24H'}, q => box[q], () => [], () => '', id => id, v => String(v), k => k, () => {}, () => false, () => true, {'24H': D}, NOD, tone, (v, u) => String(Math.abs(Math.round(v))), c => c === 'pos' ? '+' : c === 'neg' ? '−' : '');
+    const ids = h => [...h.matchAll(/data-n="([^"]+)"/g)].map(m => m[1]);
+    return {ri: ids(box['#rows-in'].innerHTML), ro: ids(box['#rows-out'].innerHTML), rx: ids(box['#rows-ex'].innerHTML), hi: box['#rows-in'].innerHTML, ho: box['#rows-out'].innerHTML, hx: box['#rows-ex'].innerHTML, hid: box['#grp-ex'].hidden}; };
+  const r = run({btc: [-11600, 0], eth: [1890, 0], stab: [770, 0], ai: [107, 0], l12: [-405, 0], meme: [-138, 0], exch: [11800, 0]});
+  assert.deepEqual(r.ri, ['eth', 'stab', 'ai'], 'napływy: elementy z dodatnią wartością, największy pierwszy');
+  assert.deepEqual(r.ro, ['btc', 'l12', 'meme'], 'odpływy: elementy z ujemną wartością, najgłębszy spadek pierwszy');
+  assert.deepEqual(r.rx, ['exch'], '„Giełdy” (reszta bilansu) poza listami, osobny wiersz'); assert.equal(r.hid, false);
+  assert.ok(r.hi.includes('<span class="amt in pos">+770</span>') && r.ho.includes('<span class="amt out neg">−11600</span>'), 'liczba i znak jak na stronie Przepływy (stablecoiny +770, BTC −11 600)');
+  assert.ok(r.hx.includes('<span class="amt ex pos">+11800</span>'), 'Giełdy: ten sam znak co na stronie Przepływy (+, nie „−” jak dawniej przy korytarzu BTC → Giełdy)');
+  const r2 = run({btc: [100, 0], eth: [50, 0], exch: [-150, 0]});
+  assert.equal(r2.ro.length, 0); assert.ok(r2.ho.includes('<p class="rail-none">v345.rail.noneOut</p>') && !r2.hi.includes('rail-none'), 'brak spadków — własne zdanie');
+  assert.ok(r2.hx.includes('amt ex neg">−150'), 'reszta bilansu ujemna — znak „−”');
+  const r4 = run({...Object.fromEntries(Array.from({length: 7}, (_, i) => ['x' + i, [100 - i, 0]])), exch: [-1, 0]});
+  assert.equal(r4.ri.length, 5, 'nadal pięć największych na liście');
+  /* strona w atrapie (dane z migawki testów): wiersze paska = elementy sceny z tą samą liczbą i znakiem co ranking strony Przepływy */
+  const R = t10B.open(1100, 680), A = R.api;
   R.act('odświeżenie', () => A.renderAll());
-  const ri = ids(R.el('rows-in').innerHTML), ro = ids(R.el('rows-out').innerHTML);
-  assert.ok(ri.length >= 3 && ro.length >= 1, 'obie listy mają wiersze: ' + ri + ' | ' + ro);
-  assert.ok(!ri.some(x => ro.includes(x)), 'lista napływów i odpływów rozłączne: ' + ri + ' | ' + ro);
-  const kk = x => (A.EDGES.find(e => e.id === x) || {}).k;
-  assert.ok(ro.every(x => kk(x) === 'out') && ri.every(x => kk(x) === 'in'), 'lista napływów = linie k=in, odpływów = k=out (jak okno szczegółów): ' + ri.map(kk) + ' | ' + ro.map(kk));
-  A.EDGES.length = 0; E0.forEach(e => A.EDGES.push(e));
+  const amts = h => [...h.matchAll(/data-n="([^"]+)"[^>]*>.*?<span class="amt [^"]*">([^<]*)<\/span>/g)].map(m => [m[1], m[2]]);
+  const ri = amts(R.el('rows-in').innerHTML), ro = amts(R.el('rows-out').innerHTML);
+  assert.ok(ri.length >= 1 && ro.length >= 1, 'obie listy mają wiersze: ' + ri + ' | ' + ro);
+  assert.ok(!ri.some(x => ro.some(y => y[0] === x[0])), 'listy rozłączne');
+  const D0 = A.DATA[A.st.period]; assert.ok(ri.every(x => Math.round(D0[x[0]][0]) > 0) && ro.every(x => Math.round(D0[x[0]][0]) < 0), 'napływy = dodatnia wartość elementu, odpływy = ujemna (jak strona Przepływy)');
+  R.act('Przepływy', () => A.setPage('flows'));
+  const pf = R.el('page-flows').innerHTML, pn = [...pf.matchAll(/<span class="amt [^"]*">([^<]*)<\/span>/g)].map(m => m[1]);
+  for (const x of ri.concat(ro)) assert.ok(pn.includes(x[1]), 'kwota z paska (' + x[1] + ') jest też na stronie Przepływy: ' + pn);
+  const rx = amts(R.el('rows-ex').innerHTML); assert.equal(rx.length, 1);
+  assert.ok(pn.includes(rx[0][1]), 'Giełdy: ta sama liczba i znak co „Reszta bilansu modelu” na stronie Przepływy');
 });
 
 test('v345 (C-01): Coin Metrics — kwota w USD przy „Netto …” w kolorze WŁASNEGO znaku; gdy znaki monet i USD się różnią (ceny z różnych dni) — dopisek; zgodne znaki bez dopisku', () => {
@@ -39100,4 +39107,54 @@ test('v540: Capital Intelligence — kod karty nie pobiera plików; jedna sekcja
   const D = [...html.matchAll(/^const EXTRA(\d+)=(\{.*\});$/gm)].filter(r => r[2].includes('"ci.t"')); assert.equal(D.length, 1);
   const J = JSON.parse(D[0][2]); assert.deepEqual(Object.keys(J), ['pl', 'en']); assert.equal(Object.keys(J.pl).sort().join(), Object.keys(J.en).sort().join());
   assert.equal(J.pl['ci.t'], 'Capital Intelligence'); assert.equal(J.en['ci.t'], 'Capital Intelligence');
+});
+
+/* ===================== v544 (audyt CRYPTO 10.12, pkt 1-3): jedna liczba stablecoinów w „Strukturze”, Binance z datą w otwartych pozycjach, pasek „Kapitał w krypto” z modelu strony Przepływy ===================== */
+test('v544 (pkt 1): struktura rynku krypto — stablecoiny z krypto.json (stabc.total, jak kafel i panel emitentów), zapas z pliku rynku tylko bez niej', () => {
+  const K = v157.fix('krypto'), sTot = K.stabc.total[0], cmc = v157.fix('cmc');
+  assert.notEqual(sTot, cmc.stable_mcap, 'nagranie: dwie różne liczby w dwóch plikach (jak 282 i 265 mld na żywo)');
+  const mk = x => v157C(null, Object.assign({CMC: {data: v157.fix('cmc')}, cCoins: s => s.join('+')}, x));
+  const a = mk({}).wkCCap(), b = mk({krData: () => K}).wkCCap();
+  const ref = mk({CMC: {data: Object.assign(v157.fix('cmc'), {stable_mcap: sTot})}}).wkCCap();
+  assert.deepEqual(v157.tips(b.ch), v157.tips(ref.ch), 'z krypto.json: stablecoiny = stabc.total[0], reszta rynku = reszta po odjęciu tej liczby');
+  assert.ok(JSON.stringify(v157.tips(a.ch)) !== JSON.stringify(v157.tips(b.ch)), 'bez krypto.json zostaje zapas (stable_mcap)');
+  const K2 = v157.fix('krypto'); K2.stabc.total = [null, 1, 2, 3];
+  assert.deepEqual(v157.tips(mk({krData: () => K2}).wkCCap().ch), v157.tips(a.ch), 'liczba w stabc.total niepełna — zapas, nie zero');
+  const K3 = v157.fix('krypto'); delete K3.stabc;
+  assert.deepEqual(v157.tips(mk({krData: () => K3}).wkCCap().ch), v157.tips(a.ch), 'brak stabc — zapas');
+});
+
+test('v544 (pkt 2): otwarte pozycje na giełdach — Binance (plik dzienny) na wykresie z datą przy nazwie; poza 6 h giełdy bez zmian; plik starszy niż 4 dni — bez Binance; podtytuł mówi wprost', () => {
+  const C = v157C(null, {}); C.LEV.data = v157.fix('dzwignia');
+  const l = C.wkCLev(), L = v157.tips(l.ch);
+  const bn = L.find(x => x.startsWith('Binance'));
+  assert.ok(bn && bn.startsWith('Binance · koniec dnia 3 paź 2026 · BTC: '), 'wiersz Binance z datą końca doby: ' + bn);
+  const D = v157.fix('dzwignia'); D.bn.BTC.last.oi_usd = 9e12; D.bn.ETH = {last: {oi_usd: 5e12}};
+  const Cb = v157C(null, {}); Cb.LEV.data = D;
+  assert.ok(v157.tips(Cb.wkCLev().ch)[0].startsWith('Binance · koniec dnia'), 'największy wiersz — na czele (dotąd na czele stała mniejsza giełda, bo Binance był odrzucany)');
+  const Dn = v157.fix('dzwignia'); delete Dn.bn.ETH; Dn.bn.BTC.last.oi_usd = 1e9;
+  const Cn = v157C(null, {}); Cn.LEV.data = Dn; const ln = v157.tips(Cn.wkCLev().ch).find(x => x.startsWith('Binance'));
+  assert.ok(ln && ln.includes('ETH: brak danych — to nie zero'), 'brak jednej monety — luka, nie zero: ' + ln);
+  const Do = v157.fix('dzwignia'); Do.part_at.bn = '2026-09-20T00:00:00+00:00';
+  const Co = v157C(null, {}); Co.LEV.data = Do; assert.ok(!v157.tips(Co.wkCLev().ch).some(x => x.startsWith('Binance')), 'plik dzienny starszy niż 4 dni — bez Binance');
+  const Lo = v157C('2026-10-04T20:00:00Z'); Lo.LEV.data = v157.fix('dzwignia');
+  assert.equal(Lo.wkCLev().na, v157.t('lev.nosum'), 'żadna giełda ze stanem z 6 h — brak (sam Binance nie robi wykresu)');
+  assert.ok(html.includes('"wk.c.lev.s":"BTC i ETH w USD — giełdy ze stanem z ostatnich 6 godzin oraz Binance') && html.includes('"wk.c.lev.s":"BTC and ETH in USD — exchanges with a reading from the last 6 hours plus Binance'), 'podtytuł PL i EN');
+});
+
+test('v544 (pkt 3): pasek „Kapitał w krypto” i strona „Przepływy” — jedna liczba i jeden znak z jednego modelu (element sceny); korytarze zostają w scenie i oknie szczegółów', () => {
+  const rr = html.slice(html.indexOf('function renderRail(){'), html.indexOf('\nconst SEC_IDS='));
+  assert.ok(!rr.includes('EB[') && rr.includes('railNodes()') && rr.includes("select({type:'node',id:b.dataset.n})"), 'pasek nie liczy z korytarzy');
+  const pn = html.slice(html.indexOf('function pgNodes(){'), html.indexOf('function pgNodes(){') + 1200);
+  assert.ok(pn.includes("NODES.map(n=>({id:n.id,nm:nName(n.id),v:D[n.id][0],p:D[n.id][1],base:null,") && rr.includes("NODES.map(n=>({id:n.id,nm:nName(n.id),v:D[n.id][0],p:D[n.id][1],u:'u.m'}))"), 'te same wartości co gałąź kryptowalutowa pgNodes');
+  assert.ok(html.includes('<div class="grp ex" id="grp-ex" hidden><h3 data-i18n="c315.pg.exch.h" data-i18n-title="c315.pg.exch.d"></h3><div id="rows-ex"></div></div>'), 'reszta bilansu pod napływami i odpływami, z tym samym opisem co na stronie');
+  const R = t10B.open(1100, 680), A = R.api;
+  R.act('odświeżenie', () => A.renderAll());
+  const D0 = A.DATA[A.st.period], nm = id => A.nName(id);
+  const rows = h => [...h.matchAll(/data-n="([^"]+)"[^>]*>.*?<span class="amt [^"]*">([^<]*)<\/span>/g)].map(m => [m[1], m[2]]);
+  R.act('Przepływy', () => A.setPage('flows'));
+  const pf = R.el('page-flows').innerHTML.replace(/<[^>]*>/g, '|');
+  for (const [id, a] of rows(R.el('rows-in').innerHTML).concat(rows(R.el('rows-out').innerHTML), rows(R.el('rows-ex').innerHTML)))
+    assert.ok(pf.includes(a) && pf.includes(nm(id)), 'wiersz paska (' + nm(id) + ' ' + a + ') jest na stronie Przepływy z tą samą kwotą i znakiem');
+  const ex = rows(R.el('rows-ex').innerHTML)[0]; assert.ok(ex && ex[1][0] === (D0.exch[0] > 0.5 ? '+' : D0.exch[0] < -0.5 ? '−' : ex[1][0]), 'Giełdy: znak z wartości reszty bilansu');
 });
