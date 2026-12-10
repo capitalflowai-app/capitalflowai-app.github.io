@@ -87217,3 +87217,255 @@ class V545EthEmisja(_V403Baza):
             gap['d30'] = [x for x in gap['d30'] if datetime.datetime.fromisoformat(x['timestamp'].replace('Z', '+00:00')).date() != dz]
         with self.assertRaisesRegex(ValueError, 'brakujących dób'):
             self._spal(podaz=gap)
+
+
+# ===================== v547 (F1/H1-H3): ekran „Dziś” — reguły (narzedzia/dzis.py), plik data/dzis-hist.json, zbieracz =====================
+def _dz547_serie(n, seed=1, vol=0.01, drift=0.0003, start='2020-01-01', pn=False):
+    """Deterministyczna seria dzienna (kolejne doby): {'d': dni, 'c': zamknięcia}."""
+    import random
+    r = random.Random(seed); d0 = datetime.date.fromisoformat(start); c, days, x = [], [], 100.0
+    for i in range(n):
+        x *= 1 + r.gauss(drift, vol)
+        days.append((d0 + datetime.timedelta(days=i)).isoformat()); c.append(x)
+    return {'d': days, 'c': c}
+
+
+class DzisHistV547(unittest.TestCase):
+    D = zd._DZ
+
+    def test_modul_zaladowany(self):
+        D = self.D
+        self.assertIsNotNone(D)
+        self.assertEqual([D.PQ, D.KS, D.DWELL, D.DWELL_R, D.MIN_CASES, D.W_EQ, D.W_CR, D.MIN_EQ, D.MIN_CR],
+                         [(0.50, 0.80, 0.90, 0.93, 0.98), {'i': (5, 21), 't': (1, 3)}, {'i': 21, 't': 10}, {'i': 10, 't': 5}, 8, 750, 1095, 250, 365], 'progi i okna z METODY_P2 (F1, v2)')
+
+    def _sciezka(self, S, mode='t', cr=False, extra=None):
+        D = self.D
+        return D.level_path(S, mode, cr, D.make_ths(S['c'], cr), extra)
+
+    def test_progi_to_percentyle_3_lat_bez_biezacego_okresu(self):
+        D = self.D; S = _dz547_serie(1300, 3, 0.01); c = S['c']; k = 5; win = D.W_EQ
+        T = D.thresholds(c, k, win, D.MIN_EQ)
+        for i in (300, 700, 1299):
+            ref = sorted(abs(c[j] / c[j - k] - 1) for j in range(max(k, i - k - win + 1), i - k + 1))
+            exp = tuple(ref[min(len(ref) - 1, int(q * len(ref)))] for q in D.PQ)
+            self.assertEqual(T[i], exp, i)
+        c2 = list(c); c2[-1] *= 1.5   # ostatni dzień, nawet gwałtowny, nie zmienia progów tego dnia (odniesienie kończy się w D-k)
+        self.assertEqual(D.thresholds(c2, k, win, D.MIN_EQ)[1299], T[1299])
+        self.assertIsNone(T[100], 'za mało obserwacji (< rok) = brak progu')
+
+    def test_stan_zielony_zolty_czerwony_i_znaczenie_ruchu(self):
+        D = self.D; S = _dz547_serie(1300, 5, 0.01)
+        for mult, ocz in ((1.0, 'G'), (1.02, 'Y'), (1.12, 'R'), (0.88, 'R')):
+            c = list(S['c']); c[-1] = c[-2] * mult
+            p = self._sciezka({'d': S['d'], 'c': c})[-1]
+            st = D.render(p)
+            if mult == 1.0:
+                self.assertIn(st['s'], 'GY')
+            else:
+                self.assertEqual(st['s'], ocz, (mult, st)); self.assertEqual(st['k'], 'mv'); self.assertIn(st['h'], (1, 3))
+                self.assertGreater(st['x'], 2.0, 'ruch jest wielokrotnością typowego (mediany z 3 lat)')
+        c = list(S['c']); c[-1] = c[-6] * 1.15
+        st = D.render(self._sciezka({'d': S['d'], 'c': c}, 'i')[-1]); self.assertIn(st['s'], 'YR'); self.assertEqual(st['h'], 5); self.assertGreater(st['p'], 10)
+
+    def test_histereza_czas_trwania_i_mniej_zmian_koloru(self):
+        D = self.D; S = _dz547_serie(1500, 7, 0.01); n = len(S['c']); j = 1200
+        c = list(S['c'])
+        for i in range(j, n):
+            c[i] *= 1.15                       # skok w dniu j, potem zwykłe notowania
+        p = self._sciezka({'d': S['d'], 'c': c})
+        self.assertEqual(p[j]['s'], 2, 'podwyższenie od razu')
+        self.assertTrue(all(p[i]['s'] == 2 for i in range(j, j + 5)), 'czerwony trzymany co najmniej DWELL_R (5) dni')
+        self.assertEqual(p[j + 5]['s'], 1, 'po czasie trwania i uspokojeniu: o jeden stopień w dół (R → Y)')
+        self.assertTrue(all(p[i]['s'] >= 1 for i in range(j + 5, j + 15)), 'żółty trzymany co najmniej DWELL (10) dni')
+        for i in range(j, j + 5):
+            self.assertIn(D.render(p[i])['k'], ('mv', 'ho'))
+        self.assertEqual(D.render(p[j + 3])['k'], 'ho', 'trzymany po niedawnych ruchach — własny powód')
+        S2 = _dz547_serie(2500, 11, 0.012)
+        def flips(p_):
+            v = [x['s'] for x in p_ if x]
+            return sum(1 for a, b in zip(v, v[1:]) if a != b)
+        z = self._sciezka(S2); old = dict(D.DWELL)
+        try:
+            D.DWELL['t'] = 0
+            raw = self._sciezka(S2)
+        finally:
+            D.DWELL.update(old)
+        self.assertLess(flips(z), flips(raw) * 0.8, 'czas trwania wyraźnie zmniejsza liczbę zmian koloru')
+
+    def test_dodatki_podnosza_tylko_zielony_i_tylko_w_swoim_trybie(self):
+        D = self.D; S = _dz547_serie(1300, 9, 0.01); S['d'] = S['d']; n = len(S['c'])
+        fgp = [(d, 10, 'Extreme Fear') for d in S['d'][-3:]] + []
+        i = n - 1
+        # spokojny ostatni dzień: ruch 0 (G) — dodatek podnosi do Y
+        c = list(S['c']); c[-1] = c[-2]; c[-6] = c[-2]; c[-22] = c[-2]; c[-4] = c[-2]; Q = {'d': S['d'], 'c': c}
+        mk = lambda mode, cr, **kw: self._sciezka(Q, mode, cr, D.make_extra(Q, mode, cr, kw.get('fgp'), kw.get('ph'), kw.get('fund'), kw.get('world', False)))[-1]
+        base = lambda mode: D.render(self._sciezka(Q, mode)[-1])
+        self.assertEqual(base('t')['s'] in 'GY', True)
+        e = mk('t', True, fgp=fgp); r = D.render(e)
+        self.assertIn(e['s'], (1, 2))
+        if e['mv'] == 0:
+            self.assertEqual((r['s'], r['k'], r['z']), ('Y', 'fg', 'EF'))
+        ph = {d: 'S' for d in S['d']}
+        e = mk('i', False, ph=ph, world=True)
+        if e['mv'] == 0:
+            self.assertEqual(D.render(e)['k'], 'cy')
+        self.assertIsNone(D.make_extra(Q, 't', False, None, ph, None, True)(n - 1), 'cykl tylko Inwestor')
+        self.assertIsNone(D.make_extra(Q, 'i', True, None, None, [('2026-01-01', 1.0)] * 400)(n - 1), 'finansowanie tylko Trader')
+        self.assertIsNone(D.make_extra(Q, 'i', False, fgp, None, None, False)(n - 1), 'strach i chciwość dotyczy tylko krypto')
+        self.assertEqual(D.make_extra(Q, 'i', True, fgp, None, None)(n - 1), ('fg', 'EF'))
+        self.assertIsNone(D.make_extra(Q, 'i', True, [(S['d'][-1], 10, 'Fear')], None, None)(n - 1), 'zwykły strach nie podnosi')
+        c = list(S['c']); c[-1] *= 1.2; R = {'d': S['d'], 'c': c}
+        st = D.render(self._sciezka(R, 't', True, D.make_extra(R, 't', True, fgp))[-1]); self.assertEqual((st['s'], st['k']), ('R', 'mv'), 'dodatek nie zastępuje czerwonego')
+
+    def test_brak_danych_to_N_nie_zero(self):
+        D = self.D
+        self.assertEqual(D.render(None), {'s': 'N', 'k': 'nd'})
+        self.assertEqual(self._sciezka({'d': [], 'c': []}), [])
+        S = _dz547_serie(100, 1); self.assertEqual(self._sciezka(S)[-1], None, 'mniej niż rok danych typowego ruchu')
+        S = _dz547_serie(600, 1, 0.0); S['c'] = [100.0] * 600; p = self._sciezka(S)
+        self.assertEqual(D.render(p[-1])['s'], 'G', 'brak ruchu przy znanej (zerowej) zmienności = spokój, nie dzielenie przez zero')
+        self.assertEqual(D.render(self._sciezka(_dz547_serie(200, 1))[-1])['s'], 'N')
+
+    def test_przyczynowosc_dane_obciete_do_dnia(self):
+        D = self.D; S = _dz547_serie(1500, 11, 0.012); n = len(S['c']); ths = D.make_ths(S['c'], False); full = {m: D.level_path(S, m, False, ths) for m in 'it'}
+        for i in (400, 520, 655, 900, 1111, n - 1):
+            T = {'d': S['d'][:i + 1], 'c': S['c'][:i + 1]}; tt = D.make_ths(T['c'], False)
+            for mode in ('i', 't'):
+                self.assertEqual(D.level_path(T, mode, False, tt)[i], full[mode][i], (i, mode))
+            self.assertEqual(D.conds(T, i, 't', False, None, tt), D.conds(S, i, 't', False, None, ths)); self.assertEqual(D.conds(T, i, 'i'), D.conds(S, i, 'i'))
+        cd = D.cond_days(S, 't', False, None, 0, ths); T = {'d': S['d'][:1000], 'c': S['c'][:1000]}; cdt = D.cond_days(T, 't', False, None, 0, D.make_ths(T['c'], False))
+        for kod, idx in cd.items():
+            self.assertEqual([x for x in idx if x < 1000], cdt.get(kod, []), kod)
+            for h in (1, 5, 10):
+                self.assertEqual([x for x in D.thin(idx, h, n) if x + h <= 999], D.thin(cdt.get(kod, []), h, 1000), (kod, h))
+
+    def test_druga_karta_historii_z_innego_rynku_albo_tylko_jedna(self):
+        D = self.D; num = lambda a, c: {'a': a, 'c': c, 'od': 'x', 'h': [{'h': 63, 'n': 10, 'u': 5, 'w': -1.0, 'm': 0.0}]}; few = lambda a, c: {'a': a, 'c': c, 'od': 'x', 'h': [{'h': 63, 'n': 3}]}
+        self.assertEqual([(r['a'], r['c']) for r in D.a3_order([num('swiat', 'cyO'), num('swiat', 'dd10')], 'i')], [('swiat', 'cyO')], 'dwie karty tego samego rynku — jedna')
+        self.assertEqual([(r['a'], r['c']) for r in D.a3_order([num('swiat', 'cyO'), num('swiat', 'dd10'), num('krypto', 'up1')], 'i')], [('swiat', 'cyO'), ('krypto', 'up1')])
+        self.assertEqual([(r['a'], r['c']) for r in D.a3_order([num('swiat', 'cyO'), few('zloto', 'dd10')], 'i')], [('swiat', 'cyO')], 'druga bez liczb (N < 8) się nie pokazuje')
+        self.assertEqual([r['a'] for r in D.a3_order([few('swiat', 'cyO')], 'i')], ['swiat'], 'jedyna — nawet bez liczb')
+        self.assertEqual(D.a3_order([], 't'), [])
+
+    def test_przypadki_niezalezne_za_malo_i_statystyki(self):
+        D = self.D; c = [100 + (i % 7) for i in range(400)]
+        self.assertEqual(D.thin([10, 11, 12, 20, 21, 35], 5, 400), [10, 20, 35], 'okna wyników się nie nakładają')
+        self.assertEqual(D.thin([390, 395], 10, 400), [], 'wynik jeszcze nieznany (i + h > n − 1)')
+        self.assertEqual(D.stats(c, [10, 20, 30], 5), {'n': 3}, 'za mało — tylko liczba, bez wyników')
+        idx = list(range(10, 300, 10)); st = D.stats(c, idx, 5)
+        self.assertEqual(st['n'], 29); self.assertEqual(set(st), {'n', 'u', 'w', 'm'}); self.assertLessEqual(st['u'], st['n'])
+        r = sorted(c[i + 5] / c[i] - 1 for i in idx); self.assertEqual(st['w'], round(r[0] * 100, 1)); self.assertEqual(st['m'], round(r[len(r) // 2] * 100, 1))
+        S = _dz547_serie(1500, 4, 0.012)
+        ths = D.make_ths(S['c'], False)
+        for r_ in D.a3_block(S, 'i', False, None, 'swiat', ths) + D.a3_block(S, 't', False, None, 'swiat', ths):
+            for e in r_['h']:
+                if e['n'] < D.MIN_CASES:
+                    self.assertEqual(set(e), {'h', 'n'}, 'N < 8: żadnych liczb poza liczbą przypadków (strona pokazuje tylko „za mało”)')
+                else:
+                    self.assertTrue({'h', 'n', 'u', 'w', 'm'} <= set(e))
+
+    def test_zmiany_ranking_limit_3_i_remis(self):
+        D = self.D; G = lambda s: {'s': s, 'k': 'mv'}
+        now = {'swiat': G('Y'), 'krypto': G('R'), 'zloto': G('Y'), 'pln': G('G')}; prev = {'swiat': G('G'), 'krypto': G('Y'), 'zloto': G('G'), 'pln': G('G')}
+        it = D.a2_items(now, prev, 'i', 'S', 'R', 'Extreme Fear', 'Fear')
+        self.assertEqual(len(it), 3); self.assertEqual([x['k'] + x['a'] for x in it], ['tskrypto', 'cyswiat', 'fzkrypto'], 'do R (100) > cykl (80) > strefa skrajna (70)')
+        it2 = D.a2_items(now, prev, 'i', None, None, None, None); self.assertEqual([x['a'] for x in it2], ['krypto', 'swiat', 'zloto'], 'remis 60: kolejność akcje, krypto, złoto')
+        self.assertEqual(D.a2_items({'swiat': G('G')}, {'swiat': G('G')}, 't', 'R', 'R', 'Fear', 'Fear'), [], 'bez zmian = nic ważnego')
+        self.assertEqual(D.a2_items({'swiat': G('N')}, {'swiat': G('Y')}, 't', None, None, None, None), [], 'brak danych nie jest zmianą')
+        self.assertEqual(D.a2_items({}, {}, 't', None, None, 'Fear', 'Neutral')[0]['r'], 40, 'strefa nieskrajna: 40')
+
+    def test_kalendarz_okno_waznosc_duplikaty(self):
+        D = self.D; now = '2026-12-10T12:30:00+00:00'
+        ev = [{'t': '2026-12-10T13:30Z', 'k': 'us_cpi', 'w': 3, 'g': 'r'}, {'t': '2026-12-10T13:30Z', 'k': 'us_cpi', 'w': 3}, {'t': '2026-12-10T17:00Z', 'k': 'z1', 'w': 1},
+              {'t': '2026-12-12T00:00Z', 'k': 'x', 'w': 2, 'p': '2026-11'}, {'t': '2026-12-14T10:00Z', 'k': 'daleko', 'w': 3}, {'t': '2026-12-10T09:00Z', 'k': 'dawno', 'w': 3},
+              {'t': '2026-12-10T11:00Z', 'k': 'przed2h', 'w': 2}, {'t': 'zły', 'k': 'a', 'w': 3}, {'k': 'b'}, {'t': '2026-12-11T12:00Z', 'k': 'jutro', 'w': 'x'}]
+        out = D.calendar(ev, now)
+        self.assertEqual([e['k'] for e in out], ['przed2h', 'us_cpi', 'x']); self.assertEqual(out[1].get('g'), 'r'); self.assertEqual(out[2]['p'], '2026-11')
+        self.assertEqual(len(D.calendar([{'t': '2026-12-10T13:00Z', 'k': 'e%d' % i, 'w': 2} for i in range(30)], now)), D.CAL_MAX)
+        self.assertEqual(D.flat_events({'e': {'a': [{'t': 1}], 'b': [{'t': 2}, 3]}}, None, {'e': 5}, {'e': {'c': [{'t': 4}]}}), [{'t': 1}, {'t': 2}, {'t': 4}])
+
+    def test_zloty_z_odczytow_i_miesiecznych_srednich(self):
+        D = self.D
+        def fx(pln, eur=0.92, **o):
+            f = {'now': {'date': '2026-12-09', 'rates': {'PLN': pln, 'EUR': eur}}}
+            for k, v in o.items():
+                f[k] = {'date': '2026-11-09', 'rates': {'PLN': v[0], 'EUR': v[1] if len(v) > 1 else eur}}
+            return f
+        m = {'PLN': [['2025-%02d' % (j + 1), 4.2 + 0.01 * (j % 3)] for j in range(12)] + [['2026-%02d' % (j + 1), 4.25 + 0.01 * (j % 4)] for j in range(4)],
+             'USD': [['2025-%02d' % (j + 1), 1.10 + 0.01 * (j % 5)] for j in range(12)] + [['2026-%02d' % (j + 1), 1.12 + 0.01 * (j % 3)] for j in range(4)]}
+        sm = D.s_month_pln({'m': m}); self.assertGreater(sm, 0); self.assertLess(sm, 0.1)
+        self.assertIsNone(D.s_month_pln({'m': {'PLN': m['PLN'][:8], 'USD': m['USD'][:8]}}), 'mniej niż 12 zmian — brak miary')
+        self.assertIsNone(D.s_month_pln({}))
+        a = D.state_pln(fx(4.0, **{'1M': (4.0,)}), sm, 'i'); self.assertEqual((a['s'], a['p']), ('G', 0.0))
+        b = D.state_pln(fx(4.0 * (1 + 3 * sm), **{'1M': (4.0,)}), sm, 'i'); self.assertEqual(b['s'], 'R'); self.assertEqual(b['w'], 1, 'oznaczone wstępnie')
+        c = D.state_pln(fx(4.0, **{'1M': (4.0 * (1 + 1.6 * sm),)}), sm, 'i'); self.assertEqual(c['s'], 'Y'); self.assertLess(c['p'], 0)
+        self.assertEqual(D.state_pln({'now': {'rates': {}}}, sm, 'i')['s'], 'N'); self.assertEqual(D.state_pln(fx(4.0, **{'1M': (4.0,)}), None, 'i')['s'], 'N')
+        self.assertEqual(D.state_pln(fx(4.0, **{'1M': (4.0,)}), sm, 't')['s'], 'N', 'trader bez odczytów dnia i tygodnia — brak danych')
+
+    def test_finansowanie_skrajne_i_wiek(self):
+        D = self.D
+        rows = [('2026-%02d-%02d' % (1 + j // 28, 1 + j % 28), 10.0 + (j % 9)) for j in range(300)]
+        rows.append(('2026-11-20', 80.0)); self.assertEqual(D.fund_extreme(rows, '2026-11-21'), 'H')
+        rows[-1] = ('2026-11-20', -80.0); self.assertEqual(D.fund_extreme(rows, '2026-11-21'), 'L')
+        rows[-1] = ('2026-11-20', 14.0); self.assertIsNone(D.fund_extreme(rows, '2026-11-21'))
+        rows[-1] = ('2026-11-20', 80.0); self.assertIsNone(D.fund_extreme(rows, '2026-11-25'), 'ostatni wiersz starszy niż 3 dni')
+        self.assertIsNone(D.fund_extreme(rows[:100], '2026-11-21'), 'za krótka historia'); self.assertIsNone(D.fund_extreme([], '2026-11-21'))
+
+    def test_build_calosc_rozmiar_swiezosc_i_brak_pozycji(self):
+        D = self.D; W = _dz547_serie(900, 21, 0.01, start='2023-01-01'); G = _dz547_serie(900, 22, 0.01, start='2023-01-01'); B = _dz547_serie(900, 23, 0.02, start='2023-01-01')
+        last = W['d'][-1]; now = last + 'T12:00:00+00:00'
+        fg = [[(datetime.date.fromisoformat(last) - datetime.timedelta(days=k)).isoformat(), 10 + k, 'Extreme Fear' if k < 3 else 'Fear'] for k in range(30)][::-1]
+        fx = {'now': {'date': last, 'rates': {'PLN': 4.1, 'EUR': 0.92}}, '1M': {'date': last, 'rates': {'PLN': 4.0, 'EUR': 0.92}}}
+        ku = {'m': {'PLN': [['2025-%02d' % (j + 1), 4.2 + 0.02 * (j % 3)] for j in range(12)] + [['2026-%02d' % (j + 1), 4.25] for j in range(4)],
+                    'USD': [['2025-%02d' % (j + 1), 1.10 + 0.01 * (j % 5)] for j in range(12)] + [['2026-%02d' % (j + 1), 1.12] for j in range(4)]}}
+        ph = {d: 'RSOZ'[i // 40 % 4] for i, d in enumerate(W['d'])}
+        out = D.build(W, G, B, fg, ph, fx, ku, [], [{'t': last + 'T15:00Z', 'k': 'fomc', 'w': 3}], now)
+        self.assertEqual(out['v'], 1); self.assertEqual(set(out), {'at', 'v', 'src', 'a1', 'a2', 'a3', 'day'}); self.assertEqual(set(out['a1']), {'swiat', 'krypto', 'zloto', 'pln'})
+        for a in ('swiat', 'krypto', 'zloto', 'pln'):
+            self.assertIn(out['a1'][a]['i']['s'], 'GYRN'); self.assertIn(out['a1'][a]['t']['s'], 'GYRN')
+        self.assertEqual(out['a2']['cal'], [{'t': last + 'T15:00Z', 'k': 'fomc', 'w': 3}]); self.assertLessEqual(len(out['a3']['i']), 2); self.assertLessEqual(len(out['a3']['t']), 2)
+        self.assertLess(len(json.dumps(out, ensure_ascii=False, separators=(',', ':'))), 12000, 'mały plik (kilka KB)')
+        txt = json.dumps(out, ensure_ascii=False).lower(); self.assertNotIn('kup', txt); self.assertNotIn('sprzeda', txt)
+        old = D.build(W, G, B, fg, ph, fx, ku, [], [], (datetime.date.fromisoformat(last) + datetime.timedelta(days=9)).isoformat() + 'T12:00:00+00:00')
+        self.assertEqual([old['a1'][a] for a in ('swiat', 'krypto', 'zloto', 'pln')], [None] * 4, 'dane starsze niż 5 dni (krypto 2): brak pozycji, nie stare liczby')
+        self.assertEqual(old['a3'], {'i': [], 't': []}); self.assertEqual(old['a2']['i'], [])
+        nb = D.build(W, G, {'d': [], 'c': []}, None, ph, {}, {}, [], [], now)
+        self.assertIsNone(nb['a1']['krypto']); self.assertIsNone(nb['a1']['pln']); self.assertIsNotNone(nb['a1']['swiat'])
+
+    def test_zbieracz_plik_z_save_i_blad(self):
+        S = {'cal': [], 'px': {}}; d0 = datetime.date(2016, 11, 30); days = []
+        while len(days) < 700:
+            if d0.weekday() < 5:
+                days.append(d0.isoformat())
+            d0 += datetime.timedelta(days=1)
+        import random
+        r = random.Random(5); S['cal'] = days
+        for k, s in enumerate(list(zd.DAY_SYMS) + ['GLD']):
+            x = 50.0 + k; rows = []
+            for d in days:
+                x *= 1 + r.gauss(0.0003, 0.01); rows.append([d, round(x, 4), round(x, 4), None])
+            S['px'][s] = {'d': rows}
+        last = days[-1]; d1 = datetime.date.fromisoformat(last)
+        kd = {'q': {'BTC': {'d': [[(d1 - datetime.timedelta(days=k)).isoformat(), 40000.0 + 10 * k * (-1) ** k, 1, 1, 1] for k in range(450, -1, -1)]}}}
+        saved = {'swiat-dzien': S, 'krypto-dzien': kd, 'krypto': {'fng': {'d': [[last, 12, 'Extreme Fear']]}},
+                 'rynki': {'fx': {'now': {'date': last, 'rates': {'PLN': 4.1, 'EUR': 0.92}}, '1M': {'date': last, 'rates': {'PLN': 4.0, 'EUR': 0.92}}}}, 'kursy': {}, 'kalendarz': {}, 'kalendarz2': None}
+        now = (d1 + datetime.timedelta(days=1)).isoformat() + 'T08:00:00+00:00'
+        o = zd.build_dzis_hist(saved, None, os.devnull, now)
+        self.assertEqual(o['day'], last); self.assertEqual(o['at'], now); self.assertIsNotNone(o['a1']['swiat']); self.assertIsNotNone(o['a1']['zloto']); self.assertIsNone(o['a1']['pln'], 'bez miesięcznych średnich EBC złoty = brak danych')
+        self.assertEqual(o['a1']['krypto']['d'], last, 'dzisiejszy (niepełny) dzień doby UTC nie wchodzi do serii; fng dnia ostatniej doby')
+        o2 = zd.build_dzis_hist(saved, dict(o, at='2020-01-01T00:00:00+00:00'), os.devnull, now); self.assertEqual(o2['at'], '2020-01-01T00:00:00+00:00', 'ta sama treść — at bez zmian')
+        o3 = zd.build_dzis_hist(saved, dict(o, at='2020-01-01T00:00:00+00:00', day='2000-01-01'), os.devnull, now); self.assertEqual(o3['at'], now)
+        for zly in ({}, {'swiat-dzien': None}, {'swiat-dzien': {'px': {}, 'cal': []}}):
+            with self.assertRaises(RuntimeError):
+                zd.build_dzis_hist(zly, None, os.devnull, now)
+        kr = zd._dzis_fund(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'archiwum', 'binance-funding.csv')); self.assertTrue(kr == sorted(kr))
+        self.assertEqual(zd._dzis_fund('/nie/ma/takiego.csv'), [])
+
+    def test_hook_w_main_i_rejestracja_w_kontroli(self):
+        import inspect, importlib.util
+        src = inspect.getsource(zd.main)
+        self.assertIn("save('dzis-hist', build_dzis_hist(SAVED, prev_dh))", src); self.assertLess(src.index("save('dzis-hist'"), src.index("META['czas'] = czas_przebiegu"), 'po wszystkich plikach źródłowych, przed zapisem meta')
+        spec = importlib.util.spec_from_file_location('v547_k', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'narzedzia', 'kontrola.py'))
+        k = importlib.util.module_from_spec(spec); spec.loader.exec_module(k)
+        self.assertIn('dzis-hist', k.PLIKI); self.assertEqual(k.LIMIT_MIN['dzis-hist'], 5 * 24 * 60); self.assertLess(k.PLIKI.index('dzis-hist'), k.PLIKI.index('krypto-dzien'))

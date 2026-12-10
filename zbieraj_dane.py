@@ -33,6 +33,19 @@ except Exception:   # noqa — brak modułu nie zatrzymuje zbierania danych
     _ST = None
 
 
+def _laduj_dzis():
+    """v547: reguły ekranu „Dziś” (narzedzia/dzis.py, F1/H1-H3) — ładowane z pliku jak statusy; brak modułu = bez pliku data/dzis-hist.json."""
+    import importlib.util
+    sp = importlib.util.spec_from_file_location('dzis_reguly', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'narzedzia', 'dzis.py'))
+    m = importlib.util.module_from_spec(sp)
+    sp.loader.exec_module(m)
+    return m
+try:
+    _DZ = _laduj_dzis()
+except Exception:   # noqa — brak modułu nie zatrzymuje zbierania danych
+    _DZ = None
+
+
 def _kontrola_jawna(sciezka=None):
     """v527: liczby z ostatniej kontroli dziennej (kontrola/ostatnia.json z repozytorium) dla panelu „Centrum jakości danych”: {'at', 'uwagi', 'bledy'} — tylko liczby i czas
     (treści uwag nie wychodzą na stronę); brak pliku, zły kształt albo zły czas = None."""
@@ -12226,6 +12239,83 @@ def build_cykl(sd, prev=None):
     keep.reverse()
     out = {'at': NOW, 'v': 1, 'src': 'cykl rynku akcji (szerokość 14 funduszy), historia faz', 'day': ph[-1][0], 'f0': ph[0][0], 'a': ph[-1][4], 'n': ph[-1][5],
            'sesji': len(ph), 'runs': keep}
+    if isinstance(prev, dict) and prev.get('at') and {k: v for k, v in prev.items() if k != 'at'} == {k: v for k, v in out.items() if k != 'at'}:
+        out['at'] = prev['at']
+    return out
+
+
+# ===================== v547 (F1/H1-H3): data/dzis-hist.json — ekran „Dziś” (temperatura rynku, co się zmieniło, co mówi historia) =====================
+# Jeden mały plik (cel ≤ 12 KB) z pliku świat dziennie (10 lat cen funduszy: 14 funduszy cyklu → akcje świata, GLD → złoto), pliku krypto dziennie (bitcoin od 12.2023),
+# strachu i chciwości krypto, kursów z pliku rynków i średnich miesięcznych EBC (złoty), cyklu rynku (M3), kalendarza i archiwum finansowania Binance.
+# Reguły i progi: robocze/armia/master/METODY_P2.md („F1”), implementacja: narzedzia/dzis.py (ta sama w teście wstecznym). Bez sieci. Strona niczego nie liczy — pokazuje.
+DZIS_LABEL = 'Ekran „Dziś”'
+DZIS_FUND_CSV = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'archiwum', 'binance-funding.csv')   # dzienna kopia (narzedzia/archiwum.py)
+
+
+def _dzis_ceny(sd, syms):
+    """Plik świat dziennie → {fundusz: {dzień: zamknięcie}} dla `syms` (podziały jednostek jak w _cykl_ceny / ceny_z_swiata) i dni sesji kalendarza."""
+    px = sd.get('px') if isinstance(sd, dict) and isinstance(sd.get('px'), dict) else {}
+    ical = sorted({d for d in (sd.get('cal') if isinstance(sd, dict) and isinstance(sd.get('cal'), list) else []) if isinstance(d, str)})
+    ci = {d: i for i, d in enumerate(ical)}
+    P = {}
+    for s in syms:
+        rec = px.get(s) if isinstance(px.get(s), dict) else {}
+        m = {}
+        for r in (rec.get('d') if isinstance(rec.get('d'), list) else []):
+            if isinstance(r, list) and len(r) >= 3 and isinstance(r[0], str) and re.match(r'^\d{4}-\d{2}-\d{2}$', r[0][:10]) \
+                    and isinstance(r[2], (int, float)) and not isinstance(r[2], bool) and 0 < r[2] < float('inf'):
+                m[r[0][:10]] = float(r[2])
+        ds = sorted(m)
+        for i in range(len(ds) - 1, 0, -1):
+            f = _ceny_podzial(m[ds[i]] / m[ds[i - 1]], ci.get(ds[i], 0) - ci.get(ds[i - 1], -9) == 1)
+            if f is not None:
+                for d in ds[:i]:
+                    m[d] *= f
+        P[s] = m
+    return P, ical
+
+
+def _dzis_fund(path=None):
+    """archiwum/binance-funding.csv → [(dzień, finansowanie bitcoina w % rocznie)] rosnąco (sum_bp: punkty bazowe na dobę; × 365 / 100); brak pliku albo zły zapis = pusta lista."""
+    out = []
+    try:
+        with open(path or DZIS_FUND_CSV, encoding='utf-8', newline='') as f:
+            for r in csv.DictReader(f):
+                if r.get('sym') == 'BTCUSDT' and re.match(r'^\d{4}-\d{2}-\d{2}$', r.get('date') or ''):
+                    try:
+                        out.append((r['date'], float(r['sum_bp']) * 365 / 100))
+                    except (TypeError, ValueError):
+                        pass
+    except OSError:
+        return []
+    out.sort()
+    return out
+
+
+def build_dzis_hist(saved, prev=None, fund_path=None, now_iso=None):
+    """data/dzis-hist.json z plików tego przebiegu (SAVED). Brak pliku świat dziennie albo za krótka historia = wyjątek (zostaje poprzedni plik). `at` zostaje z poprzedniego pliku, gdy treść bez zmian."""
+    if _DZ is None:
+        raise RuntimeError('brak modułu narzedzia/dzis.py')
+    now_iso = now_iso or NOW
+    sd = saved.get('swiat-dzien')
+    if not isinstance(sd, dict) or not isinstance(sd.get('px'), dict):
+        raise RuntimeError('brak pliku świat dziennie')
+    P, cal = _dzis_ceny(sd, list(DAY_SYMS) + ['GLD'])
+    ph = cykl_fazy({s: P[s] for s in DAY_SYMS}, cal)[CYKL_WARM:]
+    phase = {r[0]: r[1] for r in ph}
+    W = _DZ.world_series(P, cal, list(DAY_SYMS))
+    G = {'d': sorted(P['GLD']), 'c': [P['GLD'][d] for d in sorted(P['GLD'])]}
+    if len(W['c']) < 300:
+        raise RuntimeError('za krótka historia cen funduszy (< 300 sesji)')
+    kd = saved.get('krypto-dzien') if isinstance(saved.get('krypto-dzien'), dict) else {}
+    rows = ((kd.get('q') or {}).get('BTC') or {}).get('d') if isinstance(kd.get('q'), dict) else None
+    until = (datetime.date.fromisoformat(now_iso[:10]) - datetime.timedelta(days=1)).isoformat()   # dzisiejszy (niepełny) dzień doby UTC nie wchodzi
+    B = _DZ.series_from_rows(rows, 1, until=until)
+    kr = saved.get('krypto') if isinstance(saved.get('krypto'), dict) else {}
+    fg = (kr.get('fng') or {}).get('d') if isinstance(kr.get('fng'), dict) else None
+    ry = saved.get('rynki') if isinstance(saved.get('rynki'), dict) else {}
+    ev = _DZ.flat_events(saved.get('kalendarz'), saved.get('kalendarz2'))
+    out = _DZ.build(W, G, B, fg, phase, ry.get('fx') if isinstance(ry.get('fx'), dict) else {}, saved.get('kursy') or {}, _dzis_fund(fund_path), ev, now_iso)
     if isinstance(prev, dict) and prev.get('at') and {k: v for k, v in prev.items() if k != 'at'} == {k: v for k, v in out.items() if k != 'at'}:
         out['at'] = prev['at']
     return out
@@ -35824,6 +35914,14 @@ def main():
         META['errors'].append(mask(f'surowce (prąd i CO2): {e}')[:200]); META['ok']['prad'] = False
         if prev_pr:
             save('prad', prev_pr)
+    # v547 (F1/H1-H3): ekran „Dziś” (data/dzis-hist.json, kilka KB) z plików tego przebiegu — bez sieci; awaria = uwaga w meta i poprzedni plik (strona pokazuje wtedy „brak danych”)
+    prev_dh = previous('dzis-hist')
+    try:
+        save('dzis-hist', build_dzis_hist(SAVED, prev_dh))
+    except Exception as e:  # noqa
+        META['notes'].append(mask(f'{DZIS_LABEL}: {e}')[:200])
+        if isinstance(prev_dh, dict):
+            save('dzis-hist', prev_dh)
     META['czas'] = czas_przebiegu(_CZAS, time.monotonic() - _RUN_T0[0])   # v185: cały przebieg i 5 najdłuższych części
     if META['czas']['s'] > CZAS_UWAGA_S:
         META['notes'].append(f"przebieg automatu trwał {META['czas']['s'] / 60:.1f} min — blisko limitu zadania (25 min); najdłużej: "
