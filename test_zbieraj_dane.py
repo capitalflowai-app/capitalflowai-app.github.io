@@ -76106,7 +76106,7 @@ def _v453_wiersze():
         W.append(_v453_konto(i, 2e6 * (i + 1), _v453_okna(100.0 * (i - 5), 1000.0 * (i - 3), -500.0 * (i - 6), 1e6, 2e6 + i * 1e5, 8e6), 'Zażółć gęślą jaźń' if i == 0 else None))
     for i in range(12, 40):
         av = [0.0, 500.0, 5e3, 5e4, 5e5][i % 5]
-        W.append(_v453_konto(i, av, _v453_okna(0.0 if i % 3 == 0 else (10.5 if i % 3 == 1 else -3.25), 0.004 if i % 2 else 7.0, -20.0, 0.0 if i % 2 else 1e3, 5e3 if i % 4 == 0 else 0.0, 9e3)))
+        W.append(_v453_konto(i, av, _v453_okna(0.0 if i % 3 == 0 else (10.5 if i % 3 == 1 else -3.25), 0.004 if i % 2 else 7.0, -20.0, 0.0 if i % 2 else 1e3, 5e3 if i % 2 == 0 else 0.0, 9e3)))   # v545: okna zagnieżdżone — konto z obrotem w dobie ma obrót także w tygodniu
     return W
 
 
@@ -87145,3 +87145,75 @@ class DziennikGlobalNogiV538(unittest.TestCase):
     def test_limit_400_dni_i_format_bez_zmian(self):
         A = self.A; F = A.FILES['global-dzien']
         self.assertEqual(F['cap'], 400); self.assertEqual(len(F['cols']), 36); self.assertEqual(F['cols'][-14:], A.GD_EXT)
+
+
+class V545Kontrole(unittest.TestCase):
+    """v545 (audyt CRYPTO 10.12, pkt 4-5): Hyperliquid - konta bez transakcji w oknie (n0) i spójność okien; ETH - emisja z 7 dób musi zgadzać się z emisją z 30 dób."""
+
+    def _agreguj(self, b, n=1000):
+        return zd.hla_rank_agreguj(iter(_v453_kawalki(b, n)))
+
+    def test_konta_bez_transakcji_w_oknie_liczone_osobno(self):
+        # doba: konto 0 handlowało (obrót 500), konto 1 nie handlowało, ale ma wynik +0,25 USD (wycena pozycji), konto 2 nie handlowało i ma wynik poniżej progu, konto 3 bez obrotu i z wynikiem -2
+        W = [_v453_konto(0, 20000.0, _v453_okna(10.0, 5.0, 5.0, 500.0, 900.0, 900.0)), _v453_konto(1, 30000.0, _v453_okna(0.25, 1.0, 1.0, 0.0, 800.0, 800.0)),
+             _v453_konto(2, 40000.0, _v453_okna(0.001, 1.0, 1.0, 0.0, 800.0, 800.0)), _v453_konto(3, 50000.0, _v453_okna(-2.0, 1.0, 1.0, 0.0, 800.0, 800.0))]
+        d = self._agreguj(_v453_json(W)).wynik()['okna']['day']
+        self.assertEqual((d['act'], d['np'], d['nl'], d['n0']), (1, 2, 1, 2), 'na plusie 2 (w tym jedno bez transakcji), na minusie 1, bez transakcji z wynikiem 2 (konto 2 poniżej progu nie liczy się)')
+        self.assertEqual(self._agreguj(_v453_json(W)).wynik()['okna']['week']['n0'], 0)
+
+    def test_spojnosc_okien_odrzuca_dobe_wieksza_niz_tydzien(self):
+        ok = self._agreguj(_v453_json([_v453_konto(0, 1e6, _v453_okna(1.0, 1.0, 1.0, 10.0, 20.0, 30.0))]))
+        ok.spojnosc()
+        zle_act = self._agreguj(_v453_json([_v453_konto(0, 1e6, _v453_okna(1.0, 1.0, 1.0, 10.0, 0.0, 30.0))]))
+        with self.assertRaisesRegex(ValueError, 'doba większe niż tydzień'):
+            zle_act.spojnosc()
+        zle_vlm = self._agreguj(_v453_json([_v453_konto(0, 1e6, _v453_okna(1.0, 1.0, 1.0, 100.0, 20.0, 30.0)), _v453_konto(1, 1e6, _v453_okna(1.0, 1.0, 1.0, 1.0, 100.0, 20.0))]))
+        with self.assertRaisesRegex(ValueError, 'tydzień większe niż miesiąc'):
+            zle_vlm.spojnosc()
+
+    def test_budowa_czesci_wola_kontrole_spojnosci(self):
+        import inspect
+        kod = inspect.getsource(zd.hla_hl_buduj)
+        self.assertLess(kod.index('R.spojnosc()'), kod.index('rank = R.wynik()'), 'kontrola przed zapisem rankingu — niespójny plik źródła nie trafia do pliku strony')
+
+
+class V545EthEmisja(_V403Baza):
+    """v545: spalanie z 7 dób (źródło) kontrolowane niezależną serią podaży - emisja liczona z okna 7 i z okna 30 dób musi być zgodna."""
+
+    def _spal(self, burn=None, podaz=None):
+        sw = {'burn': burn or _v403_burn(), 'podaz': podaz or _v403_podaz()}
+        with mock.patch.object(zd, 'get_json', _v403_json(sw)):
+            return zd.eth_spal(None)
+
+    def test_emisja_z_7_dob_zgodna_i_zapisana(self):
+        s = self._spal()
+        self.assertEqual(s['emisja_d7'], round((20612.3 + 214.411) / 7.0, 1))
+        self.assertEqual(s['luki'], 0)
+
+    def test_spalanie_7_dob_niespojne_z_podaza_jest_odrzucone(self):
+        # 7-dniowe spalanie 20 razy większe niż wynika z podaży: emisja z 7 dób odbiega od emisji z 30 dób
+        ts = (_V403_NOW - datetime.timedelta(minutes=3)).strftime('%Y-%m-%dT%H:%M:%SZ')
+        b = _v403_burn(d7={'sum': {'eth': 4300.0, 'usd': 1.0}, 'timestamp': ts}, d30={'sum': {'eth': 4400.0, 'usd': 1.0}, 'timestamp': ts})
+        with self.assertRaisesRegex(ValueError, 'emisja z 7 dób'):
+            self._spal(b)
+        # prawdziwy skok spalania (podaż płaska jednego dnia) przechodzi, bo okno 7 dób i 30 dób zgadzają się ze sobą
+        s = self._spal(_v403_burn(d7={'sum': {'eth': 4631.0, 'usd': 1.0}, 'timestamp': (_V403_NOW - datetime.timedelta(minutes=3)).strftime('%Y-%m-%dT%H:%M:%SZ')},
+                                  d30={'sum': {'eth': 5944.0, 'usd': 1.0}, 'timestamp': (_V403_NOW - datetime.timedelta(minutes=3)).strftime('%Y-%m-%dT%H:%M:%SZ')}),
+                       _v403_podaz(z30=83880.7, z7=16272.0))
+        self.assertEqual(s['spal']['d7'], 4631.0)
+
+    def test_luki_w_serii_dobowej_liczone_a_duze_odrzucone(self):
+        p = _v403_podaz()
+        s = self._spal(podaz=p)
+        self.assertEqual(s['luki'], 0)
+        gap = _v403_podaz()
+        t0 = datetime.datetime.fromisoformat(gap['d30'][0]['timestamp'].replace('Z', '+00:00'))
+        # wytnij punkty sprzed dwóch dób (czerwona doba bez żadnego punktu): luka 1 doby jest dopuszczona i policzona
+        dzien = (t0 + datetime.timedelta(days=10)).date()
+        gap['d30'] = [x for x in gap['d30'] if datetime.datetime.fromisoformat(x['timestamp'].replace('Z', '+00:00')).date() != dzien]
+        self.assertEqual(self._spal(podaz=gap)['luki'], 1)
+        for k in (11, 12, 13, 14, 15):
+            dz = (t0 + datetime.timedelta(days=k)).date()
+            gap['d30'] = [x for x in gap['d30'] if datetime.datetime.fromisoformat(x['timestamp'].replace('Z', '+00:00')).date() != dz]
+        with self.assertRaisesRegex(ValueError, 'brakujących dób'):
+            self._spal(podaz=gap)

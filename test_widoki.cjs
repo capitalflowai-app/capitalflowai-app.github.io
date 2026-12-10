@@ -35386,7 +35386,7 @@ test('v452 (F11Z32): struktura strony — jedna sekcja, jedno miejsce pobrania p
 // ===================== v453 (F11Z34): Hyperliquid — największe konta i pożyczki w DeFi — karty #c-hl i #c-aave w CRYPTO (data/hl-aave.json) =====================
 // Fixtura HLA453_F: plik hl-aave.json zbudowany przez zbieracz v453 z danych testowych (40 kont wymyślonych, pozycje 12 największych aktywnych, rynki pożyczkowe z nagrania z 19.10.2026 w wersji skróconej).
 // Czas przypięty (Date.now, 2026-10-19 07:00 UTC), bez zegara; oczekiwane liczby liczone w teście z pól fixtury (niezależnie od kodu strony), formatowanie przez nfmt strony tylko tam, gdzie liczba nie jest całkowita.
-const HLA453_F = {"v":1,"at":"2026-10-19T06:00:00+00:00","src":"publiczny ranking kont giełdy kontraktów, stany największych aktywnych kont i publiczne dane największego protokołu pożyczkowego DeFi","ok":{"hl":true,"aave":true},"part_at":{"hl":"2026-10-19T06:00:00+00:00","aave":"2026-10-19T06:00:00+00:00"},"try_at":{"hl":"2026-10-19T06:00:00+00:00","aave":"2026-10-19T06:00:00+00:00"},"hl":{"t":"2026-10-19T06:00:00+00:00","dzien":"2026-10-19","asof":"2026-10-19","upd":"2026-10-19T04:37:59+00:00","rank":{"n":40,"bad":0,"suma":159332500,"gr":[[16,32500],[6,300000],[6,3000000],[4,20000000],[8,136000000],[0,0]],"s10":150000000,"s100":159332500,"okna":{"day":{"act":26,"np":15,"nl":14,"sp":2194,"sl":-1529,"vlm":12014000},"week":{"act":19,"np":22,"nl":3,"sp":36098,"sl":-6000,"vlm":30635000},"month":{"act":40,"np":6,"nl":33,"sp":10500,"sl":-8060,"vlm":96252000}}},"poz":{"n":12,"ok":12,"poz":10,"eq":18000006,"long":111000000,"short":188000000,"mon":12,"coins":[["BTC",20000000,16000000,2,1],["SUI",24000000,12000000,2,1],["DOGE",8000000,24000000,1,2],["SOL",4000000,28000000,1,2],["AVAX",12000000,18000000,1,1],["LINK",15000000,13000000,1,1],["ETH",0,22000000,0,2],["ZEC",11000000,9000000,1,1],["HYPE",10000000,8000000,1,1],["XRP",0,18000000,0,2]],"t":"2026-10-19T06:00:00+00:00"}},"aave":{"t":"2026-10-19T06:00:00+00:00","dzien":"2026-10-19","asof":"2026-10-19","suma":25791045777,"poz":10094749837,"plyn":15173389360,"n":4,"sieci":3,"rynki":[["Ethereum","",23580329862,9253065135,13892667190],["Arbitrum","",971947682,352293174,538934246],["Base","",925207543,362398805,555219958],["Ethereum","Lido",313560691,126992723,186567965]],"glowny":["Ethereum",""],"stawki":[["WETH",5280561199,1.33,1.97,81.5],["weETH",3690670541,0.0,1.01,0.0],["USDT",2881123670,3.19,4.17,85.4],["WBTC",2798031615,0.0,0.32,2.1],["USDC",2387527663,3.84,4.58,93.5],["wstETH",2348125293,0.0,0.03,2.5],["cbBTC",1427814341,0.0,0.29,0.8],["osETH",311243545,0.0,0.0,0.0]],"stab":{"USDC":[2387527663,3.84,4.58,93.5],"USDT":[2881123670,3.19,4.17,85.4]}}};
+const HLA453_F = {"v":1,"at":"2026-10-19T06:00:00+00:00","src":"publiczny ranking kont giełdy kontraktów, stany największych aktywnych kont i publiczne dane największego protokołu pożyczkowego DeFi","ok":{"hl":true,"aave":true},"part_at":{"hl":"2026-10-19T06:00:00+00:00","aave":"2026-10-19T06:00:00+00:00"},"try_at":{"hl":"2026-10-19T06:00:00+00:00","aave":"2026-10-19T06:00:00+00:00"},"hl":{"t":"2026-10-19T06:00:00+00:00","dzien":"2026-10-19","asof":"2026-10-19","upd":"2026-10-19T04:37:59+00:00","rank":{"n":40,"bad":0,"suma":159332500,"gr":[[16,32500],[6,300000],[6,3000000],[4,20000000],[8,136000000],[0,0]],"s10":150000000,"s100":159332500,"okna":{"day":{"act":26,"np":15,"nl":14,"sp":2194,"sl":-1529,"vlm":12014000},"week":{"act":26,"np":22,"nl":3,"sp":36098,"sl":-6000,"vlm":30670000},"month":{"act":40,"np":6,"nl":33,"sp":10500,"sl":-8060,"vlm":96252000}}},"poz":{"n":12,"ok":12,"poz":10,"eq":18000006,"long":111000000,"short":188000000,"mon":12,"coins":[["BTC",20000000,16000000,2,1],["SUI",24000000,12000000,2,1],["DOGE",8000000,24000000,1,2],["SOL",4000000,28000000,1,2],["AVAX",12000000,18000000,1,1],["LINK",15000000,13000000,1,1],["ETH",0,22000000,0,2],["ZEC",11000000,9000000,1,1],["HYPE",10000000,8000000,1,1],["XRP",0,18000000,0,2]],"t":"2026-10-19T06:00:00+00:00"}},"aave":{"t":"2026-10-19T06:00:00+00:00","dzien":"2026-10-19","asof":"2026-10-19","suma":25791045777,"poz":10094749837,"plyn":15173389360,"n":4,"sieci":3,"rynki":[["Ethereum","",23580329862,9253065135,13892667190],["Arbitrum","",971947682,352293174,538934246],["Base","",925207543,362398805,555219958],["Ethereum","Lido",313560691,126992723,186567965]],"glowny":["Ethereum",""],"stawki":[["WETH",5280561199,1.33,1.97,81.5],["weETH",3690670541,0.0,1.01,0.0],["USDT",2881123670,3.19,4.17,85.4],["WBTC",2798031615,0.0,0.32,2.1],["USDC",2387527663,3.84,4.58,93.5],["wstETH",2348125293,0.0,0.03,2.5],["cbBTC",1427814341,0.0,0.29,0.8],["osETH",311243545,0.0,0.0,0.0]],"stab":{"USDC":[2387527663,3.84,4.58,93.5],"USDT":[2881123670,3.19,4.17,85.4]}}};
 const hla453 = (() => {
   const cut = (a, b) => { const i = html.indexOf(a), j = html.indexOf(b, i); assert.ok(i > 0 && j > i, 'wycinek: ' + a); return html.slice(i, j); };
   const code = cut('/* ===================== v453 (F11Z34): HYPERLIQUID', '/* v453: koniec */');
@@ -35463,7 +35463,7 @@ test('v453 (F11Z34): ranking kont — kafle, słupki grup i tabela zysków z lic
 
 test('v453 (F11Z34): ranking kont — kolory kierunku z pokazanej liczby (zyski zielone, straty czerwone, zero żółte), duże kwoty', () => {
   const J = hla453J(); const O = J.hl.rank.okna;
-  O.day.sp = 3.2e9; O.day.sl = -1.8e9; O.day.vlm = 6.4e11; O.week.sp = 0; O.week.sl = -40; O.month.sp = 7.5e7; O.month.sl = -6e5;
+  O.day.sp = 3.2e9; O.day.sl = -1.8e9; O.day.vlm = 6.4e11; O.week.vlm = 7e11; O.month.vlm = 8e11; O.week.sp = 0; O.week.sl = -40; O.month.sp = 7.5e7; O.month.sl = -6e5;
   const K = hla453Go('pl', J), rows = hla453.rows(K.els['#c-hl'].innerHTML).filter(r => ['Doba', 'Tydzień', 'Miesiąc'].includes(r.name));
   assert.equal(rows[0].cells[2].v, '+3,20 mld USD'); assert.ok(rows[0].cells[2].html.includes('class="pos"'));
   assert.equal(rows[0].cells[3].v, '−1,80 mld USD'); assert.ok(rows[0].cells[3].html.includes('class="neg"'));
@@ -39157,4 +39157,24 @@ test('v544 (pkt 3): pasek „Kapitał w krypto” i strona „Przepływy” — 
   for (const [id, a] of rows(R.el('rows-in').innerHTML).concat(rows(R.el('rows-out').innerHTML), rows(R.el('rows-ex').innerHTML)))
     assert.ok(pf.includes(a) && pf.includes(nm(id)), 'wiersz paska (' + nm(id) + ' ' + a + ') jest na stronie Przepływy z tą samą kwotą i znakiem');
   const ex = rows(R.el('rows-ex').innerHTML)[0]; assert.ok(ex && ex[1][0] === (D0.exch[0] > 0.5 ? '+' : D0.exch[0] < -0.5 ? '−' : ex[1][0]), 'Giełdy: znak z wartości reszty bilansu');
+});
+
+/* ===================== v545 (audyt CRYPTO 10.12, pkt 4): Hyperliquid — okna rankingu kont ===================== */
+test('v545 (pkt 4): Hyperliquid — konta bez transakcji w dobie (n0) podpisane pod tabelą; doba większa niż tydzień (niespójny plik) = karta ukryta; plik bez n0 — bez zdania', () => {
+  const F = hla453J(), O = F.hl.rank.okna;
+  O.day.act = 1; O.day.n0 = 7; O.day.np = Math.max(O.day.np, 5); O.day.nl = Math.max(O.day.nl, 3); O.week.act = Math.max(O.week.act, 2); O.month.act = Math.max(O.month.act, O.week.act);
+  const K = hla453Go('pl', F), h = K.els['#c-hl'].innerHTML, txt = hla453.txt(h);
+  assert.equal(K.els['#c-hl'].hidden, false);
+  assert.ok(txt.includes('W dobie 7 z ' + (O.day.np + O.day.nl) + ' kont z wynikiem nie handlowało'), 'zdanie o kontach bez transakcji: ' + txt.slice(txt.indexOf('Liczą się')));
+  assert.ok(!/zob\. GitHub|Hyperliquid:|DefiLlama|CoinGecko/.test(txt.slice(txt.indexOf('W dobie 7'))), 'bez nazw dostawców w zdaniu');
+  const E = hla453Go('en', F).els['#c-hl'].innerHTML; assert.ok(hla453.txt(E).includes('On the day, 7 of ' + (O.day.np + O.day.nl) + ' accounts with a result did not trade'), 'EN');
+  const F0 = hla453J(); const K0 = hla453Go('pl', F0); assert.ok(!hla453.txt(K0.els['#c-hl'].innerHTML).includes('nie handlowało'), 'plik bez n0 — bez zdania');
+  const Fb = hla453J(); Fb.hl.rank.okna.day.act = Fb.hl.rank.okna.week.act + 1;
+  assert.equal(hla453Go('pl', Fb).els['#c-hl'].hidden, true, 'aktywne w dobie > aktywne w tygodniu: plik niespójny — karta ukryta, nie liczby');
+  const Fv = hla453J(); Fv.hl.rank.okna.week.vlm = Fv.hl.rank.okna.day.vlm / 2;
+  assert.equal(hla453Go('pl', Fv).els['#c-hl'].hidden, true, 'obrót doby większy niż tygodnia — karta ukryta');
+});
+
+test('v545: wykres „Struktura rynku krypto” odświeża się też po nadejściu pliku stablecoinów (liczba z krypto.json)', () => {
+  assert.ok(html.includes("{id:'c-cap',tt:'wk.c.cap.t',go:'cmc',w:1,src:['cmc','eng-defillama-stablecoins'],b:wkCCap}"));
 });

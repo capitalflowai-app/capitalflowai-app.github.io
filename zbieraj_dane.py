@@ -48088,15 +48088,22 @@ def eth_spal(prev=None):
     emisja = (zm30 + sp['d30']) / 30.0
     if not ETH_EMISJA[0] <= emisja <= ETH_EMISJA[1]:
         raise ValueError(f'emisja {emisja:.0f} ETH na dobę poza wiarygodnym pasmem — spalanie i podaż niespójne')
+    em7 = (zm7 + sp['d7']) / span7   # v545: ta sama emisja z krótszego okna — spalanie z 7 dób (źródło) kontrolowane niezależną serią podaży
+    if abs(em7 - emisja) > 0.08 * emisja:
+        raise ValueError(f'emisja z 7 dób {em7:.0f} ETH na dobę różni się od emisji z 30 dób {emisja:.0f} o ponad 8 % — spalanie 7 dób i podaż niespójne')
     dni = {}
     for tm, v in P30:
         dni[tm.strftime('%Y-%m-%d')] = v   # ostatni punkt doby
     ser = [[d, round(v, 1)] for d, v in sorted(dni.items())][-ETH_SPAL_SER:]
+    dts = [datetime.date.fromisoformat(d) for d, _ in ser]   # v545: brakująca doba w serii to brak, nie zero — liczymy i przy większej dziurze odrzucamy część
+    luki = sum((b - a).days - 1 for a, b in zip(dts, dts[1:]))
+    if luki > 3:
+        raise ValueError(f'seria podaży: {luki} brakujących dób')
     return {'t': NOW, 'zrodlo_t': tb.isoformat(), 'podaz': round(podaz, 1), 'koniec': t_koniec.isoformat(),
             'spal': {'d1': round(sp['d1'], 1), 'd7': round(sp['d7'], 1), 'd30': round(sp['d30'], 1), 'merge': round(sp['since_merge'])},
             'usd': {k: round(v) for k, v in usd.items()},
             'zm': {'d7': round(zm7, 1), 'd30': round(zm30, 1), 'merge': round(zmm)}, 'span30': round(span30, 2),
-            'roczna': round(zm30 / podaz * 365.25 / span30 * 100, 3), 'emisja_dzien': round(emisja, 1),
+            'roczna': round(zm30 / podaz * 365.25 / span30 * 100, 3), 'emisja_dzien': round(emisja, 1), 'emisja_d7': round(em7, 1), 'luki': luki,
             'merge_dzien': PM[0][0].strftime('%Y-%m-%d'), 'ser': ser}
 
 
@@ -51772,7 +51779,7 @@ class HlaRank:
         self.suma = 0.0
         self.gr = [[0, 0.0] for _ in range(len(HLA_PROGI) + 1)]
         self.top = []   # kopiec min wartości 100 największych kont
-        self.win = {w: {'act': 0, 'np': 0, 'nl': 0, 'sp': 0.0, 'sl': 0.0, 'vlm': 0.0} for w in HLA_OKNA}
+        self.win = {w: {'act': 0, 'np': 0, 'nl': 0, 'sp': 0.0, 'sl': 0.0, 'vlm': 0.0, 'n0': 0} for w in HLA_OKNA}
         self.cand = []  # kopiec min (wartość, adres): największe aktywne konta do odczytu pozycji
 
     def dodaj(self, o):
@@ -51801,6 +51808,8 @@ class HlaRank:
             elif pnl <= -HLA_PNL_MIN:
                 s['nl'] += 1
                 s['sl'] += pnl
+            if vlm <= 0 and abs(pnl) >= HLA_PNL_MIN:   # v545: wynik bez transakcji w oknie (wycena trzymanych pozycji, opłaty finansowania) — źródło podaje go w każdym oknie
+                s['n0'] += 1
         if av >= HLA_POZ_MIN_AV and okna['week'][1] >= HLA_POZ_MIN_VLM:
             if len(self.cand) < HLA_POZ_N:
                 _hla_heap.heappush(self.cand, (av, adr))
@@ -51810,7 +51819,15 @@ class HlaRank:
     def wynik(self):
         t = sorted(self.top, reverse=True)
         return {'n': self.n, 'bad': self.bad, 'suma': round(self.suma), 'gr': [[c, round(s)] for c, s in self.gr], 's10': round(sum(t[:10])), 's100': round(sum(t)),
-                'okna': {k: {'act': s['act'], 'np': s['np'], 'nl': s['nl'], 'sp': round(s['sp']), 'sl': round(s['sl']), 'vlm': round(s['vlm'])} for k, s in self.win.items()}}
+                'okna': {k: {'act': s['act'], 'np': s['np'], 'nl': s['nl'], 'sp': round(s['sp']), 'sl': round(s['sl']), 'vlm': round(s['vlm']), 'n0': s['n0']} for k, s in self.win.items()}}
+
+    def spojnosc(self):
+        """v545: okna rankingu są zagnieżdżone — konto z obrotem w dobie ma obrót także w tygodniu i miesiącu, więc aktywne i obrót: doba <= tydzień <= miesiąc; naruszenie = niespójny plik źródła
+        (część zostaje z poprzedniego pliku, na stronie nie ma liczb, które się wykluczają)."""
+        d, w, m = (self.win[k] for k in HLA_OKNA)
+        for a, b, na, nb in ((d, w, 'doba', 'tydzień'), (w, m, 'tydzień', 'miesiąc')):
+            if a['act'] > b['act'] or a['vlm'] > b['vlm'] * 1.01 + 1:
+                raise ValueError(f"ranking: okno {na} większe niż {nb} (aktywne {a['act']}/{b['act']}, obrót {a['vlm']:.0f}/{b['vlm']:.0f}) — niespójny plik źródła")
 
     def adresy(self):
         return [a for _, a in sorted(self.cand, reverse=True)]
@@ -51974,6 +51991,7 @@ def hla_hl_buduj(dzis, otworz=None, post=None):
         wiek = (_ix_dt(NOW) - ud).total_seconds() / 86400
         if wiek > HLA_RANK_STARY_D or wiek < -1:
             raise ValueError(f'plik rankingu z {upd} nie pasuje do czasu przebiegu')
+    R.spojnosc()   # v545
     rank = R.wynik()
     poz = None
     try:

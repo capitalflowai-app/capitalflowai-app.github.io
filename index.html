@@ -4159,6 +4159,8 @@ const EXTRA338={"pl":{"ci.t":"Capital Intelligence","ci.l.cyk":"Cykl rynku","ci.
 for(const l in EXTRA338)if(I18N[l])Object.assign(I18N[l],EXTRA338[l]);
 const EXTRA339={"pl":{"v544.lev.bn":"Binance · koniec dnia {d}"},"en":{"v544.lev.bn":"Binance · end of day {d}"}};
 for(const l in EXTRA339)if(I18N[l])Object.assign(I18N[l],EXTRA339[l]);
+const EXTRA340={"pl":{"v545.hl.n0":"W dobie {a} z {b} kont z wynikiem nie handlowało: ich zysk lub strata to zmiana wartości trzymanych pozycji i opłaty finansowania. Dlatego liczba kont „na plusie” w dobie może być większa niż liczba kont aktywnych w tygodniu."},"en":{"v545.hl.n0":"On the day, {a} of {b} accounts with a result did not trade: their profit or loss is the change in value of held positions and funding fees. That is why the number of accounts \"in profit\" on the day can exceed the number of accounts active in the week."}};
+for(const l in EXTRA340)if(I18N[l])Object.assign(I18N[l],EXTRA340[l]);
 
 /* v151: ze słowników usunięto klucze, których kod strony nie czyta (150 kluczy: dawne podpisy źródeł i teksty bez użycia); lista i strażnik: testy v151 w test_widoki.cjs */
 /* v152: ze słowników usunięto wpisy zasłonięte (tekst, który później nakładany słownik zastępuje w tym samym języku — widz go nigdy nie widział); kolejność nakładania = kolejność linii for(…); strażnik: testy v152 w test_widoki.cjs */
@@ -20625,8 +20627,12 @@ function hlaHl(){
   const R=P.rank;
   if(!gxObj(R)||!hlaNN(R.n)||!(R.n>0)||!hlaSum(R.suma)||!(R.suma>0)||!hlaSum(R.s10)||!hlaSum(R.s100)||!Array.isArray(R.gr)||R.gr.length!==6||!R.gr.every(g=>Array.isArray(g)&&g.length===2&&hlaNN(g[0])&&hlaSum(g[1]))||!gxObj(R.okna))return null;
   for(const k of ['day','week','month']){const s=R.okna[k];if(!gxObj(s)||!['act','np','nl'].every(x=>hlaNN(s[x]))||!hlaSum(s.sp)||!gxNum(s.sl)||s.sl>0||!hlaSum(s.vlm))return null;}
+  /* v545 (audyt CRYPTO 10.12, pkt 4): okna są zagnieżdżone — aktywne i obrót: doba <= tydzień <= miesiąc; inaczej plik źródła jest niespójny i karta nie pokazuje liczb, które się wykluczają */
+  const Od=R.okna.day,Ow=R.okna.week,Om=R.okna.month;if(Od.act>Ow.act||Ow.act>Om.act||Od.vlm>Ow.vlm*1.01+1||Ow.vlm>Om.vlm*1.01+1)return null;
   return P;
 }
+/* v545: konta z wynikiem w oknie, które w nim nie handlowały (wycena trzymanych pozycji, opłaty finansowania) — źródło podaje je także w oknie dobowym; zdanie tylko, gdy to one robią różnicę wobec kont aktywnych */
+function hlaN0(s){const c=s.np+s.nl;return hlaNN(s.n0)&&s.n0>0&&c>s.act?`<p class="pnote">${t('v545.hl.n0',{a:nfmt(s.n0,0),b:nfmt(c,0)})}</p>`:'';}
 function hlaPoz(P){
   const Z=P.poz;
   if(!gxObj(Z)||typeof Z.t!=='string'||gxAge(Z.t)>HLA_OLD.hl||!['n','ok','poz'].every(x=>hlaNN(Z[x]))||!hlaSum(Z.long)||!hlaSum(Z.short)||!hlaSum(Z.eq)||!(Z.ok>0)||!Array.isArray(Z.coins))return null;
@@ -20655,7 +20661,7 @@ function hlaHlBody(P,when){
     +['day','week','month'].map(k=>{const s=O[k];
       return `<div class="hla-r"><span class="hla-n"><b>${t('hl.w.'+k)}</b></span><span class="hla-c" data-l="${escH(t('hl.c.plus'))}">${nfmt(s.np,0)}</span><span class="hla-c" data-l="${escH(t('hl.c.minus'))}">${nfmt(s.nl,0)}</span>`
         +`<span class="hla-c" data-l="${escH(t('hl.c.zysk'))}">${hlaSigned(s.sp)}</span><span class="hla-c" data-l="${escH(t('hl.c.strata'))}">${hlaSigned(s.sl)}</span><span class="hla-c" data-l="${escH(t('hl.c.obrot'))}">${gxMag(s.vlm)}</span></div>`;}).join('')
-    +`</div><p class="pnote">${t('hl.n.win')}</p>`;
+    +`</div><p class="pnote">${t('hl.n.win')}</p>`+hlaN0(O.day);
   const Q=hlaPoz(P);
   h+=`<div class="gx-h"><b>${t('hl.h.poz')}</b></div>`;
   if(!Q)return h+`<p class="pnote">${t('hl.n.nopoz')}</p>`;
@@ -23371,7 +23377,7 @@ const WK_T={
     {id:'c-etf',tt:'etf.t',go:'g-etf',w:1,src:['g-etf','c-etf'],b:wkCEtf},
     {id:'c-t10',tt:'wk.c.t10.t',go:'stage',w:1,src:['kpis','wk-t10'],b:wkCT10},
     {id:'c-stab',tt:'stc.t',go:'eng-defillama-stablecoins',src:['eng-defillama-stablecoins'],b:wkCStab},
-    {id:'c-cap',tt:'wk.c.cap.t',go:'cmc',w:1,src:['cmc'],b:wkCCap},
+    {id:'c-cap',tt:'wk.c.cap.t',go:'cmc',w:1,src:['cmc','eng-defillama-stablecoins'],b:wkCCap},
     {id:'c-lev',tt:'wk.c.lev.t',go:'c-dzwignia',src:['c-dzwignia'],b:wkCLev},
     {id:'c-prm',tt:'prm.kr.t',go:'c-premie',w:1,src:['c-premie'],b:wkCPrm},
     {id:'c-rwa',tt:'wk.c.rwa.t',go:'c-rwa',src:['c-rwa'],b:wkCRwa},
