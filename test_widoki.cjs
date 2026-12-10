@@ -25490,7 +25490,7 @@ test('v363: karta — kafle, pasek skumulowany udziałów z legendą, tabela mon
   /* raport emitenta USDT */
   assert.ok(T.some(x => x.label === 'USDT w obiegu' && x.val === '[c:USDT] 184,2 mld USD' && x.sub === 'zobowiązania emitenta' && x.when.startsWith('raport z D:2026-10-12T23:30:03Z') && x.when.includes('temu(2026-10-12T23:30:03Z)')), JSON.stringify(T));
   assert.ok(T.some(x => x.label === 'Aktywa emitenta' && x.val === '189,7 mld USD')); assert.ok(T.some(x => x.label === 'Kapitał własny emitenta' && x.val === '5,47 mld USD' && x.sub === '3,0% zobowiązań'));
-  assert.ok(h.includes('USDT w obiegu — zmiana z własnej serii: 7 dni <span class="pos">+54,7 mln USD</span> · 30 dni <span class="pos">+360 mln USD</span>'));
+  assert.ok(h.includes('USDT w obiegu — zmiana z własnej serii (tylko sieć Ethereum, odczyt z łańcucha — może różnić się od tabeli wszystkich sieci): 7 dni <span class="pos">+54,7 mln USD</span> · 30 dni <span class="pos">+360 mln USD</span>'));
   assert.ok(h.includes('USDT: raport emitenta 184,2 mld USD, lista monet 184,1 mld USD (<span class="pos">+0,1%</span>).'), 'zgodność raportu z listą monet (dwie liczby i różnica)');
   assert.ok(st363.txt(h).includes('Tron 93,2 mld USD · 50,6%') && st363.txt(h).includes('Ethereum 86,3 mld USD · 46,9%'), 'sieci według emitenta: udział w obiegu');
   assert.ok(h.includes('wybite 94,2 mld USD · w skarbcu 1,00 mld USD · w kwarantannie 0') && h.includes('<details class="etfd" id="ste363-tn"><summary>Wszystkie sieci (18): wybite, w skarbcu, w kwarantannie</summary>'));
@@ -25498,7 +25498,7 @@ test('v363: karta — kafle, pasek skumulowany udziałów z legendą, tabela mon
   /* raport emitenta USDC i EURC */
   assert.ok(T.some(x => x.label === 'USDC w obiegu' && x.val === '[c:USDC] 72,7 mld USD' && x.sub === 'sieci: 39' && x.when.startsWith('aktualizacja D:2026-10-13T18:13:01Z')), JSON.stringify(T));
   assert.ok(T.some(x => x.label === 'EURC w obiegu' && x.val === '439 mln EUR' && x.sub === 'sieci: 9'));
-  assert.ok(h.includes('USDC w obiegu — zmiana z własnej serii: 7 dni <span class="pos">+86,9 mln USD</span> · 30 dni <span class="na">—</span>'), 'brak punktu sprzed 30 dni = „—”, nigdy zero');
+  assert.ok(h.includes('USDC w obiegu — zmiana z własnej serii (tylko sieć Ethereum, odczyt z łańcucha — może różnić się od tabeli wszystkich sieci): 7 dni <span class="pos">+86,9 mln USD</span> · 30 dni <span class="na">—</span>'), 'brak punktu sprzed 30 dni = „—”, nigdy zero');
   assert.ok(h.includes('USDC: raport emitenta 72,7 mld USD, lista monet 73,0 mld USD (<span class="neg">−0,4%</span>).'));
   assert.ok(st363.txt(h).includes('Ethereum 48,2 mld USD · 66,4%') && h.includes('<details class="etfd" id="ste363-cn"><summary>Wszystkie sieci (39)</summary>'));
   const dn = h.slice(h.indexOf('id="ste363-cn"')), dnTxt = st363.txt(dn.slice(0, dn.indexOf('</details>')));
@@ -39177,4 +39177,21 @@ test('v545 (pkt 4): Hyperliquid — konta bez transakcji w dobie (n0) podpisane 
 
 test('v545: wykres „Struktura rynku krypto” odświeża się też po nadejściu pliku stablecoinów (liczba z krypto.json)', () => {
   assert.ok(html.includes("{id:'c-cap',tt:'wk.c.cap.t',go:'cmc',w:1,src:['cmc','eng-defillama-stablecoins'],b:wkCCap}"));
+});
+
+/* ===================== v546 (audyt CRYPTO 10.12, pkt 6-8): podpisy, wiek pliku Top 10, RWA większe niż rynek ===================== */
+test('v546: Top 10 w grupach — znacznik wieku pliku starszego niż 30 min; pozycja RWA większa niż rynek tokenizowanych aktywów — zdanie o innej mierze; podpisy USDC/USDT (PL, EN)', () => {
+  const T = v157C(null, {}), N0 = v157.fix('top10'); N0.g.rwa = JSON.parse(JSON.stringify(N0.g.ai)); const N = T.t10Norm(N0);
+  const mk = iso => v157C(iso, {T10: {data: N, st: 'ok'}});
+  const fresh = mk('2026-10-04T10:40:00Z').wkCT10();
+  assert.ok(!/plik sprzed/.test(fresh.d), 'plik świeży — bez znacznika: ' + fresh.d);
+  const old = mk('2026-10-04T13:00:00Z').wkCT10();
+  assert.ok(/plik sprzed \d+ min — zmiany 24 h mogą być już nieaktualne/.test(old.d), 'plik starszy niż 30 min — znacznik wieku: ' + old.d);
+  const R = mk(null); R.RW.data = {seg: {all: {v: 1}}};
+  const r = R.wkCT10('rwa');
+  assert.ok(/ma tu wartość większą niż cały rynek tokenizowanych aktywów/.test(r.s), 'RWA: pozycja większa niż rynek z panelu — zdanie: ' + r.s);
+  const R2 = mk(null); R2.RW.data = {seg: {all: {v: 1e15}}};
+  assert.ok(!/większą niż cały rynek/.test(R2.wkCT10('rwa').s), 'RWA mniejsze niż rynek — bez zdania');
+  for (const k of ['"st363.zm":"{l} — zmiana z własnej serii (tylko sieć Ethereum', '"st363.zm":"{l} — change from our own series (Ethereum network only', '"arc.k.stab":"Podaż USDT i USDC w sieci Ethereum — całkowita, także część na skarbcu emitenta', '"arc.k.stab":"USDT and USDC supply on Ethereum — total, including the part held in the issuer\'s treasury'])
+    assert.ok(html.includes(k), k);
 });
