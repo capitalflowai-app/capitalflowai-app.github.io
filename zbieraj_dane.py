@@ -47193,6 +47193,13 @@ DF2_TOP = 12               # tyle największych produktów w tabeli opłat
 DF2_KAT_N = 8              # tyle największych kategorii (reszta jako 'x')
 DF2_SER = 90               # dób w seriach
 DF2_FEES_ZAKRES = (1e6, 1e10)   # USD — suma opłat doby poza przedziałem to błąd odczytu (17.10.2026: 74 mln)
+DF2_DOJRZALA = 0.4         # v541: pełna doba mniejsza niż tyle × total24h (ruchome 24 h) to doba jeszcze niedomknięta u źródła — czekamy (9.12.2026 02:03 UTC: 15,0 mln przy 56 mln po domknięciu)
+
+
+class DF2Czeka(ValueError):
+    """v541: źródło jeszcze nie ma kompletnej doby — to nie awaria: poprzednia część zostaje, następna próba wg rytmu (DF2_PONOW_H)."""
+
+
 DF2_KAT = {'Stablecoin Issuer': 'stab', 'Dexs': 'dex', 'Launchpad': 'lau', 'Derivatives': 'der', 'Liquid Staking': 'lst', 'Prediction Market': 'pre', 'Lending': 'len', 'Chain': 'cha',
            'Trading App': 'app', 'RWA': 'rwa', 'Staking Pool': 'stp', 'NFT Marketplace': 'nft', 'Interface': 'int', 'CDP': 'cdp', 'Onchain Capital Allocator': 'oca', 'Basis Trading': 'bas',
            'Risk Curators': 'rsk', 'MEV': 'mev', 'DEX Aggregator': 'agg', 'Bridge': 'bri', 'Wallets': 'wal', 'Yield': 'yld', 'Liquid Restaking': 'lrs', 'Block Builders': 'blb'}
@@ -47299,20 +47306,21 @@ def df2_wiersze(j):
 
 
 def _df2_pelna_doba(j, W, dzis):
-    """Potwierdź kwotę ostatniej pełnej doby UTC punktem wykresu i sumą siedmiu kolejnych dni."""
+    """Potwierdź kwotę ostatniej pełnej doby UTC punktem wykresu i sumą siedmiu kolejnych dni → (doba, indeks punktu). v541: źródło liczy totalLastFullDay i total7d z opóźnieniem względem wykresu
+    (10.12.2026: wykres miał już 9.12, sumy kończyły się na 8.12), więc dopuszczalna jest doba wczorajsza albo przedwczorajsza (wtedy doba danych jest starsza o dobę); starsza lub niezgodna = błąd."""
     data = _d(dzis)
     if data is None:
         raise ValueError('pełna doba: brak bieżącej daty UTC')
-    dzien = (data - datetime.timedelta(days=1)).isoformat()
-    i = next((k for k in range(len(W) - 1, -1, -1) if W[k][0] <= dzien), -1)
-    kwota = df2_num(j.get('totalLastFullDay'), 0)
-    if i < 0 or W[i][0] != dzien or kwota is None or abs(W[i][1] - kwota) > 0.01:
-        raise ValueError('pełna doba totalLastFullDay nie pasuje do wykresu')
-    t7 = df2_num(j.get('total7d'), 0)
-    if i < 6 or W[i - 6][0] != (data - datetime.timedelta(days=7)).isoformat() or t7 is None \
-            or abs(sum(v for _, v in W[i - 6:i + 1]) - t7) > DF2_TOL_7D * t7:
-        raise ValueError('suma 7 dób nie pasuje do wykresu')
-    return dzien, i
+    kwota, t7 = df2_num(j.get('totalLastFullDay'), 0), df2_num(j.get('total7d'), 0)
+    for wstecz in (1, 2):
+        dzien = (data - datetime.timedelta(days=wstecz)).isoformat()
+        i = next((k for k in range(len(W) - 1, -1, -1) if W[k][0] <= dzien), -1)
+        if i < 6 or W[i][0] != dzien or kwota is None or abs(W[i][1] - kwota) > 0.01:
+            continue
+        if W[i - 6][0] != (data - datetime.timedelta(days=wstecz + 6)).isoformat() or t7 is None or abs(sum(v for _, v in W[i - 6:i + 1]) - t7) > DF2_TOL_7D * t7:
+            continue
+        return dzien, i
+    raise ValueError('pełna doba totalLastFullDay nie pasuje do wykresu (albo suma 7 dób)')
 
 
 def df2_fees(fj, rj=None):
@@ -47327,13 +47335,17 @@ def df2_fees(fj, rj=None):
     f24, f7, f7p, f30, f30p = g(pole_doby), g('total7d'), g('total14dto7d'), g('total30d'), g('total60dto30d')
     if f24 is None or not DF2_FEES_ZAKRES[0] <= f24 <= DF2_FEES_ZAKRES[1] or f30 is None or f30 < f24:
         raise ValueError('sumy opłat poza przedziałem')
+    t24 = df2_num(fj.get('total24h'), 0)
+    if pelna and t24 and f24 < DF2_DOJRZALA * t24:   # v541: doba niedomknięta u źródła — nie zapisujemy połowy doby jako pełnej
+        raise DF2Czeka(f'doba {dzien} jeszcze niepełna u źródła ({f24 / 1e6:.1f} mln USD wobec {t24 / 1e6:.1f} mln z ostatnich 24 h)')
     rev = {}
     r24 = r30 = None
     if isinstance(rj, dict):
         r24, r30 = df2_num(rj.get(pole_doby), 0), df2_num(rj.get('total30d'), 0)
         if pelna and r24 is not None:
             try:
-                _df2_pelna_doba(rj, df2_wykres(rj), dzis)
+                if _df2_pelna_doba(rj, df2_wykres(rj), dzis)[0] != dzien:   # v541: przychody tej samej doby co opłaty
+                    r24 = None
             except (TypeError, ValueError):
                 r24 = None
         if r24 is not None and r30 is not None and r24 <= f24 * 1.05 and r30 <= f30 * 1.05:
@@ -47610,6 +47622,10 @@ def build_defi2(prev=None, zadania=None):
                 out[n] = df2_job(n)
                 out['ok'][n], out['part_at'][n], st[n] = True, NOW, True
             except Exception as e:  # noqa — jedna część nie psuje pozostałych
+                if isinstance(e, DF2Czeka) and stara is not None:   # v541: źródło jeszcze nie domknęło doby — to nie awaria; poprzednia część zostaje, ponowienie wg rytmu (część_at = teraz)
+                    META['notes'].append(mask(f'DeFi 2: {n}: czeka na domknięcie doby u źródła — {e}')[:200])
+                    out[n], out['ok'][n], out['part_at'][n], st[n] = stara, True, NOW, 'cached'
+                    continue
                 META['errors'].append(mask(f'DeFi 2: {n}: {e}')[:200])
                 out['ok'][n], st[n] = False, False
                 if stara is not None and _zapas_wiek_ok(pat0.get(n) or pv.get('at'), DF2_MAX_D):

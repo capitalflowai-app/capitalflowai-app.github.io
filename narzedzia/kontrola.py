@@ -12816,6 +12816,9 @@ def df2_k_seria(S, ost, ile=90):
     return ''
 
 
+DF2_KAT_TOL = 1.12   # v541: suma kategorii (z sum po produktach) może być większa niż suma serwisu: serwis pomija wpisy liczone gdzie indziej (opłaty sieci, budowniczowie bloków); 10.12.2026: +6,5 % — różnica definicji, nie błąd
+
+
 def df2_kontrola(j, emit=None, now=None):
     """data/defi2.json (+ stable-emitenci.json do porównania) → {'rows': [(etykieta, status, wiek min, dane, uwaga)], 'uwagi': [...], 'wiersze': [(opis, znak)], 'spojnosc': [...]}; brak pliku albo inna
     wersja = puste. Najwyżej ⚠️; porównanie podaży USDT z plikiem emitentów tylko ℹ️."""
@@ -12836,7 +12839,7 @@ def df2_kontrola(j, emit=None, now=None):
         s = df2_k_seria(F.get('seria'), F.get('dzien'))
         if s:
             zle.append('opłaty: seria dzienna — ' + s)
-        if f30 is not None and sum((k[2] or 0) for k in F.get('kat') or [] if isinstance(k, list) and len(k) == 4 and _ste_k_l(k[2]) is not None) > f30 * 1.05:
+        if f30 is not None and sum((k[2] or 0) for k in F.get('kat') or [] if isinstance(k, list) and len(k) == 4 and _ste_k_l(k[2]) is not None) > f30 * DF2_KAT_TOL:
             zle.append('opłaty: kategorie razem większe niż suma serwisu')
     if P is not None:
         L_ = P.get('lic') if isinstance(P.get('lic'), dict) else {}

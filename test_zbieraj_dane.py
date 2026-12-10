@@ -65311,6 +65311,56 @@ class Defi2V402(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, 'pełn|7 dób'):
                     zd.df2_fees(dict(j, **zmiany), r)
 
+    def test_v541_sumy_zrodla_o_doba_spozniona_niedojrzala_doba_i_przychody_tej_samej_doby(self):
+        j = _v402_fees()
+        W = j['totalDataChart']   # ostatni punkt 17.10 (w toku), przedostatni 16.10 (wczoraj), -3 = 15.10 (przedwczoraj)
+        s = dict(j, totalLastFullDay=W[-3][1], total7d=sum(v for _, v in W[-9:-2]), total24h=W[-3][1] * 1.03)
+        f = zd.df2_fees(s, None)
+        self.assertEqual((f['dzien'], f['f24'], f['seria'][-1][0]), ('2026-10-15', round(W[-3][1]), '2026-10-15'), 'sumy źródła o dobę za wykresem: doba danych = przedwczoraj, nie błąd')
+        stare = dict(j, totalLastFullDay=W[-4][1], total7d=sum(v for _, v in W[-10:-3]), total24h=W[-4][1] * 1.03)
+        with self.assertRaisesRegex(ValueError, 'pełna doba'):
+            zd.df2_fees(stare, None)
+        s2 = dict(s, total7d=s['total7d'] * 1.2)
+        with self.assertRaisesRegex(ValueError, 'pełna doba'):
+            zd.df2_fees(s2, None)
+        # doba jeszcze niedomknięta u źródła: czeka (podklasa ValueError), nie zapisuje połowy doby
+        n = dict(j, totalLastFullDay=W[-2][1], total24h=W[-2][1] * 3)
+        with self.assertRaises(zd.DF2Czeka):
+            zd.df2_fees(n, None)
+        self.assertTrue(issubclass(zd.DF2Czeka, ValueError))
+        # przychody: ta sama doba co opłaty albo brak (nigdy przychód innej doby)
+        r = _v402_rev()
+        r['totalDataChart'] = [[d, v * .55] for d, v in j['totalDataChart']]
+        r['totalLastFullDay'] = r['totalDataChart'][-2][1]
+        r['total7d'] = sum(v for _, v in r['totalDataChart'][-8:-1])
+        r['total24h'] = r['totalLastFullDay'] * 1.03
+        f = zd.df2_fees(s, r)
+        self.assertIsNone(f['r24']); self.assertIsNone(f['r30'])
+        rs = dict(r, totalLastFullDay=r['totalDataChart'][-3][1], total7d=sum(v for _, v in r['totalDataChart'][-9:-2]))
+        f = zd.df2_fees(s, rs)
+        self.assertEqual(f['r24'], round(rs['totalLastFullDay']))
+
+    def test_v541_czekanie_na_domkniecie_doby_nie_jest_awaria_i_zatrzymuje_zapytania(self):
+        with mock.patch.object(zd, 'df2_pobierz', _v402_pobierz()):
+            prev, _ = zd.build_defi2(None)
+        jutro = _V402_NOW + datetime.timedelta(hours=10)
+        real = zd.df2_job
+
+        def job(n):
+            if n == 'fees':
+                raise zd.DF2Czeka('doba 2026-10-17 jeszcze niepełna u źródła (15.0 mln USD wobec 56.0 mln z ostatnich 24 h)')
+            return real(n)
+        with mock.patch.object(zd, 'NOW', jutro.isoformat()), mock.patch.object(zd, 'df2_pobierz', _v402_pobierz()), mock.patch.object(zd, 'df2_job', job):
+            o, st = zd.build_defi2(prev, {'fees': True, 'peg': False, 'hacks': False, 'opt': False})
+        self.assertEqual(st['fees'], 'cached'); self.assertIs(o['ok']['fees'], True); self.assertEqual(o['fees'], prev['fees']); self.assertEqual(o['part_at']['fees'], jutro.isoformat())
+        self.assertEqual(zd.META['errors'], []); self.assertTrue(any('czeka na domknięcie doby' in x for x in zd.META['notes']))
+        self.assertFalse(zd.df2_zadania(o, (jutro + datetime.timedelta(minutes=10)).isoformat())['fees'], 'następne zapytanie dopiero po DF2_PONOW_H, nie co przebieg')
+        self.assertTrue(zd.df2_zadania(o, (jutro + datetime.timedelta(hours=zd.DF2_PONOW_H, minutes=1)).isoformat())['fees'])
+        # bez poprzedniej części czekanie jest błędem (nie ma czego zostawić)
+        with mock.patch.object(zd, 'df2_pobierz', _v402_pobierz()), mock.patch.object(zd, 'df2_job', job):
+            o, st = zd.build_defi2(None)
+        self.assertIs(st['fees'], False); self.assertTrue(any(e.startswith('DeFi 2: fees:') for e in zd.META['errors']))
+
     # ---------------------------------------------------------------- ceny stablecoinów
     def test_peg_moneta_dolarowa_podaz_prog_cena_ostatnich_trzech_dob_i_liczniki(self):
         P = zd.df2_peg(_v402_lista(), _v402_ceny())
@@ -65613,6 +65663,17 @@ class KontrolaDefi2V402(unittest.TestCase):
         self.assertTrue(any('największe nie są posortowane' in z for z in zle(lambda p: p['hacks']['top'].reverse())))
         self.assertTrue(any('opcje' in z and 'doba większa niż 30 dób' in z for z in zle(lambda p: p['opt'].__setitem__('o24', p['opt']['o30'] * 2))))
         self.assertTrue(any('protokoły nie są posortowane' in z for z in zle(lambda p: p['opt']['top'].reverse())))
+
+    def test_v541_kategorie_razem_roznica_definicji_do_12_procent(self):
+        k = self.k
+
+        def zle(r):
+            p = self._plik(); F = p['fees']
+            s = sum(x[2] or 0 for x in F['kat']); F['kat'][0][2] += round(F['f30'] * r - s)
+            return [z for z in k.df2_kontrola(p, None, self.NOW)['spojnosc'] if 'kategorie razem' in z]
+        self.assertEqual(zle(1.07), [], '10.12.2026: suma po produktach +6,5 % wobec sumy serwisu to różnica definicji')
+        self.assertEqual(zle(1.0), [])
+        self.assertTrue(zle(1.2))
 
     def test_porownanie_podazy_usdt_tylko_informacja(self):
         k = self.k
