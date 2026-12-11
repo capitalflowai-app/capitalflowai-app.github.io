@@ -1887,7 +1887,7 @@ test('v96: Ustawienia bez pola kluczy, logo prowadzi do GLOBAL, ruchome tło w l
   assert.ok(html.includes("function keyGet(k){return '';}") && html.includes("Object.values(KEYS).concat(['cfai.td.cache']).forEach(k=>localStorage.removeItem(k))"), 'dawne klucze usuwane z przeglądarki');
   assert.ok(html.includes('etfLoad();etfAuto();engLoad();') && !html.includes('cgPing();engLoad'));
   assert.ok(html.includes('<a class="logo" id="logo-home" href="./" data-i18n-aria="nav.home">'));
-  assert.ok(html.includes("$('#logo-home').addEventListener('click',e=>{if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||e.button)return;e.preventDefault();page='overview';setMode('dzis');"));
+  assert.ok(html.includes("$('#logo-home').addEventListener('click',e=>{if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||e.button)return;e.preventDefault();page='overview';setMode('global');"));
   assert.ok(html.includes('.side{grid-row:1/3;grid-column:1;background:transparent;') && !html.includes('.nav::before'), 'v404: lewy pasek bez ciemnej, rozmytej płyty — tło jak reszta strony');
   assert.ok(html.includes('padding:8px 10px;background:transparent}') && !html.includes('padding:8px 10px;background:var(--panel)'), 'v404: na telefonie pasek poziomy też bez płyty');
   assert.ok(html.includes('--yl:#FFD60A;') && html.includes('--yl:#FFCC00;') && html.includes('--gr-tx:#248A3D; --rd-tx:#D70015;'), 'żółty Apple i czytelne odcienie w jasnym motywie');
@@ -7972,7 +7972,7 @@ test('v139: strach i chciwość — miejsca na stronie (CRYPTO zaraz pod „Pokr
   assert.ok(html.includes('<section class="panel pcard" id="g-q"></section>\n    <section class="panel pcard fg" id="g-fg" hidden></section>\n'), 'GLOBAL: zaraz pod kartami jakości danych');
   assert.equal(html.split('id="c-fg"').length, 2); assert.equal(html.split('id="g-fg"').length, 2);
   const secs = (a, b) => [...html.slice(html.indexOf(a), html.indexOf(b, html.indexOf(a))).matchAll(/<section [^>]*id="([^"]+)"/g)].map(m => m[1]);
-  const gl = secs('<section class="global" id="global"', '<section class="global" id="trendy"'), cr = secs('<main class="center" id="crypto"', '</main>');
+  const gl = secs('<section class="global" id="global"', '<div class="trd-col" id="trd-col"'), cr = secs('<main class="center" id="crypto"', '</main>');
   /* v321: widgety TradingView usunięte (decyzja właściciela 10.10) — żadnej sekcji tv-*; GLOBAL kończy panel krypto (g-etf), CRYPTO — panele rynku (cmc, krypto) */
   assert.ok(gl.length > 10 && !gl.some(s => s.startsWith('tv-')) && gl[gl.length - 1] === 'g-etf', 'GLOBAL: panel krypto na samym dole: ' + gl.slice(-4).join(','));
   assert.ok(cr.length > 10 && !cr.some(s => s.startsWith('tv-')) && cr.slice(-2).join(',') === 'cmc,krypto', 'CRYPTO: bez widgetów: ' + cr.slice(-5).join(','));
@@ -8382,7 +8382,7 @@ test('v136: Ameryka Łacińska — słownik EXTRA145 w 10 językach (te same klu
   const sec = id => html.indexOf(`<section class="panel pcard" id="${id}" hidden></section>`);
   assert.equal(html.split('<section class="panel pcard" id="g-dolar" hidden></section>').length, 2, 'jedno miejsce sekcji');
   assert.ok(sec('g-insider') > 0 && sec('g-dolar') > sec('g-insider') && sec('inst') > sec('g-dolar') && !html.includes('id="tv-markets"'), 'GLOBAL: przed danymi urzędowymi');
-  const gEnd = html.indexOf('<section class="global" id="trendy"'), between = html.slice(sec('g-dolar'), sec('inst')).match(/<section [^>]*id="([^"]+)"/g) || [];
+  const gEnd = html.indexOf('<div class="trd-col" id="trd-col"'), between = html.slice(sec('g-dolar'), sec('inst')).match(/<section [^>]*id="([^"]+)"/g) || [];
   assert.deepEqual(between.map(s => s.match(/id="([^"]+)"/)[1]), ['g-dolar'], 'tuż przed #inst'); assert.ok(sec('inst') < gEnd);
   assert.deepEqual((html.slice(sec('inst'), gEnd).match(/<section [^>]*id="([^"]+)"/g) || []).map(s => s.match(/id="([^"]+)"/)[1]), ['inst', 'g-etf'], 'po #inst tylko panel krypto (v321)');
   /* styl: 3 kafle, na telefonie (≤ 620 px) jedna kolumna; tabela w ramce przewijania (.list-wrap) — strona nie przesuwa się w bok */
@@ -9607,7 +9607,7 @@ test('v137: GLOBAL — sekcja #inst z samym plikiem giełdy, blok C2 zaraz po bl
   assert.ok(c > 0 && c2 > c && ns > c2, 'C2 po bloku MOF, przed „czego nie mówi” sekcji');
   const sec = id => html.indexOf(`<section class="panel pcard" id="${id}" hidden></section>`);
   assert.ok(sec('inst') > 0 && !html.includes('id="tv-markets"'), '#inst w GLOBAL (v321: widgety TradingView usunięte)');
-  const gEnd = html.indexOf('<section class="global" id="trendy"');
+  const gEnd = html.indexOf('<div class="trd-col" id="trd-col"');
   assert.deepEqual((html.slice(sec('inst'), gEnd).match(/<section [^>]*id="([^"]+)"/g) || []).map(s => s.match(/id="([^"]+)"/)[1]), ['inst', 'g-etf'], 'v321: po #inst już tylko panel krypto (g-etf) na samym dole GLOBAL');
   const g0 = html.indexOf("    srvJSON('instytucje').then(j=>{instApply(j);}).catch(()=>{instApply(null);}),\n"), g1 = html.indexOf("    srvJSON('jpx').then(", g0);
   assert.ok(g0 > 0 && g1 > g0 && g1 - g0 < 120 && html.indexOf("srvJSON('jpx')") === g1 + 4, 'plik data/jpx.json w gLoad zaraz po instytucjach, jedno pobranie');
@@ -16890,7 +16890,7 @@ test('v308: rejestr — każdy plik grupy czytany tylko w ładowarce z rejestru 
 
 test('v308: otwarcie — setMode (CRYPTO, TRENDY; przed rysowaniem), zamiar na zakładkach; start bez danych na żywo sceny (tylko przy ?pelna=1); zdjęcia węzłów i flagi menu języka', () => {
   const s0 = html.indexOf('function setMode(m){'), sm = html.slice(s0, html.indexOf('\n}\n', s0));
-  const o = sm.indexOf("\n  if(m!=='global'&&m!=='dzis')srvOpen('c');");
+  const o = sm.indexOf("\n  if(m!=='global')srvOpen('c');");
   assert.ok(o > 0 && o < sm.indexOf('applyVis();') && o < sm.indexOf("if(m==='trendy')renderTrendy();") && o < sm.indexOf('gLoad('), 'setMode: otwarcie przed rysowaniem (zakładka jeszcze niewidoczna)');
   assert.ok(sm.includes("['global','crypto','trendy'].forEach(k=>$('#tab-'+k).setAttribute('aria-selected',m===k));"), 'linia zakładek bez zmian (test v89)');
   assert.ok(html.includes("['#tab-crypto','#tab-trendy'].forEach(s=>{const b=$(s);if(b)['pointerenter','pointerdown','focus'].forEach(ev=>b.addEventListener(ev,()=>srvOpen('c'),{passive:true}));});"), 'zamiar');
@@ -18660,7 +18660,7 @@ test('v321: na stronie nie ma już TradingView (decyzja właściciela 10.10.2026
   assert.ok(!/getItem\('cfai\.tv\.ok'\)|setItem\('cfai\.tv\.ok'/.test(html), 'nikt jej już nie czyta ani nie zapisuje');
   /* zakładki kończą się danymi strony: GLOBAL — panel krypto (g-etf), CRYPTO — panele rynku */
   const secs = (a, b) => [...html.slice(html.indexOf(a), html.indexOf(b, html.indexOf(a))).matchAll(/<section [^>]*id="([^"]+)"/g)].map(m => m[1]);
-  assert.deepEqual(secs('<section class="global" id="global"', '<section class="global" id="trendy"').slice(-3), ['g-dolar', 'inst', 'g-etf']);
+  assert.deepEqual(secs('<section class="global" id="global"', '<div class="trd-col" id="trd-col"').slice(-3), ['g-dolar', 'inst', 'g-etf']);
   assert.deepEqual(secs('<main class="center" id="crypto"', '</main>').slice(-2), ['cmc', 'krypto']);
 });
 
@@ -39313,17 +39313,13 @@ test('v548: Dziś — start: okno startowe to „Dziś”, adres z #id karty GLO
   const z = dzLoad('pl');
   const mk = (hash, els) => { const a = html.indexOf('function dzStart(){'), b = html.indexOf('\n', a); return new Function('location', 'document', html.slice(a, b) + '\nreturn dzStart();')({ hash }, { getElementById: id => els[id] || null }); };
   const inside = (ids) => ({ closest: s => (ids.includes(s) ? {} : null) });
-  assert.equal(mk('', {}), 'dzis'); assert.equal(mk('#nie-ma', {}), 'dzis');
+  assert.equal(mk('', {}), 'global'); assert.equal(mk('#nie-ma', {}), 'global');
   assert.equal(mk('#g-kalendarz', { 'g-kalendarz': inside(['#global']) }), 'global');
   assert.equal(mk('#c-fg', { 'c-fg': inside(['#rail']) }), 'crypto');
-  assert.equal(mk('#a b', {}), 'dzis'); assert.equal(mk('#<x>', {}), 'dzis');
+  assert.equal(mk('#a b', {}), 'global'); assert.equal(mk('#<x>', {}), 'global');
   assert.ok(html.includes("setMode(dzStart());") && !html.includes("\nsetMode('global');\n/* v351"), 'start');
-  const tabs = html.slice(html.indexOf('<div class="tabs" role="tablist">'), html.indexOf('<div class="tools" id="top-tools">'));
-  assert.ok(tabs.indexOf('id="tab-dzis"') > 0 && tabs.indexOf('id="tab-dzis"') < tabs.indexOf('id="tab-global"') && tabs.includes('data-i18n="tab.dzis"'));
-  assert.ok(html.includes('<section class="global dzis" id="dzis" role="tabpanel" aria-labelledby="tab-dzis" hidden>'));
-  assert.ok(html.includes("$('#tab-dzis').addEventListener('click',()=>setMode('dzis'));"));
-  assert.ok(html.includes("{const dz=$('#dzis');if(dz)dz.hidden=!(ov&&st.mode==='dzis');}"));
-  assert.ok(html.includes("if(m!=='global'&&m!=='dzis')srvOpen('c');"), 'Dziś nie otwiera grupy CRYPTO (szybkość)');
+  /* v552: „Dziś” nie jest już zakładką — szczegóły w teście v552 */
+  assert.ok(html.includes("if(m!=='global')srvOpen('c');"), 'GLOBAL nie otwiera grupy CRYPTO (szybkość)');
 });
 
 test('v548: Dziś — szybkość i uczciwość: jedno małe pobranie, brak pobrań ciężkich plików, bez „kup / sprzedaj” i nazw dostawców, stopka z zastrzeżeniem, słowniki PL = EN', () => {
@@ -39335,7 +39331,7 @@ test('v548: Dziś — szybkość i uczciwość: jedno małe pobranie, brak pobra
   const keys = k => Object.keys(k.D).filter(x => /^dz\./.test(x) || x === 'tab.dzis').sort();
   assert.deepEqual(keys(pl), keys(en), 'te same klucze w PL i EN'); assert.ok(keys(pl).length > 60);
   for (const k of keys(pl)) assert.ok(pl.D[k] && en.D[k], 'niepusty: ' + k);
-  const used = new Set([...blk.matchAll(/'(dz\.[a-z0-9.]+)'/g)].map(m => m[1])); const sec = html.slice(html.indexOf('id="dzis"'), html.indexOf('id="global"'));
+  const used = new Set([...blk.matchAll(/'(dz\.[a-z0-9.]+)'/g)].map(m => m[1])); const sec = html.slice(html.indexOf('id="dzis"'), html.indexOf('id="trendy"'));
   for (const m of sec.matchAll(/data-i18n(?:-aria)?="([^"]+)"/g)) used.add(m[1]);
   for (const k of used) assert.ok(k.endsWith('.') ? Object.keys(pl.D).some(x => x.startsWith(k)) : k in pl.D, 'klucz użyty w kodzie istnieje: ' + k);
   const all = [];
@@ -39389,7 +39385,7 @@ test('v549: Dziś — telefon: nagłówek niższy (zakładki, flaga i „?” w 
   assert.ok(!/min-width:\d+px\)|display:none/.test(blk), 'nic nie ukryte i nic dla pulpitu');
   assert.ok(html.includes('.top{position:relative;z-index:30;grid-column:2/4;grid-row:1;display:flex;flex-direction:column;gap:10px;padding:12px 20px;'), 'pulpit: nagłówek bez zmian');
   assert.ok(html.includes('.tabs button{background:var(--panel-2);border:0;padding:10px 24px;') && html.includes('.slogan{margin:-6px 0 0;'), 'pulpit: zakładki i hasło bez zmian');
-  for (const id of ['id="tab-dzis"', 'id="lang-sw"', 'id="help"', 'id="slogan"', 'id="clock"']) assert.ok(html.includes(id), 'żadna funkcja nie usunięta: ' + id);
+  for (const id of ['id="lang-sw"', 'id="help"', 'id="slogan"', 'id="clock"']) assert.ok(html.includes(id), 'żadna funkcja nie usunięta: ' + id);
 });
 
 /* ===== v550: „Moje” — portfel w przeglądarce (localStorage), fakty, dawne spadki ===== */
@@ -39608,4 +39604,49 @@ test('v551: Dziś — czas odrabiania: N < 8 = „za mało przypadków” (bez m
   }
   assert.ok(!/\[dz\./.test(hi + he), 'żaden brakujący klucz');
   const stale = dzTxt(pl.dzHtml(dzJ({ at: '2026-12-01T00:00:00Z', a3: { i: [], t: [], rec } }), 'i', DZ_NOW)); assert.ok(!stale.includes('Jak długo trwało'), 'plik nieaktualny: bez liczb');
+});
+
+/* ===== v552: „Dziś” jest pierwszym blokiem zakładki TRENDY (nie osobną zakładką); domyślna zakładka to GLOBAL ===== */
+test('v552: Dziś w środku TRENDÓW — zakładki GLOBAL/CRYPTO/TRENDY, domyślnie GLOBAL; sekcja „Dziś” pierwsza w opakowaniu TRENDÓW; nic nie usunięte', () => {
+  const tabs = html.slice(html.indexOf('<div class="tabs" role="tablist">'), html.indexOf('<div class="tools" id="top-tools">'));
+  assert.ok(!tabs.includes('tab-dzis') && !tabs.includes('tab.dzis'), 'bez zakładki Dziś');
+  assert.equal((tabs.match(/role="tab"/g) || []).length, 3, 'trzy zakładki');
+  assert.ok(tabs.includes('id="tab-global" aria-selected="true"') && tabs.indexOf('id="tab-global"') < tabs.indexOf('id="tab-crypto"') && tabs.indexOf('id="tab-crypto"') < tabs.indexOf('id="tab-trendy"'));
+  const a = html.indexOf('<div class="trd-col" id="trd-col" hidden>'), b = html.indexOf('<footer class="srcfoot"'), col = html.slice(a, b);
+  assert.ok(a > 0 && b > a, 'opakowanie');
+  const iD = col.indexOf('id="dzis"'), iT = col.indexOf('id="trendy"');
+  assert.ok(iD > 0 && iT > iD, '„Dziś” przed treścią TRENDÓW');
+  assert.equal((html.match(/id="dzis"/g) || []).length, 1, 'jedna sekcja Dziś');
+  const dz = col.slice(iD, iT);
+  for (const s of ['data-dz-mode="i"', 'data-dz-mode="t"', 'id="dz-cards"', 'id="dz-moje"', 'id="mj-body"', 'data-i18n="dz.disc"', 'data-dz-go="global"']) assert.ok(dz.includes(s), 'zostaje: ' + s);
+  assert.ok(!dz.includes(' hidden>') && dz.includes('role="region"'), 'sekcja widoczna razem z opakowaniem');
+  assert.ok(html.includes("{const dc=$('#trd-col');if(dc)dc.hidden=!(ov&&st.mode==='trendy');}"), 'opakowanie widoczne tylko w TRENDACH');
+  assert.ok(html.includes("$('#trendy').hidden=!(ov&&st.mode==='trendy');"), 'TRENDY jak dotąd');
+  assert.ok(!html.includes("$('#tab-dzis')") && !html.includes("setMode('dzis')") && !html.includes("st.mode==='dzis'"), 'brak trybu dzis');
+  assert.ok(html.includes("if(m==='trendy')renderTrendy();\n  if(m==='trendy'&&typeof dzLoad==='function')dzLoad();"), 'wejście w TRENDY odświeża Dziś');
+  assert.ok(html.includes("if(!document.hidden&&st.mode==='trendy')dzLoad();"), 'zegar Dziś tylko w TRENDACH');
+  const css = html.slice(html.indexOf('/* v552: „Dziś” jako pierwszy blok'), html.indexOf('/* v551: czas odrabiania spadków */'));
+  for (const s of ['.trd-col{grid-column:2/4;grid-row:2;min-width:0;display:flex;flex-direction:column}', '@media (max-width:1240px){.trd-col{grid-column:2}}', '@media (max-width:760px){.trd-col{grid-column:1;grid-row:3}']) assert.ok(css.includes(s), 'CSS: ' + s);
+});
+
+test('v552: Dziś — start: domyślnie GLOBAL; #dzis, #id wewnątrz Dziś i ?t=dzis otwierają TRENDY przewinięte do bloku; #id kart GLOBAL/CRYPTO jak dotąd', () => {
+  const mk = (hash, search, els) => { const DZ = {}; const a = html.indexOf('function dzStart(){'), b = html.indexOf('\n', a); const r = new Function('location', 'document', 'DZ', html.slice(a, b) + '\nreturn dzStart();')({ hash, search }, { getElementById: id => els[id] || null }, DZ); return [r, !!DZ.go]; };
+  const inside = (ids) => ({ closest: s => (ids.includes(s) ? {} : null) });
+  assert.deepEqual(mk('', '', {}), ['global', false]); assert.deepEqual(mk('#nie-ma', '', {}), ['global', false]);
+  assert.deepEqual(mk('#dzis', '', { dzis: inside(['#dzis']) }), ['trendy', true]);
+  assert.deepEqual(mk('#dz-moje', '', { 'dz-moje': inside(['#dzis']) }), ['trendy', true]);
+  assert.deepEqual(mk('', '?t=dzis', {}), ['trendy', true]); assert.deepEqual(mk('', '?x=1&t=Dziś', {}), ['trendy', true]); assert.deepEqual(mk('', '?t=dzi%C5%9B', {}), ['trendy', true]);
+  assert.deepEqual(mk('', '?t=today#nic', {}), ['trendy', true]); assert.deepEqual(mk('', '?t=cos', {}), ['global', false]); assert.deepEqual(mk('', '?t=%E0%A4%A', {}), ['global', false], 'zły kod w adresie — bez wyjątku');
+  assert.deepEqual(mk('#g-kalendarz', '', { 'g-kalendarz': inside(['#global']) }), ['global', false]);
+  assert.deepEqual(mk('#c-fg', '', { 'c-fg': inside(['#rail']) }), ['crypto', false]);
+  assert.deepEqual(mk('#a b', '', {}), ['global', false]);
+  assert.ok(html.includes("\nsetMode(dzStart());\ntry{if(DZ.go){DZ.go=false;"), 'po starcie przewinięcie do bloku Dziś');
+});
+
+test('v552: Dziś w TRENDACH — zdanie „Zobacz rynki świata →” prowadzi do GLOBAL (PL i EN); nic o „wszystkich danych” z CRYPTO i TRENDÓW', () => {
+  const pl = dzLoad('pl'), en = dzLoad('en');
+  assert.equal(pl.D['dz.all'], 'Zobacz rynki świata →'); assert.equal(pl.D['dz.all.sub'], 'Wróć do GLOBAL: indeksy, waluty, stopy i surowce.');
+  assert.equal(en.D['dz.all'], 'See the world markets →'); assert.equal(en.D['dz.all.sub'], 'Back to GLOBAL: indexes, currencies, rates and commodities.');
+  assert.ok(!/TRENDY|CRYPTO|TRENDS/.test(pl.D['dz.all'] + pl.D['dz.all.sub'] + en.D['dz.all'] + en.D['dz.all.sub']), 'w TRENDACH bez odsyłania do TRENDÓW');
+  assert.ok(html.includes('<a class="dz-all" href="#global" data-dz-go="global">'), 'odnośnik jak dotąd');
 });
