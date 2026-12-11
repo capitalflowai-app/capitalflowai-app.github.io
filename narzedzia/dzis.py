@@ -400,6 +400,47 @@ def a3_order(rows, mode):
     return [first] + ([sec] if sec else [])
 
 
+# ---------------------------------------------------------------------------------------------------- v551: czas odrabiania spadków od szczytu (F2, METODY_P2.md)
+REC_X = (10, 20)                 # progi spadku od szczytu (%)
+REC_ASSETS = ('swiat', 'zloto')
+
+
+def dd_episodes(c, d, x):
+    """Epizody spadku od szczytu (maksimum zamknięć do dnia). Epizod trwa od szczytu do powrotu zamknięcia na ten szczyt lub wyżej i „sięga x%”, gdy zamknięcie spadło o ≥ x% od szczytu.
+    Zwraca (zakończone, otwarty): zakończone = [(dzień szczytu, dzień pierwszego −x%, dzień powrotu, sesji od pierwszego −x% do powrotu)], otwarty = (dzień szczytu, dzień pierwszego −x%, sesji do ostatniego dnia) albo None.
+    Każdy dzień oceniany tylko danymi ≤ jego (seria obcięta do dnia D daje te same zakończone epizody z powrotem ≤ D)."""
+    out, pk, cross = [], 0, None
+    for i, v in enumerate(c):
+        if v >= c[pk]:
+            if cross is not None:
+                out.append((d[pk], d[cross], d[i], i - cross)); cross = None
+            pk = i
+            continue
+        if cross is None and v / c[pk] - 1 <= -x / 100.0:
+            cross = i
+    op = (d[pk], d[cross], len(c) - 1 - cross) if cross is not None else None
+    return out, op
+
+
+def rec_block(S):
+    """{'od', 'x': {'10': {'n'} | {'n','m','w'}, '20': …}, 'now': {'p','pk'} (tylko gdy ostatni dzień ≥ 10% poniżej szczytu)} — m, w: mediana i najdłuższy czas odrabiania w SESJACH (tylko N ≥ MIN_CASES)."""
+    c, d = S['c'], S['d']
+    out = {'od': d[0], 'x': {}}
+    for x in REC_X:
+        ep, _ = dd_episodes(c, d, x)
+        t = sorted(e[3] for e in ep); n = len(t)
+        if n < MIN_CASES:
+            out['x'][str(x)] = {'n': n}
+        else:
+            med = t[n // 2] if n % 2 else (t[n // 2 - 1] + t[n // 2]) / 2
+            out['x'][str(x)] = {'n': n, 'm': int(round(med)), 'w': t[-1]}
+    pk = max(range(len(c)), key=lambda i: (c[i], i))
+    dd = c[-1] / c[pk] - 1
+    if dd <= -REC_X[0] / 100.0:
+        out['now'] = {'p': round(dd * 100, 1) + 0.0, 'pk': d[pk]}
+    return out
+
+
 # ---------------------------------------------------------------------------------------------------- całość
 def build(world, gold, btc, fg_rows, phase_by_day, fx, kursy, fund_rows, events, now_iso):
     """world, gold, btc: serie {'d','c'} (btc bez niepełnego dnia), fg_rows [[dzień, wartość, etykieta]], phase_by_day {dzień: R|S|O|Z}, fx = rynki['fx'], kursy = plik kursów EBC,
@@ -461,5 +502,8 @@ def build(world, gold, btc, fg_rows, phase_by_day, fx, kursy, fund_rows, events,
             if a in day:
                 rows[mode].extend(a3_block(S, mode, cr, phase_by_day if a == 'swiat' else None, a, THS[a]))
         out['a3'][mode] = a3_order(rows[mode], mode)
+    rec_a = {a: rec_block(ser[a][0]) for a in REC_ASSETS if a in day and len(ser[a][0]['c']) >= 250}
+    if rec_a:
+        out['a3']['rec'] = {'a': rec_a}   # v551: czas odrabiania spadków (tylko tryb Inwestor na stronie); bez serii — bez klucza
     out['day'] = day.get('swiat') or day.get('zloto') or day.get('krypto')
     return out

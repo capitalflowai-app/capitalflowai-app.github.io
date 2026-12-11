@@ -87525,3 +87525,62 @@ class DzisA3Niezalezne(unittest.TestCase):
         cut = {'d': A['d'][:2000], 'c': A['c'][:2000]}
         full = [i for i in self._days(dz, A, 'dn5') if i < 2000]
         self.assertEqual(full, self._days(dz, cut, 'dn5'), 'sytuacja w dniu D zależy tylko od danych ≤ D')
+
+
+class DzisOdrabianie(unittest.TestCase):
+    """v551: czas odrabiania spadków od szczytu (akcje świata, złoto) — dd_episodes / rec_block w narzedzia/dzis.py (reguły: METODY_P2.md, F2)."""
+
+    @staticmethod
+    def _dzis():
+        import importlib.util
+        sp = importlib.util.spec_from_file_location('dzis_v551', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'narzedzia', 'dzis.py'))
+        m = importlib.util.module_from_spec(sp); sp.loader.exec_module(m)
+        return m
+
+    @staticmethod
+    def _days(n):
+        out, day = [], datetime.date(2016, 12, 1)
+        while len(out) < n:
+            if day.weekday() < 5:
+                out.append(day.isoformat())
+            day += datetime.timedelta(days=1)
+        return out
+
+    def test_epizod_zakonczony_otwarty_i_powrot_na_ten_sam_poziom(self):
+        dz = self._dzis(); c = [100, 95, 89, 92, 100, 104, 90, 85]; d = self._days(len(c))
+        ep, op = dz.dd_episodes(c, d, 10)
+        self.assertEqual(ep, [(d[0], d[2], d[4], 2)], 'szczyt 100, pierwszy −10% w sesji 2, powrót (równo 100) w sesji 4: 2 sesje')
+        self.assertEqual(op, (d[5], d[6], 1), 'otwarty: szczyt 104, pierwszy −10% w sesji 6 (90/104 = −13,5%), 1 sesja do końca')
+        ep20, op20 = dz.dd_episodes(c, d, 20)
+        self.assertEqual(ep20, []); self.assertIsNone(op20, '85/104 = −18,3% — poniżej progu 20%')
+        self.assertEqual(dz.dd_episodes([100, 101, 102], d[:3], 10), ([], None), 'bez spadku')
+
+    def test_przyczynowosc_seria_obcieta_do_dnia_daje_te_same_zakonczone_epizody(self):
+        import random
+        dz = self._dzis(); r = random.Random(7); c = [100.0]
+        for _ in range(1500):
+            c.append(c[-1] * (1 + r.gauss(0.0002, 0.012)))
+        d = self._days(len(c)); full, _ = dz.dd_episodes(c, d, 10); self.assertGreater(len(full), 1)
+        for n in range(60, len(c), 37):
+            part, _ = dz.dd_episodes(c[:n], d[:n], 10)
+            self.assertEqual(part, [e for e in full if e[2] <= d[n - 1]], 'n=%d' % n)
+
+    def test_za_malo_przypadkow_bez_mediany_a_przy_8_i_wiecej_mediana_i_najdluzszy(self):
+        dz = self._dzis(); c = [100.0, 89.0, 95.0, 101.0, 100.0]; d = self._days(len(c))
+        b = dz.rec_block({'d': d, 'c': c}); self.assertEqual(b['x']['10'], {'n': 1}); self.assertEqual(b['x']['20'], {'n': 0}); self.assertEqual(b['od'], d[0]); self.assertNotIn('now', b)
+        c = []; base = 100.0
+        for _ in range(10):
+            c += [base, base * 0.89, base * 0.95, base * 1.01]; base *= 1.01
+        d = self._days(len(c)); b = dz.rec_block({'d': d, 'c': c})
+        self.assertEqual(b['x']['10'], {'n': 10, 'm': 2, 'w': 2}); self.assertEqual(b['x']['20'], {'n': 0})
+        c = [100.0] * 5 + [85.0, 80.0]; d = self._days(len(c)); b = dz.rec_block({'d': d, 'c': c})
+        self.assertEqual(b['now'], {'p': -20.0, 'pk': d[4]}, 'trwający spadek osobno: −20,0% od szczytu (przy równych szczytach — ostatni z nich)')
+
+    def test_build_dodaje_rec_dla_swiata_i_zlota_bez_krypto_i_plik_zostaje_maly(self):
+        dz = self._dzis(); import json as _j
+        w = DzisA3Niezalezne._walk(1, 0.009); g = DzisA3Niezalezne._walk(2, 0.008); b = DzisA3Niezalezne._walk(3, 0.03, 1100)
+        out = dz.build(w, g, b, None, {}, {}, {}, [], [], w['d'][-1] + 'T12:00:00+00:00')
+        self.assertEqual(sorted(out['a3']['rec']['a']), ['swiat', 'zloto'])
+        for a in ('swiat', 'zloto'):
+            self.assertEqual(sorted(out['a3']['rec']['a'][a]['x']), ['10', '20'])
+        self.assertLess(len(_j.dumps(out, ensure_ascii=False, separators=(',', ':'))), 12000, 'cel ≤ 12 KB')

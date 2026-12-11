@@ -39584,3 +39584,28 @@ test('v550: Dziś + Moje — zmiana portfela przerysowuje karty; nowe zdania bez
   for (const L of [pl, en]) for (const k of ['dz.mine', 'dz.mine.pln', 'dz.mine.first']) { assert.ok(L.D[k], k); assert.ok(!/\bkup|sprzeda|powinien|\bbuy\b|\bsell\b|\bshould\b|recommend/i.test(L.D[k]), 'bez rad: ' + k); }
   const i0 = html.indexOf('function dzMine('), code = html.slice(i0, html.indexOf('function dzEvName(', i0)); assert.ok(!/fetch\(|srvJSON|sendBeacon/.test(code));
 });
+
+/* ===== v551: „Co mówi historia” — czas odrabiania spadków od szczytu ===== */
+test('v551: Dziś — czas odrabiania: N < 8 = „za mało przypadków” (bez mediany), N ≥ 8 = mediana i najdłuższy w miesiącach, trwający spadek osobno; tylko Inwestor; PL i EN', () => {
+  const pl = dzLoad('pl'), en = dzLoad('en');
+  const rec = { a: { swiat: { od: '2016-12-01', x: { '10': { n: 4 }, '20': { n: 2 } }, now: { p: -15.4, pk: '2026-09-04' } },
+    zloto: { od: '2016-12-01', x: { '10': { n: 9, m: 105, w: 822 }, '20': { n: 1 } }, now: { p: -34.9, pk: '2026-01-29' } } } };
+  const j = dzJ({ a3: { i: [], t: [], rec } });
+  const hi = dzTxt(pl.dzHtml(j, 'i', DZ_NOW)), ht = dzTxt(pl.dzHtml(j, 't', DZ_NOW));
+  assert.ok(hi.includes('Jak długo trwało odrabianie spadków'), hi);
+  assert.ok(hi.includes('Akcje świata, spadek o 10% od szczytu: 4 razy od 1.12.2016 — za mało przypadków, żeby podać typowy czas odrabiania.'), hi);
+  assert.ok(hi.includes('Akcje świata, spadek o 20% od szczytu: 2 razy od 1.12.2016 — za mało przypadków'), hi);
+  assert.ok(hi.includes('Złoto, spadek o 10% od szczytu: 9 razy od 1.12.2016. Powrót do szczytu trwał zwykle ok. 5 mies. (mediana), najdłużej ok. 39 mies.'), hi);
+  assert.ok(hi.includes('Złoto, spadek o 20% od szczytu: 1 raz od 1.12.2016 — za mało przypadków'), hi);
+  assert.ok(hi.includes('Teraz akcje świata są 15,4% poniżej swojego szczytu z 4.09.2026.') && hi.includes('Teraz złoto jest 34,9% poniżej swojego szczytu z 29.01.2026.'), hi);
+  assert.ok(!ht.includes('Jak długo trwało odrabianie'), 'tryb Trader: bez tego bloku');
+  const he = dzTxt(en.dzHtml(j, 'i', DZ_NOW));
+  assert.ok(he.includes('World stocks, fall of 10% from the peak: 4 times since') && he.includes('too few cases to give a typical recovery time') && he.includes('Gold, fall of 10% from the peak: 9 times since') && he.includes('about 5 months (median), at most about 39 months') && he.includes('Right now world stocks are 15.4% below their peak of'), he);
+  const sh = dzTxt(pl.dzHtml(dzJ({ a3: { i: [], t: [], rec: { a: { swiat: { od: '2016-12-01', x: { '10': { n: 8, m: 15, w: 30 }, '20': { n: 8, m: 12, w: 20 } } } } } } }), 'i', DZ_NOW));
+  assert.ok(sh.includes('ok. 15 sesji (mediana), najdłużej ok. 1 mies.') && !sh.includes('Teraz akcje'), sh);
+  for (const bad of [undefined, null, 5, 'x', {}, { a: 5 }, { a: { swiat: 5, zloto: { x: 5 } } }, { a: { swiat: { x: { '10': { n: 'x' } } } } }]) {
+    const hb = pl.dzHtml(dzJ({ a3: { i: [], t: [], rec: bad } }), 'i', DZ_NOW); assert.ok(!hb.includes('Jak długo trwało'), 'zły kształt rec: bez bloku');
+  }
+  assert.ok(!/\[dz\./.test(hi + he), 'żaden brakujący klucz');
+  const stale = dzTxt(pl.dzHtml(dzJ({ at: '2026-12-01T00:00:00Z', a3: { i: [], t: [], rec } }), 'i', DZ_NOW)); assert.ok(!stale.includes('Jak długo trwało'), 'plik nieaktualny: bez liczb');
+});
