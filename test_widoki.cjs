@@ -39239,8 +39239,8 @@ test('v548: Dziś — powody podniesienia stanu (nastroje krypto, faza rynku, fi
   assert.ok(pl.dzWhy('krypto', { s: 'Y', k: 'fg', z: 'EG' }).includes('skrajna chciwość'));
   assert.ok(pl.dzWhy('swiat', { s: 'Y', k: 'cy', f: 'S' }).includes('schładzanie'));
   assert.ok(pl.dzWhy('krypto', { s: 'Y', k: 'fu', u: 'H' }).includes('wzrost bitcoina') && pl.dzWhy('krypto', { s: 'Y', k: 'fu', u: 'L' }).includes('spadek bitcoina'));
-  assert.equal(pl.dzWhy('zloto', { s: 'R', k: 'ho', h: 5, p: 5.2, x: 2.9 }), 'W ostatnim tygodniu: +5,2%. Po niedawnych dużych ruchach stan zostaje podwyższony, aż rynek się uspokoi.');
-  assert.ok(dzLoad('en').dzWhy('zloto', { s: 'R', k: 'ho', h: 5, p: 5.2 }).includes('After recent big moves'));
+  assert.equal(pl.dzWhy('zloto', { s: 'R', k: 'ho', h: 5, p: 5.2, x: 2.9 }), 'W ostatnim tygodniu: +5,2%. Ostatnio były duże ruchy — kolor zostaje, dopóki rynek się nie uspokoi.');
+  assert.ok(dzLoad('en').dzWhy('zloto', { s: 'R', k: 'ho', h: 5, p: 5.2 }).includes('There were big moves lately'));
   assert.equal(pl.dzWhy('swiat', { s: 'Y', k: 'mv', h: 5 }), 'Brak aktualnych danych.', 'niepełna pozycja = brak danych, bez „NaN”');
   assert.equal(pl.dzWhy('swiat', null), 'Brak aktualnych danych.');
 });
@@ -39271,15 +39271,15 @@ test('v548: Dziś — „Co mówi historia”: liczba przypadków i najgorszy wy
     t: [{ a: 'krypto', c: 'up1', od: '2023-12-06', h: [{ h: 1, n: 48, u: 24, w: -8.5, m: 0, bn: 1098, bu: 554 }] }] };
   const h = dzTxt(pl.dzHtml(dzJ({ a3 }), 'i', DZ_NOW));
   assert.ok(h.includes('Akcje świata — spadek o 10–20% od rocznego szczytu'));
-  assert.ok(h.includes('Po 3 miesiącach: wyżej w 9 z 16 przypadków. Najgorszy przypadek: −8,3%. Zwykle: wyżej w 60% okresów.'));
-  assert.ok(h.includes('Po 12 miesiącach: za mało podobnych przypadków.') && !/z 6 przypadków/.test(h), 'N<8: bez liczb');
+  assert.ok(h.includes('3 miesiące 9/16 (56%) 60% −8,3%'));
+  assert.ok(h.includes('12 miesięcy za mało podobnych przypadków') && !/\/6\b/.test(h), 'N<8: bez liczb');
   assert.ok(h.includes('To nie prognoza.') && !h.includes('Złoty (PLN) —'), 'złoty nie ma historii');
-  assert.ok(dzTxt(pl.dzHtml(dzJ({ a3 }), 't', DZ_NOW)).includes('Po 1 dniu: wyżej w 24 z 48 przypadków.'));
-  assert.ok(dzTxt(en.dzHtml(dzJ({ a3 }), 'i', DZ_NOW)).includes('After 3 months: higher in 9 of 16 cases. Worst case: −8.3%.') && dzTxt(en.dzHtml(dzJ({ a3 }), 'i', DZ_NOW)).includes('This is not a forecast.'));
+  assert.ok(dzTxt(pl.dzHtml(dzJ({ a3 }), 't', DZ_NOW)).includes('1 dzień 24/48 (50%) 50% −8,5%'));
+  assert.ok(dzTxt(en.dzHtml(dzJ({ a3 }), 'i', DZ_NOW)).includes('3 months 9/16 (56%) 60% −8.3%') && dzTxt(en.dzHtml(dzJ({ a3 }), 'i', DZ_NOW)).includes('This is not a forecast.'));
   const e8 = dzTxt(pl.dzHtml(dzJ({ a3: { i: [{ a: 'swiat', c: 'dd10', od: '2016-12-01', h: [{ h: 63, n: 7, u: 5, w: -1 }] }], t: [] } }), 'i', DZ_NOW));
-  assert.ok(e8.includes('Po 3 miesiącach: za mało podobnych przypadków.'), 'n=7 < 8: za mało (nawet gdy plik niesie liczby)');
-  assert.ok(dzTxt(pl.dzHtml(dzJ(), 'i', DZ_NOW)).includes('Dziś nie ma sytuacji, do której moglibyśmy znaleźć podobne przypadki w historii.'));
-  assert.ok(dzTxt(pl.dzHtml(dzJ({ a3: { i: [{ a: 'swiat', c: 'zly<kod>', od: 'x', h: [] }], t: [] } }), 'i', DZ_NOW)).includes('Dziś nie ma sytuacji'), 'nieznana sytuacja pominięta');
+  assert.ok(e8.includes('3 miesiące za mało podobnych przypadków'), 'n=7 < 8: za mało (nawet gdy plik niesie liczby)');
+  assert.ok(dzTxt(pl.dzHtml(dzJ(), 'i', DZ_NOW)).includes('Dziś nic nietypowego — nie ma podobnej sytuacji z historii do pokazania.'));
+  assert.ok(dzTxt(pl.dzHtml(dzJ({ a3: { i: [{ a: 'swiat', c: 'zly<kod>', od: 'x', h: [] }], t: [] } }), 'i', DZ_NOW)).includes('Dziś nic nietypowego'), 'nieznana sytuacja pominięta');
 });
 
 test('v548: Dziś — brak pliku, zły kształt, plik za stary albo z przyszłości = „brak danych”, nigdy stare liczby jako bieżące', () => {
@@ -39348,4 +39348,46 @@ test('v548: Dziś — szybkość i uczciwość: jedno małe pobranie, brak pobra
   assert.equal(en.D['dz.disc'], 'This is a description of the situation and its history, not investment advice.');
   assert.ok(sec.includes('data-i18n="dz.disc"') && sec.includes('data-i18n="dz.all"') && sec.includes('data-dz-go="global"'));
   assert.ok(pl.D['dz.a3.how'].includes('mniej niż 8') && pl.D['dz.a3.how'].includes('nie przewidywały'), 'uczciwy opis testu historii');
+});
+
+/* ===== v549: Dziś — telefon (niższy nagłówek), prostsze teksty, zwięzła tabelka „Co mówi historia” ===== */
+test('v549: Dziś — „Co mówi historia”: jeden wiersz na horyzont (Po | Wyżej | Zwykle | Najgorzej), bez długich zdań, PL i EN', () => {
+  const pl = dzLoad('pl'), en = dzLoad('en');
+  const a3 = { i: [{ a: 'swiat', c: 'dd10', od: '2016-12-01', h: [{ h: 63, n: 16, u: 9, w: -8.3, m: 1.1, bn: 35, bu: 21 }, { h: 252, n: 6 }] }],
+    t: [{ a: 'swiat', c: 'dn5', od: '2016-12-02', h: [{ h: 1, n: 154, u: 91, w: -12.2, m: 0.2, bn: 2517, bu: 1347 }, { h: 5, n: 58, u: 36, w: -16.0 }, { h: 10, n: 47, u: 30, w: -21.4, bn: 7, bu: 3 }] }] };
+  const raw = pl.dzHtml(dzJ({ a3 }), 'i', DZ_NOW), h = dzTxt(raw);
+  assert.ok(raw.includes('<table class="dz-ht">') && raw.includes('<th>Po</th><th>Wyżej</th><th>Zwykle</th><th>Najgorzej</th>'));
+  assert.equal((raw.match(/<tr><th scope="row">/g) || []).length, 2, 'jeden wiersz na horyzont');
+  assert.ok(h.includes('3 miesiące 9/16 (56%) 60% −8,3%'), 'wiersz: wyżej, zwykle, najgorzej');
+  assert.ok(h.includes('12 miesięcy za mało podobnych przypadków') && !/\/6\b/.test(h), 'N<8: bez liczb');
+  assert.ok(!/Po 3 miesiącach|Najgorszy przypadek|wyżej w \d+ z/.test(h), 'żadnych długich zdań na wiersz');
+  const ht = dzTxt(pl.dzHtml(dzJ({ a3 }), 't', DZ_NOW));
+  assert.ok(ht.includes('1 dzień 91/154 (59%) 54% −12,2%'), 'przykład z polecenia: 1 dzień, wyżej 91/154 (59%), zwykle 54%, najgorzej −12,2%');
+  assert.ok(ht.includes('5 dni 36/58 (62%) – −16,0%'), 'bez zwykłego wyniku: kreska');
+  assert.ok(ht.includes('10 dni 30/47 (64%) – −21,4%'), 'zwykły wynik z M<8 pominięty');
+  assert.ok(ht.includes('To nie prognoza.') && ht.includes('Dane od 2.12.2016'), 'dopisek i data');
+  const he = dzTxt(en.dzHtml(dzJ({ a3 }), 'i', DZ_NOW));
+  assert.ok(he.includes('After Higher Usually Worst') && he.includes('3 months 9/16 (56%) 60% −8.3%') && he.includes('12 months too few similar cases') && he.includes('This is not a forecast.'));
+  assert.ok(!/\[dz\./.test(h + ht + he), 'żaden brakujący klucz');
+});
+
+test('v549: Dziś — prostsze zdania (znajomy, nie ekspert): stan podwyższony po dużych ruchach, nastroje, zakłady na bitcoina; stare zdania zniknęły', () => {
+  const pl = dzLoad('pl'), en = dzLoad('en');
+  assert.equal(pl.dzWhy('zloto', { s: 'R', k: 'ho', h: 5, p: 5.2, x: 2.9 }), 'W ostatnim tygodniu: +5,2%. Ostatnio były duże ruchy — kolor zostaje, dopóki rynek się nie uspokoi.');
+  assert.equal(en.dzWhy('zloto', { s: 'R', k: 'ho', h: 5, p: 5.2 }), 'Over the past week: +5.2%. There were big moves lately — the colour stays until the market calms down.');
+  assert.ok(pl.dzWhy('krypto', { s: 'Y', k: 'fu', u: 'H' }).startsWith('Zakłady na wzrost bitcoina są teraz nietypowo drogie.'));
+  for (const L of [pl, en]) for (const k of Object.keys(L.D)) if (/^dz\./.test(k)) assert.ok(!/stan zostaje|stan podwyższony|Podwyższony stan|finansowanie kontraktów|state stays raised|raised state/i.test(L.D[k]), 'stary żargon: ' + k);
+  assert.ok(!('dz.hist.ok' in pl.D) && !('dz.hist.base' in pl.D) && !('dz.hist.ok' in en.D), 'stare szablony zdań zastąpione tabelką');
+  assert.deepEqual(Object.keys(pl.D).filter(k => /^dz\./.test(k)).sort(), Object.keys(en.D).filter(k => /^dz\./.test(k)).sort(), 'te same klucze PL i EN');
+});
+
+test('v549: Dziś — telefon: nagłówek niższy (zakładki, flaga i „?” w jednej linii, mniejsze odstępy i nagłówek), pulpit bez zmian', () => {
+  const i0 = html.indexOf('/* v549: tabelka „Co mówi historia”'), i1 = html.indexOf('@media (max-width:620px){', i0 + 60), blk = html.slice(i1, html.indexOf('\n}\n', i1) + 3);
+  assert.ok(i0 > html.indexOf('/* v548: ekran „Dziś” (F1) */'), 'po CSS v548');
+  for (const s of ['.top{padding:8px 12px;gap:4px}', '.tabs{margin-inline:0;flex:1 1 auto;min-width:0}', '.tabs button{padding:9px 6px;font-size:13px;letter-spacing:0;flex:1 1 auto}', '.tools{gap:6px;flex-wrap:nowrap}', '.slogan{margin:0}', '#dzis .dz-head h1{font-size:26px}', '.dz-mode button{min-height:46px;font-size:17px}'])
+    assert.ok(blk.includes(s), 'telefon: ' + s);
+  assert.ok(!/min-width:\d+px\)|display:none/.test(blk), 'nic nie ukryte i nic dla pulpitu');
+  assert.ok(html.includes('.top{position:relative;z-index:30;grid-column:2/4;grid-row:1;display:flex;flex-direction:column;gap:10px;padding:12px 20px;'), 'pulpit: nagłówek bez zmian');
+  assert.ok(html.includes('.tabs button{background:var(--panel-2);border:0;padding:10px 24px;') && html.includes('.slogan{margin:-6px 0 0;'), 'pulpit: zakładki i hasło bez zmian');
+  for (const id of ['id="tab-dzis"', 'id="lang-sw"', 'id="help"', 'id="slogan"', 'id="clock"']) assert.ok(html.includes(id), 'żadna funkcja nie usunięta: ' + id);
 });

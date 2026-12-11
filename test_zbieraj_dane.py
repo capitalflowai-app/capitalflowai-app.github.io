@@ -87469,3 +87469,59 @@ class DzisHistV547(unittest.TestCase):
         spec = importlib.util.spec_from_file_location('v547_k', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'narzedzia', 'kontrola.py'))
         k = importlib.util.module_from_spec(spec); spec.loader.exec_module(k)
         self.assertIn('dzis-hist', k.PLIKI); self.assertEqual(k.LIMIT_MIN['dzis-hist'], 5 * 24 * 60); self.assertLess(k.PLIKI.index('dzis-hist'), k.PLIKI.index('krypto-dzien'))
+
+
+class DzisA3Niezalezne(unittest.TestCase):
+    """v549: „n” i „u” w karcie A3 (np. 154 i 91 dla akcji świata/dn5 i złota/dn1) wynikają z reguły kwantyla (próg = P90 |ruchów| z 3 lat → ok. 6% dni), a nie z tej samej serii."""
+
+    @staticmethod
+    def _dzis():
+        import importlib.util
+        sp = importlib.util.spec_from_file_location('dzis_v549', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'narzedzia', 'dzis.py'))
+        m = importlib.util.module_from_spec(sp); sp.loader.exec_module(m)
+        return m
+
+    @staticmethod
+    def _walk(seed, vol, n=2400):
+        import random
+        r = random.Random(seed); c = [100.0]; d = []
+        day = datetime.date(2016, 12, 1)
+        for _ in range(n):
+            while day.weekday() >= 5:
+                day += datetime.timedelta(days=1)
+            d.append(day.isoformat()); day += datetime.timedelta(days=1)
+        for _ in range(n - 1):
+            c.append(c[-1] * (1 + r.gauss(0.0003, vol)))
+        return {'d': d, 'c': c}
+
+    def _days(self, dz, S, code):
+        cd = dz.cond_days(S, 't', False, None, 0, dz.make_ths(S['c'], False))
+        return cd.get(code, [])
+
+    def test_liczba_dni_z_reguly_kwantyla_a_nie_z_kopii(self):
+        dz = self._dzis()
+        A, B = self._walk(1, 0.010), self._walk(2, 0.014)
+        for code in ('dn1', 'dn5'):
+            a, b = self._days(dz, A, code), self._days(dz, B, code)
+            for x in (a, b):
+                self.assertGreater(len(x), 0.03 * len(A['c']), code); self.assertLess(len(x), 0.10 * len(A['c']), code)   # udział stały z reguły: ok. 6% dni
+            self.assertNotEqual(a, b, 'różne serie → różne dni sytuacji (n może wyjść równe przypadkiem)')
+        a, b = self._days(dz, A, 'dn5'), self._days(dz, B, 'dn1')
+        self.assertLess(len(set(a) & set(b)), 0.5 * min(len(a), len(b)), 'dn5 jednej serii i dn1 drugiej to inne dni')
+        sa, sb = dz.stats(A['c'], a, 1), dz.stats(B['c'], b, 1)
+        self.assertNotEqual((sa['w'], sa['m']), (sb['w'], sb['m']), 'najgorszy wynik i mediana z własnych serii')
+
+    def test_skala_serii_nie_zmienia_przypadkow(self):
+        dz = self._dzis()
+        A = self._walk(3, 0.012); A7 = {'d': A['d'], 'c': [x * 7.3 for x in A['c']]}
+        for code in ('dn1', 'up1', 'dn5'):
+            self.assertEqual(self._days(dz, A, code), self._days(dz, A7, code), 'reguła liczy ruchy względne: skala nie ma znaczenia')
+        s, s7 = dz.stats(A['c'], self._days(dz, A, 'dn5'), 1), dz.stats(A7['c'], self._days(dz, A7, 'dn5'), 1)
+        self.assertEqual((s['n'], s['u']), (s7['n'], s7['u']))
+        self.assertAlmostEqual(s['w'], s7['w'], places=1)
+
+    def test_przypadki_nie_wchodza_do_serii_z_przyszlosci(self):
+        dz = self._dzis(); A = self._walk(4, 0.011)
+        cut = {'d': A['d'][:2000], 'c': A['c'][:2000]}
+        full = [i for i in self._days(dz, A, 'dn5') if i < 2000]
+        self.assertEqual(full, self._days(dz, cut, 'dn5'), 'sytuacja w dniu D zależy tylko od danych ≤ D')
