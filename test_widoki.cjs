@@ -39391,3 +39391,196 @@ test('v549: Dziś — telefon: nagłówek niższy (zakładki, flaga i „?” w 
   assert.ok(html.includes('.tabs button{background:var(--panel-2);border:0;padding:10px 24px;') && html.includes('.slogan{margin:-6px 0 0;'), 'pulpit: zakładki i hasło bez zmian');
   for (const id of ['id="tab-dzis"', 'id="lang-sw"', 'id="help"', 'id="slogan"', 'id="clock"']) assert.ok(html.includes(id), 'żadna funkcja nie usunięta: ' + id);
 });
+
+/* ===== v550: „Moje” — portfel w przeglądarce (localStorage), fakty, dawne spadki ===== */
+function mjLoadH(L, opts) {
+  opts = opts || {};
+  const a = html.indexOf('var MJ={'), b = html.indexOf("document.addEventListener('click',mjClick);", a);
+  assert.ok(a > 0 && b > a, 'wycinek v550');
+  const D = Object.assign({}, ...[...html.matchAll(/^const EXTRA(\d+)=(\{.*\});$/gm)].map(r => { try { return JSON.parse(r[2])[L] || {}; } catch (x) { return {}; } }));
+  const t = (k, v) => { let s = D[k]; if (s === undefined) s = '[' + k + ']'; for (const x in (v || {})) s = s.split('{' + x + '}').join(v[x]); return s; };
+  const escH = s => String(s == null ? '' : s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+  const store = Object.assign({}, opts.store || {});
+  const ls = opts.broken ? { getItem() { throw new Error('blocked'); }, setItem() { throw new Error('blocked'); }, removeItem() { throw new Error('blocked'); } }
+    : opts.noSet ? { getItem: k => (k in store ? store[k] : null), setItem() { throw new Error('quota'); }, removeItem: k => { delete store[k]; } }
+    : { getItem: k => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); }, removeItem: k => { delete store[k]; } };
+  const els = {};
+  const $ = s => (els[s] = els[s] || { innerHTML: '', value: '', focus() { this.f = 1; } });
+  const F = new Function('t', 'LANG', 'LOCALE', 'escH', 'localStorage', '$', html.slice(a, b) + '\nreturn {MJ,MJ_ST,MJ_ITEMS,mjParse,mjLoad,mjSave,mjSet,mjDel,mjClear,mjFacts,mjShare,mjHtml,mjEditorHtml,mjFactsHtml,mjRender,mjClick,mjChange};')(t, L, { pl: 'pl-PL', en: 'en-GB' }, escH, ls, $);
+  return Object.assign(F, { D, store, els, t });
+}
+const mjNoThrow = (f) => { try { f(); } catch (e) { assert.ok(false, 'nie powinno rzucać: ' + e.message); } };   /* atrapa assert w jsc nie ma doesNotThrow */
+const mjTxt = (h) => h.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+
+test('v550: Moje — słownik PL i EN: te same klucze, zdania wymagane, bez porad i bez nazw dostawców', () => {
+  const pl = mjLoadH('pl'), en = mjLoadH('en');
+  const kp = Object.keys(pl.D).filter(k => /^mj\./.test(k)).sort(), ke = Object.keys(en.D).filter(k => /^mj\./.test(k)).sort();
+  assert.deepEqual(kp, ke, 'te same klucze'); assert.ok(kp.length > 50);
+  assert.equal(pl.D['mj.priv'], 'Dane zostają tylko w tej przeglądarce.'); assert.equal(pl.D['mj.disc'], 'To obliczenia na podstawie tego, co wpisałeś — nie porada inwestycyjna.');
+  assert.equal(pl.D['mj.t'], 'Moje'); assert.equal(en.D['mj.t'], 'Mine'); assert.equal(pl.D['mj.clear'], 'Wyczyść');
+  assert.equal(en.D['mj.priv'], 'Data stays only in this browser.'); assert.equal(en.D['mj.disc'], 'These are calculations based on what you entered — not investment advice.');
+  for (const L of [pl, en]) for (const k of kp) assert.ok(!/\bkup|sprzeda|powinieneś|powinnaś|zalecam|\bbuy\b|\bsell\b|\bshould\b|recommend/i.test(L.D[k]), 'bez rad: ' + k);
+  for (const L of [pl, en]) for (const k of kp) assert.ok(!/Binance|Coinbase|Finnhub|Massive|Nasdaq|FRED|EODHD|FMP|Yahoo|TradingView|CoinGecko/i.test(L.D[k]), 'bez nazw dostawców: ' + k);
+});
+
+test('v550: Moje — zapis w przeglądarce: pusty, uszkodzony JSON, zły kształt, wyłączony localStorage (try/catch), nie zrywa strony', () => {
+  assert.deepEqual(mjLoadH('pl').mjParse(''), {}); assert.deepEqual(mjLoadH('pl').mjParse('null'), {});
+  const e = mjLoadH('pl'); e.mjLoad(); assert.deepEqual(e.MJ.p, {}); assert.equal(e.MJ.ok, true, 'brak zapisu = pusty portfel');
+  assert.equal(mjTxt(e.mjHtml()).includes('Dodaj pozycje, które masz'), true, 'pusty: zachęta');
+  assert.ok(!e.mjHtml().includes('mj-clr'), 'pusty: bez przycisku Wyczyść');
+  for (const bad of ['{', '{"v":1,"p":', 'abc', '[]', '{"v":2,"p":{"zloto":10}}', '{"v":1,"p":[1,2]}', '{"v":1}', '{"v":1,"p":"x"}', '\u0000']) {
+    const m = mjLoadH('pl', { store: { 'cfai.moje': bad } }); m.mjLoad(); assert.deepEqual(m.MJ.p, {}, 'uszkodzone: ' + bad); mjNoThrow(() => m.mjHtml());
+  }
+  const m = mjLoadH('pl', { store: { 'cfai.moje': JSON.stringify({ v: 1, p: { zloto: 20, nieznane: 5, btc: -3, eth: 120, usa: 'x', swiat: 55.5, obl: null } }) } });
+  m.mjLoad(); assert.deepEqual(m.MJ.p, { swiat: 55.5, zloto: 20 }, 'tylko znane pozycje i liczby 0–100');
+  const big = {}; for (const [id] of m.MJ_ITEMS) big[id] = 1; big.extra = 1;
+  assert.equal(Object.keys(mjLoadH('pl').mjParse(JSON.stringify({ v: 1, p: big }))).length, 15);
+  const b = mjLoadH('pl', { broken: true });
+  mjNoThrow(() => b.mjLoad()); assert.equal(b.MJ.ok, false); assert.deepEqual(b.MJ.p, {});
+  mjNoThrow(() => { b.mjSet('zloto', 40); b.mjSet('swiat', 60); }); assert.deepEqual(b.MJ.p, { zloto: 40, swiat: 60 }, 'w pamięci działa mimo zablokowanego zapisu');
+  const hb = b.mjHtml(); assert.ok(mjTxt(hb).includes('Pamięć przeglądarki jest zablokowana'), 'ostrzeżenie o braku zapamiętania'); assert.ok(mjTxt(hb).includes('Razem') || mjTxt(hb).includes('Wpisano razem'));
+  mjNoThrow(() => b.mjClear()); assert.deepEqual(b.MJ.p, {});
+  const q = mjLoadH('pl', { noSet: true }); q.mjLoad(); mjNoThrow(() => q.mjSet('btc', 10)); assert.equal(q.MJ.ok, false);
+  const s = mjLoadH('pl'); s.mjLoad(); s.mjSet('swiat', '60,5'); s.mjSet('btc', 20); s.mjSet('nieznane', 10); s.mjSet('zloto', -5); s.mjSet('eth', 1e9); s.mjSet('usa', 'abc');
+  assert.deepEqual(s.MJ.p, { swiat: 60.5, btc: 20, zloto: 0, eth: 100, usa: 0 }, 'przecinek, zakres 0–100, nieznane odrzucone');
+  assert.deepEqual(JSON.parse(s.store['cfai.moje']), { v: 1, p: s.MJ.p }, 'zapis pod kluczem cfai.moje');
+  const r = mjLoadH('pl', { store: s.store }); r.mjLoad(); assert.deepEqual(Object.entries(r.MJ.p).sort(), Object.entries(s.MJ.p).sort(), 'odczyt po „ponownym wejściu”');   /* jsc: deepEqual zależy od kolejności kluczy */
+  s.mjClear(); assert.ok(!('cfai.moje' in s.store), 'Wyczyść usuwa zapis'); assert.deepEqual(s.MJ.p, {});
+});
+
+test('v550: Moje — fakty: waluty, koncentracja, krypto (przykładowy portfel 60% świat, 20% BTC, 20% złoto)', () => {
+  const m = mjLoadH('pl'); m.mjLoad(); m.mjSet('swiat', 60); m.mjSet('btc', 20); m.mjSet('zloto', 20);
+  const f = m.mjFacts(m.MJ.p);
+  assert.equal(f.tot, 100); assert.ok(Math.abs(f.cur.USD - 79) < 1e-9 && Math.abs(f.cur.EUR - 6) < 1e-9 && Math.abs(f.cur.X - 15) < 1e-9 && f.cur.PLN === 0, JSON.stringify(f.cur));
+  assert.equal(f.top.id, 'swiat'); assert.equal(f.top.p, 60); assert.equal(f.crypto, 20);
+  const h = mjTxt(m.mjHtml());
+  assert.ok(h.includes('Dolar (USD) 79%') && h.includes('Euro (EUR) 6%') && h.includes('Inne waluty 15%') && !h.includes('Złoty (PLN) 0%'), h);
+  assert.ok(h.includes('Największa pozycja: Akcje świata (fundusze) — 60% portfela. Ponad 50% portfela jest w jednej pozycji.'));
+  assert.ok(h.includes('Krypto to 20% portfela.'));
+  assert.ok(h.includes('Dane zostają tylko w tej przeglądarce.') && h.includes('To obliczenia na podstawie tego, co wpisałeś — nie porada inwestycyjna.') && h.includes('Wyczyść'));
+  const v = mjLoadH('pl'); v.mjLoad(); v.mjSet('swiat', 30); v.mjSet('zloto', 30); v.mjSet('plnc', 40);
+  const hv = mjTxt(v.mjHtml()); assert.ok(hv.includes('Żadna pozycja nie przekracza 50% portfela.') && hv.includes('W portfelu nie ma krypto.') && hv.includes('Złoty (PLN) 40%'), hv);
+  const w = mjLoadH('pl'); w.mjLoad(); w.mjSet('swiat', 30); w.mjSet('zloto', 30);
+  assert.equal(w.mjFacts(w.MJ.p).top.p, 50); assert.ok(mjTxt(w.mjHtml()).includes('Żadna pozycja nie przekracza 50%'), 'dokładnie 50% nie jest „ponad 50%”');
+  assert.equal(w.mjFacts({}), null); assert.equal(w.mjFacts({ zloto: 0 }), null);
+  const n = mjLoadH('pl'); n.mjLoad(); n.mjSet('zloto', 0); assert.ok(mjTxt(n.mjHtml()).includes('Wpisz udział (%) przy co najmniej jednej pozycji'), 'sama pozycja z 0%: zachęta');
+  const s = mjLoadH('pl'); s.mjLoad(); s.mjSet('swiat', 30); s.mjSet('zloto', 30); assert.equal(s.mjFacts(s.MJ.p).top.p, 50, 'udziały względem sumy (60), nie 100');
+  assert.ok(mjTxt(s.mjHtml()).includes('Wpisano razem: 60%'));
+  const o = mjLoadH('pl'); o.mjLoad(); o.mjSet('swiat', 80); o.mjSet('zloto', 60); assert.ok(mjTxt(o.mjHtml()).includes('Suma jest większa niż 100%.'));
+  const sh = mjLoadH('pl'); sh.mjLoad(); sh.mjSet('usa', 40); sh.mjSet('eth', 20); sh.mjSet('usdc', 20); sh.mjSet('plnc', 20);
+  const fs = sh.mjFacts(sh.MJ.p); assert.equal(sh.mjShare('swiat', fs), 40); assert.equal(sh.mjShare('krypto', fs), 20); assert.equal(sh.mjShare('zloto', fs), 0); assert.equal(sh.mjShare('pln', fs), 80, 'złoty: część w dolarach i euro');
+});
+
+test('v550: Moje — dawne spadki: wynik portfela z tabeli, pokrycie, brak danych (krypto przed 2023, obligacje w złotych), gotówka bez zmiany', () => {
+  const m = mjLoadH('pl'); m.mjLoad(); m.mjSet('swiat', 60); m.mjSet('btc', 20); m.mjSet('zloto', 20);
+  const f = m.mjFacts(m.MJ.p);
+  assert.equal(f.st.length, 5);
+  assert.ok(Math.abs(f.st[1].ret - (-36.7 * 0.6 + -3.6 * 0.2) / 0.8) < 1e-9, 'COVID: krypto bez danych — liczone dla 80%'); assert.ok(Math.abs(f.st[1].cov - 80) < 1e-9);
+  assert.ok(Math.abs(f.st[2].ret - (-17.8 * 0.6 + -7.3 * 0.2) / 0.8) < 1e-9, '2022'); assert.ok(Math.abs(f.st[3].ret - (-12.3 * 0.6 + -21.0 * 0.2 + 1.6 * 0.2)) < 1e-9, 'wiosna 2025: krypto ma dane, 100%'); assert.equal(f.st[3].cov, 100);
+  const h = mjTxt(m.mjHtml());
+  assert.ok(h.includes('COVID (19.02–23.03.2020) −28,4% liczone dla 80% portfela'), h);
+  assert.ok(h.includes('Rok 2022 (3.01–12.10.2022) −15,2% liczone dla 80% portfela') && h.includes('Wiosna 2025 (19.02–8.04.2025) −11,3%'), h);
+  const c = mjLoadH('pl'); c.mjLoad(); c.mjSet('swiat', 50); c.mjSet('plnc', 50);
+  assert.ok(Math.abs(c.mjFacts(c.MJ.p).st[1].ret - (-36.7 * 0.5)) < 1e-9 && c.mjFacts(c.MJ.p).st[1].cov === 100, 'gotówka: zmiana 0, liczona do 100%');
+  const o = mjLoadH('pl'); o.mjLoad(); o.mjSet('oblpl', 50); o.mjSet('btc', 50);
+  const fo = o.mjFacts(o.MJ.p); assert.equal(fo.st[0].ret, null); assert.equal(fo.st[1].ret, null); assert.equal(fo.st[4].ret, -65.4 * 1, 'tylko BTC ma dane — liczone dla 50%'); assert.equal(fo.st[4].cov, 50);
+  assert.ok(mjTxt(o.mjHtml()).includes('Jesień 2018 (20.09–24.12.2018) brak danych z tego okresu'));
+  assert.ok(mjTxt(m.mjHtml()).includes('Historia nie jest prognozą.'));
+  const e = mjLoadH('en'); e.mjLoad(); e.mjSet('swiat', 60); e.mjSet('btc', 20); e.mjSet('zloto', 20);
+  const he = mjTxt(e.mjHtml()); assert.ok(he.includes('COVID (19 Feb–23 Mar 2020) −28.4% calculated for 80% of the portfolio') && he.includes('Largest position: World stocks (funds) — 60% of the portfolio. Over 50% of the portfolio is in one position.') && he.includes('Crypto is 20% of the portfolio.') && he.includes('Data stays only in this browser.') && he.includes('Clear'), he);
+  assert.ok(!/\[mj\./.test(h + he), 'żaden brakujący klucz');
+  for (const k of Object.keys(m.MJ_ST.r)) assert.equal(m.MJ_ST.r[k].length, 5, 'tabela: 5 okien dla ' + k);
+});
+
+test('v550: Moje — edytor i zdarzenia: dodanie, zmiana %, usunięcie, wyczyszczenie; lista nie zawiera dodanych; PL i EN', () => {
+  const m = mjLoadH('pl'); m.mjLoad(); m.mjRender();
+  const opts = (h) => [...h.matchAll(/<option value="([a-z]*)">/g)].map(x => x[1]).filter(Boolean);
+  assert.deepEqual(opts(m.els['#mj-body'].innerHTML), m.MJ_ITEMS.map(x => x[0]), '15 pozycji do wyboru');
+  const tg = (attr, val, extra) => ({ getAttribute: () => val, closest: s => (s === '#dz-moje' ? {} : s === '[' + attr + ']' ? { getAttribute: () => val } : null), value: extra });
+  m.els['#mj-add'] = { value: 'zloto' };
+  m.mjClick({ target: tg('data-mj-add', '1') });
+  assert.deepEqual(m.MJ.p, { zloto: 0 }, 'dodanie pozycji z 0%'); assert.ok(m.els['#mj-in-zloto'] && m.els['#mj-in-zloto'].f === 1, 'fokus na polu %');
+  let h = m.els['#mj-body'].innerHTML; assert.ok(h.includes('data-mj-in="zloto"') && !opts(h).includes('zloto') && opts(h).length === 14);
+  m.mjChange({ target: { getAttribute: a => (a === 'data-mj-in' ? 'zloto' : null), value: '35' } });
+  assert.equal(m.MJ.p.zloto, 35); assert.ok(m.els['#mj-facts'].innerHTML.includes('Wpisano razem'), 'fakty odświeżone bez przerysowania pól');
+  m.mjChange({ target: { getAttribute: () => null, value: '5' } }); assert.equal(m.MJ.p.zloto, 35, 'obce pole ignorowane');
+  m.mjClick({ target: tg('data-mj-del', 'zloto') }); assert.deepEqual(m.MJ.p, {}); assert.ok(m.els['#mj-body'].innerHTML.includes('Dodaj pozycje, które masz'));
+  m.mjSet('swiat', 10); m.mjClick({ target: tg('data-mj-clear', '1') }); assert.deepEqual(m.MJ.p, {}); assert.ok(!('cfai.moje' in m.store));
+  m.els['#mj-add'] = { value: '' }; m.mjClick({ target: tg('data-mj-add', '1') }); assert.deepEqual(m.MJ.p, {}, 'bez wyboru nic nie dodaje');
+  m.mjClick({ target: { closest: () => null } });   /* klik poza sekcją */
+  const e = mjLoadH('en'); e.mjLoad(); e.mjSet('btc', 5);
+  const he = e.mjEditorHtml(); assert.ok(he.includes('Bitcoin (BTC)') && he.includes('aria-label="Share in percent: Bitcoin (BTC)"') && he.includes('aria-label="Remove: Bitcoin (BTC)"') && he.includes('>Add<'), he);
+  assert.ok(/<input id="mj-in-btc" type="number" inputmode="decimal" min="0" max="100"/.test(he), 'pole liczbowe, klawiatura numeryczna');
+  const x = mjLoadH('pl'); x.mjLoad(); x.mjSet('swiat', 1); const big = {}; for (const [id] of x.MJ_ITEMS) big[id] = 1; x.MJ.p = big; assert.ok(!x.mjEditorHtml().includes('<select'), 'wszystkie dodane — bez wyboru');
+});
+
+test('v550: Moje — sekcja na stronie: pod kartami „Dziś”, bez żądań sieciowych, język odświeża, układ na telefonie bez przewijania w bok (CSS)', () => {
+  const a = html.indexOf('<div class="dz-cards" id="dz-cards" aria-live="polite"></div>'), b = html.indexOf('id="dz-moje"'), c = html.indexOf('<p class="dz-disc"');
+  assert.ok(a > 0 && b > a && c > b, 'kolejność: karty, Moje, uwaga');
+  assert.ok(html.includes('<div id="mj-body"></div>') && html.includes('data-i18n="mj.t"'));
+  const s0 = html.indexOf('/* ===================== v550: „Moje”'), s1 = html.indexOf('/* v550: koniec „Moje” */');
+  assert.ok(s0 > html.indexOf('/* v548: koniec ekranu „Dziś” */') && s1 > s0 && s1 < html.indexOf('/* ===================== v157: WIDOK'), 'blok po v548, przed v157');
+  const code = html.slice(s0, s1);
+  assert.ok(!/fetch\(|srvJSON|XMLHttpRequest|sendBeacon|setInterval|setTimeout|new Image|\.src=/.test(code), 'nic nie jest wysyłane ani pobierane');
+  assert.ok(html.includes("if(typeof mjRender==='function')mjRender();"), 'zmiana języka przerysowuje');
+  const i0 = html.indexOf('/* v550: „Moje”'), css = html.slice(i0, html.indexOf('\n@media', i0) > 0 ? i0 + 2600 : i0 + 2600);
+  for (const q of ['.mj-row label{flex:1 1 auto;min-width:0', '.mj-iw input{width:74px;min-height:44px', '.mj-x{flex:0 0 auto;min-width:44px;min-height:44px', '.mj-addrow select{flex:1 1 auto;min-width:0;min-height:44px'])
+    assert.ok(css.includes(q), q);
+});
+
+/* ===== v550: „Dziś” + „Moje” — karty A1/A2 najpierw pokazują rynki z portfela ===== */
+function dzmLoad(L, pf) {
+  const a = html.indexOf('var DZ={'), b = html.indexOf('function dzRender(){', a), c = html.indexOf('function dzStart(){', b), d = html.indexOf('\n', c);
+  const a2 = html.indexOf('var MJ={'), b2 = html.indexOf("document.addEventListener('click',mjClick);", a2);
+  assert.ok(a > 0 && b > a && c > b && d > c && a2 > d && b2 > a2, 'wycinki v548 + v550');
+  const D = Object.assign({}, ...[...html.matchAll(/^const EXTRA(\d+)=(\{.*\});$/gm)].map(r => { try { return JSON.parse(r[2])[L] || {}; } catch (x) { return {}; } }));
+  const t = (k, v) => { let s = D[k]; if (s === undefined) s = '[' + k + ']'; for (const x in (v || {})) s = s.split('{' + x + '}').join(v[x]); return s; };
+  const escH = s => String(s == null ? '' : s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+  const store = pf ? { 'cfai.moje': JSON.stringify({ v: 1, p: pf }) } : {};
+  const ls = { getItem: k => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); }, removeItem: k => { delete store[k]; } };
+  const F = new Function('t', 'LANG', 'LOCALE', 'escH', 'localStorage', 'dzRender', '$', html.slice(a, b) + '\n' + html.slice(c, d) + '\n' + html.slice(a2, b2) + '\nif(' + (pf ? 'true' : 'false') + ')mjLoad();\nreturn {MJ,dzHtml,dzChg,mjLoad,mjSet,mjClear};')(t, L, { pl: 'pl-PL', en: 'en-GB' }, escH, ls, () => {}, () => ({}));
+  return Object.assign(F, { D, store });
+}
+const dzmRows = (h) => [...h.matchAll(/<li class="dz-row[^>]*>.*?<b>([^<]+)<\/b>/g)].map(x => x[1]);
+
+test('v550: Dziś — z portfelem karta „Temperatura rynku” zaczyna od rynków z portfela i dopisuje „Dotyczy ok. X% Twojego portfela” (PL i EN); bez portfela bez zmian', () => {
+  const none = dzmLoad('pl'), btc = dzmLoad('pl', { btc: 100 });
+  const h0 = none.dzHtml(dzJ(), 'i', DZ_NOW), h1 = btc.dzHtml(dzJ(), 'i', DZ_NOW);
+  assert.deepEqual(dzmRows(h0), ['Akcje świata', 'Krypto', 'Złoto', 'Złoty (PLN)'], 'bez portfela: dawna kolejność');
+  assert.ok(!/dz-mine|dz-first/.test(h0), 'bez portfela: bez zdań o portfelu');
+  assert.deepEqual(dzmRows(h1), ['Krypto', 'Złoty (PLN)', 'Akcje świata', 'Złoto'], 'rynki z portfela najpierw (krypto; złoty — część w dolarach), reszta w dawnej kolejności');
+  const t1 = dzTxt(h1);
+  assert.ok(t1.includes('Najpierw rynki z Twojego portfela'), t1);
+  assert.ok(t1.includes('Dotyczy ok. 100% Twojego portfela.') && t1.includes('Dotyczy ok. 100% Twojego portfela (część w dolarach i euro).'), t1);
+  assert.equal((h1.match(/class="dz-mine"/g) || []).length, 2, 'zdanie tylko przy rynkach z portfela');
+  const mix = dzTxt(dzmLoad('pl', { swiat: 40, zloto: 60 }).dzHtml(dzJ(), 'i', DZ_NOW));
+  assert.ok(mix.includes('Dotyczy ok. 40% Twojego portfela.') && mix.includes('Dotyczy ok. 60% Twojego portfela.'), mix);
+  const small = dzTxt(dzmLoad('pl', { swiat: 99.7, zloto: 0.3 }).dzHtml(dzJ(), 't', DZ_NOW)); assert.ok(small.includes('Dotyczy ok. &lt;1% Twojego portfela.'), 'poniżej 0,5% — „<1%”');
+  const en = dzTxt(dzmLoad('en', { btc: 50, zloto: 50 }).dzHtml(dzJ(), 't', DZ_NOW));
+  assert.ok(en.includes('Applies to about 50% of your portfolio.') && en.includes('Markets from your portfolio come first'), en);
+  assert.ok(dzmRows(dzmLoad('pl', { plnc: 100 }).dzHtml(dzJ(), 'i', DZ_NOW)).join() === 'Akcje świata,Krypto,Złoto,Złoty (PLN)', 'sam złoty (gotówka PLN): żaden rynek z karty nie dotyczy — kolejność dawna');
+  const bad = dzmLoad('pl', { btc: 100 }); bad.store['cfai.moje'] = '{'; bad.mjLoad(); assert.deepEqual(dzmRows(bad.dzHtml(dzJ(), 'i', DZ_NOW)), ['Akcje świata', 'Krypto', 'Złoto', 'Złoty (PLN)'], 'uszkodzony zapis = bez portfela');
+  const pk = dzmLoad('pl', { btc: 100 }); pk.mjClear(); assert.ok(!/dz-mine/.test(pk.dzHtml(dzJ(), 'i', DZ_NOW)), 'po „Wyczyść” karty wracają do zwykłych');
+});
+
+test('v550: Dziś — karta „Co się zmieniło”: zmiany rynków z portfela najpierw, ze zdaniem o udziale; reszta bez zdania', () => {
+  const it = [{ k: 'ts', a: 'zloto', f: 'G', s: 'Y' }, { k: 'cy', f: 'R', s: 'S' }, { k: 'ts', a: 'krypto', f: 'Y', s: 'R' }];
+  const j = dzJ({ a2: { i: it, t: it, cal: [] } });
+  const h0 = dzTxt(dzmLoad('pl').dzHtml(j, 'i', DZ_NOW)), h1 = dzTxt(dzmLoad('pl', { btc: 60, zloto: 40 }).dzHtml(j, 'i', DZ_NOW));
+  assert.ok(h0.indexOf('Złoto: z') < h0.indexOf('Rynek akcji zmienił fazę') && h0.indexOf('Rynek akcji zmienił fazę') < h0.indexOf('Krypto: z'), 'bez portfela: kolejność z pliku');
+  assert.ok(h1.indexOf('Złoto: z') < h1.indexOf('Krypto: z') && h1.indexOf('Krypto: z') < h1.indexOf('Rynek akcji zmienił fazę'), 'z portfelem: złoto i krypto (kolejność z pliku), potem reszta: ' + h1);
+  assert.ok(/Krypto: z .*? Dotyczy ok. 60% Twojego portfela\./.test(h1) && /Złoto: z .*? Dotyczy ok. 40% Twojego portfela\./.test(h1), h1);
+  const raw = dzmLoad('pl', { btc: 60, zloto: 40 }).dzHtml(j, 'i', DZ_NOW), li = [...raw.matchAll(/<li>(.*?)<\/li>/g)].map(x => x[1]).filter(x => /zmieni|z „|z \S+ na/.test(x));
+  assert.ok(raw.includes('<ul class="dz-ch">'), 'lista zmian'); assert.ok(!/Rynek akcji zmienił fazę[^<]*<p class="dz-mine">/.test(raw), 'rynek spoza portfela bez zdania');
+  const en = dzTxt(dzmLoad('en', { zloto: 100 }).dzHtml(j, 't', DZ_NOW)); assert.ok(/Gold: from .*? Applies to about 100% of your portfolio\./.test(en), en);
+  const c = dzmLoad('pl', { zloto: 100 }).dzChg(j, 'i', DZ_NOW, true); assert.deepEqual(c.A, ['zloto', 'swiat', 'krypto'], 'rynek każdej zmiany'); assert.equal(c.L.length, 3);
+});
+
+test('v550: Dziś + Moje — zmiana portfela przerysowuje karty; nowe zdania bez porad i bez nazw dostawców; nic nie jest pobierane', () => {
+  assert.ok(html.includes("mjSet(i,e.target.value);const f=$('#mj-facts');if(f)f.innerHTML=mjFactsHtml();\n  if(typeof dzRender==='function')dzRender();"), 'zmiana % → karty');
+  assert.ok(html.includes("mjRender();if(typeof dzRender==='function')dzRender();}\n  else if(x){mjClear();mjRender();if(typeof dzRender==='function')dzRender();}"), 'usunięcie i Wyczyść → karty');
+  assert.ok(html.includes("mjRender();\nif(typeof dzRender==='function')dzRender();   /* v550: karty „Dziś” znają już portfel */"), 'start: karty po wczytaniu portfela');
+  const pl = dzmLoad('pl'), en = dzmLoad('en');
+  for (const L of [pl, en]) for (const k of ['dz.mine', 'dz.mine.pln', 'dz.mine.first']) { assert.ok(L.D[k], k); assert.ok(!/\bkup|sprzeda|powinien|\bbuy\b|\bsell\b|\bshould\b|recommend/i.test(L.D[k]), 'bez rad: ' + k); }
+  const i0 = html.indexOf('function dzMine('), code = html.slice(i0, html.indexOf('function dzEvName(', i0)); assert.ok(!/fetch\(|srvJSON|sendBeacon/.test(code));
+});
