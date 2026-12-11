@@ -1,5 +1,5 @@
 {
- "at": "2026-12-11T03:04:38+00:00",
+ "at": "2026-12-11T16:24:25+00:00",
  "credit": "Archiwum własne CapitalFlowAI",
  "files": {
   "wieloryby": {
@@ -22,13 +22,13 @@
     "asset"
    ],
    "ok": true,
-   "at": "2026-12-11T03:04:38+00:00",
+   "at": "2026-12-11T16:24:25+00:00",
    "rows": 1001,
    "first": "2026-09-26",
    "last": "2026-12-11",
-   "added": 13,
-   "revised": 0,
-   "revisions_total": 702,
+   "added": 0,
+   "revised": 13,
+   "revisions_total": 715,
    "fetched": 13
   },
   "stablecoiny-eth": {
@@ -44,13 +44,13 @@
     "token"
    ],
    "ok": true,
-   "at": "2026-12-11T03:04:38+00:00",
+   "at": "2026-12-11T16:24:25+00:00",
    "rows": 154,
    "first": "2026-09-26",
    "last": "2026-12-11",
-   "added": 2,
-   "revised": 0,
-   "revisions_total": 61,
+   "added": 0,
+   "revised": 1,
+   "revisions_total": 62,
    "fetched": 2
   },
   "plynnosc": {
@@ -68,12 +68,12 @@
     "date"
    ],
    "ok": true,
-   "at": "2026-12-11T03:04:38+00:00",
+   "at": "2026-12-11T16:24:25+00:00",
    "rows": 800,
    "first": "2023-09-26",
    "last": "2026-12-10",
-   "added": 1,
-   "revised": 1,
+   "added": 0,
+   "revised": 0,
    "revisions_total": 765,
    "fetched": 800,
    "error_at": "2026-11-01T07:32:06+00:00",
@@ -94,7 +94,7 @@
     "table"
    ],
    "ok": true,
-   "at": "2026-12-11T03:04:38+00:00",
+   "at": "2026-12-11T16:24:25+00:00",
    "rows": 9196,
    "first": "2023-02",
    "last": "2026-09",
@@ -120,7 +120,7 @@
     "group"
    ],
    "ok": true,
-   "at": "2026-12-11T03:04:38+00:00",
+   "at": "2026-12-11T16:24:25+00:00",
    "rows": 1140,
    "first": "2024-10-01",
    "last": "2026-12-01",
@@ -142,14 +142,14 @@
     "date"
    ],
    "ok": true,
-   "at": "2026-12-11T03:04:38+00:00",
-   "rows": 571,
+   "at": "2026-12-11T16:24:25+00:00",
+   "rows": 572,
    "first": "2024-09-26",
-   "last": "2026-12-10",
-   "added": 0,
-   "revised": 1,
+   "last": "2026-12-11",
+   "added": 1,
+   "revised": 0,
    "revisions_total": 978,
-   "fetched": 517
+   "fetched": 518
   },
   "binance-metrics": {
    "file": "binance-metrics.csv",
@@ -172,14 +172,14 @@
     "sym"
    ],
    "ok": true,
-   "at": "2026-12-11T03:04:38+00:00",
-   "rows": 4126,
+   "at": "2026-12-11T16:24:25+00:00",
+   "rows": 4128,
    "first": "2020-09-01",
-   "last": "2026-12-09",
-   "added": 0,
+   "last": "2026-12-10",
+   "added": 2,
    "revised": 0,
    "revisions_total": 0,
-   "fetched": 0
+   "fetched": 2
   },
   "binance-funding": {
    "file": "binance-funding.csv",
@@ -196,7 +196,7 @@
     "sym"
    ],
    "ok": true,
-   "at": "2026-12-11T03:04:38+00:00",
+   "at": "2026-12-11T16:24:25+00:00",
    "rows": 5052,
    "first": "2020-01-01",
    "last": "2026-11-30",
@@ -221,14 +221,14 @@
     "cur"
    ],
    "ok": true,
-   "at": "2026-12-11T03:04:38+00:00",
+   "at": "2026-12-11T16:24:25+00:00",
    "rows": 4176,
    "first": "2021-03-24",
    "last": "2026-12-10",
-   "added": 2,
+   "added": 0,
    "revised": 0,
    "revisions_total": 0,
-   "fetched": 2
+   "fetched": 0
   },
   "krypto-dziennik": {
    "file": "krypto-dziennik.csv",
@@ -251,14 +251,14 @@
     "since"
    ],
    "ok": true,
-   "at": "2026-12-11T03:04:38+00:00",
-   "rows": 660,
+   "at": "2026-12-11T16:24:25+00:00",
+   "rows": 670,
    "first": "2026-09-28",
-   "last": "2026-12-09",
-   "added": 0,
+   "last": "2026-12-10",
+   "added": 10,
    "revised": 0,
    "revisions_total": 650,
-   "fetched": 660,
+   "fetched": 670,
    "error_at": "2026-11-17T09:13:01+00:00",
    "error": "krypto-dziennik: HTTP Error 503: Service Unavailable"
   },
@@ -283,14 +283,14 @@
     "since"
    ],
    "ok": true,
-   "at": "2026-12-11T03:04:38+00:00",
-   "rows": 1364,
+   "at": "2026-12-11T16:24:25+00:00",
+   "rows": 1408,
    "first": "2026-10-05",
-   "last": "2026-12-10",
-   "added": 0,
-   "revised": 44,
+   "last": "2026-12-11",
+   "added": 44,
+   "revised": 0,
    "revisions_total": 880,
-   "fetched": 1364
+   "fetched": 1408
   },
   "swiat-dziennik-pk": {
    "file": "swiat-dziennik-pk.csv",
@@ -323,7 +323,7 @@
     "c"
    ],
    "ok": true,
-   "at": "2026-12-11T03:04:38+00:00",
+   "at": "2026-12-11T16:24:25+00:00",
    "rows": 0,
    "first": null,
    "last": null,
@@ -356,14 +356,14 @@
     "reg"
    ],
    "ok": true,
-   "at": "2026-12-11T03:04:38+00:00",
-   "rows": 334,
+   "at": "2026-12-11T16:24:25+00:00",
+   "rows": 336,
    "first": "2026-10-08",
    "last": "2026-12-11",
-   "added": 10,
-   "revised": 13,
-   "revisions_total": 754,
-   "fetched": 334
+   "added": 2,
+   "revised": 11,
+   "revisions_total": 765,
+   "fetched": 336
   },
   "ng-dziennik": {
    "file": "ng-dziennik.csv",
@@ -389,14 +389,14 @@
     "reg"
    ],
    "ok": true,
-   "at": "2026-12-11T03:04:38+00:00",
-   "rows": 1014,
+   "at": "2026-12-11T16:24:25+00:00",
+   "rows": 1021,
    "first": "2026-10-15",
    "last": "2026-12-11",
-   "added": 19,
-   "revised": 27,
-   "revisions_total": 2554,
-   "fetched": 1014
+   "added": 7,
+   "revised": 19,
+   "revisions_total": 2573,
+   "fetched": 1021
   },
   "fw-dziennik": {
    "file": "fw-dziennik.csv",
@@ -422,14 +422,14 @@
     "reg"
    ],
    "ok": true,
-   "at": "2026-12-11T03:04:38+00:00",
-   "rows": 98,
+   "at": "2026-12-11T16:24:25+00:00",
+   "rows": 101,
    "first": "2026-10-19",
-   "last": "2026-12-11",
-   "added": 0,
-   "revised": 5,
-   "revisions_total": 287,
-   "fetched": 98
+   "last": "2026-12-14",
+   "added": 3,
+   "revised": 3,
+   "revisions_total": 290,
+   "fetched": 101
   },
   "global-dzien": {
    "file": "global-dzien.csv",
@@ -476,13 +476,13 @@
     "date"
    ],
    "ok": true,
-   "at": "2026-12-11T03:04:38+00:00",
+   "at": "2026-12-11T16:24:25+00:00",
    "rows": 3,
    "first": "2026-12-09",
    "last": "2026-12-11",
-   "added": 1,
-   "revised": 0,
-   "revisions_total": 3,
+   "added": 0,
+   "revised": 1,
+   "revisions_total": 4,
    "fetched": 1
   }
  },
