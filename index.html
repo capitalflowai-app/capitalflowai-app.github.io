@@ -805,6 +805,50 @@ td .cell .logo-img{width:34px;height:34px}
   .tk-i{font-size:13px;padding:9px 0;gap:6px}
   .tk-ul{gap:20px;padding-right:20px}
 }
+/* v554: kafle rynków (GLOBAL: panel z mini-wykresami; „Dziś”: wiersze temperatury jako kafle) */
+.tl-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:minmax(150px,auto);gap:10px;margin:0 0 14px}
+.tl{position:relative;display:flex;flex-direction:column;gap:4px;min-width:0;padding:14px 14px 0;border-radius:18px;background:linear-gradient(180deg,#14224d 0%,#0c1636 100%);border:1px solid var(--line-2);overflow:hidden;color:var(--tx)}
+.tl-big{grid-column:span 2;grid-row:span 2;padding:18px 18px 0}
+.tl-h2{font-size:18px;margin:0 0 10px}
+#g-tl{margin:0 0 14px}
+#g-tl[hidden]{display:none}
+.tl-h{display:flex;align-items:center;gap:6px 8px;min-width:0}
+.tl-ic{display:inline-flex;flex:none}
+.tl-t{min-width:0;display:flex;flex-direction:column;line-height:1.2}
+.tl-t b{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tl-t small{font-size:12px;color:var(--tx-3,#8e9bbb)}
+.tl-v{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums;margin-top:4px}
+.tl-big .tl-v{font-size:34px}
+.tl-d{font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}
+.tl-d small{font-weight:400;color:var(--tx-3,#8e9bbb)}
+.tl-d.up{color:var(--gr-tx,#30d158)}.tl-d.dn{color:var(--rd-tx,#ff453a)}.tl-d.zero{color:var(--yl-tx,#ffd60a)}.tl-d.nt{color:var(--tx)}
+.tl-ch{display:block;width:calc(100% + 28px);margin:auto -14px 0;height:64px;flex:none}
+.tl-big .tl-ch{width:calc(100% + 36px);margin:auto -18px 0;height:46%;min-height:120px}
+.tl-ln{fill:none;stroke:#9fb4ff;stroke-width:1.6;vector-effect:non-scaling-stroke}
+.tl-ar{fill:rgba(159,180,255,.22)}
+.tl-ch.up .tl-ln{stroke:#5ee08a}.tl-ch.up .tl-ar{fill:rgba(94,224,138,.25)}
+.tl-ch.dn .tl-ln{stroke:#ff9f9a}.tl-ch.dn .tl-ar{fill:rgba(255,159,154,.28)}
+.tl-nc{min-height:96px;padding-bottom:12px}
+.dz-rows.dz-tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.dz-tile{flex-direction:column;align-items:stretch;gap:0;padding:14px 16px 0;border-radius:18px;overflow:hidden;background:linear-gradient(180deg,#14224d 0%,#0c1636 100%)}
+.dz-tile.dz-nc{padding-bottom:14px}
+.dz-tile .dz-rh{justify-content:flex-start;align-items:center;gap:6px 10px;width:100%}
+.dz-tile .dz-dot{font-size:20px}
+.dz-tile .dz-st{margin-left:auto;font-size:14px;padding:2px 10px;border-radius:99px;background:rgba(255,255,255,.08)}
+.dz-tile .dz-rb{width:100%}
+.dz-rb p.dz-big{margin:8px 0 2px;font-size:14px;color:var(--tx-3,#8e9bbb)}
+.dz-big .tl-d{font-size:28px;font-weight:700}
+.dz-spw{position:relative;margin:auto -16px 0;padding-top:10px}
+.dz-spw .tl-ch{width:100%;height:64px;margin:0}
+.dz-spl{position:absolute;right:12px;top:0;font-size:11px;color:var(--tx-3,#8e9bbb)}
+:root[data-theme="light"] .tl,:root[data-theme="light"] .dz-tile{background:var(--panel-2)}
+:root[data-theme="light"] .dz-tile .dz-st{background:rgba(0,0,0,.06)}
+:root[data-theme="light"] .tl-ch.up .tl-ln{stroke:#248a3d}:root[data-theme="light"] .tl-ch.up .tl-ar{fill:rgba(36,138,61,.15)}
+:root[data-theme="light"] .tl-ch.dn .tl-ln{stroke:#d70015}:root[data-theme="light"] .tl-ch.dn .tl-ar{fill:rgba(215,0,21,.12)}
+:root[data-theme="light"] .tl-ln{stroke:#3a5bd9}:root[data-theme="light"] .tl-ar{fill:rgba(58,91,217,.12)}
+@media (max-width:760px){.tl-grid{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:auto}.tl:not(.tl-big) .tl-ch{height:44px}.tl:not(.tl-big) .tl-v{font-size:20px}.tl-big{grid-column:span 2;grid-row:auto}.tl-big .tl-v{font-size:28px}.tl-big .tl-ch{height:90px;min-height:0}.dz-rows.dz-tiles{grid-template-columns:1fr}.dz-big .tl-d{font-size:24px}}
+@media (prefers-reduced-motion:no-preference){.tl{transition:transform .15s}.tl:hover{transform:translateY(-1px)}}
+.tl .sr,.dz-big .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 /* v551: czas odrabiania spadków */
 .dz-rl{list-style:none;margin:0 0 6px;padding:0;display:grid;gap:8px}
 .dz-rl li{font-size:15px;line-height:1.5;overflow-wrap:anywhere}
@@ -3252,6 +3296,7 @@ window.addEventListener('load',function(){setTimeout(function(){tr(function(){S.
         <button data-v="1R" aria-pressed="false" data-i18n="g.p.1R"></button>
       </div>
     </div>
+    <section class="tl-sec" id="g-tl" hidden></section><!-- v554: panel głównych rynków z mini-wykresami -->
     <details class="tk-more" id="g-tk-more"><summary data-i18n="tk.more"></summary><section class="kpis gkpis" id="g-kpis"></section></details><!-- v553: dawny rząd kafli (daty, uwagi, okres) — pod paskiem notowań, zwinięty -->
     <section class="panel pd" id="g-pd" data-i18n-aria="pd.t" hidden></section><!-- v528: Krótki przegląd dnia — zdania z reguł na liczbach strony --><section class="panel pd ci" id="g-ci" data-i18n-aria="ci.t" hidden></section><!-- v540: Capital Intelligence — zbiorcza karta z wyników modułów -->
     <section class="panel map-panel">
@@ -4338,6 +4383,8 @@ const EXTRA343={"pl":{"mj.t":"Moje","mj.sub":"Wpisz, co masz — policzymy prost
 for(const l in EXTRA343)if(I18N[l])Object.assign(I18N[l],EXTRA343[l]);
 const EXTRA344={"pl":{"tk.aria":"Pasek notowań","tk.up":"wzrost","tk.dn":"spadek","tk.eq":"bez zmian","tk.live":"Na żywo · {t}","tk.state":"Notowania · stan z {t}","tk.state0":"Notowania · stan z ostatnich danych","tk.sess":"Notowania · sesje do {d}","tk.close":"Notowania · zamknięcie doby {d}","tk.n.dxy":"Dolar vs koszyk","tk.n.eur":"Europa (fundusz)","tk.more":"Szczegóły notowań i daty","tk.sess.s":"Sesje do {d}","tk.state.s":"Stan z {t}","tk.close.s":"Zamknięcie {d}"},"en":{"tk.aria":"Quotes ticker","tk.up":"up","tk.dn":"down","tk.eq":"unchanged","tk.live":"Live · {t}","tk.state":"Quotes · as of {t}","tk.state0":"Quotes · as of the latest data","tk.sess":"Quotes · sessions to {d}","tk.close":"Quotes · daily close {d}","tk.n.dxy":"Dollar vs basket","tk.n.eur":"Europe (fund)","tk.more":"Quote details and dates","tk.sess.s":"Sessions to {d}","tk.state.s":"As of {t}","tk.close.s":"Close {d}"}};
 for(const l in EXTRA344)if(I18N[l])Object.assign(I18N[l],EXTRA344[l]);
+const EXTRA345={"pl":{"tl.aria":"Rynki w skrócie: wykresy ostatnich notowań","tl.g.t":"Główne rynki — ostatnie notowania","tl.sp":"wykres: ostatni miesiąc"},"en":{"tl.aria":"Markets at a glance: charts of recent sessions","tl.g.t":"Main markets — recent sessions","tl.sp":"chart: last month"}};
+for(const l in EXTRA345)if(I18N[l])Object.assign(I18N[l],EXTRA345[l]);
 
 /* v151: ze słowników usunięto klucze, których kod strony nie czyta (150 kluczy: dawne podpisy źródeł i teksty bez użycia); lista i strażnik: testy v151 w test_widoki.cjs */
 /* v152: ze słowników usunięto wpisy zasłonięte (tekst, który później nakładany słownik zastępuje w tym samym języku — widz go nigdy nie widział); kolejność nakładania = kolejność linii for(…); strażnik: testy v152 w test_widoki.cjs */
@@ -8615,6 +8662,7 @@ function gRenderKpi(){
   }).join('');
   if(typeof pdRender==='function')pdRender();   /* v528: przegląd dnia po kaflach (także po zmianie języka i okresu) */
   if(typeof tkG==='function')tkG();   /* v553: pasek notowań GLOBAL */
+  if(typeof tlRefresh==='function')tlRefresh();   /* v554 */
 }
 function gNameL(id){const k='g.nl.'+id;return ((I18N[LANG]&&I18N[LANG][k])||I18N.en[k]||(I18N.pl&&I18N.pl[k]))?t(k):t('g.n.'+id);}   /* v163: także tekst tylko po polsku */
 function gRenderDetail(){
@@ -22954,7 +23002,8 @@ function ixApply(j){
   IX.data=ok?j:null;renderIx();
   if(typeof fgRenderG==='function')fgRenderG();
   if(typeof zmRender==='function')zmRender();   /* v529: nowe indeksy → „Co się zmieniło” */
-  if(typeof tkG==='function')tkG();   /* v553: pasek notowań GLOBAL — nowe indeksy */   /* v318: nota o S&P 500 w „Strachu i chciwości” zależy od dnia sesji w tym panelu */
+  if(typeof tkG==='function')tkG();   /* v553: pasek notowań GLOBAL — nowe indeksy */
+  if(typeof tlRefresh==='function')tlRefresh();   /* v554 */   /* v318: nota o S&P 500 w „Strachu i chciwości” zależy od dnia sesji w tym panelu */
 }
 /* zapas dla cen ETF na stronie (część etf pliku): seria [dzień, zamknięcie] i ostatnie zamknięcie; dziś nieużywany przez mapę — RAPORT v106 */
 function ixEtfSeries(sym){const E=IX.data&&IX.data.etf;const q=E&&E.q&&typeof E.q==='object'?E.q[String(sym||'').toUpperCase()]:null;return ixRows(q);}
@@ -23134,8 +23183,9 @@ const dzMineT=(a,p)=>p>0?`<p class="dz-mine">${escH(t(a==='pln'?'dz.mine.pln':'d
 function dzA1(j,m){
   const mi=dzMine(),ord=DZ_AS.slice();if(mi)ord.sort((x,y)=>(mi[y]>0)-(mi[x]>0));   /* sort stabilny: najpierw rynki z portfela, reszta w dawnej kolejności */
   const rows=ord.map(a=>{const e=j&&j.a1&&j.a1[a],s=e&&typeof e==='object'&&e[m]&&dzSt(e[m].s)?e[m]:null,k=s?s.s:'N';
-    return `<li class="dz-row dz-${k}"><span class="dz-dot" aria-hidden="true">${DZ_EM[k]}</span><div class="dz-rb"><div class="dz-rh"><b>${escH(t('dz.a.'+a))}</b><span class="dz-st">${escH(t('dz.s.'+k))}</span></div><p>${escH(dzWhy(a,s))}</p>${mi?dzMineT(a,mi[a]):''}</div></li>`;}).join('');
-  return `${mi&&DZ_AS.some(a=>mi[a]>0)?`<p class="dz-q dz-first">${escH(t('dz.mine.first'))}</p>`:''}<ul class="dz-rows">${rows}</ul>`;
+    const spk=typeof dzSpark==='function'?dzSpark(a,e):'';   /* v554: kafel */
+    return `<li class="dz-row dz-tile dz-${k}${spk?'':' dz-nc'}"><div class="dz-rh"><span class="dz-dot" aria-hidden="true">${DZ_EM[k]}</span><b>${escH(t('dz.a.'+a))}</b><span class="dz-st">${escH(t('dz.s.'+k))}</span></div><div class="dz-rb">${typeof dzBig==='function'?dzBig(a,s):''}<p>${escH(typeof dzWhyT==='function'?dzWhyT(a,s):dzWhy(a,s))}</p>${mi?dzMineT(a,mi[a]):''}</div>${spk}</li>`;}).join('');
+  return `${mi&&DZ_AS.some(a=>mi[a]>0)?`<p class="dz-q dz-first">${escH(t('dz.mine.first'))}</p>`:''}<ul class="dz-rows dz-tiles">${rows}</ul>`;
 }
 function dzEvName(k){return dzHas('kal375.e.'+k)?t('kal375.e.'+k):dzHas('kal372.e.'+k)?t('kal372.e.'+k):k;}
 /* wydarzenia z pliku (UTC) wybrane na dziś i jutro w czasie polskim (jak kalendarz GLOBAL); od godziny przed „teraz” */
@@ -24074,6 +24124,59 @@ function tkC(){
   document.addEventListener('visibilitychange',vis);
   setInterval(()=>{if(!document.hidden){tkG();tkC();}},60*1000);})();
 /* v553: koniec paska notowań */
+/* ===================== v554: kafle rynków (wzór: duże zaokrąglone kafle z mini-wykresem) =====================
+   1) Ekran „Dziś” (TRENDY): wiersze „Temperatury rynku” stają się kaflami — ta sama treść (stan, zdanie „dlaczego”, udział w „Moje”) plus duża liczba zmiany
+      i wykresik ostatniego miesiąca. Liczba i wykres pochodzą z TEGO SAMEGO pliku co zdanie (a1[rynek].p i a1[rynek].sp), więc kafel i karta się zgadzają.
+   2) GLOBAL: panel głównych indeksów z mini-wykresem ostatnich 22 notowań (miesiąc — to samo okno co „Dziś”); zmiana liczona z tego samego okna co wykres.
+   Bez procentów „kupujących”, bez wezwań do kupna/sprzedaży. Nowych pobrań nie ma. */
+var TL={t:0};
+function tlSvg(r,dir){
+  const n=r.length,lo=Math.min(...r.map(x=>x[1])),hi=Math.max(...r.map(x=>x[1])),sp=hi-lo||1;
+  const pt=r.map((x,i)=>[(i/(n-1))*100,34-((x[1]-lo)/sp)*30]);
+  const ln=pt.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join('');
+  return `<svg class="tl-ch${dir?' '+dir:''}" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path class="tl-ar" d="${ln}L100 40L0 40Z"/><path class="tl-ln" d="${ln}"/></svg>`;
+}
+/* „Dziś”: duża liczba zmiany z pliku (s.p, okno s.h) — to samo okno, które opisuje zdanie pod spodem; złoty bez koloru (wzrost kursu nie jest ani dobry, ani zły) */
+function dzBig(a,s){
+  if(!s||typeof s.p!=='number'||!isFinite(s.p)||s.h==null)return '';
+  const cls=a==='pln'?'nt':s.p>0?'up':s.p<0?'dn':'zero',pre=a==='pln'?(s.c==='EUR'?'EUR/PLN ':'USD/PLN '):'';
+  return `<p class="dz-big"><span class="tl-d ${cls}"><span class="sr">${escH(t(s.p>0?'tk.up':s.p<0?'tk.dn':'tk.eq'))} </span><i aria-hidden="true">${s.p>0?'▲':s.p<0?'▼':'•'}</i> ${escH(pre)}${dzP(s.p)}</span> <small>${escH(dzPer(s.h,a))}</small></p>`;
+}
+/* „Dziś”: zdanie pod dużą liczbą bez powtórzenia tej liczby („W ostatnim miesiącu: −5,4%. Ostatnio…” → „Ostatnio…”); złoty zostaje w całości (kierunek słowami) */
+function dzWhyT(a,s){
+  const w=dzWhy(a,s);
+  try{if(a!=='pln'&&s&&typeof s.p==='number'&&s.h!=null){const pre=dzCap(dzPer(s.h,a))+': '+dzP(s.p);if(w.indexOf(pre)===0){const r=w.slice(pre.length).replace(/^\s*[.—–]\s*/,'');if(r)return dzCap(r);}}}catch(e){}
+  return w;
+}
+/* „Dziś”: wykresik z a1[rynek].sp (ostatnie notowania serii, z której liczony jest stan); < 8 punktów = bez wykresu */
+function dzSpark(a,e){
+  const sp=e&&typeof e==='object'&&Array.isArray(e.sp)?e.sp.filter(v=>typeof v==='number'&&isFinite(v)&&v>0):[];
+  if(sp.length<8)return '';
+  return `<div class="dz-spw">${tlSvg(sp.map((v,i)=>[i,v]),a==='pln'?'':sp[sp.length-1]>=sp[0]?'up':'dn')}<small class="dz-spl">${escH(t('tl.sp'))}</small></div>`;
+}
+/* d = {n: nazwa, s: symbol, ico: html, r: seria [[dzień, wartość]…], dec: miejsca po przecinku}; big = duży kafel */
+function tlBuild(d,big){
+  const r=d.r||[];
+  let val='',chg='',dir='';
+  if(r.length){const l=r[r.length-1][1],f=r[0][1],p=(l/f-1)*100,tx=nfmt(Math.abs(p),1),sg=nSg(p,tx),cls=sg==='+'?'up':sg==='−'?'dn':'zero';dir=cls==='up'?'up':cls==='dn'?'dn':'';
+    val=nfmt(l,l>=1000?0:d.dec==null?2:d.dec);
+    chg=`<span class="tl-d ${cls}"><span class="sr">${escH(t(cls==='up'?'tk.up':cls==='dn'?'tk.dn':'tk.eq'))} </span><i aria-hidden="true">${cls==='up'?'▲':cls==='dn'?'▼':'•'}</i> ${sg}${tx}% <small>${escH(t('dz.per.21'))}</small></span>`;}
+  return `<div class="tl${big?' tl-big':''}${r.length?'':' tl-nc'}"><div class="tl-h"><span class="tl-ic">${d.ico||''}</span><div class="tl-t"><b>${escH(d.n)}</b><small>${escH(d.s)}</small></div></div>${val?`<div class="tl-v">${val}</div>`:''}${chg}${r.length?tlSvg(r,dir):''}</div>`;
+}
+/* GLOBAL: jeden panel głównych rynków (cztery indeksy i złoto: jeden duży kafel i cztery mniejsze) z tych samych serii co reszta strony */
+function tlGlobal(){
+  const el=typeof $==='function'?$('#g-tl'):null;if(!el)return;
+  try{
+    const L=[],F=c=>typeof flagImg==='function'?flagImg(c,'sm'):'';
+    if(typeof IX==='object'&&IX&&IX.data&&IX.data.ix&&typeof ixRows==='function')for(const [k,c,n,s] of [['GSPC','us','S&P 500','SPX'],['IXIC','us','Nasdaq Composite','IXIC'],['GDAXI','de','DAX','DAX'],['N225','jp','Nikkei 225','N225'],['WIG20','pl','WIG20','WIG20']]){
+      const x=IX.data.ix[k];if(!x)continue;const r=ixRows(x.d).filter(v=>v[1]>0).slice(-22);if(r.length===22)L.push({n,s,ico:F(c),r});}   /* pełny miesiąc (22 notowania = 21 zmian, jak okno „miesiąc” ekranu „Dziś”) albo wcale */
+    if(L.length<3){el.hidden=true;el.innerHTML='';return;}
+    const sig=L.map(x=>x.n+x.r.length+x.r[x.r.length-1][1]).join('|');if(el.getAttribute('data-sig')===sig)return;el.setAttribute('data-sig',sig);
+    el.innerHTML=`<h2 class="tl-h2">${escH(t('tl.g.t'))}</h2><div class="tl-grid" role="group" aria-label="${escH(t('tl.aria'))}">${L.slice(0,5).map((d,i)=>tlBuild(d,i===0)).join('')}</div>`;el.hidden=false;
+  }catch(e){}
+}
+function tlRefresh(){try{clearTimeout(TL.t);TL.t=setTimeout(()=>{try{tlGlobal();}catch(e){}},400);}catch(e){}}
+/* v554: koniec kafli rynków */
 /* v548: „Dziś” jest oknem startowym projektu (GLOBAL i CRYPTO — po kliknięciu zakładki albo z adresu #id karty) */
 setMode(dzStart());
 try{if(DZ.go){DZ.go=false;const go=()=>{const e=$('#dzis');if(e&&e.scrollIntoView)e.scrollIntoView({block:'start'});};if(typeof requestAnimationFrame==='function')requestAnimationFrame(()=>requestAnimationFrame(go));else go();}}catch(e){}   /* v552: odnośnik do „Dziś” — przewinięcie do bloku (pierwszy blok TRENDÓW) */

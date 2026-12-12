@@ -21,6 +21,7 @@ HOR_I, HOR_T = (63, 252), (1, 5, 10)
 HOR_I_CR = (91, 365)
 WIN_I, WIN_T = 5, 1              # okno „co się zmieniło”: sesje (krypto: doby 7 i 1)
 WIN_I_CR = 7
+SP_N = 22                        # v554: punkty wykresiku kafla „Dziś” (21 zmian = okno „miesiąc” stanu inwestora)
 FG_ZONE = {'Extreme Fear': 'EF', 'Fear': 'F', 'Neutral': 'N', 'Greed': 'G', 'Extreme Greed': 'EG'}
 ASSETS = ('swiat', 'krypto', 'zloto', 'pln')
 ORDER = {a: i for i, a in enumerate(ASSETS)}
@@ -461,7 +462,7 @@ def build(world, gold, btc, fg_rows, phase_by_day, fx, kursy, fund_rows, events,
             out['a1'][a] = None; continue
         day[a] = d
         THS[a] = ths = make_ths(S['c'], cr)
-        ent = {'d': d}
+        ent = {'d': d, 'sp': [float('%.6g' % v) for v in S['c'][max(0, i - SP_N + 1):i + 1]]}   # v554: wykresik kafla z tej samej serii co stan
         for mode in ('i', 't'):
             path = level_path(S, mode, cr, ths, make_extra(S, mode, cr, fgp, phase_by_day, fund_rows, a == 'swiat'))
             st[mode][a] = render(path[i]); ent[mode] = st[mode][a]

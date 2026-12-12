@@ -39777,3 +39777,48 @@ test('v553: układ — pasek pierwszy w GLOBAL i CRYPTO (przed nagłówkiem), da
   for (const s of ["if(typeof tkG==='function')tkG();", "if(typeof tkC==='function')tkC();", "try{TK.q=q;}catch(e){}", "if(typeof TK==='object')TK.top=arr.filter(c=>c&&c.rank>0&&c.rank<=12", "if(m==='crypto'&&typeof tkC==='function')tkC();else if(m==='global'&&typeof tkG==='function')tkG();"]) assert.ok(html.includes(s), 'podpięcie: ' + s);
   assert.ok(html.indexOf('/* ===================== v553: pasek notowań') < html.indexOf("/* v548: „Dziś” jest oknem startowym projektu"), 'blok przed startem');
 });
+
+/* ===== v554: kafle rynków ===== */
+test('v554: GLOBAL — kafel: ikona, nazwa, symbol, wartość, zmiana z okna wykresu (strzałka + słowo), bez serii bez wykresu; bez „kupuje”/porad, bez pobrań', () => {
+  const a = html.indexOf('var TL={t:0};'), b = html.indexOf('/* v554: koniec kafli rynków */');
+  assert.ok(a > 0 && b > a, 'wycinek v554');
+  const src = html.slice(a, b);
+  assert.ok(!/kupuj|sprzeda|buy|sell/i.test(src.replace(/\/\*[\s\S]*?\*\//g, '')), 'bez wezwań kup/sprzedaj w kodzie kafli');
+  assert.ok(!/fetch\(|XMLHttpRequest|srvJSON\(/.test(src), 'bez nowych pobrań');
+  const F = new Function('t', 'nfmt', 'nSg', 'escH', 'dzP', 'dzPer', 'dzWhy', 'dzCap', 'IX', 'ixRows', '$', src + '\nreturn {tlBuild, tlSvg, dzBig, dzSpark, dzWhyT};');
+  const nfmt = (v, d) => Number(v).toFixed(d).replace('.', ','), nSg = (v, s) => (v > 0 ? '+' : v < 0 ? '−' : '');
+  const dzP = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(1).replace('.', ',') + '%';
+  const dzCap = x => x ? x.charAt(0).toUpperCase() + x.slice(1) : x;
+  const dzWhy = (a, s) => a === 'pln' ? 'Kurs: ' + dzP(s.p) : dzCap('per' + s.h) + ': ' + dzP(s.p) + '. ostatnio były duże ruchy.';
+  const L = F(k => k, nfmt, nSg, s => String(s), dzP, (h, a) => 'per' + h, dzWhy, dzCap, null, null, null);
+  const r = Array.from({ length: 30 }, (_, i) => ['2026-11-' + String(i + 1).padStart(2, '0'), 100 + i]);
+  const up = L.tlBuild({ n: 'Testowy', s: 'TST', ico: '<i></i>', r }, true);
+  assert.ok(up.includes('tl-big') && up.includes('tl-d up') && up.includes('▲') && up.includes('tl-ch up') && up.includes('tk.up') && up.includes('+29,0%'), up);
+  const none = L.tlBuild({ n: 'Brak', s: 'BRK', r: [] }, false);
+  assert.ok(none.includes('tl-nc') && !none.includes('<svg') && !none.includes('tl-v'), none);
+  // „Dziś”: liczba z pliku i okno z pliku; złoty bez koloru; wykresik od 8 punktów
+  const bg = L.dzBig('swiat', { s: 'Y', k: 'ho', h: 21, p: -5.4 });
+  assert.ok(bg.includes('tl-d dn') && bg.includes('−5,4%') && bg.includes('per21') && bg.includes('tk.dn'), bg);
+  const pl = L.dzBig('pln', { s: 'Y', k: 'mv', h: 'm', p: 4.3, c: 'USD' });
+  assert.ok(pl.includes('tl-d nt') && pl.includes('USD/PLN +4,3%'), pl);
+  assert.equal(L.dzBig('swiat', { s: 'N', k: 'nd' }), '', 'brak danych = brak liczby');
+  assert.equal(L.dzWhyT('swiat', { s: 'Y', k: 'ho', h: 21, p: -5.4 }), 'Ostatnio były duże ruchy.', 'zdanie bez powtórzonej liczby');
+  assert.equal(L.dzWhyT('pln', { s: 'Y', k: 'mv', h: 'm', p: 4.3 }), 'Kurs: +4,3%', 'złoty: zdanie w całości');
+  assert.equal(L.dzSpark('swiat', { sp: [1, 2, 3] }), '', 'za krótka seria = bez wykresu');
+  const sk = L.dzSpark('krypto', { sp: [10, 9, 8, 7, 6, 5, 4, 3, 2] });
+  assert.ok(sk.includes('tl-ch dn') && sk.includes('tl.sp'), sk);
+  assert.ok(!L.dzSpark('pln', { sp: [1, 2, 3, 4, 5, 6, 7, 8] }).includes('tl-ch up'), 'złoty: wykres bez koloru kierunku');
+});
+test('v554: „Dziś” — wiersze temperatury są kaflami (bez osobnego, powtórzonego bloku), panel GLOBAL, telefon jedna kolumna, słownik PL=EN', () => {
+  assert.ok(html.includes('<ul class="dz-rows dz-tiles">'), 'lista temperatury jako siatka kafli');
+  assert.ok(html.includes('<li class="dz-row dz-tile dz-${k}'), 'kafel = dawny wiersz');
+  assert.ok(!html.includes('function tlTiles('), 'bez osobnego bloku kafli powtarzającego wiersze');
+  assert.ok(html.includes('<section class="tl-sec" id="g-tl" hidden></section>'), 'panel w GLOBAL');
+  for (const s of ['function tlGlobal()', 'function tlRefresh()', '.dz-rows.dz-tiles{grid-template-columns:repeat(2,minmax(0,1fr))', '.dz-rows.dz-tiles{grid-template-columns:1fr}']) assert.ok(html.includes(s), s);
+  const m = html.match(/const EXTRA(\d+)=(\{"pl":\{"tl\.aria"[\s\S]*?\});\n/);
+  assert.ok(m, 'słownik kafli');
+  const d = JSON.parse(m[2]);
+  assert.deepEqual(Object.keys(d.pl).sort(), Object.keys(d.en).sort());
+  assert.ok(Object.keys(d).length === 2, 'tylko pl i en');
+});
+/* v554: koniec testów */

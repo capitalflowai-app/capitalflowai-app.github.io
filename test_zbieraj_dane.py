@@ -87433,6 +87433,23 @@ class DzisHistV547(unittest.TestCase):
         nb = D.build(W, G, {'d': [], 'c': []}, None, ph, {}, {}, [], [], now)
         self.assertIsNone(nb['a1']['krypto']); self.assertIsNone(nb['a1']['pln']); self.assertIsNotNone(nb['a1']['swiat'])
 
+    def test_v554_seria_kafla_zgodna_ze_stanem(self):
+        D = self.D; W = _dz547_serie(900, 21, 0.01, start='2023-01-01'); G = _dz547_serie(900, 22, 0.01, start='2023-01-01'); B = _dz547_serie(900, 23, 0.02, start='2023-01-01')
+        last = W['d'][-1]; now = last + 'T12:00:00+00:00'
+        out = D.build(W, G, B, [], {}, {}, {}, [], [], now)
+        n21 = 0
+        for a, S in (('swiat', W), ('zloto', G), ('krypto', B)):
+            sp = out['a1'][a]['sp']; self.assertEqual(len(sp), D.SP_N)
+            self.assertAlmostEqual(sp[-1], S['c'][-1], delta=abs(S['c'][-1]) * 1e-5); self.assertAlmostEqual(sp[0], S['c'][-D.SP_N], delta=abs(S['c'][-D.SP_N]) * 1e-5)
+            for m in ('i', 't'):
+                e = out['a1'][a][m]
+                if e.get('h') == D.SP_N - 1 and isinstance(e.get('p'), (int, float)):
+                    n21 += 1; self.assertAlmostEqual(round((sp[-1] / sp[0] - 1) * 100, 1), e['p'], delta=0.11, msg='liczba kafla = pierwszy→ostatni punkt wykresiku')
+        self.assertGreater(n21, 0, 'co najmniej jeden stan z oknem miesiąca')
+        k = D.build({'d': W['d'][-5:], 'c': W['c'][-5:]}, G, B, [], {}, {}, {}, [], [], now)['a1']['swiat']
+        if k is not None:
+            self.assertLessEqual(len(k['sp']), 5, 'krótka seria = krótszy wykresik (strona rysuje od 8 punktów)')
+
     def test_zbieracz_plik_z_save_i_blad(self):
         S = {'cal': [], 'px': {}}; d0 = datetime.date(2016, 11, 30); days = []
         while len(days) < 700:
