@@ -12128,7 +12128,7 @@ test('v157: strona — pasek nad kartami z przełącznikiem (GLOBAL i CRYPTO), k
     'background:color-mix(in srgb,var(--panel) 70%,transparent)', '.wk-tip[hidden]{display:none}', '@container wkt (max-width:300px)'])
     assert.ok(css.includes(s), 'styl: ' + s);
   const j0 = html.indexOf('/* ===================== v157: WIDOK „WYKRESY”'), j1 = html.indexOf("/* v548: „Dziś” jest oknem startowym projektu (GLOBAL i CRYPTO — po kliknięciu zakładki albo z adresu #id karty) */\nsetMode(dzStart());");
-  assert.ok(j0 > html.indexOf('/* ===================== v131: FED') && j1 > j0 && j1 - html.indexOf('})();   /* v157: koniec widoku „Wykresy” */') < 60, 'blok po wszystkich modułach danych, tuż przed startem GLOBAL');
+  assert.ok(j0 > html.indexOf('/* ===================== v131: FED') && j1 > j0 && (html.indexOf('/* ===================== v553: pasek notowań') > 0 ? html.indexOf('/* ===================== v553: pasek notowań') : j1) - html.indexOf('})();   /* v157: koniec widoku „Wykresy” */') < 60, 'blok po wszystkich modułach danych, tuż przed startem GLOBAL');
   assert.ok(html.includes("  t10Rehome(was);try{wkPing('wk-t10');}catch(e){}}   /* v157: kafel „Top 10” widoku Wykresy */\nfunction t10Load(){"), 'plik top 10 (bez karty) odświeża swój kafel');
   assert.ok(!/fetch\(|https?:\/\//.test(v157.KIT + v157.UI), 'bez pobrań i adresów (dane tylko z obiektów stanu strony)');
   assert.ok(!/setTimeout|setInterval/.test(v157.KIT + v157.UI), 'bez własnych zegarów');
@@ -38448,7 +38448,7 @@ test('v528: Krótki przegląd dnia — progi z liczby pokazanej, wiek i status, 
   assert.ok(!/(kup(uj|ić)|sprzedaj|sprzedać|prognoz|przewid|buy\b|sell\b|forecast|predict|recommend)/i.test(txt), 'bez porad i prognoz');
   assert.ok(!/(sosovalue|coingecko|coinmarketcap|finnhub|twelve|fred|massive|binance|deribit|http)/i.test(txt), 'zero nazw dostawców');
   // układ: panel pod kaflami (przed mapą), przeliczenie po kaflach / ETF / strachu i chciwości
-  assert.ok(html.includes('<section class="kpis gkpis" id="g-kpis"></section>\n    <section class="panel pd" id="g-pd" data-i18n-aria="pd.t" hidden></section>'), 'panel zaraz pod kaflami');
+  assert.ok(html.includes('<section class="kpis gkpis" id="g-kpis"></section></details><!-- v553: dawny rząd kafli (daty, uwagi, okres) — pod paskiem notowań, zwinięty -->\n    <section class="panel pd" id="g-pd" data-i18n-aria="pd.t" hidden></section>'), 'panel zaraz pod kaflami');
   assert.ok(html.indexOf('id="g-pd"') < html.indexOf('id="gmap"'), 'przed mapą');
   assert.equal((html.match(/if\(typeof pdRender==='function'\)pdRender\(\);/g) || []).length, 3, 'kafle, ETF, strach i chciwość');
   const css = html.slice(html.indexOf('#g-pd{padding'), html.indexOf('#g-pd .pd-n,#g-pd .pd-ft') + 300);
@@ -39649,4 +39649,131 @@ test('v552: Dziś w TRENDACH — zdanie „Zobacz rynki świata →” prowadzi 
   assert.equal(en.D['dz.all'], 'See the world markets →'); assert.equal(en.D['dz.all.sub'], 'Back to GLOBAL: indexes, currencies, rates and commodities.');
   assert.ok(!/TRENDY|CRYPTO|TRENDS/.test(pl.D['dz.all'] + pl.D['dz.all.sub'] + en.D['dz.all'] + en.D['dz.all.sub']), 'w TRENDACH bez odsyłania do TRENDÓW');
   assert.ok(html.includes('<a class="dz-all" href="#global" data-dz-go="global">'), 'odnośnik jak dotąd');
+});
+
+/* ===== v553: pasek notowań (przewijany w kółko) na górze GLOBAL i CRYPTO ===== */
+function tkLoad(L, env) {
+  env = env || {};
+  const a = html.indexOf('var TK={top:null'), b = html.indexOf('/* v553: koniec paska notowań */', a);
+  assert.ok(a > 0 && b > a, 'wycinek v553');
+  const D = Object.assign({}, ...[...html.matchAll(/^const EXTRA(\d+)=(\{.*\});$/gm)].map(r => { try { return JSON.parse(r[2])[L] || {}; } catch (x) { return {}; } }));
+  const base = { 'u.pp': 'pkt proc.', 'kpi.mcap': 'Rynek krypto', 'kpi.dom': 'Dominacja BTC', 'g.k.us10': 'Rentowność 10L USA', 'g.k.de10': 'Rentowność 10L Niemcy', 'w321.k.gold': 'Złoto', 'w321.k.brent': 'Ropa Brent', 'g.k.dxy': 'Dolar vs 6 walut (replika DXY)', 'u.tril': 'bln USD' };
+  const t = (k, v) => { let s = D[k]; if (s === undefined) s = base[k]; if (s === undefined) s = '[' + k + ']'; for (const x in (v || {})) s = s.split('{' + x + '}').join(v[x]); return s; };
+  const escH = s => String(s == null ? '' : s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+  const loc = { pl: 'pl-PL', en: 'en-US' }, nfmt = (v, d = 0) => (v == null || !isFinite(v)) ? '—' : new Intl.NumberFormat(loc[L], { minimumFractionDigits: d, maximumFractionDigits: d }).format(v);
+  const nSg = (v, s) => /[1-9]/.test(String(s)) ? (v > 0 ? '+' : v < 0 ? '−' : '') : '';
+  const ix0 = html.indexOf('function ixRows('), ix1 = html.indexOf('function ixTone(');
+  const ixSrc = 'const ixNum=v=>typeof v==="number"&&isFinite(v)&&v>0;' + html.slice(ix0, ix1) + html.slice(html.indexOf('const IX_META='), html.indexOf('const IX_MAX_AGE='));
+  const els = {};
+  const mkEl = id => { if (els[id]) return els[id]; const subs = {}; const sub = k => (subs[k] = subs[k] || { className: '', innerHTML: '', style: {}, offsetWidth: 3000, setAttribute() {} });
+    return (els[id] = { id, hidden: true, innerHTML: '', cls: new Set(), classList: { toggle(c, on) { on ? els[id].cls.add(c) : els[id].cls.delete(c); } }, querySelector: sel => sub(sel), querySelectorAll: sel => [sub(sel + '#0'), sub(sel + '#1')] }); };
+  const $ = s => mkEl(s.slice(1));
+  const E = Object.assign({ IX: { data: null }, GLIVE: { fx: null, ust: null, buba: null }, gDxy: () => null, suKpi: () => ({ v: null }), gDaily: () => null, suFmt: v => nfmt(v, 2),
+    flagImg: (c) => '<i class="f-' + c + '"></i>', icoWrap: h => h ? '<span class="icos">' + h + '</span>' : '', glyphImg: g => '<i class="g-' + g + '"></i>', coinImg: s => '<i class="c-' + s + '"></i>',
+    LIVE: { C: null, at: '', src: '' }, isLive: () => false, KC: { data: null }, kcItems: () => [], CMC: { data: null }, kpiCmc: () => null, engDate: s => String(s), gAgeNote: () => '', st: { anim: true } }, env);
+  const F = new Function('t', 'LANG', 'LOCALE', 'escH', 'nfmt', 'nSg', '$', 'document', ...Object.keys(E), ixSrc + '\n' + html.slice(a, b) + '\nreturn {TK,tkItem,tkPaint,tkGlobalItems,tkG,tkCryptoItems,tkC,TK_STABLE,TK_FRESH};')(t, L, loc, escH, nfmt, nSg, $, undefined, ...Object.keys(E).map(k => E[k]));
+  return Object.assign(F, { D, els, t });
+}
+const tkTxt = h => h.replace(/<span class="sr">[^<]*<\/span>/g, m => m.replace(/<[^>]+>/g, '[$&]').replace(/\[|\]/g, '')).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+
+test('v553: pozycja paska — ikona, nazwa, ticker, cena, zmiana ze strzałką i słowem (kolor nie jest jedyną informacją); zero = „•”; brak zmiany = „—”; punkty procentowe', () => {
+  const pl = tkLoad('pl');
+  const up = pl.tkItem({ ico: '<i></i>', name: 'S&P 500', sym: 'SPX', val: '7 051,77', d: 0.04, tip: 'x' });
+  assert.ok(up.includes('class="tk-d up"') && up.includes('<span class="sr">wzrost </span>') && up.includes('▲') && up.includes('+0,04%') && up.includes('<b class="tk-s">SPX</b>') && up.includes('title="x"'));
+  const dn = pl.tkItem({ name: 'DAX', sym: 'DAX', val: '25 151,44', d: -0.964 });
+  assert.ok(dn.includes('class="tk-d dn"') && dn.includes('▼') && dn.includes('−0,96%') && dn.includes('spadek') && !dn.includes('tk-s'), 'ticker równy nazwie nie jest powtarzany');
+  const z = pl.tkItem({ name: 'Złoto', sym: 'XAU', val: '3 791,40', un: 'USD', d: 0.004 });
+  assert.ok(z.includes('class="tk-d zero"') && z.includes('•') && z.includes('bez zmian') && z.includes('0,00%') && !z.includes('+0,00') && z.includes('<small>USD</small>'), 'zaokrąglone do zera: bez znaku, żółte');
+  assert.ok(pl.tkItem({ name: 'x', val: '1', d: null }).includes('class="tk-d na">—</span>') && !pl.tkItem({ name: 'x', val: '1', d: NaN }).includes('NaN'));
+  const pp = pl.tkItem({ name: 'Rentowność 10L USA', sym: 'US10Y', val: '4,93%', d: 0.01, pp: 1 });
+  assert.ok(pp.includes('+0,01 pkt proc.') && !pp.includes('0,01%'));
+  const en = tkLoad('en').tkItem({ name: 'Gold', sym: 'XAU', val: '1', d: -1.5 });
+  assert.ok(en.includes('down') && en.includes('−1.50%'));
+  assert.ok(pl.tkItem({ name: '<b>x</b>', val: '1', d: 1 }).includes('&lt;b&gt;x&lt;/b&gt;'), 'nazwa zabezpieczona');
+});
+
+test('v553: pasek GLOBAL — pozycje tylko z posiadanych danych, w ustalonej kolejności, brakujących nie ma; Europa to fundusz; etykieta: ostatnia sesja, nigdy „na żywo”', () => {
+  const ix = (cc, rows) => ({ cc, d: rows });
+  const IXD = { ix: { GSPC: ix('us', [['2026-12-09', 7000], ['2026-12-10', 6800]]), IXIC: ix('us', [['2026-12-09', 20000], ['2026-12-10', 20100]]), DJI: { bad: 'pusto' },
+    GDAXI: ix('de', [['2026-12-09', 25000], ['2026-12-10', 25151.44]]), N225: ix('jp', [['2026-12-10', 58000], ['2026-12-11', 58045.4]]), WIG20: ix('pl', [['2026-12-09', 3000], ['2026-12-10', 3030]]) } };
+  const env = { IX: { data: IXD }, gDxy: () => [104.89, 0.25], GLIVE: { fx: { now: { date: '2026-12-10' } }, ust: [['2026-12-09', 4.92], ['2026-12-10', 4.93]], buba: null },
+    suKpi: id => id === 'gold' ? { v: 3791.4, d: 0.11, fresh: '2026-12-09', unit: 'USD za uncję' } : { v: null },
+    gDaily: s => s ? { v: s[s.length - 1][1], d: s[s.length - 1][1] - s[s.length - 2][1], date: s[s.length - 1][0] } : null };
+  const g = tkLoad('pl', env); g.TK.q = { VGK: { c: 84.17, dp: -3.175, t: 1796936400 } };
+  const r = g.tkGlobalItems(), names = r.items.map(x => x.name);
+  assert.deepEqual(names, ['S&P 500', 'Nasdaq Composite', 'DAX', 'Europa (fundusz)', 'Nikkei 225', 'WIG20', 'Dolar vs koszyk', 'Złoto', 'Rentowność 10L USA'], 'kolejność; Dow (brak serii), Brent (brak ceny), Niemcy (brak serii), FTSE/HSI/SSEC (brak) pominięte');
+  assert.equal(r.newest, '2026-12-11');
+  const sp = r.items[0]; assert.equal(sp.sym, 'SPX'); assert.ok(Math.abs(sp.d - (6800 / 7000 - 1) * 100) < 1e-9 && sp.val === '6800,00');
+  const eu = r.items[3]; assert.equal(eu.sym, 'VGK'); assert.ok(eu.d === -3.175 && eu.val.startsWith('84,17'));
+  assert.equal(r.items.find(x => x.sym === 'US10Y').pp, 1);
+  g.tkG(); const el = g.els['tk-g']; assert.equal(el.hidden, false, 'pasek pokazany');
+  // za mało pozycji = pasek ukryty (nic wymyślonego)
+  const few = tkLoad('pl', { IX: { data: { ix: { GSPC: ix('us', [['2026-12-09', 7000], ['2026-12-10', 6800]]) } } } }); few.tkG(); assert.equal(few.els['tk-g'].hidden, true);
+  assert.ok(g.els['tk-g'].querySelector('.tk-lab').innerHTML.includes('Notowania · sesje do') && g.els['tk-g'].querySelector('.tk-lab').className === 'tk-lab', 'etykieta GLOBAL: sesja, bez „na żywo”');
+  assert.ok(html.includes("t('tk.sess',{d:tkDay(g.newest)})") && html.includes("t('tk.sess.s',{d:tkDay(g.newest)})") && !/tkPaint\('tk-g',[^)]*true\)/.test(html), 'GLOBAL: etykieta sesji, live = false');
+});
+
+test('v553: pasek CRYPTO — monety z top 10 bez stablecoinów (cena i 24 h z tego samego zapytania co scena), zapas: zamknięcia doby; rynek i dominacja BTC; „na żywo” tylko < 15 min', () => {
+  const C = { BTC: { name: 'Bitcoin', mcap: 9e11, pct: { '24H': -2.81 } }, ETH: { name: 'Ethereum', mcap: 1.8e11, pct: { '24H': -0.83 } }, USDT: { name: 'Tether', mcap: 1.7e11, pct: { '24H': 0.01 } },
+    XRP: { name: 'XRP', mcap: 4.9e10, pct: { '24H': -2.9 } }, BNB: { name: 'BNB', mcap: 5.8e10, pct: { '24H': -0.5 } }, SOL: { name: 'Solana', mcap: 3.4e10, pct: { '24H': -4.3 } },
+    USDC: { name: 'USDC', mcap: 7e10, pct: { '24H': 0 } }, TRX: { name: 'TRON', mcap: 2.5e10, pct: { '24H': -0.6 } }, DOGE: { name: 'Dogecoin', mcap: 7e9, pct: { '24H': -1.9 } }, ADA: { name: 'Cardano', mcap: 4.5e9, pct: { '24H': -3 } }, ZZZ: { name: 'Mała', mcap: 1e6, pct: { '24H': 1 } } };
+  const PX = { BTC: 94000, ETH: 3200, USDT: 1, XRP: 2.1, BNB: 640, SOL: 150, USDC: 1, TRX: 0.27, DOGE: 0.047, ADA: 0.12, ZZZ: 1 };
+  const TOPL = Object.keys(C).sort((a, b) => C[b].mcap - C[a].mcap).map(s => ({ s, n: C[s].name, px: PX[s], p: C[s].pct['24H'] }));   /* jak z odpowiedzi źródła: wg rangi, razem ze stablecoinami i monetą spoza 10 */
+  const nowIso = () => new Date(Date.now() - 5 * 60e3).toISOString(), oldIso = () => new Date(Date.now() - 40 * 60e3).toISOString();
+  const CMCD = { total_mcap: 1.71e12, mcap_chg24_pct: -2.05, btc_dom: 55.1, btc_dom_y: 55.4, asof: '2026-12-11T10:00:00Z', at: '2026-12-11T10:00:00Z' };
+  const kpiCmc = M => ({ mcap: { val: 1.71, unit: 'u.tril', dec: 2, d: -2.05, at: M.at }, dom: { val: 55.1, unit: '%', dec: 1, d: -0.3, at: M.at } });
+  const mk = (at, extra) => tkLoad('pl', Object.assign({ LIVE: { C, at, src: 'live' }, isLive: () => true, CMC: { data: CMCD }, kpiCmc }, extra || {}));
+  let c = mk(nowIso()); c.TK.top = TOPL; let r = c.tkCryptoItems();
+  assert.deepEqual(r.items.slice(0, 8).map(x => x.sym), ['BTC', 'ETH', 'BNB', 'XRP', 'SOL', 'TRX', 'DOGE', 'ADA'], 'wg kapitalizacji, bez USDT i USDC, bez monety spoza top 10');
+  assert.ok(!r.items.some(x => /USDT|USDC|ZZZ/.test(x.sym || '')) && r.mode === 'live');
+  assert.deepEqual(r.items.slice(8).map(x => x.name), ['Rynek krypto', 'Dominacja BTC'], 'rynek razem i dominacja na końcu');
+  assert.equal(r.items[0].name, 'Bitcoin'); assert.equal(r.items[0].val.replace(/\s/g, ' '), '94 000'); assert.equal(r.items[7].val, '0,1200'); assert.equal(r.items[0].d, -2.81);
+  assert.equal(r.items[9].pp, 1);
+  c.tkC(); assert.equal(c.els['tk-c'].hidden, false);
+  // etykieta: świeże < 15 min = „Na żywo”, starsze = „stan z”
+  const labOf = (at) => { const m = mk(at); m.TK.top = TOPL; m.tkC(); const l = m.els['tk-c'].querySelector('.tk-lab'); return [l.className, l.innerHTML]; };
+  let L1 = labOf(nowIso()); assert.equal(L1[0], 'tk-lab on'); assert.ok(/Na żywo · \d{1,2}:\d{2}/.test(L1[1]) && L1[1].includes('class="tk-ls"'), L1[1]);
+  L1 = labOf(oldIso()); assert.equal(L1[0], 'tk-lab'); assert.ok(/Notowania · stan z \d{1,2}:\d{2}/.test(L1[1]) && !L1[1].includes('Na żywo'), L1[1]);
+  // brak ceny którejś monety = pominięta (nie 0)
+  c = mk(nowIso()); c.TK.top = TOPL.map(x => x.s === 'SOL' ? Object.assign({}, x, { px: null }) : x); assert.ok(!c.tkCryptoItems().items.some(x => x.sym === 'SOL'));
+  // za mało cen = zapas z zamknięć doby
+  const KCI = ['BTC', 'ETH', 'XRP', 'BNB', 'SOL', 'DOGE', 'ADA', 'TRX', 'LINK', 'AVAX'].map((s, i) => ({ sym: s, close: 100 + i, date: '2026-12-10', d1: { p: i - 5, t: '2026-12-09' } }));
+  c = tkLoad('pl', { LIVE: { C, at: nowIso(), src: 'srv' }, isLive: () => true, KC: { data: {} }, kcItems: () => KCI, CMC: { data: CMCD }, kpiCmc });
+  r = c.tkCryptoItems(); assert.equal(r.mode, 'close'); assert.equal(r.stamp, '2026-12-10'); assert.deepEqual(r.items.slice(0, 8).map(x => x.sym), ['BTC', 'ETH', 'XRP', 'BNB', 'SOL', 'DOGE', 'ADA', 'TRX'], 'LINK i AVAX poza paskiem');
+  // nic nie ma = pusto
+  c = tkLoad('pl', {}); assert.deepEqual(c.tkCryptoItems().items, []); c.tkC(); assert.equal(c.els['tk-c'].hidden, true);
+  assert.equal(tkLoad('pl').TK_FRESH, 15 * 60 * 1000);
+  const src = html.slice(html.indexOf("function tkC(){"), html.indexOf('/* pauza: dotknięcie'));
+  assert.ok(src.includes("age>=-60000&&age<TK_FRESH") && src.includes("t('tk.live',{t:tkHm(ms)})") && src.includes("t('tk.state',{t:tkHm(ms)})") && src.includes("t('tk.close',{d:tkDay(c.stamp)})"), 'etykiety: na żywo / stan z / zamknięcie doby');
+});
+
+test('v553: pasek — brak nowych pobrań, jedna taśma w kółko w CSS (podwojona, druga aria-hidden), pauza (hover/focus/dotyk/karta ukryta), prefers-reduced-motion bez ruchu z przewijaniem palcem w pasku, bez nazw dostawców', () => {
+  const a = html.indexOf('/* ===================== v553: pasek notowań'), b = html.indexOf('/* v553: koniec paska notowań */'), blk = html.slice(a, b);
+  assert.ok(a > 0 && b > a);
+  assert.ok(!/fetch\(|srvJSON\(|XMLHttpRequest/.test(blk), 'blok niczego nie pobiera');
+  assert.equal((blk.match(/setInterval\(/g) || []).length, 1, 'jedyny zegar: przeliczenie etykiety co minutę (ruch to CSS)'); assert.ok(blk.includes('},60*1000)'));
+  assert.ok(blk.includes('<ul class="tk-ul"></ul><ul class="tk-ul" aria-hidden="true"></ul>'), 'podwojona taśma, duplikat aria-hidden');
+  const css = html.slice(html.indexOf('/* v553: pasek notowań (przewijany'), html.indexOf('/* v551: czas odrabiania spadków */'));
+  for (const s of ['.tk-tr{display:flex;width:max-content;animation:tk-s 90s linear infinite;will-change:transform}', '@keyframes tk-s{from{transform:translateX(0)}to{transform:translateX(-50%)}}',
+    '.tk:hover .tk-tr,.tk:focus-within .tk-tr,.tk.tk-p .tk-tr,.tk.tk-h .tk-tr{animation-play-state:paused}', '@media (prefers-reduced-motion:reduce){', '.tk-tr{animation:none!important;transform:none!important}',
+    '.tk-vp{overflow-x:auto;overscroll-behavior-x:contain;', '.tk-ul[aria-hidden]{display:none}', 'font-variant-numeric:tabular-nums', '.tk.tk-static .tk-tr{animation:none;transform:none}', '@media (max-width:620px){'])
+    assert.ok(css.includes(s), 'CSS: ' + s);
+  assert.ok(blk.includes("document.addEventListener('visibilitychange'") && blk.includes("classList.toggle('tk-h',!!document.hidden)") && blk.includes("document.addEventListener('pointerdown'"), 'karta ukryta i dotyk');
+  const pl = tkLoad('pl'), en = tkLoad('en'), kp = Object.keys(pl.D).filter(k => /^tk\./.test(k)).sort(), ke = Object.keys(en.D).filter(k => /^tk\./.test(k)).sort();
+  assert.deepEqual(kp, ke, 'te same klucze PL i EN'); assert.ok(kp.length >= 12);
+  const txt = kp.map(k => pl.D[k] + ' ' + en.D[k]).join(' ');
+  assert.ok(!/(binance|coingecko|coinbase|coinpaprika|yahoo|finnhub|eodhd|fmp|defillama|fred|ecb|stooq|massive|twelve|coinmarketcap)/i.test(txt), 'bez nazw dostawców');
+  for (const k of kp) assert.ok(pl.D[k] && en.D[k], 'niepusty: ' + k);
+});
+
+test('v553: układ — pasek pierwszy w GLOBAL i CRYPTO (przed nagłówkiem), dawny rząd kafli w zwijanym „Szczegóły notowań i daty” (nic nie usunięte), podpięcia po odświeżeniu danych', () => {
+  const g = html.slice(html.indexOf('id="global" role="tabpanel"'), html.indexOf('id="g-pd"')), c = html.slice(html.indexOf('<main class="center" id="crypto"'), html.indexOf('<section class="panel map-panel">', html.indexOf('<main class="center" id="crypto"')));
+  for (const [n, s, strip, id] of [['GLOBAL', g, 'tk-g', 'g-kpis'], ['CRYPTO', c, 'tk-c', 'kpis']]) {
+    assert.ok(s.indexOf('id="' + strip + '"') > 0 && s.indexOf('id="' + strip + '"') < s.indexOf('<div class="head-row">'), n + ': pasek przed nagłówkiem');
+    assert.ok(s.includes('<div class="tk" id="' + strip + '" role="region" data-i18n-aria="tk.aria" hidden></div>'), n + ': znacznik paska');
+    const d = s.indexOf('<details class="tk-more"'); assert.ok(d > s.indexOf('<div class="head-row">') && s.includes('<summary data-i18n="tk.more"></summary>'), n + ': zwijane szczegóły po nagłówku (okres wciąż dostępny)');
+    assert.ok(s.includes('id="' + id + '"></section></details>') && !/<details class="tk-more"[^>]* open/.test(s), n + ': kafle w zwiniętym bloku');
+  }
+  for (const s of ["if(typeof tkG==='function')tkG();", "if(typeof tkC==='function')tkC();", "try{TK.q=q;}catch(e){}", "if(typeof TK==='object')TK.top=arr.filter(c=>c&&c.rank>0&&c.rank<=12", "if(m==='crypto'&&typeof tkC==='function')tkC();else if(m==='global'&&typeof tkG==='function')tkG();"]) assert.ok(html.includes(s), 'podpięcie: ' + s);
+  assert.ok(html.indexOf('/* ===================== v553: pasek notowań') < html.indexOf("/* v548: „Dziś” jest oknem startowym projektu"), 'blok przed startem');
 });

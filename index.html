@@ -756,6 +756,55 @@ td .cell .logo-img{width:34px;height:34px}
 .trd-col>#trendy{padding-top:10px;border-top:1px solid var(--line-2)}
 @media (max-width:1240px){.trd-col{grid-column:2}}
 @media (max-width:760px){.trd-col{grid-column:1;grid-row:3}.trd-col>.global{padding:14px}}
+/* v553: pasek notowań (przewijany w kółko) na górze GLOBAL i CRYPTO; kafle dawnego rzędu — w zwijanym „Szczegóły notowań i daty” */
+.tk{display:flex;align-items:center;gap:10px;min-height:42px;max-width:100%;min-width:0;border:1px solid var(--line-2);border-radius:12px;background:var(--panel);overflow:hidden;padding-left:12px}
+.tk[hidden]{display:none}
+.tk-lab{flex:none;display:inline-flex;align-items:center;gap:7px;max-width:44%;font-size:12px;font-weight:600;color:var(--mut);white-space:nowrap;overflow:hidden}
+.tk-lab span{overflow:hidden;text-overflow:ellipsis}
+.tk-ls{display:none}
+.tk-lab i{flex:none;width:7px;height:7px;border-radius:50%;background:var(--dim)}
+.tk-lab.on{color:var(--gr-tx)}.tk-lab.on i{background:var(--gr);box-shadow:0 0 0 3px rgba(var(--gr-rgb),.18)}
+.tk-vp{flex:1 1 auto;min-width:0;overflow:hidden;position:relative;border-radius:0 12px 12px 0;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 18px,#000 calc(100% - 18px),transparent 100%);mask-image:linear-gradient(90deg,transparent 0,#000 18px,#000 calc(100% - 18px),transparent 100%)}
+.tk-vp:focus-visible{outline:2px solid var(--bl);outline-offset:-2px}
+.tk-tr{display:flex;width:max-content;animation:tk-s 90s linear infinite;will-change:transform}
+.tk-ul{display:flex;flex:none;list-style:none;margin:0;padding:0 26px 0 0;gap:26px}
+.tk-i{display:inline-flex;align-items:center;gap:7px;white-space:nowrap;font-size:13.5px;line-height:1;padding:11px 0}
+.tk-ic .icos{margin-right:0}
+.tk-n{font-weight:600;color:var(--tx)}
+.tk-s{font-size:11px;font-weight:700;letter-spacing:.03em;color:var(--mut)}
+.tk-v{font-weight:600;font-variant-numeric:tabular-nums;color:var(--tx)}
+.tk-v small{font-size:10.5px;font-weight:500;color:var(--mut);margin-left:3px}
+.tk-d{font-size:13px;font-weight:700;font-variant-numeric:tabular-nums}
+.tk-d i{font-style:normal;font-size:10px;margin-right:1px}
+.tk-d.up{color:var(--gr-tx)}.tk-d.dn{color:var(--rd-tx)}.tk-d.zero{color:var(--yl-tx)}.tk-d.na{color:var(--dim);font-weight:500}
+.tk .sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+@keyframes tk-s{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+.tk:hover .tk-tr,.tk:focus-within .tk-tr,.tk.tk-p .tk-tr,.tk.tk-h .tk-tr{animation-play-state:paused}
+.tk.tk-static .tk-tr{animation:none;transform:none}
+.tk.tk-static .tk-vp{overflow-x:auto;overscroll-behavior-x:contain;touch-action:pan-x pan-y;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.tk.tk-static .tk-vp::-webkit-scrollbar{display:none}
+.tk.tk-static .tk-ul[aria-hidden]{display:none}
+@media (prefers-reduced-motion:reduce){
+  .tk-tr{animation:none!important;transform:none!important}
+  .tk-vp{overflow-x:auto;overscroll-behavior-x:contain;touch-action:pan-x pan-y;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .tk-vp::-webkit-scrollbar{display:none}
+  .tk-ul[aria-hidden]{display:none}
+}
+.tk-more{margin:0}
+.tk-more>summary{cursor:pointer;list-style:none;display:inline-flex;align-items:center;gap:6px;color:var(--mut);font-size:13px;font-weight:600;padding:6px 2px;border-radius:8px}
+.tk-more>summary::-webkit-details-marker{display:none}
+.tk-more>summary::before{content:"▸";font-size:11px;transition:transform .15s}
+.tk-more[open]>summary::before{transform:rotate(90deg)}
+.tk-more>summary:hover{color:var(--tx)}
+.tk-more>summary:focus-visible{outline:2px solid var(--bl);outline-offset:2px}
+.tk-more[open]>summary{margin-bottom:8px}
+@media (max-width:620px){
+  .tk{min-height:38px;gap:8px;padding-left:10px;border-radius:10px}
+  .tk-lab{font-size:11px;max-width:42%}
+  .tk-lf{display:none}.tk-ls{display:inline}
+  .tk-i{font-size:13px;padding:9px 0;gap:6px}
+  .tk-ul{gap:20px;padding-right:20px}
+}
 /* v551: czas odrabiania spadków */
 .dz-rl{list-style:none;margin:0 0 6px;padding:0;display:grid;gap:8px}
 .dz-rl li{font-size:15px;line-height:1.5;overflow-wrap:anywhere}
@@ -3065,6 +3114,7 @@ window.addEventListener('load',function(){setTimeout(function(){tr(function(){S.
   </header>
 
   <main class="center" id="crypto" role="tabpanel" aria-labelledby="tab-crypto">
+    <div class="tk" id="tk-c" role="region" data-i18n-aria="tk.aria" hidden></div>
     <div class="head-row">
       <div>
         <h1 data-i18n="h1"></h1>
@@ -3078,7 +3128,7 @@ window.addEventListener('load',function(){setTimeout(function(){tr(function(){S.
       </div>
     </div>
 
-    <section class="kpis" id="kpis"></section>
+    <details class="tk-more" id="c-tk-more"><summary data-i18n="tk.more"></summary><section class="kpis" id="kpis"></section></details><!-- v553: dawny rząd kafli — pod paskiem notowań, zwinięty -->
 
     <section class="panel map-panel">
       <div id="stage-wrap">
@@ -3188,6 +3238,7 @@ window.addEventListener('load',function(){setTimeout(function(){tr(function(){S.
 
   <aside class="rail" id="g-rail" hidden></aside><!-- v350: prawa kolumna GLOBAL (jak #rail CRYPTO): „Strach i chciwość GLOBAL” i pod nim „Pokrycie danych GLOBAL” -->
   <section class="global" id="global" role="tabpanel" aria-labelledby="tab-global" hidden>
+    <div class="tk" id="tk-g" role="region" data-i18n-aria="tk.aria" hidden></div>
     <div class="head-row">
       <div>
         <h1 data-i18n="g.h1"></h1>
@@ -3201,7 +3252,7 @@ window.addEventListener('load',function(){setTimeout(function(){tr(function(){S.
         <button data-v="1R" aria-pressed="false" data-i18n="g.p.1R"></button>
       </div>
     </div>
-    <section class="kpis gkpis" id="g-kpis"></section>
+    <details class="tk-more" id="g-tk-more"><summary data-i18n="tk.more"></summary><section class="kpis gkpis" id="g-kpis"></section></details><!-- v553: dawny rząd kafli (daty, uwagi, okres) — pod paskiem notowań, zwinięty -->
     <section class="panel pd" id="g-pd" data-i18n-aria="pd.t" hidden></section><!-- v528: Krótki przegląd dnia — zdania z reguł na liczbach strony --><section class="panel pd ci" id="g-ci" data-i18n-aria="ci.t" hidden></section><!-- v540: Capital Intelligence — zbiorcza karta z wyników modułów -->
     <section class="panel map-panel">
       <div class="gstage">
@@ -4285,6 +4336,8 @@ const EXTRA342={"pl":{"tab.dzis":"Dziś","dz.h1":"Dziś","dz.lead":"Co dzieje si
 for(const l in EXTRA342)if(I18N[l])Object.assign(I18N[l],EXTRA342[l]);
 const EXTRA343={"pl":{"mj.t":"Moje","mj.sub":"Wpisz, co masz — policzymy proste fakty o Twoim portfelu.","mj.empty":"Dodaj pozycje, które masz (np. fundusz akcji świata, złoto, bitcoin, gotówkę) i wpisz przybliżony udział w %.","mj.add":"Dodaj","mj.add.pick":"Wybierz pozycję…","mj.add.aria":"Pozycja do dodania","mj.del":"Usuń: {n}","mj.pct.aria":"Udział w procentach: {n}","mj.clear":"Wyczyść","mj.priv":"Dane zostają tylko w tej przeglądarce.","mj.disc":"To obliczenia na podstawie tego, co wpisałeś — nie porada inwestycyjna.","mj.nostore":"Pamięć przeglądarki jest zablokowana — wpisane pozycje nie zostaną zapamiętane po zamknięciu strony.","mj.zero":"Wpisz udział (%) przy co najmniej jednej pozycji, żeby zobaczyć obliczenia.","mj.sum":"Wpisano razem: {s}%. Udziały poniżej liczymy względem tej sumy.","mj.sum.over":"Suma jest większa niż 100%.","mj.i.swiat":"Akcje świata (fundusze)","mj.i.usa":"Akcje USA","mj.i.europa":"Akcje Europy","mj.i.japonia":"Akcje Japonii","mj.i.em":"Akcje rynków wschodzących","mj.i.chiny":"Akcje Chin","mj.i.zloto":"Złoto","mj.i.obl":"Obligacje USA (szeroki rynek)","mj.i.oblpl":"Obligacje w złotych","mj.i.btc":"Bitcoin (BTC)","mj.i.eth":"Ethereum (ETH)","mj.i.krypto":"Krypto ogólnie","mj.i.plnc":"Gotówka w złotych (PLN)","mj.i.usdc":"Gotówka w dolarach (USD)","mj.i.eurc":"Gotówka w euro (EUR)","mj.c.PLN":"Złoty (PLN)","mj.c.USD":"Dolar (USD)","mj.c.EUR":"Euro (EUR)","mj.c.X":"Inne waluty","mj.f.cur":"Waluty","mj.f.cur.note":"To przybliżenie: złoto i krypto liczymy jako dolary, fundusze akcji — według walut ich rynków.","mj.f.conc":"Jedna pozycja czy wiele","mj.f.conc.top":"Największa pozycja: {n} — {p}% portfela.","mj.f.conc.hi":"Ponad 50% portfela jest w jednej pozycji.","mj.f.conc.ok":"Żadna pozycja nie przekracza 50% portfela.","mj.f.cr":"Krypto","mj.f.cr.s":"Krypto to {p}% portfela.","mj.f.cr.0":"W portfelu nie ma krypto.","mj.f.st":"Gdyby wrócił dawny spadek","mj.f.st.sub":"Tyle zmieniłaby się wartość takiego portfela od szczytu do dołka spadków, które już były.","mj.th.sc":"Spadek","mj.th.pf":"Twój portfel","mj.sc.0":"Jesień 2018 (20.09–24.12.2018)","mj.sc.1":"COVID (19.02–23.03.2020)","mj.sc.2":"Rok 2022 (3.01–12.10.2022)","mj.sc.3":"Wiosna 2025 (19.02–8.04.2025)","mj.sc.4":"Ostatni spadek krypto (6.10.2025–5.12.2026)","mj.f.st.nd":"brak danych z tego okresu","mj.f.st.cov":"liczone dla {p}% portfela","mj.f.st.foot":"Ceny funduszy w dolarach, bez zmiany kursu złotego; gotówka bez zmiany. Pozycji bez danych z tamtego okresu (np. krypto przed 2023 r., obligacje w złotych) nie wliczamy — widać to przy wyniku. Historia nie jest prognozą.","mj.how":"Jak to liczymy: udziały to Twoje wpisane procenty podzielone przez ich sumę. Waluty to przybliżenie ekspozycji pozycji. Dawne spadki to zmiana ceny pozycji od szczytu do dołka okna: okna to szczyty i dołki funduszu USA przy spadkach powyżej 15% (od 2016 r.) oraz ostatni spadek bitcoina. „Akcje świata” to średnia z 14 funduszy krajowych jak na ekranie „Dziś”, „Krypto ogólnie” to średnia z bitcoina i ethereum. Nic nie jest wysyłane — wszystko liczy się w tej przeglądarce.","dz.mine":"Dotyczy ok. {p}% Twojego portfela.","dz.mine.pln":"Dotyczy ok. {p}% Twojego portfela (część w dolarach i euro).","dz.mine.first":"Najpierw rynki z Twojego portfela (sekcja „Moje” poniżej).","dz.rec.t":"Jak długo trwało odrabianie spadków","dz.rec.few":"{a}, spadek o {x}% od szczytu: {n} {r} od {od} — za mało przypadków, żeby podać typowy czas odrabiania.","dz.rec.ok":"{a}, spadek o {x}% od szczytu: {n} {r} od {od}. Powrót do szczytu trwał zwykle ok. {m} (mediana), najdłużej ok. {w}.","dz.rec.now":"Teraz {a} są {p}% poniżej swojego szczytu z {d}.","dz.rec.now.zloto":"Teraz złoto jest {p}% poniżej swojego szczytu z {d}.","dz.rec.r1":"raz","dz.rec.rn":"razy","dz.rec.mo":"{n} mies.","dz.rec.ses":"{n} sesji","dz.rec.how":"Czas odrabiania liczymy od pierwszego dnia, gdy cena była o 10% (albo 20%) poniżej poprzedniego szczytu, do dnia powrotu na ten szczyt. Liczą się tylko zakończone spadki; trwający pokazujemy osobno, bez wniosków. Przy mniej niż 8 przypadkach nie podajemy mediany.","dz.a.swiat.n":"akcje świata"},"en":{"mj.t":"Mine","mj.sub":"Enter what you hold — we will work out simple facts about your portfolio.","mj.empty":"Add the positions you hold (e.g. a world stock fund, gold, bitcoin, cash) and enter an approximate share in %.","mj.add":"Add","mj.add.pick":"Choose a position…","mj.add.aria":"Position to add","mj.del":"Remove: {n}","mj.pct.aria":"Share in percent: {n}","mj.clear":"Clear","mj.priv":"Data stays only in this browser.","mj.disc":"These are calculations based on what you entered — not investment advice.","mj.nostore":"Browser storage is blocked — the positions you enter will not be remembered after you close the page.","mj.zero":"Enter a share (%) for at least one position to see the calculations.","mj.sum":"You entered {s}% in total. The shares below are calculated against this total.","mj.sum.over":"The total is above 100%.","mj.i.swiat":"World stocks (funds)","mj.i.usa":"US stocks","mj.i.europa":"European stocks","mj.i.japonia":"Japanese stocks","mj.i.em":"Emerging-market stocks","mj.i.chiny":"Chinese stocks","mj.i.zloto":"Gold","mj.i.obl":"US bonds (broad market)","mj.i.oblpl":"Bonds in zloty","mj.i.btc":"Bitcoin (BTC)","mj.i.eth":"Ethereum (ETH)","mj.i.krypto":"Crypto in general","mj.i.plnc":"Cash in zloty (PLN)","mj.i.usdc":"Cash in dollars (USD)","mj.i.eurc":"Cash in euro (EUR)","mj.c.PLN":"Zloty (PLN)","mj.c.USD":"Dollar (USD)","mj.c.EUR":"Euro (EUR)","mj.c.X":"Other currencies","mj.f.cur":"Currencies","mj.f.cur.note":"This is an approximation: gold and crypto count as dollars, stock funds by the currencies of their markets.","mj.f.conc":"One position or many","mj.f.conc.top":"Largest position: {n} — {p}% of the portfolio.","mj.f.conc.hi":"Over 50% of the portfolio is in one position.","mj.f.conc.ok":"No position is above 50% of the portfolio.","mj.f.cr":"Crypto","mj.f.cr.s":"Crypto is {p}% of the portfolio.","mj.f.cr.0":"There is no crypto in the portfolio.","mj.f.st":"If an old fall came back","mj.f.st.sub":"This is how much such a portfolio would have changed in value from the peak to the low of falls that already happened.","mj.th.sc":"Fall","mj.th.pf":"Your portfolio","mj.sc.0":"Autumn 2018 (20 Sep–24 Dec 2018)","mj.sc.1":"COVID (19 Feb–23 Mar 2020)","mj.sc.2":"Year 2022 (3 Jan–12 Oct 2022)","mj.sc.3":"Spring 2025 (19 Feb–8 Apr 2025)","mj.sc.4":"Latest crypto fall (6 Oct 2025–5 Dec 2026)","mj.f.st.nd":"no data for this period","mj.f.st.cov":"calculated for {p}% of the portfolio","mj.f.st.foot":"Fund prices in dollars, without the zloty exchange rate; cash unchanged. Positions without data from that period (e.g. crypto before 2023, bonds in zloty) are left out — shown next to the result. History is not a forecast.","mj.how":"How we calculate: shares are your entered percentages divided by their sum. Currencies are an approximation of each position's exposure. Old falls are the price change of a position from the peak to the low of a window: the windows are the peaks and lows of the US fund during falls above 15% (since 2016) and the latest bitcoin fall. \"World stocks\" is the average of 14 country funds as on the \"Today\" screen, \"Crypto in general\" is the average of bitcoin and ethereum. Nothing is sent anywhere — everything is calculated in this browser.","dz.mine":"Applies to about {p}% of your portfolio.","dz.mine.pln":"Applies to about {p}% of your portfolio (the part in dollars and euro).","dz.mine.first":"Markets from your portfolio come first (the \"Mine\" section below).","dz.rec.t":"How long it took to recover from falls","dz.rec.few":"{a}, fall of {x}% from the peak: {n} {r} since {od} — too few cases to give a typical recovery time.","dz.rec.ok":"{a}, fall of {x}% from the peak: {n} {r} since {od}. Getting back to the peak usually took about {m} (median), at most about {w}.","dz.rec.now":"Right now {a} are {p}% below their peak of {d}.","dz.rec.now.zloto":"Right now gold is {p}% below its peak of {d}.","dz.rec.r1":"time","dz.rec.rn":"times","dz.rec.mo":"{n} months","dz.rec.ses":"{n} sessions","dz.rec.how":"Recovery time is counted from the first day the price was 10% (or 20%) below its previous peak to the day it got back to that peak. Only finished falls count; one still going is shown separately, without conclusions. With fewer than 8 cases we do not give a median.","dz.a.swiat.n":"world stocks"}};
 for(const l in EXTRA343)if(I18N[l])Object.assign(I18N[l],EXTRA343[l]);
+const EXTRA344={"pl":{"tk.aria":"Pasek notowań","tk.up":"wzrost","tk.dn":"spadek","tk.eq":"bez zmian","tk.live":"Na żywo · {t}","tk.state":"Notowania · stan z {t}","tk.state0":"Notowania · stan z ostatnich danych","tk.sess":"Notowania · sesje do {d}","tk.close":"Notowania · zamknięcie doby {d}","tk.n.dxy":"Dolar vs koszyk","tk.n.eur":"Europa (fundusz)","tk.more":"Szczegóły notowań i daty","tk.sess.s":"Sesje do {d}","tk.state.s":"Stan z {t}","tk.close.s":"Zamknięcie {d}"},"en":{"tk.aria":"Quotes ticker","tk.up":"up","tk.dn":"down","tk.eq":"unchanged","tk.live":"Live · {t}","tk.state":"Quotes · as of {t}","tk.state0":"Quotes · as of the latest data","tk.sess":"Quotes · sessions to {d}","tk.close":"Quotes · daily close {d}","tk.n.dxy":"Dollar vs basket","tk.n.eur":"Europe (fund)","tk.more":"Quote details and dates","tk.sess.s":"Sessions to {d}","tk.state.s":"As of {t}","tk.close.s":"Close {d}"}};
+for(const l in EXTRA344)if(I18N[l])Object.assign(I18N[l],EXTRA344[l]);
 
 /* v151: ze słowników usunięto klucze, których kod strony nie czyta (150 kluczy: dawne podpisy źródeł i teksty bez użycia); lista i strażnik: testy v151 w test_widoki.cjs */
 /* v152: ze słowników usunięto wpisy zasłonięte (tekst, który później nakładany słownik zastępuje w tym samym języku — widz go nigdy nie widział); kolejność nakładania = kolejność linii for(…); strażnik: testy v152 w test_widoki.cjs */
@@ -4482,6 +4535,7 @@ function loadAll(cb,quiet){
     });
     const got=Object.keys(m).length;
     if(got<12)throw new Error('za mało monet ('+got+')');
+    if(typeof TK==='object')TK.top=arr.filter(c=>c&&c.rank>0&&c.rank<=12&&c.quotes&&c.quotes.USD&&c.quotes.USD.price>0).sort((a,b)=>a.rank-b.rank).map(c=>({s:String(c.symbol||'').toUpperCase(),n:c.name,px:c.quotes.USD.price,p:c.quotes.USD.percent_change_24h}));   /* v553: największe monety z tej samej odpowiedzi (pasek notowań CRYPTO), bez nowego zapytania */
     if(LIVE.C&&!(typeof krData==='function'&&krData()&&krData().mk))for(const sy in m){const o=LIVE.C[sy];if(o&&o.pct)for(const k of ['30D','1R'])if(m[sy].pct[k]==null&&typeof o.pct[k]==='number')m[sy].pct[k]=o.pct[k];}   /* v333 (S1, CR8-04): bez pliku krypto.json zmiany 30D i 1R z poprzedniego odczytu (źródło na żywo ich nie podaje) — okres się nie przełącza */
     LIVE.C=m;LIVE.cover=got/want.size;LIVE.src='live';
     LIVE.at=(arr[0]&&arr[0].last_updated)||new Date().toISOString();
@@ -4731,6 +4785,7 @@ function renderKPI(){
     return `<div class="panel kpi"><div class="k-head">${ic||`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">${k.ic}</svg>`}${kh}</div>
     <div class="k-val sora">${gap?'—':nfmt(val,dec)}<small>${uTxt}</small></div>
     <div class="k-foot">${dl}<span class="ksrc">${ks}</span></div></div>`;}).join('');
+  if(typeof tkC==='function')tkC();   /* v553: pasek notowań CRYPTO */
 }
 /* v96: logo przy każdym kafelku CRYPTO: rynek = BTC+ETH, dominacja = BTC, stablecoiny = USDT+USDC, wolumen = giełdy, TVL = DeFi,
    kapitał poza BTC i ETH = największe inne monety (XRP, BNB, SOL) */
@@ -5741,6 +5796,7 @@ srvJSON.lo=!srvJSON.g.o.c;
 /* v412: koniec konfiguracji pierwszego widoku */
 /* notowania ETF-ów krajowych → zmiana dnia per region (wspólne dla serwera i klucza Finnhub) */
 function gDayApply(q){
+  try{TK.q=q;}catch(e){}   /* v553: notowania dnia (fundusz europejski na pasku) */
   const day={};let ok=0;
   const dayTime=t=>t>0&&t<1e11?t:0,dayIso=t=>t?new Date(t*1000).toISOString():'';
   GREG.forEach(r=>{const P=GPROXY[r.id]||[];let s=0,ws=0,tt=0;const syms2=[];
@@ -8558,6 +8614,7 @@ function gRenderKpi(){
       <div class="k-foot">${d}<span class="ksrc">${foot}</span>${k.note&&has?`<span class="ksrc k-qr">${k.note}</span>`:''}</div></div>`;   /* v321: cena bez potwierdzenia — uwaga jak w Pulsie */
   }).join('');
   if(typeof pdRender==='function')pdRender();   /* v528: przegląd dnia po kaflach (także po zmianie języka i okresu) */
+  if(typeof tkG==='function')tkG();   /* v553: pasek notowań GLOBAL */
 }
 function gNameL(id){const k='g.nl.'+id;return ((I18N[LANG]&&I18N[LANG][k])||I18N.en[k]||(I18N.pl&&I18N.pl[k]))?t(k):t('g.n.'+id);}   /* v163: także tekst tylko po polsku */
 function gRenderDetail(){
@@ -12489,6 +12546,7 @@ function setMode(m){
   st.mode=m;['global','crypto','trendy'].forEach(k=>$('#tab-'+k).setAttribute('aria-selected',m===k));
   if(m!=='global')srvOpen('c');   /* v308 (szybkość, etap 2): pierwsze otwarcie CRYPTO albo TRENDÓW — pliki grupy 'c' i dane na żywo sceny */
   applyVis();
+  try{if(m==='crypto'&&typeof tkC==='function')tkC();else if(m==='global'&&typeof tkG==='function')tkG();}catch(e){}   /* v553: pasek notowań po wejściu w zakładkę */
   if(m==='trendy'&&!TRD.data&&Date.now()-(TRD.last||0)>=TRD_RETRY.gap)trdLoad();   /* v335 (TR8-4): puste dane — pobranie od razu przy wejściu w zakładkę (nie częściej niż co minutę) */
   if(m==='trendy')renderTrendy();
   if(m==='trendy'&&typeof dzLoad==='function')dzLoad();   /* v552: „Dziś” w TRENDACH — świeży plik i przerysowanie kart przy wejściu */
@@ -12969,7 +13027,7 @@ function renderKc(){
 /* plik przyjęty, gdy ma czas, obiekt q i choć jedna para z zamknięciem nie starszym niż KC_MAX_AGE dni */
 function kcOk(j){if(!(j&&typeof j==='object'&&typeof j.at==='string'&&isFinite(Date.parse(j.at))&&j.q&&typeof j.q==='object'))return false;
   const last=Object.values(j.q).map(r=>kcRows(r&&r.d)).filter(r=>r.length).map(r=>r[r.length-1][0]).sort().pop();return !!last&&Date.now()-Date.parse(last+'T00:00:00Z')<KC_MAX_AGE*864e5;}
-function kcApply(j){const ok=kcOk(j);if(!ok&&KC.data)return;KC.data=ok?j:null;renderKc();if(typeof mxaRender==='function')mxaRender();}   /* v531: nowe ceny krypto → macierz */   /* chwilowy błąd pobrania nie zasłania wczytanych danych */
+function kcApply(j){const ok=kcOk(j);if(!ok&&KC.data)return;KC.data=ok?j:null;renderKc();if(typeof tkC==='function')tkC();if(typeof mxaRender==='function')mxaRender();}   /* v531: nowe ceny krypto → macierz */   /* chwilowy błąd pobrania nie zasłania wczytanych danych */
 function kcLoad(){srvJSON('ceny-krypto').then(kcApply);}
 function kcAuto(){if(KC.timer)return;KC.timer=setInterval(()=>{if(!document.hidden)kcLoad();},60*60*1000);}
 kcLoad();kcAuto();try{new MutationObserver(()=>renderKc()).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});}catch(e){}   /* v121: ceny krypto; zmiana języka = nowe etykiety */
@@ -22895,7 +22953,8 @@ function ixApply(j){
   if(!ok&&IX.data)return;   /* chwilowy błąd pobrania nie zasłania wcześniej wczytanych danych */
   IX.data=ok?j:null;renderIx();
   if(typeof fgRenderG==='function')fgRenderG();
-  if(typeof zmRender==='function')zmRender();   /* v529: nowe indeksy → „Co się zmieniło” */   /* v318: nota o S&P 500 w „Strachu i chciwości” zależy od dnia sesji w tym panelu */
+  if(typeof zmRender==='function')zmRender();   /* v529: nowe indeksy → „Co się zmieniło” */
+  if(typeof tkG==='function')tkG();   /* v553: pasek notowań GLOBAL — nowe indeksy */   /* v318: nota o S&P 500 w „Strachu i chciwości” zależy od dnia sesji w tym panelu */
 }
 /* zapas dla cen ETF na stronie (część etf pliku): seria [dzień, zamknięcie] i ostatnie zamknięcie; dziś nieużywany przez mapę — RAPORT v106 */
 function ixEtfSeries(sym){const E=IX.data&&IX.data.etf;const q=E&&E.q&&typeof E.q==='object'?E.q[String(sym||'').toUpperCase()]:null;return ixRows(q);}
@@ -23900,6 +23959,121 @@ function wkTip(ch,m){
   }
   wkApply('global');wkApply('crypto');
 })();   /* v157: koniec widoku „Wykresy” */
+/* ===================== v553: pasek notowań przewijany w kółko — na samej górze GLOBAL i CRYPTO zamiast rzędu kafli =====================
+   Dane TYLKO z plików i obiektów, które strona już ma (nic nowego nie jest pobierane): GLOBAL — indeksy (IX, plik indeksów: ostatnia sesja każdego indeksu),
+   fundusz europejski z notowań dnia (TK.q = ten sam plik co mapa), dolar vs koszyk (gDxy), złoto i ropa Brent (suKpi, ta sama seria co Puls surowców),
+   rentowności 10L USA i Niemiec (gDaily); CRYPTO — główne monety bez stablecoinów (cena i zmiana 24 h z tej samej odpowiedzi co scena — TK.top; zapas: zamknięcia
+   doby z pliku cen krypto), rynek krypto razem i dominacja BTC (plik kapitalizacji). Pozycji bez liczby nie ma (nic nie jest wymyślane ani liczone od zera).
+   Uczciwość: etykieta na początku — „Na żywo” tylko przy danych młodszych niż 15 minut; inaczej „stan z HH:MM”, „ostatnia sesja” albo „zamknięcie doby”.
+   Ruch: pętla CSS (dwie taśmy, druga aria-hidden, translateX; bez setInterval), pauza po najechaniu / fokusie / dotknięciu i gdy karta jest ukryta;
+   prefers-reduced-motion albo animacje wyłączone w Ustawieniach = bez ruchu, taśma przewijana palcem tylko wewnątrz paska. Kolor nigdy nie jest jedyną informacją
+   (strzałka ▲ ▼ • i słowo dla czytnika). Informacje z dawnych kafli (daty, uwagi, np. „cena fizyczna Brent”) zostają w zwijanym „Szczegóły notowań i daty”. */
+var TK={top:null,q:null,sig:{},t0:{},busy:false};
+const TK_FRESH=15*60*1000,TK_SPEED=42;   /* wiek danych uznawany za „na żywo”; px na sekundę */
+const TK_STABLE=new Set('USDT USDC DAI USDE FDUSD PYUSD TUSD USDS BUSD USD1 USDD GUSD FRAX LUSD USDG RLUSD'.split(' '));
+const TK_WRAP=new Set('STETH WSTETH WBTC WETH WEETH CBBTC WBETH WBNB BSC-USD'.split(' '));   /* zapisy tej samej monety (opakowane / z stakingu) — nie osobna pozycja */
+const TK_CN={BTC:'Bitcoin',ETH:'Ethereum',XRP:'XRP',BNB:'BNB',SOL:'Solana',DOGE:'Dogecoin',ADA:'Cardano',TRX:'TRON',LINK:'Chainlink',AVAX:'Avalanche',HYPE:'Hyperliquid',TON:'Toncoin',SUI:'Sui',BCH:'Bitcoin Cash',LEO:'LEO',XLM:'Stellar',HBAR:'Hedera',LTC:'Litecoin',SHIB:'Shiba Inu',DOT:'Polkadot',XMR:'Monero',ZEC:'Zcash'};
+const TK_IXS={GSPC:'SPX',IXIC:'IXIC',DJI:'DJI',GDAXI:'DAX',FTSE:'UKX',N225:'N225',HSI:'HSI',SSEC:'SSEC',WIG20:'WIG20'};
+const TK_IXO=['GSPC','IXIC','DJI','GDAXI','@eur','FTSE','N225','HSI','SSEC','WIG20'];
+const tkNum=v=>typeof v==='number'&&isFinite(v);
+const tkIco=h=>typeof icoWrap==='function'?icoWrap(h):'';
+const tkDay=d=>{const ms=Date.parse(String(d||'').slice(0,10)+'T12:00:00Z');return isFinite(ms)?new Date(ms).toLocaleDateString(LOCALE[LANG]||'pl-PL',{day:'numeric',month:'short',timeZone:'UTC'}):'';};
+const tkHm=ms=>isFinite(ms)?new Date(ms).toLocaleTimeString(LOCALE[LANG]||'pl-PL',{hour:'2-digit',minute:'2-digit'}):'';
+/* jedna pozycja paska: ikona (flaga / logo), nazwa, ticker, cena, zmiana ze strzałką i słowem; zmiana zaokrąglona do 0,01 — zero = „•” (żółte) */
+function tkItem(o){
+  let d='<span class="tk-d na">—</span>';
+  if(tkNum(o.d)){const s=nfmt(Math.abs(o.d),2),sg2=nSg(o.d,s),c=sg2==='+'?'up':sg2==='−'?'dn':'zero';
+    d=`<span class="tk-d ${c}"><span class="sr">${t(c==='up'?'tk.up':c==='dn'?'tk.dn':'tk.eq')} </span><i aria-hidden="true">${c==='up'?'▲':c==='dn'?'▼':'•'}</i> ${sg2}${s}${o.pp?' '+t('u.pp'):'%'}</span>`;}
+  const sym=o.sym&&String(o.sym).toUpperCase()!==String(o.name).toUpperCase()?`<b class="tk-s">${escH(o.sym)}</b>`:'';
+  return `<li class="tk-i"${o.tip?` title="${escH(o.tip)}"`:''}>${o.ico?`<span class="tk-ic">${o.ico}</span>`:''}<span class="tk-n">${escH(o.name)}</span>${sym}<span class="tk-v">${o.val}${o.un?`<small>${escH(o.un)}</small>`:''}</span>${d}</li>`;
+}
+/* rysowanie: etykieta aktualizowana osobno (nie zrywa ruchu), taśma przebudowana tylko przy zmianie pozycji; faza ruchu zachowana */
+function tkPaint(id,items,lab,live,sh){
+  const el=$('#'+id);if(!el)return;
+  if(items.length<3){el.hidden=true;el.innerHTML='';TK.sig[id]='';return;}
+  const lis=items.map(tkItem).join(''),sig=lis;
+  let L=el.querySelector('.tk-lab');
+  if(!L){el.innerHTML=`<span class="tk-lab"></span><div class="tk-vp" tabindex="0" role="group" data-i18n-aria="tk.aria"><div class="tk-tr"><ul class="tk-ul"></ul><ul class="tk-ul" aria-hidden="true"></ul></div></div>`;L=el.querySelector('.tk-lab');TK.sig[id]=null;
+    const vp=el.querySelector('.tk-vp');if(vp)vp.setAttribute('aria-label',t('tk.aria'));}
+  L.className='tk-lab'+(live?' on':'');L.innerHTML=`<i></i><span class="tk-lf">${escH(lab)}</span><span class="tk-ls">${escH(sh||lab)}</span>`;   /* pełny podpis; na telefonie krótki */
+  el.classList.toggle('tk-static',!(typeof st==='object'&&st&&st.anim));
+  if(TK.sig[id]!==sig){TK.sig[id]=sig;
+    const U=el.querySelectorAll('.tk-ul');U.forEach(u=>{u.innerHTML=lis;});
+    try{const w=U[0].offsetWidth,tr=el.querySelector('.tk-tr'),dur=Math.max(30,Math.min(240,w/TK_SPEED));
+      if(w>0&&tr){const now=Date.now();TK.t0[id]=TK.t0[id]||now;tr.style.animationDuration=dur.toFixed(1)+'s';tr.style.animationDelay=(-(((now-TK.t0[id])/1000)%dur)).toFixed(1)+'s';}}catch(e){}}
+  el.hidden=false;
+}
+/* ---------- GLOBAL ---------- */
+function tkGlobalItems(){
+  const out=[],dates=[],F=c=>typeof flagImg==='function'?tkIco(flagImg(c,'sm')):'';
+  const D=typeof IX==='object'&&IX&&IX.data&&IX.data.ix&&typeof IX.data.ix==='object'?IX.data.ix:null;
+  for(const k of TK_IXO){
+    if(k==='@eur'){const q=TK.q&&TK.q.VGK;
+      if(q&&tkNum(q.c)&&q.c>0&&tkNum(q.dp)){const ms=Number(q.t)>0&&Number(q.t)<1e11?Number(q.t)*1000:0,dd=ms?new Date(ms).toISOString().slice(0,10):'';if(dd)dates.push(dd);
+        out.push({ico:F('eu'),name:t('tk.n.eur'),sym:'VGK',val:nfmt(q.c,2),un:'USD',d:q.dp,tip:t('tk.n.eur')+' · VGK · '+(dd?tkDay(dd):'')});}
+      continue;}
+    const R=D&&D[k],v=R&&typeof R==='object'&&typeof ixDerive==='function'?ixDerive(R.d):null,m=typeof IX_META==='object'?IX_META[k]:null;
+    if(!v||!m)continue;dates.push(v.date);
+    out.push({ico:F(m[0]),name:m[1],sym:TK_IXS[k],val:nfmt(v.close,2),d:v.d1,tip:m[1]+' · '+tkDay(v.date)});}
+  try{const x=typeof gDxy==='function'?gDxy('1D'):null;
+    if(x&&tkNum(x[0])){const dd=GLIVE.fx&&GLIVE.fx.now?GLIVE.fx.now.date:'';if(dd)dates.push(dd);out.push({ico:F('us'),name:t('tk.n.dxy'),sym:'DXY',val:nfmt(x[0],2),d:x[1],tip:t('g.k.dxy')+(dd?' · '+tkDay(dd):'')});}}catch(e){}
+  try{if(typeof suKpi==='function')for(const [id,key,sym,g] of [['gold','w321.k.gold','XAU','gold'],['brent','w321.k.brent','BRENT','oil']]){
+    const o=suKpi(id,key,'1D');if(!(o&&tkNum(o.v)&&o.v>0))continue;if(o.fresh)dates.push(o.fresh);
+    out.push({ico:tkIco(typeof glyphImg==='function'?glyphImg(g,'sm'):''),name:t(key),sym,val:suFmt(o.v),un:'USD',d:tkNum(o.d)?o.d:null,tip:t(key)+(o.unit?' · '+o.unit:'')+(o.fresh?' · '+tkDay(o.fresh):'')});}}catch(e){}
+  try{for(const [s,key,cc,sym] of [[GLIVE.ust,'g.k.us10','us','US10Y'],[GLIVE.buba,'g.k.de10','de','DE10Y']]){
+    const y=typeof gDaily==='function'?gDaily(s,'1D'):null;if(!(y&&tkNum(y.v)))continue;dates.push(y.date);
+    out.push({ico:F(cc),name:t(key),sym,val:nfmt(y.v,2)+'%',d:tkNum(y.d)?y.d:null,pp:1,tip:t(key)+' · '+tkDay(y.date)});}}catch(e){}
+  return {items:out,newest:dates.filter(Boolean).sort().pop()||''};
+}
+function tkG(){
+  if(!TK||TK.busy)return;TK.busy=true;   /* start strony: odświeżenia przed wykonaniem tego bloku (TK jeszcze puste) są pomijane */
+  try{const g=tkGlobalItems();
+    /* GLOBAL to zamknięcia sesji (indeksy, rentowności) i notowania dnia: nigdy „na żywo”; data najnowszej sesji + wiek */
+    const old=g.newest&&(Date.now()-Date.parse(g.newest+'T12:00:00Z'))/864e5>2.5,age=old&&typeof gAgeNote==='function'?gAgeNote(g.newest):'';   /* starsze niż ~2 dni — dopisek o wieku */
+    tkPaint('tk-g',g.items,g.newest?t('tk.sess',{d:tkDay(g.newest)})+age:t('tk.state0'),false,g.newest?t('tk.sess.s',{d:tkDay(g.newest)})+age:t('tk.state0'));}catch(e){}finally{TK.busy=false;}
+}
+/* ---------- CRYPTO ---------- */
+function tkCryptoItems(){
+  const out=[],C=typeof LIVE==='object'&&LIVE?LIVE.C:null;let mode='',stamp='';
+  const cn=(s,nm)=>nm&&nm!==s?nm:(TK_CN[s]||s),ico=s=>typeof coinImg==='function'?tkIco(coinImg(s,'sm')):'';
+  const fp=v=>nfmt(v,v>=1000?0:v>=1?2:4);
+  const T=TK.top;
+  if(typeof isLive==='function'&&isLive()&&typeof LIVE==='object'&&LIVE&&LIVE.src==='live'&&Array.isArray(T)&&T.length){
+    for(const x of T.slice(0,10)){if(!x||TK_STABLE.has(x.s)||TK_WRAP.has(x.s)||!(tkNum(x.px)&&x.px>0))continue;   /* 10 największych wg listy, bez stablecoinów i opakowanych kopii BTC/ETH */
+      out.push({ico:ico(x.s),name:cn(x.s,x.n),sym:x.s,val:fp(x.px),un:'USD',d:tkNum(x.p)?x.p:null,tip:cn(x.s,x.n)+' · '+x.s+' · 24 h'});}
+    if(out.length>=5){mode='live';stamp=LIVE.at||'';}else out.length=0;
+  }
+  if(!out.length&&typeof KC==='object'&&KC&&KC.data&&typeof kcItems==='function'){
+    for(const x of kcItems(KC.data)){if(!(x.close>0)||['LINK','AVAX'].includes(x.sym))continue;
+      out.push({ico:ico(x.sym),name:cn(x.sym,''),sym:x.sym,val:fp(x.close),un:'USD',d:x.d1&&tkNum(x.d1.p)?x.d1.p:null,tip:cn(x.sym,'')+' · '+x.sym+' · '+tkDay(x.date)});stamp=x.date>stamp?x.date:stamp;}
+    if(out.length>=5)mode='close';else out.length=0;
+  }
+  if(!mode)return {items:[],mode:'',stamp:''};
+  try{const M=typeof CMC==='object'&&CMC&&CMC.data&&typeof kpiCmc==='function'?kpiCmc(CMC.data,{},false):null;
+    if(M&&M.mcap&&tkNum(M.mcap.val)){const at=M.mcap.at;out.push({ico:tkIco(typeof coinImg==='function'?coinImg('BTC','sm')+coinImg('ETH','sm'):''),name:t('kpi.mcap'),val:nfmt(M.mcap.val,M.mcap.dec),un:t(M.mcap.unit),d:M.mcap.d,tip:t('kpi.mcap')+' · 24 h'+(at?' · '+engDate(at):'')});}
+    if(M&&M.dom&&tkNum(M.dom.val)){const at=M.dom.at;out.push({ico:ico('BTC'),name:t('kpi.dom'),sym:'BTC.D',val:nfmt(M.dom.val,1)+'%',d:M.dom.d,pp:1,tip:t('kpi.dom')+' · 24 h'+(at?' · '+engDate(at):'')});}}catch(e){}
+  return {items:out,mode,stamp};
+}
+function tkC(){
+  if(!TK||TK.busy)return;TK.busy=true;   /* start strony: odświeżenia przed wykonaniem tego bloku (TK jeszcze puste) są pomijane */
+  try{const c=tkCryptoItems();let lab='',sh='',live=false;
+    if(c.mode==='live'){const ms=Date.parse(c.stamp),age=Date.now()-ms;
+      if(isFinite(ms)&&age>=-60000&&age<TK_FRESH){live=true;lab=sh=t('tk.live',{t:tkHm(ms)});}
+      else if(isFinite(ms)){const an=typeof gAgeNote==='function'?gAgeNote(c.stamp):'';lab=t('tk.state',{t:tkHm(ms)})+an;sh=t('tk.state.s',{t:tkHm(ms)})+an;}
+      else lab=sh=t('tk.state0');}
+    else if(c.mode==='close'){const an=typeof gAgeNote==='function'?gAgeNote(c.stamp):'';lab=t('tk.close',{d:tkDay(c.stamp)})+an;sh=t('tk.close.s',{d:tkDay(c.stamp)})+an;}
+    tkPaint('tk-c',c.items,lab,live,sh);}catch(e){}finally{TK.busy=false;}
+}
+/* pauza: dotknięcie (palec) wstrzymuje pasek, po puszczeniu wraca po 4 s; karta ukryta = pauza; co minutę przeliczenie etykiety wieku (bez pobrań) */
+(function(){if(typeof document==='undefined')return;
+  let tm=0;const K=e=>e&&e.target&&e.target.closest?e.target.closest('.tk'):null;
+  document.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')return;const k=K(e);if(k){clearTimeout(tm);k.classList.add('tk-p');}});
+  const rel=e=>{if(e.pointerType==='mouse')return;const k=K(e);if(k){clearTimeout(tm);tm=setTimeout(()=>k.classList.remove('tk-p'),4000);}};
+  document.addEventListener('pointerup',rel);document.addEventListener('pointercancel',rel);
+  const vis=()=>{document.querySelectorAll('.tk').forEach(k=>k.classList.toggle('tk-h',!!document.hidden));if(!document.hidden){tkG();tkC();}};
+  document.addEventListener('visibilitychange',vis);
+  setInterval(()=>{if(!document.hidden){tkG();tkC();}},60*1000);})();
+/* v553: koniec paska notowań */
 /* v548: „Dziś” jest oknem startowym projektu (GLOBAL i CRYPTO — po kliknięciu zakładki albo z adresu #id karty) */
 setMode(dzStart());
 try{if(DZ.go){DZ.go=false;const go=()=>{const e=$('#dzis');if(e&&e.scrollIntoView)e.scrollIntoView({block:'start'});};if(typeof requestAnimationFrame==='function')requestAnimationFrame(()=>requestAnimationFrame(go));else go();}}catch(e){}   /* v552: odnośnik do „Dziś” — przewinięcie do bloku (pierwszy blok TRENDÓW) */
