@@ -18788,19 +18788,18 @@ test('v321: lewa kolumna — para pasująca do zakładki: GLOBAL i TRENDY „glo
   const C = v321Kol({mode: 'crypto', kr, g});
   assert.ok(C.els['#side-fg'].hidden === true && C.els['#side-fg'].innerHTML === '', 'CRYPTO: lewa kolumna bez wskaźników (oba w prawej kolumnie)');
   assert.ok(C.els['#g-sg'].innerHTML.includes('data-sfg="cov-g"'), '#g-sg zawsze z parą GLOBAL (widoczny tylko na telefonie w GLOBAL)');
-  const TC = v321Kol({mode: 'trendy', kr, g, trdIsC: () => true, live: {cover: .875, src: 'srv', err: ''}}), tc = TC.els['#side-fg'].innerHTML;
-  assert.deepEqual([...tc.matchAll(/data-sfg="([a-z-]+)"/g)].map(m => m[1]), ['cov-c', 'crypto'], 'TRENDY krypto: „Pokrycie danych” i zaraz pod nim strach i chciwość krypto');
-  assert.ok(tc.includes('data-sfg="cov-c" title="dr312.descSrv{&quot;n&quot;:88}"><span class="sg-t">rail.rel</span>') && tc.includes('>88%</text>') && tc.includes('<span class="sg-t">fg.t.c</span>') && tc.includes('>70</text>') && tc.includes('title="fg.c.cap"'), 'liczby: pokrycie 88%, indeks krypto 70');
-  assert.ok(tc.includes('<b class="fg-c fg-g">74</b><i>w321.h.1d</i>') && tc.includes('<b class="fg-c fg-g">73</b><i>w321.h.1m</i>'), 'krypto: wczoraj, 7 i 30 dni');
-  const TG = v321Kol({mode: 'trendy', kr, g, trdIsC: () => false});
-  assert.deepEqual([...TG.els['#side-fg'].innerHTML.matchAll(/data-sfg="([a-z-]+)"/g)].map(m => m[1]), ['cov-g', 'global'], 'TRENDY global: para GLOBAL');
+  for (const c of [true, false]) {   /* v555 (decyzja właściciela 12.12): TRENDY — lewa kolumna bez wskaźników, w obu widokach */
+    const TT = v321Kol({mode: 'trendy', kr, g, trdIsC: () => c, live: {cover: .875, src: 'srv', err: ''}});
+    assert.ok(TT.els['#side-fg'].hidden === true && TT.els['#side-fg'].innerHTML === '', 'v555: TRENDY bez „Strach i chciwość” i „Pokrycie danych”');
+  }
   assert.deepEqual([v321Kol({mode: 'trendy', trdIsC: undefined, trdv: 'crypto'}).F.sgPara(), v321Kol({mode: 'trendy', trdIsC: undefined}).F.sgPara(), v321Kol({mode: 'crypto'}).F.sgPara()], ['c', 'g', ''], 'bez trdIsC — widok z ustawień');
   /* bez danych: „—” i „brak danych”, nigdy zero */
   const E = v321Kol({mode: 'global', kr: null, g: null, cov: null}), e = E.els['#g-sg'].innerHTML;   /* v350: para GLOBAL pod mapą */
   assert.ok(e.includes('data-sfg="cov-g"><span class="sg-t">w321.cov.t</span>') && !e.includes('title="w321.cov.tip') && e.includes('>—</text>') && e.includes('<span class="sg-st">fg.na</span>') && !/>0<\/text>/.test(e), 'bez danych: „—”');
-  const Ek = v321Kol({mode: 'trendy', kr: null, trdIsC: () => true}).els['#side-fg'].innerHTML;
-  assert.ok(Ek.includes('<span class="lv sora warn">eng.gap</span>') && Ek.includes('rel.descOff') && (Ek.match(/>—<\/text>/g) || []).length === 2, 'TRENDY krypto bez danych na żywo i bez pliku krypto — „—” w obu');
-  assert.ok(!/undefined|NaN|\[object/.test(h + tc + e + Ek));
+  const Kc = v321Kol({mode: 'trendy', kr: null, trdIsC: () => true}), ek = Kc.F.sgCovC();   /* v555: TRENDY bez lewej kolumny — karta pokrycia krypto sprawdzona wprost */
+  assert.ok(Kc.els['#side-fg'].hidden === true && Kc.els['#side-fg'].innerHTML === '', 'v555: TRENDY bez wskaźników także bez danych');
+  assert.ok(ek.includes('<span class="lv sora warn">eng.gap</span>') && ek.includes('rel.descOff') && ek.includes('>—</text>'), 'pokrycie krypto bez danych na żywo — „—”');
+  assert.ok(!/undefined|NaN|\[object/.test(h + e + ek));
 });
 
 test('v321: lewa kolumna — „Pokrycie danych” w TRENDACH krypto to ta sama liczba, poziom i zdanie co w prawej kolumnie CRYPTO (renderGauge)', () => {
@@ -18838,8 +18837,8 @@ test('v321: lewa kolumna — karta to przycisk: zakładka i karta ze szczegóła
     [['#tab-global', '{"attributes":true,"attributeFilter":["aria-selected"]}'], ['#tab-crypto', '{"attributes":true,"attributeFilter":["aria-selected"]}'], ['#tab-trendy', '{"attributes":true,"attributeFilter":["aria-selected"]}']]],
   'odświeżanie: panele wskaźników, karty pokrycia (dane, język, okres), TRENDY (widok) i zmiana zakładki');
   const R = v321Kol({mode: 'trendy', trdIsC: () => false, g: fg139.N}), el = R.els['#side-fg'];   /* v350: GLOBAL nie ma pary w lewej kolumnie — zachowanie sprawdzone na TRENDACH „global” */
-  el.innerHTML = 'bez zmian'; R.F.fgRenderSide(); assert.equal(el.innerHTML, 'bez zmian', 'ten sam tekst — bez przerysowania (fokus i podpowiedź zostają)');
-  R.st.mode = 'crypto'; R.F.fgRenderSide(); assert.ok(el.hidden === true && el.innerHTML === '', 'zmiana zakładki — nowa treść');
+  const ph = R.els['#g-sg']; R.F.fgRenderSide(); ph.innerHTML = 'bez zmian'; R.F.fgRenderSide(); assert.equal(ph.innerHTML, 'bez zmian', 'ten sam tekst — bez przerysowania (fokus i podpowiedź zostają)');
+  assert.ok(el.hidden === true && el.innerHTML === '', 'v555: TRENDY — lewa kolumna bez wskaźników');
 });
 
 test('v321: lewa kolumna — miejsce (pod menu, nad „Ostatnią aktualizacją”), #g-sg zaraz pod mapą przed paskiem kart, krypto w prawej kolumnie zaraz pod „Pokryciem danych”; styl tylko ze zmiennych motywu; telefon bez lewej kolumny; niski ekran: mniejsze półkole, dzień danych i kółka 1D / 1T / 1M zawsze widoczne', () => {
@@ -23545,7 +23544,7 @@ test('v350: układ — kolumna #g-rail tuż przed sekcją GLOBAL, środek GLOBAL
   assert.ok(html.includes("if(typeof gRailRender==='function')gRailRender();"), 'odświeżanie razem z lewą kolumną i parą pod mapą');
   assert.ok(html.includes("const r=$('#g-rail');if(!r||typeof railH!=='function')return;railH(r);"), 'wysokość kolumny dla przyklejenia (--rail-h)');
   /* lewa kolumna GLOBAL bez wskaźników, TRENDY bez zmian */
-  assert.ok(html.includes("P=typeof st==='object'&&st&&st.mode==='global'?'':sgPara();"), 'lewa kolumna: GLOBAL pusta, TRENDY jak dotąd');
+  assert.ok(html.includes("P=typeof st==='object'&&st&&(st.mode==='global'||st.mode==='trendy')?'':sgPara();"), 'lewa kolumna: GLOBAL i TRENDY puste (v555)');
   /* scena CRYPTO: jedna kolumna przycisków +, −, ⟲, pełny ekran, TOP 10 */
   const ids = [...html.slice(html.indexOf('<div class="zoom">', html.indexOf('id="stage"'))).slice(0, 2500).matchAll(/<button id="(z-[a-z0-9]+)"/g)].map(m => m[1]).slice(0, 5);
   assert.deepEqual(ids, ['z-in', 'z-out', 'z-reset', 'z-full', 'z-t10'], 'kolejność przycisków sceny');
@@ -38401,7 +38400,7 @@ test('v528: Krótki przegląd dnia — progi z liczby pokazanej, wiek i status, 
     const nf = (v, d = 0) => new Intl.NumberFormat(LOC[L], { minimumFractionDigits: d, maximumFractionDigits: d }).format(v);
     const fgShort = iso => new Date(Date.parse(iso + 'T12:00:00Z')).toLocaleDateString(LOC[L], { day: 'numeric', month: 'short', timeZone: 'UTC' });
     const escH = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-    return new Function('t', 'nfmt', 'fgShort', 'escH', html.slice(a0, a1) + '\n' + html.slice(p0, p1) + '\nreturn {pdBuild,pdHtml,pdDay,pdLine,PD_TH};')(t, nf, fgShort, escH);
+    return new Function('t', 'nfmt', 'fgShort', 'escH', html.slice(a0, a1) + '\n' + html.slice(p0, p1) + '\nreturn {pdBuild,pdHtml,pdDay,pdTile,PD_TH};')(t, nf, fgShort, escH);
   };
   const pl = mk('pl'), en = mk('en');
   const NOW = Date.parse('2026-12-09T12:00:00Z'), M = { statusy: { rynki: { s: 'CURRENT' }, su_zloto: { s: 'CURRENT' }, su_ceny: { s: 'CACHED' }, etf: { s: 'CURRENT' } } };
@@ -38434,22 +38433,22 @@ test('v528: Krótki przegląd dnia — progi z liczby pokazanej, wiek i status, 
   // teksty PL / EN: liczba + data, słowo progu tylko ponad progiem, wiersz „Brak świeżych danych” bez starej liczby
   const I2 = base(); I2.eq.x = 1.66; I2.dxy.x = -0.74; I2.us10.x = 0.14; I2.gold.day = '2026-11-20'; I2.gold.x = -9.99;
   const h = pl.pdHtml(pl.pdBuild(I2, M, NOW)), hp = h.replace(/<[^>]+>/g, '');
-  for (const w of ['Krótki przegląd dnia', 'Akcje świata: +1,7% — wyraźnie w górę (8 gru).', 'Dolar wobec 6 walut: −0,7% — dolar wyraźnie słabszy (8 gru).',
-    'Rentowność 10-letnich obligacji USA: 4,35% (+0,14 pp) — rentowność wyraźnie w górę (8 gru).', 'Rynek krypto (24 h): +1,0% (9 gru).', 'Strach i chciwość (świat): 12 — Skrajny strach (8 gru).', 'Brak świeżych danych: Złoto.', 'To nie jest porada inwestycyjna'])
+  for (const w of ['Krótki przegląd dnia', 'Akcje świata', '+1,7%', 'wyraźnie w górę', '8 gru', 'Dolar wobec 6 walut', '−0,7%', 'dolar wyraźnie słabszy', 'Rentowność 10-letnich obligacji USA', '4,35%', '+0,14 pp', 'rentowność wyraźnie w górę', 'Rynek krypto (24 h)', '+1,0%', '9 gru', 'Strach i chciwość (świat)', 'Skrajny strach', 'Brak świeżych danych: Złoto.', 'To nie jest porada inwestycyjna'])
     assert.ok(hp.includes(w), w + '\n' + hp);
-  assert.ok(!h.includes('9,99') && !h.includes('9.99'), 'stara liczba złota nie jako dzisiejsza'); assert.equal((h.match(/<li>/g) || []).length, 5);
+  assert.ok(/<li class="tl pd-t[^>]*data-pd="eq"/.test(h) && h.includes('<span class="sr">') && h.includes('<i aria-hidden="true">▲</i>') && h.includes('<i aria-hidden="true">▼</i>'), 'v557: kafle ze strzałką i słowem dla czytników');
+  assert.ok(!h.includes('9,99') && !h.includes('9.99'), 'stara liczba złota nie jako dzisiejsza'); assert.equal((h.match(/<li /g) || []).length, 5);
   const he = en.pdHtml(en.pdBuild(I2, M, NOW)).replace(/<[^>]+>/g, '');
-  for (const w of ['Daily snapshot', 'World equities: +1.7% — clearly up (8 Dec).', 'dollar clearly weaker', 'US 10-year Treasury yield: 4.35% (+0.14 pp)', 'Gold: no fresh data.', 'Not investment advice']) assert.ok(he.includes(w), w + '\n' + he);
-  const hn = pl.pdHtml(pl.pdBuild({ eq: Object.assign(base().eq, { day: '2026-11-01' }) }, M, NOW)); assert.ok(hn.includes('Brak świeżych danych do przeglądu dnia.') && !hn.includes('<li>') && !hn.includes('0,4') && !hn.includes('+0'));
-  const hE = pl.pdLine({ id: 'etf', ix: 6, x: 1250, day: '2026-12-08', hi: 'up' }) + pl.pdLine({ id: 'etf', ix: 6, x: -320, day: '2026-12-08', hi: 'dn' }) + pl.pdLine({ id: 'etf', ix: 6, x: 0, day: '2026-12-08', hi: null });
-  for (const w of ['napływ netto 1,3 mld USD — duży napływ', 'odpływ netto 320 mln USD — duży odpływ', 'bez przepływu netto']) assert.ok(hE.replace(/<[^>]+>/g, '').includes(w), w + '\n' + hE);
+  for (const w of ['Daily snapshot', 'World equities', '+1.7%', 'clearly up', '8 Dec', 'dollar clearly weaker', 'US 10-year Treasury yield', '4.35%', '+0.14 pp', 'Gold: no fresh data.', 'Not investment advice']) assert.ok(he.includes(w), w + '\n' + he);
+  const hn = pl.pdHtml(pl.pdBuild({ eq: Object.assign(base().eq, { day: '2026-11-01' }) }, M, NOW)); assert.ok(hn.includes('Brak świeżych danych do przeglądu dnia.') && !hn.includes('<li ') && !hn.includes('0,4') && !hn.includes('+0'));
+  const hE = ['up', 'dn', null].map((hi2, k) => pl.pdTile({ id: 'etf', ix: 6, x: [1250, -320, 0][k], day: '2026-12-08', hi: hi2 }, k).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' '));
+  for (const [i, ws] of [['1,3 mld USD', 'napływ netto', 'duży napływ'], ['320 mln USD', 'odpływ netto', 'duży odpływ'], ['bez przepływu netto']].map((a, k) => [k, a])) for (const w of ws) assert.ok(hE[i].includes(w), w + '\n' + hE[i]);
   // żadnych porad, prognoz ani nazw dostawców w tekstach przeglądu
   const txt = JSON.stringify(D) + h + he;
   assert.ok(!/(kup(uj|ić)|sprzedaj|sprzedać|prognoz|przewid|buy\b|sell\b|forecast|predict|recommend)/i.test(txt), 'bez porad i prognoz');
   assert.ok(!/(sosovalue|coingecko|coinmarketcap|finnhub|twelve|fred|massive|binance|deribit|http)/i.test(txt), 'zero nazw dostawców');
   // układ: panel pod kaflami (przed mapą), przeliczenie po kaflach / ETF / strachu i chciwości
-  assert.ok(html.includes('<section class="kpis gkpis" id="g-kpis"></section></details><!-- v553: dawny rząd kafli (daty, uwagi, okres) — pod paskiem notowań, zwinięty -->\n    <section class="panel pd" id="g-pd" data-i18n-aria="pd.t" hidden></section>'), 'panel zaraz pod kaflami');
-  assert.ok(html.indexOf('id="g-pd"') < html.indexOf('id="gmap"'), 'przed mapą');
+  assert.ok(html.includes('</section>\n    <section class="panel pd" id="g-pd" data-i18n-aria="pd.t" hidden></section>') && html.includes('<!-- v540: Capital Intelligence — zbiorcza karta z wyników modułów -->\n    <section class="panel why" id="g-why" hidden>'), 'v557: panel pod mapą, przed „Dlaczego to widzisz?”');
+  assert.ok(html.indexOf('id="g-pd"') > html.indexOf('id="gmap"') && html.indexOf('id="g-ci"') < html.indexOf('id="g-why"'), 'pod mapą');
   assert.equal((html.match(/if\(typeof pdRender==='function'\)pdRender\(\);/g) || []).length, 3, 'kafle, ETF, strach i chciwość');
   const css = html.slice(html.indexOf('#g-pd{padding'), html.indexOf('#g-pd .pd-n,#g-pd .pd-ft') + 300);
   assert.ok(css.includes('min-width:0') && css.includes('overflow-wrap:anywhere') && css.includes('@media (max-width:620px){#g-pd'), 'układ bez przewijania poziomego na telefonie');
@@ -39078,20 +39077,20 @@ test('v540: Capital Intelligence — karta: stała kolejność, najwyżej 4 punk
     const z = ciLoad(L), S = { cyk: { st: 'OK', cur: { p: 'S' }, a: 8, n: 14 }, zgz: ciZ('PKMPZ'), mxa: ciMx([['gold', 1], ['btc', -2], ['eqw', 0.3]]), meta: ciMeta() }, l = ciRun(z, S);
     assert.deepEqual(l.map(x => x.id), ['cyk', 'zgz', 'mxa', 'dq']);
     const h = z.ciHtml(l), tx = ciTxt(h);
-    assert.equal((h.match(/<li>/g) || []).length, 4); assert.ok(h.startsWith('<h2>Capital Intelligence</h2><ul class="pd-l">'));
+    assert.equal((h.match(/<li /g) || []).length, 4); assert.ok(h.startsWith('<h2>Capital Intelligence</h2><ul class="ci-grid">'));
     assert.ok(!/\[[a-z]+\.[a-z0-9.]+\]|undefined|NaN|\{[a-z]\}/.test(tx), tx);
     assert.ok(!/kupuj|sprzedaj|buy now|sell now|you should|powinieneś|zalecamy|we recommend|zysk gwarantowan|guaranteed/i.test(tx), tx);
     assert.ok(!/(binance|coingecko|coinglass|farside|fred|eia|sosovalue|defillama|bybit|yahoo|stooq)/i.test(JSON.stringify(Object.keys(z.T).filter(k => k.startsWith('ci.')).map(k => z.T[k]))));
     assert.ok(/nie prognoza i nie porada|not a forecast and not investment advice/.test(tx), 'stopka');
-    const ord = ['cyk', 'zgz', 'mxa', 'dq'].map(id => tx.indexOf(z.T['ci.l.' + id] + ':')); assert.ok(ord.every(i => i >= 0) && ord.slice(1).every((v, i) => v > ord[i]));
+    const ord = ['cyk', 'zgz', 'mxa', 'dq'].map(id => tx.indexOf(z.T['ci.l.' + id])); assert.ok(ord.every(i => i >= 0) && ord.slice(1).every((v, i) => v > ord[i]));
     // pominięcie elementów bez wyniku: tylko cykl i jakość
     assert.deepEqual(ciRun(z, { cyk: S.cyk, meta: S.meta }).map(x => x.id), ['cyk', 'dq']);
     // brak wszystkiego = pusta karta
     assert.equal(z.ciHtml(ciRun(z, {})), ''); assert.equal(z.ciHtml(ciRun(z, null)), ''); assert.equal(z.ciHtml([]), '');
     // render: ukrywa przy braku, pokazuje i odświeża po zapisaniu wyniku modułu
     const el = { hidden: false, innerHTML: 'x' }; z.H.el = el; z.GLIVE.meta = null; z.ciRender(); assert.equal(el.hidden, true); assert.equal(el.innerHTML, '');
-    z.CI_ST.cyk = S.cyk; z.ciRender(); assert.equal(el.hidden, false); assert.equal((el.innerHTML.match(/<li>/g) || []).length, 1);
-    z.CI_ST.zgz = S.zgz; z.CI_ST.mxa = S.mxa; z.GLIVE.meta = ciMeta({ at: new Date().toISOString() }); z.ciRender(); assert.equal((el.innerHTML.match(/<li>/g) || []).length, 4);
+    z.CI_ST.cyk = S.cyk; z.ciRender(); assert.equal(el.hidden, false); assert.equal((el.innerHTML.match(/<li /g) || []).length, 1);
+    z.CI_ST.zgz = S.zgz; z.CI_ST.mxa = S.mxa; z.GLIVE.meta = ciMeta({ at: new Date().toISOString() }); z.ciRender(); assert.equal((el.innerHTML.match(/<li /g) || []).length, 4);
     z.CI_ST.cyk = z.CI_ST.zgz = z.CI_ST.mxa = null; z.GLIVE.meta = null; z.ciRender(); assert.equal(el.hidden, true);
     z.H.el = null; z.ciRender();   // brak elementu: bez wyjątku
   }
@@ -39205,7 +39204,7 @@ function dzLoad(L) {
   const escH = s => String(s == null ? '' : s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
   const store = {}, ls = { getItem: k => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); } };
   const renders = [];
-  const F = new Function('t', 'LANG', 'LOCALE', 'escH', 'localStorage', 'dzRender', html.slice(a, b) + '\n' + html.slice(c, d) + '\nreturn {DZ,dzHtml,dzChg,dzCal,dzOk,dzStale,dzWhy,dzModeGet,dzModeSet,dzStart,dzA3};')(t, L, { pl: 'pl-PL', en: 'en-GB' }, escH, ls, () => renders.push(1));
+  const F = new Function('t', 'LANG', 'LOCALE', 'escH', 'localStorage', 'dzRender', html.slice(a, b) + '\n' + html.slice(c, d) + '\nreturn {DZ,dzHtml,dzChg,dzCal,dzOk,dzStale,dzWhy,dzStart,dzA3};')(t, L, { pl: 'pl-PL', en: 'en-GB' }, escH, ls, () => renders.push(1));
   return Object.assign(F, { D, store, renders, t });
 }
 const DZ_NOW = Date.parse('2026-12-09T12:00:00Z');
@@ -39217,20 +39216,18 @@ const dzJ = (o) => Object.assign({ v: 1, at: '2026-12-09T11:50:00Z', day: '2026-
   a2: { i: [], t: [], cal: [] }, a3: { i: [], t: [] } }, o || {});
 const dzTxt = (h) => h.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
 
-test('v548: Dziś — karta „Temperatura rynku”: cztery stany (zielony, żółty, czerwony, brak danych), zdanie „dlaczego”, oba tryby, PL i EN', () => {
+test('v548/v556: Dziś — karta „Temperatura rynku”: cztery stany (zielony, żółty, czerwony, brak danych), zdanie „dlaczego” (Inwestor), oba widoki naraz, PL i EN', () => {
   const pl = dzLoad('pl'), en = dzLoad('en');
-  const hi = dzTxt(pl.dzHtml(dzJ(), 'i', DZ_NOW)), ht = dzTxt(pl.dzHtml(dzJ(), 't', DZ_NOW));
-  assert.ok(hi.includes('Temperatura rynku') && hi.includes('Akcje świata') && hi.includes('Krypto') && hi.includes('Złoto') && hi.includes('Złoty (PLN)'));
-  for (const s of ['🟢', '🟡', '⚪', 'Spokojnie', 'Uwaga', 'Brak danych']) assert.ok(hi.includes(s), 'inwestor: ' + s);
-  assert.ok(ht.includes('🔴') && ht.includes('Duże ruchy'), 'trader: czerwony');
-  assert.ok(hi.includes('W ostatnim tygodniu: +10,8% — ruch ok. 1,9 razy większy niż zwykle.'), 'zdanie dlaczego (krypto, inwestor)');
-  assert.ok(ht.includes('W ostatniej dobie: +6,6% — ruch ok. 2,6 razy większy niż zwykle. Takie ruchy zdarzają się rzadko.'), 'krypto, trader, doba');
-  assert.ok(ht.includes('W ostatniej sesji: +0,5%. Zwykły ruch.'), 'akcje, trader, sesja');
-  assert.ok(hi.includes('Kurs dolara w złotych w ostatnim miesiącu: +4,4% (złoty słabszy)') && ht.includes('Kurs euro w złotych od wczoraj: −0,3% (złoty mocniejszy). Zwykły ruch.'), 'złoty');
-  assert.ok(hi.includes('Brak aktualnych danych.'), 'brak danych = zdanie');
-  const he = dzTxt(en.dzHtml(dzJ(), 't', DZ_NOW));
-  for (const s of ['Market temperature', 'World stocks', 'Calm', 'Big moves', 'about 2.6 times bigger than usual', 'What changed', 'What history says']) assert.ok(he.includes(s), 'EN: ' + s);
-  assert.ok(!/\[dz\./.test(hi + ht + he), 'żaden brakujący klucz');
+  const h = dzTxt(pl.dzHtml(dzJ(), DZ_NOW));
+  assert.ok(h.includes('Temperatura rynku') && h.includes('Akcje świata') && h.includes('Krypto') && h.includes('Złoto') && h.includes('Złoty (PLN)'));
+  for (const s of ['Spokojnie', 'Uwaga', 'Duże ruchy', 'Brak danych', 'Inwestor · miesiąc', 'Trader · kilka dni']) assert.ok(h.includes(s), 'stan i wskaźnik: ' + s);
+  assert.ok(h.includes('W ostatnim tygodniu: +10,8% — ruch ok. 1,9 razy większy niż zwykle.'), 'zdanie dlaczego (krypto, Inwestor)');
+  assert.ok(!h.includes('W ostatniej dobie: +6,6%'), 'zdanie tylko dla Inwestora — Trader ma wskaźnik');
+  assert.ok(h.includes('Kurs dolara w złotych w ostatnim miesiącu: +4,4% (złoty słabszy)') && !h.includes('Kurs euro w złotych od wczoraj'), 'złoty: zdanie Inwestora');
+  assert.ok(h.includes('Brak aktualnych danych.'), 'brak danych = zdanie');
+  const he = dzTxt(en.dzHtml(dzJ(), DZ_NOW));
+  for (const s of ['Market temperature', 'World stocks', 'Calm', 'Big moves', 'about 1.9 times bigger than usual', 'What changed', 'What history says', 'Investor · month', 'Trader · a few days']) assert.ok(he.includes(s), 'EN: ' + s);
+  assert.ok(!/\[dz\./.test(h + he), 'żaden brakujący klucz');
 });
 
 test('v548: Dziś — powody podniesienia stanu (nastroje krypto, faza rynku, finansowanie) mają własne zdania', () => {
@@ -39248,65 +39245,64 @@ test('v548: Dziś — powody podniesienia stanu (nastroje krypto, faza rynku, fi
 test('v548: Dziś — „Co się zmieniło”: najwyżej 3 punkty, spokojny dzień mówi to wprost, kalendarz tylko w trybie Trader (dziś i jutro, czas polski)', () => {
   const pl = dzLoad('pl'), en = dzLoad('en');
   const it = [{ k: 'ts', a: 'krypto', f: 'Y', s: 'R' }, { k: 'cy', f: 'S', s: 'O' }, { k: 'fz', f: 'F', s: 'EF' }, { k: 'ts', a: 'swiat', f: 'G', s: 'Y' }];
-  const h = dzTxt(pl.dzHtml(dzJ({ a2: { i: it, t: it, cal: [] } }), 'i', DZ_NOW));
+  const h = dzTxt(pl.dzHtml(dzJ({ a2: { i: it, t: it, cal: [] } }), DZ_NOW));
   assert.ok(h.includes('Krypto: z 🟡 uwaga na 🔴 duże ruchy.') && h.includes('z „schładzanie” na „ochłodzenie”') && h.includes('z „strach” na „skrajny strach”'));
   assert.ok(!h.includes('Akcje świata: z'), 'czwarty punkt obcięty');
-  assert.ok(h.includes('Najwyżej trzy najważniejsze zmiany od zeszłego tygodnia.'));
-  const q = dzTxt(pl.dzHtml(dzJ(), 'i', DZ_NOW)), qt = dzTxt(pl.dzHtml(dzJ(), 't', DZ_NOW));
-  assert.ok(q.includes('Nic ważnego od zeszłego tygodnia — możesz spokojnie zamknąć stronę.'));
-  assert.ok(qt.includes('Nic ważnego od wczoraj — możesz spokojnie zamknąć stronę.') && qt.includes('Brak ważnych wydarzeń dziś i jutro.'));
-  assert.ok(dzTxt(en.dzHtml(dzJ(), 't', DZ_NOW)).includes('Nothing important since yesterday — you can safely close the page.'));
+  assert.ok(h.includes('Najwyżej trzy najważniejsze zmiany w każdym widoku.') && h.includes('Inwestor · tygodnie i miesiące') && h.includes('Trader · ostatnie dni'));
+  const q = dzTxt(pl.dzHtml(dzJ(), DZ_NOW));
+  assert.ok(q.includes('Nic ważnego od zeszłego tygodnia — możesz spokojnie zamknąć stronę.') && q.includes('Nic ważnego od wczoraj — możesz spokojnie zamknąć stronę.') && q.includes('Brak ważnych wydarzeń dziś i jutro.'), 'oba widoki naraz');
+  assert.ok(dzTxt(en.dzHtml(dzJ(), DZ_NOW)).includes('Nothing important since yesterday — you can safely close the page.'));
   const cal = [{ t: '2026-12-09T13:30Z', k: 'us_cpi', w: 3, g: 'r' }, { t: '2026-12-10T19:00Z', k: 'fed', w: 3 }, { t: '2026-12-11T09:00Z', k: 'x', w: 2 }, { t: '2026-12-09T09:00Z', k: 'old', w: 2 }];
   const j = dzJ({ a2: { i: [], t: [], cal } });
   const c = pl.dzCal(j, DZ_NOW);
   assert.deepEqual(c.map(e => [e.k, e.when, e.time, e.g]), [['us_cpi', 'today', '14:30', true], ['fed', 'tom', '20:00', false]], 'dziś (od godziny przed „teraz”) i jutro, czas polski');
-  const ht = pl.dzHtml(j, 't', DZ_NOW);
-  assert.ok(ht.includes('dz-cal') && ht.includes('ok. 14:30') && ht.includes('Nic ważnego od wczoraj — zwróć uwagę na wydarzenia poniżej.'), 'wydarzenie w3: kalendarz i zdanie');
-  assert.ok(!pl.dzHtml(j, 'i', DZ_NOW).includes('dz-cal'), 'inwestor bez kalendarza');
+  const ht = pl.dzHtml(j, DZ_NOW), cT = ht.split('dz-col dz-col-t')[1], cI = ht.split('dz-col dz-col-t')[0];
+  assert.ok(cT.includes('dz-cal') && cT.includes('ok. 14:30') && cT.includes('Nic ważnego od wczoraj — zwróć uwagę na wydarzenia poniżej.'), 'wydarzenie w3: kalendarz i zdanie (kolumna Trader)');
+  assert.ok(!cI.includes('dz-cal'), 'kolumna Inwestor bez kalendarza');
 });
 
 test('v548: Dziś — „Co mówi historia”: liczba przypadków i najgorszy wynik, „za mało” bez liczb (N<8), „to nie prognoza”, złoty pominięty', () => {
   const pl = dzLoad('pl'), en = dzLoad('en');
   const a3 = { i: [{ a: 'swiat', c: 'dd10', od: '2016-12-01', h: [{ h: 63, n: 16, u: 9, w: -8.3, m: 1.1, bn: 35, bu: 21 }, { h: 252, n: 6 }] }, { a: 'pln', c: 'dd10', od: '2016-12-01', h: [{ h: 63, n: 20, u: 10, w: -1, m: 0, bn: 30, bu: 15 }] }],
     t: [{ a: 'krypto', c: 'up1', od: '2023-12-06', h: [{ h: 1, n: 48, u: 24, w: -8.5, m: 0, bn: 1098, bu: 554 }] }] };
-  const h = dzTxt(pl.dzHtml(dzJ({ a3 }), 'i', DZ_NOW));
+  const h = dzTxt(pl.dzHtml(dzJ({ a3 }), DZ_NOW));
   assert.ok(h.includes('Akcje świata — spadek o 10–20% od rocznego szczytu'));
   assert.ok(h.includes('3 miesiące 9/16 (56%) 60% −8,3%'));
   assert.ok(h.includes('12 miesięcy za mało podobnych przypadków') && !/\/6\b/.test(h), 'N<8: bez liczb');
   assert.ok(h.includes('To nie prognoza.') && !h.includes('Złoty (PLN) —'), 'złoty nie ma historii');
-  assert.ok(dzTxt(pl.dzHtml(dzJ({ a3 }), 't', DZ_NOW)).includes('1 dzień 24/48 (50%) 50% −8,5%'));
-  assert.ok(dzTxt(en.dzHtml(dzJ({ a3 }), 'i', DZ_NOW)).includes('3 months 9/16 (56%) 60% −8.3%') && dzTxt(en.dzHtml(dzJ({ a3 }), 'i', DZ_NOW)).includes('This is not a forecast.'));
-  const e8 = dzTxt(pl.dzHtml(dzJ({ a3: { i: [{ a: 'swiat', c: 'dd10', od: '2016-12-01', h: [{ h: 63, n: 7, u: 5, w: -1 }] }], t: [] } }), 'i', DZ_NOW));
+  assert.ok(dzTxt(pl.dzHtml(dzJ({ a3 }), DZ_NOW)).includes('1 dzień 24/48 (50%) 50% −8,5%'));
+  assert.ok(dzTxt(en.dzHtml(dzJ({ a3 }), DZ_NOW)).includes('3 months 9/16 (56%) 60% −8.3%') && dzTxt(en.dzHtml(dzJ({ a3 }), DZ_NOW)).includes('This is not a forecast.'));
+  const e8 = dzTxt(pl.dzHtml(dzJ({ a3: { i: [{ a: 'swiat', c: 'dd10', od: '2016-12-01', h: [{ h: 63, n: 7, u: 5, w: -1 }] }], t: [] } }), DZ_NOW));
   assert.ok(e8.includes('3 miesiące za mało podobnych przypadków'), 'n=7 < 8: za mało (nawet gdy plik niesie liczby)');
-  assert.ok(dzTxt(pl.dzHtml(dzJ(), 'i', DZ_NOW)).includes('Dziś nic nietypowego — nie ma podobnej sytuacji z historii do pokazania.'));
-  assert.ok(dzTxt(pl.dzHtml(dzJ({ a3: { i: [{ a: 'swiat', c: 'zly<kod>', od: 'x', h: [] }], t: [] } }), 'i', DZ_NOW)).includes('Dziś nic nietypowego'), 'nieznana sytuacja pominięta');
+  assert.ok(dzTxt(pl.dzHtml(dzJ(), DZ_NOW)).includes('Dziś nic nietypowego — nie ma podobnej sytuacji z historii do pokazania.'));
+  assert.ok(dzTxt(pl.dzHtml(dzJ({ a3: { i: [{ a: 'swiat', c: 'zly<kod>', od: 'x', h: [] }], t: [] } }), DZ_NOW)).includes('Dziś nic nietypowego'), 'nieznana sytuacja pominięta');
 });
 
 test('v548: Dziś — brak pliku, zły kształt, plik za stary albo z przyszłości = „brak danych”, nigdy stare liczby jako bieżące', () => {
   const pl = dzLoad('pl');
   for (const j of [null, undefined, {}, [], 'x', { v: 2, at: '2026-12-09T11:50:00Z', a1: {}, a2: {}, a3: {} }, { v: 1, a1: {}, a2: {}, a3: {} }]) {
-    const h = dzTxt(pl.dzHtml(j, 'i', DZ_NOW));
+    const h = dzTxt(pl.dzHtml(j, DZ_NOW));
     assert.ok(h.includes('Nie udało się wczytać danych na ten ekran.') && h.includes('Brak aktualnych danych.') && !/wyżej w|razy większy|🟢|🟡|🔴/.test(h), JSON.stringify(j));
   }
-  const old = dzTxt(pl.dzHtml(dzJ({ at: '2026-12-07T11:50:00Z' }), 'i', DZ_NOW));
+  const old = dzTxt(pl.dzHtml(dzJ({ at: '2026-12-07T11:50:00Z' }), DZ_NOW));
   assert.ok(old.includes('Dane są nieaktualne (stan z 7.12.2026)') && !/razy większy|🟢|🟡|🔴/.test(old) && old.includes('Brak aktualnych danych.'));
   assert.ok(pl.dzStale(dzJ({ at: '2026-12-09T14:00:00Z' }), DZ_NOW), 'z przyszłości (>1 h)');
   assert.ok(!pl.dzStale(dzJ(), DZ_NOW) && !pl.dzStale(dzJ({ at: '2026-12-08T13:00:00Z' }), DZ_NOW), '23 h = świeże');
   const bad = dzJ(); bad.a1.swiat = 'x'; bad.a1.krypto = { i: { s: 'Q' } }; bad.a2 = { i: [null, 5, { k: 'ts', a: 'x', f: 'G', s: 'R' }], t: [], cal: 'x' }; bad.a3 = { i: 'x', t: null };
-  pl.dzHtml(bad, 'i', DZ_NOW);   // bez wyjątku
-  pl.dzHtml(bad, 't', DZ_NOW);   // bez wyjątku
-  assert.ok(!dzTxt(pl.dzHtml(bad, 'i', DZ_NOW)).includes('NaN'));
+  pl.dzHtml(bad, DZ_NOW);   // bez wyjątku
+  pl.dzHtml(bad, DZ_NOW);   // bez wyjątku
+  assert.ok(!dzTxt(pl.dzHtml(bad, DZ_NOW)).includes('NaN'));
 });
 
-test('v548: Dziś — tryb Inwestor / Trader w pamięci przeglądarki: domyślnie Inwestor, zapis, zła wartość = Inwestor, przerysowanie', () => {
+test('v556: Dziś — bez przełącznika Inwestor / Trader: kod trybu usunięty, stary klucz w pamięci niczego nie chowa', () => {
   const z = dzLoad('pl');
-  assert.equal(z.dzModeGet(), 'i');
-  z.dzModeSet('t'); assert.equal(z.store['cfai.dzis.mode'], 't'); assert.equal(z.dzModeGet(), 't'); assert.equal(z.DZ.m, 't'); assert.equal(z.renders.length, 1);
-  z.dzModeSet('i'); assert.equal(z.store['cfai.dzis.mode'], 'i');
-  z.dzModeSet('zzz'); assert.equal(z.DZ.m, 'i');
-  z.store['cfai.dzis.mode'] = '<b>'; assert.equal(z.dzModeGet(), 'i');
-  const broken = new Function('t', 'LANG', 'LOCALE', 'escH', 'localStorage', 'dzRender', html.slice(html.indexOf('var DZ={'), html.indexOf('function dzRender(){')) + '\nreturn {dzModeGet,dzModeSet};')(() => '', 'pl', {}, s => s, { getItem() { throw new Error('x'); }, setItem() { throw new Error('x'); } }, () => 0);
-  assert.equal(broken.dzModeGet(), 'i'); broken.dzModeSet('t');   // bez wyjątku
+  assert.ok(!('dzModeGet' in z) && !('dzModeSet' in z), 'brak funkcji trybu');
+  for (const v of [undefined, 't', 'i', '<b>']) {
+    if (v !== undefined) z.store['cfai.dzis.mode'] = v;
+    const h = dzTxt(z.dzHtml(dzJ(), DZ_NOW));
+    assert.ok(h.includes('Inwestor · tygodnie i miesiące') && h.includes('Trader · ostatnie dni') && h.includes('Inwestor · miesiąc') && h.includes('Trader · kilka dni'), 'oba widoki: ' + v);
+  }
+  assert.ok(!html.includes('dzModeGet') && !html.includes('dzModeSet') && !html.includes('data-dz-mode') && !html.includes("localStorage.getItem('cfai.dzis.mode')"), 'kod strony nie czyta klucza ani nie ma przycisków trybu');
 });
 
 test('v548: Dziś — start: okno startowe to „Dziś”, adres z #id karty GLOBAL/CRYPTO otwiera jej zakładkę; zakładka pierwsza; logo prowadzi do „Dziś”', () => {
@@ -39335,7 +39331,7 @@ test('v548: Dziś — szybkość i uczciwość: jedno małe pobranie, brak pobra
   for (const m of sec.matchAll(/data-i18n(?:-aria)?="([^"]+)"/g)) used.add(m[1]);
   for (const k of used) assert.ok(k.endsWith('.') ? Object.keys(pl.D).some(x => x.startsWith(k)) : k in pl.D, 'klucz użyty w kodzie istnieje: ' + k);
   const all = [];
-  for (const z of [pl, en]) { all.push(...keys(z).map(k => z.D[k])); for (const m of ['i', 't']) { all.push(dzTxt(z.dzHtml(dzJ(), m, DZ_NOW))); all.push(dzTxt(z.dzHtml(null, m, DZ_NOW))); } }
+  for (const z of [pl, en]) { all.push(...keys(z).map(k => z.D[k])); all.push(dzTxt(z.dzHtml(dzJ(), DZ_NOW))); all.push(dzTxt(z.dzHtml(null, DZ_NOW))); }
   const txt = all.join('\n');
   { const mm = /\b(kup|kupuj|kupić|sprzedaj|sprzedawaj|sprzedać|buy|sell)\b/i.exec(txt); assert.ok(!mm, 'bez „kup / sprzedaj”: ' + (mm && txt.slice(mm.index - 40, mm.index + 40))); }
   assert.ok(!/(binance|coingecko|coinbase|yahoo|finnhub|eodhd|fmp|farside|defillama|sosovalue|fred|ecb|bybit|okx|cftc|eia|usda|imf)/i.test(txt), 'bez nazw dostawców');
@@ -39351,18 +39347,18 @@ test('v549: Dziś — „Co mówi historia”: jeden wiersz na horyzont (Po | Wy
   const pl = dzLoad('pl'), en = dzLoad('en');
   const a3 = { i: [{ a: 'swiat', c: 'dd10', od: '2016-12-01', h: [{ h: 63, n: 16, u: 9, w: -8.3, m: 1.1, bn: 35, bu: 21 }, { h: 252, n: 6 }] }],
     t: [{ a: 'swiat', c: 'dn5', od: '2016-12-02', h: [{ h: 1, n: 154, u: 91, w: -12.2, m: 0.2, bn: 2517, bu: 1347 }, { h: 5, n: 58, u: 36, w: -16.0 }, { h: 10, n: 47, u: 30, w: -21.4, bn: 7, bu: 3 }] }] };
-  const raw = pl.dzHtml(dzJ({ a3 }), 'i', DZ_NOW), h = dzTxt(raw);
+  const raw = pl.dzHtml(dzJ({ a3 }), DZ_NOW), h = dzTxt(raw);
   assert.ok(raw.includes('<table class="dz-ht">') && raw.includes('<th>Po</th><th>Wyżej</th><th>Zwykle</th><th>Najgorzej</th>'));
-  assert.equal((raw.match(/<tr><th scope="row">/g) || []).length, 2, 'jeden wiersz na horyzont');
+  assert.equal((raw.match(/<tr><th scope="row">/g) || []).length, 5, 'jeden wiersz na horyzont (2 Inwestor + 3 Trader)');
   assert.ok(h.includes('3 miesiące 9/16 (56%) 60% −8,3%'), 'wiersz: wyżej, zwykle, najgorzej');
   assert.ok(h.includes('12 miesięcy za mało podobnych przypadków') && !/\/6\b/.test(h), 'N<8: bez liczb');
   assert.ok(!/Po 3 miesiącach|Najgorszy przypadek|wyżej w \d+ z/.test(h), 'żadnych długich zdań na wiersz');
-  const ht = dzTxt(pl.dzHtml(dzJ({ a3 }), 't', DZ_NOW));
+  const ht = dzTxt(pl.dzHtml(dzJ({ a3 }), DZ_NOW));
   assert.ok(ht.includes('1 dzień 91/154 (59%) 54% −12,2%'), 'przykład z polecenia: 1 dzień, wyżej 91/154 (59%), zwykle 54%, najgorzej −12,2%');
   assert.ok(ht.includes('5 dni 36/58 (62%) – −16,0%'), 'bez zwykłego wyniku: kreska');
   assert.ok(ht.includes('10 dni 30/47 (64%) – −21,4%'), 'zwykły wynik z M<8 pominięty');
   assert.ok(ht.includes('To nie prognoza.') && ht.includes('Dane od 2.12.2016'), 'dopisek i data');
-  const he = dzTxt(en.dzHtml(dzJ({ a3 }), 'i', DZ_NOW));
+  const he = dzTxt(en.dzHtml(dzJ({ a3 }), DZ_NOW));
   assert.ok(he.includes('After Higher Usually Worst') && he.includes('3 months 9/16 (56%) 60% −8.3%') && he.includes('12 months too few similar cases') && he.includes('This is not a forecast.'));
   assert.ok(!/\[dz\./.test(h + ht + he), 'żaden brakujący klucz');
 });
@@ -39380,7 +39376,7 @@ test('v549: Dziś — prostsze zdania (znajomy, nie ekspert): stan podwyższony 
 test('v549: Dziś — telefon: nagłówek niższy (zakładki, flaga i „?” w jednej linii, mniejsze odstępy i nagłówek), pulpit bez zmian', () => {
   const i0 = html.indexOf('/* v549: tabelka „Co mówi historia”'), i1 = html.indexOf('@media (max-width:620px){', i0 + 60), blk = html.slice(i1, html.indexOf('\n}\n', i1) + 3);
   assert.ok(i0 > html.indexOf('/* v548: ekran „Dziś” (F1) */'), 'po CSS v548');
-  for (const s of ['.top{padding:8px 12px;gap:4px}', '.tabs{margin-inline:0;flex:1 1 auto;min-width:0}', '.tabs button{padding:9px 6px;font-size:13px;letter-spacing:0;flex:1 1 auto}', '.tools{gap:6px;flex-wrap:nowrap}', '.slogan{margin:0}', '#dzis .dz-head h1{font-size:26px}', '.dz-mode button{min-height:46px;font-size:17px}'])
+  for (const s of ['.top{padding:8px 12px;gap:4px}', '.tabs{margin-inline:0;flex:1 1 auto;min-width:0}', '.tabs button{padding:9px 6px;font-size:13px;letter-spacing:0;flex:1 1 auto}', '.tools{gap:6px;flex-wrap:nowrap}', '.slogan{margin:0}', '#dzis .dz-head h1{font-size:26px}'])
     assert.ok(blk.includes(s), 'telefon: ' + s);
   assert.ok(!/min-width:\d+px\)|display:none/.test(blk), 'nic nie ukryte i nic dla pulpitu');
   assert.ok(html.includes('.top{position:relative;z-index:30;grid-column:2/4;grid-row:1;display:flex;flex-direction:column;gap:10px;padding:12px 20px;'), 'pulpit: nagłówek bez zmian');
@@ -39541,7 +39537,7 @@ const dzmRows = (h) => [...h.matchAll(/<li class="dz-row[^>]*>.*?<b>([^<]+)<\/b>
 
 test('v550: Dziś — z portfelem karta „Temperatura rynku” zaczyna od rynków z portfela i dopisuje „Dotyczy ok. X% Twojego portfela” (PL i EN); bez portfela bez zmian', () => {
   const none = dzmLoad('pl'), btc = dzmLoad('pl', { btc: 100 });
-  const h0 = none.dzHtml(dzJ(), 'i', DZ_NOW), h1 = btc.dzHtml(dzJ(), 'i', DZ_NOW);
+  const h0 = none.dzHtml(dzJ(), DZ_NOW), h1 = btc.dzHtml(dzJ(), DZ_NOW);
   assert.deepEqual(dzmRows(h0), ['Akcje świata', 'Krypto', 'Złoto', 'Złoty (PLN)'], 'bez portfela: dawna kolejność');
   assert.ok(!/dz-mine|dz-first/.test(h0), 'bez portfela: bez zdań o portfelu');
   assert.deepEqual(dzmRows(h1), ['Krypto', 'Złoty (PLN)', 'Akcje świata', 'Złoto'], 'rynki z portfela najpierw (krypto; złoty — część w dolarach), reszta w dawnej kolejności');
@@ -39549,26 +39545,26 @@ test('v550: Dziś — z portfelem karta „Temperatura rynku” zaczyna od rynk�
   assert.ok(t1.includes('Najpierw rynki z Twojego portfela'), t1);
   assert.ok(t1.includes('Dotyczy ok. 100% Twojego portfela.') && t1.includes('Dotyczy ok. 100% Twojego portfela (część w dolarach i euro).'), t1);
   assert.equal((h1.match(/class="dz-mine"/g) || []).length, 2, 'zdanie tylko przy rynkach z portfela');
-  const mix = dzTxt(dzmLoad('pl', { swiat: 40, zloto: 60 }).dzHtml(dzJ(), 'i', DZ_NOW));
+  const mix = dzTxt(dzmLoad('pl', { swiat: 40, zloto: 60 }).dzHtml(dzJ(), DZ_NOW));
   assert.ok(mix.includes('Dotyczy ok. 40% Twojego portfela.') && mix.includes('Dotyczy ok. 60% Twojego portfela.'), mix);
-  const small = dzTxt(dzmLoad('pl', { swiat: 99.7, zloto: 0.3 }).dzHtml(dzJ(), 't', DZ_NOW)); assert.ok(small.includes('Dotyczy ok. &lt;1% Twojego portfela.'), 'poniżej 0,5% — „<1%”');
-  const en = dzTxt(dzmLoad('en', { btc: 50, zloto: 50 }).dzHtml(dzJ(), 't', DZ_NOW));
+  const small = dzTxt(dzmLoad('pl', { swiat: 99.7, zloto: 0.3 }).dzHtml(dzJ(), DZ_NOW)); assert.ok(small.includes('Dotyczy ok. &lt;1% Twojego portfela.'), 'poniżej 0,5% — „<1%”');
+  const en = dzTxt(dzmLoad('en', { btc: 50, zloto: 50 }).dzHtml(dzJ(), DZ_NOW));
   assert.ok(en.includes('Applies to about 50% of your portfolio.') && en.includes('Markets from your portfolio come first'), en);
-  assert.ok(dzmRows(dzmLoad('pl', { plnc: 100 }).dzHtml(dzJ(), 'i', DZ_NOW)).join() === 'Akcje świata,Krypto,Złoto,Złoty (PLN)', 'sam złoty (gotówka PLN): żaden rynek z karty nie dotyczy — kolejność dawna');
-  const bad = dzmLoad('pl', { btc: 100 }); bad.store['cfai.moje'] = '{'; bad.mjLoad(); assert.deepEqual(dzmRows(bad.dzHtml(dzJ(), 'i', DZ_NOW)), ['Akcje świata', 'Krypto', 'Złoto', 'Złoty (PLN)'], 'uszkodzony zapis = bez portfela');
-  const pk = dzmLoad('pl', { btc: 100 }); pk.mjClear(); assert.ok(!/dz-mine/.test(pk.dzHtml(dzJ(), 'i', DZ_NOW)), 'po „Wyczyść” karty wracają do zwykłych');
+  assert.ok(dzmRows(dzmLoad('pl', { plnc: 100 }).dzHtml(dzJ(), DZ_NOW)).join() === 'Akcje świata,Krypto,Złoto,Złoty (PLN)', 'sam złoty (gotówka PLN): żaden rynek z karty nie dotyczy — kolejność dawna');
+  const bad = dzmLoad('pl', { btc: 100 }); bad.store['cfai.moje'] = '{'; bad.mjLoad(); assert.deepEqual(dzmRows(bad.dzHtml(dzJ(), DZ_NOW)), ['Akcje świata', 'Krypto', 'Złoto', 'Złoty (PLN)'], 'uszkodzony zapis = bez portfela');
+  const pk = dzmLoad('pl', { btc: 100 }); pk.mjClear(); assert.ok(!/dz-mine/.test(pk.dzHtml(dzJ(), DZ_NOW)), 'po „Wyczyść” karty wracają do zwykłych');
 });
 
 test('v550: Dziś — karta „Co się zmieniło”: zmiany rynków z portfela najpierw, ze zdaniem o udziale; reszta bez zdania', () => {
   const it = [{ k: 'ts', a: 'zloto', f: 'G', s: 'Y' }, { k: 'cy', f: 'R', s: 'S' }, { k: 'ts', a: 'krypto', f: 'Y', s: 'R' }];
   const j = dzJ({ a2: { i: it, t: it, cal: [] } });
-  const h0 = dzTxt(dzmLoad('pl').dzHtml(j, 'i', DZ_NOW)), h1 = dzTxt(dzmLoad('pl', { btc: 60, zloto: 40 }).dzHtml(j, 'i', DZ_NOW));
+  const h0 = dzTxt(dzmLoad('pl').dzHtml(j, DZ_NOW)), h1 = dzTxt(dzmLoad('pl', { btc: 60, zloto: 40 }).dzHtml(j, DZ_NOW));
   assert.ok(h0.indexOf('Złoto: z') < h0.indexOf('Rynek akcji zmienił fazę') && h0.indexOf('Rynek akcji zmienił fazę') < h0.indexOf('Krypto: z'), 'bez portfela: kolejność z pliku');
   assert.ok(h1.indexOf('Złoto: z') < h1.indexOf('Krypto: z') && h1.indexOf('Krypto: z') < h1.indexOf('Rynek akcji zmienił fazę'), 'z portfelem: złoto i krypto (kolejność z pliku), potem reszta: ' + h1);
   assert.ok(/Krypto: z .*? Dotyczy ok. 60% Twojego portfela\./.test(h1) && /Złoto: z .*? Dotyczy ok. 40% Twojego portfela\./.test(h1), h1);
-  const raw = dzmLoad('pl', { btc: 60, zloto: 40 }).dzHtml(j, 'i', DZ_NOW), li = [...raw.matchAll(/<li>(.*?)<\/li>/g)].map(x => x[1]).filter(x => /zmieni|z „|z \S+ na/.test(x));
+  const raw = dzmLoad('pl', { btc: 60, zloto: 40 }).dzHtml(j, DZ_NOW), li = [...raw.matchAll(/<li>(.*?)<\/li>/g)].map(x => x[1]).filter(x => /zmieni|z „|z \S+ na/.test(x));
   assert.ok(raw.includes('<ul class="dz-ch">'), 'lista zmian'); assert.ok(!/Rynek akcji zmienił fazę[^<]*<p class="dz-mine">/.test(raw), 'rynek spoza portfela bez zdania');
-  const en = dzTxt(dzmLoad('en', { zloto: 100 }).dzHtml(j, 't', DZ_NOW)); assert.ok(/Gold: from .*? Applies to about 100% of your portfolio\./.test(en), en);
+  const en = dzTxt(dzmLoad('en', { zloto: 100 }).dzHtml(j, DZ_NOW)); assert.ok(/Gold: from .*? Applies to about 100% of your portfolio\./.test(en), en);
   const c = dzmLoad('pl', { zloto: 100 }).dzChg(j, 'i', DZ_NOW, true); assert.deepEqual(c.A, ['zloto', 'swiat', 'krypto'], 'rynek każdej zmiany'); assert.equal(c.L.length, 3);
 });
 
@@ -39587,23 +39583,24 @@ test('v551: Dziś — czas odrabiania: N < 8 = „za mało przypadków” (bez m
   const rec = { a: { swiat: { od: '2016-12-01', x: { '10': { n: 4 }, '20': { n: 2 } }, now: { p: -15.4, pk: '2026-09-04' } },
     zloto: { od: '2016-12-01', x: { '10': { n: 9, m: 105, w: 822 }, '20': { n: 1 } }, now: { p: -34.9, pk: '2026-01-29' } } } };
   const j = dzJ({ a3: { i: [], t: [], rec } });
-  const hi = dzTxt(pl.dzHtml(j, 'i', DZ_NOW)), ht = dzTxt(pl.dzHtml(j, 't', DZ_NOW));
+  const hi = dzTxt(pl.dzHtml(j, DZ_NOW)), ht = dzTxt(pl.dzHtml(j, DZ_NOW));
   assert.ok(hi.includes('Jak długo trwało odrabianie spadków'), hi);
   assert.ok(hi.includes('Akcje świata, spadek o 10% od szczytu: 4 razy od 1.12.2016 — za mało przypadków, żeby podać typowy czas odrabiania.'), hi);
   assert.ok(hi.includes('Akcje świata, spadek o 20% od szczytu: 2 razy od 1.12.2016 — za mało przypadków'), hi);
   assert.ok(hi.includes('Złoto, spadek o 10% od szczytu: 9 razy od 1.12.2016. Powrót do szczytu trwał zwykle ok. 5 mies. (mediana), najdłużej ok. 39 mies.'), hi);
   assert.ok(hi.includes('Złoto, spadek o 20% od szczytu: 1 raz od 1.12.2016 — za mało przypadków'), hi);
   assert.ok(hi.includes('Teraz akcje świata są 15,4% poniżej swojego szczytu z 4.09.2026.') && hi.includes('Teraz złoto jest 34,9% poniżej swojego szczytu z 29.01.2026.'), hi);
-  assert.ok(!ht.includes('Jak długo trwało odrabianie'), 'tryb Trader: bez tego bloku');
-  const he = dzTxt(en.dzHtml(j, 'i', DZ_NOW));
+  const rawT = pl.dzHtml(j, DZ_NOW), kT = rawT.lastIndexOf('dz-col dz-col-t');
+  assert.ok(kT > 0 && !rawT.slice(kT).includes('Jak długo trwało odrabianie') && rawT.slice(0, kT).includes('Jak długo trwało odrabianie'), 'blok tylko w kolumnie Inwestor (A3)');
+  const he = dzTxt(en.dzHtml(j, DZ_NOW));
   assert.ok(he.includes('World stocks, fall of 10% from the peak: 4 times since') && he.includes('too few cases to give a typical recovery time') && he.includes('Gold, fall of 10% from the peak: 9 times since') && he.includes('about 5 months (median), at most about 39 months') && he.includes('Right now world stocks are 15.4% below their peak of'), he);
-  const sh = dzTxt(pl.dzHtml(dzJ({ a3: { i: [], t: [], rec: { a: { swiat: { od: '2016-12-01', x: { '10': { n: 8, m: 15, w: 30 }, '20': { n: 8, m: 12, w: 20 } } } } } } }), 'i', DZ_NOW));
+  const sh = dzTxt(pl.dzHtml(dzJ({ a3: { i: [], t: [], rec: { a: { swiat: { od: '2016-12-01', x: { '10': { n: 8, m: 15, w: 30 }, '20': { n: 8, m: 12, w: 20 } } } } } } }), DZ_NOW));
   assert.ok(sh.includes('ok. 15 sesji (mediana), najdłużej ok. 1 mies.') && !sh.includes('Teraz akcje'), sh);
   for (const bad of [undefined, null, 5, 'x', {}, { a: 5 }, { a: { swiat: 5, zloto: { x: 5 } } }, { a: { swiat: { x: { '10': { n: 'x' } } } } }]) {
-    const hb = pl.dzHtml(dzJ({ a3: { i: [], t: [], rec: bad } }), 'i', DZ_NOW); assert.ok(!hb.includes('Jak długo trwało'), 'zły kształt rec: bez bloku');
+    const hb = pl.dzHtml(dzJ({ a3: { i: [], t: [], rec: bad } }), DZ_NOW); assert.ok(!hb.includes('Jak długo trwało'), 'zły kształt rec: bez bloku');
   }
   assert.ok(!/\[dz\./.test(hi + he), 'żaden brakujący klucz');
-  const stale = dzTxt(pl.dzHtml(dzJ({ at: '2026-12-01T00:00:00Z', a3: { i: [], t: [], rec } }), 'i', DZ_NOW)); assert.ok(!stale.includes('Jak długo trwało'), 'plik nieaktualny: bez liczb');
+  const stale = dzTxt(pl.dzHtml(dzJ({ at: '2026-12-01T00:00:00Z', a3: { i: [], t: [], rec } }), DZ_NOW)); assert.ok(!stale.includes('Jak długo trwało'), 'plik nieaktualny: bez liczb');
 });
 
 /* ===== v552: „Dziś” jest pierwszym blokiem zakładki TRENDY (nie osobną zakładką); domyślna zakładka to GLOBAL ===== */
@@ -39618,7 +39615,8 @@ test('v552: Dziś w środku TRENDÓW — zakładki GLOBAL/CRYPTO/TRENDY, domyśl
   assert.ok(iD > 0 && iT > iD, '„Dziś” przed treścią TRENDÓW');
   assert.equal((html.match(/id="dzis"/g) || []).length, 1, 'jedna sekcja Dziś');
   const dz = col.slice(iD, iT);
-  for (const s of ['data-dz-mode="i"', 'data-dz-mode="t"', 'id="dz-cards"', 'id="dz-moje"', 'id="mj-body"', 'data-i18n="dz.disc"', 'data-dz-go="global"']) assert.ok(dz.includes(s), 'zostaje: ' + s);
+  assert.ok(!dz.includes('data-dz-mode') && !dz.includes('dz-mode') && !dz.includes('id="dz-mode-d"'), 'v556: bez przycisków Inwestor / Trader');
+  for (const s of ['id="dz-cards"', 'id="dz-moje"', 'id="mj-body"', 'data-i18n="dz.disc"', 'data-dz-go="global"']) assert.ok(dz.includes(s), 'zostaje: ' + s);
   assert.ok(!dz.includes(' hidden>') && dz.includes('role="region"'), 'sekcja widoczna razem z opakowaniem');
   assert.ok(html.includes("{const dc=$('#trd-col');if(dc)dc.hidden=!(ov&&st.mode==='trendy');}"), 'opakowanie widoczne tylko w TRENDACH');
   assert.ok(html.includes("$('#trendy').hidden=!(ov&&st.mode==='trendy');"), 'TRENDY jak dotąd');
@@ -39811,7 +39809,7 @@ test('v554: GLOBAL — kafel: ikona, nazwa, symbol, wartość, zmiana z okna wyk
 });
 test('v554: „Dziś” — wiersze temperatury są kaflami (bez osobnego, powtórzonego bloku), panel GLOBAL, telefon jedna kolumna, słownik PL=EN', () => {
   assert.ok(html.includes('<ul class="dz-rows dz-tiles">'), 'lista temperatury jako siatka kafli');
-  assert.ok(html.includes('<li class="dz-row dz-tile dz-${k}'), 'kafel = dawny wiersz');
+  assert.ok(html.includes('<li class="dz-row dz-tile${spk?'), 'kafel = dawny wiersz (v556: bez klasy stanu — stan niosą wskaźniki)');
   assert.ok(!html.includes('function tlTiles('), 'bez osobnego bloku kafli powtarzającego wiersze');
   assert.ok(html.includes('<section class="tl-sec" id="g-tl" hidden></section>'), 'panel w GLOBAL');
   for (const s of ['function tlGlobal()', 'function tlRefresh()', '.dz-rows.dz-tiles{grid-template-columns:repeat(2,minmax(0,1fr))', '.dz-rows.dz-tiles{grid-template-columns:1fr}']) assert.ok(html.includes(s), s);
@@ -39822,3 +39820,181 @@ test('v554: „Dziś” — wiersze temperatury są kaflami (bez osobnego, powt�
   assert.ok(Object.keys(d).length === 2, 'tylko pl i en');
 });
 /* v554: koniec testów */
+
+/* ===== v556: „Dziś” bez przełącznika — wskaźniki Inwestor i Trader w kaflach, oba widoki w „Co się zmieniło” i „Co mówi historia” ===== */
+function dz556(L) {
+  const a = html.indexOf('var DZ={'), b = html.indexOf('function dzRender(){', a), c = html.indexOf('function dzStart(){', b), d = html.indexOf('\n', c);
+  const s0 = html.indexOf('function sgSvg('), s1 = html.indexOf('\n}\n', s0) + 3, v0 = html.indexOf('var TL={t:0};'), v1 = html.indexOf('/* v554: koniec kafli rynków */');
+  assert.ok(a > 0 && b > a && c > b && s0 > 0 && s1 > s0 && v0 > 0 && v1 > v0, 'wycinki v556');
+  const D = Object.assign({}, ...[...html.matchAll(/^const EXTRA(\d+)=(\{.*\});$/gm)].map(r => { try { return JSON.parse(r[2])[L] || {}; } catch (x) { return {}; } }));
+  const t = (k, v) => { let s = D[k]; if (s === undefined) s = '[' + k + ']'; for (const x in (v || {})) s = s.split('{' + x + '}').join(v[x]); return s; };
+  const escH = s => String(s == null ? '' : s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+  const LOC = { pl: 'pl-PL', en: 'en-GB' };
+  const nfmt = (v, n) => Number(v).toLocaleString(LOC[L], { minimumFractionDigits: n, maximumFractionDigits: n }), nSg = (v, s) => (v > 0 ? '+' : v < 0 ? '−' : '');
+  const F = new Function('t', 'LANG', 'LOCALE', 'escH', 'localStorage', 'dzRender', 'nfmt', 'nSg', '$',
+    html.slice(a, b) + '\n' + html.slice(c, d) + '\n' + html.slice(s0, s1) + '\n' + html.slice(v0, v1) + '\nreturn {dzHtml,dzGauge,dzA1,dzCols,dzA3,SG_DZ};')(t, L, LOC, escH, { getItem: () => null, setItem() {} }, () => {}, nfmt, nSg, () => null);
+  return Object.assign(F, { D });
+}
+test('v556: „Dziś” — kafel rynku ma dwa wskaźniki-półkola (Inwestor · miesiąc, Trader · kilka dni): stan, liczba „ile razy większy ruch”, zmiana % ze strzałką i oknem widoku', () => {
+  const pl = dz556('pl'), en = dz556('en');
+  const j = dzJ({ a1: Object.assign(dzJ().a1, { swiat: { d: '2026-12-09', sp: Array.from({ length: 22 }, (_, i) => 100 + i), i: { s: 'Y', k: 'ho', h: 21, p: -5.4, x: 2.0 }, t: { s: 'R', k: 'ho', h: 3, p: -1.8, x: 1.9 } } }) });
+  const h = pl.dzHtml(j, DZ_NOW), tiles = h.split('<li class="dz-row dz-tile').slice(1);
+  assert.equal(tiles.length, 4, 'cztery kafle');
+  const sw = tiles[0];
+  assert.equal((sw.match(/class="dz-g dz-g[GYRN]"/g) || []).length, 2, 'dwa wskaźniki w kaflu');
+  assert.ok(sw.includes('data-dz-g="i"') && sw.includes('data-dz-g="t"') && sw.includes('Inwestor · miesiąc') && sw.includes('Trader · kilka dni'));
+  assert.ok(sw.includes('dz-gY') && sw.includes('dz-gR'), 'stan Inwestora żółty, Tradera czerwony');
+  assert.ok((sw.match(/<svg class="sg-svg"/g) || []).length === 2 && (sw.match(/<svg class="tl-ch/g) || []).length === 1, 'dwa półkola i jeden wykres miesiąca');
+  assert.ok(sw.includes('>2,0×</text>') && sw.includes('>1,9×</text>'), 'liczba pod osią = x z pliku');
+  assert.ok(sw.includes('<i aria-hidden="true">▼</i> −5,4%') && sw.includes('−1,8%') && sw.includes('w ostatnim miesiącu') && sw.includes('w ostatnich 3 sesjach'), 'zmiana ze strzałką i oknem widoku');
+  assert.ok((sw.match(/<span class="sr">/g) || []).length >= 2, 'strzałka ma słowo dla czytników');
+  assert.ok(sw.includes('aria-label="Inwestor · miesiąc: Uwaga, ruch 2,0× wobec zwykłego"'), 'opis dla czytnika');
+  // wskazówka zawsze w łuku stanu: G lewy, Y środkowy, R prawy; łuki w trzech kolorach
+  const need = (s, k) => pl.dzGauge('swiat', { s, k: 'mv', h: 21, p: 1, x: 1 }, 'i').match(/x2="([\d.]+)"/)[1] * 1 - 100;
+  assert.ok(need('G') < -20 && Math.abs(need('Y')) < 1 && need('R') > 20, 'wskazówka: zielony lewo, żółty środek, czerwony prawo');
+  assert.deepEqual(pl.SG_DZ.map(x => x[2]), ['fg-g', 'fg-n', 'fg-xf']);
+  // krypto bez wykresu nie istnieje, złoty bez serii dziennej: bez wykresu, wskaźniki zostają
+  const pln = tiles[3];
+  assert.ok(pln.includes('dz-nc') && !pln.includes('tl-ch') && (pln.match(/class="dz-g dz-g[GYRN]"/g) || []).length === 2 && pln.includes('USD/PLN +4,4%') && pln.includes('EUR/PLN'), 'złoty: bez wykresu, oba wskaźniki z kursem');
+  const he = en.dzHtml(j, DZ_NOW);
+  assert.ok(he.includes('Investor · month') && he.includes('Trader · a few days') && he.includes('aria-label="Investor · month: Caution, move 2.0× vs usual"'), 'EN');
+});
+test('v556: „Dziś” — brak danych: wskaźnik „—”, wygaszone łuki, bez wskazówki i bez zera; zły kształt pozycji nie psuje kafla', () => {
+  const pl = dz556('pl');
+  const g = pl.dzGauge('zloto', { s: 'N', k: 'nd' }, 'i');
+  assert.ok(g.includes('dz-gN') && g.includes('>—</text>') && !g.includes('class="sg-nd"') && g.includes('Brak danych') && g.includes('Inwestor · miesiąc: brak danych') && !/>0[,×]/.test(g), g);
+  for (const bad of [null, undefined, 'x', { s: 'Q' }, { s: 'Y' }, { s: 'G', x: NaN }, { s: 'R', x: 'a' }]) {
+    const gg = pl.dzGauge('swiat', bad, 't');
+    assert.ok(/<svg class="sg-svg"/.test(gg) && !/NaN|undefined|\[object/.test(gg), String(bad && bad.s) + gg);
+  }
+  const y = pl.dzGauge('swiat', { s: 'Y' }, 'i'); assert.ok(y.includes('>—</text>') && y.includes('class="sg-nd"'), 'stan jest, liczby x brak: wskazówka w stanie, liczba „—”');
+  const h = pl.dzHtml(dzJ(), DZ_NOW);
+  assert.ok(h.includes('dz-gN') && h.includes('Brak aktualnych danych.'), 'złoto: Inwestor bez danych');
+  assert.ok(!/NaN|undefined|\[object|\[dz\./.test(pl.dzHtml(dzJ(), DZ_NOW) + pl.dzHtml(null, DZ_NOW)));
+});
+test('v556: „Dziś” — bez przycisków Inwestor / Trader w kodzie i markupie, stary klucz w pamięci niczego nie chowa, oba widoki w „Co się zmieniło” i „Co mówi historia” (dwie kolumny, telefon jedna pod drugą)', () => {
+  const sec = html.slice(html.indexOf('id="dzis"'), html.indexOf('id="trendy"'));
+  assert.ok(!/data-dz-mode|class="dz-mode"|id="dz-mode-d"|dz\.mode\./.test(sec), 'markup bez przycisków i opisu trybu');
+  assert.ok(!/\.dz-mode\b|\.dz-md\b/.test(html), 'CSS bez dawnych przycisków');
+  assert.ok(!html.includes('cfai.dzis.mode\',DZ.m') && !html.includes('DZ.m=') && !html.includes('dz-mode-d'), 'bez trybu w kodzie');
+  const pl = dz556('pl');
+  const j = dzJ({ a2: { i: [{ k: 'ts', a: 'zloto', f: 'R', s: 'Y' }], t: [{ k: 'ts', a: 'krypto', f: 'R', s: 'Y' }], cal: [] },
+    a3: { i: [{ a: 'swiat', c: 'dd10', od: '2016-12-01', h: [{ h: 63, n: 7, u: 5, w: -1 }] }], t: [{ a: 'krypto', c: 'up1', od: '2023-12-06', h: [{ h: 1, n: 48, u: 24, w: -8.5, m: 0, bn: 1098, bu: 554 }] }] } });
+  const raw = pl.dzHtml(j, DZ_NOW), tx = dzTxt(raw);
+  assert.equal((raw.match(/class="dz-col dz-col-i"/g) || []).length, 2, 'Inwestor: dwie karty (A2, A3)');
+  assert.equal((raw.match(/class="dz-col dz-col-t"/g) || []).length, 2, 'Trader: dwie karty (A2, A3)');
+  assert.equal((raw.match(/<h3 class="dz-colh">Inwestor · tygodnie i miesiące<\/h3>/g) || []).length, 2);
+  assert.equal((raw.match(/<h3 class="dz-colh">Trader · ostatnie dni<\/h3>/g) || []).length, 2);
+  assert.ok(tx.includes('Złoto: z 🔴 duże ruchy na 🟡 uwaga.') && tx.includes('Krypto: z 🔴 duże ruchy na 🟡 uwaga.'), 'A2: zmiany obu widoków');
+  assert.ok(tx.includes('3 miesiące za mało podobnych przypadków') && tx.includes('1 dzień 24/48 (50%) 50% −8,5%'), 'A3: za mało przypadków (N<8) i wynik Tradera; oba widoki');
+  assert.ok(tx.includes('To nie prognoza.'), 'bez prognoz');
+  for (const m of ['i', 't']) assert.ok(pl.dzCols(x => '[' + x + ']', true).includes('dz-col-' + m));
+  assert.equal(pl.dzCols(x => '[' + x + ']', false), '[i]', 'brak danych: jedna informacja, bez dwóch kolumn');
+  for (const s of ['.dz-2c{display:grid;grid-template-columns:1fr 1fr;gap:16px}', '@media (max-width:760px){.dz-2c{grid-template-columns:1fr', '.dz-gs{display:grid;grid-template-columns:1fr 1fr;', ':root[data-theme="light"] .dz-g{', '@media (prefers-reduced-motion:no-preference){.dz-g .sg-nd{']) assert.ok(html.includes(s), s);
+  assert.ok(!/kup|sprzeda|buy\b|sell\b/i.test(html.slice(html.indexOf('function dzGauge('), html.indexOf('function dzEvName(')).replace(/\/\*[\s\S]*?\*\//g, '')), 'bez wezwań kup/sprzedaj w kodzie wskaźników');
+  const m = html.match(/const EXTRA(\d+)=(\{"pl":\{"dz\.g\.i"[\s\S]*?\});\n/);
+  assert.ok(m, 'słownik v556'); const d = JSON.parse(m[2]);
+  assert.deepEqual(Object.keys(d.pl).sort(), Object.keys(d.en).sort()); assert.equal(Object.keys(d).length, 2, 'tylko pl i en');
+  assert.ok(!/kup|sprzeda|buy\b|sell\b|binance|coingecko|yahoo/i.test(JSON.stringify(d)), 'słownik bez porad i nazw dostawców');
+});
+/* v556: koniec testów */
+
+/* ===== v557: „Krótki przegląd dnia” i „Capital Intelligence” pod mapą GLOBAL, jako kafle ===== */
+function kafle557(L, env) {
+  env = env || {};
+  const a0 = html.indexOf('const nSg='), a1 = html.indexOf('const compactU=', a0), p0 = html.indexOf('const PD_TH='), p1 = html.indexOf('/* kafle GLOBAL dla okresu 1D niezależnie od wybranego', p0);
+  const m0 = html.indexOf('function mxaRows('), m1 = html.indexOf('/* zmiana % (pp, gdy pp)', m0), g0 = html.indexOf('const SG_FG='), g1 = html.indexOf('\n}\n', html.indexOf('function sgSvg(')) + 3;
+  const v0 = html.indexOf('var TL={t:0};'), v1 = html.indexOf('/* v554: koniec kafli rynków */'), c0 = html.indexOf('const CI_ST='), c1 = html.indexOf('function gRenderKpi(){', c0);
+  const z0 = html.indexOf('const ZQ_GROUPS='), z1 = html.indexOf('function zqPanel(', z0), dsk = html.match(/^const DS_KEYS=\{.*\};$/m), f0 = html.match(/^const fPct=.*$/m), s0 = html.match(/^const nSg=.*$/m);
+  assert.ok(a0 > 0 && a1 > a0 && p0 > 0 && p1 > p0 && m0 > 0 && m1 > m0 && g0 > 0 && g1 > g0 && v0 > 0 && v1 > v0 && c0 > 0 && c1 > c0 && z0 > 0 && z1 > z0 && dsk && f0 && s0, 'wycinki v557');
+  const T0 = Object.assign({ 'u.pp': 'pp', 'u.m': L === 'pl' ? 'mln USD' : 'M USD', 'u.b': L === 'pl' ? 'mld USD' : 'B USD', 'tk.up': 'wzrost', 'tk.dn': 'spadek', 'tk.eq': 'bez zmian' }, PD_DICT(L)), LOC = { pl: 'pl-PL', en: 'en-GB' };
+  const t = (k, v) => { let s = T0[k]; if (s === undefined) s = '[' + k + ']'; for (const x in (v || {})) s = s.replace('{' + x + '}', v[x]); return s; };
+  const nf = (v, d = 0) => new Intl.NumberFormat(LOC[L], { minimumFractionDigits: d, maximumFractionDigits: d }).format(v);
+  const fgShort = iso => new Date(Date.parse(iso + 'T12:00:00Z')).toLocaleDateString(LOC[L], { day: 'numeric', month: 'short', timeZone: 'UTC' });
+  const escH = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const ico = { icoWrap: x => (x ? '<span class="icos">' + x + '</span>' : ''), glyphImg: n => '<img data-g="' + n + '">', flagImg: c => '<img data-f="' + c + '">', coinImg: c => '<img data-c="' + c + '">' };
+  const pars = ['t', 'nfmt', 'fgShort', 'escH', 'suSer', 'suEff', 'suRows', 'suVal', 'SU_D', 'GLIVE', 'KC', 'ETF', 'DZ', 'dzOk', 'dzStale', 'icoWrap', 'glyphImg', 'flagImg', 'coinImg', '$'];
+  const body = dsk[0] + '\n' + html.slice(z0, z1) + '\n' + html.slice(a0, a1) + '\n' + html.slice(p0, p1) + '\n' + html.slice(m0, m1) + '\n' + html.slice(g0, g1) + '\n' + html.slice(v0, v1) + '\n' + html.slice(c0, c1) + '\nreturn {pdBuild,pdHtml,pdTile,pdSer,ciBuild,ciHtml,ciTile};';
+  const stub = Object.assign({ suSer: () => null, suEff: id => id, suRows: a => a || [], suVal: a => a, SU_D: /./, GLIVE: { ust: null }, KC: {}, ETF: {}, DZ: { j: null }, dzOk: () => true, dzStale: () => false, fgShort }, ico, env);
+  const F = new Function(...pars, body)(t, nf, stub.fgShort, escH, stub.suSer, stub.suEff, stub.suRows, stub.suVal, stub.SU_D, stub.GLIVE, stub.KC, stub.ETF, stub.DZ, stub.dzOk, stub.dzStale, stub.icoWrap, stub.glyphImg, stub.flagImg, stub.coinImg, () => null);
+  return Object.assign(F, { T: T0, t });
+}
+const dni557 = (n, v0, st) => Array.from({ length: n }, (_, i) => [new Date(Date.UTC(2026, 10, 10) + i * 864e5).toISOString().slice(0, 10), v0 + i * (st || 1)]);
+const PD557_M = { statusy: { rynki: { s: 'CURRENT' }, su_zloto: { s: 'CURRENT' }, su_ceny: { s: 'CURRENT' }, etf: { s: 'CURRENT' } } }, PD557_NOW = Date.parse('2026-12-09T12:00:00Z');
+const PD557_I = () => ({ eq: { x: 0.4, day: '2026-12-08' }, dxy: { x: -0.2, day: '2026-12-08' }, us10: { x: 0.06, l: 4.35, day: '2026-12-08' }, gold: { x: -9, day: '2026-12-08' }, brent: { x: 1.2, day: '2026-12-08' }, cry: { x: 1.0, day: '2026-12-09' }, etf: { x: 900, day: '2026-12-08' }, fg: { x: 12.4, s: 'xf', day: '2026-12-08' } });
+test('v557: przegląd dnia — kafle: ikona, nazwa, duża liczba, zmiana ze strzałką i słowem dla czytników, data małym drukiem; wykres tylko z serii w pamięci (≥ 8 dziennych punktów), bez serii kafel zwarty; strach i chciwość jako półkole', () => {
+  const env = { suSer: (p, id) => (id === 'gold' ? { d: dni557(22, 1000, 3) } : id === 'brent' ? { d: dni557(5, 70) } : null), GLIVE: { ust: dni557(30, 4.2, 0.01) }, KC: { data: { q: { BTC: { d: dni557(22, 90000, 100).concat([]) } } } } };
+  const pl = kafle557('pl', env);
+  const calm = PD557_I(); calm.fg = { x: 12.4, s: 'xf', day: '2026-12-08' };
+  const P = pl.pdBuild(calm, PD557_M, PD557_NOW), h = pl.pdHtml(P);
+  const tiles = h.split('<li class="tl pd-t').slice(1);
+  assert.equal(tiles.length, P.items.length); assert.ok(P.items.length >= 4 && P.items.length <= 5);
+  const by = id => tiles.find(x => x.includes('data-pd="' + id + '"'));
+  assert.ok(by('eq').includes('+0,4%') && by('eq').includes('<i aria-hidden="true">▲</i>') && by('eq').includes('<span class="sr">wzrost </span>') && by('eq').includes('8 gru'), 'akcje: liczba, strzałka, słowo, data');
+  assert.ok(by('eq').includes('data-g="globe"') && by('dxy').includes('data-f="us"'), 'ikony');
+  assert.ok(by('gold').includes('−9,0%') && by('gold').includes('<i aria-hidden="true">▼</i>') && by('gold').includes('wyraźnie w dół') && by('gold').includes('class="tl-ch') && by('gold').includes('wykres: ostatni miesiąc'), 'złoto: spadek, próg, wykres z serii surowców');
+  assert.ok(by('us10').includes('4,35%') && by('us10').includes('+0,06 pp') && by('us10').includes('class="tl-ch'), 'rentowność: poziom, zmiana pp, wykres z GLIVE.ust');
+  assert.ok(!by('brent') || !by('brent').includes('class="tl-ch'), 'ropa: 5 punktów = bez wykresu');
+  assert.ok(!by('dxy').includes('class="tl-ch') && by('dxy').includes('tl-nc'), 'dolar: brak serii = kafel zwarty');
+  const etfT = pl.pdHtml(pl.pdBuild(Object.assign(PD557_I(), { fg: { x: 50, s: 'n', day: '2026-12-08' } }), PD557_M, PD557_NOW)).split('<li class="tl pd-t').find(x => x.includes('data-pd="etf"'));
+  assert.ok(etfT, 'ETF wchodzi przy spokojnym nastroju');
+  if (etfT) assert.ok(etfT.includes('900 mln USD') && etfT.includes('napływ netto') && !etfT.includes('class="tl-ch'), 'ETF: kwota i kierunek, bez wykresu');
+  assert.ok(h.includes('class="sg pd-sg"') && h.includes('class="sg-svg"') && h.includes('sg-st fg-xf') && h.includes('Skrajny strach'), 'strach i chciwość: półkole i stan');
+  assert.ok(h.includes('<p class="pd-ft">Liczby ze strony, każda z datą. To nie jest porada inwestycyjna.</p>') && !/NaN|undefined|\[object/.test(h), 'stopka (nie porada), bez NaN');
+  // serie: za mało punktów, rozpiętość > 45 dni, zła liczba, DZ nieaktualne
+  assert.deepEqual(kafle557('pl', { suSer: () => ({ d: dni557(7, 1) }) }).pdSer('gold'), []);
+  assert.deepEqual(kafle557('pl', { suSer: () => ({ d: dni557(22, 1).map((r, i) => [new Date(Date.UTC(2026, 0, 1) + i * 5 * 864e5).toISOString().slice(0, 10), r[1]]) }) }).pdSer('gold'), [], 'nie dzienne (rozpiętość > 45 dni)');
+  assert.equal(kafle557('pl', { suSer: () => ({ d: dni557(30, 1) }) }).pdSer('gold').length, 22, 'najwyżej 22 ostatnie punkty');
+  const sp = Array.from({ length: 22 }, (_, i) => 100 + i);
+  assert.equal(kafle557('pl', { DZ: { j: { a1: { swiat: { sp } } } } }).pdSer('eq').length, 22, 'akcje świata z pliku ekranu Dziś');
+  assert.deepEqual(kafle557('pl', { DZ: { j: { a1: { swiat: { sp } } } }, dzStale: () => true }).pdSer('eq'), [], 'nieaktualny plik = bez wykresu');
+  assert.deepEqual(kafle557('pl', { DZ: { j: { a1: { swiat: { sp: sp.map((v, i) => (i === 3 ? NaN : v)) } } } } }).pdSer('eq'), []);
+  assert.deepEqual(kafle557('pl').pdSer('dxy'), []); assert.deepEqual(kafle557('pl').pdSer('fg'), []);
+  assert.deepEqual(kafle557('pl', { GLIVE: null }).pdSer('us10'), [], 'brak danych w pamięci: bez wyjątku');
+  // EN
+  const en = kafle557('en', env), he = en.pdHtml(en.pdBuild(calm, PD557_M, PD557_NOW));
+  assert.ok(he.includes('World equities') && he.includes('+0.4%') && he.includes('8 Dec') && he.includes('Daily snapshot'), 'EN');
+});
+test('v557: Capital Intelligence — kafle: pasek udziału (cykl), trzy liczniki i pasek (zgodność), najmocniejsza i najsłabsza klasa ze strzałką, półkole jakości danych; to samo zdanie co dotąd; stopka', () => {
+  const pl = kafle557('pl');
+  const meta = { at: new Date(CI_NOW).toISOString(), statusy: { a: { s: 'LIVE' }, b: { s: 'CURRENT' }, c: { s: 'CURRENT' }, d: { s: 'LIVE' } } };
+  const S = { cyk: { st: 'OK', cur: { p: 'S' }, a: 8, n: 14 }, zgz: ciZ('PKMPZ'), mxa: ciMx([['gold', 1], ['btc', -2], ['eqw', 0.3]]), meta };
+  const L = pl.ciBuild(S, CI_NOW);
+  assert.deepEqual(L.map(x => x.id), ['cyk', 'zgz', 'mxa', 'dq'], 'te same punkty i kolejność');
+  assert.deepEqual(L[0].v, { p: 'S', a: 8, n: 14 }); assert.deepEqual(L[1].v, { p: 2, k: 1, m: 1, n: 4 }); assert.equal(L[2].v.av, 1); assert.equal(L[2].v.bv, -2);
+  assert.ok(L.every(x => typeof x.tx === 'string' && x.tx.length > 3), 'zdania bez zmian');
+  const h = pl.ciHtml(L);
+  const tiles = h.split('<li class="tl ci-t').slice(1);
+  assert.equal(tiles.length, 4);
+  assert.ok(tiles[0].includes('class="ci-bar"') && tiles[0].includes('8 / 14') && tiles[0].includes('Schładzanie') && tiles[0].includes('data-g="chart"'), 'cykl');
+  assert.ok(tiles[1].includes('class="ci-trio"') && tiles[1].includes('<b>2</b>') && tiles[1].includes('konfliktów') && tiles[1].includes('class="ci-bar"'), 'zgodność');
+  assert.ok(tiles[2].includes('<i aria-hidden="true">▲</i>') && tiles[2].includes('<i aria-hidden="true">▼</i>') && tiles[2].includes('+1,0%') && tiles[2].includes('−2,0%'), 'klasy aktywów');
+  assert.ok(tiles[3].includes('class="sg pd-sg"') && tiles[3].includes('class="sg-svg"'), 'jakość danych: półkole');
+  for (const x of L) assert.ok(h.includes('<p class="ci-tx">' + x.tx.replace(/&/g, '&amp;') + '</p>'), 'to samo zdanie: ' + x.id);
+  assert.ok(h.includes('<p class="pd-ft">Opis stanu — nie prognoza i nie porada inwestycyjna.</p>'), 'stopka');
+  // równe klasy (brak różnic) i dane nieaktualne: zwarty kafel bez wykresu
+  const eq = pl.ciBuild({ mxa: ciMx([['gold', 1], ['btc', 1]]), meta }, CI_NOW); assert.equal(eq[0].v, null);
+  assert.ok(pl.ciHtml(eq).includes('tl-nc'), 'bez wartości: kafel zwarty');
+  const old = pl.ciBuild({ meta: Object.assign({}, meta, { at: new Date(CI_NOW - 3 * 36e5).toISOString() }) }, CI_NOW); assert.equal(old[0].v, undefined);
+  assert.ok(!/NaN|undefined|\[object/.test(h + pl.ciHtml(old)), 'bez NaN');
+  assert.equal(pl.ciHtml([]), '', 'bez wyników: pusto');
+});
+test('v557: układ — obie sekcje bezpośrednio pod mapą GLOBAL (przed „Dlaczego to widzisz?”), nie nad nią; animacja tylko z prefers-reduced-motion i tylko za pierwszym razem; jasny motyw; słownik PL = EN; bez nowych pobrań i porad', () => {
+  const g0 = html.indexOf('id="global" role="tabpanel"'), gm = html.indexOf('id="gmap"'), pd = html.indexOf('id="g-pd"'), ci = html.indexOf('id="g-ci"'), why = html.indexOf('id="g-why"');
+  assert.ok(g0 > 0 && gm > g0 && pd > gm && ci > pd && why > ci, 'mapa → przegląd dnia → Capital Intelligence → „Dlaczego to widzisz?”');
+  assert.ok(html.indexOf('id="g-tl"') < gm && html.indexOf('id="g-tk-more"') < gm, 'panel rynków i pasek zostają nad mapą');
+  assert.ok(html.indexOf('id="g-sg"') > why, 'reszta panelu bez zmian');
+  assert.equal((html.match(/id="g-pd"/g) || []).length, 1); assert.equal((html.match(/id="g-ci"/g) || []).length, 1);
+  assert.ok(html.includes("function tlSeen(el){") && html.includes("if(typeof tlSeen==='function')tlSeen(el);\n}\nfunction gRenderKpi(){") && html.includes("  if(typeof tlSeen==='function')tlSeen(el);\n}\n/* v529"), 'animacja wejścia tylko za pierwszym razem');
+  for (const s of ['@media (prefers-reduced-motion:no-preference){#g-pd:not(.tl-seen) .pd-t,#g-ci:not(.tl-seen) .ci-t{animation:tlIn', ':root[data-theme="light"] .ci-bar{', '@media (max-width:620px){.pd-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.ci-grid{grid-template-columns:1fr}', '.pd-grid,.ci-grid{list-style:none;margin:0;padding:0;display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}']) assert.ok(html.includes(s), s);
+  assert.ok(!/animation[^;}]*;/.test(html.slice(html.indexOf('/* v557: „Krótki przegląd dnia”'), html.indexOf('/* ===== v557: koniec stylów kafli przeglądu')).replace(/@media \(prefers-reduced-motion:no-preference\)\{[\s\S]*$/, '')), 'animacja tylko pod prefers-reduced-motion');
+  const a = html.indexOf('const PD_IC='), b = html.indexOf('/* kafle GLOBAL dla okresu 1D niezależnie od wybranego'), c = html.indexOf('function ciTile('), d = html.indexOf('function ciRender(){');
+  assert.ok(a > 0 && b > a && c > 0 && d > c);
+  const code = (html.slice(a, b) + html.slice(c, d)).replace(/\/\*[\s\S]*?\*\//g, '');
+  assert.ok(!/fetch\(|XMLHttpRequest|srvJSON\(/.test(code), 'zero nowych pobrań'); assert.ok(!/kup|sprzeda|buy\b|sell\b/i.test(code), 'bez wezwań kup/sprzedaj');
+  const m = html.match(/const EXTRA(\d+)=(\{"pl":\{"tl\.sp\.btc"[\s\S]*?\});\n/); assert.ok(m, 'słownik v557'); const dd = JSON.parse(m[2]);
+  assert.deepEqual(Object.keys(dd.pl).sort(), Object.keys(dd.en).sort()); assert.equal(Object.keys(dd).length, 2);
+  assert.ok(!/kup|sprzeda|buy\b|sell\b|binance|coingecko|yahoo|fred|http/i.test(JSON.stringify(dd)), 'słownik bez porad i dostawców');
+  assert.ok(html.includes("const pdSg=") && html.includes("if(typeof pdRender==='function')pdRender();   /* v528"), 'reguły przeglądu bez zmian');
+});
+/* v557: koniec testów */
