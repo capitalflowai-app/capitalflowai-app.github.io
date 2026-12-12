@@ -3154,6 +3154,21 @@ textarea.kt-f{min-height:110px;resize:vertical}
 #g-azja2 .wk-sub .icos{display:inline-flex;margin-right:6px;vertical-align:middle}
 #g-azja2 .pnote.neu{color:var(--yl-tx)}
 @media (max-width:620px){#g-azja2 .etfkpis,#g-azja2 .etfkpis.k4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* v558: bez kropek */ /* kwadraty, kreski i kolor tekstu zamiast okrągłych znaczników */
+.tdot{border-radius:2px;width:9px;height:9px}
+.fg-dot{display:none}
+#g-pd .pd-l li::before,#g-ci .pd-l li::before,#g-zm .pd-l li::before{width:3px;height:12px;border-radius:1px;top:.42em}
+#g-kalendarz .kal-d i{width:4px;height:12px;border-radius:1px}
+.kmi .kmi-i{width:4px;height:14px;border-radius:1px}
+#g-surowce .su-qo{border-radius:2px}
+.dz-nm{display:flex;flex-direction:column;min-width:0;line-height:1.2}
+.dz-sym{font-size:12px;font-weight:600;letter-spacing:.02em;color:var(--mut)}
+.dz-tile .dz-ic{width:38px;height:38px}
+.dz-tile .dz-ic img.ico{width:28px;height:28px;max-width:none;vertical-align:0}
+.dz-tile .dz-ic img.ico[src*="glify"]{border-radius:0;object-fit:contain;width:22px;height:22px}
+/* v559: powód stanu pod półkolem; ticker w kaflach przeglądu dnia */
+.dz-rs{display:block;font-size:11.5px;line-height:1.3;color:var(--mut);text-align:center;margin-top:2px}
+.pd-k{font-weight:700;letter-spacing:.02em;color:var(--tx)}
 </style>
 <!-- v348: licznik odwiedzin (decyzja właściciela 12.10). Skrypt count.js leży na naszej stronie (nie na obcej domenie) i nie używa ciasteczek; zliczenie wychodzi do licznika przez sendBeacon (CSP: connect-src; zapas obrazkiem: img-src https:).
      Wizyt technicznych nie liczymy: przeglądarki sterowane automatem (navigator.webdriver), Chrome bez okna (kontrola dzienna, testy), Lighthouse i adresy lokalne z końcówką .local albo [::1] dostają no_onload;
@@ -4441,6 +4456,10 @@ const EXTRA346={"pl":{"dz.g.i":"Inwestor · miesiąc","dz.g.t":"Trader · kilka 
 for(const l in EXTRA346)if(I18N[l])Object.assign(I18N[l],EXTRA346[l]);
 const EXTRA347={"pl":{"tl.sp.btc":"wykres: bitcoin, ostatni miesiąc","pd.etf.in.s":"napływ netto","pd.etf.out.s":"odpływ netto","ci.v.zgz.p":"potwierdzeń","ci.v.zgz.m":"mieszanych","ci.v.zgz.k":"konfliktów"},"en":{"tl.sp.btc":"chart: bitcoin, last month","pd.etf.in.s":"net inflow","pd.etf.out.s":"net outflow","ci.v.zgz.p":"confirmed","ci.v.zgz.m":"mixed","ci.v.zgz.k":"conflicts"}};
 for(const l in EXTRA347)if(I18N[l])Object.assign(I18N[l],EXTRA347[l]);
+const EXTRA348={"pl":{"dz.sym.swiat":"14 rynków akcji"},"en":{"dz.sym.swiat":"14 stock markets"}};
+for(const l in EXTRA348)if(I18N[l])Object.assign(I18N[l],EXTRA348[l]);
+const EXTRA349={"pl":{"dz.rs.fg.EF":"powód: skrajny strach","dz.rs.fg.EG":"powód: skrajna chciwość","dz.rs.cy.S":"powód: faza „schładzanie”","dz.rs.fu.H":"powód: drogie zakłady na wzrost","dz.rs.fu.L":"powód: drogie zakłady na spadek","pd.s.dxy":"Dolar (6 walut)","pd.s.us10":"Rentowność 10L USA","pd.s.cry":"Krypto (24 h)","pd.s.etf":"ETF-y krypto","pd.s.fg":"Strach i chciwość","pd.k.eq":"12 regionów","pd.k.dxy":"DXY","pd.k.us10":"US10Y","pd.k.gold":"XAU","pd.k.brent":"BRENT","pd.k.cry":"TOTAL","pd.k.etf":"BTC · ETH","pd.k.fg":"0–100"},"en":{"dz.rs.fg.EF":"reason: extreme fear","dz.rs.fg.EG":"reason: extreme greed","dz.rs.cy.S":"reason: “cooling” phase","dz.rs.fu.H":"reason: costly bets on a rise","dz.rs.fu.L":"reason: costly bets on a fall","pd.s.dxy":"Dollar (6 currencies)","pd.s.us10":"US 10Y yield","pd.s.cry":"Crypto (24 h)","pd.s.etf":"Crypto ETFs","pd.s.fg":"Fear & greed","pd.k.eq":"12 regions","pd.k.dxy":"DXY","pd.k.us10":"US10Y","pd.k.gold":"XAU","pd.k.brent":"BRENT","pd.k.cry":"TOTAL","pd.k.etf":"BTC · ETH","pd.k.fg":"0–100"}};
+for(const l in EXTRA349)if(I18N[l])Object.assign(I18N[l],EXTRA349[l]);
 
 /* v151: ze słowników usunięto klucze, których kod strony nie czyta (150 kluczy: dawne podpisy źródeł i teksty bez użycia); lista i strażnik: testy v151 w test_widoki.cjs */
 /* v152: ze słowników usunięto wpisy zasłonięte (tekst, który później nakładany słownik zastępuje w tym samym języku — widz go nigdy nie widział); kolejność nakładania = kolejność linii for(…); strażnik: testy v152 w test_widoki.cjs */
@@ -8234,7 +8253,7 @@ function pdSer(id){
 }
 function pdTile(it,i){
   const id=it.id,dt=typeof fgShort==='function'?fgShort(it.day):it.day;
-  const chg=(x,tx)=>`<span class="tl-d ${x>0?'up':x<0?'dn':'zero'}"><span class="sr">${escH(t(x>0?'tk.up':x<0?'tk.dn':'tk.eq'))} </span><i aria-hidden="true">${x>0?'▲':x<0?'▼':'•'}</i> ${escH(tx)}</span>`;
+  const chg=(x,tx)=>`<span class="tl-d ${x>0?'up':x<0?'dn':'zero'}"><span class="sr">${escH(t(x>0?'tk.up':x<0?'tk.dn':'tk.eq'))} </span><i aria-hidden="true">${x>0?'▲':x<0?'▼':'■'}</i> ${escH(tx)}</span>`;
   let big='',sub='';
   if(id==='fg'){
     const v=nfmt(it.x,0),aria=t('fg.aria',{t:t('pd.l.fg'),v,s:t('fg.s.'+it.s)});
@@ -8249,7 +8268,7 @@ function pdTile(it,i){
   }else big=`<div class="tl-v tl-vd">${chg(it.x,fPct(it.x,1))}</div>`;
   const w=it.hi?t('pd.i.'+(id==='dxy'||id==='us10'||id==='etf'?id:'x')+'.'+it.hi):'',R=typeof tlSvg==='function'?pdSer(id):[];
   const sp=R.length?`<div class="pd-sw"><small class="pd-sl">${escH(t(id==='cry'?'tl.sp.btc':'tl.sp'))}</small>${tlSvg(R,'')}</div>`:'';
-  return `<li class="tl pd-t${sp?'':' tl-nc'}" data-pd="${escH(id)}" style="--i:${i}"><div class="tl-h"><span class="tl-ic">${pdIco(id)}</span><div class="tl-t"><b>${escH(t('pd.l.'+id))}</b><small class="pd-dt">${escH(dt)}</small></div></div>${big}${sub}${w?`<small class="pd-w">${escH(w)}</small>`:''}${sp}</li>`;
+  return `<li class="tl pd-t${sp?'':' tl-nc'}" data-pd="${escH(id)}" style="--i:${i}"><div class="tl-h"><span class="tl-ic">${pdIco(id)}</span><div class="tl-t"><b>${escH(typeof dzHas==='function'&&dzHas('pd.s.'+id)?t('pd.s.'+id):t('pd.l.'+id))}</b><small class="pd-dt">${typeof dzHas==='function'&&dzHas('pd.k.'+id)?`<span class="pd-k">${escH(t('pd.k.'+id))}</span> · `:''}${escH(dt)}</small></div></div>${big}${sub}${w?`<small class="pd-w">${escH(w)}</small>`:''}${sp}</li>`;
 }
 function pdHtml(P){
   const li=P.items.map(pdTile).join('');
@@ -10147,7 +10166,7 @@ function renderMethod(){
    sec('m450.what.h',p(t('m450.what.p')))+
    sec('m450.src.h',p(si?t('m450.src.n',{n:srcN(si.n,true)}):t('m450.src.0'))+p(t('m450.src.gap')))+
    sec('m450.fresh.h',p(t('m450.fresh.p')))+
-   sec('m450.col.h',p(`<b class="pos">▲</b> ${t('m450.col.g')}`)+p(`<b class="neg">▼</b> ${t('m450.col.r')}`)+p(`<b class="neu">●</b> ${t('m450.col.y')}`)+
+   sec('m450.col.h',p(`<b class="pos">▲</b> ${t('m450.col.g')}`)+p(`<b class="neg">▼</b> ${t('m450.col.r')}`)+p(`<b class="neu">■</b> ${t('m450.col.y')}`)+
      p(`<b>${t('m450.col.d1')}</b>: ${t('m450.col.d2')}`)+p(`<b>—</b>: ${t('m450.col.n')}`))+
    sec('m450.adv.h',p(t('m450.adv.p')))+
    `<section class="panel pgc"><p class="mtxt">${t('kont.t',{m:ktBtn()})}</p>${ktForm()}</section>`;
@@ -12626,7 +12645,7 @@ function trdSilaPanel(D,cr){
   const box=A=>`<div class="tsg-l">${A.map(r=>trdSilaK(r,cr,L)).join('')}</div>`;
   const hd=(z,g,k,n)=>`<h3 class="tsg-gh ${z}">${g?`<i class="tg ${z}">${g}</i>`:''}<b>${t(k)}</b><span class="tsg-c">(${trdC(n)})</span></h3>`;
   const grp=(z,g,k,A,e)=>hd(z,g,k,A.length)+(A.length?box(A):`<p class="pnote">${t(e)}</p>`);
-  const fold=(id,z,k,A,sub)=>{const g=z==='mid'?'●':'';return !A.length?'':A.length<=6?hd(z,g,k,A.length)+box(A):
+  const fold=(id,z,k,A,sub)=>{const g=z==='mid'?'■':'';return !A.length?'':A.length<=6?hd(z,g,k,A.length)+box(A):
     `<details class="etfd tsg-d" id="${id}"><summary><span>${g?`<i class="tg ${z}">${g}</i> `:''}${t(k)} <span class="tsg-c">(${trdC(A.length)})</span>${sub?' · '+sub:''}</span></summary>${box(A)}</details>`;};   /* jeden element w summary (flex) — tekst zawija się jak zdanie */
   const nl=(k,n)=>n?trdTN(k==='l'?'t346.nl.l':'t316.nl.'+k,n,{n:trdC(n)}):'',cnt=(A,f)=>A.filter(f).length;
   const midS=[nl('q',cnt(mid,r=>r.st==='quiet')),nl('x',cnt(mid,r=>r.st==='x'))].filter(Boolean).join(' · ');
@@ -17487,7 +17506,7 @@ function nsChart(k,ttl,aria,I){const N=RL.n.c[k]||{},R=Object.keys(N).map(iso=>(
   return `<h4 class="mtxt">${ttl}</h4>`+wkBars(rows,{aria,lw:'40%'});}
 function nsBlock(){if(!RL.n||!nsOk(RL.n))return '';const I=rrI(),N=RL.n;
   const kafel=(k,lab)=>{const L=nsLast(k,NS_PL);if(!L)return instRow(lab,'—','',t('eng.gap'));
-    const dv=L.p===null?null:rrR2(L.v-L.p),chg=dv===null?'—':I('w',dv,(dv>0?'▲ ':dv<0?'▼ ':'● ')+(dv===0?'0':spPP(dv)));
+    const dv=L.p===null?null:rrR2(L.v-L.p),chg=dv===null?'—':I('w',dv,(dv>0?'▲ ':dv<0?'▼ ':'■ ')+(dv===0?'0':spPP(dv)));
     return instRow(I('f',NS_PL,'sm')+lab,I('w',L.v-100,nfmt(L.v,2)),'',t('ns366.tile',{m:instFoot(L.m),d:chg}));};
   const cnt=k=>{const S=N.c[k]||{},A=Object.keys(S).map(i=>nsLast(k,i)).filter(Boolean);return {n:A.length,a:A.filter(o=>o.v>100).length};},c1=cnt('cci'),c2=cnt('bci');
   let h=`<h3 class="mtxt">${I('g','globe')}<b>${t('ns366.t')}</b></h3><p class="pnote">${t('ns366.sub')}</p><div class="etfkpis ns419">${kafel('cci',t('ns366.pl.cons'))}${kafel('bci',t('ns366.pl.bus'))}</div>`;
@@ -23259,7 +23278,7 @@ fedLoad();fedAuto();try{new MutationObserver(()=>renderFed()).observe(document.d
    przeglądarce: cfai.dzis.mode, domyślnie Inwestor) i składa zdania z szablonów PL / EN. Jedno pobranie (plik ~1–3 KB, start z nagłówka strony); bez innych żądań.
    Brak pliku, zły kształt albo plik starszy niż 36 h = „brak danych” (nigdy stare liczby jako bieżące). Bez słów „kup” i „sprzedaj”, bez obietnic. */
 var DZ={j:null,l:false,fail:false};   /* v556: bez trybu — oba widoki naraz */
-const DZ_EM={G:'🟢',Y:'🟡',R:'🔴',N:'⚪'},DZ_AS=['swiat','krypto','zloto','pln'],DZ_MAXAGE=36*3600*1000;
+const DZ_EM={G:'',Y:'',R:'',N:''},DZ_AS=['swiat','krypto','zloto','pln'],DZ_MAXAGE=36*3600*1000;
 /* v556: przełącznik Inwestor / Trader usunięty (klucz cfai.dzis.mode nie jest już używany) */
 const dzNum=(v,d)=>Number(v).toLocaleString(LOCALE[LANG]||'pl-PL',{minimumFractionDigits:d,maximumFractionDigits:d});
 const dzP=v=>(v>0?'+':v<0?'−':'')+dzNum(Math.abs(v),1)+'%';
@@ -23290,13 +23309,17 @@ const dzMineT=(a,p)=>p>0?`<p class="dz-mine">${escH(t(a==='pln'?'dz.mine.pln':'d
 /* ===== v556: „Dziś” bez przełącznika — każdy rynek to kafel: wykres miesiąca + dwa wskaźniki-półkola (Inwestor, Trader) =====
    Wskaźnik pokazuje STAN z pliku (zielony / żółty / czerwony łuk, wskazówka w łuku stanu), a liczba pod osią to x z pliku: ile razy ruch jest większy niż zwykle.
    Pod wskaźnikiem: słowo stanu i zmiana % (strzałka + słowo dla czytników) z okna tego widoku. Brak danych = wygaszona skala i „—”, nigdy zero. Bez nowych pobrań. */
-const DZ_IC={swiat:'🌍',krypto:'₿',zloto:'🪙',pln:'zł'};
+const DZ_IC={swiat:'🌍',krypto:'₿',zloto:'🪙',pln:'zł'};   /* zapas tekstowy — v558: na stronie ikony z dzIco */
+function dzIco(a){try{if(a==='swiat'&&typeof glyphImg==='function')return glyphImg('globe','sm');if(a==='krypto'&&typeof coinImg==='function')return coinImg('BTC','sm');if(a==='zloto'&&typeof glyphImg==='function')return glyphImg('gold','sm');if(a==='pln'&&typeof flagImg==='function')return flagImg('pl','sm');}catch(e){}return '';}
+function dzSym(a,s){return a==='swiat'?t('dz.sym.swiat'):a==='krypto'?'BTC':a==='zloto'?'XAU':(s&&s.c==='EUR'?'EUR/PLN':'USD/PLN');}
 const SG_DZ=[[0,100/3,'fg-g'],[100/3,200/3,'fg-n'],[200/3,100,'fg-xf']],DZ_GV={G:100/6,Y:50,R:500/6},DZ_GC={G:'fg-g',Y:'fg-n',R:'fg-xf'};
+/* v559: powód stanu, gdy kolor nie wynika z ruchu ceny (dodatek fg / cy / fu z pliku) */
+function dzRs(s){try{if(!s||!dzSt(s.s))return '';const c=s.k==='fg'?s.z:s.k==='cy'?s.f:s.k==='fu'?s.u:null,k='dz.rs.'+s.k+'.'+c;return c&&dzHas(k)?`<small class="dz-rs">${escH(t(k))}</small>`:'';}catch(e){return '';}}
 function dzGauge(a,s,m){
   const ok=!!s&&dzSt(s.s),k=ok?s.s:'N',xt=ok&&typeof s.x==='number'&&isFinite(s.x)?dzNum(s.x,1)+'×':'—',ti=t('dz.g.'+m),sw=t('dz.s.'+k);
   const aria=ok?t('dz.g.aria',{t:ti,s:sw,x:xt}):t('dz.g.aria.nd',{t:ti});
   const svg=typeof sgSvg==='function'?sgSvg(ok?DZ_GV[k]:null,SG_DZ,xt,aria,false):'';
-  return `<div class="dz-g dz-g${k}" data-dz-g="${m}"><b class="dz-gt">${escH(ti)}</b>${svg}<span class="sg-st${ok?' '+DZ_GC[k]:''}">${ok?'<i class="fg-dot"></i>':''}${escH(sw)}</span>${typeof dzBig==='function'?dzBig(a,ok?s:null):''}</div>`;
+  return `<div class="dz-g dz-g${k}" data-dz-g="${m}"><b class="dz-gt">${escH(ti)}</b>${svg}<span class="sg-st${ok?' '+DZ_GC[k]:''}">${ok?'<i class="fg-dot"></i>':''}${escH(sw)}</span>${dzRs(ok?s:null)}${typeof dzBig==='function'?dzBig(a,ok?s:null):''}</div>`;
 }
 /* dwie kolumny (Inwestor | Trader) z jednej funkcji fn(tryb); brak danych = jedna zwykła informacja zamiast dwóch takich samych */
 function dzCols(fn,two){
@@ -23307,8 +23330,8 @@ function dzA1(j){
   const mi=dzMine(),ord=DZ_AS.slice();if(mi)ord.sort((x,y)=>(mi[y]>0)-(mi[x]>0));   /* sort stabilny: najpierw rynki z portfela, reszta w dawnej kolejności */
   const rows=ord.map(a=>{const e=j&&j.a1&&j.a1[a],g=m=>e&&typeof e==='object'&&e[m]&&dzSt(e[m].s)?e[m]:null,si=g('i'),stt=g('t');
     const spk=typeof dzSpark==='function'?dzSpark(a,e):'';
-    const ic=a==='pln'&&typeof flagImg==='function'?flagImg('pl','sm'):escH(DZ_IC[a]);
-    return `<li class="dz-row dz-tile${spk?'':' dz-nc'}"><div class="dz-rh"><span class="dz-ic" aria-hidden="true">${ic}</span><b>${escH(t('dz.a.'+a))}</b></div><div class="dz-gs">${dzGauge(a,si,'i')}${dzGauge(a,stt,'t')}</div><div class="dz-rb"><p>${escH(typeof dzWhyT==='function'?dzWhyT(a,si):dzWhy(a,si))}</p>${mi?dzMineT(a,mi[a]):''}</div>${spk}</li>`;}).join('');
+    const ic=dzIco(a)||escH(DZ_IC[a]);   /* v558: logo / flaga zamiast emoji */
+    return `<li class="dz-row dz-tile${spk?'':' dz-nc'}"><div class="dz-rh"><span class="dz-ic" aria-hidden="true">${ic}</span><span class="dz-nm"><b>${escH(t('dz.a.'+a))}</b><small class="dz-sym">${escH(dzSym(a,si||stt))}</small></span></div><div class="dz-gs">${dzGauge(a,si,'i')}${dzGauge(a,stt,'t')}</div><div class="dz-rb"><p>${escH(typeof dzWhyT==='function'?dzWhyT(a,si):dzWhy(a,si))}</p>${mi?dzMineT(a,mi[a]):''}</div>${spk}</li>`;}).join('');
   return `${mi&&DZ_AS.some(a=>mi[a]>0)?`<p class="dz-q dz-first">${escH(t('dz.mine.first'))}</p>`:''}<ul class="dz-rows dz-tiles">${rows}</ul>`;
 }
 function dzEvName(k){return dzHas('kal375.e.'+k)?t('kal375.e.'+k):dzHas('kal372.e.'+k)?t('kal372.e.'+k):k;}
@@ -23323,7 +23346,7 @@ function dzCal(j,now){
       .filter(e=>e&&(e.day===today||e.day===tom)&&e.ms>=now-3600*1000).sort((a,b)=>a.ms-b.ms||b.w-a.w).map(e=>Object.assign(e,{when:e.day===today?'today':'tom'}));
   }catch(e){return [];}
 }
-function dzStl(s){return DZ_EM[dzSt(s)?s:'N']+' '+t('dz.s.'+(dzSt(s)?s:'N')).toLowerCase();}
+function dzStl(s){const w=t('dz.s.'+(dzSt(s)?s:'N')).toLowerCase();return LANG==='en'?'“'+w+'”':'„'+w+'”';}   /* v558: słowo w cudzysłowie zamiast kolorowej kropki */
 function dzChg(j,m,now,ok){
   const since=t('dz.a2.since.'+m),it=ok&&j.a2&&Array.isArray(j.a2[m])?j.a2[m].slice(0,3):[],L=[],A=[];
   for(const x of it){if(!x||typeof x!=='object')continue;

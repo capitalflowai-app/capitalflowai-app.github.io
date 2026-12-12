@@ -19820,7 +19820,7 @@ test('v323: panel świata z migawki m7 — od 9 do 5, grupy z liczbami, zdania z
     ['Akcje USA (SPY)', '5,5', 'mid'], ['Obligacje skarbowe USA ponad 20 lat (TLT)', '5,5', 'mid'], ['Obligacje firm o dobrej ocenie (LQD)', '5', 'dn'], ['Obligacje firm wysokiego ryzyka (HYG)', '5', 'dn']],
     'kolejność: od najsilniejszego wzrostu (9) do spadku (5); w środku bez kierunku (sprzeczne, potem spokojne); równe — po nazwie');
   for (const [k, n] of [['Sygnał wzrostu', 5], ['Bez wyraźnego kierunku', 6], ['Sygnał spadku', 2]]) assert.ok(h.includes(`<b>${k}</b><span class="tsg-c">(${n})</span></h3>`), k);
-  assert.ok(h.includes('<h3 class="tsg-gh up"><i class="tg up">▲</i><b>Sygnał wzrostu</b>') && h.includes('<h3 class="tsg-gh mid"><i class="tg mid">●</i><b>Bez wyraźnego kierunku</b>') &&
+  assert.ok(h.includes('<h3 class="tsg-gh up"><i class="tg up">▲</i><b>Sygnał wzrostu</b>') && h.includes('<h3 class="tsg-gh mid"><i class="tg mid">■</i><b>Bez wyraźnego kierunku</b>') &&
     h.includes('<h3 class="tsg-gh dn"><i class="tg dn">▼</i><b>Sygnał spadku</b>'), 'nagłówki grup ze znakiem w kolorze strony');
   assert.ok(!h.includes('id="trd-sila-mid"') && !h.includes('id="trd-sila-na"') && !h.includes('Bez oceny teraz'), '6 kart bez kierunku — bez zwijania; bez oceny — brak grupy');
   assert.equal((h.match(/dane 09\.10\.2026 → następna sesja 12\.10\.2026 · dane sprzed 1 dnia<\/p>/g) || []).length, 13, 'każda karta: data danych → sesja i wiek');
@@ -19887,7 +19887,7 @@ test('v323: stany bez oceny — „czeka” (karta nieaktualna), „po czasie”
   /* więcej niż 6 kart bez kierunku — grupa zwinięta (id pamiętane przy odświeżeniu), w podsumowaniu liczby spokojnych i sprzecznych z odmianą */
   const D2 = v323.world(); D2.d.filter(r => r.dir === 1).forEach(r => Object.assign(r, {st: 'quiet', dir: 0, side: 'none', str: 0, N: 0, rule: 'c0', vd: null, rs: r.rs.map(x => [x[0], x[1], x[2], 0])}));
   const h2 = X.trdSilaPanel(D2, false);
-  assert.ok(h2.includes('<details class="etfd tsg-d" id="trd-sila-mid"><summary><span><i class="tg mid">●</i> Bez wyraźnego kierunku <span class="tsg-c">(11)</span> · 9 spokojnych · 2 sprzeczne</span></summary>'), h2.slice(h2.indexOf('tsg-d'), h2.indexOf('tsg-d') + 200));
+  assert.ok(h2.includes('<details class="etfd tsg-d" id="trd-sila-mid"><summary><span><i class="tg mid">■</i> Bez wyraźnego kierunku <span class="tsg-c">(11)</span> · 9 spokojnych · 2 sprzeczne</span></summary>'), h2.slice(h2.indexOf('tsg-d'), h2.indexOf('tsg-d') + 200));
   assert.ok(h2.includes('<b>Sygnał wzrostu</b><span class="tsg-c">(0)</span></h3><p class="pnote">Dziś żadnego sygnału wzrostu.</p>'), 'pusta strona — wprost');
   const D3 = v323.world(); D3.d.forEach(r => Object.assign(r, {st: 'stale', live: false, side: 'none', pw: []}));
   const h3 = X.trdSilaPanel(D3, false);
@@ -35134,7 +35134,7 @@ test('v450: Metodologia — czym jest strona, skąd dane (liczba źródeł), jak
     assert.ok(M0.includes('<p class="mtxt">' + T('m450.src.0') + '</p>') && !M0.includes('<b>74</b>') && !/\b0\b.*(źródeł|sources)/.test(v146Txt(M0)), L + ': bez pliku stanu zdanie bez liczby, nigdy „0”');
     for (const bad of [{at, zrodla: {n: 0}}, {at, zrodla: {}}, {zrodla: {n: 74}}, {at: 'x', zrodla: {n: 74}}]) assert.ok(!v146Method(L, bad).includes('<b>74</b>') && v146Method(L, bad).includes(T('m450.src.0')), L + ': zły plik stanu — bez liczby: ' + JSON.stringify(bad));
     for (const k of ['m450.what.p', 'm450.src.gap', 'm450.fresh.p', 'm450.adv.p']) assert.ok(M.includes('<p class="mtxt">' + T(k) + '</p>'), L + ' ' + k);
-    assert.ok(M.includes('<b class="pos">▲</b> ' + T('m450.col.g')) && M.includes('<b class="neg">▼</b> ' + T('m450.col.r')) && M.includes('<b class="neu">●</b> ' + T('m450.col.y')), L + ': kolory zielony, czerwony, żółty jak na stronie');
+    assert.ok(M.includes('<b class="pos">▲</b> ' + T('m450.col.g')) && M.includes('<b class="neg">▼</b> ' + T('m450.col.r')) && M.includes('<b class="neu">■</b> ' + T('m450.col.y')), L + ': kolory zielony, czerwony, żółty jak na stronie');
     assert.ok(M.includes('<b>' + T('m450.col.d1') + '</b>: ' + T('m450.col.d2')) && M.includes('<b>—</b>: ' + T('m450.col.n')), L + ': data i wiek, brak danych');
     assert.ok(!/<table|class="formula"|calbox|list-wrap|<h3>/.test(M), L + ': bez tabel, wzorów i podrozdziałów');
     assert.ok(!PROV.test(M), L + ': bez nazw dostawców');
@@ -39246,7 +39246,7 @@ test('v548: Dziś — „Co się zmieniło”: najwyżej 3 punkty, spokojny dzie
   const pl = dzLoad('pl'), en = dzLoad('en');
   const it = [{ k: 'ts', a: 'krypto', f: 'Y', s: 'R' }, { k: 'cy', f: 'S', s: 'O' }, { k: 'fz', f: 'F', s: 'EF' }, { k: 'ts', a: 'swiat', f: 'G', s: 'Y' }];
   const h = dzTxt(pl.dzHtml(dzJ({ a2: { i: it, t: it, cal: [] } }), DZ_NOW));
-  assert.ok(h.includes('Krypto: z 🟡 uwaga na 🔴 duże ruchy.') && h.includes('z „schładzanie” na „ochłodzenie”') && h.includes('z „strach” na „skrajny strach”'));
+  assert.ok(h.includes('Krypto: z „uwaga” na „duże ruchy”.') && h.includes('z „schładzanie” na „ochłodzenie”') && h.includes('z „strach” na „skrajny strach”'));
   assert.ok(!h.includes('Akcje świata: z'), 'czwarty punkt obcięty');
   assert.ok(h.includes('Najwyżej trzy najważniejsze zmiany w każdym widoku.') && h.includes('Inwestor · tygodnie i miesiące') && h.includes('Trader · ostatnie dni'));
   const q = dzTxt(pl.dzHtml(dzJ(), DZ_NOW));
@@ -39885,7 +39885,7 @@ test('v556: „Dziś” — bez przycisków Inwestor / Trader w kodzie i markupi
   assert.equal((raw.match(/class="dz-col dz-col-t"/g) || []).length, 2, 'Trader: dwie karty (A2, A3)');
   assert.equal((raw.match(/<h3 class="dz-colh">Inwestor · tygodnie i miesiące<\/h3>/g) || []).length, 2);
   assert.equal((raw.match(/<h3 class="dz-colh">Trader · ostatnie dni<\/h3>/g) || []).length, 2);
-  assert.ok(tx.includes('Złoto: z 🔴 duże ruchy na 🟡 uwaga.') && tx.includes('Krypto: z 🔴 duże ruchy na 🟡 uwaga.'), 'A2: zmiany obu widoków');
+  assert.ok(tx.includes('Złoto: z „duże ruchy” na „uwaga”.') && tx.includes('Krypto: z „duże ruchy” na „uwaga”.'), 'A2: zmiany obu widoków');
   assert.ok(tx.includes('3 miesiące za mało podobnych przypadków') && tx.includes('1 dzień 24/48 (50%) 50% −8,5%'), 'A3: za mało przypadków (N<8) i wynik Tradera; oba widoki');
   assert.ok(tx.includes('To nie prognoza.'), 'bez prognoz');
   for (const m of ['i', 't']) assert.ok(pl.dzCols(x => '[' + x + ']', true).includes('dz-col-' + m));
@@ -39998,3 +39998,29 @@ test('v557: układ — obie sekcje bezpośrednio pod mapą GLOBAL (przed „Dlac
   assert.ok(html.includes("const pdSg=") && html.includes("if(typeof pdRender==='function')pdRender();   /* v528"), 'reguły przeglądu bez zmian');
 });
 /* v557: koniec testów */
+
+/* ===== v558: bez kropek ===== */
+test('v558: bez kolorowych kropek — „Dziś” z ikoną i tickerem, zmiany stanu słowami, neutralne „■”, kropki stylem zamienione', () => {
+  const code = html.replace(/\/\*[\s\S]*?\*\//g, '');
+  assert.ok(!/[🟢🟡🔴⚪]/u.test(code.replace(/const DZ_IC=\{[^}]*\};/, '')), 'bez emoji-kropek w kodzie strony');
+  assert.ok(html.includes("function dzIco(a)") && html.includes('<small class="dz-sym">'));
+  assert.ok(html.includes("const g=z==='mid'?'■':'';") && html.includes("(dv>0?'▲ ':dv<0?'▼ ':'■ ')"), 'neutralne „■”');
+  for (const s of ['.fg-dot{display:none}', '.tdot{border-radius:2px;', '#g-kalendarz .kal-d i{width:4px;height:12px;border-radius:1px}', '.kmi .kmi-i{width:4px;height:14px;border-radius:1px}']) assert.ok(html.includes(s), s);
+  const m = html.match(/const EXTRA(\d+)=(\{"pl":\{"dz\.sym\.swiat"[\s\S]*?\});\n/); assert.ok(m, 'słownik');
+  const d = JSON.parse(m[2]); assert.deepEqual(Object.keys(d.pl), Object.keys(d.en));
+});
+/* v558: koniec testów */
+
+/* ===== v559: powody i tickery ===== */
+test('v559: „Dziś” — powód stanu pod półkolem dla fg/cy/fu; przegląd dnia — krótka nazwa i ticker; słownik PL=EN', () => {
+  const a = html.indexOf('function dzRs(s)'), b = html.indexOf('function dzGauge(a,s,m){');
+  assert.ok(a > 0 && b > a);
+  const dzRs = new Function('dzSt', 'dzHas', 't', 'escH', html.slice(a, b) + '\nreturn dzRs;')(s => 'GYR'.includes(s), k => k.startsWith('dz.rs.fg') || k === 'dz.rs.fu.H', k => 'T:' + k, s => s);
+  assert.equal(dzRs({s: 'Y', k: 'fg', z: 'EF'}), '<small class="dz-rs">T:dz.rs.fg.EF</small>');
+  assert.equal(dzRs({s: 'Y', k: 'ho', h: 21, p: -5}), '', 'ruch ceny — bez powodu');
+  assert.equal(dzRs({s: 'N', k: 'nd'}), '');
+  assert.ok(html.includes("${dzRs(ok?s:null)}") && html.includes('<span class="pd-k">'));
+  const m = html.match(/const EXTRA(\d+)=(\{"pl":\{"dz\.rs\.fg\.EF"[\s\S]*?\});\n/); assert.ok(m);
+  const d = JSON.parse(m[2]); assert.deepEqual(Object.keys(d.pl), Object.keys(d.en)); assert.ok(!/kup|sprzeda/i.test(m[2]));
+});
+/* v559: koniec testów */
