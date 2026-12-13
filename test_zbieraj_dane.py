@@ -33382,7 +33382,7 @@ class SurowceEtap3V298(unittest.TestCase):
             return f404(url, timeout, headers)
         ctx2['fetch'] = fetch404
         self.assertEqual(zd._su_poz_ice(ctx2), '2026-09-29')
-        self.assertEqual(seen, [zd.SU_ICE_URL.format(2027), zd.SU_ICE_URL.format(2026)], 'styczeń: pliku 2027 jeszcze nie ma (404) — rok 2026')
+        self.assertEqual(seen, [zd.SU_ICE_URL.format(2027), zd.SU_ICE_URL.format(2026), zd.SU_ICE_STARY.format(2026)], 'styczeń: pliku 2027 jeszcze nie ma (404) — rok 2026')
         self.assertTrue(any('brak pliku 2027' in x for x in ctx2['uwagi']))
 
     def test_pozycje_cit_i_indeks_tff(self):
@@ -34263,7 +34263,7 @@ class SurowcePoprawkiV301(unittest.TestCase):
             files = {zd.SU_ICE_URL.format(2027): pusty, zd.SU_ICE_URL.format(2026): rok26}
             ctx = E.ctx(now=now, prev=prev, fetch=E.siec_z(files, seen))
             self.assertEqual(zd._su_poz_ice(ctx), '2026-09-29', pusty[:20])
-            self.assertEqual(seen, [zd.SU_ICE_URL.format(2027), zd.SU_ICE_URL.format(2026)], 'plik 2027 bez wierszy — rok 2026')
+            self.assertEqual(seen, [zd.SU_ICE_URL.format(2027), zd.SU_ICE_URL.format(2026), zd.SU_ICE_STARY.format(2026)], 'plik 2027 bez wierszy — rok 2026; v573: nagranie kończy się 29.09, więc także drugi adres')
             self.assertTrue(any('plik 2027 bez wierszy rynków' in x for x in ctx['uwagi']), ctx['uwagi'])
             self.assertEqual(sorted(ctx['poz']['ice']), sorted(k for k, _, _ in zd.SU_POZ_ICE))
         # plik z wierszami — bez roku poprzedniego (pełna historia); zmieniony układ kolumn to nie pusty plik — błąd jak dotąd
@@ -34299,7 +34299,7 @@ class SurowcePoprawkiV301(unittest.TestCase):
             with self.assertRaises(RuntimeError) as cm:
                 zd._su_poz_ice(ctx)
             self.assertTrue(str(cm.exception).startswith(opis + ' — poza styczniem bez roku poprzedniego (wpisy z 2026 zostają z datą)'), cm.exception)
-            self.assertEqual(seen, [zd.SU_ICE_URL.format(2026)], 'bez zapytania o rok 2025')
+            self.assertEqual(seen, [zd.SU_ICE_URL.format(2026), zd.SU_ICE_STARY.format(2026)], 'bez zapytania o rok 2025')
             self.assertNotIn('ice', ctx['poz'], 'wpisy z 29.09.2026 zostają (poprzednie)')
         # w styczniu — rok poprzedni jak dotąd; poza styczniem bez wpisów z bieżącego roku (start, długa przerwa) — też
         for n, pv in ((datetime.datetime(2027, 1, 8, 20, 0, tzinfo=U), prev), (now, {}),
@@ -34307,7 +34307,7 @@ class SurowcePoprawkiV301(unittest.TestCase):
             seen = []
             ctx = E.ctx(now=n, prev=pv, fetch=self.siec_404({zd.SU_ICE_URL.format(n.year - 1): rok, zd.SU_ICE_URL.format(n.year): head}, seen))
             self.assertEqual(zd._su_poz_ice(ctx), '2026-09-29')
-            self.assertEqual(seen, [zd.SU_ICE_URL.format(n.year), zd.SU_ICE_URL.format(n.year - 1)])
+            self.assertEqual([u for u in seen if '/automated/' in u], [zd.SU_ICE_URL.format(n.year), zd.SU_ICE_URL.format(n.year - 1)])
             self.assertTrue(any(f'plik {n.year} bez wierszy rynków — rok poprzedni' in x for x in ctx['uwagi']), ctx['uwagi'])
 
     def test_ice_poza_styczniem_w_przebiegu_wpisy_bez_zmian(self):
@@ -34358,7 +34358,7 @@ class SurowcePoprawkiV301(unittest.TestCase):
         ctx3 = E.ctx(now=datetime.datetime(2027, 1, 22, 18, 0, tzinfo=U), prev=p27,
                      fetch=E.siec_z({zd.SU_ICE_URL.format(2027): head, zd.SU_ICE_URL.format(2026): rok26}, seen))
         self.assertRaisesRegex(RuntimeError, 'dane starsze niż poprzednie wpisy', zd._su_poz_ice, ctx3)
-        self.assertEqual(seen, [zd.SU_ICE_URL.format(2027), zd.SU_ICE_URL.format(2026)])
+        self.assertEqual(seen, [zd.SU_ICE_URL.format(2027), zd.SU_ICE_URL.format(2026), zd.SU_ICE_STARY.format(2026)])
         self.assertNotIn('ice', ctx3['poz'])
         # ta sama straż w pozostałych podczęściach (wspólny zapis): CFTC — złoto z wpisem nowszym niż pliki
         E2 = SurowceEtap3V298()
@@ -70798,7 +70798,7 @@ class TestV421Murban(unittest.TestCase):
         self.assertEqual(sorted(ctx['poz']['ice']), sorted(k for k, _, _ in zd.SU_POZ_ICE))
         self.assertNotIn('iceab', ctx['poz'])
         self.assertEqual((zd.SU_POBIERZ['ice'].__name__, zd.SU_POBIERZ['iceab'].__name__), ('_su_poz_ice', '_su_poz_iceab'))
-        self.assertTrue(zd.SU_ICE_URL.startswith('https://www.ice.com/publicdocs/futures/') and zd.SU_AB_URL.startswith('https://www.ice.com/publicdocs/abu_dhabi/'))
+        self.assertTrue(zd.SU_ICE_STARY.startswith('https://www.ice.com/publicdocs/futures/') and zd.SU_ICE_URL != zd.SU_ICE_STARY and zd.SU_AB_URL.startswith('https://www.ice.com/publicdocs/abu_dhabi/'))
 
     def test_bramka_jak_londyn(self):
         U = datetime.timezone.utc
@@ -88376,3 +88376,38 @@ sys.exit(naprawa_nagranie.main({d!r}, {os.path.join(d, 'w.json')!r}, {tuple(plik
         w = [{'at': '2026-12-01T00:00:00+00:00', 'czesc': 'stara', 'wynik': 'działa'}, {'at': '2026-12-12T00:00:00+00:00', 'czesc': 'a', 'wynik': 'odrzucona', 'powod': 'x'}, {'at': '2026-12-13T00:00:00+00:00', 'czesc': 'a', 'wynik': 'działa'}, {'at': '2026-12-13T00:00:00+00:00', 'czesc': 'b', 'wynik': 'zły klucz'}]
         with open(os.path.join(self.tmp, 'kontrola', 'naprawy-ai.json'), 'w') as f: json.dump({'wpisy': w}, f)
         self.assertEqual(len(U()), 2); self.assertIn('AI naprawiło źródło', U()[0]); self.assertIn('klucz', U()[1])
+
+
+# ===================== v573: POZYCJE W LONDYNIE — PLIK PRZENIESIONY POD NOWY ADRES, STARY STOI =====================
+class LondynAdresV573(unittest.TestCase):
+    NOW = datetime.datetime(2026, 12, 13, 12, 0, tzinfo=datetime.timezone.utc)
+    DNI = [(datetime.date(2026, 8, 4) + datetime.timedelta(days=7 * i)).isoformat() for i in range(14)]
+
+    def plik(self, prz=0):
+        """Nagranie z datami przesuniętymi o `prz` dni (kolumna RRMMDD)."""
+        def prz_daty(m):
+            d = datetime.datetime.strptime(m[1], '%y%m%d') + datetime.timedelta(days=prz)
+            return f',{d:%y%m%d},{d:%m/%d/%Y},'
+        return ('\ufeff' + re.sub(r',(26\d{4}),\d+/\d+/2026,', prz_daty, _E3_ICE)).encode()
+
+    def uruchom(self, files, now=None, prev=None):
+        seen = []
+        ctx = SurowceEtap3V298().ctx(now=now or self.NOW, prev=prev if prev is not None else {'pozycje': {'ice': {k: {'asof': self.DNI[-1], 'h': {'d': self.DNI, 'oi': [1000] * 14, 'net': [100] * 14}} for k, _, _ in zd.SU_POZ_ICE}}},
+                                   fetch=SurowcePoprawkiV301.siec_404(files, seen))
+        return zd._su_poz_ice(ctx), seen, ctx
+
+    def test_nowy_adres_pierwszy_i_wystarcza(self):
+        N, S = zd.SU_ICE_URL.format(2026), zd.SU_ICE_STARY.format(2026)
+        self.assertEqual(self.uruchom({N: self.plik(70), S: self.plik(35)})[:2], ('2026-12-08', [N]), 'świeży plik spod nowego adresu — bez drugiego zapytania')
+
+    def test_ktorykolwiek_adres_stoi(self):
+        N, S = zd.SU_ICE_URL.format(2026), zd.SU_ICE_STARY.format(2026)
+        a, seen, ctx = self.uruchom({N: self.plik(35), S: self.plik(70)})
+        self.assertEqual((a, seen), ('2026-12-08', [N, S]), 'gdy wydawca wróci do starego adresu, dane dalej płyną'); self.assertIn('2026-11-03', ctx['poz']['ice']['brent']['h']['d'])
+        self.assertEqual(self.uruchom({S: self.plik(70)})[:2], ('2026-12-08', [N, S]), 'nowego pliku nie ma (404)')
+        a, seen, ctx = self.uruchom({N: self.plik(35)}); self.assertEqual((a, seen), ('2026-11-03', [N, S])); self.assertTrue(any('drugi adres pliku 2026' in x for x in ctx['uwagi']))
+
+    def test_styczen_rok_zamkniety_spod_drugiego_adresu(self):
+        now = datetime.datetime(2027, 1, 2, 20, 0, tzinfo=datetime.timezone.utc); S = zd.SU_ICE_STARY.format(2026)
+        self.assertEqual(self.uruchom({S: self.plik(91)}, now)[:2], ('2026-12-29', [zd.SU_ICE_URL.format(2027), zd.SU_ICE_URL.format(2026), S]))
+        with self.assertRaisesRegex(RuntimeError, 'brak pliku 2026'): self.uruchom({})

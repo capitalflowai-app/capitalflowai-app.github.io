@@ -13917,7 +13917,7 @@ SU_E3_ZR = (('sprott_t', 'fundusze'), ('gldm', 'fundusze'), ('gld_t', 'fundusze'
 SU_ZR = SU_ZR + SU_E3_ZR
 SU_CIEZKIE = SU_CIEZKIE | frozenset(('gld_t', 'cftcd'))   # ciężkie tylko przy własnym pobraniu — lider (też ciężki) w długim przebiegu i tak czeka
 SU_LIMIT_S.update({'sprott_t': 20, 'gldm': 30, 'gld_t': 60, 'imf_il': 30, 'irfcl': 20, 'safe_zl': 20, 'cit': 20, 'tff': 30, 'ice': 30, 'iceab': 30, 'cftcd': 60})
-SU_ZAPYTANIA.update({'safe_zl': 2, 'cit': 2, 'tff': 2, 'ice': 2, 'iceab': 2, 'cftcd': 2})   # strona + plik; tydzień + rok (rok tylko przy krótkiej historii)
+SU_ZAPYTANIA.update({'safe_zl': 2, 'cit': 2, 'tff': 2, 'ice': 3, 'iceab': 2, 'cftcd': 2})   # strona + plik; tydzień + rok (rok tylko przy krótkiej historii)
 SU_ZA = {'cftcd': 'cftc', 'gld_t': 'gld', 'sprott_t': 'sprott'}   # naśladowca → lider (ta sama odpowiedź w tym samym przebiegu)
 SU_ZA_PONOW = {'cftcd': 360, 'gld_t': 60, 'sprott_t': 60}        # min — po błędzie naśladowcy ponowienie własnym pobraniem
 SU_RAW = frozenset(('cftc', 'gld', 'sprott'))                     # odpowiedzi liderów zachowywane w pamięci przebiegu (ctx['raw'])
@@ -13936,7 +13936,9 @@ SU_POZ_ICE = (('brent', 'B', 'en'), ('gasoil', 'G', 'en'), ('dubai', 'Dubai_1st'
 SU_POZ_TFF = (('bcom', '221602'),)   # BBG COMMODITY (CBOT) — kontrakty na indeks surowców; plik TFF (FinFutWk.txt, jak data/cftc.json)
 SU_CIT_WEEK_URL = 'https://www.cftc.gov/dea/newcot/deacit.txt'
 SU_CIT_YEAR_URL = 'https://www.cftc.gov/files/dea/history/dea_cit_txt_{}.zip'
-SU_ICE_URL = 'https://www.ice.com/publicdocs/futures/COTHist{}.csv'
+SU_ICE_URL = 'https://www.ice.com/publicdocs/cot_report/automated/COTHist{}.csv'   # v573: adres z listy plików wydawcy (13.12.2026)
+SU_ICE_STARY = 'https://www.ice.com/publicdocs/futures/COTHist{}.csv'   # lata zamknięte; plik 2026 stoi tu od 06.11.2026, choć dalej odpowiada
+SU_ICE_STOI = 14        # dni bez nowego raportu (tygodniowego), po których pytamy też drugi adres
 # v421 (F11Z24): ropa Murban — osobny raport tej samej giełdy (ICE Futures Abu Dhabi): ten sam układ pliku i godzina publikacji co Londyn
 # (Last-Modified pt 16.10.2026: 17:34:53 UTC, Londyn 17:34:15), klucz CFTC_Commodity_Code 'ADM', wiersze „FutOnly”; grupy funduszy i banków są
 # w tym raporcie puste albo znikome — prawie wszystko mają producenci i handlowcy (prod), więc grupa główna wpisu to 'prod' (saldo netto producentów)
@@ -14492,7 +14494,7 @@ def _su_poz_cftcd(ctx):
     return _su_poz_zapisz(ctx, 'cftc', pairs, rows, prev_sub, 'mm', nazwa='USA (30 rynków)')
 
 
-def _su_poz_ice_plik(ctx, src, url, poz, glowna, nazwa):
+def _su_poz_ice_plik(ctx, src, url, poz, glowna, nazwa, stary=None):
     """Pozycje — ICE Futures Europe (plik roczny CSV ok. 0,3 MB); rok poprzedni tylko przy krótkiej historii (start, styczeń–kwiecień) albo
     gdy pliku bieżącego roku jeszcze nie ma (HTTP 404 albo plik bez wierszy rynków) — v301: wtedy tylko w styczniu albo bez wpisów z bieżącego
     roku; w innym miesiącu to błąd części (wpisy zostają z datą), nie dane sprzed roku."""
@@ -14500,11 +14502,32 @@ def _su_poz_ice_plik(ctx, src, url, poz, glowna, nazwa):
     prev_sub, now = _su_poz_prev(ctx, src), ctx['now']
     rows, bad = {}, []
 
+    def plik(adres, y):
+        t = _su_get(ctx, src, adres.format(y)).decode('utf-8-sig', 'replace')
+        return parse_ice_cot(t, poz) if t.strip('\ufeff \t\r\n') else ({}, [])   # v301: plik bez treści — jak plik bez wierszy (nie wyjątek)
+
     def rok(y, nadpisz=True):
-        t = _su_get(ctx, src, url.format(y)).decode('utf-8-sig', 'replace')
-        p = parse_ice_cot(t, poz) if t.strip('\ufeff \t\r\n') else ({}, [])   # v301: plik bez treści — jak plik bez wierszy (nie wyjątek)
+        p, brak = ({}, []), None
+        try:
+            p = plik(url, y)
+        except urllib.error.HTTPError as e:
+            if e.code != 404 or not stary:
+                raise
+            brak = e
         _su_poz_dodaj(rows, bad, p, nadpisz)
-        return any(p[0].values())
+        ost = max((d for dni in p[0].values() for d in dni), default='')
+        kon = min(now.date(), datetime.date(y, 12, 31))
+        if stary and not (y == now.year and now.month == 1) and ost < (kon - datetime.timedelta(days=SU_ICE_STOI)).isoformat():
+            try:   # v573: nowy adres bez pliku albo z danymi, które stoją — drugi adres tylko uzupełnia brakujące tygodnie
+                p2 = plik(stary, y)
+                _su_poz_dodaj(rows, bad, p2, False)
+                ost = max([ost] + [d for dni in p2[0].values() for d in dni])
+                brak = None
+            except Exception as e:
+                ctx['uwagi'].append(f'pozycje {src}: drugi adres pliku {y}: {e}')
+        if brak:
+            raise brak
+        return bool(ost)
     nie = None   # v301: (opis błędu, notatka) — plik bieżącego roku bez wierszy rynków (przed pierwszym raportem roku) jak HTTP 404
     try:
         if not rok(now.year):
@@ -14529,7 +14552,7 @@ def _su_poz_ice_plik(ctx, src, url, poz, glowna, nazwa):
 
 def _su_poz_ice(ctx):
     """Pozycje — ICE Futures Europe (Londyn): plik roczny COTHist{rok}.csv; logika w _su_poz_ice_plik (v421: wspólna z Murbanem)."""
-    return _su_poz_ice_plik(ctx, 'ice', SU_ICE_URL, SU_POZ_ICE, 'mm', 'Londyn')
+    return _su_poz_ice_plik(ctx, 'ice', SU_ICE_URL, SU_POZ_ICE, 'mm', 'Londyn', SU_ICE_STARY)
 
 
 def _su_poz_iceab(ctx):
