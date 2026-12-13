@@ -1,0 +1,43 @@
+name: Wersje strony (samoczynny powrót)
+
+# v571: po każdym przebiegu „Strona i dane” sprawdza nową wersję kodu i w razie awarii przywraca ostatnią dobrą (zasady: narzedzia/wersje.py).
+# Gdy działa sprawdzona wersja, zadanie trwa kilka sekund. Bez sekretów właściciela. Wyłącznik: zmienna repozytorium WERSJE_OFF=1.
+on:
+  workflow_run:
+    workflows: ['Strona i dane']
+    types: [completed]
+    branches: [main]
+  schedule:
+    - cron: '26,56 * * * *'   # zapas, gdy zdarzenie po przebiegu nie przyjdzie
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: wersje
+  cancel-in-progress: false
+
+jobs:
+  pilnuj:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45   # testy przywracanej wersji trwają ok. 11 min, przeglądarka do 10 min
+    permissions:
+      contents: write     # kontrola/wersje.json i powrót do poprzedniej wersji
+      actions: read       # wyniki budów strony
+      issues: write       # zgłoszenie = e-mail do właściciela
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - name: Sprawdź wersję na żywo
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WERSJE_OFF: ${{ vars.WERSJE_OFF }}
+          SITE_URL: https://capitalflowai-app.github.io
+        run: |
+          git config user.name 'wersje-strony'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          python3 narzedzia/wersje.py

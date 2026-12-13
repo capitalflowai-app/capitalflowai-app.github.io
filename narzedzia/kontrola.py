@@ -3349,7 +3349,7 @@ def github_ostrz_odczyt(hdr, getf=None):
     return {'sprawdzone': nwf, 'znalezione': ostrzezenia_github(ann), 'bledne': bledne}
 
 
-STRAZNIK_WF = ('strona.yml', 'zegar.yml', 'kontrola.yml', 'archiwum.yml', 'straznik.yml', 'raport-ai.yml', 'wh_listy.yml', 'wh_listy_pdf.yml')   # v478: + listy portfeli; v354: przepływy z harmonogramem (jak ZAPLANOWANE w narzedzia/straznik.py; test pilnuje zgodności)
+STRAZNIK_WF = ('strona.yml', 'zegar.yml', 'kontrola.yml', 'archiwum.yml', 'straznik.yml', 'raport-ai.yml', 'wh_listy.yml', 'wh_listy_pdf.yml', 'wersje.yml')   # v478: + listy portfeli; v354: przepływy z harmonogramem (jak ZAPLANOWANE w narzedzia/straznik.py; test pilnuje zgodności)
 STRAZNIK_PRZEBIEG_DNI = 16   # v354: strażnik działa raz w tygodniu — 2 tygodnie + 2 dni zapasu: jeden pominięty poniedziałek nie jest alarmem (zapas do 60 dni jest ogromny)
 STRAZNIK_COMMIT_DNI = 45     # v354: strażnik robi commit aktywności po 30 dniach bez commitu; 45 = nie zadziałał (GitHub wyłącza harmonogramy po 60)
 
@@ -4529,6 +4529,23 @@ def raport_ai_uwagi(now=None, root='.'):
     if stan != 'ok':
         return [f'Raport tygodniowy AI nie powstał ({at.date().isoformat()}): {RAPORT_AI_STANY.get(stan, "nieznana przyczyna")} — strony to nie dotyczy']
     return [f'Raport tygodniowy AI: ostatni przebieg {dni} dni temu — strony to nie dotyczy'] if dni > RAPORT_AI_DNI else []
+
+
+WERSJE_DNI = 7   # v571: tyle dni raport przypomina o powrocie do poprzedniej wersji
+
+
+def wersje_uwagi(now=None, root='.'):
+    """v571: uwaga po samoczynnym powrocie do poprzedniej wersji strony (kontrola/wersje.json, zapisuje narzedzia/wersje.py)."""
+    try:
+        with open(os.path.join(root, 'kontrola', 'wersje.json'), encoding='utf-8') as f:
+            c = json.load(f)['cofniecia'][-1]
+        at = dt.datetime.fromisoformat(c['at'])
+        if ((now or NOW) - at).days >= WERSJE_DNI:
+            return []
+        co = 'Strona sama wróciła do poprzedniej wersji' if c.get('wynik') == 'przywrócona' else f'Nowa wersja strony nie działa i nie udało się wrócić do poprzedniej ({c.get("wynik")})'
+        return [f'{co} ({at.date().isoformat()}): {str(c.get("powod"))[:250]}']
+    except (OSError, ValueError, KeyError, TypeError, IndexError, AttributeError):
+        return []
 
 
 def kalendarze_uwagi(now=None):
@@ -16432,6 +16449,7 @@ def kontrola():
         R['uwagi'].append(ju)
     R['uwagi'].extend(kalendarze_uwagi())   # v565
     R['uwagi'].extend(raport_ai_uwagi())   # v570
+    R['uwagi'].extend(wersje_uwagi())   # v571
     # 3c''''. v162: dzienniki sygnałów TRENDÓW — ostatni dzień z wynikiem (treść pliku, nie jego wiek); osobne wiersze tabeli, najwyżej ⚠️
     for plik, _lab, _kat, _prog in DZ_SPEC:
         dz = dziennik_swiezosc(files.get(plik), plik)

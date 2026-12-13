@@ -48009,7 +48009,7 @@ class StraznikV354(unittest.TestCase):
         # wyłączony przez GitHub, brakujący, strażnik milczy 17 dni, nieudany, stary commit
         W2 = [self.wf('strona.yml', 'disabled_inactivity'), self.wf('zegar.yml'), self.wf('kontrola.yml'), self.wf('straznik.yml'), self.wf('wh_listy.yml'), self.wf('wh_listy_pdf.yml')]   # v478
         S2 = k.straznik_ocena(W2, [run(17, 'failure')], '2026-08-01T00:00:00Z', N)
-        self.assertEqual(S2['czynne'], 5); self.assertEqual(S2['brak'], ['archiwum.yml', 'raport-ai.yml'])   # v478: + wh_listy_pdf.yml
+        self.assertEqual(S2['czynne'], 5); self.assertEqual(S2['brak'], ['archiwum.yml', 'raport-ai.yml', 'wersje.yml'])   # v478: + wh_listy_pdf.yml; v571: + wersje.yml
         txt = ' | '.join(S2['uwagi'])
         for fr in ('strona.yml (disabled_inactivity)', 'brak w repozytorium przepływów: archiwum.yml', 'nie działał od 17 dni', 'wynikiem „failure”', 'sprzed 73 dni'):
             self.assertIn(fr, txt)
@@ -87959,3 +87959,168 @@ class RaportAiSlad570(unittest.TestCase):
             f.write('{zle')
         self.assertEqual(u(), [])
         self.assertTrue(set(s for _, s in self.r.STANY) - {'ok'} <= set(self.k.RAPORT_AI_STANY), 'każdy stan ma opis')
+
+
+# ===================== v571: SAMOCZYNNY POWRÓT DO OSTATNIEJ DOBREJ WERSJI (narzedzia/wersje.py) =====================
+class WersjeV571(unittest.TestCase):
+    """Prawdziwe repozytorium git w katalogu tymczasowym (z „serwerem” obok), świat zewnętrzny podstawiony: wersja dobra po obserwacji, powrót przy zepsutej
+    stronie tylko gdy poprzednia na tych samych danych działa, przy trzech nieudanych budowach i masowej awarii danych; nic nie wysłane, gdy testy czerwone
+    albo na serwerze jest nowszy kod."""
+
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+
+    def setUp(self):
+        import contextlib, io, shutil, tempfile
+        self.W = self._mod('wersje'); self.T = datetime.datetime(2026, 12, 14, 12, 0, tzinfo=datetime.timezone.utc)
+        self.tmp = tempfile.mkdtemp(); self.addCleanup(shutil.rmtree, self.tmp, True)
+        env = {'GIT_AUTHOR_NAME': 't', 'GIT_AUTHOR_EMAIL': 't@example.com', 'GIT_COMMITTER_NAME': 't', 'GIT_COMMITTER_EMAIL': 't@example.com', 'GIT_CONFIG_GLOBAL': os.devnull, 'GIT_CONFIG_NOSYSTEM': '1'}
+        m = mock.patch.dict(os.environ, env); m.start(); self.addCleanup(m.stop)
+        self.srv, self.r = os.path.join(self.tmp, 'serwer.git'), os.path.join(self.tmp, 'r')
+        self.W._git('init', '-q', '--bare', '-b', 'main', self.srv); self.W._git('clone', '-q', self.srv, self.r); self.W._git('checkout', '-q', '-b', 'main', cwd=self.r, kod=True)
+        self.dobry = self.commit({'index.html': 'dobra', 'zbieraj_dane.py': 'a=1\n', 'img/a.svg': 'A', 'kontrola/ostatnia.md': '1', '.github/workflows/strona.yml': 'x'})
+        self.zgl, self.testy_n = [], 0
+        out = io.StringIO(); c = contextlib.redirect_stdout(out); c.__enter__(); self.addCleanup(c.__exit__, None, None, None)
+
+    def _mod(self, n):
+        import importlib.util
+        s = importlib.util.spec_from_file_location('v571_' + n, os.path.join(self.ROOT, 'narzedzia', n + '.py'))
+        m = importlib.util.module_from_spec(s); s.loader.exec_module(m)
+        return m
+
+    @staticmethod
+    def _czytaj(*p):
+        with open(os.path.join(*p), encoding='utf-8') as f:
+            return f.read()
+
+    def commit(self, pliki, usun=(), r=None):
+        r = r or self.r
+        for k, v in pliki.items():
+            os.makedirs(os.path.dirname(os.path.join(r, k)), exist_ok=True)
+            with open(os.path.join(r, k), 'w', encoding='utf-8') as f:
+                f.write(v)
+        for k in usun:
+            os.remove(os.path.join(r, k))
+        self.W._git('add', '-A', cwd=r); self.W._git('commit', '-q', '-m', 'c', cwd=r); self.W._git('push', '-q', 'origin', 'HEAD:main', cwd=r)
+        return self.W._git('rev-parse', 'HEAD', cwd=r).strip()
+
+    def swiat(self, zywa, nowa=(), stara=(), awarie=None, przebiegi=(), krok='Testy zbieracza'):
+        t = self
+        class S:
+            def wydanie(self): return zywa and zywa[:12]
+            def awarie(self): return awarie or {}
+            def przebiegi(self): return list(przebiegi)
+            def krok(self, i): return krok
+            def strona(self, stara_html=None):
+                if stara_html is not None:
+                    t.assertEqual(stara_html, 'dobra')
+                    return list(stara)
+                return None if nowa is None else list(nowa)
+            def zgloszenie(self, a, b): t.zgl.append((a, b))
+        return S()
+
+    def pilnuj(self, sw, minut=0, testy=''):
+        def tf(cwd):
+            self.testy_n += 1
+            return testy
+        return self.W.pilnuj(self.T + datetime.timedelta(minutes=minut), sw, cwd=self.r, testy_fn=tf)
+
+    def stan(self):
+        return json.loads(self.W._git('show', 'main:kontrola/wersje.json', cwd=self.srv))
+
+    def serwer(self, plik):
+        return self.W._git('show', 'main:' + plik, cwd=self.srv)
+
+    def ustal_dobra(self):
+        self.assertEqual(self.pilnuj(self.swiat(self.dobry)), 0); self.assertNotIn('dobra', self.stan()); self.assertIn('strona_at', self.stan()['kandydat'])
+        self.pilnuj(self.swiat(self.dobry), 30); self.assertNotIn('dobra', self.stan(), 'przed godziną obserwacji')
+        self.pilnuj(self.swiat(self.dobry), 61); d = self.stan()
+        self.assertEqual(d['dobra']['odcisk'], self.W.odcisk(self.dobry, self.r)); self.assertNotIn('kandydat', d)
+
+    def zla(self):
+        return self.commit({'index.html': 'zla', 'img/b.svg': 'B', 'kontrola/ostatnia.md': '2'}, usun=('img/a.svg',))
+
+    def test_dobra_po_obserwacji_i_wyniki_nie_sa_kodem(self):
+        self.ustal_dobra()
+        a = self.W.odcisk('HEAD', self.r); self.commit({'kontrola/ostatnia.md': '9', 'archiwum/x.csv': '1', 'konfig/wh_listy.json': '{}'})
+        self.assertEqual(self.W.odcisk('HEAD', self.r), a, 'zapis wyników automatu to ta sama wersja kodu')
+        n = self.W._git('rev-parse', 'HEAD', cwd=self.r); self.assertEqual(self.pilnuj(self.swiat(None), 99), 0)
+        self.assertEqual(self.W._git('rev-parse', 'HEAD', cwd=self.r), n, 'sprawdzona wersja — bez commitów'); self.assertIsNone(self.W.odcisk('f' * 12, self.r))
+
+    def test_zepsuta_strona_wraca(self):
+        self.ustal_dobra(); z = self.zla()
+        self.assertEqual(self.pilnuj(self.swiat(z, nowa=['GLOBAL: rysowanie wykresów (0)']), 100), 0)
+        self.assertEqual(self.serwer('index.html'), 'dobra'); self.assertEqual(self.serwer('img/a.svg'), 'A'); self.assertEqual(self.serwer('kontrola/ostatnia.md'), '2', 'wyniki automatu zostają')
+        with self.assertRaises(RuntimeError): self.serwer('img/b.svg')
+        c = self.stan()['cofniecia'][-1]; self.assertEqual((c['wynik'], c['zly_commit'], self.testy_n), ('przywrócona', z[:12], 1)); self.assertIn('rysowanie wykresów', c['powod'])
+        self.assertIn('wróciła', self.zgl[0][0]); self.assertEqual(self.W.odcisk('HEAD', self.r), self.stan()['dobra']['odcisk'])
+        self.assertEqual(self.pilnuj(self.swiat(z), 110), 0); self.assertEqual(len(self.stan()['cofniecia']), 1, 'bez pętli cofania')
+
+    def test_wina_danych_bez_cofania(self):
+        self.ustal_dobra(); z = self.zla()
+        self.assertEqual(self.pilnuj(self.swiat(z, nowa=['x'], stara=['x']), 100), 0); self.assertEqual(self.serwer('index.html'), 'zla'); self.assertIn('dane_at', self.stan()['kandydat'])
+        self.assertEqual(self.pilnuj(self.swiat(z, nowa=['x']), 120), 0); self.assertEqual(self.serwer('index.html'), 'zla', 'ponowna ocena dopiero po godzinie')
+        self.pilnuj(self.swiat(z, nowa=None), 170); self.assertEqual(self.serwer('index.html'), 'zla', 'brak przeglądarki to nie dowód awarii')
+        self.pilnuj(self.swiat(z), 171); self.pilnuj(self.swiat(z), 240); self.assertEqual(self.stan()['dobra']['odcisk'], self.W.odcisk(z, self.r))
+
+    def test_nieudane_budowy(self):
+        self.ustal_dobra(); z = self.zla()
+        def r(sha, wynik='failure', st='completed'): return {'head_sha': sha, 'conclusion': wynik, 'status': st, 'id': 1}
+        zle3 = [r(z, None, 'in_progress'), r(z), r(z, 'cancelled'), r(z), r(z), r(self.dobry, 'success')]
+        self.assertEqual(self.pilnuj(self.swiat(self.dobry, przebiegi=zle3[:4] + zle3[5:]), 100), 0); self.assertEqual(self.serwer('index.html'), 'zla', 'dwie to za mało')
+        self.pilnuj(self.swiat(self.dobry, przebiegi=zle3, krok='Run actions/deploy-pages@v5'), 101); self.assertEqual(self.serwer('index.html'), 'zla', 'awaria publikacji to nie wina kodu')
+        self.pilnuj(self.swiat(self.dobry, przebiegi=[r(z), r(z), r(z, 'success'), r(z), r(z)]), 102); self.assertEqual(self.serwer('index.html'), 'zla', 'udany przebieg przerywa serię')
+        self.pilnuj(self.swiat(self.dobry, przebiegi=zle3), 103); self.assertEqual(self.serwer('index.html'), 'dobra'); self.assertIn('3 nieudane budowy', self.stan()['cofniecia'][-1]['powod'])
+
+    def test_masowa_awaria_danych(self):
+        self.ustal_dobra(); z = self.zla(); self.pilnuj(self.swiat(z), 100); self.assertIn('strona_at', self.stan()['kandydat'])
+        def aw(n, od, ile=4, do=None): return {f'c{i}': {'od': od, 'n': ile, 'do': do} for i in range(n)}
+        po, przed = '2026-12-14T13:45:00+00:00', '2026-12-14T13:00:00+00:00'
+        for a in (aw(9, po), aw(20, przed), aw(20, po, 3), aw(20, po, 9, '2026-12-14T13:50:00+00:00')):
+            self.assertEqual(self.pilnuj(self.swiat(z, awarie=a), 130), 0); self.assertEqual(self.serwer('index.html'), 'zla')
+        self.pilnuj(self.swiat(z, awarie=aw(10, po)), 131); self.assertEqual(self.serwer('index.html'), 'dobra')
+
+    def test_czerwone_testy_i_nowszy_kod(self):
+        self.ustal_dobra(); z = self.zla()
+        self.assertEqual(self.pilnuj(self.swiat(z, nowa=['x']), 100, testy='test_widoki.cjs'), 1); self.assertEqual(self.serwer('index.html'), 'zla'); self.assertIn('nie udało', self.zgl[0][0])
+        self.assertEqual(self.pilnuj(self.swiat(z, nowa=['x']), 200), 0, 'bez czerwonego przebiegu co 10 minut'); self.assertEqual(self.testy_n, 1)
+        r2 = os.path.join(self.tmp, 'r2'); self.W._git('clone', '-q', self.srv, r2)
+        W, s = self.W, self.swiat(z, nowa=['x'])
+        def tf(cwd):
+            self.commit({'index.html': 'naprawiona'}, r=r2)
+            return ''
+        self.assertEqual(W.pilnuj(self.T + datetime.timedelta(hours=9), s, cwd=self.r, testy_fn=tf), 0); self.assertEqual(self.serwer('index.html'), 'naprawiona')
+        self.assertEqual(self._czytaj(self.r, 'index.html'), 'zla', 'katalog roboczy posprzątany')
+
+    def test_bez_dobrej_wersji(self):
+        z = self.zla(); r = [{'head_sha': z, 'conclusion': 'failure', 'status': 'completed', 'id': 1}] * 3
+        self.assertEqual(self.pilnuj(self.swiat(None, przebiegi=r)), 1); self.assertEqual(self.serwer('index.html'), 'zla'); self.assertEqual(self.pilnuj(self.swiat(None, przebiegi=r), 10), 0)
+
+    def test_main_bez_sieci_i_wylacznik(self):
+        self.assertEqual(self.W.main({'WERSJE_OFF': '1'}), 0)
+        with mock.patch.object(self.W, 'pilnuj', side_effect=urllib.error.URLError('x')): self.assertEqual(self.W.main({}), 0, 'chwilowy brak sieci nie jest awarią')
+        with mock.patch.object(self.W, 'pilnuj', side_effect=RuntimeError('push')), self.assertRaises(RuntimeError): self.W.main({})
+
+    def test_bledy_strony_dwa_przebiegi(self):
+        W, kz = self.W, self._mod('kontrola_zakladki')
+        zle = {'z': 'GLOBAL', 'p': '❌', 'n': 'błędy JavaScriptu na stronie (1)', 't': 'js', 'u': 'ReferenceError'}; przel = dict(zle, t='przełącznik')
+        def f(*o):
+            it = iter(o)
+            return W.bledy_strony(lambda: next(it), lambda w, v: w, kz.potwierdz)
+        ok = lambda *x: {'stan': 'ok', 'wynik': list(x)}
+        self.assertEqual(f(ok(dict(zle, p='✅'))), []); self.assertEqual(f(ok(przel)), [], 'pojedynczy przełącznik nie cofa strony'); self.assertEqual(f(ok(zle), ok(dict(zle, p='✅'))), [], 'niepotwierdzony')
+        self.assertIn('ReferenceError', f(ok(zle), ok(zle))[0]); self.assertIsNone(f({'stan': 'brak_programu'})); self.assertEqual(len(f({'stan': 'zawieszona', 'brak': 'b'}, {'stan': 'zawieszona', 'brak': 'b'})), 1)
+        self.assertEqual(f({'stan': 'zawieszona', 'brak': 'b'}, ok(dict(zle, p='✅'))), [])
+        self.assertEqual(W.wydanie('<head><meta name="cf-wydanie" content="8f679dfd795c">'), '8f679dfd795c'); self.assertIsNone(W.wydanie('<html>'))
+
+    def test_przeplyw_i_kontrola(self):
+        y = self._czytaj(self.ROOT, '.github', 'workflows', 'wersje.yml')
+        self.assertNotIn('secrets.', y); self.assertIn("workflows: ['Strona i dane']", y); self.assertIn('permissions: {}', y); self.assertIn('cancel-in-progress: false', y); self.assertNotIn('id-token', y)
+        s = self._czytaj(self.ROOT, '.github', 'workflows', 'strona.yml'); self.assertTrue(s.startswith('name: Strona i dane\n'))
+        kroki = re.findall(r'- name: (.+)', s); self.assertEqual([k[:12] for k in kroki if k.startswith(self.W.BUDOWA_KROKI)], ['Testy pauzy ', 'Testy zbiera', 'Test bramki ', 'Zbierz dane ', 'Złóż stronę'])
+        for t in self.W.TESTY: self.assertIn(t[-1], s)
+        k = self._mod('kontrola'); self.assertEqual(k.wersje_uwagi(self.T, self.tmp), [])
+        os.makedirs(os.path.join(self.tmp, 'kontrola')); p = os.path.join(self.tmp, 'kontrola', 'wersje.json')
+        for wynik, ma in (('przywrócona', 'sama wróciła'), ('testy czerwone', 'nie udało się')):
+            with open(p, 'w', encoding='utf-8') as f: json.dump({'cofniecia': [{'at': '2026-12-13T12:00:00+00:00', 'powod': 'strona pusta', 'wynik': wynik}]}, f)
+            u = k.wersje_uwagi(self.T, self.tmp); self.assertEqual(len(u), 1); self.assertIn(ma, u[0]); self.assertIn('strona pusta', u[0])
+        self.assertEqual(k.wersje_uwagi(self.T + datetime.timedelta(days=9), self.tmp), [])
