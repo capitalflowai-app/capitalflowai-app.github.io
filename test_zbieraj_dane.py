@@ -88542,3 +88542,15 @@ class RytmV575(unittest.TestCase):
         self.assertLess(y.index('python3 narzedzia/rytm.py'), y.index('python3 narzedzia/kontrola.py')); self.assertIn('git add kontrola/rytm.json', y)
         with open(os.path.join(self.ROOT, 'kontrola', 'rytm.json'), encoding='utf-8') as f: g = json.load(f)['grupy']
         self.assertGreater(len(g), 300); self.assertTrue(all(self.rytm.prog(x) > 0 for x in g.values()))
+
+
+# ===================== v577: DATA WYCENY PRODUKTU Z WIELU TOKENÓW =====================
+class RwaWiekszoscV577(unittest.TestCase):
+    def test_drobny_fundusz_nie_starzeje_calosci(self):
+        S = lambda V: zd.rwe_cfg_stan(V, sum(x for x, _ in V))[:10]  # noqa: E731
+        d = lambda m, n: '2026-%02d-%02dT12:00:00+00:00' % (m, n)  # noqa: E731
+        zywe = [(613.3, d(12, 10)), (29.3, d(12, 10)), (23.1, d(12, 4)), (15.0, d(12, 12)), (4.6, d(12, 2)), (2.0, d(12, 3)), (0.1, d(8, 7))]   # 13.12.2026
+        self.assertEqual(S(zywe), '2026-12-10')
+        self.assertEqual(S([(60, d(12, 10)), (40, d(12, 1))]), '2026-12-01', 'duża część ze starą ceną = stara data')
+        self.assertEqual(S([(95, d(12, 10)), (5, d(10, 1))]), '2026-10-01', 'cena sprzed ponad miesiąca w istotnej części')
+        self.assertEqual(S([(100, d(12, 10))]), '2026-12-10')

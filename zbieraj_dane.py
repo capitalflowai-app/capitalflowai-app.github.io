@@ -28247,9 +28247,30 @@ def rwe_xaum_parse(j, read):
     return {'oz': oz, 'as_of': read}
 
 
+RWE_CFG_WIEKSZOSC = 0.9   # v577: stan = dzień, od którego wyceniono co najmniej tyle wartości produktu …
+RWE_CFG_RESZTA_DNI = 31   # … a pozostałe tokeny (od RWE_MIN_SHARE wartości) mają cenę nie starszą od niego o więcej dni; inaczej stan = najstarsza z nich
+
+
+def rwe_cfg_stan(V, tot):
+    """v577: [(wartość, chwila ceny)] → chwila stanu produktu. Jeden mały fundusz z rzadszą wyceną nie starzeje całego produktu."""
+    s, stan = 0.0, None
+    for x, d in sorted(V, key=lambda p: p[1], reverse=True):
+        s += x
+        stan = d
+        if s >= RWE_CFG_WIEKSZOSC * tot:
+            break
+    stary = min(d for x, d in V if x >= RWE_MIN_SHARE * tot)
+    return stan if _rwe_dni(stary, stan) <= RWE_CFG_RESZTA_DNI else stary
+
+
+def _rwe_dni(a, b):
+    """Ile dni od chwili a do b (napisy ISO ze strefą)."""
+    return (datetime.datetime.fromisoformat(b) - datetime.datetime.fromisoformat(a)).total_seconds() / 86400
+
+
 def rwe_cfg_parse(j):
     """Indeks emitenta (GraphQL tokens): Σ totalIssuance / 10^decimals × tokenPrice / 10^18 tokenów w pulach USD (kod 840) albo stablecoina USD;
-    bez symboli „de…” (opakowania); stan = najstarszy tokenPriceComputedAt wśród tokenów ≥ RWE_MIN_SHARE wartości. Pule innej waluty: wartość
+    bez symboli „de…” (opakowania); stan = rwe_cfg_stan (v577: większość wartości). Pule innej waluty: wartość
     w jednostkach puli do RWE_OTHER_MAX sumy — pominięte (pole 'nx'), więcej = wyjątek. Token z emisją, ale bez ceny albo z ceną bez daty = wyjątek."""
     if not isinstance(j, dict) or j.get('errors'):
         raise ValueError('odpowiedź z błędem albo nie obiekt')
@@ -28287,7 +28308,7 @@ def rwe_cfg_parse(j):
         raise ValueError('suma tokenów zero')
     if X > RWE_OTHER_MAX * tot:
         raise ValueError(f'pule w innej walucie: {X / tot * 100:.1f}% wartości (bez kursu)')
-    return {'v': tot, 'as_of': min(big), 'n': len(V), 'nde': nde, 'nx': round(X, 2)}
+    return {'v': tot, 'as_of': rwe_cfg_stan(V, tot), 'n': len(V), 'nde': nde, 'nx': round(X, 2)}
 
 
 # v170 (05.10.2026; badanie BADANIE_RWA2 §2, §4, §7; decyzja koordynatora: zakres emitenta, na stronie z obiema liczbami): trzy kolejne produkty.
