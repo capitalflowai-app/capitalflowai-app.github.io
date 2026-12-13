@@ -87827,3 +87827,24 @@ class InflacjaSwieza566(unittest.TestCase):
         self.assertEqual(zd.infl_ea_parse(j), [['2026-09', 3.8], ['2026-10', 4.0], ['2026-11', 3.7]])
         with self.assertRaises(ValueError):
             zd.infl_ea_parse({**j, 'size': [1, 1, 1, 2, 3]})
+
+
+class TajwanCichaAwaria567(unittest.TestCase):
+    """v567: nagłówek Accept dla giełdy kontraktów Tajwanu; awaria po trzech opuszczonych sesjach nie jest już tylko notatką."""
+    U = datetime.timezone.utc
+
+    def test_naglowek_accept_tylko_tajwan(self):
+        w = []
+        with mock.patch.object(zd, 'get_bytes_maks', lambda u, h=None, timeout=0, maks=None: w.append(h) or b'[1]'), mock.patch.object(zd, 'CTW_SLEEP', 0):
+            zd.ctw_tw_pobierz(zd.CTW_TW_PC); zd.ctw_get('https://a.example/', 100)
+        self.assertEqual(w, [{'Accept': '*/*'}, None])
+
+    def test_zalegle_sesje(self):
+        t = lambda *a: datetime.datetime(*a, tzinfo=self.U); d = datetime.date.fromisoformat
+        self.assertEqual(zd.azja_zalegle('tw', d('2026-12-08'), t(2026, 12, 13, 12)), 3, '9., 10. i 11. grudnia')
+        self.assertFalse(zd.azja_wiek_ok('tw', '2026-12-08', t(2026, 12, 13, 12)))
+        self.assertTrue(zd.azja_wiek_ok('tw', '2026-12-09', t(2026, 12, 13, 12)))
+        self.assertTrue(zd.azja_wiek_ok('tw', '2026-12-08', t(2026, 12, 11, 7)), 'przed godziną publikacji trzeciej sesji')
+        self.assertTrue(zd.azja_wiek_ok('cn', '2026-09-30', t(2026, 10, 8, 12)), 'tydzień świąteczny w Chinach to nie zaległość')
+        self.assertTrue(zd.azja_wiek_ok('tw', '2027-02-02', t(2027, 2, 11, 12)), 'Nowy Rok księżycowy na Tajwanie')
+        self.assertFalse(zd.azja_wiek_ok('tw', '2026-12-20', t(2026, 12, 13, 12)), 'dzień z przyszłości')

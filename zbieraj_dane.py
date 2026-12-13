@@ -44962,6 +44962,7 @@ AZJA_BRAMKA = True            # False = bez bramki (testy starszych rytmów)
 AZJA_SONDA_H = {'in': 2, 'rbi': 12, 'tw': 6, 'cn': 6}   # h — kontrolna próba, gdy nic nowego się nie spodziewamy (zawsze mniej niż próg wieku pobrania w kontroli: Chiny/Tajwan 12 h, Indie 4 h, RBI 24 h)
 AZJA_PUB = {'in': (12, 0), 'rbi': (12, 0), 'tw': (7, 30), 'cn': (8, 30)}   # godzina i minuta UTC, od której oczekujemy danych sesji tego samego dnia
 AZJA_STARE_DNI = {'in': 7, 'rbi': 10, 'tw': 20, 'cn': 20}   # dni — dane starsze niż najdłuższa przerwa z historii rynku = błąd, nie notatka
+AZJA_ZALEGLE = 3              # v567: tyle opuszczonych sesji (już powinny być opublikowane) = błąd, nie notatka — inaczej awaria źródła milczała do AZJA_STARE_DNI dni
 AZJA_SW_RYNEK = {'in': 'in', 'rbi': 'in', 'tw': 'tw', 'cn': 'cn'}
 AZJA_SWIETA = {
     'in': frozenset(('2026-09-14', '2026-10-02', '2026-10-20', '2026-11-10', '2026-11-24', '2026-12-25',
@@ -45046,7 +45047,12 @@ def azja_powod(r, now):
 def azja_wiek_ok(r, dzien, now):
     """Czy dzień danych jest znany i nie starszy niż najdłuższa przerwa z historii rynku (AZJA_STARE_DNI)."""
     dz = azja_dzien(dzien)
-    return dz is not None and 0 <= (now.date() - dz).days <= AZJA_STARE_DNI[r]
+    return dz is not None and 0 <= (now.date() - dz).days <= AZJA_STARE_DNI[r] and azja_zalegle(r, dz, now) < AZJA_ZALEGLE
+
+
+def azja_zalegle(r, dz, now):
+    """Ile sesji rynku r po dniu dz powinno już być opublikowanych w chwili now."""
+    return sum(azja_sesja(r, x) and azja_pub(r, x) <= now for x in (dz + datetime.timedelta(days=i) for i in range(1, max(0, (now.date() - dz).days) + 1)))
 
 
 def azja_dostepnosc(e):
@@ -45503,7 +45509,7 @@ _CTW_MIES = {m: i + 1 for i, m in enumerate(('JAN', 'FEB', 'MAR', 'APR', 'MAY', 
 _CTW_DNI = ('MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY')
 
 
-def ctw_get(url, maks):
+def ctw_get(url, maks, headers=None):
     """Jedno zapytanie GET (publiczne, bez klucza) z odstępem CTW_SLEEP, limitem czasu (CTW_TIMEOUT, nie więcej niż reszta budżetu budowy) i limitem rozmiaru `maks` B (dłuższa odpowiedź = błąd);
     odpowiedź skompresowana (gzip) bez prośby jest rozpakowywana z tym samym limitem."""
     t0 = _CTW_T0[0]
@@ -45514,7 +45520,7 @@ def ctw_get(url, maks):
             raise RuntimeError(f'limit czasu budowy ({CTW_LIMIT_S} s)')
         lim = max(3, min(CTW_TIMEOUT, left))
     time.sleep(CTW_SLEEP)
-    b = get_bytes_maks(url, timeout=lim, maks=maks)
+    b = get_bytes_maks(url, headers, timeout=lim, maks=maks) if headers else get_bytes_maks(url, timeout=lim, maks=maks)
     if b[:2] == b'\x1f\x8b':
         d = _ctw_zlib.decompressobj(16 + _ctw_zlib.MAX_WBITS)
         b = d.decompress(b, maks + 1)
@@ -45760,7 +45766,7 @@ def ctw_tw_pobierz(url):
     for i in range(CTW_TW_PROB):
         if i:
             time.sleep(CTW_TW_PAUZA[min(i - 1, len(CTW_TW_PAUZA) - 1)])
-        raw = ctw_get(url, CTW_MAXB['tw'])
+        raw = ctw_get(url, CTW_MAXB['tw'], {'Accept': '*/*'})   # v567: od 10.12.2026 zapytanie bez Accept jest przekierowane na stronę dokumentacji
         try:
             ctw_json(raw)
             return raw
