@@ -4534,6 +4534,20 @@ def raport_ai_uwagi(now=None, root='.'):
 WERSJE_DNI = 7   # v571: tyle dni raport przypomina o powrocie do poprzedniej wersji
 
 
+WERSJE_CZEKA_H = 4   # v574: obserwacja nowej wersji trwa ok. 1–1,5 godz.
+
+
+def wersje_czeka_uwagi(now=None, root='.'):
+    """v574: nowa wersja zbyt długo bez potwierdzenia = strażnik wersji śpi albo strona ma błędy, których cofnięcie nie usuwa."""
+    try:
+        with open(os.path.join(root, 'kontrola', 'wersje.json'), encoding='utf-8') as f:
+            c = json.load(f)['kandydat']
+        h = ((now or NOW) - dt.datetime.fromisoformat(c.get('strona_at') or c['dane_at'])).total_seconds() / 3600
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return []
+    return [f'strażnik wersji: nowa wersja strony czeka na potwierdzenie od {h:.0f} godz. (zwykle ok. 1 godz.)'] if h > WERSJE_CZEKA_H else []
+
+
 def wersje_uwagi(now=None, root='.'):
     """v571: uwaga po samoczynnym powrocie do poprzedniej wersji strony (kontrola/wersje.json, zapisuje narzedzia/wersje.py)."""
     try:
@@ -16475,7 +16489,7 @@ def kontrola():
         R['uwagi'].append(ju)
     R['uwagi'].extend(kalendarze_uwagi())   # v565
     R['uwagi'].extend(raport_ai_uwagi())   # v570
-    R['uwagi'].extend(wersje_uwagi())   # v571
+    R['uwagi'].extend(wersje_uwagi() + wersje_czeka_uwagi())   # v571, v574
     R['uwagi'].extend(naprawa_ai_uwagi())   # v572
     # 3c''''. v162: dzienniki sygnałów TRENDÓW — ostatni dzień z wynikiem (treść pliku, nie jego wiek); osobne wiersze tabeli, najwyżej ⚠️
     for plik, _lab, _kat, _prog in DZ_SPEC:

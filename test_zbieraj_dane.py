@@ -88411,3 +88411,53 @@ class LondynAdresV573(unittest.TestCase):
         now = datetime.datetime(2027, 1, 2, 20, 0, tzinfo=datetime.timezone.utc); S = zd.SU_ICE_STARY.format(2026)
         self.assertEqual(self.uruchom({S: self.plik(91)}, now)[:2], ('2026-12-29', [zd.SU_ICE_URL.format(2027), zd.SU_ICE_URL.format(2026), S]))
         with self.assertRaisesRegex(RuntimeError, 'brak pliku 2026'): self.uruchom({})
+
+
+# ===================== v574: BUDZIK STRAŻNIKA WERSJI I NAPRAW AI (narzedzia/budzik.py) =====================
+class BudzikV574(unittest.TestCase):
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    NOW = datetime.datetime(2026, 12, 13, 20, 0, tzinfo=datetime.timezone.utc)
+
+    @classmethod
+    def setUpClass(cls):
+        import importlib.util
+        for n in ('budzik', 'kontrola'):
+            s = importlib.util.spec_from_file_location('v574_' + n, os.path.join(cls.ROOT, 'narzedzia', n + '.py')); m = importlib.util.module_from_spec(s); s.loader.exec_module(m); setattr(cls, n, m)
+
+    def r(self, min_temu, status='completed'):
+        return {'created_at': (self.NOW - datetime.timedelta(minutes=min_temu)).strftime('%Y-%m-%dT%H:%M:%SZ'), 'status': status}
+
+    def test_decyzja(self):
+        D = lambda *x: self.budzik.decyzja(list(x), self.NOW, 8)  # noqa: E731
+        self.assertTrue(D()); self.assertTrue(D(self.r(9), self.r(30))); self.assertFalse(D(self.r(5))); self.assertFalse(D(self.r(20, 'in_progress'))); self.assertTrue(D(self.r(200, 'queued'))); self.assertTrue(D({'created_at': 'x'}))
+
+    def test_uruchamia_oba_i_blad_jednego_nie_blokuje(self):
+        Z, out, poszly = self.budzik.zegar, io.StringIO(), []
+
+        def runs(wf, token, n):
+            if wf == 'wersje.yml':
+                raise OSError('TAJNY')
+            return [self.r(400)]
+        with mock.patch.object(Z, 'przebiegi_wf', runs), mock.patch.object(Z, 'uruchom', lambda wf, t: poszly.append(wf) or 204), mock.patch('sys.stdout', out):
+            self.assertEqual(self.budzik.main({'GH_TOKEN': 'TAJNY'}, self.NOW), 0); self.assertEqual(poszly, ['naprawa-ai.yml']); self.assertNotIn('TAJNY', out.getvalue())
+            self.assertEqual([self.budzik.main(e, self.NOW) for e in ({}, {'GH_TOKEN': 'x', 'BUDZIK_OFF': '1'})], [0, 0]); self.assertEqual(len(poszly), 1)
+        with mock.patch.object(Z, 'przebiegi_wf', lambda *a: []), mock.patch.object(Z, 'uruchom', lambda wf, t: poszly.append(wf) or 204), mock.patch('sys.stdout', out):
+            self.budzik.main({'GH_TOKEN': 'x'}, self.NOW)
+        self.assertEqual(poszly[1:], ['wersje.yml', 'naprawa-ai.yml'])
+
+    def test_przeplyw(self):
+        W = lambda n: open(os.path.join(self.ROOT, '.github', 'workflows', n), encoding='utf-8').read()  # noqa: E731
+        s = W('strona.yml'); j = s[s.index('\n  budzik:'):s.index('\n  zegar:\n')]
+        for x in ('if: always()', 'actions: write', 'contents: read', 'persist-credentials: false', 'narzedzia/zegar.py\n', 'python3 narzedzia/budzik.py ||'): self.assertIn(x, j)
+        self.assertNotIn('secrets.', j); self.assertNotIn('contents: write', j)
+        for wf, _ in self.budzik.ZADANIA: self.assertIn('\n  workflow_dispatch:', W(wf), 'tylko taki przebieg wolno uruchomić tokenem przebiegu')
+
+    def test_kontrola_gdy_wersja_dlugo_czeka(self):
+        import shutil
+        import tempfile
+        t = tempfile.mkdtemp(); self.addCleanup(shutil.rmtree, t, True); os.makedirs(os.path.join(t, 'kontrola')); U = lambda: self.kontrola.wersje_czeka_uwagi(self.NOW, t)  # noqa: E731
+        self.assertEqual(U(), [])
+        for h, ile in ((2, 0), (9, 1)):
+            with open(os.path.join(t, 'kontrola', 'wersje.json'), 'w') as f: json.dump({'kandydat': {'strona_at': (self.NOW - datetime.timedelta(hours=h)).isoformat()}}, f)
+            self.assertEqual(len(U()), ile)
+        with open(os.path.join(self.ROOT, 'narzedzia', 'kontrola.py'), encoding='utf-8') as f: self.assertIn('+ wersje_czeka_uwagi()', f.read())
