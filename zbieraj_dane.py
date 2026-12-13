@@ -7401,6 +7401,101 @@ def build_fundusze_przeplywy(fu):
     return out
 
 
+# v560: mapa GLOBAL — ZMIERZONE przepływy zamiast szacunku (pole 'mapa' pliku strony fundusze-przeplywy.json, bez sieci). Dwa rodzaje:
+# 'r' — wpłaty minus wypłaty w funduszach krajowych notowanych w USA, razem dla regionu mapy (każdy fundusz osobno: fund_group; okno MP_OKNA
+#       w sesjach NYSE); 'z' — zakupy netto zagranicy na rynku kraju (Indie, Tajwan, Brazylia — dzienne; Turcja, Japonia — tygodniowe).
+# Kwoty w mln USD. Brak w oknie ponad MP_BRAK sesji = brak okna funduszu i regionu, nigdy zero; pominięte sesje liczone w 'b'.
+MP_REG = {'can': ('EWC',), 'lat': ('EWZ', 'EWW', 'ECH', 'ILF'), 'eur': ('EZU', 'IEUR', 'EWU', 'EWL', 'EWG', 'EWP', 'EWI', 'EWD', 'EWN', 'EPOL'),
+          'mea': ('KSA', 'UAE', 'QAT', 'KWT', 'TUR', 'EIS'), 'afr': ('EZA',), 'ind': ('INDA',), 'chn': ('MCHI', 'FXI', 'EWH', 'EWT'),
+          'jpn': ('EWJ', 'EWY'), 'asean': ('EWS', 'EIDO', 'THD', 'EWM', 'EPHE'), 'oce': ('EWA',)}
+MP_OKNA = {'1D': 1, '1T': 5, '1M': 21}
+MP_BRAK = {'1D': 0, '1T': 0, '1M': 1}
+MP_WIEK = 6   # dni: okno 'z' kończące się wcześniej przed ostatnią sesją — pominięte w okresie 1D; w 1T i 1M najwyżej 14 dni
+
+
+def _mp_suma(days, vals, n, brak):
+    """v560: suma ostatnich n wartości → (suma, pierwszy dzień, ile brakuje) albo None (za krótka historia albo za dużo braków)."""
+    if len(vals) < n:
+        return None
+    w = vals[-n:]
+    b = sum(not _isnum(x) for x in w)
+    if b > brak or b == n:
+        return None
+    return sum(x for x in w if _isnum(x)), days[-n], b
+
+
+def build_mapa_przeplywy(fu, obce=None, jpx=None):
+    """v560: {'v': 1, 'd': ostatnia sesja, 'r': {region: {okres: [mln USD, od, do, pominięte sesje]}}, 'z': {kraj ISO3: {'r': region, okres: [mln USD, od, do]}}}
+    albo None (żadnego regionu)."""
+    F = fu.get('f') if isinstance(fu, dict) and isinstance(fu.get('f'), dict) else {}
+    R, last, day = {}, '', {}
+    for reg, syms in MP_REG.items():
+        S = {}
+        for s in syms:
+            if not isinstance(F.get(s), dict) or not F[s].get('h'):
+                S = {}; break   # brak któregokolwiek funduszu regionu = brak regionu (suma bez niego udawałaby całość)
+            try:
+                d_, v_, _a = fund_group(F, (s,))
+            except Exception:
+                d_, v_ = [], []
+            if not d_:
+                S = {}; break
+            S[s] = (d_, v_)
+        if not S:
+            continue
+        end = min(d[-1] for d, _ in S.values())   # ostatni dzień wspólny dla funduszy regionu
+        out = {}
+        for per, n in MP_OKNA.items():
+            tot, od, br = 0.0, '', 0
+            for d_, v_ in S.values():
+                k = len([x for x in d_ if x <= end])
+                q = _mp_suma(d_[:k], v_[:k], n, MP_BRAK[per])
+                if q is None:
+                    tot = None; break
+                tot += q[0]; od = min(od, q[1]) if od else q[1]; br = max(br, q[2])
+            if tot is not None:
+                out[per] = [round(tot, 3), od, end, br]
+        if out:
+            R[reg] = out; last = max(last, end)
+            mp = [dict(zip(d_, v_)) for d_, v_ in S.values()]   # v561: suma funduszy regionu w każdej sesji; brak któregoś = brak dnia
+            day[reg] = {d: (round(sum(m[d] for m in mp), 1) if all(_isnum(m.get(d)) for m in mp) else None) for d in mp[0] if d <= end}
+    if not R:
+        return None
+    Z, dz = {}, {}
+
+    def z(iso, reg, rows, okna):   # rows: [(dzień od, dzień do, mln USD)] rosnąco
+        rows = [x for x in rows if isinstance(x[0], str) and isinstance(x[1], str) and _isnum(x[2]) and x[1] <= NOW[:10]]
+        if '1D' in okna:   # v561: tylko kraje z danymi dziennymi
+            dz[iso] = {x[1]: round(x[2], 1) for x in rows}
+        e = {'r': reg}
+        for per, n in okna.items():
+            if len(rows) < n:
+                continue
+            w = rows[-n:]
+            if (_d(last) - _d(w[-1][1])).days > (MP_WIEK if per == '1D' else 14):
+                continue
+            e[per] = [round(sum(x[2] for x in w), 1), w[0][0], w[-1][1]]
+        if len(e) > 1:
+            Z[iso] = e
+    o = obce if isinstance(obce, dict) else {}
+
+    def kol(k, i):
+        d = (o.get(k) or {}).get('d') if isinstance(o.get(k), dict) else None
+        return [r for r in d or [] if isinstance(r, list) and len(r) > i]
+    z('IND', 'ind', [(r[0], r[0], r[4]) for r in kol('in', 4)], MP_OKNA)
+    z('TWN', 'chn', [(r[0], r[0], r[5]) for r in kol('tw', 5)], MP_OKNA)
+    z('BRA', 'lat', [(r[0], r[0], r[1]) for r in kol('br', 1)], MP_OKNA)
+    tyg = lambda d: (_d(d) - datetime.timedelta(days=4)).isoformat()   # noqa: E731 — tydzień do piątku: poniedziałek
+    z('TUR', 'mea', [(tyg(r[0]), r[0], r[1]) for r in kol('tr', 1)], {'1T': 1, '1M': 4})
+    if isinstance(jpx, dict) and isinstance(jpx.get('d'), list) and isinstance(jpx.get('fx'), list) and len(jpx['fx']) == 2 and _isnum(jpx['fx'][1]) \
+            and jpx['fx'][1] > 0 and jpx.get('unit') == 'mln JPY' and (jpx.get('cols') or [])[:4] == ['from', 'to', 'for_s', 'for_b']:
+        z('JPN', 'jpn', [(r[0], r[1], (r[3] - r[2]) / jpx['fx'][1]) for r in jpx['d'] if isinstance(r, list) and len(r) > 3 and _isnum(r[2]) and _isnum(r[3])],
+          {'1T': 1, '1M': 4})
+    dni = sorted({d for m in day.values() for d in m})[-MP_OKNA['1M']:]   # v561: ostatnie 21 sesji NYSE; null = brak danych dnia
+    return {'v': 1, 'd': last, 'r': R, 'z': Z,
+            'dni': {'d': dni, 'r': {k: [m.get(d) for d in dni] for k, m in day.items()}, 'z': {k: [m.get(d) for d in dni] for k, m in dz.items() if k in Z}}}
+
+
 # v89: TRENDY — dokąd płynął kapitał w ostatnim tygodniu. Każde źródło osobno, w swoich jednostkach, według jednej jawnej reguły:
 # suma ostatniego tygodnia (5 sesji giełdowych, 7 dni kalendarzowych albo 1 tydzień raportu) porównana ze średnią 4 poprzednich
 # tygodni, w jednostkach rozrzutu 4–8 poprzednich tygodni. Opis tego, co się stało — nie prognoza i nie rekomendacja.
@@ -35389,6 +35484,10 @@ def main():
     try:
         fp_ = build_fundusze_przeplywy(SAVED.get('fundusze'))
         if fp_:
+            try:   # v560: zmierzone przepływy mapy GLOBAL; awaria = plik bez pola (mapa: szacunek)
+                fp_['mapa'] = build_mapa_przeplywy(SAVED.get('fundusze'), SAVED.get('obce'), SAVED.get('jpx'))
+            except Exception as e:
+                META['notes'].append(mask(f'mapa przepływów: {e}')[:160])
             save('fundusze-przeplywy', fp_)
     except Exception as e:
         META['errors'].append(mask(f'fundusze ETF — plik strony: {e}')[:200])

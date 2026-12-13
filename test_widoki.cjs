@@ -40024,3 +40024,50 @@ test('v559: „Dziś” — powód stanu pod półkolem dla fg/cy/fu; przegląd 
   const d = JSON.parse(m[2]); assert.deepEqual(Object.keys(d.pl), Object.keys(d.en)); assert.ok(!/kup|sprzeda/i.test(m[2]));
 });
 /* v559: koniec testów */
+
+/* ===================== v560: mapa GLOBAL — linie ze zmierzonych przepływów ===================== */
+function v560Load(o = {}) {
+  const a = html.indexOf("const GFL={q:0"), b = html.indexOf('/* ===================== v560: koniec zmierzonych przepływów');
+  assert.ok(a > 0 && b > a, 'wycinek v560');
+  const regs = ['usa', 'can', 'lat', 'eur', 'rus', 'mea', 'afr', 'ind', 'chn', 'jpn', 'asean', 'oce'].map(id => ({ id })), GB_ = {}; regs.forEach(r => { GB_[r.id] = r; });
+  const env = { F342: { j: o.mapa === undefined ? null : { mapa: o.mapa }, err: !!o.err }, TIC: { data: o.tic || null }, BI: { data: o.bis || null }, GREG: regs, GB_ };
+  return new Function(...Object.keys(env), html.slice(a, b) + '\nreturn {GFL,GFL_T,gFlEdges,gFlQ,gFlSet,gFlCnt,gFlSmall,gFlSum};')(...Object.values(env));
+}
+const V560M = { v: 1, d: '2026-12-11', r: { jpn: { '1D': [-39.281, '2026-12-11', '2026-12-11', 0] }, mea: { '1D': [9.227, '2026-12-11', '2026-12-11', 0] }, eur: { '1D': [0, '2026-12-11', '2026-12-11', 0] } },
+  z: { IND: { r: 'ind', '1D': [794.6, '2026-12-11', '2026-12-11'] }, TWN: { r: 'chn', '1D': [-1519.9, '2026-12-11', '2026-12-11'] }, TUR: { r: 'mea', '1T': [-1214.3, '2026-11-30', '2026-12-04'] } } };
+test('v560: dzień — kierunek ze znaku kwoty (wypłata: region → USA, wpłata: USA → region; zagranica sprzedaje: kraj → zagranica), zero i brak okna bez linii, największa pierwsza', () => {
+  const E = v560Load({ mapa: V560M }).gFlEdges('1D');
+  assert.deepEqual(E.map(e => [e.f, e.t, e.c || '', Math.round(e.a * 1000)]), [['chn', 'obcy', 'TWN', 1520], ['obcy', 'ind', 'IND', 795], ['jpn', 'usa', '', 39], ['usa', 'mea', '', 9]]);
+  assert.ok(E.every(e => e.ev === 'meas' && e.d1 === '2026-12-11'), 'zmierzone, z datą'); assert.equal(new Set(E.map(e => e.id)).size, E.length, 'identyfikatory bez powtórek');
+});
+test('v560: kwartał i rok — papiery z 3 / 12 miesięcy, banki z 1 / 4 kwartałów netto; brak miesiąca w oknie = brak linii (nie zero); jedna strona pary zaznaczona', () => {
+  const m = [...Array(12)].map((_, i) => ['2026-' + String(i + 1).padStart(2, '0'), 1000]), dz = m.slice(); dz[4] = ['2026-05', null];
+  const bis = { asof: '2026-Q2', quarters: ['2025-Q3', '2025-Q4', '2026-Q1', '2026-Q2'], flows: { 'eur>jpn': [['2025-Q3', 100], ['2025-Q4', 100], ['2026-Q1', 100], ['2026-Q2', 5000]], 'jpn>eur': [['2025-Q3', 0], ['2025-Q4', 0], ['2026-Q1', 0], ['2026-Q2', 8000]], 'can>usa': [['2026-Q2', 700]] } };
+  const X = v560Load({ tic: { regions: { eur: { net: m }, chn: { net: dz }, oce: { net: [['2026-12', -50]] } } }, bis });
+  const q = X.gFlEdges('1Q'), r = X.gFlEdges('1R'), g = (E, id) => E.find(e => e.id === id);
+  assert.equal(g(q, 'eur>usa|tic').a, 3); assert.equal(g(r, 'eur>usa|tic').a, 12); assert.equal(g(q, 'chn>usa|tic').a, 3, 'brak poza oknem kwartału nie przeszkadza'); assert.ok(!g(r, 'chn>usa|tic'), 'brak w oknie roku = brak linii'); assert.ok(!q.some(e => e.f === 'usa' && e.t === 'oce'));
+  assert.equal(g(q, 'jpn>eur|bis').a, 3); assert.equal(g(q, 'jpn>eur|bis').one, false); const c = q.find(e => e.src === 'bis' && [e.f, e.t].includes('can')); assert.deepEqual([c.f, c.t, c.a, c.one], ['can', 'usa', .7, true]); assert.ok(!r.some(e => e.src === 'bis' && e.f === 'can'));
+});
+test('v560: jedno ziarno = stała kwota 1–2–5 × 10ⁿ, najwyżej 40 na największej linii; liczba ziaren proporcjonalna; dłuższy okres = wolniej', () => {
+  const X = v560Load({ mapa: V560M }), E = X.gFlSet('1D'); assert.equal(X.GFL.q, 50); assert.deepEqual(E.map(X.gFlCnt), [30, 16, 1, 1]); assert.deepEqual(E.map(X.gFlSmall), [false, false, false, true]);
+  for (const a of [.0007, .04, .041, 1, 399, 605, 12345]) { const q = X.gFlQ([{ a }]); assert.ok(q >= 1 && a * 1000 / q <= 40.0001, a + ' → ' + q); assert.ok(/^[125]0*$/.test(String(q)), String(q)); }
+  const T = ['1D', '1T', '1M', '1Q', '1R'].map(p => X.GFL_T[p]); assert.ok(T.every((x, i) => !i || x >= T[i - 1] * 2), 'każdy dłuższy okres co najmniej dwa razy wolniejszy');
+});
+test('v560: plik w drodze = bez linii; błąd albo plik bez pola = szacunek (null); słownik PL i EN pełny, bez nazw dostawców', () => {
+  assert.deepEqual(v560Load().gFlEdges('1D'), []); assert.equal(v560Load({ err: true }).gFlEdges('1D'), null); assert.equal(v560Load({ mapa: null }).gFlEdges('1M'), null); assert.equal(v560Load().gFlEdges('1R'), null);
+  const L = html.split('\n').find(l => /^const EXTRA\d+=\{"pl":\{"fl\.t"/.test(l)); assert.ok(L); const D = JSON.parse(L.slice(L.indexOf('=') + 1, -1)); assert.deepEqual(Object.keys(D), ['pl', 'en']); assert.deepEqual(Object.keys(D.pl), Object.keys(D.en));
+  assert.ok(!/\b(BIS|TIC|FRED|JPX|NSDL|Treasury|iShares|BlackRock)\b/.test(L));
+  for (const k of ['etf', 'obcy', 'tic', 'bis']) for (const p of ['fl.k.', 'fl.s.', 'fl.p.']) assert.ok(D.pl[p + k] && D.en[p + k], p + k);
+});
+
+/* ===================== v561: mapa GLOBAL — przepływy dzień po dniu ===================== */
+test('v561: odtwarzanie — 5 ostatnich sesji w tygodniu, 21 w miesiącu; brak danych dnia = brak linii, nie zero; wartość punktu wspólna dla wszystkich dni; zmiana okresu kończy odtwarzanie', () => {
+  const d = [...Array(21)].map((_, i) => '2026-11-' + String(i + 1).padStart(2, '0')), jpn = d.map((_, i) => i === 20 ? 4000 : i === 19 ? null : -40);
+  const mapa = { v: 1, d: d[20], r: { jpn: { '1T': [10, d[16], d[20], 0] } }, z: { IND: { r: 'ind', '1T': [5, d[16], d[20]] } }, dni: { d, r: { jpn }, z: { IND: d.map(() => 100) } } };
+  const X = v560Load({ mapa }), N = new Function('E', 'return E.map(e=>[e.f,e.t,Math.round(e.a*1000),e.d1])');
+  assert.deepEqual(N(X.gFlEdges('1T', 4)), [['usa', 'jpn', 4000, d[20]], ['obcy', 'ind', 100, d[20]]]); assert.deepEqual(N(X.gFlEdges('1T', 3)), [['obcy', 'ind', 100, d[19]]]); assert.deepEqual(N(X.gFlEdges('1M', 0)), [['obcy', 'ind', 100, d[0]], ['jpn', 'usa', 40, d[0]]]);
+  assert.deepEqual(X.gFlEdges('1T', 5), []); X.gFlSet('1T'); const q0 = X.GFL.q;
+  X.GFL.day = 0; X.gFlSet('1T'); const q1 = X.GFL.q; X.GFL.day = 4; X.gFlSet('1T'); assert.equal(X.GFL.q, q1); assert.equal(X.GFL.mx, 4); assert.equal(q1, 100); assert.ok(q0 < q1);
+  X.gFlSet('1M'); assert.equal(X.GFL.day, null, 'inny okres — koniec odtwarzania');
+  const L = html.split('\n').find(l => /^const EXTRA\d+=\{"pl":\{"fl\.d\.play"/.test(l)), D = JSON.parse(L.slice(L.indexOf('=') + 1, -1)); assert.deepEqual(Object.keys(D.pl), Object.keys(D.en));
+});

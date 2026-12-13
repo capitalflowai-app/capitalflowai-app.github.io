@@ -8984,6 +8984,62 @@ class UsaV97(unittest.TestCase):
         self.assertIn('EIA: HTTP 500', zd.META['errors'])
 
 
+
+class V560MapaPrzeplywy(unittest.TestCase):
+    """v560: pole 'mapa' pliku fundusze-przeplywy.json — zmierzone przepływy mapy GLOBAL."""
+    DNI = [(datetime.date(2026, 11, 2) + datetime.timedelta(days=i)).isoformat() for i in range(40)]
+    DNI = [d for d in DNI if datetime.date.fromisoformat(d).weekday() < 5]
+
+    def _fu(self, syms, zmiana=10.0, bez=()):
+        # liczba jednostek rośnie o 'zmiana' co sesję przy NAV 100 → stały napływ zmiana × 100
+        return {'f': {s: {'iss': 'x', 'h': [[d, 100.0, 1_000_000 + zmiana * i] for i, d in enumerate(self.DNI)]} for s in syms if s not in bez}}
+
+    def _run(self, fu, v, obce=None, jpx=None, now='2026-12-11T12:00:00+00:00'):
+        with mock.patch.object(zd, 'fund_group', lambda F, s: ([r[0] for r in F[s[0]]['h']], list(v[s[0]]), None)), mock.patch.object(zd, 'NOW', now):
+            return zd.build_mapa_przeplywy(fu, obce, jpx)
+
+    def test_okna_i_braki(self):
+        n = len(self.DNI); v = {'EWC': [1.0] * n, 'EWJ': [2.0] * n, 'EWY': [-5.0] * n}
+        v['EWJ'][-10] = None                       # jedna sesja bez danych: miesiąc zostaje z liczbą braków, tydzień pełny
+        m = self._run(self._fu(v), v)
+        self.assertEqual(m['r']['can'], {'1D': [1.0, self.DNI[-1], self.DNI[-1], 0], '1T': [5.0, self.DNI[-5], self.DNI[-1], 0], '1M': [21.0, self.DNI[-21], self.DNI[-1], 0]})
+        self.assertEqual(m['r']['jpn']['1D'][0], -3.0); self.assertEqual(m['r']['jpn']['1M'][0], 40.0 - 105.0); self.assertEqual(m['r']['jpn']['1M'][3], 1)
+        v['EWJ'][-11] = None; v['EWJ'][-2] = None
+        r = self._run(self._fu(v), v)['r']['jpn']
+        self.assertEqual(sorted(r), ['1D'], 'brak w tygodniu i trzy w miesiącu — tylko dzień, nigdy zero')
+
+    def test_brak_funduszu_to_brak_regionu(self):
+        n = len(self.DNI); v = {'EWC': [1.0] * n, 'EWJ': [2.0] * n}
+        self.assertEqual(sorted(self._run(self._fu(v), v)['r']), ['can'], 'Japonia i Korea bez EWY — cały region pominięty')
+        self.assertIsNone(zd.build_mapa_przeplywy(None)); self.assertIsNone(zd.build_mapa_przeplywy({'f': {}}))
+
+    def test_wspolny_ostatni_dzien(self):
+        n = len(self.DNI); v = {'EWJ': [2.0] * n, 'EWY': [1.0] * (n - 1)}; fu = self._fu(v); fu['f']['EWY']['h'] = fu['f']['EWY']['h'][:-1]
+        self.assertEqual(self._run(fu, v)['r']['jpn']['1D'], [3.0, self.DNI[-2], self.DNI[-2], 0])
+
+    def test_zagranica(self):
+        n = len(self.DNI); v = {'EWC': [1.0] * n}; D = self.DNI
+        o = {'in': {'d': [[d, 0, 0, 0, 10.0] for d in D]}, 'tw': {'d': [[d, 0, 0, 0, 0, -20.0] for d in D[:-8]]}, 'tr': {'d': [[d, -100.0] for d in D if datetime.date.fromisoformat(d).weekday() == 4]}}
+        jpx = {'unit': 'mln JPY', 'cols': ['from', 'to', 'for_s', 'for_b'], 'fx': ['2026-11', 150.0], 'd': [['2026-11-30', '2026-12-04', 3000.0, 1500.0]]}
+        z = self._run(self._fu(v), v, o, jpx)['z']
+        self.assertEqual(z['IND']['1D'], [10.0, D[-1], D[-1]]); self.assertEqual(z['IND']['1T'][0], 50.0)
+        self.assertNotIn('1D', z['TWN'], 'dane sprzed ponad 6 dni nie udają dnia'); self.assertEqual(z['TWN']['1T'][0], -100.0)
+        self.assertEqual(sorted(k for k in z['TUR'] if k != 'r'), ['1M', '1T']); self.assertEqual(z['TUR']['1M'][0], -400.0)
+        self.assertEqual(z['JPN'], {'r': 'jpn', '1T': [-10.0, '2026-11-30', '2026-12-04']}, 'jeny przeliczone kursem, cztery tygodnie dopiero z czterech')
+
+
+
+class V561MapaDni(V560MapaPrzeplywy):
+    """v561: mapa.dni — ostatnie 21 sesji, wartość regionu w każdej; brak funduszu w dniu = null."""
+
+    def test_dni(self):
+        n = len(self.DNI); v = {'EWJ': [2.0] * n, 'EWY': [-5.0] * n}; v['EWY'][-3] = None
+        o = {'in': {'d': [[d, 0, 0, 0, 10.04] for d in self.DNI if d != self.DNI[-1]]}, 'tr': {'d': [['2026-12-04', -100.0]]}}
+        D = self._run(self._fu(v), v, o)['dni']
+        self.assertEqual(D['d'], self.DNI[-21:]); self.assertEqual(D['r']['jpn'][-3:], [None, -3.0, -3.0]); self.assertEqual(len(D['r']['jpn']), 21)
+        self.assertEqual(D['z']['IND'][-2:], [10.0, None]); self.assertNotIn('TUR', D['z'], 'tygodniowe nie udają dziennych')
+
+
 if __name__ == '__main__':
     unittest.main()
 

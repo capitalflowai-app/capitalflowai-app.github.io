@@ -3169,6 +3169,24 @@ textarea.kt-f{min-height:110px;resize:vertical}
 /* v559: powód stanu pod półkolem; ticker w kaflach przeglądu dnia */
 .dz-rs{display:block;font-size:11.5px;line-height:1.3;color:var(--mut);text-align:center;margin-top:2px}
 .pd-k{font-weight:700;letter-spacing:.02em;color:var(--tx)}
+/* v560: zmierzone przepływy pod mapą */
+.fl{padding:14px 16px 12px;border-top:1px solid var(--line)}
+.fl-h{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;justify-content:space-between;margin-bottom:10px}.fl-h b{font-size:15px}
+.fl-q{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;color:var(--mut)}
+.fl-q i{width:22px;height:4px;border-radius:2px;background:linear-gradient(90deg,transparent,var(--gr))}
+.fl-l{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.fl-r{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;align-items:center;text-align:left;padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:var(--panel-2);color:var(--tx);font:inherit;font-size:12.5px;cursor:pointer}
+.fl-r:hover,.fl-r[aria-pressed="true"]{border-color:var(--gr)}.fl-r.out:hover,.fl-r.out[aria-pressed="true"]{border-color:var(--rd)}
+.fl-w{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:2px 5px;align-items:center;min-width:0;min-height:2.6em;font-weight:600}.fl-w>span{display:inline-flex;gap:5px;align-items:center;min-width:0}.fl-w>i{font-style:normal;color:var(--mut)}
+.fl-r>b{color:var(--gr-tx);white-space:nowrap;font-size:14px;font-variant-numeric:tabular-nums}.fl-r.out>b{color:var(--rd-tx)}
+.fl-b{grid-column:1/-1;height:4px;border-radius:2px;background:var(--line);overflow:hidden}.fl-b i{display:block;height:100%;border-radius:2px;background:var(--gr)}.fl-r.out .fl-b i{background:var(--rd)}
+.fl-r small{grid-column:1/-1;color:var(--mut);font-size:11px;line-height:1.3}.fl-n{margin:10px 0 0;font-size:12px;color:var(--mut)}
+.fl-d{display:flex;align-items:center;gap:10px;margin:0 0 12px}.fl-p{display:inline-flex;align-items:center;gap:8px;flex:none;padding:8px 14px;border:1px solid var(--line);border-radius:999px;background:var(--panel-2);color:var(--tx);font:inherit;font-size:12.5px;font-weight:600;cursor:pointer}.fl-p:hover{border-color:var(--gr)}
+.fl-p i.pl{border:5px solid transparent;border-left:9px solid var(--gr);border-right:0}.fl-p i.pa{width:9px;height:10px;border:solid var(--gr);border-width:0 3px}
+.fl-o{display:flex;align-items:flex-end;gap:3px;flex:1;min-width:0;height:38px}.fl-o button{flex:1;min-width:0;height:100%;display:flex;align-items:flex-end;padding:0;border:0;background:none;cursor:pointer}.fl-o i{display:block;width:100%;border-radius:3px 3px 0 0;background:var(--mut);opacity:.4}.fl-o button:hover i{opacity:.8}.fl-o button[aria-pressed="true"] i{background:var(--gr);opacity:1}
+.fl-dd{white-space:nowrap;font-size:14px}
+@media (max-width:999px){.fl-l{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:620px){.fl{padding:12px}.fl-d{flex-wrap:wrap}.fl-o{flex:1 0 100%;order:9}.fl-l{grid-template-columns:minmax(0,1fr);gap:6px}.fl-r{padding:8px 10px}.fl-r:nth-child(n+6){display:none}}
 </style>
 <!-- v348: licznik odwiedzin (decyzja właściciela 12.10). Skrypt count.js leży na naszej stronie (nie na obcej domenie) i nie używa ciasteczek; zliczenie wychodzi do licznika przez sendBeacon (CSP: connect-src; zapas obrazkiem: img-src https:).
      Wizyt technicznych nie liczymy: przeglądarki sterowane automatem (navigator.webdriver), Chrome bez okna (kontrola dzienna, testy), Lighthouse i adresy lokalne z końcówką .local albo [::1] dostają no_onload;
@@ -3382,6 +3400,7 @@ window.addEventListener('load',function(){setTimeout(function(){tr(function(){S.
         <div class="hint" data-i18n="g.hint"></div>
         <div class="refresh" id="g-refresh"></div>
       </div>
+      <div class="fl" id="g-fl" hidden></div><!-- v560: zmierzone przepływy -->
     </section>
     <section class="panel pd" id="g-pd" data-i18n-aria="pd.t" hidden></section><!-- v528: Krótki przegląd dnia — zdania z reguł na liczbach strony --><section class="panel pd ci" id="g-ci" data-i18n-aria="ci.t" hidden></section><!-- v540: Capital Intelligence — zbiorcza karta z wyników modułów -->
     <section class="panel why" id="g-why" hidden>
@@ -4360,7 +4379,7 @@ for(const l in EXTRA304)if(I18N[l])Object.assign(I18N[l],EXTRA304[l]);
 const EXTRA305={"pl":{"wl447.lazy":"Dane pojawią się po rozwinięciu karty.","wl447.err":"Nie udało się teraz pobrać danych. Spróbuj ponownie za chwilę.","wl447.errp":"Brak aktualnego odczytu: {p}.","wl447.dzien":"dane z {d}","wl447.vs":"wobec {d}","wl447.t":"Waluty świata i koszt pieniądza","wl447.sub":"Kursy walut wobec dolara, kurs centralny juana i koszt pożyczania w Wielkiej Brytanii: rentowności obligacji i inflacja oczekiwana.","wl447.p.fx":"kursy walut","wl447.p.yuan":"kurs centralny juana","wl447.p.gilty":"gilty i inflacja oczekiwana","wl447.h.fx":"Waluty wobec dolara","wl447.sub.fx":"Ile jednostek waluty kosztuje 1 dolar USA. Plus (zielony) znaczy, że waluta zyskała na wartości wobec dolara, minus (czerwony) — że straciła.","wl447.k.n":"Waluty w zestawieniu","wl447.s.main":"oprócz {n} głównych, które są w innych kartach","wl447.k.up":"Zyskały wobec dolara (miesiąc)","wl447.v.of":"{a} z {b}","wl447.s.dn":"{n} straciło, {m} bez zmian","wl447.k.med":"Typowa zmiana (mediana, miesiąc)","wl447.k.top":"Największy ruch (miesiąc)","wl447.h.up":"Najmocniej zyskały wobec dolara (miesiąc)","wl447.h.dn":"Najmocniej straciły wobec dolara (miesiąc)","wl447.all":"Wszystkie waluty z zestawienia ({n})","wl447.c.waluta":"Waluta","wl447.c.kurs":"Kurs","wl447.c.1t":"Tydzień","wl447.c.1m":"Miesiąc","wl447.c.1q":"Kwartał","wl447.c.1r":"Rok","wl447.c.data":"Data","wl447.n.fx":"Kurs pokazuje, ile jednostek waluty daje 1 dolar. W części krajów kurs ustala państwo — wtedy zmienia się skokami albo wcale. „—” oznacza brak danych z odpowiedniego dnia.","wl447.h.yuan":"Juan: kurs centralny i kurs rynkowy","wl447.sub.yuan":"Bank centralny Chin co dzień ustala kurs centralny juana. Obok jest cena juana na rynku poza Chinami.","wl447.k.fix":"Kurs centralny","wl447.k.mkt":"Kurs rynkowy (poza Chinami)","wl447.s.cny":"juanów za 1 dolar","wl447.k.gap":"Różnica: centralny wobec rynkowego","wl447.g.pos":"juan ustawiony słabiej niż na rynku","wl447.g.neg":"juan ustawiony mocniej niż na rynku","wl447.g.zero":"tak samo jak na rynku","wl447.k.avg":"Średnia różnica z {n} dni","wl447.s.rng":"od {a} do {b}","wl447.h.yuanch":"Kurs centralny i rynkowy juana w czasie","wl447.s.fix":"kurs centralny","wl447.s.mkt":"kurs rynkowy","wl447.ch.yuan":"Wykres: kurs centralny i kurs rynkowy juana, {n} dni roboczych","wl447.n.yuan":"Plus znaczy, że bank centralny ustawia juana słabiej niż rynek, minus — mocniej.","wl447.h.gilt":"Wielka Brytania: koszt pożyczania i inflacja oczekiwana","wl447.sub.gilt":"Rentowność gilta to roczny koszt pożyczki dla rządu Wielkiej Brytanii na 5, 10 albo 20 lat. Inflacja oczekiwana to wzrost cen, który rynek ma wbudowany w ceny obligacji.","wl447.h.nom":"Rentowność obligacji rządowych","wl447.h.inf":"Inflacja oczekiwana przez rynek","wl447.k.y":"{y} lat","wl447.pp":"p.p.","wl447.h.giltch":"Obligacje 10-letnie: rentowność, stopa realna i inflacja oczekiwana","wl447.s.nom":"rentowność","wl447.s.real":"stopa realna (bez inflacji)","wl447.s.inf":"inflacja oczekiwana","wl447.ch.gilt":"Wykres: rentowność 10-letnich obligacji, stopa realna i inflacja oczekiwana, {n} dni","wl447.n.gilt":"Stopa realna to rentowność pomniejszona o inflację oczekiwaną. To odczyt rynku, a nie prognoza banku centralnego.","wl447.foot":"Dane urzędowe i rynkowe, mogą być korygowane."},"en":{"wl447.lazy":"The data appear when the card is expanded.","wl447.err":"The data could not be loaded right now. Please try again in a moment.","wl447.errp":"No current reading: {p}.","wl447.dzien":"data from {d}","wl447.vs":"vs {d}","wl447.t":"World currencies and the cost of money","wl447.sub":"Exchange rates against the dollar, the yuan’s central rate and the cost of borrowing in the United Kingdom: bond yields and expected inflation.","wl447.p.fx":"exchange rates","wl447.p.yuan":"yuan central rate","wl447.p.gilty":"gilts and expected inflation","wl447.h.fx":"Currencies against the dollar","wl447.sub.fx":"How many units of a currency 1 US dollar buys. Plus (green) means the currency gained against the dollar, minus (red) that it lost.","wl447.k.n":"Currencies listed","wl447.s.main":"besides {n} major ones shown in other cards","wl447.k.up":"Gained against the dollar (month)","wl447.v.of":"{a} of {b}","wl447.s.dn":"{n} lost, {m} unchanged","wl447.k.med":"Typical change (median, month)","wl447.k.top":"Biggest move (month)","wl447.h.up":"Biggest gains against the dollar (month)","wl447.h.dn":"Biggest losses against the dollar (month)","wl447.all":"All listed currencies ({n})","wl447.c.waluta":"Currency","wl447.c.kurs":"Rate","wl447.c.1t":"Week","wl447.c.1m":"Month","wl447.c.1q":"Quarter","wl447.c.1r":"Year","wl447.c.data":"Date","wl447.n.fx":"The rate shows how many units of the currency 1 dollar buys. In some countries the state sets the rate, so it moves in jumps or not at all. “—” means there is no data for the matching day.","wl447.h.yuan":"Yuan: central rate and market rate","wl447.sub.yuan":"China’s central bank sets a central rate for the yuan every day. Next to it is the yuan’s price on the market outside China.","wl447.k.fix":"Central rate","wl447.k.mkt":"Market rate (outside China)","wl447.s.cny":"yuan per 1 dollar","wl447.k.gap":"Gap: central rate vs market rate","wl447.g.pos":"yuan set weaker than the market","wl447.g.neg":"yuan set stronger than the market","wl447.g.zero":"same as the market","wl447.k.avg":"Average gap over {n} days","wl447.s.rng":"from {a} to {b}","wl447.h.yuanch":"The yuan’s central and market rate over time","wl447.s.fix":"central rate","wl447.s.mkt":"market rate","wl447.ch.yuan":"Chart: the yuan’s central rate and market rate, {n} business days","wl447.n.yuan":"Plus means the central bank sets the yuan weaker than the market, minus means stronger.","wl447.h.gilt":"United Kingdom: borrowing costs and expected inflation","wl447.sub.gilt":"A gilt yield is the yearly cost of lending to the UK government for 5, 10 or 20 years. Expected inflation is the rise in prices that the market has built into bond prices.","wl447.h.nom":"Government bond yields","wl447.h.inf":"Inflation expected by the market","wl447.k.y":"{y} years","wl447.pp":"pp","wl447.h.giltch":"10-year bonds: yield, real rate and expected inflation","wl447.s.nom":"yield","wl447.s.real":"real rate (excluding inflation)","wl447.s.inf":"expected inflation","wl447.ch.gilt":"Chart: 10-year bond yield, real rate and expected inflation, {n} days","wl447.n.gilt":"The real rate is the yield minus expected inflation. It is a reading of the market, not a forecast by the central bank.","wl447.foot":"Official and market data, which may be revised."}};
 for(const l in EXTRA305)if(I18N[l])Object.assign(I18N[l],EXTRA305[l]);
 /* v450: krótka Metodologia i okna pomocy „?” — pl i en */
-const EXTRA306={"pl":{"m450.sub":"Krótko: czym jest ta strona i jak czytać liczby.","m450.what.h":"Czym jest ta strona","m450.what.p":"To bezpłatna strona, która pokazuje, dokąd płyną pieniądze na świecie: na giełdach, w funduszach i w kryptowalutach. Zbiera publiczne dane i pokazuje je prosto.","m450.src.h":"Skąd są dane","m450.src.n":"{n} — urzędów, banków centralnych, giełd i innych instytucji.","m450.src.0":"Dane pochodzą z publicznych źródeł: urzędów, banków centralnych, giełd i innych instytucji.","m450.src.gap":"Niczego nie zgadujemy: gdy danych brakuje, widać „—”, a nie zero.","m450.fresh.h":"Jak często dane się odświeżają","m450.fresh.p":"Strona sprawdza nowe dane co 10 minut. Same źródła publikują we własnym tempie: jedne codziennie, inne co tydzień, co miesiąc albo co kwartał. Dlatego przy liczbach jest data i wiek danych.","m450.col.h":"Jak czytać kolory i daty","m450.col.g":"Zielony: wartość rośnie.","m450.col.r":"Czerwony: wartość spada.","m450.col.y":"Żółty: bez zmian albo informacja.","m450.col.d1":"„dane sprzed 2 dni”","m450.col.d2":"tyle czasu minęło od daty danych.","m450.col.n":"brak danych. To nie jest zero.","m450.adv.h":"To nie jest porada inwestycyjna","m450.adv.p":"Strona tylko pokazuje dane. Nie mówi, co kupić ani sprzedać, i niczego nie prognozuje.","m450.hc.1":"Blok albo kula to aktywo lub sektor. Im większy, tym większa zmiana wartości w okresie: zielony to wzrost, czerwony spadek.","m450.hc.2":"Linie pokazują, dokąd mógł płynąć kapitał. Kropki płyną w stronę strzałki, a grubość linii to kwota.","m450.hc.3":"Kliknij element lub linię, aby zobaczyć szczegóły. Przeciągaj, aby obejrzeć scenę z każdej strony.","m450.hc.why":"Kliknij blok, kulę lub linię w scenie 3D (albo pozycję na liście), aby zobaczyć wartość, okres i ograniczenia.","m450.hg.t":"Jak czytać mapę","m450.hg.1":"Każde koło to region świata. Flaga oznacza kraj albo Unię Europejską. Im większe koło, tym większa zmiana wartości rynków.","m450.hg.2":"Linie łączą regiony, które traciły, z tymi, które zyskiwały. To szacunek, a nie zmierzone przelewy.","m450.hg.3":"Koło z symbolem BTC po prawej stronie to rynek kryptowalut.","m450.hg.col.h":"Co oznacza kolor","m450.hg.col.p":"Zielony to wzrost wartości rynku, a czerwony to spadek.","m450.hg.lim.h":"Czego mapa nie pokazuje","m450.hg.lim.p":"Mapa pokazuje zmianę wartości rynków, a nie przelewy między krajami. Dane przychodzą z różnym opóźnieniem, od jednego dnia do kilku miesięcy. To nie jest porada inwestycyjna."},"en":{"m450.sub":"In short: what this site is and how to read the numbers.","m450.what.h":"What this site is","m450.what.p":"A free site that shows where money is moving in the world: in stock markets, funds and crypto. It gathers public data and shows it in a simple way.","m450.src.h":"Where the data comes from","m450.src.n":"{n} — government agencies, central banks, exchanges and other institutions.","m450.src.0":"The data comes from public sources: government agencies, central banks, exchanges and other institutions.","m450.src.gap":"We never guess: when data is missing you see “—”, not zero.","m450.fresh.h":"How often the data refreshes","m450.fresh.p":"The site checks for new data every 10 minutes. The sources themselves publish at their own pace: some daily, others weekly, monthly or quarterly. That is why each number shows the date and age of its data.","m450.col.h":"How to read colours and dates","m450.col.g":"Green: the value is rising.","m450.col.r":"Red: the value is falling.","m450.col.y":"Yellow: no change, or information.","m450.col.d1":"“data 2 days old”","m450.col.d2":"how much time has passed since the date of the data.","m450.col.n":"no data. This is not zero.","m450.adv.h":"This is not investment advice","m450.adv.p":"The site only shows data. It does not say what to buy or sell, and it does not forecast anything.","m450.hc.1":"A block or a sphere is an asset or a sector. The bigger it is, the bigger the change in value over the period: green is a rise, red a fall.","m450.hc.2":"Lines show where capital may have flowed. Dots travel toward the arrow, and line thickness is the amount.","m450.hc.3":"Click an item or a line to see the details. Drag to look at the scene from any side.","m450.hc.why":"Click a block, a sphere or a line in the 3D scene (or an item in the list) to see the value, the period and the limitations.","m450.hg.t":"How to read the map","m450.hg.1":"Each circle is a region of the world. A flag marks a country or the European Union. The bigger the circle, the bigger the change in market value.","m450.hg.2":"Lines connect regions that lost value with regions that gained it. This is an estimate, not measured transfers.","m450.hg.3":"The circle with the BTC symbol on the right is the crypto market.","m450.hg.col.h":"What the colour means","m450.hg.col.p":"Green is a rise in market value, and red is a fall.","m450.hg.lim.h":"What the map does not show","m450.hg.lim.p":"The map shows changes in market value, not transfers between countries. Data arrives with different delays, from one day to several months. This is not investment advice."}};
+const EXTRA306={"pl":{"m450.sub":"Krótko: czym jest ta strona i jak czytać liczby.","m450.what.h":"Czym jest ta strona","m450.what.p":"To bezpłatna strona, która pokazuje, dokąd płyną pieniądze na świecie: na giełdach, w funduszach i w kryptowalutach. Zbiera publiczne dane i pokazuje je prosto.","m450.src.h":"Skąd są dane","m450.src.n":"{n} — urzędów, banków centralnych, giełd i innych instytucji.","m450.src.0":"Dane pochodzą z publicznych źródeł: urzędów, banków centralnych, giełd i innych instytucji.","m450.src.gap":"Niczego nie zgadujemy: gdy danych brakuje, widać „—”, a nie zero.","m450.fresh.h":"Jak często dane się odświeżają","m450.fresh.p":"Strona sprawdza nowe dane co 10 minut. Same źródła publikują we własnym tempie: jedne codziennie, inne co tydzień, co miesiąc albo co kwartał. Dlatego przy liczbach jest data i wiek danych.","m450.col.h":"Jak czytać kolory i daty","m450.col.g":"Zielony: wartość rośnie.","m450.col.r":"Czerwony: wartość spada.","m450.col.y":"Żółty: bez zmian albo informacja.","m450.col.d1":"„dane sprzed 2 dni”","m450.col.d2":"tyle czasu minęło od daty danych.","m450.col.n":"brak danych. To nie jest zero.","m450.adv.h":"To nie jest porada inwestycyjna","m450.adv.p":"Strona tylko pokazuje dane. Nie mówi, co kupić ani sprzedać, i niczego nie prognozuje.","m450.hc.1":"Blok albo kula to aktywo lub sektor. Im większy, tym większa zmiana wartości w okresie: zielony to wzrost, czerwony spadek.","m450.hc.2":"Linie pokazują, dokąd mógł płynąć kapitał. Kropki płyną w stronę strzałki, a grubość linii to kwota.","m450.hc.3":"Kliknij element lub linię, aby zobaczyć szczegóły. Przeciągaj, aby obejrzeć scenę z każdej strony.","m450.hc.why":"Kliknij blok, kulę lub linię w scenie 3D (albo pozycję na liście), aby zobaczyć wartość, okres i ograniczenia.","m450.hg.t":"Jak czytać mapę","m450.hg.1":"Każde koło to region świata. Flaga oznacza kraj albo Unię Europejską. Im większe koło, tym większa zmiana wartości rynków.","m450.hg.2":"Linie to zmierzone przepływy pieniędzy. Każdy punkt światła to ta sama kwota. Linia przerywana to szacunek.","m450.hg.3":"Koło z symbolem BTC po prawej stronie to rynek kryptowalut.","m450.hg.col.h":"Co oznacza kolor","m450.hg.col.p":"Zielony to wzrost wartości rynku, a czerwony to spadek.","m450.hg.lim.h":"Czego mapa nie pokazuje","m450.hg.lim.p":"Koła pokazują zmianę wartości rynków, a linie tylko te przepływy, które da się zmierzyć. Dane przychodzą z różnym opóźnieniem, od jednego dnia do kilku miesięcy. To nie jest porada inwestycyjna."},"en":{"m450.sub":"In short: what this site is and how to read the numbers.","m450.what.h":"What this site is","m450.what.p":"A free site that shows where money is moving in the world: in stock markets, funds and crypto. It gathers public data and shows it in a simple way.","m450.src.h":"Where the data comes from","m450.src.n":"{n} — government agencies, central banks, exchanges and other institutions.","m450.src.0":"The data comes from public sources: government agencies, central banks, exchanges and other institutions.","m450.src.gap":"We never guess: when data is missing you see “—”, not zero.","m450.fresh.h":"How often the data refreshes","m450.fresh.p":"The site checks for new data every 10 minutes. The sources themselves publish at their own pace: some daily, others weekly, monthly or quarterly. That is why each number shows the date and age of its data.","m450.col.h":"How to read colours and dates","m450.col.g":"Green: the value is rising.","m450.col.r":"Red: the value is falling.","m450.col.y":"Yellow: no change, or information.","m450.col.d1":"“data 2 days old”","m450.col.d2":"how much time has passed since the date of the data.","m450.col.n":"no data. This is not zero.","m450.adv.h":"This is not investment advice","m450.adv.p":"The site only shows data. It does not say what to buy or sell, and it does not forecast anything.","m450.hc.1":"A block or a sphere is an asset or a sector. The bigger it is, the bigger the change in value over the period: green is a rise, red a fall.","m450.hc.2":"Lines show where capital may have flowed. Dots travel toward the arrow, and line thickness is the amount.","m450.hc.3":"Click an item or a line to see the details. Drag to look at the scene from any side.","m450.hc.why":"Click a block, a sphere or a line in the 3D scene (or an item in the list) to see the value, the period and the limitations.","m450.hg.t":"How to read the map","m450.hg.1":"Each circle is a region of the world. A flag marks a country or the European Union. The bigger the circle, the bigger the change in market value.","m450.hg.2":"Lines are measured money flows. Every point of light is the same amount. A dashed line is an estimate.","m450.hg.3":"The circle with the BTC symbol on the right is the crypto market.","m450.hg.col.h":"What the colour means","m450.hg.col.p":"Green is a rise in market value, and red is a fall.","m450.hg.lim.h":"What the map does not show","m450.hg.lim.p":"Circles show changes in market value, and lines show only the flows that can be measured. Data arrives with different delays, from one day to several months. This is not investment advice."}};
 for(const l in EXTRA306)if(I18N[l])Object.assign(I18N[l],EXTRA306[l]);
 /* v452 (F11Z32): złoto w handlu Wielkiej Brytanii — import i eksport wg miesięcy i krajów (GLOBAL, karta #g-zlotouk) — pl i en */
 const EXTRA307={"pl":{"zuk452.t":"Złoto w handlu Wielkiej Brytanii","zuk452.sub":"Ile złota Wielka Brytania sprowadza i wywozi, miesiąc po miesiącu.","zuk452.lazy":"Dane pojawią się po rozwinięciu karty.","zuk452.err":"Nie udało się wczytać danych o handlu złotem. Spróbuj ponownie za chwilę.","zuk452.errp":"Ostatnie odświeżenie się nie udało — widać wcześniejsze dane.","zuk452.k.imp":"Import — ostatni miesiąc","zuk452.k.exp":"Eksport — ostatni miesiąc","zuk452.k.imp12":"Import — 12 miesięcy","zuk452.k.exp12":"Eksport — 12 miesięcy","zuk452.u.mln":"mln £","zuk452.u.t":"t","zuk452.when":"dane za {m}","zuk452.when12":"12 miesięcy do {m}","zuk452.v.mm":"m/m","zuk452.v.yy":"r/r","zuk452.na.t":"brak danych","zuk452.na.k":"Brak danych o krajach.","zuk452.c.imp":"Import złota","zuk452.c.exp":"Eksport złota","zuk452.ch.aria":"Wykres kolumnowy: {n}, {k} miesięcy","zuk452.ch.short":"Za mało danych na wykres.","zuk452.h.imp":"Skąd złoto płynie do Wielkiej Brytanii — 12 miesięcy do {m}","zuk452.h.exp":"Dokąd Wielka Brytania wysyła złoto — 12 miesięcy do {m}","zuk452.rest":"Pozostałe kraje","zuk452.share":"udział {p}%","zuk452.bars.aria":"Wykres słupkowy: {n} pozycji","zuk452.note":"Dane urzędu celnego: złoto niemonetarne (sztabki, półprodukty i złoto nieobrobione), bez złota monetarnego, monet i biżuterii. Miesięczne, z opóźnieniem około dwóch miesięcy."},"en":{"zuk452.t":"Gold in UK trade","zuk452.sub":"How much gold the United Kingdom imports and exports, month by month.","zuk452.lazy":"Data will appear when you expand the card.","zuk452.err":"Could not load the gold trade data. Please try again in a moment.","zuk452.errp":"The latest refresh failed — earlier data is shown.","zuk452.k.imp":"Imports — last month","zuk452.k.exp":"Exports — last month","zuk452.k.imp12":"Imports — 12 months","zuk452.k.exp12":"Exports — 12 months","zuk452.u.mln":"£m","zuk452.u.t":"t","zuk452.when":"data for {m}","zuk452.when12":"12 months to {m}","zuk452.v.mm":"m/m","zuk452.v.yy":"y/y","zuk452.na.t":"no data","zuk452.na.k":"Country data is not available.","zuk452.c.imp":"Gold imports","zuk452.c.exp":"Gold exports","zuk452.ch.aria":"Column chart: {n}, {k} months","zuk452.ch.short":"Not enough data for a chart.","zuk452.h.imp":"Where gold comes from — 12 months to {m}","zuk452.h.exp":"Where the UK sends gold — 12 months to {m}","zuk452.rest":"Other countries","zuk452.share":"{p}% share","zuk452.bars.aria":"Bar chart: {n} items","zuk452.note":"Customs data: non-monetary gold (bars, semi-finished and unwrought), excluding monetary gold, coins and jewellery. Monthly, about two months behind."}};
@@ -4460,6 +4479,10 @@ const EXTRA348={"pl":{"dz.sym.swiat":"14 rynków akcji"},"en":{"dz.sym.swiat":"1
 for(const l in EXTRA348)if(I18N[l])Object.assign(I18N[l],EXTRA348[l]);
 const EXTRA349={"pl":{"dz.rs.fg.EF":"powód: skrajny strach","dz.rs.fg.EG":"powód: skrajna chciwość","dz.rs.cy.S":"powód: faza „schładzanie”","dz.rs.fu.H":"powód: drogie zakłady na wzrost","dz.rs.fu.L":"powód: drogie zakłady na spadek","pd.s.dxy":"Dolar (6 walut)","pd.s.us10":"Rentowność 10L USA","pd.s.cry":"Krypto (24 h)","pd.s.etf":"ETF-y krypto","pd.s.fg":"Strach i chciwość","pd.k.eq":"12 regionów","pd.k.dxy":"DXY","pd.k.us10":"US10Y","pd.k.gold":"XAU","pd.k.brent":"BRENT","pd.k.cry":"TOTAL","pd.k.etf":"BTC · ETH","pd.k.fg":"0–100"},"en":{"dz.rs.fg.EF":"reason: extreme fear","dz.rs.fg.EG":"reason: extreme greed","dz.rs.cy.S":"reason: “cooling” phase","dz.rs.fu.H":"reason: costly bets on a rise","dz.rs.fu.L":"reason: costly bets on a fall","pd.s.dxy":"Dollar (6 currencies)","pd.s.us10":"US 10Y yield","pd.s.cry":"Crypto (24 h)","pd.s.etf":"Crypto ETFs","pd.s.fg":"Fear & greed","pd.k.eq":"12 regions","pd.k.dxy":"DXY","pd.k.us10":"US10Y","pd.k.gold":"XAU","pd.k.brent":"BRENT","pd.k.cry":"TOTAL","pd.k.etf":"BTC · ETH","pd.k.fg":"0–100"}};
 for(const l in EXTRA349)if(I18N[l])Object.assign(I18N[l],EXTRA349[l]);
+const EXTRA350={"pl":{"fl.t":"Dokąd naprawdę płyną pieniądze","fl.q":"1 punkt światła = {v}","fl.q2":"mniejszy punkt = mniej","fl.abroad":"Zagranica","fl.ev":"zmierzone","fl.none":"W tym okresie nie zmierzono ruchu pieniędzy między regionami.","fl.k.etf":"fundusze krajowe","fl.k.obcy":"zakupy zagranicy","fl.k.tic":"akcje i obligacje","fl.k.bis":"banki","fl.s.etf":"Fundusze krajowe: wpłaty minus wypłaty w funduszach notowanych w USA.","fl.s.obcy":"Zakupy zagranicy: ile inwestorzy z zagranicy kupili więcej, niż sprzedali.","fl.s.tic":"Akcje i obligacje: zakupy netto między USA a resztą świata.","fl.s.bis":"Banki: kredyty i lokaty między regionami.","fl.p.etf":"Do funduszy notowanych w USA wpłacono albo z nich wypłacono netto {v}. Pieniądze popłynęły w kierunku: {a} → {b}.","fl.p.obcy":"{c}: zakupy i sprzedaż inwestorów z zagranicy dały razem {v}. Kierunek: {a} → {b}.","fl.p.tic":"Zakupy akcji i obligacji przesunęły netto {v} w kierunku: {a} → {b}.","fl.p.bis":"Banki przesunęły netto {v} w kierunku: {a} → {b}.","fl.one":"Dane podaje tylko jedna strona tej pary.","fl.br":"W tym oknie brakuje danych z {n} sesji."},"en":{"fl.t":"Where money is really flowing","fl.q":"1 point of light = {v}","fl.q2":"smaller point = less","fl.abroad":"Abroad","fl.ev":"measured","fl.none":"No money movement between regions was measured in this period.","fl.k.etf":"country funds","fl.k.obcy":"foreign buying","fl.k.tic":"stocks and bonds","fl.k.bis":"banks","fl.s.etf":"Country funds: money paid in minus money taken out of US-listed funds.","fl.s.obcy":"Foreign buying: how much more foreign investors bought than sold.","fl.s.tic":"Stocks and bonds: net purchases between the US and the rest of the world.","fl.s.bis":"Banks: loans and deposits between regions.","fl.p.etf":"A net {v} was paid into or taken out of US-listed funds. The money moved: {a} → {b}.","fl.p.obcy":"{c}: buying and selling by foreign investors came to a net {v}. Direction: {a} → {b}.","fl.p.tic":"Stock and bond purchases moved a net {v}: {a} → {b}.","fl.p.bis":"Banks moved a net {v}: {a} → {b}.","fl.one":"Only one side of this pair reports data.","fl.br":"Data for {n} sessions is missing in this window."}};
+for(const l in EXTRA350)if(I18N[l])Object.assign(I18N[l],EXTRA350[l]);
+const EXTRA351={"pl":{"fl.d.play":"Dzień po dniu","fl.d.stop":"Zatrzymaj","fl.d.allw":"Cały tydzień","fl.d.allm":"Cały miesiąc","fl.d.n":"Dzień po dniu widać tylko kraje, które podają dane codziennie. Koła pokazują zmianę za cały okres."},"en":{"fl.d.play":"Day by day","fl.d.stop":"Stop","fl.d.allw":"Whole week","fl.d.allm":"Whole month","fl.d.n":"Day by day shows only countries that report daily. Circles show the change for the whole period."}};
+for(const l in EXTRA351)if(I18N[l])Object.assign(I18N[l],EXTRA351[l]);
 
 /* v151: ze słowników usunięto klucze, których kod strony nie czyta (150 kluczy: dawne podpisy źródeł i teksty bez użycia); lista i strażnik: testy v151 w test_widoki.cjs */
 /* v152: ze słowników usunięto wpisy zasłonięte (tekst, który później nakładany słownik zastępuje w tym samym języku — widz go nigdy nie widział); kolejność nakładania = kolejność linii for(…); strażnik: testy v152 w test_widoki.cjs */
@@ -7445,6 +7468,143 @@ function gBuild(){
   ['1T','1M'].forEach(per=>{const F=GDATA[per];if(F&&F.crypto&&F.crypto[2]&&!F.crypto[3])F.cryP=gStabPelne(per);});
   gEdges();gKpis();gProb();
 }
+/* ===================== v560 (decyzja właściciela 13.12.2026): mapa GLOBAL — linie = ZMIERZONE przepływy pieniędzy, nie szacunek =====================
+   Dzień, tydzień, miesiąc: plik fundusze-przeplywy.json → mapa.r (wpłaty minus wypłaty w funduszach krajowych notowanych w USA: USA ↔ region) i mapa.z
+   (zakupy netto zagranicy na rynku kraju). Kwartał i rok: papiery wartościowe USA ↔ region (tic.json, 3 i 12 miesięcy) oraz kredyty i lokaty banków między
+   regionami (bis.json, 1 i 4 kwartały). Jedno ziarno światła = stała kwota (GFL.q) — im więcej pieniędzy, tym gęstszy strumień i szersza linia; czas
+   przelotu zależy od okresu (GFL_T): dzień szybko, rok bardzo powoli. Brak plików = dotychczasowe korytarze szacunkowe (linia przerywana). */
+const GFL={q:0,per:'',n:0,day:null,mx:0,tm:0};   /* v561: day — sesja odtwarzania (numer), mx — największa linia całego odtwarzania, tm — zegar */
+const GFL_T={'1D':7e3,'1T':14e3,'1M':30e3,'1Q':70e3,'1R':140e3};   /* ms od jednego końca linii do drugiego */
+const GFL_OFF={ind:[-.35,1],chn:[-.12,1],lat:[-1,.2],mea:[-.15,1],jpn:[.15,1]};   /* skąd na mapie wchodzi pieniądz z zagranicy (w stronę morza) */
+const gFlN=v=>typeof v==='number'&&isFinite(v);
+const gFlSum=(R,n)=>{if(!Array.isArray(R)||R.length<n)return null;let s=0;for(const x of R.slice(-n)){if(!Array.isArray(x)||!gFlN(x[1]))return null;s+=x[1];}return s;};
+function gFlMapa(){const j=typeof F342==='object'&&F342?F342.j:null,M=j&&j.mapa;return M&&M.v===1&&M.r&&typeof M.r==='object'?M:null;}
+const gFlWait=()=>typeof F342==='object'&&!!F342&&!F342.j&&!F342.err;   /* plik w drodze — bez linii, nie szacunek na chwilę */
+/* zmierzone linie okresu: [] — dane są, żadnego ruchu; null — brak danych (wtedy szacunek) */
+function gFlEdges(per,day){
+  const E=[],add=(f,to,mln,o)=>{if(!gFlN(mln)||Math.abs(mln)<.5)return;const [a,b]=mln>0?[f,to]:[to,f];E.push(Object.assign({id:a+'>'+b+'|'+o.src+(o.c||''),f:a,t:b,a:Math.abs(mln)/1000,ev:'meas'},o));};
+  if(per==='1D'||per==='1T'||per==='1M'){
+    const M=gFlMapa();if(!M)return gFlWait()?[]:null;
+    if(day!=null){const D=gFlDni(per),Z=M.z||{};if(!D||!D.d[day])return [];const d0=D.d[day],x=V=>Array.isArray(V)?V[day+D.off]:null;   /* v561: jedna sesja */
+      for(const r in D.r)if(GB_[r])add('usa',r,x(D.r[r]),{src:'etf',d0,d1:d0});
+      for(const c in D.z)if(Z[c]&&GB_[Z[c].r])add('obcy',Z[c].r,x(D.z[c]),{src:'obcy',c,d0,d1:d0});
+      return E.sort((a,b)=>b.a-a.a).slice(0,16);}
+    for(const r in M.r){const x=M.r[r]&&M.r[r][per];if(GB_[r]&&Array.isArray(x))add('usa',r,x[0],{src:'etf',d0:x[1],d1:x[2],br:x[3]||0});}
+    for(const c in (M.z||{})){const z=M.z[c],x=z&&z[per];if(z&&GB_[z.r]&&Array.isArray(x))add('obcy',z.r,x[0],{src:'obcy',c,d0:x[1],d1:x[2]});}
+  }else{
+    const q=per==='1Q'?1:per==='1R'?4:0;if(!q)return null;
+    const T=typeof TIC==='object'&&TIC?TIC.data:null,B=typeof BI==='object'&&BI?BI.data:null;if(!T&&!B)return null;
+    if(T)for(const r in T.regions){if(!GB_[r]||r==='usa')continue;const R=T.regions[r].net,v=gFlSum(R,q*3);if(v!=null)add(r,'usa',v,{src:'tic',d0:R[R.length-q*3][0],d1:R[R.length-1][0]});}
+    if(B&&B.flows){const ids=GREG.map(r=>r.id),Q=B.quarters||[];
+      ids.forEach((a,i)=>ids.slice(i+1).forEach(b=>{const x=gFlSum(B.flows[a+'>'+b],q),y=gFlSum(B.flows[b+'>'+a],q);if(x==null&&y==null)return;
+        add(a,b,(x||0)-(y||0),{src:'bis',one:x==null||y==null,d0:Q[Q.length-q]||'',d1:B.asof});}));}
+  }
+  E.sort((x,y)=>y.a-x.a);
+  const m=E.length?E[0].a:0;return E.filter(e=>e.a>=m*.004).slice(0,16);
+}
+/* kwota jednego ziarna: 1–2–5 × 10ⁿ mln USD, tak żeby największa linia miała najwyżej 40 ziaren */
+function gFlQ(E){const m=E.length?Math.max(...E.map(e=>e.a))*1000:0;if(!(m>0))return 0;const x=m/40,p=Math.pow(10,Math.floor(Math.log10(x)));return Math.max(1,[1,2,5,10].find(k=>k*p>=x*.9999)*p);}
+function gFlSet(per){if(per!==GFL.per)gFlStop();GFL.per=per;
+  if(GFL.day!=null){const D=gFlDni(per);if(D&&GFL.day<D.d.length){const A=D.d.map((_,i)=>gFlEdges(per,i)).flat();GFL.q=gFlQ(A);GFL.mx=A.length?Math.max(...A.map(e=>e.a)):0;const E=gFlEdges(per,GFL.day);GFL.n=E.length;return E;}gFlStop();}   /* v561: ta sama wartość punktu we wszystkich dniach */
+  const E=gFlEdges(per);GFL.q=E?gFlQ(E):0;GFL.n=E?E.length:0;return E;}
+/* v561: odtwarzanie dzień po dniu — tydzień: 5 ostatnich sesji, miesiąc: 21 (mapa.dni z pliku); null = brak danych w pliku albo inny okres */
+const GFL_STEP={'1T':4200,'1M':2400};   /* ms na jedną sesję */
+function gFlDni(per){const M=gFlMapa(),D=M&&M.dni,n=per==='1T'?5:per==='1M'?21:0;if(!n||!D||!Array.isArray(D.d)||D.d.length<n)return null;const off=D.d.length-n;return {d:D.d.slice(off),off,r:D.r||{},z:D.z||{}};}
+function gFlStop(){if(GFL.tm){clearInterval(GFL.tm);GFL.tm=0;}GFL.day=null;}
+function gFlGo(day){GFL.day=day;gst.sel=null;gEdges();gRenderDetail();gFlPanel();gDirty();}
+function gFlPlay(){
+  if(GFL.tm){clearInterval(GFL.tm);GFL.tm=0;gFlPanel();return;}
+  const D=gFlDni(gst.period);if(!D)return;
+  GFL.tm=setInterval(()=>{const X=gFlDni(gst.period);if(document.hidden)return;if(!X||GFL.day==null||!gActive()){gFlStop();return;}
+    if(GFL.day>=X.d.length-1){clearInterval(GFL.tm);GFL.tm=0;gFlPanel();return;}gFlGo(GFL.day+1);},GFL_STEP[gst.period]||3000);
+  gFlGo(GFL.day==null||GFL.day>=D.d.length-1?0:GFL.day);
+}
+/* oś dni: wysokość słupka = suma kwot wszystkich linii tej sesji; kliknięcie = ten dzień na mapie */
+function gFlOs(){
+  const D=gFlDni(gst.period);if(!D)return '';
+  const S=D.d.map((_,i)=>gFlEdges(gst.period,i).reduce((s,e)=>s+e.a,0)),m=Math.max(...S,1e-9),on=GFL.day;
+  return `<div class="fl-d"><button type="button" class="fl-p" data-flp aria-pressed="${!!GFL.tm}"><i class="${GFL.tm?'pa':'pl'}" aria-hidden="true"></i>${escH(t(GFL.tm?'fl.d.stop':'fl.d.play'))}</button><div class="fl-o" role="group" aria-label="${escH(t('fl.d.play'))}">${D.d.map((d,i)=>`<button type="button" data-fld="${i}" aria-pressed="${on===i}" aria-label="${escH(fgShort(d))}: ${gfmt(S[i])}" title="${escH(fgShort(d))} · ${gfmt(S[i])}"><i style="height:${Math.max(6,S[i]/m*100).toFixed(0)}%"></i></button>`).join('')}</div>${on!=null?`<b class="fl-dd">${escH(fgShort(D.d[on]))}</b><button type="button" class="fl-p" data-fla>${escH(t(gst.period==='1T'?'fl.d.allw':'fl.d.allm'))}</button>`:''}</div>`;
+}
+const gFlCnt=e=>Math.max(1,Math.min(44,Math.round(e.a*1000/(GFL.q||1))));
+const gFlSmall=e=>e.a*1000<(GFL.q||0)*.5;   /* mniej niż pół ziarna → jedno mniejsze */
+const gFlNm=(e,id)=>id==='obcy'?t('fl.abroad'):t('g.n.'+id);
+const gFlCty=e=>e.c?(typeof bilCty==='function'?bilCty(e.c):e.c):'';
+/* końce i środek łuku; linie z zagranicy — krótki łuk od strony morza; banki i papiery na tej samej parze — różne wygięcie */
+function gFlArc(e){
+  const r=e.f==='obcy'?e.t:e.f,A=GLAY.N[r];if(!A)return null;
+  if(e.src==='obcy'){const o=GFL_OFF[r]||[0,1],L=Math.max(34,Math.min(95,GCW*.062))*(gv&&gv.k>1?Math.min(2,gv.k):1),h=Math.hypot(o[0],o[1]),ux=o[0]/h,uy=o[1]/h;
+    const far=[A.x+ux*(A.r+L),A.y+uy*(A.r+L)],near=[A.x+ux*(A.r+6),A.y+uy*(A.r+6)],inn=e.t!=='obcy',p0=inn?far:near,p1=inn?near:far;
+    return {p0,p1,c:[(p0[0]+p1[0])/2-uy*L*.22,(p0[1]+p1[1])/2+ux*L*.22],far};}
+  const B=GLAY.N[e.t];if(!B)return null;
+  const dx=B.x-A.x,dy=B.y-A.y,d=Math.hypot(dx,dy)||1,ux=dx/d,uy=dy/d,p0=[A.x+ux*(A.r+3),A.y+uy*(A.r+3)],p1=[B.x-ux*(B.r+8),B.y-uy*(B.r+8)],bow=d*(e.src==='bis'?.13:.22);
+  return {p0,p1,c:[(p0[0]+p1[0])/2-uy*bow,(p0[1]+p1[1])/2+ux*bow]};
+}
+function gFlDraw(g2,e,i,amax,time,neon){
+  const A=gFlArc(e);if(!A)return;e._arc=A;const {p0,p1,c}=A;
+  const on=o=>o&&o.type==='edge'&&o.id===e.id,acc=on(gst.sel)||on(gst.hover);
+  const dim=!acc&&gst.sel&&(gst.sel.type==='edge'||(gst.sel.type==='node'&&gst.sel.id!==e.f&&gst.sel.id!==e.t));
+  const rel=Math.sqrt(e.a/(GFL.day!=null&&GFL.mx?GFL.mx:amax)),col=e.t==='obcy'?PAL.rd:PAL.gr,C=col.split(',').map(Number),hot=C.map(x=>Math.round(x+(255-x)*.6)).join(',');
+  const path=()=>{g2.beginPath();g2.moveTo(p0[0],p0[1]);g2.quadraticCurveTo(c[0],c[1],p1[0],p1[1]);};
+  g2.save();g2.globalAlpha=dim?.12:1;g2.lineCap='round';
+  /* koryto: szerokość = kwota, jaśniejsze przy celu */
+  const gr=g2.createLinearGradient(p0[0],p0[1],p1[0],p1[1]);gr.addColorStop(0,`rgba(${col},${neon?.05:.08})`);gr.addColorStop(1,`rgba(${col},${acc?.5:(neon?.3:.36)})`);
+  path();g2.lineWidth=(1.2+6.5*rel)*(acc?1.3:1);g2.strokeStyle=gr;g2.stroke();
+  path();g2.lineWidth=acc?1.6:.8;g2.strokeStyle=`rgba(${col},${acc?.8:.34})`;g2.stroke();
+  /* ziarna: każde = GFL.q mln USD, równe odstępy, ogon pokazuje kierunek */
+  const n=gFlCnt(e),T=GFL_T[GFL.day!=null?'1D':gst.period]||3e4,len=Math.hypot(p1[0]-p0[0],p1[1]-p0[1])||1,tail=Math.min(.16,13/len),small=gFlSmall(e);
+  const R=small?1:1.75,ph=hash1(i*5.3+1),tp=new Path2D(),hd=new Path2D(),gl=new Path2D();
+  for(let k=0;k<n;k++){
+    const u=st.anim?(((time/T+ph+k/n)%1)+1)%1:(k+.5)/n,q=qpt(p0,c,p1,u);
+    for(let s=0,v=qpt(p0,c,p1,Math.max(0,u-tail));s<3;s++){const w=qpt(p0,c,p1,Math.max(0,u-tail*(2-s)/3));tp.moveTo(v[0],v[1]);tp.lineTo(w[0],w[1]);v=w;}
+    hd.moveTo(q[0]+R,q[1]);hd.arc(q[0],q[1],R,0,6.2832);gl.moveTo(q[0]+R*2.6,q[1]);gl.arc(q[0],q[1],R*2.6,0,6.2832);
+  }
+  g2.globalCompositeOperation=neon?'lighter':'source-over';
+  g2.lineWidth=R*1.1;g2.strokeStyle=`rgba(${col},.55)`;g2.stroke(tp);g2.fillStyle=`rgba(${col},.2)`;g2.fill(gl);g2.fillStyle=`rgba(${neon?hot:col},.95)`;g2.fill(hd);
+  g2.globalCompositeOperation='source-over';
+  const t1=p1,t0=qpt(p0,c,p1,.92),vl=Math.hypot(t1[0]-t0[0],t1[1]-t0[1])||1,vx=(t1[0]-t0[0])/vl,vy=(t1[1]-t0[1])/vl,ar=3+3*rel;
+  g2.beginPath();g2.moveTo(t1[0]+vx*3,t1[1]+vy*3);g2.lineTo(t1[0]-vx*ar*1.7-vy*ar,t1[1]-vy*ar*1.7+vx*ar);g2.lineTo(t1[0]-vx*ar*1.7+vy*ar,t1[1]-vy*ar*1.7-vx*ar);g2.closePath();
+  g2.fillStyle=`rgba(${col},.95)`;g2.fill();g2.restore();
+}
+/* kwoty na największych liniach — tylko tam, gdzie nie zasłonią podpisów regionów i kół */
+function gFlLabels(g2,LB,W,H,fz){
+  const E=GEDGE.filter(e=>e.ev==='meas'&&e._arc);if(!E.length)return;
+  const T=[...GREG.map(r=>{const n=GLAY.N[r.id];return [n.x-n._sr,n.y-n._sr,n.x+n._sr,n.y+n._sr];}),...gLabOv()],CN=GLAY.crypto;T.push([CN.x-CN.r,CN.y-CN.r,CN.x+CN.r,CN.y+CN.r]);
+  LB.r.concat(LB.c).forEach(a=>{g2.font=a[3];const w=g2.measureText(a[0]).width/2;T.push([a[1]-w-2,a[2]-fz-1,a[1]+w+2,a[2]+4]);});
+  const on=e=>[gst.sel,gst.hover].some(o=>o&&o.type==='edge'&&o.id===e.id),f='700 '+Math.max(10,fz-1)+'px '+FF;
+  E.slice().sort((x,y)=>on(y)-on(x)).slice(0,W<560?4:9).forEach(e=>{
+    const s=gfmt(e.a),s2=e.c?gFlCty(e)+' '+s:s;g2.font=f;const w=g2.measureText(s2).width/2+6,h=fz/2+4,{p0,p1,c,far}=e._arc;
+    for(const u of far?[[0,h+4],[w+6,0],[-w-6,0],[w+6,h+4],[-w-6,h+4],[w+8,-h-6],[-w-8,-h-6],[0,3*h]]:[.5,.4,.6,.3,.7]){const q=far?[far[0]+u[0],far[1]+u[1]]:qpt(p0,c,p1,u),x=Math.max(w+2,Math.min(W-w-2,q[0])),y=q[1],b=[x-w,y-h,x+w,y+h];
+      if(b[1]<2||b[3]>H-2||T.some(z=>Math.min(b[2],z[2])>Math.max(b[0],z[0])&&Math.min(b[3],z[3])>Math.max(b[1],z[1])))continue;
+      T.push(b);const col=e.t==='obcy'?PAL.rd:PAL.gr;g2.save();g2.fillStyle=PAL.dark?'rgba(8,10,14,.82)':'rgba(255,255,255,.9)';g2.beginPath();if(g2.roundRect)g2.roundRect(b[0],b[1],2*w,2*h,h);else g2.rect(b[0],b[1],2*w,2*h);g2.fill();
+      g2.lineWidth=1;g2.strokeStyle=`rgba(${col},.5)`;g2.stroke();g2.textAlign='center';g2.textBaseline='middle';g2.fillStyle=`rgb(${col})`;g2.fillText(s2,x,y+.5);g2.restore();break;}
+  });
+}
+const gFlDay=d=>/^\d{4}-\d{2}-\d{2}$/.test(d||'')?fgShort(d):escH(d||'');
+const gFlDays=e=>e.d0&&e.d0!==e.d1?gFlDay(e.d0)+' – '+gFlDay(e.d1):gFlDay(e.d1);
+const gFlFl=(e,id)=>id==='obcy'?(typeof glyphImg==='function'?glyphImg('globe','sm'):''):e.c?gmFl(e.c):gmRf(id);
+const gFlEnd=(e,id)=>gFlFl(e,id)+' '+escH(id==='obcy'?t('fl.abroad'):e.c?gFlCty(e):t('g.n.'+id));
+/* pasek pod mapą: ile znaczy jedno ziarno, z kiedy są dane, największe przepływy (kliknięcie = szczegóły) */
+function gFlPanel(){
+  const el=$('#g-fl');if(!el)return;
+  if(GDATA&&(!F342.j||Date.now()-F342.at>30*60e3))f342Load(()=>{if(GDATA){gEdges();gRenderAll();}});   /* pierwszy raz po pierwszym widoku, potem najwyżej co 30 min */
+  const E=GEDGE.filter(e=>e.ev==='meas');
+  const Os=gFlOs(),act=()=>{const p=el.querySelector('[data-flp]'),a=el.querySelector('[data-fla]');if(p)p.addEventListener('click',gFlPlay);if(a)a.addEventListener('click',()=>{gFlStop();gFlGo(null);});
+    el.querySelectorAll('[data-fld]').forEach(b=>b.addEventListener('click',()=>{if(GFL.tm){clearInterval(GFL.tm);GFL.tm=0;}gFlGo(+b.dataset.fld);}));};
+  if(!GFL.q||!E.length){const no=GFL.per===gst.period&&gFlEdges(gst.period)&&(gFlMapa()||!/^1[DTM]$/.test(gst.period));el.hidden=!no;el.innerHTML=no?`${Os}<p class="fl-n">${escH(t('fl.none'))}</p>`:'';act();return;}
+  const K=[...new Set(E.map(e=>e.src))],mx=E[0].a;
+  el.hidden=false;el.innerHTML=`<div class="fl-h"><b>${escH(t('fl.t'))}</b><span class="fl-q"><i aria-hidden="true"></i>${escH(t('fl.q',{v:gfmt(GFL.q/1000)}))}${E.some(gFlSmall)?' · '+escH(t('fl.q2')):''}</span></div>`+
+    Os+`<div class="fl-l">${E.slice(0,8).map(e=>`<button type="button" class="fl-r${e.t==='obcy'?' out':''}" data-fl="${escH(e.id)}" aria-pressed="${!!(gst.sel&&gst.sel.id===e.id)}"><span class="fl-w"><span>${gFlEnd(e,e.f)}</span><i aria-hidden="true">→</i><span>${gFlEnd(e,e.t)}</span></span><span class="fl-b"><i style="width:${Math.max(2,e.a/mx*100).toFixed(1)}%"></i></span><b>${gfmt(e.a)}</b><small>${escH(t('fl.k.'+e.src))} · ${gFlDays(e)}</small></button>`).join('')}</div>`+
+    `<p class="fl-n">${K.map(k=>escH(t('fl.s.'+k))).join(' ')}${GFL.day!=null?' '+escH(t('fl.d.n')):''}</p>`;
+  act();
+  el.querySelectorAll('[data-fl]').forEach(b=>b.addEventListener('click',()=>{const id=b.dataset.fl;gst.sel=gst.sel&&gst.sel.id===id?null:{type:'edge',id};gRenderDetail();gFlPanel();gDirty();}));
+}
+function gFlDetail(e){
+  return `<div class="d-top"><h3>${gFlEnd(e,e.f)} → ${gFlEnd(e,e.t)}</h3><button class="x" id="g-close">×</button></div>
+    <div class="d-val">${gfmt(e.a)}<small>${escH(t('fl.k.'+e.src))} · ${gFlDays(e)}</small></div>
+    <p class="d-plain"><span>${t('d.plain')}</span>${escH(t('fl.p.'+e.src,{a:gFlNm(e,e.f),b:gFlNm(e,e.t),c:gFlCty(e),v:gfmt(e.a)}))}</p>
+    <dl class="d-grid">${e.src==='bis'?biEdgeRow(e.f,e.t):''}<div><dt>${t('d.evidence')}</dt><dd>${escH(t('fl.ev'))}</dd></div>${e.one?`<div class="wide"><dt>${t('d.limits')}</dt><dd>${escH(t('fl.one'))}</dd></div>`:''}${e.br?`<div class="wide"><dt>${t('d.limits')}</dt><dd>${escH(t('fl.br',{n:e.br}))}</dd></div>`:''}</dl>`;
+}
+/* ===================== v560: koniec zmierzonych przepływów ===================== */
 /* korytarze: ze spadających do rosnących, ważone powiązaniami bankowymi BIS */
 function gEdges(){
   const F=GDATA[gst.period],neg=[],pos=[];
@@ -7452,6 +7612,7 @@ function gEdges(){
   GEDGE=[];GCEDGE=[];
   if(F.cry)Object.entries(F.cry).forEach(([id,[a,sh]])=>GCEDGE.push({id:id+'>crypto',f:id,t:'crypto',a,sh,ev:'proxy'}));
   GCEDGE.sort((x,y)=>y.sh-x.sh);
+  const FL=typeof gFlSet==='function'?gFlSet(gst.period):null;if(FL){GEDGE=FL;return;}   /* v560: zmierzone przepływy; szacunek niżej tylko bez plików */
   if(!neg.length||!pos.length)return;
   const tn=neg.reduce((a,b)=>a+b[1],0),tp=pos.reduce((a,b)=>a+b[1],0),sc=Math.min(tn,tp);
   const lk=(a,b)=>{if(!GLINK)return 1;const k=a<b?a+'|'+b:b+'|'+a;return (GLINK[k]||0)+1;};
@@ -7771,6 +7932,7 @@ function gDraw(time){
   const amax=Math.max(...GEDGE.map(e=>e.a),1);
   /* --- korytarze --- */
   GEDGE.forEach((e,i)=>{
+    if(e.ev==='meas'){gFlDraw(g2,e,i,amax,time,neon);return;}   /* v560 */
     const A=GLAY.N[e.f],B=GLAY.N[e.t];if(!A||!B)return;
     const sel=gst.sel&&gst.sel.type==='edge'&&gst.sel.id===e.id;
     const hov=gst.hover&&gst.hover.type==='edge'&&gst.hover.id===e.id;
@@ -7934,6 +8096,8 @@ function gDraw(time){
      albo chowa się pod przyciskami — gLabFit; napisy rysowane w tej samej kolejności co dotąd */
   const LB=gLabels(W,H,ord.map(r=>r.id),F,CN,taken,fz,lh,(s,f)=>{g2.font=f;return g2.measureText(s);},gLabOv());
   LB.r.forEach(a=>gtxt(a[0],a[1],a[2],a[3],a[4]));
+  if(typeof gFlLabels==='function')gFlLabels(g2,LB,W,H,fz);   /* v560: kwoty na liniach */
+  if(typeof GFL==='object'&&GFL.day!=null&&GEDGE[0]){const s=fgShort(GEDGE[0].d1),f='800 '+Math.round(fz*1.7)+'px '+FF;g2.font=f;gtxt(s,W/2,fz*2.2,f,PAL.dark?'#fff':'#111');}   /* v561: dzień odtwarzania */
   /* --- kolumna krypto --- */
   (()=>{
     const v=F.crypto,up=gDirN(v[0]),tint=v[2]?gRgb(up):PAL.bl;
@@ -8861,7 +9025,7 @@ function gRenderDetail(){
       </dl>`;
   }else{
     const e=GEDGE.find(x=>x.id===s.id);if(!e){why.hidden=true;return;}
-    box.innerHTML=`<div class="d-top"><h3>${gmRf(e.f,'')}${t('g.n.'+e.f)} → ${gmRf(e.t,'')}${t('g.n.'+e.t)}</h3><button class="x" id="g-close">×</button></div>
+    box.innerHTML=e.ev==='meas'?gFlDetail(e):`<div class="d-top"><h3>${gmRf(e.f,'')}${t('g.n.'+e.f)} → ${gmRf(e.t,'')}${t('g.n.'+e.t)}</h3><button class="x" id="g-close">×</button></div>
       <div class="d-val">${gfmt(e.a)}<small>${t('g.d.corr')} · ${t('g.per.'+gst.period)}</small></div>
       <p class="d-plain"><span>${t('d.plain')}</span>${t(GLINK?'gmap.plain.edge':'gmap.plain.edge0',{a:t('g.n.'+e.f),b:t('g.n.'+e.t),v:gfmt(e.a),p:t('g.per.'+gst.period)})}</p>
       <dl class="d-grid">
@@ -9032,7 +9196,7 @@ function gUpdTxt(){
   return GLIVE.tms?new Date(GLIVE.tms).toLocaleString(LOCALE[LANG],{dateStyle:'short',timeStyle:'short'})+' · '+t('upd.br'):'—';
 }
 function gUpdAt(){const u=document.querySelector('[data-i18n="upd.v"]');if(u)u.textContent=gUpdTxt();}   /* po wczytaniu pliku stanu i po zmianie języka — także na zakładce CRYPTO */
-function gRenderAll(){gRenderKpi();gRenderDetail();gRenderQ();gRenderProb();gStatus();gRenderRefresh();gDirty();if(typeof renderEtf==='function'&&ETF.data)renderEtf();}
+function gRenderAll(){gRenderKpi();gRenderDetail();gRenderQ();gRenderProb();gStatus();gRenderRefresh();gDirty();if(typeof renderEtf==='function'&&ETF.data)renderEtf();if(typeof gFlPanel==='function')gFlPanel();}
 /* ---------- interakcja ---------- */
 const GZMIN=1,GZMAX=6;
 function gZoom(f,cx,cy){
@@ -9201,7 +9365,7 @@ function pgAsIco(k){
 }
 function pgEdges(){
   if(gActive()){
-    const E=GEDGE.concat(GCEDGE.filter(e=>e.a>0)).map(e=>({f:e.f,t:e.t,a:Math.abs(e.a),k:'in',ev:e.ev,nm:id=>t('g.n.'+id),u:'u.b'}));
+    const E=GEDGE.concat(GCEDGE.filter(e=>e.a>0)).map(e=>({f:e.f,t:e.t,a:Math.abs(e.a),k:'in',ev:e.ev,nm:id=>t(id==='obcy'?'fl.abroad':'g.n.'+id),u:'u.b'}));
     /* ETF → krypto: 30 dni, tylko dla okresu miesięcznego (dane dzienne mamy z ostatniego miesiąca) */
     /* v334 (GL-05): tylko liczby z pliku na żywo (ETF.live) i bez monety „stale” (ponad 2 sesje za najnowszą) — jak panel ETF i jego sumy (etfTotals);
        dawniej migawka wbudowana sprzed tygodni („ETF BTC → Krypto +3,2 mld USD” bez daty) albo stara moneta stały tu jak bieżące */
