@@ -2070,7 +2070,7 @@ class StopyV52(unittest.TestCase):
         def gb(url, headers=None, timeout=60):
             return (self.D if '/D.' in url else self.M).encode()
         with mock.patch.object(zd, 'get_bytes', gb):
-            out = zd.build_stopy()
+            out = _stopy_baza()
         self.assertEqual(out['order'], ['US', 'XM', 'ID']); self.assertEqual(out['asof'], '2026-09-22'); self.assertEqual(out['unit'], '% rocznie')
 
 
@@ -38520,10 +38520,10 @@ class SurowceRaportyV320(unittest.TestCase):
         self.assertEqual(zd._sr_steo_ost(self.T(2026, 10, 6, 16, 14))[0].isoformat(), '2026-09-09', 'przed 12:15 czasu Nowego Jorku — poprzednie wydanie')
         self.assertEqual(zd._sr_steo_ost(self.T(2026, 10, 6, 16, 15)), (datetime.date(2026, 10, 6), self.T(2026, 10, 6, 16, 15)))
         self.assertEqual(zd._sr_wasde_exp('2026-10'), (datetime.date(2026, 10, 9), self.T(2026, 10, 9, 16, 0), True, self.T(2026, 10, 9, 16, 0)), 'kalendarz 2026, 12:00 czasu Nowego Jorku')
-        self.assertEqual(zd._sr_wasde_exp('2027-01'), (datetime.date(2027, 1, 8), self.T(2027, 1, 8, 17, 0), False, self.T(2027, 1, 12, 17, 0)),
+        self.assertEqual(zd._sr_wasde_exp('2028-02'), (datetime.date(2028, 2, 8), self.T(2028, 2, 8, 17, 0), False, self.T(2028, 2, 12, 17, 0)),
                          'spoza kalendarza — od 8. dnia, zwłoka pliku liczona od 12.')
         self.assertEqual((zd._sr_wasde_cel(self.T(2026, 10, 9, 15, 59)), zd._sr_wasde_cel(self.T(2026, 10, 9, 16, 0))), ('2026-09', '2026-10'))
-        self.assertEqual(len(zd.SR_WASDE_KAL), 12); self.assertEqual(sorted(zd.SR_WASDE_KAL), list(zd.SR_WASDE_KAL))
+        self.assertEqual(len(zd.SR_WASDE_KAL), 24); self.assertEqual(zd._sr_wasde_exp('2027-01'), (datetime.date(2027, 1, 12), self.T(2027, 1, 12, 17, 0), True, self.T(2027, 1, 12, 17, 0)), 'v565: 2027 z harmonogramu'); self.assertEqual(sorted(zd.SR_WASDE_KAL), list(zd.SR_WASDE_KAL))
 
     # ---- parsery ----
     def test_strona_raportu_ropy(self):
@@ -39464,7 +39464,7 @@ class StopySurowceV325(unittest.TestCase):
     def _build(self, prev=None, fail=()):
         seen = []
         with mock.patch.object(zd, 'get_bytes', self._gb(seen, fail)):
-            out = zd.build_stopy(prev)
+            out = _stopy_baza(prev)
         return out, seen
 
     # ---- ZB02-01
@@ -39521,7 +39521,7 @@ class StopySurowceV325(unittest.TestCase):
                 return b'FREQ,REF_AREA,TIME_PERIOD,OBS_VALUE\nD,US,2025-10-06,4.125\n'
             return (M if '/M.' in url else D).encode()
         with mock.patch.object(zd, 'get_bytes', gb):
-            out = zd.build_stopy()
+            out = _stopy_baza()
         self.assertIn('startPeriod=2024-09-29&endPeriod=2025-10-06', seen[2], 'okno najwyżej CBPOL_AGO_MAX dni — nie od 2023 r.')
         self.assertIsNone(out['rows']['IN']['d12'], 'kraj ze stanem sprzed ponad roku od reszty — brak')
         self.assertEqual(out['rows']['US']['d12'], -0.25)
@@ -51483,7 +51483,7 @@ class StopyRealneV366(unittest.TestCase):
         def gb(url, headers=None, timeout=60):
             urle.append(url); return self.csv_stopy(url)
         with mock.patch.object(zd, 'get_bytes', side_effect=gb):
-            s = zd.build_stopy(None)
+            s = _stopy_baza(None)
         self.assertEqual(len(urle), 3, 'trzy zapytania jak dotąd (dzienne, miesięczne, rok wcześniej)')
         for u in urle:
             self.assertEqual(re.search(r'/1\.0/[DM]\.([A-Z+]+)\?', u).group(1).split('+'), zd.CBPOL_AREAS, 'wszystkie 37 kodów w jednym zapytaniu')
@@ -87670,3 +87670,125 @@ class DzisOdrabianie(unittest.TestCase):
         for a in ('swiat', 'zloto'):
             self.assertEqual(sorted(out['a3']['rec']['a'][a]['x']), ['10', '20'])
         self.assertLess(len(_j.dumps(out, ensure_ascii=False, separators=(',', ':'))), 12000, 'cel ≤ 12 KB')
+
+
+class PrzelomRoku565(unittest.TestCase):
+    """v565: listy dat na 2027 rok i uwaga kontroli przed końcem każdej z nich."""
+    @classmethod
+    def setUpClass(cls):
+        import importlib.util
+        sp = importlib.util.spec_from_file_location('kontrola_v565', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'narzedzia', 'kontrola.py'))
+        cls.k = importlib.util.module_from_spec(sp); sp.loader.exec_module(cls.k)
+
+    def test_daty_2027_w_dni_robocze_i_bez_dubli(self):
+        for r, s in list(zd.AZJA_SWIETA.items()) + [('zboza', zd.SR_WASDE_KAL)]:
+            for x in s:
+                if x >= '2027':
+                    self.assertLess(datetime.date.fromisoformat(x).weekday(), 5, (r, x))
+        self.assertEqual(len(set(zd.SR_WASDE_KAL)), 24)
+        self.assertEqual([m for m in range(1, 13) if not zd._sr_wasde_exp(f'2027-{m:02d}')[2]], [], 'każdy miesiąc 2027 ma termin')
+
+    def test_nowy_rok_ksiezycowy_to_swieto_a_nie_awaria(self):
+        T = lambda mo, d, h: datetime.datetime(2027, mo, d, h, tzinfo=datetime.timezone.utc)
+        self.assertEqual(zd.azja_ostatnia_sesja('cn', T(2, 12, 12)), datetime.date(2027, 2, 4)); self.assertEqual(zd.azja_powod('cn', T(2, 10, 12)), 'święto giełdy')
+        self.assertEqual(zd.azja_ostatnia_sesja('tw', T(2, 10, 12)), datetime.date(2027, 2, 1)); self.assertEqual(zd.azja_ostatnia_sesja('tw', T(2, 11, 12)), datetime.date(2027, 2, 11))
+        self.assertEqual(zd.azja_ostatnia_sesja('cn', T(10, 7, 12)), datetime.date(2027, 9, 30))
+
+    def test_koniec_kazdej_listy_zgodny_ze_zbieraczem(self):
+        K = {n: e for n, _, e in self.k.KAL_KONCE}
+        for r in zd.AZJA_SWIETA:
+            self.assertGreaterEqual(K[f'AZJA_SWIETA[{r}]'], max(zd.AZJA_SWIETA[r]), r); self.assertEqual(K[f'AZJA_SWIETA[{r}]'][:4], max(zd.AZJA_SWIETA[r])[:4], r)
+        self.assertEqual(K['SR_WASDE_KAL'], max(zd.SR_WASDE_KAL))
+        self.assertEqual(K['KAL2_US_PLAN'], max(f'{max(l)}-12-{l[max(l)][11]:02d}' for l in zd.KAL2_US_PLAN.values()))
+        self.assertEqual(K['SU_EIA_SWIETA'], f'{zd.SU_EIA_SWIETA_DO}-12-31'); self.assertEqual(K['TD_NYSE_CLOSED'], zd.TD_NYSE_LAST)
+
+    def test_uwaga_45_dni_przed_koncem_i_po_nim(self):
+        u = lambda *a: self.k.kalendarze_uwagi(datetime.datetime(*a, tzinfo=datetime.timezone.utc))
+        self.assertEqual(u(2026, 12, 13), [], 'dziś bez uwag'); self.assertEqual(u(2027, 2, 27), [])
+        self.assertEqual(len(u(2027, 2, 28)), 1); self.assertIn('Indiach', u(2027, 2, 28)[0]); self.assertIn('za 45 dni', u(2027, 2, 28)[0])
+        self.assertEqual(len(u(2027, 12, 11)), 6); self.assertTrue(any('skończyła się 2027-12-10' in x for x in u(2027, 12, 11)))
+
+    def test_korea_komunikat_na_drugiej_stronie_listy(self):
+        T, f0, strony = _V460_NOW.isoformat(), _v460_pobierz(), []
+        with mock.patch.object(zd, 'az2_pobierz', f0):
+            stare = zd.az2_kr_czesc(None, T)
+
+        def f(url, *a, **k):
+            m = re.search(r'pageIndex=(\d+)', url) if 'list.do' in url else None
+            if not m:
+                return f0(url, *a, **k)
+            strony.append(int(m.group(1)))
+            return b'<a href="/eng/bbs/B0000211/view.do?nttId=1">Household Loans, November 2026</a>' if m.group(1) == '1' else f0(url.replace(f'pageIndex={m.group(1)}', f'pageIndex={int(m.group(1)) - 1}'), *a, **k)
+        with mock.patch.object(zd, 'az2_pobierz', f):
+            o = zd.az2_kr_czesc(stare, T)
+        self.assertEqual(o['rows'], stare['rows']); self.assertEqual(strony, [1, 2], 'pierwsza strona bez komunikatu → druga i koniec')
+        with mock.patch.object(zd, 'az2_pobierz', lambda *a, **k: b'<html></html>'), self.assertRaisesRegex(RuntimeError, 'brak komunikatów'):
+            zd.az2_kr_czesc(stare, T)
+
+
+def _stopy_baza(*a):
+    """Testy sprzed v565: plik stóp tylko z bazy zbiorczej (bez dni wprost z banków)."""
+    with mock.patch.object(zd, 'STOPY_WPROST', False):
+        return zd.build_stopy(*a)
+
+
+class StopyWprost565(unittest.TestCase):
+    """v565: dni po ostatnim dniu bazy wprost z banku — tylko gdy bank zgadza się z bazą; awaria banku nie cofa stopy."""
+    T = datetime.datetime(2026, 12, 13, 12, tzinfo=datetime.timezone.utc)
+
+    def setUp(self):
+        zd.META['errors'].clear(); zd.META['notes'].clear()
+
+    def baza(self):
+        return {'US': [['2026-12-07', 3.875], ['2026-12-08', 3.875]], 'CA': [['2026-12-07', 2.5]], 'PL': [['2026-12-08', 3.75]], 'GB': [['2026-12-07', 4.0]], 'JP': [['2026-12-08', 1.0]]}
+
+    def licz(self, banki, prev=None, bledy=()):
+        d = self.baza()
+        w = zd.stopy_wprost(d, prev, self.T, pobierz=lambda k, t: (banki, list(bledy)))
+        return d, w
+
+    def test_zmiana_stopy_dzien_po_decyzji(self):
+        us = [['2026-12-08', 3.875], ['2026-12-09', 3.875], ['2026-12-10', 4.125]]
+        d, w = self.licz({'US': us, 'CA': [['2026-12-07', 2.5], ['2026-12-10', 2.75]]})
+        self.assertEqual(d['US'][-1], ['2026-12-10', 4.125]); self.assertEqual(d['CA'][-1], ['2026-12-10', 2.75]); self.assertEqual(w['US'], us); self.assertEqual(d['JP'], [['2026-12-08', 1.0]])
+        r = zd.cbpol_summary(d, {'US': [['2026-10', 3.875], ['2026-11', 3.875]]}, {'US': [['2025-12-10', 3.875], ['2025-12-11', 3.625]]})
+        self.assertEqual((r['US']['rate'], r['US']['d12'], r['US']['last'], r['CA']['vs_us']), (4.125, 0.25, ['2026-12', 0.25], -1.375), 'rocznica liczona od nowego dnia stanu')
+
+    def test_niezgodna_z_baza_skok_i_przyszlosc_odrzucone(self):
+        d, w = self.licz({'US': [['2026-12-08', 3.5], ['2026-12-10', 4.125]], 'CA': [['2026-12-07', 2.5], ['2026-12-10', 27.5]], 'GB': [['2026-12-07', 4.0], ['2026-12-14', 3.75]]})
+        self.assertEqual({a: d[a][-1] for a in ('US', 'CA', 'GB')}, {a: self.baza()[a][-1] for a in ('US', 'CA', 'GB')}); self.assertEqual(sorted(w), ['GB'])
+        self.assertEqual(sum('zostaje baza' in n for n in zd.META['notes']), 2)
+
+    def test_polska_stopa_obowiazujaca_do_dzis(self):
+        self.assertEqual(self.licz({'PL': [['2026-03-05', 3.75]]})[0]['PL'][-1], ['2026-12-13', 3.75])
+        self.assertEqual(self.licz({'PL': [['2026-12-10', 3.5]]})[0]['PL'][1:], [['2026-12-10', 3.5], ['2026-12-13', 3.5]], 'nowa stopa po dniu bazy')
+        self.assertEqual(self.licz({'PL': [['2026-03-05', 4.0]]})[0]['PL'][-1], ['2026-12-08', 3.75], 'stara stopa inna niż baza — odrzucona')
+        self.assertEqual(self.licz({}, {'wprost': {'PL': [['2026-03-05', 3.75]]}})[0]['PL'][-1], ['2026-12-08', 3.75], 'bez świeżego odczytu data nie idzie do dziś')
+        self.assertEqual(self.licz({'PL': [['2026-12-16', 3.5]]})[0]['PL'][-1], ['2026-12-08', 3.75], 'stopa od jutra jeszcze nie obowiązuje')
+
+    def test_awaria_banku_nie_cofa_stopy(self):
+        prev = {'wprost': {'US': [['2026-12-08', 3.875], ['2026-12-10', 4.125]]}}
+        d, w = self.licz({}, prev, ['NY Fed: timeout']); self.assertEqual(d['US'][-1], ['2026-12-10', 4.125]); self.assertEqual(w, prev['wprost'])
+        self.assertTrue(any('bez odpowiedzi: NY Fed' in n for n in zd.META['notes'])); self.assertEqual(zd.META['errors'], [])
+        for zle in ('x', {'US': 'x'}, {'US': [['2026-12-10']]}, {'US': [[None, 4.125], ['2026-12-10', 'a']]}):
+            self.assertEqual(self.licz({}, {'wprost': zle})[0], self.baza())
+
+    def test_blad_nakladki_nie_psuje_pliku(self):
+        csv_ = lambda f, r: ('REF_AREA,TIME_PERIOD,OBS_VALUE\n' + '\n'.join(','.join(x) for x in r)).encode()
+        gb = lambda u, *a, **k: csv_(0, [('US', '2026-12-08', '3.875')]) if '/D.' in u else csv_(0, [('US', '2026-11', '3.875')])
+        with mock.patch.object(zd, 'get_bytes', gb), mock.patch.object(zd, 'stopy_wprost', side_effect=RuntimeError('x')):
+            o = zd.build_stopy(None)
+        self.assertEqual(o['rows']['US']['rate'], 3.875); self.assertNotIn('wprost', o); self.assertTrue(all(o['ok'].values()))
+
+    def test_pobieranie_korzysta_z_czytnikow_kontroli(self):
+        k = zd._kontrola_mod()
+
+        def gb(u, headers=None, timeout=60):
+            if 'newyorkfed' in u:
+                return json.dumps({'refRates': [{'effectiveDate': '2026-12-10', 'targetRateFrom': 4.0, 'targetRateTo': 4.25}]}).encode()
+            if 'bankofcanada' in u:
+                return json.dumps({'observations': [{'d': '2026-12-10', 'V39079': {'v': '2.75'}}]}).encode()
+            raise RuntimeError('brak')
+        with mock.patch.object(zd, 'get_bytes', gb):
+            o, b = zd.stopy_wprost_pobierz(k, self.T)
+        self.assertEqual(o, {'US': [['2026-12-10', 4.125]], 'CA': [['2026-12-10', 2.75]]}); self.assertEqual(len(b), 7)

@@ -4502,6 +4502,25 @@ def jpx_swieta_uwaga(now=None):
     return None
 
 
+# v565: każda lista dat wpisana na stałe w zbieraj_dane.py i jej koniec (test pilnuje zgodności z listą). Po końcu listy zbieracz działa dalej, ale święto liczy jak zwykły dzień
+# albo nie zna terminu raportu — bez błędu, więc po cichu. Dlatego na KAL_KONIEC_DNI dni przed końcem raport dostaje uwagę.
+KAL_KONIEC_DNI = 45
+KAL_KONCE = (('AZJA_SWIETA[in]', 'święta giełdy w Indiach', '2027-04-14'), ('AZJA_SWIETA[tw]', 'święta giełdy na Tajwanie', '2027-12-31'),
+             ('AZJA_SWIETA[cn]', 'święta giełd w Chinach', '2027-12-31'), ('SR_WASDE_KAL', 'terminy raportów zbożowych', '2027-12-10'),
+             ('KAL2_US_PLAN', 'terminy inflacji i zatrudnienia w USA', '2027-12-10'), ('SU_EIA_SWIETA', 'dni bez publikacji danych o ropie i gazie', '2027-12-31'),
+             ('TD_NYSE_CLOSED', 'święta giełdy w Nowym Jorku', '2028-12-31'))
+
+
+def kalendarze_uwagi(now=None):
+    """Uwagi „dopisać następny rok”: listy dat, które kończą się za najwyżej KAL_KONIEC_DNI dni albo już się skończyły."""
+    d, out = (now or NOW).date(), []
+    for nazwa, opis, koniec in KAL_KONCE:
+        n = (dt.date.fromisoformat(koniec) - d).days
+        if n <= KAL_KONIEC_DNI:
+            out.append(f'Lista dat „{opis}” ({nazwa} w zbieraj_dane.py) ' + (f'kończy się {koniec} (za {n} dni)' if n >= 0 else f'skończyła się {koniec}') + ' — dopisać następny okres')
+    return out
+
+
 def jpx_bday(d):
     return d.weekday() < 5 and d.isoformat() not in JPX_SWIETA and not ((d.month == 12 and d.day == 31) or (d.month == 1 and d.day <= 3))
 
@@ -16391,6 +16410,7 @@ def kontrola():
     ju = jpx_swieta_uwaga()
     if ju:
         R['uwagi'].append(ju)
+    R['uwagi'].extend(kalendarze_uwagi())   # v565
     # 3c''''. v162: dzienniki sygnałów TRENDÓW — ostatni dzień z wynikiem (treść pliku, nie jego wiek); osobne wiersze tabeli, najwyżej ⚠️
     for plik, _lab, _kat, _prog in DZ_SPEC:
         dz = dziennik_swiezosc(files.get(plik), plik)

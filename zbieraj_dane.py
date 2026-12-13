@@ -3092,6 +3092,78 @@ def cbpol_summary(daily, monthly, rok=None):
     return rows
 
 
+# v565: baza zbiorcza stóp dopisuje zmiany po kilku dniach (zmiana w USA i w Kanadzie z 10.12.2026 nie była widoczna 13.12), dlatego dni po jej ostatnim dniu pochodzą wprost z banków
+# (USA, strefa euro, Wielka Brytania, Szwajcaria, Szwecja, Norwegia, Polska, Kanada, Brazylia). Czytniki i adresy są wspólne z narzedzia/kontrola.py. Zasada: dni banku wchodzą tylko, gdy w ostatnim dniu
+# bazy bank podaje tę samą stopę (różnica < STOPY_PROG kontroli) i nowa stopa nie różni się od niej o więcej niż STOPY_WPROST_SKOK; inaczej zostaje baza. Bank bez odpowiedzi — dni z poprzedniego pliku
+# (pole 'wprost'), żeby stopa nie cofała się przy chwilowej awarii.
+STOPY_WPROST = True
+STOPY_WPROST_N = 20          # ostatnich dni banku w pliku
+STOPY_WPROST_SKOK = 3.0      # pkt proc.
+STOPY_WPROST_BUDZET = 60     # s na wszystkie banki w przebiegu
+_KONTROLA_MOD = [None]
+
+
+def _kontrola_mod():
+    if _KONTROLA_MOD[0] is None:
+        import importlib.util
+        sp = importlib.util.spec_from_file_location('kontrola_czytniki', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'narzedzia', 'kontrola.py'))
+        m = importlib.util.module_from_spec(sp); sp.loader.exec_module(m); _KONTROLA_MOD[0] = m
+    return _KONTROLA_MOD[0]
+
+
+def stopy_wprost_pobierz(k, teraz):
+    """Serie banków centralnych → ({kraj: [[dzień, stopa], …] rosnąco}, [błędy]); każde źródło raz, razem najwyżej STOPY_WPROST_BUDZET s."""
+    F, bledy, t0 = {}, [], time.monotonic()
+    zr = [('NY Fed', k.STOPY_NYFED, k.stopy_nyfed, None), ('EBC', k.STOPY_ECB, lambda b: {'ECB_DFR': k.stopy_ecb_csv(b)}, {'Accept': 'text/csv'})]
+    zr += [(nm, url, fn, None) for nm, url, fn, _ in k.stopy_adresy(teraz)]
+    for nm, url, fn, hd in zr:
+        if time.monotonic() - t0 > STOPY_WPROST_BUDZET:
+            bledy.append(f'{nm}: pominięty (budżet czasu)')
+            continue
+        try:
+            F.update(fn(k._stopy_raz(url, 12, hd, pobierz=lambda u, timeout, headers=None: (200, get_bytes(u, headers, timeout)), zapas=3)))
+        except Exception as e:  # noqa
+            bledy.append(f'{nm}: {str(e)[:50]}')
+    out = {}
+    for a, warianty in k.STOPY_SERIE.items():
+        S = [F[i] for i in warianty[0][0] if isinstance(F.get(i), dict) and F[i]]
+        if len(S) != len(warianty[0][0]):
+            continue
+        dni = [d for d in sorted({d for s in S for d in s}) if k._dzien(d) and k._stopa_fred(S, d) is not None]
+        if dni:
+            out[a] = [[d, round(k._stopa_fred(S, d), 4)] for d in dni]
+    return out, bledy
+
+
+def stopy_wprost(daily, prev, teraz, pobierz=None):
+    """Dopisuje do serii dziennych bazy (daily, w miejscu) dni późniejsze wprost z banków; → {kraj: ostatnie dni banku} do pliku (pole 'wprost')."""
+    k = _kontrola_mod()
+    nowe, bledy = (pobierz or stopy_wprost_pobierz)(k, teraz)
+    if bledy:
+        META['notes'].append(mask('stopy wprost z banków — bez odpowiedzi: ' + '; '.join(bledy))[:300])
+    stare = prev.get('wprost') if isinstance(prev, dict) and isinstance(prev.get('wprost'), dict) else {}
+    dz, zapis = teraz.date().isoformat(), {}
+    for a in k.STOPY_SERIE:
+        P = nowe.get(a) or stare.get(a)
+        P = sorted([r[0], float(r[1])] for r in (P if isinstance(P, list) else []) if isinstance(r, list) and len(r) == 2 and k._dzien(r[0]) and _isnum(r[1]) and r[0] <= dz)
+        B = daily.get(a) or []
+        if not P or not B or len(B[-1][0]) != 10:
+            continue
+        d0, v0 = B[-1]
+        if a == 'PL':        # bank podaje tylko stopę obowiązującą i dzień, od którego obowiązuje — po świeżym odczycie ta stopa trwa do dziś
+            d, v = P[-1]
+            zgodna, dalej = d > d0 or abs(v - v0) < k.STOPY_PROG, [[x, v] for x in sorted({d, dz} if nowe.get(a) else {d}) if x > d0]
+        else:
+            ref = k._stopa_fred([dict(P)], d0)
+            zgodna, dalej = ref is not None and abs(ref - v0) < k.STOPY_PROG, [r for r in P if r[0] > d0]
+        if not zgodna or any(abs(v - v0) > STOPY_WPROST_SKOK for _, v in dalej):
+            META['notes'].append(f'stopy wprost z banków — {a}: niezgodne z bazą w dniu {d0}, zostaje baza')
+            continue
+        zapis[a] = P[-STOPY_WPROST_N:]
+        daily[a] = B + dalej
+    return zapis
+
+
 def build_stopy(prev=None):
     """data/stopy.json — stopy banków centralnych (BIS WS_CBPOL): dzienne 15 obserwacji (ostatnia ważna), miesięczne 25.
     v325 (ZB02-01): trzecie, małe zapytanie dzienne o okno sprzed roku [najstarsza data stanu − 12 mies. − CBPOL_AGO_DNI dni, najnowsza
@@ -3101,6 +3173,12 @@ def build_stopy(prev=None):
     = ok['m'] / ok['r'] False i błąd w META, main() ponawia po STOPY_PONOW min. Awaria zapytania dziennego — wyjątek (poprzedni plik)."""
     keys = '+'.join(CBPOL_AREAS)
     daily = parse_cbpol_csv(get_bytes(CBPOL_BASE + f'D.{keys}?lastNObservations=15&format=csv', timeout=90))
+    wprost = {}
+    if STOPY_WPROST:   # v565
+        try:
+            wprost = stopy_wprost(daily, prev, _ix_dt(NOW))
+        except Exception as e:  # noqa — nakładka nigdy nie psuje bazy
+            META['notes'].append(mask(f'stopy wprost z banków: {e}')[:200])
     ok = {'m': True, 'r': True}
     try:
         monthly = parse_cbpol_csv(get_bytes(CBPOL_BASE + f'M.{keys}?lastNObservations=25&format=csv', timeout=90))
@@ -3129,7 +3207,7 @@ def build_stopy(prev=None):
         if not ok['r'] and len(r['date']) == 10:
             r['d12'] = p.get('d12') if same and d12_od_rocznicy else None
     return {'at': NOW, 'src': 'BIS — Central bank policy rates (WS_CBPOL)', 'url': 'https://data.bis.org/topics/CBPOL', 'unit': '% rocznie',
-            'asof': max(r['date'] for r in rows.values()), 'order': [a for a in CBPOL_AREAS if a in rows], 'rows': rows, 'ok': ok}
+            'asof': max(r['date'] for r in rows.values()), 'order': [a for a in CBPOL_AREAS if a in rows], 'rows': rows, 'ok': ok, **({'wprost': wprost} if wprost else {})}
 
 
 # EBC — średnie miesięczne kursy referencyjne (EXR), bez klucza: kurs z tych samych miesięcy co średni indeks OECD na mapie
@@ -15138,7 +15216,9 @@ SR_PON = 1               # v480: ponowienia jednego zapytania po przejściowej a
 SR_PON_S = 3             # s — przerwa przed ponowieniem; ponowienie tylko, gdy w budżecie zmieści się jeszcze pełny limit źródła
 SR_WASDE_XML_KLUCZE = ('region_header', 'region', 'attribute', 'forecast_month')   # atrybuty XML bez numeru (region_header1, attribute1 …)
 SR_WASDE_KAL = ('2026-01-12', '2026-02-10', '2026-03-10', '2026-04-09', '2026-05-12', '2026-06-11', '2026-07-10', '2026-08-12', '2026-09-11',
-                '2026-10-09', '2026-11-10', '2026-12-10')            # dni raportów 2026 (12:00 czasu Nowego Jorku); 2027 — dopisać po ogłoszeniu
+                '2026-10-09', '2026-11-10', '2026-12-10',
+                '2027-01-12', '2027-02-10', '2027-03-10', '2027-04-09', '2027-05-12', '2027-06-11', '2027-07-09', '2027-08-12', '2027-09-10',
+                '2027-10-08', '2027-11-10', '2027-12-10')            # dni raportów 2026 i 2027 (12:00 czasu Nowego Jorku; oficjalny harmonogram); koniec listy pilnuje kontrola (KAL_KONCE)
 SR_WASDE_DZIEN = (8, 12)    # miesiąc spoza kalendarza: okno od 8. dnia, termin 12. (raporty zwykle 8.–12. dnia; później — notatka, po SR_WASDE_404_DNI dniach błąd)
 SR_WASDE_404_DNI = 5        # dni po terminie — dłuższy brak pliku = błąd części (plik pojawia się zwykle dzień po raporcie)
 SR_WASDE_TOL = 0.05         # mln t — straż odczytu pliku: świat = USA + reszta świata (zaokrąglenia źródła ≤ 0,01; „reszta” = świat − USA u źródła)
@@ -44814,7 +44894,7 @@ ZRODLA_META.update({'dzwignia2_okx': 'okx', 'dzwignia2_bfx': 'bitfinex'})   # v3
 # część zostaje z poprzednimi danymi (status „cached”), a kolejna próba jest po rytmie części albo po godzinie publikacji następnej sesji. Błąd (ostrzeżenie) dopiero, gdy danych nie ma dłużej niż najdłuższa
 # przerwa z historii rynku (AZJA_STARE_DNI: Tajwan 20 dni jak CTW_TW_STARE, Chiny 20 dni jak CTW_CN_STARE, Indie 7 dni) albo nie ma żadnych poprzednich danych. Błąd formatu i liczb (zła treść) nadal jest błędem.
 # Rynki: 'in' (giełda w Indiach, NSDL), 'rbi' (tabela dnia banku centralnego Indii), 'tw' (Tajwan), 'cn' (Chiny). Godzina publikacji (UTC) = najwcześniejsza, o której dane dnia bywają dostępne (wcześniejsza = tylko
-# więcej prób). Święta: lista od 14.09.2026 do końca 2026 (Indie 14.09, 2.10, 20.10, 10.11, 24.11, 25.12; Tajwan 25.09, 28.09, 9.10, 26.10, 25.12; Chiny 25.09 i 1.–7.10 — pierwsze dni sprawdzone na danych
+# więcej prób). Święta: lista od 14.09.2026 do końca 2027 (Indie: 2027 tylko święta o pewnej dacie; w 2026: Indie 14.09, 2.10, 20.10, 10.11, 24.11, 25.12; Tajwan 25.09, 28.09, 9.10, 26.10, 25.12; Chiny 25.09 i 1.–7.10 — pierwsze dni sprawdzone na danych
 # z okna 75 dni, reszta z kalendarzy giełd); po końcu listy każdy dzień roboczy liczy się jak sesja (bezpiecznie: więcej prób, nigdy pominięta sesja), a kontrolna próba co AZJA_SONDA_H h działa zawsze.
 AZJA_BRAMKA = True            # False = bez bramki (testy starszych rytmów)
 AZJA_SONDA_H = {'in': 2, 'rbi': 12, 'tw': 6, 'cn': 6}   # h — kontrolna próba, gdy nic nowego się nie spodziewamy (zawsze mniej niż próg wieku pobrania w kontroli: Chiny/Tajwan 12 h, Indie 4 h, RBI 24 h)
@@ -44822,9 +44902,14 @@ AZJA_PUB = {'in': (12, 0), 'rbi': (12, 0), 'tw': (7, 30), 'cn': (8, 30)}   # god
 AZJA_STARE_DNI = {'in': 7, 'rbi': 10, 'tw': 20, 'cn': 20}   # dni — dane starsze niż najdłuższa przerwa z historii rynku = błąd, nie notatka
 AZJA_SW_RYNEK = {'in': 'in', 'rbi': 'in', 'tw': 'tw', 'cn': 'cn'}
 AZJA_SWIETA = {
-    'in': frozenset(('2026-09-14', '2026-10-02', '2026-10-20', '2026-11-10', '2026-11-24', '2026-12-25')),
-    'tw': frozenset(('2026-09-25', '2026-09-28', '2026-10-09', '2026-10-26', '2026-12-25')),
-    'cn': frozenset(('2026-09-25', '2026-10-01', '2026-10-02', '2026-10-05', '2026-10-06', '2026-10-07')),
+    'in': frozenset(('2026-09-14', '2026-10-02', '2026-10-20', '2026-11-10', '2026-11-24', '2026-12-25',
+                     '2027-01-26', '2027-03-26', '2027-04-14')),   # v565: 2027 — tylko święta o pewnej dacie; pełna lista po ogłoszeniu przez giełdę
+    'tw': frozenset(('2026-09-25', '2026-09-28', '2026-10-09', '2026-10-26', '2026-12-25',
+                     '2027-01-01', '2027-02-02', '2027-02-03', '2027-02-04', '2027-02-05', '2027-02-08', '2027-02-09', '2027-02-10', '2027-03-01', '2027-04-05', '2027-04-06', '2027-04-30',
+                     '2027-06-09', '2027-09-15', '2027-09-28', '2027-10-11', '2027-10-25', '2027-12-24', '2027-12-31')),   # v565: kalendarz giełdy na 2027 rok
+    'cn': frozenset(('2026-09-25', '2026-10-01', '2026-10-02', '2026-10-05', '2026-10-06', '2026-10-07',
+                     '2027-01-01', '2027-02-05', '2027-02-08', '2027-02-09', '2027-02-10', '2027-02-11', '2027-02-12', '2027-04-05', '2027-05-03', '2027-05-04', '2027-05-05',
+                     '2027-06-09', '2027-09-15', '2027-10-01', '2027-10-04', '2027-10-05', '2027-10-06', '2027-10-07')),   # v565: rządowy harmonogram świąt na 2027 rok (w soboty i niedziele robocze giełda nie działa)
 }
 _AZJA_DOSTEP = re.compile(r'(?i)^(HTTP \d{3}|pusta odpowiedź|limit czasu|przerwa źródła)|nie jest JSON|time[d ]?-? ?out|connection|refused|unreachable|name or service|temporar|EOF occurred|HTTP Error [45]\d\d')
 
@@ -55080,7 +55165,7 @@ def az2_kr_ok(r):
 
 def az2_kr_czesc(stara, teraz):
     have = {r[0]: r for r in (stara or {}).get('rows', []) if az2_kr_ok(r)}
-    gleboko = bool((stara or {}).get('bf')) or len(have) < 6   # pierwsze uruchomienie albo niedokończone uzupełnianie: lista strona po stronie (jeden komunikat na stronę); później wystarcza pierwsza strona
+    gleboko = bool((stara or {}).get('bf')) or len(have) < 6   # pierwsze uruchomienie albo niedokończone uzupełnianie: lista strona po stronie (jeden komunikat na stronę); później do pierwszej strony z takim komunikatem (v565: gdy urząd doda inne wiadomości, komunikat schodzi na stronę 2)
     tytuly, pobrane, niedokonczone = {}, 0, False
     for p in range(1, FSS_PAGES + 1):
         if not az2_czas_ok():
@@ -55091,7 +55176,7 @@ def az2_kr_czesc(stara, teraz):
             mo = MONTHS_EN.get(mon)
             if mo:
                 tytuly[f'{yr}-{mo:02d}'] = _html.unescape(href)
-        if not gleboko or (tytuly and all(m in have or m in tytuly for m in (_q_ym_add(max(tytuly), -k) for k in range(AZ2_KR_OKNO)))):
+        if tytuly and (not gleboko or all(m in have or m in tytuly for m in (_q_ym_add(max(tytuly), -k) for k in range(AZ2_KR_OKNO)))):
             break
     if not tytuly:
         raise RuntimeError('brak komunikatów o inwestycjach zagranicy na liście')
