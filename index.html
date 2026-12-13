@@ -3187,6 +3187,19 @@ textarea.kt-f{min-height:110px;resize:vertical}
 .fl-dd{white-space:nowrap;font-size:14px}
 @media (max-width:999px){.fl-l{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:620px){.fl{padding:12px}.fl-d{flex-wrap:wrap}.fl-o{flex:1 0 100%;order:9}.fl-l{grid-template-columns:minmax(0,1fr);gap:6px}.fl-r{padding:8px 10px}.fl-r:nth-child(n+6){display:none}}
+/* v562 (decyzja właściciela 12.12: bez kropek): reszta okrągłych znaczników → kwadraty i kreski; większe ikony w kaflach pod mapą */
+.live i,.tk-lab i,.fg-dot,.kmi .kmi-i,#g-surowce .su-qo{border-radius:2px}
+#g-zm .pd-l li::before{border-radius:1px;width:8px;height:3px;top:.7em}#g-kalendarz .kal-d i{border-radius:1px;width:10px;height:3px}
+#c-wycena .wy-bar i.wy-pt{border-radius:3px;width:6px;margin-left:-3px}
+#g-pd .tl-ic img,#g-pd .tl-ic svg,#g-ci .tl-ic img,#g-ci .tl-ic svg{width:22px;height:22px}
+/* v562: kafle pod mapą w jednym rzędzie; zdanie powtarzające liczby kafla zostaje tylko dla czytników ekranu */
+#g-pd .pd-grid{grid-template-columns:repeat(auto-fit,minmax(116px,1fr))}#g-ci .ci-grid{grid-template-columns:repeat(auto-fit,minmax(144px,1fr))}#g-pd .tl-h{flex-direction:column;gap:6px}#g-pd .pd-sw{padding-top:26px}#g-pd .pd-sl{left:0;right:auto;top:0;line-height:1.15}
+@media (max-width:620px){#g-pd .pd-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#g-pd .pd-t:last-child:nth-child(odd){grid-column:1/-1}#g-ci .ci-grid{grid-template-columns:minmax(0,1fr)}}
+#g-ci .ci-t:not(.tl-nc)[data-ci="zgz"] .ci-tx,#g-ci .ci-t:not(.tl-nc)[data-ci="dq"] .ci-tx{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+/* v562 (decyzja właściciela 12.12: bez kropek): „•” = pozioma kreska (bez zmian), „●○” = pełny słupek i niska kreska (siła 1–3); własny plik (3 znaki), ten sam dla wszystkich krojów */
+@font-face{font-family:'Instrument Sans';font-style:normal;font-weight:400 700;font-display:block;src:url(fonts/Znaki.ttf) format('truetype');unicode-range:U+2022, U+25CB, U+25CF;}
+@font-face{font-family:'Sora';font-style:normal;font-weight:100 800;font-display:block;src:url(fonts/Znaki.ttf) format('truetype');unicode-range:U+2022, U+25CB, U+25CF;}
+@font-face{font-family:'JetBrains Mono';font-style:normal;font-weight:400 700;font-display:block;src:url(fonts/Znaki.ttf) format('truetype');unicode-range:U+2022, U+25CB, U+25CF;}
 </style>
 <!-- v348: licznik odwiedzin (decyzja właściciela 12.10). Skrypt count.js leży na naszej stronie (nie na obcej domenie) i nie używa ciasteczek; zliczenie wychodzi do licznika przez sendBeacon (CSP: connect-src; zapas obrazkiem: img-src https:).
      Wizyt technicznych nie liczymy: przeglądarki sterowane automatem (navigator.webdriver), Chrome bez okna (kontrola dzienna, testy), Lighthouse i adresy lokalne z końcówką .local albo [::1] dostają no_onload;

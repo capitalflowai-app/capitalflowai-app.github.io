@@ -40071,3 +40071,8 @@ test('v561: odtwarzanie — 5 ostatnich sesji w tygodniu, 21 w miesiącu; brak d
   X.gFlSet('1M'); assert.equal(X.GFL.day, null, 'inny okres — koniec odtwarzania');
   const L = html.split('\n').find(l => /^const EXTRA\d+=\{"pl":\{"fl\.d\.play"/.test(l)), D = JSON.parse(L.slice(L.indexOf('=') + 1, -1)); assert.deepEqual(Object.keys(D.pl), Object.keys(D.en));
 });
+
+test('v562: bez okrągłych znaczników — „•” i „●○” z własnej czcionki we wszystkich krojach (plik w repozytorium)', () => {
+  for (const s of ['.live i,.tk-lab i,.fg-dot,', '#g-zm .pd-l li::before{border-radius:1px', '#g-pd .tl-ic img']) assert.ok(html.includes(s), s);
+  for (const f of ['Instrument Sans', 'Sora', 'JetBrains Mono']) assert.ok(new RegExp("font-family:'" + f + "';[^}]*url\\(fonts/Znaki\\.ttf\\)[^}]*U\\+2022, U\\+25CB, U\\+25CF").test(html), f);
+});
