@@ -40087,3 +40087,17 @@ test('v563: macierz klas aktywów ma znak i ticker przy każdej klasie; w legend
     for (const s of v) assert.ok(!/kropk|kropek|\bdots?\b/i.test(s), k + ': ' + s.slice(0, 60));
   }
 });
+
+/* ===================== v564: mapa GLOBAL — miesiąc po miesiącu (kwartał i rok) ===================== */
+test('v564: kwartał = 3, rok = 12 ostatnich miesięcy; tylko papiery wartościowe; brak miesiąca = brak linii, nie zero; wspólna wartość punktu; za krótki plik = bez odtwarzania', () => {
+  const M = [...Array(13)].map((_, i) => (i < 4 ? '2025-' + String(i + 9).padStart(2, '0') : '2026-' + String(i - 3).padStart(2, '0')));
+  const tic = { months: M, regions: { eur: { net: M.map((m, i) => [m, i === 12 ? -8000 : 1000, 1]) }, chn: { net: M.map((m, i) => [m, i === 11 ? null : 200, 1]) }, usa: { net: M.map(m => [m, 9e9]) } } };
+  const bis = { asof: '2026-Q2', quarters: ['2026-Q2'], flows: { 'eur>jpn': [['2026-Q2', 5000]] } };
+  const X = v560Load({ tic, bis }), N = E => E.map(e => [e.f, e.t, Math.round(e.a * 1000), e.d1, e.src]);
+  assert.deepEqual(N(X.gFlEdges('1Q', 2)), [['usa', 'eur', 8000, '2026-09', 'tic'], ['chn', 'usa', 200, '2026-09', 'tic']]); assert.deepEqual(N(X.gFlEdges('1Q', 1)), [['eur', 'usa', 1000, '2026-08', 'tic']]);
+  assert.deepEqual(N(X.gFlEdges('1R', 0))[0], ['eur', 'usa', 1000, '2025-10', 'tic']); assert.deepEqual(X.gFlEdges('1Q', 3), []); assert.ok(X.gFlEdges('1Q').some(e => e.src === 'bis'), 'bez odtwarzania banki zostają');
+  X.gFlSet('1Q'); X.GFL.day = 0; X.gFlSet('1Q'); const q = X.GFL.q; X.GFL.day = 2; X.gFlSet('1Q'); assert.equal(X.GFL.q, q); assert.equal(q, 200); assert.equal(X.GFL.mx, 8); X.gFlSet('1R'); assert.equal(X.GFL.day, null);
+  assert.deepEqual(v560Load({ tic: { months: M.slice(0, 5), regions: {} } }).gFlEdges('1R', 0), []);
+  assert.ok(/'1Q':9000,'1R':6500/.test(html), 'dłuższy okres — wolniejsze kroki');
+  const L = html.split('\n').find(l => /^const EXTRA\d+=\{"pl":\{"fl\.m\.play"/.test(l)), D = JSON.parse(L.slice(L.indexOf('=') + 1, -1)); assert.deepEqual(Object.keys(D.pl), Object.keys(D.en));
+});

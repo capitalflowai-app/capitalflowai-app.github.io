@@ -4497,6 +4497,8 @@ const EXTRA350={"pl":{"fl.t":"Dokąd naprawdę płyną pieniądze","fl.q":"1 pun
 for(const l in EXTRA350)if(I18N[l])Object.assign(I18N[l],EXTRA350[l]);
 const EXTRA351={"pl":{"fl.d.play":"Dzień po dniu","fl.d.stop":"Zatrzymaj","fl.d.allw":"Cały tydzień","fl.d.allm":"Cały miesiąc","fl.d.n":"Dzień po dniu widać tylko kraje, które podają dane codziennie. Koła pokazują zmianę za cały okres."},"en":{"fl.d.play":"Day by day","fl.d.stop":"Stop","fl.d.allw":"Whole week","fl.d.allm":"Whole month","fl.d.n":"Day by day shows only countries that report daily. Circles show the change for the whole period."}};
 for(const l in EXTRA351)if(I18N[l])Object.assign(I18N[l],EXTRA351[l]);
+const EXTRA352={"pl":{"fl.m.play":"Miesiąc po miesiącu","fl.m.allq":"Cały kwartał","fl.m.ally":"Cały rok","fl.m.n":"Miesiąc po miesiącu widać tylko akcje i obligacje, bo banki podają dane raz na kwartał. Koła pokazują zmianę za cały okres."},"en":{"fl.m.play":"Month by month","fl.m.allq":"Whole quarter","fl.m.ally":"Whole year","fl.m.n":"Month by month shows only stocks and bonds, because banks report once a quarter. Circles show the change for the whole period."}};
+for(const l in EXTRA352)if(I18N[l])Object.assign(I18N[l],EXTRA352[l]);
 
 /* v151: ze słowników usunięto klucze, których kod strony nie czyta (150 kluczy: dawne podpisy źródeł i teksty bez użycia); lista i strażnik: testy v151 w test_widoki.cjs */
 /* v152: ze słowników usunięto wpisy zasłonięte (tekst, który później nakładany słownik zastępuje w tym samym języku — widz go nigdy nie widział); kolejność nakładania = kolejność linii for(…); strażnik: testy v152 w test_widoki.cjs */
@@ -7508,6 +7510,9 @@ function gFlEdges(per,day){
   }else{
     const q=per==='1Q'?1:per==='1R'?4:0;if(!q)return null;
     const T=typeof TIC==='object'&&TIC?TIC.data:null,B=typeof BI==='object'&&BI?BI.data:null;if(!T&&!B)return null;
+    if(day!=null){const D=gFlDni(per),m=D&&D.d[day];if(!m)return [];   /* v564: jeden miesiąc — tylko papiery wartościowe (banki podają kwartały) */
+      for(const r in T.regions){if(!GB_[r]||r==='usa')continue;const x=(T.regions[r].net||[]).find(y=>Array.isArray(y)&&y[0]===m);if(x)add(r,'usa',x[1],{src:'tic',d0:m,d1:m});}
+      return E.sort((a,b)=>b.a-a.a).slice(0,16);}
     if(T)for(const r in T.regions){if(!GB_[r]||r==='usa')continue;const R=T.regions[r].net,v=gFlSum(R,q*3);if(v!=null)add(r,'usa',v,{src:'tic',d0:R[R.length-q*3][0],d1:R[R.length-1][0]});}
     if(B&&B.flows){const ids=GREG.map(r=>r.id),Q=B.quarters||[];
       ids.forEach((a,i)=>ids.slice(i+1).forEach(b=>{const x=gFlSum(B.flows[a+'>'+b],q),y=gFlSum(B.flows[b+'>'+a],q);if(x==null&&y==null)return;
@@ -7522,8 +7527,10 @@ function gFlSet(per){if(per!==GFL.per)gFlStop();GFL.per=per;
   if(GFL.day!=null){const D=gFlDni(per);if(D&&GFL.day<D.d.length){const A=D.d.map((_,i)=>gFlEdges(per,i)).flat();GFL.q=gFlQ(A);GFL.mx=A.length?Math.max(...A.map(e=>e.a)):0;const E=gFlEdges(per,GFL.day);GFL.n=E.length;return E;}gFlStop();}   /* v561: ta sama wartość punktu we wszystkich dniach */
   const E=gFlEdges(per);GFL.q=E?gFlQ(E):0;GFL.n=E?E.length:0;return E;}
 /* v561: odtwarzanie dzień po dniu — tydzień: 5 ostatnich sesji, miesiąc: 21 (mapa.dni z pliku); null = brak danych w pliku albo inny okres */
-const GFL_STEP={'1T':4200,'1M':2400};   /* ms na jedną sesję */
-function gFlDni(per){const M=gFlMapa(),D=M&&M.dni,n=per==='1T'?5:per==='1M'?21:0;if(!n||!D||!Array.isArray(D.d)||D.d.length<n)return null;const off=D.d.length-n;return {d:D.d.slice(off),off,r:D.r||{},z:D.z||{}};}
+const GFL_STEP={'1T':4200,'1M':2400,'1Q':9000,'1R':6500};   /* ms na jedną sesję; kwartał i rok (v564): na jeden miesiąc */
+/* v564: miesiące odtwarzania z pliku papierów wartościowych: kwartał 3, rok 12 ostatnich; null = plik bez tylu miesięcy */
+function gFlMies(per){const n=per==='1Q'?3:per==='1R'?12:0,T=n&&typeof TIC==='object'&&TIC?TIC.data:null,M=T&&T.regions&&Array.isArray(T.months)?T.months:[];return n&&M.length>=n?{d:M.slice(-n),mies:true}:null;}
+function gFlDni(per){if(per==='1Q'||per==='1R')return gFlMies(per);const M=gFlMapa(),D=M&&M.dni,n=per==='1T'?5:per==='1M'?21:0;if(!n||!D||!Array.isArray(D.d)||D.d.length<n)return null;const off=D.d.length-n;return {d:D.d.slice(off),off,r:D.r||{},z:D.z||{}};}
 function gFlStop(){if(GFL.tm){clearInterval(GFL.tm);GFL.tm=0;}GFL.day=null;}
 function gFlGo(day){GFL.day=day;gst.sel=null;gEdges();gRenderDetail();gFlPanel();gDirty();}
 function gFlPlay(){
@@ -7536,8 +7543,8 @@ function gFlPlay(){
 /* oś dni: wysokość słupka = suma kwot wszystkich linii tej sesji; kliknięcie = ten dzień na mapie */
 function gFlOs(){
   const D=gFlDni(gst.period);if(!D)return '';
-  const S=D.d.map((_,i)=>gFlEdges(gst.period,i).reduce((s,e)=>s+e.a,0)),m=Math.max(...S,1e-9),on=GFL.day;
-  return `<div class="fl-d"><button type="button" class="fl-p" data-flp aria-pressed="${!!GFL.tm}"><i class="${GFL.tm?'pa':'pl'}" aria-hidden="true"></i>${escH(t(GFL.tm?'fl.d.stop':'fl.d.play'))}</button><div class="fl-o" role="group" aria-label="${escH(t('fl.d.play'))}">${D.d.map((d,i)=>`<button type="button" data-fld="${i}" aria-pressed="${on===i}" aria-label="${escH(fgShort(d))}: ${gfmt(S[i])}" title="${escH(fgShort(d))} · ${gfmt(S[i])}"><i style="height:${Math.max(6,S[i]/m*100).toFixed(0)}%"></i></button>`).join('')}</div>${on!=null?`<b class="fl-dd">${escH(fgShort(D.d[on]))}</b><button type="button" class="fl-p" data-fla>${escH(t(gst.period==='1T'?'fl.d.allw':'fl.d.allm'))}</button>`:''}</div>`;
+  const S=D.d.map((_,i)=>gFlEdges(gst.period,i).reduce((s,e)=>s+e.a,0)),m=Math.max(...S,1e-9),on=GFL.day,pl=D.mies?'fl.m.play':'fl.d.play';
+  return `<div class="fl-d"><button type="button" class="fl-p" data-flp aria-pressed="${!!GFL.tm}"><i class="${GFL.tm?'pa':'pl'}" aria-hidden="true"></i>${escH(t(GFL.tm?'fl.d.stop':pl))}</button><div class="fl-o" role="group" aria-label="${escH(t(pl))}">${D.d.map((d,i)=>`<button type="button" data-fld="${i}" aria-pressed="${on===i}" aria-label="${escH(gFlDay(d))}: ${gfmt(S[i])}" title="${escH(gFlDay(d))} · ${gfmt(S[i])}"><i style="height:${Math.max(6,S[i]/m*100).toFixed(0)}%"></i></button>`).join('')}</div>${on!=null?`<b class="fl-dd">${escH(gFlDay(D.d[on]))}</b><button type="button" class="fl-p" data-fla>${escH(t({'1T':'fl.d.allw','1Q':'fl.m.allq','1R':'fl.m.ally'}[gst.period]||'fl.d.allm'))}</button>`:''}</div>`;
 }
 const gFlCnt=e=>Math.max(1,Math.min(44,Math.round(e.a*1000/(GFL.q||1))));
 const gFlSmall=e=>e.a*1000<(GFL.q||0)*.5;   /* mniej niż pół ziarna → jedno mniejsze */
@@ -7565,7 +7572,7 @@ function gFlDraw(g2,e,i,amax,time,neon){
   path();g2.lineWidth=(1.2+6.5*rel)*(acc?1.3:1);g2.strokeStyle=gr;g2.stroke();
   path();g2.lineWidth=acc?1.6:.8;g2.strokeStyle=`rgba(${col},${acc?.8:.34})`;g2.stroke();
   /* ziarna: każde = GFL.q mln USD, równe odstępy, ogon pokazuje kierunek */
-  const n=gFlCnt(e),T=GFL_T[GFL.day!=null?'1D':gst.period]||3e4,len=Math.hypot(p1[0]-p0[0],p1[1]-p0[1])||1,tail=Math.min(.16,13/len),small=gFlSmall(e);
+  const n=gFlCnt(e),T=GFL_T[GFL.day==null?gst.period:/^1[QR]$/.test(gst.period)?'1M':'1D']||3e4,len=Math.hypot(p1[0]-p0[0],p1[1]-p0[1])||1,tail=Math.min(.16,13/len),small=gFlSmall(e);
   const R=small?1:1.75,ph=hash1(i*5.3+1),tp=new Path2D(),hd=new Path2D(),gl=new Path2D();
   for(let k=0;k<n;k++){
     const u=st.anim?(((time/T+ph+k/n)%1)+1)%1:(k+.5)/n,q=qpt(p0,c,p1,u);
@@ -7593,7 +7600,7 @@ function gFlLabels(g2,LB,W,H,fz){
       g2.lineWidth=1;g2.strokeStyle=`rgba(${col},.5)`;g2.stroke();g2.textAlign='center';g2.textBaseline='middle';g2.fillStyle=`rgb(${col})`;g2.fillText(s2,x,y+.5);g2.restore();break;}
   });
 }
-const gFlDay=d=>/^\d{4}-\d{2}-\d{2}$/.test(d||'')?fgShort(d):escH(d||'');
+const gFlDay=d=>/^\d{4}-\d{2}-\d{2}$/.test(d||'')?fgShort(d):/^\d{4}-\d{2}$/.test(d||'')&&typeof mcMon==='function'?mcMon(d):escH(d||'');
 const gFlDays=e=>e.d0&&e.d0!==e.d1?gFlDay(e.d0)+' – '+gFlDay(e.d1):gFlDay(e.d1);
 const gFlFl=(e,id)=>id==='obcy'?(typeof glyphImg==='function'?glyphImg('globe','sm'):''):e.c?gmFl(e.c):gmRf(id);
 const gFlEnd=(e,id)=>gFlFl(e,id)+' '+escH(id==='obcy'?t('fl.abroad'):e.c?gFlCty(e):t('g.n.'+id));
@@ -7608,7 +7615,7 @@ function gFlPanel(){
   const K=[...new Set(E.map(e=>e.src))],mx=E[0].a;
   el.hidden=false;el.innerHTML=`<div class="fl-h"><b>${escH(t('fl.t'))}</b><span class="fl-q"><i aria-hidden="true"></i>${escH(t('fl.q',{v:gfmt(GFL.q/1000)}))}${E.some(gFlSmall)?' · '+escH(t('fl.q2')):''}</span></div>`+
     Os+`<div class="fl-l">${E.slice(0,8).map(e=>`<button type="button" class="fl-r${e.t==='obcy'?' out':''}" data-fl="${escH(e.id)}" aria-pressed="${!!(gst.sel&&gst.sel.id===e.id)}"><span class="fl-w"><span>${gFlEnd(e,e.f)}</span><i aria-hidden="true">→</i><span>${gFlEnd(e,e.t)}</span></span><span class="fl-b"><i style="width:${Math.max(2,e.a/mx*100).toFixed(1)}%"></i></span><b>${gfmt(e.a)}</b><small>${escH(t('fl.k.'+e.src))} · ${gFlDays(e)}</small></button>`).join('')}</div>`+
-    `<p class="fl-n">${K.map(k=>escH(t('fl.s.'+k))).join(' ')}${GFL.day!=null?' '+escH(t('fl.d.n')):''}</p>`;
+    `<p class="fl-n">${K.map(k=>escH(t('fl.s.'+k))).join(' ')}${GFL.day!=null?' '+escH(t(/^1[QR]$/.test(gst.period)?'fl.m.n':'fl.d.n')):''}</p>`;
   act();
   el.querySelectorAll('[data-fl]').forEach(b=>b.addEventListener('click',()=>{const id=b.dataset.fl;gst.sel=gst.sel&&gst.sel.id===id?null:{type:'edge',id};gRenderDetail();gFlPanel();gDirty();}));
 }
@@ -8111,7 +8118,7 @@ function gDraw(time){
   const LB=gLabels(W,H,ord.map(r=>r.id),F,CN,taken,fz,lh,(s,f)=>{g2.font=f;return g2.measureText(s);},gLabOv());
   LB.r.forEach(a=>gtxt(a[0],a[1],a[2],a[3],a[4]));
   if(typeof gFlLabels==='function')gFlLabels(g2,LB,W,H,fz);   /* v560: kwoty na liniach */
-  if(typeof GFL==='object'&&GFL.day!=null&&GEDGE[0]){const s=fgShort(GEDGE[0].d1),f='800 '+Math.round(fz*1.7)+'px '+FF;g2.font=f;gtxt(s,W/2,fz*2.2,f,PAL.dark?'#fff':'#111');}   /* v561: dzień odtwarzania */
+  if(typeof GFL==='object'&&GFL.day!=null&&GEDGE[0]){const s=gFlDay(GEDGE[0].d1),f='800 '+Math.round(fz*1.7)+'px '+FF;g2.font=f;gtxt(s,W/2,fz*2.2,f,PAL.dark?'#fff':'#111');}   /* v561: dzień odtwarzania */
   /* --- kolumna krypto --- */
   (()=>{
     const v=F.crypto,up=gDirN(v[0]),tint=v[2]?gRgb(up):PAL.bl;
