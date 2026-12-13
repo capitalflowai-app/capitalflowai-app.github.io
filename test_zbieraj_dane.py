@@ -48009,7 +48009,7 @@ class StraznikV354(unittest.TestCase):
         # wyłączony przez GitHub, brakujący, strażnik milczy 17 dni, nieudany, stary commit
         W2 = [self.wf('strona.yml', 'disabled_inactivity'), self.wf('zegar.yml'), self.wf('kontrola.yml'), self.wf('straznik.yml'), self.wf('wh_listy.yml'), self.wf('wh_listy_pdf.yml')]   # v478
         S2 = k.straznik_ocena(W2, [run(17, 'failure')], '2026-08-01T00:00:00Z', N)
-        self.assertEqual(S2['czynne'], 5); self.assertEqual(S2['brak'], ['archiwum.yml', 'raport-ai.yml', 'wersje.yml'])   # v478: + wh_listy_pdf.yml; v571: + wersje.yml
+        self.assertEqual(S2['czynne'], 5); self.assertEqual(S2['brak'], ['archiwum.yml', 'raport-ai.yml', 'wersje.yml', 'naprawa-ai.yml'])   # v478: + wh_listy_pdf.yml; v571: + wersje.yml
         txt = ' | '.join(S2['uwagi'])
         for fr in ('strona.yml (disabled_inactivity)', 'brak w repozytorium przepływów: archiwum.yml', 'nie działał od 17 dni', 'wynikiem „failure”', 'sprzed 73 dni'):
             self.assertIn(fr, txt)
@@ -88124,3 +88124,255 @@ class WersjeV571(unittest.TestCase):
             with open(p, 'w', encoding='utf-8') as f: json.dump({'cofniecia': [{'at': '2026-12-13T12:00:00+00:00', 'powod': 'strona pusta', 'wynik': wynik}]}, f)
             u = k.wersje_uwagi(self.T, self.tmp); self.assertEqual(len(u), 1); self.assertIn(ma, u[0]); self.assertIn('strona pusta', u[0])
         self.assertEqual(k.wersje_uwagi(self.T + datetime.timedelta(days=9), self.tmp), [])
+
+
+# ===================== v572: AI SAMO NAPRAWIA ŹRÓDŁO DANYCH (narzedzia/naprawa_ai.py, naprawa_nagranie.py) =====================
+NAPRAWA_MINI = '''import datetime
+import json
+import urllib.request
+META = {'ok': {}, 'errors': [], 'notes': []}
+SECRETS = []
+A_URL = 'http://api.wydawca.test/v1/a'
+B_URL = 'http://b.inny.test/b'
+BUDOWA = {}
+
+
+def _otworz(url, headers=None):
+    return urllib.request.urlopen(urllib.request.Request(url, headers=headers or {}), timeout=5)
+
+
+def get_json(url, headers=None):
+    with _otworz(url, headers) as r:
+        return json.loads(r.read())
+
+
+def previous(name):
+    return json.load(open(f'prev/{name}.json'))
+
+
+def save(name, x):
+    json.dump(x, open(f'data/{name}.json', 'w'))
+
+
+def czytaj_a(j):
+    return [[r['d'], float(r['x'])] for r in j['wiersze']]
+
+
+def buduj_a(prev):
+    j = get_json(A_URL)
+    return {'at': 'teraz', 'a': czytaj_a(j)}
+
+
+def buduj_b(prev):
+    return {'at': 'teraz', 'b': get_json(B_URL)}
+
+
+def z_kluczem(key='X_KEY'):
+    return key
+
+
+BUDOWA['a'] = buduj_a
+
+
+def main():
+    prev = previous('plik-a')
+    stan = {}
+    if prev.get('at', '') > '2026-12-12T':
+        stan['a'] = 'cached'
+    else:
+        try:
+            save('plik-a', buduj_a(prev)); stan['a'] = True
+        except Exception as e:
+            META['errors'].append(f'A: {e}'); stan['a'] = False
+            save('plik-a', prev)
+    META['ok']['cz_a'] = stan['a']
+    try:
+        save('plik-b', buduj_b(None)); META['ok']['cz_b'] = True
+    except Exception as e:
+        META['errors'].append(f'B: {e}'); META['ok']['cz_b'] = False
+    return 0
+'''
+
+
+class NaprawaAiV572(unittest.TestCase):
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    NOW = datetime.datetime(2026, 12, 14, 12, 0, tzinfo=datetime.timezone.utc)
+
+    @classmethod
+    def setUpClass(cls):
+        import importlib.util
+        import sys
+        nd = os.path.join(cls.ROOT, 'narzedzia'); sys.path.insert(0, nd)
+        try:
+            for n in ('naprawa_ai', 'naprawa_nagranie', 'kontrola'):
+                s = importlib.util.spec_from_file_location('v572_' + n, os.path.join(nd, n + '.py'))
+                m = importlib.util.module_from_spec(s); s.loader.exec_module(m); setattr(cls, n, m)
+        finally:
+            sys.path.remove(nd)
+        cls.N = cls.naprawa_ai
+
+    def setUp(self):
+        import contextlib
+        import shutil
+        import tempfile
+        self.tmp = tempfile.mkdtemp(); self.addCleanup(shutil.rmtree, self.tmp, True)
+        c = contextlib.redirect_stdout(io.StringIO()); c.__enter__(); self.addCleanup(c.__exit__, None, None, None)
+        self.mat = {'czesc': 'cz_a', 'funkcje': ['czytaj_a', 'buduj_a'], 'stale': ['A_URL'], 'stale_podglad': [], 'podglad': ['get_json'], 'hosty': ['api.wydawca.test'], 'od': '2026-12-10T00:00:00+00:00',
+                    'zapytania': [], 'bledy': [], 'komunikaty': ['A: zły format'], 'pliki': ['plik-a'], 'rodzina': ['cz_a'], 'ok': {'cz_b': True, 'c': 'cached'}, 's': [1, 0.4]}
+
+    def meta(self, **aw):
+        g = lambda h: (self.NOW - datetime.timedelta(hours=h)).isoformat()  # noqa: E731
+        return {'at': self.NOW.isoformat(), 'ok': {}, 'awarie': {k: {'od': g(h), 'ost': g(0), 'n': 9, 'do': None} for k, h in aw.items()}}
+
+    def test_wybor_i_koszt(self):
+        N, T = self.N, self.NOW; h = lambda x: (T - datetime.timedelta(hours=x)).isoformat()  # noqa: E731
+        m = self.meta(a=80, b=200, c=71, d=90, obce_th=500); m['awarie']['e'] = {'od': h(300), 'ost': h(5), 'n': 3, 'do': None}; m['awarie']['f'] = {'od': h(300), 'ost': h(0), 'n': 3, 'do': h(0)}
+        self.assertEqual(N.kandydaci(m, {'wpisy': []}, T, {'b'}), ['d', 'a', 'b'], 'od najdłuższej; zwolnione z oceny na końcu; < 72 h, dawne i zakończone odpadają')
+        w = lambda c, x, wyn: {'at': h(x), 'czesc': c, 'wynik': wyn}  # noqa: E731
+        K = lambda *x: N.kandydaci(m, {'wpisy': list(x)}, T)  # noqa: E731
+        self.assertEqual(K(w('b', 19, 'odrzucona'), w('d', 21, 'odrzucona')), ['d', 'a']); self.assertEqual(K(w('b', 21, 'odrzucona'), w('b', 90, 'odrzucona')), ['d', 'a'], 'dwie próby w 30 dni')
+        self.assertEqual(K(w('b', 99, 'nie do naprawienia kodem'), w('d', 99, 'opublikowana')), ['a']); self.assertEqual(K(w('b', 5, 'zły klucz')), []); self.assertEqual(K(w('b', 31, 'zły klucz'))[0], 'b')
+        rej = {'wpisy': [{'at': '2026-12-01T', 'koszt': 1.5, 'rezerwa': 3}, {'at': '2026-12-02T', 'koszt': None, 'rezerwa': 0.4}, {'at': '2026-11-30T', 'koszt': 9}]}
+        self.assertAlmostEqual(N.wydano(rej, T), 1.9); self.assertEqual(N.koszt({'input_tokens': 1000000, 'output_tokens': 100000, 'cache_read_input_tokens': None}), 3.0); self.assertEqual(N.koszt(None), 0)
+        self.assertEqual(N.LIMIT_USD, 10.0)
+
+    def test_kontrola_zmian(self):
+        N = self.N; J = "    j = get_json(A_URL)\n"; C = "    return [[r['d'], float(r['x'])] for r in j['wiersze']]\n"
+        P = lambda *z: N.popraw(NAPRAWA_MINI, [{'stary': a, 'nowy': b} for a, b in z], self.mat)  # noqa: E731
+        ok = P((J, "    j = get_json(A_URL, {'Accept': '*/*'})\n"), (C, "    w = j.get('wiersze') or j.get('rows') or []\n    return [[r['d'], float(r['x'])] for r in w]\n"), ("/v1/a'", "/v2/a'"))
+        self.assertIn("'*/*'", ok); self.assertIn('/v2/a', ok); P((J, "    j = get_json('https://dane.wydawca.test/a')\n"))
+        zle = {'poza': [("B_URL = 'http://b.inny.test/b'", "B_URL = 'http://b.inny.test/c'"), ("    return {'at': 'teraz', 'b': get_json(B_URL)}", '    return {}'), ('def save(name, x):\n', 'def save(name, y):\n')],
+               'element': [('BUDOWA = {}\n', 'BUDOWA = {}\nX = 1\n'), ('BUDOWA = {}\n', '')],
+               'konstrukcja': [(J, '    import os\n' + J), (J, '    while True:\n        pass\n' + J), (J, '    global META\n' + J)],
+               'nowa nazwa': [(J, '    SECRETS.append(1)\n' + J), (J, "    open('x', 'w')\n" + J), (J, "    eval('1')\n" + J), (J, "    getattr(j, 'x')\n" + J), (J, '    print(prev)\n' + J), (J, "    urllib.request.urlopen('x')\n" + J), (J, '    __import__\n' + J)],
+               'przesłonięta': [(J, '    len = 1\n' + J)], 'pole': [(J, '    json.decoder\n' + J), (J, '    j = get_json(A_URL).__class__\n')],
+               'tekst': [(J, "    j = get_json(A_URL, {'User-Agent': 'Mozilla/5.0'})\n"), (J, "    '{0.__class__}'.format(prev)\n" + J)],
+               'adres': [(J, "    j = get_json('https://obcy.test/a')\n"), (J, "    j = get_json('https://' + 'x')\n"), (J, "    j = get_json('https://wydawca.test@obcy.test/')\n"), ("'http://api.wydawca.test/v1/a'", "'http://obcy.test/a'")],
+               'parametry': [('def buduj_a(prev):', 'def buduj_a(prev, x=1):')], 'razy': [('return', 'return 1'), ('nie ma tego', 'x')], 'składni': [(J, '    j = (\n')], 'różnicy': [(J, J)]}
+        for slowo, lista in zle.items():
+            for z in lista:
+                with self.subTest(z=z), self.assertRaises(N.Odrzucone) as c:
+                    P(z)
+                self.assertIn(slowo, str(c.exception))
+        for z in ([], None, [{'stary': J}], [{'stary': J, 'nowy': J + '#' * 30000}]):
+            with self.assertRaises(N.Odrzucone): N.popraw(NAPRAWA_MINI, z, self.mat)
+
+    def test_zgodnosc_liczb(self):
+        Z = self.N.zgodne; dni = [f'2026-11-{d:02d}' for d in range(1, 29)]
+        st = {'at': 'x', 'part_at': {}, 'a': [[d, 100.0 + i] for i, d in enumerate(dni)], 'b': [[d, 5.0] for d in dni]}; n = lambda f: dict(st, at='y', a=[[d, f(100.0 + i)] for i, d in enumerate(dni)])  # noqa: E731
+        self.assertEqual(Z(st, dict(st, at='y', a=st['a'][3:] + [['2026-12-01', 130.0]])), ''); self.assertIn('żadnych nowych', Z(st, dict(st, at='y')))
+        self.assertIn('te same dni', Z(st, n(lambda v: v * 1000))); self.assertIn('te same dni', Z(st, n(lambda v: v * 1.1))); self.assertIn('brakuje', Z(st, dict(st, a=st['a'][:6]))); self.assertIn('za mało', Z(st, dict(st, a=[['2027-01-01', 1.0]])))
+        k = {'kraje': {c: {'v': 100.0 + i, 'p': 0.1} for i, c in enumerate('ABCDEFGH')}}; g = lambda f: {'kraje': {c: {'v': f(x['v']), 'p': 0.2} for c, x in k['kraje'].items()}}  # noqa: E731
+        self.assertEqual(Z(k, g(lambda v: v * 1.2)), ''); self.assertIn('rząd', Z({'q': [1000.0 + i for i in range(9)]}, {'q': [1.0 + i / 9 for i in range(9)]})); self.assertIn('typowo', Z(k | {'x': 1}, {'kraje': {c: {'v': x['v'] * 3, 'p': 0.2} for c, x in k['kraje'].items()}}))
+        self.assertIn('brak pliku', Z(None, {}))
+
+    def test_ocena_proby(self):
+        for p, x in (('przed', {'a': [[f'2026-11-{d:02d}', d] for d in range(1, 20)]}), ('po', {'a': [[f'2026-11-{d:02d}', d] for d in range(1, 22)]})):
+            os.makedirs(os.path.join(self.tmp, p)); n = 'przed-plik-a.json' if p == 'przed' else 'plik-a.json'
+            with open(os.path.join(self.tmp, p, n), 'w') as f: json.dump(x, f)
+        O = lambda **k: self.N.ocena_proby(self.mat, {'rc': 0, 's': 20, 'ok': {'cz_a': True, 'cz_b': True}, 'errors': [], **k}, os.path.join(self.tmp, 'po'), os.path.join(self.tmp, 'przed'))  # noqa: E731
+        self.assertEqual(O(), ''); self.assertIn('dalej nie działa', O(ok={'cz_a': False}, errors=['HTTP 404'])); self.assertIn('dalej nie działa', O(ok={'cz_a': 'cached'})); self.assertIn('błędem', O(rc='KeyError')); self.assertEqual(O(s=900, zapytania=[{'fn': ['main', 'inna'], 's': 800}]), '', 'czas innych źródeł nie obciąża naprawy'); Z = lambda n, s: [{'fn': ['main', 'buduj_a'], 's': s}] * n  # noqa: E731
+        self.assertIn('za dużo zapytań', O(zapytania=Z(40, 0.1))); self.assertIn('za dużo zapytań', O(zapytania=Z(2, 60))); self.assertEqual(O(zapytania=Z(8, 1)), '')
+        self.assertEqual(O(ok={'cz_a': True, 'cz_b': False}), '', 'chwilowa awaria niezwiązanego źródła'); self.mat['rodzina'].append('cz_b'); self.assertIn('inne części', O(ok={'cz_a': True, 'cz_b': False}))
+
+    def _nagraj(self, odp, pliki=()):
+        """Prawdziwe nagranie: mini-zbieracz, odpowiedzi podstawione pod warstwą, którą nagrywa narzędzie."""
+        import subprocess
+        import sys
+        d = os.path.join(self.tmp, 'm'); import shutil; shutil.rmtree(d, True); os.makedirs(os.path.join(d, 'data')); os.makedirs(os.path.join(d, 'prev'))
+        with open(os.path.join(d, 'zbieraj_dane.py'), 'w') as f: f.write(NAPRAWA_MINI)
+        with open(os.path.join(d, 'prev', 'plik-a.json'), 'w') as f: json.dump({'at': datetime.datetime.now(datetime.timezone.utc).isoformat(), 'a': [['2026-12-01', 1]]}, f)
+        with open(os.path.join(d, 'uruchom.py'), 'w') as f:
+            f.write(f'''import email.message, io, sys, urllib.error, urllib.request, urllib.response
+ODP = {odp!r}
+def op(self, req, data=None, timeout=None):
+    u = req.full_url; k, t = ODP[u]; h = email.message.Message(); h['Content-Type'] = 'application/json'
+    if k >= 400: raise urllib.error.HTTPError(u, k, 'x', h, io.BytesIO(b''))
+    return urllib.response.addinfourl(io.BytesIO(t.encode()), h, u, k)
+urllib.request.OpenerDirector.open = op
+sys.path.insert(0, {os.path.join(self.ROOT, 'narzedzia')!r}); import naprawa_nagranie
+sys.exit(naprawa_nagranie.main({d!r}, {os.path.join(d, 'w.json')!r}, {tuple(pliki)!r}))''')
+        r = subprocess.run([sys.executable, os.path.join(d, 'uruchom.py')], capture_output=True, text=True); self.assertEqual(r.returncode, 0, r.stderr[-900:])
+        with open(os.path.join(d, 'w.json'), encoding='utf-8') as f: return json.load(f)
+
+    def test_nagranie_i_material(self):
+        A, B = 'http://api.wydawca.test/v1/a', 'http://b.inny.test/b'; kod = self.N.Kod(NAPRAWA_MINI); odp = {A: (200, '{"rows": [{"d": "2026-12-02", "x": "2"}]}'), B: (404, '')}
+        n = self._nagraj(odp); self.assertEqual((n['rc'], n['ok']), (0, {'cz_a': 'cached', 'cz_b': False})); self.assertIsNone(self.N.material(kod, n, 'cz_a'))
+        wm = self.N.ustawienie(n, 'cz_a')['wm']; self.assertEqual(kod.blok(wm), ({'buduj_a'}, {'plik-a'}), 'stan ustawiony pod blokiem prowadzi do budowniczego i pliku')
+        n = self._nagraj(odp, ['plik-a']); self.assertEqual(n['ok'], {'cz_a': False, 'cz_b': False}); m = self.N.material(kod, n, 'cz_a')
+        self.assertEqual(set(m['funkcje']), {'czytaj_a', 'buduj_a'}); self.assertEqual((m['stale'], m['hosty']), (['A_URL'], ['api.wydawca.test'])); self.assertEqual([z['url'] for z in m['zapytania']], [A]); self.assertIn('rows', m['zapytania'][0]['probka'])
+        self.assertEqual((m['bledy'][0]['typ'], m['komunikaty']), ('KeyError', ["A: 'wiersze'"])); q = self.N.pytanie(kod, dict(m, od='x'), 'wcześniejszy powód')
+        t = q['messages'][0]['content']; self.assertIn('def czytaj_a', t); self.assertIn('wcześniejszy powód', t); self.assertNotIn('def buduj_b', t); self.assertNotIn('temperature', q); self.assertLess(self.N.rezerwa(q), 0.3)
+        mb = self.N.material(kod, n, 'cz_b'); self.assertEqual((mb['funkcje'], mb['zapytania'][0]['kod']), (['buduj_b'], 404)); self.assertTrue(kod.tajna('z_kluczem'))
+        T = datetime.datetime(2026, 12, 14, tzinfo=datetime.timezone.utc); P = self.naprawa_nagranie.postarz
+        self.assertEqual(P({'at': '2026-12-13T10:00:00+00:00', 'd': '2026-12-13', 'x': ['2026-11-01T00:00:00Z', 5]}, T), {'at': '2026-12-10T10:00:00+00:00', 'd': '2026-12-13', 'x': ['2026-11-01T00:00:00Z', 5]})
+
+    def test_material_prawdziwy_zbieracz(self):
+        with open(os.path.join(self.ROOT, 'zbieraj_dane.py'), encoding='utf-8') as f: z = f.read()
+        kod = self.N.Kod(z); w = z[:z.index("META['ok']['chtw_tw'] = stan_ctw['tw']")].count('\n') + 1; fn, pliki = kod.blok(w)
+        self.assertEqual(pliki, {'chiny-tw'}); self.assertIn('build_chiny_tw', fn); self.assertIn('ctw_tw_pobierz', kod.domkniecie(fn), 'także przez tablicę budowniczych'); self.assertTrue(all(kod.wspolna(x) for x in ('get', 'mask', '_otworz', 'main')))
+
+    def _repo(self):
+        g = self.N.we._git; env = {'GIT_AUTHOR_NAME': 't', 'GIT_AUTHOR_EMAIL': 't@example.com', 'GIT_COMMITTER_NAME': 't', 'GIT_COMMITTER_EMAIL': 't@example.com', 'GIT_CONFIG_GLOBAL': os.devnull, 'GIT_CONFIG_NOSYSTEM': '1', 'GIT_COMMITTER_DATE': '2026-12-15T10:30:00+00:00'}
+        m = mock.patch.dict(os.environ, env); m.start(); self.addCleanup(m.stop); os.environ.pop('GITHUB_OUTPUT', None)
+        self.srv, self.r, self.k = (os.path.join(self.tmp, x) for x in ('s.git', 'r', 'k')); os.makedirs(os.path.join(self.r, 'kontrola')); os.makedirs(self.k); g('init', '-q', '--bare', '-b', 'main', self.srv); g('init', '-q', '-b', 'main', self.r)
+        with open(os.path.join(self.r, 'zbieraj_dane.py'), 'w') as f: f.write(NAPRAWA_MINI)
+        with open(os.path.join(self.r, 'kontrola', 'x'), 'w') as f: f.write('1')
+        os.makedirs(os.path.join(self.r, 'data', 'widoki')); open(os.path.join(self.r, 'data', 'widoki', 'w.json'), 'w').close()
+        g('add', '-A', cwd=self.r); g('commit', '-q', '-m', 's', cwd=self.r); g('remote', 'add', 'origin', self.srv, cwd=self.r); g('push', '-q', 'origin', 'HEAD:main', cwd=self.r)
+        self.mat['skrot'] = self.N.we.hashlib.sha256(NAPRAWA_MINI.encode()).hexdigest()
+        with open(os.path.join(self.k, 'material.json'), 'w') as f: json.dump(self.mat, f)
+
+    def wpisy(self):
+        return json.loads(self.N.we._git('show', 'main:kontrola/naprawy-ai.json', cwd=self.srv))['wpisy']
+
+    def pytaj(self, j=None, t=0, klucz=True, stop='end_turn', post=None):
+        zap = []
+        def p(k, cialo, tmo):
+            zap.append(cialo); self.assertEqual([w['wynik'] for w in self.wpisy()][-1], 'czeka', 'rezerwacja zapisana przed zapytaniem')
+            return 200, {'usage': {'input_tokens': 10000, 'output_tokens': 1000}, 'stop_reason': stop, 'content': [{'type': 'text', 'text': json.dumps(j)}]}
+        self.N.zad_pytaj({'ANTHROPIC_API_KEY': 'sk-ant-probny'}, self.NOW + datetime.timedelta(hours=t), self.r, self.k, post or p, lambda k: klucz)
+        return zap
+
+    J = {'da_sie': True, 'przyczyna': 'nowa nazwa pola', 'opis': 'Dostawca zmienił nazwę pola.', 'zmiany': [{'stary': "j['wiersze']", 'nowy': "(j.get('wiersze') or j['rows'])"}]}
+
+    def test_od_pytania_do_publikacji_i_cofniecia(self):
+        N = self.N; self._repo(); g = N.we._git; zgl = []; zgl_fn = lambda a, b: zgl.append(a)  # noqa: E731
+        self.assertEqual(len(self.pytaj(self.J)), 1); w = self.wpisy()[-1]; self.assertEqual((w['koszt'], w['wynik']), (0.03, 'czeka')); self.assertGreater(w['rezerwa'], 0.16)
+        proba = lambda repo, pam, pliki, nowe: ({'rc': 0, 's': 9, 'ok': {'cz_a': False}, 'errors': ['A: dalej źle']}, self.tmp)  # noqa: E731
+        N.zad_sprawdz(self.r, self.k, lambda k: self.fail('testy dopiero po udanej próbie'), proba); N.zad_wyslij({}, self.NOW, self.r, self.k, False, zgl_fn)
+        self.assertEqual(self.wpisy()[-1]['wynik'], 'odrzucona'); self.assertIn('dalej źle', self.wpisy()[-1]['powod']); self.assertEqual(g('show', 'main:zbieraj_dane.py', cwd=self.srv), NAPRAWA_MINI); self.assertEqual(zgl, [])
+        z = self.pytaj(self.J, 21); self.assertIn('dalej źle', z[0]['messages'][0]['content'], 'druga próba zna powód odrzucenia pierwszej')
+        with open(os.path.join(self.k, 'przed-plik-a.json'), 'w') as f: json.dump({'a': [[f'2026-11-{d:02d}', d] for d in range(1, 20)]}, f)
+        with open(os.path.join(self.tmp, 'plik-a.json'), 'w') as f: json.dump({'a': [[f'2026-11-{d:02d}', d] for d in range(1, 22)]}, f)
+        dobra = lambda repo, pam, pliki, nowe: ({'rc': 0, 's': 9, 'ok': {'cz_a': True}, 'errors': []}, self.tmp) if "j['rows']" in nowe else self.fail()  # noqa: E731
+        N.zad_sprawdz(self.r, self.k, lambda k: 'x.py' if os.path.isfile(os.path.join(k, 'data', 'widoki', 'w.json')) else self.fail('testy potrzebują plików data/ z repozytorium'), dobra); self.assertIn('testy strony czerwone', N._czytaj(os.path.join(self.k, 'ocena.json')))
+        N.zad_sprawdz(self.r, self.k, lambda k: '', dobra); self.assertEqual(json.loads(N._czytaj(os.path.join(self.k, 'ocena.json'))), {'powod': ''})
+        T2 = self.NOW + datetime.timedelta(hours=22); N.zad_wyslij({}, T2, self.r, self.k, True, zgl_fn); self.assertIn("j['rows']", g('show', 'main:zbieraj_dane.py', cwd=self.srv)); self.assertEqual(self.wpisy()[-1]['wynik'], 'opublikowana'); self.assertIn('AI naprawiło', zgl[0])
+        self.assertEqual(g('show', '--format=', '--name-only', 'main', cwd=self.srv).split(), ['kontrola/naprawy-ai.json', 'zbieraj_dane.py'])
+        P = lambda h, m, t=lambda k: '': N.zad_pilnuj({}, T2 + datetime.timedelta(hours=h), self.r, dict(m, at=(T2 + datetime.timedelta(hours=h)).isoformat()), t, zgl_fn)  # noqa: E731
+        wroc = lambda: (g('update-ref', 'refs/heads/main', 'kopia', cwd=self.srv), g('fetch', '-q', 'origin', cwd=self.r), g('reset', '-q', '--hard', 'origin/main', cwd=self.r))  # noqa: E731
+        zle = self.meta(cz_a=200); P(5, zle); self.assertEqual(self.wpisy()[-1]['wynik'], 'opublikowana', 'jeszcze czas')
+        g('update-ref', 'refs/heads/kopia', 'main', cwd=self.srv); P(5, {'ok': {'cz_a': True}, 'awarie': {}}); self.assertEqual(self.wpisy()[-1]['wynik'], 'działa'); wroc()
+        P(25, zle, lambda k: 'czerwone'); self.assertEqual(self.wpisy()[-1]['wynik'], 'nie cofnięta'); self.assertIn("j['rows']", g('show', 'main:zbieraj_dane.py', cwd=self.srv)); wroc()
+        P(25, zle); self.assertEqual(self.wpisy()[-1]['wynik'], 'cofnięta'); self.assertEqual(g('show', 'main:zbieraj_dane.py', cwd=self.srv), NAPRAWA_MINI); self.assertIn('cofnięta', zgl[-1])
+
+    def test_pytaj_bez_kosztu_i_limit(self):
+        N = self.N; self._repo(); self.assertEqual(self.pytaj(self.J, klucz=None), []); self.assertEqual(self.pytaj(self.J, klucz=False), []); self.pytaj(self.J, 1, klucz=False); self.assertEqual([w['wynik'] for w in self.wpisy()], ['zły klucz'])
+        self.pytaj(dict(self.J, da_sie=False, zmiany=[]), 2); self.assertEqual(self.wpisy()[-1]['wynik'], 'nie do naprawienia kodem'); self.pytaj(self.J, 3, stop='refusal'); self.assertEqual(self.wpisy()[-1]['wynik'], 'brak odpowiedzi')
+        def pad(*a): raise TimeoutError('sk-ant-probny')
+        self.pytaj(t=4, post=pad); w = self.wpisy()[-1]; self.assertEqual((w['wynik'], w['koszt']), ('brak odpowiedzi', None)); self.assertNotIn('sk-ant', json.dumps(w))
+        N.zapisz_rejestr(lambda r: r['wpisy'].append({'at': self.NOW.isoformat(), 'czesc': 'x', 'koszt': 9.7}), self.r); self.assertEqual(self.pytaj(self.J, 5, post=lambda *a: self.fail('ponad limit')), []); self.assertEqual(self.wpisy()[-1]['czesc'], 'x')
+        self.assertIs(N.klucz_dziala(''), False); self.assertIs(N.klucz_dziala('abc'), False); self.assertIs(N.klucz_dziala('sk-ant-a b'), False)
+
+    def test_przeplyw_i_kontrola(self):
+        with open(os.path.join(self.ROOT, '.github', 'workflows', 'naprawa-ai.yml'), encoding='utf-8') as f: y = f.read()
+        zad = dict(re.findall(r'^  (pilnuj|proba|pytaj|sprawdz|wyslij):\n(.*?)(?=^  \w+:\n|\Z)', y[y.index('\njobs:'):], re.M | re.S)); self.assertEqual(len(zad), 5)
+        self.assertEqual([k for k, v in zad.items() if 'secrets.' in v], ['pytaj'], 'klucz AI tylko tam, gdzie nie działa kod napisany przez AI')
+        for k in ('proba', 'sprawdz'):
+            self.assertIn('contents: read', zad[k]); self.assertNotIn('write', zad[k]); self.assertIn('persist-credentials: false', zad[k]); self.assertNotIn('github.token', zad[k])
+        self.assertIn('permissions: {}', y); self.assertEqual(self.N.main(['x', 'proba'], {'NAPRAWA_AI_OFF': '1'}), 0); e = self.N.srodowisko('/x'); self.assertFalse([k for k in e if 'KEY' in k or 'TOKEN' in k])
+        U = lambda: self.kontrola.naprawa_ai_uwagi(self.NOW, self.tmp); self.assertEqual(U(), []); os.makedirs(os.path.join(self.tmp, 'kontrola'))  # noqa: E731
+        w = [{'at': '2026-12-01T00:00:00+00:00', 'czesc': 'stara', 'wynik': 'działa'}, {'at': '2026-12-12T00:00:00+00:00', 'czesc': 'a', 'wynik': 'odrzucona', 'powod': 'x'}, {'at': '2026-12-13T00:00:00+00:00', 'czesc': 'a', 'wynik': 'działa'}, {'at': '2026-12-13T00:00:00+00:00', 'czesc': 'b', 'wynik': 'zły klucz'}]
+        with open(os.path.join(self.tmp, 'kontrola', 'naprawy-ai.json'), 'w') as f: json.dump({'wpisy': w}, f)
+        self.assertEqual(len(U()), 2); self.assertIn('AI naprawiło źródło', U()[0]); self.assertIn('klucz', U()[1])

@@ -3349,7 +3349,7 @@ def github_ostrz_odczyt(hdr, getf=None):
     return {'sprawdzone': nwf, 'znalezione': ostrzezenia_github(ann), 'bledne': bledne}
 
 
-STRAZNIK_WF = ('strona.yml', 'zegar.yml', 'kontrola.yml', 'archiwum.yml', 'straznik.yml', 'raport-ai.yml', 'wh_listy.yml', 'wh_listy_pdf.yml', 'wersje.yml')   # v478: + listy portfeli; v354: przepływy z harmonogramem (jak ZAPLANOWANE w narzedzia/straznik.py; test pilnuje zgodności)
+STRAZNIK_WF = ('strona.yml', 'zegar.yml', 'kontrola.yml', 'archiwum.yml', 'straznik.yml', 'raport-ai.yml', 'wh_listy.yml', 'wh_listy_pdf.yml', 'wersje.yml', 'naprawa-ai.yml')   # v478: + listy portfeli; v354: przepływy z harmonogramem (jak ZAPLANOWANE w narzedzia/straznik.py; test pilnuje zgodności)
 STRAZNIK_PRZEBIEG_DNI = 16   # v354: strażnik działa raz w tygodniu — 2 tygodnie + 2 dni zapasu: jeden pominięty poniedziałek nie jest alarmem (zapas do 60 dni jest ogromny)
 STRAZNIK_COMMIT_DNI = 45     # v354: strażnik robi commit aktywności po 30 dniach bez commitu; 45 = nie zadziałał (GitHub wyłącza harmonogramy po 60)
 
@@ -4546,6 +4546,32 @@ def wersje_uwagi(now=None, root='.'):
         return [f'{co} ({at.date().isoformat()}): {str(c.get("powod"))[:250]}']
     except (OSError, ValueError, KeyError, TypeError, IndexError, AttributeError):
         return []
+
+
+NAPRAWA_AI_DNI = 7   # v572: tyle dni raport pokazuje wynik ostatniej próby
+NAPRAWA_AI_OPIS = {'opublikowana': 'AI naprawiło źródło — czekamy na potwierdzenie', 'działa': 'AI naprawiło źródło', 'cofnięta': 'naprawa AI nie pomogła i została cofnięta',
+                   'nie cofnięta': 'naprawa AI nie pomogła, a jej cofnięcie się nie udało', 'odrzucona': 'propozycja AI odrzucona przez testy',
+                   'nie do naprawienia kodem': 'AI: tego nie da się naprawić w kodzie', 'brak odpowiedzi': 'AI nie dało odpowiedzi', 'czeka': 'naprawa AI w toku'}
+
+
+def naprawa_ai_uwagi(now=None, root='.'):
+    """v572: ostatni wynik automatycznej naprawy każdej części (kontrola/naprawy-ai.json, zapisuje narzedzia/naprawa_ai.py)."""
+    try:
+        with open(os.path.join(root, 'kontrola', 'naprawy-ai.json'), encoding='utf-8') as f:
+            w = json.load(f)['wpisy']
+        ost = {}
+        for x in w:
+            if ((now or NOW) - dt.datetime.fromisoformat(x['at'])).days < NAPRAWA_AI_DNI:
+                ost[x['czesc']] = x
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return []
+    out = []
+    for c, x in ost.items():
+        if x.get('wynik') == 'zły klucz':
+            out.append(f'Źródło „{c}” czeka na naprawę przez AI: klucz do AI w GitHubie jest nieważny albo źle wklejony')
+        else:
+            out.append(f'Źródło „{c}”: {NAPRAWA_AI_OPIS.get(x.get("wynik"), "naprawa AI — nieznany wynik")} ({x["at"][:10]})' + (f': {str(x.get("powod"))[:200]}' if x.get('powod') else ''))
+    return out
 
 
 def kalendarze_uwagi(now=None):
@@ -16450,6 +16476,7 @@ def kontrola():
     R['uwagi'].extend(kalendarze_uwagi())   # v565
     R['uwagi'].extend(raport_ai_uwagi())   # v570
     R['uwagi'].extend(wersje_uwagi())   # v571
+    R['uwagi'].extend(naprawa_ai_uwagi())   # v572
     # 3c''''. v162: dzienniki sygnałów TRENDÓW — ostatni dzień z wynikiem (treść pliku, nie jego wiek); osobne wiersze tabeli, najwyżej ⚠️
     for plik, _lab, _kat, _prog in DZ_SPEC:
         dz = dziennik_swiezosc(files.get(plik), plik)

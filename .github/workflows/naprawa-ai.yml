@@ -1,0 +1,175 @@
+name: Naprawa źródeł przez AI
+
+# v572: źródło danych, które nie działa dłużej niż 3 dni, próbuje naprawić AI (zasady i bezpieczniki: narzedzia/naprawa_ai.py; zgoda właściciela 13.12.2026:
+# do 10 USD na miesiąc, publikacja po testach bez jego kliknięcia). Klucz AI widzi tylko zadanie „pytaj”, które nie uruchamia kodu napisanego przez AI;
+# kod napisany przez AI działa tylko w zadaniu „sprawdz”, bez żadnych kluczy i bez prawa zapisu. Wyłącznik: zmienna repozytorium NAPRAWA_AI_OFF=1.
+on:
+  schedule:
+    - cron: '41 1,7,13,19 * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: naprawa-ai
+  cancel-in-progress: false
+
+env:
+  NAPRAWA_AI_OFF: ${{ vars.NAPRAWA_AI_OFF }}
+
+jobs:
+  pilnuj:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: write     # cofnięcie naprawy, która nie pomogła
+      issues: write       # zgłoszenie = e-mail do właściciela
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+          filter: blob:none
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - name: Sprawdź wcześniejszą naprawę
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name 'naprawa-ai'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          python3 narzedzia/naprawa_ai.py pilnuj
+
+  proba:
+    needs: pilnuj
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    permissions:
+      contents: read
+    outputs:
+      jest: ${{ steps.p.outputs.jest }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - id: p
+        name: Odtwórz awarię (bez kluczy)
+        run: python3 narzedzia/naprawa_ai.py proba
+      - if: steps.p.outputs.jest == '1'
+        uses: actions/upload-artifact@v7
+        with:
+          name: material
+          path: naprawa
+          retention-days: 7
+
+  pytaj:
+    needs: proba
+    if: needs.proba.outputs.jest == '1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    permissions:
+      contents: write     # rejestr kosztów kontrola/naprawy-ai.json
+    outputs:
+      jest: ${{ steps.p.outputs.jest }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v8
+        with:
+          name: material
+          path: naprawa
+      - id: p
+        name: Jedno zapytanie do AI
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY || secrets.CLAUDE_API_KEY || secrets.ANTHROPIC_KEY || secrets.API_KEY }}
+        run: |
+          git config user.name 'naprawa-ai'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          python3 narzedzia/naprawa_ai.py pytaj
+      - if: steps.p.outputs.jest == '1'
+        uses: actions/upload-artifact@v7
+        with:
+          name: zmiany
+          path: naprawa/zmiany.json
+          retention-days: 7
+
+  sprawdz:
+    needs: pytaj
+    if: needs.pytaj.outputs.jest == '1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    outputs:
+      dobra: ${{ steps.p.outputs.dobra }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v8
+        with:
+          name: material
+          path: naprawa
+      - uses: actions/download-artifact@v8
+        with:
+          name: zmiany
+          path: naprawa
+      - id: p
+        name: Zasady, żywe dane i wszystkie testy (bez kluczy)
+        run: python3 narzedzia/naprawa_ai.py sprawdz
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ocena
+          path: naprawa/ocena.json
+          retention-days: 7
+
+  wyslij:
+    needs: [pytaj, sprawdz]
+    if: always() && needs.pytaj.outputs.jest == '1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write     # naprawa zbieracza i rejestr
+      issues: write       # zgłoszenie = e-mail do właściciela
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v8
+        with:
+          name: material
+          path: naprawa
+      - uses: actions/download-artifact@v8
+        with:
+          name: zmiany
+          path: naprawa
+      - uses: actions/download-artifact@v8
+        continue-on-error: true
+        with:
+          name: ocena
+          path: naprawa
+      - name: Opublikuj albo zapisz powód odrzucenia
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DOBRA: ${{ needs.sprawdz.outputs.dobra }}
+        run: |
+          git config user.name 'naprawa-ai'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          python3 narzedzia/naprawa_ai.py wyslij
