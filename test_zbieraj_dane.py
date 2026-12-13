@@ -88461,3 +88461,72 @@ class BudzikV574(unittest.TestCase):
             with open(os.path.join(t, 'kontrola', 'wersje.json'), 'w') as f: json.dump({'kandydat': {'strona_at': (self.NOW - datetime.timedelta(hours=h)).isoformat()}}, f)
             self.assertEqual(len(U()), ile)
         with open(os.path.join(self.ROOT, 'narzedzia', 'kontrola.py'), encoding='utf-8') as f: self.assertIn('+ wersje_czeka_uwagi()', f.read())
+
+
+# ===================== v575: RYTM DANYCH (narzedzia/rytm.py) =====================
+class RytmV575(unittest.TestCase):
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    D = datetime.date(2026, 12, 13)
+
+    @classmethod
+    def setUpClass(cls):
+        import importlib.util
+        for n in ('rytm', 'kontrola'):
+            s = importlib.util.spec_from_file_location('v575_' + n, os.path.join(cls.ROOT, 'narzedzia', n + '.py')); m = importlib.util.module_from_spec(s); s.loader.exec_module(m); setattr(cls, n, m)
+
+    def seria(self, ost, krok, n=13):
+        return [(ost - datetime.timedelta(days=krok * i)).isoformat() for i in range(n)][::-1]
+
+    def wyn(self, j, pam=None, dzis=None):
+        pam = {} if pam is None else pam; R = self.rytm; dzis = dzis or self.D
+        R.aktualizuj(pam, 'su', R.grupy('su', j), dzis); return {x['g']: x['co'] for x in R.wynik(pam, dzis)}
+
+    def test_londyn_stoi_a_zwykle_opoznienie_nie(self):
+        j = {'poz': {'ice': {'a': [[d, 1] for d in self.seria(datetime.date(2026, 11, 3), 7)]}, 'cftc': {'a': [[d, 1] for d in self.seria(datetime.date(2026, 12, 8), 7)]}},
+             'mies': [{'m': '2025-%02d' % m, 'v': 1} for m in range(1, 13)] + [{'m': '2026-%02d' % m, 'v': 1} for m in range(1, 11)], 'kw': {'%d-Q%d' % (r, q): 1 for r in (2024, 2025) for q in (1, 2, 3, 4)} | {'2026-Q1': 1, '2026-Q2': 2, '2026-Q3': 3}}
+        self.assertEqual(self.wyn(j), {'su/poz/ice': 'stoi'})
+
+    def test_kraje_licza_sie_razem_i_nieregularne_zdarzenia_bez_alarmu(self):
+        kr = {'K%02d' % i: {'s': [[d, 1] for d in self.seria(datetime.date(2026, 12, 10) if i else datetime.date(2026, 3, 1), 7)]} for i in range(12)}
+        zd = [{'d': d} for d in ('2021-01-04', '2021-01-05', '2021-03-01', '2023-05-01', '2023-05-02', '2023-05-03', '2025-06-01', '2025-08-15')]
+        self.assertEqual(self.wyn({'kraje': kr, 'zd': zd}), {})
+        for x in kr.values(): x['s'] = [[d, 1] for d in self.seria(datetime.date(2026, 10, 1), 7)]
+        self.assertEqual(self.wyn({'kraje': kr}), {'su/kraje': 'stoi'})
+
+    def test_uczy_sie_opoznienia(self):
+        R, pam = self.rytm, {}
+        for i in range(4):   # miesiąc przychodzi zawsze ok. 150 dni po swoim początku
+            d = datetime.date(2026, 3 + i, 1); dz = d + datetime.timedelta(days=125); mies = [(datetime.date(2025, 1, 1) + datetime.timedelta(days=31 * k)).isoformat()[:7] for k in range(8)]
+            R.aktualizuj(pam, 'su', {'su/x': {'d': d.isoformat(), 'k': 31, 'm': 31, 'n': 13}}, dz)
+        g = pam['su/x']; self.assertEqual(len(g['w']), 3); self.assertGreater(min(g['w']), 140); self.assertEqual(len(mies), 8)
+        self.assertEqual(R.wynik(pam, datetime.date(2026, 6, 1) + datetime.timedelta(days=200)), []); self.assertEqual(len(R.wynik(pam, datetime.date(2026, 6, 1) + datetime.timedelta(days=300))), 1)
+
+    def test_cofniecie_i_znikniecie(self):
+        P = {'a': {'b': [[d, 1] for d in self.seria(datetime.date(2026, 12, 8), 7)]}}; pam = {}; T = lambda n: self.D + datetime.timedelta(days=n)  # noqa: E731
+        self.assertEqual(self.wyn(P, pam), {})
+        self.assertEqual(self.wyn({'a': {'b': [[d, 1] for d in self.seria(datetime.date(2026, 11, 24), 7)]}}, pam, T(1)), {'su/a/b': 'cofka'})
+        self.assertEqual(self.wyn(P, pam, T(1)), {}, 'powrót kasuje uwagę')
+        self.assertEqual(self.wyn({}, pam, T(2)), {}); self.assertEqual(self.wyn({}, pam, T(4)), {'su/a/b': 'brak'}); self.wyn({}, pam, T(20)); self.assertEqual(pam, {}, 'po dwóch tygodniach zapomniane')
+
+    def test_program_i_raport(self):
+        import shutil
+        import tempfile
+        t = tempfile.mkdtemp(); self.addCleanup(shutil.rmtree, t, True); os.makedirs(os.path.join(t, 'kontrola')); licz = []
+
+        def get(n):
+            licz.append(n)
+            if n == 'manifest': return {'f': {'su': 1, 'zly': 1}}
+            if n == 'zly': raise OSError('x')
+            return {'poz': {'ice': [[d, 1] for d in self.seria(datetime.date(2026, 11, 3), 7)]}}
+        U = lambda n=0: self.kontrola.rytm_uwagi(datetime.datetime(2026, 12, 13, 12, tzinfo=datetime.timezone.utc) + datetime.timedelta(days=n), t)  # noqa: E731
+        self.assertEqual(U(), [])
+        with mock.patch('sys.stdout', io.StringIO()), mock.patch.object(self.rytm.time, 'sleep', lambda s: None):
+            self.assertEqual(self.rytm.main(self.D, get, t), 0); self.assertEqual(licz, ['manifest', 'su', 'zly', 'zly'])
+            self.assertEqual(self.rytm.main(self.D, lambda n: 1 / 0, t), 0)
+        self.assertEqual(len(U()), 1); self.assertIn('su/poz/ice stoi (ostatnia data 2026-11-03, 40 dni temu, zwykle co 7 dni)', U()[0]); self.assertIn('nie działa', U(9)[0])
+
+    def test_przeplyw_i_pamiec_startowa(self):
+        with open(os.path.join(self.ROOT, '.github', 'workflows', 'kontrola.yml'), encoding='utf-8') as f: y = f.read()
+        self.assertLess(y.index('python3 narzedzia/rytm.py'), y.index('python3 narzedzia/kontrola.py')); self.assertIn('git add kontrola/rytm.json', y)
+        with open(os.path.join(self.ROOT, 'kontrola', 'rytm.json'), encoding='utf-8') as f: g = json.load(f)['grupy']
+        self.assertGreater(len(g), 300); self.assertTrue(all(self.rytm.prog(x) > 0 for x in g.values()))

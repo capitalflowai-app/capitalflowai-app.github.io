@@ -37,6 +37,11 @@ jobs:
       - name: Po pushu poczekaj na publikację strony (budowa i wdrożenie trwają kilka minut; bez tego kontrola widzi stary stan)
         if: github.event_name == 'push'
         run: sleep 300
+      - name: Rytm danych — czy każde źródło nadal dopisuje nowe dni (v575; tylko odczyt plików strony)
+        if: github.event_name != 'push'
+        continue-on-error: true
+        timeout-minutes: 3
+        run: python3 narzedzia/rytm.py
       - name: Kontrola (tylko odczyt strony i API GitHuba)
         id: kontrola
         continue-on-error: true
@@ -51,6 +56,7 @@ jobs:
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add kontrola/ostatnia.md kontrola/ostatnia.json kontrola/zgodnosc.csv kontrola/historia.json   # v115: historia różnic i przebiegów
           if [ -f kontrola/ark-arkb.csv ]; then git add kontrola/ark-arkb.csv; fi   # v355: zapis dni pliku ARKB i przepływu ze strony (druga kontrola przepływów ETF bitcoina)
+          if [ -f kontrola/rytm.json ]; then git add kontrola/rytm.json; fi   # v575: wyuczony rytm danych
           if [ -f kontrola/stable-emitenci.csv ]; then git add kontrola/stable-emitenci.csv; fi   # v363: różnice emitenci stablecoinów ↔ drugie źródło (historia progu)
           if [ -f kontrola/etf-emitent.csv ]; then git add kontrola/etf-emitent.csv; fi   # v130: zapis przepływów IBIT i ETHA ze strony (porównanie z plikami emitenta)
           if git diff --cached --quiet; then echo "bez zmian"; else

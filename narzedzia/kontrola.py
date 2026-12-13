@@ -4562,6 +4562,24 @@ def wersje_uwagi(now=None, root='.'):
         return []
 
 
+RYTM_WIEK_DNI = 3   # v575: starsza pamięć rytmu = krok przepływu nie działa
+RYTM_CO = {'stoi': 'stoi', 'brak': 'zniknęło z pliku', 'cofka': 'cofnęło się'}
+
+
+def rytm_uwagi(now=None, root='.'):
+    """v575: źródła, które odpowiadają, ale nie dopisują danych (kontrola/rytm.json, zapisuje narzedzia/rytm.py) → najwyżej jedna uwaga."""
+    try:
+        with open(os.path.join(root, 'kontrola', 'rytm.json'), encoding='utf-8') as f:
+            j = json.load(f)
+        dni = ((now or NOW).date() - dt.date.fromisoformat(j['at'])).days
+        if dni > RYTM_WIEK_DNI:
+            return [f'rytm danych: ostatnie sprawdzenie {dni} dni temu — krok „Rytm danych” nie działa']
+        L = [f'{x["g"]} {RYTM_CO[x["co"]]} (ostatnia data {x["d"]}, {x["dni"]} dni temu' + (f', zwykle co {x["zwykle"]} dni)' if x.get('zwykle') else ')') for x in j['klopoty']]
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return []
+    return [f'źródła odpowiadają, ale nie przybywa danych ({len(L)}): ' + '; '.join(L[:8]) + ('; …' if len(L) > 8 else '')] if L else []
+
+
 NAPRAWA_AI_DNI = 7   # v572: tyle dni raport pokazuje wynik ostatniej próby
 NAPRAWA_AI_OPIS = {'opublikowana': 'AI naprawiło źródło — czekamy na potwierdzenie', 'działa': 'AI naprawiło źródło', 'cofnięta': 'naprawa AI nie pomogła i została cofnięta',
                    'nie cofnięta': 'naprawa AI nie pomogła, a jej cofnięcie się nie udało', 'odrzucona': 'propozycja AI odrzucona przez testy',
@@ -16491,6 +16509,7 @@ def kontrola():
     R['uwagi'].extend(raport_ai_uwagi())   # v570
     R['uwagi'].extend(wersje_uwagi() + wersje_czeka_uwagi())   # v571, v574
     R['uwagi'].extend(naprawa_ai_uwagi())   # v572
+    R['uwagi'].extend(rytm_uwagi())   # v575
     # 3c''''. v162: dzienniki sygnałów TRENDÓW — ostatni dzień z wynikiem (treść pliku, nie jego wiek); osobne wiersze tabeli, najwyżej ⚠️
     for plik, _lab, _kat, _prog in DZ_SPEC:
         dz = dziennik_swiezosc(files.get(plik), plik)
