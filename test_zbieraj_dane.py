@@ -87879,3 +87879,49 @@ class KalendarzCensus568(unittest.TestCase):
         self.assertEqual([e['t'][:10] for e in zd.kal_fed_plan(ev('2027-01'), od, do)], ['2027-03-17'], 'plik terminarza ma pierwszeństwo')
         self.assertEqual(zd.kal_fed_plan(ev('2027-11'), od, do), [])
         self.assertTrue(all(datetime.date.fromisoformat(d).weekday() == 2 for d in zd.KAL_FED_PLAN), 'decyzje w środy')
+
+
+class ZapisPliku569(unittest.TestCase):
+    """v569: plik danych zawsze czytelny dla przeglądarki — bez NaN, bez uciętej treści."""
+
+    def setUp(self):
+        import tempfile
+        self.d = tempfile.mkdtemp(prefix='v569-'); self.c = tempfile.mkdtemp(prefix='v569c-')
+        self.ps = [mock.patch.object(zd, 'OUT', self.d), mock.patch.dict(os.environ, {'CACHE_DIR': self.c}), mock.patch.object(zd, 'SAVED', {}),
+                   mock.patch.object(zd, 'META', {'at': zd.NOW, 'ok': {}, 'errors': [], 'notes': []}), mock.patch('sys.stdout', io.StringIO())]
+        [p.start() for p in self.ps]
+
+    def tearDown(self):
+        [p.stop() for p in reversed(self.ps)]
+        shutil_569 = __import__('shutil'); shutil_569.rmtree(self.d); shutil_569.rmtree(self.c)
+
+    def plik(self, n):
+        def zle(x):
+            raise AssertionError('stała spoza JSON: ' + x)
+        with open(os.path.join(self.d, n + '.json'), encoding='utf-8') as f:
+            return json.load(f, parse_constant=zle)
+
+    def test_dobry_plik_bez_zmian(self):
+        o = {'at': 'x', 'ł': [1, 2.5, None], 'n': 'Infinity'}
+        zd.save('p', o)
+        with open(os.path.join(self.d, 'p.json'), encoding='utf-8') as f:
+            self.assertEqual(f.read(), json.dumps(o, ensure_ascii=False, separators=(',', ':')))
+        self.assertIs(zd.SAVED['p'], o); self.assertEqual(zd.META['errors'], []); self.assertEqual(os.listdir(self.d), ['p.json'])
+
+    def test_nan_zostawia_poprzedni_plik(self):
+        with open(os.path.join(self.c, 'p.json'), 'w', encoding='utf-8') as f:
+            json.dump({'at': 'stary', 'v': 1}, f)
+        zd.save('p', {'at': 'nowy', 'v': float('nan')})
+        self.assertEqual(self.plik('p'), {'at': 'stary', 'v': 1}); self.assertEqual(zd.SAVED['p']['at'], 'stary')
+        self.assertEqual(len(zd.META['errors']), 1); self.assertIn('p.json', zd.META['errors'][0])
+
+    def test_nan_bez_poprzedniego_to_puste_pole(self):
+        zd.save('p', {'at': 'nowy', 'd': [['2026-12-11', float('inf')], (1, float('nan'))], 't': True})
+        self.assertEqual(self.plik('p'), {'at': 'nowy', 'd': [['2026-12-11', None], [1, None]], 't': True})
+
+    def test_przerwany_zapis_nie_ucina_pliku(self):
+        zd.save('p', {'v': 1})
+        with mock.patch.object(zd.os, 'replace', side_effect=OSError('brak miejsca')):
+            with self.assertRaises(OSError):
+                zd.save('p', {'v': 2})
+        self.assertEqual(self.plik('p'), {'v': 1})

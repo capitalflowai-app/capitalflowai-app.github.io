@@ -12454,7 +12454,7 @@ test('v166: „Jakość danych mapy” — data danych wybranego okresu jak kafe
   assert.ok(s.includes("const KQ=(typeof GKPI!=='undefined'&&Array.isArray(GKPI))?GKPI.find(k=>k.k==='g.k.eq'):null,fr=KQ?String(KQ.fresh||''):(gst.period==='1D'?'':GLIVE.asof);"));
   assert.ok(s.includes("fr?escH(frT)+gAgeNote(fr,nyse):'<span class=\"na\">—</span>'") && s.includes("const sum=(fr?escH(frT)+gAgeNote(fr,nyse)+' · ':'')") && !/GLIVE\.asof\?escH/.test(s));   /* v314 (audyt G6): frT — chwila notowania DZIŚ jako data i godzina czytelnika */
   assert.ok(html.includes("fresh:per==='1D'?(GLIVE.dayAt||''):(F.td?(win&&EQ.n?win[1]:''):GLIVE.asof),nyse:per==='1D'?'quote':!!win}"), 'kafel „Rynki akcji”: data według źródła okresu');
-  assert.ok(html.indexOf('function gRenderAll(){gRenderKpi();gRenderDetail();gRenderQ();') > 0, 'gRenderQ po kafelkach (GKPI gotowe)');
+  assert.ok(html.indexOf('function gRenderAll(){osobno([gRenderKpi,gRenderDetail,gRenderQ,') > 0, 'gRenderQ po kafelkach (GKPI gotowe)');
   const c0 = html.indexOf('function renderCmc(){'), c1 = html.indexOf('\n}', c0), C = html.slice(c0, c1);
   assert.ok(C.indexOf("t('a293c.cmc.diff')") > C.indexOf("t('inst.asof')") && C.indexOf("t('a293c.cmc.diff')") < C.indexOf("t('eng.notsays')"));   /* v293c (CR-02): nota w 10 językach */
 });
@@ -40100,4 +40100,33 @@ test('v564: kwartał = 3, rok = 12 ostatnich miesięcy; tylko papiery wartościo
   assert.deepEqual(v560Load({ tic: { months: M.slice(0, 5), regions: {} } }).gFlEdges('1R', 0), []);
   assert.ok(/'1Q':9000,'1R':6500/.test(html), 'dłuższy okres — wolniejsze kroki');
   const L = html.split('\n').find(l => /^const EXTRA\d+=\{"pl":\{"fl\.m\.play"/.test(l)), D = JSON.parse(L.slice(L.indexOf('=') + 1, -1)); assert.deepEqual(Object.keys(D.pl), Object.keys(D.en));
+});
+
+/* ===================== v569: odporność na uszkodzoną część danych ===================== */
+test('v569: wyjątek w liczeniu mapy zostawia poprzedni pełny stan; panele rysują się niezależnie; błąd zostaje w konsoli', () => {
+  const E = [], con = { error: e => E.push(String(e.message)) };
+  const c = (a, b) => { const i = html.indexOf(a), j = html.indexOf(b, i); assert.ok(i > 0 && j > i, a); return html.slice(i, j); };
+  const g = new Function('console', 'let GDATA={stan:1},GEDGE=[1],GCEDGE=[2],GKPI=[3],zly=true;function gBuild1(){GDATA={};GEDGE=[];if(zly)throw new Error("wiersz");GDATA.nowy=1;}\n' +
+    c('function gBuild(){', 'function gBuild1(){') + '\nreturn {gBuild,dobry:()=>{zly=false;},get:()=>[GDATA,GEDGE,GCEDGE,GKPI]};')(con);
+  g.gBuild(); assert.deepEqual(g.get(), [{ stan: 1 }, [1], [2], [3]]); assert.deepEqual(E, ['wiersz']);
+  g.dobry(); g.gBuild(); assert.deepEqual(g.get()[0], { nowy: 1 });
+  const os = new Function('console', c('function osobno(L){', '\nfunction gRenderAll(){') + '\nreturn osobno;')(con), R = [];
+  os([() => R.push(1), () => { throw new Error('panel'); }, () => R.push(3)]); assert.deepEqual(R, [1, 3]); assert.deepEqual(E, ['wiersz', 'panel']);
+  assert.ok(html.includes('function renderAll(){osobno([renderKPI,renderRail,'), 'panele CRYPTO osobno');
+});
+test('v569: pusty wiersz w cenach funduszy i przepływach ETF jest pomijany; „Dziś” bez okna zmiany nie składa zdania', () => {
+  const c = (a, b) => { const i = html.indexOf(a), j = html.indexOf(b, i); assert.ok(i > 0 && j > i, a); return html.slice(i, j); };
+  const GL = { ceny: { q: { SPY: { d: [['2026-12-10', 1], null, ['2026-12-11', 2]] } } } }, cal = new Function('GLIVE', c('function gCenyCal(){', '\nfunction gCenyWin(') + '\nreturn gCenyCal;')(GL);
+  assert.deepEqual(cal(), ['2026-12-10', '2026-12-11']);
+  GL.ceny.q = { A: { d: [null, ['2026-12-11', 2]] } }; assert.deepEqual(cal(), ['2026-12-11']);
+  const bars = new Function(c('function etfBars(day){', '\nconst CGST=') + '\nreturn etfBars;')();
+  assert.equal((bars([null, [1, 5], [2, -3]]).match(/<rect /g) || []).length, 2); assert.equal(bars([null]), '');
+  const i = html.indexOf("if((s.k==='ho'||s.k==='mv')&&s.h==null)return t('dz.why.nd');"); assert.ok(i > 0 && i < html.indexOf("if(s.k==='ho'&&typeof s.p==='number'"), 'straż przed zdaniem');
+});
+test('v569: cofanie o miesiące 29–31 dnia trafia w dobry miesiąc (dawniej 31 maja minus 3 miesiące = marzec)', () => {
+  const mk = ms => class extends Date { constructor(...a) { super(...(a.length ? a : [ms])); } static UTC(...a) { return Date.UTC(...a); } };
+  const i = html.indexOf('const back=n=>{const d=new Date(),k='), L = html.slice(i, html.indexOf('\n', i)), j = html.indexOf('function gStart(){'), G = html.slice(j, html.indexOf('\n', j)); assert.ok(i > 0 && j > 0);
+  const f = (d, n) => new Function('Date', L + '\nreturn back;')(mk(Date.parse(d + 'T12:00:00Z')))(n);
+  assert.equal(f('2027-05-31', 3), '2027-02-28'); assert.equal(f('2028-03-31', 1), '2028-02-29'); assert.equal(f('2027-12-13', 13), '2026-11-13'); assert.equal(f('2027-01-31', 1), '2026-12-31');
+  const s = d => new Function('Date', G + '\nreturn gStart();')(mk(Date.parse(d + 'T12:00:00Z'))); assert.equal(s('2027-05-31'), '2026-02'); assert.equal(s('2026-12-13'), '2025-09');
 });

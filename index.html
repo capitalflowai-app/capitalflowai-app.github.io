@@ -6001,7 +6001,7 @@ function gDayLive(cb){
 /* ---------- ceny.json (Twelve Data przez automat na serwerze): zamknięcia dzienne 14 ETF-ów zastępczych → 1T (5 sesji) i 1M (21 sesji) ---------- */
 const GCENY_N={'1T':5,'1M':21,'1Q':63,'1R':252};   /* v64: kwartał i rok także z cen ETF-ów, gdy plik ma dość historii */
 function gCenyCal(){const C=GLIVE.ceny;if(!C||!C.q)return null;const P=C.q.SPY&&Array.isArray(C.q.SPY.d)?C.q.SPY.d:null;   /* v69: wspólny kalendarz sesji (daty SPY) */
-  if(P)return P.map(r=>r[0]);const cnt={},V=Object.values(C.q);V.forEach(v=>(v&&Array.isArray(v.d)?v.d:[]).forEach(r=>{cnt[r[0]]=(cnt[r[0]]||0)+1;}));
+  if(P)return P.filter(Array.isArray).map(r=>r[0]);const cnt={},V=Object.values(C.q);V.forEach(v=>(v&&Array.isArray(v.d)?v.d:[]).forEach(r=>{if(Array.isArray(r))cnt[r[0]]=(cnt[r[0]]||0)+1;}));
   return Object.keys(cnt).filter(k=>cnt[k]*2>=V.length).sort();}
 function gCenyWin(per){const n=GCENY_N[per],cal=gCenyCal();return (n&&cal&&cal.length>n)?[cal[cal.length-1-n],cal[cal.length-1]]:null;}
 function gCenyDeep(per){const C=GLIVE.ceny,n=GCENY_N[per];if(!C||!C.q||!n)return false;   /* ≥ 80% symboli z ceną na początku i końcu okna — inaczej OECD */
@@ -7125,7 +7125,7 @@ function tdStatusPair(){
 function gPeriodButtons(){
   $$('#g-period button').forEach(b=>{if(b.dataset.v)b.setAttribute('aria-pressed',b.dataset.v===gst.period?'true':'false');});
 }
-function gStart(){const d=new Date();d.setMonth(d.getMonth()-15);return d.toISOString().slice(0,7);}
+function gStart(){const d=new Date();d.setUTCDate(1);d.setUTCMonth(d.getUTCMonth()-15);return d.toISOString().slice(0,7);}   /* v569: od 1. dnia — 31 maja cofnięcie o 15 miesięcy dawało marzec zamiast lutego */
 const fetchTO=ms=>(typeof AbortSignal!=='undefined'&&AbortSignal.timeout)?AbortSignal.timeout(ms):undefined;   /* v49: zapytanie nie wisi w nieskończoność */
 function gJSON(u){return fetch(u,{cache:'no-store',signal:fetchTO(30000)}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json();});}
 /* parser OECD: obserwacje płaskie, klucz = indeksy wymiarów */
@@ -7213,7 +7213,7 @@ function gLoad(cb){
   const keepSrc={};['cmc','kr','fng'].forEach(k=>{if(GLIVE.src&&GLIVE.src[k])keepSrc[k]=GLIVE.src[k];});   /* v49: te źródła ładuje osobny zegar */
   GLIVE.st='load';GLIVE.src=keepSrc;gStatus();   /* pełne odświeżenie: lista źródeł liczona od nowa */
   const today=new Date().toISOString().slice(0,10);
-  const back=n=>{const d=new Date();d.setMonth(d.getMonth()-n);return d.toISOString().slice(0,10);};
+  const back=n=>{const d=new Date(),k=d.getUTCDate();d.setUTCDate(1);d.setUTCMonth(d.getUTCMonth()-n);d.setUTCDate(Math.min(k,new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,0)).getUTCDate()));return d.toISOString().slice(0,10);};
   gDay();
   /* v299 (szybkość): pierwszy widok (kafelki, mapa) czeka tylko na pliki kafelków — oecd, rynki, ceny, kursy, krypto.json (podaż
      stablecoinów, obietnica krLoad: KR.p) i cmc.json (kapitalizacja krypto, CMC.p); reszta (P2: karty pod mapą, szczegóły regionu,
@@ -7430,7 +7430,13 @@ function gStabDelta(per){
   const a=val(S[n]),b=val(S[Math.max(0,n-back)]);
   return (a&&b)?[(a-b)/1e9,(a/b-1)*100,a/1e9]:null;
 }
+/* v569: wyjątek w trakcie liczenia (np. uszkodzony wiersz w jednym pliku) zostawia poprzedni pełny stan mapy zamiast połowy obiektu; dawniej przerywał też
+   gLoad przed gAuto — minutowe odświeżanie nie ruszało do przeładowania strony. Błąd zostaje w konsoli (czyta ją kontrola zakładek). */
 function gBuild(){
+  const p=[GDATA,GEDGE,GCEDGE,GKPI];
+  try{gBuild1();}catch(e){GDATA=p[0];GEDGE=p[1];GCEDGE=p[2];GKPI=p[3];if(typeof console!=='undefined')console.error(e);}
+}
+function gBuild1(){
   GDATA={};if(typeof GVER==='number')GVER++;   /* v336 (GL-03): nowe dane = nowy klucz układu (gKey) — promienie kół liczone od nowa (typeof: wycinki testów bez GVER) */
   GLIVE.est=gEstAll();   /* v293 (audyt G1): szacunek wartości regionów — jeden dla wszystkich okresów, z tych samych cen co zmiany */
   const live=!!GLIVE.oecd;
@@ -9226,7 +9232,9 @@ function gUpdTxt(){
   return GLIVE.tms?new Date(GLIVE.tms).toLocaleString(LOCALE[LANG],{dateStyle:'short',timeStyle:'short'})+' · '+t('upd.br'):'—';
 }
 function gUpdAt(){const u=document.querySelector('[data-i18n="upd.v"]');if(u)u.textContent=gUpdTxt();}   /* po wczytaniu pliku stanu i po zmianie języka — także na zakładce CRYPTO */
-function gRenderAll(){gRenderKpi();gRenderDetail();gRenderQ();gRenderProb();gStatus();gRenderRefresh();gDirty();if(typeof renderEtf==='function'&&ETF.data)renderEtf();if(typeof gFlPanel==='function')gFlPanel();}
+/* v569: każdy panel osobno — błąd jednego nie zatrzymuje następnych */
+function osobno(L){L.forEach(f=>{try{f();}catch(e){if(typeof console!=='undefined')console.error(e);}});}
+function gRenderAll(){osobno([gRenderKpi,gRenderDetail,gRenderQ,gRenderProb,gStatus,gRenderRefresh,gDirty,()=>{if(typeof renderEtf==='function'&&ETF.data)renderEtf();},()=>{if(typeof gFlPanel==='function')gFlPanel();}]);}
 /* ---------- interakcja ---------- */
 const GZMIN=1,GZMAX=6;
 function gZoom(f,cx,cy){
@@ -10432,6 +10440,7 @@ function etfLoad(cb){
   const done=()=>{renderWhy();cb&&cb();};   /* v312: panel „Jakość danych” (fundusze ETF ✓ / —) po każdej zmianie stanu ETF — dotąd tylko w renderAll, więc plik przychodzący po ostatnim rysowaniu zostawiał stare „—” (wyścig); tak samo pliki rynku krypto i kontraktów (cmcLoad, krLoad) */
   srvJSON('etf').then(srv=>{
     if(srv&&srv.assets&&srv.assets.btc&&srv.assets.btc.day&&srv.assets.btc.day.length){
+      Object.values(srv.assets||{}).forEach(a=>{if(a&&typeof a==='object')['day','funds'].forEach(k=>{if(Array.isArray(a[k]))a[k]=a[k].filter(x=>x&&typeof x==='object');});});   /* v569: pusty wiersz nie wywraca panelu */
       ETF.data=srv;ETF.live=true;ETF.st='srv';ETF.err='';ETF.mcap=srv.mcap||ETF.mcap;if(typeof ldUdane==='function')ldUdane('etf');
       /* data i godzina zapisu pliku na serwerze (nie sama godzina) oraz wiek pliku */
       ETF.atMs=srv.at?Date.parse(srv.at):null;
@@ -10581,7 +10590,7 @@ if(typeof document!=='undefined'&&document&&document.addEventListener)document.a
 });
 /* v424: koniec */
 function etfBars(day){
-  const d=day.slice(-30);if(!d.length)return '';
+  const d=day.filter(Array.isArray).slice(-30);if(!d.length)return '';
   const num=v=>typeof v==='number'&&isFinite(v);   /* v96: dzień bez danych = brak słupka (nie zero); zero nie zielone — v321 (decyzja właściciela 10.10): żółte (dawniej szare) */
   const mx=Math.max(...d.map(x=>num(x[1])?Math.abs(x[1]):0),1),W=120,H=28,bw=W/d.length;
   return `<svg class="etfbars" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">
@@ -11420,7 +11429,7 @@ function setView(){
   $$('.cam-tools').forEach(x=>x.style.opacity=list?.4:1);$('#dd-size').style.opacity=list?.4:1;
   if(list)renderList();else{resize();retarget(false);}dirty=true;
 }
-function renderAll(){renderKPI();renderRail();renderSectors();renderGauge();renderWhy();renderList();renderChips();renderLegend();renderDetails();}
+function renderAll(){osobno([renderKPI,renderRail,renderSectors,renderGauge,renderWhy,renderList,renderChips,renderLegend,renderDetails]);}
 seg('seg-period','period',()=>{refreshEdges();renderAll();retarget(false);dirty=true;renderPage();});
 
 function afterLive(){
@@ -23490,6 +23499,7 @@ function dzWhy(a,s){
     if(s.k==='fg'&&dzHas('dz.why.fg.'+s.z))return t('dz.why.fg.'+s.z);
     if(s.k==='cy'&&dzHas('dz.why.cy.'+s.f))return t('dz.why.cy.'+s.f);
     if(s.k==='fu'&&dzHas('dz.why.fu.'+s.u))return t('dz.why.fu.'+s.u);
+    if((s.k==='ho'||s.k==='mv')&&s.h==null)return t('dz.why.nd');   /* v569: bez okna zmiany nie ma zdania */
     if(s.k==='ho'&&typeof s.p==='number'&&dzHas('dz.why.ho')){const per=dzPer(s.h,a);return t('dz.why.ho',{Per:dzCap(per),per,p:dzP(s.p)});}
     if(s.k!=='mv'||typeof s.p!=='number'||typeof s.x!=='number')return t('dz.why.nd');
     const per=dzPer(s.h,a),p=dzP(s.p),x=dzNum(s.x,1);

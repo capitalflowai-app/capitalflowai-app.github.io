@@ -559,10 +559,35 @@ def _zapas_wiek_ok(kiedy, max_dni):
     return tk is not None and tn is not None and 0 <= (tn - tk).total_seconds() <= max_dni * 86400
 
 
+def _bez_nan(x):
+    """Kopia obiektu, w której liczby nieskończone i NaN to None (v569)."""
+    if isinstance(x, float):
+        return x if math.isfinite(x) else None
+    if isinstance(x, dict):
+        return {k: _bez_nan(v) for k, v in x.items()}
+    return [_bez_nan(v) for v in x] if isinstance(x, (list, tuple)) else x
+
+
+def _json_plik(obj):
+    return json.dumps(obj, ensure_ascii=False, separators=(',', ':'), allow_nan=False)
+
+
 def save(name, obj):
+    """Zapis pliku danych. v569: (1) NaN albo nieskończoność nigdy nie trafia do pliku — przeglądarka odrzuca wtedy CAŁY plik; zostaje poprzednia wersja
+    z pamięci, a bez niej ta sama treść z pustym polem, zawsze z wpisem w błędach; (2) plik powstaje obok i jest podmieniany na końcu — przerwany przebieg
+    nie zostawia uciętego pliku."""
     os.makedirs(OUT, exist_ok=True)
-    with open(f'{OUT}/{name}.json', 'w', encoding='utf-8') as f:
-        json.dump(obj, f, ensure_ascii=False, separators=(',', ':'))
+    try:
+        txt = _json_plik(obj)
+    except ValueError:
+        META['errors'].append(f'plik {name}.json: liczba nieskończona albo NaN — nie zapisano jej')
+        old = _prev_cache(name) if name != 'meta' else None
+        obj = _bez_nan(old if isinstance(old, dict) else obj)
+        txt = _json_plik(obj)
+    p = f'{OUT}/{name}.json'
+    with open(p + '.tmp', 'w', encoding='utf-8') as f:
+        f.write(txt)
+    os.replace(p + '.tmp', p)
     SAVED[name] = obj
     if _RUN_T0[0] is not None:   # v185: chwila zapisu (sekundy od startu przebiegu) — czas części przebiegu do meta.json i kontroli
         _CZAS.append((name, time.monotonic() - _RUN_T0[0]))
