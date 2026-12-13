@@ -34824,10 +34824,10 @@ def main():
     # najwyżej NIEPELNY_MIN min); awaria budowniczego = poprzedni plik. META ok: inflacja, koniunktura (te same dwa źródła co dotąd — liczba źródeł bez zmian). Stopa realna jest liczona na stronie.
     prev_if = previous('inflacja')
     if prev_if and fresh(prev_if, INFL_EVERY):
-        save('inflacja', prev_if); META['ok']['inflacja'] = 'cached'
+        save('inflacja', infl_zapis(prev_if)); META['ok']['inflacja'] = 'cached'
     else:
         try:
-            if_ = build_inflacja(prev_if); save('inflacja', if_); META['ok']['inflacja'] = True
+            if_ = infl_zapis(build_inflacja(prev_if)); save('inflacja', if_); META['ok']['inflacja'] = True
         except Exception as e:  # noqa
             META['errors'].append(mask(f'{INFL_PX}: {e}')[:200]); META['ok']['inflacja'] = False
             if prev_if:
@@ -38776,6 +38776,63 @@ def infl_parse(raw):
     return out
 
 
+# v566: baza zbiorcza dopisuje miesiąc inflacji po kilku tygodniach (13.12.2026: USA wrzesień, choć listopad ogłoszono 10.12), dlatego nowsze miesiące USA i Polski pochodzą z naszych plików
+# (usa-makro.json, polska-2.json), a strefy euro z urzędu statystycznego Unii (z szacunkiem z końca miesiąca). Zasada jak przy stopach: nowsze miesiące wchodzą tylko, gdy w ostatnim wspólnym miesiącu obie
+# liczby są zgodne do INFL_ZGODA pkt proc. (urzędy podają jedno miejsce po przecinku); inaczej zostaje baza.
+INFL_ZGODA = 0.16
+INFL_EA_URL = 'https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/prc_hicp_minr?format=JSON&lang=EN&geo=EA&unit=RCH_A&coicop18=TOTAL&lastTimePeriod=14'
+
+
+def infl_ea_parse(j):
+    """Inflacja strefy euro r/r (jeden obszar, jedna miara) → [[miesiąc, %], …]; inny układ = wyjątek."""
+    if [n for n, i in zip(j['id'], j['size']) if i != 1 and n != 'time'] or list(j['dimension']['geo']['category']['index']) != ['EA']:
+        raise ValueError('inflacja strefy euro: inny układ odpowiedzi')
+    return sorted([m, float(j['value'][str(i)])] for m, i in j['dimension']['time']['category']['index'].items() if _isnum(j['value'].get(str(i))))
+
+
+def infl_z_plikow(usa, pl):
+    """Serie inflacji r/r z naszych plików: USA (usa-makro.json, s.cpi.yoy) i Polska (polska-2.json, sdds.urz) → {kraj: [[miesiąc, %], …]}; zły układ = brak kraju."""
+    out = {}
+    s = _dict(_dict(_dict(usa).get('s')).get('cpi')).get('yoy')
+    if isinstance(s, list):
+        out['US'] = s
+    u = _dict(_dict(_dict(pl).get('sdds')).get('urz'))
+    if _mi(u.get('od')) is not None and isinstance(u.get('v'), list):
+        out['PL'] = [[_q_ym_add(u['od'], i), v] for i, v in enumerate(u['v'])]
+    return out
+
+
+def infl_dopisz(plik, serie):
+    """Plik inflacji z dopisanymi nowszymi miesiącami krajów z serie (nowy słownik; wejście bez zmian)."""
+    c, teraz = dict(_dict(plik.get('c'))), _mi(NOW[:7])
+    for a, s in serie.items():
+        o = c.get(a)
+        if not isinstance(o, dict) or _mi(o.get('m')) is None or not isinstance(o.get('s'), list):
+            continue
+        S = {r[0]: round(float(r[1]), 3) for r in s if isinstance(r, list) and len(r) == 2 and _mi(r[0]) is not None and _mi(r[0]) <= teraz and _isnum(r[1]) and INFL_MIN <= r[1] <= INFL_MAX}
+        nowe = [[m, S[m]] for m in sorted(S) if m > o['m']]
+        wsp = [r for r in o['s'] if r[0] in S]
+        if not nowe or not wsp:
+            continue
+        if abs(wsp[-1][1] - S[wsp[-1][0]]) > INFL_ZGODA:
+            META['notes'].append(f'{INFL_PX}: {a} — nowsze miesiące niezgodne z bazą w {wsp[-1][0]}, zostaje baza')
+            continue
+        r = (o['s'] + nowe)[-INFL_DL:]
+        c[a] = {**o, 'm': r[-1][0], 'v': r[-1][1], 's': r}
+    if c == plik.get('c'):
+        return plik
+    return {**plik, 'c': c, 'asof': max((o['m'] for o in c.values()), key=_mi)}
+
+
+def infl_zapis(plik):
+    """Plik do zapisu: miesiące USA i Polski z naszych plików (bez dodatkowych zapytań, w każdym przebiegu); błąd = plik bez zmian."""
+    try:
+        return infl_dopisz(plik, infl_z_plikow(previous('usa-makro'), previous('polska-2')))
+    except Exception as e:  # noqa
+        META['notes'].append(mask(f'{INFL_PX}: dopisanie nowszych miesięcy: {e}')[:200])
+        return plik
+
+
 def build_inflacja(prev=None):
     """Plik data/inflacja.json (v366): jedno zapytanie BIS; miesiąc danych kraju nie cofa się; kraj bez wiersza zostaje z poprzedniego pliku (do INFL_ZAPAS_MIES miesięcy za najnowszym)."""
     prev = prev if isinstance(prev, dict) else {}
@@ -38796,7 +38853,12 @@ def build_inflacja(prev=None):
         if a not in c and isinstance(p, dict) and _mi(p.get('m')) is not None and nowy - _mi(p['m']) <= INFL_ZAPAS_MIES:
             c[a] = p
     asof = max((o['m'] for o in c.values()), key=_mi)
-    return {'v': 1, 'at': NOW, 'unit': '% r/r', 'asof': asof, 'n': len(c), 'ok': {'cpi': True}, 'c': c}
+    o = {'v': 1, 'at': NOW, 'unit': '% r/r', 'asof': asof, 'n': len(c), 'ok': {'cpi': True}, 'c': c}
+    try:   # v566: strefa euro — miesiąc z urzędu; awaria nie psuje pliku
+        return infl_dopisz(o, {'XM': infl_ea_parse(json.loads(get_bytes(INFL_EA_URL, timeout=40).decode('utf-8-sig')))})
+    except Exception as e:  # noqa
+        META['notes'].append(mask(f'{INFL_PX}: strefa euro z urzędu: {e}')[:200])
+        return o
 
 
 def kon_parse(j, miara):

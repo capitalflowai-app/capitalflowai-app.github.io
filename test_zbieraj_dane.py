@@ -42137,8 +42137,9 @@ class ZbozaEsmisV332(unittest.TestCase):
         bez_daty, _ = self.build(now=T(2027, 1, 13, 12, 0), lista=self.lista({'2027-01': ('2027-01-08', 797100, 'wasde0127')}),
                                  xml={'2027-01': self.xml(679, 'January 2027', miesiace=[('Dec', 'poprz'), ('Jan', 'cur')])})
         self.assertEqual(bez_daty['zboza']['poprz'], {'nr': 678, 'wyd': '2026-12-10', 'mies': '2026-12'}, 'dzień poprzedniego raportu: z kalendarza, gdy nie ma go na liście')
-        bez_kal, _ = self.build(now=T(2027, 5, 13, 12, 0), lista=self.lista({'2027-05': ('2027-05-12', 799100, 'wasde0527')}),
-                                xml={'2027-05': self.xml(683, 'May 2027', miesiace=[('Apr', 'poprz'), ('May', 'cur')])})
+        with mock.patch.object(zd, 'SR_WASDE_KAL', tuple(d for d in zd.SR_WASDE_KAL if d < '2027')):   # v566: kalendarz ma już 2027 rok — sprawdzamy zachowanie poza końcem listy
+            bez_kal, _ = self.build(now=T(2027, 5, 13, 12, 0), lista=self.lista({'2027-05': ('2027-05-12', 799100, 'wasde0527')}),
+                                    xml={'2027-05': self.xml(683, 'May 2027', miesiace=[('Apr', 'poprz'), ('May', 'cur')])})
         self.assertEqual(bez_kal['zboza']['poprz'], {'nr': 682, 'wyd': None, 'mies': '2027-04'}, 'spoza kalendarza i bez listy — dnia brak, nie zgadujemy')
         # zgodność prognozy z pliku z zapisaną przy poprzednim raporcie
         L09 = {k: v for k, v in self.LISTA_DOM.items() if k <= '2026-09'}
@@ -51531,7 +51532,7 @@ class StopyRealneV366(unittest.TestCase):
             urle.append(url); return self.cpi_csv()
         with mock.patch.object(zd, 'get_bytes', side_effect=gb):
             p = zd.build_inflacja(None)
-        self.assertEqual(urle, ['https://stats.bis.org/api/v2/data/dataflow/BIS/WS_LONG_CPI/1.0/M..771?lastNObservations=14&format=csv'], 'jedno zapytanie, publiczne, bez klucza')
+        self.assertEqual(urle, ['https://stats.bis.org/api/v2/data/dataflow/BIS/WS_LONG_CPI/1.0/M..771?lastNObservations=14&format=csv', zd.INFL_EA_URL], 'dwa zapytania (v566: strefa euro z urzędu), publiczne, bez klucza')
         self.assertEqual((p['v'], p['at'], p['unit'], p['n'], p['ok']), (1, self.NOW, '% r/r', 63, {'cpi': True})); self.assertEqual(len(p['c']), 63)
         self.assertEqual(p['asof'], '2026-08')
         for a, (m, v) in self.CPI.items():
@@ -51636,7 +51637,7 @@ class StopyRealneV366(unittest.TestCase):
         a = src.index("    prev_if = previous('inflacja')"); b = src.index('    # v101: kursy EBC i rentowności 10L')
         self.assertLess(src.index("    prev_st = previous('stopy')"), a); self.assertLess(a, b); self.assertLess(a, src.index("    save('meta', META)"))
         blk = src[a:b]
-        for s in ("fresh(prev_if, INFL_EVERY)", "if_ = build_inflacja(prev_if); save('inflacja', if_); META['ok']['inflacja'] = True", "META['ok']['inflacja'] = 'cached'",
+        for s in ("fresh(prev_if, INFL_EVERY)", "if_ = infl_zapis(build_inflacja(prev_if)); save('inflacja', if_); META['ok']['inflacja'] = True", "META['ok']['inflacja'] = 'cached'",
                   "fresh_pelny(prev_kn, KON_EVERY)", "kn_ = build_koniunktura(prev_kn); save('koniunktura', kn_); META['ok']['koniunktura'] = all(kn_['ok'].values())"):
             self.assertIn(s, blk, s)
         self.assertIn("save('inflacja', prev_if)", blk, 'awaria budowniczego = poprzedni plik'); self.assertIn("save('koniunktura', prev_kn)", blk)
@@ -87792,3 +87793,37 @@ class StopyWprost565(unittest.TestCase):
         with mock.patch.object(zd, 'get_bytes', gb):
             o, b = zd.stopy_wprost_pobierz(k, self.T)
         self.assertEqual(o, {'US': [['2026-12-10', 4.125]], 'CA': [['2026-12-10', 2.75]]}); self.assertEqual(len(b), 7)
+
+
+class InflacjaSwieza566(unittest.TestCase):
+    """v566: nowsze miesiące inflacji USA, strefy euro i Polski — tylko zgodne z bazą."""
+    def setUp(self):
+        zd.META['errors'].clear(); zd.META['notes'].clear(); p = mock.patch.object(zd, 'NOW', '2026-12-13T12:00:00+00:00'); p.start(); self.addCleanup(p.stop)
+
+    def plik(self):
+        k = lambda *s: {'m': s[-1][0], 'v': s[-1][1], 's': [list(x) for x in s]}
+        return {'v': 1, 'at': 'x', 'asof': '2026-10', 'c': {'US': k(('2026-08', 3.397), ('2026-09', 3.738)), 'PL': k(('2026-09', 3.969), ('2026-10', 3.441)), 'XM': k(('2026-10', 4.028),), 'JP': k(('2026-09', 2.1),)}}
+
+    def test_nowsze_miesiace(self):
+        p = self.plik(); o = zd.infl_dopisz(p, {'US': [['2026-09', 3.7], ['2026-11', 3.7]], 'XM': [['2026-10', 4.0], ['2026-11', 3.7]], 'PL': [['2026-09', 4.1], ['2026-10', 3.5]]})
+        self.assertEqual((o['c']['US']['m'], o['c']['US']['v'], o['c']['US']['s']), ('2026-11', 3.7, [['2026-08', 3.397], ['2026-09', 3.738], ['2026-11', 3.7]]))
+        self.assertEqual((o['c']['XM']['m'], o['asof']), ('2026-11', '2026-11')); self.assertEqual(o['c']['PL'], p['c']['PL']); self.assertEqual(p, self.plik(), 'wejście bez zmian')
+
+    def test_niezgodne_przyszle_i_zepsute_bez_zmian(self):
+        for s in ({'US': [['2026-09', 4.5], ['2026-11', 3.7]]}, {'US': [['2026-09', 3.7], ['2027-01', 3.7]]}, {'US': [['2026-11', 3.7]]}, {'US': [None, ['x', 1], ['2026-09', 3.7], ['2026-11', None]]}, {'XX': [['2026-11', 1.0]]}, {}):
+            p = self.plik(); self.assertIs(zd.infl_dopisz(p, s), p, s)
+        self.assertEqual(sum('niezgodne z bazą w 2026-09' in n for n in zd.META['notes']), 1)
+
+    def test_serie_z_naszych_plikow(self):
+        o = zd.infl_z_plikow({'s': {'cpi': {'yoy': [['2026-11', 3.7]]}}}, {'sdds': {'urz': {'od': '2026-09', 'v': [4.1, 3.5, 3.2]}}})
+        self.assertEqual(o, {'US': [['2026-11', 3.7]], 'PL': [['2026-09', 4.1], ['2026-10', 3.5], ['2026-11', 3.2]]})
+        for zle in (None, 'x', {}, {'s': []}, {'sdds': {'urz': {'od': 'x', 'v': []}}}):
+            self.assertEqual(zd.infl_z_plikow(zle, zle), {})
+        with mock.patch.object(zd, 'previous', side_effect=RuntimeError('x')):
+            p = self.plik(); self.assertIs(zd.infl_zapis(p), p)
+
+    def test_odpowiedz_urzedu_unii(self):
+        j = {'id': ['freq', 'unit', 'coicop18', 'geo', 'time'], 'size': [1, 1, 1, 1, 3], 'value': {'0': 3.8, '1': 4.0, '2': 3.7}, 'dimension': {'geo': {'category': {'index': {'EA': 0}}}, 'time': {'category': {'index': {'2026-09': 0, '2026-10': 1, '2026-11': 2}}}}}
+        self.assertEqual(zd.infl_ea_parse(j), [['2026-09', 3.8], ['2026-10', 4.0], ['2026-11', 3.7]])
+        with self.assertRaises(ValueError):
+            zd.infl_ea_parse({**j, 'size': [1, 1, 1, 2, 3]})
