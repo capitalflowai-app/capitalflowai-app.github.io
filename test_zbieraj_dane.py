@@ -55331,6 +55331,19 @@ class KalendarzV375(unittest.TestCase):
             o = zd.build_kalendarz2(prev, self.KEY)
         self.assertEqual(o['ok'], {'cpi_praca_us': True, 'dane_pl': True, 'bc_uk': False, 'bc_jp': False}); self.assertEqual(o['e']['bc_jp'], prev['e']['bc_jp']); self.assertEqual(o['errs']['bc_uk'], 'limit czasu budowy kalendarza')
 
+    def test_v563_nastepny_rok_z_oficjalnego_harmonogramu(self):
+        od, do = datetime.date(2026, 12, 12), datetime.date(2027, 1, 17)
+        j = lambda *d: {'release_dates': [{'release_id': 10, 'date': x} for x in d]}
+        f = lambda jj, kod: [e['t'] for e in zd.kal2_us_plan(jj, kod, od, do)]
+        self.assertEqual(f(j('2026-12-10', '2026-11-12'), 'us_cpi'), ['2027-01-13T13:30Z'])
+        self.assertEqual(f(j('2026-12-04'), 'us_praca'), ['2027-01-08T13:30Z'])
+        self.assertEqual(f(j('2026-12-10', '2027-01-15'), 'us_cpi'), [], 'ogłoszone przesunięcie wygrywa z tabelą — bez dwóch terminów')
+        self.assertEqual(f(j('2026-12-10', '2027-12-10'), 'us_cpi'), [], 'kalendarz wydań ma już cały rok')
+        self.assertEqual(f({}, 'inny'), [])
+        for kod, lata in zd.KAL2_US_PLAN.items():
+            for rok, dni in lata.items():
+                self.assertEqual(len(dni), 12); self.assertTrue(all(datetime.date(rok, m, d).weekday() < 5 for m, d in enumerate(dni, 1)), kod)
+
     def test_bramki_czesci_alarm_zamiast_pustego_kalendarza(self):
         o = self.build(cpi=self.fred_daty(10, ['2026-11-12', '2026-10-14']))
         self.assertFalse(o['ok']['cpi_praca_us']); self.assertIn('rozpoznano', o['errs']['cpi_praca_us'])

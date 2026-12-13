@@ -40539,6 +40539,9 @@ KAL2_LABEL = {'cpi_praca_us': 'FRED', 'dane_pl': 'GUS', 'bc_uk': 'BoE', 'bc_jp':
 KAL2_PX = 'Kalendarz 2'
 KAL2_BUDZET = 100                # s — łączny czas budowy pliku; część, na którą zabrakło czasu, zostaje z poprzedniej wersji
 KAL2_FRED = (('us_cpi', 10, r'Consumer Price Index'), ('us_praca', 50, r'Employment Situation'))   # (kod terminu, numer wydania FRED, wzorzec nazwy wydania)
+# v563: oficjalny harmonogram głównych wskaźników USA na 2027 rok (opublikowany w październiku 2026; dzień miesiąca dla stycznia … grudnia) — zapas, gdy kalendarz wydań nie ma jeszcze następnego roku.
+# Używany wyłącznie dla dni PÓŹNIEJSZYCH niż ostatnia data z kalendarza wydań, więc ogłoszone przesunięcie terminu zawsze wygrywa z tabelą.
+KAL2_US_PLAN = {'us_cpi': {2027: (13, 11, 10, 13, 12, 10, 14, 11, 14, 14, 10, 10)}, 'us_praca': {2027: (8, 5, 5, 2, 7, 4, 2, 6, 3, 8, 5, 3)}}
 KAL2_FRED_MIN = 3                # dat każdego z dwóch wydań FRED w odpowiedzi co najmniej (obie serie są miesięczne)
 KAL2_BRAMKA = {'cpi_praca_us': (6, 1), 'dane_pl': (20, 1), 'bc_uk': (6, 0), 'bc_jp': (8, 0)}   # (rozpoznanych terminów w całej odpowiedzi co najmniej, w oknie pliku co najmniej)
 KAL2_BRAK_STALE = ('pl_bank', 'pl_szybki')   # obszary bez maszynowego terminarza (zob. wyżej); części, które zawiodą bez żadnych terminów, dochodzą do listy dynamicznie
@@ -40617,6 +40620,21 @@ def kal2_fred_daty(j, kod, od, do):
         if kal_w_oknie(u, od, do):
             out.append(kal2_zdarzenie(u, kod))
     return kal_koniec(out), rozp
+
+
+def kal2_us_plan(j, kod, od, do):
+    """Terminy z oficjalnego harmonogramu rocznego (KAL2_US_PLAN) późniejsze niż ostatnia data wydania w odpowiedzi j → zdarzenia w oknie; 8:30 czasu Nowego Jorku z reguły."""
+    daty = [str(x.get('date')) for x in (j.get('release_dates') if isinstance(j, dict) else None) or [] if isinstance(x, dict) and re.fullmatch(r'\d{4}-\d{2}-\d{2}', str(x.get('date')))]
+    ost, out = max(daty, default=''), []
+    strefa, gg, mm = KAL2_GODZ['us']
+    for rok, dni in KAL2_US_PLAN.get(kod, {}).items():
+        for mies, dz in enumerate(dni, 1):
+            if f'{rok}-{mies:02d}-{dz:02d}' <= ost:
+                continue
+            u = kal2_na_utc(strefa, rok, mies, dz, gg, mm)
+            if kal_w_oknie(u, od, do):
+                out.append(kal2_zdarzenie(u, kod))
+    return out
 
 
 def kal2_gus_url(tekst, rok):
@@ -40765,7 +40783,9 @@ def kal2_czesc(k, od, do, key):
                 time.sleep(FRED_SLEEP)
             kal2_fred_nazwa(json.loads(kal2_http(KAL2_URL_FRED_NAZWA.format(rid=rid, key=key)).decode('utf-8-sig')), wzor)
             time.sleep(FRED_SLEEP)
-            e_, r_ = kal2_fred_daty(json.loads(kal2_http(KAL2_URL_FRED.format(rid=rid, key=key)).decode('utf-8-sig')), kod, od, do)
+            j_ = json.loads(kal2_http(KAL2_URL_FRED.format(rid=rid, key=key)).decode('utf-8-sig'))
+            e_, r_ = kal2_fred_daty(j_, kod, od, do)
+            e_ = e_ + kal2_us_plan(j_, kod, od, do)   # v563: następny rok z oficjalnego harmonogramu, dopóki kalendarz wydań go nie ma
             if r_ < KAL2_FRED_MIN:
                 raise RuntimeError(f'wydanie {rid}: rozpoznano {r_} dat (co najmniej {KAL2_FRED_MIN}) — zmieniony układ źródła?')
             ev += e_; rozp += r_

@@ -40076,3 +40076,14 @@ test('v562: bez okrągłych znaczników — „•” i „●○” z własnej 
   for (const s of ['.live i,.tk-lab i,.fg-dot,', '#g-zm .pd-l li::before{border-radius:1px', '#g-pd .tl-ic img']) assert.ok(html.includes(s), s);
   for (const f of ['Instrument Sans', 'Sora', 'JetBrains Mono']) assert.ok(new RegExp("font-family:'" + f + "';[^}]*url\\(fonts/Znaki\\.ttf\\)[^}]*U\\+2022, U\\+25CB, U\\+25CF").test(html), f);
 });
+test('v563: macierz klas aktywów ma znak i ticker przy każdej klasie; w legendach nie ma słowa „kropki”', () => {
+  const i = html.indexOf('const MXA_TK='), j = html.indexOf('function mxaHtml(P,per){'); assert.ok(i > 0 && j > i);
+  const f = new Function('icoWrap', 'flagImg', 'coinImg', 'glyphImg', html.slice(i, j) + '\nreturn {mxaIco,MXA_TK};')(x => '<i>' + x + '</i>', c => 'F' + c, c => 'C' + c, c => 'G' + c);
+  const ord = /const MXA_ORDER=\[([^\]]+)\]/.exec(html)[1].split(',').map(s => s.replace(/'/g, '')); assert.equal(ord.length, 10);
+  for (const id of ord) assert.ok(/^<i>[FCG]\w+<\/i>$/.test(f.mxaIco(id)), id);
+  assert.equal(f.mxaIco('nieznane'), ''); assert.equal(f.MXA_TK.eqw, undefined, 'własne zestawienie bez tickera'); assert.equal(f.MXA_TK.us10, 'US10Y');
+  for (const k of ['trd.d.lg', 'trd.dw2.lg', 'trd.dc2.m.2', 'trd.dw2.m.2', 'kal414.note', 'm450.hc.2', 'c100.leg']) {
+    const v = [...html.matchAll(new RegExp('"' + k.replace(/\./g, '\\.') + '":"((?:[^"\\\\]|\\\\.)*)"', 'g'))].map(m => m[1]); assert.ok(v.length >= 2, k);
+    for (const s of v) assert.ok(!/kropk|kropek|\bdots?\b/i.test(s), k + ': ' + s.slice(0, 60));
+  }
+});
