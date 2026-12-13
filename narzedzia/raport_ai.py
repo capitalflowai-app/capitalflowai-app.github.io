@@ -19,6 +19,10 @@ WERSJA_API = '2023-06-01'
 MAX_TOKENS = 2000
 TIMEOUT_S = 120
 PLIK = os.path.join('kontrola', 'raport-ai.md')
+PLIK_STAN = os.path.join('kontrola', 'raport-ai-stan.json')   # v570: ślad przebiegu dla kontroli strony — sama nazwa stanu, bez treści błędu
+STANY = (('zapisano ' + PLIK, 'ok'), ('raport z ', 'ok'), ('brak klucza', 'brak-klucza'), ('znak sterujący', 'zly-klucz'), ('nie wygląda na klucz', 'zly-klucz'),
+         ('credit balance', 'kredyty'), ('HTTP 401', 'zly-klucz'), ('HTTP 403', 'zly-klucz'), ('HTTP 429', 'limit'), ('API odrzuciło', 'odrzucone'),
+         ('błąd zapytania', 'siec'), ('błędna odpowiedź', 'odrzucone'), ('nie ma danych kontroli', 'brak-danych'))
 ZNACZNIK = re.compile(r'<!--\s*raport-ai:(\d{4}-\d{2}-\d{2})\s*-->')
 LIMIT_GLOWA, LIMIT_UWAGI, LIMIT_WEJSCIA = 3500, 7000, 24000   # znaki
 DNI_HISTORII = 7
@@ -230,6 +234,30 @@ def main(env=None, root='.', now=None, post=None, get=None, issue=None, log=prin
     return 0
 
 
+def stan_z_logu(linie):
+    """v570: nazwa stanu przebiegu z wierszy logu (pierwszy pasujący wpis z STANY) albo „inny”."""
+    t = '\n'.join(linie)
+    return next((s for wzor, s in STANY if wzor in t), 'inny')
+
+
+def zapisz_stan(linie, root='.', now=None):
+    """v570: kontrola/raport-ai-stan.json; tylko gdy katalog kontrola istnieje (repozytorium strony). Błąd zapisu niczego nie psuje."""
+    if not os.path.isdir(os.path.join(root, 'kontrola')):
+        return None
+    s = stan_z_logu(linie)
+    try:
+        with open(os.path.join(root, PLIK_STAN), 'w', encoding='utf-8') as f:
+            json.dump({'at': (now or dt.datetime.now(dt.timezone.utc)).isoformat(timespec='seconds'), 'stan': s}, f)
+    except OSError:
+        return None
+    return s
+
+
 if __name__ == '__main__':
-    main()
+    LINIE = []
+
+    def _log(x):
+        LINIE.append(str(x)); print(x)
+    main(log=_log)
+    zapisz_stan(LINIE)
     sys.exit(0)

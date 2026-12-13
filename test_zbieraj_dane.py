@@ -87925,3 +87925,37 @@ class ZapisPliku569(unittest.TestCase):
             with self.assertRaises(OSError):
                 zd.save('p', {'v': 2})
         self.assertEqual(self.plik('p'), {'v': 1})
+
+
+class RaportAiSlad570(unittest.TestCase):
+    """v570: każdy przebieg raportu AI zostawia ślad z przyczyną, a kontrola pokazuje uwagę, gdy raport nie powstaje."""
+
+    def setUp(self):
+        import tempfile
+        self.r = _v477_mod('raport_ai_570', 'narzedzia', 'raport_ai.py'); self.k = _v477_mod('kontrola_570', 'narzedzia', 'kontrola.py')
+        self.d = tempfile.mkdtemp(prefix='v570-'); self.now = datetime.datetime(2026, 12, 14, 7, 0, tzinfo=datetime.timezone.utc)
+
+    def test_stany(self):
+        s = self.r.stan_z_logu
+        self.assertEqual(s(['raport AI: uwaga — x', f'raport AI: zapisano {self.r.PLIK} (10 znaków)', 'raport AI: zgłoszenia nie utworzono (HTTP 403)']), 'ok')
+        self.assertEqual(s(['raport AI: raport z 2026-12-14 już jest']), 'ok')
+        self.assertEqual(s(['raport AI: API odrzuciło zapytanie (HTTP 400) invalid_request_error: Your credit balance is too low']), 'kredyty')
+        self.assertEqual(s(['raport AI: API odrzuciło zapytanie (HTTP 401) x']), 'zly-klucz'); self.assertEqual(s(['raport AI: API odrzuciło zapytanie (HTTP 500) x']), 'odrzucone')
+        self.assertEqual(s(['raport AI: brak klucza API (sekret …)']), 'brak-klucza'); self.assertEqual(s([]), 'inny')
+
+    def test_prawdziwe_wiersze_i_brak_tresci_bledu_w_pliku(self):
+        logi = []; self.r.main(env={}, root=self.d, now=self.now, log=logi.append)
+        self.assertIsNone(self.r.zapisz_stan(logi, self.d, self.now), 'bez katalogu kontrola nic nie powstaje'); self.assertEqual(os.listdir(self.d), [])
+        os.mkdir(os.path.join(self.d, 'kontrola')); self.assertEqual(self.r.zapisz_stan(logi, self.d, self.now), 'brak-klucza')
+        with open(os.path.join(self.d, self.r.PLIK_STAN), encoding='utf-8') as f:
+            self.assertEqual(json.load(f), {'at': '2026-12-14T07:00:00+00:00', 'stan': 'brak-klucza'})
+
+    def test_uwaga_kontroli(self):
+        u = lambda dni=0: self.k.raport_ai_uwagi(self.now + datetime.timedelta(days=dni), self.d)
+        self.assertEqual(u(), []); os.mkdir(os.path.join(self.d, 'kontrola'))
+        self.r.zapisz_stan(['brak klucza'], self.d, self.now); self.assertEqual(len(u()), 1); self.assertIn('nie ma klucza do AI', u()[0])
+        self.r.zapisz_stan(['zapisano ' + self.r.PLIK], self.d, self.now); self.assertEqual(u(7), []); self.assertIn('10 dni temu', u(10)[0])
+        with open(os.path.join(self.d, self.r.PLIK_STAN), 'w') as f:
+            f.write('{zle')
+        self.assertEqual(u(), [])
+        self.assertTrue(set(s for _, s in self.r.STANY) - {'ok'} <= set(self.k.RAPORT_AI_STANY), 'każdy stan ma opis')

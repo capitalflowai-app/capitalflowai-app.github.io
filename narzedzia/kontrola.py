@@ -4511,6 +4511,26 @@ KAL_KONCE = (('AZJA_SWIETA[in]', 'święta giełdy w Indiach', '2027-04-14'), ('
              ('KAL_FED_PLAN', 'posiedzenia Fed', '2027-11-17'), ('TD_NYSE_CLOSED', 'święta giełdy w Nowym Jorku', '2028-12-31'))
 
 
+RAPORT_AI_DNI = 9   # v570: raport jest co poniedziałek — starszy ślad znaczy, że zadanie nie działa
+RAPORT_AI_STANY = {'brak-klucza': 'w GitHubie nie ma klucza do AI', 'zly-klucz': 'klucz do AI jest nieważny albo źle wklejony', 'kredyty': 'skończyły się kredyty do AI',
+                   'limit': 'chwilowy limit zapytań', 'siec': 'brak połączenia z AI', 'odrzucone': 'zapytanie odrzucone', 'brak-danych': 'brak pliku kontroli'}
+
+
+def raport_ai_uwagi(now=None, root='.'):
+    """v570: uwaga, gdy raport tygodniowy AI nie powstaje (zadanie kończy się zielono także wtedy). Brak pliku śladu = brak oceny (uruchamianie pilnuje strażnik)."""
+    try:
+        with open(os.path.join(root, 'kontrola', 'raport-ai-stan.json'), encoding='utf-8') as f:
+            j = json.load(f)
+        at = dt.datetime.fromisoformat(j['at'])
+        dni = ((now or NOW) - at).days
+        stan = str(j.get('stan'))
+    except (OSError, ValueError, KeyError, TypeError):
+        return []
+    if stan != 'ok':
+        return [f'Raport tygodniowy AI nie powstał ({at.date().isoformat()}): {RAPORT_AI_STANY.get(stan, "nieznana przyczyna")} — strony to nie dotyczy']
+    return [f'Raport tygodniowy AI: ostatni przebieg {dni} dni temu — strony to nie dotyczy'] if dni > RAPORT_AI_DNI else []
+
+
 def kalendarze_uwagi(now=None):
     """Uwagi „dopisać następny rok”: listy dat, które kończą się za najwyżej KAL_KONIEC_DNI dni albo już się skończyły."""
     d, out = (now or NOW).date(), []
@@ -16411,6 +16431,7 @@ def kontrola():
     if ju:
         R['uwagi'].append(ju)
     R['uwagi'].extend(kalendarze_uwagi())   # v565
+    R['uwagi'].extend(raport_ai_uwagi())   # v570
     # 3c''''. v162: dzienniki sygnałów TRENDÓW — ostatni dzień z wynikiem (treść pliku, nie jego wiek); osobne wiersze tabeli, najwyżej ⚠️
     for plik, _lab, _kat, _prog in DZ_SPEC:
         dz = dziennik_swiezosc(files.get(plik), plik)

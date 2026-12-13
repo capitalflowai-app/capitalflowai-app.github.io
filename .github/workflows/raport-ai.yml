@@ -44,6 +44,7 @@ jobs:
           git config user.name 'raport-ai'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           if [ -f kontrola/raport-ai.md ]; then git add kontrola/raport-ai.md; fi
+          if [ -f kontrola/raport-ai-stan.json ]; then git add kontrola/raport-ai-stan.json; fi   # v570: ślad przebiegu — czyta go kontrola strony
           if git diff --cached --quiet; then echo "bez zmian"; else
             git commit -q -m "Raport tygodniowy AI $(date -u +%Y-%m-%d) [skip ci]"
             for i in 1 2 3; do git push -q origin HEAD:main && break; git pull -q --rebase -X theirs origin main || break; sleep 3; done
