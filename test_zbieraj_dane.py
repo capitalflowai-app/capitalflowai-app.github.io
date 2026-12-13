@@ -88039,6 +88039,18 @@ class WersjeV571(unittest.TestCase):
     def zla(self):
         return self.commit({'index.html': 'zla', 'img/b.svg': 'B', 'kontrola/ostatnia.md': '2'}, usun=('img/a.svg',))
 
+    def test_v576_wersja_na_zywo_zostaje_dobra_choc_nowsza_czeka(self):
+        self.pilnuj(self.swiat(self.dobry)); self.zla()
+        self.pilnuj(self.swiat(self.dobry), 30); self.assertNotIn('dobra', self.stan(), 'przed godziną')
+        aw = {'c%d' % i: {'od': (self.T + datetime.timedelta(minutes=10)).isoformat(), 'n': 5} for i in range(40)}
+        if self.W.masowa_awaria(aw, self.T.isoformat()):
+            self.pilnuj(self.swiat(self.dobry, awarie=aw), 70); self.assertNotIn('dobra', self.stan(), 'masowa awaria danych')
+        else:
+            self.fail('zły wzór awarii w teście')
+        self.pilnuj(self.swiat(None), 70); self.assertNotIn('dobra', self.stan(), 'nie wiadomo, co jest na żywo')
+        self.pilnuj(self.swiat(self.dobry), 70); d = self.stan()
+        self.assertEqual(d['dobra']['commit'], self.dobry); self.assertNotIn('kandydat', d); self.assertEqual(self.serwer('index.html'), 'zla', 'nowszy kod zostaje')
+
     def test_dobra_po_obserwacji_i_wyniki_nie_sa_kodem(self):
         self.ustal_dobra()
         a = self.W.odcisk('HEAD', self.r); self.commit({'kontrola/ostatnia.md': '9', 'archiwum/x.csv': '1', 'konfig/wh_listy.json': '{}'})

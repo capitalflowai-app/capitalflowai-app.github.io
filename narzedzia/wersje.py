@@ -302,6 +302,13 @@ def pilnuj(now, swiat, cwd='.', testy_fn=testy, historia_fn=None):
             if n >= BUDOWA_PROG:
                 return cofnij(stan, w, f'{n} nieudane budowy strony z rzędu', now, swiat, cwd, testy_fn)
             print(f'wersje: nowa wersja jeszcze nie jest na żywo (nieudane budowy: {n})')
+            p = stan.get('kandydat') or {}   # v576: poprzednia wersja nadal na żywo — dokończ jej obserwację, zanim wejdzie nowsza
+            if (p.get('strona_at') and zywa and p.get('odcisk') == odcisk(zywa, cwd) and (minut_od(p['strona_at'], now) or 0) >= OBSERWACJA_MIN
+                    and not masowa_awaria(swiat.awarie(), p['strona_at'])):
+                stan['dobra'] = {'odcisk': p['odcisk'], 'commit': p['commit'], 'at': teraz}
+                stan.pop('kandydat')
+                zapisz(stan, f'Wersje strony {teraz[:16]}', cwd)
+                print('wersje: wersja na żywo zapisana jako dobra')
             return 0
         m = minut_od(k.get('dane_at'), now)
         if m is not None and m < PONOW_MIN:
