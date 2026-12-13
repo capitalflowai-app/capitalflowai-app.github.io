@@ -40473,6 +40473,17 @@ def kal_fed(j, od, do):
     return kal_koniec(out), rozp
 
 
+# v568: dni decyzji Fed z oficjalnej listy posiedzeń (stan 9.12.2026) — plik terminarza dostaje nowy rok później; używane tylko dla miesięcy późniejszych niż ostatni wpis pliku
+KAL_FED_PLAN = ('2027-01-27', '2027-03-17', '2027-04-28', '2027-06-09', '2027-07-28', '2027-09-15', '2027-10-27', '2027-11-17')
+
+
+def kal_fed_plan(j, od, do):
+    """Decyzje Fed (14:00 czasu wschodniego) z KAL_FED_PLAN późniejsze niż ostatni miesiąc posiedzenia w pliku terminarza → zdarzenia w oknie."""
+    ost = max((str(e.get('month')) for e in j['events'] if isinstance(e, dict) and e.get('type') == 'FOMC' and re.match(KAL_FED_REG[0][1], str(e.get('title')).strip())), default='')
+    u = [kal_na_utc('ET', *map(int, d.split('-')), 14, 0) for d in KAL_FED_PLAN if d[:7] > ost]
+    return [kal_zdarzenie(x, 'fomc') for x in u if kal_w_oknie(x, od, do)]
+
+
 def kal_bea(j, od, do):
     """Terminarz BEA (JSON {nazwa publikacji: {release_dates: [chwile ISO z przesunięciem]}}) → (zdarzenia w oknie, rozpoznanych w całym pliku)."""
     if not isinstance(j, dict):
@@ -40592,17 +40603,32 @@ def kal_eurostat_adres(od, do):
     return KAL_URL_EUROSTAT.format(a=f(od), b=f(do))
 
 
+def kal_census_rok(y, od, do):
+    """Terminarz Census dla roku y: strona roku, a gdy nie ma na niej tabeli — strona główna kalendarza (v568: od 12.2026 to ona ma 2027 rok, a adres z 2027 oddaje stronę tytułową);
+    strona główna liczy się tylko wtedy, gdy ma terminy roku y. Inaczej wyjątek ze strony roku."""
+    rok = kal_http(KAL_URL_CENSUS.format(y=y)).decode('latin-1')   # odmowa albo awaria serwera = wyjątek, bez próby drugiego adresu
+    try:
+        return kal_census(rok, od, do)
+    except ValueError:
+        tekst = kal_http(KAL_URL_CENSUS.replace('-{y}', '')).decode('latin-1')
+        if f'sorttable_customkey="{y}' not in tekst:
+            raise
+        return kal_census(tekst, od, do)
+
+
 def kal_czesc(k, od, do):
     """Jedna część pliku → (zdarzenia, [rozpoznanych w całej odpowiedzi, w oknie]); bramki KAL_BRAMKA: za mało rozpoznanych albo brak terminów w oknie = wyjątek."""
     if k == 'bc_us':
-        ev, rozp = kal_fed(json.loads(kal_http(KAL_URL_FED).decode('utf-8-sig')), od, do)
+        j = json.loads(kal_http(KAL_URL_FED).decode('utf-8-sig'))
+        ev, rozp = kal_fed(j, od, do)
+        ev = kal_koniec(ev + kal_fed_plan(j, od, do))
     elif k == 'pkb_us':
         ev, rozp = kal_bea(json.loads(kal_http(KAL_URL_BEA).decode('utf-8-sig')), od, do)
     elif k == 'sprz_us':
         ev, rozp = [], 0
         for i, y in enumerate(sorted({od.year, do.year})):
             try:
-                e_, r_ = kal_census(kal_http(KAL_URL_CENSUS.format(y=y)).decode('latin-1'), od, do)
+                e_, r_ = kal_census_rok(y, od, do)
             except Exception:  # noqa — strona roku następnego bywa jeszcze nieopublikowana; wymagana jest tylko pierwsza
                 if i == 0:
                     raise

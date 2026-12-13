@@ -54081,7 +54081,7 @@ class KalendarzV372(unittest.TestCase):
         o = self.build(fed=json.dumps(self.fed_json(filler=100)).encode()); self.assertIn('obcięta', o['errs']['bc_us'])
         # w oknie są tylko terminy poza oknem: brak terminów w oknie
         zd.META['errors'].clear()
-        with mock.patch.object(zd, 'NOW', '2027-03-01T12:00:00+00:00'):
+        with mock.patch.object(zd, 'NOW', '2028-03-01T12:00:00+00:00'):   # v568: posiedzenia 2027 są na liście KAL_FED_PLAN
             o = self.build()
             self.assertIn('brak terminów w oknie', o['errs']['bc_us'])
         self.assertEqual(zd.KAL_BRAMKA['bc_eu'][1], 0, 'posiedzenia EBC co ok. 6 tygodni — brak terminu w oknie nie jest błędem')
@@ -87707,7 +87707,7 @@ class PrzelomRoku565(unittest.TestCase):
         u = lambda *a: self.k.kalendarze_uwagi(datetime.datetime(*a, tzinfo=datetime.timezone.utc))
         self.assertEqual(u(2026, 12, 13), [], 'dziś bez uwag'); self.assertEqual(u(2027, 2, 27), [])
         self.assertEqual(len(u(2027, 2, 28)), 1); self.assertIn('Indiach', u(2027, 2, 28)[0]); self.assertIn('za 45 dni', u(2027, 2, 28)[0])
-        self.assertEqual(len(u(2027, 12, 11)), 6); self.assertTrue(any('skończyła się 2027-12-10' in x for x in u(2027, 12, 11)))
+        self.assertEqual(len(u(2027, 12, 11)), 7); self.assertTrue(any('skończyła się 2027-12-10' in x for x in u(2027, 12, 11)))
 
     def test_korea_komunikat_na_drugiej_stronie_listy(self):
         T, f0, strony = _V460_NOW.isoformat(), _v460_pobierz(), []
@@ -87848,3 +87848,34 @@ class TajwanCichaAwaria567(unittest.TestCase):
         self.assertTrue(zd.azja_wiek_ok('cn', '2026-09-30', t(2026, 10, 8, 12)), 'tydzień świąteczny w Chinach to nie zaległość')
         self.assertTrue(zd.azja_wiek_ok('tw', '2027-02-02', t(2027, 2, 11, 12)), 'Nowy Rok księżycowy na Tajwanie')
         self.assertFalse(zd.azja_wiek_ok('tw', '2026-12-20', t(2026, 12, 13, 12)), 'dzień z przyszłości')
+
+
+class KalendarzCensus568(unittest.TestCase):
+    """v568: rok bez własnej strony terminarza czytany ze strony głównej kalendarza — tylko gdy ma ona ten rok."""
+    def strona(self, y):
+        w = [(1 + i % 12, 14 + i // 12) for i in range(36)]
+        n = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+        return ''.join(f'<tr>\n<td>Advance Monthly Sales for Retail and Food Services</td>\n<td sorttable_customkey="{y}{m:02d}{d:02d}0830">{n[m - 1]} {d}, {y}</td>\n<td>8:30 AM</td>\n<td>December {y - 1}</td></tr>' for m, d in w).encode()
+
+    def licz(self, strony, od=datetime.date(2026, 12, 27), do=datetime.date(2027, 1, 31)):
+        ad = []
+        with mock.patch.object(zd, 'kal_http', lambda u: ad.append(u.rsplit('/', 1)[1]) or strony[ad[-1]]):
+            e, r = zd.kal_census_rok(2027, od, do)
+        return len(e), r, ad
+
+    def test_strona_glowna_gdy_rok_bez_tabeli(self):
+        g, r, b = 'calendar-listview.html', 'calendar-listview-2027.html', b'<title>U.S. Census Bureau Economic Indicators</title>'
+        self.assertEqual(self.licz({r: b, g: self.strona(2027)}), (3, 36, [r, g]))
+        self.assertEqual(self.licz({r: self.strona(2027)})[2], [r], 'strona roku z tabelą — bez drugiego zapytania')
+        for glowna in (self.strona(2026), b):
+            with self.assertRaises(ValueError):
+                self.licz({r: b, g: glowna})
+
+    def test_posiedzenia_fed_z_oficjalnej_listy(self):
+        ev = lambda m: {'events': [{'type': 'FOMC', 'title': 'FOMC Meeting', 'month': m, 'days': '9', 'time': '2:00 p.m.'}, {'type': 'FOMC', 'title': 'FOMC Minutes', 'month': '2027-02', 'days': '17'}]}
+        od, do = datetime.date(2027, 1, 3), datetime.date(2027, 3, 31)
+        r = zd.kal_fed_plan(ev('2026-12'), od, do)
+        self.assertEqual([(e['t'], e['k']) for e in r], [('2027-01-27T19:00Z', 'fomc'), ('2027-03-17T18:00Z', 'fomc')], 'zmiana czasu w USA uwzględniona')
+        self.assertEqual([e['t'][:10] for e in zd.kal_fed_plan(ev('2027-01'), od, do)], ['2027-03-17'], 'plik terminarza ma pierwszeństwo')
+        self.assertEqual(zd.kal_fed_plan(ev('2027-11'), od, do), [])
+        self.assertTrue(all(datetime.date.fromisoformat(d).weekday() == 2 for d in zd.KAL_FED_PLAN), 'decyzje w środy')

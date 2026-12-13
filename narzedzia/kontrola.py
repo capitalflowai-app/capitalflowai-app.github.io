@@ -4508,7 +4508,7 @@ KAL_KONIEC_DNI = 45
 KAL_KONCE = (('AZJA_SWIETA[in]', 'święta giełdy w Indiach', '2027-04-14'), ('AZJA_SWIETA[tw]', 'święta giełdy na Tajwanie', '2027-12-31'),
              ('AZJA_SWIETA[cn]', 'święta giełd w Chinach', '2027-12-31'), ('SR_WASDE_KAL', 'terminy raportów zbożowych', '2027-12-10'),
              ('KAL2_US_PLAN', 'terminy inflacji i zatrudnienia w USA', '2027-12-10'), ('SU_EIA_SWIETA', 'dni bez publikacji danych o ropie i gazie', '2027-12-31'),
-             ('TD_NYSE_CLOSED', 'święta giełdy w Nowym Jorku', '2028-12-31'))
+             ('KAL_FED_PLAN', 'posiedzenia Fed', '2027-11-17'), ('TD_NYSE_CLOSED', 'święta giełdy w Nowym Jorku', '2028-12-31'))
 
 
 def kalendarze_uwagi(now=None):
