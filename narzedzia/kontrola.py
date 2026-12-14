@@ -1868,6 +1868,36 @@ def zastoj_swiezosc(files, now=None):
     return out
 
 
+# ---------------------------------------------------------------- v582: Korea — zagranica na giełdzie dzień po dniu (data/korea-dzien.json) ----------------------------
+# Plik zapisywany co 2–12 h. Wiek danych mierzony sesjami giełdy w Korei z osobnego pliku indeksów (święta w Korei nie robią fałszywego ⚠️): indeks ma o KORK_SESJI sesje
+# więcej niż ten plik = ⚠️; bez indeksu — wiek ponad KORK_DNI dób. Najwyżej ⚠️.
+PLIKI.insert(PLIKI.index('krypto-dzien'), 'korea-dzien')
+LIMIT_MIN['korea-dzien'] = 18 * 60
+AW_BEZ_BLEDU['korea_dz'] = 'Korea dzień po dniu — przy błędzie zostaje z datą (v582); wiek danych w wierszu świeżości'
+KORK_ETYKIETA = 'Korea: zakupy zagranicy na giełdzie (dzień po dniu)'
+KORK_SESJI, KORK_DNI = 3, 12
+
+
+def kork_swiezosc(files, now=None):
+    """→ [(etykieta, status, wiek min, data danych, uwaga)]; pliku brak — bez wiersza (brak zgłasza pętla plików)."""
+    j = files.get('korea-dzien') if isinstance(files, dict) else None
+    if not isinstance(j, dict):
+        return []
+    d = j.get('asof')
+    if not (isinstance(d, str) and _dzien(d)):
+        return [(KORK_ETYKIETA, '?', None, None, 'brak daty danych w pliku')]
+    w = wiek_danych(d, 'day', 'w', now)
+    k = files.get('indeksy')
+    for p in ('ix', 'KS11', 'd'):
+        k = k.get(p) if isinstance(k, dict) else None
+    n = sum(1 for r in k if isinstance(r, list) and r and isinstance(r[0], str) and r[0] > d) if isinstance(k, list) else 0
+    if n >= KORK_SESJI:
+        return [(KORK_ETYKIETA, '⚠️', w, d, f'giełda miała już {n} sesje więcej')]
+    if w is None or w > KORK_DNI * 1440:
+        return [(KORK_ETYKIETA, '?' if w is None else '⚠️', w, d, f'próg {KORK_DNI} dni')]
+    return [(KORK_ETYKIETA, '✅', w, d, '')]
+
+
 # ---------------------------------------------------------------- v131: szanse decyzji Fed (rynek zakładów) ----------------------------------------------------------------
 FED_ETYKIETA = 'szanse decyzji Fed (rynek zakładów)'
 FED_PROG = 90              # min — wiek cen (part_at.ks; automat co 10 min): żółte po progu, czerwone po 2× — osobny wiersz, lista SWIEZOSC bez zmian
@@ -16466,7 +16496,7 @@ def kontrola():
             R['uwagi'].append(f'{label}: {note}')
     # 3c-zs. v327 (KON-08): zastój źródeł Meksyku, SPW i Korei (zbieracz zgłasza go tylko w przebiegu budującym plik) — progi zbieracza, osobne
     # wiersze (lista SWIEZOSC bez zmian); najwyżej ⚠️, nigdy ❌ ani BŁĄD
-    for label, st, w, txt, note in zastoj_swiezosc(files):
+    for label, st, w, txt, note in zastoj_swiezosc(files) + kork_swiezosc(files):
         R['swiezosc'].append({'zrodlo': label, 'status': st, 'wiek_min': w, 'data': txt, 'uwaga': note})
         if st == '⚠️':
             R['uwagi'].append(f'{label}: dane z {txt} — {fmt_wiek(w)} temu ({note})')

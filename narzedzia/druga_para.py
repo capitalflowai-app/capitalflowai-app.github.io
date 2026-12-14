@@ -56,7 +56,12 @@ def pary(czyt, dzis):
     fundusz = lambda t: seria(wez(sw, ('px', t, 'd')), 2) or seria(wez(ng, ('px', t, 'd')), 2) or seria(wez(ce, ('q', t, 'd'))) or seria(wez(ix, ('etf', 'q', t)))   # noqa: E731
     for k, t, tt in (('GSPC', 'SPY', 1.5), ('IXIC', 'XLK', 8), ('DJI', 'SPY', 5), ('N225', 'EWJ', 19)):
         s(f'ix/{k}', 'indeksy', ('ix', k, 'd'), seria(wez(ix, ('wyd', 'd', k))), IX_NAZWA[k], tol=0.1, t=fundusz(t), tol5=tt)
+    kor = seria(f('korea-dzien').get('ix'))
+    if kor:   # v582: oficjalne zamknięcie z banku centralnego — przy niezgodzie wygrywa
+        s('ix/KS11', 'indeksy', ('ix', 'KS11', 'd'), kor, IX_NAZWA['KS11'], tol=0.1, t=fundusz('EWY'), tol5=30, urz=True)
     for k, (t, tt) in IX_ETF.items():
+        if k == 'KS11' and kor:
+            continue
         P.append({'r': 'z', 'id': f'ix/{k}', 'f': 'indeksy', 'p': ('ix', k, 'd'), 'b': fundusz(t), 'tol5': tt, 'pl': IX_NAZWA[k], 'en': IX_NAZWA[k]})
     # waluty wobec dolara: dwa zestawy kursów; trzeci odczyt = własny kurs z poprzedniego dnia
     ry, wa = f('rynki'), f('waluty')
@@ -175,6 +180,8 @@ def _trzeci(p, A, b, d, dzis):
         if zt is not None:
             o = A[D[D.index(d) - KROK]]
             ok = [abs((x / o - 1) * 100 - zt) <= p['tol5'] for x in (A[d], b)]
+    if p.get('urz') and ok in (None, [True, True]):
+        return 'druga'
     return 'glowna' if ok == [True, False] else 'druga' if ok == [False, True] else 'wstrz'
 
 

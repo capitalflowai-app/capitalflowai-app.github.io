@@ -9868,7 +9868,7 @@ const V146_SES = {
   pt: ['pregão', 'pregões', 'pregões', 'pregões', 'pregões'], ru: ['сессия', 'сессии', 'сессий', 'сессия', 'сессии'],
   zh: ['个交易日', '个交易日', '个交易日', '个交易日', '个交易日'], ja: ['営業日', '営業日', '営業日', '営業日', '営業日']};
 /* klucze zdań, do których trafia zagSes (pole w / x) — wszystkie wywołania w kodzie strony */
-const V146_KEYS = ['ob.sns', 'ob.snh', 'ob.reg.hk.v', 'br.sn', 'br.reg.v', 'th.sum', 'th.sy', 'th.reg.v', 'mx.c.dn', 'mx.d', 'mx.reg.v', 'fo.s', 'trd.n.sp', 'trd.n.sm'];
+const V146_KEYS = ['ob.sns', 'ob.snh', 'ob.reg.hk.v', 'br.sn', 'br.reg.v', 'th.sum', 'th.sy', 'th.reg.v', 'mx.c.dn', 'mx.d', 'mx.reg.v', 'krd.sn', 'krd.reg.v', 'fo.s', 'trd.n.sp', 'trd.n.sm'];
 
 test('v146: zagSes — „sesja” w 10 językach dla n = 1, 2, 5, 21, 22 (pl i ru z odmianą, zh i ja bez liczby mnogiej); polski bajt w bajt i angielski jak przed v146', () => {
   const I = v143Final(html);
@@ -9901,7 +9901,7 @@ test('v146: każde wywołanie zagSes trafia w zdanie ze słownika z „{n} {sło
   const inTrd = [...code.matchAll(/function trdUnit\(r,n\)\{return r\.sz===1\?t\('trd\.u\.wk'\):r\.sz===7\?t\('trd\.u\.days'\):zagSes\(n\);\}/g)].length;
   assert.equal(def, 1); assert.equal(inTrd, 1, 'trdUnit bez zmian');
   assert.equal(all, inT.length + inTrd, 'wywołanie zagSes poza zdaniem ze słownika: ' + all + ' ≠ ' + (inT.length + inTrd));
-  assert.equal(all, 14, 'liczba wywołań zagSes (13 zdań + trdUnit)');
+  assert.equal(all, 17, 'liczba wywołań zagSes (16 zdań + trdUnit)');
   const used = [...new Set(inT.concat(['trd.n.sp', 'trd.n.sm', 'fo.s']))].sort();
   assert.deepEqual(used, V146_KEYS.slice().sort(), 'klucze zdań z zagSes');
   assert.ok([...code.matchAll(/t\(r\.sg>0\?'trd\.n\.sp':'trd\.n\.sm',\{n:r\.s,x:trdUnit\(r,r\.s\)\}\)/g)].length === 1 && code.includes("t('fo.s',{n,x:trdUnit(r,n),d:trdDay(r.date)})")   /* v293: n = ns (ostatni blok funduszu z innej liczby sesji) albo sz */, 'karty TRENDY: seria i okno przez trdUnit');
@@ -40143,4 +40143,19 @@ test('v569: cofanie o miesiące 29–31 dnia trafia w dobry miesiąc (dawniej 31
   const f = (d, n) => new Function('Date', L + '\nreturn back;')(mk(Date.parse(d + 'T12:00:00Z')))(n);
   assert.equal(f('2027-05-31', 3), '2027-02-28'); assert.equal(f('2028-03-31', 1), '2028-02-29'); assert.equal(f('2027-12-13', 13), '2026-11-13'); assert.equal(f('2027-01-31', 1), '2026-12-31');
   const s = d => new Function('Date', G + '\nreturn gStart();')(mk(Date.parse(d + 'T12:00:00Z'))); assert.equal(s('2027-05-31'), '2026-02'); assert.equal(s('2026-12-13'), '2025-09');
+});
+/* ===================== v582: Korea dzień po dniu ===================== */
+test('v582: Korea dzień po dniu — panel z wykresem, przegląd, region i linia na mapie; brak liczby = „—”; PL i EN', () => {
+  const e = [...html.matchAll(/^const EXTRA(\d+)=(\{.*\});$/gm)].filter(r => r[2].includes('"krd.t"')); assert.equal(e.length, 1);
+  const D = JSON.parse(e[0][2]); assert.deepEqual(Object.keys(D.pl), Object.keys(D.en));
+  for (const l of ['pl', 'en']) for (const k in D[l]) assert.ok(!/ECOS|Bank of Korea|\bAPI\b/i.test(D[l][k]), k);
+  const c = (a, b) => { const i = html.indexOf(a), j = html.indexOf(b, i); assert.ok(i > 0 && j > i, a); return html.slice(i, j); };
+  const X = new Function('t', 'gOk', 'renderInst', 'instSign', 'nfmt', 'instRow', 'instFoot', 'engDate', 'escH', 'bopMld', c('const zagNum=', 'const zagPart=') + c('function zagWyk(', 'function zagBlock(') + c('const KRD={data:null};', 'const KOR={data:null};') + '\nreturn {KRD,krdApply,krdHtml,krdRegion,zagWyk};')(
+    (k, v) => '[' + k + (v ? '|' + Object.values(v).join('|') : '') + ']', () => { }, () => { }, v => v < 0 ? '−' : '+', (v, d) => v.toFixed(d), (a, b, x, f) => `{${a}|${b}|${f}}`, s => s, s => s, s => String(s), v => v == null ? '—' : 'B' + v);
+  X.krdApply({ at: 'x', d: [null, ...[...Array(25)].map((_, i) => ['2026-11-' + String(i + 1).padStart(2, '0'), -900, 100, -800, i === 24 ? null : -500, 'x'])] });
+  const h = X.krdHtml(X.KRD.data); assert.equal((h.match(/class="zs-m"/g) || []).length, 19); assert.equal((h.match(/class="zs-n"/g) || []).length, 1, 'dzień bez kursu = brak, nie zero');
+  assert.ok(h.includes('{[krd.sum]|—|') && h.includes('{[krd.ks]|B-900 [kor.u]|') && h.includes('[krd.wyk|20]') && h.includes('[krd.s|B-4500|[kor.u]]'));
+  assert.equal(X.krdRegion('ind'), ''); assert.ok(X.krdRegion('jpn').includes('krd.reg.v|2026-11-25|—|20')); X.krdApply({ at: 'x', d: [] }); assert.equal(X.KRD.data, null); assert.equal(X.krdHtml(null), ''); assert.equal(X.krdRegion('jpn'), '');
+  assert.ok(html.includes("srvJSON('korea-dzien').then(") && html.includes("add('KOR',t('fo.kord')") && html.includes('krdRegion(s.id)') && html.includes('krdHtml(KRD.data)'));
+  assert.ok(/GFL_OFC=\{KOR:\[[^\]]+\]\}/.test(html) && html.includes('const o=(e.c&&GFL_OFC[e.c])||GFL_OFF[r]||[0,1]'), 'Korea i Japonia: osobne linie');
 });

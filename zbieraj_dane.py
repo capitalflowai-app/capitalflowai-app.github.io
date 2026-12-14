@@ -7634,7 +7634,7 @@ def _mp_suma(days, vals, n, brak):
     return sum(x for x in w if _isnum(x)), days[-n], b
 
 
-def build_mapa_przeplywy(fu, obce=None, jpx=None):
+def build_mapa_przeplywy(fu, obce=None, jpx=None, kord=None):
     """v560: {'v': 1, 'd': ostatnia sesja, 'r': {region: {okres: [mln USD, od, do, pominięte sesje]}}, 'z': {kraj ISO3: {'r': region, okres: [mln USD, od, do]}}}
     albo None (żadnego regionu)."""
     F = fu.get('f') if isinstance(fu, dict) and isinstance(fu.get('f'), dict) else {}
@@ -7695,6 +7695,8 @@ def build_mapa_przeplywy(fu, obce=None, jpx=None):
     z('IND', 'ind', [(r[0], r[0], r[4]) for r in kol('in', 4)], MP_OKNA)
     z('TWN', 'chn', [(r[0], r[0], r[5]) for r in kol('tw', 5)], MP_OKNA)
     z('BRA', 'lat', [(r[0], r[0], r[1]) for r in kol('br', 1)], MP_OKNA)
+    if isinstance(kord, dict) and isinstance(kord.get('d'), list):   # v582: Korea, KOSPI i KOSDAQ razem
+        z('KOR', 'jpn', [(r[0], r[0], r[4]) for r in kord['d'] if isinstance(r, list) and len(r) == 6], MP_OKNA)
     tyg = lambda d: (_d(d) - datetime.timedelta(days=4)).isoformat()   # noqa: E731 — tydzień do piątku: poniedziałek
     z('TUR', 'mea', [(tyg(r[0]), r[0], r[1]) for r in kol('tr', 1)], {'1T': 1, '1M': 4})
     if isinstance(jpx, dict) and isinstance(jpx.get('d'), list) and isinstance(jpx.get('fx'), list) and len(jpx['fx']) == 2 and _isnum(jpx['fx'][1]) \
@@ -30825,7 +30827,7 @@ def build_szlaki(prev=None, now=None, fetch=None, budzet_s=None, run_t0=None):
     now_iso = now.replace(microsecond=0).isoformat()
     prev = prev if isinstance(prev, dict) and prev.get('v') == SZ_V else {}
     st = json.loads(json.dumps(prev.get('st'))) if isinstance(prev.get('st'), dict) else {}
-    ctx = {'now': now, 'bledy': [], 'uwagi': [], 'parts': {}, 't0': time.monotonic(),
+    ctx = {'now': now, 'bledy': [], 'uwagi': [], 'parts': {}, 'st': st, 'swoje': fetch is not None, 't0': time.monotonic(),
            'budzet': SZ_BUDZET_S if budzet_s is None else budzet_s,
            'fetch': fetch or (lambda url, timeout, headers=None: get_bytes(url, headers, timeout=timeout))}
     late = run_t0 is not None and time.monotonic() - run_t0 > BACK_LATE
@@ -35578,6 +35580,8 @@ def main():
         except Exception as e:
             META['errors'].append(mask(f'FSS: {e}')); META['ok']['korea'] = False
             if prev_kr: save('korea', prev_kr)
+    # v582: Korea dzień po dniu — zakupy netto zagranicy na giełdzie (bank centralny, bez klucza): co 2–12 h
+    META['ok']['korea_dz'] = kord_czesc(fred_key)
     # v87: Polska — MF, nierezydenci w krajowych SPW (miesięcznie): najwyżej raz na dobę; awaria = poprzedni plik i błąd
     prev_sp = previous('spw')
     if prev_sp and fresh_pelny(prev_sp, 1440):
@@ -35741,7 +35745,7 @@ def main():
         fp_ = build_fundusze_przeplywy(SAVED.get('fundusze'))
         if fp_:
             try:   # v560: zmierzone przepływy mapy GLOBAL; awaria = plik bez pola (mapa: szacunek)
-                fp_['mapa'] = build_mapa_przeplywy(SAVED.get('fundusze'), SAVED.get('obce'), SAVED.get('jpx'))
+                fp_['mapa'] = build_mapa_przeplywy(SAVED.get('fundusze'), SAVED.get('obce'), SAVED.get('jpx'), SAVED.get('korea-dzien'))
             except Exception as e:
                 META['notes'].append(mask(f'mapa przepływów: {e}')[:160])
             save('fundusze-przeplywy', fp_)
@@ -55957,6 +55961,210 @@ def az2_czesc():
 
 
 ZRODLA_META.update({'az2_jp': 'jpx', 'az2_kr': 'fss-korea', 'az2_cn': 'szse', 'az2_br': 'cvm'})   # v460: giełda w Japonii i nadzór Korei już liczone; giełda w Shenzhen (+1 źródło) i rejestr funduszy w Brazylii (+1 źródło)
+
+
+# ===================== v582: KOREA DZIEŃ PO DNIU — data/korea-dzien.json (bank centralny Korei, tabela 802Y001, adres publiczny bez rejestracji) =====================
+# Zakupy netto zagranicy na rynku głównym (KOSPI) i KOSDAQ w każdej sesji oraz oficjalne zamknięcie KOSPI (drugi odczyt indeksu dla „drugiej pary oczu”). Dotąd Korea była
+# tylko raz w miesiącu (korea.json — komunikat nadzoru: rozliczenia, z obligacjami; inny zakres, obie liczby zostają). Adres publiczny oddaje najwyżej 10 wierszy na zapytanie:
+# okno KORD_KROK = 14 dni kalendarzowych ma dokładnie 10 dni roboczych, więc nic nie jest ucięte. Najnowsze okno czytane przy każdym odświeżeniu (poprawki wstecz), starsze
+# okna po kilka na przebieg, aż do KORD_HIST dni wstecz ('wst' = najstarszy dzień objęty odczytem). Porównanie z 14.12.2026: KOSPI −953,4 i KOSDAQ +145,7 mld KRW wobec
+# −964,3 i +143,6 w prasie z chwili zamknięcia; indeks 5131,24 = 5131,24.
+KORD_V = 1
+KORD_URL = 'https://ecos.bok.or.kr/api/StatisticSearch/sample/json/en/1/10/802Y001/D/{a}/{b}/{i}'
+KORD_SERIE = (('ks', '0030000', 'Hund.M Won'), ('kq', '0113000', 'Hund.M Won'), ('ix', '0001000', '1980.01.04=100'))
+KORD_KROK, KORD_HIST, KORD_KEEP = 14, 370, 260   # dni okna; dni historii; sesji w pliku
+KORD_WSTECZ = 4            # starszych okien na przebieg
+KORD_PAUZA, KORD_LIMIT_S = 0.4, 25
+KORD_MAX = 20000           # mld KRW — większy dzienny przepływ netto = zły odczyt (rekordy to kilka bln)
+KORD_STARE_D = 12          # dni bez nowej sesji = błąd (najdłuższe święta w Korei: do 10 dni z weekendami)
+KORD_GODZ = 8              # UTC — po tej godzinie sesja dnia powinna już być u wydawcy
+ZRODLA_META.update({'korea_dz': 'bank-korei'})
+
+
+def kord_odczyt(j, kod, jedn):
+    """Odpowiedź banku → {'RRRR-MM-DD': liczba}; „brak danych” w oknie = {}; inny komunikat, inna seria albo jednostka = błąd."""
+    if not isinstance(j, dict):
+        raise RuntimeError('nieznany kształt odpowiedzi')
+    k = j.get('RESULT')
+    if isinstance(k, dict):
+        if k.get('CODE') == 'INFO-200':
+            return {}
+        raise RuntimeError(f"odpowiedź {str(k.get('CODE'))[:20]}: {str(k.get('MESSAGE'))[:80]}")
+    s = j.get('StatisticSearch')
+    R = s.get('row') if isinstance(s, dict) else None
+    if not isinstance(R, list):
+        raise RuntimeError('nieznany kształt odpowiedzi')
+    if _num(s.get('list_total_count')) != len(R):
+        raise RuntimeError('odpowiedź ucięta')
+    out = {}
+    for r in R:
+        if not isinstance(r, dict) or r.get('ITEM_CODE1') != kod or str(r.get('UNIT_NAME') or '').strip() != jedn:
+            raise RuntimeError('inna seria albo jednostka')
+        m, v = re.fullmatch(r'(\d{4})(\d{2})(\d{2})', str(r.get('TIME'))), _num(r.get('DATA_VALUE'))
+        if m and _isnum(v):
+            out['-'.join(m.groups())] = v
+    return out
+
+
+def kord_okno(a, b, pelne=False):
+    """Trzy serie w oknie dni a–b → {dzień: [KOSPI mld KRW, KOSDAQ mld KRW, indeks]}; brak liczby = None. pelne: pusta seria = błąd (nie kasuje znanych dni)."""
+    out = {}
+    for n, (_k, kod, jedn) in enumerate(KORD_SERIE):
+        time.sleep(KORD_PAUZA)
+        S = kord_odczyt(get_json(KORD_URL.format(a=a.strftime('%Y%m%d'), b=b.strftime('%Y%m%d'), i=kod), timeout=KORD_LIMIT_S), kod, jedn)
+        if pelne and not S:
+            raise RuntimeError(f'brak sesji w ostatnich dwóch tygodniach ({kod})')
+        for d, v in S.items():
+            if n < 2:
+                v = round(v / 10, 1)   # setki mln KRW → mld KRW
+                if abs(v) > KORD_MAX:
+                    raise RuntimeError(f'{d}: przepływ poza skalą')
+            elif v <= 0:
+                continue
+            out.setdefault(d, [None, None, None])[n] = v
+    return out
+
+
+def kord_oczek(now):
+    """Dzień najnowszej sesji, która powinna już być u wydawcy (pn–pt; święta = dzień późniejszy niż dane, odczyt co 2 h)."""
+    d = now.date() if now.hour >= KORD_GODZ else now.date() - datetime.timedelta(days=1)
+    while d.weekday() >= 5:
+        d -= datetime.timedelta(days=1)
+    return d.isoformat()
+
+
+def kord_trzeba(prev, now):
+    """Czy pytać: brak pliku; po błędzie co 60 min; niepełna historia co 30 min; nowej sesji jeszcze nie ma — co 2 h; poza tym co 12 h (poprawki wstecz)."""
+    if not isinstance(prev, dict) or prev.get('v') != KORD_V or not prev.get('d'):
+        return True
+    if prev.get('blad'):
+        return _su_min(now, prev.get('try')) >= 60
+    if str(prev.get('wst') or '9') > (now.date() - datetime.timedelta(days=KORD_HIST)).isoformat():
+        return _su_min(now, prev.get('at')) >= 30
+    return _su_min(now, prev.get('at')) >= (120 if str(prev.get('asof') or '') < kord_oczek(now) else 720)
+
+
+def build_korea_dzien(key, prev=None):
+    now = _now_utc()
+    prev = prev if isinstance(prev, dict) and prev.get('v') == KORD_V else {}
+    stare = {r[0]: r for r in prev.get('d') or [] if isinstance(r, list) and len(r) == 6}
+    W = {k: [r[1], r[2], None] for k, r in stare.items()}
+    for r in prev.get('ix') or []:
+        if isinstance(r, list) and len(r) == 2:
+            W.setdefault(r[0], [None, None, None])[2] = r[1]
+    dzis = (now + datetime.timedelta(hours=9)).date()
+    a = dzis - datetime.timedelta(days=KORD_KROK - 1)
+    N = kord_okno(a, dzis, pelne=True)
+    wst = prev.get('wst')
+    if not wst or not W or max(W) < (a - datetime.timedelta(days=1)).isoformat():
+        wst = a.isoformat()   # pierwsze pobranie albo przerwa dłuższa niż okno — historia od nowa, bez dziury
+    W = {d: r for d, r in W.items() if d < a.isoformat()}
+    cel = (now.date() - datetime.timedelta(days=KORD_HIST)).isoformat()
+    for _ in range(KORD_WSTECZ):
+        if wst <= cel:
+            break
+        b = datetime.date.fromisoformat(wst) - datetime.timedelta(days=1)
+        a1 = b - datetime.timedelta(days=KORD_KROK - 1)
+        try:
+            N.update(kord_okno(a1, b))
+        except Exception as e:
+            META['notes'].append(mask(f'Korea dziennie, starsze dni: {e}')[:160]); break
+        wst = a1.isoformat()
+    rates = {}
+    if key:
+        try:
+            rates = fred_rates(key, 'DEXKOUS', limit=400)
+        except Exception as e:
+            META['errors'].append(mask(f'Korea dziennie, kurs: {e}')[:160])
+    W.update(N)
+    d, ix = [], []
+    for k in sorted(W)[-KORD_KEEP:]:
+        ks, kq, i = W[k][:3]
+        if ks is not None or kq is not None:
+            rd, rt = _rate_for(rates, k)
+            s = ks + kq if ks is not None and kq is not None else None
+            if s is not None and rt:
+                u = [round(s * 1000 / rt, 1), rd]   # mld KRW → mln USD
+            else:
+                o = stare.get(k)
+                u = list(o[4:6]) if o and o[1:3] == [ks, kq] else [None, None]
+            d.append([k, ks, kq, round(s, 1) if s is not None else None] + u)
+        if i is not None:
+            ix.append([k, i])
+    if not d:
+        raise RuntimeError('brak dni')
+    if (dzis - datetime.date.fromisoformat(d[-1][0])).days > KORD_STARE_D:
+        META['errors'].append(f'Korea dziennie: brak nowej sesji po {d[-1][0]}')
+    return {'v': KORD_V, 'at': NOW, 'src': 'Bank of Korea — ECOS 802Y001 (foreign net buying KOSPI, KOSDAQ; KOSPI close)', 'url': 'https://ecos.bok.or.kr/',
+            'unit': 'mld KRW; ≈ mln USD kursem dnia (Fed H.10, FRED DEXKOUS)', 'cols': ['sesja', 'KOSPI', 'KOSDAQ', 'razem', '≈ mln USD', 'dzień kursu'],
+            'asof': d[-1][0], 'wst': wst, 'd': d, 'ix': ix}
+
+
+def kord_czesc(key):
+    """Krok zbieracza: świeży plik bez zapytań; błąd = poprzedni plik z jego datą i chwilą próby."""
+    prev = previous('korea-dzien')
+    if not kord_trzeba(prev, _now_utc()):
+        save('korea-dzien', prev)
+        return False if prev.get('blad') else 'cached'
+    try:
+        save('korea-dzien', build_korea_dzien(key, prev))
+        return True
+    except Exception as e:
+        META['errors'].append(mask(f'Korea dziennie: {e}')[:200])
+        if isinstance(prev, dict) and prev.get('d'):
+            save('korea-dzien', dict(prev, **{'blad': mask(str(e))[:120], 'try': NOW}))
+        return False
+
+
+# ===================== v582: cieśniny — zapas z oficjalnego przycisku „pobierz” wydawcy (ta sama tabela, plik CSV ok. 9 MB), gdy usługa zapytań odmawia =====================
+SZ_PW_CSV = 'https://portwatch.imf.org/api/download/v1/items/3da2b9ca97684916b75c4013f95d18ab/csv?layers=0'
+SZ_PW_CSV_MAX, SZ_PW_CSV_H = 40 * 2 ** 20, 3   # bajtów; godzin między pobraniami pliku
+
+
+def sz_pw_csv(tekst):
+    """Plik CSV całej tabeli → wiersze w kształcie odpowiedzi warstwy (parse_pw liczy je tak samo). Bez nagłówka tabeli (np. „plik w przygotowaniu”) = błąd."""
+    ids, F = {p for _, p, _ in SZ_CIES}, []
+    R = csv.DictReader(io.StringIO(str(tekst).lstrip(chr(0xFEFF))))
+    if not set(SZ_PW_POLA.split(',')) <= set(R.fieldnames or []):
+        raise RuntimeError('plik zapasowy bez tabeli')
+    for r in R:
+        if r['portid'] in ids:
+            F.append({'attributes': dict({k: _num(r[k]) for k in ('n_total', 'n_tanker', 'n_cargo', 'capacity')},
+                                         date=str(r['date'])[:10].replace('/', '-'), portid=r['portid'], portname=r['portname'])})
+    return {'features': F}
+
+
+def _sz_pobierz_pw_zapas(ctx, blad):
+    """Cieśniny z pliku wydawcy: tylko gdy spodziewane dane jeszcze nie przyszły i najwyżej raz na SZ_PW_CSV_H h; plik nieosiągalny, niepełny albo nie nowszy niż
+    nasz = pierwotny błąd usługi (strona dalej pokazuje ostatnie dane z ich datą); 'swoje' = wywołujący podał własne pobieranie."""
+    z, now = ctx['st'].setdefault('pw', {}), ctx['now']
+    if ctx.get('swoje') or str(z.get('asof') or '') >= _sz_oczek('pw', now)[0] or _su_min(now, z.get('csv')) < SZ_PW_CSV_H * 60:
+        raise blad
+    z['csv'] = now.replace(microsecond=0).isoformat()
+    try:
+        R, nz, zle, _ = parse_pw(sz_pw_csv(get_bytes_maks(SZ_PW_CSV, timeout=SZ_LIMIT_S['pw'], maks=SZ_PW_CSV_MAX).decode('utf-8-sig')))
+        if zle or len(R) < len(SZ_CIES):
+            raise RuntimeError(f'{len(R)} z {len(SZ_CIES)} cieśnin')
+        od = (now.date() - datetime.timedelta(days=SZ_D + SZ_OKNO - 1 + SZ_OPOZN)).isoformat()
+        part = sz_cies({c: {d: x for d, x in r.items() if d >= od} for c, r in R.items()}, R)
+        if part['asof'] <= str(z.get('asof') or ''):
+            raise RuntimeError('nie nowszy niż nasze dane')
+    except Exception as e:
+        ctx['uwagi'].append(f'plik zapasowy cieśnin: {e}'[:150])
+        raise blad
+    ctx['parts']['cies'] = part
+    ctx['uwagi'].append(f'cieśniny z pliku zapasowego wydawcy ({blad})'[:150])
+    return part['asof']
+
+
+def _sz_pobierz_pw_2(ctx):
+    try:
+        return _sz_pobierz_pw(ctx)
+    except Exception as e:
+        return _sz_pobierz_pw_zapas(ctx, e)
+
+
+SZ_POBIERZ['pw'] = _sz_pobierz_pw_2
 
 
 if __name__ == '__main__':
