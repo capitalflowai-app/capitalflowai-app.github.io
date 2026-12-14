@@ -4499,6 +4499,8 @@ const EXTRA351={"pl":{"fl.d.play":"Dzień po dniu","fl.d.stop":"Zatrzymaj","fl.d
 for(const l in EXTRA351)if(I18N[l])Object.assign(I18N[l],EXTRA351[l]);
 const EXTRA352={"pl":{"fl.m.play":"Miesiąc po miesiącu","fl.m.allq":"Cały kwartał","fl.m.ally":"Cały rok","fl.m.n":"Miesiąc po miesiącu widać tylko akcje i obligacje, bo banki podają dane raz na kwartał. Koła pokazują zmianę za cały okres."},"en":{"fl.m.play":"Month by month","fl.m.allq":"Whole quarter","fl.m.ally":"Whole year","fl.m.n":"Month by month shows only stocks and bonds, because banks report once a quarter. Circles show the change for the whole period."}};
 for(const l in EXTRA352)if(I18N[l])Object.assign(I18N[l],EXTRA352[l]);
+const EXTRA353={"pl":{"zq.par":"Najważniejsze liczby sprawdzone w dwóch miejscach: {n}","zq.spr":"Sprawdzamy: {x}. Do wyjaśnienia pokazujemy ostatnią potwierdzoną liczbę."},"en":{"zq.par":"Key figures confirmed in two places: {n}","zq.spr":"Being checked: {x}. Until this is clear we show the last confirmed figure."}};
+for(const l in EXTRA353)if(I18N[l])Object.assign(I18N[l],EXTRA353[l]);
 
 /* v151: ze słowników usunięto klucze, których kod strony nie czyta (150 kluczy: dawne podpisy źródeł i teksty bez użycia); lista i strażnik: testy v151 w test_widoki.cjs */
 /* v152: ze słowników usunięto wpisy zasłonięte (tekst, który później nakładany słownik zastępuje w tym samym języku — widz go nigdy nie widział); kolejność nakładania = kolejność linii for(…); strażnik: testy v152 w test_widoki.cjs */
@@ -10321,6 +10323,12 @@ function zqCalc(m){
   g.forEach((x,i)=>{x.p=pc[i];});
   return {n,g,live:c.LIVE||0};
 }
+/* v579: wynik porównania najważniejszych liczb z drugim źródłem (meta.json: pary); brak pola = nic */
+function zqPary(m){
+  const P=m.pary;if(!P||typeof P!=='object'||typeof P.n!=='number'||!(P.n>0)||!Array.isArray(P.w))return '';
+  const L=typeof LANG!=='undefined'&&LANG==='en'?'en':'pl',w=P.w.filter(x=>x&&typeof x[L]==='string'),zg=Math.floor(P.n)-w.length;
+  return `<p class="zq-ft"><b>${t('zq.par',{n:zg})}</b></p>`+(w.length?`<p class="zq-ft neu">${t('zq.spr',{x:escH(w.map(x=>x[L]).join(', '))})}</p>`:'');
+}
 function zqPanel(m){
   const Z=zqCalc(m);if(!Z)return '';
   const raw=typeof m.at==='string'&&/^\d{4}-\d{2}-\d{2}T/.test(m.at)&&isFinite(Date.parse(m.at))?m.at:'';
@@ -10333,7 +10341,7 @@ function zqPanel(m){
   const ctl=kok?`<p class="zq-ft"><b>${t('zq.ctl',{n:K.uwagi})}</b>${K.bledy?' · '+t('zq.ctl.err',{n:K.bledy}):''} · ${t('zq.ctl.at',{t:escH(engDate(K.at))})}${gAgeNote(K.at)}</p>`:`<p class="zq-ft">${t('zq.ctl.none')}</p>`;
   return `<section class="panel zq" id="zq" aria-label="${escH(t('zq.t'))}"><h2>${t('zq.t')}</h2><p class="zq-sub">${t('zq.sub',{n:Z.n})}</p>
     <div class="zq-bar" role="img" aria-label="${escH(aria)}">${bar}</div><ul class="zq-list">${li}</ul>
-    <p class="zq-ft">${raw?t('zq.upd',{t:'<b>'+escH(engDate(raw))+'</b>'})+gAgeNote(raw):t('zq.upd0')}</p>${ctl}</section>`;
+    ${zqPary(m)}<p class="zq-ft">${raw?t('zq.upd',{t:'<b>'+escH(engDate(raw))+'</b>'})+gAgeNote(raw):t('zq.upd0')}</p>${ctl}</section>`;
 }
 function renderSources(){
   const w=$('#page-sources');if(!w)return;

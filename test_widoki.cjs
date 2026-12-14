@@ -38346,6 +38346,20 @@ test('v526: etykieta statusu przy wieku danych (gAgeNote z id części) — PL/E
 });
 
 
+test('v579: najważniejsze liczby sprawdzone w dwóch miejscach — licznik i „Sprawdzamy”, PL/EN, brak pola = nic', () => {
+  const e = [...html.matchAll(/^const EXTRA(\d+)=(\{.*\});$/gm)].filter(r => r[2].includes('"zq.par"')); assert.equal(e.length, 1);
+  const D = JSON.parse(e[0][2]); assert.deepEqual(Object.keys(D.pl), Object.keys(D.en));
+  const a = html.indexOf('function zqPary(m){'), b = html.indexOf('function zqPanel(m){', a); assert.ok(a > 0 && b > a);
+  const mk = L => new Function('t', 'escH', 'LANG', html.slice(a, b) + '\nreturn zqPary;')((k, v) => { let s = D[L][k]; for (const x in (v || {})) s = s.replace('{' + x + '}', v[x]); return s; }, s => String(s).replace(/</g, '&lt;'), L);
+  const z = { pary: { n: 63, w: [] } }, s = { pary: { n: 63, w: [{ pl: 'złoto', en: 'gold', d: '2026-12-14' }, { pl: 'S&P 500', en: 'S&P 500', d: '2026-12-14' }, null] } };
+  assert.equal(mk('pl')(z), '<p class="zq-ft"><b>Najważniejsze liczby sprawdzone w dwóch miejscach: 63</b></p>');
+  const h = mk('pl')(s); assert.ok(h.includes('w dwóch miejscach: 61<') && h.includes('Sprawdzamy: złoto, S&P 500. Do wyjaśnienia'));
+  assert.ok(mk('en')(s).includes('Being checked: gold, S&P 500.'));
+  for (const x of [{}, { pary: null }, { pary: { n: 0, w: [] } }, { pary: { n: 'x', w: [] } }, { pary: { n: 5 } }]) assert.equal(mk('pl')(x), '');
+  assert.ok(html.includes("</ul>\n    ${zqPary(m)}<p class=\"zq-ft\">${raw?t('zq.upd',"), 'nad czasem aktualizacji');
+});
+
+
 test('v527: Centrum jakości danych — udziały z pola statusy (suma 100), ikona + etykieta, PL/EN, bez statusów = nic, uwagi kontroli, bez nazw dostawców', () => {
   const a0 = html.indexOf('const DS_KEYS={'), a1 = html.indexOf('function etfMetaLine(){', a0);
   const z0 = html.indexOf('const ZQ_GROUPS='), z1 = html.indexOf('function renderSources(){', z0);

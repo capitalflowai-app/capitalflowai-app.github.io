@@ -33,6 +33,19 @@ except Exception:   # noqa — brak modułu nie zatrzymuje zbierania danych
     _ST = None
 
 
+def _laduj_pary():
+    """v579: porównanie najważniejszych liczb z drugim źródłem (narzedzia/druga_para.py) — brak modułu = bez porównania."""
+    import importlib.util
+    sp = importlib.util.spec_from_file_location('druga_para', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'narzedzia', 'druga_para.py'))
+    m = importlib.util.module_from_spec(sp)
+    sp.loader.exec_module(m)
+    return m
+try:
+    _DP = _laduj_pary()
+except Exception:   # noqa
+    _DP = None
+
+
 def _laduj_dzis():
     """v547: reguły ekranu „Dziś” (narzedzia/dzis.py, F1/H1-H3) — ładowane z pliku jak statusy; brak modułu = bez pliku data/dzis-hist.json."""
     import importlib.util
@@ -570,6 +583,27 @@ def _bez_nan(x):
 
 def _json_plik(obj):
     return json.dumps(obj, ensure_ascii=False, separators=(',', ':'), allow_nan=False)
+
+
+def druga_para_oczu(pm, teraz):
+    """v579: porównanie liczb tego przebiegu z drugim źródłem; pliki z poprawką zapisuje ponownie. pm — meta.json poprzedniego przebiegu (pamięć sporów)."""
+    if _DP is None:
+        raise RuntimeError('brak modułu')
+    zap = {}
+
+    def czyt(n):
+        if n in SAVED:
+            return SAVED[n]
+        if n not in zap:
+            zap[n] = _prev_cache(n)
+        return zap[n]
+    w = _DP.sprawdz(czyt, _prev_cache, pm.get('pary_pam') if isinstance(pm, dict) else None, teraz)
+    for n in w['zm']:
+        save(n, czyt(n))
+    META['pary_pam'] = w['pam']
+    META['pary'] = {'n': w['n'], 'w': [{'pl': x['pl'], 'en': x['en'], 'd': x['d']} for x in w['pam'].values() if x['w'] == 'wstrz']}
+    for i, x in w['pam'].items():
+        META['notes'].append(f"druga para: {i} {x['d']}: {x['a']} wobec {x['b']} — {_DP.WYNIK[x['w']]}"[:200])
 
 
 COFKA_DNI = 45      # v578: data części cofnięta wobec poprzedniego pliku o więcej dni = źródło podało starą kopię …
@@ -36236,6 +36270,10 @@ def main():
         if prev_pr:
             save('prad', prev_pr)
     # v547 (F1/H1-H3): ekran „Dziś” (data/dzis-hist.json, kilka KB) z plików tego przebiegu — bez sieci; awaria = uwaga w meta i poprzedni plik (strona pokazuje wtedy „brak danych”)
+    try:   # v579: przed ekranem „Dziś” i statusami — sporna liczba nie wchodzi na stronę; awaria porównania = notatka, pliki bez zmian
+        druga_para_oczu(pm, _now_utc())
+    except Exception as e:  # noqa
+        META['notes'].append(mask(f'druga para oczu: {e}')[:160])
     prev_dh = previous('dzis-hist')
     try:
         save('dzis-hist', build_dzis_hist(SAVED, prev_dh))

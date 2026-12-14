@@ -4566,6 +4566,24 @@ RYTM_WIEK_DNI = 3   # v575: starsza pamięć rytmu = krok przepływu nie działa
 RYTM_CO = {'stoi': 'stoi', 'brak': 'zniknęło z pliku', 'cofka': 'cofnęło się'}
 
 
+PARY_OPIS = {'wstrz': 'nowa liczba wstrzymana, strona pokazuje ostatnią zgodną', 'druga': 'trzeci odczyt potwierdził drugie źródło — strona pokazuje jego liczbę',
+             'glowna': 'trzeci odczyt potwierdził źródło główne', 'przyj': 'spór trwa ponad 3 doby albo nie ma czym zastąpić — strona pokazuje liczbę źródła głównego, sprawdzić ręcznie'}
+PARY_MIN = 40   # v579: zwykle 63 porównania (14.12.2026); mniej = drugie źródła nie odpowiadają
+
+
+def pary_uwagi(meta):
+    """v579: spory z porównania najważniejszych liczb z drugim źródłem (meta.json: pary, pary_pam)."""
+    m = meta if isinstance(meta, dict) else {}
+    pam, p, out = m.get('pary_pam'), m.get('pary'), []
+    for i, x in (pam.items() if isinstance(pam, dict) else ()):
+        if isinstance(x, dict) and x.get('w') in PARY_OPIS:
+            b = f" wobec {x['b']}" if x.get('b') is not None else ' (skok, drugie źródło nie ma jeszcze tego dnia)'
+            out.append(f"dwa źródła się nie zgadzają: {x.get('pl')} ({i}), {x.get('d')}: {x.get('a')}{b} od {str(x.get('od'))[:16]} — {PARY_OPIS[x['w']]}")
+    if isinstance(p, dict) and isinstance(p.get('n'), int) and p['n'] < PARY_MIN:
+        out.append(f"druga para oczu: porównano tylko {p['n']} liczb (zwykle ponad {PARY_MIN})")
+    return out
+
+
 def rytm_uwagi(now=None, root='.'):
     """v575: źródła, które odpowiadają, ale nie dopisują danych (kontrola/rytm.json, zapisuje narzedzia/rytm.py) → najwyżej jedna uwaga."""
     try:
@@ -16510,6 +16528,7 @@ def kontrola():
     R['uwagi'].extend(wersje_uwagi() + wersje_czeka_uwagi())   # v571, v574
     R['uwagi'].extend(naprawa_ai_uwagi())   # v572
     R['uwagi'].extend(rytm_uwagi())   # v575
+    R['uwagi'].extend(pary_uwagi(files.get('meta')))   # v579
     # 3c''''. v162: dzienniki sygnałów TRENDÓW — ostatni dzień z wynikiem (treść pliku, nie jego wiek); osobne wiersze tabeli, najwyżej ⚠️
     for plik, _lab, _kat, _prog in DZ_SPEC:
         dz = dziennik_swiezosc(files.get(plik), plik)

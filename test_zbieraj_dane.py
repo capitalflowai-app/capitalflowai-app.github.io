@@ -88646,3 +88646,89 @@ class CofkaV578(unittest.TestCase):
         dawno = [dict(x, Data='2026-11-02') if x['DataReferencia'] == '2026' else x for x in W]
         with self.assertRaisesRegex(RuntimeError, 'brakuje lat .2026.'):
             zd.iw_focus_ind('selic', dawno, 0, 60, datetime.date(2026, 12, 14))
+
+
+class DrugaParaV579(unittest.TestCase):
+    """v579: sporna liczba nie wchodzi na stronę; dwa zgodne odczyty z trzech wygrywają; spór ponad 3 doby = źródło główne i uwaga w kontroli."""
+    T = datetime.datetime(2026, 12, 14, 18, 0, tzinfo=datetime.timezone.utc)
+
+    def setUp(self):
+        self.dp = zd._DP; self.assertIsNotNone(self.dp, 'moduł ładuje się razem ze zbieraczem')
+        D = [(datetime.date(2026, 11, 30) + datetime.timedelta(days=i)).isoformat() for i in range(15) if (datetime.date(2026, 11, 30) + datetime.timedelta(days=i)).weekday() < 5]
+        self.D = D; s = lambda v, k=0.0: [[d, round(v * (1 + k * i), 4)] for i, d in enumerate(D)]   # noqa: E731
+        self.F = {
+            'indeksy': {'ix': {'GSPC': {'d': s(7000, .002)}, 'KS11': {'d': s(5000, .003)}, 'DJI': {'d': s(49000)}}, 'wyd': {'d': {'GSPC': s(7000, .002), 'DJI': s(49000)}}},
+            'swiat-dzien': {'px': {'SPY': {'d': [[d, 1, v] for d, v in s(700, .002)]}}}, 'ceny': {'q': {'EWY': {'d': s(90, .004)}}},
+            'rynki': {'fx': {'now': {'date': D[-1], 'rates': {'PLN': 3.65, 'EUR': .85}}, '1D': {'rates': {'PLN': 3.66, 'EUR': .85}}}, 'ust': s(4.88), 'buba': s(3.16)},
+            'waluty': {'fx': {'wiersze': [['PLN', 3.66, D[-1], 0, 0, 0, 0], ['EUR', .851, D[-1], 0, 0, 0, 0]]}},
+            'krzywe': {'c': {'us': {'asof': D[-1], 'now': {'10Y': 4.88}}, 'ea_aaa': {'asof': D[-2], 'now': {'10Y': 3.17}}}},
+            'inflacja': {'c': {'US': {'m': '2026-11', 'v': 3.7, 's': [['2026-08', 3.4], ['2026-09', 3.74], ['2026-11', 3.7]]}}},
+            'usa-makro': {'s': {'cpi': {'yoy': [['2026-08', 3.4], ['2026-09', 3.7], ['2026-11', 3.7]]}}},
+            'cmc': {'total_mcap': 1700e9, 'btc_dom': 55.0, 'stable_mcap': 265e9, 'asof': D[-1] + 'T18:00:00Z'},
+            'krypto': {'mk': {'rows': [['BTC', 935e9]]}, 'stabh': {'cur': 281e9, 'asof': D[-1], 'd': {'7': 1}}},
+            'surowce': {'ceny': {'gold': {'d': s(3691)}}}, 'surowce-247': {'rows': {'zloto': {'px': 3667}}}}
+
+    def bieg(self, f=None, pam=None, t=None):
+        K = copy.deepcopy(self.F)
+        if f:
+            f(K)
+        return K, self.dp.sprawdz(K.get, lambda n: copy.deepcopy(self.F.get(n)), pam, t or self.T)
+
+    def test_zgodne_bez_zmian(self):
+        K, w = self.bieg(); self.assertEqual((K, w['zm'], w['pam']), (self.F, [], {})); self.assertEqual(w['n'], 11)
+
+    def test_celowo_zle_liczby_nie_wchodza(self):
+        ost = lambda L, v: L[-1].__setitem__(1, v)   # noqa: E731
+        Z = {'ix/KS11': (lambda K: ost(K['indeksy']['ix']['KS11']['d'], 512.0), lambda K: K['indeksy']['ix']['KS11']['d'][-1][0] == self.D[-2]),
+             'ix/DJI': (lambda K: ost(K['indeksy']['ix']['DJI']['d'], 49500.0), lambda K: K['indeksy']['ix']['DJI']['d'][-1][0] == self.D[-2]),
+             'ust10': (lambda K: ost(K['rynki']['ust'], 48.8), lambda K: K['rynki']['ust'][-1][0] == self.D[-2]),
+             'de10': (lambda K: ost(K['rynki']['buba'], 31.6), lambda K: K['rynki']['buba'][-1][0] == self.D[-2]),
+             'su/zloto': (lambda K: ost(K['surowce']['ceny']['gold']['d'], 369.1), lambda K: K['surowce']['ceny']['gold']['d'][-1][0] == self.D[-2]),
+             'cpi/US': (lambda K: (ost(K['inflacja']['c']['US']['s'], 37.0), K['inflacja']['c']['US'].update(v=37.0)), lambda K: (K['inflacja']['c']['US']['m'], K['inflacja']['c']['US']['v']) == ('2026-09', 3.74)),
+             'kap/krypto': (lambda K: K['cmc'].update(total_mcap=17000e9), lambda K: K['cmc'] == self.F['cmc']),
+             'kap/stable': (lambda K: K['krypto']['stabh'].update(cur=28e9), lambda K: K['krypto'] == self.F['krypto'])}
+        for i, (f, ok) in Z.items():
+            K, w = self.bieg(f); self.assertEqual(w['pam'][i]['w'], 'wstrz', i); self.assertTrue(ok(K), i); self.assertEqual(len(w['zm']), 1)
+
+    def test_dwa_z_trzech(self):
+        K, w = self.bieg(lambda K: K['indeksy']['ix']['GSPC']['d'][-1].__setitem__(1, 706.0)); self.assertEqual(w['pam']['ix/GSPC']['w'], 'druga')
+        self.assertEqual(K['indeksy']['ix']['GSPC'], self.F['indeksy']['ix']['GSPC'], 'fundusz potwierdza drugie źródło — jego liczba')
+        K, w = self.bieg(lambda K: K['indeksy']['wyd']['d']['GSPC'][-1].__setitem__(1, 706.0)); self.assertEqual((w['pam']['ix/GSPC']['w'], w['zm']), ('glowna', []))
+        K, w = self.bieg(lambda K: K['rynki']['fx']['now']['rates'].update(PLN=0.365)); self.assertEqual((w['pam']['fx/PLN']['w'], K['rynki']['fx']['now']['rates']['PLN']), ('druga', 3.66))
+        K, w = self.bieg(lambda K: (K['rynki']['fx']['now']['rates'].update(PLN=5.0), K['waluty']['fx']['wiersze'][0].__setitem__(1, 1.0)))
+        self.assertEqual((w['pam']['fx/PLN']['w'], K['rynki']['fx']['now']['rates']['PLN']), ('wstrz', 3.65), 'nikt nie potwierdza — poprzednia liczba')
+
+    def test_skok_bez_drugiego_zrodla_i_podzial_funduszu(self):
+        K, w = self.bieg(lambda K: (K['indeksy']['wyd']['d']['DJI'].pop(), K['indeksy']['ix']['DJI']['d'][-1].__setitem__(1, 4900.0)))
+        self.assertEqual((w['pam']['ix/DJI']['w'], w['pam']['ix/DJI']['b'], K['indeksy']['ix']['DJI']['d'][-1][0]), ('wstrz', None, self.D[-2]))
+        K, w = self.bieg(lambda K: K['indeksy']['wyd']['d']['DJI'].pop()); self.assertEqual(w['pam'], {}, 'zwykły dzień bez drugiego źródła przechodzi')
+        K, w = self.bieg(lambda K: K['ceny']['q']['EWY']['d'][-1].__setitem__(1, 9.0)); self.assertEqual((w['pam']['ix/KS11']['w'], w['zm']), ('glowna', []), 'podział jednostek funduszu nie wstrzymuje indeksu')
+
+    def test_spor_ponad_trzy_doby_i_pamiec(self):
+        zle = lambda K: K['indeksy']['ix']['DJI']['d'][-1].__setitem__(1, 49500.0)   # noqa: E731
+        K, w = self.bieg(zle); t = self.T + datetime.timedelta(days=2, hours=23)
+        K, w2 = self.bieg(zle, w['pam'], t); self.assertEqual(w2['pam']['ix/DJI']['w'], 'wstrz'); self.assertEqual(w2['pam']['ix/DJI']['od'], w['pam']['ix/DJI']['od'])
+        K, w3 = self.bieg(zle, w2['pam'], t + datetime.timedelta(hours=2)); self.assertEqual((w3['pam']['ix/DJI']['w'], w3['zm'], K['indeksy']['ix']['DJI']['d'][-1][1]), ('przyj', [], 49500.0))
+        bez = lambda K: (K['indeksy']['ix']['DJI']['d'].pop(), None)   # noqa: E731
+        self.assertIn('ix/DJI', self.bieg(bez, w['pam'])[1]['pam'], 'sporny dzień jeszcze nie wrócił — wpis zostaje'); self.assertEqual(self.bieg(None, w['pam'])[1]['pam'], {}, 'liczby się zgodziły — koniec sporu')
+        for zly in (None, 5, {'ix/DJI': 3}, {'ix/DJI': {'od': 'x'}}):
+            self.bieg(zle, zly)
+
+    def test_braki_nie_psuja_przebiegu(self):
+        for n in list(self.F):
+            for v in (None, {}, [], 'x'):
+                K = copy.deepcopy(self.F); K[n] = v; self.dp.sprawdz(K.get, lambda n: None, {}, self.T)
+        self.assertEqual(self.dp.sprawdz(lambda n: None, lambda n: None, None, self.T), {'zm': [], 'n': 0, 'pam': {}})
+
+    def test_w_przebiegu_zbieracza_i_w_kontroli(self):
+        K = copy.deepcopy(self.F); K['indeksy']['ix']['DJI']['d'][-1][1] = 49500.0; zap = []
+        zd.META['notes'].clear(); self.addCleanup(zd.META.pop, 'pary', None); self.addCleanup(zd.META.pop, 'pary_pam', None); self.addCleanup(zd.META['notes'].clear)
+        with mock.patch.object(zd, 'SAVED', K), mock.patch.object(zd, '_prev_cache', lambda n: copy.deepcopy(self.F.get(n))), mock.patch.object(zd, 'save', lambda n, o: zap.append((n, len(o['ix']['DJI']['d'])))):
+            zd.druga_para_oczu({}, self.T)
+        self.assertEqual(zap, [('indeksy', len(self.D) - 1)]); self.assertEqual(zd.META['pary']['w'], [{'pl': 'Dow Jones', 'en': 'Dow Jones', 'd': self.D[-1]}]); self.assertIn('ix/DJI', zd.META['notes'][0])
+        import importlib.util
+        s = importlib.util.spec_from_file_location('v579_k', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'narzedzia', 'kontrola.py')); k = importlib.util.module_from_spec(s); s.loader.exec_module(k)
+        U = k.pary_uwagi(dict(zd.META, pary={'n': 63, 'w': []})); self.assertEqual(len(U), 1); self.assertIn('Dow Jones (ix/DJI), 2026-12-14: 49500.0 wobec 49000', U[0])
+        self.assertIn('porównano tylko 3', k.pary_uwagi({'pary': {'n': 3}})[0]); self.assertEqual([k.pary_uwagi(x) for x in (None, {}, {'pary': {'n': 63}, 'pary_pam': {}})], [[], [], []])
+        z = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'zbieraj_dane.py'), encoding='utf-8').read()
+        self.assertLess(z.index('        druga_para_oczu(pm, _now_utc())'), z.index("    prev_dh = previous('dzis-hist')\n"), 'przed ekranem „Dziś” i statusami')
