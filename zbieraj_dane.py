@@ -35582,6 +35582,7 @@ def main():
             if prev_kr: save('korea', prev_kr)
     # v582: Korea dzień po dniu — zakupy netto zagranicy na giełdzie (bank centralny, bez klucza): co 2–12 h
     META['ok']['korea_dz'] = kord_czesc(fred_key)
+    META['ok']['brazylia_ak'] = bza_czesc(fred_key)   # v583: Brazylia — zagranica na giełdzie (plik giełdy, bez klucza): co 3 h
     # v87: Polska — MF, nierezydenci w krajowych SPW (miesięcznie): najwyżej raz na dobę; awaria = poprzedni plik i błąd
     prev_sp = previous('spw')
     if prev_sp and fresh_pelny(prev_sp, 1440):
@@ -56165,6 +56166,99 @@ def _sz_pobierz_pw_2(ctx):
 
 
 SZ_POBIERZ['pw'] = _sz_pobierz_pw_2
+
+
+# ===================== v583: BRAZYLIA — zagranica na giełdzie, miesiąc po miesiącu — data/brazylia-akcje.json (dzienny plik CSV giełdy, bez klucza) =====================
+# Giełda codziennie odświeża małą tabelę: zakupy, sprzedaż i udział zagranicy w nowych ofertach akcji w każdym miesiącu, bieżący miesiąc do dnia z przypisu
+# („Until Dec 10” — dwie sesje wstecz). Inny zakres niż obce.json → br (tam wszystkie dolary przez rynek walutowy) — obie liczby zostają.
+# 'dz' = przyrost salda między kolejnymi odczytami (zwykle jedna sesja): [do dnia, mln BRL, ≈ mln USD, po dniu]; rośnie od wdrożenia, niczego nie zgaduje wstecz.
+BZA_V = 1
+BZA_URL = 'https://sistemaswebb3-listados.b3.com.br/marketDataProxy/MarketDataCall/GetDownloadMarketData/RELATORIO_DADOS_DE_MERCADO.csv'
+BZA_MC = {m: n for n, m in enumerate(('Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'), 1)}
+BZA_MIES, BZA_DZ = 48, 260      # miesięcy i przyrostów w pliku
+BZA_MIN, BZA_MIN_BLAD = 180, 60   # minut między odczytami; po błędzie
+BZA_STARE_D = 12                # dni bez nowej sesji = błąd (święta i koniec roku: do 8 dni)
+ZRODLA_META.update({'brazylia_ak': 'gielda-brazylii'})
+
+
+def bza_csv(tekst, dzis):
+    """Tabela zagranicy z pliku giełdy → ([[miesiąc, kupno, sprzedaż, nowe oferty, saldo]] w mln BRL, ostatni dzień danych). Inny układ, dziura albo niezgodna suma = błąd."""
+    L = str(tekst).lstrip(chr(0xFEFF)).splitlines()
+    i = next((n for n, w in enumerate(L) if 'Foreign Investors (BRL million)' in re.sub(r'\s+', ' ', w) and 'Monthly' in w), None)
+    if i is None:
+        raise RuntimeError('brak tabeli zagranicy')
+    lb = lambda s: float(s.strip().replace('.', '').replace(',', '.'))   # noqa: E731
+    M, do, rok = [], None, None
+    for w in L[i + 1:]:
+        p = w.split(';')
+        m = re.fullmatch(r'\w{3}/(\w{3})/(\d{4})', p[0].strip())
+        if m and len(p) == 5 and m.group(1) in BZA_MC:
+            r = [f'{m.group(2)}-{BZA_MC[m.group(1)]:02d}'] + [lb(x) for x in p[1:]]
+            if not all(math.isfinite(x) for x in r[1:]) or min(r[1:3]) <= 0 or abs(r[1] + r[3] - r[2] - r[4]) > .35:
+                raise RuntimeError(f'{r[0]}: saldo niezgodne z kupnem i sprzedażą')
+            M.append(r); continue
+        m = re.fullmatch(r'(\d{4})\(\*\)', p[0].strip())
+        if m and len(p) == 5:
+            rok = m.group(1); s = sum(r[4] for r in M if r[0][:4] == rok)
+            if abs(s - lb(p[4])) > 1.5:
+                raise RuntimeError(f'{rok}: suma miesięcy niezgodna z rokiem')
+            continue
+        m = re.search(r'Until (\w{3}) (\d{1,2})\s*$', w)
+        if m and rok and m.group(1) in BZA_MC:
+            do = datetime.date(int(rok), BZA_MC[m.group(1)], int(m.group(2))).isoformat(); break
+        if M and not p[0].strip():
+            break
+    if len(M) < 12 or any(b[0] != _ym_add(a[0], 1) for a, b in zip(M, M[1:])):
+        raise RuntimeError('niepełna lista miesięcy')
+    if not do or do[:7] != M[-1][0] or do > dzis:
+        raise RuntimeError('brak dnia, do którego sięgają dane')
+    return M, do
+
+
+def build_brazylia_akcje(key, prev=None):
+    now = _now_utc()
+    prev = prev if isinstance(prev, dict) and prev.get('v') == BZA_V else {}
+    N, do = bza_csv(get_bytes(BZA_URL, timeout=40).decode('utf-8-sig', 'replace'), now.date().isoformat())
+    if do < str(prev.get('asof') or ''):
+        raise RuntimeError(f'plik starszy niż nasz ({do})')
+    stare = {r[0]: r for r in prev.get('m') or [] if isinstance(r, list) and len(r) == 6}
+    R = {}
+    if key:
+        try:
+            R = fred_rates(key, 'DEXBZUS', limit=1100)
+        except Exception as e:
+            META['errors'].append(mask(f'Brazylia giełda, kurs: {e}')[:160])
+    m = []
+    for r in N:
+        k = [v for d, v in R.items() if d[:7] == r[0]] or ([_rate_for(R, do)[1]] if R and r is N[-1] and _rate_for(R, do)[1] else [])
+        o = stare.get(r[0])
+        m.append(r + [round(r[4] / (sum(k) / len(k)), 1) if k else o[5] if o and o[1:5] == r[1:] else None])   # średni kurs miesiąca; początek miesiąca bez kursu = ostatni znany
+    dz = [x for x in prev.get('dz') or [] if isinstance(x, list) and len(x) == 4]
+    if prev.get('asof') and prev['asof'][:7] in stare and do > prev['asof']:
+        od = prev['asof'][:7]; p = round(sum(r[4] for r in N if r[0] >= od) - stare[od][4], 1); kr = _rate_for(R, do)[1] if R else None
+        dz.append([do, p, round(p / kr, 1) if kr else None, prev['asof']])
+    W = {**stare, **{r[0]: r for r in m}}
+    if (now.date() - datetime.date.fromisoformat(do)).days > BZA_STARE_D:
+        META['errors'].append(f'Brazylia giełda: brak nowej sesji po {do}')
+    return {'v': BZA_V, 'at': NOW, 'src': 'B3 — Dados de Mercado (monthly financial movement of foreign investors, cash market)', 'url': 'https://www.b3.com.br/',
+            'unit': 'mln BRL; ≈ mln USD średnim kursem miesiąca (Fed H.10, FRED DEXBZUS)', 'cols': ['miesiąc', 'kupno', 'sprzedaż', 'nowe oferty', 'saldo', '≈ mln USD'],
+            'asof': do, 'm': [W[k] for k in sorted(W)][-BZA_MIES:], 'dz': dz[-BZA_DZ:]}
+
+
+def bza_czesc(key):
+    """Krok zbieracza: świeży plik bez zapytań; błąd = poprzedni plik z jego datą i chwilą próby."""
+    prev = previous('brazylia-akcje'); now = _now_utc(); jest = isinstance(prev, dict) and prev.get('v') == BZA_V and bool(prev.get('m'))
+    if jest and (_su_min(now, prev.get('try')) < BZA_MIN_BLAD if prev.get('blad') else _su_min(now, prev.get('at')) < BZA_MIN):
+        save('brazylia-akcje', prev)
+        return False if prev.get('blad') else 'cached'
+    try:
+        save('brazylia-akcje', build_brazylia_akcje(key, prev))
+        return True
+    except Exception as e:
+        META['errors'].append(mask(f'Brazylia giełda: {e}')[:200])
+        if jest:
+            save('brazylia-akcje', dict(prev, **{'blad': mask(str(e))[:120], 'try': NOW}))
+        return False
 
 
 if __name__ == '__main__':

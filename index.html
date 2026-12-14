@@ -4503,6 +4503,8 @@ const EXTRA353={"pl":{"zq.par":"Najważniejsze liczby sprawdzone w dwóch miejsc
 for(const l in EXTRA353)if(I18N[l])Object.assign(I18N[l],EXTRA353[l]);
 const EXTRA354={"pl":{"krd.t":"Korea Południowa — zagranica na giełdzie, dzień po dniu","krd.sub":"Ile akcji inwestorzy z zagranicy kupili więcej, niż sprzedali, w każdej sesji. Plus = napływ kapitału, minus = odpływ.","krd.sum":"Razem (KOSPI i KOSDAQ)","krd.ks":"Rynek główny (KOSPI)","krd.kq":"Mniejsze spółki (KOSDAQ)","krd.s":"5 sesji: {v} {u}","krd.sn":"{n} {w}: {v} {u}","krd.wyk":"Ostatnie {n} sesji w mln USD: słupek w górę = napływ, w dół = odpływ.","krd.leg":"Korea","krd.reg":"Korea — zagranica na giełdzie","krd.reg.v":"sesja {d}: ≈ {v} mln USD · {n} {w}: ≈ {s} mln USD","krd.not":"Tylko akcje, bez obligacji. Dane miesięczne niżej liczą też transakcje poza zwykłą sesją, więc sumy mogą się różnić. Kwoty w dolarach są przybliżone.","fo.kord":"inwestorzy zagraniczni: zakupy netto akcji w Korei, dzień po dniu"},"en":{"krd.t":"South Korea — foreign investors on the stock market, day by day","krd.sub":"How much more foreign investors bought than sold in each session. Plus = capital coming in, minus = capital leaving.","krd.sum":"Total (KOSPI and KOSDAQ)","krd.ks":"Main market (KOSPI)","krd.kq":"Smaller companies (KOSDAQ)","krd.s":"5 sessions: {v} {u}","krd.sn":"{n} {w}: {v} {u}","krd.wyk":"Last {n} sessions in USD m: bar up = inflow, bar down = outflow.","krd.leg":"Korea","krd.reg":"Korea — foreign investors on the stock market","krd.reg.v":"session {d}: ≈ {v} USD m · {n} {w}: ≈ {s} USD m","krd.not":"Shares only, no bonds. The monthly data below also count trades outside the regular session, so the sums can differ. Dollar amounts are approximate.","fo.kord":"foreign investors: net purchases of shares in Korea, day by day"}};
 for(const l in EXTRA354)if(I18N[l])Object.assign(I18N[l],EXTRA354[l]);
+const EXTRA355={"pl":{"bza.t":"Brazylia — zagranica na giełdzie","bza.sub":"Ile akcji inwestorzy z zagranicy kupili więcej, niż sprzedali, razem z zakupami w nowych ofertach akcji. Plus = napływ kapitału, minus = odpływ. Bieżący miesiąc rośnie z każdą sesją.","bza.m":"Ten miesiąc ({m})","bza.p":"Poprzedni miesiąc ({m})","bza.y":"Od początku roku {y}","bza.u":"mld BRL","bza.do":"dane do {d}","bza.dz":"zmiana po {d}: ≈ {v} {u}","bza.ks":"kupno {b}, sprzedaż {s} {u}","bza.wyk":"Saldo w mln USD, miesiąc po miesiącu ({n}): słupek w górę = napływ, w dół = odpływ. Ostatni miesiąc jeszcze trwa.","bza.leg":"Brazylia","bza.reg":"Brazylia — zagranica na giełdzie","bza.reg.v":"{m} (do {d}): ≈ {v} mln USD · {p}: ≈ {q} mln USD","bza.not":"Tylko akcje i ich nowe oferty, bez obligacji, kredytów i inwestycji bezpośrednich. Kwoty w dolarach są przybliżone: liczone średnim kursem miesiąca."},"en":{"bza.t":"Brazil — foreign investors on the stock market","bza.sub":"How much more foreign investors bought than sold, including shares bought in new offerings. Plus = capital coming in, minus = capital leaving. The current month grows with every session.","bza.m":"This month ({m})","bza.p":"Previous month ({m})","bza.y":"Since the start of {y}","bza.u":"BRL bn","bza.do":"data to {d}","bza.dz":"change after {d}: ≈ {v} {u}","bza.ks":"bought {b}, sold {s} {u}","bza.wyk":"Balance in USD m, month by month ({n}): bar up = inflow, bar down = outflow. The last month is still in progress.","bza.leg":"Brazil","bza.reg":"Brazil — foreign investors on the stock market","bza.reg.v":"{m} (to {d}): ≈ {v} USD m · {p}: ≈ {q} USD m","bza.not":"Shares and new share offerings only: no bonds, loans or direct investment. Dollar amounts are approximate, using the average exchange rate of the month."}};
+for(const l in EXTRA355)if(I18N[l])Object.assign(I18N[l],EXTRA355[l]);
 
 /* v151: ze słowników usunięto klucze, których kod strony nie czyta (150 kluczy: dawne podpisy źródeł i teksty bez użycia); lista i strażnik: testy v151 w test_widoki.cjs */
 /* v152: ze słowników usunięto wpisy zasłonięte (tekst, który później nakładany słownik zastępuje w tym samym języku — widz go nigdy nie widział); kolejność nakładania = kolejność linii for(…); strażnik: testy v152 w test_widoki.cjs */
@@ -6865,6 +6867,18 @@ function krdHtml(D){if(!D)return '';const S=D.d,l=S[S.length-1],I=typeof gtI==='
     `</div>${zagWyk(null,null,null,S.slice(-20).map(r=>r[0]),I,{n:'krd.wyk',r:[[D,4,'kr','krd.leg']]})}<details class="etfd"><summary>${t('eng.notsays')}</summary><p class="pnote">${t('krd.not')}</p></details><p class="pnote">${t('inst.file',{t:engDate(D.at)})}</p>`;}
 function krdRegion(id){const D=typeof KRD!=='undefined'?KRD.data:null;if(id!=='jpn'||!D)return '';const S=D.d,l=S[S.length-1],n=Math.min(20,S.length),s=zagSum(S,4,n),I=typeof gtI==='function'?gtI:(k,a,c)=>k==='w'?c:'';
   return `<div class="wide"><dt>${I('f','kr','sm')}${t('krd.reg')}</dt><dd>${t('krd.reg.v',{d:instFoot(l[0]),v:I('w',zagNum(l[4]),zagM(zagNum(l[4]))),n,w:zagSes(n),s:I('w',s,zagM(s))})}</dd></div>`;}
+/* v583: Brazylia — zagranica na giełdzie (brazylia-akcje.json): m = [miesiąc, kupno, sprzedaż, nowe oferty, saldo mln BRL, ≈ mln USD], ostatni miesiąc do dnia asof; dz = [do dnia, mln BRL, ≈ mln USD, po dniu]; brak = „—” */
+const BZA={data:null};
+function bzaApply(j){const ok=!!(j&&typeof j==='object'&&typeof j.at==='string'&&typeof j.asof==='string'&&Array.isArray(j.m)&&(j.m=j.m.filter(r=>Array.isArray(r)&&/^\d{4}-\d{2}$/.test(r[0]))).length);if(ok)j.dz=Array.isArray(j.dz)?j.dz.filter(r=>Array.isArray(r)&&typeof r[0]==='string'):[];BZA.data=ok?j:null;if(ok)gOk('brazylia_ak');renderInst();}
+function bzaHtml(D){if(!D)return '';const M=D.m,l=M[M.length-1],p=M[M.length-2],I=typeof gtI==='function'?gtI:(k,a,c)=>k==='w'?c:'',um=t('inst.mln.usd'),ub=t('bza.u'),y=l[0].slice(0,4),Y=M.filter(r=>r[0].slice(0,4)===y),
+    sm=i=>{const v=Y.map(r=>zagNum(r[i]));return v.includes(null)?null:v.reduce((a,b)=>a+b,0);},R=(k,v,b,f)=>instRow(I('f','br','sm')+k,I('w',v,v==null?'—':`≈ ${zagM(v)} ${um}`),'',`${I('w',b,bopMld(b))} ${ub} · ${f}`),z=D.dz[D.dz.length-1];
+  return `<h3 class="mtxt">${I('f','br')}<b>${t('bza.t')}</b></h3><p class="pnote">${t('bza.sub')}</p><div class="etfkpis">`+
+    R(t('bza.m',{m:escH(l[0])}),zagNum(l[5]),zagNum(l[4]),t('bza.do',{d:instFoot(D.asof)})+(z&&z[0]===D.asof?' · '+t('bza.dz',{d:escH(z[3]),v:I('w',zagNum(z[2]),zagM(zagNum(z[2]))),u:um}):''))+
+    (p?R(t('bza.p',{m:escH(p[0])}),zagNum(p[5]),zagNum(p[4]),t('bza.ks',{b:nfmt(p[1]/1000,1),s:nfmt(p[2]/1000,1),u:ub})):'')+
+    R(t('bza.y',{y}),sm(5),sm(4),t('bza.do',{d:instFoot(D.asof)}))+
+    `</div>${zagWyk(null,null,null,M.slice(-24).map(r=>r[0]),I,{n:'bza.wyk',r:[[{d:M},5,'br','bza.leg']]})}<details class="etfd"><summary>${t('eng.notsays')}</summary><p class="pnote">${t('bza.not')}</p></details><p class="pnote">${t('inst.file',{t:engDate(D.at)})}</p>`;}
+function bzaRegion(id){const D=typeof BZA!=='undefined'?BZA.data:null;if(id!=='lat'||!D)return '';const l=D.m[D.m.length-1],p=D.m[D.m.length-2],I=typeof gtI==='function'?gtI:(k,a,c)=>k==='w'?c:'',w=r=>r?I('w',zagNum(r[5]),zagM(zagNum(r[5]))):'—';
+  return `<div class="wide"><dt>${I('f','br','sm')}${t('bza.reg')}</dt><dd>${t('bza.reg.v',{m:escH(l[0]),d:instFoot(D.asof),v:w(l),p:p?escH(p[0]):'—',q:w(p)})}</dd></div>`;}
 const KOR={data:null};
 function korApply(j){const ok=!!(j&&typeof j==='object'&&typeof j.at==='string'&&Array.isArray(j.m)&&j.m.length&&Array.isArray(j.m[j.m.length-1]));KOR.data=ok?j:null;if(ok)gOk('korea');renderInst();}
 function korHtml(K){const l=kanLast(K);if(!l)return '';const I=typeof gtI==='function'?gtI:(k,a,c)=>k==='w'?c:'',M=K.m,u=t('kor.u'),mo=t('sf.m',{m:instFoot(l[0])}),v=i=>bopMld(safeV(l[i])),V=i=>I('w',safeV(l[i]),`${v(i)} ${u}`);   /* v96: flaga, kolory, bez zdania o źródle */
@@ -6908,6 +6922,7 @@ function renderInst(){
   html+=spBlock();   /* v52: stopy banków centralnych na początku — główny motor krótkoterminowych przepływów */
   html+=typeof nsBlock==='function'?nsBlock():'';   /* v366 (F2Z2): nastroje gospodarki — zaufanie konsumentów i firm (Polska w kaflach) */
   html+=zagBlock();   /* v54: zmierzone dzienne przepływy inwestorów zagranicznych (Indie, Tajwan) */
+  html+=(typeof bzaHtml==='function'&&typeof BZA!=='undefined')?bzaHtml(BZA.data):'';   /* v583 */
   html+=typeof brBlock==='function'?brBlock():'';   /* v71: Brazylia — dolary przez rynek walutowy (BCB) */
   html+=(typeof mxHtml==='function'&&typeof MX!=='undefined')?mxHtml(MX.data):'';   /* v88: Meksyk — Banxico */
   html+=typeof trBlock==='function'?trBlock():'';   /* v74: Turcja — nierezydenci w akcjach i obligacjach (CBRT) */
@@ -7277,6 +7292,7 @@ function gLoad(cb){
     srvJSON('safe').then(j=>{safeApply(j);}).catch(()=>{safeApply(null);}),   /* v72: SAFE (Chiny) */
     srvJSON('kanada').then(j=>{kanApply(j);}).catch(()=>{kanApply(null);}),   /* v78: Kanada */
     srvJSON('kapitalizacje').then(j=>{if(typeof kapMapLoad==='function')kapMapLoad(j);}).catch(()=>{}),   /* v420: kapitalizacje rynków akcji — baza regionów mapy (tabela zostaje zapasem) */
+    srvJSON('brazylia-akcje').then(j=>{bzaApply(j);}).catch(()=>{bzaApply(null);}),   /* v583 */
     srvJSON('korea-dzien').then(j=>{krdApply(j);}).catch(()=>{krdApply(null);}),   /* v582: Korea dzień po dniu */
     srvJSON('korea').then(j=>{korApply(j);}).catch(()=>{korApply(null);}),   /* v82: Korea */
     srvJSON('spw').then(j=>{spwApply(j);}).catch(()=>{spwApply(null);}),   /* v87: Polska — MF, nierezydenci w SPW */
@@ -9047,6 +9063,7 @@ function gRenderDetail(){
           ${gWinRow(s.id)}
           ${gBaseRow(s.id)}
           ${zagRegion(s.id)}
+          ${typeof bzaRegion==='function'?bzaRegion(s.id):''}
           ${typeof brRegion==='function'?brRegion(s.id):''}
           ${typeof mxRegion==='function'?mxRegion(s.id):''}
           ${typeof trRegion==='function'?trRegion(s.id):''}

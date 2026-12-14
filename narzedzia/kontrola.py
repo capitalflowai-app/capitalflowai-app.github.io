@@ -1898,6 +1898,24 @@ def kork_swiezosc(files, now=None):
     return [(KORK_ETYKIETA, '✅', w, d, '')]
 
 
+# ---------------------------------------------------------------- v583: Brazylia — zagranica na giełdzie (data/brazylia-akcje.json) ----------------------------
+# Plik odświeżany co 3 h; dane sięgają dwie sesje wstecz. Najdłuższa przerwa giełdy z weekendem to 5 dni, więc wiek ponad BZK_DNI dób = ⚠️. Najwyżej ⚠️.
+PLIKI.insert(PLIKI.index('krypto-dzien'), 'brazylia-akcje')
+LIMIT_MIN['brazylia-akcje'] = 18 * 60
+AW_BEZ_BLEDU['brazylia_ak'] = 'Brazylia giełda — przy błędzie zostaje z datą (v583); wiek danych w wierszu świeżości'
+BZK_DNI = 10
+
+
+def bzk_swiezosc(files, now=None):
+    """→ [(etykieta, status, wiek min, data danych, uwaga)]; pliku brak — bez wiersza (brak zgłasza pętla plików)."""
+    j = files.get('brazylia-akcje') if isinstance(files, dict) else None
+    if not isinstance(j, dict):
+        return []
+    d = j.get('asof'); w = wiek_danych(d, 'day', 'w', now) if isinstance(d, str) and _dzien(d) else None
+    return [('Brazylia: zakupy zagranicy na giełdzie (bieżący miesiąc)', '?' if w is None else '⚠️' if w > BZK_DNI * 1440 else '✅', w, d if w is not None else None,
+             'brak daty danych w pliku' if w is None else f'próg {BZK_DNI} dni' if w > BZK_DNI * 1440 else '')]
+
+
 # ---------------------------------------------------------------- v131: szanse decyzji Fed (rynek zakładów) ----------------------------------------------------------------
 FED_ETYKIETA = 'szanse decyzji Fed (rynek zakładów)'
 FED_PROG = 90              # min — wiek cen (part_at.ks; automat co 10 min): żółte po progu, czerwone po 2× — osobny wiersz, lista SWIEZOSC bez zmian
@@ -16496,7 +16514,7 @@ def kontrola():
             R['uwagi'].append(f'{label}: {note}')
     # 3c-zs. v327 (KON-08): zastój źródeł Meksyku, SPW i Korei (zbieracz zgłasza go tylko w przebiegu budującym plik) — progi zbieracza, osobne
     # wiersze (lista SWIEZOSC bez zmian); najwyżej ⚠️, nigdy ❌ ani BŁĄD
-    for label, st, w, txt, note in zastoj_swiezosc(files) + kork_swiezosc(files):
+    for label, st, w, txt, note in zastoj_swiezosc(files) + kork_swiezosc(files) + bzk_swiezosc(files):
         R['swiezosc'].append({'zrodlo': label, 'status': st, 'wiek_min': w, 'data': txt, 'uwaga': note})
         if st == '⚠️':
             R['uwagi'].append(f'{label}: dane z {txt} — {fmt_wiek(w)} temu ({note})')

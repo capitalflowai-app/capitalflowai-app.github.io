@@ -40159,3 +40159,19 @@ test('v582: Korea dzień po dniu — panel z wykresem, przegląd, region i linia
   assert.ok(html.includes("srvJSON('korea-dzien').then(") && html.includes("add('KOR',t('fo.kord')") && html.includes('krdRegion(s.id)') && html.includes('krdHtml(KRD.data)'));
   assert.ok(/GFL_OFC=\{KOR:\[[^\]]+\]\}/.test(html) && html.includes('const o=(e.c&&GFL_OFC[e.c])||GFL_OFF[r]||[0,1]'), 'Korea i Japonia: osobne linie');
 });
+/* ===================== v583: Brazylia — zagranica na giełdzie ===================== */
+test('v583: Brazylia — zagranica na giełdzie: ten miesiąc do dnia, poprzedni, rok, wykres i region; brak liczby = „—”; PL i EN', () => {
+  const e = [...html.matchAll(/^const EXTRA(\d+)=(\{.*\});$/gm)].filter(r => r[2].includes('"bza.t"')); assert.equal(e.length, 1);
+  const D = JSON.parse(e[0][2]); assert.deepEqual(Object.keys(D.pl), Object.keys(D.en));
+  for (const l of ['pl', 'en']) for (const k in D[l]) assert.ok(!/\bB3\b|Bovespa|\bAPI\b/i.test(D[l][k]), k);
+  const c = (a, b) => { const i = html.indexOf(a), j = html.indexOf(b, i); assert.ok(i > 0 && j > i, a); return html.slice(i, j); };
+  const X = new Function('t', 'gOk', 'renderInst', 'instSign', 'nfmt', 'instRow', 'instFoot', 'engDate', 'escH', 'bopMld', c('const zagNum=', 'const zagPart=') + c('function zagWyk(', 'function zagBlock(') + c('const BZA={data:null};', 'const KOR={data:null};') + '\nreturn {BZA,bzaApply,bzaHtml,bzaRegion};')(
+    (k, v) => '[' + k + (v ? '|' + Object.values(v).join('|') : '') + ']', () => { }, () => { }, v => v < 0 ? '−' : '+', (v, d) => v.toFixed(d), (a, b, x, f) => `{${a}|${b}|${f}}`, s => s, s => s, s => String(s), v => v == null ? '—' : 'B' + v);
+  const M = [...Array(26)].map((_, i) => [(2024 + Math.floor((i + 10) / 12)) + '-' + String((i + 10) % 12 + 1).padStart(2, '0'), 5000, 4000, 0, i === 25 ? -900 : 100, i === 25 ? -180 : i === 20 ? null : 20]);
+  assert.equal(M[25][0], '2026-12'); X.bzaApply({ at: 'x', asof: '2026-12-10', m: [null, ...M], dz: [['2026-12-10', -50, -10, '2026-12-09']] });
+  const h = X.bzaHtml(X.BZA.data); assert.equal((h.match(/class="zs-p"/g) || []).length, 22); assert.equal((h.match(/class="zs-n"/g) || []).length, 1);
+  assert.ok(h.includes('{[bza.m|2026-12]|≈ −180 [inst.mln.usd]|B-900 [bza.u] · [bza.do|2026-12-10] · [bza.dz|2026-12-09|−10|[inst.mln.usd]]}'), h.slice(0, 600));
+  assert.ok(h.includes('{[bza.p|2026-11]|≈ +20 [inst.mln.usd]|B100 [bza.u] · [bza.ks|5.0|4.0|[bza.u]]}') && h.includes('{[bza.y|2026]|—|B200 [bza.u]'), 'rok z brakującym miesiącem = „—”, nie zaniżona suma');
+  assert.ok(X.bzaRegion('lat').includes('[bza.reg.v|2026-12|2026-12-10|−180|2026-11|+20]')); assert.equal(X.bzaRegion('eur'), ''); X.bzaApply({ at: 'x', asof: 'x', m: [] }); assert.equal(X.BZA.data, null); assert.equal(X.bzaHtml(null), '');
+  assert.ok(html.includes("srvJSON('brazylia-akcje').then(") && html.includes('bzaRegion(s.id)') && html.includes('bzaHtml(BZA.data)'));
+});
