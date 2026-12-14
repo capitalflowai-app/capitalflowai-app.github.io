@@ -88732,3 +88732,25 @@ class DrugaParaV579(unittest.TestCase):
         self.assertIn('porównano tylko 3', k.pary_uwagi({'pary': {'n': 3}})[0]); self.assertEqual([k.pary_uwagi(x) for x in (None, {}, {'pary': {'n': 63}, 'pary_pam': {}})], [[], [], []])
         z = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'zbieraj_dane.py'), encoding='utf-8').read()
         self.assertLess(z.index('        druga_para_oczu(pm, _now_utc())'), z.index("    prev_dh = previous('dzis-hist')\n"), 'przed ekranem „Dziś” i statusami')
+
+
+class PonowieniaV580(unittest.TestCase):
+    """v580: stara kopia listy = część zaległa; odpowiedź, która nie jest danymi — kolejna próba, a błąd podaje jej początek."""
+    T = '2026-12-14T20:00:00+00:00'
+
+    def test_stara_kopia_jest_zalegla(self):
+        cz = lambda asof, at: {'at': at, 'ok': {'uk': True, 'se': True}, 'part_at': {'uk': at, 'se': at}, 'uk': {'asof': '2026-12-11'}, 'se': {'asof': asof}}   # noqa: E731
+        self.assertEqual(zd.sh_zadania(cz('2023-09-15', '2026-12-14T15:55:05+00:00'), self.T), {'uk': False, 'se': True})
+        self.assertEqual(zd.sh_zadania(cz('2023-09-15', '2026-12-14T19:30:00+00:00'), self.T), {'uk': False, 'se': False}, 'nie częściej niż co godzinę')
+        for a in ('2026-12-14', '2026-11-20', None, 'x'):
+            self.assertEqual(zd.sh_zadania(cz(a, '2026-12-14T15:55:05+00:00'), self.T), {'uk': False, 'se': False}, a)
+
+    def test_ponowienie_i_przyczyna(self):
+        L = ['<html><body>Serviço  indisponível</body></html>', '{"value": [1]}']
+        with mock.patch.object(zd, 'iw_pobierz', lambda u: L.pop(0)):
+            self.assertEqual(zd.iw_json('u'), {'value': [1]})
+        n = []
+        with mock.patch.object(zd, 'iw_pobierz', lambda u: n.append(1) or '<html><body>Serviço  indisponível</body></html>'):
+            with self.assertRaisesRegex(RuntimeError, 'nie jest JSON-em .*„Serviço indisponível”'):
+                zd.iw_json('u')
+        self.assertEqual(len(n), zd.IW_JSON_PROBY)

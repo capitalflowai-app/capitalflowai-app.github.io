@@ -47383,15 +47383,22 @@ def iw_pobierz(url, bajty=False):
     return body
 
 
+IW_JSON_PROBY = 3   # v580: bank Brazylii na zmianę podaje dane i inną treść — tyle prób; błąd podaje początek tej treści
+
+
 def iw_json(url):
-    try:
-        return json.loads(iw_pobierz(url))
-    except urllib.error.HTTPError as e:
-        if e.code in (404, 410):
-            raise RuntimeError(f'adres wyłączony albo zmieniony (HTTP {e.code})') from None
-        raise
-    except ValueError:
-        raise RuntimeError('odpowiedź nie jest JSON-em') from None
+    for _ in range(IW_JSON_PROBY):
+        try:
+            tekst = iw_pobierz(url)
+        except urllib.error.HTTPError as e:
+            if e.code in (404, 410):
+                raise RuntimeError(f'adres wyłączony albo zmieniony (HTTP {e.code})') from None
+            raise
+        try:
+            return json.loads(tekst)
+        except ValueError:
+            pocz = ' '.join(re.sub(r'<[^>]*>', ' ', str(tekst)[:2000]).split())[:60]
+    raise RuntimeError(f'odpowiedź nie jest JSON-em ({len(tekst)} znaków: „{pocz}”)')
 
 
 # ---------- Japonia ----------
@@ -50818,10 +50825,16 @@ def sh_trzeba(czas, ok_prev, teraz):
     return h >= (SH_CO_H if ok_prev else SH_BLAD_H)
 
 
+def sh_stara(p, teraz):
+    """v580: część zbudowana ze starej kopii listy — zaległa, choć odczyt się udał."""
+    d = sh_dni_miedzy(p.get('asof'), sh_dzien_chwili(teraz)) if sh_dzien_ok(p.get('asof')) else None
+    return d is not None and d > SH_SWIEZE_D
+
+
 def sh_zadania(pv, teraz):
     """Które części pobrać w tym przebiegu → {część: bool}."""
     ok, pat = (pv.get('ok') if isinstance(pv.get('ok'), dict) else {}), (pv.get('part_at') if isinstance(pv.get('part_at'), dict) else {})
-    return {n: (True if not isinstance(pv.get(n), dict) else sh_trzeba(pat.get(n) or pv.get('at'), ok.get(n, True) is not False, teraz)) for n in SH_PARTS}
+    return {n: (True if not isinstance(pv.get(n), dict) else sh_trzeba(pat.get(n) or pv.get('at'), ok.get(n, True) is not False and not sh_stara(pv[n], teraz), teraz)) for n in SH_PARTS}
 
 
 def sh_pobierz(url, maks):
