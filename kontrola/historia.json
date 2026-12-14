@@ -638,11 +638,11 @@
 }
 },
 {
-"at": "2026-12-14T22:00:57+00:00",
-"bledy_zbieracza": 0,
-"uwagi": 13,
+"at": "2026-12-14T22:08:51+00:00",
+"bledy_zbieracza": 1,
+"uwagi": 16,
 "bledy": 0,
-"przegl": "zakonczona",
+"przegl": "ok",
 "zakl": {
 "widok": {
 "global": 0.6,
