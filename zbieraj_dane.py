@@ -572,11 +572,84 @@ def _json_plik(obj):
     return json.dumps(obj, ensure_ascii=False, separators=(',', ':'), allow_nan=False)
 
 
+COFKA_DNI = 45      # v578: data części cofnięta wobec poprzedniego pliku o więcej dni = źródło podało starą kopię …
+COFKA_TRZYMA_D = 3  # … zostaje poprzednia część, najwyżej tyle dób; potem przyjmujemy nową (źródło naprawdę wycofało dane)
+_COFKA = {'m': None}   # pamięć wstrzymań {ścieżka: chwila pierwszego} — z META['cofka'] poprzedniego przebiegu
+
+
+def _cofka_dzien(s):
+    """'2026-12-11…', '2026-12', '2026-Q3' → data (miesiąc i kwartał: pierwszy dzień); inny napis = None."""
+    if not isinstance(s, str):
+        return None
+    m = re.match(r'(\d{4})-(?:Q([1-4])$|(\d\d)(?:-(\d\d))?)', s)
+    if not m:
+        return None
+    try:
+        return datetime.date(int(m[1]), int(m[2]) * 3 - 2 if m[2] else int(m[3]), int(m[4] or 1))
+    except ValueError:
+        return None
+
+
+def _cofka_pary(stary, nowy, sc):
+    """Części o tej samej ścieżce (same słowniki) mające datę stanu w obu plikach → (rodzic, klucz, ścieżka, o ile dni cofnięta; ujemne = nowsza)."""
+    for k, v in list(nowy.items()):
+        s = stary.get(k)
+        if not (isinstance(v, dict) and isinstance(s, dict)):
+            continue
+        a, b = _cofka_dzien(s.get('asof') or s.get('as_of')), _cofka_dzien(v.get('asof') or v.get('as_of'))
+        c = (a - b).days if a and b else None
+        if c is not None:
+            yield nowy, k, f'{sc}/{k}', c
+        if c is None or c <= COFKA_DNI:
+            yield from _cofka_pary(s, v, f'{sc}/{k}')
+
+
+def cofka_straz(name, obj):
+    """v578: plik przed zapisem → plik, w którym część z datą cofniętą o ponad COFKA_DNI zastąpiono poprzednią (najwyżej COFKA_TRZYMA_D dób)."""
+    if name == 'meta' or not isinstance(obj, dict):
+        return obj
+    stary = _prev_cache(name)
+    if not isinstance(stary, dict):
+        return obj
+    if _COFKA['m'] is None:
+        pm = _prev_cache('meta')
+        _COFKA['m'] = dict(pm['cofka']) if isinstance(pm, dict) and isinstance(pm.get('cofka'), dict) else {}
+    M, teraz = _COFKA['m'], _now_utc()
+    pud = {name: obj}
+    for rodzic, k, sc, c in list(_cofka_pary({name: stary}, pud, '')):
+        sc = sc[1:]
+        if c < 0:
+            M.pop(sc, None)
+        if c <= COFKA_DNI:
+            continue
+        od = _ix_dt(M.get(sc))
+        if od is None or od > teraz:
+            M[sc], od = teraz.isoformat(timespec='seconds'), teraz
+        if (teraz - od).total_seconds() > COFKA_TRZYMA_D * 86400:
+            META['notes'].append(f'{sc}: data cofnięta o {c} dni od ponad {COFKA_TRZYMA_D} dób — przyjęto nowy stan źródła')
+            M.pop(sc, None)
+            continue
+        rodzic[k] = stary if sc == name else _w_sciezce(stary, sc.split('/')[1:])
+        META['notes'].append(f'{sc}: źródło podało dane starsze o {c} dni — zostaje poprzedni stan')
+    META['cofka'] = dict(M)
+    return pud[name]
+
+
+def _w_sciezce(o, kl):
+    for k in kl:
+        o = o[k]
+    return o
+
+
 def save(name, obj):
     """Zapis pliku danych. v569: (1) NaN albo nieskończoność nigdy nie trafia do pliku — przeglądarka odrzuca wtedy CAŁY plik; zostaje poprzednia wersja
     z pamięci, a bez niej ta sama treść z pustym polem, zawsze z wpisem w błędach; (2) plik powstaje obok i jest podmieniany na końcu — przerwany przebieg
     nie zostawia uciętego pliku."""
     os.makedirs(OUT, exist_ok=True)
+    try:   # v578: straż nigdy nie zatrzymuje zapisu — jej własny błąd to tylko notatka
+        obj = cofka_straz(name, obj)
+    except Exception as e:  # noqa
+        META['notes'].append(mask(f'straż cofniętych dat {name}: {e}')[:160])
     try:
         txt = _json_plik(obj)
     except ValueError:
@@ -47228,6 +47301,7 @@ IW_CA_IDS = ('V15943316', 'V15943317', 'V15943318', 'V15943319', 'V15943320', 'V
 IW_FOCUS_URL = ('https://olinda.bcb.gov.br/olinda/servico/Expectativas/versao/v1/odata/ExpectativasMercadoAnuais?$top=1000&$orderby=Data%20desc&$format=json'
                 '&$select=Data,DataReferencia,Mediana,Media,DesvioPadrao,Minimo,Maximo,numeroRespondentes'
                 "&$filter=Indicador%20eq%20'{ind}'%20and%20baseCalculo%20eq%200%20and%20Data%20ge%20'{od}'")
+IW_FOCUS_KONIEC_D = 31   # v578: najwyżej tyle dni przed ostatnim badaniem wolno wziąć ostatnią wartość kończącego się roku
 IW_FOCUS_IND = (('selic', 'Selic', 0, 60), ('ipca', 'IPCA', -5, 100), ('pib', 'PIB%20Total', -20, 20), ('cambio', 'C%C3%A2mbio', 0.5, 50))
 IW_FOCUS_DNI = 125            # dni wstecz w zapytaniu (ok. 17 tygodni)
 IW_FOCUS_TYG = 18             # tygodni w próbce
@@ -47586,7 +47660,14 @@ def iw_focus_ind(klucz, wiersze, lo, hi, dzis):
         if None in (med, sr, sd, mn, mx, n) or not mn <= med <= mx:
             raise RuntimeError(f'Focus {klucz}: zły wiersz {str(r)[:60]}')
         by.setdefault(d, {})[int(ref)] = [round(med, 4), round(sr, 4), round(sd, 4), round(mn, 4), round(mx, 4), int(n)]
-    dni = sorted(by)
+    dni, do = sorted(by), None
+    # v578: po ostatnim posiedzeniu roku badanie nie pyta już o stopę na koniec tego roku (od 10.12.2026) — wartość jest znana, zostaje z ostatniego badania (pole 'do' = jego dzień)
+    z0 = [d for d in dni if lata[0] in by[d]]
+    if ost in by and z0 and z0[-1] < ost and (ost - z0[-1]).days <= IW_FOCUS_KONIEC_D:
+        do = z0[-1]
+        for d in dni:
+            if d > do:
+                by[d][lata[0]] = by[do][lata[0]]
     if ost not in by or any(y not in by[ost] for y in lata):
         raise RuntimeError(f'Focus {klucz}: w dniu {ost} brakuje lat {[y for y in lata if y not in by.get(ost, {})]}')
     if any(by[ost][y][5] < 5 for y in lata):
@@ -47596,7 +47677,7 @@ def iw_focus_ind(klucz, wiersze, lo, hi, dzis):
         if all(y in by[d] for y in lata):
             tyg[d.isocalendar()[:2]] = d
     pr = sorted(tyg.values())[-IW_FOCUS_TYG:]
-    return {'last': [by[ost][y] for y in lata], 'w': [[[d.isoformat(), by[d][y][0]] for d in pr] for y in lata]}, ost, lata
+    return dict({'last': [by[ost][y] for y in lata], 'w': [[[d.isoformat(), by[d][y][0]] for d in pr] for y in lata]}, **({'do': do.isoformat()} if do else {})), ost, lata
 
 
 def iw_focus_czesc(prev, dzis):
@@ -50711,12 +50792,34 @@ def sh_pobierz(url, maks):
     return get_bytes_maks(url, None, SH_TIMEOUT, maks)
 
 
+SH_SWIEZE_D = 30   # v578: najnowsza pozycja starsza o więcej dób = stara kopia listy (rejestry dopisują pozycje codziennie)
+SH_SE_PROBY = 5    # v578: serwery urzędu w Szwecji podają na zmianę bieżącą listę i kopię z 2023 r. — tyle prób na bieżącą
+
+
+def sh_swieze(w, teraz):
+    """v578: czy lista pozycji jest bieżąca (najnowsza pozycja najwyżej SH_SWIEZE_D dób przed `teraz`)."""
+    d = sh_dni_miedzy(max(r[3] for r in w), sh_dzien_chwili(teraz))
+    return d is not None and d <= SH_SWIEZE_D
+
+
+def sh_oczysc(p):
+    """v578: poprzednia część zbudowana ze starej kopii listy → część bez jej punktu historii i zrzutu (reszta pamięci zostaje)."""
+    if not isinstance(p, dict) or not sh_dzien_ok(p.get('asof')) or not sh_dzien_ok(p.get('dzien')) or (sh_dni_miedzy(p['asof'], p['dzien']) or 0) <= SH_SWIEZE_D:
+        return p
+    return dict(p, hist=[h for h in p.get('hist') or [] if h[0] != p['asof']], snaps=[s for s in p.get('snaps') or [] if s[0] != p['dzien']])
+
+
 def sh_job(n, prev_part, teraz):
     """Odczyt jednej części z sieci → gotowa część pliku."""
     if n == 'se':
-        w, wyd = sh_se_wiersze(sh_pobierz(SH_URL['se'], SH_MAX_B['se']).decode('utf-8', 'replace'), teraz)
-        return sh_buduj(w, teraz, prev_part, None, wyd)
+        for _ in range(SH_SE_PROBY):
+            w, wyd = sh_se_wiersze(sh_pobierz(SH_URL['se'], SH_MAX_B['se']).decode('utf-8', 'replace'), teraz)
+            if sh_swieze(w, teraz):
+                return sh_buduj(w, teraz, sh_oczysc(prev_part), None, wyd)
+        raise RuntimeError(f'stara kopia listy (najnowsza pozycja {max(r[3] for r in w)})')
     w = sh_uk_wiersze(sh_pobierz(SH_URL['uk'], SH_MAX_B['uk']).decode('utf-8-sig'), teraz)
+    if not sh_swieze(w, teraz):
+        raise RuntimeError(f'stara kopia listy (najnowsza pozycja {max(r[3] for r in w)})')
     pv = prev_part if isinstance(prev_part, dict) else {}
     seed, dzien, asof = None, sh_dzien_chwili(teraz), max(r[3] for r in w)
     prob = pv.get('seed_try')

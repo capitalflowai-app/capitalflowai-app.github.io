@@ -88554,3 +88554,95 @@ class RwaWiekszoscV577(unittest.TestCase):
         self.assertEqual(S([(60, d(12, 10)), (40, d(12, 1))]), '2026-12-01', 'duża część ze starą ceną = stara data')
         self.assertEqual(S([(95, d(12, 10)), (5, d(10, 1))]), '2026-10-01', 'cena sprzed ponad miesiąca w istotnej części')
         self.assertEqual(S([(100, d(12, 10))]), '2026-12-10')
+
+
+import contextlib as _cl578
+import shutil as _sh578
+import tempfile as _tm578
+import io as _io578
+
+
+class CofkaV578(unittest.TestCase):
+    """v578: część z datą cofniętą o ponad 45 dni nie wchodzi na stronę (najwyżej 3 doby); stara kopia listy krótkiej sprzedaży; Brazylia po ostatnim posiedzeniu roku."""
+
+    def setUp(self):
+        self.k = _tm578.mkdtemp(); self.o = _tm578.mkdtemp(); self.t = datetime.datetime(2026, 12, 14, 16, 0, tzinfo=datetime.timezone.utc)
+        self.addCleanup(_sh578.rmtree, self.k, True); self.addCleanup(_sh578.rmtree, self.o, True)
+        zd.META['notes'].clear(); zd.META['errors'].clear(); zd.META.pop('cofka', None); self.addCleanup(zd.META.pop, 'cofka', None)
+        for p in (mock.patch.dict(os.environ, {'CACHE_DIR': self.k}), mock.patch.object(zd, 'OUT', self.o), mock.patch.object(zd, 'SAVED', {}),
+                  mock.patch.object(zd, '_now_utc', lambda: self.t), mock.patch.dict(zd._COFKA, {'m': None})):
+            p.start(); self.addCleanup(p.stop)
+
+    def pam(self, name, o):
+        with open(os.path.join(self.k, name + '.json'), 'w', encoding='utf-8') as f:
+            json.dump(o, f)
+
+    def zapis(self, name, o):
+        with _cl578.redirect_stdout(_io578.StringIO()):
+            zd.save(name, o)
+        with open(os.path.join(self.o, name + '.json'), encoding='utf-8') as f:
+            return json.load(f)
+
+    def test_stara_kopia_zostaje_za_drzwiami(self):
+        P = {'at': 'x', 'uk': {'asof': '2026-12-11', 'n': 5}, 'se': {'asof': '2026-12-11', 'n': 1}, 'g': {'a': {'b': {'as_of': '2026-Q3', 'v': 1}}}}
+        self.pam('p', P)
+        W = self.zapis('p', {'at': 'y', 'uk': {'asof': '2026-12-14', 'n': 6}, 'se': {'asof': '2023-09-15', 'n': 2}, 'g': {'a': {'b': {'as_of': '2024-Q3', 'v': 9}}, 'c': {'asof': '2020-01'}}})
+        self.assertEqual((W['at'], W['uk']['n'], W['se'], W['g']['a']['b']), ('y', 6, P['se'], P['g']['a']['b'])); self.assertEqual(W['g']['c'], {'asof': '2020-01'}, 'nowa część bez poprzedniej wchodzi')
+        self.assertEqual(zd.SAVED['p'], W, 'dalsze części przebiegu widzą to samo co strona')
+        self.assertEqual(sorted(zd.META['cofka']), ['p/g/a/b', 'p/se']); self.assertEqual(len(zd.META['notes']), 2)
+
+    def test_zwykle_zmiany_przechodza(self):
+        self.pam('p', {'a': {'asof': '2026-12-11'}, 'b': {'asof': '2026-11'}, 'c': {'asof': 'brak'}, 'd': {'asof': None}})
+        o = {'a': {'asof': '2026-11-01'}, 'b': {'asof': '2026-10'}, 'c': {'asof': '2020-01-01'}, 'd': {'asof': '2020-01-01'}}
+        self.assertEqual(self.zapis('p', json.loads(json.dumps(o))), o); self.assertEqual(zd.META['notes'], [])
+        self.assertEqual(self.zapis('bez-poprzedniego', o), o); self.assertEqual(self.zapis('meta', {'a': {'asof': '2000-01-01'}}), {'a': {'asof': '2000-01-01'}})
+
+    def test_caly_plik_i_koniec_po_trzech_dobach(self):
+        S = {'asof': '2026-12-11', 'v': 1}; N = {'asof': '2025-01-01', 'v': 2}
+        self.pam('p', S); self.assertEqual(self.zapis('p', dict(N)), S)
+        self.pam('meta', {'cofka': zd.META['cofka']})
+        self.t += datetime.timedelta(days=2, hours=23); zd._COFKA['m'] = None; self.assertEqual(self.zapis('p', dict(N)), S)
+        self.t += datetime.timedelta(hours=2); zd._COFKA['m'] = None; self.assertEqual(self.zapis('p', dict(N)), N, 'źródło naprawdę wycofało dane')
+        self.assertEqual(zd.META['cofka'], {}); self.assertIn('przyjęto nowy stan', zd.META['notes'][-1])
+
+    def test_dobry_odczyt_zeruje_licznik_a_blad_strazy_nie_zatrzymuje_zapisu(self):
+        self.pam('p', {'a': {'asof': '2026-12-11'}}); self.pam('meta', {'cofka': {'p/a': '2026-12-12T00:00:00+00:00'}})
+        self.zapis('p', {'a': {'asof': '2026-12-12'}}); self.assertEqual(zd.META['cofka'], {})
+        with mock.patch.object(zd, '_cofka_pary', side_effect=ValueError('x')):
+            self.assertEqual(self.zapis('p', {'a': {'asof': '2020-01-01'}}), {'a': {'asof': '2020-01-01'}})
+        self.assertIn('straż cofniętych dat', zd.META['notes'][-1])
+
+    # ---------------- krótka sprzedaż ----------------
+    def test_szwecja_ponawia_do_biezacej_listy(self):
+        T = '2026-10-18T12:00:00+00:00'; dobra = _v429_html()
+        stara = dobra.replace('2026-10-1', '2023-09-1').replace('List updated: 2023-09-16 23:48', 'List updated: 0001-01-01 00:00')
+        odp = [stara, stara, dobra]
+        with mock.patch.object(zd, 'sh_pobierz', lambda u, m: odp.pop(0).encode('utf-8')):
+            P = zd.sh_job('se', None, T)
+        self.assertEqual((P['asof'], P['wyd'], odp), ('2026-10-16', '2026-10-16', []))
+        ile = []
+        with mock.patch.object(zd, 'sh_pobierz', lambda u, m: (ile.append(1), stara.encode('utf-8'))[1]), self.assertRaisesRegex(RuntimeError, 'stara kopia listy .najnowsza pozycja 2023-09-16'):
+            zd.sh_job('se', P, T)
+        self.assertEqual(len(ile), zd.SH_SE_PROBY)
+
+    def test_szwecja_czysci_slad_starej_kopii(self):
+        zly = {'asof': '2023-09-15', 'dzien': '2026-10-18', 'hist': [['2023-09-15', 9, 9, 9], ['2026-10-14', 50, 30, 20]],
+               'snaps': [['2026-10-11', 'x', {'A': 1.0}], ['2026-10-18', 'x', {'A': 9.0}]]}
+        with mock.patch.object(zd, 'sh_pobierz', lambda u, m: _v429_html().encode('utf-8')):
+            P = zd.sh_job('se', zly, '2026-10-19T08:00:00+00:00')
+        self.assertEqual([h[0] for h in P['hist']], ['2026-10-14', '2026-10-16']); self.assertEqual([s[0] for s in P['snaps']], ['2026-10-11', '2026-10-19'])
+        ok = dict(zly, asof='2026-10-16'); self.assertIs(zd.sh_oczysc(ok), ok); self.assertIsNone(zd.sh_oczysc(None))
+
+    # ---------------- Brazylia ----------------
+    def test_brazylia_po_ostatnim_posiedzeniu_roku(self):
+        w = lambda d, r, m: {'Data': d, 'DataReferencia': str(r), 'Mediana': m, 'Media': m, 'DesvioPadrao': 0.1, 'Minimo': m - 1, 'Maximo': m + 1, 'numeroRespondentes': 100}   # noqa: E731
+        W = [w(d, r, 13.75 - (r - 2026)) for d in ('2026-12-03', '2026-12-04', '2026-12-09', '2026-12-10', '2026-12-11') for r in (2026, 2027, 2028) if r > 2026 or d < '2026-12-10']
+        o, ost, lata = zd.iw_focus_ind('selic', W, 0, 60, datetime.date(2026, 12, 14))
+        self.assertEqual((ost.isoformat(), lata, o['do'], [x[0] for x in o['last']]), ('2026-12-11', [2026, 2027, 2028], '2026-12-09', [13.75, 12.75, 11.75]))
+        self.assertEqual([x[0] for x in o['w'][0]], ['2026-12-04', '2026-12-11']); self.assertEqual(o['w'][0][-1], ['2026-12-11', 13.75])
+        self.assertNotIn('do', zd.iw_focus_ind('selic', [x for x in W if x['Data'] < '2026-12-10'], 0, 60, datetime.date(2026, 12, 14))[0])
+        with self.assertRaisesRegex(RuntimeError, 'brakuje lat .2027.'):   # brak dalszego roku nadal jest błędem
+            zd.iw_focus_ind('selic', [x for x in W if not (x['Data'] == '2026-12-11' and x['DataReferencia'] == '2027')], 0, 60, datetime.date(2026, 12, 14))
+        dawno = [dict(x, Data='2026-11-02') if x['DataReferencia'] == '2026' else x for x in W]
+        with self.assertRaisesRegex(RuntimeError, 'brakuje lat .2026.'):
+            zd.iw_focus_ind('selic', dawno, 0, 60, datetime.date(2026, 12, 14))
