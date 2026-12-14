@@ -88754,3 +88754,32 @@ class PonowieniaV580(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, 'nie jest JSON-em .*„Serviço indisponível”'):
                 zd.iw_json('u')
         self.assertEqual(len(n), zd.IW_JSON_PROBY)
+
+
+class IndeksyParyV581(unittest.TestCase):
+    """v581: każdy indeks strony ma drugi odczyt i nazwę; zła liczba indeksu z funduszem krajowym i regionalnym zostaje wstrzymana."""
+
+    def test_kazdy_indeks_ma_pare(self):
+        dp = zd._DP; P = [p['id'][3:] for p in dp.pary(lambda n: {}, '2026-12-14') if p['id'].startswith('ix/')]
+        self.assertEqual(len(P), len(set(P))); self.assertEqual(set(P), set(dp.IX_NAZWA)); self.assertEqual(len(P), 23)
+        z = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'index.html'), encoding='utf-8').read()
+        for k in P:
+            self.assertIn(k, z)
+
+    def test_zla_liczba_zatrzymana(self):
+        dp = zd._DP; T = datetime.datetime(2026, 12, 14, 18, 0, tzinfo=datetime.timezone.utc)
+        D = [(datetime.date(2026, 12, 1) + datetime.timedelta(days=i)).isoformat() for i in (0, 1, 2, 3, 6, 7, 8, 9, 10)]
+        for k, t, plik in (('WIG20', 'EPOL', 'ng-ceny'), ('GDAXI', 'EZU', 'swiat-dzien')):
+            F = {'indeksy': {'ix': {k: {'d': [[d, 100.0 + i] for i, d in enumerate(D)]}}}, plik: {'px': {t: {'d': [[d, 1, 50 + i / 2] for i, d in enumerate(D)]}}}}
+            w = dp.sprawdz(copy.deepcopy(F).get, F.get, {}, T); self.assertEqual((w['n'], w['pam']), (1, {}))
+            K = copy.deepcopy(F); K['indeksy']['ix'][k]['d'][-1][1] = 10.8; w = dp.sprawdz(K.get, F.get, {}, T)
+            self.assertEqual((w['pam'][f'ix/{k}']['w'], K['indeksy']['ix'][k]['d'][-1][0]), ('wstrz', D[-2]))
+
+    def test_prawdziwy_spadek_przed_cena_funduszu(self):
+        """Indonezja 16.10.2026: indeks -11,6%, cena funduszu przychodzi kilka godzin później — nie wstrzymujemy; spadek o połowę — tak."""
+        dp = zd._DP; T = datetime.datetime(2026, 10, 16, 12, 0, tzinfo=datetime.timezone.utc)
+        D = ['2026-10-07', '2026-10-08', '2026-10-09', '2026-10-12', '2026-10-13', '2026-10-14', '2026-10-15', '2026-10-16']
+        I = [6050.0, 6031.28, 6093.76, 5936.15, 5925.98, 5943.02, 5863.78, 5185.1]
+        for ost, w in ((5185.1, None), (2592.0, 'wstrz')):
+            F = {'indeksy': {'ix': {'JKSE': {'d': [list(x) for x in zip(D, I[:-1] + [ost])]}}}, 'ng-ceny': {'px': {'EIDO': {'d': [[d, 1, 11.6] for d in D[:-1]]}}}}
+            self.assertEqual((dp.sprawdz(F.get, lambda n: None, {}, T)['pam'].get('ix/JKSE') or {}).get('w'), w)

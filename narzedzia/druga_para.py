@@ -15,9 +15,11 @@ ZYWE_DNI = 4       # zamknięcie starsze niż tyle dni nie jest porównywane z c
 
 WYNIK = {'wstrz': 'nowa liczba wstrzymana', 'druga': 'przyjęto drugie źródło', 'glowna': 'potwierdzone źródło główne', 'przyj': 'przyjęto źródło główne mimo sporu'}
 IX_ETF = {'GSPTSE': ('EWC', 6), 'BVSP': ('EWZ', 14), 'TA125': ('EIS', 14), 'XU100': ('TUR', 20), 'KS11': ('EWY', 30), 'SSEC': ('MCHI', 16), 'BSESN': ('INDA', 10),
-          'AXJO': ('EWA', 12)}
+          'AXJO': ('EWA', 12), 'MXX': ('EWW', 10), 'WIG20': ('EPOL', 10), 'JKSE': ('EIDO', 11), 'HSI': ('MCHI', 9), 'GDAXI': ('EZU', 9), 'FCHI': ('EZU', 9), 'IBEX': ('EZU', 14),
+          'AEX': ('EZU', 12), 'SSMI': ('VGK', 12), 'FTSE': ('VGK', 8), 'OMXS30': ('VGK', 11)}   # v581: kraj bez własnego funduszu w danych — fundusz regionu
 IX_NAZWA = {'GSPC': 'S&P 500', 'IXIC': 'Nasdaq', 'DJI': 'Dow Jones', 'N225': 'Nikkei 225', 'GSPTSE': 'S&P/TSX', 'BVSP': 'Bovespa', 'TA125': 'TA-125', 'XU100': 'BIST 100',
-            'KS11': 'KOSPI', 'SSEC': 'SSE Composite', 'BSESN': 'Sensex', 'AXJO': 'ASX 200'}
+            'KS11': 'KOSPI', 'SSEC': 'SSE Composite', 'BSESN': 'Sensex', 'AXJO': 'ASX 200', 'MXX': 'IPC', 'WIG20': 'WIG20', 'JKSE': 'IDX Composite', 'HSI': 'Hang Seng', 'GDAXI': 'DAX', 'FCHI': 'CAC 40',
+            'IBEX': 'IBEX 35', 'AEX': 'AEX', 'SSMI': 'SMI', 'FTSE': 'FTSE 100', 'OMXS30': 'OMX Stockholm 30'}
 MONETY = ('XRP', 'BNB', 'SOL', 'DOGE', 'ADA', 'TRX', 'LINK', 'AVAX')
 
 
@@ -50,8 +52,8 @@ def pary(czyt, dzis):
     f = lambda n: czyt(n) if isinstance(czyt(n), dict) else {}   # noqa: E731
     def s(id, n, sc, b, pl, en=None, **kw):
         P.append(dict({'r': 's', 'id': id, 'f': n, 'p': sc, 'b': b, 'pl': pl, 'en': en or pl}, **kw))
-    ix, sw, ce = f('indeksy'), f('swiat-dzien'), f('ceny')
-    fundusz = lambda t: seria(wez(sw, ('px', t, 'd')), 2) or seria(wez(ce, ('q', t, 'd'))) or seria(wez(ix, ('etf', 'q', t)))   # noqa: E731
+    ix, sw, ce, ng = f('indeksy'), f('swiat-dzien'), f('ceny'), f('ng-ceny')
+    fundusz = lambda t: seria(wez(sw, ('px', t, 'd')), 2) or seria(wez(ng, ('px', t, 'd')), 2) or seria(wez(ce, ('q', t, 'd'))) or seria(wez(ix, ('etf', 'q', t)))   # noqa: E731
     for k, t, tt in (('GSPC', 'SPY', 1.5), ('IXIC', 'XLK', 8), ('DJI', 'SPY', 5), ('N225', 'EWJ', 19)):
         s(f'ix/{k}', 'indeksy', ('ix', k, 'd'), seria(wez(ix, ('wyd', 'd', k))), IX_NAZWA[k], tol=0.1, t=fundusz(t), tol5=tt)
     for k, (t, tt) in IX_ETF.items():
@@ -155,7 +157,7 @@ def _bez_pary(p, A, B, D, tol, dzis):
         return False, None
     for i, d in enumerate(sorted(x for x in A if x > D[-1]), 1):
         m = i ** 0.5   # im dłuższa przerwa, tym większy ruch jest zwyczajny
-        if (abs(A[d] - B[D[-1]]) > m * max(SKOK_PP, p['pp'])) if p.get('pp') is not None else (abs(A[d] / B[D[-1]] - 1) * 100 > m * (tol or max(SKOK, p['tol']))):
+        if (abs(A[d] - B[D[-1]]) > m * max(SKOK_PP, p['pp'])) if p.get('pp') is not None else (abs(A[d] / B[D[-1]] - 1) * 100 > m * max(SKOK, tol or p['tol'])):
             if p.get('zyw') and 0 <= (_dni(d, dzis) or 0) <= ZYWE_DNI and abs(A[d] / p['zyw'] - 1) * 100 <= p['tolz']:
                 continue   # skok potwierdza cena bieżąca z innego miejsca
             return True, (d, A[d], None, 'wstrz')
