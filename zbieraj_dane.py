@@ -48577,7 +48577,8 @@ def eth_wal(prev=None):
         teraz = eth_teraz()
         t_glowa = datetime.datetime.fromtimestamp(ETH_GENESIS + slot * S['SECONDS_PER_SLOT'], datetime.timezone.utc)
         wiek_min = (teraz - t_glowa).total_seconds() / 60
-        if not -5 <= wiek_min <= ETH_GLOWA_MAX_MIN:
+        uplyw_min = (time.monotonic() - _RUN_T0[0]) / 60 if _RUN_T0[0] is not None else 0.0   # v587: chwila przebiegu jest z jego początku
+        if not -5 - max(uplyw_min, 0.0) <= wiek_min <= ETH_GLOWA_MAX_MIN:
             raise ValueError(f'głowa łańcucha ma {wiek_min:.0f} min — węzeł stoi albo zegar się rozjechał')
         epoka = slot // S['SLOTS_PER_EPOCH']
         epok_doba = 86400 / (S['SLOTS_PER_EPOCH'] * S['SECONDS_PER_SLOT'])

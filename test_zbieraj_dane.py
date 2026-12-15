@@ -89056,3 +89056,18 @@ class EthTvsNoweApiV586(_V403Baza):
         self.assertEqual(zd.ETH_L2B_URL, 'https://api.ethbeat.org/v1/projects')
         with self.assertRaises(ValueError):
             self._tvs([{'id': 'a', 'layer': 'layer2', 'isArchived': False, 'tvs': None}])
+
+
+class EthGlowaDlugiPrzebiegV587(EthWalV403):
+    """v587: w przebiegu trwającym już 20 min głowa łańcucha „z przyszłości” wobec chwili startu (do 25 min) nie jest awarią; dalej — jest."""
+
+    def test_dlugi_przebieg(self):
+        import time
+        sw = _v403_swiat_wal()
+        with mock.patch.object(zd, '_RUN_T0', [time.monotonic() - 20 * 60]):
+            w, _, _ = self._wal(sw, slot=_V403_SLOT + 70)
+            self.assertTrue(w)
+            with self.assertRaisesRegex(ValueError, 'węzeł stoi'):
+                self._wal(sw, slot=_V403_SLOT + 200)
+        with mock.patch.object(zd, '_RUN_T0', [None]), self.assertRaisesRegex(ValueError, 'węzeł stoi'):
+            self._wal(sw, slot=_V403_SLOT + 70)
