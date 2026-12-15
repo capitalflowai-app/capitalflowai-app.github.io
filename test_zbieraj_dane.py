@@ -88189,7 +88189,7 @@ BUDOWA['a'] = buduj_a
 def main():
     prev = previous('plik-a')
     stan = {}
-    if prev.get('at', '') > '2026-12-12T':
+    if prev.get('at', '') > (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(days=2)).isoformat():   # v584: bez sztywnej daty
         stan['a'] = 'cached'
     else:
         try:
