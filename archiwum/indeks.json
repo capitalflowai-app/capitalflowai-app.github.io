@@ -1,5 +1,5 @@
 {
- "at": "2026-12-14T15:38:53+00:00",
+ "at": "2026-12-15T03:01:48+00:00",
  "credit": "Archiwum własne CapitalFlowAI",
  "files": {
   "wieloryby": {
@@ -22,12 +22,12 @@
     "asset"
    ],
    "ok": true,
-   "at": "2026-12-14T15:38:53+00:00",
-   "rows": 1040,
+   "at": "2026-12-15T03:01:48+00:00",
+   "rows": 1053,
    "first": "2026-09-26",
-   "last": "2026-12-14",
-   "added": 0,
-   "revised": 13,
+   "last": "2026-12-15",
+   "added": 13,
+   "revised": 0,
    "revisions_total": 754,
    "fetched": 13
   },
@@ -44,12 +44,12 @@
     "token"
    ],
    "ok": true,
-   "at": "2026-12-14T15:38:53+00:00",
-   "rows": 160,
+   "at": "2026-12-15T03:01:48+00:00",
+   "rows": 162,
    "first": "2026-09-26",
-   "last": "2026-12-14",
-   "added": 0,
-   "revised": 1,
+   "last": "2026-12-15",
+   "added": 2,
+   "revised": 0,
    "revisions_total": 65,
    "fetched": 2
   },
@@ -68,14 +68,14 @@
     "date"
    ],
    "ok": true,
-   "at": "2026-12-14T15:38:53+00:00",
-   "rows": 801,
+   "at": "2026-12-15T03:01:48+00:00",
+   "rows": 802,
    "first": "2023-09-26",
-   "last": "2026-12-11",
-   "added": 0,
+   "last": "2026-12-14",
+   "added": 1,
    "revised": 0,
    "revisions_total": 765,
-   "fetched": 801,
+   "fetched": 802,
    "error_at": "2026-11-01T07:32:06+00:00",
    "error": "plynnosc: HTTP Error 500: Internal Server Error"
   },
@@ -94,7 +94,7 @@
     "table"
    ],
    "ok": true,
-   "at": "2026-12-14T15:38:53+00:00",
+   "at": "2026-12-15T03:01:48+00:00",
    "rows": 9196,
    "first": "2023-02",
    "last": "2026-09",
@@ -120,7 +120,7 @@
     "group"
    ],
    "ok": true,
-   "at": "2026-12-14T15:38:53+00:00",
+   "at": "2026-12-15T03:01:48+00:00",
    "rows": 1150,
    "first": "2024-10-01",
    "last": "2026-12-08",
@@ -142,13 +142,13 @@
     "date"
    ],
    "ok": true,
-   "at": "2026-12-14T15:38:53+00:00",
+   "at": "2026-12-15T03:01:48+00:00",
    "rows": 573,
    "first": "2024-09-26",
    "last": "2026-12-14",
-   "added": 1,
-   "revised": 0,
-   "revisions_total": 979,
+   "added": 0,
+   "revised": 1,
+   "revisions_total": 980,
    "fetched": 516
   },
   "binance-metrics": {
@@ -172,14 +172,14 @@
     "sym"
    ],
    "ok": true,
-   "at": "2026-12-14T15:38:53+00:00",
+   "at": "2026-12-15T03:01:48+00:00",
    "rows": 4134,
    "first": "2020-09-01",
    "last": "2026-12-13",
-   "added": 2,
+   "added": 0,
    "revised": 0,
    "revisions_total": 0,
-   "fetched": 2
+   "fetched": 0
   },
   "binance-funding": {
    "file": "binance-funding.csv",
@@ -196,7 +196,7 @@
     "sym"
    ],
    "ok": true,
-   "at": "2026-12-14T15:38:53+00:00",
+   "at": "2026-12-15T03:01:48+00:00",
    "rows": 5052,
    "first": "2020-01-01",
    "last": "2026-11-30",
@@ -221,14 +221,14 @@
     "cur"
    ],
    "ok": true,
-   "at": "2026-12-14T15:38:53+00:00",
-   "rows": 4182,
+   "at": "2026-12-15T03:01:48+00:00",
+   "rows": 4184,
    "first": "2021-03-24",
-   "last": "2026-12-13",
-   "added": 0,
+   "last": "2026-12-14",
+   "added": 2,
    "revised": 0,
    "revisions_total": 0,
-   "fetched": 0
+   "fetched": 2
   },
   "krypto-dziennik": {
    "file": "krypto-dziennik.csv",
@@ -251,11 +251,11 @@
     "since"
    ],
    "ok": true,
-   "at": "2026-12-14T15:38:53+00:00",
+   "at": "2026-12-15T03:01:48+00:00",
    "rows": 700,
    "first": "2026-09-28",
    "last": "2026-12-13",
-   "added": 10,
+   "added": 0,
    "revised": 0,
    "revisions_total": 680,
    "fetched": 700,
@@ -283,11 +283,11 @@
     "since"
    ],
    "ok": true,
-   "at": "2026-12-14T15:38:53+00:00",
+   "at": "2026-12-15T03:01:48+00:00",
    "rows": 1452,
    "first": "2026-10-05",
    "last": "2026-12-14",
-   "added": 44,
+   "added": 0,
    "revised": 0,
    "revisions_total": 924,
    "fetched": 1452
@@ -323,7 +323,7 @@
     "c"
    ],
    "ok": true,
-   "at": "2026-12-14T15:38:53+00:00",
+   "at": "2026-12-15T03:01:48+00:00",
    "rows": 0,
    "first": null,
    "last": null,
@@ -356,14 +356,14 @@
     "reg"
    ],
    "ok": true,
-   "at": "2026-12-14T15:38:53+00:00",
-   "rows": 348,
+   "at": "2026-12-15T03:01:48+00:00",
+   "rows": 349,
    "first": "2026-10-08",
-   "last": "2026-12-14",
-   "added": 2,
-   "revised": 10,
-   "revisions_total": 831,
-   "fetched": 348
+   "last": "2026-12-15",
+   "added": 1,
+   "revised": 1,
+   "revisions_total": 832,
+   "fetched": 349
   },
   "ng-dziennik": {
    "file": "ng-dziennik.csv",
@@ -389,14 +389,14 @@
     "reg"
    ],
    "ok": true,
-   "at": "2026-12-14T15:38:53+00:00",
-   "rows": 1048,
+   "at": "2026-12-15T03:01:48+00:00",
+   "rows": 1052,
    "first": "2026-10-15",
-   "last": "2026-12-14",
+   "last": "2026-12-15",
    "added": 4,
-   "revised": 23,
+   "revised": 0,
    "revisions_total": 2700,
-   "fetched": 1048
+   "fetched": 1052
   },
   "fw-dziennik": {
    "file": "fw-dziennik.csv",
@@ -422,14 +422,14 @@
     "reg"
    ],
    "ok": true,
-   "at": "2026-12-14T15:38:53+00:00",
-   "rows": 105,
+   "at": "2026-12-15T03:01:48+00:00",
+   "rows": 106,
    "first": "2026-10-19",
    "last": "2026-12-15",
-   "added": 3,
-   "revised": 4,
-   "revisions_total": 312,
-   "fetched": 105
+   "added": 1,
+   "revised": 3,
+   "revisions_total": 315,
+   "fetched": 106
   },
   "global-dzien": {
    "file": "global-dzien.csv",
@@ -476,18 +476,19 @@
     "date"
    ],
    "ok": true,
-   "at": "2026-12-14T15:38:53+00:00",
-   "rows": 6,
+   "at": "2026-12-15T03:01:48+00:00",
+   "rows": 7,
    "first": "2026-12-09",
-   "last": "2026-12-14",
-   "added": 0,
-   "revised": 1,
+   "last": "2026-12-15",
+   "added": 1,
+   "revised": 0,
    "revisions_total": 7,
    "fetched": 1
   }
  },
  "errors": [],
  "notes": [
+  "wieloryby: doba 2026-12-14: rotacja portfeli ETH nie objęła całej doby — przepływy ETH puste",
   "swiat-dziennik-pk: dziennik świata wersji 2 od 2026-10-05 jeszcze bez punktów kontrolnych i bez poprzednich wersji — nic do zapisania"
  ],
  "seria": {
@@ -506,12 +507,12 @@
   "cftc.eth.lev": 115,
   "cftc.eth.am": 115,
   "cftc.eth.dealer": 115,
-  "stab.usdt": 80,
-  "stab.usdc": 80,
-  "wh.Binance": 80,
-  "wh.Bitfinex": 80,
-  "wh.Bybit": 80,
-  "wh.KuCoin": 80,
-  "wh.OKX": 80
+  "stab.usdt": 81,
+  "stab.usdc": 81,
+  "wh.Binance": 81,
+  "wh.Bitfinex": 81,
+  "wh.Bybit": 81,
+  "wh.KuCoin": 81,
+  "wh.OKX": 81
  }
 }
