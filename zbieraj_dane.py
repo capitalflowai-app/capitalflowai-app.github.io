@@ -30678,6 +30678,15 @@ def _sz_oczek(src, now):
     raise ValueError(f'kalendarz: {src}')
 
 
+PW_LIMIT_PONOW_MIN = 15   # v588: min — ponowienie po odmowie ze wspólnego limitu wydawcy (zwalnia się co minutę), tylko gdy spodziewane dane nie przyszły
+
+
+def _pw_limit(z):
+    """v588: ostatnia próba odrzucona przez minutowy limit zapytań serwera wydawcy (wspólny dla wszystkich użytkowników)."""
+    e = str((z or {}).get('err') or '')
+    return 'Too many requests' in e or 'quota exceeded' in e
+
+
 def _sz_due(src, z, now):
     """Czy źródło trzeba pobrać w tym przebiegu: pierwsze pobranie — co godzinę do skutku; spodziewane dane jeszcze nie przyszły — co
     SZ_CZESTO min (po SZ_ZALEGLE_H h od publikacji — co 6 h); poza tym co SZ_RZADKO min (poprawki wstecz); po błędzie — najwcześniej po 60 min."""
@@ -30689,6 +30698,8 @@ def _sz_due(src, z, now):
         return tr >= 60
     exp, pub = _sz_oczek(src, now)
     if str(z.get('asof') or '') < exp:
+        if src == 'pw' and _pw_limit(z):   # v588
+            return tr >= PW_LIMIT_PONOW_MIN
         return tr >= (SZ_CZESTO[src] if (now - pub).total_seconds() <= SZ_ZALEGLE_H * 3600 else 360)
     return at >= SZ_RZADKO[src] and tr >= 60
 
@@ -31147,6 +31158,8 @@ def _prt_due(z, now):
         return tr >= 60
     exp, pub = _prt_oczek(now)
     if str(z.get('asof') or '') < exp:
+        if _pw_limit(z):   # v588
+            return tr >= PW_LIMIT_PONOW_MIN
         return tr >= (PRT_CZESTO if (now - pub).total_seconds() <= PRT_ZALEGLE_H * 3600 else 360)
     return at >= PRT_RZADKO and tr >= 60
 

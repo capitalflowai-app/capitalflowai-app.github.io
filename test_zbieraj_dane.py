@@ -89071,3 +89071,18 @@ class EthGlowaDlugiPrzebiegV587(EthWalV403):
                 self._wal(sw, slot=_V403_SLOT + 200)
         with mock.patch.object(zd, '_RUN_T0', [None]), self.assertRaisesRegex(ValueError, 'węzeł stoi'):
             self._wal(sw, slot=_V403_SLOT + 70)
+
+
+class LimitWydawcyV588(unittest.TestCase):
+    """v588: po odmowie ze wspólnego limitu wydawcy porty i cieśniny ponawiają po 15 min — tylko gdy spodziewane dane nie przyszły; inne błędy i źródła bez zmian."""
+
+    def test_ponowienia(self):
+        now = datetime.datetime(2026, 12, 15, 15, 0, tzinfo=datetime.timezone.utc); t = lambda m: (now - datetime.timedelta(minutes=m)).isoformat()  # noqa: E731
+        L = 'sw: błąd warstwy: Unable to perform query. Too many requests.'
+        for due in (zd._prt_due, lambda z, n: zd._sz_due('pw', z, n)):
+            z = {'at': t(5000), 'asof': '2026-01-01', 'try': t(20), 'err': L}
+            self.assertTrue(due(z, now)); self.assertFalse(due(dict(z, **{'try': t(10)}), now))
+            self.assertFalse(due(dict(z, err='HTTP Error 500'), now), 'inny błąd — zwykły rytm')
+            self.assertFalse(due(dict(z, asof='2099-01-01', at=t(60)), now), 'dane już są — bez częstszych prób')
+        self.assertFalse(zd._sz_due('bcpi', {'at': t(5000), 'asof': '2026-01-01', 'try': t(20), 'err': L}, now), 'inne źródło cieśnin — bez zmian')
+        self.assertTrue(zd._pw_limit({'err': 'API calls quota exceeded'})); self.assertFalse(zd._pw_limit({})); self.assertFalse(zd._pw_limit(None))
