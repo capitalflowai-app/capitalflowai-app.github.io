@@ -89086,3 +89086,54 @@ class LimitWydawcyV588(unittest.TestCase):
             self.assertFalse(due(dict(z, asof='2099-01-01', at=t(60)), now), 'dane już są — bez częstszych prób')
         self.assertFalse(zd._sz_due('bcpi', {'at': t(5000), 'asof': '2026-01-01', 'try': t(20), 'err': L}, now), 'inne źródło cieśnin — bez zmian')
         self.assertTrue(zd._pw_limit({'err': 'API calls quota exceeded'})); self.assertFalse(zd._pw_limit({})); self.assertFalse(zd._pw_limit(None))
+
+
+class OcenaZrodelV589(unittest.TestCase):
+    """v589: historia awarii z 60 dni — serie z pamięci strony (bieżąca i poprzednia), zamykanie, okno, ranking, miara „dłuższe niż tydzień” w raporcie."""
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    T0 = datetime.datetime(2026, 12, 15, 16, tzinfo=datetime.timezone.utc)
+
+    @classmethod
+    def setUpClass(cls):
+        import importlib.util
+        for n in ('ocena_zrodel', 'kontrola'):
+            s = importlib.util.spec_from_file_location('v589_' + n, os.path.join(cls.ROOT, 'narzedzia', n + '.py')); m = importlib.util.module_from_spec(s); s.loader.exec_module(m); setattr(cls, n, m)
+
+    def iso(self, d=0, h=0):
+        return (self.T0 + datetime.timedelta(days=d, hours=h)).isoformat()
+
+    def test_serie_okno_ranking(self):
+        o = self.ocena_zrodel
+        aw = {'th': {'od': self.iso(-24), 'ost': self.iso(), 'n': 2600, 'do': None},
+              'eth': {'od': self.iso(h=-2), 'ost': self.iso(h=-1), 'n': 4, 'do': self.iso(), 'prev': [self.iso(-3), self.iso(-2), 9]},
+              'stare': {'od': self.iso(-70), 'ost': self.iso(-62), 'n': 5, 'do': self.iso(-61)},
+              'koniec': {'od': self.iso(-20), 'ost': self.iso(-1), 'n': 9, 'do': self.iso(-1), 'zn': True, 'zakonczone': True}, 'zly': {'od': 'x'}}
+        pam = o.aktualizuj({}, aw, self.T0)
+        self.assertEqual(sorted(pam), ['eth', 'th'], 'stare poza oknem, zakończone źródło i zły wpis pominięte')
+        self.assertEqual([s[0] for s in pam['eth']], [self.iso(-3), self.iso(h=-2)], 'poprzednia seria zostaje osobno')
+        self.assertTrue(pam['th'][0][3])
+        self.assertEqual(o.dlugie(pam), [['th', 24.0, True]])
+        aw2 = {'th': {'od': self.iso(-24), 'ost': self.iso(1), 'n': 2700, 'do': self.iso(1, 1)}}
+        o.aktualizuj(pam, aw2, self.T0 + datetime.timedelta(days=1, hours=1))
+        self.assertEqual(pam['th'], [[self.iso(-24), self.iso(1, 1), 2700, False]], 'naprawa: koniec = pierwszy udany przebieg')
+        o.aktualizuj(pam, {}, self.T0 + datetime.timedelta(days=2))
+        self.assertEqual(len(pam['eth']), 2, 'seria nie znika razem z pamięcią strony'); self.assertFalse(any(s[3] for s in pam['eth']))
+        R = o.ranking(pam, self.T0 + datetime.timedelta(days=2))
+        self.assertEqual(R[0][0], 'th'); self.assertEqual(R[0][2], 1); self.assertFalse(R[0][4])
+        o.aktualizuj(pam, {}, self.T0 + datetime.timedelta(days=90)); self.assertEqual(pam, {}, 'po oknie 60 dni zapomina')
+
+    def test_program_i_raport(self):
+        import shutil
+        import tempfile
+        t = tempfile.mkdtemp(); self.addCleanup(shutil.rmtree, t, True); os.makedirs(os.path.join(t, 'kontrola'))
+        meta = {'at': self.iso(), 'awarie': {'th': {'od': self.iso(-24), 'ost': self.iso(), 'n': 2600, 'do': None}}}
+        self.assertEqual(self.ocena_zrodel.main(get=lambda: meta, root=t), 0)
+        U = self.kontrola.ocena_uwagi(self.T0, t)
+        self.assertEqual(len(U), 1); self.assertIn('th 24,0 d (trwa)', U[0]); self.assertIn('cel: najwyżej 5', U[0])
+        self.assertIn('nie działa', self.kontrola.ocena_uwagi(self.T0 + datetime.timedelta(days=5), t)[0])
+
+        def zle():
+            raise OSError('x')
+        self.assertEqual(self.ocena_zrodel.main(get=zle, root=t), 0)
+        self.assertEqual(len(self.kontrola.ocena_uwagi(self.T0, t)), 1, 'błąd pobrania — pamięć bez zmian')
+        self.assertEqual(self.kontrola.ocena_uwagi(self.T0, os.path.join(t, 'brak')), [])

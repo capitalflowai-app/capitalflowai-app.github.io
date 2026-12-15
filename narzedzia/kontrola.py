@@ -4654,6 +4654,28 @@ def rytm_uwagi(now=None, root='.'):
     return [f'źródła odpowiadają, ale nie przybywa danych ({len(L)}): ' + '; '.join(L[:8]) + ('; …' if len(L) > 8 else '')] if L else []
 
 
+
+OCENA_WIEK_DNI = 3   # v589: starszy plik oceny = krok „Ocena źródeł” nie działa
+OCENA_CEL = 5        # v589: cel etapu 3 — najwyżej tyle awarii dłuższych niż tydzień w 60 dniach
+
+
+def ocena_uwagi(now=None, root='.'):
+    """v589: awarie dłuższe niż tydzień w ostatnich 60 dniach (kontrola/ocena-zrodel.json, zapisuje narzedzia/ocena_zrodel.py) → najwyżej jedna uwaga."""
+    try:
+        with open(os.path.join(root, 'kontrola', 'ocena-zrodel.json'), encoding='utf-8') as f:
+            j = json.load(f)
+        dni = ((now or NOW) - dt.datetime.fromisoformat(j['at'])).days
+        if dni > OCENA_WIEK_DNI:
+            return [f'ocena źródeł: ostatnie sprawdzenie {dni} dni temu — krok „Ocena źródeł” nie działa']
+        D = [f'{x[0]} {str(x[1]).replace(".", ",")} d' + (' (trwa)' if x[2] else '') for x in j['dlugie']]
+        okno = int(j.get('okno_dni') or 60)
+    except (OSError, ValueError, KeyError, TypeError, AttributeError, IndexError):
+        return []
+    if not D:
+        return []
+    return [f'awarie dłuższe niż tydzień w ostatnich {okno} dniach: {len(D)} (cel: najwyżej {OCENA_CEL}) — ' + '; '.join(D[:8]) + ('; …' if len(D) > 8 else '')]
+
+
 NAPRAWA_AI_DNI = 7   # v572: tyle dni raport pokazuje wynik ostatniej próby
 NAPRAWA_AI_OPIS = {'opublikowana': 'AI naprawiło źródło — czekamy na potwierdzenie', 'działa': 'AI naprawiło źródło', 'cofnięta': 'naprawa AI nie pomogła i została cofnięta',
                    'nie cofnięta': 'naprawa AI nie pomogła, a jej cofnięcie się nie udało', 'odrzucona': 'propozycja AI odrzucona przez testy',
@@ -16584,6 +16606,7 @@ def kontrola():
     R['uwagi'].extend(wersje_uwagi() + wersje_czeka_uwagi())   # v571, v574
     R['uwagi'].extend(naprawa_ai_uwagi())   # v572
     R['uwagi'].extend(rytm_uwagi())   # v575
+    R['uwagi'].extend(ocena_uwagi())   # v589
     R['uwagi'].extend(pary_uwagi(files.get('meta')))   # v579
     R['uwagi'].extend(testy_zegar_uwagi(files.get('meta')))   # v585
     # 3c''''. v162: dzienniki sygnałów TRENDÓW — ostatni dzień z wynikiem (treść pliku, nie jego wiek); osobne wiersze tabeli, najwyżej ⚠️
