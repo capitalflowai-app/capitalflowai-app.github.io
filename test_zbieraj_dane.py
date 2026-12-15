@@ -65931,7 +65931,7 @@ def _v403_otworz(swiat, calls=None, gz=True, status=200, porcja=65536):
     def otworz(url, headers=None, timeout=30):
         if calls is not None:
             calls.append((url, dict(headers or {}), timeout))
-        for frag, k in (('pending_consolidations', 'kons'), ('validators?status=active_exiting', 'wal'), ('pending_deposits', 'dep'), ('growthepie', 'gp'), ('l2beat', 'l2b')):
+        for frag, k in (('pending_consolidations', 'kons'), ('validators?status=active_exiting', 'wal'), ('pending_deposits', 'dep'), ('growthepie', 'gp'), ('ethbeat', 'l2b')):
             if frag in url:
                 d = swiat[k]
                 d = d if isinstance(d, bytes) else json.dumps(d).encode()
@@ -89037,3 +89037,22 @@ class TestyZegarV585(unittest.TestCase):
         for t in ('python3 -m unittest -v test_soso_backoff.py test_kontrola_harmonogram.py || rc=$?', 'python3 -m unittest -v test_zbieraj_dane.py || rc=$?', 'node --test test_widoki.cjs || rc=$?'):
             self.assertIn('rc=0; ' + ('PYTHONPATH=narzedzia/bez_sieci PYTHONDONTWRITEBYTECODE=1 ' if 'python3' in t else '') + t, wf)
         self.assertNotIn('continue-on-error', wf, 'krok testów sam decyduje kodem wyjścia')
+
+
+class EthTvsNoweApiV586(_V403Baza):
+    """v586: nowe API kontroli TVL (lista projektów, pole layer, tvs: null dla projektu bez danych) daje tę samą liczbę co stary kształt."""
+
+    def _tvs(self, j):
+        with mock.patch.object(zd, '_otworz', _v403_otworz({'l2b': j}, gz=True)):
+            return zd.eth_tvs(None)
+
+    def test_lista_tak_jak_slownik(self):
+        stary = _v403_projekty(); nowy = []
+        for k, p in stary['projects'].items():
+            n = {x: y for x, y in p.items() if x != 'type'}; n.update(id=k, layer=p['type'], type='Optimistic Rollup')
+            nowy.append(n)
+        nowy.append({'id': 'most', 'name': 'Most', 'isArchived': False, 'tvs': {'breakdown': {'total': 8e9}, 'change7d': 0.1}})
+        self.assertEqual(self._tvs(nowy), self._tvs(stary), 'bez pola layer (most) i layer3 — poza sumą')
+        self.assertEqual(zd.ETH_L2B_URL, 'https://api.ethbeat.org/v1/projects')
+        with self.assertRaises(ValueError):
+            self._tvs([{'id': 'a', 'layer': 'layer2', 'isArchived': False, 'tvs': None}])

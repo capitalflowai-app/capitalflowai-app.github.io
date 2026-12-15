@@ -48369,7 +48369,7 @@ ETH_PX = 'Ethereum i L2'
 ETH_BEACON = 'https://ethereum-beacon-api.publicnode.com/eth/v1/'
 ETH_ULTRA = 'https://ultrasound.money/api/v2/fees/'
 ETH_GP_URL = 'https://api.growthepie.xyz/v1/fundamentals.json'
-ETH_L2B_URL = 'https://l2beat.com/api/scaling/summary'
+ETH_L2B_URL = 'https://api.ethbeat.org/v1/projects'   # v586: stare API wyłączone 15.12.2026 (410), nowe bez klucza; archiwalne odfiltrowane niżej
 ETH_TIMEOUT = 20            # s — jedno małe zapytanie / jedna operacja gniazda
 ETH_STREAM_S = 45           # s — najdłużej jedna odpowiedź czytana strumieniowo
 ETH_WAL_S = 110             # s — budżet całej części wal
@@ -48800,7 +48800,10 @@ def eth_tvs(prev=None):
     kawalki = []
     eth_strumien(ETH_L2B_URL, kawalki.append)
     j = json.loads(b''.join(kawalki).decode('utf-8'))
-    pr = j.get('projects') if isinstance(j, dict) else None
+    if isinstance(j, list):   # v586: nowe API — lista projektów (także mosty i inne rodzaje), typ sieci w polu layer
+        pr = {p.get('id'): dict(p, type=p.get('layer')) for p in j if isinstance(p, dict)}
+    else:
+        pr = j.get('projects') if isinstance(j, dict) else None
     if not isinstance(pr, dict):
         raise ValueError('kontrola TVL: zły kształt odpowiedzi')
     L = []
