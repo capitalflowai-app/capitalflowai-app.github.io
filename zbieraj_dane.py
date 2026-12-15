@@ -36320,6 +36320,9 @@ def main():
             META['kontrola'] = _kj
     except Exception:  # noqa
         META.pop('kontrola', None)
+    _tz = testy_zegar_meta(os.environ)   # v585: testy padłe przy sprawdzonej wersji kodu — do kontroli
+    if _tz:
+        META['testy_zegar'] = _tz
     META['nyse'] = _nyse_session_meta(_now_utc())
     if NOW[:10] >= TD_NYSE_LAST[:7] + '-01':
         META['notes'].append(f"kalendarz sesji NYSE jest potwierdzony do {TD_NYSE_LAST} — dopisać następny rok")
@@ -56259,6 +56262,12 @@ def bza_czesc(key):
         if jest:
             save('brazylia-akcje', dict(prev, **{'blad': mask(str(e))[:120], 'try': NOW}))
         return False
+
+
+def testy_zegar_meta(env):
+    """v585: kroki testów, które padły przy sprawdzonej wersji kodu (zmienna TESTY_ZEGAR z narzedzia/wersje.py --zegar) → pole meta.json dla kontroli; brak = None."""
+    v = str((env or {}).get('TESTY_ZEGAR') or '').strip()
+    return v[:300] or None
 
 
 if __name__ == '__main__':

@@ -344,6 +344,32 @@ def pilnuj(now, swiat, cwd='.', testy_fn=testy, historia_fn=None):
     return 0
 
 
+def sprawdzona(cwd='.'):
+    """v585: True, gdy kod w HEAD to dokładnie wersja zapisana jako dobra (przeszła testy i działała na żywo co najmniej OBSERWACJA_MIN minut)."""
+    w = odcisk('HEAD', cwd)
+    return bool(w) and (wczytaj(cwd).get('dobra') or {}).get('odcisk') == w
+
+
+def zegar(rc, nazwa, cwd='.', env=None):
+    """v585: kod wyjścia kroku testów w GitHub Actions. Testy padłe przy sprawdzonej wersji kodu = przyczyną jest data albo środowisko, nie zmiana kodu
+    (15.12.2026: test z wpisaną datą zatrzymał odświeżanie całej strony na 14 h) — kod 0, ostrzeżenie i TESTY_ZEGAR dla zbieracza (meta.json → kontrola).
+    Nowa, jeszcze niesprawdzona wersja kodu — kod wyjścia testów bez zmian, publikacja staje jak dotąd."""
+    env = os.environ if env is None else env
+    if not rc:
+        return 0
+    if not sprawdzona(cwd):
+        print(f'{nazwa}: kod {rc} — nowa wersja kodu, publikacja wstrzymana')
+        return rc
+    print(f'::warning title=Testy padły przy sprawdzonej wersji kodu::{nazwa}: kod {rc} — przyczyną jest data albo środowisko, nie zmiana kodu; dane są odświeżane dalej, test do naprawy')
+    p = env.get('GITHUB_ENV')
+    if p:
+        w = '; '.join(x for x in ((env.get('TESTY_ZEGAR') or '').strip(), f'{nazwa} (kod {rc})') if x)
+        w = re.sub(r'[^\w ;()-]', '', w)[:300]   # jedna linia, bez znaków sterujących i „=”
+        with open(p, 'a', encoding='utf-8') as f:
+            f.write(f'TESTY_ZEGAR={w}\n')
+    return 0
+
+
 def main(env=None):
     env = os.environ if env is None else env
     if (env.get('WERSJE_OFF') or '').strip() == '1':
@@ -359,4 +385,6 @@ def main(env=None):
 
 
 if __name__ == '__main__':
+    if len(sys.argv) == 4 and sys.argv[1] == '--zegar':   # v585: krok testów w strona.yml
+        sys.exit(zegar(int(sys.argv[2]) if sys.argv[2].isdigit() else 1, sys.argv[3]))
     sys.exit(main())

@@ -88973,3 +88973,67 @@ class BrazyliaAkcjeV583(unittest.TestCase):
         s = lambda d: [r[1] for r in k.bzk_swiezosc({'brazylia-akcje': {'asof': d}}, self.T)]   # noqa: E731
         self.assertEqual([s('2026-12-10'), s('2026-12-05'), s('2026-12-01'), s(None), k.bzk_swiezosc({}, self.T)], [['✅'], ['✅'], ['⚠️'], ['?'], []])
         self.assertIn('brazylia-akcje', k.PLIKI); self.assertIn('brazylia_ak', k.AW_BEZ_BLEDU)
+
+
+class TestyZegarV585(unittest.TestCase):
+    """v585: testy padłe przy sprawdzonej wersji kodu (kontrola/wersje.json: dobra) nie zatrzymują odświeżania danych — kod 0, ostrzeżenie, TESTY_ZEGAR → meta.json →
+    uwaga kontroli. Nowa wersja kodu — kod wyjścia testów bez zmian (15.12.2026: test z wpisaną datą zatrzymał całą stronę na 14 h)."""
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+
+    def setUp(self):
+        import contextlib, importlib.util, io, shutil, tempfile
+        s = importlib.util.spec_from_file_location('v585_wersje', os.path.join(self.ROOT, 'narzedzia', 'wersje.py'))
+        self.W = importlib.util.module_from_spec(s); s.loader.exec_module(self.W)
+        self.tmp = tempfile.mkdtemp(); self.addCleanup(shutil.rmtree, self.tmp, True)
+        env = {'GIT_AUTHOR_NAME': 't', 'GIT_AUTHOR_EMAIL': 't@example.com', 'GIT_COMMITTER_NAME': 't', 'GIT_COMMITTER_EMAIL': 't@example.com', 'GIT_CONFIG_GLOBAL': os.devnull, 'GIT_CONFIG_NOSYSTEM': '1'}
+        m = mock.patch.dict(os.environ, env); m.start(); self.addCleanup(m.stop)
+        c = contextlib.redirect_stdout(io.StringIO()); self.out = c.__enter__(); self.addCleanup(c.__exit__, None, None, None)
+        self.r = os.path.join(self.tmp, 'r'); self.W._git('init', '-q', '-b', 'main', self.r)
+        self.zapisz({'index.html': 'x', 'zbieraj_dane.py': 'a=1\n'})
+
+    def zapisz(self, pliki):
+        for k, v in pliki.items():
+            os.makedirs(os.path.dirname(os.path.join(self.r, k)), exist_ok=True)
+            with open(os.path.join(self.r, k), 'w', encoding='utf-8') as f:
+                f.write(v)
+        self.W._git('add', '-A', cwd=self.r); self.W._git('commit', '-q', '-m', 'c', cwd=self.r)
+
+    def dobra(self, odcisk):
+        self.zapisz({'kontrola/wersje.json': json.dumps({'dobra': {'odcisk': odcisk, 'commit': 'x', 'at': '2026-12-14T23:24:20+00:00'}})})
+
+    def test_sprawdzona_wersja_nie_blokuje(self):
+        W, e = self.W, os.path.join(self.tmp, 'env'); self.dobra(self.W.odcisk('HEAD', self.r))
+        self.assertTrue(W.sprawdzona(self.r)); self.zapisz({'kontrola/ostatnia.md': 'raport', 'data/a.json': '{}'}); self.assertTrue(W.sprawdzona(self.r), 'pliki automatów to nie kod')
+        self.assertEqual(W.zegar(0, 'Testy zbieracza', self.r, {'GITHUB_ENV': e}), 0); self.assertFalse(os.path.exists(e), 'zielone testy — nic do zapisania')
+        self.assertEqual(W.zegar(1, 'Testy zbieracza', self.r, {'GITHUB_ENV': e}), 0); self.assertIn('::warning title=Testy padły przy sprawdzonej wersji kodu::Testy zbieracza: kod 1', self.out.getvalue())
+        self.assertEqual(W.zegar(3, 'Test bramki=strony\nX=1', self.r, {'GITHUB_ENV': e, 'TESTY_ZEGAR': 'Testy zbieracza (kod 1)'}), 0)
+        with open(e, encoding='utf-8') as f:
+            self.assertEqual(f.read(), 'TESTY_ZEGAR=Testy zbieracza (kod 1)\nTESTY_ZEGAR=Testy zbieracza (kod 1); Test bramkistronyX1 (kod 3)\n', 'jedna linia na krok, bez „=” i nowych linii')
+
+    def test_nowy_kod_blokuje(self):
+        W = self.W; self.assertFalse(W.sprawdzona(self.r), 'brak wersji dobrej'); self.assertEqual(W.zegar(1, 'Testy zbieracza', self.r, {}), 1)
+        self.dobra(W.odcisk('HEAD', self.r)); self.zapisz({'zbieraj_dane.py': 'a=2\n'})
+        self.assertFalse(W.sprawdzona(self.r)); self.assertEqual(W.zegar(3, 'Testy zbieracza', self.r, {}), 3); self.assertIn('nowa wersja kodu, publikacja wstrzymana', self.out.getvalue())
+        with open(os.path.join(self.r, 'kontrola', 'wersje.json'), 'w') as f:
+            f.write('{zepsuty')
+        self.assertEqual(W.zegar(1, 'X', self.r, {}), 1, 'zepsuty plik stanu — blokuje jak dotąd')
+
+    def test_zbieracz_i_kontrola(self):
+        import importlib.util
+        import zbieraj_dane as zd
+        self.assertEqual(zd.testy_zegar_meta({'TESTY_ZEGAR': ' Testy zbieracza (kod 1) '}), 'Testy zbieracza (kod 1)'); self.assertIsNone(zd.testy_zegar_meta({})); self.assertIsNone(zd.testy_zegar_meta(None))
+        s = importlib.util.spec_from_file_location('v585_kontrola', os.path.join(self.ROOT, 'narzedzia', 'kontrola.py')); k = importlib.util.module_from_spec(s); s.loader.exec_module(k)
+        u = k.testy_zegar_uwagi({'testy_zegar': 'Testy zbieracza (kod 1)'}); self.assertEqual(len(u), 1); self.assertIn('Testy zbieracza (kod 1)', u[0]); self.assertIn('odświeżane dalej', u[0])
+        self.assertEqual(k.testy_zegar_uwagi({}), []); self.assertEqual(k.testy_zegar_uwagi(None), []); self.assertEqual(k.testy_zegar_uwagi({'testy_zegar': ' '}), [])
+        with open(os.path.join(self.ROOT, 'zbieraj_dane.py'), encoding='utf-8') as f:
+            self.assertIn("META['testy_zegar'] = _tz", f.read())
+        with open(os.path.join(self.ROOT, 'narzedzia', 'kontrola.py'), encoding='utf-8') as f:
+            self.assertIn("R['uwagi'].extend(testy_zegar_uwagi(files.get('meta')))", f.read())
+
+    def test_workflow(self):
+        with open(os.path.join(self.ROOT, '.github', 'workflows', 'strona.yml'), encoding='utf-8') as f:
+            wf = f.read()
+        self.assertEqual(wf.count('python3 narzedzia/wersje.py --zegar "$rc"'), 3, 'trzy kroki testów')
+        for t in ('python3 -m unittest -v test_soso_backoff.py test_kontrola_harmonogram.py || rc=$?', 'python3 -m unittest -v test_zbieraj_dane.py || rc=$?', 'node --test test_widoki.cjs || rc=$?'):
+            self.assertIn('rc=0; ' + ('PYTHONPATH=narzedzia/bez_sieci PYTHONDONTWRITEBYTECODE=1 ' if 'python3' in t else '') + t, wf)
+        self.assertNotIn('continue-on-error', wf, 'krok testów sam decyduje kodem wyjścia')

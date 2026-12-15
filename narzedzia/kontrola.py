@@ -4632,6 +4632,14 @@ def pary_uwagi(meta):
     return out
 
 
+def testy_zegar_uwagi(meta):
+    """v585: testy automatu padają przy sprawdzonej wersji kodu (meta.json: testy_zegar) — dane odświeżane dalej, ale test trzeba naprawić."""
+    v = meta.get('testy_zegar') if isinstance(meta, dict) else None
+    if not (isinstance(v, str) and v.strip()):
+        return []
+    return [f'testy automatu padają przy sprawdzonej wersji kodu: {v.strip()[:200]} — przyczyną jest data albo środowisko; dane są odświeżane dalej, test do naprawy (uruchom naprawę, np. Claude, z plikiem kontrola/ostatnia.md)']
+
+
 def rytm_uwagi(now=None, root='.'):
     """v575: źródła, które odpowiadają, ale nie dopisują danych (kontrola/rytm.json, zapisuje narzedzia/rytm.py) → najwyżej jedna uwaga."""
     try:
@@ -16577,6 +16585,7 @@ def kontrola():
     R['uwagi'].extend(naprawa_ai_uwagi())   # v572
     R['uwagi'].extend(rytm_uwagi())   # v575
     R['uwagi'].extend(pary_uwagi(files.get('meta')))   # v579
+    R['uwagi'].extend(testy_zegar_uwagi(files.get('meta')))   # v585
     # 3c''''. v162: dzienniki sygnałów TRENDÓW — ostatni dzień z wynikiem (treść pliku, nie jego wiek); osobne wiersze tabeli, najwyżej ⚠️
     for plik, _lab, _kat, _prog in DZ_SPEC:
         dz = dziennik_swiezosc(files.get(plik), plik)

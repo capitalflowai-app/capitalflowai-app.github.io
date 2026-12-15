@@ -27,11 +27,18 @@ jobs:
         with:
           python-version: '3.12'
       - name: Testy pauzy po 429 i harmonogramu kontroli (bez sieci)
-        run: PYTHONPATH=narzedzia/bez_sieci PYTHONDONTWRITEBYTECODE=1 python3 -m unittest -v test_soso_backoff.py test_kontrola_harmonogram.py
+        run: |
+          rc=0; PYTHONPATH=narzedzia/bez_sieci PYTHONDONTWRITEBYTECODE=1 python3 -m unittest -v test_soso_backoff.py test_kontrola_harmonogram.py || rc=$?
+          python3 narzedzia/wersje.py --zegar "$rc" "Testy pauzy i harmonogramu"   # v585: padłe przy sprawdzonej wersji kodu = data albo środowisko — dane dalej, ostrzeżenie; nowy kod blokowany
       - name: Testy zbieracza (brak nie jest zerem, zakres dat, pamięć podręczna) — awaria blokuje publikację
-        run: PYTHONPATH=narzedzia/bez_sieci PYTHONDONTWRITEBYTECODE=1 python3 -m unittest -v test_zbieraj_dane.py   # v122: sieć zablokowana — próba połączenia w teście = kod 3, publikacja staje
+        run: |
+          # v122: sieć zablokowana — próba połączenia w teście = kod 3, publikacja staje
+          rc=0; PYTHONPATH=narzedzia/bez_sieci PYTHONDONTWRITEBYTECODE=1 python3 -m unittest -v test_zbieraj_dane.py || rc=$?
+          python3 narzedzia/wersje.py --zegar "$rc" "Testy zbieracza"   # v585: padłe przy sprawdzonej wersji kodu = data albo środowisko — dane dalej, ostrzeżenie; nowy kod blokowany
       - name: Test bramki strony dla plików widoków silnika (bez przeglądarki) — awaria blokuje publikację
-        run: node --test test_widoki.cjs
+        run: |
+          rc=0; node --test test_widoki.cjs || rc=$?
+          python3 narzedzia/wersje.py --zegar "$rc" "Test bramki strony"   # v585: padłe przy sprawdzonej wersji kodu = data albo środowisko — dane dalej, ostrzeżenie; nowy kod blokowany
       - name: Przywróć pamięć zbieracza (ostatnie pliki danych; przeżywa awarię publikacji strony)
         uses: actions/cache/restore@v6   # v289c: brak pamięci (np. inna wersja wpisu) = poprzednie pliki ze strony (previous() bierze nowszy) — bez utraty danych
         with:
