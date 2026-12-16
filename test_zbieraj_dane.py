@@ -89214,8 +89214,9 @@ class RaportAiDarmowyV592(unittest.TestCase):
 
     def test_przeplyw(self):
         y = open(os.path.join(self.ROOT, '.github', 'workflows', 'raport-ai.yml'), encoding='utf-8').read()
-        self.assertNotIn('models: read', y, 'v595: usługa wycofana'); self.assertIn("if: vars.AI_PLATNE != 'tak'\n        env:\n          AI_WYLACZONE: '1'", y)
-        self.assertNotIn('ANTHROPIC', y.split('AI_WYLACZONE')[1].split('- name:')[0], 'krok bez kosztów nie dostaje płatnego klucza')
+        self.assertNotIn('models: read', y, 'v595: usługa wycofana'); self.assertIn("if: vars.AI_PLATNE != 'tak'\n        env:\n          AI_LOKALNE: '1'", y)
+        self.assertNotIn('ANTHROPIC', y.split('AI_LOKALNE')[1].split('- name:')[0], 'krok bez kosztów nie dostaje płatnego klucza')
+        self.assertNotIn('ANTHROPIC', y.split('Darmowy model AI')[1].split('- name:')[0])
 
 
 class RaportAiAdnotacjeV593(unittest.TestCase):
@@ -89277,3 +89278,41 @@ class CodeqlV596(unittest.TestCase):
         for zly in ('contents: write', 'actions: write', 'id-token', 'pull_request_target'):
             self.assertNotIn(zly, y)
         self.assertIn('github/codeql-action/init@v4', y); self.assertIn('github/codeql-action/analyze@v4', y); self.assertIn('persist-credentials: false', y)
+
+
+class RaportAiNaSerwerzeV597(unittest.TestCase):
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+
+    def _mod(self):
+        import importlib.util
+        s = importlib.util.spec_from_file_location('v597_raport_ai', os.path.join(self.ROOT, 'narzedzia', 'raport_ai.py')); m = importlib.util.module_from_spec(s); s.loader.exec_module(m); return m
+
+    def test_przeplyw_przypiety(self):
+        import re
+        y = open(os.path.join(self.ROOT, '.github', 'workflows', 'raport-ai.yml'), encoding='utf-8').read()
+        krok = y.split('Darmowy model AI')[1].split('- name:')[0]
+        for n in ('LLAMA', 'MODEL'):
+            self.assertRegex(krok, n + r'_SHA: [0-9a-f]{64}\n'); self.assertIn(f'echo "${n}_SHA  ', krok)
+        self.assertIn('--host 127.0.0.1', krok); self.assertIn('/releases/download/b', krok); self.assertNotIn('latest', krok)
+        self.assertIn('https://huggingface.co/Qwen/', krok); self.assertIn('continue-on-error: true', krok)
+        self.assertEqual(re.findall(r'secrets\.(\w+)', y.split('Raport AI — darmowy model')[1].split('- name:')[0]), [], 'bez zgłoszeń i e-maili')
+
+    def test_raport_lokalny(self):
+        import shutil
+        import tempfile
+        r = self._mod(); now = datetime.datetime(2026, 12, 21, 6, 30, tzinfo=datetime.timezone.utc)
+        t = tempfile.mkdtemp(); self.addCleanup(shutil.rmtree, t, True); os.makedirs(os.path.join(t, 'kontrola'))
+        with open(os.path.join(t, 'kontrola', 'ostatnia.md'), 'w', encoding='utf-8') as f:
+            f.write('# Kontrola strony — test\n\nWynik: OK\n')
+        wyslane = []
+
+        def post(cialo):
+            wyslane.append(cialo)
+            return 200, {'choices': [{'message': {'content': '<think>\nrozważania\n</think>\n## Podsumowanie\nWszystko dobrze.'}, 'finish_reason': 'stop'}],
+                         'usage': {'prompt_tokens': 900, 'completion_tokens': 120}}
+        logi = []
+        self.assertEqual(r.main(env={'AI_LOKALNE': '1', 'AI_LOKALNE_MODEL': 'Qwen3-8B'}, root=t, now=now, post=post, get=lambda u: '{}', log=logi.append), 0)
+        md = open(os.path.join(t, 'kontrola', 'raport-ai.md'), encoding='utf-8').read()
+        self.assertIn('## Podsumowanie', md); self.assertNotIn('rozważania', md); self.assertIn('model otwarty na serwerze GitHuba — bez opłat', md)
+        self.assertNotIn('@claude', md); self.assertEqual(r.stan_z_logu(logi), 'ok', logi); self.assertTrue(any('bez zgłoszenia' in x for x in logi))
+        self.assertEqual(len(wyslane), 1); self.assertEqual(wyslane[0]['model'], 'Qwen3-8B'); self.assertIn('/no_think', wyslane[0]['messages'][1]['content'])

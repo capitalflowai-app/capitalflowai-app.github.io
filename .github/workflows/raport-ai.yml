@@ -22,7 +22,7 @@ concurrency:
 jobs:
   raport:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 40   # v597: pobranie modelu (5 GB) i praca bez karty graficznej
     permissions:
       contents: write          # zapis kontrola/raport-ai.md
       issues: write            # zgłoszenie z raportem (e-mail od GitHuba)
@@ -39,10 +39,33 @@ jobs:
           SITE_URL: https://capitalflowai-app.github.io
         run: |
           python3 narzedzia/raport_ai.py || echo "raport AI: pominięty (kod $?) — strony to nie dotyczy"
-      - name: Raport AI wyłączony — zero kosztów (v595; darmowe modele GitHuba wycofane 30.07.2026)
+      - name: Darmowy model AI na serwerze GitHuba (v597; bez kont, kluczy i opłat; pliki przypięte sumą SHA-256)
+        if: vars.AI_PLATNE != 'tak'
+        continue-on-error: true
+        timeout-minutes: 20
+        env:
+          LLAMA_URL: https://github.com/ggml-org/llama.cpp/releases/download/b13369/llama-b13369-bin-ubuntu-x64.tar.gz
+          LLAMA_SHA: 41db4c6ce54d4faa5971d081afb678a43fd4fc9900172a7e1fef52da0c5ba9b9
+          MODEL_URL: https://huggingface.co/Qwen/Qwen3-8B-GGUF/resolve/main/Qwen3-8B-Q4_K_M.gguf
+          MODEL_SHA: d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/ai" && cd "$RUNNER_TEMP/ai"
+          curl -fsSL --retry 3 -o llama.tgz "$LLAMA_URL"
+          echo "$LLAMA_SHA  llama.tgz" | sha256sum -c -
+          tar -xzf llama.tgz
+          curl -fsSL --retry 3 -o model.gguf "$MODEL_URL"
+          echo "$MODEL_SHA  model.gguf" | sha256sum -c -
+          SRV=$(find . -name llama-server -type f | head -1); D=$(cd "$(dirname "$SRV")" && pwd)
+          LD_LIBRARY_PATH="$D" nohup "$D/llama-server" -m model.gguf -c 8192 -t "$(nproc)" --host 127.0.0.1 --port 8080 --jinja > serwer.log 2>&1 &
+          for i in $(seq 1 150); do if curl -fs http://127.0.0.1:8080/health > /dev/null; then echo "model gotowy"; exit 0; fi; sleep 2; done
+          tail -20 serwer.log; exit 1
+      - name: Raport AI — darmowy model na serwerze GitHuba (v597; bez opłat)
         if: vars.AI_PLATNE != 'tak'
         env:
-          AI_WYLACZONE: '1'
+          AI_LOKALNE: '1'
+          AI_LOKALNE_MODEL: Qwen3-8B   # bez GITHUB_TOKEN: żadnych zgłoszeń ani e-maili (decyzja właściciela 16.12.2026) — raport tylko w pliku i na stronie
+          SITE_URL: https://capitalflowai-app.github.io
         run: python3 narzedzia/raport_ai.py
       - name: Zapisz raport w repozytorium
         continue-on-error: true

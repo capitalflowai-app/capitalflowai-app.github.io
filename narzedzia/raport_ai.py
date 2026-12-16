@@ -31,6 +31,10 @@ GH_API = 'https://models.github.ai/inference/chat/completions'   # v592; v595: u
 GH_API_ZAPAS = 'https://models.inference.ai.azure.com/chat/completions'   # v594: drugi adres tej samej darmowej usługi (nazwy modeli bez prefiksu)
 GH_MODELE = ('openai/gpt-4.1', 'openai/gpt-4o', 'openai/gpt-4.1-mini', 'openai/gpt-4o-mini')   # pierwszy dostępny; niedostępny = następny
 GH_LIMIT_WEJSCIA = 12000   # znaki — darmowy limit to ok. 8000 tokenów wejścia na zapytanie
+LOKALNE_URL = 'http://127.0.0.1:8080/v1/chat/completions'   # v597: model otwarty uruchomiony na serwerze GitHuba (llama.cpp) — bez opłat
+LOKALNE_TIMEOUT_S = 1500   # serwer bez karty graficznej: ok. 5 słów/s
+LOKALNE_LIMIT_WEJSCIA = 12000   # znaki (okno modelu 8192 tokeny)
+_MYSLI = re.compile(r'<think>.*?</think>', re.S)
 PREFIKS_KLUCZA = 'sk-ant-'   # klucz pod ogólną nazwą (np. API_KEY) innego dostawcy nigdy nie trafi do api.anthropic.com
 _ZLY = re.compile(r'[\x00-\x20\x7f]')
 
@@ -203,6 +207,20 @@ def pytaj_github(token, fakty, post, log):
     raise RuntimeError('żaden darmowy model nie jest dostępny')
 
 
+def post_lokalne(cialo, timeout=LOKALNE_TIMEOUT_S):
+    """v597: jedno zapytanie do modelu na tym samym serwerze (adres lokalny, bez klucza). Zwraca (kod, słownik JSON)."""
+    req = urllib.request.Request(LOKALNE_URL, data=json.dumps(cialo).encode('utf-8'), method='POST', headers={'Content-Type': 'application/json'})
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return r.status, json.loads(r.read())
+
+
+def cialo_lokalne(model, fakty):
+    """v597: format zgodny z OpenAI; „/no_think” wyłącza tryb rozumowania modeli Qwen3 (krócej i szybciej)."""
+    return {'model': model, 'max_tokens': MAX_TOKENS, 'temperature': 0.3,
+            'messages': [{'role': 'system', 'content': SYSTEM_GH},
+                         {'role': 'user', 'content': 'Napisz raport tygodniowy. /no_think\n<dane>\n' + fakty[:LOKALNE_LIMIT_WEJSCIA] + '\n</dane>'}]}
+
+
 def get_tekst(url, timeout=30):
     req = urllib.request.Request(url, headers={'User-Agent': 'CapitalFlowAI-raport-ai/1.0'})
     with urllib.request.urlopen(req, timeout=timeout) as r:
@@ -236,6 +254,7 @@ def main(env=None, root='.', now=None, post=None, get=None, issue=None, log=prin
     now = now or dt.datetime.now(dt.timezone.utc)
     klucz = (env.get('ANTHROPIC_API_KEY') or '').strip()
     darmowe = not klucz and env.get('MODELE_GITHUB') == '1'   # v592: darmowe modele GitHuba (zero kosztów)
+    lokalne = not klucz and env.get('AI_LOKALNE') == '1'   # v597: model otwarty na serwerze GitHuba (zero kosztów)
     if env.get('AI_WYLACZONE') == '1':   # v595
         log('raport AI: wyłączony decyzją właściciela (zero kosztów; darmowe modele AI GitHuba wycofane 30.07.2026) — pomijam; strony to nie dotyczy'); return 0
     try:
@@ -244,7 +263,7 @@ def main(env=None, root='.', now=None, post=None, get=None, issue=None, log=prin
             log(f'raport AI: raport z {dzis} już jest — najwyżej 1 na dobę (bezpiecznik kosztu), pomijam'); return 0
         if darmowe and not (env.get('GITHUB_TOKEN') or '').strip():
             log('raport AI: brak GITHUB_TOKEN dla darmowych modeli GitHuba — pomijam; strony to nie dotyczy'); return 0
-        if not klucz and not darmowe:
+        if not klucz and not darmowe and not lokalne:
             log('raport AI: brak klucza API (sekret ANTHROPIC_API_KEY albo CLAUDE_API_KEY / ANTHROPIC_KEY / API_KEY) — pomijam; strony to nie dotyczy'); return 0
         if klucz and _ZLY.search(klucz):
             log('raport AI: sekret z kluczem ma spację albo znak sterujący w środku — popraw wartość w GitHubie; pomijam'); return 0
@@ -258,7 +277,10 @@ def main(env=None, root='.', now=None, post=None, get=None, issue=None, log=prin
             log('raport AI: nie ma danych kontroli — pomijam'); return 0
         fakty = maskuj(fakty, klucz)
         try:
-            if darmowe:
+            if lokalne:
+                model = (env.get('AI_LOKALNE_MODEL') or 'model otwarty').strip()[:40]
+                kod, odp = (post or post_lokalne)(cialo_lokalne(model, fakty))
+            elif darmowe:
                 kod, odp, model = pytaj_github(env['GITHUB_TOKEN'].strip(), fakty[:GH_LIMIT_WEJSCIA], post or post_gh, log)
             else:
                 (kod, odp), model = (post or post_api)(klucz, zapytanie(fakty)), MODEL
@@ -274,14 +296,14 @@ def main(env=None, root='.', now=None, post=None, get=None, issue=None, log=prin
         tekst, powod = tekst_odpowiedzi(odp)
         if kod != 200 or not tekst:
             log(f'raport AI: pusta albo błędna odpowiedź (HTTP {kod}, {powod}) — bez raportu'); return 0
-        tekst = maskuj(tekst, klucz)
+        tekst = maskuj(_MYSLI.sub('', tekst).strip() or tekst, klucz)
         uz = (odp.get('usage') or {}) if isinstance(odp, dict) else {}
         zuzycie = f"tokeny: wejście {uz.get('input_tokens', uz.get('prompt_tokens', '?'))}, wyjście {uz.get('output_tokens', uz.get('completion_tokens', '?'))}"
         if powod == 'max_tokens':
             tekst += '\n\n_(Raport został ucięty z powodu limitu długości.)_'
-        stopka = (f'\n\n---\n_Raport przygotowany automatycznie przez AI ({model}' + (', darmowe modele GitHuba — bez opłat' if darmowe else '') +
+        stopka = (f'\n\n---\n_Raport przygotowany automatycznie przez AI ({model}' + (', darmowe modele GitHuba — bez opłat' if darmowe else ', model otwarty na serwerze GitHuba — bez opłat' if lokalne else '') +
                   f') na podstawie plików kontroli z {dzis}; {zuzycie}. AI może się mylić — liczby sprawdzisz w kontrola/ostatnia.md.' +
-                  ('_' if darmowe else ' Zlecenie naprawy: komentarz „@claude napraw …” w zgłoszeniu._'))
+                  ('_' if darmowe or lokalne else ' Zlecenie naprawy: komentarz „@claude napraw …” w zgłoszeniu._'))
         pelny = f'{tekst}{stopka}'
         d, m, r = dzis[8:], dzis[5:7], dzis[:4]
         os.makedirs(os.path.join(root, 'kontrola'), exist_ok=True)
