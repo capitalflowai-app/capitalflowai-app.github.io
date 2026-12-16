@@ -792,6 +792,28 @@ td .cell .logo-img{width:34px;height:34px}
 .tk-more>summary:hover{color:var(--tx)}
 .tk-more>summary:focus-visible{outline:2px solid var(--bl);outline-offset:2px}
 .tk-more[open]>summary{margin-bottom:8px}
+/* v602 (polecenie właściciela 16.12): zakładki GLOBAL / CRYPTO / TRENDY w lewym pasku pod „Przegląd” (wyróżniona tylko na Przeglądzie); w nagłówku pasek notowań na każdej zakładce;
+   hasło po lewej obok paska (≥ 1180 px); telefon: zakładki na początku poziomego paska (bez „Przegląd” — zakładki nim są), pasek notowań w osobnym wierszu nagłówka */
+.tk-top{flex:1 1 0;min-width:0;display:flex}
+.tk-top .tk{flex:1 1 0;min-width:0;min-height:40px}
+.tk-top[data-v="g"] #tk-c,.tk-top[data-v="c"] #tk-g{display:none}
+@media (min-width:1180px){.slogan{position:static;transform:none;order:-1;flex:0 0 auto;max-width:150px;white-space:normal}}
+.nav .tabs{display:flex;flex-direction:column;gap:2px;margin:0 0 6px 21px;padding:0 0 0 10px;border:0;border-left:1px solid var(--line-2);border-radius:0;overflow:visible;background:none}
+.nav .tabs button{display:block;width:100%;background:none;border:0;border-radius:8px;padding:8px 10px;font-size:13px;font-weight:600;letter-spacing:.04em;color:var(--mut);box-shadow:none}
+.nav .tabs button:hover{color:var(--tx)}
+.nav .tabs button[aria-selected="true"]{background:none;box-shadow:none;color:var(--tx)}
+#nav-overview[aria-current="page"]+.tabs button[aria-selected="true"]{background:var(--sel);color:var(--tx);box-shadow:inset 2px 0 0 var(--bl)}
+.g-per{display:flex;justify-content:center;padding:10px 12px 4px}
+.ci-zg{gap:3px}.ci-zg .tl-d{font-size:13.5px}
+@media (max-width:900px){
+  #nav-overview{display:none}
+  .nav .tabs{flex-direction:row;flex:none;margin:0 6px 0 0;padding:0;border:1px solid var(--line-2);border-radius:10px;overflow:hidden}
+  .nav .tabs button{width:auto;border-radius:0;padding:8px 12px;white-space:nowrap}
+  #nav-overview[aria-current="page"]+.tabs button[aria-selected="true"]{box-shadow:inset 0 -2px 0 var(--bl)}
+  .slogan{order:-1;flex:1 1 0;min-width:0;margin:0}
+  .tk-top{order:1;flex:1 0 100%}
+}
+@media (max-width:620px){.nav .tabs button{padding:8px 9px;font-size:12.5px;letter-spacing:0}.tk-top .tk{min-height:36px}}
 @media (max-width:620px){
   .tk{min-height:38px;gap:8px;padding-left:10px;border-radius:10px}
   .tk-lab{font-size:11px;max-width:42%}
@@ -3233,6 +3255,11 @@ window.addEventListener('load',function(){setTimeout(function(){tr(function(){S.
     </a>
     <nav class="nav">
       <button id="nav-overview" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5"/></svg><span data-i18n="nav.overview"></span></button>
+      <div class="tabs" role="tablist" data-i18n-aria="tab.aria">
+        <button role="tab" id="tab-global" aria-selected="true" aria-controls="global" data-i18n="tab.global"></button>
+        <button role="tab" id="tab-crypto" aria-selected="false" aria-controls="crypto" data-i18n="tab.crypto"></button>
+        <button role="tab" id="tab-trendy" aria-selected="false" aria-controls="trendy" data-i18n="tab.trendy"></button>
+      </div><!-- v602: zakładki pod „Przegląd” -->
       <button id="nav-settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 14.5a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5v.2a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3H9a1.6 1.6 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8V9a1.6 1.6 0 0 0 1.5 1h.2a2 2 0 1 1 0 4H21a1.6 1.6 0 0 0-1.5 1z"/></svg><span data-i18n="nav.settings"></span></button>
       <button id="nav-flows"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 8h14l-3-3M20 16H6l3 3"/></svg><span data-i18n="nav.flows"></span></button>
       <button id="nav-assets"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 16v-4M12 16V8M16 16v-6"/></svg><span data-i18n="nav.assets"></span></button>
@@ -3246,11 +3273,10 @@ window.addEventListener('load',function(){setTimeout(function(){tr(function(){S.
 
   <header class="top">
     <div class="top-row">
-      <div class="tabs" role="tablist">
-        <button role="tab" id="tab-global" aria-selected="true" aria-controls="global" data-i18n="tab.global"></button>
-        <button role="tab" id="tab-crypto" aria-selected="false" aria-controls="crypto" data-i18n="tab.crypto"></button>
-        <button role="tab" id="tab-trendy" aria-selected="false" aria-controls="trendy" data-i18n="tab.trendy"></button>
-      </div>
+      <div class="tk-top" id="tk-top" data-v="g">
+      <div class="tk" id="tk-g" role="region" data-i18n-aria="tk.aria" hidden></div>
+      <div class="tk" id="tk-c" role="region" data-i18n-aria="tk.aria" hidden></div>
+      </div><!-- v602: pasek notowań w nagłówku (w miejscu zakładek), na każdej zakładce -->
       <div class="tools" id="top-tools">
         <span class="clock" id="clock" aria-live="off"></span>
         <button class="icon-btn" id="lang-sw" type="button" data-to="en"><img src="img/flagi/pl.svg" alt="" width="20" height="20"></button>
@@ -3262,7 +3288,6 @@ window.addEventListener('load',function(){setTimeout(function(){tr(function(){S.
   </header>
 
   <main class="center" id="crypto" role="tabpanel" aria-labelledby="tab-crypto">
-    <div class="tk" id="tk-c" role="region" data-i18n-aria="tk.aria" hidden></div>
     <div class="head-row">
       <div>
         <h1 data-i18n="h1"></h1>
@@ -3386,22 +3411,12 @@ window.addEventListener('load',function(){setTimeout(function(){tr(function(){S.
 
   <aside class="rail" id="g-rail" hidden></aside><!-- v350: prawa kolumna GLOBAL (jak #rail CRYPTO): „Strach i chciwość GLOBAL” i pod nim „Pokrycie danych GLOBAL” -->
   <section class="global" id="global" role="tabpanel" aria-labelledby="tab-global" hidden>
-    <div class="tk" id="tk-g" role="region" data-i18n-aria="tk.aria" hidden></div>
     <div class="head-row">
       <div>
         <h1 data-i18n="g.h1"></h1>
         <div class="sub"><span class="live off" id="g-live"></span><span class="badge" id="g-sample" data-i18n="badge" hidden></span><span class="gsub" data-i18n="g.sub"></span></div>
       </div>
-      <div class="seg" id="g-period" role="group">
-        <button data-v="1D" aria-pressed="true" data-i18n="g.p.1D"></button>
-        <button data-v="1T" aria-pressed="false" data-i18n="g.p.1T"></button>
-        <button data-v="1M" aria-pressed="false" data-i18n="g.p.1M"></button>
-        <button data-v="1Q" aria-pressed="false" data-i18n="g.p.1Q"></button>
-        <button data-v="1R" aria-pressed="false" data-i18n="g.p.1R"></button>
-      </div>
     </div>
-    <section class="tl-sec" id="g-tl" hidden></section><!-- v554: panel głównych rynków z mini-wykresami -->
-    <details class="tk-more" id="g-tk-more"><summary data-i18n="tk.more"></summary><section class="kpis gkpis" id="g-kpis"></section></details><!-- v553: dawny rząd kafli (daty, uwagi, okres) — pod paskiem notowań, zwinięty -->
     <section class="panel map-panel">
       <div class="gstage">
         <canvas id="gmap" role="img" data-i18n-aria="g.aria"></canvas>
@@ -3414,8 +3429,19 @@ window.addEventListener('load',function(){setTimeout(function(){tr(function(){S.
         <div class="hint" data-i18n="g.hint"></div>
         <div class="refresh" id="g-refresh"></div>
       </div>
+      <div class="g-per">
+        <div class="seg" id="g-period" role="group">
+          <button data-v="1D" aria-pressed="true" data-i18n="g.p.1D"></button>
+          <button data-v="1T" aria-pressed="false" data-i18n="g.p.1T"></button>
+          <button data-v="1M" aria-pressed="false" data-i18n="g.p.1M"></button>
+          <button data-v="1Q" aria-pressed="false" data-i18n="g.p.1Q"></button>
+          <button data-v="1R" aria-pressed="false" data-i18n="g.p.1R"></button>
+        </div>
+      </div><!-- v602: okres mapy zaraz pod mapą -->
       <div class="fl" id="g-fl" hidden></div><!-- v560: zmierzone przepływy -->
     </section>
+    <section class="tl-sec" id="g-tl" hidden></section><!-- v554: panel głównych rynków z mini-wykresami -->
+    <details class="tk-more" id="g-tk-more"><summary data-i18n="tk.more"></summary><section class="kpis gkpis" id="g-kpis"></section></details><!-- v553: dawny rząd kafli (daty, uwagi, okres) — pod paskiem notowań, zwinięty -->
     <section class="panel pd" id="g-pd" data-i18n-aria="pd.t" hidden></section><!-- v528: Krótki przegląd dnia — zdania z reguł na liczbach strony --><section class="panel pd ci" id="g-ci" data-i18n-aria="ci.t" hidden></section><!-- v540: Capital Intelligence — zbiorcza karta z wyników modułów -->
     <section class="panel why" id="g-why" hidden>
       <h2 data-i18n="why"></h2>
@@ -4509,6 +4535,8 @@ const EXTRA356={"pl":{"ai356.t":"Dziś w kilku zdaniach","ai356.sub":"Krótki op
 for(const l in EXTRA356)if(I18N[l])Object.assign(I18N[l],EXTRA356[l]);
 const EXTRA357={"pl":{"ai357.t":"W kilku zdaniach","ai357.sub":"opis napisany automatycznie przez program AI z liczb poniżej; liczby są sprawdzane automatycznie; to nie jest porada"},"en":{"ai357.t":"In a few sentences","ai357.sub":"a summary written automatically by an AI program from the numbers below; the numbers are checked automatically; this is not advice"}};
 for(const l in EXTRA357)if(I18N[l])Object.assign(I18N[l],EXTRA357[l]);
+const EXTRA358={"pl":{"tab.aria":"Zakładki przeglądu","ci.l.zag":"Kapitał z zagranicy · 5 sesji","ci.zag.in":"Indie","ci.zag.tw":"Tajwan","ci.zag.hk":"Hongkong (z Chin)","ci.zag.br":"Brazylia","ci.zag.mld":"mld USD","ci.zag.mln":"mln USD","ci.zag.tx":"Suma 5 ostatnich sesji w USD: + napływ, − odpływ. Hongkong — kapitał z Chin kontynentalnych; Tajwan i Hongkong po kursie dnia.","ci.zag.brn":"Brazylia — dolary przez rynek walutowy."},"en":{"tab.aria":"Overview tabs","ci.l.zag":"Foreign capital · 5 sessions","ci.zag.in":"India","ci.zag.tw":"Taiwan","ci.zag.hk":"Hong Kong (from China)","ci.zag.br":"Brazil","ci.zag.mld":"bn USD","ci.zag.mln":"m USD","ci.zag.tx":"Sum of the last 5 sessions in USD: + inflow, − outflow. Hong Kong — capital from mainland China; Taiwan and Hong Kong at the day's exchange rate.","ci.zag.brn":"Brazil — dollars through the FX market."}};
+for(const l in EXTRA358)if(I18N[l])Object.assign(I18N[l],EXTRA358[l]);
 
 /* v151: ze słowników usunięto klucze, których kod strony nie czyta (150 kluczy: dawne podpisy źródeł i teksty bez użycia); lista i strażnik: testy v151 w test_widoki.cjs */
 /* v152: ze słowników usunięto wpisy zasłonięte (tekst, który później nakładany słownik zastępuje w tym samym języku — widz go nigdy nie widział); kolejność nakładania = kolejność linii for(…); strażnik: testy v152 w test_widoki.cjs */
@@ -6585,7 +6613,7 @@ function spBlock(){const D=SP.data;if(!D)return '';const I=typeof gtI==='functio
 const ZAG={data:null};
 function zagApply(j){if(j&&typeof j==='object')['in','tw','hk','br','tr','th'].forEach(k=>{const x=j[k];if(x&&typeof x==='object')['d','m'].forEach(f=>{if(Array.isArray(x[f]))x[f]=x[f].filter(r=>Array.isArray(r)&&typeof r[0]==='string');});});   /* v336 (GL-13): wiersz niebędący tablicą [dzień, …] — pominięty */
   const okD=p=>!!(p&&typeof p==='object'&&Array.isArray(p.d)&&p.d.length);const ok=!!(j&&typeof j==='object'&&typeof j.at==='string'&&(okD(j.in)||okD(j.tw)||okD(j.hk)||okD(j.br)||okD(j.tr)||okD(j.th)));
-  ZAG.data=ok?j:null;if(ok){if(okD(j.in))gOk('obce_in');if(okD(j.tw))gOk('obce_tw');if(okD(j.hk))gOk('obce_hk');if(okD(j.br))gOk('obce_br');if(okD(j.tr))gOk('obce_tr');if(okD(j.th))gOk('obce_th');}renderInst();}
+  ZAG.data=ok?j:null;if(ok){if(okD(j.in))gOk('obce_in');if(okD(j.tw))gOk('obce_tw');if(okD(j.hk))gOk('obce_hk');if(okD(j.br))gOk('obce_br');if(okD(j.tr))gOk('obce_tr');if(okD(j.th))gOk('obce_th');}renderInst();if(typeof ciRender==='function')ciRender();}   /* v602: kafel „Kapitał z zagranicy” po wczytaniu pliku */
 const zagNum=v=>(typeof v==='number'&&isFinite(v))?v:null;
 /* v601: tekst AI „W kilku zdaniach” (data/ai-obce.json, pisze go automat raport-ai.yml); brak, zły albo starszy niż 36 h = brak karty */
 function zagAi(now){const a=ZAG.ai;if(!a||typeof a!=='object'||a.v!==1)return '';const x=(typeof LANG!=='undefined'&&LANG==='en')?a.en:a.pl,ts=Date.parse(a.at),n=typeof now==='number'?now:Date.now();
@@ -8426,7 +8454,7 @@ function gFreshTxt(f){if(typeof f==='string'&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.t
    (strach i chciwość: stan skrajny = 2, inny = 0,2); kolejność wyświetlania stała (PD_ORDER). Progi: % (akcje, dolar, złoto, ropa, krypto), pp (rentowność), mln USD (przepływ ETF) — ustawione tak, by „wyraźnie” padało w ok. 6–13% dni (test wsteczny v528 na archiwum: akcje USA 2518 sesji, rentowności USA 545 dni, złoto i ropa 399 dni, bitcoin 1099 dni, suma ETF 68 sesji; dolar bez historii dziennej w archiwum — próg niesprawdzony). */
 const PD_TH={eq:1.5,dxy:.5,us10:.1,gold:2.5,brent:5,cry:4,etf:750},PD_RD={eq:1,dxy:1,us10:2,gold:1,brent:1,cry:1,etf:0};
 const PD_MAXAGE=4,PD_MAX=5,PD_BAD=['STALE','UNAVAILABLE','INVALID'];
-const PD_ORDER=['eq','dxy','us10','gold','brent','cry','etf','fg'],PD_CORE=['eq','dxy','us10'],PD_FGS=['xf','f','n','g','xg'];
+const PD_ORDER=['eq','dxy','us10','gold','brent','cry','etf'],PD_CORE=['eq','dxy','us10'],PD_FGS=['xf','f','n','g','xg'];
 const PD_SID={dxy:'rynki',us10:'rynki',gold:'su_zloto',brent:'su_ceny',etf:'etf'};   /* id części ze statusem w meta.json; reszta — tylko reguła wieku dnia */
 /* dzień RRRR-MM-DD z napisu (data albo chwila ISO); zły dzień (30.02 itp.) albo brak = pusty tekst */
 function pdDay(x){
@@ -8459,6 +8487,8 @@ function pdBuild(I,M,now){
 }
 const pdSg=(v,d)=>{const s=nfmt(Math.abs(v),d);return nSg(v,s)+s;};
 const pdMln=a=>+a.toFixed(0)>=1000?nfmt(a/1000,1)+' '+t('u.b'):nfmt(a,0)+' '+t('u.m');
+/* v602 (polecenie właściciela 16.12): bez kafla strachu i chciwości (wskaźnik zostaje w prawej kolumnie); jego miejsce zajmuje część, która dziś ruszyła się najmocniej
+   względem swojego progu (złoto, ropa, krypto, ETF) — ta sama reguła wyboru co dotąd. */
 /* v557: „Krótki przegląd dnia” jako kafle — ikona, nazwa, duża liczba, zmiana ze strzałką (+ słowo dla czytników), mały wykres z danych, które strona już ma w pamięci (bez pobrań), data małym drukiem.
    Te same liczby i te same reguły wyboru co dotąd (pdBuild bez zmian); zmieniła się tylko forma. Strach i chciwość = półkole jak w TRENDACH. */
 const PD_IC={eq:'globe',dxy:'flag',us10:'flag',gold:'gold',brent:'oil',cry:'coin',etf:'etf',fg:'gauge'};
@@ -8941,7 +8971,10 @@ function cykRender(){
    (cykl rynku, zgodność rynków, macierz klas aktywów — każdy moduł po policzeniu zapisuje wynik w CI_ST i odświeża kartę; statusy danych z meta.json tą samą funkcją co „Centrum jakości danych”).
    Każde zdanie = szablon PL/EN zależny od stanu (bez tekstu generowanego). Element bez wyniku modułu (jeszcze niewczytane / moduł ukryty) jest pomijany; policzone „brak / za mało / nieaktualne” = „brak danych”.
    Opis stanu — nie prognoza i nie porada. */
-const CI_ST={cyk:null,zgz:null,mxa:null},CI_DQAGE=60*60e3,CI_ORDER=['cyk','zgz','mxa','dq'];
+const CI_ST={cyk:null,zgz:null,mxa:null},CI_DQAGE=60*60e3,CI_ORDER=['cyk','zgz','mxa','zag'];
+/* v602: kapitał z zagranicy — [klucz w obce.json, kolumna mln USD]: Indie razem, Tajwan i Hongkong ≈ USD po kursie dnia, Brazylia saldo finansowe; suma 5 ostatnich sesji
+   (brak liczby w oknie = rynek pominięty, nie zero); rynek z ostatnią sesją starszą niż CI_ZAGAGE dni — pominięty; mniej niż 2 rynki = „brak danych” */
+const CI_ZAG=[['in',4],['tw',5],['hk',5],['br',1]],CI_ZAGAGE=10;
 /* S = {cyk: wynik cykBuild/cykExt, zgz: wynik zgzBuild, mxa: {P: wynik mxaBuild, per}, meta: meta.json}; now = ms → [{id, tx}] w stałej kolejności CI_ORDER */
 function ciBuild(S,now){
   const L=[],nd=id=>L.push({id,tx:t('ci.nd')}),num=v=>typeof v==='number'&&isFinite(v);
@@ -8966,22 +8999,23 @@ function ciBuild(S,now){
       L.push({id:'mxa',tx:mx===mn?t('ci.mxa.eq',{p}):t('ci.mxa',{p,a:nm(mx),av:fPct(mx,1),b:nm(mn),bv:fPct(mn,1)}),v:mx===mn?null:{a:nm(mx),av:mx,b:nm(mn),bv:mn}});
     }
   }
-  const M=S&&S.meta;
-  if(M&&typeof M==='object'){
-    const Z=zqCalc(M),at=typeof M.at==='string'&&/^\d{4}-\d{2}-\d{2}T/.test(M.at)?Date.parse(M.at):NaN,age=now-at;
-    if(!Z||!isFinite(at)||age<-5*60e3)nd('dq');
-    else if(age>CI_DQAGE)L.push({id:'dq',tx:t('ci.dq.old',{h:Math.max(1,Math.round(age/36e5))})});
-    else{
-      const g=id=>(Z.g.find(x=>x.id===id)||{n:0,p:0}),cur=g('cur'),o=Z.n-cur.n,b=g('stl').n+g('una').n+g('inv').n;
-      L.push({id:'dq',tx:o===0?t('ci.dq.0',{n:Z.n}):t(b?'ci.dq.2':'ci.dq.1',{c:cur.n,n:Z.n,p:cur.p,o,b}),v:{p:cur.p}});
-    }
+  const Z=S&&S.zag;
+  if(Z&&typeof Z==='object'){
+    const R=[];
+    for(const [k,ci] of CI_ZAG){const p=Z[k],d=p&&Array.isArray(p.d)?p.d.filter(r=>Array.isArray(r)&&typeof r[0]==='string'):[];if(d.length<5)continue;
+      const ms=Date.parse(d[d.length-1][0].slice(0,10)+'T12:00:00Z'),age=(now-ms)/864e5;if(!isFinite(ms)||age>CI_ZAGAGE||age<-1)continue;
+      let s=0,ok=true;for(const r of d.slice(-5)){const v=r[ci];if(num(v))s+=v;else{ok=false;break;}}
+      if(ok)R.push({k,s:Math.round(s)});}
+    if(R.length<2)nd('zag');
+    else{R.sort((a,b)=>b.s-a.s);L.push({id:'zag',tx:t('ci.zag.tx')+(R.some(r=>r.k==='br')?' '+t('ci.zag.brn'):''),v:{R}});}
   }
   return CI_ORDER.map(id=>L.find(x=>x.id===id)).filter(Boolean);
 }
 /* v557: „Capital Intelligence” jako kafle — każdy punkt to kafel z ikoną, nazwą, dużą wartością i wskaźnikiem (pasek udziału, trzy liczniki, najmocniejsza i najsłabsza klasa ze strzałką, półkole jakości danych)
    oraz tym samym zdaniem co dotąd (małym drukiem). Wartości pochodzą z pól v dopisanych w ciBuild do tych samych wyników modułów — żadnych nowych liczb ani pobrań. */
 const CI_IC={cyk:'chart',zgz:'globe',mxa:'coin',dq:'gauge'};
-function ciIco(id){try{return typeof icoWrap==='function'&&typeof glyphImg==='function'?icoWrap(glyphImg(CI_IC[id],'sm')):'';}catch(e){return '';}}
+const ciZagF=v=>{const a=Math.abs(v),x=a>=1000?nfmt(a/1000,1)+' '+t('ci.zag.mld'):nfmt(a,0)+' '+t('ci.zag.mln');return (v>0?'+':v<0?'−':'')+x;};   /* v602: mln USD → „+2,2 mld USD” / „−340 mln USD” */
+function ciIco(id){if(id==='zag'){try{return typeof icoWrap==='function'&&typeof flagImg==='function'?icoWrap(flagImg('in','sm')+flagImg('br','sm')):'';}catch(e){return '';}}try{return typeof icoWrap==='function'&&typeof glyphImg==='function'?icoWrap(glyphImg(CI_IC[id],'sm')):'';}catch(e){return '';}}
 function ciTile(i,ix){
   const v=i&&i.v,id=i.id,seg=(a,c)=>a>0?`<i class="${c}" style="flex:${a}"></i>`:'';
   const chg=(x,tx)=>`<span class="tl-d ${x>0?'up':x<0?'dn':'zero'}"><span class="sr">${escH(t(x>0?'tk.up':x<0?'tk.dn':'tk.eq'))} </span><i aria-hidden="true">${x>0?'▲':x<0?'▼':'•'}</i> ${escH(tx)}</span>`;
@@ -8989,6 +9023,7 @@ function ciTile(i,ix){
   if(v&&id==='cyk'&&v.n>0){const a=Math.max(0,Math.min(v.n,v.a));viz=`<div class="tl-v ci-v">${escH(t('cyk.ph.'+v.p))}</div><div class="ci-bar" aria-hidden="true">${seg(a,'g')}${seg(v.n-a,'o')}</div><small class="ci-cap">${a} / ${v.n}</small>`;}
   else if(v&&id==='zgz'){viz=`<div class="ci-trio">${[['p','g'],['m','y'],['k','r']].map(([k,c])=>`<span class="ci-${c}"><b>${v[k]}</b><small>${escH(t('ci.v.zgz.'+k))}</small></span>`).join('')}</div><div class="ci-bar" aria-hidden="true">${seg(v.p,'g')}${seg(v.m,'y')}${seg(v.k,'r')}</div>`;}
   else if(v&&id==='mxa'){viz=`<div class="ci-mx"><div>${chg(v.av,v.a+' '+fPct(v.av,1))}</div><div>${chg(v.bv,v.b+' '+fPct(v.bv,1))}</div></div>`;}
+  else if(v&&id==='zag'&&Array.isArray(v.R)){viz=`<div class="ci-mx ci-zg">${v.R.map(r=>`<div>${chg(r.s,t('ci.zag.'+r.k)+' '+ciZagF(r.s))}</div>`).join('')}</div>`;}   /* v602 */
   else if(v&&id==='dq'&&typeof v.p==='number'&&isFinite(v.p)&&typeof sgSvg==='function'&&typeof SG_COV!=='undefined'){viz=`<span class="sg pd-sg">${sgSvg(v.p,SG_COV,v.p+'%',t('ci.l.dq')+': '+v.p+'%',false)}</span>`;}
   return `<li class="tl ci-t${viz?'':' tl-nc'}" data-ci="${escH(id)}" style="--i:${ix}"><div class="tl-h"><span class="tl-ic">${ciIco(id)}</span><div class="tl-t"><b>${escH(t('ci.l.'+id))}</b></div></div>${viz}<p class="ci-tx">${escH(i.tx)}</p></li>`;
 }
@@ -8999,7 +9034,7 @@ function ciHtml(L){
 function ciRender(){
   const el=$('#g-ci');if(!el)return;
   let h='';
-  try{h=ciHtml(ciBuild({cyk:CI_ST.cyk,zgz:CI_ST.zgz,mxa:CI_ST.mxa,meta:typeof GLIVE==='object'&&GLIVE?GLIVE.meta:null},Date.now()));}catch(e){h='';}
+  try{h=ciHtml(ciBuild({cyk:CI_ST.cyk,zgz:CI_ST.zgz,mxa:CI_ST.mxa,zag:typeof ZAG==='object'&&ZAG?ZAG.data:null},Date.now()));}catch(e){h='';}
   if(!h){el.hidden=true;el.innerHTML='';return;}
   el.innerHTML=h;el.hidden=false;
   if(typeof tlSeen==='function')tlSeen(el);
@@ -12976,7 +13011,7 @@ function setMode(m){
   st.mode=m;['global','crypto','trendy'].forEach(k=>$('#tab-'+k).setAttribute('aria-selected',m===k));
   if(m!=='global')srvOpen('c');   /* v308 (szybkość, etap 2): pierwsze otwarcie CRYPTO albo TRENDÓW — pliki grupy 'c' i dane na żywo sceny */
   applyVis();
-  try{if(m==='crypto'&&typeof tkC==='function')tkC();else if(m==='global'&&typeof tkG==='function')tkG();}catch(e){}   /* v553: pasek notowań po wejściu w zakładkę */
+  try{if(typeof tkG==='function')tkG();if(typeof tkC==='function')tkC();if(typeof tkSel==='function')tkSel();}catch(e){}   /* v553 → v602: pasek notowań w nagłówku — po wejściu w zakładkę oba odświeżone, widoczny ten pasujący */
   if(m==='trendy'&&!TRD.data&&Date.now()-(TRD.last||0)>=TRD_RETRY.gap)trdLoad();   /* v335 (TR8-4): puste dane — pobranie od razu przy wejściu w zakładkę (nie częściej niż co minutę) */
   if(m==='trendy')renderTrendy();
   if(m==='trendy'&&typeof dzLoad==='function')dzLoad();   /* v552: „Dziś” w TRENDACH — świeży plik i przerysowanie kart przy wejściu */
@@ -13169,8 +13204,10 @@ function railH(r){if(r&&r.style&&typeof r.style.setProperty==='function')r.style
 $('#tab-global').addEventListener('click',()=>setMode('global'));
 $('#tab-crypto').addEventListener('click',()=>setMode('crypto'));
 $('#tab-trendy').addEventListener('click',()=>setMode('trendy'));
-try{const v=localStorage.getItem('cfai.trd.view');if(v==='crypto'||v==='global')st.trdv=v;}catch(e){}$('#trendy').addEventListener('click',e=>{const b=e.target.closest('#trd-view button[data-v]');if(!b)return;const v=b.dataset.v==='crypto'?'crypto':'global';if(v===st.trdv)return;st.trdv=v;try{localStorage.setItem('cfai.trd.view',v);}catch(_){}renderTrendy();const f=$('#trd-view button[aria-pressed="true"]');if(f)f.focus();});   /* v96: TRENDY — widok global / krypto, zapamiętany w przeglądarce */
+try{const v=localStorage.getItem('cfai.trd.view');if(v==='crypto'||v==='global')st.trdv=v;}catch(e){}$('#trendy').addEventListener('click',e=>{const b=e.target.closest('#trd-view button[data-v]');if(!b)return;const v=b.dataset.v==='crypto'?'crypto':'global';if(v===st.trdv)return;st.trdv=v;try{localStorage.setItem('cfai.trd.view',v);}catch(_){}renderTrendy();if(typeof tkSel==='function')tkSel();const f=$('#trd-view button[aria-pressed="true"]');if(f)f.focus();});   /* v96: TRENDY — widok global / krypto, zapamiętany w przeglądarce */
 $$('.tabs button').forEach(b=>b.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){const B=$$('.tabs button'),i=B.indexOf(b),o=B[(i+(e.key==='ArrowRight'?1:B.length-1))%B.length];o.focus();o.click();}}));   /* v89: trzy zakładki — po indeksie */
+/* v602: zakładki w lewym pasku — z każdej strony (Ustawienia, Źródła…) wracają na Przegląd; strzałki góra / dół działają jak lewo / prawo (zakładki w kolumnie) */
+$$('.tabs button').forEach(b=>{b.addEventListener('click',()=>{if(page!=='overview')setPage('overview');});b.addEventListener('keydown',e=>{if(e.key==='ArrowUp'||e.key==='ArrowDown'){e.preventDefault();const B=$$('.tabs button'),i=B.indexOf(b),o=B[(i+(e.key==='ArrowDown'?1:B.length-1))%B.length];o.focus();o.click();}});});
 
 /* ---------- rozwijane menu ---------- */
 const DD=[];let openDD=null;
@@ -24448,7 +24485,7 @@ function tkItem(o){
 /* rysowanie: etykieta aktualizowana osobno (nie zrywa ruchu), taśma przebudowana tylko przy zmianie pozycji; faza ruchu zachowana */
 function tkPaint(id,items,lab,live,sh){
   const el=$('#'+id);if(!el)return;
-  if(items.length<3){el.hidden=true;el.innerHTML='';TK.sig[id]='';return;}
+  if(items.length<3){el.hidden=true;el.innerHTML='';TK.sig[id]='';if(typeof tkSel==='function')tkSel();return;}
   const lis=items.map(tkItem).join(''),sig=lis;
   let L=el.querySelector('.tk-lab');
   if(!L){el.innerHTML=`<span class="tk-lab"></span><div class="tk-vp" tabindex="0" role="group" data-i18n-aria="tk.aria"><div class="tk-tr"><ul class="tk-ul"></ul><ul class="tk-ul" aria-hidden="true"></ul></div></div>`;L=el.querySelector('.tk-lab');TK.sig[id]=null;
@@ -24460,6 +24497,16 @@ function tkPaint(id,items,lab,live,sh){
     try{const w=U[0].offsetWidth,tr=el.querySelector('.tk-tr'),dur=Math.max(30,Math.min(240,w/TK_SPEED));
       if(w>0&&tr){const now=Date.now();TK.t0[id]=TK.t0[id]||now;tr.style.animationDuration=dur.toFixed(1)+'s';tr.style.animationDelay=(-(((now-TK.t0[id])/1000)%dur)).toFixed(1)+'s';}}catch(e){}}
   el.hidden=false;
+  if(typeof tkSel==='function')tkSel();
+}
+/* v602: który pasek widać w nagłówku — GLOBAL: rynki świata, CRYPTO: krypto, TRENDY: zgodnie z widokiem (świat / krypto), inne strony: ostatnia zakładka;
+   gdy pasujący pasek nie ma jeszcze danych, a drugi ma — widać drugi (nagłówek nigdy pusty bez potrzeby) */
+function tkSel(){
+  try{const w=typeof $==='function'?$('#tk-top'):null;if(!w)return;
+    const m=typeof st==='object'&&st?st.mode:'global',cr=m==='crypto'||(m==='trendy'&&typeof trdIsC==='function'&&trdIsC());
+    const g=$('#tk-g'),c=$('#tk-c');let v=cr?'c':'g';
+    if(v==='c'&&c&&c.hidden&&g&&!g.hidden)v='g';else if(v==='g'&&g&&g.hidden&&c&&!c.hidden)v='c';
+    if(w.getAttribute&&w.getAttribute('data-v')!==v)w.setAttribute('data-v',v);}catch(e){}
 }
 /* ---------- GLOBAL ---------- */
 function tkGlobalItems(){

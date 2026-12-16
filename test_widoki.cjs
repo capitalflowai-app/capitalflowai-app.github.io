@@ -38439,15 +38439,15 @@ test('v528: Krótki przegląd dnia — progi z liczby pokazanej, wiek i status, 
   assert.equal(pl.pdDay('2026-12-09T10:04:59.999Z'), '2026-12-09'); assert.equal(pl.pdDay('2026-11'), '');
   // wybór: wszystkie świeże → 5 zdań, trzy podstawowe zawsze, resztę największy stosunek do progu, kolejność stała
   const all = pl.pdBuild(base(), M, NOW);
-  assert.equal(all.items.length, 5); assert.equal(all.n, 8);
-  assert.deepEqual(all.items.map(x => x.id), ['eq', 'dxy', 'us10', 'gold', 'fg'], 'podstawowe + fg (skrajny stan = 2) + złoto (0,32 > krypto 0,25 > ropa 0,24 > etf 0,2)');
+  assert.equal(all.items.length, 5); assert.equal(all.n, 7, 'v602: bez strachu i chciwości');
+  assert.deepEqual(all.items.map(x => x.id), ['eq', 'dxy', 'us10', 'gold', 'cry'], 'v602: podstawowe + złoto (0,32) + krypto (0,25) > ropa 0,24 > etf 0,2; strach i chciwość nie wchodzi (zostaje w prawej kolumnie)');
   const calm = base(); calm.fg = { x: 50, s: 'n', day: '2026-12-08' }; calm.etf.x = 900;
   assert.deepEqual(pl.pdBuild(calm, M, NOW).items.map(x => x.id), ['eq', 'dxy', 'us10', 'gold', 'etf'], 'etf ponad progiem (1,2) wchodzi, fg neutralny (0,2) odpada');
-  const few = pl.pdBuild({ eq: base().eq, fg: base().fg }, M, NOW); assert.deepEqual(few.items.map(x => x.id), ['eq', 'fg']);
+  const few = pl.pdBuild({ eq: base().eq, fg: base().fg }, M, NOW); assert.deepEqual(few.items.map(x => x.id), ['eq'], 'v602: strach i chciwość pominięty');
   // teksty PL / EN: liczba + data, słowo progu tylko ponad progiem, wiersz „Brak świeżych danych” bez starej liczby
   const I2 = base(); I2.eq.x = 1.66; I2.dxy.x = -0.74; I2.us10.x = 0.14; I2.gold.day = '2026-11-20'; I2.gold.x = -9.99;
   const h = pl.pdHtml(pl.pdBuild(I2, M, NOW)), hp = h.replace(/<[^>]+>/g, '');
-  for (const w of ['Krótki przegląd dnia', 'Akcje świata', '+1,7%', 'wyraźnie w górę', '8 gru', 'Dolar wobec 6 walut', '−0,7%', 'dolar wyraźnie słabszy', 'Rentowność 10-letnich obligacji USA', '4,35%', '+0,14 pp', 'rentowność wyraźnie w górę', 'Rynek krypto (24 h)', '+1,0%', '9 gru', 'Strach i chciwość (świat)', 'Skrajny strach', 'Brak świeżych danych: Złoto.', 'To nie jest porada inwestycyjna'])
+  for (const w of ['Krótki przegląd dnia', 'Akcje świata', '+1,7%', 'wyraźnie w górę', '8 gru', 'Dolar wobec 6 walut', '−0,7%', 'dolar wyraźnie słabszy', 'Rentowność 10-letnich obligacji USA', '4,35%', '+0,14 pp', 'rentowność wyraźnie w górę', 'Rynek krypto (24 h)', '+1,0%', '9 gru', 'Brak świeżych danych: Złoto.', 'To nie jest porada inwestycyjna'])
     assert.ok(hp.includes(w), w + '\n' + hp);
   assert.ok(/<li class="tl pd-t[^>]*data-pd="eq"/.test(h) && h.includes('<span class="sr">') && h.includes('<i aria-hidden="true">▲</i>') && h.includes('<i aria-hidden="true">▼</i>'), 'v557: kafle ze strzałką i słowem dla czytników');
   assert.ok(!h.includes('9,99') && !h.includes('9.99'), 'stara liczba złota nie jako dzisiejsza'); assert.equal((h.match(/<li /g) || []).length, 5);
@@ -38461,7 +38461,7 @@ test('v528: Krótki przegląd dnia — progi z liczby pokazanej, wiek i status, 
   assert.ok(!/(kup(uj|ić)|sprzedaj|sprzedać|prognoz|przewid|buy\b|sell\b|forecast|predict|recommend)/i.test(txt), 'bez porad i prognoz');
   assert.ok(!/(sosovalue|coingecko|coinmarketcap|finnhub|twelve|fred|massive|binance|deribit|http)/i.test(txt), 'zero nazw dostawców');
   // układ: panel pod kaflami (przed mapą), przeliczenie po kaflach / ETF / strachu i chciwości
-  assert.ok(html.includes('</section>\n    <section class="panel pd" id="g-pd" data-i18n-aria="pd.t" hidden></section>') && html.includes('<!-- v540: Capital Intelligence — zbiorcza karta z wyników modułów -->\n    <section class="panel why" id="g-why" hidden>'), 'v557: panel pod mapą, przed „Dlaczego to widzisz?”');
+  assert.ok(html.includes('zwinięty -->\n    <section class="panel pd" id="g-pd" data-i18n-aria="pd.t" hidden></section>') && html.includes('<!-- v540: Capital Intelligence — zbiorcza karta z wyników modułów -->\n    <section class="panel why" id="g-why" hidden>'), 'v557: panel pod mapą, przed „Dlaczego to widzisz?”');
   assert.ok(html.indexOf('id="g-pd"') > html.indexOf('id="gmap"') && html.indexOf('id="g-ci"') < html.indexOf('id="g-why"'), 'pod mapą');
   assert.equal((html.match(/if\(typeof pdRender==='function'\)pdRender\(\);/g) || []).length, 3, 'kafle, ETF, strach i chciwość');
   const css = html.slice(html.indexOf('#g-pd{padding'), html.indexOf('#g-pd .pd-n,#g-pd .pd-ft') + 300);
@@ -39070,41 +39070,51 @@ test('v540: Capital Intelligence — klasy aktywów: najmocniejsza i najsłabsza
   assert.equal(ciRun(pl, { mxa: ciMx([['gold', 0.1], ['eqw', 0]]) })[0].tx, 'najmocniejsza — Złoto (+0,1%), najsłabsza — Akcje świata (0,0%); okres: dzień (ostatnia sesja).');
 });
 
-test('v540: Capital Intelligence — jakość danych: wszystko bieżące / część / nieaktualne, stary plik stanu, brak statusów, brak pliku; PL i EN', () => {
-  const pl = ciLoad('pl'), en = ciLoad('en'), g = (z, m) => ciRun(z, { meta: m });
-  assert.equal(g(pl, ciMeta())[0].tx, 'wszystkie części bieżące (4).'); assert.equal(g(en, ciMeta())[0].tx, 'all parts current (4).');
-  const st1 = { a: { s: 'LIVE' }, b: { s: 'CURRENT' }, c: { s: 'DELAYED' }, d: { s: 'CACHED' } };
-  assert.equal(g(pl, ciMeta({ st: st1 }))[0].tx, 'bieżących: 2 z 4 części (50%); nie w pełni bieżących: 2.'); assert.equal(g(en, ciMeta({ st: st1 }))[0].tx, 'current: 2 of 4 parts (50%); not fully current: 2.');
-  const st2 = { a: { s: 'LIVE' }, b: { s: 'STALE' }, c: { s: 'UNAVAILABLE' }, d: { s: 'INVALID' }, e: { s: 'DELAYED' }, f: { s: 'CURRENT' } };
-  assert.equal(g(pl, ciMeta({ st: st2 }))[0].tx, 'bieżących: 2 z 6 części (33%); nie w pełni bieżących: 4, w tym nieaktualnych lub niedostępnych: 3.');
-  assert.equal(g(en, ciMeta({ st: st2 }))[0].tx, 'current: 2 of 6 parts (33%); not fully current: 4, of which out of date or unavailable: 3.');
-  assert.equal(g(pl, ciMeta({ at: '2026-12-09T08:40:00Z' }))[0].tx, 'stan danych z 3 h temu — starszy niż godzina.'); assert.equal(g(en, ciMeta({ at: '2026-12-09T08:40:00Z' }))[0].tx, 'data status from 3 h ago — older than one hour.');
-  assert.equal(g(pl, ciMeta({ at: '2026-12-09T10:59:00Z' }))[0].tx, 'stan danych z 1 h temu — starszy niż godzina.', 'tuż ponad godzinę = 1 h, nigdy „0 h”');
-  for (const m of [ciMeta({ at: undefined, st: {} }), { at: CI_AT }, { at: CI_AT, statusy: {} }, { at: CI_AT, statusy: { a: { s: 'ZLY' } } }, { statusy: ciMeta().statusy }, ciMeta({ at: 'wczoraj' }), ciMeta({ at: '2026-12-09T13:00:00Z' })]) { assert.equal(g(pl, m)[0].tx, 'brak danych.', JSON.stringify(m)); assert.equal(g(en, m)[0].tx, 'no data.'); }
-  assert.equal(g(pl, ciMeta({ at: '2026-12-09T11:05:00Z' }))[0].tx, 'wszystkie części bieżące (4).', '55 min — jeszcze bieżący plik');
-  assert.equal(g(pl, ciMeta({ at: '2026-12-09T12:04:00Z' }))[0].tx, 'wszystkie części bieżące (4).', 'drobna różnica zegarów (< 5 min) nie psuje');
-  for (const m of [null, undefined]) assert.equal(g(pl, m).length, 0);
+// v602: wiersze jak w obce.json: [dzień, saldo finansowe Brazylii (kol. 1), …, Indie razem (kol. 4), Tajwan/Hongkong ≈ USD (kol. 5)]
+const ciZagD = (v, last, n) => { const L0 = Date.parse((last || '2026-12-08') + 'T12:00:00Z'), k = n || 6; return { d: Array.from({ length: k }, (_, i) => [new Date(L0 - (k - 1 - i) * 864e5).toISOString().slice(0, 10), v, 0, 0, v, v]) }; };
+const ciZag = (o) => Object.assign({ in: ciZagD(100), tw: ciZagD(-300), hk: ciZagD(250), br: ciZagD(-40) }, o || {});
+test('v602: Capital Intelligence — „Jakość danych” zniknęła z karty (to samo pokazuje „Pokrycie danych” w prawej kolumnie); w jej miejscu kapitał z zagranicy za 5 sesji: suma, kolejność, pominięcia, PL i EN', () => {
+  const pl = ciLoad('pl'), en = ciLoad('en');
+  for (const m of [ciMeta(), ciMeta({ at: '2026-12-09T08:40:00Z' }), null]) assert.equal(ciRun(pl, { meta: m }).length, 0, 'meta nie daje już punktu karty');
+  assert.ok(!pl.CI_ORDER.includes('dq') && pl.CI_ORDER[3] === 'zag', 'kolejność: cykl, zgodność, klasy, zagranica');
+  let l = ciRun(pl, { zag: ciZag() });
+  assert.equal(l.length, 1); assert.equal(l[0].id, 'zag');
+  assert.deepEqual(l[0].v.R, [{ k: 'hk', s: 1250 }, { k: 'in', s: 500 }, { k: 'br', s: -200 }, { k: 'tw', s: -1500 }], 'suma 5 ostatnich sesji (szósta, najstarsza, nie liczy się), od największego napływu');
+  assert.ok(l[0].tx.startsWith('Suma 5 ostatnich sesji w USD') && l[0].tx.includes('Brazylia'), l[0].tx);
+  const h = pl.ciHtml(l), tx = ciTxt(h);
+  for (const w of ['Kapitał z zagranicy · 5 sesji', 'Hongkong (z Chin) +1,3 mld USD', 'Indie +500 mln USD', 'Brazylia −200 mln USD', 'Tajwan −1,5 mld USD']) assert.ok(tx.includes(w), w + '\n' + tx);
+  assert.ok(h.includes('class="ci-mx ci-zg"') && h.includes('<i aria-hidden="true">▲</i>') && h.includes('<i aria-hidden="true">▼</i>'), 'strzałki kierunku');
+  const te = ciTxt(en.ciHtml(ciRun(en, { zag: ciZag() })));
+  for (const w of ['Foreign capital · 5 sessions', 'Hong Kong', '+1.3 bn USD', 'India +500 m USD']) assert.ok(te.includes(w), w + '\n' + te);
+  // pominięcia: stary rynek (> 10 dni), dziura w oknie, za mało wierszy, dzień z przyszłości; mniej niż 2 rynki = „brak danych”
+  l = ciRun(pl, { zag: ciZag({ br: ciZagD(-40, '2026-11-20'), tw: { d: ciZagD(5).d.map((r, i) => (i === 4 ? [r[0], 1, 0, 0, 1, null] : r)) }, hk: ciZagD(9, '2026-12-08', 4) }) });
+  assert.equal(l[0].tx, 'brak danych.', 'został jeden rynek (Indie) = brak danych');
+  l = ciRun(pl, { zag: ciZag({ br: ciZagD(-40, '2026-12-11'), tw: null }) });
+  assert.deepEqual(l[0].v.R.map(r => r.k), ['hk', 'in'], 'dzień z przyszłości i brak rynku pominięte');
+  assert.ok(!l[0].tx.includes('Brazylia'), 'bez Brazylii — bez zdania o Brazylii');
+  for (const Z of [null, undefined, 'x']) assert.equal(ciRun(pl, { zag: Z }).length, 0, 'brak pliku: punkt pominięty');
+  assert.equal(ciRun(pl, { zag: {} })[0].tx, 'brak danych.');
 });
 
 test('v540: Capital Intelligence — karta: stała kolejność, najwyżej 4 punkty, PL i EN bez brakujących tekstów, bez porad i nazw dostawców, ukryta bez wyników, odświeża się po modułach', () => {
   for (const L of ['pl', 'en']) {
-    const z = ciLoad(L), S = { cyk: { st: 'OK', cur: { p: 'S' }, a: 8, n: 14 }, zgz: ciZ('PKMPZ'), mxa: ciMx([['gold', 1], ['btc', -2], ['eqw', 0.3]]), meta: ciMeta() }, l = ciRun(z, S);
-    assert.deepEqual(l.map(x => x.id), ['cyk', 'zgz', 'mxa', 'dq']);
+    const z = ciLoad(L), S = { cyk: { st: 'OK', cur: { p: 'S' }, a: 8, n: 14 }, zgz: ciZ('PKMPZ'), mxa: ciMx([['gold', 1], ['btc', -2], ['eqw', 0.3]]), zag: ciZag() }, l = ciRun(z, S);
+    assert.deepEqual(l.map(x => x.id), ['cyk', 'zgz', 'mxa', 'zag']);
     const h = z.ciHtml(l), tx = ciTxt(h);
     assert.equal((h.match(/<li /g) || []).length, 4); assert.ok(h.startsWith('<h2>Capital Intelligence</h2><ul class="ci-grid">'));
     assert.ok(!/\[[a-z]+\.[a-z0-9.]+\]|undefined|NaN|\{[a-z]\}/.test(tx), tx);
     assert.ok(!/kupuj|sprzedaj|buy now|sell now|you should|powinieneś|zalecamy|we recommend|zysk gwarantowan|guaranteed/i.test(tx), tx);
     assert.ok(!/(binance|coingecko|coinglass|farside|fred|eia|sosovalue|defillama|bybit|yahoo|stooq)/i.test(JSON.stringify(Object.keys(z.T).filter(k => k.startsWith('ci.')).map(k => z.T[k]))));
     assert.ok(/nie prognoza i nie porada|not a forecast and not investment advice/.test(tx), 'stopka');
-    const ord = ['cyk', 'zgz', 'mxa', 'dq'].map(id => tx.indexOf(z.T['ci.l.' + id])); assert.ok(ord.every(i => i >= 0) && ord.slice(1).every((v, i) => v > ord[i]));
+    const ord = ['cyk', 'zgz', 'mxa', 'zag'].map(id => tx.indexOf(z.T['ci.l.' + id])); assert.ok(ord.every(i => i >= 0) && ord.slice(1).every((v, i) => v > ord[i]));
     // pominięcie elementów bez wyniku: tylko cykl i jakość
-    assert.deepEqual(ciRun(z, { cyk: S.cyk, meta: S.meta }).map(x => x.id), ['cyk', 'dq']);
+    assert.deepEqual(ciRun(z, { cyk: S.cyk, zag: S.zag, meta: ciMeta() }).map(x => x.id), ['cyk', 'zag']);
     // brak wszystkiego = pusta karta
     assert.equal(z.ciHtml(ciRun(z, {})), ''); assert.equal(z.ciHtml(ciRun(z, null)), ''); assert.equal(z.ciHtml([]), '');
     // render: ukrywa przy braku, pokazuje i odświeża po zapisaniu wyniku modułu
     const el = { hidden: false, innerHTML: 'x' }; z.H.el = el; z.GLIVE.meta = null; z.ciRender(); assert.equal(el.hidden, true); assert.equal(el.innerHTML, '');
     z.CI_ST.cyk = S.cyk; z.ciRender(); assert.equal(el.hidden, false); assert.equal((el.innerHTML.match(/<li /g) || []).length, 1);
-    z.CI_ST.zgz = S.zgz; z.CI_ST.mxa = S.mxa; z.GLIVE.meta = ciMeta({ at: new Date().toISOString() }); z.ciRender(); assert.equal((el.innerHTML.match(/<li /g) || []).length, 4);
+    z.CI_ST.zgz = S.zgz; z.CI_ST.mxa = S.mxa; z.GLIVE.meta = ciMeta({ at: new Date().toISOString() }); z.ciRender(); assert.equal((el.innerHTML.match(/<li /g) || []).length, 3, 'v602: stan danych nie daje już kafla; zagranica z ZAG (poza wycinkiem)');
     z.CI_ST.cyk = z.CI_ST.zgz = z.CI_ST.mxa = null; z.GLIVE.meta = null; z.ciRender(); assert.equal(el.hidden, true);
     z.H.el = null; z.ciRender();   // brak elementu: bez wyjątku
   }
@@ -39619,7 +39629,7 @@ test('v551: Dziś — czas odrabiania: N < 8 = „za mało przypadków” (bez m
 
 /* ===== v552: „Dziś” jest pierwszym blokiem zakładki TRENDY (nie osobną zakładką); domyślna zakładka to GLOBAL ===== */
 test('v552: Dziś w środku TRENDÓW — zakładki GLOBAL/CRYPTO/TRENDY, domyślnie GLOBAL; sekcja „Dziś” pierwsza w opakowaniu TRENDÓW; nic nie usunięte', () => {
-  const tabs = html.slice(html.indexOf('<div class="tabs" role="tablist">'), html.indexOf('<div class="tools" id="top-tools">'));
+  const t0 = html.indexOf('<div class="tabs" role="tablist" data-i18n-aria="tab.aria">'), tabs = html.slice(t0, html.indexOf('</div>', t0));   /* v602: zakładki w lewym pasku */
   assert.ok(!tabs.includes('tab-dzis') && !tabs.includes('tab.dzis'), 'bez zakładki Dziś');
   assert.equal((tabs.match(/role="tab"/g) || []).length, 3, 'trzy zakładki');
   assert.ok(tabs.includes('id="tab-global" aria-selected="true"') && tabs.indexOf('id="tab-global"') < tabs.indexOf('id="tab-crypto"') && tabs.indexOf('id="tab-crypto"') < tabs.indexOf('id="tab-trendy"'));
@@ -39781,12 +39791,12 @@ test('v553: pasek — brak nowych pobrań, jedna taśma w kółko w CSS (podwojo
 test('v553: układ — pasek pierwszy w GLOBAL i CRYPTO (przed nagłówkiem), dawny rząd kafli w zwijanym „Szczegóły notowań i daty” (nic nie usunięte), podpięcia po odświeżeniu danych', () => {
   const g = html.slice(html.indexOf('id="global" role="tabpanel"'), html.indexOf('id="g-pd"')), c = html.slice(html.indexOf('<main class="center" id="crypto"'), html.indexOf('<section class="panel map-panel">', html.indexOf('<main class="center" id="crypto"')));
   for (const [n, s, strip, id] of [['GLOBAL', g, 'tk-g', 'g-kpis'], ['CRYPTO', c, 'tk-c', 'kpis']]) {
-    assert.ok(s.indexOf('id="' + strip + '"') > 0 && s.indexOf('id="' + strip + '"') < s.indexOf('<div class="head-row">'), n + ': pasek przed nagłówkiem');
-    assert.ok(s.includes('<div class="tk" id="' + strip + '" role="region" data-i18n-aria="tk.aria" hidden></div>'), n + ': znacznik paska');
+    const hd = html.slice(html.indexOf('<header class="top">'), html.indexOf('</header>'));
+    assert.ok(hd.includes('<div class="tk" id="' + strip + '" role="region" data-i18n-aria="tk.aria" hidden></div>') && !s.includes('id="' + strip + '"'), n + ': v602 — pasek w nagłówku strony (widoczny na każdej zakładce), nie w treści');
     const d = s.indexOf('<details class="tk-more"'); assert.ok(d > s.indexOf('<div class="head-row">') && s.includes('<summary data-i18n="tk.more"></summary>'), n + ': zwijane szczegóły po nagłówku (okres wciąż dostępny)');
     assert.ok(s.includes('id="' + id + '"></section></details>') && !/<details class="tk-more"[^>]* open/.test(s), n + ': kafle w zwiniętym bloku');
   }
-  for (const s of ["if(typeof tkG==='function')tkG();", "if(typeof tkC==='function')tkC();", "try{TK.q=q;}catch(e){}", "if(typeof TK==='object')TK.top=arr.filter(c=>c&&c.rank>0&&c.rank<=12", "if(m==='crypto'&&typeof tkC==='function')tkC();else if(m==='global'&&typeof tkG==='function')tkG();"]) assert.ok(html.includes(s), 'podpięcie: ' + s);
+  for (const s of ["if(typeof tkG==='function')tkG();", "if(typeof tkC==='function')tkC();", "try{TK.q=q;}catch(e){}", "if(typeof TK==='object')TK.top=arr.filter(c=>c&&c.rank>0&&c.rank<=12", "if(typeof tkG==='function')tkG();if(typeof tkC==='function')tkC();if(typeof tkSel==='function')tkSel();"]) assert.ok(html.includes(s), 'podpięcie: ' + s);
   assert.ok(html.indexOf('/* ===================== v553: pasek notowań') < html.indexOf("/* v548: „Dziś” jest oknem startowym projektu"), 'blok przed startem');
 });
 
@@ -39953,7 +39963,7 @@ test('v557: przegląd dnia — kafle: ikona, nazwa, duża liczba, zmiana ze strz
   const etfT = pl.pdHtml(pl.pdBuild(Object.assign(PD557_I(), { fg: { x: 50, s: 'n', day: '2026-12-08' } }), PD557_M, PD557_NOW)).split('<li class="tl pd-t').find(x => x.includes('data-pd="etf"'));
   assert.ok(etfT, 'ETF wchodzi przy spokojnym nastroju');
   if (etfT) assert.ok(etfT.includes('900 mln USD') && etfT.includes('napływ netto') && !etfT.includes('class="tl-ch'), 'ETF: kwota i kierunek, bez wykresu');
-  assert.ok(h.includes('class="sg pd-sg"') && h.includes('class="sg-svg"') && h.includes('sg-st fg-xf') && h.includes('Skrajny strach'), 'strach i chciwość: półkole i stan');
+  assert.ok(!h.includes('Skrajny strach') && !h.includes('data-pd="fg"'), 'v602: bez strachu i chciwości (zostaje w prawej kolumnie)');
   assert.ok(h.includes('<p class="pd-ft">Liczby ze strony, każda z datą. To nie jest porada inwestycyjna.</p>') && !/NaN|undefined|\[object/.test(h), 'stopka (nie porada), bez NaN');
   // serie: za mało punktów, rozpiętość > 45 dni, zła liczba, DZ nieaktualne
   assert.deepEqual(kafle557('pl', { suSer: () => ({ d: dni557(7, 1) }) }).pdSer('gold'), []);
@@ -39972,9 +39982,9 @@ test('v557: przegląd dnia — kafle: ikona, nazwa, duża liczba, zmiana ze strz
 test('v557: Capital Intelligence — kafle: pasek udziału (cykl), trzy liczniki i pasek (zgodność), najmocniejsza i najsłabsza klasa ze strzałką, półkole jakości danych; to samo zdanie co dotąd; stopka', () => {
   const pl = kafle557('pl');
   const meta = { at: new Date(CI_NOW).toISOString(), statusy: { a: { s: 'LIVE' }, b: { s: 'CURRENT' }, c: { s: 'CURRENT' }, d: { s: 'LIVE' } } };
-  const S = { cyk: { st: 'OK', cur: { p: 'S' }, a: 8, n: 14 }, zgz: ciZ('PKMPZ'), mxa: ciMx([['gold', 1], ['btc', -2], ['eqw', 0.3]]), meta };
+  const S = { cyk: { st: 'OK', cur: { p: 'S' }, a: 8, n: 14 }, zgz: ciZ('PKMPZ'), mxa: ciMx([['gold', 1], ['btc', -2], ['eqw', 0.3]]), meta, zag: ciZag() };
   const L = pl.ciBuild(S, CI_NOW);
-  assert.deepEqual(L.map(x => x.id), ['cyk', 'zgz', 'mxa', 'dq'], 'te same punkty i kolejność');
+  assert.deepEqual(L.map(x => x.id), ['cyk', 'zgz', 'mxa', 'zag'], 'v602: jakość danych → kapitał z zagranicy');
   assert.deepEqual(L[0].v, { p: 'S', a: 8, n: 14 }); assert.deepEqual(L[1].v, { p: 2, k: 1, m: 1, n: 4 }); assert.equal(L[2].v.av, 1); assert.equal(L[2].v.bv, -2);
   assert.ok(L.every(x => typeof x.tx === 'string' && x.tx.length > 3), 'zdania bez zmian');
   const h = pl.ciHtml(L);
@@ -39983,20 +39993,21 @@ test('v557: Capital Intelligence — kafle: pasek udziału (cykl), trzy liczniki
   assert.ok(tiles[0].includes('class="ci-bar"') && tiles[0].includes('8 / 14') && tiles[0].includes('Schładzanie') && tiles[0].includes('data-g="chart"'), 'cykl');
   assert.ok(tiles[1].includes('class="ci-trio"') && tiles[1].includes('<b>2</b>') && tiles[1].includes('konfliktów') && tiles[1].includes('class="ci-bar"'), 'zgodność');
   assert.ok(tiles[2].includes('<i aria-hidden="true">▲</i>') && tiles[2].includes('<i aria-hidden="true">▼</i>') && tiles[2].includes('+1,0%') && tiles[2].includes('−2,0%'), 'klasy aktywów');
-  assert.ok(tiles[3].includes('class="sg pd-sg"') && tiles[3].includes('class="sg-svg"'), 'jakość danych: półkole');
+  assert.ok(tiles[3].includes('class="ci-mx ci-zg"') && tiles[3].includes('data-f="in"') && !tiles[3].includes('class="sg-svg"'), 'v602: zagranica — wiersze rynków z flagami, bez półkola');
   for (const x of L) assert.ok(h.includes('<p class="ci-tx">' + x.tx.replace(/&/g, '&amp;') + '</p>'), 'to samo zdanie: ' + x.id);
   assert.ok(h.includes('<p class="pd-ft">Opis stanu — nie prognoza i nie porada inwestycyjna.</p>'), 'stopka');
   // równe klasy (brak różnic) i dane nieaktualne: zwarty kafel bez wykresu
   const eq = pl.ciBuild({ mxa: ciMx([['gold', 1], ['btc', 1]]), meta }, CI_NOW); assert.equal(eq[0].v, null);
   assert.ok(pl.ciHtml(eq).includes('tl-nc'), 'bez wartości: kafel zwarty');
-  const old = pl.ciBuild({ meta: Object.assign({}, meta, { at: new Date(CI_NOW - 3 * 36e5).toISOString() }) }, CI_NOW); assert.equal(old[0].v, undefined);
+  const old = pl.ciBuild({ zag: ciZag({ in: ciZagD(1, '2026-11-01'), tw: null, hk: null, br: null }) }, CI_NOW); assert.equal(old[0].v, undefined, 'v602: nieaktualna zagranica = brak danych');
   assert.ok(!/NaN|undefined|\[object/.test(h + pl.ciHtml(old)), 'bez NaN');
   assert.equal(pl.ciHtml([]), '', 'bez wyników: pusto');
 });
 test('v557: układ — obie sekcje bezpośrednio pod mapą GLOBAL (przed „Dlaczego to widzisz?”), nie nad nią; animacja tylko z prefers-reduced-motion i tylko za pierwszym razem; jasny motyw; słownik PL = EN; bez nowych pobrań i porad', () => {
   const g0 = html.indexOf('id="global" role="tabpanel"'), gm = html.indexOf('id="gmap"'), pd = html.indexOf('id="g-pd"'), ci = html.indexOf('id="g-ci"'), why = html.indexOf('id="g-why"');
   assert.ok(g0 > 0 && gm > g0 && pd > gm && ci > pd && why > ci, 'mapa → przegląd dnia → Capital Intelligence → „Dlaczego to widzisz?”');
-  assert.ok(html.indexOf('id="g-tl"') < gm && html.indexOf('id="g-tk-more"') < gm, 'panel rynków i pasek zostają nad mapą');
+  const gp = html.indexOf('id="g-period"'), gtl = html.indexOf('id="g-tl"'), gtm = html.indexOf('id="g-tk-more"');
+  assert.ok(gm < gp && gp < gtl && gtl < gtm && gtm < pd, 'v602: mapa → przełączniki okresu → kafle indeksów → szczegóły → przegląd dnia');
   assert.ok(html.indexOf('id="g-sg"') > why, 'reszta panelu bez zmian');
   assert.equal((html.match(/id="g-pd"/g) || []).length, 1); assert.equal((html.match(/id="g-ci"/g) || []).length, 1);
   assert.ok(html.includes("function tlSeen(el){") && html.includes("if(typeof tlSeen==='function')tlSeen(el);\n}\nfunction gRenderKpi(){") && html.includes("  if(typeof tlSeen==='function')tlSeen(el);\n}\n/* v529"), 'animacja wejścia tylko za pierwszym razem');
@@ -40174,4 +40185,26 @@ test('v583: Brazylia — zagranica na giełdzie: ten miesiąc do dnia, poprzedni
   assert.ok(h.includes('{[bza.p|2026-11]|≈ +20 [inst.mln.usd]|B100 [bza.u] · [bza.ks|5.0|4.0|[bza.u]]}') && h.includes('{[bza.y|2026]|—|B200 [bza.u]'), 'rok z brakującym miesiącem = „—”, nie zaniżona suma');
   assert.ok(X.bzaRegion('lat').includes('[bza.reg.v|2026-12|2026-12-10|−180|2026-11|+20]')); assert.equal(X.bzaRegion('eur'), ''); X.bzaApply({ at: 'x', asof: 'x', m: [] }); assert.equal(X.BZA.data, null); assert.equal(X.bzaHtml(null), '');
   assert.ok(html.includes("srvJSON('brazylia-akcje').then(") && html.includes('bzaRegion(s.id)') && html.includes('bzaHtml(BZA.data)'));
+});
+
+/* ===== v602: nowy układ (polecenie właściciela 16.12) ===== */
+test('v602: zakładki GLOBAL/CRYPTO/TRENDY w lewym pasku pod „Przegląd”, pasek notowań w nagłówku w ich dawnym miejscu; kliknięcie zakładki z innej strony wraca na Przegląd; strzałki góra/dół', () => {
+  const nav = html.slice(html.indexOf('<nav class="nav">'), html.indexOf('</nav>')), hd = html.slice(html.indexOf('<header class="top">'), html.indexOf('</header>'));
+  const ov = nav.indexOf('id="nav-overview"'), tb = nav.indexOf('<div class="tabs" role="tablist"'), st = nav.indexOf('id="nav-settings"');
+  assert.ok(ov > 0 && tb > ov && st > tb, 'zakładki zaraz pod „Przegląd”, przed „Ustawienia”');
+  assert.ok(!hd.includes('role="tablist"') && hd.includes('<div class="tk-top" id="tk-top" data-v="g">'), 'nagłówek: pasek notowań zamiast zakładek');
+  assert.equal((html.match(/id="tk-g"/g) || []).length, 1); assert.equal((html.match(/id="tk-c"/g) || []).length, 1);
+  assert.ok(html.includes("b.addEventListener('click',()=>{if(page!=='overview')setPage('overview');})"), 'z Ustawień / Źródeł wraca na Przegląd');
+  assert.ok(html.includes("e.key==='ArrowUp'||e.key==='ArrowDown'") && html.includes('e.preventDefault();'), 'strzałki góra/dół');
+  const d = html.match(/^const EXTRA358=(\{.*\});$/m); assert.ok(d); const D = JSON.parse(d[1]);
+  assert.deepEqual(Object.keys(D), ['pl', 'en']); assert.deepEqual(Object.keys(D.pl), Object.keys(D.en));
+  assert.ok(!/kup|sprzeda|buy\b|sell\b|nsdl|twse|hkex|bcb|http/i.test(JSON.stringify(D)), 'słownik bez porad i nazw dostawców');
+});
+test('v602: wybór paska w nagłówku — GLOBAL → świat, CRYPTO → krypto, TRENDY → zgodnie z widokiem; pusty pasek zastąpiony drugim', () => {
+  const a = html.indexOf('function tkSel(){'), b = html.indexOf('\n}\n', a) + 3; assert.ok(a > 0 && b > a);
+  const run = (mode, trdv, gh, ch) => { const el = { a: 'g', getAttribute() { return this.a; }, setAttribute(k, v) { assert.equal(k, 'data-v'); this.a = v; } }, $ = s => (s === '#tk-top' ? el : s === '#tk-g' ? { hidden: gh } : s === '#tk-c' ? { hidden: ch } : null);
+    new Function('$', 'st', 'trdIsC', html.slice(a, b) + '\ntkSel();')($, { mode, trdv }, () => trdv === 'crypto'); return el.a; };
+  assert.equal(run('global', 'global', false, false), 'g'); assert.equal(run('crypto', 'global', false, false), 'c');
+  assert.equal(run('trendy', 'global', false, false), 'g'); assert.equal(run('trendy', 'crypto', false, false), 'c');
+  assert.equal(run('crypto', 'global', false, true), 'g', 'pusty pasek krypto — świat'); assert.equal(run('global', 'global', true, false), 'c', 'pusty pasek świata — krypto');
 });
