@@ -89384,3 +89384,26 @@ class AiDzisV599(unittest.TestCase):
         import re
         s = json.loads(re.search(r'const EXTRA356=(\{.*?\});\n', h).group(1)); self.assertEqual(sorted(s), ['en', 'pl']); self.assertEqual(sorted(s['pl']), sorted(s['en']))
         self.assertIn('To nie jest porada', s['pl']['ai356.sub'])
+
+
+class AiDzisEnV600(unittest.TestCase):
+    """v600: tekst angielski dostaje słowniczek nazw PL → EN ze słownika strony (16.12 AI napisało „EBC” zamiast „ECB”)."""
+
+    def _mod(self):
+        import importlib.util
+        sp = importlib.util.spec_from_file_location('ai_dzis_v600', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'narzedzia', 'ai_dzis.py'))
+        m = importlib.util.module_from_spec(sp); sp.loader.exec_module(m); return m
+
+    def test_slowniczek_z_drugiego_wystapienia_klucza(self):
+        m = self._mod()
+        h = '"kal372.e.eu_stopy":"Decyzja EBC o stopach","kal372.e.us_cpi":"Inflacja w USA"…"kal372.e.eu_stopy":"ECB interest-rate decision","kal372.e.us_cpi":"US inflation"'
+        ev, en = m.nazwy_wydarzen(h), m.nazwy_wydarzen_en(h)
+        self.assertEqual(ev['eu_stopy'], 'Decyzja EBC o stopach'); self.assertEqual(en['eu_stopy'], 'ECB interest-rate decision')
+        s = m.slowniczek({'a2': {'cal': [{'k': 'eu_stopy'}, {'k': 'eu_stopy'}, {'k': 'brak'}]}}, ev, en)
+        self.assertIn('Decyzja EBC o stopach = ECB interest-rate decision', s); self.assertIn('Złoto = gold', s)
+        self.assertEqual(len([x for x in s if x.startswith('Decyzja EBC')]), 1, 'bez powtórek')
+        self.assertEqual(m.slowniczek(None, ev, en), [f'{a} = {b}' for a, b in m.NAZWY_EN.items()], 'zły plik = tylko stałe nazwy')
+
+    def test_model_dostaje_slowniczek_w_wiadomosci(self):
+        src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'narzedzia', 'ai_dzis.py'), encoding='utf-8').read()
+        self.assertIn('<nazwy_en>', src); self.assertIn('liczby(slow)', src)

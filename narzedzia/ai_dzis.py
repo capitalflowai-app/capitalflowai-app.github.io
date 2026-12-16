@@ -17,6 +17,7 @@ TIMEOUT_S = 900
 MAX_WIEK_H = 36
 MAX_ZN = 900
 NAZWY = {'swiat': ('Akcje na świecie', 'sesjach'), 'krypto': ('Bitcoin', 'dniach'), 'zloto': ('Złoto', 'sesjach')}
+NAZWY_EN = {'Akcje na świecie': 'global stocks', 'Złoto': 'gold'}   # v600
 STANY = {'G': 'spokojnie', 'Y': 'ruch większy niż zwykle', 'R': 'bardzo duży ruch'}
 ZAKAZ = re.compile(r'\bkup(uj|ujcie|ić|ować|no)?\b|\bsprzedaj|\bsprzedawa|\bpolec|\brekomend|\bwarto (kupić|sprzedać|zainwestować)|\bprognoz|'
                    r'\bbuy\b|\bsell\b|\brecommend|\bforecast|\bshould invest', re.I)
@@ -24,6 +25,7 @@ LICZBA = re.compile(r'\d+(?:[.,]\d+)?')
 SYSTEM = ('Piszesz krótki opis dnia na rynkach dla zwykłych ludzi, którzy nie znają się na finansach. '
           'ZASADY: używaj WYŁĄCZNIE faktów z sekcji <fakty>; każdą liczbę przepisz dokładnie tak, jak jest w faktach (bez zaokrąglania i bez nowych liczb); '
           'nie dawaj porad, nie przewiduj przyszłości, nie pisz „kup” ani „sprzedaj”; nie podawaj nazw firm ani źródeł danych; prosto i spokojnie, bez straszenia. '
+          'W tekście angielskim używaj angielskich nazw z sekcji <nazwy_en>. '
           'Odpowiedz JSON: {"pl": tekst po polsku 3–5 zdań, "en": ten sam tekst po angielsku}.')
 SCHEMAT = {'type': 'object', 'properties': {'pl': {'type': 'string'}, 'en': {'type': 'string'}}, 'required': ['pl', 'en']}
 
@@ -42,6 +44,24 @@ def nazwy_wydarzen(index_html):
     for k, v in re.findall(r'"kal37[25]\.e\.([a-z0-9_]+)":"([^"]{1,90})"', index_html):
         n.setdefault(k, v)
     return n
+
+
+def nazwy_wydarzen_en(index_html):
+    """v600: angielskie nazwy wydarzeń (drugie wystąpienie klucza w słowniku strony = EN)."""
+    n = {}
+    for k, v in re.findall(r'"kal37[25]\.e\.([a-z0-9_]+)":"([^"]{1,90})"', index_html):
+        n.setdefault(k, []).append(v)
+    return {k: v[1] for k, v in n.items() if len(v) > 1}
+
+
+def slowniczek(j, ev, ev_en):
+    """v600: linie „nazwa PL = nazwa EN” dla nazw użytych w faktach (żeby tekst angielski nie miał polskich skrótów, np. EBC)."""
+    s = [f'{pl} = {en}' for pl, en in NAZWY_EN.items()]
+    for e in (((j or {}).get('a2') or {}).get('cal') or [])[:5]:
+        k = str((e or {}).get('k'))
+        if ev.get(k) and ev_en.get(k) and f'{ev[k]} = {ev_en[k]}' not in s:
+            s.append(f'{ev[k]} = {ev_en[k]}')
+    return s
 
 
 def fakty(j, now, ev):
@@ -96,17 +116,18 @@ def main(root='.', now=None, get=get_json, ask=post, log=print, site=SITE):
     try:
         j = get(f'{site}/data/dzis-hist.json')
         with open(os.path.join(root, 'index.html'), encoding='utf-8') as fh:
-            ev = nazwy_wydarzen(fh.read())
+            html = fh.read()
+        ev, ev_en = nazwy_wydarzen(html), nazwy_wydarzen_en(html)
         f = fakty(j, now, ev)
         if not f:
             log('ai dziś: brak świeżych danych ekranu „Dziś” — bez tekstu'); return 0
-        tekst_f = '\n'.join(f); dozw = liczby(tekst_f)
+        tekst_f = '\n'.join(f); slow = '\n'.join(slowniczek(j, ev, ev_en)); dozw = liczby(tekst_f) | liczby(slow)
         for dd, mm in re.findall(r'\b(\d{2})\.(\d{2})\b', tekst_f):   # data „15.12” może paść jako „15 grudnia” / „December 15”
             dozw |= {dd.lstrip('0'), mm.lstrip('0')}
         for proba in (1, 2):
             odp = ask({'model': MODEL, 'max_tokens': 900, 'temperature': 0.2 if proba == 1 else 0.0,
                        'response_format': {'type': 'json_object', 'schema': SCHEMAT},
-                       'messages': [{'role': 'system', 'content': SYSTEM}, {'role': 'user', 'content': f'/no_think\n<fakty>\n{tekst_f}\n</fakty>'}]})
+                       'messages': [{'role': 'system', 'content': SYSTEM}, {'role': 'user', 'content': f'/no_think\n<fakty>\n{tekst_f}\n</fakty>\n<nazwy_en>\n{slow}\n</nazwy_en>'}]})
             tresc = re.sub(r'<think>.*?</think>', '', str(((odp.get('choices') or [{}])[0].get('message') or {}).get('content') or ''), flags=re.S).strip()
             try:
                 w = json.loads(tresc)
