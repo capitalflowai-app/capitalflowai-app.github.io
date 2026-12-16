@@ -89267,3 +89267,13 @@ class RaportAiWylaczonyV595(unittest.TestCase):
         self.assertEqual(mods['raport_ai'].main(env={'AI_WYLACZONE': '1', 'ANTHROPIC_API_KEY': ''}, root=t, now=now, post=lambda *a: self.fail('zapytanie'), log=logi.append), 0)
         self.assertEqual(mods['raport_ai'].zapisz_stan(logi, root=t, now=now), 'wylaczone')
         self.assertEqual(mods['kontrola'].raport_ai_uwagi(now + datetime.timedelta(days=30), t), [], 'wyłączony raport nie jest awarią, także po tygodniach')
+
+
+class CodeqlV596(unittest.TestCase):
+    def test_przeplyw(self):
+        y = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '.github', 'workflows', 'codeql.yml'), encoding='utf-8').read()
+        self.assertNotIn('secrets.', y, 'bez sekretów'); self.assertNotIn('schedule:', y, 'bez harmonogramu (strażnik pilnuje tylko zaplanowanych)')
+        self.assertIn('permissions: {}\n', y); self.assertIn('      contents: read\n      security-events: write', y)
+        for zly in ('contents: write', 'actions: write', 'id-token', 'pull_request_target'):
+            self.assertNotIn(zly, y)
+        self.assertIn('github/codeql-action/init@v4', y); self.assertIn('github/codeql-action/analyze@v4', y); self.assertIn('persist-credentials: false', y)
