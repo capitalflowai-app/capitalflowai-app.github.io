@@ -22,11 +22,14 @@ PLIK = os.path.join('kontrola', 'raport-ai.md')
 PLIK_STAN = os.path.join('kontrola', 'raport-ai-stan.json')   # v570: ślad przebiegu dla kontroli strony — sama nazwa stanu, bez treści błędu
 STANY = (('zapisano ' + PLIK, 'ok'), ('raport z ', 'ok'), ('brak klucza', 'brak-klucza'), ('znak sterujący', 'zly-klucz'), ('nie wygląda na klucz', 'zly-klucz'),
          ('credit balance', 'kredyty'), ('HTTP 401', 'zly-klucz'), ('HTTP 403', 'zly-klucz'), ('HTTP 429', 'limit'), ('API odrzuciło', 'odrzucone'),
-         ('błąd zapytania', 'siec'), ('błędna odpowiedź', 'odrzucone'), ('nie ma danych kontroli', 'brak-danych'))
+         ('limit darmowy', 'limit'), ('żaden darmowy model', 'odrzucone'), ('błąd zapytania', 'siec'), ('błędna odpowiedź', 'odrzucone'), ('nie ma danych kontroli', 'brak-danych'))
 ZNACZNIK = re.compile(r'<!--\s*raport-ai:(\d{4}-\d{2}-\d{2})\s*-->')
 LIMIT_GLOWA, LIMIT_UWAGI, LIMIT_WEJSCIA = 3500, 7000, 24000   # znaki
 DNI_HISTORII = 7
 SITE_DOMYSLNIE = 'https://capitalflowai-app.github.io'
+GH_API = 'https://models.github.ai/inference/chat/completions'   # v592: darmowe modele AI GitHuba (GITHUB_TOKEN, models: read)
+GH_MODELE = ('openai/gpt-4.1', 'openai/gpt-4o', 'openai/gpt-4.1-mini', 'openai/gpt-4o-mini')   # pierwszy dostępny; niedostępny = następny
+GH_LIMIT_WEJSCIA = 12000   # znaki — darmowy limit to ok. 8000 tokenów wejścia na zapytanie
 PREFIKS_KLUCZA = 'sk-ant-'   # klucz pod ogólną nazwą (np. API_KEY) innego dostawcy nigdy nie trafi do api.anthropic.com
 _ZLY = re.compile(r'[\x00-\x20\x7f]')
 
@@ -148,6 +151,41 @@ def post_api(klucz, cialo, timeout=TIMEOUT_S):
         return r.status, json.loads(r.read())
 
 
+def post_gh(token, cialo, timeout=TIMEOUT_S):
+    """v592: jedno zapytanie do darmowych modeli GitHuba (bez ponowień). Zwraca (kod, słownik JSON)."""
+    req = urllib.request.Request(GH_API, data=json.dumps(cialo).encode('utf-8'), method='POST',
+                                 headers={'Authorization': f'Bearer {token}', 'Accept': 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28',
+                                          'Content-Type': 'application/json', 'User-Agent': 'CapitalFlowAI-raport-ai/1.0'})
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return r.status, json.loads(r.read())
+
+
+SYSTEM_GH = SYSTEM.replace('czy można zlecić asystentowi w GitHubie (komentarz w zgłoszeniu: „@claude napraw …” z opisem)', 'czy automat może to zrobić sam')
+
+
+def pytaj_github(token, fakty, post, log):
+    """v592: (kod, odpowiedź, model) — modele po kolei; model niedostępny (HTTP 400/404 o modelu) = następny; limit darmowy (429) = wyjątek, bez płatnych prób."""
+    for m in GH_MODELE:
+        cialo = {'model': m, 'max_tokens': MAX_TOKENS, 'messages': [{'role': 'system', 'content': SYSTEM_GH},
+                 {'role': 'user', 'content': 'Napisz raport tygodniowy.\n<dane>\n' + fakty + '\n</dane>'}]}
+        try:
+            kod, odp = post(token, cialo)
+            return kod, odp, m
+        except urllib.error.HTTPError as e:
+            try:
+                b = json.loads(e.read()).get('error') or {}
+                opis = f"{b.get('code')}: {str(b.get('message'))[:160]}"
+            except Exception:   # noqa: BLE001
+                opis = ''
+            if e.code == 429:
+                raise RuntimeError(f'HTTP 429 limit darmowy modeli GitHuba wyczerpany {opis} — spróbuje w następnym terminie') from None
+            if e.code in (400, 404) and 'model' in opis.lower():
+                log(f'raport AI: model {m} niedostępny ({opis[:80]}) — następny')
+                continue
+            raise RuntimeError(f'HTTP {e.code} {opis}') from None
+    raise RuntimeError('żaden darmowy model nie jest dostępny')
+
+
 def get_tekst(url, timeout=30):
     req = urllib.request.Request(url, headers={'User-Agent': 'CapitalFlowAI-raport-ai/1.0'})
     with urllib.request.urlopen(req, timeout=timeout) as r:
@@ -165,6 +203,10 @@ def zglos_issue(repo, token, tytul, tresc, timeout=30):
 
 def tekst_odpowiedzi(odp):
     """(tekst, powód zakończenia) z odpowiedzi API albo (None, powód)."""
+    if isinstance(odp, dict) and isinstance(odp.get('choices'), list) and odp['choices'] and isinstance(odp['choices'][0], dict):   # v592: format modeli GitHuba
+        c = odp['choices'][0]
+        t = str(((c.get('message') or {}).get('content')) or '').strip()
+        return (t or None), ('max_tokens' if c.get('finish_reason') == 'length' else c.get('finish_reason'))
     if not isinstance(odp, dict) or not isinstance(odp.get('content'), list):
         return None, 'zły format odpowiedzi'
     t = ''.join(b.get('text', '') for b in odp['content'] if isinstance(b, dict) and b.get('type') == 'text').strip()
@@ -176,15 +218,18 @@ def main(env=None, root='.', now=None, post=None, get=None, issue=None, log=prin
     env = os.environ if env is None else env
     now = now or dt.datetime.now(dt.timezone.utc)
     klucz = (env.get('ANTHROPIC_API_KEY') or '').strip()
+    darmowe = not klucz and env.get('MODELE_GITHUB') == '1'   # v592: darmowe modele GitHuba (zero kosztów)
     try:
         dzis = now.strftime('%Y-%m-%d')
         if dzien_ostatniego(root) == dzis:
             log(f'raport AI: raport z {dzis} już jest — najwyżej 1 na dobę (bezpiecznik kosztu), pomijam'); return 0
-        if not klucz:
+        if darmowe and not (env.get('GITHUB_TOKEN') or '').strip():
+            log('raport AI: brak GITHUB_TOKEN dla darmowych modeli GitHuba — pomijam; strony to nie dotyczy'); return 0
+        if not klucz and not darmowe:
             log('raport AI: brak klucza API (sekret ANTHROPIC_API_KEY albo CLAUDE_API_KEY / ANTHROPIC_KEY / API_KEY) — pomijam; strony to nie dotyczy'); return 0
-        if _ZLY.search(klucz):
+        if klucz and _ZLY.search(klucz):
             log('raport AI: sekret z kluczem ma spację albo znak sterujący w środku — popraw wartość w GitHubie; pomijam'); return 0
-        if not klucz.startswith(PREFIKS_KLUCZA):
+        if klucz and not klucz.startswith(PREFIKS_KLUCZA):
             log('raport AI: sekret nie wygląda na klucz Anthropic (klucz zaczyna się od sk-ant-) — nie wysyłam go nigdzie; sprawdź nazwę i wartość sekretu w GitHubie; pomijam'); return 0
         site = env.get('SITE_URL') or SITE_DOMYSLNIE
         fakty, notatki = zbierz(root, now, site, get or get_tekst)
@@ -194,7 +239,10 @@ def main(env=None, root='.', now=None, post=None, get=None, issue=None, log=prin
             log('raport AI: nie ma danych kontroli — pomijam'); return 0
         fakty = maskuj(fakty, klucz)
         try:
-            kod, odp = (post or post_api)(klucz, zapytanie(fakty))
+            if darmowe:
+                kod, odp, model = pytaj_github(env['GITHUB_TOKEN'].strip(), fakty[:GH_LIMIT_WEJSCIA], post or post_gh, log)
+            else:
+                (kod, odp), model = (post or post_api)(klucz, zapytanie(fakty)), MODEL
         except urllib.error.HTTPError as e:
             try:
                 b = json.loads(e.read()).get('error') or {}
@@ -209,11 +257,12 @@ def main(env=None, root='.', now=None, post=None, get=None, issue=None, log=prin
             log(f'raport AI: pusta albo błędna odpowiedź (HTTP {kod}, {powod}) — bez raportu'); return 0
         tekst = maskuj(tekst, klucz)
         uz = (odp.get('usage') or {}) if isinstance(odp, dict) else {}
-        zuzycie = f"tokeny: wejście {uz.get('input_tokens', '?')}, wyjście {uz.get('output_tokens', '?')}"
+        zuzycie = f"tokeny: wejście {uz.get('input_tokens', uz.get('prompt_tokens', '?'))}, wyjście {uz.get('output_tokens', uz.get('completion_tokens', '?'))}"
         if powod == 'max_tokens':
             tekst += '\n\n_(Raport został ucięty z powodu limitu długości.)_'
-        stopka = (f'\n\n---\n_Raport przygotowany automatycznie przez AI ({MODEL}) na podstawie plików kontroli z {dzis}; {zuzycie}. '
-                  'AI może się mylić — liczby sprawdzisz w kontrola/ostatnia.md. Zlecenie naprawy: komentarz „@claude napraw …” w zgłoszeniu._')
+        stopka = (f'\n\n---\n_Raport przygotowany automatycznie przez AI ({model}' + (', darmowe modele GitHuba — bez opłat' if darmowe else '') +
+                  f') na podstawie plików kontroli z {dzis}; {zuzycie}. AI może się mylić — liczby sprawdzisz w kontrola/ostatnia.md.' +
+                  ('_' if darmowe else ' Zlecenie naprawy: komentarz „@claude napraw …” w zgłoszeniu._'))
         pelny = f'{tekst}{stopka}'
         d, m, r = dzis[8:], dzis[5:7], dzis[:4]
         os.makedirs(os.path.join(root, 'kontrola'), exist_ok=True)

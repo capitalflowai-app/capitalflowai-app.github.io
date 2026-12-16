@@ -82780,7 +82780,7 @@ class RaportAiV482(unittest.TestCase):
         for zly in ('pull-requests', 'id-token', 'actions: write', 'workflows:'):
             self.assertNotIn(zly, y)
         self.assertIn('[skip ci]', y); self.assertIn('git add kontrola/raport-ai.md', y); self.assertIn('python3 narzedzia/raport_ai.py ||', y)
-        self.assertEqual(y.count('secrets.'), 5, 'tylko łańcuch nazw klucza (4) i GITHUB_TOKEN — żadnych innych sekretów')
+        self.assertEqual(y.count('secrets.'), 6, 'tylko łańcuch nazw klucza (4) i GITHUB_TOKEN (×2, v592) — żadnych innych sekretów')
 
     def test_asystent_claude_yml(self):
         y = self._wf('asystent-claude.yml')
@@ -89163,3 +89163,56 @@ class AiBezOplatV591(unittest.TestCase):
                     if f == 'strona.yml':
                         continue   # tylko straż kluczy (pilnuje, by klucz nie trafił na stronę) — nie pyta AI
                     self.assertIn("if: vars.AI_PLATNE == 'tak'", k, f'{f}: krok z płatnym kluczem bez zgody właściciela')
+
+
+class RaportAiDarmowyV592(unittest.TestCase):
+    """v592: raport na darmowych modelach GitHuba — bez klucza Anthropic, token tylko w nagłówku, model niedostępny = następny, limit 429 = bez raportu."""
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+
+    def _mod(self):
+        import importlib.util
+        s = importlib.util.spec_from_file_location('v592_raport_ai', os.path.join(self.ROOT, 'narzedzia', 'raport_ai.py')); m = importlib.util.module_from_spec(s); s.loader.exec_module(m); return m
+
+    def _root(self):
+        import shutil
+        import tempfile
+        t = tempfile.mkdtemp(); self.addCleanup(shutil.rmtree, t, True); os.makedirs(os.path.join(t, 'kontrola'))
+        with open(os.path.join(t, 'kontrola', 'ostatnia.md'), 'w', encoding='utf-8') as f:
+            f.write('# Kontrola strony\n**Wynik: OK**\n' + 'x' * 30000)
+        return t
+
+    def test_darmowe_modele(self):
+        import io
+        import urllib.error
+        r = self._mod(); root = self._root(); logi = []; wyw = []; now = datetime.datetime(2026, 12, 21, 6, 30, tzinfo=datetime.timezone.utc)
+
+        def post(token, cialo):
+            wyw.append((token, cialo))
+            if cialo['model'] == 'openai/gpt-4.1':
+                raise urllib.error.HTTPError('u', 404, 'x', {}, io.BytesIO(b'{"error": {"code": "unknown_model", "message": "Unknown model"}}'))
+            return 200, {'choices': [{'message': {'content': '## Podsumowanie\nWszystko dobrze.'}, 'finish_reason': 'stop'}], 'usage': {'prompt_tokens': 10, 'completion_tokens': 5}}
+        env = {'MODELE_GITHUB': '1', 'GITHUB_TOKEN': 'ghs_TOKENTESTOWY123'}
+        self.assertEqual(r.main(env=env, root=root, now=now, post=post, get=lambda u: '{}', log=logi.append), 0)
+        self.assertEqual([c['model'] for _, c in wyw], ['openai/gpt-4.1', 'openai/gpt-4o'])
+        self.assertTrue(all(len(c['messages'][1]['content']) < r.GH_LIMIT_WEJSCIA + 100 for _, c in wyw))
+        self.assertNotIn('@claude', wyw[1][1]['messages'][0]['content'])
+        t = open(os.path.join(root, 'kontrola', 'raport-ai.md'), encoding='utf-8').read()
+        self.assertIn('Wszystko dobrze', t); self.assertIn('darmowe modele GitHuba — bez opłat', t); self.assertIn('wejście 10, wyjście 5', t); self.assertNotIn('ghs_TOKEN', t)
+        self.assertEqual(r.stan_z_logu(logi), 'ok')
+
+    def test_limit_i_brak_tokenu(self):
+        import io
+        import urllib.error
+        r = self._mod(); now = datetime.datetime(2026, 12, 21, 6, 30, tzinfo=datetime.timezone.utc)
+
+        def post(token, cialo):
+            raise urllib.error.HTTPError('u', 429, 'x', {}, io.BytesIO(b'{"error": {"code": "RateLimitReached", "message": "limit"}}'))
+        for env, stan in (({'MODELE_GITHUB': '1', 'GITHUB_TOKEN': 'ghs_X'}, 'limit'), ({'MODELE_GITHUB': '1'}, 'inny'), ({}, 'brak-klucza')):
+            root = self._root(); logi = []
+            self.assertEqual(r.main(env=env, root=root, now=now, post=post, get=lambda u: '{}', log=logi.append), 0)
+            self.assertFalse(os.path.exists(os.path.join(root, 'kontrola', 'raport-ai.md'))); self.assertEqual(r.stan_z_logu(logi), stan, logi)
+
+    def test_przeplyw(self):
+        y = open(os.path.join(self.ROOT, '.github', 'workflows', 'raport-ai.yml'), encoding='utf-8').read()
+        self.assertIn('      models: read', y); self.assertIn("if: vars.AI_PLATNE != 'tak'\n        env:\n          MODELE_GITHUB: '1'", y)
+        self.assertNotIn('ANTHROPIC', y.split('MODELE_GITHUB')[1].split('- name:')[0], 'krok darmowy nie dostaje płatnego klucza')
