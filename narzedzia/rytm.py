@@ -81,7 +81,7 @@ def grupy(nazwa, j):
 
 def prog(g):
     """Po ilu dniach od ostatniej daty grupa „stoi”: z zapamiętanych opóźnień, a zanim się nauczy — z odstępów w szeregu."""
-    w = g.get('w') or []
+    w = [x for x in (g.get('w') or []) if isinstance(x, (int, float)) and x >= 0]   # v590: ujemne (daty w przyszłości) to nie opóźnienie
     if len(w) >= NAUKA_MIN:
         return 1.5 * max(w) + g['m'] + 2
     return max(2.5 * max(g['k'], 1), 1.5 * g['m']) + 10 + g['k']
@@ -97,7 +97,9 @@ def aktualizuj(pam, plik, nowe, dzis):
             if v['d'] == p['d']:
                 s['od'] = p['od']
             elif v['d'] > p['d']:
-                s['w'] = (s['w'] + [(dzis - dt.date.fromisoformat(p['d'])).days])[-NAUKA_MAX:]
+                op = (dzis - dt.date.fromisoformat(p['d'])).days
+                if op >= 0:   # v590: poprzednia data w przyszłości (prognoza) — bez nauki
+                    s['w'] = (s['w'] + [op])[-NAUKA_MAX:]
             if v['d'] < p['d']:   # data się cofnęła: zostaje dawna najnowsza, żeby błąd było widać
                 s = {**p, 'cofka': p.get('cofka') or dzis.isoformat()}
                 if (dzis - dt.date.fromisoformat(s['cofka'])).days > BRAK_DO:
@@ -122,7 +124,7 @@ def wynik(pam, dzis):
                 out.append((9.0, {'g': g, 'co': 'brak', 'd': p['d'], 'dni': wiek}))
         elif p.get('cofka'):
             out.append((8.0, {'g': g, 'co': 'cofka', 'd': p['d'], 'dni': wiek}))
-        elif wiek > prog(p):
+        elif wiek >= 0 and wiek > prog(p):   # v590: najnowsza data w przyszłości — nie stoi
             out.append((wiek / prog(p), {'g': g, 'co': 'stoi', 'd': p['d'], 'dni': wiek, 'zwykle': round(p['k'])}))
     return [x for _, x in sorted(out, key=lambda y: (-y[0], y[1]['g']))]
 

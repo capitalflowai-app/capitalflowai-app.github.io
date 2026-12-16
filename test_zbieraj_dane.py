@@ -88544,6 +88544,16 @@ class RytmV575(unittest.TestCase):
         self.assertGreater(len(g), 300); self.assertTrue(all(self.rytm.prog(x) > 0 for x in g.values()))
 
 
+    def test_daty_w_przyszlosci_v590(self):
+        """v590: prognoza z datami w przyszłości nie uczy ujemnego opóźnienia i nie daje ujemnego progu ani fałszywego „stoi”."""
+        g = {'d': '2026-12-22', 'k': 1, 'm': 1, 'n': 14, 'od': '2026-12-16', 'w': [-5, -5, -5]}
+        self.assertGreater(self.rytm.prog(g), 0)
+        pam = {'kl/po': dict(g)}
+        self.rytm.aktualizuj(pam, 'kl', {'kl/po': {'d': '2026-12-23', 'k': 1, 'm': 1, 'n': 14}}, datetime.date(2026, 12, 17))
+        self.assertEqual(pam['kl/po']['w'], [-5, -5, -5], 'ujemny odstęp nie dopisany')
+        self.assertEqual(self.rytm.wynik(pam, datetime.date(2026, 12, 17)), [])
+
+
 # ===================== v577: DATA WYCENY PRODUKTU Z WIELU TOKENÓW =====================
 class RwaWiekszoscV577(unittest.TestCase):
     def test_drobny_fundusz_nie_starzeje_calosci(self):
