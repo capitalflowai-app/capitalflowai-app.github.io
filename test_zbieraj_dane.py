@@ -82773,7 +82773,7 @@ class RaportAiV482(unittest.TestCase):
 
     def test_raport_ai_yml(self):
         y = self._wf('raport-ai.yml')
-        self.assertIn("cron: '30 6 * * 1'", y); self.assertIn('workflow_dispatch:', y); self.assertIn("paths: ['.github/workflows/raport-ai.yml', 'narzedzia/raport_ai.py', 'narzedzia/ai_dzis.py']", y)
+        self.assertIn("cron: '30 6 * * 1'", y); self.assertIn('workflow_dispatch:', y); self.assertIn("paths: ['.github/workflows/raport-ai.yml', 'narzedzia/raport_ai.py', 'narzedzia/ai_dzis.py', 'narzedzia/ai_obce.py']", y)
         self.assertIn('runs-on: ubuntu-24.04', y); self.assertIn("python-version: '3.12'", y); self.assertTrue(y.startswith('name:'))
         self.assertIn('ANTHROPIC_API_KEY: ${{ ' + self.LANCUCH + ' }}', y); self.assertIn('GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}', y)
         self.assertIn('permissions: {}\n', y); self.assertIn('    permissions:\n      contents: write          # zapis kontrola/raport-ai.md\n      issues: write', y)
@@ -89407,3 +89407,55 @@ class AiDzisEnV600(unittest.TestCase):
     def test_model_dostaje_slowniczek_w_wiadomosci(self):
         src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'narzedzia', 'ai_dzis.py'), encoding='utf-8').read()
         self.assertIn('<nazwy_en>', src); self.assertIn('liczby(slow)', src)
+
+
+class AiZagranicaV601(unittest.TestCase):
+    """v601: tekst AI do panelu „Inwestorzy zagraniczni” — fakty z data/obce.json, każda liczba z faktów, brak = brak tekstu."""
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    NOW = datetime.datetime(2026, 12, 16, 15, 0, tzinfo=datetime.timezone.utc)
+    J = {'at': '2026-12-16T14:00:00+00:00',
+         'in': {'d': [['2026-12-%02d' % d, 100.0, -10.0, 0.0, 90.0, 92.0] for d in (10, 11, 14, 15, 16)]},
+         'tw': {'d': [['2026-12-%02d' % d, -3000.0, 0, 0, 0, -95.0, '2026-12-11'] for d in (10, 11, 14, 15, 16)]},
+         'hk': {'d': [['2026-12-%02d' % d, 1.0, 2, 3, 2, None, '2026-12-11'] for d in (9, 10, 11, 14, 15)]},
+         'br': {'d': [['2026-11-%02d' % d, 300.0] for d in (10, 11, 12, 13, 14)]},
+         'tr': {'d': [['2026-12-04', -1214.35, -456.55, -634.55, -61.59]]},
+         'th': {'d': [['2026-12-15', 1.0]], 'przerwa': {'kod': 403}}}
+
+    def _mod(self):
+        import importlib.util, sys as _s
+        _s.path.insert(0, os.path.join(self.ROOT, 'narzedzia'))
+        sp = importlib.util.spec_from_file_location('v601_ai_obce', os.path.join(self.ROOT, 'narzedzia', 'ai_obce.py'))
+        m = importlib.util.module_from_spec(sp); sp.loader.exec_module(m); return m
+
+    def test_fakty(self):
+        f = self._mod().fakty(self.J, self.NOW)
+        self.assertEqual(f, ['Indie, inwestorzy z zagranicy, 5 ostatnich dni raportów (do 16.12): akcje +500 mln USD, obligacje −50 mln USD.',
+                             'Tajwan, inwestorzy z zagranicy na giełdzie, 5 ostatnich sesji (do 16.12): około −475 mln USD (po kursie dnia).',
+                             'Turcja, inwestorzy z zagranicy, tydzień do 04.12: razem −1,2 mld USD, w tym akcje −457 mln USD i obligacje skarbowe −635 mln USD.'],
+                         'brak liczby w oknie (Hongkong) = rynek pominięty; Brazylia starsza niż 21 dni; Tajlandia w przerwie')
+        self.assertIsNone(self._mod().fakty({'in': {'d': []}}, self.NOW))
+
+    def test_tekst_z_obcymi_liczbami_odrzucony_i_dobry_zapisany(self):
+        import json as _j, tempfile
+        m = self._mod(); odp = []
+        def ask(c):
+            self.assertIn('<nazwy_en>', c['messages'][1]['content'])
+            return {'choices': [{'message': {'content': _j.dumps(odp.pop(0))}}]}
+        odp[:] = [{'pl': 'Indie: akcje +700 mln USD w 5 dni, a w Turcji spadek o 1,2 mld USD w tygodniu.', 'en': 'India: stocks +700 million USD.'},
+                  {'pl': 'W Indiach zagranica kupiła akcje za 500 mln USD w 5 dni, a z Turcji wypłynęło 1,2 mld USD w tygodniu do 04.12.',
+                   'en': 'In India foreign investors bought 500 million USD of stocks in 5 days; Türkiye saw 1.2 billion USD leave in the week to 04.12.'}]
+        d = tempfile.mkdtemp(); L = []
+        self.assertEqual(m.main(root=d, now=self.NOW, get=lambda u: self.J, ask=ask, log=L.append), 0)
+        self.assertIn('próba 1 odrzucona', L[0]); self.assertIn('liczby spoza danych: 700', L[0])
+        w = _j.load(open(os.path.join(d, 'ai', 'obce.json'), encoding='utf-8'))
+        self.assertEqual((w['v'], w['model']), (1, 'Qwen3-8B')); self.assertIn('500 mln USD', w['pl'])
+
+    def test_strona_i_automat(self):
+        h = open(os.path.join(self.ROOT, 'index.html'), encoding='utf-8').read()
+        y = open(os.path.join(self.ROOT, '.github', 'workflows', 'raport-ai.yml'), encoding='utf-8').read()
+        st = open(os.path.join(self.ROOT, '.github', 'workflows', 'strona.yml'), encoding='utf-8').read()
+        self.assertIn("srvJSON('ai-obce').then(j=>{zagAiApply(j);})", h); self.assertIn("${typeof zagAi==='function'?zagAi():''}", h); self.assertIn('"ai357.t":"In a few sentences"', h)
+        self.assertIn('run: python3 narzedzia/ai_obce.py', y); self.assertIn('git add ai/obce.json', y)
+        krok = y.split('- name: Zagranica na giełdach w kilku zdaniach')[1].split('- name:')[0]
+        self.assertNotIn('GITHUB_TOKEN', krok, 'bez tokenu = bez zgłoszeń i e-maili')
+        self.assertIn('cp ai/obce.json _site/data/ai-obce.json 2>/dev/null || true', st)
