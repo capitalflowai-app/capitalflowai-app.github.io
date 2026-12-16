@@ -4597,15 +4597,15 @@ month,country,net_flow_musd,table
 2024-11,Uruguay,-21,slt2_us_lt_total_net
 2024-11,Venezuela,40,slt1_for_lt_total_net
 2024-11,Venezuela,-3,slt2_us_lt_total_net
-2024-12,All Countries,61552,slt1_for_lt_total_net
-2024-12,All Countries,12131,slt2_us_lt_total_net
-2024-12,Anguilla,165,slt1_for_lt_total_net
-2024-12,Argentina,420,slt1_for_lt_total_net
+2024-12,All Countries,71926,slt1_for_lt_total_net
+2024-12,All Countries,10506,slt2_us_lt_total_net
+2024-12,Anguilla,155,slt1_for_lt_total_net
+2024-12,Argentina,421,slt1_for_lt_total_net
 2024-12,Argentina,130,slt2_us_lt_total_net
 2024-12,Aruba,25,slt1_for_lt_total_net
 2024-12,Aruba,7,slt2_us_lt_total_net
-2024-12,Australia,8725,slt1_for_lt_total_net
-2024-12,Australia,1231,slt2_us_lt_total_net
+2024-12,Australia,8727,slt1_for_lt_total_net
+2024-12,Australia,431,slt2_us_lt_total_net
 2024-12,Austria,247,slt1_for_lt_total_net
 2024-12,Austria,387,slt2_us_lt_total_net
 2024-12,Bahamas,665,slt1_for_lt_total_net
@@ -4622,7 +4622,7 @@ month,country,net_flow_musd,table
 2024-12,British Virgin Islands,-689,slt2_us_lt_total_net
 2024-12,Bulgaria,-18,slt1_for_lt_total_net
 2024-12,Bulgaria,28,slt2_us_lt_total_net
-2024-12,Canada,-1571,slt1_for_lt_total_net
+2024-12,Canada,-371,slt1_for_lt_total_net
 2024-12,Canada,3991,slt2_us_lt_total_net
 2024-12,Cayman Islands,56982,slt1_for_lt_total_net
 2024-12,Cayman Islands,285,slt2_us_lt_total_net
@@ -4650,12 +4650,12 @@ month,country,net_flow_musd,table
 2024-12,Egypt,-42,slt2_us_lt_total_net
 2024-12,Finland,-1113,slt1_for_lt_total_net
 2024-12,Finland,468,slt2_us_lt_total_net
-2024-12,France,34141,slt1_for_lt_total_net
+2024-12,France,34407,slt1_for_lt_total_net
 2024-12,France,-774,slt2_us_lt_total_net
-2024-12,Germany,8701,slt1_for_lt_total_net
+2024-12,Germany,7259,slt1_for_lt_total_net
 2024-12,Germany,1715,slt2_us_lt_total_net
-2024-12,Grand Total,67760,slt1_for_lt_total_net
-2024-12,Grand Total,11741,slt2_us_lt_total_net
+2024-12,Grand Total,78127,slt1_for_lt_total_net
+2024-12,Grand Total,10116,slt2_us_lt_total_net
 2024-12,Greece,96,slt1_for_lt_total_net
 2024-12,Greece,513,slt2_us_lt_total_net
 2024-12,Guatemala,121,slt1_for_lt_total_net
@@ -4673,8 +4673,8 @@ month,country,net_flow_musd,table
 2024-12,International,5717,slt1_for_lt_total_net
 2024-12,International,486,slt2_us_lt_total_net
 2024-12,Ireland,29709,slt1_for_lt_total_net
-2024-12,Ireland,-846,slt2_us_lt_total_net
-2024-12,Israel,2022,slt1_for_lt_total_net
+2024-12,Ireland,-1646,slt2_us_lt_total_net
+2024-12,Israel,2822,slt1_for_lt_total_net
 2024-12,Israel,500,slt2_us_lt_total_net
 2024-12,Italy,4184,slt1_for_lt_total_net
 2024-12,Italy,1805,slt2_us_lt_total_net
@@ -4689,7 +4689,7 @@ month,country,net_flow_musd,table
 2024-12,"Korea, South",6774,slt1_for_lt_total_net
 2024-12,"Korea, South",4,slt2_us_lt_total_net
 2024-12,Kuwait,975,slt1_for_lt_total_net
-2024-12,Kuwait,94,slt2_us_lt_total_net
+2024-12,Kuwait,119,slt2_us_lt_total_net
 2024-12,Lebanon,8,slt1_for_lt_total_net
 2024-12,Lebanon,12,slt2_us_lt_total_net
 2024-12,Liberia,-30,slt1_for_lt_total_net
@@ -4700,47 +4700,47 @@ month,country,net_flow_musd,table
 2024-12,Malaysia,28,slt2_us_lt_total_net
 2024-12,Mauritius,-78,slt1_for_lt_total_net
 2024-12,Mauritius,-525,slt2_us_lt_total_net
-2024-12,Memo: Euro Area,76826,slt1_for_lt_total_net
-2024-12,Memo: Euro Area,12681,slt2_us_lt_total_net
-2024-12,Memo: European Union,73956,slt1_for_lt_total_net
-2024-12,Memo: European Union,13289,slt2_us_lt_total_net
+2024-12,Memo: Euro Area,76698,slt1_for_lt_total_net
+2024-12,Memo: Euro Area,11881,slt2_us_lt_total_net
+2024-12,Memo: European Union,73828,slt1_for_lt_total_net
+2024-12,Memo: European Union,12489,slt2_us_lt_total_net
 2024-12,Mexico,1605,slt1_for_lt_total_net
 2024-12,Mexico,1317,slt2_us_lt_total_net
 2024-12,Monaco,105,slt1_for_lt_total_net
 2024-12,Monaco,0,slt2_us_lt_total_net
 2024-12,Morocco,49,slt1_for_lt_total_net
 2024-12,Morocco,-20,slt2_us_lt_total_net
-2024-12,Netherlands,-7802,slt1_for_lt_total_net
+2024-12,Netherlands,-6754,slt1_for_lt_total_net
 2024-12,Netherlands,3749,slt2_us_lt_total_net
 2024-12,New Zealand,-285,slt1_for_lt_total_net
 2024-12,New Zealand,134,slt2_us_lt_total_net
-2024-12,Norway,-7385,slt1_for_lt_total_net
+2024-12,Norway,-7635,slt1_for_lt_total_net
 2024-12,Norway,243,slt2_us_lt_total_net
-2024-12,Of Which: Asset-Backed Securities,10596,slt1_for_lt_total_net
+2024-12,Of Which: Asset-Backed Securities,10630,slt1_for_lt_total_net
 2024-12,Of Which: Asset-Backed Securities,14313,slt2_us_lt_total_net
-2024-12,Of Which: Depository Institutions,4259,slt1_for_lt_total_net
+2024-12,Of Which: Depository Institutions,4830,slt1_for_lt_total_net
 2024-12,Of Which: Depository Institutions,-2725,slt2_us_lt_total_net
-2024-12,Of Which: Foreign Non-Official,115939,slt1_for_lt_total_net
-2024-12,Of Which: Foreign Non-Official Asset-Backed Securities,13761,slt1_for_lt_total_net
-2024-12,Of Which: Foreign Non-Official Depository Institutions,4397,slt1_for_lt_total_net
-2024-12,Of Which: Foreign Non-Official Fund Shares,18840,slt1_for_lt_total_net
-2024-12,Of Which: Foreign Non-Official Non-Financial Organizations,49329,slt1_for_lt_total_net
-2024-12,Of Which: Foreign Non-Official Other Financial Organizations,42094,slt1_for_lt_total_net
-2024-12,Of Which: Foreign Non-Official State & Local General Government,474,slt1_for_lt_total_net
-2024-12,Of Which: Foreign Official,-48179,slt1_for_lt_total_net
-2024-12,Of Which: Foreign Official Asset-Backed Securities,-3165,slt1_for_lt_total_net
+2024-12,Of Which: Foreign Non-Official,127465,slt1_for_lt_total_net
+2024-12,Of Which: Foreign Non-Official Asset-Backed Securities,13561,slt1_for_lt_total_net
+2024-12,Of Which: Foreign Non-Official Depository Institutions,4968,slt1_for_lt_total_net
+2024-12,Of Which: Foreign Non-Official Fund Shares,19428,slt1_for_lt_total_net
+2024-12,Of Which: Foreign Non-Official Non-Financial Organizations,56883,slt1_for_lt_total_net
+2024-12,Of Which: Foreign Non-Official Other Financial Organizations,44616,slt1_for_lt_total_net
+2024-12,Of Which: Foreign Non-Official State & Local General Government,480,slt1_for_lt_total_net
+2024-12,Of Which: Foreign Official,-49338,slt1_for_lt_total_net
+2024-12,Of Which: Foreign Official Asset-Backed Securities,-2931,slt1_for_lt_total_net
 2024-12,Of Which: Foreign Official Depository Institutions,-138,slt1_for_lt_total_net
-2024-12,Of Which: Foreign Official Fund Shares,-3521,slt1_for_lt_total_net
-2024-12,Of Which: Foreign Official Non-Financial Organizations,1670,slt1_for_lt_total_net
-2024-12,Of Which: Foreign Official Other Financial Organizations,-7084,slt1_for_lt_total_net
-2024-12,Of Which: Foreign Official State & Local General Government,-75,slt1_for_lt_total_net
-2024-12,Of Which: Fund Shares,15319,slt1_for_lt_total_net
+2024-12,Of Which: Foreign Official Fund Shares,-3335,slt1_for_lt_total_net
+2024-12,Of Which: Foreign Official Non-Financial Organizations,1214,slt1_for_lt_total_net
+2024-12,Of Which: Foreign Official Other Financial Organizations,-7477,slt1_for_lt_total_net
+2024-12,Of Which: Foreign Official State & Local General Government,-80,slt1_for_lt_total_net
+2024-12,Of Which: Fund Shares,16093,slt1_for_lt_total_net
 2024-12,Of Which: Fund Shares,-12977,slt2_us_lt_total_net
-2024-12,Of Which: Non-Financial Organizations,50999,slt1_for_lt_total_net
+2024-12,Of Which: Non-Financial Organizations,58097,slt1_for_lt_total_net
 2024-12,Of Which: Non-Financial Organizations,1372,slt2_us_lt_total_net
-2024-12,Of Which: Other Financial Organizations,35010,slt1_for_lt_total_net
-2024-12,Of Which: Other Financial Organizations,12822,slt2_us_lt_total_net
-2024-12,Of Which: State & Local General Government,399,slt1_for_lt_total_net
+2024-12,Of Which: Other Financial Organizations,37139,slt1_for_lt_total_net
+2024-12,Of Which: Other Financial Organizations,11178,slt2_us_lt_total_net
+2024-12,Of Which: State & Local General Government,400,slt1_for_lt_total_net
 2024-12,Pakistan,0,slt1_for_lt_total_net
 2024-12,Pakistan,8,slt2_us_lt_total_net
 2024-12,Panama,-476,slt1_for_lt_total_net
@@ -4757,11 +4757,11 @@ month,country,net_flow_musd,table
 2024-12,Romania,-193,slt2_us_lt_total_net
 2024-12,Russia,12,slt1_for_lt_total_net
 2024-12,Russia,7,slt2_us_lt_total_net
-2024-12,Saint Kitts and Nevis,149,slt1_for_lt_total_net
-2024-12,Saudi Arabia,1313,slt1_for_lt_total_net
+2024-12,Saint Kitts and Nevis,131,slt1_for_lt_total_net
+2024-12,Saudi Arabia,1315,slt1_for_lt_total_net
 2024-12,Serbia,106,slt1_for_lt_total_net
 2024-12,Serbia,25,slt2_us_lt_total_net
-2024-12,Singapore,13934,slt1_for_lt_total_net
+2024-12,Singapore,13935,slt1_for_lt_total_net
 2024-12,Singapore,-97,slt2_us_lt_total_net
 2024-12,South Africa,287,slt1_for_lt_total_net
 2024-12,South Africa,-167,slt2_us_lt_total_net
@@ -4778,19 +4778,19 @@ month,country,net_flow_musd,table
 2024-12,Thailand,515,slt2_us_lt_total_net
 2024-12,Total Africa,405,slt1_for_lt_total_net
 2024-12,Total Africa,-506,slt2_us_lt_total_net
-2024-12,Total Asia,841,slt1_for_lt_total_net
-2024-12,Total Asia,-2855,slt2_us_lt_total_net
-2024-12,Total Caribbean,59094,slt1_for_lt_total_net
+2024-12,Total Asia,1643,slt1_for_lt_total_net
+2024-12,Total Asia,-2830,slt2_us_lt_total_net
+2024-12,Total Caribbean,58959,slt1_for_lt_total_net
 2024-12,Total Caribbean,-2310,slt2_us_lt_total_net
-2024-12,Total Europe,17436,slt1_for_lt_total_net
-2024-12,Total Europe,13819,slt2_us_lt_total_net
-2024-12,Total IROs,6208,slt1_for_lt_total_net
+2024-12,Total Europe,25940,slt1_for_lt_total_net
+2024-12,Total Europe,12969,slt2_us_lt_total_net
+2024-12,Total IROs,6201,slt1_for_lt_total_net
 2024-12,Total IROs,-390,slt2_us_lt_total_net
-2024-12,Total Latin America,-23326,slt1_for_lt_total_net
+2024-12,Total Latin America,-23325,slt1_for_lt_total_net
 2024-12,Total Latin America,-1396,slt2_us_lt_total_net
-2024-12,Total Other,8423,slt1_for_lt_total_net
-2024-12,Total Other,1388,slt2_us_lt_total_net
-2024-12,Total Regional Orgs.,491,slt1_for_lt_total_net
+2024-12,Total Other,8425,slt1_for_lt_total_net
+2024-12,Total Other,588,slt2_us_lt_total_net
+2024-12,Total Regional Orgs.,484,slt1_for_lt_total_net
 2024-12,Total Regional Orgs.,-876,slt2_us_lt_total_net
 2024-12,Trinidad and Tobago,103,slt1_for_lt_total_net
 2024-12,Trinidad and Tobago,-11,slt2_us_lt_total_net
@@ -4798,18 +4798,18 @@ month,country,net_flow_musd,table
 2024-12,Turkey,147,slt2_us_lt_total_net
 2024-12,Ukraine,1356,slt1_for_lt_total_net
 2024-12,Ukraine,-13,slt2_us_lt_total_net
-2024-12,United Arab Emirates,-6551,slt1_for_lt_total_net
+2024-12,United Arab Emirates,-6552,slt1_for_lt_total_net
 2024-12,United Arab Emirates,587,slt2_us_lt_total_net
-2024-12,United Kingdom,-60066,slt1_for_lt_total_net
-2024-12,United Kingdom,-1050,slt2_us_lt_total_net
+2024-12,United Kingdom,-51184,slt1_for_lt_total_net
+2024-12,United Kingdom,-1100,slt2_us_lt_total_net
 2024-12,Uruguay,239,slt1_for_lt_total_net
 2024-12,Uruguay,-60,slt2_us_lt_total_net
 2024-12,Venezuela,35,slt1_for_lt_total_net
 2024-12,Venezuela,-10,slt2_us_lt_total_net
-2025-01,All Countries,1279,slt1_for_lt_total_net
+2025-01,All Countries,10364,slt1_for_lt_total_net
 2025-01,All Countries,36592,slt2_us_lt_total_net
 2025-01,Anguilla,30,slt1_for_lt_total_net
-2025-01,Argentina,468,slt1_for_lt_total_net
+2025-01,Argentina,467,slt1_for_lt_total_net
 2025-01,Argentina,-119,slt2_us_lt_total_net
 2025-01,Aruba,2,slt1_for_lt_total_net
 2025-01,Aruba,-2,slt2_us_lt_total_net
@@ -4831,7 +4831,7 @@ month,country,net_flow_musd,table
 2025-01,British Virgin Islands,-663,slt2_us_lt_total_net
 2025-01,Bulgaria,563,slt1_for_lt_total_net
 2025-01,Bulgaria,-99,slt2_us_lt_total_net
-2025-01,Canada,-87238,slt1_for_lt_total_net
+2025-01,Canada,-87205,slt1_for_lt_total_net
 2025-01,Canada,7750,slt2_us_lt_total_net
 2025-01,Cayman Islands,-2836,slt1_for_lt_total_net
 2025-01,Cayman Islands,-19534,slt2_us_lt_total_net
@@ -4859,11 +4859,11 @@ month,country,net_flow_musd,table
 2025-01,Egypt,54,slt2_us_lt_total_net
 2025-01,Finland,2593,slt1_for_lt_total_net
 2025-01,Finland,480,slt2_us_lt_total_net
-2025-01,France,2937,slt1_for_lt_total_net
+2025-01,France,1970,slt1_for_lt_total_net
 2025-01,France,8176,slt2_us_lt_total_net
-2025-01,Germany,2617,slt1_for_lt_total_net
+2025-01,Germany,1359,slt1_for_lt_total_net
 2025-01,Germany,825,slt2_us_lt_total_net
-2025-01,Grand Total,1822,slt1_for_lt_total_net
+2025-01,Grand Total,10907,slt1_for_lt_total_net
 2025-01,Grand Total,41556,slt2_us_lt_total_net
 2025-01,Greece,-33,slt1_for_lt_total_net
 2025-01,Greece,536,slt2_us_lt_total_net
@@ -4883,7 +4883,7 @@ month,country,net_flow_musd,table
 2025-01,International,1340,slt2_us_lt_total_net
 2025-01,Ireland,14361,slt1_for_lt_total_net
 2025-01,Ireland,2552,slt2_us_lt_total_net
-2025-01,Israel,3326,slt1_for_lt_total_net
+2025-01,Israel,3325,slt1_for_lt_total_net
 2025-01,Israel,-55,slt2_us_lt_total_net
 2025-01,Italy,-1205,slt1_for_lt_total_net
 2025-01,Italy,555,slt2_us_lt_total_net
@@ -4909,9 +4909,9 @@ month,country,net_flow_musd,table
 2025-01,Malaysia,-150,slt2_us_lt_total_net
 2025-01,Mauritius,14,slt1_for_lt_total_net
 2025-01,Mauritius,-411,slt2_us_lt_total_net
-2025-01,Memo: Euro Area,21309,slt1_for_lt_total_net
+2025-01,Memo: Euro Area,19084,slt1_for_lt_total_net
 2025-01,Memo: Euro Area,14813,slt2_us_lt_total_net
-2025-01,Memo: European Union,22689,slt1_for_lt_total_net
+2025-01,Memo: European Union,20464,slt1_for_lt_total_net
 2025-01,Memo: European Union,15092,slt2_us_lt_total_net
 2025-01,Mexico,892,slt1_for_lt_total_net
 2025-01,Mexico,11370,slt2_us_lt_total_net
@@ -4925,17 +4925,17 @@ month,country,net_flow_musd,table
 2025-01,New Zealand,153,slt2_us_lt_total_net
 2025-01,Norway,5088,slt1_for_lt_total_net
 2025-01,Norway,-325,slt2_us_lt_total_net
-2025-01,Of Which: Asset-Backed Securities,429,slt1_for_lt_total_net
+2025-01,Of Which: Asset-Backed Securities,407,slt1_for_lt_total_net
 2025-01,Of Which: Asset-Backed Securities,-9769,slt2_us_lt_total_net
-2025-01,Of Which: Depository Institutions,886,slt1_for_lt_total_net
+2025-01,Of Which: Depository Institutions,1226,slt1_for_lt_total_net
 2025-01,Of Which: Depository Institutions,5087,slt2_us_lt_total_net
-2025-01,Of Which: Foreign Non-Official,62197,slt1_for_lt_total_net
-2025-01,Of Which: Foreign Non-Official Asset-Backed Securities,3896,slt1_for_lt_total_net
-2025-01,Of Which: Foreign Non-Official Depository Institutions,373,slt1_for_lt_total_net
-2025-01,Of Which: Foreign Non-Official Fund Shares,-4352,slt1_for_lt_total_net
-2025-01,Of Which: Foreign Non-Official Non-Financial Organizations,4937,slt1_for_lt_total_net
-2025-01,Of Which: Foreign Non-Official Other Financial Organizations,33174,slt1_for_lt_total_net
-2025-01,Of Which: Foreign Non-Official State & Local General Government,-1564,slt1_for_lt_total_net
+2025-01,Of Which: Foreign Non-Official,71282,slt1_for_lt_total_net
+2025-01,Of Which: Foreign Non-Official Asset-Backed Securities,3874,slt1_for_lt_total_net
+2025-01,Of Which: Foreign Non-Official Depository Institutions,713,slt1_for_lt_total_net
+2025-01,Of Which: Foreign Non-Official Fund Shares,-2325,slt1_for_lt_total_net
+2025-01,Of Which: Foreign Non-Official Non-Financial Organizations,11914,slt1_for_lt_total_net
+2025-01,Of Which: Foreign Non-Official Other Financial Organizations,34966,slt1_for_lt_total_net
+2025-01,Of Which: Foreign Non-Official State & Local General Government,-1565,slt1_for_lt_total_net
 2025-01,Of Which: Foreign Official,-60375,slt1_for_lt_total_net
 2025-01,Of Which: Foreign Official Asset-Backed Securities,-3467,slt1_for_lt_total_net
 2025-01,Of Which: Foreign Official Depository Institutions,513,slt1_for_lt_total_net
@@ -4943,13 +4943,13 @@ month,country,net_flow_musd,table
 2025-01,Of Which: Foreign Official Non-Financial Organizations,-31082,slt1_for_lt_total_net
 2025-01,Of Which: Foreign Official Other Financial Organizations,809,slt1_for_lt_total_net
 2025-01,Of Which: Foreign Official State & Local General Government,24,slt1_for_lt_total_net
-2025-01,Of Which: Fund Shares,-2943,slt1_for_lt_total_net
+2025-01,Of Which: Fund Shares,-916,slt1_for_lt_total_net
 2025-01,Of Which: Fund Shares,-2157,slt2_us_lt_total_net
-2025-01,Of Which: Non-Financial Organizations,-26145,slt1_for_lt_total_net
+2025-01,Of Which: Non-Financial Organizations,-19168,slt1_for_lt_total_net
 2025-01,Of Which: Non-Financial Organizations,14195,slt2_us_lt_total_net
-2025-01,Of Which: Other Financial Organizations,33983,slt1_for_lt_total_net
+2025-01,Of Which: Other Financial Organizations,35775,slt1_for_lt_total_net
 2025-01,Of Which: Other Financial Organizations,22111,slt2_us_lt_total_net
-2025-01,Of Which: State & Local General Government,-1540,slt1_for_lt_total_net
+2025-01,Of Which: State & Local General Government,-1541,slt1_for_lt_total_net
 2025-01,Pakistan,0,slt1_for_lt_total_net
 2025-01,Pakistan,26,slt2_us_lt_total_net
 2025-01,Panama,186,slt1_for_lt_total_net
@@ -4987,15 +4987,15 @@ month,country,net_flow_musd,table
 2025-01,Thailand,46,slt2_us_lt_total_net
 2025-01,Total Africa,331,slt1_for_lt_total_net
 2025-01,Total Africa,-375,slt2_us_lt_total_net
-2025-01,Total Asia,-5642,slt1_for_lt_total_net
+2025-01,Total Asia,-5643,slt1_for_lt_total_net
 2025-01,Total Asia,8296,slt2_us_lt_total_net
 2025-01,Total Caribbean,-313,slt1_for_lt_total_net
 2025-01,Total Caribbean,-18299,slt2_us_lt_total_net
-2025-01,Total Europe,98321,slt1_for_lt_total_net
+2025-01,Total Europe,107375,slt1_for_lt_total_net
 2025-01,Total Europe,26623,slt2_us_lt_total_net
 2025-01,Total IROs,543,slt1_for_lt_total_net
 2025-01,Total IROs,4964,slt2_us_lt_total_net
-2025-01,Total Latin America,3758,slt1_for_lt_total_net
+2025-01,Total Latin America,3757,slt1_for_lt_total_net
 2025-01,Total Latin America,12020,slt2_us_lt_total_net
 2025-01,Total Other,-8219,slt1_for_lt_total_net
 2025-01,Total Other,577,slt2_us_lt_total_net
@@ -5009,16 +5009,16 @@ month,country,net_flow_musd,table
 2025-01,Ukraine,-58,slt2_us_lt_total_net
 2025-01,United Arab Emirates,-4670,slt1_for_lt_total_net
 2025-01,United Arab Emirates,168,slt2_us_lt_total_net
-2025-01,United Kingdom,54128,slt1_for_lt_total_net
+2025-01,United Kingdom,65407,slt1_for_lt_total_net
 2025-01,United Kingdom,9888,slt2_us_lt_total_net
 2025-01,Uruguay,402,slt1_for_lt_total_net
 2025-01,Uruguay,-16,slt2_us_lt_total_net
 2025-01,Venezuela,24,slt1_for_lt_total_net
 2025-01,Venezuela,10,slt2_us_lt_total_net
-2025-02,All Countries,140000,slt1_for_lt_total_net
+2025-02,All Countries,149442,slt1_for_lt_total_net
 2025-02,All Countries,37081,slt2_us_lt_total_net
 2025-02,Anguilla,-139,slt1_for_lt_total_net
-2025-02,Argentina,310,slt1_for_lt_total_net
+2025-02,Argentina,309,slt1_for_lt_total_net
 2025-02,Argentina,-211,slt2_us_lt_total_net
 2025-02,Aruba,9,slt1_for_lt_total_net
 2025-02,Aruba,2,slt2_us_lt_total_net
@@ -5040,7 +5040,7 @@ month,country,net_flow_musd,table
 2025-02,British Virgin Islands,-35,slt2_us_lt_total_net
 2025-02,Bulgaria,-114,slt1_for_lt_total_net
 2025-02,Bulgaria,15,slt2_us_lt_total_net
-2025-02,Canada,82699,slt1_for_lt_total_net
+2025-02,Canada,82766,slt1_for_lt_total_net
 2025-02,Canada,6709,slt2_us_lt_total_net
 2025-02,Cayman Islands,32833,slt1_for_lt_total_net
 2025-02,Cayman Islands,1674,slt2_us_lt_total_net
@@ -5068,11 +5068,11 @@ month,country,net_flow_musd,table
 2025-02,Egypt,368,slt2_us_lt_total_net
 2025-02,Finland,-309,slt1_for_lt_total_net
 2025-02,Finland,-27,slt2_us_lt_total_net
-2025-02,France,2602,slt1_for_lt_total_net
+2025-02,France,2171,slt1_for_lt_total_net
 2025-02,France,893,slt2_us_lt_total_net
-2025-02,Germany,-5405,slt1_for_lt_total_net
+2025-02,Germany,-4588,slt1_for_lt_total_net
 2025-02,Germany,1712,slt2_us_lt_total_net
-2025-02,Grand Total,141739,slt1_for_lt_total_net
+2025-02,Grand Total,151181,slt1_for_lt_total_net
 2025-02,Grand Total,38590,slt2_us_lt_total_net
 2025-02,Greece,-32,slt1_for_lt_total_net
 2025-02,Greece,166,slt2_us_lt_total_net
@@ -5118,9 +5118,9 @@ month,country,net_flow_musd,table
 2025-02,Malaysia,-208,slt2_us_lt_total_net
 2025-02,Mauritius,114,slt1_for_lt_total_net
 2025-02,Mauritius,-67,slt2_us_lt_total_net
-2025-02,Memo: Euro Area,15338,slt1_for_lt_total_net
+2025-02,Memo: Euro Area,15724,slt1_for_lt_total_net
 2025-02,Memo: Euro Area,9664,slt2_us_lt_total_net
-2025-02,Memo: European Union,13325,slt1_for_lt_total_net
+2025-02,Memo: European Union,13711,slt1_for_lt_total_net
 2025-02,Memo: European Union,11570,slt2_us_lt_total_net
 2025-02,Mexico,1715,slt1_for_lt_total_net
 2025-02,Mexico,712,slt2_us_lt_total_net
@@ -5134,16 +5134,16 @@ month,country,net_flow_musd,table
 2025-02,New Zealand,140,slt2_us_lt_total_net
 2025-02,Norway,4169,slt1_for_lt_total_net
 2025-02,Norway,-49,slt2_us_lt_total_net
-2025-02,Of Which: Asset-Backed Securities,1768,slt1_for_lt_total_net
+2025-02,Of Which: Asset-Backed Securities,1830,slt1_for_lt_total_net
 2025-02,Of Which: Asset-Backed Securities,-7419,slt2_us_lt_total_net
-2025-02,Of Which: Depository Institutions,2393,slt1_for_lt_total_net
+2025-02,Of Which: Depository Institutions,2810,slt1_for_lt_total_net
 2025-02,Of Which: Depository Institutions,-4578,slt2_us_lt_total_net
-2025-02,Of Which: Foreign Non-Official,164517,slt1_for_lt_total_net
-2025-02,Of Which: Foreign Non-Official Asset-Backed Securities,7648,slt1_for_lt_total_net
-2025-02,Of Which: Foreign Non-Official Depository Institutions,2532,slt1_for_lt_total_net
-2025-02,Of Which: Foreign Non-Official Fund Shares,9526,slt1_for_lt_total_net
-2025-02,Of Which: Foreign Non-Official Non-Financial Organizations,13194,slt1_for_lt_total_net
-2025-02,Of Which: Foreign Non-Official Other Financial Organizations,15208,slt1_for_lt_total_net
+2025-02,Of Which: Foreign Non-Official,173959,slt1_for_lt_total_net
+2025-02,Of Which: Foreign Non-Official Asset-Backed Securities,7710,slt1_for_lt_total_net
+2025-02,Of Which: Foreign Non-Official Depository Institutions,2949,slt1_for_lt_total_net
+2025-02,Of Which: Foreign Non-Official Fund Shares,9975,slt1_for_lt_total_net
+2025-02,Of Which: Foreign Non-Official Non-Financial Organizations,20099,slt1_for_lt_total_net
+2025-02,Of Which: Foreign Non-Official Other Financial Organizations,17260,slt1_for_lt_total_net
 2025-02,Of Which: Foreign Non-Official State & Local General Government,-757,slt1_for_lt_total_net
 2025-02,Of Which: Foreign Official,-22778,slt1_for_lt_total_net
 2025-02,Of Which: Foreign Official Asset-Backed Securities,-5880,slt1_for_lt_total_net
@@ -5152,11 +5152,11 @@ month,country,net_flow_musd,table
 2025-02,Of Which: Foreign Official Non-Financial Organizations,1079,slt1_for_lt_total_net
 2025-02,Of Which: Foreign Official Other Financial Organizations,5950,slt1_for_lt_total_net
 2025-02,Of Which: Foreign Official State & Local General Government,164,slt1_for_lt_total_net
-2025-02,Of Which: Fund Shares,9595,slt1_for_lt_total_net
+2025-02,Of Which: Fund Shares,10044,slt1_for_lt_total_net
 2025-02,Of Which: Fund Shares,5123,slt2_us_lt_total_net
-2025-02,Of Which: Non-Financial Organizations,14273,slt1_for_lt_total_net
+2025-02,Of Which: Non-Financial Organizations,21178,slt1_for_lt_total_net
 2025-02,Of Which: Non-Financial Organizations,12733,slt2_us_lt_total_net
-2025-02,Of Which: Other Financial Organizations,21158,slt1_for_lt_total_net
+2025-02,Of Which: Other Financial Organizations,23210,slt1_for_lt_total_net
 2025-02,Of Which: Other Financial Organizations,29657,slt2_us_lt_total_net
 2025-02,Of Which: State & Local General Government,-593,slt1_for_lt_total_net
 2025-02,Pakistan,-6,slt1_for_lt_total_net
@@ -5200,11 +5200,11 @@ month,country,net_flow_musd,table
 2025-02,Total Asia,4523,slt2_us_lt_total_net
 2025-02,Total Caribbean,39770,slt1_for_lt_total_net
 2025-02,Total Caribbean,975,slt2_us_lt_total_net
-2025-02,Total Europe,9975,slt1_for_lt_total_net
+2025-02,Total Europe,19351,slt1_for_lt_total_net
 2025-02,Total Europe,21287,slt2_us_lt_total_net
 2025-02,Total IROs,1739,slt1_for_lt_total_net
 2025-02,Total IROs,1509,slt2_us_lt_total_net
-2025-02,Total Latin America,7023,slt1_for_lt_total_net
+2025-02,Total Latin America,7022,slt1_for_lt_total_net
 2025-02,Total Latin America,4318,slt2_us_lt_total_net
 2025-02,Total Other,-227,slt1_for_lt_total_net
 2025-02,Total Other,-307,slt2_us_lt_total_net
@@ -5218,16 +5218,16 @@ month,country,net_flow_musd,table
 2025-02,Ukraine,-35,slt2_us_lt_total_net
 2025-02,United Arab Emirates,5249,slt1_for_lt_total_net
 2025-02,United Arab Emirates,1087,slt2_us_lt_total_net
-2025-02,United Kingdom,18422,slt1_for_lt_total_net
+2025-02,United Kingdom,27412,slt1_for_lt_total_net
 2025-02,United Kingdom,3430,slt2_us_lt_total_net
 2025-02,Uruguay,-159,slt1_for_lt_total_net
 2025-02,Uruguay,476,slt2_us_lt_total_net
 2025-02,Venezuela,53,slt1_for_lt_total_net
 2025-02,Venezuela,-78,slt2_us_lt_total_net
-2025-03,All Countries,179135,slt1_for_lt_total_net
+2025-03,All Countries,191630,slt1_for_lt_total_net
 2025-03,All Countries,17380,slt2_us_lt_total_net
 2025-03,Anguilla,-114,slt1_for_lt_total_net
-2025-03,Argentina,76,slt1_for_lt_total_net
+2025-03,Argentina,81,slt1_for_lt_total_net
 2025-03,Argentina,-174,slt2_us_lt_total_net
 2025-03,Aruba,30,slt1_for_lt_total_net
 2025-03,Aruba,0,slt2_us_lt_total_net
@@ -5249,7 +5249,7 @@ month,country,net_flow_musd,table
 2025-03,British Virgin Islands,-140,slt2_us_lt_total_net
 2025-03,Bulgaria,48,slt1_for_lt_total_net
 2025-03,Bulgaria,-17,slt2_us_lt_total_net
-2025-03,Canada,11740,slt1_for_lt_total_net
+2025-03,Canada,12180,slt1_for_lt_total_net
 2025-03,Canada,-612,slt2_us_lt_total_net
 2025-03,Cayman Islands,32281,slt1_for_lt_total_net
 2025-03,Cayman Islands,13000,slt2_us_lt_total_net
@@ -5277,11 +5277,11 @@ month,country,net_flow_musd,table
 2025-03,Egypt,282,slt2_us_lt_total_net
 2025-03,Finland,2129,slt1_for_lt_total_net
 2025-03,Finland,505,slt2_us_lt_total_net
-2025-03,France,27362,slt1_for_lt_total_net
+2025-03,France,27144,slt1_for_lt_total_net
 2025-03,France,-2668,slt2_us_lt_total_net
-2025-03,Germany,11582,slt1_for_lt_total_net
+2025-03,Germany,11200,slt1_for_lt_total_net
 2025-03,Germany,-2483,slt2_us_lt_total_net
-2025-03,Grand Total,183047,slt1_for_lt_total_net
+2025-03,Grand Total,195542,slt1_for_lt_total_net
 2025-03,Grand Total,21906,slt2_us_lt_total_net
 2025-03,Greece,-120,slt1_for_lt_total_net
 2025-03,Greece,394,slt2_us_lt_total_net
@@ -5327,9 +5327,9 @@ month,country,net_flow_musd,table
 2025-03,Malaysia,-263,slt2_us_lt_total_net
 2025-03,Mauritius,89,slt1_for_lt_total_net
 2025-03,Mauritius,27,slt2_us_lt_total_net
-2025-03,Memo: Euro Area,42648,slt1_for_lt_total_net
+2025-03,Memo: Euro Area,42048,slt1_for_lt_total_net
 2025-03,Memo: Euro Area,363,slt2_us_lt_total_net
-2025-03,Memo: European Union,35658,slt1_for_lt_total_net
+2025-03,Memo: European Union,35058,slt1_for_lt_total_net
 2025-03,Memo: European Union,-2072,slt2_us_lt_total_net
 2025-03,Mexico,-9186,slt1_for_lt_total_net
 2025-03,Mexico,-1497,slt2_us_lt_total_net
@@ -5343,16 +5343,16 @@ month,country,net_flow_musd,table
 2025-03,New Zealand,306,slt2_us_lt_total_net
 2025-03,Norway,25840,slt1_for_lt_total_net
 2025-03,Norway,137,slt2_us_lt_total_net
-2025-03,Of Which: Asset-Backed Securities,-5513,slt1_for_lt_total_net
+2025-03,Of Which: Asset-Backed Securities,-5210,slt1_for_lt_total_net
 2025-03,Of Which: Asset-Backed Securities,-2483,slt2_us_lt_total_net
-2025-03,Of Which: Depository Institutions,1346,slt1_for_lt_total_net
+2025-03,Of Which: Depository Institutions,1920,slt1_for_lt_total_net
 2025-03,Of Which: Depository Institutions,14824,slt2_us_lt_total_net
-2025-03,Of Which: Foreign Non-Official,141398,slt1_for_lt_total_net
-2025-03,Of Which: Foreign Non-Official Asset-Backed Securities,-382,slt1_for_lt_total_net
-2025-03,Of Which: Foreign Non-Official Depository Institutions,1676,slt1_for_lt_total_net
-2025-03,Of Which: Foreign Non-Official Fund Shares,625,slt1_for_lt_total_net
-2025-03,Of Which: Foreign Non-Official Non-Financial Organizations,21149,slt1_for_lt_total_net
-2025-03,Of Which: Foreign Non-Official Other Financial Organizations,33274,slt1_for_lt_total_net
+2025-03,Of Which: Foreign Non-Official,153893,slt1_for_lt_total_net
+2025-03,Of Which: Foreign Non-Official Asset-Backed Securities,-79,slt1_for_lt_total_net
+2025-03,Of Which: Foreign Non-Official Depository Institutions,2250,slt1_for_lt_total_net
+2025-03,Of Which: Foreign Non-Official Fund Shares,1901,slt1_for_lt_total_net
+2025-03,Of Which: Foreign Non-Official Non-Financial Organizations,29436,slt1_for_lt_total_net
+2025-03,Of Which: Foreign Non-Official Other Financial Organizations,36831,slt1_for_lt_total_net
 2025-03,Of Which: Foreign Non-Official State & Local General Government,-688,slt1_for_lt_total_net
 2025-03,Of Which: Foreign Official,41649,slt1_for_lt_total_net
 2025-03,Of Which: Foreign Official Asset-Backed Securities,-5131,slt1_for_lt_total_net
@@ -5361,11 +5361,11 @@ month,country,net_flow_musd,table
 2025-03,Of Which: Foreign Official Non-Financial Organizations,2986,slt1_for_lt_total_net
 2025-03,Of Which: Foreign Official Other Financial Organizations,4067,slt1_for_lt_total_net
 2025-03,Of Which: Foreign Official State & Local General Government,-27,slt1_for_lt_total_net
-2025-03,Of Which: Fund Shares,-845,slt1_for_lt_total_net
+2025-03,Of Which: Fund Shares,431,slt1_for_lt_total_net
 2025-03,Of Which: Fund Shares,3775,slt2_us_lt_total_net
-2025-03,Of Which: Non-Financial Organizations,24135,slt1_for_lt_total_net
+2025-03,Of Which: Non-Financial Organizations,32422,slt1_for_lt_total_net
 2025-03,Of Which: Non-Financial Organizations,20306,slt2_us_lt_total_net
-2025-03,Of Which: Other Financial Organizations,37341,slt1_for_lt_total_net
+2025-03,Of Which: Other Financial Organizations,40898,slt1_for_lt_total_net
 2025-03,Of Which: Other Financial Organizations,-13555,slt2_us_lt_total_net
 2025-03,Of Which: State & Local General Government,-715,slt1_for_lt_total_net
 2025-03,Pakistan,-5,slt1_for_lt_total_net
@@ -5409,11 +5409,11 @@ month,country,net_flow_musd,table
 2025-03,Total Asia,3214,slt2_us_lt_total_net
 2025-03,Total Caribbean,30806,slt1_for_lt_total_net
 2025-03,Total Caribbean,13015,slt2_us_lt_total_net
-2025-03,Total Europe,121566,slt1_for_lt_total_net
+2025-03,Total Europe,133616,slt1_for_lt_total_net
 2025-03,Total Europe,2898,slt2_us_lt_total_net
 2025-03,Total IROs,3912,slt1_for_lt_total_net
 2025-03,Total IROs,4526,slt2_us_lt_total_net
-2025-03,Total Latin America,-5243,slt1_for_lt_total_net
+2025-03,Total Latin America,-5238,slt1_for_lt_total_net
 2025-03,Total Latin America,-1535,slt2_us_lt_total_net
 2025-03,Total Other,-4980,slt1_for_lt_total_net
 2025-03,Total Other,-74,slt2_us_lt_total_net
@@ -5427,16 +5427,16 @@ month,country,net_flow_musd,table
 2025-03,Ukraine,-14,slt2_us_lt_total_net
 2025-03,United Arab Emirates,-4006,slt1_for_lt_total_net
 2025-03,United Arab Emirates,312,slt2_us_lt_total_net
-2025-03,United Kingdom,17219,slt1_for_lt_total_net
+2025-03,United Kingdom,29869,slt1_for_lt_total_net
 2025-03,United Kingdom,11826,slt2_us_lt_total_net
 2025-03,Uruguay,-926,slt1_for_lt_total_net
 2025-03,Uruguay,83,slt2_us_lt_total_net
 2025-03,Venezuela,75,slt1_for_lt_total_net
 2025-03,Venezuela,-19,slt2_us_lt_total_net
-2025-04,All Countries,-69291,slt1_for_lt_total_net
+2025-04,All Countries,-59110,slt1_for_lt_total_net
 2025-04,All Countries,-42421,slt2_us_lt_total_net
 2025-04,Anguilla,133,slt1_for_lt_total_net
-2025-04,Argentina,85,slt1_for_lt_total_net
+2025-04,Argentina,86,slt1_for_lt_total_net
 2025-04,Argentina,180,slt2_us_lt_total_net
 2025-04,Aruba,11,slt1_for_lt_total_net
 2025-04,Aruba,-1,slt2_us_lt_total_net
@@ -5458,7 +5458,7 @@ month,country,net_flow_musd,table
 2025-04,British Virgin Islands,-80,slt2_us_lt_total_net
 2025-04,Bulgaria,-311,slt1_for_lt_total_net
 2025-04,Bulgaria,-45,slt2_us_lt_total_net
-2025-04,Canada,-80695,slt1_for_lt_total_net
+2025-04,Canada,-80517,slt1_for_lt_total_net
 2025-04,Canada,-10330,slt2_us_lt_total_net
 2025-04,Cayman Islands,-14809,slt1_for_lt_total_net
 2025-04,Cayman Islands,-18774,slt2_us_lt_total_net
@@ -5486,11 +5486,11 @@ month,country,net_flow_musd,table
 2025-04,Egypt,35,slt2_us_lt_total_net
 2025-04,Finland,471,slt1_for_lt_total_net
 2025-04,Finland,-512,slt2_us_lt_total_net
-2025-04,France,4262,slt1_for_lt_total_net
+2025-04,France,4796,slt1_for_lt_total_net
 2025-04,France,-1650,slt2_us_lt_total_net
-2025-04,Germany,23,slt1_for_lt_total_net
+2025-04,Germany,181,slt1_for_lt_total_net
 2025-04,Germany,-1525,slt2_us_lt_total_net
-2025-04,Grand Total,-67091,slt1_for_lt_total_net
+2025-04,Grand Total,-56910,slt1_for_lt_total_net
 2025-04,Grand Total,-42930,slt2_us_lt_total_net
 2025-04,Greece,-7,slt1_for_lt_total_net
 2025-04,Greece,76,slt2_us_lt_total_net
@@ -5498,7 +5498,7 @@ month,country,net_flow_musd,table
 2025-04,Guatemala,-41,slt2_us_lt_total_net
 2025-04,Guernsey,876,slt1_for_lt_total_net
 2025-04,Guernsey,-679,slt2_us_lt_total_net
-2025-04,Hong Kong,8533,slt1_for_lt_total_net
+2025-04,Hong Kong,8534,slt1_for_lt_total_net
 2025-04,Hong Kong,-389,slt2_us_lt_total_net
 2025-04,Hungary,156,slt1_for_lt_total_net
 2025-04,Hungary,-62,slt2_us_lt_total_net
@@ -5510,7 +5510,7 @@ month,country,net_flow_musd,table
 2025-04,International,59,slt2_us_lt_total_net
 2025-04,Ireland,280,slt1_for_lt_total_net
 2025-04,Ireland,2824,slt2_us_lt_total_net
-2025-04,Israel,-1167,slt1_for_lt_total_net
+2025-04,Israel,-1168,slt1_for_lt_total_net
 2025-04,Israel,-283,slt2_us_lt_total_net
 2025-04,Italy,4158,slt1_for_lt_total_net
 2025-04,Italy,-2187,slt2_us_lt_total_net
@@ -5536,9 +5536,9 @@ month,country,net_flow_musd,table
 2025-04,Malaysia,1284,slt2_us_lt_total_net
 2025-04,Mauritius,58,slt1_for_lt_total_net
 2025-04,Mauritius,-92,slt2_us_lt_total_net
-2025-04,Memo: Euro Area,-11083,slt1_for_lt_total_net
+2025-04,Memo: Euro Area,-10391,slt1_for_lt_total_net
 2025-04,Memo: Euro Area,-10507,slt2_us_lt_total_net
-2025-04,Memo: European Union,-12685,slt1_for_lt_total_net
+2025-04,Memo: European Union,-11993,slt1_for_lt_total_net
 2025-04,Memo: European Union,-15857,slt2_us_lt_total_net
 2025-04,Mexico,-4466,slt1_for_lt_total_net
 2025-04,Mexico,-302,slt2_us_lt_total_net
@@ -5552,16 +5552,16 @@ month,country,net_flow_musd,table
 2025-04,New Zealand,-11,slt2_us_lt_total_net
 2025-04,Norway,-4873,slt1_for_lt_total_net
 2025-04,Norway,-731,slt2_us_lt_total_net
-2025-04,Of Which: Asset-Backed Securities,-10892,slt1_for_lt_total_net
+2025-04,Of Which: Asset-Backed Securities,-10693,slt1_for_lt_total_net
 2025-04,Of Which: Asset-Backed Securities,-5677,slt2_us_lt_total_net
-2025-04,Of Which: Depository Institutions,1199,slt1_for_lt_total_net
+2025-04,Of Which: Depository Institutions,2128,slt1_for_lt_total_net
 2025-04,Of Which: Depository Institutions,-9489,slt2_us_lt_total_net
-2025-04,Of Which: Foreign Non-Official,-24861,slt1_for_lt_total_net
-2025-04,Of Which: Foreign Non-Official Asset-Backed Securities,-6056,slt1_for_lt_total_net
-2025-04,Of Which: Foreign Non-Official Depository Institutions,1253,slt1_for_lt_total_net
-2025-04,Of Which: Foreign Non-Official Fund Shares,-6315,slt1_for_lt_total_net
-2025-04,Of Which: Foreign Non-Official Non-Financial Organizations,22288,slt1_for_lt_total_net
-2025-04,Of Which: Foreign Non-Official Other Financial Organizations,7053,slt1_for_lt_total_net
+2025-04,Of Which: Foreign Non-Official,-14680,slt1_for_lt_total_net
+2025-04,Of Which: Foreign Non-Official Asset-Backed Securities,-5857,slt1_for_lt_total_net
+2025-04,Of Which: Foreign Non-Official Depository Institutions,2182,slt1_for_lt_total_net
+2025-04,Of Which: Foreign Non-Official Fund Shares,-5002,slt1_for_lt_total_net
+2025-04,Of Which: Foreign Non-Official Non-Financial Organizations,29692,slt1_for_lt_total_net
+2025-04,Of Which: Foreign Non-Official Other Financial Organizations,8955,slt1_for_lt_total_net
 2025-04,Of Which: Foreign Non-Official State & Local General Government,821,slt1_for_lt_total_net
 2025-04,Of Which: Foreign Official,-42230,slt1_for_lt_total_net
 2025-04,Of Which: Foreign Official Asset-Backed Securities,-4836,slt1_for_lt_total_net
@@ -5570,11 +5570,11 @@ month,country,net_flow_musd,table
 2025-04,Of Which: Foreign Official Non-Financial Organizations,-21741,slt1_for_lt_total_net
 2025-04,Of Which: Foreign Official Other Financial Organizations,-6604,slt1_for_lt_total_net
 2025-04,Of Which: Foreign Official State & Local General Government,-101,slt1_for_lt_total_net
-2025-04,Of Which: Fund Shares,-10751,slt1_for_lt_total_net
+2025-04,Of Which: Fund Shares,-9438,slt1_for_lt_total_net
 2025-04,Of Which: Fund Shares,-319,slt2_us_lt_total_net
-2025-04,Of Which: Non-Financial Organizations,547,slt1_for_lt_total_net
+2025-04,Of Which: Non-Financial Organizations,7951,slt1_for_lt_total_net
 2025-04,Of Which: Non-Financial Organizations,3429,slt2_us_lt_total_net
-2025-04,Of Which: Other Financial Organizations,449,slt1_for_lt_total_net
+2025-04,Of Which: Other Financial Organizations,2351,slt1_for_lt_total_net
 2025-04,Of Which: Other Financial Organizations,-37520,slt2_us_lt_total_net
 2025-04,Of Which: State & Local General Government,720,slt1_for_lt_total_net
 2025-04,Pakistan,1,slt1_for_lt_total_net
@@ -5618,11 +5618,11 @@ month,country,net_flow_musd,table
 2025-04,Total Asia,-2077,slt2_us_lt_total_net
 2025-04,Total Caribbean,-9093,slt1_for_lt_total_net
 2025-04,Total Caribbean,-20173,slt2_us_lt_total_net
-2025-04,Total Europe,58388,slt1_for_lt_total_net
+2025-04,Total Europe,68390,slt1_for_lt_total_net
 2025-04,Total Europe,-14959,slt2_us_lt_total_net
 2025-04,Total IROs,2200,slt1_for_lt_total_net
 2025-04,Total IROs,-509,slt2_us_lt_total_net
-2025-04,Total Latin America,1733,slt1_for_lt_total_net
+2025-04,Total Latin America,1734,slt1_for_lt_total_net
 2025-04,Total Latin America,2987,slt2_us_lt_total_net
 2025-04,Total Other,-1141,slt1_for_lt_total_net
 2025-04,Total Other,581,slt2_us_lt_total_net
@@ -5636,16 +5636,16 @@ month,country,net_flow_musd,table
 2025-04,Ukraine,12,slt2_us_lt_total_net
 2025-04,United Arab Emirates,-5293,slt1_for_lt_total_net
 2025-04,United Arab Emirates,0,slt2_us_lt_total_net
-2025-04,United Kingdom,67613,slt1_for_lt_total_net
+2025-04,United Kingdom,76923,slt1_for_lt_total_net
 2025-04,United Kingdom,4912,slt2_us_lt_total_net
 2025-04,Uruguay,385,slt1_for_lt_total_net
 2025-04,Uruguay,-109,slt2_us_lt_total_net
 2025-04,Venezuela,130,slt1_for_lt_total_net
 2025-04,Venezuela,-86,slt2_us_lt_total_net
-2025-05,All Countries,310648,slt1_for_lt_total_net
+2025-05,All Countries,338752,slt1_for_lt_total_net
 2025-05,All Countries,57281,slt2_us_lt_total_net
 2025-05,Anguilla,-65,slt1_for_lt_total_net
-2025-05,Argentina,738,slt1_for_lt_total_net
+2025-05,Argentina,736,slt1_for_lt_total_net
 2025-05,Argentina,289,slt2_us_lt_total_net
 2025-05,Aruba,46,slt1_for_lt_total_net
 2025-05,Aruba,-1,slt2_us_lt_total_net
@@ -5667,7 +5667,7 @@ month,country,net_flow_musd,table
 2025-05,British Virgin Islands,271,slt2_us_lt_total_net
 2025-05,Bulgaria,42,slt1_for_lt_total_net
 2025-05,Bulgaria,512,slt2_us_lt_total_net
-2025-05,Canada,66658,slt1_for_lt_total_net
+2025-05,Canada,77813,slt1_for_lt_total_net
 2025-05,Canada,2906,slt2_us_lt_total_net
 2025-05,Cayman Islands,52889,slt1_for_lt_total_net
 2025-05,Cayman Islands,15421,slt2_us_lt_total_net
@@ -5695,11 +5695,11 @@ month,country,net_flow_musd,table
 2025-05,Egypt,64,slt2_us_lt_total_net
 2025-05,Finland,916,slt1_for_lt_total_net
 2025-05,Finland,566,slt2_us_lt_total_net
-2025-05,France,8289,slt1_for_lt_total_net
+2025-05,France,7660,slt1_for_lt_total_net
 2025-05,France,5079,slt2_us_lt_total_net
-2025-05,Germany,-4091,slt1_for_lt_total_net
+2025-05,Germany,-4674,slt1_for_lt_total_net
 2025-05,Germany,3958,slt2_us_lt_total_net
-2025-05,Grand Total,316562,slt1_for_lt_total_net
+2025-05,Grand Total,344666,slt1_for_lt_total_net
 2025-05,Grand Total,59336,slt2_us_lt_total_net
 2025-05,Greece,127,slt1_for_lt_total_net
 2025-05,Greece,-37,slt2_us_lt_total_net
@@ -5745,9 +5745,9 @@ month,country,net_flow_musd,table
 2025-05,Malaysia,22,slt2_us_lt_total_net
 2025-05,Mauritius,159,slt1_for_lt_total_net
 2025-05,Mauritius,-96,slt2_us_lt_total_net
-2025-05,Memo: Euro Area,56386,slt1_for_lt_total_net
+2025-05,Memo: Euro Area,55174,slt1_for_lt_total_net
 2025-05,Memo: Euro Area,15712,slt2_us_lt_total_net
-2025-05,Memo: European Union,61552,slt1_for_lt_total_net
+2025-05,Memo: European Union,60340,slt1_for_lt_total_net
 2025-05,Memo: European Union,14553,slt2_us_lt_total_net
 2025-05,Mexico,4427,slt1_for_lt_total_net
 2025-05,Mexico,-13,slt2_us_lt_total_net
@@ -5761,16 +5761,16 @@ month,country,net_flow_musd,table
 2025-05,New Zealand,-212,slt2_us_lt_total_net
 2025-05,Norway,3242,slt1_for_lt_total_net
 2025-05,Norway,695,slt2_us_lt_total_net
-2025-05,Of Which: Asset-Backed Securities,27020,slt1_for_lt_total_net
+2025-05,Of Which: Asset-Backed Securities,26944,slt1_for_lt_total_net
 2025-05,Of Which: Asset-Backed Securities,1429,slt2_us_lt_total_net
-2025-05,Of Which: Depository Institutions,6580,slt1_for_lt_total_net
+2025-05,Of Which: Depository Institutions,7492,slt1_for_lt_total_net
 2025-05,Of Which: Depository Institutions,445,slt2_us_lt_total_net
-2025-05,Of Which: Foreign Non-Official,286959,slt1_for_lt_total_net
-2025-05,Of Which: Foreign Non-Official Asset-Backed Securities,31845,slt1_for_lt_total_net
-2025-05,Of Which: Foreign Non-Official Depository Institutions,6378,slt1_for_lt_total_net
-2025-05,Of Which: Foreign Non-Official Fund Shares,16669,slt1_for_lt_total_net
-2025-05,Of Which: Foreign Non-Official Non-Financial Organizations,95641,slt1_for_lt_total_net
-2025-05,Of Which: Foreign Non-Official Other Financial Organizations,36570,slt1_for_lt_total_net
+2025-05,Of Which: Foreign Non-Official,315063,slt1_for_lt_total_net
+2025-05,Of Which: Foreign Non-Official Asset-Backed Securities,31769,slt1_for_lt_total_net
+2025-05,Of Which: Foreign Non-Official Depository Institutions,7290,slt1_for_lt_total_net
+2025-05,Of Which: Foreign Non-Official Fund Shares,19640,slt1_for_lt_total_net
+2025-05,Of Which: Foreign Non-Official Non-Financial Organizations,117965,slt1_for_lt_total_net
+2025-05,Of Which: Foreign Non-Official Other Financial Organizations,41457,slt1_for_lt_total_net
 2025-05,Of Which: Foreign Non-Official State & Local General Government,353,slt1_for_lt_total_net
 2025-05,Of Which: Foreign Official,29603,slt1_for_lt_total_net
 2025-05,Of Which: Foreign Official Asset-Backed Securities,-4825,slt1_for_lt_total_net
@@ -5779,11 +5779,11 @@ month,country,net_flow_musd,table
 2025-05,Of Which: Foreign Official Non-Financial Organizations,16474,slt1_for_lt_total_net
 2025-05,Of Which: Foreign Official Other Financial Organizations,-22,slt1_for_lt_total_net
 2025-05,Of Which: Foreign Official State & Local General Government,48,slt1_for_lt_total_net
-2025-05,Of Which: Fund Shares,15371,slt1_for_lt_total_net
+2025-05,Of Which: Fund Shares,18342,slt1_for_lt_total_net
 2025-05,Of Which: Fund Shares,6648,slt2_us_lt_total_net
-2025-05,Of Which: Non-Financial Organizations,112115,slt1_for_lt_total_net
+2025-05,Of Which: Non-Financial Organizations,134439,slt1_for_lt_total_net
 2025-05,Of Which: Non-Financial Organizations,20449,slt2_us_lt_total_net
-2025-05,Of Which: Other Financial Organizations,36548,slt1_for_lt_total_net
+2025-05,Of Which: Other Financial Organizations,41435,slt1_for_lt_total_net
 2025-05,Of Which: Other Financial Organizations,38595,slt2_us_lt_total_net
 2025-05,Of Which: State & Local General Government,401,slt1_for_lt_total_net
 2025-05,Pakistan,-1,slt1_for_lt_total_net
@@ -5827,11 +5827,11 @@ month,country,net_flow_musd,table
 2025-05,Total Asia,23113,slt2_us_lt_total_net
 2025-05,Total Caribbean,62631,slt1_for_lt_total_net
 2025-05,Total Caribbean,13191,slt2_us_lt_total_net
-2025-05,Total Europe,122197,slt1_for_lt_total_net
+2025-05,Total Europe,139148,slt1_for_lt_total_net
 2025-05,Total Europe,14361,slt2_us_lt_total_net
 2025-05,Total IROs,5914,slt1_for_lt_total_net
 2025-05,Total IROs,2055,slt2_us_lt_total_net
-2025-05,Total Latin America,10997,slt1_for_lt_total_net
+2025-05,Total Latin America,10995,slt1_for_lt_total_net
 2025-05,Total Latin America,1376,slt2_us_lt_total_net
 2025-05,Total Other,-1118,slt1_for_lt_total_net
 2025-05,Total Other,3020,slt2_us_lt_total_net
@@ -5845,13 +5845,13 @@ month,country,net_flow_musd,table
 2025-05,Ukraine,-40,slt2_us_lt_total_net
 2025-05,United Arab Emirates,833,slt1_for_lt_total_net
 2025-05,United Arab Emirates,649,slt2_us_lt_total_net
-2025-05,United Kingdom,47235,slt1_for_lt_total_net
+2025-05,United Kingdom,65398,slt1_for_lt_total_net
 2025-05,United Kingdom,279,slt2_us_lt_total_net
 2025-05,Uruguay,740,slt1_for_lt_total_net
 2025-05,Uruguay,66,slt2_us_lt_total_net
 2025-05,Venezuela,-11,slt1_for_lt_total_net
 2025-05,Venezuela,30,slt2_us_lt_total_net
-2025-06,All Countries,194747,slt1_for_lt_total_net
+2025-06,All Countries,210680,slt1_for_lt_total_net
 2025-06,All Countries,39654,slt2_us_lt_total_net
 2025-06,Anguilla,234,slt1_for_lt_total_net
 2025-06,Argentina,300,slt1_for_lt_total_net
@@ -5876,7 +5876,7 @@ month,country,net_flow_musd,table
 2025-06,British Virgin Islands,373,slt2_us_lt_total_net
 2025-06,Bulgaria,-257,slt1_for_lt_total_net
 2025-06,Bulgaria,-11,slt2_us_lt_total_net
-2025-06,Canada,-4963,slt1_for_lt_total_net
+2025-06,Canada,-6652,slt1_for_lt_total_net
 2025-06,Canada,9039,slt2_us_lt_total_net
 2025-06,Cayman Islands,52949,slt1_for_lt_total_net
 2025-06,Cayman Islands,4902,slt2_us_lt_total_net
@@ -5904,11 +5904,11 @@ month,country,net_flow_musd,table
 2025-06,Egypt,-196,slt2_us_lt_total_net
 2025-06,Finland,799,slt1_for_lt_total_net
 2025-06,Finland,-467,slt2_us_lt_total_net
-2025-06,France,16107,slt1_for_lt_total_net
+2025-06,France,15877,slt1_for_lt_total_net
 2025-06,France,3024,slt2_us_lt_total_net
-2025-06,Germany,724,slt1_for_lt_total_net
+2025-06,Germany,637,slt1_for_lt_total_net
 2025-06,Germany,-2503,slt2_us_lt_total_net
-2025-06,Grand Total,199234,slt1_for_lt_total_net
+2025-06,Grand Total,215167,slt1_for_lt_total_net
 2025-06,Grand Total,40798,slt2_us_lt_total_net
 2025-06,Greece,-189,slt1_for_lt_total_net
 2025-06,Greece,191,slt2_us_lt_total_net
@@ -5954,9 +5954,9 @@ month,country,net_flow_musd,table
 2025-06,Malaysia,-175,slt2_us_lt_total_net
 2025-06,Mauritius,101,slt1_for_lt_total_net
 2025-06,Mauritius,850,slt2_us_lt_total_net
-2025-06,Memo: Euro Area,24592,slt1_for_lt_total_net
+2025-06,Memo: Euro Area,24275,slt1_for_lt_total_net
 2025-06,Memo: Euro Area,11477,slt2_us_lt_total_net
-2025-06,Memo: European Union,39819,slt1_for_lt_total_net
+2025-06,Memo: European Union,39502,slt1_for_lt_total_net
 2025-06,Memo: European Union,10572,slt2_us_lt_total_net
 2025-06,Mexico,153,slt1_for_lt_total_net
 2025-06,Mexico,1536,slt2_us_lt_total_net
@@ -5970,16 +5970,16 @@ month,country,net_flow_musd,table
 2025-06,New Zealand,447,slt2_us_lt_total_net
 2025-06,Norway,29431,slt1_for_lt_total_net
 2025-06,Norway,376,slt2_us_lt_total_net
-2025-06,Of Which: Asset-Backed Securities,-1843,slt1_for_lt_total_net
+2025-06,Of Which: Asset-Backed Securities,-1871,slt1_for_lt_total_net
 2025-06,Of Which: Asset-Backed Securities,2901,slt2_us_lt_total_net
-2025-06,Of Which: Depository Institutions,325,slt1_for_lt_total_net
+2025-06,Of Which: Depository Institutions,1284,slt1_for_lt_total_net
 2025-06,Of Which: Depository Institutions,-10097,slt2_us_lt_total_net
-2025-06,Of Which: Foreign Non-Official,162497,slt1_for_lt_total_net
-2025-06,Of Which: Foreign Non-Official Asset-Backed Securities,886,slt1_for_lt_total_net
-2025-06,Of Which: Foreign Non-Official Depository Institutions,295,slt1_for_lt_total_net
-2025-06,Of Which: Foreign Non-Official Fund Shares,44152,slt1_for_lt_total_net
-2025-06,Of Which: Foreign Non-Official Non-Financial Organizations,66900,slt1_for_lt_total_net
-2025-06,Of Which: Foreign Non-Official Other Financial Organizations,82817,slt1_for_lt_total_net
+2025-06,Of Which: Foreign Non-Official,178430,slt1_for_lt_total_net
+2025-06,Of Which: Foreign Non-Official Asset-Backed Securities,858,slt1_for_lt_total_net
+2025-06,Of Which: Foreign Non-Official Depository Institutions,1254,slt1_for_lt_total_net
+2025-06,Of Which: Foreign Non-Official Fund Shares,45723,slt1_for_lt_total_net
+2025-06,Of Which: Foreign Non-Official Non-Financial Organizations,78545,slt1_for_lt_total_net
+2025-06,Of Which: Foreign Non-Official Other Financial Organizations,86198,slt1_for_lt_total_net
 2025-06,Of Which: Foreign Non-Official State & Local General Government,842,slt1_for_lt_total_net
 2025-06,Of Which: Foreign Official,36737,slt1_for_lt_total_net
 2025-06,Of Which: Foreign Official Asset-Backed Securities,-2729,slt1_for_lt_total_net
@@ -5988,11 +5988,11 @@ month,country,net_flow_musd,table
 2025-06,Of Which: Foreign Official Non-Financial Organizations,34227,slt1_for_lt_total_net
 2025-06,Of Which: Foreign Official Other Financial Organizations,15269,slt1_for_lt_total_net
 2025-06,Of Which: Foreign Official State & Local General Government,336,slt1_for_lt_total_net
-2025-06,Of Which: Fund Shares,46329,slt1_for_lt_total_net
+2025-06,Of Which: Fund Shares,47900,slt1_for_lt_total_net
 2025-06,Of Which: Fund Shares,-4440,slt2_us_lt_total_net
-2025-06,Of Which: Non-Financial Organizations,101127,slt1_for_lt_total_net
+2025-06,Of Which: Non-Financial Organizations,112772,slt1_for_lt_total_net
 2025-06,Of Which: Non-Financial Organizations,5507,slt2_us_lt_total_net
-2025-06,Of Which: Other Financial Organizations,98086,slt1_for_lt_total_net
+2025-06,Of Which: Other Financial Organizations,101467,slt1_for_lt_total_net
 2025-06,Of Which: Other Financial Organizations,44876,slt2_us_lt_total_net
 2025-06,Of Which: State & Local General Government,1178,slt1_for_lt_total_net
 2025-06,Pakistan,-1,slt1_for_lt_total_net
@@ -6036,7 +6036,7 @@ month,country,net_flow_musd,table
 2025-06,Total Asia,8524,slt2_us_lt_total_net
 2025-06,Total Caribbean,65629,slt1_for_lt_total_net
 2025-06,Total Caribbean,4549,slt2_us_lt_total_net
-2025-06,Total Europe,106086,slt1_for_lt_total_net
+2025-06,Total Europe,123708,slt1_for_lt_total_net
 2025-06,Total Europe,2238,slt2_us_lt_total_net
 2025-06,Total IROs,4487,slt1_for_lt_total_net
 2025-06,Total IROs,1144,slt2_us_lt_total_net
@@ -6054,16 +6054,16 @@ month,country,net_flow_musd,table
 2025-06,Ukraine,6,slt2_us_lt_total_net
 2025-06,United Arab Emirates,-1270,slt1_for_lt_total_net
 2025-06,United Arab Emirates,1094,slt2_us_lt_total_net
-2025-06,United Kingdom,20014,slt1_for_lt_total_net
+2025-06,United Kingdom,37953,slt1_for_lt_total_net
 2025-06,United Kingdom,-4241,slt2_us_lt_total_net
 2025-06,Uruguay,-248,slt1_for_lt_total_net
 2025-06,Uruguay,112,slt2_us_lt_total_net
 2025-06,Venezuela,-12,slt1_for_lt_total_net
 2025-06,Venezuela,19,slt2_us_lt_total_net
-2025-07,All Countries,64018,slt1_for_lt_total_net
+2025-07,All Countries,71700,slt1_for_lt_total_net
 2025-07,All Countries,29439,slt2_us_lt_total_net
 2025-07,Anguilla,-108,slt1_for_lt_total_net
-2025-07,Argentina,517,slt1_for_lt_total_net
+2025-07,Argentina,514,slt1_for_lt_total_net
 2025-07,Argentina,-373,slt2_us_lt_total_net
 2025-07,Aruba,41,slt1_for_lt_total_net
 2025-07,Aruba,7,slt2_us_lt_total_net
@@ -6085,7 +6085,7 @@ month,country,net_flow_musd,table
 2025-07,British Virgin Islands,-275,slt2_us_lt_total_net
 2025-07,Bulgaria,23,slt1_for_lt_total_net
 2025-07,Bulgaria,274,slt2_us_lt_total_net
-2025-07,Canada,-53774,slt1_for_lt_total_net
+2025-07,Canada,-58497,slt1_for_lt_total_net
 2025-07,Canada,-823,slt2_us_lt_total_net
 2025-07,Cayman Islands,-18664,slt1_for_lt_total_net
 2025-07,Cayman Islands,-5803,slt2_us_lt_total_net
@@ -6113,11 +6113,11 @@ month,country,net_flow_musd,table
 2025-07,Egypt,-73,slt2_us_lt_total_net
 2025-07,Finland,480,slt1_for_lt_total_net
 2025-07,Finland,515,slt2_us_lt_total_net
-2025-07,France,19241,slt1_for_lt_total_net
+2025-07,France,19984,slt1_for_lt_total_net
 2025-07,France,4574,slt2_us_lt_total_net
-2025-07,Germany,4415,slt1_for_lt_total_net
+2025-07,Germany,4333,slt1_for_lt_total_net
 2025-07,Germany,-1200,slt2_us_lt_total_net
-2025-07,Grand Total,65510,slt1_for_lt_total_net
+2025-07,Grand Total,73192,slt1_for_lt_total_net
 2025-07,Grand Total,28820,slt2_us_lt_total_net
 2025-07,Greece,256,slt1_for_lt_total_net
 2025-07,Greece,-109,slt2_us_lt_total_net
@@ -6163,9 +6163,9 @@ month,country,net_flow_musd,table
 2025-07,Malaysia,-209,slt2_us_lt_total_net
 2025-07,Mauritius,358,slt1_for_lt_total_net
 2025-07,Mauritius,-269,slt2_us_lt_total_net
-2025-07,Memo: Euro Area,67147,slt1_for_lt_total_net
+2025-07,Memo: Euro Area,67808,slt1_for_lt_total_net
 2025-07,Memo: Euro Area,6191,slt2_us_lt_total_net
-2025-07,Memo: European Union,72913,slt1_for_lt_total_net
+2025-07,Memo: European Union,73574,slt1_for_lt_total_net
 2025-07,Memo: European Union,7200,slt2_us_lt_total_net
 2025-07,Mexico,1553,slt1_for_lt_total_net
 2025-07,Mexico,-799,slt2_us_lt_total_net
@@ -6179,16 +6179,16 @@ month,country,net_flow_musd,table
 2025-07,New Zealand,221,slt2_us_lt_total_net
 2025-07,Norway,16261,slt1_for_lt_total_net
 2025-07,Norway,-174,slt2_us_lt_total_net
-2025-07,Of Which: Asset-Backed Securities,16995,slt1_for_lt_total_net
+2025-07,Of Which: Asset-Backed Securities,17679,slt1_for_lt_total_net
 2025-07,Of Which: Asset-Backed Securities,-3830,slt2_us_lt_total_net
-2025-07,Of Which: Depository Institutions,706,slt1_for_lt_total_net
+2025-07,Of Which: Depository Institutions,1127,slt1_for_lt_total_net
 2025-07,Of Which: Depository Institutions,2243,slt2_us_lt_total_net
-2025-07,Of Which: Foreign Non-Official,69621,slt1_for_lt_total_net
-2025-07,Of Which: Foreign Non-Official Asset-Backed Securities,21108,slt1_for_lt_total_net
-2025-07,Of Which: Foreign Non-Official Depository Institutions,763,slt1_for_lt_total_net
-2025-07,Of Which: Foreign Non-Official Fund Shares,25031,slt1_for_lt_total_net
-2025-07,Of Which: Foreign Non-Official Non-Financial Organizations,-16385,slt1_for_lt_total_net
-2025-07,Of Which: Foreign Non-Official Other Financial Organizations,30397,slt1_for_lt_total_net
+2025-07,Of Which: Foreign Non-Official,77303,slt1_for_lt_total_net
+2025-07,Of Which: Foreign Non-Official Asset-Backed Securities,21792,slt1_for_lt_total_net
+2025-07,Of Which: Foreign Non-Official Depository Institutions,1184,slt1_for_lt_total_net
+2025-07,Of Which: Foreign Non-Official Fund Shares,26457,slt1_for_lt_total_net
+2025-07,Of Which: Foreign Non-Official Non-Financial Organizations,-10451,slt1_for_lt_total_net
+2025-07,Of Which: Foreign Non-Official Other Financial Organizations,31685,slt1_for_lt_total_net
 2025-07,Of Which: Foreign Non-Official State & Local General Government,-480,slt1_for_lt_total_net
 2025-07,Of Which: Foreign Official,-4111,slt1_for_lt_total_net
 2025-07,Of Which: Foreign Official Asset-Backed Securities,-4113,slt1_for_lt_total_net
@@ -6197,11 +6197,11 @@ month,country,net_flow_musd,table
 2025-07,Of Which: Foreign Official Non-Financial Organizations,-3811,slt1_for_lt_total_net
 2025-07,Of Which: Foreign Official Other Financial Organizations,-1840,slt1_for_lt_total_net
 2025-07,Of Which: Foreign Official State & Local General Government,77,slt1_for_lt_total_net
-2025-07,Of Which: Fund Shares,24210,slt1_for_lt_total_net
+2025-07,Of Which: Fund Shares,25636,slt1_for_lt_total_net
 2025-07,Of Which: Fund Shares,-2614,slt2_us_lt_total_net
-2025-07,Of Which: Non-Financial Organizations,-20196,slt1_for_lt_total_net
+2025-07,Of Which: Non-Financial Organizations,-14262,slt1_for_lt_total_net
 2025-07,Of Which: Non-Financial Organizations,18209,slt2_us_lt_total_net
-2025-07,Of Which: Other Financial Organizations,28557,slt1_for_lt_total_net
+2025-07,Of Which: Other Financial Organizations,29845,slt1_for_lt_total_net
 2025-07,Of Which: Other Financial Organizations,7842,slt2_us_lt_total_net
 2025-07,Of Which: State & Local General Government,-403,slt1_for_lt_total_net
 2025-07,Pakistan,-1,slt1_for_lt_total_net
@@ -6245,11 +6245,11 @@ month,country,net_flow_musd,table
 2025-07,Total Asia,30054,slt2_us_lt_total_net
 2025-07,Total Caribbean,-20432,slt1_for_lt_total_net
 2025-07,Total Caribbean,-5493,slt2_us_lt_total_net
-2025-07,Total Europe,138964,slt1_for_lt_total_net
+2025-07,Total Europe,151372,slt1_for_lt_total_net
 2025-07,Total Europe,6590,slt2_us_lt_total_net
 2025-07,Total IROs,1492,slt1_for_lt_total_net
 2025-07,Total IROs,-619,slt2_us_lt_total_net
-2025-07,Total Latin America,-10030,slt1_for_lt_total_net
+2025-07,Total Latin America,-10033,slt1_for_lt_total_net
 2025-07,Total Latin America,-1261,slt2_us_lt_total_net
 2025-07,Total Other,9274,slt1_for_lt_total_net
 2025-07,Total Other,1479,slt2_us_lt_total_net
@@ -6263,16 +6263,16 @@ month,country,net_flow_musd,table
 2025-07,Ukraine,21,slt2_us_lt_total_net
 2025-07,United Arab Emirates,-442,slt1_for_lt_total_net
 2025-07,United Arab Emirates,369,slt2_us_lt_total_net
-2025-07,United Kingdom,37626,slt1_for_lt_total_net
+2025-07,United Kingdom,49373,slt1_for_lt_total_net
 2025-07,United Kingdom,442,slt2_us_lt_total_net
 2025-07,Uruguay,-243,slt1_for_lt_total_net
 2025-07,Uruguay,-59,slt2_us_lt_total_net
 2025-07,Venezuela,54,slt1_for_lt_total_net
 2025-07,Venezuela,6,slt2_us_lt_total_net
-2025-08,All Countries,177604,slt1_for_lt_total_net
+2025-08,All Countries,191570,slt1_for_lt_total_net
 2025-08,All Countries,44787,slt2_us_lt_total_net
 2025-08,Anguilla,125,slt1_for_lt_total_net
-2025-08,Argentina,693,slt1_for_lt_total_net
+2025-08,Argentina,695,slt1_for_lt_total_net
 2025-08,Argentina,91,slt2_us_lt_total_net
 2025-08,Aruba,166,slt1_for_lt_total_net
 2025-08,Aruba,-4,slt2_us_lt_total_net
@@ -6294,7 +6294,7 @@ month,country,net_flow_musd,table
 2025-08,British Virgin Islands,342,slt2_us_lt_total_net
 2025-08,Bulgaria,-31,slt1_for_lt_total_net
 2025-08,Bulgaria,-4,slt2_us_lt_total_net
-2025-08,Canada,82144,slt1_for_lt_total_net
+2025-08,Canada,83801,slt1_for_lt_total_net
 2025-08,Canada,1285,slt2_us_lt_total_net
 2025-08,Cayman Islands,-9108,slt1_for_lt_total_net
 2025-08,Cayman Islands,12203,slt2_us_lt_total_net
@@ -6322,11 +6322,11 @@ month,country,net_flow_musd,table
 2025-08,Egypt,-53,slt2_us_lt_total_net
 2025-08,Finland,-500,slt1_for_lt_total_net
 2025-08,Finland,240,slt2_us_lt_total_net
-2025-08,France,4154,slt1_for_lt_total_net
+2025-08,France,3523,slt1_for_lt_total_net
 2025-08,France,3876,slt2_us_lt_total_net
-2025-08,Germany,-2451,slt1_for_lt_total_net
+2025-08,Germany,-2246,slt1_for_lt_total_net
 2025-08,Germany,-1914,slt2_us_lt_total_net
-2025-08,Grand Total,180271,slt1_for_lt_total_net
+2025-08,Grand Total,194237,slt1_for_lt_total_net
 2025-08,Grand Total,47909,slt2_us_lt_total_net
 2025-08,Greece,-206,slt1_for_lt_total_net
 2025-08,Greece,-330,slt2_us_lt_total_net
@@ -6372,9 +6372,9 @@ month,country,net_flow_musd,table
 2025-08,Malaysia,-175,slt2_us_lt_total_net
 2025-08,Mauritius,154,slt1_for_lt_total_net
 2025-08,Mauritius,2,slt2_us_lt_total_net
-2025-08,Memo: Euro Area,47109,slt1_for_lt_total_net
+2025-08,Memo: Euro Area,46683,slt1_for_lt_total_net
 2025-08,Memo: Euro Area,14606,slt2_us_lt_total_net
-2025-08,Memo: European Union,44975,slt1_for_lt_total_net
+2025-08,Memo: European Union,44549,slt1_for_lt_total_net
 2025-08,Memo: European Union,12087,slt2_us_lt_total_net
 2025-08,Mexico,-2974,slt1_for_lt_total_net
 2025-08,Mexico,-367,slt2_us_lt_total_net
@@ -6388,16 +6388,16 @@ month,country,net_flow_musd,table
 2025-08,New Zealand,39,slt2_us_lt_total_net
 2025-08,Norway,8935,slt1_for_lt_total_net
 2025-08,Norway,-51,slt2_us_lt_total_net
-2025-08,Of Which: Asset-Backed Securities,20817,slt1_for_lt_total_net
+2025-08,Of Which: Asset-Backed Securities,20946,slt1_for_lt_total_net
 2025-08,Of Which: Asset-Backed Securities,-2298,slt2_us_lt_total_net
-2025-08,Of Which: Depository Institutions,1499,slt1_for_lt_total_net
+2025-08,Of Which: Depository Institutions,1692,slt1_for_lt_total_net
 2025-08,Of Which: Depository Institutions,4288,slt2_us_lt_total_net
-2025-08,Of Which: Foreign Non-Official,196516,slt1_for_lt_total_net
-2025-08,Of Which: Foreign Non-Official Asset-Backed Securities,25775,slt1_for_lt_total_net
-2025-08,Of Which: Foreign Non-Official Depository Institutions,1417,slt1_for_lt_total_net
-2025-08,Of Which: Foreign Non-Official Fund Shares,33696,slt1_for_lt_total_net
-2025-08,Of Which: Foreign Non-Official Non-Financial Organizations,62483,slt1_for_lt_total_net
-2025-08,Of Which: Foreign Non-Official Other Financial Organizations,51921,slt1_for_lt_total_net
+2025-08,Of Which: Foreign Non-Official,210482,slt1_for_lt_total_net
+2025-08,Of Which: Foreign Non-Official Asset-Backed Securities,25904,slt1_for_lt_total_net
+2025-08,Of Which: Foreign Non-Official Depository Institutions,1610,slt1_for_lt_total_net
+2025-08,Of Which: Foreign Non-Official Fund Shares,36487,slt1_for_lt_total_net
+2025-08,Of Which: Foreign Non-Official Non-Financial Organizations,71237,slt1_for_lt_total_net
+2025-08,Of Which: Foreign Non-Official Other Financial Organizations,56888,slt1_for_lt_total_net
 2025-08,Of Which: Foreign Non-Official State & Local General Government,166,slt1_for_lt_total_net
 2025-08,Of Which: Foreign Official,-16245,slt1_for_lt_total_net
 2025-08,Of Which: Foreign Official Asset-Backed Securities,-4958,slt1_for_lt_total_net
@@ -6406,11 +6406,11 @@ month,country,net_flow_musd,table
 2025-08,Of Which: Foreign Official Non-Financial Organizations,-341,slt1_for_lt_total_net
 2025-08,Of Which: Foreign Official Other Financial Organizations,1011,slt1_for_lt_total_net
 2025-08,Of Which: Foreign Official State & Local General Government,27,slt1_for_lt_total_net
-2025-08,Of Which: Fund Shares,32486,slt1_for_lt_total_net
+2025-08,Of Which: Fund Shares,35277,slt1_for_lt_total_net
 2025-08,Of Which: Fund Shares,9389,slt2_us_lt_total_net
-2025-08,Of Which: Non-Financial Organizations,62142,slt1_for_lt_total_net
+2025-08,Of Which: Non-Financial Organizations,70896,slt1_for_lt_total_net
 2025-08,Of Which: Non-Financial Organizations,13571,slt2_us_lt_total_net
-2025-08,Of Which: Other Financial Organizations,52932,slt1_for_lt_total_net
+2025-08,Of Which: Other Financial Organizations,57899,slt1_for_lt_total_net
 2025-08,Of Which: Other Financial Organizations,29935,slt2_us_lt_total_net
 2025-08,Of Which: State & Local General Government,193,slt1_for_lt_total_net
 2025-08,Pakistan,-1,slt1_for_lt_total_net
@@ -6454,11 +6454,11 @@ month,country,net_flow_musd,table
 2025-08,Total Asia,11880,slt2_us_lt_total_net
 2025-08,Total Caribbean,3434,slt1_for_lt_total_net
 2025-08,Total Caribbean,12044,slt2_us_lt_total_net
-2025-08,Total Europe,54849,slt1_for_lt_total_net
+2025-08,Total Europe,67156,slt1_for_lt_total_net
 2025-08,Total Europe,16450,slt2_us_lt_total_net
 2025-08,Total IROs,2667,slt1_for_lt_total_net
 2025-08,Total IROs,3122,slt2_us_lt_total_net
-2025-08,Total Latin America,-11029,slt1_for_lt_total_net
+2025-08,Total Latin America,-11027,slt1_for_lt_total_net
 2025-08,Total Latin America,1884,slt2_us_lt_total_net
 2025-08,Total Other,-2630,slt1_for_lt_total_net
 2025-08,Total Other,1281,slt2_us_lt_total_net
@@ -6472,13 +6472,13 @@ month,country,net_flow_musd,table
 2025-08,Ukraine,123,slt2_us_lt_total_net
 2025-08,United Arab Emirates,11091,slt1_for_lt_total_net
 2025-08,United Arab Emirates,-30,slt2_us_lt_total_net
-2025-08,United Kingdom,-1485,slt1_for_lt_total_net
+2025-08,United Kingdom,11248,slt1_for_lt_total_net
 2025-08,United Kingdom,3419,slt2_us_lt_total_net
 2025-08,Uruguay,-43,slt1_for_lt_total_net
 2025-08,Uruguay,-98,slt2_us_lt_total_net
 2025-08,Venezuela,65,slt1_for_lt_total_net
 2025-08,Venezuela,-14,slt2_us_lt_total_net
-2025-09,All Countries,202885,slt1_for_lt_total_net
+2025-09,All Countries,217270,slt1_for_lt_total_net
 2025-09,All Countries,28736,slt2_us_lt_total_net
 2025-09,Anguilla,-2,slt1_for_lt_total_net
 2025-09,Argentina,474,slt1_for_lt_total_net
@@ -6503,7 +6503,7 @@ month,country,net_flow_musd,table
 2025-09,British Virgin Islands,-433,slt2_us_lt_total_net
 2025-09,Bulgaria,-18,slt1_for_lt_total_net
 2025-09,Bulgaria,-30,slt2_us_lt_total_net
-2025-09,Canada,43327,slt1_for_lt_total_net
+2025-09,Canada,44479,slt1_for_lt_total_net
 2025-09,Canada,2710,slt2_us_lt_total_net
 2025-09,Cayman Islands,53028,slt1_for_lt_total_net
 2025-09,Cayman Islands,6933,slt2_us_lt_total_net
@@ -6531,11 +6531,11 @@ month,country,net_flow_musd,table
 2025-09,Egypt,-4,slt2_us_lt_total_net
 2025-09,Finland,289,slt1_for_lt_total_net
 2025-09,Finland,296,slt2_us_lt_total_net
-2025-09,France,-2251,slt1_for_lt_total_net
+2025-09,France,-1497,slt1_for_lt_total_net
 2025-09,France,-1355,slt2_us_lt_total_net
-2025-09,Germany,6079,slt1_for_lt_total_net
+2025-09,Germany,5713,slt1_for_lt_total_net
 2025-09,Germany,-4369,slt2_us_lt_total_net
-2025-09,Grand Total,204363,slt1_for_lt_total_net
+2025-09,Grand Total,218748,slt1_for_lt_total_net
 2025-09,Grand Total,27651,slt2_us_lt_total_net
 2025-09,Greece,167,slt1_for_lt_total_net
 2025-09,Greece,-291,slt2_us_lt_total_net
@@ -6581,9 +6581,9 @@ month,country,net_flow_musd,table
 2025-09,Malaysia,449,slt2_us_lt_total_net
 2025-09,Mauritius,532,slt1_for_lt_total_net
 2025-09,Mauritius,-82,slt2_us_lt_total_net
-2025-09,Memo: Euro Area,54655,slt1_for_lt_total_net
+2025-09,Memo: Euro Area,55043,slt1_for_lt_total_net
 2025-09,Memo: Euro Area,6458,slt2_us_lt_total_net
-2025-09,Memo: European Union,63137,slt1_for_lt_total_net
+2025-09,Memo: European Union,63525,slt1_for_lt_total_net
 2025-09,Memo: European Union,6760,slt2_us_lt_total_net
 2025-09,Mexico,-2749,slt1_for_lt_total_net
 2025-09,Mexico,4980,slt2_us_lt_total_net
@@ -6597,16 +6597,16 @@ month,country,net_flow_musd,table
 2025-09,New Zealand,-95,slt2_us_lt_total_net
 2025-09,Norway,12960,slt1_for_lt_total_net
 2025-09,Norway,-211,slt2_us_lt_total_net
-2025-09,Of Which: Asset-Backed Securities,15900,slt1_for_lt_total_net
+2025-09,Of Which: Asset-Backed Securities,16268,slt1_for_lt_total_net
 2025-09,Of Which: Asset-Backed Securities,-839,slt2_us_lt_total_net
-2025-09,Of Which: Depository Institutions,2061,slt1_for_lt_total_net
+2025-09,Of Which: Depository Institutions,3043,slt1_for_lt_total_net
 2025-09,Of Which: Depository Institutions,-9663,slt2_us_lt_total_net
-2025-09,Of Which: Foreign Non-Official,208420,slt1_for_lt_total_net
-2025-09,Of Which: Foreign Non-Official Asset-Backed Securities,17915,slt1_for_lt_total_net
-2025-09,Of Which: Foreign Non-Official Depository Institutions,2094,slt1_for_lt_total_net
-2025-09,Of Which: Foreign Non-Official Fund Shares,31607,slt1_for_lt_total_net
-2025-09,Of Which: Foreign Non-Official Non-Financial Organizations,96852,slt1_for_lt_total_net
-2025-09,Of Which: Foreign Non-Official Other Financial Organizations,51564,slt1_for_lt_total_net
+2025-09,Of Which: Foreign Non-Official,222805,slt1_for_lt_total_net
+2025-09,Of Which: Foreign Non-Official Asset-Backed Securities,18283,slt1_for_lt_total_net
+2025-09,Of Which: Foreign Non-Official Depository Institutions,3076,slt1_for_lt_total_net
+2025-09,Of Which: Foreign Non-Official Fund Shares,33973,slt1_for_lt_total_net
+2025-09,Of Which: Foreign Non-Official Non-Financial Organizations,106259,slt1_for_lt_total_net
+2025-09,Of Which: Foreign Non-Official Other Financial Organizations,55572,slt1_for_lt_total_net
 2025-09,Of Which: Foreign Non-Official State & Local General Government,-849,slt1_for_lt_total_net
 2025-09,Of Which: Foreign Official,-4057,slt1_for_lt_total_net
 2025-09,Of Which: Foreign Official Asset-Backed Securities,-2015,slt1_for_lt_total_net
@@ -6615,11 +6615,11 @@ month,country,net_flow_musd,table
 2025-09,Of Which: Foreign Official Non-Financial Organizations,15234,slt1_for_lt_total_net
 2025-09,Of Which: Foreign Official Other Financial Organizations,3504,slt1_for_lt_total_net
 2025-09,Of Which: Foreign Official State & Local General Government,-103,slt1_for_lt_total_net
-2025-09,Of Which: Fund Shares,32134,slt1_for_lt_total_net
+2025-09,Of Which: Fund Shares,34500,slt1_for_lt_total_net
 2025-09,Of Which: Fund Shares,6187,slt2_us_lt_total_net
-2025-09,Of Which: Non-Financial Organizations,112086,slt1_for_lt_total_net
+2025-09,Of Which: Non-Financial Organizations,121493,slt1_for_lt_total_net
 2025-09,Of Which: Non-Financial Organizations,6661,slt2_us_lt_total_net
-2025-09,Of Which: Other Financial Organizations,55068,slt1_for_lt_total_net
+2025-09,Of Which: Other Financial Organizations,59076,slt1_for_lt_total_net
 2025-09,Of Which: Other Financial Organizations,29873,slt2_us_lt_total_net
 2025-09,Of Which: State & Local General Government,-952,slt1_for_lt_total_net
 2025-09,Pakistan,0,slt1_for_lt_total_net
@@ -6642,7 +6642,7 @@ month,country,net_flow_musd,table
 2025-09,Saudi Arabia,503,slt1_for_lt_total_net
 2025-09,Serbia,20,slt1_for_lt_total_net
 2025-09,Serbia,-92,slt2_us_lt_total_net
-2025-09,Singapore,5824,slt1_for_lt_total_net
+2025-09,Singapore,5823,slt1_for_lt_total_net
 2025-09,Singapore,-899,slt2_us_lt_total_net
 2025-09,South Africa,-806,slt1_for_lt_total_net
 2025-09,South Africa,1293,slt2_us_lt_total_net
@@ -6659,11 +6659,11 @@ month,country,net_flow_musd,table
 2025-09,Thailand,155,slt2_us_lt_total_net
 2025-09,Total Africa,-282,slt1_for_lt_total_net
 2025-09,Total Africa,-234,slt2_us_lt_total_net
-2025-09,Total Asia,20087,slt1_for_lt_total_net
+2025-09,Total Asia,20086,slt1_for_lt_total_net
 2025-09,Total Asia,1474,slt2_us_lt_total_net
 2025-09,Total Caribbean,65389,slt1_for_lt_total_net
 2025-09,Total Caribbean,5245,slt2_us_lt_total_net
-2025-09,Total Europe,71586,slt1_for_lt_total_net
+2025-09,Total Europe,84820,slt1_for_lt_total_net
 2025-09,Total Europe,9974,slt2_us_lt_total_net
 2025-09,Total IROs,1478,slt1_for_lt_total_net
 2025-09,Total IROs,-1085,slt2_us_lt_total_net
@@ -6681,16 +6681,16 @@ month,country,net_flow_musd,table
 2025-09,Ukraine,-21,slt2_us_lt_total_net
 2025-09,United Arab Emirates,-2771,slt1_for_lt_total_net
 2025-09,United Arab Emirates,350,slt2_us_lt_total_net
-2025-09,United Kingdom,-9900,slt1_for_lt_total_net
+2025-09,United Kingdom,2946,slt1_for_lt_total_net
 2025-09,United Kingdom,4015,slt2_us_lt_total_net
 2025-09,Uruguay,-424,slt1_for_lt_total_net
 2025-09,Uruguay,-61,slt2_us_lt_total_net
 2025-09,Venezuela,54,slt1_for_lt_total_net
 2025-09,Venezuela,25,slt2_us_lt_total_net
-2025-10,All Countries,51628,slt1_for_lt_total_net
+2025-10,All Countries,68167,slt1_for_lt_total_net
 2025-10,All Countries,18704,slt2_us_lt_total_net
 2025-10,Anguilla,26,slt1_for_lt_total_net
-2025-10,Argentina,1157,slt1_for_lt_total_net
+2025-10,Argentina,1156,slt1_for_lt_total_net
 2025-10,Argentina,440,slt2_us_lt_total_net
 2025-10,Aruba,30,slt1_for_lt_total_net
 2025-10,Aruba,-10,slt2_us_lt_total_net
@@ -6712,7 +6712,7 @@ month,country,net_flow_musd,table
 2025-10,British Virgin Islands,-456,slt2_us_lt_total_net
 2025-10,Bulgaria,-57,slt1_for_lt_total_net
 2025-10,Bulgaria,3,slt2_us_lt_total_net
-2025-10,Canada,-83452,slt1_for_lt_total_net
+2025-10,Canada,-82831,slt1_for_lt_total_net
 2025-10,Canada,11504,slt2_us_lt_total_net
 2025-10,Cayman Islands,4419,slt1_for_lt_total_net
 2025-10,Cayman Islands,-2101,slt2_us_lt_total_net
@@ -6740,11 +6740,11 @@ month,country,net_flow_musd,table
 2025-10,Egypt,93,slt2_us_lt_total_net
 2025-10,Finland,53,slt1_for_lt_total_net
 2025-10,Finland,275,slt2_us_lt_total_net
-2025-10,France,53284,slt1_for_lt_total_net
+2025-10,France,53315,slt1_for_lt_total_net
 2025-10,France,14146,slt2_us_lt_total_net
-2025-10,Germany,-3262,slt1_for_lt_total_net
+2025-10,Germany,-3516,slt1_for_lt_total_net
 2025-10,Germany,-2634,slt2_us_lt_total_net
-2025-10,Grand Total,52808,slt1_for_lt_total_net
+2025-10,Grand Total,69347,slt1_for_lt_total_net
 2025-10,Grand Total,22230,slt2_us_lt_total_net
 2025-10,Greece,90,slt1_for_lt_total_net
 2025-10,Greece,-268,slt2_us_lt_total_net
@@ -6790,9 +6790,9 @@ month,country,net_flow_musd,table
 2025-10,Malaysia,-271,slt2_us_lt_total_net
 2025-10,Mauritius,37,slt1_for_lt_total_net
 2025-10,Mauritius,-492,slt2_us_lt_total_net
-2025-10,Memo: Euro Area,71886,slt1_for_lt_total_net
+2025-10,Memo: Euro Area,71663,slt1_for_lt_total_net
 2025-10,Memo: Euro Area,-227,slt2_us_lt_total_net
-2025-10,Memo: European Union,69926,slt1_for_lt_total_net
+2025-10,Memo: European Union,69703,slt1_for_lt_total_net
 2025-10,Memo: European Union,2014,slt2_us_lt_total_net
 2025-10,Mexico,2093,slt1_for_lt_total_net
 2025-10,Mexico,-3845,slt2_us_lt_total_net
@@ -6806,16 +6806,16 @@ month,country,net_flow_musd,table
 2025-10,New Zealand,190,slt2_us_lt_total_net
 2025-10,Norway,-20347,slt1_for_lt_total_net
 2025-10,Norway,124,slt2_us_lt_total_net
-2025-10,Of Which: Asset-Backed Securities,28555,slt1_for_lt_total_net
+2025-10,Of Which: Asset-Backed Securities,28687,slt1_for_lt_total_net
 2025-10,Of Which: Asset-Backed Securities,-2123,slt2_us_lt_total_net
-2025-10,Of Which: Depository Institutions,1699,slt1_for_lt_total_net
+2025-10,Of Which: Depository Institutions,2585,slt1_for_lt_total_net
 2025-10,Of Which: Depository Institutions,6043,slt2_us_lt_total_net
-2025-10,Of Which: Foreign Non-Official,64121,slt1_for_lt_total_net
-2025-10,Of Which: Foreign Non-Official Asset-Backed Securities,22442,slt1_for_lt_total_net
-2025-10,Of Which: Foreign Non-Official Depository Institutions,1304,slt1_for_lt_total_net
-2025-10,Of Which: Foreign Non-Official Fund Shares,30957,slt1_for_lt_total_net
-2025-10,Of Which: Foreign Non-Official Non-Financial Organizations,8763,slt1_for_lt_total_net
-2025-10,Of Which: Foreign Non-Official Other Financial Organizations,66836,slt1_for_lt_total_net
+2025-10,Of Which: Foreign Non-Official,80660,slt1_for_lt_total_net
+2025-10,Of Which: Foreign Non-Official Asset-Backed Securities,22574,slt1_for_lt_total_net
+2025-10,Of Which: Foreign Non-Official Depository Institutions,2190,slt1_for_lt_total_net
+2025-10,Of Which: Foreign Non-Official Fund Shares,36186,slt1_for_lt_total_net
+2025-10,Of Which: Foreign Non-Official Non-Financial Organizations,18615,slt1_for_lt_total_net
+2025-10,Of Which: Foreign Non-Official Other Financial Organizations,72617,slt1_for_lt_total_net
 2025-10,Of Which: Foreign Non-Official State & Local General Government,-778,slt1_for_lt_total_net
 2025-10,Of Which: Foreign Official,-11313,slt1_for_lt_total_net
 2025-10,Of Which: Foreign Official Asset-Backed Securities,6113,slt1_for_lt_total_net
@@ -6824,11 +6824,11 @@ month,country,net_flow_musd,table
 2025-10,Of Which: Foreign Official Non-Financial Organizations,6593,slt1_for_lt_total_net
 2025-10,Of Which: Foreign Official Other Financial Organizations,2666,slt1_for_lt_total_net
 2025-10,Of Which: Foreign Official State & Local General Government,11,slt1_for_lt_total_net
-2025-10,Of Which: Fund Shares,31883,slt1_for_lt_total_net
+2025-10,Of Which: Fund Shares,37112,slt1_for_lt_total_net
 2025-10,Of Which: Fund Shares,-3430,slt2_us_lt_total_net
-2025-10,Of Which: Non-Financial Organizations,15356,slt1_for_lt_total_net
+2025-10,Of Which: Non-Financial Organizations,25208,slt1_for_lt_total_net
 2025-10,Of Which: Non-Financial Organizations,10187,slt2_us_lt_total_net
-2025-10,Of Which: Other Financial Organizations,69502,slt1_for_lt_total_net
+2025-10,Of Which: Other Financial Organizations,75283,slt1_for_lt_total_net
 2025-10,Of Which: Other Financial Organizations,6079,slt2_us_lt_total_net
 2025-10,Of Which: State & Local General Government,-767,slt1_for_lt_total_net
 2025-10,Pakistan,-2,slt1_for_lt_total_net
@@ -6872,11 +6872,11 @@ month,country,net_flow_musd,table
 2025-10,Total Asia,14539,slt2_us_lt_total_net
 2025-10,Total Caribbean,14530,slt1_for_lt_total_net
 2025-10,Total Caribbean,-3168,slt2_us_lt_total_net
-2025-10,Total Europe,78209,slt1_for_lt_total_net
+2025-10,Total Europe,94128,slt1_for_lt_total_net
 2025-10,Total Europe,-3452,slt2_us_lt_total_net
 2025-10,Total IROs,1180,slt1_for_lt_total_net
 2025-10,Total IROs,3526,slt2_us_lt_total_net
-2025-10,Total Latin America,1486,slt1_for_lt_total_net
+2025-10,Total Latin America,1485,slt1_for_lt_total_net
 2025-10,Total Latin America,-2154,slt2_us_lt_total_net
 2025-10,Total Other,7463,slt1_for_lt_total_net
 2025-10,Total Other,-481,slt2_us_lt_total_net
@@ -6890,16 +6890,16 @@ month,country,net_flow_musd,table
 2025-10,Ukraine,20,slt2_us_lt_total_net
 2025-10,United Arab Emirates,3534,slt1_for_lt_total_net
 2025-10,United Arab Emirates,310,slt2_us_lt_total_net
-2025-10,United Kingdom,35160,slt1_for_lt_total_net
+2025-10,United Kingdom,51302,slt1_for_lt_total_net
 2025-10,United Kingdom,-3898,slt2_us_lt_total_net
 2025-10,Uruguay,564,slt1_for_lt_total_net
 2025-10,Uruguay,323,slt2_us_lt_total_net
 2025-10,Venezuela,446,slt1_for_lt_total_net
 2025-10,Venezuela,8,slt2_us_lt_total_net
-2025-11,All Countries,210417,slt1_for_lt_total_net
+2025-11,All Countries,238068,slt1_for_lt_total_net
 2025-11,All Countries,13926,slt2_us_lt_total_net
 2025-11,Anguilla,57,slt1_for_lt_total_net
-2025-11,Argentina,277,slt1_for_lt_total_net
+2025-11,Argentina,278,slt1_for_lt_total_net
 2025-11,Argentina,768,slt2_us_lt_total_net
 2025-11,Aruba,10,slt1_for_lt_total_net
 2025-11,Aruba,0,slt2_us_lt_total_net
@@ -6921,7 +6921,7 @@ month,country,net_flow_musd,table
 2025-11,British Virgin Islands,542,slt2_us_lt_total_net
 2025-11,Bulgaria,-39,slt1_for_lt_total_net
 2025-11,Bulgaria,-8,slt2_us_lt_total_net
-2025-11,Canada,86415,slt1_for_lt_total_net
+2025-11,Canada,92398,slt1_for_lt_total_net
 2025-11,Canada,2417,slt2_us_lt_total_net
 2025-11,Cayman Islands,51223,slt1_for_lt_total_net
 2025-11,Cayman Islands,-705,slt2_us_lt_total_net
@@ -6949,11 +6949,11 @@ month,country,net_flow_musd,table
 2025-11,Egypt,-149,slt2_us_lt_total_net
 2025-11,Finland,5,slt1_for_lt_total_net
 2025-11,Finland,383,slt2_us_lt_total_net
-2025-11,France,-14780,slt1_for_lt_total_net
+2025-11,France,-14143,slt1_for_lt_total_net
 2025-11,France,2283,slt2_us_lt_total_net
-2025-11,Germany,537,slt1_for_lt_total_net
+2025-11,Germany,1843,slt1_for_lt_total_net
 2025-11,Germany,1454,slt2_us_lt_total_net
-2025-11,Grand Total,215554,slt1_for_lt_total_net
+2025-11,Grand Total,243205,slt1_for_lt_total_net
 2025-11,Grand Total,12091,slt2_us_lt_total_net
 2025-11,Greece,-4,slt1_for_lt_total_net
 2025-11,Greece,122,slt2_us_lt_total_net
@@ -6999,9 +6999,9 @@ month,country,net_flow_musd,table
 2025-11,Malaysia,321,slt2_us_lt_total_net
 2025-11,Mauritius,-6,slt1_for_lt_total_net
 2025-11,Mauritius,-291,slt2_us_lt_total_net
-2025-11,Memo: Euro Area,370,slt1_for_lt_total_net
+2025-11,Memo: Euro Area,2313,slt1_for_lt_total_net
 2025-11,Memo: Euro Area,2326,slt2_us_lt_total_net
-2025-11,Memo: European Union,-4601,slt1_for_lt_total_net
+2025-11,Memo: European Union,-2658,slt1_for_lt_total_net
 2025-11,Memo: European Union,3075,slt2_us_lt_total_net
 2025-11,Mexico,-1971,slt1_for_lt_total_net
 2025-11,Mexico,-807,slt2_us_lt_total_net
@@ -7015,16 +7015,16 @@ month,country,net_flow_musd,table
 2025-11,New Zealand,304,slt2_us_lt_total_net
 2025-11,Norway,55599,slt1_for_lt_total_net
 2025-11,Norway,1134,slt2_us_lt_total_net
-2025-11,Of Which: Asset-Backed Securities,-13102,slt1_for_lt_total_net
+2025-11,Of Which: Asset-Backed Securities,-12999,slt1_for_lt_total_net
 2025-11,Of Which: Asset-Backed Securities,1699,slt2_us_lt_total_net
-2025-11,Of Which: Depository Institutions,3789,slt1_for_lt_total_net
+2025-11,Of Which: Depository Institutions,3496,slt1_for_lt_total_net
 2025-11,Of Which: Depository Institutions,-1231,slt2_us_lt_total_net
-2025-11,Of Which: Foreign Non-Official,151743,slt1_for_lt_total_net
-2025-11,Of Which: Foreign Non-Official Asset-Backed Securities,-10716,slt1_for_lt_total_net
-2025-11,Of Which: Foreign Non-Official Depository Institutions,3464,slt1_for_lt_total_net
-2025-11,Of Which: Foreign Non-Official Fund Shares,36000,slt1_for_lt_total_net
-2025-11,Of Which: Foreign Non-Official Non-Financial Organizations,70028,slt1_for_lt_total_net
-2025-11,Of Which: Foreign Non-Official Other Financial Organizations,44127,slt1_for_lt_total_net
+2025-11,Of Which: Foreign Non-Official,179394,slt1_for_lt_total_net
+2025-11,Of Which: Foreign Non-Official Asset-Backed Securities,-10613,slt1_for_lt_total_net
+2025-11,Of Which: Foreign Non-Official Depository Institutions,3171,slt1_for_lt_total_net
+2025-11,Of Which: Foreign Non-Official Fund Shares,38628,slt1_for_lt_total_net
+2025-11,Of Which: Foreign Non-Official Non-Financial Organizations,91822,slt1_for_lt_total_net
+2025-11,Of Which: Foreign Non-Official Other Financial Organizations,50282,slt1_for_lt_total_net
 2025-11,Of Which: Foreign Non-Official State & Local General Government,-233,slt1_for_lt_total_net
 2025-11,Of Which: Foreign Official,63811,slt1_for_lt_total_net
 2025-11,Of Which: Foreign Official Asset-Backed Securities,-2386,slt1_for_lt_total_net
@@ -7033,11 +7033,11 @@ month,country,net_flow_musd,table
 2025-11,Of Which: Foreign Official Non-Financial Organizations,29417,slt1_for_lt_total_net
 2025-11,Of Which: Foreign Official Other Financial Organizations,5424,slt1_for_lt_total_net
 2025-11,Of Which: Foreign Official State & Local General Government,124,slt1_for_lt_total_net
-2025-11,Of Which: Fund Shares,36457,slt1_for_lt_total_net
+2025-11,Of Which: Fund Shares,39085,slt1_for_lt_total_net
 2025-11,Of Which: Fund Shares,-228,slt2_us_lt_total_net
-2025-11,Of Which: Non-Financial Organizations,99445,slt1_for_lt_total_net
+2025-11,Of Which: Non-Financial Organizations,121239,slt1_for_lt_total_net
 2025-11,Of Which: Non-Financial Organizations,10247,slt2_us_lt_total_net
-2025-11,Of Which: Other Financial Organizations,49551,slt1_for_lt_total_net
+2025-11,Of Which: Other Financial Organizations,55706,slt1_for_lt_total_net
 2025-11,Of Which: Other Financial Organizations,2502,slt2_us_lt_total_net
 2025-11,Of Which: State & Local General Government,-109,slt1_for_lt_total_net
 2025-11,Pakistan,-1,slt1_for_lt_total_net
@@ -7081,11 +7081,11 @@ month,country,net_flow_musd,table
 2025-11,Total Asia,12570,slt2_us_lt_total_net
 2025-11,Total Caribbean,64516,slt1_for_lt_total_net
 2025-11,Total Caribbean,-1584,slt2_us_lt_total_net
-2025-11,Total Europe,44670,slt1_for_lt_total_net
+2025-11,Total Europe,66337,slt1_for_lt_total_net
 2025-11,Total Europe,1056,slt2_us_lt_total_net
 2025-11,Total IROs,5137,slt1_for_lt_total_net
 2025-11,Total IROs,-1835,slt2_us_lt_total_net
-2025-11,Total Latin America,6129,slt1_for_lt_total_net
+2025-11,Total Latin America,6130,slt1_for_lt_total_net
 2025-11,Total Latin America,-886,slt2_us_lt_total_net
 2025-11,Total Other,3836,slt1_for_lt_total_net
 2025-11,Total Other,-157,slt2_us_lt_total_net
@@ -7099,16 +7099,16 @@ month,country,net_flow_musd,table
 2025-11,Ukraine,10,slt2_us_lt_total_net
 2025-11,United Arab Emirates,5646,slt1_for_lt_total_net
 2025-11,United Arab Emirates,91,slt2_us_lt_total_net
-2025-11,United Kingdom,-10919,slt1_for_lt_total_net
+2025-11,United Kingdom,8805,slt1_for_lt_total_net
 2025-11,United Kingdom,-564,slt2_us_lt_total_net
 2025-11,Uruguay,520,slt1_for_lt_total_net
 2025-11,Uruguay,-101,slt2_us_lt_total_net
 2025-11,Venezuela,82,slt1_for_lt_total_net
 2025-11,Venezuela,-4,slt2_us_lt_total_net
-2025-12,All Countries,128403,slt1_for_lt_total_net
-2025-12,All Countries,22456,slt2_us_lt_total_net
+2025-12,All Countries,-37687,slt1_for_lt_total_net
+2025-12,All Countries,22605,slt2_us_lt_total_net
 2025-12,Anguilla,-12,slt1_for_lt_total_net
-2025-12,Argentina,1321,slt1_for_lt_total_net
+2025-12,Argentina,1302,slt1_for_lt_total_net
 2025-12,Argentina,-724,slt2_us_lt_total_net
 2025-12,Aruba,26,slt1_for_lt_total_net
 2025-12,Aruba,1,slt2_us_lt_total_net
@@ -7123,17 +7123,17 @@ month,country,net_flow_musd,table
 2025-12,Belgium,12476,slt1_for_lt_total_net
 2025-12,Belgium,771,slt2_us_lt_total_net
 2025-12,Bermuda,9261,slt1_for_lt_total_net
-2025-12,Bermuda,-1261,slt2_us_lt_total_net
+2025-12,Bermuda,-1259,slt2_us_lt_total_net
 2025-12,Brazil,1498,slt1_for_lt_total_net
 2025-12,Brazil,3467,slt2_us_lt_total_net
 2025-12,British Virgin Islands,22855,slt1_for_lt_total_net
 2025-12,British Virgin Islands,326,slt2_us_lt_total_net
 2025-12,Bulgaria,72,slt1_for_lt_total_net
 2025-12,Bulgaria,-121,slt2_us_lt_total_net
-2025-12,Canada,20492,slt1_for_lt_total_net
-2025-12,Canada,2001,slt2_us_lt_total_net
+2025-12,Canada,-72692,slt1_for_lt_total_net
+2025-12,Canada,2000,slt2_us_lt_total_net
 2025-12,Cayman Islands,49590,slt1_for_lt_total_net
-2025-12,Cayman Islands,-2436,slt2_us_lt_total_net
+2025-12,Cayman Islands,-2387,slt2_us_lt_total_net
 2025-12,Chile,-830,slt1_for_lt_total_net
 2025-12,Chile,75,slt2_us_lt_total_net
 2025-12,"China, Mainland",-3030,slt1_for_lt_total_net
@@ -7158,19 +7158,19 @@ month,country,net_flow_musd,table
 2025-12,Egypt,-6,slt2_us_lt_total_net
 2025-12,Finland,-1018,slt1_for_lt_total_net
 2025-12,Finland,440,slt2_us_lt_total_net
-2025-12,France,5483,slt1_for_lt_total_net
-2025-12,France,-884,slt2_us_lt_total_net
-2025-12,Germany,-5761,slt1_for_lt_total_net
+2025-12,France,7203,slt1_for_lt_total_net
+2025-12,France,-878,slt2_us_lt_total_net
+2025-12,Germany,-8589,slt1_for_lt_total_net
 2025-12,Germany,1106,slt2_us_lt_total_net
-2025-12,Grand Total,124744,slt1_for_lt_total_net
-2025-12,Grand Total,21709,slt2_us_lt_total_net
+2025-12,Grand Total,-41346,slt1_for_lt_total_net
+2025-12,Grand Total,21858,slt2_us_lt_total_net
 2025-12,Greece,-154,slt1_for_lt_total_net
 2025-12,Greece,-204,slt2_us_lt_total_net
 2025-12,Guatemala,807,slt1_for_lt_total_net
 2025-12,Guatemala,29,slt2_us_lt_total_net
 2025-12,Guernsey,992,slt1_for_lt_total_net
-2025-12,Guernsey,-132,slt2_us_lt_total_net
-2025-12,Hong Kong,11526,slt1_for_lt_total_net
+2025-12,Guernsey,-115,slt2_us_lt_total_net
+2025-12,Hong Kong,11533,slt1_for_lt_total_net
 2025-12,Hong Kong,-359,slt2_us_lt_total_net
 2025-12,Hungary,167,slt1_for_lt_total_net
 2025-12,Hungary,83,slt2_us_lt_total_net
@@ -7182,16 +7182,16 @@ month,country,net_flow_musd,table
 2025-12,International,185,slt2_us_lt_total_net
 2025-12,Ireland,12971,slt1_for_lt_total_net
 2025-12,Ireland,8089,slt2_us_lt_total_net
-2025-12,Israel,1532,slt1_for_lt_total_net
+2025-12,Israel,1501,slt1_for_lt_total_net
 2025-12,Israel,1327,slt2_us_lt_total_net
 2025-12,Italy,-2871,slt1_for_lt_total_net
 2025-12,Italy,677,slt2_us_lt_total_net
 2025-12,Jamaica,101,slt1_for_lt_total_net
 2025-12,Jamaica,5,slt2_us_lt_total_net
-2025-12,Japan,-10129,slt1_for_lt_total_net
+2025-12,Japan,-10137,slt1_for_lt_total_net
 2025-12,Japan,-642,slt2_us_lt_total_net
 2025-12,Jersey,612,slt1_for_lt_total_net
-2025-12,Jersey,655,slt2_us_lt_total_net
+2025-12,Jersey,654,slt2_us_lt_total_net
 2025-12,Kazakhstan,382,slt1_for_lt_total_net
 2025-12,Kazakhstan,-164,slt2_us_lt_total_net
 2025-12,"Korea, South",3462,slt1_for_lt_total_net
@@ -7203,15 +7203,15 @@ month,country,net_flow_musd,table
 2025-12,Liberia,-14,slt1_for_lt_total_net
 2025-12,Liberia,73,slt2_us_lt_total_net
 2025-12,Luxembourg,3019,slt1_for_lt_total_net
-2025-12,Luxembourg,3958,slt2_us_lt_total_net
+2025-12,Luxembourg,4010,slt2_us_lt_total_net
 2025-12,Malaysia,1509,slt1_for_lt_total_net
 2025-12,Malaysia,285,slt2_us_lt_total_net
 2025-12,Mauritius,91,slt1_for_lt_total_net
-2025-12,Mauritius,-93,slt2_us_lt_total_net
-2025-12,Memo: Euro Area,1565,slt1_for_lt_total_net
-2025-12,Memo: Euro Area,13739,slt2_us_lt_total_net
-2025-12,Memo: European Union,2681,slt1_for_lt_total_net
-2025-12,Memo: European Union,17153,slt2_us_lt_total_net
+2025-12,Mauritius,-90,slt2_us_lt_total_net
+2025-12,Memo: Euro Area,457,slt1_for_lt_total_net
+2025-12,Memo: Euro Area,13798,slt2_us_lt_total_net
+2025-12,Memo: European Union,1573,slt1_for_lt_total_net
+2025-12,Memo: European Union,17211,slt2_us_lt_total_net
 2025-12,Mexico,663,slt1_for_lt_total_net
 2025-12,Mexico,-464,slt2_us_lt_total_net
 2025-12,Monaco,30,slt1_for_lt_total_net
@@ -7219,22 +7219,22 @@ month,country,net_flow_musd,table
 2025-12,Morocco,13,slt1_for_lt_total_net
 2025-12,Morocco,-3,slt2_us_lt_total_net
 2025-12,Netherlands,-12308,slt1_for_lt_total_net
-2025-12,Netherlands,309,slt2_us_lt_total_net
+2025-12,Netherlands,310,slt2_us_lt_total_net
 2025-12,New Zealand,679,slt1_for_lt_total_net
 2025-12,New Zealand,354,slt2_us_lt_total_net
 2025-12,Norway,6224,slt1_for_lt_total_net
 2025-12,Norway,360,slt2_us_lt_total_net
-2025-12,Of Which: Asset-Backed Securities,13118,slt1_for_lt_total_net
+2025-12,Of Which: Asset-Backed Securities,13407,slt1_for_lt_total_net
 2025-12,Of Which: Asset-Backed Securities,13979,slt2_us_lt_total_net
-2025-12,Of Which: Depository Institutions,858,slt1_for_lt_total_net
+2025-12,Of Which: Depository Institutions,-1744,slt1_for_lt_total_net
 2025-12,Of Which: Depository Institutions,256,slt2_us_lt_total_net
-2025-12,Of Which: Foreign Non-Official,118694,slt1_for_lt_total_net
-2025-12,Of Which: Foreign Non-Official Asset-Backed Securities,15268,slt1_for_lt_total_net
-2025-12,Of Which: Foreign Non-Official Depository Institutions,761,slt1_for_lt_total_net
-2025-12,Of Which: Foreign Non-Official Fund Shares,48356,slt1_for_lt_total_net
-2025-12,Of Which: Foreign Non-Official Non-Financial Organizations,29537,slt1_for_lt_total_net
-2025-12,Of Which: Foreign Non-Official Other Financial Organizations,74495,slt1_for_lt_total_net
-2025-12,Of Which: Foreign Non-Official State & Local General Government,-102,slt1_for_lt_total_net
+2025-12,Of Which: Foreign Non-Official,-47396,slt1_for_lt_total_net
+2025-12,Of Which: Foreign Non-Official Asset-Backed Securities,15557,slt1_for_lt_total_net
+2025-12,Of Which: Foreign Non-Official Depository Institutions,-1841,slt1_for_lt_total_net
+2025-12,Of Which: Foreign Non-Official Fund Shares,37876,slt1_for_lt_total_net
+2025-12,Of Which: Foreign Non-Official Non-Financial Organizations,-112541,slt1_for_lt_total_net
+2025-12,Of Which: Foreign Non-Official Other Financial Organizations,52990,slt1_for_lt_total_net
+2025-12,Of Which: Foreign Non-Official State & Local General Government,-109,slt1_for_lt_total_net
 2025-12,Of Which: Foreign Official,6050,slt1_for_lt_total_net
 2025-12,Of Which: Foreign Official Asset-Backed Securities,-2150,slt1_for_lt_total_net
 2025-12,Of Which: Foreign Official Depository Institutions,97,slt1_for_lt_total_net
@@ -7242,13 +7242,13 @@ month,country,net_flow_musd,table
 2025-12,Of Which: Foreign Official Non-Financial Organizations,27767,slt1_for_lt_total_net
 2025-12,Of Which: Foreign Official Other Financial Organizations,3984,slt1_for_lt_total_net
 2025-12,Of Which: Foreign Official State & Local General Government,-3,slt1_for_lt_total_net
-2025-12,Of Which: Fund Shares,49554,slt1_for_lt_total_net
-2025-12,Of Which: Fund Shares,1446,slt2_us_lt_total_net
-2025-12,Of Which: Non-Financial Organizations,57304,slt1_for_lt_total_net
+2025-12,Of Which: Fund Shares,39074,slt1_for_lt_total_net
+2025-12,Of Which: Fund Shares,1597,slt2_us_lt_total_net
+2025-12,Of Which: Non-Financial Organizations,-84774,slt1_for_lt_total_net
 2025-12,Of Which: Non-Financial Organizations,9188,slt2_us_lt_total_net
-2025-12,Of Which: Other Financial Organizations,78479,slt1_for_lt_total_net
-2025-12,Of Which: Other Financial Organizations,11878,slt2_us_lt_total_net
-2025-12,Of Which: State & Local General Government,-105,slt1_for_lt_total_net
+2025-12,Of Which: Other Financial Organizations,56974,slt1_for_lt_total_net
+2025-12,Of Which: Other Financial Organizations,12027,slt2_us_lt_total_net
+2025-12,Of Which: State & Local General Government,-112,slt1_for_lt_total_net
 2025-12,Pakistan,-4,slt1_for_lt_total_net
 2025-12,Pakistan,69,slt2_us_lt_total_net
 2025-12,Panama,421,slt1_for_lt_total_net
@@ -7269,14 +7269,14 @@ month,country,net_flow_musd,table
 2025-12,Saudi Arabia,1550,slt1_for_lt_total_net
 2025-12,Serbia,-325,slt1_for_lt_total_net
 2025-12,Serbia,6,slt2_us_lt_total_net
-2025-12,Singapore,29279,slt1_for_lt_total_net
+2025-12,Singapore,29248,slt1_for_lt_total_net
 2025-12,Singapore,-1391,slt2_us_lt_total_net
 2025-12,South Africa,202,slt1_for_lt_total_net
 2025-12,South Africa,-1142,slt2_us_lt_total_net
 2025-12,Spain,-10425,slt1_for_lt_total_net
 2025-12,Spain,160,slt2_us_lt_total_net
 2025-12,Sweden,680,slt1_for_lt_total_net
-2025-12,Sweden,58,slt2_us_lt_total_net
+2025-12,Sweden,57,slt2_us_lt_total_net
 2025-12,Switzerland,-16004,slt1_for_lt_total_net
 2025-12,Switzerland,768,slt2_us_lt_total_net
 2025-12,Syria,0,slt1_for_lt_total_net
@@ -7285,16 +7285,16 @@ month,country,net_flow_musd,table
 2025-12,Thailand,1427,slt1_for_lt_total_net
 2025-12,Thailand,116,slt2_us_lt_total_net
 2025-12,Total Africa,973,slt1_for_lt_total_net
-2025-12,Total Africa,-1023,slt2_us_lt_total_net
-2025-12,Total Asia,34512,slt1_for_lt_total_net
+2025-12,Total Africa,-1020,slt2_us_lt_total_net
+2025-12,Total Asia,34449,slt1_for_lt_total_net
 2025-12,Total Asia,9663,slt2_us_lt_total_net
 2025-12,Total Caribbean,83022,slt1_for_lt_total_net
-2025-12,Total Caribbean,-3649,slt2_us_lt_total_net
-2025-12,Total Europe,-20839,slt1_for_lt_total_net
-2025-12,Total Europe,11801,slt2_us_lt_total_net
+2025-12,Total Caribbean,-3598,slt2_us_lt_total_net
+2025-12,Total Europe,-93663,slt1_for_lt_total_net
+2025-12,Total Europe,11897,slt2_us_lt_total_net
 2025-12,Total IROs,-3659,slt1_for_lt_total_net
 2025-12,Total IROs,-747,slt2_us_lt_total_net
-2025-12,Total Latin America,1667,slt1_for_lt_total_net
+2025-12,Total Latin America,1648,slt1_for_lt_total_net
 2025-12,Total Latin America,3819,slt2_us_lt_total_net
 2025-12,Total Other,8582,slt1_for_lt_total_net
 2025-12,Total Other,-156,slt2_us_lt_total_net
@@ -7308,16 +7308,16 @@ month,country,net_flow_musd,table
 2025-12,Ukraine,-44,slt2_us_lt_total_net
 2025-12,United Arab Emirates,-5803,slt1_for_lt_total_net
 2025-12,United Arab Emirates,602,slt2_us_lt_total_net
-2025-12,United Kingdom,-17886,slt1_for_lt_total_net
-2025-12,United Kingdom,-7571,slt2_us_lt_total_net
+2025-12,United Kingdom,-89602,slt1_for_lt_total_net
+2025-12,United Kingdom,-7549,slt2_us_lt_total_net
 2025-12,Uruguay,249,slt1_for_lt_total_net
 2025-12,Uruguay,72,slt2_us_lt_total_net
 2025-12,Venezuela,24,slt1_for_lt_total_net
 2025-12,Venezuela,-43,slt2_us_lt_total_net
-2026-01,All Countries,58458,slt1_for_lt_total_net
+2026-01,All Countries,-98378,slt1_for_lt_total_net
 2026-01,All Countries,45426,slt2_us_lt_total_net
 2026-01,Anguilla,-12,slt1_for_lt_total_net
-2026-01,Argentina,556,slt1_for_lt_total_net
+2026-01,Argentina,444,slt1_for_lt_total_net
 2026-01,Argentina,147,slt2_us_lt_total_net
 2026-01,Aruba,48,slt1_for_lt_total_net
 2026-01,Aruba,-3,slt2_us_lt_total_net
@@ -7339,7 +7339,7 @@ month,country,net_flow_musd,table
 2026-01,British Virgin Islands,-1027,slt2_us_lt_total_net
 2026-01,Bulgaria,81,slt1_for_lt_total_net
 2026-01,Bulgaria,-89,slt2_us_lt_total_net
-2026-01,Canada,-121524,slt1_for_lt_total_net
+2026-01,Canada,-203782,slt1_for_lt_total_net
 2026-01,Canada,4968,slt2_us_lt_total_net
 2026-01,Cayman Islands,-19852,slt1_for_lt_total_net
 2026-01,Cayman Islands,-9179,slt2_us_lt_total_net
@@ -7367,11 +7367,11 @@ month,country,net_flow_musd,table
 2026-01,Egypt,1264,slt2_us_lt_total_net
 2026-01,Finland,262,slt1_for_lt_total_net
 2026-01,Finland,-506,slt2_us_lt_total_net
-2026-01,France,31645,slt1_for_lt_total_net
+2026-01,France,33357,slt1_for_lt_total_net
 2026-01,France,6383,slt2_us_lt_total_net
-2026-01,Germany,11288,slt1_for_lt_total_net
+2026-01,Germany,7176,slt1_for_lt_total_net
 2026-01,Germany,-931,slt2_us_lt_total_net
-2026-01,Grand Total,61202,slt1_for_lt_total_net
+2026-01,Grand Total,-95634,slt1_for_lt_total_net
 2026-01,Grand Total,48127,slt2_us_lt_total_net
 2026-01,Greece,121,slt1_for_lt_total_net
 2026-01,Greece,-66,slt2_us_lt_total_net
@@ -7379,7 +7379,7 @@ month,country,net_flow_musd,table
 2026-01,Guatemala,24,slt2_us_lt_total_net
 2026-01,Guernsey,-157,slt1_for_lt_total_net
 2026-01,Guernsey,-244,slt2_us_lt_total_net
-2026-01,Hong Kong,6093,slt1_for_lt_total_net
+2026-01,Hong Kong,6085,slt1_for_lt_total_net
 2026-01,Hong Kong,182,slt2_us_lt_total_net
 2026-01,Hungary,1325,slt1_for_lt_total_net
 2026-01,Hungary,124,slt2_us_lt_total_net
@@ -7391,13 +7391,13 @@ month,country,net_flow_musd,table
 2026-01,International,598,slt2_us_lt_total_net
 2026-01,Ireland,28955,slt1_for_lt_total_net
 2026-01,Ireland,-1326,slt2_us_lt_total_net
-2026-01,Israel,14133,slt1_for_lt_total_net
+2026-01,Israel,14057,slt1_for_lt_total_net
 2026-01,Israel,2971,slt2_us_lt_total_net
 2026-01,Italy,1534,slt1_for_lt_total_net
 2026-01,Italy,-1370,slt2_us_lt_total_net
 2026-01,Jamaica,421,slt1_for_lt_total_net
 2026-01,Jamaica,2,slt2_us_lt_total_net
-2026-01,Japan,17914,slt1_for_lt_total_net
+2026-01,Japan,17845,slt1_for_lt_total_net
 2026-01,Japan,12873,slt2_us_lt_total_net
 2026-01,Jersey,133,slt1_for_lt_total_net
 2026-01,Jersey,666,slt2_us_lt_total_net
@@ -7417,9 +7417,9 @@ month,country,net_flow_musd,table
 2026-01,Malaysia,554,slt2_us_lt_total_net
 2026-01,Mauritius,259,slt1_for_lt_total_net
 2026-01,Mauritius,5,slt2_us_lt_total_net
-2026-01,Memo: Euro Area,77035,slt1_for_lt_total_net
+2026-01,Memo: Euro Area,74635,slt1_for_lt_total_net
 2026-01,Memo: Euro Area,-691,slt2_us_lt_total_net
-2026-01,Memo: European Union,81582,slt1_for_lt_total_net
+2026-01,Memo: European Union,79182,slt1_for_lt_total_net
 2026-01,Memo: European Union,3833,slt2_us_lt_total_net
 2026-01,Mexico,3366,slt1_for_lt_total_net
 2026-01,Mexico,4943,slt2_us_lt_total_net
@@ -7433,17 +7433,17 @@ month,country,net_flow_musd,table
 2026-01,New Zealand,783,slt2_us_lt_total_net
 2026-01,Norway,-8446,slt1_for_lt_total_net
 2026-01,Norway,-300,slt2_us_lt_total_net
-2026-01,Of Which: Asset-Backed Securities,7973,slt1_for_lt_total_net
+2026-01,Of Which: Asset-Backed Securities,7696,slt1_for_lt_total_net
 2026-01,Of Which: Asset-Backed Securities,-3745,slt2_us_lt_total_net
-2026-01,Of Which: Depository Institutions,3653,slt1_for_lt_total_net
+2026-01,Of Which: Depository Institutions,1296,slt1_for_lt_total_net
 2026-01,Of Which: Depository Institutions,-7667,slt2_us_lt_total_net
-2026-01,Of Which: Foreign Non-Official,40119,slt1_for_lt_total_net
-2026-01,Of Which: Foreign Non-Official Asset-Backed Securities,12619,slt1_for_lt_total_net
-2026-01,Of Which: Foreign Non-Official Depository Institutions,3659,slt1_for_lt_total_net
-2026-01,Of Which: Foreign Non-Official Fund Shares,1945,slt1_for_lt_total_net
-2026-01,Of Which: Foreign Non-Official Non-Financial Organizations,6092,slt1_for_lt_total_net
-2026-01,Of Which: Foreign Non-Official Other Financial Organizations,17109,slt1_for_lt_total_net
-2026-01,Of Which: Foreign Non-Official State & Local General Government,-1599,slt1_for_lt_total_net
+2026-01,Of Which: Foreign Non-Official,-116717,slt1_for_lt_total_net
+2026-01,Of Which: Foreign Non-Official Asset-Backed Securities,12342,slt1_for_lt_total_net
+2026-01,Of Which: Foreign Non-Official Depository Institutions,1302,slt1_for_lt_total_net
+2026-01,Of Which: Foreign Non-Official Fund Shares,-9958,slt1_for_lt_total_net
+2026-01,Of Which: Foreign Non-Official Non-Financial Organizations,-127451,slt1_for_lt_total_net
+2026-01,Of Which: Foreign Non-Official Other Financial Organizations,-4466,slt1_for_lt_total_net
+2026-01,Of Which: Foreign Non-Official State & Local General Government,-1616,slt1_for_lt_total_net
 2026-01,Of Which: Foreign Official,21083,slt1_for_lt_total_net
 2026-01,Of Which: Foreign Official Asset-Backed Securities,-4646,slt1_for_lt_total_net
 2026-01,Of Which: Foreign Official Depository Institutions,-6,slt1_for_lt_total_net
@@ -7451,13 +7451,13 @@ month,country,net_flow_musd,table
 2026-01,Of Which: Foreign Official Non-Financial Organizations,-24844,slt1_for_lt_total_net
 2026-01,Of Which: Foreign Official Other Financial Organizations,1144,slt1_for_lt_total_net
 2026-01,Of Which: Foreign Official State & Local General Government,-172,slt1_for_lt_total_net
-2026-01,Of Which: Fund Shares,5481,slt1_for_lt_total_net
-2026-01,Of Which: Fund Shares,-111,slt2_us_lt_total_net
-2026-01,Of Which: Non-Financial Organizations,-18752,slt1_for_lt_total_net
+2026-01,Of Which: Fund Shares,-6422,slt1_for_lt_total_net
+2026-01,Of Which: Fund Shares,-47,slt2_us_lt_total_net
+2026-01,Of Which: Non-Financial Organizations,-152295,slt1_for_lt_total_net
 2026-01,Of Which: Non-Financial Organizations,13213,slt2_us_lt_total_net
-2026-01,Of Which: Other Financial Organizations,18253,slt1_for_lt_total_net
+2026-01,Of Which: Other Financial Organizations,-3322,slt1_for_lt_total_net
 2026-01,Of Which: Other Financial Organizations,42322,slt2_us_lt_total_net
-2026-01,Of Which: State & Local General Government,-1771,slt1_for_lt_total_net
+2026-01,Of Which: State & Local General Government,-1788,slt1_for_lt_total_net
 2026-01,Pakistan,1,slt1_for_lt_total_net
 2026-01,Pakistan,86,slt2_us_lt_total_net
 2026-01,Panama,1081,slt1_for_lt_total_net
@@ -7478,7 +7478,7 @@ month,country,net_flow_musd,table
 2026-01,Saudi Arabia,-265,slt1_for_lt_total_net
 2026-01,Serbia,151,slt1_for_lt_total_net
 2026-01,Serbia,32,slt2_us_lt_total_net
-2026-01,Singapore,-6341,slt1_for_lt_total_net
+2026-01,Singapore,-6458,slt1_for_lt_total_net
 2026-01,Singapore,872,slt2_us_lt_total_net
 2026-01,South Africa,-26,slt1_for_lt_total_net
 2026-01,South Africa,537,slt2_us_lt_total_net
@@ -7495,15 +7495,15 @@ month,country,net_flow_musd,table
 2026-01,Thailand,-102,slt2_us_lt_total_net
 2026-01,Total Africa,-172,slt1_for_lt_total_net
 2026-01,Total Africa,3366,slt2_us_lt_total_net
-2026-01,Total Asia,68440,slt1_for_lt_total_net
+2026-01,Total Asia,68170,slt1_for_lt_total_net
 2026-01,Total Asia,21064,slt2_us_lt_total_net
 2026-01,Total Caribbean,-34781,slt1_for_lt_total_net
 2026-01,Total Caribbean,-7697,slt2_us_lt_total_net
-2026-01,Total Europe,139323,slt1_for_lt_total_net
+2026-01,Total Europe,65127,slt1_for_lt_total_net
 2026-01,Total Europe,43,slt2_us_lt_total_net
 2026-01,Total IROs,2744,slt1_for_lt_total_net
 2026-01,Total IROs,2701,slt2_us_lt_total_net
-2026-01,Total Latin America,6475,slt1_for_lt_total_net
+2026-01,Total Latin America,6363,slt1_for_lt_total_net
 2026-01,Total Latin America,20426,slt2_us_lt_total_net
 2026-01,Total Other,696,slt1_for_lt_total_net
 2026-01,Total Other,3256,slt2_us_lt_total_net
@@ -7517,14 +7517,14 @@ month,country,net_flow_musd,table
 2026-01,Ukraine,-115,slt2_us_lt_total_net
 2026-01,United Arab Emirates,-449,slt1_for_lt_total_net
 2026-01,United Arab Emirates,861,slt2_us_lt_total_net
-2026-01,United Kingdom,57653,slt1_for_lt_total_net
+2026-01,United Kingdom,-14143,slt1_for_lt_total_net
 2026-01,United Kingdom,-4620,slt2_us_lt_total_net
 2026-01,Uruguay,499,slt1_for_lt_total_net
 2026-01,Uruguay,-36,slt2_us_lt_total_net
 2026-01,Venezuela,99,slt1_for_lt_total_net
 2026-01,Venezuela,102,slt2_us_lt_total_net
 2026-02,All Countries,98477,slt1_for_lt_total_net
-2026-02,All Countries,45002,slt2_us_lt_total_net
+2026-02,All Countries,44954,slt2_us_lt_total_net
 2026-02,Anguilla,12,slt1_for_lt_total_net
 2026-02,Argentina,955,slt1_for_lt_total_net
 2026-02,Argentina,-253,slt2_us_lt_total_net
@@ -7581,7 +7581,7 @@ month,country,net_flow_musd,table
 2026-02,Germany,17671,slt1_for_lt_total_net
 2026-02,Germany,1064,slt2_us_lt_total_net
 2026-02,Grand Total,100375,slt1_for_lt_total_net
-2026-02,Grand Total,43863,slt2_us_lt_total_net
+2026-02,Grand Total,43815,slt2_us_lt_total_net
 2026-02,Greece,-252,slt1_for_lt_total_net
 2026-02,Greece,-324,slt2_us_lt_total_net
 2026-02,Guatemala,45,slt1_for_lt_total_net
@@ -7649,7 +7649,7 @@ month,country,net_flow_musd,table
 2026-02,Of Which: Foreign Non-Official,129030,slt1_for_lt_total_net
 2026-02,Of Which: Foreign Non-Official Asset-Backed Securities,21436,slt1_for_lt_total_net
 2026-02,Of Which: Foreign Non-Official Depository Institutions,8257,slt1_for_lt_total_net
-2026-02,Of Which: Foreign Non-Official Fund Shares,26501,slt1_for_lt_total_net
+2026-02,Of Which: Foreign Non-Official Fund Shares,26555,slt1_for_lt_total_net
 2026-02,Of Which: Foreign Non-Official Non-Financial Organizations,23029,slt1_for_lt_total_net
 2026-02,Of Which: Foreign Non-Official Other Financial Organizations,50116,slt1_for_lt_total_net
 2026-02,Of Which: Foreign Non-Official State & Local General Government,-963,slt1_for_lt_total_net
@@ -7660,12 +7660,12 @@ month,country,net_flow_musd,table
 2026-02,Of Which: Foreign Official Non-Financial Organizations,-7748,slt1_for_lt_total_net
 2026-02,Of Which: Foreign Official Other Financial Organizations,4251,slt1_for_lt_total_net
 2026-02,Of Which: Foreign Official State & Local General Government,31,slt1_for_lt_total_net
-2026-02,Of Which: Fund Shares,32331,slt1_for_lt_total_net
-2026-02,Of Which: Fund Shares,11790,slt2_us_lt_total_net
+2026-02,Of Which: Fund Shares,32385,slt1_for_lt_total_net
+2026-02,Of Which: Fund Shares,11863,slt2_us_lt_total_net
 2026-02,Of Which: Non-Financial Organizations,15281,slt1_for_lt_total_net
-2026-02,Of Which: Non-Financial Organizations,15770,slt2_us_lt_total_net
+2026-02,Of Which: Non-Financial Organizations,15771,slt2_us_lt_total_net
 2026-02,Of Which: Other Financial Organizations,54367,slt1_for_lt_total_net
-2026-02,Of Which: Other Financial Organizations,36651,slt2_us_lt_total_net
+2026-02,Of Which: Other Financial Organizations,36602,slt2_us_lt_total_net
 2026-02,Of Which: State & Local General Government,-932,slt1_for_lt_total_net
 2026-02,Pakistan,0,slt1_for_lt_total_net
 2026-02,Pakistan,-5,slt2_us_lt_total_net
@@ -7709,7 +7709,7 @@ month,country,net_flow_musd,table
 2026-02,Total Caribbean,-7793,slt1_for_lt_total_net
 2026-02,Total Caribbean,-7001,slt2_us_lt_total_net
 2026-02,Total Europe,58916,slt1_for_lt_total_net
-2026-02,Total Europe,16696,slt2_us_lt_total_net
+2026-02,Total Europe,16648,slt2_us_lt_total_net
 2026-02,Total IROs,1898,slt1_for_lt_total_net
 2026-02,Total IROs,-1139,slt2_us_lt_total_net
 2026-02,Total Latin America,4717,slt1_for_lt_total_net
@@ -7727,7 +7727,7 @@ month,country,net_flow_musd,table
 2026-02,United Arab Emirates,-2525,slt1_for_lt_total_net
 2026-02,United Arab Emirates,817,slt2_us_lt_total_net
 2026-02,United Kingdom,25115,slt1_for_lt_total_net
-2026-02,United Kingdom,7753,slt2_us_lt_total_net
+2026-02,United Kingdom,7705,slt2_us_lt_total_net
 2026-02,Uruguay,490,slt1_for_lt_total_net
 2026-02,Uruguay,-356,slt2_us_lt_total_net
 2026-02,Venezuela,71,slt1_for_lt_total_net
@@ -7858,7 +7858,7 @@ month,country,net_flow_musd,table
 2026-03,Of Which: Foreign Non-Official,110244,slt1_for_lt_total_net
 2026-03,Of Which: Foreign Non-Official Asset-Backed Securities,-1224,slt1_for_lt_total_net
 2026-03,Of Which: Foreign Non-Official Depository Institutions,251,slt1_for_lt_total_net
-2026-03,Of Which: Foreign Non-Official Fund Shares,-18875,slt1_for_lt_total_net
+2026-03,Of Which: Foreign Non-Official Fund Shares,-18554,slt1_for_lt_total_net
 2026-03,Of Which: Foreign Non-Official Non-Financial Organizations,54204,slt1_for_lt_total_net
 2026-03,Of Which: Foreign Non-Official Other Financial Organizations,9885,slt1_for_lt_total_net
 2026-03,Of Which: Foreign Non-Official State & Local General Government,337,slt1_for_lt_total_net
@@ -7869,8 +7869,8 @@ month,country,net_flow_musd,table
 2026-03,Of Which: Foreign Official Non-Financial Organizations,22146,slt1_for_lt_total_net
 2026-03,Of Which: Foreign Official Other Financial Organizations,1594,slt1_for_lt_total_net
 2026-03,Of Which: Foreign Official State & Local General Government,23,slt1_for_lt_total_net
-2026-03,Of Which: Fund Shares,-21023,slt1_for_lt_total_net
-2026-03,Of Which: Fund Shares,3568,slt2_us_lt_total_net
+2026-03,Of Which: Fund Shares,-20702,slt1_for_lt_total_net
+2026-03,Of Which: Fund Shares,3829,slt2_us_lt_total_net
 2026-03,Of Which: Non-Financial Organizations,76350,slt1_for_lt_total_net
 2026-03,Of Which: Non-Financial Organizations,13955,slt2_us_lt_total_net
 2026-03,Of Which: Other Financial Organizations,11479,slt1_for_lt_total_net
@@ -7942,7 +7942,7 @@ month,country,net_flow_musd,table
 2026-03,Venezuela,98,slt1_for_lt_total_net
 2026-03,Venezuela,78,slt2_us_lt_total_net
 2026-04,All Countries,202981,slt1_for_lt_total_net
-2026-04,All Countries,104274,slt2_us_lt_total_net
+2026-04,All Countries,104354,slt2_us_lt_total_net
 2026-04,Anguilla,412,slt1_for_lt_total_net
 2026-04,Argentina,1491,slt1_for_lt_total_net
 2026-04,Argentina,270,slt2_us_lt_total_net
@@ -7999,7 +7999,7 @@ month,country,net_flow_musd,table
 2026-04,Germany,9050,slt1_for_lt_total_net
 2026-04,Germany,2294,slt2_us_lt_total_net
 2026-04,Grand Total,207432,slt1_for_lt_total_net
-2026-04,Grand Total,102219,slt2_us_lt_total_net
+2026-04,Grand Total,102299,slt2_us_lt_total_net
 2026-04,Greece,34,slt1_for_lt_total_net
 2026-04,Greece,294,slt2_us_lt_total_net
 2026-04,Guatemala,-337,slt1_for_lt_total_net
@@ -8067,7 +8067,7 @@ month,country,net_flow_musd,table
 2026-04,Of Which: Foreign Non-Official,165971,slt1_for_lt_total_net
 2026-04,Of Which: Foreign Non-Official Asset-Backed Securities,27012,slt1_for_lt_total_net
 2026-04,Of Which: Foreign Non-Official Depository Institutions,8246,slt1_for_lt_total_net
-2026-04,Of Which: Foreign Non-Official Fund Shares,44983,slt1_for_lt_total_net
+2026-04,Of Which: Foreign Non-Official Fund Shares,45199,slt1_for_lt_total_net
 2026-04,Of Which: Foreign Non-Official Non-Financial Organizations,47385,slt1_for_lt_total_net
 2026-04,Of Which: Foreign Non-Official Other Financial Organizations,48990,slt1_for_lt_total_net
 2026-04,Of Which: Foreign Non-Official State & Local General Government,318,slt1_for_lt_total_net
@@ -8078,10 +8078,10 @@ month,country,net_flow_musd,table
 2026-04,Of Which: Foreign Official Non-Financial Organizations,18290,slt1_for_lt_total_net
 2026-04,Of Which: Foreign Official Other Financial Organizations,8625,slt1_for_lt_total_net
 2026-04,Of Which: Foreign Official State & Local General Government,13,slt1_for_lt_total_net
-2026-04,Of Which: Fund Shares,51986,slt1_for_lt_total_net
-2026-04,Of Which: Fund Shares,6528,slt2_us_lt_total_net
+2026-04,Of Which: Fund Shares,52202,slt1_for_lt_total_net
+2026-04,Of Which: Fund Shares,6719,slt2_us_lt_total_net
 2026-04,Of Which: Non-Financial Organizations,65675,slt1_for_lt_total_net
-2026-04,Of Which: Non-Financial Organizations,14043,slt2_us_lt_total_net
+2026-04,Of Which: Non-Financial Organizations,14123,slt2_us_lt_total_net
 2026-04,Of Which: Other Financial Organizations,57615,slt1_for_lt_total_net
 2026-04,Of Which: Other Financial Organizations,88066,slt2_us_lt_total_net
 2026-04,Of Which: State & Local General Government,331,slt1_for_lt_total_net
@@ -8127,7 +8127,7 @@ month,country,net_flow_musd,table
 2026-04,Total Caribbean,24862,slt1_for_lt_total_net
 2026-04,Total Caribbean,2363,slt2_us_lt_total_net
 2026-04,Total Europe,135659,slt1_for_lt_total_net
-2026-04,Total Europe,27945,slt2_us_lt_total_net
+2026-04,Total Europe,28025,slt2_us_lt_total_net
 2026-04,Total IROs,4451,slt1_for_lt_total_net
 2026-04,Total IROs,-2055,slt2_us_lt_total_net
 2026-04,Total Latin America,9427,slt1_for_lt_total_net
@@ -8145,13 +8145,13 @@ month,country,net_flow_musd,table
 2026-04,United Arab Emirates,-8803,slt1_for_lt_total_net
 2026-04,United Arab Emirates,1022,slt2_us_lt_total_net
 2026-04,United Kingdom,50027,slt1_for_lt_total_net
-2026-04,United Kingdom,7526,slt2_us_lt_total_net
+2026-04,United Kingdom,7576,slt2_us_lt_total_net
 2026-04,Uruguay,-575,slt1_for_lt_total_net
 2026-04,Uruguay,-12,slt2_us_lt_total_net
 2026-04,Venezuela,51,slt1_for_lt_total_net
 2026-04,Venezuela,159,slt2_us_lt_total_net
-2026-05,All Countries,263720,slt1_for_lt_total_net
-2026-05,All Countries,29232,slt2_us_lt_total_net
+2026-05,All Countries,281573,slt1_for_lt_total_net
+2026-05,All Countries,28740,slt2_us_lt_total_net
 2026-05,Anguilla,90,slt1_for_lt_total_net
 2026-05,Argentina,862,slt1_for_lt_total_net
 2026-05,Argentina,796,slt2_us_lt_total_net
@@ -8165,7 +8165,7 @@ month,country,net_flow_musd,table
 2026-05,Bahamas,-33,slt2_us_lt_total_net
 2026-05,Barbados,-43,slt1_for_lt_total_net
 2026-05,Barbados,-26,slt2_us_lt_total_net
-2026-05,Belgium,-3149,slt1_for_lt_total_net
+2026-05,Belgium,-2991,slt1_for_lt_total_net
 2026-05,Belgium,146,slt2_us_lt_total_net
 2026-05,Bermuda,8436,slt1_for_lt_total_net
 2026-05,Bermuda,1003,slt2_us_lt_total_net
@@ -8175,7 +8175,7 @@ month,country,net_flow_musd,table
 2026-05,British Virgin Islands,-116,slt2_us_lt_total_net
 2026-05,Bulgaria,-9,slt1_for_lt_total_net
 2026-05,Bulgaria,27,slt2_us_lt_total_net
-2026-05,Canada,82769,slt1_for_lt_total_net
+2026-05,Canada,89011,slt1_for_lt_total_net
 2026-05,Canada,301,slt2_us_lt_total_net
 2026-05,Cayman Islands,55976,slt1_for_lt_total_net
 2026-05,Cayman Islands,3057,slt2_us_lt_total_net
@@ -8203,12 +8203,12 @@ month,country,net_flow_musd,table
 2026-05,Egypt,106,slt2_us_lt_total_net
 2026-05,Finland,599,slt1_for_lt_total_net
 2026-05,Finland,976,slt2_us_lt_total_net
-2026-05,France,-18559,slt1_for_lt_total_net
+2026-05,France,-17928,slt1_for_lt_total_net
 2026-05,France,1327,slt2_us_lt_total_net
-2026-05,Germany,23882,slt1_for_lt_total_net
+2026-05,Germany,24040,slt1_for_lt_total_net
 2026-05,Germany,330,slt2_us_lt_total_net
-2026-05,Grand Total,262845,slt1_for_lt_total_net
-2026-05,Grand Total,30736,slt2_us_lt_total_net
+2026-05,Grand Total,280698,slt1_for_lt_total_net
+2026-05,Grand Total,30244,slt2_us_lt_total_net
 2026-05,Greece,-198,slt1_for_lt_total_net
 2026-05,Greece,605,slt2_us_lt_total_net
 2026-05,Guatemala,264,slt1_for_lt_total_net
@@ -8225,10 +8225,10 @@ month,country,net_flow_musd,table
 2026-05,Indonesia,-107,slt2_us_lt_total_net
 2026-05,International,604,slt1_for_lt_total_net
 2026-05,International,892,slt2_us_lt_total_net
-2026-05,Ireland,27192,slt1_for_lt_total_net
+2026-05,Ireland,27666,slt1_for_lt_total_net
 2026-05,Ireland,2779,slt2_us_lt_total_net
 2026-05,Israel,6442,slt1_for_lt_total_net
-2026-05,Israel,-625,slt2_us_lt_total_net
+2026-05,Israel,-1121,slt2_us_lt_total_net
 2026-05,Italy,212,slt1_for_lt_total_net
 2026-05,Italy,1129,slt2_us_lt_total_net
 2026-05,Jamaica,42,slt1_for_lt_total_net
@@ -8253,10 +8253,10 @@ month,country,net_flow_musd,table
 2026-05,Malaysia,101,slt2_us_lt_total_net
 2026-05,Mauritius,130,slt1_for_lt_total_net
 2026-05,Mauritius,-118,slt2_us_lt_total_net
-2026-05,Memo: Euro Area,25310,slt1_for_lt_total_net
-2026-05,Memo: Euro Area,11850,slt2_us_lt_total_net
-2026-05,Memo: European Union,28685,slt1_for_lt_total_net
-2026-05,Memo: European Union,11098,slt2_us_lt_total_net
+2026-05,Memo: Euro Area,27047,slt1_for_lt_total_net
+2026-05,Memo: Euro Area,11854,slt2_us_lt_total_net
+2026-05,Memo: European Union,30422,slt1_for_lt_total_net
+2026-05,Memo: European Union,11102,slt2_us_lt_total_net
 2026-05,Mexico,1547,slt1_for_lt_total_net
 2026-05,Mexico,1168,slt2_us_lt_total_net
 2026-05,Monaco,75,slt1_for_lt_total_net
@@ -8264,7 +8264,7 @@ month,country,net_flow_musd,table
 2026-05,Morocco,218,slt1_for_lt_total_net
 2026-05,Morocco,578,slt2_us_lt_total_net
 2026-05,Netherlands,-10279,slt1_for_lt_total_net
-2026-05,Netherlands,-540,slt2_us_lt_total_net
+2026-05,Netherlands,-536,slt2_us_lt_total_net
 2026-05,New Zealand,-2317,slt1_for_lt_total_net
 2026-05,New Zealand,70,slt2_us_lt_total_net
 2026-05,Norway,-3903,slt1_for_lt_total_net
@@ -8273,10 +8273,10 @@ month,country,net_flow_musd,table
 2026-05,Of Which: Asset-Backed Securities,-1552,slt2_us_lt_total_net
 2026-05,Of Which: Depository Institutions,11398,slt1_for_lt_total_net
 2026-05,Of Which: Depository Institutions,1831,slt2_us_lt_total_net
-2026-05,Of Which: Foreign Non-Official,246753,slt1_for_lt_total_net
+2026-05,Of Which: Foreign Non-Official,264606,slt1_for_lt_total_net
 2026-05,Of Which: Foreign Non-Official Asset-Backed Securities,27058,slt1_for_lt_total_net
 2026-05,Of Which: Foreign Non-Official Depository Institutions,11199,slt1_for_lt_total_net
-2026-05,Of Which: Foreign Non-Official Fund Shares,41142,slt1_for_lt_total_net
+2026-05,Of Which: Foreign Non-Official Fund Shares,41464,slt1_for_lt_total_net
 2026-05,Of Which: Foreign Non-Official Non-Financial Organizations,94923,slt1_for_lt_total_net
 2026-05,Of Which: Foreign Non-Official Other Financial Organizations,65125,slt1_for_lt_total_net
 2026-05,Of Which: Foreign Non-Official State & Local General Government,-623,slt1_for_lt_total_net
@@ -8287,10 +8287,10 @@ month,country,net_flow_musd,table
 2026-05,Of Which: Foreign Official Non-Financial Organizations,14098,slt1_for_lt_total_net
 2026-05,Of Which: Foreign Official Other Financial Organizations,4451,slt1_for_lt_total_net
 2026-05,Of Which: Foreign Official State & Local General Government,-29,slt1_for_lt_total_net
-2026-05,Of Which: Fund Shares,42373,slt1_for_lt_total_net
-2026-05,Of Which: Fund Shares,-6516,slt2_us_lt_total_net
+2026-05,Of Which: Fund Shares,42695,slt1_for_lt_total_net
+2026-05,Of Which: Fund Shares,-6378,slt2_us_lt_total_net
 2026-05,Of Which: Non-Financial Organizations,109021,slt1_for_lt_total_net
-2026-05,Of Which: Non-Financial Organizations,12308,slt2_us_lt_total_net
+2026-05,Of Which: Non-Financial Organizations,11817,slt2_us_lt_total_net
 2026-05,Of Which: Other Financial Organizations,69576,slt1_for_lt_total_net
 2026-05,Of Which: Other Financial Organizations,17543,slt2_us_lt_total_net
 2026-05,Of Which: State & Local General Government,-652,slt1_for_lt_total_net
@@ -8318,7 +8318,7 @@ month,country,net_flow_musd,table
 2026-05,Singapore,667,slt2_us_lt_total_net
 2026-05,South Africa,980,slt1_for_lt_total_net
 2026-05,South Africa,20,slt2_us_lt_total_net
-2026-05,Spain,-642,slt1_for_lt_total_net
+2026-05,Spain,-326,slt1_for_lt_total_net
 2026-05,Spain,1086,slt2_us_lt_total_net
 2026-05,Sweden,2918,slt1_for_lt_total_net
 2026-05,Sweden,-463,slt2_us_lt_total_net
@@ -8332,11 +8332,11 @@ month,country,net_flow_musd,table
 2026-05,Total Africa,2348,slt1_for_lt_total_net
 2026-05,Total Africa,1759,slt2_us_lt_total_net
 2026-05,Total Asia,46187,slt1_for_lt_total_net
-2026-05,Total Asia,7479,slt2_us_lt_total_net
+2026-05,Total Asia,6983,slt2_us_lt_total_net
 2026-05,Total Caribbean,68476,slt1_for_lt_total_net
 2026-05,Total Caribbean,4385,slt2_us_lt_total_net
-2026-05,Total Europe,47912,slt1_for_lt_total_net
-2026-05,Total Europe,11230,slt2_us_lt_total_net
+2026-05,Total Europe,59523,slt1_for_lt_total_net
+2026-05,Total Europe,11234,slt2_us_lt_total_net
 2026-05,Total IROs,-875,slt1_for_lt_total_net
 2026-05,Total IROs,1504,slt2_us_lt_total_net
 2026-05,Total Latin America,7105,slt1_for_lt_total_net
@@ -8353,14 +8353,14 @@ month,country,net_flow_musd,table
 2026-05,Ukraine,82,slt2_us_lt_total_net
 2026-05,United Arab Emirates,-1512,slt1_for_lt_total_net
 2026-05,United Arab Emirates,-261,slt2_us_lt_total_net
-2026-05,United Kingdom,21810,slt1_for_lt_total_net
+2026-05,United Kingdom,31684,slt1_for_lt_total_net
 2026-05,United Kingdom,-856,slt2_us_lt_total_net
 2026-05,Uruguay,243,slt1_for_lt_total_net
 2026-05,Uruguay,-32,slt2_us_lt_total_net
 2026-05,Venezuela,60,slt1_for_lt_total_net
 2026-05,Venezuela,59,slt2_us_lt_total_net
-2026-06,All Countries,208787,slt1_for_lt_total_net
-2026-06,All Countries,33396,slt2_us_lt_total_net
+2026-06,All Countries,208944,slt1_for_lt_total_net
+2026-06,All Countries,34439,slt2_us_lt_total_net
 2026-06,Anguilla,-9,slt1_for_lt_total_net
 2026-06,Argentina,449,slt1_for_lt_total_net
 2026-06,Argentina,127,slt2_us_lt_total_net
@@ -8384,10 +8384,10 @@ month,country,net_flow_musd,table
 2026-06,British Virgin Islands,18,slt2_us_lt_total_net
 2026-06,Bulgaria,-20,slt1_for_lt_total_net
 2026-06,Bulgaria,13,slt2_us_lt_total_net
-2026-06,Canada,48776,slt1_for_lt_total_net
+2026-06,Canada,48825,slt1_for_lt_total_net
 2026-06,Canada,4782,slt2_us_lt_total_net
-2026-06,Cayman Islands,36487,slt1_for_lt_total_net
-2026-06,Cayman Islands,-1665,slt2_us_lt_total_net
+2026-06,Cayman Islands,36648,slt1_for_lt_total_net
+2026-06,Cayman Islands,-783,slt2_us_lt_total_net
 2026-06,Chile,1974,slt1_for_lt_total_net
 2026-06,Chile,-153,slt2_us_lt_total_net
 2026-06,"China, Mainland",-15567,slt1_for_lt_total_net
@@ -8416,8 +8416,8 @@ month,country,net_flow_musd,table
 2026-06,France,3843,slt2_us_lt_total_net
 2026-06,Germany,34316,slt1_for_lt_total_net
 2026-06,Germany,-2359,slt2_us_lt_total_net
-2026-06,Grand Total,210958,slt1_for_lt_total_net
-2026-06,Grand Total,34015,slt2_us_lt_total_net
+2026-06,Grand Total,211115,slt1_for_lt_total_net
+2026-06,Grand Total,35058,slt2_us_lt_total_net
 2026-06,Greece,-36,slt1_for_lt_total_net
 2026-06,Greece,496,slt2_us_lt_total_net
 2026-06,Guatemala,741,slt1_for_lt_total_net
@@ -8435,37 +8435,37 @@ month,country,net_flow_musd,table
 2026-06,International,2029,slt1_for_lt_total_net
 2026-06,International,-986,slt2_us_lt_total_net
 2026-06,Ireland,42116,slt1_for_lt_total_net
-2026-06,Ireland,-3683,slt2_us_lt_total_net
+2026-06,Ireland,-3685,slt2_us_lt_total_net
 2026-06,Israel,3023,slt1_for_lt_total_net
-2026-06,Israel,1063,slt2_us_lt_total_net
+2026-06,Israel,1062,slt2_us_lt_total_net
 2026-06,Italy,686,slt1_for_lt_total_net
 2026-06,Italy,6597,slt2_us_lt_total_net
 2026-06,Jamaica,59,slt1_for_lt_total_net
 2026-06,Jamaica,-15,slt2_us_lt_total_net
-2026-06,Japan,-8537,slt1_for_lt_total_net
-2026-06,Japan,18972,slt2_us_lt_total_net
+2026-06,Japan,-8538,slt1_for_lt_total_net
+2026-06,Japan,18982,slt2_us_lt_total_net
 2026-06,Jersey,-493,slt1_for_lt_total_net
 2026-06,Jersey,4179,slt2_us_lt_total_net
 2026-06,Kazakhstan,538,slt1_for_lt_total_net
 2026-06,Kazakhstan,189,slt2_us_lt_total_net
 2026-06,"Korea, South",5777,slt1_for_lt_total_net
-2026-06,"Korea, South",-15845,slt2_us_lt_total_net
+2026-06,"Korea, South",-15847,slt2_us_lt_total_net
 2026-06,Kuwait,2733,slt1_for_lt_total_net
 2026-06,Kuwait,-235,slt2_us_lt_total_net
 2026-06,Lebanon,2,slt1_for_lt_total_net
 2026-06,Lebanon,-2,slt2_us_lt_total_net
 2026-06,Liberia,46,slt1_for_lt_total_net
 2026-06,Liberia,-1315,slt2_us_lt_total_net
-2026-06,Luxembourg,1245,slt1_for_lt_total_net
+2026-06,Luxembourg,1188,slt1_for_lt_total_net
 2026-06,Luxembourg,661,slt2_us_lt_total_net
 2026-06,Malaysia,-208,slt1_for_lt_total_net
 2026-06,Malaysia,-387,slt2_us_lt_total_net
 2026-06,Mauritius,162,slt1_for_lt_total_net
 2026-06,Mauritius,-34,slt2_us_lt_total_net
-2026-06,Memo: Euro Area,77600,slt1_for_lt_total_net
-2026-06,Memo: Euro Area,11719,slt2_us_lt_total_net
-2026-06,Memo: European Union,82041,slt1_for_lt_total_net
-2026-06,Memo: European Union,9730,slt2_us_lt_total_net
+2026-06,Memo: Euro Area,77543,slt1_for_lt_total_net
+2026-06,Memo: Euro Area,11736,slt2_us_lt_total_net
+2026-06,Memo: European Union,81984,slt1_for_lt_total_net
+2026-06,Memo: European Union,9747,slt2_us_lt_total_net
 2026-06,Mexico,-572,slt1_for_lt_total_net
 2026-06,Mexico,4857,slt2_us_lt_total_net
 2026-06,Monaco,53,slt1_for_lt_total_net
@@ -8473,22 +8473,22 @@ month,country,net_flow_musd,table
 2026-06,Morocco,181,slt1_for_lt_total_net
 2026-06,Morocco,126,slt2_us_lt_total_net
 2026-06,Netherlands,-954,slt1_for_lt_total_net
-2026-06,Netherlands,4975,slt2_us_lt_total_net
+2026-06,Netherlands,4994,slt2_us_lt_total_net
 2026-06,New Zealand,951,slt1_for_lt_total_net
 2026-06,New Zealand,-488,slt2_us_lt_total_net
 2026-06,Norway,17583,slt1_for_lt_total_net
 2026-06,Norway,-663,slt2_us_lt_total_net
-2026-06,Of Which: Asset-Backed Securities,-11256,slt1_for_lt_total_net
+2026-06,Of Which: Asset-Backed Securities,-11258,slt1_for_lt_total_net
 2026-06,Of Which: Asset-Backed Securities,806,slt2_us_lt_total_net
-2026-06,Of Which: Depository Institutions,2358,slt1_for_lt_total_net
+2026-06,Of Which: Depository Institutions,2103,slt1_for_lt_total_net
 2026-06,Of Which: Depository Institutions,-2451,slt2_us_lt_total_net
-2026-06,Of Which: Foreign Non-Official,173191,slt1_for_lt_total_net
-2026-06,Of Which: Foreign Non-Official Asset-Backed Securities,-11388,slt1_for_lt_total_net
-2026-06,Of Which: Foreign Non-Official Depository Institutions,1770,slt1_for_lt_total_net
-2026-06,Of Which: Foreign Non-Official Fund Shares,31060,slt1_for_lt_total_net
-2026-06,Of Which: Foreign Non-Official Non-Financial Organizations,135435,slt1_for_lt_total_net
-2026-06,Of Which: Foreign Non-Official Other Financial Organizations,36976,slt1_for_lt_total_net
-2026-06,Of Which: Foreign Non-Official State & Local General Government,859,slt1_for_lt_total_net
+2026-06,Of Which: Foreign Non-Official,173348,slt1_for_lt_total_net
+2026-06,Of Which: Foreign Non-Official Asset-Backed Securities,-11390,slt1_for_lt_total_net
+2026-06,Of Which: Foreign Non-Official Depository Institutions,1515,slt1_for_lt_total_net
+2026-06,Of Which: Foreign Non-Official Fund Shares,31430,slt1_for_lt_total_net
+2026-06,Of Which: Foreign Non-Official Non-Financial Organizations,135684,slt1_for_lt_total_net
+2026-06,Of Which: Foreign Non-Official Other Financial Organizations,37248,slt1_for_lt_total_net
+2026-06,Of Which: Foreign Non-Official State & Local General Government,858,slt1_for_lt_total_net
 2026-06,Of Which: Foreign Official,37767,slt1_for_lt_total_net
 2026-06,Of Which: Foreign Official Asset-Backed Securities,132,slt1_for_lt_total_net
 2026-06,Of Which: Foreign Official Depository Institutions,588,slt1_for_lt_total_net
@@ -8496,13 +8496,13 @@ month,country,net_flow_musd,table
 2026-06,Of Which: Foreign Official Non-Financial Organizations,42447,slt1_for_lt_total_net
 2026-06,Of Which: Foreign Official Other Financial Organizations,6824,slt1_for_lt_total_net
 2026-06,Of Which: Foreign Official State & Local General Government,-32,slt1_for_lt_total_net
-2026-06,Of Which: Fund Shares,31670,slt1_for_lt_total_net
-2026-06,Of Which: Fund Shares,-2744,slt2_us_lt_total_net
-2026-06,Of Which: Non-Financial Organizations,177882,slt1_for_lt_total_net
-2026-06,Of Which: Non-Financial Organizations,5413,slt2_us_lt_total_net
-2026-06,Of Which: Other Financial Organizations,43800,slt1_for_lt_total_net
-2026-06,Of Which: Other Financial Organizations,30997,slt2_us_lt_total_net
-2026-06,Of Which: State & Local General Government,827,slt1_for_lt_total_net
+2026-06,Of Which: Fund Shares,32040,slt1_for_lt_total_net
+2026-06,Of Which: Fund Shares,-1924,slt2_us_lt_total_net
+2026-06,Of Which: Non-Financial Organizations,178131,slt1_for_lt_total_net
+2026-06,Of Which: Non-Financial Organizations,5905,slt2_us_lt_total_net
+2026-06,Of Which: Other Financial Organizations,44072,slt1_for_lt_total_net
+2026-06,Of Which: Other Financial Organizations,31277,slt2_us_lt_total_net
+2026-06,Of Which: State & Local General Government,826,slt1_for_lt_total_net
 2026-06,Pakistan,-1,slt1_for_lt_total_net
 2026-06,Pakistan,38,slt2_us_lt_total_net
 2026-06,Panama,1663,slt1_for_lt_total_net
@@ -8524,7 +8524,7 @@ month,country,net_flow_musd,table
 2026-06,Serbia,-207,slt1_for_lt_total_net
 2026-06,Serbia,381,slt2_us_lt_total_net
 2026-06,Singapore,29042,slt1_for_lt_total_net
-2026-06,Singapore,1596,slt2_us_lt_total_net
+2026-06,Singapore,1632,slt2_us_lt_total_net
 2026-06,South Africa,-1819,slt1_for_lt_total_net
 2026-06,South Africa,-281,slt2_us_lt_total_net
 2026-06,Spain,8767,slt1_for_lt_total_net
@@ -8540,12 +8540,12 @@ month,country,net_flow_musd,table
 2026-06,Thailand,59,slt2_us_lt_total_net
 2026-06,Total Africa,-984,slt1_for_lt_total_net
 2026-06,Total Africa,-1917,slt2_us_lt_total_net
-2026-06,Total Asia,21741,slt1_for_lt_total_net
-2026-06,Total Asia,2607,slt2_us_lt_total_net
-2026-06,Total Caribbean,37980,slt1_for_lt_total_net
-2026-06,Total Caribbean,-124,slt2_us_lt_total_net
-2026-06,Total Europe,86658,slt1_for_lt_total_net
-2026-06,Total Europe,22011,slt2_us_lt_total_net
+2026-06,Total Asia,21740,slt1_for_lt_total_net
+2026-06,Total Asia,2650,slt2_us_lt_total_net
+2026-06,Total Caribbean,38141,slt1_for_lt_total_net
+2026-06,Total Caribbean,758,slt2_us_lt_total_net
+2026-06,Total Europe,86606,slt1_for_lt_total_net
+2026-06,Total Europe,22129,slt2_us_lt_total_net
 2026-06,Total IROs,2171,slt1_for_lt_total_net
 2026-06,Total IROs,619,slt2_us_lt_total_net
 2026-06,Total Latin America,5390,slt1_for_lt_total_net
@@ -8562,21 +8562,21 @@ month,country,net_flow_musd,table
 2026-06,Ukraine,72,slt2_us_lt_total_net
 2026-06,United Arab Emirates,-5424,slt1_for_lt_total_net
 2026-06,United Arab Emirates,770,slt2_us_lt_total_net
-2026-06,United Kingdom,-21989,slt1_for_lt_total_net
-2026-06,United Kingdom,8222,slt2_us_lt_total_net
+2026-06,United Kingdom,-21984,slt1_for_lt_total_net
+2026-06,United Kingdom,8323,slt2_us_lt_total_net
 2026-06,Uruguay,186,slt1_for_lt_total_net
 2026-06,Uruguay,-84,slt2_us_lt_total_net
 2026-06,Venezuela,115,slt1_for_lt_total_net
 2026-06,Venezuela,20,slt2_us_lt_total_net
-2026-07,All Countries,38620,slt1_for_lt_total_net
-2026-07,All Countries,70489,slt2_us_lt_total_net
+2026-07,All Countries,38183,slt1_for_lt_total_net
+2026-07,All Countries,70925,slt2_us_lt_total_net
 2026-07,Anguilla,-170,slt1_for_lt_total_net
 2026-07,Argentina,671,slt1_for_lt_total_net
-2026-07,Argentina,553,slt2_us_lt_total_net
+2026-07,Argentina,555,slt2_us_lt_total_net
 2026-07,Aruba,64,slt1_for_lt_total_net
-2026-07,Aruba,20,slt2_us_lt_total_net
+2026-07,Aruba,21,slt2_us_lt_total_net
 2026-07,Australia,1773,slt1_for_lt_total_net
-2026-07,Australia,1191,slt2_us_lt_total_net
+2026-07,Australia,1196,slt2_us_lt_total_net
 2026-07,Austria,469,slt1_for_lt_total_net
 2026-07,Austria,180,slt2_us_lt_total_net
 2026-07,Bahamas,823,slt1_for_lt_total_net
@@ -8584,25 +8584,25 @@ month,country,net_flow_musd,table
 2026-07,Barbados,463,slt1_for_lt_total_net
 2026-07,Barbados,6,slt2_us_lt_total_net
 2026-07,Belgium,-7788,slt1_for_lt_total_net
-2026-07,Belgium,275,slt2_us_lt_total_net
-2026-07,Bermuda,3911,slt1_for_lt_total_net
-2026-07,Bermuda,3149,slt2_us_lt_total_net
+2026-07,Belgium,273,slt2_us_lt_total_net
+2026-07,Bermuda,3900,slt1_for_lt_total_net
+2026-07,Bermuda,3191,slt2_us_lt_total_net
 2026-07,Brazil,852,slt1_for_lt_total_net
-2026-07,Brazil,1199,slt2_us_lt_total_net
-2026-07,British Virgin Islands,-2507,slt1_for_lt_total_net
-2026-07,British Virgin Islands,-271,slt2_us_lt_total_net
+2026-07,Brazil,1116,slt2_us_lt_total_net
+2026-07,British Virgin Islands,-2504,slt1_for_lt_total_net
+2026-07,British Virgin Islands,-270,slt2_us_lt_total_net
 2026-07,Bulgaria,19,slt1_for_lt_total_net
 2026-07,Bulgaria,127,slt2_us_lt_total_net
-2026-07,Canada,-96159,slt1_for_lt_total_net
-2026-07,Canada,-1100,slt2_us_lt_total_net
-2026-07,Cayman Islands,3419,slt1_for_lt_total_net
-2026-07,Cayman Islands,5437,slt2_us_lt_total_net
+2026-07,Canada,-96217,slt1_for_lt_total_net
+2026-07,Canada,-247,slt2_us_lt_total_net
+2026-07,Cayman Islands,3299,slt1_for_lt_total_net
+2026-07,Cayman Islands,5375,slt2_us_lt_total_net
 2026-07,Chile,905,slt1_for_lt_total_net
-2026-07,Chile,-124,slt2_us_lt_total_net
+2026-07,Chile,-101,slt2_us_lt_total_net
 2026-07,"China, Mainland",-8337,slt1_for_lt_total_net
-2026-07,"China, Mainland",1602,slt2_us_lt_total_net
+2026-07,"China, Mainland",1605,slt2_us_lt_total_net
 2026-07,Colombia,2411,slt1_for_lt_total_net
-2026-07,Colombia,366,slt2_us_lt_total_net
+2026-07,Colombia,365,slt2_us_lt_total_net
 2026-07,Costa Rica,294,slt1_for_lt_total_net
 2026-07,Costa Rica,-97,slt2_us_lt_total_net
 2026-07,Cuba,0,slt1_for_lt_total_net
@@ -8614,114 +8614,114 @@ month,country,net_flow_musd,table
 2026-07,Czech Republic,711,slt1_for_lt_total_net
 2026-07,Czech Republic,-114,slt2_us_lt_total_net
 2026-07,Denmark,1204,slt1_for_lt_total_net
-2026-07,Denmark,1352,slt2_us_lt_total_net
+2026-07,Denmark,1370,slt2_us_lt_total_net
 2026-07,Ecuador,20,slt1_for_lt_total_net
 2026-07,Ecuador,17,slt2_us_lt_total_net
 2026-07,Egypt,3,slt1_for_lt_total_net
 2026-07,Egypt,-101,slt2_us_lt_total_net
 2026-07,Finland,788,slt1_for_lt_total_net
-2026-07,Finland,67,slt2_us_lt_total_net
+2026-07,Finland,61,slt2_us_lt_total_net
 2026-07,France,8897,slt1_for_lt_total_net
-2026-07,France,4954,slt2_us_lt_total_net
+2026-07,France,4770,slt2_us_lt_total_net
 2026-07,Germany,11082,slt1_for_lt_total_net
-2026-07,Germany,9765,slt2_us_lt_total_net
-2026-07,Grand Total,40616,slt1_for_lt_total_net
-2026-07,Grand Total,68544,slt2_us_lt_total_net
+2026-07,Germany,9844,slt2_us_lt_total_net
+2026-07,Grand Total,40179,slt1_for_lt_total_net
+2026-07,Grand Total,68980,slt2_us_lt_total_net
 2026-07,Greece,59,slt1_for_lt_total_net
 2026-07,Greece,7,slt2_us_lt_total_net
 2026-07,Guatemala,89,slt1_for_lt_total_net
 2026-07,Guatemala,-52,slt2_us_lt_total_net
-2026-07,Guernsey,-541,slt1_for_lt_total_net
-2026-07,Guernsey,-880,slt2_us_lt_total_net
+2026-07,Guernsey,-530,slt1_for_lt_total_net
+2026-07,Guernsey,-884,slt2_us_lt_total_net
 2026-07,Hong Kong,13803,slt1_for_lt_total_net
-2026-07,Hong Kong,2422,slt2_us_lt_total_net
+2026-07,Hong Kong,2421,slt2_us_lt_total_net
 2026-07,Hungary,295,slt1_for_lt_total_net
 2026-07,Hungary,105,slt2_us_lt_total_net
 2026-07,India,14850,slt1_for_lt_total_net
-2026-07,India,2308,slt2_us_lt_total_net
+2026-07,India,2312,slt2_us_lt_total_net
 2026-07,Indonesia,-712,slt1_for_lt_total_net
 2026-07,Indonesia,54,slt2_us_lt_total_net
 2026-07,International,1849,slt1_for_lt_total_net
 2026-07,International,-838,slt2_us_lt_total_net
-2026-07,Ireland,34952,slt1_for_lt_total_net
-2026-07,Ireland,3937,slt2_us_lt_total_net
+2026-07,Ireland,34967,slt1_for_lt_total_net
+2026-07,Ireland,3874,slt2_us_lt_total_net
 2026-07,Israel,3624,slt1_for_lt_total_net
-2026-07,Israel,557,slt2_us_lt_total_net
+2026-07,Israel,563,slt2_us_lt_total_net
 2026-07,Italy,-194,slt1_for_lt_total_net
-2026-07,Italy,3260,slt2_us_lt_total_net
+2026-07,Italy,3264,slt2_us_lt_total_net
 2026-07,Jamaica,46,slt1_for_lt_total_net
 2026-07,Jamaica,20,slt2_us_lt_total_net
-2026-07,Japan,-6454,slt1_for_lt_total_net
-2026-07,Japan,20746,slt2_us_lt_total_net
+2026-07,Japan,-6591,slt1_for_lt_total_net
+2026-07,Japan,20770,slt2_us_lt_total_net
 2026-07,Jersey,-213,slt1_for_lt_total_net
-2026-07,Jersey,-1300,slt2_us_lt_total_net
+2026-07,Jersey,-1331,slt2_us_lt_total_net
 2026-07,Kazakhstan,-8,slt1_for_lt_total_net
 2026-07,Kazakhstan,102,slt2_us_lt_total_net
 2026-07,"Korea, South",443,slt1_for_lt_total_net
-2026-07,"Korea, South",15562,slt2_us_lt_total_net
+2026-07,"Korea, South",15018,slt2_us_lt_total_net
 2026-07,Kuwait,483,slt1_for_lt_total_net
 2026-07,Kuwait,1291,slt2_us_lt_total_net
 2026-07,Lebanon,-9,slt1_for_lt_total_net
 2026-07,Lebanon,-4,slt2_us_lt_total_net
 2026-07,Liberia,-3,slt1_for_lt_total_net
-2026-07,Liberia,-162,slt2_us_lt_total_net
-2026-07,Luxembourg,21624,slt1_for_lt_total_net
-2026-07,Luxembourg,2234,slt2_us_lt_total_net
+2026-07,Liberia,-174,slt2_us_lt_total_net
+2026-07,Luxembourg,21583,slt1_for_lt_total_net
+2026-07,Luxembourg,2225,slt2_us_lt_total_net
 2026-07,Malaysia,-11,slt1_for_lt_total_net
 2026-07,Malaysia,7,slt2_us_lt_total_net
 2026-07,Mauritius,63,slt1_for_lt_total_net
 2026-07,Mauritius,-32,slt2_us_lt_total_net
-2026-07,Memo: Euro Area,76262,slt1_for_lt_total_net
-2026-07,Memo: Euro Area,23868,slt2_us_lt_total_net
-2026-07,Memo: European Union,81074,slt1_for_lt_total_net
-2026-07,Memo: European Union,26057,slt2_us_lt_total_net
+2026-07,Memo: Euro Area,76213,slt1_for_lt_total_net
+2026-07,Memo: Euro Area,23497,slt2_us_lt_total_net
+2026-07,Memo: European Union,81025,slt1_for_lt_total_net
+2026-07,Memo: European Union,25678,slt2_us_lt_total_net
 2026-07,Mexico,1906,slt1_for_lt_total_net
-2026-07,Mexico,-1064,slt2_us_lt_total_net
+2026-07,Mexico,-1065,slt2_us_lt_total_net
 2026-07,Monaco,69,slt1_for_lt_total_net
 2026-07,Monaco,-1,slt2_us_lt_total_net
 2026-07,Morocco,254,slt1_for_lt_total_net
 2026-07,Morocco,-22,slt2_us_lt_total_net
-2026-07,Netherlands,3871,slt1_for_lt_total_net
-2026-07,Netherlands,-3699,slt2_us_lt_total_net
+2026-07,Netherlands,3848,slt1_for_lt_total_net
+2026-07,Netherlands,-3882,slt2_us_lt_total_net
 2026-07,New Zealand,1796,slt1_for_lt_total_net
-2026-07,New Zealand,554,slt2_us_lt_total_net
+2026-07,New Zealand,553,slt2_us_lt_total_net
 2026-07,Norway,10926,slt1_for_lt_total_net
-2026-07,Norway,570,slt2_us_lt_total_net
-2026-07,Of Which: Asset-Backed Securities,9473,slt1_for_lt_total_net
-2026-07,Of Which: Asset-Backed Securities,3272,slt2_us_lt_total_net
-2026-07,Of Which: Depository Institutions,-38,slt1_for_lt_total_net
-2026-07,Of Which: Depository Institutions,713,slt2_us_lt_total_net
-2026-07,Of Which: Foreign Non-Official,-3740,slt1_for_lt_total_net
-2026-07,Of Which: Foreign Non-Official Asset-Backed Securities,10320,slt1_for_lt_total_net
-2026-07,Of Which: Foreign Non-Official Depository Institutions,-31,slt1_for_lt_total_net
-2026-07,Of Which: Foreign Non-Official Fund Shares,11129,slt1_for_lt_total_net
-2026-07,Of Which: Foreign Non-Official Non-Financial Organizations,-2361,slt1_for_lt_total_net
-2026-07,Of Which: Foreign Non-Official Other Financial Organizations,10902,slt1_for_lt_total_net
+2026-07,Norway,576,slt2_us_lt_total_net
+2026-07,Of Which: Asset-Backed Securities,9472,slt1_for_lt_total_net
+2026-07,Of Which: Asset-Backed Securities,3270,slt2_us_lt_total_net
+2026-07,Of Which: Depository Institutions,15,slt1_for_lt_total_net
+2026-07,Of Which: Depository Institutions,709,slt2_us_lt_total_net
+2026-07,Of Which: Foreign Non-Official,-4165,slt1_for_lt_total_net
+2026-07,Of Which: Foreign Non-Official Asset-Backed Securities,10319,slt1_for_lt_total_net
+2026-07,Of Which: Foreign Non-Official Depository Institutions,22,slt1_for_lt_total_net
+2026-07,Of Which: Foreign Non-Official Fund Shares,11349,slt1_for_lt_total_net
+2026-07,Of Which: Foreign Non-Official Non-Financial Organizations,-2623,slt1_for_lt_total_net
+2026-07,Of Which: Foreign Non-Official Other Financial Organizations,10873,slt1_for_lt_total_net
 2026-07,Of Which: Foreign Non-Official State & Local General Government,-991,slt1_for_lt_total_net
-2026-07,Of Which: Foreign Official,44356,slt1_for_lt_total_net
+2026-07,Of Which: Foreign Official,44344,slt1_for_lt_total_net
 2026-07,Of Which: Foreign Official Asset-Backed Securities,-847,slt1_for_lt_total_net
 2026-07,Of Which: Foreign Official Depository Institutions,-7,slt1_for_lt_total_net
-2026-07,Of Which: Foreign Official Fund Shares,1152,slt1_for_lt_total_net
-2026-07,Of Which: Foreign Official Non-Financial Organizations,14568,slt1_for_lt_total_net
-2026-07,Of Which: Foreign Official Other Financial Organizations,7545,slt1_for_lt_total_net
+2026-07,Of Which: Foreign Official Fund Shares,1160,slt1_for_lt_total_net
+2026-07,Of Which: Foreign Official Non-Financial Organizations,14548,slt1_for_lt_total_net
+2026-07,Of Which: Foreign Official Other Financial Organizations,7553,slt1_for_lt_total_net
 2026-07,Of Which: Foreign Official State & Local General Government,104,slt1_for_lt_total_net
-2026-07,Of Which: Fund Shares,12281,slt1_for_lt_total_net
-2026-07,Of Which: Fund Shares,-1510,slt2_us_lt_total_net
-2026-07,Of Which: Non-Financial Organizations,12207,slt1_for_lt_total_net
-2026-07,Of Which: Non-Financial Organizations,19582,slt2_us_lt_total_net
-2026-07,Of Which: Other Financial Organizations,18447,slt1_for_lt_total_net
-2026-07,Of Which: Other Financial Organizations,48366,slt2_us_lt_total_net
+2026-07,Of Which: Fund Shares,12509,slt1_for_lt_total_net
+2026-07,Of Which: Fund Shares,-1557,slt2_us_lt_total_net
+2026-07,Of Which: Non-Financial Organizations,11925,slt1_for_lt_total_net
+2026-07,Of Which: Non-Financial Organizations,19585,slt2_us_lt_total_net
+2026-07,Of Which: Other Financial Organizations,18426,slt1_for_lt_total_net
+2026-07,Of Which: Other Financial Organizations,48787,slt2_us_lt_total_net
 2026-07,Of Which: State & Local General Government,-887,slt1_for_lt_total_net
 2026-07,Pakistan,4,slt1_for_lt_total_net
 2026-07,Pakistan,51,slt2_us_lt_total_net
 2026-07,Panama,985,slt1_for_lt_total_net
-2026-07,Panama,-190,slt2_us_lt_total_net
+2026-07,Panama,-192,slt2_us_lt_total_net
 2026-07,Peru,2504,slt1_for_lt_total_net
 2026-07,Peru,100,slt2_us_lt_total_net
 2026-07,Philippines,-4762,slt1_for_lt_total_net
 2026-07,Philippines,120,slt2_us_lt_total_net
 2026-07,Poland,2227,slt1_for_lt_total_net
-2026-07,Poland,369,slt2_us_lt_total_net
+2026-07,Poland,368,slt2_us_lt_total_net
 2026-07,Portugal,-19,slt1_for_lt_total_net
 2026-07,Portugal,288,slt2_us_lt_total_net
 2026-07,Romania,442,slt1_for_lt_total_net
@@ -8732,59 +8732,59 @@ month,country,net_flow_musd,table
 2026-07,Saudi Arabia,-7092,slt1_for_lt_total_net
 2026-07,Serbia,-1,slt1_for_lt_total_net
 2026-07,Serbia,17,slt2_us_lt_total_net
-2026-07,Singapore,12689,slt1_for_lt_total_net
-2026-07,Singapore,647,slt2_us_lt_total_net
+2026-07,Singapore,12688,slt1_for_lt_total_net
+2026-07,Singapore,577,slt2_us_lt_total_net
 2026-07,South Africa,-1371,slt1_for_lt_total_net
-2026-07,South Africa,-685,slt2_us_lt_total_net
+2026-07,South Africa,-681,slt2_us_lt_total_net
 2026-07,Spain,2023,slt1_for_lt_total_net
-2026-07,Spain,2337,slt2_us_lt_total_net
+2026-07,Spain,2330,slt2_us_lt_total_net
 2026-07,Sweden,-67,slt1_for_lt_total_net
-2026-07,Sweden,743,slt2_us_lt_total_net
+2026-07,Sweden,718,slt2_us_lt_total_net
 2026-07,Switzerland,4459,slt1_for_lt_total_net
-2026-07,Switzerland,321,slt2_us_lt_total_net
+2026-07,Switzerland,355,slt2_us_lt_total_net
 2026-07,Syria,0,slt1_for_lt_total_net
 2026-07,Taiwan,5101,slt1_for_lt_total_net
-2026-07,Taiwan,-7481,slt2_us_lt_total_net
+2026-07,Taiwan,-6916,slt2_us_lt_total_net
 2026-07,Thailand,820,slt1_for_lt_total_net
 2026-07,Thailand,618,slt2_us_lt_total_net
 2026-07,Total Africa,-816,slt1_for_lt_total_net
-2026-07,Total Africa,-1230,slt2_us_lt_total_net
-2026-07,Total Asia,21137,slt1_for_lt_total_net
-2026-07,Total Asia,37663,slt2_us_lt_total_net
-2026-07,Total Caribbean,7043,slt1_for_lt_total_net
-2026-07,Total Caribbean,9566,slt2_us_lt_total_net
-2026-07,Total Europe,91693,slt1_for_lt_total_net
-2026-07,Total Europe,22898,slt2_us_lt_total_net
+2026-07,Total Africa,-1238,slt2_us_lt_total_net
+2026-07,Total Asia,20984,slt1_for_lt_total_net
+2026-07,Total Asia,37650,slt2_us_lt_total_net
+2026-07,Total Caribbean,6915,slt1_for_lt_total_net
+2026-07,Total Caribbean,9548,slt2_us_lt_total_net
+2026-07,Total Europe,91595,slt1_for_lt_total_net
+2026-07,Total Europe,22572,slt2_us_lt_total_net
 2026-07,Total IROs,1996,slt1_for_lt_total_net
 2026-07,Total IROs,-1945,slt2_us_lt_total_net
 2026-07,Total Latin America,11882,slt1_for_lt_total_net
-2026-07,Total Latin America,827,slt2_us_lt_total_net
+2026-07,Total Latin America,765,slt2_us_lt_total_net
 2026-07,Total Other,3845,slt1_for_lt_total_net
-2026-07,Total Other,1865,slt2_us_lt_total_net
+2026-07,Total Other,1875,slt2_us_lt_total_net
 2026-07,Total Regional Orgs.,147,slt1_for_lt_total_net
 2026-07,Total Regional Orgs.,-1107,slt2_us_lt_total_net
 2026-07,Trinidad and Tobago,133,slt1_for_lt_total_net
 2026-07,Trinidad and Tobago,197,slt2_us_lt_total_net
 2026-07,Turkey,584,slt1_for_lt_total_net
-2026-07,Turkey,223,slt2_us_lt_total_net
+2026-07,Turkey,224,slt2_us_lt_total_net
 2026-07,Ukraine,1830,slt1_for_lt_total_net
 2026-07,Ukraine,-139,slt2_us_lt_total_net
-2026-07,United Arab Emirates,-3790,slt1_for_lt_total_net
+2026-07,United Arab Emirates,-3805,slt1_for_lt_total_net
 2026-07,United Arab Emirates,-311,slt2_us_lt_total_net
-2026-07,United Kingdom,-7700,slt1_for_lt_total_net
-2026-07,United Kingdom,-2145,slt2_us_lt_total_net
+2026-07,United Kingdom,-7760,slt1_for_lt_total_net
+2026-07,United Kingdom,-2098,slt2_us_lt_total_net
 2026-07,Uruguay,939,slt1_for_lt_total_net
 2026-07,Uruguay,-86,slt2_us_lt_total_net
 2026-07,Venezuela,68,slt1_for_lt_total_net
 2026-07,Venezuela,0,slt2_us_lt_total_net
-2026-08,All Countries,303755,slt1_for_lt_total_net
-2026-08,All Countries,20597,slt2_us_lt_total_net
+2026-08,All Countries,108835,slt1_for_lt_total_net
+2026-08,All Countries,20673,slt2_us_lt_total_net
 2026-08,Anguilla,179,slt1_for_lt_total_net
-2026-08,Argentina,655,slt1_for_lt_total_net
+2026-08,Argentina,485,slt1_for_lt_total_net
 2026-08,Argentina,287,slt2_us_lt_total_net
 2026-08,Aruba,17,slt1_for_lt_total_net
 2026-08,Aruba,3,slt2_us_lt_total_net
-2026-08,Australia,7071,slt1_for_lt_total_net
+2026-08,Australia,10010,slt1_for_lt_total_net
 2026-08,Australia,-492,slt2_us_lt_total_net
 2026-08,Austria,189,slt1_for_lt_total_net
 2026-08,Austria,151,slt2_us_lt_total_net
@@ -8802,10 +8802,10 @@ month,country,net_flow_musd,table
 2026-08,British Virgin Islands,457,slt2_us_lt_total_net
 2026-08,Bulgaria,-15,slt1_for_lt_total_net
 2026-08,Bulgaria,8,slt2_us_lt_total_net
-2026-08,Canada,67357,slt1_for_lt_total_net
+2026-08,Canada,-27401,slt1_for_lt_total_net
 2026-08,Canada,1140,slt2_us_lt_total_net
 2026-08,Cayman Islands,54771,slt1_for_lt_total_net
-2026-08,Cayman Islands,12727,slt2_us_lt_total_net
+2026-08,Cayman Islands,12757,slt2_us_lt_total_net
 2026-08,Chile,-97,slt1_for_lt_total_net
 2026-08,Chile,809,slt2_us_lt_total_net
 2026-08,"China, Mainland",-5431,slt1_for_lt_total_net
@@ -8830,19 +8830,19 @@ month,country,net_flow_musd,table
 2026-08,Egypt,-162,slt2_us_lt_total_net
 2026-08,Finland,424,slt1_for_lt_total_net
 2026-08,Finland,-184,slt2_us_lt_total_net
-2026-08,France,8659,slt1_for_lt_total_net
+2026-08,France,9807,slt1_for_lt_total_net
 2026-08,France,3536,slt2_us_lt_total_net
-2026-08,Germany,30538,slt1_for_lt_total_net
-2026-08,Germany,-87,slt2_us_lt_total_net
-2026-08,Grand Total,307038,slt1_for_lt_total_net
-2026-08,Grand Total,22053,slt2_us_lt_total_net
+2026-08,Germany,30466,slt1_for_lt_total_net
+2026-08,Germany,-61,slt2_us_lt_total_net
+2026-08,Grand Total,112118,slt1_for_lt_total_net
+2026-08,Grand Total,22129,slt2_us_lt_total_net
 2026-08,Greece,29,slt1_for_lt_total_net
 2026-08,Greece,366,slt2_us_lt_total_net
 2026-08,Guatemala,58,slt1_for_lt_total_net
 2026-08,Guatemala,-112,slt2_us_lt_total_net
 2026-08,Guernsey,-828,slt1_for_lt_total_net
 2026-08,Guernsey,84,slt2_us_lt_total_net
-2026-08,Hong Kong,11952,slt1_for_lt_total_net
+2026-08,Hong Kong,11861,slt1_for_lt_total_net
 2026-08,Hong Kong,673,slt2_us_lt_total_net
 2026-08,Hungary,127,slt1_for_lt_total_net
 2026-08,Hungary,248,slt2_us_lt_total_net
@@ -8854,13 +8854,13 @@ month,country,net_flow_musd,table
 2026-08,International,276,slt2_us_lt_total_net
 2026-08,Ireland,28577,slt1_for_lt_total_net
 2026-08,Ireland,5300,slt2_us_lt_total_net
-2026-08,Israel,2561,slt1_for_lt_total_net
+2026-08,Israel,2106,slt1_for_lt_total_net
 2026-08,Israel,-105,slt2_us_lt_total_net
 2026-08,Italy,2742,slt1_for_lt_total_net
 2026-08,Italy,-1903,slt2_us_lt_total_net
 2026-08,Jamaica,85,slt1_for_lt_total_net
 2026-08,Jamaica,-14,slt2_us_lt_total_net
-2026-08,Japan,16218,slt1_for_lt_total_net
+2026-08,Japan,16200,slt1_for_lt_total_net
 2026-08,Japan,3584,slt2_us_lt_total_net
 2026-08,Jersey,40,slt1_for_lt_total_net
 2026-08,Jersey,1629,slt2_us_lt_total_net
@@ -8875,15 +8875,15 @@ month,country,net_flow_musd,table
 2026-08,Liberia,62,slt1_for_lt_total_net
 2026-08,Liberia,-526,slt2_us_lt_total_net
 2026-08,Luxembourg,8168,slt1_for_lt_total_net
-2026-08,Luxembourg,2426,slt2_us_lt_total_net
+2026-08,Luxembourg,2446,slt2_us_lt_total_net
 2026-08,Malaysia,1179,slt1_for_lt_total_net
 2026-08,Malaysia,-21,slt2_us_lt_total_net
 2026-08,Mauritius,76,slt1_for_lt_total_net
 2026-08,Mauritius,-203,slt2_us_lt_total_net
-2026-08,Memo: Euro Area,74088,slt1_for_lt_total_net
-2026-08,Memo: Euro Area,11338,slt2_us_lt_total_net
-2026-08,Memo: European Union,75446,slt1_for_lt_total_net
-2026-08,Memo: European Union,10068,slt2_us_lt_total_net
+2026-08,Memo: Euro Area,75164,slt1_for_lt_total_net
+2026-08,Memo: Euro Area,11384,slt2_us_lt_total_net
+2026-08,Memo: European Union,76522,slt1_for_lt_total_net
+2026-08,Memo: European Union,10114,slt2_us_lt_total_net
 2026-08,Mexico,54,slt1_for_lt_total_net
 2026-08,Mexico,-556,slt2_us_lt_total_net
 2026-08,Monaco,7,slt1_for_lt_total_net
@@ -8896,16 +8896,16 @@ month,country,net_flow_musd,table
 2026-08,New Zealand,182,slt2_us_lt_total_net
 2026-08,Norway,11881,slt1_for_lt_total_net
 2026-08,Norway,136,slt2_us_lt_total_net
-2026-08,Of Which: Asset-Backed Securities,-1573,slt1_for_lt_total_net
+2026-08,Of Which: Asset-Backed Securities,-1709,slt1_for_lt_total_net
 2026-08,Of Which: Asset-Backed Securities,6718,slt2_us_lt_total_net
-2026-08,Of Which: Depository Institutions,892,slt1_for_lt_total_net
+2026-08,Of Which: Depository Institutions,-1127,slt1_for_lt_total_net
 2026-08,Of Which: Depository Institutions,4594,slt2_us_lt_total_net
-2026-08,Of Which: Foreign Non-Official,264161,slt1_for_lt_total_net
-2026-08,Of Which: Foreign Non-Official Asset-Backed Securities,-598,slt1_for_lt_total_net
-2026-08,Of Which: Foreign Non-Official Depository Institutions,891,slt1_for_lt_total_net
-2026-08,Of Which: Foreign Non-Official Fund Shares,41304,slt1_for_lt_total_net
-2026-08,Of Which: Foreign Non-Official Non-Financial Organizations,119028,slt1_for_lt_total_net
-2026-08,Of Which: Foreign Non-Official Other Financial Organizations,54643,slt1_for_lt_total_net
+2026-08,Of Which: Foreign Non-Official,69241,slt1_for_lt_total_net
+2026-08,Of Which: Foreign Non-Official Asset-Backed Securities,-734,slt1_for_lt_total_net
+2026-08,Of Which: Foreign Non-Official Depository Institutions,-1128,slt1_for_lt_total_net
+2026-08,Of Which: Foreign Non-Official Fund Shares,17340,slt1_for_lt_total_net
+2026-08,Of Which: Foreign Non-Official Non-Financial Organizations,-38179,slt1_for_lt_total_net
+2026-08,Of Which: Foreign Non-Official Other Financial Organizations,18834,slt1_for_lt_total_net
 2026-08,Of Which: Foreign Non-Official State & Local General Government,475,slt1_for_lt_total_net
 2026-08,Of Which: Foreign Official,42877,slt1_for_lt_total_net
 2026-08,Of Which: Foreign Official Asset-Backed Securities,-975,slt1_for_lt_total_net
@@ -8914,11 +8914,11 @@ month,country,net_flow_musd,table
 2026-08,Of Which: Foreign Official Non-Financial Organizations,22586,slt1_for_lt_total_net
 2026-08,Of Which: Foreign Official Other Financial Organizations,5062,slt1_for_lt_total_net
 2026-08,Of Which: Foreign Official State & Local General Government,26,slt1_for_lt_total_net
-2026-08,Of Which: Fund Shares,45598,slt1_for_lt_total_net
+2026-08,Of Which: Fund Shares,21634,slt1_for_lt_total_net
 2026-08,Of Which: Fund Shares,6082,slt2_us_lt_total_net
-2026-08,Of Which: Non-Financial Organizations,141614,slt1_for_lt_total_net
-2026-08,Of Which: Non-Financial Organizations,6914,slt2_us_lt_total_net
-2026-08,Of Which: Other Financial Organizations,59705,slt1_for_lt_total_net
+2026-08,Of Which: Non-Financial Organizations,-15593,slt1_for_lt_total_net
+2026-08,Of Which: Non-Financial Organizations,6990,slt2_us_lt_total_net
+2026-08,Of Which: Other Financial Organizations,23896,slt1_for_lt_total_net
 2026-08,Of Which: Other Financial Organizations,8199,slt2_us_lt_total_net
 2026-08,Of Which: State & Local General Government,501,slt1_for_lt_total_net
 2026-08,Pakistan,-1,slt1_for_lt_total_net
@@ -8941,7 +8941,7 @@ month,country,net_flow_musd,table
 2026-08,Saudi Arabia,2571,slt1_for_lt_total_net
 2026-08,Serbia,22,slt1_for_lt_total_net
 2026-08,Serbia,-40,slt2_us_lt_total_net
-2026-08,Singapore,23876,slt1_for_lt_total_net
+2026-08,Singapore,24796,slt1_for_lt_total_net
 2026-08,Singapore,-1927,slt2_us_lt_total_net
 2026-08,South Africa,523,slt1_for_lt_total_net
 2026-08,South Africa,-63,slt2_us_lt_total_net
@@ -8958,17 +8958,17 @@ month,country,net_flow_musd,table
 2026-08,Thailand,-51,slt2_us_lt_total_net
 2026-08,Total Africa,1397,slt1_for_lt_total_net
 2026-08,Total Africa,-663,slt2_us_lt_total_net
-2026-08,Total Asia,75335,slt1_for_lt_total_net
+2026-08,Total Asia,75691,slt1_for_lt_total_net
 2026-08,Total Asia,12836,slt2_us_lt_total_net
 2026-08,Total Caribbean,64770,slt1_for_lt_total_net
-2026-08,Total Caribbean,14248,slt2_us_lt_total_net
-2026-08,Total Europe,85246,slt1_for_lt_total_net
-2026-08,Total Europe,-3782,slt2_us_lt_total_net
+2026-08,Total Caribbean,14278,slt2_us_lt_total_net
+2026-08,Total Europe,-18041,slt1_for_lt_total_net
+2026-08,Total Europe,-3736,slt2_us_lt_total_net
 2026-08,Total IROs,3283,slt1_for_lt_total_net
 2026-08,Total IROs,1456,slt2_us_lt_total_net
-2026-08,Total Latin America,3120,slt1_for_lt_total_net
+2026-08,Total Latin America,2950,slt1_for_lt_total_net
 2026-08,Total Latin America,-3110,slt2_us_lt_total_net
-2026-08,Total Other,6540,slt1_for_lt_total_net
+2026-08,Total Other,9479,slt1_for_lt_total_net
 2026-08,Total Other,-72,slt2_us_lt_total_net
 2026-08,Total Regional Orgs.,2383,slt1_for_lt_total_net
 2026-08,Total Regional Orgs.,1180,slt2_us_lt_total_net
@@ -8980,14 +8980,14 @@ month,country,net_flow_musd,table
 2026-08,Ukraine,24,slt2_us_lt_total_net
 2026-08,United Arab Emirates,3324,slt1_for_lt_total_net
 2026-08,United Arab Emirates,-186,slt2_us_lt_total_net
-2026-08,United Kingdom,-1593,slt1_for_lt_total_net
+2026-08,United Kingdom,-105956,slt1_for_lt_total_net
 2026-08,United Kingdom,-6250,slt2_us_lt_total_net
 2026-08,Uruguay,-46,slt1_for_lt_total_net
 2026-08,Uruguay,-41,slt2_us_lt_total_net
 2026-08,Venezuela,39,slt1_for_lt_total_net
 2026-08,Venezuela,12,slt2_us_lt_total_net
-2026-09,All Countries,190397,slt1_for_lt_total_net
-2026-09,All Countries,29942,slt2_us_lt_total_net
+2026-09,All Countries,195417,slt1_for_lt_total_net
+2026-09,All Countries,30144,slt2_us_lt_total_net
 2026-09,Anguilla,184,slt1_for_lt_total_net
 2026-09,Argentina,387,slt1_for_lt_total_net
 2026-09,Argentina,595,slt2_us_lt_total_net
@@ -9001,13 +9001,13 @@ month,country,net_flow_musd,table
 2026-09,Bahamas,21,slt2_us_lt_total_net
 2026-09,Barbados,467,slt1_for_lt_total_net
 2026-09,Barbados,-20,slt2_us_lt_total_net
-2026-09,Belgium,6827,slt1_for_lt_total_net
+2026-09,Belgium,8315,slt1_for_lt_total_net
 2026-09,Belgium,504,slt2_us_lt_total_net
 2026-09,Bermuda,-2103,slt1_for_lt_total_net
 2026-09,Bermuda,-3749,slt2_us_lt_total_net
 2026-09,Brazil,217,slt1_for_lt_total_net
 2026-09,Brazil,562,slt2_us_lt_total_net
-2026-09,British Virgin Islands,4736,slt1_for_lt_total_net
+2026-09,British Virgin Islands,4735,slt1_for_lt_total_net
 2026-09,British Virgin Islands,268,slt2_us_lt_total_net
 2026-09,Bulgaria,-55,slt1_for_lt_total_net
 2026-09,Bulgaria,-42,slt2_us_lt_total_net
@@ -9043,8 +9043,8 @@ month,country,net_flow_musd,table
 2026-09,France,5548,slt2_us_lt_total_net
 2026-09,Germany,21161,slt1_for_lt_total_net
 2026-09,Germany,-4179,slt2_us_lt_total_net
-2026-09,Grand Total,186707,slt1_for_lt_total_net
-2026-09,Grand Total,31389,slt2_us_lt_total_net
+2026-09,Grand Total,191727,slt1_for_lt_total_net
+2026-09,Grand Total,31591,slt2_us_lt_total_net
 2026-09,Greece,208,slt1_for_lt_total_net
 2026-09,Greece,-334,slt2_us_lt_total_net
 2026-09,Guatemala,-1129,slt1_for_lt_total_net
@@ -9056,7 +9056,7 @@ month,country,net_flow_musd,table
 2026-09,Hungary,-109,slt1_for_lt_total_net
 2026-09,Hungary,305,slt2_us_lt_total_net
 2026-09,India,21664,slt1_for_lt_total_net
-2026-09,India,-1187,slt2_us_lt_total_net
+2026-09,India,-985,slt2_us_lt_total_net
 2026-09,Indonesia,-269,slt1_for_lt_total_net
 2026-09,Indonesia,-432,slt2_us_lt_total_net
 2026-09,International,-77,slt1_for_lt_total_net
@@ -9083,15 +9083,15 @@ month,country,net_flow_musd,table
 2026-09,Lebanon,2,slt2_us_lt_total_net
 2026-09,Liberia,4,slt1_for_lt_total_net
 2026-09,Liberia,-1751,slt2_us_lt_total_net
-2026-09,Luxembourg,3560,slt1_for_lt_total_net
+2026-09,Luxembourg,3749,slt1_for_lt_total_net
 2026-09,Luxembourg,2621,slt2_us_lt_total_net
 2026-09,Malaysia,682,slt1_for_lt_total_net
 2026-09,Malaysia,-316,slt2_us_lt_total_net
 2026-09,Mauritius,-70,slt1_for_lt_total_net
 2026-09,Mauritius,-60,slt2_us_lt_total_net
-2026-09,Memo: Euro Area,25143,slt1_for_lt_total_net
+2026-09,Memo: Euro Area,26820,slt1_for_lt_total_net
 2026-09,Memo: Euro Area,504,slt2_us_lt_total_net
-2026-09,Memo: European Union,26103,slt1_for_lt_total_net
+2026-09,Memo: European Union,27780,slt1_for_lt_total_net
 2026-09,Memo: European Union,-276,slt2_us_lt_total_net
 2026-09,Mexico,3543,slt1_for_lt_total_net
 2026-09,Mexico,335,slt2_us_lt_total_net
@@ -9109,12 +9109,12 @@ month,country,net_flow_musd,table
 2026-09,Of Which: Asset-Backed Securities,3799,slt2_us_lt_total_net
 2026-09,Of Which: Depository Institutions,10057,slt1_for_lt_total_net
 2026-09,Of Which: Depository Institutions,-7121,slt2_us_lt_total_net
-2026-09,Of Which: Foreign Non-Official,148315,slt1_for_lt_total_net
+2026-09,Of Which: Foreign Non-Official,153335,slt1_for_lt_total_net
 2026-09,Of Which: Foreign Non-Official Asset-Backed Securities,14162,slt1_for_lt_total_net
 2026-09,Of Which: Foreign Non-Official Depository Institutions,9808,slt1_for_lt_total_net
-2026-09,Of Which: Foreign Non-Official Fund Shares,-18108,slt1_for_lt_total_net
-2026-09,Of Which: Foreign Non-Official Non-Financial Organizations,68466,slt1_for_lt_total_net
-2026-09,Of Which: Foreign Non-Official Other Financial Organizations,2481,slt1_for_lt_total_net
+2026-09,Of Which: Foreign Non-Official Fund Shares,-18109,slt1_for_lt_total_net
+2026-09,Of Which: Foreign Non-Official Non-Financial Organizations,71797,slt1_for_lt_total_net
+2026-09,Of Which: Foreign Non-Official Other Financial Organizations,4170,slt1_for_lt_total_net
 2026-09,Of Which: Foreign Non-Official State & Local General Government,1729,slt1_for_lt_total_net
 2026-09,Of Which: Foreign Official,38392,slt1_for_lt_total_net
 2026-09,Of Which: Foreign Official Asset-Backed Securities,127,slt1_for_lt_total_net
@@ -9123,12 +9123,12 @@ month,country,net_flow_musd,table
 2026-09,Of Which: Foreign Official Non-Financial Organizations,8710,slt1_for_lt_total_net
 2026-09,Of Which: Foreign Official Other Financial Organizations,2330,slt1_for_lt_total_net
 2026-09,Of Which: Foreign Official State & Local General Government,343,slt1_for_lt_total_net
-2026-09,Of Which: Fund Shares,-18772,slt1_for_lt_total_net
-2026-09,Of Which: Fund Shares,3295,slt2_us_lt_total_net
-2026-09,Of Which: Non-Financial Organizations,77176,slt1_for_lt_total_net
+2026-09,Of Which: Fund Shares,-18773,slt1_for_lt_total_net
+2026-09,Of Which: Fund Shares,3434,slt2_us_lt_total_net
+2026-09,Of Which: Non-Financial Organizations,80507,slt1_for_lt_total_net
 2026-09,Of Which: Non-Financial Organizations,20014,slt2_us_lt_total_net
-2026-09,Of Which: Other Financial Organizations,4811,slt1_for_lt_total_net
-2026-09,Of Which: Other Financial Organizations,18806,slt2_us_lt_total_net
+2026-09,Of Which: Other Financial Organizations,6500,slt1_for_lt_total_net
+2026-09,Of Which: Other Financial Organizations,19008,slt2_us_lt_total_net
 2026-09,Of Which: State & Local General Government,2072,slt1_for_lt_total_net
 2026-09,Pakistan,-1,slt1_for_lt_total_net
 2026-09,Pakistan,765,slt2_us_lt_total_net
@@ -9168,10 +9168,10 @@ month,country,net_flow_musd,table
 2026-09,Total Africa,555,slt1_for_lt_total_net
 2026-09,Total Africa,-2172,slt2_us_lt_total_net
 2026-09,Total Asia,56541,slt1_for_lt_total_net
-2026-09,Total Asia,14708,slt2_us_lt_total_net
-2026-09,Total Caribbean,100238,slt1_for_lt_total_net
+2026-09,Total Asia,14910,slt2_us_lt_total_net
+2026-09,Total Caribbean,100237,slt1_for_lt_total_net
 2026-09,Total Caribbean,3699,slt2_us_lt_total_net
-2026-09,Total Europe,7086,slt1_for_lt_total_net
+2026-09,Total Europe,12107,slt1_for_lt_total_net
 2026-09,Total Europe,5171,slt2_us_lt_total_net
 2026-09,Total IROs,-3690,slt1_for_lt_total_net
 2026-09,Total IROs,1447,slt2_us_lt_total_net
@@ -9189,9 +9189,218 @@ month,country,net_flow_musd,table
 2026-09,Ukraine,-6,slt2_us_lt_total_net
 2026-09,United Arab Emirates,-3,slt1_for_lt_total_net
 2026-09,United Arab Emirates,86,slt2_us_lt_total_net
-2026-09,United Kingdom,-24777,slt1_for_lt_total_net
+2026-09,United Kingdom,-21433,slt1_for_lt_total_net
 2026-09,United Kingdom,6036,slt2_us_lt_total_net
 2026-09,Uruguay,242,slt1_for_lt_total_net
 2026-09,Uruguay,-175,slt2_us_lt_total_net
 2026-09,Venezuela,14,slt1_for_lt_total_net
 2026-09,Venezuela,101,slt2_us_lt_total_net
+2026-10,All Countries,-31336,slt1_for_lt_total_net
+2026-10,All Countries,-16767,slt2_us_lt_total_net
+2026-10,Anguilla,-77,slt1_for_lt_total_net
+2026-10,Argentina,359,slt1_for_lt_total_net
+2026-10,Argentina,87,slt2_us_lt_total_net
+2026-10,Aruba,25,slt1_for_lt_total_net
+2026-10,Aruba,-1,slt2_us_lt_total_net
+2026-10,Australia,2481,slt1_for_lt_total_net
+2026-10,Australia,2944,slt2_us_lt_total_net
+2026-10,Austria,-186,slt1_for_lt_total_net
+2026-10,Austria,-276,slt2_us_lt_total_net
+2026-10,Bahamas,664,slt1_for_lt_total_net
+2026-10,Bahamas,888,slt2_us_lt_total_net
+2026-10,Barbados,-9,slt1_for_lt_total_net
+2026-10,Barbados,-6,slt2_us_lt_total_net
+2026-10,Belgium,-5458,slt1_for_lt_total_net
+2026-10,Belgium,1032,slt2_us_lt_total_net
+2026-10,Bermuda,1342,slt1_for_lt_total_net
+2026-10,Bermuda,-1077,slt2_us_lt_total_net
+2026-10,Brazil,-29,slt1_for_lt_total_net
+2026-10,Brazil,3737,slt2_us_lt_total_net
+2026-10,British Virgin Islands,5713,slt1_for_lt_total_net
+2026-10,British Virgin Islands,207,slt2_us_lt_total_net
+2026-10,Bulgaria,6,slt1_for_lt_total_net
+2026-10,Bulgaria,131,slt2_us_lt_total_net
+2026-10,Canada,-99990,slt1_for_lt_total_net
+2026-10,Canada,591,slt2_us_lt_total_net
+2026-10,Cayman Islands,7598,slt1_for_lt_total_net
+2026-10,Cayman Islands,-8955,slt2_us_lt_total_net
+2026-10,Chile,-100,slt1_for_lt_total_net
+2026-10,Chile,48,slt2_us_lt_total_net
+2026-10,"China, Mainland",-11015,slt1_for_lt_total_net
+2026-10,"China, Mainland",-3263,slt2_us_lt_total_net
+2026-10,Colombia,2318,slt1_for_lt_total_net
+2026-10,Colombia,2047,slt2_us_lt_total_net
+2026-10,Costa Rica,323,slt1_for_lt_total_net
+2026-10,Costa Rica,-30,slt2_us_lt_total_net
+2026-10,Cuba,1,slt1_for_lt_total_net
+2026-10,Cuba,0,slt2_us_lt_total_net
+2026-10,Curacao,20,slt1_for_lt_total_net
+2026-10,Curacao,247,slt2_us_lt_total_net
+2026-10,Cyprus,-221,slt1_for_lt_total_net
+2026-10,Cyprus,337,slt2_us_lt_total_net
+2026-10,Czech Republic,-128,slt1_for_lt_total_net
+2026-10,Czech Republic,-95,slt2_us_lt_total_net
+2026-10,Denmark,-1480,slt1_for_lt_total_net
+2026-10,Denmark,-931,slt2_us_lt_total_net
+2026-10,Ecuador,59,slt1_for_lt_total_net
+2026-10,Ecuador,-89,slt2_us_lt_total_net
+2026-10,Egypt,505,slt1_for_lt_total_net
+2026-10,Egypt,-163,slt2_us_lt_total_net
+2026-10,Finland,-903,slt1_for_lt_total_net
+2026-10,Finland,-346,slt2_us_lt_total_net
+2026-10,France,21106,slt1_for_lt_total_net
+2026-10,France,-1487,slt2_us_lt_total_net
+2026-10,Germany,38896,slt1_for_lt_total_net
+2026-10,Germany,-251,slt2_us_lt_total_net
+2026-10,Grand Total,-29078,slt1_for_lt_total_net
+2026-10,Grand Total,-15394,slt2_us_lt_total_net
+2026-10,Greece,12,slt1_for_lt_total_net
+2026-10,Greece,-157,slt2_us_lt_total_net
+2026-10,Guatemala,-283,slt1_for_lt_total_net
+2026-10,Guatemala,-23,slt2_us_lt_total_net
+2026-10,Guernsey,379,slt1_for_lt_total_net
+2026-10,Guernsey,-470,slt2_us_lt_total_net
+2026-10,Hong Kong,7638,slt1_for_lt_total_net
+2026-10,Hong Kong,-667,slt2_us_lt_total_net
+2026-10,Hungary,207,slt1_for_lt_total_net
+2026-10,Hungary,858,slt2_us_lt_total_net
+2026-10,India,-8804,slt1_for_lt_total_net
+2026-10,India,1211,slt2_us_lt_total_net
+2026-10,Indonesia,2237,slt1_for_lt_total_net
+2026-10,Indonesia,-730,slt2_us_lt_total_net
+2026-10,International,2001,slt1_for_lt_total_net
+2026-10,International,1031,slt2_us_lt_total_net
+2026-10,Ireland,26136,slt1_for_lt_total_net
+2026-10,Ireland,708,slt2_us_lt_total_net
+2026-10,Israel,-500,slt1_for_lt_total_net
+2026-10,Israel,-142,slt2_us_lt_total_net
+2026-10,Italy,413,slt1_for_lt_total_net
+2026-10,Italy,-232,slt2_us_lt_total_net
+2026-10,Jamaica,65,slt1_for_lt_total_net
+2026-10,Jamaica,-21,slt2_us_lt_total_net
+2026-10,Japan,13870,slt1_for_lt_total_net
+2026-10,Japan,8982,slt2_us_lt_total_net
+2026-10,Jersey,881,slt1_for_lt_total_net
+2026-10,Jersey,-165,slt2_us_lt_total_net
+2026-10,Kazakhstan,468,slt1_for_lt_total_net
+2026-10,Kazakhstan,-28,slt2_us_lt_total_net
+2026-10,"Korea, South",1110,slt1_for_lt_total_net
+2026-10,"Korea, South",-14083,slt2_us_lt_total_net
+2026-10,Kuwait,-754,slt1_for_lt_total_net
+2026-10,Kuwait,795,slt2_us_lt_total_net
+2026-10,Lebanon,3,slt1_for_lt_total_net
+2026-10,Lebanon,13,slt2_us_lt_total_net
+2026-10,Liberia,3,slt1_for_lt_total_net
+2026-10,Liberia,1614,slt2_us_lt_total_net
+2026-10,Luxembourg,-7389,slt1_for_lt_total_net
+2026-10,Luxembourg,-682,slt2_us_lt_total_net
+2026-10,Malaysia,-1950,slt1_for_lt_total_net
+2026-10,Malaysia,-262,slt2_us_lt_total_net
+2026-10,Mauritius,75,slt1_for_lt_total_net
+2026-10,Mauritius,-181,slt2_us_lt_total_net
+2026-10,Memo: Euro Area,80662,slt1_for_lt_total_net
+2026-10,Memo: Euro Area,-8035,slt2_us_lt_total_net
+2026-10,Memo: European Union,78457,slt1_for_lt_total_net
+2026-10,Memo: European Union,-7324,slt2_us_lt_total_net
+2026-10,Mexico,-1207,slt1_for_lt_total_net
+2026-10,Mexico,1612,slt2_us_lt_total_net
+2026-10,Monaco,61,slt1_for_lt_total_net
+2026-10,Monaco,0,slt2_us_lt_total_net
+2026-10,Morocco,131,slt1_for_lt_total_net
+2026-10,Morocco,101,slt2_us_lt_total_net
+2026-10,Netherlands,278,slt1_for_lt_total_net
+2026-10,Netherlands,-6452,slt2_us_lt_total_net
+2026-10,New Zealand,-1483,slt1_for_lt_total_net
+2026-10,New Zealand,311,slt2_us_lt_total_net
+2026-10,Norway,18816,slt1_for_lt_total_net
+2026-10,Norway,1085,slt2_us_lt_total_net
+2026-10,Of Which: Asset-Backed Securities,-4341,slt1_for_lt_total_net
+2026-10,Of Which: Asset-Backed Securities,-1336,slt2_us_lt_total_net
+2026-10,Of Which: Depository Institutions,1503,slt1_for_lt_total_net
+2026-10,Of Which: Depository Institutions,-3174,slt2_us_lt_total_net
+2026-10,Of Which: Foreign Non-Official,-28948,slt1_for_lt_total_net
+2026-10,Of Which: Foreign Non-Official Asset-Backed Securities,-4310,slt1_for_lt_total_net
+2026-10,Of Which: Foreign Non-Official Depository Institutions,1611,slt1_for_lt_total_net
+2026-10,Of Which: Foreign Non-Official Fund Shares,31758,slt1_for_lt_total_net
+2026-10,Of Which: Foreign Non-Official Non-Financial Organizations,-34749,slt1_for_lt_total_net
+2026-10,Of Which: Foreign Non-Official Other Financial Organizations,26450,slt1_for_lt_total_net
+2026-10,Of Which: Foreign Non-Official State & Local General Government,687,slt1_for_lt_total_net
+2026-10,Of Which: Foreign Official,-130,slt1_for_lt_total_net
+2026-10,Of Which: Foreign Official Asset-Backed Securities,-31,slt1_for_lt_total_net
+2026-10,Of Which: Foreign Official Depository Institutions,-108,slt1_for_lt_total_net
+2026-10,Of Which: Foreign Official Fund Shares,748,slt1_for_lt_total_net
+2026-10,Of Which: Foreign Official Non-Financial Organizations,1413,slt1_for_lt_total_net
+2026-10,Of Which: Foreign Official Other Financial Organizations,2874,slt1_for_lt_total_net
+2026-10,Of Which: Foreign Official State & Local General Government,-153,slt1_for_lt_total_net
+2026-10,Of Which: Fund Shares,32506,slt1_for_lt_total_net
+2026-10,Of Which: Fund Shares,-3114,slt2_us_lt_total_net
+2026-10,Of Which: Non-Financial Organizations,-33336,slt1_for_lt_total_net
+2026-10,Of Which: Non-Financial Organizations,642,slt2_us_lt_total_net
+2026-10,Of Which: Other Financial Organizations,29324,slt1_for_lt_total_net
+2026-10,Of Which: Other Financial Organizations,-12301,slt2_us_lt_total_net
+2026-10,Of Which: State & Local General Government,534,slt1_for_lt_total_net
+2026-10,Pakistan,0,slt1_for_lt_total_net
+2026-10,Pakistan,65,slt2_us_lt_total_net
+2026-10,Panama,612,slt1_for_lt_total_net
+2026-10,Panama,84,slt2_us_lt_total_net
+2026-10,Peru,-664,slt1_for_lt_total_net
+2026-10,Peru,104,slt2_us_lt_total_net
+2026-10,Philippines,280,slt1_for_lt_total_net
+2026-10,Philippines,248,slt2_us_lt_total_net
+2026-10,Poland,-781,slt1_for_lt_total_net
+2026-10,Poland,743,slt2_us_lt_total_net
+2026-10,Portugal,315,slt1_for_lt_total_net
+2026-10,Portugal,113,slt2_us_lt_total_net
+2026-10,Romania,17,slt1_for_lt_total_net
+2026-10,Romania,-421,slt2_us_lt_total_net
+2026-10,Russia,-1,slt1_for_lt_total_net
+2026-10,Russia,-5,slt2_us_lt_total_net
+2026-10,Saint Kitts and Nevis,309,slt1_for_lt_total_net
+2026-10,Saudi Arabia,-1174,slt1_for_lt_total_net
+2026-10,Serbia,-222,slt1_for_lt_total_net
+2026-10,Serbia,8,slt2_us_lt_total_net
+2026-10,Singapore,-114,slt1_for_lt_total_net
+2026-10,Singapore,-644,slt2_us_lt_total_net
+2026-10,South Africa,-330,slt1_for_lt_total_net
+2026-10,South Africa,1141,slt2_us_lt_total_net
+2026-10,Spain,7188,slt1_for_lt_total_net
+2026-10,Spain,-541,slt2_us_lt_total_net
+2026-10,Sweden,-40,slt1_for_lt_total_net
+2026-10,Sweden,557,slt2_us_lt_total_net
+2026-10,Switzerland,423,slt1_for_lt_total_net
+2026-10,Switzerland,2108,slt2_us_lt_total_net
+2026-10,Syria,0,slt1_for_lt_total_net
+2026-10,Taiwan,6665,slt1_for_lt_total_net
+2026-10,Taiwan,-8049,slt2_us_lt_total_net
+2026-10,Thailand,31,slt1_for_lt_total_net
+2026-10,Thailand,274,slt2_us_lt_total_net
+2026-10,Total Africa,478,slt1_for_lt_total_net
+2026-10,Total Africa,2822,slt2_us_lt_total_net
+2026-10,Total Asia,-3062,slt1_for_lt_total_net
+2026-10,Total Asia,-16727,slt2_us_lt_total_net
+2026-10,Total Caribbean,15877,slt1_for_lt_total_net
+2026-10,Total Caribbean,-8773,slt2_us_lt_total_net
+2026-10,Total Europe,52480,slt1_for_lt_total_net
+2026-10,Total Europe,-5652,slt2_us_lt_total_net
+2026-10,Total IROs,2258,slt1_for_lt_total_net
+2026-10,Total IROs,1373,slt2_us_lt_total_net
+2026-10,Total Latin America,1742,slt1_for_lt_total_net
+2026-10,Total Latin America,7467,slt2_us_lt_total_net
+2026-10,Total Other,1141,slt1_for_lt_total_net
+2026-10,Total Other,3505,slt2_us_lt_total_net
+2026-10,Total Regional Orgs.,257,slt1_for_lt_total_net
+2026-10,Total Regional Orgs.,342,slt2_us_lt_total_net
+2026-10,Trinidad and Tobago,74,slt1_for_lt_total_net
+2026-10,Trinidad and Tobago,-1,slt2_us_lt_total_net
+2026-10,Turkey,-31,slt1_for_lt_total_net
+2026-10,Turkey,-536,slt2_us_lt_total_net
+2026-10,Ukraine,1559,slt1_for_lt_total_net
+2026-10,Ukraine,-49,slt2_us_lt_total_net
+2026-10,United Arab Emirates,-7555,slt1_for_lt_total_net
+2026-10,United Arab Emirates,189,slt2_us_lt_total_net
+2026-10,United Kingdom,-49216,slt1_for_lt_total_net
+2026-10,United Kingdom,-155,slt2_us_lt_total_net
+2026-10,Uruguay,670,slt1_for_lt_total_net
+2026-10,Uruguay,-46,slt2_us_lt_total_net
+2026-10,Venezuela,88,slt1_for_lt_total_net
+2026-10,Venezuela,-135,slt2_us_lt_total_net
