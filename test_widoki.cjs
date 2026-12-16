@@ -39335,7 +39335,7 @@ test('v548: Dziś — start: okno startowe to „Dziś”, adres z #id karty GLO
 test('v548: Dziś — szybkość i uczciwość: jedno małe pobranie, brak pobrań ciężkich plików, bez „kup / sprzedaj” i nazw dostawców, stopka z zastrzeżeniem, słowniki PL = EN', () => {
   const a = html.indexOf('/* ===================== v548'), b = html.indexOf('/* v548: koniec ekranu'), blk = html.slice(a, b);
   assert.ok(a > 0 && b > a);
-  assert.ok(!/fetch\(/.test(blk) && (blk.match(/srvJSON\(/g) || []).length === 1 && blk.includes("srvJSON('dzis-hist')"), 'blok czyta tylko dzis-hist przez srvJSON');
+  assert.ok(!/fetch\(/.test(blk) && (blk.match(/srvJSON\(/g) || []).length === 2 && blk.includes("srvJSON('dzis-hist')") && blk.includes("srvJSON('ai-dzis')"), 'blok czyta tylko dwa małe pliki przez srvJSON: dzis-hist i (v599) ai-dzis');
   assert.ok(html.includes("srvJSON('dzis-hist');   /* v548"), 'pobranie od startu razem z pierwszym widokiem');
   const pl = dzLoad('pl'), en = dzLoad('en');
   const keys = k => Object.keys(k.D).filter(x => /^dz\./.test(x) || x === 'tab.dzis').sort();

@@ -82773,7 +82773,7 @@ class RaportAiV482(unittest.TestCase):
 
     def test_raport_ai_yml(self):
         y = self._wf('raport-ai.yml')
-        self.assertIn("cron: '30 6 * * 1'", y); self.assertIn('workflow_dispatch:', y); self.assertIn("paths: ['.github/workflows/raport-ai.yml', 'narzedzia/raport_ai.py']", y)
+        self.assertIn("cron: '30 6 * * 1'", y); self.assertIn('workflow_dispatch:', y); self.assertIn("paths: ['.github/workflows/raport-ai.yml', 'narzedzia/raport_ai.py', 'narzedzia/ai_dzis.py']", y)
         self.assertIn('runs-on: ubuntu-24.04', y); self.assertIn("python-version: '3.12'", y); self.assertTrue(y.startswith('name:'))
         self.assertIn('ANTHROPIC_API_KEY: ${{ ' + self.LANCUCH + ' }}', y); self.assertIn('GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}', y)
         self.assertIn('permissions: {}\n', y); self.assertIn('    permissions:\n      contents: write          # zapis kontrola/raport-ai.md\n      issues: write', y)
@@ -89214,7 +89214,7 @@ class RaportAiDarmowyV592(unittest.TestCase):
 
     def test_przeplyw(self):
         y = open(os.path.join(self.ROOT, '.github', 'workflows', 'raport-ai.yml'), encoding='utf-8').read()
-        self.assertNotIn('models: read', y, 'v595: usługa wycofana'); self.assertIn("if: vars.AI_PLATNE != 'tak'\n        env:\n          AI_LOKALNE: '1'", y)
+        self.assertNotIn('models: read', y, 'v595: usługa wycofana'); self.assertIn("if: vars.AI_PLATNE != 'tak' && github.event.schedule != '40 5 * * *'\n        env:\n          AI_LOKALNE: '1'", y)
         self.assertNotIn('ANTHROPIC', y.split('AI_LOKALNE')[1].split('- name:')[0], 'krok bez kosztów nie dostaje płatnego klucza')
         self.assertNotIn('ANTHROPIC', y.split('Darmowy model AI')[1].split('- name:')[0])
 
@@ -89325,3 +89325,62 @@ class RaportAiOknoV598(unittest.TestCase):
         y = open(os.path.join(R, '.github', 'workflows', 'raport-ai.yml'), encoding='utf-8').read(); self.assertIn('-c 16384 ', y)
         s = importlib.util.spec_from_file_location('v598_raport_ai', os.path.join(R, 'narzedzia', 'raport_ai.py')); m = importlib.util.module_from_spec(s); s.loader.exec_module(m)
         self.assertNotIn('@claude', m.SYSTEM_GH); self.assertNotIn('czy robi to właściciel', m.SYSTEM_GH); self.assertIn('właściciel nic nie robi', m.SYSTEM_GH)
+
+
+class AiDzisV599(unittest.TestCase):
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    J = {'at': '2026-12-16T03:17:17+00:00', 'v': 1, 'day': '2026-12-15',
+         'a1': {'swiat': {'i': {'s': 'R', 'h': 5, 'p': -5.6}, 't': {'s': 'R', 'h': 1, 'p': -2.9}}, 'krypto': {'i': {'s': 'R', 'h': 21, 'p': -25.9}}, 'pln': {'i': {'s': 'Y', 'h': 'm', 'p': 4.2}}},
+         'a2': {'cal': [{'t': '2026-12-17T13:15Z', 'k': 'eu_stopy'}, {'t': 'zle', 'k': 'eu_stopy'}, {'t': '2026-12-18T03:00Z', 'k': 'nieznane'}]},
+         'a3': {'rec': {'a': {'zloto': {'now': {'p': -31.6, 'pk': '2026-01-29'}}}}}}
+    NOW = datetime.datetime(2026, 12, 16, 5, 40, tzinfo=datetime.timezone.utc)
+
+    def _mod(self):
+        import importlib.util
+        s = importlib.util.spec_from_file_location('v599_ai_dzis', os.path.join(self.ROOT, 'narzedzia', 'ai_dzis.py')); m = importlib.util.module_from_spec(s); s.loader.exec_module(m); return m
+
+    def test_fakty_i_sprawdzanie(self):
+        m = self._mod(); f = m.fakty(self.J, self.NOW, {'eu_stopy': 'Decyzja EBC o stopach procentowych'})
+        self.assertEqual(f, ['Akcje na świecie: zmiana w ostatnich 5 sesjach: -5,6% (bardzo duży ruch).', 'Akcje na świecie: zmiana w ostatnich 1 sesjach: -2,9% (bardzo duży ruch).',
+                             'Bitcoin: zmiana w ostatnich 21 dniach: -25,9% (bardzo duży ruch).', 'Złoto: 31,6% poniżej najwyższej ceny z dnia 29.01.2026.',
+                             'W kalendarzu: 17.12 o 13:15 (czas UTC) — Decyzja EBC o stopach procentowych.'])
+        self.assertIsNone(m.fakty(self.J, self.NOW + datetime.timedelta(hours=40), {}), 'starsze niż 36 h = brak tekstu')
+        d = m.liczby('\n'.join(f))
+        self.assertIsNone(m.sprawdz('Akcje na świecie spadły o 5,6% w 5 sesji, a bitcoin o 25.9% w 21 dni. Złoto jest 31,6% poniżej szczytu.', d))
+        self.assertIn('liczby spoza danych', m.sprawdz('Akcje na świecie spadły o 6% w tydzień, to dużo, ale nic złego się nie dzieje teraz.', d))
+        self.assertEqual(m.sprawdz('Bitcoin stracił 25,9% w 21 dni — warto kupić teraz, bo jest tanio, mówią niektórzy.', d), 'słowo porady')
+        self.assertEqual(m.sprawdz('Retail sales are out, consider whether to buy more shares today or not at all.', d), 'słowo porady')
+        self.assertIsNone(m.sprawdz('Sprzedaż detaliczna w USA i decyzja EBC o stopach procentowych są w kalendarzu na ten tydzień.', d), '„sprzedaż” to nie porada')
+
+    def test_main(self):
+        import shutil
+        import tempfile
+        m = self._mod(); t = tempfile.mkdtemp(); self.addCleanup(shutil.rmtree, t, True)
+        with open(os.path.join(t, 'index.html'), 'w', encoding='utf-8') as fh:
+            fh.write('x "kal372.e.eu_stopy":"Decyzja EBC o stopach procentowych" "kal372.e.eu_stopy":"ECB interest-rate decision"')
+        odp = iter([{'pl': 'Akcje spadły o 7% w tydzień, to bardzo dużo jak na ostatnie lata.', 'en': 'Stocks fell 5.6% over 5 sessions this week.'},
+                    {'pl': 'Akcje na świecie spadły o 5,6% w 5 sesji. Bitcoin stracił 25,9% w 21 dni. 17 grudnia o 13:15 EBC ogłosi decyzję o stopach.',
+                     'en': 'World stocks fell 5.6% over 5 sessions. Bitcoin lost 25.9% in 21 days. On December 17 at 13:15 the ECB decides on rates.'}])
+        wyslane, logi = [], []
+
+        def ask(c):
+            wyslane.append(c); return {'choices': [{'message': {'content': '<think></think>' + json.dumps(next(odp))}}]}
+        self.assertEqual(m.main(root=t, now=self.NOW, get=lambda u: self.J, ask=ask, log=logi.append), 0)
+        w = json.load(open(os.path.join(t, 'ai', 'dzis.json'), encoding='utf-8'))
+        self.assertEqual((w['v'], w['day'], w['model']), (1, '2026-12-15', 'Qwen3-8B')); self.assertIn('25,9%', w['pl']); self.assertIn('25.9%', w['en'])
+        self.assertEqual(len(wyslane), 2); self.assertIn('liczby spoza danych: 7', logi[0]); self.assertIn('/no_think', wyslane[0]['messages'][1]['content'])
+        self.assertEqual(wyslane[0]['response_format']['type'], 'json_object')
+
+    def test_przeplyw_strona_i_widok(self):
+        y = open(os.path.join(self.ROOT, '.github', 'workflows', 'raport-ai.yml'), encoding='utf-8').read()
+        krok = y.split('- name: Dziś w kilku zdaniach')[1].split('- name:')[0]
+        self.assertIn("if: github.event_name != 'schedule' || github.event.schedule == '40 5 * * *'", krok); self.assertNotIn('secrets.', krok)
+        self.assertIn("    - cron: '40 5 * * *'", y); self.assertIn('git add ai/dzis.json', y)
+        self.assertIn("if: vars.AI_PLATNE == 'tak' && github.event.schedule != '40 5 * * *'", y, 'płatny krok nie rusza codziennie')
+        st = open(os.path.join(self.ROOT, '.github', 'workflows', 'strona.yml'), encoding='utf-8').read()
+        self.assertIn('cp ai/dzis.json _site/data/ai-dzis.json 2>/dev/null || true', st)
+        h = open(os.path.join(self.ROOT, 'index.html'), encoding='utf-8').read()
+        self.assertIn("srvJSON('ai-dzis')", h); self.assertIn('h+=dzAi(DZ.ai,now,use);', h); self.assertIn('${escH(x.trim())}', h)
+        import re
+        s = json.loads(re.search(r'const EXTRA356=(\{.*?\});\n', h).group(1)); self.assertEqual(sorted(s), ['en', 'pl']); self.assertEqual(sorted(s['pl']), sorted(s['en']))
+        self.assertIn('To nie jest porada', s['pl']['ai356.sub'])

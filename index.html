@@ -4505,6 +4505,8 @@ const EXTRA354={"pl":{"krd.t":"Korea Południowa — zagranica na giełdzie, dzi
 for(const l in EXTRA354)if(I18N[l])Object.assign(I18N[l],EXTRA354[l]);
 const EXTRA355={"pl":{"bza.t":"Brazylia — zagranica na giełdzie","bza.sub":"Ile akcji inwestorzy z zagranicy kupili więcej, niż sprzedali, razem z zakupami w nowych ofertach akcji. Plus = napływ kapitału, minus = odpływ. Bieżący miesiąc rośnie z każdą sesją.","bza.m":"Ten miesiąc ({m})","bza.p":"Poprzedni miesiąc ({m})","bza.y":"Od początku roku {y}","bza.u":"mld BRL","bza.do":"dane do {d}","bza.dz":"zmiana po {d}: ≈ {v} {u}","bza.ks":"kupno {b}, sprzedaż {s} {u}","bza.wyk":"Saldo w mln USD, miesiąc po miesiącu ({n}): słupek w górę = napływ, w dół = odpływ. Ostatni miesiąc jeszcze trwa.","bza.leg":"Brazylia","bza.reg":"Brazylia — zagranica na giełdzie","bza.reg.v":"{m} (do {d}): ≈ {v} mln USD · {p}: ≈ {q} mln USD","bza.not":"Tylko akcje i ich nowe oferty, bez obligacji, kredytów i inwestycji bezpośrednich. Kwoty w dolarach są przybliżone: liczone średnim kursem miesiąca."},"en":{"bza.t":"Brazil — foreign investors on the stock market","bza.sub":"How much more foreign investors bought than sold, including shares bought in new offerings. Plus = capital coming in, minus = capital leaving. The current month grows with every session.","bza.m":"This month ({m})","bza.p":"Previous month ({m})","bza.y":"Since the start of {y}","bza.u":"BRL bn","bza.do":"data to {d}","bza.dz":"change after {d}: ≈ {v} {u}","bza.ks":"bought {b}, sold {s} {u}","bza.wyk":"Balance in USD m, month by month ({n}): bar up = inflow, bar down = outflow. The last month is still in progress.","bza.leg":"Brazil","bza.reg":"Brazil — foreign investors on the stock market","bza.reg.v":"{m} (to {d}): ≈ {v} USD m · {p}: ≈ {q} USD m","bza.not":"Shares and new share offerings only: no bonds, loans or direct investment. Dollar amounts are approximate, using the average exchange rate of the month."}};
 for(const l in EXTRA355)if(I18N[l])Object.assign(I18N[l],EXTRA355[l]);
+const EXTRA356={"pl":{"ai356.t":"Dziś w kilku zdaniach","ai356.sub":"Krótki opis napisany automatycznie przez program AI z liczb na tej stronie. Liczby są sprawdzane automatycznie. To nie jest porada."},"en":{"ai356.t":"Today in a few sentences","ai356.sub":"A short summary written automatically by an AI program from the numbers on this page. The numbers are checked automatically. This is not advice."}};
+for(const l in EXTRA356)if(I18N[l])Object.assign(I18N[l],EXTRA356[l]);
 
 /* v151: ze słowników usunięto klucze, których kod strony nie czyta (150 kluczy: dawne podpisy źródeł i teksty bez użycia); lista i strażnik: testy v151 w test_widoki.cjs */
 /* v152: ze słowników usunięto wpisy zasłonięte (tekst, który później nakładany słownik zastępuje w tym samym języku — widz go nigdy nie widział); kolejność nakładania = kolejność linii for(…); strażnik: testy v152 w test_widoki.cjs */
@@ -23650,6 +23652,13 @@ function dzA3(j,m,ok){
 function dzCard(id,title,sub,body,more){
   return `<section class="panel dz-card" id="${id}" aria-labelledby="${id}-h"><h2 id="${id}-h">${escH(title)}</h2><p class="dz-sub">${escH(sub)}</p>${body}${more?`<details class="dz-more"><summary>${escH(t('dz.more'))}</summary>${more}</details>`:''}</section>`;
 }
+/* v599: „Dziś w kilku zdaniach” — tekst AI z pliku data/ai-dzis.json; liczby sprawdził automat; stary (> 36 h), zły kształt albo brak danych ekranu = brak karty */
+function dzAi(a,now,use){
+  if(!use||!a||typeof a!=='object'||a.v!==1)return '';
+  const x=LANG==='en'?a.en:a.pl,ts=Date.parse(a.at);
+  if(typeof x!=='string'||!x.trim()||x.length>1200||!isFinite(ts)||now-ts>DZ_MAXAGE||ts-now>3600*1000)return '';
+  return dzCard('dz-ai',t('ai356.t'),t('ai356.sub'),`<p class="dz-ai">${escH(x.trim())}</p>`,'');
+}
 /* cały ekran z pliku j (albo null) o chwili now (ms): oba widoki naraz, bez przełącznika (v556) */
 function dzHtml(j,now){
   const ok=dzOk(j),stale=ok&&dzStale(j,now),use=ok&&!stale,jj=use?j:null;
@@ -23657,6 +23666,7 @@ function dzHtml(j,now){
   if(!ok)h+=`<p class="dz-warn" role="status">${escH(t('dz.none'))}</p>`;
   else if(stale)h+=`<p class="dz-warn" role="status">${escH(t('dz.stale',{d:dzDate(j.at)}))}</p>`;
   const asof=use&&typeof j.day==='string'?`<p>${escH(t('dz.asof',{d:dzDate(j.day)}))}</p>`:'';
+  h+=dzAi(DZ.ai,now,use);   /* v599 */
   h+=dzCard('dz-a1',t('dz.a1.t'),t('dz.a1.sub'),dzA1(jj),`<p>${escH(t('dz.a1.how'))}</p><p>${escH(t('dz.a1.how.i'))}</p><p>${escH(t('dz.a1.how.t'))}</p><p>${escH(t('dz.a1.def'))}</p><p>${escH(t('dz.a1.extra'))}</p>${asof}`);
   h+=dzCard('dz-a2',t('dz.a2.t'),t('dz.a2.sub.both'),dzCols(m=>dzA2(j,m,now,use),use),`<p>${escH(t('dz.a2.how'))}</p><p>${escH(t('dz.a2.how.t'))}</p>`);
   h+=dzCard('dz-a3',t('dz.a3.t'),t('dz.a3.sub.both'),dzCols(m=>dzA3(j,m,use),use),`<p>${escH(t('dz.a3.how'))}</p>`);
@@ -23671,6 +23681,7 @@ function dzRender(){
 function dzLoad(){
   if(DZ.l)return;DZ.l=true;
   srvJSON('dzis-hist').then(j=>{DZ.l=false;if(dzOk(j)){DZ.j=j;DZ.fail=false;}else if(!DZ.j)DZ.fail=true;dzRender();}).catch(()=>{DZ.l=false;DZ.fail=true;dzRender();});
+  srvJSON('ai-dzis').then(j=>{if(j&&typeof j==='object'){DZ.ai=j;dzRender();}}).catch(()=>{});   /* v599: tekst AI (brak pliku = brak karty) */
 }
 function dzStart(){try{let q=((/[?&]t=([^&#]*)/.exec(location.search||'')||[])[1]||'');try{q=decodeURIComponent(q);}catch(e){}q=q.toLowerCase();const h=location.hash.slice(1);if(/^[a-z0-9-]{1,40}$/.test(h)){const el=document.getElementById(h);if(el&&el.closest){if(el.closest('#dzis')){DZ.go=true;return 'trendy';}if(el.closest('#global'))return 'global';if(el.closest('#crypto')||el.closest('#rail'))return 'crypto';if(el.closest('#trendy'))return 'trendy';}}if(q==='dzis'||q==='dziś'||q==='today'){DZ.go=true;return 'trendy';}}catch(e){}return 'global';}   /* v552: start = GLOBAL; stare odnośniki do „Dziś” (#dzis, #id karty, ?t=dzis) otwierają TRENDY przewinięte do tego bloku */
 document.addEventListener('click',e=>{
