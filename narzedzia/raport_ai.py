@@ -33,7 +33,7 @@ GH_MODELE = ('openai/gpt-4.1', 'openai/gpt-4o', 'openai/gpt-4.1-mini', 'openai/g
 GH_LIMIT_WEJSCIA = 12000   # znaki — darmowy limit to ok. 8000 tokenów wejścia na zapytanie
 LOKALNE_URL = 'http://127.0.0.1:8080/v1/chat/completions'   # v597: model otwarty uruchomiony na serwerze GitHuba (llama.cpp) — bez opłat
 LOKALNE_TIMEOUT_S = 1500   # serwer bez karty graficznej: ok. 5 słów/s
-LOKALNE_LIMIT_WEJSCIA = 12000   # znaki (okno modelu 8192 tokeny)
+LOKALNE_LIMIT_WEJSCIA = 12000   # znaki (ok. 7500 tokenów; okno modelu 16384 — v598: przy 8192 raport był ucinany)
 _MYSLI = re.compile(r'<think>.*?</think>', re.S)
 PREFIKS_KLUCZA = 'sk-ant-'   # klucz pod ogólną nazwą (np. API_KEY) innego dostawcy nigdy nie trafi do api.anthropic.com
 _ZLY = re.compile(r'[\x00-\x20\x7f]')
@@ -181,7 +181,8 @@ def post_gh(token, cialo, timeout=TIMEOUT_S, adres=None):
         raise RuntimeError(f'odpowiedź nie-JSON (HTTP {kod}, {typ[:40]}, {len(surowe)} B): {poczatek}') from None
 
 
-SYSTEM_GH = SYSTEM.replace('czy można zlecić asystentowi w GitHubie (komentarz w zgłoszeniu: „@claude napraw …” z opisem)', 'czy automat może to zrobić sam')
+SYSTEM_GH = SYSTEM.replace('czy robi to właściciel, czy można zlecić asystentowi w GitHubie (komentarz w zgłoszeniu: „@claude napraw …” z opisem)',
+                           'czy automat naprawi to sam, czy trzeba czekać na wydawcę danych (właściciel nic nie robi — projekt działa sam)')   # v598
 
 
 def pytaj_github(token, fakty, post, log):

@@ -89316,3 +89316,12 @@ class RaportAiNaSerwerzeV597(unittest.TestCase):
         self.assertIn('## Podsumowanie', md); self.assertNotIn('rozważania', md); self.assertIn('model otwarty na serwerze GitHuba — bez opłat', md)
         self.assertNotIn('@claude', md); self.assertEqual(r.stan_z_logu(logi), 'ok', logi); self.assertTrue(any('bez zgłoszenia' in x for x in logi))
         self.assertEqual(len(wyslane), 1); self.assertEqual(wyslane[0]['model'], 'Qwen3-8B'); self.assertIn('/no_think', wyslane[0]['messages'][1]['content'])
+
+
+class RaportAiOknoV598(unittest.TestCase):
+    def test_okno_i_bez_zadan_wlasciciela(self):
+        import importlib.util
+        R = os.path.dirname(os.path.abspath(__file__))
+        y = open(os.path.join(R, '.github', 'workflows', 'raport-ai.yml'), encoding='utf-8').read(); self.assertIn('-c 16384 ', y)
+        s = importlib.util.spec_from_file_location('v598_raport_ai', os.path.join(R, 'narzedzia', 'raport_ai.py')); m = importlib.util.module_from_spec(s); s.loader.exec_module(m)
+        self.assertNotIn('@claude', m.SYSTEM_GH); self.assertNotIn('czy robi to właściciel', m.SYSTEM_GH); self.assertIn('właściciel nic nie robi', m.SYSTEM_GH)

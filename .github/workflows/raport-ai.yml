@@ -57,7 +57,7 @@ jobs:
           curl -fsSL --retry 3 -o model.gguf "$MODEL_URL"
           echo "$MODEL_SHA  model.gguf" | sha256sum -c -
           SRV=$(find . -name llama-server -type f | head -1); D=$(cd "$(dirname "$SRV")" && pwd)
-          LD_LIBRARY_PATH="$D" nohup "$D/llama-server" -m model.gguf -c 8192 -t "$(nproc)" --host 127.0.0.1 --port 8080 --jinja > serwer.log 2>&1 &
+          LD_LIBRARY_PATH="$D" nohup "$D/llama-server" -m model.gguf -c 16384 -t "$(nproc)" --host 127.0.0.1 --port 8080 --jinja > serwer.log 2>&1 &
           for i in $(seq 1 150); do if curl -fs http://127.0.0.1:8080/health > /dev/null; then echo "model gotowy"; exit 0; fi; sleep 2; done
           tail -20 serwer.log; exit 1
       - name: Raport AI — darmowy model na serwerze GitHuba (v597; bez opłat)
