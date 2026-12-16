@@ -89225,3 +89225,30 @@ class RaportAiAdnotacjeV593(unittest.TestCase):
         self.assertIsNone(r.adnotacja('x', {}))
         a = r.adnotacja('raport AI: błąd\nHTTP 400 ghs_SEKRET123 100%', {'GITHUB_ACTIONS': 'true', 'GITHUB_TOKEN': 'ghs_SEKRET123'})
         self.assertTrue(a.startswith('::notice title=Raport AI::')); self.assertNotIn('\n', a); self.assertNotIn('ghs_SEKRET123', a); self.assertNotIn('%', a)
+
+
+class RaportAiOdpowiedzV594(unittest.TestCase):
+    def test_nie_json_i_drugi_adres(self):
+        import importlib.util
+        s = importlib.util.spec_from_file_location('v594_raport_ai', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'narzedzia', 'raport_ai.py')); r = importlib.util.module_from_spec(s); s.loader.exec_module(r)
+        adresy = []
+
+        class Odp:
+            def __init__(self, tresc): self.t, self.status, self.headers = tresc, 200, {'Content-Type': 'text/plain'}
+            def read(self): return self.t
+            def __enter__(self): return self
+            def __exit__(self, *a): return False
+
+        def otworz(req, timeout=None):
+            adresy.append((req.full_url, json.loads(req.data)['model']))
+            return Odp(b'OK' if req.full_url == r.GH_API else b'{"choices": []}')
+        stare = r.urllib.request.urlopen; r.urllib.request.urlopen = otworz
+        try:
+            self.assertEqual(r.post_gh('ghs_X', {'model': 'openai/gpt-4o'}), (200, {'choices': []}))
+            self.assertEqual(adresy, [(r.GH_API, 'openai/gpt-4o'), (r.GH_API_ZAPAS, 'gpt-4o')])
+            otworz2 = lambda req, timeout=None: Odp(b'OK')  # noqa: E731
+            r.urllib.request.urlopen = otworz2
+            with self.assertRaisesRegex(RuntimeError, 'nie-JSON .*OK; drugi adres'):
+                r.post_gh('ghs_X', {'model': 'openai/gpt-4o'})
+        finally:
+            r.urllib.request.urlopen = stare

@@ -28,6 +28,7 @@ LIMIT_GLOWA, LIMIT_UWAGI, LIMIT_WEJSCIA = 3500, 7000, 24000   # znaki
 DNI_HISTORII = 7
 SITE_DOMYSLNIE = 'https://capitalflowai-app.github.io'
 GH_API = 'https://models.github.ai/inference/chat/completions'   # v592: darmowe modele AI GitHuba (GITHUB_TOKEN, models: read)
+GH_API_ZAPAS = 'https://models.inference.ai.azure.com/chat/completions'   # v594: drugi adres tej samej darmowej usługi (nazwy modeli bez prefiksu)
 GH_MODELE = ('openai/gpt-4.1', 'openai/gpt-4o', 'openai/gpt-4.1-mini', 'openai/gpt-4o-mini')   # pierwszy dostępny; niedostępny = następny
 GH_LIMIT_WEJSCIA = 12000   # znaki — darmowy limit to ok. 8000 tokenów wejścia na zapytanie
 PREFIKS_KLUCZA = 'sk-ant-'   # klucz pod ogólną nazwą (np. API_KEY) innego dostawcy nigdy nie trafi do api.anthropic.com
@@ -151,13 +152,29 @@ def post_api(klucz, cialo, timeout=TIMEOUT_S):
         return r.status, json.loads(r.read())
 
 
-def post_gh(token, cialo, timeout=TIMEOUT_S):
-    """v592: jedno zapytanie do darmowych modeli GitHuba (bez ponowień). Zwraca (kod, słownik JSON)."""
-    req = urllib.request.Request(GH_API, data=json.dumps(cialo).encode('utf-8'), method='POST',
+def post_gh(token, cialo, timeout=TIMEOUT_S, adres=None):
+    """v592: jedno zapytanie do darmowych modeli GitHuba (bez ponowień). Zwraca (kod, słownik JSON). v594: odpowiedź nie-JSON = RuntimeError z opisem;
+    przy niej jedna próba drugim adresem usługi (model bez prefiksu dostawcy)."""
+    if adres is None:
+        try:
+            return post_gh(token, cialo, timeout, GH_API)
+        except RuntimeError as e:
+            if 'nie-JSON' not in str(e):
+                raise
+            try:
+                return post_gh(token, dict(cialo, model=str(cialo.get('model', '')).split('/')[-1]), timeout, GH_API_ZAPAS)
+            except RuntimeError as e2:
+                raise RuntimeError(f'{e}; drugi adres: {e2}') from None
+    req = urllib.request.Request(adres, data=json.dumps(cialo).encode('utf-8'), method='POST',
                                  headers={'Authorization': f'Bearer {token}', 'Accept': 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28',
                                           'Content-Type': 'application/json', 'User-Agent': 'CapitalFlowAI-raport-ai/1.0'})
     with urllib.request.urlopen(req, timeout=timeout) as r:
-        return r.status, json.loads(r.read())
+        surowe, typ, kod = r.read(), r.headers.get('Content-Type', ''), r.status
+    try:
+        return kod, json.loads(surowe)
+    except ValueError:
+        poczatek = re.sub(r'\s+', ' ', surowe[:120].decode('utf-8', 'replace'))
+        raise RuntimeError(f'odpowiedź nie-JSON (HTTP {kod}, {typ[:40]}, {len(surowe)} B): {poczatek}') from None
 
 
 SYSTEM_GH = SYSTEM.replace('czy można zlecić asystentowi w GitHubie (komentarz w zgłoszeniu: „@claude napraw …” z opisem)', 'czy automat może to zrobić sam')
