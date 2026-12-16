@@ -89216,3 +89216,12 @@ class RaportAiDarmowyV592(unittest.TestCase):
         y = open(os.path.join(self.ROOT, '.github', 'workflows', 'raport-ai.yml'), encoding='utf-8').read()
         self.assertIn('      models: read', y); self.assertIn("if: vars.AI_PLATNE != 'tak'\n        env:\n          MODELE_GITHUB: '1'", y)
         self.assertNotIn('ANTHROPIC', y.split('MODELE_GITHUB')[1].split('- name:')[0], 'krok darmowy nie dostaje płatnego klucza')
+
+
+class RaportAiAdnotacjeV593(unittest.TestCase):
+    def test_adnotacja(self):
+        import importlib.util
+        s = importlib.util.spec_from_file_location('v593_raport_ai', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'narzedzia', 'raport_ai.py')); r = importlib.util.module_from_spec(s); s.loader.exec_module(r)
+        self.assertIsNone(r.adnotacja('x', {}))
+        a = r.adnotacja('raport AI: błąd\nHTTP 400 ghs_SEKRET123 100%', {'GITHUB_ACTIONS': 'true', 'GITHUB_TOKEN': 'ghs_SEKRET123'})
+        self.assertTrue(a.startswith('::notice title=Raport AI::')); self.assertNotIn('\n', a); self.assertNotIn('ghs_SEKRET123', a); self.assertNotIn('%', a)

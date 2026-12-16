@@ -302,11 +302,27 @@ def zapisz_stan(linie, root='.', now=None):
     return s
 
 
+def adnotacja(x, env=None):
+    """v593: wiersz logu jako publiczna adnotacja przebiegu GitHuba (bez znaków nowej linii i bez sekretów — klucz maskowany wcześniej)."""
+    env = os.environ if env is None else env
+    if env.get('GITHUB_ACTIONS') != 'true':
+        return None
+    t = re.sub(r'[\r\n%]+', ' ', str(x))[:400]
+    for nazwa in ('ANTHROPIC_API_KEY', 'GITHUB_TOKEN'):
+        w = (env.get(nazwa) or '').strip()
+        if w:
+            t = t.replace(w, '***')
+    return f'::notice title=Raport AI::{t}'
+
+
 if __name__ == '__main__':
     LINIE = []
 
     def _log(x):
         LINIE.append(str(x)); print(x)
+        a = adnotacja(x)
+        if a:
+            print(a)
     main(log=_log)
     zapisz_stan(LINIE)
     sys.exit(0)
