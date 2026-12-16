@@ -42,6 +42,7 @@ jobs:
           fetch-depth: 1
           persist-credentials: false
       - name: Asystent Claude (gałąź i zmiany; bez poleceń, bez scalania)
+        if: vars.AI_PLATNE == 'tak'   # v591: płatny klucz AI tylko za zgodą właściciela (zmienna repozytorium); domyślnie zero kosztów
         id: claude
         uses: anthropics/claude-code-action@v1
         env:

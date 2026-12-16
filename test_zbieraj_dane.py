@@ -89147,3 +89147,19 @@ class OcenaZrodelV589(unittest.TestCase):
         self.assertEqual(self.ocena_zrodel.main(get=zle, root=t), 0)
         self.assertEqual(len(self.kontrola.ocena_uwagi(self.T0, t)), 1, 'błąd pobrania — pamięć bez zmian')
         self.assertEqual(self.kontrola.ocena_uwagi(self.T0, os.path.join(t, 'brak')), [])
+
+
+class AiBezOplatV591(unittest.TestCase):
+    """v591: każdy krok z płatnym kluczem AI działa tylko przy zmiennej AI_PLATNE = 'tak' (zgoda właściciela); domyślnie nic nie jest naliczane."""
+
+    def test_kroki_z_kluczem_za_zgoda(self):
+        import re
+        root = os.path.dirname(os.path.abspath(__file__)); wf = os.path.join(root, '.github', 'workflows')
+        for f in sorted(os.listdir(wf)):
+            y = open(os.path.join(wf, f), encoding='utf-8').read()
+            kroki = re.split(r'\n      - ', y)
+            for k in kroki:
+                if re.search(r'(?i)anthropic_api_key:\s*\$\{\{\s*secrets\.', k) and 'run: python3 narzedzia/strazn' not in k:
+                    if f == 'strona.yml':
+                        continue   # tylko straż kluczy (pilnuje, by klucz nie trafił na stronę) — nie pyta AI
+                    self.assertIn("if: vars.AI_PLATNE == 'tak'", k, f'{f}: krok z płatnym kluczem bez zgody właściciela')

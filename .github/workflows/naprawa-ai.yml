@@ -89,6 +89,7 @@ jobs:
           path: naprawa
       - id: p
         name: Jedno zapytanie do AI
+        if: vars.AI_PLATNE == 'tak'   # v591: płatny klucz AI tylko za zgodą właściciela (zmienna repozytorium); domyślnie zero kosztów
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY || secrets.CLAUDE_API_KEY || secrets.ANTHROPIC_KEY || secrets.API_KEY }}
         run: |
