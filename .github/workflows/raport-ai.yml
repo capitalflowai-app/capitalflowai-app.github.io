@@ -26,7 +26,6 @@ jobs:
     permissions:
       contents: write          # zapis kontrola/raport-ai.md
       issues: write            # zgłoszenie z raportem (e-mail od GitHuba)
-      models: read             # v592: darmowe modele AI GitHuba (bez opłat)
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -40,14 +39,11 @@ jobs:
           SITE_URL: https://capitalflowai-app.github.io
         run: |
           python3 narzedzia/raport_ai.py || echo "raport AI: pominięty (kod $?) — strony to nie dotyczy"
-      - name: Raport AI — darmowe modele GitHuba (bez opłat; v592)
+      - name: Raport AI wyłączony — zero kosztów (v595; darmowe modele GitHuba wycofane 30.07.2026)
         if: vars.AI_PLATNE != 'tak'
         env:
-          MODELE_GITHUB: '1'
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          SITE_URL: https://capitalflowai-app.github.io
-        run: |
-          python3 narzedzia/raport_ai.py || echo "raport AI: pominięty (kod $?) — strony to nie dotyczy"
+          AI_WYLACZONE: '1'
+        run: python3 narzedzia/raport_ai.py
       - name: Zapisz raport w repozytorium
         continue-on-error: true
         run: |

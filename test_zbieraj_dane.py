@@ -82780,7 +82780,7 @@ class RaportAiV482(unittest.TestCase):
         for zly in ('pull-requests', 'id-token', 'actions: write', 'workflows:'):
             self.assertNotIn(zly, y)
         self.assertIn('[skip ci]', y); self.assertIn('git add kontrola/raport-ai.md', y); self.assertIn('python3 narzedzia/raport_ai.py ||', y)
-        self.assertEqual(y.count('secrets.'), 6, 'tylko łańcuch nazw klucza (4) i GITHUB_TOKEN (×2, v592) — żadnych innych sekretów')
+        self.assertEqual(y.count('secrets.'), 5, 'tylko łańcuch nazw klucza (4) i GITHUB_TOKEN — żadnych innych sekretów')
 
     def test_asystent_claude_yml(self):
         y = self._wf('asystent-claude.yml')
@@ -89214,8 +89214,8 @@ class RaportAiDarmowyV592(unittest.TestCase):
 
     def test_przeplyw(self):
         y = open(os.path.join(self.ROOT, '.github', 'workflows', 'raport-ai.yml'), encoding='utf-8').read()
-        self.assertIn('      models: read', y); self.assertIn("if: vars.AI_PLATNE != 'tak'\n        env:\n          MODELE_GITHUB: '1'", y)
-        self.assertNotIn('ANTHROPIC', y.split('MODELE_GITHUB')[1].split('- name:')[0], 'krok darmowy nie dostaje płatnego klucza')
+        self.assertNotIn('models: read', y, 'v595: usługa wycofana'); self.assertIn("if: vars.AI_PLATNE != 'tak'\n        env:\n          AI_WYLACZONE: '1'", y)
+        self.assertNotIn('ANTHROPIC', y.split('AI_WYLACZONE')[1].split('- name:')[0], 'krok bez kosztów nie dostaje płatnego klucza')
 
 
 class RaportAiAdnotacjeV593(unittest.TestCase):
@@ -89252,3 +89252,18 @@ class RaportAiOdpowiedzV594(unittest.TestCase):
                 r.post_gh('ghs_X', {'model': 'openai/gpt-4o'})
         finally:
             r.urllib.request.urlopen = stare
+
+
+class RaportAiWylaczonyV595(unittest.TestCase):
+    def test_wylaczony_bez_uwagi(self):
+        import importlib.util
+        import shutil
+        import tempfile
+        R = os.path.dirname(os.path.abspath(__file__)); mods = {}
+        for n in ('raport_ai', 'kontrola'):
+            s = importlib.util.spec_from_file_location('v595_' + n, os.path.join(R, 'narzedzia', n + '.py')); m = importlib.util.module_from_spec(s); s.loader.exec_module(m); mods[n] = m
+        t = tempfile.mkdtemp(); self.addCleanup(shutil.rmtree, t, True); os.makedirs(os.path.join(t, 'kontrola')); logi = []
+        now = datetime.datetime(2026, 12, 21, 6, 30, tzinfo=datetime.timezone.utc)
+        self.assertEqual(mods['raport_ai'].main(env={'AI_WYLACZONE': '1', 'ANTHROPIC_API_KEY': ''}, root=t, now=now, post=lambda *a: self.fail('zapytanie'), log=logi.append), 0)
+        self.assertEqual(mods['raport_ai'].zapisz_stan(logi, root=t, now=now), 'wylaczone')
+        self.assertEqual(mods['kontrola'].raport_ai_uwagi(now + datetime.timedelta(days=30), t), [], 'wyłączony raport nie jest awarią, także po tygodniach')

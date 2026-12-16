@@ -4561,7 +4561,7 @@ KAL_KONCE = (('AZJA_SWIETA[in]', 'święta giełdy w Indiach', '2027-04-14'), ('
 
 RAPORT_AI_DNI = 9   # v570: raport jest co poniedziałek — starszy ślad znaczy, że zadanie nie działa
 RAPORT_AI_STANY = {'brak-klucza': 'w GitHubie nie ma klucza do AI', 'zly-klucz': 'klucz do AI jest nieważny albo źle wklejony', 'kredyty': 'skończyły się kredyty do AI',
-                   'limit': 'chwilowy limit zapytań', 'siec': 'brak połączenia z AI', 'odrzucone': 'zapytanie odrzucone', 'brak-danych': 'brak pliku kontroli'}
+                   'wylaczone': 'wyłączony (zero kosztów)', 'limit': 'chwilowy limit zapytań', 'siec': 'brak połączenia z AI', 'odrzucone': 'zapytanie odrzucone', 'brak-danych': 'brak pliku kontroli'}
 
 
 def raport_ai_uwagi(now=None, root='.'):
@@ -4573,6 +4573,8 @@ def raport_ai_uwagi(now=None, root='.'):
         dni = ((now or NOW) - at).days
         stan = str(j.get('stan'))
     except (OSError, ValueError, KeyError, TypeError):
+        return []
+    if stan == 'wylaczone':   # v595: decyzja właściciela — nie awaria
         return []
     if stan != 'ok':
         return [f'Raport tygodniowy AI nie powstał ({at.date().isoformat()}): {RAPORT_AI_STANY.get(stan, "nieznana przyczyna")} — strony to nie dotyczy']

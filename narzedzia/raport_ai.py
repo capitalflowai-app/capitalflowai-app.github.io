@@ -20,14 +20,14 @@ MAX_TOKENS = 2000
 TIMEOUT_S = 120
 PLIK = os.path.join('kontrola', 'raport-ai.md')
 PLIK_STAN = os.path.join('kontrola', 'raport-ai-stan.json')   # v570: ślad przebiegu dla kontroli strony — sama nazwa stanu, bez treści błędu
-STANY = (('zapisano ' + PLIK, 'ok'), ('raport z ', 'ok'), ('brak klucza', 'brak-klucza'), ('znak sterujący', 'zly-klucz'), ('nie wygląda na klucz', 'zly-klucz'),
+STANY = (('wyłączony decyzją właściciela', 'wylaczone'), ('zapisano ' + PLIK, 'ok'), ('raport z ', 'ok'), ('brak klucza', 'brak-klucza'), ('znak sterujący', 'zly-klucz'), ('nie wygląda na klucz', 'zly-klucz'),
          ('credit balance', 'kredyty'), ('HTTP 401', 'zly-klucz'), ('HTTP 403', 'zly-klucz'), ('HTTP 429', 'limit'), ('API odrzuciło', 'odrzucone'),
          ('limit darmowy', 'limit'), ('żaden darmowy model', 'odrzucone'), ('błąd zapytania', 'siec'), ('błędna odpowiedź', 'odrzucone'), ('nie ma danych kontroli', 'brak-danych'))
 ZNACZNIK = re.compile(r'<!--\s*raport-ai:(\d{4}-\d{2}-\d{2})\s*-->')
 LIMIT_GLOWA, LIMIT_UWAGI, LIMIT_WEJSCIA = 3500, 7000, 24000   # znaki
 DNI_HISTORII = 7
 SITE_DOMYSLNIE = 'https://capitalflowai-app.github.io'
-GH_API = 'https://models.github.ai/inference/chat/completions'   # v592: darmowe modele AI GitHuba (GITHUB_TOKEN, models: read)
+GH_API = 'https://models.github.ai/inference/chat/completions'   # v592; v595: usługa wycofana przez GitHub 30.07.2026 — nieużywana w przepływie
 GH_API_ZAPAS = 'https://models.inference.ai.azure.com/chat/completions'   # v594: drugi adres tej samej darmowej usługi (nazwy modeli bez prefiksu)
 GH_MODELE = ('openai/gpt-4.1', 'openai/gpt-4o', 'openai/gpt-4.1-mini', 'openai/gpt-4o-mini')   # pierwszy dostępny; niedostępny = następny
 GH_LIMIT_WEJSCIA = 12000   # znaki — darmowy limit to ok. 8000 tokenów wejścia na zapytanie
@@ -236,6 +236,8 @@ def main(env=None, root='.', now=None, post=None, get=None, issue=None, log=prin
     now = now or dt.datetime.now(dt.timezone.utc)
     klucz = (env.get('ANTHROPIC_API_KEY') or '').strip()
     darmowe = not klucz and env.get('MODELE_GITHUB') == '1'   # v592: darmowe modele GitHuba (zero kosztów)
+    if env.get('AI_WYLACZONE') == '1':   # v595
+        log('raport AI: wyłączony decyzją właściciela (zero kosztów; darmowe modele AI GitHuba wycofane 30.07.2026) — pomijam; strony to nie dotyczy'); return 0
     try:
         dzis = now.strftime('%Y-%m-%d')
         if dzien_ostatniego(root) == dzis:
