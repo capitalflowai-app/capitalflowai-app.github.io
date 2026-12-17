@@ -21921,8 +21921,51 @@ WB_BYBIT = {'since': '2026-12-01', 'url': 'https://www.bybit.com/common-static/c
     'bc1qpz86ltanq6042k36rs0yl0wjpd6tgu8fwckan7',
     'bc1qqc0h2sxt9lvrsqt90rtpjqnjj7qcwv457g28h2',
     'bc1qr7dl0rtnfvzkfqrvctpk068c8zluknkzapwhe9')}
+# v606: OKX — miesięczny raport dowodu rezerw (plik adresów z saldami, 01.11.2026: 6727 portfeli BTC, razem ok. 162,6 tys. BTC). Czytamy 40 największych
+# (ok. 92% BTC giełdy w raporcie; wszystkie bez stakingu) — pełna lista to tysiące adresów, za dużo na darmowy eksplorator.
+WB_OKX = {'since': '2026-11-01', 'url': 'https://static.okx.com/cdn/okx/por/chain/por_csv_2026110100_V1.zip', 'n_raport': 6727, 'udzial': 0.9216, 'addr': (
+    '1CY7fykRLWXeSbKB885Kr4KjQxmDdvW923',
+    'bc1qf8kep70t232jtajg2x4r8dhtuvtd7kuea8ve9w02qy5k4wncyl7spmnfme',
+    'bc1q88zfnu6wjqqpxyaksmc3mcgakwaqt7z68tkw0jx87gdn25fhfkuqy23psm',
+    'bc1qxe6nlda4y4h6ekj7jm9klr6vn6h9pmy8pn6yzycceqzj08532z4qxxrlza',
+    'bc1q2tmtz7fje4qh3prfa3hjmghnh7c9fsyndlzf96w5rycw55jyxwnshqpgtd',
+    '16rF2zwSJ9goQ9fZfYoti5LsUqqegb5RnA',
+    '1FY6RL8Ju9b6CGsHTK68yYEcnzUasufyCe',
+    '1BsdDaJtgFZrLfzEXvh6cD4VhtHHSHhMea',
+    '178E8tYZ5WJ6PpADdpmmZd67Se7uPhJCLX',
+    '1Lj2mCPJYbbC2X6oYwV6sXnE8CZ4heK5UD',
+    '1LnoZawVFFQihU8d8ntxLMpYheZUfyeVAK',
+    'bc1qxml2gfzg7jwjkww9gg26a37qx0v7avda644cx6sl65nvnwt5y9jqd53jjf',
+    'bc1qdpjlmemwdvgmyj02eh97myu7pkxyqdwsmcq56dmdg468f2lag0yq7hg60d',
+    '18QUDxjDZAqAJorr4jkSEWHUDGLBF9uRCc',
+    '14kHu26yWkVD8qAnBfcFXHXxgquNoSpKum',
+    '1DVTB9YKi4KNjyEbAHPp17T8R1Pp17nSmA',
+    '1DnHx95d2t5URq2SYvVk6kxGryvTEbTnTs',
+    '15Exz1BAVan4Eweagy1rcPJnfyc6KJ4GvL',
+    '1M6E6vPaYsuCb34mDNS2aepu2aJyL6xBG4',
+    '1FfgXrQUjX5nQ4zsiLBWjvFwW61jQHCqn',
+    '13jTtHxBPFwZkaCdm6BwJMMJkqvTpBZccw',
+    '1CE8chGD6Nu8qjcDF2uR1wMKyoWb8Kyxwz',
+    'bc1qe4wh2v669c6vrhxunjagwm5ar8tspkujk9ef6m0xsqz8tk8t68hs43uamj',
+    'bc1qsyp3gx0p4p4jzvekxjxkpk9vcjj37gvrlfn9ryx4jy6ne5nhu76s5xxw5d',
+    'bc1qk2jypmly2um8nu7zp6e76mw9m0hsmrz453xx7qe29mygtqffq6zs0j5qe0',
+    'bc1qcpf0n00lmmxpxxefscl8cf0qsnzchz9kqzhjxdp97hjx34yegeeqacv76g',
+    'bc1qjxpq82f07j9xyhqd23hhe48426g6j3urcwxg875x9zsvzfh2hlds4tyn4c',
+    'bc1qyquj60v9flujz96c8uphmxegxr3yxdfnwjjfc6wf73anxs37p32qkm647f',
+    'bc1qte8696tcagfxly947qq0ruwyshpy34u2g3ykp4r8nxt66andjm3q8fe85a',
+    'bc1qs9cuxuvv2tf9pzp8h3z525aet5v9nnjmadxlp865amnyv64g4gxs7fjpk9',
+    'bc1q9jpqwu3njepk69qylcze6hwlxa6y93kdve03hjus0tr2dhs8589qavemu2',
+    'bc1q8lpm2rarsyp9aqangxuqgh50pl9nds5qvhvf0ufytleacpq3vecqwucpf4',
+    'bc1q2xvlm68yey74mqhs25g435gzzfxt4e8xqqmn6v05cmks2pp7vh3q3qwfq6',
+    'bc1qv797m04a3yqwstllww2sdk0ckdwx8sjns90smjj4zvtptta3j96snt4fl3',
+    'bc1qrq5l5hd26zz5ns3wnq4s2a5y5kmyrmg4f238zrvdm00nd3a99c8qah0r9e',
+    'bc1qn4kgggwlg3l8jrnccwpqrr7ca8qtgrnttc0grh6v5sn32zgw53zsl2sv72',
+    'bc1qeymqdnsgk0vyefrjxy60pathtjamfamsdc5eqd2un63tf3k7k5ks6ayj9w',
+    'bc1q0zfgev2hg2td3d0gu0jwsejjml2tgn5qfaeslzd8l9gxy5gt5uzsgyz7x4',
+    'bc1quhruqrghgcca950rvhtrg7cpd7u8k6svpzgzmrjy8xyukacl5lkq0r8l2d',
+    'bc1qn2cpj0hrl37wqh5q94kwrlhtj2lx8ahtw7ef5rg35tswxsqtvufqfmmrq2')}
 WB_PROG = 100              # BTC: tyle netto między dwoma odczytami adresu = wiersz „ruch”
-WB_NA_PRZEBIEG = 8         # adresów na jeden przebieg zbieracza (co 10 min)
+WB_NA_PRZEBIEG = 10        # adresów na jeden przebieg zbieracza (co 10 min); v606: 65 adresów = pełny obieg ok. 70 min
 WB_PAUZA = 1.0             # s między zapytaniami do eksploratora
 WB_BUDZET = 25             # s na całą część (reszta adresów w następnym przebiegu)
 WB_PELNE_H = 3             # saldo giełdy „pełne”, gdy każdy jej adres odczytany w ostatnich tylu godzinach
@@ -21931,7 +21974,7 @@ WB_RUCHY_MAX = 40
 WB_HIST_DNI = 120          # historia sald: jeden zapis na dobę UTC (ostatni pełny odczyt doby)
 WB_BFX_EVERY = 24 * 60     # min między odczytami listy Bitfinex
 WB_SRC = ('Publiczny łańcuch Bitcoin (eksplorator 1, zapas: eksplorator 2 — oba bez klucza) — odczyt własny sald portfeli BTC ogłoszonych przez giełdy '
-          '(Bitfinex: publiczna lista portfeli; Bybit: miesięczny raport dowodu rezerw)')
+          '(Bitfinex: publiczna lista portfeli; Bybit: miesięczny raport dowodu rezerw; OKX: największe portfele z miesięcznego raportu dowodu rezerw)')
 _WB_B58 = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz'
 _WB_B32 = 'qpzry9x8gf2tvdw0s3jn54khce6mua7l'
 
@@ -22012,6 +22055,8 @@ def build_wieloryby_btc(prev=None, ceny=None, now=None, pobierz=None, spij=None,
     if bfx:
         listy['Bitfinex'] = {'addr': bfx, 'at': bfx_at, 'src': 'publiczna lista portfeli giełdy (wallets.txt)', 'url': WB_BFX_ZRODLO, 'since': '2022-11'}
     listy['Bybit'] = {'addr': by, 'at': None, 'src': 'miesięczny raport dowodu rezerw giełdy (PDF)', 'url': WB_BYBIT['url'], 'since': WB_BYBIT['since']}
+    listy['OKX'] = {'addr': [[a, ''] for a in WB_OKX['addr'] if wb_adres_ok(a)], 'at': None, 'src': 'miesięczny raport dowodu rezerw giełdy (plik adresów) — największe portfele',
+                    'url': WB_OKX['url'], 'since': WB_OKX['since'], 'top': {'n_raport': WB_OKX['n_raport'], 'udzial': WB_OKX['udzial']}}
     out['listy'] = listy
     out['ok']['lista'] = bool(bfx) and bfx_at == now or bool(bfx and fresh({'at': bfx_at}, WB_BFX_EVERY + 60))
     # salda adresów: najdawniej sprawdzone najpierw
@@ -22069,6 +22114,8 @@ def build_wieloryby_btc(prev=None, ceny=None, now=None, pobierz=None, spij=None,
         od = (datetime.date.fromisoformat(dzien) - datetime.timedelta(days=WB_HIST_DNI)).isoformat()
         hist[g] = sorted((r for r in h if r[0] >= od), key=lambda r: r[0])
         out['gieldy'][g] = {'n': len(A), 'src': L['src'], 'url': L['url'], 'since': L['since']}
+        if L.get('top'):
+            out['gieldy'][g]['top'] = L['top']   # v606: wybór największych portfeli z raportu
     out['salda'], out['hist'] = salda, hist
     # kurs BTC (tylko do przeliczenia): ostatnie zamknięcie dnia z data/ceny-krypto.json
     try:

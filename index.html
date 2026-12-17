@@ -792,6 +792,8 @@ td .cell .logo-img{width:34px;height:34px}
 .tk-more>summary:hover{color:var(--tx)}
 .tk-more>summary:focus-visible{outline:2px solid var(--bl);outline-offset:2px}
 .tk-more[open]>summary{margin-bottom:8px}
+/* v606: ikony w kaflach w jednej linii — „.etfk span{display:block}” obejmowało też pojemnik ikon i znaczek monety */
+.etfk span.icos{display:inline-flex}.etfk .icos span.iss{display:inline-flex}
 /* v605: ton wiadomości — dwa tematy obok siebie (telefon: jeden pod drugim), wykresik 90 dni z linią zera */
 .nw-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-top:10px}
 .nw-r{border:1px solid var(--line-2);border-radius:12px;padding:12px;background:var(--panel-2)}
@@ -4563,6 +4565,8 @@ const EXTRA359={"pl":{"wb.t":"Wieloryby: portfele giełd na Bitcoinie","wb.sub":
 for(const l in EXTRA359)if(I18N[l])Object.assign(I18N[l],EXTRA359[l]);
 const EXTRA360={"pl":{"nw.t":"Ton wiadomości: krypto i gospodarka","nw.sub":"Jak media świata piszą każdego dnia o krypto i o gospodarce. Poniżej zera = więcej złych wiadomości niż dobrych. Linia: ostatnie 90 dni.","nw.k.krypto":"Krypto","nw.k.gospodarka":"Gospodarka","nw.p-2":"wyraźnie gorzej niż zwykle","nw.p-1":"gorzej niż zwykle","nw.p0":"jak zwykle","nw.p1":"lepiej niż zwykle","nw.p2":"wyraźnie lepiej niż zwykle","nw.short":"za mało dni do oceny","nw.vals":"ostatnie 7 dni: {a} · średnio w 90 dniach: {b}","nw.last":"ostatni dzień: {d}","nw.not1":"Ton mówi o nastroju mediów, nie przewiduje cen — rynek często idzie inaczej niż nagłówki.","nw.not2":"Liczymy artykuły w języku angielskim; jeden głośny temat może przez kilka dni zmienić ton.","nw.foot":"Odczyt z otwartej bazy wiadomości świata."},"en":{"nw.t":"News tone: crypto and the economy","nw.sub":"How the world’s media write about crypto and the economy each day. Below zero = more bad news than good. Line: last 90 days.","nw.k.krypto":"Crypto","nw.k.gospodarka":"Economy","nw.p-2":"much worse than usual","nw.p-1":"worse than usual","nw.p0":"as usual","nw.p1":"better than usual","nw.p2":"much better than usual","nw.short":"too few days to assess","nw.vals":"last 7 days: {a} · 90-day average: {b}","nw.last":"last day: {d}","nw.not1":"Tone describes the media mood and does not predict prices — markets often move differently from headlines.","nw.not2":"Only English-language articles are counted; one loud story can shift the tone for a few days.","nw.foot":"Read from an open database of world news."}};
 for(const l in EXTRA360)if(I18N[l])Object.assign(I18N[l],EXTRA360[l]);
+const EXTRA361={"pl":{"wb.top":"{n} największych z {m} portfeli (~{p}% BTC giełdy)"},"en":{"wb.top":"{n} largest of {m} wallets (~{p}% of the exchange’s BTC)"}};
+for(const l in EXTRA361)if(I18N[l])Object.assign(I18N[l],EXTRA361[l]);
 
 /* v151: ze słowników usunięto klucze, których kod strony nie czyta (150 kluczy: dawne podpisy źródeł i teksty bez użycia); lista i strażnik: testy v151 w test_widoki.cjs */
 /* v152: ze słowników usunięto wpisy zasłonięte (tekst, który później nakładany słownik zastępuje w tym samym języku — widz go nigdy nie widział); kolejność nakładania = kolejność linii for(…); strażnik: testy v152 w test_widoki.cjs */
@@ -5287,6 +5291,7 @@ exch(c,s){ /* giełdy: strzałki wymiany + słupki */
   [[-.28,.42],[0,.7],[.28,.52]].forEach(([bx,h])=>{c.fillRect(bx*s-s*.08,-h*s*.5,s*.16,h*s);});ICONS_V4._gloss(c,s);}
 };
 function drawIconOn(c,id,x,y,s,alpha,bg){
+  if(!(s>=0.5))return;   /* v606: ikona < 0,5 px niewidoczna; obwódka zdjęcia miała wtedy ujemny promień (IndexSizeError w scenie 3D) */
   c.save();c.translate(x,y);c.globalAlpha=alpha;c.textAlign='center';c.textBaseline='middle';
   if(bg!==false){c.fillStyle=PAL.iconBg;c.beginPath();c.arc(0,0,s*1.28,0,Math.PI*2);c.fill();}
   const im=logoImg(id);
@@ -23206,6 +23211,8 @@ function wbChg(H,s,k){if(!Array.isArray(H)||!s||!whNum(s.btc)||typeof s.t!=='str
 function wbLine(c,lab){if(!c)return {txt:`${lab}: — · ${t('wh.nochg')}`,cls:'na'};if(c.lista)return {txt:`${lab}: — · ${t('wb.lista')}`,cls:'na'};const a=Math.abs(c.d);return a<0.5?{txt:`${lab}: • 0 BTC`,cls:'neu'}:c.d>0?{txt:`${lab}: ▲ +${wbBtc(a)}`,cls:'pos'}:{txt:`${lab}: ▼ −${wbBtc(a)}`,cls:'neg'};}
 function wbUsd(D,v){return whNum(D.btc_usd)&&D.btc_usd>0&&whNum(v)?` <small class="whx">≈ ${whAmt(v*D.btc_usd,'USD')}</small>`:'';}
 function wbRows(D){const now=Date.now();return (Array.isArray(D.ruchy)?D.ruchy:[]).filter(r=>r&&typeof r==='object'&&whNum(r.d)&&typeof r.t==='string'&&isFinite(Date.parse(r.t))&&now-Date.parse(r.t)<24*36e5&&typeof r.g==='string').sort((a,b)=>Date.parse(b.t)-Date.parse(a.t));}
+/* v606: giełda z wyborem największych portfeli z raportu (OKX) — opis „N największych z M portfeli (~P% BTC giełdy)” */
+function wbLab(D,g,s){const o=D.gieldy&&D.gieldy[g]&&D.gieldy[g].top;return o&&whNum(o.n_raport)&&whNum(o.udzial)&&o.udzial>0&&o.udzial<=1?t('wb.top',{n:nfmt(s.n,0),m:nfmt(o.n_raport,0),p:nfmt(o.udzial*100,0)}):t('wb.wal',{n:nfmt(s.n,0)});}
 function renderWb(){
   const el=$('#c-wieloryby-btc');if(!el)return;const D=WB.data;
   if(!D){el.hidden=true;el.innerHTML='';return;}
@@ -23213,7 +23220,7 @@ function renderWb(){
   const S=D.salda,H=D.hist&&typeof D.hist==='object'?D.hist:{},tiles=[];let sum=0,all=true;
   for(const g of Object.keys(S)){const s=S[g];if(!s||typeof s!=='object')continue;if(!whNum(s.btc)){all=false;continue;}sum+=s.btc;if(!s.pelne)all=false;
     const when=`${t('wb.when',{t:engDate(s.t)})}${s.pelne?'':' · '+t('wb.part',{k:nfmt(s.n_ok,0),n:nfmt(s.n,0)})}`;
-    tiles.push(whTile(ex(g)+co('BTC'),`${escH(g)} · ${t('wb.wal',{n:nfmt(s.n,0)})}`,wbBtc(s.btc)+wbUsd(D,s.btc),[wbLine(wbChg(H[g],s,1),t('wb.d1')),wbLine(wbChg(H[g],s,7),t('wb.d7'))],when));}
+    tiles.push(whTile(ex(g)+co('BTC'),`${escH(g)} · ${wbLab(D,g,s)}`,wbBtc(s.btc)+wbUsd(D,s.btc),[wbLine(wbChg(H[g],s,1),t('wb.d1')),wbLine(wbChg(H[g],s,7),t('wb.d7'))],when));}
   if(!tiles.length){el.hidden=true;el.innerHTML='';return;}
   if(tiles.length>1&&all)tiles.push(whTile(co('BTC'),t('wb.sum'),wbBtc(sum)+wbUsd(D,sum),[],t('wb.sum.sub')));
   const R=wbRows(D),p=nfmt(whNum(D.prog)?D.prog:100,0);

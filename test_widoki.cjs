@@ -40269,3 +40269,20 @@ test('v605: karta „Ton wiadomości” — pod wielorybami Bitcoin, plik w grup
   assert.ok(r.includes('nw.k.krypto') && r.includes('class="nw-p neg">nw.p-2') && r.includes('nw.vals'), r);
   assert.ok(f.nwRow('krypto', { s: [['2026-12-01', 1], ['2026-12-02', 1]], o: null }).includes('nw.short'));
 });
+
+/* ===== v606: wieloryby na Bitcoinie + OKX (największe portfele z raportu), ikony w kaflach w jednej linii ===== */
+test('v606: kafel giełdy z wyborem największych portfeli — „N największych z M (~P%)”; inne giełdy bez zmian; ikony w kaflach inline', () => {
+  const a = html.indexOf('const EXTRA361='), d = JSON.parse(html.slice(a + 15, html.indexOf(';\n', a)));
+  assert.deepEqual(Object.keys(d.pl).sort(), Object.keys(d.en).sort());
+  assert.ok(!/(^|[^a-ząćęłńóśźż])(kup|kupuj|sprzedaj|sprzedawaj)([^a-ząćęłńóśźż]|$)/.test(JSON.stringify(d).toLowerCase()));
+  const b = html.indexOf('function wbLab('), c = html.indexOf('function renderWb(');
+  const F = new Function('whNum', 'nfmt', 't', html.slice(b, c) + '\nreturn wbLab;');
+  const f = F(x => typeof x === 'number' && isFinite(x), (v, n) => v.toFixed(n), (k, o) => k + JSON.stringify(o || {}));
+  const D = { gieldy: { OKX: { n: 40, top: { n_raport: 6727, udzial: 0.9216 } }, Bybit: { n: 22 }, X: { top: { n_raport: 9, udzial: 7 } } } };
+  assert.equal(f(D, 'OKX', { n: 40 }), 'wb.top{"n":"40","m":"6727","p":"92"}');
+  assert.equal(f(D, 'Bybit', { n: 22 }), 'wb.wal{"n":"22"}');
+  assert.equal(f(D, 'X', { n: 3 }), 'wb.wal{"n":"3"}', 'udział spoza 0–1 = zwykły opis');
+  assert.ok(html.includes('${escH(g)} · ${wbLab(D,g,s)}'));
+  assert.ok(html.includes('.etfk span.icos{display:inline-flex}.etfk .icos span.iss{display:inline-flex}'));
+  assert.ok(html.includes('function drawIconOn(c,id,x,y,s,alpha,bg){\n  if(!(s>=0.5))return;'), 'scena 3D: bez ujemnego promienia');
+});

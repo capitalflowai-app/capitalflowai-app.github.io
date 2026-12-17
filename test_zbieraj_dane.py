@@ -89492,14 +89492,14 @@ class TestV604WielorybyBtc(unittest.TestCase):
         prev = {'listy': {'Bitfinex': {'addr': bfx, 'at': zd.NOW}}}
         adr = [bfx[0][0]] + list(zd.WB_BYBIT['addr'])
         salda = {a: 10.0 for a in adr}; salda[bfx[0][0]] = 5000.0
-        with mock.patch.object(zd, 'WB_NA_PRZEBIEG', 30):
+        with mock.patch.object(zd, 'WB_NA_PRZEBIEG', 100):
             o = zd.build_wieloryby_btc(prev, {'q': {'BTC': {'d': [['2026-12-16', 100000.0]]}}}, pobierz=self._odp(salda), spij=lambda s: None)
         self.assertTrue(o['ok']['salda']); self.assertEqual(o['salda']['Bitfinex']['btc'], 5000.0); self.assertEqual(o['salda']['Bybit']['btc'], 220.0)
         self.assertTrue(o['salda']['Bybit']['pelne']); self.assertEqual(o['btc_usd'], 100000.0); self.assertEqual(o['ruchy'], [])
         self.assertEqual(o['hist']['Bitfinex'][-1][2], 5000.0)
         # drugi przebieg: odpływ 1200 BTC z portfela zimnego = ruch; adres bez odpowiedzi zostaje z poprzednim saldem (nie zero)
         salda2 = dict(salda); salda2[bfx[0][0]] = 3800.0; del salda2[zd.WB_BYBIT['addr'][0]]
-        with mock.patch.object(zd, 'WB_NA_PRZEBIEG', 30):
+        with mock.patch.object(zd, 'WB_NA_PRZEBIEG', 100):
             o2 = zd.build_wieloryby_btc(o, None, pobierz=self._odp(salda2), spij=lambda s: None)
         r = o2['ruchy'][0]
         self.assertEqual((r['g'], r['typ'], r['d']), ('Bitfinex', 'zimny', -1200.0))
@@ -89566,3 +89566,24 @@ class TestV605Wiadomosci(unittest.TestCase):
             raise zd.urllib.error.URLError('nie')
         with self.assertRaises(RuntimeError):
             zd.build_wiadomosci(None, pobierz=zle)
+
+
+class TestV606WielorybyOkx(unittest.TestCase):
+    """v606: OKX — 40 największych portfeli BTC z raportu (sumy kontrolne), opis wyboru w pliku, saldo giełdy z tych portfeli."""
+    def test_lista(self):
+        A = zd.WB_OKX['addr']
+        self.assertEqual(len(A), 40); self.assertEqual(len(set(A)), 40)
+        self.assertTrue(all(zd.wb_adres_ok(a) for a in A))
+        self.assertFalse(set(A) & set(zd.WB_BYBIT['addr']), 'adres nie należy do dwóch giełd')
+        self.assertTrue(0 < zd.WB_OKX['udzial'] <= 1 and zd.WB_OKX['n_raport'] >= len(A))
+
+    def test_przebieg(self):
+        prev = {'listy': {'Bitfinex': {'addr': [['3JZq4atUahhuA9rLhXLMhhTo133J9rF97j', 'zimny']], 'at': zd.NOW}}}
+        def pobierz(url, dead):
+            return {'chain_stats': {'funded_txo_sum': 2 * 10 ** 8, 'spent_txo_sum': 0, 'tx_count': 3}}
+        with mock.patch.object(zd, 'WB_NA_PRZEBIEG', 100):
+            o = zd.build_wieloryby_btc(prev, None, pobierz=pobierz, spij=lambda s: None)
+        self.assertEqual(o['salda']['OKX']['btc'], 80.0); self.assertTrue(o['salda']['OKX']['pelne'])
+        self.assertEqual(o['gieldy']['OKX']['top'], {'n_raport': zd.WB_OKX['n_raport'], 'udzial': zd.WB_OKX['udzial']})
+        self.assertNotIn('top', o['gieldy']['Bybit'])
+        self.assertEqual(len(o['hist']['OKX']), 1)
