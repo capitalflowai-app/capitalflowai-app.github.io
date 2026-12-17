@@ -89600,3 +89600,34 @@ class TestV607WiadomosciPonow(unittest.TestCase):
         self.assertEqual(zd.nw_czekaj(None), zd.NW_PONOW)
         self.assertLess(zd.NW_PONOW, zd.NW_EVERY)
         self.assertIn('fresh(prev_nw, nw_czekaj(prev_nw))', open(zd.__file__, encoding='utf-8').read())
+
+
+class TestV608Wiadomosci429(unittest.TestCase):
+    """v608: odmowa 429 ponawiana w tym samym przebiegu (z pauzą), inne błędy nie; po wyczerpaniu prób — błąd tematu jak dotąd."""
+    J = {'timeline': [{'data': [{'date': '202610%02dT000000Z' % (i + 1), 'value': 0.5} for i in range(30)]}]}
+
+    def _run(self, odp):
+        n, p = [], []
+        def pobierz(u):
+            n.append(u); x = odp[min(len(n), len(odp)) - 1]
+            if isinstance(x, Exception):
+                raise x
+            return x
+        return zd.build_wiadomosci(None, pobierz=pobierz, spij=p.append), n, p
+
+    def test_429_potem_ok(self):
+        e = zd.urllib.error.HTTPError('u', 429, 'Too Many Requests', {}, None)
+        o, n, p = self._run([e, e, self.J])
+        self.assertEqual(len(n), 3); self.assertEqual(p, [zd.NW_PAUZA_429] * 2); self.assertTrue(o['ok']['krypto'])
+        self.assertGreaterEqual(zd.NW_PAUZA_429, 5)
+
+    def test_429_bez_konca_i_inny_blad(self):
+        e = zd.urllib.error.HTTPError('u', 429, 'Too Many Requests', {}, None)
+        with self.assertRaises(RuntimeError):
+            self._run([e])
+        n = []
+        def pobierz(u):
+            n.append(u); raise zd.urllib.error.URLError('nie')
+        with self.assertRaises(RuntimeError):
+            zd.build_wiadomosci(None, pobierz=pobierz, spij=lambda s: None)
+        self.assertEqual(len(n), 1, 'inny błąd bez ponawiania')

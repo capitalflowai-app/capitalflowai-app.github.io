@@ -22136,6 +22136,8 @@ NW_URL = 'https://api.gdeltproject.org/api/v2/doc/doc?query={q}&mode=timelineton
 NW_TEMATY = (('krypto', '(bitcoin OR cryptocurrency OR crypto) sourcelang:english'),
              ('gospodarka', '(economy OR inflation OR recession OR "interest rates") sourcelang:english'))
 NW_EVERY = 3 * 60          # min między przebiegami części; jeden temat na przebieg = każdy temat co ok. 6 h (dane dzienne)
+NW_PROBY_429 = 2           # v608: ponowne próby po odmowie 429 w jednym przebiegu (baza bywa przeciążona — ta sama prośba raz przechodzi, raz nie)
+NW_PAUZA_429 = 10          # s między próbami (reguła bazy: najwyżej jedno zapytanie na 5 s)
 NW_PONOW = 30              # v607: min do następnej próby, gdy któryś temat jest bez danych albo z błędem (np. HTTP 429 z serwera GitHuba)
 
 
@@ -22177,12 +22179,13 @@ def nw_ocena(s):
     return {'d7': round(d7, 3), 'd90': round(m, 3), 'sd': round(sd, 3), 'z': round(z, 2), 'poziom': p, 'dni': len(v), 'ost': s[-1][0]}
 
 
-def build_wiadomosci(prev=None, pobierz=None, now=None):
+def build_wiadomosci(prev=None, pobierz=None, now=None, spij=None):
     """data/wiadomosci.json: {'tematy': {'krypto': {'s': [[dzień, ton]], 'o': ocena, 't': czas odczytu}, 'gospodarka': …}}.
     Jedno zapytanie na przebieg (limit źródła): odczytywany jest tylko temat najdawniej odczytany (brak = najpierw); pozostałe zostają z własnym
     czasem `t`. Temat z błędem = poprzednia seria z jej czasem; brak jakiegokolwiek tematu (także poprzedniego) — wyjątek."""
     now = now or NOW
     pobierz = pobierz or (lambda u: get_json(u, headers={'User-Agent': 'CapitalFlowAI-collector/1.0 (public data, non-profit project)'}, timeout=40))
+    spij = spij or time.sleep
     prev = prev if isinstance(prev, dict) else {}
     pt = prev.get('tematy') if isinstance(prev.get('tematy'), dict) else {}
     po = prev.get('ok') if isinstance(prev.get('ok'), dict) else {}
@@ -22192,7 +22195,14 @@ def build_wiadomosci(prev=None, pobierz=None, now=None):
             out['tematy'][k] = pt[k]; out['ok'][k] = po.get(k) is True
     k, q = min(NW_TEMATY, key=lambda x: ((out['tematy'].get(x[0]) or {}).get('t') or ''))
     try:
-        s = nw_seria(pobierz(NW_URL.format(q=urllib.parse.quote(q))))
+        for proba in range(NW_PROBY_429 + 1):
+            try:
+                j_ = pobierz(NW_URL.format(q=urllib.parse.quote(q))); break
+            except Exception as e:  # noqa — v608: tylko odmowa 429 jest ponawiana
+                if '429' not in str(e) or proba >= NW_PROBY_429:
+                    raise
+                spij(NW_PAUZA_429)
+        s = nw_seria(j_)
         out['tematy'][k] = {'s': s, 'o': nw_ocena(s), 't': now}; out['ok'][k] = True
     except Exception as e:  # noqa — poprzednia seria tematu zostaje
         out['ok'][k] = False; out['bledy'].append(mask(f'{k}: {e}')[:160])
