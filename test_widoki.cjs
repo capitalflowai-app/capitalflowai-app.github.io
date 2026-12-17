@@ -40224,3 +40224,29 @@ test('v603: „Strach i chciwość” i „Pokrycie danych” w prawej kolumnie 
   const g0 = html.indexOf('function renderGauge(){'), G = html.slice(g0, html.indexOf('\n}', g0));
   assert.ok(G.includes("</text></svg><b class=\"sg-n\" aria-hidden=\"true\">${score==null?'—':score+'%'}</b>"), 'pokrycie CRYPTO: liczba tekstem obok półkola');
 });
+
+/* ===== v604: wieloryby na Bitcoinie (panel CRYPTO) ===== */
+test('v604: panel „Wieloryby: portfele giełd na Bitcoinie” — miejsce pod wielorybami Ethereum, plik w grupie CRYPTO, słownik PL/EN bez nazw dostawców', () => {
+  assert.ok(html.includes('<section class="panel pcard" id="c-wieloryby" hidden></section>\n    <section class="panel pcard" id="c-wieloryby-btc" hidden></section>'));
+  assert.ok(html.includes("SRV_GR['wieloryby-btc']='c';SRV_LD.c.push(wbLoad);"), 'pobranie dopiero po otwarciu CRYPTO');
+  const a = html.indexOf('const EXTRA359='), d = JSON.parse(html.slice(a + 15, html.indexOf(';\n', a)));
+  assert.deepEqual(Object.keys(d), ['pl', 'en']); assert.deepEqual(Object.keys(d.pl).sort(), Object.keys(d.en).sort());
+  const all = JSON.stringify(d).toLowerCase();
+  for (const w of ['mempool', 'blockstream', 'github', 'buy now']) assert.ok(!all.includes(w), w);
+  assert.ok(!/(^|[^a-ząćęłńóśźż])(kup|kupuj|sprzedaj|sprzedawaj)([^a-ząćęłńóśźż]|$)/.test(all), 'bez poleceń kup / sprzedaj');
+  assert.equal(d.pl['wb.t'], 'Wieloryby: portfele giełd na Bitcoinie');
+});
+test('v604: zmiany sald — porównanie tylko z tą samą listą portfeli, ruchy tylko z ostatnich 24 h, od najnowszego', () => {
+  const a = html.indexOf('function wbBtc('), b = html.indexOf('function renderWb(');
+  const F = new Function('whNum', 'nfmt', 't', 'whDay', html.slice(a, b) + '\nreturn {wbBtc, wbChg, wbLine, wbRows};');
+  const whNum = x => typeof x === 'number' && isFinite(x), nfmt = (v, d) => v.toFixed(d), t = k => k;
+  const whDay = (day, k) => new Date(Date.parse(day + 'T00:00:00Z') + k * 864e5).toISOString().slice(0, 10);
+  const f = F(whNum, nfmt, t, whDay);
+  assert.equal(f.wbBtc(12345.6), '12346 BTC'); assert.equal(f.wbBtc(-3.456), '−3.46 BTC'); assert.equal(f.wbBtc(null), '—');
+  const s = { btc: 1000, t: '2026-12-17T08:00:00Z', ver: 'v1' }, H = [['2026-12-16', '2026-12-16T23:50:00Z', 1250, 'v1'], ['2026-12-10', '2026-12-10T23:50:00Z', 900, 'v0']];
+  assert.deepEqual(f.wbChg(H, s, 1), { d: -250 }); assert.deepEqual(f.wbChg(H, s, 7), { lista: true }); assert.equal(f.wbChg(H, s, 3), null);
+  assert.deepEqual(f.wbLine({ d: -250 }, 'D'), { txt: 'D: ▼ −250 BTC', cls: 'neg' }); assert.equal(f.wbLine({ lista: true }, 'D').cls, 'na'); assert.equal(f.wbLine(null, 'D').cls, 'na');
+  const now = Date.now(), iso = h => new Date(now - h * 36e5).toISOString();
+  const R = f.wbRows({ ruchy: [{ t: iso(30), d: 500, g: 'Bybit' }, { t: iso(2), d: -150, g: 'Bitfinex' }, { t: iso(1), d: 300, g: 'Bybit' }, { t: iso(1), d: 'x', g: 'Bybit' }] });
+  assert.deepEqual(R.map(r => r.d), [300, -150]);
+});

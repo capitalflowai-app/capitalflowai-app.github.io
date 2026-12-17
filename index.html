@@ -3345,6 +3345,7 @@ window.addEventListener('load',function(){setTimeout(function(){tr(function(){S.
     <div class="wk-dash" id="wk-crypto" hidden></div><!-- v157: widok „Wykresy” — kafle z wykresami -->
 <section class="panel pcard" id="eng-coinmetrics-exchange-flows" hidden></section>
     <section class="panel pcard" id="c-wieloryby" hidden></section>
+    <section class="panel pcard" id="c-wieloryby-btc" hidden></section>   <!-- v604: wieloryby na Bitcoinie -->
     <section class="panel pcard" id="c-gieldy" hidden></section>
     <section class="panel pcard" id="c-dex" hidden></section>
     <section class="panel pcard" id="c-kontrakty" hidden></section>
@@ -4551,6 +4552,8 @@ const EXTRA357={"pl":{"ai357.t":"W kilku zdaniach","ai357.sub":"opis napisany au
 for(const l in EXTRA357)if(I18N[l])Object.assign(I18N[l],EXTRA357[l]);
 const EXTRA358={"pl":{"tab.aria":"Zakładki przeglądu","ci.l.zag":"Kapitał z zagranicy · 5 sesji","ci.zag.in":"Indie","ci.zag.tw":"Tajwan","ci.zag.hk":"Hongkong (z Chin)","ci.zag.br":"Brazylia","ci.zag.mld":"mld USD","ci.zag.mln":"mln USD","ci.zag.tx":"Suma 5 ostatnich sesji w USD: + napływ, − odpływ. Hongkong — kapitał z Chin kontynentalnych; Tajwan i Hongkong po kursie dnia.","ci.zag.brn":"Brazylia — dolary przez rynek walutowy."},"en":{"tab.aria":"Overview tabs","ci.l.zag":"Foreign capital · 5 sessions","ci.zag.in":"India","ci.zag.tw":"Taiwan","ci.zag.hk":"Hong Kong (from China)","ci.zag.br":"Brazil","ci.zag.mld":"bn USD","ci.zag.mln":"m USD","ci.zag.tx":"Sum of the last 5 sessions in USD: + inflow, − outflow. Hong Kong — capital from mainland China; Taiwan and Hong Kong at the day's exchange rate.","ci.zag.brn":"Brazil — dollars through the FX market."}};
 for(const l in EXTRA358)if(I18N[l])Object.assign(I18N[l],EXTRA358[l]);
+const EXTRA359={"pl":{"wb.t":"Wieloryby: portfele giełd na Bitcoinie","wb.sub":"Sami czytamy publiczny łańcuch Bitcoin. Więcej BTC na giełdzie = monety gotowe do sprzedaży albo wypłaty; mniej = monety przeniesione do prywatnego przechowania. To pomiar sald, nie kupna ani sprzedaży.","wb.h.bal":"Salda portfeli BTC, które giełdy same ogłosiły","wb.wal":"portfele: {n}","wb.d1":"od wczoraj","wb.d7":"7 dni","wb.when":"odczyt {t}","wb.part":"odczytano {k} z {n} portfeli","wb.lista":"zmiana listy portfeli","wb.sum":"Razem","wb.sum.sub":"suma portfeli powyżej","wb.h.r":"Duże ruchy (≥ {p} BTC) — ostatnie 24 godziny","wb.r.sub":"▲ wpływ = BTC przybyło na portfel giełdy, ▼ odpływ = BTC ubyło.","wb.r0":"Brak ruchów ≥ {p} BTC w ostatnich 24 godzinach.","wb.c.dir":"Kierunek · giełda","wb.c.a":"Portfel","wb.in":"▲ wpływ","wb.out":"▼ odpływ","wb.zimny":"portfel zimny","wb.goracy":"portfel gorący","wb.px":"Kwoty w USD po kursie BTC z dnia {d}: {p} USD.","wb.not1":"Liczymy tylko portfele, które giełdy same ogłosiły — to część majątku giełdy, nie całość.","wb.not2":"Wpływ na giełdę nie musi oznaczać sprzedaży, a odpływ — kupna: giełdy przenoszą też monety między własnymi portfelami.","wb.not3":"Kilka przelewów w krótkim czasie widać jako jedną kwotę (różnica salda).","wb.foot":"Odczyt własny z publicznego łańcucha Bitcoin."},"en":{"wb.t":"Whales: exchange wallets on Bitcoin","wb.sub":"We read the public Bitcoin blockchain ourselves. More BTC on an exchange = coins ready to be sold or withdrawn; less = coins moved to private storage. This measures balances, not buying or selling.","wb.h.bal":"Balances of BTC wallets the exchanges published themselves","wb.wal":"wallets: {n}","wb.d1":"since yesterday","wb.d7":"7 days","wb.when":"read {t}","wb.part":"{k} of {n} wallets read","wb.lista":"wallet list changed","wb.sum":"Total","wb.sum.sub":"sum of the wallets above","wb.h.r":"Large moves (≥ {p} BTC) — last 24 hours","wb.r.sub":"▲ inflow = BTC arrived in an exchange wallet, ▼ outflow = BTC left it.","wb.r0":"No moves of ≥ {p} BTC in the last 24 hours.","wb.c.dir":"Direction · exchange","wb.c.a":"Wallet","wb.in":"▲ inflow","wb.out":"▼ outflow","wb.zimny":"cold wallet","wb.goracy":"hot wallet","wb.px":"USD amounts at the BTC price of {d}: {p} USD.","wb.not1":"Only wallets the exchanges published themselves are counted — a part of each exchange’s holdings, not all of it.","wb.not2":"An inflow does not have to mean selling, nor an outflow buying: exchanges also move coins between their own wallets.","wb.not3":"Several transfers in a short time show up as one amount (the change in balance).","wb.foot":"Our own reading of the public Bitcoin blockchain."}};
+for(const l in EXTRA359)if(I18N[l])Object.assign(I18N[l],EXTRA359[l]);
 
 /* v151: ze słowników usunięto klucze, których kod strony nie czyta (150 kluczy: dawne podpisy źródeł i teksty bez użycia); lista i strażnik: testy v151 w test_widoki.cjs */
 /* v152: ze słowników usunięto wpisy zasłonięte (tekst, który później nakładany słownik zastępuje w tym samym języku — widz go nigdy nie widział); kolejność nakładania = kolejność linii for(…); strażnik: testy v152 w test_widoki.cjs */
@@ -23186,6 +23189,41 @@ function whCopy(e){const b=e.target&&e.target.closest&&e.target.closest('[data-c
   try{navigator.clipboard.writeText(v).then(ok,()=>{});}catch(_){}}
 document.addEventListener('click',whCopy);
 whLoad();whAuto();try{new MutationObserver(()=>renderWh()).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});}catch(e){}   /* v105: zmiana języka = nowe etykiety */
+/* v604 (polecenie właściciela 17.12): wieloryby na Bitcoinie — salda i duże ruchy na portfelach BTC ogłoszonych przez giełdy (data/wieloryby-btc.json, grupa plików CRYPTO) */
+const WB={data:null,timer:null};
+function wbOk(j){return !!(j&&typeof j==='object'&&typeof j.at==='string'&&isFinite(Date.parse(j.at))&&j.salda&&typeof j.salda==='object'&&Object.values(j.salda).some(s=>s&&typeof s==='object'&&whNum(s.btc)));}
+function wbBtc(v){return whNum(v)?(v<0?'−':'')+nfmt(Math.abs(v),Math.abs(v)>=100?0:2)+' BTC':'—';}
+function wbChg(H,s,k){if(!Array.isArray(H)||!s||!whNum(s.btc)||typeof s.t!=='string')return null;const d=whDay(s.t.slice(0,10),-k),r=H.find(x=>Array.isArray(x)&&x[0]===d&&whNum(x[2]));if(!r)return null;return r[3]!==s.ver?{lista:true}:{d:s.btc-r[2]};}   /* zapis z inną listą portfeli — zmiana salda to nie przepływ */
+function wbLine(c,lab){if(!c)return {txt:`${lab}: — · ${t('wh.nochg')}`,cls:'na'};if(c.lista)return {txt:`${lab}: — · ${t('wb.lista')}`,cls:'na'};const a=Math.abs(c.d);return a<0.5?{txt:`${lab}: • 0 BTC`,cls:'neu'}:c.d>0?{txt:`${lab}: ▲ +${wbBtc(a)}`,cls:'pos'}:{txt:`${lab}: ▼ −${wbBtc(a)}`,cls:'neg'};}
+function wbUsd(D,v){return whNum(D.btc_usd)&&D.btc_usd>0&&whNum(v)?` <small class="whx">≈ ${whAmt(v*D.btc_usd,'USD')}</small>`:'';}
+function wbRows(D){const now=Date.now();return (Array.isArray(D.ruchy)?D.ruchy:[]).filter(r=>r&&typeof r==='object'&&whNum(r.d)&&typeof r.t==='string'&&isFinite(Date.parse(r.t))&&now-Date.parse(r.t)<24*36e5&&typeof r.g==='string').sort((a,b)=>Date.parse(b.t)-Date.parse(a.t));}
+function renderWb(){
+  const el=$('#c-wieloryby-btc');if(!el)return;const D=WB.data;
+  if(!D){el.hidden=true;el.innerHTML='';return;}
+  const I=typeof icoWrap==='function',ex=n=>I&&typeof exchImg==='function'?exchImg(n,'sm'):'',co=n=>I&&typeof coinImg==='function'?coinImg(n,'sm'):'';
+  const S=D.salda,H=D.hist&&typeof D.hist==='object'?D.hist:{},tiles=[];let sum=0,all=true;
+  for(const g of Object.keys(S)){const s=S[g];if(!s||typeof s!=='object')continue;if(!whNum(s.btc)){all=false;continue;}sum+=s.btc;if(!s.pelne)all=false;
+    const when=`${t('wb.when',{t:engDate(s.t)})}${s.pelne?'':' · '+t('wb.part',{k:nfmt(s.n_ok,0),n:nfmt(s.n,0)})}`;
+    tiles.push(whTile(ex(g)+co('BTC'),`${escH(g)} · ${t('wb.wal',{n:nfmt(s.n,0)})}`,wbBtc(s.btc)+wbUsd(D,s.btc),[wbLine(wbChg(H[g],s,1),t('wb.d1')),wbLine(wbChg(H[g],s,7),t('wb.d7'))],when));}
+  if(!tiles.length){el.hidden=true;el.innerHTML='';return;}
+  if(tiles.length>1&&all)tiles.push(whTile(co('BTC'),t('wb.sum'),wbBtc(sum)+wbUsd(D,sum),[],t('wb.sum.sub')));
+  const R=wbRows(D),p=nfmt(whNum(D.prog)?D.prog:100,0);
+  const tab=R.length?`<div class="list-wrap"><table class="etft"><thead><tr><th>${t('wh.c.time')}</th><th>${t('wh.c.amt')}</th><th>${t('wb.c.dir')}</th><th>${t('wb.c.a')}</th></tr></thead><tbody>${R.map(r=>{const inn=r.d>0;
+      return `<tr><td><span class="cell mono">${engDate(r.t)}</span></td><td><span class="cell"><b class="mono">${wbBtc(Math.abs(r.d))}${wbUsd(D,Math.abs(r.d))}</b></span></td><td><span class="cell"><span class="${inn?'pos':'neg'}">${t(inn?'wb.in':'wb.out')}</span> ${ex(r.g)}${escH(r.g)}${r.typ==='zimny'||r.typ==='goracy'?` <small class="whn">${t('wb.'+r.typ)}</small>`:''}</span></td><td><span class="cell mono">${escH(String(r.a||'').slice(0,6))}…${escH(String(r.a||'').slice(-4))}</span></td></tr>`;}).join('')}</tbody></table></div>`:`<p class="pnote"><b>${t('wb.r0',{p})}</b></p>`;
+  const ms=Date.parse(D.at),live=isFinite(ms)&&Date.now()-ms<90*60e3,open=[...el.querySelectorAll('details[open]')].map(d=>d.id).filter(Boolean);
+  const px=whNum(D.btc_usd)&&D.btc_usd>0?`<p class="pnote">${t('wb.px',{p:nfmt(D.btc_usd,0),d:whZm({zmiana:String(D.btc_usd_dzien||'')})})}</p>`:'';
+  el.innerHTML=`<div class="etfh"><div><h2>${I?icoWrap(co('BTC')):''}${t('wb.t')}</h2><p class="pnote">${t('wb.sub')}</p></div><div class="etfb"><span class="live ${live?'on':'off'}"><i></i>${t('inst.file',{t:engDate(D.at)})}</span></div></div>
+    <h3 class="mtxt"><b>${t('wb.h.bal')}</b></h3><div class="etfkpis">${tiles.join('')}</div>
+    <h3 class="mtxt"><b>${t('wb.h.r',{p})}</b></h3><p class="pnote">${t('wb.r.sub')}</p>${tab}${px}
+    <details class="etfd" id="wb-not"><summary>${t('eng.notsays')}</summary>${['wb.not1','wb.not2','wb.not3'].map(k=>`<p class="pnote">${t(k)}</p>`).join('')}</details>
+    <p class="pfoot">${t('inst.file',{t:engDate(D.at)})} · ${t('wb.foot')} ${t('eng.disclaimer')}</p>`;
+  open.forEach(id=>{const d=el.querySelector('#'+id);if(d)d.open=true;});
+  el.hidden=false;
+}
+function wbApply(j){const ok=wbOk(j);if(!ok&&WB.data)return;WB.data=ok?j:null;renderWb();}   /* chwilowy błąd pobrania nie zasłania wczytanych danych */
+function wbLoad(){srvJSON('wieloryby-btc').then(wbApply);if(!WB.timer)WB.timer=setInterval(()=>{if(!document.hidden)srvJSON('wieloryby-btc').then(wbApply);},10*60*1000);}
+SRV_GR['wieloryby-btc']='c';SRV_LD.c.push(wbLoad);if(srvJSON.g.o.c)wbLoad();
+try{new MutationObserver(()=>renderWb()).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});}catch(e){}
 /* ===================== v426 (W4C_SUMY): PRZEŁĄCZNIK „SZCZEGÓŁY / SUMA” — otwarte pozycje na giełdach (#c-dzwignia), salda ogłoszonych portfeli i przelewy dużych graczy (#c-wieloryby) =====================
    Bez nowych plików i bez nowych pobrań: sumy liczy strona z tych samych plików (dzwignia.json, wieloryby.json), tylko z liczb, które da się dodać — ta sama jednostka, ta sama chwila, ta sama definicja.
    Dźwignia (przełącznik pod nagłówkiem panelu): suma = otwarte pozycje w USD na kontraktach wieczystych z giełd mających stan nie starszy niż 6 godzin (levLive — dokładnie ta sama lista co rząd „Wszystkie giełdy razem”),

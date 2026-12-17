@@ -18504,5 +18504,9 @@ def zm_swiezosc(j, st=None, now=None):
     return rows
 
 
+PLIKI.insert(PLIKI.index('krypto-dzien'), 'wieloryby-btc')   # v604: wieloryby na Bitcoinie — przed plikami krypto dziennie (test: PLIKI[-2:] bez zmian)
+LIMIT_MIN['wieloryby-btc'] = 90   # zbieracz co 10 min; 90 min = kilka przebiegów bez odczytu
+
+
 if __name__ == '__main__':
     main()

@@ -176,7 +176,7 @@ ZRODLA_META = {
     'krypto': ('coingecko', 'alternative-me', 'defillama'), 'krypto.deriv': 'coingecko', 'krypto.defi': 'coingecko', 'krypto.fng': 'alternative-me',
     'krypto.mk': 'coingecko', 'krypto.stabh': 'defillama', 'krypto.stabc': 'defillama', 'krypto-top10': 'coingecko',
     'ceny-krypto': 'binance', 'krypto-dzien': 'binance', 'cm': 'coinmetrics', 'wycena': 'coinmetrics', 'wycena_bg': 'bitcoin-data',
-    'lancuch': 'mempool-space', 'lancuch_2': 'blockstream',
+    'lancuch': 'mempool-space', 'lancuch_2': 'blockstream', 'wieloryby_btc': 'mempool-space',   # v604: ten sam eksplorator (liczba źródeł bez zmian)
     'wieloryby': _Z_WEZLY, 'wieloryby_eth': 'etherscan',   # giełdy to tu PRZEDMIOT danych (czyje portfele), nie źródło: salda i zdarzenia czyta węzeł łańcucha, kurs ETH — wyrocznia w łańcuchu
     'dzwignia': ('hyperliquid', 'binance', 'deribit', 'okx', 'kraken', 'coinbase', 'dydx'),
     'dzwignia_hl': 'hyperliquid', 'dzwignia_bn': 'binance', 'dzwignia_dr': 'deribit', 'dzwignia_okx': 'okx', 'dzwignia_kr': 'kraken',
@@ -21884,6 +21884,202 @@ def ln_avg3(rows):
     return round(sum(r[1] for r in rows[-3:]) / 3, 1) if (c - a).days == 2 else None
 
 
+import hashlib
+
+
+# ---------- v604 (17.12.2026): wieloryby na Bitcoinie — salda i duże ruchy na portfelach BTC, które giełdy same ogłosiły ----------
+# Polecenie właściciela 17.12: „poszukaj portfeli wielorybów — na ich ruchach można wnioskować, co kupują, co sprzedają”. Jak dla Ethereum:
+# czytamy tylko publiczny łańcuch (te same eksploratory co data/lancuch.json, bez klucza), tylko portfele ogłoszone przez giełdy:
+#   * Bitfinex — publiczna lista portfeli giełdy (GitHub bitfinexcom/pub, wallets.txt: wiersze „<adres> - BTC hot/cold wallet”), czytana raz na dobę;
+#   * Bybit — miesięczny raport dowodu rezerw (PDF z 01.12.2026, wiersze „Bitcoin <adres>”; 22 adresy po sprawdzeniu sumy kontrolnej).
+# Każdy adres sprawdzany sumą kontrolną (Base58Check albo bech32/bech32m) — zły adres nie wchodzi. Na przebieg najwyżej WB_NA_PRZEBIEG adresów
+# (najdawniej sprawdzone najpierw, pauza między zapytaniami) — pełny obieg co ok. 30–40 min, bez przekraczania limitów eksploratora.
+# Zmiana salda adresu ≥ WB_PROG BTC między dwoma odczytami = „ruch” (wpływ albo odpływ netto w tym oknie) — to pomiar sald, nie kupna ani sprzedaży.
+WB_BFX_URL = 'https://raw.githubusercontent.com/bitfinexcom/pub/main/wallets.txt'
+WB_BFX_ZRODLO = 'https://github.com/bitfinexcom/pub/blob/main/wallets.txt'
+WB_BYBIT = {'since': '2026-12-01', 'url': 'https://www.bybit.com/common-static/cht-static/por/Bybit_PoR_Audit_2026_Dec_1.pdf', 'addr': (
+    '12XZMdaAGmcHf4ocFSqpd8jFd1WH7RHUPs',
+    '12rFmDggwCNrRL6vuPEjzCDSskTRPjDajP',
+    '139RYdfv7vNtbnK88juMR3s4pgwvB4db9Y',
+    '14ug9BVtGnxY8ezvd5cr1PXHeXBYXkpsdw',
+    '16jVbMCcqq1deKrMB3esL2HPso7kvqUsec',
+    '1DLeNApsHNNzUMNZJVoXeyEY5sdp8vzx3w',
+    '1GrwDkr33gT6LuumniYjKEGjTLhsL5kmqC',
+    '1HDnsptgeJ6fYFHCgd1TFzLSRpuVcV51GL',
+    '1KHch51TT2eazxYkUXtr38GXtPTjf8Mue',
+    '1Ko6Sbu8VgZaQNZMfRgNjR8zVzVN9wL7aX',
+    '1LrsskS2hmLvevKiqASDymS8xRmJ7Gp83u',
+    '1Nb9NUVWpjruzafXh2uKK5v5xxEEL1hPrH',
+    '1P7o14PYsuiaj57DUDWoeD8f36fsc4VgVf',
+    'bc1q0npwm7hphq4w3pn0m4nr5hmum2sdg725edylgn',
+    'bc1q2qqqt87kh33s0er58akh7v9cwjgd83z5smh9rp',
+    'bc1q3krff4s70lx4wfgnrr0ux2c09flcp5rgs2d8k6',
+    'bc1q7enk8z5gkuzk2sla4vnmzh5qq8jq6wptx0pty5',
+    'bc1qknl6p2cmw30cyx3fz4sdvjjqf6sj682qndcerk',
+    'bc1qmv30sf5tnlx52x6vszl0gmey7vae6elzpm2zxw',
+    'bc1qpz86ltanq6042k36rs0yl0wjpd6tgu8fwckan7',
+    'bc1qqc0h2sxt9lvrsqt90rtpjqnjj7qcwv457g28h2',
+    'bc1qr7dl0rtnfvzkfqrvctpk068c8zluknkzapwhe9')}
+WB_PROG = 100              # BTC: tyle netto między dwoma odczytami adresu = wiersz „ruch”
+WB_NA_PRZEBIEG = 8         # adresów na jeden przebieg zbieracza (co 10 min)
+WB_PAUZA = 1.0             # s między zapytaniami do eksploratora
+WB_BUDZET = 25             # s na całą część (reszta adresów w następnym przebiegu)
+WB_PELNE_H = 3             # saldo giełdy „pełne”, gdy każdy jej adres odczytany w ostatnich tylu godzinach
+WB_RUCHY_H = 48            # tyle godzin trzymamy wiersze ruchów
+WB_RUCHY_MAX = 40
+WB_HIST_DNI = 120          # historia sald: jeden zapis na dobę UTC (ostatni pełny odczyt doby)
+WB_BFX_EVERY = 24 * 60     # min między odczytami listy Bitfinex
+WB_SRC = ('Publiczny łańcuch Bitcoin (eksplorator 1, zapas: eksplorator 2 — oba bez klucza) — odczyt własny sald portfeli BTC ogłoszonych przez giełdy '
+          '(Bitfinex: publiczna lista portfeli; Bybit: miesięczny raport dowodu rezerw)')
+_WB_B58 = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz'
+_WB_B32 = 'qpzry9x8gf2tvdw0s3jn54khce6mua7l'
+
+
+def wb_adres_ok(a):
+    """Adres Bitcoin z poprawną sumą kontrolną: Base58Check (1…, 3…) albo bech32 (bc1q…, 42/62 znaki) / bech32m (bc1p…)."""
+    if not isinstance(a, str):
+        return False
+    if re.fullmatch(r'[13][1-9A-HJ-NP-Za-km-z]{25,34}', a):
+        n = 0
+        for c in a:
+            n = n * 58 + _WB_B58.index(c)
+        if n.bit_length() > 200:
+            return False
+        raw = n.to_bytes(25, 'big')
+        return raw[0] in (0, 5) and hashlib.sha256(hashlib.sha256(raw[:21]).digest()).digest()[:4] == raw[21:]
+    if re.fullmatch(r'bc1[02-9ac-hj-np-z]{8,87}', a):
+        d = [_WB_B32.index(c) for c in a[3:]]
+        c = 1
+        for x in [3, 3, 0, 2, 3] + d:   # rozwinięta część „bc”
+            b = c >> 25
+            c = (c & 0x1ffffff) << 5 ^ x
+            for i, g in enumerate((0x3b6a57b2, 0x26508e6d, 0x1ea119fa, 0x3d4233dd, 0x2a1462b3)):
+                c ^= g if (b >> i) & 1 else 0
+        return (c == 1 and len(a) in (42, 62)) if d[0] == 0 else c == 0x2bc830a3
+    return False
+
+
+def wb_bfx_lista(txt):
+    """wallets.txt Bitfinex → [(adres, 'zimny'|'goracy')] tylko wiersze BTC z poprawnym adresem, bez powtórzeń; zła treść = wyjątek."""
+    out, seen = [], set()
+    for l in str(txt or '').splitlines():
+        m = re.fullmatch(r'\s*(\S+)\s+-\s+BTC (hot|cold) wallet\s*', l)
+        if m and m.group(1) not in seen and wb_adres_ok(m.group(1)):
+            seen.add(m.group(1)); out.append((m.group(1), 'zimny' if m.group(2) == 'cold' else 'goracy'))
+    if not 1 <= len(out) <= 30:
+        raise ValueError(f'lista Bitfinex: {len(out)} adresów BTC (oczekiwane 1–30)')
+    return out
+
+
+def wb_ver(addrs):
+    return hashlib.sha1('|'.join(sorted(addrs)).encode()).hexdigest()[:10]
+
+
+def wb_saldo(j):
+    """Odpowiedź /address/<a> (Esplora) → (saldo BTC potwierdzone, liczba transakcji); zła = wyjątek."""
+    c = j.get('chain_stats') if isinstance(j, dict) else None
+    f, s, n = (c.get('funded_txo_sum'), c.get('spent_txo_sum'), c.get('tx_count')) if isinstance(c, dict) else (None, None, None)
+    if not all(isinstance(v, int) and not isinstance(v, bool) and v >= 0 for v in (f, s, n)) or s > f:
+        raise ValueError('saldo: zła odpowiedź eksploratora')
+    return round((f - s) / 1e8, 8), n
+
+
+def build_wieloryby_btc(prev=None, ceny=None, now=None, pobierz=None, spij=None, zegar=None):
+    """data/wieloryby-btc.json. `prev` = poprzedni plik (salda adresów, historia, ruchy); `ceny` = data/ceny-krypto.json (kurs BTC z ostatniego dnia,
+    tylko do przeliczenia na USD). Adres bez nowego odczytu zostaje z własnym czasem `t`; brak odczytu nigdy nie jest zerem. Żaden adres nie
+    odpowiedział i nie ma poprzednich sald — wyjątek."""
+    now = now or NOW
+    pobierz = pobierz or ln_get
+    spij = spij or time.sleep
+    zegar = zegar or time.monotonic
+    prev = prev if isinstance(prev, dict) else {}
+    dead, errs = {}, []
+    out = {'at': now, 'src': WB_SRC, 'unit': 'BTC', 'prog': WB_PROG, 'ok': {}, 'gieldy': {}, 'bledy': []}
+    # listy portfeli
+    pl = prev.get('listy') if isinstance(prev.get('listy'), dict) else {}
+    pb = pl.get('Bitfinex') if isinstance(pl.get('Bitfinex'), dict) else {}
+    bfx, bfx_at = pb.get('addr'), pb.get('at')
+    if not (isinstance(bfx, list) and bfx and fresh({'at': bfx_at}, WB_BFX_EVERY)):
+        try:
+            bfx = [list(x) for x in wb_bfx_lista(get(WB_BFX_URL, timeout=LN_TIMEOUT)[1])]; bfx_at = now
+        except Exception as e:  # noqa — lista z poprzedniego pliku zostaje (z własnym czasem)
+            errs.append(mask(f'lista Bitfinex: {e}')[:160])
+            if not (isinstance(bfx, list) and bfx):
+                bfx = None
+    by = [[a, ''] for a in WB_BYBIT['addr'] if wb_adres_ok(a)]
+    listy = {}
+    if bfx:
+        listy['Bitfinex'] = {'addr': bfx, 'at': bfx_at, 'src': 'publiczna lista portfeli giełdy (wallets.txt)', 'url': WB_BFX_ZRODLO, 'since': '2022-11'}
+    listy['Bybit'] = {'addr': by, 'at': None, 'src': 'miesięczny raport dowodu rezerw giełdy (PDF)', 'url': WB_BYBIT['url'], 'since': WB_BYBIT['since']}
+    out['listy'] = listy
+    out['ok']['lista'] = bool(bfx) and bfx_at == now or bool(bfx and fresh({'at': bfx_at}, WB_BFX_EVERY + 60))
+    # salda adresów: najdawniej sprawdzone najpierw
+    pa = prev.get('adresy') if isinstance(prev.get('adresy'), dict) else {}
+    adresy = {}
+    for g, L in listy.items():
+        for a, typ in L['addr']:
+            o = pa.get(a) if isinstance(pa.get(a), dict) else {}
+            adresy[a] = {'g': g, 'typ': typ, 'b': o.get('b'), 't': o.get('t'), 'n': o.get('n')}
+    kolej = sorted(adresy, key=lambda a: (adresy[a]['t'] or '', a))[:WB_NA_PRZEBIEG]
+    ruchy = [r for r in (prev.get('ruchy') or []) if isinstance(r, dict) and isinstance(r.get('t'), str) and fresh({'at': r['t']}, WB_RUCHY_H * 60)]
+    t0, odczyt = zegar(), 0
+    for i, a in enumerate(kolej):
+        if zegar() - t0 > WB_BUDZET:
+            break
+        if i:
+            spij(WB_PAUZA)
+        j = None
+        for api in (LN_API, LN_API2):
+            try:
+                j = pobierz(api + '/address/' + a, dead)
+                break
+            except Exception as e:  # noqa — drugi eksplorator
+                err = e
+        if j is None:
+            errs.append(mask(f'{a[:8]}…: {err}')[:160]); continue
+        try:
+            b, n = wb_saldo(j)
+        except Exception as e:  # noqa
+            errs.append(mask(f'{a[:8]}…: {e}')[:160]); continue
+        o = adresy[a]
+        if isinstance(o['b'], (int, float)) and isinstance(o['t'], str) and abs(b - o['b']) >= WB_PROG:
+            ruchy.append({'t0': o['t'], 't': now, 'g': o['g'], 'typ': o['typ'], 'a': a, 'd': round(b - o['b'], 4), 'b': b})
+        o.update(b=b, t=now, n=n); odczyt += 1
+    out['ok']['salda'] = odczyt > 0
+    if not odczyt and not any(isinstance(o['b'], (int, float)) for o in adresy.values()):
+        raise RuntimeError('wieloryby BTC: żaden adres nie odpowiedział — ' + '; '.join(errs[:3]))
+    out['adresy'] = adresy
+    out['ruchy'] = sorted(ruchy, key=lambda r: r['t'], reverse=True)[:WB_RUCHY_MAX]
+    # salda giełd i historia dobowa (zapis tylko z pełnego odczytu; wersja listy chroni przed „przepływem” ze zmiany listy)
+    granica = (datetime.datetime.fromisoformat(now) - datetime.timedelta(hours=WB_PELNE_H)).isoformat()
+    ph = prev.get('hist') if isinstance(prev.get('hist'), dict) else {}
+    hist, salda, dzien = {}, {}, now[:10]
+    for g, L in listy.items():
+        A = [adresy[a] for a, _ in L['addr']]
+        zn = [o for o in A if isinstance(o['b'], (int, float)) and isinstance(o['t'], str)]
+        pelne = len(zn) == len(A) and all(o['t'] >= granica for o in zn)
+        ver = wb_ver([a for a, _ in L['addr']])
+        s = {'btc': round(sum(o['b'] for o in zn), 4) if zn else None, 'n': len(A), 'n_ok': len(zn), 'pelne': pelne, 'ver': ver,
+             't': max((o['t'] for o in zn), default=None), 't_min': min((o['t'] for o in zn), default=None)}
+        salda[g] = s
+        h = [r for r in (ph.get(g) or []) if isinstance(r, list) and len(r) >= 4 and isinstance(r[0], str)]
+        if pelne:
+            h = [r for r in h if r[0] != dzien] + [[dzien, now, s['btc'], ver]]
+        od = (datetime.date.fromisoformat(dzien) - datetime.timedelta(days=WB_HIST_DNI)).isoformat()
+        hist[g] = sorted((r for r in h if r[0] >= od), key=lambda r: r[0])
+        out['gieldy'][g] = {'n': len(A), 'src': L['src'], 'url': L['url'], 'since': L['since']}
+    out['salda'], out['hist'] = salda, hist
+    # kurs BTC (tylko do przeliczenia): ostatnie zamknięcie dnia z data/ceny-krypto.json
+    try:
+        d = ceny['q']['BTC']['d'][-1]
+        if isinstance(d[1], (int, float)) and d[1] > 0:
+            out['btc_usd'], out['btc_usd_dzien'] = d[1], d[0]
+    except Exception:  # noqa — bez kursu tylko BTC
+        pass
+    out['bledy'] = errs[:12]
+    return out
+
+
 def build_lancuch(prev=None):
     """data/lancuch.json — stan sieci Bitcoin z publicznych eksploratorów łańcucha (bez klucza), części: fees, mempool, difficulty, tip, hashrate
     (+ hist: historia dobowa mocy, raz na dobę) i check (drugi eksplorator). Każda część osobno; część z błędem = poprzednie dane z własnym czasem.
@@ -35353,6 +35549,14 @@ def main():
         except Exception as e:
             META['errors'].append(mask(f'{LN_LABEL}: {e}')); META['ok']['lancuch'] = False; META['ok']['lancuch_2'] = False
             if prev_ln: save('lancuch', prev_ln)
+    # v604: wieloryby na Bitcoinie (portfele BTC ogłoszone przez giełdy) — co przebieg część adresów; błąd = poprzedni plik
+    prev_wb = previous('wieloryby-btc')
+    try:
+        wb_ = build_wieloryby_btc(prev_wb, previous('ceny-krypto')); save('wieloryby-btc', wb_)
+        META['ok']['wieloryby_btc'] = wb_['ok'].get('salda') is True
+    except Exception as e:
+        META['errors'].append(mask(f'Wieloryby BTC: {e}')); META['ok']['wieloryby_btc'] = False
+        if prev_wb: save('wieloryby-btc', prev_wb)
     # v132: wycena BTC z łańcucha bloków — MVRV, NUPL i średnia cena zakupu (Community API jak build_cm: wczorajszy dzień od ok. 02–04 UTC,
     # ponowienie co godzinę, całe okno co 6 h) oraz SOPR (darmowy plan źródła: 7 dni opóźnienia, limit 15 zapytań na dobę na IP — najwyżej
     # 2 zapytania na próbę, 3 próby na dobę UTC od 03:00 co ≥ 2 h); każda część osobno, nic należnego = poprzedni plik bez zapytań; wyłącznik
