@@ -42415,7 +42415,7 @@ P2_ODSW_DNI = 8                 # dni — ten sam identyfikator pliku: ponowne p
 P2_GUS_STRONA = 'https://stat.gov.pl/banki-i-bazy-danych/sdds/'
 P2_GUS_HOST = 'https://stat.gov.pl'
 P2_GUS_PLIK = re.compile(r'/download/(?:[A-Za-z0-9_-]+/)+(sdds_dane_gospodarcze_i_finansowe_dla_polski_(\d{2})-(\d{2})-(\d{4})(?:_[0-9]+)*\.xlsx)')
-P2_GUS_CPI = re.compile(r'/download/(?:[A-Za-z0-9_-]+/)+pl_cpi_1998(?:_[0-9]+)*\.xlsx')
+P2_GUS_CPI = re.compile(r'/download/(?:[A-Za-z0-9_-]+/)+pl_cpi_1998(?:_(?:[0-9]+|[ivxlcIVXLC]+))*\.xlsx')   # v610: także miesiąc rzymski (pl_cpi_1998_xi)
 # v522b (B17): inflacja z odczytu urzędowego — miesięczny wskaźnik cen konsumpcyjnych (plik .csv, układ długi: zmienna, jednostka, sposób prezentacji, rok, miesiąc, wartość) ze strony
 # urzędu statystycznego; adres pliku ma numer wersji, więc odnośnik czytamy ze strony (jak plik danych). Pobieramy tylko gdy indeks cen ma nowszy miesiąc niż zapisany odczyt albo odczyt ma P2_ODSW_DNI dni.
 P2_GUS_CPI_STRONA = 'https://stat.gov.pl/obszary-tematyczne/ceny-handel/wskazniki-cen/wskazniki-cen-towarow-i-uslug-konsumpcyjnych-pot-inflacja-/miesieczne-wskazniki-cen-towarow-i-uslug-konsumpcyjnych-od-1982-roku/'
@@ -42427,7 +42427,7 @@ P2_URZ_MIN_MC = 300             # najmniej miesięcy szeregu od 2000-01 (jest 32
 P2_URZ_TOL = 1.5                # pp — największa dopuszczona różnica odczytu i inflacji z indeksu cen w ostatnich 24 miesiącach (w danych od 2000 najwyżej 0,8)
 P2_KNF_STRONA = 'https://www.knf.gov.pl/?articleId=56224&p_id=18'
 P2_KNF_HOST = 'https://www.knf.gov.pl'
-P2_KNF_PLIK = re.compile(r'href="(/knf/pl/komponenty/img/((\d{4})_(\d{2})-Dane_statystyczne[\w.\-]*\.xlsx))"')
+P2_KNF_PLIK = re.compile(r'href="(/knf/pl/komponenty/img/((?:\d{4}_\d{2}-Dane_statystyczne|Dane_miesieczne_sektora_bankowego_\d{2}_\d{4})[\w.\-]*\.xlsx))"')   # v610: nowa nazwa od 12.2026
 P2_GPW_OPOZ = 'https://gpwbenchmark.pl/dane-opoznione'
 P2_GPW_WART = 'https://gpwbenchmark.pl/wartosci_i_statystyki'
 P2_NBP_PLIK = 'https://static.nbp.pl/dane/rynek-nieruchomosci/ceny_mieszkan.xlsx'

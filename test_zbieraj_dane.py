@@ -89687,3 +89687,22 @@ class TestV609OkxAuto(unittest.TestCase):
         o = zd.build_wieloryby_btc(prev, None, pobierz=lambda u, d: {'chain_stats': {'funded_txo_sum': 1, 'spent_txo_sum': 0, 'tx_count': 1}}, spij=lambda s: None)
         self.assertEqual(o['listy']['OKX']['since'], zd.WB_OKX['since']); self.assertEqual(o['gieldy']['OKX']['top']['n_raport'], zd.WB_OKX['n_raport'])
         self.assertIn("okx_bajty=lambda u: get_bytes_maks(u, timeout=240, maks=WB_OKX_MAKS)", open(zd.__file__, encoding='utf-8').read())
+
+
+class TestV610Polska2Linki(unittest.TestCase):
+    """v610: nowe nazwy plików GUS (CPI z miesiącem rzymskim) i KNF (dane miesięczne sektora bankowego); stare nadal działają."""
+    def test_gus_cpi(self):
+        g = '/download/gfx/portalinformacyjny/pl/defaultstronaopisowa/6610/3/1/'
+        for n in ('pl_cpi_1998.xlsx', 'pl_cpi_1998_2.xlsx', 'pl_cpi_1998_xi.xlsx', 'pl_cpi_1998_XII.xlsx'):
+            self.assertTrue(zd.P2_GUS_CPI.fullmatch(g + n), n)
+        for n in ('pl_cpi_1998_xyz.xlsx', 'pl_cpi_1999.xlsx'):
+            self.assertIsNone(zd.P2_GUS_CPI.fullmatch(g + n), n)
+
+    def test_knf(self):
+        s = ('<a href="/knf/pl/komponenty/img/2017%2012%20-%20SEKTOR%20BANKOWY%20-%20DANE_55663.xlsx">x</a>'
+             '<a href="/knf/pl/komponenty/img/Dane_miesieczne_sektora_bankowego_10_2026_101210.xlsx">y</a>')
+        m = zd.P2_KNF_PLIK.search(s)
+        self.assertEqual(m.group(2), 'Dane_miesieczne_sektora_bankowego_10_2026_101210.xlsx')
+        self.assertEqual(zd.P2_KNF_PLIK.search('href="/knf/pl/komponenty/img/2026_09-Dane_statystyczne_PL_100679.xlsx"').group(2),
+                         '2026_09-Dane_statystyczne_PL_100679.xlsx')
+        self.assertIsNone(zd.P2_KNF_PLIK.search(s[:s.index('<a href="/knf/pl/komponenty/img/Dane')]))
