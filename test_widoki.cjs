@@ -40286,3 +40286,28 @@ test('v606: kafel giełdy z wyborem największych portfeli — „N największyc
   assert.ok(html.includes('.etfk span.icos{display:inline-flex}.etfk .icos span.iss{display:inline-flex}'));
   assert.ok(html.includes('function drawIconOn(c,id,x,y,s,alpha,bg){\n  if(!(s>=0.5))return;'), 'scena 3D: bez ujemnego promienia');
 });
+
+/* ===== v611: pieniądz na świecie (karta GLOBAL) ===== */
+test('v611: karta „Pieniądz na świecie” — pod płynnością USA, słownik PL/EN bez nazw dostawców i bez porad; kwoty, zmiany i kraje', () => {
+  assert.ok(html.includes('<section class="panel pcard" id="g-usl" hidden></section>\n    <section class="panel pcard" id="g-m2" hidden></section>'));
+  assert.ok(html.includes("srvJSON('pieniadz').then(pnApply);"));
+  const a = html.indexOf('const EXTRA362='), d = JSON.parse(html.slice(a + 15, html.indexOf(';\n', a)));
+  assert.deepEqual(Object.keys(d.pl).sort(), Object.keys(d.en).sort());
+  const all = JSON.stringify(d).toLowerCase();
+  for (const w of ['fred', 'st. louis', 'ecb', 'ebc', 'bank of japan', 'bank japonii', 'bank of england', 'bank anglii', 'imf', 'mfw']) assert.ok(!all.includes(w), w);
+  assert.ok(!/(^|[^a-ząćęłńóśźż])(kup|kupuj|sprzedaj|sprzedawaj)([^a-ząćęłńóśźż]|$)/.test(all), 'bez poleceń kup / sprzedaj');
+  const b = html.indexOf('const pnYm='), c = html.indexOf('function renderPn(');
+  const f = new Function('t', 'nfmt', 'usaMon', 'flagImg', html.slice(b, c) + '\nreturn {pnOk, pnPct, pnCls, pnBln, pnSpark, pnKraj};')(
+    (k, o) => k + (o ? JSON.stringify(o) : ''), (v, n) => v.toFixed(n), ym => 'M' + ym, c => '[' + c + ']');
+  assert.equal(f.pnPct(2.333), '+2.3%'); assert.equal(f.pnPct(-1.25), '−1.3%'); assert.equal(f.pnPct(null), '—');
+  assert.equal(f.pnCls(0), 'neu'); assert.equal(f.pnCls(-1), 'neg'); assert.equal(f.pnCls(undefined), 'na');
+  assert.equal(f.pnBln(54637.4), 'pn.bln{"v":"54.6"}'); assert.equal(f.pnBln(null), '—');
+  assert.equal(f.pnSpark([['2026-10', 1]]), '', 'jeden punkt = bez wykresu');
+  const s = f.pnSpark([['2026-08', 3], ['2026-09', 5], ['2026-10', 4], ['zle', 9]]);
+  assert.ok(s.includes('<polyline points="0.0,') && s.includes('M2026-08') && s.includes('M2026-10') && !s.includes('zle'), s);
+  const r = f.pnKraj('us', 'us', { kraje: { us: { r12: 5.89, usd: 23532.8, ost: '2026-10' } } });
+  assert.ok(r.includes('[us]pn.k.us') && r.includes('pn-p pos') && r.includes('+5.9%') && !r.includes('M2026-10'), r);
+  assert.equal(f.pnKraj('jp', 'jp', { kraje: {} }), '');
+  const ok = { v: 1, at: '2026-12-17T20:00:00+00:00', suma: [['2026-09', 1], ['2026-10', 2]], o: { m: '2026-10' } };
+  assert.ok(f.pnOk(ok)); assert.ok(!f.pnOk({ ...ok, v: 2 })); assert.ok(!f.pnOk({ ...ok, suma: [['2026-10', 2]] })); assert.ok(!f.pnOk({ ...ok, o: { m: 'x' } }));
+});

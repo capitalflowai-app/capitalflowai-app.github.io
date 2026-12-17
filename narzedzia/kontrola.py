@@ -18508,6 +18508,8 @@ PLIKI.insert(PLIKI.index('krypto-dzien'), 'wieloryby-btc')   # v604: wieloryby n
 LIMIT_MIN['wieloryby-btc'] = 90   # zbieracz co 10 min; 90 min = kilka przebiegów bez odczytu
 PLIKI.insert(PLIKI.index('krypto-dzien'), 'wiadomosci')   # v605: ton wiadomości — przed plikami krypto dziennie (test: PLIKI[-2:] bez zmian)
 LIMIT_MIN['wiadomosci'] = 13 * 60   # odczyt co 6 h; 13 h = dwa odczyty bez powodzenia
+PLIKI.insert(PLIKI.index('krypto-dzien'), 'pieniadz')   # v611: pieniądz na świecie — przed plikami krypto dziennie (test: PLIKI[-2:] bez zmian)
+LIMIT_MIN['pieniadz'] = 26 * 60   # odczyt co 12 h; 26 h = dwa odczyty bez powodzenia
 
 
 if __name__ == '__main__':

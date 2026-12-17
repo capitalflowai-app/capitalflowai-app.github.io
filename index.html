@@ -800,6 +800,16 @@ td .cell .logo-img{width:34px;height:34px}
 .nw-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
 .nw-p{font-weight:600}.nw-p.neg{color:var(--rd-tx)}.nw-p.pos{color:var(--gr-tx)}.nw-p.neu{color:var(--tx)}.nw-p.na{color:var(--mut)}
 .nw-sp{display:block;width:100%;height:44px;margin:8px 0 4px}.nw-l{fill:none;stroke:var(--bl);stroke-width:2;vector-effect:non-scaling-stroke}.nw-0{stroke:var(--line-2);stroke-dasharray:3 3;vector-effect:non-scaling-stroke}
+/* v611: pieniądz na świecie — suma z wykresikiem obok (telefon: pod spodem), cztery kraje w siatce */
+.pn-top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:14px;align-items:center;margin-top:10px}
+@media (max-width:620px){.pn-top{grid-template-columns:1fr}}
+.pn-sum>b{display:block;font-size:26px;line-height:1.2;margin:2px 0 4px}
+.pn-sp{display:block;width:100%;height:48px}.pn-l{fill:none;stroke:var(--bl);stroke-width:2;vector-effect:non-scaling-stroke}
+.pn-ax{display:flex;justify-content:space-between;font-size:10.5px;color:var(--mut)}
+.pn-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-top:12px}
+.pn-r{border:1px solid var(--line-2);border-radius:12px;padding:12px;background:var(--panel-2)}
+.pn-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}.pn-h b{display:inline-flex;align-items:center;gap:6px}
+.pn-p{font-weight:600}.pn-p.neg{color:var(--rd-tx)}.pn-p.pos{color:var(--gr-tx)}.pn-p.neu{color:var(--tx)}.pn-p.na{color:var(--mut)}
 /* v602 (polecenie właściciela 16.12): zakładki GLOBAL / CRYPTO / TRENDY w lewym pasku pod „Przegląd” (wyróżniona tylko na Przeglądzie); w nagłówku pasek notowań na każdej zakładce;
    hasło po lewej obok paska (≥ 1180 px); telefon: zakładki na początku poziomego paska (bez „Przegląd” — zakładki nim są), pasek notowań w osobnym wierszu nagłówka */
 .tk-top{flex:1 1 0;min-width:0;display:flex}
@@ -3511,6 +3521,7 @@ window.addEventListener('load',function(){setTimeout(function(){tr(function(){S.
     <section class="panel pcard" id="g-ucits" hidden></section>
     <section class="panel pcard" id="g-fred2" hidden></section>
     <section class="panel pcard" id="g-usl" hidden></section>
+    <section class="panel pcard" id="g-m2" hidden></section>   <!-- v611: pieniądz na świecie -->
     <section class="panel pcard" id="g-skarb" hidden></section>
     <section class="panel pcard" id="g-insider" hidden></section>
     <section class="panel pcard" id="g-shorteu" hidden></section>
@@ -4567,6 +4578,8 @@ const EXTRA360={"pl":{"nw.t":"Ton wiadomości: krypto i gospodarka","nw.sub":"Ja
 for(const l in EXTRA360)if(I18N[l])Object.assign(I18N[l],EXTRA360[l]);
 const EXTRA361={"pl":{"wb.top":"{n} największych z {m} portfeli (~{p}% BTC giełdy)"},"en":{"wb.top":"{n} largest of {m} wallets (~{p}% of the exchange’s BTC)"}};
 for(const l in EXTRA361)if(I18N[l])Object.assign(I18N[l],EXTRA361[l]);
+const EXTRA362={"pl":{"pn.t":"Pieniądz na świecie","pn.sub":"Ile pieniędzy jest w obiegu w USA, strefie euro, Japonii i Wielkiej Brytanii — razem, w dolarach — i jak szybko go przybywa. Linia: ostatnie 3 lata.","pn.razem":"Razem, {m}","pn.bln":"{v} bln USD","pn.r12":"rok do roku: {a} w dolarach · {b} bez wpływu kursów walut","pn.k.us":"USA","pn.k.ez":"Strefa euro","pn.k.jp":"Japonia","pn.k.gb":"Wielka Brytania","pn.kr12":"rok do roku {a} (w walucie kraju)","pn.not1":"Więcej pieniądza w obiegu często idzie w parze z rosnącymi cenami akcji, złota i krypto — ale nie zawsze i nie od razu.","pn.not2":"Dane są miesięczne i ukazują się 2–6 tygodni po końcu miesiąca; suma obejmuje miesiąc, za który są dane wszystkich czterech gospodarek.","pn.not3":"Bez Chin — ich dane nie są dostępne w otwartej formie. W Wielkiej Brytanii liczony jest pieniądz M4 (tamtejszy odpowiednik M2).","pn.foot":"Dane banków centralnych."},"en":{"pn.t":"Money around the world","pn.sub":"How much money circulates in the US, the euro area, Japan and the UK — combined, in dollars — and how fast it grows. Line: last 3 years.","pn.razem":"Total, {m}","pn.bln":"${v} tn","pn.r12":"year on year: {a} in dollars · {b} without exchange-rate effects","pn.k.us":"United States","pn.k.ez":"Euro area","pn.k.jp":"Japan","pn.k.gb":"United Kingdom","pn.kr12":"year on year {a} (in local currency)","pn.not1":"More money in circulation often goes hand in hand with rising stock, gold and crypto prices — but not always and not right away.","pn.not2":"The data are monthly and come out 2–6 weeks after the month ends; the total covers the latest month with data for all four economies.","pn.not3":"China is not included — its data are not openly available. For the UK the M4 measure is used (its counterpart of M2).","pn.foot":"Central bank data."}};
+for(const l in EXTRA362)if(I18N[l])Object.assign(I18N[l],EXTRA362[l]);
 
 /* v151: ze słowników usunięto klucze, których kod strony nie czyta (150 kluczy: dawne podpisy źródeł i teksty bez użycia); lista i strażnik: testy v151 w test_widoki.cjs */
 /* v152: ze słowników usunięto wpisy zasłonięte (tekst, który później nakładany słownik zastępuje w tym samym języku — widz go nigdy nie widział); kolejność nakładania = kolejność linii for(…); strażnik: testy v152 w test_widoki.cjs */
@@ -23261,6 +23274,34 @@ function nwApply(j){const ok=nwOk(j);if(!ok&&NWS.data)return;NWS.data=ok?j:null;
 function nwLoad(){srvJSON('wiadomosci').then(nwApply);}
 SRV_GR['wiadomosci']='c';SRV_LD.c.push(nwLoad);if(srvJSON.g.o.c)nwLoad();
 try{new MutationObserver(()=>renderNw()).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});}catch(e){}
+/* v611 (polecenie właściciela 17.12: „więcej informacji, które mają wpływ na przepływ kapitału”): pieniądz na świecie — M2 w USA, strefie euro, Japonii i W. Brytanii (data/pieniadz.json, panel #g-m2) */
+const PNS={data:null};
+const PN_K=[['us','us'],['ez','eu'],['jp','jp'],['gb','gb']];
+const pnYm=s=>typeof s==='string'&&/^\d{4}-(0[1-9]|1[0-2])$/.test(s);
+const pnN=x=>typeof x==='number'&&isFinite(x);
+function pnOk(j){return !!(j&&typeof j==='object'&&j.v===1&&typeof j.at==='string'&&Array.isArray(j.suma)&&j.suma.filter(r=>Array.isArray(r)&&pnYm(r[0])&&pnN(r[1])&&r[1]>0).length>1&&j.o&&typeof j.o==='object'&&pnYm(j.o.m));}
+function pnPct(x){return pnN(x)?(x>0?'+':x<0?'−':'')+nfmt(Math.abs(x),1)+'%':'—';}
+function pnCls(x){return !pnN(x)?'na':x>0?'pos':x<0?'neg':'neu';}
+function pnBln(v){return pnN(v)?t('pn.bln',{v:nfmt(v/1000,1)}):'—';}
+function pnSpark(s){const r=s.filter(x=>Array.isArray(x)&&pnYm(x[0])&&pnN(x[1])).slice(-36);if(r.length<2)return '';const v=r.map(x=>x[1]),W=240,Hh=48,lo=Math.min(...v),hi=Math.max(...v),sp=hi-lo||1,y=x=>(Hh-3-(x-lo)/sp*(Hh-6)).toFixed(1),dx=W/(v.length-1);
+  return `<svg class="pn-sp" viewBox="0 0 ${W} ${Hh}" preserveAspectRatio="none" aria-hidden="true"><polyline points="${v.map((x,i)=>(i*dx).toFixed(1)+','+y(x)).join(' ')}" class="pn-l"/></svg><div class="pn-ax"><span>${usaMon(r[0][0])}</span><span>${usaMon(r[r.length-1][0])}</span></div>`;}
+function pnKraj(k,f,o){const x=o.kraje&&o.kraje[k];if(!x||typeof x!=='object')return '';
+  return `<div class="pn-r"><div class="pn-h"><b>${typeof flagImg==='function'?flagImg(f,'sm'):''}${t('pn.k.'+k)}</b><span>${pnBln(x.usd)}</span></div>
+    <p class="pnote"><span class="pn-p ${pnCls(x.r12)}">${t('pn.kr12',{a:pnPct(x.r12)})}</span></p></div>`;}
+function renderPn(){const el=$('#g-m2');if(!el)return;const D=PNS.data;if(!D){el.hidden=true;el.innerHTML='';return;}
+  const o=D.o,ms=Date.parse(D.at),live=isFinite(ms)&&Date.now()-ms<36*36e5,I=typeof icoWrap==='function'&&typeof glyphImg==='function',ico=I?icoWrap(glyphImg('coin','sm')):'';
+  const kr=PN_K.map(([k,f])=>pnKraj(k,f,o)).join('');
+  el.innerHTML=`<div class="etfh"><div><h2>${ico}${t('pn.t')}</h2><p class="pnote">${t('pn.sub')}</p></div><div class="etfb"><span class="live ${live?'on':'off'}"><i></i>${t('inst.file',{t:engDate(D.at)})}</span></div></div>
+    <div class="pn-top"><div class="pn-sum"><span class="pnote">${t('pn.razem',{m:usaMon(o.m)})}</span><b>${pnBln(o.usd)}</b>
+      <p class="pnote">${t('pn.r12',{a:`<span class="pn-p ${pnCls(o.r12)}">${pnPct(o.r12)}</span>`,b:`<span class="pn-p ${pnCls(o.r12s)}">${pnPct(o.r12s)}</span>`})}</p></div>
+      <div class="pn-ch">${pnSpark(D.suma)}</div></div>
+    <div class="pn-g">${kr}</div>
+    <details class="etfd" id="pn-not"><summary>${t('eng.notsays')}</summary>${['pn.not1','pn.not2','pn.not3'].map(k=>`<p class="pnote">${t(k)}</p>`).join('')}</details>
+    <p class="pfoot">${t('inst.file',{t:engDate(D.at)})} · ${t('pn.foot')} ${t('eng.disclaimer')}</p>`;
+  el.hidden=false;}
+function pnApply(j){const ok=pnOk(j);if(!ok&&PNS.data)return;PNS.data=ok?j:null;renderPn();}
+srvJSON('pieniadz').then(pnApply);
+try{new MutationObserver(()=>renderPn()).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});}catch(e){}
 /* ===================== v426 (W4C_SUMY): PRZEŁĄCZNIK „SZCZEGÓŁY / SUMA” — otwarte pozycje na giełdach (#c-dzwignia), salda ogłoszonych portfeli i przelewy dużych graczy (#c-wieloryby) =====================
    Bez nowych plików i bez nowych pobrań: sumy liczy strona z tych samych plików (dzwignia.json, wieloryby.json), tylko z liczb, które da się dodać — ta sama jednostka, ta sama chwila, ta sama definicja.
    Dźwignia (przełącznik pod nagłówkiem panelu): suma = otwarte pozycje w USD na kontraktach wieczystych z giełd mających stan nie starszy niż 6 godzin (levLive — dokładnie ta sama lista co rząd „Wszystkie giełdy razem”),

@@ -178,6 +178,7 @@ ZRODLA_META = {
     'ceny-krypto': 'binance', 'krypto-dzien': 'binance', 'cm': 'coinmetrics', 'wycena': 'coinmetrics', 'wycena_bg': 'bitcoin-data',
     'lancuch': 'mempool-space', 'lancuch_2': 'blockstream', 'wieloryby_btc': 'mempool-space',   # v604: ten sam eksplorator (liczba źródeł bez zmian)
     'wiadomosci': 'gdelt',   # v605: otwarta baza wiadomości świata (+1 źródło)
+    'pieniadz_us': 'fred', 'pieniadz_fx': 'fred', 'pieniadz_ez': 'ecb', 'pieniadz_jp': 'bank-japonii', 'pieniadz_gb': 'bank-anglii',   # v611: źródła już liczone
     'wieloryby': _Z_WEZLY, 'wieloryby_eth': 'etherscan',   # giełdy to tu PRZEDMIOT danych (czyje portfele), nie źródło: salda i zdarzenia czyta węzeł łańcucha, kurs ETH — wyrocznia w łańcuchu
     'dzwignia': ('hyperliquid', 'binance', 'deribit', 'okx', 'kraken', 'coinbase', 'dydx'),
     'dzwignia_hl': 'hyperliquid', 'dzwignia_bn': 'binance', 'dzwignia_dr': 'deribit', 'dzwignia_okx': 'okx', 'dzwignia_kr': 'kraken',
@@ -35797,6 +35798,20 @@ def main():
         except Exception as e:
             META['errors'].append(mask(f'Ton wiadomości: {e}')); META['ok']['wiadomosci'] = False
             if prev_nw: save('wiadomosci', prev_nw)
+    # v611: pieniądz na świecie (M2) — dane miesięczne, co PN_EVERY min (po błędzie części po PN_PONOW); błąd całości = poprzedni plik
+    prev_pn = previous('pieniadz')
+    if isinstance(prev_pn, dict) and fresh(prev_pn, pn_czekaj(prev_pn)):
+        save('pieniadz', prev_pn)
+        for k_, v_ in (prev_pn.get('ok') or {}).items():
+            META['ok']['pieniadz_' + k_] = 'cached' if v_ is True else False
+    else:
+        try:
+            save('pieniadz', build_pieniadz(prev_pn, fred_key))
+        except Exception as e:
+            META['errors'].append(mask(f'Pieniądz na świecie: {e}')[:200])
+            for k_ in ('us', 'ez', 'jp', 'gb', 'fx'):
+                META['ok']['pieniadz_' + k_] = False
+            if prev_pn: save('pieniadz', prev_pn)
     # v132: wycena BTC z łańcucha bloków — MVRV, NUPL i średnia cena zakupu (Community API jak build_cm: wczorajszy dzień od ok. 02–04 UTC,
     # ponowienie co godzinę, całe okno co 6 h) oraz SOPR (darmowy plan źródła: 7 dni opóźnienia, limit 15 zapytań na dobę na IP — najwyżej
     # 2 zapytania na próbę, 3 próby na dobę UTC od 03:00 co ≥ 2 h); każda część osobno, nic należnego = poprzedni plik bez zapytań; wyłącznik
@@ -55715,6 +55730,211 @@ def kl_czesc():
 
 
 ZRODLA_META.update({'kli_en': 'noaa-cpc', 'kli_su': 'usdm', 'kli_re': 'pegelonline', 'kli_ms': 'usgs', 'kli_tm': 'climate-reanalyzer', 'kli_po': 'open-meteo'})   # v458: agencja pogody i klimatu USA już liczona (energia_pogoda); cztery nowe źródła + model pogody = +5
+
+
+# ===================== v611 (polecenie właściciela 17.12.2026: „więcej informacji, które mają wpływ na przepływ kapitału”): PIENIĄDZ NA ŚWIECIE — M2 (data/pieniadz.json) =====================
+# Ile pieniądza jest w obiegu w czterech największych gospodarkach rynkowych (USA, strefa euro, Japonia, Wielka Brytania) i jak szybko przybywa — miesięcznie, w walucie kraju i w USD.
+# Części: us (FRED M2SL, mld USD, wyrównane sezonowo), ez (EBC: M2 strefy euro, mln EUR, wyrównane), jp (Bank Japonii: M2, średni stan w miesiącu, 100 mln JPY),
+#   gb (Bank Anglii: M4 — szeroki pieniądz Wielkiej Brytanii, mln GBP, wyrównane), fx (FRED: średnie miesięczne kursy EXUSEU / EXJPUS / EXUSUK).
+# Szeregi trzymane w mld waluty kraju (ostatnie PN_MIES miesięcy); suma w mld USD tylko za miesiące, w których są wszystkie cztery kraje i trzy kursy.
+# r12 — zmiana rok do roku sumy w USD (kurs każdego miesiąca); r12s — ta sama zmiana przy kursach z ostatniego miesiąca (bez wpływu zmian kursów); kraje — zmiana r/r w walucie kraju.
+# Chiny pominięte: bank centralny Chin zabrania pobierania robotom (robots.txt), urząd statystyczny blokuje zapytania (403) — zgodnie z zasadą „blokada = uczciwy brak”.
+# Część z błędem zostaje z poprzednimi danymi i datą (part_at); co PN_EVERY min (dane miesięczne); po błędzie próba po PN_PONOW min.
+PN_EVERY = 12 * 60
+PN_PONOW = 3 * 60
+PN_MIES = 40
+PN_SLEEP = 1.0
+PN_KRAJE = (('us', 'USD'), ('ez', 'EUR'), ('jp', 'JPY'), ('gb', 'GBP'))
+PN_EZ_URL = ('https://data-api.ecb.europa.eu/service/data/BSI/M.U2.Y.V.M20.X.1.U2.2300.Z01.E'
+             '?lastNObservations=40&format=csvdata')   # 12.2026: zapytanie z datą początku przekraczało 90 s; ostatnie N obserwacji — szybciej
+PN_JP_URL = 'https://www.stat-search.boj.or.jp/api/v1/getDataCode?format=json&lang=en&db=MD02&code=MAM1NAM2M2MO&startDate={od}'
+PN_GB_URL = ('https://www.bankofengland.co.uk/boeapps/database/_iadb-fromshowcolumns.asp?csv.x=yes&Datefrom={od}&Dateto=now'
+             '&SeriesCodes=LPMAUYM&CSVF=TN&UsingCodes=Y')
+PN_FX = (('EUR', 'EXUSEU', False), ('JPY', 'EXJPUS', True), ('GBP', 'EXUSUK', False))   # True = kurs w jednostkach waluty za 1 USD (odwrócić)
+PN_MAX_B = 400_000
+PN_GB_MIES = {'Jan': 1, 'Feb': 2, 'Mar': 3, 'Apr': 4, 'May': 5, 'Jun': 6, 'Jul': 7, 'Aug': 8, 'Sep': 9, 'Oct': 10, 'Nov': 11, 'Dec': 12}
+# Rozsądne widełki (mld waluty kraju) — liczba spoza nich = błąd odczytu, nie dane (12.2026: USA ~22,5 tys., euro ~16,5 tys., Japonia ~1,26 mln, W. Brytania ~3,3 tys.)
+PN_ZAKRES = {'us': (10_000, 60_000), 'ez': (8_000, 40_000), 'jp': (600_000, 3_000_000), 'gb': (1_500, 8_000)}
+PN_FX_ZAKRES = {'EUR': (0.6, 2.0), 'JPY': (0.002, 0.03), 'GBP': (0.8, 2.5)}   # USD za 1 jednostkę waluty
+
+
+def pn_od(now=None, mies=PN_MIES):
+    """Pierwszy miesiąc okna (RRRR-MM): mies miesięcy wstecz od bieżącego."""
+    d = (now or _now_utc()).date().replace(day=1)
+    y, m = d.year, d.month - mies
+    while m <= 0:
+        y, m = y - 1, m + 12
+    return f'{y:04d}-{m:02d}'
+
+
+def pn_szereg(pary, kraj):
+    """[(RRRR-MM, wartość mld)] → posortowany szereg bez powtórzeń; wartość spoza widełek kraju = błąd (cała część)."""
+    lo, hi = PN_ZAKRES[kraj]
+    out = {}
+    for m, v in pary:
+        if not (isinstance(m, str) and re.fullmatch(r'\d{4}-(0[1-9]|1[0-2])', m)) or not isinstance(v, (int, float)) or v != v:
+            continue
+        if not lo <= v <= hi:
+            raise ValueError(f'{kraj}: {m} wartość {v:.0f} mld poza zakresem {lo}–{hi}')
+        out[m] = round(float(v), 1)
+    if len(out) < 13:
+        raise ValueError(f'{kraj}: za mało miesięcy ({len(out)})')
+    return [[m, out[m]] for m in sorted(out)][-PN_MIES:]
+
+
+def pn_us(key, od):
+    j = get_json(f'{FRED}?series_id=M2SL&api_key={key}&file_type=json&observation_start={od}-01')
+    pary = [(str(o.get('date', ''))[:7], _num(o.get('value'))) for o in (j.get('observations') or [] if isinstance(j, dict) else [])]
+    return pn_szereg(pary, 'us')
+
+
+def pn_ez_csv(tekst):
+    r = list(csv.DictReader(io.StringIO(tekst)))
+    return pn_szereg([(x.get('TIME_PERIOD', ''), _num(x.get('OBS_VALUE')) / 1000 if _num(x.get('OBS_VALUE')) is not None else None) for x in r], 'ez')
+
+
+def pn_jp_json(j):
+    rs = (j or {}).get('RESULTSET') if isinstance(j, dict) else None
+    if not rs or not isinstance(rs, list) or not isinstance(rs[0], dict):
+        raise ValueError('jp: brak wyniku')
+    s = rs[0]
+    if s.get('SERIES_CODE') != 'MAM1NAM2M2MO' or '100 million yen' not in str(s.get('UNIT', '')):
+        raise ValueError(f"jp: inna seria albo jednostka ({s.get('SERIES_CODE')}, {s.get('UNIT')})")
+    V = s.get('VALUES') or {}
+    dts, vals = V.get('SURVEY_DATES') or [], V.get('VALUES') or []
+    pary = []
+    for d, v in zip(dts, vals):
+        d = str(d)
+        if re.fullmatch(r'\d{6}', d):
+            x = _num(v) if not isinstance(v, (int, float)) else float(v)
+            pary.append((d[:4] + '-' + d[4:], x / 10 if x is not None else None))   # 100 mln JPY → mld JPY
+    return pn_szereg(pary, 'jp')
+
+
+def pn_gb_csv(tekst):
+    pary = []
+    for wiersz in csv.reader(io.StringIO(tekst)):
+        if len(wiersz) < 2:
+            continue
+        m = re.fullmatch(r'\s*(\d{1,2}) ([A-Z][a-z]{2}) (\d{4})\s*', wiersz[0])
+        v = _num(wiersz[1])
+        if m and m.group(2) in PN_GB_MIES and v is not None:
+            pary.append((f'{int(m.group(3)):04d}-{PN_GB_MIES[m.group(2)]:02d}', v / 1000))   # mln GBP → mld GBP
+    return pn_szereg(pary, 'gb')
+
+
+def pn_fx(key, od):
+    """Średnie miesięczne kursy → {waluta: [[RRRR-MM, USD za 1 jednostkę]]}."""
+    out = {}
+    for w, sid, odwr in PN_FX:
+        j = get_json(f'{FRED}?series_id={sid}&api_key={key}&file_type=json&observation_start={od}-01')
+        lo, hi = PN_FX_ZAKRES[w]
+        s = {}
+        for o in (j.get('observations') or [] if isinstance(j, dict) else []):
+            v = _num(o.get('value'))
+            if v and v > 0:
+                x = 1 / v if odwr else v
+                if not lo <= x <= hi:
+                    raise ValueError(f'kurs {w} {o.get("date")}: {x} poza zakresem')
+                s[str(o.get('date', ''))[:7]] = round(x, 6)
+        if len(s) < 13:
+            raise ValueError(f'kurs {w}: za mało miesięcy ({len(s)})')
+        out[w] = [[m, s[m]] for m in sorted(s)][-PN_MIES:]
+        time.sleep(PN_SLEEP)
+    return out
+
+
+def pn_suma(kraje, fx):
+    """Suma w mld USD za miesiące z kompletem (4 kraje + 3 kursy) → [[RRRR-MM, mld USD]]."""
+    K = {k: dict(map(tuple, (kraje.get(k) or {}).get('s') or [])) for k, _ in PN_KRAJE}
+    F = {w: dict(map(tuple, fx.get(w) or [])) for w, _, _ in PN_FX}
+    out = []
+    for m in sorted(set.intersection(*(set(v) for v in K.values())) if all(K.values()) else []):
+        if all(m in F[w] for w, _, _ in PN_FX):
+            out.append([m, round(K['us'][m] + K['ez'][m] * F['EUR'][m] + K['jp'][m] * F['JPY'][m] + K['gb'][m] * F['GBP'][m], 1)])
+    return out[-PN_MIES:]
+
+
+def pn_r12(s, m):
+    """Zmiana r/r (%) szeregu [[RRRR-MM, v]] dla miesiąca m; brak poprzedniego roku = None."""
+    d = dict(map(tuple, s or []))
+    p = f'{int(m[:4]) - 1:04d}{m[4:]}'
+    return round((d[m] / d[p] - 1) * 100, 2) if m in d and p in d and d[p] else None
+
+
+def pn_ocena(kraje, fx, suma):
+    """Odczyt ostatniego pełnego miesiąca: suma, r/r w USD, r/r przy stałych kursach, kraje (r/r w walucie kraju i udział w USD)."""
+    if not suma:
+        return None
+    m = suma[-1][0]
+    p = f'{int(m[:4]) - 1:04d}{m[4:]}'
+    F = {w: dict(map(tuple, fx.get(w) or [])) for w, _, _ in PN_FX}
+    kurs = {'USD': 1.0, 'EUR': F['EUR'].get(m), 'JPY': F['JPY'].get(m), 'GBP': F['GBP'].get(m)}
+    teraz = stale = 0.0
+    kr = {}
+    for k, w in PN_KRAJE:
+        d = dict(map(tuple, kraje[k]['s']))
+        usd = d[m] * kurs[w]
+        teraz += usd
+        if p in d:
+            stale += d[p] * kurs[w]
+        kr[k] = {'r12': pn_r12(kraje[k]['s'], m), 'usd': round(usd, 1), 'ost': kraje[k]['s'][-1][0]}
+    pelne = all(p in dict(map(tuple, kraje[k]['s'])) for k, _ in PN_KRAJE)
+    return {'m': m, 'usd': round(teraz, 1), 'r12': pn_r12(suma, m), 'r12s': round((teraz / stale - 1) * 100, 2) if pelne and stale else None, 'kraje': kr}
+
+
+def build_pieniadz(prev=None, fred_key=None, now=None, pobierz=None, pobierz_json=None):
+    """v611: data/pieniadz.json {v, at, src, ok, part_at, kraje{us,ez,jp,gb: {w, s}}, fx, suma, o}. Część z błędem = poprzednie dane z datą; brak wszystkiego = wyjątek."""
+    now = now or _now_utc()
+    prev = prev if isinstance(prev, dict) and prev.get('v') == 1 else {}
+    pobierz = pobierz or (lambda u: get_bytes_maks(u, timeout=90, maks=PN_MAX_B).decode('utf-8-sig', 'replace'))
+    pobierz_json = pobierz_json or (lambda u: get_json(u, timeout=60))
+    od = pn_od(now)
+    kraje = {k: dict(v) for k, v in (prev.get('kraje') or {}).items() if isinstance(v, dict)}
+    fx = dict(prev.get('fx') or {})
+    ok, part_at = {}, dict(prev.get('part_at') or {})
+    def _us():
+        if not fred_key:
+            raise RuntimeError('brak FRED_KEY')
+        return pn_us(fred_key, od)
+    zad = [('us', _us),
+           ('ez', lambda: pn_ez_csv(pobierz(PN_EZ_URL))),
+           ('jp', lambda: pn_jp_json(pobierz_json(PN_JP_URL.format(od=od.replace('-', ''))))),
+           ('gb', lambda: pn_gb_csv(pobierz(PN_GB_URL.format(od='01/' + ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][int(od[5:]) - 1] + '/' + od[:4]))))]
+    for k, f in zad:
+        try:
+            kraje[k] = {'w': dict(PN_KRAJE)[k], 's': f()}
+            ok[k] = True; part_at[k] = now.isoformat(timespec='seconds')
+        except Exception as e:
+            ok[k] = False
+            META['errors'].append(mask(f'Pieniądz na świecie ({k}): {e}')[:200])
+        time.sleep(PN_SLEEP)
+    try:
+        if not fred_key:
+            raise RuntimeError('brak FRED_KEY')
+        fx = pn_fx(fred_key, od); ok['fx'] = True; part_at['fx'] = now.isoformat(timespec='seconds')
+    except Exception as e:
+        ok['fx'] = False
+        META['errors'].append(mask(f'Pieniądz na świecie (kursy): {e}')[:200])
+    for k, _ in PN_KRAJE:
+        if k not in kraje or not (kraje[k] or {}).get('s'):
+            raise RuntimeError(f'brak danych części {k} (ani nowych, ani poprzednich)')
+    if not all(fx.get(w) for w, _, _ in PN_FX):
+        raise RuntimeError('brak kursów walut (ani nowych, ani poprzednich)')
+    suma = pn_suma(kraje, fx)
+    if len(suma) < 13:
+        raise RuntimeError(f'za mało wspólnych miesięcy do sumy ({len(suma)})')
+    for k in ok:
+        META['ok']['pieniadz_' + k] = ok[k]
+    return {'v': 1, 'at': now.isoformat(timespec='seconds'),
+            'src': 'CapitalFlowAI — szeroki pieniądz (M2; w Wielkiej Brytanii M4) w USA, strefie euro, Japonii i Wielkiej Brytanii; miesięcznie, w walucie kraju i w USD (średnie kursy miesiąca)',
+            'ok': ok, 'part_at': part_at, 'kraje': kraje, 'fx': fx, 'suma': suma, 'o': pn_ocena(kraje, fx, suma)}
+
+
+def pn_czekaj(prev):
+    """Po pełnym sukcesie następny odczyt po PN_EVERY min; po błędzie którejś części — po PN_PONOW min."""
+    o = (prev or {}).get('ok') if isinstance(prev, dict) else None
+    return PN_EVERY if isinstance(o, dict) and o and all(v is True for v in o.values()) else PN_PONOW
 
 
 # ===================== v460 (F11Z42): AZJA 2 I BRAZYLIA — KONTRAKTY W JAPONII WG TYPU INWESTORA, ZAGRANICA W KOREI, SHENZHEN I ETF CHIN, FUNDUSZE W BRAZYLII (data/azja2.json) =====================
