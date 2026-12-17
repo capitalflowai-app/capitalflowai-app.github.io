@@ -89587,3 +89587,16 @@ class TestV606WielorybyOkx(unittest.TestCase):
         self.assertEqual(o['gieldy']['OKX']['top'], {'n_raport': zd.WB_OKX['n_raport'], 'udzial': zd.WB_OKX['udzial']})
         self.assertNotIn('top', o['gieldy']['Bybit'])
         self.assertEqual(len(o['hist']['OKX']), 1)
+
+
+class TestV607WiadomosciPonow(unittest.TestCase):
+    """v607: po błędzie tematu następna próba po NW_PONOW min, gdy wszystko w porządku — po NW_EVERY."""
+    def test_czekaj(self):
+        s = [['2026-12-01', 0.1]]
+        ok = {'tematy': {'krypto': {'s': s}, 'gospodarka': {'s': s}}, 'ok': {'krypto': True, 'gospodarka': True}}
+        self.assertEqual(zd.nw_czekaj(ok), zd.NW_EVERY)
+        self.assertEqual(zd.nw_czekaj({'tematy': {'krypto': {'s': s}}, 'ok': {'krypto': True, 'gospodarka': False}}), zd.NW_PONOW)
+        self.assertEqual(zd.nw_czekaj({'tematy': {'krypto': {'s': s}, 'gospodarka': {'s': s}}, 'ok': {'krypto': True, 'gospodarka': False}}), zd.NW_PONOW)
+        self.assertEqual(zd.nw_czekaj(None), zd.NW_PONOW)
+        self.assertLess(zd.NW_PONOW, zd.NW_EVERY)
+        self.assertIn('fresh(prev_nw, nw_czekaj(prev_nw))', open(zd.__file__, encoding='utf-8').read())

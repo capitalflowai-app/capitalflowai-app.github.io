@@ -22136,6 +22136,14 @@ NW_URL = 'https://api.gdeltproject.org/api/v2/doc/doc?query={q}&mode=timelineton
 NW_TEMATY = (('krypto', '(bitcoin OR cryptocurrency OR crypto) sourcelang:english'),
              ('gospodarka', '(economy OR inflation OR recession OR "interest rates") sourcelang:english'))
 NW_EVERY = 3 * 60          # min między przebiegami części; jeden temat na przebieg = każdy temat co ok. 6 h (dane dzienne)
+NW_PONOW = 30              # v607: min do następnej próby, gdy któryś temat jest bez danych albo z błędem (np. HTTP 429 z serwera GitHuba)
+
+
+def nw_czekaj(prev):
+    """Minuty między przebiegami: NW_EVERY, gdy każdy temat ma serię i ostatni odczyt bez błędu; inaczej NW_PONOW (szybsza ponowna próba)."""
+    t_ = prev.get('tematy') if isinstance(prev, dict) and isinstance(prev.get('tematy'), dict) else {}
+    ok = prev.get('ok') if isinstance(prev, dict) and isinstance(prev.get('ok'), dict) else {}
+    return NW_EVERY if all(isinstance(t_.get(k), dict) and t_[k].get('s') and ok.get(k) is True for k, _ in NW_TEMATY) else NW_PONOW
 NW_MIN_DNI = 30            # mniej dni w serii = seria niepełna (bez oceny)
 NW_SRC = 'Otwarta baza wiadomości świata (artykuły w języku angielskim) — średni ton artykułów dnia; liczone przez bazę, bez klucza'
 
@@ -35672,7 +35680,7 @@ def main():
         if prev_wb: save('wieloryby-btc', prev_wb)
     # v605: ton wiadomości (dane dzienne) — co NW_EVERY minut; błąd = poprzedni plik
     prev_nw = previous('wiadomosci')
-    if isinstance(prev_nw, dict) and fresh(prev_nw, NW_EVERY):
+    if isinstance(prev_nw, dict) and fresh(prev_nw, nw_czekaj(prev_nw)):   # v607: po błędzie próba po NW_PONOW min
         save('wiadomosci', prev_nw); META['ok']['wiadomosci'] = 'cached'
     else:
         try:
