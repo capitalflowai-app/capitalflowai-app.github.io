@@ -798,22 +798,24 @@ td .cell .logo-img{width:34px;height:34px}
 .tk-top .tk{flex:1 1 0;min-width:0;min-height:40px}
 .tk-top[data-v="g"] #tk-c,.tk-top[data-v="c"] #tk-g{display:none}
 @media (min-width:1180px){.slogan{position:static;transform:none;order:-1;flex:0 0 auto;max-width:150px;white-space:normal}}
-.nav .tabs{display:flex;flex-direction:column;gap:2px;margin:0 0 6px 21px;padding:0 0 0 10px;border:0;border-left:1px solid var(--line-2);border-radius:0;overflow:visible;background:none}
-.nav .tabs button{display:block;width:100%;background:none;border:0;border-radius:8px;padding:8px 10px;font-size:13px;font-weight:600;letter-spacing:.04em;color:var(--mut);box-shadow:none}
-.nav .tabs button:hover{color:var(--tx)}
-.nav .tabs button[aria-selected="true"]{background:none;box-shadow:none;color:var(--tx)}
-#nav-overview[aria-current="page"]+.tabs button[aria-selected="true"]{background:var(--sel);color:var(--tx);box-shadow:inset 2px 0 0 var(--bl)}
+/* v603: zakładki = zwykłe pozycje menu (ikona, ta sama czcionka i odstępy); na Przeglądzie wyróżniona wybrana zakładka (tło + linia), „Przegląd” tylko jaśniejszym napisem */
+.nav .tabs{display:flex;flex-direction:column;gap:2px;margin:0;padding:0;border:0;background:none}
+.nav .tabs button,.nav .tabs button[aria-selected="true"]{display:flex;align-items:center;gap:12px;width:100%;background:none;border:1px solid transparent;border-radius:9px;padding:10px 12px;text-align:left;font-size:inherit;font-weight:500;letter-spacing:normal;box-shadow:none;color:var(--mut)}   /* bez stylu dawnych zakładek nagłówka (.tabs button) */
+.nav .tabs button:hover,.nav .tabs button[aria-selected="true"]{color:var(--tx)}
+#nav-overview[aria-current="page"]{background:none}
+#nav-overview[aria-current="page"] span::after{transform:scaleX(0)}
+#nav-overview[aria-current="page"]+.tabs button[aria-selected="true"]{background:var(--sel)}
+#nav-overview[aria-current="page"]+.tabs button[aria-selected="true"] span::after{transform:scaleX(1)}
 .g-per{display:flex;justify-content:center;padding:10px 12px 4px}
 .ci-zg{gap:3px}.ci-zg .tl-d{font-size:13.5px}
 @media (max-width:900px){
   #nav-overview{display:none}
-  .nav .tabs{flex-direction:row;flex:none;margin:0 6px 0 0;padding:0;border:1px solid var(--line-2);border-radius:10px;overflow:hidden}
-  .nav .tabs button{width:auto;border-radius:0;padding:8px 12px;white-space:nowrap}
-  #nav-overview[aria-current="page"]+.tabs button[aria-selected="true"]{box-shadow:inset 0 -2px 0 var(--bl)}
+  .nav .tabs{flex-direction:row;flex:none}
+  .nav .tabs button,.nav .tabs button[aria-selected="true"]{width:auto;padding:8px 10px;gap:8px;white-space:nowrap}
   .slogan{order:-1;flex:1 1 0;min-width:0;margin:0}
   .tk-top{order:1;flex:1 0 100%}
 }
-@media (max-width:620px){.nav .tabs button{padding:8px 9px;font-size:12.5px;letter-spacing:0}.tk-top .tk{min-height:36px}}
+@media (max-width:620px){.tk-top .tk{min-height:36px}}
 @media (max-width:620px){
   .tk{min-height:38px;gap:8px;padding-left:10px;border-radius:10px}
   .tk-lab{font-size:11px;max-width:42%}
@@ -2245,6 +2247,18 @@ textarea.kt-f{min-height:110px;resize:vertical}
 }
 #c-fg .sg{margin-top:4px}
 #g-fg .sg{margin:6px 0 4px}
+/* v603 (polecenie właściciela 17.12): prawa kolumna GLOBAL i CRYPTO — „Strach i chciwość” tej samej wielkości co „Pokrycie danych”, oba w tym samym zwartym układzie:
+   małe półkole po lewej, obok liczba i stan, pod spodem opis / data / kółka 1D 1T 1M (pełne zdania w podpowiedziach) */
+#g-rfg h2,#c-fg h2,#g-rcov h2,#rail .gauge h2{margin-bottom:6px}
+#g-rfg .sg,#c-fg .sg,#g-rcov .sg,#rail #gauge{display:grid;grid-template-columns:106px minmax(0,1fr);column-gap:10px;row-gap:2px;align-items:center;text-align:center;margin:0}
+#g-rfg .sg-svg,#c-fg .sg-svg,#g-rcov .sg-svg,#rail #gauge svg{grid-column:1;grid-row:1/span 2;width:106px;height:auto;max-width:none;margin:0}
+#g-rfg .sg-tx,#c-fg .sg-tx,#g-rcov .sg-tx,#rail #gauge svg text{display:none}
+#g-rcov .sg-nl{display:contents}
+#g-rfg .sg-n,#c-fg .sg-n,#g-rcov .sg-n,#rail #gauge .sg-n{display:block;grid-column:2;align-self:end;justify-self:center;font-size:28px;line-height:1.1}
+#g-rfg .sg-st,#c-fg .sg-st,#g-rcov .lv,#rail #gauge .lv{grid-column:2;align-self:start;justify-self:center;font-size:14px}
+#g-rfg .sg-d,#c-fg .sg-d,#g-rfg .sg-hs,#c-fg .sg-hs,#g-rcov .sg-p,#g-rcov .sg-d,#rail #gauge p{grid-column:1/-1;justify-self:center}
+#g-rfg .sg-hs,#c-fg .sg-hs{margin-top:4px}
+#g-rfg .fg-cap,#c-fg .fg-cap{display:none}
 /* v414 (W2): mały kalendarz makro w GLOBAL — prawa kolumna (#g-rkmi) i para pod mapą na tablecie i telefonie (#g-kmi, do 1240 px; od 1241 px kolumna po prawej); tylko zmienne motywu; telefon 390 px bez przewijania w bok */
 .kmi{padding:14px}
 .kmi h2{margin:0 0 4px}
@@ -3256,10 +3270,10 @@ window.addEventListener('load',function(){setTimeout(function(){tr(function(){S.
     <nav class="nav">
       <button id="nav-overview" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5"/></svg><span data-i18n="nav.overview"></span></button>
       <div class="tabs" role="tablist" data-i18n-aria="tab.aria">
-        <button role="tab" id="tab-global" aria-selected="true" aria-controls="global" data-i18n="tab.global"></button>
-        <button role="tab" id="tab-crypto" aria-selected="false" aria-controls="crypto" data-i18n="tab.crypto"></button>
-        <button role="tab" id="tab-trendy" aria-selected="false" aria-controls="trendy" data-i18n="tab.trendy"></button>
-      </div><!-- v602: zakładki pod „Przegląd” -->
+        <button role="tab" id="tab-global" aria-selected="true" aria-controls="global"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.4 2.5 3.6 5.5 3.6 9s-1.2 6.5-3.6 9c-2.4-2.5-3.6-5.5-3.6-9S9.6 5.5 12 3z"/></svg><span data-i18n="tab.global"></span></button>
+        <button role="tab" id="tab-crypto" aria-selected="false" aria-controls="crypto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M9.5 7.5v9M9.5 7.5h3.2a2.1 2.1 0 0 1 0 4.2H9.5m0 0h3.7a2.4 2.4 0 0 1 0 4.8H9.5M11 6v1.5M11 16.5V18"/></svg><span data-i18n="tab.crypto"></span></button>
+        <button role="tab" id="tab-trendy" aria-selected="false" aria-controls="trendy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 17l5.5-5.5 4 4L21 7"/><path d="M15 7h6v6"/></svg><span data-i18n="tab.trendy"></span></button>
+      </div><!-- v602: zakładki pod „Przegląd” · v603: z ikonami, wygląd jak pozostałe pozycje menu -->
       <button id="nav-settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 14.5a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5v.2a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3H9a1.6 1.6 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8V9a1.6 1.6 0 0 0 1.5 1h.2a2 2 0 1 1 0 4H21a1.6 1.6 0 0 0-1.5 1z"/></svg><span data-i18n="nav.settings"></span></button>
       <button id="nav-flows"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 8h14l-3-3M20 16H6l3 3"/></svg><span data-i18n="nav.flows"></span></button>
       <button id="nav-assets"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 16v-4M12 16V8M16 16v-6"/></svg><span data-i18n="nav.assets"></span></button>
@@ -6275,7 +6289,7 @@ function fgRenderC(){
   const D=typeof KR==='object'&&KR?KR.data:null;
   if(!D||typeof D!=='object'){el.hidden=true;el.innerHTML='';return;}
   const title=t('fg.t.c'),X=fgCrypto(D.fng)||{v:null,s:null,date:null,hist:fgHist([],'c'),stOf:()=>null};
-  el.innerHTML=`<h2><span>${title}</span></h2>${fgCard(X,title,true)}<p class="fg-cap">${t('fg.c.cap')}</p><p class="pnote">${t('fg.not')}</p>`;
+  el.innerHTML=`<h2><span>${title}</span></h2>${fgCard(X,title,true,true)}<p class="fg-cap">${t('fg.c.cap')}</p><p class="pnote">${t('fg.not')}</p>`;
   el.hidden=false;
 }
 /* GLOBAL: panel pod kartami jakości danych; bez pliku — ukryta */
@@ -11484,7 +11498,7 @@ function renderGauge(){
   $('#gauge').innerHTML=`<svg viewBox="0 0 200 128" role="img" aria-label="${t('rail.rel')}${typeof sepK==='function'?sepK():': '}${score==null?'—':score+'%'}">
    ${arc(178,122,'var(--rd)')}${arc(118,62,'var(--yl)')}${arc(58,2,'var(--gr)')}
    ${score==null?'':`<line x1="100" y1="100" x2="${nx.toFixed(1)}" y2="${ny.toFixed(1)}" stroke="var(--tx)" stroke-width="3" stroke-linecap="round"/>`}<circle cx="100" cy="100" r="6" fill="var(--tx)"/>
-   <text x="100" y="125" text-anchor="middle" fill="var(--tx)" font-family="Sora,sans-serif" font-weight="600" font-size="15">${score==null?'—':score+'%'}</text></svg>
+   <text x="100" y="125" text-anchor="middle" fill="var(--tx)" font-family="Sora,sans-serif" font-weight="600" font-size="15">${score==null?'—':score+'%'}</text></svg><b class="sg-n" aria-hidden="true">${score==null?'—':score+'%'}</b>
    <div class="lv sora ${score!=null&&score>=60&&!old?'ok':'warn'}">${score==null?t('eng.gap'):old?t('v345.rel.old'):t(lvl)}</div><p>${isLive()?(old?t('v345.rel.descOld',{t:liveWhen(),n:Math.round(LIVE.cover*100)}):t(LIVE.src==='srv'?(LIVE.err?'rel.descSrv':'dr312.descSrv'):'rel.descLive',{n:Math.round(LIVE.cover*100)})):t('rel.descOff')}</p>`;   /* v312: ceny z pliku serwera bez błędu źródła (LIVE.err puste — pierwsze otwarcie CRYPTO, dane na żywo w drodze) — zdanie neutralne; „chwilowo nie odpowiada” tylko po prawdziwym błędzie */
 }
 function renderWhy(){

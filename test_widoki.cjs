@@ -1635,7 +1635,7 @@ test('v88.1: Meksyk (Banxico): rodzaje papierów, reszta do całości, brak = �
 });
 
 test('v89: TRENDY — trzecia zakładka, sekcja po GLOBAL, tryb w setMode/applyVis, klawiatura po indeksie, menu jak GLOBAL', () => {
-  assert.ok(html.includes('<button role="tab" id="tab-trendy" aria-selected="false" aria-controls="trendy" data-i18n="tab.trendy"></button>'));
+  assert.ok(/<button role="tab" id="tab-trendy" aria-selected="false" aria-controls="trendy"><svg [^>]*>.*?<\/svg><span data-i18n="tab.trendy"><\/span><\/button>/.test(html), 'v603: z ikoną, napis w <span>');
   assert.ok(html.indexOf('id="tab-trendy"') > html.indexOf('id="tab-crypto"'), 'TRENDY po CRYPTO');
   const s = '<section class="global" id="trendy" role="tabpanel" aria-labelledby="tab-trendy" hidden></section>';
   assert.ok(html.includes(s) && html.indexOf(s) > html.indexOf('<section class="panel pcard" id="inst" hidden></section>'), 'sekcja po GLOBAL (pierwsza .head-row .badge nadal z CRYPTO)');
@@ -7932,7 +7932,7 @@ test('v139: strach i chciwość — panele: CRYPTO w pasku (bez pliku krypto ukr
   assert.ok(elC.hidden === false && elC.innerHTML.includes('>—</text>') && elC.innerHTML.includes('fg.na') && !elC.innerHTML.includes('class="sg-d"') && !elC.innerHTML.includes('class="sg-nd"'), 'plik bez nastrojów — „brak danych”, bez wskazówki i daty');
   KR.data = {at: '2026-09-27T20:00:00+00:00', fng: fg139.F}; X.fgRenderC(); const c = elC.innerHTML;
   assert.ok(c.startsWith('<h2><span>fg.t.c</span></h2><span class="sg"><svg class="sg-svg"'), c.slice(0, 200));   /* v321: karta fgCard (półkole sgSvg) */
-  assert.ok(c.includes('>70</text></svg>') && c.includes('class="sg-nd"') && c.includes('<span class="sg-d">fg.upd{"d":"Sep 27, 2026 · age(2026-09-27)"}</span><span class="sg-hs sg-hl">') && c.includes('<i>fg.h.d1</i>'), 'liczba, wskazówka, dzień z wiekiem pod stanem jak dawniej, kółka wstecz (v321 przegląd: z nazwami jak dawniej — „Wczoraj”, „Tydzień temu”, „Miesiąc temu”)');
+  assert.ok(c.includes('>70</text></svg>') && c.includes('class="sg-nd"') && c.includes('<span class="sg-d">fg.upd{"d":"Sep 27, 2026 · age(2026-09-27)"}</span><span class="sg-hs sg-hl">') && c.includes('<i>w321.h.1d</i>') && c.includes('<b class="sg-n" aria-hidden="true">70</b>'), 'v603: jak GLOBAL — skróty 1D / 1T / 1M, liczba także tekstem; liczba, wskazówka, dzień z wiekiem pod stanem jak dawniej, kółka wstecz (v321 przegląd: z nazwami jak dawniej — „Wczoraj”, „Tydzień temu”, „Miesiąc temu”)');
   assert.ok(c.endsWith('</span></span></span><p class="fg-cap">fg.c.cap</p><p class="pnote">fg.not</p>'), 'podpis ogólny i uwaga „to nie sygnał” — bez „Jak liczymy” (v449)');
   elC.innerHTML = c;
   X.fgRenderG(); assert.ok(elG.hidden === true && elG.innerHTML === '', 'GLOBAL bez pliku — ukryta');
@@ -18871,7 +18871,7 @@ test('v321: lewa kolumna — miejsce (pod menu, nad „Ostatnią aktualizacją�
     assert.ok(off.length > 0 && off.every(x => x.startsWith('.side-fg ')), nm + ': liczba w półkolu schowana tylko w lewej kolumnie');
     assert.deepEqual(off, on, nm + ': gdzie liczba w półkolu schowana, tam widać ją tekstem');
   }
-  assert.ok(css.includes('.sg-n{display:none;font:700 30px/1 Sora') && css.includes('.sg-nl{display:contents}') && !/(#g-sg|#c-fg|#g-fg)[^{,]*\.sg-n/.test(cs0) && !/(#g-sg|#c-fg|#g-fg)[^{,]*\.sg-tx\{[^}]*display:none/.test(cs0), 'domyślnie .sg-n schowane (panele, para pod mapą — liczba w półkolu)');
+  assert.ok(css.includes('.sg-n{display:none;font:700 30px/1 Sora') && css.includes('.sg-nl{display:contents}') && !/(#g-sg|#c-fg|#g-fg)[^{,]*\.sg-n/.test(cs0.split('#g-rfg h2,#c-fg h2')[0] + (cs0.split('#c-fg .fg-cap{display:none}')[1] || '')) && !/(#g-sg|#c-fg|#g-fg)[^{,]*\.sg-tx\{[^}]*display:none/.test(cs0.split('#g-rfg h2,#c-fg h2')[0] + (cs0.split('#c-fg .fg-cap{display:none}')[1] || '')), 'domyślnie .sg-n schowane (panele, para pod mapą — liczba w półkolu)');
   assert.ok(css.includes('-webkit-line-clamp:2'), 'zdanie pod pokryciem najwyżej 2 linie (całość w podpowiedzi karty)');
   /* panele: nazwy kółek nad kółkiem, jak dawniej (.fg-hl przed v321) */
   assert.ok(css.includes('.sg-hl .sg-h i{order:-1;') && css.includes('min-height:2.4em'), 'panele: nazwa nad kółkiem (2 linie), jak dawniej');
@@ -40207,4 +40207,20 @@ test('v602: wybór paska w nagłówku — GLOBAL → świat, CRYPTO → krypto, 
   assert.equal(run('global', 'global', false, false), 'g'); assert.equal(run('crypto', 'global', false, false), 'c');
   assert.equal(run('trendy', 'global', false, false), 'g'); assert.equal(run('trendy', 'crypto', false, false), 'c');
   assert.equal(run('crypto', 'global', false, true), 'g', 'pusty pasek krypto — świat'); assert.equal(run('global', 'global', true, false), 'c', 'pusty pasek świata — krypto');
+});
+
+/* ===== v603: zakładki z ikonami jak pozostałe pozycje menu; wskaźniki prawej kolumny zwarte i identyczne ===== */
+test('v603: zakładki w lewym pasku — każda z ikoną i napisem w <span> (jak inne pozycje menu), bez osobnego stylu wcięcia; wybrana wyróżniona jak wybrana pozycja', () => {
+  for (const k of ['global', 'crypto', 'trendy']) assert.ok(new RegExp('<button role="tab" id="tab-' + k + '" aria-selected="(true|false)" aria-controls="' + k + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">.*?</svg><span data-i18n="tab.' + k + '"></span></button>').test(html), k);
+  assert.ok(!html.includes('border-left:1px solid var(--line-2);border-radius:0;overflow:visible;background:none}') && !html.includes('.nav .tabs button{display:block;'), 'bez dawnego wcięcia i własnej czcionki');
+  assert.ok(html.includes('#nav-overview[aria-current="page"]+.tabs button[aria-selected="true"] span::after{transform:scaleX(1)}'), 'wybrana zakładka z linią jak wybrana pozycja');
+});
+test('v603: „Strach i chciwość” i „Pokrycie danych” w prawej kolumnie GLOBAL i CRYPTO — ten sam zwarty układ (półkole 106 px, liczba tekstem); CRYPTO: liczba także tekstem i skróty 1D / 1T / 1M', () => {
+  const a = html.indexOf('/* v603 (polecenie właściciela 17.12): prawa kolumna'), css = html.slice(a, html.indexOf('\n/*', a + 10));
+  assert.ok(a > 0);
+  for (const s of ['#g-rfg .sg', '#c-fg .sg', '#g-rcov .sg', '#rail #gauge']) assert.ok(css.includes(s + ',') || css.includes(s + '{'), s);
+  assert.ok(css.includes('width:106px') && css.includes('grid-template-columns:106px minmax(0,1fr)'));
+  assert.ok(html.includes('${fgCard(X,title,true,true)}<p class="fg-cap">'), 'CRYPTO jak GLOBAL');
+  const g0 = html.indexOf('function renderGauge(){'), G = html.slice(g0, html.indexOf('\n}', g0));
+  assert.ok(G.includes("</text></svg><b class=\"sg-n\" aria-hidden=\"true\">${score==null?'—':score+'%'}</b>"), 'pokrycie CRYPTO: liczba tekstem obok półkola');
 });
