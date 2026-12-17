@@ -40250,3 +40250,22 @@ test('v604: zmiany sald — porównanie tylko z tą samą listą portfeli, ruchy
   const R = f.wbRows({ ruchy: [{ t: iso(30), d: 500, g: 'Bybit' }, { t: iso(2), d: -150, g: 'Bitfinex' }, { t: iso(1), d: 300, g: 'Bybit' }, { t: iso(1), d: 'x', g: 'Bybit' }] });
   assert.deepEqual(R.map(r => r.d), [300, -150]);
 });
+
+/* ===== v605: ton wiadomości (karta CRYPTO) ===== */
+test('v605: karta „Ton wiadomości” — pod wielorybami Bitcoin, plik w grupie CRYPTO, słownik PL/EN bez nazw mediów i bez porad; ocena i wykresik', () => {
+  assert.ok(html.includes('id="c-wieloryby-btc" hidden></section>   <!-- v604: wieloryby na Bitcoinie -->\n    <section class="panel pcard" id="c-wiadomosci" hidden></section>'));
+  assert.ok(html.includes("SRV_GR['wiadomosci']='c';SRV_LD.c.push(nwLoad);"));
+  const a = html.indexOf('const EXTRA360='), d = JSON.parse(html.slice(a + 15, html.indexOf(';\n', a)));
+  assert.deepEqual(Object.keys(d.pl).sort(), Object.keys(d.en).sort());
+  const all = JSON.stringify(d).toLowerCase();
+  for (const w of ['gdelt', 'reuters', 'bloomberg', 'buy now']) assert.ok(!all.includes(w), w);
+  assert.ok(!/(^|[^a-ząćęłńóśźż])(kup|kupuj|sprzedaj|sprzedawaj)([^a-ząćęłńóśźż]|$)/.test(all), 'bez poleceń kup / sprzedaj');
+  const b = html.indexOf('function nwSpark('), c = html.indexOf('function renderNw(');
+  const f = new Function('t', 'nfmt', 'whZm', html.slice(b, c) + '\nreturn {nwSpark, nwRow};')(k => k, (v, n) => v.toFixed(n), o => o.zmiana);
+  assert.equal(f.nwSpark([['2026-12-01', 1]]), '', 'jeden punkt = bez wykresu');
+  const s = f.nwSpark([['2026-12-01', -2], ['2026-12-02', 1], ['2026-12-03', 0]]);
+  assert.ok(s.includes('<polyline points="0.0,') && s.includes('class="nw-0"'));
+  const r = f.nwRow('krypto', { s: [['2026-12-01', -2], ['2026-12-02', -3]], o: { d7: -2.5, d90: -0.4, poziom: -2, ost: '2026-12-02' } });
+  assert.ok(r.includes('nw.k.krypto') && r.includes('class="nw-p neg">nw.p-2') && r.includes('nw.vals'), r);
+  assert.ok(f.nwRow('krypto', { s: [['2026-12-01', 1], ['2026-12-02', 1]], o: null }).includes('nw.short'));
+});

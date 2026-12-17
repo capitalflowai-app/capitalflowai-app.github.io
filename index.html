@@ -792,6 +792,12 @@ td .cell .logo-img{width:34px;height:34px}
 .tk-more>summary:hover{color:var(--tx)}
 .tk-more>summary:focus-visible{outline:2px solid var(--bl);outline-offset:2px}
 .tk-more[open]>summary{margin-bottom:8px}
+/* v605: ton wiadomości — dwa tematy obok siebie (telefon: jeden pod drugim), wykresik 90 dni z linią zera */
+.nw-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-top:10px}
+.nw-r{border:1px solid var(--line-2);border-radius:12px;padding:12px;background:var(--panel-2)}
+.nw-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.nw-p{font-weight:600}.nw-p.neg{color:var(--rd-tx)}.nw-p.pos{color:var(--gr-tx)}.nw-p.neu{color:var(--tx)}.nw-p.na{color:var(--mut)}
+.nw-sp{display:block;width:100%;height:44px;margin:8px 0 4px}.nw-l{fill:none;stroke:var(--bl);stroke-width:2;vector-effect:non-scaling-stroke}.nw-0{stroke:var(--line-2);stroke-dasharray:3 3;vector-effect:non-scaling-stroke}
 /* v602 (polecenie właściciela 16.12): zakładki GLOBAL / CRYPTO / TRENDY w lewym pasku pod „Przegląd” (wyróżniona tylko na Przeglądzie); w nagłówku pasek notowań na każdej zakładce;
    hasło po lewej obok paska (≥ 1180 px); telefon: zakładki na początku poziomego paska (bez „Przegląd” — zakładki nim są), pasek notowań w osobnym wierszu nagłówka */
 .tk-top{flex:1 1 0;min-width:0;display:flex}
@@ -3346,6 +3352,7 @@ window.addEventListener('load',function(){setTimeout(function(){tr(function(){S.
 <section class="panel pcard" id="eng-coinmetrics-exchange-flows" hidden></section>
     <section class="panel pcard" id="c-wieloryby" hidden></section>
     <section class="panel pcard" id="c-wieloryby-btc" hidden></section>   <!-- v604: wieloryby na Bitcoinie -->
+    <section class="panel pcard" id="c-wiadomosci" hidden></section>   <!-- v605: ton wiadomości -->
     <section class="panel pcard" id="c-gieldy" hidden></section>
     <section class="panel pcard" id="c-dex" hidden></section>
     <section class="panel pcard" id="c-kontrakty" hidden></section>
@@ -4554,6 +4561,8 @@ const EXTRA358={"pl":{"tab.aria":"Zakładki przeglądu","ci.l.zag":"Kapitał z z
 for(const l in EXTRA358)if(I18N[l])Object.assign(I18N[l],EXTRA358[l]);
 const EXTRA359={"pl":{"wb.t":"Wieloryby: portfele giełd na Bitcoinie","wb.sub":"Sami czytamy publiczny łańcuch Bitcoin. Więcej BTC na giełdzie = monety gotowe do sprzedaży albo wypłaty; mniej = monety przeniesione do prywatnego przechowania. To pomiar sald, nie kupna ani sprzedaży.","wb.h.bal":"Salda portfeli BTC, które giełdy same ogłosiły","wb.wal":"portfele: {n}","wb.d1":"od wczoraj","wb.d7":"7 dni","wb.when":"odczyt {t}","wb.part":"odczytano {k} z {n} portfeli","wb.lista":"zmiana listy portfeli","wb.sum":"Razem","wb.sum.sub":"suma portfeli powyżej","wb.h.r":"Duże ruchy (≥ {p} BTC) — ostatnie 24 godziny","wb.r.sub":"▲ wpływ = BTC przybyło na portfel giełdy, ▼ odpływ = BTC ubyło.","wb.r0":"Brak ruchów ≥ {p} BTC w ostatnich 24 godzinach.","wb.c.dir":"Kierunek · giełda","wb.c.a":"Portfel","wb.in":"▲ wpływ","wb.out":"▼ odpływ","wb.zimny":"portfel zimny","wb.goracy":"portfel gorący","wb.px":"Kwoty w USD po kursie BTC z dnia {d}: {p} USD.","wb.not1":"Liczymy tylko portfele, które giełdy same ogłosiły — to część majątku giełdy, nie całość.","wb.not2":"Wpływ na giełdę nie musi oznaczać sprzedaży, a odpływ — kupna: giełdy przenoszą też monety między własnymi portfelami.","wb.not3":"Kilka przelewów w krótkim czasie widać jako jedną kwotę (różnica salda).","wb.foot":"Odczyt własny z publicznego łańcucha Bitcoin."},"en":{"wb.t":"Whales: exchange wallets on Bitcoin","wb.sub":"We read the public Bitcoin blockchain ourselves. More BTC on an exchange = coins ready to be sold or withdrawn; less = coins moved to private storage. This measures balances, not buying or selling.","wb.h.bal":"Balances of BTC wallets the exchanges published themselves","wb.wal":"wallets: {n}","wb.d1":"since yesterday","wb.d7":"7 days","wb.when":"read {t}","wb.part":"{k} of {n} wallets read","wb.lista":"wallet list changed","wb.sum":"Total","wb.sum.sub":"sum of the wallets above","wb.h.r":"Large moves (≥ {p} BTC) — last 24 hours","wb.r.sub":"▲ inflow = BTC arrived in an exchange wallet, ▼ outflow = BTC left it.","wb.r0":"No moves of ≥ {p} BTC in the last 24 hours.","wb.c.dir":"Direction · exchange","wb.c.a":"Wallet","wb.in":"▲ inflow","wb.out":"▼ outflow","wb.zimny":"cold wallet","wb.goracy":"hot wallet","wb.px":"USD amounts at the BTC price of {d}: {p} USD.","wb.not1":"Only wallets the exchanges published themselves are counted — a part of each exchange’s holdings, not all of it.","wb.not2":"An inflow does not have to mean selling, nor an outflow buying: exchanges also move coins between their own wallets.","wb.not3":"Several transfers in a short time show up as one amount (the change in balance).","wb.foot":"Our own reading of the public Bitcoin blockchain."}};
 for(const l in EXTRA359)if(I18N[l])Object.assign(I18N[l],EXTRA359[l]);
+const EXTRA360={"pl":{"nw.t":"Ton wiadomości: krypto i gospodarka","nw.sub":"Jak media świata piszą każdego dnia o krypto i o gospodarce. Poniżej zera = więcej złych wiadomości niż dobrych. Linia: ostatnie 90 dni.","nw.k.krypto":"Krypto","nw.k.gospodarka":"Gospodarka","nw.p-2":"wyraźnie gorzej niż zwykle","nw.p-1":"gorzej niż zwykle","nw.p0":"jak zwykle","nw.p1":"lepiej niż zwykle","nw.p2":"wyraźnie lepiej niż zwykle","nw.short":"za mało dni do oceny","nw.vals":"ostatnie 7 dni: {a} · średnio w 90 dniach: {b}","nw.last":"ostatni dzień: {d}","nw.not1":"Ton mówi o nastroju mediów, nie przewiduje cen — rynek często idzie inaczej niż nagłówki.","nw.not2":"Liczymy artykuły w języku angielskim; jeden głośny temat może przez kilka dni zmienić ton.","nw.foot":"Odczyt z otwartej bazy wiadomości świata."},"en":{"nw.t":"News tone: crypto and the economy","nw.sub":"How the world’s media write about crypto and the economy each day. Below zero = more bad news than good. Line: last 90 days.","nw.k.krypto":"Crypto","nw.k.gospodarka":"Economy","nw.p-2":"much worse than usual","nw.p-1":"worse than usual","nw.p0":"as usual","nw.p1":"better than usual","nw.p2":"much better than usual","nw.short":"too few days to assess","nw.vals":"last 7 days: {a} · 90-day average: {b}","nw.last":"last day: {d}","nw.not1":"Tone describes the media mood and does not predict prices — markets often move differently from headlines.","nw.not2":"Only English-language articles are counted; one loud story can shift the tone for a few days.","nw.foot":"Read from an open database of world news."}};
+for(const l in EXTRA360)if(I18N[l])Object.assign(I18N[l],EXTRA360[l]);
 
 /* v151: ze słowników usunięto klucze, których kod strony nie czyta (150 kluczy: dawne podpisy źródeł i teksty bez użycia); lista i strażnik: testy v151 w test_widoki.cjs */
 /* v152: ze słowników usunięto wpisy zasłonięte (tekst, który później nakładany słownik zastępuje w tym samym języku — widz go nigdy nie widział); kolejność nakładania = kolejność linii for(…); strażnik: testy v152 w test_widoki.cjs */
@@ -23224,6 +23233,27 @@ function wbApply(j){const ok=wbOk(j);if(!ok&&WB.data)return;WB.data=ok?j:null;re
 function wbLoad(){srvJSON('wieloryby-btc').then(wbApply);if(!WB.timer)WB.timer=setInterval(()=>{if(!document.hidden)srvJSON('wieloryby-btc').then(wbApply);},10*60*1000);}
 SRV_GR['wieloryby-btc']='c';SRV_LD.c.push(wbLoad);if(srvJSON.g.o.c)wbLoad();
 try{new MutationObserver(()=>renderWb()).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});}catch(e){}
+/* v605 (polecenie właściciela 17.12): ton wiadomości o krypto i o gospodarce — dziennie, 90 dni (data/wiadomosci.json, grupa plików CRYPTO) */
+const NWS={data:null};
+function nwOk(j){return !!(j&&typeof j==='object'&&typeof j.at==='string'&&j.tematy&&typeof j.tematy==='object'&&Object.values(j.tematy).some(x=>x&&Array.isArray(x.s)&&x.s.length>1));}
+function nwSpark(s){const v=s.map(r=>r[1]).filter(x=>typeof x==='number'&&isFinite(x));if(v.length<2)return '';const W=240,Hh=44,lo=Math.min(0,...v),hi=Math.max(0,...v),sp=hi-lo||1,y=x=>(Hh-2-(x-lo)/sp*(Hh-4)).toFixed(1),dx=W/(v.length-1);
+  return `<svg class="nw-sp" viewBox="0 0 ${W} ${Hh}" preserveAspectRatio="none" aria-hidden="true"><line x1="0" x2="${W}" y1="${y(0)}" y2="${y(0)}" class="nw-0"/><polyline points="${v.map((x,i)=>(i*dx).toFixed(1)+','+y(x)).join(' ')}" class="nw-l"/></svg>`;}
+function nwRow(k,T){if(!T||!Array.isArray(T.s)||T.s.length<2)return '';const o=T.o&&typeof T.o==='object'?T.o:null,p=o&&[-2,-1,0,1,2].includes(o.poziom)?o.poziom:null;
+  const cls=p===null?'na':p<0?'neg':p>0?'pos':'neu',f=x=>typeof x==='number'&&isFinite(x)?(x>0?'+':x<0?'−':'')+nfmt(Math.abs(x),1):'—';
+  return `<div class="nw-r"><div class="nw-h"><b>${t('nw.k.'+k)}</b><span class="nw-p ${cls}">${p===null?t('nw.short'):t('nw.p'+p)}</span></div>${nwSpark(T.s)}
+    <p class="pnote">${o?t('nw.vals',{a:f(o.d7),b:f(o.d90)}):''} · ${t('nw.last',{d:whZm({zmiana:o?o.ost:T.s[T.s.length-1][0]})})}</p></div>`;}
+function renderNw(){const el=$('#c-wiadomosci');if(!el)return;const D=NWS.data;if(!D){el.hidden=true;el.innerHTML='';return;}
+  const body=['krypto','gospodarka'].map(k=>nwRow(k,D.tematy[k])).join('');if(!body){el.hidden=true;el.innerHTML='';return;}
+  const ms=Date.parse(D.at),live=isFinite(ms)&&Date.now()-ms<13*36e5,open=[...el.querySelectorAll('details[open]')].map(d=>d.id).filter(Boolean);
+  el.innerHTML=`<div class="etfh"><div><h2>${t('nw.t')}</h2><p class="pnote">${t('nw.sub')}</p></div><div class="etfb"><span class="live ${live?'on':'off'}"><i></i>${t('inst.file',{t:engDate(D.at)})}</span></div></div>
+    <div class="nw-g">${body}</div>
+    <details class="etfd" id="nw-not"><summary>${t('eng.notsays')}</summary>${['nw.not1','nw.not2'].map(k=>`<p class="pnote">${t(k)}</p>`).join('')}</details>
+    <p class="pfoot">${t('inst.file',{t:engDate(D.at)})} · ${t('nw.foot')} ${t('eng.disclaimer')}</p>`;
+  open.forEach(id=>{const d=el.querySelector('#'+id);if(d)d.open=true;});el.hidden=false;}
+function nwApply(j){const ok=nwOk(j);if(!ok&&NWS.data)return;NWS.data=ok?j:null;renderNw();}
+function nwLoad(){srvJSON('wiadomosci').then(nwApply);}
+SRV_GR['wiadomosci']='c';SRV_LD.c.push(nwLoad);if(srvJSON.g.o.c)nwLoad();
+try{new MutationObserver(()=>renderNw()).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});}catch(e){}
 /* ===================== v426 (W4C_SUMY): PRZEŁĄCZNIK „SZCZEGÓŁY / SUMA” — otwarte pozycje na giełdach (#c-dzwignia), salda ogłoszonych portfeli i przelewy dużych graczy (#c-wieloryby) =====================
    Bez nowych plików i bez nowych pobrań: sumy liczy strona z tych samych plików (dzwignia.json, wieloryby.json), tylko z liczb, które da się dodać — ta sama jednostka, ta sama chwila, ta sama definicja.
    Dźwignia (przełącznik pod nagłówkiem panelu): suma = otwarte pozycje w USD na kontraktach wieczystych z giełd mających stan nie starszy niż 6 godzin (levLive — dokładnie ta sama lista co rząd „Wszystkie giełdy razem”),

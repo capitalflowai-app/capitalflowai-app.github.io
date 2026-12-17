@@ -177,6 +177,7 @@ ZRODLA_META = {
     'krypto.mk': 'coingecko', 'krypto.stabh': 'defillama', 'krypto.stabc': 'defillama', 'krypto-top10': 'coingecko',
     'ceny-krypto': 'binance', 'krypto-dzien': 'binance', 'cm': 'coinmetrics', 'wycena': 'coinmetrics', 'wycena_bg': 'bitcoin-data',
     'lancuch': 'mempool-space', 'lancuch_2': 'blockstream', 'wieloryby_btc': 'mempool-space',   # v604: ten sam eksplorator (liczba źródeł bez zmian)
+    'wiadomosci': 'gdelt',   # v605: otwarta baza wiadomości świata (+1 źródło)
     'wieloryby': _Z_WEZLY, 'wieloryby_eth': 'etherscan',   # giełdy to tu PRZEDMIOT danych (czyje portfele), nie źródło: salda i zdarzenia czyta węzeł łańcucha, kurs ETH — wyrocznia w łańcuchu
     'dzwignia': ('hyperliquid', 'binance', 'deribit', 'okx', 'kraken', 'coinbase', 'dydx'),
     'dzwignia_hl': 'hyperliquid', 'dzwignia_bn': 'binance', 'dzwignia_dr': 'deribit', 'dzwignia_okx': 'okx', 'dzwignia_kr': 'kraken',
@@ -22080,6 +22081,71 @@ def build_wieloryby_btc(prev=None, ceny=None, now=None, pobierz=None, spij=None,
     return out
 
 
+# ---------- v605 (17.12.2026): ton wiadomości — jak piszą media świata o krypto i o gospodarce (dziennie, 90 dni) ----------
+# Polecenie właściciela 17.12: „szukaj wiadomości, które pomogą pokazywać kierunek rynku”. Otwarta baza wiadomości (bez klucza, dane do dowolnego użytku)
+# podaje średni „ton” artykułów dnia (ujemny = przeważają słowa negatywne). Pokazujemy tylko liczby — bez tytułów, bez nazw mediów.
+# Limit źródła: jedno zapytanie na przebieg (najstarszy temat), przebieg co NW_EVERY minut; błąd tematu = poprzednia seria z jej czasem.
+NW_URL = 'https://api.gdeltproject.org/api/v2/doc/doc?query={q}&mode=timelinetone&timespan=90d&format=json'
+NW_TEMATY = (('krypto', '(bitcoin OR cryptocurrency OR crypto) sourcelang:english'),
+             ('gospodarka', '(economy OR inflation OR recession OR "interest rates") sourcelang:english'))
+NW_EVERY = 3 * 60          # min między przebiegami części; jeden temat na przebieg = każdy temat co ok. 6 h (dane dzienne)
+NW_MIN_DNI = 30            # mniej dni w serii = seria niepełna (bez oceny)
+NW_SRC = 'Otwarta baza wiadomości świata (artykuły w języku angielskim) — średni ton artykułów dnia; liczone przez bazę, bez klucza'
+
+
+def nw_seria(j):
+    """Odpowiedź timelinetone → [[RRRR-MM-DD, ton]] od najstarszego; ton w przedziale −30…30; zła odpowiedź = wyjątek."""
+    tl = j.get('timeline') if isinstance(j, dict) else None
+    d = tl[0].get('data') if isinstance(tl, list) and tl and isinstance(tl[0], dict) else None
+    if not isinstance(d, list):
+        raise ValueError('ton: brak serii w odpowiedzi')
+    out = {}
+    for r in d:
+        dt_, v = (r.get('date'), r.get('value')) if isinstance(r, dict) else (None, None)
+        if isinstance(dt_, str) and re.fullmatch(r'\d{8}T\d{6}Z', dt_) and isinstance(v, (int, float)) and not isinstance(v, bool) and -30 <= v <= 30:
+            out[f'{dt_[:4]}-{dt_[4:6]}-{dt_[6:8]}'] = round(float(v), 3)
+    if not out:
+        raise ValueError('ton: seria pusta')
+    return sorted([k, v] for k, v in out.items())
+
+
+def nw_ocena(s):
+    """Seria → {'d7': średnia 7 ostatnich dni, 'd90': średnia całej serii, 'sd': odchylenie, 'z', 'poziom'} albo None (za krótka).
+    poziom: -2 wyraźnie gorszy niż zwykle (z ≤ −1), -1 gorszy (≤ −0,5), 0 zwykły, 1 lepszy (≥ 0,5), 2 wyraźnie lepszy (≥ 1)."""
+    v = [x[1] for x in s]
+    if len(v) < NW_MIN_DNI:
+        return None
+    m, d7 = sum(v) / len(v), sum(v[-7:]) / len(v[-7:])
+    sd = (sum((x - m) ** 2 for x in v) / (len(v) - 1)) ** 0.5
+    z = (d7 - m) / sd if sd > 0 else 0.0
+    p = -2 if z <= -1 else -1 if z <= -0.5 else 2 if z >= 1 else 1 if z >= 0.5 else 0
+    return {'d7': round(d7, 3), 'd90': round(m, 3), 'sd': round(sd, 3), 'z': round(z, 2), 'poziom': p, 'dni': len(v), 'ost': s[-1][0]}
+
+
+def build_wiadomosci(prev=None, pobierz=None, now=None):
+    """data/wiadomosci.json: {'tematy': {'krypto': {'s': [[dzień, ton]], 'o': ocena, 't': czas odczytu}, 'gospodarka': …}}.
+    Jedno zapytanie na przebieg (limit źródła): odczytywany jest tylko temat najdawniej odczytany (brak = najpierw); pozostałe zostają z własnym
+    czasem `t`. Temat z błędem = poprzednia seria z jej czasem; brak jakiegokolwiek tematu (także poprzedniego) — wyjątek."""
+    now = now or NOW
+    pobierz = pobierz or (lambda u: get_json(u, headers={'User-Agent': 'CapitalFlowAI-collector/1.0 (public data, non-profit project)'}, timeout=40))
+    prev = prev if isinstance(prev, dict) else {}
+    pt = prev.get('tematy') if isinstance(prev.get('tematy'), dict) else {}
+    po = prev.get('ok') if isinstance(prev.get('ok'), dict) else {}
+    out = {'at': now, 'src': NW_SRC, 'ok': {}, 'tematy': {}, 'bledy': []}
+    for k, _ in NW_TEMATY:
+        if isinstance(pt.get(k), dict) and pt[k].get('s'):
+            out['tematy'][k] = pt[k]; out['ok'][k] = po.get(k) is True
+    k, q = min(NW_TEMATY, key=lambda x: ((out['tematy'].get(x[0]) or {}).get('t') or ''))
+    try:
+        s = nw_seria(pobierz(NW_URL.format(q=urllib.parse.quote(q))))
+        out['tematy'][k] = {'s': s, 'o': nw_ocena(s), 't': now}; out['ok'][k] = True
+    except Exception as e:  # noqa — poprzednia seria tematu zostaje
+        out['ok'][k] = False; out['bledy'].append(mask(f'{k}: {e}')[:160])
+    if not out['tematy']:
+        raise RuntimeError('ton wiadomości: brak danych — ' + '; '.join(out['bledy']))
+    return out
+
+
 def build_lancuch(prev=None):
     """data/lancuch.json — stan sieci Bitcoin z publicznych eksploratorów łańcucha (bez klucza), części: fees, mempool, difficulty, tip, hashrate
     (+ hist: historia dobowa mocy, raz na dobę) i check (drugi eksplorator). Każda część osobno; część z błędem = poprzednie dane z własnym czasem.
@@ -35557,6 +35623,16 @@ def main():
     except Exception as e:
         META['errors'].append(mask(f'Wieloryby BTC: {e}')); META['ok']['wieloryby_btc'] = False
         if prev_wb: save('wieloryby-btc', prev_wb)
+    # v605: ton wiadomości (dane dzienne) — co NW_EVERY minut; błąd = poprzedni plik
+    prev_nw = previous('wiadomosci')
+    if isinstance(prev_nw, dict) and fresh(prev_nw, NW_EVERY):
+        save('wiadomosci', prev_nw); META['ok']['wiadomosci'] = 'cached'
+    else:
+        try:
+            nw_ = build_wiadomosci(prev_nw); save('wiadomosci', nw_); META['ok']['wiadomosci'] = all(nw_['ok'].get(k_) is True for k_, _ in NW_TEMATY)
+        except Exception as e:
+            META['errors'].append(mask(f'Ton wiadomości: {e}')); META['ok']['wiadomosci'] = False
+            if prev_nw: save('wiadomosci', prev_nw)
     # v132: wycena BTC z łańcucha bloków — MVRV, NUPL i średnia cena zakupu (Community API jak build_cm: wczorajszy dzień od ok. 02–04 UTC,
     # ponowienie co godzinę, całe okno co 6 h) oraz SOPR (darmowy plan źródła: 7 dni opóźnienia, limit 15 zapytań na dobę na IP — najwyżej
     # 2 zapytania na próbę, 3 próby na dobę UTC od 03:00 co ≥ 2 h); każda część osobno, nic należnego = poprzedni plik bez zapytań; wyłącznik
