@@ -89631,3 +89631,59 @@ class TestV608Wiadomosci429(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             zd.build_wiadomosci(None, pobierz=pobierz, spij=lambda s: None)
         self.assertEqual(len(n), 1, 'inny błąd bez ponawiania')
+
+
+class TestV609OkxAuto(unittest.TestCase):
+    """v609: lista OKX sama — linki ze strony, wersje pliku przy 404, 40 największych bez stakingu, błąd nie kasuje listy, raz na dobę."""
+    STRONA = ('{\\"auditId\\":\\"1\\",\\"createTime\\":1796227200000,\\"typeNum\\":4,\\"download\\":\\"https://static.okx.com/cdn/okx/por/chain/por_csv_2026120300_V2.zip\\"}'
+              '{\\"auditId\\":\\"2\\",\\"createTime\\":1793462400000,\\"typeNum\\":4,\\"download\\":\\"https://static.okx.com/cdn/okx/por/chain/por_csv_2026110100_V1.zip\\"}')
+
+    @staticmethod
+    def _zip(n=150, staking_top=False):
+        A = list(zd.WB_OKX['addr']) + list(zd.WB_BYBIT['addr'])
+        w = ['coin,amount', 'BTC,999', 'ETH,5']
+        for i in range(n):
+            a = A[i] if i < len(A) else 'x%d' % i
+            rodz = 'Native Staking' if staking_top and i == 0 else 'Non Staking'
+            w.append('BTC,%s,BTC,978490,%s,%s,I am an OKX address' % (rodz, a, 1000.0 - i if i < 40 else 0.5))
+        w.append('ETH,Non Staking,ETH,1,0xabc,9,x')
+        b = zd.io.BytesIO()
+        with zd.zipfile.ZipFile(b, 'w') as z:
+            z.writestr('okx_por.csv', '\n'.join(w))
+        return b.getvalue()
+
+    def test_linki_wersje_top(self):
+        L = zd.wb_okx_linki(self.STRONA)
+        self.assertEqual([d for d, _ in L], ['2026-12-03', '2026-11-01'])
+        self.assertEqual(zd.wb_okx_wersje(L[0][1])[:2], [L[0][1], L[0][1].replace('_V2', '_V1')])
+        t = zd.wb_okx_top(self._zip())
+        self.assertEqual(len(t['addr']), 40); self.assertEqual(t['addr'][0], zd.WB_OKX['addr'][0]); self.assertEqual(t['n_raport'], 150)
+        self.assertTrue(0.5 <= t['udzial'] <= 1)
+        t2 = zd.wb_okx_top(self._zip(staking_top=True))
+        self.assertNotIn(zd.WB_OKX['addr'][0], t2['addr'], 'portfel ze stakingiem pominięty')
+        with self.assertRaises(ValueError):
+            zd.wb_okx_top(self._zip(n=50))
+
+    def test_lista(self):
+        dane, zap = self._zip(), []
+        def bajty(u):
+            zap.append(u)
+            if '_V2' in u:
+                raise zd.urllib.error.HTTPError(u, 404, 'Not Found', {}, None)
+            return dane
+        L, e = zd.wb_okx_lista(None, zd.NOW)
+        self.assertIsNone(e); self.assertEqual(L['since'], zd.WB_OKX['since']); self.assertIsNone(L['spr'], 'bez funkcji pobierania — bez sprawdzania')
+        L, e = zd.wb_okx_lista(None, zd.NOW, lambda u: self.STRONA, bajty)
+        self.assertIsNone(e); self.assertEqual(L['since'], '2026-12-03'); self.assertTrue(L['url'].endswith('_V1.zip')); self.assertEqual(L['spr'], zd.NOW)
+        n = len(zap)
+        L2, e = zd.wb_okx_lista(L, zd.NOW, lambda u: self.STRONA, bajty)
+        self.assertEqual(len(zap), n, 'raz na dobę'); self.assertEqual(L2, L)
+        st = dict(L, spr='2020-01-01T00:00:00+00:00')
+        L3, e = zd.wb_okx_lista(st, zd.NOW, lambda u: (_ for _ in ()).throw(zd.urllib.error.URLError('nie')), bajty)
+        self.assertTrue(e); self.assertEqual(L3['addr'], L['addr'], 'błąd nie kasuje listy')
+
+    def test_przebieg_bez_sieci(self):
+        prev = {'listy': {'Bitfinex': {'addr': [['3JZq4atUahhuA9rLhXLMhhTo133J9rF97j', 'zimny']], 'at': zd.NOW}}}
+        o = zd.build_wieloryby_btc(prev, None, pobierz=lambda u, d: {'chain_stats': {'funded_txo_sum': 1, 'spent_txo_sum': 0, 'tx_count': 1}}, spij=lambda s: None)
+        self.assertEqual(o['listy']['OKX']['since'], zd.WB_OKX['since']); self.assertEqual(o['gieldy']['OKX']['top']['n_raport'], zd.WB_OKX['n_raport'])
+        self.assertIn("okx_bajty=lambda u: get_bytes_maks(u, timeout=240, maks=WB_OKX_MAKS)", open(zd.__file__, encoding='utf-8').read())

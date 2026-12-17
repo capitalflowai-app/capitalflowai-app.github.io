@@ -22028,7 +22028,102 @@ def wb_saldo(j):
     return round((f - s) / 1e8, 8), n
 
 
-def build_wieloryby_btc(prev=None, ceny=None, now=None, pobierz=None, spij=None, zegar=None):
+# ---------- v609 (17.12.2026): lista portfeli OKX odświeżana sama ----------
+# Raz na dobę czytamy stronę plików raportu dowodu rezerw OKX (bez klucza). Raport nowszy niż obecna lista → pobieramy plik adresów (zip z CSV,
+# 20–110 MB, raz w miesiącu) i bierzemy WB_OKX_TOP największych portfeli BTC bez stakingu. Strona bywa nieaktualna (17.12: link „V2” = 404,
+# plik leży jako „V1”) — przy 404 próbujemy innych numerów wersji z tego samego dnia. Błąd nigdy nie kasuje listy: zostaje poprzednia.
+WB_OKX_STRONA = 'https://www.okx.com/en-us/proof-of-reserves/download'
+WB_OKX_EVERY = 24 * 60     # min między sprawdzeniami strony plików
+WB_OKX_TOP = 40
+WB_OKX_MAKS = 300_000_000  # bajtów archiwum (grudzień 2026: 110 MB, CSV 219 MB)
+WB_OKX_WERSJE = 9
+_WB_OKX_RE = re.compile(r'createTime\\*"\s*:\s*(\d{12,14})[^{}]{0,120}?download\\*"\s*:\s*\\*"'
+                        r'(https://static\.okx\.com/cdn/okx/por/chain/por_csv_(\d{8})\d{2}_V\d+\.zip)')
+
+
+def wb_okx_linki(html):
+    """Strona plików raportu → [(RRRR-MM-DD, adres pliku)] od najnowszego dnia; jeden plik na dzień (pierwszy podany)."""
+    out = {}
+    for m in _WB_OKX_RE.finditer(str(html or '')):
+        d = f'{m.group(3)[:4]}-{m.group(3)[4:6]}-{m.group(3)[6:]}'
+        try:
+            datetime.date.fromisoformat(d)
+        except ValueError:
+            continue
+        out.setdefault(d, m.group(2))
+    return sorted(out.items(), reverse=True)
+
+
+def wb_okx_wersje(url):
+    """Adres podany najpierw, potem ten sam dzień z innymi numerami wersji 1…WB_OKX_WERSJE."""
+    m = re.fullmatch(r'(.*_V)(\d+)(\.zip)', str(url))
+    if not m:
+        return [url]
+    return [url] + [f'{m.group(1)}{v}{m.group(3)}' for v in range(1, WB_OKX_WERSJE + 1) if str(v) != m.group(2)]
+
+
+def wb_okx_top(dane, n=WB_OKX_TOP):
+    """Archiwum raportu (CSV: waluta, rodzaj, waluta, blok, adres, saldo, …) → {'addr', 'n_raport', 'udzial', 'btc'}: n największych portfeli BTC
+    bez stakingu z poprawną sumą kontrolną; udział = ich część BTC giełdy w raporcie. Zła treść = wyjątek."""
+    rows, seen = [], set()
+    with zipfile.ZipFile(io.BytesIO(dane)) as z:
+        pliki = [i for i in z.infolist() if i.filename.lower().endswith('.csv')]
+        if len(pliki) != 1:
+            raise ValueError(f'raport OKX: {len(pliki)} plików CSV w archiwum')
+        with z.open(pliki[0]) as f:
+            for l in io.TextIOWrapper(f, encoding='utf-8', errors='replace'):
+                if not l.startswith('BTC,'):   # szybko: CSV ma setki tysięcy wierszy innych walut
+                    continue
+                r = next(csv.reader([l]), [])
+                if len(r) < 6 or r[0] != 'BTC' or r[4] in seen:
+                    continue
+                try:
+                    b = float(r[5])
+                except ValueError:
+                    continue
+                if b == b and 0 <= b < 21e6:
+                    seen.add(r[4]); rows.append((b, r[4], r[1]))
+    tot = sum(x[0] for x in rows)
+    top = sorted((x for x in rows if x[2] == 'Non Staking' and wb_adres_ok(x[1])), reverse=True)[:n]
+    if len(rows) < 100 or len(top) < n or tot <= 0:
+        raise ValueError(f'raport OKX: {len(rows)} portfeli BTC, {len(top)} dobrych największych')
+    u = sum(x[0] for x in top) / tot
+    if not 0.5 <= u <= 1:
+        raise ValueError(f'raport OKX: największe portfele to {u:.0%} BTC (oczekiwane 50–100%)')
+    return {'addr': [x[1] for x in top], 'n_raport': len(rows), 'udzial': round(u, 4), 'btc': round(tot, 2)}
+
+
+def wb_okx_lista(prev_l, now, tekst=None, bajty=None):
+    """Lista OKX → (lista, błąd | None). Poprzednia lista z pliku albo stała WB_OKX (gdy stała jest nowsza); bez funkcji pobierania (testy) —
+    bez sprawdzania strony. Strona sprawdzana raz na WB_OKX_EVERY min (czas w 'spr'); raport z dnia późniejszego niż 'since' → nowa lista."""
+    L = prev_l if isinstance(prev_l, dict) and isinstance(prev_l.get('addr'), list) and prev_l['addr'] and isinstance(prev_l.get('since'), str) else None
+    if L is None or L['since'] < WB_OKX['since']:
+        L = {'addr': [[a, ''] for a in WB_OKX['addr'] if wb_adres_ok(a)], 'since': WB_OKX['since'], 'url': WB_OKX['url'],
+             'top': {'n_raport': WB_OKX['n_raport'], 'udzial': WB_OKX['udzial']}, 'spr': None}
+    L = {k: L.get(k) for k in ('addr', 'since', 'url', 'top', 'spr')}
+    if tekst is None or bajty is None or (isinstance(L['spr'], str) and fresh({'at': L['spr']}, WB_OKX_EVERY)):
+        return L, None
+    L['spr'] = now
+    try:
+        nowe = [(d, u) for d, u in wb_okx_linki(tekst(WB_OKX_STRONA)) if d > L['since']]
+        if not nowe:
+            return L, None
+        d, u = nowe[0]
+        for uu in wb_okx_wersje(u):
+            try:
+                t = wb_okx_top(bajty(uu))
+            except urllib.error.HTTPError as e:
+                if e.code == 404:
+                    continue
+                raise
+            L.update(addr=[[a, ''] for a in t['addr']], since=d, url=uu, top={'n_raport': t['n_raport'], 'udzial': t['udzial']})
+            return L, None
+        raise ValueError(f'raport z {d}: brak pliku pod żadnym numerem wersji')
+    except Exception as e:  # noqa — lista zostaje; następna próba za WB_OKX_EVERY min
+        return L, mask(f'lista OKX: {e}')[:160]
+
+
+def build_wieloryby_btc(prev=None, ceny=None, now=None, pobierz=None, spij=None, zegar=None, okx_tekst=None, okx_bajty=None):
     """data/wieloryby-btc.json. `prev` = poprzedni plik (salda adresów, historia, ruchy); `ceny` = data/ceny-krypto.json (kurs BTC z ostatniego dnia,
     tylko do przeliczenia na USD). Adres bez nowego odczytu zostaje z własnym czasem `t`; brak odczytu nigdy nie jest zerem. Żaden adres nie
     odpowiedział i nie ma poprzednich sald — wyjątek."""
@@ -22055,8 +22150,11 @@ def build_wieloryby_btc(prev=None, ceny=None, now=None, pobierz=None, spij=None,
     if bfx:
         listy['Bitfinex'] = {'addr': bfx, 'at': bfx_at, 'src': 'publiczna lista portfeli giełdy (wallets.txt)', 'url': WB_BFX_ZRODLO, 'since': '2022-11'}
     listy['Bybit'] = {'addr': by, 'at': None, 'src': 'miesięczny raport dowodu rezerw giełdy (PDF)', 'url': WB_BYBIT['url'], 'since': WB_BYBIT['since']}
-    listy['OKX'] = {'addr': [[a, ''] for a in WB_OKX['addr'] if wb_adres_ok(a)], 'at': None, 'src': 'miesięczny raport dowodu rezerw giełdy (plik adresów) — największe portfele',
-                    'url': WB_OKX['url'], 'since': WB_OKX['since'], 'top': {'n_raport': WB_OKX['n_raport'], 'udzial': WB_OKX['udzial']}}
+    lo, e_ = wb_okx_lista(pl.get('OKX'), now, okx_tekst, okx_bajty)   # v609: lista odświeżana sama (raz na dobę strona plików raportu)
+    if e_:
+        errs.append(e_)
+    listy['OKX'] = {'addr': lo['addr'], 'at': None, 'src': 'miesięczny raport dowodu rezerw giełdy (plik adresów) — największe portfele',
+                    'url': lo['url'], 'since': lo['since'], 'top': lo['top'], 'spr': lo['spr']}
     out['listy'] = listy
     out['ok']['lista'] = bool(bfx) and bfx_at == now or bool(bfx and fresh({'at': bfx_at}, WB_BFX_EVERY + 60))
     # salda adresów: najdawniej sprawdzone najpierw
@@ -35683,7 +35781,8 @@ def main():
     # v604: wieloryby na Bitcoinie (portfele BTC ogłoszone przez giełdy) — co przebieg część adresów; błąd = poprzedni plik
     prev_wb = previous('wieloryby-btc')
     try:
-        wb_ = build_wieloryby_btc(prev_wb, previous('ceny-krypto')); save('wieloryby-btc', wb_)
+        wb_ = build_wieloryby_btc(prev_wb, previous('ceny-krypto'), okx_tekst=lambda u: get(u, timeout=30)[1],
+                                  okx_bajty=lambda u: get_bytes_maks(u, timeout=240, maks=WB_OKX_MAKS)); save('wieloryby-btc', wb_)   # v609
         META['ok']['wieloryby_btc'] = wb_['ok'].get('salda') is True
     except Exception as e:
         META['errors'].append(mask(f'Wieloryby BTC: {e}')); META['ok']['wieloryby_btc'] = False
