@@ -41539,7 +41539,7 @@ def kal2_czysty_tekst(tekst):
     return re.sub(r'\s+', ' ', t).strip()
 
 
-_KAL2_BOE_ROK = re.compile(r'(20\d{2}) confirmed dates', re.I)
+_KAL2_BOE_ROK = re.compile(r'(20\d{2}) (confirmed|provisional|indicative|proposed) dates', re.I)   # v618: od 17.12.2026 obok potwierdzonych są terminy wstępne następnego roku
 _KAL2_BOE_DZIEN = re.compile(r'(Monday|Tuesday|Wednesday|Thursday|Friday) (\d{1,2}) (January|February|March|April|May|June|July|August|September|October|November|December)\b')
 _KAL2_MIES_PELNE = {m: i for i, m in enumerate(('January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'), 1)}
 
@@ -41549,11 +41549,13 @@ def kal2_boe(tekst, od, do):
     musi zgadzać się z datą (inaczej wpis odrzucony; ponad 10% odrzuconych = zmieniony układ). Decyzja o 12:00 czasu londyńskiego (z reguły)."""
     t = kal2_czysty_tekst(tekst)
     sek = list(_KAL2_BOE_ROK.finditer(t))
-    if not sek:
+    if not any(s.group(2).lower() == 'confirmed' for s in sek):
         raise ValueError('strona bez sekcji „confirmed dates” — zmieniony układ')
     out, rozp, zle = [], 0, 0
     strefa, gg, mm = KAL2_GODZ['uk']
     for i, s in enumerate(sek):
+        if s.group(2).lower() != 'confirmed':   # v618: terminy wstępne tylko kończą poprzednią sekcję
+            continue
         koniec = sek[i + 1].start() if i + 1 < len(sek) else s.end() + 2500
         for dz, dd, mn in _KAL2_BOE_DZIEN.findall(t[s.end():koniec]):
             try:
@@ -55769,6 +55771,9 @@ PN_GB_MIES = {'Jan': 1, 'Feb': 2, 'Mar': 3, 'Apr': 4, 'May': 5, 'Jun': 6, 'Jul':
 # Rozsądne widełki (mld waluty kraju) — liczba spoza nich = błąd odczytu, nie dane (12.2026: USA ~22,5 tys., euro ~16,5 tys., Japonia ~1,26 mln, W. Brytania ~3,3 tys.)
 PN_ZAKRES = {'us': (10_000, 60_000), 'ez': (8_000, 40_000), 'jp': (600_000, 3_000_000), 'gb': (1_500, 8_000)}
 PN_FX_ZAKRES = {'EUR': (0.6, 2.0), 'JPY': (0.002, 0.03), 'GBP': (0.8, 2.5)}   # USD za 1 jednostkę waluty
+# v618: największa zmiana między kolejnymi miesiącami, jaką uznajemy za dane (rekord od 1980 r.: USA +6,4% w 04.2020; średnie miesięczne kursy: GBP ok. −10% w 2008 r.)
+PN_SKOK = 9.0
+PN_FX_SKOK = 14.0
 
 
 def pn_od(now=None, mies=PN_MIES):
@@ -55792,7 +55797,15 @@ def pn_szereg(pary, kraj):
         out[m] = round(float(v), 1)
     if len(out) < 13:
         raise ValueError(f'{kraj}: za mało miesięcy ({len(out)})')
-    return [[m, out[m]] for m in sorted(out)][-PN_MIES:]
+    return pn_bez_skoku([[m, out[m]] for m in sorted(out)][-PN_MIES:], kraj, PN_SKOK)
+
+
+def pn_bez_skoku(s, nazwa, prog):
+    """v618: szereg miesięczny bez nienaturalnych skoków — zmiana między kolejnymi miesiącami ponad prog % = wyjątek (część zostaje z poprzednią datą)."""
+    for (m0, a), (m1, b) in zip(s, s[1:]):
+        if a and abs(b / a - 1) * 100 > prog:
+            raise ValueError(f'{nazwa}: skok {m0} → {m1} o {(b / a - 1) * 100:+.1f}% — zła jednostka albo kolumna')
+    return s
 
 
 def pn_us(key, od):
@@ -55852,7 +55865,7 @@ def pn_fx(key, od):
                 s[str(o.get('date', ''))[:7]] = round(x, 6)
         if len(s) < 13:
             raise ValueError(f'kurs {w}: za mało miesięcy ({len(s)})')
-        out[w] = [[m, s[m]] for m in sorted(s)][-PN_MIES:]
+        out[w] = pn_bez_skoku([[m, s[m]] for m in sorted(s)][-PN_MIES:], 'kurs ' + w, PN_FX_SKOK)
         time.sleep(PN_SLEEP)
     return out
 

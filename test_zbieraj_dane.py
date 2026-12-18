@@ -89845,7 +89845,7 @@ class TestV612StronySeo(unittest.TestCase):
         ns = {'s': 'http://www.sitemaps.org/schemas/sitemap/0.9', 'x': 'http://www.w3.org/1999/xhtml'}
         locs = [u.find('s:loc', ns).text for u in root.findall('s:url', ns)]
         B = 'https://capitalflowai-app.github.io'
-        self.assertEqual(locs[:2], [B + '/', B + '/?lang=en']); self.assertEqual(len(locs), 16); self.assertEqual(len(set(locs)), 16)   # v616: +2 tematy × 2 języki
+        self.assertEqual(locs[:2], [B + '/', B + '/?lang=en']); self.assertEqual(len(locs), 22); self.assertEqual(len(set(locs)), 22)   # v616: +2 tematy, v618: +3 tematy (× 2 języki)
         for p in ('/pl/', '/en/', '/pl/wieloryby-bitcoin/', '/en/crypto-fear-and-greed/'):
             self.assertIn(B + p, locs)
         for u in root.findall('s:url', ns):
@@ -90016,3 +90016,77 @@ class TestV617BeaOdstep(unittest.TestCase):
             zd.bea_get('K', method='X'); sl.assert_not_called()
             t[0] = 100.5; zd.bea_get('K', method='X'); sl.assert_called_once(); self.assertAlmostEqual(sl.call_args[0][0], 1.0)
             sl.reset_mock(); t[0] = 110.0; zd.bea_get('K', method='X'); sl.assert_not_called()
+
+
+class TestV618KalendarzM2Strony(unittest.TestCase):
+    """v618: terminy wstępne Banku Anglii nie są doliczane do roku potwierdzonego; skok M2 i kursu = błąd odczytu; strony: kapitał do Polski, złoto, zagranica na rynkach wschodzących."""
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    P27 = ('Thursday 4 February', 'Thursday 18 March', 'Thursday 29 April', 'Thursday 17 June', 'Thursday 29 July', 'Thursday 16 September', 'Thursday 4 November', 'Thursday 16 December')
+    P28 = ('Thursday 3 February', 'Thursday 9 March', 'Thursday 27 April', 'Thursday 15 June', 'Thursday 3 August', 'Thursday 21 September', 'Thursday 2 November', 'Thursday 14 December')
+
+    def test_boe_potwierdzone_i_wstepne(self):
+        li = lambda x: ''.join(f'<tr><td>{d}</td><td>MPC Summary and minutes</td></tr>' for d in x)
+        h = '<h2>2027 confirmed dates</h2><table>' + li(self.P27) + '</table><h2>2028 provisional dates</h2><table>' + li(self.P28) + '</table>'
+        ev, rozp = zd.kal2_boe(h, datetime.date(2026, 12, 18), datetime.date(2027, 3, 31))
+        self.assertEqual((rozp, [e['t'] for e in ev]), (8, ['2027-02-04T12:00Z', '2027-03-18T12:00Z']))
+        ev2, _ = zd.kal2_boe(h, datetime.date(2028, 1, 1), datetime.date(2028, 12, 31))
+        self.assertEqual(ev2, [], 'terminów wstępnych nie pokazujemy')
+        with self.assertRaisesRegex(ValueError, 'confirmed dates'):
+            zd.kal2_boe('<h2>2028 provisional dates</h2>' + li(self.P28), datetime.date(2026, 12, 18), datetime.date(2027, 3, 31))
+
+    def test_m2_skok_to_blad_odczytu(self):
+        mies = [f'{2025 + (i // 12)}-{i % 12 + 1:02d}' for i in range(20)]
+        dobre = [(m, 20000.0 * 1.005 ** i) for i, m in enumerate(mies)]
+        self.assertEqual(len(zd.pn_szereg(dobre, 'us')), 20)
+        rekord = [(m, v * (1.064 if i >= 10 else 1)) for i, (m, v) in enumerate(dobre)]   # jak 04.2020: +6,4% w miesiącu — to dane, nie błąd
+        self.assertEqual(len(zd.pn_szereg(rekord, 'us')), 20)
+        with self.assertRaisesRegex(ValueError, 'us: skok 2026-07 → 2026-08'):
+            zd.pn_szereg([(m, v * (1.3 if i == 19 else 1)) for i, (m, v) in enumerate(dobre)], 'us')
+        self.assertEqual(zd.pn_bez_skoku([['2026-01', 1.1], ['2026-02', 1.0]], 'kurs EUR', zd.PN_FX_SKOK)[-1], ['2026-02', 1.0])
+        with self.assertRaisesRegex(ValueError, 'kurs EUR: skok'):
+            zd.pn_bez_skoku([['2026-01', 1.1], ['2026-02', 0.9]], 'kurs EUR', zd.PN_FX_SKOK)
+
+    def _strony(self, dane):
+        import importlib.util, tempfile
+        sp = importlib.util.spec_from_file_location('strony_seo', os.path.join(self.ROOT, 'narzedzia', 'strony_seo.py'))
+        m = importlib.util.module_from_spec(sp); sp.loader.exec_module(m)
+        d = tempfile.mkdtemp(); os.makedirs(os.path.join(d, 'data'))
+        for n, v in dane.items():
+            with open(os.path.join(d, 'data', n + '.json'), 'w', encoding='utf-8') as f:
+                json.dump(v, f)
+        m.zbuduj(d, '2026-12-18')
+        def rd(*p):   # liczby mają twardą spację — w teście zwykła
+            with open(os.path.join(d, *p, 'index.html'), encoding='utf-8') as f:
+                return f.read().replace('\xa0', ' ')
+        return rd
+
+    def test_trzy_nowe_strony(self):
+        dni = [(datetime.date(2025, 11, 1) + datetime.timedelta(days=i)).isoformat() for i in range(410)]   # do 2026-12-15
+        mies = [f'{2025 + (i // 12)}-{i % 12 + 1:02d}' for i in range(22)]
+        fl = lambda x: [[q, x] for q in dni[-30:]]
+        rd = self._strony({
+            'polska-dlug': {'pos': {'m': mies, 'dzien': '2026-10-31', 's': {'zagr': [200000.0] * 20 + [211330.2, 221602.3], 'razem': [1712517.3] * 22}}},
+            'polska-kapital': {'fdi': {'asof': '2026-06-30', 'q': ['2025-Q3', '2025-Q4', '2026-Q1', '2026-Q2'], 'in': {'w': [1000.0, 2000.0, 3000.0, 4429.6]}}, 'ue': {'asof': '2026-12-17', 'total': 28201.3, 'plan': 81440.7}},
+            'surowce-hist': {'d': {'gold': [[q, 3000.0 + i] for i, q in enumerate(dni)]}},
+            'surowce': {'fundusze': {'f': {'GLD': {'d': fl(1000.0)[:-1] + [[dni[-1], 990.0]]}, 'GLDM': {'d': fl(200.0)}, 'IAU': {'d': fl(400.0)}}}, 'banki': {'kr': {'PL': {'d': [['2026-11', 620.4]]}}}},
+            'obce': {'in': {'d': [[q, 319.08, 0, 0, 0, 92.0] for q in dni[-25:]]}, 'tw': {'d': [[q, 1, 1, 1, 1, -100.5, 'x'] for q in dni[-25:]]}},
+            'korea-dzien': {'d': [[q, 1, 1, 1, 50.0, 'x'] for q in dni[-25:]]}, 'brazylia-akcje': {'m': [['2026-12', 1, 1, 0, 1, -3044.3]]}})
+        p = rd('pl', 'kapital-do-polski')
+        for t in ('221,6 mld zł (październik 2026) — 12,9% całości', 'wzrósł o 10,3 mld zł', 'do 2. kwartału 2026: 10,4 mld euro netto', '28,2 mld euro (35% planu)'):
+            self.assertIn(t, p)
+        self.assertIn('€10.4 billion net', rd('en', 'foreign-capital-in-poland'))
+        g = rd('pl', 'cena-zlota-i-fundusze')
+        for t in ('kosztowała 3 409 USD', 'razem 1 590 ton', 'ubyło 10,0 t', 'ma 620 ton złota (listopad 2026)'):
+            self.assertIn(t, g)
+        z = rd('pl', 'zagraniczni-inwestorzy-rynki-wschodzace')
+        for t in ('kupowali więcej akcji, niż sprzedawali: Indie (+6 382 mln USD), Korea Południowa (+1 000 mln USD)', 'sprzedawali więcej, niż kupowali: Tajwan (−2 010 mln USD)', 'Brazylia — grudzień 2026', '−3 044 mln USD'):
+            self.assertIn(t, z)
+        self.assertIn('−$2,010 m', rd('en', 'foreign-investors-emerging-markets'))
+        for s in (p, g, z):
+            for n in ('NSDL', 'TWSE', 'LBMA', 'Eurostat', 'SPDR', 'B3', 'Ministerstw', 'kup ', 'sprzedaj '):
+                self.assertNotIn(n, s)
+
+    def test_braki_danych(self):
+        rd = self._strony({'obce': {}, 'surowce-hist': {'d': {'gold': [['2026-12-15', 3600.0]]}}, 'polska-dlug': {'pos': {'m': ['2026-10'], 's': {}}}})
+        for a in ('kapital-do-polski', 'cena-zlota-i-fundusze', 'zagraniczni-inwestorzy-rynki-wschodzace'):
+            s = rd('pl', a); self.assertIn('Dane chwilowo niedostępne', s); self.assertNotIn('<table>', s)

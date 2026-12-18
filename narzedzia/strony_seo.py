@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""v612 + v616 (polecenie właściciela 18.12.2026: „strona łatwiejsza do wyszukania w Google”): strony tematyczne do wyszukiwarek.
+"""v612 + v616 + v618 (polecenie właściciela 18.12.2026: „strona łatwiejsza do wyszukania w Google”): strony tematyczne do wyszukiwarek.
 Strona główna jest aplikacją — treść powstaje w przeglądarce (JavaScript), a wyszukiwarka widzi jeden tytuł i jeden opis. Ten skrypt przy każdym wydaniu
 składa z plików danych wydania małe, zwykłe strony HTML (bez JavaScriptu), po polsku i po angielsku: własny tytuł, opis, nagłówek, kilka zdań z bieżącymi
 liczbami i datą, tabelka, odnośnik do pełnej karty w aplikacji, dane strukturalne schema.org (Dataset — wyszukiwarka zbiorów danych) i pary hreflang.
@@ -197,6 +197,114 @@ def t_fng(site, lang):
     return {'asof': str(ost[0])[:10], 'tekst': tekst, 'tab': tab}
 
 
+def _ser(x, k=1):
+    """[[dzień, …, wartość na miejscu k], …] → uporządkowane [(dzień, wartość)] (tylko prawdziwe liczby)."""
+    return sorted((r[0], r[k]) for r in (x if isinstance(x, list) else []) if isinstance(r, list) and len(r) > k and isinstance(r[0], str) and _num(r[k]))
+
+
+def _przed(s, dni):
+    """Ostatnia wartość co najmniej tyle dni przed końcem szeregu (najwyżej 10 dni wcześniej niż trzeba); brak = None."""
+    cel = datetime.date.fromisoformat(s[-1][0][:10]) - datetime.timedelta(days=dni)
+    k = [(d, v) for d, v in s if d[:10] <= cel.isoformat()]
+    return k[-1][1] if k and (cel - datetime.date.fromisoformat(k[-1][0][:10])).days <= 10 else None
+
+
+def _zm(a, b):
+    return (a / b - 1) * 100 if _num(a) and _num(b) and b else None
+
+
+def t_polska(site, lang):
+    pl = lang == 'pl'
+    tekst, tab, daty = [], [], []
+    p = (_j(site, 'polska-dlug') or {}).get('pos') or {}
+    m, z, r = p.get('m') or [], (p.get('s') or {}).get('zagr') or [], (p.get('s') or {}).get('razem') or []
+    if len(m) == len(z) == len(r) and len(m) > 12 and all(_num(x) for x in (z[-1], z[-2], z[-13], r[-1])) and r[-1]:
+        d1, d12, ud = (z[-1] - z[-2]) / 1000, (z[-1] - z[-13]) / 1000, z[-1] / r[-1] * 100
+        daty.append(str(p.get('dzien') or ''))
+        if pl:
+            tekst.append(f'Inwestorzy z zagranicy mają polskie obligacje skarbowe na rynku krajowym o wartości {fmt(z[-1] / 1000, lang, 1)} mld zł ({miesiac(m[-1], lang)}) — {fmt(ud, lang, 1)}% całości.')
+            tekst.append(f'W ostatnim miesiącu ich stan {"wzrósł" if d1 >= 0 else "spadł"} o {fmt(abs(d1), lang, 1)} mld zł, a w ciągu roku {"wzrósł" if d12 >= 0 else "spadł"} o {fmt(abs(d12), lang, 1)} mld zł.')
+            tab += [('Obligacje w rękach zagranicy', fmt(z[-1] / 1000, lang, 1) + ' mld zł'), ('Zmiana w miesiącu', ('+' if d1 > 0 else '') + fmt(d1, lang, 1) + ' mld zł'), ('Zmiana w roku', ('+' if d12 > 0 else '') + fmt(d12, lang, 1) + ' mld zł')]
+        else:
+            tekst.append(f'Foreign investors hold PLN {fmt(z[-1] / 1000, lang, 1)} billion of Polish domestic government bonds ({miesiac(m[-1], lang)}) — {fmt(ud, lang, 1)}% of the total.')
+            tekst.append(f'Their holdings {"rose" if d1 >= 0 else "fell"} by PLN {fmt(abs(d1), lang, 1)} billion over the last month and {"rose" if d12 >= 0 else "fell"} by PLN {fmt(abs(d12), lang, 1)} billion over the year.')
+            tab += [('Bonds held by foreigners', f'PLN {fmt(z[-1] / 1000, lang, 1)} bn'), ('Monthly change', f'{"+" if d1 > 0 else ""}{fmt(d1, lang, 1)} bn'), ('Yearly change', f'{"+" if d12 > 0 else ""}{fmt(d12, lang, 1)} bn')]
+    k = _j(site, 'polska-kapital') or {}
+    f, u = k.get('fdi') or {}, k.get('ue') or {}
+    w, q = (f.get('in') or {}).get('w') or [], f.get('q') or []
+    if len(w) >= 4 and len(w) == len(q) and all(_num(x) for x in w[-4:]):
+        s4 = sum(w[-4:]) / 1000
+        daty.append(str(f.get('asof') or ''))
+        kw = f'{q[-1][6:]}. kwartału {q[-1][:4]}' if pl else f'Q{q[-1][6:]} {q[-1][:4]}'
+        tekst.append(f'Inwestycje bezpośrednie z zagranicy w Polsce w 12 miesiącach do {kw}: {fmt(s4, lang, 1)} mld euro netto.' if pl else f'Foreign direct investment in Poland over the 12 months to {kw}: {"−" if s4 < 0 else ""}€{fmt(abs(s4), lang, 1)} billion net.')
+        tab.append(('Inwestycje bezpośrednie, 12 miesięcy', fmt(s4, lang, 1) + ' mld euro') if pl else ('Direct investment, 12 months', f'{"−" if s4 < 0 else ""}€{fmt(abs(s4), lang, 1)} bn'))
+    if _num(u.get('total')) and _num(u.get('plan')) and u['plan'] > 0:
+        daty.append(str(u.get('asof') or ''))
+        pr = u['total'] / u['plan'] * 100
+        tekst.append(f'Z budżetu Unii Europejskiej wypłacono Polsce od 2021 r. {fmt(u["total"] / 1000, lang, 1)} mld euro ({fmt(pr, lang)}% planu).' if pl else f'Since 2021 the European Union budget has paid out €{fmt(u["total"] / 1000, lang, 1)} billion to Poland ({fmt(pr, lang)}% of the plan).')
+        tab.append(('Wypłaty z budżetu UE od 2021 r.', fmt(u['total'] / 1000, lang, 1) + ' mld euro') if pl else ('EU budget payments since 2021', f'€{fmt(u["total"] / 1000, lang, 1)} bn'))
+    if not tekst:
+        raise ValueError('brak danych o Polsce')
+    return {'asof': max(d[:10] for d in daty if d) if any(daty) else '', 'tekst': tekst, 'tab': tab}
+
+
+def t_zloto(site, lang):
+    pl = lang == 'pl'
+    s = _ser(((_j(site, 'surowce-hist') or {}).get('d') or {}).get('gold'))
+    if len(s) < 25:
+        raise ValueError('za mało dni')
+    d, v = s[-1]
+    m1, r1 = _zm(v, _przed(s, 30)), _zm(v, _przed(s, 365))
+    tekst = [(f'Uncja złota kosztowała {fmt(v, lang)} USD ({dzien(d, lang)}, cena z rynku w Londynie). ' if pl else f'An ounce of gold cost ${fmt(v, lang)} ({dzien(d, lang)}, London market price). ')
+             + (f'Zmiana w ciągu miesiąca: {pct(m1, lang)}, w ciągu roku: {pct(r1, lang)}.' if pl else f'Change over a month: {pct(m1, lang)}, over a year: {pct(r1, lang)}.')]
+    tab = [('Cena uncji' if pl else 'Price per ounce', fmt(v, lang) + ' USD' if pl else '$' + fmt(v, lang)), ('Zmiana w miesiącu' if pl else 'One-month change', pct(m1, lang)), ('Zmiana w roku' if pl else 'One-year change', pct(r1, lang))]
+    su = _j(site, 'surowce') or {}
+    F = {}
+    for k in ('GLD', 'GLDM', 'IAU'):
+        x = _ser((((su.get('fundusze') or {}).get('f') or {}).get(k) or {}).get('d'))
+        if len(x) > 20:
+            F[k] = dict(x)
+    if len(F) == 3:   # te same dni we wszystkich trzech funduszach
+        w = sorted(set.intersection(*(set(x) for x in F.values())))
+        if len(w) > 20:
+            t = {q: sum(x[q] for x in F.values()) for q in (w[-1], w[-21])}
+            zt = t[w[-1]] - t[w[-21]]
+            tekst.append(f'Trzy duże fundusze złota z USA trzymają razem {fmt(t[w[-1]], lang)} ton. Przez 20 dni notowań {"przybyło" if zt >= 0 else "ubyło"} {fmt(abs(zt), lang, 1)} t — znak, że inwestorzy {"wpłacali" if zt >= 0 else "wypłacali"} pieniądze.' if pl
+                         else f'Three large US gold funds hold {fmt(t[w[-1]], lang)} tonnes in total. Over 20 trading days they {"added" if zt >= 0 else "lost"} {fmt(abs(zt), lang, 1)} t — a sign that investors {"put money in" if zt >= 0 else "took money out"}.')
+            tab += [('Złoto w trzech funduszach' if pl else 'Gold in three funds', fmt(t[w[-1]], lang) + ' t'), ('Zmiana w 20 dni notowań' if pl else 'Change over 20 trading days', ('+' if zt > 0 else '') + fmt(zt, lang, 1) + ' t')]
+    b = _ser((((su.get('banki') or {}).get('kr') or {}).get('PL') or {}).get('d'))
+    if b:
+        tekst.append(f'Polski bank centralny ma {fmt(b[-1][1], lang)} ton złota ({miesiac(b[-1][0], lang)}).' if pl else f'Poland\'s central bank owns {fmt(b[-1][1], lang)} tonnes of gold ({miesiac(b[-1][0], lang)}).')
+        tab.append(('Złoto polskiego banku centralnego' if pl else 'Gold of Poland\'s central bank', fmt(b[-1][1], lang) + ' t'))
+    return {'asof': d[:10], 'tekst': tekst, 'tab': tab}
+
+
+def t_zagranica(site, lang):
+    """Zakupy netto akcji przez zagranicę: Indie, Tajwan, Korea — ostatnia sesja i 20 sesji; Brazylia — bieżący miesiąc (rynek podaje tylko sumę miesiąca)."""
+    pl = lang == 'pl'
+    o, k, b = _j(site, 'obce') or {}, _j(site, 'korea-dzien') or {}, _j(site, 'brazylia-akcje') or {}
+    R = []
+    for nz, s in ((('Indie', 'India'), _ser((o.get('in') or {}).get('d'), 1)), (('Tajwan', 'Taiwan'), _ser((o.get('tw') or {}).get('d'), 5)), (('Korea Południowa', 'South Korea'), _ser(k.get('d'), 4))):
+        if len(s) >= 20:
+            R.append((nz[0 if pl else 1], s[-1][0], s[-1][1], sum(v for _, v in s[-20:])))
+    if len(R) < 2:
+        raise ValueError('za mało rynków')
+    kw = lambda v: ((('+' if v > 0 else '') + fmt(v, lang) + ' mln USD') if pl else (('+' if v > 0 else '') + usd(v) + ' m'))   # noqa: E731
+    nap, odp = [r for r in R if r[3] > 0], [r for r in R if r[3] < 0]
+    lista = lambda x: ', '.join(f'{r[0]} ({kw(r[3])})' for r in sorted(x, key=lambda r: -abs(r[3])))   # noqa: E731
+    tekst = [('Przez ostatnie 20 sesji zagraniczni inwestorzy ' if pl else 'Over the last 20 sessions foreign investors were ')
+             + '; '.join(([('kupowali więcej akcji, niż sprzedawali: ' if pl else 'net buyers of stocks in: ') + lista(nap)] if nap else []) + ([('sprzedawali więcej, niż kupowali: ' if pl else 'net sellers in: ') + lista(odp)] if odp else [])) + '.',
+             'Liczby to zakupy minus sprzedaż akcji przez inwestorów spoza kraju, przeliczone na dolary. Dodatnia liczba oznacza napływ kapitału, ujemna — odpływ.' if pl
+             else 'The figures are purchases minus sales of shares by investors from abroad, converted into dollars. A positive number means capital is flowing in, a negative one that it is flowing out.']
+    tab = []
+    for nz, d, v1, v20 in R:
+        tab += [(f'{nz} — {"sesja" if pl else "session"} {dzien(d, lang)}', kw(v1)), (f'{nz} — {"20 sesji" if pl else "20 sessions"}', kw(v20))]
+    m = _ser(b.get('m'), 5)
+    if m:
+        tab.append((f'{"Brazylia" if pl else "Brazil"} — {miesiac(m[-1][0], lang)}', kw(m[-1][1])))
+    return {'asof': max(r[1] for r in R)[:10], 'tekst': tekst, 'tab': tab}
+
+
 TEMATY = [  # (adres, funkcja, karta w aplikacji, {lang: (tytuł, nagłówek, opis stały)})
     ('przeplywy-etf-bitcoin', t_etf, 'c-etf', {
         'pl': ('Przepływy ETF bitcoina dziś — napływy i odpływy', 'Przepływy funduszy ETF na bitcoina', 'Ile pieniędzy wpływa do funduszy ETF na bitcoina w USA i ile z nich wypływa — dzień po dniu.'),
@@ -207,6 +315,15 @@ TEMATY = [  # (adres, funkcja, karta w aplikacji, {lang: (tytuł, nagłówek, op
     ('stopy-procentowe-swiat', t_stopy, '', {
         'pl': ('Stopy procentowe banków centralnych świata dziś', 'Stopy procentowe banków centralnych', 'Aktualne stopy procentowe głównych banków centralnych świata i ich zmiana w ciągu roku.'),
         'en': ('Central bank interest rates around the world today', 'Central bank interest rates', 'Current policy rates of the main central banks and their change over the past year.')}),
+    ('kapital-do-polski', t_polska, '', {
+        'pl': ('Kapitał zagraniczny w Polsce — obligacje, inwestycje, środki z UE', 'Kapitał zagraniczny w Polsce', 'Ile polskich obligacji mają inwestorzy z zagranicy, ile inwestują w Polsce i ile pieniędzy wypłaciła Unia Europejska.'),
+        'en': ('Foreign capital in Poland — bonds, investment, EU funds', 'Foreign capital in Poland', 'How many Polish government bonds foreign investors hold, how much they invest in Poland and how much the EU has paid out.')}),
+    ('cena-zlota-i-fundusze', t_zloto, '', {
+        'pl': ('Cena złota dziś i złoto w funduszach', 'Cena złota i złoto w funduszach', 'Ile kosztuje uncja złota, jak zmieniła się cena i czy największe fundusze kupują złoto, czy je sprzedają.'),
+        'en': ('Gold price today and gold held by funds', 'Gold price and gold held by funds', 'What an ounce of gold costs, how the price has changed and whether the largest funds are adding or shedding gold.')}),
+    ('zagraniczni-inwestorzy-rynki-wschodzace', t_zagranica, '', {
+        'pl': ('Zagraniczni inwestorzy na giełdach: Indie, Tajwan, Korea, Brazylia', 'Zagraniczni inwestorzy na rynkach wschodzących', 'Czy zagraniczny kapitał napływa na giełdy Indii, Tajwanu, Korei Południowej i Brazylii, czy z nich odpływa.'),
+        'en': ('Foreign investor flows: India, Taiwan, South Korea, Brazil stocks', 'Foreign investors in emerging markets', 'Whether foreign capital is flowing into or out of the stock markets of India, Taiwan, South Korea and Brazil.')}),
     ('wieloryby-bitcoin', t_wieloryby, 'c-wieloryby-btc', {
         'pl': ('Wieloryby bitcoina — największe portfele giełd', 'Wieloryby bitcoina na giełdach', 'Ile bitcoinów trzymają największe portfele giełd i czy monety wypływają, czy wpływają.'),
         'en': ('Bitcoin whales — largest exchange wallets', 'Bitcoin whales on exchanges', 'How many bitcoins the largest exchange wallets hold and whether coins are leaving or arriving.')}),
@@ -217,15 +334,18 @@ TEMATY = [  # (adres, funkcja, karta w aplikacji, {lang: (tytuł, nagłówek, op
         'pl': ('Indeks strachu i chciwości krypto dziś', 'Indeks strachu i chciwości (krypto)', 'Nastrój inwestorów na rynku krypto od 0 do 100 — dziś i w ostatnich 30 dniach.'),
         'en': ('Crypto Fear & Greed Index today', 'Crypto Fear & Greed Index', 'Investor mood in crypto from 0 to 100 — today and over the last 30 days.')}),
 ]
-ADR_EN = {'przeplywy-etf-bitcoin': 'bitcoin-etf-flows', 'przeplywy-etf-ether': 'ether-etf-flows', 'stopy-procentowe-swiat': 'central-bank-interest-rates', 'wieloryby-bitcoin': 'bitcoin-whales', 'pieniadz-na-swiecie-m2': 'global-money-supply-m2',
+ADR_EN = {'przeplywy-etf-bitcoin': 'bitcoin-etf-flows', 'przeplywy-etf-ether': 'ether-etf-flows', 'stopy-procentowe-swiat': 'central-bank-interest-rates',
+          'kapital-do-polski': 'foreign-capital-in-poland', 'cena-zlota-i-fundusze': 'gold-price-and-fund-holdings',
+          'zagraniczni-inwestorzy-rynki-wschodzace': 'foreign-investors-emerging-markets',
+          'wieloryby-bitcoin': 'bitcoin-whales', 'pieniadz-na-swiecie-m2': 'global-money-supply-m2',
           'strach-i-chciwosc-krypto': 'crypto-fear-and-greed'}
 TXT = {'pl': {'nd': 'Dane chwilowo niedostępne — aktualne liczby są na pełnej stronie.', 'go': 'Otwórz pełną kartę z wykresami', 'akt': 'Dane z dnia', 'home': 'Strona główna',
               'hub_t': 'CapitalFlowAI — gdzie płynie kapitał: tematy', 'hub_h': 'Gdzie płynie kapitał — tematy',
-              'hub_d': 'Bezpłatna strona o przepływach kapitału: ETF-y, wieloryby bitcoina, pieniądz w obiegu, nastroje rynku. Dane z oficjalnych źródeł, każda liczba z datą.',
+              'hub_d': 'Bezpłatna strona o przepływach kapitału: ETF-y, zagraniczni inwestorzy, złoto, stopy procentowe, wieloryby bitcoina, pieniądz w obiegu, nastroje rynku. Dane z oficjalnych źródeł, każda liczba z datą.',
               'disc': 'Obserwacja, nie prognoza. To nie jest porada inwestycyjna ani rekomendacja.', 'inne': 'Inne tematy', 'lng': 'English version'},
        'en': {'nd': 'Data temporarily unavailable — current figures are on the full page.', 'go': 'Open the full card with charts', 'akt': 'Data as of', 'home': 'Home',
               'hub_t': 'CapitalFlowAI — where capital flows: topics', 'hub_h': 'Where capital flows — topics',
-              'hub_d': 'A free site about capital flows: ETFs, bitcoin whales, money supply, market mood. Data from official sources, every number dated.',
+              'hub_d': 'A free site about capital flows: ETFs, foreign investors, gold, interest rates, bitcoin whales, money supply, market mood. Data from official sources, every number dated.',
               'disc': 'Observation, not a forecast. This is not investment advice or a recommendation.', 'inne': 'Other topics', 'lng': 'Wersja polska'}}
 CSS = ('body{margin:0;font:16px/1.55 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#0b0d12;color:#e8eaf0}'
        'main{max-width:760px;margin:0 auto;padding:24px 18px 48px}a{color:#4da3ff}h1{font-size:26px;line-height:1.25;margin:.4em 0}'
