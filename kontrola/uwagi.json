@@ -2,14 +2,19 @@
 "start": "2026-12-18T12:19:06+00:00",
 "u": {
 "Rosja: rezerwy walutowe miesięcznie : dane z — próg — najwyżej uwaga; spodziewana zmiana ; źródło międzynarodowe publikuje rezerwy Rosji z dużym opóźnieniem nowy miesiąc zależy od Rosji, nie od zbieracza — ostatni miesiąc w tabeli międzynar": {
-"n": 3,
+"n": 4,
 "od": "2026-12-18T12:19:06+00:00",
-"ost": "2026-12-18T13:00:24+00:00"
+"ost": "2026-12-18T16:47:03+00:00"
 },
 "awarie dłuższe niż tydzień w ostatnich dniach: cel: najwyżej — obce_th trwa": {
-"n": 3,
+"n": 4,
 "od": "2026-12-18T12:19:06+00:00",
-"ost": "2026-12-18T13:00:24+00:00"
+"ost": "2026-12-18T16:47:03+00:00"
+},
+"błąd zbieracza: Frankfurter: The read operation timed out; zapas EBC: The read operation timed out": {
+"n": 1,
+"od": "2026-12-18T16:47:03+00:00",
+"ost": "2026-12-18T16:47:03+00:00"
 },
 "błąd zbieracza: Kalendarz BoE: z wpisów z niezgodnym dniem tygodnia": {
 "n": 1,
@@ -27,9 +32,9 @@
 "ost": "2026-12-18T13:00:24+00:00"
 },
 "część automatu „obce_th” nie działa od , nieudanych przebiegów z rzędu: — automat nie naprawił tego sam; jeśli trwa dłużej niż : uruchom naprawę np. Claude z plikiem kontrola/ostatnia.md albo poproś osobę techniczną zadanie: „napraw część o": {
-"n": 3,
+"n": 4,
 "od": "2026-12-18T12:19:06+00:00",
-"ost": "2026-12-18T13:00:24+00:00"
+"ost": "2026-12-18T16:47:03+00:00"
 },
 "część automatu „rwa-emitenci” nie działa od , nieudanych przebiegów z rzędu: — automat ponawia sam; dane tej części mają swój wiek na stronie": {
 "n": 3,
@@ -42,19 +47,29 @@
 "ost": "2026-12-18T12:19:06+00:00"
 },
 "nagły skok liczby ; sprawdzone szeregi: — zła jednostka, podział albo wypłata funduszu, zmiana u wydawcy albo prawdziwy ruch: fundusze/su/COMT/ [ ], swiat-dzien/fl/COMT/ [ ] → × największej wcześniejszej zmiany ; wieloryby/hist/KuCoin[ ] → ": {
-"n": 3,
+"n": 4,
 "od": "2026-12-18T12:19:06+00:00",
-"ost": "2026-12-18T13:00:24+00:00"
+"ost": "2026-12-18T16:47:03+00:00"
 },
 "obce.json: części bez odpowiedzi: th": {
-"n": 3,
+"n": 4,
 "od": "2026-12-18T12:19:06+00:00",
-"ost": "2026-12-18T13:00:24+00:00"
+"ost": "2026-12-18T16:47:03+00:00"
+},
+"rynki.json: części bez odpowiedzi: fx": {
+"n": 1,
+"od": "2026-12-18T16:47:03+00:00",
+"ost": "2026-12-18T16:47:03+00:00"
+},
+"stres i niepewność v : CISS: daty głównych obszarów rozjeżdżają się o więcej niż": {
+"n": 1,
+"od": "2026-12-18T16:47:03+00:00",
+"ost": "2026-12-18T16:47:03+00:00"
 },
 "surowce: pozycje producentów — ropa Murban, Abu Zabi stan na wtorek, publ. w piątek : dane z — próg — najwyżej uwaga": {
-"n": 3,
+"n": 4,
 "od": "2026-12-18T12:19:06+00:00",
-"ost": "2026-12-18T13:00:24+00:00"
+"ost": "2026-12-18T16:47:03+00:00"
 },
 "surowce: złoto dziennie LBMA PM wyliczona : dane z — próg godziny robocze — najwyżej uwaga": {
 "n": 3,
@@ -77,19 +92,19 @@
 "ost": "2026-12-18T13:00:24+00:00"
 },
 "tokenizowane aktywa dane emitentów : xStocks — pominięte tokeny bez dowodu rezerw mogą być warte do USD wartości produktu : emitent może nie publikować dowodu dla tokenów w obiegu; produkt dalej w sumach tylko uwaga": {
-"n": 3,
+"n": 4,
 "od": "2026-12-18T12:19:06+00:00",
-"ost": "2026-12-18T13:00:24+00:00"
+"ost": "2026-12-18T16:47:03+00:00"
 },
 "tokenizowane aktywa: zmiana produktów z listy — własna vs źródło różnica pkt proc., próg ; źródło liczy od punktu godzinowego sprzed , my od dziennego zapisu z chwili pobrania — sprawdzić, czy różnica się utrzymuje": {
-"n": 3,
+"n": 4,
 "od": "2026-12-18T12:19:06+00:00",
-"ost": "2026-12-18T13:00:24+00:00"
+"ost": "2026-12-18T16:47:03+00:00"
 },
 "wieloryby: zmiana salda ≠ przelewy netto — rozbieżność nietypowa ponad × zwykłej dla pary dla KuCoin ETH USD, zwykle — sprawdzić skan przelewów tej giełdy": {
-"n": 3,
+"n": 4,
 "od": "2026-12-18T12:19:06+00:00",
-"ost": "2026-12-18T13:00:24+00:00"
+"ost": "2026-12-18T16:47:03+00:00"
 },
 "zgodność cen BTC/ETH: brak odczytu HTTP Error Too Many Requests": {
 "n": 1,
@@ -111,10 +126,15 @@
 "od": "2026-12-18T12:51:46+00:00",
 "ost": "2026-12-18T13:00:24+00:00"
 },
+"źródła bez odpowiedzi w ostatnim przebiegu: obce_th, rynki_fx": {
+"n": 1,
+"od": "2026-12-18T16:47:03+00:00",
+"ost": "2026-12-18T16:47:03+00:00"
+},
 "źródła odpowiadają, ale nie przybywa danych : obce/th/ stoi ostatnia data , zwykle co ; surowce/pozycje/iceab stoi ostatnia data , zwykle co": {
-"n": 3,
+"n": 4,
 "od": "2026-12-18T12:19:06+00:00",
-"ost": "2026-12-18T13:00:24+00:00"
+"ost": "2026-12-18T16:47:03+00:00"
 }
 },
 "v": 1
