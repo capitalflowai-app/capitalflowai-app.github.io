@@ -306,6 +306,133 @@ def t_zagranica(site, lang):
 
 
 # ---------- v624: wykres (zwykły SVG, bez skryptów) i tabela ostatnich odczytów ----------
+# ---------- v626: inflacja na świecie, stablecoiny, kalendarz wydarzeń ----------
+KRAJE_INF = dict(KRAJE, DE=('Niemcy', 'Germany'), FR=('Francja', 'France'), IT=('Włochy', 'Italy'), ES=('Hiszpania', 'Spain'), CZ=('Czechy', 'Czechia'), HU=('Węgry', 'Hungary'),
+                 RO=('Rumunia', 'Romania'), SE=('Szwecja', 'Sweden'))
+INF_WIEK = 4   # miesiące: starszy odczyt kraju nie trafia na stronę
+
+
+def _mies_wst(m, n):
+    """Miesiąc 'RRRR-MM' cofnięty o n miesięcy."""
+    k = int(m[:4]) * 12 + int(m[5:7]) - 1 - n
+    return f'{k // 12:04d}-{k % 12 + 1:02d}'
+
+
+def _inflacja(site):
+    """→ (plik, {kraj: {miesiąc: wartość}}) — kraje z odczytem nie starszym niż INF_WIEK miesięcy od najnowszego."""
+    j = _j(site, 'inflacja') or {}
+    S = {k: dict(_ser((j.get('c') or {}).get(k, {}).get('s'))) for k in KRAJE_INF if isinstance((j.get('c') or {}).get(k), dict)}
+    S = {k: s for k, s in S.items() if s}
+    nowy = max((max(s) for s in S.values()), default='')
+    return j, {k: s for k, s in S.items() if max(s) >= _mies_wst(nowy, INF_WIEK)}
+
+
+def t_inflacja(site, lang):
+    j, S = _inflacja(site)
+    if len(S) < 5 or not all(k in S for k in ('US', 'XM')):
+        raise ValueError('za mało krajów')
+    pl, L = lang == 'pl', 0 if lang == 'pl' else 1
+    ost = {k: (max(s), s[max(s)]) for k, s in S.items()}
+    rok = {k: ost[k][1] - s[_mies_wst(ost[k][0], 12)] for k, s in S.items() if _mies_wst(ost[k][0], 12) in s}
+    w, n_ = sum(1 for x in rok.values() if round(x, 1) > 0), sum(1 for x in rok.values() if round(x, 1) < 0)
+    op = lambda k: f'{fmt(ost[k][1], lang, 1)}% ({miesiac(ost[k][0], lang)})'   # noqa: E731
+    if pl:
+        tekst = [f'Inflacja — o ile procent ceny są wyższe niż rok wcześniej: USA {op("US")}, strefa euro {op("XM")}' + (f', Polska {op("PL")}' if 'PL' in S else '') + '.',
+                 f'W porównaniu z odczytem sprzed roku inflacja jest wyższa w {w}, a niższa w {n_} z {len(rok)} porównanych gospodarek. Wyższa inflacja zwykle oznacza wyższe stopy procentowe na dłużej, a to wpływa na to, gdzie płynie kapitał.']
+    else:
+        tekst = [f'Inflation — how much higher prices are than a year earlier: United States {op("US")}, euro area {op("XM")}' + (f', Poland {op("PL")}' if 'PL' in S else '') + '.',
+                 f'Compared with the reading a year earlier, inflation is higher in {w} and lower in {n_} of the {len(rok)} economies compared. Higher inflation usually means higher interest rates for longer, which affects where capital flows.']
+    def zm(k):
+        if k not in rok:
+            return ''
+        x = round(rok[k], 1)
+        return ' · ' + (('bez zmian w roku' if pl else 'unchanged over the year') if x == 0 else f'{"r/r" if pl else "y/y"} {"+" if x > 0 else ""}{fmt(x, lang, 1)} {"pkt proc." if pl else "pp"}')
+    nz = lambda k: KRAJE_INF[k][L] + ('' if ost[k][0] == max(m for m, _ in ost.values()) else f' ({miesiac(ost[k][0], lang)})')   # noqa: E731
+    return {'asof': str(j.get('at') or '')[:10], 'tekst': tekst, 'tab': [(nz(k), fmt(ost[k][1], lang, 1) + '%' + zm(k)) for k in KRAJE_INF if k in S]}
+
+
+def t_stablecoiny(site, lang):
+    pl = lang == 'pl'
+    p = ((_j(site, 'krypto') or {}).get('stabh') or {}).get('pelne') or {}   # tylko pełne dni (ostatni dzień w toku pominięty)
+    d, c = p.get('d') or {}, p.get('pct') or {}
+    if not all(_num(x) for x in (p.get('cur'), d.get('7'), d.get('30'), c.get('7'), c.get('30'))) or dzien(p.get('do'), lang) == '—':
+        raise ValueError('brak stanu stablecoinów')
+    def mld(v, z=False):   # poniżej 100 mln — w milionach (zamiast „0,0 mld”)
+        a, j = (v / 1e6, (0, ' mln USD', ' m')) if abs(v) < 1e8 else (v / 1e9, (1, ' mld USD', ' bn'))
+        return ('+' if z and v > 0 else '') + (fmt(a, lang, j[0]) + j[1] if pl else usd(a, j[0]) + j[2])
+    ru = lambda v: ('wzrosła' if v >= 0 else 'spadła') if pl else ('rose' if v >= 0 else 'fell')   # noqa: E731
+    if pl:
+        tekst = [f'W obiegu są stablecoiny powiązane z dolarem o wartości {mld(p["cur"])} ({dzien(p["do"], lang)}).',
+                 f'W ciągu 7 dni ich wartość {ru(d["7"])} o {mld(abs(d["7"]))} ({pct(c["7"], lang)}), a w ciągu 30 dni {ru(d["30"])} o {mld(abs(d["30"]))} ({pct(c["30"], lang)}).',
+                 'Stablecoin to cyfrowy odpowiednik dolara na rynku krypto. Gdy przybywa ich w obiegu, na rynek krypto zwykle wpływają nowe dolary; gdy ubywa — są z niego wypłacane.']
+    else:
+        tekst = [f'Dollar-linked stablecoins worth {mld(p["cur"])} are in circulation ({dzien(p["do"], lang)}).',
+                 f'Over 7 days their value {ru(d["7"])} by {mld(abs(d["7"]))} ({pct(c["7"], lang)}), and over 30 days it {ru(d["30"])} by {mld(abs(d["30"]))} ({pct(c["30"], lang)}).',
+                 'A stablecoin is a digital equivalent of the dollar on the crypto market. When more of them circulate, new dollars are usually entering crypto; when fewer do, money is being withdrawn.']
+    tab = [('Razem' if pl else 'Total', mld(p['cur']))]
+    e = (_j(site, 'stable-emitenci') or {}).get('emit') or {}
+    for r in [r for r in (e.get('rows') or []) if isinstance(r, list) and len(r) > 5 and isinstance(r[0], str) and _num(r[2]) and _num(r[5])][:6]:
+        tab.append((r[0], f'{mld(r[2])} · {"30 dni" if pl else "30 days"} {mld(r[5], True)}'))
+    return {'asof': p['do'], 'tekst': tekst, 'tab': tab}
+
+
+WYD = {   # te same nazwy co w kalendarzu na stronie głównej; wydarzenie spoza listy = pominięte
+    'fomc': ('Decyzja Fed o stopach procentowych', 'Fed interest-rate decision'), 'fomc_min': ('Protokół z posiedzenia Fed', 'Minutes of the Fed meeting'),
+    'eu_stopy': ('Decyzja EBC o stopach procentowych', 'ECB interest-rate decision'), 'uk_stopy': ('Decyzja Banku Anglii o stopach procentowych', 'Bank of England interest-rate decision'),
+    'jp_stopy': ('Decyzja Banku Japonii o stopach procentowych', 'Bank of Japan interest-rate decision'), 'us_pkb': ('PKB USA', 'US GDP'),
+    'us_pce': ('Inflacja PCE i wydatki Amerykanów', 'PCE inflation and US consumer spending'), 'us_sprzedaz': ('Sprzedaż detaliczna w USA', 'US retail sales'),
+    'us_cpi': ('Inflacja CPI w USA', 'US CPI inflation'), 'us_praca': ('Rynek pracy USA: zatrudnienie i bezrobocie', 'US jobs report: employment and unemployment'),
+    'eu_cpi_flash': ('Inflacja w strefie euro: szybki szacunek', 'Euro-area inflation: flash estimate'), 'eu_cpi': ('Inflacja w strefie euro: odczyt końcowy', 'Euro-area inflation: final reading'),
+    'eu_pkb_flash': ('PKB strefy euro: szybki szacunek', 'Euro-area GDP: flash estimate'), 'eu_pkb': ('PKB strefy euro i zatrudnienie: aktualizacja', 'Euro-area GDP and employment: update'),
+    'eu_bezrob': ('Bezrobocie w strefie euro', 'Euro-area unemployment'), 'pl_cpi': ('Inflacja w Polsce (odczyt pełny)', 'Inflation in Poland (full reading)'),
+    'pl_pkb': ('PKB Polski', 'Poland’s GDP'), 'pl_prod': ('Produkcja przemysłowa w Polsce', 'Industrial production in Poland'),
+    'pl_praca': ('Zatrudnienie i płace w Polsce', 'Employment and wages in Poland')}
+KAL_WIEK = 5   # dni: starszy plik kalendarza = strona bez terminów
+TERAZ = None   # chwila budowy strony, UTC (ustawia zbuduj)
+
+
+def _czas_pl(t):
+    """Czas UTC → polski (zmiana czasu: ostatnia niedziela marca i października, 1:00 UTC)."""
+    nd = lambda m: datetime.datetime(t.year, m, 31 - (datetime.date(t.year, m, 31).weekday() + 1) % 7, 1)   # noqa: E731
+    return t + datetime.timedelta(hours=2 if nd(3) <= t < nd(10) else 1)
+
+
+def t_kalendarz(site, lang):
+    pl, L = lang == 'pl', 0 if lang == 'pl' else 1
+    teraz = TERAZ or datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None)
+    W, at = {}, []
+    for n in ('kalendarz', 'kalendarz2'):
+        j = _j(site, n) or {}
+        a = str(j.get('at') or '')[:10]
+        if dzien(a, lang) == '—' or (teraz.date() - datetime.date.fromisoformat(a)).days > KAL_WIEK:
+            continue
+        at.append(a)
+        for x in [x for p in (j.get('e') or {}).values() if isinstance(p, list) for x in p if isinstance(x, dict)]:
+            if x.get('k') in WYD and (x.get('w') in (2, 3) or x.get('r') == 'pl'):
+                try:
+                    t = datetime.datetime.strptime(str(x.get('t')), '%Y-%m-%dT%H:%MZ')
+                except ValueError:
+                    continue
+                W[(t, x['k'])] = x.get('g') == 'r'
+    R = [(_czas_pl(t) if pl else t, WYD[k][L], ok) for (t, k), ok in sorted(W.items()) if t >= teraz][:15]
+    if len(R) < 3:
+        raise ValueError('za mało terminów')
+    def kiedy(t, ok):   # po angielsku skrót miesiąca: pełna data z „UTC” nie mieści się obok nazwy na telefonie (375 px)
+        d = dzien(t.date().isoformat(), lang) if pl else f'{MIES["en"][t.month - 1][:3]} {t.day}, {t.year}'
+        return f'{d}, {("ok. " if pl else "~") if ok else ""}{t.hour}:{t.minute:02d}' + ('' if pl else ' UTC')
+    d0 = R[0][0].date()
+    naj = [n for t, n, _ in R if t.date() == d0]
+    if pl:
+        tekst = [f'Najbliższy dzień z ważnymi wydarzeniami to {dzien(d0.isoformat(), lang)}: ' + '; '.join(naj) + '.',
+                 'Po takich publikacjach kursy walut, akcji, obligacji i krypto często mocno się zmieniają. Godziny podajemy według czasu polskiego.',
+                 'Lista nie obejmuje posiedzeń Rady Polityki Pieniężnej — nie mamy ich terminów w postaci, którą można sprawdzać automatycznie.']
+    else:
+        tekst = [f'The next day with major events is {dzien(d0.isoformat(), lang)}: ' + '; '.join(naj) + '.',
+                 'Currencies, stocks, bonds and crypto often move sharply after such releases. Times are in UTC; ~ marks the usual release time.',
+                 'The list does not include meetings of Poland’s Monetary Policy Council — we have no dates for them in a form that can be checked automatically.']
+    return {'asof': max(at), 'tekst': tekst, 'tab': [(n, kiedy(t, ok)) for t, n, ok in R]}
+
+
 def _data(s, lang):
     return miesiac(s, lang) if len(str(s)) == 7 else dzien(s, lang)
 
@@ -392,6 +519,21 @@ def _hist(site, slug, lang):
         f = lambda v: fmt(v, lang) + ' BTC'   # noqa: E731
         return ([{'n': 'Największe portfele giełd razem' if pl else 'Largest exchange wallets combined', 's': [(d, sum(h[g][d] for g in G)) for d in D][-90:], 'typ': 'linia', 'f': f}],
                 {'n': 'Ostatnie dni' if pl else 'Latest days', 'k': [dz] + G, 'r': [[d] + [f(h[g][d]) for g in G] for d in reversed(D[-14:])]} if len(D) >= 2 else None)
+    if slug == 'inflacja-na-swiecie':
+        S = _inflacja(site)[1]
+        G = [(k, KRAJE_INF[k][0 if pl else 1]) for k in (('PL', 'US', 'XM') if pl else ('US', 'XM', 'PL')) if k in S]
+        f = lambda v: fmt(v, lang, 1) + '%'   # noqa: E731
+        D = sorted({m for k, _ in G for m in S[k]}, reverse=True)[:12]
+        return ([{'n': n + (' — inflacja rok do roku' if pl else ' — inflation, year on year'), 's': sorted(S[k].items()), 'typ': 'linia', 'f': f} for k, n in G],
+                {'n': 'Ostatnie 12 miesięcy' if pl else 'Last 12 months', 'k': [ms] + [n for _, n in G], 'r': [[m] + [f(S[k][m]) if m in S[k] else '—' for k, _ in G] for m in D]})
+    if slug == 'stablecoiny-w-obiegu':
+        o = (_j(site, 'krypto') or {}).get('stabh') or {}
+        s = [(d, v) for d, v in _ser(o.get('dd')) if d <= str((o.get('pelne') or {}).get('do') or '')]   # bez dnia w toku
+        f = lambda v: fmt(v / 1e9, lang, 1) + ' mld USD' if pl else '$' + fmt(v / 1e9, lang, 1) + ' bn'   # noqa: E731
+        z = lambda a, b: ('+' if a > b else '') + (fmt((a - b) / 1e6, lang) + ' mln USD' if pl else usd((a - b) / 1e6) + ' m')   # noqa: E731
+        return ([{'n': 'Wartość stablecoinów w obiegu przez pół roku' if pl else 'Value of stablecoins in circulation over half a year', 's': s[-182:], 'typ': 'linia', 'f': f}],
+                {'n': 'Ostatnie 14 dni' if pl else 'Last 14 days', 'k': [dz, 'W obiegu' if pl else 'In circulation', 'Zmiana w dniu' if pl else 'Daily change'],
+                 'r': [[s[i][0], f(s[i][1]), z(s[i][1], s[i - 1][1]) if (datetime.date.fromisoformat(s[i][0]) - datetime.date.fromisoformat(s[i - 1][0])).days == 1 else '—'] for i in range(len(s) - 1, max(len(s) - 15, 0), -1)]})
     return [], None
 
 
@@ -435,19 +577,29 @@ TEMATY = [  # (adres, funkcja, karta w aplikacji, {lang: (tytuł, nagłówek, op
     ('strach-i-chciwosc-krypto', t_fng, 'c-fg', {
         'pl': ('Indeks strachu i chciwości krypto dziś', 'Indeks strachu i chciwości (krypto)', 'Nastrój inwestorów na rynku krypto od 0 do 100 — dziś i w ostatnich 30 dniach.'),
         'en': ('Crypto Fear & Greed Index today', 'Crypto Fear & Greed Index', 'Investor mood in crypto from 0 to 100 — today and over the last 30 days.')}),
+    ('inflacja-na-swiecie', t_inflacja, '', {
+        'pl': ('Inflacja na świecie — Polska, USA, strefa euro i inne kraje', 'Inflacja na świecie', 'Aktualna inflacja w największych gospodarkach świata i w Polsce oraz jej zmiana w ciągu roku.'),
+        'en': ('Inflation around the world — US, euro area, Poland and more', 'Inflation around the world', 'Current inflation in the largest economies and in Poland, and how it has changed over the year.')}),
+    ('stablecoiny-w-obiegu', t_stablecoiny, 'c-emit', {
+        'pl': ('Stablecoiny w obiegu — USDT, USDC i inne, stan na dziś', 'Stablecoiny w obiegu', 'Ile cyfrowych dolarów (stablecoinów) jest w obiegu i czy ich przybywa, czy ubywa.'),
+        'en': ('Stablecoin supply today — USDT, USDC and others', 'Stablecoins in circulation', 'How many digital dollars (stablecoins) are in circulation and whether the amount is growing or shrinking.')}),
+    ('kalendarz-ekonomiczny', t_kalendarz, 'g-kalendarz', {
+        'pl': ('Kalendarz ekonomiczny — decyzje banków centralnych i ważne dane', 'Kalendarz ekonomiczny', 'Najbliższe decyzje banków centralnych i publikacje danych, które mogą poruszyć rynkami.'),
+        'en': ('Economic calendar — central bank decisions and key data', 'Economic calendar', 'Upcoming central bank decisions and data releases that can move markets.')}),
 ]
 ADR_EN = {'przeplywy-etf-bitcoin': 'bitcoin-etf-flows', 'przeplywy-etf-ether': 'ether-etf-flows', 'stopy-procentowe-swiat': 'central-bank-interest-rates',
           'kapital-do-polski': 'foreign-capital-in-poland', 'cena-zlota-i-fundusze': 'gold-price-and-fund-holdings',
           'zagraniczni-inwestorzy-rynki-wschodzace': 'foreign-investors-emerging-markets',
           'wieloryby-bitcoin': 'bitcoin-whales', 'pieniadz-na-swiecie-m2': 'global-money-supply-m2',
-          'strach-i-chciwosc-krypto': 'crypto-fear-and-greed'}
+          'strach-i-chciwosc-krypto': 'crypto-fear-and-greed',
+          'inflacja-na-swiecie': 'inflation-around-the-world', 'stablecoiny-w-obiegu': 'stablecoin-supply', 'kalendarz-ekonomiczny': 'economic-calendar'}
 TXT = {'pl': {'nd': 'Dane chwilowo niedostępne — aktualne liczby są na pełnej stronie.', 'go': 'Otwórz pełną kartę z wykresami', 'akt': 'Dane z dnia', 'home': 'Strona główna',
               'hub_t': 'CapitalFlowAI — gdzie płynie kapitał: tematy', 'hub_h': 'Gdzie płynie kapitał — tematy',
-              'hub_d': 'Bezpłatna strona o przepływach kapitału: ETF-y, zagraniczni inwestorzy, złoto, stopy procentowe, wieloryby bitcoina, pieniądz w obiegu, nastroje rynku. Dane z oficjalnych źródeł, każda liczba z datą.',
+              'hub_d': 'Bezpłatna strona o przepływach kapitału: ETF-y, zagraniczni inwestorzy, złoto, stopy procentowe, inflacja, wieloryby bitcoina, stablecoiny, pieniądz w obiegu, nastroje rynku, kalendarz wydarzeń. Dane z oficjalnych źródeł, każda liczba z datą.',
               'disc': 'Obserwacja, nie prognoza. To nie jest porada inwestycyjna ani rekomendacja.', 'inne': 'Inne tematy', 'lng': 'English version'},
        'en': {'nd': 'Data temporarily unavailable — current figures are on the full page.', 'go': 'Open the full card with charts', 'akt': 'Data as of', 'home': 'Home',
               'hub_t': 'CapitalFlowAI — where capital flows: topics', 'hub_h': 'Where capital flows — topics',
-              'hub_d': 'A free site about capital flows: ETFs, foreign investors, gold, interest rates, bitcoin whales, money supply, market mood. Data from official sources, every number dated.',
+              'hub_d': 'A free site about capital flows: ETFs, foreign investors, gold, interest rates, inflation, bitcoin whales, stablecoins, money supply, market mood, economic calendar. Data from official sources, every number dated.',
               'disc': 'Observation, not a forecast. This is not investment advice or a recommendation.', 'inne': 'Other topics', 'lng': 'Wersja polska'}}
 CSS = ('body{margin:0;font:16px/1.55 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#0b0d12;color:#e8eaf0}'
        'main{max-width:760px;margin:0 auto;padding:24px 18px 48px}a{color:#4da3ff}h1{font-size:26px;line-height:1.25;margin:.4em 0}'
@@ -455,7 +607,7 @@ CSS = ('body{margin:0;font:16px/1.55 system-ui,-apple-system,Segoe UI,Roboto,san
        '.m{color:#9aa3b2;font-size:14px}.b{display:inline-block;margin:14px 0;padding:10px 16px;border-radius:10px;background:#1f6feb;color:#fff;text-decoration:none}'
        'nav a{margin-right:12px}ul{padding-left:20px}h2{font-size:19px;margin:1.6em 0 .4em}figure{margin:20px 0}figcaption{font-weight:600}svg{display:block;width:100%;height:190px;margin:8px 0 4px}.o{display:flex;justify-content:space-between;color:#9aa3b2;font-size:13px}figure .m{margin:4px 0 0}'
        '.p{fill:#30d158}.n{fill:#ff453a}.l{fill:none;stroke:#4da3ff;stroke-width:2;vector-effect:non-scaling-stroke;stroke-linejoin:round}.z{stroke:#9aa3b2;stroke-width:1;vector-effect:non-scaling-stroke}.h{fill:transparent}.h:hover{fill:rgba(128,140,160,.25)}'
-       '.d th{padding:8px 6px;border-bottom:1px solid #262b36;text-align:right;font-weight:600}.d td{text-align:right;font-weight:400;white-space:normal;font-variant-numeric:tabular-nums}.d th:first-child{text-align:left;font-weight:400}.d thead th{color:#9aa3b2;font-size:14px}@media (max-width:359px){td:last-child{white-space:normal}}'
+       '.d th{padding:8px 6px;border-bottom:1px solid #262b36;text-align:right;font-weight:600}.d td{text-align:right;font-weight:400;white-space:normal;font-variant-numeric:tabular-nums}.d th:first-child{text-align:left;font-weight:400}.d thead th{color:#9aa3b2;font-size:14px}@media (max-width:374px){td:last-child{white-space:normal}}'
        '@media (prefers-color-scheme:light){body{background:#fff;color:#111}a{color:#0a58ca}.b{color:#fff}td,.d th{border-color:#e3e6ec}.m,.o,.d thead th{color:#5b6372}.p{fill:#248a3d}.n{fill:#d70015}.l{stroke:#0a66d6}}')
 
 
@@ -610,7 +762,9 @@ def rss(site, lang, wpisy):
 
 def zbuduj(site, dzis=None):
     """Zapisuje strony tematyczne, strony zbiorcze i sitemap.xml w katalogu wydania; zwraca liczbę stron z liczbami (reszta — bez liczb)."""
-    dzis = dzis or datetime.datetime.now(datetime.timezone.utc).date().isoformat()
+    global TERAZ
+    TERAZ = datetime.datetime.fromisoformat(dzis) if dzis else datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None)
+    dzis = TERAZ.date().isoformat()
     glowna = [('pl', '/?lang=pl'), ('en', '/?lang=en'), ('x-default', '/')]   # jak w sitemap.xml repozytorium i w <head> strony głównej
     mapa = [('/', dzis, glowna), ('/?lang=en', dzis, glowna)]
     z_liczbami = 0

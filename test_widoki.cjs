@@ -32446,6 +32446,7 @@ test('v421: pozycje — Murban: brak danych = brak bloku, wpis ze starszego rapo
   assert.ok(zero.includes('<b class="neu">0 <small class="mtxt">kontraktów</small>') && zero.includes('<small class="neu">0,0% otwartych pozycji</small>') && zero.includes('<small class="neu">• 0,0 pkt proc. w tygodniu</small>'), zero);
   const nod = mur421(m => { m.d1p = null; m.d1 = null; }).M;
   assert.ok(nod.includes('data-su3="mur-net"') && !nod.includes('pkt proc.'), 'bez zmiany tygodnia — bez strzałki, nie zero');
+  assert.equal(mur421(m => { m.asof = '2026-08-08'; }).M, '', 'v625: 61 dni bez nowego raportu — bez bloku'); assert.ok(mur421(m => { m.asof = '2026-08-11'; }).M.includes('data-su3="mur-oi"'), 'v625: 58 dni — blok z datą');
   const one = mur421(m => { m.h = {d: ['2026-09-29'], oi: [3584], net: [-135]}; }).M;
   assert.ok(one.includes('data-su3="mur-oi"') && !one.includes('<div class="su-sp">') && one.includes('3584'), 'jeden punkt historii — kafel bez mini-wykresu');
   const noh = mur421(m => { delete m.h; }).M;

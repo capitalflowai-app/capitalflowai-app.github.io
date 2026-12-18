@@ -6875,7 +6875,7 @@ RU_K_PROG_DNI = {'ue': 95, 'bis': 240, 'imts': 150, 'rez': 180, 'zloto': 90}
 RU_K_REZ_UWAGA = ('źródło międzynarodowe publikuje rezerwy Rosji z dużym opóźnieniem (nowy miesiąc zależy od Rosji, nie od zbieracza) — '
                   'ostatni miesiąc w tabeli międzynarodowej widać w kolumnie daty')
 RU_K_IMP_PASMO = (0.80, 1.35)    # eksport Rosji do UE (mld USD × 1000) / import UE z Rosji (mln EUR)
-RU_K_EKSP_PASMO = (1.2, 6.0)     # import Rosji z UE / eksport UE do Rosji — znana duża różnica metod, tylko ostrzeżenie poza pasmem
+RU_K_EKSP_PASMO = (0.7, 3.0)     # import Rosji z UE / eksport UE do Rosji — tylko ostrzeżenie poza pasmem; v625: po poprawkach wydawcy 12 miesięcy 2025-09 – 2026-08 daje 1,00–1,18 (przed nimi 2,69), dawne pasmo 1,2–6,0 ostrzegało zawsze
 RU_K_CENA_PASMO = (500.0, 20000.0)   # USD za uncję trojańską
 RU_K_UNCJA_T = 32150.7466        # uncji trojańskich w tonie
 
@@ -9404,7 +9404,7 @@ def arkb_linia(E):
 #     dniami danych 8 dni, więc przed wydaniem następnego tygodnia wiek sięga ok. 10 dni; 11 dni = 0 fałszywych ostrzeżeń na całej historii, jedno pominięte wydanie = ⚠️);
 #     bilans Eurosystemu (stan na piątek, wydanie we wtorek) nie starszy niż PL_K_EBC_DNI dni (56 kolejnych tygodni w nagraniu 13.10.2026, bez luk; największy wiek
 #     tuż przed wydaniem ok. 10,5 dnia); fundusze hedgingowe (kwartalnie) nie starsze niż PL_K_HF_DNI dni od końca dnia danych (dane za II kwartał 2026 były 13.10.2026,
-#     105 dni po końcu; jedno wydanie w nagraniach, więc próg szeroki — 150 dni, bez dłuższego testu wstecznego);
+#     105 dni po końcu; wydanie III kw. 17.12.2026, gdy dane miały 170 dni — próg 200 dni, v625);
 # (2) spójność w pliku: dni rosnące i bez powtórzeń, ostatni dzień = dzień danych pliku, suma grup portfela = razem (do PL_K_SUMA_MLN mln z zaokrągleń), szczyt portfela
 #     nie mniejszy od ostatniej wartości, aktywa brutto funduszy ≥ netto, pozycje bilansu cząstkowe ≤ suma;
 # (3) zgodność z plikiem instytucje.json (panel „dane urzędowe”: portfel Fed razem i aktywa Eurosystemu razem — to samo źródło, osobne zapytanie): ten sam dzień = ta sama
@@ -9418,7 +9418,7 @@ AW_BEZ_BLEDU.update({'soma_sklad': 'skład portfela Fed — część z błędem 
                      'hedge': 'fundusze hedgingowe — część z błędem zostaje z datą (v357); wiek danych w wierszu świeżości'})
 PL_K_ETYKIETA = {'soma-sklad': 'Portfel papierów Fed: skład (tygodniowo, stan na środę)', 'eurosystem': 'Bilans Eurosystemu: główne pozycje (tygodniowo, stan na piątek)',
                  'hedge': 'Fundusze hedgingowe w USA: aktywa (kwartalnie)'}
-PL_K_SOMA_DNI, PL_K_EBC_DNI, PL_K_HF_DNI = 11, 14, 150
+PL_K_SOMA_DNI, PL_K_EBC_DNI, PL_K_HF_DNI = 11, 14, 200   # v625: HF 150 → 200 (III kw. 2026 przyszedł, gdy II kw. miał 170 dni; kwartał trwa 92 dni)
 PL_K_SUMA_MLN = 5.0     # mln: suma pięciu grup portfela a „razem” (każda liczba zaokrąglona do miliona; w danych 7.10.2026: 0)
 PL_K_ZGODA_MLN = 1.0    # mln: ten sam dzień w dwóch plikach tego samego źródła (zaokrąglenie do miliona: różnica 0)
 
@@ -11114,7 +11114,7 @@ def usk_kontrola(j, ste, now=None):
 # ok / part_at / errs. Kontrola czyta pliki ze strony (bez zapytań do sieci). RYTM PUBLIKACJI i progi: dane o funduszach są publikowane miesięcznie z opóźnieniem ok. 5–6 tygodni (kolejny miesiąc
 # po ok. 70 dniach od końca poprzedniego), transakcje gospodarstw domowych — kwartalnie z opóźnieniem ok. 3,5 miesiąca (dane za II kw. 2026 były 13.10.2026, 105 dni po końcu kwartału; kolejny kwartał po ok. 105 dniach).
 # Progi ⚠ mają ponad połowę cyklu zapasu, więc nie ma alarmu przy normalnym opóźnieniu: fundusze — wiek końca ostatniego miesiąca > EF_K_IVF_DNI = 90 dni, gospodarstwa — wiek końca ostatniego kwartału
-# > EF_K_HH_DNI = 150 dni. (Zapowiedzi publikacji źródła nie czytamy; progi wyznaczono z cyklu publikacji, a nie z historii wydań — wydania nie są w danych.)
+# > EF_K_HH_DNI = 225 dni (v625). (Zapowiedzi publikacji źródła nie czytamy; progi wyznaczono z cyklu publikacji, a nie z historii wydań — wydania nie są w danych.)
 # (1) świeżość pobrania każdej części (odświeżanie co 6 h; starsze niż doba i pół = ⚠) i wiersze rytmu publikacji (najwyżej ⚠);
 # (2) ❌ wyłącznie przy sprzeczności wewnątrz pliku: zły format okresu, liczba poza zakresem, seria nie rośnie / ma lukę / dubel, ostatni miesiąc różny między seriami albo kraje inne niż strefa euro,
 #     suma sześciu typów funduszy ≠ „razem”, ostatni kwartał gospodarstw domowych różny między pozycjami i krajami, asof ≠ ostatni punkt, brak wymaganych krajów (PL, DE), wstępne miesiące spoza serii;
@@ -11128,7 +11128,7 @@ EF_K_ETYKIETA = {'ivf': 'Europa fundusze: napływy do funduszy (pobranie)', 'hh'
 EF_K_RYTM = {'ivf': 'Europa fundusze: napływy do funduszy (rytm publikacji)', 'hh': 'Europa fundusze: oszczędności gospodarstw domowych (rytm publikacji)'}
 EF_K_PROG_MIN = 36 * 60           # min — wiek pobrania części (odświeżanie co 6 h)
 EF_K_IVF_DNI = 90                 # dni od końca ostatniego miesiąca (kolejny miesiąc po ok. 70 dniach)
-EF_K_HH_DNI = 150                 # dni od końca ostatniego kwartału (kolejny kwartał po ok. 105 dniach)
+EF_K_HH_DNI = 225                 # dni od końca ostatniego kwartału; v625: kolejny kwartał ogłaszany ok. 105 dni po SWOIM końcu, czyli gdy poprzedni ma ok. 197 dni (+ 4 tygodnie zapasu); dawne 150 ostrzegało co kwartał
 EF_K_TYPY = ('10', '20', '30', '40', '50', '60')
 EF_K_ZAKRES_IVF = 600000.0
 EF_K_ZAKRES_HH = 1000000.0
@@ -11247,7 +11247,7 @@ def europa_fundusze_swiezosc(j, now=None):
         elif p == 'hh' and _ef_k_kw(a) is not None:
             wd = wiek_danych(_ef_k_koniec_kw(a).isoformat(), 'day', 'k', now)
             zle = wd is not None and wd > EF_K_HH_DNI * 1440
-            note = f'ostatni kwartał {a} — od jego końca minęło {fmt_wiek(wd)} (publikacja ok. 3,5 miesiąca po kwartale; kolejny kwartał po ok. 105 dniach, próg {EF_K_HH_DNI} dni)' if zle else ''
+            note = f'ostatni kwartał {a} — od jego końca minęło {fmt_wiek(wd)} (publikacja ok. 3,5 miesiąca po kwartale; kolejny kwartał, gdy ten ma ok. 197 dni, próg {EF_K_HH_DNI} dni)' if zle else ''
             rows.append((EF_K_RYTM[p], '⚠\ufe0f' if zle else ('?' if wd is None else '✅'), wd, a, note))
     return rows
 
@@ -17690,6 +17690,76 @@ def kontrola():
     return R
 
 
+# ---------------------------------------------------------------- v625: UWAGI NOWE I STAŁE (kontrola/uwagi.json) ----------------------------------------------------------------
+# Przegląd 33 raportów z 15.11–18.12.2026: kilka uwag było w każdym z nich (stan u wydawcy, na który nie mamy wpływu), więc nowa uwaga ginęła w środku listy.
+# Kontrola pamięta, od kiedy trwa każda uwaga, i w sekcji „Uwagi” najpierw podaje nowe. Żadna uwaga nie znika i żadna nie zmienia wyniku kontroli.
+UW_NOWE_H = 48       # h — uwaga trwająca krócej jest „nowa”
+UW_STALE_D = 14      # dni — uwaga trwająca dłużej jest „stała”
+UW_PRZERWA_D = 3     # dni — uwaga nieobecna dłużej zaczyna się liczyć od nowa (krótka przerwa nie zeruje)
+UW_LICZBA = re.compile(r'[+\-−<>≈]?\d[\dTZ:.,+–\-/%]*')
+UW_CZAS = re.compile(r'(?<!\w)(?:d|h|min|dni|dzień|dnia|dób|doba|doby|godz|temu|razy|raz|mln|mld|tys)(?!\w)\.?')
+
+
+def uwaga_klucz(x):
+    """Ta sama uwaga z innymi liczbami, datami i czasem trwania = ten sam klucz; nowa nazwa na liście (np. kolejne źródło) = nowy klucz."""
+    return re.sub(r'[\s()]+', ' ', UW_CZAS.sub(' ', UW_LICZBA.sub(' ', str(x)))).strip()[:240]
+
+
+def uwagi_wiek(uwagi, stan, at):
+    """→ (opis do raportu {nowe: [klucze], znane, stale, start}, nowy stan). Stan: {v, start, u: {klucz: {od, ost, n}}}; pierwszy zapis albo zły plik = początek liczenia."""
+    t = dt.datetime.fromisoformat(at)
+    dobry = isinstance(stan, dict) and stan.get('v') == 1 and isinstance(stan.get('u'), dict)
+    U = {}
+    for k, w in (stan['u'].items() if dobry else ()):
+        try:
+            if 0 <= (t - dt.datetime.fromisoformat(w['ost'])).total_seconds() <= UW_PRZERWA_D * 86400 and dt.datetime.fromisoformat(w['od']) <= t:
+                U[k] = {'od': w['od'], 'ost': w['ost'], 'n': int(w['n'])}
+        except (TypeError, KeyError, ValueError):
+            continue
+    nowe, znane, stale = [], 0, 0
+    for k in dict.fromkeys(uwaga_klucz(x) for x in uwagi):
+        w = U.setdefault(k, {'od': at, 'ost': at, 'n': 0})
+        w['ost'], w['n'] = at, w['n'] + 1
+        s = (t - dt.datetime.fromisoformat(w['od'])).total_seconds()
+        if s < UW_NOWE_H * 3600:
+            nowe.append(k)
+        else:
+            znane += 1
+            stale += s > UW_STALE_D * 86400
+    start = stan.get('start') if dobry and isinstance(stan.get('start'), str) else at
+    poczatek = (t - dt.datetime.fromisoformat(start)).total_seconds() < UW_NOWE_H * 3600   # przez pierwsze dwie doby zapisu wszystko byłoby „nowe”
+    return {'nowe': nowe, 'znane': znane, 'stale': stale, 'start': poczatek}, {'v': 1, 'start': start, 'u': U}
+
+
+def uwagi_zapis(R, kat):
+    """Dopisuje R['uwagi_wiek'] i zapisuje kontrola/uwagi.json; kłopot z plikiem = raport jak dotąd (uwagi bez podziału)."""
+    p = os.path.join(kat, 'uwagi.json')
+    try:
+        try:
+            with open(p, encoding='utf-8') as f:
+                stan = json.load(f)
+        except (OSError, ValueError):
+            stan = None
+        opis, nowy = uwagi_wiek(R.get('uwagi') or [], stan, R['at'])
+        with open(p + '.tmp', 'w', encoding='utf-8') as f:
+            json.dump(nowy, f, ensure_ascii=False, indent=0, sort_keys=True)
+        os.replace(p + '.tmp', p)
+        R['uwagi_wiek'] = opis
+    except Exception as e:  # noqa
+        print(f'uwagi.json: {type(e).__name__}')
+
+
+def uwagi_linie(R):
+    """Lista uwag do raportu: najpierw nowe, potem znane wcześniej; bez zapisu historii — jak dotąd."""
+    W, U = R.get('uwagi_wiek'), list(R['uwagi'])
+    if not isinstance(W, dict) or W.get('start') or not isinstance(W.get('nowe'), list):
+        return [f'- {x}' for x in U]
+    N = set(W['nowe'])
+    a, b = [x for x in U if uwaga_klucz(x) in N], [x for x in U if uwaga_klucz(x) not in N]
+    zn = f'**Znane wcześniej: {len(b)}** (w tym trwające ponad {UW_STALE_D} dni: {W.get("stale", 0)})'
+    return ([f'**Nowe w ostatnich {UW_NOWE_H} h: {len(a)}**', ''] + [f'- {x}' for x in a] if a else [f'**Bez nowych uwag w ostatnich {UW_NOWE_H} h.**']) + (['', zn, ''] + [f'- {x}' for x in b] if b else [])
+
+
 def raport_md(R):
     m = R.get('meta') or {}
     werdykt = ('✅ Wszystko w normie.' if R['wynik'] == 'OK' else
@@ -18218,7 +18288,7 @@ def raport_md(R):
     if R['bledy']:
         L += ['', '## Błędy (wymagają uwagi)'] + [f'- {x}' for x in R['bledy']]
     if R['uwagi']:
-        L += ['', '## Uwagi'] + [f'- {x}' for x in R['uwagi']]
+        L += ['', '## Uwagi'] + uwagi_linie(R)   # v625: najpierw nowe
     if not R['bledy'] and not R['uwagi']:
         L += ['', 'Wszystko w normie.']
     L += ['', 'Kontrola wykonana przez GitHub Actions (plik `narzedzia/kontrola.py`), bez kluczy, tylko odczyt.']
@@ -18349,8 +18419,9 @@ def main():
             signal.alarm(0); signal.signal(signal.SIGALRM, stary)
         if R is None:
             R = kontrola_przerwana(KoniecCzasu())
-        md = raport_bezpieczny(R)
         os.makedirs(OUT_DIR, exist_ok=True)
+        uwagi_zapis(R, OUT_DIR)   # v625
+        md = raport_bezpieczny(R)
         with open(os.path.join(OUT_DIR, 'ostatnia.md'), 'w', encoding='utf-8') as f:
             f.write(md)
         with open(os.path.join(OUT_DIR, 'ostatnia.json'), 'w', encoding='utf-8') as f:

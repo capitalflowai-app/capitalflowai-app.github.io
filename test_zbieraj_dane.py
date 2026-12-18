@@ -48956,10 +48956,11 @@ class PlynnoscV357(unittest.TestCase):
         self.assertEqual([r[1] for r in R['rows']], ['✅', '✅', '✅'], R['rows']); self.assertEqual(R['uwagi'], []); self.assertEqual(R['spojnosc'], [])
         self.assertEqual({r[3] for r in R['rows']}, {'2026-10-07', '2026-10-09', '2026-06-30'})
         ops = dict(R['wiersze']); self.assertTrue(all(v == '✅' for v in ops.values())); self.assertEqual(len(ops), 3, ops)
-        # wiek dnia danych: portfel Fed starszy niż 11 dni = ⚠️ (jedno pominięte wydanie), Eurosystem 14 dni, fundusze 150 dni
+        # wiek dnia danych: portfel Fed starszy niż 11 dni = ⚠️ (jedno pominięte wydanie), Eurosystem 14 dni, fundusze 200 dni (v625)
         R2 = k.plynnosc_kontrola(s, e, h, inst, datetime.datetime(2026, 10, 19, 6, 0, tzinfo=self.U))
         self.assertEqual([r[1] for r in R2['rows']], ['⚠️', '✅', '✅'], 'portfel Fed z 7.10 po 12 dniach'); self.assertTrue(any('portfel' in u.lower() and '2026-10-07' in u for u in R2['uwagi']))
-        R3 = k.plynnosc_kontrola(s, e, h, inst, datetime.datetime(2027, 1, 5, 6, 0, tzinfo=self.U))
+        self.assertEqual([r[1] for r in k.plynnosc_kontrola(s, e, h, inst, datetime.datetime(2026, 12, 18, 6, 0, tzinfo=self.U))['rows']], ['⚠️', '⚠️', '✅'], 'v625: 171 dni — zwykły dzień wydania kolejnego kwartału')
+        R3 = k.plynnosc_kontrola(s, e, h, inst, datetime.datetime(2027, 1, 20, 6, 0, tzinfo=self.U))
         self.assertEqual([r[1] for r in R3['rows']], ['⚠️', '⚠️', '⚠️'])
         # niespójności w plikach
         import copy
@@ -57790,7 +57791,7 @@ class EuropaFunduszeV381(unittest.TestCase):
         self.assertEqual(k.PLIKI[-2:], ['krypto-dzien', 'krypto-dziennik']); self.assertEqual(len(k.PLIKI), len(set(k.PLIKI)))
         self.assertEqual(k.pliki_bez_nadzoru(pathlib.Path(zd.__file__).read_text(encoding='utf-8')), [], 'nowy plik jest w PLIKI')
         self.assertEqual(tuple(k.EF_K_PARTS), zd.EF_PARTS)
-        self.assertEqual((k.EF_K_IVF_DNI, k.EF_K_HH_DNI, k.EF_K_PROG_MIN), (90, 150, 36 * 60))
+        self.assertEqual((k.EF_K_IVF_DNI, k.EF_K_HH_DNI, k.EF_K_PROG_MIN), (90, 225, 36 * 60))
         self.assertEqual((tuple(k.EF_K_TYPY), tuple(k.EF_K_POZ), tuple(k.EF_K_WYMAGANE)), (zd.EF_TYPY, zd.EF_HH_POZ, zd.EF_HH_WYMAGANE), 'listy kontroli = listy zbieracza')
 
     def test_kontrola_zielona_na_swiezym_pliku(self):
@@ -57808,9 +57809,9 @@ class EuropaFunduszeV381(unittest.TestCase):
         # fundusze: ostatni miesiąc 2026-08 (koniec 31.08.); 90 dni od końca = 30.11. (od północy 1.09.: próg przekroczony w południe 30.11.); normalny cykl (kolejny miesiąc po ok. 70 dniach = ok. 10.11.) bez alarmu
         self.assertEqual(r('2026-11-10T12:00:00+00:00')[k.EF_K_RYTM['ivf']][1], '✅'); self.assertEqual(r('2026-11-29T12:00:00+00:00')[k.EF_K_RYTM['ivf']][1], '✅')
         w = r('2026-12-01T12:00:00+00:00')[k.EF_K_RYTM['ivf']]; self.assertEqual(w[1], '⚠\ufe0f'); self.assertIn('kolejny miesiąc po ok. 70 dniach', w[4])
-        # gospodarstwa domowe: ostatni kwartał 2026-Q2 (koniec 30.06.); kolejny po ok. 105 dniach (13.01.); próg 150 dni = 27.11.2026 — plik z dniem pobrania zaktualizowanym
-        self.assertEqual(r('2026-10-15T13:00:00+00:00')[k.EF_K_RYTM['hh']][1], '✅'); self.assertEqual(r('2026-11-27T12:00:00+00:00')[k.EF_K_RYTM['hh']][1], '✅')
-        w = r('2026-11-28T12:00:00+00:00')[k.EF_K_RYTM['hh']]; self.assertEqual(w[1], '⚠\ufe0f'); self.assertIn('próg 150 dni', w[4])
+        # gospodarstwa domowe: ostatni kwartał 2026-Q2 (koniec 30.06.); kolejny (III kw.) ok. 13.01.2027; próg 225 dni = 10.02.2027 — plik z dniem pobrania zaktualizowanym (v625)
+        self.assertEqual(r('2026-10-15T13:00:00+00:00')[k.EF_K_RYTM['hh']][1], '✅'); self.assertEqual(r('2027-01-14T12:00:00+00:00')[k.EF_K_RYTM['hh']][1], '✅', 'dzień zwykłej publikacji kolejnego kwartału')
+        self.assertEqual(r('2027-02-09T12:00:00+00:00')[k.EF_K_RYTM['hh']][1], '✅'); w = r('2027-02-12T12:00:00+00:00')[k.EF_K_RYTM['hh']]; self.assertEqual(w[1], '⚠\ufe0f'); self.assertIn('próg 225 dni', w[4])
         # pobranie: do 36 h zielono, potem ⚠ (dane mogą być nieaktualne), najwyżej uwaga
         self.assertEqual(r('2026-10-16T23:00:00+00:00')[k.EF_K_ETYKIETA['ivf']][1], '✅'); w = r('2026-10-17T01:00:00+00:00')[k.EF_K_ETYKIETA['ivf']]
         self.assertEqual(w[1], '⚠\ufe0f'); self.assertIn('odświeżanie co 6 h', w[4])
@@ -89845,7 +89846,7 @@ class TestV612StronySeo(unittest.TestCase):
         ns = {'s': 'http://www.sitemaps.org/schemas/sitemap/0.9', 'x': 'http://www.w3.org/1999/xhtml'}
         locs = [u.find('s:loc', ns).text for u in root.findall('s:url', ns)]
         B = 'https://capitalflowai-app.github.io'
-        self.assertEqual(locs[:2], [B + '/', B + '/?lang=en']); self.assertEqual(len(locs), 22); self.assertEqual(len(set(locs)), 22)   # v616: +2 tematy, v618: +3 tematy (× 2 języki)
+        self.assertEqual(locs[:2], [B + '/', B + '/?lang=en']); self.assertEqual(len(locs), 28); self.assertEqual(len(set(locs)), 28)   # v616: +2 tematy, v618: +3, v626: +3 (× 2 języki)
         for p in ('/pl/', '/en/', '/pl/wieloryby-bitcoin/', '/en/crypto-fear-and-greed/'):
             self.assertIn(B + p, locs)
         for u in root.findall('s:url', ns):
@@ -90168,7 +90169,7 @@ class TestV619Tydzien(unittest.TestCase):
         for t in ('The week in numbers: December 7–13, 2026', '$250 million flowed out of US spot bitcoin ETFs.', 'Taiwan −$1,500 m', 'hreflang="pl" href="https://capitalflowai-app.github.io/pl/tydzien/2026-w50/"'):
             self.assertIn(t, e)
         s = rd('sitemap.xml'); locs = re.findall(r'<loc>([^<]+)</loc>', s)
-        self.assertEqual(len(locs), 22 + 2 * (zd.TYG_WSTECZ + 1)); self.assertEqual(len(set(locs)), len(locs)); ET.fromstring(s)
+        self.assertEqual(len(locs), 28 + 2 * (zd.TYG_WSTECZ + 1)); self.assertEqual(len(set(locs)), len(locs)); ET.fromstring(s)
         self.assertIn('/pl/tydzien/', rd('pl', 'index.html')); self.assertIn('/en/week/', rd('en', 'bitcoin-etf-flows', 'index.html'))
         for lang in ('pl', 'en'):
             r = ET.fromstring(rd(lang, 'rss.xml')); it = r.findall('./channel/item'); self.assertEqual(len(it), 12)
@@ -90179,7 +90180,7 @@ class TestV619Tydzien(unittest.TestCase):
 
     def test_bez_archiwum_i_zly_wpis(self):
         m, d, rd = self._site({})
-        self.assertFalse(os.path.exists(os.path.join(d, 'pl', 'tydzien'))); self.assertEqual(rd('sitemap.xml').count('<loc>'), 22); self.assertNotIn('/pl/tydzien/', rd('pl', 'index.html'))
+        self.assertFalse(os.path.exists(os.path.join(d, 'pl', 'tydzien'))); self.assertEqual(rd('sitemap.xml').count('<loc>'), 28); self.assertNotIn('/pl/tydzien/', rd('pl', 'index.html'))
         self.assertIn('<channel>', rd('pl', 'rss.xml'))
         m, d, rd = self._site({'tygodnie': {'t': [None, {'id': '../../x', 'od': '2026-12-07', 'do': '2026-12-13', 'm': {}}, {'id': '2026-W50', 'od': 'zły', 'do': '2026-12-13', 'm': {}}]}})
         self.assertFalse(os.path.exists(os.path.join(d, 'pl', 'tydzien')), 'zły identyfikator nie trafia do ścieżki')
@@ -90446,3 +90447,125 @@ class TestV624StronyWykresy(unittest.TestCase):
         t = h[h.index('<tbody>'):]; self.assertIn('<td>−19 mln USD</td><td>—</td><td>−3 mln USD</td>', t[:t.index('</tr>')], 'brak sesji = kreska, nie zero')
         h = self.czytaj('pl', 'wieloryby-bitcoin'); self.assertEqual(h[h.index('<svg'):h.index('</svg>')].count('<title>'), 29, 'dzień bez jednej z giełd nie wchodzi do sumy')
         self.assertIn('Najwyżej: ' + self.m.fmt(3029, 'pl') + ' BTC', h)
+
+
+class TestV625UwagiNowe(unittest.TestCase):
+    """v625: kontrola rozróżnia uwagi nowe i stałe; żadna uwaga nie ginie i wynik kontroli się nie zmienia."""
+
+    def setUp(self):
+        import importlib.util
+        sp = importlib.util.spec_from_file_location('v625_kontrola', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'narzedzia', 'kontrola.py'))
+        self.k = importlib.util.module_from_spec(sp); sp.loader.exec_module(self.k)
+
+    T = staticmethod(lambda d, h=0: (datetime.datetime(2026, 12, 1, tzinfo=datetime.timezone.utc) + datetime.timedelta(days=d, hours=h)).isoformat())
+    A = 'obce.json: części bez odpowiedzi: th'
+    B = 'Fundusze hedgingowe w USA: aktywa (kwartalnie): dane z 2026-06-30 — {} temu (dzień danych starszy niż 150 dni)'
+
+    def test_klucz_bez_liczb_dat_i_czasu(self):
+        f = self.k.uwaga_klucz
+        self.assertEqual(f(self.B.format('156 d 7 h')), f(self.B.format('169 d 12 h')))
+        self.assertEqual(f('część „bea” nie działa od 16.12.2026, 03:55 (8 godz., nieudanych przebiegów z rzędu: 41)'), f('część „bea” nie działa od 16.12.2026, 03:55 (1 dni 3 godz., nieudanych przebiegów z rzędu: 140)'))
+        self.assertEqual(f('własna -2.96% vs źródło +6.51%'), f('własna +1.2% vs źródło −0.4%'))
+        self.assertNotEqual(f('nie przybywa danych (1): obce/th/d stoi'), f('nie przybywa danych (2): obce/th/d stoi; surowce/pozycje/iceab stoi'), 'kolejne źródło na liście = nowa uwaga')
+
+    def test_nowa_znana_stala_i_przerwa(self):
+        w = self.k.uwagi_wiek
+        o, s = w([self.A], None, self.T(0)); self.assertTrue(o['start'], 'początek zapisu: bez podziału')
+        o, s = w([self.A, self.B.format('1 d')], s, self.T(3)); self.assertFalse(o['start']); self.assertEqual((len(o['nowe']), o['znane'], o['stale']), (1, 1, 0)); self.assertIn('hedgingowe', o['nowe'][0])
+        o, s = w([self.A, self.B.format('3 d')], s, self.T(5, 1)); self.assertEqual((o['nowe'], o['znane']), ([], 2), 'po 48 h już nie jest nowa')
+        for d in (7, 9, 11, 13, 15):
+            o, s = w([self.A], s, self.T(d))
+        self.assertEqual(o['stale'], 1); self.assertEqual(len(s['u']), 1, 'uwaga nieobecna dłużej niż 3 dni wypada z pamięci')
+        o, s = w([self.A, self.B.format('9 d')], s, self.T(16)); self.assertEqual(len(o['nowe']), 1, 'powrót po długiej przerwie = znowu nowa')
+        for zly in ([], {'v': 2}, {'v': 1, 'u': {'x': {'od': 'zły', 'ost': 5}}}, {'v': 1, 'u': {'x': None}}):
+            self.assertEqual(w([self.A], zly, self.T(0))[0]['znane'], 0)
+
+    def test_raport_nowe_najpierw_i_nic_nie_ginie(self):
+        k = self.k; U = [self.A, self.B.format('1 d')]
+        self.assertEqual(k.uwagi_linie({'uwagi': U}), ['- ' + x for x in U], 'bez zapisu historii — jak dotąd')
+        self.assertEqual(k.uwagi_linie({'uwagi': U, 'uwagi_wiek': {'start': True, 'nowe': [], 'znane': 0, 'stale': 0}}), ['- ' + x for x in U])
+        L = k.uwagi_linie({'uwagi': U, 'uwagi_wiek': {'start': False, 'nowe': [k.uwaga_klucz(U[1])], 'znane': 1, 'stale': 1}})
+        self.assertEqual(L, ['**Nowe w ostatnich 48 h: 1**', '', '- ' + U[1], '', '**Znane wcześniej: 1** (w tym trwające ponad 14 dni: 1)', '', '- ' + U[0]])
+        L = k.uwagi_linie({'uwagi': U, 'uwagi_wiek': {'start': False, 'nowe': [], 'znane': 2, 'stale': 0}}); self.assertEqual(L[0], '**Bez nowych uwag w ostatnich 48 h.**'); self.assertEqual([x for x in L if x.startswith('- ')], ['- ' + x for x in U])
+
+    def test_zapis_pliku_i_awaria_zapisu(self):
+        import contextlib, io, shutil, tempfile
+        d = tempfile.mkdtemp(); self.addCleanup(shutil.rmtree, d, True)
+        R = {'uwagi': [self.A], 'at': self.T(0)}; self.k.uwagi_zapis(R, d); self.assertTrue(R['uwagi_wiek']['start'])
+        R = {'uwagi': [self.A], 'at': self.T(2, 12)}; self.k.uwagi_zapis(R, d); self.assertEqual((R['uwagi_wiek']['start'], R['uwagi_wiek']['nowe'], R['uwagi_wiek']['znane']), (False, [], 1)); self.assertEqual(os.listdir(d), ['uwagi.json'])
+        with contextlib.redirect_stdout(io.StringIO()):
+            R = {'uwagi': [self.A], 'at': 'zły czas'}; self.k.uwagi_zapis(R, d); self.assertNotIn('uwagi_wiek', R)
+            R = {'uwagi': [self.A], 'at': self.T(4)}; self.k.uwagi_zapis(R, os.path.join(d, 'nie-ma')); self.assertNotIn('uwagi_wiek', R)
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '.github', 'workflows', 'kontrola.yml'), encoding='utf-8') as f:
+            self.assertIn('git add kontrola/uwagi.json', f.read())
+
+    def test_progi_z_historii(self):
+        k = self.k
+        for b in (1.005, 1.18, 2.69):
+            self.assertTrue(k.RU_K_EKSP_PASMO[0] <= b <= k.RU_K_EKSP_PASMO[1], b)
+        self.assertGreater(k.PL_K_HF_DNI, 170 + 14); self.assertGreater(k.EF_K_HH_DNI, 105 + 92 + 14)
+
+
+class TestV626TrzyTematy(unittest.TestCase):
+    """v626: strony „Inflacja na świecie”, „Stablecoiny w obiegu”, „Kalendarz ekonomiczny” — liczby z plików, stare odczyty i minione terminy poza stroną."""
+
+    def setUp(self):
+        import importlib.util, shutil, tempfile
+        sp = importlib.util.spec_from_file_location('v626_strony', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'narzedzia', 'strony_seo.py'))
+        self.m = importlib.util.module_from_spec(sp); sp.loader.exec_module(self.m)
+        self.d = tempfile.mkdtemp(); self.addCleanup(shutil.rmtree, self.d, True); os.makedirs(os.path.join(self.d, 'data'))
+        M = [self.m._mies_wst('2026-11', i) for i in range(13, -1, -1)]
+        s = lambda a, z=14: [[m, a + i * 0.1] for i, m in enumerate(M[:z])]   # noqa: E731
+        self.zapisz('inflacja', {'at': '2026-12-18T03:33:25+00:00', 'c': {'US': {'s': s(2.4)}, 'XM': {'s': s(2.0)}, 'PL': {'s': s(1.8)}, 'DE': {'s': s(2.0, 13)}, 'TR': {'s': [[m, 40.0 - i] for i, m in enumerate(M)]},
+                                                                     'JP': {'s': [['2026-10', 2.1], ['2026-11', 'x']]}, 'CN': {'s': s(0.1, 8)}, 'GB': None}})
+        D = [(datetime.date(2026, 12, 18) - datetime.timedelta(days=i)).isoformat() for i in range(29, -1, -1)]
+        self.zapisz('krypto', {'stabh': {'dd': [[d, 280e9 + i * 1e8] for i, d in enumerate(D)], 'pelne': {'do': '2026-12-17', 'cur': 279845906186, 'd': {'7': -884764372, '30': 5747091093}, 'pct': {'7': -0.3152, '30': 2.0123}}}})
+        self.zapisz('stable-emitenci', {'emit': {'rows': [['USDT', 'Tether', 171450746559, 1, 2, -3748188665, 'f'], ['ZLE', 'x', None, 1, 2, 3, 'f'], ['USDC', 'USD Coin', 69288686291, 1, 2, 29694156, 'f']]}})
+        self.kal = {'at': '2026-12-18T09:32:02+00:00', 'e': {'a': [{'t': '2026-12-17T12:00Z', 'k': 'uk_stopy', 'r': 'gb', 'w': 3, 'g': 'r'}, {'t': '2026-12-23T13:30Z', 'k': 'us_pce', 'r': 'us', 'w': 3, 'g': 'z'}, {'t': '2026-12-23T13:30Z', 'k': 'us_pkb', 'r': 'us', 'w': 3, 'g': 'z'},
+                                                                  {'t': '2026-12-28T21:30Z', 'k': 'h41', 'r': 'us', 'w': 1, 'g': 'z'}, {'t': 'zly', 'k': 'us_cpi', 'r': 'us', 'w': 3}, {'t': '2027-01-22T03:00Z', 'k': 'jp_stopy', 'r': 'jp', 'w': 3, 'g': 'r'}], 'b': None}}
+        self.zapisz('kalendarz', self.kal); self.zapisz('kalendarz2', {'at': '2026-12-18T10:27:37+00:00', 'e': {'c': [{'t': '2026-12-21T09:00Z', 'k': 'pl_prod', 'r': 'pl', 'w': 1, 'g': 'r'}]}})
+
+    def zapisz(self, n, x):
+        with open(os.path.join(self.d, 'data', n + '.json'), 'w', encoding='utf-8') as f:
+            json.dump(x, f)
+
+    def html(self, *p):
+        with open(os.path.join(self.d, *p, 'index.html'), encoding='utf-8') as f:
+            return f.read()
+
+    def test_inflacja(self):
+        r = self.m.t_inflacja(self.d, 'pl'); self.assertEqual(r['asof'], '2026-12-18')
+        self.assertIn('USA 3,7% (listopad 2026), strefa euro 3,3% (listopad 2026), Polska 3,1% (listopad 2026)', r['tekst'][0])
+        self.assertIn('wyższa w 4, a niższa w 1 z 5 porównanych', r['tekst'][1], 'Japonia bez odczytu sprzed roku nie jest liczona')
+        t = dict(r['tab']); self.assertEqual(t['Polska'], '3,1% · r/r +1,2 pkt proc.'); self.assertEqual(t['Turcja'], '27,0% · r/r −12,0 pkt proc.'); self.assertEqual(t['Japonia (październik 2026)'], '2,1%')
+        self.assertIn('Niemcy (październik 2026)', t); self.assertFalse([k for k in t if k.startswith('Chiny')], 'odczyt sprzed ponad 4 miesięcy — poza stroną')
+        self.assertEqual(self.m._mies_wst('2027-01', 1), '2026-12'); self.assertEqual(self.m._mies_wst('2026-12', 12), '2025-12')
+
+    def test_stablecoiny(self):
+        r = self.m.t_stablecoiny(self.d, 'pl'); self.assertEqual(r['asof'], '2026-12-17')
+        self.assertIn('279,8 mld USD (17 grudnia 2026)', r['tekst'][0]); self.assertIn('spadła o 0,9 mld USD (−0,3%)', r['tekst'][1]); self.assertIn('wzrosła o 5,7 mld USD (+2,0%)', r['tekst'][1])
+        self.assertEqual(r['tab'][1:], [('USDT', '171,5 mld USD · 30 dni −3,7 mld USD'), ('USDC', '69,3 mld USD · 30 dni +30 mln USD')])
+        e = self.m.t_stablecoiny(self.d, 'en'); self.assertIn('fell by $0.9 bn (−0.3%)', e['tekst'][1]); self.assertEqual(e['tab'][1][1], '$171.5 bn · 30 days −$3.7 bn')
+        W, h = self.m._hist(self.d, 'stablecoiny-w-obiegu', 'pl'); self.assertEqual(W[0]['s'][-1][0], '2026-12-17', 'dzień w toku poza wykresem'); self.assertEqual((len(h['r']), h['r'][0][2]), (14, '+100 mln USD'))
+
+    def test_kalendarz(self):
+        T = datetime.datetime; self.m.TERAZ = T(2026, 12, 18); r = self.m.t_kalendarz(self.d, 'pl')
+        self.assertEqual(r['tab'], [('Produkcja przemysłowa w Polsce', '21 grudnia 2026, ok. 10:00'), ('Inflacja PCE i wydatki Amerykanów', '23 grudnia 2026, 14:30'), ('PKB USA', '23 grudnia 2026, 14:30'), ('Decyzja Banku Japonii o stopach procentowych', '22 stycznia 2027, ok. 4:00')])
+        self.assertIn('21 grudnia 2026: Produkcja przemysłowa w Polsce.', r['tekst'][0])
+        self.assertEqual(self.m.t_kalendarz(self.d, 'en')['tab'][1], ('PCE inflation and US consumer spending', 'Dec 23, 2026, 13:30 UTC')); self.assertEqual(self.m.t_kalendarz(self.d, 'en')['tab'][0][1], 'Dec 21, 2026, ~9:00 UTC')
+        self.m.TERAZ = T(2026, 12, 21, 8, 59); self.assertEqual(len(self.m.t_kalendarz(self.d, 'pl')['tab']), 4)
+        self.m.TERAZ = T(2026, 12, 21, 9, 1); self.assertEqual(self.m.t_kalendarz(self.d, 'pl')['tab'][0][0], 'Inflacja PCE i wydatki Amerykanów', 'wydarzenie z dzisiejszego ranka już nie jest „najbliższe”')
+        self.m.TERAZ = T(2026, 12, 24); self.assertRaises(ValueError, self.m.t_kalendarz, self.d, 'pl')   # plik sprzed 6 dni
+        self.assertEqual([self.m._czas_pl(T(*x)).hour for x in ((2027, 3, 28, 0, 59), (2027, 3, 28, 1, 0), (2027, 10, 31, 0, 59), (2027, 10, 31, 1, 0), (2026, 7, 1, 12, 0))], [1, 3, 2, 2, 14])
+
+    def test_nazwy_jak_w_aplikacji_i_strony(self):
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'index.html'), encoding='utf-8') as f:
+            x = f.read()
+        for k in self.m.WYD:
+            self.assertRegex(x, r'"kal37[25]\.e\.%s":' % k)
+        self.assertEqual(self.m.zbuduj(self.d, '2026-12-18'), 6)
+        for a, b, w, t in (('inflacja-na-swiecie', 'inflation-around-the-world', 3, 12), ('stablecoiny-w-obiegu', 'stablecoin-supply', 1, 14), ('kalendarz-ekonomiczny', 'economic-calendar', 0, 0)):
+            for h in (self.html('pl', a), self.html('en', b)):
+                self.assertEqual((h.count('<figure>'), h.count('<th scope="row">')), (w, t), a); self.assertNotIn('None', h); self.assertNotIn('nan', re.sub(r'[a-zA-Z]*nan[a-zA-Z]+|[a-zA-Z]+nan[a-zA-Z]*', '', h))
+        self.assertIn('@media (max-width:374px){td:last-child{white-space:normal}}', self.html('pl'), 'telefon 360 px: długie kwoty się zawijają')
+        self.assertIn('Kalendarz ekonomiczny', self.html('pl')); self.assertIn('href="/?lang=pl#g-kalendarz"', self.html('pl', 'kalendarz-ekonomiczny'))

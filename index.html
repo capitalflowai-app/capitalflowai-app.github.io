@@ -18899,6 +18899,7 @@ const SU3_PZ=[['en',[['cftc','wti','oil',['us']],['ice','brent','oil',['gb']],['
    w % otwartych pozycji, zmiana w pkt proc.). Brak danych = brak bloku; wpis z wcześniejszego raportu — dopisek z datą */
 function su3Mur(P){const S=suObj(P.iceab)?P.iceab:{},e=suObj(S.murban)?S.murban:null;
   if(!e||typeof e.asof!=='string'||!SU_D.test(e.asof)||!suNum(e.oi)||!(e.oi>0)||!suNum(e.net)||!suNum(e.pct))return '';
+  if(Date.now()-Date.parse(e.asof+'T00:00:00Z')>60*864e5)return '';   /* v625: raport tygodniowy bez nowego wydania od 60 dni — blok wraca sam z nowym raportem */
   const H=suObj(e.h)&&Array.isArray(e.h.d)&&Array.isArray(e.h.oi)?e.h.d.map((d,i)=>[d,e.h.oi[i]]):[],V=suVal(suRows(H,SU_D)),sp=V.length>1?suSpark(suRows(H,SU_D),new Set()):'',
     pp=suNum(e.d1p)?Math.round(e.d1p*10)/10:null,tn=suTone(e.pct,1),ic=suIco('oil',['ae']),u=`<small class="mtxt">${t('mur421.u')}</small>`,
     dt=`<small class="mtxt su-d">${t('mur421.on',{d:suDay(e.asof)})}${gAgeNote(e.asof)}</small>`,
