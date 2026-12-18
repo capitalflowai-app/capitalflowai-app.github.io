@@ -16439,12 +16439,18 @@ def _next_month(ym):
 BEA_URL = 'https://apps.bea.gov/api/data'
 BEA_IND = ('BalCurrAcct', 'FinAssetsExclFinDeriv', 'FinLiabsExclFinDeriv', 'NetLendBorrFinAcct')
 BEA_AREA_IND = ('FinAssetsExclFinDeriv', 'FinLiabsExclFinDeriv')
+BEA_TIMEOUT = 60   # v615: zapytania o obszary (4 lata kwartalnie) bywają wolne
+BEA_PONOW_S = 5    # v615: pauza przed jednym ponowieniem zapytania po błędzie połączenia
 
 
 def bea_get(key, **params):
     """BEA API → Results; błąd BEA (także „Invalid API UserId”) = wyjątek. Klucz w adresie — komunikaty maskowane (SECRETS)."""
     q = urllib.parse.urlencode({'UserID': key, **params, 'ResultFormat': 'JSON'})
-    j = get_json(f'{BEA_URL}?{q}')
+    try:
+        j = get_json(f'{BEA_URL}?{q}', timeout=BEA_TIMEOUT)
+    except Exception:   # v615: błąd połączenia, limit czasu albo zła odpowiedź — jedno ponowienie po chwili (błąd API niżej — bez ponowienia)
+        time.sleep(BEA_PONOW_S)
+        j = get_json(f'{BEA_URL}?{q}', timeout=BEA_TIMEOUT)
     api = (j or {}).get('BEAAPI') if isinstance(j, dict) else None
     if not isinstance(api, dict):
         raise RuntimeError('nieznany kształt odpowiedzi')
@@ -16583,6 +16589,7 @@ def build_bilans_usa(key, prev=None, today=None):
     out['ok'] = ok
     if fails:
         META['errors'].append(mask(f'BEA: {len(fails)} zapytań bez danych, np. {fails[0]}'))
+        out['bledy'] = [mask(str(f))[:160] for f in fails[:9]]   # v615: powody w pliku (diagnoza awarii; klucz maskowany)
     return out
 
 

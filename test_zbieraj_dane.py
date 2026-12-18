@@ -89910,3 +89910,52 @@ class TestV613IndexNow(unittest.TestCase):
         j = y[y.index('  powiadom:\n'):y.index('  # v145: zapasowy zegar')]
         self.assertIn('needs: opublikuj', j); self.assertIn('persist-credentials: false', j); self.assertIn('contents: read', j)
         self.assertIn('python3 narzedzia/indexnow.py || echo', j); self.assertNotIn('secrets.', j)
+
+
+class TestV615BeaPonowienie(unittest.TestCase):
+    """v615: BEA — jedno ponowienie po błędzie połączenia (nie po błędzie API), dłuższy czas oczekiwania, powody nieudanych zapytań w pliku bez klucza."""
+    KEY = 'TAJNY-KLUCZ-BEA-615'
+
+    def setUp(self):
+        for p in (mock.patch.dict(zd.META, {'errors': [], 'notes': []}), mock.patch.object(zd, 'SECRETS', [self.KEY])):
+            p.start(); self.addCleanup(p.stop)
+
+    def _odp(self, q):
+        if q['method'] == 'GetParameterValues':
+            return {'BEAAPI': {'Results': {'ParamValue': [{'Key': k, 'Desc': k} for k in zd.BEA_IND] if q['ParameterName'] == 'Indicator' else [{'Key': 'China', 'Desc': 'China'}]}}}
+        if q.get('datasetname') == 'NIPA':
+            return {'BEAAPI': {'Results': {'Data': [{'LineNumber': '1', 'TimePeriod': '2026Q3', 'DataValue': '4.3'}]}}}
+        if q['AreaOrCountry'] == 'All':
+            return {'BEAAPI': {'Results': {'Data': [{'AreaOrCountry': 'China', 'TimePeriod': '2026Q2', 'UNIT_MULT': '6', 'DataValue': '10'}]}}}
+        return {'BEAAPI': {'Results': {'Data': [{'TimePeriod': '2026Q2', 'UNIT_MULT': '6', 'DataValue': '1,000'}]}}}
+
+    def test_ponowienie_po_bledzie_polaczenia(self):
+        n = {'Indicator': 0}; timeouts = []
+        def gj(url, headers=None, timeout=30):
+            q = dict(zd.urllib.parse.parse_qsl(url.split('?', 1)[1])); timeouts.append(timeout)
+            if q.get('ParameterName') == 'Indicator':
+                n['Indicator'] += 1
+                if n['Indicator'] == 1:
+                    raise zd.urllib.error.URLError('timed out')
+            return self._odp(q)
+        with mock.patch.object(zd, 'get_json', gj), mock.patch.object(zd.time, 'sleep') as sl:
+            out = zd.build_bilans_usa(self.KEY, None, today=datetime.date(2026, 12, 18))
+        self.assertEqual(n['Indicator'], 2, 'jedno ponowienie'); sl.assert_called_once_with(zd.BEA_PONOW_S)
+        self.assertTrue(out['ok']['ind']); self.assertTrue(all(out['ok'].values())); self.assertNotIn('bledy', out)
+        self.assertEqual(set(timeouts), {60})
+
+    def test_dwa_bledy_zapisane_bez_klucza_i_blad_api_bez_ponowienia(self):
+        K = self.KEY
+        def gj(url, headers=None, timeout=30):
+            q = dict(zd.urllib.parse.parse_qsl(url.split('?', 1)[1]))
+            if q.get('ParameterName') == 'AreaOrCountry':
+                raise zd.urllib.error.URLError('timed out ' + K)
+            if q.get('Indicator') == 'NetLendBorrFinAcct':
+                return {'BEAAPI': {'Results': {'Error': {'APIErrorDescription': 'Invalid Indicator'}}}}
+            return self._odp(q)
+        with mock.patch.object(zd, 'get_json', gj), mock.patch.object(zd.time, 'sleep') as sl:
+            out = zd.build_bilans_usa(K, None, today=datetime.date(2026, 12, 18))
+        self.assertEqual(sl.call_count, 1, 'ponowienie tylko po błędzie połączenia (lista obszarów), nie po błędzie API')
+        self.assertFalse(out['ok']['names']); self.assertFalse(out['ok']['ita:NetLendBorrFinAcct'])
+        self.assertEqual(len(out['bledy']), 2); self.assertTrue(any('Invalid Indicator' in b for b in out['bledy']))
+        self.assertNotIn(K, json.dumps(out)); self.assertNotIn(K, json.dumps(zd.META['errors']))
