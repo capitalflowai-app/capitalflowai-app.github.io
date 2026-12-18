@@ -5492,6 +5492,9 @@ def rwe_porownanie(j, now=None):
         if isinstance(p, dict) and num(p.get('hl')) and p['hl'] > 0 and num(p.get('v')) and abs(p['v'] / p['hl'] - 1) > 0.005:
             cz.append(f"{nm(s)}: punkt dnia emitenta ({str(p.get('as_of'))[:10]}) {p['v'] / 1e6:.0f} mln USD vs liczba w nagłówku jego strony "
                       f"{p['hl'] / 1e6:.0f} mln ({(p['v'] / p['hl'] - 1) * 100:+.2f}%) — w sumach punkt dnia (nagłówek bez daty) ℹ️")
+    for s, p in sorted(P.items()):   # v629: zatrzymany wykres emitenta, żywa liczba z nagłówka
+        if isinstance(p, dict) and p.get('zr') == 'n' and isinstance(p.get('pkt'), list) and len(p['pkt']) == 2 and num(p.get('v')):
+            cz.append(f"{nm(s)}: wykres emitenta stoi od {str(p['pkt'][1])[:10]} — w sumach liczba z nagłówka jego strony {p['v'] / 1e6:.0f} mln USD (zmieniona po {str(p.get('as_of'))[:16]}) ℹ️")
     for s, p in sorted(P.items()):   # v267: reszta listy emitenta poza odczytem (xStocks: lista dłuższa niż strona odpowiedzi) — informacja
         og = p.get('ogon') if isinstance(p, dict) and isinstance(p.get('ogon'), dict) else None
         if og and num(og.get('n')) and num(og.get('max_usd')):
@@ -5593,7 +5596,7 @@ def rwe_kontrola(files, R):
 # (zła jednostka, zero zamiast braku, daty nie rosną, pasmo 5 lat z min > max).
 SU_ETYKIETA = {'ceny': 'surowce: ropa i gaz dziennie (strona dzienna T+1, API co tydzień)', 'zloto': 'surowce: złoto dziennie (LBMA PM wyliczona)',
                'live': 'surowce: złoto teraz (notowanie co godzinę)', 'zapasy': 'surowce: zapasy w USA (tydzień do piątku, publ. w środę)',
-               'mies': 'surowce: ceny miesięczne (publ. ok. 2. dnia roboczego)', 'markets': 'surowce: pozycje funduszy (stan na wtorek, publ. w piątek)'}
+               'mies': 'surowce: ceny miesięczne (publ. ok. 2. dnia roboczego)', 'markets': 'surowce: pozycje funduszy (publ. w środę i w piątek)'}
 SU_PROG = {'ceny': ('d', 36 * 60), 'zloto': ('d', 36 * 60), 'live': ('h', 3 * 60), 'zapasy': ('w', 13 * 24 * 60), 'mies': ('m', 45 * 24 * 60),
            'markets': ('w', 13 * 24 * 60)}   # v298: 13 dni (było 12 — 1,14% kontroli z ⚠️ w poniedziałki po święcie; test wsteczny: SU3_PROG)
 # zapasy: tydzień kończy się w piątek, raport w środę 10:30 czasu Nowego Jorku (w tygodniu ze świętem pn–śr: czwartek 11:00) — wiek od końca
@@ -5945,7 +5948,7 @@ def surowce_kontrola(j, R):
 # publikacji), 13 dni — 0%; ICE (model pesymistyczny: piątek 18:45 UTC, po Wielkim Piątku wtorek) — 13 dni 0,29%, 14 dni — 0%.
 # Fundusze złota — ten sam plik i próg co wiersz „złoto dziennie” (36 h robocze). ❌ / BŁĄD wyłącznie przy sprzeczności wewnątrz pliku:
 # suma pozycji grup ≠ open interest, netto lub udział niezgodne z pozycjami, tony ≠ uncje ÷ 32 150,7466 (±0,01 t), daty nie rosną, zero zamiast braku.
-SU3_ETYKIETA = {'pozycje': 'surowce: pozycje funduszy — USA, 30 rynków + fundusze indeksowe + indeks (stan na wtorek, publ. w piątek)',
+SU3_ETYKIETA = {'pozycje': 'surowce: pozycje funduszy — USA, 30 rynków + fundusze indeksowe + indeks (publ. w środę i w piątek)',
                 'pozycje_ice': 'surowce: pozycje funduszy — Londyn (stan na wtorek, publ. w piątek)',
                 'pozycje_iceab': 'surowce: pozycje producentów — ropa Murban, Abu Zabi (stan na wtorek, publ. w piątek)',   # v421
                 'fundusze': 'surowce: złoto w funduszach (tony; po sesji w USA)',

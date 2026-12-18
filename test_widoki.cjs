@@ -9945,10 +9945,10 @@ test('v146: Metodologia „Jak czytać liczby” — de, es, fr, it, pt, ru, zh,
   const a = 'const TXT_JAK_EN=`', x0 = html.indexOf(a), EN = html.slice(x0 + a.length, html.indexOf('`;', x0));
   assert.equal(fnv(EN), 'f0211ddd', 'TXT_JAK_EN bez zmian (suma sprzed v146)'); assert.equal(EN.length, 571);
   const j0 = html.indexOf('const TXT_JAK_PL=`'), lit = html.slice(j0, html.indexOf('`;', j0) + 2);
-  assert.equal(fnv(lit) + ' ' + lit.length, 'cbd81ba1 17902', 'TXT_JAK_PL bez zmian od v146 poza v168 (tabela częstotliwości: „co 10 minut”), v184 (Indie/Tajwan/Hongkong „co godzinę”) i v190 (krypto: zwykła droga — plik serwera)');
+  assert.equal(fnv(lit) + ' ' + lit.length, 'bb38b167 17904', 'TXT_JAK_PL bez zmian od v146 poza v628 (pozycje: dwa razy w tygodniu), v168 (tabela częstotliwości: „co 10 minut”), v184 (Indie/Tajwan/Hongkong „co godzinę”) i v190 (krypto: zwykła droga — plik serwera)');
   const out = {}, I = v143Final(html);
   for (const L of V146_L10) out[L] = v96src.render(L, false, null).txtJakCzytac();
-  assert.equal(fnv(out.pl) + ' ' + out.pl.length, '608ad116 23850', 'pl: Metodologia z ikonami bajt w bajt jak przed v146 poza v168 („co 10 minut” — 2 miejsca), v184 i v190 (komórki tabeli częstotliwości)');
+  assert.equal(fnv(out.pl) + ' ' + out.pl.length, 'c041ef64 23852', 'pl: Metodologia z ikonami bajt w bajt jak przed v146 poza v628, v168 („co 10 minut” — 2 miejsca), v184 i v190 (komórki tabeli częstotliwości)');
   assert.equal(out.en, EN, 'en: bajt w bajt TXT_JAK_EN');
   const tags = s => (s.match(/<[^>]+>/g) || []).join('');
   const enT = v146Txt(EN), enW = enT.toLowerCase().match(/[a-z]+/g), tri = new Set();
@@ -15574,7 +15574,7 @@ test('v298g: pozycje funduszy — 15 rynków w 4 grupach (wspólna skala), netto
   assert.ok(B.includes('<span class="wk-bv">+29,6% <small class="neg">▼1,3</small></span>') && B.includes('+10,5% <small class="pos">▲0,2</small>'), 'kolor strzałki wg kierunku');
   const dom = [...B.matchAll(/<line class="wk-z" x1="([\d.]+)"/g)].map(m => m[1]);
   assert.ok(dom.length === 15 && new Set(dom).size === 1, 'jedna skala dla wszystkich grup (linia zera w tym samym miejscu)');
-  assert.ok(B.includes(`<p class="pnote">Stan na ${su298.wd('pl', '2026-09-29')} · wiek(2026-09-29) · publikacja zwykle w piątek</p>`), 'stan na dzień tygodnia i datę, wiek; Londyn ta sama data — bez dopisku');
+  assert.ok(B.includes(`<p class="pnote">Stan na ${su298.wd('pl', '2026-09-29')} · wiek(2026-09-29) · publikacja zwykle w środę i w piątek</p>`), 'stan na dzień tygodnia i datę, wiek; Londyn ta sama data — bez dopisku');
   const tip = su298.sp(su298.rows(B).find(r => r[0] === 'Złoto')[3]);
   assert.equal(tip, `Złoto · ${su298.day('pl', '2026-09-29')}: fundusze netto +120 318 kontraktów = +29,6% z 406 456 otwartych pozycji; zmiana w tygodniu: −1,3 pkt proc.`);
   assert.ok(B.includes('Pasek: przewaga zakładów funduszy na wzrost (zielony) albo na spadek (czerwony)') && B.includes('To nastroje dużych graczy, nie prognoza.'));
@@ -15587,7 +15587,7 @@ test('v298g: pozycje funduszy — rynek z wcześniejszego raportu (gwiazdka i da
   const K = su298.mk('pl'); K.api.suApply(G); const B = su298.blk(su298.sp(K.el.innerHTML), 'su-b-poz'), R = su298.rows(B), d = x => su298.day('pl', x);
   assert.ok(R.find(r => r[0] === 'Kakao (Nowy Jork) *') && B.includes(`<p class="pnote">* Kakao (Nowy Jork): dane z ${d('2026-09-22')} — rynku nie było w najnowszym raporcie.</p>`));
   assert.ok(R.find(r => r[0] === 'Ropa Brent (Londyn)'), 'Londyn: rynek z datą swojej części — bez gwiazdki');
-  assert.ok(B.includes(` · publikacja zwykle w piątek · Londyn: stan na ${d('2026-09-22')} · wiek(2026-09-22)</p>`), 'Londyn ze swoją datą');
+  assert.ok(B.includes(` · publikacja zwykle w środę i w piątek · Londyn: stan na ${d('2026-09-22')} · wiek(2026-09-22)</p>`), 'Londyn ze swoją datą');
   const go = R.find(r => r[0] === 'Olej napędowy (Londyn)'); assert.ok(go[1] === '—' && go[2] && su298.sp(go[3]) === 'Olej napędowy (Londyn): brak danych — to nie zero');
   const au = R.find(r => r[0] === 'Złoto'); assert.ok(au[1] === '+29,6%' && su298.sp(au[3]).endsWith('zmiana w tygodniu: brak danych — to nie zero'), 'bez zmiany tygodnia — bez strzałki');
   const N = su298.file(); N.pozycje = {unit: 'kontrakty', asof: {}, cftc: {}, ice: {}}; const Q = su298.mk('pl'); Q.api.suApply(N);
@@ -15934,19 +15934,19 @@ test('v301: pozycje — bez pozycje.asof data stanu z najnowszego wpisu części
   const B = F => { const K = su298.mk('pl'); K.api.suApply(F); return su298.blk(su298.sp(K.el.innerHTML), 'su-b-poz'); }, d = x => su298.day('pl', x);
   const F = su298.file(), B0 = B(F), G = su298.file(); delete G.pozycje.asof;
   assert.equal(B(G), B0, 'ta sama treść co z pozycje.asof (wtorek 29.09, Londyn ta sama data)');
-  assert.ok(B(G).includes(`<p class="pnote">Stan na ${su298.wd('pl', '2026-09-29')} · wiek(2026-09-29) · publikacja zwykle w piątek</p>`));
+  assert.ok(B(G).includes(`<p class="pnote">Stan na ${su298.wd('pl', '2026-09-29')} · wiek(2026-09-29) · publikacja zwykle w środę i w piątek</p>`));
   /* Londyn z innej daty — podpis Londynu z najnowszego wpisu ICE; rynek z poprzedniego raportu (kept) nie wyznacza daty stanu */
   const L = su298.file(); delete L.pozycje.asof; for (const k in L.pozycje.ice) L.pozycje.ice[k].asof = '2026-09-22';
   L.pozycje.cftc.cocoa = Object.assign(L.pozycje.cftc.cocoa, {asof: '2026-10-06', kept: true});
   const BL = B(L);
-  assert.ok(BL.includes(`<p class="pnote">Stan na ${su298.wd('pl', '2026-09-29')} · wiek(2026-09-29) · publikacja zwykle w piątek · Londyn: stan na ${d('2026-09-22')} · wiek(2026-09-22)</p>`), BL.slice(0, 400));
+  assert.ok(BL.includes(`<p class="pnote">Stan na ${su298.wd('pl', '2026-09-29')} · wiek(2026-09-29) · publikacja zwykle w środę i w piątek · Londyn: stan na ${d('2026-09-22')} · wiek(2026-09-22)</p>`), BL.slice(0, 400));
   /* same wpisy z poprzedniego raportu i bez Londynu — bez daty stanu: bez pustego <p class="pnote"></p> */
   const K0 = su298.file(); delete K0.pozycje.asof; delete K0.pozycje.ice; for (const k in K0.pozycje.cftc) K0.pozycje.cftc[k].kept = true;
   const BK = B(K0);
   assert.ok(BK.includes('su-poz') && !BK.includes('<p class="pnote"></p>') && !BK.includes('Stan na'), 'bez pustego akapitu');
   assert.ok(su298.rows(BK).filter(r => r[0].endsWith(' *')).length >= 10, 'rynki z poprzedniego raportu — z gwiazdką');
   /* pozycje.asof obecne — bez zmian (asercje v298g) */
-  assert.ok(B0.includes(`<p class="pnote">Stan na ${su298.wd('pl', '2026-09-29')} · wiek(2026-09-29) · publikacja zwykle w piątek</p>`));
+  assert.ok(B0.includes(`<p class="pnote">Stan na ${su298.wd('pl', '2026-09-29')} · wiek(2026-09-29) · publikacja zwykle w środę i w piątek</p>`));
 });
 
 test('v301: słownik su301 — czysty JSON w 10 językach zaraz po poprzednim, te same klucze, tłumaczenia różne od angielskiego, bez nazw dostawców; klucz użyty w kodzie panelu', () => {
@@ -40341,4 +40341,19 @@ test('v614: GLOBAL i CRYPTO — nagłówek tylko ukryty wizualnie; mapa przed in
   assert.equal((html.match(/id="g-live"/g) || []).length, 1); assert.equal((html.match(/id="live-badge"/g) || []).length, 1);
   assert.ok(html.includes('.vh{position:absolute!important;width:1px;height:1px;'));
   assert.ok(html.includes('.stage3d{position:relative;height:clamp(500px,62vw,820px);') && html.includes('.gstage{position:relative;height:clamp(440px,48vw,760px);'));
+});
+
+test('v628: dzień wydania raportu pozycji — od stanu z 14.12.2026 środa albo piątek, wcześniej piątek; opisy bez wtorku', () => {
+  const a = html.indexOf('const cftcFri='), f = new Function(html.slice(a, html.indexOf('\n', a)) + '\nreturn cftcFri;')();
+  for (const [s, p] of [['2026-12-08', '2026-12-11'], ['2025-11-10', '2025-11-14'], ['2026-12-14', '2026-12-16'], ['2026-12-16', '2026-12-18'], ['2026-12-21', '2026-12-23'], ['2026-12-29', '2027-01-01'], ['2026-12-30', '2027-01-01']]) assert.equal(f(s), p, s);
+  for (const x of ['zwykle wtorek', 'usually Tuesday', 'publikacja zwykle w piątek, ', 'Stan jest zwykle z wtorku']) assert.ok(!html.includes(x), x);
+});
+
+test('v629: tokenizowane aktywa — dzień ostatniej wyceny emitenta tylko, gdy starsza niż 4 dni', () => {
+  const a = html.indexOf('function rwWkL(D){'), b = html.indexOf('\nfunction rwSrcNote', a);
+  const D = {u: {a: 5, b: 9, c: 1}, p: {a: {name: 'A & B', as_of: '2026-12-11T12:00:00+00:00', read: 'r'}, b: {name: 'B', as_of: '2026-12-17T12:00:00+00:00'}, c: {name: 'C', as_of: 'x'}}};
+  const f = new Function('Date', 'rwEm', 'rwEmUsed', 'rwObj', 'rwNum', 'rwIsDay', 'rwDayS', 't', 'escH', 'nfmt', 'rwWhen', 'D', html.slice(a, b) + '\nreturn rwWkL(D);');
+  const DD = {now: () => Date.parse('2026-12-18T12:10:00Z'), parse: Date.parse};
+  const L = f(DD, () => ({p: D.p, used: D.u}), () => Object.keys(D.u), x => !!x && typeof x === 'object', Number.isFinite, d => /^\d{4}-\d\d-\d\d$/.test(d), d => 'D(' + d + ')', (k, v) => k + JSON.stringify(v), x => x.replace('&', '&amp;'), String, String, D);
+  assert.deepEqual(L, ['rwa629.st{"p":"A &amp; B","d":"D(2026-12-11)"}']);
 });

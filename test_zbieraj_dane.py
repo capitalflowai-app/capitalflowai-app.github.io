@@ -22912,7 +22912,7 @@ class RwaEmitenciV169(unittest.TestCase):   # v170: konfiguracja sprzed Ondo i x
                           'securitize-tokenized-aaa-clo-fund': 'STAC', 'hamilton-lane-senior-credit-opportunities-securitize-fund': 'HLSCOPE'})
         self.assertEqual({p['kind'] for p in P.values()}, {'spiko', 'sec', 'hastra', 'oe', 'xaum', 'cfg'})
         self.assertEqual({s: p['max_h'] for s, p in P.items() if p['kind'] != 'sec'},
-                         {'spiko': 144, 'hastra': 12, 'openeden-tbill': 12, 'matrixdock-xaum': 12, 'centrifuge-protocol': 192})
+                         {'spiko': 144, 'hastra': 12, 'openeden-tbill': 12, 'matrixdock-xaum': 12, 'centrifuge-protocol': 504})   # v629: 192 → 504 h
         self.assertTrue(all(p['max_h'] == 36 for p in P.values() if p['kind'] == 'sec'))
         self.assertEqual({s: p.get('zakres') for s, p in P.items() if p.get('zakres')}, {'securitize-tokenized-aaa-clo-fund': 'sol', 'centrifuge-protocol': 'cfg'})
         self.assertEqual((zd.RWE_BUDGET, zd.RWE_TIMEOUT, zd.RWE_PROBY, zd.RWE_PRZERWA, zd.RWE_THREADS, zd.RWE_RAZY, zd.RWE_FX_MAX_D, zd.RWE_KEEP_MIN, zd.RWE_START_MIN, zd.RWE_PH),
@@ -23417,7 +23417,7 @@ class RwaEmitenciV170(unittest.TestCase):
         P = zd.RWE_PRODUKTY
         self.assertEqual(len(P), 14)
         self.assertEqual({s: (P[s]['kind'], P[s]['max_h'], P[s].get('zakres')) for s in ('ondo-yield-assets', 'ondo-global-markets', 'xstocks')},
-                         {'ondo-yield-assets': ('ondo_ya', 36, None), 'ondo-global-markets': ('ondo_gm', 60, 'gm'), 'xstocks': ('xs', 96, 'xs')})   # v468: 36 → 96 h
+                         {'ondo-yield-assets': ('ondo_ya', 36, None), 'ondo-global-markets': ('ondo_gm', 96, 'gm'), 'xstocks': ('xs', 96, 'xs')})   # v468: 36 → 96 h
         self.assertEqual((zd.RWE_ONDO, zd.RWE_XS, zd.RWE_MAX_HTML), ('https://ondo.finance/', 'https://api.backed.fi/graphql', 5_000_000))
         self.assertEqual((zd.RWE_XS_VAR['pageSize'], zd.RWE_XS_VAR['where'], zd.RWE_XS_VAR['orderBy']),
                          (1000, {'businessLine': {'equals': 'xStocks'}}, {'field': 'aum', 'direction': 'desc'}))
@@ -23492,8 +23492,8 @@ class RwaEmitenciV170(unittest.TestCase):
         self.assertEqual((P['xstocks']['zakres'], P['xstocks']['fx'], sorted(P['xstocks']['cur'])), ('xs', {'d': '2026-10-02'}, ['GBX', 'HKD', 'USD']))
         U = zd.rwe_uzyj(em, self.NOW)
         self.assertEqual(len(U), 14)
-        self.assertNotIn('ondo-global-markets', zd.rwe_uzyj(em, datetime.datetime(2026, 10, 6, 12, 1, tzinfo=datetime.timezone.utc)), 'punkt dzienny: 60 h od 04.10 00:00')
-        self.assertIn('ondo-global-markets', zd.rwe_uzyj(em, datetime.datetime(2026, 10, 6, 11, 59, tzinfo=datetime.timezone.utc)))
+        self.assertNotIn('ondo-global-markets', zd.rwe_uzyj(em, datetime.datetime(2026, 10, 8, 0, 1, tzinfo=datetime.timezone.utc)), 'punkt dzienny: 96 h od 04.10 00:00 (v629)')
+        self.assertIn('ondo-global-markets', zd.rwe_uzyj(em, datetime.datetime(2026, 10, 7, 23, 59, tzinfo=datetime.timezone.utc)))
         e2 = zd.rwe_blok(rd, {'p': {'xstocks': dict(P['xstocks'], v=50e6)}}, self.NOW, ref=ref)
         self.assertEqual(e2['p']['xstocks']['k'], 1); self.assertIn('wobec 50.0 mln — odrzucona', e2['p']['xstocks']['err'], 'odczyt 240 mln wobec poprzedniego 50 mln (4,8×)')
         e3 = zd.rwe_blok(rd, {'p': {'xstocks': dict(P['xstocks'], v=100e6)}}, self.NOW, ref=ref)
@@ -23800,7 +23800,7 @@ class PoPrzegladzieV175(unittest.TestCase):
         return zd.rwe_odczyt(now or self.NOW, fx=zd.rwe_fx(_RWE169_S, self.NOW), get=get, post=post, sleep=lambda s: None)
 
     def test_pasmo_od_ostatniej_przyjetej_wartosci(self):
-        self.assertEqual((zd.RWE_RAZY, zd.RWE_RAZY_REF, zd.RWE_PRODUKTY['centrifuge-protocol']['max_h']), (3.0, 10.0, 192))
+        self.assertEqual((zd.RWE_RAZY, zd.RWE_RAZY_REF, zd.RWE_PRODUKTY['centrifuge-protocol']['max_h']), (3.0, 10.0, 504))
         stac = 'securitize-tokenized-aaa-clo-fund'
         ref = {stac: 103529968.26}
         e1 = zd.rwe_blok(self._rd(), None, self.NOW, ref=ref)
@@ -34564,8 +34564,8 @@ class RwaOndoGmV302(unittest.TestCase):
         self.assertNotIn('k', o); self.assertTrue(o['full']); self.assertEqual(o['vb'], 1332806981.22)
         self.assertFalse(any('Ondo Global Markets' in x for x in em['notes']), em['notes'])
         self.assertIn('ondo-global-markets', zd.rwe_uzyj(em, self.NOW))
-        self.assertIn('ondo-global-markets', zd.rwe_uzyj(em, datetime.datetime(2026, 10, 9, 11, 59, tzinfo=datetime.timezone.utc)))
-        self.assertNotIn('ondo-global-markets', zd.rwe_uzyj(em, datetime.datetime(2026, 10, 9, 12, 1, tzinfo=datetime.timezone.utc)), '60 h od 07.10 00:00')
+        self.assertIn('ondo-global-markets', zd.rwe_uzyj(em, datetime.datetime(2026, 10, 10, 23, 59, tzinfo=datetime.timezone.utc)))
+        self.assertNotIn('ondo-global-markets', zd.rwe_uzyj(em, datetime.datetime(2026, 10, 11, 0, 1, tzinfo=datetime.timezone.utc)), '96 h od 07.10 00:00 (v629)')
         r2 = dict(rd, at='2026-10-08T07:07:14+00:00', r=dict(rd['r'], **{'ondo-global-markets': {'err': 'ValueError: x'}}))
         o2 = zd.rwe_blok(r2, em, datetime.datetime(2026, 10, 8, 7, 7, 14, tzinfo=datetime.timezone.utc))['p']['ondo-global-markets']
         self.assertEqual((o2['k'], o2['hl'], o2['as_of'], o2['read'], o2['err']), (1, 1313400574.15, '2026-10-07T00:00:00+00:00', rd['at'], 'ValueError: x'),
@@ -37501,14 +37501,17 @@ class XstocksBezDowoduV311(unittest.TestCase):
         rd = zd.rwe_odczyt(T, fx=self.FX, get=get, post=post, sleep=lambda s: None)
         r = rd['r']['ondo-global-markets']
         self.assertEqual(r, {'err': 'ValueError: punkt dnia 2026-10-07 (1332.8 mln USD) różni się o -3.42% od nagłówka (1380.0) i o -3.77% od najnowszego '
-                                    '2026-10-08T15:20 (1385.0) — więcej niż 2%', 'bn': {'as_of': '2026-10-07T00:00:00+00:00', 'v': 1332806981.2192812}})
+                                    '2026-10-08T15:20 (1385.0) — więcej niż 2%', 'bn': {'as_of': '2026-10-07T00:00:00+00:00', 'v': 1332806981.2192812, 'hl': 1380000000.0}})   # v629: + liczba z nagłówka
         pv = {'name': 'Ondo Global Markets', 'kind': 'ondo_gm', 'v': 1332806981.22, 'as_of': '2026-10-07T00:00:00+00:00', 'read': '2026-10-08T04:07:14+00:00',
               'err': None, 'n': 6, 'hl': 1313400574.15, 'zakres': 'gm', 'vb': 1332806981.22, 'full': True}
         o = zd.rwe_blok(rd, {'p': {'ondo-global-markets': pv}}, T)['p']['ondo-global-markets']
         self.assertEqual((o['bn'], o['err'], o['k']), ('gm', None, 1))
         g2 = g.replace('"gmTvl":1380000000.0', '"gmTvl":1250000000.0')   # nagłówek nie zgadza się z żadnym punktem — błąd jak w v307, bez danych bn
         get, post = _rwe170_net([], ondo=_rwe170_html(_rwe302_s(g2)))
-        self.assertNotIn('bn', zd.rwe_odczyt(T, fx=self.FX, get=get, post=post, sleep=lambda s: None)['r']['ondo-global-markets'])
+        rd = zd.rwe_odczyt(T, fx=self.FX, get=get, post=post, sleep=lambda s: None)
+        self.assertEqual(rd['r']['ondo-global-markets'].get('bn'), {'hl': 1250000000.0}, 'v629: tylko liczba z nagłówka do pamięci — bez dnia i bez wartości')
+        o = zd.rwe_blok(rd, {'p': {'ondo-global-markets': pv}}, T)['p']['ondo-global-markets']
+        self.assertEqual((o['v'], o['as_of'], o.get('bn'), o.get('zr')), (1332806981.22, '2026-10-07T00:00:00+00:00', None, None)); self.assertIn('różnią się od nagłówka', o['err'])
 
     # ---------------------------------------------------------------- kontrola: wiersze ℹ️
     def test_kontrola_wiersze_informacyjne(self):
@@ -90633,3 +90636,105 @@ class TestV627AdresyPlikow(unittest.TestCase):
         with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'zbieraj_dane.py'), encoding='utf-8') as f:
             x = f.read()
         self.assertEqual(x.count("plik_szukaj(url, out['url'], _get_lm"), 1)
+
+
+class TestV628RaportDwaRazyWTygodniu(unittest.TestCase):
+    """v628: od 16.12.2026 raport pozycji w środę (stan na poniedziałek) i w piątek (stan na środę); „tydzień” na stronie dalej znaczy tydzień."""
+    WT = [(datetime.date(2026, 12, 8) - datetime.timedelta(days=7 * i)).isoformat() for i in range(16)][::-1]   # raporty wtorkowe do 8.12
+    NOWE = ['2026-12-14', '2026-12-16', '2026-12-21', '2026-12-23', '2026-12-28', '2026-12-30', '2027-01-04', '2027-01-06']
+
+    def test_raporty_wtorkowe_bez_zmian_nowe_co_tydzien(self):
+        f = zd.raporty_co_tydzien
+        self.assertEqual(f(self.WT), self.WT); self.assertEqual(f(reversed(self.WT)), self.WT); self.assertEqual((f([]), f(['zła'])), ([], []))
+        self.assertEqual(f(self.WT[-3:] + self.NOWE[:1]), self.WT[-3:] + ['2026-12-14']); self.assertEqual(f(self.WT[-3:] + self.NOWE[:2]), self.WT[-3:] + ['2026-12-16'], 'środa 16.12 → wtorek 8.12, nie poniedziałek sprzed 2 dni')
+        self.assertEqual(f(self.WT[-2:] + self.NOWE), ['2026-12-01', '2026-12-08', '2026-12-16', '2026-12-23', '2026-12-30', '2027-01-06']); self.assertEqual(f(self.WT[-2:] + self.NOWE[:-1])[-4:], ['2026-12-14', '2026-12-21', '2026-12-28', '2027-01-04'])
+        self.assertEqual(f(['2025-09-23', '2025-11-12', '2025-11-18']), ['2025-09-23', '2025-11-12', '2025-11-18'], 'przerwa w pracy urzędu — dziura zostaje dziurą')
+        g = lambda d, dni: zd.raport_tydzien_temu(dni, datetime.date.fromisoformat(d))   # noqa: E731
+        self.assertEqual((g('2026-12-14', self.WT), g('2026-12-16', self.WT + self.NOWE), g('2026-12-21', self.NOWE), g('2026-12-23', self.NOWE)), ('2026-12-08', '2026-12-08', '2026-12-14', '2026-12-16'))
+        self.assertIsNone(g('2026-12-16', ['2026-12-14'])); self.assertIsNone(g('2026-12-21', ['2026-12-16', '2026-12-08']))
+
+    def test_kalendarz_wydan(self):
+        D = lambda *a: datetime.datetime(*a, tzinfo=datetime.timezone.utc)   # noqa: E731
+        for now, stan in ((D(2026, 12, 11, 20, 31), '2026-12-08'), (D(2026, 12, 16, 20, 29), '2026-12-08'), (D(2026, 12, 16, 20, 31), '2026-12-14'), (D(2026, 12, 18, 12), '2026-12-14'), (D(2026, 12, 18, 20, 31), '2026-12-16'), (D(2026, 12, 23, 20, 31), '2026-12-21')):
+            self.assertEqual(zd._su_cftc_wtorek(now), stan, now)
+        t = zd._su_cftc_termin
+        self.assertEqual(t(D(2026, 12, 18, 12), '2026-12-14'), '2026-12-18T20:30:00+00:00', 'następne wydanie: dziś wieczorem'); self.assertEqual(t(D(2026, 12, 18, 21), '2026-12-14'), '2026-12-18T20:30:00+00:00', 'zaległe')
+        self.assertEqual(t(D(2026, 12, 18, 21), '2026-12-16'), '2026-12-23T20:30:00+00:00'); self.assertEqual(t(D(2026, 12, 9, 12), '2026-12-01'), '2026-12-11T20:30:00+00:00', 'dawny rytm bez zmian')
+        self.assertEqual(t(D(2026, 12, 11, 21), '2026-12-08'), '2026-12-16T20:30:00+00:00', 'po ostatnim raporcie wtorkowym — pierwsza środa')
+        z = {'at': D(2026, 12, 18, 11).isoformat(), 'try': D(2026, 12, 18, 11).isoformat(), 'asof': '2026-12-14'}
+        for src in ('cit', 'tff'):
+            self.assertFalse(zd._su_due3(src, z, D(2026, 12, 18, 12), {}), src); self.assertTrue(zd._su_due3(src, z, D(2026, 12, 18, 20, 40), {}), src)
+
+    def wpis(self, dni, prev=None):
+        rec = lambda d: {'name': 'X', 'oi': 1000, 'g': {'mm': {'long': 0, 'short': 0, 'spread': 0, 'net': int(d[5:7] + d[8:])}}}   # noqa: E731
+        return zd._su_poz_wpis('1', {d: rec(d) for d in dni}, prev, 'mm')
+
+    def test_zmiana_surowcow_dotyczy_tygodnia(self):
+        e = self.wpis(self.WT + self.NOWE[:1]); self.assertEqual((e['asof'], e['d1'], len(e['h']['d'])), ('2026-12-14', 1214 - 1208, 13), 'od 16.12 było „—” (szukany raport dokładnie sprzed 7 dni)')
+        e = self.wpis(self.WT + self.NOWE[:2]); self.assertEqual((e['d1'], e['h']['d'][-2:], len(e['h']['d'])), (1216 - 1208, ['2026-12-08', '2026-12-16'], 13))
+        e = self.wpis(self.WT + self.NOWE[:4]); self.assertEqual((e['d1'], e['h']['d'][-3:]), (1223 - 1216, ['2026-12-08', '2026-12-16', '2026-12-23']))
+        self.assertIsNone(self.wpis(['2026-12-16', '2026-12-14'])['d1'], 'zmiana z 2 dni nie udaje zmiany tygodnia')
+        kr = lambda nowy, poprz: zd._su_poz_krotka({'1': {nowy: {}}}, [('k', '1', {})], {'k': {'h': {'d': poprz}}})   # noqa: E731
+        self.assertFalse(kr('2026-12-16', self.WT)); self.assertTrue(kr('2026-12-21', self.WT + ['2026-12-16']), 'brak raportu z 14.12 — plik roczny'); self.assertFalse(kr('2026-12-08', self.WT[:-1]))
+
+    def test_waluty_i_krypto_zmiana_z_tygodnia_nie_z_kolumn_raportu(self):
+        C = list(zd.CFTC_COLS)
+        def wiersz(code, day, n):
+            r = {c: '0' for c in C}; r.update({'Market_and_Exchange_Names': 'M', 'Report_Date_as_YYYY-MM-DD': day, 'CFTC_Contract_Market_Code': code, 'Contract_Units': 'u', 'FutOnly_or_Combined': 'FutOnly', 'Open_Interest_All': str(1000 + n),
+                 'Lev_Money_Positions_Long_All': str(1000 + n), 'Dealer_Positions_Short_All': str(1000 + n), 'Change_in_Lev_Money_Long_All': '777', 'Change_in_Lev_Money_Short_All': '0', 'Change_in_Open_Interest_All': '777'})
+            return ','.join('"' + r[c] + '"' for c in C)
+        def buduj(dni):
+            rok = io.BytesIO()
+            with zd.zipfile.ZipFile(rok, 'w') as z:
+                z.writestr('FinFutYY.txt', '\n'.join([','.join(C)] + [wiersz(c, d, i) for c in zd.CFTC_MARKETS.values() for i, d in enumerate(dni)]))
+            ost = '\n'.join(wiersz(c, dni[-1], len(dni) - 1) for c in zd.CFTC_MARKETS.values()).encode()
+            with mock.patch.dict(zd.META, {'errors': [], 'notes': []}):
+                return zd.build_cftc(fetch=lambda u: ost if u == zd.CFTC_WEEK_URL else rok.getvalue(), today=datetime.date(2026, 12, 18))['markets']['eur']
+        m = buduj(self.WT + self.NOWE[:1]); self.assertEqual((m['asof'], m['groups']['lev_funds']['chg_net'], m['oi_chg']), ('2026-12-14', 777, 777), 'raport z 14.12: kolumny mówią jeszcze o zmianie od 8.12')
+        m = buduj(self.WT + self.NOWE[:2]); self.assertEqual((m['asof'], m['groups']['lev_funds']['chg_net'], m['oi_chg'], m['hist']['dates'][-2:], len(m['hist']['dates'])), ('2026-12-16', 2, 2, ['2026-12-08', '2026-12-16'], 13))
+        m = buduj(['2026-12-14', '2026-12-16']); self.assertEqual((m['groups']['lev_funds']['chg_net'], m['oi_chg']), (None, None))
+
+
+class TestV629EmitentNaglowek(unittest.TestCase):
+    """v629: wykres Ondo Global Markets stał 21.11–16.12.2026, a liczba z nagłówka się zmieniała — produkt był 25 dni poza sumami (ok. 1,4 mld USD) i wrócił na jeden dzień."""
+    S = 'ondo-global-markets'
+    PTS = [('2026-11-20', 1362723760.75), ('2026-11-21', 1364083692.69)]
+
+    def krok(self, kiedy, hl, prev=None, pts=None, err=None):
+        now = datetime.datetime.fromisoformat(kiedy + ':00+00:00')
+        s = '"gmTvl":' + str(hl) + ',"gmTvlHistory":[' + ','.join('{"x":"$D%sT00:00:00.000Z","y":%s}' % p for p in (pts or self.PTS)) + ']'
+        if err:
+            r = {'err': err}
+        else:
+            try: r = zd.rwe_ondo_gm_parse(s, now.isoformat())
+            except zd.RweBezNowych as e: r = {'err': f'ValueError: {e}', 'bn': dict(e.bn)}
+        with mock.patch.object(zd, 'RWE_NOTES', 200), mock.patch.dict(zd.RWE_PRODUKTY, {self.S: zd.RWE_PRODUKTY[self.S]}, clear=True):
+            b = zd.rwe_blok({'at': now.isoformat(), 'r': {self.S: r}}, prev, now)
+        return b, b['p'][self.S]
+
+    def test_wykres_stoi_naglowek_zyje(self):
+        b, p = self.krok('2026-12-08T07:50', 1428939816.55); self.assertEqual((p['full'], p['hl_t'][1]), (False, None), 'pierwszy odczyt nagłówka — bez daty, poza sumami')
+        b, p = self.krok('2026-12-08T10:50', 1428939816.55, b); self.assertFalse(p['full'], 'ta sama liczba niczego nie dowodzi')
+        b, p = self.krok('2026-12-09T07:50', 1444000000.0, b)
+        self.assertEqual((p['v'], p['as_of'], p['full'], p['err'], p['zr'], p['vb'], p['pkt']), (1444000000.0, '2026-12-08T10:50:00+00:00', True, None, 'n', 1444000000.0, [1364083692.69, '2026-11-21T00:00:00+00:00']), 'stan = ostatni odczyt z inną liczbą')
+        self.assertTrue(b['ok']); self.assertTrue(any('wykres emitenta stoi od 2026-11-21' in n for n in b['notes'])); self.assertFalse(any('poza sumami' in n for n in b['notes']))
+        b2, q = self.krok('2026-12-12T10:00', 1444000000.0, b); self.assertTrue(q['full'], 'bez zmian do 96 h'); self.assertEqual(q['as_of'], '2026-12-08T10:50:00+00:00')
+        _, q = self.krok('2026-12-12T11:00', 1444000000.0, b2); self.assertFalse(q['full'], 'ponad 96 h bez zmiany — poza sumami')
+        b3, q = self.krok('2026-12-12T09:00', 0, b, err='HTTPError: 502'); self.assertEqual((q['v'], q['full'], q['err'], q['k'], b3['ok']), (1444000000.0, True, 'HTTPError: 502', 1, False), 'nieudany odczyt: pamięć i błąd')
+        _, q = self.krok('2026-12-10T07:50', 2000000000.0, b); self.assertNotIn('zr', q, 'nagłówek poza pasmem 1,2× — nie zastępuje'); self.assertFalse(q['full'])
+
+    def test_wykres_wraca_i_dzien_roznicy(self):
+        b, _ = self.krok('2026-12-08T07:50', 1428939816.55); b, _ = self.krok('2026-12-09T07:50', 1444000000.0, b)
+        b, p = self.krok('2026-12-17T12:00', 1439274356.65, b, pts=self.PTS + [('2026-12-16', 1439274356.65)])
+        self.assertEqual((p['v'], p['as_of'], p['full'], p.get('zr'), p['err']), (1439274356.65, '2026-12-16T00:00:00+00:00', True, None, None), 'nowy punkt wykresu nie jest „starszy” od daty nagłówka')
+        b, p = self.krok('2026-12-18T12:10', 1439274356.65, b, pts=self.PTS + [('2026-12-16', 1439274356.65)]); self.assertTrue(p['full'], '60 h 10 min od punktu — dalej w sumach (18.12 produkt wypadł)')
+        b, p = self.krok('2026-12-19T09:00', 1480000000.0, b, pts=self.PTS + [('2026-12-16', 1439274356.65)])
+        self.assertEqual((p['v'], p['as_of'], p['err'], b['ok']), (1480000000.0, '2026-12-18T12:10:00+00:00', None, True), 'różnica ponad 2% przy starym punkcie: zmiana nagłówka zauważona — bez błędu')
+        _, p = self.krok('2026-12-17T20:00', 1480000000.0, self.krok('2026-12-17T12:00', 1439274356.65, pts=self.PTS + [('2026-12-16', 1439274356.65)])[0], pts=self.PTS + [('2026-12-16', 1439274356.65)])
+        self.assertEqual((p['v'], p['k']), (1439274356.65, 1), 'świeży punkt wykresu — liczy się punkt, błąd jak dotąd'); self.assertIn('różni się od nagłówka', p['err'])
+
+    def test_pamiec_naglowka_zle_zapisy(self):
+        f = zd.rwe_gm_naglowek; at = '2026-12-18T12:10:00+00:00'
+        self.assertIsNone(f(None, None, at)); self.assertEqual(f({'hl': 5.0, 'read': '2026-12-18T09:00:00+00:00'}, 6.0, at), [6.0, '2026-12-18T09:00:00+00:00', at], 'plik sprzed v629: pole hl')
+        for zly in ('x', [1], [0, None, at], [5.0, 'wczoraj', at], [5.0, None, None]): self.assertEqual(f({'hl_t': zly}, 6.0, at), [6.0, None, at], zly)
+        self.assertEqual(zd.rwe_gm_punkt({'v': 2, 'as_of': 'b', 'pkt': [1, 'x']})['v'], 2)

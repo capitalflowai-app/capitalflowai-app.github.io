@@ -2562,6 +2562,31 @@ def _cftc_hv(seq, i):
     return v if isinstance(v, int) and not isinstance(v, bool) else None
 
 
+# v628 (18.12.2026): od 16.12.2026 urząd wydaje raport pozycji dwa razy w tygodniu — w środę ze stanem na poniedziałek i w piątek ze stanem na środę (wcześniej raz:
+# w piątek ze stanem na wtorek). „Zmiana w tygodniu” i historia 13 tygodni na stronie dalej znaczą tydzień: porównujemy z raportem sprzed 6–8 dni, nie z poprzednim.
+CFTC_2X_OD = '2026-12-16'   # pierwsze wydanie w środę; raporty ze stanem od tego dnia mają w kolumnach „Change_in_…” zmianę z 2–5 dni, więc ich nie używamy
+CFTC_2X_STAN = '2026-12-14'   # dzień stanu pierwszego raportu z nowego kalendarza
+
+
+def raport_tydzien_temu(dni, d):
+    """Dzień raportu sprzed tygodnia (6–8 dni przed d, najbliższy 7; święto przesuwa stan o dzień) spośród dni ISO albo None."""
+    K = [(abs((d - x).days - 7), x) for x in map(_cftc_iso, dni) if x and 6 <= (d - x).days <= 8]
+    return min(K)[1].isoformat() if K else None
+
+
+def raporty_co_tydzien(dni):
+    """Dni raportów co ok. tydzień, licząc od najnowszego wstecz (5–9 dni, najbliżej 7; po przerwie — następny starszy), rosnąco. Raporty tygodniowe = wszystkie bez zmian."""
+    D = sorted({x for x in map(_cftc_iso, dni) if x})
+    out = D[-1:]
+    while out:
+        k = out[-1]
+        st = [x for x in D if 5 <= (k - x).days <= 9] or [x for x in D if (k - x).days > 9][-1:]
+        if not st:
+            break
+        out.append(min(st, key=lambda x: (abs((k - x).days - 7), x)))
+    return [x.isoformat() for x in reversed(out)]
+
+
 def build_cftc(fetch=None, today=None, prev=None):
     """data/cftc.json — pozycje grup uczestników (TFF, futures-only) dla EUR, BTC, ETH na CME: stan z ostatniego raportu
     (plik tygodniowy) + netto z raportów z ostatnich 90 dni (plik roczny; w styczniu dociągany też rok poprzedni).
@@ -2595,7 +2620,7 @@ def build_cftc(fetch=None, today=None, prev=None):
             errors.append(f'CFTC rok {y}: {e}')
 
     load_year(today.year)
-    if any(len(set(hist.get(c, {})) | set(week.get(c, {}))) < CFTC_WEEKS + 1 for c in CFTC_MARKETS.values()):
+    if any(len(raporty_co_tydzien(set(hist.get(c, {})) | set(week.get(c, {})))) < CFTC_WEEKS + 1 for c in CFTC_MARKETS.values()):
         load_year(today.year - 1)
     fields = ['oi'] + [gk for gk, _, _ in CFTC_GROUPS]
     markets = {}
@@ -2631,7 +2656,7 @@ def build_cftc(fetch=None, today=None, prev=None):
         if last['oi_chg'] is None and before and before['oi'] is not None:
             last['oi_chg'] = last['oi'] - before['oi']
         byday = {}
-        ph = prev_m.get('hist') if prev_m and len(recs) < CFTC_WEEKS else None
+        ph = prev_m.get('hist') if prev_m and len(raporty_co_tydzien(r['date'] for r in recs)) < CFTC_WEEKS else None
         if isinstance(ph, dict) and isinstance(ph.get('dates'), list):
             for i, day in enumerate(ph['dates']):
                 d = _cftc_iso(day)
@@ -2639,7 +2664,13 @@ def build_cftc(fetch=None, today=None, prev=None):
                     byday[day] = {f: _cftc_hv(ph.get(f), i) for f in fields}
         for r in recs:
             byday[r['date']] = dict({'oi': r['oi']}, **{gk: r['g'][gk]['net'] for gk, _, _ in CFTC_GROUPS})
-        days = sorted(byday)[-CFTC_WEEKS:]
+        days = raporty_co_tydzien(byday)[-CFTC_WEEKS:]   # v628
+        if last['date'] >= CFTC_2X_OD:   # v628: zmiana wobec raportu sprzed tygodnia (kolumny raportu mówią o zmianie z 2–5 dni); bez takiego raportu — brak, nie zmiana z innego okresu
+            tt = byday.get(raport_tydzien_temu(byday, last_d)) or {}
+            zm = lambda v, f: v - tt[f] if v is not None and tt.get(f) is not None else None   # noqa: E731
+            last['oi_chg'] = zm(last['oi'], 'oi')
+            for gk, x in last['g'].items():
+                x['chg_net'] = zm(x['net'], gk)
         h = {'dates': days}
         for f in fields:
             h[f] = [byday[d][f] for d in days]
@@ -2737,7 +2768,7 @@ def su_markets(fetch=None, today=None, prev=None):
         except Exception as e:
             errors.append(f'CFTC surowce rok {y}: {e}')
     year(today.year)
-    if any(len(rows.get(c, {})) < CFTC_WEEKS + 1 for c in CFTCD_MARKETS.values()):
+    if any(len(raporty_co_tydzien(rows.get(c, {}))) < CFTC_WEEKS + 1 for c in CFTCD_MARKETS.values()):
         year(today.year - 1)
     try:
         add(parse_cftcd(fetch(CFTCD_WEEK_URL).decode('utf-8', 'replace'), header=CFTCD_COLS))
@@ -2750,7 +2781,8 @@ def su_markets(fetch=None, today=None, prev=None):
             errors.append(f'CFTC surowce: brak rynku {key} ({code})'); continue
         last = recs[-1]
         last_d = _cftc_iso(last['date'])
-        recs = [x for x in recs if (last_d - _cftc_iso(x['date'])).days <= CFTC_SPAN_DAYS][-CFTC_WEEKS:]
+        tyg = set(raporty_co_tydzien(x['date'] for x in recs))   # v628
+        recs = [x for x in recs if x['date'] in tyg and (last_d - _cftc_iso(x['date'])).days <= CFTC_SPAN_DAYS][-CFTC_WEEKS:]
         h = {'dates': [x['date'] for x in recs], 'oi': [x['oi'] for x in recs]}
         for gk, _, _, _ in CFTCD_GROUPS:
             h[gk] = [x['g'][gk]['net'] for x in recs]
@@ -13047,14 +13079,31 @@ def _su_ny(d, h, m):
     return datetime.datetime(d.year, d.month, d.day, h, m, tzinfo=datetime.timezone.utc) - datetime.timedelta(hours=_tdw_off(d))
 
 
+def _su_cftc_stan(d):
+    """v628: dzień stanu raportu wydawanego w dniu d albo None. Od CFTC_2X_OD: środa → poniedziałek, piątek → środa; wcześniej: piątek → wtorek."""
+    if d.isoformat() >= CFTC_2X_OD:
+        return d - datetime.timedelta(days=2) if d.weekday() in (2, 4) else None
+    return d - datetime.timedelta(days=3) if d.weekday() == 4 else None
+
+
 def _su_cftc_wtorek(now):
-    """Wtorek (stan pozycji) raportu CFTC, który według kalendarza już wyszedł (piątek 15:30 czasu Nowego Jorku: 19:30 UTC latem,
-    20:30 UTC zimą — v325, zb07-05)."""
+    """Dzień stanu najnowszego raportu CFTC, który według kalendarza już wyszedł (15:30 czasu Nowego Jorku: 19:30 UTC latem, 20:30 UTC zimą — v325, zb07-05;
+    v628: od 16.12.2026 środa i piątek, nazwa z czasów raportu wtorkowego)."""
     for back in range(8):
         d = (now - datetime.timedelta(days=back)).date()
-        if d.weekday() == 4 and _su_ny(d, 15, 30) <= now:
-            return (d - datetime.timedelta(days=3)).isoformat()
+        s = _su_cftc_stan(d)
+        if s and _su_ny(d, 15, 30) <= now:
+            return s.isoformat()
     return ''
+
+
+def _su_cftc_termin(now, ma):
+    """v628: chwila wydania (ISO, UTC) — zaległego, gdy ostatni raport (stan na dzień ma) jest starszy niż spodziewany, inaczej następnego."""
+    exp = _su_cftc_wtorek(now)
+    wyd = [d for d in ((now + datetime.timedelta(days=i)).date() for i in range(-8, 9)) if _su_cftc_stan(d)]
+    if exp and str(ma or '') < exp:
+        return _su_ny(next(d for d in wyd if _su_cftc_stan(d).isoformat() == exp), 15, 30).isoformat()
+    return _su_ny(next(d for d in wyd if _su_ny(d, 15, 30) > now), 15, 30).isoformat()
 
 
 def _su_prev_month(now):
@@ -13160,17 +13209,9 @@ def _su_next(part, out, now):
             y, m = now.year, now.month
         return iso(_su_drugi_rob(y, m), 12)
     if part == 'markets':   # CFTC: piątek 15:30 czasu Nowego Jorku (19:30 UTC latem, 20:30 UTC zimą — v325, zb07-05)
-        exp = _su_cftc_wtorek(now)
-        fri = datetime.date.fromisoformat(exp) + datetime.timedelta(days=3) if exp else today
-        if str(out.get('asof') or '') >= exp:
-            fri += datetime.timedelta(days=7)
-        return _su_ny(fri, 15, 30).isoformat()
+        return _su_cftc_termin(now, out.get('asof'))   # v628
     if part == 'pozycje':   # v325 (zb07-05): CFTC jak „markets” — piątek 15:30 czasu Nowego Jorku (gałąź _su_next3 liczyła stałe 19:30 UTC)
-        exp = _su_cftc_wtorek(now)
-        fri = datetime.date.fromisoformat(exp) + datetime.timedelta(days=3) if exp else today
-        if str(((out.get('pozycje') or {}).get('asof') or {}).get('cftc') or '') >= exp:
-            fri += datetime.timedelta(days=7)
-        return _su_ny(fri, 15, 30).isoformat()
+        return _su_cftc_termin(now, ((out.get('pozycje') or {}).get('asof') or {}).get('cftc'))   # v628
     return _su_next3(part, out, now)   # v298: części etapu 3
 
 
@@ -14261,7 +14302,7 @@ def _su_due3(src, z, now, S):
             return tr >= SU_ZA_PONOW[src]
         return str((st.get(lider) or {}).get('asof') or '') > asof and tr >= 60
     if src in ('cit', 'tff', 'ice', 'iceab'):
-        exp = _su_wtorek_po(now, *(SU_ICE_PUB if src in ('ice', 'iceab') else (19, 30)))
+        exp = _su_wtorek_po(now, *SU_ICE_PUB) if src in ('ice', 'iceab') else _su_cftc_wtorek(now)   # v628: CIT i TFF — kalendarz CFTC
         if first:
             return tr >= 60
         if exp and asof < exp and _cftc_iso(asof) and (datetime.date.fromisoformat(exp) - _cftc_iso(asof)).days <= SU_POZ_DNI:
@@ -14585,10 +14626,10 @@ def _su_poz_wpis(code, recs, prev_e, glowna, hf=(), extra=None):
         dd = _cftc_iso(d)
         if (ld - dd).days <= CFTC_SPAN_DAYS:
             H[d] = {'oi': recs[d]['oi'], **{f: recs[d]['g'][g]['net'] for f, g in fields}}
-    hd = sorted(H)[-CFTC_WEEKS:]
+    hd = raporty_co_tydzien(H)[-CFTC_WEEKS:]   # v628
     oi, n = last['oi'], last['g'][glowna]['net']
     pct = round(100.0 * n / oi, 1) if oi and n is not None else None
-    w = H.get((ld - datetime.timedelta(days=7)).isoformat())
+    w = H.get(raport_tydzien_temu(H, ld) if days[-1] >= CFTC_2X_STAN else (ld - datetime.timedelta(days=7)).isoformat())   # v628: od raportu z 14.12.2026 tydzień = 6–8 dni
     e = {'code': code, 'asof': days[-1], 'oi': oi, 'net': n, 'pct': pct,
          'd1': n - w['net'] if w and n is not None and w['net'] is not None else None,
          'd1p': round(100.0 * n / oi - 100.0 * w['net'] / w['oi'], 1) if w and pct is not None and w['net'] is not None and w['oi'] else None,   # v301: z dokładnych udziałów
@@ -14640,7 +14681,9 @@ def _su_poz_krotka(rows, pairs, prev_sub):
         d = set(rows.get(code) or {})
         pe = prev_sub.get(k) if isinstance(prev_sub.get(k), dict) else {}
         d |= set(((pe.get('h') or {}).get('d') or []) if isinstance(pe.get('h'), dict) else [])
-        if len(d) < CFTC_WEEKS:
+        if len(raporty_co_tydzien(d)) < CFTC_WEEKS:
+            return True
+        if max(d) >= CFTC_2X_OD and not raport_tydzien_temu(d, _cftc_iso(max(d))):   # v628: plik bieżący ma jeden raport — brakujący raport sprzed tygodnia jest w pliku rocznym
             return True
     return False
 
@@ -28722,9 +28765,9 @@ RWE_PRODUKTY = {   # produkt źródła v133 → nazwa, rodzaj odczytu, limit wie
     'hastra': {'name': 'Hastra', 'kind': 'hastra', 'max_h': 12},     # migawka co ok. 30 min
     'openeden-tbill': {'name': 'OpenEden TBILL', 'kind': 'oe', 'max_h': 12},   # część bieżąca co ok. 30 min
     'matrixdock-xaum': {'name': 'Matrixdock XAUm', 'kind': 'xaum', 'max_h': 12},   # stan = nasz odczyt (dane bez daty); cena złota — reguła 36 h
-    'centrifuge-protocol': {'name': 'Centrifuge Protocol', 'kind': 'cfg', 'max_h': 192, 'zakres': 'cfg'},   # v175: 8 dni — 05.10 (pon.) wycena z 01.10 (czw.)
+    'centrifuge-protocol': {'name': 'Centrifuge Protocol', 'kind': 'cfg', 'max_h': 504, 'zakres': 'cfg'},   # v175: 8 dni; v629: 21 dni — liczba tokenów jest bieżąca, starsza bywa tylko cena (12–22.11.2026: 16 dni, wartość między wycenami ±2%); data wyceny na stronie
     'ondo-yield-assets': {'name': 'Ondo Yield Assets', 'kind': 'ondo_ya', 'max_h': 36},   # v170: strona emitenta (USDY + OUSG), budowana co ok. 5 min
-    'ondo-global-markets': {'name': 'Ondo Global Markets', 'kind': 'ondo_gm', 'max_h': 60, 'zakres': 'gm'},   # v170: punkt dzienny (stan = dzień, 00:00 UTC)
+    'ondo-global-markets': {'name': 'Ondo Global Markets', 'kind': 'ondo_gm', 'max_h': 96, 'zakres': 'gm'},   # v629: było 60 h (nagłówek bez zmian do 3 dni, 05–07.12.2026)   # v170: punkt dzienny (stan = dzień, 00:00 UTC)
     'xstocks': {'name': 'xStocks', 'kind': 'xs', 'max_h': 96, 'zakres': 'xs'},     # v468: było 36 h (weekend 18–19.10.2026: 91 nieudanych przebiegów z rzędu, xStocks wypadał z sum). v170: dowód rezerw co ok. 30 min
 }
 RWE_SRC = ('Dane emitentów (publiczne, bez klucza): public-api.spiko.io (klasy funduszy Spiko: totalAssets w walucie klasy; kurs dzienny z pliku '
@@ -29139,13 +29182,13 @@ def rwe_ondo_gm_parse(s, read=None):
         return {'v': y, 'as_of': d, 'n': len(H), 'hl': round(hl, 2)}
     if abs(y - hl) > zg * hl and (abs(yn - hl) > zg * hl or abs(y - yn) > zg * yn):
         if dn == d:
-            raise ValueError(f'dzienny punkt {d[:10]} ({y / 1e6:.1f} mln USD) różni się od nagłówka strony ({hl / 1e6:.1f} mln USD) o '
-                             f'{(y / hl - 1) * 100:+.2f}% — więcej niż {zg * 100:g}%')
+            raise RweBezNowych(f'dzienny punkt {d[:10]} ({y / 1e6:.1f} mln USD) różni się od nagłówka strony ({hl / 1e6:.1f} mln USD) o '
+                             f'{(y / hl - 1) * 100:+.2f}% — więcej niż {zg * 100:g}%', hl=hl)
         if abs(yn - hl) > zg * hl:
-            raise ValueError(f'punkt dnia {d[:10]} ({y / 1e6:.1f} mln USD) i najnowszy {dn[:16]} ({yn / 1e6:.1f}) różnią się od nagłówka '
-                             f'({hl / 1e6:.1f}) o {(y / hl - 1) * 100:+.2f}% i {(yn / hl - 1) * 100:+.2f}% — więcej niż {zg * 100:g}%')
+            raise RweBezNowych(f'punkt dnia {d[:10]} ({y / 1e6:.1f} mln USD) i najnowszy {dn[:16]} ({yn / 1e6:.1f}) różnią się od nagłówka '
+                             f'({hl / 1e6:.1f}) o {(y / hl - 1) * 100:+.2f}% i {(yn / hl - 1) * 100:+.2f}% — więcej niż {zg * 100:g}%', hl=hl)
         raise RweBezNowych(f'punkt dnia {d[:10]} ({y / 1e6:.1f} mln USD) różni się o {(y / hl - 1) * 100:+.2f}% od nagłówka ({hl / 1e6:.1f}) i o '
-                           f'{(y / yn - 1) * 100:+.2f}% od najnowszego {dn[:16]} ({yn / 1e6:.1f}) — więcej niż {zg * 100:g}%', as_of=d, v=y)   # v311
+                           f'{(y / yn - 1) * 100:+.2f}% od najnowszego {dn[:16]} ({yn / 1e6:.1f}) — więcej niż {zg * 100:g}%', as_of=d, v=y, hl=hl)   # v311; v629: + hl
     return {'v': y, 'as_of': d, 'n': len(H), 'hl': round(hl, 2)}
 
 
@@ -29911,6 +29954,46 @@ def _rwe_bez_nowych(c, bn, pv, at):
     return None
 
 
+# v629 (18.12.2026): od 21.11 do 16.12.2026 wykres Ondo Global Markets stał, a liczba z nagłówka strony (bez daty) zmieniała się co 1–3 dni (1412 → 1401 → 1414 → … → 1454 mln USD);
+# produkt był przez ten czas poza sumami (ok. 1,4 mld USD), a 17.12 wrócił na jeden dzień. Nagłówka nie datujemy cudzą datą: jego stan = chwila NASZEGO poprzedniego odczytu,
+# w którym liczba była jeszcze inna (nowa liczba powstała później). Bez zauważonej zmiany nagłówek niczego nie zastępuje.
+RWE_GM_PUNKT_H = 60       # h — punkt wykresu nie starszy: liczy się punkt; starszy: nagłówek, jeśli żyje
+RWE_GM_NAGL_RAZY = 1.2    # nagłówek najwyżej tyle razy większy albo mniejszy od ostatnio przyjętej wartości (21.11–16.12.2026: najwyżej 1,08)
+
+
+def rwe_gm_punkt(pv):
+    """Poprzedni zapis z wartością z nagłówka → ten sam zapis z ostatnim punktem wykresu (porównania z nowym punktem dotyczą wykresu)."""
+    p = pv.get('pkt') if isinstance(pv, dict) else None
+    if isinstance(p, list) and len(p) == 2 and rwa_num(p[0]) is not None and isinstance(p[1], str) and _rwe_iso(p[1]):
+        return dict(pv, v=p[0], as_of=p[1])
+    return pv
+
+
+def rwe_gm_naglowek(stary, hl, at):
+    """Pamięć liczby z nagłówka: [liczba, chwila ostatniego odczytu z INNĄ liczbą albo None, chwila ostatniego odczytu]; `stary` — poprzedni zapis produktu, `hl` — liczba z tego
+    odczytu albo None (nieudany odczyt niczego nie zmienia). Pierwszy odczyt = bez daty."""
+    s = stary if isinstance(stary, dict) else {}
+    t = s.get('hl_t')
+    if not (isinstance(t, list) and len(t) == 3 and rwa_num(t[0]) is not None and (t[1] is None or (isinstance(t[1], str) and _rwe_iso(t[1]))) and isinstance(t[2], str) and _rwe_iso(t[2])):
+        t = [s['hl'], None, s['read']] if rwa_num(s.get('hl')) is not None and isinstance(s.get('read'), str) and _rwe_iso(s['read']) else None
+    if rwa_num(hl) is None:
+        return t
+    if t is None:
+        return [round(hl, 2), None, at]
+    return [t[0], t[1], at] if abs(hl / t[0] - 1) < 1e-6 else [round(hl, 2), t[2], at]
+
+
+def rwe_gm_zywy(punkt, t, baza, now):
+    """Czy zamiast punktu wykresu liczy się nagłówek: punkt starszy niż RWE_GM_PUNKT_H, zmiana nagłówka zauważona, nowsza od punktu i nie starsza niż max_h produktu, liczba w paśmie
+    RWE_GM_NAGL_RAZY wobec ostatnio przyjętej wartości. → (liczba, stan) albo None."""
+    if not isinstance(punkt, dict) or rwa_num(punkt.get('v')) is None or not t or t[1] is None or _rwc_age_min(punkt.get('as_of'), now) <= RWE_GM_PUNKT_H * 60:
+        return None
+    if _rwc_age_min(t[1], now) > RWE_PRODUKTY['ondo-global-markets']['max_h'] * 60 or _rwe_iso(t[1]) <= _rwe_iso(punkt['as_of']):
+        return None
+    b = rwa_num(baza) or punkt['v']
+    return (t[0], t[1]) if 1 / RWE_GM_NAGL_RAZY <= t[0] / b <= RWE_GM_NAGL_RAZY else None
+
+
 def rwe_blok(rd, prev_em=None, now=None, oc=None, ref=None):
     """Blok issuer pliku z odczytu `rd` (rwe_odczyt), poprzedniego bloku, bloku onchain TEGO odczytu (`oc`: cena złota dla XAUm) i ostatnio znanych
     wartości źródła v133 (`ref`: {produkt: USD} — pasmo rozsądku bez poprzedniego odczytu emitenta). Każdy produkt: name, kind, v (USD; XAUm =
@@ -29928,6 +30011,8 @@ def rwe_blok(rd, prev_em=None, now=None, oc=None, ref=None):
         vb_prev = _rwe_vb(prev_em, slug)                               # v175: podstawa pasma bez limitu wieku
         if pv is not None and _rwc_age_min(pv['read'], now) > RWE_KEEP_MIN:
             pv = None
+        stary = pv
+        pv = rwe_gm_punkt(pv) if c['kind'] == 'ondo_gm' else pv   # v629
         err = cur.get('err') if isinstance(cur, dict) and isinstance(cur.get('err'), str) else (None if isinstance(cur, dict) else 'brak odpowiedzi')
         new = None
         if err is None:
@@ -29944,6 +30029,13 @@ def rwe_blok(rd, prev_em=None, now=None, oc=None, ref=None):
             elif pv is not None and new['as_of'] < pv['as_of']:
                 notes.append(f"{nm}: dane emitenta ze starszym stanem ({new['as_of']}) niż poprzedni odczyt ({pv['as_of']}) — poprzedni odczyt")
                 new = None
+        gm = hl = hl_t = None
+        if c['kind'] == 'ondo_gm':                                      # v629: wykres stoi, a nagłówek się zmienia — liczba z nagłówka z datą zauważonej zmiany
+            hl = rwa_num((cur.get('hl') or (cur.get('bn') or {}).get('hl')) if isinstance(cur, dict) else None)
+            hl_t = rwe_gm_naglowek(stary, hl, rd['at'])
+            gm = rwe_gm_zywy(new or pv, hl_t, vb_prev, now)
+            if gm and hl is not None:
+                err = None
         bn = (_rwe_bez_nowych(c, cur['bn'], pv, rd['at']) if err is not None and pv is not None and isinstance(cur, dict)
               and isinstance(cur.get('bn'), dict) else None)
         if bn:   # v311: „bez nowych danych” — nie błąd: poprzedni odczyt z jego stanem (k = 1), ok bloku bez zmian; notatka (kontrola: ℹ️)
@@ -29972,6 +30064,16 @@ def rwe_blok(rd, prev_em=None, now=None, oc=None, ref=None):
                 wyl = isinstance(oc, dict) and oc.get('off') is True   # v175: odczyt z łańcucha wyłączony celowo (RWA_CHAIN_OFF) — opis, nie usterka
                 ok = ok and wyl
                 notes.append(f'{nm}: brak ceny złota z odczytu z łańcucha' + (' (odczyt z łańcucha wyłączony)' if wyl else '') + ' — bez wyceny')
+        if hl_t and new is not None:
+            o['hl_t'] = hl_t
+            if hl is not None:
+                o['hl'] = round(hl, 2)
+        if gm:
+            o['pkt'], o['v'], o['as_of'], o['zr'] = [o['v'], o['as_of']], gm[0], gm[1], 'n'
+            if hl is not None:
+                o['read'] = rd['at']
+                o.pop('k', None)
+            notes.append(f"{nm}: wykres emitenta stoi od {o['pkt'][1][:10]} — w sumach liczba z nagłówka jego strony (zmieniona po {gm[1][:16]})")
         if bn:
             o['bn'] = bn   # v311: 'gm' / 'okno' — ostatni odczyt bez nowych danych (kontrola: ℹ️)
         if c.get('zakres'):
