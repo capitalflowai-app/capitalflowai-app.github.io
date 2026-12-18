@@ -90569,3 +90569,67 @@ class TestV626TrzyTematy(unittest.TestCase):
                 self.assertEqual((h.count('<figure>'), h.count('<th scope="row">')), (w, t), a); self.assertNotIn('None', h); self.assertNotIn('nan', re.sub(r'[a-zA-Z]*nan[a-zA-Z]+|[a-zA-Z]+nan[a-zA-Z]*', '', h))
         self.assertIn('@media (max-width:374px){td:last-child{white-space:normal}}', self.html('pl'), 'telefon 360 px: długie kwoty się zawijają')
         self.assertIn('Kalendarz ekonomiczny', self.html('pl')); self.assertIn('href="/?lang=pl#g-kalendarz"', self.html('pl', 'kalendarz-ekonomiczny'))
+
+
+class TestV627AdresyPlikow(unittest.TestCase):
+    """v627: plik wydawcy pod nowym adresem — szukanie na jego stronie; zwykły dzień bez dodatkowych zapytań; odmowa (403) bez szukania."""
+    U = 'https://w.example/sites/default/files/2024-12/CASPS.csv'; S = 'https://w.example/rejestr'
+
+    def nie_ma(self, kod=404):
+        return urllib.error.HTTPError(self.U, kod, 'x', None, None)
+
+    def uruchom(self, wyniki, html='', stary=lambda w: w == 'stary'):
+        wyw = []
+        def pobierz(u):
+            wyw.append(u); w = wyniki[u]
+            if isinstance(w, Exception):
+                raise w
+            return w
+        def czytaj(u):
+            wyw.append(u)
+            if isinstance(html, Exception):
+                raise html
+            return html
+        with mock.patch.dict(zd.META, {'notes': []}), mock.patch('builtins.print'):
+            try:
+                return zd.plik_szukaj(self.U, self.S, pobierz, czytaj, stary), wyw, list(zd.META['notes'])
+            except Exception as e:
+                return e, wyw, list(zd.META['notes'])
+
+    def test_wybor_linku(self):
+        f = lambda h: zd.adres_z_strony(self.U, self.S, h)   # noqa: E731
+        N = 'https://w.example/sites/default/files/2027-01/CASPS.csv'
+        self.assertEqual(f('<a href="/sites/default/files/2024-12/CASPS.csv">a</a><a href="/sites/default/files/2027-01/CASPS.csv">b</a>'), N)
+        self.assertEqual(f("<a href='/sites/default/files/2027-01/casps_0.csv'>"), 'https://w.example/sites/default/files/2027-01/casps_0.csv')
+        for zle in ('', None, '<a href="/sites/default/files/2024-12/CASPS.csv">ten sam</a>', '<a href="/f/2027-01/NCASP.csv">', '<a href="/f/2027-01/CASPS.xlsx">', '<a href="/f/2027-01/CASPS_archiwum.csv">',
+                    '<a href="https://obcy.example/2027-01/CASPS.csv">', '<a href="http://w.example/2027-01/CASPS.csv">', '<a href="https://[zly/CASPS.csv">'):
+            self.assertIsNone(f(zle), zle)
+
+    def test_zwykly_dzien_404_stary_i_odmowa(self):
+        N = 'https://w.example/f/2027-01/CASPS.csv'; H = '<a href="/f/2027-01/CASPS.csv">'
+        self.assertEqual(self.uruchom({self.U: 'ok'}, H), ('ok', [self.U], []), 'bez dodatkowych zapytań')
+        w, wyw, nt = self.uruchom({self.U: self.nie_ma(), N: 'nowy'}, H); self.assertEqual((w, wyw), ('nowy', [self.U, self.S, N])); self.assertEqual(nt, ['nowy adres pliku znaleziony na stronie wydawcy: CASPS.csv'])
+        self.assertEqual(self.uruchom({self.U: 'stary', N: 'nowy'}, H)[0], 'nowy')
+        self.assertEqual(self.uruchom({self.U: 'stary', N: 'stary'}, H)[0::2], ('stary', []), 'nowy plik też stary — zostaje dotychczasowy')
+        self.assertEqual(self.uruchom({self.U: 'stary', N: RuntimeError('inny układ')}, H)[0], 'stary', 'nowy plik nie przeszedł kontroli treści')
+        self.assertEqual(self.uruchom({self.U: 'stary'}, OSError('sieć'))[0], 'stary')
+        e, wyw, _ = self.uruchom({self.U: self.nie_ma()}, ''); self.assertEqual((e.code, wyw), (404, [self.U, self.S]), 'brak linku = pierwotny błąd')
+        e, wyw, _ = self.uruchom({self.U: self.nie_ma(403)}, H); self.assertEqual((e.code, wyw), (403, [self.U]), 'odmowa wydawcy — nie szukamy innej drogi')
+
+    def test_wpiecie_w_zbieracz(self):
+        T = '2026-12-18T12:00:00+00:00'; wyw = []
+        def poz(u, maks):
+            wyw.append(u)
+            if u == zd.NKG_FM_STRONA:
+                return b'<a href="/sites/default/files/2027-02/margin-statistics.xlsx">'
+            return u.encode()
+        with mock.patch.object(zd, 'nkg_pobierz', poz), mock.patch.object(zd, 'nkg_fm_czesc', lambda b: {'m': '2026-11' if b'2027-02' in b else '2026-08'}), mock.patch.dict(zd.META, {'notes': []}):
+            self.assertEqual(zd.nkg_job('fm', None, T), {'m': '2026-11', 't': T})
+        self.assertEqual(wyw, [zd.NKG_FM_URL, zd.NKG_FM_STRONA, 'https://www.finra.org/sites/default/files/2027-02/margin-statistics.xlsx'])
+        wyw.clear()
+        with mock.patch.object(zd, 'nkg_pobierz', poz), mock.patch.object(zd, 'nkg_fm_czesc', lambda b: {'m': '2026-10'}):
+            zd.nkg_job('fm', None, T)
+        self.assertEqual(wyw, [zd.NKG_FM_URL], 'październik 18 grudnia = zwykłe opóźnienie wydawcy')
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'zbieraj_dane.py'), encoding='utf-8') as f:
+            x = f.read()
+        self.assertEqual(x.count("plik_szukaj(url, out['url'], _get_lm"), 1)

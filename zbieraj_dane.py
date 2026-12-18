@@ -415,6 +415,49 @@ def get(url, headers=None, timeout=30):
         return r.status, body.decode('utf-8', 'replace')
 
 
+# ---------- v627 (plan 18.12.2026, S3): wydawca zmienił adres pliku — nowy link z jego publicznej strony ----------
+def adres_z_strony(url, strona, tresc):
+    """Link do pliku o tej samej nazwie (także z numerem dopisanym przez serwis wydawcy: CASPS_0.csv) na stronie informacyjnej wydawcy: tylko https, ten sam serwer, to samo
+    rozszerzenie; kilka = najpóźniejszy katalog RRRR-MM; ten sam adres albo brak = None."""
+    nazwa, roz = os.path.splitext(url.rsplit('/', 1)[-1].lower())
+    wz, K = re.compile(re.escape(nazwa) + r'(?:_\d{1,3})?' + re.escape(roz)), []
+    for h in re.findall(r'href\s*=\s*["\']([^"\'#\s]{1,400})["\']', tresc or ''):
+        try:
+            u = urllib.parse.urljoin(strona, _html.unescape(h)); p = urllib.parse.urlsplit(u)
+        except ValueError:
+            continue
+        if p.scheme == 'https' and p.netloc == urllib.parse.urlsplit(url).netloc and not p.query and wz.fullmatch(p.path.rsplit('/', 1)[-1].lower()):
+            kat = re.findall(r'/(20\d\d-[01]\d)/', p.path)
+            K.append((kat[-1] if kat else '', u))
+    u = max(K)[1] if K else None
+    return u if u != url else None
+
+
+def plik_szukaj(url, strona, pobierz, czytaj, stary):
+    """pobierz(adres) → wynik (z kontrolą treści). Adres zniknął (404/410) albo wynik jest podejrzanie stary (stary(wynik)) → nowy adres ze strony wydawcy (czytaj(strona) → HTML).
+    Nowy plik zastępuje stary tylko, gdy przeszedł kontrolę treści i nie jest stary; inaczej zostaje to, co było (stary wynik albo pierwotny błąd). Inne błędy (403, sieć) — bez szukania."""
+    w = blad = None
+    try:
+        w = pobierz(url)
+        if not stary(w):
+            return w
+    except urllib.error.HTTPError as e:
+        if e.code not in (404, 410):
+            raise
+        blad = e
+    try:
+        u = adres_z_strony(url, strona, czytaj(strona))
+        n = pobierz(u) if u else None
+        if u and not stary(n):
+            META['notes'].append(f'nowy adres pliku znaleziony na stronie wydawcy: {u.rsplit("/", 1)[-1]}')
+            return n
+    except Exception as e:  # noqa — szukanie to tylko pomoc, nie zmienia pierwotnego wyniku
+        print(f'szukanie nowego adresu ({url.rsplit("/", 1)[-1]}): {type(e).__name__}')
+    if blad is not None:
+        raise blad
+    return w
+
+
 def get_json(url, headers=None, timeout=30):
     st, body = get(url, headers, timeout)
     return json.loads(body)
@@ -36915,6 +36958,7 @@ MC_START = '2024-06-30'     # wcześniejsza data zezwolenia = błąd w pliku (Mi
 MC_MIN_CASP, MC_MIN_EMT = 100, 5
 MC_SPADEK = 0.30            # lista skurczona o więcej niż 30% wobec poprzedniego pliku = odrzucona
 MC_USLUGI = 'abcdefghij'    # kody usług z art. 3 ust. 1 pkt 16 MiCA
+MC_STARY_DNI = 45           # v627: plik bez zmian dłużej → sprawdzamy na stronie wydawcy, czy nie ma nowego adresu (zwykle zmieniany co 1–2 tygodnie)
 MC_ZAPAS_DNI = 14           # część, która zawiodła, zostaje z poprzedniego pliku najwyżej tyle dni
 
 
@@ -37103,7 +37147,7 @@ def build_mica(prev=None):
                    'part_at': {}}, {}, []
     for nazwa, url, parser, minimum in (('casp', MC_CASP_URL, parse_mica_casp, MC_MIN_CASP), ('emt', MC_EMT_URL, parse_mica_emt, MC_MIN_EMT)):
         try:
-            txt, lm = _get_lm(url)
+            txt, lm = plik_szukaj(url, out['url'], _get_lm, lambda a: _get_lm(a)[0], lambda w: bool(w[1]) and (datetime.date.fromisoformat(dzis) - datetime.date.fromisoformat(w[1][:10])).days > MC_STARY_DNI)   # v627
             d = parser(txt, lm[:10] if lm else None, dzis) if nazwa == 'casp' else parser(txt, dzis)
             if d['n'] < minimum:
                 raise RuntimeError(f'ESMA {nazwa.upper()}: tylko {d["n"]} firm (min. {minimum})')
@@ -54580,6 +54624,8 @@ NKG_SC_LO, NKG_SC_HI = -10.0, 30.0
 NKG_EC_VARS = {'C1120': 'e12', 'C1220': 'e36', 'E2020': 'e60'}
 NKG_EC_N = 24
 NKG_EC_MIN = 12
+NKG_FM_STRONA = 'https://www.finra.org/rules-guidance/key-topics/margin-accounts/margin-statistics'   # v627: strona z linkiem do pliku
+NKG_FM_STARY_DNI = 80      # v627: od końca ostatniego miesiąca (kolejny miesiąc zwykle po ok. 45–55 dniach od końca poprzedniego) → szukamy nowego adresu
 NKG_FM_N = 61              # miesięcy w pliku (5 lat + miesiąc sprzed 5 lat)
 NKG_FM_MIN = 200           # wierszy arkusza (w 2026: 357 od 1997)
 NKG_FM_SHEET = 'Customer Margin Balances'
@@ -54826,7 +54872,8 @@ def nkg_job(n, prev_part, teraz):
     elif n == 'ec':
         o = nkg_ec_czesc(json.loads(nkg_pobierz(NKG_EC_URL, NKG_MAX_B['ec']).decode('utf-8')))
     else:
-        o = nkg_fm_czesc(nkg_pobierz(NKG_FM_URL, NKG_MAX_B['fm']))
+        o = plik_szukaj(NKG_FM_URL, NKG_FM_STRONA, lambda u: nkg_fm_czesc(nkg_pobierz(u, NKG_MAX_B['fm'])), lambda u: nkg_pobierz(u, NKG_MAX_B['mi_html']).decode('utf-8', 'replace'),
+                        lambda w: (_ix_dt(teraz).date() - datetime.date(int(w['m'][:4]), int(w['m'][5:7]), 28)).days > NKG_FM_STARY_DNI + 3)   # v627
     o = dict(o)
     o['t'] = teraz
     return o
