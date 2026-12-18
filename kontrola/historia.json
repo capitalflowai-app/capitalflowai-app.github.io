@@ -638,15 +638,15 @@
 }
 },
 {
-"at": "2026-12-18T11:57:52+00:00",
+"at": "2026-12-18T12:06:25+00:00",
 "bledy_zbieracza": 3,
-"uwagi": 20,
+"uwagi": 22,
 "bledy": 0,
 "przegl": "ok",
 "zakl": {
 "widok": {
-"global": 3.2,
-"crypto": 0.2,
+"global": 1.5,
+"crypto": 0.4,
 "trendy": 0.1
 },
 "wykresy": {
