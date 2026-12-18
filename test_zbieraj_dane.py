@@ -89940,7 +89940,7 @@ class TestV615BeaPonowienie(unittest.TestCase):
             return self._odp(q)
         with mock.patch.object(zd, 'get_json', gj), mock.patch.object(zd.time, 'sleep') as sl:
             out = zd.build_bilans_usa(self.KEY, None, today=datetime.date(2026, 12, 18))
-        self.assertEqual(n['Indicator'], 2, 'jedno ponowienie'); sl.assert_called_once_with(zd.BEA_PONOW_S)
+        self.assertEqual(n['Indicator'], 2, 'jedno ponowienie'); self.assertIn(mock.call(zd.BEA_PONOW_S), sl.call_args_list)   # v617: także odstępy między zapytaniami
         self.assertTrue(out['ok']['ind']); self.assertTrue(all(out['ok'].values())); self.assertNotIn('bledy', out)
         self.assertEqual(set(timeouts), {60})
 
@@ -89955,7 +89955,7 @@ class TestV615BeaPonowienie(unittest.TestCase):
             return self._odp(q)
         with mock.patch.object(zd, 'get_json', gj), mock.patch.object(zd.time, 'sleep') as sl:
             out = zd.build_bilans_usa(K, None, today=datetime.date(2026, 12, 18))
-        self.assertEqual(sl.call_count, 1, 'ponowienie tylko po błędzie połączenia (lista obszarów), nie po błędzie API')
+        self.assertEqual(sl.call_args_list.count(mock.call(zd.BEA_PONOW_S)), 1, 'ponowienie tylko po błędzie połączenia (lista obszarów), nie po błędzie API')
         self.assertFalse(out['ok']['names']); self.assertFalse(out['ok']['ita:NetLendBorrFinAcct'])
         self.assertEqual(len(out['bledy']), 2); self.assertTrue(any('Invalid Indicator' in b for b in out['bledy']))
         self.assertNotIn(K, json.dumps(out)); self.assertNotIn(K, json.dumps(zd.META['errors']))
@@ -90002,3 +90002,17 @@ class TestV616StronySeo2(unittest.TestCase):
         self._mod().zbuduj(d, '2026-12-18')
         s = open(os.path.join(d, 'pl', 'stopy-procentowe-swiat', 'index.html'), encoding='utf-8').read()
         self.assertIn('Dane chwilowo niedostępne', s); self.assertNotIn('<table>', s)
+
+
+class TestV617BeaOdstep(unittest.TestCase):
+    """v617: odstęp między zapytaniami do BEA (bez czekania, gdy minęło dość czasu) i dłuższa pauza przed ponowieniem."""
+
+    def test_odstep(self):
+        self.assertEqual(zd.BEA_PONOW_S, 20); self.assertEqual(zd.BEA_ODSTEP, 1.5)
+        t = [100.0]
+        ok = {'BEAAPI': {'Results': {'Data': []}}}
+        with mock.patch.object(zd, 'get_json', lambda url, headers=None, timeout=30: ok), mock.patch.object(zd.time, 'monotonic', lambda: t[0]), \
+                mock.patch.object(zd.time, 'sleep') as sl, mock.patch.object(zd, '_BEA_LAST', [0.0]):
+            zd.bea_get('K', method='X'); sl.assert_not_called()
+            t[0] = 100.5; zd.bea_get('K', method='X'); sl.assert_called_once(); self.assertAlmostEqual(sl.call_args[0][0], 1.0)
+            sl.reset_mock(); t[0] = 110.0; zd.bea_get('K', method='X'); sl.assert_not_called()

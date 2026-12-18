@@ -16440,12 +16440,18 @@ BEA_URL = 'https://apps.bea.gov/api/data'
 BEA_IND = ('BalCurrAcct', 'FinAssetsExclFinDeriv', 'FinLiabsExclFinDeriv', 'NetLendBorrFinAcct')
 BEA_AREA_IND = ('FinAssetsExclFinDeriv', 'FinLiabsExclFinDeriv')
 BEA_TIMEOUT = 60   # v615: zapytania o obszary (4 lata kwartalnie) bywają wolne
-BEA_PONOW_S = 5    # v615: pauza przed jednym ponowieniem zapytania po błędzie połączenia
+BEA_PONOW_S = 20   # v615: pauza przed jednym ponowieniem zapytania po błędzie połączenia (v617: 5 → 20 s — BEA odpowiadał 503 także po 5 s)
+BEA_ODSTEP = 1.5   # v617: odstęp między zapytaniami do BEA (pojedyncze 503 w serii szybkich zapytań)
+_BEA_LAST = [0.0]
 
 
 def bea_get(key, **params):
     """BEA API → Results; błąd BEA (także „Invalid API UserId”) = wyjątek. Klucz w adresie — komunikaty maskowane (SECRETS)."""
     q = urllib.parse.urlencode({'UserID': key, **params, 'ResultFormat': 'JSON'})
+    wait = BEA_ODSTEP - (time.monotonic() - _BEA_LAST[0])   # v617: odstęp od poprzedniego zapytania do BEA
+    if 0 < wait <= BEA_ODSTEP:
+        time.sleep(wait)
+    _BEA_LAST[0] = time.monotonic()
     try:
         j = get_json(f'{BEA_URL}?{q}', timeout=BEA_TIMEOUT)
     except Exception:   # v615: błąd połączenia, limit czasu albo zła odpowiedź — jedno ponowienie po chwili (błąd API niżej — bez ponowienia)
