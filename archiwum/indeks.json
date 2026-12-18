@@ -1,5 +1,5 @@
 {
- "at": "2026-12-18T06:35:29+00:00",
+ "at": "2026-12-18T11:56:46+00:00",
  "credit": "Archiwum własne CapitalFlowAI",
  "files": {
   "wieloryby": {
@@ -22,13 +22,13 @@
     "asset"
    ],
    "ok": true,
-   "at": "2026-12-18T06:35:29+00:00",
+   "at": "2026-12-18T11:56:46+00:00",
    "rows": 1092,
    "first": "2026-09-26",
    "last": "2026-12-18",
    "added": 0,
    "revised": 13,
-   "revisions_total": 806,
+   "revisions_total": 819,
    "fetched": 13
   },
   "stablecoiny-eth": {
@@ -44,13 +44,13 @@
     "token"
    ],
    "ok": true,
-   "at": "2026-12-18T06:35:29+00:00",
+   "at": "2026-12-18T11:56:46+00:00",
    "rows": 168,
    "first": "2026-09-26",
    "last": "2026-12-18",
    "added": 0,
    "revised": 1,
-   "revisions_total": 69,
+   "revisions_total": 70,
    "fetched": 2
   },
   "plynnosc": {
@@ -68,7 +68,7 @@
     "date"
    ],
    "ok": true,
-   "at": "2026-12-18T06:35:29+00:00",
+   "at": "2026-12-18T11:56:46+00:00",
    "rows": 805,
    "first": "2023-09-26",
    "last": "2026-12-17",
@@ -94,7 +94,7 @@
     "table"
    ],
    "ok": true,
-   "at": "2026-12-18T06:35:29+00:00",
+   "at": "2026-12-18T11:56:46+00:00",
    "rows": 9405,
    "first": "2023-02",
    "last": "2026-10",
@@ -120,7 +120,7 @@
     "group"
    ],
    "ok": true,
-   "at": "2026-12-18T06:35:29+00:00",
+   "at": "2026-12-18T11:56:46+00:00",
    "rows": 1160,
    "first": "2024-10-01",
    "last": "2026-12-14",
@@ -142,14 +142,14 @@
     "date"
    ],
    "ok": true,
-   "at": "2026-12-18T06:35:29+00:00",
-   "rows": 576,
+   "at": "2026-12-18T11:56:46+00:00",
+   "rows": 577,
    "first": "2024-09-26",
-   "last": "2026-12-17",
-   "added": 0,
+   "last": "2026-12-18",
+   "added": 1,
    "revised": 0,
    "revisions_total": 982,
-   "fetched": 517
+   "fetched": 518
   },
   "binance-metrics": {
    "file": "binance-metrics.csv",
@@ -172,14 +172,14 @@
     "sym"
    ],
    "ok": true,
-   "at": "2026-12-18T06:35:29+00:00",
-   "rows": 4140,
+   "at": "2026-12-18T11:56:46+00:00",
+   "rows": 4142,
    "first": "2020-09-01",
-   "last": "2026-12-16",
-   "added": 0,
+   "last": "2026-12-17",
+   "added": 2,
    "revised": 0,
    "revisions_total": 0,
-   "fetched": 0
+   "fetched": 2
   },
   "binance-funding": {
    "file": "binance-funding.csv",
@@ -196,7 +196,7 @@
     "sym"
    ],
    "ok": true,
-   "at": "2026-12-18T06:35:29+00:00",
+   "at": "2026-12-18T11:56:46+00:00",
    "rows": 5052,
    "first": "2020-01-01",
    "last": "2026-11-30",
@@ -221,7 +221,7 @@
     "cur"
    ],
    "ok": true,
-   "at": "2026-12-18T06:35:29+00:00",
+   "at": "2026-12-18T11:56:46+00:00",
    "rows": 4190,
    "first": "2021-03-24",
    "last": "2026-12-17",
@@ -251,11 +251,11 @@
     "since"
    ],
    "ok": true,
-   "at": "2026-12-18T06:35:29+00:00",
+   "at": "2026-12-18T11:56:46+00:00",
    "rows": 730,
    "first": "2026-09-28",
    "last": "2026-12-17",
-   "added": 10,
+   "added": 0,
    "revised": 0,
    "revisions_total": 710,
    "fetched": 730,
@@ -283,7 +283,7 @@
     "since"
    ],
    "ok": true,
-   "at": "2026-12-18T06:35:29+00:00",
+   "at": "2026-12-18T11:56:46+00:00",
    "rows": 1540,
    "first": "2026-10-05",
    "last": "2026-12-17",
@@ -323,7 +323,7 @@
     "c"
    ],
    "ok": true,
-   "at": "2026-12-18T06:35:29+00:00",
+   "at": "2026-12-18T11:56:46+00:00",
    "rows": 0,
    "first": null,
    "last": null,
@@ -356,13 +356,13 @@
     "reg"
    ],
    "ok": true,
-   "at": "2026-12-18T06:35:29+00:00",
+   "at": "2026-12-18T11:56:46+00:00",
    "rows": 394,
    "first": "2026-10-08",
    "last": "2026-12-18",
    "added": 0,
-   "revised": 11,
-   "revisions_total": 921,
+   "revised": 10,
+   "revisions_total": 931,
    "fetched": 394
   },
   "ng-dziennik": {
@@ -389,14 +389,14 @@
     "reg"
    ],
    "ok": true,
-   "at": "2026-12-18T06:35:29+00:00",
-   "rows": 1149,
+   "at": "2026-12-18T11:56:46+00:00",
+   "rows": 1152,
    "first": "2026-10-15",
    "last": "2026-12-18",
-   "added": 0,
+   "added": 3,
    "revised": 23,
-   "revisions_total": 2898,
-   "fetched": 1149
+   "revisions_total": 2921,
+   "fetched": 1152
   },
   "fw-dziennik": {
    "file": "fw-dziennik.csv",
@@ -422,13 +422,13 @@
     "reg"
    ],
    "ok": true,
-   "at": "2026-12-18T06:35:29+00:00",
+   "at": "2026-12-18T11:56:46+00:00",
    "rows": 118,
    "first": "2026-10-19",
    "last": "2026-12-18",
    "added": 0,
    "revised": 4,
-   "revisions_total": 346,
+   "revisions_total": 350,
    "fetched": 118
   },
   "global-dzien": {
@@ -476,19 +476,54 @@
     "date"
    ],
    "ok": true,
-   "at": "2026-12-18T06:35:29+00:00",
+   "at": "2026-12-18T11:56:46+00:00",
    "rows": 10,
    "first": "2026-12-09",
    "last": "2026-12-18",
    "added": 0,
    "revised": 1,
-   "revisions_total": 11,
+   "revisions_total": 12,
    "fetched": 1
+  },
+  "tygodnie": {
+   "file": "tygodnie.csv",
+   "src": "Obliczenia własne CapitalFlowAI: podsumowanie każdego zakończonego tygodnia (poniedziałek–niedziela) — sumy przepływów w mln USD i zmiany cen w %; final = 1, gdy tydzień jest zamknięty i już się nie zmieni",
+   "cols": [
+    "week",
+    "start",
+    "end",
+    "final",
+    "etf_btc",
+    "etf_eth",
+    "btc",
+    "btc_c",
+    "eth",
+    "sp",
+    "wig20",
+    "zloto",
+    "in",
+    "tw",
+    "kr",
+    "fng"
+   ],
+   "key": [
+    "week"
+   ],
+   "ok": true,
+   "at": "2026-12-18T11:56:46+00:00",
+   "rows": 0,
+   "first": null,
+   "last": null,
+   "added": 0,
+   "revised": 0,
+   "revisions_total": 0,
+   "fetched": 0
   }
  },
  "errors": [],
  "notes": [
-  "swiat-dziennik-pk: dziennik świata wersji 2 od 2026-10-05 jeszcze bez punktów kontrolnych i bez poprzednich wersji — nic do zapisania"
+  "swiat-dziennik-pk: dziennik świata wersji 2 od 2026-10-05 jeszcze bez punktów kontrolnych i bez poprzednich wersji — nic do zapisania",
+  "tygodnie: brak pliku tygodni na stronie (404) — nic do zapisania"
  ],
  "seria": {
   "plyn.net": 400,
