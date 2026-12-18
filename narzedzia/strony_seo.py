@@ -1,0 +1,264 @@
+#!/usr/bin/env python3
+"""v612 (polecenie właściciela 18.12.2026: „strona łatwiejsza do wyszukania w Google”): strony tematyczne do wyszukiwarek.
+Strona główna jest aplikacją — treść powstaje w przeglądarce (JavaScript), a wyszukiwarka widzi jeden tytuł i jeden opis. Ten skrypt przy każdym wydaniu
+składa z plików danych wydania małe, zwykłe strony HTML (bez JavaScriptu), po polsku i po angielsku: własny tytuł, opis, nagłówek, kilka zdań z bieżącymi
+liczbami i datą, tabelka, odnośnik do pełnej karty w aplikacji, dane strukturalne schema.org (Dataset — wyszukiwarka zbiorów danych) i pary hreflang.
+Do tego strony zbiorcze /pl/ i /en/ oraz pełna mapa strony (sitemap.xml) z datami zmian.
+Zasady jak na stronie: bez nazw dostawców danych, bez porad („kup” / „sprzedaj”), brak liczby = „—” albo zdanie „dane chwilowo niedostępne” (nigdy zero).
+Błąd tematu = strona bez liczb (adres zostaje — stałe adresy są ważne dla wyszukiwarek). Użycie: strony_seo.py <katalog_wydania> [dzień RRRR-MM-DD]."""
+import datetime, html, json, os, sys
+
+BASE = 'https://capitalflowai-app.github.io'
+JEZ = ('pl', 'en')
+
+
+def _j(site, n):
+    try:
+        with open(os.path.join(site, 'data', n + '.json'), encoding='utf-8') as f:
+            d = json.load(f)
+        return d if isinstance(d, dict) else None
+    except (OSError, ValueError):
+        return None
+
+
+def _num(x):
+    return isinstance(x, (int, float)) and not isinstance(x, bool) and x == x and abs(x) != float('inf')
+
+
+def fmt(v, lang, d=0):
+    """Liczba w zapisie języka: pl „1 234,5”, en „1,234.5”; brak = „—”; minus typograficzny."""
+    if not _num(v):
+        return '—'
+    s = f'{abs(v):,.{d}f}'
+    if lang == 'pl':
+        s = s.replace(',', ' ').replace('.', ',')
+    return ('−' if v < 0 and float(s.replace(' ', '').replace(',', '.').replace('−', '') or 0) != 0 else '') + s
+
+
+def usd(v, d=0):
+    """Kwota po angielsku ze znakiem przed symbolem: −$89, $1,234."""
+    s = fmt(v, 'en', d)
+    return s if s == '—' else (s.replace('−', '−$') if s.startswith('−') else '$' + s)
+
+
+def pct(v, lang, d=1):
+    return '—' if not _num(v) else ('+' if v > 0 else '') + fmt(v, lang, d) + '%'
+
+
+MIES = {'pl': ['stycznia', 'lutego', 'marca', 'kwietnia', 'maja', 'czerwca', 'lipca', 'sierpnia', 'września', 'października', 'listopada', 'grudnia'],
+        'en': ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']}
+MIES_M = {'pl': ['styczeń', 'luty', 'marzec', 'kwiecień', 'maj', 'czerwiec', 'lipiec', 'sierpień', 'wrzesień', 'październik', 'listopad', 'grudzień'], 'en': MIES['en']}
+
+
+def dzien(s, lang):
+    try:
+        d = datetime.date.fromisoformat(str(s)[:10])
+    except ValueError:
+        return '—'
+    return f'{d.day} {MIES[lang][d.month - 1]} {d.year}' if lang == 'pl' else f'{MIES[lang][d.month - 1]} {d.day}, {d.year}'
+
+
+def miesiac(s, lang):
+    try:
+        y, m = int(str(s)[:4]), int(str(s)[5:7])
+        return f'{MIES_M[lang][m - 1]} {y}'
+    except (ValueError, IndexError):
+        return '—'
+
+
+E = html.escape
+
+
+# ---------- tematy: każdy zwraca {asof, tekst: [akapity], tab: [(nazwa, wartość)], opis} albo zgłasza wyjątek ----------
+def t_etf(site, lang):
+    e = _j(site, 'etf') or {}
+    a = (e.get('assets') or {}).get('btc') or {}
+    day = [r for r in (a.get('day') or []) if isinstance(r, list) and len(r) == 2 and _num(r[0]) and _num(r[1])]
+    if len(day) < 5:
+        raise ValueError('za mało dni')
+    ost = day[-1]
+    d = datetime.datetime.fromtimestamp(ost[0], datetime.timezone.utc).date().isoformat()
+    t5 = sum(v for _, v in day[-5:]); t20 = sum(v for _, v in day[-20:])
+    if lang == 'pl':
+        kier = 'napłynęło' if ost[1] >= 0 else 'odpłynęło'
+        tekst = [f'Ostatni dzień notowań ({dzien(d, lang)}): do funduszy ETF na bitcoina w USA {kier} {fmt(abs(ost[1]), lang)} mln USD.',
+                 f'Suma z 5 ostatnich dni: {fmt(t5, lang)} mln USD, z 20 dni: {fmt(t20, lang)} mln USD. Dodatnia liczba oznacza, że inwestorzy wpłacali pieniądze, ujemna — że je wypłacali.']
+        tab = [('Ostatni dzień', fmt(ost[1], lang) + ' mln USD'), ('5 dni', fmt(t5, lang) + ' mln USD'), ('20 dni', fmt(t20, lang) + ' mln USD')]
+    else:
+        kier = 'flowed into' if ost[1] >= 0 else 'flowed out of'
+        tekst = [f'Latest trading day ({dzien(d, lang)}): ${fmt(abs(ost[1]), lang)} million {kier} US spot bitcoin ETFs.',
+                 f'Last 5 days: {usd(t5)} million; last 20 days: {usd(t20)} million. A positive number means investors added money, a negative one means they took it out.']
+        tab = [('Latest day', usd(ost[1]) + ' m'), ('5 days', usd(t5) + ' m'), ('20 days', usd(t20) + ' m')]
+    return {'asof': d, 'tekst': tekst, 'tab': tab}
+
+
+def t_wieloryby(site, lang):
+    w = _j(site, 'wieloryby-btc') or {}
+    s = {g: x for g, x in (w.get('salda') or {}).items() if isinstance(x, dict) and _num(x.get('btc'))}
+    if not s:
+        raise ValueError('brak sald')
+    suma = sum(x['btc'] for x in s.values())
+    asof = max(str(x.get('t', ''))[:10] for x in s.values())
+    px = w.get('btc_usd')
+    if lang == 'pl':
+        tekst = [f'Śledzimy największe portfele bitcoina giełd {", ".join(sorted(s))}, ogłoszone przez same giełdy. Razem trzymają {fmt(suma, lang)} BTC'
+                 + (f' (ok. {fmt(suma * px / 1e9, lang, 1)} mld USD).' if _num(px) else '.'),
+                 'Spadek salda często oznacza, że klienci wypłacają monety na własne portfele; wzrost — że wpłacają je na giełdę. Pełna strona pokazuje też zmiany od wczoraj.']
+        tab = [(g, fmt(x['btc'], lang) + ' BTC') for g, x in sorted(s.items(), key=lambda z: -z[1]['btc'])] + [('Razem', fmt(suma, lang) + ' BTC')]
+    else:
+        tekst = [f'We track the largest bitcoin wallets of {", ".join(sorted(s))}, as published by the exchanges themselves. Together they hold {fmt(suma, lang)} BTC'
+                 + (f' (about ${fmt(suma * px / 1e9, lang, 1)} billion).' if _num(px) else '.'),
+                 'A falling balance often means customers withdraw coins to their own wallets; a rising one means they deposit them on the exchange. The full page also shows changes since yesterday.']
+        tab = [(g, fmt(x['btc'], lang) + ' BTC') for g, x in sorted(s.items(), key=lambda z: -z[1]['btc'])] + [('Total', fmt(suma, lang) + ' BTC')]
+    return {'asof': asof, 'tekst': tekst, 'tab': tab}
+
+
+def t_m2(site, lang):
+    p = _j(site, 'pieniadz') or {}
+    o = p.get('o') or {}
+    if not _num(o.get('usd')):
+        raise ValueError('brak sumy')
+    K = o.get('kraje') or {}
+    nz = {'pl': {'us': 'USA', 'ez': 'Strefa euro', 'jp': 'Japonia', 'gb': 'Wielka Brytania'},
+          'en': {'us': 'United States', 'ez': 'Euro area', 'jp': 'Japan', 'gb': 'United Kingdom'}}[lang]
+    if lang == 'pl':
+        tekst = [f'Stan na {miesiac(o.get("m"), lang)}: w USA, strefie euro, Japonii i Wielkiej Brytanii jest w obiegu razem {fmt(o["usd"] / 1000, lang, 1)} bln USD.',
+                 f'Rok do roku: {pct(o.get("r12"), lang)} w dolarach i {pct(o.get("r12s"), lang)} bez wpływu kursów walut. Więcej pieniądza w obiegu często idzie w parze z rosnącymi cenami akcji, złota i krypto — ale nie zawsze i nie od razu.']
+        tab = [(nz[k], f'{fmt((K.get(k) or {}).get("usd", 0) / 1000, lang, 1)} bln USD · r/r {pct((K.get(k) or {}).get("r12"), lang)}') for k in ('us', 'ez', 'jp', 'gb') if k in K]
+    else:
+        tekst = [f'As of {miesiac(o.get("m"), lang)}: ${fmt(o["usd"] / 1000, lang, 1)} trillion circulates in the US, the euro area, Japan and the UK combined.',
+                 f'Year on year: {pct(o.get("r12"), lang)} in dollars and {pct(o.get("r12s"), lang)} without exchange-rate effects. More money in circulation often goes hand in hand with rising stock, gold and crypto prices — but not always and not right away.']
+        tab = [(nz[k], f'${fmt((K.get(k) or {}).get("usd", 0) / 1000, lang, 1)} tn · y/y {pct((K.get(k) or {}).get("r12"), lang)}') for k in ('us', 'ez', 'jp', 'gb') if k in K]
+    return {'asof': str(p.get('at', ''))[:10], 'tekst': tekst, 'tab': tab}
+
+
+def t_fng(site, lang):
+    k = _j(site, 'krypto') or {}
+    d = [r for r in ((k.get('fng') or {}).get('d') or []) if isinstance(r, list) and len(r) >= 2 and _num(r[1])]
+    if not d:
+        raise ValueError('brak indeksu')
+    ost = d[-1]; v = ost[1]
+    sl = {'pl': ['skrajny strach', 'strach', 'neutralnie', 'chciwość', 'skrajna chciwość'], 'en': ['extreme fear', 'fear', 'neutral', 'greed', 'extreme greed']}[lang]
+    st = sl[0 if v < 25 else 1 if v < 45 else 2 if v <= 55 else 3 if v < 75 else 4]
+    sr = sum(r[1] for r in d[-30:]) / len(d[-30:])
+    if lang == 'pl':
+        tekst = [f'Indeks strachu i chciwości rynku krypto ({dzien(ost[0], lang)}): {fmt(v, lang)} na 100 — {st}.',
+                 f'Średnia z 30 dni: {fmt(sr, lang)}. Indeks mierzy nastrój inwestorów od 0 (skrajny strach) do 100 (skrajna chciwość); nastrój nie przewiduje cen.']
+        tab = [('Dziś', fmt(v, lang)), ('Średnia 30 dni', fmt(sr, lang)), ('Najniżej w 30 dniach', fmt(min(r[1] for r in d[-30:]), lang)), ('Najwyżej w 30 dniach', fmt(max(r[1] for r in d[-30:]), lang))]
+    else:
+        tekst = [f'Crypto Fear & Greed Index ({dzien(ost[0], lang)}): {fmt(v, lang)} out of 100 — {st}.',
+                 f'30-day average: {fmt(sr, lang)}. The index measures investor mood from 0 (extreme fear) to 100 (extreme greed); mood does not predict prices.']
+        tab = [('Today', fmt(v, lang)), ('30-day average', fmt(sr, lang)), ('30-day low', fmt(min(r[1] for r in d[-30:]), lang)), ('30-day high', fmt(max(r[1] for r in d[-30:]), lang))]
+    return {'asof': str(ost[0])[:10], 'tekst': tekst, 'tab': tab}
+
+
+TEMATY = [  # (adres, funkcja, karta w aplikacji, {lang: (tytuł, nagłówek, opis stały)})
+    ('przeplywy-etf-bitcoin', t_etf, 'c-etf', {
+        'pl': ('Przepływy ETF bitcoina dziś — napływy i odpływy', 'Przepływy funduszy ETF na bitcoina', 'Ile pieniędzy wpływa do funduszy ETF na bitcoina w USA i ile z nich wypływa — dzień po dniu.'),
+        'en': ('Bitcoin ETF flows today — inflows and outflows', 'Bitcoin ETF flows', 'How much money flows into and out of US spot bitcoin ETFs — day by day.')}),
+    ('wieloryby-bitcoin', t_wieloryby, 'c-wieloryby-btc', {
+        'pl': ('Wieloryby bitcoina — największe portfele giełd', 'Wieloryby bitcoina na giełdach', 'Ile bitcoinów trzymają największe portfele giełd i czy monety wypływają, czy wpływają.'),
+        'en': ('Bitcoin whales — largest exchange wallets', 'Bitcoin whales on exchanges', 'How many bitcoins the largest exchange wallets hold and whether coins are leaving or arriving.')}),
+    ('pieniadz-na-swiecie-m2', t_m2, 'g-m2', {
+        'pl': ('Pieniądz na świecie (M2) — USA, strefa euro, Japonia, Wielka Brytania', 'Pieniądz na świecie (M2)', 'Ile pieniędzy jest w obiegu w największych gospodarkach i jak szybko go przybywa.'),
+        'en': ('Global money supply (M2) — US, euro area, Japan, UK', 'Global money supply (M2)', 'How much money circulates in the largest economies and how fast it grows.')}),
+    ('strach-i-chciwosc-krypto', t_fng, 'c-fg', {
+        'pl': ('Indeks strachu i chciwości krypto dziś', 'Indeks strachu i chciwości (krypto)', 'Nastrój inwestorów na rynku krypto od 0 do 100 — dziś i w ostatnich 30 dniach.'),
+        'en': ('Crypto Fear & Greed Index today', 'Crypto Fear & Greed Index', 'Investor mood in crypto from 0 to 100 — today and over the last 30 days.')}),
+]
+ADR_EN = {'przeplywy-etf-bitcoin': 'bitcoin-etf-flows', 'wieloryby-bitcoin': 'bitcoin-whales', 'pieniadz-na-swiecie-m2': 'global-money-supply-m2',
+          'strach-i-chciwosc-krypto': 'crypto-fear-and-greed'}
+TXT = {'pl': {'nd': 'Dane chwilowo niedostępne — aktualne liczby są na pełnej stronie.', 'go': 'Otwórz pełną kartę z wykresami', 'akt': 'Dane z dnia', 'home': 'Strona główna',
+              'hub_t': 'CapitalFlowAI — gdzie płynie kapitał: tematy', 'hub_h': 'Gdzie płynie kapitał — tematy',
+              'hub_d': 'Bezpłatna strona o przepływach kapitału: ETF-y, wieloryby bitcoina, pieniądz w obiegu, nastroje rynku. Dane z oficjalnych źródeł, każda liczba z datą.',
+              'disc': 'Obserwacja, nie prognoza. To nie jest porada inwestycyjna ani rekomendacja.', 'inne': 'Inne tematy', 'lng': 'English version'},
+       'en': {'nd': 'Data temporarily unavailable — current figures are on the full page.', 'go': 'Open the full card with charts', 'akt': 'Data as of', 'home': 'Home',
+              'hub_t': 'CapitalFlowAI — where capital flows: topics', 'hub_h': 'Where capital flows — topics',
+              'hub_d': 'A free site about capital flows: ETFs, bitcoin whales, money supply, market mood. Data from official sources, every number dated.',
+              'disc': 'Observation, not a forecast. This is not investment advice or a recommendation.', 'inne': 'Other topics', 'lng': 'Wersja polska'}}
+CSS = ('body{margin:0;font:16px/1.55 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#0b0d12;color:#e8eaf0}'
+       'main{max-width:760px;margin:0 auto;padding:24px 18px 48px}a{color:#4da3ff}h1{font-size:26px;line-height:1.25;margin:.4em 0}'
+       'table{border-collapse:collapse;width:100%;margin:14px 0}td{padding:8px 6px;border-bottom:1px solid #262b36}td:last-child{text-align:right;font-weight:600}'
+       '.m{color:#9aa3b2;font-size:14px}.b{display:inline-block;margin:14px 0;padding:10px 16px;border-radius:10px;background:#1f6feb;color:#fff;text-decoration:none}'
+       'nav a{margin-right:12px}ul{padding-left:20px}@media (prefers-color-scheme:light){body{background:#fff;color:#111}td{border-color:#e3e6ec}.m{color:#5b6372}}')
+
+
+def adres(slug, lang):
+    return f'/{lang}/' + (slug if lang == 'pl' else ADR_EN[slug]) + '/'
+
+
+def strona(lang, tytul, opis, kan, alt, tresc, ld):
+    ldj = json.dumps(ld, ensure_ascii=False).replace('</', '<\\/')   # tekst danych nie zamknie znacznika script
+    hl = ''.join(f'<link rel="alternate" hreflang="{l}" href="{BASE}{u}">' for l, u in alt) + (f'<link rel="alternate" hreflang="x-default" href="{BASE}{dict(alt)["en"]}">' if 'x-default' not in dict(alt) else '')
+    return (f'<!DOCTYPE html>\n<html lang="{lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
+            f'<meta http-equiv="Content-Security-Policy" content="default-src \'self\'; style-src \'unsafe-inline\'; img-src \'self\'">'
+            f'<title>{E(tytul)}</title><meta name="description" content="{E(opis)}"><link rel="canonical" href="{BASE}{kan}">{hl}'
+            f'<link rel="icon" href="/img/favicon.svg" type="image/svg+xml"><meta property="og:type" content="website"><meta property="og:site_name" content="CapitalFlowAI">'
+            f'<meta property="og:title" content="{E(tytul)}"><meta property="og:description" content="{E(opis)}"><meta property="og:url" content="{BASE}{kan}">'
+            f'<meta property="og:image" content="{BASE}/img/og.png"><meta name="twitter:card" content="summary_large_image">'
+            f'<script type="application/ld+json">{ldj}</script><style>{CSS}</style></head>'
+            f'<body><main>{tresc}</main></body></html>\n')
+
+
+def zbuduj(site, dzis=None):
+    """Zapisuje strony tematyczne, strony zbiorcze i sitemap.xml w katalogu wydania; zwraca liczbę stron z liczbami (reszta — bez liczb)."""
+    dzis = dzis or datetime.datetime.now(datetime.timezone.utc).date().isoformat()
+    glowna = [('pl', '/?lang=pl'), ('en', '/?lang=en'), ('x-default', '/')]   # jak w sitemap.xml repozytorium i w <head> strony głównej
+    mapa = [('/', dzis, glowna), ('/?lang=en', dzis, glowna)]
+    z_liczbami = 0
+    for lang in JEZ:
+        T = TXT[lang]
+        linki = []
+        for slug, f, karta, opisy in TEMATY:
+            tyt, h1, opis = opisy[lang]
+            try:
+                r = f(site, lang); z_liczbami += 1
+            except Exception:
+                r = None
+            kan = adres(slug, lang)
+            alt = [(l, adres(slug, l)) for l in JEZ]
+            asof = (r or {}).get('asof') or dzis
+            opis_m = (opis + ' ' + r['tekst'][0]) if r else opis
+            tab = ''.join(f'<tr><td>{E(a)}</td><td>{E(b)}</td></tr>' for a, b in (r['tab'] if r else []))
+            inne = ''.join(f'<li><a href="{adres(s2, lang)}">{E(o2[lang][1])}</a></li>' for s2, _, _, o2 in TEMATY if s2 != slug)
+            tresc = (f'<nav class="m"><a href="/{lang}/">CapitalFlowAI</a> › {E(h1)} · <a href="{adres(slug, "en" if lang == "pl" else "pl")}">{T["lng"]}</a></nav>'
+                     f'<h1>{E(h1)}</h1><p class="m">{T["akt"]}: {dzien(asof, lang)}</p>'
+                     + (''.join(f'<p>{E(p)}</p>' for p in r['tekst']) + (f'<table>{tab}</table>' if tab else '') if r else f'<p>{E(opis)}</p><p>{T["nd"]}</p>')
+                     + f'<a class="b" href="/?lang={lang}#{karta}">{T["go"]}</a><p class="m">{T["disc"]}</p><h2>{T["inne"]}</h2><ul>{inne}</ul>')
+            ld = {'@context': 'https://schema.org', '@type': 'Dataset', 'name': h1, 'description': opis_m[:4900], 'url': BASE + kan, 'inLanguage': lang,
+                  'isAccessibleForFree': True, 'dateModified': asof, 'creator': {'@type': 'Organization', 'name': 'CapitalFlowAI', 'url': BASE + '/'}}   # bez pola licencji: dane pochodzą od wielu wydawców (decyzja właściciela 11.10: bez strony licencji)
+            p = os.path.join(site, kan.strip('/'))
+            os.makedirs(p, exist_ok=True)
+            with open(os.path.join(p, 'index.html'), 'w', encoding='utf-8') as fh:
+                fh.write(strona(lang, tyt + ' | CapitalFlowAI', opis_m[:300], kan, alt, tresc, ld))
+            linki.append((kan, h1, opis))
+            mapa.append((kan, asof, alt))
+        hub = (f'<nav class="m"><a href="/?lang={lang}">{T["home"]}</a> · <a href="/{"en" if lang == "pl" else "pl"}/">{T["lng"]}</a></nav><h1>{T["hub_h"]}</h1><p>{T["hub_d"]}</p><ul>'
+               + ''.join(f'<li><a href="{u}">{E(h)}</a> — {E(o)}</li>' for u, h, o in linki) + f'</ul><a class="b" href="/?lang={lang}">{T["go"]}</a><p class="m">{T["disc"]}</p>')
+        ld = {'@context': 'https://schema.org', '@type': 'WebSite', 'name': 'CapitalFlowAI', 'url': BASE + '/', 'inLanguage': lang, 'description': T['hub_d']}
+        os.makedirs(os.path.join(site, lang), exist_ok=True)
+        with open(os.path.join(site, lang, 'index.html'), 'w', encoding='utf-8') as fh:
+            fh.write(strona(lang, T['hub_t'], T['hub_d'], f'/{lang}/', [('pl', '/pl/'), ('en', '/en/')], hub, ld))
+        mapa.append((f'/{lang}/', dzis, [('pl', '/pl/'), ('en', '/en/'), ('x-default', '/en/')]))
+    x = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">']
+    for u, lm, alt in mapa:
+        x.append(f'  <url><loc>{BASE}{u}</loc><lastmod>{lm}</lastmod>' + ''.join(f'<xhtml:link rel="alternate" hreflang="{l}" href="{BASE}{a}"/>' for l, a in alt) + '</url>')
+    x.append('</urlset>')
+    tmp = os.path.join(site, 'sitemap.xml.tmp')   # zapis w całości albo wcale (błąd = zostaje prosta mapa strony z repozytorium)
+    with open(tmp, 'w', encoding='utf-8') as fh:
+        fh.write('\n'.join(x) + '\n')
+    os.replace(tmp, os.path.join(site, 'sitemap.xml'))
+    # strona „nie ma takiej strony” (GitHub Pages podaje ją dla nieznanych adresów); noindex — wyszukiwarka jej nie zapisuje
+    with open(os.path.join(site, '404.html'), 'w', encoding='utf-8') as fh:
+        fh.write('<!DOCTYPE html>\n<html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">'
+                 '<title>Nie ma takiej strony · Page not found | CapitalFlowAI</title><style>' + CSS + '</style></head><body><main><h1>Nie ma takiej strony · Page not found</h1>'
+                 '<p><a href="/">CapitalFlowAI — strona główna</a> · <a href="/?lang=en">home page (English)</a></p>'
+                 '<p><a href="/pl/">Tematy</a> · <a href="/en/">Topics</a></p></main></body></html>\n')
+    return z_liczbami
+
+
+if __name__ == '__main__':
+    if len(sys.argv) < 2 or not os.path.isdir(sys.argv[1]):
+        print('użycie: strony_seo.py <katalog_wydania> [RRRR-MM-DD]'); sys.exit(2)
+    n = zbuduj(sys.argv[1], sys.argv[2] if len(sys.argv) > 2 else None)
+    print(f'v612: strony tematyczne zapisane ({n} z {2 * len(TEMATY)} z bieżącymi liczbami)')

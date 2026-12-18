@@ -29,6 +29,7 @@
 <meta property="og:image:height" content="630">
 <meta property="og:locale" content="pl_PL">
 <meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"CapitalFlowAI","alternateName":"Gdzie płynie kapitał?","url":"https://capitalflowai-app.github.io/","inLanguage":["pl","en"],"isAccessibleForFree":true,"description":"Mapa przepływu kapitału na żywo: rynki akcji świata, obligacje, waluty i krypto — zmierzone przepływy z oficjalnych źródeł, każda liczba z datą i wiekiem."}</script>
 <!-- v34: czcionki serwowane z tej samej strony (folder fonts/), bez zapytań do Google — te same kroje, ten sam wygląd -->
 <link href="fonts/fonts.css" rel="stylesheet">
 <!-- v319 (szybkość, etap 4): obrazki z plików img/ zamiast base64 w stronie (te same bajty; strona ok. 290 KB lżejsza po kompresji). Pierwszy widok GLOBAL potrzebuje z nich tylko logo bitcoina (węzeł krypto na mapie) — zamawiane od razu, razem z nagłówkiem; loga monet leniwie, loga węzłów w kartach CRYPTO dopiero przy otwarciu zakładki -->
@@ -3277,6 +3278,7 @@ document.addEventListener('DOMContentLoaded',function(){tr(function(){if(S.contr
 window.addEventListener('load',function(){setTimeout(function(){tr(function(){S.register('sw.js',{scope:'./',updateViaCache:'none'}).catch(function(){});});},1500);});})();</script>
 </head>
 <body data-bg="soft">
+<noscript><div style="max-width:760px;margin:24px auto;padding:0 18px;font:16px/1.55 system-ui,sans-serif"><h1>CapitalFlowAI — gdzie płynie kapitał?</h1><p>Bezpłatna mapa przepływu kapitału: rynki akcji świata, obligacje, waluty, surowce i krypto. Dane z oficjalnych źródeł, każda liczba z datą. Pełna strona potrzebuje JavaScriptu; najważniejsze liczby są też na prostych stronach:</p><ul><li><a href="/pl/przeplywy-etf-bitcoin/">Przepływy ETF bitcoina</a></li><li><a href="/pl/wieloryby-bitcoin/">Wieloryby bitcoina</a></li><li><a href="/pl/pieniadz-na-swiecie-m2/">Pieniądz na świecie (M2)</a></li><li><a href="/pl/strach-i-chciwosc-krypto/">Indeks strachu i chciwości</a></li><li><a href="/en/">English: topics</a></li></ul></div></noscript>
 <canvas id="hex" aria-hidden="true"></canvas>
 
 <div class="app">

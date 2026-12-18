@@ -89776,3 +89776,91 @@ class TestV611Pieniadz(unittest.TestCase):
         self.assertTrue(any('Pieniądz na świecie (ez)' in e for e in zd.META['errors'][bl:]))
         with self.assertRaises(RuntimeError):
             zd.build_pieniadz(None, None, now=now, pobierz=lambda u: self._ez() if 'ecb' in u else self._gb(), pobierz_json=lambda u: self._jp())
+
+
+class TestV612StronySeo(unittest.TestCase):
+    """v612: strony tematyczne dla wyszukiwarek — z plików danych, PL/EN, bez nazw dostawców i porad; brak danych = strona bez liczb; mapa strony z hreflang."""
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+
+    def _mod(self):
+        import importlib.util
+        sp = importlib.util.spec_from_file_location('strony_seo', os.path.join(self.ROOT, 'narzedzia', 'strony_seo.py'))
+        m = importlib.util.module_from_spec(sp); sp.loader.exec_module(m); return m
+
+    def _site(self, dane):
+        import tempfile
+        d = tempfile.mkdtemp(); os.makedirs(os.path.join(d, 'data'))
+        for n, v in dane.items():
+            with open(os.path.join(d, 'data', n + '.json'), 'w', encoding='utf-8') as f:
+                f.write(v if isinstance(v, str) else json.dumps(v))
+        return d
+
+    DANE = {
+        'etf': {'assets': {'btc': {'day': [[1781481600 + 86400 * i, v] for i, v in enumerate([100.0, -50.0, 25.5, 10.0, 200.0, -89.4])]}}},
+        'wieloryby-btc': {'btc_usd': 87000.0, 'salda': {'OKX': {'btc': 180000.4, 't': '2026-12-18T06:48:39+00:00'}, 'Bybit': {'btc': 39000.0, 't': '2026-12-18T06:00:00+00:00'}, 'Zle': {'btc': 'x'}}},
+        'pieniadz': {'at': '2026-12-17T20:00:00+00:00', 'o': {'m': '2026-10', 'usd': 54637.4, 'r12': 2.33, 'r12s': 4.43,
+                     'kraje': {'us': {'usd': 23532.8, 'r12': 5.89}, 'jp': {'usd': 8200.0, 'r12': -1.26}}}},
+        'krypto': {'fng': {'d': [['2026-12-16', 9, 'x'], ['2026-12-17', 12, 'x'], ['2026-12-18', 10, 'x']]}},
+    }
+
+    def _czytaj(self, d, *p):
+        return open(os.path.join(d, *p), encoding='utf-8').read()
+
+    def test_strony_liczby_i_jezyki(self):
+        m = self._mod(); d = self._site(self.DANE)
+        self.assertEqual(m.zbuduj(d, '2026-12-18'), 8)
+        pl = self._czytaj(d, 'pl', 'przeplywy-etf-bitcoin', 'index.html')
+        self.assertIn('<html lang="pl">', pl); self.assertIn('odpłynęło 89 mln USD', pl); self.assertIn('−89 mln USD', pl)
+        self.assertIn('<link rel="canonical" href="https://capitalflowai-app.github.io/pl/przeplywy-etf-bitcoin/">', pl)
+        self.assertIn('hreflang="en" href="https://capitalflowai-app.github.io/en/bitcoin-etf-flows/"', pl)
+        self.assertIn('href="/?lang=pl#c-etf"', pl); self.assertIn('"@type": "Dataset"', pl); self.assertNotIn('license', pl)
+        en = self._czytaj(d, 'en', 'bitcoin-etf-flows', 'index.html')
+        self.assertIn('<html lang="en">', en); self.assertIn('−$', en); self.assertNotIn('$−', en)
+        wh = self._czytaj(d, 'pl', 'wieloryby-bitcoin', 'index.html')
+        self.assertIn('180 000 BTC', wh); self.assertIn('Bybit, OKX', wh); self.assertNotIn('Zle', wh)
+        m2 = self._czytaj(d, 'en', 'global-money-supply-m2', 'index.html')
+        self.assertIn('$54.6 trillion', m2); self.assertIn('−1.3%', m2); self.assertIn('October 2026', m2)
+        fg = self._czytaj(d, 'pl', 'strach-i-chciwosc-krypto', 'index.html')
+        self.assertIn('10 na 100 — skrajny strach', fg); self.assertIn('Średnia 30 dni', fg)
+        for root, _, files in os.walk(d):
+            for f in files:
+                if f.endswith('.html'):
+                    t = open(os.path.join(root, f), encoding='utf-8').read().lower()
+                    self.assertNotIn('<script>', t, 'bez JavaScriptu')
+                    for w in ('alternative.me', 'farside', 'sosovalue', 'fred', 'nsdl', 'arkham'):
+                        self.assertNotIn(w, t, (f, w))
+                    self.assertIsNone(re.search(r'(^|[^a-ząćęłńóśźż])(kup|kupuj|sprzedaj)([^a-ząćęłńóśźż]|$)', t), f)
+
+    def test_brak_danych_strona_bez_liczb(self):
+        m = self._mod(); d = self._site({'etf': '{zly json', 'krypto': {'fng': {'d': []}}})
+        self.assertEqual(m.zbuduj(d, '2026-12-18'), 0)
+        pl = self._czytaj(d, 'pl', 'przeplywy-etf-bitcoin', 'index.html')
+        self.assertIn('Dane chwilowo niedostępne', pl); self.assertNotIn('<table>', pl); self.assertNotIn(' 0 mln', pl)
+        self.assertIn('Page not found', self._czytaj(d, '404.html')); self.assertIn('noindex', self._czytaj(d, '404.html'))
+
+    def test_mapa_strony(self):
+        import xml.etree.ElementTree as ET
+        m = self._mod(); d = self._site(self.DANE); m.zbuduj(d, '2026-12-18')
+        root = ET.fromstring(self._czytaj(d, 'sitemap.xml'))
+        ns = {'s': 'http://www.sitemaps.org/schemas/sitemap/0.9', 'x': 'http://www.w3.org/1999/xhtml'}
+        locs = [u.find('s:loc', ns).text for u in root.findall('s:url', ns)]
+        B = 'https://capitalflowai-app.github.io'
+        self.assertEqual(locs[:2], [B + '/', B + '/?lang=en']); self.assertEqual(len(locs), 12); self.assertEqual(len(set(locs)), 12)
+        for p in ('/pl/', '/en/', '/pl/wieloryby-bitcoin/', '/en/crypto-fear-and-greed/'):
+            self.assertIn(B + p, locs)
+        for u in root.findall('s:url', ns):
+            self.assertRegex(u.find('s:lastmod', ns).text, r'^\d{4}-\d{2}-\d{2}$')
+            self.assertGreaterEqual(len(u.findall('x:link', ns)), 2)
+        self.assertFalse(os.path.exists(os.path.join(d, 'sitemap.xml.tmp')))
+
+    def test_wpiecie_w_strone_i_wydanie(self):
+        y = open(os.path.join(self.ROOT, '.github', 'workflows', 'strona.yml'), encoding='utf-8').read()
+        a = y.index('sitemap.xml > _site/sitemap.xml'); b = y.index('python3 narzedzia/strony_seo.py _site || echo')
+        self.assertLess(a, b); self.assertLess(y.index('cp data/*.json _site/data/'), b); self.assertLess(b, y.index('straz_kluczy.py'))
+        h = open(os.path.join(self.ROOT, 'index.html'), encoding='utf-8').read()
+        head = h[:h.index('</head>')]
+        ld = head[head.index('<script type="application/ld+json">') + 35:]; ld = json.loads(ld[:ld.index('</script>')])
+        self.assertEqual(ld['@type'], 'WebSite'); self.assertEqual(ld['url'], 'https://capitalflowai-app.github.io/')
+        self.assertEqual(h.count('<noscript>'), 1); self.assertIn('href="/pl/przeplywy-etf-bitcoin/"', h)
+        sw = open(os.path.join(self.ROOT, 'sw.js'), encoding='utf-8').read()
+        self.assertNotIn("'pl/", sw, 'strony tematyczne idą prosto z sieci (Service Worker ich nie przechwytuje)')

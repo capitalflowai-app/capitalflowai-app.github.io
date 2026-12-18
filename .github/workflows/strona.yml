@@ -121,6 +121,10 @@ jobs:
           if [ -d archiwum ]; then cp -r archiwum _site/archiwum; fi   # v113: archiwum własne (CSV + indeks.json) — wykresy 30/90/365 dni
           sed "s/LASTMOD/$(date -u +%Y-%m-%d)/g" sitemap.xml > _site/sitemap.xml
           test -f _site/sitemap.xml && test -f _site/robots.txt
+          # v612: strony tematyczne dla wyszukiwarek (/pl/…, /en/…; bez JavaScriptu, z liczbami z plików danych wydania), pełna mapa strony i strona 404;
+          # błąd = ostrzeżenie, zostaje prosta mapa strony z repozytorium (zapis mapy w całości albo wcale)
+          python3 narzedzia/strony_seo.py _site || echo "::warning title=strony tematyczne::nie powstały — zostaje prosta mapa strony"
+          test -f _site/sitemap.xml
           touch _site/.nojekyll
           ls -la _site _site/data
       - name: Straż kluczy — wartość żadnego sekretu nie może być w plikach strony (znalezisko = publikacja przerwana)
