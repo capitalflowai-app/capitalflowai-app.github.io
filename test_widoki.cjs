@@ -4115,7 +4115,7 @@ test('v110: render() rysuje oba widoki w scenie 3D — płaski renderer bąbelk�
   assert.ok(html.includes("drawSphere(n,mirror,ga,n.shape==='sphere'?'globe':'bubble')"), 'gałąź kul w drawScene');
   assert.ok(html.includes("if(st.view!=='bubbles')LAT.forEach(([a,b])=>{") && (html.match(/LAT\.forEach\(/g) || []).length === 1, 'siatka LAT (szare linie między sąsiadami) tylko w widoku BLOCKCHAIN 3D — KULE 3D bez szarych linii');
   assert.ok(html.includes("$('#z-reset').addEventListener('click',()=>{camTo(HOME(),800);});") && html.includes("cam.dist*=Math.exp(e.deltaY*.0011);clampCam();camTw=null;dirty=true;},{passive:false});"), 'zoom i reset zawsze kamerą 3D');
-  assert.ok(html.includes('.stage3d{position:relative;height:clamp(440px,54vw,680px);') && html.includes('.stage3d{height:clamp(380px,100vw,520px)}'), 'jedna wysokość sceny dla obu widoków');
+  assert.ok(html.includes('.stage3d{position:relative;height:clamp(500px,62vw,820px);') && html.includes('.stage3d{height:clamp(420px,110vw,580px)}'), 'jedna wysokość sceny dla obu widoków');
 });
 test('v110: nazwy widoków i opisy w 10 językach — BLOCKCHAIN 3D / KULE 3D, bez „klocka” i „bąbelka”', () => {
   const NAMES = {pl: 'KULE 3D', en: '3D SPHERES'};
@@ -34003,9 +34003,9 @@ test('v433: lewy panel — ikony w neonowym niebieskim jak logo, cienka niebiesk
   assert.ok(html.includes('  .nav svg{width:17px;height:17px}') && html.includes('.nav button span::after{left:-25px;'), 'telefon: mniejsze ikony, linia od ikony (17 + 8 px)');
   const nav = html.slice(html.indexOf('<nav class="nav">'), html.indexOf('</nav>', html.indexOf('<nav class="nav">')));
   const btns = nav.match(/<button id="nav-[a-z]+"[^>]*>.*?<\/button>/g) || [];
-  assert.equal(btns.length, 7, 'siedem pozycji panelu');
-  btns.forEach(b => assert.ok(/<svg [^>]*stroke="currentColor"/.test(b) && /<span data-i18n="nav\.[a-z]+"><\/span><\/button>$/.test(b), 'ikona (currentColor) + napis: ' + b.slice(0, 40)));
-  assert.equal((html.match(/<button id="nav-[a-z]+"[^>]*aria-current="page"/g) || []).length, 1, 'w kodzie startowym jedna pozycja aktywna');
+  assert.equal(btns.length, 6, 'v614: sześć pozycji panelu (bez „Przegląd”)');
+  btns.forEach(b => assert.ok(/<svg class="ni"/.test(b) && /<span data-i18n="nav\.[a-z]+"><\/span><\/button>$/.test(b), 'ikona (currentColor) + napis: ' + b.slice(0, 40)));
+  assert.equal((html.match(/<button id="nav-[a-z]+"[^>]*aria-current="page"/g) || []).length, 0, 'v614: bez „Przegląd” — na starcie wyróżniona zakładka (.nav.ov)');
   assert.ok(html.includes("$('#side'),ac=sd&&sd.querySelector('.nav [aria-current=\"page\"]')") && html.includes('catch(e){}   /* v433: poziomy pasek'), 'przewijanie paska do aktywnej pozycji, w try/catch');
   assert.ok(html.includes('.tabs button[aria-selected="true"]{background:var(--sel);color:var(--tx);box-shadow:inset 0 -2px 0 var(--bl)}'), 'wzór (aktywne GLOBAL/CRYPTO/TRENDY) bez zmian');
 });
@@ -39004,7 +39004,7 @@ test('v539: hasło w nagłówku — jeden element w .top-row, klucz w słownikac
   const css = html.slice(html.indexOf('.slogan{'), html.indexOf('.slogan{') + 700);
   assert.ok(css.includes('white-space:nowrap') && css.includes('text-overflow:ellipsis') && css.includes('flex:0 0 100%') && css.includes('position:absolute'), 'bez zawijania i bez przesuwania układu');
   assert.ok(html.includes('<a class="logo" id="logo-home" href="./" data-i18n-aria="nav.home">') && html.includes('<span>CapitalFlow<b>AI</b></span>'), 'logo bez zmian');
-  assert.equal((html.match(/id="nav-(overview|settings|flows|assets|sectors|sources)"/g) || []).length, 6, 'nawigacja bez zmian');
+  assert.equal((html.match(/id="nav-(overview|settings|flows|assets|sectors|sources)"/g) || []).length, 5, 'nawigacja bez zmian (v614: bez „Przegląd”)');
   assert.ok(!/(binance|coingecko|coinglass|farside|fred|eia|sosovalue|defillama|bybit)/i.test(JSON.stringify(D)));
 });
 
@@ -39789,7 +39789,7 @@ test('v553: pasek — brak nowych pobrań, jedna taśma w kółko w CSS (podwojo
 });
 
 test('v553: układ — pasek pierwszy w GLOBAL i CRYPTO (przed nagłówkiem), dawny rząd kafli w zwijanym „Szczegóły notowań i daty” (nic nie usunięte), podpięcia po odświeżeniu danych', () => {
-  const g = html.slice(html.indexOf('id="global" role="tabpanel"'), html.indexOf('id="g-pd"')), c = html.slice(html.indexOf('<main class="center" id="crypto"'), html.indexOf('<section class="panel map-panel">', html.indexOf('<main class="center" id="crypto"')));
+  const g = html.slice(html.indexOf('id="global" role="tabpanel"'), html.indexOf('id="g-pd"')), c = html.slice(html.indexOf('<main class="center" id="crypto"'), html.indexOf('<section class="panel why" id="why"'));   /* v614: nagłówek CRYPTO pod sceną 3D */
   for (const [n, s, strip, id] of [['GLOBAL', g, 'tk-g', 'g-kpis'], ['CRYPTO', c, 'tk-c', 'kpis']]) {
     const hd = html.slice(html.indexOf('<header class="top">'), html.indexOf('</header>'));
     assert.ok(hd.includes('<div class="tk" id="' + strip + '" role="region" data-i18n-aria="tk.aria" hidden></div>') && !s.includes('id="' + strip + '"'), n + ': v602 — pasek w nagłówku strony (widoczny na każdej zakładce), nie w treści');
@@ -40191,7 +40191,7 @@ test('v583: Brazylia — zagranica na giełdzie: ten miesiąc do dnia, poprzedni
 test('v602: zakładki GLOBAL/CRYPTO/TRENDY w lewym pasku pod „Przegląd”, pasek notowań w nagłówku w ich dawnym miejscu; kliknięcie zakładki z innej strony wraca na Przegląd; strzałki góra/dół', () => {
   const nav = html.slice(html.indexOf('<nav class="nav">'), html.indexOf('</nav>')), hd = html.slice(html.indexOf('<header class="top">'), html.indexOf('</header>'));
   const ov = nav.indexOf('id="nav-overview"'), tb = nav.indexOf('<div class="tabs" role="tablist"'), st = nav.indexOf('id="nav-settings"');
-  assert.ok(ov > 0 && tb > ov && st > tb, 'zakładki zaraz pod „Przegląd”, przed „Ustawienia”');
+  assert.ok(ov === -1 && tb > 0 && st > tb, 'v614: bez „Przegląd”; zakładki na początku, przed „Ustawienia”');
   assert.ok(!hd.includes('role="tablist"') && hd.includes('<div class="tk-top" id="tk-top" data-v="g">'), 'nagłówek: pasek notowań zamiast zakładek');
   assert.equal((html.match(/id="tk-g"/g) || []).length, 1); assert.equal((html.match(/id="tk-c"/g) || []).length, 1);
   assert.ok(html.includes("b.addEventListener('click',()=>{if(page!=='overview')setPage('overview');})"), 'z Ustawień / Źródeł wraca na Przegląd');
@@ -40211,9 +40211,9 @@ test('v602: wybór paska w nagłówku — GLOBAL → świat, CRYPTO → krypto, 
 
 /* ===== v603: zakładki z ikonami jak pozostałe pozycje menu; wskaźniki prawej kolumny zwarte i identyczne ===== */
 test('v603: zakładki w lewym pasku — każda z ikoną i napisem w <span> (jak inne pozycje menu), bez osobnego stylu wcięcia; wybrana wyróżniona jak wybrana pozycja', () => {
-  for (const k of ['global', 'crypto', 'trendy']) assert.ok(new RegExp('<button role="tab" id="tab-' + k + '" aria-selected="(true|false)" aria-controls="' + k + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">.*?</svg><span data-i18n="tab.' + k + '"></span></button>').test(html), k);
+  for (const k of ['global', 'crypto', 'trendy']) assert.ok(new RegExp('<button role="tab" id="tab-' + k + '" aria-selected="(true|false)" aria-controls="' + k + '"><svg class="ni" viewBox="0 0 32 32" aria-hidden="true">.*?</svg><span data-i18n="tab.' + k + '"></span></button>').test(html), k);
   assert.ok(!html.includes('border-left:1px solid var(--line-2);border-radius:0;overflow:visible;background:none}') && !html.includes('.nav .tabs button{display:block;'), 'bez dawnego wcięcia i własnej czcionki');
-  assert.ok(html.includes('#nav-overview[aria-current="page"]+.tabs button[aria-selected="true"] span::after{transform:scaleX(1)}'), 'wybrana zakładka z linią jak wybrana pozycja');
+  assert.ok(html.includes('.nav.ov .tabs button[aria-selected="true"] span::after{transform:scaleX(1)}'), 'wybrana zakładka z linią jak wybrana pozycja (v614: .nav.ov)');
 });
 test('v603: „Strach i chciwość” i „Pokrycie danych” w prawej kolumnie GLOBAL i CRYPTO — ten sam zwarty układ (półkole 106 px, liczba tekstem); CRYPTO: liczba także tekstem i skróty 1D / 1T / 1M', () => {
   const a = html.indexOf('/* v603 (polecenie właściciela 17.12): prawa kolumna'), css = html.slice(a, html.indexOf('\n/*', a + 10));
@@ -40310,4 +40310,34 @@ test('v611: karta „Pieniądz na świecie” — pod płynnością USA, słowni
   assert.equal(f.pnKraj('jp', 'jp', { kraje: {} }), '');
   const ok = { v: 1, at: '2026-12-17T20:00:00+00:00', suma: [['2026-09', 1], ['2026-10', 2]], o: { m: '2026-10' } };
   assert.ok(f.pnOk(ok)); assert.ok(!f.pnOk({ ...ok, v: 2 })); assert.ok(!f.pnOk({ ...ok, suma: [['2026-10', 2]] })); assert.ok(!f.pnOk({ ...ok, o: { m: 'x' } }));
+});
+
+/* ===== v614: lewy pasek z realistycznymi ikonami, bez „Przegląd”; GLOBAL i CRYPTO — mapa na pierwszym miejscu, pod nią informacje, potem okres ===== */
+test('v614: lewy pasek — 9 pozycji z ikoną-kafelkiem (gradient + połysk), bez przycisku „Przegląd”; wybrana zakładka wyróżniona przez .nav.ov', () => {
+  const nav = html.slice(html.indexOf('<nav class="nav">'), html.indexOf('</nav>'));
+  assert.ok(!nav.includes('nav-overview') && !html.includes("$('#nav-overview')"), 'bez przycisku i bez odwołań w kodzie');
+  assert.equal((nav.match(/<svg class="ni" viewBox="0 0 32 32" aria-hidden="true">/g) || []).length, 9);
+  assert.ok(!nav.includes('stroke="currentColor" stroke-width="1.8"'), 'bez dawnych płaskich ikon');
+  for (const id of ['ni-gl', 'ni-b', 'ni-o', 'ni-g', 'ni-s', 'ni-t', 'ni-p', 'ni-i', 'ni-y', 'ni-m', 'ni-sph', 'ni-gold']) {
+    assert.equal((html.match(new RegExp('id="' + id + '"', 'g')) || []).length, 1, id);
+    if (id !== 'ni-gl') assert.ok(nav.includes('url(#' + id + ')'), id);
+  }
+  const ord = ['tab-global', 'tab-crypto', 'tab-trendy', 'nav-settings', 'nav-flows', 'nav-assets', 'nav-sectors', 'nav-sources', 'nav-method'].map(k => nav.indexOf('id="' + k + '"'));
+  assert.ok(ord.every((v, i) => v > 0 && (i === 0 || v > ord[i - 1])), 'kolejność pozycji bez zmian');
+  assert.ok(html.includes("{const nv=$('.nav');if(nv)nv.classList.toggle('ov',ov);}"));
+  assert.ok(html.includes('.nav.ov .tabs button[aria-selected="true"]{background:var(--sel)}') && html.includes('.nav.ov .tabs button[aria-selected="true"] span::after{transform:scaleX(1)}'));
+  assert.ok(html.includes("b.addEventListener('click',()=>{if(page!=='overview')setPage('overview');})"), 'zakładka z innej strony wraca na Przegląd');
+});
+test('v614: GLOBAL i CRYPTO — nagłówek tylko ukryty wizualnie; mapa przed informacjami, informacje przed okresem; mapy większe', () => {
+  const c = html.slice(html.indexOf('<main class="center" id="crypto"'), html.indexOf('<section class="panel why" id="why"'));
+  assert.ok(c.includes('<h1 class="vh" data-i18n="h1"></h1>') && c.indexOf('<h1 class="vh"') < c.indexOf('map-panel'));
+  const mp = c.indexOf('<section class="panel map-panel">'), lb = c.indexOf('id="live-badge"'), tk = c.indexOf('id="c-tk-more"'), sp = c.indexOf('id="seg-period"');
+  assert.ok(mp > 0 && lb > mp && sp > mp && tk > mp, 'pod sceną 3D: na żywo, okres, szczegóły');
+  const g = html.slice(html.indexOf('<section class="global" id="global"'), html.indexOf('id="g-tl"'));
+  assert.ok(g.includes('<h1 class="vh" data-i18n="g.h1"></h1>'));
+  const gs = g.indexOf('<canvas id="gmap"'), gl = g.indexOf('id="g-live"'), gp = g.indexOf('id="g-period"');
+  assert.ok(gs > 0 && gl > gs && gp > gl, 'mapa → ostatni odczyt → okres');
+  assert.equal((html.match(/id="g-live"/g) || []).length, 1); assert.equal((html.match(/id="live-badge"/g) || []).length, 1);
+  assert.ok(html.includes('.vh{position:absolute!important;width:1px;height:1px;'));
+  assert.ok(html.includes('.stage3d{position:relative;height:clamp(500px,62vw,820px);') && html.includes('.gstage{position:relative;height:clamp(440px,48vw,760px);'));
 });
