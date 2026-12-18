@@ -1,5 +1,5 @@
 {
- "at": "2026-12-17T07:18:03+00:00",
+ "at": "2026-12-18T03:00:38+00:00",
  "credit": "Archiwum własne CapitalFlowAI",
  "files": {
   "wieloryby": {
@@ -22,12 +22,12 @@
     "asset"
    ],
    "ok": true,
-   "at": "2026-12-17T07:18:03+00:00",
-   "rows": 1079,
+   "at": "2026-12-18T03:00:38+00:00",
+   "rows": 1092,
    "first": "2026-09-26",
-   "last": "2026-12-17",
-   "added": 0,
-   "revised": 13,
+   "last": "2026-12-18",
+   "added": 13,
+   "revised": 0,
    "revisions_total": 793,
    "fetched": 13
   },
@@ -44,12 +44,12 @@
     "token"
    ],
    "ok": true,
-   "at": "2026-12-17T07:18:03+00:00",
-   "rows": 166,
+   "at": "2026-12-18T03:00:38+00:00",
+   "rows": 168,
    "first": "2026-09-26",
-   "last": "2026-12-17",
-   "added": 0,
-   "revised": 1,
+   "last": "2026-12-18",
+   "added": 2,
+   "revised": 0,
    "revisions_total": 68,
    "fetched": 2
   },
@@ -68,14 +68,14 @@
     "date"
    ],
    "ok": true,
-   "at": "2026-12-17T07:18:03+00:00",
-   "rows": 804,
+   "at": "2026-12-18T03:00:38+00:00",
+   "rows": 805,
    "first": "2023-09-26",
-   "last": "2026-12-16",
-   "added": 0,
-   "revised": 0,
-   "revisions_total": 765,
-   "fetched": 804,
+   "last": "2026-12-17",
+   "added": 1,
+   "revised": 1,
+   "revisions_total": 766,
+   "fetched": 805,
    "error_at": "2026-11-01T07:32:06+00:00",
    "error": "plynnosc: HTTP Error 500: Internal Server Error"
   },
@@ -94,7 +94,7 @@
     "table"
    ],
    "ok": true,
-   "at": "2026-12-17T07:18:03+00:00",
+   "at": "2026-12-18T03:00:38+00:00",
    "rows": 9405,
    "first": "2023-02",
    "last": "2026-10",
@@ -120,14 +120,14 @@
     "group"
    ],
    "ok": true,
-   "at": "2026-12-17T07:18:03+00:00",
+   "at": "2026-12-18T03:00:38+00:00",
    "rows": 1160,
    "first": "2024-10-01",
    "last": "2026-12-14",
    "added": 0,
    "revised": 0,
    "revisions_total": 0,
-   "fetched": 1050
+   "fetched": 1040
   },
   "rentownosci": {
    "file": "rentownosci.csv",
@@ -142,11 +142,11 @@
     "date"
    ],
    "ok": true,
-   "at": "2026-12-17T07:18:03+00:00",
-   "rows": 575,
+   "at": "2026-12-18T03:00:38+00:00",
+   "rows": 576,
    "first": "2024-09-26",
-   "last": "2026-12-16",
-   "added": 0,
+   "last": "2026-12-17",
+   "added": 1,
    "revised": 0,
    "revisions_total": 982,
    "fetched": 517
@@ -172,14 +172,14 @@
     "sym"
    ],
    "ok": true,
-   "at": "2026-12-17T07:18:03+00:00",
+   "at": "2026-12-18T03:00:38+00:00",
    "rows": 4140,
    "first": "2020-09-01",
    "last": "2026-12-16",
-   "added": 2,
+   "added": 0,
    "revised": 0,
    "revisions_total": 0,
-   "fetched": 2
+   "fetched": 0
   },
   "binance-funding": {
    "file": "binance-funding.csv",
@@ -196,7 +196,7 @@
     "sym"
    ],
    "ok": true,
-   "at": "2026-12-17T07:18:03+00:00",
+   "at": "2026-12-18T03:00:38+00:00",
    "rows": 5052,
    "first": "2020-01-01",
    "last": "2026-11-30",
@@ -221,14 +221,14 @@
     "cur"
    ],
    "ok": true,
-   "at": "2026-12-17T07:18:03+00:00",
-   "rows": 4188,
+   "at": "2026-12-18T03:00:38+00:00",
+   "rows": 4190,
    "first": "2021-03-24",
-   "last": "2026-12-16",
-   "added": 0,
+   "last": "2026-12-17",
+   "added": 2,
    "revised": 0,
    "revisions_total": 0,
-   "fetched": 0
+   "fetched": 2
   },
   "krypto-dziennik": {
    "file": "krypto-dziennik.csv",
@@ -251,13 +251,13 @@
     "since"
    ],
    "ok": true,
-   "at": "2026-12-17T07:18:03+00:00",
+   "at": "2026-12-18T03:00:38+00:00",
    "rows": 720,
    "first": "2026-09-28",
    "last": "2026-12-16",
-   "added": 10,
-   "revised": 0,
-   "revisions_total": 700,
+   "added": 0,
+   "revised": 10,
+   "revisions_total": 710,
    "fetched": 720,
    "error_at": "2026-11-17T09:13:01+00:00",
    "error": "krypto-dziennik: HTTP Error 503: Service Unavailable"
@@ -283,14 +283,14 @@
     "since"
    ],
    "ok": true,
-   "at": "2026-12-17T07:18:03+00:00",
-   "rows": 1496,
+   "at": "2026-12-18T03:00:38+00:00",
+   "rows": 1540,
    "first": "2026-10-05",
-   "last": "2026-12-16",
-   "added": 0,
+   "last": "2026-12-17",
+   "added": 44,
    "revised": 0,
    "revisions_total": 968,
-   "fetched": 1496
+   "fetched": 1540
   },
   "swiat-dziennik-pk": {
    "file": "swiat-dziennik-pk.csv",
@@ -323,7 +323,7 @@
     "c"
    ],
    "ok": true,
-   "at": "2026-12-17T07:18:03+00:00",
+   "at": "2026-12-18T03:00:38+00:00",
    "rows": 0,
    "first": null,
    "last": null,
@@ -356,14 +356,14 @@
     "reg"
    ],
    "ok": true,
-   "at": "2026-12-17T07:18:03+00:00",
-   "rows": 382,
+   "at": "2026-12-18T03:00:38+00:00",
+   "rows": 394,
    "first": "2026-10-08",
-   "last": "2026-12-17",
-   "added": 0,
+   "last": "2026-12-18",
+   "added": 12,
    "revised": 11,
-   "revisions_total": 899,
-   "fetched": 382
+   "revisions_total": 910,
+   "fetched": 394
   },
   "ng-dziennik": {
    "file": "ng-dziennik.csv",
@@ -389,14 +389,14 @@
     "reg"
    ],
    "ok": true,
-   "at": "2026-12-17T07:18:03+00:00",
-   "rows": 1122,
+   "at": "2026-12-18T03:00:38+00:00",
+   "rows": 1149,
    "first": "2026-10-15",
-   "last": "2026-12-17",
-   "added": 3,
-   "revised": 20,
-   "revisions_total": 2852,
-   "fetched": 1122
+   "last": "2026-12-18",
+   "added": 27,
+   "revised": 23,
+   "revisions_total": 2875,
+   "fetched": 1149
   },
   "fw-dziennik": {
    "file": "fw-dziennik.csv",
@@ -422,14 +422,14 @@
     "reg"
    ],
    "ok": true,
-   "at": "2026-12-17T07:18:03+00:00",
-   "rows": 114,
+   "at": "2026-12-18T03:00:38+00:00",
+   "rows": 118,
    "first": "2026-10-19",
-   "last": "2026-12-17",
-   "added": 0,
+   "last": "2026-12-18",
+   "added": 4,
    "revised": 4,
-   "revisions_total": 338,
-   "fetched": 114
+   "revisions_total": 342,
+   "fetched": 118
   },
   "global-dzien": {
    "file": "global-dzien.csv",
@@ -476,12 +476,12 @@
     "date"
    ],
    "ok": true,
-   "at": "2026-12-17T07:18:03+00:00",
-   "rows": 9,
+   "at": "2026-12-18T03:00:38+00:00",
+   "rows": 10,
    "first": "2026-12-09",
-   "last": "2026-12-17",
-   "added": 0,
-   "revised": 1,
+   "last": "2026-12-18",
+   "added": 1,
+   "revised": 0,
    "revisions_total": 10,
    "fetched": 1
   }
@@ -506,12 +506,12 @@
   "cftc.eth.lev": 116,
   "cftc.eth.am": 116,
   "cftc.eth.dealer": 116,
-  "stab.usdt": 83,
-  "stab.usdc": 83,
-  "wh.Binance": 83,
-  "wh.Bitfinex": 83,
-  "wh.Bybit": 83,
-  "wh.KuCoin": 83,
-  "wh.OKX": 83
+  "stab.usdt": 84,
+  "stab.usdc": 84,
+  "wh.Binance": 84,
+  "wh.Bitfinex": 84,
+  "wh.Bybit": 84,
+  "wh.KuCoin": 84,
+  "wh.OKX": 84
  }
 }
