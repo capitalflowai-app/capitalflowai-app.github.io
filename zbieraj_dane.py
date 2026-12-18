@@ -28802,6 +28802,11 @@ def rwe_sec_parse(j, sym):
         raise ValueError('brak wierszy danych')
     v = u = 0.0
     at = []
+    # v621: sieć ogłoszona, ale jeszcze bez jednostek (oba pola puste; 18.12.2026 „inevm” w 2 funduszach) — pomijana tylko, gdy suma pozostałych = suma emitenta (total_aum)
+    pelne = [r for r in D if not (isinstance(r, dict) and r.get('symbol') == sym and r.get('aum') == '' and r.get('amount_tokens') == '')]
+    razem = _rwc_rez_num(j.get('total_aum')) if 0 < len(pelne) < len(D) else None
+    if razem is not None:
+        D = pelne
     for r in D:
         if not isinstance(r, dict) or r.get('symbol') != sym:
             raise ValueError(f'wiersz innego symbolu niż {sym}')
@@ -28814,6 +28819,8 @@ def rwe_sec_parse(j, sym):
         v += a
         u += q
         at.append(d)
+    if razem is not None and abs(v - razem) > 0.001 * razem + 1:
+        raise ValueError('suma sieci ≠ suma emitenta')
     return {'v': v, 'as_of': min(at), 'n': len(D), 'u': round(u, 6)}
 
 
@@ -36834,7 +36841,7 @@ def main():
     # v619: „Tydzień w liczbach” (data/tygodnie.json) — archiwum zakończonych tygodni z plików tego przebiegu, bez sieci; awaria = uwaga i poprzedni plik
     prev_ty = previous('tygodnie')
     try:
-        save('tygodnie', build_tygodnie(lambda n: SAVED.get(n), prev_ty))
+        save('tygodnie', build_tygodnie(lambda n: SAVED.get(n), prev_ty, kopia=tyg_z_csv()))
     except Exception as e:  # noqa
         META['notes'].append(mask(f'Tydzień w liczbach: {e}')[:200])
         if isinstance(prev_ty, dict):
@@ -56097,12 +56104,40 @@ def tydzien_liczby(czyt, od, do):
     return w
 
 
-def build_tygodnie(czyt, prev=None, now=None):
+TYG_CSV = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'archiwum', 'tygodnie.csv')   # v621: dzienna kopia w repozytorium (narzedzia/archiwum.py)
+
+
+def tyg_z_csv(path=None):
+    """v621: tygodnie z kopii w repozytorium → {id: wiersz jak w tygodnie.json}; brak pliku, inny nagłówek albo zły wiersz = pomijane (nigdy wyjątek)."""
+    out = {}
+    try:
+        with open(path or TYG_CSV, encoding='utf-8', newline='') as f:
+            r = csv.reader(f)
+            if next(r, None) != ['week', 'start', 'end', 'final', *TYG_POLA]:
+                return out
+            for w in r:
+                if len(w) != 4 + len(TYG_POLA) or not re.fullmatch(r'\d{4}-W\d{2}', w[0]):
+                    continue
+                try:
+                    od, do = datetime.date.fromisoformat(w[1]), datetime.date.fromisoformat(w[2])
+                    m = {p: (float(x) if x != '' else None) for p, x in zip(TYG_POLA, w[4:])}
+                except ValueError:
+                    continue
+                if (do - od).days == 6 and all(x is None or math.isfinite(x) for x in m.values()):
+                    out[w[0]] = {'id': w[0], 'od': w[1], 'do': w[2], 'z': w[3] == '1', 'm': m}
+    except OSError:
+        pass
+    return out
+
+
+def build_tygodnie(czyt, prev=None, now=None, kopia=None):
     """v619: data/tygodnie.json {v, at, src, t: [{id 'RRRR-Wnn', od, do, z, m: {…}}]} — najstarszy pierwszy. Zamrożone tygodnie przechodzą bez zmian; brak jakiegokolwiek tygodnia = wyjątek."""
     now = now or _now_utc()
     dzis = now.date()
     stare = {t['id']: t for t in (prev.get('t') if isinstance(prev, dict) and prev.get('v') == TYG_V and isinstance(prev.get('t'), list) else [])
              if isinstance(t, dict) and isinstance(t.get('m'), dict) and re.fullmatch(r'\d{4}-W\d{2}', str(t.get('id')))}
+    for k, t in (kopia or {}).items():   # v621: tydzień, którego nie ma w poprzednim pliku, wraca z kopii w repozytorium
+        stare.setdefault(k, t)
     pon = dzis - datetime.timedelta(days=dzis.weekday())   # poniedziałek bieżącego tygodnia — ten tydzień jeszcze trwa
     for i in range(TYG_WSTECZ, 0, -1):
         od = pon - datetime.timedelta(days=7 * i)

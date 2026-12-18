@@ -90196,7 +90196,7 @@ class TestV619Tydzien(unittest.TestCase):
     def test_podlaczenie(self):
         with open(os.path.join(self.ROOT, 'zbieraj_dane.py'), encoding='utf-8') as f:
             z = f.read()
-        self.assertLess(z.index("save('dzis-hist', build_dzis_hist(SAVED, prev_dh))"), z.index("save('tygodnie', build_tygodnie(lambda n: SAVED.get(n), prev_ty))"))
+        self.assertLess(z.index("save('dzis-hist', build_dzis_hist(SAVED, prev_dh))"), z.index("save('tygodnie', build_tygodnie(lambda n: SAVED.get(n), prev_ty, kopia=tyg_z_csv()))"))
         k = self._mod('kontrola'); self.assertLess(k.PLIKI.index('tygodnie'), k.PLIKI.index('krypto-dzien'))
 
 
@@ -90278,3 +90278,40 @@ class TestV620Skoki(unittest.TestCase):
         h = open(os.path.join(self.ROOT, 'index.html'), encoding='utf-8').read()
         for x in ('const EXTRA363=', "t('cm.pod',{l:", 'A.podejrzane', "t('cm.bez',{n:S.bez})", "t('cm.bez',{n:nb})"):
             self.assertIn(x, h)
+
+
+class TestV621Emitenci(unittest.TestCase):
+    """v621: sieć bez jednostek w danych emitenta funduszu i kopia tygodni w repozytorium."""
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+
+    def odp(self, **z):
+        w = lambda b, q, a: {'blockchain': b, 'symbol': 'STAC', 'date': '1797590788050648000', 'amount_tokens': q, 'aum': a, 'nav': 1045.03246}
+        return dict({'data': [w('ethereum', 102225.381708, 106828842.43), w('solana', 172413.444566, 180177646.63), w('inevm', '', '')], 'total_aum': 287006489.06}, **z)
+
+    def test_siec_bez_jednostek(self):
+        r = zd.rwe_sec_parse(self.odp(), 'STAC'); self.assertEqual((r['n'], round(r['v'], 2)), (2, 287006489.06))
+        for zle in ({'total_aum': 300000000.0}, {'total_aum': None}, {'total_aum': ''}):
+            with self.assertRaises(ValueError):
+                zd.rwe_sec_parse(self.odp(**zle), 'STAC')
+        j = self.odp(); j['data'][1]['aum'] = ''   # puste tylko jedno pole = błąd jak dotąd
+        with self.assertRaises(ValueError):
+            zd.rwe_sec_parse(j, 'STAC')
+        j = self.odp(); j['data'] = [j['data'][2]]
+        with self.assertRaises(ValueError):
+            zd.rwe_sec_parse(j, 'STAC')
+
+    def test_kopia_tygodni(self):
+        import importlib.util, tempfile
+        sp = importlib.util.spec_from_file_location('v621_archiwum', os.path.join(self.ROOT, 'narzedzia', 'archiwum.py')); A = importlib.util.module_from_spec(sp); sp.loader.exec_module(A)
+        m = {p: None for p in zd.TYG_POLA}; m.update(etf_btc=-250.0, btc=1.25, btc_c=44440.0, sp=0.5)
+        T = [{'id': '2026-W20', 'od': '2026-05-11', 'do': '2026-05-17', 'z': True, 'm': m}, {'id': '2026-W50', 'od': '2026-12-07', 'do': '2026-12-13', 'z': False, 'm': dict(m, sp=None)}]
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(A.zd, 'get_json', lambda *a, **k: {'v': 1, 't': T}):
+            idx = A.run({'tygodnie': A.src_tygodnie}, arch=tmp); self.assertEqual(idx['errors'], []); self.assertEqual(idx['files']['tygodnie']['rows'], 2)
+            K = zd.tyg_z_csv(os.path.join(tmp, 'tygodnie.csv')); self.assertEqual([K['2026-W20'], K['2026-W50']], T, 'zapis i odczyt bez strat')
+        with mock.patch.object(zd, 'tydzien_liczby', lambda *a: {p: None for p in zd.TYG_POLA}):
+            j = zd.build_tygodnie(lambda n: None, None, datetime.datetime(2026, 12, 18, 12, tzinfo=datetime.timezone.utc), kopia=K)
+            self.assertEqual([t['id'] for t in j['t']], ['2026-W20', '2026-W50'], 'plik strony przepadł — tygodnie wracają z kopii')
+            inny = {'v': 1, 't': [dict(T[0], m=dict(m, sp=9.9))]}
+            j = zd.build_tygodnie(lambda n: None, inny, datetime.datetime(2026, 12, 18, 12, tzinfo=datetime.timezone.utc), kopia=K)
+            self.assertEqual(j['t'][0]['m']['sp'], 9.9, 'plik strony ma pierwszeństwo przed kopią')
+        self.assertEqual(zd.tyg_z_csv('/nie/ma/takiego.csv'), {})

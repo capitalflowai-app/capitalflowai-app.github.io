@@ -32,6 +32,7 @@ Pliki CSV (UTF-8, przecinek, kropka dziesiętna, nagłówek po angielsku bez pol
   global-dzien.csv     dzień — dziennik GLOBAL (v536; obliczenie własne): faza cyklu rynku, statusy danych, ostatnie liczby wejściowe kafli; od v537 na końcu: wiersz rentowności macierzy klas aktywów (M1) i nogi/werdykty zgodności rynków (M2) liczone w Pythonie z danych archiwum; najwyżej 400 ostatnich dni
   fw-dziennik.csv      dzień × linia × symbol — dziennik kart reguł „w cieniu” najnowszych źródeł danych (v413; obliczenie własne zbieracza: karta liczona przed granicą
                        9:00 NY, i wynik); zbieracz odtwarza z niej zgubiony dziennik
+  tygodnie.csv         tydzień — „Tydzień w liczbach” (v621; obliczenie własne zbieracza: sumy i zmiany procentowe tygodnia); zbieracz odtwarza z niej brakujące tygodnie
 Zasady: operacja idempotentna (jeden wiersz na klucz; ponowne uruchomienie tego samego dnia nadpisuje ten sam dzień); brak danych
 danego dnia = brak wiersza, nigdy zero; rewizje (np. FRED) nadpisywane najnowszą wartością i zliczane w `archiwum/indeks.json`.
 Każde źródło osobno: awaria jednego nie blokuje pozostałych; kod wyjścia 1 gdy którekolwiek zawiodło (e-mail z GitHuba).
@@ -95,6 +96,8 @@ FILES = {
                         'src': 'Binance Vision (data.binance.vision), licencja CC BY-NC-SA 4.0 („Binance Vision Dataset Terms” v1.0), tylko użycie niekomercyjne: miesięczne pliki stawek finansowania kontraktów wieczystych (od 2020-01) sprowadzone do wiersza doby UTC — n = liczba rozliczeń, sum_bp = suma stawek doby w punktach bazowych (stawka × 10 000), last_bp = ostatnie rozliczenie doby; plik miesiąca powstaje po jego końcu (dane wejściowe do testów wstecznych, bez sygnałów)'},
     'deribit-dvol': {'file': 'deribit-dvol.csv', 'cols': bp.COLS_DVOL, 'key': ['date', 'cur'], 'back': None,
                      'src': 'Publiczne dane rynkowe giełdy opcji Deribit (bez klucza): dzienne świece indeksu zmienności opcji BTC i ETH (DVOL, od 2021-03; punkty indeksu: otwarcie, maksimum, minimum, zamknięcie) — tylko pełne doby UTC (dane wejściowe do testów wstecznych, bez sygnałów)'},
+    'tygodnie': {'file': 'tygodnie.csv', 'cols': ['week', 'start', 'end', 'final', *zd.TYG_POLA], 'key': ['week'], 'back': None,
+                 'src': 'Obliczenia własne CapitalFlowAI: podsumowanie każdego zakończonego tygodnia (poniedziałek–niedziela) — sumy przepływów w mln USD i zmiany cen w %; final = 1, gdy tydzień jest zamknięty i już się nie zmieni'},
     'fw-dziennik': {'file': 'fw-dziennik.csv', 'cols': ['date', 'line', 'sym', 'g', 'state', 'z', 'saved_at', 'y', 'dd', 'v', 'reg'],
                     'key': ['date', 'line', 'sym', 'v', 'reg'], 'back': None,
                     'src': 'Obliczenia własne CapitalFlowAI: dziennik kart reguł „w cieniu” najnowszych źródeł danych (rejestracja z góry 17.10.2026: pozycje zagranicznych inwestorów w Indiach i na Tajwanie, put/call na Tajwanie, indeks CSI 300, napięcie na rynku repo w USA, lokalne premie stablecoina) zapisanych przed granicą karty — 9:00 w Nowym Jorku; g = głos, z = odchylenie wejścia, y = wynik sesji w %, dd = dzień danych wejścia'},
@@ -947,6 +950,21 @@ def src_global_dzien(today=None, now=None, arch=None):
     return [gd_row(today, now, cy, me, su, na, _gd_ust(arch), gd_ext(today, me, su, arch, extra))]
 
 
+def src_tygodnie():
+    """v621: data/tygodnie.json ze strony → wiersze [tydzień, od, do, zamknięty 1/0, liczby…]; 404 (pierwsze godziny po wdrożeniu) = brak wierszy i uwaga."""
+    try:
+        d = zd.get_json(f'{SITE}/data/tygodnie.json?t={int(time.time())}', timeout=60)
+    except urllib.error.HTTPError as e:
+        if e.code == 404:
+            NOTES.append('brak pliku tygodni na stronie (404) — nic do zapisania')
+            return []
+        raise
+    T = d.get('t') if isinstance(d, dict) else None
+    if not isinstance(T, list) or not T or not all(isinstance(t, dict) and isinstance(t.get('m'), dict) for t in T):
+        raise RuntimeError('plik tygodni bez listy tygodni')
+    return [[t['id'], t['od'], t['do'], 1 if t.get('z') else 0, *(t['m'].get(p) for p in zd.TYG_POLA)] for t in T]
+
+
 def src_swiat_dziennik_pk():
     """v127 (przegląd): data/swiat-dziennik.json ze strony → zamrożone punkty kontrolne licznika „od wdrożenia” każdej wersji reguły
     (kind cp) i sumy poprzednich wersji (kind oos, c = 0) — wiersze [od, wersja, linia, rodzaj, c, k, n, sesje, b0, h1, h2, lo, hi, ocena,
@@ -1180,7 +1198,8 @@ def main():
                'cftc-krypto': src_cftc, 'rentownosci': src_rentownosci,
                'binance-metrics': src_binance_metrics, 'binance-funding': src_binance_funding, 'deribit-dvol': src_deribit_dvol,
                'krypto-dziennik': src_krypto_dziennik, 'swiat-dziennik': src_swiat_dziennik, 'swiat-dziennik-pk': src_swiat_dziennik_pk,
-               'surowce-dziennik': src_surowce_dziennik, 'ng-dziennik': src_ng_dziennik, 'fw-dziennik': src_fw_dziennik, 'global-dzien': src_global_dzien}, prev_index=prev)
+               'surowce-dziennik': src_surowce_dziennik, 'ng-dziennik': src_ng_dziennik, 'fw-dziennik': src_fw_dziennik, 'global-dzien': src_global_dzien,
+               'tygodnie': src_tygodnie}, prev_index=prev)
     summ = os.environ.get('GITHUB_STEP_SUMMARY')
     lines = [f'## Archiwum własne — {NOW.isoformat()}', '', '| plik | wiersze | od | do | nowe | rewizje | stan |', '|---|---|---|---|---|---|---|']
     for n, r in idx['files'].items():
