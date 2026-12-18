@@ -90315,3 +90315,72 @@ class TestV621Emitenci(unittest.TestCase):
             j = zd.build_tygodnie(lambda n: None, inny, datetime.datetime(2026, 12, 18, 12, tzinfo=datetime.timezone.utc), kopia=K)
             self.assertEqual(j['t'][0]['m']['sp'], 9.9, 'plik strony ma pierwszeństwo przed kopią')
         self.assertEqual(zd.tyg_z_csv('/nie/ma/takiego.csv'), {})
+
+
+class TestV622DrugaPara(unittest.TestCase):
+    """v622: WIG20, metale, kursy M2 i prąd w Polsce porównane z drugim źródłem."""
+    T = datetime.datetime(2026, 12, 14, 18, 0, tzinfo=datetime.timezone.utc)
+
+    def setUp(self):
+        self.dp = zd._DP
+        self.D = D = [(datetime.date(2026, 11, 30) + datetime.timedelta(days=i)).isoformat() for i in range(12) if (datetime.date(2026, 11, 30) + datetime.timedelta(days=i)).weekday() < 5]
+        M = ['2026-08', '2026-09', '2026-10', '2026-11']; s = lambda O, v, k=0.0: [[d, round(v * (1 + k * i), 4)] for i, d in enumerate(O)]   # noqa: E731
+        self.F = {'indeksy': {'ix': {'WIG20': {'d': s(D, 3500, .002)}}}, 'polska-rynek': {'gpw': {'idx': {'WIG20': {'d': s(D, 3500, .002)}}}}, 'ceny': {'q': {'EPOL': {'d': s(D, 40, .002)}}},
+                  'surowce': {'mies': {'asof': '2026-11', 's': {'miedz': {'d': s(M, 10000, .01)}}}}, 'metale': {'lme': {'m': {'cu': {'mies': s(M, 10020, .01)}}}},
+                  'polska': {'energia': {'prad': {'d': s(D, 450)}}}, 'prad': {'pl': {'hist': s(D, 460)}},
+                  'pieniadz': {'fx': {'EUR': [['2026-10', 1.1], ['2026-11', 1.11]], 'JPY': [['2026-10', .0063], ['2026-11', .0063]], 'GBP': [['2026-11', 1.33]]}, 'o': {'usd': 54637.4}},
+                  'kursy': {'m': {'USD': [['2026-11', 1.111]], 'JPY': [['2026-11', 176.2]], 'GBP': [['2026-11', .8353]]}}}
+
+    def bieg(self, f=None):
+        K = copy.deepcopy(self.F)
+        if f:
+            f(K)
+        return K, self.dp.sprawdz(K.get, lambda n: copy.deepcopy(self.F.get(n)), None, self.T)
+
+    def test_zgodne(self):
+        K, w = self.bieg(); self.assertEqual((K, w['zm'], w['pam'], w['n']), (self.F, [], {}, 6))
+
+    def test_zle_liczby_nie_wchodza(self):
+        K, w = self.bieg(lambda K: K['indeksy']['ix']['WIG20']['d'][-1].__setitem__(1, 350.0)); self.assertEqual((w['pam']['ix/WIG20']['w'], K['indeksy']), ('druga', self.F['indeksy']), 'wygrywa giełda')
+        K, w = self.bieg(lambda K: K['surowce']['mies']['s']['miedz']['d'][-1].__setitem__(1, 1030.0))
+        self.assertEqual((w['pam']['me/cu']['w'], [r[0] for r in K['surowce']['mies']['s']['miedz']['d']]), ('wstrz', ['2026-08', '2026-09', '2026-10']))
+        K, w = self.bieg(lambda K: K['polska']['energia']['prad']['d'][-1].__setitem__(1, 45.0)); self.assertEqual((w['pam']['prad/PL']['w'], K['polska']['energia']['prad']['d'][-1][0]), ('wstrz', self.D[-2]))
+        K, w = self.bieg(lambda K: (K['pieniadz']['fx']['JPY'][-1].__setitem__(1, .63), K['pieniadz']['o'].update(usd=999999.0)))
+        self.assertEqual((w['pam']['m2/JPY']['w'], w['zm'], K['pieniadz']), ('wstrz', ['pieniadz'], self.F['pieniadz']), 'zły kurs = zła suma, wraca cały poprzedni plik')
+
+    def test_bez_drugiego_zrodla(self):
+        K, w = self.bieg(lambda K: (K.pop('polska-rynek'), K.pop('kursy'), K.pop('metale'), K.pop('prad')))
+        self.assertEqual((w['zm'], w['pam']), ([], {})); self.assertEqual(w['n'], 1, 'WIG20 wraca do porównania z funduszem')
+        K, w = self.bieg(lambda K: K['kursy']['m']['USD'][-1].__setitem__(0, '2026-10')); self.assertEqual((w['n'], w['pam']), (3, {}), 'inny miesiąc kursów = brak porównania, nie spór')
+
+
+class TestV623RaportAwarie(unittest.TestCase):
+    """v623: ranking awarii z 60 dni w raporcie tygodniowym liczy kod."""
+
+    def setUp(self):
+        import importlib.util
+        sp = importlib.util.spec_from_file_location('v623_raport', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'narzedzia', 'raport_ai.py'))
+        self.m = importlib.util.module_from_spec(sp); sp.loader.exec_module(self.m)
+
+    def test_tabela(self):
+        t = self.m.najczestsze_awarie({'ranking': [['obce_th', 643.2, 1, 643.2, True], ['usdt_tron', 4.9, 5, 1.2, False], ['x|<b>', 3.0, 1, 3.0, False], ['zły'], None]})
+        self.assertEqual(t.split('\n')[2:], ['| obce_th | 26,8 dnia | 1 | 26,8 dnia | tak |', '| usdt_tron | 4,9 godz. | 5 | 1,2 godz. | nie |', '| xb | 3,0 godz. | 1 | 3,0 godz. | nie |'])
+        self.assertEqual(len(self.m.najczestsze_awarie({'ranking': [['a', 1.0, 1, 1.0, False]] * 30}).split('\n')), 12)
+        for zle in (None, [], {}, {'ranking': 5}, {'ranking': [['a', None, 1, 2, False]]}):
+            self.assertEqual(self.m.najczestsze_awarie(zle), '')
+
+    def test_w_raporcie_i_w_faktach(self):
+        import tempfile
+        now = datetime.datetime(2026, 12, 21, 7, 0, tzinfo=datetime.timezone.utc); wy = []
+        with tempfile.TemporaryDirectory() as tmp:
+            os.makedirs(os.path.join(tmp, 'kontrola'))
+            with open(os.path.join(tmp, 'kontrola', 'ostatnia.md'), 'w', encoding='utf-8') as f:
+                f.write('# Kontrola\n' + 'x' * 9000 + '\n## Uwagi\n' + 'y' * 9000)
+            with open(os.path.join(tmp, 'kontrola', 'ocena-zrodel.json'), 'w', encoding='utf-8') as f:
+                json.dump({'ranking': [['obce_th', 643.2, 1, 643.2, True]]}, f)
+            post = lambda c: (wy.append(c), (200, {'choices': [{'message': {'content': 'Raport.'}, 'finish_reason': 'stop'}]}))[1]   # noqa: E731
+            self.assertEqual(self.m.main({'AI_LOKALNE': '1'}, root=tmp, now=now, post=post, get=lambda u: '{}', log=lambda x: None), 0)
+            with open(os.path.join(tmp, 'kontrola', 'raport-ai.md'), encoding='utf-8') as f:
+                r = f.read()
+        self.assertIn('| obce_th | 26,8 dnia |', wy[0]['messages'][1]['content'], 'model dostaje listę mimo przycięcia wejścia')
+        self.assertIn('## Co psuje się najczęściej (60 dni)\nPoliczone przez automat, nie przez AI.\n\n| część |', r); self.assertLess(r.index('Raport.'), r.index('| obce_th |'))

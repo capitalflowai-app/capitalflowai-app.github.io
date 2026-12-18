@@ -107,6 +107,18 @@ def fakty_awarie_kontroli(oj):
             'bledy': [str(b)[:300] for b in (oj.get('bledy') or [])[:20]]}
 
 
+def najczestsze_awarie(oc, ile=10):
+    """v623: z kontrola/ocena-zrodel.json (historia awarii z 60 dni) → tabela Markdown „co psuje się najczęściej”; liczy kod, nie AI. Brak danych = ''."""
+    R = oc.get('ranking') if isinstance(oc, dict) else None
+    num = lambda x: isinstance(x, (int, float)) and not isinstance(x, bool)   # noqa: E731
+    R = [w for w in (R if isinstance(R, list) else []) if isinstance(w, list) and len(w) == 5 and isinstance(w[0], str) and all(num(x) for x in w[1:4])][:ile]
+    if not R:
+        return ''
+    czas = lambda h: (f'{h / 24:.1f} dnia' if h >= 48 else f'{h:.1f} godz.').replace('.', ',', 1)   # noqa: E731
+    return '\n'.join(["| część | razem bez odpowiedzi | ile razy | najdłużej | trwa teraz |", '|---|---|---|---|---|'] +
+                     [f"| {re.sub(r'[^0-9A-Za-z_-]', '', w[0])[:40]} | {czas(w[1])} | {int(w[2])} | {czas(w[3])} | {'tak' if w[4] is True else 'nie'} |" for w in R])
+
+
 def historia_7_dni(hist, now):
     """Linie „czas, błędy zbieracza, uwagi, błędy kontroli, przeglądarka” z ostatnich 7 dni."""
     out = []
@@ -135,7 +147,9 @@ def zbierz(root, now, site, get):
         meta = fakty_meta(json.loads(get(site.rstrip('/') + '/data/meta.json')))
     except Exception as e:   # noqa: BLE001 — odczyt strony jest dodatkiem; błąd = raport bez tej części
         notatki.append(f'brak meta.json ze strony ({type(e).__name__})')
+    tab = najczestsze_awarie(_json(root, 'kontrola/ocena-zrodel.json'))
     czesci = [f'DZIŚ: {now.strftime("%Y-%m-%d %H:%M")} UTC',
+              '### Co psuje się najczęściej (ostatnie 60 dni, policzone przez automat)\n' + (tab or 'brak historii'),
               '### Kontrola strony (kontrola/ostatnia.md, przycięta)\n' + przytnij_kontrole(md),
               '### Awarie wg kontroli (kontrola/ostatnia.json)\n' + json.dumps(fakty_awarie_kontroli(_json(root, 'kontrola/ostatnia.json')), ensure_ascii=False),
               '### Ostatnie 7 dni kontroli (kontrola/historia.json)\n' + ('\n'.join(historia_7_dni(_json(root, 'kontrola/historia.json'), now)) or 'brak wpisów'),
@@ -305,7 +319,8 @@ def main(env=None, root='.', now=None, post=None, get=None, issue=None, log=prin
         stopka = (f'\n\n---\n_Raport przygotowany automatycznie przez AI ({model}' + (', darmowe modele GitHuba — bez opłat' if darmowe else ', model otwarty na serwerze GitHuba — bez opłat' if lokalne else '') +
                   f') na podstawie plików kontroli z {dzis}; {zuzycie}. AI może się mylić — liczby sprawdzisz w kontrola/ostatnia.md.' +
                   ('_' if darmowe or lokalne else ' Zlecenie naprawy: komentarz „@claude napraw …” w zgłoszeniu._'))
-        pelny = f'{tekst}{stopka}'
+        tab = najczestsze_awarie(_json(root, 'kontrola/ocena-zrodel.json'))   # v623
+        pelny = tekst + (f'\n\n## Co psuje się najczęściej (60 dni)\nPoliczone przez automat, nie przez AI.\n\n{tab}' if tab else '') + stopka
         d, m, r = dzis[8:], dzis[5:7], dzis[:4]
         os.makedirs(os.path.join(root, 'kontrola'), exist_ok=True)
         with open(os.path.join(root, PLIK), 'w', encoding='utf-8') as f:

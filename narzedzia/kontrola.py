@@ -4620,7 +4620,7 @@ RYTM_CO = {'stoi': 'stoi', 'brak': 'zniknęło z pliku', 'cofka': 'cofnęło si�
 
 PARY_OPIS = {'wstrz': 'nowa liczba wstrzymana, strona pokazuje ostatnią zgodną', 'druga': 'trzeci odczyt potwierdził drugie źródło — strona pokazuje jego liczbę',
              'glowna': 'trzeci odczyt potwierdził źródło główne', 'przyj': 'spór trwa ponad 3 doby albo nie ma czym zastąpić — strona pokazuje liczbę źródła głównego, sprawdzić ręcznie'}
-PARY_MIN = 50   # v581: zwykle 74 porównania (14.12.2026); mniej = drugie źródła nie odpowiadają
+PARY_MIN = 60   # v622: zwykle 84 porównania (18.12.2026; v581: 74); mniej = drugie źródła nie odpowiadają
 
 
 def pary_uwagi(meta):

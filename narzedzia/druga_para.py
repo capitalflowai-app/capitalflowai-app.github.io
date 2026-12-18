@@ -20,6 +20,8 @@ IX_ETF = {'GSPTSE': ('EWC', 6), 'BVSP': ('EWZ', 14), 'TA125': ('EIS', 14), 'XU10
 IX_NAZWA = {'GSPC': 'S&P 500', 'IXIC': 'Nasdaq', 'DJI': 'Dow Jones', 'N225': 'Nikkei 225', 'GSPTSE': 'S&P/TSX', 'BVSP': 'Bovespa', 'TA125': 'TA-125', 'XU100': 'BIST 100',
             'KS11': 'KOSPI', 'SSEC': 'SSE Composite', 'BSESN': 'Sensex', 'AXJO': 'ASX 200', 'MXX': 'IPC', 'WIG20': 'WIG20', 'JKSE': 'IDX Composite', 'HSI': 'Hang Seng', 'GDAXI': 'DAX', 'FCHI': 'CAC 40',
             'IBEX': 'IBEX 35', 'AEX': 'AEX', 'SSMI': 'SMI', 'FTSE': 'FTSE 100', 'OMXS30': 'OMX Stockholm 30'}
+METALE = (('cu', 'miedz', 'miedź', 'copper'), ('al', 'aluminium', 'aluminium', 'aluminium'), ('ni', 'nikiel', 'nikiel', 'nickel'), ('zn', 'cynk', 'cynk', 'zinc'),
+          ('pb', 'olow', 'ołów', 'lead'), ('sn', 'cyna', 'cyna', 'tin'))   # v622
 MONETY = ('XRP', 'BNB', 'SOL', 'DOGE', 'ADA', 'TRX', 'LINK', 'AVAX')
 
 
@@ -59,8 +61,11 @@ def pary(czyt, dzis):
     kor = seria(f('korea-dzien').get('ix'))
     if kor:   # v582: oficjalne zamknięcie z banku centralnego — przy niezgodzie wygrywa
         s('ix/KS11', 'indeksy', ('ix', 'KS11', 'd'), kor, IX_NAZWA['KS11'], tol=0.1, t=fundusz('EWY'), tol5=30, urz=True)
+    gpw = seria(wez(f('polska-rynek'), ('gpw', 'idx', 'WIG20', 'd')))
+    if gpw:   # v622: zamknięcie ogłoszone przez samą giełdę — przy niezgodzie wygrywa (265 dni historii: różnica zawsze 0)
+        s('ix/WIG20', 'indeksy', ('ix', 'WIG20', 'd'), gpw, IX_NAZWA['WIG20'], tol=0.1, t=fundusz('EPOL'), tol5=10, urz=True)
     for k, (t, tt) in IX_ETF.items():
-        if k == 'KS11' and kor:
+        if (k == 'KS11' and kor) or (k == 'WIG20' and gpw):
             continue
         P.append({'r': 'z', 'id': f'ix/{k}', 'f': 'indeksy', 'p': ('ix', k, 'd'), 'b': fundusz(t), 'tol5': tt, 'pl': IX_NAZWA[k], 'en': IX_NAZWA[k]})
     # waluty wobec dolara: dwa zestawy kursów; trzeci odczyt = własny kurs z poprzedniego dnia
@@ -96,6 +101,19 @@ def pary(czyt, dzis):
     for id, k, z, t, pl, en in (('zloto', 'gold', 'zloto', 12, 'złoto', 'gold'), ('srebro', 'silver', 'srebro', 22, 'srebro', 'silver'), ('brent', 'brent_fut', 'brent', 22, 'ropa Brent', 'Brent crude'),
                                 ('wti', 'wti', 'wti', 22, 'ropa WTI', 'WTI crude'), ('gaz', 'hh', 'gaz', 50, 'gaz ziemny w USA', 'US natural gas')):
         s(f'su/{id}', 'surowce', ('ceny', k, 'd'), {}, pl, en, tol=t, b_zyw=liczba(wez(R, (z, 'px'))))
+    # v622: metale — średnia miesiąca z dwóch miejsc (13 miesięcy: różnica do 0,7%)
+    for m, k, pl, en in METALE:
+        s(f'me/{m}', 'surowce', ('mies', 's', k, 'd'), seria(wez(f('metale'), ('lme', 'm', m, 'mies'))), f'{pl} (średnia miesiąca)', f'{en} (monthly average)', tol=2)
+    # v622: prąd w Polsce (zł/MWh) — dwa odczyty rynku dnia następnego (60 dni: różnica do 52 zł); w złotych, bo cena bywa bliska zeru
+    s('prad/PL', 'polska', ('energia', 'prad', 'd'), seria(wez(f('prad'), ('pl', 'hist'))), 'prąd w Polsce', 'power price in Poland', pp=110)
+    # v622: kursy, którymi liczymy pieniądz na świecie (średnia miesiąca) — z drugiego banku centralnego (15 miesięcy: różnica do 0,24%); błąd = wraca cały poprzedni plik
+    pf, ku = f('pieniadz'), f('kursy')
+    za_eur = {c: seria(wez(ku, ('m', c))) for c in ('USD', 'JPY', 'GBP')}
+    for c in ('EUR', 'JPY', 'GBP'):
+        m = wez(pf, ('fx', c, -1, 0))
+        usd, kr = za_eur['USD'].get(m), 1 if c == 'EUR' else za_eur[c].get(m)
+        P.append({'r': 'k', 'id': f'm2/{c}', 'f': 'pieniadz', 'p': ('fx', c, -1, 1), 'b': usd / kr if usd and kr else None, 'tol': 3, 'caly': (), 'd': m,
+                  'pl': f'kurs {c}/USD w karcie M2', 'en': f'{c}/USD rate in the M2 card'})
     # kapitalizacje: rynek krypto = kapitalizacja BTC z drugiego miejsca / udział BTC; stablecoiny z dwóch miejsc (zwykle 6% różnicy zakresu)
     cc, mk = f('cmc'), seria(wez(f('krypto'), ('mk', 'rows')))
     dom = liczba(cc.get('btc_dom'))
