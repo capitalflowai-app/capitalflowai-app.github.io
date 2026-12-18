@@ -2784,6 +2784,32 @@ def _cm_net(rec, a, b):
     return rec[a] - rec[b] if rec.get(a) is not None and rec.get(b) is not None else None
 
 
+CM_POD_X = 2.5        # v620: dzień „podejrzany” = netto ponad 2,5× największego dnia z poprzedniego roku (400 dni × 2 monety: tylko 10, 11 i 12.12.2026 BTC)
+CM_POD_MIN = 60       # … najmniej tyle wcześniejszych dni z liczbą
+CM_POD_OKNO = 365
+CM_POD_ILE = 5        # więcej takich dni w 30 dniach to trwała zmiana poziomu, nie błąd — oznaczenia znikają, a nowy poziom wchodzi do porównania
+
+
+def cm_podejrzane(by_day, last):
+    """v620: dni z ruchem nieprawdopodobnie dużym wobec poprzedniego roku (przeniesienie portfeli giełdy albo błąd pomiaru u dostawcy — skok z 6.12.2026 sam poprawił
+    z −345 tys. na −4,7 tys. BTC). Liczone tylko z dni wcześniejszych; dzień podejrzany nie podnosi progu następnym. Poprawka dostawcy sama zdejmuje oznaczenie."""
+    dni = sorted(d for d, r in by_day.items() if d <= last and r.get('net') is not None)
+    pod, czyste = set(), []
+    for d in dni:
+        od = (datetime.date.fromisoformat(d) - datetime.timedelta(days=CM_POD_OKNO)).isoformat()
+        h = [x for q, x in czyste if q >= od]
+        x = abs(by_day[d]['net'])
+        if len(h) >= CM_POD_MIN and max(h) > 0 and x > CM_POD_X * max(h):
+            pod.add(d)
+            od30 = (datetime.date.fromisoformat(d) - datetime.timedelta(days=29)).isoformat()
+            bl = [q for q in pod if q >= od30]
+            if len(bl) > CM_POD_ILE:
+                pod -= set(bl); czyste += [(q, abs(by_day[q]['net'])) for q in sorted(bl)]
+        else:
+            czyste.append((d, x))
+    return pod
+
+
 def parse_cm_asset(rows, asset, old=None):
     """Wiersze jednego aktywa → {'sym','asof','status','pending','d','missing','last','sum7','sum30','sply_ch7','sply_ch30','h'};
     None gdy brak dni. d: dni kalendarzowe rosnąco kończące się na ostatnim dniu z danymi; dzień bez wiersza = same None.
@@ -2843,10 +2869,17 @@ def parse_cm_asset(rows, asset, old=None):
            'h': {'from': cal[0], 'to': last, 'len': len(cal), 'n': sum(1 for day in cal if day in by_day),
                  'new': sum(1 for day in cal if day in new)}}
     flow_keys = ('in', 'out', 'net', 'in_usd', 'out_usd', 'net_usd')
+    pod = cm_podejrzane(by_day, last)      # v620: dni podejrzane — w tabeli zostają, w sumach 7/30 dni i w zmianie zapasu nie
+    bez = {day: ({k: (0.0 if k in flow_keys and v is not None else v) for k, v in rec.items()} if day in pod else rec) for day, rec in by_day.items()} if pod else by_day
+    if any(day in pod for day in cal[-CM_DAYS:]):
+        out['podejrzane'] = [[day, _cm_round('net', by_day[day].get('net')), _cm_round('net_usd', by_day[day].get('net_usd'))] for day in cal[-CM_DAYS:] if day in pod]
     for n in (7, 30):
-        out[f'sum{n}'] = {k: _cm_round(k, _cm_sum(by_day, last, n, k)) for k in flow_keys}
+        out[f'sum{n}'] = {k: _cm_round(k, _cm_sum(bez, last, n, k)) for k in flow_keys}
         now_s = by_day[last].get('sply')
         then_s = by_day.get((d0 - datetime.timedelta(days=n)).isoformat(), {}).get('sply')
+        nb = sum(1 for day in cal[-n:] if day in pod)
+        if nb:
+            out[f'sum{n}']['bez'] = nb; then_s = None      # zmiana zapasu obejmuje ten sam skok — bez liczby zamiast złej liczby
         ch = (now_s - then_s) if now_s is not None and then_s is not None else None
         out[f'sply_ch{n}'] = {'ntv': _cm_round('sply', ch),
                               'pct': round(ch / then_s * 100, 2) if ch is not None and then_s else None}
@@ -11030,6 +11063,9 @@ def _tr_flows(S):
             # warunek nic nie zmienia; pilnuje podpisu „7 pełnych dób do …” na kartach giełd BTC i ETH)
             a = dict(a, d=[r for r in a.get('d') or [] if isinstance(r, list) and r and isinstance(r[0], str) and _d(r[0]) and _d(r[0]) < today])
             ds, v, u, sp = _tr_cols(a, 3, 6, 7)
+            pod = {r[0] for r in a.get('podejrzane') or [] if isinstance(r, list) and r}   # v620: dzień podejrzany = brak liczby (tydzień bez oceny), nie rekordowy odpływ
+            if pod:
+                v = [None if q in pod else x for q, x in zip(ds, v)]; u = [None if q in pod else x for q, x in zip(ds, u)]
             if ds:
                 u = [x / 1e6 if _isnum(x) else None for x in u]      # Coin Metrics podaje USD — tu mln USD jak w pozostałych wierszach
                 out.append(_tr_row('cm_' + k, 'cr', 'exch', 7, ds, v, usd=u, hold=next((x for x in reversed(sp) if _isnum(x)), None), cur=k.upper()))
@@ -11465,6 +11501,27 @@ def _sut_fl(rows):
     return out
 
 
+SUT_WYPLATA = ('CMDY', 'COMT', 'DBC', 'DBA')   # v620: fundusze z doroczną wypłatą w grudniu (cena spada o wypłatę, posiadacz dostaje gotówkę)
+SUT_BEZ_WYPLAT = ('GSG', 'USO', 'CPER')       # … i bez wypłat — tło tego samego dnia
+SUT_WYPLATA_PP = 3.0                          # punkty procentowe poniżej mediany tła (2016–2026: 20 takich dni grudnia, wszystkie to dni wypłat; COMT 15.12.2026 −36%)
+
+
+def _sut_bez_wyplat(Z):
+    """v620: {symbol: [(dzień, zmiana %)]} → to samo, a dzień wypłaty = None: w grudniu fundusz z wypłatą spadł o ponad SUT_WYPLATA_PP pkt proc. bardziej niż mediana
+    funduszy bez wypłat (co najmniej 2). Tylko liczby tego samego dnia. Kart już zapisanych w dzienniku nie zmienia (docs/REGULY_SUROWCE_2026-10-08_UWAGA_PL.md)."""
+    T = [dict(Z[k]) for k in SUT_BEZ_WYPLAT if k in Z]
+    out = dict(Z)
+    for s in SUT_WYPLATA:
+        if s not in Z:
+            continue
+        w = []
+        for d, x in Z[s]:
+            o = sorted(t[d] for t in T if t.get(d) is not None) if x is not None and d[5:7] == '12' else []
+            w.append((d, None if len(o) >= 2 and x - (o[len(o) // 2] + o[(len(o) - 1) // 2]) / 2 < -SUT_WYPLATA_PP else x))
+        out[s] = w
+    return out
+
+
 def _sut_wejscia(S):
     """Wejścia linii z plików tego przebiegu → {(linia, symbol): ([(dzień, zmiana | przepływ | None)], demean)}. Brak pliku albo serii = brak wpisu."""
     out = {}
@@ -11479,10 +11536,13 @@ def _sut_wejscia(S):
     if len(ra) > 1:
         out[('eq.cu', 'EQ')] = (_sut_zm(ra), False)
     wd = S.get('swiat-dzien') if isinstance(S.get('swiat-dzien'), dict) else {}
+    Z = {}
     for sym in SUT_CM_PX:
         c = _sut_ser((((wd.get('px') or {}).get(sym) or {}).get('d')), 2)
         if len(c) > 1:
-            out[('cm.p', sym)] = (_sut_zm(c, split=True), False)
+            Z[sym] = _sut_zm(c, split=True)
+    for sym, zm in _sut_bez_wyplat(Z).items():   # v620: dzień wypłaty z funduszu to nie spadek cen
+        out[('cm.p', sym)] = (zm, False)
     for sym in SUT_CM_FL:
         f = _sut_fl((((wd.get('fl') or {}).get(sym) or {}).get('d')))
         if f:

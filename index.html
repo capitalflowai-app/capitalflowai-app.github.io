@@ -4584,6 +4584,9 @@ const EXTRA361={"pl":{"wb.top":"{n} największych z {m} portfeli (~{p}% BTC gie�
 for(const l in EXTRA361)if(I18N[l])Object.assign(I18N[l],EXTRA361[l]);
 const EXTRA362={"pl":{"pn.t":"Pieniądz na świecie","pn.sub":"Ile pieniędzy jest w obiegu w USA, strefie euro, Japonii i Wielkiej Brytanii — razem, w dolarach — i jak szybko go przybywa. Linia: ostatnie 3 lata.","pn.razem":"Razem, {m}","pn.bln":"{v} bln USD","pn.r12":"rok do roku: {a} w dolarach · {b} bez wpływu kursów walut","pn.k.us":"USA","pn.k.ez":"Strefa euro","pn.k.jp":"Japonia","pn.k.gb":"Wielka Brytania","pn.kr12":"rok do roku {a} (w walucie kraju)","pn.not1":"Więcej pieniądza w obiegu często idzie w parze z rosnącymi cenami akcji, złota i krypto — ale nie zawsze i nie od razu.","pn.not2":"Dane są miesięczne i ukazują się 2–6 tygodni po końcu miesiąca; suma obejmuje miesiąc, za który są dane wszystkich czterech gospodarek.","pn.not3":"Bez Chin — ich dane nie są dostępne w otwartej formie. W Wielkiej Brytanii liczony jest pieniądz M4 (tamtejszy odpowiednik M2).","pn.foot":"Dane banków centralnych."},"en":{"pn.t":"Money around the world","pn.sub":"How much money circulates in the US, the euro area, Japan and the UK — combined, in dollars — and how fast it grows. Line: last 3 years.","pn.razem":"Total, {m}","pn.bln":"${v} tn","pn.r12":"year on year: {a} in dollars · {b} without exchange-rate effects","pn.k.us":"United States","pn.k.ez":"Euro area","pn.k.jp":"Japan","pn.k.gb":"United Kingdom","pn.kr12":"year on year {a} (in local currency)","pn.not1":"More money in circulation often goes hand in hand with rising stock, gold and crypto prices — but not always and not right away.","pn.not2":"The data are monthly and come out 2–6 weeks after the month ends; the total covers the latest month with data for all four economies.","pn.not3":"China is not included — its data are not openly available. For the UK the M4 measure is used (its counterpart of M2).","pn.foot":"Central bank data."}};
 for(const l in EXTRA362)if(I18N[l])Object.assign(I18N[l],EXTRA362[l]);
+/* v620: dni podejrzane w przepływach na giełdy (plik cm.json, pole podejrzane) */
+const EXTRA363={"pl":{"cm.bez":"pominięte dni: {n}","cm.pod":"Sumy nie obejmują dni: {l}. Ruch był wtedy kilka razy większy niż w którymkolwiek dniu poprzedniego roku — to może być przeniesienie portfeli giełdy albo błąd pomiaru, a nie wpłaty i wypłaty klientów."},"en":{"cm.bez":"days left out: {n}","cm.pod":"The totals leave out: {l}. The flow on those days was several times larger than on any day of the previous year — this may be an exchange moving its own wallets or a measurement error, not customers’ deposits and withdrawals."}};
+for(const l in EXTRA363)if(I18N[l])Object.assign(I18N[l],EXTRA363[l]);
 
 /* v151: ze słowników usunięto klucze, których kod strony nie czyta (150 kluczy: dawne podpisy źródeł i teksty bez użycia); lista i strażnik: testy v151 w test_widoki.cjs */
 /* v152: ze słowników usunięto wpisy zasłonięte (tekst, który później nakładany słownik zastępuje w tym samym języku — widz go nigdy nie widział); kolejność nakładania = kolejność linii for(…); strażnik: testy v152 w test_widoki.cjs */
@@ -10024,7 +10027,7 @@ function cmAsset(A,sym,name){
       uc=signed&&u!=null?(/[1-9]/.test(u)?(usd>0?'pos':'neg'):'eq'):cls,   /* v345 (C-01): kwota w USD w kolorze WŁASNEGO znaku po zaokrągleniu (dawniej znaku monet: „−<1 mln USD” na zielono obok „+8542 ETH”) */
       df=signed&&c!=null&&u!=null&&(uc==='pos'||uc==='neg')&&(cls==='pos'||cls==='neg')&&uc!==cls?t('v345.cm.usdDiff'):'';   /* znaki monet i USD się różnią (ceny z różnych dni) — opis zamiast zagadki */
     return rowC(instRow(label,c==null?'—':c,cmExact(v,sym),c==null?gap:note(extra,u==null?'':t('cm.usd',{v:uc?`<span class="${uc}">${u}</span>`:u}),df)),c==null?'':cls);};   /* v322: kwota w USD w kolorze wiersza (dawniej szara) */
-  const sum=(label,n,S)=>{S=(S&&typeof S==='object')?S:{};return flow(label,S.net,S.net_usd,true,note(cmSign(S.net),t('cm.win',{n,d:cmDay(A.asof)})),tone(S.net));};
+  const sum=(label,n,S)=>{S=(S&&typeof S==='object')?S:{};return flow(label,S.net,S.net_usd,true,note(cmSign(S.net),t('cm.win',{n,d:cmDay(A.asof)}),cmIs(S.bez)?t('cm.bez',{n:S.bez}):''),tone(S.net));};
   const chg=(label,n,C)=>{C=(C&&typeof C==='object')?C:{};const c=cmCoin(C.ntv,sym,true);
     return rowC(instRow(label,c==null?'—':c+(cmIs(C.pct)?` (${C.pct===0?nfmt(0,2)+'%':gpct(C.pct)})`:''),cmExact(C.ntv,sym),c==null?gap:t(C.ntv>0?'cm.z.up':(C.ntv<0?'cm.z.down':'cm.z.eq'),{n,d:cmDay(cmBack(A.asof,n))})),c==null?'':tone(C.ntv));};
   const st=A.status==='flash'?t('cm.flash'):(A.status==='reviewed'?t('cm.reviewed'):'');
@@ -10033,6 +10036,8 @@ function cmAsset(A,sym,name){
     sum(t('cm.net7'),7,A.sum7)+sum(t('cm.net30'),30,A.sum30)+flow(t('cm.sply'),L.sply,L.sply_usd,false)+chg(t('cm.ch7'),7,A.sply_ch7)+chg(t('cm.ch30'),30,A.sply_ch30)+`</div>`;
   const ext=[(typeof A.pending==='string'&&A.pending)?t('cm.pending',{d:escH(A.pending)}):'',(cmIs(A.missing)&&A.missing>0)?t('cm.missing',{n:engNum(A.missing)}):''].filter(Boolean);
   if(ext.length)h+=`<p class="pnote">${ext.join(' · ')}</p>`;
+  const pod=(Array.isArray(A.podejrzane)?A.podejrzane:[]).filter(r=>Array.isArray(r)&&/^\d{4}-\d{2}-\d{2}$/.test(String(r[0]))&&cmIs(r[1]));   /* v620 */
+  if(pod.length)h+=`<p class="pnote">${t('cm.pod',{l:pod.map(r=>`${cmDay(r[0])} (${cmCoin(r[1],sym,true)})`).join(', ')})}</p>`;
   return h;
 }
 function cmTable(D){
@@ -10807,8 +10812,8 @@ function cBal(){try{const el=$('#c-bal');if(!el)return;const L=[];
     s30=P?P.d['30']:(H&&typeof H.d['30']==='number'?H.d['30']:null);   /* v315 (TR7-2): 30 PEŁNYCH dób do ostatniej zamkniętej doby (jak panel stablecoinów), podpis z dniem końca; plik bez pola — jak dotąd */
   if(s30!=null)L.push(ln('cb.stab',(s30>0?'+':s30<0?'−':'')+gfmt(Math.abs(s30)/1e9),s30>0?'pos':s30<0?'neg':'eq','cb.k.sply',P?'':(typeof H.asof==='string'?H.asof:''),P?t('c315.stc.z30',{d:instFoot(P.do)}):0,ic('USDT','USDC')));
   const D=CM.data;if(D){const b=cmA(D,'btc'),e=cmA(D,'eth'),v=x=>(x&&x.sum30&&typeof x.sum30==='object'&&cmIs(x.sum30.net_usd))?x.sum30.net_usd:null,vb=v(b),ve=v(e);
-    const vx=(vb!=null&&ve!=null)?vb+ve:null;   /* v96: więcej na giełdy = zielone (napływ), więcej z giełd = czerwone */
-    L.push(ln('cb.ex',vx!=null?cmUsd(vx,true):'—',vx==null?'':vx>0?'pos':vx<0?'neg':'eq','cb.k.chain',b?b.asof:(e?e.asof:''),t('cb.ex.n'),ic('BTC','ETH')));}
+    const vx=(vb!=null&&ve!=null)?vb+ve:null,nb=Math.max(...[b,e].map(x=>x&&x.sum30&&cmIs(x.sum30.bez)?x.sum30.bez:0));   /* v96: więcej na giełdy = zielone (napływ), więcej z giełd = czerwone */
+    L.push(ln('cb.ex',vx!=null?cmUsd(vx,true):'—',vx==null?'':vx>0?'pos':vx<0?'neg':'eq','cb.k.chain',b?b.asof:(e?e.asof:''),t('cb.ex.n')+(nb?' · '+t('cm.bez',{n:nb}):''),ic('BTC','ETH')));}
   const mb=cftcMkt('btc'),me=cftcMkt('eth'),g=m=>(m&&m.groups.asset_mgr&&typeof m.groups.asset_mgr==='object')?m.groups.asset_mgr.net:null;
   if(mb||me)L.push(ln('cb.cme',t('cb.cme.v',{b:cbTone(g(mb)),e:cbTone(g(me))}),'','cb.k.pos',(mb||me).asof,0,ic('BTC','ETH')));
   el.hidden=!L.length;el.innerHTML=L.length?`<h2><span>${t('cb.t')}</span></h2><p class="pnote" style="margin:0">${t('cb.sub')}</p>${L.join('')}`:'';

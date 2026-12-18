@@ -4659,6 +4659,26 @@ def rytm_uwagi(now=None, root='.'):
 
 
 
+SKOKI_N = 6   # v620: najwyżej tyle skoków w jednej uwadze
+
+
+def skoki_uwagi(files, pliki=None):
+    """v620: nagły skok liczby w którymkolwiek pliku (narzedzia/skoki.py; ostatnie 3 punkty każdego szeregu) → najwyżej jedna uwaga. Tylko informacja — danych nie zmienia."""
+    try:
+        import importlib.util
+        sp = importlib.util.spec_from_file_location('cf_skoki', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'skoki.py'))
+        m = importlib.util.module_from_spec(sp); sp.loader.exec_module(m)
+        r = m.sprawdz(files.get, sorted(pliki if pliki is not None else [f for f in files if isinstance(f, str)]))
+    except Exception as e:  # noqa — sama kontrola skoków nie może zatrzymać raportu
+        return [f'skoki danych: sprawdzenie nie działa ({str(e)[:100]})']
+    G = {}
+    for x in r['w']:   # ta sama liczba w kilku plikach = jeden skok
+        G.setdefault((x['d'], x['a'], x['b'], x['x']), []).append(x['p'])
+    L = [f'{", ".join(p)} {d}: {a:g} → {b:g} ({q:g}× największej wcześniejszej zmiany)' for (d, a, b, q), p in G.items()]
+    return [f'nagły skok liczby ({len(L)}; sprawdzone szeregi: {r["n"]}) — zła jednostka, podział albo wypłata funduszu, zmiana u wydawcy albo prawdziwy ruch: '
+            + '; '.join(L[:SKOKI_N]) + ('; …' if len(L) > SKOKI_N else '')] if L else []
+
+
 OCENA_WIEK_DNI = 3   # v589: starszy plik oceny = krok „Ocena źródeł” nie działa
 OCENA_CEL = 5        # v589: cel etapu 3 — najwyżej tyle awarii dłuższych niż tydzień w 60 dniach
 
@@ -16611,6 +16631,7 @@ def kontrola():
     R['uwagi'].extend(naprawa_ai_uwagi())   # v572
     R['uwagi'].extend(rytm_uwagi())   # v575
     R['uwagi'].extend(ocena_uwagi())   # v589
+    R['uwagi'].extend(skoki_uwagi(files))   # v620
     R['uwagi'].extend(pary_uwagi(files.get('meta')))   # v579
     R['uwagi'].extend(testy_zegar_uwagi(files.get('meta')))   # v585
     # 3c''''. v162: dzienniki sygnałów TRENDÓW — ostatni dzień z wynikiem (treść pliku, nie jego wiek); osobne wiersze tabeli, najwyżej ⚠️

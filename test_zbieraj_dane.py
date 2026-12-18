@@ -90198,3 +90198,83 @@ class TestV619Tydzien(unittest.TestCase):
             z = f.read()
         self.assertLess(z.index("save('dzis-hist', build_dzis_hist(SAVED, prev_dh))"), z.index("save('tygodnie', build_tygodnie(lambda n: SAVED.get(n), prev_ty))"))
         k = self._mod('kontrola'); self.assertLess(k.PLIKI.index('tygodnie'), k.PLIKI.index('krypto-dzien'))
+
+
+class TestV620Skoki(unittest.TestCase):
+    """v620: dni podejrzane w przepływach na giełdy, dni wypłat funduszy surowcowych, wykrywacz skoków w kontroli."""
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+
+    def wiersze(self, skok, n=120, kon='2026-12-17'):
+        k = datetime.date.fromisoformat(kon); out = []
+        for i in range(n - 1, -1, -1):
+            d = (k - datetime.timedelta(days=i)).isoformat(); o = 1000.0 + (i % 7) * 100; w = 1000.0
+            if d in skok:
+                w, o = (w, w - skok[d]) if skok[d] < 0 else (o + skok[d], o)
+            r = {'asset': 'btc', 'time': d + 'T00:00:00Z'}
+            for key, m in zd.CM_METRICS:
+                r[m] = str({'in': w, 'out': o, 'in_usd': w * 45000, 'out_usd': o * 45000, 'sply': 2.5e6, 'sply_usd': 2.5e6 * 45000}[key]); r[m + '-status'] = 'flash'
+            out.append(r)
+        return out
+
+    def test_dzien_podejrzany_poza_sumami(self):
+        S = {'2026-12-10': -206131.0, '2026-12-11': -187207.5, '2026-12-12': 87273.7}
+        a, b = zd.parse_cm_asset(self.wiersze(S), 'btc'), zd.parse_cm_asset(self.wiersze({}), 'btc')
+        self.assertEqual([r[0] for r in a['podejrzane']], ['2026-12-10', '2026-12-11', '2026-12-12']); self.assertEqual(a['podejrzane'][0][1], -206131.0)
+        self.assertEqual([a['sum7']['bez'], a['sum30']['bez']], [2, 3]); self.assertGreater(a['sum30']['net'], -20000, 'suma bez dni podejrzanych')
+        self.assertIsNone(a['sply_ch7']['ntv']); self.assertIsNone(a['sply_ch30']['pct'])
+        self.assertEqual([r[3] for r in a['d'] if r[0] == '2026-12-10'], [-206131.0], 'dzień zostaje w tabeli')
+        self.assertNotIn('podejrzane', b); self.assertNotIn('bez', b['sum7']); self.assertIsNotNone(b['sply_ch7']['ntv'])
+
+    def test_prog_tylko_z_dni_wczesniejszych(self):
+        by = {r['time'][:10]: {'net': float(r['FlowInExNtv']) - float(r['FlowOutExNtv'])} for r in self.wiersze({'2026-12-10': -206131.0})}
+        self.assertEqual(zd.cm_podejrzane(by, '2026-12-17'), {'2026-12-10'}); self.assertEqual(zd.cm_podejrzane(by, '2026-12-09'), set())
+        by['2026-12-10']['net'] = -900.0   # dostawca poprawił liczbę — oznaczenie znika samo
+        self.assertEqual(zd.cm_podejrzane(by, '2026-12-17'), set())
+        self.assertEqual(zd.cm_podejrzane({d: r for d, r in by.items() if d >= '2026-11-25'} | {'2026-12-17': {'net': 1e6}}, '2026-12-17'), set(), 'za krótka historia — bez oznaczeń')
+
+    def test_trwala_zmiana_poziomu_to_nie_blad(self):
+        d0 = datetime.date(2026, 6, 1); by = {(d0 + datetime.timedelta(days=i)).isoformat(): {'net': 100.0 + i % 5 if i < 100 else 900.0 + i % 5} for i in range(140)}
+        dni = sorted(by)
+        self.assertEqual(zd.cm_podejrzane(by, dni[104]), set(dni[100:105]), 'pierwsze 5 dni — podejrzane'); self.assertEqual(zd.cm_podejrzane(by, dni[-1]), set())
+
+    def test_trendy_bez_dnia_podejrzanego(self):
+        A = zd.parse_cm_asset(self.wiersze({'2026-12-11': -187207.5}), 'btc'); S = {'cm': {'assets': {'btc': A}}}
+        with mock.patch.object(zd, '_now_utc', lambda: datetime.datetime(2026, 12, 18, 12, tzinfo=datetime.timezone.utc)):
+            f = {r['id']: r for r in zd.build_trendy(S)['f']}
+            self.assertEqual(f['cm_btc']['st'], 'gap', 'tydzień z dniem podejrzanym — bez oceny')
+            A.pop('podejrzane'); f = {r['id']: r for r in zd.build_trendy(S)['f']}
+            self.assertNotEqual(f['cm_btc']['st'], 'gap')
+
+    def test_dzien_wyplaty_funduszu(self):
+        Z = {'GSG': [('2026-12-15', -0.7), ('2026-12-16', 1.6)], 'USO': [('2026-12-15', -0.9), ('2026-12-16', 1.0)], 'CPER': [('2026-12-15', 0.4), ('2026-12-16', 0.2)],
+             'COMT': [('2026-12-15', -36.46), ('2026-12-16', 1.5)], 'CMDY': [('2026-12-15', -19.14), ('2026-12-16', None)], 'DBC': [('2026-12-15', -3.6), ('2026-12-16', 1.1)]}
+        W = zd._sut_bez_wyplat(Z)
+        self.assertEqual([W['COMT'][0][1], W['CMDY'][0][1], W['DBC'][0][1], W['COMT'][1][1]], [None, None, -3.6, 1.5]); self.assertEqual(W['GSG'], Z['GSG'])
+        L = {s: [(d.replace('-12-', '-10-'), x) for d, x in v] for s, v in Z.items()}
+        self.assertEqual(zd._sut_bez_wyplat(L), L, 'poza grudniem bez zmian')
+        self.assertEqual(zd._sut_bez_wyplat({'COMT': Z['COMT'], 'GSG': Z['GSG']})['COMT'], Z['COMT'], 'jeden fundusz tła to za mało')
+
+    def test_wykrywacz_skokow(self):
+        import importlib.util
+        sp = importlib.util.spec_from_file_location('v620_skoki', os.path.join(self.ROOT, 'narzedzia', 'skoki.py')); m = importlib.util.module_from_spec(sp); sp.loader.exec_module(m)
+        d0 = datetime.date(2026, 1, 1); dni = [(d0 + datetime.timedelta(days=i)).isoformat() for i in range(200)]
+        cena = [[d, round(100 + (i * 37 % 11) * 0.5, 2)] for i, d in enumerate(dni)]
+        plik = lambda w: {'q': {'X': {'d': w}}}
+        self.assertEqual(m.sprawdz({'a': plik(cena)}.get, ['a', 'brak']), {'n': 1, 'pl': 1, 'w': []})
+        zle = cena[:-1] + [[dni[-1], cena[-1][1] * 100]]; r = m.sprawdz({'a': plik(zle)}.get, ['a'])
+        self.assertEqual([(x['p'], x['d']) for x in r['w']], [('a/q/X/d[1]', dni[-1])], 'zła jednostka (100×) w ostatnim dniu')
+        rown = {'d': dni, 'v': [x for _, x in zle]}; self.assertEqual(m.sprawdz({'b': rown}.get, ['b'])['w'][0]['p'], 'b/v', 'tabele równoległe')
+        stary = [[d, x * (100 if i >= 100 else 1)] for i, (d, x) in enumerate(cena)]; self.assertEqual(m.sprawdz({'a': plik(stary)}.get, ['a'])['w'], [], 'dawny skok nie wraca')
+        fl = [[d, (-1) ** i * (10 + i % 13)] for i, d in enumerate(dni)]; fl[-2][1] = -400; self.assertEqual(len(m.sprawdz({'f': plik(fl)}.get, ['f'])['w']), 1)
+
+    def test_uwaga_kontroli(self):
+        import importlib.util
+        sp = importlib.util.spec_from_file_location('v620_kontrola', os.path.join(self.ROOT, 'narzedzia', 'kontrola.py')); k = importlib.util.module_from_spec(sp); sp.loader.exec_module(k)
+        d0 = datetime.date(2026, 1, 1); s = [[(d0 + datetime.timedelta(days=i)).isoformat(), round(50 + (i * 7 % 12) * 0.3, 2)] for i in range(100)]
+        self.assertEqual(k.skoki_uwagi({'x': {'d': s}, 'y': None}), [])
+        s[-1][1] *= 10; u = k.skoki_uwagi({'x': {'d': s}}); self.assertEqual(len(u), 1); self.assertIn('x/d[1]', u[0]); self.assertIn('sprawdzone szeregi: 1', u[0])
+
+    def test_strona(self):
+        h = open(os.path.join(self.ROOT, 'index.html'), encoding='utf-8').read()
+        for x in ('const EXTRA363=', "t('cm.pod',{l:", 'A.podejrzane', "t('cm.bez',{n:S.bez})", "t('cm.bez',{n:nb})"):
+            self.assertIn(x, h)
