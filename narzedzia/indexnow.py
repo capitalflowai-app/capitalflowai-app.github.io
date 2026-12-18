@@ -9,6 +9,7 @@ SITE = 'https://capitalflowai-app.github.io'
 KLUCZ = 'a7ffdb9f74e4bbadf8f98d0c877097a1'
 API = 'https://api.indexnow.org/indexnow'
 UA = 'CapitalFlowAI-site/1.0'
+ZMIENIONE_DNI = 4   # v619: powiadamiamy tylko o stronach zmienionych w tylu dniach (zamrożone tygodnie archiwum się nie zmieniają)
 
 
 def pora(now=None, wymus=False):
@@ -17,10 +18,12 @@ def pora(now=None, wymus=False):
     return wymus or (now.hour == 5 and now.minute < 17)
 
 
-def adresy(xml):
-    """Adresy z mapy strony — tylko własnej domeny, bez powtórzeń, najwyżej 10 000 (limit protokołu)."""
+def adresy(xml, od=None):
+    """Adresy z mapy strony — tylko własnej domeny, bez powtórzeń, najwyżej 10 000 (limit protokołu); v619: z `od` (RRRR-MM-DD) bez adresów niezmienionych od tego dnia."""
     out = []
-    for u in re.findall(r'<loc>([^<]+)</loc>', xml or ''):
+    for u, lm in re.findall(r'<loc>([^<]+)</loc>(?:\s*<lastmod>([^<]*)</lastmod>)?', xml or ''):
+        if od and lm and lm[:10] < od:
+            continue
         u = u.strip().replace('&amp;', '&')
         if (u == SITE + '/' or u.startswith(SITE + '/')) and u not in out:
             out.append(u)
@@ -39,7 +42,7 @@ def main():
     try:
         req = urllib.request.Request(f'{SITE}/sitemap.xml', headers={'User-Agent': UA})
         with urllib.request.urlopen(req, timeout=30) as r:
-            lista = adresy(r.read().decode('utf-8', 'replace'))
+            lista = adresy(r.read().decode('utf-8', 'replace'), (datetime.datetime.now(datetime.timezone.utc).date() - datetime.timedelta(days=ZMIENIONE_DNI)).isoformat())
         if not lista:
             print('IndexNow: pusta mapa strony — bez wysyłki'); return 0
         req = urllib.request.Request(API, data=tresc(lista), method='POST', headers={'Content-Type': 'application/json; charset=utf-8', 'User-Agent': UA})

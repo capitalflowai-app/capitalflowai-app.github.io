@@ -4148,6 +4148,8 @@ PLIKI.insert(PLIKI.index('krypto-dzien'), 'cykl')   # v535: historia faz Cyklu r
 LIMIT_MIN['cykl'] = 5 * 24 * 60   # `at` stały przy tej samej treści; po weekendzie i święcie dzień sesji bez zmian
 PLIKI.insert(PLIKI.index('krypto-dzien'), 'dzis-hist')   # v547: ekran „Dziś” (data/dzis-hist.json) — temperatura, zmiany, historia podobnych sytuacji
 LIMIT_MIN['dzis-hist'] = 5 * 24 * 60   # `at` stały przy tej samej treści (dzień sesji + kalendarz); po weekendzie i święcie bez zmian
+PLIKI.insert(PLIKI.index('krypto-dzien'), 'tygodnie')   # v619: archiwum „Tydzień w liczbach” — przed plikami krypto dziennie
+LIMIT_MIN['tygodnie'] = 26 * 60   # liczone w każdym przebiegu z plików strony
 NGK_PROG = 60 * 60              # min = 60 godzin roboczych (kategoria 'd')
 NGK_START_DNI = 14              # dziennik bez wyniku dłużej niż tyle dni od startu — uwaga
 NGK_PX = ('EPOL', 'EWW', 'ECH', 'UAE', 'QAT', 'KWT', 'EWS', 'EIDO', 'THD', 'EWM', 'EPHE', 'XLB', 'XLRE', 'XLC')   # = WD_NG_PX w zbieraj_dane.py (test pilnuje zgodności)

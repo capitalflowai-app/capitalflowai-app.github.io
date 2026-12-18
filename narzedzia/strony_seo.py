@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""v612 + v616 + v618 (polecenie właściciela 18.12.2026: „strona łatwiejsza do wyszukania w Google”): strony tematyczne do wyszukiwarek.
+"""v612 + v616 + v618 + v619 (polecenie właściciela 18.12.2026: „strona łatwiejsza do wyszukania w Google”): strony tematyczne do wyszukiwarek.
 Strona główna jest aplikacją — treść powstaje w przeglądarce (JavaScript), a wyszukiwarka widzi jeden tytuł i jeden opis. Ten skrypt przy każdym wydaniu
 składa z plików danych wydania małe, zwykłe strony HTML (bez JavaScriptu), po polsku i po angielsku: własny tytuł, opis, nagłówek, kilka zdań z bieżącymi
 liczbami i datą, tabelka, odnośnik do pełnej karty w aplikacji, dane strukturalne schema.org (Dataset — wyszukiwarka zbiorów danych) i pary hreflang.
@@ -364,11 +364,143 @@ def strona(lang, tytul, opis, kan, alt, tresc, ld):
     return (f'<!DOCTYPE html>\n<html lang="{lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
             f'<meta http-equiv="Content-Security-Policy" content="default-src \'self\'; style-src \'unsafe-inline\'; img-src \'self\'">'
             f'<title>{E(tytul)}</title><meta name="description" content="{E(opis)}"><link rel="canonical" href="{BASE}{kan}">{hl}'
+            f'<link rel="alternate" type="application/rss+xml" title="CapitalFlowAI" href="/{lang}/rss.xml">'
             f'<link rel="icon" href="/img/favicon.svg" type="image/svg+xml"><meta property="og:type" content="website"><meta property="og:site_name" content="CapitalFlowAI">'
             f'<meta property="og:title" content="{E(tytul)}"><meta property="og:description" content="{E(opis)}"><meta property="og:url" content="{BASE}{kan}">'
             f'<meta property="og:image" content="{BASE}/img/og.png"><meta name="twitter:card" content="summary_large_image">'
             f'<script type="application/ld+json">{ldj}</script><style>{CSS}</style></head>'
             f'<body><main>{tresc}</main></body></html>\n')
+
+
+# ---------- v619: „Tydzień w liczbach” (data/tygodnie.json) i kanał RSS ----------
+TYG_KAT = {'pl': 'tydzien', 'en': 'week'}
+TYG_TXT = {
+    'pl': {'h': 'Tydzień w liczbach', 'opis': 'Co tydzień jedna strona z liczbami: przepływy funduszy ETF, zmiana ceny bitcoina, giełd i złota oraz zakupy zagranicznych inwestorów.',
+           'pop': 'Poprzedni tydzień', 'nast': 'Następny tydzień', 'wst': 'Liczby z ostatnich dni mogą się jeszcze nieznacznie zmienić.', 'wsz': 'Wszystkie tygodnie'},
+    'en': {'h': 'The week in numbers', 'opis': 'One page of numbers every week: ETF flows, the change in the price of bitcoin, stock markets and gold, and purchases by foreign investors.',
+           'pop': 'Previous week', 'nast': 'Next week', 'wst': 'Figures for the last few days may still change slightly.', 'wsz': 'All weeks'}}
+
+
+def zakres(od, do, lang):
+    """Daty tygodnia: „14–20 grudnia 2026”, „30 listopada – 6 grudnia 2026”; „December 14–20, 2026”, „November 30 – December 6, 2026”."""
+    a, b = datetime.date.fromisoformat(od), datetime.date.fromisoformat(do)
+    M = MIES[lang]
+    if lang == 'pl':
+        if (a.year, a.month) == (b.year, b.month):
+            return f'{a.day}–{b.day} {M[b.month - 1]} {b.year}'
+        return f'{a.day} {M[a.month - 1]}{" " + str(a.year) if a.year != b.year else ""} – {b.day} {M[b.month - 1]} {b.year}'
+    if (a.year, a.month) == (b.year, b.month):
+        return f'{M[b.month - 1]} {a.day}–{b.day}, {b.year}'
+    return f'{M[a.month - 1]} {a.day}{", " + str(a.year) if a.year != b.year else ""} – {M[b.month - 1]} {b.day}, {b.year}'
+
+
+def tygodnie(site):
+    """Poprawne wiersze archiwum tygodni, najstarszy pierwszy (zły wpis pomijamy)."""
+    out = []
+    for t in (_j(site, 'tygodnie') or {}).get('t') or []:
+        try:
+            datetime.date.fromisoformat(t['od']); datetime.date.fromisoformat(t['do'])
+            if isinstance(t['m'], dict) and len(t['id']) == 8 and t['id'][4:6] == '-W' and (t['id'][:4] + t['id'][6:]).isdigit():
+                out.append(t)
+        except (TypeError, KeyError, ValueError):
+            continue
+    return sorted(out, key=lambda t: t['od'])
+
+
+def adres_tyg(t, lang):
+    return f'/{lang}/{TYG_KAT[lang]}/{t["id"].lower()}/'
+
+
+def tydzien_tresc(t, lang):
+    """(zdania, tabelka) jednego tygodnia; liczba, której nie ma, jest pomijana."""
+    pl, m = lang == 'pl', t['m']
+    v = lambda k: m.get(k) if _num(m.get(k)) else None   # noqa: E731
+    kw = lambda x: ((('+' if x > 0 else '') + fmt(x, lang) + ' mln USD') if pl else (('+' if x > 0 else '') + usd(x) + ' m'))   # noqa: E731
+    z, tab = [], []
+    for k, n in (('etf_btc', ('bitcoina', 'bitcoin')), ('etf_eth', ('ether', 'ether'))):
+        x = v(k)
+        if x is not None:
+            z.append(f'{"Do funduszy ETF na" if x >= 0 else "Z funduszy ETF na"} {n[0]} w USA {"napłynęło" if x >= 0 else "odpłynęło"} {fmt(abs(x), lang)} mln USD.' if pl
+                     else f'${fmt(abs(x), lang)} million {"flowed into" if x >= 0 else "flowed out of"} US spot {n[1]} ETFs.')
+            tab.append((f'Fundusze ETF na {n[0]}' if pl else f'US {n[1]} ETFs', kw(x)))
+    ceny = [(k, p, e) for k, p, e in (('btc', 'bitcoin', 'bitcoin'), ('eth', 'ether', 'ether'), ('sp', 'S&P 500', 'S&P 500'), ('wig20', 'WIG20', 'WIG20'), ('zloto', 'złoto', 'gold')) if v(k) is not None]
+    if ceny:
+        z.append(('Zmiana w tygodniu: ' if pl else 'Change over the week: ') + ', '.join(f'{p if pl else e} {pct(v(k), lang)}' for k, p, e in ceny) + '.')
+        if v('btc_c') is not None:
+            z.append(f'Na koniec tygodnia bitcoin kosztował {fmt(v("btc_c"), lang)} USD.' if pl else f'At the end of the week bitcoin cost ${fmt(v("btc_c"), lang)}.')
+        tab += [((p[0].upper() + p[1:]) if pl else (e[0].upper() + e[1:]), pct(v(k), lang)) for k, p, e in ceny]
+    zag = [(k, p, e) for k, p, e in (('in', 'Indie', 'India'), ('tw', 'Tajwan', 'Taiwan'), ('kr', 'Korea Południowa', 'South Korea')) if v(k) is not None]
+    if zag:
+        z.append(('Zagraniczni inwestorzy na giełdach (zakupy minus sprzedaż): ' if pl else 'Foreign investors in stock markets (purchases minus sales): ') + ', '.join(f'{p if pl else e} {kw(v(k))}' for k, p, e in zag) + '.')
+        tab += [(('Zagranica — ' + p) if pl else (f'Foreign investors — {e}'), kw(v(k))) for k, p, e in zag]
+    if v('fng') is not None:
+        z.append(f'Indeks strachu i chciwości rynku krypto na koniec tygodnia: {fmt(v("fng"), lang)} na 100.' if pl else f'Crypto Fear & Greed Index at the end of the week: {fmt(v("fng"), lang)} out of 100.')
+        tab.append(('Strach i chciwość (krypto)' if pl else 'Fear & Greed (crypto)', fmt(v('fng'), lang)))
+    return z, tab
+
+
+def strony_tygodni(site):
+    """Strony /pl/tydzien/…, /en/week/… i ich spisy. → wpisy mapy strony [(adres, data, pary języków)] (bez archiwum = pusta lista, bez stron)."""
+    T = tygodnie(site)
+    mapa = []
+    if not T:
+        return mapa
+    for lang in JEZ:
+        X, Y, inny = TXT[lang], TYG_TXT[lang], 'en' if lang == 'pl' else 'pl'
+        spis_u = f'/{lang}/{TYG_KAT[lang]}/'
+        spis_alt = [(l, f'/{l}/{TYG_KAT[l]}/') for l in JEZ]
+        li = []
+        for i, t in enumerate(T):
+            z, tab = tydzien_tresc(t, lang)
+            u, alt, zk = adres_tyg(t, lang), [(l, adres_tyg(t, l)) for l in JEZ], zakres(t['od'], t['do'], lang)
+            h1 = f'{Y["h"]}: {zk}'
+            sas = [(T[i - 1], Y['pop'])] if i else []
+            sas += [(T[i + 1], Y['nast'])] if i + 1 < len(T) else []
+            tresc = (f'<nav class="m"><a href="/{lang}/">CapitalFlowAI</a> › <a href="{spis_u}">{Y["h"]}</a> · <a href="{adres_tyg(t, inny)}">{X["lng"]}</a></nav><h1>{E(h1)}</h1>'
+                     + ''.join(f'<p>{E(p)}</p>' for p in z) + '<table>' + ''.join(f'<tr><td>{E(a)}</td><td>{E(b)}</td></tr>' for a, b in tab) + '</table>'
+                     + ('' if t.get('z') else f'<p class="m">{Y["wst"]}</p>') + f'<a class="b" href="/?lang={lang}">{X["home"]}</a><p class="m">{X["disc"]}</p><p>'
+                     + ' · '.join(f'<a href="{adres_tyg(s, lang)}">{n}</a>' for s, n in sas) + '</p>')
+            ld = {'@context': 'https://schema.org', '@type': 'Dataset', 'name': h1, 'description': ' '.join(z)[:4900], 'url': BASE + u, 'inLanguage': lang, 'isAccessibleForFree': True,
+                  'temporalCoverage': f'{t["od"]}/{t["do"]}', 'dateModified': t['do'], 'creator': {'@type': 'Organization', 'name': 'CapitalFlowAI', 'url': BASE + '/'}}
+            _zapisz(site, u, strona(lang, f'{h1} | CapitalFlowAI', ' '.join(z)[:300], u, alt, tresc, ld))
+            mapa.append((u, t['do'], alt))
+            li.append(f'<li><a href="{u}">{E(zk)}</a> — {E(z[0])}</li>')
+        tresc = (f'<nav class="m"><a href="/{lang}/">CapitalFlowAI</a> · <a href="{dict(spis_alt)[inny]}">{X["lng"]}</a></nav><h1>{Y["h"]}</h1><p>{E(Y["opis"])}</p><ul>' + ''.join(reversed(li))
+                 + f'</ul><a class="b" href="/?lang={lang}">{X["home"]}</a><p class="m">{X["disc"]}</p>')
+        ld = {'@context': 'https://schema.org', '@type': 'CollectionPage', 'name': Y['h'], 'url': BASE + spis_u, 'inLanguage': lang, 'description': Y['opis']}
+        _zapisz(site, spis_u, strona(lang, f'{Y["h"]} | CapitalFlowAI', Y['opis'], spis_u, spis_alt, tresc, ld))
+        mapa.append((spis_u, T[-1]['do'], spis_alt))
+    return mapa
+
+
+def _zapisz(site, u, tekst):
+    p = os.path.join(site, u.strip('/'))
+    os.makedirs(p, exist_ok=True)
+    with open(os.path.join(p, 'index.html'), 'w', encoding='utf-8') as fh:
+        fh.write(tekst)
+
+
+RSS_TEMATY = ('przeplywy-etf-bitcoin', 'przeplywy-etf-ether', 'zagraniczni-inwestorzy-rynki-wschodzace', 'cena-zlota-i-fundusze')   # codzienne liczby; reszta zmienia się rzadko
+
+
+def rss(site, lang, wpisy):
+    """/pl/rss.xml, /en/rss.xml (RSS 2.0): ostatni stan tematów codziennych (wpisy) i 12 ostatnich tygodni. guid = adres + dzień danych — czytnik nie powtarza wpisu."""
+    X, Y = TXT[lang], TYG_TXT[lang]
+    poz = [(d, h + ' — ' + dzien(d, lang), u, o) for d, h, u, o in wpisy]
+    for t in tygodnie(site)[-12:]:
+        poz.append((t['do'], f'{Y["h"]}: {zakres(t["od"], t["do"], lang)}', adres_tyg(t, lang), ' '.join(tydzien_tresc(t, lang)[0])))
+    D, MM = ('Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'), [m[:3] for m in MIES['en']]
+    def data(s):   # RFC 822 — zawsze po angielsku
+        d = datetime.date.fromisoformat(s)
+        return f'{D[d.weekday()]}, {d.day:02d} {MM[d.month - 1]} {d.year} 00:00:00 +0000'
+    x = ['<?xml version="1.0" encoding="UTF-8"?>', '<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel>',
+         f'<title>{E(X["hub_t"])}</title><link>{BASE}/{lang}/</link><description>{E(X["hub_d"])}</description><language>{lang}</language>'
+         f'<atom:link href="{BASE}/{lang}/rss.xml" rel="self" type="application/rss+xml"/>']
+    for d, h, u, o in sorted(poz, key=lambda p: (p[0], p[1]), reverse=True):
+        x.append(f'<item><title>{E(h)}</title><link>{BASE}{u}</link><guid isPermaLink="false">{BASE}{u}#{d}</guid><pubDate>{data(d)}</pubDate><description>{E(o)}</description></item>')
+    x.append('</channel></rss>')
+    with open(os.path.join(site, lang, 'rss.xml'), 'w', encoding='utf-8') as fh:
+        fh.write('\n'.join(x) + '\n')
 
 
 def zbuduj(site, dzis=None):
@@ -377,9 +509,14 @@ def zbuduj(site, dzis=None):
     glowna = [('pl', '/?lang=pl'), ('en', '/?lang=en'), ('x-default', '/')]   # jak w sitemap.xml repozytorium i w <head> strony głównej
     mapa = [('/', dzis, glowna), ('/?lang=en', dzis, glowna)]
     z_liczbami = 0
+    try:   # v619: archiwum tygodni; błąd = strony bez tygodni (tematy i mapa strony powstają dalej)
+        tyg = strony_tygodni(site)
+    except Exception as e:
+        print(f'tygodnie: {e}'); tyg = []
     for lang in JEZ:
         T = TXT[lang]
-        linki = []
+        linki, kanal = [], []
+        ty_li = f'<li><a href="/{lang}/{TYG_KAT[lang]}/">{TYG_TXT[lang]["h"]}</a>%s</li>' if tyg else ''
         for slug, f, karta, opisy in TEMATY:
             tyt, h1, opis = opisy[lang]
             try:
@@ -391,7 +528,7 @@ def zbuduj(site, dzis=None):
             asof = (r or {}).get('asof') or dzis
             opis_m = (opis + ' ' + r['tekst'][0]) if r else opis
             tab = ''.join(f'<tr><td>{E(a)}</td><td>{E(b)}</td></tr>' for a, b in (r['tab'] if r else []))
-            inne = ''.join(f'<li><a href="{adres(s2, lang)}">{E(o2[lang][1])}</a></li>' for s2, _, _, o2 in TEMATY if s2 != slug)
+            inne = ''.join(f'<li><a href="{adres(s2, lang)}">{E(o2[lang][1])}</a></li>' for s2, _, _, o2 in TEMATY if s2 != slug) + (ty_li % '' if ty_li else '')
             tresc = (f'<nav class="m"><a href="/{lang}/">CapitalFlowAI</a> › {E(h1)} · <a href="{adres(slug, "en" if lang == "pl" else "pl")}">{T["lng"]}</a></nav>'
                      f'<h1>{E(h1)}</h1><p class="m">{T["akt"]}: {dzien(asof, lang)}</p>'
                      + (''.join(f'<p>{E(p)}</p>' for p in r['tekst']) + (f'<table>{tab}</table>' if tab else '') if r else f'<p>{E(opis)}</p><p>{T["nd"]}</p>')
@@ -403,14 +540,21 @@ def zbuduj(site, dzis=None):
             with open(os.path.join(p, 'index.html'), 'w', encoding='utf-8') as fh:
                 fh.write(strona(lang, tyt + ' | CapitalFlowAI', opis_m[:300], kan, alt, tresc, ld))
             linki.append((kan, h1, opis))
+            if r and slug in RSS_TEMATY:
+                kanal.append((asof, h1, kan, ' '.join(r['tekst'][:2])))
             mapa.append((kan, asof, alt))
         hub = (f'<nav class="m"><a href="/?lang={lang}">{T["home"]}</a> · <a href="/{"en" if lang == "pl" else "pl"}/">{T["lng"]}</a></nav><h1>{T["hub_h"]}</h1><p>{T["hub_d"]}</p><ul>'
-               + ''.join(f'<li><a href="{u}">{E(h)}</a> — {E(o)}</li>' for u, h, o in linki) + f'</ul><a class="b" href="/?lang={lang}">{T["go"]}</a><p class="m">{T["disc"]}</p>')
+               + ''.join(f'<li><a href="{u}">{E(h)}</a> — {E(o)}</li>' for u, h, o in linki) + (ty_li % (' — ' + E(TYG_TXT[lang]['opis'])) if ty_li else '') + f'</ul><a class="b" href="/?lang={lang}">{T["go"]}</a><p class="m">{T["disc"]}</p>')
         ld = {'@context': 'https://schema.org', '@type': 'WebSite', 'name': 'CapitalFlowAI', 'url': BASE + '/', 'inLanguage': lang, 'description': T['hub_d']}
         os.makedirs(os.path.join(site, lang), exist_ok=True)
         with open(os.path.join(site, lang, 'index.html'), 'w', encoding='utf-8') as fh:
             fh.write(strona(lang, T['hub_t'], T['hub_d'], f'/{lang}/', [('pl', '/pl/'), ('en', '/en/')], hub, ld))
         mapa.append((f'/{lang}/', dzis, [('pl', '/pl/'), ('en', '/en/'), ('x-default', '/en/')]))
+        try:
+            rss(site, lang, kanal)
+        except Exception as e:
+            print(f'rss {lang}: {e}')
+    mapa += tyg
     x = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">']
     for u, lm, alt in mapa:
         x.append(f'  <url><loc>{BASE}{u}</loc><lastmod>{lm}</lastmod>' + ''.join(f'<xhtml:link rel="alternate" hreflang="{l}" href="{BASE}{a}"/>' for l, a in alt) + '</url>')

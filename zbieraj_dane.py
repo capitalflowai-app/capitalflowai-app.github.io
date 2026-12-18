@@ -36771,6 +36771,14 @@ def main():
         META['notes'].append(mask(f'{DZIS_LABEL}: {e}')[:200])
         if isinstance(prev_dh, dict):
             save('dzis-hist', prev_dh)
+    # v619: „Tydzień w liczbach” (data/tygodnie.json) — archiwum zakończonych tygodni z plików tego przebiegu, bez sieci; awaria = uwaga i poprzedni plik
+    prev_ty = previous('tygodnie')
+    try:
+        save('tygodnie', build_tygodnie(lambda n: SAVED.get(n), prev_ty))
+    except Exception as e:  # noqa
+        META['notes'].append(mask(f'Tydzień w liczbach: {e}')[:200])
+        if isinstance(prev_ty, dict):
+            save('tygodnie', prev_ty)
     META['czas'] = czas_przebiegu(_CZAS, time.monotonic() - _RUN_T0[0])   # v185: cały przebieg i 5 najdłuższych części
     if META['czas']['s'] > CZAS_UWAGA_S:
         META['notes'].append(f"przebieg automatu trwał {META['czas']['s'] / 60:.1f} min — blisko limitu zadania (25 min); najdłużej: "
@@ -55955,6 +55963,105 @@ def build_pieniadz(prev=None, fred_key=None, now=None, pobierz=None, pobierz_jso
     return {'v': 1, 'at': now.isoformat(timespec='seconds'),
             'src': 'CapitalFlowAI — szeroki pieniądz (M2; w Wielkiej Brytanii M4) w USA, strefie euro, Japonii i Wielkiej Brytanii; miesięcznie, w walucie kraju i w USD (średnie kursy miesiąca)',
             'ok': ok, 'part_at': part_at, 'kraje': kraje, 'fx': fx, 'suma': suma, 'o': pn_ocena(kraje, fx, suma)}
+
+
+# ===================== v619 (plan 18.12.2026, W2): TYDZIEŃ W LICZBACH — data/tygodnie.json (archiwum tygodni dla stron /pl/tydzien/… i /en/week/…) =====================
+# Każdy zakończony tydzień (poniedziałek–niedziela, ISO) ma jeden wiersz liczb policzonych z plików tego przebiegu — bez zapytań do sieci. Wiersz powstaje po końcu tygodnia
+# i przez TYG_POPRAWKI dni jest liczony od nowa (wydawcy poprawiają ostatnie dni), potem jest zamrożony (z = true) — archiwum się nie zmienia, adresy stron są stałe.
+# Liczby: przepływy funduszy ETF (BTC, ETH; mln USD, suma sesji tygodnia), zmiany cen w % (bitcoin, ether: niedziela do niedzieli; S&P 500, WIG20, złoto: ostatnia sesja tygodnia
+# do ostatniej sesji przed nim), zakupy netto akcji przez zagranicę (Indie, Tajwan, Korea; mln USD), strach i chciwość krypto (ostatni dzień tygodnia).
+# Brak danych jednego źródła = brak tej liczby (null); mniej niż TYG_MIN_LICZB liczb = tygodnia nie ma (dojdzie w następnym przebiegu).
+TYG_V = 1
+TYG_WSTECZ = 16       # tyle zakończonych tygodni próbujemy policzyć z historii plików (start archiwum)
+TYG_POPRAWKI = 9      # dni po końcu tygodnia (niedziela), przez które wiersz jest liczony od nowa
+TYG_MIN_LICZB = 5
+TYG_MAX = 520         # ~10 lat
+TYG_POLA = ('etf_btc', 'etf_eth', 'btc', 'btc_c', 'eth', 'sp', 'wig20', 'zloto', 'in', 'tw', 'kr', 'fng')
+
+
+def _tyg_seria(x, k=1):
+    """[[dzień albo epoka, …, wartość na miejscu k], …] → [(RRRR-MM-DD, wartość)] rosnąco, tylko prawdziwe liczby."""
+    out = {}
+    for r in x if isinstance(x, list) else []:
+        if not isinstance(r, list) or len(r) <= k or isinstance(r[k], bool) or not isinstance(r[k], (int, float)) or r[k] != r[k] or abs(r[k]) == float('inf'):
+            continue
+        d = r[0]
+        if isinstance(d, (int, float)) and not isinstance(d, bool) and 1e9 < d < 1e10:
+            d = datetime.datetime.fromtimestamp(d, datetime.timezone.utc).date().isoformat()
+        if isinstance(d, str) and re.fullmatch(r'\d{4}-\d{2}-\d{2}', d):
+            out[d] = float(r[k])
+    return sorted(out.items())
+
+
+def _tyg_pelny(s, od):
+    """Czy seria obejmuje cały tydzień: zaczyna się najpóźniej w poniedziałek i ma już piątek albo dzień późniejszy (bez tego suma i zmiana byłyby za część tygodnia)."""
+    pt = (datetime.date.fromisoformat(od) + datetime.timedelta(days=4)).isoformat()
+    return bool(s) and s[0][0] <= od and s[-1][0] >= pt
+
+
+def _tyg_suma(s, od, do, min_n=3):
+    """Suma sesji tygodnia; tydzień niepełny w danych albo mniej niż min_n sesji = brak."""
+    v = [x for d, x in s if od <= d <= do]
+    return round(sum(v), 1) if len(v) >= min_n and _tyg_pelny(s, od) else None
+
+
+def _tyg_zmiana(s, od, do, dzienna=False):
+    """(zmiana % ostatniej sesji tygodnia wobec ostatniej przed nim, ostatnia wartość); seria bez przerw dłuższych niż 6 dni; dzienna = wymagana niedziela."""
+    w, p = [x for x in s if od <= x[0] <= do], [x for x in s if x[0] < od]
+    if not w or not p or not p[-1][1] or not _tyg_pelny(s, od) or (dzienna and w[-1][0] != do) \
+            or (datetime.date.fromisoformat(od) - datetime.date.fromisoformat(p[-1][0])).days > 6:
+        return None, None
+    return round((w[-1][1] / p[-1][1] - 1) * 100, 2), w[-1][1]
+
+
+def tydzien_liczby(czyt, od, do):
+    """Liczby jednego tygodnia {pole: liczba albo None} z plików strony; czyt(nazwa) → plik albo None."""
+    f = lambda n: czyt(n) if isinstance(czyt(n), dict) else {}   # noqa: E731
+    g = lambda o, *sc: g(o.get(sc[0]), *sc[1:]) if sc and isinstance(o, dict) else (None if sc else o)   # noqa: E731
+    ce, ix, ob = f('ceny-krypto'), f('indeksy'), f('obce')
+    btc, eth = _tyg_seria(g(ce, 'q', 'BTC', 'd')), _tyg_seria(g(ce, 'q', 'ETH', 'd'))
+    w = {p: None for p in TYG_POLA}
+    etf = f('etf')
+    w['etf_btc'] = _tyg_suma(_tyg_seria(g(etf, 'assets', 'btc', 'day')), od, do)
+    w['etf_eth'] = _tyg_suma(_tyg_seria(g(etf, 'assets', 'eth', 'day')), od, do)
+    w['btc'], w['btc_c'] = _tyg_zmiana(btc, od, do, True)
+    w['eth'] = _tyg_zmiana(eth, od, do, True)[0]
+    w['sp'] = _tyg_zmiana(_tyg_seria(g(ix, 'ix', 'GSPC', 'd')), od, do)[0]
+    w['wig20'] = _tyg_zmiana(_tyg_seria(g(ix, 'ix', 'WIG20', 'd')), od, do)[0]
+    w['zloto'] = _tyg_zmiana(_tyg_seria(g(f('surowce-hist'), 'd', 'gold')), od, do)[0]
+    w['in'] = _tyg_suma(_tyg_seria(g(ob, 'in', 'd'), 1), od, do)
+    w['tw'] = _tyg_suma(_tyg_seria(g(ob, 'tw', 'd'), 5), od, do)
+    w['kr'] = _tyg_suma(_tyg_seria(g(f('korea-dzien'), 'd'), 4), od, do)
+    fg = [x for x in _tyg_seria(g(f('krypto'), 'fng', 'd')) if od <= x[0] <= do]
+    w['fng'] = fg[-1][1] if fg and fg[-1][0] >= (datetime.date.fromisoformat(do) - datetime.timedelta(days=1)).isoformat() else None
+    return w
+
+
+def build_tygodnie(czyt, prev=None, now=None):
+    """v619: data/tygodnie.json {v, at, src, t: [{id 'RRRR-Wnn', od, do, z, m: {…}}]} — najstarszy pierwszy. Zamrożone tygodnie przechodzą bez zmian; brak jakiegokolwiek tygodnia = wyjątek."""
+    now = now or _now_utc()
+    dzis = now.date()
+    stare = {t['id']: t for t in (prev.get('t') if isinstance(prev, dict) and prev.get('v') == TYG_V and isinstance(prev.get('t'), list) else [])
+             if isinstance(t, dict) and isinstance(t.get('m'), dict) and re.fullmatch(r'\d{4}-W\d{2}', str(t.get('id')))}
+    pon = dzis - datetime.timedelta(days=dzis.weekday())   # poniedziałek bieżącego tygodnia — ten tydzień jeszcze trwa
+    for i in range(TYG_WSTECZ, 0, -1):
+        od = pon - datetime.timedelta(days=7 * i)
+        do = od + datetime.timedelta(days=6)
+        y, n, _ = od.isocalendar()
+        k = f'{y:04d}-W{n:02d}'
+        if (stare.get(k) or {}).get('z'):
+            continue
+        m = tydzien_liczby(czyt, od.isoformat(), do.isoformat())
+        st = (stare.get(k) or {}).get('m') or {}
+        m = {p: (m[p] if m[p] is not None else st.get(p)) for p in TYG_POLA}   # liczba policzona wcześniej nie znika, gdy źródło ma chwilową przerwę
+        if sum(v is not None for p, v in m.items() if p != 'btc_c') < TYG_MIN_LICZB:
+            continue
+        stare[k] = {'id': k, 'od': od.isoformat(), 'do': do.isoformat(), 'z': (dzis - do).days > TYG_POPRAWKI, 'm': m}
+    if not stare:
+        raise RuntimeError('żaden tydzień nie ma kompletu liczb')
+    return {'v': TYG_V, 'at': now.isoformat(timespec='seconds'),
+            'src': 'CapitalFlowAI — podsumowania tygodni policzone z plików strony (fundusze ETF, ceny, indeksy, złoto, zakupy zagranicy, nastrój)',
+            't': [stare[k] for k in sorted(stare)][-TYG_MAX:]}
 
 
 def pn_czekaj(prev):

@@ -90090,3 +90090,111 @@ class TestV618KalendarzM2Strony(unittest.TestCase):
         rd = self._strony({'obce': {}, 'surowce-hist': {'d': {'gold': [['2026-12-15', 3600.0]]}}, 'polska-dlug': {'pos': {'m': ['2026-10'], 's': {}}}})
         for a in ('kapital-do-polski', 'cena-zlota-i-fundusze', 'zagraniczni-inwestorzy-rynki-wschodzace'):
             s = rd('pl', a); self.assertIn('Dane chwilowo niedostępne', s); self.assertNotIn('<table>', s)
+
+
+class TestV619Tydzien(unittest.TestCase):
+    """v619: „Tydzień w liczbach” (data/tygodnie.json, strony /pl/tydzien/ i /en/week/), kanały RSS i IndexNow tylko ze zmienionymi adresami."""
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    TERAZ = datetime.datetime(2026, 12, 18, 12, 0, tzinfo=datetime.timezone.utc)   # piątek; ostatni pełny tydzień: 7–13.12 (2026-W50)
+
+    def dane(self, do='2026-12-17'):
+        kon = datetime.date.fromisoformat(do)
+        dni = [kon - datetime.timedelta(days=i) for i in range(160)][::-1]
+        rob = [d for d in dni if d.weekday() < 5]
+        ep = lambda d: int(datetime.datetime(d.year, d.month, d.day, tzinfo=datetime.timezone.utc).timestamp())
+        cena = lambda L, k: [[d.isoformat(), k * (1.01 if d.isoformat() >= '2026-12-07' else 1)] for d in L]
+        return {'etf': {'assets': {'btc': {'day': [[ep(d), 100.0 if d.isoformat() < '2026-12-07' else -50.0] for d in rob]}, 'eth': {'day': [[ep(d), 10.0] for d in rob]}}},
+                'ceny-krypto': {'q': {'BTC': {'d': cena(dni, 44000.0)}, 'ETH': {'d': cena(dni, 1400.0)}}},
+                'indeksy': {'ix': {'GSPC': {'d': cena(rob, 7000.0)}, 'WIG20': {'d': cena(rob, 4000.0)}}}, 'surowce-hist': {'d': {'gold': cena(rob, 3600.0)}},
+                'obce': {'in': {'d': [[d.isoformat(), 200.0] for d in rob]}, 'tw': {'d': [[d.isoformat(), 1, 1, 1, 1, -300.0] for d in rob]}},
+                'korea-dzien': {'d': [[d.isoformat(), 1, 1, 1, 40.0] for d in rob]}, 'krypto': {'fng': {'d': [[d.isoformat(), 10, 'x'] for d in dni[-31:]]}}}
+
+    def test_liczby_tygodnia(self):
+        D = self.dane(); j = zd.build_tygodnie(D.get, None, self.TERAZ)
+        self.assertEqual([j['t'][-1]['id'], j['t'][-1]['od'], j['t'][-1]['do'], len(j['t'])], ['2026-W50', '2026-12-07', '2026-12-13', zd.TYG_WSTECZ])
+        m = j['t'][-1]['m']
+        self.assertEqual({k: m[k] for k in ('etf_btc', 'etf_eth', 'btc', 'btc_c', 'sp', 'wig20', 'zloto', 'in', 'tw', 'kr', 'fng')},
+                         {'etf_btc': -250.0, 'etf_eth': 50.0, 'btc': 1.0, 'btc_c': 44440.0, 'sp': 1.0, 'wig20': 1.0, 'zloto': 1.0, 'in': 1000.0, 'tw': -1500.0, 'kr': 200.0, 'fng': 10.0})
+        self.assertEqual(j['t'][-2]['m']['btc'], 0.0); self.assertEqual([t['z'] for t in j['t'][-2:]], [True, False], 'tydzień zamrożony po 9 dniach')
+        self.assertIsNone(j['t'][0]['m']['fng'], 'historia nastroju ma 31 dni — starsze tygodnie bez tej liczby')
+
+    def test_tydzien_trwa_i_niepelne_dane(self):
+        D = self.dane('2026-12-10'); j = zd.build_tygodnie(D.get, None, self.TERAZ)   # czwartek: brak piątku — nie liczymy sumy za część tygodnia
+        self.assertEqual(j['t'][-1]['id'], '2026-W49')
+        D = self.dane(); D['etf']['assets']['btc']['day'] = D['etf']['assets']['btc']['day'][:-5]   # fundusze bitcoina kończą się w czwartek 10.12
+        m = zd.build_tygodnie(D.get, None, self.TERAZ)['t'][-1]['m']; self.assertIsNone(m['etf_btc']); self.assertEqual(m['etf_eth'], 50.0)
+        with self.assertRaisesRegex(RuntimeError, 'żaden tydzień'):
+            zd.build_tygodnie(lambda n: None, None, self.TERAZ)
+
+    def test_archiwum_nie_zmienia_sie(self):
+        D = self.dane(); j = zd.build_tygodnie(D.get, None, self.TERAZ)
+        stary = {'id': '2024-W10', 'od': '2024-03-04', 'do': '2024-03-10', 'z': True, 'm': dict.fromkeys(zd.TYG_POLA, 1.0)}
+        prev = json.loads(json.dumps(dict(j, t=[stary] + j['t'])))
+        E = self.dane(); E['indeksy']['ix']['GSPC']['d'] = [[d, v * (2 if d >= '2026-12-01' else 1)] for d, v in E['indeksy']['ix']['GSPC']['d']]; E['obce'] = {}
+        n = zd.build_tygodnie(E.get, prev, self.TERAZ)
+        self.assertEqual(n['t'][0], stary); self.assertEqual(n['t'][-2], j['t'][-2], 'zamrożony bez zmian')
+        self.assertEqual(n['t'][-1]['m']['in'], 1000.0, 'policzona liczba nie znika przy przerwie źródła')
+        self.assertEqual(zd.build_tygodnie(lambda x: None, prev, self.TERAZ)['t'][0], stary)
+        self.assertEqual(len(zd.build_tygodnie(D.get, {'v': 99, 't': [stary]}, self.TERAZ)['t']), zd.TYG_WSTECZ)
+
+    def _mod(self, n):
+        import importlib.util
+        sp = importlib.util.spec_from_file_location(n, os.path.join(self.ROOT, 'narzedzia', n + '.py')); m = importlib.util.module_from_spec(sp); sp.loader.exec_module(m)
+        return m
+
+    def _site(self, dane):
+        import tempfile
+        m = self._mod('strony_seo'); d = tempfile.mkdtemp(); os.makedirs(os.path.join(d, 'data'))
+        for n, v in dane.items():
+            with open(os.path.join(d, 'data', n + '.json'), 'w', encoding='utf-8') as f:
+                json.dump(v, f)
+        m.zbuduj(d, '2026-12-18')
+        def rd(*p):
+            with open(os.path.join(d, *p), encoding='utf-8') as f:
+                return f.read().replace('\xa0', ' ')
+        return m, d, rd
+
+    def test_strony_i_rss(self):
+        import xml.etree.ElementTree as ET
+        j = zd.build_tygodnie(self.dane().get, None, self.TERAZ); m, d, rd = self._site({'tygodnie': j})
+        p = rd('pl', 'tydzien', '2026-w50', 'index.html')
+        for t in ('<h1>Tydzień w liczbach: 7–13 grudnia 2026</h1>', 'Z funduszy ETF na bitcoina w USA odpłynęło 250 mln USD.', 'Do funduszy ETF na ether w USA napłynęło 50 mln USD.', 'bitcoin +1,0%',
+                  'Indie +1 000 mln USD, Tajwan −1 500 mln USD, Korea Południowa +200 mln USD', 'Na koniec tygodnia bitcoin kosztował 44 440 USD.', '10 na 100', '/pl/tydzien/2026-w49/', 'mogą się jeszcze nieznacznie zmienić'):
+            self.assertIn(t, p)
+        self.assertNotIn('Następny tydzień', p); self.assertIn('Następny tydzień', rd('pl', 'tydzien', '2026-w49', 'index.html'))
+        self.assertNotIn('mogą się jeszcze', rd('pl', 'tydzien', '2026-w49', 'index.html'))
+        self.assertIn('30 listopada – 6 grudnia 2026', rd('pl', 'tydzien', '2026-w49', 'index.html'))
+        e = rd('en', 'week', '2026-w50', 'index.html')
+        for t in ('The week in numbers: December 7–13, 2026', '$250 million flowed out of US spot bitcoin ETFs.', 'Taiwan −$1,500 m', 'hreflang="pl" href="https://capitalflowai-app.github.io/pl/tydzien/2026-w50/"'):
+            self.assertIn(t, e)
+        s = rd('sitemap.xml'); locs = re.findall(r'<loc>([^<]+)</loc>', s)
+        self.assertEqual(len(locs), 22 + 2 * (zd.TYG_WSTECZ + 1)); self.assertEqual(len(set(locs)), len(locs)); ET.fromstring(s)
+        self.assertIn('/pl/tydzien/', rd('pl', 'index.html')); self.assertIn('/en/week/', rd('en', 'bitcoin-etf-flows', 'index.html'))
+        for lang in ('pl', 'en'):
+            r = ET.fromstring(rd(lang, 'rss.xml')); it = r.findall('./channel/item'); self.assertEqual(len(it), 12)
+            self.assertEqual(it[0].find('pubDate').text, 'Sun, 13 Dec 2026 00:00:00 +0000'); g = [x.find('guid').text for x in it]; self.assertEqual(len(set(g)), 12)
+            self.assertIn(f'type="application/rss+xml" title="CapitalFlowAI" href="/{lang}/rss.xml"', rd(lang, 'index.html'))
+        for n in ('SoSoValue', 'NSDL', 'TWSE', 'DefiLlama', 'LBMA', 'kup ', 'sprzedaj '):
+            self.assertNotIn(n, p + e)
+
+    def test_bez_archiwum_i_zly_wpis(self):
+        m, d, rd = self._site({})
+        self.assertFalse(os.path.exists(os.path.join(d, 'pl', 'tydzien'))); self.assertEqual(rd('sitemap.xml').count('<loc>'), 22); self.assertNotIn('/pl/tydzien/', rd('pl', 'index.html'))
+        self.assertIn('<channel>', rd('pl', 'rss.xml'))
+        m, d, rd = self._site({'tygodnie': {'t': [None, {'id': '../../x', 'od': '2026-12-07', 'do': '2026-12-13', 'm': {}}, {'id': '2026-W50', 'od': 'zły', 'do': '2026-12-13', 'm': {}}]}})
+        self.assertFalse(os.path.exists(os.path.join(d, 'pl', 'tydzien')), 'zły identyfikator nie trafia do ścieżki')
+
+    def test_zakres_dat(self):
+        z = self._mod('strony_seo').zakres
+        self.assertEqual([z('2026-12-28', '2027-01-03', 'pl'), z('2026-12-28', '2027-01-03', 'en')], ['28 grudnia 2026 – 3 stycznia 2027', 'December 28, 2026 – January 3, 2027'])
+
+    def test_indexnow_tylko_zmienione(self):
+        m = self._mod('indexnow'); B = m.SITE
+        x = f'<url><loc>{B}/</loc><lastmod>2026-12-18</lastmod></url><url><loc>{B}/pl/tydzien/2026-w40/</loc><lastmod>2026-10-04</lastmod></url><url><loc>{B}/en/</loc></url>'
+        self.assertEqual(m.adresy(x, '2026-12-14'), [B + '/', B + '/en/']); self.assertEqual(len(m.adresy(x)), 3)
+
+    def test_podlaczenie(self):
+        with open(os.path.join(self.ROOT, 'zbieraj_dane.py'), encoding='utf-8') as f:
+            z = f.read()
+        self.assertLess(z.index("save('dzis-hist', build_dzis_hist(SAVED, prev_dh))"), z.index("save('tygodnie', build_tygodnie(lambda n: SAVED.get(n), prev_ty))"))
+        k = self._mod('kontrola'); self.assertLess(k.PLIKI.index('tygodnie'), k.PLIKI.index('krypto-dzien'))
