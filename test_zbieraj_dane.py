@@ -90738,3 +90738,98 @@ class TestV629EmitentNaglowek(unittest.TestCase):
         self.assertIsNone(f(None, None, at)); self.assertEqual(f({'hl': 5.0, 'read': '2026-12-18T09:00:00+00:00'}, 6.0, at), [6.0, '2026-12-18T09:00:00+00:00', at], 'plik sprzed v629: pole hl')
         for zly in ('x', [1], [0, None, at], [5.0, 'wczoraj', at], [5.0, None, None]): self.assertEqual(f({'hl_t': zly}, 6.0, at), [6.0, None, at], zly)
         self.assertEqual(zd.rwe_gm_punkt({'v': 2, 'as_of': 'b', 'pkt': [1, 'x']})['v'], 2)
+
+
+class TestV630PustePola(unittest.TestCase):
+    """v630: 16–18.12.2026 zmiana tygodniowa była pusta dla wszystkich 30 rynków naraz, a kontrola milczała — teraz pole, które nagle pustoszeje, jest uwagą."""
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+
+    def _mod(self, nm):
+        import importlib.util
+        sp = importlib.util.spec_from_file_location('v630_' + nm, os.path.join(self.ROOT, 'narzedzia', nm + '.py'))
+        m = importlib.util.module_from_spec(sp); sp.loader.exec_module(m)
+        return m
+
+    def setUp(self):
+        self.P = self._mod('pola')
+
+    @staticmethod
+    def plik(n=30, d1=1.5, **k):
+        return {'at': '2026-12-18T10:00:00+00:00', 'poz': {'cftc': {f'r{i}': dict({'oi': 100 + i, 'net': -i, 'd1': d1, 'h': {'d': ['2026-12-08'], 'v': [i]}}, **k) for i in range(n)}}}
+
+    AT = staticmethod(lambda d, h=6: f'2026-12-{d:02d}T{h:02d}:20:00+00:00')
+
+    def ciag(self, kroki, nazwa='surowce'):
+        """[(plik, chwila)] → lista uwag po każdym kroku i ostatnia pamięć."""
+        st, out = None, []
+        for j, at in kroki:
+            L, st = self.P.porownaj(self.P.teraz({nazwa: j}.get, [nazwa]), st, at)
+            out.append(self.P.opis(L))
+        return out, st
+
+    def test_pole_puste_we_wszystkich_wpisach_zglaszane_po_dobie(self):
+        for pusty in (self.plik(d1=None), {'poz': {'cftc': {k: {a: b for a, b in v.items() if a != 'd1'} for k, v in self.plik()['poz']['cftc'].items()}}}):   # brak wartości i brak samego pola
+            o, st = self.ciag([(self.plik(), self.AT(15)), (pusty, self.AT(16)), (pusty, self.AT(16, 21)), (pusty, self.AT(17)), (self.plik(), self.AT(18)), (self.plik(), self.AT(19))])
+            self.assertEqual((o[0], o[1], o[2]), ([], [], []), 'krócej niż dobę — jeszcze nie uwaga')
+            self.assertEqual(len(o[3]), 1); self.assertIn('surowce/poz/cftc/*: d1 — dane ma 0% wpisów, zwykle 100% (od 2026-12-16)', o[3][0])
+            self.assertEqual((o[4], o[5]), ([], []), 'liczby wróciły'); self.assertEqual(st['p']['surowce/poz/cftc/*/d1'], {'w': 100, 'mx': 48})
+
+    def test_przerwa_ktora_mija_sama_uczy_dluzszego_czekania(self):
+        p, z = self.plik(d1=None), self.plik()
+        o, _ = self.ciag([(z, self.AT(1)), (p, self.AT(5)), (p, self.AT(6, 11)), (z, self.AT(7)), (p, self.AT(12)), (p, self.AT(14)), (p, self.AT(15, 7))])
+        self.assertEqual([len(x) for x in o], [0, 0, 1, 0, 0, 0, 1], 'pierwszy raz po dobie; po przerwie 48 h dopiero po 72 h')
+
+    def test_male_i_powolne_zmiany(self):
+        def cz(n):   # n z 30 wpisów ma liczbę
+            j = self.plik()
+            for i, w in enumerate(j['poz']['cftc'].values()):
+                w['d1'] = 1.0 if i < n else None
+            return j
+        o, st = self.ciag([(cz(30), self.AT(1)), (cz(18), self.AT(2)), (cz(18), self.AT(4))]); self.assertEqual(o, [[], [], []], 'spadek o 40 punktów — nie'); self.assertEqual(st['p']['surowce/poz/cftc/*/d1']['w'], 96)
+        o, _ = self.ciag([(cz(30), self.AT(1)), (cz(18), self.AT(2)), (cz(9), self.AT(3)), (cz(9), self.AT(5))]); self.assertEqual([len(x) for x in o], [0, 0, 0, 1], 'duży spadek rozłożony na dni też wychodzi')
+        o, st = self.ciag([(cz(0), self.AT(1)), (cz(0), self.AT(9)), (cz(30), self.AT(10)), (cz(30), self.AT(12))]); self.assertEqual(o, [[]] * 4, 'pole puste od początku nie jest uwagą'); self.assertEqual(st['p']['surowce/poz/cftc/*/d1'], {'w': 100})
+
+    def test_znikaja_wpisy_grupy(self):
+        o, _ = self.ciag([(self.plik(30), self.AT(1)), (self.plik(12), self.AT(2)), (self.plik(12), self.AT(4))])
+        self.assertEqual([len(x) for x in o], [0, 0, 1]); self.assertIn('surowce/poz/cftc/*: wpisów 12 zamiast 30 (od 2026-12-02)', o[2][0])
+        o, _ = self.ciag([(self.plik(30), self.AT(1)), (self.plik(20), self.AT(2)), (self.plik(20), self.AT(4))]); self.assertEqual(o, [[], [], []])
+
+    def test_nieodczytany_plik_inna_budowa_i_nowa_norma(self):
+        P = self.P; z, st = P.teraz({'a': self.plik()}.get, ['a']), None
+        _, st = P.porownaj(z, None, self.AT(1))
+        L, s2 = P.porownaj(P.teraz({}.get, ['a']), st, self.AT(3)); self.assertEqual(L, [], 'plik nieodczytany — nie wiadomo, więc bez uwagi'); self.assertEqual(s2['p']['a/poz/cftc/*/d1'], {'w': 100, 'nie': '2026-12-03'})
+        L, s3 = P.porownaj(P.teraz({'a': self.plik(n=3)}.get, ['a']), s2, self.AT(5)); self.assertEqual(L, []); self.assertEqual(s3['p']['a/poz/cftc/*/d1']['nie'], '2026-12-03', 'za mała grupa = nie wiadomo')
+        self.assertEqual(P.porownaj(P.teraz({}.get, ['a']), s3, '2027-01-05T06:20:00+00:00')[1]['p'], {}, 'niewidziane ponad 30 dni wypada')
+        p = P.teraz({'a': self.plik(d1=None)}.get, ['a']); _, s = P.porownaj(p, st, self.AT(2)); L, s = P.porownaj(p, s, '2027-01-20T06:20:00+00:00')
+        self.assertEqual((L, s['p']['a/poz/cftc/*/d1']), ([], {'w': 0}), 'po 45 dniach nowa norma')
+        for zly in ([], {'v': 2}, {'v': 1, 'at': 5}, {'v': 1, 'at': self.AT(1), 'p': {'a/poz/cftc/*/d1': {'w': 'x'}}, 'g': {'a/poz/cftc/*': None}}):
+            self.assertEqual(P.porownaj(z, zly, self.AT(2))[0], [])
+
+    def test_co_jest_grupa(self):
+        g = self.P.pola
+        p, G, _ = g({'r': [{'a': 1, 'b': None}] * 4 + [{'a': None, 'b': ''}]}); self.assertEqual(p, {'/r/*/a': [5, 4], '/r/*/b': [5, 0]}); self.assertEqual(G, {}, 'lista zdarzeń — sama długość listy nie jest sprawdzana')
+        self.assertEqual(g({'r': [{'a': 1}] * 4})[0], {}, 'mniej niż 5 wpisów')
+        self.assertEqual(g({str(i): {f'x{i}': 1, f'y{i}': 2} for i in range(9)})[0], {}, 'różne słowniki obok siebie to nie grupa')
+        self.assertEqual(g({'dobowe': {'2026-12-17': self.plik()['poz'], '2026-12-18': self.plik()['poz']}})[0], {}, 'ścieżki z datą pominięte')
+        self.assertEqual(self.P.teraz({'meta': self.plik()}.get, ['meta'])['p'], {})
+
+    def test_kontrola_zapis_uwaga_i_kolejnosc(self):
+        import contextlib, io, shutil, tempfile
+        k = self._mod('kontrola'); d = tempfile.mkdtemp(); self.addCleanup(shutil.rmtree, d, True)
+        def R(j, at):
+            return {'at': at, 'uwagi': [], 'bledy': [], 'wynik': 'OK', 'pola_teraz': k.pola_teraz({'surowce': j, 7: None})}
+        a = R(self.plik(), self.AT(1)); json.dumps(a); k.pola_zapis(a, d); self.assertEqual((a['uwagi'], a['wynik'], 'pola_teraz' in a), ([], 'OK', False))
+        for at, n in ((self.AT(2), 0), (self.AT(3, 7), 1)):
+            a = R(self.plik(d1=None), at); k.pola_zapis(a, d); self.assertEqual(len(a['uwagi']), n)
+        self.assertEqual(a['wynik'], 'UWAGA'); self.assertFalse(os.path.exists(os.path.join(d, 'pola.json.tmp')))
+        with open(os.path.join(d, 'pola.json'), encoding='utf-8') as f:
+            s = f.read()
+        self.assertEqual(json.loads(s)['v'], 1); self.assertGreater(s.count('\n'), 5, 'jedno pole = jedna linia')
+        with contextlib.redirect_stdout(io.StringIO()):
+            a = R(self.plik(), 'zły czas'); k.pola_zapis(a, d); self.assertEqual((a['uwagi'], a['wynik']), ([], 'OK'), 'kłopot z pamięcią nie zatrzymuje raportu'); self.assertNotIn('pola_teraz', a)
+            self.assertIsNone(k.pola_teraz(None)); b = {'uwagi': [], 'at': self.AT(4)}; k.pola_zapis(b, d); self.assertEqual(b['uwagi'], [])
+        with open(os.path.join(self.ROOT, 'narzedzia', 'kontrola.py'), encoding='utf-8') as f:
+            src = f.read()
+        self.assertLess(src.index('        pola_zapis(R, OUT_DIR)'), src.index('        uwagi_zapis(R, OUT_DIR)'), 'nowa uwaga też dostaje datę początku')
+        with open(os.path.join(self.ROOT, '.github', 'workflows', 'kontrola.yml'), encoding='utf-8') as f:
+            self.assertIn('git add kontrola/pola.json', f.read())

@@ -4679,6 +4679,37 @@ def skoki_uwagi(files, pliki=None):
             + '; '.join(L[:SKOKI_N]) + ('; …' if len(L) > SKOKI_N else '')] if L else []
 
 
+def pola_modul():
+    import importlib.util
+    sp = importlib.util.spec_from_file_location('cf_pola', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'pola.py'))
+    m = importlib.util.module_from_spec(sp); sp.loader.exec_module(m)
+    return m
+
+
+def pola_teraz(files):
+    """v630: jaka część wpisów każdej grupy (rynki, fundusze, kraje) ma dane pole (narzedzia/pola.py) → odczyt dla pola_zapis; kłopot = None."""
+    try:
+        return pola_modul().teraz(files.get, sorted(f for f in files if isinstance(f, str)))
+    except Exception as e:  # noqa — sama kontrola pól nie może zatrzymać raportu
+        print(f'pola: {type(e).__name__}')
+        return None
+
+
+def pola_zapis(R, kat):
+    """v630: porównuje odczyt z pamięcią kontrola/pola.json, zapisuje ją i dopisuje najwyżej jedną uwagę. Kłopot z plikiem = raport jak dotąd."""
+    t = R.pop('pola_teraz', None)
+    if not t or not isinstance(R.get('uwagi'), list):
+        return
+    try:
+        U = pola_modul().sprawdz(t, os.path.join(kat, 'pola.json'), R['at'])
+    except Exception as e:  # noqa
+        print(f'pola.json: {type(e).__name__}')
+        return
+    R['uwagi'].extend(U)
+    if U and R.get('wynik') == 'OK':
+        R['wynik'] = 'UWAGA'
+
+
 OCENA_WIEK_DNI = 3   # v589: starszy plik oceny = krok „Ocena źródeł” nie działa
 OCENA_CEL = 5        # v589: cel etapu 3 — najwyżej tyle awarii dłuższych niż tydzień w 60 dniach
 
@@ -16635,6 +16666,7 @@ def kontrola():
     R['uwagi'].extend(rytm_uwagi())   # v575
     R['uwagi'].extend(ocena_uwagi())   # v589
     R['uwagi'].extend(skoki_uwagi(files))   # v620
+    R['pola_teraz'] = pola_teraz(files)   # v630: porównanie z pamięcią i uwaga — pola_zapis w main()
     R['uwagi'].extend(pary_uwagi(files.get('meta')))   # v579
     R['uwagi'].extend(testy_zegar_uwagi(files.get('meta')))   # v585
     # 3c''''. v162: dzienniki sygnałów TRENDÓW — ostatni dzień z wynikiem (treść pliku, nie jego wiek); osobne wiersze tabeli, najwyżej ⚠️
@@ -18423,6 +18455,7 @@ def main():
         if R is None:
             R = kontrola_przerwana(KoniecCzasu())
         os.makedirs(OUT_DIR, exist_ok=True)
+        pola_zapis(R, OUT_DIR)   # v630
         uwagi_zapis(R, OUT_DIR)   # v625
         md = raport_bezpieczny(R)
         with open(os.path.join(OUT_DIR, 'ostatnia.md'), 'w', encoding='utf-8') as f:
