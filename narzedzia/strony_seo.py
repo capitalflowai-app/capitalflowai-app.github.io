@@ -82,7 +82,7 @@ def t_etf(site, lang, coin='btc'):
     t5 = sum(v for _, v in day[-5:]); t20 = sum(v for _, v in day[-20:])
     if lang == 'pl':
         kier = 'napłynęło' if ost[1] >= 0 else 'odpłynęło'
-        tekst = [f'Ostatni dzień notowań ({dzien(d, lang)}): do funduszy ETF na {nm[0]} w USA {kier} {fmt(abs(ost[1]), lang)} mln USD.',
+        tekst = [f'Ostatni dzień notowań ({dzien(d, lang)}): {'do' if ost[1] >= 0 else 'z'} funduszy ETF na {nm[0]} w USA {kier} {fmt(abs(ost[1]), lang)} mln USD.',
                  f'Suma z 5 ostatnich dni: {fmt(t5, lang)} mln USD, z 20 dni: {fmt(t20, lang)} mln USD. Dodatnia liczba oznacza, że inwestorzy wpłacali pieniądze, ujemna — że je wypłacali.']
         tab = [('Ostatni dzień', fmt(ost[1], lang) + ' mln USD'), ('5 dni', fmt(t5, lang) + ' mln USD'), ('20 dni', fmt(t20, lang) + ' mln USD')]
     else:
@@ -305,6 +305,108 @@ def t_zagranica(site, lang):
     return {'asof': max(r[1] for r in R)[:10], 'tekst': tekst, 'tab': tab}
 
 
+# ---------- v624: wykres (zwykły SVG, bez skryptów) i tabela ostatnich odczytów ----------
+def _data(s, lang):
+    return miesiac(s, lang) if len(str(s)) == 7 else dzien(s, lang)
+
+
+def wykres(w, lang):
+    """w = {'n': podpis, 's': [(dzień albo miesiąc, wartość)], 'typ': 'slupki' | 'linia', 'f': wartość → tekst}. Słupki od zera (napływ w górę, odpływ w dół), linia od najniższej do
+    najwyższej wartości. Opisy są zwykłym tekstem pod rysunkiem (czytelne na telefonie), a każdy punkt ma podpowiedź <title>. Mniej niż 8 punktów = bez wykresu."""
+    s = [(d, v) for d, v in (w.get('s') or []) if _num(v)]
+    if len(s) < 8:
+        return ''
+    S, H, n, f = 1000.0, 200.0, len(s), w['f']
+    V = [v for _, v in s]
+    g, d = max(V), min(V)
+    if w['typ'] == 'slupki':
+        g, d = max(g, 0), min(d, 0)
+    roz = (g - d) or abs(g) or 1.0
+    y = lambda v: 4 + (H - 8) * (g - v) / roz   # noqa: E731
+    k = S / n
+    if w['typ'] == 'slupki':
+        x = ''.join(f'<rect class="{"p" if v >= 0 else "n"}" x="{i * k + k * .12:.1f}" width="{k * .76:.1f}" y="{min(y(v), y(0)):.1f}" height="{max(abs(y(v) - y(0)), 1):.1f}"/>' for i, (_, v) in enumerate(s))
+        x += f'<line class="z" x1="0" x2="{S:.0f}" y1="{y(0):.1f}" y2="{y(0):.1f}"/>'
+    else:
+        x = '<polyline class="l" points="' + ' '.join(f'{i * k + k / 2:.1f},{y(v):.1f}' for i, (_, v) in enumerate(s)) + '"/>'
+    x += ''.join(f'<rect class="h" x="{i * k:.1f}" width="{k:.1f}" y="0" height="{H:.0f}"><title>{E(_data(t, lang))}: {E(f(v))}</title></rect>' for i, (t, v) in enumerate(s))
+    mx, mn = max(s, key=lambda r: r[1]), min(s, key=lambda r: r[1])
+    op = (f'Najwyżej: {f(mx[1])} ({_data(mx[0], lang)}) · najniżej: {f(mn[1])} ({_data(mn[0], lang)})' if lang == 'pl'
+          else f'Highest: {f(mx[1])} ({_data(mx[0], lang)}) · lowest: {f(mn[1])} ({_data(mn[0], lang)})')
+    return (f'<figure><figcaption>{E(w["n"])}</figcaption><svg viewBox="0 0 {S:.0f} {H:.0f}" preserveAspectRatio="none" role="img" aria-label="{E(w["n"])}. {E(op)}">{x}</svg>'
+            f'<div class="o"><span>{E(_data(s[0][0], lang))}</span><span>{E(_data(s[-1][0], lang))}</span></div><p class="m">{E(op)}</p></figure>')
+
+
+def tabela(h, lang):
+    """h = {'n': nagłówek, 'k': [nazwy kolumn], 'r': [[dzień, tekst, …]]} — najnowszy dzień pierwszy."""
+    if not h or not h.get('r'):
+        return ''
+    return (f'<h2>{E(h["n"])}</h2><table class="d"><thead><tr>' + ''.join(f'<th scope="col">{E(k)}</th>' for k in h['k']) + '</tr></thead><tbody>'
+            + ''.join(f'<tr><th scope="row">{E(_data(r[0], lang))}</th>' + ''.join(f'<td>{E(c)}</td>' for c in r[1:]) + '</tr>' for r in h['r']) + '</tbody></table>')
+
+
+def _hist(site, slug, lang):
+    """→ ([wykresy], tabela) tematu; temat bez serii = ([], None). Te same pliki i jednostki co zdania na stronie."""
+    pl = lang == 'pl'
+    mln = lambda v: ('+' if v > 0 else '') + (fmt(v, lang) + ' mln USD' if pl else usd(v) + ' m')   # noqa: E731
+    dz, ms = ('Dzień', 'Miesiąc') if pl else ('Day', 'Month')
+    if slug in ('przeplywy-etf-bitcoin', 'przeplywy-etf-ether'):
+        a = (((_j(site, 'etf') or {}).get('assets') or {}).get('btc' if slug.endswith('bitcoin') else 'eth') or {}).get('day') or []
+        s = [(datetime.datetime.fromtimestamp(r[0], datetime.timezone.utc).date().isoformat(), r[1]) for r in a if isinstance(r, list) and len(r) == 2 and _num(r[0]) and _num(r[1])]
+        return ([{'n': 'Wpłaty minus wypłaty każdego dnia notowań' if pl else 'Deposits minus withdrawals on each trading day', 's': s[-60:], 'typ': 'slupki', 'f': mln}],
+                {'n': 'Ostatnie 20 dni notowań' if pl else 'Last 20 trading days', 'k': [dz, 'Przepływ netto' if pl else 'Net flow'], 'r': [[d, mln(v)] for d, v in reversed(s[-20:])]})
+    if slug == 'pieniadz-na-swiecie-m2':
+        s = _ser((_j(site, 'pieniadz') or {}).get('suma'))
+        f = lambda v: fmt(v / 1000, lang, 2) + ' bln USD' if pl else '$' + fmt(v / 1000, lang, 2) + ' tn'   # noqa: E731
+        return ([{'n': 'Pieniądz w obiegu w czterech gospodarkach razem' if pl else 'Money in circulation in the four economies combined', 's': s[-36:], 'typ': 'linia', 'f': f}],
+                {'n': 'Ostatnie 12 miesięcy' if pl else 'Last 12 months', 'k': [ms, 'Razem' if pl else 'Total'], 'r': [[d, f(v)] for d, v in reversed(s[-12:])]})
+    if slug == 'strach-i-chciwosc-krypto':
+        s = _ser(((_j(site, 'krypto') or {}).get('fng') or {}).get('d'))
+        f = lambda v: fmt(v, lang)   # noqa: E731
+        return ([{'n': 'Wskaźnik dzień po dniu (0–100)' if pl else 'Index day by day (0–100)', 's': s[-90:], 'typ': 'linia', 'f': f}],
+                {'n': 'Ostatnie 14 dni' if pl else 'Last 14 days', 'k': [dz, 'Wskaźnik' if pl else 'Index'], 'r': [[d, f(v)] for d, v in reversed(s[-14:])]})
+    if slug == 'cena-zlota-i-fundusze':
+        s = _ser(((_j(site, 'surowce-hist') or {}).get('d') or {}).get('gold'))
+        f = lambda v: fmt(v, lang) + ' USD' if pl else '$' + fmt(v, lang)   # noqa: E731
+        return ([{'n': 'Cena uncji złota przez pół roku' if pl else 'Price of an ounce of gold over half a year', 's': s[-125:], 'typ': 'linia', 'f': f}],
+                {'n': 'Ostatnie 10 dni notowań' if pl else 'Last 10 trading days', 'k': [dz, 'Cena uncji' if pl else 'Price per ounce'], 'r': [[d, f(v)] for d, v in reversed(s[-10:])]})
+    if slug == 'kapital-do-polski':
+        p = (_j(site, 'polska-dlug') or {}).get('pos') or {}
+        m, z = p.get('m') or [], (p.get('s') or {}).get('zagr') or []
+        s = [(a, b / 1000) for a, b in zip(m, z) if _num(b)] if len(m) == len(z) else []
+        f = lambda v: fmt(v, lang, 1) + ' mld zł' if pl else 'PLN ' + fmt(v, lang, 1) + ' bn'   # noqa: E731
+        return ([{'n': 'Polskie obligacje w rękach zagranicy' if pl else 'Polish government bonds held by foreigners', 's': s[-60:], 'typ': 'linia', 'f': f}],
+                {'n': 'Ostatnie 12 miesięcy' if pl else 'Last 12 months', 'k': [ms, 'Stan na koniec miesiąca' if pl else 'End of month'], 'r': [[d, f(v)] for d, v in reversed(s[-12:])]})
+    if slug == 'zagraniczni-inwestorzy-rynki-wschodzace':
+        o = _j(site, 'obce') or {}
+        R = [(nz[0 if pl else 1], _ser(x, k)) for nz, x, k in ((('Indie', 'India'), (o.get('in') or {}).get('d'), 1), (('Tajwan', 'Taiwan'), (o.get('tw') or {}).get('d'), 5),
+                                                               (('Korea Południowa', 'South Korea'), (_j(site, 'korea-dzien') or {}).get('d'), 4))]
+        R = [(n, s) for n, s in R if len(s) >= 20]
+        D = sorted({d for _, s in R for d, _ in s[-10:]}, reverse=True)[:10]
+        return ([{'n': n + (' — zakupy minus sprzedaż akcji, każda sesja' if pl else ' — purchases minus sales of shares, each session'), 's': s[-60:], 'typ': 'slupki', 'f': mln} for n, s in R],
+                {'n': 'Ostatnie sesje' if pl else 'Latest sessions', 'k': [dz] + [n for n, _ in R], 'r': [[d] + [mln(dict(s)[d]) if d in dict(s) else '—' for _, s in R] for d in D]} if R else None)
+    if slug == 'wieloryby-bitcoin':
+        h = {g: {r[0]: r[2] for r in L if isinstance(r, list) and len(r) > 2 and _num(r[2])} for g, L in ((_j(site, 'wieloryby-btc') or {}).get('hist') or {}).items() if isinstance(L, list)}
+        G = sorted(h)
+        D = sorted(set.intersection(*(set(x) for x in h.values()))) if h else []   # tylko dni, w których odczytaliśmy wszystkie giełdy
+        f = lambda v: fmt(v, lang) + ' BTC'   # noqa: E731
+        return ([{'n': 'Największe portfele giełd razem' if pl else 'Largest exchange wallets combined', 's': [(d, sum(h[g][d] for g in G)) for d in D][-90:], 'typ': 'linia', 'f': f}],
+                {'n': 'Ostatnie dni' if pl else 'Latest days', 'k': [dz] + G, 'r': [[d] + [f(h[g][d]) for g in G] for d in reversed(D[-14:])]} if len(D) >= 2 else None)
+    return [], None
+
+
+def historia(site, slug, lang):
+    """HTML wykresów i tabeli oraz zakres dat „od/do” do danych strukturalnych; kłopot z danymi = pusto (zdania i liczby strony zostają)."""
+    try:
+        W, h = _hist(site, slug, lang)
+        x = ''.join(wykres(w, lang) for w in W)
+        s = [d for w in W for d, _ in w['s']] if x else []
+        return x + tabela(h, lang), f'{min(s)}/{max(s)}' if s else None
+    except Exception as e:
+        print(f'historia {slug}: {e}')
+        return '', None
+
+
 TEMATY = [  # (adres, funkcja, karta w aplikacji, {lang: (tytuł, nagłówek, opis stały)})
     ('przeplywy-etf-bitcoin', t_etf, 'c-etf', {
         'pl': ('Przepływy ETF bitcoina dziś — napływy i odpływy', 'Przepływy funduszy ETF na bitcoina', 'Ile pieniędzy wpływa do funduszy ETF na bitcoina w USA i ile z nich wypływa — dzień po dniu.'),
@@ -349,9 +451,12 @@ TXT = {'pl': {'nd': 'Dane chwilowo niedostępne — aktualne liczby są na pełn
               'disc': 'Observation, not a forecast. This is not investment advice or a recommendation.', 'inne': 'Other topics', 'lng': 'Wersja polska'}}
 CSS = ('body{margin:0;font:16px/1.55 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#0b0d12;color:#e8eaf0}'
        'main{max-width:760px;margin:0 auto;padding:24px 18px 48px}a{color:#4da3ff}h1{font-size:26px;line-height:1.25;margin:.4em 0}'
-       'table{border-collapse:collapse;width:100%;margin:14px 0}td{padding:8px 6px;border-bottom:1px solid #262b36}td:last-child{text-align:right;font-weight:600}'
+       'table{border-collapse:collapse;width:100%;margin:14px 0}td{padding:8px 6px;border-bottom:1px solid #262b36}td:last-child{text-align:right;font-weight:600;white-space:nowrap}'
        '.m{color:#9aa3b2;font-size:14px}.b{display:inline-block;margin:14px 0;padding:10px 16px;border-radius:10px;background:#1f6feb;color:#fff;text-decoration:none}'
-       'nav a{margin-right:12px}ul{padding-left:20px}@media (prefers-color-scheme:light){body{background:#fff;color:#111}td{border-color:#e3e6ec}.m{color:#5b6372}}')
+       'nav a{margin-right:12px}ul{padding-left:20px}h2{font-size:19px;margin:1.6em 0 .4em}figure{margin:20px 0}figcaption{font-weight:600}svg{display:block;width:100%;height:190px;margin:8px 0 4px}.o{display:flex;justify-content:space-between;color:#9aa3b2;font-size:13px}figure .m{margin:4px 0 0}'
+       '.p{fill:#30d158}.n{fill:#ff453a}.l{fill:none;stroke:#4da3ff;stroke-width:2;vector-effect:non-scaling-stroke;stroke-linejoin:round}.z{stroke:#9aa3b2;stroke-width:1;vector-effect:non-scaling-stroke}.h{fill:transparent}.h:hover{fill:rgba(128,140,160,.25)}'
+       '.d th{padding:8px 6px;border-bottom:1px solid #262b36;text-align:right;font-weight:600}.d td{text-align:right;font-weight:400;white-space:normal;font-variant-numeric:tabular-nums}.d th:first-child{text-align:left;font-weight:400}.d thead th{color:#9aa3b2;font-size:14px}@media (max-width:359px){td:last-child{white-space:normal}}'
+       '@media (prefers-color-scheme:light){body{background:#fff;color:#111}a{color:#0a58ca}.b{color:#fff}td,.d th{border-color:#e3e6ec}.m,.o,.d thead th{color:#5b6372}.p{fill:#248a3d}.n{fill:#d70015}.l{stroke:#0a66d6}}')
 
 
 def adres(slug, lang):
@@ -527,14 +632,19 @@ def zbuduj(site, dzis=None):
             alt = [(l, adres(slug, l)) for l in JEZ]
             asof = (r or {}).get('asof') or dzis
             opis_m = (opis + ' ' + r['tekst'][0]) if r else opis
+            wyk, zakr = historia(site, slug, lang) if r else ('', None)   # v624
             tab = ''.join(f'<tr><td>{E(a)}</td><td>{E(b)}</td></tr>' for a, b in (r['tab'] if r else []))
             inne = ''.join(f'<li><a href="{adres(s2, lang)}">{E(o2[lang][1])}</a></li>' for s2, _, _, o2 in TEMATY if s2 != slug) + (ty_li % '' if ty_li else '')
             tresc = (f'<nav class="m"><a href="/{lang}/">CapitalFlowAI</a> › {E(h1)} · <a href="{adres(slug, "en" if lang == "pl" else "pl")}">{T["lng"]}</a></nav>'
                      f'<h1>{E(h1)}</h1><p class="m">{T["akt"]}: {dzien(asof, lang)}</p>'
-                     + (''.join(f'<p>{E(p)}</p>' for p in r['tekst']) + (f'<table>{tab}</table>' if tab else '') if r else f'<p>{E(opis)}</p><p>{T["nd"]}</p>')
+                     + (''.join(f'<p>{E(p)}</p>' for p in r['tekst']) + (f'<table>{tab}</table>' if tab else '') + wyk if r else f'<p>{E(opis)}</p><p>{T["nd"]}</p>')
                      + f'<a class="b" href="/?lang={lang}{"#" + karta if karta else ""}">{T["go"]}</a><p class="m">{T["disc"]}</p><h2>{T["inne"]}</h2><ul>{inne}</ul>')
             ld = {'@context': 'https://schema.org', '@type': 'Dataset', 'name': h1, 'description': opis_m[:4900], 'url': BASE + kan, 'inLanguage': lang,
                   'isAccessibleForFree': True, 'dateModified': asof, 'creator': {'@type': 'Organization', 'name': 'CapitalFlowAI', 'url': BASE + '/'}}   # bez pola licencji: dane pochodzą od wielu wydawców (decyzja właściciela 11.10: bez strony licencji)
+            if zakr:
+                ld['temporalCoverage'] = zakr
+            ld = [ld, {'@context': 'https://schema.org', '@type': 'BreadcrumbList', 'itemListElement': [   # v624: ścieżka nawigacji w wynikach wyszukiwania
+                {'@type': 'ListItem', 'position': 1, 'name': 'CapitalFlowAI', 'item': f'{BASE}/{lang}/'}, {'@type': 'ListItem', 'position': 2, 'name': h1, 'item': BASE + kan}]}]
             p = os.path.join(site, kan.strip('/'))
             os.makedirs(p, exist_ok=True)
             with open(os.path.join(p, 'index.html'), 'w', encoding='utf-8') as fh:

@@ -89983,7 +89983,7 @@ class TestV616StronySeo2(unittest.TestCase):
         m = self._mod(); m.zbuduj(d, '2026-12-18')
         rd = lambda *p: open(os.path.join(d, *p), encoding='utf-8').read()
         e = rd('pl', 'przeplywy-etf-ether', 'index.html')
-        self.assertIn('do funduszy ETF na ether w USA odpłynęło 12 mln USD', e); self.assertIn('hreflang="en" href="https://capitalflowai-app.github.io/en/ether-etf-flows/"', e)
+        self.assertIn('z funduszy ETF na ether w USA odpłynęło 12 mln USD', e); self.assertIn('hreflang="en" href="https://capitalflowai-app.github.io/en/ether-etf-flows/"', e)
         self.assertIn('spot ether ETFs', rd('en', 'ether-etf-flows', 'index.html'))
         s = rd('pl', 'stopy-procentowe-swiat', 'index.html')
         self.assertIn('USA 4,125%, strefa euro 2,5%, Polska 3,75%', s); self.assertIn('r/r −0,25 pkt proc.', s); self.assertIn('bez zmian w roku', s)
@@ -90384,3 +90384,65 @@ class TestV623RaportAwarie(unittest.TestCase):
                 r = f.read()
         self.assertIn('| obce_th | 26,8 dnia |', wy[0]['messages'][1]['content'], 'model dostaje listę mimo przycięcia wejścia')
         self.assertIn('## Co psuje się najczęściej (60 dni)\nPoliczone przez automat, nie przez AI.\n\n| część |', r); self.assertLess(r.index('Raport.'), r.index('| obce_th |'))
+
+
+class TestV624StronyWykresy(unittest.TestCase):
+    """v624: wykres i tabela na stronach tematycznych; kłopot z serią nie zabiera zdań i liczb."""
+
+    def setUp(self):
+        import importlib.util, shutil, tempfile
+        sp = importlib.util.spec_from_file_location('v624_strony', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'narzedzia', 'strony_seo.py'))
+        self.m = importlib.util.module_from_spec(sp); sp.loader.exec_module(self.m)
+        self.d = tempfile.mkdtemp(); self.addCleanup(shutil.rmtree, self.d, True); os.makedirs(os.path.join(self.d, 'data'))
+        t0 = 1795046400
+        self.E = {'assets': {'btc': {'day': [[t0 + i * 86400, (-1) ** i * (100.0 + i)] for i in range(25)]}, 'eth': {'day': [[t0 + i * 86400, 5.0] for i in range(6)]}}}
+        self.zapisz('etf', self.E)
+
+    def zapisz(self, n, x):
+        with open(os.path.join(self.d, 'data', n + '.json'), 'w', encoding='utf-8') as f:
+            json.dump(x, f)
+
+    def czytaj(self, *p):
+        with open(os.path.join(self.d, *p, 'index.html'), encoding='utf-8') as f:
+            return f.read()
+
+    def test_etf_wykres_i_tabela(self):
+        import xml.etree.ElementTree as ET
+        self.m.zbuduj(self.d, '2026-12-18'); h = self.czytaj('pl', 'przeplywy-etf-bitcoin')
+        svg = ET.fromstring(h[h.index('<svg'):h.index('</svg>') + 6]); R = svg.findall('rect')
+        self.assertEqual((len([r for r in R if r.get('class') == 'p']), len([r for r in R if r.get('class') == 'n']), len([r for r in R if r.get('class') == 'h'])), (13, 12, 25))
+        zero = float(svg.find('line').get('y1'))
+        for r in R:   # napływ nad zerem, odpływ pod zerem
+            if r.get('class') == 'p':
+                self.assertAlmostEqual(float(r.get('y')) + float(r.get('height')), zero, delta=.2)
+            elif r.get('class') == 'n':
+                self.assertAlmostEqual(float(r.get('y')), zero, delta=.2)
+        self.assertIn('Najwyżej: +124 mln USD', h); self.assertIn('najniżej: −123 mln USD', h); self.assertIn('<h2>Ostatnie 20 dni notowań</h2>', h)
+        t = h[h.index('<table class="d">'):]; self.assertEqual(t[:t.index('</table>')].count('<tr>'), 21); self.assertLess(t.index('+124 mln USD'), t.index('−123 mln USD'), 'najnowszy dzień pierwszy')
+        en = self.czytaj('en', 'bitcoin-etf-flows'); self.assertIn('Highest: +$124 m', en); self.assertNotIn('<script src', en); self.assertNotIn('onclick', en)
+        ld = json.loads(h[h.index('ld+json">') + 9:h.index('</script>')]); self.assertEqual([x['@type'] for x in ld], ['Dataset', 'BreadcrumbList'])
+        self.assertEqual(ld[0]['temporalCoverage'], '2026-11-19/2026-12-13'); self.assertEqual(ld[1]['itemListElement'][1]['item'], ld[0]['url'])
+
+    def test_krotka_seria_bez_wykresu(self):
+        self.m.zbuduj(self.d, '2026-12-18'); h = self.czytaj('pl', 'przeplywy-etf-ether')
+        self.assertNotIn('<svg', h); self.assertIn('<table class="d">', h); self.assertIn('napłynęło 5 mln USD', h)
+
+    def test_odplyw_z_funduszy(self):
+        self.E['assets']['btc']['day'][-1][1] = -89.4; self.zapisz('etf', self.E); self.m.zbuduj(self.d, '2026-12-18')
+        h = self.czytaj('pl', 'przeplywy-etf-bitcoin'); self.assertIn(': z funduszy ETF na bitcoina w USA odpłynęło 89 mln USD', h); self.assertNotIn('do funduszy ETF na bitcoina w USA odpłynęło', h)
+        self.assertIn(': do funduszy ETF na ether w USA napłynęło', self.czytaj('pl', 'przeplywy-etf-ether'))
+
+    def test_awaria_wykresu_nie_zabiera_liczb(self):
+        with mock.patch.object(self.m, '_hist', side_effect=RuntimeError('zła seria')):
+            self.m.zbuduj(self.d, '2026-12-18')
+        h = self.czytaj('pl', 'przeplywy-etf-bitcoin'); self.assertNotIn('<figure>', h); self.assertIn('Ostatni dzień notowań', h); self.assertNotIn('chwilowo niedostępne', h)
+
+    def test_pozostale_tematy(self):
+        D = [(datetime.date(2026, 11, 1) + datetime.timedelta(days=i)).isoformat() for i in range(30)]
+        self.zapisz('obce', {'in': {'d': [[d, 10.0 - i] for i, d in enumerate(D)]}, 'tw': {'d': [[d, 0, 0, 0, 0, 7.0] for d in D[:-1]]}}); self.zapisz('korea-dzien', {'d': [[d, 0, 0, 0, -3.0] for d in D]})
+        self.zapisz('wieloryby-btc', {'salda': {'A': {'btc': 5.0, 't': D[-1]}, 'B': {'btc': 6.0, 't': D[-1]}}, 'hist': {'A': [[d, 'x', 1000.0 + i, 'h'] for i, d in enumerate(D)], 'B': [[d, 'x', 2000.0, 'h'] for d in D[1:]]}})
+        self.m.zbuduj(self.d, '2026-12-18')
+        h = self.czytaj('pl', 'zagraniczni-inwestorzy-rynki-wschodzace'); self.assertEqual(h.count('<svg'), 3); self.assertIn('<th scope="col">Tajwan</th>', h)
+        t = h[h.index('<tbody>'):]; self.assertIn('<td>−19 mln USD</td><td>—</td><td>−3 mln USD</td>', t[:t.index('</tr>')], 'brak sesji = kreska, nie zero')
+        h = self.czytaj('pl', 'wieloryby-bitcoin'); self.assertEqual(h[h.index('<svg'):h.index('</svg>')].count('<title>'), 29, 'dzień bez jednej z giełd nie wchodzi do sumy')
+        self.assertIn('Najwyżej: ' + self.m.fmt(3029, 'pl') + ' BTC', h)
