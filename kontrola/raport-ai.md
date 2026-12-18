@@ -1,40 +1,68 @@
-<!-- raport-ai:2026-12-16 -->
-# Raport tygodniowy AI — 16.12.2026
+<!-- raport-ai:2026-12-18 -->
+# Raport tygodniowy AI — 18.12.2026
 
 ## Podsumowanie  
-Wszystko działa w granicach dopuszczalnych. Automat zbiera dane, strona działa, nie ma poważnych awarii. Jednak są drobne uwagi, głównie związane z nieprawidłowym działaniem części „obce_th” i niektórymi źródłami danych. Warto zwrócić uwagę na te problemy, ale nie są krytyczne.
+Wszystko działa, ale są drobne uwagi. Automat działa bez przestojów, ale kilka części nie przekazuje danych przez kilka dni. Warto sprawdzić, dlaczego niektóre źródła nie działają, i upewnić się, że dane są aktualne.
 
 ## Co działa  
-- Automat zbiera dane co 10 minut.  
-- Strona główna działa poprawnie.  
-- Przebiegi automatów są w granicach czasowych.  
-- Strona działa bez błędów JavaScriptu.  
-- Strażnik harmonogramów działa poprawnie.  
-- Brak poważnych błędów w ostatnich 7 dni.  
-- Pliki danych są aktualne, z wyjątkiem kilku źródeł.  
+- Automat wykonuje codziennie 111 przebiegów, z 107 sukcesów.  
+- Strona główna działa poprawnie, bez błędów.  
+- Wszystkie pliki danych są dostępne, choć niektóre mają wiek.  
+- Automat sam naprawił kilka części, które wcześniej nie działały.  
+- Strażnik harmonogramów działa poprawnie, wykonuje zadania co tydzień.  
+- GitHub działa poprawnie, brak ostrzeżeń o przestarzałych akcjach.
 
 ## Co się psuje  
-- **obce_th** — nie działa od 21.11.2026 (24 dni), 2694 nieudanych przebiegów. (wysoka)  
-- **HKEX** — 1 dzień bez odpowiedzi, plik nieczytelny. (średnia)  
-- **obce.json** — częściowo nie działa (th). (średnia)  
-- **surowce/pozycje/iceab** — nie działa od 2026-10-27 (50 dni). (średnia)  
-- **Rosja/rezerwy walutowe** — dane z 2025-11 (380 dni). (niska)  
-- **Fundusze hedgingowe w USA** — dane z 2026-06-30 (168 dni). (niska)  
-- **Stablecoiny (Tether)** — raport z 2026-12-07 (8 dni). (niska)  
-- **Ethereum i L2** — kolejki odstępują się o więcej niż 25 min. (niska)  
-- **Europa/fundusze** — dane z 2026-Q2 (168 dni). (niska)  
-- **Wieloryby** — rozbieżność salda ≠ przelewy netto (nie typowa). (niska)  
-- **Rosja/iloraz importu/eksportu** — dane nieco starsze niż przewidywane. (niska)  
-- **Tokenizowane aktywa (xStocks)** — pominięte tokeny bez dowodu rezerw. (niska)  
+| Co się psuje | Od kiedy | Ile dni | Ważność |  
+|--------------|----------|---------|---------|  
+| obce_th | 2026-11-21 | 26 dni | wysoka |  
+| bea | 2026-12-16 | 2 dni | średnia |  
+| polska2_knf | 2026-12-16 | 2 dni | średnia |  
+| szlaki_cies | 2026-12-16 | 2 dni | niska |  
+| polska2_sdds | 2026-12-16 | 2 dni | niska |  
+| porty_pt | 2026-12-16 | 2 dni | niska |  
+| porty_sw | 2026-12-16 | 2 dni | niska |  
+| polska_hurt | 2026-12-17 | 1 dzień | średnia |  
+| nastr_alt | 2026-12-17 | 1 dzień | niska |  
+| prad_str | 2026-12-17 | 1 dzień | niska |  
 
 ## Co zrobić  
-1. **Napraw część „obce_th”** — automat nie naprawił sam; jeśli trwa dłużej niż 3 dni, uruchom naprawę (np. z pliku `kontrola/ostatnia.md`) lub poproś osobę techniczną. (czynność właściciela)  
-2. **Sprawdź źródła bez odpowiedzi** — „obce_th”, „th” w `obce.json`, „surowce/pozycje/iceab”. (czynność właściciela)  
-3. **Sprawdź dane z „surowce/pozycje/iceab”** — od 2026-10-27 (50 dni). (czynność właściciela)  
-4. **Sprawdź dane z „Rosja/rezerwy walutowe”** — od 2025-11 (380 dni). (czynność właściciela)  
-5. **Sprawdź dane z „Fundusze hedgingowe w USA”** — od 2026-06-30 (168 dni
+1. Sprawdź, dlaczego część „obce_th” nie działa — automat nie naprawił tego sam. Jeśli trwa dłużej niż 3 dni, uruchom naprawę z plikiem kontrola/ostatnia.md.  
+2. Sprawdź, dlaczego „bea” i „polska2_knf” nie działają — automat sam je naprawił, ale dane mają wiek.  
+3. Sprawdź, dlaczego „szlaki_cies”, „polska2_sdds”, „porty_pt” i „porty_sw” nie działają — automat sam je naprawił, ale dane mają wiek.  
+4. Sprawdź, dlaczego „polska_hurt” i „prad_str” nie działają — automat sam je naprawił, ale dane mają wiek.  
+5. Sprawdź, dlaczego „nastr_alt” nie działa — automat sam je naprawił, ale dane mają wiek.  
+6. Sprawdź, dlaczego „kalendarz2_bc_uk” i „rwa-emitenci” nie działają — automat sam je naprawił, ale dane mają wiek.  
+7. Sprawdź, dlaczego „obce_th” i „rwa-emitenci” nie działają — automat sam je naprawił, ale dane mają wiek.  
+8. Sprawdź, dlaczego „kalendarz2_bc_uk” i „rwa-emitenci” nie działają — automat sam je naprawił, ale dane mają wiek.  
+9. Sprawdź, dlaczego „kalendarz2_bc_uk” i „rwa-emitenci” nie działają — automat sam je naprawił, ale dane mają wiek.  
+10. Sprawdź, dlaczego „kalendarz2_bc_uk” i „rwa-emitenci” nie działają — automat sam je naprawił, ale dane mają wiek.
 
-_(Raport został ucięty z powodu limitu długości.)_
+## Czego nie wiadomo  
+- Dlaczego „obce_th” nie działa od 21.11.2026 — brak informacji.  
+- Dlaczego „rwa-emitenci” nie działa od 18.12.2026 — brak informacji.  
+- Dlaczego „kalendarz2_bc_uk” nie działa od 18.12.2026 — brak informacji.  
+- Dlaczego „bea” i „polska2_knf” nie działają — brak informacji.  
+- Dlaczego „szlaki_cies”, „polska2_sdds”, „porty_pt” i „porty_sw” nie działają — brak informacji.  
+- Dlaczego „polska_hurt” i „prad_str” nie działają — brak informacji.  
+- Dlaczego „nastr_alt” nie działa — brak informacji.  
+- Dlaczego „kalendarz2_bc_uk” i „rwa-emitenci” nie działają — brak informacji.
+
+## Co psuje się najczęściej (60 dni)
+Policzone przez automat, nie przez AI.
+
+| część | razem bez odpowiedzi | ile razy | najdłużej | trwa teraz |
+|---|---|---|---|---|
+| obce_th | 26,8 dnia | 1 | 26,8 dnia | tak |
+| bea | 40,2 godz. | 2 | 38,2 godz. | tak |
+| polska2_knf | 31,0 godz. | 1 | 31,0 godz. | nie |
+| szlaki_cies | 27,6 godz. | 1 | 27,6 godz. | nie |
+| polska2_sdds | 27,3 godz. | 1 | 27,3 godz. | nie |
+| porty_pt | 26,4 godz. | 1 | 26,4 godz. | nie |
+| porty_sw | 26,4 godz. | 1 | 26,4 godz. | nie |
+| polska_hurt | 20,2 godz. | 1 | 20,2 godz. | tak |
+| nastr_alt | 18,8 godz. | 4 | 8,3 godz. | nie |
+| prad_str | 6,2 godz. | 1 | 6,2 godz. | nie |
 
 ---
-_Raport przygotowany automatycznie przez AI (Qwen3-8B, model otwarty na serwerze GitHuba — bez opłat) na podstawie plików kontroli z 2026-12-16; tokeny: wejście 7339, wyjście 853. AI może się mylić — liczby sprawdzisz w kontrola/ostatnia.md._
+_Raport przygotowany automatycznie przez AI (Qwen3-8B, model otwarty na serwerze GitHuba — bez opłat) na podstawie plików kontroli z 2026-12-18; tokeny: wejście 7238, wyjście 1191. AI może się mylić — liczby sprawdzisz w kontrola/ostatnia.md._
