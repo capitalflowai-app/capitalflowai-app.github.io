@@ -89845,7 +89845,7 @@ class TestV612StronySeo(unittest.TestCase):
         ns = {'s': 'http://www.sitemaps.org/schemas/sitemap/0.9', 'x': 'http://www.w3.org/1999/xhtml'}
         locs = [u.find('s:loc', ns).text for u in root.findall('s:url', ns)]
         B = 'https://capitalflowai-app.github.io'
-        self.assertEqual(locs[:2], [B + '/', B + '/?lang=en']); self.assertEqual(len(locs), 12); self.assertEqual(len(set(locs)), 12)
+        self.assertEqual(locs[:2], [B + '/', B + '/?lang=en']); self.assertEqual(len(locs), 16); self.assertEqual(len(set(locs)), 16)   # v616: +2 tematy × 2 języki
         for p in ('/pl/', '/en/', '/pl/wieloryby-bitcoin/', '/en/crypto-fear-and-greed/'):
             self.assertIn(B + p, locs)
         for u in root.findall('s:url', ns):
@@ -89959,3 +89959,46 @@ class TestV615BeaPonowienie(unittest.TestCase):
         self.assertFalse(out['ok']['names']); self.assertFalse(out['ok']['ita:NetLendBorrFinAcct'])
         self.assertEqual(len(out['bledy']), 2); self.assertTrue(any('Invalid Indicator' in b for b in out['bledy']))
         self.assertNotIn(K, json.dumps(out)); self.assertNotIn(K, json.dumps(zd.META['errors']))
+
+
+class TestV616StronySeo2(unittest.TestCase):
+    """v616: strony tematyczne — przepływy ETF na ether i stopy procentowe banków centralnych (zapis stóp bez zbędnych zer, „bez zmian” zamiast 0)."""
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+
+    def _mod(self):
+        import importlib.util
+        sp = importlib.util.spec_from_file_location('strony_seo', os.path.join(self.ROOT, 'narzedzia', 'strony_seo.py'))
+        m = importlib.util.module_from_spec(sp); sp.loader.exec_module(m); return m
+
+    def test_ether_i_stopy(self):
+        import tempfile
+        d = tempfile.mkdtemp(); os.makedirs(os.path.join(d, 'data'))
+        dane = {'etf': {'assets': {'btc': {'day': [[1797379200 + 86400 * i, 10.0] for i in range(6)]},
+                                   'eth': {'day': [[1797379200 + 86400 * i, v] for i, v in enumerate([5.0, -3.0, 2.0, 1.0, 7.0, -12.4])]}}},
+                'stopy': {'asof': '2026-12-18', 'rows': {'US': {'rate': 4.125, 'd12': 0.5}, 'XM': {'rate': 2.5, 'd12': 0.0}, 'PL': {'rate': 3.75, 'd12': -0.25},
+                                                          'GB': {'rate': 4.0}, 'JP': {'rate': 1.25, 'd12': 0.75}, 'ZZ': {'rate': 'x'}}}}
+        for n, v in dane.items():
+            with open(os.path.join(d, 'data', n + '.json'), 'w', encoding='utf-8') as f:
+                json.dump(v, f)
+        m = self._mod(); m.zbuduj(d, '2026-12-18')
+        rd = lambda *p: open(os.path.join(d, *p), encoding='utf-8').read()
+        e = rd('pl', 'przeplywy-etf-ether', 'index.html')
+        self.assertIn('do funduszy ETF na ether w USA odpłynęło 12 mln USD', e); self.assertIn('hreflang="en" href="https://capitalflowai-app.github.io/en/ether-etf-flows/"', e)
+        self.assertIn('spot ether ETFs', rd('en', 'ether-etf-flows', 'index.html'))
+        s = rd('pl', 'stopy-procentowe-swiat', 'index.html')
+        self.assertIn('USA 4,125%, strefa euro 2,5%, Polska 3,75%', s); self.assertIn('r/r −0,25 pkt proc.', s); self.assertIn('bez zmian w roku', s)
+        self.assertIn('podniosło 2, a obniżyło 1 z 5', s); self.assertIn('href="/?lang=pl"', s); self.assertNotIn('href="/?lang=pl#"', s)
+        se = rd('en', 'central-bank-interest-rates', 'index.html')
+        self.assertIn('United States 4.125%', se); self.assertIn('unchanged over the year', se)
+        self.assertEqual(m.stopa(0.75, 'pl'), '0,75%'); self.assertEqual(m.stopa(36.0, 'en'), '36%'); self.assertEqual(m.stopa(None, 'pl'), '—')
+        for n in ('BIS', 'bis.org', 'WS_CBPOL'):
+            self.assertNotIn(n, s + se)
+
+    def test_brak_stop_strona_bez_liczb(self):
+        import tempfile
+        d = tempfile.mkdtemp(); os.makedirs(os.path.join(d, 'data'))
+        with open(os.path.join(d, 'data', 'stopy.json'), 'w') as f:
+            json.dump({'rows': {'US': {'rate': 4.0}}}, f)
+        self._mod().zbuduj(d, '2026-12-18')
+        s = open(os.path.join(d, 'pl', 'stopy-procentowe-swiat', 'index.html'), encoding='utf-8').read()
+        self.assertIn('Dane chwilowo niedostępne', s); self.assertNotIn('<table>', s)

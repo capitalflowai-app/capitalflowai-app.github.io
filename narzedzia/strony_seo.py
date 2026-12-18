@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""v612 (polecenie właściciela 18.12.2026: „strona łatwiejsza do wyszukania w Google”): strony tematyczne do wyszukiwarek.
+"""v612 + v616 (polecenie właściciela 18.12.2026: „strona łatwiejsza do wyszukania w Google”): strony tematyczne do wyszukiwarek.
 Strona główna jest aplikacją — treść powstaje w przeglądarce (JavaScript), a wyszukiwarka widzi jeden tytuł i jeden opis. Ten skrypt przy każdym wydaniu
 składa z plików danych wydania małe, zwykłe strony HTML (bez JavaScriptu), po polsku i po angielsku: własny tytuł, opis, nagłówek, kilka zdań z bieżącymi
 liczbami i datą, tabelka, odnośnik do pełnej karty w aplikacji, dane strukturalne schema.org (Dataset — wyszukiwarka zbiorów danych) i pary hreflang.
@@ -70,9 +70,10 @@ E = html.escape
 
 
 # ---------- tematy: każdy zwraca {asof, tekst: [akapity], tab: [(nazwa, wartość)], opis} albo zgłasza wyjątek ----------
-def t_etf(site, lang):
+def t_etf(site, lang, coin='btc'):
     e = _j(site, 'etf') or {}
-    a = (e.get('assets') or {}).get('btc') or {}
+    a = (e.get('assets') or {}).get(coin) or {}
+    nm = {'btc': ('bitcoina', 'bitcoin'), 'eth': ('ether', 'ether')}[coin]
     day = [r for r in (a.get('day') or []) if isinstance(r, list) and len(r) == 2 and _num(r[0]) and _num(r[1])]
     if len(day) < 5:
         raise ValueError('za mało dni')
@@ -81,15 +82,59 @@ def t_etf(site, lang):
     t5 = sum(v for _, v in day[-5:]); t20 = sum(v for _, v in day[-20:])
     if lang == 'pl':
         kier = 'napłynęło' if ost[1] >= 0 else 'odpłynęło'
-        tekst = [f'Ostatni dzień notowań ({dzien(d, lang)}): do funduszy ETF na bitcoina w USA {kier} {fmt(abs(ost[1]), lang)} mln USD.',
+        tekst = [f'Ostatni dzień notowań ({dzien(d, lang)}): do funduszy ETF na {nm[0]} w USA {kier} {fmt(abs(ost[1]), lang)} mln USD.',
                  f'Suma z 5 ostatnich dni: {fmt(t5, lang)} mln USD, z 20 dni: {fmt(t20, lang)} mln USD. Dodatnia liczba oznacza, że inwestorzy wpłacali pieniądze, ujemna — że je wypłacali.']
         tab = [('Ostatni dzień', fmt(ost[1], lang) + ' mln USD'), ('5 dni', fmt(t5, lang) + ' mln USD'), ('20 dni', fmt(t20, lang) + ' mln USD')]
     else:
         kier = 'flowed into' if ost[1] >= 0 else 'flowed out of'
-        tekst = [f'Latest trading day ({dzien(d, lang)}): ${fmt(abs(ost[1]), lang)} million {kier} US spot bitcoin ETFs.',
+        tekst = [f'Latest trading day ({dzien(d, lang)}): ${fmt(abs(ost[1]), lang)} million {kier} US spot {nm[1]} ETFs.',
                  f'Last 5 days: {usd(t5)} million; last 20 days: {usd(t20)} million. A positive number means investors added money, a negative one means they took it out.']
         tab = [('Latest day', usd(ost[1]) + ' m'), ('5 days', usd(t5) + ' m'), ('20 days', usd(t20) + ' m')]
     return {'asof': d, 'tekst': tekst, 'tab': tab}
+
+
+def t_etf_eth(site, lang):
+    return t_etf(site, lang, 'eth')
+
+
+KRAJE = {'US': ('USA', 'United States'), 'XM': ('Strefa euro', 'Euro area'), 'GB': ('Wielka Brytania', 'United Kingdom'), 'CH': ('Szwajcaria', 'Switzerland'),
+         'JP': ('Japonia', 'Japan'), 'PL': ('Polska', 'Poland'), 'CA': ('Kanada', 'Canada'), 'AU': ('Australia', 'Australia'), 'CN': ('Chiny', 'China'),
+         'IN': ('Indie', 'India'), 'BR': ('Brazylia', 'Brazil'), 'TR': ('Turcja', 'Turkey'), 'KR': ('Korea Płd.', 'South Korea'), 'MX': ('Meksyk', 'Mexico')}
+
+
+def stopa(v, lang):
+    """Stopa procentowa bez zbędnych zer: 4,125% · 2,5% · 0,75%."""
+    if not _num(v):
+        return '—'
+    s = f'{v:.3f}'.rstrip('0').rstrip('.')
+    return (s.replace('.', ',') if lang == 'pl' else s).replace('-', '−') + '%'
+
+
+def t_stopy(site, lang):
+    j = _j(site, 'stopy') or {}
+    R = {k: r for k, r in (j.get('rows') or {}).items() if isinstance(r, dict) and _num(r.get('rate'))}
+    if len(R) < 5 or not all(k in R for k in ('US', 'XM')):
+        raise ValueError('za mało krajów')
+    L = 0 if lang == 'pl' else 1
+    pp = 'pkt proc.' if lang == 'pl' else 'pp'
+    d12 = [r['d12'] for r in R.values() if _num(r.get('d12'))]
+    w, n_ = sum(1 for x in d12 if x > 0), sum(1 for x in d12 if x < 0)
+    if lang == 'pl':
+        tekst = [f'Stopy procentowe banków centralnych ({dzien(j.get("asof"), lang)}): USA {stopa(R["US"]["rate"], lang)}, strefa euro {stopa(R["XM"]["rate"], lang)}'
+                 + (f', Polska {stopa(R["PL"]["rate"], lang)}' if 'PL' in R else '') + '.',
+                 f'W ciągu roku stopy podniosło {w}, a obniżyło {n_} z {len(R)} śledzonych banków centralnych. Wyższe stopy zwykle przyciągają kapitał do danej waluty, niższe — zachęcają do szukania zysku gdzie indziej.']
+    else:
+        tekst = [f'Central bank interest rates ({dzien(j.get("asof"), lang)}): United States {stopa(R["US"]["rate"], lang)}, euro area {stopa(R["XM"]["rate"], lang)}'
+                 + (f', Poland {stopa(R["PL"]["rate"], lang)}' if 'PL' in R else '') + '.',
+                 f'Over the past year {w} of {len(R)} tracked central banks raised rates and {n_} cut them. Higher rates usually attract capital to a currency; lower rates push investors to look for returns elsewhere.']
+    def zm(x):
+        if not _num(x):
+            return ''
+        if x == 0:
+            return ' · ' + ('bez zmian w roku' if lang == 'pl' else 'unchanged over the year')
+        return f' · {"r/r" if lang == "pl" else "y/y"} {("+" if x > 0 else "") + fmt(x, lang, 2)} {pp}'
+    tab = [(KRAJE[k][L], stopa(R[k]['rate'], lang) + zm(R[k].get('d12'))) for k in KRAJE if k in R]
+    return {'asof': str(j.get('asof') or '')[:10], 'tekst': tekst, 'tab': tab}
 
 
 def t_wieloryby(site, lang):
@@ -156,6 +201,12 @@ TEMATY = [  # (adres, funkcja, karta w aplikacji, {lang: (tytuł, nagłówek, op
     ('przeplywy-etf-bitcoin', t_etf, 'c-etf', {
         'pl': ('Przepływy ETF bitcoina dziś — napływy i odpływy', 'Przepływy funduszy ETF na bitcoina', 'Ile pieniędzy wpływa do funduszy ETF na bitcoina w USA i ile z nich wypływa — dzień po dniu.'),
         'en': ('Bitcoin ETF flows today — inflows and outflows', 'Bitcoin ETF flows', 'How much money flows into and out of US spot bitcoin ETFs — day by day.')}),
+    ('przeplywy-etf-ether', t_etf_eth, 'c-etf', {
+        'pl': ('Przepływy ETF ether dziś — napływy i odpływy', 'Przepływy funduszy ETF na ether', 'Ile pieniędzy wpływa do funduszy ETF na ether w USA i ile z nich wypływa — dzień po dniu.'),
+        'en': ('Ether ETF flows today — inflows and outflows', 'Ether ETF flows', 'How much money flows into and out of US spot ether ETFs — day by day.')}),
+    ('stopy-procentowe-swiat', t_stopy, '', {
+        'pl': ('Stopy procentowe banków centralnych świata dziś', 'Stopy procentowe banków centralnych', 'Aktualne stopy procentowe głównych banków centralnych świata i ich zmiana w ciągu roku.'),
+        'en': ('Central bank interest rates around the world today', 'Central bank interest rates', 'Current policy rates of the main central banks and their change over the past year.')}),
     ('wieloryby-bitcoin', t_wieloryby, 'c-wieloryby-btc', {
         'pl': ('Wieloryby bitcoina — największe portfele giełd', 'Wieloryby bitcoina na giełdach', 'Ile bitcoinów trzymają największe portfele giełd i czy monety wypływają, czy wpływają.'),
         'en': ('Bitcoin whales — largest exchange wallets', 'Bitcoin whales on exchanges', 'How many bitcoins the largest exchange wallets hold and whether coins are leaving or arriving.')}),
@@ -166,7 +217,7 @@ TEMATY = [  # (adres, funkcja, karta w aplikacji, {lang: (tytuł, nagłówek, op
         'pl': ('Indeks strachu i chciwości krypto dziś', 'Indeks strachu i chciwości (krypto)', 'Nastrój inwestorów na rynku krypto od 0 do 100 — dziś i w ostatnich 30 dniach.'),
         'en': ('Crypto Fear & Greed Index today', 'Crypto Fear & Greed Index', 'Investor mood in crypto from 0 to 100 — today and over the last 30 days.')}),
 ]
-ADR_EN = {'przeplywy-etf-bitcoin': 'bitcoin-etf-flows', 'wieloryby-bitcoin': 'bitcoin-whales', 'pieniadz-na-swiecie-m2': 'global-money-supply-m2',
+ADR_EN = {'przeplywy-etf-bitcoin': 'bitcoin-etf-flows', 'przeplywy-etf-ether': 'ether-etf-flows', 'stopy-procentowe-swiat': 'central-bank-interest-rates', 'wieloryby-bitcoin': 'bitcoin-whales', 'pieniadz-na-swiecie-m2': 'global-money-supply-m2',
           'strach-i-chciwosc-krypto': 'crypto-fear-and-greed'}
 TXT = {'pl': {'nd': 'Dane chwilowo niedostępne — aktualne liczby są na pełnej stronie.', 'go': 'Otwórz pełną kartę z wykresami', 'akt': 'Dane z dnia', 'home': 'Strona główna',
               'hub_t': 'CapitalFlowAI — gdzie płynie kapitał: tematy', 'hub_h': 'Gdzie płynie kapitał — tematy',
@@ -224,7 +275,7 @@ def zbuduj(site, dzis=None):
             tresc = (f'<nav class="m"><a href="/{lang}/">CapitalFlowAI</a> › {E(h1)} · <a href="{adres(slug, "en" if lang == "pl" else "pl")}">{T["lng"]}</a></nav>'
                      f'<h1>{E(h1)}</h1><p class="m">{T["akt"]}: {dzien(asof, lang)}</p>'
                      + (''.join(f'<p>{E(p)}</p>' for p in r['tekst']) + (f'<table>{tab}</table>' if tab else '') if r else f'<p>{E(opis)}</p><p>{T["nd"]}</p>')
-                     + f'<a class="b" href="/?lang={lang}#{karta}">{T["go"]}</a><p class="m">{T["disc"]}</p><h2>{T["inne"]}</h2><ul>{inne}</ul>')
+                     + f'<a class="b" href="/?lang={lang}{"#" + karta if karta else ""}">{T["go"]}</a><p class="m">{T["disc"]}</p><h2>{T["inne"]}</h2><ul>{inne}</ul>')
             ld = {'@context': 'https://schema.org', '@type': 'Dataset', 'name': h1, 'description': opis_m[:4900], 'url': BASE + kan, 'inLanguage': lang,
                   'isAccessibleForFree': True, 'dateModified': asof, 'creator': {'@type': 'Organization', 'name': 'CapitalFlowAI', 'url': BASE + '/'}}   # bez pola licencji: dane pochodzą od wielu wydawców (decyzja właściciela 11.10: bez strony licencji)
             p = os.path.join(site, kan.strip('/'))
