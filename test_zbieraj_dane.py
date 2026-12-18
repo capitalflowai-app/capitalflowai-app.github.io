@@ -89864,3 +89864,49 @@ class TestV612StronySeo(unittest.TestCase):
         self.assertEqual(h.count('<noscript>'), 1); self.assertIn('href="/pl/przeplywy-etf-bitcoin/"', h)
         sw = open(os.path.join(self.ROOT, 'sw.js'), encoding='utf-8').read()
         self.assertNotIn("'pl/", sw, 'strony tematyczne idą prosto z sieci (Service Worker ich nie przechwytuje)')
+
+
+class TestV613IndexNow(unittest.TestCase):
+    """v613: IndexNow — publiczny plik klucza, pora raz na dobę, tylko adresy własnej domeny, zadanie po publikacji bez wpływu na stronę."""
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    K = 'a7ffdb9f74e4bbadf8f98d0c877097a1'
+
+    def _mod(self):
+        import importlib.util
+        sp = importlib.util.spec_from_file_location('indexnow', os.path.join(self.ROOT, 'narzedzia', 'indexnow.py'))
+        m = importlib.util.module_from_spec(sp); sp.loader.exec_module(m); return m
+
+    def test_klucz_i_tresc(self):
+        m = self._mod()
+        self.assertEqual(m.KLUCZ, self.K); self.assertRegex(self.K, r'^[0-9a-f]{32}$')
+        self.assertEqual(open(os.path.join(self.ROOT, self.K + '.txt'), encoding='utf-8').read(), self.K)
+        d = json.loads(m.tresc(['https://capitalflowai-app.github.io/']))
+        self.assertEqual(d['host'], 'capitalflowai-app.github.io'); self.assertEqual(d['keyLocation'], 'https://capitalflowai-app.github.io/' + self.K + '.txt')
+        self.assertEqual(m.API, 'https://api.indexnow.org/indexnow'); self.assertNotIn('@', m.UA)
+
+    def test_pora_i_adresy(self):
+        m = self._mod(); U = datetime.timezone.utc
+        self.assertTrue(m.pora(datetime.datetime(2026, 12, 18, 5, 7, tzinfo=U)))
+        self.assertFalse(m.pora(datetime.datetime(2026, 12, 18, 5, 17, tzinfo=U)))
+        self.assertFalse(m.pora(datetime.datetime(2026, 12, 18, 6, 7, tzinfo=U)))
+        self.assertTrue(m.pora(datetime.datetime(2026, 12, 18, 9, 0, tzinfo=U), wymus=True))
+        xml = ('<url><loc>https://capitalflowai-app.github.io/</loc></url><url><loc>https://capitalflowai-app.github.io/?lang=en&amp;x=1</loc></url>'
+               '<url><loc>https://obca.example/</loc></url><url><loc>https://capitalflowai-app.github.io.zla.pl/</loc></url><url><loc>https://capitalflowai-app.github.io/</loc></url>')
+        self.assertEqual(m.adresy(xml), ['https://capitalflowai-app.github.io/', 'https://capitalflowai-app.github.io/?lang=en&x=1'])
+        self.assertEqual(m.adresy(''), [])
+
+    def test_wylacznik_i_zla_pora_bez_sieci(self):
+        m = self._mod()
+        with mock.patch.dict(os.environ, {'INDEXNOW_OFF': '1'}), mock.patch('urllib.request.urlopen') as u:
+            self.assertEqual(m.main(), 0); u.assert_not_called()
+        with mock.patch.dict(os.environ, {'INDEXNOW_OFF': '', 'GITHUB_EVENT_NAME': 'schedule'}), mock.patch.object(m, 'pora', return_value=False), mock.patch('urllib.request.urlopen') as u:
+            self.assertEqual(m.main(), 0); u.assert_not_called()
+        with mock.patch.dict(os.environ, {'INDEXNOW_OFF': ''}), mock.patch.object(m, 'pora', return_value=True), mock.patch('urllib.request.urlopen', side_effect=OSError('brak sieci')):
+            self.assertEqual(m.main(), 0)
+
+    def test_przeplyw(self):
+        y = open(os.path.join(self.ROOT, '.github', 'workflows', 'strona.yml'), encoding='utf-8').read()
+        self.assertIn('cp ' + self.K + '.txt _site/', y)
+        j = y[y.index('  powiadom:\n'):y.index('  # v145: zapasowy zegar')]
+        self.assertIn('needs: opublikuj', j); self.assertIn('persist-credentials: false', j); self.assertIn('contents: read', j)
+        self.assertIn('python3 narzedzia/indexnow.py || echo', j); self.assertNotIn('secrets.', j)

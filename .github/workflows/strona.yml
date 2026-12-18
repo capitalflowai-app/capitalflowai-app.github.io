@@ -118,6 +118,7 @@ jobs:
           python3 narzedzia/manifest.py zapisz _site/data || { rm -f _site/data/manifest.json _site/data/manifest.json.tmp; echo "::warning title=spis plików::spis nie powstał — strona działa na własnych zegarach modułów"; }
           test -f _site/fonts/fonts.css                 # brak czcionek = przerwij publikację
           cp robots.txt google433f7c24524100a9.html _site/   # v111: wyszukiwarki (robots, weryfikacja Google metodą pliku)
+          cp a7ffdb9f74e4bbadf8f98d0c877097a1.txt _site/   # v613: publiczny klucz IndexNow (powiadamianie wyszukiwarek; to nie jest sekret)
           if [ -d archiwum ]; then cp -r archiwum _site/archiwum; fi   # v113: archiwum własne (CSV + indeks.json) — wykresy 30/90/365 dni
           sed "s/LASTMOD/$(date -u +%Y-%m-%d)/g" sitemap.xml > _site/sitemap.xml
           test -f _site/sitemap.xml && test -f _site/robots.txt
@@ -178,6 +179,25 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v5
+
+  # v613: powiadomienie wyszukiwarek (IndexNow) o adresach z opublikowanej mapy strony — raz na dobę po 05:00 UTC albo przy ręcznym uruchomieniu;
+  # tylko publiczne adresy strony; błąd nigdy nie psuje przebiegu (kod 0). Wyłącznik: zmienna repozytorium INDEXNOW_OFF=1.
+  powiadom:
+    needs: opublikuj
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          sparse-checkout: narzedzia/indexnow.py
+          sparse-checkout-cone-mode: false
+      - name: Powiadom wyszukiwarki o adresach strony (IndexNow)
+        env:
+          INDEXNOW_OFF: ${{ vars.INDEXNOW_OFF }}
+        run: python3 narzedzia/indexnow.py || echo "powiadomienie nieudane — bez wpływu na stronę"
 
   # v145: zapasowy zegar — gdy harmonogram tego workflow stoi (03.10.2026: brak przebiegów z harmonogramu od 11:05 UTC), budzi workflow
   # „Zegar zapasowy” (zegar.yml), który ok. 20 min po starcie tego przebiegu uruchamia następny; v145.2: budzi go ZAWSZE (czuwanie — gdy
