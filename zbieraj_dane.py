@@ -32520,6 +32520,10 @@ def _mt_co_z_opisu(linie):
     return {k: int(v.replace('.', '')) for k, v in zip(('comex', 'lme', 'shfe', 'razem'), (*gieldy[0], razem[0]))}
 
 
+# v647: wiersz tabeli z 18.12.2026 — pięć kolumn z odstępami; minus bywa nieobecny w tekście PDF, więc zmian nie odczytujemy, tylko stan (pierwsza liczba)
+_MT_CO_WIERSZ = re.compile(r'(BML-Londres|COMEX-EE\.UU\.?|SHFE-Shangh[aá]i|TOTAL ?GLOBAL) (\d{1,3}(?:\.\d{3})*) [+−-]?\d{1,3}(?:\.\d{3})* [+−-]?\d+(?:,\d+)?% [+−-]?\d+(?:,\d+)?%')
+
+
 def parse_mt_co(dane):
     """Tygodniowy raport o miedzi (PDF) → {'asof': dzień raportu, 'lme', 'comex', 'shfe', 'razem'} (t). Dzień z nagłówka „Reporte al <dzień
     tygodnia> DD de <miesiąc> de RRRR”; wiersze tabeli zapasów „BML-Londres / COMEX-EE.UU / SHFE-Shanghai / TOTAL GLOBAL” (liczby z kropką
@@ -32536,12 +32540,13 @@ def parse_mt_co(dane):
             except ValueError:
                 asof = None
             break
-    K = {'BML-Londres': 'lme', 'COMEX-EE.UU': 'comex', 'COMEX-EE.UU.': 'comex', 'SHFE-Shanghai': 'shfe', 'TOTALGLOBAL': 'razem'}
+    K = {'BML-Londres': 'lme', 'COMEX-EE.UU': 'comex', 'COMEX-EE.UU.': 'comex', 'SHFE-Shanghai': 'shfe', 'SHFE-Shanghái': 'shfe', 'TOTALGLOBAL': 'razem'}
     out = {}
     for w in tx:
-        m = re.match(r'(BML-Londres|COMEX-EE\.UU\.?|SHFE-Shanghai|TOTALGLOBAL)(\d{1,3}(?:\.\d{3})*)(?=[+-])', w.replace(' ', ''))
-        if m and K[m.group(1)] not in out:
-            out[K[m.group(1)]] = int(m.group(2).replace('.', ''))
+        m = _MT_CO_WIERSZ.fullmatch(' '.join(w.split())) or re.match(r'(BML-Londres|COMEX-EE\.UU\.?|SHFE-Shangh[aá]i|TOTALGLOBAL)(\d{1,3}(?:\.\d{3})*)(?=[+-])', w.replace(' ', ''))
+        k = K[m.group(1).replace(' ', '')] if m else None
+        if m and k not in out:
+            out[k] = int(m.group(2).replace('.', ''))
     if not out:
         # Nagłówek pięciu kolumn w tonach jest zwarty w PDF 20.11, a w PDF 27.11
         # ekstraktor czyta go w trzech wierszach. Nie odczytujemy zmian: glif

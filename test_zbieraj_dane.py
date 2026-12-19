@@ -91661,3 +91661,26 @@ class TestV646UsdtZapas(unittest.TestCase):
             if ts is not None:
                 self.assertLess(zd._usk_blok_przed(ts), blok); self.assertGreater(zd._usk_blok_przed(ts), blok * 0.985)
         self.assertEqual(zd._usk_blok_przed(0), zd.USK_BLOK_0[0])
+
+
+class TestV647MiedzUklad(unittest.TestCase):
+    """v647: układ tabeli zapasów miedzi z raportu z 18.12.2026 (wiersze przepisane z tekstu PDF)."""
+    TX = ['Reporte al viernes 18 de diciembre de 2026', 'INVENTARIOS POR BOLSA DE METALES', 'Bolsa', 'COMEX-EE.UU. 740.839 14.735 1,95% +77,7%', 'tekst z sąsiedniej kolumny',
+          'BML-Londres 345.150 +12.300 +3,70% +115,2%', 'SHFE-Shanghái 39.506 554 1,38% 55,8%', 'TOTAL GLOBAL 1.125.495 2.989 0,26% +68,8%', '1.128.484 toneladas a 1.125.495 toneladas,']
+
+    def czytaj(self, tx):
+        with mock.patch.object(zd, 'mt_pdf_tekst', return_value=tx):
+            return zd.parse_mt_co(b'')
+
+    def test_uklad_18_grudnia(self):
+        self.assertEqual(self.czytaj(self.TX), {'comex': 740839, 'lme': 345150, 'shfe': 39506, 'razem': 1125495, 'asof': '2026-12-18'})
+
+    def test_uklad_11_grudnia_bez_zmian(self):
+        tx = ['Reporte al viernes 11 de diciembre de 2026', 'COMEX-EE.UU755.574-682-0,09%+86,2%', 'BML-Londres332.850+1.775+0,54%+100,6%', 'SHFE-Shanghai40.060+10.057+33,52%-54,9%', 'TOTAL GLOBAL1.128.484+11.150+1,00%+70,8%']
+        self.assertEqual(self.czytaj(tx), {'comex': 755574, 'lme': 332850, 'shfe': 40060, 'razem': 1128484, 'asof': '2026-12-11'})
+
+    def test_zly_wiersz_to_blad_nie_liczba(self):
+        for i, zly, err in ((3, 'COMEX-EE.UU. 14.735 1,95% +77,7%', 'brak wiersza tabeli'), (6, 'SHFE-Shanghái — 554 1,38% 55,8%', 'brak wiersza tabeli'), (7, 'TOTAL GLOBAL 1.125.495', 'brak wiersza tabeli'), (3, 'COMEX-EE.UU. 704.839 14.735 1,95% +77,7%', 'suma giełd')):
+            tx = list(self.TX); tx[i] = zly
+            with self.subTest(zly=zly), self.assertRaisesRegex(ValueError, err):
+                self.czytaj(tx)
