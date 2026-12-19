@@ -15506,6 +15506,69 @@ def hla_k_kontrola(j, now=None):
     return out
 
 
+# ---------------------------------------------------------------- v648: WIELORYBY — CO ROBIĄ I CO PLANUJĄ (data/wieloryby-plany.json) --------------------
+# Wiersze świeżości (najwyżej ⚠️): pozycje kont (rytm 55 min) i odczyt zleceń (kilkadziesiąt kont na przebieg) nie starsze niż 5 h. Spójność w pliku: liczba kont na liście = wierszy, adresy bez powtórzeń,
+# odczytane ≤ na liście, suma monet ≤ suma ogółem, plany malejąco i nie dalej od ceny niż podany zasięg, udział kont z odczytanymi zleceniami co najmniej połowa po pierwszej dobie historii.
+PLIKI.insert(PLIKI.index('krypto-dzien'), 'wieloryby-plany')
+LIMIT_MIN['wieloryby-plany'] = 5 * 60   # plik zapisywany w każdym przebiegu
+PLIKI.insert(PLIKI.index('wieloryby-plany') + 1, 'wieloryby-plany-stan')   # pamięć zbieracza (ostatnie stany kont, zmiany z 25 h) — bez niej nie ma „co zrobiły w dobie”
+LIMIT_MIN['wieloryby-plany-stan'] = 5 * 60
+AW_BEZ_BLEDU.update({'wplany_' + p_: 'Wieloryby, plany — część z błędem zostaje z datą (v648); wiek danych w wierszach świeżości' for p_ in ('poz', 'zlec')})
+WPL_K_MIN = 5 * 60
+WPL_K_ETYKIETA = {'poz': 'Wieloryby — pozycje kont', 'zlec': 'Wieloryby — zlecenia czekające'}
+
+
+def wpl_k_spojnosc(j):
+    """Spójność pliku wieloryby-plany → lista usterek."""
+    n, M, L, T = j.get('n'), j.get('monety'), j.get('konta'), j.get('top')
+    plan, ruch = j.get('plan'), j.get('ruch')
+    if not (isinstance(n, dict) and isinstance(M, dict) and isinstance(L, list) and isinstance(T, list) and isinstance(plan, dict) and isinstance(ruch, dict)
+            and all(hla_k_nn(n.get(k)) for k in ('lista', 'poz', 'z_poz', 'zlec', 'ze_zlec', 'ani'))
+            and all(isinstance(a, list) and len(a) == 2 and all(hla_k_l(x) is not None for x in a) for a in (j.get('poz'), plan.get('s'), ruch.get('s')))):
+        return ['zły kształt pliku']
+    zle = []
+    if len(L) != n['lista'] or any(not (isinstance(r, list) and len(r) == 11 and isinstance(r[0], str)) for r in L):
+        zle.append('lista kont: inna liczba albo zły wiersz')
+    elif len({r[0] for r in L}) != len(L):
+        zle.append('lista kont: adres powtórzony')
+    if not (n['z_poz'] <= n['poz'] <= n['lista'] and n['ze_zlec'] <= n['zlec'] <= n['lista'] and n['ani'] <= n['lista']):
+        zle.append('liczby kont: część większa niż całość')
+    for k, s in (('z', j['poz']), ('r', ruch['s']), ('p', plan['s'])):
+        w = [m.get(k) for m in M.values() if isinstance(m, dict)]
+        if len(w) != len(M) or any(not (isinstance(x, list) and len(x) >= 4 and all(hla_k_l(v) is not None for v in x[:4])) for x in w):
+            zle.append(f'monety ({k}): zły kształt')
+        elif any(sum(x[i] for x in w) > s[i] + len(w) + 1 for i in (0, 1)):
+            zle.append(f'monety ({k}): suma większa niż suma ogółem')
+    if any(not (isinstance(r, list) and len(r) == 7 and r[2] in (1, -1) and hla_k_l(r[3]) is not None) for r in T) or [r[3] for r in T] != sorted((r[3] for r in T), reverse=True):
+        zle.append('największe plany: zły kształt albo nie malejące')
+    elif any(hla_k_l(r[6], -100, 1e4) is None or abs(r[6]) > 2 * (hla_k_l(plan.get('zasieg')) or 0) for r in T):   # podwójny zasięg: cena mogła się zmienić od odczytu zlecenia
+        zle.append('największe plany: dalej od ceny niż zasięg')
+    if isinstance(j.get('hist'), list) and len(j['hist']) >= 24 and n['zlec'] < 0.5 * n['lista']:
+        zle.append(f"zlecenia odczytane tylko dla {n['zlec']} z {n['lista']} kont")
+    return zle
+
+
+def wpl_k_kontrola(j, now=None):
+    """data/wieloryby-plany.json → {'rows', 'uwagi', 'wiersze', 'spojnosc'} (kształt jak hla_k_kontrola); brak pliku albo inna wersja = puste. Najwyżej ⚠️."""
+    now = now or NOW
+    out = {'rows': [], 'uwagi': [], 'wiersze': [], 'spojnosc': []}
+    if not isinstance(j, dict) or j.get('v') != 1:
+        return out
+    for part, lab in WPL_K_ETYKIETA.items():
+        ts = (j.get('part_at') or {}).get(part)
+        w = wiek_danych(ts, 'ts', 'k', now)
+        st = '?' if w is None else '⚠️' if w > WPL_K_MIN else '✅'
+        dane = None if w is None else str(ts)[:16].replace('T', ' ') + ' UTC'
+        note = 'brak czasu odczytu' if w is None else '' if st == '✅' else 'odczyt starszy niż zwykle — giełda nie odpowiada albo limit zapytań; najwyżej uwaga'
+        out['rows'].append((lab, st, w, dane, note))
+        if st == '⚠️':
+            out['uwagi'].append(f'{lab}: {dane} — {fmt_wiek(w)} temu ({note})')
+    out['spojnosc'] = wpl_k_spojnosc(j)
+    out['uwagi'] += [f'Wieloryby, plany (wieloryby-plany.json): {z}' for z in out['spojnosc'][:4]]
+    out['wiersze'].append(('spójność pliku (konta, pozycje, zmiany, zlecenia)', '⚠️' if out['spojnosc'] else '✅'))
+    return out
+
+
 # ---------------------------------------------------------------- v454 (F11Z36): RYNKI PROGNOZ I UWAGA DETALU (data/nastroje.json) --------------------
 # Plik: trzy części (pm, wiki, alt), każda z własnym czasem pobrania (pole t) i rytmem: pm 1 h, wiki 12 h, alt 6 h (po błędzie ponowienie po 2 h; zbieracz v454). Najwyżej ⚠️ — źródła są publiczne
 # i niegwarantowane, więc przerwa źródła nie ma czerwienić kontroli (część z błędem zostaje z datą do 3 dób).
@@ -16903,6 +16966,16 @@ def kontrola():
     except Exception as e:  # noqa
         R['zgodnosc']['hl-aave'] = {'blad': str(e)[:120]}
         R['uwagi'].append(f'Hyperliquid i pożyczki DeFi (v453): kontrola przerwana ({str(e)[:80]})')
+    # 3c-v648. Wieloryby — co robią i co planują (data/wieloryby-plany.json): wiek pozycji i zleceń, spójność w pliku — bez zapytań; najwyżej ⚠️
+    try:
+        WPL_ = wpl_k_kontrola(files.get('wieloryby-plany'))
+        for label, st, w, txt, note in WPL_['rows']:
+            R['swiezosc'].append({'zrodlo': label, 'status': st, 'wiek_min': w, 'data': txt, 'uwaga': note})
+        R['uwagi'] += WPL_['uwagi']
+        R['zgodnosc']['wieloryby-plany'] = {'spojnosc': WPL_['spojnosc'], 'wiersze': WPL_['wiersze']} if WPL_['rows'] else None
+    except Exception as e:  # noqa
+        R['zgodnosc']['wieloryby-plany'] = {'blad': str(e)[:120]}
+        R['uwagi'].append(f'Wieloryby, plany (v648): kontrola przerwana ({str(e)[:80]})')
     # 3c-v402. DeFi 2 (data/defi2.json): wiek doby danych każdej części, spójność w pliku, porównanie podaży USDT z plikiem emitentów — z plików strony, bez zapytań; porównanie TYLKO informacja (ℹ️), reszta najwyżej ⚠️
     try:
         DF_ = df2_kontrola(files.get('defi2'), files.get('stable-emitenci'))
@@ -18154,6 +18227,11 @@ def raport_md(R):
             L.append('- Hyperliquid (ranking kont, pozycje) i pożyczki DeFi (z pliku strony): ' + (f'? kontrola przerwana ({shla_["blad"]})' if shla_.get('blad') else
                      ('niespójności w pliku: ' + '; '.join(shla_['spojnosc'][:3]) + ' ⚠️ · ' if shla_.get('spojnosc') else '')
                      + ' · '.join(f'{o} {zn}' for o, zn in shla_.get('wiersze') or []) or '—') + '.')
+        swpl_ = Z.get('wieloryby-plany')   # v648 — brak pliku = bez linii
+        if swpl_:
+            L.append('- Wieloryby, co robią i co planują (z pliku strony): ' + (f'? kontrola przerwana ({swpl_["blad"]})' if swpl_.get('blad') else
+                     ('niespójności w pliku: ' + '; '.join(swpl_['spojnosc'][:3]) + ' ⚠️ · ' if swpl_.get('spojnosc') else '')
+                     + ' · '.join(f'{o} {zn}' for o, zn in swpl_.get('wiersze') or []) or '—') + '.')
         sdf_ = Z.get('defi2')   # v402: DeFi 2 — brak pliku = bez linii
         if sdf_:
             L.append('- DeFi 2, opłaty, ceny stablecoinów, włamania i opcje (z pliku strony; porównanie podaży USDT z plikiem emitentów tylko informacyjnie): ' + (f'? kontrola przerwana ({sdf_["blad"]})' if sdf_.get('blad') else

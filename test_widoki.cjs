@@ -40476,3 +40476,103 @@ test('v644: odnośnik do odkładania co miesiąc w karcie „Moje” jest drugi 
   const p = k => html.indexOf('<a class="mj-kalk" href="${escH(t(\'mj.' + k + '.u\'))}">${escH(t(\'mj.' + k + '\'))}</a>`+'); assert.ok(p('lis') > 0 && p('lis') < p('reg') && p('reg') < p('kalk'));
   if (typeof fs.existsSync === 'function' && __dirname) { const s = fs.readFileSync(__dirname + '/narzedzia/strony_seo.py', 'utf8'); for (const l of ['pl', 'en']) assert.ok(s.includes("'" + l + "': '" + D[l]['mj.reg.u'] + "'")); }
 });
+
+/* v648 (polecenie właściciela 19.12.2026): wieloryby — co zrobiły, planują i mają (karta #c-wplany nad bilansem) */
+const W648 = (() => {
+  const cut = (a, b) => { const i = html.indexOf(a), j = html.indexOf(b, i); assert.ok(i > 0 && j > i, 'wycinek: ' + a); return html.slice(i, j); };
+  const code = cut('/* ===================== v648 (polecenie właściciela 19.12.2026): WIELORYBY', '/* v648: koniec */');
+  const l0 = html.indexOf('const LOCALE='), LOC = new Function(html.slice(l0, html.indexOf('\n', l0)) + '\nreturn LOCALE;')();
+  const f0 = html.indexOf('const NF={};'), f1 = html.indexOf('\n', html.indexOf('const k=LANG+d;', f0)), NOW = Date.parse('2026-12-19T12:30:00Z');
+  class FD extends Date { constructor(...a) { if (a.length === 0) super(NOW); else super(...a); } static now() { return NOW; } }
+  const A = i => '0x' + String(i).repeat(40).slice(0, 40), z4 = [0, 0, 0, 0];
+  const PLIK = () => ({v: 1, at: '2026-12-19T12:20:00Z', ok: {poz: true, zlec: true}, part_at: {lista: '2026-12-19T04:00:00Z', poz: '2026-12-19T12:00:00Z', zlec: '2026-12-19T12:20:00Z'},
+    n: {lista: 3, poz: 3, z_poz: 2, zlec: 3, ze_zlec: 2, ani: 1}, poz: [940e6, 1100e6], ruch: {od: '2026-12-19T06:00:00Z', do: '2026-12-19T12:00:00Z', s: [80e6, 20e6]}, plan: {od: '2026-12-19T11:00:00Z', s: [59e6, 83e6], stop: [10e6, 19e6], zasieg: 20},
+    monety: {BTC: {px: 50000, z: [200e6, 300e6, 30, 50], r: [60e6, 5e6, 7, 2], p: [30e6, 43e6, 12, 15, 45000, 55000, 10e6, 19e6]}, ETH: {px: 2000, z: [200e6, 250e6, 32, 47], r: [2e6, 15e6, 1, 4], p: [9e6, 1e6, 3, 1, 1900, 2100, 0, 0]}, MALA: {px: 1, z: [1e5, 1e5, 1, 1], r: z4, p: [0, 0, 0, 0, null, null, 0, 0]}},
+    top: [[A(1), 'BTC', -1, 22.7e6, 55750, 4, 11.5], [A(2), 'BTC', 1, 10.5e6, 44500, 2, -11]], konta: [[A(1), 47e6, 55e6, 44e6, 1e6, 167, [['ETH', -55.5e6], ['BTC', 44.1e6]], 3.9e6, 22.7e6, 12e6, 0], [A(2), 36e6, 60e6, 0, null, 1, [['BTC', 60e6]], 117e6, 116e6, null, 1], [A(3), 5e6, 0, 0, 0, 0, [], null, null, null, 0]], hist: []});
+  const txt = h => String(h).replace(/[\u00a0\u202f]/g, ' ').replace(/<(?=[\d ])/g, '&lt;').replace(/<[^>]+>/g, ' ').replace(/&lt;/g, '<').replace(/\s+/g, ' ').trim();
+  const mk = (L, file, o) => {
+    o = o || {}; const F = new Function('LANG', 'LOCALE', html.slice(f0, f1) + '\nreturn {nfmt};')(L, LOC), el = {innerHTML: '', hidden: true, querySelectorAll: () => [], querySelector: () => null}, calls = [], ls = [], LS = {}, ivs = [];
+    const srv = n => { calls.push(n); return {then(f) { f(file === null ? null : JSON.parse(JSON.stringify(file))); }}; }; srv.g = {o: {c: false}};
+    const SRV_GR = {}, SRV_LD = {c: []}, wk = [];
+    const api = new Function('$', 't', 'escH', 'nfmt', 'LOCALE', 'LANG', 'engDate', 'lnAgo', 'srvJSON', 'SRV_GR', 'SRV_LD', 'document', 'MutationObserver', 'setInterval', 'Date', 'steCoin', 'localStorage', 'wkLines', 'WH', 'WB', 'wbChg',
+      "'use strict';\n" + gx349.code + '\n' + code + '\nreturn {WPL, renderWpl, wplApply, wplLoad, wplOk, wplClick, wplDir, wplKonto, wplGw, wplGie, wplHist, WPL_LST};')(
+      q => q === '#c-wplany' ? el : null, v96src.tFor(L), v96src.escH, F.nfmt, LOC, L, s => 'D:' + s, s => ' · temu(' + s + ')', srv, SRV_GR, SRV_LD, {addEventListener: (n, f) => ls.push([n, f]), documentElement: {}, hidden: false}, function () { this.observe = () => {}; }, (f, ms) => ivs.push(ms), FD, s => '[c:' + s + ']',
+      {getItem: k => LS[k] || null, setItem: (k, v) => { LS[k] = v; }}, (S, c) => { wk.push([S, c]); return '<svg>'; }, {data: o.wh || null}, {data: o.wb || null}, (h, s) => s.zm === undefined ? null : {d: s.zm});
+    if (!o.bez) api.wplLoad();
+    return {api, el, calls, ls, LS, SRV_GR, SRV_LD, ivs, wk, T: () => txt(el.innerHTML)};
+  };
+  const klik = (K, a, v) => K.api.wplClick({target: {closest: q => q === '[data-' + a + ']' ? {dataset: a === 'wpl-w' ? {wplW: v} : {wplC: v}} : null}});
+  return {mk, PLIK, A, code, txt, klik};
+})();
+
+test('v648: karta wielorybów tuż nad bilansem w prawej kolumnie, grupa plików CRYPTO, jeden plik, bez sieci własnej i bez nazw dostawców poza opisem rynku', () => {
+  const a = html.indexOf('<section class="panel etf-rail" id="c-etf">'), b = html.indexOf('<section class="panel etf-rail" id="c-wplany" hidden></section>'), c = html.indexOf('<section class="panel etf-rail" id="c-bal" hidden></section>');
+  assert.ok(a > 0 && b > a && c > b); assert.equal(html.slice(b, c).split('<section').length, 2, 'między nią a bilansem nie ma innej karty');
+  const K = W648.mk('pl', W648.PLIK()); assert.equal(K.SRV_GR['wieloryby-plany'], 'c'); assert.equal(K.SRV_LD.c.filter(f => f.name === 'wplLoad').length, 1); assert.equal(K.calls.filter(n => n === 'wieloryby-plany').length, 1); assert.equal(W648.code.split('wplLoad();},10*60*1000)').length, 2, 'odświeżanie co 10 min'); assert.equal(K.el.hidden, false);
+  assert.equal(W648.code.match(/\bfetch\(|XMLHttpRequest|WebSocket|https?:|eval\(/g), null); assert.ok(!html.includes('wieloryby-plany-stan'), 'pamięci zbieracza strona nie pobiera');
+});
+
+test('v648: werdykt z trzech miar i trzy paski — kupno i sprzedaż zgodne z plikiem, próg 55%, zero ruchu nie jest przewagą', () => {
+  let K = W648.mk('pl', W648.PLIK()), T = K.T();
+  for (const s of ['3 największych publicznych kont', 'Brak wyraźnej przewagi', 'Co zrobiły (6 h) więcej kupna', 'kupiły 80,0 mln', 'sprzedały 20,0 mln', 'Co planują więcej sprzedaży', 'chcą kupić 59,0 mln', 'chcą sprzedać 83,0 mln', 'Co mają teraz po równo', 'na wzrost 940 mln', 'na spadek 1,10 mld']) assert.ok(T.includes(s), s + ' | ' + T.slice(0, 500));
+  assert.deepEqual([...K.el.innerHTML.matchAll(/<i class="up" style="width:([\d.]+)%"><\/i><i class="dn" style="width:([\d.]+)%">/g)].map(m => [m[1], m[2]]), [['80.0', '20.0'], ['41.5', '58.5'], ['46.1', '53.9']]);
+  let J = W648.PLIK(); J.ruch.s = [10e6, 40e6]; assert.ok(W648.mk('pl', J).T().includes('Przewaga sprzedaży: 2 z 3 miar')); assert.ok(W648.mk('en', J).T().includes('Selling leads: 2 of 3 measures'));
+  J = W648.PLIK(); J.plan.s = [90e6, 10e6]; assert.ok(W648.mk('pl', J).T().includes('Przewaga kupna: 2 z 3 miar'));
+  J = W648.PLIK(); J.ruch.s = [1e5, 3e6]; T = W648.mk('pl', J).T(); assert.ok(T.includes('Co zrobiły (6 h) mało ruchu') && T.includes('Brak wyraźnej przewagi'), 'ruch poniżej 5 mln USD nie wskazuje strony');
+  J = W648.PLIK(); J.ruch = {od: null, do: null, s: [0, 0]}; T = W648.mk('pl', J).T(); assert.ok(T.includes('Co zrobiły (24 h) — Zbieramy pierwsze porównanie'), 'brak porównania to nie zero');
+  const d = K.api.wplDir; assert.deepEqual([[55e6, 45e6], [54e6, 46e6], [45e6, 55e6], [4e6, 0], null].map(d), [1, 0, -1, null, null]);
+});
+
+test('v648: wykres monet — przełącznik i wybór monety, kolejność, słupki od osi, małe kwoty pominięte', () => {
+  const K = W648.mk('pl', W648.PLIK()), R = () => [...K.el.innerHTML.matchAll(/data-wpl-c="(\w+)" aria-expanded="(true|false)".*?<i class="dn" style="width:([\d.]+)%"><\/i><\/span><span class="wpl-p"><i class="up" style="width:([\d.]+)%">.*?<span class="wpl-t (\w+)">(.*?)<\/span>/g)].map(m => [m[1], m[2], m[3], m[4], m[5], W648.txt(m[6])]);
+  assert.deepEqual(R(), [['BTC', 'true', '100.0', '69.8', 'neg', '−13,0 mln'], ['ETH', 'false', '2.3', '20.9', 'pos', '+8,0 mln']], 'planują: wg sumy; MALA poniżej 0,5 mln USD');
+  assert.ok(K.T().includes('Chcą kupić za 30,0 mln, średnio po 45 000 (−10,0% od ceny). Chcą sprzedać za 43,0 mln, średnio po 55 000 (+10,0% od ceny). Gdy cena spadnie, samo sprzeda się 19,0 mln. Gdy cena wzrośnie, samo kupi się 10,0 mln.'), K.T());
+  W648.klik(K, 'wpl-c', 'ETH'); assert.deepEqual(R().map(r => r[1]), ['false', 'true']); assert.ok(K.T().includes('ETH · cena 2000') || K.T().includes('ETH · cena 2 000'), K.T());
+  W648.klik(K, 'wpl-w', 'r'); assert.equal(K.LS['cfai.wpl.w'], 'r'); assert.deepEqual(R().map(r => [r[0], r[5]]), [['BTC', '+55,0 mln'], ['ETH', '−13,0 mln']]); assert.ok(K.T().includes('Konta, które więcej kupiły: 7, razem 60,0 mln. Konta, które więcej sprzedały: 2, razem 5,0 mln.'));
+  W648.klik(K, 'wpl-w', 'z'); assert.ok(K.T().includes('Konta na wzrost: 30, razem 200 mln. Konta na spadek: 50, razem 300 mln.')); assert.ok(K.el.innerHTML.includes('data-wpl-w="z" aria-pressed="true"'));
+  const J = W648.PLIK(); J.monety = {}; assert.ok(W648.mk('pl', J).T().includes('W żadnej monecie nie ma ruchu od 0,5 mln USD.'));
+});
+
+test('v648: największe plany, wszystkie konta i portfele giełd — pełny adres do skopiowania, brak danych to nie zero, znacznik kont po obu stronach', () => {
+  const K = W648.mk('pl', W648.PLIK(), {wh: {wallets: [{addr: W648.A(7), exch: 'Binance'}]}, wb: {adresy: {bc1qa: {g: 'OKX', b: 18063.4}, bc1qb: {g: 'Bitfinex', b: 157010}}}}), T = K.T(), A = W648.A;
+  assert.ok(T.includes('BTC · chce sprzedać za 22,7 mln średnio po 55 750 (+11,5%) · 0x1111…1111'), T); assert.ok(T.includes('BTC · chce kupić za 10,5 mln średnio po 44 500 (−11,0%)')); assert.ok(K.el.innerHTML.includes('data-copy="' + A(1) + '"'), 'kopiuje się pełny adres');
+  assert.ok(T.includes('Wszystkie konta: 3') && T.includes('Portfele giełd: 3')); assert.equal(K.el.innerHTML.includes('data-copy="' + A(3) + '"'), false, 'lista rysowana dopiero po otwarciu');
+  const L = [...K.api.WPL_LST['wpl-d-k']().matchAll(/<li>(.*?)<\/li>/g)].map(m => W648.txt(m[1])); assert.equal(L.length, 3);
+  assert.equal(L[0], '0x1111…1111 · konto 47,0 mln Ma: ETH −55,5 mln , BTC +44,1 mln i 165 innych Plan: chce kupić za 3,9 mln , chce sprzedać za 22,7 mln W dobie: +12,0 mln'); assert.ok(L[1].includes('kupuje i sprzedaje naraz')); assert.equal(L[2], '0x3333…3333 · konto 5,0 mln Bez otwartych pozycji');
+  assert.equal(K.api.wplKonto(['zły']), ''); assert.deepEqual([...K.api.WPL_LST['wpl-d-g']().matchAll(/<li>(.*?)<\/li>/g)].map(m => W648.txt(m[1]).replace(/ · bc1q.*? (?=\d)/, ' ')), ['Bitfinex 157 010 BTC', 'OKX 18 063 BTC', 'Binance · 0x7777…7777 Ethereum']);
+});
+
+test('v648: monety na giełdach — ostatnia pełna doba, słowa zgodne ze znakiem; brak plików = brak sekcji', () => {
+  const dob = (i, o) => ({ETH: {in: i, out: o}, USDT: {in: 5e6, out: 305e6}}), wh = {wallets: [], dobowe: {'2026-12-17': {Binance: dob(9e9, 0)}, '2026-12-18': {Binance: dob(60e6, 10e6), OKX: dob(4e6, 0)}, '2026-12-19': {Binance: dob(0, 9e9)}}};
+  const T = W648.mk('pl', W648.PLIK(), {wh, wb: {salda: {a: {zm: -500}, b: {zm: 129}, c: {}}, adresy: {}}}).T();
+  assert.ok(T.includes('BTC: −371 BTC ubyło z giełd — mniej na sprzedaż'), T); assert.ok(T.includes('ETH: +54,0 mln USD przybyło na giełdach — łatwiej sprzedać')); assert.ok(T.includes('Stablecoiny: −600 mln USD ubyło z giełd — mniej pieniędzy na zakupy'));
+  assert.ok(!W648.mk('pl', W648.PLIK()).T().includes('Monety na giełdach'));
+});
+
+test('v648: stan pliku — zły lub stary plik nie pokazuje liczb, chwilowy błąd nie kasuje danych, historia od 12 odczytów, uczciwe zastrzeżenia', () => {
+  const J = W648.PLIK(); for (const zly of [null, {}, {...J, v: 2}, {...J, poz: [1]}, {...J, konta: null}, {...J, ruch: {s: [-1, 2]}}]) { const K = W648.mk('pl', zly); const T = K.T(); assert.ok(T.startsWith('Wieloryby: co robią i co planują') && !/\d mln|chcą|na wzrost/.test(T), T); }
+  const S = W648.PLIK(); S.at = '2026-12-18T23:00:00Z'; assert.equal(W648.mk('pl', S).el.hidden, true, 'plik starszy niż 12 h');
+  const O = W648.PLIK(); O.part_at.poz = '2026-12-19T08:00:00Z'; assert.ok(W648.mk('pl', O).T().includes('starsze dane'));
+  const K = W648.mk('pl', J); K.api.wplApply(null); assert.ok(K.T().includes('chcą kupić 59,0 mln')); assert.equal(K.wk.length, 0);
+  const H = W648.PLIK(); H.hist = Array.from({length: 12}, (_, i) => [new Date(Date.UTC(2026, 11, 19, i)).toISOString(), 900e6 + i, 1e9, 0, 0, 0, 0]); const Q = W648.mk('pl', H); assert.equal(Q.wk.length, 1); assert.equal(Q.wk[0][0][0].d[11][1], -1e8 + 11); H.hist.pop(); assert.equal(W648.mk('pl', H).wk.length, 0);
+  for (const s of ['Czekające zlecenie można w każdej chwili wycofać', 'zabezpieczeniem monet trzymanych gdzie indziej', 'nie wiadomo, do kogo należą', 'Obserwacja, nie prognoza']) assert.ok(K.T().includes(s), s);
+});
+
+test('v648: słownik EXTRA371 — te same klucze PL i EN, każdy użyty, bez porad i bez nawiasów klamrowych w tekście po polsku', () => {
+  const m = html.match(/^const EXTRA371=(\{.*\});$/m); assert.ok(m); const D = JSON.parse(m[1]); assert.deepEqual(Object.keys(D), ['pl', 'en']); assert.deepEqual(Object.keys(D.pl), Object.keys(D.en)); assert.ok(html.includes('for(const l in EXTRA371)if(I18N[l])Object.assign(I18N[l],EXTRA371[l]);'));
+  const par = s => (s.match(/\{\w+\}/g) || []).sort().join(); for (const k in D.pl) { assert.equal(par(D.pl[k]), par(D.en[k]), k); assert.ok(W648.code.includes("'" + k + "'") || /^wpl\.(k|b|s|w|x|wait|ax\.s|ax\.b|d|g|not)\.?/.test(k), k); }
+  assert.ok(!/warto kupić|kup teraz|sprzedaj teraz|okazja|gwarant/i.test(m[1]));
+  for (const L of ['pl', 'en']) for (const w of ['r', 'p', 'z']) { const K = W648.mk(L, W648.PLIK()); W648.klik(K, 'wpl-w', w); assert.ok(!/wpl\.|undefined|NaN|\{\w+\}/.test(K.T()), L + w); }
+});
+
+test('v648: uszkodzony plik (puste pola, zły typ, ucięte listy) nigdy nie wywraca karty i nie daje „NaN” ani „undefined”', () => {
+  let s = 7; const r = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+  const psuj = (o, g) => { if (r() < (g ? 0.06 : 0)) return [null, 'x', {}, [], -1, 0][Math.floor(r() * 6)]; if (Array.isArray(o)) return o.map(x => psuj(x, g + 1)); if (o && typeof o === 'object') return Object.fromEntries(Object.entries(o).map(([k, v]) => [k, psuj(v, g + 1)])); return o; };
+  const K = W648.mk('pl', W648.PLIK()); let widac = 0;
+  for (let i = 0; i < 1500; i++) {
+    const J = psuj(W648.PLIK(), 0); J.v = 1; J.at = '2026-12-19T12:20:00Z'; K.api.WPL.data = null; K.api.WPL.w = ['r', 'p', 'z'][i % 3];
+    try { K.api.wplApply(J); const h = K.el.innerHTML + (K.api.WPL.data ? K.api.WPL_LST['wpl-d-k']() : ''); if (K.api.WPL.data) widac++; assert.ok(!/NaN|undefined|Infinity|\[object|Invalid Date/.test(h), (h.match(/.{60}(NaN|undefined|Infinity|\[object|Invalid Date).{40}/) || [''])[0]); }
+    catch (e) { assert.fail('próba ' + i + ': ' + e.message + ' ' + JSON.stringify(J).slice(0, 1500)); }
+  }
+  assert.ok(widac > 300, 'próby naprawdę rysują kartę: ' + widac);
+});

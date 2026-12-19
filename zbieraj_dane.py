@@ -36539,6 +36539,8 @@ def main():
     META['ok']['defi2_fees'], META['ok']['defi2_peg'], META['ok']['defi2_hacks'], META['ok']['defi2_opt'] = df2_czesc()
     # v453 (F11Z34): Hyperliquid — największe konta (ranking czytany strumieniowo, tylko sumy) i pożyczki w DeFi — data/hl-aave.json; publiczne zapytania tylko do odczytu, bez klucza; ranking co 12 h, pożyczki co 3 h
     META['ok']['hlaave_hl'], META['ok']['hlaave_aave'] = hla_czesc()
+    # v648: wieloryby — pozycje, zmiany z doby i zlecenia czekające największych publicznych kont — data/wieloryby-plany.json; po części hl (lista kont z jej rankingu)
+    META['ok']['wplany_poz'], META['ok']['wplany_zlec'] = wpl_czesc()
     # v394 (F11Z8): premie lokalnych stablecoinów USDT wobec kursu referencyjnego — data/premie-stable.json; zapytania tylko w oknie po opublikowaniu kursu (raz na dzień roboczy), poza nim sam zapis pliku
     META['ok']['premie_st_tr'], META['ok']['premie_st_br'], META['ok']['premie_st_za'], META['ok']['premie_st_id'], META['ok']['premie_st_in'], META['ok']['premie_st_mx'] = pst_czesc()
     # v140: TOP 10 monet w 8 sektorach sceny CRYPTO (klucz CoinGecko w nagłówku): najwyżej co 55 min, skład kategorii (i warstwa Top 100) co ok. 2 h (v505; reszta: jedno zapytanie
@@ -53472,6 +53474,7 @@ class HlaRank:
         self.top = []   # kopiec min wartości 100 największych kont
         self.win = {w: {'act': 0, 'np': 0, 'nl': 0, 'sp': 0.0, 'sl': 0.0, 'vlm': 0.0, 'n0': 0} for w in HLA_OKNA}
         self.cand = []  # kopiec min (wartość, adres): największe aktywne konta do odczytu pozycji
+        self.cand2 = []   # v648: jak cand, ale WPL_N kont — lista do pliku wieloryby-plany
 
     def dodaj(self, o):
         w = hla_wiersz(o)
@@ -53506,6 +53509,10 @@ class HlaRank:
                 _hla_heap.heappush(self.cand, (av, adr))
             elif av > self.cand[0][0]:
                 _hla_heap.heapreplace(self.cand, (av, adr))
+            if len(self.cand2) < WPL_N:   # v648
+                _hla_heap.heappush(self.cand2, (av, adr))
+            elif av > self.cand2[0][0]:
+                _hla_heap.heapreplace(self.cand2, (av, adr))
 
     def wynik(self):
         t = sorted(self.top, reverse=True)
@@ -53522,6 +53529,10 @@ class HlaRank:
 
     def adresy(self):
         return [a for _, a in sorted(self.cand, reverse=True)]
+
+    def lista(self):
+        """v648: [[adres, wartość konta USD]] WPL_N największych aktywnych kont, malejąco."""
+        return [[a.lower(), round(v)] for v, a in sorted(self.cand2, reverse=True)]
 
 
 def hla_rank_agreguj(chunki):
@@ -53683,6 +53694,7 @@ def hla_hl_buduj(dzis, otworz=None, post=None):
         if wiek > HLA_RANK_STARY_D or wiek < -1:
             raise ValueError(f'plik rankingu z {upd} nie pasuje do czasu przebiegu')
     R.spojnosc()   # v545
+    _WPL_LISTA[0] = R.lista()   # v648: ta sama lista kont dla pliku wieloryby-plany (bez drugiego pobrania rankingu)
     rank = R.wynik()
     poz = None
     try:
@@ -53870,6 +53882,375 @@ def hla_czesc():
 
 
 ZRODLA_META.update({'hlaave_hl': 'hyperliquid', 'hlaave_aave': 'aave'})   # v453: giełda kontraktów Hyperliquid już liczona (dźwignia); protokół pożyczkowy = +1 źródło
+
+
+# ===================== v648 (polecenie właściciela 19.12.2026): WIELORYBY — CO ROBIĄ I CO PLANUJĄ — data/wieloryby-plany.json =====================
+# Publiczne konta giełdy kontraktów (łańcuch publiczny): WPL_N największych kont z rankingu, które handlowały w ostatnim tygodniu. Tylko odczyt, bez klucza. Trzy pytania:
+#   poz  — co mają: pozycje kupna i sprzedaży każdego konta (co WPL_POZ_CO_MIN min);
+#   ruch — co zrobiły w dobie: zmiana LICZBY monet między kolejnymi odczytami × bieżąca cena (zmiana samej ceny nie jest zakupem), bilans każdego konta w oknie 24 h;
+#   plan — co chcą zrobić: zlecenia czekające w księdze nie dalej niż WPL_ZASIEG od ceny; zlecenia obronne (stop) osobno. Zlecenie można w każdej chwili wycofać.
+# Konta, które naraz wystawiają kupno i sprzedaż na wielu monetach (animatorzy rynku), są na liście ze znacznikiem, ale nie wchodzą do żadnej sumy. Limit zapytań giełdy liczony jest na adres IP i minutę:
+# pozycje kosztują 2 punkty, zlecenia 20, więc zlecenia czytane są po kolei (najbardziej zaległe najpierw), najwyżej WPL_ZLEC_N kont na przebieg; błąd 429 kończy odczyt bez ponawiania.
+# Plik wieloryby-plany-stan.json to pamięć zbieracza (ostatnie stany kont, zmiany z 25 h, odczyty zleceń); strona go nie pobiera. Adresy są publiczne i pseudonimowe — nie zgadujemy, do kogo należą.
+import concurrent.futures as _wpl_cf
+import http.client as _wpl_http
+import threading as _wpl_th
+WPL_V = 1
+WPL_N = 300                              # kont na liście (19.12.2026: 539 kont z wartością i obrotem tygodniowym od 1 mln USD)
+WPL_LISTA_MAX_H = 40                     # h — starsza lista kont: zbieracz sam czyta ranking (zwykle przychodzi z części hl co 12 h)
+WPL_LISTA_BLAD_H = 3                     # h — po nieudanym własnym odczycie rankingu następna próba
+WPL_POZ_CO_MIN, WPL_POZ_BLAD_MIN = 55, 20   # min — rytm odczytu pozycji; po błędzie
+WPL_POZ_MIN_OK = 0.75                    # część kont, która musi odpowiedzieć
+WPL_POZ_MAX_H = 6                        # h — stan konta starszy nie wchodzi do sum
+WPL_ZLEC_N, WPL_ZLEC_N_POZ = 35, 14      # kont na przebieg: zwykle; w przebiegu z odczytem pozycji (limit punktów na minutę)
+WPL_ZLEC_CO_MIN = (60, 300)              # min — rytm odczytu zleceń konta, które miało zlecenia; które ich nie miało
+WPL_ZLEC_MAX_H = 8                       # h — odczyt zleceń starszy nie wchodzi do sum
+WPL_ZASIEG = 0.20                        # zlecenia dalej od ceny niż tyle nie są planem na najbliższy czas
+WPL_WATKI, WPL_TMO, WPL_TERMIN = 6, 10, 45   # wątki, s na zapytanie, s na część
+WPL_RUCH_H, WPL_RUCH_MIN = 24, 5000      # h — okno zmian; USD — mniejsza zmiana pozycji konta w jednej monecie pomijana
+WPL_RUCH_PRZERWA_H = 8                   # h — odczyty rozdzielone dłużej nie dają zmiany (nie wiadomo, kiedy zaszła)
+WPL_MONET, WPL_TOP = 24, 14              # monet w pliku strony; największych pojedynczych planów
+WPL_HIST_D = 7                           # dób historii sum
+WPL_PLAN_MIN = 100_000                   # USD — mniejszy plan konta w jednej monecie nie wchodzi na listę największych
+_WPL_MON = re.compile(r'^[A-Za-z0-9]{1,16}$')   # kontrakty głównego rynku; pary gotówkowe (@107, X/Y) i rynki boczne (a:B) mają inne znaki
+_WPL_POL = _wpl_th.local()               # stałe połączenie każdego wątku (300 zapytań bez zestawiania 300 połączeń)
+_WPL_LISTA = [None]                      # lista kont z rankingu czytanego w TYM przebiegu (część hl)
+
+
+def wpl_r(x, n=7):
+    """Liczba z n cyframi znaczącymi (mniejszy plik)."""
+    return float(f'{x:.{n}g}')
+
+
+def wpl_post(body, timeout):
+    """Jedyne miejsce sieci tej części (testy je łatają): POST /info stałym połączeniem wątku; zerwane połączenie = jedna próba na nowym. Inny kod niż 200 = HTTPError."""
+    u = urllib.parse.urlsplit(HL_URL)
+    for proba in (0, 1):
+        c = getattr(_WPL_POL, 'c', None)
+        nowe = c is None
+        if nowe:
+            c = _WPL_POL.c = _wpl_http.HTTPSConnection(u.netloc, timeout=timeout)
+        try:
+            c.request('POST', u.path, json.dumps(body).encode('utf-8'), {'User-Agent': 'CapitalFlowAI-collector/1.0', 'Content-Type': 'application/json'})
+            r = c.getresponse()
+            b = r.read()
+        except (_wpl_http.HTTPException, OSError):
+            c.close()
+            _WPL_POL.c = None
+            if nowe or proba:
+                raise
+            continue
+        if r.status != 200:
+            c.close()
+            _WPL_POL.c = None
+            raise urllib.error.HTTPError(HL_URL, r.status, 'odpowiedź giełdy', None, None)
+        return json.loads(b.decode('utf-8', 'replace'))
+
+
+def wpl_min(a, b):
+    """Minuty od chwili a do b (teksty ISO) albo None."""
+    x, y = _ix_dt(a), _ix_dt(b)
+    return None if x is None or y is None else (y - x).total_seconds() / 60
+
+
+def wpl_konto(s):
+    """Stan konta (clearinghouseState) → ({moneta: liczba ze znakiem}, niezrealizowany wynik USD). Zły kształt = wyjątek."""
+    ap = s.get('assetPositions') if isinstance(s, dict) else None
+    if not isinstance(ap, list) or not isinstance(s.get('marginSummary'), dict):
+        raise ValueError('zły kształt stanu konta')
+    poz, wynik = {}, 0.0
+    for a in ap:
+        p = a.get('position') if isinstance(a, dict) else None
+        coin, szi = (p.get('coin'), hla_num(p.get('szi'), -1e15, 1e15)) if isinstance(p, dict) else (None, None)
+        if not isinstance(coin, str) or szi is None:
+            raise ValueError('zła pozycja')
+        if _WPL_MON.match(coin) and szi != 0:
+            poz[coin] = wpl_r(szi)
+            wynik += hla_num(p.get('unrealizedPnl'), -HLA_AV_MAX, HLA_AV_MAX) or 0.0
+    return poz, round(wynik)
+
+
+def wpl_ceny(j):
+    """allMids → {moneta: cena} kontraktów głównego rynku; za mało monet = wyjątek."""
+    o = {k: hla_num(v, 0, 1e9) for k, v in j.items() if isinstance(k, str) and _WPL_MON.match(k)} if isinstance(j, dict) else {}
+    o = {k: v for k, v in o.items() if v}
+    if len(o) < 20 or 'BTC' not in o or 'ETH' not in o:
+        raise ValueError('ceny: za mało monet')
+    return o
+
+
+def wpl_zlecenia(L, ceny, poz):
+    """Zlecenia czekające konta → [animator 0|1, {moneta: [kupno USD, kupno sztuk, sprzedaż USD, sprzedaż sztuk, liczba kupna, liczba sprzedaży, stop kupna USD, stop sprzedaży USD]}].
+    Zlecenie realizacji zysku liczy się jak zwykłe (cena wyzwolenia), stop osobno; cały wpis „zamknij pozycję” ma wielkość pozycji; dalej niż WPL_ZASIEG od ceny — pominięte."""
+    if not isinstance(L, list):
+        raise ValueError('zły kształt listy zleceń')
+    out, kupno, sprz = {}, set(), set()
+    for o in L:
+        if not isinstance(o, dict) or not isinstance(o.get('coin'), str) or o.get('side') not in ('A', 'B'):
+            raise ValueError('złe zlecenie')
+        c, buy, wyz = o['coin'], o['side'] == 'B', o.get('isTrigger') is True
+        if not _WPL_MON.match(c) or c not in ceny:
+            continue
+        px, sz = hla_num(o.get('triggerPx') if wyz else o.get('limitPx'), 0, 1e9), hla_num(o.get('sz'), 0, 1e15)
+        if px is None or sz is None:
+            raise ValueError('zła cena albo wielkość zlecenia')
+        if wyz and sz == 0 and o.get('isPositionTpsl') is True:
+            sz = abs(poz.get(c, 0.0))
+        if px <= 0 or sz <= 0:
+            continue
+        if not wyz:
+            (kupno if buy else sprz).add(c)
+        if abs(px / ceny[c] - 1) > WPL_ZASIEG:
+            continue
+        r = out.setdefault(c, [0.0, 0.0, 0.0, 0.0, 0, 0, 0.0, 0.0])
+        if wyz and not str(o.get('orderType')).startswith('Take Profit'):
+            r[6 if buy else 7] += px * sz
+        else:
+            i = 0 if buy else 2
+            r[i] += px * sz
+            r[i + 1] += sz
+            r[4 if buy else 5] += 1
+    oba = kupno & sprz
+    return [int(len(oba) >= 3 and 2 * len(oba) >= len(kupno | sprz)), {c: [round(r[0]), wpl_r(r[1]), round(r[2]), wpl_r(r[3]), r[4], r[5], round(r[6]), round(r[7])] for c, r in out.items()}]
+
+
+def wpl_odczyt(adresy, typ, post):
+    """Zapytania typu `typ` dla listy adresów w WPL_WATKI wątkach → ({adres: odpowiedź}, błąd|None). Limit (429), pięć porażek z rzędu na początku albo termin kończy odczyt; to, co odczytane, zostaje."""
+    t0, stop, porazki, out = time.monotonic(), [None], [0], {}
+
+    def f(a):
+        if stop[0] or time.monotonic() - t0 > WPL_TERMIN:
+            return a, None
+        try:
+            return a, post({'type': typ, 'user': a}, WPL_TMO)
+        except Exception as e:  # noqa — pojedyncze konto nie psuje reszty
+            if isinstance(e, urllib.error.HTTPError) and e.code == 429:
+                stop[0] = 'limit zapytań (HTTP 429)'
+            else:
+                porazki[0] += 1
+                if porazki[0] >= 5 and not out:
+                    stop[0] = f'pięć pierwszych zapytań bez odpowiedzi ({str(e)[:60]})'
+            return a, None
+    with _wpl_cf.ThreadPoolExecutor(WPL_WATKI) as ex:
+        for a, j in ex.map(f, adresy):
+            if j is not None:
+                out[a] = j
+    return out, stop[0]
+
+
+def wpl_lista(st, teraz):
+    """Lista kont [[adres, wartość konta USD]] malejąco → (lista, czas). Kolejno: ranking czytany w tym przebiegu, lista z pamięci (najwyżej WPL_LISTA_MAX_H), własny odczyt rankingu."""
+    if _WPL_LISTA[0]:
+        return _WPL_LISTA[0], teraz
+    L, t = st.get('lista'), st.get('lista_at')
+    if isinstance(L, list) and L and (wpl_min(t, teraz) or 0) <= WPL_LISTA_MAX_H * 60:
+        return L, t
+    pr = wpl_min(st.get('lista_try'), teraz)
+    if pr is not None and pr < WPL_LISTA_BLAD_H * 60:
+        return (L if isinstance(L, list) else []), t
+    st['lista_try'] = teraz
+    with hla_otworz(HLA_URL_RANK, HLA_RANK_TIMEOUT) as r:
+        R = hla_rank_agreguj(hla_chunki(r, HLA_RANK_MAX_B, time.monotonic() + HLA_RANK_DEADLINE))
+    if R.n < HLA_RANK_MIN or R.bad > max(1, R.n * HLA_RANK_BAD_MAX):
+        raise ValueError(f'lista kont: {R.n} kont, {R.bad} błędnych')
+    return R.lista(), teraz
+
+
+def wpl_zmiany(st, nowe, ceny, teraz):
+    """Zmiana pozycji każdego konta od jego poprzedniego odczytu → wpis [od, do, {początek adresu: {moneta: USD ze znakiem}}] albo None (brak poprzednich odczytów)."""
+    ruch, od = {}, None
+    for a, (poz, _) in nowe.items():
+        p = st['poz'].get(a)
+        przerwa = wpl_min(p[2], teraz) if p else None
+        if przerwa is None or not 0 < przerwa <= WPL_RUCH_PRZERWA_H * 60:
+            continue
+        od = p[2] if od is None or _ix_dt(p[2]) < _ix_dt(od) else od
+        d = {}
+        for c in set(poz) | set(p[0]):
+            v = (poz.get(c, 0.0) - p[0].get(c, 0.0)) * ceny.get(c, 0.0)
+            if abs(v) >= WPL_RUCH_MIN:
+                d[c] = round(v)
+        if d:
+            ruch[a[:12]] = d
+    return None if od is None else [od, teraz, ruch]
+
+
+def wpl_zalegle(st, teraz, n):
+    """n kont do odczytu zleceń: najbardziej zaległe wobec swojego rytmu; konto nigdy nieczytane przed wszystkimi, większe pozycje najpierw."""
+    def klucz(k):
+        z = st['zlec'].get(k[0])
+        p = st['poz'].get(k[0])
+        w = sum(abs(x) * st['ceny'].get(c, 0.0) for c, x in p[0].items()) if p else 0.0
+        if z is None:
+            return (0, -w, -k[1])
+        return (1, -((wpl_min(z[0], teraz) or 0) / WPL_ZLEC_CO_MIN[0 if z[2] else 1]), -w)
+    kol = sorted(st['lista'], key=klucz)
+    return [k[0] for k in kol if st['zlec'].get(k[0]) is None or (wpl_min(st['zlec'][k[0]][0], teraz) or 0) >= WPL_ZLEC_CO_MIN[0 if st['zlec'][k[0]][2] else 1]][:n]
+
+
+def wpl_strona(st, teraz):
+    """Pamięć zbieracza → plik strony (bez sieci): sumy kont bez animatorów rynku, monety, największe plany, lista wszystkich kont, historia."""
+    ceny, ani = st['ceny'], {a for a, z in st['zlec'].items() if z[1]}
+    sw = {a: p for a, p in st['poz'].items() if (wpl_min(p[2], teraz) or 0) <= WPL_POZ_MAX_H * 60}
+    zl = {a: z for a, z in st['zlec'].items() if (wpl_min(z[0], teraz) or 0) <= WPL_ZLEC_MAX_H * 60}
+    M = {}
+
+    def mon(c):
+        return M.setdefault(c, {'r': [0, 0, 0, 0], 'p': [0, 0, 0, 0, 0.0, 0.0, 0, 0], 'z': [0, 0, 0, 0]})
+    # co mają
+    P = {}
+    for a, p in sw.items():
+        x = {c: v * ceny[c] for c, v in p[0].items() if c in ceny}
+        P[a] = x
+        if a in ani:
+            continue
+        for c, v in x.items():
+            z = mon(c)['z']
+            z[0 if v > 0 else 1] += abs(v)
+            z[2 if v > 0 else 3] += 1
+    # co zrobiły: bilans konta w monecie w oknie 24 h
+    gr = _ix_dt(teraz) - datetime.timedelta(hours=WPL_RUCH_H, minutes=5)
+    okno = [r for r in st['ruch'] if _ix_dt(r[1]) > gr]
+    anip, bil = {a[:12] for a in ani}, {}
+    for _, _, d in okno:
+        for a, m in d.items():
+            for c, v in m.items():
+                bil.setdefault(a, {})[c] = bil.setdefault(a, {}).get(c, 0) + v
+    for a, m in bil.items():
+        if a in anip:
+            continue
+        for c, v in m.items():
+            if abs(v) >= WPL_RUCH_MIN:
+                r = mon(c)['r']
+                r[0 if v > 0 else 1] += abs(v)
+                r[2 if v > 0 else 3] += 1
+    # co planują
+    top, plk = [], {}
+    for a, z in zl.items():
+        plk[a] = [sum(r[0] for r in z[2].values()), sum(r[2] for r in z[2].values())]
+        if a in ani:
+            continue
+        for c, r in z[2].items():
+            p = mon(c)['p']
+            for i, (usd, szt, n, stop) in enumerate(((r[0], r[1], r[4], r[6]), (r[2], r[3], r[5], r[7]))):
+                p[i] += usd
+                p[4 + i] += szt
+                p[2 + i] += 1 if usd > 0 else 0
+                p[6 + i] += stop
+                if usd >= WPL_PLAN_MIN and szt > 0 and c in ceny:
+                    top.append([a, c, 1 if i == 0 else -1, usd, wpl_r(usd / szt, 6), n, round((usd / szt / ceny[c] - 1) * 100, 1)])
+    top.sort(key=lambda t: (-t[3], t[0], t[1]))
+    sumy = {'z': [0, 0], 'r': [0, 0], 'p': [0, 0], 's': [0, 0]}
+    for m in M.values():
+        for i in (0, 1):
+            sumy['z'][i] += m['z'][i]
+            sumy['r'][i] += m['r'][i]
+            sumy['p'][i] += m['p'][i]
+            sumy['s'][i] += m['p'][6 + i]
+    wyb = set()
+    for f in (lambda m: abs(m['r'][0] - m['r'][1]), lambda m: m['p'][0] + m['p'][1], lambda m: m['z'][0] + m['z'][1]):
+        wyb |= {c for c, m in sorted(M.items(), key=lambda kv: (-f(kv[1]), kv[0]))[:WPL_MONET // 2] if f(m) > 0}
+    monety = {}
+    for c in sorted(wyb, key=lambda c: (-(M[c]['z'][0] + M[c]['z'][1]), c)):
+        m = M[c]
+        monety[c] = {'px': ceny.get(c), 'z': [round(x) for x in m['z']], 'r': [round(x) for x in m['r']],
+                     'p': [round(m['p'][0]), round(m['p'][1]), m['p'][2], m['p'][3], wpl_r(m['p'][0] / m['p'][4], 6) if m['p'][4] else None, wpl_r(m['p'][1] / m['p'][5], 6) if m['p'][5] else None, round(m['p'][6]), round(m['p'][7])]}
+    konta = []
+    for a, av in st['lista']:
+        x = P.get(a) or {}
+        lg, sh = sum(v for v in x.values() if v > 0), -sum(v for v in x.values() if v < 0)
+        naj = sorted(x.items(), key=lambda kv: (-abs(kv[1]), kv[0]))[:3]
+        konta.append([a, av, round(lg), round(sh), st['poz'][a][1] if a in sw else None, len(x), [[c, round(v)] for c, v in naj], plk[a][0] if a in plk else None, plk[a][1] if a in plk else None,
+                      sum(bil.get(a[:12], {}).values()) if okno and a in sw else None, 1 if a in ani else 0])
+    konta.sort(key=lambda k: (-(k[2] + k[3]), -((k[7] or 0) + (k[8] or 0)), -k[1], k[0]))
+    od_zl = [z[0] for a, z in zl.items()]
+    return {'v': WPL_V, 'at': teraz, 'src': 'publiczne stany kont i zlecenia czekające największych kont giełdy kontraktów', 'ok': st['ok'], 'part_at': {'lista': st.get('lista_at'), 'poz': st.get('poz_at'), 'zlec': max(od_zl, key=_ix_dt) if od_zl else None},
+            'n': {'lista': len(st['lista']), 'poz': len(sw), 'z_poz': sum(1 for x in P.values() if x), 'zlec': len(zl), 'ze_zlec': sum(1 for z in zl.values() if z[2]), 'ani': len(ani & {k[0] for k in st['lista']})},
+            'poz': [round(x) for x in sumy['z']], 'ruch': {'od': min((r[0] for r in okno), key=_ix_dt) if okno else None, 'do': okno[-1][1] if okno else None, 's': [round(x) for x in sumy['r']]},
+            'plan': {'od': min(od_zl, key=_ix_dt) if od_zl else None, 's': [round(x) for x in sumy['p']], 'stop': [round(x) for x in sumy['s']], 'zasieg': round(WPL_ZASIEG * 100)},
+            'monety': monety, 'top': top[:WPL_TOP], 'konta': konta, 'hist': st['hist']}
+
+
+def wpl_stan(j):
+    """Pamięć z poprzedniego przebiegu (albo pusta) w pełnym kształcie."""
+    j = j if isinstance(j, dict) and j.get('v') == WPL_V else {}
+    d = {k: (j.get(k) if isinstance(j.get(k), t) else t()) for k, t in (('lista', list), ('poz', dict), ('zlec', dict), ('ruch', list), ('hist', list), ('ceny', dict), ('ok', dict))}
+    return {'v': WPL_V, **{k: j.get(k) for k in ('lista_at', 'lista_try', 'poz_at', 'poz_try')}, **d}
+
+
+def build_wieloryby_plany(st, teraz, post):
+    """Jeden przebieg na pamięci st (pełny kształt z wpl_stan) → (pamięć, plik strony, (pozycje, zlecenia) dla META['ok']). Wyjątek tylko wtedy, gdy nie ma listy kont albo cen."""
+    st['lista'], st['lista_at'] = wpl_lista(st, teraz)
+    if not st['lista']:
+        raise RuntimeError('brak listy kont')
+    na = {k[0] for k in st['lista']}
+    st['ceny'] = {c: wpl_r(v) for c, v in wpl_ceny(post({'type': 'allMids'}, WPL_TMO)).items()}
+    st['poz'] = {a: p for a, p in st['poz'].items() if a in na}
+    st['zlec'] = {a: z for a, z in st['zlec'].items() if a in na}
+    wiek, pr = wpl_min(st['poz_at'], teraz), wpl_min(st['poz_try'], teraz)
+    ok_p = 'cached'
+    if (wiek is None or wiek >= WPL_POZ_CO_MIN) and (st['ok'].get('poz') is not False or pr is None or pr >= WPL_POZ_BLAD_MIN):
+        st['poz_try'] = teraz
+        od, blad = wpl_odczyt([k[0] for k in st['lista']], 'clearinghouseState', post)
+        nowe = {}
+        for a, s in od.items():
+            try:
+                nowe[a] = wpl_konto(s)
+            except (ValueError, AttributeError):
+                pass
+        if len(nowe) < WPL_POZ_MIN_OK * len(na):
+            ok_p = False
+            META['errors'].append(mask(f'Wieloryby, plany: pozycje odczytane dla {len(nowe)} z {len(na)} kont' + (f' — {blad}' if blad else ''))[:200])
+        else:
+            ok_p = True
+            z = wpl_zmiany(st, nowe, st['ceny'], teraz)
+            if z:
+                st['ruch'] = st['ruch'] + [z]   # nowa lista: po nieudanej budowie zapas zostaje bez tej zmiany
+            st['poz'].update({a: [p, w, teraz] for a, (p, w) in nowe.items()})
+            st['poz_at'] = teraz
+    gr = _ix_dt(teraz) - datetime.timedelta(hours=WPL_RUCH_H + 1)
+    st['ruch'] = [r for r in st['ruch'] if _ix_dt(r[1]) > gr]
+    ok_z, kol = 'cached', wpl_zalegle(st, teraz, WPL_ZLEC_N if ok_p == 'cached' else WPL_ZLEC_N_POZ)
+    if kol:
+        od, blad = wpl_odczyt(kol, 'frontendOpenOrders', post)
+        n = 0
+        for a, L in od.items():
+            try:
+                z = wpl_zlecenia(L, st['ceny'], (st['poz'].get(a) or [{}])[0])
+            except ValueError:
+                continue
+            st['zlec'][a] = [teraz] + z
+            n += 1
+        ok_z = n > 0
+        if not n or blad:
+            META['notes'].append(mask(f'Wieloryby, plany: zlecenia odczytane dla {n} z {len(kol)} kont' + (f' — {blad}' if blad else ''))[:200])
+    st['ok'] = {'poz': st['ok'].get('poz', True) if ok_p == 'cached' else ok_p, 'zlec': st['ok'].get('zlec', True) if ok_z == 'cached' else ok_z}
+    s = wpl_strona(st, teraz)
+    if ok_p is True:
+        st['hist'] = [h for h in st['hist'] if (wpl_min(h[0], teraz) or 0) <= WPL_HIST_D * 1440] + [[teraz, *s['poz'], *s['ruch']['s'], *s['plan']['s']]]
+        s['hist'] = st['hist']
+    st['at'] = teraz
+    return st, s, (ok_p, ok_z)
+
+
+def wpl_czesc():
+    """v648: część przebiegu → (pozycje, zlecenia) dla META['ok']. Nieudana budowa zostawia oba poprzednie pliki (w pamięci tylko czas próby odczytu rankingu)."""
+    strona, st = previous('wieloryby-plany'), wpl_stan(previous('wieloryby-plany-stan'))
+    zapas = dict(st)
+    try:
+        st, s, ok = build_wieloryby_plany(st, NOW, wpl_post)
+        save('wieloryby-plany-stan', st)
+        save('wieloryby-plany', s)
+        return ok
+    except Exception as e:  # noqa
+        META['errors'].append(mask(f'Wieloryby, plany: {e}')[:200])
+        save('wieloryby-plany-stan', {**zapas, 'at': NOW, 'lista_try': st.get('lista_try')})
+        if isinstance(strona, dict):
+            save('wieloryby-plany', strona)
+        return False, False
+
+
+ZRODLA_META.update({'wplany_poz': 'hyperliquid', 'wplany_zlec': 'hyperliquid'})   # v648: ta sama giełda kontraktów — liczba źródeł bez zmian
 
 
 # ===================== v454 (F11Z36): RYNKI PROGNOZ I UWAGA DETALU — data/nastroje.json =====================
