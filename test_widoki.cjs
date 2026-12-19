@@ -40576,3 +40576,12 @@ test('v648: uszkodzony plik (puste pola, zły typ, ucięte listy) nigdy nie wywr
   }
   assert.ok(widac > 300, 'próby naprawdę rysują kartę: ' + widac);
 });
+
+test('v649: plan wielorybów — poniżej połowy odczytanych kont bez werdyktu, do 90% z liczbą odczytanych, potem bez dopisku', () => {
+  const J = z => { const j = W648.PLIK(); j.n.lista = 300; j.n.zlec = z; j.ruch.s = [10e6, 40e6]; return j; };
+  let T = W648.mk('pl', J(14)).T(); assert.ok(T.includes('Co planują za wcześnie') && T.includes('Odczytano zlecenia 14 z 300 kont.'), T.slice(0, 400)); assert.ok(T.includes('Brak wyraźnej przewagi'), 'nieodczytany plan nie liczy się do przewagi');
+  T = W648.mk('en', J(149)).T(); assert.ok(T.includes('What they plan too early') && T.includes('Orders read for 149 of 300 accounts.'));
+  T = W648.mk('pl', J(150)).T(); assert.ok(T.includes('Co planują więcej sprzedaży') && T.includes('Odczytano zlecenia 150 z 300 kont.') && T.includes('Przewaga sprzedaży: 2 z 3 miar'));
+  T = W648.mk('pl', J(270)).T(); assert.ok(!T.includes('Odczytano zlecenia') && T.includes('Co planują więcej sprzedaży'));
+  const m = html.match(/^const EXTRA372=(\{.*\});$/m); assert.ok(m); const D = JSON.parse(m[1]); assert.deepEqual(Object.keys(D.pl), Object.keys(D.en));
+});
