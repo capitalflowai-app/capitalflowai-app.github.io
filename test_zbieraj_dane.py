@@ -52113,6 +52113,17 @@ class PradV367(unittest.TestCase):
         # doba się pojawiła — strefa wraca do zwykłego rytmu
         self.assertEqual(zd._prad_wybierz_strefe(o['str'], o['st'], noc + datetime.timedelta(minutes=181)), 'NL')
 
+    def test_v642_doby_jeszcze_nie_ma_zdejmuje_zapamietany_blad(self):
+        o = self.pelny(16); noc = self.t(2026, 10, 14, 22, 30)
+        for z in zd.PRAD_STREFY:
+            if z != 'NL':
+                o['str']['z'][z]['d']['2026-10-15'] = [100.0, 90.0, 110.0, 96]; o['str']['z'][z]['at'] = noc.isoformat()
+        o['err']['str'] = 'str: strefa NL: HTTP 404'; o['ok']['str'] = False; o['st']['cz']['str']['err'] = o['err']['str']
+        f, _ = self.serwer(ec_blad=self.e404()); o2 = zd.build_prad(json.loads(json.dumps(o)), now=noc, fetch=f)
+        self.assertEqual(o2['ok']['str'], 'cached'); self.assertNotIn('str', o2['err']); self.assertNotIn('err', o2['st']['cz']['str']); self.assertEqual(o2['part_at'].get('str'), o['part_at'].get('str'), 'data pobrania bez zmian')
+        f, _ = self.serwer(ec_blad=urllib.error.HTTPError('https://x', 429, 'x', {}, None)); o3 = zd.build_prad(json.loads(json.dumps(o)), now=noc, fetch=f)
+        self.assertIs(o3['ok']['str'], False, 'limit zapytań (429) nie mówi nic o danych — wcześniejszy błąd zostaje'); self.assertEqual(o3['err']['str'], o['err']['str'])
+
     def test_v633_udana_odpowiedz_zdejmuje_znacznik_a_inny_404_to_blad(self):
         o = self.pelny(16); o['st']['brak'] = ['NL', 'XX']
         for z in o['str']['z']:
@@ -52226,11 +52237,14 @@ class PradV367(unittest.TestCase):
         w = k.prad_swiezosc(o2, self.t(2026, 10, 14, 7, 0))[0]; self.assertEqual(w[1], '⚠️'); self.assertIn('brak dzisiejszej doby (2026-10-14)', w[4])
         # CO2: dane codziennie także w weekend — próg 3 doby od końca dnia danych
         self.assertEqual(k.prad_swiezosc(o, self.t(2026, 10, 15, 12, 0))[1][1], '✅'); self.assertEqual(k.prad_swiezosc(o, self.t(2026, 10, 17, 0, 1))[1][1], '⚠️')
-        # strefy: mniej niż 10 odświeżonych w ciągu 6 h
+        # strefy: mniej niż 10 z dzisiejszą dobą (v642: pora ostatniego pytania nie ma znaczenia — ogłoszone ceny doby już się nie zmieniają)
         o3 = json.loads(json.dumps(o))
-        for z in list(o3['str']['z'])[:7]:
+        for z in list(o3['str']['z']):
             o3['str']['z'][z]['at'] = '2026-10-12T00:00:00+00:00'
-        w = k.prad_swiezosc(o3, self.t(2026, 10, 13, 15, 10))[2]; self.assertEqual(w[1], '⚠️'); self.assertIn('tylko 8 z 15 stref', w[4])
+        self.assertEqual(k.prad_swiezosc(o3, self.t(2026, 10, 13, 15, 10))[2][1], '✅')
+        for z in list(o3['str']['z'])[:7]:
+            o3['str']['z'][z]['d'].pop('2026-10-13')
+        w = k.prad_swiezosc(o3, self.t(2026, 10, 13, 15, 10))[2]; self.assertEqual(w[1], '⚠️'); self.assertIn('dzisiejszą dobę ma 8 z 15 stref', w[4])
         # jutrzejsza doba w strefach po 18:00 UTC: co najmniej 8 stref
         o4 = json.loads(json.dumps(o))
         for z in list(o4['str']['z']):

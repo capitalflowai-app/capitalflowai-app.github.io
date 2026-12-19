@@ -39978,6 +39978,10 @@ class _PradPomin(Exception):
     pass
 
 
+class _PradBrakDoby(_PradPomin):
+    """v642: źródło odpowiedziało poprawnie, że doby strefy jeszcze nie ma — działa, więc zapamiętany wcześniejszy błąd części przestaje obowiązywać."""
+
+
 def _prad_liczba(v, zakres=None):
     """Liczba skończona (nie bool) w zakresie albo None."""
     if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v):
@@ -40261,7 +40265,7 @@ def _prad_pobierz_str(ctx):
             raise _PradPomin(f'strefa {z}: limit zapytań (429) — wstrzymanie {PRAD_STR_WSTRZYM_MIN} min') from None
         if _prad_brak_doby(e):
             ctx['st']['brak'] = sorted({x for x in ctx['st'].get('brak') or [] if x in PRAD_STREFY} | {z})
-            raise _PradPomin(f'strefa {z}: wydawca nie podał jeszcze tej doby — następna próba za {PRAD_STR_JUTRO_PONOW_MIN} min') from None
+            raise _PradBrakDoby(f'strefa {z}: wydawca nie podał jeszcze tej doby — następna próba za {PRAD_STR_JUTRO_PONOW_MIN} min') from None
         raise RuntimeError(f'strefa {z}: HTTP {e.code}') from None
     if z in (ctx['st'].get('brak') or []):
         ctx['st']['brak'] = [x for x in ctx['st']['brak'] if x != z]
@@ -40650,6 +40654,7 @@ def build_prad(prev=None, now=None, fetch=None, budzet_s=None, run_t0=None, rozs
     ctx['str_pilne'] = ctx['rz_job'] is not None   # zadanie rozszerzenia ma pierwszeństwo przed zwykłym odświeżaniem stref
     ctx['str_tylko_dzis'] = ctx['rz_job'] == 'pf' and PRAD_PF_PILNE_MIN <= _prad_rz_wiek(prev, 'pf', now) < float('inf')   # v512: pobrane już kiedyś, ale zaległe
     proby, zle, pominiete = {p: 0 for p in czesci}, {}, []
+    dziala = set()   # v642: części, których źródło w tym przebiegu odpowiedziało „doby jeszcze nie ma”
     for p in czesci:
         z = st.setdefault('cz', {}).setdefault(p, {})
         if p == 'pl':
@@ -40674,6 +40679,8 @@ def build_prad(prev=None, now=None, fetch=None, budzet_s=None, run_t0=None, rozs
             asof = PRAD_POBIERZ[p](ctx)
         except _PradPomin as e:   # limit zapytań źródła (429) to pominięcie, nie błąd części
             ctx['uwagi'].append(str(e)); proby[p] -= 1
+            if isinstance(e, _PradBrakDoby):
+                z.pop('err', None); dziala.add(p)
             continue
         except Exception as e:
             msg = mask(f'{p}: {e}')[:160]
@@ -40682,7 +40689,7 @@ def build_prad(prev=None, now=None, fetch=None, budzet_s=None, run_t0=None, rozs
         z['at'] = now_iso; z['asof'] = asof; z.pop('err', None)
     out = {'v': PRAD_V, 'at': None, 'src': 'CapitalFlowAI — prąd i CO2 (kody źródeł z: pl, co2, str — pełne nazwy na stronie Źródła)'}
     pat = dict(prev.get('part_at') or {}) if isinstance(prev.get('part_at'), dict) else {}
-    perr = dict(prev.get('err') or {}) if isinstance(prev.get('err'), dict) else {}
+    perr = {p: x for p, x in prev['err'].items() if p not in dziala} if isinstance(prev.get('err'), dict) else {}
     ok = {}
     for p in czesci:
         if p in ctx['parts']:

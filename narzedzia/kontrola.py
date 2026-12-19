@@ -10071,7 +10071,7 @@ LIMIT_MIN['prad'] = 8 * 60   # plik zapisywany co przebieg; strefy odświeżane 
 AW_BEZ_BLEDU.update({k_: 'prąd i CO2 — część z błędem zostaje z datą (v367); wiek danych w wierszach świeżości' for k_ in ('prad', 'prad_pl', 'prad_co2', 'prad_str')})
 PRAD_K_JUTRO_UTC = 15          # godzina UTC, po której jutrzejsza doba Polski powinna być w pliku
 PRAD_K_STR_JUTRO_UTC = 18      # godzina UTC, po której co najmniej PRAD_K_STR_JUTRO stref powinno mieć jutrzejszą dobę
-PRAD_K_STR_JUTRO, PRAD_K_STR_SW, PRAD_K_STR_SW_H = 8, 10, 6
+PRAD_K_STR_JUTRO, PRAD_K_STR_SW = 8, 10   # stref z jutrzejszą i z dzisiejszą dobą, poniżej = uwaga
 PRAD_K_CO2_DNI = 3
 PRAD_K_ETYKIETA = {'pl': 'Prąd w Polsce: cena w kwadransach, dziś i jutro (dziennie)', 'co2': 'Prąd i CO2: cena uprawnień do emisji (dziennie, także w weekend)',
                  'str': 'Prąd w Europie: ceny w 15 strefach (dziś i jutro)'}
@@ -10253,12 +10253,11 @@ def prad_swiezosc(j, now=None):
             note = f'dzień danych starszy niż {PRAD_K_CO2_DNI} doby (źródło publikuje co dzień, także w weekend) — najwyżej uwaga' if st == '⚠️' else ''
         else:
             Z = e.get('z') if isinstance(e.get('z'), dict) else {}
-            sw = sum(1 for v in Z.values() if isinstance(v, dict) and isinstance(v.get('at'), str) and wiek_danych(v['at'], 'ts', 'k', now) is not None
-                     and wiek_danych(v['at'], 'ts', 'k', now) <= PRAD_K_STR_SW_H * 60)
+            sw = sum(1 for v in Z.values() if isinstance(v, dict) and isinstance(v.get('d'), dict) and dzis.isoformat() in v['d'])   # v642: ogłoszone ceny doby już się nie zmieniają — liczy się dzisiejsza doba, nie godzina ostatniego pytania
             zj = sum(1 for v in Z.values() if isinstance(v, dict) and isinstance(v.get('d'), dict) and jutro.isoformat() in v['d'])
             zle = []
             if sw < PRAD_K_STR_SW:
-                zle.append(f'tylko {sw} z 15 stref odświeżonych w ciągu {PRAD_K_STR_SW_H} h (próg {PRAD_K_STR_SW})')
+                zle.append(f'dzisiejszą dobę ma {sw} z 15 stref (próg {PRAD_K_STR_SW})')
             if now.hour >= PRAD_K_STR_JUTRO_UTC and zj < PRAD_K_STR_JUTRO:
                 zle.append(f'jutrzejszą dobę ma {zj} z 15 stref po {PRAD_K_STR_JUTRO_UTC}:00 UTC (próg {PRAD_K_STR_JUTRO})')
             st = '⚠️' if zle else '✅'
