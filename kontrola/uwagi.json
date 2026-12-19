@@ -31,6 +31,11 @@
 "od": "2026-12-19T00:34:10+00:00",
 "ost": "2026-12-19T00:34:10+00:00"
 },
+"Prąd w Europie: ceny w strefach dziś i jutro : dane z — dzisiejszą dobę ma z stref próg ; jutrzejszą dobę ma z stref po UTC próg — najwyżej uwaga limit zapytań źródła: jedna strefa na przebieg": {
+"n": 1,
+"od": "2026-12-19T23:53:59+00:00",
+"ost": "2026-12-19T23:53:59+00:00"
+},
 "Prąd w Europie: ceny w strefach dziś i jutro : dane z — jutrzejszą dobę ma z stref po UTC próg — najwyżej uwaga limit zapytań źródła: jedna strefa na przebieg": {
 "n": 2,
 "od": "2026-12-19T19:53:34+00:00",
@@ -47,9 +52,9 @@
 "ost": "2026-12-19T13:11:48+00:00"
 },
 "Prąd w Europie: miks produkcji Niemiec, Polski i Francji co na kraj : dane z — dane pobrane dawniej niż : DE, FR — najwyżej uwaga limit zapytań źródła: jedno na przebieg": {
-"n": 2,
+"n": 3,
 "od": "2026-12-19T12:31:01+00:00",
-"ost": "2026-12-19T22:39:38+00:00"
+"ost": "2026-12-19T23:53:59+00:00"
 },
 "Prąd w Europie: miks produkcji Niemiec, Polski i Francji co na kraj : dane z — dane pobrane dawniej niż : DE, FR, PL — najwyżej uwaga limit zapytań źródła: jedno na przebieg": {
 "n": 5,
@@ -61,25 +66,35 @@
 "od": "2026-12-18T22:38:52+00:00",
 "ost": "2026-12-19T00:34:10+00:00"
 },
+"Prąd w Polsce: cena w kwadransach, dziś i jutro dziennie : dane z — jutrzejsza jeszcze nie opublikowana po godzinie publikacji ok. czasu polskiego; sprawdzenie po UTC — najwyżej uwaga": {
+"n": 1,
+"od": "2026-12-19T23:53:59+00:00",
+"ost": "2026-12-19T23:53:59+00:00"
+},
 "Prąd w Polsce: przepływy z sąsiadami co godzinę : dane z — dane pobrane dawniej niż — najwyżej uwaga limit zapytań źródła: jedno na przebieg": {
 "n": 2,
 "od": "2026-12-19T06:02:56+00:00",
 "ost": "2026-12-19T06:27:11+00:00"
 },
 "Prąd w Wielkiej Brytanii: miks i emisyjność co : dane z — dane pobrane dawniej niż — najwyżej uwaga limit zapytań źródła: jedno na przebieg": {
-"n": 1,
+"n": 2,
 "od": "2026-12-19T22:39:38+00:00",
-"ost": "2026-12-19T22:39:38+00:00"
+"ost": "2026-12-19T23:53:59+00:00"
 },
 "Rosja: rezerwy walutowe miesięcznie : dane z — próg — najwyżej uwaga; spodziewana zmiana ; źródło międzynarodowe publikuje rezerwy Rosji z dużym opóźnieniem nowy miesiąc zależy od Rosji, nie od zbieracza — ostatni miesiąc w tabeli międzynar": {
-"n": 18,
+"n": 19,
 "od": "2026-12-18T12:19:06+00:00",
-"ost": "2026-12-19T22:39:38+00:00"
+"ost": "2026-12-19T23:53:59+00:00"
 },
 "awarie dłuższe niż tydzień w ostatnich dniach: cel: najwyżej — obce_th trwa": {
-"n": 18,
+"n": 19,
 "od": "2026-12-18T12:19:06+00:00",
-"ost": "2026-12-19T22:39:38+00:00"
+"ost": "2026-12-19T23:53:59+00:00"
+},
+"błąd zbieracza: Eksport zbóż USA: HTTP Error Service Temporarily Unavailable": {
+"n": 1,
+"od": "2026-12-19T23:53:59+00:00",
+"ost": "2026-12-19T23:53:59+00:00"
 },
 "błąd zbieracza: Frankfurter: The read operation timed out; zapas EBC: The read operation timed out": {
 "n": 1,
@@ -152,9 +167,9 @@
 "ost": "2026-12-19T00:34:10+00:00"
 },
 "błąd zbieracza: surowce prąd i CO uk: zły kształt miksu": {
-"n": 2,
+"n": 3,
 "od": "2026-12-19T19:53:34+00:00",
-"ost": "2026-12-19T22:39:38+00:00"
+"ost": "2026-12-19T23:53:59+00:00"
 },
 "ceny-mies.json: HTTP brak pliku": {
 "n": 1,
@@ -162,9 +177,9 @@
 "ost": "2026-12-19T11:37:21+00:00"
 },
 "część automatu „obce_th” nie działa od , nieudanych przebiegów z rzędu: — automat nie naprawił tego sam; jeśli trwa dłużej niż : uruchom naprawę np. Claude z plikiem kontrola/ostatnia.md albo poproś osobę techniczną zadanie: „napraw część o": {
-"n": 17,
+"n": 18,
 "od": "2026-12-18T12:19:06+00:00",
-"ost": "2026-12-19T22:39:38+00:00"
+"ost": "2026-12-19T23:53:59+00:00"
 },
 "część automatu „rwa-emitenci” nie działa od , nieudanych przebiegów z rzędu: — automat ponawia sam; dane tej części mają swój wiek na stronie": {
 "n": 9,
@@ -207,24 +222,24 @@
 "ost": "2026-12-19T07:12:12+00:00"
 },
 "nagły skok liczby ; sprawdzone szeregi: — zła jednostka, podział albo wypłata funduszu, zmiana u wydawcy albo prawdziwy ruch: wieloryby/hist/KuCoin[ ] → × największej wcześniejszej zmiany": {
-"n": 7,
+"n": 8,
 "od": "2026-12-19T11:37:21+00:00",
-"ost": "2026-12-19T22:39:38+00:00"
+"ost": "2026-12-19T23:53:59+00:00"
 },
 "nastroje.json: części bez odpowiedzi: alt": {
-"n": 5,
+"n": 6,
 "od": "2026-12-18T20:37:52+00:00",
-"ost": "2026-12-19T15:54:39+00:00"
+"ost": "2026-12-19T23:53:59+00:00"
 },
 "obce.json: części bez odpowiedzi: th": {
-"n": 18,
+"n": 19,
 "od": "2026-12-18T12:19:06+00:00",
-"ost": "2026-12-19T22:39:38+00:00"
+"ost": "2026-12-19T23:53:59+00:00"
 },
 "polska json: części bez odpowiedzi: knf": {
-"n": 14,
+"n": 15,
 "od": "2026-12-18T20:37:52+00:00",
-"ost": "2026-12-19T22:39:38+00:00"
+"ost": "2026-12-19T23:53:59+00:00"
 },
 "prad.json: części bez odpowiedzi: str": {
 "n": 4,
@@ -232,9 +247,9 @@
 "ost": "2026-12-19T06:47:49+00:00"
 },
 "prad.json: części bez odpowiedzi: uk": {
-"n": 2,
+"n": 3,
 "od": "2026-12-19T19:53:34+00:00",
-"ost": "2026-12-19T22:39:38+00:00"
+"ost": "2026-12-19T23:53:59+00:00"
 },
 "rynki.json: części bez odpowiedzi: fx": {
 "n": 1,
@@ -242,9 +257,9 @@
 "ost": "2026-12-18T16:47:03+00:00"
 },
 "stres i niepewność v : CISS: daty głównych obszarów rozjeżdżają się o więcej niż": {
-"n": 15,
+"n": 16,
 "od": "2026-12-18T16:47:03+00:00",
-"ost": "2026-12-19T22:39:38+00:00"
+"ost": "2026-12-19T23:53:59+00:00"
 },
 "surowce.json: części bez odpowiedzi: ceny": {
 "n": 2,
@@ -252,9 +267,9 @@
 "ost": "2026-12-19T17:35:29+00:00"
 },
 "surowce: pozycje producentów — ropa Murban, Abu Zabi stan na wtorek, publ. w piątek : dane z — próg — najwyżej uwaga": {
-"n": 18,
+"n": 19,
 "od": "2026-12-18T12:19:06+00:00",
-"ost": "2026-12-19T22:39:38+00:00"
+"ost": "2026-12-19T23:53:59+00:00"
 },
 "surowce: złoto dziennie LBMA PM wyliczona : dane z — próg godziny robocze — najwyżej uwaga": {
 "n": 3,
@@ -292,14 +307,19 @@
 "ost": "2026-12-18T13:00:24+00:00"
 },
 "tokenizowane aktywa dane emitentów : xStocks — pominięte tokeny bez dowodu rezerw mogą być warte do USD wartości produktu : emitent może nie publikować dowodu dla tokenów w obiegu; produkt dalej w sumach tylko uwaga": {
-"n": 18,
+"n": 19,
 "od": "2026-12-18T12:19:06+00:00",
-"ost": "2026-12-19T22:39:38+00:00"
+"ost": "2026-12-19T23:53:59+00:00"
 },
 "tokenizowane aktywa: zmiana produktów z listy — własna vs źródło różnica pkt proc., próg ; źródło liczy od punktu godzinowego sprzed , my od dziennego zapisu z chwili pobrania — sprawdzić, czy różnica się utrzymuje": {
 "n": 7,
 "od": "2026-12-18T12:19:06+00:00",
 "ost": "2026-12-19T00:34:10+00:00"
+},
+"usda-eksport.json: części bez odpowiedzi: eksport": {
+"n": 1,
+"od": "2026-12-19T23:53:59+00:00",
+"ost": "2026-12-19T23:53:59+00:00"
 },
 "usdt-skarbiec.json: części bez odpowiedzi: eth": {
 "n": 9,
@@ -330,6 +350,11 @@
 "n": 7,
 "od": "2026-12-18T12:19:06+00:00",
 "ost": "2026-12-19T00:34:10+00:00"
+},
+"zbieracz zgłasza błędy w kolejnych dniach kontroli Eksport zbóż USA: HTTP Error Service Temporarily Unavailable; surowce prąd i CO uk: zły kształt miksu — strona i publikacja działają; jeśli trwa dłużej niż : uruchom naprawę np. Claude z pl": {
+"n": 1,
+"od": "2026-12-19T23:53:59+00:00",
+"ost": "2026-12-19T23:53:59+00:00"
 },
 "zbieracz zgłasza błędy w kolejnych dniach kontroli Tokenizowane aktywa — dane emitentów: Centrifuge Protocol: ValueError: pule w innej walucie: wartości bez kursu ; surowce prąd i CO str: strefa NL: HTTP — strona i publikacja działają; jeśl": {
 "n": 1,
@@ -436,6 +461,11 @@
 "od": "2026-12-19T19:53:34+00:00",
 "ost": "2026-12-19T19:53:34+00:00"
 },
+"źródła bez odpowiedzi w ostatnim przebiegu: obce_th, polska _knf, prad_uk, usda_eksport": {
+"n": 1,
+"od": "2026-12-19T23:53:59+00:00",
+"ost": "2026-12-19T23:53:59+00:00"
+},
 "źródła bez odpowiedzi w ostatnim przebiegu: obce_th, polska _knf, rwa-emitenci, usdt_eth": {
 "n": 1,
 "od": "2026-12-18T22:38:52+00:00",
@@ -462,9 +492,9 @@
 "ost": "2026-12-18T16:47:03+00:00"
 },
 "źródła odpowiadają, ale nie przybywa danych : obce/th/ stoi ostatnia data , zwykle co ; surowce/pozycje/iceab stoi ostatnia data , zwykle co": {
-"n": 18,
+"n": 19,
 "od": "2026-12-18T12:19:06+00:00",
-"ost": "2026-12-19T22:39:38+00:00"
+"ost": "2026-12-19T23:53:59+00:00"
 }
 },
 "v": 1
