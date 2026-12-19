@@ -28953,9 +28953,16 @@ def _rwe_dni(a, b):
     return (datetime.datetime.fromisoformat(b) - datetime.datetime.fromisoformat(a)).total_seconds() / 86400
 
 
+def _rwe_cfg_usd(t):
+    """Czy pula tokenu jest wyceniana w USD (kod 840) albo w stablecoinie USD."""
+    pool = t.get('pool') if isinstance(t.get('pool'), dict) else {}
+    asset = pool.get('asset') if isinstance(pool.get('asset'), dict) else {}
+    return str(pool.get('currency')) == '840' or asset.get('symbol') in RWE_CFG_USD
+
+
 def rwe_cfg_parse(j):
     """Indeks emitenta (GraphQL tokens): Σ totalIssuance / 10^decimals × tokenPrice / 10^18 tokenów w pulach USD (kod 840) albo stablecoina USD;
-    bez symboli „de…” (opakowania); stan = rwe_cfg_stan (v577: większość wartości). Pule innej waluty: wartość
+    bez symboli „de…” i tokenów puli, której walutą jest inny token z tej listy (opakowania — ich wartość jest już w tamtym tokenie, v633); stan = rwe_cfg_stan (v577: większość wartości). Pule innej waluty: wartość
     w jednostkach puli do RWE_OTHER_MAX sumy — pominięte (pole 'nx'), więcej = wyjątek. Token z emisją, ale bez ceny albo z ceną bez daty = wyjątek."""
     if not isinstance(j, dict) or j.get('errors'):
         raise ValueError('odpowiedź z błędem albo nie obiekt')
@@ -28963,7 +28970,7 @@ def rwe_cfg_parse(j):
     I = data['tokens'].get('items') if isinstance(data.get('tokens'), dict) else None
     if not isinstance(I, list) or not I or len(I) > 500:
         raise ValueError('brak listy tokenów')
-    V, X, nde = [], 0.0, 0
+    V, X, nde, W, baza = [], 0.0, 0, [], {}
     for t in I:
         if not isinstance(t, dict) or not isinstance(t.get('symbol'), str):
             raise ValueError('token bez symbolu')
@@ -28980,13 +28987,19 @@ def rwe_cfg_parse(j):
         x = int(iss) / 10 ** dec * int(px) / 1e18
         pool = t.get('pool') if isinstance(t.get('pool'), dict) else {}
         asset = pool.get('asset') if isinstance(pool.get('asset'), dict) else {}
-        if str(pool.get('currency')) != '840' and asset.get('symbol') not in RWE_CFG_USD:
-            X += x
+        if not _rwe_cfg_usd(t):
+            W.append((x, asset.get('symbol')))
             continue
         d = _rwe_iso(t.get('tokenPriceComputedAt'))
         if d is None:
             raise ValueError(f"{t['symbol'][:12]}: cena bez daty")
         V.append((x, d))
+        baza[t['symbol']] = baza.get(t['symbol'], 0.0) + int(iss) / 10 ** dec
+    for x, s in W:   # v633: pula w innym tokenie z tej listy (x = liczba tych tokenów) to opakowanie; więcej tokenów niż jest w obiegu = nie opakowanie
+        if x <= baza.get(s, 0.0) * 1.001:
+            nde += 1
+        else:
+            X += x
     tot = sum(x for x, _d in V)
     big = [d for x, d in V if tot > 0 and x >= RWE_MIN_SHARE * tot]
     if tot <= 0 or not big:
@@ -39980,6 +39993,16 @@ def _prad_due_co2(z, prev, now):
     return not (isinstance(prev, dict) and prev.get('d')) or at >= PRAD_CO2_ODSW_MIN
 
 
+def _prad_brak_doby(e):
+    """v633: czy odpowiedź 404 znaczy „wydawca nie ma danych tej doby” (treść „no content available”), a nie zmianę adresu albo awarię serwera."""
+    if e.code != 404:
+        return False
+    try:
+        return 'no content' in e.read(500).decode('utf-8', 'replace').lower()
+    except Exception:  # noqa — treść nie do odczytania: zwykły błąd
+        return False
+
+
 def _prad_wybierz_strefe(prev_str, st, now, tylko_pilne=False, tylko_brak_dzis=False):
     """Strefa do odpytania w tym przebiegu albo None: najpierw bez dzisiejszej doby, potem bez jutrzejszej (po godzinie publikacji), potem najstarsza stan ≥ PRAD_STR_ODSW_MIN min;
     wewnątrz grupy najdawniej próbowana. Co najwyżej jedna na przebieg i nie w czasie wstrzymania."""
@@ -39996,6 +40019,8 @@ def _prad_wybierz_strefe(prev_str, st, now, tylko_pilne=False, tylko_brak_dzis=F
         d = e.get('d') if isinstance(e.get('d'), dict) else {}
         tr = _su_min(now, (st.get('try') or {}).get(z)) if isinstance(st.get('try'), dict) else float('inf')
         if tr < PRAD_PO_BLEDZIE_MIN * 3:
+            continue
+        if tr < PRAD_STR_JUTRO_PONOW_MIN and isinstance(st.get('brak'), list) and z in st['brak']:   # v633: wydawca nie podał jeszcze doby tej strefy — co godzinę, nie co przebieg (19.12.2026: NL i HU zajmowały jedyne zapytanie, miks produkcji czekał 15 h)
             continue
         at = _su_min(now, e.get('at'))
         if dzis not in d:
@@ -40102,7 +40127,12 @@ def _prad_pobierz_str(ctx):
         if e.code == 429:
             ctx['st']['hold'] = (now + datetime.timedelta(minutes=PRAD_STR_WSTRZYM_MIN)).isoformat()
             raise _PradPomin(f'strefa {z}: limit zapytań (429) — wstrzymanie {PRAD_STR_WSTRZYM_MIN} min') from None
+        if _prad_brak_doby(e):
+            ctx['st']['brak'] = sorted({x for x in ctx['st'].get('brak') or [] if x in PRAD_STREFY} | {z})
+            raise _PradPomin(f'strefa {z}: wydawca nie podał jeszcze tej doby — następna próba za {PRAD_STR_JUTRO_PONOW_MIN} min') from None
         raise RuntimeError(f'strefa {z}: HTTP {e.code}') from None
+    if z in (ctx['st'].get('brak') or []):
+        ctx['st']['brak'] = [x for x in ctx['st']['brak'] if x != z]
     ctx['uwagi'] += uw
     Z = {k: v for k, v in (prev.get('z') or {}).items() if k in PRAD_STREFY and isinstance(v, dict)} if isinstance(prev.get('z'), dict) else {}
     stare = Z.get(z, {}).get('d') if isinstance(Z.get(z), dict) else None

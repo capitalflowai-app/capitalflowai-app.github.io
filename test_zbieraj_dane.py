@@ -23013,6 +23013,21 @@ class RwaEmitenciV169(unittest.TestCase):   # v170: konfiguracja sprzed Ondo i x
             with self.assertRaises(ValueError):
                 zd.rwe_cfg_parse(zle)
 
+    def test_v633_opakowanie_tokenu_z_listy_nie_jest_obca_waluta(self):
+        """19.12.2026: USHPi (pula w tokenach USHP) urosło do 7,5 mln — USHP jest na tej samej liście (15,0 mln USD), więc to ta sama wartość drugi raz."""
+        usd = {'currency': '840', 'asset': {'symbol': 'USD'}}
+        I = [x for x in json.loads(json.dumps(_RWE169_CFG)) if x['symbol'] != 'USHPi']
+        ushp = {'symbol': 'USHP', 'decimals': 18, 'totalIssuance': str(15 * 10 ** 24), 'tokenPrice': '1002827266666666666', 'tokenPriceComputedAt': '1797284027000', 'pool': usd}
+        op = {'symbol': 'USHPi', 'decimals': 18, 'totalIssuance': str(75 * 10 ** 23), 'tokenPrice': '1000000000000000000', 'tokenPriceComputedAt': '1790189735000',
+              'pool': {'currency': '5192296858534827628530496329220116', 'asset': {'symbol': 'USHP'}}}
+        p = lambda L: zd.rwe_cfg_parse({'data': {'tokens': {'items': L}}})   # noqa: E731
+        a, b, c = p(I + [ushp]), p(I + [ushp, op]), p([op] + I + [ushp])
+        self.assertEqual((a['v'], a['nx']), (b['v'], 0)); self.assertEqual((b['nde'], b['n']), (a['nde'] + 1, a['n']), 'opakowanie nie zmienia sumy')
+        self.assertEqual((c['v'], c['nde']), (b['v'], b['nde']), 'kolejność listy bez znaczenia')
+        for zle in ([ushp, dict(op, totalIssuance=str(16 * 10 ** 24))], [op]):   # więcej tokenów niż w obiegu albo tokenu bazowego nie ma na liście
+            with self.assertRaisesRegex(ValueError, 'pule w innej walucie'):
+                p(I + zle)
+
     def test_spiko_klasy_i_kurs(self):
         get, _post = _rwe169_net()
         r = zd.rwe_spiko(lambda: 5.0, self._fx(), get=get)
@@ -52076,6 +52091,38 @@ class PradV367(unittest.TestCase):
         f, log = self.serwer(ec_blad=urllib.error.HTTPError('https://x', 500, 'x', {}, None)); zd.META['errors'].clear()
         o3 = zd.build_prad(o, now=self.t(2026, 10, 13, 13, 5), fetch=f)
         self.assertIs(o3['ok']['str'], False); self.assertIn('HTTP 500', o3['err']['str'])
+
+    @staticmethod
+    def e404(tresc=b'no content available'):
+        import io as _io
+        return urllib.error.HTTPError('https://api.energy-charts.info/price', 404, 'Not Found', {}, _io.BytesIO(tresc))
+
+    def test_v633_strefa_bez_opublikowanej_doby_to_nie_blad_i_nie_blokuje_innych(self):
+        o = self.pelny(16); noc = self.t(2026, 10, 14, 22, 30)   # 00:30 w Polsce 15.10: żadna strefa nie ma dzisiejszej doby
+        for z in zd.PRAD_STREFY:   # wszystkie poza NL i HU mają już 15.10
+            if z not in ('NL', 'HU'):
+                o['str']['z'][z]['d']['2026-10-15'] = [100.0, 90.0, 110.0, 96]; o['str']['z'][z]['at'] = noc.isoformat()
+        o['st']['cz']['str'].pop('err', None); o['err'].pop('str', None); zd.META['errors'].clear()
+        log, ile = [], []
+        for i in range(13):   # dwie godziny przebiegów co 10 min
+            f, l1 = self.serwer(ec_blad=self.e404()); zd.META['notes'].clear()
+            o = zd.build_prad(o, now=noc + datetime.timedelta(minutes=10 * i), fetch=f); l1 = self.ec_log(l1); log += l1; ile.append(len(l1))
+        self.assertEqual(sorted(log), ['HU', 'HU', 'HU', 'NL', 'NL'], 'każda z dwóch stref raz na godzinę (HU: 0, 60 i 120 min; NL: 10 i 70 min), nie co 24 min')
+        self.assertEqual(sum(1 for n in ile if n == 0), 8, 'pozostałe przebiegi wolne dla innych zapytań')
+        self.assertEqual([x for x in zd.META['errors'] if ' str:' in x], []); self.assertEqual(o['ok']['str'], 'cached'); self.assertEqual(o['st']['brak'], ['HU', 'NL'])   # część pl nie ma w nagraniu 15.10 — osobny błąd
+        # doba się pojawiła — strefa wraca do zwykłego rytmu
+        self.assertEqual(zd._prad_wybierz_strefe(o['str'], o['st'], noc + datetime.timedelta(minutes=181)), 'NL')
+
+    def test_v633_udana_odpowiedz_zdejmuje_znacznik_a_inny_404_to_blad(self):
+        o = self.pelny(16); o['st']['brak'] = ['NL', 'XX']
+        for z in o['str']['z']:
+            o['str']['z'][z]['at'] = self.t(2026, 10, 13, 18, 0).isoformat()
+        o['str']['z']['NL']['d'] = {}; o['st']['try']['NL'] = self.t(2026, 10, 13, 16, 0).isoformat()
+        f, log = self.serwer(); o2 = zd.build_prad(o, now=self.t(2026, 10, 13, 18, 5), fetch=f)
+        self.assertEqual(self.ec_log(log), ['NL']); self.assertNotIn('NL', o2['st']['brak']); self.assertIs(o2['ok']['str'], True)
+        for tresc in (b'{"detail":"Not Found"}', b''):   # zmieniony adres albo awaria serwera — błąd jak dotąd
+            zd.META['errors'].clear(); f, log = self.serwer(ec_blad=self.e404(tresc)); o3 = zd.build_prad(o, now=self.t(2026, 10, 13, 18, 5), fetch=f)
+            self.assertIs(o3['ok']['str'], False); self.assertIn('strefa NL: HTTP 404', o3['err']['str']); self.assertEqual(len(zd.META['errors']), 1)
 
     # ---------------- części z błędem, doba po północy, budżet ----------------
     def test_pl_blad_zostawia_poprzednia_czesc_z_data(self):
