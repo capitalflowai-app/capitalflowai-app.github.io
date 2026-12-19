@@ -12799,6 +12799,48 @@ def _dzis_fund(path=None):
     return out
 
 
+# v641: najgłębsze spadki od końca 2016 r. (część sp pliku dzis-hist; strona „lista kontrolna”): zmiana ceny zamknięcia od szczytu do dołka i dzień powrotu do szczytu. Fundusze z pliku świat
+# dziennie (10 lat), krypto z pliku krypto dziennie (od 12.2023) razem ze starszymi spadkami policzonymi 19.12.2026 z dziennych cen tego samego dostawcy, którego strona używa do wyceny bitcoina
+# (wspólne 383 dni zgodne co do 1%).
+DZIS_SP_FUND = {'usa': 'SPY', 'europa': 'VGK', 'japonia': 'EWJ', 'em': 'EEM', 'chiny': 'MCHI', 'zloto': 'GLD', 'obl': 'AGG'}
+DZIS_SP_DAWNE = {'btc': [-83.8, '2017-12-16', '2018-12-15', '2020-11-30'], 'eth': [-94.0, '2018-01-13', '2018-12-15', '2021-01-19']}
+
+
+def najglebszy_spadek(S):
+    """[(dzień, zamknięcie)] rosnąco → [spadek %, dzień szczytu, dzień dołka, dzień powrotu do szczytu albo None]; mniej niż 250 notowań albo brak spadku = None."""
+    if len(S) < 250:
+        return None
+    sz, b = S[0], None
+    for r in S:
+        if r[1] >= sz[1]:
+            sz = r
+        dd = r[1] / sz[1] - 1
+        if b is None or dd < b[0]:
+            b = (dd, sz, r)
+    if b[0] >= 0:
+        return None
+    return [round(b[0] * 100, 1), b[1][0], b[2][0], next((r[0] for r in S if r[0] > b[2][0] and r[1] >= b[1][1]), None)]
+
+
+def dzis_spadki(sd, W, kd, until, prev=None):
+    """→ {'r': {rynek: najglebszy_spadek}} z plików tego przebiegu; W = seria akcji świata {'d','c'}, until = ostatni pełny dzień doby UTC dla krypto.
+    Plik świat dziennie trzyma 2520 sesji: spadek, którego szczyt wypadł już z tego okna, zostaje z poprzedniego pliku (prev), jeśli był głębszy — dlatego „od końca 2016 r.” pozostaje prawdą."""
+    P, _ = _dzis_ceny(sd, sorted(set(DZIS_SP_FUND.values())))
+    pr = prev.get('r') if isinstance(prev, dict) and isinstance(prev.get('r'), dict) else {}
+    R = {}
+    for k, S in [('swiat', list(zip(W['d'], W['c'])))] + [(k, sorted(P[s].items())) for k, s in DZIS_SP_FUND.items()]:
+        n, st = najglebszy_spadek(S), pr.get(k)
+        if S and isinstance(st, list) and len(st) == 4 and st[1] < S[0][0] and (n is None or st[0] < n[0]):
+            n = st
+        R[k] = n
+    q = kd.get('q') if isinstance(kd.get('q'), dict) else {}
+    for k, stary in DZIS_SP_DAWNE.items():
+        s = _DZ.series_from_rows((q.get(k.upper()) or {}).get('d'), 1, until=until)
+        n = najglebszy_spadek(list(zip(s['d'], s['c']))) if s and s.get('c') else None
+        R[k] = n if n and n[0] < stary[0] else list(stary)
+    return {'r': {k: v for k, v in R.items() if v}}
+
+
 def build_dzis_hist(saved, prev=None, fund_path=None, now_iso=None):
     """data/dzis-hist.json z plików tego przebiegu (SAVED). Brak pliku świat dziennie albo za krótka historia = wyjątek (zostaje poprzedni plik). `at` zostaje z poprzedniego pliku, gdy treść bez zmian."""
     if _DZ is None:
@@ -12823,6 +12865,13 @@ def build_dzis_hist(saved, prev=None, fund_path=None, now_iso=None):
     ry = saved.get('rynki') if isinstance(saved.get('rynki'), dict) else {}
     ev = _DZ.flat_events(saved.get('kalendarz'), saved.get('kalendarz2'))
     out = _DZ.build(W, G, B, fg, phase, ry.get('fx') if isinstance(ry.get('fx'), dict) else {}, saved.get('kursy') or {}, _dzis_fund(fund_path), ev, now_iso)
+    stare = prev.get('sp') if isinstance(prev, dict) and isinstance(prev.get('sp'), dict) else None
+    try:   # v641: najgłębsze spadki (strona „lista kontrolna”); błąd = poprzednia część, reszta pliku bez zmian
+        out['sp'] = dzis_spadki(sd, W, kd, until, stare)
+    except Exception as e:  # noqa
+        META['notes'].append(mask(f'{DZIS_LABEL}: najgłębsze spadki — {e}')[:200])
+        if stare:
+            out['sp'] = stare
     if isinstance(prev, dict) and prev.get('at') and {k: v for k, v in prev.items() if k != 'at'} == {k: v for k, v in out.items() if k != 'at'}:
         out['at'] = prev['at']
     return out

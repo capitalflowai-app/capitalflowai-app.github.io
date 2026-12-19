@@ -4599,6 +4599,8 @@ const EXTRA367={"pl":{"mj.inf":"Kalkulator inflacji: ile warte są dziś pienią
 for(const l in EXTRA367)if(I18N[l])Object.assign(I18N[l],EXTRA367[l]);
 const EXTRA368={"pl":{"mj.wal":"Policz, ile z wyniku to kurs złotego","mj.wal.u":"/pl/wplyw-kursu-zlotego-na-inwestycje/"},"en":{"mj.wal":"See how much of the result is the zloty exchange rate","mj.wal.u":"/en/zloty-exchange-rate-impact-calculator/"}};
 for(const l in EXTRA368)if(I18N[l])Object.assign(I18N[l],EXTRA368[l]);
+const EXTRA369={"pl":{"mj.lis":"Lista kontrolna: 10 pytań przed zakupem inwestycji","mj.lis.u":"/pl/lista-kontrolna-przed-inwestycja/"},"en":{"mj.lis":"Checklist: 10 questions before you invest","mj.lis.u":"/en/investment-checklist/"}};
+for(const l in EXTRA369)if(I18N[l])Object.assign(I18N[l],EXTRA369[l]);
 
 /* v151: ze słowników usunięto klucze, których kod strony nie czyta (150 kluczy: dawne podpisy źródeł i teksty bez użycia); lista i strażnik: testy v151 w test_widoki.cjs */
 /* v152: ze słowników usunięto wpisy zasłonięte (tekst, który później nakładany słownik zastępuje w tym samym języku — widz go nigdy nie widział); kolejność nakładania = kolejność linii for(…); strażnik: testy v152 w test_widoki.cjs */
@@ -23992,6 +23994,7 @@ function mjFactsHtml(){
 function mjHtml(){
   return `${MJ.ok?'':`<p class="dz-warn" role="status">${escH(t('mj.nostore'))}</p>`}<div id="mj-ed">${mjEditorHtml()}</div><div id="mj-facts">${mjFactsHtml()}</div>`+
     `<div class="mj-foot"><p class="mj-priv">${escH(t('mj.priv'))}</p>${Object.keys(MJ.p).length?`<button type="button" class="mj-btn mj-clr" data-mj-clear="1">${escH(t('mj.clear'))}</button>`:''}</div><p class="mj-disc">${escH(t('mj.disc'))}</p>`+
+    `<a class="mj-kalk" href="${escH(t('mj.lis.u'))}">${escH(t('mj.lis'))}</a>`+
     `<a class="mj-kalk" href="${escH(t('mj.kalk.u'))}">${escH(t('mj.kalk'))}</a>`+
     `<a class="mj-kalk" href="${escH(t('mj.obl.u'))}">${escH(t('mj.obl'))}</a>`+
     `<a class="mj-kalk" href="${escH(t('mj.inf.u'))}">${escH(t('mj.inf'))}</a>`+

@@ -89893,7 +89893,7 @@ class TestV612StronySeo(unittest.TestCase):
         ns = {'s': 'http://www.sitemaps.org/schemas/sitemap/0.9', 'x': 'http://www.w3.org/1999/xhtml'}
         locs = [u.find('s:loc', ns).text for u in root.findall('s:url', ns)]
         B = 'https://capitalflowai-app.github.io'
-        self.assertEqual(locs[:2], [B + '/', B + '/?lang=en']); self.assertEqual(len(locs), 36); self.assertEqual(len(set(locs)), 36)   # v616: +2 tematy, v618: +3, v626: +3, v634: kalkulator, v636: obligacje (× 2 języki)
+        self.assertEqual(locs[:2], [B + '/', B + '/?lang=en']); self.assertEqual(len(locs), 38); self.assertEqual(len(set(locs)), 38)   # v616: +2 tematy, v618: +3, v626: +3, v634: kalkulator, v636: obligacje (× 2 języki)
         for p in ('/pl/', '/en/', '/pl/wieloryby-bitcoin/', '/en/crypto-fear-and-greed/'):
             self.assertIn(B + p, locs)
         for u in root.findall('s:url', ns):
@@ -90216,7 +90216,7 @@ class TestV619Tydzien(unittest.TestCase):
         for t in ('The week in numbers: December 7–13, 2026', '$250 million flowed out of US spot bitcoin ETFs.', 'Taiwan −$1,500 m', 'hreflang="pl" href="https://capitalflowai-app.github.io/pl/tydzien/2026-w50/"'):
             self.assertIn(t, e)
         s = rd('sitemap.xml'); locs = re.findall(r'<loc>([^<]+)</loc>', s)
-        self.assertEqual(len(locs), 36 + 2 * (zd.TYG_WSTECZ + 1)); self.assertEqual(len(set(locs)), len(locs)); ET.fromstring(s)
+        self.assertEqual(len(locs), 38 + 2 * (zd.TYG_WSTECZ + 1)); self.assertEqual(len(set(locs)), len(locs)); ET.fromstring(s)
         self.assertIn('/pl/tydzien/', rd('pl', 'index.html')); self.assertIn('/en/week/', rd('en', 'bitcoin-etf-flows', 'index.html'))
         for lang in ('pl', 'en'):
             r = ET.fromstring(rd(lang, 'rss.xml')); it = r.findall('./channel/item'); self.assertEqual(len(it), 12)
@@ -90227,7 +90227,7 @@ class TestV619Tydzien(unittest.TestCase):
 
     def test_bez_archiwum_i_zly_wpis(self):
         m, d, rd = self._site({})
-        self.assertFalse(os.path.exists(os.path.join(d, 'pl', 'tydzien'))); self.assertEqual(rd('sitemap.xml').count('<loc>'), 36); self.assertNotIn('/pl/tydzien/', rd('pl', 'index.html'))
+        self.assertFalse(os.path.exists(os.path.join(d, 'pl', 'tydzien'))); self.assertEqual(rd('sitemap.xml').count('<loc>'), 38); self.assertNotIn('/pl/tydzien/', rd('pl', 'index.html'))
         self.assertIn('<channel>', rd('pl', 'rss.xml'))
         m, d, rd = self._site({'tygodnie': {'t': [None, {'id': '../../x', 'od': '2026-12-07', 'do': '2026-12-13', 'm': {}}, {'id': '2026-W50', 'od': 'zły', 'do': '2026-12-13', 'm': {}}]}})
         self.assertFalse(os.path.exists(os.path.join(d, 'pl', 'tydzien')), 'zły identyfikator nie trafia do ścieżki')
@@ -91303,3 +91303,91 @@ class TestV640KursZlotego(unittest.TestCase):
         ku = {'m': {'PLN': [['2026-11', p['w']['EUR'][-1]]]}}; self.assertEqual(k.kursy_pln_spojnosc(p, ku), []); self.assertEqual(k.kursy_pln_spojnosc(None, ku), [])
         self.assertIn('euro', k.kursy_pln_spojnosc(p, {'m': {'PLN': [['2026-11', p['w']['EUR'][-1] * 1.01]]}})[0]); self.assertEqual(len(k.kursy_pln_spojnosc({**p, 'asof': '2026-12'}, ku)), 4)
         self.assertIn('kursy-pln', k.PLIKI); self.assertEqual(k.LIMIT_MIN['kursy-pln'], 180)
+
+
+class TestV641ListaKontrolna(unittest.TestCase):
+    """v641: lista kontrolna — najgłębsze spadki, rachunek, strony PL/EN i odnośniki między narzędziami."""
+    SP = {'usa': [-34.1, '2020-02-19', '2020-03-23', '2020-08-18'], 'swiat': [-43.2, '2018-01-26', '2020-03-23', '2021-01-08'], 'europa': [-41.6, '2018-01-26', '2020-03-23', '2021-03-11'],
+          'zloto': [-34.9, '2026-01-29', '2026-11-20', None], 'obl': [-23.4, '2020-08-04', '2023-10-19', None], 'btc': [-83.8, '2017-12-16', '2018-12-15', '2020-11-30'], 'eth': [-94.0, '2018-01-13', '2018-12-15', '2021-01-19']}
+
+    def setUp(self):
+        import importlib.util, shutil, tempfile
+        sp = importlib.util.spec_from_file_location('v641_strony', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'narzedzia', 'strony_seo.py'))
+        self.m = importlib.util.module_from_spec(sp); sp.loader.exec_module(self.m)
+        self.d = tempfile.mkdtemp(); self.addCleanup(shutil.rmtree, self.d, True); os.makedirs(os.path.join(self.d, 'data'))
+
+    def test_najglebszy_spadek(self):
+        dni = [(datetime.date(2020, 1, 1) + datetime.timedelta(days=i)).isoformat() for i in range(400)]
+        c = [100.0] * 400; c[50] = 200.0; c[51:100] = [150.0] * 49; c[80] = 80.0; c[100:] = [199.0] * 300; c[200] = 200.0
+        self.assertEqual(zd.najglebszy_spadek(list(zip(dni, c))), [-60.0, dni[50], dni[80], dni[200]], 'szczyt, dołek i pierwszy dzień powrotu do szczytu')
+        c[200] = 199.9; self.assertEqual(zd.najglebszy_spadek(list(zip(dni, c)))[3], None); self.assertIsNone(zd.najglebszy_spadek(list(zip(dni, c))[:249])); self.assertIsNone(zd.najglebszy_spadek([(x, float(i + 1)) for i, x in enumerate(dni)]), 'same wzrosty')
+
+    def plik(self, n=600, start=datetime.date(2018, 1, 1), dolek=300):
+        dni = [(start + datetime.timedelta(days=i)).isoformat() for i in range(n)]
+        c = [100.0 + i / 100 for i in range(n)]
+        for k, w in ((-2, 0.9), (-1, 0.8), (0, 0.7), (1, 0.8), (2, 0.9)):   # spadek rozłożony na dni: skok o 30% w jeden dzień to dla zbieracza podział jednostek
+            c[dolek + k] = c[dolek - 3] * w
+        return {'cal': dni, 'px': {s: {'d': [[a, x, x, None] for a, x in zip(dni, c)]} for s in zd.DZIS_SP_FUND.values()}}, {'d': dni, 'c': c}, dni
+
+    def test_dzis_spadki(self):
+        sd, W, dni = self.plik(); kr = lambda f: {'q': {'BTC': {'d': [[x, f(i)] for i, x in enumerate(dni)]}}}   # noqa: E731
+        R = zd.dzis_spadki(sd, W, kr(lambda i: 100.0 - (i == 400) * 50), dni[-1])['r']
+        self.assertEqual(set(R), set(zd.DZIS_SP_FUND) | {'swiat', 'btc', 'eth'}); self.assertEqual(R['usa'], R['swiat']); self.assertEqual((R['usa'][1], R['usa'][2], R['usa'][3]), (dni[297], dni[300], dni[303]))
+        self.assertEqual((R['btc'], R['eth']), (zd.DZIS_SP_DAWNE['btc'], zd.DZIS_SP_DAWNE['eth']), 'płytszy nowy spadek nie zastępuje dawnego')
+        R = zd.dzis_spadki(sd, W, kr(lambda i: 100.0 - (i == 400) * 90), dni[-1])['r']; self.assertEqual((R['btc'][0], R['btc'][2]), (-90.0, dni[400]), 'głębszy — zastępuje')
+        R = zd.dzis_spadki(sd, W, kr(lambda i: 100.0 - (i == 599) * 95), dni[-2])['r']; self.assertEqual(R['btc'], zd.DZIS_SP_DAWNE['btc'], 'niepełny dzień nie wchodzi')
+
+    def test_dawny_spadek_poza_oknem_zostaje(self):
+        sd, W, dni = self.plik(); st = [-50.0, '2016-12-20', '2017-03-01', '2017-12-01']
+        self.assertEqual(zd.dzis_spadki(sd, W, {}, dni[-1], {'r': {'usa': st}})['r']['usa'], st)
+        for zly in ([-50.0, dni[5], dni[9], None], [-10.0, '2016-12-20', '2017-03-01', None], [-50.0], 'x'):
+            self.assertEqual(zd.dzis_spadki(sd, W, {}, dni[-1], {'r': {'usa': zly}})['r']['usa'][2], dni[300], 'szczyt w oknie liczy się od nowa; płytszy i zły zapis odpada')
+
+    def dane(self, r):
+        with open(os.path.join(self.d, 'data', 'dzis-hist.json'), 'w', encoding='utf-8') as f:
+            json.dump({'sp': {'r': r}}, f)
+
+    def strony(self, A=None):
+        self.m.zbuduj(self.d, '2026-12-19'); W = {}
+        for l, u in (A or self.m.LISTA_ADR).items():
+            with open(os.path.join(self.d, u.strip('/'), 'index.html'), encoding='utf-8') as f:
+                W[l] = f.read()
+        return W
+
+    def test_strony(self):
+        self.dane(self.SP)
+        for l, h in self.strony().items():
+            self.assertIn('<script src="/lista.js"></script>', h); self.assertNotIn('<script>', h); self.assertNotIn(' onclick', h); self.assertNotIn(self.m.NARZ_ZNAK, h)
+            q = json.loads(self.m.html.unescape(re.search(r'data-p="([^"]*)"', h).group(1))); self.assertEqual({k: v['dd'] for k, v in q.items()}, {k: v[0] for k, v in self.SP.items()})
+            for x in ('lista', 'pytania', 'l-co', 'l-kwota', 'l-oszcz', 'l-blad', 'l-dd', 'l-okres', 'l-zost', 'l-odr', 'l-kiedy', 'l-cz', 'l-ile'):
+                self.assertEqual(h.count(f'id="{x}"'), 1, x)
+            self.assertEqual((h.count('type="checkbox"'), len(self.m.LISTA_TXT[l]['q'])), (10, 10)); self.assertIn('<strong id="l-dd">−' + ('34,1%' if l == 'pl' else '34.1%'), h); self.assertIn('6\u00a0590\u00a0zł' if l == 'pl' else 'PLN\u00a06,590', h)
+            self.assertIn('<strong id="l-odr">+52%</strong>', h); self.assertIn('<strong id="l-cz">20%</strong>', h); self.assertIn('<td>%s</td><td>%s</td>' % (('01.2026 – 11.2026', 'jeszcze nie') if l == 'pl' else ('01/2026 – 11/2026', 'not yet')), h); self.assertTrue(all(x.endswith('?') for x in self.m.LISTA_TXT[l]['q'])); self.assertLess(h.index(self.m.LISTA_TXT[l]['n']['eth'] + '</th>'), h.index(self.m.LISTA_TXT[l]['n']['obl'] + '</th>'), 'najgłębszy spadek na górze tabeli')
+            self.assertIsNone(re.search(r'(^|[^a-ząćęłńóśźż])(kup|kupuj|sprzedaj|polecamy|najlepsz\w+|best|buy|sell)([^a-ząćęłńóśźż]|$)', h.lower()), 'bez porad')
+        self.assertTrue(os.path.exists(os.path.join(self.d, 'lista.js')))
+
+    def test_bez_danych_zostaja_pytania(self):
+        for r in ({}, {k: v for k, v in self.SP.items() if k != 'usa'}, {**self.SP, 'usa': [12, '2020-02-19', '2020-03-23', None]}, {**self.SP, 'usa': [-34.1, '2020-03-23', '2020-02-19', None]}, {'usa': self.SP['usa']}):
+            self.dane(r)
+            for l, h in self.strony().items():
+                self.assertEqual(h.count('type="checkbox"'), 10); self.assertNotIn('id="lista"', h); self.assertNotIn(self.m.LISTA_TXT[l]['h3'], h); self.assertIn('<script src="/lista.js"></script>', h)
+
+    def test_odnosniki_tylko_do_stron_ktore_powstaly(self):
+        A = {'strony_listy': self.m.LISTA_ADR, 'strony_kalkulatora': self.m.KALK_ADR, 'strony_inflacji': self.m.INF_ADR, 'strony_waluty': self.m.WAL_ADR}
+        for brak in [None] + list(A):
+            kat = os.path.join(self.d, brak or 'wszystkie'); os.makedirs(os.path.join(kat, 'data'))   # osobny katalog na każdy przypadek
+            if brak:
+                with mock.patch.object(self.m, brak, side_effect=RuntimeError('x')):
+                    self.m.zbuduj(kat, '2026-12-19')
+            else:
+                self.m.zbuduj(kat, '2026-12-19')
+            with open(os.path.join(kat, 'sitemap.xml'), encoding='utf-8') as f:
+                mapa = f.read()
+            for f1, a in A.items():
+                self.assertEqual(a['pl'] in mapa, f1 != brak, f1)
+                if f1 == brak:
+                    continue
+                for l in ('pl', 'en'):
+                    with open(os.path.join(kat, a[l].strip('/'), 'index.html'), encoding='utf-8') as f:
+                        h = f.read().split('<h2>' + self.m.TXT[l]['inne'])[1]
+                    self.assertEqual([f'href="{b[l]}"' in h for b in A.values()], [f2 not in (f1, brak) for f2 in A], (f1, brak, l))
