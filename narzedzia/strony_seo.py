@@ -633,11 +633,11 @@ ADR_EN = {'przeplywy-etf-bitcoin': 'bitcoin-etf-flows', 'przeplywy-etf-ether': '
           'inflacja-na-swiecie': 'inflation-around-the-world', 'stablecoiny-w-obiegu': 'stablecoin-supply', 'kalendarz-ekonomiczny': 'economic-calendar'}
 TXT = {'pl': {'nd': 'Dane chwilowo niedostępne — aktualne liczby są na pełnej stronie.', 'go': 'Otwórz pełną kartę z wykresami', 'akt': 'Dane z dnia', 'home': 'Strona główna',
               'hub_t': 'Kalkulatory i dane dla inwestora — CapitalFlowAI', 'hub_h': 'Kalkulatory i dane dla inwestora', 'hub_n': 'Policz i sprawdź', 'hub_l': 'Liczby na dziś',
-              'hub_d': 'Bezpłatne narzędzia i dane: podatek, IKE, IKZE i OKI, inflacja, kurs złotego, obligacje skarbowe, fundusze ETF, złoto, stopy procentowe, bitcoin i nastroje rynku. Dane z oficjalnych źródeł, każda liczba z datą.',
+              'hub_d': 'Bezpłatne narzędzia i dane: odkładanie co miesiąc, podatek, IKE, IKZE i OKI, inflacja, kurs złotego, obligacje skarbowe, fundusze ETF, złoto, stopy procentowe, bitcoin i nastroje rynku. Dane z oficjalnych źródeł, każda liczba z datą.',
               'disc': 'Obserwacja, nie prognoza. To nie jest porada inwestycyjna ani rekomendacja.', 'inne': 'Inne tematy', 'lng': 'English version'},
        'en': {'nd': 'Data temporarily unavailable — current figures are on the full page.', 'go': 'Open the full card with charts', 'akt': 'Data as of', 'home': 'Home',
               'hub_t': 'Calculators and data for investors — CapitalFlowAI', 'hub_h': 'Calculators and data for investors', 'hub_n': 'Calculate and check', 'hub_l': 'Today’s numbers',
-              'hub_d': 'Free tools and data: Polish investment tax and IKE, IKZE, OKI accounts, inflation, the zloty exchange rate, treasury bonds, ETFs, gold, interest rates, bitcoin and market mood. Data from official sources, every number dated.',
+              'hub_d': 'Free tools and data: monthly investing, Polish investment tax and IKE, IKZE, OKI accounts, inflation, the zloty exchange rate, treasury bonds, ETFs, gold, interest rates, bitcoin and market mood. Data from official sources, every number dated.',
               'disc': 'Observation, not a forecast. This is not investment advice or a recommendation.', 'inne': 'Other topics', 'lng': 'Wersja polska'}}
 CSS = ('body{margin:0;font:16px/1.55 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#0b0d12;color:#e8eaf0}'
        'main{max-width:760px;margin:0 auto;padding:24px 18px 48px}a{color:#4da3ff}h1{font-size:26px;line-height:1.25;margin:.4em 0}'
@@ -1213,6 +1213,107 @@ def strony_listy(site):
     return [(LISTA_ADR[l], dzis, alt) for l in JEZ]
 
 
+# --- v644: odkładanie co miesiąc na prawdziwych cenach — średnie miesięczne ceny od 2017 r. (data/ceny-mies.json) razy średni kurs dolara (data/kursy-pln.json); ten sam rachunek w narzedzia/regularnie.js
+REG_ADR = {'pl': '/pl/odkladanie-co-miesiac-kalkulator/', 'en': '/en/monthly-investing-calculator/'}
+REG_OD = 2017
+REG_CO = ('usa', 'europa', 'japonia', 'em', 'chiny', 'zloto', 'btc', 'eth')
+REG_W = {'co': 'usa', 'kwota': 500, 'lat': 5}   # przykład na stronie
+REG_TXT = {
+    'pl': {'tyt': 'Odkładanie co miesiąc — kalkulator na prawdziwych cenach', 'h': 'Odkładanie co miesiąc: ile byłoby z tego dziś',
+           'opis': 'Wybierz rynek, kwotę i początek. Zobaczysz, ile byłoby dziś z wpłat co miesiąc, a ile z jednej wpłaty na początku.',
+           'dane': 'Ceny do: {m} (średnia miesiąca)', 'co': 'W co', 'kwota': 'Ile co miesiąc (zł)', 'mc': 'Od miesiąca', 'rok': 'Od roku',
+           'razem': 'Wpłacone razem', 'dzis': 'Warte dziś', 'min': 'Najgłębiej poniżej wpłat', 'l': 'Gdyby całą tę sumę wpłacić na początku', 'nie': 'nigdy poniżej wpłat',
+           'blad': 'Wpisz kwotę, np. 500.', 'brak': 'Wybierz wcześniejszy miesiąc. Potrzebne są co najmniej dwa miesiące cen.', 'pryw': 'Liczy się tylko w Twojej przeglądarce. Nic nie wysyłamy i nie zapisujemy.',
+           't': 'Wynik zależy od tego, kiedy się zaczęło', 'th': ('Początek: styczeń', 'Co miesiąc', 'Wszystko na początku'),
+           'p': 'Gdy ceny długo rosną, więcej daje wpłata na początku. Gdy po wpłacie spadają, mniej traci się, wpłacając co miesiąc. Z góry nie wiadomo, jak będzie.',
+           'uw': 'Wynik w złotych, bez dywidend, prowizji i podatku. Pieniądze czekające na następne wpłaty niczego tu nie zarabiają. Dawne wyniki nie mówią, jakie będą następne.', 'go': 'Otwórz CapitalFlowAI'},
+    'en': {'tyt': 'Monthly investing calculator on real prices', 'h': 'Investing every month: what it would be worth today',
+           'opis': 'Choose a market, an amount and a start. See what monthly payments would be worth today and what one payment at the start would be worth.',
+           'dane': 'Prices up to: {m} (monthly average)', 'co': 'In what', 'kwota': 'Amount each month (PLN)', 'mc': 'From month', 'rok': 'From year',
+           'razem': 'Paid in total', 'dzis': 'Worth today', 'min': 'Deepest below the amount paid in', 'l': 'If the whole sum had been paid in at the start', 'nie': 'never below the amount paid in',
+           'blad': 'Enter an amount, e.g. 500.', 'brak': 'Choose an earlier month. At least two months of prices are needed.', 'pryw': 'Calculated only in your browser. We do not send or store anything.',
+           't': 'The result depends on when you started', 'th': ('Start: January', 'Every month', 'All at the start'),
+           'p': 'When prices rise for a long time, one payment at the start gives more. When they fall after it, monthly payments lose less. Nobody knows in advance which it will be.',
+           'uw': 'Results in Polish zloty, without dividends, fees and tax. Money waiting for the next payments earns nothing here. Past results do not tell what comes next.', 'go': 'Open CapitalFlowAI'}}
+
+
+def reg_szereg(site):
+    """→ ({rynek: [cena w zł od 2017-01 miesiąc po miesiącu]}, 'RRRR-MM' ostatniego wspólnego miesiąca cen i kursu) albo wyjątek."""
+    j = _j(site, 'ceny-mies') or {}
+    r, a = j.get('r') if isinstance(j.get('r'), dict) else {}, str(j.get('asof') or '')
+    n = len(r.get(REG_W['co']) or [])
+    if j.get('v') != 1 or j.get('od') != f'{REG_OD}-01' or n < 60 or any(not isinstance(r.get(k), list) or len(r[k]) != n or not all(_num(x) and x > 0 for x in r[k]) for k in REG_CO):
+        raise ValueError('brak cen miesięcznych')
+    if a != f'{REG_OD + (n - 1) // 12}-{(n - 1) % 12 + 1:02d}':
+        raise ValueError('data cen nie pasuje do liczby miesięcy')
+    W, _ = wal_szereg(site)
+    U = W['USD'][(REG_OD - INF_OD) * 12:]
+    m = min(n, len(U))
+    return {k: [float(f'{x * y:.5g}') for x, y in zip(r[k][:m], U[:m])] for k in REG_CO}, f'{REG_OD + (m - 1) // 12}-{(m - 1) % 12 + 1:02d}'
+
+
+def reg_licz(v, i, kwota):
+    """Ten sam rachunek co regularnie.js: wpłata co miesiąc od i do ostatniego miesiąca i ta sama suma wpłacona w miesiącu i; min / lmin — najgłębiej poniżej wpłat (%), mi / lmi — w którym miesiącu."""
+    n = len(v) - 1
+    if not 0 <= i < n:
+        return None
+    j, m, mi, lm, lmi = 0.0, 0.0, i, 0.0, i
+    for k in range(i, n + 1):
+        j += 1 / v[k]
+        a, b = j * v[k] / (k - i + 1) - 1, v[k] / v[i] - 1
+        if a < m - 1e-12:
+            m, mi = a, k
+        if b < lm - 1e-12:
+            lm, lmi = b, k
+    N, w, l = n - i + 1, j * v[n] / (n - i + 1), v[n] / v[i]
+    return {'razem': kwota * N, 'dzis': kwota * N * w, 'proc': (w - 1) * 100, 'min': m * 100, 'mi': mi, 'ldzis': kwota * N * l, 'lproc': (l - 1) * 100, 'lmin': lm * 100, 'lmi': lmi}
+
+
+def strony_regularne(site):
+    """v644: strony PL/EN z kalkulatorem odkładania co miesiąc i skrypt /regularnie.js; zwraca wpisy mapy strony. Bez danych strona zostaje (stały adres), ale bez liczb."""
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'regularnie.js'), encoding='utf-8') as f:
+        js = f.read()
+    with open(os.path.join(site, 'regularnie.js'), 'w', encoding='utf-8') as f:
+        f.write(js)
+    try:
+        V, a = reg_szereg(site)
+    except Exception as e:
+        print(f'odkładanie co miesiąc (bez liczb): {e}'); V, a = None, None
+    alt, dzis = [(l, REG_ADR[l]) for l in JEZ], (TERAZ or datetime.datetime.now()).date().isoformat()
+    for lang in JEZ:
+        K, T, u = REG_TXT[lang], TXT[lang], REG_ADR[lang]
+        inne = ''.join(f'<li><a href="{adres(s2, lang)}">{E(o2[lang][1])}</a></li>' for s2, _, _, o2 in TEMATY)
+        if V:
+            v = V[REG_W['co']]; n = len(v) - 1; i0 = max(0, n - 12 * REG_W['lat'])
+            ost, o = REG_OD + n // 12, reg_licz(v, i0, REG_W['kwota'])
+            pr = lambda x: _zn(x, lang, 0) + '%'   # noqa: E731
+            mc = lambda k: f'{k % 12 + 1:02d}{"." if lang == "pl" else "/"}{REG_OD + k // 12}'   # noqa: E731
+            naj = lambda x, k: f'{pr(x)} ({mc(k)})' if x < -0.5 else K['nie']   # noqa: E731
+            opcje = lambda L, w: ''.join(f'<option value="{k}"{" selected" if k == w else ""}>{E(str(t))}</option>' for k, t in L)   # noqa: E731
+            rz = lambda k, x: f'<div class="kr"><div><span>{E(K[k.lstrip("l")])}</span><strong id="r-{k}">{E(x)}</strong></div></div>'   # noqa: E731
+            dane = E(json.dumps({'od': REG_OD, 'nie': K['nie'], 'v': V}, ensure_ascii=False, separators=(',', ':')), quote=True)
+            srodek = (f'<p class="m">{E(K["dane"].format(m=miesiac(a, lang)))}</p><p>{E(K["opis"])}</p><form class="k" id="regk" data-p="{dane}"><label>{E(K["co"])}<select id="r-co">'
+                      + opcje([(k, LISTA_TXT[lang]['n'][k]) for k in REG_CO], REG_W['co']) + f'</select></label><label>{E(K["kwota"])}<input id="r-kwota" type="text" inputmode="decimal" autocomplete="off" value="{REG_W["kwota"]}"></label>'
+                      f'<label>{E(K["mc"])}<select id="r-mc">{opcje([(k + 1, t) for k, t in enumerate(MIES_M[lang])], i0 % 12 + 1)}</select></label>'
+                      f'<label>{E(K["rok"])}<select id="r-rok">{opcje([(y, y) for y in range(ost, REG_OD - 1, -1)], REG_OD + i0 // 12)}</select></label></form>'
+                      f'<p id="r-blad" role="alert" hidden>{E(K["blad"])}</p><p id="r-brak" role="alert" hidden>{E(K["brak"])}</p><section aria-live="polite">'
+                      + rz('razem', _zl(o['razem'], lang)) + rz('dzis', f'{_zl(o["dzis"], lang)} ({pr(o["proc"])})') + rz('min', naj(o['min'], o['mi']))
+                      + f'<h3>{E(K["l"])}</h3>' + rz('ldzis', f'{_zl(o["ldzis"], lang)} ({pr(o["lproc"])})') + rz('lmin', naj(o['lmin'], o['lmi'])) + f'</section><p class="m">{E(K["pryw"])}</p>'
+                      f'<h2>{E(K["t"])}</h2><table class="d w"><thead><tr>' + ''.join(f'<th scope="col">{E(x)}</th>' for x in K['th']) + '</tr></thead><tbody id="r-tab">'
+                      + ''.join(f'<tr data-r="{y}"><th scope="row">{y}</th><td>{pr(x["proc"])}</td><td>{pr(x["lproc"])}</td></tr>' for y in range(REG_OD, ost + 1) for x in [reg_licz(v, (y - REG_OD) * 12, 1)] if x)
+                      + f'</tbody></table><p>{E(K["p"])}</p>')
+        else:
+            srodek = f'<p>{E(K["opis"])}</p><p>{T["nd"]}</p>'
+        tresc = (f'<nav class="m"><a href="/{lang}/">CapitalFlowAI</a> › {E(K["h"])} · <a href="{REG_ADR["en" if lang == "pl" else "pl"]}">{T["lng"]}</a></nav><h1>{E(K["h"])}</h1>{srodek}<p>{E(K["uw"])}</p>'
+                 f'<a class="b" href="/?lang={lang}">{E(K["go"])}</a><p class="m">{T["disc"]}</p><h2>{T["inne"]}</h2><ul>{NARZ_ZNAK}{inne}</ul>' + ('<script src="/regularnie.js"></script>' if V else ''))
+        ld = [{'@context': 'https://schema.org', '@type': 'WebApplication', 'name': K['h'], 'description': K['opis'], 'url': BASE + u, 'inLanguage': lang, 'applicationCategory': 'FinanceApplication', 'operatingSystem': 'Any',
+               'isAccessibleForFree': True, 'offers': {'@type': 'Offer', 'price': 0, 'priceCurrency': 'PLN'}, 'dateModified': dzis, 'creator': {'@type': 'Organization', 'name': 'CapitalFlowAI', 'url': BASE + '/'}},
+              {'@context': 'https://schema.org', '@type': 'BreadcrumbList', 'itemListElement': [{'@type': 'ListItem', 'position': 1, 'name': 'CapitalFlowAI', 'item': f'{BASE}/{lang}/'}, {'@type': 'ListItem', 'position': 2, 'name': K['h'], 'item': BASE + u}]}]
+        css = KALK_CSS + '.kr span{flex:1}.kr strong{white-space:normal;text-align:right}h3{font-size:1rem;margin:22px 0 4px}@media (max-width:420px){.w td,.w th{padding:8px 3px;font-size:14px}}'
+        _zapisz(site, u, strona(lang, K['tyt'] + ' | CapitalFlowAI', K['opis'], u, alt, tresc, ld).replace('</style></head>', css + '</style></head>', 1))
+    return [(REG_ADR[l], dzis, alt) for l in JEZ]
+
+
 def narzedzia_odnosniki(site, N):
     """Zamienia znacznik NARZ_ZNAK na stronach narzędzi na odnośniki do pozostałych narzędzi — tylko tych, które powstały w tym wydaniu. N = [(adresy, teksty, wpisy mapy)]."""
     for A, _, _ in N:
@@ -1237,7 +1338,7 @@ def zbuduj(site, dzis=None):
     except Exception as e:
         print(f'tygodnie: {e}'); tyg = []
     N = []   # v641: narzędzia, które powstały: (adresy, teksty, wpisy mapy); błąd jednego = strony bez niego i bez odnośników do niego
-    for nazwa, f, A, X in (('lista kontrolna', strony_listy, LISTA_ADR, LISTA_TXT), ('kalkulator', strony_kalkulatora, KALK_ADR, KALK_TXT), ('inflacja', strony_inflacji, INF_ADR, INF_TXT), ('kurs złotego', strony_waluty, WAL_ADR, WAL_TXT)):
+    for nazwa, f, A, X in (('lista kontrolna', strony_listy, LISTA_ADR, LISTA_TXT), ('odkładanie co miesiąc', strony_regularne, REG_ADR, REG_TXT), ('kalkulator', strony_kalkulatora, KALK_ADR, KALK_TXT), ('inflacja', strony_inflacji, INF_ADR, INF_TXT), ('kurs złotego', strony_waluty, WAL_ADR, WAL_TXT)):
         try:
             N.append((A, X, f(site)))
         except Exception as e:

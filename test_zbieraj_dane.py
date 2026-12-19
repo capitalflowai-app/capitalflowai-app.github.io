@@ -89907,7 +89907,7 @@ class TestV612StronySeo(unittest.TestCase):
         ns = {'s': 'http://www.sitemaps.org/schemas/sitemap/0.9', 'x': 'http://www.w3.org/1999/xhtml'}
         locs = [u.find('s:loc', ns).text for u in root.findall('s:url', ns)]
         B = 'https://capitalflowai-app.github.io'
-        self.assertEqual(locs[:2], [B + '/', B + '/?lang=en']); self.assertEqual(len(locs), 38); self.assertEqual(len(set(locs)), 38)   # v616: +2 tematy, v618: +3, v626: +3, v634: kalkulator, v636: obligacje (× 2 języki)
+        self.assertEqual(locs[:2], [B + '/', B + '/?lang=en']); self.assertEqual(len(locs), 40); self.assertEqual(len(set(locs)), 40)   # v616: +2 tematy, v618: +3, v626: +3, v634: kalkulator, v636: obligacje (× 2 języki)
         for p in ('/pl/', '/en/', '/pl/wieloryby-bitcoin/', '/en/crypto-fear-and-greed/'):
             self.assertIn(B + p, locs)
         for u in root.findall('s:url', ns):
@@ -90230,7 +90230,7 @@ class TestV619Tydzien(unittest.TestCase):
         for t in ('The week in numbers: December 7–13, 2026', '$250 million flowed out of US spot bitcoin ETFs.', 'Taiwan −$1,500 m', 'hreflang="pl" href="https://capitalflowai-app.github.io/pl/tydzien/2026-w50/"'):
             self.assertIn(t, e)
         s = rd('sitemap.xml'); locs = re.findall(r'<loc>([^<]+)</loc>', s)
-        self.assertEqual(len(locs), 38 + 2 * (zd.TYG_WSTECZ + 1)); self.assertEqual(len(set(locs)), len(locs)); ET.fromstring(s)
+        self.assertEqual(len(locs), 40 + 2 * (zd.TYG_WSTECZ + 1)); self.assertEqual(len(set(locs)), len(locs)); ET.fromstring(s)
         self.assertIn('/pl/tydzien/', rd('pl', 'index.html')); self.assertIn('/en/week/', rd('en', 'bitcoin-etf-flows', 'index.html'))
         for lang in ('pl', 'en'):
             r = ET.fromstring(rd(lang, 'rss.xml')); it = r.findall('./channel/item'); self.assertEqual(len(it), 12)
@@ -90241,7 +90241,7 @@ class TestV619Tydzien(unittest.TestCase):
 
     def test_bez_archiwum_i_zly_wpis(self):
         m, d, rd = self._site({})
-        self.assertFalse(os.path.exists(os.path.join(d, 'pl', 'tydzien'))); self.assertEqual(rd('sitemap.xml').count('<loc>'), 38); self.assertNotIn('/pl/tydzien/', rd('pl', 'index.html'))
+        self.assertFalse(os.path.exists(os.path.join(d, 'pl', 'tydzien'))); self.assertEqual(rd('sitemap.xml').count('<loc>'), 40); self.assertNotIn('/pl/tydzien/', rd('pl', 'index.html'))
         self.assertIn('<channel>', rd('pl', 'rss.xml'))
         m, d, rd = self._site({'tygodnie': {'t': [None, {'id': '../../x', 'od': '2026-12-07', 'do': '2026-12-13', 'm': {}}, {'id': '2026-W50', 'od': 'zły', 'do': '2026-12-13', 'm': {}}]}})
         self.assertFalse(os.path.exists(os.path.join(d, 'pl', 'tydzien')), 'zły identyfikator nie trafia do ścieżki')
@@ -91387,7 +91387,7 @@ class TestV641ListaKontrolna(unittest.TestCase):
                 self.assertEqual(h.count('type="checkbox"'), 10); self.assertNotIn('id="lista"', h); self.assertNotIn(self.m.LISTA_TXT[l]['h3'], h); self.assertIn('<script src="/lista.js"></script>', h)
 
     def test_odnosniki_tylko_do_stron_ktore_powstaly(self):
-        A = {'strony_listy': self.m.LISTA_ADR, 'strony_kalkulatora': self.m.KALK_ADR, 'strony_inflacji': self.m.INF_ADR, 'strony_waluty': self.m.WAL_ADR}
+        A = {'strony_listy': self.m.LISTA_ADR, 'strony_regularne': self.m.REG_ADR, 'strony_kalkulatora': self.m.KALK_ADR, 'strony_inflacji': self.m.INF_ADR, 'strony_waluty': self.m.WAL_ADR}
         for brak in [None] + list(A):
             kat = os.path.join(self.d, brak or 'wszystkie'); os.makedirs(os.path.join(kat, 'data'))   # osobny katalog na każdy przypadek
             if brak:
@@ -91414,7 +91414,7 @@ class TestV643SpisNarzedzi(unittest.TestCase):
         import importlib.util, shutil, tempfile
         sp = importlib.util.spec_from_file_location('v643_strony', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'narzedzia', 'strony_seo.py'))
         m = importlib.util.module_from_spec(sp); sp.loader.exec_module(m)
-        N = (m.LISTA_ADR, m.KALK_ADR, m.INF_ADR, m.WAL_ADR)
+        N = (m.LISTA_ADR, m.REG_ADR, m.KALK_ADR, m.INF_ADR, m.WAL_ADR)
         for bez in (False, True):
             d = tempfile.mkdtemp(); self.addCleanup(shutil.rmtree, d, True); os.makedirs(os.path.join(d, 'data'))
             with contextlib_v643(m, bez):
@@ -91438,6 +91438,122 @@ def contextlib_v643(m, bez):
     import contextlib
     c = contextlib.ExitStack()
     if bez:
-        for f in ('strony_listy', 'strony_kalkulatora', 'strony_inflacji', 'strony_waluty'):
+        for f in ('strony_listy', 'strony_kalkulatora', 'strony_inflacji', 'strony_waluty', 'strony_regularne'):
             c.enter_context(mock.patch.object(m, f, side_effect=RuntimeError('x')))
     return c
+
+
+class TestV644Odkladanie(unittest.TestCase):
+    """v644: odkładanie co miesiąc — średnie miesięczne ceny, rachunek, strony PL/EN i kontrola."""
+    DZIS = '2026-12-19'
+
+    def setUp(self):
+        import importlib.util, shutil, tempfile
+        def mod(n):
+            sp = importlib.util.spec_from_file_location('v644_' + n, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'narzedzia', n + '.py'))
+            m = importlib.util.module_from_spec(sp); sp.loader.exec_module(m); return m
+        self.m, self.mod = mod('strony_seo'), mod
+        self.d = tempfile.mkdtemp(); self.addCleanup(shutil.rmtree, self.d, True); os.makedirs(os.path.join(self.d, 'data'))
+        with open(zd.CMI_START, encoding='utf-8') as f:
+            self.st = json.load(f)
+
+    def pliki(self, od='2025-06-10', do='2026-12-18', zm=None):
+        """Pliki dzienne zgodne z plikiem startowym: każdy dzień = średnia miesiąca (grudzień 2026: jak listopad); zm(rynek, dzień, cena) → cena albo None."""
+        dni, x, k = [], datetime.date.fromisoformat(od), datetime.date.fromisoformat(do)
+        while x <= k:
+            dni.append(x); x += datetime.timedelta(days=1)
+        c = lambda r, d: self.st['r'][r][min((d.year - 2017) * 12 + d.month - 1, 118)]   # noqa: E731
+        zm = zm or (lambda r, d, y: y)
+        rob = [d for d in dni if d.weekday() < 5]
+        px = {s: {'d': [[d.isoformat(), y, y, None] for d in rob for y in [zm(r, d.isoformat(), c(r, d))] if y is not None]} for r, s in zd.CMI_FUND.items()}
+        kd = {r.upper(): {'d': [[d.isoformat(), y] for d in dni for y in [zm(r, d.isoformat(), c(r, d))] if y is not None]} for r in zd.CMI_KRYPTO}
+        return {'cal': [d.isoformat() for d in rob], 'px': px}, {'q': kd}
+
+    def blisko(self, a, b, msg=''):
+        self.assertEqual(len(a), len(b), msg)
+        for i, (x, y) in enumerate(zip(a, b)):
+            self.assertLess(abs(x / y - 1), 2e-4, (msg, i))
+
+    def test_plik_startowy(self):
+        self.assertEqual((self.st['v'], self.st['od'], self.st['asof'], set(self.st['r'])), (1, '2017-01', '2026-11', set(zd.CMI_FUND) | set(zd.CMI_KRYPTO)))
+        self.assertEqual({len(v) for v in self.st['r'].values()}, {119}); self.assertEqual(set(self.m.REG_CO), set(self.st['r']))
+        self.assertTrue(all(max(b / a, a / b) < zd.CMI_SKOK for v in self.st['r'].values() for a, b in zip(v, v[1:])))
+
+    def test_zbieracz(self):
+        p = zd.build_ceny_mies(*self.pliki(), None, self.DZIS); self.assertEqual((p['v'], p['od'], p['asof']), (1, '2017-01', '2026-11'))
+        for k, v in p['r'].items():
+            self.blisko(v, self.st['r'][k], k)
+        q = zd.build_ceny_mies(*self.pliki(), {**p, 'at': 'stare'}, self.DZIS); self.assertEqual(q, {**p, 'at': 'stare'}, 'ta sama treść — `at` bez zmian')
+        n = zd.build_ceny_mies(*self.pliki(do='2027-01-04', zm=lambda r, d, y: y * 1.1 if d >= '2026-12' else y), q, '2027-01-05'); self.assertEqual(n['asof'], '2026-12'); self.assertEqual(len(n['r']['usa']), 120)
+        self.assertNotEqual(n['at'], 'stare'); self.assertAlmostEqual(n['r']['btc'][-1] / n['r']['btc'][-2], 1.1, places=3); self.assertEqual(n['r']['usa'][:100], q['r']['usa'][:100], 'miesiące spoza okna z poprzedniego pliku')
+
+    def test_podzial_jednostek(self):
+        p = zd.build_ceny_mies(*self.pliki(), None, self.DZIS); q = zd.build_ceny_mies(*self.pliki(zm=lambda r, d, y: y / 2 if r == 'usa' else y), p, self.DZIS)
+        self.blisko(q['r']['usa'], [x / 2 for x in p['r']['usa']], 'podział 2:1 — cała historia przeliczona'); self.assertEqual(q['r']['zloto'], p['r']['zloto'])
+
+    def test_bledy(self):
+        p = zd.build_ceny_mies(*self.pliki(), None, self.DZIS)
+        for zm, co in ((lambda r, d, y: None if r == 'btc' and d[:7] == '2026-12' else y, None), (lambda r, d, y: y * 9 if r == 'eth' and d[:7] == '2026-11' else y, 'razy w miesiąc')):
+            if co:
+                with self.assertRaisesRegex(RuntimeError, co):
+                    zd.build_ceny_mies(*self.pliki(zm=zm), p, self.DZIS)
+            else:
+                self.assertEqual(zd.build_ceny_mies(*self.pliki(zm=zm), p, self.DZIS)['r'], p['r'])
+        stary = {**p, 'asof': '2026-06', 'r': {k: v[:114] for k, v in p['r'].items()}}   # poprzedni plik kończy się przed oknem: dziura
+        with self.assertRaisesRegex(RuntimeError, 'dziura w miesiącach'):
+            zd.build_ceny_mies(*self.pliki(od='2026-08-15'), stary, self.DZIS)
+        nowszy = {**p, 'asof': '2026-12', 'r': {k: v + [v[-1]] for k, v in p['r'].items()}}
+        self.assertEqual(zd.build_ceny_mies(*self.pliki(do='2026-12-31'), nowszy, '2027-01-01')['asof'], '2026-12')
+        for zly in ((None, {}), ({}, {'q': {}}), ({'px': {}}, None)):
+            with self.assertRaises(RuntimeError):
+                zd.build_ceny_mies(*zly, None, self.DZIS)
+        self.assertEqual(zd.build_ceny_mies(*self.pliki(), {'v': 1, 'r': 'x'}, self.DZIS)['r'], p['r'], 'zły poprzedni plik = plik startowy')
+
+    def test_rachunek(self):
+        o = self.m.reg_licz([1.0, 0.5, 1.0], 0, 100); self.assertEqual((o['razem'], o['ldzis'], o['lproc'], o['lmin'], o['lmi']), (300, 300, 0, -50, 1)); self.assertAlmostEqual(o['dzis'], 400); self.assertAlmostEqual(o['proc'], 100 / 3); self.assertAlmostEqual(o['min'], -25); self.assertEqual(o['mi'], 1)
+        o = self.m.reg_licz([1.0, 2.0, 4.0], 1, 10); self.assertEqual((o['razem'], o['dzis'], o['ldzis'], o['min'], o['lmin']), (20, 30, 40, 0, 0))
+        for i in (2, 3, -1):
+            self.assertIsNone(self.m.reg_licz([1.0, 2.0, 4.0], i, 10))
+
+    def dane(self, **zm):
+        n = (2026 - 1999) * 12 + 11
+        with open(os.path.join(self.d, 'data', 'kursy-pln.json'), 'w', encoding='utf-8') as f:
+            json.dump({'v': 1, 'od': '1999-01', 'asof': '2026-11', 'w': {k: [4.0] * n for k in self.m.WAL_KODY}}, f)
+        with open(os.path.join(self.d, 'data', 'ceny-mies.json'), 'w', encoding='utf-8') as f:
+            json.dump({**self.st, **zm}, f)
+
+    def strony(self):
+        self.m.zbuduj(self.d, '2026-12-19'); W = {}
+        for l, u in self.m.REG_ADR.items():
+            with open(os.path.join(self.d, u.strip('/'), 'index.html'), encoding='utf-8') as f:
+                W[l] = f.read()
+        return W
+
+    def test_strony(self):
+        self.dane(); v = [x * 4 for x in self.st['r']['usa']]
+        for l, h in self.strony().items():
+            self.assertIn('<script src="/regularnie.js"></script>', h); self.assertNotIn('<script>', h); self.assertNotIn(' onclick', h); self.assertNotIn(self.m.NARZ_ZNAK, h)
+            q = json.loads(self.m.html.unescape(re.search(r'data-p="([^"]*)"', h).group(1))); self.assertEqual((q['od'], set(q['v'])), (2017, set(self.st['r']))); self.blisko(q['v']['usa'], v); o = self.m.reg_licz(q['v']['usa'], 58, 500)   # te same zaokrąglone ceny, które dostaje skrypt strony
+            for x in ('regk', 'r-co', 'r-kwota', 'r-mc', 'r-rok', 'r-blad', 'r-brak', 'r-razem', 'r-dzis', 'r-min', 'r-ldzis', 'r-lmin', 'r-tab'):
+                self.assertEqual(h.count(f'id="{x}"'), 1, x)
+            self.assertIn('<option value="2021" selected>2021</option>', h); self.assertIn('<option value="11" selected>', h)
+            self.assertIn('<strong id="r-razem">' + self.m._zl(61 * 500, l) + '</strong>', h); self.assertIn(self.m._zl(o['dzis'], l), h); self.assertEqual(h.count('<tr data-r="'), 10)
+            for A in (self.m.KALK_ADR, self.m.LISTA_ADR):
+                self.assertIn(f'href="{A[l]}"', h)
+            self.assertIsNone(re.search(r'(^|[^a-ząćęłńóśźż])(kup|kupuj|sprzedaj|polecamy|najlepsz\w+|best|buy|sell)([^a-ząćęłńóśźż]|$)', h.lower()), 'bez porad')
+        self.assertTrue(os.path.exists(os.path.join(self.d, 'regularnie.js')))
+
+    def test_zle_dane_to_strona_bez_liczb(self):
+        for zm in ({'asof': '2026-12'}, {'v': 2}, {'r': None}, {'r': {**self.st['r'], 'eth': self.st['r']['eth'][:-1]}}, {'r': {**self.st['r'], 'btc': self.st['r']['btc'][:-1] + [0]}}):
+            self.dane(**zm)
+            for l, h in self.strony().items():
+                self.assertIn(self.m.TXT[l]['nd'], h); self.assertNotIn('id="regk"', h); self.assertNotIn('/regularnie.js', h)
+
+    def test_kurs_krotszy_niz_ceny(self):
+        self.dane(asof='2026-12', r={k: v + [v[-1]] for k, v in self.st['r'].items()}); V, a = self.m.reg_szereg(self.d); self.assertEqual((a, len(V['usa'])), ('2026-11', 119), 'ostatni wspólny miesiąc cen i kursu')
+
+    def test_kontrola(self):
+        k = self.mod('kontrola'); D = lambda *a: datetime.datetime(*a, tzinfo=datetime.timezone.utc)   # noqa: E731
+        self.assertEqual([k.ceny_mies_swiezosc(self.st, t)[0][1] for t in (D(2026, 12, 19), D(2027, 1, 5), D(2027, 1, 9))], ['✅', '✅', '⚠️']); self.assertEqual(k.ceny_mies_swiezosc(None), [])
+        self.assertEqual(k.ceny_mies_spojnosc(self.st), []); self.assertEqual(k.ceny_mies_spojnosc(None), []); self.assertEqual(len(k.ceny_mies_spojnosc({**self.st, 'asof': '2026-12'})), 8)
+        self.assertIn('btc', k.ceny_mies_spojnosc({**self.st, 'r': {**self.st['r'], 'btc': self.st['r']['btc'][:-1] + [-1]}})[0]); self.assertIn('ceny-mies', k.PLIKI); self.assertIn('ceny-mies', k.LIMIT_MIN)

@@ -12841,6 +12841,73 @@ def dzis_spadki(sd, W, kd, until, prev=None):
     return {'r': {k: v for k, v in R.items() if v}}
 
 
+# v644: średnie miesięczne ceny od stycznia 2017 r. w USD (data/ceny-mies.json; strona „odkładanie co miesiąc”) — fundusze z pliku świat dziennie, krypto z pliku krypto dziennie; bez sieci.
+# Oba pliki trzymają ograniczoną liczbę dni, więc starsze miesiące zostają z poprzedniego pliku, a gdy go nie ma — z pliku startowego narzedzia/ceny_mies_start.json (policzony 19.12.2026: fundusze
+# z pliku świat dziennie, krypto sprzed 2024 r. z dziennych cen dostawcy, którego strona używa do wyceny bitcoina; wspólne 383 dni zgodne co do ok. 1%).
+CMI_LABEL = 'Ceny miesięczne'
+CMI_OD = 2017
+CMI_FUND = {'usa': 'SPY', 'europa': 'VGK', 'japonia': 'EWJ', 'em': 'EEM', 'chiny': 'MCHI', 'zloto': 'GLD'}
+CMI_KRYPTO = ('btc', 'eth')
+CMI_MIN_F, CMI_MIN_K = 15, 27      # tyle dni z ceną musi mieć miesiąc (fundusze: sesje; krypto: dni)
+CMI_SKOK = 4.0                     # większa zmiana średniej miesiąc do miesiąca (razy) = błąd danych (największa od 2017 r.: ether 2,8)
+CMI_PODZIAL = 0.02                 # różnica tego samego miesiąca w starym i nowym pliku ponad 2% = podział jednostek funduszu: starsze miesiące przeliczone tym stosunkiem
+CMI_START = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'narzedzia', 'ceny_mies_start.json')
+
+
+def _cmi_m(i):
+    return f'{CMI_OD + i // 12}-{i % 12 + 1:02d}'
+
+
+def _cmi_stare(p):
+    """Plik cen miesięcznych → {rynek: {RRRR-MM: cena}}; zły kształt albo choć jedna zła wartość = None."""
+    r = p.get('r') if isinstance(p, dict) and p.get('v') == 1 and p.get('od') == f'{CMI_OD}-01' and isinstance(p.get('r'), dict) else {}
+    if any(not isinstance(r.get(k), list) or not r[k] or any(isinstance(x, bool) or not isinstance(x, (int, float)) or not x > 0 for x in r[k]) for k in (*CMI_FUND, *CMI_KRYPTO)):
+        return None
+    return {k: {_cmi_m(i): float(x) for i, x in enumerate(r[k])} for k in (*CMI_FUND, *CMI_KRYPTO)}
+
+
+def build_ceny_mies(sd, kd, prev=None, dzis=None, start=None):
+    """→ {at, v, od, asof, r: {rynek: [średnia miesiąca w USD od 2017-01]}}. Tylko zakończone miesiące; ostatni miesiąc wspólny dla wszystkich rynków. Pierwszy miesiąc okna pliku dziennego bywa niepełny — bierze się
+    go ze starszego pliku. Dziura, zła wartość, skok albo cofnięcie daty = wyjątek. `at` zostaje, gdy treść bez zmian."""
+    if not isinstance(sd, dict) or not isinstance(sd.get('px'), dict) or not isinstance(kd, dict) or not isinstance(kd.get('q'), dict):
+        raise RuntimeError('brak pliku świat dziennie albo krypto dziennie')
+    teraz, st = (dzis or _now_utc().date().isoformat())[:7], _cmi_stare(prev)
+    if st is None:
+        with open(start or CMI_START, encoding='utf-8') as f:
+            st = _cmi_stare(json.load(f))
+        if st is None:
+            raise RuntimeError('zły plik startowy')
+    P, _ = _dzis_ceny(sd, list(CMI_FUND.values()))
+    ceny = {k: P[s] for k, s in CMI_FUND.items()}
+    for k in CMI_KRYPTO:
+        ceny[k] = {r[0][:10]: float(r[1]) for r in ((kd['q'].get(k.upper()) or {}).get('d') or []) if isinstance(r, list) and len(r) > 1 and isinstance(r[0], str) and isinstance(r[1], (int, float)) and not isinstance(r[1], bool) and r[1] > 0}
+    M = {}
+    for k, c in ceny.items():
+        g, okno = {}, min(c)[:7] if c else ''
+        for d, x in c.items():
+            if okno < d[:7] < teraz:
+                g.setdefault(d[:7], []).append(x)
+        n = {m: sum(v) / len(v) for m, v in g.items() if len(v) >= (CMI_MIN_K if k in CMI_KRYPTO else CMI_MIN_F)}
+        wsp = min((m for m in n if m in st[k]), default=None)
+        f = n[wsp] / st[k][wsp] if wsp else 1
+        M[k] = {**{m: x * (f if abs(f - 1) > CMI_PODZIAL else 1) for m, x in st[k].items()}, **n}
+    ost = min(max(v) for v in M.values())
+    ile, r = (int(ost[:4]) - CMI_OD) * 12 + int(ost[5:]), {}
+    for k, v in M.items():
+        s = [v.get(_cmi_m(i)) for i in range(ile)]
+        if None in s:
+            raise RuntimeError(f'dziura w miesiącach ({k}: {_cmi_m(s.index(None))})')
+        if any(max(b / a, a / b) > CMI_SKOK for a, b in zip(s, s[1:])):
+            raise RuntimeError(f'zmiana ceny ponad {CMI_SKOK:g} razy w miesiąc ({k})')
+        r[k] = [float(f'{x:.5g}') for x in s]
+    if any(_cmi_m(ile) in x for x in st.values()):
+        raise RuntimeError(f'poprzedni plik ma nowsze miesiące niż {ost}')
+    out = {'at': NOW, 'v': 1, 'od': _cmi_m(0), 'asof': ost, 'r': r}
+    if isinstance(prev, dict) and prev.get('at') and {k: v for k, v in prev.items() if k != 'at'} == {k: v for k, v in out.items() if k != 'at'}:
+        out['at'] = prev['at']
+    return out
+
+
 def build_dzis_hist(saved, prev=None, fund_path=None, now_iso=None):
     """data/dzis-hist.json z plików tego przebiegu (SAVED). Brak pliku świat dziennie albo za krótka historia = wyjątek (zostaje poprzedni plik). `at` zostaje z poprzedniego pliku, gdy treść bez zmian."""
     if _DZ is None:
@@ -37105,6 +37172,13 @@ def main():
         druga_para_oczu(pm, _now_utc())
     except Exception as e:  # noqa
         META['notes'].append(mask(f'druga para oczu: {e}')[:160])
+    prev_cmi = previous('ceny-mies')   # v644: średnie miesięczne ceny (strona „odkładanie co miesiąc”) z plików tego przebiegu, bez sieci; awaria = uwaga i poprzedni plik
+    try:
+        save('ceny-mies', build_ceny_mies(SAVED.get('swiat-dzien'), SAVED.get('krypto-dzien'), prev_cmi))
+    except Exception as e:  # noqa
+        META['notes'].append(mask(f'{CMI_LABEL}: {e}')[:200])
+        if isinstance(prev_cmi, dict):
+            save('ceny-mies', prev_cmi)
     prev_dh = previous('dzis-hist')
     try:
         save('dzis-hist', build_dzis_hist(SAVED, prev_dh))

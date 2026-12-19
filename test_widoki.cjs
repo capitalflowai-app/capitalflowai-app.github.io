@@ -40462,3 +40462,17 @@ test('v641: odnośnik do listy kontrolnej w karcie „Moje” jest pierwszy i pr
   const i = html.indexOf('<a class="mj-kalk" href="${escH(t(\'mj.lis.u\'))}">${escH(t(\'mj.lis\'))}</a>`+'); assert.ok(i > 0 && i < html.indexOf('<a class="mj-kalk" href="${escH(t(\'mj.kalk.u\'))}">'));
   if (typeof fs.existsSync === 'function' && __dirname) { const s = fs.readFileSync(__dirname + '/narzedzia/strony_seo.py', 'utf8'); for (const l of ['pl', 'en']) assert.ok(s.includes("'" + l + "': '" + D[l]['mj.lis.u'] + "'")); }
 });
+
+test('v644: regularnie.js liczy to samo co strona (wpłaty co miesiąc i jedna wpłata na początku)', () => {
+  if (typeof fs.existsSync !== 'function' || !__dirname) return;   // jsc: bez plików z dysku
+  const { licz } = require('./narzedzia/regularnie.js'), bl = (a, b) => assert.ok(Math.abs(a - b) < 1e-6, a + ' ≠ ' + b);
+  let o = licz([1, 0.5, 1], 0, 100); bl(o.razem, 300); bl(o.dzis, 400); bl(o.proc, 100 / 3); bl(o.min, -25); bl(o.mi, 1); bl(o.ldzis, 300); bl(o.lproc, 0); bl(o.lmin, -50); bl(o.lmi, 1);
+  o = licz([1, 2, 4], 1, 10); bl(o.razem, 20); bl(o.dzis, 30); bl(o.ldzis, 40); bl(o.min, 0); bl(o.lmin, 0);
+  for (const i of [2, 3, -1, NaN, 0.5]) assert.equal(licz([1, 2, 4], i, 10), null);
+});
+test('v644: odnośnik do odkładania co miesiąc w karcie „Moje” jest drugi i prowadzi do strony, którą tworzy generator', () => {
+  const m = html.match(/^const EXTRA370=(\{.*\});$/m); assert.ok(m); const D = JSON.parse(m[1]); assert.deepEqual(Object.keys(D), ['pl', 'en']);
+  assert.ok(html.includes('for(const l in EXTRA370)if(I18N[l])Object.assign(I18N[l],EXTRA370[l]);'));
+  const p = k => html.indexOf('<a class="mj-kalk" href="${escH(t(\'mj.' + k + '.u\'))}">${escH(t(\'mj.' + k + '\'))}</a>`+'); assert.ok(p('lis') > 0 && p('lis') < p('reg') && p('reg') < p('kalk'));
+  if (typeof fs.existsSync === 'function' && __dirname) { const s = fs.readFileSync(__dirname + '/narzedzia/strony_seo.py', 'utf8'); for (const l of ['pl', 'en']) assert.ok(s.includes("'" + l + "': '" + D[l]['mj.reg.u'] + "'")); }
+});
