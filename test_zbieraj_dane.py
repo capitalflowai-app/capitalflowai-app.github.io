@@ -87756,7 +87756,7 @@ class PrzelomRoku565(unittest.TestCase):
         u = lambda *a: self.k.kalendarze_uwagi(datetime.datetime(*a, tzinfo=datetime.timezone.utc))
         self.assertEqual(u(2026, 12, 13), [], 'dziś bez uwag'); self.assertEqual(u(2027, 2, 27), [])
         self.assertEqual(len(u(2027, 2, 28)), 1); self.assertIn('Indiach', u(2027, 2, 28)[0]); self.assertIn('za 45 dni', u(2027, 2, 28)[0])
-        self.assertEqual(len(u(2027, 12, 11)), 7); self.assertTrue(any('skończyła się 2027-12-10' in x for x in u(2027, 12, 11)))
+        self.assertEqual(len(u(2027, 12, 11)), 8); self.assertTrue(any('skończyła się 2027-12-10' in x for x in u(2027, 12, 11)))
 
     def test_korea_komunikat_na_drugiej_stronie_listy(self):
         T, f0, strony = _V460_NOW.isoformat(), _v460_pobierz(), []
@@ -89893,7 +89893,7 @@ class TestV612StronySeo(unittest.TestCase):
         ns = {'s': 'http://www.sitemaps.org/schemas/sitemap/0.9', 'x': 'http://www.w3.org/1999/xhtml'}
         locs = [u.find('s:loc', ns).text for u in root.findall('s:url', ns)]
         B = 'https://capitalflowai-app.github.io'
-        self.assertEqual(locs[:2], [B + '/', B + '/?lang=en']); self.assertEqual(len(locs), 28); self.assertEqual(len(set(locs)), 28)   # v616: +2 tematy, v618: +3, v626: +3 (× 2 języki)
+        self.assertEqual(locs[:2], [B + '/', B + '/?lang=en']); self.assertEqual(len(locs), 30); self.assertEqual(len(set(locs)), 30)   # v616: +2 tematy, v618: +3, v626: +3, v634: kalkulator (× 2 języki)
         for p in ('/pl/', '/en/', '/pl/wieloryby-bitcoin/', '/en/crypto-fear-and-greed/'):
             self.assertIn(B + p, locs)
         for u in root.findall('s:url', ns):
@@ -90216,7 +90216,7 @@ class TestV619Tydzien(unittest.TestCase):
         for t in ('The week in numbers: December 7–13, 2026', '$250 million flowed out of US spot bitcoin ETFs.', 'Taiwan −$1,500 m', 'hreflang="pl" href="https://capitalflowai-app.github.io/pl/tydzien/2026-w50/"'):
             self.assertIn(t, e)
         s = rd('sitemap.xml'); locs = re.findall(r'<loc>([^<]+)</loc>', s)
-        self.assertEqual(len(locs), 28 + 2 * (zd.TYG_WSTECZ + 1)); self.assertEqual(len(set(locs)), len(locs)); ET.fromstring(s)
+        self.assertEqual(len(locs), 30 + 2 * (zd.TYG_WSTECZ + 1)); self.assertEqual(len(set(locs)), len(locs)); ET.fromstring(s)
         self.assertIn('/pl/tydzien/', rd('pl', 'index.html')); self.assertIn('/en/week/', rd('en', 'bitcoin-etf-flows', 'index.html'))
         for lang in ('pl', 'en'):
             r = ET.fromstring(rd(lang, 'rss.xml')); it = r.findall('./channel/item'); self.assertEqual(len(it), 12)
@@ -90227,7 +90227,7 @@ class TestV619Tydzien(unittest.TestCase):
 
     def test_bez_archiwum_i_zly_wpis(self):
         m, d, rd = self._site({})
-        self.assertFalse(os.path.exists(os.path.join(d, 'pl', 'tydzien'))); self.assertEqual(rd('sitemap.xml').count('<loc>'), 28); self.assertNotIn('/pl/tydzien/', rd('pl', 'index.html'))
+        self.assertFalse(os.path.exists(os.path.join(d, 'pl', 'tydzien'))); self.assertEqual(rd('sitemap.xml').count('<loc>'), 30); self.assertNotIn('/pl/tydzien/', rd('pl', 'index.html'))
         self.assertIn('<channel>', rd('pl', 'rss.xml'))
         m, d, rd = self._site({'tygodnie': {'t': [None, {'id': '../../x', 'od': '2026-12-07', 'do': '2026-12-13', 'm': {}}, {'id': '2026-W50', 'od': 'zły', 'do': '2026-12-13', 'm': {}}]}})
         self.assertFalse(os.path.exists(os.path.join(d, 'pl', 'tydzien')), 'zły identyfikator nie trafia do ścieżki')
@@ -90935,3 +90935,81 @@ class ZlotoZFunduszyV631(unittest.TestCase):
             s = open(os.path.join(os.path.dirname(os.path.abspath(zd.__file__)), p), encoding='utf-8').read()
             self.assertNotIn('api.spdrgoldshares.com', s, p)
         self.assertEqual((hasattr(zd, 'SU_GLD_URL'), hasattr(zd, 'SU_GLDM_URL'), {'gld', 'gld_t'} & zd.SU_CIEZKIE), (False, False, set()))
+
+
+class TestV634Kalkulator(unittest.TestCase):
+    """v634: kalkulator „ile zostaje po podatku” — rachunek, zasady z ustaw, strony PL/EN, brak kalkulatora nie zabiera innych stron."""
+
+    def setUp(self):
+        import importlib.util, shutil, tempfile
+        sp = importlib.util.spec_from_file_location('v634_strony', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'narzedzia', 'strony_seo.py'))
+        self.m = importlib.util.module_from_spec(sp); sp.loader.exec_module(self.m)
+        self.d = tempfile.mkdtemp(); self.addCleanup(shutil.rmtree, self.d, True); os.makedirs(os.path.join(self.d, 'data'))
+
+    def w(self, **z):
+        return dict({'start': 0, 'mies': 0, 'lata': 1, 'zysk': 0, 'rodz': 'pl', 'pit': 12, 'dg': False}, **z)
+
+    def test_zasady_z_ustaw(self):
+        K = self.m.KALK
+        self.assertEqual((K['ike'], K['ikze'], K['ikze_dg'], K['oki_st'], K['oki_zw'], K['belka'], K['ikze_pod']), (30099, 12039.6, 18059.4, 0.85, {'pl': 100000, 'osz': 25000, 'sw': 0}, 19, 10))
+        for lang, a in (('pl', ('30 099 zł', '12 039,60 zł', '18 059,40 zł', '0,85%', '100 000 zł', '25 000 zł', '31 maja')), ('en', ('PLN 30,099', 'PLN 12,039.60', 'PLN 18,059.40', '0.85%', 'PLN 100,000', 'PLN 25,000', '31 May'))):
+            t = json.dumps(self.m.KALK_TXT[lang], ensure_ascii=False)
+            for x in a:
+                self.assertIn(x, t, 'liczby w zdaniach takie jak w rachunku')
+
+    def test_zwykle_konto_wzor_zamkniety(self):
+        o = self.m.kalk(self.w(start=10000, mies=500, lata=20, zysk=6)); r = 1.06 ** (1 / 12) - 1
+        fv = 10000 * 1.06 ** 20 + 500 * (1 + r) * ((1 + r) ** 240 - 1) / r
+        self.assertEqual(o['wp'], 130000); self.assertAlmostEqual(o['zw']['p'], (fv - 130000) * 0.19, places=4); self.assertAlmostEqual(o['zw']['n'], fv - (fv - 130000) * 0.19, places=4)
+        self.assertAlmostEqual(o['ike']['n'], fv, places=4); self.assertEqual((o['ike']['p'], o['ike']['nad']), (0, 0), '16 000 zł w pierwszym roku mieści się w limicie IKE')
+
+    def test_limity_roczne_i_nadwyzka(self):
+        o = self.m.kalk(self.w(start=50000, mies=1000, lata=2))   # 62 000 i 12 000 zł
+        self.assertAlmostEqual(o['ike']['nad'], 62000 - 30099); self.assertAlmostEqual(o['ikze']['nad'], 62000 - 12039.6)
+        self.assertAlmostEqual(o['ikze']['zwrot'], (12039.6 + 12000) * 0.12); self.assertAlmostEqual(o['ikze']['p'], (12039.6 + 12000) * 0.10)
+        self.assertAlmostEqual(o['ikze']['n'], 74000 - (12039.6 + 12000) * 0.10 + (12039.6 + 12000) * 0.12)
+        d = self.m.kalk(self.w(start=50000, mies=1000, lata=2, dg=True)); self.assertAlmostEqual(d['ikze']['nad'], 62000 - 18059.4)
+
+    def test_oki_kwoty_wolne_i_strata(self):
+        n = lambda rodz, s, z=0: self.m.kalk(self.w(start=s, lata=1, rodz=rodz, zysk=z))['oki']['p']   # noqa: E731
+        self.assertEqual(n('pl', 100000), 0); self.assertAlmostEqual(n('pl', 150000), 50000 * 0.0085)
+        self.assertEqual(n('osz', 25000), 0); self.assertAlmostEqual(n('osz', 125000), 100000 * 0.0085)
+        self.assertAlmostEqual(n('sw', 1000), 8.5, msg='bez kwoty wolnej — od pierwszej złotówki')
+        o = self.m.kalk(self.w(start=200000, lata=1, rodz='sw', zysk=-10))
+        self.assertEqual(o['zw']['p'], 0, 'strata = brak 19%'); self.assertGreater(o['oki']['p'], 1500, 'OKI: podatek także w roku straty')
+        a, b = (self.m.kalk(self.w(start=1e6, lata=1, rodz='sw', zysk=z)) for z in (4.2, 4.8))   # „około 4,5%” w zdaniu na stronie
+        self.assertGreater(a['oki']['p'], a['zw']['p']); self.assertLess(b['oki']['p'], b['zw']['p'])
+
+    def test_strony(self):
+        self.m.zbuduj(self.d, '2026-12-19')
+        for lang, u in self.m.KALK_ADR.items():
+            with open(os.path.join(self.d, u.strip('/'), 'index.html'), encoding='utf-8') as f:
+                h = f.read()
+            self.assertIn(f'<html lang="{lang}">', h); self.assertIn('<script src="/kalkulator.js"></script>', h); self.assertNotIn('<script>', h); self.assertNotIn(' onclick', h)
+            p = json.loads(self.m.html.unescape(re.search(r'data-p="([^"]*)"', h).group(1))); self.assertEqual(p, json.loads(json.dumps(self.m.KALK)))
+            for i in ('k-start', 'k-mies', 'k-lata', 'k-zysk', 'k-rodz', 'k-pit', 'k-dg', 'k-wp', 'k-blad') + tuple(f'k-{a}-{k}' for a in 'nbo' for k in ('zw', 'ike', 'ikze', 'oki')):
+                self.assertEqual(h.count(f'id="{i}"'), 1, i)
+            self.assertIn('"@type": "WebApplication"', h); self.assertNotIn('{x}', h.replace('data-t=', '', 1).split('</form>')[1])
+            self.assertIsNone(re.search(r'(^|[^a-ząćęłńóśźż])(kup|kupuj|sprzedaj|polecamy|najlepsz\w+|best)([^a-ząćęłńóśźż]|$)', h.lower()), 'bez porad')
+            with open(os.path.join(self.d, lang, 'index.html'), encoding='utf-8') as f:
+                self.assertIn(f'href="{u}"', f.read())
+        with open(os.path.join(self.d, 'sitemap.xml'), encoding='utf-8') as f:
+            s = f.read()
+        for u in self.m.KALK_ADR.values():
+            self.assertIn(f'<loc>https://capitalflowai-app.github.io{u}</loc><lastmod>2026-12-19</lastmod>', s)
+
+    def test_kontrola_przypomni_o_limitach_na_nowy_rok(self):
+        import importlib.util
+        sp = importlib.util.spec_from_file_location('v634_kontrola', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'narzedzia', 'kontrola.py'))
+        k = importlib.util.module_from_spec(sp); sp.loader.exec_module(k); D = lambda *a: datetime.datetime(*a, tzinfo=datetime.timezone.utc)   # noqa: E731
+        self.assertEqual({n: e for n, _, e in k.KAL_KONCE}['KALK w narzedzia/strony_seo.py'], f'{self.m.KALK["rok"]}-12-31', 'koniec = rok liczb w kalkulatorze')
+        self.assertFalse([x for x in k.kalendarze_uwagi(D(2027, 11, 1)) if 'KALK' in x])
+        u = [x for x in k.kalendarze_uwagi(D(2027, 12, 1)) if 'KALK' in x]; self.assertEqual(len(u), 1); self.assertNotIn('zbieraj_dane.py', u[0])
+
+    def test_blad_kalkulatora_nie_zabiera_innych_stron(self):
+        def zle(*a):
+            raise OSError('brak pliku')
+        self.m.strony_kalkulatora = zle; self.m.zbuduj(self.d, '2026-12-19')
+        with open(os.path.join(self.d, 'pl', 'index.html'), encoding='utf-8') as f:
+            h = f.read()
+        self.assertNotIn('ile-zostaje-po-podatku', h); self.assertIn('kapital-do-polski', h); self.assertTrue(os.path.exists(os.path.join(self.d, 'sitemap.xml')))

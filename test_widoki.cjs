@@ -40390,3 +40390,22 @@ test('v632: aria-current="page" zawsze na dokładnie jednej pozycji — zakładk
   for (const m of ['global', 'crypto', 'trendy']) { assert.deepEqual(run('overview', m), ['tab-' + m]); for (const p of ['flows', 'assets', 'sectors', 'sources', 'method', 'settings']) assert.deepEqual(run(p, m), ['nav-' + p], m + ' → ' + p); }
   assert.equal((V632.nav.match(/aria-current="page"/g) || []).length, 1, 'od pierwszej chwili wybrany Global'); assert.ok(V632.nav.includes('id="tab-global" aria-selected="true" aria-controls="global" aria-current="page"'));
 });
+
+/* ===== v634: kalkulator „ile zostaje po podatku” ===== */
+test('v634: kalkulator.js liczy to samo co strona (te same wzory: konto zwykłe, limity IKE i IKZE, kwoty wolne OKI)', () => {
+  if (typeof fs.existsSync !== 'function' || !__dirname) return;   // jsc: bez plików z dysku
+  const { kalk } = require('./narzedzia/kalkulator.js'), seo = fs.readFileSync(__dirname + '/narzedzia/strony_seo.py', 'utf8');
+  const P = JSON.parse(seo.match(/^KALK = (\{.*\})$/m)[1].replace(/'/g, '"')), w = z => ({ start: 0, mies: 0, lata: 1, zysk: 0, rodz: 'pl', pit: 12, dg: false, ...z });
+  const bl = (a, b, t) => assert.ok(Math.abs(a - b) < 1e-4, (t || '') + ' ' + a + ' ≠ ' + b);
+  const o = kalk(P, w({ start: 10000, mies: 500, lata: 20, zysk: 6 })), r = Math.pow(1.06, 1 / 12) - 1, fv = 10000 * Math.pow(1.06, 20) + 500 * (1 + r) * (Math.pow(1 + r, 240) - 1) / r;
+  assert.equal(o.wp, 130000); bl(o.zw.p, (fv - 130000) * 0.19); bl(o.ike.n, fv); bl(o.zw.n + o.zw.p, fv);
+  const l = kalk(P, w({ start: 50000, mies: 1000, lata: 2 })); bl(l.ike.nad, 62000 - 30099); bl(l.ikze.nad, 62000 - 12039.6); bl(l.ikze.zwrot, 24039.6 * 0.12); bl(l.ikze.p, 24039.6 * 0.1);
+  bl(kalk(P, w({ start: 50000, mies: 1000, lata: 2, dg: true })).ikze.nad, 62000 - 18059.4);
+  for (const [rodz, s, x] of [['pl', 100000, 0], ['pl', 150000, 425], ['osz', 125000, 850], ['sw', 1000, 8.5]]) bl(kalk(P, w({ start: s, rodz })).oki.p, x, rodz);
+  const z = kalk(P, w({ start: 200000, rodz: 'sw', zysk: -10 })); assert.equal(z.zw.p, 0); assert.ok(z.oki.p > 1500, 'podatek także w roku straty');
+});
+test('v634: odnośnik do kalkulatora przy karcie „Moje” w obu językach, adresy takie jak w generatorze stron', () => {
+  const seo = typeof fs.existsSync === 'function' && __dirname ? fs.readFileSync(__dirname + '/narzedzia/strony_seo.py', 'utf8') : null, m = html.match(/^const EXTRA365=(\{.*\});$/m); assert.ok(m); const D = JSON.parse(m[1]);
+  assert.deepEqual(Object.keys(D), ['pl', 'en']); for (const l of ['pl', 'en']) { if (seo) assert.ok(seo.includes("'" + l + "': '" + D[l]['mj.kalk.u'] + "'")); assert.ok(D[l]['mj.kalk'].includes('OKI')); }
+  assert.ok(html.includes('<a class="mj-kalk" href="${escH(t(\'mj.kalk.u\'))}">${escH(t(\'mj.kalk\'))}</a>'));
+});

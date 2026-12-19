@@ -694,6 +694,7 @@ td .cell .logo-img{width:34px;height:34px}
 .dz-sit h3{margin:0 0 6px;font-size:16px;line-height:1.3}
 .dz-sit p{margin:4px 0 0;font-size:15px;line-height:1.5;overflow-wrap:anywhere}
 .dz-sit small{display:block;margin-top:8px;color:var(--mut);font-size:13px;line-height:1.4}
+.mj-kalk{display:flex;align-items:center;min-height:44px;margin-top:6px;font-size:16px;line-height:1.4;font-weight:600;color:var(--bl);text-decoration:none}.mj-kalk:hover{text-decoration:underline}
 .dz-more{margin-top:12px;border-top:1px solid var(--line-2);padding-top:6px}
 .dz-more summary{cursor:pointer;color:var(--bl);font-weight:600;font-size:16px;min-height:40px;display:flex;align-items:center}
 .dz-more p{font-size:14px;color:var(--mut);line-height:1.5;margin:8px 0 0}
@@ -4588,6 +4589,9 @@ for(const l in EXTRA363)if(I18N[l])Object.assign(I18N[l],EXTRA363[l]);
 /* v629: tokenizowane aktywa — dzień ostatniej wyceny emitenta, gdy starsza niż 4 dni */
 const EXTRA364={"pl":{"rwa629.st":"{p}: ostatnia wycena emitenta — {d}."},"en":{"rwa629.st":"{p}: the issuer’s latest valuation — {d}."}};
 for(const l in EXTRA364)if(I18N[l])Object.assign(I18N[l],EXTRA364[l]);
+/* v634: odnośnik do kalkulatora podatkowego przy karcie „Moje” */
+const EXTRA365={"pl":{"mj.kalk":"Policz, ile zostaje po podatku: zwykłe konto, IKE, IKZE, OKI","mj.kalk.u":"/pl/ile-zostaje-po-podatku-ike-ikze-oki/"},"en":{"mj.kalk":"See what is left after tax in Poland: standard account, IKE, IKZE, OKI","mj.kalk.u":"/en/poland-investment-tax-calculator-ike-ikze-oki/"}};
+for(const l in EXTRA365)if(I18N[l])Object.assign(I18N[l],EXTRA365[l]);
 
 /* v151: ze słowników usunięto klucze, których kod strony nie czyta (150 kluczy: dawne podpisy źródeł i teksty bez użycia); lista i strażnik: testy v151 w test_widoki.cjs */
 /* v152: ze słowników usunięto wpisy zasłonięte (tekst, który później nakładany słownik zastępuje w tym samym języku — widz go nigdy nie widział); kolejność nakładania = kolejność linii for(…); strażnik: testy v152 w test_widoki.cjs */
@@ -23981,6 +23985,7 @@ function mjFactsHtml(){
 function mjHtml(){
   return `${MJ.ok?'':`<p class="dz-warn" role="status">${escH(t('mj.nostore'))}</p>`}<div id="mj-ed">${mjEditorHtml()}</div><div id="mj-facts">${mjFactsHtml()}</div>`+
     `<div class="mj-foot"><p class="mj-priv">${escH(t('mj.priv'))}</p>${Object.keys(MJ.p).length?`<button type="button" class="mj-btn mj-clr" data-mj-clear="1">${escH(t('mj.clear'))}</button>`:''}</div><p class="mj-disc">${escH(t('mj.disc'))}</p>`+
+    `<a class="mj-kalk" href="${escH(t('mj.kalk.u'))}">${escH(t('mj.kalk'))}</a>`+
     `<details class="dz-more"><summary>${escH(t('dz.more'))}</summary><p>${escH(t('mj.how'))}</p></details>`;
 }
 function mjRender(){

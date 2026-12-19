@@ -760,6 +760,127 @@ def rss(site, lang, wpisy):
         fh.write('\n'.join(x) + '\n')
 
 
+# ---------- v634: kalkulator „ile zostaje po podatku” ----------
+# Zasady na 2027 rok: IKE — M.P. 2026 poz. 1081; IKZE — M.P. 2026 poz. 1062; warunki wypłat — Dz.U. 2026 poz. 91 (art. 34 i 34a); OKI — Dz.U. 2026 poz. 1098 (art. 23, 25, 26, 43).
+# Raz w roku, po ogłoszeniu limitów (październik–listopad), zmienić liczby, „rok” i „at”; kontrola przypomina od 1 grudnia.
+KALK = {'rok': 2027, 'at': '2026-12-19', 'belka': 19, 'ike': 30099, 'ikze': 12039.6, 'ikze_dg': 18059.4, 'ikze_pod': 10, 'oki_st': 0.85, 'oki_zw': {'pl': 100000, 'osz': 25000, 'sw': 0}}
+KALK_W = {'start': 10000, 'mies': 500, 'lata': 20, 'zysk': 6, 'rodz': 'pl', 'pit': 12, 'dg': False}   # przykład na stronie i wartości na start
+KALK_ADR = {'pl': '/pl/ile-zostaje-po-podatku-ike-ikze-oki/', 'en': '/en/poland-investment-tax-calculator-ike-ikze-oki/'}
+KALK_TXT = {
+    'pl': {'tyt': 'Kalkulator: ile zostaje po podatku — zwykłe konto, IKE, IKZE i OKI w 2027 roku', 'h': 'Ile zostaje po podatku: zwykłe konto, IKE, IKZE, OKI',
+           'opis': 'Wpisz kwotę, czas i zakładany zysk. Zobacz, ile zostanie po podatku na zwykłym koncie, IKE, IKZE i nowym osobistym koncie inwestycyjnym (OKI).',
+           'rok': 'Zasady na {r} rok', 'wst': 'Od 1 stycznia 2027 jest w Polsce nowe konto: OKI. Na każdym koncie podatek liczy się inaczej. Te same wpłaty i ten sam zysk dają więc na koniec inną kwotę.',
+           'start': 'Kwota na start (zł)', 'mies': 'Dopłata co miesiąc (zł)', 'lata': 'Ile lat', 'zysk': 'Zakładany zysk rocznie (%)', 'rodz': 'W co inwestujesz (ważne dla OKI)', 'pit': 'Twoja stawka PIT (ważna dla IKZE)',
+           'r': {'pl': 'Polskie akcje, obligacje i ich fundusze', 'osz': 'Lokaty, konta, obligacje skarbowe', 'sw': 'Akcje i fundusze zagraniczne'},
+           'dg': 'Prowadzę działalność gospodarczą (wyższy limit IKZE)', 'blad': 'Wpisz liczbę w każdym polu.', 'wp': 'Razem wpłacone',
+           'n': {'zw': 'Zwykłe konto', 'ike': 'IKE', 'ikze': 'IKZE', 'oki': 'OKI'}, 'pod': 'Podatek: {x}.', 'zwrot': 'W kwocie jest zwrot z PIT: {x}.', 'nad': 'Ponad roczny limit: {x} wpłat policzone jak na zwykłym koncie.',
+           'war': 'Najważniejsze warunki', 'w': [
+               ('Zwykłe konto', 'Podatek 19% od zysku, gdy sprzedajesz. Przy stracie nie ma podatku. Pieniądze wypłacasz, kiedy chcesz.'),
+               ('IKE', 'Bez podatku, gdy wypłacasz po 60. roku życia (albo po 55., jeśli masz już prawo do emerytury) i wpłacałeś w co najmniej 5 różnych latach albo ponad połowę wpłat zrobiłeś co najmniej 5 lat przed wypłatą. Przy wcześniejszej wypłacie: 19% od zysku. Limit wpłat w 2027 roku: 30 099 zł.'),
+               ('IKZE', 'Wpłatę odliczasz od dochodu w PIT. Po 65. roku życia i wpłatach w co najmniej 5 latach płacisz 10% od całej wypłaty. Przy wcześniejszej wypłacie cała kwota dolicza się do dochodu. Limit w 2027 roku: 12 039,60 zł, a dla prowadzących działalność 18 059,40 zł.'),
+               ('OKI', 'Nie ma 19% od zysku. Płacisz co roku 0,85% (stawka na 2027 rok) od wartości konta ponad kwotę wolną — także w roku straty. Pieniądze wypłacasz, kiedy chcesz. Podatek rozliczasz sam do 31 maja następnego roku.')],
+           'ok_h': 'Kwota wolna w OKI zależy od tego, co kupujesz', 'ok': [
+               'Do 100 000 zł: akcje spółek z kapitałem w złotych, obligacje w złotych oraz fundusze, które mają co najmniej 70% takich aktywów.',
+               'W tym najwyżej 25 000 zł: lokaty, konta oszczędnościowe i detaliczne obligacje skarbowe.',
+               'Bez kwoty wolnej: reszta, na przykład większość funduszy na akcje świata. Podatek liczy się od pierwszej złotówki.',
+               'Przy zysku niższym niż około 4,5% w danym roku 0,85% od wartości to więcej niż 19% od tego zysku.'],
+           'uw_h': 'O czym pamiętać', 'uw': 'Zysk jest tu taki sam każdego roku, a w życiu raz jest, raz go nie ma. Rachunek nie obejmuje opłat, inflacji ani przyszłych zmian przepisów. Limity i stawki z 2027 roku są użyte dla całego okresu; stawka OKI w kolejnych latach zależy od stopy NBP. Na zwykłym koncie podatek jest policzony raz, na końcu — przy lokatach pobiera się go co roku, więc zostaje trochę mniej.',
+           'pryw': 'Wpisane liczby zostają w Twojej przeglądarce. Nic nie wysyłamy.', 'go': 'Zobacz, co dziś dzieje się na rynkach',
+           'prz': 'Przykład: {s} na start i {m} co miesiąc przez {l} lat, zysk {z}% rocznie, polskie aktywa, PIT {p}%. Wpłacone razem: {w}.', 'th': ('Konto', 'Zostaje', 'Podatek')},
+    'en': {'tyt': 'Poland investment tax calculator 2027 — standard account, IKE, IKZE and OKI', 'h': 'What is left after tax in Poland: standard account, IKE, IKZE, OKI',
+           'opis': 'Enter an amount, a time span and an assumed return. See what is left after tax on a standard account, IKE, IKZE and the new personal investment account (OKI).',
+           'rok': 'Rules for {r}', 'wst': 'From 1 January 2027 there is a new account in Poland: OKI. Each account is taxed differently, so the same deposits and the same return end in a different amount.',
+           'start': 'Starting amount (PLN)', 'mies': 'Monthly deposit (PLN)', 'lata': 'Years', 'zysk': 'Assumed return per year (%)', 'rodz': 'What you invest in (matters for OKI)', 'pit': 'Your income tax rate (matters for IKZE)',
+           'r': {'pl': 'Polish shares, bonds and their funds', 'osz': 'Deposits, savings, treasury bonds', 'sw': 'Foreign shares and funds'},
+           'dg': 'I am self-employed (higher IKZE limit)', 'blad': 'Enter a number in every field.', 'wp': 'Total paid in',
+           'n': {'zw': 'Standard account', 'ike': 'IKE', 'ikze': 'IKZE', 'oki': 'OKI'}, 'pod': 'Tax: {x}.', 'zwrot': 'Includes an income tax refund of {x}.', 'nad': 'Above the yearly limit: {x} of deposits counted as on a standard account.',
+           'war': 'Key conditions', 'w': [
+               ('Standard account', '19% tax on the gain when you sell. No tax on a loss. You can withdraw at any time.'),
+               ('IKE', 'No tax if you withdraw after the age of 60 (or 55 with pension rights) and paid in during at least 5 different years, or made more than half of the deposits at least 5 years before the withdrawal. Earlier withdrawal: 19% on the gain. Deposit limit in 2027: PLN 30,099.'),
+               ('IKZE', 'Deposits reduce your taxable income. After the age of 65 and with deposits in at least 5 years you pay 10% on the whole withdrawal. On an earlier withdrawal the whole amount is added to your income. Limit in 2027: PLN 12,039.60, or PLN 18,059.40 for the self-employed.'),
+               ('OKI', 'No 19% tax on gains. Each year you pay 0.85% (the 2027 rate) on the account value above the tax-free amount — also in a year with a loss. You can withdraw at any time. You file the tax yourself by 31 May of the following year.')],
+           'ok_h': 'The OKI tax-free amount depends on what you buy', 'ok': [
+               'Up to PLN 100,000: shares of companies with share capital in zloty, bonds in zloty, and funds holding at least 70% of such assets.',
+               'Of which no more than PLN 25,000: term deposits, savings accounts and retail treasury bonds.',
+               'No tax-free amount: everything else, for example most funds investing in world shares. Tax applies from the first zloty.',
+               'With a return below about 4.5% in a given year, 0.85% of the value is more than 19% of that gain.'],
+           'uw_h': 'Keep in mind', 'uw': 'The return here is the same every year; in real life it is not. The calculation leaves out fees, inflation and future changes in the law. The 2027 limits and rates are used for the whole period; later OKI rates depend on the NBP rate. On a standard account the tax is counted once, at the end — on term deposits it is taken every year, so a little less is left.',
+           'pryw': 'The numbers you enter stay in your browser. Nothing is sent.', 'go': 'See what is happening on the markets today',
+           'prz': 'Example: {s} to start and {m} every month for {l} years, a {z}% return per year, Polish assets, {p}% income tax. Total paid in: {w}.', 'th': ('Account', 'What is left', 'Tax')}}
+KALK_CSS = ('form.k{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 14px;margin:18px 0}.k label{display:block;font-size:14px;color:#9aa3b2}.k .s{grid-column:1/-1}'
+            '.k input:not([type=checkbox]),.k select{box-sizing:border-box;width:100%;min-height:44px;margin-top:4px;padding:8px 10px;font:inherit;font-size:16px;color:#e8eaf0;background:transparent;border:1px solid #5b6372;border-radius:8px}'
+            '.k select option{color:#111;background:#fff}.k [aria-invalid=true]{border-color:#ff453a}.k .c{display:flex;gap:10px;align-items:center;min-height:44px}.k input[type=checkbox]{width:20px;height:20px;flex:none;accent-color:#1f6feb}'
+            '.kr{margin:0 0 16px}.kr b{font-weight:600}.kr div{display:flex;justify-content:space-between;gap:12px}.kr strong{white-space:nowrap;font-variant-numeric:tabular-nums}.kr i{display:block;height:10px;margin:6px 0;border-radius:5px;background:#4da3ff}.kr .m{margin:0}'
+            '@media (max-width:420px){form.k{grid-template-columns:minmax(0,1fr)}}@media (prefers-color-scheme:light){.k label{color:#5b6372}.k input:not([type=checkbox]),.k select{border-color:#8b93a1;color:#111}.kr i{background:#0a66d6}}')
+
+
+def kalk(w, p=None):
+    """Ten sam rachunek co kalkulator.js: {wp, zw, ike, ikze, oki} — n = ile zostaje po podatku, p = podatek, nad = wpłaty ponad roczny limit, zwrot = suma zwrotów z PIT."""
+    p = p or KALK
+    n, r, B = w['lata'] * 12, (1 + w['zysk'] / 100) ** (1 / 12) - 1, p['belka'] / 100
+
+    def konto(lim):
+        a = z = wa = wz = rok = 0.0
+        for m in range(n):
+            rok = 0.0 if m % 12 == 0 else rok
+            d = w['mies'] + (w['start'] if m == 0 else 0)
+            x = min(d, max(0.0, lim - rok))
+            rok += x; wa += x; wz += d - x
+            a = (a + x) * (1 + r); z = (z + d - x) * (1 + r)
+        pz = max(0.0, z - wz) * B
+        return a, z - pz, pz, wa, wz
+    zw, ike, iz = konto(0), konto(p['ike']), konto(p['ikze_dg' if w['dg'] else 'ikze'])
+    zwrot, pw = iz[3] * w['pit'] / 100, iz[0] * p['ikze_pod'] / 100
+    v = pod = s = 0.0
+    for m in range(n):
+        v += w['mies'] + (w['start'] if m == 0 else 0)
+        s += v; v *= 1 + r; s += v
+        if m % 12 == 11:   # średnia wartość konta w roku ponad kwotę wolną × stawka
+            x = max(0.0, s / 24 - p['oki_zw'][w['rodz']]) * p['oki_st'] / 100
+            v -= x; pod += x; s = 0.0
+    return {'wp': zw[4], 'zw': {'n': zw[1], 'p': zw[2]}, 'ike': {'n': ike[0] + ike[1], 'p': ike[2], 'nad': ike[4]},
+            'ikze': {'n': iz[0] - pw + iz[1] + zwrot, 'p': pw + iz[2], 'nad': iz[4], 'zwrot': zwrot}, 'oki': {'n': v, 'p': pod}}
+
+
+def _zl(x, lang):
+    return fmt(x, lang) + '\u00a0zł' if lang == 'pl' else 'PLN\u00a0' + fmt(x, lang)
+
+
+def strony_kalkulatora(site):
+    """v634: strony /pl/… i /en/… z kalkulatorem i jego skrypt /kalkulator.js; zwraca wpisy mapy strony. Bez JavaScriptu zostaje policzony przykład i warunki."""
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'kalkulator.js'), encoding='utf-8') as f:
+        js = f.read()
+    with open(os.path.join(site, 'kalkulator.js'), 'w', encoding='utf-8') as f:
+        f.write(js)
+    o, alt = kalk(KALK_W), [(l, KALK_ADR[l]) for l in JEZ]
+    for lang in JEZ:
+        K, T, u = KALK_TXT[lang], TXT[lang], KALK_ADR[lang]
+        atr = lambda x: E(json.dumps(x, ensure_ascii=False), quote=True)   # noqa: E731
+        pole = lambda k, krok: f'<label>{E(K[k])}<input id="k-{k}" type="text" inputmode="{krok}" autocomplete="off" value="{KALK_W[k]}"></label>'   # noqa: E731
+        form = (f'<form class="k" id="kalk" data-p="{atr(KALK)}" data-t="{atr({k: K[k] for k in ("pod", "zwrot", "nad")})}">' + pole('start', 'decimal') + pole('mies', 'decimal') + pole('lata', 'numeric') + pole('zysk', 'decimal')
+                + f'<label class="s">{E(K["rodz"])}<select id="k-rodz">' + ''.join(f'<option value="{k}"{" selected" if k == KALK_W["rodz"] else ""}>{E(v)}</option>' for k, v in K['r'].items()) + '</select></label>'
+                + f'<label class="s">{E(K["pit"])}<select id="k-pit">' + ''.join(f'<option value="{k}"{" selected" if k == KALK_W["pit"] else ""}>{k}%</option>' for k in (12, 19, 32)) + '</select></label>'
+                + f'<label class="s c"><input type="checkbox" id="k-dg">{E(K["dg"])}</label></form><p id="k-blad" role="alert" hidden>{E(K["blad"])}</p>')
+        mx = max(o[k]['n'] for k in K['n'])
+        opis = lambda k: ' '.join([K['pod'].format(x=_zl(o[k]['p'], lang))] + ([K['zwrot'].format(x=_zl(o[k]['zwrot'], lang))] if o[k].get('zwrot', 0) > 0 else []) + ([K['nad'].format(x=_zl(o[k]['nad'], lang))] if o[k].get('nad', 0) > 0.5 else []))   # noqa: E731
+        wyn = (f'<section aria-live="polite"><p>{E(K["wp"])}: <b id="k-wp">{_zl(o["wp"], lang)}</b></p>'
+               + ''.join(f'<div class="kr"><div><b>{E(v)}</b><strong id="k-n-{k}">{_zl(o[k]["n"], lang)}</strong></div><i id="k-b-{k}" style="width:{o[k]["n"] / mx * 100:.1f}%"></i><p class="m" id="k-o-{k}">{E(opis(k))}</p></div>' for k, v in K['n'].items()) + '</section>')
+        prz = K['prz'].format(s=_zl(KALK_W['start'], lang), m=_zl(KALK_W['mies'], lang), l=KALK_W['lata'], z=KALK_W['zysk'], p=KALK_W['pit'], w=_zl(o['wp'], lang))
+        inne = ''.join(f'<li><a href="{adres(s2, lang)}">{E(o2[lang][1])}</a></li>' for s2, _, _, o2 in TEMATY)
+        tresc = (f'<nav class="m"><a href="/{lang}/">CapitalFlowAI</a> › {E(K["h"])} · <a href="{KALK_ADR["en" if lang == "pl" else "pl"]}">{T["lng"]}</a></nav>'
+                 f'<h1>{E(K["h"])}</h1><p class="m">{E(K["rok"].format(r=KALK["rok"]))}</p><p>{E(K["wst"])}</p>{form}{wyn}<p class="m">{E(K["pryw"])}</p>'
+                 f'<h2>{E(K["war"])}</h2>' + ''.join(f'<p><b>{E(a)}.</b> {E(b)}</p>' for a, b in K['w'])
+                 + f'<h2>{E(K["ok_h"])}</h2><ul>' + ''.join(f'<li>{E(x)}</li>' for x in K['ok']) + '</ul>'
+                 + f'<p>{E(prz)}</p><table class="d"><thead><tr>' + ''.join(f'<th scope="col">{E(x)}</th>' for x in K['th']) + '</tr></thead><tbody>'
+                 + ''.join(f'<tr><th scope="row">{E(v)}</th><td>{_zl(o[k]["n"], lang)}</td><td>{_zl(o[k]["p"], lang)}</td></tr>' for k, v in K['n'].items()) + '</tbody></table>'
+                 + f'<h2>{E(K["uw_h"])}</h2><p>{E(K["uw"])}</p><a class="b" href="/?lang={lang}">{E(K["go"])}</a><p class="m">{T["disc"]}</p><h2>{T["inne"]}</h2><ul>{inne}</ul><script src="/kalkulator.js"></script>')
+        ld = [{'@context': 'https://schema.org', '@type': 'WebApplication', 'name': K['h'], 'description': K['opis'], 'url': BASE + u, 'inLanguage': lang, 'applicationCategory': 'FinanceApplication', 'operatingSystem': 'Any',
+               'isAccessibleForFree': True, 'offers': {'@type': 'Offer', 'price': 0, 'priceCurrency': 'PLN'}, 'dateModified': KALK['at'], 'creator': {'@type': 'Organization', 'name': 'CapitalFlowAI', 'url': BASE + '/'}},
+              {'@context': 'https://schema.org', '@type': 'BreadcrumbList', 'itemListElement': [{'@type': 'ListItem', 'position': 1, 'name': 'CapitalFlowAI', 'item': f'{BASE}/{lang}/'}, {'@type': 'ListItem', 'position': 2, 'name': K['h'], 'item': BASE + u}]}]
+        _zapisz(site, u, strona(lang, K['tyt'] + ' | CapitalFlowAI', K['opis'], u, alt, tresc, ld).replace('</style></head>', KALK_CSS + '</style></head>', 1))
+    return [(KALK_ADR[l], KALK['at'], alt) for l in JEZ]
+
+
 def zbuduj(site, dzis=None):
     """Zapisuje strony tematyczne, strony zbiorcze i sitemap.xml w katalogu wydania; zwraca liczbę stron z liczbami (reszta — bez liczb)."""
     global TERAZ
@@ -772,9 +893,14 @@ def zbuduj(site, dzis=None):
         tyg = strony_tygodni(site)
     except Exception as e:
         print(f'tygodnie: {e}'); tyg = []
+    try:   # v634: kalkulator podatkowy; błąd = strony bez kalkulatora i bez odnośnika do niego
+        kalk_mapa = strony_kalkulatora(site)
+    except Exception as e:
+        print(f'kalkulator: {e}'); kalk_mapa = []
     for lang in JEZ:
         T = TXT[lang]
         linki, kanal = [], []
+        ka_li = f'<li><a href="{KALK_ADR[lang]}">{E(KALK_TXT[lang]["h"])}</a>%s</li>' if kalk_mapa else ''
         ty_li = f'<li><a href="/{lang}/{TYG_KAT[lang]}/">{TYG_TXT[lang]["h"]}</a>%s</li>' if tyg else ''
         for slug, f, karta, opisy in TEMATY:
             tyt, h1, opis = opisy[lang]
@@ -788,7 +914,7 @@ def zbuduj(site, dzis=None):
             opis_m = (opis + ' ' + r['tekst'][0]) if r else opis
             wyk, zakr = historia(site, slug, lang) if r else ('', None)   # v624
             tab = ''.join(f'<tr><td>{E(a)}</td><td>{E(b)}</td></tr>' for a, b in (r['tab'] if r else []))
-            inne = ''.join(f'<li><a href="{adres(s2, lang)}">{E(o2[lang][1])}</a></li>' for s2, _, _, o2 in TEMATY if s2 != slug) + (ty_li % '' if ty_li else '')
+            inne = ''.join(f'<li><a href="{adres(s2, lang)}">{E(o2[lang][1])}</a></li>' for s2, _, _, o2 in TEMATY if s2 != slug) + (ka_li % '' if ka_li else '') + (ty_li % '' if ty_li else '')
             tresc = (f'<nav class="m"><a href="/{lang}/">CapitalFlowAI</a> › {E(h1)} · <a href="{adres(slug, "en" if lang == "pl" else "pl")}">{T["lng"]}</a></nav>'
                      f'<h1>{E(h1)}</h1><p class="m">{T["akt"]}: {dzien(asof, lang)}</p>'
                      + (''.join(f'<p>{E(p)}</p>' for p in r['tekst']) + (f'<table>{tab}</table>' if tab else '') + wyk if r else f'<p>{E(opis)}</p><p>{T["nd"]}</p>')
@@ -808,7 +934,7 @@ def zbuduj(site, dzis=None):
                 kanal.append((asof, h1, kan, ' '.join(r['tekst'][:2])))
             mapa.append((kan, asof, alt))
         hub = (f'<nav class="m"><a href="/?lang={lang}">{T["home"]}</a> · <a href="/{"en" if lang == "pl" else "pl"}/">{T["lng"]}</a></nav><h1>{T["hub_h"]}</h1><p>{T["hub_d"]}</p><ul>'
-               + ''.join(f'<li><a href="{u}">{E(h)}</a> — {E(o)}</li>' for u, h, o in linki) + (ty_li % (' — ' + E(TYG_TXT[lang]['opis'])) if ty_li else '') + f'</ul><a class="b" href="/?lang={lang}">{T["go"]}</a><p class="m">{T["disc"]}</p>')
+               + ''.join(f'<li><a href="{u}">{E(h)}</a> — {E(o)}</li>' for u, h, o in linki) + (ka_li % (' — ' + E(KALK_TXT[lang]['opis'])) if ka_li else '') + (ty_li % (' — ' + E(TYG_TXT[lang]['opis'])) if ty_li else '') + f'</ul><a class="b" href="/?lang={lang}">{T["go"]}</a><p class="m">{T["disc"]}</p>')
         ld = {'@context': 'https://schema.org', '@type': 'WebSite', 'name': 'CapitalFlowAI', 'url': BASE + '/', 'inLanguage': lang, 'description': T['hub_d']}
         os.makedirs(os.path.join(site, lang), exist_ok=True)
         with open(os.path.join(site, lang, 'index.html'), 'w', encoding='utf-8') as fh:
@@ -818,7 +944,7 @@ def zbuduj(site, dzis=None):
             rss(site, lang, kanal)
         except Exception as e:
             print(f'rss {lang}: {e}')
-    mapa += tyg
+    mapa += kalk_mapa + tyg
     x = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">']
     for u, lm, alt in mapa:
         x.append(f'  <url><loc>{BASE}{u}</loc><lastmod>{lm}</lastmod>' + ''.join(f'<xhtml:link rel="alternate" hreflang="{l}" href="{BASE}{a}"/>' for l, a in alt) + '</url>')
