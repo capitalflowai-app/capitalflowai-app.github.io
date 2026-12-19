@@ -40589,3 +40589,13 @@ test('v649: plan wielorybów — poniżej połowy odczytanych kont bez werdyktu,
 test('v650: HYPE, MNT, MORPHO, XMR i ZEC mają logo z pliku (dotąd znaczek z literami)', () => {
   for (const s of ['HYPE', 'MNT', 'MORPHO', 'XMR', 'ZEC']) assert.equal(v319.LOGO[s], 'img/monety/' + s.toLowerCase() + '.png', s);
 });
+
+test('v651: wiersz monety w karcie wielorybów — drugie kliknięcie zwija, trzecie rozwija, zmiana widoku otwiera pierwszy', () => {
+  const K = W648.mk('pl', W648.PLIK()), R = () => [...K.el.innerHTML.matchAll(/data-wpl-c="(\w+)" aria-expanded="(true|false)"/g)].map(m => m[1] + ':' + m[2]).join(' '), n = () => K.el.innerHTML.split('class="wpl-x"').length - 1;
+  assert.equal(R(), 'BTC:true ETH:false'); assert.equal(n(), 1);
+  W648.klik(K, 'wpl-c', 'BTC'); assert.equal(R(), 'BTC:false ETH:false', 'otwarty na starcie wiersz też się zwija'); assert.equal(n(), 0);
+  K.api.wplLoad(); assert.equal(R(), 'BTC:false ETH:false', 'nowe dane nie otwierają zwiniętego');
+  W648.klik(K, 'wpl-c', 'BTC'); assert.equal(R(), 'BTC:true ETH:false');
+  W648.klik(K, 'wpl-c', 'ETH'); assert.equal(R(), 'BTC:false ETH:true'); W648.klik(K, 'wpl-c', 'ETH'); assert.equal(R(), 'BTC:false ETH:false'); assert.equal(n(), 0);
+  W648.klik(K, 'wpl-w', 'z'); assert.equal(R().split(':true').length, 2, 'po zmianie widoku jeden otwarty'); assert.equal(n(), 1);
+});

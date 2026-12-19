@@ -29234,10 +29234,10 @@ RWE_XS_NP_MAX = 300        # v442: było 60 (17–18.10.2026: 10 → 60 → 100 
 RWE_XS_CAP_PCT = 0.95      # v398: szacunkowa górna granica ceny akcji tokenu bez ceny = ten percentyl cen wycenionych tokenów (17.10.2026: 95. ok. 0,5 tys. USD; 99. ok. 1,3 tys. USD uniemożliwiał odczyt przy 25 takich tokenach)
 RWE_XS_CAP_MIN = 50        # v398: tyle wycenionych tokenów najmniej, by policzyć granicę
 RWE_XS_OBIEG_CZAS = 30     # v398: s budżetu kroku zostaje na zapytania o obieg po etapie cen
-RWE_XS_PM_MAX = 450        # v468: było 300 (+ ceny RWE_XS_PM_TOP największych tokenów). v398 (przegląd): najwyżej tyle cen akcji w pamięci cen (pole 'pm' pliku; tokeny bez dowodu rezerw — do RWE_XS_BEZ_MAX)
+RWE_XS_PM_MAX = 1500       # v651: było 450; v468: było 300 (+ ceny RWE_XS_PM_TOP największych tokenów). v398 (przegląd): najwyżej tyle cen akcji w pamięci cen (pole 'pm' pliku; tokeny bez dowodu rezerw — do RWE_XS_BEZ_MAX)
 RWE_XS_PM_DNI = 30         # v398: dni — starsza cena z pamięci nie ogranicza ceny tokenu bez ceny (zostaje percentyl)
 RWE_XS_PM_RAZY = 3         # v398: granica ceny akcji tokenu bez ceny = ostatnia znana cena × tyle (kurs akcji w ciągu 30 dni, zapas)
-RWE_XS_PM_TOP = 150        # v468: ceny tylu największych (wg wartości) tokenów trafiają do pamięci cen przy każdym odczycie — w weekend token bez ceny ma wtedy ostatnią cenę zamknięcia
+RWE_XS_PM_TOP = 1200       # v651: było 150 — 19.12.2026 (sobota) odczyt odpadał, bo 14 mniejszych tokenów nie miało ceny w pamięci (z rezerwą jest ok. 1000 tokenów, ok. 30 B na cenę); v468: ceny tylu największych (wg wartości) tokenów trafiają do pamięci cen przy każdym odczycie — w weekend token bez ceny ma wtedy ostatnią cenę zamknięcia
 RWE_XS_WK_DNI = 4          # v468: dzień wolny od sesji — cena z pamięci nie starsza niż tyle dni wycenia token bez świeżej ceny (piątek → wtorek po poniedziałkowym święcie); wartość wstępna (pole 'wk')
 RWE_XS_WK_PON_H = 12       # v468: godzina UTC, do której trwa tryb dnia wolnego w pierwszy dzień po nim (18–19.10.2026: ceny wracały w poniedziałek ok. 11:30 UTC)
 

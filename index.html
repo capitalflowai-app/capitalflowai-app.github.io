@@ -23309,7 +23309,7 @@ try{new MutationObserver(()=>renderWb()).observe(document.documentElement,{attri
    Plik data/wieloryby-plany.json (zbieracz: pozycje 300 największych publicznych kont co godzinę, zlecenia czekające po kolei; grupa plików „c”). Od ogółu do szczegółu: werdykt z trzech miar →
    wykres według monet (przełącznik: zrobiły / planują / mają; dotknięcie monety = zdanie z liczbami) → największe pojedyncze plany → monety na giełdach → wszystkie konta i portfele giełd (listy
    rysowane dopiero po otwarciu). Zielone = kupno, czerwone = sprzedaż, zawsze także słowem i stroną wykresu. Brak = „—”, nigdy zero. Adresy są publiczne; nie piszemy, do kogo należą. */
-const WPL={data:null,w:'p',sel:null,tm:null};
+const WPL={data:null,w:'p',sel:null,o:'',tm:null};   /* v651: sel '' = czytelnik zwinął wiersz; o — wiersz teraz otwarty */
 const WPL_W=['r','p','z'],WPL_KEY='cfai.wpl.w',WPL_OLD=12*3600e3,WPL_LIVE=3*3600e3,WPL_N=8,WPL_T=5,WPL_MIN=5e6;   /* poniżej 5 mln USD łącznie miara nie wskazuje żadnej strony */
 try{const v=localStorage.getItem(WPL_KEY);if(WPL_W.includes(v))WPL.w=v;}catch(e){}
 const wplP=(a,n)=>Array.isArray(a)&&a.length===n&&a.every(x=>gxNum(x)&&x>=0);
@@ -23359,8 +23359,8 @@ function wplChart(D){
   const k=WPL.w,R=wplRows(D,k);
   let h=`<div class="seg wpl-sw" role="group" aria-label="${escH(t('wpl.sw'))}">${WPL_W.map(x=>`<button type="button" data-wpl-w="${x}" aria-pressed="${x===k}">${t('wpl.w.'+x)}</button>`).join('')}</div>`;
   if(!R.length)return h+`<p class="pnote">${t(wplS(D,k)?'wpl.small':'wpl.wait.'+k)}</p>`;
-  const mx=Math.max(...R.map(r=>Math.max(r.b,r.s))),sel=R.some(r=>r.c===WPL.sel)?WPL.sel:R[0].c,w=v=>v>0?Math.max(1,v/mx*100).toFixed(1):'0';
-  h+=`<div class="wpl-hd" aria-hidden="true"><span></span><span>◀ ${t('wpl.ax.s.'+k)}</span><span>${t('wpl.ax.b.'+k)} ▶</span><span>${t('wpl.ax.n')}</span></div>`;
+  const mx=Math.max(...R.map(r=>Math.max(r.b,r.s))),sel=WPL.sel===''?'':R.some(r=>r.c===WPL.sel)?WPL.sel:R[0].c,w=v=>v>0?Math.max(1,v/mx*100).toFixed(1):'0';
+  WPL.o=sel;h+=`<div class="wpl-hd" aria-hidden="true"><span></span><span>◀ ${t('wpl.ax.s.'+k)}</span><span>${t('wpl.ax.b.'+k)} ▶</span><span>${t('wpl.ax.n')}</span></div>`;
   return h+R.map(r=>{const o=r.c===sel,net=gxTone(r.net);
     return `<button type="button" class="wpl-r" data-wpl-c="${escH(r.c)}" aria-expanded="${o}" aria-label="${escH(t('wpl.row',{c:r.c,b:wplM(r.b),s:wplM(r.s)}))}"><span class="wpl-n">${wplCo(r.c)}${escH(r.c)}</span><span class="wpl-l"><i class="dn" style="width:${w(r.s)}%"></i></span><span class="wpl-p"><i class="up" style="width:${w(r.b)}%"></i></span>`
       +`<span class="wpl-t ${net}">${net==='neu'?'≈ 0':(r.net>0?'+':'−')+wplM(r.net)}</span></button>${o?wplDet(r,k):''}`;}).join('');
@@ -23420,8 +23420,8 @@ function renderWpl(){
 function wplApply(j){const ok=wplOk(j);coffNote('wieloryby-plany',wplLoad,ok,!!WPL.data);if(!ok&&WPL.data)return;WPL.data=ok?j:null;renderWpl();}   /* chwilowy błąd pobrania nie zasłania wczytanych danych */
 function wplLoad(){srvJSON('wieloryby-plany').then(wplApply);}
 function wplClick(e){const x=e.target&&e.target.closest?e.target:null;if(!x)return;const w=x.closest('[data-wpl-w]'),c=x.closest('[data-wpl-c]');if(!w&&!c)return;
-  if(w){WPL.w=w.dataset.wplW;WPL.sel=null;try{localStorage.setItem(WPL_KEY,WPL.w);}catch(_){}}else WPL.sel=c.dataset.wplC;
-  renderWpl();const q=$('#c-wplany'),f=q&&[...q.querySelectorAll(w?'[data-wpl-w]':'[data-wpl-c]')].find(b=>w?b.dataset.wplW===WPL.w:b.dataset.wplC===WPL.sel);if(f)f.focus({preventScroll:true});}
+  if(w){WPL.w=w.dataset.wplW;WPL.sel=null;try{localStorage.setItem(WPL_KEY,WPL.w);}catch(_){}}else WPL.sel=c.dataset.wplC===WPL.o?'':c.dataset.wplC;   /* v651: drugie kliknięcie zwija */
+  renderWpl();const q=$('#c-wplany'),f=q&&[...q.querySelectorAll(w?'[data-wpl-w]':'[data-wpl-c]')].find(b=>w?b.dataset.wplW===WPL.w:b.dataset.wplC===c.dataset.wplC);if(f)f.focus({preventScroll:true});}
 SRV_GR['wieloryby-plany']='c';SRV_LD.c.push(wplLoad);if(srvJSON.g.o.c)wplLoad();
 document.addEventListener('click',wplClick);
 document.addEventListener('toggle',e=>wplFill(e.target),true);

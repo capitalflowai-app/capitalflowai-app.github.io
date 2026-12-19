@@ -63335,7 +63335,7 @@ class RwaXstocksOdpornoscV398(unittest.TestCase):
         r = self._licz_wbd(pm, px=2500, np_=False)
         self.assertEqual(r['bez']['max_usd'], round((2 * 3809 + 1) * 25.0)); self.assertNotIn('bc', r['bez'])
         self.assertEqual(pm.wynik(), {'U005x': [600.0, '2026-10-17'], 'U007x': [800.0, '2026-10-17'], 'WBDx': [25.0, '2026-10-17']}, 'nowe ceny: token bez dowodu, podejrzany i token z poprzedniej pamięci')
-        pm = zd._XsPm({f'T{i:03d}x': [1.0 + i, f'2026-10-{1 + i % 16:02d}'] for i in range(zd.RWE_XS_PM_MAX + 40)}, '2026-10-17')
+        pm = zd._XsPm({f'T{i:03d}x': [1.0 + i, f'2026-10-{1 + i % 16:02d}'] for i in range(zd.RWE_XS_PM_MAX * 11 // 10)}, '2026-10-17')   # v651: nadmiar 10%, było + 40
         w = pm.wynik()
         self.assertEqual(len(w), zd.RWE_XS_PM_MAX); self.assertTrue(all(d >= '2026-10-02' for _u, d in w.values()), 'przy nadmiarze zostają najnowsze')
 
@@ -81045,13 +81045,27 @@ class RwaXstocksWeekendV468(unittest.TestCase):
         self.assertNotIn('err', x2, x2); self.assertEqual(x2['wk'], {'n': 1, 'usd': 200000.0, 'od': '2026-10-16'})
         self.assertEqual(x2['pm']['P0x'], [200.0, '2026-10-16'], 'pamięć zostaje z dniem ostatniej prawdziwej ceny')
 
+    def test_v651_najmniejszy_z_tysiaca_tokenow_ma_cene_na_weekend(self):
+        L = [_rwe170_xn('DUZYx', 10 ** 7, 100000, 'USD', self.AT)] + self._L(400, sh=1000) + [_rwe170_xn('MALYx', 5000, 20000, 'USD', self.AT)]   # 402 tokeny; MALYx: 1 mln USD — poza 150 największymi (dawna pamięć go nie miała)
+        self.NOW = self.FRI
+        rd1, _z = self._odczyt(L, t=[0.0]); x1 = rd1['r']['xstocks']
+        self.assertIsNone(x1.get('err')); self.assertEqual(len(x1['pm']), 402); self.assertEqual(x1['pm']['MALYx'], [200.0, '2026-10-16'])
+        self.assertGreater(sum(1 for u, _d in x1['pm'].values() if u * 1000 > 1e6), 150, 'co najmniej 150 tokenów większych')
+        self.NOW = self.SAT
+        rd2, _z = self._odczyt(L, trujace={'MALYx'}, t=[0.0], prev_pm=x1['pm']); x2 = rd2['r']['xstocks']
+        self.assertIsNone(x2.get('err')); self.assertEqual(x2['wk'], {'n': 1, 'usd': 1000000.0, 'od': '2026-10-16'}); self.assertEqual(x2['v'], x1['v'])
+        pm = zd._XsPm(None, '2026-12-18', top=zd.RWE_XS_PM_TOP)
+        for i in range(1100):
+            pm.zapisz(f'T{i}x', 100.25 + i)
+        self.assertEqual(len(pm.wynik()), 1100, 'ok. 1000 tokenów z rezerwą mieści się w pamięci'); self.assertLess(len(json.dumps(pm.wynik())), 40000)
+
     def test_blok_zachowuje_pole_wk_z_poprzedniego_odczytu_i_limit_stanu(self):
         rd, x = self._czytaj(self.SAT, pm={'P0x': [200.0, '2026-10-16']})
         o1 = zd.rwe_blok(rd, None, self.SAT)
         rd2 = dict(rd, r={'xstocks': {'err': 'TimeoutError: x'}}, at='2026-10-17T16:00:00+00:00')
         o2 = zd.rwe_blok(rd2, o1, self.SAT)['p']['xstocks']
         self.assertEqual((o2['k'], o2['wk']), (1, x['wk']), 'nieudany odczyt = poprzedni z polem wk')
-        self.assertEqual(zd.RWE_PRODUKTY['xstocks']['max_h'], 96); self.assertEqual((zd.RWE_XS_WK_DNI, zd.RWE_XS_WK_PON_H, zd.RWE_XS_PM_TOP), (4, 12, 150))
+        self.assertEqual(zd.RWE_PRODUKTY['xstocks']['max_h'], 96); self.assertEqual((zd.RWE_XS_WK_DNI, zd.RWE_XS_WK_PON_H, zd.RWE_XS_PM_TOP), (4, 12, 1200))   # v651: było 150
         self.assertGreaterEqual(zd.RWE_XS_PM_MAX, zd.RWE_XS_PM_TOP + zd.RWE_XS_NP_MAX)
         now = datetime.datetime(2026, 10, 19, 12, 0, tzinfo=datetime.timezone.utc)
         iso = lambda h: (now - datetime.timedelta(hours=h)).isoformat()   # noqa: E731
