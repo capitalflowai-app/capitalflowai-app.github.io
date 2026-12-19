@@ -18491,14 +18491,14 @@ test('v319: index.html bez obrazków base64 (poza 1-pikselowym GIF-em v308) — 
   for (const id in v319.JASNE) assert.equal(v319.U.LOGO_URLS_LIGHT[id], v319.JASNE[id], id + ' (jasny)');
   assert.deepEqual([v319.U.LOGO_URLS.exch, v319.U.LOGO_URLS.gaming, v319.U.LOGO_URLS.meme], ['img/wezly/gieldy.jpg', 'img/wezly/gaming.jpg', 'img/wezly/memecoiny.jpg'], 'zdjęcia węzłów (v110) bez zmian');
   const K = Object.keys(v319.LOGO);
-  assert.equal(K.length, 92, '91 monet + RENDER (dawny RNDR)');
+  assert.equal(K.length, 97, '96 monet + RENDER (dawny RNDR)');   /* v650: +5 */
   for (const s of K) {
     assert.ok(v319.RX_MON.test(v319.LOGO[s]), s + ': ' + String(v319.LOGO[s]).slice(0, 40));
     assert.ok(v319.LOGO[s].startsWith('img/monety/' + (s === 'RENDER' ? 'rndr' : s.toLowerCase()) + '.'), s + ': nazwa pliku = symbol');
   }
   if (v319.NODE) {
     const P = [...new Set(Object.values(v319.U.LOGO_URLS).concat(Object.values(v319.U.LOGO_URLS_LIGHT), Object.values(v319.LOGO)))].filter(p => /^img\/(loga|monety)\//.test(p));
-    assert.equal(P.length, 98, '7 logo węzłów + 91 logo monet');
+    assert.equal(P.length, 103, '7 logo węzłów + 96 logo monet');   /* v650: +5 */
     for (const p of P) {
       assert.ok(fs.existsSync(path.join(__dirname, p)), 'brak pliku ' + p);
       const D = v319.bajty(p);
@@ -40584,4 +40584,8 @@ test('v649: plan wielorybów — poniżej połowy odczytanych kont bez werdyktu,
   T = W648.mk('pl', J(150)).T(); assert.ok(T.includes('Co planują więcej sprzedaży') && T.includes('Odczytano zlecenia 150 z 300 kont.') && T.includes('Przewaga sprzedaży: 2 z 3 miar'));
   T = W648.mk('pl', J(270)).T(); assert.ok(!T.includes('Odczytano zlecenia') && T.includes('Co planują więcej sprzedaży'));
   const m = html.match(/^const EXTRA372=(\{.*\});$/m); assert.ok(m); const D = JSON.parse(m[1]); assert.deepEqual(Object.keys(D.pl), Object.keys(D.en));
+});
+
+test('v650: HYPE, MNT, MORPHO, XMR i ZEC mają logo z pliku (dotąd znaczek z literami)', () => {
+  for (const s of ['HYPE', 'MNT', 'MORPHO', 'XMR', 'ZEC']) assert.equal(v319.LOGO[s], 'img/monety/' + s.toLowerCase() + '.png', s);
 });

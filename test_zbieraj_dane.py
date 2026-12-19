@@ -39228,7 +39228,7 @@ class ObrazkiZPlikowV319(unittest.TestCase):
 
     def test_pliki_na_miejscu_format_i_wymiary(self):
         refs = sorted({m.group(2) for m in self.RX_REF.finditer(self.html)})
-        self.assertEqual(len(refs), 98, '7 logo węzłów + 91 logo monet')
+        self.assertEqual(len(refs), 103, '7 logo węzłów + 96 logo monet')   # v650: +5
         self.assertEqual(sorted(p for p in refs if p.startswith('img/loga/')), sorted('img/loga/' + n for n in self.WEZLY))
         for p in refs:
             f = os.path.join(self.ROOT, p)
@@ -39247,7 +39247,7 @@ class ObrazkiZPlikowV319(unittest.TestCase):
     def test_loga_monet_nazwa_to_symbol(self):
         a = self.html.index('const COIN_LOGO={'); z = self.html.index('\nconst BASKET={', a)
         pary = re.findall(r'''(?:\n |[{,])"?([A-Z0-9]+)"?:['"](img/monety/[a-z0-9]+\.(?:webp|png))['"]''', self.html[a:z])
-        self.assertEqual(len(pary), 91)
+        self.assertEqual(len(pary), 96)   # v650: +5
         for sym, p in pary:
             self.assertEqual(p.split('/')[-1].rsplit('.', 1)[0], sym.lower(), sym)
         self.assertIn('COIN_LOGO.RENDER=COIN_LOGO.RNDR;', self.html[a:z], 'RENDER = dawny RNDR (ten sam plik)')
