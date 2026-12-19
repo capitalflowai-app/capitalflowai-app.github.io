@@ -1,4 +1,4 @@
-{"v": 1, "at": "2026-12-19T06:02:56+00:00",
+{"v": 1, "at": "2026-12-19T06:27:11+00:00",
 "p": {
 "aukcje/last/*/accepted_bln": {"w": 100},
 "aukcje/last/*/btc": {"w": 100},
@@ -1186,6 +1186,7 @@
 "surowce/ceny/*/x": {"w": 50},
 "surowce/ceny/*/z": {"w": 100},
 "surowce/fundusze/f/*/asof": {"w": 100},
+"surowce/fundusze/f/*/cena_r": {"w": 11},
 "surowce/fundusze/f/*/d": {"w": 100},
 "surowce/fundusze/f/*/m": {"w": 100},
 "surowce/fundusze/f/*/nav_r": {"w": 22},
@@ -1278,6 +1279,7 @@
 "surowce/st/*/pub": {"w": 4},
 "surowce/st/*/rok": {"w": 8},
 "surowce/st/*/try": {"w": 100},
+"surowce/st/*/zg": {"w": 4},
 "surowce/zapasy/*/avg5": {"w": 29},
 "surowce/zapasy/*/avg5_zr": {"w": 14},
 "surowce/zapasy/*/d": {"w": 100},
