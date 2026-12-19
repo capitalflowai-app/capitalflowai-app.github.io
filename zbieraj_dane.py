@@ -40404,6 +40404,8 @@ PRAD_RZ_JOBS = ('pf', 'mx:DE', 'mx:PL', 'mx:FR')
 PRAD_RZ_CZESC = {'pf': 'przeplywy', 'mx': 'miks'}
 PRAD_RZ_ODSW_MIN = {'pf': 60, 'mx': 120}
 PRAD_PF_PILNE_MIN = 150                # v512: przepływy z danymi starszymi niż tyle minut wyprzedzają zwykłe odświeżanie stref (ale nie strefę bez dzisiejszej doby)
+PRAD_MX_PILNE_MIN = 240                # v645: tak samo miks kraju starszy niż tyle minut (18–19.12.2026: 15 stref zajmowało każde zapytanie i miks stał 18 godzin; próg kontroli: 8 h)
+PRAD_MX_PILNE_CO_MIN = 120             # v645: … ale po nieudanej próbie najwcześniej po tylu minutach, żeby awaria miksu nie zatrzymała stref
 PRAD_UK_ODSW_MIN = 25
 PRAD_STR_PILNE_MIN = 300               # strefa cenowa nieodświeżana tak długo ma pierwszeństwo przed zadaniem rozszerzenia (próg kontroli: 6 h)
 PRAD_BUDZET_DODATEK_S = 40
@@ -40620,6 +40622,17 @@ def _prad_rz_wybierz(prev, st, now):
     return min(kand)[3] if kand else None
 
 
+def _prad_rz_pilne(prev, st, job, now):
+    """Czy wybrane zadanie rozszerzenia ma dane tak stare, że strefa bez jutrzejszej doby albo czekająca na odświeżenie ustępuje mu jedynego zapytania (strefa bez dzisiejszej doby — nie)."""
+    if job is None:
+        return False
+    w = _prad_rz_wiek(prev, job, now)
+    if job == 'pf':
+        return PRAD_PF_PILNE_MIN <= w < float('inf')
+    pr = (st.get('rz') or {}).get('try') if isinstance(st.get('rz'), dict) else None
+    return PRAD_MX_PILNE_MIN <= w < float('inf') and (_su_min(now, pr.get(job)) if isinstance(pr, dict) else float('inf')) >= PRAD_MX_PILNE_CO_MIN
+
+
 def _prad_due_uk(z, prev, now):
     at, tr = _su_min(now, z.get('at')), _su_min(now, z.get('try'))
     if tr < PRAD_PO_BLEDZIE_MIN:
@@ -40726,7 +40739,7 @@ def build_prad(prev=None, now=None, fetch=None, budzet_s=None, run_t0=None, rozs
     czesci = PRAD_PARTS + (PRAD_ROZSZ if rozsz else ())
     ctx['rz_job'] = _prad_rz_wybierz(prev, st, now) if rozsz else None
     ctx['str_pilne'] = ctx['rz_job'] is not None   # zadanie rozszerzenia ma pierwszeństwo przed zwykłym odświeżaniem stref
-    ctx['str_tylko_dzis'] = ctx['rz_job'] == 'pf' and PRAD_PF_PILNE_MIN <= _prad_rz_wiek(prev, 'pf', now) < float('inf')   # v512: pobrane już kiedyś, ale zaległe
+    ctx['str_tylko_dzis'] = _prad_rz_pilne(prev, st, ctx['rz_job'], now)   # v512: pobrane już kiedyś, ale zaległe
     proby, zle, pominiete = {p: 0 for p in czesci}, {}, []
     dziala = set()   # v642: części, których źródło w tym przebiegu odpowiedziało „doby jeszcze nie ma”
     for p in czesci:

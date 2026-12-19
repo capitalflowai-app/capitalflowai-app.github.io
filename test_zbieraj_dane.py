@@ -91557,3 +91557,57 @@ class TestV644Odkladanie(unittest.TestCase):
         self.assertEqual([k.ceny_mies_swiezosc(self.st, t)[0][1] for t in (D(2026, 12, 19), D(2027, 1, 5), D(2027, 1, 9))], ['✅', '✅', '⚠️']); self.assertEqual(k.ceny_mies_swiezosc(None), [])
         self.assertEqual(k.ceny_mies_spojnosc(self.st), []); self.assertEqual(k.ceny_mies_spojnosc(None), []); self.assertEqual(len(k.ceny_mies_spojnosc({**self.st, 'asof': '2026-12'})), 8)
         self.assertIn('btc', k.ceny_mies_spojnosc({**self.st, 'r': {**self.st['r'], 'btc': self.st['r']['btc'][:-1] + [-1]}})[0]); self.assertIn('ceny-mies', k.PLIKI); self.assertIn('ceny-mies', k.LIMIT_MIN)
+
+
+class PradV645(unittest.TestCase):
+    """v645 (19.12.2026): miks produkcji Niemiec, Polski i Francji stał 18 godzin, bo jedyne zapytanie przebiegu zajmowały strefy cenowe. Zaległy miks wyprzedza zwykłe odświeżanie stref."""
+    U = PradV396.U
+    DNI = PradV396.DNI
+    F = PR396_FIX
+    cb, pp, uk, serwer, t, setUp = PradV396.cb, PradV396.pp, PradV396.uk, PradV396.serwer, PradV396.t, PradV396.setUp
+    sk = staticmethod(PradV396.sk)
+    etyk = staticmethod(PradV396.etyk)
+
+    def stan(self):
+        f, log = self.serwer(); o = None
+        for i in range(60):
+            o = json.loads(json.dumps(zd.build_prad(o, now=self.t(0, 0) + datetime.timedelta(minutes=10 * i), fetch=f, rozsz=True)))
+        now = self.t(12, 30); mn = lambda m: (now - datetime.timedelta(minutes=m)).isoformat()   # noqa: E731
+        for e in o['str']['z'].values():
+            e['at'] = mn(30); e['d'] = {'2026-10-17': [1.0, 1.0, 1.0, 96], '2026-10-18': [1.0, 1.0, 1.0, 96]}
+        o['st']['try'] = {z: mn(60) for z in zd.PRAD_STREFY}; o['st'].pop('hold', None)
+        o['przeplywy']['at'] = mn(10); o['st']['rz'] = {'try': {'pf': mn(10), 'mx:DE': mn(30), 'mx:PL': mn(30), 'mx:FR': mn(30)}}
+        for c in o['miks']['k'].values():
+            c['at'] = mn(30)
+        return f, log, o, now, mn
+
+    def test_zalegly_miks_przed_zwykla_strefa(self):
+        f, log, o, now, mn = self.stan()
+
+        def krok(wiek, proba, zm):
+            oo = json.loads(json.dumps(o)); oo['miks']['k']['PL']['at'] = mn(wiek); oo['st']['rz']['try']['mx:PL'] = mn(proba); zm(oo)
+            n0 = len(log); zd.build_prad(oo, now=now, fetch=f, rozsz=True); return [self.etyk(u) for u in log[n0:] if 'energy-charts' in u]
+        stara = lambda oo: oo['str']['z']['AT'].__setitem__('at', mn(301))   # noqa: E731
+        bez_jutra = lambda oo: oo['str']['z']['FR']['d'].pop('2026-10-18')   # noqa: E731
+        bez_dzis = lambda oo: oo['str']['z']['FR']['d'].pop('2026-10-17')   # noqa: E731
+        miks = krok(300, 300, lambda oo: None); self.assertEqual(len(miks), 1); self.assertNotIn('price', miks[0])
+        self.assertEqual(krok(240, 240, stara), miks, 'zaległy miks przed strefą czekającą na odświeżenie'); self.assertEqual(krok(1080, 1080, bez_jutra), miks, '… i przed strefą bez jutrzejszej doby')
+        self.assertEqual(krok(1080, 1080, bez_dzis), ['price:FR'], 'strefa bez dzisiejszej doby zawsze pierwsza')
+        self.assertEqual(krok(239, 239, stara), ['price:AT'], 'poniżej progu bez zmian'); self.assertEqual(krok(1080, 119, stara), ['price:AT'], 'po nieudanej próbie strefy mają 2 godziny'); self.assertEqual(krok(1080, 120, stara), miks)
+
+    def test_dzien_bez_glodzenia(self):
+        """Doba przebiegów co 15 min, gdy strefy stale czekają na odświeżenie: miks każdego kraju najpóźniej co ok. 5 godzin, a strefy dostają co najmniej połowę zapytań."""
+        f, log, o, now, mn = self.stan(); ost, odst, n = {}, [], {'price': 0, 'inne': 0}
+        for i in range(40):
+            t_ = now + datetime.timedelta(minutes=15 * i); n0 = len(log)
+            for e in o['str']['z'].values():
+                e['at'] = (t_ - datetime.timedelta(minutes=400)).isoformat()
+            przed = {k: c['at'] for k, c in o['miks']['k'].items()}
+            o = json.loads(json.dumps(zd.build_prad(o, now=t_, fetch=f, rozsz=True)))
+            L = [self.etyk(u) for u in log[n0:] if 'energy-charts' in u]; self.assertLessEqual(len(L), 1, 'najwyżej jedno zapytanie na przebieg')
+            for x in L:
+                n['price' if x.startswith('price') else 'inne'] += 1
+            for k, c in o['miks']['k'].items():
+                if c['at'] != przed[k]:
+                    odst.append(i - ost.get(k, 0)); ost[k] = i
+        self.assertEqual(set(ost), {'DE', 'PL', 'FR'}); self.assertLessEqual(max(odst) * 15, 300); self.assertGreaterEqual(n['price'], n['inne'])
