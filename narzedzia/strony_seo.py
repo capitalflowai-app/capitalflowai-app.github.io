@@ -549,6 +549,40 @@ def historia(site, slug, lang):
         return '', None
 
 
+OBL_N = {'OTS': ('na 3 miesiące', '3 months'), 'ROR': ('na rok', '1 year'), 'DOR': ('na 2 lata', '2 years'), 'TOS': ('na 3 lata', '3 years'), 'COI': ('na 4 lata', '4 years'),
+         'EDO': ('na 10 lat', '10 years'), 'ROS': ('na 6 lat, rodzinne', '6 years, family'), 'ROD': ('na 12 lat, rodzinne', '12 years, family')}
+OBL_DNI = 5   # dni nowego miesiąca, przez które pokazujemy jeszcze ofertę poprzedniego; potem strona bez liczb
+
+
+def t_obligacje(site, lang):
+    """v636: oferta detalicznych obligacji skarbowych na ten miesiąc — ile zostaje po podatku i jak to wygląda przy obecnej inflacji."""
+    o = (_j(site, 'polska-dlug') or {}).get('of') or {}
+    pl, L, P = lang == 'pl', 0 if lang == 'pl' else 1, {p['k']: p for p in o['poz'] if p['k'] in OBL_N}
+    if o['asof'] < ((TERAZ or datetime.datetime.now()) - datetime.timedelta(days=OBL_DNI)).strftime('%Y-%m'):
+        raise ValueError('stara oferta')
+    z = [k for k in OBL_N if k in P and k not in ('ROS', 'ROD')]
+    po = {k: P[k]['r1'] * (1 - KALK['belka'] / 100) for k in P}
+    f2 = lambda x: fmt(x, lang, 2)   # noqa: E731
+    lo, hi = min(z, key=lambda k: P[k]['r1']), max(z, key=lambda k: P[k]['r1'])
+    m = miesiac(o['asof'], lang)
+    tekst = ([f'Oferta na {m}: oprocentowanie na start od {f2(P[lo]["r1"])}% ({OBL_N[lo][0]}) do {f2(P[hi]["r1"])}% ({OBL_N[hi][0]}) w skali roku. Od odsetek państwo pobiera 19% podatku — w tabeli jest też liczba po podatku.'] if pl else
+             [f'Offer for {m}: starting rates from {f2(P[lo]["r1"])}% ({OBL_N[lo][1]}) to {f2(P[hi]["r1"])}% ({OBL_N[hi][1]}) a year. Interest is taxed at 19% — the table also shows the rate after tax.'])
+    s = _inflacja(site)[1].get('PL')
+    if s:
+        mi, n = max(s), sum(1 for k in z if round(po[k], 2) > s[max(s)])
+        iv = f'{fmt(s[mi], lang, 1)}%'
+        tekst.append(f'Ceny w Polsce są o {iv} wyższe niż rok wcześniej ({miesiac(mi, lang)}). Na start po podatku więcej niż ta inflacja daje {n} z {len(z)} rodzajów obligacji dostępnych dla każdego. Nikt nie wie, jaka inflacja będzie za rok.' if pl else
+                     f'Prices in Poland are {iv} higher than a year earlier ({miesiac(mi, lang)}). At the start, {n} of the {len(z)} bond types open to everyone pay more than that after tax. Nobody knows what inflation will be in a year.')
+    tekst.append('Obligacje na 4 i 10 lat od drugiego roku płacą tyle, ile wynosi inflacja, plus stały dodatek. Obligacje na rok i 2 lata co miesiąc idą za stopą NBP. Na 3 miesiące i 3 lata oprocentowanie się nie zmienia. Rodzinne są tylko dla osób z programu 800 plus.' if pl else
+                 'From the second year the 4-year and 10-year bonds pay inflation plus a fixed margin. The 1-year and 2-year bonds follow the Polish central bank rate every month. The 3-month and 3-year rates are fixed. Family bonds are only for people in the 800 plus child benefit programme.')
+
+    def n_(k):
+        b, mz = P[k]['b'], P[k]['mz']
+        d = '' if not b else (', potem ' if pl else ', then ') + (('inflacja' if pl else 'inflation') if b == 'cpi' else ('stopa NBP' if pl else 'central bank rate')) + (f' + {f2(mz)}%' if mz else '')
+        return f'{OBL_N[k][L][0].upper()}{OBL_N[k][L][1:]} ({k}){d}'
+    return {'asof': str(o.get('at') or '')[:10], 'tekst': tekst, 'tab': [(n_(k), f'{f2(P[k]["r1"])}% · {"po podatku" if pl else "after tax"} {f2(po[k])}%') for k in OBL_N if k in P]}
+
+
 TEMATY = [  # (adres, funkcja, karta w aplikacji, {lang: (tytuł, nagłówek, opis stały)})
     ('przeplywy-etf-bitcoin', t_etf, 'c-etf', {
         'pl': ('Przepływy ETF bitcoina dziś — napływy i odpływy', 'Przepływy funduszy ETF na bitcoina', 'Ile pieniędzy wpływa do funduszy ETF na bitcoina w USA i ile z nich wypływa — dzień po dniu.'),
@@ -580,6 +614,9 @@ TEMATY = [  # (adres, funkcja, karta w aplikacji, {lang: (tytuł, nagłówek, op
     ('inflacja-na-swiecie', t_inflacja, '', {
         'pl': ('Inflacja na świecie — Polska, USA, strefa euro i inne kraje', 'Inflacja na świecie', 'Aktualna inflacja w największych gospodarkach świata i w Polsce oraz jej zmiana w ciągu roku.'),
         'en': ('Inflation around the world — US, euro area, Poland and more', 'Inflation around the world', 'Current inflation in the largest economies and in Poland, and how it has changed over the year.')}),
+    ('obligacje-skarbowe-oprocentowanie', t_obligacje, '', {
+        'pl': ('Obligacje skarbowe — oprocentowanie w tym miesiącu i ile zostaje po podatku', 'Obligacje skarbowe: ile zostaje po podatku', 'Aktualne oprocentowanie detalicznych obligacji skarbowych, zysk po podatku i porównanie z inflacją.'),
+        'en': ('Polish retail treasury bonds — current rates and what is left after tax', 'Polish treasury bonds: what is left after tax', 'Current rates of Polish retail treasury bonds, the return after tax and a comparison with inflation.')}),
     ('stablecoiny-w-obiegu', t_stablecoiny, 'c-emit', {
         'pl': ('Stablecoiny w obiegu — USDT, USDC i inne, stan na dziś', 'Stablecoiny w obiegu', 'Ile cyfrowych dolarów (stablecoinów) jest w obiegu i czy ich przybywa, czy ubywa.'),
         'en': ('Stablecoin supply today — USDT, USDC and others', 'Stablecoins in circulation', 'How many digital dollars (stablecoins) are in circulation and whether the amount is growing or shrinking.')}),
@@ -592,14 +629,15 @@ ADR_EN = {'przeplywy-etf-bitcoin': 'bitcoin-etf-flows', 'przeplywy-etf-ether': '
           'zagraniczni-inwestorzy-rynki-wschodzace': 'foreign-investors-emerging-markets',
           'wieloryby-bitcoin': 'bitcoin-whales', 'pieniadz-na-swiecie-m2': 'global-money-supply-m2',
           'strach-i-chciwosc-krypto': 'crypto-fear-and-greed',
+          'obligacje-skarbowe-oprocentowanie': 'polish-treasury-bonds-rates',
           'inflacja-na-swiecie': 'inflation-around-the-world', 'stablecoiny-w-obiegu': 'stablecoin-supply', 'kalendarz-ekonomiczny': 'economic-calendar'}
 TXT = {'pl': {'nd': 'Dane chwilowo niedostępne — aktualne liczby są na pełnej stronie.', 'go': 'Otwórz pełną kartę z wykresami', 'akt': 'Dane z dnia', 'home': 'Strona główna',
               'hub_t': 'CapitalFlowAI — gdzie płynie kapitał: tematy', 'hub_h': 'Gdzie płynie kapitał — tematy',
-              'hub_d': 'Bezpłatna strona o przepływach kapitału: ETF-y, zagraniczni inwestorzy, złoto, stopy procentowe, inflacja, wieloryby bitcoina, stablecoiny, pieniądz w obiegu, nastroje rynku, kalendarz wydarzeń. Dane z oficjalnych źródeł, każda liczba z datą.',
+              'hub_d': 'Bezpłatna strona o przepływach kapitału: ETF-y, zagraniczni inwestorzy, złoto, stopy procentowe, inflacja, obligacje skarbowe, wieloryby bitcoina, stablecoiny, pieniądz w obiegu, nastroje rynku, kalendarz wydarzeń. Dane z oficjalnych źródeł, każda liczba z datą.',
               'disc': 'Obserwacja, nie prognoza. To nie jest porada inwestycyjna ani rekomendacja.', 'inne': 'Inne tematy', 'lng': 'English version'},
        'en': {'nd': 'Data temporarily unavailable — current figures are on the full page.', 'go': 'Open the full card with charts', 'akt': 'Data as of', 'home': 'Home',
               'hub_t': 'CapitalFlowAI — where capital flows: topics', 'hub_h': 'Where capital flows — topics',
-              'hub_d': 'A free site about capital flows: ETFs, foreign investors, gold, interest rates, inflation, bitcoin whales, stablecoins, money supply, market mood, economic calendar. Data from official sources, every number dated.',
+              'hub_d': 'A free site about capital flows: ETFs, foreign investors, gold, interest rates, inflation, Polish treasury bonds, bitcoin whales, stablecoins, money supply, market mood, economic calendar. Data from official sources, every number dated.',
               'disc': 'Observation, not a forecast. This is not investment advice or a recommendation.', 'inne': 'Other topics', 'lng': 'Wersja polska'}}
 CSS = ('body{margin:0;font:16px/1.55 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#0b0d12;color:#e8eaf0}'
        'main{max-width:760px;margin:0 auto;padding:24px 18px 48px}a{color:#4da3ff}h1{font-size:26px;line-height:1.25;margin:.4em 0}'

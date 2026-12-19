@@ -203,7 +203,7 @@ ZRODLA_META = {
     'soma_sklad': 'ny-fed', 'eurosystem': 'ecb', 'hedge': 'ofr',   # v357: skład portfela Fed, pozycje bilansu Eurosystemu, fundusze hedgingowe — te same trzy instytucje co dotąd (NY Fed, EBC, OFR): liczba źródeł bez zmian
     'etf_zapas': 'ishares',   # v360: zapas przepływów ETF krypto z plików emitenta (IBIT, ETHA) — ten sam wydawca co fundusze (iShares): liczba źródeł bez zmian
     'polska_kapital_fdi': 'eurostat', 'polska_kapital_ue': 'komisja-europejska',   # v365: kapitał z zagranicy do Polski (inwestycje według kraju) i wypłaty UE — oba źródła już liczone, bez zmiany liczby źródeł
-    'polska_dlug_pos': 'mf-polska', 'polska_dlug_det': 'mf-polska',   # v371: kto trzyma dług skarbowy i sprzedaż obligacji detalicznych — ten sam wydawca co plik nierezydentów (spw), bez zmiany liczby źródeł
+    'polska_dlug_pos': 'mf-polska', 'polska_dlug_det': 'mf-polska', 'polska_dlug_of': 'mf-polska',   # v371: kto trzyma dług skarbowy i sprzedaż obligacji detalicznych — ten sam wydawca co plik nierezydentów (spw), bez zmiany liczby źródeł
     'polska2_sdds': 'gus', 'polska2_knf': 'knf', 'polska2_wibor': 'gpw-benchmark', 'polska2_wiron': 'gpw-benchmark', 'polska2_mieszk': 'nbp', 'polska2_cpi': 'gus',   # v380: Polska 2 — nadzór bankowy i administrator wskaźników to dwa nowe źródła, urząd statystyczny liczony od v375 (kalendarz2_dane_pl), bank centralny od polska_zloto
     'polska_rynek_gpw': 'gpw', 'polska_rynek_krzywa': 'bondspot', 'polska_rynek_fundusze': 'izfia', 'polska_rynek_czlonkowie': 'gpw',   # v428: członkowie giełdy — ta sama giełda co indeksy, liczba źródeł bez zmian; v361: Polska na rynku dziennie — giełda w Warszawie, rynek obligacji skarbowych, izba funduszy: trzy nowe źródła
     'krzywe_us': 'skarb-usa', 'krzywe_de': 'bundesbank', 'krzywe_jp': 'mof-japonii', 'krzywe_ea': 'ecb', 'krzywe_ca': 'bank-kanady',   # v362: krzywe rentowności — te same pięć instytucji co dotąd (Skarb USA, Bundesbank, MF Japonii, EBC, Bank Kanady): liczba źródeł bez zmian
@@ -35769,9 +35769,10 @@ def main():
         save('polska-dlug', pd_)
         META['ok']['polska_dlug_pos'] = pd_['ok'].get('pos', False)
         META['ok']['polska_dlug_det'] = pd_['ok'].get('det', False)
+        META['ok']['polska_dlug_of'] = pd_['ok'].get('of', False)
     except Exception as e:  # noqa
         META['errors'].append(mask(f'Polska dług: {e}')[:200])
-        META['ok']['polska_dlug_pos'] = META['ok']['polska_dlug_det'] = False
+        META['ok']['polska_dlug_pos'] = META['ok']['polska_dlug_det'] = META['ok']['polska_dlug_of'] = False
         if isinstance(prev_pd, dict):
             save('polska-dlug', prev_pd)
     # v380 (F11Z1): POLSKA 2 — dług zagraniczny i rezerwy, depozyty i kredyty banków, WIBOR, WIRON/POLSTR, ceny mieszkań (data/polska-2.json; GLOBAL, blok „Polska 2”) — pięć części, każda z własnym
@@ -41155,6 +41156,82 @@ def pd_czesc(rodzaj, prev, prev_at, proba, now_t):
     return nowa, True, None, True
 
 
+# v636: trzecia część pliku — „of”: oferta obligacji detalicznych na bieżący miesiąc (strona tego samego wydawcy, sam HTML, raz na PD_H godzin). Bramki: miesiąc oferty + czas trwania = miesiąc
+# wykupu z kodu serii (EDO1236 = grudzień 2036), odsetki podane w zł = odsetki policzone z oprocentowania, zakres stawek, komplet rdzenia. Nowy, nieznany rodzaj = notatka, nie awaria.
+PD_OF_PAGE = 'https://www.gov.pl/web/finanse/biezaca-oferta2'
+PD_OF_MIES = {'OTS': 3, 'ROR': 12, 'DOR': 24, 'TOS': 36, 'COI': 48, 'EDO': 120, 'ROS': 72, 'ROD': 144}   # miesięcy do wykupu
+PD_OF_BAZA = {'OTS': None, 'ROR': 'ref', 'DOR': 'ref', 'TOS': None, 'COI': 'cpi', 'EDO': 'cpi', 'ROS': 'cpi', 'ROD': 'cpi'}   # od drugiego okresu: stopa NBP albo inflacja + marża
+PD_OF_MC = ('styczeń', 'luty', 'marzec', 'kwiecień', 'maj', 'czerwiec', 'lipiec', 'sierpień', 'wrzesień', 'październik', 'listopad', 'grudzień')
+PD_OF_H = 36                # tyle ostatnich miesięcy oprocentowania startowego zostaje w historii
+
+
+def _pd_pr(s):
+    return float(s.replace(',', '.'))
+
+
+def pd_oferta_zloz(page):
+    """Strona „Bieżąca oferta” → {'asof': 'RRRR-MM', 'poz': [{k, mc, r1, b, mz}]}; r1 — % w skali roku w pierwszym okresie, b — 'ref' / 'cpi' / None (stałe), mz — marża w pkt proc."""
+    t = re.sub(r'<(script|style)\b.*?</\1>', ' ', page, flags=re.S | re.I)
+    t = re.sub(r'\s+', ' ', _html.unescape(re.sub(r'<[^>]+>', ' ', t)).replace('\u200b', '').replace('\xa0', ' '))
+    g = re.search(r'Oferta na (\w+) (20\d\d)', t)
+    if not g or g.group(1).lower() not in PD_OF_MC:
+        raise RuntimeError('brak miesiąca oferty na stronie')
+    asof = f'{g.group(2)}-{PD_OF_MC.index(g.group(1).lower()) + 1:02d}'
+    i = t.find('Oferta sprzedaży', g.end())
+    if i < 0:
+        raise RuntimeError('brak części „Oferta sprzedaży”')
+    s, pierwsze = t[i:], {}
+    k = s.find('Na czym polega zamiana')
+    s = s[:k] if k > 0 else s
+    for x in re.finditer(r'\b([A-Z]{3}) ?(\d{2})(\d{2})\b', s):
+        pierwsze.setdefault(x.group(1), x)
+    kol, poz = sorted(pierwsze.values(), key=lambda x: x.start()), []
+    for n, x in enumerate(kol):
+        typ, b = x.group(1), s[x.end():kol[n + 1].start() if n + 1 < len(kol) else len(s)]
+        if typ not in PD_OF_MIES:
+            META['notes'].append(f'Polska dług (oferta): nowy rodzaj obligacji {typ} — pominięty, do dopisania'); continue
+        if _pd_ml(_pd_mi(asof) + PD_OF_MIES[typ]) != f'20{x.group(3)}-{x.group(2)}':
+            raise RuntimeError(f'{typ}{x.group(2)}{x.group(3)}: miesiąc wykupu nie pasuje do oferty na {asof}')
+        r = re.search(r'(\d{1,2},\d{1,2}) ?% w skali roku', b)
+        m = re.search(r'marży w wysokości (\d{1,2},\d{1,2}) ?%', b)
+        baza = 'ref' if 'stopy referencyjnej' in b else 'cpi' if 'stopy wzrostu cen' in b else None
+        if not r or baza != PD_OF_BAZA[typ] or (m is None) != (baza is None):
+            raise RuntimeError(f'{typ}: nie odczytano oprocentowania albo marży')
+        r1, mz = _pd_pr(r.group(1)), _pd_pr(m.group(1)) if m else None
+        if not 0 < r1 <= 30 or (mz is not None and mz > 10):
+            raise RuntimeError(f'{typ}: oprocentowanie {r1}% albo marża {mz} poza zakresem')
+        z = re.search(r'przed opodatkowaniem,? (?:wyniesie |wyniosą )?(\d{1,3},\d{2}) zł', b)
+        if z and typ in ('OTS', 'ROR', 'DOR', 'TOS', 'COI'):   # druga liczba z tej samej strony: odsetki od 100 zł
+            licz = {'OTS': 100 + r1 / 4, 'TOS': 100 * ((1 + r1 / 100) ** 3 - 1), 'COI': r1}.get(typ, r1 / 12)
+            if abs(licz - _pd_pr(z.group(1))) > 0.03:
+                raise RuntimeError(f'{typ}: odsetki {z.group(1)} zł nie pasują do {r1}%')
+        poz.append({'k': typ, 'mc': PD_OF_MIES[typ], 'r1': r1, 'b': baza, 'mz': mz})
+    brak = [k for k in PD_DET_RDZEN if k not in {p['k'] for p in poz}]
+    if brak:
+        raise RuntimeError(f'brak rodzajów: {", ".join(brak)}')
+    return {'asof': asof, 'poz': poz}
+
+
+def pd_oferta_czesc(prev, prev_at, proba, now_t):
+    """Jak pd_czesc, dla części „of”: → (część, stan, błąd, sprawdzono). Historia h = {miesiąc: {rodzaj: % na start}}, najwyżej PD_OF_H miesięcy."""
+    mam = isinstance(prev, dict) and bool(prev.get('asof'))
+    if not pd_pora(prev_at, proba, now_t):
+        return (prev, 'cached', None, False) if mam else (None, False, 'ponowienie dopiero po przerwie po błędzie', False)
+    nowa = pd_oferta_zloz(pd_get(PD_OF_PAGE, 60, PD_MAX_STRONA)[0].decode('utf-8', 'replace'))
+    if mam and nowa['asof'] < prev['asof']:
+        META['notes'].append(f'Polska dług (oferta): strona pokazuje {nowa["asof"]}, a poprzednio był {prev["asof"]} — zostaje poprzednia')
+        return prev, 'cached', None, True
+    if mam and nowa['asof'] == prev['asof'] and nowa['poz'] == prev.get('poz'):
+        return prev, 'cached', None, True
+    h = dict(prev['h']) if mam and isinstance(prev.get('h'), dict) else {}
+    h[nowa['asof']] = {p['k']: p['r1'] for p in nowa['poz']}
+    nowa.update({'h': {m: h[m] for m in sorted(h)[-PD_OF_H:]}, 'at': NOW})
+    return nowa, True, None, True
+
+
+PD_CZESCI = ('pos', 'det', 'of')
+
+
 def build_polska_dlug(prev=None, run_t0=None, now=None):
     """data/polska-dlug.json = {v, at, ok: {pos, det}, part_at: {pos, det}, proba: {…}, pos, det}. Każda część osobno: awaria = jej poprzednia wersja i błąd w meta; część bez poprzedniej
     wersji i bez danych nie wchodzi do pliku. Wyjątek tylko wtedy, gdy plik nie miałby żadnej części."""
@@ -41164,12 +41241,12 @@ def build_polska_dlug(prev=None, run_t0=None, now=None):
     teraz = now_t.replace(microsecond=0).isoformat()
     pat0 = prev.get('part_at') if isinstance(prev.get('part_at'), dict) else {}
     pro0 = prev.get('proba') if isinstance(prev.get('proba'), dict) else {}
-    etyk = {'pos': 'Polska dług (struktura posiadaczy)', 'det': 'Polska dług (obligacje detaliczne)'}
-    for n in ('pos', 'det'):
+    etyk = {'pos': 'Polska dług (struktura posiadaczy)', 'det': 'Polska dług (obligacje detaliczne)', 'of': 'Polska dług (oferta obligacji)'}
+    for n in PD_CZESCI:
         pc = prev.get(n) if isinstance(prev.get(n), dict) else None
         pa, pr = pat0.get(n) or (pc.get('at') if pc else None), pro0.get(n)
         try:
-            nowa, stan, blad, spr = pd_czesc(n, pc, pa, pr, now_t)
+            nowa, stan, blad, spr = pd_oferta_czesc(pc, pa, pr, now_t) if n == 'of' else pd_czesc(n, pc, pa, pr, now_t)
         except Exception as e:  # noqa
             META['errors'].append(mask(f'{etyk[n]}: {e}')[:200])
             ok[n] = False
@@ -41196,7 +41273,7 @@ def build_polska_dlug(prev=None, run_t0=None, now=None):
     out['ok'], out['part_at'] = ok, pat
     if pro:
         out['proba'] = pro
-    if not any(n in out for n in ('pos', 'det')):
+    if not any(n in out for n in PD_CZESCI):
         raise RuntimeError('żadna część pliku nie ma danych')
     return out
 

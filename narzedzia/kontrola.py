@@ -7559,7 +7559,7 @@ def polska_kapital_kontrola(files, R):
 # zgadzać z dokładnością do zaokrągleń — pierwotny odczyt 10.10.2026: 25 z 25 miesięcy bez różnicy; ⚠️ dopiero przy różnicy ponad 1,5 mln zł w którymkolwiek wspólnym miesiącu.
 PLIKI.insert(PLIKI.index('krypto-dzien'), 'polska-dlug')   # przed plikami krypto dziennie (test: PLIKI[-2:] bez zmian)
 LIMIT_MIN['polska-dlug'] = 180   # plik zapisywany co przebieg (części mają własny rytm); wiek danych każdej części ocenia wiersz świeżości
-AW_BEZ_BLEDU.update({'polska_dlug_' + p: 'Polska — kto trzyma dług skarbowy i obligacje detaliczne: część z błędem zostaje z datą (v371); wiek danych w wierszach świeżości' for p in ('pos', 'det')})
+AW_BEZ_BLEDU.update({'polska_dlug_' + p: 'Polska — kto trzyma dług skarbowy i obligacje detaliczne: część z błędem zostaje z datą (v371); wiek danych w wierszach świeżości' for p in ('pos', 'det', 'of')})
 PD_K_ETYKIETA = {'pos': 'Polska: kto trzyma dług skarbowy (struktura posiadaczy, miesięcznie)', 'det': 'Polska: sprzedaż obligacji detalicznych (miesięcznie)'}
 PD_K_PROG_DNI = {'pos': 70, 'det': 55}      # dni od końca miesiąca danych
 PD_K_TOL_MLN = 1.5                          # suma grup = „Razem”: 1 mln zł zbieracza + zaokrąglenia do 0,1 mln zł w 10 liczbach
@@ -7594,6 +7594,20 @@ def polska_dlug_swiezosc(j, now=None):
         st = '?' if w is None else ('⚠️' if w > prog else '✅')
         rows.append((label, st, w, txt, f'próg {PD_K_PROG_DNI[p]} dni od końca miesiąca danych — najwyżej uwaga (plik miesięczny, rytm publikacji opisany w kodzie kontroli)' if st == '⚠️' else ''))
     return rows
+
+
+def polska_dlug_oferta(j, now=None):
+    """v636: wiersz świeżości oferty obligacji detalicznych: oferta zmienia się pierwszego dnia miesiąca; ⚠️ po PD_K_OF_DNI dniach nowego miesiąca bez nowej oferty (nigdy ❌). Plik bez tej części = brak wiersza."""
+    o = j.get('of') if isinstance(j, dict) and isinstance(j.get('of'), dict) else None
+    if not o or _pd_k_mi(o.get('asof')) is None:
+        return []
+    k = _pd_k_mi(o['asof']) + 1
+    w = max(0.0, ((now or NOW) - dt.datetime(k // 12, k % 12 + 1, 1, tzinfo=dt.timezone.utc)).total_seconds() / 60)
+    st = '⚠️' if w > PD_K_OF_DNI * 1440 else '✅'
+    return [('Polska: oferta obligacji detalicznych (co miesiąc)', st, w, o['asof'], f'próg {PD_K_OF_DNI} dni nowego miesiąca bez nowej oferty — najwyżej uwaga' if st == '⚠️' else '')]
+
+
+PD_K_OF_DNI = 4
 
 
 def polska_dlug_spojnosc(j):
@@ -16564,7 +16578,7 @@ def kontrola():
         elif st == '?':
             R['uwagi'].append(f'{label}: {note}')
     # 3c-pd. v371 (F3Z1): Polska — kto trzyma dług skarbowy i sprzedaż obligacji detalicznych (data/polska-dlug.json) — świeżość każdej z dwóch części osobnym wierszem (lista SWIEZOSC bez zmian); najwyżej ⚠️
-    for label, st, w, txt, note in polska_dlug_swiezosc(files.get('polska-dlug')):
+    for label, st, w, txt, note in polska_dlug_swiezosc(files.get('polska-dlug')) + polska_dlug_oferta(files.get('polska-dlug')):
         R['swiezosc'].append({'zrodlo': label, 'status': st, 'wiek_min': w, 'data': txt, 'uwaga': note})
         if st == '⚠️':
             R['uwagi'].append(f'{label}: dane z {txt} — {fmt_wiek(w)} temu ({note})')

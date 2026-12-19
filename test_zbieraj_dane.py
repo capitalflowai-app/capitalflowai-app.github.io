@@ -53380,7 +53380,7 @@ class PolskaDlugV371(unittest.TestCase):
 
     def setUp(self):
         zd.META['errors'].clear(); zd.META['notes'].clear(); zd.META['ok'].clear()
-        for p in (mock.patch.object(zd, 'NOW', self.NOW),):
+        for p in (mock.patch.object(zd, 'NOW', self.NOW), mock.patch.object(zd, 'PD_CZESCI', ('pos', 'det'))):   # v636: oferta obligacji ma własne testy (TestV636Obligacje)
             p.start(); self.addCleanup(p.stop)
 
     # ---------------- pliki i zaślepki zapytań ----------------
@@ -89893,7 +89893,7 @@ class TestV612StronySeo(unittest.TestCase):
         ns = {'s': 'http://www.sitemaps.org/schemas/sitemap/0.9', 'x': 'http://www.w3.org/1999/xhtml'}
         locs = [u.find('s:loc', ns).text for u in root.findall('s:url', ns)]
         B = 'https://capitalflowai-app.github.io'
-        self.assertEqual(locs[:2], [B + '/', B + '/?lang=en']); self.assertEqual(len(locs), 30); self.assertEqual(len(set(locs)), 30)   # v616: +2 tematy, v618: +3, v626: +3, v634: kalkulator (× 2 języki)
+        self.assertEqual(locs[:2], [B + '/', B + '/?lang=en']); self.assertEqual(len(locs), 32); self.assertEqual(len(set(locs)), 32)   # v616: +2 tematy, v618: +3, v626: +3, v634: kalkulator, v636: obligacje (× 2 języki)
         for p in ('/pl/', '/en/', '/pl/wieloryby-bitcoin/', '/en/crypto-fear-and-greed/'):
             self.assertIn(B + p, locs)
         for u in root.findall('s:url', ns):
@@ -90216,7 +90216,7 @@ class TestV619Tydzien(unittest.TestCase):
         for t in ('The week in numbers: December 7–13, 2026', '$250 million flowed out of US spot bitcoin ETFs.', 'Taiwan −$1,500 m', 'hreflang="pl" href="https://capitalflowai-app.github.io/pl/tydzien/2026-w50/"'):
             self.assertIn(t, e)
         s = rd('sitemap.xml'); locs = re.findall(r'<loc>([^<]+)</loc>', s)
-        self.assertEqual(len(locs), 30 + 2 * (zd.TYG_WSTECZ + 1)); self.assertEqual(len(set(locs)), len(locs)); ET.fromstring(s)
+        self.assertEqual(len(locs), 32 + 2 * (zd.TYG_WSTECZ + 1)); self.assertEqual(len(set(locs)), len(locs)); ET.fromstring(s)
         self.assertIn('/pl/tydzien/', rd('pl', 'index.html')); self.assertIn('/en/week/', rd('en', 'bitcoin-etf-flows', 'index.html'))
         for lang in ('pl', 'en'):
             r = ET.fromstring(rd(lang, 'rss.xml')); it = r.findall('./channel/item'); self.assertEqual(len(it), 12)
@@ -90227,7 +90227,7 @@ class TestV619Tydzien(unittest.TestCase):
 
     def test_bez_archiwum_i_zly_wpis(self):
         m, d, rd = self._site({})
-        self.assertFalse(os.path.exists(os.path.join(d, 'pl', 'tydzien'))); self.assertEqual(rd('sitemap.xml').count('<loc>'), 30); self.assertNotIn('/pl/tydzien/', rd('pl', 'index.html'))
+        self.assertFalse(os.path.exists(os.path.join(d, 'pl', 'tydzien'))); self.assertEqual(rd('sitemap.xml').count('<loc>'), 32); self.assertNotIn('/pl/tydzien/', rd('pl', 'index.html'))
         self.assertIn('<channel>', rd('pl', 'rss.xml'))
         m, d, rd = self._site({'tygodnie': {'t': [None, {'id': '../../x', 'od': '2026-12-07', 'do': '2026-12-13', 'm': {}}, {'id': '2026-W50', 'od': 'zły', 'do': '2026-12-13', 'm': {}}]}})
         self.assertFalse(os.path.exists(os.path.join(d, 'pl', 'tydzien')), 'zły identyfikator nie trafia do ścieżki')
@@ -91013,3 +91013,95 @@ class TestV634Kalkulator(unittest.TestCase):
         with open(os.path.join(self.d, 'pl', 'index.html'), encoding='utf-8') as f:
             h = f.read()
         self.assertNotIn('ile-zostaje-po-podatku', h); self.assertIn('kapital-do-polski', h); self.assertTrue(os.path.exists(os.path.join(self.d, 'sitemap.xml')))
+
+
+class TestV636Obligacje(unittest.TestCase):
+    """v636: oferta detalicznych obligacji skarbowych — odczyt ze strony, bramki, awaria, kontrola i strona „ile zostaje po podatku”."""
+    U = datetime.timezone.utc
+    D = {'OTS': ('0327', 'stałe . Wynosi <b>2,00%</b> w skali roku. Kwota do wypłaty wyniesie przed opodatkowaniem <b>100,49 zł</b>.'),
+         'ROR': ('1227', 'zmienne. W pierwszym miesięcznym okresie odsetkowym wynosi <b>4,00%</b> w skali roku. Odsetki wyniosą przed opodatkowaniem 0,33 zł. Suma stałej <b>marży</b> w wysokości <b>0,00%</b> i stopy referencyjnej NBP.'),
+         'DOR': ('1228', 'zmienne. W pierwszym okresie wynosi 4,15% w skali roku. Odsetki wyniosą przed opodatkowaniem 0,35 zł. Suma stałej marży w wysokości 0,15% i stopy referencyjnej NBP.'),
+         'TOS': ('1229', 'stałe. Wynosi 4,40% w skali roku. Wartość odsetek po trzech latach, przed opodatkowaniem, wyniesie 13,79 zł.'),
+         'COI': ('1230', 'zmienne. W pierwszym okresie jest równe 4,75% w skali roku. Odsetki wyniosą przed opodatkowaniem 4,75 zł. Suma stałej marży w wysokości 1,50% i stopy wzrostu cen towarów i usług.'),
+         'EDO': ('1236', 'zmienne. W pierwszym okresie jest równe 5,35%&nbsp;w skali roku. Suma stałej marży w wysokości 2,00% i stopy wzrostu cen towarów i usług.'),
+         'ROS': ('1232', 'zmienne. W pierwszym okresie jest równe 5,00% w skali roku. Suma stałej marży w wysokości 2,00% i stopy wzrostu cen towarów i usług.'),
+         'ROD': ('1238', 'zmienne. W pierwszym okresie jest równe 5,60% w skali roku. Suma stałej marży w wysokości 2,50% i stopy wzrostu cen towarów i usług.')}
+
+    def setUp(self):
+        zd.META['errors'].clear(); zd.META['notes'].clear(); zd.META['ok'].clear()
+        p = mock.patch.object(zd, 'NOW', '2026-12-19T06:00:00+00:00'); p.start(); self.addCleanup(p.stop)
+
+    def html(self, m='grudzień 2026', **zm):
+        d = dict(self.D, **zm)
+        return (f'<html><script>var x="EDO9999 9,99% w skali roku"</script><h2>Oferta na {m} r.</h2><p>zamiana serii OTS1226, ROR1226, EDO1226 na nowe</p><h3>Oferta sprzedaży</h3>'
+                + ''.join(f'<h4>obligacje <b>{k}{v[0]}</b></h4><p>Cena sprzedaży 1 sztuki to 100,00 zł. Oprocentowanie jest {v[1]}</p>' for k, v in d.items() if v) + '<h3>Na czym polega zamiana obligacji</h3><p>OTS, EDO1299 1,00% w skali roku</p></html>')
+
+    def test_odczyt_wszystkich_rodzajow(self):
+        o = zd.pd_oferta_zloz(self.html()); P = {p['k']: p for p in o['poz']}
+        self.assertEqual(o['asof'], '2026-12'); self.assertEqual({k: p['r1'] for k, p in P.items()}, {'OTS': 2.0, 'ROR': 4.0, 'DOR': 4.15, 'TOS': 4.4, 'COI': 4.75, 'EDO': 5.35, 'ROS': 5.0, 'ROD': 5.6})
+        self.assertEqual({k: (p['b'], p['mz']) for k, p in P.items()}, {'OTS': (None, None), 'ROR': ('ref', 0.0), 'DOR': ('ref', 0.15), 'TOS': (None, None), 'COI': ('cpi', 1.5), 'EDO': ('cpi', 2.0), 'ROS': ('cpi', 2.0), 'ROD': ('cpi', 2.5)})
+
+    def test_bramki_zatrzymuja_zly_odczyt(self):
+        Z = lambda k, kod=None, a='', b='': {k: (kod or self.D[k][0], self.D[k][1].replace(a, b) if a else self.D[k][1])}   # noqa: E731
+        for zm, co in ((Z('EDO', '1235'), 'miesiąc wykupu'), (Z('TOS', None, '4,40%', '5,40%'), 'nie pasują'), (Z('COI', None, '4,75% w skali', '47,5% w skali'), 'poza zakresem'), (Z('DOR', None, 'marży w wysokości 0,15%', 'dodatku'), 'nie odczytano'),
+                       (Z('COI', None, 'stopy wzrostu cen', 'stopy referencyjnej'), 'nie odczytano'), ({'EDO': None}, 'brak rodzajów: EDO')):
+            with self.assertRaisesRegex(RuntimeError, co):
+                zd.pd_oferta_zloz(self.html(**zm))
+        for h, co in (('<html></html>', 'brak miesiąca'), (self.html(m='grudnia 2026'), 'brak miesiąca'), (self.html().replace('Oferta sprzedaży', 'Cennik'), 'Oferta sprzedaży'), (self.html(m='styczeń 2027'), 'miesiąc wykupu')):
+            with self.assertRaisesRegex(RuntimeError, co):
+                zd.pd_oferta_zloz(h)
+
+    def test_nowy_rodzaj_to_notatka(self):
+        o = zd.pd_oferta_zloz(self.html(KOS=('1231', 'stałe. Wynosi 4,90% w skali roku.')))
+        self.assertEqual(len(o['poz']), 8); self.assertTrue(any('KOS' in n for n in zd.META['notes']))
+
+    def buduj(self, prev, now, odp):
+        def get(url, timeout=90, maks=None):
+            self.n += 1; self.assertEqual(url, zd.PD_OF_PAGE)
+            if isinstance(odp, Exception):
+                raise odp
+            return odp.encode('utf-8'), None
+        with mock.patch.object(zd, 'PD_CZESCI', ('of',)), mock.patch.object(zd, 'pd_get', get):
+            return json.loads(json.dumps(zd.build_polska_dlug(prev, now=now)))
+
+    def test_rytm_historia_i_awaria(self):
+        self.n = 0
+        a = self.buduj(None, '2026-12-19T06:00:00+00:00', self.html()); self.assertEqual((a['ok']['of'], self.n, list(a['of']['h'])), (True, 1, ['2026-12']))
+        b = self.buduj(a, '2026-12-19T12:00:00+00:00', self.html()); self.assertEqual((b['ok']['of'], self.n, b['of']), ('cached', 1, a['of']), 'raz na 20 godzin')
+        c = self.buduj(b, '2027-01-01T08:00:00+00:00', RuntimeError('HTTP 503')); self.assertEqual((c['ok']['of'], c['of']), (False, a['of']), 'awaria: poprzednia oferta z własną datą'); self.assertTrue(any('oferta obligacji' in e for e in zd.META['errors']))
+        sty = {k: (zd._pd_ml(zd._pd_mi('2027-01') + zd.PD_OF_MIES[k])[5:] + zd._pd_ml(zd._pd_mi('2027-01') + zd.PD_OF_MIES[k])[2:4], v[1]) for k, v in self.D.items()}
+        sty['EDO'] = (sty['EDO'][0], sty['EDO'][1].replace('5,35%', '5,10%'))
+        d = self.buduj(c, '2027-01-01T12:00:00+00:00', self.html(m='styczeń 2027', **sty)); self.assertEqual((d['of']['asof'], {m: r['EDO'] for m, r in d['of']['h'].items()}), ('2027-01', {'2026-12': 5.35, '2027-01': 5.1}))
+        e = self.buduj(d, '2027-01-02T12:00:00+00:00', self.html()); self.assertEqual(e['of'], d['of'], 'strona cofnięta o miesiąc — zostaje nowsza')
+
+    def test_kontrola_przypomina_dopiero_po_kilku_dniach_miesiaca(self):
+        import importlib.util
+        sp = importlib.util.spec_from_file_location('v636_kontrola', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'narzedzia', 'kontrola.py'))
+        k = importlib.util.module_from_spec(sp); sp.loader.exec_module(k); j = {'v': 1, 'of': {'asof': '2026-12', 'poz': []}}; D = lambda *a: datetime.datetime(*a, tzinfo=self.U)   # noqa: E731
+        self.assertEqual([k.polska_dlug_oferta(j, D(*d))[0][1] for d in ((2026, 12, 19), (2027, 1, 4), (2027, 1, 6), (2027, 9, 1))], ['✅', '✅', '⚠️', '⚠️'])
+        self.assertEqual((k.polska_dlug_oferta({'v': 1}), k.polska_dlug_oferta(None)), ([], [])); self.assertIn('polska_dlug_of', k.AW_BEZ_BLEDU); self.assertEqual(zd.ZRODLA_TABELA['polska_dlug_of'] if hasattr(zd, 'ZRODLA_TABELA') else 'mf-polska', 'mf-polska')
+
+    def strony(self, dzis, of=True):
+        import importlib.util, shutil, tempfile
+        sp = importlib.util.spec_from_file_location('v636_strony', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'narzedzia', 'strony_seo.py'))
+        m = importlib.util.module_from_spec(sp); sp.loader.exec_module(m); d = tempfile.mkdtemp(); self.addCleanup(shutil.rmtree, d, True); os.makedirs(os.path.join(d, 'data'))
+        zap = lambda n, o: json.dump(o, open(os.path.join(d, 'data', n + '.json'), 'w', encoding='utf-8'))   # noqa: E731
+        zap('polska-dlug', {'v': 1, 'of': dict(zd.pd_oferta_zloz(self.html()), at='2026-12-19T06:00:00+00:00')} if of else {'v': 1})
+        zap('inflacja', {'v': 1, 'c': {'PL': {'s': [['2026-10', 3.4], ['2026-11', 3.1]]}}})
+        m.zbuduj(d, dzis); self.m = m
+        return {l: open(os.path.join(d, u.strip('/'), 'index.html'), encoding='utf-8').read() for l, u in (('pl', '/pl/obligacje-skarbowe-oprocentowanie/'), ('en', '/en/polish-treasury-bonds-rates/'))}
+
+    def test_strona_po_podatku_i_wobec_inflacji(self):
+        h = self.strony('2026-12-19')
+        for x in ('Oferta na grudzień 2026', 'od 2,00% (na 3 miesiące) do 5,35% (na 10 lat)', '<td>Na 10 lat (EDO), potem inflacja + 2,00%</td><td>5,35% · po podatku 4,33%</td>', '<td>Na rok (ROR), potem stopa NBP</td><td>4,00% · po podatku 3,24%</td>',
+                  '<td>Na 3 miesiące (OTS)</td><td>2,00% · po podatku 1,62%</td>', 'o 3,1% wyższe', 'daje 5 z 6 rodzajów', 'Na 12 lat, rodzinne (ROD)'):
+            self.assertIn(x, h['pl'])
+        for x in ('Offer for December 2026', 'from 2.00% (3 months) to 5.35% (10 years)', '<td>10 years (EDO), then inflation + 2.00%</td><td>5.35% · after tax 4.33%</td>', '5 of the 6 bond types'):
+            self.assertIn(x, h['en'])
+        for l in h:
+            self.assertIsNone(re.search(r'(^|[^a-ząćęłńóśźż])(kup|kupuj|sprzedaj|polecamy|najlepsz\w+|best|buy)([^a-ząćęłńóśźż]|$)', re.sub(r'<[^>]+>', ' ', h[l]).lower()), 'bez porad')
+
+    def test_stara_oferta_nie_udaje_biezacej(self):
+        self.assertIn('Oferta na grudzień 2026', self.strony('2027-01-04')['pl'], 'pierwsze dni miesiąca')
+        for h in (self.strony('2027-01-20')['pl'], self.strony('2026-12-19', of=False)['pl']):
+            self.assertIn(self.m.TXT['pl']['nd'], h); self.assertNotIn('5,35%', h)
