@@ -5634,7 +5634,7 @@ SU_PROG = {'ceny': ('d', 36 * 60), 'zloto': ('d', 36 * 60), 'live': ('h', 3 * 60
 # dnia danych tuż przed kolejnym raportem 11,6 dnia (ze świętem 12,7). Próg 13 dni = 7 dni cyklu + 5 do publikacji + 1 na święto. Test wsteczny
 # (model kalendarza 2021–10.2026: środa / czwartek po święcie, czas letni i zimowy, kontrola 06:20 i 08:36 UTC oraz co godzinę): 9 dni — ⚠️ w 45%
 # kontroli (pn–śr każdego tygodnia), 12 dni — 2%, 13 dni — 0%. Raport opóźniony o 2 dni (np. święto w środę) = ⚠️ z dopiskiem „zaległa”.
-SU_ZLOTO_PROG = 0.75   # % — średnia miesiąca złota (z archiwum GLD) wobec MFW: 262 miesiące, p99 0,40%, maks. 0,61%
+SU_ZLOTO_PROG = 0.75   # % — średnia miesiąca złota (wyliczona z GLD) wobec MFW: 262 miesiące, p99 0,40%, maks. 0,61%
 SU_ROPA_PROG = 4.0     # % — średnia miesiąca ropy (EIA) wobec Banku Światowego: 5 lat WTI maks. 3,55%, Brent 2,78%
 SU_MIEDZ_PROG = 1.0    # % — miedź MFW wobec Banku Światowego: 417 miesięcy, p99 0,70%, maks. 1,22% (5 lat maks. 0,48%)
 SU_MIN_SESJI = 15      # sesji w miesiącu — mniej = bez porównania średniej
@@ -5828,7 +5828,7 @@ def surowce_porownania(j, now=None):
         W.append((f'{nazwa} {k} ({zrodla}): {r:+.2f}% (próg {prog:g}%)'.replace('.', ','), zn))
         if zn == '⚠️':
             U.append(f'surowce: {nazwa} {k} — średnia miesiąca z dwóch źródeł różni się o {r:+.2f}% (próg {prog:g}% z testu wstecznego) — sprawdzić'.replace('.', ','))
-    mies('złoto', C.get('gold'), (M.get('k') or {}).get('zloto_mfw'), SU_ZLOTO_PROG, 'archiwum funduszu vs MFW')
+    mies('złoto', C.get('gold'), (M.get('k') or {}).get('zloto_mfw'), SU_ZLOTO_PROG, 'z funduszu vs MFW')
     mies('ropa Brent', C.get('brent'), (M.get('s') or {}).get('ropa_brent'), SU_ROPA_PROG, 'EIA vs Bank Światowy')
     mies('ropa WTI', C.get('wti'), (M.get('s') or {}).get('ropa_wti'), SU_ROPA_PROG, 'EIA vs Bank Światowy')
     a, b = _su_mies_wiersz((M.get('k') or {}).get('miedz_mfw')), _su_mies_wiersz((M.get('s') or {}).get('miedz'))
@@ -5987,9 +5987,7 @@ SU3_ETYKIETA = {'pozycje': 'surowce: pozycje funduszy — USA, 30 rynków + fund
 SU3_PROG = {'pozycje': ('w', 13 * 24 * 60), 'pozycje_ice': ('w', 14 * 24 * 60), 'pozycje_iceab': ('w', 14 * 24 * 60), 'fundusze': ('d', 36 * 60)}
 SU3_BANKI_STARE = 120   # dni od końca miesiąca danych — kraj z danymi starszymi wymieniony w uwadze wiersza banków (bez ⚠️)
 SU3_OZ_T = 32150.7466   # uncji trojańskich w tonie metrycznej
-SU3_NAV_PROG = 0.1      # % — wartość aktywów funduszu GLD/GLDM ÷ (uncje × cena złota z tego pliku) − 1; test wsteczny na archiwach
-                        # (ws53/v298-dane3/bt/bt_fundusze.py): GLD 2005–10.2026 — 5473 dni, p99 0,056%, ponad 0,1% tylko 10.04.2026 (−0,34%);
-                        # GLDM 2018–10.2026 — 2081 dni, maks. 0,023% → ⚠️ powyżej 0,1% (1 dzień na 7554 dni funduszu)
+SU3_CENA_PROG = 0.05    # % — v631: cena złota z GLDM ÷ cena złota z GLD − 1 (dwa niezależne pliki, różne opłaty): 2023 – 12.2026 najwyżej 0,018%
 SU3_TFF_TOL = (5, 0.005)   # TFF: tolerancja sumy jak w cftc_consistent zbieracza (max 5 kontraktów, 0,5% OI)
 SU3_CIT_TOL = 5            # CIT: zaokrąglenia CFTC (2026: 354 z 507 wierszy różni się o 1–2 kontrakty) — jak SU_CIT_TOL zbieracza; pozostałe — dokładnie
 
@@ -6198,21 +6196,20 @@ def surowce_banki_porownania(j):
 
 
 def surowce_porownania3(j):
-    """Porównania etapu 3 z pliku strony (bez sieci): wartość aktywów GLD/GLDM wobec uncji × ceny (⚠️ powyżej SU3_NAV_PROG, test wsteczny
+    """Porównania etapu 3 z pliku strony (bez sieci): cena złota z GLDM wobec ceny z GLD (⚠️ powyżej SU3_CENA_PROG, test wsteczny
     w komentarzu stałej), złoto Chin — MFW wobec SAFE w tych samych miesiącach (ℹ️: SAFE podaje 万盎司 — zgodność do 5000 uncji; za krótka
     historia na próg ⚠️), liczba rynków w pozycjach (ℹ️). → {'wiersze': [(opis, znak)], 'uwagi': [...]}."""
     W, U = [], []
     if not isinstance(j, dict):
         return {'wiersze': W, 'uwagi': U}
     F = (j.get('fundusze') or {}).get('f') if isinstance(j.get('fundusze'), dict) else None
-    for k in ('GLD', 'GLDM'):
-        e = (F or {}).get(k) if isinstance(F, dict) else None
-        if isinstance(e, dict) and _su3_num(e.get('nav_r')):
-            r = e['nav_r']
-            zn = '⚠️' if abs(r) > SU3_NAV_PROG else '✅'
-            W.append((f'fundusze: {k} {e.get("asof")} — wartość aktywów ÷ (uncje × cena złota) − 1 = {r:+.3f}% (próg {SU3_NAV_PROG:g}%)'.replace('.', ','), zn))
-            if zn == '⚠️':
-                U.append(f'surowce: fundusz {k} {e.get("asof")} — wartość aktywów nie zgadza się z ilością złota × ceną ({r:+.3f}%) — sprawdzić archiwum funduszu'.replace('.', ','))
+    e = (F or {}).get('GLDM') if isinstance(F, dict) else None
+    if isinstance(e, dict) and _su3_num(e.get('cena_r')):
+        r = e['cena_r']
+        zn = '⚠️' if abs(r) > SU3_CENA_PROG else '✅'
+        W.append((f'złoto {e.get("asof")}: cena z funduszu GLDM wobec ceny z GLD {r:+.3f}% (próg {SU3_CENA_PROG:g}%)'.replace('.', ','), zn))
+        if zn == '⚠️':
+            U.append(f'surowce: cena złota z dwóch funduszy różni się o {r:+.3f}% — sprawdzić uncje na jednostkę (SU_GLD_KOTW)'.replace('.', ','))
     g, i = ((F or {}).get('GLD') or {}) if isinstance(F, dict) else {}, ((F or {}).get('IAU') or {}) if isinstance(F, dict) else {}
     if isinstance(g.get('asof'), str) and isinstance(i.get('asof'), str) and g['asof'] > i['asof']:
         try:
@@ -8789,7 +8786,7 @@ def surowce_cftc_kontrola(j, R, pobierz=None):
 #    powstaje w środę po południu, pobranie w nocy ze środy na czwartek (ten sam dzień co bramka zbieracza i pole next — v304b);
 #  pszenica (tydzień do niedzieli, publikacja w czwartek, 2016–10.2026): 13 dni — 0% poza prawdziwą przerwą źródła (07–09.2021: 12 tygodni
 #    bez danych — tam ⚠️ jest słuszny).
-# Porównanie (najwyżej ⚠️): złoto w zł/g (dzień D) wobec ceny złota w USD/oz z pliku surowców (LBMA PM z archiwum funduszu) × kurs USD/PLN z pliku
+# Porównanie (najwyżej ⚠️): złoto w zł/g (dzień D) wobec ceny złota w USD/oz z pliku surowców (LBMA PM wyliczona z funduszu) × kurs USD/PLN z pliku
 # rynków (kursy referencyjne EBC) ÷ 31,1034768 — z OSTATNIEJ sesji przed D, w której są obie liczby (cena dnia D jest liczona z cen poprzedniej
 # sesji: mediana różnicy 0,16%, a z ceną tego samego dnia — 0,60%). Test wsteczny 2013–10.2026 (bt/bt_zloto.py, 3345 dni): p99 1,45%, maks.
 # 4,45%; próg 3,0% — ponad próg 0,09% dni (5 lat: 0,25%, ostatnie 12 mies. przy zmiennym złocie 2026: 0,83%); próg 2,0% dawałby 4,55% w

@@ -30732,10 +30732,6 @@ class SondaSurowceV294p(unittest.TestCase):
         td_q = {s: {'symbol': s, 'datetime': '2026-10-08', 'timestamp': 1791417600, 'last_quote_at': 1791460800, 'close': '4156.4', 'is_market_open': True}
                 for s in ('XAU/USD', 'XAG/USD', 'XPD/USD', 'WTI/USD', 'XBR/USD')}
         td_q['XPT/USD'] = td_ts['XPT/USD']; td_q['HG1'] = td_ts['HG1']
-        spdr = self._xlsx(['Disclaimer', 'US GLD Historical Archive'], ['Date', '06-Oct-2026', 'US Holiday'],
-                          '<row r="1"><c r="A1" t="s"><v>0</v></c></row><row r="2"><c r="A2" t="s"><v>1</v></c><c r="B2"><v>381.025846</v></c></row>'
-                          '<row r="3"><c r="A3" s="2"><v>46300</v></c></row><row r="4"><c r="A4" s="1"/></row>',
-                          pre='<row r="1"><c r="B1" s="8"/></row><row r="2"><c r="B2" t="s"><v>2</v></c></row>')
         wbx = self._xlsx(['AFOSHEET', 'Monthly Prices'], ['2026M08', '2026M09', 'Updated on October 02, 2026'], '<row r="1"><c r="B1"><v>3283.05</v></c></row>')
         sprott = [{'dateTimeStamp': '2026-10-06T20:00:00', 'totalMarketValue': 15500000000.0, 'totalOunces1': 3751666.0, 'totalOunces2': 0},
                   {'dateTimeStamp': '2026-10-06T20:00:00', 'totalMarketValue': 13400000000.0, 'totalOunces1': 207194980.0, 'totalOunces2': 0},
@@ -30769,7 +30765,6 @@ class SondaSurowceV294p(unittest.TestCase):
             'RWTCD.htm': (200, b"<tr><td class='B6'>&nbsp;&nbsp;2026 Sep-28 to Oct- 2</td><td class='B3'>96.16</td><td class='B3'>85.23</td><td class='B5'>&nbsp;</td>"
                                b"<td class='B5'></td><td class='B5'></td></tr>"),
             'acer.europa.eu': (200, b'"DATE","NORTH-WEST EUROPE PRICE (EUR/MWh)","EU PRICE (EUR/MWh)","LNG BENCHMARK (EUR/MWh)"\n"2026-10-06","71.928","71.875","-3.816"\n"2026-10-07","72.1","74.058",""\n'),
-            'spdrgoldshares.com': (200, spdr),
             'sprott.com': (200, sprott),
             'cameco.com': (200, b'<table class="hidden"><tr><td>2026/09/30</td><td>89.63</td></tr><tr><td>2026/08/31</td><td>89.68</td></tr></table>'),
             'api.nbp.pl': (200, [{'data': '2026-10-06', 'cena': 519.24}, {'data': '2026-10-07', 'cena': 520.1}]),
@@ -30906,7 +30901,7 @@ class SondaSurowceV294p(unittest.TestCase):
                      'week=2026-10-02 rows=1', 'rel=2026-10-07 newest=2026-10-02 n=2', 'week=2026-09-25 rel=2026-10-01',
                      'close=2026-10-06 tables=1', 'weeks=1 newest=2026-09-29', 'rows=2 newest=2026-10-07 bm_newest=empty cols=4',
                      'total=5.5MB lm=2026-09-15 range lines=3 newest=2026-07', 'total=4.5MB lm=2026-10-06 range zip=True',
-                     'xlsx sheets=2 rows=4 dates=2 newest=2026-10-06', 'n=3 sig=e3/e1/e3+ newest=2026-10-06', 'dates=2 newest=2026-09-30',
+                     'n=3 sig=e3/e1/e3+ newest=2026-10-06', 'dates=2 newest=2026-09-30',
                      'r=2 newest=2026-10-07', 'ser=1 periods=2 newest=2026-M09', 'xlsx_link=yes',
                      'sheets=2 monthly_prices=True months=2 newest=2026M09 upd=2026-10-02', 'r=1 newest=2026-10-06', 'err=EQuery:Unknown_asset_pair',
                      'answer>0=True age=2.0h', 'rows=2 newest=2026-09-29', 'r=2 newest=2026-09-29 codes=2/4', 'obs=2 newest=2026-09-30 ser=2',
@@ -31614,6 +31609,11 @@ class SurowceV295(unittest.TestCase):
             ('2026-09-18', 'W_EPC0_SAX_YCUOK_MBBL', '23748'), ('2026-09-18', 'WCESTUS1', '426398')]
     GLD = [('29-Sep-2026', 0.09167919, 381.697147), ('30-Sep-2026', 0.09167828, 382.876002), ('01-Oct-2026', 0.09167709, 380.611193),
            ('02-Oct-2026', 0.09167638, 384.128625), ('05-Oct-2026', 0.09167296, 379.677307), ('06-Oct-2026', 0.09167208, 381.025846)]
+    # v631: plik funduszy strony [dzień, NAV jednostki, liczba jednostek] — GLD i GLDM; GLD wyżej = dawne archiwum funduszu (wzorzec w testach)
+    FUND_ZL = {'GLD': {'h': [['2026-09-29', 381.697147, 370700000], ['2026-09-30', 382.876002, 370100000], ['2026-10-01', 380.611193, 370400000],
+                             ['2026-10-02', 384.128625, 370100000], ['2026-10-05', 379.677307, 370300000], ['2026-10-06', 381.025846, 371600000]]},
+               'GLDM': {'h': [['2026-09-29', 82.350118, 371150000], ['2026-09-30', 82.605069, 371750000], ['2026-10-01', 82.117238, 372950000],
+                              ['2026-10-02', 82.876607, 373550000], ['2026-10-05', 81.918521, 375650000], ['2026-10-06', 82.210068, 376450000]]}}
     # gaz w magazynach USA (Lower 48, Bcf), tygodnie od 2020-09-04 do 2026-09-25 (strona historii EIA) — średnia 5 lat jak w raporcie
     NG0, NG = '2020-09-04', [3525,3614,3680,3756,3831,3877,3926,3955,3919,3927,3958,3940,3939,3848,3726,3574,3460,3330,3196,3009,2881,2689,2518,2281,1943,1845,1793,1782,1750,1764,1784,1845,1883,1898,1958,2029,2100,2215,2313,2411,2427,2482,2558,2574,2629,2678,2714,2727,2776,2822,2851,2871,2923,3006,3082,3170,3288,3369,3461,3548,3611,3618,3644,3623,3564,3505,3417,3362,3226,3195,3016,2810,2591,2323,2101,1911,1782,1643,1519,1440,1389,1415,1382,1397,1450,1490,1567,1643,1732,1819,1901,2003,2095,2169,2251,2311,2369,2401,2416,2457,2501,2519,2579,2640,2694,2771,2874,2977,3106,3231,3342,3394,3501,3580,3644,3564,3483,3462,3412,3325,3112,2891,2902,2820,2734,2583,2366,2266,2195,2114,2030,1972,1900,1853,1830,1855,1930,2009,2063,2141,2240,2336,2446,2550,2634,2729,2805,2881,2930,2971,2987,3001,3030,3065,3083,3115,3148,3205,3269,3359,3445,3529,3626,3700,3779,3773,3833,3826,3836,3719,3664,3577,3490,3476,3336,3182,2856,2659,2584,2530,2470,2374,2334,2325,2332,2296,2259,2283,2333,2425,2484,2569,2640,2719,2804,2900,2974,3045,3102,3134,3199,3209,3231,3249,3270,3264,3299,3334,3347,3387,3445,3493,3548,3630,3706,3785,3864,3931,3972,3969,3967,3937,3747,3622,3529,3413,3373,3115,2892,2571,2397,2297,2101,1840,1760,1698,1707,1744,1773,1830,1846,1934,2041,2145,2255,2375,2476,2598,2707,2802,2898,2953,3006,3052,3075,3123,3130,3186,3199,3217,3262,3333,3423,3499,3551,3631,3712,3798,3872,3905,3950,3936,3924,3913,3735,3569,3401,3364,3244,3174,3054,2813,2454,2202,2059,2007,1876,1838,1872,1818,1851,1900,1960,2063,2142,2205,2290,2391,2483,2578,2686,2759,2835,2922,2983,3024,3056,3084,3117,3153,3169,3184,3214,3254,3298,3351,3415]
     FAO = ('FAO Food Price Index,,,,,,\n2014-2016=100,,,,,,\nDate,Food Price Index,Meat,Dairy,Cereals,Oils,Sugar\n,,,,,,\n'
@@ -31641,12 +31641,6 @@ class SurowceV295(unittest.TestCase):
     def spot_rows(self):
         rows = [(d, 'RWTC', str(v)) for d, v in self.WTI.items()] + [(d, 'RBRTE', str(v)) for d, v in self.BRENT.items()] + self.PROD
         return self.api(sorted(rows, reverse=True), lambda s: '$/BBL' if s in ('RWTC', 'RBRTE') else '$/GAL')
-
-    def gld_xlsx(self):
-        head = ['Date', 'Closing Price', 'Ounces of Gold per Share', 'NAV/Share at 10:30am NYT', 'Indicative Price per Share at 4:15pm NYT',
-                'Total Ounces of Gold in the Trust', 'Total Net Asset Value in the Trust']   # v298: ilość złota w funduszu (część fundusze)
-        return _xlsx({'Disclaimer': [['x']], 'US GLD Historical Archive': [head] + [[d, 1.0, oz, nav, 1.0] + list(SurowceEtap3V298.GLD_IL[d])
-                                                                              for d, oz, nav in self.GLD]})
 
     def wb_xlsx(self, cocoa_unit='($/kg)'):
         names = ['', 'Crude oil, average', 'Crude oil, Brent', 'Crude oil, WTI', 'Copper', 'Gold', 'Cocoa', 'Beef **']
@@ -31708,8 +31702,6 @@ class SurowceV295(unittest.TestCase):
                 return self.DZ.encode()
             if url == zd.SU_ACER_URL:
                 return self.ACER.encode('latin-1')
-            if url == zd.SU_GLD_URL:
-                return self.gld_xlsx()
             if url == zd.SU_SPROTT_URL:
                 return json.dumps(self.SPROTT).encode()
             if url.startswith(zd.TD + '/quote?symbol=XAU/USD'):
@@ -31743,6 +31735,7 @@ class SurowceV295(unittest.TestCase):
 
     def build(self, prev=None, hist=None, now=None, **kw):
         fetch, calls = self.siec(**{k: kw.pop(k) for k in ('fail', 'spot') if k in kw})
+        kw.setdefault('fund', {'f': dict(self.FUND_ZL)})   # v631: cena złota z pliku funduszy
         out, h, zm = zd.build_surowce(prev, hist, kw.pop('keys', self.keys()), now=now or self.NOW, fetch=fetch, **kw)
         return out, h, zm, calls
 
@@ -31804,8 +31797,13 @@ class SurowceV295(unittest.TestCase):
         self.assertRaisesRegex(RuntimeError, 'brak kolumn', zd.parse_acer, '"DATE","PRICE"\n"2026-10-07","1"\n')
 
     def test_gld_lbma_pm_i_sprott(self):
-        g = zd.parse_gld_archive(self.gld_xlsx())
-        self.assertEqual(g['2026-10-06'], round(381.025846 / 0.09167208, 2)); self.assertEqual(len(g), 6)
+        ctx = SurowceEtap3V298().ctx(); ctx['fund'] = {'f': self.FUND_ZL}   # v631: bez sieci (fetch None)
+        self.assertEqual(zd._su_gld(ctx), '2026-10-06')
+        g = ctx['H']['d']['gold']; self.assertEqual(len(g), 6)
+        for d, oz, nav in self.GLD:   # wzorzec: dawne archiwum funduszu z tego samego dnia
+            iso = datetime.datetime.strptime(d, '%d-%b-%Y').date().isoformat()
+            self.assertLess(abs(g[iso] / (nav / oz) - 1) * 100, 0.015, iso)
+        self.assertLess(abs(ctx['st']['gld']['zg']), 0.02); self.assertEqual(ctx['bledy'], [])
         day, v, kon = zd.parse_sprott(self.SPROTT)
         self.assertEqual((day, v), ('2026-10-06', {'uran': 89.62, 'copper': 14627.0}), 'uran USD/lb (Cameco 30.09: 89,63), miedź USD/t')
         self.assertEqual((round(kon['gold'], 2), round(kon['silver'], 2)), (4164.18, 61.34), 'złoto i srebro z trustów — do sprawdzenia kolejności')
@@ -31948,7 +31946,7 @@ class SurowceV295(unittest.TestCase):
         self.assertEqual(set(out['part_at'].values()), {self.NOW.isoformat()}); self.assertEqual(out['at'], self.NOW.isoformat())
         self.assertEqual(out['next'], {'ceny': '2026-10-08T12:00:00+00:00', 'zapasy': '2026-10-14T14:30:00+00:00',
                                        'mies': '2026-11-03T12:00:00+00:00', 'markets': '2026-10-09T19:30:00+00:00',
-                                       'pozycje': '2026-10-09T19:30:00+00:00', 'fundusze': '2026-10-08T01:00:00+00:00',
+                                       'pozycje': '2026-10-09T19:30:00+00:00', 'fundusze': '2026-10-08T06:00:00+00:00',
                                        'banki': '2026-11-07T12:00:00+00:00'})   # v298
         self.assertEqual(zm, {s for s, _ in zd.SU_ZR})
         n = {u.split('?')[0].split('/data/')[0] for u, _, _ in calls if u.startswith(zd.EIA_API)}
@@ -31962,7 +31960,7 @@ class SurowceV295(unittest.TestCase):
         self.assertEqual(C['wti']['q'], [['2026-09-25', 'skok', 'niepotw']])
         self.assertEqual((C['ttf']['x'], C['ttf']['d'][-2:]), (['wyl'], [['2026-10-06', 75.691], ['2026-10-07', None]]))
         self.assertEqual(C['gold']['live'], {'v': 4171.35, 'at': '2026-10-07T15:40:00+00:00', 'z': 'td', 'at_zrodla': True})
-        self.assertEqual((C['gold']['d'][-1], C['gold']['x']), (['2026-10-06', round(381.025846 / 0.09167208, 2)], ['wyl']))
+        self.assertEqual((C['gold']['d'][-1], C['gold']['x']), (['2026-10-06', 4156.57], ['wyl']))
         self.assertEqual((C['silver']['x'], C['silver']['d'][-1]), (['kontr'], ['2026-10-06', 64.11]))
         self.assertEqual((C['copper']['d'], C['uran']['d'], C['uran']['x']), ([['2026-10-06', 14627.0]], [['2026-10-06', 89.62]], ['wyl', 'fund']))
         self.assertEqual(C['crack321']['d'][-3:], [['2026-09-28', round((2 * 3.418 + 4.91) * 14 - 99.37, 2)],
@@ -32310,7 +32308,7 @@ class SurowceV295(unittest.TestCase):
 
     def test_zloto_teraz_bez_serii_dziennej(self):
         # archiwum funduszu (seria dzienna złota) z błędem przy pierwszym przebiegu: notowanie z Twelve Data (zużyty kredyt) zostaje w stanie źródła
-        out, h, zm, _ = self.build(fail=('spdrgoldshares',))
+        out, h, zm, _ = self.build(fund=None)   # v631: plik funduszy strony jeszcze niedostępny
         self.assertIn('td', zm); self.assertNotIn('gold', out['ceny'])
         lv = {'v': 4171.35, 'at': '2026-10-07T15:40:00+00:00', 'z': 'td', 'at_zrodla': True}
         self.assertEqual(out['st']['td']['live'], lv)
@@ -33271,16 +33269,9 @@ class SurowceEtap3V298(unittest.TestCase):
                                  ['Foreign currency reserves'], usd, ['Gold'], qty, ['5. 其他储备资产', '1.89'], ['合计', '38362.81']]})
 
     @classmethod
-    def gldm_xlsx(cls, rows=None):
-        head = ['Date', 'Closing Price', 'Ounces of Gold per Share', 'NAV/Share at 10:30am NYT', 'Total Ounces of Gold in the Trust', 'Tonnes of Gold',
-                'Total Net Asset Value in the Trust']
-        body = [[d, 1.0, ops, nav, oz, round(oz / cls.T, 2), tv] for d, ops, nav, oz, tv in (rows or cls.GLDM)]
-        return _xlsx({'Disclaimer': [['x']], 'US GLDM Historical Archive': [head, ['07-Sep-2026'] + ['US Holiday'] * 6] + body})
-
-    @classmethod
     def siec3(cls, url):
         """Odpowiedzi źródeł etapu 3 (także dla sieci testowej SurowceV295); inny adres = None."""
-        T = {zd.SU_GLDM_URL: cls.gldm_xlsx, zd.SU_IMF_IL_ZL_URL: lambda: json.dumps(cls.imf_il()).encode(),
+        T = {zd.SU_IMF_IL_ZL_URL: lambda: json.dumps(cls.imf_il()).encode(),
              zd.SU_SAFE_ZL_PAGE: lambda: cls.SAFE_PAGE.encode(), cls.SAFE_URL: cls.safe_xlsx,
              zd.SU_IMF_IRFCL_URL: lambda: json.dumps(BankiZlotoV338.irfcl_stary()).encode(),   # v338: druga tabela MFW (źródło irfcl) — te same miesiące co IL
              zd.SU_CIT_WEEK_URL: lambda: _E3_CITW.encode(), zd.SU_CIT_YEAR_URL.format(2026): lambda: cls.zip_txt('annualci.txt', _E3_CITY),
@@ -33424,21 +33415,23 @@ class SurowceEtap3V298(unittest.TestCase):
     # ---- fundusze ----
     def test_fundusze_tony_z_uncji_naśladowcy_iau_i_sumy(self):
         v = SurowceV295()
-        raw = {zd.SU_GLD_URL: v.gld_xlsx(), zd.SU_SPROTT_URL: json.dumps(v.SPROTT).encode()}
+        raw = {zd.SU_SPROTT_URL: json.dumps(v.SPROTT).encode()}
         seen = []
-        ctx = self.ctx(raw=raw, fetch=self.siec_z({zd.SU_GLDM_URL: self.gldm_xlsx()}, seen))
+        ctx = self.ctx(raw=raw, fetch=self.siec_z({}, seen)); ctx['fund'] = {'f': v.FUND_ZL}
         ctx['udane'] = {'gld', 'sprott'}
-        ctx['H']['d']['gold'] = {datetime.datetime.strptime(d, '%d-%b-%Y').date().isoformat(): round(nav / oz, 2) for d, oz, nav in v.GLD}
+        self.assertEqual(zd._su_gld(ctx), '2026-10-06')
         self.assertEqual((zd._su_fu_gld(ctx), zd._su_fu_gldm(ctx), zd._su_fu_sprott(ctx)), ('2026-10-06', '2026-10-06', '2026-10-06'))
-        self.assertEqual(seen, [zd.SU_GLDM_URL], 'GLD i Sprott z odpowiedzi liderów — tylko GLDM pobrany')
+        self.assertEqual(seen, [], 'v631: GLD i GLDM z pliku funduszy strony, Sprott z odpowiedzi lidera — bez zapytań')
         F = ctx['H']['f']
-        self.assertEqual((F['GLD']['2026-10-06'], F['GLDM']['2026-10-06']), (round(34079177.78 / self.T, 3), round(7446609.44 / self.T, 3)))
-        self.assertEqual(len(F['GLDM']), 6, 'wiersz „US Holiday” pominięty')
+        for t, wz in (('GLD', {d: il for d, (il, _) in self.GLD_IL.items()}), ('GLDM', {r[0]: r[3] for r in self.GLDM})):   # v631: wzorzec — dawne archiwa
+            self.assertEqual(len(F[t]), 6)
+            for d, il in wz.items():
+                self.assertLess(abs(F[t][datetime.datetime.strptime(d, '%d-%b-%Y').date().isoformat()] / (il / self.T) - 1) * 100, 0.05, (t, d))
         self.assertEqual((F['PHYS']['2026-10-06'], F['PSLV']['2026-10-06'], F['SPPP_pt']['2026-10-06'], F['SPPP_pd']['2026-10-06'], F['SPUT']['2026-10-06'], F['COP']['2026-10-06']),
                          (round(3751666 / self.T, 3), round(207194980 / self.T, 3), round(200095 / self.T, 3), round(155159 / self.T, 3), 81.697, 14559.0))
-        self.assertEqual(ctx['st']['gld_t']['nav_r'], {'GLD': round((141589204298.47 / (34079177.78 * 381.025846 / 0.09167208) - 1) * 100, 4)})
+        self.assertEqual(ctx['st']['gld_t']['q']['GLD'][0], '2026-10-06'); self.assertNotIn('nav_r', ctx['st']['gld_t'])
         iau = zd._su_fu_iau(ctx['H'], {'f': {'IAU': {'h': self.IAU}}})
-        self.assertEqual((F['IAU']['2026-10-06'], iau), (463.524, ['2026-10-06', round(78.120048 * 792900000 / ctx['H']['d']['gold']['2026-10-06'], 2)]),
+        self.assertEqual((F['IAU']['2026-10-06'], iau), (463.505, ['2026-10-06', round(78.120048 * 792900000 / ctx['H']['d']['gold']['2026-10-06'], 2)]),
                          'IAU = wartość aktywów ÷ cena złota (wydawca 06.10: 463,54 t)')
         e3, fs = zd._su_etap3(ctx, None)
         f = e3['fundusze']['f']
@@ -33462,7 +33455,8 @@ class SurowceEtap3V298(unittest.TestCase):
         zam = [v.SPROTT[i] for i in (0, 4, 2, 3, 1, 5)] + v.SPROTT[6:]
         ctx3 = self.ctx(raw={zd.SU_SPROTT_URL: json.dumps(zam).encode()}); ctx3['H']['d']['silver'] = {'2026-10-02': 62.9}
         self.assertRaisesRegex(RuntimeError, 'silver z listy', zd._su_fu_sprott, ctx3)
-        self.assertRaisesRegex(RuntimeError, 'brak kolumny uncji', zd.parse_spdr_ilosc, _xlsx({'US GLDM Historical Archive': [['Date', 'NAV/Share']]}), 'GLDM')
+        ctx4 = self.ctx(); ctx4['fund'] = {'f': {'IAU': {'h': self.IAU}}}
+        self.assertRaisesRegex(RuntimeError, 'GLDM: brak dni z ceną', zd._su_fu_gldm, ctx4); self.assertRaisesRegex(RuntimeError, 'brak dni wspólnych', zd._su_gld, ctx4)
 
     # ---- banki ----
     def test_banki_uncje_na_tony_kraj_ze_swoim_miesiacem_i_safe(self):
@@ -33506,7 +33500,9 @@ class SurowceEtap3V298(unittest.TestCase):
         self.assertTrue(due('cftcd', z, now, {'st': {}, 'udane': {'cftc'}}), 'lider pobrany w tym przebiegu — bez zapytania')
         self.assertFalse(due('cftcd', z, now, {'st': {'cftc': {'asof': '2026-09-29'}}, 'udane': set()}), 'bez lidera i bez nowszych danych — czeka')
         self.assertTrue(due('cftcd', z, now, {'st': {'cftc': {'asof': '2026-10-06'}}, 'udane': set()}), 'lider ma nowszy raport — własne pobranie')
-        self.assertTrue(due('gld_t', {}, now, {'udane': set()}), 'start — własne pobranie')
+        self.assertFalse(due('gld_t', {}, now, {'udane': set()}), 'v631: bez pliku funduszy — nie ma czego liczyć')
+        zl = {'zl': {'gld': '2026-10-07', 'gld_t': '2026-10-07', 'gldm': '2026-10-06'}}
+        self.assertEqual([due(s, {'asof': '2026-10-06', 'at': '2026-10-07T13:05:00+00:00'}, now, zl) for s in ('gld', 'gld_t', 'gldm')], [True, True, False], 'nowszy dzień w pliku funduszy')
         e = dict(z, err='x')
         self.assertFalse(due('cftcd', dict(e, **{'try': '2026-10-09T17:00:00+00:00'}), now, {'udane': set()}), 'po błędzie — dopiero po 6 h')
         self.assertTrue(due('cftcd', dict(e, **{'try': '2026-10-09T14:00:00+00:00'}), now, {'udane': set()}))
@@ -33521,7 +33517,7 @@ class SurowceEtap3V298(unittest.TestCase):
         self.assertFalse(due('cit', p, T(2026, 10, 23, 20, 40), {}), 'przerwa w pracy urzędu (brak 3 raportów) — co 12 h, nie co 30 min')
         self.assertTrue(due('cit', p, T(2026, 10, 23, 21, 1), {}))
         g = {'at': '2026-10-07T13:05:00+00:00', 'try': '2026-10-07T13:05:00+00:00'}
-        self.assertFalse(due('gldm', g, T(2026, 10, 8, 0, 50), {})); self.assertTrue(due('gldm', g, T(2026, 10, 8, 1, 5), {}), 'archiwum GLDM jak GLD: 01:00 UTC')
+        self.assertFalse(due('gldm', g, T(2026, 10, 8, 1, 5), {}), 'v631: bez zapytań o stałej porze')
         m = {'at': '2026-10-07T17:10:00+00:00', 'try': '2026-10-07T17:10:00+00:00', 'asof': '2026-08'}
         self.assertFalse(due('imf_il', m, T(2026, 10, 8, 17, 0), {})); self.assertTrue(due('imf_il', m, T(2026, 10, 8, 17, 10), {}), 'MFW raz na dobę')
         self.assertTrue(due('imf_il', {}, T(2026, 10, 8, 17, 0), {}))
@@ -33533,20 +33529,21 @@ class SurowceEtap3V298(unittest.TestCase):
         nx = zd._su_next
         self.assertEqual(nx('pozycje', {'pozycje': {'asof': {'cftc': '2026-09-29'}}}, self.NOW), '2026-10-09T19:30:00+00:00')
         self.assertEqual(nx('pozycje', {'pozycje': {'asof': {'cftc': '2026-09-22'}}}, self.NOW), '2026-10-02T19:30:00+00:00', 'zaległa (w przeszłości)')
-        self.assertEqual((nx('fundusze', {}, T(2026, 10, 9, 22, 0)), nx('fundusze', {}, T(2026, 10, 10, 5, 0)), nx('fundusze', {}, T(2026, 10, 13, 0, 30))),
-                         ('2026-10-10T01:00:00+00:00', '2026-10-13T01:00:00+00:00', '2026-10-13T01:00:00+00:00'), 'po sesji NYSE: wtorek–sobota 01:00')
+        self.assertEqual((nx('fundusze', {}, T(2026, 10, 9, 22, 0)), nx('fundusze', {}, T(2026, 10, 10, 6, 5)), nx('fundusze', {}, T(2026, 10, 13, 5, 30))),
+                         ('2026-10-10T06:00:00+00:00', '2026-10-13T06:00:00+00:00', '2026-10-13T06:00:00+00:00'), 'v631: po pliku funduszy, wtorek–sobota 06:00')
         self.assertEqual((nx('banki', {}, T(2026, 10, 3, 8, 0)), nx('banki', {}, T(2026, 12, 9, 8, 0))), ('2026-10-07T12:00:00+00:00', '2027-01-07T12:00:00+00:00'))
 
     # ---- całość na nagraniach (sieć testowa v295 + nagrania etapu 3) ----
     def test_caly_przebieg_drugi_bez_zapytan_blad_czesci_i_historia(self):
         fetch, calls = SurowceV295().siec()
-        fund = {'f': {'IAU': {'h': self.IAU}}}
+        fund = {'f': {'IAU': {'h': self.IAU}, **SurowceV295.FUND_ZL}}
         out, h, zm = zd.build_surowce(None, None, {}, now=self.NOW, fetch=fetch, fund=fund)
         self.assertTrue({s for s, _ in zd.SU_E3_ZR} <= zm, zm)
         self.assertEqual({p: out['ok'][p] for p in ('pozycje', 'fundusze', 'banki')}, {'pozycje': True, 'fundusze': True, 'banki': True}, out.get('err'))
         n = lambda u: len([c for c, _, _ in calls if c == u])   # noqa: E731
-        self.assertEqual((n(zd.CFTCD_WEEK_URL), n(zd.CFTCD_YEAR_URL.format(2026)), n(zd.SU_GLD_URL), n(zd.SU_SPROTT_URL)), (1, 1, 1, 1),
-                         'naśladowcy (pozycje CFTC, GLD w tonach, trusty) bez drugiego zapytania')
+        self.assertEqual((n(zd.CFTCD_WEEK_URL), n(zd.CFTCD_YEAR_URL.format(2026)), n(zd.SU_SPROTT_URL)), (1, 1, 1),
+                         'naśladowcy (pozycje CFTC, trusty) bez drugiego zapytania')
+        self.assertFalse([c for c, _, _ in calls if 'spdrgoldshares' in c], 'v631: serwer funduszu zabrania automatom całości — zero zapytań')
         for k in ('at', 'src', 'url', 'data_url', 'unit', 'asof', 'order', 'markets'):
             self.assertIn(k, out, 'klucz v92 bez zmian')
         self.assertEqual(sorted(out['markets']), ['copper', 'gold', 'silver', 'wti'])
@@ -33557,9 +33554,9 @@ class SurowceEtap3V298(unittest.TestCase):
         self.assertTrue(any('pozycje USA (30 rynków): brak rynku w raporcie' in x for x in zd.META['notes']), 'nagranie v295: 4 rynki — reszta notatką, nie zero')
         F = out['fundusze']['f']
         self.assertEqual((F['GLD']['d'][-1], F['IAU']['d'][-1], F['IAU']['x'], F['PHYS']['u'], F['SPUT']['u']),
-                         (['2026-10-06', round(34079177.78 / self.T, 3)], ['2026-10-06', 463.524], ['wyl'], 't', 'mln lb'))
+                         (['2026-10-06', 1060.068], ['2026-10-06', 463.505], ['wyl'], 't', 'mln lb'))
         self.assertEqual((out['banki']['kr']['CN']['z'], out['banki']['kr']['PL']['asof']), ('safe', '2026-08'))
-        self.assertEqual((set(h) >= {'f', 'fs', 'b'}, h['f']['GLD'][-1], h['fs']['au_usa'][-1][0], sorted(h['b'])), (True, ['2026-10-06', round(34079177.78 / self.T, 3)], '2026-10-06',
+        self.assertEqual((set(h) >= {'f', 'fs', 'b'}, h['f']['GLD'][-1], h['fs']['au_usa'][-1][0], sorted(h['b'])), (True, ['2026-10-06', 1060.068], '2026-10-06',
                                                                                                     ['CN', 'CN_safe', 'DE', 'PL', 'PL_irfcl', 'RU', 'RU_irfcl']))   # v338: + serie drugiej tabeli MFW
         self.assertEqual(zd.META['errors'], [])
         # drugi przebieg 10 min później: nic należnego — te same części, bez zapytań
@@ -33622,7 +33619,7 @@ class SurowceEtap3V298(unittest.TestCase):
         k = SurowceV295._kontrola()
         U = datetime.timezone.utc
         fetch, _ = SurowceV295().siec()
-        out, _, _ = zd.build_surowce(None, None, {}, now=self.NOW, fetch=fetch, fund={'f': {'IAU': {'h': self.IAU}}})
+        out, _, _ = zd.build_surowce(None, None, {}, now=self.NOW, fetch=fetch, fund={'f': {'IAU': {'h': self.IAU}, **SurowceV295.FUND_ZL}})
         rows = {r[0]: r for r in k.surowce_swiezosc3(out, self.NOW + datetime.timedelta(hours=1))}
         E = k.SU3_ETYKIETA
         self.assertEqual([rows[E[x]][1] for x in ('pozycje', 'pozycje_ice', 'fundusze', 'banki')], ['✅', '✅', '✅', 'ℹ️'])
@@ -33652,12 +33649,12 @@ class SurowceEtap3V298(unittest.TestCase):
         R = {'bledy': [], 'uwagi': []}
         k.surowce_kontrola(zly, R)
         self.assertTrue(R['bledy'] and all(b.startswith('surowce.json: sprzeczność w pliku — ') for b in R['bledy']))
-        # porównania: wartość aktywów GLD (⚠️ powyżej 0,1% — test wsteczny), Chiny MFW vs SAFE (tylko ℹ️), liczba rynków
-        P = k.surowce_porownania3({'v': 2, 'fundusze': {'f': {'GLD': {'asof': '2026-04-10', 'nav_r': 0.3445}, 'GLDM': {'asof': '2026-10-06', 'nav_r': -0.0101}}},
+        # porównania: cena złota z GLDM wobec GLD (v631: ⚠️ powyżej 0,05% — test wsteczny), Chiny MFW vs SAFE (tylko ℹ️), liczba rynków
+        P = k.surowce_porownania3({'v': 2, 'fundusze': {'f': {'GLD': {'asof': '2026-10-06'}, 'GLDM': {'asof': '2026-10-06', 'cena_r': -0.0812}}},
                                    'banki': {'kr': {'CN': {'kontr': [['2026-06', 75440000.0, 75460000.0]]}}}})
         W = dict(P['wiersze'])
-        self.assertEqual([zn for o, zn in P['wiersze']], ['⚠️', '✅', 'ℹ️', '✅'])   # v338: + wiersz skoku zapasu banków (brak skoku = ✅)
-        self.assertTrue(any('fundusz GLD 2026-04-10' in u for u in P['uwagi'])); self.assertEqual(len(P['uwagi']), 1, 'Chiny: różnica — tylko informacja')
+        self.assertEqual([zn for o, zn in P['wiersze']], ['⚠️', 'ℹ️', '✅'])   # v338: + wiersz skoku zapasu banków (brak skoku = ✅)
+        self.assertTrue(any('cena złota z dwóch funduszy różni się o -0,081%' in u for u in P['uwagi']), P['uwagi']); self.assertEqual(len(P['uwagi']), 1, 'Chiny: różnica — tylko informacja')
         self.assertTrue(any('różne: 2026-06' in o for o in W))
         P2 = k.surowce_porownania3({'v': 2, 'fundusze': {'f': {'GLD': {'asof': '2026-10-06'}, 'IAU': {'asof': '2026-09-30'}}}})
         self.assertEqual(P2['wiersze'], [('fundusze: IAU z 2026-09-30, GLD z 2026-10-06 — suma złota w funduszach czeka na IAU (6 dni)', 'ℹ️')])
@@ -34098,7 +34095,7 @@ class SurowcePoprawkiV301(unittest.TestCase):
     kontrakt Brenta równy WTI, brakujący tydzień pozycji i IAU dla wcześniejszego dnia. Bez zegara (NOW przypięty) i bez sieci (nagrania)."""
     NOW = datetime.datetime(2026, 10, 7, 17, 10, tzinfo=datetime.timezone.utc)
     T = 32150.7466
-    FUND = {'f': {'IAU': {'h': SurowceEtap3V298.IAU}}}
+    FUND = {'f': {'IAU': {'h': SurowceEtap3V298.IAU}, **SurowceV295.FUND_ZL}}
 
     def setUp(self):
         zd.META['errors'].clear(); zd.META['notes'].clear(); zd.META['ok'].clear()
@@ -42566,7 +42563,7 @@ class BankiZlotoV338(unittest.TestCase):
     SAFE_URL = 'https://www.safe.gov.cn/en/file/file/20261008/3cf0c472b23c4feeab5cfa72dc7ec36d.xlsx'
     SAFE_PAGE = ('<html><title>Official Reserve Assets (2026)_Forex Reserves_State Administration of Foreign Exchange</title>'
                  '<a href="/en/file/file/20261008/3cf0c472b23c4feeab5cfa72dc7ec36d.xlsx" title="xlsx.xlsx">xlsx</a></html>')
-    FUND = {'f': {'IAU': {'h': SurowceEtap3V298.IAU}}}
+    FUND = {'f': {'IAU': {'h': SurowceEtap3V298.IAU}, **SurowceV295.FUND_ZL}}
     ORYGINALNE_10 = ['PL', 'CN', 'TR', 'IN', 'CZ', 'KZ', 'JP', 'US', 'DE', 'RU']
 
     def setUp(self):
@@ -46383,7 +46380,7 @@ class LiczbaZrodelV347(unittest.TestCase):
         self.assertEqual(zd.zrodla_meta({'surowce_ceny': False}), {'n': 6, 'ok': 5})
         self.assertEqual(zd.zrodla_meta({'surowce_ceny': True}), {'n': 6, 'ok': 6})
         self.assertEqual(zd.zrodla_meta({'surowce_ceny': False, 'twelvedata': True, 'surowce_fundusze': True}), {'n': 6, 'ok': 5},
-                         'twelvedata, sprott i spdr-gold potwierdzone w innych częściach; z trzech niepotwierdzonych (acer, eia, fmp) milczy jedno')
+                         'twelvedata, sprott i ssga potwierdzone w innych częściach; z trzech niepotwierdzonych (acer, eia, fmp) milczy jedno')
         self.assertEqual(zd.zrodla_meta({'surowce_ceny': False, 'twelvedata': True, 'surowce_fundusze': True, 'eia': True, 'surowce_pozycje': True}), {'n': 8, 'ok': 7})
         # część z jednym źródłem i ok False: źródło milczy (nic nie łagodzi)
         self.assertEqual(zd.zrodla_meta({'eia': False}), {'n': 1, 'ok': 0})
@@ -70761,7 +70758,7 @@ class TestV421Murban(unittest.TestCase):
     """v421 (F11Z24): Murban jako podczęść pozycje.iceab (źródło iceab, uzupełniające wobec Londynu): parser tego samego układu pliku, wpis z grupą
     producentów i handlowców, bramka publikacji jak Londyn, błąd = notatka, kontrola (świeżość 14 dni, spójność sum, wiersz informacyjny)."""
     NOW = SurowceEtap3V298.NOW
-    FUND = {'f': {'IAU': {'h': SurowceEtap3V298.IAU}}}
+    FUND = {'f': {'IAU': {'h': SurowceEtap3V298.IAU}, **SurowceV295.FUND_ZL}}
 
     def test_parser_ten_sam_uklad_inny_rynek(self):
         o, bad = zd.parse_ice_cot('\ufeff' + _E3_AB, zd.SU_POZ_AB)
@@ -90833,3 +90830,61 @@ class TestV630PustePola(unittest.TestCase):
         self.assertLess(src.index('        pola_zapis(R, OUT_DIR)'), src.index('        uwagi_zapis(R, OUT_DIR)'), 'nowa uwaga też dostaje datę początku')
         with open(os.path.join(self.ROOT, '.github', 'workflows', 'kontrola.yml'), encoding='utf-8') as f:
             self.assertIn('git add kontrola/pola.json', f.read())
+
+
+class ZlotoZFunduszyV631(unittest.TestCase):
+    """v631: cena złota i tony GLD/GLDM z pliku funduszy strony (bez osobnego zapytania): zgodność z dawnym archiwum poza próbką, dni bez sesji,
+    podział jednostek, niezgodne fundusze, zapisane dni do kotwicy bez zmian, kontrola."""
+    G18 = {'GLD': {'h': [['2026-12-16', 332.863742, 360900000], ['2026-12-17', 335.357408, 359700000], ['2026-12-18', 332.348831, 364700000]]},
+           'GLDM': {'h': [['2026-12-16', 71.862742, 389750000], ['2026-12-17', 72.401485, 389750000], ['2026-12-18', 71.752636, 390350000]]}}
+    STARE = {'2026-12-16': (3634.0, 1028.743, 239.757), '2026-12-17': (3661.25, 1024.968, 239.736)}   # dawne archiwum: cena, tony GLD, tony GLDM
+
+    def licz(self, f, gold=None, tony=None):
+        ctx = SurowceEtap3V298().ctx(); ctx['fund'] = {'f': json.loads(json.dumps(f))}
+        ctx['H']['d']['gold'] = dict(gold or {})
+        for t, v in (tony or {}).items():
+            ctx['H']['f'][t] = dict(v)
+        ctx['wyn'] = [g(ctx) for g in (zd._su_gld, zd._su_fu_gld, zd._su_fu_gldm)]
+        return ctx
+
+    def test_zgodnosc_z_archiwum_takze_w_dniu_po_kotwicy(self):
+        ctx = self.licz(self.G18); H = ctx['H']
+        self.assertEqual(ctx['wyn'], ['2026-12-18'] * 3); self.assertEqual(zd.SU_GLD_KOTW[0], '2026-12-16')
+        for d, (c, a, b) in self.STARE.items():
+            self.assertLess(abs(H['d']['gold'][d] - c), 0.03, d)
+            self.assertLess(abs(H['f']['GLD'][d] / a - 1) * 100, 0.05, d); self.assertLess(abs(H['f']['GLDM'][d] / b - 1) * 100, 0.02, d)
+        self.assertEqual((ctx['bledy'], abs(ctx['st']['gld']['zg']) < 0.01), ([], True))
+
+    def test_dzien_bez_sesji_i_weekend_nie_tworza_punktu(self):
+        f = json.loads(json.dumps(self.G18))
+        for t in f:   # plik powtarza wartość jednostki w dniu bez sesji (żałoba 09.01.2025) i bywa z datą soboty
+            h = f[t]['h']; h[2] = ['2026-12-18', h[1][1], h[1][2]]; h.append(['2026-12-19', h[1][1] + 1, h[1][2]])
+        ctx = self.licz(f)
+        self.assertEqual(sorted(ctx['H']['d']['gold']), ['2026-12-16', '2026-12-17']); self.assertEqual(sorted(ctx['H']['f']['GLD']), ['2026-12-16', '2026-12-17'])
+        self.assertEqual(zd._su_zl_dni({'f': f}), {'gld': '2026-12-17', 'gld_t': '2026-12-17', 'gldm': '2026-12-17'})
+
+    def test_podzial_jednostek_jednego_funduszu_nie_psuje_ceny_ani_ton(self):
+        f = json.loads(json.dumps(self.G18))
+        f['GLD']['h'][2] = ['2026-12-18', round(332.348831 / 2, 6), 729400000]   # podział 2:1 — wartość jednostki o połowę niższa
+        ctx = self.licz(f)
+        self.assertEqual(max(ctx['H']['d']['gold']), '2026-12-17', 'dzień z dwiema różnymi cenami złota — pominięty')
+        self.assertEqual((max(ctx['H']['f']['GLD']), max(ctx['H']['f']['GLDM'])), ('2026-12-17', '2026-12-17'), 'tony bez ceny dnia — pominięte, nie podwojone')
+        self.assertTrue(any(b.startswith('gld: 2026-12-18 — cena złota z GLD i z GLDM różni się o +100') for b in ctx['bledy']), ctx['bledy'])
+
+    def test_zapisane_dni_do_kotwicy_zostaja(self):
+        ctx = self.licz(self.G18, gold={'2026-12-15': 3695.7, '2026-12-16': 3634.01}, tony={'GLD': {'2026-12-16': 1028.7}, 'GLDM': {'2026-12-16': 239.7}})
+        H = ctx['H']
+        self.assertEqual((H['d']['gold']['2026-12-15'], H['d']['gold']['2026-12-16']), (3695.7, 3634.01)); self.assertEqual(len(H['d']['gold']), 4)
+        self.assertEqual((H['f']['GLD']['2026-12-16'], H['f']['GLDM']['2026-12-16']), (1028.7, 239.7)); self.assertEqual(len(H['f']['GLD']), 3)
+
+    def test_uszkodzony_plik_funduszy_to_blad_a_nie_zero(self):
+        for f in (None, {}, {'f': None}, {'f': {'GLD': 'x'}}, {'f': {'GLD': {'h': None}, 'GLDM': {'h': [['2026-12-18', None, 5], ['x', 1, 1], ['2026-12-18', 71.7, 0]]}}}):
+            self.assertEqual(zd._su_zl_dni(f), {'gld': '', 'gld_t': '', 'gldm': ''}, f)
+            ctx = SurowceEtap3V298().ctx(); ctx['fund'] = f
+            self.assertRaises(RuntimeError, zd._su_gld, ctx); self.assertEqual(ctx['H']['d'].get('gold') or {}, {})
+
+    def test_zadnego_zapytania_do_serwera_funduszu(self):
+        for p in ('zbieraj_dane.py', 'narzedzia/sondy.py', 'narzedzia/kontrola.py'):
+            s = open(os.path.join(os.path.dirname(os.path.abspath(zd.__file__)), p), encoding='utf-8').read()
+            self.assertNotIn('api.spdrgoldshares.com', s, p)
+        self.assertEqual((hasattr(zd, 'SU_GLD_URL'), hasattr(zd, 'SU_GLDM_URL'), {'gld', 'gld_t'} & zd.SU_CIEZKIE), (False, False, set()))

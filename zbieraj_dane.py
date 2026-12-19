@@ -188,8 +188,8 @@ ZRODLA_META = {
     'gieldy': 'defillama', 'dex': 'defillama', 'dex_oi': 'defillama',   # v349: salda giełd, DEX i otwarte pozycje — ta sama usługa co stablecoiny i RWA = jedno źródło
     'rwa-emitenci': ('spiko', 'securitize', 'hastra', 'openeden', 'matrixdock', 'centrifuge', 'ondo', 'backed'),
     # --- surowce, Polska, szlaki, gaz, zboża, metale ---
-    'surowce': 'cftc', 'surowce_ceny': ('eia', 'twelvedata', 'sprott', 'acer', 'spdr-gold', 'fmp'), 'surowce_zapasy': 'eia',
-    'surowce_mies': ('fao', 'imf', 'bank-swiatowy'), 'surowce_pozycje': ('cftc', 'ice'), 'surowce_fundusze': ('sprott', 'spdr-gold'),
+    'surowce': 'cftc', 'surowce_ceny': ('eia', 'twelvedata', 'sprott', 'acer', 'ssga', 'fmp'), 'surowce_zapasy': 'eia',
+    'surowce_mies': ('fao', 'imf', 'bank-swiatowy'), 'surowce_pozycje': ('cftc', 'ice'), 'surowce_fundusze': ('sprott', 'ssga'),
     'surowce_banki': ('imf', 'safe-chiny'),
     'polska_zloto': 'nbp', 'polska_hurt': 'orlen', 'polska_energia': 'tge', 'polska_stacje': 'komisja-europejska', 'polska_pszenica': 'komisja-europejska',
     'surowce_raporty': ('eia', 'usda', 'cameco'), 'surowce_raporty_ropa': 'eia', 'surowce_raporty_zboza': 'usda', 'surowce_raporty_uran': 'cameco',
@@ -12934,8 +12934,8 @@ import math as _suq_math, statistics as _suq_stat   # v297g: logarytm i mediana 
 SU_ZR = (('eia_dz', 'ceny'), ('td', 'ceny'), ('sprott', 'ceny'), ('acer', 'ceny'), ('wpsr', 'zapasy'), ('wngsr', 'zapasy'),
          ('gld', 'ceny'), ('fmp', 'ceny'), ('eia', 'ceny'), ('eia_t', 'zapasy'), ('cftc', 'markets'), ('fao', 'mies'),
          ('imf', 'mies'), ('wb', 'mies'))    # kolejność: najpierw lekkie i częste, na końcu ciężkie i miesięczne
-SU_CIEZKIE = frozenset(('eia', 'eia_t', 'gld', 'cftc', 'wb'))   # ≥ 0,5 MB albo ≥ 7 s na zapytanie
-SU_LIMIT_S = {'eia_dz': 20, 'td': 15, 'sprott': 20, 'acer': 30, 'wpsr': 20, 'wngsr': 20, 'gld': 60, 'fmp': 20, 'eia': 45, 'eia_t': 45,
+SU_CIEZKIE = frozenset(('eia', 'eia_t', 'cftc', 'wb'))   # ≥ 0,5 MB albo ≥ 7 s na zapytanie
+SU_LIMIT_S = {'eia_dz': 20, 'td': 15, 'sprott': 20, 'acer': 30, 'wpsr': 20, 'wngsr': 20, 'gld': 1, 'fmp': 20, 'eia': 45, 'eia_t': 45,
               'cftc': 60, 'fao': 30, 'imf': 30, 'wb': 60}   # s — limit jednego zapytania (EIA API odpowiada w 7–16 s; pliki roczne CFTC
                                                             # 1,9–2,4 MB, 07.10.2026 — v92 miał 120 s bez budżetu)
 SU_ZAPYTANIA = {'eia': 2, 'eia_t': 2, 'fmp': 3, 'wb': 2, 'cftc': 2}   # zapytań na źródło (reszta — 1); CFTC: plik roczny i tygodniowy — od stycznia
@@ -12944,7 +12944,13 @@ SU_ZAPYTANIA = {'eia': 2, 'eia_t': 2, 'fmp': 3, 'wb': 2, 'cftc': 2}   # zapytań
 SU_KLUCZ = {'eia': 'EIA_KEY', 'eia_t': 'EIA_KEY', 'td': 'TWELVEDATA_KEY', 'fmp': 'FMP_KEY'}
 SU_EIA_DZ_URL = 'https://www.eia.gov/todayinenergy/prices.php'
 SU_ACER_URL = 'https://aegis.acer.europa.eu/terminal/price_assessments/historical_data'
-SU_GLD_URL = 'https://api.spdrgoldshares.com/api/v1/historical-archive?product=gld&exchange=NYSE&lang=en'
+# v631: cena złota i tony GLD/GLDM z pliku funduszy strony (NAV i liczba jednostek, pobierane i tak dla przepływów) — bez osobnego zapytania.
+# Dawne archiwum funduszu wycofane: robots.txt jego serwera zabrania automatom całości. Uncje na jednostkę = stan z dnia kotwicy × stała opłata
+# roczna funduszu. Test wsteczny 15.05.2025–16.12.2026 (400 sesji wobec archiwum): kotwica sprzed 250 sesji — błąd ceny najwyżej 0,013%;
+# tony — mediana 0,03% (GLD) i 0,01% (GLDM), raz 0,34% (10.04.2026: błąd samego archiwum).
+SU_GLD_KOTW = ('2026-12-16', {   # {fundusz: (uncje na jednostkę, uncje w funduszu ÷ (jednostki × uncje na jednostkę), opłata roczna)}
+    'GLD': (0.09159706714364337, 1.0005289290031065, 0.004), 'GLDM': (0.019775107870115573, 1.0001303778659452, 0.001)})
+SU_GLD_ZGODA = 0.1   # % — ceny złota z GLD i z GLDM dalej od siebie = dzień pominięty (podział jednostek, zły wiersz); 2023–2026: najwyżej 0,018%
 SU_SPROTT_URL = 'https://sprott.com/api/FinancialData/v1/BullionCalculatorData'
 SU_SPROTT_KONTROLA = 2
 SU_SPROTT_ERR_STARE = re.compile(r'^sprott: gold z listy [\d.]+ wobec [\d.]+ \(\d{4}-\d{2}-\d{2}\) — zmiana kolejności listy\? odpowiedź odrzucona$')
@@ -13135,8 +13141,8 @@ def _su_due(src, z, now, S):
         return _su_eia_rob(today) and (15, 0) <= hm < (22, 0) and tr >= 60   # v481: późne dogonienie po oknie (co godzinę do 22:00 UTC, nie w święto urzędu)
     if src == 'acer':     # ocena ceny LNG tego samego dnia (17:00), benchmark (różnica do TTF) następnego dnia roboczego (09:00)
         return _su_termin(now, z, ((9, 0), (17, 0)), range(5))
-    if src == 'gld':      # archiwum funduszu po sesji NYSE: 01:00, ponowienie 13:00 UTC
-        return _su_termin(now, z, ((1, 0), (13, 0)))
+    if src in ('gld', 'gld_t', 'gldm'):   # v631: bez zapytania — gdy plik funduszy strony ma nowszy dzień
+        return str((S.get('zl') or {}).get(src) or '') > asof
     if src == 'td':       # notowanie złota co godzinę w czasie handlu; nie w tej samej minucie co inne paczki Twelve Data (8 kredytów/min)
         return (_su_handel_zloto(now) and at >= 55 and tr >= 55
                 and (_TD_T[0] is None or time.monotonic() - _TD_T[0] >= TD_SLEEP))
@@ -13390,35 +13396,30 @@ def parse_acer(text):
     return lng, ttf
 
 
-def parse_gld_archive(data):
-    """Archiwum funduszu GLD (xlsx) → {dzień: cena LBMA PM wyliczona} = NAV/jedn. (10:30 NYT, z ceny LBMA PM) ÷ uncje złota na jednostkę,
-    USD/oz (różnica do LBMA PM: koszty funduszu, test wsteczny wobec MFW: maks. 0,61% w 262 miesiącach). Kolumny po nazwie."""
-    rows = _xlsx_rows(data, 'US GLD Historical Archive')
-    head = next((k for k in sorted(rows) if str(rows[k].get(1, '')).strip() == 'Date'), None)
-    if head is None:
-        raise RuntimeError('brak nagłówka')
-    col = {re.sub(r'\s+', ' ', str(v)).strip(): c for c, v in rows[head].items()}
-    cn = next((c for n, c in col.items() if n.startswith('NAV/Share')), None)
-    co = col.get('Ounces of Gold per Share')
-    if not cn or not co:
-        raise RuntimeError('brak kolumn NAV/jedn. albo uncji na jednostkę')
-    out = {}
-    for k in sorted(rows):
-        if k <= head:
+def _su_zl_fund(fund, t):
+    """v631: fundusz złota t z pliku funduszy strony → {dzień sesji: (NAV, liczba jednostek)} rosnąco. Bez wierszy z błędem pliku (_fund_clean),
+    weekendów, świąt giełdy i dni z niezmienioną wartością jednostki (plik powtarza ją w dniu bez sesji, także nieplanowanym: 09.01.2025)."""
+    fi = fund['f'].get(t) if isinstance(fund, dict) and isinstance(fund.get('f'), dict) else None
+    h = fi.get('h') if isinstance(fi, dict) else None
+    out, pop = {}, None
+    for d, nav, u in _fund_clean(h if isinstance(h, list) else [])[0]:
+        x = _cftc_iso(d)
+        if not x or not _isnum(nav) or not _isnum(u) or nav <= 0 or u <= 0 or x.weekday() >= 5 or d in TD_NYSE_CLOSED or nav == pop:
             continue
-        r = rows[k]
-        try:
-            d = datetime.datetime.strptime(str(r.get(1, '')).strip(), '%d-%b-%Y').date().isoformat()
-        except ValueError:
-            continue
-        nav, oz = _num(r.get(cn)), _num(r.get(co))
-        if _isnum(nav) and _isnum(oz) and 0.01 < oz < 1 and nav > 0:
-            v = nav / oz
-            if 100 < v < 100000:
-                out[d] = round(v, 2)
-    if not out:
-        raise RuntimeError('brak wierszy z ceną')
+        out[d] = (nav, u); pop = nav
     return out
+
+
+def _su_zl_dni(fund):
+    """v631: najnowszy dzień dla każdego ze źródeł złota (gld — cena: dzień, który mają oba fundusze) — bramka _su_due."""
+    a, b = _su_zl_fund(fund, 'GLD'), _su_zl_fund(fund, 'GLDM')
+    return {'gld': max(set(a) & set(b), default=''), 'gld_t': max(a, default=''), 'gldm': max(b, default='')}
+
+
+def _su_zl_oz(t, d):
+    """v631: uncje złota na jednostkę funduszu t w dniu d (kotwica i stała opłata roczna)."""
+    dni = (datetime.date.fromisoformat(d) - datetime.date.fromisoformat(SU_GLD_KOTW[0])).days
+    return SU_GLD_KOTW[1][t][0] * math.exp(-SU_GLD_KOTW[1][t][2] * dni / 365)
 
 
 def parse_td_quote(j):
@@ -13972,9 +13973,26 @@ def _su_acer(ctx):
 
 
 def _su_gld(ctx):
-    g = parse_gld_archive(_su_get(ctx, 'gld', SU_GLD_URL))
-    ctx['H']['d'].setdefault('gold', {}).update(g)
-    return max(g)
+    """v631: cena złota (LBMA PM, USD/oz) = NAV jednostki GLD ÷ uncje na jednostkę; dzień tylko, gdy cena z GLDM jest taka sama (SU_GLD_ZGODA).
+    Dni zapisane wcześniej z archiwum funduszu (do dnia kotwicy) zostają bez zmian."""
+    A, B = _su_zl_fund(ctx.get('fund'), 'GLD'), _su_zl_fund(ctx.get('fund'), 'GLDM')
+    tgt, zle, ost = ctx['H']['d'].setdefault('gold', {}), [], None
+    od = max(tgt, default='')
+    for d in sorted(set(A) & set(B)):
+        if d <= od and d <= SU_GLD_KOTW[0]:
+            continue
+        p, q = A[d][0] / _su_zl_oz('GLD', d), B[d][0] / _su_zl_oz('GLDM', d)
+        r = (q / p - 1) * 100
+        if abs(r) > SU_GLD_ZGODA or not 100 < p < 100000:
+            zle.append((d, r)); continue
+        tgt[d] = round(p, 2); ost = round(r, 4)
+    if zle:
+        ctx['bledy'].append(f'gld: {zle[-1][0]} — cena złota z GLD i z GLDM różni się o {zle[-1][1]:+.2f}%: pominięte dni: {len(zle)}')
+    if not tgt:
+        raise RuntimeError('brak dni wspólnych GLD i GLDM w pliku funduszy')
+    if ost is not None:
+        ctx['st'].setdefault('gld', {})['zg'] = ost   # % — zgodność obu cen w ostatnim dniu (kontrola)
+    return max(tgt)
 
 
 def _su_td(ctx):
@@ -14162,20 +14180,20 @@ SU_POBIERZ = {'eia': _su_eia, 'eia_dz': _su_eia_dz, 'acer': _su_acer, 'gld': _su
 #  banki    — złoto banków centralnych 55 krajów w tonach (MFW IL, wskaźnik RGV_REVS w uncjach; Chiny — także SAFE, zwykle o 2 miesiące
 #             szybciej; Rosja — także druga tabela MFW IRFCL, o ok. 9 miesięcy szybciej; v338), 24 miesiące (kraje dodane w v338 — 14),
 #             każdy kraj ze swoim miesiącem.
-# Tony = uncje ÷ 32 150,7466 (uncja trojańska = 31,1034768 g). Brak = null, nigdy 0. Ciężkie pliki (CFTC roczny 1,9 MB, archiwum GLD 0,54 MB):
+# Tony = uncje ÷ 32 150,7466 (uncja trojańska = 31,1034768 g). Brak = null, nigdy 0. Ciężkie pliki (CFTC roczny 1,9 MB):
 # odpowiedź źródła-lidera z tego samego przebiegu (źródła-naśladowcy SU_ZA) albo własne pobranie tylko na start, po błędzie i gdy lider ma
-# nowsze dane. Kody źródeł (z) — pełne nazwy wyłącznie na stronie „Źródła”: gld (archiwa GLD, GLDM), ish (wyliczenie z pliku funduszy strony),
+# nowsze dane. Kody źródeł (z) — pełne nazwy wyłącznie na stronie „Źródła”: gld (wyliczenie z plików GLD i GLDM), ish (wyliczenie z pliku funduszy strony),
 # sprott, imf, safe; pozycje — z kodem w nazwie części (cftc, ice, cit, tff).
 SU_OZ_T = 32150.7466
 SU_E3_ZR = (('sprott_t', 'fundusze'), ('gldm', 'fundusze'), ('gld_t', 'fundusze'), ('imf_il', 'banki'), ('irfcl', 'banki'), ('safe_zl', 'banki'),
             ('cit', 'pozycje'), ('tff', 'pozycje'), ('ice', 'pozycje'), ('iceab', 'pozycje'), ('cftcd', 'pozycje'))   # lekkie najpierw; naśladowcy po liderach
 SU_ZR = SU_ZR + SU_E3_ZR
-SU_CIEZKIE = SU_CIEZKIE | frozenset(('gld_t', 'cftcd'))   # ciężkie tylko przy własnym pobraniu — lider (też ciężki) w długim przebiegu i tak czeka
-SU_LIMIT_S.update({'sprott_t': 20, 'gldm': 30, 'gld_t': 60, 'imf_il': 30, 'irfcl': 20, 'safe_zl': 20, 'cit': 20, 'tff': 30, 'ice': 30, 'iceab': 30, 'cftcd': 60})
+SU_CIEZKIE = SU_CIEZKIE | frozenset(('cftcd',))   # ciężkie tylko przy własnym pobraniu — lider (też ciężki) w długim przebiegu i tak czeka
+SU_LIMIT_S.update({'sprott_t': 20, 'gldm': 1, 'gld_t': 1, 'imf_il': 30, 'irfcl': 20, 'safe_zl': 20, 'cit': 20, 'tff': 30, 'ice': 30, 'iceab': 30, 'cftcd': 60})
 SU_ZAPYTANIA.update({'safe_zl': 2, 'cit': 2, 'tff': 2, 'ice': 3, 'iceab': 2, 'cftcd': 2})   # strona + plik; tydzień + rok (rok tylko przy krótkiej historii)
-SU_ZA = {'cftcd': 'cftc', 'gld_t': 'gld', 'sprott_t': 'sprott'}   # naśladowca → lider (ta sama odpowiedź w tym samym przebiegu)
-SU_ZA_PONOW = {'cftcd': 360, 'gld_t': 60, 'sprott_t': 60}        # min — po błędzie naśladowcy ponowienie własnym pobraniem
-SU_RAW = frozenset(('cftc', 'gld', 'sprott'))                     # odpowiedzi liderów zachowywane w pamięci przebiegu (ctx['raw'])
+SU_ZA = {'cftcd': 'cftc', 'sprott_t': 'sprott'}   # naśladowca → lider (ta sama odpowiedź w tym samym przebiegu)
+SU_ZA_PONOW = {'cftcd': 360, 'sprott_t': 60}        # min — po błędzie naśladowcy ponowienie własnym pobraniem
+SU_RAW = frozenset(('cftc', 'sprott'))                     # odpowiedzi liderów zachowywane w pamięci przebiegu (ctx['raw'])
 # ---- pozycje ----
 SU_POZ_CFTC = (   # id, kod rynku CFTC (disaggregated, futures only), grupa: en energia, ms szlachetne, mi przemysłowe, ag rolne, fe nawozy
     ('wti', '067651', 'en'), ('ng', '023651', 'en'), ('rbob', '111659', 'en'), ('ulsd', '022651', 'en'), ('brent_ny', '06765T', 'en'),
@@ -14215,7 +14233,6 @@ SU_ICE_G = tuple((g, re.sub(r'_+', '_', lo), re.sub(r'_+', '_', sh), re.sub(r'_+
 SU_ICE_PUB = (17, 45)   # UTC — piątek: plik ICE (Last-Modified pt 02.10.2026 17:44 UTC); CFTC — 19:30 UTC (15:30 czasu Nowego Jorku)
 SU_POZ_DNI = 14         # dni — najnowszy raport w pliku najwyżej tyle przed spodziewanym: okno co 30 min; dłuższa przerwa w pracy urzędu — co 12 h
 # ---- fundusze ----
-SU_GLDM_URL = 'https://api.spdrgoldshares.com/api/v1/historical-archive?product=gldm&exchange=NYSE&lang=en'
 SU_FU = (   # id, metal, jednostka strony, kod źródła, jednostka ilości w źródle (oz — uncje trojańskie, lb — funty U3O8, t — tony)
     ('GLD', 'au', 't', 'gld', 'oz'), ('GLDM', 'au', 't', 'gld', 'oz'), ('IAU', 'au', 't', 'ish', 'oz'), ('PHYS', 'au', 't', 'sprott', 'oz'),
     ('PSLV', 'ag', 't', 'sprott', 'oz'), ('SPPP_pt', 'pt', 't', 'sprott', 'oz'), ('SPPP_pd', 'pd', 't', 'sprott', 'oz'),
@@ -14308,8 +14325,6 @@ def _su_due3(src, z, now, S):
         if exp and asof < exp and _cftc_iso(asof) and (datetime.date.fromisoformat(exp) - _cftc_iso(asof)).days <= SU_POZ_DNI:
             return tr >= 30   # brakuje 1–2 raportów: okno co 30 min; dłuższa przerwa w pracy urzędu (2025: 6 tygodni) — co 12 h
         return at >= 12 * 60 and tr >= 60
-    if src == 'gldm':     # archiwum GLDM — te same terminy co GLD (po sesji NYSE): 01:00, ponowienie 13:00 UTC
-        return _su_termin(now, z, ((1, 0), (13, 0)))
     if src == 'imf_il':   # MFW dopisuje kraje w różnych dniach miesiąca — raz na dobę (11 KB)
         return tr >= 60 and (first or at >= 24 * 60)
     if src == 'irfcl':    # v338: druga tabela MFW (Rosja, Polska; 3,8 KB) — raz na dobę, po błędzie najwyżej co 6 h (jak SAFE; źródło uzupełniające)
@@ -14360,11 +14375,11 @@ def _su_next3(part, out, now):
         if str(((out.get('pozycje') or {}).get('asof') or {}).get('cftc') or '') >= exp:
             fri += datetime.timedelta(days=7)
         return datetime.datetime(fri.year, fri.month, fri.day, 19, 30, tzinfo=utc).isoformat()
-    if part == 'fundusze':   # archiwa funduszy złota po sesji NYSE — pobranie o 01:00 UTC (wtorek–sobota)
-        d = today if now.hour < 1 else today + datetime.timedelta(days=1)
+    if part == 'fundusze':   # v631: pliki funduszy złota ok. 04:55 UTC po sesji NYSE (wtorek–sobota) — w pliku strony do 6 h później
+        d = today if now.hour < 6 else today + datetime.timedelta(days=1)
         while d.weekday() in (6, 0):
             d += datetime.timedelta(days=1)
-        return datetime.datetime(d.year, d.month, d.day, 1, 0, tzinfo=utc).isoformat()
+        return datetime.datetime(d.year, d.month, d.day, 6, 0, tzinfo=utc).isoformat()
     if part == 'banki':      # SAFE ok. 7. dnia miesiąca (Chiny); MFW — bez kalendarza (kraje w różnych dniach miesiąca)
         y, m = (now.year, now.month) if now.day < 7 else ((now.year + 1, 1) if now.month == 12 else (now.year, now.month + 1))
         return datetime.datetime(y, m, 7, 12, 0, tzinfo=utc).isoformat()
@@ -14455,41 +14470,6 @@ def parse_cit(text, header=None):
             bad.append(f'{code} {day}'); continue
         out.setdefault(code, {})[day] = {'name': r[I['Market_and_Exchange_Names']].strip(), 'date': day, 'oi': oi, 'g': g}
     return out, bad
-
-
-def parse_spdr_ilosc(data, produkt):
-    """Archiwum funduszu SPDR (xlsx, arkusz „US {produkt} Historical Archive”: GLD, GLDM) → {dzień: (uncje złota w funduszu, odchylenie wartości
-    aktywów od uncji × ceny złota w % — cena = NAV/jedn. ÷ uncje/jedn., jak seria gold)}; kolumny po nazwie; wiersze świąt („US Holiday”)
-    i bez liczby pominięte. Kolumny „Tonnes of Gold” nie używamy: tony zawsze = uncje ÷ 32 150,7466 (w pliku inny sposób zaokrąglenia —
-    różnica do 0,015 t)."""
-    rows = _xlsx_rows(data, f'US {produkt} Historical Archive')
-    head = next((k for k in sorted(rows) if str(rows[k].get(1, '')).strip() == 'Date'), None)
-    if head is None:
-        raise RuntimeError(f'{produkt}: brak nagłówka')
-    col = {re.sub(r'\s+', ' ', str(v)).strip(): c for c, v in rows[head].items()}
-    co, cv = col.get('Total Ounces of Gold in the Trust'), col.get('Total Net Asset Value in the Trust')
-    cn = next((c for n, c in col.items() if n.startswith('NAV/Share')), None)
-    cs = col.get('Ounces of Gold per Share')
-    if not co:
-        raise RuntimeError(f'{produkt}: brak kolumny uncji złota w funduszu')
-    out = {}
-    for k in sorted(rows):
-        if k <= head:
-            continue
-        r = rows[k]
-        try:
-            d = datetime.datetime.strptime(str(r.get(1, '')).strip(), '%d-%b-%Y').date().isoformat()
-        except ValueError:
-            continue
-        oz = _num(r.get(co))
-        if not (_isnum(oz) and oz > 0):
-            continue
-        tv, nav, ops = (_num(r.get(c)) if c else None for c in (cv, cn, cs))
-        rr = (tv / (oz * nav / ops) - 1) * 100 if _isnum(tv) and _isnum(nav) and _isnum(ops) and nav > 0 and ops > 0 else None
-        out[d] = (oz, None if rr is None else round(rr, 4))
-    if not out:
-        raise RuntimeError(f'{produkt}: brak wierszy z uncjami')
-    return out
 
 
 def parse_sprott_ilosci(j):
@@ -14878,28 +14858,32 @@ def _su_poz_tff(ctx):
 
 
 # ---- fundusze ----
-def _su_fu_spdr(ctx, src, produkt, data):
-    g = parse_spdr_ilosc(data, produkt)
-    last = max(g)
-    od = (datetime.date.fromisoformat(last) - datetime.timedelta(days=SU_FU_HIST_DNI)).isoformat()
-    tgt = ctx['H']['f'].setdefault(produkt, {})
-    for d, (oz, _r) in g.items():
-        if d >= od:
-            tgt[d] = round(oz / SU_OZ_T, 3)
-    z = ctx['st'].setdefault(src, {})
-    z['q'] = {produkt: [last, round(g[last][0], 2)]}
-    z['nav_r'] = {produkt: g[last][1]}   # odchylenie wartości aktywów od uncji × ceny (%) — kontrola dzienna
-    return last
+def _su_fu_spdr(ctx, src, t):
+    """v631: tony złota w funduszu t = liczba jednostek × uncje na jednostkę (z poprawką na opłaty jeszcze niepobrane). Dzień tylko wtedy, gdy cena
+    złota z tego funduszu zgadza się z ceną dnia w pliku — po podziale jednostek ilość nie podwoi się po cichu."""
+    G, tgt, z = ctx['H']['d'].get('gold') or {}, ctx['H']['f'].setdefault(t, {}), ctx['st'].setdefault(src, {})
+    od = max(tgt, default='')
+    for d, (nav, u) in _su_zl_fund(ctx.get('fund'), t).items():
+        oz = _su_zl_oz(t, d)
+        if (d <= od and d <= SU_GLD_KOTW[0]) or not _isnum(G.get(d)) or abs(nav / oz / G[d] - 1) * 100 > SU_GLD_ZGODA:
+            continue
+        il = u * oz * SU_GLD_KOTW[1][t][1]
+        tgt[d] = round(il / SU_OZ_T, 3)
+        z['q'] = {t: [d, round(il, 2)]}
+    z.pop('nav_r', None)
+    if not tgt:
+        raise RuntimeError(f'{t}: brak dni z ceną złota')
+    return max(tgt)
 
 
 def _su_fu_gld(ctx):
-    """Fundusze — GLD: archiwum z pobrania ceny złota w tym przebiegu (źródło gld; bez zapytania) albo własne pobranie."""
-    return _su_fu_spdr(ctx, 'gld_t', 'GLD', _su_raw(ctx, 'gld_t', SU_GLD_URL))
+    """Fundusze — GLD (plik funduszy strony)."""
+    return _su_fu_spdr(ctx, 'gld_t', 'GLD')
 
 
 def _su_fu_gldm(ctx):
-    """Fundusze — GLDM: archiwum funduszu (0,2 MB), te same terminy co GLD."""
-    return _su_fu_spdr(ctx, 'gldm', 'GLDM', _su_get(ctx, 'gldm', SU_GLDM_URL))
+    """Fundusze — GLDM (plik funduszy strony)."""
+    return _su_fu_spdr(ctx, 'gldm', 'GLDM')
 
 
 def _su_fu_sprott(ctx):
@@ -14929,7 +14913,7 @@ def _su_fu_sprott(ctx):
 
 def _su_fu_iau(H, fund):
     """IAU — tony złota wyliczone: wartość aktywów (NAV × liczba jednostek z pliku funduszy strony; dni bez błędu pliku wg _fund_clean) ÷ cena
-    złota z tego samego dnia (LBMA PM wyliczona z archiwum GLD — tą ceną fundusz wycenia złoto) ÷ 32 150,7466. Sprawdzone 06.10.2026: 463,52 t
+    złota z tego samego dnia (LBMA PM wyliczona z GLD — tą ceną fundusz wycenia złoto) ÷ 32 150,7466. Sprawdzone 06.10.2026: 463,52 t
     wobec 463,54 t na stronie wydawcy (−0,003%). Plik funduszy z poprzedniego przebiegu (ten budowniczy działa przed funduszami) — dzień później
     o jeden przebieg. Oznaczenie x 'wyl'."""
     fi = ((fund or {}).get('f') or {}).get('IAU') if isinstance(fund, dict) and isinstance(fund.get('f'), dict) else None
@@ -15132,7 +15116,7 @@ def _su_etap3(ctx, prev):
         q.update((st.get(src) or {}).get('q') or {})
     if iau:
         q['IAU'] = iau
-    nav = {**((st.get('gld_t') or {}).get('nav_r') or {}), **((st.get('gldm') or {}).get('nav_r') or {})}
+    zg = (st.get('gld') or {}).get('zg')
     f = {}
     for fid, metal, u, z, qu in SU_FU:
         rows = [[d, v] for d, v in sorted((H['f'].get(fid) or {}).items()) if _isnum(v)][-SU_FU_DNI:]
@@ -15143,8 +15127,8 @@ def _su_etap3(ctx, prev):
             e['x'] = ['wyl']
         if isinstance(q.get(fid), list) and len(q[fid]) == 2:
             e['q'] = q[fid]
-        if fid in nav and nav[fid] is not None:
-            e['nav_r'] = nav[fid]
+        if fid == 'GLDM' and _isnum(zg):
+            e['cena_r'] = zg   # v631: % — cena złota z GLDM wobec ceny z GLD (kontrola)
         f[fid] = e
     sumy = _su_fu_sumy(H['f'])
     suma = {}
@@ -15239,7 +15223,7 @@ def build_surowce(prev=None, prev_hist=None, keys=None, now=None, fetch=None, bu
            'budzet': SU_BUDZET_S if budzet_s is None else budzet_s, 'ponow_on': fetch is None if ponow is None else bool(ponow),   # v481
            'fetch': fetch or (lambda url, timeout, headers=None: get_bytes(url, headers, timeout=timeout))}
     late = run_t0 is not None and time.monotonic() - run_t0 > SU_LATE
-    S = {'st': st, 'markets_asof': prev.get('asof')}
+    S = {'st': st, 'markets_asof': prev.get('asof'), 'zl': _su_zl_dni(fund)}   # v631: zl — najnowsze dni funduszy złota w pliku funduszy
     proby, udane, zle = {p: 0 for p in SU_PARTS}, set(), {}
     S['udane'] = ctx['udane'] = udane   # v298: źródła udane w tym przebiegu — naśladowcy (SU_ZA) biorą odpowiedź lidera
     ctx.update(raw={}, poz={}, fund=fund)

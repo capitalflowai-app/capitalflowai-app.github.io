@@ -2248,12 +2248,10 @@ def _su_kraken(raw):
 
 
 def g_su_metale():
-    """Metale i fundusze bez klucza: archiwa SPDR (GLD, GLDM), trusty Sprott, uran (Cameco), złoto NBP, MFW PCPS (SDMX 3.0 metale,
+    """Metale i fundusze bez klucza: trusty Sprott, uran (Cameco), złoto NBP, MFW PCPS (SDMX 3.0 metale,
     2.1 energia), świece dzienne PAXG i XAUT (Kraken), Bank Światowy (strona → adres pliku → xlsx)."""
     J = {"Accept": "application/json"}
     for i, (lab, url, fn, hdr) in enumerate((
-            ("spdr_gld_archive_xlsx", "https://api.spdrgoldshares.com/api/v1/historical-archive?product=gld&exchange=NYSE&lang=en", _su_xlsx, None),
-            ("spdr_gldm_archive_xlsx", "https://api.spdrgoldshares.com/api/v1/historical-archive?product=gldm&exchange=NYSE&lang=en", _su_xlsx, None),
             ("sprott_bullion_calc", "https://sprott.com/api/FinancialData/v1/BullionCalculatorData", _su_sprott, None),
             ("cameco_uranium_price", "https://www.cameco.com/invest/markets/uranium-price", _su_cameco, None),
             ("nbp_cenyzlota_last5", "https://api.nbp.pl/api/cenyzlota/last/5?format=json", _su_nbp, None),
