@@ -17767,7 +17767,7 @@ test('v315 (CR7-03…05, TR7-2, recenzja v311): istniejące teksty zmienione we 
     for (const k of ['src.asset', 'src.basket', 'src.defi', 'src.stab', 'src.l12', 'src.rwa', 'src.exch']) assert.ok(!SMP.test(I[l][k]) && !LIVE.test(I[l][k]), l + ' ' + k + ': ' + I[l][k]);
     assert.ok(I[l]['src.stab'].includes(SUP[l]) && I[l]['src.stab'].includes('{n}') === false, l + ' src.stab: zmiana podaży');
     for (const k of ['q.compl', 'q.compl.d', 'rel.descLive', 'dr312.descSrv']) assert.ok(I[l][k].toLowerCase().includes(COIN[l].toLowerCase()), l + ' ' + k + ': ' + I[l][k]);
-    assert.ok(I[l]['a293c.stc.diff'].includes(I[l]['tab.trendy']) && I[l]['a293c.stc.diff'].includes('UTC') && /7/.test(I[l]['a293c.stc.diff']) && /30/.test(I[l]['a293c.stc.diff']), l + ' nota: pełne doby jak w zakładce ' + I[l]['tab.trendy']);
+    assert.ok(I[l]['a293c.stc.diff'].toLowerCase().includes(I[l]['tab.trendy'].toLowerCase()) && I[l]['a293c.stc.diff'].includes('UTC') && /7/.test(I[l]['a293c.stc.diff']) && /30/.test(I[l]['a293c.stc.diff']), l + ' nota: pełne doby jak w zakładce ' + I[l]['tab.trendy']);
     assert.ok(!/DeFi/.test(I[l]['q.s.stab']) && I[l]['c315.q.tvl'].includes('TVL'), l + ': stablecoiny i DeFi osobno');
   }
   assert.ok(!/koszyk/i.test(I.pl['q.compl'] + I.pl['rel.descLive'] + I.pl['dr312.descSrv'] + I.pl['rel.descSrv']) && I.pl['rel.descSrv'].includes('Monety sceny z danymi: {n}%'), 'pl: monety, nie koszyki');
@@ -18704,7 +18704,7 @@ test('v321: nowa nazwa wskaźnika GLOBAL „Strach i chciwość GLOBAL” w 10 j
   for (const l of L10) {
     const t = v96src.tFor(l), tab = t('tab.global');
     assert.equal(t('fg.t.g'), E[l]['fg.t.g'], l + ': w słowniku strony');
-    assert.ok(E[l]['fg.t.g'].includes(tab) && D[l]['w321.cov.t'].includes(tab), l + ': człon „' + tab + '” jak nazwa zakładki');
+    assert.ok(E[l]['fg.t.g'].toLowerCase().includes(tab.toLowerCase()) && D[l]['w321.cov.t'].toLowerCase().includes(tab.toLowerCase()), l + ': człon „' + tab + '” jak nazwa zakładki');
     assert.ok(E[l]['fg.t.g'] !== E[l]['fg.t.c'] && D[l]['w321.cov.t'] !== t('rail.rel'), l + ': nazwy różne od krypto');
   }
   assert.ok(!html.includes('CapitalFlowAI Strach & Chciwość"') && !/"fg\.t\.g":"[^"]*(US markets|US-Märkte|EE\. UU\.|américains|mercati USA|dos EUA|рынки США|美国市场|米国市場)/.test(html), 'stara nazwa usunięta we wszystkich językach');
@@ -33993,22 +33993,16 @@ test('v431: GLOBAL — wpięcie: plik iip.json, kolejność po bilansie płatnic
 });
 
 
-test('v433: lewy panel — ikony w neonowym niebieskim jak logo, cienka niebieska linia od ikony do napisu tylko przy aktywnej pozycji, telefon z ikonami', () => {
-  assert.ok(html.includes('.nav svg{width:19px;height:19px;flex:none;color:var(--bl);filter:drop-shadow(0 0 3px rgba(var(--bl-rgb),.5))}'), 'ikony w kolorze logo (--bl), nie szare');
-  const m = html.match(/\.nav button span::after\{([^}]*)\}/); assert.ok(m, 'linia pod napisem');
-  assert.ok(m[1].includes('left:-31px') && m[1].includes('height:2px') && m[1].includes('background:var(--bl)') && m[1].includes('transform:scaleX(0)'), 'domyślnie linia schowana (scaleX(0)), cienka, niebieska, od lewej krawędzi ikony');
-  assert.ok(html.includes('.nav button[aria-current="page"] span::after{transform:scaleX(1)}'), 'linia tylko przy aktywnej');
-  assert.ok(!html.includes('.nav button:hover span::after') && !html.includes('.nav button:hover::after'), 'najechanie nie rysuje linii');
-  assert.ok(html.includes('.nav button[aria-current="page"]{background:var(--sel);border-color:transparent;color:var(--tx)}'));
-  assert.ok(!html.includes('  .nav svg{display:none}'), 'telefon: ikony widoczne');
-  assert.ok(html.includes('  .nav svg{width:17px;height:17px}') && html.includes('.nav button span::after{left:-25px;'), 'telefon: mniejsze ikony, linia od ikony (17 + 8 px)');
+test('v433 → v632: lewy panel — spokojne ikony bez poświaty i bez linii pod napisem; telefon z ikonami, pasek przewija się do wybranej pozycji', () => {
+  assert.ok(!html.includes('.nav button span::after') && !html.includes('.nav svg{width:19px;height:19px;flex:none;color:var(--bl)'), 'v632: bez neonu i linii');
   const nav = html.slice(html.indexOf('<nav class="nav">'), html.indexOf('</nav>', html.indexOf('<nav class="nav">')));
   const btns = nav.match(/<button id="nav-[a-z]+"[^>]*>.*?<\/button>/g) || [];
-  assert.equal(btns.length, 6, 'v614: sześć pozycji panelu (bez „Przegląd”)');
-  btns.forEach(b => assert.ok(/<svg class="ni"/.test(b) && /<span data-i18n="nav\.[a-z]+"><\/span><\/button>$/.test(b), 'ikona (currentColor) + napis: ' + b.slice(0, 40)));
-  assert.equal((html.match(/<button id="nav-[a-z]+"[^>]*aria-current="page"/g) || []).length, 0, 'v614: bez „Przegląd” — na starcie wyróżniona zakładka (.nav.ov)');
+  assert.equal(btns.length, 6, 'sześć pozycji poza zakładkami (bez „Przegląd”)');
+  btns.forEach(b => assert.ok(/<svg /.test(b) && /<span data-i18n="nav\.[a-z]+"><\/span><\/button>$/.test(b), 'ikona + napis: ' + b.slice(0, 40)));
+  assert.equal((html.match(/<button id="nav-[a-z]+"[^>]*aria-current="page"/g) || []).length, 0, 'na starcie wybrana jest zakładka Global');
+  assert.ok(!/\.nav (button )?svg\{display:none/.test(html), 'telefon: ikony widoczne');
   assert.ok(html.includes("$('#side'),ac=sd&&sd.querySelector('.nav [aria-current=\"page\"]')") && html.includes('catch(e){}   /* v433: poziomy pasek'), 'przewijanie paska do aktywnej pozycji, w try/catch');
-  assert.ok(html.includes('.tabs button[aria-selected="true"]{background:var(--sel);color:var(--tx);box-shadow:inset 0 -2px 0 var(--bl)}'), 'wzór (aktywne GLOBAL/CRYPTO/TRENDY) bez zmian');
+  assert.ok(html.includes('.tabs button[aria-selected="true"]{background:var(--sel);color:var(--tx);box-shadow:inset 0 -2px 0 var(--bl)}'), 'ogólny wzór grupy zakładek bez zmian');
 });
 
 
@@ -40211,10 +40205,10 @@ test('v602: wybór paska w nagłówku — GLOBAL → świat, CRYPTO → krypto, 
 });
 
 /* ===== v603: zakładki z ikonami jak pozostałe pozycje menu; wskaźniki prawej kolumny zwarte i identyczne ===== */
-test('v603: zakładki w lewym pasku — każda z ikoną i napisem w <span> (jak inne pozycje menu), bez osobnego stylu wcięcia; wybrana wyróżniona jak wybrana pozycja', () => {
-  for (const k of ['global', 'crypto', 'trendy']) assert.ok(new RegExp('<button role="tab" id="tab-' + k + '" aria-selected="(true|false)" aria-controls="' + k + '"><svg class="ni" viewBox="0 0 32 32" aria-hidden="true">.*?</svg><span data-i18n="tab.' + k + '"></span></button>').test(html), k);
+test('v603 → v632: zakładki w lewym pasku — każda z ikoną i napisem w <span>, ten sam styl co pozostałe pozycje menu', () => {
+  for (const k of ['global', 'crypto', 'trendy']) assert.ok(new RegExp('<button role="tab" id="tab-' + k + '" aria-selected="(true|false)" aria-controls="' + k + '"( aria-current="page")?><svg [^>]*>.*?</svg><span data-i18n="tab.' + k + '"></span></button>').test(html), k);
   assert.ok(!html.includes('border-left:1px solid var(--line-2);border-radius:0;overflow:visible;background:none}') && !html.includes('.nav .tabs button{display:block;'), 'bez dawnego wcięcia i własnej czcionki');
-  assert.ok(html.includes('.nav.ov .tabs button[aria-selected="true"] span::after{transform:scaleX(1)}'), 'wybrana zakładka z linią jak wybrana pozycja (v614: .nav.ov)');
+  assert.ok(html.includes('.nav button,.nav .tabs button,.nav .tabs button[aria-selected="true"]{display:flex;') && html.includes('.nav button[aria-current="page"],.nav .tabs button[aria-selected="true"][aria-current="page"]{'), 'wspólna reguła dla zakładek i stron');
 });
 test('v603: „Strach i chciwość” i „Pokrycie danych” w prawej kolumnie GLOBAL i CRYPTO — ten sam zwarty układ (półkole 106 px, liczba tekstem); CRYPTO: liczba także tekstem i skróty 1D / 1T / 1M', () => {
   const a = html.indexOf('/* v603 (polecenie właściciela 17.12): prawa kolumna'), css = html.slice(a, html.indexOf('\n/*', a + 10));
@@ -40314,19 +40308,11 @@ test('v611: karta „Pieniądz na świecie” — pod płynnością USA, słowni
 });
 
 /* ===== v614: lewy pasek z realistycznymi ikonami, bez „Przegląd”; GLOBAL i CRYPTO — mapa na pierwszym miejscu, pod nią informacje, potem okres ===== */
-test('v614: lewy pasek — 9 pozycji z ikoną-kafelkiem (gradient + połysk), bez przycisku „Przegląd”; wybrana zakładka wyróżniona przez .nav.ov', () => {
+test('v614 → v632: lewy pasek bez przycisku „Przegląd” i bez kolorowych kafelków', () => {
   const nav = html.slice(html.indexOf('<nav class="nav">'), html.indexOf('</nav>'));
   assert.ok(!nav.includes('nav-overview') && !html.includes("$('#nav-overview')"), 'bez przycisku i bez odwołań w kodzie');
-  assert.equal((nav.match(/<svg class="ni" viewBox="0 0 32 32" aria-hidden="true">/g) || []).length, 9);
-  assert.ok(!nav.includes('stroke="currentColor" stroke-width="1.8"'), 'bez dawnych płaskich ikon');
-  for (const id of ['ni-gl', 'ni-b', 'ni-o', 'ni-g', 'ni-s', 'ni-t', 'ni-p', 'ni-i', 'ni-y', 'ni-m', 'ni-sph', 'ni-gold']) {
-    assert.equal((html.match(new RegExp('id="' + id + '"', 'g')) || []).length, 1, id);
-    if (id !== 'ni-gl') assert.ok(nav.includes('url(#' + id + ')'), id);
-  }
-  const ord = ['tab-global', 'tab-crypto', 'tab-trendy', 'nav-settings', 'nav-flows', 'nav-assets', 'nav-sectors', 'nav-sources', 'nav-method'].map(k => nav.indexOf('id="' + k + '"'));
-  assert.ok(ord.every((v, i) => v > 0 && (i === 0 || v > ord[i - 1])), 'kolejność pozycji bez zmian');
-  assert.ok(html.includes("{const nv=$('.nav');if(nv)nv.classList.toggle('ov',ov);}"));
-  assert.ok(html.includes('.nav.ov .tabs button[aria-selected="true"]{background:var(--sel)}') && html.includes('.nav.ov .tabs button[aria-selected="true"] span::after{transform:scaleX(1)}'));
+  assert.ok(!html.includes('ni-defs') && !html.includes('class="ni"') && !html.includes('url(#ni-') && !nav.includes('Gradient'), 'v632: kafelki i ich gradienty usunięte');
+  assert.ok(!/\p{Extended_Pictographic}/u.test(nav), 'bez emoji w menu');
   assert.ok(html.includes("b.addEventListener('click',()=>{if(page!=='overview')setPage('overview');})"), 'zakładka z innej strony wraca na Przegląd');
 });
 test('v614: GLOBAL i CRYPTO — nagłówek tylko ukryty wizualnie; mapa przed informacjami, informacje przed okresem; mapy większe', () => {
@@ -40356,4 +40342,51 @@ test('v629: tokenizowane aktywa — dzień ostatniej wyceny emitenta tylko, gdy 
   const DD = {now: () => Date.parse('2026-12-18T12:10:00Z'), parse: Date.parse};
   const L = f(DD, () => ({p: D.p, used: D.u}), () => Object.keys(D.u), x => !!x && typeof x === 'object', Number.isFinite, d => /^\d{4}-\d\d-\d\d$/.test(d), d => 'D(' + d + ')', (k, v) => k + JSON.stringify(v), x => x.replace('&', '&amp;'), String, String, D);
   assert.deepEqual(L, ['rwa629.st{"p":"A &amp; B","d":"D(2026-12-11)"}']);
+});
+
+/* ===== v632: menu „Sekcje” (polecenie właściciela 18.12.2026) ===== */
+const V632 = (() => { const a = html.indexOf('<nav class="nav">'), nav = html.slice(a, html.indexOf('</nav>', a)); return { nav, sek: nav.split('<div class="nav-s"').slice(1) }; })();
+test('v632: menu — trzy sekcje z nagłówkiem, po trzy pozycje w ustalonej kolejności; nowa pozycja musi trafić do jednej z sekcji', () => {
+  const ids = V632.sek.map(s => [...s.matchAll(/<button [^>]*?id="([a-z-]+)"|<button id="([a-z-]+)"/g)].map(m => m[1] || m[2]));
+  assert.deepEqual(ids, [['tab-global', 'tab-crypto', 'tab-trendy'], ['nav-flows', 'nav-assets', 'nav-sectors'], ['nav-sources', 'nav-method', 'nav-settings']]);
+  V632.sek.forEach((s, i) => assert.ok(s.includes(`role="group" aria-labelledby="nav-h${i + 1}"`) && s.includes(`<div class="nav-h" id="nav-h${i + 1}" data-i18n="nav.s${i + 1}"></div>`), 'sekcja ' + (i + 1)));
+  assert.equal((V632.nav.match(/<button /g) || []).length, 9, 'żaden przycisk poza sekcjami'); assert.ok(!V632.nav.split('<div class="nav-s"')[0].includes('<button'));
+});
+test('v632: podpisy w obu językach — pierwsza litera wielka, nagłówki sekcji przetłumaczone', () => {
+  const K = ['nav.s1', 'tab.global', 'tab.crypto', 'tab.trendy', 'nav.s2', 'nav.flows', 'nav.assets', 'nav.sectors', 'nav.s3', 'nav.sources', 'nav.method', 'nav.settings'];
+  const W = { pl: ['Rynki', 'Global', 'Crypto', 'Trendy', 'Analiza', 'Przepływy', 'Aktywa', 'Sektory', 'Projekt', 'Źródła', 'Metodologia', 'Ustawienia'],
+    en: ['Markets', 'Global', 'Crypto', 'Trends', 'Analysis', 'Flows', 'Assets', 'Sectors', 'Project', 'Sources', 'Methodology', 'Settings'] };
+  for (const l of ['pl', 'en']) assert.deepEqual(K.map(k => v96src.tFor(l)(k)), W[l], l);
+});
+test('v632: ikony — wszystkie liniowe, 19 × 19, obrys 1,6 w kolorze pozycji, bez wypełnień; każda inna', () => {
+  const S = V632.nav.match(/<svg .*?<\/svg>/g) || []; assert.equal(S.length, 9);
+  for (const s of S) assert.match(s, /^<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1\.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="[MmLlHhVvCcSsAaZz0-9 .,-]+"\/><\/svg>$/);
+  assert.equal(new Set(S).size, 9);
+});
+test('v632: kolory menu w obu motywach — kontrast napisów co najmniej 4,5 : 1 (zwykły, najechany, wybrany, nagłówek sekcji)', () => {
+  const zm = re => { const m = html.match(re); assert.ok(m, String(re)); return Object.fromEntries([...m[1].matchAll(/--nv-([a-z]+):(#[0-9a-f]{3,6})/g)].map(x => [x[1], x[2]])); };
+  const C = zm(/^\.side\{(--nv-r[^}]*)\}$/m), J = zm(/^:root\[data-theme="light"\] \.side\{([^}]*)\}$/m);
+  assert.deepEqual(C, { h: '#8b8b94', ln: '#1c1c20', tx: '#c4c4cc', ic: '#9a9aa3', on: '#fff', hov: '#151518', sel: '#1d1d22' });
+  assert.deepEqual([J.tx, J.on, J.sel, J.hov, J.ln, J.h], ['#3a3a3c', '#1d1d1f', '#ececef', '#f2f2f5', '#e5e5ea', '#6e6e73']);
+  const lum = c => { const h = c.length === 4 ? [...c.slice(1)].map(x => x + x).join('') : c.slice(1); const [r, g, b] = [0, 2, 4].map(i => { const v = parseInt(h.slice(i, i + 2), 16) / 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+  const kon = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+  for (const [Z, tlo] of [[C, '#000000'], [J, '#ffffff']]) for (const [a, b] of [[Z.h, tlo], [Z.tx, tlo], [Z.on, Z.hov], [Z.on, Z.sel]]) assert.ok(kon(a, b) >= 4.5, a + ' na ' + b + ': ' + kon(a, b).toFixed(2));
+});
+test('v632: wymiary — wiersz 44 px, nagłówek 11 px, odstęp sekcji 22 px; niskie okno ciaśniej i z przewijaniem; telefon: poziomy pasek z kreską między sekcjami', () => {
+  assert.ok(html.includes('.side{--nv-r:44px;') && html.includes('flex:none;width:100%;height:var(--nv-r);padding:0 12px;border:0;border-radius:8px;background:transparent;') && html.includes('color:var(--nv-tx);font-size:15px;font-weight:500;'));
+  assert.ok(html.includes('.nav{display:flex;flex-direction:column;gap:22px;') && html.includes('padding-bottom:16px;border-bottom:1px solid var(--nv-ln)}'));
+  assert.ok(html.includes('.nav-h{padding:0 12px 8px;font-size:11px;font-weight:600;letter-spacing:1.2px;text-transform:uppercase;'));
+  assert.ok(html.includes('@media (min-width:901px) and (max-height:759px){.side{--nv-r:36px;overflow-y:auto;'), 'mały laptop: menu i „Ostatnia aktualizacja” bez ucinania');
+  assert.ok(html.includes('  .nav,.nav-s,.nav .tabs{flex-direction:row;flex:none;gap:2px}') && html.includes('  .nav-s+.nav-s{margin-left:8px;padding-left:10px;border-left:1px solid var(--nv-ln)}'), 'telefon');
+  assert.ok(html.includes('grid-template-columns:212px minmax(0,1fr) 336px;'), 'szerokość menu bez zmian');
+});
+test('v632: aria-current="page" zawsze na dokładnie jednej pozycji — zakładka tylko na Przeglądzie, inaczej wybrana strona', () => {
+  const a = html.indexOf("  ['global','crypto','trendy'].forEach(k=>{const b=$('#tab-'+k);if(b)b.setAttribute('aria-current'"), z = "PAGES.forEach(k=>{const b=$('#nav-'+k);if(b)b.setAttribute('aria-current',page===k?'page':'false');});", b = html.indexOf(z, a) + z.length;
+  assert.ok(a > 0 && b > a && b - a < 900);
+  const ID = ['tab-global', 'tab-crypto', 'tab-trendy', 'nav-flows', 'nav-assets', 'nav-sectors', 'nav-sources', 'nav-method', 'nav-settings'];
+  const run = (page, mode) => { const E = Object.fromEntries(ID.map(i => [i, { setAttribute(k, v) { this[k] = v; } }]));
+    new Function('$', 'page', 'st', 'ov', 'PAGES', html.slice(a, b))(s => E[s.slice(1)] || null, page, { mode }, page === 'overview', ['flows', 'assets', 'sectors', 'sources', 'method']);
+    return ID.filter(i => E[i]['aria-current'] === 'page'); };
+  for (const m of ['global', 'crypto', 'trendy']) { assert.deepEqual(run('overview', m), ['tab-' + m]); for (const p of ['flows', 'assets', 'sectors', 'sources', 'method', 'settings']) assert.deepEqual(run(p, m), ['nav-' + p], m + ' → ' + p); }
+  assert.equal((V632.nav.match(/aria-current="page"/g) || []).length, 1, 'od pierwszej chwili wybrany Global'); assert.ok(V632.nav.includes('id="tab-global" aria-selected="true" aria-controls="global" aria-current="page"'));
 });
