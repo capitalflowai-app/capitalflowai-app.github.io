@@ -42598,6 +42598,9 @@ USK_EVERY_MIN = 25
 USK_ETH = 'https://eth.blockscout.com'
 USK_ETH_USDT = '0xdAC17F958D2ee523a2206206994597C13D831ec7'
 USK_ETH_SKARB = '0x5754284f345afc66a98fbB0a0Afe71e0F007B949'
+USK_ETH2 = 'https://api.etherscan.io/v2/api?chainid=1&module=logs&action=getLogs&fromBlock={od}&toBlock=latest&address={adres}&topic0={temat}&apikey={key}'   # v646: zapas zdarzeń (17–19.12.2026 pierwszy eksplorator: z przerwami HTTP 500 na każde zapytanie tego interfejsu)
+USK_BLOK_0 = (15537394, 1663224179)   # v646: pierwszy blok z rytmem dokładnie 12 s (15.09.2022) i jego czas
+USK_BLOK_UDZIAL = 0.98                # v646: tyle 12-sekundowych okien na pewno ma blok (zmierzone 19.12.2026: 0,993) — numer wypada przed szukanym czasem, a nadmiar odcina czas zdarzenia
 USK_TR = 'https://api.trongrid.io'
 USK_TR_USDT = 'TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t'
 USK_TR_SKARB = 'TKHuVq1oKVruCGLvqVexFs6dawKv6fQgFs'
@@ -42676,7 +42679,7 @@ def parse_usk_eth_logi(j, rodzaj):
     r = j.get('result')
     if not isinstance(r, list):
         raise RuntimeError('Ethereum: zdarzenia — ' + str(j.get('message'))[:60])
-    if not r and str(j.get('message')) != 'No logs found' and str(j.get('status')) != '1':
+    if not r and str(j.get('message')) not in ('No logs found', 'No records found') and str(j.get('status')) != '1':   # v646: dwa eksploratory, dwa napisy pustej listy
         raise RuntimeError('Ethereum: zdarzenia — ' + str(j.get('message'))[:60])
     if len(r) >= USK_LISTA_MAX:
         raise RuntimeError('Ethereum: lista zdarzeń ucięta')
@@ -42751,16 +42754,44 @@ def usk_zdarzenia(ev):
     return {'dni': [[d, round(a[0]), round(a[1]), a[2], a[3]] for d, a in sorted(acc.items())], 'ost': ost}
 
 
+def _usk_blok_przed(ts):
+    """v646: numer bloku, który na pewno powstał nie później niż w chwili ts (bez zapytania)."""
+    b0, t0 = USK_BLOK_0
+    return b0 + int(max(0, ts - t0) / 12 * USK_BLOK_UDZIAL)
+
+
+def _usk_eth_zapas(k, od, key):
+    """v646: zdarzenia Issue / Redeem z drugiego eksploratora — ten sam kształt odpowiedzi, te same sprawdzenia (kontrakt, temat, ucięta lista); tylko z okna od chwili od."""
+    j = get_json(USK_ETH2.format(od=_usk_blok_przed(od), adres=USK_ETH_USDT, temat=USK_TEMAT[k], key=key), timeout=60)
+    return [x for x in parse_usk_eth_logi(j, k) if x[0] >= od]
+
+
 def usk_eth():
-    """v377: część Ethereum (4 zapytania): blok sprzed okna, saldo skarbca i podaż, zdarzenia Issue i Redeem od tego bloku."""
-    t0 = _usk_t0()
-    blk = parse_usk_blok(get_json(f'{USK_ETH}/api?module=block&action=getblocknobytime&timestamp={t0 - USK_OKNO_DNI * 86400}&closest=before', timeout=30))
+    """v377: część Ethereum (4 zapytania): blok sprzed okna, saldo skarbca i podaż, zdarzenia Issue i Redeem od tego bloku. v646: gdy zdarzeń nie ma w pierwszym eksploratorze, a jest klucz — obie listy z drugiego."""
+    od, key, blk = _usk_t0() - USK_OKNO_DNI * 86400, klucz('ETHERSCAN_KEY'), None
+    ev, blad = {}, None
+    try:
+        blk = parse_usk_blok(get_json(f'{USK_ETH}/api?module=block&action=getblocknobytime&timestamp={od}&closest=before', timeout=30))
+    except Exception as e:   # noqa
+        if not key:
+            raise
+        blad = e
     time.sleep(USK_SLEEP)
     s = parse_usk_eth_saldo(get_json(f'{USK_ETH}/api/v2/addresses/{USK_ETH_SKARB}/token-balances', timeout=45))
-    ev = {}
     for k in ('i', 'r'):
         time.sleep(USK_SLEEP)
-        ev[k] = parse_usk_eth_logi(get_json(f'{USK_ETH}/api?module=logs&action=getLogs&fromBlock={blk}&toBlock=latest&address={USK_ETH_USDT}&topic0={USK_TEMAT[k]}', timeout=60), k)
+        if blad is None:
+            try:
+                ev[k] = parse_usk_eth_logi(get_json(f'{USK_ETH}/api?module=logs&action=getLogs&fromBlock={blk}&toBlock=latest&address={USK_ETH_USDT}&topic0={USK_TEMAT[k]}', timeout=60), k)
+                continue
+            except Exception as e:   # noqa
+                if not key:
+                    raise
+                blad = e
+                time.sleep(USK_SLEEP)
+        ev[k] = _usk_eth_zapas(k, od, key)
+    if blad is not None:
+        META['notes'].append(mask(f'USDT Ethereum: zdarzenia z zapasu ({blad})')[:200])
     return {'bal': s['bal'], 'sup': s['sup'], 't': NOW, **usk_zdarzenia(ev)}
 
 

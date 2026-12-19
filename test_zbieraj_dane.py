@@ -91611,3 +91611,53 @@ class PradV645(unittest.TestCase):
                 if c['at'] != przed[k]:
                     odst.append(i - ost.get(k, 0)); ost[k] = i
         self.assertEqual(set(ost), {'DE', 'PL', 'FR'}); self.assertLessEqual(max(odst) * 15, 300); self.assertGreaterEqual(n['price'], n['inne'])
+
+
+class TestV646UsdtZapas(unittest.TestCase):
+    """v646: zdarzenia USDT w sieci Ethereum z drugiego eksploratora, gdy pierwszy odpowiada błędem (17–19.12.2026: z przerwami HTTP 500 na zapytania o blok i zdarzenia, saldo działało)."""
+
+    def setUp(self):
+        zd.META['errors'].clear(); zd.META['notes'].clear(); self.addCleanup(zd.META['errors'].clear); self.addCleanup(zd.META['notes'].clear)
+        for n, v in (('_now_utc', lambda: _V377_NOW), ('NOW', _V377_NOW.isoformat()), ('USK_SLEEP', 0), ('USK_RETRY_DOM_S', 0)):
+            p = mock.patch.object(zd, n, v); p.start(); self.addCleanup(p.stop)
+
+    def odczyt(self, bl, key='k-testowy', sw=None, zap=None):
+        calls, baza = [], _v377_get(sw=sw, bl=bl, calls=[])
+
+        def get(url, headers=None, timeout=30):
+            calls.append(url)
+            if 'etherscan' in url:
+                if isinstance(zap, Exception):
+                    raise zap
+                return zap(url) if zap else _v377_get(sw=sw)(url)
+            return baza(url, headers, timeout)
+        with mock.patch.object(zd, 'get_json', get), mock.patch.object(zd, 'klucz', lambda n: key if n == 'ETHERSCAN_KEY' else None):
+            try:
+                return zd.usk_eth(), calls
+            except Exception as e:   # noqa
+                return e, calls
+
+    def test_zapas_daje_te_same_liczby(self):
+        pelny, c0 = self.odczyt({}); self.assertEqual(len(c0), 4); self.assertFalse(any('etherscan' in c for c in c0), 'pierwszy eksplorator działa — zapas bez zapytań'); self.assertEqual(zd.META['notes'], [])
+        pad = RuntimeError('HTTP Error 500')
+        for bl, ile in (({'blok': pad, 'eth_i': pad, 'eth_r': pad}, 4), ({'eth_i': pad, 'eth_r': pad}, 5), ({'eth_r': pad}, 5)):
+            zd.META['notes'].clear(); o, c = self.odczyt(bl); self.assertEqual(o, pelny, sorted(bl)); self.assertEqual(len(c), ile, 'po pierwszym błędzie nie pytamy dalej zepsutego interfejsu'); self.assertEqual(len(zd.META['notes']), 1)
+        url = [c for c in c if 'etherscan' in c][0]; self.assertIn('address=' + _V377_ETH_USDT, url); self.assertIn('topic0=' + zd.USK_TEMAT['r'], url); self.assertIn('fromBlock=%d&' % zd._usk_blok_przed(int(_V377_NOW.timestamp()) - 800 * 86400), url)
+
+    def test_bez_klucza_jak_dotad(self):
+        e, c = self.odczyt({'blok': RuntimeError('HTTP Error 500')}, key=None); self.assertIsInstance(e, RuntimeError); self.assertEqual(len(c), 1, 'bez klucza błąd od razu')
+        e, c = self.odczyt({'eth_i': RuntimeError('HTTP Error 500')}, key=None); self.assertIsInstance(e, RuntimeError); self.assertEqual(len(c), 3)
+
+    def test_zapas_tez_sprawdzany(self):
+        pad = {'blok': RuntimeError('HTTP Error 500')}
+        for zap in (RuntimeError('HTTP Error 502'), lambda u: {'status': '0', 'message': 'NOTOK', 'result': 'Max rate limit reached'}, lambda u: _v377_logi([_v377_log('r' if 'topic0=' + _V377_TI in u else 'i', _v377_ts(3), 1)]),
+                    lambda u: _v377_logi([_v377_log('i' if 'topic0=' + _V377_TI in u else 'r', _v377_ts(1) + i, 1, '0x%x' % i) for i in range(zd.USK_LISTA_MAX)])):
+            e, _ = self.odczyt(pad, zap=zap); self.assertIsInstance(e, Exception); self.assertNotIn('k-testowy', str(e)); self.assertEqual(zd.META['notes'], [], 'nieudany zapas nie udaje udanego')
+        o, _ = self.odczyt(pad, zap=lambda u: {'status': '0', 'message': 'No records found', 'result': []}); self.assertEqual(o['ost'], {'i': None, 'r': None}, 'pusta lista drugiego eksploratora to brak zdarzeń')
+        o, _ = self.odczyt(pad, zap=lambda u: _v377_logi([_v377_log('i' if 'topic0=' + _V377_TI in u else 'r', _v377_ts(801), 1)])); self.assertEqual(o['ost'], {'i': None, 'r': None}, 'zdarzenie sprzed okna odpada')
+
+    def test_numer_bloku_zawsze_przed_czasem(self):
+        for blok, ts in ((26664090, None), (0x17c9dfb, 1776965087)):   # zmierzone: zdarzenie z 23.04.2026 i głowica z 19.12.2026
+            if ts is not None:
+                self.assertLess(zd._usk_blok_przed(ts), blok); self.assertGreater(zd._usk_blok_przed(ts), blok * 0.985)
+        self.assertEqual(zd._usk_blok_przed(0), zd.USK_BLOK_0[0])
