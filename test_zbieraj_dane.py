@@ -91105,3 +91105,40 @@ class TestV636Obligacje(unittest.TestCase):
         self.assertIn('Oferta na grudzień 2026', self.strony('2027-01-04')['pl'], 'pierwsze dni miesiąca')
         for h in (self.strony('2027-01-20')['pl'], self.strony('2026-12-19', of=False)['pl']):
             self.assertIn(self.m.TXT['pl']['nd'], h); self.assertNotIn('5,35%', h)
+
+
+class TestV637XstocksDopelnienie(unittest.TestCase):
+    """v637 (19.12.2026): reszta listy sama mieści się w 0,5% sumy, ale razem z tokenem bez ceny już nie — lista jest dopełniana, zamiast odrzucać cały odczyt."""
+    FX = {'d': '2026-12-18', 'rates': {'HKD': 7.78, 'GBP': 0.75}}
+    AT = '2026-12-19T00:41:06Z'
+
+    def _lista(self, dowod=False):
+        N = [_rwe170_xn(f'B{i}x', 1000000, 10000, 'USD', self.AT) for i in range(9)] + [_rwe170_xn(f'S{i}x', 1, 38900, 'USD', self.AT) for i in range(60)]   # 900 mln + 60 × 389; próg 4,5 mln
+        z = dict(_xs311_null('KRAQx', None), _np=True)
+        if dowod:   # ten sam token, ale z dowodem rezerw: akcje znane, ceny brak
+            z['proofOfReserves'] = {'at': self.AT, 'sharesHeld': [{'quantity': '11300'}]}
+        j = _rwe170_xs(N + [z]); j['data']['tokens']['page'] = {'totalPages': 5, 'totalNodes': 341}   # reszta 271 × 389 × 2 = 210 838 USD
+        return j
+
+    def _odczyt(self, j, sztuk, dop):
+        with mock.patch.dict(zd.RWE_XS_VAR, {'pageSize': 70}):
+            return zd.rwe_xs_parse(j, self.FX, obieg=lambda S: {s: sztuk for s in S}, dop=dop)
+
+    def _reszta(self):
+        return _rwe170_xs([_rwe170_xn(f'T{i}x', 1, 10000, 'USD', self.AT) for i in range(271)])
+
+    def test_dopelnia_gdy_prog_przekracza_dopiero_suma(self):
+        for dowod, sztuk in ((False, 5655), (True, 0)):   # ok. 4,4 mln USD granicy tokenu: z resztą ponad progiem, bez reszty w progu
+            calls = []
+            r = self._odczyt(self._lista(dowod), sztuk, lambda: calls.append(1) or self._reszta())
+            self.assertEqual(len(calls), 1); self.assertNotIn('ogon', r); self.assertEqual(r['n'], 69 + 271)
+            self.assertAlmostEqual(r['v'], 9 * 100000000 + 60 * 389 + 271 * 100, places=2); self.assertEqual(r['nc' if dowod else 'bez']['n'], 1, 'token bez ceny nadal jawnie poza sumą')
+            with self.assertRaisesRegex(ValueError, 'reszta listy 210,838'):   # bez możliwości dopełnienia — błąd jak dotąd
+                self._odczyt(self._lista(dowod), sztuk, None)
+
+    def test_bez_zbednego_pytania_i_bez_lagodzenia_progu(self):
+        self.assertEqual(self._odczyt(self._lista(), 5000, lambda: self.fail('suma mieści się w progu — bez drugiego zapytania'))['ogon']['n'], 271)
+        with self.assertRaisesRegex(ValueError, 'ponad 0.5% sumy'):
+            self._odczyt(self._lista(), 9000, lambda: self.fail('sam token przekracza próg — dopełnienie nic nie da'))
+        with self.assertRaisesRegex(ValueError, 'dopełnienie: TimeoutError'):
+            self._odczyt(self._lista(), 5655, lambda: (_ for _ in ()).throw(TimeoutError('brak czasu')))

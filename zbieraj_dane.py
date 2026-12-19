@@ -29628,8 +29628,8 @@ def _rwe_xs_licz(j, fx, obieg=None, extra=(), pm=None, wstrz=None):
         gnc = sum(a_ * g_ for _t, a_, g_, _m in pg)
         og0 = ogon['max_usd'] if ogon else 0
         if tot <= 0 or og0 + gnc > RWE_XS_OGON_PROC / 100 * tot:
-            raise ValueError(f'tokenów z rezerwą bez ceny {len(NC)} (np. {NC[0][0]}) najwyżej {gnc:,.0f} USD (akcje × {gnc / sum(a for _t, a in NC):,.0f}) '
-                             + (f'+ reszta listy {og0:,.0f} ' if ogon else '') + f'— ponad {RWE_XS_OGON_PROC:g}% sumy')
+            raise _rwe_xs_reszta_winna(f'tokenów z rezerwą bez ceny {len(NC)} (np. {NC[0][0]}) najwyżej {gnc:,.0f} USD (akcje × {gnc / sum(a for _t, a in NC):,.0f}) '
+                                       + (f'+ reszta listy {og0:,.0f} ' if ogon else '') + f'— ponad {RWE_XS_OGON_PROC:g}% sumy', ogon, gnc, tot)
         nm_ = sum(1 for *_x, m_ in pg if m_)
         nc = {'n': len(NC), 'akcje': round(sum(a for _s, a in NC), 4), 'cap': round(kap[0], 2) if kap[0] is not None else None, 'max_usd': round(gnc),
               'sym': [t for t, _a in NC[:RWE_XS_BEZ_SYM]], **({'pm': nm_} if nm_ else {})}
@@ -29640,6 +29640,14 @@ def _rwe_xs_licz(j, fx, obieg=None, extra=(), pm=None, wstrz=None):
     wk = {'n': len(WK), 'usd': round(sum(x for x, _d, _p in WK), 2), 'od': min(p for _x, _d, p in WK)} if WK else None   # v468: wartość wstępna (ostatnia cena z pamięci)
     return {'v': tot, 'as_of': min(big), 'n': len(V) + len(WK), 'fx': {'d': fx['d']} if used_fx else None, 'cur': {k: round(x, 2) for k, x in sorted(cur.items())},
             **({'ogon': ogon} if ogon else {}), **({'bez': bez} if bez else {}), **({'nc': nc} if nc else {}), **({'wk': wk} if wk else {}), **({'ws': ws} if ws else {})}
+
+
+def _rwe_xs_reszta_winna(tresc, ogon, bez_reszty, tot):
+    """v637: wyjątek „ponad próg”; gdy bez reszty listy granica mieści się w progu (RWE_XS_OGON_PROC % sumy), znacznik ogon=True — rwe_xs_parse dopełnia wtedy listę dokładnymi
+    wartościami (19.12.2026: reszta 5,5 mln USD + KRAQx bez ceny 3,4 mln USD przy progu 6,1 mln — odczyt odpadał bez próby dopełnienia)."""
+    e = ValueError(tresc)
+    e.ogon = bool(ogon) and tot > 0 and bez_reszty <= RWE_XS_OGON_PROC / 100 * tot
+    return e
 
 
 def _rwe_xs_bez(B, R, obieg, tot, ogon, cap=None, dod=0.0, pm=None):
@@ -29701,8 +29709,9 @@ def _rwe_xs_bez(B, R, obieg, tot, ogon, cap=None, dod=0.0, pm=None):
             mx = (g, s, None)
     og = (ogon['max_usd'] if ogon else 0) + dod   # v398: + tokeny z rezerwą bez ceny
     if tot <= 0 or og + gbn > RWE_XS_OGON_PROC / 100 * tot:   # v503: limit 0,5% tylko dla szacunków (bez ceny, reszta listy); tokeny z ceną — niżej
-        raise ValueError(f'tokenów bez dowodu rezerw {len(B)} (np. {s0}) najwyżej {gb:,.0f} USD' + (f' + reszta listy {og:,.0f}' if ogon and not dod else f' + reszta listy i tokeny bez ceny {og:,.0f}' if og else '')
-                         + f' — ponad {RWE_XS_OGON_PROC:g}% sumy' + (f'; największy {mx[1]} {mx[0]:,.0f} USD' + (f', cena akcji najwyżej {RWE_XS_PM_RAZY} × ostatnia znana' if mx[2] else ', cena akcji z percentyla cen (bez pamięci)') if mx[2] is not None else ''))
+        raise _rwe_xs_reszta_winna(f'tokenów bez dowodu rezerw {len(B)} (np. {s0}) najwyżej {gb:,.0f} USD' + (f' + reszta listy {og:,.0f}' if ogon and not dod else f' + reszta listy i tokeny bez ceny {og:,.0f}' if og else '')
+                                   + f' — ponad {RWE_XS_OGON_PROC:g}% sumy' + (f'; największy {mx[1]} {mx[0]:,.0f} USD' + (f', cena akcji najwyżej {RWE_XS_PM_RAZY} × ostatnia znana' if mx[2] else ', cena akcji z percentyla cen (bez pamięci)') if mx[2] is not None else ''),
+                                   ogon, dod + gbn, tot)
     nz = og + gb   # v503: nieznana część razem (granice): brak większości — odczyt przyjęty z jawnym polem 'bez'; brak większości = ponad połowa całości
     if nz > RWE_XS_BEZ_WIEKSZ / 100 * (tot + nz):
         raise ValueError(f'tokenów bez dowodu rezerw {len(B)} (np. {s0}) najwyżej {gb:,.0f} USD' + (f' + reszta listy {og:,.0f}' if og else '')
