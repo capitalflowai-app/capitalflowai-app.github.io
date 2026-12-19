@@ -91405,3 +91405,39 @@ class TestV641ListaKontrolna(unittest.TestCase):
                     with open(os.path.join(kat, a[l].strip('/'), 'index.html'), encoding='utf-8') as f:
                         h = f.read().split('<h2>' + self.m.TXT[l]['inne'])[1]
                     self.assertEqual([f'href="{b[l]}"' in h for b in A.values()], [f2 not in (f1, brak) for f2 in A], (f1, brak, l))
+
+
+class TestV643SpisNarzedzi(unittest.TestCase):
+    """v643: na stronie zbiorczej narzędzia są nad listą tematów, w osobnej części; bez narzędzi nie ma pustego nagłówka."""
+
+    def test_narzedzia_na_gorze(self):
+        import importlib.util, shutil, tempfile
+        sp = importlib.util.spec_from_file_location('v643_strony', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'narzedzia', 'strony_seo.py'))
+        m = importlib.util.module_from_spec(sp); sp.loader.exec_module(m)
+        N = (m.LISTA_ADR, m.KALK_ADR, m.INF_ADR, m.WAL_ADR)
+        for bez in (False, True):
+            d = tempfile.mkdtemp(); self.addCleanup(shutil.rmtree, d, True); os.makedirs(os.path.join(d, 'data'))
+            with contextlib_v643(m, bez):
+                m.zbuduj(d, '2026-12-19')
+            for l in ('pl', 'en'):
+                with open(os.path.join(d, l, 'index.html'), encoding='utf-8') as f:
+                    h = f.read()
+                with open(os.path.join(d, m.adres(m.TEMATY[0][0], l).strip('/'), 'index.html'), encoding='utf-8') as f:
+                    t = f.read().split('<h2>' + m.TXT[l]['inne'])[1]
+                a, b = '<h2>' + m.E(m.TXT[l]['hub_n']), h.index('<h2>' + m.E(m.TXT[l]['hub_l']))
+                temat = m.adres(m.TEMATY[1][0], l)
+                self.assertGreater(h.index(f'href="{temat}"'), b); self.assertEqual(a in h, not bez)
+                for x in N:
+                    self.assertEqual((h.count(f'href="{x[l]}"'), t.count(f'href="{x[l]}"')), (0, 0) if bez else (1, 1), x[l])
+                    if not bez:
+                        self.assertLess(h.index(f'href="{x[l]}"'), b); self.assertLess(t.index(f'href="{x[l]}"'), t.index(f'href="{temat}"'))
+
+
+def contextlib_v643(m, bez):
+    """Bez narzędzi: każdy budowniczy narzędzia kończy się błędem."""
+    import contextlib
+    c = contextlib.ExitStack()
+    if bez:
+        for f in ('strony_listy', 'strony_kalkulatora', 'strony_inflacji', 'strony_waluty'):
+            c.enter_context(mock.patch.object(m, f, side_effect=RuntimeError('x')))
+    return c
