@@ -40414,3 +40414,12 @@ test('v635: menu ma pełne tło w kolorze strony — animowane cyfry nie psują 
   const b = [...html.matchAll(/^  --bg:(#[0-9a-f]{6});/gm)].map(m => m[1]); assert.deepEqual(b.slice(0, 2), ['#000000', '#ffffff'], 'tło nieprzezroczyste w obu motywach');
   const i = html.indexOf('  .nav,.nav-s,.nav .tabs{flex-direction:row;flex:none;gap:2px}\n'); assert.ok(i > 0 && html.slice(i, i + 120).includes('\n  .nav{box-shadow:none}\n'));
 });
+
+test('v638: odnośnik do obligacji skarbowych w karcie „Moje” prowadzi do strony, którą tworzy generator', () => {
+  const m = html.match(/^const EXTRA366=(\{.*\});$/m); assert.ok(m); const D = JSON.parse(m[1]); assert.deepEqual(Object.keys(D), ['pl', 'en']);
+  assert.ok(html.includes('for(const l in EXTRA366)if(I18N[l])Object.assign(I18N[l],EXTRA366[l]);'));
+  assert.ok(html.includes('<a class="mj-kalk" href="${escH(t(\'mj.obl.u\'))}">${escH(t(\'mj.obl\'))}</a>'));
+  assert.equal(D.pl['mj.obl.u'], '/pl/obligacje-skarbowe-oprocentowanie/'); assert.equal(D.en['mj.obl.u'], '/en/polish-treasury-bonds-rates/');
+  if (typeof fs.existsSync === 'function' && __dirname) { const s = fs.readFileSync(__dirname + '/narzedzia/strony_seo.py', 'utf8'); assert.ok(s.includes("'obligacje-skarbowe-oprocentowanie': 'polish-treasury-bonds-rates'")); }
+  assert.ok(!/kup|sprzedaj|najleps|buy|sell|best/i.test(D.pl['mj.obl'] + ' | ' + D.en['mj.obl']));
+});
