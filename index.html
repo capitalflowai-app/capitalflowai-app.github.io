@@ -806,7 +806,7 @@ td .cell .logo-img{width:34px;height:34px}
    nagłówki grup zostają dla czytników ekranu */
 .side{--nv-r:44px;--nv-h:#8b8b94;--nv-ln:#1c1c20;--nv-tx:#c4c4cc;--nv-ic:#9a9aa3;--nv-on:#fff;--nv-hov:#151518;--nv-sel:#1d1d22}
 :root[data-theme="light"] .side{--nv-h:#6e6e73;--nv-ln:#e5e5ea;--nv-tx:#3a3a3c;--nv-ic:#6e6e73;--nv-on:#1d1d1f;--nv-hov:#f2f2f5;--nv-sel:#ececef}
-.nav{display:flex;flex-direction:column;gap:22px;position:relative}
+.nav{display:flex;flex-direction:column;gap:22px;position:relative;background:var(--bg);box-shadow:0 0 0 12px var(--bg)}   /* v635: pełne tło — cyfry animacji nie przechodzą przez napisy */
 .nav-s{display:flex;flex-direction:column;gap:2px;padding-bottom:16px;border-bottom:1px solid var(--nv-ln)}
 .nav-h{padding:0 12px 8px;font-size:11px;font-weight:600;letter-spacing:1.2px;text-transform:uppercase;color:var(--nv-h)}
 .nav .tabs{display:flex;flex-direction:column;gap:2px;margin:0;border:0;border-radius:0;overflow:visible}
@@ -824,6 +824,7 @@ td .cell .logo-img{width:34px;height:34px}
 .ci-zg{gap:3px}.ci-zg .tl-d{font-size:13.5px}
 @media (max-width:900px){
   .nav,.nav-s,.nav .tabs{flex-direction:row;flex:none;gap:2px}
+  .nav{box-shadow:none}
   .nav-s{padding:0;border:0}
   .nav-s+.nav-s{margin-left:8px;padding-left:10px;border-left:1px solid var(--nv-ln)}
   .nav-h{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}

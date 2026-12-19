@@ -40409,3 +40409,8 @@ test('v634: odnośnik do kalkulatora przy karcie „Moje” w obu językach, adr
   assert.deepEqual(Object.keys(D), ['pl', 'en']); for (const l of ['pl', 'en']) { if (seo) assert.ok(seo.includes("'" + l + "': '" + D[l]['mj.kalk.u'] + "'")); assert.ok(D[l]['mj.kalk'].includes('OKI')); }
   assert.ok(html.includes('<a class="mj-kalk" href="${escH(t(\'mj.kalk.u\'))}">${escH(t(\'mj.kalk\'))}</a>'));
 });
+test('v635: menu ma pełne tło w kolorze strony — animowane cyfry nie psują kontrastu napisów; na telefonie bez obwódki (nie zachodzi na logo)', () => {
+  assert.match(html, /^\.nav\{[^}]*background:var\(--bg\);box-shadow:0 0 0 12px var\(--bg\)\}/m);
+  const b = [...html.matchAll(/^  --bg:(#[0-9a-f]{6});/gm)].map(m => m[1]); assert.deepEqual(b.slice(0, 2), ['#000000', '#ffffff'], 'tło nieprzezroczyste w obu motywach');
+  const i = html.indexOf('  .nav,.nav-s,.nav .tabs{flex-direction:row;flex:none;gap:2px}\n'); assert.ok(i > 0 && html.slice(i, i + 120).includes('\n  .nav{box-shadow:none}\n'));
+});
