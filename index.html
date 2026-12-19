@@ -4595,6 +4595,8 @@ const EXTRA365={"pl":{"mj.kalk":"Policz, ile zostaje po podatku: zwykłe konto, 
 for(const l in EXTRA365)if(I18N[l])Object.assign(I18N[l],EXTRA365[l]);
 const EXTRA366={"pl":{"mj.obl":"Obligacje skarbowe: oprocentowanie w tym miesiącu i po podatku","mj.obl.u":"/pl/obligacje-skarbowe-oprocentowanie/"},"en":{"mj.obl":"Polish treasury bonds: this month’s rates, before and after tax","mj.obl.u":"/en/polish-treasury-bonds-rates/"}};
 for(const l in EXTRA366)if(I18N[l])Object.assign(I18N[l],EXTRA366[l]);
+const EXTRA367={"pl":{"mj.inf":"Kalkulator inflacji: ile warte są dziś pieniądze sprzed lat","mj.inf.u":"/pl/kalkulator-inflacji/"},"en":{"mj.inf":"Inflation calculator: what past money is worth today in Poland","mj.inf.u":"/en/poland-inflation-calculator/"}};
+for(const l in EXTRA367)if(I18N[l])Object.assign(I18N[l],EXTRA367[l]);
 
 /* v151: ze słowników usunięto klucze, których kod strony nie czyta (150 kluczy: dawne podpisy źródeł i teksty bez użycia); lista i strażnik: testy v151 w test_widoki.cjs */
 /* v152: ze słowników usunięto wpisy zasłonięte (tekst, który później nakładany słownik zastępuje w tym samym języku — widz go nigdy nie widział); kolejność nakładania = kolejność linii for(…); strażnik: testy v152 w test_widoki.cjs */
@@ -23990,6 +23992,7 @@ function mjHtml(){
     `<div class="mj-foot"><p class="mj-priv">${escH(t('mj.priv'))}</p>${Object.keys(MJ.p).length?`<button type="button" class="mj-btn mj-clr" data-mj-clear="1">${escH(t('mj.clear'))}</button>`:''}</div><p class="mj-disc">${escH(t('mj.disc'))}</p>`+
     `<a class="mj-kalk" href="${escH(t('mj.kalk.u'))}">${escH(t('mj.kalk'))}</a>`+
     `<a class="mj-kalk" href="${escH(t('mj.obl.u'))}">${escH(t('mj.obl'))}</a>`+
+    `<a class="mj-kalk" href="${escH(t('mj.inf.u'))}">${escH(t('mj.inf'))}</a>`+
     `<details class="dz-more"><summary>${escH(t('dz.more'))}</summary><p>${escH(t('mj.how'))}</p></details>`;
 }
 function mjRender(){

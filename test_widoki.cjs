@@ -40423,3 +40423,17 @@ test('v638: odnośnik do obligacji skarbowych w karcie „Moje” prowadzi do st
   if (typeof fs.existsSync === 'function' && __dirname) { const s = fs.readFileSync(__dirname + '/narzedzia/strony_seo.py', 'utf8'); assert.ok(s.includes("'obligacje-skarbowe-oprocentowanie': 'polish-treasury-bonds-rates'")); }
   assert.ok(!/kup|sprzedaj|najleps|buy|sell|best/i.test(D.pl['mj.obl'] + ' | ' + D.en['mj.obl']));
 });
+
+test('v639: inflacja.js liczy to samo co strona (ile dziś potrzeba, siła gotówki, średnia roczna, zysk przed podatkiem)', () => {
+  if (typeof fs.existsSync !== 'function' || !__dirname) return;   // jsc: bez plików z dysku
+  const { licz } = require('./narzedzia/inflacja.js'), v = Array(12).fill(100).concat(Array(12).fill(110), [121]), bl = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, a + ' ≠ ' + b);
+  const o = licz(v, 0, 1000, 19); bl(o.dzis, 1210); bl(o.sila, 1000 / 1.21); bl(o.zm, (1 / 1.21 - 1) * 100); bl(o.sr, 10); bl(o.zysk, 10 / 0.81);
+  assert.deepEqual(licz(v, 24, 1000, 19), { dzis: 1000, sila: 1000, zm: 0, sr: null, zysk: null }); for (const i of [-1, 25, NaN, 1.5]) assert.equal(licz(v, i, 1, 19), null);
+  const d = licz(Array(13).fill(100).concat([98]), 1, 100, 19); assert.ok(d.sr < 0 && d.zysk === null && d.zm > 0, 'spadek cen');
+  const seo = fs.readFileSync(__dirname + '/narzedzia/strony_seo.py', 'utf8'); assert.ok(seo.includes("sr = (w ** (1 / lat) - 1) * 100 if lat >= 1 else None"));
+});
+test('v639: odnośnik do kalkulatora inflacji w karcie „Moje” prowadzi do strony, którą tworzy generator', () => {
+  const m = html.match(/^const EXTRA367=(\{.*\});$/m); assert.ok(m); const D = JSON.parse(m[1]); assert.deepEqual(Object.keys(D), ['pl', 'en']);
+  assert.ok(html.includes('for(const l in EXTRA367)if(I18N[l])Object.assign(I18N[l],EXTRA367[l]);') && html.includes('<a class="mj-kalk" href="${escH(t(\'mj.inf.u\'))}">${escH(t(\'mj.inf\'))}</a>'));
+  if (typeof fs.existsSync === 'function' && __dirname) { const s = fs.readFileSync(__dirname + '/narzedzia/strony_seo.py', 'utf8'); for (const l of ['pl', 'en']) assert.ok(s.includes("'" + l + "': '" + D[l]['mj.inf.u'] + "'")); }
+});

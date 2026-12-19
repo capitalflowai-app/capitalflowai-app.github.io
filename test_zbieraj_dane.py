@@ -89893,7 +89893,7 @@ class TestV612StronySeo(unittest.TestCase):
         ns = {'s': 'http://www.sitemaps.org/schemas/sitemap/0.9', 'x': 'http://www.w3.org/1999/xhtml'}
         locs = [u.find('s:loc', ns).text for u in root.findall('s:url', ns)]
         B = 'https://capitalflowai-app.github.io'
-        self.assertEqual(locs[:2], [B + '/', B + '/?lang=en']); self.assertEqual(len(locs), 32); self.assertEqual(len(set(locs)), 32)   # v616: +2 tematy, v618: +3, v626: +3, v634: kalkulator, v636: obligacje (× 2 języki)
+        self.assertEqual(locs[:2], [B + '/', B + '/?lang=en']); self.assertEqual(len(locs), 34); self.assertEqual(len(set(locs)), 34)   # v616: +2 tematy, v618: +3, v626: +3, v634: kalkulator, v636: obligacje (× 2 języki)
         for p in ('/pl/', '/en/', '/pl/wieloryby-bitcoin/', '/en/crypto-fear-and-greed/'):
             self.assertIn(B + p, locs)
         for u in root.findall('s:url', ns):
@@ -90216,7 +90216,7 @@ class TestV619Tydzien(unittest.TestCase):
         for t in ('The week in numbers: December 7–13, 2026', '$250 million flowed out of US spot bitcoin ETFs.', 'Taiwan −$1,500 m', 'hreflang="pl" href="https://capitalflowai-app.github.io/pl/tydzien/2026-w50/"'):
             self.assertIn(t, e)
         s = rd('sitemap.xml'); locs = re.findall(r'<loc>([^<]+)</loc>', s)
-        self.assertEqual(len(locs), 32 + 2 * (zd.TYG_WSTECZ + 1)); self.assertEqual(len(set(locs)), len(locs)); ET.fromstring(s)
+        self.assertEqual(len(locs), 34 + 2 * (zd.TYG_WSTECZ + 1)); self.assertEqual(len(set(locs)), len(locs)); ET.fromstring(s)
         self.assertIn('/pl/tydzien/', rd('pl', 'index.html')); self.assertIn('/en/week/', rd('en', 'bitcoin-etf-flows', 'index.html'))
         for lang in ('pl', 'en'):
             r = ET.fromstring(rd(lang, 'rss.xml')); it = r.findall('./channel/item'); self.assertEqual(len(it), 12)
@@ -90227,7 +90227,7 @@ class TestV619Tydzien(unittest.TestCase):
 
     def test_bez_archiwum_i_zly_wpis(self):
         m, d, rd = self._site({})
-        self.assertFalse(os.path.exists(os.path.join(d, 'pl', 'tydzien'))); self.assertEqual(rd('sitemap.xml').count('<loc>'), 32); self.assertNotIn('/pl/tydzien/', rd('pl', 'index.html'))
+        self.assertFalse(os.path.exists(os.path.join(d, 'pl', 'tydzien'))); self.assertEqual(rd('sitemap.xml').count('<loc>'), 34); self.assertNotIn('/pl/tydzien/', rd('pl', 'index.html'))
         self.assertIn('<channel>', rd('pl', 'rss.xml'))
         m, d, rd = self._site({'tygodnie': {'t': [None, {'id': '../../x', 'od': '2026-12-07', 'do': '2026-12-13', 'm': {}}, {'id': '2026-W50', 'od': 'zły', 'do': '2026-12-13', 'm': {}}]}})
         self.assertFalse(os.path.exists(os.path.join(d, 'pl', 'tydzien')), 'zły identyfikator nie trafia do ścieżki')
@@ -91142,3 +91142,64 @@ class TestV637XstocksDopelnienie(unittest.TestCase):
             self._odczyt(self._lista(), 9000, lambda: self.fail('sam token przekracza próg — dopełnienie nic nie da'))
         with self.assertRaisesRegex(ValueError, 'dopełnienie: TimeoutError'):
             self._odczyt(self._lista(), 5655, lambda: (_ for _ in ()).throw(TimeoutError('brak czasu')))
+
+
+class TestV639Inflacja(unittest.TestCase):
+    """v639: kalkulator inflacji — rachunek, strony PL/EN, brak danych zostawia adres bez liczb."""
+
+    def setUp(self):
+        import importlib.util, shutil, tempfile
+        sp = importlib.util.spec_from_file_location('v639_strony', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'narzedzia', 'strony_seo.py'))
+        self.m = importlib.util.module_from_spec(sp); sp.loader.exec_module(self.m)
+        self.d = tempfile.mkdtemp(); self.addCleanup(shutil.rmtree, self.d, True); os.makedirs(os.path.join(self.d, 'data'))
+        self.v = [round(100 * 1.03 ** (i / 12), 1) for i in range(335)]   # 1999-01 … 2026-11, ok. 3% rocznie
+
+    def dane(self, **z):
+        with open(os.path.join(self.d, 'data', 'polska-2.json'), 'w', encoding='utf-8') as f:
+            json.dump({'v': 1, 'sdds': {'cpi': dict({'od': '1999-01', 'asof': '2026-11', 'v': self.v}, **z)}}, f)
+
+    def strony(self):
+        self.m.zbuduj(self.d, '2026-12-19'); W = {}
+        for l, u in self.m.INF_ADR.items():
+            with open(os.path.join(self.d, u.strip('/'), 'index.html'), encoding='utf-8') as f:
+                W[l] = f.read()
+        return W
+
+    def test_rachunek(self):
+        v = [100.0] * 12 + [110.0] * 12 + [121.0]; o = self.m.inf_licz(v, 0, 1000)   # dwa lata po 10%
+        self.assertAlmostEqual(o['dzis'], 1210); self.assertAlmostEqual(o['sila'], 1000 / 1.21); self.assertAlmostEqual(o['zm'], (1 / 1.21 - 1) * 100); self.assertAlmostEqual(o['sr'], 10); self.assertAlmostEqual(o['zysk'], 10 / 0.81)
+        k = self.m.inf_licz(v, 24, 1000); self.assertEqual((k['dzis'], k['sila'], k['zm'], k['sr'], k['zysk']), (1000, 1000, 0, None, None), 'ten sam miesiąc')
+        self.assertEqual((self.m.inf_licz(v, -1, 1), self.m.inf_licz(v, 25, 1)), (None, None))
+        d = self.m.inf_licz([100.0] * 13 + [98.0], 1, 100); self.assertLess(d['sr'], 0); self.assertIsNone(d['zysk'], 'spadek cen: nie trzeba było nic zarobić'); self.assertGreater(d['zm'], 0)
+
+    def test_strony_z_danymi(self):
+        self.dane(); W = self.strony(); i = 334 - 120; o = self.m.inf_licz(self.v, i, 10000)
+        for l, h in W.items():
+            self.assertIn('<script src="/inflacja.js"></script>', h); self.assertNotIn('<script>', h); self.assertNotIn(' onclick', h)
+            p = json.loads(self.m.html.unescape(re.search(r'data-p="([^"]*)"', h).group(1))); self.assertEqual((p['od'], p['belka'], p['v']), (1999, 19, self.v))
+            for x in ('infl', 'i-kwota', 'i-mc', 'i-rok', 'i-blad', 'i-brak', 'i-dzis', 'i-sila', 'i-zm', 'i-sr', 'i-zysk'):
+                self.assertEqual(h.count(f'id="{x}"'), 1, x)
+            self.assertIn('<option value="11" selected>', h); self.assertIn('<option value="2016" selected>2016</option>', h); self.assertIn('<option value="1999">1999</option>', h); self.assertNotIn('<option value="2027"', h)
+            self.assertIn(f'<strong id="i-dzis">{self.m.fmt(o["dzis"], l, 2) + chr(160) + "zł" if l == "pl" else "PLN" + chr(160) + self.m.fmt(o["dzis"], l, 2)}</strong>', h)
+            self.assertIn('<th scope="row">2025</th>', h); self.assertNotIn('<th scope="row">2026</th>', h, 'niepełny rok nie udaje pełnego'); self.assertIn(f'href="{self.m.KALK_ADR[l]}"', h)
+            self.assertIsNone(re.search(r'(^|[^a-ząćęłńóśźż])(kupuj|sprzedaj|polecamy|najlepsz\w+|best)([^a-ząćęłńóśźż]|$)', h.lower()), 'bez porad')
+            with open(os.path.join(self.d, l, 'index.html'), encoding='utf-8') as f:
+                self.assertIn(f'href="{self.m.INF_ADR[l]}"', f.read())
+            with open(os.path.join(self.d, self.m.KALK_ADR[l].strip('/'), 'index.html'), encoding='utf-8') as f:
+                self.assertIn(f'href="{self.m.INF_ADR[l]}"', f.read())
+        self.assertIn('Ceny do: listopad 2026', W['pl']); self.assertIn('Prices up to: November 2026', W['en']); self.assertTrue(os.path.exists(os.path.join(self.d, 'inflacja.js')))
+
+    def test_zle_dane_to_strona_bez_liczb(self):
+        for z in ({'asof': '2026-12'}, {'od': '2000-01'}, {'v': self.v[:50]}, {'v': self.v[:-1] + [None]}, {'v': self.v[:-1] + [0]}):
+            self.dane(**z)
+            for l, h in self.strony().items():
+                self.assertIn(self.m.TXT[l]['nd'], h); self.assertNotIn('id="infl"', h); self.assertNotIn('/inflacja.js', h)
+
+    def test_awaria_kalkulatora_nie_zabiera_innych_stron(self):
+        with mock.patch.object(self.m, 'strony_inflacji', side_effect=RuntimeError('x')):
+            self.m.zbuduj(self.d, '2026-12-19')
+        with open(os.path.join(self.d, 'sitemap.xml'), encoding='utf-8') as f:
+            s = f.read()
+        self.assertNotIn('kalkulator-inflacji', s); self.assertIn(self.m.KALK_ADR['pl'], s)
+        with open(os.path.join(self.d, self.m.KALK_ADR['pl'].strip('/'), 'index.html'), encoding='utf-8') as f:
+            self.assertNotIn('kalkulator-inflacji', f.read(), 'bez odnośnika do strony, której nie ma')

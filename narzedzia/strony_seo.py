@@ -903,6 +903,7 @@ def strony_kalkulatora(site):
         opis = lambda k: ' '.join([K['pod'].format(x=_zl(o[k]['p'], lang))] + ([K['zwrot'].format(x=_zl(o[k]['zwrot'], lang))] if o[k].get('zwrot', 0) > 0 else []) + ([K['nad'].format(x=_zl(o[k]['nad'], lang))] if o[k].get('nad', 0) > 0.5 else []))   # noqa: E731
         wyn = (f'<section aria-live="polite"><p>{E(K["wp"])}: <b id="k-wp">{_zl(o["wp"], lang)}</b></p>'
                + ''.join(f'<div class="kr"><div><b>{E(v)}</b><strong id="k-n-{k}">{_zl(o[k]["n"], lang)}</strong></div><i id="k-b-{k}" style="width:{o[k]["n"] / mx * 100:.1f}%"></i><p class="m" id="k-o-{k}">{E(opis(k))}</p></div>' for k, v in K['n'].items()) + '</section>')
+        inf_li = f'<li><a href="{INF_ADR[lang]}">{E(INF_TXT[lang]["h"])}</a></li>' if os.path.isfile(os.path.join(site, INF_ADR[lang].strip('/'), 'index.html')) else ''
         prz = K['prz'].format(s=_zl(KALK_W['start'], lang), m=_zl(KALK_W['mies'], lang), l=KALK_W['lata'], z=KALK_W['zysk'], p=KALK_W['pit'], w=_zl(o['wp'], lang))
         inne = ''.join(f'<li><a href="{adres(s2, lang)}">{E(o2[lang][1])}</a></li>' for s2, _, _, o2 in TEMATY)
         tresc = (f'<nav class="m"><a href="/{lang}/">CapitalFlowAI</a> › {E(K["h"])} · <a href="{KALK_ADR["en" if lang == "pl" else "pl"]}">{T["lng"]}</a></nav>'
@@ -911,12 +912,107 @@ def strony_kalkulatora(site):
                  + f'<h2>{E(K["ok_h"])}</h2><ul>' + ''.join(f'<li>{E(x)}</li>' for x in K['ok']) + '</ul>'
                  + f'<p>{E(prz)}</p><table class="d"><thead><tr>' + ''.join(f'<th scope="col">{E(x)}</th>' for x in K['th']) + '</tr></thead><tbody>'
                  + ''.join(f'<tr><th scope="row">{E(v)}</th><td>{_zl(o[k]["n"], lang)}</td><td>{_zl(o[k]["p"], lang)}</td></tr>' for k, v in K['n'].items()) + '</tbody></table>'
-                 + f'<h2>{E(K["uw_h"])}</h2><p>{E(K["uw"])}</p><a class="b" href="/?lang={lang}">{E(K["go"])}</a><p class="m">{T["disc"]}</p><h2>{T["inne"]}</h2><ul>{inne}</ul><script src="/kalkulator.js"></script>')
+                 + f'<h2>{E(K["uw_h"])}</h2><p>{E(K["uw"])}</p><a class="b" href="/?lang={lang}">{E(K["go"])}</a><p class="m">{T["disc"]}</p><h2>{T["inne"]}</h2><ul>{inf_li}{inne}</ul><script src="/kalkulator.js"></script>')
         ld = [{'@context': 'https://schema.org', '@type': 'WebApplication', 'name': K['h'], 'description': K['opis'], 'url': BASE + u, 'inLanguage': lang, 'applicationCategory': 'FinanceApplication', 'operatingSystem': 'Any',
                'isAccessibleForFree': True, 'offers': {'@type': 'Offer', 'price': 0, 'priceCurrency': 'PLN'}, 'dateModified': KALK['at'], 'creator': {'@type': 'Organization', 'name': 'CapitalFlowAI', 'url': BASE + '/'}},
               {'@context': 'https://schema.org', '@type': 'BreadcrumbList', 'itemListElement': [{'@type': 'ListItem', 'position': 1, 'name': 'CapitalFlowAI', 'item': f'{BASE}/{lang}/'}, {'@type': 'ListItem', 'position': 2, 'name': K['h'], 'item': BASE + u}]}]
         _zapisz(site, u, strona(lang, K['tyt'] + ' | CapitalFlowAI', K['opis'], u, alt, tresc, ld).replace('</style></head>', KALK_CSS + '</style></head>', 1))
     return [(KALK_ADR[l], KALK['at'], alt) for l in JEZ]
+
+
+# --- v639: kalkulator inflacji — urzędowy miesięczny wskaźnik cen w Polsce od 1999 r. (część sdds.cpi pliku polska-2, 1998 = 100); ten sam rachunek w narzedzia/inflacja.js
+INF_ADR = {'pl': '/pl/kalkulator-inflacji/', 'en': '/en/poland-inflation-calculator/'}
+INF_OD = 1999
+INF_W = {'kwota': 10000, 'lat': 10}   # przykład na stronie: tyle zł tyle lat temu
+INF_LATA = 15                          # tyle ostatnich pełnych lat w tabeli „ceny w ciągu roku”
+INF_TXT = {
+    'pl': {'tyt': 'Kalkulator inflacji w Polsce — ile warte są dziś pieniądze sprzed lat', 'h': 'Kalkulator inflacji: ile warte są dziś pieniądze sprzed lat',
+           'opis': 'Wpisz kwotę i miesiąc od 1999 roku. Zobaczysz, ile dziś potrzeba, żeby kupić to samo, i ile straciła gotówka.',
+           'dane': 'Ceny do: {m}', 'kwota': 'Kwota w złotych', 'mc': 'Miesiąc', 'rok': 'Rok',
+           'dzis': 'Żeby kupić to samo, dziś potrzeba', 'sila': 'Ta sama gotówka kupuje dziś tyle, co wtedy', 'zm': 'Zmiana wartości gotówki trzymanej w domu', 'sr': 'Ceny rosły średnio co roku o',
+           'zysk': 'Tyle rocznie musiała dawać lokata, żeby nie stracić (przy podatku 19%)',
+           'blad': 'Wpisz kwotę, np. 1000.', 'brak': 'Dla tego miesiąca nie ma jeszcze danych.', 'pryw': 'Liczy się tylko w Twojej przeglądarce. Nic nie wysyłamy i nie zapisujemy.',
+           'prz': 'Przykład: {a} ({m}) to dziś {b}. Ceny wzrosły w tym czasie o {p}%.',
+           't1': 'Ile dziś warte jest 100 zł sprzed lat', 'th1': ('Kiedy', 'Dziś potrzeba', 'Ceny wzrosły o'), 't2': 'O ile rosły ceny w kolejnych latach', 'th2': ('Rok', 'Od grudnia do grudnia'),
+           'uw': 'To średnia cen zakupów wszystkich gospodarstw w Polsce. Twoje wydatki mogły drożeć szybciej albo wolniej. Dawna inflacja nie mówi, jaka będzie następna.', 'go': 'Otwórz CapitalFlowAI'},
+    'en': {'tyt': 'Poland inflation calculator — what past money is worth today', 'h': 'Poland inflation calculator: what past money is worth today',
+           'opis': 'Enter an amount and a month since 1999. See how much you need today to buy the same things and how much cash has lost.',
+           'dane': 'Prices up to: {m}', 'kwota': 'Amount in Polish zloty', 'mc': 'Month', 'rok': 'Year',
+           'dzis': 'To buy the same today you need', 'sila': 'The same cash today buys what this bought then', 'zm': 'Change in the value of cash kept at home', 'sr': 'Prices rose on average each year by',
+           'zysk': 'A deposit had to pay this much a year not to lose value (with 19% tax)',
+           'blad': 'Enter an amount, e.g. 1000.', 'brak': 'There is no data for this month yet.', 'pryw': 'Calculated only in your browser. We do not send or store anything.',
+           'prz': 'Example: {a} ({m}) equals {b} today. Prices rose by {p}% over that time.',
+           't1': 'What 100 zloty from the past is worth today', 'th1': ('When', 'Needed today', 'Prices rose by'), 't2': 'How much prices rose year by year', 'th2': ('Year', 'December to December'),
+           'uw': 'This is the average for the purchases of all households in Poland. Your own spending may have risen faster or slower. Past inflation does not tell what comes next.', 'go': 'Open CapitalFlowAI'}}
+
+
+def inf_szereg(site):
+    """→ (wartości wskaźnika od 1999-01 miesiąc po miesiącu, 'RRRR-MM' ostatniego) albo wyjątek (dziura, zła wartość, data niezgodna z długością)."""
+    c = ((_j(site, 'polska-2') or {}).get('sdds') or {}).get('cpi') or {}
+    v, a = c.get('v'), str(c.get('asof') or '')
+    if c.get('od') != f'{INF_OD}-01' or not isinstance(v, list) or len(v) < 300 or not all(_num(x) and 50 <= x <= 2000 for x in v):
+        raise ValueError('brak wskaźnika cen')
+    if a != f'{INF_OD + (len(v) - 1) // 12}-{(len(v) - 1) % 12 + 1:02d}':
+        raise ValueError('data wskaźnika cen nie pasuje do liczby miesięcy')
+    return v, a
+
+
+def inf_licz(v, i, kwota, belka=None):
+    """Ten sam rachunek co inflacja.js: {dzis, sila, zm, sr, zysk}; i — numer miesiąca od stycznia 1999; miesiąc bez danych = None. Średnia roczna dopiero od pełnego roku."""
+    n = len(v) - 1
+    if not 0 <= i <= n:
+        return None
+    w, lat = v[n] / v[i], (n - i) / 12
+    sr = (w ** (1 / lat) - 1) * 100 if lat >= 1 else None
+    return {'dzis': kwota * w, 'sila': kwota / w, 'zm': (1 / w - 1) * 100, 'sr': sr, 'zysk': sr / (1 - (KALK['belka'] if belka is None else belka) / 100) if sr is not None and sr > 0 else None}
+
+
+def strony_inflacji(site):
+    """v639: strony PL/EN z kalkulatorem inflacji i skrypt /inflacja.js; zwraca wpisy mapy strony. Bez pliku danych strona zostaje (stały adres), ale bez liczb."""
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'inflacja.js'), encoding='utf-8') as f:
+        js = f.read()
+    with open(os.path.join(site, 'inflacja.js'), 'w', encoding='utf-8') as f:
+        f.write(js)
+    try:
+        v, a = inf_szereg(site)
+    except Exception as e:
+        print(f'inflacja (bez liczb): {e}'); v, a = None, None
+    alt, dzis = [(l, INF_ADR[l]) for l in JEZ], (TERAZ or datetime.datetime.now()).date().isoformat()
+    for lang in JEZ:
+        K, T, u = INF_TXT[lang], TXT[lang], INF_ADR[lang]
+        inne = ''.join(f'<li><a href="{adres(s2, lang)}">{E(o2[lang][1])}</a></li>' for s2, _, _, o2 in TEMATY)
+        zl = lambda x: fmt(x, lang, 2) + '\u00a0zł' if lang == 'pl' else 'PLN\u00a0' + fmt(x, lang, 2)   # noqa: E731
+        pr = lambda x: '—' if x is None else fmt(x, lang, 1) + '%'   # noqa: E731
+        if v:
+            n = len(v) - 1
+            ost, i0 = INF_OD + n // 12, n - 12 * INF_W['lat']
+            mies = lambda i: f'{INF_OD + i // 12}-{i % 12 + 1:02d}'   # noqa: E731
+            o = inf_licz(v, i0, INF_W['kwota'])
+            opcje = lambda L, w: ''.join(f'<option value="{k}"{" selected" if k == w else ""}>{E(str(t))}</option>' for k, t in L)   # noqa: E731
+            dane = E(json.dumps({'od': INF_OD, 'belka': KALK['belka'], 'v': v}, separators=(',', ':')), quote=True)
+            form = (f'<form class="k" id="infl" data-p="{dane}"><label class="s">{E(K["kwota"])}<input id="i-kwota" type="text" inputmode="decimal" autocomplete="off" value="{INF_W["kwota"]}"></label>'
+                    f'<label>{E(K["mc"])}<select id="i-mc">{opcje([(k + 1, t) for k, t in enumerate(MIES_M[lang])], i0 % 12 + 1)}</select></label>'
+                    f'<label>{E(K["rok"])}<select id="i-rok">{opcje([(y, y) for y in range(ost, INF_OD - 1, -1)], INF_OD + i0 // 12)}</select></label></form>'
+                    f'<p id="i-blad" role="alert" hidden>{E(K["blad"])}</p><p id="i-brak" role="alert" hidden>{E(K["brak"])}</p>')
+            wyn = '<section aria-live="polite">' + ''.join(f'<div class="kr"><div><span>{E(K[k])}</span><strong id="i-{k}">{f(o[k])}</strong></div></div>' for k, f in (('dzis', zl), ('sila', zl), ('zm', pr), ('sr', pr), ('zysk', pr))) + '</section>'
+            T1 = [n - 12 * k for k in (1, 3, 5, 10, 15, 20) if n - 12 * k >= 0] + [0]
+            t1 = ''.join(f'<tr><th scope="row">{E(miesiac(mies(i), lang))}</th><td>{zl(inf_licz(v, i, 100)["dzis"])}</td><td>{pr((v[n] / v[i] - 1) * 100)}</td></tr>' for i in T1)
+            G = [(y, (v[(y - INF_OD) * 12 + 11] / v[(y - INF_OD) * 12 - 1] - 1) * 100) for y in range(ost, INF_OD, -1) if (y - INF_OD) * 12 + 11 <= n][:INF_LATA]
+            t2 = ''.join(f'<tr><th scope="row">{y}</th><td>{pr(x)}</td></tr>' for y, x in G)
+            gl = lambda t: '<thead><tr>' + ''.join(f'<th scope="col">{E(x)}</th>' for x in t) + '</tr></thead>'   # noqa: E731
+            srodek = (f'<p class="m">{E(K["dane"].format(m=miesiac(a, lang)))}</p><p>{E(K["opis"])}</p>{form}{wyn}<p class="m">{E(K["pryw"])}</p>'
+                      + f'<p>{E(K["prz"].format(a=_zl(INF_W["kwota"], lang), m=miesiac(mies(i0), lang), b=zl(o["dzis"]), p=fmt((v[n] / v[i0] - 1) * 100, lang, 1)))}</p>'
+                      + f'<h2>{E(K["t1"])}</h2><table class="d">{gl(K["th1"])}<tbody>{t1}</tbody></table><h2>{E(K["t2"])}</h2><table class="d">{gl(K["th2"])}<tbody>{t2}</tbody></table><p>{E(K["uw"])}</p>')
+        else:
+            srodek = f'<p>{E(K["opis"])}</p><p>{T["nd"]}</p>'
+        tresc = (f'<nav class="m"><a href="/{lang}/">CapitalFlowAI</a> › {E(K["h"])} · <a href="{INF_ADR["en" if lang == "pl" else "pl"]}">{T["lng"]}</a></nav><h1>{E(K["h"])}</h1>{srodek}'
+                 + f'<a class="b" href="/?lang={lang}">{E(K["go"])}</a><p class="m">{T["disc"]}</p><h2>{T["inne"]}</h2><ul><li><a href="{KALK_ADR[lang]}">{E(KALK_TXT[lang]["h"])}</a></li>{inne}</ul>'
+                 + ('<script src="/inflacja.js"></script>' if v else ''))
+        ld = [{'@context': 'https://schema.org', '@type': 'WebApplication', 'name': K['h'], 'description': K['opis'], 'url': BASE + u, 'inLanguage': lang, 'applicationCategory': 'FinanceApplication', 'operatingSystem': 'Any',
+               'isAccessibleForFree': True, 'offers': {'@type': 'Offer', 'price': 0, 'priceCurrency': 'PLN'}, 'dateModified': dzis, 'creator': {'@type': 'Organization', 'name': 'CapitalFlowAI', 'url': BASE + '/'}},
+              {'@context': 'https://schema.org', '@type': 'BreadcrumbList', 'itemListElement': [{'@type': 'ListItem', 'position': 1, 'name': 'CapitalFlowAI', 'item': f'{BASE}/{lang}/'}, {'@type': 'ListItem', 'position': 2, 'name': K['h'], 'item': BASE + u}]}]
+        _zapisz(site, u, strona(lang, K['tyt'] + ' | CapitalFlowAI', K['opis'], u, alt, tresc, ld).replace('</style></head>', KALK_CSS + '.kr span{flex:1}</style></head>', 1))
+    return [(INF_ADR[l], dzis, alt) for l in JEZ]
 
 
 def zbuduj(site, dzis=None):
@@ -931,6 +1027,10 @@ def zbuduj(site, dzis=None):
         tyg = strony_tygodni(site)
     except Exception as e:
         print(f'tygodnie: {e}'); tyg = []
+    try:   # v639: kalkulator inflacji (przed podatkowym, który do niego odsyła); błąd = strony bez niego i bez odnośnika do niego
+        inf_mapa = strony_inflacji(site)
+    except Exception as e:
+        print(f'inflacja: {e}'); inf_mapa = []
     try:   # v634: kalkulator podatkowy; błąd = strony bez kalkulatora i bez odnośnika do niego
         kalk_mapa = strony_kalkulatora(site)
     except Exception as e:
@@ -938,7 +1038,7 @@ def zbuduj(site, dzis=None):
     for lang in JEZ:
         T = TXT[lang]
         linki, kanal = [], []
-        ka_li = f'<li><a href="{KALK_ADR[lang]}">{E(KALK_TXT[lang]["h"])}</a>%s</li>' if kalk_mapa else ''
+        ka_li = lambda z_opisem: ''.join(f'<li><a href="{A[lang]}">{E(X[lang]["h"])}</a>{" — " + E(X[lang]["opis"]) if z_opisem else ""}</li>' for jest, A, X in ((kalk_mapa, KALK_ADR, KALK_TXT), (inf_mapa, INF_ADR, INF_TXT)) if jest)   # noqa: E731
         ty_li = f'<li><a href="/{lang}/{TYG_KAT[lang]}/">{TYG_TXT[lang]["h"]}</a>%s</li>' if tyg else ''
         for slug, f, karta, opisy in TEMATY:
             tyt, h1, opis = opisy[lang]
@@ -952,7 +1052,7 @@ def zbuduj(site, dzis=None):
             opis_m = (opis + ' ' + r['tekst'][0]) if r else opis
             wyk, zakr = historia(site, slug, lang) if r else ('', None)   # v624
             tab = ''.join(f'<tr><td>{E(a)}</td><td>{E(b)}</td></tr>' for a, b in (r['tab'] if r else []))
-            inne = ''.join(f'<li><a href="{adres(s2, lang)}">{E(o2[lang][1])}</a></li>' for s2, _, _, o2 in TEMATY if s2 != slug) + (ka_li % '' if ka_li else '') + (ty_li % '' if ty_li else '')
+            inne = ''.join(f'<li><a href="{adres(s2, lang)}">{E(o2[lang][1])}</a></li>' for s2, _, _, o2 in TEMATY if s2 != slug) + ka_li(False) + (ty_li % '' if ty_li else '')
             tresc = (f'<nav class="m"><a href="/{lang}/">CapitalFlowAI</a> › {E(h1)} · <a href="{adres(slug, "en" if lang == "pl" else "pl")}">{T["lng"]}</a></nav>'
                      f'<h1>{E(h1)}</h1><p class="m">{T["akt"]}: {dzien(asof, lang)}</p>'
                      + (''.join(f'<p>{E(p)}</p>' for p in r['tekst']) + (f'<table>{tab}</table>' if tab else '') + wyk if r else f'<p>{E(opis)}</p><p>{T["nd"]}</p>')
@@ -972,7 +1072,7 @@ def zbuduj(site, dzis=None):
                 kanal.append((asof, h1, kan, ' '.join(r['tekst'][:2])))
             mapa.append((kan, asof, alt))
         hub = (f'<nav class="m"><a href="/?lang={lang}">{T["home"]}</a> · <a href="/{"en" if lang == "pl" else "pl"}/">{T["lng"]}</a></nav><h1>{T["hub_h"]}</h1><p>{T["hub_d"]}</p><ul>'
-               + ''.join(f'<li><a href="{u}">{E(h)}</a> — {E(o)}</li>' for u, h, o in linki) + (ka_li % (' — ' + E(KALK_TXT[lang]['opis'])) if ka_li else '') + (ty_li % (' — ' + E(TYG_TXT[lang]['opis'])) if ty_li else '') + f'</ul><a class="b" href="/?lang={lang}">{T["go"]}</a><p class="m">{T["disc"]}</p>')
+               + ''.join(f'<li><a href="{u}">{E(h)}</a> — {E(o)}</li>' for u, h, o in linki) + ka_li(True) + (ty_li % (' — ' + E(TYG_TXT[lang]['opis'])) if ty_li else '') + f'</ul><a class="b" href="/?lang={lang}">{T["go"]}</a><p class="m">{T["disc"]}</p>')
         ld = {'@context': 'https://schema.org', '@type': 'WebSite', 'name': 'CapitalFlowAI', 'url': BASE + '/', 'inLanguage': lang, 'description': T['hub_d']}
         os.makedirs(os.path.join(site, lang), exist_ok=True)
         with open(os.path.join(site, lang, 'index.html'), 'w', encoding='utf-8') as fh:
@@ -982,7 +1082,7 @@ def zbuduj(site, dzis=None):
             rss(site, lang, kanal)
         except Exception as e:
             print(f'rss {lang}: {e}')
-    mapa += kalk_mapa + tyg
+    mapa += kalk_mapa + inf_mapa + tyg
     x = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">']
     for u, lm, alt in mapa:
         x.append(f'  <url><loc>{BASE}{u}</loc><lastmod>{lm}</lastmod>' + ''.join(f'<xhtml:link rel="alternate" hreflang="{l}" href="{BASE}{a}"/>' for l, a in alt) + '</url>')
