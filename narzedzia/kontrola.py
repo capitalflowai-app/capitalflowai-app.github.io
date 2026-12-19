@@ -7610,6 +7610,39 @@ def polska_dlug_oferta(j, now=None):
 PD_K_OF_DNI = 4
 
 
+# ---------------------------------------------------------------- v640: średnie miesięczne kursy złotego (data/kursy-pln.json) ----------------------------------------------------------------
+PLIKI.insert(PLIKI.index('krypto-dzien'), 'kursy-pln')   # przed plikami krypto dziennie (test: PLIKI[-2:] bez zmian)
+LIMIT_MIN['kursy-pln'] = 180   # plik zapisywany co przebieg; wiek danych ocenia wiersz świeżości
+KP_K_DNI = 10      # tyle dni nowego miesiąca bez średniej z poprzedniego = ⚠️ (wydawca podaje ją w pierwszych dniach roboczych miesiąca); nigdy ❌
+KP_K_TOL = 0.2     # % różnicy kursu euro wobec kursy.json w tym samym miesiącu (ten sam wydawca, osobne pobranie)
+
+
+def kursy_pln_swiezosc(j, now=None):
+    """Wiersz świeżości kursów złotego; plik innej wersji albo brak pliku = brak wiersza."""
+    if not isinstance(j, dict) or j.get('v') != 1 or _pd_k_mi(j.get('asof')) is None:
+        return []
+    k = _pd_k_mi(j['asof']) + 2   # początek miesiąca, w którym powinna pojawić się następna średnia
+    w = max(0.0, ((now or NOW) - dt.datetime(k // 12, k % 12 + 1, 1, tzinfo=dt.timezone.utc)).total_seconds() / 60)
+    st = '⚠️' if w > KP_K_DNI * 1440 else '✅'
+    return [('Kursy złotego (średnie miesięczne)', st, w, j['asof'], f'próg {KP_K_DNI} dni nowego miesiąca bez średniej z poprzedniego — najwyżej uwaga' if st == '⚠️' else '')]
+
+
+def kursy_pln_spojnosc(j, kursy=None):
+    """Sprzeczności: długość szeregów wobec daty, wartości niedodatnie, kurs euro inny niż w kursy.json w tym samym miesiącu → lista opisów (pusta = dobrze; brak pliku = pusta)."""
+    if not isinstance(j, dict) or j.get('v') != 1:
+        return []
+    w, zle = j.get('w') if isinstance(j.get('w'), dict) else {}, []
+    a, b = _pd_k_mi(j.get('asof')), _pd_k_mi(j.get('od'))
+    for k in ('USD', 'EUR', 'GBP', 'CHF'):
+        v = w.get(k)
+        if not isinstance(v, list) or a is None or b is None or len(v) != a - b + 1 or not all(_pd_k_num(x) and x > 0 for x in v):
+            zle.append(f'{k}: długość szeregu nie pasuje do dat albo zła wartość')
+    e = {str(x[0]): x[1] for x in (((kursy or {}).get('m') or {}).get('PLN') or []) if isinstance(x, list) and len(x) == 2} if isinstance(kursy, dict) else {}
+    if not zle and j['asof'] in e and _pd_k_num(e[j['asof']]) and abs(w['EUR'][-1] / e[j['asof']] - 1) * 100 > KP_K_TOL:
+        zle.append(f'euro {w["EUR"][-1]} zł ≠ {e[j["asof"]]} zł w kursy.json ({j["asof"]})')
+    return zle
+
+
 def polska_dlug_spojnosc(j):
     """Sprzeczności wewnątrz pliku (jedyny powód ❌ w danych o długu w Polsce) → lista opisów."""
     zle = []
@@ -16577,8 +16610,10 @@ def kontrola():
             R['uwagi'].append(f'{label}: dane z {txt} — {fmt_wiek(w)} temu ({note})')
         elif st == '?':
             R['uwagi'].append(f'{label}: {note}')
+    for z in kursy_pln_spojnosc(files.get('kursy-pln'), files.get('kursy')):   # v640: sprzeczność w pliku kursów złotego
+        R['bledy'].append(f'kursy-pln.json: sprzeczność w pliku — {z}')
     # 3c-pd. v371 (F3Z1): Polska — kto trzyma dług skarbowy i sprzedaż obligacji detalicznych (data/polska-dlug.json) — świeżość każdej z dwóch części osobnym wierszem (lista SWIEZOSC bez zmian); najwyżej ⚠️
-    for label, st, w, txt, note in polska_dlug_swiezosc(files.get('polska-dlug')) + polska_dlug_oferta(files.get('polska-dlug')):
+    for label, st, w, txt, note in polska_dlug_swiezosc(files.get('polska-dlug')) + polska_dlug_oferta(files.get('polska-dlug')) + kursy_pln_swiezosc(files.get('kursy-pln')):
         R['swiezosc'].append({'zrodlo': label, 'status': st, 'wiek_min': w, 'data': txt, 'uwaga': note})
         if st == '⚠️':
             R['uwagi'].append(f'{label}: dane z {txt} — {fmt_wiek(w)} temu ({note})')

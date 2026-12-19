@@ -40437,3 +40437,16 @@ test('v639: odnośnik do kalkulatora inflacji w karcie „Moje” prowadzi do st
   assert.ok(html.includes('for(const l in EXTRA367)if(I18N[l])Object.assign(I18N[l],EXTRA367[l]);') && html.includes('<a class="mj-kalk" href="${escH(t(\'mj.inf.u\'))}">${escH(t(\'mj.inf\'))}</a>'));
   if (typeof fs.existsSync === 'function' && __dirname) { const s = fs.readFileSync(__dirname + '/narzedzia/strony_seo.py', 'utf8'); for (const l of ['pl', 'en']) assert.ok(s.includes("'" + l + "': '" + D[l]['mj.inf.u'] + "'")); }
 });
+
+test('v640: waluta.js liczy to samo co strona (cena + kurs = wynik; próg wyjścia na zero)', () => {
+  if (typeof fs.existsSync !== 'function' || !__dirname) return;   // jsc: bez plików z dysku
+  const { licz } = require('./narzedzia/waluta.js'), bl = (a, b) => assert.ok(Math.abs(a - b) < 1e-6, a + ' ≠ ' + b);
+  const o = licz([4, 5], 0, 1000, 10); bl(o.dzis, 1375); bl(o.cena, 100); bl(o.kurs, 275); bl(o.zk, 25); bl(o.prog, -20);
+  for (const [k1, pr] of [[3.2, 20], [4.4, -35], [4, 0], [5.1, -100]]) { const x = licz([4, k1], 0, 10000, pr); bl(10000 + x.cena + x.kurs, x.dzis); bl(licz([4, k1], 0, 10000, x.prog).dzis, 10000); }
+  for (const i of [-1, 2, NaN, 0.5]) assert.equal(licz([4, 5], i, 1, 1), null);
+});
+test('v640: odnośnik do kalkulatora kursu przy „Waluty” w karcie „Moje” prowadzi do strony, którą tworzy generator', () => {
+  const m = html.match(/^const EXTRA368=(\{.*\});$/m); assert.ok(m); const D = JSON.parse(m[1]); assert.deepEqual(Object.keys(D), ['pl', 'en']);
+  assert.ok(html.includes('for(const l in EXTRA368)if(I18N[l])Object.assign(I18N[l],EXTRA368[l]);') && html.includes('<a class="mj-kalk" href="${escH(t(\'mj.wal.u\'))}">${escH(t(\'mj.wal\'))}</a>`;'));
+  if (typeof fs.existsSync === 'function' && __dirname) { const s = fs.readFileSync(__dirname + '/narzedzia/strony_seo.py', 'utf8'); for (const l of ['pl', 'en']) assert.ok(s.includes("'" + l + "': '" + D[l]['mj.wal.u'] + "'")); }
+});

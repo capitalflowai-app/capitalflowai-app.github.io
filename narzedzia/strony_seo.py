@@ -32,7 +32,7 @@ def fmt(v, lang, d=0):
     s = f'{abs(v):,.{d}f}'
     if lang == 'pl':
         s = s.replace(',', ' ').replace('.', ',')
-    return ('−' if v < 0 and float(s.replace(' ', '').replace(',', '.').replace('−', '') or 0) != 0 else '') + s
+    return ('−' if v < 0 and any(c in '123456789' for c in s) else '') + s
 
 
 def usd(v, d=0):
@@ -903,7 +903,7 @@ def strony_kalkulatora(site):
         opis = lambda k: ' '.join([K['pod'].format(x=_zl(o[k]['p'], lang))] + ([K['zwrot'].format(x=_zl(o[k]['zwrot'], lang))] if o[k].get('zwrot', 0) > 0 else []) + ([K['nad'].format(x=_zl(o[k]['nad'], lang))] if o[k].get('nad', 0) > 0.5 else []))   # noqa: E731
         wyn = (f'<section aria-live="polite"><p>{E(K["wp"])}: <b id="k-wp">{_zl(o["wp"], lang)}</b></p>'
                + ''.join(f'<div class="kr"><div><b>{E(v)}</b><strong id="k-n-{k}">{_zl(o[k]["n"], lang)}</strong></div><i id="k-b-{k}" style="width:{o[k]["n"] / mx * 100:.1f}%"></i><p class="m" id="k-o-{k}">{E(opis(k))}</p></div>' for k, v in K['n'].items()) + '</section>')
-        inf_li = f'<li><a href="{INF_ADR[lang]}">{E(INF_TXT[lang]["h"])}</a></li>' if os.path.isfile(os.path.join(site, INF_ADR[lang].strip('/'), 'index.html')) else ''
+        inf_li = ''.join(f'<li><a href="{A[lang]}">{E(X[lang]["h"])}</a></li>' for A, X in ((INF_ADR, INF_TXT), (WAL_ADR, WAL_TXT)) if os.path.isfile(os.path.join(site, A[lang].strip('/'), 'index.html')))
         prz = K['prz'].format(s=_zl(KALK_W['start'], lang), m=_zl(KALK_W['mies'], lang), l=KALK_W['lata'], z=KALK_W['zysk'], p=KALK_W['pit'], w=_zl(o['wp'], lang))
         inne = ''.join(f'<li><a href="{adres(s2, lang)}">{E(o2[lang][1])}</a></li>' for s2, _, _, o2 in TEMATY)
         tresc = (f'<nav class="m"><a href="/{lang}/">CapitalFlowAI</a> › {E(K["h"])} · <a href="{KALK_ADR["en" if lang == "pl" else "pl"]}">{T["lng"]}</a></nav>'
@@ -980,6 +980,7 @@ def strony_inflacji(site):
     alt, dzis = [(l, INF_ADR[l]) for l in JEZ], (TERAZ or datetime.datetime.now()).date().isoformat()
     for lang in JEZ:
         K, T, u = INF_TXT[lang], TXT[lang], INF_ADR[lang]
+        wal_li = f'<li><a href="{WAL_ADR[lang]}">{E(WAL_TXT[lang]["h"])}</a></li>' if os.path.isfile(os.path.join(site, WAL_ADR[lang].strip('/'), 'index.html')) else ''
         inne = ''.join(f'<li><a href="{adres(s2, lang)}">{E(o2[lang][1])}</a></li>' for s2, _, _, o2 in TEMATY)
         zl = lambda x: fmt(x, lang, 2) + '\u00a0zł' if lang == 'pl' else 'PLN\u00a0' + fmt(x, lang, 2)   # noqa: E731
         pr = lambda x: '—' if x is None else fmt(x, lang, 1) + '%'   # noqa: E731
@@ -1006,13 +1007,121 @@ def strony_inflacji(site):
         else:
             srodek = f'<p>{E(K["opis"])}</p><p>{T["nd"]}</p>'
         tresc = (f'<nav class="m"><a href="/{lang}/">CapitalFlowAI</a> › {E(K["h"])} · <a href="{INF_ADR["en" if lang == "pl" else "pl"]}">{T["lng"]}</a></nav><h1>{E(K["h"])}</h1>{srodek}'
-                 + f'<a class="b" href="/?lang={lang}">{E(K["go"])}</a><p class="m">{T["disc"]}</p><h2>{T["inne"]}</h2><ul><li><a href="{KALK_ADR[lang]}">{E(KALK_TXT[lang]["h"])}</a></li>{inne}</ul>'
+                 + f'<a class="b" href="/?lang={lang}">{E(K["go"])}</a><p class="m">{T["disc"]}</p><h2>{T["inne"]}</h2><ul><li><a href="{KALK_ADR[lang]}">{E(KALK_TXT[lang]["h"])}</a></li>{wal_li}{inne}</ul>'
                  + ('<script src="/inflacja.js"></script>' if v else ''))
         ld = [{'@context': 'https://schema.org', '@type': 'WebApplication', 'name': K['h'], 'description': K['opis'], 'url': BASE + u, 'inLanguage': lang, 'applicationCategory': 'FinanceApplication', 'operatingSystem': 'Any',
                'isAccessibleForFree': True, 'offers': {'@type': 'Offer', 'price': 0, 'priceCurrency': 'PLN'}, 'dateModified': dzis, 'creator': {'@type': 'Organization', 'name': 'CapitalFlowAI', 'url': BASE + '/'}},
               {'@context': 'https://schema.org', '@type': 'BreadcrumbList', 'itemListElement': [{'@type': 'ListItem', 'position': 1, 'name': 'CapitalFlowAI', 'item': f'{BASE}/{lang}/'}, {'@type': 'ListItem', 'position': 2, 'name': K['h'], 'item': BASE + u}]}]
         _zapisz(site, u, strona(lang, K['tyt'] + ' | CapitalFlowAI', K['opis'], u, alt, tresc, ld).replace('</style></head>', KALK_CSS + '.kr span{flex:1}</style></head>', 1))
     return [(INF_ADR[l], dzis, alt) for l in JEZ]
+
+
+# --- v640: wpływ kursu złotego na zagraniczne inwestycje — średnie miesięczne kursy od 1999 r. (data/kursy-pln.json); ten sam rachunek w narzedzia/waluta.js
+WAL_ADR = {'pl': '/pl/wplyw-kursu-zlotego-na-inwestycje/', 'en': '/en/zloty-exchange-rate-impact-calculator/'}
+WAL_KODY = ('USD', 'EUR', 'GBP', 'CHF')
+WAL_W = {'kwota': 10000, 'proc': 20, 'lat': 4, 'wal': 'USD'}   # przykład na stronie
+WAL_TXT = {
+    'pl': {'tyt': 'Wpływ kursu złotego na zagraniczne inwestycje — kalkulator', 'h': 'Zagraniczna inwestycja w złotych: ile dała cena, a ile kurs',
+           'opis': 'Wpisz kwotę, walutę i miesiąc zakupu. Zobaczysz, ile z wyniku to zmiana ceny, a ile zmiana kursu złotego.',
+           'dane': 'Kursy do: {m} (średnia miesiąca)', 'kwota': 'Kwota w złotych', 'wal': 'Waluta inwestycji', 'mc': 'Miesiąc zakupu', 'rok': 'Rok zakupu', 'proc': 'O ile % zmieniła się cena w tej walucie',
+           'w': {'USD': 'dolar (USD)', 'EUR': 'euro (EUR)', 'GBP': 'funt (GBP)', 'CHF': 'frank (CHF)'},
+           'dzis': 'Dziś w złotych to', 'cena': 'Zmiana przez cenę inwestycji', 'kurs': 'Zmiana przez kurs złotego', 'zk': 'Kurs: wtedy → dziś', 'prog': 'Przy takiej zmianie ceny wychodzi się na zero w złotych',
+           'blad': 'Wpisz liczby, np. kwotę 10000 i zmianę ceny 20 albo -15.', 'brak': 'Dla tego miesiąca nie ma jeszcze danych.', 'pryw': 'Liczy się tylko w Twojej przeglądarce. Nic nie wysyłamy i nie zapisujemy.',
+           't1': 'O ile zmienił się kurs do złotego', 'th1': 'Od kiedy', 'p1': 'Plus oznacza, że waluta zdrożała i zagraniczna inwestycja jest warta więcej złotych. Minus działa odwrotnie.',
+           't2': 'Jak mocno kurs potrafi się zmienić w rok', 'th2': ('Waluta', 'Najwięcej w górę', 'Najwięcej w dół'), 'p2': 'Największe zmiany w ciągu 12 miesięcy od 1999 roku. W nawiasie miesiąc, w którym się skończyły.',
+           'h3': 'Fundusze z dopiskiem „hedged”', 'p3': 'Dopisek „PLN hedged” oznacza, że fundusz ogranicza wpływ kursu złotego. Dopisek „EUR hedged” dotyczy kursu do euro, a nie do złotego.',
+           'uw': 'To kursy średnie z całych miesięcy. W banku i u brokera kurs jest inny, a wymiana zwykle kosztuje. Dawne zmiany kursu nie mówią, jakie będą następne.', 'go': 'Otwórz CapitalFlowAI'},
+    'en': {'tyt': 'How the zloty exchange rate changes foreign investments — calculator', 'h': 'Foreign investment in zloty: how much came from price and how much from the exchange rate',
+           'opis': 'Enter an amount, a currency and the month of purchase. See how much of the result is price and how much is the zloty exchange rate.',
+           'dane': 'Exchange rates up to: {m} (monthly average)', 'kwota': 'Amount in Polish zloty', 'wal': 'Investment currency', 'mc': 'Month of purchase', 'rok': 'Year of purchase', 'proc': 'Price change in that currency, %',
+           'w': {'USD': 'US dollar (USD)', 'EUR': 'euro (EUR)', 'GBP': 'pound (GBP)', 'CHF': 'Swiss franc (CHF)'},
+           'dzis': 'Worth today in zloty', 'cena': 'Change from the investment price', 'kurs': 'Change from the zloty exchange rate', 'zk': 'Exchange rate: then → today', 'prog': 'Price change at which you break even in zloty',
+           'blad': 'Enter numbers, e.g. amount 10000 and price change 20 or -15.', 'brak': 'There is no data for this month yet.', 'pryw': 'Calculated only in your browser. We do not send or store anything.',
+           't1': 'How exchange rates against the zloty have changed', 'th1': 'Since', 'p1': 'Plus means the currency became more expensive, so a foreign investment is worth more zloty. Minus works the other way.',
+           't2': 'How much the rate can change in one year', 'th2': ('Currency', 'Largest rise', 'Largest fall'), 'p2': 'The largest 12-month changes since 1999. The month in brackets is when they ended.',
+           'h3': 'Funds marked “hedged”', 'p3': '“PLN hedged” means the fund limits the effect of the zloty exchange rate. “EUR hedged” is about the rate against the euro, not the zloty.',
+           'uw': 'These are averages of whole months. Banks and brokers use different rates, and exchanging money usually costs something. Past changes do not tell what comes next.', 'go': 'Open CapitalFlowAI'}}
+
+
+def wal_szereg(site):
+    """→ ({waluta: [zł za jednostkę od 1999-01 miesiąc po miesiącu]}, 'RRRR-MM' ostatniego) albo wyjątek (brak waluty, różna długość, zła wartość, data niezgodna z długością)."""
+    j = _j(site, 'kursy-pln') or {}
+    w, a = j.get('w') if isinstance(j.get('w'), dict) else {}, str(j.get('asof') or '')
+    n = len(w.get('USD') or [])
+    if j.get('od') != f'{INF_OD}-01' or n < 300 or any(not isinstance(w.get(k), list) or len(w[k]) != n or not all(_num(x) and 1 <= x <= 12 for x in w[k]) for k in WAL_KODY):
+        raise ValueError('brak kursów złotego')
+    if a != f'{INF_OD + (n - 1) // 12}-{(n - 1) % 12 + 1:02d}':
+        raise ValueError('data kursów nie pasuje do liczby miesięcy')
+    return {k: w[k] for k in WAL_KODY}, a
+
+
+def wal_licz(a, i, kwota, proc):
+    """Ten sam rachunek co waluta.js: {dzis, cena, kurs, k0, k1, zk, prog}; dzis = kwota + cena + kurs. Miesiąc bez danych = None."""
+    n = len(a) - 1
+    if not 0 <= i <= n:
+        return None
+    k, c = a[n] / a[i], 1 + proc / 100
+    return {'dzis': kwota * c * k, 'cena': kwota * proc / 100, 'kurs': kwota * c * (k - 1), 'k0': a[i], 'k1': a[n], 'zk': (k - 1) * 100, 'prog': (1 / k - 1) * 100}
+
+
+def _zn(x, lang, d):
+    """Liczba ze znakiem (+ / −); zero po zaokrągleniu bez znaku."""
+    s = fmt(x, lang, d)
+    return '+' + s if x > 0 and any(z in '123456789' for z in s) else s
+
+
+def strony_waluty(site):
+    """v640: strony PL/EN z kalkulatorem wpływu kursu złotego i skrypt /waluta.js; zwraca wpisy mapy strony. Bez pliku danych strona zostaje (stały adres), ale bez liczb."""
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'waluta.js'), encoding='utf-8') as f:
+        js = f.read()
+    with open(os.path.join(site, 'waluta.js'), 'w', encoding='utf-8') as f:
+        f.write(js)
+    try:
+        W, a = wal_szereg(site)
+    except Exception as e:
+        print(f'kurs złotego (bez liczb): {e}'); W, a = None, None
+    alt, dzis = [(l, WAL_ADR[l]) for l in JEZ], (TERAZ or datetime.datetime.now()).date().isoformat()
+    for lang in JEZ:
+        K, T, u = WAL_TXT[lang], TXT[lang], WAL_ADR[lang]
+        inne = ''.join(f'<li><a href="{adres(s2, lang)}">{E(o2[lang][1])}</a></li>' for s2, _, _, o2 in TEMATY)
+        zl = lambda x: fmt(x, lang, 2) + '\u00a0zł' if lang == 'pl' else 'PLN\u00a0' + fmt(x, lang, 2)   # noqa: E731
+        zlz = lambda x: _zn(x, lang, 2) + '\u00a0zł' if lang == 'pl' else _zn(x, lang, 2)[:-len(fmt(abs(x), lang, 2))] + 'PLN\u00a0' + fmt(abs(x), lang, 2)   # noqa: E731 — znak przed „PLN”
+        if W:
+            n = len(W['USD']) - 1
+            ost, i0 = INF_OD + n // 12, n - 12 * WAL_W['lat']
+            mies = lambda i: miesiac(f'{INF_OD + i // 12}-{i % 12 + 1:02d}', lang)   # noqa: E731
+            o = wal_licz(W[WAL_W['wal']], i0, WAL_W['kwota'], WAL_W['proc'])
+            opcje = lambda L, w: ''.join(f'<option value="{k}"{" selected" if k == w else ""}>{E(str(t))}</option>' for k, t in L)   # noqa: E731
+            dane = E(json.dumps({'od': INF_OD, 'w': W}, separators=(',', ':')), quote=True)
+            form = (f'<form class="k" id="walk" data-p="{dane}"><label>{E(K["kwota"])}<input id="w-kwota" type="text" inputmode="decimal" autocomplete="off" value="{WAL_W["kwota"]}"></label>'
+                    f'<label>{E(K["wal"])}<select id="w-wal">{opcje([(k, K["w"][k]) for k in WAL_KODY], WAL_W["wal"])}</select></label>'
+                    f'<label>{E(K["mc"])}<select id="w-mc">{opcje([(k + 1, t) for k, t in enumerate(MIES_M[lang])], i0 % 12 + 1)}</select></label>'
+                    f'<label>{E(K["rok"])}<select id="w-rok">{opcje([(y, y) for y in range(ost, INF_OD - 1, -1)], INF_OD + i0 // 12)}</select></label>'
+                    f'<label class="s">{E(K["proc"])}<input id="w-proc" type="text" autocomplete="off" value="{WAL_W["proc"]}"></label></form>'
+                    f'<p id="w-blad" role="alert" hidden>{E(K["blad"])}</p><p id="w-brak" role="alert" hidden>{E(K["brak"])}</p>')
+            R = (('dzis', zl(o['dzis'])), ('cena', zlz(o['cena'])), ('kurs', zlz(o['kurs'])), ('zk', f'{fmt(o["k0"], lang, 2)} → {zl(o["k1"])} ({_zn(o["zk"], lang, 1)}%)'), ('prog', _zn(o['prog'], lang, 1) + '%'))
+            wyn = '<section aria-live="polite">' + ''.join(f'<div class="kr"><div><span>{E(K[k])}</span><strong id="w-{k}">{x}</strong></div></div>' for k, x in R) + '</section>'
+            L1 = [n - 12 * k for k in (1, 3, 5, 10, 15, 20) if n - 12 * k >= 0]
+            t1 = ''.join(f'<tr><th scope="row">{E(mies(i))}</th>' + ''.join(f'<td>{_zn((W[k][n] / W[k][i] - 1) * 100, lang, 1)}%</td>' for k in WAL_KODY) + '</tr>' for i in L1)
+            t2 = ''
+            for k in WAL_KODY:
+                z = [((W[k][i] / W[k][i - 12] - 1) * 100, i) for i in range(12, n + 1)]
+                t2 += f'<tr><th scope="row">{E(K["w"][k])}</th>' + ''.join(f'<td>{_zn(x, lang, 1)}% ({E(mies(i))})</td>' for x, i in (max(z), min(z))) + '</tr>'
+            gl = lambda t: '<thead><tr>' + ''.join(f'<th scope="col">{E(x)}</th>' for x in t) + '</tr></thead>'   # noqa: E731
+            srodek = (f'<p class="m">{E(K["dane"].format(m=miesiac(a, lang)))}</p><p>{E(K["opis"])}</p>{form}{wyn}<p class="m">{E(K["pryw"])}</p>'
+                      f'<h2>{E(K["t1"])}</h2><p>{E(K["p1"])}</p><table class="d w">{gl((K["th1"],) + WAL_KODY)}<tbody>{t1}</tbody></table>'
+                      f'<h2>{E(K["t2"])}</h2><p>{E(K["p2"])}</p><table class="d">{gl(K["th2"])}<tbody>{t2}</tbody></table>')
+        else:
+            srodek = f'<p>{E(K["opis"])}</p><p>{T["nd"]}</p>'
+        tresc = (f'<nav class="m"><a href="/{lang}/">CapitalFlowAI</a> › {E(K["h"])} · <a href="{WAL_ADR["en" if lang == "pl" else "pl"]}">{T["lng"]}</a></nav><h1>{E(K["h"])}</h1>{srodek}'
+                 + f'<h2>{E(K["h3"])}</h2><p>{E(K["p3"])}</p><p>{E(K["uw"])}</p><a class="b" href="/?lang={lang}">{E(K["go"])}</a><p class="m">{T["disc"]}</p>'
+                 + f'<h2>{T["inne"]}</h2><ul>' + ''.join(f'<li><a href="{A[lang]}">{E(X[lang]["h"])}</a></li>' for A, X in ((KALK_ADR, KALK_TXT), (INF_ADR, INF_TXT))) + f'{inne}</ul>'
+                 + ('<script src="/waluta.js"></script>' if W else ''))
+        ld = [{'@context': 'https://schema.org', '@type': 'WebApplication', 'name': K['h'], 'description': K['opis'], 'url': BASE + u, 'inLanguage': lang, 'applicationCategory': 'FinanceApplication', 'operatingSystem': 'Any',
+               'isAccessibleForFree': True, 'offers': {'@type': 'Offer', 'price': 0, 'priceCurrency': 'PLN'}, 'dateModified': dzis, 'creator': {'@type': 'Organization', 'name': 'CapitalFlowAI', 'url': BASE + '/'}},
+              {'@context': 'https://schema.org', '@type': 'BreadcrumbList', 'itemListElement': [{'@type': 'ListItem', 'position': 1, 'name': 'CapitalFlowAI', 'item': f'{BASE}/{lang}/'}, {'@type': 'ListItem', 'position': 2, 'name': K['h'], 'item': BASE + u}]}]
+        _zapisz(site, u, strona(lang, K['tyt'] + ' | CapitalFlowAI', K['opis'], u, alt, tresc, ld).replace('</style></head>', KALK_CSS + '.kr span{flex:1}@media (max-width:420px){.w td,.w th{padding:8px 3px;font-size:14px}}</style></head>', 1))
+    return [(WAL_ADR[l], dzis, alt) for l in JEZ]
 
 
 def zbuduj(site, dzis=None):
@@ -1027,6 +1136,10 @@ def zbuduj(site, dzis=None):
         tyg = strony_tygodni(site)
     except Exception as e:
         print(f'tygodnie: {e}'); tyg = []
+    try:   # v640: wpływ kursu złotego (przed kalkulatorami, które do niego odsyłają); błąd = strony bez niego i bez odnośnika do niego
+        wal_mapa = strony_waluty(site)
+    except Exception as e:
+        print(f'kurs złotego: {e}'); wal_mapa = []
     try:   # v639: kalkulator inflacji (przed podatkowym, który do niego odsyła); błąd = strony bez niego i bez odnośnika do niego
         inf_mapa = strony_inflacji(site)
     except Exception as e:
@@ -1038,7 +1151,7 @@ def zbuduj(site, dzis=None):
     for lang in JEZ:
         T = TXT[lang]
         linki, kanal = [], []
-        ka_li = lambda z_opisem: ''.join(f'<li><a href="{A[lang]}">{E(X[lang]["h"])}</a>{" — " + E(X[lang]["opis"]) if z_opisem else ""}</li>' for jest, A, X in ((kalk_mapa, KALK_ADR, KALK_TXT), (inf_mapa, INF_ADR, INF_TXT)) if jest)   # noqa: E731
+        ka_li = lambda z_opisem: ''.join(f'<li><a href="{A[lang]}">{E(X[lang]["h"])}</a>{" — " + E(X[lang]["opis"]) if z_opisem else ""}</li>' for jest, A, X in ((kalk_mapa, KALK_ADR, KALK_TXT), (inf_mapa, INF_ADR, INF_TXT), (wal_mapa, WAL_ADR, WAL_TXT)) if jest)   # noqa: E731
         ty_li = f'<li><a href="/{lang}/{TYG_KAT[lang]}/">{TYG_TXT[lang]["h"]}</a>%s</li>' if tyg else ''
         for slug, f, karta, opisy in TEMATY:
             tyt, h1, opis = opisy[lang]
@@ -1082,7 +1195,7 @@ def zbuduj(site, dzis=None):
             rss(site, lang, kanal)
         except Exception as e:
             print(f'rss {lang}: {e}')
-    mapa += kalk_mapa + inf_mapa + tyg
+    mapa += kalk_mapa + inf_mapa + wal_mapa + tyg
     x = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">']
     for u, lm, alt in mapa:
         x.append(f'  <url><loc>{BASE}{u}</loc><lastmod>{lm}</lastmod>' + ''.join(f'<xhtml:link rel="alternate" hreflang="{l}" href="{BASE}{a}"/>' for l, a in alt) + '</url>')

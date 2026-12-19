@@ -4597,6 +4597,8 @@ const EXTRA366={"pl":{"mj.obl":"Obligacje skarbowe: oprocentowanie w tym miesią
 for(const l in EXTRA366)if(I18N[l])Object.assign(I18N[l],EXTRA366[l]);
 const EXTRA367={"pl":{"mj.inf":"Kalkulator inflacji: ile warte są dziś pieniądze sprzed lat","mj.inf.u":"/pl/kalkulator-inflacji/"},"en":{"mj.inf":"Inflation calculator: what past money is worth today in Poland","mj.inf.u":"/en/poland-inflation-calculator/"}};
 for(const l in EXTRA367)if(I18N[l])Object.assign(I18N[l],EXTRA367[l]);
+const EXTRA368={"pl":{"mj.wal":"Policz, ile z wyniku to kurs złotego","mj.wal.u":"/pl/wplyw-kursu-zlotego-na-inwestycje/"},"en":{"mj.wal":"See how much of the result is the zloty exchange rate","mj.wal.u":"/en/zloty-exchange-rate-impact-calculator/"}};
+for(const l in EXTRA368)if(I18N[l])Object.assign(I18N[l],EXTRA368[l]);
 
 /* v151: ze słowników usunięto klucze, których kod strony nie czyta (150 kluczy: dawne podpisy źródeł i teksty bez użycia); lista i strażnik: testy v151 w test_widoki.cjs */
 /* v152: ze słowników usunięto wpisy zasłonięte (tekst, który później nakładany słownik zastępuje w tym samym języku — widz go nigdy nie widział); kolejność nakładania = kolejność linii for(…); strażnik: testy v152 w test_widoki.cjs */
@@ -23980,7 +23982,7 @@ function mjFactsHtml(){
   if(!f)return `<p class="dz-q">${escH(t('mj.zero'))}</p>`;
   h+=`<p class="mj-sum">${escH(t('mj.sum',{s:mjNum(f.tot,f.tot%1?1:0)}))}${f.tot>100.0001?' '+escH(t('mj.sum.over')):''}</p>`;
   const cl=[['PLN',f.cur.PLN],['USD',f.cur.USD],['EUR',f.cur.EUR],['X',f.cur.X]].filter(x=>x[1]>0);
-  h+=`<h3 class="dz-h3">${escH(t('mj.f.cur'))}</h3><ul class="mj-ul">${cl.map(x=>`<li><span>${escH(t('mj.c.'+x[0]))}</span><b>${escH(mjSh(x[1]))}%</b></li>`).join('')}</ul><p class="mj-n">${escH(t('mj.f.cur.note'))}</p>`;
+  h+=`<h3 class="dz-h3">${escH(t('mj.f.cur'))}</h3><ul class="mj-ul">${cl.map(x=>`<li><span>${escH(t('mj.c.'+x[0]))}</span><b>${escH(mjSh(x[1]))}%</b></li>`).join('')}</ul><p class="mj-n">${escH(t('mj.f.cur.note'))}</p><a class="mj-kalk" href="${escH(t('mj.wal.u'))}">${escH(t('mj.wal'))}</a>`;
   h+=`<h3 class="dz-h3">${escH(t('mj.f.conc'))}</h3><p class="dz-q">${escH(t('mj.f.conc.top',{n:t('mj.i.'+f.top.id),p:mjSh(f.top.p)}))} ${escH(t(f.top.p>50?'mj.f.conc.hi':'mj.f.conc.ok'))}</p>`;
   h+=`<h3 class="dz-h3">${escH(t('mj.f.cr'))}</h3><p class="dz-q">${escH(f.crypto>0?t('mj.f.cr.s',{p:mjSh(f.crypto)}):t('mj.f.cr.0'))}</p>`;
   h+=`<h3 class="dz-h3">${escH(t('mj.f.st'))}</h3><p class="mj-n">${escH(t('mj.f.st.sub'))}</p><table class="dz-ht mj-st"><thead><tr><th>${escH(t('mj.th.sc'))}</th><th>${escH(t('mj.th.pf'))}</th></tr></thead><tbody>`+

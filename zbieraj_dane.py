@@ -163,7 +163,7 @@ ZRODLA_META = {
     'tga': 'skarb-usa', 'rrp': 'ny-fed', 'soma': 'ny-fed', 'tgb': 'ecb', 'ilm': 'ecb', 'm3': 'ecb', 'bop': 'ecb', 'mof': 'mof-japonii',
     # --- banki centralne, MFW, BIS, OECD, Eurostat ---
     'bis': 'bis', 'stopy': 'bis', 'eer': 'bis', 'imf': 'imf', 'cofer': 'imf', 'bilans': 'imf', 'pip': 'imf', 'oecd': 'oecd',
-    'kursy': 'ecb', 'rynki_fx': 'ecb', 'rynki_buba': 'bundesbank', 'snb': 'snb', 'ue': 'eurostat',
+    'kursy': 'ecb', 'kursy_pln': 'ecb', 'rynki_fx': 'ecb', 'rynki_buba': 'bundesbank', 'snb': 'snb', 'ue': 'eurostat',
     'kanada': 'statcan', 'korea': 'fss-korea', 'spw': 'mf-polska', 'meksyk': 'banxico', 'safe': 'safe-chiny', 'jpx': 'jpx',
     'dolar': 'dolarapi',
     'rosja': ('eurostat', 'bis', 'imf'), 'rosja_ue': 'eurostat', 'rosja_bis': 'bis', 'rosja_imts': 'imf', 'rosja_rez': 'imf',   # v353: Rosja z otwartych źródeł międzynarodowych (te same trzy źródła co dotąd — liczba źródeł nie rośnie)
@@ -3484,6 +3484,69 @@ def build_kursy():
     return {'at': NOW, 'src': 'ECB — euro foreign exchange reference rates, monthly averages (EXR)',
             'url': 'https://data.ecb.europa.eu/data/datasets/EXR', 'unit': 'jednostek waluty za 1 EUR, średnia miesiąca',
             'asof': m['USD'][-1][0], 'm': m}
+
+
+# v640: średnie miesięczne kursy złotego od 1999 r. (data/kursy-pln.json) — kalkulator „ile dała cena, a ile kurs”. Ten sam wydawca co kursy.json (liczba źródeł bez zmian); pobranie tylko,
+# gdy brakuje ostatniego pełnego miesiąca (najwyżej co KP_PRZERWA_H godzin) albo plik ma KP_ODSW_DNI dni (poprawki wydawcy).
+KP_OD = 1999
+KP_WAL = ('USD', 'EUR', 'GBP', 'CHF')
+KP_URL = f'https://data-api.ecb.europa.eu/service/data/EXR/M.PLN+USD+GBP+CHF.EUR.SP00.A?startPeriod={KP_OD}-01&detail=dataonly&format=csvdata'
+KP_ZAKRES = {'USD': (1.5, 8), 'EUR': (2.5, 8), 'GBP': (3, 11), 'CHF': (1.5, 8)}   # zł za jednostkę; w danych 1999–2026: USD 2,07–4,89, EUR 3,26–4,86, GBP 4,11–7,18, CHF 2,01–4,92
+KP_SKOK = 25              # % miesiąc do miesiąca; największy w danych 1999–2026: 14,3
+KP_PRZERWA_H, KP_ODSW_DNI = 12, 30
+
+
+def kp_zloz(m):
+    """{waluta: [[RRRR-MM, jednostek za 1 EUR]]} (parse_exr_csv) → {'od', 'asof', 'w': {waluta: [zł za jednostkę, miesiąc po miesiącu]}} albo wyjątek (dziura, różne końce, wartość poza zakresem, skok)."""
+    r = {k: dict(m.get(k) or []) for k in ('PLN', 'USD', 'GBP', 'CHF')}
+    if not all(r.values()) or len({max(x) for x in r.values()}) != 1:
+        raise RuntimeError('kursy złotego: brak waluty albo różne ostatnie miesiące')
+    ost = max(r['PLN']); n = (int(ost[:4]) - KP_OD) * 12 + int(ost[5:7])
+    M = [f'{KP_OD + i // 12}-{i % 12 + 1:02d}' for i in range(n)]
+    w = {}
+    for k in KP_WAL:
+        if any(x not in r['PLN'] or (k != 'EUR' and x not in r[k]) for x in M):
+            raise RuntimeError(f'kursy złotego: dziura w miesiącach ({k})')
+        v = [round(r['PLN'][x] / (1 if k == 'EUR' else r[k][x]), 4) for x in M]
+        if any(not KP_ZAKRES[k][0] <= x <= KP_ZAKRES[k][1] for x in v):
+            raise RuntimeError(f'kursy złotego: wartość poza zakresem ({k})')
+        if any(abs(b / a - 1) * 100 > KP_SKOK for a, b in zip(v, v[1:])):
+            raise RuntimeError(f'kursy złotego: skok ponad {KP_SKOK}% w miesiąc ({k})')
+        w[k] = v
+    return {'od': f'{KP_OD}-01', 'asof': ost, 'w': w}
+
+
+def _kp_dobry(p):
+    return isinstance(p, dict) and p.get('v') == 1 and isinstance(p.get('asof'), str) and re.fullmatch(r'\d{4}-\d{2}', p['asof']) is not None and isinstance(p.get('w'), dict) and all(isinstance(p['w'].get(k), list) and p['w'][k] for k in KP_WAL)
+
+
+def kp_trzeba(p, now_t):
+    """Czy pobrać: brak dobrego pliku; brakuje ostatniego pełnego miesiąca i od ostatniej próby minęło KP_PRZERWA_H godzin; pobranie starsze niż KP_ODSW_DNI dni."""
+    if not _kp_dobry(p):
+        return True
+    def godz(k):
+        try:
+            return (now_t - datetime.datetime.fromisoformat(p[k])).total_seconds() / 3600
+        except (KeyError, TypeError, ValueError):
+            return float('inf')
+    pop = (now_t.replace(day=1) - datetime.timedelta(days=1)).strftime('%Y-%m')
+    return godz('proba') >= KP_PRZERWA_H and (p['asof'] < pop or godz('dl') >= KP_ODSW_DNI * 24)
+
+
+def build_kursy_pln(prev, now_t=None, pobierz=None):
+    """→ (plik albo None, błąd albo None, czy pobrano). Awaria albo starsza odpowiedź = poprzedni plik bez zmian (z datą próby)."""
+    now_t = now_t or datetime.datetime.now(datetime.timezone.utc)
+    t = now_t.replace(microsecond=0).isoformat()
+    stary = prev if _kp_dobry(prev) else None
+    if not kp_trzeba(prev, now_t):
+        return {**stary, 'at': t}, None, False
+    try:
+        d = kp_zloz(parse_exr_csv((pobierz or (lambda u: get_bytes(u, timeout=90)))(KP_URL)))
+        if stary and d['asof'] < stary['asof']:
+            raise RuntimeError(f'kursy złotego: odpowiedź kończy się na {d["asof"]}, a zapisany plik na {stary["asof"]}')
+    except Exception as e:  # noqa
+        return ({**stary, 'at': t, 'proba': t} if stary else None), mask(str(e))[:200], True
+    return {'v': 1, 'at': t, 'dl': t, 'proba': t, 'unit': 'zł za jednostkę waluty, średnia miesiąca', **d}, None, True
 
 
 # v54: ZMIERZONE dzienne przepływy inwestorów zagranicznych — Indie (NSDL, FPI) i Tajwan (TWSE), bez klucza
@@ -36161,6 +36224,16 @@ def main():
         except Exception as e:
             META['errors'].append(mask(f'EBC kursy: {e}')); META['ok']['kursy'] = False
             if prev_k: save('kursy', prev_k)
+    # v640: średnie miesięczne kursy złotego od 1999 r. (data/kursy-pln.json; strona „ile dała cena, a ile kurs”)
+    try:
+        kp, kp_blad, kp_pobr = build_kursy_pln(previous('kursy-pln'))
+        if kp:
+            save('kursy-pln', kp)
+        if kp_blad:
+            META['errors'].append(f'kursy złotego: {kp_blad}')
+        META['ok']['kursy_pln'] = False if kp_blad else (True if kp_pobr else 'cached')
+    except Exception as e:  # noqa
+        META['errors'].append(mask(f'kursy złotego: {e}')[:200]); META['ok']['kursy_pln'] = False
     # v126: Turcja przez API banku (EVDS3) — klucz tylko w nagłówku zapytania, maskowany w komunikatach; brak klucza = plik ZIP jak dotąd
     # (informacja, nie błąd)
     evds_key = klucz('EVDS_KEY')
