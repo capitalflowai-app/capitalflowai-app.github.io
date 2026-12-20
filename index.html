@@ -4645,6 +4645,10 @@ for(const l in EXTRA374)if(I18N[l])Object.assign(I18N[l],EXTRA374[l]);
 /* v654: odnośnik do strony „Tydzień w liczbach” pod kartami „Dziś” */
 const EXTRA375={"pl":{"tyg.t":"Tydzień w liczbach","tyg.s":"Co się działo w ostatnim tygodniu — pół minuty czytania.","tyg.u":"/pl/tydzien/"},"en":{"tyg.t":"The week in numbers","tyg.s":"What happened over the last week — half a minute to read.","tyg.u":"/en/week/"}};
 for(const l in EXTRA375)if(I18N[l])Object.assign(I18N[l],EXTRA375[l]);
+const EXTRA376={"pl":{"dz.zlh.USD":"Dolar zdrożał o co najmniej {p}% w miesiąc","dz.zlh.EUR":"Euro zdrożało o co najmniej {p}% w miesiąc","dz.zlh.m1":"1 miesiąc","dz.zlh.up":"Jeszcze drożej","dz.zlh.foot":"To nie prognoza. Jeszcze drożej: w ilu takich przypadkach waluta była potem jeszcze droższa. Zwykle: jak często drożeje w dowolnym czasie. Dane od 1999 roku.","dz.zlh.more":"Zobacz wszystkie waluty","dz.zlh.url":"/pl/wplyw-kursu-zlotego-na-inwestycje/#potem"},"en":{"dz.zlh.USD":"The dollar rose by at least {p}% in a month","dz.zlh.EUR":"The euro rose by at least {p}% in a month","dz.zlh.m1":"1 month","dz.zlh.up":"Even higher","dz.zlh.foot":"This is not a forecast. Even higher: in how many such cases the currency later cost even more. Usually: how often it rises at any time. Data since 1999.","dz.zlh.more":"See all currencies","dz.zlh.url":"/en/zloty-exchange-rate-impact-calculator/#potem"}};
+for(const l in EXTRA376)if(I18N[l])Object.assign(I18N[l],EXTRA376[l]);
+const EXTRA377={"pl":{"dz.cal.next":"Najbliższe: {d}, {h} — {e}."},"en":{"dz.cal.next":"Next: {d}, {h} — {e}."}};
+for(const l in EXTRA377)if(I18N[l])Object.assign(I18N[l],EXTRA377[l]);
 
 /* v151: ze słowników usunięto klucze, których kod strony nie czyta (150 kluczy: dawne podpisy źródeł i teksty bez użycia); lista i strażnik: testy v151 w test_widoki.cjs */
 /* v152: ze słowników usunięto wpisy zasłonięte (tekst, który później nakładany słownik zastępuje w tym samym języku — widz go nigdy nie widział); kolejność nakładania = kolejność linii for(…); strażnik: testy v152 w test_widoki.cjs */
@@ -24053,6 +24057,14 @@ function dzCal(j,now){
       .filter(e=>e&&(e.day===today||e.day===tom)&&e.ms>=now-3600*1000).sort((a,b)=>a.ms-b.ms||b.w-a.w).map(e=>Object.assign(e,{when:e.day===today?'today':'tom'}));
   }catch(e){return [];}
 }
+/* v665: najbliższe ważne wydarzenie (pole a2.nast) — zdanie pod „Brak ważnych wydarzeń dziś i jutro”; minione albo bez nazwy = nic */
+function dzNext(j,now){
+  try{
+    const L=(Array.isArray(j.a2.nast)?j.a2.nast:[]).map(e=>({ms:Date.parse(e.t.slice(0,16)+':00Z'),n:dzEvName(e.k),k:e.k,g:e.g==='r'})).filter(e=>e.ms>now&&e.n!==e.k);if(!L.length)return '';
+    const f=o=>new Intl.DateTimeFormat(LOCALE[LANG]||'pl-PL',Object.assign({timeZone:'Europe/Warsaw'},o)).format(new Date(L[0].ms)),h=f({hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+    return t('dz.cal.next',{d:f({weekday:'long',day:'numeric',month:'long'}),h:L[0].g?t('dz.cal.approx',{h}):h,e:L.filter(e=>e.ms===L[0].ms).map(e=>e.n).join('; ')});
+  }catch(e){return '';}
+}
 function dzStl(s){const w=t('dz.s.'+(dzSt(s)?s:'N')).toLowerCase();return LANG==='en'?'“'+w+'”':'„'+w+'”';}   /* v558: słowo w cudzysłowie zamiast kolorowej kropki */
 function dzChg(j,m,now,ok){
   const since=t('dz.a2.since.'+m),it=ok&&j.a2&&Array.isArray(j.a2[m])?j.a2[m].slice(0,3):[],L=[],A=[];
@@ -24071,7 +24083,7 @@ function dzA2(j,m,now,ok){
   else h=`<p class="dz-q">${escH(t(c.big?'dz.a2.quiet.ev':'dz.a2.quiet',{since:c.since}))}</p>`;
   if(m==='t'&&ok){
     h+=`<h3 class="dz-h3">${escH(t('dz.cal.t'))}</h3>`;
-    h+=c.cal.length?`<ul class="dz-cal">${c.cal.map(e=>`<li><span class="dz-cd">${escH(t(e.when==='today'?'dz.cal.today':'dz.cal.tom'))}</span><b class="dz-ct">${escH(e.g?t('dz.cal.approx',{h:e.time}):e.time)}</b><span>${escH(dzEvName(e.k))}</span></li>`).join('')}</ul>`:`<p class="dz-q">${escH(t('dz.cal.none'))}</p>`;
+    h+=c.cal.length?`<ul class="dz-cal">${c.cal.map(e=>`<li><span class="dz-cd">${escH(t(e.when==='today'?'dz.cal.today':'dz.cal.tom'))}</span><b class="dz-ct">${escH(e.g?t('dz.cal.approx',{h:e.time}):e.time)}</b><span>${escH(dzEvName(e.k))}</span></li>`).join('')}</ul>`:`<p class="dz-q">${escH((t('dz.cal.none')+' '+dzNext(j,now)).trim())}</p>`;
   }
   return h;
 }
@@ -24094,6 +24106,14 @@ function dzRec(j,ok){
   }
   return L?`<div class="dz-sit"><h3>${escH(t('dz.rec.t'))}</h3><ul class="dz-rl">${L}</ul><small>${escH(t('dz.rec.how'))}</small></div>`:'';
 }
+/* v664: złoty mocno osłabł (dolar albo euro drożeje w miesiąc o co najmniej próg z pliku) — ile razy waluta była potem jeszcze droższa; tylko tryb Inwestor */
+function dzPlnH(j){
+  const s=j.a1&&j.a1.pln&&j.a1.pln.i,b=j.a3&&j.a3.pln;
+  if(!s||s.h!=='m'||!/^(USD|EUR)$/.test(s.c)||!b||typeof b.p!=='number'||!(s.p>=b.p)||!b.w||!Array.isArray(b.w[s.c]))return '';
+  const L=b.w[s.c].map(e=>{const k=e&&{1:'dz.zlh.m1',3:'dz.hor.63',12:'dz.hor.252'}[e.h];if(!k)return '';
+    return `<tr><th scope="row">${escH(t(k))}</th>`+(e.n>=8&&typeof e.u==='number'&&e.bn>=8?`<td>${e.u}/${e.n} (${Math.round(100*e.u/e.n)}%)</td><td>${Math.round(100*e.bu/e.bn)}%</td></tr>`:`<td colspan="2" class="dz-few">${escH(t('dz.hist.few'))}</td></tr>`);}).join('');
+  return L?`<div class="dz-sit"><h3>${escH(t('dz.zlh.'+s.c,{p:b.p}))}</h3><table class="dz-ht"><thead><tr><th>${escH(t('dz.th.hor'))}</th><th>${escH(t('dz.zlh.up'))}</th><th>${escH(t('dz.th.base'))}</th></tr></thead><tbody>${L}</tbody></table><small>${escH(t('dz.zlh.foot'))} <a href="${escH(t('dz.zlh.url'))}">${escH(t('dz.zlh.more'))}</a></small></div>`:'';
+}
 /* v549: karta „Co mówi historia” zwięźle — jedna mała tabelka na sytuację, jeden wiersz na horyzont: „Po | Wyżej | Zwykle | Najgorzej” (np. 1 dzień | 91/154 (59%) | 54% | −12,2%) */
 function dzA3(j,m,ok){
   const rows=ok&&j.a3&&Array.isArray(j.a3[m])?j.a3[m].slice(0,2):[];let h='';
@@ -24106,6 +24126,7 @@ function dzA3(j,m,ok){
       return `<tr><th scope="row">${hor}</th><td colspan="3" class="dz-few">${escH(t('dz.hist.few'))}</td></tr>`;}).join('');
     h+=`<div class="dz-sit"><h3>${escH(t('dz.a.'+r.a)+' — '+dzSit(r.c))}</h3><table class="dz-ht"><thead><tr><th>${escH(t('dz.th.hor'))}</th><th>${escH(t('dz.th.up'))}</th><th>${escH(t('dz.th.base'))}</th><th>${escH(t('dz.th.worst'))}</th></tr></thead><tbody>${L}</tbody></table><small>${escH(t('dz.hist.foot',{od:dzDate(r.od)}))}</small></div>`;
   }
+  if(ok&&m==='i')h+=dzPlnH(j);   /* v664 */
   return (h||`<p class="dz-q">${escH(ok?t('dz.a3.none.'+m):t('dz.why.nd'))}</p>`)+(m==='i'?dzRec(j,ok):'');   /* v551 */
 }
 function dzCard(id,title,sub,body,more){

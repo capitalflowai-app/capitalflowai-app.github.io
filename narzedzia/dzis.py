@@ -28,6 +28,7 @@ ORDER = {a: i for i, a in enumerate(ASSETS)}
 EXTREME_PL = 0.05                # finansowanie: dolne / górne 5%
 FUND_WIN, FUND_MIN, FUND_AGE = 365, 180, 3
 CAL_W_MIN, CAL_H, CAL_BACK_H, CAL_MAX = 2, 72, 2, 12
+NAST_H, NAST_MAX = 14 * 24, 2      # v665: najbliższe ważne wydarzenie — do 14 dni, najwyżej 2 o tej samej godzinie
 
 
 def _day(s):
@@ -265,10 +266,10 @@ def a2_items(now_st, prev_st, mode, phase_now, phase_prev, fg_now, fg_prev):
     return out[:3]
 
 
-def calendar(events, now_iso):
+def calendar(events, now_iso, ile_h=CAL_H):
     """lista zdarzeń {t, k, w, …} z kalendarzy → najbliższe CAL_H godzin (od now − CAL_BACK_H), ważność ≥ CAL_W_MIN; bez duplikatów; najwyżej CAL_MAX."""
     now = _dt.datetime.fromisoformat(now_iso.replace('Z', '+00:00'))
-    lo, hi = now - _dt.timedelta(hours=CAL_BACK_H), now + _dt.timedelta(hours=CAL_H)
+    lo, hi = now - _dt.timedelta(hours=CAL_BACK_H), now + _dt.timedelta(hours=ile_h)
     seen, out = set(), []
     for e in events:
         try:
@@ -287,6 +288,12 @@ def calendar(events, now_iso):
         out.append(o)
     out.sort(key=lambda x: (x['t'], -x['w'], x['k']))
     return out[:CAL_MAX]
+
+
+def najblizsze(events, now_iso):
+    """v665: pierwsze ważne wydarzenia po chwili przebiegu (wszystkie o tej samej godzinie, najwyżej NAST_MAX) — strona pokazuje je tylko, gdy dziś i jutro nic ważnego nie ma."""
+    ev = [e for e in calendar(events, now_iso, NAST_H) if e['t'] > now_iso[:16] + 'Z']
+    return [e for e in ev if e['t'] == ev[0]['t']][:NAST_MAX]
 
 
 def flat_events(*files):
@@ -443,6 +450,31 @@ def rec_block(S):
 
 
 # ---------------------------------------------------------------------------------------------------- całość
+PLN_P = 3                        # v664: % — wzrost średniego miesięcznego kursu waluty wobec poprzedniego miesiąca (złoty mocno osłabł)
+PLN_H = (1, 3, 12)               # miesiące później
+
+
+def pln_block(kp):
+    """v664: co działo się z kursem po miesiącach, w których waluta zdrożała o ≥ PLN_P% (plik kursy-pln: średnie miesięczne od 1999 r.) → {'od','asof','p','w': {waluta: [{h, n, u, bn, bu}]}}
+    albo None (brak lub zły plik). Te same zasady co reszta historii: przypadki się nie nakładają, liczby tylko przy N ≥ MIN_CASES; bn, bu = dowolny miesiąc."""
+    w = kp.get('w') if isinstance(kp, dict) else None
+    if not isinstance(w, dict) or not isinstance(kp.get('od'), str) or not isinstance(kp.get('asof'), str):
+        return None
+    out = {}
+    for k in ('USD', 'EUR', 'GBP', 'CHF'):
+        c = w.get(k)
+        if not isinstance(c, list) or len(c) < 120 or any(isinstance(x, bool) or not isinstance(x, (int, float)) or x <= 0 for x in c):
+            return None
+        dni, out[k] = [i for i in range(1, len(c)) if c[i] / c[i - 1] - 1 >= PLN_P / 100], []
+        for h in PLN_H:
+            s, b = stats(c, dni, h), stats(c, range(1, len(c)), h)
+            e = {'h': h, 'n': s['n']}
+            if 'u' in s and 'u' in b:
+                e.update(u=s['u'], bn=b['n'], bu=b['u'])
+            out[k].append(e)
+    return {'od': kp['od'], 'asof': kp['asof'], 'p': PLN_P, 'w': out}
+
+
 def build(world, gold, btc, fg_rows, phase_by_day, fx, kursy, fund_rows, events, now_iso):
     """world, gold, btc: serie {'d','c'} (btc bez niepełnego dnia), fg_rows [[dzień, wartość, etykieta]], phase_by_day {dzień: R|S|O|Z}, fx = rynki['fx'], kursy = plik kursów EBC,
     fund_rows [(dzień, % rocznie)], events = lista zdarzeń kalendarza, now_iso = chwila przebiegu. Zwraca słownik pliku data/dzis-hist.json."""
@@ -496,6 +528,7 @@ def build(world, gold, btc, fg_rows, phase_by_day, fx, kursy, fund_rows, events,
                          fgn[2] if fgn else None, fgv[2] if fgv else None)
         out['a2'][mode] = items
     out['a2']['cal'] = calendar(events, now_iso)
+    out['a2']['nast'] = najblizsze(events, now_iso)   # v665
     # A3
     rows = {'i': [], 't': []}
     for mode in ('i', 't'):

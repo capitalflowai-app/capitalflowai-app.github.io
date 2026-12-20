@@ -1031,6 +1031,9 @@ WAL_TXT = {
            'blad': 'Wpisz liczby, np. kwotę 10000 i zmianę ceny 20 albo -15.', 'brak': 'Dla tego miesiąca nie ma jeszcze danych.', 'pryw': 'Liczy się tylko w Twojej przeglądarce. Nic nie wysyłamy i nie zapisujemy.',
            't1': 'O ile zmienił się kurs do złotego', 'th1': 'Od kiedy', 'p1': 'Plus oznacza, że waluta zdrożała i zagraniczna inwestycja jest warta więcej złotych. Minus działa odwrotnie.',
            't2': 'Jak mocno kurs potrafi się zmienić w rok', 'th2': ('Waluta', 'Najwięcej w górę', 'Najwięcej w dół'), 'p2': 'Największe zmiany w ciągu 12 miesięcy od 1999 roku. W nawiasie miesiąc, w którym się skończyły.',
+           't4': 'Waluta mocno zdrożała. Co było potem?', 'th4': ('Waluta', 'Po 1 miesiącu', 'Po 3 miesiącach', 'Po 12 miesiącach'), 'z4': '{u} z {n} ({p}%)', 'few4': 'za mało przypadków',
+           'p4': 'Od 1999 roku były miesiące, w których waluta zdrożała o co najmniej {p}%. Tabela pokazuje, ile razy później była jeszcze droższa.',
+           'q4': 'Wynik blisko 50% znaczy, że sam skok kursu nie mówił, co będzie dalej. Im mniej przypadków, tym mniej pewny wynik.', 'o4': 'Ostatni pełny miesiąc ({m}) wobec poprzedniego: {l}.',
            'h3': 'Fundusze z dopiskiem „hedged”', 'p3': 'Dopisek „PLN hedged” oznacza, że fundusz ogranicza wpływ kursu złotego. Dopisek „EUR hedged” dotyczy kursu do euro, a nie do złotego.',
            'uw': 'To kursy średnie z całych miesięcy. W banku i u brokera kurs jest inny, a wymiana zwykle kosztuje. Dawne zmiany kursu nie mówią, jakie będą następne.', 'go': 'Otwórz CapitalFlowAI'},
     'en': {'tyt': 'How the zloty exchange rate changes foreign investments — calculator', 'h': 'Foreign investment in zloty: how much came from price and how much from the exchange rate',
@@ -1041,6 +1044,9 @@ WAL_TXT = {
            'blad': 'Enter numbers, e.g. amount 10000 and price change 20 or -15.', 'brak': 'There is no data for this month yet.', 'pryw': 'Calculated only in your browser. We do not send or store anything.',
            't1': 'How exchange rates against the zloty have changed', 'th1': 'Since', 'p1': 'Plus means the currency became more expensive, so a foreign investment is worth more zloty. Minus works the other way.',
            't2': 'How much the rate can change in one year', 'th2': ('Currency', 'Largest rise', 'Largest fall'), 'p2': 'The largest 12-month changes since 1999. The month in brackets is when they ended.',
+           't4': 'A currency jumped. What happened next?', 'th4': ('Currency', 'After 1 month', 'After 3 months', 'After 12 months'), 'z4': '{u} of {n} ({p}%)', 'few4': 'too few cases',
+           'p4': 'Since 1999 there were months when a currency rose by at least {p}% against the zloty. The table shows how many times it later cost even more.',
+           'q4': 'A result close to 50% means that the jump alone did not tell what came next. The fewer the cases, the less certain the result.', 'o4': 'Last full month ({m}) against the previous one: {l}.',
            'h3': 'Funds marked “hedged”', 'p3': '“PLN hedged” means the fund limits the effect of the zloty exchange rate. “EUR hedged” is about the rate against the euro, not the zloty.',
            'uw': 'These are averages of whole months. Banks and brokers use different rates, and exchanging money usually costs something. Past changes do not tell what comes next.', 'go': 'Open CapitalFlowAI'}}
 
@@ -1055,6 +1061,15 @@ def wal_szereg(site):
     if a != f'{INF_OD + (n - 1) // 12}-{(n - 1) % 12 + 1:02d}':
         raise ValueError('data kursów nie pasuje do liczby miesięcy')
     return {k: w[k] for k in WAL_KODY}, a
+
+
+def wal_potem(site):
+    """v664: część a3.pln pliku dzis-hist (co było po mocnym wzroście kursu) albo None, gdy jej brak lub jest niepełna."""
+    b = ((_j(site, 'dzis-hist') or {}).get('a3') or {}).get('pln')
+    try:
+        return b if b['p'] > 0 and all([e['h'] for e in b['w'][k]] == [1, 3, 12] and all(0 <= e.get('u', 0) <= e['n'] for e in b['w'][k]) for k in WAL_KODY) else None
+    except (KeyError, TypeError, AttributeError):
+        return None
 
 
 def wal_licz(a, i, kwota, proc):
@@ -1113,6 +1128,13 @@ def strony_waluty(site):
             srodek = (f'<p class="m">{E(K["dane"].format(m=miesiac(a, lang)))}</p><p>{E(K["opis"])}</p>{form}{wyn}<p class="m">{E(K["pryw"])}</p>'
                       f'<h2>{E(K["t1"])}</h2><p>{E(K["p1"])}</p><table class="d w">{gl((K["th1"],) + WAL_KODY)}<tbody>{t1}</tbody></table>'
                       f'<h2>{E(K["t2"])}</h2><p>{E(K["p2"])}</p><table class="d">{gl(K["th2"])}<tbody>{t2}</tbody></table>')
+            B = wal_potem(site)
+            if B:   # v664
+                kom = lambda e: E(K['z4'].format(u=e['u'], n=e['n'], p=int(100 * e['u'] / e['n'] + 0.5)) if e['n'] >= 8 and 'u' in e else K['few4']).replace(' (', '<br>(')   # noqa: E731
+                t4 = ''.join(f'<tr><th scope="row">{E(K["w"][k])}</th>' + ''.join(f'<td>{kom(e)}</td>' for e in B['w'][k]) + '</tr>' for k in WAL_KODY)
+                zm = ', '.join(f'{K["w"][k]} {_zn((W[k][n] / W[k][n - 1] - 1) * 100, lang, 1)}%' for k in WAL_KODY)
+                srodek += (f'<h2 id="potem">{E(K["t4"])}</h2><p>{E(K["p4"].format(p=B["p"]))}</p><table class="d w">{gl(K["th4"])}<tbody>{t4}</tbody></table>'
+                           f'<p>{E(K["q4"])}</p><p class="m">{E(K["o4"].format(m=miesiac(a, lang), l=zm))}</p>')
         else:
             srodek = f'<p>{E(K["opis"])}</p><p>{T["nd"]}</p>'
         tresc = (f'<nav class="m"><a href="/{lang}/">CapitalFlowAI</a> › {E(K["h"])} · <a href="{WAL_ADR["en" if lang == "pl" else "pl"]}">{T["lng"]}</a></nav><h1>{E(K["h"])}</h1>{srodek}'

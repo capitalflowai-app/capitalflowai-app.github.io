@@ -12955,6 +12955,9 @@ def build_dzis_hist(saved, prev=None, fund_path=None, now_iso=None):
     ry = saved.get('rynki') if isinstance(saved.get('rynki'), dict) else {}
     ev = _DZ.flat_events(saved.get('kalendarz'), saved.get('kalendarz2'))
     out = _DZ.build(W, G, B, fg, phase, ry.get('fx') if isinstance(ry.get('fx'), dict) else {}, saved.get('kursy') or {}, _dzis_fund(fund_path), ev, now_iso)
+    pln = _DZ.pln_block(saved.get('kursy-pln'))   # v664: złoty mocno osłabł — co było potem (średnie miesięczne od 1999 r.)
+    if pln:
+        out['a3']['pln'] = pln
     stare = prev.get('sp') if isinstance(prev, dict) and isinstance(prev.get('sp'), dict) else None
     try:   # v641: najgłębsze spadki (strona „lista kontrolna”); błąd = poprzednia część, reszta pliku bez zmian
         out['sp'] = dzis_spadki(sd, W, kd, until, stare)

@@ -87542,6 +87542,9 @@ class DzisHistV547(unittest.TestCase):
         out = D.calendar(ev, now)
         self.assertEqual([e['k'] for e in out], ['przed2h', 'us_cpi', 'x']); self.assertEqual(out[1].get('g'), 'r'); self.assertEqual(out[2]['p'], '2026-11')
         self.assertEqual(len(D.calendar([{'t': '2026-12-10T13:00Z', 'k': 'e%d' % i, 'w': 2} for i in range(30)], now)), D.CAL_MAX)
+        self.assertEqual([e['k'] for e in D.najblizsze(ev, now)], ['us_cpi'], 'v665: najbliższe po chwili przebiegu, bez powtórzeń')
+        self.assertEqual([e['k'] for e in D.najblizsze(ev, '2026-12-12T00:00:00+00:00')], ['daleko']); self.assertEqual(D.najblizsze(ev, '2026-12-15T00:00:00+00:00'), [])
+        self.assertEqual(D.najblizsze([{'t': '2026-12-25T10:00Z', 'k': 'za15dni', 'w': 3}], now), []); self.assertEqual(len(D.najblizsze([{'t': '2026-12-20T10:00Z', 'k': 'e%d' % i, 'w': 3} for i in range(5)], now)), 2)
         self.assertEqual(D.flat_events({'e': {'a': [{'t': 1}], 'b': [{'t': 2}, 3]}}, None, {'e': 5}, {'e': {'c': [{'t': 4}]}}), [{'t': 1}, {'t': 2}, {'t': 4}])
 
     def test_zloty_z_odczytow_i_miesiecznych_srednich(self):
@@ -91347,6 +91350,39 @@ def _v640_csv(n=335, zmien=None):
             if x is not None:
                 L.append(f'EXR.M.{k}.EUR.SP00.A,M,{k},EUR,SP00,A,{1999 + i // 12}-{i % 12 + 1:02d},{x}')
     return '\n'.join(L).encode()
+
+
+class TestV664ZlotyHistoria(unittest.TestCase):
+    """v664: co było po miesiącach, w których waluta mocno zdrożała — rachunek, plik i strona."""
+    setUp = lambda self: TestV640KursZlotego.setUp(self)   # noqa: E731
+
+    def test_rachunek(self):
+        D = self.mod('dzis'); self.assertIsNone(D.pln_block(None)); self.assertIsNone(D.pln_block({'od': '1999-01', 'asof': '2026-11', 'w': {'USD': [4.0] * 300}}))
+        c = [4.0]
+        for i in range(1, 300):   # co 25 miesięcy skok o 5%, miesiąc później dalszy wzrost, potem powrót
+            c.append({0: 4.2, 1: 4.25}.get(i % 25, 4.0) if i > 1 else 4.0)
+        kp = {'od': '1999-01', 'asof': '2023-12', 'w': {k: list(c) for k in ('USD', 'EUR', 'GBP', 'CHF')}}; b = D.pln_block(kp)
+        skoki = sum(1 for i in range(1, 300) if i % 25 == 0)
+        self.assertEqual((b['p'], b['od'], b['asof']), (3, '1999-01', '2023-12')); self.assertEqual([(e['h'], e['n'], e['u']) for e in b['w']['USD']], [(1, skoki, skoki), (3, skoki, 0), (12, skoki, 0)])
+        self.assertEqual(b['w']['USD'][0]['bn'], 298); self.assertLess(b['w']['USD'][0]['bu'], 40)
+        kp['w']['CHF'] = [4.0 + 0.001 * i for i in range(300)]; b = D.pln_block(kp); self.assertEqual(b['w']['CHF'][0], {'h': 1, 'n': 0}, 'bez przypadków: bez liczb')
+        kp['w']['CHF'][5] = None; self.assertIsNone(D.pln_block(kp))
+
+    def test_strona(self):
+        p = zd.build_kursy_pln(None, TestV640KursZlotego.NOW, lambda u: _v640_csv())[0]
+        e = lambda h, n, u: {'h': h, 'n': n, 'u': u, 'bn': 100, 'bu': 46}   # noqa: E731
+        b = {'od': '1999-01', 'asof': '2026-11', 'p': 3, 'w': {k: [e(1, 40, 19), e(3, 30, 15), {'h': 12, 'n': 5}] for k in ('USD', 'EUR', 'GBP', 'CHF')}}
+
+        def strony(pln):
+            for n, j in (('kursy-pln', p), ('dzis-hist', {'a3': {'pln': pln}})):
+                with open(os.path.join(self.d, 'data', n + '.json'), 'w', encoding='utf-8') as f:
+                    json.dump(j, f)
+            return TestV640KursZlotego.strony(self)
+        W = strony(b)
+        self.assertIn('<h2 id="potem">Waluta mocno zdrożała. Co było potem?</h2>', W['pl']); self.assertEqual(W['pl'].count('<td>15 z 30<br>(50%)</td>'), 4); self.assertEqual(W['pl'].count('<td>za mało przypadków</td>'), 4)
+        self.assertIn('<td>19 of 40<br>(48%)</td>', W['en']); self.assertIn('Ostatni pełny miesiąc (listopad 2026) wobec poprzedniego: dolar (USD) ', W['pl'])
+        for zly in (None, {}, {'p': 3, 'w': {}}, {**b, 'w': {**b['w'], 'CHF': [e(1, 4, 9)]}}):
+            W = strony(zly); self.assertNotIn('id="potem"', W['pl'] + W['en']); self.assertIn('id="walk"', W['pl'], 'reszta strony bez zmian')
 
 
 class TestV640KursZlotego(unittest.TestCase):

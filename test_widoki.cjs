@@ -40791,3 +40791,26 @@ test('v662: Service Worker — angielski słownik zapisany razem z wersją, pozo
   assert.deepEqual([r('https://x.test/slownik-en.js?v=1'), r('https://x.test/slownik-en.js?v=2')], [['statyk', 'https://x.test/slownik-en.js?v=1'], ['statyk', 'https://x.test/slownik-en.js?v=2']]);
   assert.deepEqual([r('https://x.test/count.js?a=1'), r('https://x.test/data/ceny.json?t=5'), r('https://y.test/slownik-en.js')], [['statyk', 'https://x.test/count.js'], ['dane', 'https://x.test/data/ceny.json'], null]);
 });
+
+test('v664: Dziś — „złoty mocno osłabł”: tabela tylko przy wzroście dolara albo euro o co najmniej próg, N < 8 bez liczb, tylko Inwestor, PL i EN', () => {
+  const pl = dzLoad('pl'), en = dzLoad('en'), w = [{ h: 1, n: 40, u: 19, bn: 333, bu: 154 }, { h: 3, n: 30, u: 15, bn: 111, bu: 50 }, { h: 12, n: 7 }];
+  const a3 = { i: [], t: [], pln: { od: '1999-01', asof: '2026-11', p: 3, w: { USD: w, EUR: w } } }, P = (p, c, h) => ({ a1: Object.assign(dzJ().a1, { pln: { d: '2026-12-09', i: { s: 'Y', k: 'mv', h: h || 'm', p, x: 2, c, w: 1 }, t: { s: 'N', k: 'nd' } } }), a3 });
+  const A = pl.dzHtml(dzJ(P(3.1, 'USD')), DZ_NOW), h = dzTxt(A);
+  assert.ok(h.includes('Dolar zdrożał o co najmniej 3% w miesiąc Po Jeszcze drożej Zwykle 1 miesiąc 19/40 (48%) 46% 3 miesiące 15/30 (50%) 45% 12 miesięcy za mało podobnych przypadków To nie prognoza.'), h.slice(0, 1500));
+  assert.ok(A.includes('href="/pl/wplyw-kursu-zlotego-na-inwestycje/#potem"') && A.split('Dolar zdrożał o co najmniej').length === 2, 'raz, w trybie Inwestor');
+  assert.ok(dzTxt(pl.dzHtml(dzJ(P(3, 'EUR')), DZ_NOW)).includes('Euro zdrożało o co najmniej 3%'));
+  assert.ok(dzTxt(en.dzHtml(dzJ(P(5, 'USD')), DZ_NOW)).includes('The dollar rose by at least 3% in a month After Even higher Usually 1 month 19/40 (48%) 46%'));
+  for (const z of [P(2.9, 'USD'), P(-4, 'USD'), P(4, 'CHF'), P(4, 'USD', 'd'), Object.assign(P(4, 'USD'), { a3: { i: [], t: [] } }), Object.assign(P(4, 'USD'), { a3: { i: [], t: [], pln: { p: 3, w: {} } } })])
+    assert.ok(!/Jeszcze drożej/.test(dzTxt(pl.dzHtml(dzJ(z), DZ_NOW))));
+});
+
+test('v665: Dziś — najbliższe ważne wydarzenie tylko, gdy dziś i jutro nic ważnego nie ma', () => {
+  const pl = dzLoad('pl'), en = dzLoad('en'), N = html.match(/"kal372\.e\.us_pce":"([^"]+)"/g);
+  pl.D['kal372.e.us_pce'] = 'Inflacja PCE'; pl.D['kal372.e.us_pkb'] = 'PKB'; en.D['kal372.e.us_pce'] = 'PCE'; assert.ok(N && N.length >= 2, 'nazwa wydarzenia jest w słownikach PL i EN');
+  const nast = [{ t: '2026-12-23T13:30Z', k: 'us_pce', w: 3 }, { t: '2026-12-23T13:30Z', k: 'us_pkb', w: 3 }], J = (o) => dzJ({ a2: Object.assign({ i: [], t: [], cal: [], nast }, o) });
+  assert.ok(dzTxt(pl.dzHtml(J(), DZ_NOW)).includes('Brak ważnych wydarzeń dziś i jutro. Najbliższe: środa, 23 grudnia, 14:30 — Inflacja PCE; PKB.'));
+  assert.ok(/Next: Wednesday,? 23 December, 14:30 — PCE\./.test(dzTxt(en.dzHtml(J({ nast: nast.slice(0, 1) }), DZ_NOW))));
+  assert.ok(dzTxt(pl.dzHtml(J({ nast: [{ t: '2026-12-23T13:30Z', k: 'us_pce', w: 3, g: 'r' }] }), DZ_NOW)).includes('23 grudnia, ok. 14:30 — Inflacja PCE.'));
+  for (const o of [{ cal: [{ t: '2026-12-10T13:30Z', k: 'us_pce', w: 3 }] }, { nast: [{ t: '2026-12-09T11:00Z', k: 'us_pce', w: 3 }] }, { nast: [{ t: '2026-12-23T13:30Z', k: 'nieznane', w: 3 }] }, { nast: 'x' }, { nast: [{}] }, { nast: undefined }])
+    assert.ok(!dzTxt(pl.dzHtml(J(o), DZ_NOW)).includes('Najbliższe:'));
+});
