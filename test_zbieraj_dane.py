@@ -91385,6 +91385,69 @@ class TestV664ZlotyHistoria(unittest.TestCase):
             W = strony(zly); self.assertNotIn('id="potem"', W['pl'] + W['en']); self.assertIn('id="walk"', W['pl'], 'reszta strony bez zmian')
 
 
+class TestV666Nastroje(unittest.TestCase):
+    """v666: nastroje na rynku krypto od 2018 r. — plik, rachunek, strona i kontrola."""
+    setUp = lambda self: TestV640KursZlotego.setUp(self)   # noqa: E731
+    NOW = '2026-12-22T09:00:00+00:00'
+
+    @staticmethod
+    def pliki(fg=(('2026-12-19', 12), ('2026-12-20', 13), ('2026-12-21', 14), ('2026-12-22', 15)), btc=(('2026-12-19', 47076.66), ('2026-12-20', 46500.4), ('2026-12-21', 46000.0), ('2026-12-22', 45000.0))):
+        return {'fng': {'d': [[d, v, 'Extreme Fear'] for d, v in fg]}}, {'q': {'BTC': {'d': [[d, x, 0] for d, x in btc]}}}
+
+    def test_plik_startowy_i_dopisywanie(self):
+        with open(zd.SH_START, encoding='utf-8') as f:
+            st = json.load(f)
+        self.assertEqual((st['od'], st['asof'], len(st['fg']), len(st['btc']), st['fg'].count(None), st['btc'][-1]), ('2018-02-01', '2026-12-19', 3244, 3244, 4, 47077)); self.assertIsNotNone(zd._sh_stare(st))
+        self.assertTrue(all(1 / zd.SH_SKOK < b / a < zd.SH_SKOK for a, b in zip(st['btc'], st['btc'][1:])))
+        p = zd.build_strach_hist(*self.pliki(), None, self.NOW); self.assertEqual((p['asof'], p['fg'][-3:], p['btc'][-3:], len(p['fg'])), ('2026-12-21', [12, 13, 14], [47077, 46500, 46000], 3246), 'dzisiejsza, niepełna doba nie wchodzi')
+        q = zd.build_strach_hist(*self.pliki(), p, '2026-12-22T15:00:00+00:00'); self.assertEqual(q, p, 'ta sama treść — `at` bez zmian')
+        b = zd.build_strach_hist(*self.pliki(fg=(('2026-12-19', 12), ('2026-12-21', 14))), None, self.NOW); self.assertEqual(b['fg'][-3:], [12, None, 14]); self.assertEqual(zd.build_strach_hist(*self.pliki(), b, self.NOW)['fg'][-3:], [12, 13, 14], 'brak uzupełniony później')
+        self.assertEqual(zd.build_strach_hist(*self.pliki(btc=(('2026-12-21', 46000.0),)), None, self.NOW)['asof'], '2026-12-19', 'dziura w cenach: czekamy'); self.assertEqual(zd.build_strach_hist(None, None, p, self.NOW), p)
+        with self.assertRaises(RuntimeError):
+            zd.build_strach_hist(*self.pliki(btc=(('2026-12-20', 4650.0),)), None, self.NOW)
+        for zly in ({**p, 'fg': p['fg'][1:]}, {**p, 'btc': [0] + p['btc'][1:]}, {**p, 'fg': [101] + p['fg'][1:]}, {'v': 1}):
+            self.assertIsNone(zd._sh_stare(zly)); self.assertEqual(zd.build_strach_hist(*self.pliki(), zly, self.NOW), p, 'zły poprzedni plik = plik startowy')
+
+    def test_rachunek(self):
+        D = self.mod('dzis'); self.assertIsNone(D.fg_block(None)); self.assertIsNone(D.fg_block({'fg': [1], 'btc': [1], 'od': 'x', 'asof': 'y'}))
+        with open(zd.SH_START, encoding='utf-8') as f:
+            st = json.load(f)
+        b = D.fg_block(st); g = lambda k, i: {x: b['z'][k][i].get(x) for x in ('h', 'n', 'u')}   # noqa: E731
+        self.assertEqual((g('EF', 0), g('EF', 1), b['z']['EF'][2]), ({'h': 30, 'n': 49, 'u': 25}, {'h': 91, 'n': 18, 'u': 7}, {'h': 365, 'n': 7})); self.assertEqual([(e['h'], e['n'], e['u']) for e in b['b']], [(30, 108, 60), (91, 35, 20), (365, 8, 5)])
+        self.assertEqual([next(k for k, p in D.FG_PROG if v <= p) for v in (5, 25, 26, 46, 47, 54, 55, 75, 76, 95)], ['EF', 'EF', 'F', 'F', 'N', 'N', 'G', 'G', 'EG', 'EG'])
+        r = [{'a': 'krypto', 'c': 'fgEF', 'h': [{'h': 30, 'n': 49, 'u': 25}]}, {'a': 'krypto', 'c': 'dd20', 'h': [{'h': 91, 'n': 2}]}, {'a': 'swiat', 'c': 'cyO', 'h': [{'h': 63, 'n': 16, 'u': 9}]}]
+        self.assertEqual([x['c'] for x in D.a3_order(r, 'i')], ['cyO', 'fgEF'])
+
+    def test_ekran_dzis(self):
+        D = self.mod('dzis'); B = _dz547_serie(900, 23, 0.02, start='2023-01-01'); d = B['d'][-1]; h = {'od': '2018-02-01', 'asof': d, 'fg': [10, 60] * 600, 'btc': [100 + i % 7 for i in range(1200)]}
+        for kl, kod in (('Extreme Fear', ['fgEF']), ('Extreme Greed', ['fgEG']), ('Fear', [])):
+            o = D.build(None, None, B, [[d, 10, kl]], {}, {}, {}, [], [], d + 'T23:00:00+00:00', h)['a3']; self.assertEqual([x['c'] for x in o['i'] if x['c'].startswith('fg')], kod); self.assertIn('fg', o)
+        self.assertNotIn('fg', D.build(None, None, B, [[d, 10, 'Extreme Fear']], {}, {}, {}, [], [], d + 'T23:00:00+00:00')['a3'])
+
+    def test_strona_i_kontrola(self):
+        with open(zd.SH_START, encoding='utf-8') as f:
+            st = json.load(f)
+        b = self.mod('dzis').fg_block(st)
+
+        def strona(fg, et='Extreme Fear'):
+            for n, j in (('krypto', {'fng': {'d': [['2026-12-19', 12, et], ['2026-12-20', 25, et]]}}), ('dzis-hist', {'a3': {'fg': fg}})):
+                with open(os.path.join(self.d, 'data', n + '.json'), 'w', encoding='utf-8') as f:
+                    json.dump(j, f)
+            self.m.zbuduj(self.d, '2026-12-20'); W = []
+            for l in ('pl', 'en'):
+                with open(os.path.join(self.d, self.m.adres('strach-i-chciwosc-krypto', l).strip('/'), 'index.html'), encoding='utf-8') as f:
+                    W.append(f.read())
+            return W
+        p, e = strona(b)
+        self.assertIn('<h2 id="potem">Co było potem z ceną bitcoina?</h2>', p); self.assertIn('<th scope="row">skrajny strach</th><td>25&nbsp;z&nbsp;49<br>(51%)</td><td>7&nbsp;z&nbsp;18<br>(39%)</td><td>za mało przypadków</td>', p); self.assertIn('25 na 100 — skrajny strach.', p)
+        self.assertIn('<th scope="row">any day</th><td>60&nbsp;of&nbsp;108<br>(56%)</td><td>20&nbsp;of&nbsp;35<br>(57%)</td><td>5&nbsp;of&nbsp;8<br>(63%)</td>', e)
+        for zly in (None, {}, {**b, 'b': []}, {**b, 'z': {'EF': b['z']['EF']}}):
+            p, e = strona(zly); self.assertNotIn('id="potem"', p + e); self.assertIn('25 na 100', p)
+        k = self.mod('kontrola'); t = lambda d: datetime.datetime(2026, 12, d, 12, tzinfo=datetime.timezone.utc)   # noqa: E731
+        self.assertEqual([k.strach_hist_swiezosc(st, t(x))[0][1] for x in (20, 23, 26)], ['✅', '✅', '⚠️']); self.assertEqual(k.strach_hist_swiezosc({**st, 'fg': st['fg'][:-5] + [None] * 5}, t(20))[0][1], '⚠️'); self.assertEqual(k.strach_hist_swiezosc(None), [])
+        self.assertEqual(k.strach_hist_spojnosc(st), []); self.assertEqual(k.strach_hist_spojnosc(None), []); self.assertEqual(len(k.strach_hist_spojnosc({**st, 'asof': '2026-12-18'})), 1); self.assertIn('strach-hist', k.PLIKI)
+
+
 class TestV640KursZlotego(unittest.TestCase):
     """v640: średnie miesięczne kursy złotego — zbieracz, kontrola i strony „ile dała cena, a ile kurs”."""
     NOW = datetime.datetime(2026, 12, 19, 8, 0, tzinfo=datetime.timezone.utc)

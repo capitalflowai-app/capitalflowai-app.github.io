@@ -398,7 +398,7 @@ def a3_order(rows, mode):
     """kolejność kart: akcje świata (faza cyklu, potem spadek / ruch), złoto, krypto. Najwyżej 2, druga tylko z INNEGO rynku niż pierwsza i tylko z liczbami (N ≥ 8);
     gdy takiej nie ma — jedna karta."""
     rk = {'swiat': 0, 'zloto': 1, 'krypto': 2}
-    ck = {'cyR': 0, 'cyS': 0, 'cyO': 0, 'cyZ': 0, 'dd20': 1, 'dd10': 2, 'dn5': 3, 'dn1': 4, 'up1': 5}
+    ck = {'fgEF': 0, 'fgEG': 0, 'cyR': 0, 'cyS': 0, 'cyO': 0, 'cyZ': 0, 'dd20': 1, 'dd10': 2, 'dn5': 3, 'dn1': 4, 'up1': 5}
     rows = sorted(rows, key=lambda r: (rk[r['a']], ck.get(r['c'], 9)))
     if not rows:
         return []
@@ -475,7 +475,27 @@ def pln_block(kp):
     return {'od': kp['od'], 'asof': kp['asof'], 'p': PLN_P, 'w': out}
 
 
-def build(world, gold, btc, fg_rows, phase_by_day, fx, kursy, fund_rows, events, now_iso):
+FG_H = (30, 91, 365)             # v666: dni później
+FG_PROG = (('EF', 25), ('F', 46), ('N', 54), ('G', 75), ('EG', 100))   # górne granice stref — jak w etykietach źródła (cała historia od 2018 r.)
+
+
+def fg_block(h):
+    """v666: cena bitcoina po dniach z danym nastrojem (plik strach-hist) → {'od','asof','z': {strefa: [{h, n, u, w, m}]}, 'b': [{h, n, u, …}]} albo None. Przypadki się nie nakładają, liczby tylko przy N ≥ MIN_CASES; b = dowolny dzień."""
+    try:
+        fg, c, od, asof = h['fg'], h['btc'], h['od'], h['asof']
+        if len(fg) != len(c) or len(c) < 1000:
+            return None
+    except (KeyError, TypeError):
+        return None
+    dni = {k: [] for k, _ in FG_PROG}
+    for i, v in enumerate(fg):
+        if v is not None:
+            dni[next(k for k, g in FG_PROG if v <= g)].append(i)
+    licz = lambda idx: [{'h': x, **stats(c, idx, x)} for x in FG_H]   # noqa: E731
+    return {'od': od, 'asof': asof, 'z': {k: licz(d) for k, d in dni.items()}, 'b': licz(range(len(c)))}
+
+
+def build(world, gold, btc, fg_rows, phase_by_day, fx, kursy, fund_rows, events, now_iso, fg_hist=None):
     """world, gold, btc: serie {'d','c'} (btc bez niepełnego dnia), fg_rows [[dzień, wartość, etykieta]], phase_by_day {dzień: R|S|O|Z}, fx = rynki['fx'], kursy = plik kursów EBC,
     fund_rows [(dzień, % rocznie)], events = lista zdarzeń kalendarza, now_iso = chwila przebiegu. Zwraca słownik pliku data/dzis-hist.json."""
     today = now_iso[:10]
@@ -535,6 +555,13 @@ def build(world, gold, btc, fg_rows, phase_by_day, fx, kursy, fund_rows, events,
         for a, (S, cr) in ser.items():
             if a in day:
                 rows[mode].extend(a3_block(S, mode, cr, phase_by_day if a == 'swiat' else None, a, THS[a]))
+        if mode == 'i' and 'krypto' in day:   # v666: skrajny nastrój dziś → co było po takich dniach
+            B, g = fg_block(fg_hist), lookup(fgp, day['krypto'], 2)
+            z = FG_ZONE.get(g[2]) if g else None
+            if B:
+                out['a3']['fg'] = B
+            if B and z in ('EF', 'EG'):
+                rows['i'].append({'a': 'krypto', 'c': 'fg' + z, 'od': B['od'], 'h': [{**e, 'bn': b['n'], 'bu': b['u']} if 'u' in e and 'u' in b else e for e, b in zip(B['z'][z], B['b'])]})
         out['a3'][mode] = a3_order(rows[mode], mode)
     rec_a = {a: rec_block(ser[a][0]) for a in REC_ASSETS if a in day and len(ser[a][0]['c']) >= 250}
     if rec_a:

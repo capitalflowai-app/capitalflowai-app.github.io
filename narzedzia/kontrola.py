@@ -7668,6 +7668,37 @@ def ceny_mies_spojnosc(j):
             if not isinstance(r.get(k), list) or a is None or b is None or len(r[k]) != a - b + 1 or not all(_pd_k_num(x) and x > 0 for x in r[k])]
 
 
+# ---------------------------------------------------------------- v666: nastroje krypto i cena bitcoina od 2018 r. (data/strach-hist.json) ----------------------------------------------------------------
+PLIKI.insert(PLIKI.index('krypto-dzien'), 'strach-hist')
+LIMIT_MIN['strach-hist'] = 5 * 24 * 60   # `at` zmienia się raz na dobę; wiek danych ocenia wiersz świeżości
+SH_K_DNI, SH_K_BRAK = 4, 5      # dób bez nowego dnia = ⚠️; brakujących odczytów nastroju w ostatnich 30 dniach = ⚠️ (nigdy ❌)
+
+
+def strach_hist_swiezosc(j, now=None):
+    """Wiersz świeżości historii nastrojów; brak pliku albo inna wersja = brak wiersza."""
+    if not isinstance(j, dict) or j.get('v') != 1 or not isinstance(j.get('fg'), list):
+        return []
+    try:
+        w = max(0.0, ((now or NOW) - dt.datetime.fromisoformat(j['asof'] + 'T00:00:00+00:00')).total_seconds() / 60 - 1440)
+    except (KeyError, TypeError, ValueError):
+        return []
+    br = sum(x is None for x in j['fg'][-30:])
+    st = '⚠️' if w > SH_K_DNI * 1440 or br >= SH_K_BRAK else '✅'
+    return [('Historia nastrojów krypto', st, w, j['asof'], f'próg {SH_K_DNI} dni; brakujących odczytów w 30 dniach: {br} — najwyżej uwaga' if st == '⚠️' else '')]
+
+
+def strach_hist_spojnosc(j):
+    """Długość szeregów wobec dat i zakres wartości → lista opisów (pusta = dobrze; brak pliku = pusta)."""
+    if not isinstance(j, dict) or j.get('v') != 1:
+        return []
+    try:
+        n = (dt.date.fromisoformat(j['asof']) - dt.date.fromisoformat(j['od'])).days + 1
+        ok = len(j['fg']) == len(j['btc']) == n and all(_pd_k_num(x) and x > 0 for x in j['btc']) and all(x is None or _pd_k_num(x) and 0 <= x <= 100 for x in j['fg'])
+    except (KeyError, TypeError, ValueError):
+        ok = False
+    return [] if ok else ['długość szeregu nie pasuje do dat albo zła wartość']
+
+
 def polska_dlug_spojnosc(j):
     """Sprzeczności wewnątrz pliku (jedyny powód ❌ w danych o długu w Polsce) → lista opisów."""
     zle = []
@@ -16721,8 +16752,10 @@ def kontrola():
         R['bledy'].append(f'kursy-pln.json: sprzeczność w pliku — {z}')
     for z in ceny_mies_spojnosc(files.get('ceny-mies')):   # v644
         R['bledy'].append(f'ceny-mies.json: sprzeczność w pliku — {z}')
+    for z in strach_hist_spojnosc(files.get('strach-hist')):   # v666
+        R['bledy'].append(f'strach-hist.json: sprzeczność w pliku — {z}')
     # 3c-pd. v371 (F3Z1): Polska — kto trzyma dług skarbowy i sprzedaż obligacji detalicznych (data/polska-dlug.json) — świeżość każdej z dwóch części osobnym wierszem (lista SWIEZOSC bez zmian); najwyżej ⚠️
-    for label, st, w, txt, note in polska_dlug_swiezosc(files.get('polska-dlug')) + polska_dlug_oferta(files.get('polska-dlug')) + kursy_pln_swiezosc(files.get('kursy-pln')) + ceny_mies_swiezosc(files.get('ceny-mies')):
+    for label, st, w, txt, note in polska_dlug_swiezosc(files.get('polska-dlug')) + polska_dlug_oferta(files.get('polska-dlug')) + kursy_pln_swiezosc(files.get('kursy-pln')) + ceny_mies_swiezosc(files.get('ceny-mies')) + strach_hist_swiezosc(files.get('strach-hist')):
         R['swiezosc'].append({'zrodlo': label, 'status': st, 'wiek_min': w, 'data': txt, 'uwaga': note})
         if st == '⚠️':
             R['uwagi'].append(f'{label}: dane z {txt} — {fmt_wiek(w)} temu ({note})')

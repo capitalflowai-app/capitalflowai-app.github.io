@@ -4649,6 +4649,8 @@ const EXTRA376={"pl":{"dz.zlh.USD":"Dolar zdrożał o co najmniej {p}% w miesią
 for(const l in EXTRA376)if(I18N[l])Object.assign(I18N[l],EXTRA376[l]);
 const EXTRA377={"pl":{"dz.cal.next":"Najbliższe: {d}, {h} — {e}."},"en":{"dz.cal.next":"Next: {d}, {h} — {e}."}};
 for(const l in EXTRA377)if(I18N[l])Object.assign(I18N[l],EXTRA377[l]);
+const EXTRA378={"pl":{"dz.sit.fgEF":"skrajny strach (cena bitcoina)","dz.sit.fgEG":"skrajna chciwość (cena bitcoina)","dz.hor.30":"1 miesiąc","dz.sit.fgm":"Zobacz inne nastroje","dz.sit.fgu":"/pl/strach-i-chciwosc-krypto/#potem"},"en":{"dz.sit.fgEF":"extreme fear (bitcoin price)","dz.sit.fgEG":"extreme greed (bitcoin price)","dz.hor.30":"1 month","dz.sit.fgm":"See other moods","dz.sit.fgu":"/en/crypto-fear-and-greed/#potem"}};
+for(const l in EXTRA378)if(I18N[l])Object.assign(I18N[l],EXTRA378[l]);
 
 /* v151: ze słowników usunięto klucze, których kod strony nie czyta (150 kluczy: dawne podpisy źródeł i teksty bez użycia); lista i strażnik: testy v151 w test_widoki.cjs */
 /* v152: ze słowników usunięto wpisy zasłonięte (tekst, który później nakładany słownik zastępuje w tym samym języku — widz go nigdy nie widział); kolejność nakładania = kolejność linii for(…); strażnik: testy v152 w test_widoki.cjs */
@@ -24087,7 +24089,7 @@ function dzA2(j,m,now,ok){
   }
   return h;
 }
-function dzSit(c){if(/^(dd10|dd20|dn1|up1|dn5)$/.test(c))return t('dz.sit.'+c);return /^cy[RSOZ]$/.test(c)?t('dz.sit.cy',{f:t('dz.ph.'+c.charAt(2))}):'';}
+function dzSit(c){if(/^(dd10|dd20|dn1|up1|dn5|fgEF|fgEG)$/.test(c))return t('dz.sit.'+c);return /^cy[RSOZ]$/.test(c)?t('dz.sit.cy',{f:t('dz.ph.'+c.charAt(2))}):'';}
 /* v551: czas odrabiania spadków od szczytu (akcje świata, złoto) — tylko tryb Inwestor; N < 8 = „za mało przypadków” (bez mediany); trwający spadek osobno, bez wniosków */
 function dzMon(s){return s<21?t('dz.rec.ses',{n:s}):t('dz.rec.mo',{n:Math.round(s/21)});}
 function dzRec(j,ok){
@@ -24124,7 +24126,7 @@ function dzA3(j,m,ok){
         const b=typeof e.bn==='number'&&typeof e.bu==='number'&&e.bn>=8?Math.round(100*e.bu/e.bn)+'%':'–';
         return `<tr><th scope="row">${hor}</th><td>${e.u}/${e.n} (${Math.round(100*e.u/e.n)}%)</td><td>${b}</td><td>${escH(dzP(e.w))}</td></tr>`;}
       return `<tr><th scope="row">${hor}</th><td colspan="3" class="dz-few">${escH(t('dz.hist.few'))}</td></tr>`;}).join('');
-    h+=`<div class="dz-sit"><h3>${escH(t('dz.a.'+r.a)+' — '+dzSit(r.c))}</h3><table class="dz-ht"><thead><tr><th>${escH(t('dz.th.hor'))}</th><th>${escH(t('dz.th.up'))}</th><th>${escH(t('dz.th.base'))}</th><th>${escH(t('dz.th.worst'))}</th></tr></thead><tbody>${L}</tbody></table><small>${escH(t('dz.hist.foot',{od:dzDate(r.od)}))}</small></div>`;
+    h+=`<div class="dz-sit"><h3>${escH(t('dz.a.'+r.a)+' — '+dzSit(r.c))}</h3><table class="dz-ht"><thead><tr><th>${escH(t('dz.th.hor'))}</th><th>${escH(t('dz.th.up'))}</th><th>${escH(t('dz.th.base'))}</th><th>${escH(t('dz.th.worst'))}</th></tr></thead><tbody>${L}</tbody></table><small>${escH(t('dz.hist.foot',{od:dzDate(r.od)}))}${/^fg/.test(r.c)?` <a href="${escH(t('dz.sit.fgu'))}">${escH(t('dz.sit.fgm'))}</a>`:''}</small></div>`;
   }
   if(ok&&m==='i')h+=dzPlnH(j);   /* v664 */
   return (h||`<p class="dz-q">${escH(ok?t('dz.a3.none.'+m):t('dz.why.nd'))}</p>`)+(m==='i'?dzRec(j,ok):'');   /* v551 */

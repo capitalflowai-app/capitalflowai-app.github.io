@@ -177,6 +177,30 @@ def t_m2(site, lang):
     return {'asof': str(p.get('at', ''))[:10], 'tekst': tekst, 'tab': tab}
 
 
+FGP_TXT = {'pl': {'h': 'Co było potem z ceną bitcoina?', 'th': ('Nastrój', 'Po 1 miesiącu', 'Po 3 miesiącach', 'Po 12 miesiącach'), 'z': '{u}&nbsp;z&nbsp;{n}<br>({p}%)', 'few': 'za mało przypadków',
+                  'p': 'Tabela pokazuje, ile razy od {m} bitcoin był później droższy niż w dniu z danym nastrojem.', 'b': 'dowolny dzień',
+                  'q': 'Często słyszy się, że strach innych to dobra okazja. Zanim w to uwierzysz, porównaj pierwszy wiersz tabeli z ostatnim. To nie prognoza: przypadków jest mało, a rynek się zmienia.'},
+           'en': {'h': 'What happened to the bitcoin price next?', 'th': ('Mood', 'After 1 month', 'After 3 months', 'After 12 months'), 'z': '{u}&nbsp;of&nbsp;{n}<br>({p}%)', 'few': 'too few cases',
+                  'p': 'The table shows how many times since {m} bitcoin later cost more than on a day with a given mood.', 'b': 'any day',
+                  'q': 'It is often said that other people’s fear is a good opportunity. Before you believe it, compare the first row of the table with the last one. This is not a forecast: the cases are few and the market changes.'}}
+FGP_KL = {'Extreme Fear': 0, 'Fear': 1, 'Neutral': 2, 'Greed': 3, 'Extreme Greed': 4}
+
+
+def fg_potem(site, lang, sl):
+    """v666: tabela „nastrój → cena bitcoina później” z części a3.fg pliku dzis-hist (ten sam rachunek co karta na stronie głównej); brak albo zły kształt = pusty tekst."""
+    b, K = ((_j(site, 'dzis-hist') or {}).get('a3') or {}).get('fg'), FGP_TXT[lang]
+    try:
+        W = [(sl[i], b['z'][k]) for i, k in enumerate(('EF', 'F', 'N', 'G', 'EG'))] + [(K['b'], b['b'])]
+        if any([e['h'] for e in w] != [30, 91, 365] or any(not 0 <= e.get('u', 0) <= e['n'] for e in w) for _, w in W):
+            return ''
+        kom = lambda e: K['z'].format(u=e['u'], n=e['n'], p=int(100 * e['u'] / e['n'] + 0.5)) if e['n'] >= 8 and 'u' in e else E(K['few'])   # noqa: E731
+        t = ''.join(f'<tr><th scope="row">{E(n)}</th>' + ''.join(f'<td>{kom(e)}</td>' for e in w) + '</tr>' for n, w in W)
+        m = {'pl': 'lutego 2018 roku', 'en': 'February 2018'}[lang] if b['od'] == '2018-02-01' else b['od'][:4]
+        return (f'<h2 id="potem">{E(K["h"])}</h2><p>{E(K["p"].format(m=m))}</p><table class="d w"><thead><tr>' + ''.join(f'<th>{E(x)}</th>' for x in K['th']) + f'</tr></thead><tbody>{t}</tbody></table><p>{E(K["q"])}</p>')
+    except (KeyError, TypeError, AttributeError):
+        return ''
+
+
 def t_fng(site, lang):
     k = _j(site, 'krypto') or {}
     d = [r for r in ((k.get('fng') or {}).get('d') or []) if isinstance(r, list) and len(r) >= 2 and _num(r[1])]
@@ -184,7 +208,7 @@ def t_fng(site, lang):
         raise ValueError('brak indeksu')
     ost = d[-1]; v = ost[1]
     sl = {'pl': ['skrajny strach', 'strach', 'neutralnie', 'chciwość', 'skrajna chciwość'], 'en': ['extreme fear', 'fear', 'neutral', 'greed', 'extreme greed']}[lang]
-    st = sl[0 if v < 25 else 1 if v < 45 else 2 if v <= 55 else 3 if v < 75 else 4]
+    st = sl[FGP_KL.get(ost[2] if len(ost) > 2 else None, 0 if v < 25 else 1 if v < 45 else 2 if v <= 55 else 3 if v < 75 else 4)]   # v666: etykieta źródła — jak na stronie głównej
     sr = sum(r[1] for r in d[-30:]) / len(d[-30:])
     if lang == 'pl':
         tekst = [f'Indeks strachu i chciwości rynku krypto ({dzien(ost[0], lang)}): {fmt(v, lang)} na 100 — {st}.',
@@ -194,7 +218,7 @@ def t_fng(site, lang):
         tekst = [f'Crypto Fear & Greed Index ({dzien(ost[0], lang)}): {fmt(v, lang)} out of 100 — {st}.',
                  f'30-day average: {fmt(sr, lang)}. The index measures investor mood from 0 (extreme fear) to 100 (extreme greed); mood does not predict prices.']
         tab = [('Today', fmt(v, lang)), ('30-day average', fmt(sr, lang)), ('30-day low', fmt(min(r[1] for r in d[-30:]), lang)), ('30-day high', fmt(max(r[1] for r in d[-30:]), lang))]
-    return {'asof': str(ost[0])[:10], 'tekst': tekst, 'tab': tab}
+    return {'asof': str(ost[0])[:10], 'tekst': tekst, 'tab': tab, 'html': fg_potem(site, lang, sl)}
 
 
 def _ser(x, k=1):
@@ -1392,7 +1416,7 @@ def zbuduj(site, dzis=None):
             inne = ka_li(False) + ''.join(f'<li><a href="{adres(s2, lang)}">{E(o2[lang][1])}</a></li>' for s2, _, _, o2 in TEMATY if s2 != slug) + (ty_li % '' if ty_li else '')
             tresc = (f'<nav class="m"><a href="/{lang}/">CapitalFlowAI</a> › {E(h1)} · <a href="{adres(slug, "en" if lang == "pl" else "pl")}">{T["lng"]}</a></nav>'
                      f'<h1>{E(h1)}</h1><p class="m">{T["akt"]}: {dzien(asof, lang)}</p>'
-                     + (''.join(f'<p>{E(p)}</p>' for p in r['tekst']) + (f'<table>{tab}</table>' if tab else '') + wyk if r else f'<p>{E(opis)}</p><p>{T["nd"]}</p>')
+                     + (''.join(f'<p>{E(p)}</p>' for p in r['tekst']) + (f'<table>{tab}</table>' if tab else '') + wyk + r.get('html', '') if r else f'<p>{E(opis)}</p><p>{T["nd"]}</p>')
                      + f'<a class="b" href="/?lang={lang}{"#" + karta if karta else ""}">{T["go"]}</a><p class="m">{T["disc"]}</p><h2>{T["inne"]}</h2><ul>{inne}</ul>')
             ld = {'@context': 'https://schema.org', '@type': 'Dataset', 'name': h1, 'description': opis_m[:4900], 'url': BASE + kan, 'inLanguage': lang,
                   'isAccessibleForFree': True, 'dateModified': asof, 'creator': {'@type': 'Organization', 'name': 'CapitalFlowAI', 'url': BASE + '/'}}   # bez pola licencji: dane pochodzą od wielu wydawców (decyzja właściciela 11.10: bez strony licencji)

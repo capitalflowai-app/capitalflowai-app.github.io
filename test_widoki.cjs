@@ -40814,3 +40814,11 @@ test('v665: Dziś — najbliższe ważne wydarzenie tylko, gdy dziś i jutro nic
   for (const o of [{ cal: [{ t: '2026-12-10T13:30Z', k: 'us_pce', w: 3 }] }, { nast: [{ t: '2026-12-09T11:00Z', k: 'us_pce', w: 3 }] }, { nast: [{ t: '2026-12-23T13:30Z', k: 'nieznane', w: 3 }] }, { nast: 'x' }, { nast: [{}] }, { nast: undefined }])
     assert.ok(!dzTxt(pl.dzHtml(J(o), DZ_NOW)).includes('Najbliższe:'));
 });
+
+test('v666: Dziś — skrajny strach: co było potem z ceną bitcoina (1, 3 i 12 miesięcy), PL i EN', () => {
+  const h = [{ h: 30, n: 49, u: 25, w: -42.9, m: 0.3, bn: 108, bu: 60 }, { h: 91, n: 18, u: 7, w: -51.8, m: -6, bn: 35, bu: 20 }, { h: 365, n: 7 }], a3 = { i: [{ a: 'krypto', c: 'fgEF', od: '2018-02-01', h }], t: [] };
+  const p = dzTxt(dzLoad('pl').dzHtml(dzJ({ a3 }), DZ_NOW)), e = dzTxt(dzLoad('en').dzHtml(dzJ({ a3: { i: [{ ...a3.i[0], c: 'fgEG' }], t: [] } }), DZ_NOW));
+  assert.ok(/Krypto — skrajny strach \(cena bitcoina\) Po Wyżej Zwykle Najgorzej 1 miesiąc 25\/49 \(51%\) 56% −42,9% 3 miesiące 7\/18 \(39%\) 57% −51,8% 12 miesięcy za mało podobnych przypadków To nie prognoza\./.test(p), p.slice(-1500));
+  assert.ok(p.includes('Dane od 1.02.2018. Zobacz inne nastroje') && e.includes('See other moods'));
+  assert.ok(/ — extreme greed \(bitcoin price\) After .* 1 month 25\/49 \(51%\) 56%/.test(e), e.slice(-1500));
+});

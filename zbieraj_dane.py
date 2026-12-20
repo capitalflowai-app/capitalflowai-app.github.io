@@ -12931,6 +12931,54 @@ def build_ceny_mies(sd, kd, prev=None, dzis=None, start=None):
     return out
 
 
+# v666: nastroje na rynku krypto (0–100) i cena bitcoina dzień po dniu od 1.02.2018 (data/strach-hist.json) — bez sieci: nowe dni z plików krypto i krypto dziennie, starsze z poprzedniego pliku, a gdy go nie ma —
+# z pliku startowego narzedzia/strach_start.json (20.12.2026: te same dwa źródła, których używa strona; wspólne 31 dni nastrojów i 1100 dni cen zgodne co do jednego).
+SH_LABEL = 'Historia nastrojów krypto'
+SH_OD = '2018-02-01'
+SH_SKOK = 2.0                      # większa zmiana ceny z dnia na dzień (razy) = błąd danych (największa od 2018 r.: 1,64)
+SH_START = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'narzedzia', 'strach_start.json')
+
+
+def _sh_stare(p):
+    """Plik historii nastrojów → (lista nastrojów z None, lista cen); zły kształt = None."""
+    try:
+        fg, c, n = p['fg'], p['btc'], (datetime.date.fromisoformat(p['asof']) - datetime.date.fromisoformat(SH_OD)).days + 1
+        liczba = lambda x: isinstance(x, int) and not isinstance(x, bool)   # noqa: E731
+        return (list(fg), list(c)) if p['v'] == 1 and p['od'] == SH_OD and len(fg) == len(c) == n and all(liczba(x) and x > 0 for x in c) and all(x is None or liczba(x) and 0 <= x <= 100 for x in fg) else None
+    except (KeyError, TypeError, ValueError):
+        return None
+
+
+def build_strach_hist(kr, kd, prev=None, now_iso=None, start=None):
+    """→ {at, v, od, asof, fg: [0–100 | null], btc: [zamknięcie doby, USD]}. Tylko zakończone doby, bez dziur w cenach; brakujący odczyt nastroju = null (uzupełniany, gdy źródło go poda). Skok ceny = wyjątek."""
+    now_iso = now_iso or NOW
+    wiersze = lambda d: {r[0][:10]: r[1] for r in (d or []) if isinstance(r, list) and len(r) > 1 and isinstance(r[0], str) and isinstance(r[1], (int, float)) and not isinstance(r[1], bool)}   # noqa: E731
+    nas = wiersze(((kr or {}).get('fng') or {}).get('d'))
+    ceny = wiersze((((kd or {}).get('q') or {}).get('BTC') or {}).get('d'))
+    st = _sh_stare(prev)
+    if st is None:
+        with open(start or SH_START, encoding='utf-8') as f:
+            st = _sh_stare(json.load(f))
+        if st is None:
+            raise RuntimeError('zły plik startowy')
+    fg, c = st
+    od, wczoraj = datetime.date.fromisoformat(SH_OD), datetime.date.fromisoformat(now_iso[:10]) - datetime.timedelta(days=1)
+    dzien = lambda i: (od + datetime.timedelta(days=i)).isoformat()   # noqa: E731
+    while od + datetime.timedelta(days=len(c)) <= wczoraj and ceny.get(dzien(len(c)), 0) > 0:
+        x = round(ceny[dzien(len(c))])
+        if not 1 / SH_SKOK < x / c[-1] < SH_SKOK:
+            raise RuntimeError(f'zmiana ceny ponad {SH_SKOK:g} razy w dobę ({dzien(len(c))})')
+        c.append(x); fg.append(None)
+    for i in range(max(0, len(c) - 40), len(c)):
+        x = nas.get(dzien(i))
+        if fg[i] is None and x is not None and 0 <= x <= 100:
+            fg[i] = int(x)
+    out = {'at': now_iso, 'v': 1, 'od': SH_OD, 'asof': dzien(len(c) - 1), 'fg': fg, 'btc': c}
+    if isinstance(prev, dict) and prev.get('at') and {k: v for k, v in prev.items() if k != 'at'} == {k: v for k, v in out.items() if k != 'at'}:
+        out['at'] = prev['at']
+    return out
+
+
 def build_dzis_hist(saved, prev=None, fund_path=None, now_iso=None):
     """data/dzis-hist.json z plików tego przebiegu (SAVED). Brak pliku świat dziennie albo za krótka historia = wyjątek (zostaje poprzedni plik). `at` zostaje z poprzedniego pliku, gdy treść bez zmian."""
     if _DZ is None:
@@ -12954,7 +13002,7 @@ def build_dzis_hist(saved, prev=None, fund_path=None, now_iso=None):
     fg = (kr.get('fng') or {}).get('d') if isinstance(kr.get('fng'), dict) else None
     ry = saved.get('rynki') if isinstance(saved.get('rynki'), dict) else {}
     ev = _DZ.flat_events(saved.get('kalendarz'), saved.get('kalendarz2'))
-    out = _DZ.build(W, G, B, fg, phase, ry.get('fx') if isinstance(ry.get('fx'), dict) else {}, saved.get('kursy') or {}, _dzis_fund(fund_path), ev, now_iso)
+    out = _DZ.build(W, G, B, fg, phase, ry.get('fx') if isinstance(ry.get('fx'), dict) else {}, saved.get('kursy') or {}, _dzis_fund(fund_path), ev, now_iso, saved.get('strach-hist'))
     pln = _DZ.pln_block(saved.get('kursy-pln'))   # v664: złoty mocno osłabł — co było potem (średnie miesięczne od 1999 r.)
     if pln:
         out['a3']['pln'] = pln
@@ -37212,6 +37260,13 @@ def main():
         META['notes'].append(mask(f'{CMI_LABEL}: {e}')[:200])
         if isinstance(prev_cmi, dict):
             save('ceny-mies', prev_cmi)
+    prev_sh = previous('strach-hist')   # v666: bez sieci; awaria = uwaga i poprzedni plik
+    try:
+        save('strach-hist', build_strach_hist(SAVED.get('krypto'), SAVED.get('krypto-dzien'), prev_sh))
+    except Exception as e:  # noqa
+        META['notes'].append(mask(f'{SH_LABEL}: {e}')[:200])
+        if isinstance(prev_sh, dict):
+            save('strach-hist', prev_sh)
     prev_dh = previous('dzis-hist')
     try:
         save('dzis-hist', build_dzis_hist(SAVED, prev_dh))
