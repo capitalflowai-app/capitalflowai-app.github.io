@@ -3656,6 +3656,8 @@ const $$=(s,r=document)=>Array.from(r.querySelectorAll(s));
 
 /* ===================== I18N ===================== */
 const LOCALE={pl:'pl-PL',en:'en-US'};
+/* v668: data dla czytelnika — po angielsku miesiąc słowem (zapis 2/1/2018 w Europie czyta się odwrotnie), po polsku jak dotąd */
+const datMc=()=>LANG==='en'?'short':'2-digit',datMn=()=>LANG==='en'?'short':'numeric',datDs=()=>LANG==='en'?'medium':'short';
 const I18N={
 pl:{'tab.global':'Global','tab.crypto':'Crypto','nav.s1':'Rynki','nav.s2':'Analiza','nav.s3':'Projekt','nav.overview':'Przegląd','nav.flows':'Przepływy','nav.assets':'Aktywa','nav.sectors':'Sektory','nav.sources':'Źródła','nav.method':'Metodologia','upd':'Ostatnia aktualizacja','upd.v':'—','lang':'Język','theme':'Motyw','theme.system':'Systemowy','theme.light':'Jasny','theme.dark':'Ciemny','theme.custom':'Niestandardowy','theme.color':'Kolor tła','theme.image':'Obraz tła…','theme.removeImage':'Usuń obraz','theme.pattern':'Widoczność znaków w tle','bg':'Znaki w tle','bg.off':'Wył.','bg.soft':'Subtelne','bg.strong':'Wyraźne','anim':'Animacja','help':'Jak czytać ten widok','h1':'Co dzieje się w krypto?','badge':'Makieta','sub':'Dane przykładowe · zmiany względem poprzedniego okresu','p.24H':'24H','p.7D':'7D','p.30D':'30D','p.1R':'1R','per.24H':'24 godziny','per.7D':'7 dni','per.30D':'30 dni','per.1R':'12 miesięcy','prev.24H':'24 godzin','prev.7D':'7 dni','prev.30D':'30 dni','prev.1R':'12 miesięcy','d.vs':'względem poprzednich {p}','kpi.mcap':'Rynek krypto','kpi.dom':'Dominacja BTC','kpi.stab':'Podaż stablecoinów','u.t':'bln USD','u.b':'mld USD','u.m':'mln USD','u.pp':'pp','view.list':'LISTA','label':'Etykieta','label.none':'Tylko nazwa','cam':'Kamera','cam.iso':'Izometria','cam.top':'Z góry','cam.side':'Z boku','rot':'Obrót','size':'Rozmiar','size.s':'Mały','size.m':'Średni','size.l':'Duży','hint':'Przeciągnij: obrót · kółko lub szczypnięcie: zoom · prawy przycisk lub Shift: przesuwanie','zoom.in':'Przybliż','zoom.out':'Oddal','zoom.reset':'Resetuj kamerę','chips':'Elementy:','leg.in':'napływ','leg.out':'odpływ','leg.measured':'pomiar','leg.proxy':'szacunek','leg.unc':'niepewne','leg.current':'Ruch na liniach pokazuje kierunek, nie szybkość kapitału.','howto.2':'Linie to przepływy między nimi. „Prąd” płynie w stronę strzałki, a grubość linii oznacza kwotę.','why':'Dlaczego to widzisz?','d.value':'Wartość','d.unit':'Jednostka','d.unitEdge':'wartość transferu','d.period':'Okres','d.evidence':'Rodzaj dowodu','d.limits':'Ograniczenia','d.plain':'Prostymi słowami','d.close':'Zamknij szczegóły','ev.direct':'Przepływ bezpośredni','ev.onchain':'Transfer on-chain','ev.proxy':'Szacunek pośredni','ev.unc':'Niepewne','evd.direct':'Bezpośrednio udokumentowane przepływy kapitału on-chain.','evd.onchain':'Zaobserwowane transfery między adresami lub protokołami.','evd.proxy':'Wnioski statystyczne na podstawie wzorców i korelacji.','evd.unc':'Niska pewność ze względu na ograniczone dane lub sprzeczne sygnały.','rail':'Kapitał w krypto','rail.sect':'Aktywność sektorów','rail.sectAria':'{n}: aktywność {v} z 10','list.asset':'Aktywo / sektor','list.dir':'Kierunek','list.ev':'Rodzaj dowodu','n.btc':'BTC','n.eth':'ETH','n.stab':'Stablecoiny','n.defi':'DeFi','n.l12':'L1/L2','n.ai':'AI','n.rwa':'RWA','n.depin':'DePIN','n.gaming':'Gaming','n.meme':'Memecoiny','lim.direct':'Nie obejmuje transakcji OTC ani przepływów wewnątrz portfeli własnych giełd.','lim.onchain':'Transfery między własnymi adresami jednego podmiotu mogą zawyżać wolumen; część aktywności jest widoczna z opóźnieniem.','lim.proxy':'Wniosek statystyczny: nie wiadomo dokładnie, skąd kapitał pochodzi; silna zależność od kilku tokenów.','lim.unc':'Niepełne dane: część emitentów nie publikuje sald.','esrc.direct':'Transfery {a} → {b} na oznaczonych adresach giełd.','esrc.onchain':'Transfery {a} → {b} obserwowane on-chain między adresami protokołów.','esrc.proxy':'Przepływ {a} → {b} szacowany z wolumenu mostów i płynności.','esrc.unc':'Przepływ {a} → {b} z niepełnych danych emitentów.','elim.direct':'Wpłata na giełdę nie musi oznaczać sprzedaży, a wypłata nie zawsze oznacza nowy kapitał.','elim.onchain':'Ruch przez mosty i depozyty pochodne bywa liczony podwójnie.','elim.proxy':'Wniosek statystyczny, nie bezpośredni pomiar.','elim.unc':'Niepełne dane: część emitentów nie publikuje sald.'},
 
@@ -5110,7 +5112,7 @@ function kpiIco(id){
   return m[id]?icoWrap(m[id]):'';
 }
 /* v293c (CR-01): dzień danych kafla (RRRR-MM-DD) — sama data w formacie daty obok (engDate bez godziny; engDate dałby północ UTC jako godzinę, np. „7.10.2026, 02:00”) */
-function kpiDay(d){const ms=Date.parse(String(d)+'T12:00:00Z');return isFinite(ms)?new Date(ms).toLocaleDateString(LOCALE[LANG]||'pl-PL',{dateStyle:'short',timeZone:'UTC'}):String(d);}
+function kpiDay(d){const ms=Date.parse(String(d)+'T12:00:00Z');return isFinite(ms)?new Date(ms).toLocaleDateString(LOCALE[LANG]||'pl-PL',{dateStyle:datDs(),timeZone:'UTC'}):String(d);}
 
 /* ===================== PALETA SCENY (z CSS) ===================== */
 let PAL={};
@@ -6237,7 +6239,7 @@ function gDayStart(r,d){const E=GLIVE.est,e=E&&E.r?E.r[r.id]:null,C=GLIVE.ceny,p
   (GPROXY[r.id]||[]).forEach(([sy,w])=>{const a=C.q[sy]&&Array.isArray(C.q[sy].d)?C.q[sy].d.find(x=>Array.isArray(x)&&x[0]===E.d):null,p=pc[sy];
     if(typeof p==='number'&&p>0&&isFinite(p)&&a&&typeof a[1]==='number'&&a[1]>0){s+=w*p/a[1];ws+=w;}});
   return ws?e.v*s/ws:null;}
-function gCenyAt(){const C=GLIVE.ceny;const ms=Date.parse(C&&C.at||'');return isFinite(ms)?new Date(ms).toLocaleString(LOCALE[LANG],{dateStyle:'short',timeStyle:'short'}):'—';}
+function gCenyAt(){const C=GLIVE.ceny;const ms=Date.parse(C&&C.at||'');return isFinite(ms)?new Date(ms).toLocaleString(LOCALE[LANG],{dateStyle:datDs(),timeStyle:'short'}):'—';}
 function gCenyRow(r){
   const pend=new Set(GLIVE.tdPending||[]),P=GPROXY[r.id]||[],I=typeof gtI==='function'?gtI:(k,a,c)=>k==='w'?c:'';   /* v96: flaga kraju przy tickerze; kolor: wzrost zielony, spadek czerwony, ~0 bez koloru */
   if(!gCenyHas()&&!pend.size)return '';
@@ -9457,7 +9459,7 @@ function gRenderRefresh(){
 function gUpdTxt(){
   const m=(typeof GLIVE==='object'&&GLIVE)?GLIVE.meta:null,at=(m&&typeof m==='object'&&typeof m.at==='string'&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(m.at)&&isFinite(Date.parse(m.at)))?m.at:'';
   if(at&&typeof engDate==='function')return engDate(at)+(typeof gAgeNote==='function'?gAgeNote(at):'');
-  return GLIVE.tms?new Date(GLIVE.tms).toLocaleString(LOCALE[LANG],{dateStyle:'short',timeStyle:'short'})+' · '+t('upd.br'):'—';
+  return GLIVE.tms?new Date(GLIVE.tms).toLocaleString(LOCALE[LANG],{dateStyle:datDs(),timeStyle:'short'})+' · '+t('upd.br'):'—';
 }
 function gUpdAt(){const u=document.querySelector('[data-i18n="upd.v"]');if(u)u.textContent=gUpdTxt();}   /* po wczytaniu pliku stanu i po zmianie języka — także na zakładce CRYPTO */
 /* v569: każdy panel osobno — błąd jednego nie zatrzymuje następnych */
@@ -9845,10 +9847,10 @@ function engLoad(cb){
 }
 function engAuto(){if(ENG.timer)clearInterval(ENG.timer);ENG.timer=setInterval(()=>{if(!document.hidden)engLoad();},60*60*1000);}
 const engNum=v=>typeof v==='number'&&isFinite(v)?(s=>(v<0&&/[1-9]/.test(s)?'−':'')+s)(Math.abs(v).toLocaleString(LOCALE[LANG])):(typeof v==='string'&&v!==''?v:'—');   /* v336 (GL-10): długi minus, bez „−0” */
-const engDate=iso=>{const ms=Date.parse(iso||'');return isFinite(ms)?new Date(ms).toLocaleString(LOCALE[LANG],{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}):'—';};   /* v465: rok czterocyfrowy także po angielsku */
+const engDate=iso=>{const ms=Date.parse(iso||'');return isFinite(ms)?new Date(ms).toLocaleString(LOCALE[LANG],{day:'2-digit',month:datMc(),year:'numeric',hour:'2-digit',minute:'2-digit'}):'—';};   /* v465: rok czterocyfrowy także po angielsku */
 /* v345 (C-10): dzień danych RRRR-MM-DD w tym samym stylu liczbowym co czas pliku („9.10.2026” obok „11.10.2026, 10:19”); dawniej w jednym panelu „dane z 2026-10-09 · 11.10.2026, 10:19”.
    Zakres, miesiąc i kwartał zostają jak były (instFoot). Funkcje deklarowane (bez martwej strefy czasowej) */
-function dayLoc(d){const s=String(d==null?'':d).trim(),ms=/^\d{4}-\d{2}-\d{2}$/.test(s)?Date.parse(s+'T12:00:00Z'):NaN;return isFinite(ms)?new Date(ms).toLocaleDateString(LOCALE[LANG]||'pl-PL',{dateStyle:'short',timeZone:'UTC'}):escH(s);}
+function dayLoc(d){const s=String(d==null?'':d).trim(),ms=/^\d{4}-\d{2}-\d{2}$/.test(s)?Date.parse(s+'T12:00:00Z'):NaN;return isFinite(ms)?new Date(ms).toLocaleDateString(LOCALE[LANG]||'pl-PL',{dateStyle:datDs(),timeZone:'UTC'}):escH(s);}
 /* v464 (GLOBAL_M13, GLOBAL-4): dzień albo miesiąc danych w zapisie czytelnika („13 paź 2026”, „sierpień 2026”), nie ISO; zakres i kwartał bez zmian */
 function gIsoTxt(d){const s=String(d==null?'':d).trim();
   if(/^\d{4}-\d{2}-\d{2}$/.test(s)&&typeof gFreshTxt==='function')return gFreshTxt(s);
@@ -10460,7 +10462,7 @@ function updSrc(){const el=document.getElementById('upd-n');if(!el)return;   /* 
   el.innerHTML=srcN(i.n,true);el.title=srcTip(i);el.hidden=false;}
 /* v347: koniec liczby źródeł */
 /* bieżąca data i godzina jak w zegarze paska (tickClock dopisuje je co sekundę do #zr-clock) */
-function zrNow(){const d=new Date();return d.toLocaleDateString(LOCALE[LANG],{day:'2-digit',month:'2-digit',year:'numeric'})+', '+d.toLocaleTimeString(LOCALE[LANG],{hour:'2-digit',minute:'2-digit',second:'2-digit'});}
+function zrNow(){const d=new Date();return d.toLocaleDateString(LOCALE[LANG],{day:'2-digit',month:datMc(),year:'numeric'})+', '+d.toLocaleTimeString(LOCALE[LANG],{hour:'2-digit',minute:'2-digit',second:'2-digit'});}
 /* ===================== v406: KONTAKT — przycisk „Skontaktuj się” zamiast adresu e-mail (Źródła i Metodologia) =====================
    Adresu e-mail nie ma nigdzie w stronie. Własny formularz w stylu strony (wiadomość + opcjonalny e-mail do odpowiedzi) wysyła jedno żądanie POST
    do formularza właściciela: fetch(…, {method:'POST', mode:'no-cors'}) — odpowiedź jest nieprzezroczysta, więc „wysłano” znaczy: żądanie sieciowe
@@ -10724,7 +10726,7 @@ function etfLoad(cb){
       ETF.data=srv;ETF.live=true;ETF.st='srv';ETF.err='';ETF.mcap=srv.mcap||ETF.mcap;if(typeof ldUdane==='function')ldUdane('etf');
       /* data i godzina zapisu pliku na serwerze (nie sama godzina) oraz wiek pliku */
       ETF.atMs=srv.at?Date.parse(srv.at):null;
-      ETF.at=ETF.atMs?new Date(ETF.atMs).toLocaleString(LOCALE[LANG],{dateStyle:'short',timeStyle:'short'}):'';ETF.atFmt='dt';   /* v501 (B8): plakietka formatuje z atMs przy rysowaniu */
+      ETF.at=ETF.atMs?new Date(ETF.atMs).toLocaleString(LOCALE[LANG],{dateStyle:datDs(),timeStyle:'short'}):'';ETF.atFmt='dt';   /* v501 (B8): plakietka formatuje z atMs przy rysowaniu */
       ETF.stale=!!(ETF.atMs&&Date.now()-ETF.atMs>3*3600*1000);   /* zbieracz odświeża co godzinę; starsze niż 3 h = nieodświeżone */
       srvJSON('meta').then(m=>{ETF.meta=m||null;ETF.zap=null;
         /* v360 (ETF_ZAPAS): źródło główne milczy ponad 3 h i meta zgłasza jego błąd — plik zapasu (brak / zła wersja = {v:0}: samo zdanie o źródle głównym) */
@@ -10884,7 +10886,7 @@ function etfBadge(){
   if(ETF.live){const asof=ETF.data.asof||'',day=String(asof).split('–').pop().trim(),age=gAgeNote(day,!ETF.stale&&day===asof);
     const dl=typeof dayLoc==='function'?dayLoc:escH;   /* v345 (C-10) */
     /* v501 (B8): data i godzina (plik serwera) albo sama godzina (pobranie w przeglądarce) z milisekund w bieżącym języku; bez LOCALE/LANG (piaskownice) — zapisany tekst */
-    const at=(ETF.atMs&&typeof LOCALE!=='undefined'&&typeof LANG!=='undefined')?(ETF.atFmt==='t'?new Date(ETF.atMs).toLocaleTimeString(LOCALE[LANG],{hour:'2-digit',minute:'2-digit'}):new Date(ETF.atMs).toLocaleString(LOCALE[LANG],{dateStyle:'short',timeStyle:'short'})):ETF.at;
+    const at=(ETF.atMs&&typeof LOCALE!=='undefined'&&typeof LANG!=='undefined')?(ETF.atFmt==='t'?new Date(ETF.atMs).toLocaleTimeString(LOCALE[LANG],{hour:'2-digit',minute:'2-digit'}):new Date(ETF.atMs).toLocaleString(LOCALE[LANG],{dateStyle:datDs(),timeStyle:'short'})):ETF.at;
     return ETF.stale?`<span class="live off"><i></i>${t('etf.b.stale',{d:dl(asof),t:escH(at)})}${age}</span>`:`<span class="live on"><i></i>${t('etf.b.live',{d:dl(asof),t:escH(at)})}${age}</span>`;}
   const d=ETF.data?ETF.data.asof:ETF_SNAP.asof;
   return `<span class="live off"><i></i>${t('etf.b.snap',{d})}</span>`+(ETF.st==='err'?` <span class="pchip n">${t('etf.b.err',{e:ETF.err==='KEY'?t('etf.e.key'):escH(ETF.err)})}</span>`:'');
@@ -10897,7 +10899,7 @@ function dsLabel(m,id){const r=m&&typeof m==='object'&&m.statusy&&typeof m.statu
 function dsTail(id){const l=typeof GLIVE==='object'&&GLIVE&&typeof id==='string'?dsLabel(GLIVE.meta,id):'';return l?' · '+l:'';}
 function etfMetaLine(){
   const m=ETF.meta;if(!m||!m.at)return '';
-  const at=new Date(m.at).toLocaleString(LOCALE[LANG],{dateStyle:'short',timeStyle:'short'});
+  const at=new Date(m.at).toLocaleString(LOCALE[LANG],{dateStyle:datDs(),timeStyle:'short'});
   const ok=m.ok||{},s=ok.sosovalue===true?t('etf.meta.okv'):ok.sosovalue==='cached'?t('etf.meta.cached'):t('etf.meta.err');
   /* v96: bez nazw dostawców i treści błędów na stronie głównej — szczegóły w menu „Źródła” */
   const errs=Array.isArray(m.errors)&&m.errors.length>0;
@@ -10926,7 +10928,7 @@ function etfZapHtml(D,kompakt){
   const Z=ETF.zap;if(!Z||!D||!D.assets)return '';
   const dl=typeof dayLoc==='function'?dayLoc:escH,M=ETF.meta||{},av=M.awarie&&M.awarie.sosovalue&&M.awarie.sosovalue.od,avMs=av?Date.parse(av):NaN;
   const top=String(D.asof||'').split('–').pop().trim(),dt=/^\d{4}-\d{2}-\d{2}$/.test(top)?dl(top)+gAgeNote(top):escH(top);
-  const at=isFinite(avMs)?new Date(avMs).toLocaleString(LOCALE[LANG],{dateStyle:'short',timeStyle:'short'}):'';
+  const at=isFinite(avMs)?new Date(avMs).toLocaleString(LOCALE[LANG],{dateStyle:datDs(),timeStyle:'short'}):'';
   const rows=[];
   if(Z.v===1&&Z.coins&&typeof Z.coins==='object')for(const s of ['btc','eth','sol','xrp']){
     const c=Z.coins[s],a=D.assets[s];
@@ -11569,7 +11571,7 @@ function cGrp(id,cls,title){
   const tt=title==null?nName(id):title;
   return `<img class="ico logo-img${cls?' '+cls:''}" data-id="${escH(id)}" data-px="${px}" src="${escH(u)}" alt=""${tt?` title="${escH(tt)}"`:''} decoding="async">`;}
 function cGrpW(id,cls,title){const h=cGrp(id,cls,title);return h&&typeof icoWrap==='function'?icoWrap(h):h;}
-const liveWhen=()=>LIVE.at?new Date(LIVE.at).toLocaleString(LOCALE[LANG]||'pl-PL',{dateStyle:'short',timeStyle:'short'}):'—';
+const liveWhen=()=>LIVE.at?new Date(LIVE.at).toLocaleString(LOCALE[LANG]||'pl-PL',{dateStyle:datDs(),timeStyle:'short'}):'—';
 function renderDetails(){
   const box=$('#detail'),s=st.sel&&(st.sel.type==='edge'?EB[st.sel.id]:NB[st.sel.id])?st.sel:null;   /* v334 (CR8-02): zaznaczenie bez elementu sceny = brak zaznaczenia (dawniej wyjątek przerywał renderAll i zmianę języka w połowie) */
   $('#why').hidden=!s;
@@ -11794,7 +11796,7 @@ const trdExpired=R=>Array.isArray(R)&&R.length>0&&!R.some(r=>r.live&&r.st!=='sta
 function trdExpMsg(R,cr,L){
   const A=R.filter(r=>r.st==='stale'&&trdIso(r.nx)).map(r=>r.nx).sort(),n=A.length?A[A.length-1]:null;
   if(!cr)return t('v335t.ans.w',{s:n?trdDay(n):'—'});
-  const wh=L&&Number.isInteger(L.wh)?L.wh:TRD_CRWH,b=n?new Date(Date.parse(n+'T00:00:00Z')+(wh+24)*3600e3).toLocaleString(LOCALE[LANG],{timeZone:'UTC',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'—';
+  const wh=L&&Number.isInteger(L.wh)?L.wh:TRD_CRWH,b=n?new Date(Date.parse(n+'T00:00:00Z')+(wh+24)*3600e3).toLocaleString(LOCALE[LANG],{timeZone:'UTC',day:'2-digit',month:datMc(),hour:'2-digit',minute:'2-digit'}):'—';
   return t('v335t.ans.c',{b});
 }
 const trdNum=v=>typeof v==='number'&&isFinite(v);
@@ -11832,7 +11834,7 @@ function trdAmt(v,cur){
   if(a>=1000)return sg(m)+nfmt(a/1000,a>=10000?1:2)+' '+t('trd.u.b')+' '+c;
   return sg(m)+nfmt(a,a<10?1:0)+' '+t('trd.u.m')+' '+c;
 }
-const trdDay=iso=>{const ms=Date.parse(String(iso||'').slice(0,10)+'T00:00:00Z');return isFinite(ms)?new Date(ms).toLocaleDateString(LOCALE[LANG],{timeZone:'UTC',day:'2-digit',month:'2-digit',year:'numeric'}):'—';};
+const trdDay=iso=>{const ms=Date.parse(String(iso||'').slice(0,10)+'T00:00:00Z');return isFinite(ms)?new Date(ms).toLocaleDateString(LOCALE[LANG],{timeZone:'UTC',day:'2-digit',month:datMc(),year:'numeric'}):'—';};
 function trdUnit(r,n){return r.sz===1?t('trd.u.wk'):r.sz===7?t('trd.u.days'):zagSes(n);}
 function trdWin(r){const n=r.sz!==1&&Number.isInteger(r.ns)&&r.ns>0?r.ns:r.sz;   /* v293: ns — ostatni blok funduszu z innej liczby sesji (przepływ dnia ze złym wierszem pliku na granicy bloku) */
   if((r.id==='stab'||r.id==='cm_btc'||r.id==='cm_eth')&&r.sz===7)return t('t316.stab.win',{d:trdDay(r.date)});   /* v316 (audyt m7, TR7-2): stablecoiny — 7 pełnych dób do ostatniej zamkniętej doby (UTC; zbieracz stable(): bez dzisiejszej, niepełnej doby); v318: giełdy BTC i ETH tak samo (zbieracz coinmetrics(): tylko zamknięte doby) */
@@ -12159,10 +12161,10 @@ function trdDWhy2(r,L){
 function trdDWin(r,L){
   const wh=Number.isInteger(L.wh)?L.wh:6;if(!trdIso(r.nx))return '';
   const a=Date.parse(r.nx+'T00:00:00Z')+wh*3600e3,b=a+86400e3,la=new Date(a);
-  const f=ms=>new Date(ms).toLocaleString(LOCALE[LANG],{timeZone:'UTC',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+  const f=ms=>new Date(ms).toLocaleString(LOCALE[LANG],{timeZone:'UTC',day:'2-digit',month:datMc(),hour:'2-digit',minute:'2-digit'});
   /* początek okna u czytelnika: sama godzina, a gdy u niego to już inny dzień kalendarzowy niż w UTC (na zachód od UTC−6) — z dniem i miesiącem */
   const same=la.getFullYear()===la.getUTCFullYear()&&la.getMonth()===la.getUTCMonth()&&la.getDate()===la.getUTCDate();
-  const l=same?la.toLocaleTimeString(LOCALE[LANG],{hour:'2-digit',minute:'2-digit'}):la.toLocaleString(LOCALE[LANG],{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+  const l=same?la.toLocaleTimeString(LOCALE[LANG],{hour:'2-digit',minute:'2-digit'}):la.toLocaleString(LOCALE[LANG],{day:'2-digit',month:datMc(),hour:'2-digit',minute:'2-digit'});
   return t('trd.dc2.win',{a:f(a),b:f(b),l})+gAgeNote(r.date);
 }
 /* linia 3 (karta ze stroną): dla każdego głosującego powodu i dla linii łączonej karty (n2 przy |N| ≥ 2, inaczej all) — jak często w historii
@@ -12192,7 +12194,7 @@ function trdDCard2(r,BD,L){
   const nm=trdDName(r),S=r.st,ev=['buy','sell','obs'].includes(S),wh=Number.isInteger(L.wh)?L.wh:6,u=trdHM(L.cut);
   const glyph=r.side==='buy'?'▲':r.side==='sell'?'▼':'•',cls=S==='buy'?'pos':S==='sell'?'neg':'na',dots=ev?' '+'●'.repeat(r.str)+'○'.repeat(3-r.str):'';
   const stTxt=String(t(S==='obs'?(r.side==='buy'?'trd.d.st.obs.up':'trd.d.st.obs.dn'):S==='late'?'trd.dc2.st.late':'trd.d.st.'+S)).replace(/^[▲▼•]\s*/,'');
-  const endB=trdIso(r.nx)?new Date(Date.parse(r.nx+'T00:00:00Z')+(wh+24)*3600e3).toLocaleString(LOCALE[LANG],{timeZone:'UTC',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'—';
+  const endB=trdIso(r.nx)?new Date(Date.parse(r.nx+'T00:00:00Z')+(wh+24)*3600e3).toLocaleString(LOCALE[LANG],{timeZone:'UTC',day:'2-digit',month:datMc(),hour:'2-digit',minute:'2-digit'}):'—';
   const l3=ev?trdDEv2(r,BD):S==='stale'?t('trd.dc2.why.stale',{d:trdDay(r.date),b:endB}):S==='late'?t('trd.dc2.why.late',{d:trdDay(r.date),u}):
     S==='x'||S==='quiet'?t('trd.dc2.why.'+S):t('trd.d.why.'+S,{d:trdDay(r.date),nx:'—'});
   return `<div class="etfk trk">${nm.ic}<span>${nm.h}</span><b class="${cls}">${glyph}${dots}${ev?`<i class="sr">${escH(t('trd.d.s',{s:r.str}))}</i>`:''}<small>${escH(stTxt)}</small></b>`+
@@ -12336,7 +12338,7 @@ const trdHMl=ms=>isFinite(ms)?new Date(ms).toLocaleTimeString(LOCALE[LANG],{hour
    (Nowa Zelandia, wschodnia Australia: granica i całe okno; Tokio, Pekin: koniec okna), jak okno karty krypto (v125); inaczej sama godzina */
 const trdHMs=(ms,S)=>{if(!isFinite(ms))return '—';const d=new Date(ms);
   const same=trdIso(S)&&d.getFullYear()===+S.slice(0,4)&&d.getMonth()+1===+S.slice(5,7)&&d.getDate()===+S.slice(8,10);
-  return same?trdHMl(ms):d.toLocaleString(LOCALE[LANG],{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});};
+  return same?trdHMl(ms):d.toLocaleString(LOCALE[LANG],{day:'2-digit',month:datMc(),hour:'2-digit',minute:'2-digit'});};
 /* rs z pliku → [{k,v,z,g}] albo null (zły zapis = wiersz odrzucony, nigdy „0”): najwyżej 3 wpisy, znane klucze bez powtórzeń, głos −1/0/1,
    głos ≠ 0 tylko z liczbowym z */
 function trdDRsW(a){
@@ -12587,7 +12589,7 @@ function trdSu(D){
   const S=trdSuS(D),iso=d=>typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&!isNaN(Date.parse(d+'T12:00:00Z'));
   if(!S)return '';
   const L=LOCALE[LANG]||'pl-PL',fd=(d,o)=>new Date(Date.parse(d+'T12:00:00Z')).toLocaleDateString(L,Object.assign({timeZone:'UTC'},o)),
-        dmy={day:'2-digit',month:'2-digit',year:'numeric'},J=Number.isInteger(S.jawne)&&S.jawne>0?S.jawne:200,ok={};
+        dmy={day:'2-digit',month:datMc(),year:'numeric'},J=Number.isInteger(S.jawne)&&S.jawne>0?S.jawne:200,ok={};
   for(const x of Array.isArray(S.ok)?S.ok:[])if(Array.isArray(x)&&x.length===4&&typeof x[0]==='string'&&Number.isInteger(x[1])&&x[1]>=J&&iso(x[3]))ok[x[0]]=x;
   const li=TRD_SU.map(([k,ic,u])=>{const g=Array.isArray(S.l[k])?S.l[k]:null,n=g&&Number.isInteger(g[0])&&g[0]>=0?g[0]:0,
       c=g&&Number.isInteger(g[1])&&g[1]>0?g[1]:null,od=g&&iso(g[4])?g[4]:null;
@@ -12615,7 +12617,7 @@ function trdFw(D){
   const S=trdFwS(D),iso=d=>typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&!isNaN(Date.parse(d+'T12:00:00Z'));
   if(!S)return '';
   const L=LOCALE[LANG]||'pl-PL',fd=(d,o)=>new Date(Date.parse(d+'T12:00:00Z')).toLocaleDateString(L,Object.assign({timeZone:'UTC'},o)),
-        dmy={day:'2-digit',month:'2-digit',year:'numeric'},J=Array.isArray(S.looks)&&Number.isInteger(S.looks[1])&&S.looks[1]>0?S.looks[1]:200;
+        dmy={day:'2-digit',month:datMc(),year:'numeric'},J=Array.isArray(S.looks)&&Number.isInteger(S.looks[1])&&S.looks[1]>0?S.looks[1]:200;
   const li=TRD_FW.map(([k,ic])=>{const g=Array.isArray(S.l[k])?S.l[k]:null,n=g&&Number.isInteger(g[0])&&g[0]>=0?g[0]:0,
       c=g&&Number.isInteger(g[1])&&g[1]>0?g[1]:null,od=g&&iso(g[4])?g[4]:null;
     let s;
@@ -12640,7 +12642,7 @@ function trdNg(D){
   const S=trdNgS(D),iso=d=>typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&!isNaN(Date.parse(d+'T12:00:00Z'));
   if(!S)return '';
   const L=LOCALE[LANG]||'pl-PL',fd=(d,o)=>new Date(Date.parse(d+'T12:00:00Z')).toLocaleDateString(L,Object.assign({timeZone:'UTC'},o)),
-        dmy={day:'2-digit',month:'2-digit',year:'numeric'},J=Array.isArray(S.looks)&&Number.isInteger(S.looks[1])&&S.looks[1]>0?S.looks[1]:200;
+        dmy={day:'2-digit',month:datMc(),year:'numeric'},J=Array.isArray(S.looks)&&Number.isInteger(S.looks[1])&&S.looks[1]>0?S.looks[1]:200;
   const li=TRD_NG.map(([k,ic])=>{const g=Array.isArray(S.l[k])?S.l[k]:null,n=g&&Number.isInteger(g[0])&&g[0]>=0?g[0]:0,
       c=g&&Number.isInteger(g[1])&&g[1]>0?g[1]:null,od=g&&iso(g[4])?g[4]:null;
     let s;
@@ -12942,7 +12944,7 @@ function trdIgShadow(J,tk){
     return [k,L2.reduce((a,x)=>x[0]>a[0]?x:a)];}).filter(Boolean);   /* v221: decyduje ostatnia ocena — bez przewagi po 400 dniach = wycofany */
   const nx=K.map(k=>P[k]).filter(g=>Number.isInteger(g[1])&&g[1]>0).sort((a,b)=>(b[0]/b[1])-(a[0]/a[1]))[0];
   let h=`<p class="pnote tig-lw">${t(tk('tig.sh'),{m:trdC(K.length)})}${nx?' '+t(tk('tig.sh.nx'),{n:trdC(Math.min(nx[0],nx[1])),c:trdC(nx[1])}):''}</p>`;
-  for(const [k,v] of ok){const o={r:t('tig.sh.r.'+k),c:trdC(v[0]),d:new Date(Date.parse(v[9]+'T12:00:00Z')).toLocaleDateString(L,{day:'2-digit',month:'2-digit',year:'numeric',timeZone:'UTC'})};
+  for(const [k,v] of ok){const o={r:t('tig.sh.r.'+k),c:trdC(v[0]),d:new Date(Date.parse(v[9]+'T12:00:00Z')).toLocaleDateString(L,{day:'2-digit',month:datMc(),year:'numeric',timeZone:'UTC'})};
     h+=`<p class="pnote">${t(tk(v[8]==='edge'?'tig.sh.ok':'tig.sh.wyc'),o)}</p>`;}
   return h;
 }
@@ -12951,7 +12953,7 @@ function trdIgShadow(J,tk){
 function trdIgSu(D,cr){
   if(!D||typeof D!=='object'||!D.su)return '';   /* bez pola su (także piaskownice testów bez pliku) — bez zdania */
   const S=trdSuS(D),n=S?TRD_SU.filter(x=>x[2]===(cr?'c':'w')).length:0;if(!n)return '';
-  const d=new Date(Date.parse(S.reg+'T12:00:00Z')).toLocaleDateString(LOCALE[LANG]||'pl-PL',{day:'2-digit',month:'2-digit',year:'numeric',timeZone:'UTC'});
+  const d=new Date(Date.parse(S.reg+'T12:00:00Z')).toLocaleDateString(LOCALE[LANG]||'pl-PL',{day:'2-digit',month:datMc(),year:'numeric',timeZone:'UTC'});
   return `<p class="pnote tig-lw">${trdTN('t316.sh.su',n,{n:trdC(n),d})}</p>`;
 }
 function trdIgLearn(J,cr,D){
@@ -12967,7 +12969,7 @@ function trdIgLearn(J,cr,D){
     bar=`<div class="tig-pb" role="img" aria-label="${escH(t(tk('tig.l.aria'),{n:trdC(nd),c:trdC(c)}))}"><i style="width:${p.toFixed(1)}%"></i></div>`;
     txt=n>=c?t(tk('tig.l.soon'),{c:trdC(c)}):t(tk(last?'tig.l.next':'tig.l.first'),{n:trdC(n),c:trdC(c)})+' · '+(iso(g[2])?t(cr?'tig.l.est':'r296t.w.l.est',{d:fd(g[2],{month:'long',year:'numeric'})}):t(cr?'tig.l.est0':'r296t.w.l.est0'));}   /* v296: świat — całe zdanie w języku widza */
   else txt=t(tk('tig.l.done'));
-  const vd=last?`<p class="pnote">${t(tk('tig.l.vd'),{c:trdC(last[0]),d:fd(last[9],{day:'2-digit',month:'2-digit',year:'numeric'}),v:t(TRD_LV[last[8]]||'tig.l.vd.none')})}</p>`:'';
+  const vd=last?`<p class="pnote">${t(tk('tig.l.vd'),{c:trdC(last[0]),d:fd(last[9],{day:'2-digit',month:datMc(),year:'numeric'}),v:t(TRD_LV[last[8]]||'tig.l.vd.none')})}</p>`:'';
   return `<div class="tig-l"><h3 class="mtxt"><b>${t(c===null?'tig.l.t3':last?'tig.l.t2':'tig.l.t')}</b></h3>${bar}<p class="pnote">${txt}</p>${vd}</div>`;
 }
 /* v323: „Nauka” (postęp do oceny, reguły w cieniu) w zwijanym bloku pod wynikami — widoczne zostają procenty i wykresy trafień; id trd-nauka
@@ -12982,7 +12984,7 @@ function trdIg(D,cr){
   const H=(Array.isArray(D&&D.bd)?D.bd:[]).find(b=>b&&b.fam===(cr?'cr':'w')&&b.rule==='all'&&b.v===2&&trdNum(b.k)&&trdNum(b.n)&&b.n>0)||null;
   const dd=d=>trdDay(d),dS=trdIgDays(S),dA=trdIgDays(A),tone=trdIgTone(S.k,S.n,dS);
   const tn=(k,n,o)=>typeof tN==='function'?tN(k,n,o):t(k,o);   /* v183: odmiana liczebników (piaskownice testów bez tN — jak dotąd) */
-  const dm=d=>{const ms=Date.parse(String(d)+'T12:00:00Z');return isFinite(ms)?new Date(ms).toLocaleDateString(LOCALE[LANG]||'pl-PL',{day:'2-digit',month:'2-digit',timeZone:'UTC'}):'—';};   /* krótko: dzień.miesiąc (bieżące tygodnie) */
+  const dm=d=>{const ms=Date.parse(String(d)+'T12:00:00Z');return isFinite(ms)?new Date(ms).toLocaleDateString(LOCALE[LANG]||'pl-PL',{day:'2-digit',month:datMc(),timeZone:'UTC'}):'—';};   /* krótko: dzień.miesiąc (bieżące tygodnie) */
   const brak=!J,ld=TRDJ.busy||!TRDJ.tried,wk=brak?t(ld?'tig.load':'tig.nodata.k'):t('tig.d.wait');   /* v163: dziennik niewczytany — „wczytywanie” albo „brak danych”, nie „rusza” */
   const head=`<div class="tig-h"><h2>${t(cr?'tig.t.c':'tig.t.w')}</h2><p class="pnote">`+
     (W.length?tn(cr?'tig.sub.c':'tig.sub.w',W.length,{n:W.length,a:dm(W[0]),b:dm(W[W.length-1])}):(brak?t(ld?'tig.load':'tig.nodata'):t('tig.start',{d:since?dm(since):'—'})))+`</p></div>`;
@@ -13097,7 +13099,7 @@ function trdSilaK(r,cr,L){
   let why;
   if(o.z!=='na')why=trdSilaW(r,cr,L);
   else if(S==='stale'){const wh=Number.isInteger(L.wh)?L.wh:6;
-    why=cr?t('trd.dc2.why.stale',{d,b:trdIso(r.nx)?new Date(Date.parse(r.nx+'T00:00:00Z')+(wh+24)*3600e3).toLocaleString(LOCALE[LANG],{timeZone:'UTC',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'—'}):
+    why=cr?t('trd.dc2.why.stale',{d,b:trdIso(r.nx)?new Date(Date.parse(r.nx+'T00:00:00Z')+(wh+24)*3600e3).toLocaleString(LOCALE[LANG],{timeZone:'UTC',day:'2-digit',month:datMc(),hour:'2-digit',minute:'2-digit'}):'—'}):
       t('trd.dw2.why.stale',{d,s:nx});}
   else if(S==='late')why=cr?t('trd.dc2.why.late',{d,u:trdHM(L.cut)}):t((r.rs||[]).some(x=>x.k==='p'&&trdNum(x.v))?'trd.dw2.why.late':'trd.dw2.why.nopx',{d});
   else why=t('trd.d.why.'+S,{d,nx:'—'});
@@ -13564,7 +13566,7 @@ let rz=0;window.addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(hR
 function tickClock(){
   const el=$('#clock');if(!el)return;
   const d=new Date();
-  const dt=d.toLocaleDateString(LOCALE[LANG],{day:'2-digit',month:'2-digit',year:'numeric'});
+  const dt=d.toLocaleDateString(LOCALE[LANG],{day:'2-digit',month:datMc(),year:'numeric'});
   const tm=d.toLocaleTimeString(LOCALE[LANG],{hour:'2-digit',minute:'2-digit',second:'2-digit'});
   el.innerHTML=dt+'<b>'+tm+'</b>';
   const z=$('#zr-clock');if(z)z.textContent=dt+', '+tm;   /* v103: zegar na stronie Źródła */
@@ -14304,7 +14306,7 @@ const gxObj=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
 /* prawdziwa data RRRR-MM-DD (JavaScriptCore i V8 różnie czytają np. 2026-02-30) */
 function gxIsDay(d){if(typeof d!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(d))return false;const ms=Date.parse(d+'T00:00:00Z');return isFinite(ms)&&new Date(ms).toISOString().slice(0,10)===d;}
 function gxDayTxt(d){return gxIsDay(d)?new Date(Date.parse(d+'T12:00:00Z')).toLocaleDateString(LOCALE[LANG]||'pl-PL',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}):'—';}
-function gxDayS(d){return gxIsDay(d)?new Date(Date.parse(d+'T12:00:00Z')).toLocaleDateString(LOCALE[LANG]||'pl-PL',{day:'2-digit',month:'2-digit',timeZone:'UTC'}):'—';}
+function gxDayS(d){return gxIsDay(d)?new Date(Date.parse(d+'T12:00:00Z')).toLocaleDateString(LOCALE[LANG]||'pl-PL',{day:'2-digit',month:datMc(),timeZone:'UTC'}):'—';}
 const gxDm=(d,k)=>{const ms=Date.parse(d+'T00:00:00Z');return isFinite(ms)?new Date(ms+k*864e5).toISOString().slice(0,10):'';};
 /* chwila z wiekiem: data i godzina czytelnika + „5 h temu” */
 function gxWhen(iso){const ms=Date.parse(iso||'');if(!isFinite(ms))return '—';return engDate(iso)+(typeof lnAgo==='function'?lnAgo(iso):typeof gAgeNote==='function'?gAgeNote(String(iso)):'');}
@@ -14626,7 +14628,7 @@ function rwI(f,...a){try{const g={glyph:typeof glyphImg==='function'?glyphImg:nu
 /* prawdziwa data RRRR-MM-DD — data musi wrócić do siebie (JavaScriptCore i V8 różnie czytają np. 2026-02-30) */
 function rwIsDay(d){if(typeof d!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(d))return false;const ms=Date.parse(d+'T00:00:00Z');return isFinite(ms)&&new Date(ms).toISOString().slice(0,10)===d;}
 function rwDayTxt(d){return rwIsDay(d)?new Date(Date.parse(d+'T12:00:00Z')).toLocaleDateString(LOCALE[LANG]||'pl-PL',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}):'—';}
-function rwDayS(d){return rwIsDay(d)?new Date(Date.parse(d+'T12:00:00Z')).toLocaleDateString(LOCALE[LANG]||'pl-PL',{day:'2-digit',month:'2-digit',timeZone:'UTC'}):'—';}
+function rwDayS(d){return rwIsDay(d)?new Date(Date.parse(d+'T12:00:00Z')).toLocaleDateString(LOCALE[LANG]||'pl-PL',{day:'2-digit',month:datMc(),timeZone:'UTC'}):'—';}
 /* chwila pobrania z wiekiem (wiek jak w panelu sieci Bitcoin, gdy jest pomocnik) */
 function rwWhen(iso){const ms=Date.parse(iso||'');if(!isFinite(ms))return '—';return engDate(iso)+(typeof lnAgo==='function'?lnAgo(iso):gAgeNote(String(iso)));}
 /* kwota USD: bln / mld (1 miejsce) / mln; brak = „—” (nigdy 0) */
@@ -14898,8 +14900,8 @@ const zkObj=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
 function zkI(f,...a){try{const g={glyph:typeof glyphImg==='function'?glyphImg:null,coin:typeof coinImg==='function'?coinImg:null}[f];return g?g(...a):'';}catch(e){return '';}}   /* ikony tylko, gdy są pomocnicy (testy uruchamiają blok bez nich) */
 function zkIsDay(d){if(typeof d!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(d))return false;const ms=Date.parse(d+'T00:00:00Z');return isFinite(ms)&&new Date(ms).toISOString().slice(0,10)===d;}
 function zkMs(d){return Date.parse(d+'T00:00:00Z');}
-function zkDay(d){return zkIsDay(d)?new Date(Date.parse(d+'T12:00:00Z')).toLocaleDateString(LOCALE[LANG]||'pl-PL',{day:'2-digit',month:'2-digit',year:'numeric',timeZone:'UTC'}):'—';}
-function zkDayS(d){return zkIsDay(d)?new Date(Date.parse(d+'T12:00:00Z')).toLocaleDateString(LOCALE[LANG]||'pl-PL',{day:'2-digit',month:'2-digit',year:'2-digit',timeZone:'UTC'}):'';}
+function zkDay(d){return zkIsDay(d)?new Date(Date.parse(d+'T12:00:00Z')).toLocaleDateString(LOCALE[LANG]||'pl-PL',{day:'2-digit',month:datMc(),year:'numeric',timeZone:'UTC'}):'—';}
+function zkDayS(d){return zkIsDay(d)?new Date(Date.parse(d+'T12:00:00Z')).toLocaleDateString(LOCALE[LANG]||'pl-PL',{day:'2-digit',month:datMc(),year:'2-digit',timeZone:'UTC'}):'';}
 /* dzień danych z wiekiem („06.10.2026 · dane sprzed 1 dnia”); chwila ISO z godziną i wiekiem */
 function zkDayAge(d){return zkIsDay(d)?zkDay(d)+(typeof gAgeNote==='function'?gAgeNote(d):''):'—';}
 function zkWhen(iso){const ms=Date.parse(iso||'');if(typeof iso!=='string'||!isFinite(ms))return '—';return engDate(iso)+(typeof lnAgo==='function'?lnAgo(iso):'');}
@@ -18537,7 +18539,7 @@ function fndFlow(v,unit){if(!fndNum(v))return {txt:'—',cls:'na'};const k=fndDi
   if(!r)return {txt:u(nfmt(0,dec)),cls:'neu'};return {txt:(r>0?'+':'−')+u(nfmt(Math.abs(r),dec)),cls:r>0?'pos':'neg'};}   /* v321: zero żółte (dawniej bez koloru) */
 function fndDay(d){const ms=Date.parse(String(d||'').slice(0,10)+'T12:00:00Z');return isFinite(ms)?new Date(ms).toLocaleDateString(LOCALE[LANG]||'pl-PL',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}):escH(d);}
 /* data w tabeli tygodni: krótko i liczbowo (np. 23.09 / 9/23 — telefon: wąska kolumna); rok tylko, gdy inny niż rok najnowszego wiersza */
-function fndDayT(d,y0){const ms=Date.parse(String(d||'').slice(0,10)+'T12:00:00Z');if(!isFinite(ms))return escH(d);const o={day:'numeric',month:'numeric',timeZone:'UTC'};
+function fndDayT(d,y0){const ms=Date.parse(String(d||'').slice(0,10)+'T12:00:00Z');if(!isFinite(ms))return escH(d);const o={day:'numeric',month:datMn(),timeZone:'UTC'};
   if(String(d).slice(0,4)!==String(y0))o.year='numeric';return new Date(ms).toLocaleDateString(LOCALE[LANG]||'pl-PL',o);}
 function fndMon(ym){const m=/^(\d{4})-(\d{2})$/.exec(String(ym||''));if(!m)return escH(ym);try{return new Date(Date.UTC(+m[1],+m[2]-1,1)).toLocaleDateString(LOCALE[LANG]||'pl-PL',{month:'short',year:'numeric',timeZone:'UTC'});}catch(e){return escH(ym);}}
 /* wiersze części: data poprawna (dzień albo miesiąc, wraca do siebie), n liczb albo null (brak, nie zero); rosnąco wg daty */
@@ -23993,7 +23995,7 @@ const dzNum=(v,d)=>Number(v).toLocaleString(LOCALE[LANG]||'pl-PL',{minimumFracti
 const dzP=v=>(v>0?'+':v<0?'−':'')+dzNum(Math.abs(v),1)+'%';
 const dzCap=s=>s?s.charAt(0).toUpperCase()+s.slice(1):s;
 function dzHas(k){const v=t(k);return !!v&&v!==k&&!/^\[.*\]$/.test(v);}
-function dzDate(d){const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(d||'');if(!m)return '';try{return new Intl.DateTimeFormat(LOCALE[LANG]||'pl-PL',{day:'numeric',month:'numeric',year:'numeric',timeZone:'UTC'}).format(new Date(Date.UTC(+m[1],+m[2]-1,+m[3])));}catch(e){return d;}}
+function dzDate(d){const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(d||'');if(!m)return '';try{return new Intl.DateTimeFormat(LOCALE[LANG]||'pl-PL',{day:'numeric',month:datMn(),year:'numeric',timeZone:'UTC'}).format(new Date(Date.UTC(+m[1],+m[2]-1,+m[3])));}catch(e){return d;}}
 function dzOk(j){return !!j&&typeof j==='object'&&j.v===1&&typeof j.at==='string'&&!!j.a1&&typeof j.a1==='object'&&!!j.a2&&typeof j.a2==='object'&&!!j.a3&&typeof j.a3==='object';}
 function dzStale(j,now){const a=Date.parse(j&&j.at);return !isFinite(a)||now-a>DZ_MAXAGE||a-now>3600*1000;}
 const dzSt=s=>s==='G'||s==='Y'||s==='R';
@@ -25105,7 +25107,7 @@ try{(function(){
   let bar=null;
   const swWiek=ms=>{const m=Math.max(0,Math.round(ms/60000));const f=(n,u)=>{try{return new Intl.RelativeTimeFormat(LANG,{numeric:'auto'}).format(-n,u);}catch(e){return n+' '+u;}};
     return m<60?f(Math.max(m,1),'minute'):m<2880?f(Math.round(m/60),'hour'):f(Math.round(m/1440),'day');};
-  const swData=ms=>{try{return new Date(ms).toLocaleString(LANG,{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'});}catch(e){return new Date(ms).toISOString().slice(0,16).replace('T',' ');}};
+  const swData=ms=>{try{return new Date(ms).toLocaleString(LANG,{day:'numeric',month:datMn(),hour:'2-digit',minute:'2-digit'});}catch(e){return new Date(ms).toISOString().slice(0,16).replace('T',' ');}};
   const swPokaz=window.cfSwPokaz=function(){
     const S=window.__cfSw,p=S&&S.p;
     if(!p){if(bar)bar.hidden=true;return;}

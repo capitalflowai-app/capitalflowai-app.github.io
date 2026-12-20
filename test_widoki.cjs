@@ -37227,7 +37227,7 @@ test('v465: TRENDY — w słownikach i w szablonach kart linii nie ma zakresu 95
   assert.equal(dict.pl['trd.dw2.b.lvd'], 'ocena od wdrożenia: {v}'); assert.equal(dict.en['trd.dc2.b.lvd'], 'assessment since going live: {v}');
   assert.match(dict.pl['trd.dw2.ans.best'], /rzut monetą/); assert.match(dict.en['trd.dc2.ans.best'], /coin toss/);
   /* data pliku po angielsku: rok czterocyfrowy */
-  assert.ok(html.includes("{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}):'—';};   /* v465"), 'engDate: rok czterocyfrowy');
+  assert.ok(html.includes("{day:'2-digit',month:datMc(),year:'numeric',hour:'2-digit',minute:'2-digit'}):'—';};   /* v465"), 'engDate: rok czterocyfrowy');
 });
 
 
@@ -40821,4 +40821,19 @@ test('v666: Dziś — skrajny strach: co było potem z ceną bitcoina (1, 3 i 12
   assert.ok(/Krypto — skrajny strach \(cena bitcoina\) Po Wyżej Zwykle Najgorzej 1 miesiąc 25\/49 \(51%\) 56% −42,9% 3 miesiące 7\/18 \(39%\) 57% −51,8% 12 miesięcy za mało podobnych przypadków To nie prognoza\./.test(p), p.slice(-1500));
   assert.ok(p.includes('Dane od 1.02.2018. Zobacz inne nastroje') && e.includes('See other moods'));
   assert.ok(/ — extreme greed \(bitcoin price\) After .* 1 month 25\/49 \(51%\) 56%/.test(e), e.slice(-1500));
+});
+
+// v668: testy starszych części wycinają fragmenty skryptu strony bez wspólnych funkcji daty — poza stroną działają jak po polsku
+globalThis.datMc = () => '2-digit'; globalThis.datMn = () => 'numeric'; globalThis.datDs = () => 'short';
+
+test('v668: po angielsku miesiąc słowem, po polsku zapis bez zmian; żaden zapis daty dla czytelnika nie omija wspólnych funkcji', () => {
+  const src = html;
+  const zle = src.split('\n').filter(l => /month:'(numeric|2-digit)'|dateStyle:'short'/.test(l) && !/'en-US'|'en-CA'/.test(l));
+  assert.deepEqual(zle, []);
+  const m = /const datMc=.*\n/.exec(src)[0], f = L => new Function('LANG', m + 'return [datMc(),datMn(),datDs()];')(L);
+  assert.deepEqual(f('pl'), ['2-digit', 'numeric', 'short']);
+  assert.deepEqual(f('en'), ['short', 'short', 'medium']);
+  const d = new Date(Date.UTC(2018, 1, 1, 12)), o = L => ({day: 'numeric', month: f(L)[1], year: 'numeric', timeZone: 'UTC'});
+  assert.equal(new Intl.DateTimeFormat('en-US', o('en')).format(d), 'Feb 1, 2018');
+  assert.equal(new Intl.DateTimeFormat('pl-PL', o('pl')).format(d), '1.02.2018');
 });
