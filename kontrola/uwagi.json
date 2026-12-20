@@ -32,9 +32,9 @@
 "ost": "2026-12-19T00:34:10+00:00"
 },
 "Interwencje i rezerwy: oczekiwania w Brazylii rytm publikacji : dane z — ostatni odczyt sprzed próg z testu wstecznego rytmu publikacji": {
-"n": 2,
+"n": 3,
 "od": "2026-12-20T07:24:17+00:00",
-"ost": "2026-12-20T12:37:24+00:00"
+"ost": "2026-12-20T12:59:14+00:00"
 },
 "Prąd w Europie: ceny w strefach dziś i jutro : dane z — dzisiejszą dobę ma z stref próg ; jutrzejszą dobę ma z stref po UTC próg — najwyżej uwaga limit zapytań źródła: jedna strefa na przebieg": {
 "n": 1,
@@ -82,29 +82,29 @@
 "ost": "2026-12-19T06:27:11+00:00"
 },
 "Prąd w Wielkiej Brytanii: miks i emisyjność co : dane z — dane pobrane dawniej niż — najwyżej uwaga limit zapytań źródła: jedno na przebieg": {
-"n": 4,
+"n": 5,
 "od": "2026-12-19T22:39:38+00:00",
-"ost": "2026-12-20T12:37:24+00:00"
+"ost": "2026-12-20T12:59:14+00:00"
 },
 "Rosja: rezerwy walutowe miesięcznie : dane z — próg — najwyżej uwaga; spodziewana zmiana ; źródło międzynarodowe publikuje rezerwy Rosji z dużym opóźnieniem nowy miesiąc zależy od Rosji, nie od zbieracza — ostatni miesiąc w tabeli międzynar": {
-"n": 21,
+"n": 22,
 "od": "2026-12-18T12:19:06+00:00",
-"ost": "2026-12-20T12:37:24+00:00"
+"ost": "2026-12-20T12:59:14+00:00"
 },
 "USDT skarbiec — odczyt sieci Ethereum: brak tej części w pliku źródło nie odpowiada od ponad": {
-"n": 1,
+"n": 2,
 "od": "2026-12-20T12:37:24+00:00",
-"ost": "2026-12-20T12:37:24+00:00"
+"ost": "2026-12-20T12:59:14+00:00"
 },
 "USDT skarbiec: brak odczytu sieci Ethereum źródło nie odpowiada od ponad": {
-"n": 1,
+"n": 2,
 "od": "2026-12-20T12:37:24+00:00",
-"ost": "2026-12-20T12:37:24+00:00"
+"ost": "2026-12-20T12:59:14+00:00"
 },
 "awarie dłuższe niż tydzień w ostatnich dniach: cel: najwyżej — obce_th trwa": {
-"n": 21,
+"n": 22,
 "od": "2026-12-18T12:19:06+00:00",
-"ost": "2026-12-20T12:37:24+00:00"
+"ost": "2026-12-20T12:59:14+00:00"
 },
 "błąd zbieracza: Eksport zbóż USA: HTTP Error Service Temporarily Unavailable": {
 "n": 1,
@@ -112,9 +112,9 @@
 "ost": "2026-12-19T23:53:59+00:00"
 },
 "błąd zbieracza: Europa fundusze napływy do funduszy: The read operation timed out": {
-"n": 1,
+"n": 2,
 "od": "2026-12-20T12:37:24+00:00",
-"ost": "2026-12-20T12:37:24+00:00"
+"ost": "2026-12-20T12:59:14+00:00"
 },
 "błąd zbieracza: Frankfurter: The read operation timed out; zapas EBC: The read operation timed out": {
 "n": 1,
@@ -135,6 +135,16 @@
 "n": 1,
 "od": "2026-12-18T12:19:06+00:00",
 "ost": "2026-12-18T12:19:06+00:00"
+},
+"błąd zbieracza: Pogoda i klimat: ms: <urlopen error [Errno ] Connection reset by peer>": {
+"n": 1,
+"od": "2026-12-20T12:59:14+00:00",
+"ost": "2026-12-20T12:59:14+00:00"
+},
+"błąd zbieracza: Polska depozyty i kredyty banków : <urlopen error timed out>": {
+"n": 1,
+"od": "2026-12-20T12:59:14+00:00",
+"ost": "2026-12-20T12:59:14+00:00"
 },
 "błąd zbieracza: Tokenizowane aktywa — dane emitentów: Centrifuge Protocol: ValueError: pule w innej walucie: wartości bez kursu": {
 "n": 6,
@@ -167,9 +177,9 @@
 "ost": "2026-12-19T17:35:29+00:00"
 },
 "błąd zbieracza: USDT skarbiec eth: HTTP Error Forbidden": {
-"n": 2,
+"n": 3,
 "od": "2026-12-20T07:24:17+00:00",
-"ost": "2026-12-20T12:37:24+00:00"
+"ost": "2026-12-20T12:59:14+00:00"
 },
 "błąd zbieracza: USDT skarbiec eth: HTTP Error Internal Server Error": {
 "n": 6,
@@ -190,6 +200,11 @@
 "n": 1,
 "od": "2026-12-19T00:34:10+00:00",
 "ost": "2026-12-19T00:34:10+00:00"
+},
+"błąd zbieracza: surowce prąd i CO uk: HTTP Error Internal Server Error": {
+"n": 1,
+"od": "2026-12-20T12:59:14+00:00",
+"ost": "2026-12-20T12:59:14+00:00"
 },
 "błąd zbieracza: surowce prąd i CO uk: zły kształt miksu": {
 "n": 5,
@@ -212,9 +227,9 @@
 "ost": "2026-12-19T19:53:34+00:00"
 },
 "europa-fundusze.json: części bez odpowiedzi: ivf": {
-"n": 1,
+"n": 2,
 "od": "2026-12-20T12:37:24+00:00",
-"ost": "2026-12-20T12:37:24+00:00"
+"ost": "2026-12-20T12:59:14+00:00"
 },
 "interwencje.json: części bez odpowiedzi: br, focus": {
 "n": 1,
@@ -225,6 +240,11 @@
 "n": 1,
 "od": "2026-12-18T12:19:06+00:00",
 "ost": "2026-12-18T12:19:06+00:00"
+},
+"klimat.json: części bez odpowiedzi: ms": {
+"n": 1,
+"od": "2026-12-20T12:59:14+00:00",
+"ost": "2026-12-20T12:59:14+00:00"
 },
 "kontrola zakładek CRYPTO: Wieloryby: co robią i co planują na bieżąco blok — blok nie wrócił do stanu wyjściowego": {
 "n": 2,
@@ -257,9 +277,9 @@
 "ost": "2026-12-19T07:12:12+00:00"
 },
 "nagły skok liczby ; sprawdzone szeregi: — zła jednostka, podział albo wypłata funduszu, zmiana u wydawcy albo prawdziwy ruch: wieloryby/hist/KuCoin[ ] → × największej wcześniejszej zmiany": {
-"n": 10,
+"n": 11,
 "od": "2026-12-19T11:37:21+00:00",
-"ost": "2026-12-20T12:37:24+00:00"
+"ost": "2026-12-20T12:59:14+00:00"
 },
 "nastroje.json: części bez odpowiedzi: alt": {
 "n": 7,
@@ -267,14 +287,14 @@
 "ost": "2026-12-20T07:24:17+00:00"
 },
 "obce.json: części bez odpowiedzi: th": {
-"n": 21,
+"n": 22,
 "od": "2026-12-18T12:19:06+00:00",
-"ost": "2026-12-20T12:37:24+00:00"
+"ost": "2026-12-20T12:59:14+00:00"
 },
 "polska json: części bez odpowiedzi: knf": {
-"n": 17,
+"n": 18,
 "od": "2026-12-18T20:37:52+00:00",
-"ost": "2026-12-20T12:37:24+00:00"
+"ost": "2026-12-20T12:59:14+00:00"
 },
 "prad.json: części bez odpowiedzi: str": {
 "n": 4,
@@ -282,19 +302,24 @@
 "ost": "2026-12-19T06:47:49+00:00"
 },
 "prad.json: części bez odpowiedzi: uk": {
-"n": 5,
+"n": 6,
 "od": "2026-12-19T19:53:34+00:00",
-"ost": "2026-12-20T12:37:24+00:00"
+"ost": "2026-12-20T12:59:14+00:00"
 },
 "rynki.json: części bez odpowiedzi: fx": {
 "n": 1,
 "od": "2026-12-18T16:47:03+00:00",
 "ost": "2026-12-18T16:47:03+00:00"
 },
+"strach-hist.json: HTTP brak pliku": {
+"n": 1,
+"od": "2026-12-20T12:59:14+00:00",
+"ost": "2026-12-20T12:59:14+00:00"
+},
 "stres i niepewność v : CISS: daty głównych obszarów rozjeżdżają się o więcej niż": {
-"n": 18,
+"n": 19,
 "od": "2026-12-18T16:47:03+00:00",
-"ost": "2026-12-20T12:37:24+00:00"
+"ost": "2026-12-20T12:59:14+00:00"
 },
 "surowce.json: części bez odpowiedzi: ceny": {
 "n": 3,
@@ -302,9 +327,9 @@
 "ost": "2026-12-20T07:15:59+00:00"
 },
 "surowce: pozycje producentów — ropa Murban, Abu Zabi stan na wtorek, publ. w piątek : dane z — próg — najwyżej uwaga": {
-"n": 21,
+"n": 22,
 "od": "2026-12-18T12:19:06+00:00",
-"ost": "2026-12-20T12:37:24+00:00"
+"ost": "2026-12-20T12:59:14+00:00"
 },
 "surowce: złoto dziennie LBMA PM wyliczona : dane z — próg godziny robocze — najwyżej uwaga": {
 "n": 3,
@@ -342,14 +367,14 @@
 "ost": "2026-12-18T13:00:24+00:00"
 },
 "tokenizowane aktywa dane emitentów : xStocks — pominięte tokeny bez dowodu rezerw mogą być warte do USD wartości produktu : emitent może nie publikować dowodu dla tokenów w obiegu; produkt dalej w sumach tylko uwaga": {
-"n": 21,
+"n": 22,
 "od": "2026-12-18T12:19:06+00:00",
-"ost": "2026-12-20T12:37:24+00:00"
+"ost": "2026-12-20T12:59:14+00:00"
 },
 "tokenizowane aktywa: zmiana produktów z listy — własna vs źródło różnica pkt proc., próg ; źródło liczy od punktu godzinowego sprzed , my od dziennego zapisu z chwili pobrania — sprawdzić, czy różnica się utrzymuje": {
-"n": 9,
+"n": 10,
 "od": "2026-12-18T12:19:06+00:00",
-"ost": "2026-12-20T12:37:24+00:00"
+"ost": "2026-12-20T12:59:14+00:00"
 },
 "usda-eksport.json: części bez odpowiedzi: eksport": {
 "n": 1,
@@ -357,9 +382,9 @@
 "ost": "2026-12-19T23:53:59+00:00"
 },
 "usdt-skarbiec.json: części bez odpowiedzi: eth": {
-"n": 11,
+"n": 12,
 "od": "2026-12-18T20:37:52+00:00",
-"ost": "2026-12-20T12:37:24+00:00"
+"ost": "2026-12-20T12:59:14+00:00"
 },
 "wiadomosci.json: części bez odpowiedzi: gospodarka": {
 "n": 2,
@@ -390,6 +415,11 @@
 "n": 1,
 "od": "2026-12-19T23:53:59+00:00",
 "ost": "2026-12-19T23:53:59+00:00"
+},
+"zbieracz zgłasza błędy w kolejnych dniach kontroli Polska depozyty i kredyty banków : <urlopen error timed out>; Pogoda i klimat: ms: <urlopen error [Errno ] Connection reset by peer> — strona i publikacja działają; jeśli trwa dłużej niż : ": {
+"n": 1,
+"od": "2026-12-20T12:59:14+00:00",
+"ost": "2026-12-20T12:59:14+00:00"
 },
 "zbieracz zgłasza błędy w kolejnych dniach kontroli Tokenizowane aktywa — dane emitentów: Centrifuge Protocol: ValueError: pule w innej walucie: wartości bez kursu ; surowce prąd i CO str: strefa NL: HTTP — strona i publikacja działają; jeśl": {
 "n": 1,
@@ -442,14 +472,19 @@
 "ost": "2026-12-19T22:39:38+00:00"
 },
 "zgodność cen BTC/ETH: brak odczytu HTTP Error Too Many Requests": {
-"n": 6,
+"n": 7,
 "od": "2026-12-18T12:51:46+00:00",
-"ost": "2026-12-20T12:37:24+00:00"
+"ost": "2026-12-20T12:59:14+00:00"
 },
 "zgodność kapitalizacji: brak odczytu HTTP Error Too Many Requests": {
 "n": 6,
 "od": "2026-12-18T12:51:46+00:00",
 "ost": "2026-12-20T12:37:24+00:00"
+},
+"źródła bez odpowiedzi w ostatnim przebiegu: europa_fundusze_ivf, kli_ms, obce_th, polska _knf, prad_uk, usdt_eth": {
+"n": 1,
+"od": "2026-12-20T12:59:14+00:00",
+"ost": "2026-12-20T12:59:14+00:00"
 },
 "źródła bez odpowiedzi w ostatnim przebiegu: europa_fundusze_ivf, obce_th, polska _knf, prad_uk, usdt_eth": {
 "n": 1,
@@ -557,9 +592,9 @@
 "ost": "2026-12-18T16:47:03+00:00"
 },
 "źródła odpowiadają, ale nie przybywa danych : obce/th/ stoi ostatnia data , zwykle co ; surowce/pozycje/iceab stoi ostatnia data , zwykle co": {
-"n": 21,
+"n": 22,
 "od": "2026-12-18T12:19:06+00:00",
-"ost": "2026-12-20T12:37:24+00:00"
+"ost": "2026-12-20T12:59:14+00:00"
 }
 },
 "v": 1
