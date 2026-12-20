@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark light">
 <!-- v45: polityka bezpieczeństwa treści (audyt B7): połączenia tylko do wymienionych źródeł i własnych plików; skrypty tylko własne;
      bez ramek (v321: widgety zewnętrzne usunięte — decyzja właściciela 10.10); bez wtyczek; obrazy z danych źródeł przez https -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https:; media-src 'self'; frame-src 'none'; connect-src 'self' https://api.coingecko.com https://api.coinpaprika.com https://sdmx.oecd.org https://stablecoins.llama.fi https://api.llama.fi https://home.treasury.gov https://stats.bis.org https://openapi.sosovalue.com https://api.twelvedata.com https://api.statistiken.bundesbank.de https://api.frankfurter.dev https://finnhub.io https://capitalflowai.goatcounter.com https://docs.google.com">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https:; media-src 'self'; frame-src 'none'; connect-src 'self' https://api.coingecko.com https://api.coinpaprika.com https://sdmx.oecd.org https://stablecoins.llama.fi https://api.llama.fi https://home.treasury.gov https://stats.bis.org https://openapi.sosovalue.com https://api.twelvedata.com https://api.statistiken.bundesbank.de https://api.frankfurter.dev https://finnhub.io https://data-api.binance.vision https://api.hyperliquid.xyz https://capitalflowai.goatcounter.com https://docs.google.com">
 <meta name="referrer" content="no-referrer">
 <script id="cf-w">try{if(location.protocol!=='file:')window.CF_W=(()=>{const t=Date.now(),m=Math.floor(t/60000),p={};
 for(const n of ['oecd','rynki','ceny','kursy','dzis','krypto','cmc','surowce','nastroj','etf','meta'])p[n]=fetch('data/'+n+'.json?t='+m,{cache:'no-store',priority:'low',signal:AbortSignal.timeout(20000)}).then(r=>r.ok?r.json():null).catch(()=>null);
@@ -859,6 +859,33 @@ td .cell .logo-img{width:34px;height:34px}
   .tk-i{font-size:13px;padding:9px 0;gap:6px}
   .tk-ul{gap:20px;padding-right:20px}
 }
+/* v669: zakładka „Wykresy” — kolory formacji tylko tu (--wf0…2), reszta z motywu strony */
+#page-charts{--wf0:#0A84FF;--wf1:#FF9F0A;--wf2:#BF5AF2;--wfa:#64D2FF;--wfb:#FFD60A}
+:root[data-theme="light"] #page-charts{--wf0:#0066D6;--wf1:#B25000;--wf2:#9437C8;--wfa:#0A7EA4;--wfb:#8A6D00}
+#page-charts .sub{margin:0}#page-charts h2{font-size:16px;margin:0}
+.wf-pick{display:flex;flex-direction:column;gap:8px}.wf-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;position:relative;padding-left:58px}
+.wf-g{position:absolute;left:0;top:8px;font-size:12px;line-height:16px;color:var(--mut)}.wf-ch{min-height:32px}.wf-ch .icos{margin-right:0}
+.wf-box{padding:14px 16px}.wf-hd{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px}
+#page-charts #wf-h{font-size:20px;display:flex;align-items:center;gap:8px}#wf-px{font-size:17px;font-variant-numeric:tabular-nums}#wf-px small{font-size:12px;color:var(--mut);margin-left:4px}
+.wf-st{margin-left:auto;display:flex;flex-wrap:wrap;gap:2px 12px;font-size:12.5px;color:var(--mut);font-variant-numeric:tabular-nums}.wf-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--gr);margin-right:6px}
+.wf-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}.wf-tools .seg button{min-height:34px}.wf-tools .seg button:disabled{opacity:.4;cursor:not-allowed}
+.wf-tg,.wf-zm button{border:1px solid var(--line-2);border-radius:8px;background:var(--panel-2);padding:5px 11px;min-height:36px;font-size:12.5px;font-weight:500;color:var(--mut)}
+.wf-tg[aria-pressed="true"]{border-color:var(--bl);background:var(--sel);color:var(--tx)}.wf-zm{margin-left:auto;display:flex;gap:6px}.wf-zm button{min-width:36px;color:var(--tx)}
+.wf-tip{margin:10px 0 4px;font-size:12px;line-height:1.4;min-height:17px;color:var(--mut);font-variant-numeric:tabular-nums}
+.wf-cv{position:relative;height:460px;touch-action:pan-y;cursor:crosshair;user-select:none;-webkit-user-select:none}.wf-cv canvas,.wf-mc canvas{position:absolute;inset:0;width:100%;height:100%}.wf-cv canvas[hidden]{display:none}
+.wf-msg{position:absolute;inset:0;margin:0;display:flex;align-items:center;justify-content:center;text-align:center;color:var(--mut)}.wf-msg[hidden]{display:none}
+.wf-fl{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px;margin-top:12px}.wf-f{background:var(--panel-2);border:1px solid var(--line);border-left:3px solid var(--c);border-radius:8px;padding:10px 12px}
+.wf-f h3{font-size:14.5px;margin:0}.wf-f p{margin:4px 0 0;font-size:13px;color:var(--mut)}.wf-f p b{color:var(--tx);font-weight:600}.wf-f .wf-s{font-weight:600}
+.wf-new{font:600 11px/1 "Instrument Sans",system-ui,sans-serif;display:inline-block;padding:3px 7px;border-radius:6px;background:var(--sel);color:var(--tx);vertical-align:1px}
+.wf-note:empty{display:none}#page-charts .wf-note{margin-top:10px}
+.wf-sec{display:flex;flex-direction:column;gap:10px}.wf-mg{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.wf-mn{display:block;width:100%;padding:10px;text-align:left}.wf-mn:hover{border-color:var(--line-2)}.wf-mt{display:flex;justify-content:space-between;gap:8px;font-size:13px}.wf-mt small{color:var(--mut);text-align:right}.wf-mc{display:block;position:relative;height:130px;margin-top:6px}
+.wf-tr{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.3fr) minmax(0,1.3fr);gap:4px 12px;align-items:center;width:100%;min-height:42px;padding:7px 2px;border:0;border-bottom:1px solid var(--line);background:none;text-align:left;font-size:13.5px}
+.wf-tr:hover{background:var(--sel)}.wf-tn{display:flex;align-items:center;gap:8px;min-width:0}.wf-ts{text-align:right}.wf-ts small{color:var(--mut);margin-left:4px;white-space:nowrap}#wf-tb-l{margin:8px 0}
+.tk-i[data-wf]{cursor:pointer}.tk-i[data-wf]:hover .tk-n{text-decoration:underline;text-underline-offset:3px}
+@media (max-width:620px){.wf-row{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-right:-12px;padding:0 12px 0 0}.wf-row::-webkit-scrollbar{display:none}.wf-row>*{flex:none}.wf-g{position:static;padding-right:8px}.wf-ch{min-height:38px}
+  .wf-box{padding:12px 10px}.wf-tools .seg{width:100%}.wf-tools .seg button{flex:1;padding:6px 2px;min-height:38px}.wf-cv{height:380px}.wf-st{margin-left:0;width:100%}.wf-mg{grid-template-columns:repeat(2,minmax(0,1fr))}.wf-mt{display:block}.wf-mt small{display:block;text-align:left}.wf-mc{height:110px}
+  .wf-tr{grid-template-columns:minmax(0,1fr) auto}.wf-tr>:nth-child(2){grid-column:1;grid-row:2;color:var(--mut)}.wf-tr>:nth-child(3){grid-column:2;grid-row:1/3}.wf-ts small{display:block}}
 /* v554: kafle rynków (GLOBAL: panel z mini-wykresami; „Dziś”: wiersze temperatury jako kafle) */
 .tl-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:minmax(150px,auto);gap:10px;margin:0 0 14px}
 .tl{position:relative;display:flex;flex-direction:column;gap:4px;min-width:0;padding:14px 14px 0;border-radius:18px;background:linear-gradient(180deg,#14224d 0%,#0c1636 100%);border:1px solid var(--line-2);overflow:hidden;color:var(--tx)}
@@ -3318,6 +3345,7 @@ window.addEventListener('load',function(){setTimeout(function(){tr(function(){S.
           <button role="tab" id="tab-crypto" aria-selected="false" aria-controls="crypto"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h5a3 3 0 0 1 0 6H8zM8 12h6a3 3 0 0 1 0 6H8zM8 6v12M10 4v2M13 4v2M10 18v2M13 18v2"/></svg><span data-i18n="tab.crypto"></span></button>
           <button role="tab" id="tab-trendy" aria-selected="false" aria-controls="trendy"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></svg><span data-i18n="tab.trendy"></span></button>
         </div>
+        <button id="nav-charts"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4v3M6 15v5M4 7h4v8H4zM12 3v5M12 14v4M10 8h4v6h-4zM18 6v4M18 17v3M16 10h4v7h-4z"/></svg><span data-i18n="nav.charts"></span></button>
       </div>
       <div class="nav-s" role="group" aria-labelledby="nav-h2">
         <div class="nav-h" id="nav-h2" data-i18n="nav.s2"></div>
@@ -3476,6 +3504,7 @@ window.addEventListener('load',function(){setTimeout(function(){tr(function(){S.
   <section class="page" id="page-sectors" hidden></section>
   <section class="page" id="page-sources" hidden></section>
   <section class="page" id="page-method" hidden></section>
+  <section class="page" id="page-charts" hidden></section>
 
   <aside class="rail" id="g-rail" hidden></aside><!-- v350: prawa kolumna GLOBAL (jak #rail CRYPTO): „Strach i chciwość GLOBAL” i pod nim „Pokrycie danych GLOBAL” -->
   <section class="global" id="global" role="tabpanel" aria-labelledby="tab-global" hidden>
@@ -4653,6 +4682,8 @@ const EXTRA377={"pl":{"dz.cal.next":"Najbliższe: {d}, {h} — {e}."},"en":{"dz.
 for(const l in EXTRA377)if(I18N[l])Object.assign(I18N[l],EXTRA377[l]);
 const EXTRA378={"pl":{"dz.sit.fgEF":"skrajny strach (cena bitcoina)","dz.sit.fgEG":"skrajna chciwość (cena bitcoina)","dz.hor.30":"1 miesiąc","dz.sit.fgm":"Zobacz inne nastroje","dz.sit.fgu":"/pl/strach-i-chciwosc-krypto/#potem"},"en":{"dz.sit.fgEF":"extreme fear (bitcoin price)","dz.sit.fgEG":"extreme greed (bitcoin price)","dz.hor.30":"1 month","dz.sit.fgm":"See other moods","dz.sit.fgu":"/en/crypto-fear-and-greed/#potem"}};
 for(const l in EXTRA378)if(I18N[l])Object.assign(I18N[l],EXTRA378[l]);
+const EXTRA379={"pl":{"nav.charts":"Wykresy","wf.d":"Ceny najważniejszych rynków z formacjami, które rysują się same. Wykres i formacje odświeżają się automatycznie.","wf.g.s":"Świat","wf.iv":"Interwał","wf.i.30m":"30 min","wf.i.1h":"1 godz.","wf.i.4h":"4 godz.","wf.i.1d":"1 dzień","wf.i.1w":"1 tydz.","wf.b.fo":"Formacje","wf.b.ma":"Średnie 50 i 200","wf.zi":"Pokaż krótszy okres","wf.zo":"Pokaż dłuższy okres","wf.zr":"Dopasuj","wf.live":"Na żywo, {t}","wf.cd":"świeca zamknie się za {t}","wf.eod":"Ostatnie notowanie: {d}","wf.old":"Ostatnie dane z {t}. Łączę ponownie…","wf.load":"Wczytuję…","wf.err":"Dane tego rynku chwilowo nie odpowiadają. Próbuję ponownie.","wf.off":"Dla tego rynku mamy jedną cenę dziennie","wf.24":"24 godz.","wf.1s":"od poprzedniego dnia","wf.note.k":"Świece pokazują kontrakt notowany całą dobę, także w weekend. Jego cena może się lekko różnić od oficjalnego notowania.","wf.note.d":"Dla tego rynku mamy jedną cenę dziennie, dlatego widać linię zamiast świec i tylko dłuższe interwały.","wf.note.p":"Świece na żywo chwilowo nie odpowiadają. Pokazuję ceny z końca dnia.","wf.tip":"otwarcie {o} · najwyżej {h} · najniżej {l} · zamknięcie {c}","wf.tip.n":"otwarcie {o} · najwyżej {h} · najniżej {l} · teraz {c}","wf.l.z":"zasięg {p}","wf.l.u":"górą {p}","wf.l.d":"dołem {p}","wf.n.tr":"Trójkąt","wf.n.tg":"Trójkąt zwyżkujący","wf.n.td":"Trójkąt zniżkujący","wf.n.wg":"Klin zwyżkujący","wf.n.wd":"Klin zniżkujący","wf.n.kg":"Kanał wzrostowy","wf.n.kd":"Kanał spadkowy","wf.n.pr":"Konsolidacja","wf.n.s2":"Podwójny szczyt","wf.n.d2":"Podwójny dołek","wf.o.tr":"Szczyty coraz niżej, dołki coraz wyżej: zakres się zwęża.","wf.o.tg":"Dołki coraz wyżej, szczyty na podobnym poziomie.","wf.o.td":"Szczyty coraz niżej, dołki na podobnym poziomie.","wf.o.wg":"Cena rośnie, ale w coraz węższym zakresie.","wf.o.wd":"Cena spada, ale w coraz węższym zakresie.","wf.o.kg":"Cena rośnie między dwiema równoległymi liniami.","wf.o.kd":"Cena spada między dwiema równoległymi liniami.","wf.o.pr":"Cena chodzi w bok między dwoma poziomami.","wf.o.s2":"Cena dwa razy zatrzymała się na podobnej wysokości.","wf.o.d2":"Cena dwa razy odbiła się od podobnego poziomu.","wf.st.t":"Trwa","wf.st.up":"Wybicie górą","wf.st.dn":"Wybicie dołem","wf.in":"Cena jest między liniami: {a} – {b}.","wf.out.u":"Cena jest teraz nad górną linią. Wybicie potwierdzi dopiero zamknięcie świecy.","wf.out.d":"Cena jest teraz pod dolną linią. Wybicie potwierdzi dopiero zamknięcie świecy.","wf.br":"Cena wyszła poza linie: {d}.","wf.zas":"Zasięg wynikający z kształtu:","wf.up":"górą","wf.dn":"dołem","wf.ok":"osiągnięty {d}","wf.new":"nowa","wf.fresh":"świeże wybicie","wf.0.t":"Brak wyraźnej formacji","wf.0":"Cena nie układa się teraz w żaden znany kształt. Gdy się pojawi, narysuje się tu sama.","wf.sh.t":"Za krótka historia","wf.sh":"Ten rynek ma na tym interwale za mało świec, żeby szukać formacji.","wf.mi":"Ten sam rynek na innych interwałach","wf.mi.0":"brak formacji","wf.mi.e":"brak danych","wf.tb":"Formacje na innych rynkach ({i})","wf.tb.0":"Bez formacji: {l}.","wf.tb.l":"Wczytuję jeszcze rynki: {n}.","wf.q":"Czy takim formacjom można ufać?","wf.q.a":"Rynki sprawdzone na tym interwale ({i}): {m}. Dawne formacje: {n}. Cena doszła do zasięgu w {p}% z nich. Losowo wybrany moment na tych samych wykresach dałby około {q}%.","wf.q.l":"Sprawdzam dawne formacje na innych rynkach…","wf.q.0":"Na tym interwale jest za mało dawnych formacji, żeby to ocenić.","wf.q.w":"Formacja opisuje, co cena robiła do tej pory. To nie prognoza ani porada.","wf.tk":"Otwórz wykres","wf.q.s":"To za mała różnica, żeby na niej polegać.","wf.q.p":"To lepiej niż przypadek, ale rynki często ruszają się razem, więc to nadal słaby dowód.","wf.q.m":"To gorzej niż przypadek.","wf.back":"Cena wróciła już między linie, więc to wybicie jest słabe."},"en":{"nav.charts":"Charts","wf.d":"Prices of the main markets with chart patterns that draw themselves. The chart and the patterns update automatically.","wf.g.s":"World","wf.iv":"Interval","wf.i.30m":"30 min","wf.i.1h":"1 hour","wf.i.4h":"4 hours","wf.i.1d":"1 day","wf.i.1w":"1 week","wf.b.fo":"Patterns","wf.b.ma":"50 and 200 averages","wf.zi":"Show a shorter period","wf.zo":"Show a longer period","wf.zr":"Fit","wf.live":"Live, {t}","wf.cd":"candle closes in {t}","wf.eod":"Last price: {d}","wf.old":"Last data from {t}. Reconnecting…","wf.load":"Loading…","wf.err":"Data for this market is not responding right now. Trying again.","wf.off":"We have one price per day for this market","wf.24":"24 hours","wf.1s":"since the previous day","wf.note.k":"The candles show a contract traded around the clock, weekends included. Its price can differ slightly from the official quote.","wf.note.d":"We have one price per day for this market, so you see a line instead of candles and only the longer intervals.","wf.note.p":"Live candles are not responding right now. Showing end-of-day prices.","wf.tip":"open {o} · high {h} · low {l} · close {c}","wf.tip.n":"open {o} · high {h} · low {l} · now {c}","wf.l.z":"target {p}","wf.l.u":"up {p}","wf.l.d":"down {p}","wf.n.tr":"Triangle","wf.n.tg":"Ascending triangle","wf.n.td":"Descending triangle","wf.n.wg":"Rising wedge","wf.n.wd":"Falling wedge","wf.n.kg":"Rising channel","wf.n.kd":"Falling channel","wf.n.pr":"Sideways range","wf.n.s2":"Double top","wf.n.d2":"Double bottom","wf.o.tr":"Lower highs and higher lows: the range is narrowing.","wf.o.tg":"Higher lows, highs at a similar level.","wf.o.td":"Lower highs, lows at a similar level.","wf.o.wg":"The price is rising, but in an ever narrower range.","wf.o.wd":"The price is falling, but in an ever narrower range.","wf.o.kg":"The price is rising between two parallel lines.","wf.o.kd":"The price is falling between two parallel lines.","wf.o.pr":"The price is moving sideways between two levels.","wf.o.s2":"The price stopped twice at a similar height.","wf.o.d2":"The price bounced twice off a similar level.","wf.st.t":"In progress","wf.st.up":"Broke out upwards","wf.st.dn":"Broke out downwards","wf.in":"The price is between the lines: {a} – {b}.","wf.out.u":"The price is now above the upper line. Only the candle’s close will confirm a breakout.","wf.out.d":"The price is now below the lower line. Only the candle’s close will confirm a breakout.","wf.br":"The price left the lines: {d}.","wf.zas":"Target implied by the shape:","wf.up":"up","wf.dn":"down","wf.ok":"reached {d}","wf.new":"new","wf.fresh":"fresh breakout","wf.0.t":"No clear pattern","wf.0":"The price does not form any known shape right now. When one appears, it will be drawn here automatically.","wf.sh.t":"History too short","wf.sh":"This market has too few candles on this interval to look for patterns.","wf.mi":"The same market on other intervals","wf.mi.0":"no pattern","wf.mi.e":"no data","wf.tb":"Patterns on other markets ({i})","wf.tb.0":"No pattern: {l}.","wf.tb.l":"Still loading markets: {n}.","wf.q":"Can you trust such patterns?","wf.q.a":"Markets checked on this interval ({i}): {m}. Past patterns: {n}. The price reached the target in {p}% of them. A randomly chosen moment on the same charts would give about {q}%.","wf.q.l":"Checking past patterns on other markets…","wf.q.0":"There are too few past patterns on this interval to judge.","wf.q.w":"A pattern describes what the price has done so far. It is neither a forecast nor advice.","wf.tk":"Open chart","wf.q.s":"The difference is too small to rely on.","wf.q.p":"That is better than chance, but markets often move together, so it is still weak evidence.","wf.q.m":"That is worse than chance.","wf.back":"The price is already back between the lines, so this breakout is weak."}};
+for(const l in EXTRA379)if(I18N[l])Object.assign(I18N[l],EXTRA379[l]);
 
 /* v151: ze słowników usunięto klucze, których kod strony nie czyta (150 kluczy: dawne podpisy źródeł i teksty bez użycia); lista i strażnik: testy v151 w test_widoki.cjs */
 /* v152: ze słowników usunięto wpisy zasłonięte (tekst, który później nakładany słownik zastępuje w tym samym języku — widz go nigdy nie widział); kolejność nakładania = kolejność linii for(…); strażnik: testy v152 w test_widoki.cjs */
@@ -10613,7 +10644,8 @@ function renderMethod(){
 }
 function renderPage(){
   const kf=typeof ktSnap==='function'?ktSnap():null;   /* v406: pole formularza kontaktu w trakcie pisania przeżywa odświeżenie strony */
-  if(page==='flows')renderFlows();
+  if(page==='charts')renderCharts();   /* v669 */
+  else if(page==='flows')renderFlows();
   else if(page==='assets')renderAssets();
   else if(page==='sectors')renderSectorsPage();
   else if(page==='sources')renderSources();
@@ -13178,7 +13210,7 @@ function applySetMode(){
   const sc=$('#set-scene');if(sc)sc.hidden=st.mode!=='crypto';   /* v89: scena 3D tylko w CRYPTO */
   const gm=$('#set-map');if(gm)gm.hidden=!gl;
 }
-const PAGES=['flows','assets','sectors','sources','method'];
+const PAGES=['charts','flows','assets','sectors','sources','method'];
 function applyVis(){
   const ov=page==='overview';
   if(gFull&&!(ov&&st.mode==='global')&&window.gSetFull)gSetFull(false);   /* pełny ekran tylko na mapie */
@@ -24944,7 +24976,8 @@ function tkItem(o){
   if(tkNum(o.d)){const s=nfmt(Math.abs(o.d),2),sg2=nSg(o.d,s),c=sg2==='+'?'up':sg2==='−'?'dn':'zero';
     d=`<span class="tk-d ${c}"><span class="sr">${t(c==='up'?'tk.up':c==='dn'?'tk.dn':'tk.eq')} </span><i aria-hidden="true">${c==='up'?'▲':c==='dn'?'▼':'•'}</i> ${sg2}${s}${o.pp?' '+t('u.pp'):'%'}</span>`;}
   const sym=o.sym&&String(o.sym).toUpperCase()!==String(o.name).toUpperCase()?`<b class="tk-s">${escH(o.sym)}</b>`:'';
-  return `<li class="tk-i"${o.tip?` title="${escH(o.tip)}"`:''}>${o.ico?`<span class="tk-ic">${o.ico}</span>`:''}<span class="tk-n">${escH(o.name)}</span>${sym}<span class="tk-v">${o.val}${o.un?`<small>${escH(o.un)}</small>`:''}</span>${d}</li>`;
+  const wf=typeof wfTk==='function'&&o.sym?wfTk(o.sym):'';   /* v669: kliknięcie notowania otwiera jego wykres */
+  return `<li class="tk-i"${wf?` data-wf="${wf}"`:''}${o.tip?` title="${escH(o.tip+(wf?' · '+t('wf.tk'):''))}"`:''}>${o.ico?`<span class="tk-ic">${o.ico}</span>`:''}<span class="tk-n">${escH(o.name)}</span>${sym}<span class="tk-v">${o.val}${o.un?`<small>${escH(o.un)}</small>`:''}</span>${d}</li>`;
 }
 /* rysowanie: etykieta aktualizowana osobno (nie zrywa ruchu), taśma przebudowana tylko przy zmianie pozycji; faza ruchu zachowana */
 function tkPaint(id,items,lab,live,sh){
@@ -25097,9 +25130,312 @@ function tlGlobal(){
 function tlSeen(el){try{if(el&&el.classList&&!el.classList.contains('tl-seen')&&!el.__tlw){el.__tlw=1;setTimeout(()=>{try{el.classList.add('tl-seen');}catch(e){}},1200);}}catch(e){}}   /* v557: animacja wejścia kafli tylko za pierwszym razem */
 function tlRefresh(){try{clearTimeout(TL.t);TL.t=setTimeout(()=>{try{tlGlobal();}catch(e){}},400);}catch(e){}}
 /* v554: koniec kafli rynków */
+/* ===================== v669: zakładka „Wykresy” (polecenie właściciela 20.12.2026) =====================
+   Świece rynków z paska notowań na pięciu interwałach i formacje rysowane same. Formacje liczone wyłącznie z ZAMKNIĘTYCH świec (bieżąca rysuje się na żywo,
+   ale nie tworzy i nie kasuje formacji). Rynek bez świec na żywo ma jedną cenę dziennie z plików strony: linia, tylko dzień i tydzień. Odpowiedź ze starymi
+   cenami (wycofana para) jest odrzucana. Odświeżanie tylko na widocznej zakładce: wybrany wykres co 10 s i zaraz po zamknięciu świecy, reszta rzadziej. */
+var WF={d:{},p:{},h:{},zr:{},m:'BTC',i:'4h',fo:true,ma:false,v:null,hov:null,cur:null,lang:'',tab:false,kol:[],akt:0};
+const WF_I={'30m':18e5,'1h':36e5,'4h':144e5,'1d':864e5,'1w':6048e5},WF_IK=Object.keys(WF_I),WF_N=500,WF_MIN=40;
+/* g: c — krypto, s — świat; b / h — symbol świec na żywo (dwa niezależne adresy; o — który pierwszy), x — indeks z pliku, r — rentowność z pliku, u — surowiec z pliku; e — tylko z paska */
+const WF_M=(()=>{const M={};
+  for(const s of 'BTC ETH XRP BNB SOL DOGE ADA TRX LINK AVAX HYPE SUI BCH LTC'.split(' '))M[s]={g:'c',b:s,h:s};
+  for(const s of 'XLM HBAR DOT ZEC'.split(' '))M[s]={g:'c',b:s,h:s,e:1};
+  M.HYPE.o='hb';M.SHIB={g:'c',b:'SHIB',e:1};M.XMR={g:'c',h:'XMR',e:1};
+  const x=(id,n,f,o)=>{M[id]={g:'s',n,f,...o};};
+  x('SPX','S&P 500','us',{h:'xyz:SP500',x:'GSPC'});x('NDX','Nasdaq 100','us',{h:'xyz:XYZ100'});x('IXIC','Nasdaq Composite','us',{x:'IXIC'});x('DJI','Dow Jones','us',{x:'DJI'});
+  x('GDAXI','DAX','de',{x:'GDAXI'});x('FTSE','FTSE 100','gb',{x:'FTSE'});x('WIG20','WIG20','pl',{x:'WIG20'});x('N225','Nikkei 225','jp',{h:'xyz:JP225',x:'N225'});
+  x('HSI','Hang Seng','hk',{x:'HSI'});x('SSEC','Shanghai Composite','cn',{x:'SSEC'});
+  M.GOLD={g:'s',k:'w321.k.gold',gl:'gold',h:'xyz:GOLD',u:'gold',un:'USD'};M.SILVER={g:'s',k:'su295g.k.silver',gl:'silver',h:'xyz:SILVER',u:'silver',un:'USD'};M.BRENT={g:'s',k:'w321.k.brent',gl:'oil',u:'brent',un:'USD'};
+  x('EURUSD','EUR/USD','eu',{h:'xyz:EUR',dec:4});M.US10={g:'s',k:'g.k.us10',f:'us',r:'ust',dec:2,pr:1};M.DE10={g:'s',k:'g.k.de10',f:'de',r:'buba',dec:2,pr:1};
+  return M;})();
+/* skrót z paska notowań → rynek zakładki ('' = nie ma wykresu) */
+const WF_TK={DAX:'GDAXI',UKX:'FTSE',XAU:'GOLD',US10Y:'US10',DE10Y:'DE10'};
+function wfTk(s){try{const m=WF_TK[s]||s;return Object.prototype.hasOwnProperty.call(WF_M,m)?m:'';}catch(e){return '';}}
+const wfN=m=>{const M=WF_M[m];return M.g==='c'?(TK_CN[m]||m):M.k?t(M.k):M.n;};
+const wfIco=m=>{const M=WF_M[m];return tkIco(M.g==='c'?coinImg(m,'sm'):M.gl?glyphImg(M.gl,'sm'):flagImg(M.f,'sm'));};
+const wfZywy=m=>!!(WF_M[m].b||WF_M[m].h);
+const wfMa=(m,i)=>wfZywy(m)||i==='1d'||i==='1w';
+const wfDec=(m,v)=>{const M=WF_M[m];return M.dec!=null?M.dec:v>=1e4?0:v>=1e3?1:v>=1?2:v>=0.01?4:Math.min(10,2-Math.floor(Math.log10(v)));};
+const wfP=(m,v)=>nfmt(v,wfDec(m,v))+(WF_M[m].pr?'%':'');
+const wfPc=x=>{const s=nfmt(Math.abs(x),1);return nSg(x,s)+s+'%';};
+const wfPp=x=>{const s=nfmt(Math.abs(x),2);return nSg(x,s)+s+' '+t('u.pp');};
+const wfDt=(ms,i,y)=>new Date(ms).toLocaleString(LOCALE[LANG]||'pl-PL',i==='1d'||i==='1w'?{day:'numeric',month:'short',...(y?{year:'numeric'}:{}),timeZone:'UTC'}:{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+const wfHms=ms=>new Date(ms).toLocaleTimeString(LOCALE[LANG]||'pl-PL',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+
+/* ---------- formacje: S = [[czas, otwarcie, najwyżej, najniżej, zamknięcie, obrót]…]; wynik zależy tylko od podanych świec (nic z przyszłości) ---------- */
+const WF_F=(()=>{
+  const sr=a=>a.reduce((x,y)=>x+y,0)/a.length,na=(L,i)=>L.p+L.m*(i-L.i),SK=[2.5,4,6,9],MAX=280,WYS=0.7;   /* WYS: formacja wyższa niż podwojenie ceny — rysowana, ale bez zasięgu (kilkaset procent nic nie mówi) */
+  const ln=S=>S.map(s=>[s[0],Math.log(s[1]),Math.log(s[2]),Math.log(s[3]),Math.log(s[4])]);   /* skala logarytmiczna: zasięg nigdy poniżej zera */
+  function atr(S,n=14){const r=S.map((s,i)=>i?Math.max(s[2]-s[3],Math.abs(s[2]-S[i-1][4]),Math.abs(s[3]-S[i-1][4])):s[2]-s[3]);let a=sr(r.slice(0,n));return r.map((x,i)=>i<n?a:(a=(a*(n-1)+x)/n));}
+  /* szczyty i dołki na przemian; zwrot uznany dopiero po ruchu o k × zwykła zmienność w drugą stronę (od = świeca, na której to wiadomo) */
+  function zwroty(S,A,k){const P=[];let d=0,hi=0,lo=0;
+    for(let i=1;i<S.length;i++){const pr=k*A[i];
+      if(d>=0&&S[i][2]>=S[hi][2])hi=i;if(d<=0&&S[i][3]<=S[lo][3])lo=i;
+      if(d>=0&&hi<i&&S[hi][2]-S[i][3]>=pr){P.push({i:hi,p:S[hi][2],g:1,od:i});d=-1;lo=i;}
+      else if(d<=0&&lo<i&&S[i][2]-S[lo][3]>=pr){P.push({i:lo,p:S[lo][3],g:0,od:i});d=1;hi=i;}}
+    return P;}
+  function linia(Q,gora,tol){let best=null;
+    for(let a=0;a<Q.length;a++)for(let b=a+1;b<Q.length;b++){const L={i:Q[a].i,p:Q[a].p,m:(Q[b].p-Q[a].p)/(Q[b].i-Q[a].i)},e=Q.map(q=>gora?q.p-na(L,q.i):na(L,q.i)-q.p);
+      if(Math.max(...e)>tol)continue;const dot=e.filter(x=>Math.abs(x)<=tol).length;if(!best||dot>best.dot||(dot===best.dot&&b-a>best.r))best={...L,dot,r:b-a};}
+    return best;}
+  function rodzaj(su,sl,r){
+    if(Math.abs(su-sl)<0.2){const s=(su+sl)/2;return Math.abs(s)<0.2?'pr':s>0?'kg':'kd';}
+    if(r>0.75)return null;
+    if(su<-0.1&&sl>0.1)return 'tr';if(Math.abs(su)<=0.1&&sl>0.1)return 'tg';if(Math.abs(sl)<=0.1&&su<-0.1)return 'td';
+    return su>0.1&&sl>0.1?'wg':su<-0.1&&sl<-0.1?'wd':null;}
+  /* co stało się po ostatnim zwrocie: wybicie = zamknięcie świecy wyraźnie poza linią (5% wysokości formacji: pomiar 20.12 na 1907 wybiciach — powrotów w 3 świece ok. 22% zamiast 36%), potem zasięg albo powrót za przeciwną linię */
+  function dalej(S,A,f){const n=S.length;
+    for(let i=f.od;i<n;i++){const u=na(f.U,i),l=na(f.L,i),c=S[i][4],z=Math.max(0.15*A[i],0.05*f.w);if(u-l<=0)return {...f,st:'w',kon:i};
+      const k=c>u+z?1:c<l-z?-1:0;if(!k)continue;if(f.ty&&k!==f.ty)return {...f,st:'n',kon:i};
+      const cel=(k>0?u:l)+k*f.w,stop=k>0?l:u,r={...f,st:'b',k,kon:i,cel,stop};
+      for(let j=i+1;j<n;j++){if(k>0?S[j][4]<stop:S[j][4]>stop)return {...r,wy:0,kw:j};if(k>0?S[j][2]>=cel:S[j][3]<=cel)return {...r,wy:1,kw:j};}   /* ta sama miara co wynik() niżej */
+      return r;}
+    return {...f,st:'t',kon:n-1};}
+  function kand(S,A,k){const P=zwroty(S,A,k),out=[];
+    for(let e=P.length;e>=4;e--){
+      for(const m of [7,6,5]){if(e<m)continue;const Q=P.slice(e-m,e),a=Q[0].i,b=Q[m-1].i,H=Q.filter(q=>q.g),D=Q.filter(q=>!q.g);
+        const w=Math.max(...H.map(q=>q.p))-Math.min(...D.map(q=>q.p)),tol=0.06*w,U=linia(H,true,tol),L=linia(D,false,tol);if(!U||!L)continue;
+        const w0=na(U,a)-na(L,a),w1=na(U,b)-na(L,b);if(w0<=0||w1<=0||w0<3*A[b])continue;
+        const r=rodzaj(U.m*(b-a)/w0,L.m*(b-a)/w0,w1/w0);if(!r)continue;
+        let z=0;for(let i=a;i<=b;i++)if(S[i][4]>na(U,i)+tol||S[i][4]<na(L,i)-tol)z++;if(z>0.03*(b-a))continue;
+        out.push({r,U,L,a,b,od:Q[m-1].od,w:r==='pr'||r[0]==='k'?(w0+w1)/2:w0,dot:U.dot+L.dot,Q});break;}
+      const [x,p1,s,p2]=P.slice(e-4,e),g=p1.g?1:-1,h=g*(p1.p-s.p);   /* podwójny szczyt / dołek: ruch wstępny, dwa podobne zwroty, linia szyi */
+      if(h>0&&Math.abs(p1.p-p2.p)<=0.12*h&&g*(p1.p-x.p)>=1.3*h&&Math.min(h,g*(p2.p-s.p))>=3*A[p2.i]){
+        const sz={i:s.i,p:s.p,m:0},gr={i:p1.i,p:g>0?Math.max(p1.p,p2.p):Math.min(p1.p,p2.p),m:0};
+        out.push({r:g>0?'s2':'d2',U:g>0?gr:sz,L:g>0?sz:gr,a:p1.i,b:p2.i,od:p2.od,w:h,dot:4,Q:[x,p1,s,p2],ty:-g});}}
+    return out;}
+  const wspol=(f,g)=>Math.min(f.b,g.b)-Math.max(f.a,g.a)>0.55*Math.min(f.b-f.a,g.b-g.a);
+  function szukaj(S0,ile){if(S0.length<WF_MIN)return [];const S=ln(S0),A=atr(S),n=S.length,K=[],W=[];
+    for(const k of SK)for(const f0 of kand(S,A,k)){const f=dalej(S,A,f0),d=f.b-f.a;if(f.st==='w'||f.st==='n'||f.wy===0||d<12||d>MAX)continue;
+      const wiek=n-1-(f.st==='t'?f.b:f.kon);if(wiek>Math.max(8,(f.st==='t'?0.9:0.5)*d))continue;
+      K.push({...f,oc:(f.st==='t'?1.5:0)+f.dot*0.5+Math.log2(d)*0.6-2*wiek/d});}
+    K.sort((x,y)=>y.oc-x.oc);for(const f of K){if(W.some(g=>wspol(f,g)))continue;W.push(f);if(W.length>=ile)break;}
+    return W;}
+  /* co było pierwsze: zasięg (dotknięcie) czy zamknięcie za poziomem odwrotu; null — jeszcze nic */
+  const wynik=(S,i,k,cel,stop)=>{for(let j=i+1;j<S.length;j++){if(k>0?S[j][4]<stop:S[j][4]>stop)return 0;if(k>0?S[j][2]>=cel:S[j][3]<=cel)return 1;}return null;};
+  /* dawne formacje tego wykresu, których wynik już znamy: n — ile, u — ile doszło do zasięgu, p — ile doszłoby przypadkiem: te same odległości (w zwykłej zmienności)
+     liczone od innych momentów tego samego wykresu i tą samą miarą */
+  function dawne(S0){if(S0.length<60)return {n:0,u:0,p:0};const S=ln(S0),A=atr(S),W=[],R=[];
+    for(const k of SK)for(const f0 of kand(S,A,k)){const f=dalej(S,A,f0);if(f.st==='b'&&f.wy!==undefined&&f.b-f.a>=12&&f.b-f.a<=MAX&&f.w<=WYS&&f.k*(f.cel-S[f.kon][4])>0)W.push(f);}
+    W.sort((x,y)=>x.kon-y.kon);for(const f of W)if(!R.some(g=>wspol(f,g)))R.push(f);
+    const p=R.reduce((x,f)=>{const c=S[f.kon][4],z=(f.cel-c)/A[f.kon],d=(f.stop-c)/A[f.kon];let t=0,w=0;for(let i=14;i<S.length-1;i+=3){const r=wynik(S,i,f.k,S[i][4]+z*A[i],S[i][4]+d*A[i]);if(r!==null){w++;t+=r;}}return x+(w?t/w:Math.abs(d)/(Math.abs(d)+Math.abs(z)));},0);
+    return {n:R.length,u:R.filter(f=>f.wy===1).length,p};}
+  return {szukaj,dawne,na,WYS};})();
+
+/* ---------- dane ---------- */
+/* świece z odpowiedzi: tylko poprawne liczby, rosnący czas; ostatnia starsza niż 3 świece (co najmniej 6 h) = para wycofana → null */
+function wfCzyste(S,st,now){
+  if(!Array.isArray(S))return null;const R=[];let p=0;
+  for(const x of S){if(!Array.isArray(x)||!x.slice(0,5).every(v=>typeof v==='number'&&isFinite(v)&&v>0)||x[0]<=p)continue;
+    if(x[2]<Math.max(x[1],x[4])||x[3]>Math.min(x[1],x[4]))continue;p=x[0];R.push([x[0],x[1],x[2],x[3],x[4],x[5]>0?x[5]:0]);}
+  return R.length&&now-R[R.length-1][0]<=Math.max(3*st,216e5)?R:null;}
+/* dni → tygodnie od poniedziałku; l — seria samych zamknięć (linia); pierwszy, zwykle niepełny tydzień odpada */
+function wfTyg(D,l){const W=[];let k0=null;
+  for(const x of D){const k=Math.floor((x[0]/864e5+3)/7),w=W[W.length-1];
+    if(k!==k0){k0=k;W.push([(k*7-3)*864e5,x[1],x[2],x[3],x[4],x[5]]);}
+    else if(l)w[1]=w[2]=w[3]=w[4]=x[4];else{w[2]=Math.max(w[2],x[2]);w[3]=Math.min(w[3],x[3]);w[4]=x[4];w[5]+=x[5];}}
+  return W.slice(1);}
+function wfLacz(A,B){const i=A.findIndex(x=>x[0]>=B[0][0]);return (i<0?A:A.slice(0,i)).concat(B).slice(-WF_N);}
+const wfSyg=()=>typeof AbortSignal!=='undefined'&&AbortSignal.timeout?AbortSignal.timeout(12000):undefined;
+const WF_ZR={
+  b:(s,i,od,n)=>fetch('https://data-api.binance.vision/api/v3/klines?symbol='+s+'USDT&interval='+i+(od?'&startTime='+od:'')+'&limit='+n,{cache:'no-store',credentials:'omit',signal:wfSyg()})
+    .then(r=>r.ok?r.json():null).then(j=>Array.isArray(j)?j.map(x=>[+x[0],+x[1],+x[2],+x[3],+x[4],+x[7]]):null),
+  h:(s,i,od,n)=>{const w=i==='1w',st=WF_I[w?'1d':i],now=Date.now();
+    return fetch('https://api.hyperliquid.xyz/info',{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',credentials:'omit',signal:wfSyg(),
+      body:JSON.stringify({type:'candleSnapshot',req:{coin:s,interval:w?'1d':i,startTime:w?now-(n*7+7)*st:od||now-n*st,endTime:now+st}})})
+      .then(r=>r.ok?r.json():null).then(j=>{if(!Array.isArray(j))return null;const S=j.map(x=>[+x.t,+x.o,+x.h,+x.l,+x.c,+x.v*+x.c]);return w?wfTyg(S):S;});}};
+/* cena dzienna z plików strony (indeksy, rentowności, surowce) → świece bez korpusu (linia) */
+function wfPlik(m,i){const M=WF_M[m],Z=R=>{const S=(Array.isArray(R)?R:[]).filter(r=>Array.isArray(r)&&/^\d{4}-\d\d-\d\d$/.test(r[0])&&typeof r[1]==='number'&&r[1]>0).sort((a,b)=>a[0]<b[0]?-1:1).map(r=>[Date.parse(r[0]+'T00:00:00Z'),r[1],r[1],r[1],r[1],0]);
+    return S.length?(i==='1w'?wfTyg(S,true):S.slice(-WF_N)):null;};
+  if(i!=='1d'&&i!=='1w')return Promise.resolve(null);
+  if(M.g==='c')return Promise.resolve(typeof kcSeries==='function'?Z(kcSeries(m)):null);
+  if(M.x)return srvJSON('indeksy').then(j=>j&&j.ix&&j.ix[M.x]?Z(j.ix[M.x].d):null);
+  if(M.r)return srvJSON('rynki').then(j=>j?Z(j[M.r]):null);
+  if(M.u)return Promise.all([srvJSON('surowce'),srvJSON('surowce-hist')]).then(([a,b])=>{const C=a&&a.ceny||{},H=b&&b.d||{},o=k=>(C[k]&&Array.isArray(C[k].d)?C[k].d:[]),kn=k=>{const r=o(k).filter(x=>x&&x[1]>0);return r.length?r[r.length-1][0]:'';};
+    const f=M.u+'_fut',k=M.u==='brent'&&kn(f)>kn(M.u)?f:M.u,X=new Map();(Array.isArray(H[k])?H[k]:[]).concat(o(k)).forEach(r=>{if(Array.isArray(r))X.set(r[0],r[1]);});return Z([...X]);});   /* jak pasek: kontrakt, gdy świeższy niż cena fizyczna */
+  return Promise.resolve(null);}
+/* pobranie: pełne albo tylko ostatnie świece; kolejne adresy po kolei, na końcu cena dzienna z plików. X: S świece, z — źródło, cz — ostatnie udane, pr — ostatnia próba, e — błędy z rzędu */
+function wfPob(m,i){
+  const k=m+'|'+i,X=WF.d[k]||(WF.d[k]={S:null,z:'',cz:0,pr:0,e:0,p:null}),M=WF_M[m],st=WF_I[i];if(X.p)return X.p;X.pr=Date.now();
+  const L=X.S&&X.z!=='p'?X.S:null,od=L&&L.length>3&&(X.pr-L[L.length-1][0])/st<60?L[L.length-2][0]:0;
+  const kol=(M.o||'bh').split('').filter(z=>M[z]).sort((a,b)=>(WF.zr[m]===b)-(WF.zr[m]===a));
+  const idz=q=>{if(q>=kol.length)return Promise.race([wfPlik(m,i).catch(()=>null),new Promise(r=>setTimeout(r,2e4,null))]).then(S=>S?['p',S]:null);
+    const z=kol[q],cz=od&&X.z===z;return WF_ZR[z](M[z],i,cz?od:0,cz?Math.min(100,Math.ceil((Date.now()-od)/st)+2):WF_N).catch(()=>null).then(S=>{const C=wfCzyste(S,st,Date.now());if(!C||(!cz&&C.length<3))return idz(q+1);WF.zr[m]=z;return [z,cz?wfLacz(X.S,C):C];});};
+  return X.p=idz(0).then(r=>{X.p=null;if(!r||(r[0]==='p'&&X.S&&X.z!=='p'&&X.pr-X.cz<6*36e5)){X.e++;return false;}   /* świeże świece zostają na ekranie, gdy chwilowo odpowiada tylko plik */
+    X.z=r[0];X.S=r[1];X.cz=Date.now();X.e=0;return true;},()=>{X.p=null;X.e++;return false;});}
+/* ile świec jest zamkniętych (bieżąca nie tworzy formacji); cena dzienna z pliku — wszystkie, tydzień z pliku — bez bieżącego */
+function wfZam(X,i,now){const S=X.S,l=S[S.length-1][0];return X.z==='p'&&i==='1d'?S.length:l+WF_I[i]>now?S.length-1:S.length;}
+function wfForm(m,i){const X=WF.d[m+'|'+i];if(!X||!X.S)return [];const n=wfZam(X,i,Date.now());if(n<WF_MIN)return [];
+  const k=m+'|'+i,s=X.S[0][0]+'/'+X.S[n-1][0]+'/'+X.S[n-1][4],P=WF.p[k];if(P&&P.s===s)return P.f;const f=WF_F.szukaj(X.S.slice(0,n),i==='1w'?2:3);f.n=n;WF.p[k]={s,f};return f;}
+/* dawne przypadki z wszystkich wczytanych rynków na tym interwale */
+function wfDawne(i){const R={n:0,u:0,p:0,m:0};for(const k in WF.d){const X=WF.d[k],j=k.split('|');if(j[1]!==i||!X.S||X.S.length<60)continue;const n=wfZam(X,i,Date.now()),s=X.S[0][0]+'/'+X.S[n-1][0];
+    let H=WF.h[k];if(!H||H.s!==s)H=WF.h[k]={s,r:WF_F.dawne(X.S.slice(0,n))};R.n+=H.r.n;R.u+=H.r.u;R.p+=H.r.p;R.m++;}return R;}
+
+/* różnica wobec przypadku: w granicach zwykłego rozrzutu (2 odchylenia), lepiej albo gorzej */
+function wfOcena(D){const q=D.p/D.n,z=(D.u-D.p)/Math.sqrt(D.n*q*(1-q)||1);return Math.abs(z)<2?'wf.q.s':z>0?'wf.q.p':'wf.q.m';}
+
+/* ---------- rysowanie ---------- */
+const wfCss=()=>{const g=getComputedStyle(document.documentElement),w=getComputedStyle($('#page-charts')),c=k=>g.getPropertyValue(k).trim(),f=k=>w.getPropertyValue(k).trim();
+  return {tx:c('--tx'),mut:c('--mut'),dim:c('--dim'),line:c('--line'),gr:c('--gr'),rd:c('--rd'),pan:c('--panel-2'),f:[f('--wf0'),f('--wf1'),f('--wf2')],m:[f('--wfa'),f('--wfb')]};};
+const wfSma=(S,n)=>{let s=0;return S.map((x,i)=>{s+=x[4];if(i>=n)s-=S[i-n][4];return i>=n-1?s/n:null;});};
+/* znaczniki czasu: najdrobniejszy podział (godziny, dni, miesiące, lata), przy którym napisy się nie stykają */
+function wfOs(S,i0,i1,bw,iv){
+  const dz=iv==='1d'||iv==='1w',D=x=>{const d=new Date(x);return dz?[d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate(),0]:[d.getFullYear(),d.getMonth(),d.getDate(),d.getHours()];};
+  const LL=(dz?[]:[3,6,12].map(h=>[d=>d[3]%h?null:d.join('-'),0])).concat([1,2,5,10].map(q=>[d=>d[0]+'-'+d[1]+'-'+Math.min(Math.floor((d[2]-1)/q),Math.ceil(30/q)-1),1]),[1,3,6].map(q=>[d=>d[0]+'-'+Math.floor(d[1]/q),2]),[1,2,5].map(q=>[d=>Math.floor(d[0]/q),3]));
+  const a=Math.max(1,Math.ceil(i0)),b=Math.min(S.length,Math.floor(i1));
+  for(const [f,lv] of LL){const R=[];let pp=f(D(S[a-1][0])),ok=true;
+    for(let i=a;i<b;i++){const d=D(S[i][0]),k=f(d);if(k==null||k===pp){if(k!=null)pp=k;continue;}pp=k;if(R.length&&(i-R[R.length-1][0])*bw<62){ok=false;break;}R.push([i,d]);}
+    if(!ok)continue;if(R.length<2&&lv<3&&b-a>30&&lv<1)continue;
+    return R.map(([i,d])=>{const o=lv===3||(lv===2&&d[1]===0)?{year:'numeric'}:lv===2?{month:'short'}:lv===1||d[3]===0?{day:'numeric',month:'short'}:{hour:'2-digit',minute:'2-digit'};
+      return [i,new Date(S[i][0]).toLocaleString(LOCALE[LANG]||'pl-PL',dz?{...o,timeZone:'UTC'}:o)];});}
+  return [];}
+function wfRys(cv,m,iv,F,o){
+  const X=WF.d[m+'|'+iv],S=X.S,b=cv.parentElement.getBoundingClientRect(),w=b.width,h=b.height,r=window.devicePixelRatio||1;if(!w||!h)return null;
+  if(cv.width!==Math.round(w*r)||cv.height!==Math.round(h*r)){cv.width=Math.round(w*r);cv.height=Math.round(h*r);}
+  const x=cv.getContext('2d'),C=o.c,n=S.length,lin=X.z==='p',R=o.mini?0:w<520?56:66,B=o.mini?0:22,zw=F.n||n;x.setTransform(r,0,0,r,0,0);x.clearRect(0,0,w,h);
+  const i0=o.v[0],i1=o.v[1],bw=(w-R)/(i1-i0),Xp=i=>(i-i0+.5)*bw,p0=Math.max(0,Math.floor(i0)),p1=Math.min(n,Math.ceil(i1)),vh=lin||o.mini?0:h*.12;
+  let lo=Infinity,hi=-Infinity;for(let i=p0;i<p1;i++){lo=Math.min(lo,S[i][3]);hi=Math.max(hi,S[i][2]);}if(!(hi>0))return null;lo=Math.log(lo);hi=Math.log(hi);
+  const roz=Math.max(hi-lo,1e-4),na=WF_F.na,cele=f=>f.w>WF_F.WYS?[]:f.st==='b'?[[f.cel,f.k>0]]:[[na(f.U,zw-1)+f.w,true],[na(f.L,zw-1)-f.w,false]].filter(c=>!f.ty||c[1]===(f.ty>0));
+  if(!o.mini)for(const f of F)for(const [c] of cele(f))if(c<hi+roz*.75&&c>lo-roz*.75){lo=Math.min(lo,c);hi=Math.max(hi,c);}
+  const pad=(hi-lo)*.06||.001;lo-=pad;hi+=pad;const H=h-B-vh,Y=p=>H-(p-lo)/(hi-lo)*H,cl=y=>Math.max(9,Math.min(H-9,y));
+  x.font='11px "Instrument Sans",system-ui,sans-serif';x.textBaseline='middle';
+  if(!o.mini){x.strokeStyle=C.line;x.fillStyle=C.dim;x.lineWidth=1;const a=Math.exp(lo),z=Math.exp(hi),e=10**Math.floor(Math.log10((z-a)/6)),st=[1,2,2.5,5,10,20].map(q=>q*e).find(q=>(z-a)/q<=H/46)||(z-a)/4;let dc=0;while(dc<8&&Math.abs(st*10**dc-Math.round(st*10**dc))>1e-6)dc++;
+    for(let p=Math.ceil(a/st)*st;p<z;p+=st){const y=Y(Math.log(p));if(y<8||y>H-4)continue;x.globalAlpha=.6;x.beginPath();x.moveTo(0,Math.round(y)+.5);x.lineTo(w-R,Math.round(y)+.5);x.stroke();x.globalAlpha=1;x.fillText(nfmt(p,dc),w-R+7,y);}
+    x.textAlign='center';for(const [i,s] of wfOs(S,i0,i1,bw,iv)){const q=Xp(i);if(q<24||q>w-R-20)continue;x.fillText(s,q,h-9);x.globalAlpha=.35;x.beginPath();x.moveTo(Math.round(q)+.5,0);x.lineTo(Math.round(q)+.5,h-B);x.stroke();x.globalAlpha=1;}x.textAlign='left';}
+  x.save();x.beginPath();x.rect(0,0,w-R,h-B);x.clip();
+  if(vh){let mx=0;for(let i=p0;i<p1;i++)mx=Math.max(mx,S[i][5]);if(mx>0){x.globalAlpha=.32;for(let i=p0;i<p1;i++){const q=S[i][5]/mx*(vh-6);x.fillStyle=S[i][4]>=S[i][1]?C.gr:C.rd;x.fillRect(Xp(i)-bw*.35,h-B-q,Math.max(.6,bw*.7),q);}x.globalAlpha=1;}}
+  F.forEach((f,q)=>{const c=C.f[q],e=f.st==='t'?zw-1+(i1-zw)*.5:f.kon,ap=(f.L.p-f.U.p+f.U.m*f.U.i-f.L.m*f.L.i)/(f.U.m-f.L.m),e2=isFinite(ap)&&ap>f.b?Math.min(e,ap):e,P=(l,i)=>[Xp(i),Y(na(l,i))],L=(a,z)=>{x.beginPath();x.moveTo(...a);x.lineTo(...z);x.stroke();};
+    x.fillStyle=c;x.globalAlpha=.09;x.beginPath();x.moveTo(...P(f.U,f.a));x.lineTo(...P(f.U,e2));x.lineTo(...P(f.L,e2));x.lineTo(...P(f.L,f.a));x.fill();x.globalAlpha=1;x.strokeStyle=c;x.lineWidth=o.mini?1.4:2;L(P(f.U,f.a),P(f.U,e2));L(P(f.L,f.a),P(f.L,e2));
+    x.globalAlpha=.5;x.lineWidth=1;x.beginPath();f.Q.forEach((z,i)=>x[i?'lineTo':'moveTo'](Xp(z.i),Y(z.p)));x.stroke();x.globalAlpha=1;});
+  if(lin){x.strokeStyle=C.tx;x.lineWidth=1.6;x.lineJoin='round';x.beginPath();for(let i=p0;i<p1;i++)x[i===p0?'moveTo':'lineTo'](Xp(i),Y(Math.log(S[i][4])));x.stroke();}
+  else for(let i=p0;i<p1;i++){const s=S[i],q=Math.max(1,bw*.68),a=Y(Math.log(Math.max(s[1],s[4]))),z=Y(Math.log(Math.min(s[1],s[4]))),g=Y(Math.log(s[2]));x.fillStyle=s[4]>=s[1]?C.gr:C.rd;x.fillRect(Xp(i)-.5,g,1,Math.max(1,Y(Math.log(s[3]))-g));x.fillRect(Xp(i)-q/2,a,q,Math.max(1,z-a));}
+  if(o.ma)[50,200].forEach((k,q)=>{const E=wfSma(S,k);x.strokeStyle=C.m[q];x.lineWidth=1.5;x.beginPath();let d=0;for(let i=p0;i<p1;i++)if(E[i]!=null)x[d++?'lineTo':'moveTo'](Xp(i),Y(Math.log(E[i])));x.stroke();});
+  if(!o.mini){const zaj=[];F.forEach((f,q)=>cele(f).forEach(([z,g])=>{const s=f.st==='b'?f.kon:zw-1,y0=Y(na(g?f.U:f.L,s)),y=Y(z),y1=cl(y),pz=y!==y1;
+      x.strokeStyle=C.f[q];x.lineWidth=1.5;x.setLineDash([2,4]);x.beginPath();x.moveTo(Xp(s),y0);x.lineTo(Xp(s),y1);if(!pz)x.lineTo(w-R,y1);x.stroke();x.setLineDash([]);
+      const T=t(f.st==='b'?'wf.l.z':g?'wf.l.u':'wf.l.d',{p:wfP(m,Math.exp(z))})+(pz?(g?' ↑':' ↓'):''),tw=x.measureText(T).width+16;let ty=y1+(g?12:-12),li=0;while(zaj.some(a=>Math.abs(a-ty)<17)&&li++<6)ty+=g?17:-17;zaj.push(ty);
+      const tx=Math.max(2,Math.min(Math.max(Xp(s),Xp(n-1)+bw/2)+6,w-R-tw-2));x.fillStyle=C.pan;x.fillRect(tx,ty-8,tw,16);x.fillStyle=C.f[q];x.fillRect(tx,ty-8,3,16);x.fillStyle=C.tx;x.fillText(T,tx+9,ty+.5);}));}
+  x.restore();
+  if(!o.mini){const s=S[n-1],y=cl(Y(Math.log(s[4]))),pw=n>1?S[n-2][4]:s[1];x.fillStyle=s[4]>=pw?C.gr:C.rd;x.fillRect(w-R+1,y-9,R-1,18);x.fillStyle='#000';x.fillText(wfP(m,s[4]),w-R+7,y+.5);
+    const v=o.hov;if(v&&v.i>=p0&&v.i<n&&v.i<i1){const yy=v.y!=null?v.y:Y(Math.log(S[v.i][4]));x.strokeStyle=C.mut;x.globalAlpha=.8;x.setLineDash([3,3]);x.beginPath();x.moveTo(Xp(v.i),0);x.lineTo(Xp(v.i),h-B);if(yy<H){x.moveTo(0,yy);x.lineTo(w-R,yy);}x.stroke();x.setLineDash([]);x.globalAlpha=1;
+      if(v.y!=null&&yy<H){const T=wfP(m,Math.exp(lo+(H-yy)/H*(hi-lo)));x.fillStyle=C.pan;x.fillRect(w-R+1,yy-9,R-1,18);x.fillStyle=C.tx;x.fillText(T,w-R+7,yy+.5);}}}
+  return {bw,i:p=>Math.floor(p/bw+i0)};}
+/* okno widoku [od, do]: samo mieści formacje; po przesunięciu lub powiększeniu — wybór czytelnika liczony od ostatniej świecy (nowe świece same wchodzą) */
+function wfWid(n,F,ma,wl){if(wl)return [n+wl.e-wl.w,n+wl.e];const a=Math.max(0,Math.min(n-ma,...F.map(f=>f.a-Math.max(6,(f.b-f.a)*.12))));return [a,n+(n-a)*(ma<100?.06:.18)];}
+
+/* ---------- treść ---------- */
+const wfSet=(q,h)=>{const e=typeof q==='string'?$(q):q;if(e&&e._wf!==h){e._wf=h;e.innerHTML=h;}return e;};
+function wfZnak(f,n){const a=n-1-(f.st==='b'?f.kon:f.od);return a<=2?`<em class="wf-new">${escH(t(f.st==='b'?'wf.fresh':'wf.new'))}</em>`:'';}
+const wfStan=f=>f.st==='t'?`<span class="neu">${escH(t('wf.st.t'))}</span>`:`<span class="${f.k>0?'pos':'neg'}">${escH(t(f.k>0?'wf.st.up':'wf.st.dn'))} <i aria-hidden="true">${f.k>0?'▲':'▼'}</i></span>`;
+function wfKarta(f,q,m,i,X,n){
+  const c=X.S[X.S.length-1][4],e=Math.exp,na=WF_F.na,u=e(na(f.U,X.S.length-1)),l=e(na(f.L,X.S.length-1)),ce=f.w<=WF_F.WYS,z=p=>`<b>${wfP(m,e(p))}</b> (${WF_M[m].pr?wfPp(e(p)-c):wfPc((e(p)/c-1)*100)})`;let s='';
+  if(f.st==='t')s=`<p>${c>u||c<l?`<b>${escH(t(c>u?'wf.out.u':'wf.out.d'))}</b>`:escH(t('wf.in',{a:wfP(m,l),b:wfP(m,u)}))}</p>${!ce?'':`<p>${escH(t('wf.zas'))} ${[f.ty<0?'':t('wf.up')+' '+z(na(f.U,n-1)+f.w),f.ty>0?'':t('wf.dn')+' '+z(na(f.L,n-1)-f.w)].filter(Boolean).join(', ')}.</p>`}`;
+  else s=`<p>${escH(t('wf.br',{d:wfDt(X.S[f.kon][0],i,1)}))}</p>${!ce?'':`<p>${escH(t('wf.zas'))} ${f.wy?`<b>${wfP(m,e(f.cel))}</b>, ${escH(t('wf.ok',{d:wfDt(X.S[f.kw][0],i,1)}))}`:z(f.cel)}.</p>`}${!f.wy&&(f.k>0?c<e(na(f.U,f.kon)):c>e(na(f.L,f.kon)))?`<p><b>${escH(t('wf.back'))}</b></p>`:''}`;
+  return `<div class="wf-f" style="--c:var(--wf${q})"><h3>${escH(t('wf.n.'+f.r))} ${wfZnak(f,n)}</h3><p class="wf-s">${wfStan(f)}</p><p>${escH(t('wf.o.'+f.r))}</p>${s}</div>`;}
+function wfSzk(){const w=$('#page-charts');if(!w)return;if(WF.lang===LANG&&w.firstChild)return;WF.lang=LANG;
+  const ch=g=>Object.keys(WF_M).filter(m=>WF_M[m].g===g).map(m=>`<button type="button" class="chip-n wf-ch" data-wf="${m}"${WF_M[m].e?' data-e hidden':''}>${wfIco(m)}${escH(wfN(m))}</button>`).join('');
+  w.innerHTML=`<h1>${escH(t('nav.charts'))}</h1><p class="sub">${escH(t('wf.d'))}</p>
+  <div class="wf-pick"><div class="wf-row" role="group" aria-label="${escH(t('tab.crypto'))}"><span class="wf-g">${escH(t('tab.crypto'))}</span>${ch('c')}</div><div class="wf-row" role="group" aria-label="${escH(t('wf.g.s'))}"><span class="wf-g">${escH(t('wf.g.s'))}</span>${ch('s')}</div></div>
+  <section class="panel wf-box"><div class="wf-hd"><h2 id="wf-h"></h2><span id="wf-px"></span><span class="wf-st"><span id="wf-st"></span><span id="wf-cd"></span></span></div>
+  <div class="wf-tools"><div class="seg" id="wf-iv" role="group" aria-label="${escH(t('wf.iv'))}"></div><button type="button" class="wf-tg" id="wf-fo">${escH(t('wf.b.fo'))}</button><button type="button" class="wf-tg" id="wf-ma">${escH(t('wf.b.ma'))}</button>
+  <span class="wf-zm"><button type="button" id="wf-zo" aria-label="${escH(t('wf.zo'))}" title="${escH(t('wf.zo'))}">−</button><button type="button" id="wf-zi" aria-label="${escH(t('wf.zi'))}" title="${escH(t('wf.zi'))}">+</button><button type="button" id="wf-zr" hidden>${escH(t('wf.zr'))}</button></span></div>
+  <p class="wf-tip" id="wf-tip"></p><div class="wf-cv" id="wf-cv" tabindex="0" role="img"><canvas aria-hidden="true"></canvas><p class="wf-msg" id="wf-msg" hidden></p></div>
+  <div class="wf-fl" id="wf-fl" aria-live="polite"></div><p class="sub wf-note" id="wf-note"></p></section>
+  <section class="wf-sec"><h2>${escH(t('wf.mi'))}</h2><div class="wf-mg" id="wf-mg"></div></section>
+  <section class="panel wf-box" id="wf-tb"><h2 id="wf-tb-h"></h2><div id="wf-tb-l"></div><p class="sub" id="wf-tb-0"></p></section>
+  <section class="panel wf-box"><h2>${escH(t('wf.q'))}</h2><p id="wf-q"></p><p class="sub">${escH(t('wf.q.w'))}</p></section>`;
+  wfObs();}
+function wfCzas(){   /* podpis „na żywo” i odliczanie do zamknięcia świecy — co sekundę, bez pobierania */
+  const X=WF.d[WF.m+'|'+WF.i],a=$('#wf-st'),c=$('#wf-cd');if(!a||!c)return;let s='',q='';
+  if(X&&X.S){const l=X.S[X.S.length-1][0],now=Date.now(),kon=l+WF_I[WF.i];
+    if(X.z==='p'){const D=WF.d[WF.m+'|1d'],E=WF.i==='1d'?X:D;if(E&&E.S&&E.z==='p')s=escH(t('wf.eod',{d:wfDt(E.S[E.S.length-1][0],'1d',1)}));}
+    else if(now-X.cz<45e3&&kon>now-6e4){s=`<i class="wf-dot"></i>${escH(t('wf.live',{t:wfHms(X.cz)}))}`;const r=Math.max(0,Math.ceil((kon-now)/1e3)),d=Math.floor(r/86400),g=Math.floor(r%86400/3600),mi=Math.floor(r%3600/60),p2=v=>String(v).padStart(2,'0');q=t('wf.cd',{t:d?d+' d '+g+' h':(g?g+':'+p2(mi):mi)+':'+p2(r%60)});}
+    else s=escH(t('wf.old',{t:wfHms(X.cz)}));}
+  wfSet(a,s);if(c.textContent!==q)c.textContent=q;}
+/* cena sprzed dokładnie 24 godzin: ze świecy 30-minutowej (albo godzinnej), w której ta chwila leży */
+function wfDoba(m,now){const T=now-864e5;for(const i of ['30m','1h']){const X=WF.d[m+'|'+i];if(!X||!X.S||X.z==='p')continue;const st=WF_I[i],x=X.S.find(s=>s[0]<=T&&T<s[0]+st);if(x)return x[1]+(x[4]-x[1])*(T-x[0])/st;}return null;}
+function wfGlowny(){   /* wykres, nagłówek i karty formacji wybranego rynku */
+  const m=WF.m,i=WF.i,X=WF.d[m+'|'+i],M=WF_M[m];
+  document.querySelectorAll('#page-charts .wf-ch').forEach(b=>{const on=b.getAttribute('data-wf')===m;b.setAttribute('aria-pressed',on);if(b.hasAttribute('data-e'))b.hidden=!on;});
+  wfSet('#wf-h',wfIco(m)+escH(wfN(m)));
+  wfSet('#wf-iv',WF_IK.map(k=>`<button type="button" data-wfi="${k}" aria-pressed="${k===i}"${wfMa(m,k)?'':` disabled title="${escH(t('wf.off'))}"`}>${escH(t('wf.i.'+k))}</button>`).join(''));
+  $('#wf-fo').setAttribute('aria-pressed',WF.fo);$('#wf-ma').setAttribute('aria-pressed',WF.ma);$('#wf-zr').hidden=!WF.v;
+  const ms=$('#wf-msg'),cv=$('#wf-cv canvas');
+  if(!X||!X.S){ms.hidden=false;ms.textContent=t(X&&X.e?'wf.err':'wf.load');cv.hidden=true;wfSet('#wf-px','');wfSet('#wf-fl','');$('#wf-tip').textContent='';$('#wf-note').textContent='';WF.cur=null;wfCzas();return;}
+  ms.hidden=true;cv.hidden=false;
+  const S=X.S,n=S.length,c=S[n-1][4],D=WF.d[m+'|1d'];let d=null,dl='';
+  if(X.z!=='p'){const g=wfDoba(m,Date.now());if(g){d=(c/g-1)*100;dl='wf.24';}}
+  else if(X.z==='p'&&D&&D.S&&D.S.length>1){const a=D.S;d=M.pr?a[a.length-1][4]-a[a.length-2][4]:(a[a.length-1][4]/a[a.length-2][4]-1)*100;dl='wf.1s';}
+  const ds=d==null?'':M.pr?wfPp(d):wfPc(d);
+  wfSet('#wf-px',`<b>${wfP(m,c)}</b>${M.pr?'':`<small>${escH(M.un||(M.g==='c'?'USD':''))}</small>`}${d==null?'':` <span class="${d>0?'pos':d<0?'neg':'neu'}">${ds}</span> <small>${escH(t(dl))}</small>`}`);
+  const F=WF.fo?wfForm(m,i):[],zn=F.n||wfZam(X,i,Date.now());wfMal();
+  wfSet('#wf-fl',!WF.fo?'':F.length?F.map((f,q)=>wfKarta(f,q,m,i,X,zn)).join(''):`<div class="wf-f" style="--c:var(--line-2)"><h3>${escH(t(zn<WF_MIN?'wf.sh.t':'wf.0.t'))}</h3><p>${escH(t(zn<WF_MIN?'wf.sh':'wf.0'))}</p></div>`);
+  $('#wf-cv').setAttribute('aria-label',wfN(m)+', '+t('wf.i.'+i)+': '+wfP(m,c)+(F.length?'. '+F.map(f=>t('wf.n.'+f.r)+' — '+t(f.st==='t'?'wf.st.t':f.k>0?'wf.st.up':'wf.st.dn')).join('; '):''));
+  $('#wf-note').textContent=X.z==='p'?t(wfZywy(m)?'wf.note.p':'wf.note.d'):M.g==='s'?t('wf.note.k'):'';wfCzas();}
+function wfMal(){const m=WF.m,i=WF.i,X=WF.d[m+'|'+i],cv=$('#wf-cv canvas');if(!X||!X.S||!cv)return;const F=WF.fo?wfForm(m,i):[],S=X.S,n=S.length;
+  WF.ak=wfWid(n,F,window.innerWidth<620?90:150,WF.v);WF.cur=wfRys(cv,m,i,F,{v:WF.ak,c:wfCss(),ma:WF.ma,hov:WF.hov});
+  const k=WF.hov&&WF.hov.i>=0&&WF.hov.i<n?WF.hov.i:n-1,s=S[k],P=v=>wfP(m,v),dt=wfDt(s[0],i,1),tz=k===n-1&&X.z!=='p';
+  $('#wf-tip').textContent=X.z==='p'?dt+' · '+P(s[4]):dt+' · '+t(tz?'wf.tip.n':'wf.tip',{o:P(s[1]),h:P(s[2]),l:P(s[3]),c:P(s[4])});}
+function wfMini(){const m=WF.m,L=WF_IK.filter(i=>i!==WF.i&&wfMa(m,i)),c=wfCss();
+  const e=wfSet('#wf-mg',L.map(i=>`<button type="button" class="panel wf-mn" data-wf="${m}" data-wfi="${i}"><span class="wf-mt"><b>${escH(t('wf.i.'+i))}</b><small data-n></small></span><span class="wf-mc"><canvas aria-hidden="true"></canvas></span></button>`).join(''));if(!e)return;
+  e.querySelectorAll('.wf-mn').forEach((b,q)=>{const i=L[q],X=WF.d[m+'|'+i],s=b.querySelector('[data-n]');if(!X||!X.S){s.textContent=t(X&&X.e?'wf.mi.e':'wf.load');return;}
+    const F=wfForm(m,i),G=F.slice(0,1);G.n=F.n;s.textContent=F.length?t('wf.n.'+F[0].r):t('wf.mi.0');wfRys(b.querySelector('canvas'),m,i,G,{mini:1,v:wfWid(X.S.length,G,80),c});});}
+const wfTabM=i=>Object.keys(WF_M).filter(m=>!WF_M[m].e&&m!==WF.m&&wfMa(m,i));
+function wfTabela(){const i=WF.i,R=[],Z=[];let cz=0;const h=$('#wf-tb-h');if(!h)return;h.textContent=t('wf.tb',{i:t('wf.i.'+i)});
+  for(const m of wfTabM(i)){const X=WF.d[m+'|'+i];if(!X||!X.S){cz++;continue;}const F=wfForm(m,i);if(!F.length){Z.push(wfN(m));continue;}
+    const n=F.n,f=F.slice().sort((a,b)=>(b.st==='b'?b.kon:b.od)-(a.st==='b'?a.kon:a.od))[0],w=n-1-(f.st==='b'?f.kon:f.od);R.push([w,m,f,n,X]);}
+  R.sort((a,b)=>a[0]-b[0]);
+  wfSet('#wf-tb-l',R.map(([w,m,f,n,X])=>`<button type="button" class="wf-tr" data-wf="${m}" data-wfi="${i}"><span class="wf-tn">${wfIco(m)}<b>${escH(wfN(m))}</b></span><span>${escH(t('wf.n.'+f.r))} ${wfZnak(f,n)}</span><span class="wf-ts">${wfStan(f)} <small>${escH(wfDt(X.S[f.st==='b'?f.kon:f.od][0],i))}</small></span></button>`).join(''));
+  $('#wf-tb-0').textContent=(cz?t('wf.tb.l',{n:cz})+' ':'')+(Z.length?t('wf.tb.0',{l:Z.join(', ')}):'');
+  const D=wfDawne(i);$('#wf-q').textContent=D.n>=30?t('wf.q.a',{i:t('wf.i.'+i),m:D.m,n:D.n,p:Math.round(100*D.u/D.n),q:Math.round(100*D.p/D.n)})+' '+t(wfOcena(D)):t(cz?'wf.q.l':'wf.q.0');}
+function renderCharts(){if(!$('#page-charts'))return;wfSzk();wfGlowny();wfMini();wfTabela();WF.akt=0;wfTik();}
+
+/* ---------- odświeżanie ---------- */
+const wfWid0=()=>typeof page==='string'&&page==='charts'&&!document.hidden;
+/* kiedy znowu: co = zwykły odstęp; zaraz po zamknięciu świecy (2 s); po błędzie 10, 20, 40… najwyżej 120 s */
+function wfPora(m,i,co,now){const X=WF.d[m+'|'+i];if(!X)return true;if(X.p)return false;const od=now-X.pr;if(X.e)return od>=Math.min(120e3,1e4*2**Math.min(4,X.e-1));
+  if(!X.S)return true;if(X.z==='p')return od>=Math.max(co,wfZywy(m)?6e4:6e5);const k=X.S[X.S.length-1][0]+WF_I[i];return od>=co||(now>k+2e3&&X.pr<k+2e3&&od>=3e3);}
+/* po pobraniu: odrysuj tylko to, co pokazuje tę serię (wykres, małe wykresy albo tabelę) */
+function wfPo(m,i){if(!wfWid0())return;if(m===WF.m){if(i===WF.i||i==='30m'||i==='1d')wfGlowny();if(i!==WF.i)wfMini();else wfTik();}else if(i===WF.i){clearTimeout(WF.tt);WF.tt=setTimeout(wfTabela,150);WF.akt=0;}}
+function wfTik(){if(!wfWid0())return;const now=Date.now(),m=WF.m,i=WF.i,P=(a,b)=>wfPob(a,b).then(()=>wfPo(a,b));wfCzas();
+  if(wfPora(m,i,1e4,now))P(m,i);const G=WF.d[m+'|'+i];if(G&&!G.S&&!G.e)return;   /* najpierw wybrany wykres, dopiero potem reszta — nie dzielą łącza */
+  if(now-WF.akt<1500)return;WF.akt=now;
+  for(const k of WF_IK)if(k!==i&&wfMa(m,k)&&wfPora(m,k,6e4,now))P(m,k);
+  if(!WF.tab)return;let w=Object.values(WF.d).filter(x=>x.p).length;   /* tabela: dopiero gdy czytelnik do niej dojdzie; najwyżej 6 pobrań naraz */
+  for(const q of wfTabM(i)){if(w>=6)break;if(wfPora(q,i,3e5,now)){w++;P(q,i);}}}
+function wfWyb(m,i,gora){if(!WF_M[m])return;if(i&&WF_I[i])WF.i=i;if(!wfMa(m,WF.i))WF.i='1d';WF.m=m;WF.v=null;WF.hov=null;
+  try{localStorage.setItem('cfai.wyk',WF.m+'|'+WF.i);}catch(e){}
+  if(page!=='charts')setPage('charts');else{renderCharts();if(gora){const e=$('#wf-h');if(e&&e.getBoundingClientRect().top<0)e.scrollIntoView({block:'center',behavior:st.anim?'smooth':'auto'});}}
+  const b=document.querySelector(`#page-charts .wf-ch[data-wf="${WF.m}"]`),r=b&&b.parentElement;if(r&&r.scrollWidth>r.clientWidth+2)r.scrollLeft=b.offsetLeft-(r.clientWidth-b.offsetWidth)/2;}
+function wfObs(){const e=$('#wf-tb');if(!e)return;if(typeof IntersectionObserver!=='function'){WF.tab=true;return;}if(WF.io)WF.io.disconnect();WF.io=new IntersectionObserver(L=>{WF.tab=L.some(x=>x.isIntersecting);if(WF.tab){WF.akt=0;wfTik();}},{rootMargin:'400px'});WF.io.observe(e);}
+(function(){if(typeof document==='undefined'||typeof $!=='function'||!$('#page-charts'))return;const W=$('#page-charts');
+  try{const z=(localStorage.getItem('cfai.wyk')||'').split('|');if(WF_M[z[0]]&&WF_I[z[1]]&&wfMa(z[0],z[1])){WF.m=z[0];WF.i=z[1];}}catch(e){}
+  const zo=k=>{const X=WF.d[WF.m+'|'+WF.i];if(!X||!X.S||!WF.ak)return;const n=X.S.length,w=Math.max(30,Math.min(n*1.2,(WF.ak[1]-WF.ak[0])*k)),e=Math.min(WF.ak[1]-n,w*.2);WF.v={w,e};wfGlowny();};
+  W.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const m=b.getAttribute('data-wf'),i=b.getAttribute('data-wfi');
+    if(m)wfWyb(m,i,!!i);else if(i)wfWyb(WF.m,i);
+    else if(b.id==='wf-fo'){WF.fo=!WF.fo;wfGlowny();}else if(b.id==='wf-ma'){WF.ma=!WF.ma;wfGlowny();}
+    else if(b.id==='wf-zi')zo(.7);else if(b.id==='wf-zo')zo(1.4);else if(b.id==='wf-zr'){WF.v=null;wfGlowny();$('#wf-zi').focus();}});
+  let g=null;const cv=e=>e.target.closest?e.target.closest('#wf-cv'):null,poz=(c,e)=>{const b=c.getBoundingClientRect();return [e.clientX-b.left,e.clientY-b.top];};
+  W.addEventListener('pointerdown',e=>{const c=cv(e);if(c&&WF.ak)g={x:e.clientX,v:WF.ak.slice(),r:false};});
+  W.addEventListener('pointermove',e=>{const c=cv(e);if(!c||!WF.cur)return;const [x,y]=poz(c,e),X=WF.d[WF.m+'|'+WF.i];if(!X||!X.S)return;
+    if(g&&(g.r||Math.abs(e.clientX-g.x)>5)){g.r=true;const n=X.S.length,w=g.v[1]-g.v[0],a=Math.max(-w*.1,Math.min(n-w*.35,g.v[0]+(g.x-e.clientX)/WF.cur.bw));WF.v={w,e:a+w-n};$('#wf-zr').hidden=false;}
+    WF.hov={i:WF.cur.i(x),y};wfMal();});
+  let dt=0;const kon=e=>{g=null;if(e.pointerType!=='mouse'&&WF.hov){clearTimeout(dt);dt=setTimeout(()=>{WF.hov=null;if(wfWid0())wfMal();},4000);}};W.addEventListener('pointerup',kon);W.addEventListener('pointercancel',kon);
+  W.addEventListener('pointerout',e=>{const c=cv(e);if(!c||(e.relatedTarget&&c.contains(e.relatedTarget)))return;g=null;if(e.pointerType==='mouse'&&WF.hov){WF.hov=null;wfMal();}});
+  W.addEventListener('keydown',e=>{if(!cv(e))return;const X=WF.d[WF.m+'|'+WF.i];if(!X||!X.S)return;const n=X.S.length,k=WF.hov?WF.hov.i:n-1;
+    if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();WF.hov={i:Math.max(0,Math.min(n-1,k+(e.key==='ArrowLeft'?-1:1))),y:null};wfMal();}else if(e.key==='+'||e.key==='=')zo(.7);else if(e.key==='-')zo(1.4);else if(e.key==='Escape'&&WF.hov){WF.hov=null;wfMal();}});
+  document.addEventListener('click',e=>{const b=e.target&&e.target.closest?e.target.closest('.tk-i[data-wf]'):null;if(b)wfWyb(b.getAttribute('data-wf'));});   /* notowanie na pasku u góry → jego wykres */
+  const na=()=>{if(wfWid0()){wfGlowny();wfMini();}};let rz=0;
+  window.addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(na,120);});
+  if(typeof MutationObserver==='function')new MutationObserver(na).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+  document.addEventListener('visibilitychange',()=>{if(wfWid0()){WF.akt=0;wfTik();}});
+  setInterval(wfTik,1000);})();
+/* odnośnik ?t=wykresy (także ?t=charts), opcjonalnie &m=ETH&i=1h */
+function wfStart(){try{const q=new URLSearchParams(location.search),a=(q.get('t')||'').toLowerCase();if(a!=='wykresy'&&a!=='charts')return;const m=(q.get('m')||'').toUpperCase(),i=q.get('i')||'';wfWyb(WF_M[m]?m:WF.m,WF_I[i]?i:'');}catch(e){}}
+/* v669: koniec „Wykresów” */
 /* v548: „Dziś” jest oknem startowym projektu (GLOBAL i CRYPTO — po kliknięciu zakładki albo z adresu #id karty) */
 setMode(dzStart());
 try{if(DZ.go){DZ.go=false;const go=()=>{const e=$('#dzis');if(e&&e.scrollIntoView)e.scrollIntoView({block:'start'});};if(typeof requestAnimationFrame==='function')requestAnimationFrame(()=>requestAnimationFrame(go));else go();}}catch(e){}   /* v552: odnośnik do „Dziś” — przewinięcie do bloku (pierwszy blok TRENDÓW) */
+wfStart();   /* v669: odnośnik ?t=wykresy */
 /* v351 (F4Z4): pasek „zapisana kopia” — pokazuje się tylko wtedy, gdy Service Worker (sw.js) podał stronę albo dane z pamięci, bo sieć nie odpowiadała;
    podaje datę i wiek kopii (nic nie udaje świeżych danych). Po powrocie internetu pasek znika; „Odśwież” przeładowuje stronę. */
 try{(function(){
