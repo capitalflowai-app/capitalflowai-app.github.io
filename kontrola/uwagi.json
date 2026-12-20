@@ -32,9 +32,9 @@
 "ost": "2026-12-19T00:34:10+00:00"
 },
 "Interwencje i rezerwy: oczekiwania w Brazylii rytm publikacji : dane z — ostatni odczyt sprzed próg z testu wstecznego rytmu publikacji": {
-"n": 4,
+"n": 5,
 "od": "2026-12-20T07:24:17+00:00",
-"ost": "2026-12-20T16:10:01+00:00"
+"ost": "2026-12-20T20:11:02+00:00"
 },
 "Prąd w Europie: ceny w strefach dziś i jutro : dane z — dzisiejszą dobę ma z stref próg ; jutrzejszą dobę ma z stref po UTC próg — najwyżej uwaga limit zapytań źródła: jedna strefa na przebieg": {
 "n": 1,
@@ -71,6 +71,11 @@
 "od": "2026-12-18T22:38:52+00:00",
 "ost": "2026-12-19T00:34:10+00:00"
 },
+"Prąd w Polsce RCE €/MWh a strefa Polska €/MWh — różnica próg ; różne miary RDN, średnie arytmetyczne ; kurs orientacyjny z ceny CO z ; rozbieżność do sprawdzenia, sama nie dowodzi błędu danych": {
+"n": 1,
+"od": "2026-12-20T20:11:02+00:00",
+"ost": "2026-12-20T20:11:02+00:00"
+},
 "Prąd w Polsce: cena w kwadransach, dziś i jutro dziennie : dane z — jutrzejsza jeszcze nie opublikowana po godzinie publikacji ok. czasu polskiego; sprawdzenie po UTC — najwyżej uwaga": {
 "n": 1,
 "od": "2026-12-19T23:53:59+00:00",
@@ -87,9 +92,9 @@
 "ost": "2026-12-20T12:59:14+00:00"
 },
 "Rosja: rezerwy walutowe miesięcznie : dane z — próg — najwyżej uwaga; spodziewana zmiana ; źródło międzynarodowe publikuje rezerwy Rosji z dużym opóźnieniem nowy miesiąc zależy od Rosji, nie od zbieracza — ostatni miesiąc w tabeli międzynar": {
-"n": 23,
+"n": 24,
 "od": "2026-12-18T12:19:06+00:00",
-"ost": "2026-12-20T16:10:01+00:00"
+"ost": "2026-12-20T20:11:02+00:00"
 },
 "USDT skarbiec — odczyt sieci Ethereum: brak tej części w pliku źródło nie odpowiada od ponad": {
 "n": 2,
@@ -102,9 +107,9 @@
 "ost": "2026-12-20T12:59:14+00:00"
 },
 "awarie dłuższe niż tydzień w ostatnich dniach: cel: najwyżej — obce_th trwa": {
-"n": 23,
+"n": 24,
 "od": "2026-12-18T12:19:06+00:00",
-"ost": "2026-12-20T16:10:01+00:00"
+"ost": "2026-12-20T20:11:02+00:00"
 },
 "błąd zbieracza: Eksport zbóż USA: HTTP Error Service Temporarily Unavailable": {
 "n": 1,
@@ -187,9 +192,9 @@
 "ost": "2026-12-19T11:37:21+00:00"
 },
 "błąd zbieracza: surowce eia: HTTP Error Forbidden": {
-"n": 4,
+"n": 5,
 "od": "2026-12-19T13:11:48+00:00",
-"ost": "2026-12-20T16:10:01+00:00"
+"ost": "2026-12-20T20:11:02+00:00"
 },
 "błąd zbieracza: surowce prąd i CO str: strefa HU: HTTP": {
 "n": 1,
@@ -217,9 +222,9 @@
 "ost": "2026-12-19T11:37:21+00:00"
 },
 "część automatu „obce_th” nie działa od , nieudanych przebiegów z rzędu: — automat nie naprawił tego sam; jeśli trwa dłużej niż : uruchom naprawę np. Claude z plikiem kontrola/ostatnia.md albo poproś osobę techniczną zadanie: „napraw część o": {
-"n": 20,
+"n": 21,
 "od": "2026-12-18T12:19:06+00:00",
-"ost": "2026-12-20T12:37:24+00:00"
+"ost": "2026-12-20T20:11:02+00:00"
 },
 "część automatu „rwa-emitenci” nie działa od , nieudanych przebiegów z rzędu: — automat ponawia sam; dane tej części mają swój wiek na stronie": {
 "n": 9,
@@ -277,9 +282,9 @@
 "ost": "2026-12-19T07:12:12+00:00"
 },
 "nagły skok liczby ; sprawdzone szeregi: — zła jednostka, podział albo wypłata funduszu, zmiana u wydawcy albo prawdziwy ruch: wieloryby/hist/KuCoin[ ] → × największej wcześniejszej zmiany": {
-"n": 12,
+"n": 13,
 "od": "2026-12-19T11:37:21+00:00",
-"ost": "2026-12-20T16:10:01+00:00"
+"ost": "2026-12-20T20:11:02+00:00"
 },
 "nastroje.json: części bez odpowiedzi: alt": {
 "n": 7,
@@ -287,14 +292,19 @@
 "ost": "2026-12-20T07:24:17+00:00"
 },
 "obce.json: części bez odpowiedzi: th": {
-"n": 23,
+"n": 24,
 "od": "2026-12-18T12:19:06+00:00",
-"ost": "2026-12-20T16:10:01+00:00"
+"ost": "2026-12-20T20:11:02+00:00"
 },
 "polska json: części bez odpowiedzi: knf": {
 "n": 19,
 "od": "2026-12-18T20:37:52+00:00",
 "ost": "2026-12-20T16:10:01+00:00"
+},
+"polska json: części bez odpowiedzi: knf, wibor, wiron": {
+"n": 1,
+"od": "2026-12-20T20:11:02+00:00",
+"ost": "2026-12-20T20:11:02+00:00"
 },
 "prad.json: części bez odpowiedzi: str": {
 "n": 4,
@@ -305,6 +315,11 @@
 "n": 6,
 "od": "2026-12-19T19:53:34+00:00",
 "ost": "2026-12-20T12:59:14+00:00"
+},
+"premie.json: części bez odpowiedzi: fx": {
+"n": 1,
+"od": "2026-12-20T20:11:02+00:00",
+"ost": "2026-12-20T20:11:02+00:00"
 },
 "rynki.json: części bez odpowiedzi: fx": {
 "n": 1,
@@ -317,19 +332,19 @@
 "ost": "2026-12-20T12:59:14+00:00"
 },
 "stres i niepewność v : CISS: daty głównych obszarów rozjeżdżają się o więcej niż": {
-"n": 20,
+"n": 21,
 "od": "2026-12-18T16:47:03+00:00",
-"ost": "2026-12-20T16:10:01+00:00"
+"ost": "2026-12-20T20:11:02+00:00"
 },
 "surowce.json: części bez odpowiedzi: ceny": {
-"n": 4,
+"n": 5,
 "od": "2026-12-19T13:11:48+00:00",
-"ost": "2026-12-20T16:10:01+00:00"
+"ost": "2026-12-20T20:11:02+00:00"
 },
 "surowce: pozycje producentów — ropa Murban, Abu Zabi stan na wtorek, publ. w piątek : dane z — próg — najwyżej uwaga": {
-"n": 23,
+"n": 24,
 "od": "2026-12-18T12:19:06+00:00",
-"ost": "2026-12-20T16:10:01+00:00"
+"ost": "2026-12-20T20:11:02+00:00"
 },
 "surowce: złoto dziennie LBMA PM wyliczona : dane z — próg godziny robocze — najwyżej uwaga": {
 "n": 3,
@@ -367,9 +382,9 @@
 "ost": "2026-12-18T13:00:24+00:00"
 },
 "tokenizowane aktywa dane emitentów : xStocks — pominięte tokeny bez dowodu rezerw mogą być warte do USD wartości produktu : emitent może nie publikować dowodu dla tokenów w obiegu; produkt dalej w sumach tylko uwaga": {
-"n": 23,
+"n": 24,
 "od": "2026-12-18T12:19:06+00:00",
-"ost": "2026-12-20T16:10:01+00:00"
+"ost": "2026-12-20T20:11:02+00:00"
 },
 "tokenizowane aktywa: zmiana produktów z listy — własna vs źródło różnica pkt proc., próg ; źródło liczy od punktu godzinowego sprzed , my od dziennego zapisu z chwili pobrania — sprawdzić, czy różnica się utrzymuje": {
 "n": 10,
@@ -386,10 +401,15 @@
 "od": "2026-12-18T20:37:52+00:00",
 "ost": "2026-12-20T12:59:14+00:00"
 },
+"usdt-skarbiec.json: części bez odpowiedzi: tron": {
+"n": 1,
+"od": "2026-12-20T20:11:02+00:00",
+"ost": "2026-12-20T20:11:02+00:00"
+},
 "wiadomosci.json: części bez odpowiedzi: gospodarka": {
-"n": 2,
+"n": 3,
 "od": "2026-12-19T07:12:12+00:00",
-"ost": "2026-12-19T22:39:38+00:00"
+"ost": "2026-12-20T20:11:02+00:00"
 },
 "wiadomosci.json: części bez odpowiedzi: krypto": {
 "n": 2,
@@ -452,9 +472,9 @@
 "ost": "2026-12-19T06:47:49+00:00"
 },
 "zbieracz zgłasza błędy w kolejnych dniach kontroli surowce eia: HTTP Error Forbidden — strona i publikacja działają; jeśli trwa dłużej niż : uruchom naprawę np. Claude z plikiem kontrola/ostatnia.md albo poproś osobę techniczną": {
-"n": 1,
+"n": 2,
 "od": "2026-12-19T13:11:48+00:00",
-"ost": "2026-12-19T13:11:48+00:00"
+"ost": "2026-12-20T20:11:02+00:00"
 },
 "zbieracz zgłasza błędy w kolejnych dniach kontroli surowce eia: HTTP Error Forbidden; Polska depozyty i kredyty banków : <urlopen error timed out> — strona i publikacja działają; jeśli trwa dłużej niż : uruchom naprawę np. Claude z plikiem ": {
 "n": 1,
@@ -477,14 +497,14 @@
 "ost": "2026-12-19T22:39:38+00:00"
 },
 "zgodność cen BTC/ETH: brak odczytu HTTP Error Too Many Requests": {
-"n": 8,
+"n": 9,
 "od": "2026-12-18T12:51:46+00:00",
-"ost": "2026-12-20T16:10:01+00:00"
+"ost": "2026-12-20T20:11:02+00:00"
 },
 "zgodność kapitalizacji: brak odczytu HTTP Error Too Many Requests": {
-"n": 7,
+"n": 8,
 "od": "2026-12-18T12:51:46+00:00",
-"ost": "2026-12-20T16:10:01+00:00"
+"ost": "2026-12-20T20:11:02+00:00"
 },
 "źródła bez odpowiedzi w ostatnim przebiegu: europa_fundusze_ivf, kli_ms, obce_th, polska _knf, prad_uk, usdt_eth": {
 "n": 1,
@@ -535,6 +555,11 @@
 "n": 1,
 "od": "2026-12-19T15:54:39+00:00",
 "ost": "2026-12-19T15:54:39+00:00"
+},
+"źródła bez odpowiedzi w ostatnim przebiegu: obce_th, polska _knf, polska _wibor, polska _wiron, premie_fx, surowce_ceny, wiadomosci": {
+"n": 1,
+"od": "2026-12-20T20:11:02+00:00",
+"ost": "2026-12-20T20:11:02+00:00"
 },
 "źródła bez odpowiedzi w ostatnim przebiegu: obce_th, polska _knf, prad_str, rwa-emitenci": {
 "n": 1,
@@ -597,9 +622,9 @@
 "ost": "2026-12-18T16:47:03+00:00"
 },
 "źródła odpowiadają, ale nie przybywa danych : obce/th/ stoi ostatnia data , zwykle co ; surowce/pozycje/iceab stoi ostatnia data , zwykle co": {
-"n": 23,
+"n": 24,
 "od": "2026-12-18T12:19:06+00:00",
-"ost": "2026-12-20T16:10:01+00:00"
+"ost": "2026-12-20T20:11:02+00:00"
 }
 },
 "v": 1
