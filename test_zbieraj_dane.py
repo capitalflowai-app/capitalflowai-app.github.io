@@ -62568,6 +62568,50 @@ class PradV396(unittest.TestCase):
         for nazwa in ('Energy-Charts', 'Fraunhofer', 'NESO', 'Carbon Intensity', 'Bundesnetzagentur', 'ENTSO'):
             self.assertNotIn(nazwa, tekst, 'w pliku tylko kody źródeł: ' + nazwa)
 
+    # v667: pomiary operatora rynku (kształt odpowiedzi z 20.12.2026)
+    V667_P = {'Biomass': 3071.0, 'Fossil Gas': 12430.0, 'Fossil Hard coal': 0.0, 'Fossil Oil': 0.0, 'Hydro Pumped Storage': 0.0, 'Hydro Run-of-river and poundage': 486.0, 'Nuclear': 4071.0, 'Other': 350.0,
+              'Solar': 1809.0, 'Wind Offshore': 9787.0, 'Wind Onshore': 7357.0}
+    V667_L = {'INTELEC': 451, 'INTEW': -529, 'INTFR': 512, 'INTGRNL': -513, 'INTIFA2': 461, 'INTIRL': -250, 'INTNED': 313, 'INTNEM': 162, 'INTNSL': -4, 'INTVKL': -143, 'PS': -182, 'WIND': 14570}
+
+    def v667_odp(self, *t, p=None, lacza=None):
+        pt = {'data': [{'startTime': x, 'settlementPeriod': 1, 'data': [{'businessType': 'Production', 'psrType': k, 'quantity': v} for k, v in (p or self.V667_P).items()]} for x in t]}
+        return pt, [{'startTime': x, 'settlementPeriod': 1, 'data': [{'fuelType': k, 'generation': v} for k, v in (lacza or self.V667_L).items()]} for x in t]
+
+    def test_v667_miks_z_pomiarow(self):
+        now = datetime.datetime(2026, 12, 15, 14, 40, tzinfo=datetime.timezone.utc)
+        pt, sm = self.v667_odp('2026-12-15T11:30:00Z', '2026-12-15T12:00:00Z')
+        o, uw = zd.parse_prad_uk(zd.parse_prad_uk2(pt, sm, now), None)
+        self.assertEqual((uw, o['asof'], o['mix']['od']), ([], '2026-12-15', '2026-12-15T12:00Z'))
+        self.assertEqual(o['mix']['p'], {'biomass': 7.4, 'coal': 0.0, 'imports': 4.6, 'gas': 30.1, 'nuclear': 9.9, 'other': 0.8, 'hydro': 1.2, 'solar': 4.4, 'wind': 41.6})
+        dalej = self.v667_odp('2026-12-15T12:00:00Z', '2026-12-15T12:30:00Z')[1]
+        self.assertEqual(zd.parse_prad_uk2(pt, dalej, now)['data']['from'], '2026-12-15T12:00Z', 'tylko półgodzina obecna w obu tabelach')
+        bez = {k: v for k, v in self.V667_P.items() if k != 'Solar'}
+        zle = (({}, sm), (pt, {}), (pt, []), self.v667_odp('2026-12-15T12:00:00Z', p=bez), self.v667_odp('2026-12-15T12:00:00Z', p={**self.V667_P, 'Fusion': 1.0}), self.v667_odp('2026-12-15T12:00:00Z', p={**self.V667_P, 'Nuclear': None}),
+               self.v667_odp('2026-12-15T12:00:00Z', p={**self.V667_P, 'Fossil Gas': 59_999.0}), self.v667_odp('2026-12-15T12:00:00Z', lacza={'INTFR': 512}), self.v667_odp('2026-12-15T05:00:00Z'), self.v667_odp('2026-12-15T15:00:00Z'))
+        for i, z in enumerate(zle):
+            with self.assertRaises(RuntimeError, msg=i):
+                zd.parse_prad_uk2(*z, now)
+
+    def test_v667_pomiary_pierwsze_a_dotychczasowe_zrodlo_w_zapasie(self):
+        f, log = self.serwer(); teraz = self.t(11, 0)
+        pt, sm = self.v667_odp((teraz - datetime.timedelta(hours=2)).strftime('%Y-%m-%dT%H:00:00Z'))
+
+        def get(url, timeout, maks=None):
+            if 'elexon' in url:
+                log.append(url); return json.dumps(pt if 'per-type' in url else sm).encode()
+            if 'carbonintensity' in url and url.endswith('/generation'):
+                raise AssertionError('zapas niepotrzebny')
+            return f(url, timeout, maks) if maks is not None else f(url, timeout)
+        o = zd.build_prad(None, now=teraz, fetch=get, rozsz=True)
+        for i in range(1, 6):
+            if isinstance(o.get('uk'), dict):
+                break
+            o = zd.build_prad(json.loads(json.dumps(o)), now=teraz + datetime.timedelta(minutes=10 * i), fetch=get, rozsz=True)
+        self.assertEqual(o['uk']['mix']['p']['wind'], 41.6); self.assertEqual(sum('elexon' in u for u in log), 2); self.assertNotIn('lexon', json.dumps(o), 'bez nazwy dostawcy w pliku')
+        o2 = zd.build_prad(None, now=teraz, fetch=f, rozsz=True)   # serwer bez pomiarów → dotychczasowe źródło
+        if isinstance(o2.get('uk'), dict):
+            self.assertNotEqual(o2['uk']['mix']['p']['wind'], 41.6)
+
     def test_uk_osobny_serwer_co_25_minut(self):
         f, log = self.serwer(); o = None; uk = []
         for i in range(12):
@@ -62653,9 +62697,9 @@ class PradV396(unittest.TestCase):
 
     # ---------------- tabela źródeł i okablowanie main ----------------
     def test_tabela_zrodel_plus_jedno(self):
-        for k, v in (('prad_mx', 'energy-charts'), ('prad_pf', 'energy-charts'), ('prad_uk', 'neso')):
+        for k, v in (('prad_mx', 'energy-charts'), ('prad_pf', 'energy-charts'), ('prad_uk', 'elexon')):
             self.assertEqual(zd.ZRODLA_META[k], v)
-        self.assertEqual(zd.ZRODLA_META['prad'], ('pse', 'energy-charts', 'neso'))
+        self.assertEqual(zd.ZRODLA_META['prad'], ('pse', 'energy-charts', 'elexon'))
         wszystkie = {'prad_pl': True, 'prad_co2': True, 'prad_str': True, 'prad_mx': True, 'prad_pf': True, 'prad_uk': True}
         self.assertEqual(zd.zrodla_meta(wszystkie), {'n': 3, 'ok': 3}, 'operator polskiej sieci, interfejs danych o energii (już liczony) i operator brytyjskiej sieci')
         self.assertEqual(zd.zrodla_meta(dict(wszystkie, prad_uk=False)), {'n': 3, 'ok': 2})
@@ -91871,6 +91915,41 @@ class TestV646UsdtZapas(unittest.TestCase):
         for bl, ile in (({'blok': pad, 'eth_i': pad, 'eth_r': pad}, 4), ({'eth_i': pad, 'eth_r': pad}, 5), ({'eth_r': pad}, 5)):
             zd.META['notes'].clear(); o, c = self.odczyt(bl); self.assertEqual(o, pelny, sorted(bl)); self.assertEqual(len(c), ile, 'po pierwszym błędzie nie pytamy dalej zepsutego interfejsu'); self.assertEqual(len(zd.META['notes']), 1)
         url = [c for c in c if 'etherscan' in c][0]; self.assertIn('address=' + _V377_ETH_USDT, url); self.assertIn('topic0=' + zd.USK_TEMAT['r'], url); self.assertIn('fromBlock=%d&' % zd._usk_blok_przed(int(_V377_NOW.timestamp()) - 800 * 86400), url)
+
+    def test_v667_saldo_wprost_z_sieci(self):
+        pad, pelny = RuntimeError('HTTP Error 403: Forbidden'), self.odczyt({})[0]
+        h = lambda usd: '0x' + format(int(usd) * 10 ** 6, '064x')   # noqa: E731
+        stare = zd.get_json
+        for wynik, dobrze in (([h(pelny['bal']), h(pelny['sup'])], True), ([h(pelny['sup'] + 5), h(pelny['sup'])], False), (['0x', h(pelny['sup'])], False), ([h(1), h(1)], False), (RuntimeError('węzeł RPC: limit'), False)):
+            zap = []
+
+            def rpc(calls, *a, **k):
+                zap.append(calls)
+                if isinstance(wynik, Exception):
+                    raise wynik
+                return list(wynik)
+            zd.META['notes'].clear()
+            with mock.patch.object(zd, 'wh_rpc', rpc), mock.patch.object(zd, 'parse_usk_eth_saldo', self.saldo_403(pad)):
+                o, _ = self.odczyt({})
+            if dobrze:
+                self.assertEqual(o, pelny); self.assertTrue(any('saldo wprost z sieci' in n for n in zd.META['notes']))
+            else:
+                self.assertIsInstance(o, Exception); self.assertIn('403', str(o)); self.assertEqual(zd.META['notes'], [])
+        (m1, p1), (m2, p2) = zap[0]
+        self.assertEqual((m1, p1[0]['to'], p1[0]['data'], p1[1]), ('eth_call', _V377_ETH_USDT, '0x70a08231' + '0' * 24 + _V377_ETH_SKARB[2:].lower(), 'latest')); self.assertEqual((m2, p2[0]['data']), ('eth_call', '0x18160ddd'))
+        self.assertIs(zd.get_json, stare)
+
+    @staticmethod
+    def saldo_403(blad, prawdziwe=zd.parse_usk_eth_saldo):
+        """Pierwsze wywołanie (eksplorator) pada, następne (odczyt z sieci) liczy naprawdę."""
+        n = []
+
+        def f(j):
+            n.append(1)
+            if len(n) == 1:
+                raise blad
+            return prawdziwe(j)
+        return f
 
     def test_bez_klucza_jak_dotad(self):
         e, c = self.odczyt({'blok': RuntimeError('HTTP Error 500')}, key=None); self.assertIsInstance(e, RuntimeError); self.assertEqual(len(c), 1, 'bez klucza błąd od razu')

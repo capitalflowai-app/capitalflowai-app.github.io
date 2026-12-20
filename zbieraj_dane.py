@@ -40468,6 +40468,16 @@ PRAD_EC_PP = 'https://api.energy-charts.info/public_power?country={c}&start={a}&
 PRAD_EC_CB = 'https://api.energy-charts.info/cbpf?country=pl&start={a}&end={b}'
 PRAD_UK_GEN = 'https://api.carbonintensity.org.uk/generation'
 PRAD_UK_INT = 'https://api.carbonintensity.org.uk/intensity/date'
+# v667: miks z pomiarów operatora rynku (bez klucza) — pierwszy wybór; dotychczasowe źródło udziałów zostaje zapasem. Porównanie 6 dób (24.11–18.12.2026, 282 półgodziny): w zwykłe dni największa różnica
+# udziału to zwykle 2–3 pkt proc.; przed awarią 19.12 dotychczasowe źródło podawało 0% słońca w południe (12.12) i stały import ok. 1% przy zmierzonych 11–20% (18.12).
+PRAD_UK2_PT = 'https://data.elexon.co.uk/bmrs/api/v1/generation/actual/per-type?from={a}&to={b}&format=json'
+PRAD_UK2_SUM = 'https://data.elexon.co.uk/bmrs/api/v1/generation/outturn/summary?startTime={a}&endTime={b}&includeNegativeGeneration=true&format=json'
+PRAD_UK2_RODZAJ = {'Biomass': 'biomass', 'Fossil Gas': 'gas', 'Fossil Hard coal': 'coal', 'Fossil Oil': 'other', 'Hydro Pumped Storage': 'other', 'Hydro Run-of-river and poundage': 'hydro', 'Nuclear': 'nuclear',
+                   'Other': 'other', 'Solar': 'solar', 'Wind Offshore': 'wind', 'Wind Onshore': 'wind'}
+PRAD_UK2_WYMAGANE = ('Biomass', 'Fossil Gas', 'Nuclear', 'Solar', 'Wind Offshore', 'Wind Onshore')
+PRAD_UK2_OKNO_H = 6                 # h — okno zapytania (tabela rodzajów wychodzi 2–3 h po fakcie)
+PRAD_UK2_SUMA_MW = (12_000, 80_000)  # suma produkcji i importu poza przedziałem = błąd odczytu
+PRAD_UK2_LACZY = 6                  # mniej łączy z zagranicą w odpowiedzi = niepełny import
 PRAD_MX_KRAJE = ('DE', 'PL', 'FR')
 PRAD_MX_GRUPY = ('wegiel', 'gaz', 'atom', 'wiatr', 'slonce', 'woda', 'bio', 'inne')
 PRAD_MX_MAPA = {'Fossil brown coal / lignite': 'wegiel', 'Fossil hard coal': 'wegiel', 'Fossil gas': 'gaz', 'Nuclear': 'atom', 'Wind onshore': 'wiatr', 'Wind offshore': 'wiatr',
@@ -40498,8 +40508,8 @@ PRAD_UK_ODSW_MIN = 25
 PRAD_STR_PILNE_MIN = 300               # strefa cenowa nieodświeżana tak długo ma pierwszeństwo przed zadaniem rozszerzenia (próg kontroli: 6 h)
 PRAD_BUDZET_DODATEK_S = 40
 PRAD_LIMIT_S.update({'miks': 30, 'przeplywy': 30, 'uk': 20})
-PRAD_MAKS_B.update({'miks': 600_000, 'przeplywy': 300_000, 'uk': 100_000})
-ZRODLA_META.update({'prad': ('pse', 'energy-charts', 'neso'), 'prad_mx': 'energy-charts', 'prad_pf': 'energy-charts', 'prad_uk': 'neso'})   # v396: operator brytyjskiej sieci (+1 źródło), interfejs danych o energii już liczony
+PRAD_MAKS_B.update({'miks': 600_000, 'przeplywy': 300_000, 'uk': 250_000})
+ZRODLA_META.update({'prad': ('pse', 'energy-charts', 'elexon'), 'prad_mx': 'energy-charts', 'prad_pf': 'energy-charts', 'prad_uk': 'elexon'})   # v396: operator brytyjskiej sieci (+1 źródło), interfejs danych o energii już liczony
 
 
 def _prad_iso(ts):
@@ -40677,6 +40687,68 @@ def parse_prad_uk(g, d=None):
     return {'asof': od.date().isoformat(), 'mix': {'od': od.strftime('%Y-%m-%dT%H:%MZ'), 'p': p}, 'ci': ci}, uw
 
 
+def _prad_uk2_t(s):
+    """„2026-12-20T11:00:00Z” → chwila UTC albo None."""
+    try:
+        return datetime.datetime.strptime(s, '%Y-%m-%dT%H:%M:%SZ').replace(tzinfo=datetime.timezone.utc) if isinstance(s, str) else None
+    except ValueError:
+        return None
+
+
+def parse_prad_uk2(pt, sm, now):
+    """v667: produkcja wg rodzaju (pt) i saldo łączy z zagranicą (sm) → najnowsza wspólna półgodzina w kształcie odpowiedzi dotychczasowego źródła (udziały %), żeby dalsze sprawdzenia były te same.
+    Import = suma łączy z dodatnim saldem; eksport i pobór elektrowni szczytowo-pompowych nie są produkcją."""
+    A = pt.get('data') if isinstance(pt, dict) else None
+    if not isinstance(A, list) or not isinstance(sm, list):
+        raise RuntimeError('zły kształt produkcji')
+    prod, lacza = {}, {}
+    for x in A:
+        t, L = (_prad_uk2_t(x.get('startTime')), x.get('data')) if isinstance(x, dict) else (None, None)
+        if t is None or not isinstance(L, list):
+            raise RuntimeError('zły wpis produkcji')
+        g = {}
+        for r in L:
+            k, v = (r.get('psrType'), r.get('quantity')) if isinstance(r, dict) else (None, None)
+            if k not in PRAD_UK2_RODZAJ or k in g or not _prad_mw(v, (-5_000.0, 60_000.0)):
+                raise RuntimeError('zły wpis produkcji (rodzaj albo wartość)')
+            g[k] = float(v)
+        if all(k in g for k in PRAD_UK2_WYMAGANE):
+            prod[t] = g
+    for x in sm:
+        t, L = (_prad_uk2_t(x.get('startTime')), x.get('data')) if isinstance(x, dict) else (None, None)
+        if t is None or not isinstance(L, list):
+            raise RuntimeError('zły wpis łączy')
+        v = [r.get('generation') for r in L if isinstance(r, dict) and str(r.get('fuelType')).startswith('INT')]
+        if len(v) >= PRAD_UK2_LACZY and all(_prad_mw(y, (-5_000.0, 5_000.0)) for y in v):
+            lacza[t] = sum(max(float(y), 0.0) for y in v)
+    wsp = [t for t in prod if t in lacza and t <= now]
+    if not wsp:
+        raise RuntimeError('brak wspólnej półgodziny produkcji i łączy')
+    t = max(wsp)
+    if (now - t).total_seconds() > PRAD_UK2_OKNO_H * 3600:
+        raise RuntimeError('produkcja starsza niż okno')
+    s = {f: 0.0 for f in PRAD_UK_PALIWA}
+    s['imports'] = lacza[t]
+    for k, v in prod[t].items():
+        s[PRAD_UK2_RODZAJ[k]] += max(v, 0.0)
+    suma = sum(s.values())
+    if not PRAD_UK2_SUMA_MW[0] <= suma <= PRAD_UK2_SUMA_MW[1]:
+        raise RuntimeError('suma produkcji spoza zakresu')
+    return {'data': {'from': t.strftime('%Y-%m-%dT%H:%MZ'), 'to': (t + datetime.timedelta(minutes=30)).strftime('%Y-%m-%dT%H:%MZ'),
+                     'generationmix': [{'fuel': f, 'perc': round(100 * v / suma, 1)} for f, v in s.items()]}}
+
+
+def _prad_uk_miks(ctx):
+    """v667: miks z pomiarów operatora rynku; po błędzie — dotychczasowe źródło udziałów (z notatką)."""
+    now = ctx['now']
+    okno = {'a': (now - datetime.timedelta(hours=PRAD_UK2_OKNO_H)).strftime('%Y-%m-%dT%H:%MZ'), 'b': now.strftime('%Y-%m-%dT%H:%MZ')}
+    try:
+        return parse_prad_uk2(json.loads(_prad_get(ctx, 'uk', PRAD_UK2_PT.format(**okno))), json.loads(_prad_get(ctx, 'uk', PRAD_UK2_SUM.format(**okno))), now)
+    except Exception as e:   # noqa
+        ctx['uwagi'].append(mask(f'uk: miks z zapasu ({e})')[:160])
+        return json.loads(_prad_get(ctx, 'uk', PRAD_UK_GEN))
+
+
 def _prad_rz_wiek(prev, job, now):
     """Minuty od ostatniego pobrania danych zadania rozszerzenia (nieskończoność = jeszcze nie pobrane)."""
     if job == 'pf':
@@ -40775,7 +40847,7 @@ def _prad_pobierz_pf(ctx):
 
 def _prad_pobierz_uk(ctx):
     now = ctx['now']
-    g = json.loads(_prad_get(ctx, 'uk', PRAD_UK_GEN))
+    g = _prad_uk_miks(ctx)
     d = None
     try:
         d = json.loads(_prad_get(ctx, 'uk', PRAD_UK_INT))
@@ -42854,6 +42926,14 @@ def _usk_eth_zapas(k, od, key):
     return [x for x in parse_usk_eth_logi(j, k) if x[0] >= od]
 
 
+def usk_eth_saldo_siec():
+    """v667: saldo skarbca i podaż USDT odczytane wprost z kontraktu (publiczny węzeł sieci) — gdy eksplorator odmawia (od 19.12.2026 HTTP 403). Te same bramki co parse_usk_eth_saldo."""
+    r = wh_rpc([('eth_call', [{'to': USK_ETH_USDT, 'data': '0x70a08231' + USK_ETH_SKARB[2:].lower().rjust(64, '0')}, 'latest']), ('eth_call', [{'to': USK_ETH_USDT, 'data': '0x18160ddd'}, 'latest'])])
+    if not all(isinstance(x, str) and re.fullmatch(r'0x[0-9a-fA-F]{64}', x) for x in r):
+        raise RuntimeError('Ethereum: zły kształt odpowiedzi kontraktu')
+    return parse_usk_eth_saldo([{'token': {'address_hash': USK_ETH_USDT, 'decimals': '6', 'total_supply': str(int(r[1], 16))}, 'value': str(int(r[0], 16))}])
+
+
 def usk_eth():
     """v377: część Ethereum (4 zapytania): blok sprzed okna, saldo skarbca i podaż, zdarzenia Issue i Redeem od tego bloku. v646: gdy zdarzeń nie ma w pierwszym eksploratorze, a jest klucz — obie listy z drugiego."""
     od, key, blk = _usk_t0() - USK_OKNO_DNI * 86400, klucz('ETHERSCAN_KEY'), None
@@ -42865,7 +42945,14 @@ def usk_eth():
             raise
         blad = e
     time.sleep(USK_SLEEP)
-    s = parse_usk_eth_saldo(get_json(f'{USK_ETH}/api/v2/addresses/{USK_ETH_SKARB}/token-balances', timeout=45))
+    try:
+        s = parse_usk_eth_saldo(get_json(f'{USK_ETH}/api/v2/addresses/{USK_ETH_SKARB}/token-balances', timeout=45))
+    except Exception as e:   # noqa
+        try:
+            s = usk_eth_saldo_siec()
+        except Exception as e2:   # noqa
+            raise RuntimeError(mask(f'{e}; odczyt z sieci: {e2}')[:200])
+        META['notes'].append(mask(f'USDT Ethereum: saldo wprost z sieci ({e})')[:200])
     for k in ('i', 'r'):
         time.sleep(USK_SLEEP)
         if blad is None:
