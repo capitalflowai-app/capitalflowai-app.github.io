@@ -39417,7 +39417,7 @@ function mjLoadH(L, opts) {
     : { getItem: k => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); }, removeItem: k => { delete store[k]; } };
   const els = {};
   const $ = s => (els[s] = els[s] || { innerHTML: '', value: '', focus() { this.f = 1; } });
-  const F = new Function('t', 'LANG', 'LOCALE', 'escH', 'localStorage', '$', html.slice(a, b) + '\nreturn {MJ,MJ_ST,MJ_ITEMS,mjParse,mjLoad,mjSave,mjSet,mjDel,mjClear,mjFacts,mjShare,mjHtml,mjEditorHtml,mjFactsHtml,mjRender,mjClick,mjChange};')(t, L, { pl: 'pl-PL', en: 'en-GB' }, escH, ls, $);
+  const F = new Function('t', 'LANG', 'LOCALE', 'escH', 'localStorage', '$', html.slice(a, b) + '\nreturn {MJ,MJ_ST,MJ_ITEMS,mjParse,mjLoad,mjSave,mjSet,mjDel,mjClear,mjFacts,mjShare,mjHtml,mjEditorHtml,mjFactsHtml,mjRender,mjClick,mjChange,mjOst,mjOstRef,mjR100};')(t, L, { pl: 'pl-PL', en: 'en-GB' }, escH, ls, $);
   return Object.assign(F, { D, store, els, t });
 }
 const mjNoThrow = (f) => { try { f(); } catch (e) { assert.ok(false, 'nie powinno rzucać: ' + e.message); } };   /* atrapa assert w jsc nie ma doesNotThrow */
@@ -39462,10 +39462,10 @@ test('v550: Moje — zapis w przeglądarce: pusty, uszkodzony JSON, zły kształ
 test('v550: Moje — fakty: waluty, koncentracja, krypto (przykładowy portfel 60% świat, 20% BTC, 20% złoto)', () => {
   const m = mjLoadH('pl'); m.mjLoad(); m.mjSet('swiat', 60); m.mjSet('btc', 20); m.mjSet('zloto', 20);
   const f = m.mjFacts(m.MJ.p);
-  assert.equal(f.tot, 100); assert.ok(Math.abs(f.cur.USD - 79) < 1e-9 && Math.abs(f.cur.EUR - 6) < 1e-9 && Math.abs(f.cur.X - 15) < 1e-9 && f.cur.PLN === 0, JSON.stringify(f.cur));
+  assert.equal(f.tot, 100); assert.ok(Math.abs(f.cur.USD - 79) < 1e-9 && Math.abs(f.cur.EUR - 4.8) < 1e-9 && Math.abs(f.cur.X - 16.2) < 1e-9 && f.cur.PLN === 0, JSON.stringify(f.cur));
   assert.equal(f.top.id, 'swiat'); assert.equal(f.top.p, 60); assert.equal(f.crypto, 20);
   const h = mjTxt(m.mjHtml());
-  assert.ok(h.includes('Dolar (USD) 79%') && h.includes('Euro (EUR) 6%') && h.includes('Inne waluty 15%') && !h.includes('Złoty (PLN) 0%'), h);
+  assert.ok(h.includes('Dolar (USD) 79%') && h.includes('Euro (EUR) 5%') && h.includes('Inne waluty 16%') && !h.includes('Złoty (PLN) 0%'), h);
   assert.ok(h.includes('Największa pozycja: Akcje świata (fundusze) — 60% portfela. Ponad 50% portfela jest w jednej pozycji.'));
   assert.ok(h.includes('Krypto to 20% portfela.'));
   assert.ok(h.includes('Dane zostają tylko w tej przeglądarce.') && h.includes('To obliczenia na podstawie tego, co wpisałeś — nie porada inwestycyjna.') && h.includes('Wyczyść'));
@@ -39482,23 +39482,25 @@ test('v550: Moje — fakty: waluty, koncentracja, krypto (przykładowy portfel 6
   const fs = sh.mjFacts(sh.MJ.p); assert.equal(sh.mjShare('swiat', fs), 40); assert.equal(sh.mjShare('krypto', fs), 20); assert.equal(sh.mjShare('zloto', fs), 0); assert.equal(sh.mjShare('pln', fs), 80, 'złoty: część w dolarach i euro');
 });
 
-test('v550: Moje — dawne spadki: wynik portfela z tabeli, pokrycie, brak danych (krypto przed 2023, obligacje w złotych), gotówka bez zmiany', () => {
+test('v550: Moje — dawne spadki: wynik portfela z tabeli, pokrycie, krypto we wszystkich oknach (v655), brak danych (obligacje w złotych), gotówka bez zmiany', () => {
   const m = mjLoadH('pl'); m.mjLoad(); m.mjSet('swiat', 60); m.mjSet('btc', 20); m.mjSet('zloto', 20);
   const f = m.mjFacts(m.MJ.p);
   assert.equal(f.st.length, 5);
-  assert.ok(Math.abs(f.st[1].ret - (-36.7 * 0.6 + -3.6 * 0.2) / 0.8) < 1e-9, 'COVID: krypto bez danych — liczone dla 80%'); assert.ok(Math.abs(f.st[1].cov - 80) < 1e-9);
-  assert.ok(Math.abs(f.st[2].ret - (-17.8 * 0.6 + -7.3 * 0.2) / 0.8) < 1e-9, '2022'); assert.ok(Math.abs(f.st[3].ret - (-12.3 * 0.6 + -21.0 * 0.2 + 1.6 * 0.2)) < 1e-9, 'wiosna 2025: krypto ma dane, 100%'); assert.equal(f.st[3].cov, 100);
+  assert.ok(Math.abs(f.st[1].ret - (-36.7 * 0.6 + -32.6 * 0.2 + -3.6 * 0.2)) < 1e-9, 'COVID: razem z krypto'); assert.ok(Math.abs(f.st[1].cov - 100) < 1e-9);
+  assert.ok(Math.abs(f.st[2].ret - (-17.8 * 0.6 + -58.8 * 0.2 + -7.3 * 0.2)) < 1e-9, '2022'); assert.ok(Math.abs(f.st[3].ret - (-12.3 * 0.6 + -21.0 * 0.2 + 1.6 * 0.2)) < 1e-9, 'wiosna 2025: krypto ma dane, 100%'); assert.equal(f.st[3].cov, 100);
   const h = mjTxt(m.mjHtml());
-  assert.ok(h.includes('COVID (19.02–23.03.2020) −28,4% liczone dla 80% portfela'), h);
-  assert.ok(h.includes('Rok 2022 (3.01–12.10.2022) −15,2% liczone dla 80% portfela') && h.includes('Wiosna 2025 (19.02–8.04.2025) −11,3%'), h);
+  assert.ok(h.includes('COVID (19.02–23.03.2020) −29,3%') && !h.includes('liczone dla'), h);
+  assert.ok(h.includes('Rok 2022 (3.01–12.10.2022) −23,9%') && h.includes('Wiosna 2025 (19.02–8.04.2025) −11,3%'), h);
   const c = mjLoadH('pl'); c.mjLoad(); c.mjSet('swiat', 50); c.mjSet('plnc', 50);
   assert.ok(Math.abs(c.mjFacts(c.MJ.p).st[1].ret - (-36.7 * 0.5)) < 1e-9 && c.mjFacts(c.MJ.p).st[1].cov === 100, 'gotówka: zmiana 0, liczona do 100%');
   const o = mjLoadH('pl'); o.mjLoad(); o.mjSet('oblpl', 50); o.mjSet('btc', 50);
-  const fo = o.mjFacts(o.MJ.p); assert.equal(fo.st[0].ret, null); assert.equal(fo.st[1].ret, null); assert.equal(fo.st[4].ret, -65.4 * 1, 'tylko BTC ma dane — liczone dla 50%'); assert.equal(fo.st[4].cov, 50);
-  assert.ok(mjTxt(o.mjHtml()).includes('Jesień 2018 (20.09–24.12.2018) brak danych z tego okresu'));
+  const fo = o.mjFacts(o.MJ.p); assert.equal(fo.st[0].ret, -38.3); assert.equal(fo.st[1].ret, -32.6); assert.equal(fo.st[4].ret, -65.4 * 1, 'tylko BTC ma dane — liczone dla 50%'); assert.equal(fo.st[4].cov, 50);
+  assert.ok(mjTxt(o.mjHtml()).includes('Jesień 2018 (20.09–24.12.2018) −38,3% liczone dla 50% portfela'));
+  o.mjDel('btc'); assert.equal(o.mjFacts(o.MJ.p).st[0].ret, null); assert.ok(mjTxt(o.mjHtml()).includes('Jesień 2018 (20.09–24.12.2018) brak danych z tego okresu'));
+  for (const k of ['btc', 'eth']) assert.ok(m.MJ_ST.r[k].every((x, i) => typeof x === 'number' && x < 0 && Math.abs(m.MJ_ST.r.krypto[i] - (m.MJ_ST.r.btc[i] + m.MJ_ST.r.eth[i]) / 2) < 0.11), 'krypto ogólnie = średnia BTC i ETH');
   assert.ok(mjTxt(m.mjHtml()).includes('Historia nie jest prognozą.'));
   const e = mjLoadH('en'); e.mjLoad(); e.mjSet('swiat', 60); e.mjSet('btc', 20); e.mjSet('zloto', 20);
-  const he = mjTxt(e.mjHtml()); assert.ok(he.includes('COVID (19 Feb–23 Mar 2020) −28.4% calculated for 80% of the portfolio') && he.includes('Largest position: World stocks (funds) — 60% of the portfolio. Over 50% of the portfolio is in one position.') && he.includes('Crypto is 20% of the portfolio.') && he.includes('Data stays only in this browser.') && he.includes('Clear'), he);
+  const he = mjTxt(e.mjHtml()); assert.ok(he.includes('COVID (19 Feb–23 Mar 2020) −29.3%') && he.includes('Largest position: World stocks (funds) — 60% of the portfolio. Over 50% of the portfolio is in one position.') && he.includes('Crypto is 20% of the portfolio.') && he.includes('Data stays only in this browser.') && he.includes('Clear'), he);
   assert.ok(!/\[mj\./.test(h + he), 'żaden brakujący klucz');
   for (const k of Object.keys(m.MJ_ST.r)) assert.equal(m.MJ_ST.r[k].length, 5, 'tabela: 5 okien dla ' + k);
 });
@@ -40692,4 +40694,33 @@ test('v654: „Dziś” prowadzi do „Tydzień w liczbach” w języku strony; 
   const c = html.indexOf('id="dz-cards"'), a = html.indexOf('id="dz-tyg"'), b = html.indexOf('id="dz-moje"'); assert.ok(c > 0 && c < a && a < b, 'pod kartami, nad „Moje”');
   const r = html.slice(html.indexOf('function dzRender(){'), html.indexOf('\nfunction dzLoad(){')); assert.ok(r.includes("tw.setAttribute('href',t('tyg.u'))"));
   assert.ok(html.includes('#page-assets .list-wrap>table.tst>tbody>tr>td:last-child{grid-column:1/-1;'));
+});
+
+test('v656: Moje — rozbicie walut każdej pozycji sumuje się do 100%; Europa to w połowie inne waluty niż euro', () => {
+  const m = mjLoadH('pl'); for (const [id, ex] of m.MJ_ITEMS) assert.equal(Object.values(ex).reduce((s, v) => s + v, 0), 100, id);
+  const e = m.MJ_ITEMS.find(x => x[0] === 'europa')[1]; assert.ok(e.EUR >= 50 && e.EUR <= 60, 'wagi krajów: euro ok. 54%');
+});
+
+test('v657: Moje — ostatni spadek krypto z danych strony; brak albo zły zapis = stała tabela', () => {
+  const m = mjLoadH('pl'), e = mjLoadH('en'), r = Object.assign({}, ...Object.keys(m.MJ_ST.r).map(k => ({ [k]: -10 })), { btc: -70.1 });
+  const o = { od: '2025-10-06', do: '2027-01-09', r };
+  assert.equal(m.mjOst(o).d, '6.10.2025–9.01.2027'); assert.equal(e.mjOst(o).d, '6 Oct 2025–9 Jan 2027'); assert.equal(m.mjOst(o).r('btc'), -70.1); assert.equal(m.mjOst(o).r('oblpl'), null);
+  for (const z of [null, {}, 'x', { ...o, od: '6.10.2025' }, { ...o, do: '2025-01-01' }, { ...o, r: { btc: -70 } }, { ...o, r: { ...r, eth: null } }, { ...o, r: { ...r, btc: -5 } }]) {
+    const x = m.mjOst(z); assert.equal(x.d, '6.10.2025–5.12.2026'); assert.equal(x.r('btc'), -65.4);
+  }
+  m.mjLoad(); m.mjSet('btc', 50); m.mjSet('plnc', 50);
+  assert.ok(mjTxt(m.mjHtml()).includes('Ostatni spadek krypto (6.10.2025–5.12.2026) −32,7%'));
+  try {
+    globalThis.DZ = { j: { sp: { o } } }; m.mjOstRef();
+    assert.ok(mjTxt(m.els['#mj-facts'].innerHTML).includes('Ostatni spadek krypto (6.10.2025–9.01.2027) −35,1%'), mjTxt(m.els['#mj-facts'].innerHTML));
+  } finally { delete globalThis.DZ; }
+});
+
+test('v658: Moje — udziały walut razem zawsze 100%', () => {
+  const m = mjLoadH('pl'); assert.deepEqual(m.mjR100([10, 62.5, 9.5, 18]), ['10', '63', '9', '18']); assert.deepEqual(m.mjR100([100 / 3, 100 / 3, 100 / 3]), ['34', '33', '33']);
+  assert.deepEqual(m.mjR100([99.7, 0.3]), ['100', '<1']); assert.deepEqual(m.mjR100([100]), ['100']); assert.deepEqual(m.mjR100([50, 50]), ['50', '50']); assert.deepEqual(m.mjR100([]), []);
+  for (let a = 1; a < 40; a++) { const v = [a * 1.37, a * 0.71]; v.push(100 - v[0] - v[1]); assert.equal(m.mjR100(v).filter(x => x !== '<1').reduce((s, x) => s + Number(x), 0), 100, String(v)); }
+  m.mjLoad(); for (const [k, v] of [['swiat', 50], ['zloto', 20], ['btc', 10], ['europa', 10], ['plnc', 10]]) m.mjSet(k, v);
+  const h = mjTxt(m.mjHtml()), n = ['Złoty \\(PLN\\)', 'Dolar \\(USD\\)', 'Euro \\(EUR\\)', 'Inne waluty'].map(x => Number((new RegExp(x + ' (\\d+)%').exec(h) || [])[1]));
+  assert.equal(n.reduce((s, x) => s + x, 0), 100, h);
 });

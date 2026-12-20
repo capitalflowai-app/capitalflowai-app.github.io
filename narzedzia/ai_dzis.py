@@ -130,12 +130,13 @@ def fakty(j, now, ev, en=False, znaki=None):
 
 
 def popraw(tekst, jz):
-    """v652: drobne, pewne poprawki zapisu. EN: „1,9%” → „1.9%”, „18.12” → „18 December”; PL: „w ostatnich pięciu dni” → „dniach”."""
+    """v652: drobne, pewne poprawki zapisu. EN: „1,9%” → „1.9%”, „18.12” → „18 December”; PL: „w ostatnich pięciu dni” → „dniach”, v658: „w Tajwanie” → „na Tajwanie”."""
     if not isinstance(tekst, str):
         return tekst
     if jz == 'en':
         tekst = re.sub(r'(?<=\d),(?=\d(?!\d))', '.', tekst)
         return re.sub(r'(?<![\d.,])(\d{2})\.(0[1-9]|1[0-2])(?![\d%]|[.,]\d)', lambda m: f'{int(m[1])} {MIES_EN[int(m[2]) - 1]}' if 1 <= int(m[1]) <= 31 else m[0], tekst)
+    tekst = re.sub(r'\b([Ww]) Tajwanie\b', lambda m: ('Na' if m[1] == 'W' else 'na') + ' Tajwanie', tekst)
     tekst = re.sub(r'\b([Ww]) ostatnich (\w+) dni\b', r'\1 ostatnich \2 dniach', tekst)
     return re.sub(r'\b([Ww]) ostatnich (\w+) sesji\b', r'\1 ostatnich \2 sesjach', tekst)
 

@@ -89508,6 +89508,7 @@ class AiOpisyV652(unittest.TestCase):
     def test_zapis(self):
         m = self._m('ai_dzis')
         self.assertEqual(m.popraw('In the last five days to 18.12, foreign investors bought 1,5 billion USD; 1,900 stays.', 'en'), 'In the last five days to 18 December, foreign investors bought 1.5 billion USD; 1,900 stays.')
+        self.assertEqual(m.popraw('W Tajwanie kupili, a w Tajwanie sprzedali; na Tajwanie bez zmian.', 'pl'), 'Na Tajwanie kupili, a na Tajwanie sprzedali; na Tajwanie bez zmian.')
         self.assertEqual(m.popraw('Gold fell 12.10% from 29.01.2026.', 'en'), 'Gold fell 12.10% from 29.01.2026.')
         self.assertEqual(m.popraw('W ostatnich pięciu dni kupili, w ciągu ostatnich 3 dni też, w ostatnich 3 sesji nie.', 'pl'), 'W ostatnich pięciu dniach kupili, w ciągu ostatnich 3 dni też, w ostatnich 3 sesjach nie.')
         self.assertIsNone(m.popraw(None, 'pl'))
@@ -91446,6 +91447,19 @@ class TestV641ListaKontrolna(unittest.TestCase):
         self.assertEqual((R['btc'], R['eth']), (zd.DZIS_SP_DAWNE['btc'], zd.DZIS_SP_DAWNE['eth']), 'płytszy nowy spadek nie zastępuje dawnego')
         R = zd.dzis_spadki(sd, W, kr(lambda i: 100.0 - (i == 400) * 90), dni[-1])['r']; self.assertEqual((R['btc'][0], R['btc'][2]), (-90.0, dni[400]), 'głębszy — zastępuje')
         R = zd.dzis_spadki(sd, W, kr(lambda i: 100.0 - (i == 599) * 95), dni[-2])['r']; self.assertEqual(R['btc'], zd.DZIS_SP_DAWNE['btc'], 'niepełny dzień nie wchodzi')
+
+    def test_ostatni_spadek(self):
+        """v657: okres = szczyt i dołek bitcoina; fundusz bez sesji w tym dniu = ostatnia wcześniejsza; płytki spadek albo brak danych = poprzedni zapis."""
+        sd, W, dni = self.plik(); cena = lambda i: 100.0 if i < 290 else 120.0 if i == 290 else 48.0 if i == 300 else 60.0   # noqa: E731
+        kd = lambda f, g: {'q': {'BTC': {'d': [[x, f(i)] for i, x in enumerate(dni)]}, 'ETH': {'d': [[x, g(i)] for i, x in enumerate(dni)]}}}   # noqa: E731
+        o = zd.dzis_spadki(sd, W, kd(cena, lambda i: 200.0 if i < 300 else 50.0), dni[-1])['o']
+        self.assertEqual((o['od'], o['do'], o['r']['btc'], o['r']['eth'], o['r']['krypto']), (dni[290], dni[300], -60.0, -75.0, -67.5)); self.assertEqual(set(o['r']), set(zd.DZIS_SP_FUND) | {'swiat', 'btc', 'eth', 'krypto'})
+        self.assertEqual(o['r']['usa'], round((W['c'][300] / W['c'][290] - 1) * 100, 1)); self.assertEqual(o['r']['usa'], o['r']['swiat'])
+        brak = {**sd, 'px': {**sd['px'], 'GLD': {'d': [x for x in sd['px']['GLD']['d'] if x[0] != dni[290]]}}}
+        self.assertEqual(zd.dzis_spadki(brak, W, kd(cena, cena), dni[-1])['o']['r']['zloto'], round((W['c'][300] / W['c'][289] - 1) * 100, 1))
+        st = {'od': '2025-10-06', 'do': '2026-12-05', 'r': {}}; plytki = lambda i: 100.0 - (i == 400) * 20   # noqa: E731
+        self.assertEqual(zd.dzis_spadki(sd, W, kd(plytki, plytki), dni[-1], {'r': {}, 'o': st})['o'], st); self.assertNotIn('o', zd.dzis_spadki(sd, W, kd(plytki, plytki), dni[-1])); self.assertNotIn('o', zd.dzis_spadki(sd, W, {}, dni[-1], {'o': 'x'}))
+        self.assertNotIn('o', zd.dzis_spadki(sd, W, {'q': {'BTC': kd(cena, cena)['q']['BTC']}}, dni[-1]), 'bez etheru — cała część zostaje pominięta')
 
     def test_dawny_spadek_poza_oknem_zostaje(self):
         sd, W, dni = self.plik(); st = [-50.0, '2016-12-20', '2017-03-01', '2017-12-01']

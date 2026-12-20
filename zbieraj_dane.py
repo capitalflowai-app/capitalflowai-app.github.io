@@ -12822,13 +12822,32 @@ def najglebszy_spadek(S):
     return [round(b[0] * 100, 1), b[1][0], b[2][0], next((r[0] for r in S if r[0] > b[2][0] and r[1] >= b[1][1]), None)]
 
 
+# v657: ostatni duży spadek bitcoina (najgłębszy w pliku krypto dziennie, co najmniej 30%) i zmiana każdego rynku między dniem jego szczytu a dniem dołka — wiersz „Ostatni spadek krypto” w „Moje”.
+OST_SP_MIN = -30.0
+
+
+def ostatni_spadek(S, btc, eth):
+    """S = {rynek: [(dzień, zamknięcie)] rosnąco}, btc i eth tak samo → {'od', 'do', 'r': {rynek: zmiana %}} albo None (spadek za płytki albo brak ceny któregoś rynku na początku okresu)."""
+    n = najglebszy_spadek(btc)
+    if n is None or n[0] > OST_SP_MIN:
+        return None
+    r = {}
+    for k, s in list(S.items()) + [('btc', btc), ('eth', eth)]:
+        a, b = ([c for d, c in s if d <= x][-1:] for x in n[1:3])   # fundusz: ostatnia sesja nie późniejsza niż dzień szczytu / dołka
+        if not a or not b:
+            return None
+        r[k] = (b[0] / a[0] - 1) * 100
+    r['krypto'] = (r['btc'] + r['eth']) / 2
+    return {'od': n[1], 'do': n[2], 'r': {k: round(v, 1) for k, v in r.items()}}
+
+
 def dzis_spadki(sd, W, kd, until, prev=None):
     """→ {'r': {rynek: najglebszy_spadek}} z plików tego przebiegu; W = seria akcji świata {'d','c'}, until = ostatni pełny dzień doby UTC dla krypto.
     Plik świat dziennie trzyma 2520 sesji: spadek, którego szczyt wypadł już z tego okna, zostaje z poprzedniego pliku (prev), jeśli był głębszy — dlatego „od końca 2016 r.” pozostaje prawdą."""
     P, _ = _dzis_ceny(sd, sorted(set(DZIS_SP_FUND.values())))
     pr = prev.get('r') if isinstance(prev, dict) and isinstance(prev.get('r'), dict) else {}
-    R = {}
-    for k, S in [('swiat', list(zip(W['d'], W['c'])))] + [(k, sorted(P[s].items())) for k, s in DZIS_SP_FUND.items()]:
+    R, A, K = {}, {'swiat': list(zip(W['d'], W['c'])), **{k: sorted(P[s].items()) for k, s in DZIS_SP_FUND.items()}}, {}
+    for k, S in A.items():
         n, st = najglebszy_spadek(S), pr.get(k)
         if S and isinstance(st, list) and len(st) == 4 and st[1] < S[0][0] and (n is None or st[0] < n[0]):
             n = st
@@ -12836,9 +12855,13 @@ def dzis_spadki(sd, W, kd, until, prev=None):
     q = kd.get('q') if isinstance(kd.get('q'), dict) else {}
     for k, stary in DZIS_SP_DAWNE.items():
         s = _DZ.series_from_rows((q.get(k.upper()) or {}).get('d'), 1, until=until)
-        n = najglebszy_spadek(list(zip(s['d'], s['c']))) if s and s.get('c') else None
+        K[k] = list(zip(s['d'], s['c'])) if s and s.get('c') else []
+        n = najglebszy_spadek(K[k]) if K[k] else None
         R[k] = n if n and n[0] < stary[0] else list(stary)
-    return {'r': {k: v for k, v in R.items() if v}}
+    out, o = {'r': {k: v for k, v in R.items() if v}}, ostatni_spadek(A, K['btc'], K['eth']) or (prev.get('o') if isinstance(prev, dict) else None)
+    if isinstance(o, dict):
+        out['o'] = o
+    return out
 
 
 # v644: średnie miesięczne ceny od stycznia 2017 r. w USD (data/ceny-mies.json; strona „odkładanie co miesiąc”) — fundusze z pliku świat dziennie, krypto z pliku krypto dziennie; bez sieci.
