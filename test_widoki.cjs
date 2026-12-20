@@ -40629,3 +40629,60 @@ test('v651: wiersz monety w karcie wielorybów — drugie kliknięcie zwija, trz
   W648.klik(K, 'wpl-c', 'ETH'); assert.equal(R(), 'BTC:false ETH:true'); W648.klik(K, 'wpl-c', 'ETH'); assert.equal(R(), 'BTC:false ETH:false'); assert.equal(n(), 0);
   W648.klik(K, 'wpl-w', 'z'); assert.equal(R().split(':true').length, 2, 'po zmianie widoku jeden otwarty'); assert.equal(n(), 1);
 });
+
+/* v653: „1000 zł sprzed lat: ile to dziś” — strona Aktywa */
+const T653 = (() => {
+  const a = html.indexOf('/* ===================== v653: „1000 zł sprzed lat'), b = html.indexOf('/* v653: koniec porównania */', a); assert.ok(a > 0 && b > a); const code = html.slice(a, b);
+  const ser = (od, n, f) => Array.from({length: n}, (_, i) => f(i));   /* f(numer miesiąca od początku szeregu) */
+  const C = () => { const v = (p, q) => ser(0, 119, i => i === 118 ? q : p), r = {}; for (const k of ['usa', 'europa', 'japonia', 'em', 'chiny', 'zloto', 'btc', 'eth']) r[k] = v(100, 100); r.usa = v(100, 150); r.chiny = v(100, 80); r.eth = v(100, 40); return {v: 1, od: '2017-01', asof: '2026-11', r}; };
+  const K = () => ({v: 1, od: '1999-01', asof: '2026-11', w: {USD: ser(0, 335, i => i === 334 ? 4.4 : 4), EUR: ser(0, 335, i => i === 334 ? 4.6 : 4.6)}});
+  const P = () => ({od: '1999-01', asof: '2026-11', v: ser(0, 335, i => i === 334 ? 206 : 200)});
+  const txt = h => String(h).replace(/[\u00a0\u202f]/g, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  const l0 = html.indexOf('const LOCALE='), LOC = new Function(html.slice(l0, html.indexOf('\n', l0)) + '\nreturn LOCALE;')(), f0 = html.indexOf('const NF={};'), f1 = html.indexOf('\n', html.indexOf('const k=LANG+d;', f0));
+  const mk = (L, files) => {
+    const F = new Function('LANG', 'LOCALE', html.slice(f0, f1) + '\nreturn {nfmt};')(L, LOC), ls = [], wk = [], calls = []; let rend = 0, now = 1e12; const D = {now: () => now};
+    const api = new Function('t', 'escH', 'nfmt', 'LANG', 'srvJSON', 'document', 'Date', 'page', 'renderPage', 'usaMon', 'wkBars', 'wkTone', 'wkPct', 'icoWrap', 'flagImg', 'glyphImg', 'coinImg', "'use strict';\n" + code + '\nreturn {TYS, tysLicz, tysCard, tysLoad};')(
+      v96src.tFor(L), v96src.escH, F.nfmt, L, n => { calls.push(n); return Promise.resolve(files[n] === undefined ? null : files[n]); }, {addEventListener: (n, f) => ls.push([n, f]), querySelector: () => null}, D, 'assets', () => { rend++; }, m => 'M:' + m,
+      (rows, o) => { wk.push([rows, o]); return '[' + rows.map(r => txt(r.l) + ' ' + txt(r.vt) + ' ' + r.cls).join(' | ') + ']'; }, v => v > 0 ? 'pos' : v < 0 ? 'neg' : 'zer', v => (Math.round(v) > 0 ? '+' : Math.round(v) < 0 ? '−' : '') + Math.abs(Math.round(v)) + '%', h => '<i>' + h + '</i>', c => '<img alt="' + c + '">', c => '<img alt="' + c + '">', c => '<img alt="' + c + '">');
+    return {api, ls, wk, calls, rend: () => rend, czas: ms => { now += ms; }, T: () => txt(api.tysCard())};
+  };
+  const pliki = () => ({'ceny-mies': C(), 'kursy-pln': K(), 'polska-2': {sdds: {cpi: P()}}});
+  return {code, C, K, P, mk, pliki, txt};
+})();
+
+test('v653: 1000 zł — wynik w złotych = cena × kurs dolara, malejąco, z wierszem cen w Polsce; po angielsku w dolarach i bez cen w Polsce', () => {
+  const {tysLicz} = T653.mk('pl', {}).api, D = tysLicz(T653.C(), T653.K(), T653.P(), 1, true), m = Object.fromEntries(D.w.map(([k, v]) => [k, Math.round(v)]));
+  assert.deepEqual([D.a, D.b], ['2025-11', '2026-11']); assert.equal(Math.round(D.cpi * 10) / 10, 3);
+  assert.deepEqual(m, {usa: 1650, europa: 1100, japonia: 1100, em: 1100, zloto: 1100, btc: 1100, usd: 1100, cpi: 1030, eur: 1000, chiny: 880, eth: 440});
+  assert.deepEqual(D.w.map(x => x[1]), D.w.map(x => x[1]).slice().sort((a, b) => b - a));
+  const E = tysLicz(T653.C(), T653.K(), T653.P(), 3, false), e = Object.fromEntries(E.w.map(([k, v]) => [k, Math.round(v)])); assert.deepEqual([E.a, E.b, E.cpi], ['2023-11', '2026-11', null]);
+  assert.deepEqual([e.usa, e.chiny, e.eur, 'usd' in e, 'cpi' in e], [1500, 800, 909, false, false]);
+});
+
+test('v653: brak miesiąca = brak wiersza (nigdy zero); ceny w Polsce wychodzą później — wspólny miesiąc, a bardzo stare są pomijane; za wczesny początek = bez wyniku', () => {
+  const {tysLicz} = T653.mk('pl', {}).api, L = (c, k, p, y) => tysLicz(c, k, p, y || 1, true), ma = (D, k) => D.w.some(x => x[0] === k);
+  let c = T653.C(); c.r.usa[106] = null; c.r.btc = 'x'; let D = L(c, T653.K(), T653.P()); assert.ok(!ma(D, 'usa') && !ma(D, 'btc') && ma(D, 'eth')); assert.ok(D.w.every(x => x[1] > 0 && isFinite(x[1])));
+  const p1 = {...T653.P(), asof: '2026-10'}; D = L(T653.C(), T653.K(), p1); assert.deepEqual([D.a, D.b], ['2025-10', '2026-10']); assert.ok(ma(D, 'cpi'));
+  D = L(T653.C(), T653.K(), {...T653.P(), asof: '2026-08'}); assert.deepEqual([D.b, D.cpi, ma(D, 'cpi')], ['2026-11', null, false]);
+  D = L(T653.C(), T653.K(), null); assert.deepEqual([D.b, D.cpi], ['2026-11', null]); assert.equal(L(T653.C(), T653.K(), T653.P(), 12), null);
+  for (const [x, y] of [[null, T653.K()], [T653.C(), null], [{...T653.C(), v: 2}, T653.K()], [T653.C(), {...T653.K(), asof: 'x'}], [T653.C(), {...T653.K(), w: {}}], [{...T653.C(), r: {}}, T653.K()]]) assert.equal(L(x, y, T653.P()), null);
+});
+
+test('v653: karta na stronie Aktywa — trzy okresy, zdanie o cenach, szary wiersz, klik zmienia okres; błąd pobrania uczciwie opisany i ponawiany najwcześniej po minucie', async () => {
+  const czekaj = async () => { for (let i = 0; i < 8; i++) await Promise.resolve(); };
+  let Q = T653.mk('pl', T653.pliki()); assert.equal(Q.T(), '', 'zanim są dane — nic'); await czekaj(); assert.equal(Q.rend(), 1); assert.deepEqual(Q.calls, ['ceny-mies', 'kursy-pln', 'polska-2']);
+  let T = Q.T(); assert.ok(T.startsWith('1000 zł sprzed lat: ile to dziś Wpłata: M:2025-11. Wartość: M:2026-11. 1 rok temu 3 lata temu 5 lat temu Ceny w Polsce wzrosły w tym czasie o 3%.'), T.slice(0, 260));
+  for (const s of ['Akcje USA 1650 zł · +65% pos', 'Ceny w Polsce 1030 zł · +3% tys-c', 'Euro 1000 zł · 0% zer', 'Ether 440 zł · −56% neg', 'Dawne wyniki nie mówią, jakie będą następne.', 'Odkładanie co miesiąc']) assert.ok(T.includes(s), s + ' / ' + T);
+  assert.equal(Q.calls.length, 3, 'drugie rysowanie nie pobiera ponownie'); assert.ok(Q.api.tysCard().includes('data-tys="1" aria-pressed="true"'));
+  const klik = Q.ls.find(x => x[0] === 'click')[1]; klik({target: {closest: s => s === '[data-tys]' ? {getAttribute: () => '5'} : null}}); assert.equal(Q.rend(), 2); T = Q.T(); assert.ok(T.includes('M:2021-11') && Q.api.tysCard().includes('data-tys="5" aria-pressed="true"'));
+  klik({target: {closest: () => null}}); assert.equal(Q.rend(), 2);
+  Q = T653.mk('en', T653.pliki()); Q.T(); await czekaj(); T = Q.T(); assert.ok(T.includes('What 1,000 USD from years ago is worth today') && T.includes('US stocks 1,500 USD · +50% pos') && !T.includes('Poland'), T);
+  Q = T653.mk('pl', {}); Q.T(); await czekaj(); assert.ok(Q.T().includes('Nie udało się wczytać porównania.')); assert.equal(Q.calls.length, 3); Q.czas(61e3); Q.T(); assert.equal(Q.calls.length, 6);
+  const f = T653.pliki(); delete f['polska-2']; Q = T653.mk('pl', f); Q.T(); await czekaj(); T = Q.T(); assert.ok(T.includes('Akcje USA 1650 zł') && !T.includes('Ceny w Polsce'), 'bez cen w Polsce reszta zostaje');
+});
+
+test('v653: słownik EXTRA374 — te same klucze, każdy użyty, bez porad; karta wstawiona pod tabelą Aktywów', () => {
+  const m = html.match(/^const EXTRA374=(\{.*\});$/m); assert.ok(m); const D = JSON.parse(m[1]); assert.deepEqual(Object.keys(D), ['pl', 'en']); assert.deepEqual(Object.keys(D.pl), Object.keys(D.en));
+  for (const k in D.pl) assert.ok(T653.code.includes("'" + k + "'") || /^tys\.(y[135]|k\.\w+)$/.test(k), k); assert.ok(!/warto |kup |sprzedaj|okazja|gwarant/i.test(m[1]));
+  assert.ok(html.includes("${typeof tysCard==='function'?tysCard():''}"));
+});

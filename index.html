@@ -1139,6 +1139,10 @@ td .cell .logo-img{width:34px;height:34px}
 /* v96 strony z menu (Przepływy, Aktywa, Sektory): flagi i loga w wierszach, małe i stałej wielkości */
 #page-flows td .cell>.icos,#page-assets td .cell>.icos{margin-right:-3px}
 #page-flows .icos .logo-img,#page-assets .icos .logo-img,#page-sectors .icos .logo-img{width:18px;height:18px}
+/* v653 */#page-assets .tys{margin-top:16px}#page-assets .tys h2{margin:0 0 4px}#page-assets .tys .mtxt{margin:0 0 8px}#page-assets .tys .seg{display:flex;width:max-content;max-width:100%;margin:10px 0}#page-assets .tys .seg button{min-height:36px}#page-assets .tys .wk-ch{max-width:760px}
+#page-assets .tys .wk-br{--lw:32%;min-height:30px;font-size:13.5px}#page-assets .tys .wk-bv{font-size:13px}#page-assets .tys .wk-b.pos{--k:var(--gr)}#page-assets .tys .wk-b.neg{--k:var(--rd)}#page-assets .tys .wk-b.zer{--k:var(--yl)}#page-assets .tys .wk-b.tys-c{--k:var(--gy)}
+#page-assets .tys .wk-br:has(.tys-c) .wk-bl{font-weight:700}#page-assets .tys .wk-bv .pos{color:var(--gr-tx)}#page-assets .tys .wk-bv .neg{color:var(--rd-tx)}#page-assets .tys .wk-bv .zer{color:var(--yl-tx)}
+@media (max-width:620px){#page-assets .tys .wk-br{grid-template-columns:minmax(0,1fr) auto;row-gap:2px;padding-bottom:6px}#page-assets .tys .wk-bt{grid-column:1/-1;grid-row:2}}   /* telefon: nazwa i wartość w jednym wierszu, pasek pod spodem */
 .pgnm{display:flex;align-items:center;min-width:0}
 .pgnm>span:last-child,.secrow .sname>span:last-child{min-width:0;overflow-wrap:anywhere}
 .secrow .sname{display:flex;align-items:center;min-width:0}
@@ -4630,6 +4634,9 @@ for(const l in EXTRA372)if(I18N[l])Object.assign(I18N[l],EXTRA372[l]);
 /* v652: „Temperatura rynku” — zdanie zgodne z liczbą na wskaźniku */
 const EXTRA373={"pl":{"dz.why.G2":"{Per}: {p} — ok. {x} razy więcej niż zwykle, ale takie ruchy zdarzają się dość często.","dz.why.e0":"Ceny na razie ruszają się jak zwykle.","dz.why.e1":"Zmiana ceny {per}: {p} — ok. {x} razy więcej niż zwykle."},"en":{"dz.why.G2":"{Per}: {p} — about {x} times bigger than usual, but moves like this are fairly common.","dz.why.e0":"Prices are moving as usual so far.","dz.why.e1":"Price change {per}: {p} — about {x} times bigger than usual."}};
 for(const l in EXTRA373)if(I18N[l])Object.assign(I18N[l],EXTRA373[l]);
+/* v653: strona „Aktywa” — porównanie „1000 zł sprzed lat” */
+const EXTRA374={"pl":{"tys.t":"1000 zł sprzed lat: ile to dziś","tys.od":"Wpłata: {a}. Wartość: {b}.","tys.g":"Kiedy wpłacone","tys.y1":"1 rok temu","tys.y3":"3 lata temu","tys.y5":"5 lat temu","tys.v":"{v} zł","tys.s":"Ceny w Polsce wzrosły w tym czasie o {p}. Wszystko poniżej szarego paska dało mniej.","tys.n":"Średnie ceny miesiąca, bez dywidend, prowizji i podatku. Dawne wyniki nie mówią, jakie będą następne.","tys.err":"Nie udało się wczytać porównania. Spróbujemy ponownie za chwilę.","tys.k.usa":"Akcje USA","tys.k.europa":"Akcje Europy","tys.k.japonia":"Akcje Japonii","tys.k.em":"Rynki wschodzące","tys.k.chiny":"Akcje Chin","tys.k.zloto":"Złoto","tys.k.btc":"Bitcoin","tys.k.eth":"Ether","tys.k.usd":"Dolar","tys.k.eur":"Euro","tys.k.cpi":"Ceny w Polsce"},"en":{"tys.t":"What 1,000 USD from years ago is worth today","tys.od":"Paid in: {a}. Value: {b}.","tys.g":"When it was paid in","tys.y1":"1 year ago","tys.y3":"3 years ago","tys.y5":"5 years ago","tys.v":"{v} USD","tys.s":"Prices in Poland rose by {p} over this time. Everything below the grey bar gave less.","tys.n":"Monthly average prices, without dividends, fees and tax. Past results do not tell what comes next.","tys.err":"The comparison could not be loaded. We will try again in a moment.","tys.k.usa":"US stocks","tys.k.europa":"European stocks","tys.k.japonia":"Japanese stocks","tys.k.em":"Emerging markets","tys.k.chiny":"Chinese stocks","tys.k.zloto":"Gold","tys.k.btc":"Bitcoin","tys.k.eth":"Ether","tys.k.usd":"US dollar","tys.k.eur":"Euro","tys.k.cpi":"Prices in Poland"}};
+for(const l in EXTRA374)if(I18N[l])Object.assign(I18N[l],EXTRA374[l]);
 
 /* v151: ze słowników usunięto klucze, których kod strony nie czyta (150 kluczy: dawne podpisy źródeł i teksty bez użycia); lista i strażnik: testy v151 w test_widoki.cjs */
 /* v152: ze słowników usunięto wpisy zasłonięte (tekst, który później nakładany słownik zastępuje w tym samym języku — widz go nigdy nie widział); kolejność nakładania = kolejność linii for(…); strażnik: testy v152 w test_widoki.cjs */
@@ -9735,7 +9742,7 @@ function renderAssets(){
     <tbody>${rows.map(([k,v,d,fr,lb,why])=>`<tr><td><span class="cell">${pgAsIco(k)}<b>${Array.isArray(lb)?t(lb[0],lb[1]):t(k)}</b>${k==='as.fx'?'<span class="ccy mtxt">USD<i>$</i></span>':''}</span></td>
       <td><span class="cell">${v}</span></td>
       <td>${chg(k,d,why)}</td>
-      <td><span class="cell mtxt">${fr}</span></td></tr>`).join('')}</tbody></table></div></section>`;
+      <td><span class="cell mtxt">${fr}</span></td></tr>`).join('')}</tbody></table></div></section>${typeof tysCard==='function'?tysCard():''}`;   /* v653: porównanie „1000 zł sprzed lat” pod tabelą */
 }
 function renderSectorsPage(){
   const w=$('#page-sectors');if(!w)return;
@@ -10572,6 +10579,50 @@ document.addEventListener('click',e=>{const b=e.target&&e.target.closest?e.targe
 document.addEventListener('input',e=>{const f=e.target&&e.target.getAttribute?e.target.getAttribute('data-kt-f'):null;if(!f||f==='hp')return;ktInput(f,e.target.value);});
 document.addEventListener('submit',e=>{const f=e.target&&e.target.closest?e.target.closest('form[data-kt="form"]'):null;if(!f)return;e.preventDefault();const h=f.querySelector('[data-kt-f="hp"]');ktSend(h?h.value:'');});
 /* v406: koniec zdarzeń kontaktu */
+/* ===================== v653: „1000 zł sprzed lat: ile to dziś” (strona Aktywa) =====================
+   Ceny miesięczne w USD (ceny-mies.json), kurs złotego (kursy-pln.json) i ceny w Polsce (polska-2.json, 1998 = 100) — średnie tego samego miesiąca na początku i na końcu.
+   Po polsku wynik w złotych (cena × kurs dolara), po angielsku w dolarach (bez cen w Polsce). Brak miesiąca = brak wiersza, nigdy zero. */
+const TYS={y:1,c:null,k:null,p:null,l:false,e:0,t:0};
+const TYS_R=['usa','europa','japonia','em','chiny','zloto','btc','eth'],TYS_F={usa:'us',europa:'eu',japonia:'jp',chiny:'cn',usd:'us',eur:'eu',cpi:'pl'};
+const tysNr=m=>{const r=/^(\d{4})-(\d{2})$/.exec(String(m||''));return r?+r[1]*12+ +r[2]-1:null;},tysMc=n=>Math.floor(n/12)+'-'+String(n%12+1).padStart(2,'0');
+/* szereg miesięczny → liczba z miesiąca n (numer od roku 0) albo null */
+function tysX(od,v,n){const o=tysNr(od),x=o!=null&&Array.isArray(v)?v[n-o]:null;return typeof x==='number'&&isFinite(x)&&x>0?x:null;}
+/* C — ceny-mies, K — kursy-pln, P — sdds.cpi z polska-2, y — ile lat temu, pl — wynik w złotych. → {a, b (miesiące), w: [[klucz, wartość 1000]] malejąco, cpi: % albo null} albo null */
+function tysLicz(C,K,P,y,pl){
+  const ok=o=>!!o&&typeof o==='object',U=ok(K)&&ok(K.w)?K.w:{};
+  if(!ok(C)||C.v!==1||!ok(C.r)||!ok(K))return null;
+  let b=tysNr(C.asof),c=pl&&ok(P)?tysNr(P.asof):null;const f=tysNr(K.asof);if(b==null||f==null)return null;
+  b=Math.min(b,f);if(c!=null&&b-c>2)c=null;if(c!=null)b=Math.min(b,c);   /* ceny w Polsce wychodzą w połowie następnego miesiąca — wtedy całe porównanie kończy się miesiąc wcześniej; starsze o ponad 2 miesiące są pomijane */
+  const a=b-12*y,q=(od,v)=>{const x=tysX(od,v,a),z=tysX(od,v,b);return x&&z?z/x:null;},d=q(K.od,U.USD),e=q(K.od,U.EUR),w=[];
+  if(!d)return null;
+  for(const k of TYS_R){const r=q(C.od,C.r[k]);if(r)w.push([k,1000*r*(pl?d:1)]);}
+  if(!w.length)return null;
+  if(pl)w.push(['usd',1000*d]);if(e)w.push(['eur',1000*(pl?e:e/d)]);
+  const i=c!=null?q(P.od,P.v):null;if(i)w.push(['cpi',1000*i]);
+  return {a:tysMc(a),b:tysMc(b),w:w.sort((x,z)=>z[1]-x[1]),cpi:i?(i-1)*100:null};
+}
+function tysIco(k){try{const h=k==='btc'||k==='eth'?coinImg(k.toUpperCase(),'sm'):TYS_F[k]?flagImg(TYS_F[k],'sm'):glyphImg(k==='zloto'?'gold':'globe','sm');return icoWrap(h);}catch(e){return '';}}
+function tysLoad(){
+  if(TYS.l||(TYS.c&&Date.now()-TYS.t<6*36e5)||Date.now()-TYS.e<60e3)return;TYS.l=true;
+  Promise.all(['ceny-mies','kursy-pln','polska-2'].map(n=>srvJSON(n).catch(()=>null))).then(([c,k,p])=>{TYS.l=false;
+    const P=p&&p.sdds&&p.sdds.cpi||null;
+    if(tysLicz(c,k,P,1,true)){TYS.c=c;TYS.k=k;TYS.p=P||TYS.p;TYS.t=Date.now();TYS.e=0;}else TYS.e=Date.now();
+    if(page==='assets')renderPage();});
+}
+function tysCard(){
+  tysLoad();
+  const pl=LANG==='pl',Y=TYS.c?[1,3,5].filter(y=>tysLicz(TYS.c,TYS.k,TYS.p,y,pl)):[],y=Y.includes(TYS.y)?TYS.y:Y[0],D=y?tysLicz(TYS.c,TYS.k,TYS.p,y,pl):null;
+  const box=b=>`<section class="panel pgc tys"><h2>${t('tys.t')}</h2>${b}</section>`;
+  if(!D)return TYS.e?box(`<p class="mtxt">${t('tys.err')}</p>`):'';
+  const rows=D.w.map(([k,v])=>{const p=v/10-100,r=Math.round(p),n=t('tys.k.'+k),vt=t('tys.v',{v:nfmt(v,0)}),c=wkTone(r);
+    return {l:tysIco(k)+escH(n),v,cls:k==='cpi'?'tys-c':c,vt:`${escH(vt)} · <span class="${k==='cpi'?'':c}">${wkPct(p,0)}</span>`,tip:`${n}: ${vt} (${wkPct(p,0)})`};});
+  return box(`<p class="mtxt">${t('tys.od',{a:escH(usaMon(D.a)),b:escH(usaMon(D.b))})}</p><div class="seg" role="group" aria-label="${escH(t('tys.g'))}">${Y.map(x=>`<button type="button" data-tys="${x}" aria-pressed="${x===y}">${t('tys.y'+x)}</button>`).join('')}</div>`+
+    (D.cpi!=null&&Math.round(D.cpi)>0?`<p class="mtxt">${t('tys.s',{p:wkPct(D.cpi,0).replace('+','')})}</p>`:'')+
+    wkBars(rows,{aria:t('tys.t'),lw:'32%'})+`<p class="pnote">${t('tys.n')}</p><a class="mj-kalk" href="${escH(t('mj.reg.u'))}">${escH(t('mj.reg'))}</a>`);
+}
+document.addEventListener('click',e=>{const b=e.target&&e.target.closest?e.target.closest('[data-tys]'):null;if(!b)return;TYS.y=+b.getAttribute('data-tys');renderPage();
+  const n=document.querySelector(`[data-tys="${TYS.y}"]`);if(n)n.focus({preventScroll:true});});
+/* v653: koniec porównania */
 /* ===================== ETF → KRYPTO =====================
    Napływy netto do funduszy ETF na kryptowaluty (spot). Nie na mapie —
    osobny panel: ilość, skala, procenty.
