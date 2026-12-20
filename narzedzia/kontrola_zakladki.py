@@ -38,6 +38,7 @@ BUDZET_MS = 900000                # czas wirtualny przeglądarki (skrypt kontrol
 CZAS_PODSTAWOWY_S = 150           # najdłużej tyle czeka przebieg podstawowy (wszystkie przełączniki i bloki)
 CZAS_SCENARIUSZ_S = 100           # i tyle przebieg z podmienionym plikiem (bez rozwijania bloków)
 RWN = 2                           # tyle przebiegów z podmienionym plikiem naraz (maszyna GitHub: 2 rdzenie)
+PROG_RYS = 30   # v663: duża sekcja (≥ 300 elementów) podmieniona przy samym wczytaniu strony więcej razy = ⚠️ (20.12: po naprawie najwyżej 7, błąd sprzed v661 — 162)
 PROG_WIDOK_S = {'global': 40.0, 'crypto': 40.0, 'trendy': 40.0}   # s — pierwszy widok później niż tyle = ⚠️ (pierwsze wydanie: progi z zapasem, zob. KOMENTARZ_PROGOW)
 KOMENTARZ_PROGOW = ('v440: czas pierwszego widoku liczony zegarem kontroli (od żądania strony do narysowania pierwszych paneli i wykresu); '
                     'pierwsze wydanie ostrzega dopiero po 40 s (strona czytelnika: kilka sekund), a każdy pomiar trafia do kontrola/historia.json '
@@ -365,6 +366,11 @@ def oceny_podstawowe(w, widok):
         p = IKONA.get(e.get('s'), '⚠️')
         out.append(_ocena(e.get('z', '?'), p, e.get('n', '?'), e.get('t', 'element'), '; '.join(e.get('u') or [])))
     out.append(_ocena('wszystkie', '❌' if err else '✅', f'błędy JavaScriptu na stronie ({len(err)})', 'js', err[0] if err else ''))
+    if isinstance(w.get('rys'), list):   # v663
+        rys = [x for x in w['rys'] if isinstance(x, list) and len(x) == 3 and isinstance(x[1], int)]
+        zle = [x for x in rys if x[1] > PROG_RYS]
+        out.append(_ocena('wszystkie', '⚠️' if zle else '✅', f'przerysowania dużych sekcji przy wczytywaniu (najwięcej {max([x[1] for x in rys] or [0])})', 'szybkość',
+                          '; '.join(f'sekcja „{x[0]}” {x[1]} razy' for x in zle[:3]) + ' — strona spowalnia telefon' if zle else ''))
     return out
 
 

@@ -26,6 +26,20 @@
     try { KZ.kons.push(skr(Array.prototype.map.call(arguments, function (a) { return a && a.message ? a.message : String(a); }).join(' '), 160)); } catch (_) { /* nic */ }
     return ce.apply(console, arguments);
   };
+  /* v663: ile razy treść sekcji z id została podmieniona, zanim ktokolwiek cokolwiek kliknął (błąd v661: jedna sekcja 162 razy) */
+  var RYS = {}, rysO = null;
+  try {
+    rysO = new MutationObserver(function (L) {
+      for (var i = 0; i < L.length; i++) { var t = L[i].target; if (t.id && L[i].addedNodes.length && L[i].removedNodes.length) RYS[t.id] = (RYS[t.id] || 0) + 1; }
+    });
+    rysO.observe(document, { childList: true, subtree: true });
+  } catch (_) { /* bez pomiaru */ }
+  function rysowania() {   /* [[id, ile razy, ile elementów]] — pięć najczęściej podmienianych dużych sekcji */
+    if (!rysO) return null;
+    rysO.disconnect();
+    return Object.keys(RYS).map(function (k) { var e = document.getElementById(k); return [k, RYS[k], e ? e.getElementsByTagName('*').length : 0]; })
+      .filter(function (x) { return x[2] >= 300; }).sort(function (a, b) { return b[1] - a[1]; }).slice(0, 5);
+  }
   function sig(n, q) { try { fetch('/__kz/' + n + (q ? '?' + q : ''), { cache: 'no-store', keepalive: true }); } catch (_) { /* nic */ } }
   function czekaj(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
   function vis(e) { return !!(e && (e.offsetWidth || e.offsetHeight || e.getClientRects().length)); }
@@ -313,6 +327,7 @@
       var v = await pierwszyWidok('global', 30000);
       KZ.tab.global0 = { widok_v: v };
       await osiadz('global');
+      KZ.rys = rysowania();
       for (var i = 0; i < ZAKL.length; i++) await zakladka(ZAKL[i][0], ZAKL[i][1]);
       /* powrót do GLOBAL: zakładka wraca i wykresy nie znikają */
       var g1 = KZ.tab.global ? KZ.tab.global.wykresy : 0;

@@ -129,8 +129,13 @@ def fakty(j, now, ev, en=False, znaki=None):
         return None
 
 
+BTC_CZAS = {'spadły': 'spadł', 'wzrosły': 'wzrósł', 'urosły': 'urósł', 'zyskały': 'zyskał', 'straciły': 'stracił', 'potaniały': 'potaniał', 'podrożały': 'podrożał', 'są': 'jest'}
+RX_BTC = re.compile(r'\b([Bb])itcoiny((?: [^\s,.;]+){0,5}?) (' + '|'.join(BTC_CZAS) + r')\b')
+RX_BTC_ALE = re.compile(r'(\b[Bb]itcoin [^.;!?]*?, (?:ale|lecz|jednak)(?: (?!akcje|obligacje|ceny|kryptowaluty|indeksy|fundusze)[^\s,.;]+){0,6}?) (' + '|'.join(BTC_CZAS) + r')\b')
+
+
 def popraw(tekst, jz):
-    """v652: drobne, pewne poprawki zapisu. EN: „1,9%” → „1.9%”, „18.12” → „18 December”; PL: „w ostatnich pięciu dni” → „dniach”, v658: „w Tajwanie” → „na Tajwanie”."""
+    """v652: drobne, pewne poprawki zapisu. EN: „1,9%” → „1.9%”, „18.12” → „18 December”; PL: „w ostatnich pięciu dni” → „dniach”, v658: „w Tajwanie” → „na Tajwanie”, v662: „bitcoiny spadły” → „bitcoin spadł”."""
     if not isinstance(tekst, str):
         return tekst
     if jz == 'en':
@@ -138,6 +143,9 @@ def popraw(tekst, jz):
         return re.sub(r'(?<![\d.,])(\d{2})\.(0[1-9]|1[0-2])(?![\d%]|[.,]\d)', lambda m: f'{int(m[1])} {MIES_EN[int(m[2]) - 1]}' if 1 <= int(m[1]) <= 31 else m[0], tekst)
     tekst = re.sub(r'\b([Ww]) Tajwanie\b', lambda m: ('Na' if m[1] == 'W' else 'na') + ' Tajwanie', tekst)
     tekst = re.sub(r'\b([Ww]) ostatnich (\w+) dni\b', r'\1 ostatnich \2 dniach', tekst)
+    tekst = re.sub(r'\b([Ww]) tych samych dni\b', r'\1 tych samych dniach', tekst)
+    tekst = RX_BTC.sub(lambda m: f'{m[1]}itcoin{m[2]} {BTC_CZAS[m[3]]}', tekst)
+    tekst = RX_BTC_ALE.sub(lambda m: f'{m[1]} {BTC_CZAS[m[2]]}', tekst)
     return re.sub(r'\b([Ww]) ostatnich (\w+) sesji\b', r'\1 ostatnich \2 sesjach', tekst)
 
 

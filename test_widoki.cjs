@@ -40783,3 +40783,11 @@ test('v661: plik sekcji przychodzi po wielu rysowaniach — jedno odświeżenie,
   for (let i = 0; i < 46; i++) f.lqLoad('soma', f.lqRr); assert.equal(LQ.soma.cb.length, 1); dalej({}); assert.equal(n, 1);
   assert.ok(!/lqLoad\([^)]*,\(\)=>/.test(html), 'wszędzie ta sama funkcja odświeżenia');
 });
+
+test('v662: Service Worker — angielski słownik zapisany razem z wersją, pozostałe pliki jak dotąd', () => {
+  if (typeof fs.existsSync !== 'function' || !__dirname) return;   // pod jsc bez dysku
+  const sw = fs.readFileSync(path.join(__dirname, 'sw.js'), 'utf8'), a = sw.indexOf('function rodzaj(url) {'), b = sw.indexOf('\n}\n', a) + 2; assert.ok(a > 0 && b > a);
+  const r = new Function('ZAKRES', 'KORZEN', 'KLUCZ_STRONY', sw.slice(a, b) + ';return u=>rodzaj(new URL(u));')(new URL('https://x.test/'), '/', 'S');
+  assert.deepEqual([r('https://x.test/slownik-en.js?v=1'), r('https://x.test/slownik-en.js?v=2')], [['statyk', 'https://x.test/slownik-en.js?v=1'], ['statyk', 'https://x.test/slownik-en.js?v=2']]);
+  assert.deepEqual([r('https://x.test/count.js?a=1'), r('https://x.test/data/ceny.json?t=5'), r('https://y.test/slownik-en.js')], [['statyk', 'https://x.test/count.js'], ['dane', 'https://x.test/data/ceny.json'], null]);
+});

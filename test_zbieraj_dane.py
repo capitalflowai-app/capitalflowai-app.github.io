@@ -73870,6 +73870,18 @@ class TestV440KontrolaZakladek(unittest.TestCase):
         for s in ('przełączenie zakładki', 'rysowanie wykresów', 'napisy-błędy', 'czas pierwszego widoku', 'powrót do zakładki GLOBAL', 'błędy JavaScriptu', 'Okres › 1M', 'DEX (blok)'):
             self.assertIn(s, n)
 
+    def test_v663_przerysowania(self):
+        kz = self.kz
+        self.assertFalse([x for x in kz.oceny_podstawowe(self.wynik_ok(), {}) if x['n'].startswith('przerysowania')], 'brak pomiaru = brak oceny')
+        for rys, p in (([['g-etf', 5, 1161], ['g-usa', 3, 431]], '✅'), ([], '✅'), ([['inst', 162, 9608], ['g-etf', 5, 1161]], '⚠️')):
+            x = [x for x in kz.oceny_podstawowe({**self.wynik_ok(), 'rys': rys}, {}) if x['n'].startswith('przerysowania')][0]
+            self.assertEqual(x['p'], p)
+        self.assertEqual(x['u'], 'sekcja „inst” 162 razy — strona spowalnia telefon')
+        o2 = kz.potwierdz([x], [{**x, 'n': x['n'].replace('162', '158')}])
+        self.assertEqual(o2[0]['p'], '⚠️', 'ta sama ocena z inną liczbą = potwierdzona')
+        js = open(os.path.join(self.here, 'narzedzia', 'kontrola_zakladki.js'), encoding='utf-8').read()
+        self.assertLess(js.index('KZ.rys = rysowania()'), js.index('await zakladka(ZAKL[i][0]'), 'liczone przed pierwszym kliknięciem kontroli')
+
     def test_oceny_podstawowe_problemy(self):
         kz = self.kz
         w = self.wynik_ok()
@@ -89509,6 +89521,13 @@ class AiOpisyV652(unittest.TestCase):
         m = self._m('ai_dzis')
         self.assertEqual(m.popraw('In the last five days to 18.12, foreign investors bought 1,5 billion USD; 1,900 stays.', 'en'), 'In the last five days to 18 December, foreign investors bought 1.5 billion USD; 1,900 stays.')
         self.assertEqual(m.popraw('W Tajwanie kupili, a w Tajwanie sprzedali; na Tajwanie bez zmian.', 'pl'), 'Na Tajwanie kupili, a na Tajwanie sprzedali; na Tajwanie bez zmian.')
+        for we, wy in (   # v662
+                ('Bitcoiny spadły o 20,7% w ostatnim miesiącu, a wśród inwestorów panuje strach. W ostatnich 3 dniach bitcoiny wzrosły o 6,9%.', 'Bitcoin spadł o 20,7% w ostatnim miesiącu, a wśród inwestorów panuje strach. W ostatnich 3 dniach bitcoin wzrósł o 6,9%.'),
+                ('Bitcoiny spadły o 2,1%, ale w ostatnich 3 dniach wzrosły o 6,9%.', 'Bitcoin spadł o 2,1%, ale w ostatnich 3 dniach wzrósł o 6,9%.'),
+                ('Bitcoin spadł o 2%, ale akcje na świecie wzrosły o 1%.', 'Bitcoin spadł o 2%, ale akcje na świecie wzrosły o 1%.'),
+                ('Fundusze kupiły bitcoiny, a akcje spadły.', 'Fundusze kupiły bitcoiny, a akcje spadły.'),
+                ('Na Tajwanie w tych samych dni kupili akcje.', 'Na Tajwanie w tych samych dniach kupili akcje.')):
+            self.assertEqual(m.popraw(we, 'pl'), wy)
         self.assertEqual(m.popraw('Gold fell 12.10% from 29.01.2026.', 'en'), 'Gold fell 12.10% from 29.01.2026.')
         self.assertEqual(m.popraw('W ostatnich pięciu dni kupili, w ciągu ostatnich 3 dni też, w ostatnich 3 sesji nie.', 'pl'), 'W ostatnich pięciu dniach kupili, w ciągu ostatnich 3 dni też, w ostatnich 3 sesjach nie.')
         self.assertIsNone(m.popraw(None, 'pl'))
