@@ -40686,3 +40686,10 @@ test('v653: słownik EXTRA374 — te same klucze, każdy użyty, bez porad; kart
   for (const k in D.pl) assert.ok(T653.code.includes("'" + k + "'") || /^tys\.(y[135]|k\.\w+)$/.test(k), k); assert.ok(!/warto |kup |sprzedaj|okazja|gwarant/i.test(m[1]));
   assert.ok(html.includes("${typeof tysCard==='function'?tysCard():''}"));
 });
+
+test('v654: „Dziś” prowadzi do „Tydzień w liczbach” w języku strony; „Aktywa” na telefonie — dzień danych w całym wierszu', () => {
+  const m = html.match(/^const EXTRA375=(\{.*\});$/m); assert.ok(m); const D = JSON.parse(m[1]); assert.deepEqual(Object.keys(D.pl), Object.keys(D.en)); assert.deepEqual([D.pl['tyg.u'], D.en['tyg.u']], ['/pl/tydzien/', '/en/week/']);
+  const c = html.indexOf('id="dz-cards"'), a = html.indexOf('id="dz-tyg"'), b = html.indexOf('id="dz-moje"'); assert.ok(c > 0 && c < a && a < b, 'pod kartami, nad „Moje”');
+  const r = html.slice(html.indexOf('function dzRender(){'), html.indexOf('\nfunction dzLoad(){')); assert.ok(r.includes("tw.setAttribute('href',t('tyg.u'))"));
+  assert.ok(html.includes('#page-assets .list-wrap>table.tst>tbody>tr>td:last-child{grid-column:1/-1;'));
+});

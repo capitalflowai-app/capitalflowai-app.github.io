@@ -760,7 +760,10 @@ def strony_tygodni(site):
             _zapisz(site, u, strona(lang, f'{h1} | CapitalFlowAI', ' '.join(z)[:300], u, alt, tresc, ld))
             mapa.append((u, t['do'], alt))
             li.append(f'<li><a href="{u}">{E(zk)}</a> — {E(z[0])}</li>')
-        tresc = (f'<nav class="m"><a href="/{lang}/">CapitalFlowAI</a> · <a href="{dict(spis_alt)[inny]}">{X["lng"]}</a></nav><h1>{Y["h"]}</h1><p>{E(Y["opis"])}</p><ul>' + ''.join(reversed(li))
+        # v654: ostatni tydzień w całości na górze spisu (z, tab, zk — po pętli z ostatniego tygodnia)
+        tresc = (f'<nav class="m"><a href="/{lang}/">CapitalFlowAI</a> · <a href="{dict(spis_alt)[inny]}">{X["lng"]}</a></nav><h1>{Y["h"]}</h1><h2>{E(zk)}</h2>' + ''.join(f'<p>{E(p)}</p>' for p in z)
+                 + '<table>' + ''.join(f'<tr><td>{E(a)}</td><td>{E(b)}</td></tr>' for a, b in tab) + '</table>' + ('' if T[-1].get('z') else f'<p class="m">{Y["wst"]}</p>')
+                 + f'<h2>{Y["wsz"]}</h2><ul>' + ''.join(reversed(li))
                  + f'</ul><a class="b" href="/?lang={lang}">{X["home"]}</a><p class="m">{X["disc"]}</p>')
         ld = {'@context': 'https://schema.org', '@type': 'CollectionPage', 'name': Y['h'], 'url': BASE + spis_u, 'inLanguage': lang, 'description': Y['opis']}
         _zapisz(site, spis_u, strona(lang, f'{Y["h"]} | CapitalFlowAI', Y['opis'], spis_u, spis_alt, tresc, ld))

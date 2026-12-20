@@ -90317,6 +90317,9 @@ class TestV619Tydzien(unittest.TestCase):
                   'Indie +1 000 mln USD, Tajwan −1 500 mln USD, Korea Południowa +200 mln USD', 'Na koniec tygodnia bitcoin kosztował 44 440 USD.', '10 na 100', '/pl/tydzien/2026-w49/', 'mogą się jeszcze nieznacznie zmienić'):
             self.assertIn(t, p)
         self.assertNotIn('Następny tydzień', p); self.assertIn('Następny tydzień', rd('pl', 'tydzien', '2026-w49', 'index.html'))
+        s = rd('pl', 'tydzien', 'index.html')   # v654: spis zaczyna się ostatnim tygodniem w całości
+        i = [s.index(x) for x in ('<h1>Tydzień w liczbach</h1><h2>7–13 grudnia 2026</h2>', 'Z funduszy ETF na bitcoina w USA odpłynęło 250 mln USD.', '<tr><td>WIG20</td>', '<h2>Wszystkie tygodnie</h2>', '/pl/tydzien/2026-w50/')]
+        self.assertEqual(i, sorted(i)); self.assertEqual(s.count('<table>'), 1); self.assertIn('<h2>All weeks</h2>', rd('en', 'week', 'index.html'))
         self.assertNotIn('mogą się jeszcze', rd('pl', 'tydzien', '2026-w49', 'index.html'))
         self.assertIn('30 listopada – 6 grudnia 2026', rd('pl', 'tydzien', '2026-w49', 'index.html'))
         e = rd('en', 'week', '2026-w50', 'index.html')
