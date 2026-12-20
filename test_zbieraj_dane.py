@@ -89418,14 +89418,14 @@ class AiDzisV599(unittest.TestCase):
 
     def test_fakty_i_sprawdzanie(self):
         m = self._mod(); f = m.fakty(self.J, self.NOW, {'eu_stopy': 'Decyzja EBC o stopach procentowych'})
-        self.assertEqual(f, ['Akcje na świecie: zmiana w ostatnich 5 sesjach: -5,6% (bardzo duży ruch).', 'Akcje na świecie: zmiana w ostatnich 1 sesjach: -2,9% (bardzo duży ruch).',
-                             'Bitcoin: zmiana w ostatnich 21 dniach: -25,9% (bardzo duży ruch).', 'Złoto: 31,6% poniżej najwyższej ceny z dnia 29.01.2026.',
+        self.assertEqual(f, ['Akcje na świecie: spadek o 5,6% w ostatnim tygodniu (bardzo duży ruch).', 'Akcje na świecie: spadek o 2,9% w ostatniej sesji (bardzo duży ruch).',
+                             'Bitcoin: spadek o 25,9% w ostatnim miesiącu (bardzo duży ruch).', 'Złoto: 31,6% poniżej najwyższej ceny z dnia 29.01.2026.',
                              'W kalendarzu: 17.12 o 13:15 (czas UTC) — Decyzja EBC o stopach procentowych.'])
         self.assertIsNone(m.fakty(self.J, self.NOW + datetime.timedelta(hours=40), {}), 'starsze niż 36 h = brak tekstu')
         d = m.liczby('\n'.join(f))
-        self.assertIsNone(m.sprawdz('Akcje na świecie spadły o 5,6% w 5 sesji, a bitcoin o 25.9% w 21 dni. Złoto jest 31,6% poniżej szczytu.', d))
+        self.assertIsNone(m.sprawdz('Akcje na świecie spadły o 5,6% w tydzień, a bitcoin o 25.9% w miesiąc. Złoto jest 31,6% poniżej szczytu.', d))
         self.assertIn('liczby spoza danych', m.sprawdz('Akcje na świecie spadły o 6% w tydzień, to dużo, ale nic złego się nie dzieje teraz.', d))
-        self.assertEqual(m.sprawdz('Bitcoin stracił 25,9% w 21 dni — warto kupić teraz, bo jest tanio, mówią niektórzy.', d), 'słowo porady')
+        self.assertEqual(m.sprawdz('Bitcoin stracił 25,9% w miesiąc — warto kupić teraz, bo jest tanio, mówią niektórzy.', d), 'słowo porady')
         self.assertEqual(m.sprawdz('Retail sales are out, consider whether to buy more shares today or not at all.', d), 'słowo porady')
         self.assertIsNone(m.sprawdz('Sprzedaż detaliczna w USA i decyzja EBC o stopach procentowych są w kalendarzu na ten tydzień.', d), '„sprzedaż” to nie porada')
 
@@ -89436,8 +89436,8 @@ class AiDzisV599(unittest.TestCase):
         with open(os.path.join(t, 'index.html'), 'w', encoding='utf-8') as fh:
             fh.write('x "kal372.e.eu_stopy":"Decyzja EBC o stopach procentowych" "kal372.e.eu_stopy":"ECB interest-rate decision"')
         odp = iter([{'pl': 'Akcje spadły o 7% w tydzień, to bardzo dużo jak na ostatnie lata.', 'en': 'Stocks fell 5.6% over 5 sessions this week.'},
-                    {'pl': 'Akcje na świecie spadły o 5,6% w 5 sesji. Bitcoin stracił 25,9% w 21 dni. 17 grudnia o 13:15 EBC ogłosi decyzję o stopach.',
-                     'en': 'World stocks fell 5.6% over 5 sessions. Bitcoin lost 25.9% in 21 days. On December 17 at 13:15 the ECB decides on rates.'}])
+                    {'pl': 'Akcje na świecie spadły o 5,6% w tydzień. Bitcoin stracił 25,9% w miesiąc. 17 grudnia o 13:15 EBC ogłosi decyzję o stopach.',
+                     'en': 'World stocks fell 5,6% over the past week. Bitcoin lost 25.9% in a month. On December 17 at 13:15 the ECB decides on rates.'}])
         wyslane, logi = [], []
 
         def ask(c):
@@ -89445,6 +89445,8 @@ class AiDzisV599(unittest.TestCase):
         self.assertEqual(m.main(root=t, now=self.NOW, get=lambda u: self.J, ask=ask, log=logi.append), 0)
         w = json.load(open(os.path.join(t, 'ai', 'dzis.json'), encoding='utf-8'))
         self.assertEqual((w['v'], w['day'], w['model']), (1, '2026-12-15', 'Qwen3-8B')); self.assertIn('25,9%', w['pl']); self.assertIn('25.9%', w['en'])
+        self.assertIn('fell 5.6% over', w['en'], 'v652: po angielsku kropka dziesiętna'); self.assertIn('<facts_en>\nGlobal stocks: down 5.6% over the past week (a very big move).', wyslane[0]['messages'][1]['content'])
+        self.assertNotIn('<uwaga>', wyslane[0]['messages'][1]['content']); self.assertIn('liczby spoza danych: 7', wyslane[1]['messages'][1]['content'], 'v652: druga próba zna powód')
         self.assertEqual(len(wyslane), 2); self.assertIn('liczby spoza danych: 7', logi[0]); self.assertIn('/no_think', wyslane[0]['messages'][1]['content'])
         self.assertEqual(wyslane[0]['response_format']['type'], 'json_object')
 
@@ -89461,6 +89463,83 @@ class AiDzisV599(unittest.TestCase):
         import re
         s = json.loads(re.search(r'const EXTRA356=(\{.*?\});\n', h).group(1)); self.assertEqual(sorted(s), ['en', 'pl']); self.assertEqual(sorted(s['pl']), sorted(s['en']))
         self.assertIn('To nie jest porada', s['pl']['ai356.sub'])
+
+
+class AiOpisyV652(unittest.TestCase):
+    """v652: opisy AI — fakty z kierunkiem i oceną tylko tego ruchu, kontrola kierunku, żaden rynek nie wypada, zapis angielski."""
+    NOW = datetime.datetime(2026, 12, 19, 10, 0, tzinfo=datetime.timezone.utc)
+    J = {'at': '2026-12-19T09:00:00+00:00', 'v': 1, 'day': '2026-12-18',
+         'a1': {'swiat': {'i': {'s': 'R', 'k': 'ho', 'h': 5, 'p': -1.9, 'x': 1.5}, 't': {'s': 'Y', 'k': 'mv', 'h': 3, 'p': 2.1, 'x': 2.2}},
+                'krypto': {'i': {'s': 'Y', 'k': 'fg', 'z': 'EF', 'h': 21, 'p': -20.7, 'x': 3.2}, 't': {'s': 'G', 'k': 'mv', 'h': 1, 'p': 0.4, 'x': 0.2}},
+                'zloto': {'i': {'s': 'G', 'k': 'mv', 'h': 5, 'p': -2.0, 'x': 2.4}, 't': {'s': 'Y', 'k': 'ho', 'h': 1, 'p': -1.5, 'x': 2.0}}},
+         'a2': {'cal': []}, 'a3': {'rec': {'a': {'zloto': {'now': {'p': -32.6, 'pk': '2026-01-29'}}}}}}
+    PL = ('Akcje na świecie spadły w ostatnim tygodniu o 1,9%, ale w ostatnich 3 sesjach wzrosły o 2,1%. Bitcoin spadł w ostatnim miesiącu o 20,7%. '
+          'Złoto spadło w ostatniej sesji o 1,5% i jest 32,6% poniżej najwyższej ceny z dnia 29.01.2026.')
+
+    def _m(self, n):
+        import importlib.util
+        import sys as _s
+        d = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'narzedzia'); _s.path.insert(0, d); self.addCleanup(_s.path.remove, d)
+        s = importlib.util.spec_from_file_location('v652_' + n, os.path.join(d, n + '.py')); m = importlib.util.module_from_spec(s); s.loader.exec_module(m); return m
+
+    def test_ocena_tylko_dla_tego_ruchu(self):
+        m = self._m('ai_dzis'); zn = {}
+        self.assertEqual(m.fakty(self.J, self.NOW, {}, znaki=zn), [
+            'Akcje na świecie: spadek o 1,9% w ostatnim tygodniu.', 'Akcje na świecie: wzrost o 2,1% w ostatnich 3 sesjach (ruch większy niż zwykle).',
+            'Bitcoin: spadek o 20,7% w ostatnim miesiącu.', 'Wśród inwestorów w krypto panuje skrajny strach.', 'Bitcoin: wzrost o 0,4% w ostatniej dobie (spokojnie).',
+            'Złoto: spadek o 2,0% w ostatnim tygodniu.', 'Złoto: spadek o 1,5% w ostatniej sesji.', 'Złoto: 32,6% poniżej najwyższej ceny z dnia 29.01.2026.'],
+            'kolor trzymany po dawnych ruchach („ho”) nie mówi, że dzisiejszy ruch jest bardzo duży (19.12: „spadły o 1,9%, co oznacza bardzo duży ruch”)')
+        self.assertEqual(zn, {'1.9': -1, '2.1': 1, '20.7': -1, '.4': 1, '2.0': -1, '1.5': -1, '32.6': -1})
+        en = m.fakty(self.J, self.NOW, {}, en=True)
+        self.assertEqual((en[0], en[3], en[-1]), ('Global stocks: down 1.9% over the past week.', 'Crypto investors are in extreme fear.', 'Gold: 32.6% below the highest price of 29 January 2026.'))
+        self.assertEqual(len(en), 8)
+
+    def test_kierunek(self):
+        m = self._m('ai_dzis'); zn = {}; m.fakty(self.J, self.NOW, {}, znaki=zn)
+        self.assertIsNone(m.kierunek(self.PL, zn))
+        self.assertIsNone(m.kierunek('Global stocks fell 1.9% over the past week, but rose 2.1% over the last 3 sessions, which is higher than usual. Gold is 32.6% below its highest price.', zn))
+        self.assertIsNone(m.kierunek('Złoto wzrosło niedawno, ale jest 32,6% poniżej szczytu.', zn), 'słowo tuż po liczbie ma pierwszeństwo')
+        self.assertEqual(m.kierunek('Złoto wzrosło o 2,0% w ostatnim tygodniu.', zn), 'kierunek przy 2,0: odwrotny')
+        self.assertEqual(m.kierunek('Gold gained 1.5% in the last session.', zn), 'kierunek przy 1.5: odwrotny')
+        self.assertEqual(m.kierunek('Bitcoin w ostatnim miesiącu: 20,7%.', zn), 'kierunek przy 20,7: brak słowa')
+        self.assertIsNone(m.kierunek('Akcje 1,9%.', {'1.9': 0}), 'ta sama liczba w dwóch kierunkach — nie sprawdzamy')
+        self.assertEqual(m.brak_rynku('Akcje na świecie spadły, a złoto też.', self.J), 'pominięty rynek: Bitcoin'); self.assertIsNone(m.brak_rynku(self.PL, self.J))
+
+    def test_zapis(self):
+        m = self._m('ai_dzis')
+        self.assertEqual(m.popraw('In the last five days to 18.12, foreign investors bought 1,5 billion USD; 1,900 stays.', 'en'), 'In the last five days to 18 December, foreign investors bought 1.5 billion USD; 1,900 stays.')
+        self.assertEqual(m.popraw('Gold fell 12.10% from 29.01.2026.', 'en'), 'Gold fell 12.10% from 29.01.2026.')
+        self.assertEqual(m.popraw('W ostatnich pięciu dni kupili, w ciągu ostatnich 3 dni też, w ostatnich 3 sesji nie.', 'pl'), 'W ostatnich pięciu dniach kupili, w ciągu ostatnich 3 dni też, w ostatnich 3 sesjach nie.')
+        self.assertIsNone(m.popraw(None, 'pl'))
+
+    def test_glowna_petla_odrzuca_odwrocony_kierunek_i_pominiety_rynek(self):
+        import shutil
+        import tempfile
+        m = self._m('ai_dzis'); t = tempfile.mkdtemp(); self.addCleanup(shutil.rmtree, t, True); open(os.path.join(t, 'index.html'), 'w').close()
+        EN = 'Global stocks fell 1.9% over the past week, but rose 2.1% over the last 3 sessions. Bitcoin fell 20.7% over the past month. Gold fell 1.5% in the last session.'
+        L, W = [], []
+        for odp, ile, log in (([{'pl': self.PL.replace('spadły', 'wzrosły', 1), 'en': EN}, {'pl': self.PL, 'en': EN.replace('Bitcoin', 'Crypto')}, {'pl': self.PL, 'en': EN}], 3, ['kierunek przy 1,9: odwrotny', 'en: pominięty rynek: Bitcoin', 'zapisano']),
+                              ([{'pl': 'x', 'en': 'y'}] * 3, 3, ['zła długość', 'zła długość', 'zła długość', 'wszystkie próby odrzucone'])):
+            q = iter(odp); L.clear(); W.clear(); f = os.path.join(t, 'ai', 'dzis.json')
+            if os.path.exists(f):
+                os.replace(f, f + '.stary')
+
+            def ask(c):
+                W.append(c); return {'choices': [{'message': {'content': json.dumps(next(q))}}]}
+            self.assertEqual(m.main(root=t, now=self.NOW, get=lambda u: self.J, ask=ask, log=L.append), 0)
+            self.assertEqual(len(W), ile); self.assertEqual(len(L), len(log)); [self.assertIn(b, a) for a, b in zip(L, log)]
+            self.assertEqual(os.path.exists(f), log[-1] == 'zapisano')
+
+    def test_zagranica_kierunek_i_angielski(self):
+        m = self._m('ai_obce'); J = AiZagranicaV601.J; now = AiZagranicaV601.NOW; zn = {}; m.fakty(J, now, znaki=zn)
+        self.assertEqual(zn, {'500': 1, '50': -1, '475': -1, '457': -1, '635': -1})
+        self.assertEqual(m.fakty(J, now, en=True)[0], 'India, last 5 days (to 16 December): foreign investors bought 500 million USD of stocks and sold 50 million USD of bonds.')
+        k = lambda x: m.D.kierunek(x, zn, m.GORA, m.DOL)   # noqa: E731
+        self.assertIsNone(k('W Indiach zagranica kupiła akcje za 500 mln USD, a obligacje sprzedała za 50 mln USD.')); self.assertEqual(k('W Turcji zagranica kupiła akcje za 457 mln USD.'), 'kierunek przy 457: odwrotny')
+        self.assertIsNone(k('In India foreign investors bought 500 million USD of stocks; Türkiye saw 635 million USD leave.')); self.assertEqual(k('Foreign investors sold 500 million USD of stocks.'), 'kierunek przy 500: odwrotny')
+        B = {'br': {'d': [['2026-12-%02d' % d, -380.0] for d in (7, 8, 9, 10, 11)]}, 'in': {'d': [['2026-12-%02d' % d, 0.0, 0.0] for d in (9, 10, 11, 14, 15)]}}
+        self.assertEqual(m.fakty(B, now), ['Brazylia, 5 ostatnich dni (do 11.12): przez rynek finansowy wypłynęło z kraju 1,9 mld USD.'], 'zero nie jest ani kupnem, ani sprzedażą')
+        self.assertEqual(m.fakty(B, now, en=True), ['Brazil, last 5 days (to 11 December): through the financial market 1.9 billion USD flowed out of the country.'])
 
 
 class AiDzisEnV600(unittest.TestCase):
@@ -89506,9 +89585,9 @@ class AiZagranicaV601(unittest.TestCase):
 
     def test_fakty(self):
         f = self._mod().fakty(self.J, self.NOW)
-        self.assertEqual(f, ['Indie, inwestorzy z zagranicy, 5 ostatnich dni raportów (do 16.12): akcje +500 mln USD, obligacje −50 mln USD.',
-                             'Tajwan, inwestorzy z zagranicy na giełdzie, 5 ostatnich sesji (do 16.12): około −475 mln USD (po kursie dnia).',
-                             'Turcja, inwestorzy z zagranicy, tydzień do 04.12: razem −1,2 mld USD, w tym akcje −457 mln USD i obligacje skarbowe −635 mln USD.'],
+        self.assertEqual(f, ['Indie, 5 ostatnich dni (do 16.12): inwestorzy z zagranicy kupili akcje za 500 mln USD i sprzedali obligacje za 50 mln USD.',
+                             'Tajwan, 5 ostatnich sesji (do 16.12): inwestorzy z zagranicy sprzedali akcje za około 475 mln USD.',
+                             'Turcja, tydzień do 04.12: inwestorzy z zagranicy sprzedali akcje za 457 mln USD i sprzedali obligacje skarbowe za 635 mln USD.'],
                          'brak liczby w oknie (Hongkong) = rynek pominięty; Brazylia starsza niż 21 dni; Tajlandia w przerwie')
         self.assertIsNone(self._mod().fakty({'in': {'d': []}}, self.NOW))
 
@@ -89518,9 +89597,9 @@ class AiZagranicaV601(unittest.TestCase):
         def ask(c):
             self.assertIn('<nazwy_en>', c['messages'][1]['content'])
             return {'choices': [{'message': {'content': _j.dumps(odp.pop(0))}}]}
-        odp[:] = [{'pl': 'Indie: akcje +700 mln USD w 5 dni, a w Turcji spadek o 1,2 mld USD w tygodniu.', 'en': 'India: stocks +700 million USD.'},
-                  {'pl': 'W Indiach zagranica kupiła akcje za 500 mln USD w 5 dni, a z Turcji wypłynęło 1,2 mld USD w tygodniu do 04.12.',
-                   'en': 'In India foreign investors bought 500 million USD of stocks in 5 days; Türkiye saw 1.2 billion USD leave in the week to 04.12.'}]
+        odp[:] = [{'pl': 'Indie: akcje +700 mln USD w 5 dni, a w Turcji zagranica sprzedała akcje za 457 mln USD.', 'en': 'India: stocks +700 million USD.'},
+                  {'pl': 'W Indiach zagranica kupiła akcje za 500 mln USD w 5 dni, a z Turcji wypłynęło 635 mln USD w tygodniu do 04.12.',
+                   'en': 'In India foreign investors bought 500 million USD of stocks in 5 days; Türkiye saw 635 million USD leave in the week to 04.12.'}]
         d = tempfile.mkdtemp(); L = []
         self.assertEqual(m.main(root=d, now=self.NOW, get=lambda u: self.J, ask=ask, log=L.append), 0)
         self.assertIn('próba 1 odrzucona', L[0]); self.assertIn('liczby spoza danych: 700', L[0])

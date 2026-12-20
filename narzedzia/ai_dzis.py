@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """v599: „Dziś na rynkach” — krótki tekst po polsku i angielsku napisany przez otwarty model AI na serwerze GitHuba (bez opłat, kont i kluczy)
 z liczb ekranu „Dziś” (data/dzis-hist.json strony). Kod zamienia plik na proste fakty; AI tylko układa zdania. Każda liczba w tekście AI musi
-być w faktach, słowa porad (kup/sprzedaj/polecam…) są zakazane — inaczej tekstu nie ma (lepiej brak niż zmyślenie). Wynik: ai/dzis.json
+być w faktach i przy słowie w dobrą stronę (wzrost / spadek, v652), słowa porad (kup/sprzedaj/polecam…) są zakazane — inaczej tekstu nie ma (lepiej brak niż zmyślenie). Wynik: ai/dzis.json
 (strona kopiuje go jako data/ai-dzis.json). Zawsze kod 0; powód braku tekstu w logu."""
 import datetime as dt
 import json
@@ -16,16 +16,29 @@ MODEL = 'Qwen3-8B'
 TIMEOUT_S = 900
 MAX_WIEK_H = 36
 MAX_ZN = 900
-NAZWY = {'swiat': ('Akcje na świecie', 'sesjach'), 'krypto': ('Bitcoin', 'dniach'), 'zloto': ('Złoto', 'sesjach')}
+PROBY = 3             # v652: było 2; kolejna próba dostaje powód odrzucenia poprzedniej
+NAZWY = {'swiat': 'Akcje na świecie', 'krypto': 'Bitcoin', 'zloto': 'Złoto'}
+NAZWY_F_EN = {'swiat': 'Global stocks', 'krypto': 'Bitcoin', 'zloto': 'Gold'}
 NAZWY_EN = {'Akcje na świecie': 'global stocks', 'Złoto': 'gold'}   # v600
-STANY = {'G': 'spokojnie', 'Y': 'ruch większy niż zwykle', 'R': 'bardzo duży ruch'}
+SLOWA = {'swiat': ('akcj', 'giełd', 'stock', 'equit'), 'krypto': ('bitcoin',), 'zloto': ('złot', 'gold')}   # v652: po czym poznać, że tekst mówi o rynku
+STANY = {'G': ('spokojnie', 'calm'), 'Y': ('ruch większy niż zwykle', 'a bigger move than usual'), 'R': ('bardzo duży ruch', 'a very big move')}
+OKRES = {1: ('w ostatniej sesji', 'in the last session'), 3: ('w ostatnich 3 sesjach', 'over the last 3 sessions'), 5: ('w ostatnim tygodniu', 'over the past week'),
+         21: ('w ostatnim miesiącu', 'over the past month')}   # v652: te same słowa co karta „Temperatura rynku”
+OKRES_KR = {1: ('w ostatniej dobie', 'in the last day'), 3: ('w ostatnich 3 dniach', 'over the last 3 days')}
+NASTROJ = {'EF': ('Wśród inwestorów w krypto panuje skrajny strach.', 'Crypto investors are in extreme fear.'),
+           'EG': ('Wśród inwestorów w krypto panuje skrajna chciwość.', 'Crypto investors are in extreme greed.')}
+MIES_EN = ('January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December')
+GORA = re.compile(r'wzr(?:o|ó)s|podroża|zyska|zyskuj|w górę|odrobi|zwiększ|\+(?=\d)|\brose\b|\bris(?:e|en|es|ing)\b|\bgain|\bincreas|\bclimb|\bup\b|\brecover', re.I)
+DOL = re.compile(r'spad|obniż|zmniejsz|stracił|traci|potania|w dół|poniżej|niżej|(?<![\w\d])[−-](?=\d)|\bf[ae]ll|\bdrop|\bdeclin|\bdecreas|\blos[te]|\bdown\b|\bbelow\b|\blower\b|\bslid', re.I)
+TUZ_PO = re.compile(r'\s*%?\s*(?:(poniżej|niżej|below|lower|w dół|down)|(?:powyżej|wyżej|above|higher|w górę|up))\b', re.I)
 ZAKAZ = re.compile(r'\bkup(uj|ujcie|ić|ować|no)?\b|\bsprzedaj|\bsprzedawa|\bpolec|\brekomend|\bwarto (kupić|sprzedać|zainwestować)|\bprognoz|'
                    r'\bbuy\b|\bsell\b|\brecommend|\bforecast|\bshould invest', re.I)
 LICZBA = re.compile(r'\d+(?:[.,]\d+)?')
 SYSTEM = ('Piszesz krótki opis dnia na rynkach dla zwykłych ludzi, którzy nie znają się na finansach. '
           'ZASADY: używaj WYŁĄCZNIE faktów z sekcji <fakty>; każdą liczbę przepisz dokładnie tak, jak jest w faktach (bez zaokrąglania i bez nowych liczb); '
           'nie dawaj porad, nie przewiduj przyszłości, nie pisz „kup” ani „sprzedaj”; nie podawaj nazw firm ani źródeł danych; prosto i spokojnie, bez straszenia. '
-          'W tekście angielskim używaj angielskich nazw z sekcji <nazwy_en>. '
+          'Fakty są gotowe: połącz je w płynny tekst, nie zmieniaj kierunku (wzrost to wzrost, spadek to spadek) ani okresu, wspomnij o każdym rynku z faktów. '
+          'Tekst angielski układaj z sekcji <facts_en> i z nazw z sekcji <nazwy_en>. '
           'Odpowiedz JSON: {"pl": tekst po polsku 3–5 zdań, "en": ten sam tekst po angielsku}.')
 SCHEMAT = {'type': 'object', 'properties': {'pl': {'type': 'string'}, 'en': {'type': 'string'}}, 'required': ['pl', 'en']}
 
@@ -64,29 +77,92 @@ def slowniczek(j, ev, ev_en):
     return s
 
 
-def fakty(j, now, ev):
-    """Proste zdania z liczbami (lista) albo None, gdy pliku brak, ma zły kształt albo jest za stary."""
+def okres(h, a, en=False):
+    w = (OKRES_KR if a == 'krypto' else {}).get(h) or OKRES.get(h)
+    return w[int(en)] if w else (f'over the last {h} days' if en else f'w ostatnich {h} dniach')
+
+
+def data_en(d):
+    """„2026-01-29” → „29 January 2026”."""
+    return f'{int(d[8:10])} {MIES_EN[int(d[5:7]) - 1]} {d[:4]}'
+
+
+def fakty(j, now, ev, en=False, znaki=None):
+    """Proste zdania z liczbami (lista) albo None, gdy pliku brak, ma zły kształt albo jest za stary. v652: kierunek słowem (wzrost / spadek), okres tymi samymi słowami co karta;
+    ocena „bardzo duży ruch” tylko, gdy opisuje TEN ruch (powód „mv”) — kolor trzymany po dawnych ruchach („ho”) to nie ocena dzisiejszej liczby. en=True: te same fakty po angielsku.
+    znaki (słownik, opcjonalny) dostaje liczba → +1 / −1 / 0 (0 = ta sama liczba w dwóch kierunkach, nie sprawdzamy)."""
+    i, zn = int(en), {} if znaki is None else znaki
+
+    def znak(t, s):
+        for x in liczby(t):
+            zn[x] = s if zn.get(x, s) == s else 0
     try:
         at = dt.datetime.fromisoformat(j['at'])
         if j.get('v') != 1 or not 0 <= (now - at).total_seconds() / 3600 <= MAX_WIEK_H:
             return None
         f = []
-        for a, (nz, jed) in NAZWY.items():
-            x = (j.get('a1') or {}).get(a) or {}
+        for a in NAZWY:
+            x, nz = (j.get('a1') or {}).get(a) or {}, (NAZWY_F_EN if en else NAZWY)[a]
             for tryb in ('i', 't'):
                 s = x.get(tryb) or {}
                 if isinstance(s.get('p'), (int, float)) and isinstance(s.get('h'), int) and s.get('s') in STANY:
-                    f.append(f'{nz}: zmiana w ostatnich {s["h"]} {jed}: {"+" if s["p"] > 0 else ""}{zl(s["p"])}% ({STANY[s["s"]]}).')
+                    v = f'{abs(s["p"]):.1f}' if en else zl(abs(s['p']))
+                    k = ('up' if en else 'wzrost o') if s['p'] > 0 else ('down' if en else 'spadek o') if s['p'] < 0 else ('changed by' if en else 'zmiana o')
+                    oc = f' ({STANY[s["s"]][i]})' if s.get('k', 'mv') == 'mv' and (s['s'] != 'G' or not isinstance(s.get('x'), (int, float)) or s['x'] < 1.5) else ''
+                    f.append(f'{nz}: {k} {v}% {okres(s["h"], a, en)}{oc}.')
+                    if s['p']:
+                        znak(v, 1 if s['p'] > 0 else -1)
+                if tryb == 'i' and a == 'krypto' and s.get('k') == 'fg' and s.get('z') in NASTROJ:
+                    f.append(NASTROJ[s['z']][i])
             r = ((((j.get('a3') or {}).get('rec') or {}).get('a') or {}).get(a) or {}).get('now') or {}
             if isinstance(r.get('p'), (int, float)) and r['p'] < 0 and isinstance(r.get('pk'), str):
-                f.append(f'{nz}: {zl(abs(r["p"]))}% poniżej najwyższej ceny z dnia {r["pk"][8:10]}.{r["pk"][5:7]}.{r["pk"][:4]}.')
+                v = f'{abs(r["p"]):.1f}' if en else zl(abs(r['p']))
+                f.append(f'{nz}: {v}% below the highest price of {data_en(r["pk"])}.' if en else
+                         f'{nz}: {v}% poniżej najwyższej ceny z dnia {r["pk"][8:10]}.{r["pk"][5:7]}.{r["pk"][:4]}.')
+                znak(v, -1)
         for e in ((j.get('a2') or {}).get('cal') or [])[:5]:
             t, nazwa = str(e.get('t', '')), ev.get(str(e.get('k')))
             if nazwa and re.fullmatch(r'\d{4}-\d{2}-\d{2}T\d{2}:\d{2}Z', t):
-                f.append(f'W kalendarzu: {t[8:10]}.{t[5:7]} o {t[11:16]} (czas UTC) — {nazwa}.')
+                f.append(f'In the calendar: {data_en(t)[:-5]} at {t[11:16]} (UTC) — {nazwa}.' if en else f'W kalendarzu: {t[8:10]}.{t[5:7]} o {t[11:16]} (czas UTC) — {nazwa}.')
         return f or None
-    except (KeyError, TypeError, ValueError, AttributeError):
+    except (KeyError, TypeError, ValueError, AttributeError, IndexError):
         return None
+
+
+def popraw(tekst, jz):
+    """v652: drobne, pewne poprawki zapisu. EN: „1,9%” → „1.9%”, „18.12” → „18 December”; PL: „w ostatnich pięciu dni” → „dniach”."""
+    if not isinstance(tekst, str):
+        return tekst
+    if jz == 'en':
+        tekst = re.sub(r'(?<=\d),(?=\d(?!\d))', '.', tekst)
+        return re.sub(r'(?<![\d.,])(\d{2})\.(0[1-9]|1[0-2])(?![\d%]|[.,]\d)', lambda m: f'{int(m[1])} {MIES_EN[int(m[2]) - 1]}' if 1 <= int(m[1]) <= 31 else m[0], tekst)
+    tekst = re.sub(r'\b([Ww]) ostatnich (\w+) dni\b', r'\1 ostatnich \2 dniach', tekst)
+    return re.sub(r'\b([Ww]) ostatnich (\w+) sesji\b', r'\1 ostatnich \2 sesjach', tekst)
+
+
+def kierunek(tekst, znaki, gora=GORA, dol=DOL):
+    """v652: liczba ze znanym znakiem musi stać przy słowie w tę samą stronę (najbliższe przed nią w zdaniu, a gdy takiego brak — najbliższe po niej). Powód odrzucenia albo None."""
+    for zd in re.split(r'(?<=[.!?;])\s+', str(tekst)):
+        sl = sorted([(m.start(), 1) for m in gora.finditer(zd)] + [(m.start(), -1) for m in dol.finditer(zd)])
+        for m in LICZBA.finditer(zd):
+            s = znaki.get(next(iter(liczby(m[0]))))
+            if not s:
+                continue
+            przed, po = [z for p, z in sl if p < m.start()], [z for p, z in sl if p > m.start()]
+            tuz = TUZ_PO.match(zd, m.end())   # „…i jest 31,6% poniżej szczytu”: słowo tuż po liczbie ma pierwszeństwo
+            jest = (-1 if tuz[1] else 1) if tuz else przed[-1] if przed else po[0] if po else 0
+            if jest != s:
+                return f'kierunek przy {m[0]}: {"brak słowa" if not jest else "odwrotny"}'
+    return None
+
+
+def brak_rynku(tekst, j):
+    """v652: rynek, którego zmiana jest w faktach, a tekst o nim milczy. Powód albo None."""
+    for a, sl in SLOWA.items():
+        x = (j.get('a1') or {}).get(a) or {}
+        if any(isinstance((x.get(m) or {}).get('p'), (int, float)) for m in ('i', 't')) and not any(s in str(tekst).lower() for s in sl):
+            return f'pominięty rynek: {NAZWY[a]}'
+    return None
 
 
 def sprawdz(tekst, dozwolone):
@@ -118,30 +194,35 @@ def main(root='.', now=None, get=get_json, ask=post, log=print, site=SITE):
         with open(os.path.join(root, 'index.html'), encoding='utf-8') as fh:
             html = fh.read()
         ev, ev_en = nazwy_wydarzen(html), nazwy_wydarzen_en(html)
-        f = fakty(j, now, ev)
+        zn = {}
+        f = fakty(j, now, ev, znaki=zn)
         if not f:
             log('ai dziś: brak świeżych danych ekranu „Dziś” — bez tekstu'); return 0
-        tekst_f = '\n'.join(f); slow = '\n'.join(slowniczek(j, ev, ev_en)); dozw = liczby(tekst_f) | liczby(slow)
+        tekst_f = '\n'.join(f); tekst_en = '\n'.join(fakty(j, now, {**ev, **ev_en}, en=True) or []); slow = '\n'.join(slowniczek(j, ev, ev_en)); dozw = liczby(tekst_f) | liczby(slow)
         for dd, mm in re.findall(r'\b(\d{2})\.(\d{2})\b', tekst_f):   # data „15.12” może paść jako „15 grudnia” / „December 15”
             dozw |= {dd.lstrip('0'), mm.lstrip('0')}
-        for proba in (1, 2):
-            odp = ask({'model': MODEL, 'max_tokens': 900, 'temperature': 0.2 if proba == 1 else 0.0,
+        uwaga = ''
+        for proba in range(1, PROBY + 1):
+            odp = ask({'model': MODEL, 'max_tokens': 900, 'temperature': 0.0 if proba == 2 else 0.2,
                        'response_format': {'type': 'json_object', 'schema': SCHEMAT},
-                       'messages': [{'role': 'system', 'content': SYSTEM}, {'role': 'user', 'content': f'/no_think\n<fakty>\n{tekst_f}\n</fakty>\n<nazwy_en>\n{slow}\n</nazwy_en>'}]})
+                       'messages': [{'role': 'system', 'content': SYSTEM},
+                                    {'role': 'user', 'content': f'/no_think\n<fakty>\n{tekst_f}\n</fakty>\n<facts_en>\n{tekst_en}\n</facts_en>\n<nazwy_en>\n{slow}\n</nazwy_en>{uwaga}'}]})
             tresc = re.sub(r'<think>.*?</think>', '', str(((odp.get('choices') or [{}])[0].get('message') or {}).get('content') or ''), flags=re.S).strip()
             try:
                 w = json.loads(tresc)
             except ValueError:
                 log(f'ai dziś: próba {proba} — odpowiedź nie jest JSON'); continue
-            zle = [f'{k}: {p}' for k in ('pl', 'en') for p in [sprawdz(w.get(k), dozw)] if p]
+            w = {k: popraw(w.get(k), k) for k in ('pl', 'en')} if isinstance(w, dict) else {}
+            zle = [f'{k}: {p}' for k in ('pl', 'en') for p in [sprawdz(w.get(k), dozw) or kierunek(w.get(k), zn) or brak_rynku(w.get(k), j)] if p]
             if zle:
+                uwaga = f'\n<uwaga>Poprzedni tekst odrzucony ({"; ".join(zle)}). Popraw to i napisz od nowa.</uwaga>'   # v652: model wie, co było źle
                 log(f'ai dziś: próba {proba} odrzucona — {"; ".join(zle)}'); continue
             os.makedirs(os.path.join(root, 'ai'), exist_ok=True)
             with open(os.path.join(root, PLIK), 'w', encoding='utf-8') as fh:
                 json.dump({'v': 1, 'at': now.isoformat(timespec='seconds'), 'day': j.get('day'), 'pl': w['pl'].strip(), 'en': w['en'].strip(), 'model': MODEL},
                           fh, ensure_ascii=False)
             log(f'ai dziś: zapisano {PLIK} (próba {proba}; {len(f)} faktów)'); return 0
-        log('ai dziś: obie próby odrzucone — bez nowego tekstu (strona ukryje stary po 36 h)')
+        log('ai dziś: wszystkie próby odrzucone — bez nowego tekstu (strona ukryje stary po 36 h)')
     except Exception as e:   # noqa: BLE001 — nic tu nie psuje przebiegu
         log(f'ai dziś: błąd ({type(e).__name__}: {str(e)[:160]}) — bez tekstu')
     return 0

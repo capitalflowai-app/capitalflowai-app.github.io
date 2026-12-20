@@ -12353,7 +12353,7 @@ test('v165: CRYPTO ≤ 1240 px — prawa kolumna w zakładce (v321: bez widgetó
   railPlace(true, rail, cr, null); assert.equal(ids(cr), 'cmc,krypto,tv-heatmap,tv-chart,rail', 'brak widgetu — na końcu zakładki');
   railPlace(false, rail, cr, null); railPlace(true, rail, cr, v165Node('obcy')); assert.equal(ids(cr).split(',').pop(), 'rail', 'widget spoza zakładki — na końcu');
   railPlace(true, null, cr, tv1); railPlace(true, rail, null, tv1);
-  assert.ok(html.includes("const mq=window.matchMedia('(max-width:1240px)'),go=()=>{try{railPlace(mq.matches,r,c,null);}catch(e){}};"), 'próg jak w CSS (.rail pod kartami ≤ 1240 px); v321: bez widgetu — na końcu zakładki');
+  assert.ok(html.includes("const mq=window.matchMedia('(max-width:1240px)'),go=()=>{try{railPlace(mq.matches,r,c,c.querySelector('.zw-bar[data-zw=\"crypto\"]'));}catch(e){}};"), 'próg jak w CSS (≤ 1240 px); v652: nad przyciskiem „Widok” i zwiniętymi kartami');
   assert.ok(html.includes('@media (max-width:1240px){\n  .app{grid-template-columns:200px minmax(0,1fr)}\n  .top{grid-column:2}\n  .rail{grid-column:2;grid-row:3;'), 'CSS: ≤ 1240 px kolumna pod kartami');
   const t0 = html.indexOf('<main class="center" id="crypto"'), t1 = html.indexOf('</main>', t0), M = html.slice(t0, t1);
   assert.ok(M.indexOf('id="tv-') < 0 && M.trimEnd().endsWith('<section class="panel pcard" id="krypto" hidden></section>'), 'v321: widgety TradingView usunięte — zakładkę kończą panele rynku');
@@ -40477,6 +40477,36 @@ test('v644: odnośnik do odkładania co miesiąc w karcie „Moje” jest drugi 
   if (typeof fs.existsSync === 'function' && __dirname) { const s = fs.readFileSync(__dirname + '/narzedzia/strony_seo.py', 'utf8'); for (const l of ['pl', 'en']) assert.ok(s.includes("'" + l + "': '" + D[l]['mj.reg.u'] + "'")); }
 });
 
+test('v652: CRYPTO na wąskim ekranie — kapitał, ETF-y, wieloryby i bilans nad zwiniętymi kartami, nie za nimi', () => {
+  const {railPlace} = v165Blok(), app = v165Node('app'), cr = v165Node('crypto'), rail = v165Node('rail'), [map, zw, k1, k2] = ['map', 'zw-bar', 'cmc', 'krypto'].map(v165Node);
+  for (const x of [cr, rail]) app.insertBefore(x, null); for (const x of [map, zw, k1, k2]) cr.insertBefore(x, null);
+  const ids = n => n.kids.map(x => x.id).join(',');
+  railPlace(true, rail, cr, zw); railPlace(true, rail, cr, zw); assert.equal(ids(cr), 'map,rail,zw-bar,cmc,krypto');
+  railPlace(false, rail, cr, zw); assert.equal(ids(cr), 'map,zw-bar,cmc,krypto'); assert.equal(ids(app), 'crypto,rail');
+  const t0 = html.indexOf('<main class="center" id="crypto"'), M = html.slice(t0, html.indexOf('</main>', t0)); assert.equal(M.split('<div class="zw-bar" data-zw="crypto">').length, 2, 'jedno miejsce, dziecko zakładki');
+  assert.ok(M.indexOf('map-panel') < M.indexOf('data-zw="crypto"') && M.indexOf('data-zw="crypto"') < M.indexOf('id="cmc"'), 'mapa, potem podsumowanie, potem karty');
+  assert.ok(html.includes('@media (min-width:901px) and (max-width:1240px){.rail-in>#c-etf{grid-column:span 2}}'));
+});
+test('v652: „Temperatura rynku” — zdanie nie przeczy liczbie na wskaźniku', () => {
+  const pl = dzLoad('pl'), en = dzLoad('en'), z = (a, s) => pl.dzWhy(a, s);
+  const fg = {s: 'Y', k: 'fg', z: 'EF', h: 21, p: -20.7, x: 3.2};
+  assert.equal(z('krypto', fg), 'Wśród inwestorów w krypto panuje skrajny strach. Zmiana ceny w ostatnim miesiącu: −20,7% — ok. 3,2 razy więcej niż zwykle.');
+  assert.equal(en.dzWhy('krypto', fg), 'Crypto investors are in extreme fear. Price change over the past month: −20.7% — about 3.2 times bigger than usual.');
+  assert.equal(z('krypto', {...fg, p: -2.1, x: 1.4}), 'Wśród inwestorów w krypto panuje skrajny strach. Ceny na razie ruszają się jak zwykle.');
+  assert.equal(z('krypto', {s: 'Y', k: 'fg', z: 'EF'}), 'Wśród inwestorów w krypto panuje skrajny strach.', 'bez liczby nie zgadujemy, jak ruszają się ceny');
+  assert.ok(z('swiat', {s: 'Y', k: 'cy', f: 'S', h: 5, p: -3, x: 2}).endsWith('Zmiana ceny w ostatnim tygodniu: −3,0% — ok. 2,0 razy więcej niż zwykle.'));
+  assert.ok(z('krypto', {s: 'Y', k: 'fu', u: 'L', h: 1, p: 0.4, x: 0.3}).endsWith('Ceny na razie ruszają się jak zwykle.'));
+  assert.equal(z('zloto', {s: 'G', k: 'mv', h: 5, p: 2, x: 2.4}), 'W ostatnim tygodniu: +2,0% — ok. 2,4 razy więcej niż zwykle, ale takie ruchy zdarzają się dość często.');
+  assert.equal(z('zloto', {s: 'G', k: 'mv', h: 5, p: 0.6, x: 0.7}), 'W ostatnim tygodniu: +0,6%. Zwykły ruch.');
+  for (const L of [pl, en]) for (const k of ['fg.EF', 'fg.EG', 'cy.S', 'fu.H', 'fu.L']) assert.ok(!/jak zwykle|as usual/.test(L.D['dz.why.' + k]), k);
+});
+test('v652: wieloryby — BTC na giełdach w USD jak pozostałe wiersze, liczba monet drobnym drukiem; bez ceny zostają same monety', () => {
+  const wb = {salda: {a: {zm: 871}}, adresy: {}}, J = W648.PLIK(); J.monety.BTC.px = 46577;
+  assert.ok(W648.mk('pl', J, {wb}).T().includes('BTC: +40,6 mln USD 871 BTC · przybyło na giełdach — łatwiej sprzedać'));
+  delete J.monety.BTC; assert.ok(W648.mk('pl', J, {wb}).T().includes('BTC: +871 BTC przybyło na giełdach — łatwiej sprzedać'));
+  const M = W648.mk('pl', W648.PLIK(), {wb: {salda: {a: {zm: 3}}, adresy: {}}}).T(); assert.ok(M.includes('BTC: <1 mln USD 3 BTC · bez zmian'), M);
+});
+
 /* v648 (polecenie właściciela 19.12.2026): wieloryby — co zrobiły, planują i mają (karta #c-wplany nad bilansem) */
 const W648 = (() => {
   const cut = (a, b) => { const i = html.indexOf(a), j = html.indexOf(b, i); assert.ok(i > 0 && j > i, 'wycinek: ' + a); return html.slice(i, j); };
@@ -40545,7 +40575,7 @@ test('v648: największe plany, wszystkie konta i portfele giełd — pełny adre
 test('v648: monety na giełdach — ostatnia pełna doba, słowa zgodne ze znakiem; brak plików = brak sekcji', () => {
   const dob = (i, o) => ({ETH: {in: i, out: o}, USDT: {in: 5e6, out: 305e6}}), wh = {wallets: [], dobowe: {'2026-12-17': {Binance: dob(9e9, 0)}, '2026-12-18': {Binance: dob(60e6, 10e6), OKX: dob(4e6, 0)}, '2026-12-19': {Binance: dob(0, 9e9)}}};
   const T = W648.mk('pl', W648.PLIK(), {wh, wb: {salda: {a: {zm: -500}, b: {zm: 129}, c: {}}, adresy: {}}}).T();
-  assert.ok(T.includes('BTC: −371 BTC ubyło z giełd — mniej na sprzedaż'), T); assert.ok(T.includes('ETH: +54,0 mln USD przybyło na giełdach — łatwiej sprzedać')); assert.ok(T.includes('Stablecoiny: −600 mln USD ubyło z giełd — mniej pieniędzy na zakupy'));
+  assert.ok(T.includes('BTC: −18,6 mln USD 371 BTC · ubyło z giełd — mniej na sprzedaż'), T); assert.ok(T.includes('ETH: +54,0 mln USD przybyło na giełdach — łatwiej sprzedać')); assert.ok(T.includes('Stablecoiny: −600 mln USD ubyło z giełd — mniej pieniędzy na zakupy'));
   assert.ok(!W648.mk('pl', W648.PLIK()).T().includes('Monety na giełdach'));
 });
 
