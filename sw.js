@@ -6,7 +6,7 @@
       więc świeżość jest taka sama jak bez Service Workera. Kopia z pamięci tylko wtedy, gdy sieć w ogóle nie odpowiada (błąd połączenia);
       wtedy strona pokazuje pasek „zapisana kopia z <data>” (wiek danych jest podany uczciwie). Odpowiedź serwera z błędem HTTP
       (404, 5xx) NIE jest zastępowana kopią. Do pamięci trafiają tylko odpowiedzi 200 o właściwym typie (HTML / JSON).
-   2) fonts/, img/ i count.js: z pamięci od razu; w tle odświeżane, gdy kopia jest starsza niż godzina (stale-while-revalidate).
+   2) fonts/, img/, count.js i slownik-en.js (v659): z pamięci od razu; w tle odświeżane, gdy kopia jest starsza niż godzina (stale-while-revalidate).
    3) Obce domeny (źródła danych, licznik odwiedzin) i wszystko spoza listy powyżej (np. archiwum/, kontrola/, robots.txt, ten plik):
       NIE przechwytywane — przeglądarka robi z nimi to, co zrobiłaby bez Service Workera. Service Worker sam nie pyta obcych domen.
    4) Wersja wydania: publikacja (strona.yml) podstawia pod znacznik wydania skrót zawartości złożonej strony. Pamięć nazywa się
@@ -37,7 +37,7 @@ function rodzaj(url) {
   if (w === '' || w === 'index.html') return ['strona', KLUCZ_STRONY];
   if (w === 'data/manifest.json') return null;   // v459: spis plików wydania — zawsze prosto z sieci, bez kopii (stary spis zafałszowałby ocenę, co się zmieniło)
   if (/^data\/(?:[A-Za-z0-9_-]+\/)?[A-Za-z0-9_.-]+\.json$/.test(w)) return ['dane', url.origin + url.pathname];
-  if (/^(?:fonts|img)\/[A-Za-z0-9_.\/-]+$/.test(w) || w === 'count.js') return ['statyk', url.origin + url.pathname];
+  if (/^(?:fonts|img)\/[A-Za-z0-9_.\/-]+$/.test(w) || w === 'count.js' || w === 'slownik-en.js') return ['statyk', url.origin + url.pathname];
   return null;
 }
 

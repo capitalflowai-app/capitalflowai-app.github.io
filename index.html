@@ -8,6 +8,9 @@
      bez ramek (v321: widgety zewnętrzne usunięte — decyzja właściciela 10.10); bez wtyczek; obrazy z danych źródeł przez https -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https:; media-src 'self'; frame-src 'none'; connect-src 'self' https://api.coingecko.com https://api.coinpaprika.com https://sdmx.oecd.org https://stablecoins.llama.fi https://api.llama.fi https://home.treasury.gov https://stats.bis.org https://openapi.sosovalue.com https://api.twelvedata.com https://api.statistiken.bundesbank.de https://api.frankfurter.dev https://finnhub.io https://capitalflowai.goatcounter.com https://docs.google.com">
 <meta name="referrer" content="no-referrer">
+<script id="cf-w">try{if(location.protocol!=='file:')window.CF_W=(()=>{const t=Date.now(),m=Math.floor(t/60000),p={};
+for(const n of ['oecd','rynki','ceny','kursy','dzis','krypto','cmc','surowce','nastroj','etf','meta'])p[n]=fetch('data/'+n+'.json?t='+m,{cache:'no-store',priority:'low',signal:AbortSignal.timeout(20000)}).then(r=>r.ok?r.json():null).catch(()=>null);
+return {t,p};})();}catch(e){}</script>
 <title>CapitalFlowAI — Gdzie płynie kapitał?</title>
 <!-- v111: wyszukiwarki — weryfikacja Google (nigdy nie usuwać), opis, adres kanoniczny, wersje językowe, Open Graph; teksty zmienia applyLang() -->
 <meta name="google-site-verification" content="ZdWOjrS6sSu-8eNCUvoFlkLmzqCpRlTcOmZpoomXvAQ" />
@@ -6057,7 +6060,10 @@ function srvJSON(name){
   if(!c||c.m!==m){
     const o={cache:'no-store',signal:(typeof AbortSignal!=='undefined'&&AbortSignal.timeout)?AbortSignal.timeout(20000):undefined};
     if(srvJSON.lo&&srvJSON.t0&&srvJSON.t0.indexOf(name)<0)o.priority='low';   /* v412 (F11Z21): w fazie startu pliki spoza pierwszego widoku (srvJSON.t0 niżej) idą z niskim priorytetem — pliki kafelków i mapy nie dzielą z nimi łącza; faza kończy się po pobraniu T0 (najpóźniej po 8 s) albo przy otwarciu CRYPTO/TRENDÓW */
-    const p=fetch('data/'+name+'.json?t='+m+(mh?'&h='+mh:''),o)   /* v459: &h=skrót — adres tej wersji pliku (nie z pamięci pośredniej starszej wersji) */
+    /* v660 (szybkość): pliki pierwszego widoku zamawia już mały skrypt w <head> (CF_W.p, ta sama lista co srvJSON.t0), gdy strona jeszcze się pobiera; tu każdy z nich jest brany raz,
+       najpóźniej minutę po zamówieniu; nieudany = zwykłe pobranie */
+    const W=typeof window==='object'&&window?window.CF_W:null,w=W&&W.p&&!mh&&Date.now()-W.t<60*1000?W.p[name]:null;if(w)delete W.p[name];
+    const p=w?w.then(j=>j!=null?j:fetch('data/'+name+'.json?t='+m,o).then(r=>r.ok?r.json():null).catch(()=>null)):fetch('data/'+name+'.json?t='+m+(mh?'&h='+mh:''),o)   /* v459: &h=skrót — adres tej wersji pliku (nie z pamięci pośredniej starszej wersji) */
       .then(r=>r.ok?r.json():null).catch(()=>null);
     c=S[name]={m,p,h:mh,t:Date.now()};
     p.then(j=>{if(j==null&&S[name]===c)delete S[name];});
@@ -7053,8 +7059,33 @@ function flowRows(){const R=[],n=v=>(typeof v==='number'&&isFinite(v))?v:null,la
 function flowOverview(){const R=flowRows();if(!R.length)return '';const nm=c=>c==='EA'?t('fo.ea'):escH(typeof bilCty==='function'?bilCty(c):c),I=typeof gtI==='function'?gtI:(k,a,c)=>k==='w'?c:'';   /* v96: flaga kraju (EA → UE) */
   const rows=R.map(r=>`<tr><td><span class="cell">${I('f',r.c)}${nm(r.c)}</span></td><td><span class="cell">${r.w}</span></td><td><span class="cell mono">${escH(r.p)}${gAgeNote(r.d)}</span></td><td><span class="cell mono ${etfCls(r.v)||(typeof r.v==='number'&&isFinite(r.v)?'neu':'')}">${r.v==null?'—':(r.u==='fo.u.usdx'?'≈ ':'')+bopMld(r.v)+' '+t(r.u==='fo.u.usdx'?'fo.u.usd':r.u)}</span></td></tr>`).join('');
   return `<h3 class="mtxt">${I('g','globe')}<b>${t('fo.t')}</b></h3><p class="pnote">${t('fo.sub')}</p><div class="list-wrap"><table class="etft"><thead><tr><th>${t('fo.c.cty')}</th><th>${t('fo.c.what')}</th><th>${t('fo.c.per')}</th><th>${t('fo.c.v')}</th></tr></thead><tbody>${rows}</tbody></table></div><p class="pnote">${t('fo.foot')}</p>`;}
+/* v661 (szybkość): przy starcie ok. 25 plików przychodzi w 1–2 s i każdy prosi o narysowanie tej samej sekcji. rysujPozniej(f,ms,od) na początku funkcji rysującej: true = prośba
+   zapisana, narysuje się raz za chwilę (wszystkie prośby z tego czasu razem); false = rysuj teraz. od=true — pierwsze rysowanie od razu, dopiero następne z odstępem.
+   rysujTeraz(f) — bez czekania (kliknięcie, zmiana języka). Na wolnym telefonie odstęp rośnie: pięć razy tyle, ile trwało ostatnie rysowanie (najwyżej 1,5 s). */
+function rysujPozniej(f,ms,od){
+  const z=f.z||(f.z={t:0,o:0,d:0,go:false}),n=Date.now(),m=Math.max(ms,Math.min(1500,5*z.d));
+  if(z.go||typeof setTimeout!=='function')return false;
+  if(z.t)return true;
+  if(od&&n-z.o>=m){z.o=n;return false;}
+  z.t=setTimeout(()=>{z.t=0;(f.blad||rysujTeraz)(f);},od?Math.max(0,z.o+m-n):m);return true;
+}
+function rysujTeraz(f){
+  const z=f.z||(f.z={t:0,o:0,d:0,go:false}),n=Date.now();if(z.t){clearTimeout(z.t);z.t=0;}
+  z.go=true;try{f();}finally{z.go=false;z.o=Date.now();z.d=z.o-n;}
+}
+/* Jeden zły plik nie psuje sekcji: dawniej błąd rysowania zaraz po wczytaniu pliku usuwał jego dane (.catch przy pobraniu). Przy rysowaniu zbiorczym to samo robi ta funkcja: po błędzie
+   szuka wśród plików wczytanych od ostatniego udanego rysowania tego, bez którego sekcja się rysuje; błąd trafia do konsoli (kontrola go zobaczy). */
+function instPliki(){return [INST,FRED,REZ,SP,EER,ZAG,COF,BIL,SAFE,UE,KAN,KRD,BZA,KOR,SPW,MX,IIP,TIC].concat(typeof JPX!=='undefined'?[JPX]:[]).filter(S=>S&&typeof S==='object');}
+function instRysuj(){
+  const P=instPliki(),W=instRysuj.ok||(instRysuj.ok=new Map()),dobre=()=>P.forEach(S=>W.set(S,S.data));
+  try{rysujTeraz(renderInst);dobre();return;}catch(e){console.error(e);}
+  const nowe=P.filter(S=>S.data&&S.data!==W.get(S));
+  for(const S of nowe){const d=S.data;S.data=null;try{rysujTeraz(renderInst);dobre();return;}catch(e){S.data=d;}}
+  nowe.forEach(S=>{S.data=null;});try{rysujTeraz(renderInst);dobre();}catch(e){console.error(e);}
+}
 function renderInst(){
   const el=$('#inst');if(!el)return;
+  if(typeof rysujPozniej==='function'){renderInst.blad=instRysuj;if(rysujPozniej(renderInst,250))return;}   /* v661 */
   const xtra=[typeof SP!=='undefined'?SP.data:null,typeof ZAG!=='undefined'?ZAG.data:null,typeof COF!=='undefined'?COF.data:null,typeof BIL!=='undefined'?BIL.data:null,typeof SAFE!=='undefined'?SAFE.data:null,typeof UE!=='undefined'?UE.data:null,typeof KAN!=='undefined'?KAN.data:null,typeof KOR!=='undefined'?KOR.data:null,typeof SPW!=='undefined'?SPW.data:null,typeof MX!=='undefined'?MX.data:null,typeof jpxData==='function'?jpxData():null].filter(Boolean);   /* v63: także same nowe pliki */
   const D=INST.data||{};if(!INST.data&&!FRED.data&&!REZ.data&&!xtra.length){el.hidden=true;el.innerHTML='';return;}   /* v42: sekcja także z samym FRED */
   const at=engDate(INST.at||(FRED.data&&FRED.data.at)||(REZ.data&&REZ.data.at)||(xtra[0]&&xtra[0].at)||''),I=typeof gtI==='function'?gtI:(k,a,c)=>k==='w'?c:'',chg=(v,s,x)=>I('w',v,s,x);   /* v96: flagi i kolory; zdania o źródłach tylko na stronie Źródła */
@@ -7791,9 +7822,10 @@ const gFlDays=e=>e.d0&&e.d0!==e.d1?gFlDay(e.d0)+' – '+gFlDay(e.d1):gFlDay(e.d1
 const gFlFl=(e,id)=>id==='obcy'?(typeof glyphImg==='function'?glyphImg('globe','sm'):''):e.c?gmFl(e.c):gmRf(id);
 const gFlEnd=(e,id)=>gFlFl(e,id)+' '+escH(id==='obcy'?t('fl.abroad'):e.c?gFlCty(e):t('g.n.'+id));
 /* pasek pod mapą: ile znaczy jedno ziarno, z kiedy są dane, największe przepływy (kliknięcie = szczegóły) */
+function gFlRr(){if(GDATA){gEdges();gRenderAll();}}
 function gFlPanel(){
   const el=$('#g-fl');if(!el)return;
-  if(GDATA&&(!F342.j||Date.now()-F342.at>30*60e3))f342Load(()=>{if(GDATA){gEdges();gRenderAll();}});   /* pierwszy raz po pierwszym widoku, potem najwyżej co 30 min */
+  if(GDATA&&(!F342.j||Date.now()-F342.at>30*60e3))f342Load(gFlRr);   /* pierwszy raz po pierwszym widoku, potem najwyżej co 30 min */
   const E=GEDGE.filter(e=>e.ev==='meas');
   const Os=gFlOs(),act=()=>{const p=el.querySelector('[data-flp]'),a=el.querySelector('[data-fla]');if(p)p.addEventListener('click',gFlPlay);if(a)a.addEventListener('click',()=>{gFlStop();gFlGo(null);});
     el.querySelectorAll('[data-fld]').forEach(b=>b.addEventListener('click',()=>{if(GFL.tm){clearInterval(GFL.tm);GFL.tm=0;}gFlGo(+b.dataset.fld);}));};
@@ -8669,6 +8701,7 @@ function pdInputs(){
 }
 function pdRender(){
   const el=$('#g-pd');if(!el)return;
+  if(typeof rysujPozniej==='function'&&rysujPozniej(pdRender,250,true))return;   /* v661: pierwszy raz od razu, potem najwyżej co ćwierć sekundy */
   let P=null,I=null;
   try{I=pdInputs();P=I?pdBuild(I,typeof GLIVE==='object'&&GLIVE?GLIVE.meta:null,Date.now()):null;}catch(e){P=null;}
   if(typeof zmRender==='function')zmRender(I);   /* v529: te same dane wejściowe dla „Co się zmieniło” */
@@ -12679,7 +12712,7 @@ function f342Ok(j){return !!(j&&typeof j==='object'&&j.v===1&&typeof j.at==='str
    oczekujące wywołanie dostaje swoje) → true, gdy wczytanie trwa albo ruszyło (cb zostanie wywołane), false — bez wczytania (cb nie) */
 function f342Load(cb){
   const n=Date.now();
-  if(F342.busy){if(typeof cb==='function')F342.cb.push(cb);return true;}
+  if(F342.busy){if(typeof cb==='function'&&!F342.cb.includes(cb))F342.cb.push(cb);return true;}
   if(typeof srvJSON!=='function'||(F342.j&&n-F342.at<30*60e3)||(!F342.j&&F342.err&&n-F342.at<2*60e3))return false;
   F342.busy=true;F342.at=n;if(typeof cb==='function')F342.cb.push(cb);
   const fin=j=>{F342.busy=false;if(f342Ok(j)){F342.j=j;F342.err=false;}else if(!F342.j)F342.err=true;F342.cb.splice(0).forEach(f=>f());};
@@ -13395,7 +13428,7 @@ const LANG_NAMES={pl:'Polski',en:'English'};
 /* v96, v432: flaga przy każdym z dwóch języków (polski — Polska, angielski — USA); pliki z img/flagi tej strony */
 const LANG_FLAG={pl:'pl',en:'us'};
 const langIcon=v=>{const k=flagCode(LANG_FLAG[v]);return k?'img/flagi/'+k+'.svg':'img/glify/globe.svg';};
-dropdown($('#dd-lang'),{right:true,groups:[{key:'lang',items:Object.keys(LANG_NAMES).map(v=>({v,raw:LANG_NAMES[v],icon:()=>langIcon(v)})),get:()=>LANG,set:v=>{LANG=v;applyLang();}}]});
+dropdown($('#dd-lang'),{right:true,groups:[{key:'lang',items:Object.keys(LANG_NAMES).map(v=>({v,raw:LANG_NAMES[v],icon:()=>langIcon(v)})),get:()=>LANG,set:jezyk}]});
 dropdown($('#dd-theme'),{right:true,groups:[{key:'theme',items:[{v:'system',l:'theme.system'},{v:'light',l:'theme.light'},{v:'dark',l:'theme.dark'},{v:'custom',l:'theme.custom'}],get:()=>st.theme,set:v=>{st.theme=v;applyTheme();}}]});
 dropdown($('#dd-bg'),{right:true,groups:[
   {key:'bg',items:[{v:'off',l:'bg.off'},{v:'soft',l:'bg.soft'},{v:'strong',l:'bg.strong'}],get:()=>st.bg,set:v=>{st.bg=v;document.body.dataset.bg=v;applyHexOp();hSync();}},
@@ -13423,7 +13456,17 @@ document.addEventListener('click',e=>{const b=e.target&&e.target.closest?e.targe
    język zapamiętuje seoApply() (try/catch); opis dla czytelników ekranu i podpowiedź mówią, na jaki język przełączy */
 function langSwRefresh(){try{const b=document.getElementById('lang-sw');if(!b)return;const to=LANG==='pl'?'en':'pl',im=b.querySelector('img');
   if(im)im.setAttribute('src',langIcon(LANG));b.setAttribute('aria-label',t('lsw.'+to));b.title=t('lsw.'+to);b.dataset.to=to;}catch(e){}}
-{const b=document.getElementById('lang-sw');if(b)b.addEventListener('click',()=>{LANG=LANG==='pl'?'en':'pl';applyLang();});}
+/* v659: zmiana języka w jednym miejscu. W opublikowanej kopii angielski słownik jest w osobnym pliku (narzedzia/slownik_en.py: CF_EN_U = adres, CF_EN = treść) — polski czytelnik
+   pobiera go dopiero po przełączeniu; brak pliku = język zostaje bez zmian. Tu, w źródle, CF_EN_U nie istnieje i przełączenie jest natychmiastowe. */
+function jezyk(l){
+  const w=typeof window==='object'&&window?window:{},go=()=>{LANG=l;applyLang();};
+  if(l!=='en'||!w.CF_EN_U||w.CF_EN){go();return;}
+  if(document.getElementById('cf-en'))return;
+  const s=document.createElement('script');s.id='cf-en';s.src=w.CF_EN_U;
+  s.onload=()=>{s.remove();if(w.CF_EN){Object.assign(I18N.en,w.CF_EN);go();}};s.onerror=()=>s.remove();
+  document.head.appendChild(s);
+}
+{const b=document.getElementById('lang-sw');if(b)b.addEventListener('click',()=>jezyk(LANG==='pl'?'en':'pl'));}
 function applyLang(){
   document.documentElement.lang=LANG;
   seoApply();langSwRefresh();   /* v111: tytuł, opis, adres kanoniczny i Open Graph w języku strony; język zapamiętany w przeglądarce */
@@ -13434,7 +13477,7 @@ function applyLang(){
   $$('[data-i18n-html]').forEach(el=>el.innerHTML=t(el.dataset.i18nHtml));
   renderAll();if(gStarted){if(GDATA){try{gKpis();gProb();}catch(e){}}gRenderAll();}renderPage();DD.forEach(d=>d.refresh());dirty=true;   /* v336 (GL-11): teksty kafelków i rankingu liczone w nowym języku (dawniej do 60 s stare) */
   if(typeof renderEtf==='function')renderEtf();
-  if(typeof renderEng==='function')renderEng();if(typeof renderInst==='function')renderInst();if(typeof renderCmc==='function')renderCmc();if(typeof renderKr==='function')renderKr();if(typeof renderTic==='function')renderTic();if(typeof renderBis==='function')renderBis();
+  if(typeof renderEng==='function')renderEng();if(typeof renderInst==='function'){if(typeof rysujTeraz==='function')rysujTeraz(renderInst);else renderInst();}if(typeof renderCmc==='function')renderCmc();if(typeof renderKr==='function')renderKr();if(typeof renderTic==='function')renderTic();if(typeof renderBis==='function')renderBis();
   if(typeof renderTrendy==='function'&&st.mode==='trendy')renderTrendy();   /* v89 */
   if(typeof renderStatus==='function')renderStatus();   /* v98.2: plakietka stanu danych CRYPTO też w nowym języku */
   if(typeof updSrc==='function')updSrc();   /* v347: „Dane z N źródeł” w nowym języku */
@@ -15449,9 +15492,10 @@ function lqOk(k,j){
   return Array.isArray(j.d)&&j.d.length>=8&&j.d.every(r=>lqRow(r,3))&&j.d[j.d.length-1][0]===j.asof;
 }
 /* wczytanie: najwyżej co 30 min; po błędzie ponowienie po 2 min; cb po zakończeniu (przerysowanie panelu) → true, gdy wczytanie trwa albo ruszyło */
+function lqRr(){if(typeof renderInst==='function')renderInst();}   /* v661: jedna funkcja odświeżenia — lista próśb rozpoznaje powtórkę */
 function lqLoad(k,cb){
   const S=LQ[k],n=Date.now();
-  if(S.busy){if(typeof cb==='function')S.cb.push(cb);return true;}
+  if(S.busy){if(typeof cb==='function'&&!S.cb.includes(cb))S.cb.push(cb);return true;}   /* v661: ta sama prośba raz — dawniej każde rysowanie w czasie pobierania dopisywało następną i przyjście pliku rysowało sekcję ok. 140 razy */
   if(typeof srvJSON!=='function'||(S.j&&n-S.at<30*60e3)||(!S.j&&S.err&&n-S.at<2*60e3))return false;
   S.busy=true;S.at=n;if(typeof cb==='function')S.cb.push(cb);
   const fin=j=>{S.busy=false;if(lqOk(k,j)){S.j=j;S.err=false;}else if(!S.j)S.err=true;S.cb.splice(0).forEach(f=>f());};
@@ -15500,7 +15544,7 @@ const lqDet=(id,sum,body)=>`<details class="etfd" id="${id}"${LQ.open[id]?' open
 const lqTab=(heads,rows)=>`<div class="list-wrap"><table class="etft"><thead><tr>${heads.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map(c=>`<td><span class="cell mono">${c}</span></td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 function lqState(k,title,flag){   /* blok bez wczytanych danych: tytuł i krótki komunikat (nigdy zero) */
   const S=LQ[k];if(S.j)return null;
-  lqLoad(k,()=>{if(typeof renderInst==='function')renderInst();});
+  lqLoad(k,lqRr);
   if(S.j)return null;   /* odpowiedź już jest (np. z pamięci przeglądarki) — rysujemy od razu */
   return lqHead(flag,title)+`<p class="pnote">${t(S.err?'lq357.err':'lq357.load')}</p>`;
 }
@@ -15508,7 +15552,7 @@ function lqState(k,title,flag){   /* blok bez wczytanych danych: tytuł i krótk
 const LQ_SG=['notes','mbs','bills','tips','other'];
 function lqSoma(){
   const flag=lqFlag('us'),st=lqState('soma',t('lq357.soma.t'),flag);if(st)return st;
-  lqLoad('soma',()=>{if(typeof renderInst==='function')renderInst();});
+  lqLoad('soma',lqRr);
   const J=LQ.soma.j,D=J.d,L=D[D.length-1],P4=lqBack(D,28,4),P52=lqBack(D,364,10),pk=J.peak;
   const dPk=lqNum(pk[1])?L[1]-pk[1]:null,d4=lqD(L,P4,1),d52=lqD(L,P52,1);
   let h=lqHead(flag,t('lq357.soma.t'),t('lq357.soma.sub'));
@@ -15528,7 +15572,7 @@ function lqSoma(){
 const LQ_EA=['qe','zloto','kredyt'],LQ_EP=['banknoty','depozyty','rachunki','rzady'];
 function lqEbc(){
   const flag=lqFlag('eu'),st=lqState('ebc',t('lq357.ebc.t'),flag);if(st)return st;
-  lqLoad('ebc',()=>{if(typeof renderInst==='function')renderInst();});
+  lqLoad('ebc',lqRr);
   const J=LQ.ebc.j,K=J.k,T=K.total,L=T[T.length-1];
   const at=k=>{const S=K[k];if(!Array.isArray(S)||!S.length)return null;const r=S[S.length-1];return r[0]===L[0]&&lqNum(r[1])?S:null;};   /* tylko seria z tym samym ostatnim tygodniem co suma */
   const w1=S=>{const a=S[S.length-1],b=S[S.length-2];return b&&lqNum(b[1])?{v:a[1]-b[1],base:b[1]}:{v:null,base:null};};
@@ -15553,7 +15597,7 @@ function lqEbc(){
 /* ---------------- 3) fundusze hedgingowe w USA ---------------- */
 function lqHf(){
   const flag=lqFlag('us'),st=lqState('hf',t('lq357.hf.t'),flag);if(st)return st;
-  lqLoad('hf',()=>{if(typeof renderInst==='function')renderInst();});
+  lqLoad('hf',lqRr);
   const J=LQ.hf.j,D=J.d,L=D[D.length-1],P1=D.length>1?D[D.length-2]:null,P4=lqBack(D,365,12);
   const lev=r=>r&&lqNum(r[1])&&lqNum(r[2])&&r[2]>0?r[1]/r[2]:null,fmtLev=v=>lqNum(v)?nfmt(v,2)+'×':'—';
   const dq=lqD(L,P1,1),dy=lqD(L,P4,1),dyn=lqD(L,P4,2);
@@ -17907,7 +17951,7 @@ function rrSort(){if(!SP.data)return '';const K=[['','sr366.s.def'],['rate','sr3
   return `<div class="sr-sort" role="group" aria-label="${escH(t('sr366.sort'))}"><span class="sr-sl">${t('sr366.sort')}:</span>${K.map(([k,l])=>`<button type="button" data-srs="${k}" aria-pressed="${RL.s===k}">${escH(t(l))}${RL.s===k&&k?' · '+escH(t(RL.d<0?'sr366.d.desc':'sr366.d.asc')):''}</button>`).join('')}</div>`;}
 function rrClick(e){const b=e&&e.target&&e.target.closest?e.target.closest('[data-srs]'):null;if(!b)return;const k=b.getAttribute('data-srs')||'';
   if(!k){RL.s='';RL.d=-1;}else if(RL.s===k){RL.d=-RL.d;}else{RL.s=k;RL.d=-1;}
-  renderInst();try{const nb=document.querySelector('[data-srs="'+k+'"]');if(nb)nb.focus();}catch(x){}}
+  if(typeof rysujTeraz==='function')rysujTeraz(renderInst);else renderInst();try{const nb=document.querySelector('[data-srs="'+k+'"]');if(nb)nb.focus();}catch(x){}}
 /* wykres stóp realnych pod tabelą stóp: od najwyższej, słupki od zera (dodatnia zielona, ujemna czerwona, zero żółte); mniej niż 3 kraje — bez wykresu */
 function rrAfter(D){if(!RL.i||!D||!Array.isArray(D.order)||!D.rows)return '';const I=rrI();
   const K=D.order.filter(a=>D.rows[a]&&rrNum(D.rows[a].rate)).length,R=D.order.map(a=>({a,x:rrReal(a)})).filter(o=>o.x).sort((p,q)=>q.x.v-p.x.v);
@@ -25054,7 +25098,7 @@ try{(function(){
   if(typeof MutationObserver==='function')new MutationObserver(()=>{if(window.__cfSw&&window.__cfSw.p)swPokaz();}).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
   if(window.__cfSw&&window.__cfSw.p)swPokaz();
 })();}catch(e){}
-window.__cf={cam,st,select,camTo,applyTheme,LIVE,loadAll,afterLive,setLang:l=>{LANG=l;applyLang();},setTheme:v=>{st.theme=v;applyTheme();},setView:v=>{st.view=v;setView();DD.forEach(d=>d.refresh());},setPage,openHelp,closeHelp,camPreset,setMode,ETF,etfLoad,renderEtf};
+window.__cf={cam,st,select,camTo,applyTheme,LIVE,loadAll,afterLive,setLang:jezyk,setTheme:v=>{st.theme=v;applyTheme();},setView:v=>{st.view=v;setView();DD.forEach(d=>d.refresh());},setPage,openHelp,closeHelp,camPreset,setMode,ETF,etfLoad,renderEtf};
 })();
 </script>
 </body>

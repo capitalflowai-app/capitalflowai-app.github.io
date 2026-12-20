@@ -92023,3 +92023,72 @@ class TestV648WielorybyPlany(unittest.TestCase):
         s = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'zbieraj_dane.py'), encoding='utf-8').read()
         self.assertEqual(s.count("META['ok']['wplany_poz'], META['ok']['wplany_zlec'] = wpl_czesc()"), 1); self.assertLess(s.index("META['ok']['hlaave_hl'], META['ok']['hlaave_aave'] = hla_czesc()"), s.index("META['ok']['wplany_poz'], "), 'ranking kont czytany wcześniej w tym samym przebiegu')
         self.assertEqual(zd.ZRODLA_META['wplany_poz'], zd.ZRODLA_META['hlaave_hl'], 'ta sama giełda — liczba źródeł bez zmian')
+
+
+# ===================== v659: lżejsza strona — angielski słownik w osobnym pliku opublikowanej kopii (narzedzia/slownik_en.py) =====================
+import contextlib            # noqa: E402
+import shutil                # noqa: E402
+import tempfile              # noqa: E402
+
+
+class SlownikEnV659(unittest.TestCase):
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+
+    @classmethod
+    def setUpClass(cls):
+        sp = importlib.util.spec_from_file_location('v659_slownik', os.path.join(cls.ROOT, 'narzedzia', 'slownik_en.py'))
+        cls.m = importlib.util.module_from_spec(sp); sp.loader.exec_module(cls.m)
+        with open(os.path.join(cls.ROOT, 'index.html'), encoding='utf-8') as f:
+            cls.html = f.read()
+
+    def czytaj(self, *p):
+        with open(os.path.join(self.ROOT, *p), encoding='utf-8') as f:
+            return f.read()
+
+    def test_strona_po_podziale(self):
+        if not self.m._bk().silniki():
+            self.skipTest('brak silnika JS')
+        nowa, plik, o = self.m.podziel(self.html)
+        self.assertGreater(o['przed'] - o['po'], 400_000); self.assertGreater(o['slowniki'], 250); self.assertGreater(o['klucze'], 5000)
+        self.assertTrue(plik.startswith('window.CF_EN={') and plik.endswith('};\n')); self.assertNotIn('</', plik)
+        self.assertEqual(nowa.count("window.CF_EN_U='slownik-en.js?v=" + o['v'] + "'"), 1); self.assertLess(nowa.index('http-equiv="Content-Security-Policy"'), nowa.index('CF_EN_U=')); self.assertLess(nowa.index('CF_EN_U='), nowa.index('<style>'))
+        a, b = self.m.wycinek(self.html); c, d = self.m.wycinek(nowa)
+        self.assertEqual(self.html[b:], nowa[nowa.index('\n', d + 1):], 'reszta skryptu bez zmian'); self.assertEqual(self.html[:a], nowa[:c].replace(re.search(r"<script id=.cf-en-l.>window\.CF_EN_U=.*</script>\n", nowa)[0], ''))
+        en = json.loads(plik[len('window.CF_EN='):-2]); self.assertEqual(en['tyg.t'], 'The week in numbers')
+        with self.assertRaises(self.m.Odmowa):
+            self.m.podziel(nowa)   # drugi raz — odmowa
+
+    def test_odmowy(self):
+        for zla in (self.html.replace(self.m.KOTWICA, ''), self.html.replace('function jezyk(l){', 'function inna(l){'), self.html.replace(self.m.WYBOR, ''), self.html.replace("SEO_LANGS=['pl','en']", "SEO_LANGS=['pl','en','de']")):
+            with self.assertRaises(self.m.Odmowa):
+                self.m.podziel(zla, ['/brak/silnika'])
+        with self.assertRaises(self.m.Odmowa):
+            self.m.podziel(self.html, [])
+        with self.assertRaises(self.m.Odmowa):
+            self.m.podziel(self.html, ['/brak/silnika'])
+
+    def test_program_odmowa_zostawia_pelna_strone(self):
+        d = tempfile.mkdtemp(); self.addCleanup(shutil.rmtree, d, True); p = os.path.join(d, 'index.html')
+        with open(p, 'w', encoding='utf-8') as f:
+            f.write('<html>inna strona</html>')
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            self.assertEqual((self.m.main([d]), self.m.main([]), self.m.main([os.path.join(d, 'brak')])), (1, 2, 2))
+        self.assertIn('ODMOWA', err.getvalue()); self.assertEqual(os.listdir(d), ['index.html'])
+
+    def test_publikacja_i_pamiec(self):
+        w = self.czytaj('.github', 'workflows', 'strona.yml'); k = w[w.index('- name: Złóż stronę'):w.index('- name: Straż kluczy')]
+        i = [k.index(x) for x in ('narzedzia/bez_komentarzy.py _site/index.html', 'if python3 narzedzia/slownik_en.py _site; then', '::warning title=angielski słownik::', 'W=$(sha256sum _site/index.html')]
+        self.assertEqual(i, sorted(i), 'po wycięciu komentarzy, przed skrótem wydania; błąd = ostrzeżenie'); self.assertIn("w === 'slownik-en.js'", self.czytaj('sw.js'))
+
+    def test_kontrola(self):
+        sp = importlib.util.spec_from_file_location('v659_kontrola', os.path.join(self.ROOT, 'narzedzia', 'kontrola.py')); K = importlib.util.module_from_spec(sp); sp.loader.exec_module(K)
+        nowa = lambda: {'strona': {}, 'uwagi': []}; ok = b"x window.CF_EN_U='slownik-en.js?v=0123456789ab';try"; pelny = b'window.CF_EN={' + b'a' * 300_000   # noqa: E731
+        R = nowa(); K.slownik_en_kontrola(b'pelna strona', R, None); self.assertEqual(R, {'strona': {'angielski': 'w stronie'}, 'uwagi': []})
+        adr = []; R = nowa(); K.slownik_en_kontrola(ok, R, lambda u: adr.append(u) or (200, pelny, 5)); self.assertEqual((R['uwagi'], R['strona']['angielski']), ([], 'plik ok')); self.assertTrue(adr[0].endswith('/slownik-en.js?v=0123456789ab'))
+
+        def brak(u):
+            raise OSError('HTTP 404')
+        for f in (brak, lambda u: (200, b'<html>', 5), lambda u: (200, b'window.CF_EN={};', 5)):
+            R = nowa(); K.slownik_en_kontrola(ok, R, f); self.assertEqual(len(R['uwagi']), 1); self.assertIn('angielska wersja strony', R['uwagi'][0])
+

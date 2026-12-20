@@ -96,6 +96,12 @@ jobs:
           else
             echo "::warning title=komentarze::wycięcie komentarzy nie przeszło — opublikowana strona z komentarzami (cięższa, działa jak dotąd)"
           fi
+          # v659: angielski słownik w osobnym pliku (polski czytelnik pobiera ok. 17% mniej); słowniki porównane w silniku JS z pełną stroną; odmowa = pełna strona jak dotąd i ostrzeżenie
+          if python3 narzedzia/slownik_en.py _site; then
+            echo "v659: angielski słownik w osobnym pliku"
+          else
+            echo "::warning title=angielski słownik::podział nie przeszedł — opublikowana pełna strona (cięższa, działa jak dotąd)"
+          fi
           cp -r fonts _site/fonts                      # czcionki z tej samej strony (v34) — bez tego zmienia się wygląd
           cp -r img _site/img                          # v96: flagi i loga (SVG z tej samej strony) — bez nich strona bez ikon
           test -f _site/img/flagi/pl.svg                # brak ikon = przerwij publikację

@@ -24473,7 +24473,7 @@ test('v357 ZRODLA3: ładowanie — plik dopiero przy pierwszym rysowaniu, komuni
   assert.deepEqual(K.calls, ['soma-sklad'], 'pierwsze rysowanie pobiera plik'); assert.ok(h1.includes('Portfel papierów Fed: z czego się składa') && h1.includes('Wczytuję dane'), h1);
   assert.ok(!/mld USD|6 360/.test(h1), 'bez liczb przed wczytaniem');
   K.api.lqBlock('soma'); K.api.lqBlock('soma'); assert.deepEqual(K.calls, ['soma-sklad'], 'trwające wczytanie nie rusza drugiego');
-  K.flush(); assert.equal(K.rer.length, 3, 'po wczytaniu przerysowanie panelu (każde rysowanie czekało na wynik)');
+  K.flush(); assert.equal(K.rer.length, 1, 'po wczytaniu jedno przerysowanie panelu, choć rysowań w czasie pobierania było kilka (v661)');
   const h2 = lq357.sp(K.api.lqBlock('soma')); assert.ok(h2.includes('6 360,5 mld USD'), h2); assert.deepEqual(K.calls, ['soma-sklad'], 'z pamięci (30 min)');
   lq357.state.T += 29 * 60e3; K.api.lqBlock('soma'); assert.deepEqual(K.calls, ['soma-sklad'], 'po 29 min nadal z pamięci');
   lq357.state.T += 2 * 60e3; K.api.lqBlock('soma'); assert.equal(K.calls.length, 2, 'po 31 min odświeżenie'); K.flush();
@@ -40723,4 +40723,63 @@ test('v658: Moje — udziały walut razem zawsze 100%', () => {
   m.mjLoad(); for (const [k, v] of [['swiat', 50], ['zloto', 20], ['btc', 10], ['europa', 10], ['plnc', 10]]) m.mjSet(k, v);
   const h = mjTxt(m.mjHtml()), n = ['Złoty \\(PLN\\)', 'Dolar \\(USD\\)', 'Euro \\(EUR\\)', 'Inne waluty'].map(x => Number((new RegExp(x + ' (\\d+)%').exec(h) || [])[1]));
   assert.equal(n.reduce((s, x) => s + x, 0), 100, h);
+});
+
+test('v659: zmiana języka — źródło od razu; opublikowana kopia doczytuje angielski słownik raz, brak pliku = język bez zmian', () => {
+  const a = html.indexOf('function jezyk(l){'), b = html.indexOf("\n{const b=document.getElementById('lang-sw')", a); assert.ok(a > 0 && b > a);
+  const zrob = w => {
+    const tag = [], log = [], I18N = { pl: { x: 'polski' }, en: {} };
+    const doc = { getElementById: id => tag.find(s => s.id === id) || null, createElement: () => { const s = { remove() { tag.splice(tag.indexOf(s), 1); } }; return s; }, head: { appendChild: s => tag.push(s) } };
+    const f = new Function('window', 'document', 'I18N', 'log', "let LANG='pl';const applyLang=()=>log.push(LANG);" + html.slice(a, b) + ';return jezyk;')(w, doc, I18N, log);
+    return { f, tag, log, I18N, w };
+  };
+  const z = zrob({}); z.f('en'); z.f('pl'); assert.deepEqual([z.log, z.tag.length], [['en', 'pl'], 0], 'źródło: bez pliku');
+  const k = zrob({ CF_EN_U: 'slownik-en.js?v=1' }); k.f('en'); k.f('en'); assert.deepEqual([k.log, k.tag.length, k.tag[0].src], [[], 1, 'slownik-en.js?v=1'], 'jedno pobranie, język jeszcze polski');
+  k.w.CF_EN = { x: 'English' }; k.tag[0].onload(); assert.deepEqual([k.log, k.I18N.en.x, k.tag.length], [['en'], 'English', 0]);
+  k.f('pl'); k.f('en'); assert.deepEqual([k.log, k.tag.length], [['en', 'pl', 'en'], 0], 'drugi raz bez pobierania');
+  const n = zrob({ CF_EN_U: 'slownik-en.js?v=1' }); n.f('en'); n.tag[0].onerror(); assert.deepEqual([n.log, n.tag.length], [[], 0]); n.f('en'); assert.equal(n.tag.length, 1, 'po błędzie można spróbować jeszcze raz');
+  assert.ok(html.includes('get:()=>LANG,set:jezyk}]});') && html.includes('setLang:jezyk,') && !/LANG=(?:l|v);applyLang\(\)/.test(html.slice(0, a) + html.slice(b)), 'każda zmiana języka przez jezyk()');
+});
+
+test('v660: pliki pierwszego widoku zamówione w <head> — ta sama lista co srvJSON.t0; srvJSON bierze je raz, nieudane pobiera sam', async () => {
+  const g = html.indexOf('window.CF_W='), lista = JSON.parse(/for\(const n of (\[[^\]]*\])\)p\[n\]/.exec(html.slice(g, g + 900))[1].replace(/'/g, '"')), t0 = JSON.parse(/srvJSON\.t0=(\[[^\]]*\]);/.exec(html)[1].replace(/'/g, '"'));
+  assert.deepEqual(lista, t0, 'jedna lista w dwóch miejscach'); assert.ok(g > html.indexOf('Content-Security-Policy') && g < html.indexOf('<style>'), 'po zasadach bezpieczeństwa, przed arkuszem');
+  const s0 = html.lastIndexOf('<script id="cf-w">', g) + 18, kod = html.slice(s0, html.indexOf('</script>', g)), adr = [];
+  const w = {}, siec = u => { adr.push(u); return Promise.resolve({ ok: !/ceny/.test(u), json: () => Promise.resolve({ u }) }); };
+  new Function('window', 'location', 'fetch', 'AbortSignal', kod)(w, { protocol: 'https:' }, siec, { timeout: () => undefined });
+  assert.equal(adr.length, t0.length); assert.ok(adr.every(u => /^data\/[a-z-]+\.json\?t=\d+$/.test(u)), adr[0]);
+  const pusty = {}; new Function('window', 'location', 'fetch', 'AbortSignal', kod)(pusty, { protocol: 'file:' }, siec, {}); assert.equal(pusty.CF_W, undefined); assert.equal(adr.length, t0.length);
+  new Function('window', 'location', 'fetch', 'AbortSignal', kod)(pusty, { protocol: 'https:' }, siec, undefined); assert.equal(pusty.CF_W, undefined, 'stara przeglądarka bez AbortSignal — zwykła droga, bez błędu');
+  const a = html.indexOf('function srvJSON(name){'), b = html.indexOf('\n}\n', a) + 2, nowy = (okno, f) => new Function('window', 'location', 'fetch', html.slice(a, b) + ';return srvJSON;')(okno, { protocol: 'https:' }, f);
+  const wl = [], f2 = u => { wl.push(u); return Promise.resolve({ ok: true, json: () => Promise.resolve({ wlasne: u }) }); };
+  const sj = nowy(w, f2), r = await sj('rynki'); assert.ok(/^data\/rynki\.json/.test(r.u)); assert.deepEqual(wl, [], 'bez drugiego pobrania'); await sj('rynki'); assert.deepEqual(wl, []);
+  const c = await sj('ceny'); assert.ok(/^data\/ceny\.json/.test(c.wlasne), 'nieudane w <head> = zwykłe pobranie'); assert.equal(wl.length, 1); await sj('inny'); assert.equal(wl.length, 2);
+  assert.ok(!('rynki' in w.CF_W.p) && 'oecd' in w.CF_W.p, 'każdy plik brany raz');
+  const stare = { CF_W: { t: Date.now() - 61000, p: { oecd: Promise.resolve({ stare: 1 }) } } }, sj2 = nowy(stare, f2); assert.ok((await sj2('oecd')).wlasne, 'zamówione ponad minutę temu — nie');
+});
+
+test('v661: wiele próśb o rysowanie = jedno rysowanie; kliknięcie i język od razu; jeden zły plik nie psuje sekcji', () => {
+  const a = html.indexOf('function rysujPozniej(f,ms,od){'), b = html.indexOf('\nfunction renderInst(){', a); assert.ok(a > 0 && b > a);
+  const zeg = { n: 1000, q: [] }, st = (f, ms) => { const o = { f, at: zeg.n + ms }; zeg.q.push(o); return o; }, cl = o => { zeg.q = zeg.q.filter(x => x !== o); };
+  const do_ = t => { for (;;) { zeg.q.sort((x, y) => x.at - y.at); const o = zeg.q[0]; if (!o || o.at > t) break; zeg.q.shift(); zeg.n = o.at; o.f(); } zeg.n = t; };
+  const bledy = [], plik = () => ({ data: null }), N = ['INST', 'FRED', 'REZ', 'SP', 'EER', 'ZAG', 'COF', 'BIL', 'SAFE', 'UE', 'KAN', 'KRD', 'BZA', 'KOR', 'SPW', 'MX', 'IIP', 'TIC', 'JPX'], S = Object.fromEntries(N.map(n => [n, plik()]));
+  const w = { n: 0, psuje: new Set(), koszt: 0 };
+  const api = new Function('setTimeout', 'clearTimeout', 'Date', 'console', 'w', 'S', ...N, html.slice(a, b) +
+    ";function renderInst(){renderInst.blad=instRysuj;if(rysujPozniej(renderInst,250))return;w.n++;Date.plus(w.koszt);for(const k of w.psuje)if(S[k].data)throw new Error('zly '+k);}" +
+    'function pd(){if(rysujPozniej(pd,250,true))return;w.n++;}return {renderInst,pd,rysujTeraz};')(
+    st, cl, { now: () => zeg.n, plus: d => { zeg.n += d; } }, { error: e => bledy.push(e.message) }, w, S, ...N.map(n => S[n]));
+  for (let i = 0; i < 25; i++) api.renderInst(); assert.equal(w.n, 0); do_(1300); assert.equal(w.n, 1, '25 próśb — jedno rysowanie');
+  api.renderInst(); api.rysujTeraz(api.renderInst); assert.equal(w.n, 2, 'od razu'); do_(3000); assert.equal(w.n, 2, 'zaplanowane rysowanie odwołane, bo już narysowano');
+  S.UE.data = { a: 1 }; S.MX.data = { b: 1 }; w.psuje.add('MX'); api.renderInst(); do_(4000); assert.deepEqual([S.UE.data, S.MX.data, bledy], [{ a: 1 }, null, ['zly MX']], 'tylko zły plik usunięty, błąd w konsoli');
+  S.MX.data = { c: 1 }; S.KOR.data = { d: 1 }; S.SP.data = { e: 1 }; w.psuje.add('KOR'); api.renderInst(); do_(5000); assert.deepEqual([S.MX.data, S.KOR.data, S.UE.data], [null, null, { a: 1 }], 'dwa złe naraz: znikają nowe pliki, starsze dobre zostają');
+  w.psuje.clear(); w.koszt = 200; api.renderInst(); do_(zeg.n + 250); const k0 = w.n; api.renderInst(); do_(zeg.n + 900); assert.equal(w.n, k0, 'wolny telefon: dłuższy odstęp'); do_(zeg.n + 200); assert.equal(w.n, k0 + 1);
+  w.koszt = 0; w.n = 0; zeg.n += 5000; api.pd(); assert.equal(w.n, 1, 'pierwszy raz od razu'); api.pd(); api.pd(); assert.equal(w.n, 1); do_(zeg.n + 250); assert.equal(w.n, 2);
+});
+
+test('v661: plik sekcji przychodzi po wielu rysowaniach — jedno odświeżenie, nie jedno na każde rysowanie', async () => {
+  const a = html.indexOf('function lqRr(){'), b = html.indexOf('\n}\n', html.indexOf('function lqLoad(k,cb){', a)) + 2; let n = 0, dalej;
+  const LQ = { soma: { busy: false, cb: [], at: 0 } };
+  const f = new Function('LQ', 'LQ_FILE', 'lqOk', 'srvJSON', 'renderInst', html.slice(a, b) + ';return {lqLoad,lqRr};')(LQ, { soma: 'x' }, () => true, () => ({ then: g => { dalej = g; } }), () => { n++; });
+  for (let i = 0; i < 46; i++) f.lqLoad('soma', f.lqRr); assert.equal(LQ.soma.cb.length, 1); dalej({}); assert.equal(n, 1);
+  assert.ok(!/lqLoad\([^)]*,\(\)=>/.test(html), 'wszędzie ta sama funkcja odświeżenia');
 });

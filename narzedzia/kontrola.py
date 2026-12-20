@@ -16461,6 +16461,25 @@ def klk_kontrola(j, now=None):
     return out
 
 
+def slownik_en_kontrola(body, R, pobierz=None):
+    """v659: gdy opublikowana strona ma angielski słownik w osobnym pliku (slownik-en.js?v=…), plik musi się pobierać i mieć treść; inaczej uwaga (angielska wersja pokazuje polskie teksty).
+    Strona bez tego pliku (podział przy publikacji odmówił) działa w całości — bez uwagi, tylko wpis."""
+    m = re.search(rb"CF_EN_U='(slownik-en\.js\?v=[0-9a-f]{12})'", body if isinstance(body, bytes) else b'')
+    if not m:
+        R['strona']['angielski'] = 'w stronie'
+        return
+    adr = m[1].decode()
+    try:
+        st, b, _ = (pobierz or get)(f'{SITE}/{adr}')
+        ok = st == 200 and b.startswith(b'window.CF_EN={') and len(b) > 200_000
+        opis = f'HTTP {st}, {len(b)} B'
+    except Exception as e:  # noqa
+        ok, opis = False, str(e)[:100]
+    R['strona']['angielski'] = 'plik ok' if ok else f'plik: {opis}'
+    if not ok:
+        R['uwagi'].append(f'angielska wersja strony: słownik nie pobiera się ({opis}) — zamiast angielskich tekstów widać polskie')
+
+
 def kontrola():
     R = {'at': NOW.isoformat(), 'strona': {}, 'meta': {}, 'pliki': {}, 'actions': {}, 'swiezosc': [], 'zgodnosc': {}, 'uwagi': [], 'bledy': []}
     _R_BIEZACY[0] = R; termin_start()   # v327 (KON-04): wspólny termin całej kontroli; R widoczny dla raportu częściowego
@@ -16470,6 +16489,7 @@ def kontrola():
         st, body, ms = get_ponow(f'{SITE}/index.html?nc={int(time.time())}')   # v327 (KON-05): jedno ponowienie przy 5xx albo przekroczeniu czasu
         ok = st == 200 and len(body) > 1_000_000 and b'const EXTRA' in body
         R['strona'] = {'http': st, 'bajty': len(body), 'ms': ms, 'ok': ok}
+        slownik_en_kontrola(body, R)
         if not ok:
             R['bledy'].append(f'strona główna: HTTP {st}, {len(body)} B')
     except Exception as e:  # noqa
