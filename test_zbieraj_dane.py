@@ -9059,6 +9059,13 @@ class OecdV99(unittest.TestCase):
     def test_parse_sorted_skip_missing(self):
         self.assertEqual(zd.oecd_parse(self.SD), {'USA': [['2026-07', 224.2], ['2026-08', 230.7]]})   # JPN: null i bool — brak, nie zero
 
+    def test_v670_zero_indeksu_to_brak(self):
+        import copy
+        d = copy.deepcopy(self.SD); d['data']['dataSets'][0]['observations'] = {'0:0:0': [0], '0:0:1': [224.2], '1:0:0': [0], '1:0:1': [0.5]}
+        self.assertEqual(zd.oecd_parse(d, True), {'USA': [['2026-07', 224.2]], 'JPN': [['2026-07', 0.5]]})   # indeks: zero = brak
+        self.assertEqual(zd.oecd_parse(d)['JPN'], [['2026-07', 0.5], ['2026-08', 0]])                        # rentowność 0% jest prawdziwa
+        self.assertEqual(zd.OECD_DODATNIE, ('share', 'cli'))
+
     def test_iso_same_as_page(self):
         import re
         html = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'index.html'), encoding='utf-8').read()
@@ -43181,6 +43188,26 @@ class MetaleParseryV339(unittest.TestCase):
             raise zd.urllib.error.HTTPError(url, 404, 'Not Found', {}, None)
         with mock.patch.object(zd, '_otworz', e404):
             self.assertEqual(zd._mt_http('https://example.invalid/a', 5, 100), (404, b''))
+
+
+class MetaleSesjaV670(unittest.TestCase):
+    def test_plik_w_trakcie_sesji_to_nie_awaria(self):
+        j = json.loads(_MT_KX_V339)
+        for r in j['o_curinstrument']:
+            r['SETTLEMENTPRICE'] = ''; r['CLOSEPRICE'] = ''
+        b = json.dumps(j).encode()
+        with self.assertRaises(zd.MtJeszcze):
+            zd.parse_mt_kx(b, '2026-10-09')
+        ctx = {'now': datetime.datetime(2026, 10, 9, 7, 30, tzinfo=datetime.timezone.utc)}
+        with mock.patch.object(zd, '_mt_get', return_value=(200, b)):
+            self.assertIsNone(zd._mt_sh_pobierz(ctx, 'kx', {'asof': '2026-10-08'}, zd.MT_KX_URL, zd.parse_mt_kx))
+        k = json.loads(_MT_KX_V339)   # tylko jeden metal bez ceny = dalej błąd (zmiana u wydawcy)
+        for r in k['o_curinstrument']:
+            if str(r['PRODUCTGROUPID']).strip() == 'cu':
+                r['SETTLEMENTPRICE'] = ''
+        with self.assertRaises(ValueError) as e:
+            zd.parse_mt_kx(json.dumps(k).encode(), '2026-10-09')
+        self.assertNotIsInstance(e.exception, zd.MtJeszcze)
 
 
 class MetaleBramkiV339(unittest.TestCase):
@@ -90424,6 +90451,35 @@ class TestV619Tydzien(unittest.TestCase):
             z = f.read()
         self.assertLess(z.index("save('dzis-hist', build_dzis_hist(SAVED, prev_dh))"), z.index("save('tygodnie', build_tygodnie(lambda n: SAVED.get(n), prev_ty, kopia=tyg_z_csv()))"))
         k = self._mod('kontrola'); self.assertLess(k.PLIKI.index('tygodnie'), k.PLIKI.index('krypto-dzien'))
+
+
+class TestV670Usterki(unittest.TestCase):
+    """v670: zero zamiast braku i literówka z powrotem — odrzucane przy zbieraniu, a w pozostałych plikach zgłaszane."""
+    def test_zloto_literowka(self):
+        f = zd._su_bez_literowek
+        r = {'2026-04': 5647000, '2026-05': 5647000, '2026-06': 5647000, '2026-07': 6647000, '2026-08': 5647000}
+        self.assertEqual(sorted(f(r)), ['2026-04', '2026-05', '2026-06', '2026-08'])
+        self.assertEqual(f({k: v for k, v in r.items() if k < '2026-08'})['2026-07'], 6647000)                 # ostatni miesiąc zostaje
+        self.assertEqual(len(f({**r, '2026-08': 6647000})), 5)                                                  # prawdziwy zakup zostaje
+        self.assertEqual(len(f({'2026-01': 100, '2026-02': 104, '2026-03': 100})), 3)                           # ruch do 5% zostaje
+        self.assertEqual(len(f({'2026-01': 100, '2026-02': 150, '2026-05': 100})), 3)                           # miesiące nie po kolei
+        self.assertEqual(f({}), {})
+
+    def test_usterki_krotkie_szeregi(self):
+        import importlib.util
+        d = os.path.dirname(os.path.abspath(zd.__file__))
+        sp = importlib.util.spec_from_file_location('cf_skoki670', os.path.join(d, 'narzedzia', 'skoki.py')); S = importlib.util.module_from_spec(sp); sp.loader.exec_module(S)
+        m = [f'2025-{i:02d}' for i in range(1, 13)] + ['2026-01', '2026-02', '2026-03']
+        idx = [250 + 3 * i + (i % 3) for i in range(12)]
+        F = {'a.json': {'share': {'CHL': [[x, y] for x, y in zip(m, idx + [0, 0, 0])]}},
+             'b.json': {'kr': {'IQ': [[x, y] for x, y in zip(m, [175.641] * 12 + [206.745, 175.641, 175.641])]}},
+             'c.json': {'dni': [[x, y] for x, y in zip(m, [1] * 12 + [0, 1, 0])], 'ok': [[x, y] for x, y in zip(m, idx + [300, 310, 305])],
+                        'plyw': [[x, y] for x, y in zip(m, [5.5, -3.2, 8.1, 0, 2.5, -7.7, 1.5, 0, 3.3, 2.2, -1.1, 4.4, 0, 1.2, 0])]}}
+        w = S.sprawdz_usterki(F.get, sorted(F))
+        self.assertEqual([(x['p'], x['r'], x['d']) for x in w], [('a.json/share/CHL[1]', 'zero', '2026-01'), ('b.json/kr/IQ[1]', 'powrót', '2026-01')])
+        sp = importlib.util.spec_from_file_location('v670_k', os.path.join(d, 'narzedzia', 'kontrola.py')); K = importlib.util.module_from_spec(sp); sp.loader.exec_module(K)
+        u = K.skoki_uwagi(F); self.assertEqual(len(u), 1); self.assertIn('błąd zapisu u wydawcy (2;', u[0])
+        self.assertEqual(K.skoki_uwagi({'c.json': F['c.json']}), [])
 
 
 class TestV620Skoki(unittest.TestCase):

@@ -6090,6 +6090,9 @@ try{(function(){
 /* v189: ten sam plik serwera w tej samej minucie — jedno pobranie (przy starcie strony cm.json, stopy.json i meta.json szły 2–3 razy, np. cm.json
    ok. 38 KB dwukrotnie); każdy wywołujący dostaje własną kopię danych (bez wspólnych zmian obiektu); nieudane pobranie nie jest zapamiętywane.
    Pamięć jako własność funkcji (srvJSON.c) — działa także przy wywołaniu z kodu wyżej w pliku (bez strefy martwej zmiennej). */
+/* v670: komunikat „pobranie części danych się nie udało” dopiero po dobie bez udanego odczytu tej części (part_at = ostatni udany odczyt). Jedna nieudana próba niczego
+   czytelnikowi nie zmienia: dane i tak mają swoją datę, a automat ponawia. Stan źródeł (meta.json, strona Źródła, kontrola) bez zmian. */
+function srvOk(j){try{const O=j&&j.ok,P=j&&j.part_at;if(O&&P&&typeof O==='object'&&typeof P==='object')for(const k in O)if(O[k]===false){const x=Date.parse(P[k]);if(isFinite(x)&&Date.now()-x<864e5)O[k]='cached';}}catch(e){}return j;}
 function srvJSON(name){
   if(location.protocol==='file:')return Promise.resolve(null);
   if(srvJSON.g&&srvJSON.g.zamk(name))return new Promise(()=>{});   /* v308: plik z zamkniętej grupy (bramka niżej) — bez pobierania; obietnica się nie rozstrzyga */
@@ -6107,7 +6110,8 @@ function srvJSON(name){
     c=S[name]={m,p,h:mh,t:Date.now()};
     p.then(j=>{if(j==null&&S[name]===c)delete S[name];});
   }
-  return c.p.then(j=>j&&typeof j==='object'?(typeof structuredClone==='function'?structuredClone(j):JSON.parse(JSON.stringify(j))):j);
+  const zm=typeof srvOk==='function'?srvOk:j=>j;   /* v670 */
+  return c.p.then(j=>j&&typeof j==='object'?zm(typeof structuredClone==='function'?structuredClone(j):JSON.parse(JSON.stringify(j))):j);
 }
 /* v299 (szybkość): pliki kafelków i mapy GLOBAL zamawiane jako pierwsze — przed ~25 modułami, które niżej w skrypcie wołają srvJSON,
    i przed gLoad na końcu skryptu (dawniej szły na końcu i dzieliły łącze z plikami, których czytelnik jeszcze nie widzi). To te same
@@ -7376,12 +7380,12 @@ function gStart(){const d=new Date();d.setUTCDate(1);d.setUTCMonth(d.getUTCMonth
 const fetchTO=ms=>(typeof AbortSignal!=='undefined'&&AbortSignal.timeout)?AbortSignal.timeout(ms):undefined;   /* v49: zapytanie nie wisi w nieskończoność */
 function gJSON(u){return fetch(u,{cache:'no-store',signal:fetchTO(30000)}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json();});}
 /* parser OECD: obserwacje płaskie, klucz = indeksy wymiarów */
-function gOecd(j){
+function gOecd(j,dod){   /* v670: dod = indeks (akcje, koniunktura) — zero u wydawcy to brak odczytu, nie poziom */
   const D=j.data.structure.dimensions.observation,obs=j.data.dataSets[0].observations;
   const iA=D.findIndex(d=>d.id==='REF_AREA'),iT=D.findIndex(d=>d.id==='TIME_PERIOD');
   const A=D[iA].values.map(v=>v.id),T=D[iT].values.map(v=>v.id),out={};
   for(const k in obs){const p=k.split(':'),a=A[+p[iA]],tm=T[+p[iT]],v=obs[k][0];
-    if(v==null)continue;(out[a]=out[a]||{})[tm]=v;}
+    if(v==null||(dod&&!(v>0)))continue;(out[a]=out[a]||{})[tm]=v;}
   for(const a in out){const e=Object.entries(out[a]).sort((x,y)=>x[0]<y[0]?-1:1);out[a]=e;}
   return out;
 }
@@ -7390,7 +7394,7 @@ const gISO=[...new Set(GREG.flatMap(r=>r.iso))];
 function oecdSrv(j){const out={};if(!j||typeof j!=='object')return out;const at=Date.parse(j.at||'');if(!isFinite(at)||Date.now()-at>7*864e5)return out;
   const pat=j.part_at&&typeof j.part_at==='object'?j.part_at:{};
   for(const k of ['share','irlt','cli']){const S=j[k],pa=Date.parse(pat[k]||j.at);if(!S||typeof S!=='object'||Array.isArray(S)||!isFinite(pa)||Date.now()-pa>7*864e5)continue;const o={};
-    for(const a in S){const r=Array.isArray(S[a])?S[a].filter(x=>Array.isArray(x)&&typeof x[0]==='string'&&typeof x[1]==='number'&&isFinite(x[1])):[];if(r.length)o[a]=r;}
+    for(const a in S){const r=Array.isArray(S[a])?S[a].filter(x=>Array.isArray(x)&&typeof x[0]==='string'&&typeof x[1]==='number'&&isFinite(x[1])&&(k==='irlt'||x[1]>0)):[];if(r.length)o[a]=r;}
     if(Object.keys(o).length)out[k]=o;}
   return out;}
 /* ---------- rentowności 10L dziennie ---------- */
@@ -7475,7 +7479,7 @@ function gLoad(cb){
   const P=[
     /* v99: OECD najpierw z pliku serwera (co 6 h); prosto z OECD tylko część, której w pliku brak — OECD ogranicza zapytania z jednego adresu (429) */
     srvJSON('oecd').then(j=>{const S=oecdSrv(j),pa=(j&&j.part_at&&typeof j.part_at==='object')?j.part_at:{};GLIVE.oecdAt={};   /* czas każdej części pliku — dla strony Źródła */
-      const one=(k,g,src,set,main)=>S[k]?Promise.resolve().then(()=>{set(S[k]);gOk(src);GLIVE.oecdAt[src]=pa[k]||j.at;}):gJSON(GSRC[g](gISO.join('+'))).then(x=>{const data=gOecd(x);if(Object.keys(data).length){set(data);gOk(src);}}).catch(e=>{if(main)GLIVE.err='OECD '+e.message;});
+      const one=(k,g,src,set,main)=>S[k]?Promise.resolve().then(()=>{set(S[k]);gOk(src);GLIVE.oecdAt[src]=pa[k]||j.at;}):gJSON(GSRC[g](gISO.join('+'))).then(x=>{const data=gOecd(x,k!=='irlt');if(Object.keys(data).length){set(data);gOk(src);}}).catch(e=>{if(main)GLIVE.err='OECD '+e.message;});
       return cap(Promise.all([one('share','oecd','oecd',v=>{GLIVE.oecd=v;},1),one('irlt','rate','irlt',v=>{GLIVE.irlt=v;}),one('cli','cli','cli',v=>{GLIVE.cli=v;})]));}),
     /* v101: kursy EBC i rentowności 10L (USA, Niemcy) najpierw z pliku serwera (co godzinę); prosto ze źródła tylko część, której w pliku brak */
     srvJSON('rynki').then(j=>{const S=rynkiSrv(j),pa=(j&&j.part_at&&typeof j.part_at==='object')?j.part_at:{};GLIVE.rynkiAt={};
@@ -13523,6 +13527,7 @@ function applyLang(){
   if(typeof updSrc==='function')updSrc();   /* v347: „Dane z N źródeł” w nowym języku */
   if(typeof gUpdAt==='function')gUpdAt();
   if(typeof dzRender==='function')dzRender();   /* v548: ekran „Dziś” w nowym języku */
+  if(typeof tlGlobal==='function')tlGlobal();   /* v670: „Główne rynki” w nowym języku */
   if(typeof mjRender==='function')mjRender();   /* v550: „Moje” w nowym języku */   /* v358 (audyt G11-6): „Ostatnia aktualizacja” w nowym języku także na zakładce CRYPTO */
 }
 
@@ -25123,7 +25128,8 @@ function tlGlobal(){
     if(typeof IX==='object'&&IX&&IX.data&&IX.data.ix&&typeof ixRows==='function')for(const [k,c,n,s] of [['GSPC','us','S&P 500','SPX'],['IXIC','us','Nasdaq Composite','IXIC'],['GDAXI','de','DAX','DAX'],['N225','jp','Nikkei 225','N225'],['WIG20','pl','WIG20','WIG20']]){
       const x=IX.data.ix[k];if(!x)continue;const r=ixRows(x.d).filter(v=>v[1]>0).slice(-22);if(r.length===22)L.push({n,s,ico:F(c),r});}   /* pełny miesiąc (22 notowania = 21 zmian, jak okno „miesiąc” ekranu „Dziś”) albo wcale */
     if(L.length<3){el.hidden=true;el.innerHTML='';return;}
-    const sig=L.map(x=>x.n+x.r.length+x.r[x.r.length-1][1]).join('|');if(el.getAttribute('data-sig')===sig)return;el.setAttribute('data-sig',sig);
+    const sig=LANG+'|'+L.map(x=>x.n+x.r.length+x.r[x.r.length-1][1]).join('|');   /* v670: język w odcisku — po przełączeniu na angielski zostawały polskie napisy */
+    if(el.getAttribute('data-sig')===sig)return;el.setAttribute('data-sig',sig);
     el.innerHTML=`<h2 class="tl-h2">${escH(t('tl.g.t'))}</h2><div class="tl-grid" role="group" aria-label="${escH(t('tl.aria'))}">${L.slice(0,5).map((d,i)=>tlBuild(d,i===0)).join('')}</div>`;el.hidden=false;
   }catch(e){}
 }

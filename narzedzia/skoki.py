@@ -28,29 +28,33 @@ def _num(x):
     return isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x)
 
 
-def szeregi(o, p=''):
+SK_MIN2, SK_OGON2 = 8, 24   # v670: druga kontrola (zero, skok z powrotem) — także krótkie szeregi miesięczne; sprawdzane ostatnie 24 punkty (zero: 6)
+SK_WROT, SK_WROT_LN = 0.002, 0.05   # v670: powrót do tej samej liczby (0,2%) po ruchu ponad 5%
+
+
+def szeregi(o, p='', mn=SK_MIN):
     """Wszystkie szeregi w pliku: (ścieżka, [(dzień, liczba), …] rosnąco)."""
     if isinstance(o, dict):
         for dk in ('d', 'm', 'q', 't', 'dni', 'dates'):
             D = o.get(dk)
-            if isinstance(D, list) and len(D) > SK_MIN and _data(D[0]) and _data(D[-1]):
+            if isinstance(D, list) and len(D) > mn and _data(D[0]) and _data(D[-1]):
                 for k, v in o.items():
                     if k != dk and isinstance(v, list) and len(v) == len(D):
                         s = [(_data(a), b) for a, b in zip(D, v) if _data(a) and _num(b)]
-                        if len(s) > SK_MIN:
+                        if len(s) > mn:
                             yield f'{p}/{k}', sorted(s)
         for k, v in o.items():
-            yield from szeregi(v, f'{p}/{k}')
-    elif isinstance(o, list) and len(o) > SK_MIN and all(isinstance(r, list) and len(r) > 1 for r in (o[0], o[-1])) and _data(o[0][0]) and _data(o[-1][0]):
+            yield from szeregi(v, f'{p}/{k}', mn)
+    elif isinstance(o, list) and len(o) > mn and all(isinstance(r, list) and len(r) > 1 for r in (o[0], o[-1])) and _data(o[0][0]) and _data(o[-1][0]):
         W = [r for r in o if isinstance(r, list) and len(r) > 1 and _data(r[0])]
         for i in range(1, max(len(r) for r in W)):
             s = [(_data(r[0]), r[i]) for r in W if len(r) > i and _num(r[i])]
-            if len(s) > SK_MIN:
+            if len(s) > mn:
                 yield f'{p}[{i}]', sorted(s)
     elif isinstance(o, list) and len(o) <= 400:
         for i, v in enumerate(o):
             if isinstance(v, (dict, list)):
-                yield from szeregi(v, f'{p}/{i}')
+                yield from szeregi(v, f'{p}/{i}', mn)
 
 
 def skoki(s, ogon=SK_OGON, poziom=SK_POZIOM, przeplyw=SK_PRZEPLYW):
@@ -65,6 +69,36 @@ def skoki(s, ogon=SK_OGON, poziom=SK_POZIOM, przeplyw=SK_PRZEPLYW):
         if mx > 0 and zm[i] > mx * (poziom if poz else przeplyw) and (not poz or zm[i] > SK_MIN_LN):
             out.append((s[i + 1][0], v[i], v[i + 1], round(zm[i] / mx, 1)))
     return out
+
+
+def usterki(s):
+    """v670: [(rodzaj, dzień, poprzednia, wartość)] — błędy zapisu u wydawcy widoczne bez długiej historii:
+    'zero'   — szereg stale dodatni i spokojny (najmniejsza > 30% największej) nagle ma zero wśród ostatnich 6 punktów: brak odczytu zapisany jako 0,
+    'powrót' — jeden punkt skacze o ponad 5% i 4× więcej niż zwykle, a następny wraca do tej samej liczby: literówka.
+    Małe liczby całkowite (dni, liczba spółek, odczyty zaokrąglone) pominięte — tam 0 i ±1 są zwykłe."""
+    v, out = [x for _, x in s], []
+    maly = lambda x: abs(x) < 100 and float(x).is_integer()
+    z0 = next((i for i, x in enumerate(v) if x == 0), None)
+    if z0 is not None and z0 >= SK_MIN2 - 2 and z0 >= len(v) - 6 and min(v[:z0]) > .3 * max(v[:z0]) > 0 and not maly(v[z0 - 1]):
+        out.append(('zero', s[z0][0], v[z0 - 1], 0))
+    zm = [abs(b - a) / abs(a) if a else 0 for a, b in zip(v, v[1:])]
+    for i in range(max(1, len(v) - SK_OGON2), len(v) - 1):
+        a, b, c = v[i - 1:i + 2]
+        if a and not maly(a) and abs(c - a) <= SK_WROT * abs(a) and zm[i - 1] > SK_WROT_LN:
+            r = sorted(x for j, x in enumerate(zm) if j not in (i - 1, i))
+            if r and zm[i - 1] > 4 * r[int(.98 * (len(r) - 1))]:
+                out.append(('powrót', s[i][0], a, b))
+    return out
+
+
+def sprawdz_usterki(czyt, pliki):
+    """v670: → [{'p': plik i ścieżka, 'r': rodzaj, 'd', 'a', 'b'}] dla wszystkich szeregów z co najmniej SK_MIN2 punktami."""
+    w = []
+    for f in pliki:
+        j = czyt(f)
+        if isinstance(j, (dict, list)):
+            w += [{'p': f + p, 'r': r, 'd': d, 'a': a, 'b': b} for p, s in szeregi(j, '', SK_MIN2 - 1) for r, d, a, b in usterki(s)]
+    return w
 
 
 def sprawdz(czyt, pliki):

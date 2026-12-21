@@ -15237,6 +15237,19 @@ def _su_bk_imf(ctx):
     return max(max(r) for r in got.values())
 
 
+SU_LIT_POWROT, SU_LIT_SKOK = 0.002, 0.05   # v670: miesiąc przed i po różnią się najwyżej o 0,2%, a miesiąc między nimi o ponad 5%
+
+
+def _su_bez_literowek(rows):
+    """v670: {miesiąc: uncje} bez pojedynczych miesięcy, które skaczą i wracają do tej samej liczby (Irak, lipiec 2026: 5 647 000 → 6 647 000 →
+    5 647 000 uncji = jedna cyfra). Na danych 58 krajów (24–120 miesięcy) reguła trafia tylko ten wpis. Miesiąc wypada (brak), nic nie jest wstawiane;
+    ostatni miesiąc zostaje zawsze — bez następnego nie wiadomo, czy to zakup."""
+    ms = sorted(m for m, v in rows.items() if _isnum(v))
+    zle = {b for a, b, c in zip(ms, ms[1:], ms[2:]) if rows[a] > 0 and _imf_month_add(a, 2) == c
+           and abs(rows[c] - rows[a]) <= SU_LIT_POWROT * rows[a] and abs(rows[b] - rows[a]) > SU_LIT_SKOK * rows[a]}
+    return {m: v for m, v in rows.items() if m not in zle}
+
+
 def _su_bk_safe(ctx):
     """Banki — SAFE (Chiny): strona „Official Reserve Assets” (18 KB) → plik miesiąca (16 KB; adres zmienia się co miesiąc)."""
     page = _su_get(ctx, 'safe_zl', SU_SAFE_ZL_PAGE).decode('utf-8', 'replace')
@@ -15398,7 +15411,7 @@ def _su_etap3(ctx, prev):
     irfcl = {c2: {m: v for m, v in (H['b'].get(c2 + '_irfcl') or {}).items() if _isnum(v)} for c2 in ('RU', 'PL')}   # v338: druga tabela MFW
     kr = {}
     for c2, _c3 in SU_BANKI:
-        imf = {m: v for m, v in (H['b'].get(c2) or {}).items() if _isnum(v)}
+        imf = _su_bez_literowek({m: v for m, v in (H['b'].get(c2) or {}).items() if _isnum(v)})   # v670
         rows, zr = dict(imf), {m: 'imf' for m in imf}
         if c2 == 'CN':
             for m, v in safe.items():
@@ -15649,7 +15662,7 @@ def build_surowce(prev=None, prev_hist=None, keys=None, now=None, fetch=None, bu
             'm': {k: [[d, v] for d, v in sorted(r.items())][-SU_MH:] for k, r in sorted(H['m'].items()) if r},
             'f': {k: [[d, v] for d, v in sorted(r.items())][-SU_H:] for k, r in sorted(H['f'].items()) if r},    # v298: ilości w funduszach
             'fs': {k: r[-SU_H:] for k, r in sorted(su_fs.items()) if r},                                           # sumy złota (wyliczone)
-            'b': {k: [[d, v] for d, v in sorted(r.items())][-SU_MH:] for k, r in sorted(H['b'].items()) if r}}   # złoto banków (uncje)
+            'b': {k: [[d, v] for d, v in sorted(_su_bez_literowek(r).items())][-SU_MH:] for k, r in sorted(H['b'].items()) if r}}   # złoto banków (uncje)
     return out, hist, udane
 
 
@@ -17007,7 +17020,10 @@ def oecd_start(today=None, months=15):
     return f'{m // 12:04d}-{m % 12 + 1:02d}'
 
 
-def oecd_parse(j):
+OECD_DODATNIE = ('share', 'cli')   # v670: indeksy — zero u wydawcy (Chile, wrzesień–listopad 2026) to brak odczytu, nie poziom; na mapie dawało spadek regionu o 100% wagi kraju
+
+
+def oecd_parse(j, dodatnie=False):
     """SDMX-JSON (obserwacje płaskie) → {kraj: [[miesiąc, wartość], …]} rosnąco — ten sam kształt co gOecd() na stronie.
     Brak obserwacji albo wartość nieliczbowa = brak wpisu (nigdy zero)."""
     D = j['data']['structure']['dimensions']['observation']
@@ -17020,7 +17036,7 @@ def oecd_parse(j):
     for k, v in obs.items():
         p = k.split(':')
         x = v[0] if isinstance(v, list) and v else None
-        if isinstance(x, bool) or not isinstance(x, (int, float)) or x != x:
+        if isinstance(x, bool) or not isinstance(x, (int, float)) or x != x or (dodatnie and x <= 0):
             continue
         a, tm = A[int(p[iA])], T[int(p[iT])]
         if a and tm:
@@ -17049,7 +17065,7 @@ def build_oecd(prev=None, today=None):
         if i:
             time.sleep(OECD_SLEEP)
         try:
-            ser = oecd_parse(oecd_get(path, start))
+            ser = oecd_parse(oecd_get(path, start), k in OECD_DODATNIE)
             if not ser:
                 raise ValueError('pusta odpowiedź')
             out[k] = ser; out['ok'][k] = True; out['part_at'][k] = NOW
@@ -32419,6 +32435,10 @@ def parse_mt_tabela(b, m):
     return out
 
 
+class MtJeszcze(ValueError):
+    """v670: plik dnia już jest, ale bez cen rozliczeniowych (sesja trwa) — to samo co brak pliku w oknie publikacji, nie awaria."""
+
+
 def parse_mt_kx(b, dzien):
     """Dzienny plik notowań w Szanghaju → {metal: {'k': kontrakt, 's': cena rozliczeniowa, 'p': poprzednia rozliczeniowa tego kontraktu,
     'c': zamknięcie, 'oi': otwarte pozycje}} — kontrakt główny = największe otwarte pozycje (wiersze z miesiącem dostawy RRMM). Inny dzień
@@ -32434,6 +32454,8 @@ def parse_mt_kx(b, dzien):
         oi = r.get('OPENINTEREST')
         if p in MT_M and re.fullmatch(r'\d{4}', dm) and _isnum(oi) and (p not in g or oi > g[p]['oi']):
             g[p] = {'k': p + dm, 's': r.get('SETTLEMENTPRICE'), 'p': r.get('PRESETTLEMENTPRICE'), 'c': r.get('CLOSEPRICE'), 'oi': oi}
+    if all(m in g for m in MT_M) and all(not _isnum(g[m]['s']) and str(g[m]['s'] or '').strip() == '' and _isnum(g[m]['p']) for m in MT_M):
+        raise MtJeszcze(f'plik notowań {dzien}: sesja bez cen rozliczeniowych')   # v670: plik istnieje od rana, a ceny rozliczeniowe są w nim dopiero po sesji
     out = {}
     for m in MT_M:
         e = g.get(m)
@@ -32820,7 +32842,10 @@ def _mt_sh_pobierz(ctx, src, z, url, parse):
             if src not in MT_TYG and i == 0 and now > _mt_utc(E, do):
                 dni += [x for x in _mt_dni_wstecz(E, z.get('asof'), MT_SH_WSTECZ) if x not in dni]
             continue
-        return d.isoformat(), parse(b, d.isoformat())
+        try:
+            return d.isoformat(), parse(b, d.isoformat())
+        except MtJeszcze:   # v670
+            return None
     return None
 
 

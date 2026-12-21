@@ -4669,15 +4669,20 @@ def skoki_uwagi(files, pliki=None):
         import importlib.util
         sp = importlib.util.spec_from_file_location('cf_skoki', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'skoki.py'))
         m = importlib.util.module_from_spec(sp); sp.loader.exec_module(m)
-        r = m.sprawdz(files.get, sorted(pliki if pliki is not None else [f for f in files if isinstance(f, str)]))
+        ls = sorted(pliki if pliki is not None else [f for f in files if isinstance(f, str)])
+        r = m.sprawdz(files.get, ls)
+        us = m.sprawdz_usterki(files.get, ls)   # v670: zero zamiast braku i jednorazowy skok z powrotem — także w krótkich szeregach miesięcznych
     except Exception as e:  # noqa — sama kontrola skoków nie może zatrzymać raportu
         return [f'skoki danych: sprawdzenie nie działa ({str(e)[:100]})']
     G = {}
     for x in r['w']:   # ta sama liczba w kilku plikach = jeden skok
         G.setdefault((x['d'], x['a'], x['b'], x['x']), []).append(x['p'])
     L = [f'{", ".join(p)} {d}: {a:g} → {b:g} ({q:g}× największej wcześniejszej zmiany)' for (d, a, b, q), p in G.items()]
-    return [f'nagły skok liczby ({len(L)}; sprawdzone szeregi: {r["n"]}) — zła jednostka, podział albo wypłata funduszu, zmiana u wydawcy albo prawdziwy ruch: '
-            + '; '.join(L[:SKOKI_N]) + ('; …' if len(L) > SKOKI_N else '')] if L else []
+    U = [f'{x["p"]} {x["d"]}: {x["a"]:g} → {x["b"]:g}' for x in us]
+    uw = [f'liczba wygląda na błąd zapisu u wydawcy ({len(U)}; zero zamiast braku albo jeden odczyt, po którym liczba wraca) — zbieracz powinien ją odrzucać: '
+          + '; '.join(U[:SKOKI_N]) + ('; …' if len(U) > SKOKI_N else '')] if U else []
+    return uw + [f'nagły skok liczby ({len(L)}; sprawdzone szeregi: {r["n"]}) — zła jednostka, podział albo wypłata funduszu, zmiana u wydawcy albo prawdziwy ruch: '
+            + '; '.join(L[:SKOKI_N]) + ('; …' if len(L) > SKOKI_N else '')] if L else uw
 
 
 def pola_modul():

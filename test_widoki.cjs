@@ -40955,3 +40955,33 @@ test('v669: słownik „Wykresów” pełny po polsku i angielsku, każdy klucz 
   for (const r of ['tr', 'tg', 'td', 'wg', 'wd', 'kg', 'kd', 'pr', 's2', 'd2']) assert.ok(D.pl['wf.n.' + r] && D.pl['wf.o.' + r], r);
   assert.ok(html.includes('<section class="page" id="page-charts" hidden></section>')); assert.match(html, /if\(page==='charts'\)renderCharts\(\);/);
 });
+
+test('v670: zero wydawcy w indeksie akcji to brak danych, nie spadek o 100% (Chile)', () => {
+  const od = html.indexOf('function gOecd(j,dod){');
+  const a = html.slice(od, html.indexOf('\n}', od) + 2), b0 = html.indexOf('function oecdSrv(j)'), b = html.slice(b0, html.indexOf('\n}', b0) + 2);
+  const F = new Function(a + b + ';return {gOecd,oecdSrv};')(), at = new Date().toISOString();
+  const S = F.oecdSrv({at, share: {CHL: [['2026-08', 299.5], ['2026-09', 0]], BRA: [['2026-09', 372]], X: [['2026-09', 0]]}, irlt: {JPN: [['2026-09', 0]]}});
+  assert.deepEqual(S.share, {CHL: [['2026-08', 299.5]], BRA: [['2026-09', 372]]});
+  assert.deepEqual(S.irlt, {JPN: [['2026-09', 0]]});   // rentowność 0% jest prawdziwa
+  const j = {data: {structure: {dimensions: {observation: [{id: 'REF_AREA', values: [{id: 'CHL'}]}, {id: 'TIME_PERIOD', values: [{id: '2026-08'}, {id: '2026-09'}]}]}}, dataSets: [{observations: {'0:0': [299.5], '0:1': [0]}}]}};
+  assert.deepEqual(F.gOecd(j, true), {CHL: [['2026-08', 299.5]]});
+  assert.equal(F.gOecd(j).CHL.length, 2);
+  assert.match(html, /gOecd\(x,k!=='irlt'\)/);
+});
+
+test('v670: panel, który pamięta odcisk danych, ma w nim język — po zmianie języka rysuje się od nowa', () => {
+  const S = [...html.matchAll(/const (?:sig|key)=([^;]{0,60})[^;]*;[^;]{0,60}(?:data-sig|dataset\.key)/g)];
+  assert.ok(S.length >= 2, 'brak znanych odcisków: ' + S.length);
+  for (const m of S) assert.match(m[1], /LANG/, m[0].slice(0, 120));
+  const a = html.slice(html.indexOf('function applyLang(){'));
+  assert.match(a.slice(0, a.indexOf('\n}')), /tlGlobal\(\)/);
+});
+
+test('v670: komunikat o nieudanym pobraniu dopiero po dobie bez udanego odczytu części', () => {
+  const od = html.indexOf('function srvOk(j){'), f = new Function(html.slice(od, html.indexOf('\n', od)) + ';return srvOk;')();
+  const g = h => new Date(Date.now() - h * 36e5).toISOString();
+  assert.deepEqual(f({ok: {a: false, b: false, c: true, d: false, e: 'cached'}, part_at: {a: g(3), b: g(30), c: g(1), d: null}}).ok, {a: 'cached', b: false, c: true, d: false, e: 'cached'});
+  assert.deepEqual(f({ok: {a: false}}).ok, {a: false});   // plik bez czasów części (np. meta.json) — bez zmian
+  assert.equal(f(null), null);
+  assert.match(html, /zm\(typeof structuredClone==='function'/);
+});
