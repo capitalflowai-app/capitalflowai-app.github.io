@@ -32,9 +32,9 @@
 "ost": "2026-12-19T00:34:10+00:00"
 },
 "Interwencje i rezerwy: oczekiwania w Brazylii rytm publikacji : dane z — ostatni odczyt sprzed próg z testu wstecznego rytmu publikacji": {
-"n": 13,
+"n": 14,
 "od": "2026-12-20T07:24:17+00:00",
-"ost": "2026-12-21T15:31:47+00:00"
+"ost": "2026-12-21T15:47:07+00:00"
 },
 "Prąd w Europie: ceny w strefach dziś i jutro : dane z — dzisiejszą dobę ma z stref próg ; jutrzejszą dobę ma z stref po UTC próg — najwyżej uwaga limit zapytań źródła: jedna strefa na przebieg": {
 "n": 1,
@@ -72,9 +72,9 @@
 "ost": "2026-12-19T00:34:10+00:00"
 },
 "Prąd w Polsce RCE €/MWh a strefa Polska €/MWh — różnica próg ; różne miary RDN, średnie arytmetyczne ; kurs orientacyjny z ceny CO z ; rozbieżność do sprawdzenia, sama nie dowodzi błędu danych": {
-"n": 9,
+"n": 10,
 "od": "2026-12-20T20:11:02+00:00",
-"ost": "2026-12-21T15:31:47+00:00"
+"ost": "2026-12-21T15:47:07+00:00"
 },
 "Prąd w Polsce: cena w kwadransach, dziś i jutro dziennie : dane z — jutrzejsza jeszcze nie opublikowana po godzinie publikacji ok. czasu polskiego; sprawdzenie po UTC — najwyżej uwaga": {
 "n": 2,
@@ -92,9 +92,9 @@
 "ost": "2026-12-20T12:59:14+00:00"
 },
 "Rosja: rezerwy walutowe miesięcznie : dane z — próg — najwyżej uwaga; spodziewana zmiana": {
-"n": 5,
+"n": 6,
 "od": "2026-12-21T07:26:51+00:00",
-"ost": "2026-12-21T15:31:47+00:00"
+"ost": "2026-12-21T15:47:07+00:00"
 },
 "Rosja: rezerwy walutowe miesięcznie : dane z — próg — najwyżej uwaga; spodziewana zmiana ; źródło międzynarodowe publikuje rezerwy Rosji z dużym opóźnieniem nowy miesiąc zależy od Rosji, nie od zbieracza — ostatni miesiąc w tabeli międzynar": {
 "n": 27,
@@ -102,14 +102,14 @@
 "ost": "2026-12-21T07:12:15+00:00"
 },
 "Stres i niepewność: ryzyko geopolityczne GPR : dane z — próg roboczych — źródło spóźnia się albo część przestała się odświeżać; najwyżej uwaga": {
-"n": 7,
+"n": 8,
 "od": "2026-12-21T00:25:11+00:00",
-"ost": "2026-12-21T15:31:47+00:00"
+"ost": "2026-12-21T15:47:07+00:00"
 },
 "TARGET: salda krajów strefy euro EBC, miesięcznie : dane z — miesiąc danych starszy niż od końca — źródło spóźnia się z publikacją zwykle ok. ; najwyżej uwaga": {
-"n": 7,
+"n": 8,
 "od": "2026-12-21T00:25:11+00:00",
-"ost": "2026-12-21T15:31:47+00:00"
+"ost": "2026-12-21T15:47:07+00:00"
 },
 "USDT skarbiec — odczyt sieci Ethereum: brak tej części w pliku źródło nie odpowiada od ponad": {
 "n": 2,
@@ -135,6 +135,16 @@
 "n": 2,
 "od": "2026-12-20T12:37:24+00:00",
 "ost": "2026-12-20T12:59:14+00:00"
+},
+"błąd zbieracza: FSS: brak komunikatów za miesiące:": {
+"n": 1,
+"od": "2026-12-21T15:47:07+00:00",
+"ost": "2026-12-21T15:47:07+00:00"
+},
+"błąd zbieracza: FSS: komunikaty nieczytelne, np. nieznany układ komunikatu": {
+"n": 1,
+"od": "2026-12-21T15:47:07+00:00",
+"ost": "2026-12-21T15:47:07+00:00"
 },
 "błąd zbieracza: Frankfurter: The read operation timed out; zapas EBC: The read operation timed out": {
 "n": 1,
@@ -357,14 +367,14 @@
 "ost": "2026-12-20T23:16:26+00:00"
 },
 "surowce: pozycje producentów — ropa Murban, Abu Zabi stan na wtorek, publ. w piątek : dane z — próg — najwyżej uwaga": {
-"n": 32,
+"n": 33,
 "od": "2026-12-18T12:19:06+00:00",
-"ost": "2026-12-21T15:31:47+00:00"
+"ost": "2026-12-21T15:47:07+00:00"
 },
 "surowce: ropa i gaz dziennie strona dzienna T API co tydzień : dane z — próg godziny robocze — najwyżej uwaga; spodziewana publikacja": {
-"n": 1,
+"n": 2,
 "od": "2026-12-21T15:31:47+00:00",
-"ost": "2026-12-21T15:31:47+00:00"
+"ost": "2026-12-21T15:47:07+00:00"
 },
 "sw.js: HTTP": {
 "n": 1,
@@ -387,14 +397,14 @@
 "ost": "2026-12-19T17:35:29+00:00"
 },
 "tokenizowane aktywa dane emitentów : xStocks — pominięte tokeny bez dowodu rezerw mogą być warte do USD wartości produktu : emitent może nie publikować dowodu dla tokenów w obiegu; produkt dalej w sumach tylko uwaga": {
-"n": 32,
+"n": 33,
 "od": "2026-12-18T12:19:06+00:00",
-"ost": "2026-12-21T15:31:47+00:00"
+"ost": "2026-12-21T15:47:07+00:00"
 },
 "tokenizowane aktywa: zmiana produktów z listy — własna vs źródło różnica pkt proc., próg ; źródło liczy od punktu godzinowego sprzed , my od dziennego zapisu z chwili pobrania — sprawdzić, czy różnica się utrzymuje": {
-"n": 16,
+"n": 17,
 "od": "2026-12-18T12:19:06+00:00",
-"ost": "2026-12-21T15:31:47+00:00"
+"ost": "2026-12-21T15:47:07+00:00"
 },
 "usda-eksport.json: części bez odpowiedzi: eksport": {
 "n": 1,
@@ -440,6 +450,11 @@
 "n": 1,
 "od": "2026-12-19T23:53:59+00:00",
 "ost": "2026-12-19T23:53:59+00:00"
+},
+"zbieracz zgłasza błędy w kolejnych dniach kontroli FSS: komunikaty nieczytelne, np. nieznany układ komunikatu; FSS: brak komunikatów za miesiące: — strona i publikacja działają; jeśli trwa dłużej niż : uruchom naprawę np. Claude z plikiem k": {
+"n": 1,
+"od": "2026-12-21T15:47:07+00:00",
+"ost": "2026-12-21T15:47:07+00:00"
 },
 "zbieracz zgłasza błędy w kolejnych dniach kontroli Polska depozyty i kredyty banków : <urlopen error timed out>; Pogoda i klimat: ms: <urlopen error [Errno ] Connection reset by peer> — strona i publikacja działają; jeśli trwa dłużej niż : ": {
 "n": 1,
