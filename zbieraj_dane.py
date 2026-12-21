@@ -31072,8 +31072,8 @@ def build_lng(prev=None, now=None, fetch=None, budzet_s=None, run_t0=None):
 #          jak publikowana (mln USD) i zmiany po korekcie PRZERW w szeregu (kwartał z przerwą liczony od wartości sprzed przerwy), 1 zapytanie ok. 40 KB;
 #   imts — handel Rosji wg partnerów jako KONTROLA, miesięcznie (dwustronny handel towarami, dane zgłoszone przez Rosję; MFW): świat, UE, Chiny, Indie,
 #          Turcja — eksport (FOB), import (CIF), saldo; mld USD; różni się od liczb UE (kraj pochodzenia a kraj wysyłki, CIF a FOB, USD a EUR);
-#   rez  — rezerwy walutowe Rosji (MFW, tabela płynności międzynarodowej; mld USD): razem, bez złota, waluty obce, złoto = razem − bez złota (wyliczenie);
-#          Rosja publikuje tam z dużym opóźnieniem (10.10.2026: do 2025-11) — data i wiek zawsze przy liczbie;
+#   rez  — rezerwy walutowe Rosji (MFW, tabela IRFCL; mld USD): razem, złoto, waluty obce, bez złota = razem − złoto; miesiąc po ok. 20 dniach (v671:
+#          dawna tabela IL stała na 2025-11) — data i wiek zawsze przy liczbie;
 #   zloto — złoto banku centralnego w tonach: kopia z pliku surowce.json z tego przebiegu (MFW, tabela IRFCL; BEZ nowych zapytań), data danych w polu asof.
 # Stopa banku Rosji (BIS), kurs efektywny i bilans płatniczy strona ma już w kartach regionu — tu ich nie powtarzamy.
 # Bramki: ue — gdy spodziewany miesiąc (publikacja ok. 15. dnia, dane sprzed 2 miesięcy: 15.09.2026 lipiec) jeszcze nie przyszedł — co godzinę, poza tym co 12 h
@@ -31087,8 +31087,11 @@ RU_IMF = 'https://api.imf.org/external/sdmx/3.0/data/dataflow/IMF.STA/'
 RU_BIS_URL = 'https://stats.bis.org/api/v2/data/dataflow/BIS/WS_LBS_D_PUB/1.0/Q.S.C.A.TO1.A.5J.A...RU.N?lastNObservations=9&format=csv'
 RU_IMTS_PART = ('G001', 'G998', 'CHN', 'IND', 'TUR')    # świat, Unia Europejska, Chiny, Indie, Turcja (G998 = grupa „UE” w tabeli krajów MFW)
 RU_IMTS_URL = RU_IMF + 'IMTS/+/RUS.*.' + '+'.join(RU_IMTS_PART) + '.M?lastNObservations=14'
-RU_IL_URL = RU_IMF + 'IL/+/RUS.TRGMV_REVS+RXF11_REVS+RXF11FX_REVS.USD.M?lastNObservations=13'
-RU_URL = {'ue': RU_ESTAT, 'bis': RU_BIS_URL, 'imts': RU_IMTS_URL, 'rez': RU_IL_URL}
+# v671: rezerwy z tabeli IRFCL (ta sama, z której jest złoto w tonach): 21.12.2026 ma listopad 2026, a główna tabela (IL) stoi na listopadzie 2025.
+# 13 wspólnych miesięcy (2024-11 – 2025-11): suma różni się najwyżej o 1% (inna cena złota do wyceny), waluty o 0,6 mld USD.
+RU_REZ_KOD = {'razem': 'IRFCLDT1_IRFCL65_USD', 'zloto': 'IRFCLDT1_IRFCL56_USD', 'dew': 'IRFCLDT1_IRFCLCDCFC_USD', 'inne': 'IRFCLDT1_IRFCL58_USD'}
+RU_REZ_URL = RU_IMF + 'IRFCL/+/RUS.' + '+'.join(RU_REZ_KOD.values()) + '.S1XS1311.M?lastNObservations=13'
+RU_URL = {'ue': RU_ESTAT, 'bis': RU_BIS_URL, 'imts': RU_IMTS_URL, 'rez': RU_REZ_URL}
 RU_LIMIT_S = {'ue': 25, 'bis': 40, 'imts': 40, 'rez': 25}
 RU_MAKS_B = {'ue': 400_000, 'bis': 800_000, 'imts': 400_000, 'rez': 100_000}
 RU_BUDZET_S = 110
@@ -31235,20 +31238,23 @@ def parse_ru_imts(j):
 
 
 def parse_ru_rez(j):
-    """MFW IL, Rosja: rezerwy razem ze złotem po cenie rynkowej (TRGMV), bez złota (RXF11) i waluty obce (RXF11FX), mld USD, ostatni miesiąc z sumą.
-    zloto_war = razem − bez złota (wyliczenie strony; wartość rynkowa złota). Suma poza [100, 3000] mld USD = błąd (skala)."""
+    """MFW IRFCL, Rosja (v671): rezerwy razem ze złotem po cenie rynkowej, złoto, waluty obce (gotówka, lokaty i papiery + pozostałe), mld USD, ostatni
+    miesiąc z sumą; bez_zlota = razem − złoto. Suma poza [100, 3000] mld USD albo złoto większe niż suma = błąd (skala, inny układ tabeli)."""
     ser = parse_imf_sdmx(j)
-    g = lambda code: dict(ser.get(('RUS', code, 'USD', 'M')) or [])   # noqa: E731
-    tot, exg, fx = g('TRGMV_REVS'), g('RXF11_REVS'), g('RXF11FX_REVS')
+    g = lambda c: dict(ser.get(('RUS', RU_REZ_KOD[c], 'S1XS1311', 'M')) or [])   # noqa: E731
+    tot, zl, dew, inne = g('razem'), g('zloto'), g('dew'), g('inne')
     if not tot:
         raise RuntimeError('brak rezerw razem')
     asof = max(tot)
     if not 100e9 <= tot[asof] <= 3000e9:
         raise RuntimeError(f'rezerwy {asof} poza zakresem ({tot[asof] / 1e9:.0f} mld USD)')
+    zm, wal = zl.get(asof), dew.get(asof)
+    if zm is not None and not 0 < zm < tot[asof]:
+        raise RuntimeError(f'złoto {asof} poza zakresem ({zm / 1e9:.0f} z {tot[asof] / 1e9:.0f} mld USD)')
     r1 = lambda v: None if v is None else round(v / 1e9, 1)   # noqa: E731
-    p1, p12, e = tot.get(_imf_month_add(asof, -1)), tot.get(_imf_month_add(asof, -12)), exg.get(asof)
-    return {'asof': asof, 'u': 'mld USD', 'razem': r1(tot[asof]), 'bez_zlota': r1(e), 'waluty': r1(fx.get(asof)),
-            'zloto_war': None if e is None else r1(tot[asof] - e),
+    p1, p12 = tot.get(_imf_month_add(asof, -1)), tot.get(_imf_month_add(asof, -12))
+    return {'asof': asof, 'u': 'mld USD', 'razem': r1(tot[asof]), 'bez_zlota': None if zm is None else r1(tot[asof] - zm),
+            'waluty': None if wal is None else r1(wal + (inne.get(asof) or 0)), 'zloto_war': r1(zm),
             'd1m': None if p1 is None else r1(tot[asof] - p1), 'd12m': None if p12 is None else r1(tot[asof] - p12)}
 
 

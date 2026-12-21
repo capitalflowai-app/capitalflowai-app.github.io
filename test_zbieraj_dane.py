@@ -9040,6 +9040,77 @@ class V561MapaDni(V560MapaPrzeplywy):
         self.assertEqual(D['z']['IND'][-2:], [10.0, None]); self.assertNotIn('TUR', D['z'], 'tygodniowe nie udają dziennych')
 
 
+class TestV671(unittest.TestCase):
+    """v671: jedna uwaga na jedną awarię, chwilowe potknięcia osobno, porównania cen z zapasem, Chiny w CISS z własnym progiem."""
+    @classmethod
+    def setUpClass(cls):
+        import importlib.util
+        s = importlib.util.spec_from_file_location('kontrola_v671', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'narzedzia', 'kontrola.py'))
+        cls.k = importlib.util.module_from_spec(s); s.loader.exec_module(cls.k)
+
+    def test_uwagi_z_raportu_21_12(self):
+        k, now = self.k, datetime.datetime(2026, 12, 21, 0, 25, tzinfo=datetime.timezone.utc)
+        th = 'część automatu „obce_th” nie działa od 21.11.2026, 13:24 (29 dni 11 godz., nieudanych przebiegów z rzędu: 3169) — automat nie naprawił tego sam'
+        mur = 'surowce: pozycje producentów — ropa Murban, Abu Zabi (stan na wtorek, publ. w piątek): dane z 2026-10-27'
+        U = [th, 'źródła bez odpowiedzi w ostatnim przebiegu: obce_th, polska2_knf, surowce_ceny', 'obce.json: części bez odpowiedzi: th', 'polska-2.json: części bez odpowiedzi: knf',
+             'surowce.json: części bez odpowiedzi: ceny', 'błąd zbieracza: surowce eia: HTTP Error 403: Forbidden', 'błąd zbieracza: poprzedni kalendarz2.json: HTTP Error 503: Service Unavailable',
+             'błąd zbieracza: EODHD: HTTP Error 401: Unauthorized', 'błąd zbieracza: nowa rzecz: zły kształt', mur,
+             'źródła odpowiadają, ale nie przybywa danych (3): obce/th/d stoi (ostatnia data 2026-11-20, 31 dni temu, zwykle co 1 dni); surowce/pozycje/iceab stoi (ostatnia data 2026-10-27, 55 dni temu, zwykle co 7 dni); cot/x stoi (ostatnia data 2026-12-01, 20 dni temu)']
+        trwa = [{'czesc': 'obce_th', 'h': 707}, {'czesc': 'polska2_knf', 'h': 56}, {'czesc': 'surowce_ceny', 'h': 2}]
+        with mock.patch.object(k, 'NOW', now):
+            A, B = k.uwagi_porzadek(U, trwa, {'surowce': {'part_at': {'ceny': '2026-12-20T22:00:00+00:00'}}, 'obce': {'part_at': {'th': '2026-11-21T12:00:00+00:00'}}, 'polska-2': {'part_at': {}}})
+        self.assertEqual(A, [th, 'źródła bez odpowiedzi w ostatnim przebiegu: polska2_knf', 'błąd zbieracza: EODHD: HTTP Error 401: Unauthorized', 'błąd zbieracza: nowa rzecz: zły kształt', mur,
+                             'źródła odpowiadają, ale nie przybywa danych (1): cot/x stoi (ostatnia data 2026-12-01, 20 dni temu)'])
+        self.assertEqual(len(B), 4); self.assertIn('źródła bez odpowiedzi w ostatnim przebiegu: surowce_ceny', B); self.assertIn('surowce.json: części bez odpowiedzi: ceny', B)
+        self.assertEqual(k.uwagi_porzadek(U, None), (U, []), 'bez pamięci awarii nic nie znika')
+        knf = 'część automatu „polska2_knf” nie działa od 18.12.2026, 18:05 (2 dni 8 godz., nieudanych przebiegów z rzędu: 258)'
+        A, _ = k.uwagi_porzadek(U, trwa, {}, [knf]); self.assertFalse([u for u in A if 'knf' in u], 'awaria opisana wśród błędów — bez powtórki w uwagach')
+
+    def test_dluga_awaria_nigdy_nie_znika(self):
+        k = self.k
+        for h in (24, 80, 900):
+            A, B = k.uwagi_porzadek(['x.json: części bez odpowiedzi: a', 'źródła bez odpowiedzi w ostatnim przebiegu: x_a', 'błąd zbieracza: x a: HTTP Error 500'], [{'czesc': 'x_a', 'h': h}], {'x': {}})
+            self.assertEqual(B, []); self.assertIn('źródła bez odpowiedzi w ostatnim przebiegu: x_a', A); self.assertIn('błąd zbieracza: x a: HTTP Error 500', A)
+        self.assertEqual(k.uwagi_porzadek(['y.json: części bez odpowiedzi: b'], [], {'y': {}}), (['y.json: części bez odpowiedzi: b'], []), 'część bez pamięci awarii zostaje')
+
+    def test_plik_strony_ponowiony_z_limitem(self):
+        k = self.k; R, pyt, spal = {}, [], []
+
+        def padnij(ile):
+            def g(u, timeout=25):
+                pyt.append(u)
+                if len(pyt) <= ile: raise k.urllib.error.HTTPError(u, 503, 'Service Unavailable', {}, None)
+                return 200, b'x', 1
+            return g
+        with mock.patch.object(k.time, 'sleep', spal.append):
+            with mock.patch.object(k, 'get', padnij(1)):
+                self.assertEqual(k.get_plik('a', R)[0], 200)
+            self.assertEqual((len(pyt), R['ponowienia'], spal), (2, 1, [k.PONOW_S]))
+            pyt.clear()
+            with mock.patch.object(k, 'get', padnij(999)):
+                for _ in range(20):
+                    with self.assertRaises(k.urllib.error.HTTPError):
+                        k.get_plik('a', R)
+        self.assertEqual((R['ponowienia'], len(spal)), (k.PONOW_PLIKI_MAKS, k.PONOW_PLIKI_MAKS), 'awaria całego serwera nie wydłuża kontroli bez końca')
+
+    def test_ceny_z_zapasem(self):
+        k = self.k; pyt = []
+
+        def siec(pada):
+            def g(u):
+                pyt.append(u)
+                if any(p in u for p in pada): raise k.urllib.error.HTTPError(u, 429, 'Too Many Requests', {}, None)
+                if 'coingecko' in u: return {'bitcoin': {'usd': 100.0}, 'ethereum': {'usd': 10.0}}
+                if 'coinpaprika' in u: return {'quotes': {'USD': {'price': 101.0 if 'btc' in u else 10.1}}}
+                if 'coinbase' in u: return {'data': {'amount': '100.5' if 'BTC' in u else '10.05'}}
+                return {'result': {'XXBTZUSD' if 'XBT' in u else 'XETHZUSD': {'c': ['101.5' if 'XBT' in u else '10.15', '1']}}}
+            return g
+        self.assertEqual(k.ceny_pary(siec(())), {'bitcoin': (100.0, 101.0, []), 'ethereum': (10.0, 10.1, [])}); self.assertEqual(len(pyt), 3, 'bez awarii — tyle zapytań co dotąd')
+        self.assertEqual(k.ceny_pary(siec(('coingecko', 'coinpaprika')))['ethereum'], (10.05, 10.15, ['A', 'B']))
+        with self.assertRaises(k.urllib.error.HTTPError):
+            k.ceny_pary(siec(('coingecko', 'coinbase')))
+
+
 if __name__ == '__main__':
     unittest.main()
 
@@ -25288,7 +25359,7 @@ class PamiecAwariiV207(unittest.TestCase):
         self.assertEqual(R['wynik'], 'BŁĄD')
         self.assertTrue(any('„oecd” nie działa od 03.10.2026, 20:20 (2 dni 11 godz.' in b and 'napraw część oecd' in b for b in R['zewnetrzne']), R['zewnetrzne'])
         self.assertEqual([b for b in R['bledy'] if 'oecd' in b], [], 'v461: awaria źródła nie jest BŁĘDEM; BŁĄD tylko z braku strony w tym teście')
-        self.assertTrue(any('„tic” nie działa od 06.10.2026, 03:20 (4 godz.' in u for u in R['uwagi']), 'v211: do ostatniego przebiegu (7 min przed kontrolą)')
+        self.assertTrue(any('„tic” nie działa od 06.10.2026, 03:20 (4 godz.' in u for u in R['przejsciowe']), 'v211: do ostatniego przebiegu (7 min przed kontrolą); v671: krócej niż doba — przejściowe')
         self.assertTrue(any(u.startswith('błąd zbieracza: EODHD') and 'odrzucony klucz' in u for u in R['uwagi']), R['uwagi'])
         md = k.raport_md(R)
         self.assertIn('- Awarie części automatu — trwają: oecd od 03.10.2026, 20:20 (2 dni 11 godz., nieudanych przebiegów: 350) ⚠️; tic od 06.10.2026, 03:20 (4 godz., nieudanych przebiegów: 30) ⚠️.', md)
@@ -47537,7 +47608,7 @@ class ZmiennoscV352(unittest.TestCase):
 # Rosji; BIS LBS — należności wobec Rosji, sektor „wszystkie”: suma 5A i 9 krajów raportujących). Bez sieci, czas przypięty.
 _RU353_UE = json.loads('{"version":"2.0","class":"dataset","label":"EU27 (from 2020) trade by SITC product group","id":["freq","stk_flow","indic_et","partner","sitc06","geo","time"],"size":[1,3,1,1,1,1,67],"dimension":{"freq":{"label":"Time frequency","category":{"index":{"M":0},"label":{"M":"Monthly"}}},"stk_flow":{"label":"Stock or flow","category":{"index":{"IMP":0,"EXP":1,"BAL_RT":2},"label":{"IMP":"Imports","EXP":"Exports","BAL_RT":"Balance for values/ratio for indices"}}},"indic_et":{"label":"External trade indicator","category":{"index":{"TRD_VAL":0},"label":{"TRD_VAL":"Trade value in million ECU/EURO"}}},"partner":{"label":"Geopolitical entity (partner)","category":{"index":{"RU":0},"label":{"RU":"Russia"}}},"sitc06":{"label":"Standard International Trade Classification (SITC Rev. 4, 2006)","category":{"index":{"TOTAL":0},"label":{"TOTAL":"Total - all products"}}},"geo":{"label":"Geopolitical entity (reporting)","category":{"index":{"EU27_2020":0},"label":{"EU27_2020":"European Union - 27 countries (from 2020)"}}},"time":{"label":"Time","category":{"index":{"2021-01":0,"2021-02":1,"2021-03":2,"2021-04":3,"2021-05":4,"2021-06":5,"2021-07":6,"2021-08":7,"2021-09":8,"2021-10":9,"2021-11":10,"2021-12":11,"2022-01":12,"2022-02":13,"2022-03":14,"2022-04":15,"2022-05":16,"2022-06":17,"2022-07":18,"2022-08":19,"2022-09":20,"2022-10":21,"2022-11":22,"2022-12":23,"2023-01":24,"2023-02":25,"2023-03":26,"2023-04":27,"2023-05":28,"2023-06":29,"2023-07":30,"2023-08":31,"2023-09":32,"2023-10":33,"2023-11":34,"2023-12":35,"2024-01":36,"2024-02":37,"2024-03":38,"2024-04":39,"2024-05":40,"2024-06":41,"2024-07":42,"2024-08":43,"2024-09":44,"2024-10":45,"2024-11":46,"2024-12":47,"2025-01":48,"2025-02":49,"2025-03":50,"2025-04":51,"2025-05":52,"2025-06":53,"2025-07":54,"2025-08":55,"2025-09":56,"2025-10":57,"2025-11":58,"2025-12":59,"2026-01":60,"2026-02":61,"2026-03":62,"2026-04":63,"2026-05":64,"2026-06":65,"2026-07":66},"label":{"2021-01":"2021-01","2021-02":"2021-02","2021-03":"2021-03","2021-04":"2021-04","2021-05":"2021-05","2021-06":"2021-06","2021-07":"2021-07","2021-08":"2021-08","2021-09":"2021-09","2021-10":"2021-10","2021-11":"2021-11","2021-12":"2021-12","2022-01":"2022-01","2022-02":"2022-02","2022-03":"2022-03","2022-04":"2022-04","2022-05":"2022-05","2022-06":"2022-06","2022-07":"2022-07","2022-08":"2022-08","2022-09":"2022-09","2022-10":"2022-10","2022-11":"2022-11","2022-12":"2022-12","2023-01":"2023-01","2023-02":"2023-02","2023-03":"2023-03","2023-04":"2023-04","2023-05":"2023-05","2023-06":"2023-06","2023-07":"2023-07","2023-08":"2023-08","2023-09":"2023-09","2023-10":"2023-10","2023-11":"2023-11","2023-12":"2023-12","2024-01":"2024-01","2024-02":"2024-02","2024-03":"2024-03","2024-04":"2024-04","2024-05":"2024-05","2024-06":"2024-06","2024-07":"2024-07","2024-08":"2024-08","2024-09":"2024-09","2024-10":"2024-10","2024-11":"2024-11","2024-12":"2024-12","2025-01":"2025-01","2025-02":"2025-02","2025-03":"2025-03","2025-04":"2025-04","2025-05":"2025-05","2025-06":"2025-06","2025-07":"2025-07","2025-08":"2025-08","2025-09":"2025-09","2025-10":"2025-10","2025-11":"2025-11","2025-12":"2025-12","2026-01":"2026-01","2026-02":"2026-02","2026-03":"2026-03","2026-04":"2026-04","2026-05":"2026-05","2026-06":"2026-06","2026-07":"2026-07"}}}},"value":{"134":-4383.3,"135":-3266.0,"136":-3211.6,"137":-3954.7,"138":-4833.6,"139":-5170.9,"140":-5508.1,"141":-7660.3,"142":-6386.8,"143":-9697.2,"144":-9766.0,"145":-10638.5,"146":-13344.9,"147":-13352.6,"148":-19646.8,"149":-17532.0,"150":-14200.3,"151":-13523.8,"152":-12855.5,"153":-11154.2,"154":-9765.6,"155":-8949.3,"156":-6840.1,"157":-6313.9,"158":-5335.5,"159":-1591.4,"160":199.8,"161":-1171.6,"162":-568.9,"163":-284.5,"164":-404.2,"165":-457.7,"166":-972.7,"167":-431.6,"168":-423.4,"169":-1055.7,"170":-833.0,"171":-294.0,"172":-434.4,"173":14.8,"174":-390.8,"175":-102.8,"176":13.5,"177":-147.6,"178":-521.3,"179":-253.3,"180":-64.0,"181":-1266.8,"182":-1091.7,"183":-441.0,"184":114.3,"185":375.1,"186":-147.7,"187":128.2,"188":489.1,"189":423.9,"190":890.4,"191":995.2,"192":800.3,"193":-122.1,"194":451.6,"195":996.8,"196":725.0,"197":236.4,"198":-87.8,"199":299.6,"200":608.1,"67":5669.5,"68":6623.7,"69":8017.1,"70":7523.4,"71":7430.2,"72":7527.7,"73":8060.9,"74":6832.2,"75":7688.0,"76":7646.5,"77":8441.5,"78":7708.5,"79":7120.3,"80":7276.5,"81":3861.8,"82":2916.5,"83":3898.7,"84":4571.9,"85":4129.7,"86":3934.2,"87":4156.2,"88":4173.1,"89":5071.5,"90":3939.5,"91":3561.7,"92":3597.6,"93":4311.7,"94":2961.8,"95":3059.1,"96":3052.3,"97":2984.5,"98":2941.0,"99":2920.2,"100":3008.2,"101":3212.8,"102":2683.0,"103":2591.1,"104":2795.8,"105":2693.8,"106":2891.0,"107":2569.1,"108":2429.1,"109":3026.2,"110":2496.3,"111":2637.7,"112":2879.3,"113":2889.3,"114":2085.1,"115":2336.3,"116":2500.6,"117":2787.6,"118":2608.4,"119":2322.7,"120":2453.2,"121":2628.9,"122":2328.8,"123":2488.1,"124":3045.4,"125":2686.8,"126":2148.6,"127":2138.2,"128":2561.3,"129":2959.7,"130":2452.3,"131":2121.2,"132":2576.6,"133":2620.0,"0":10052.9,"1":9889.7,"2":11228.7,"3":11478.1,"4":12263.8,"5":12698.7,"6":13569.0,"7":14492.6,"8":14074.8,"9":17343.8,"10":18207.5,"11":18346.9,"12":20465.2,"13":20629.2,"14":23508.6,"15":20448.5,"16":18098.9,"17":18095.8,"18":16985.2,"19":15088.4,"20":13921.8,"21":13122.4,"22":11911.6,"23":10253.4,"24":8897.2,"25":5189.0,"26":4111.9,"27":4133.4,"28":3628.0,"29":3336.8,"30":3388.7,"31":3398.7,"32":3892.9,"33":3439.8,"34":3636.2,"35":3738.7,"36":3424.0,"37":3089.8,"38":3128.2,"39":2876.2,"40":2959.9,"41":2531.9,"42":3012.8,"43":2643.9,"44":3158.9,"45":3132.6,"46":2953.3,"47":3351.9,"48":3428.1,"49":2941.7,"50":2673.3,"51":2233.4,"52":2470.5,"53":2325.0,"54":2139.8,"55":1905.0,"56":1597.8,"57":2050.2,"58":1886.5,"59":2270.6,"60":1686.6,"61":1564.4,"62":2234.7,"63":2216.0,"64":2209.1,"65":2277.0,"66":2011.9}}')
 _RU353_IM = json.loads('{"meta":{},"data":{"dataSets":[{"structure":0,"action":"Replace","series":{"0:1:0:0":{"attributes":[0,null,0],"observations":{"0":["4733687392",null,0,"r"],"1":["4534445508",null,0,"r"],"2":["4725925793",null,0,"r"],"3":["4591371417",null,0,"r"],"4":["4349827603",null,0,"r"],"5":["4401287914",null,0,"r"],"6":["4484519843",null,0,"r"],"7":["4893522373",null,0,"r"],"8":["4634208954",null,0,"r"],"9":["2959659786",null,0,"r"],"10":["3852295518",null,0,"r"],"11":["3996523451",null,0,"r"],"12":["4080906522",null,0,"r"],"13":["4286909426",null,0,"r"]}},"0:1:1:0":{"attributes":[0,null,0],"observations":{"0":["20932433067.24519",null,0,null],"1":["21152351728.65109",null,0,null],"2":["19970462214.71875",null,0,null],"3":["19981804899.55289",null,0,null],"4":["18834359235.306",null,0,null],"5":["20417979374.72632",null,0,null],"6":["20411916990.29001",null,0,null],"7":["19263423895.69589",null,0,null],"8":["18532577530.35686",null,0,null],"9":["17371282164.50191",null,0,null],"10":["20475678838.64775",null,0,null],"11":["20287837210.32291",null,0,null],"12":["21070075584.1749",null,0,null],"13":["21412982836.48639",null,0,null]}},"0:1:2:0":{"attributes":[0,null,0],"observations":{"0":["6832915732.8444",null,0,null],"1":["7137011373.0334",null,0,null],"2":["6508152744.16228",null,0,null],"3":["6549028941.8217",null,0,null],"4":["6421253758.6722",null,0,null],"5":["6933803244.5822",null,0,null],"6":["7075056301.0831",null,0,null],"7":["5477699412.4201",null,0,null],"8":["5885069057.95906",null,0,null],"9":["6352153120.7207",null,0,null],"10":["6691313749.10408",null,0,null],"11":["7116487422.7683",null,0,null],"12":["7684253940.6123",null,0,null],"13":["6939508361.516",null,0,null]}},"0:1:3:0":{"attributes":[0,null,0],"observations":{"0":["218539935",null,0,"r"],"1":["230472858.6",null,0,"r"],"2":["286257283.2",null,0,"r"],"3":["306615010.3",null,0,"r"],"4":["242831008.9",null,0,"r"],"5":["244013670.5",null,0,"r"],"6":["273208139.5",null,0,"r"],"7":["293021045",null,0,"r"],"8":["274457242.9",null,0,"r"],"9":["283147813.1",null,0,"r"],"10":["300994045.2",null,0,"r"],"11":["249089814",null,0,"r"],"12":["289034544.9",null,0,"r"],"13":["289326888.2",null,0,"r"]}},"0:1:4:0":{"attributes":[0,null,0],"observations":{"0":["355356022.9",null,0,"r"],"1":["332999194.3",null,0,"r"],"2":["342681025.7",null,0,"r"],"3":["308379297.8",null,0,"r"],"4":["339979621.6",null,0,"r"],"5":["361673085.4",null,0,"r"],"6":["415974313.4",null,0,"r"],"7":["363582346.6",null,0,"r"],"8":["322146115.3",null,0,"r"],"9":["355098784",null,0,"r"],"10":["359525817.1",null,0,"r"],"11":["331848511.4",null,0,"r"],"12":["403317861.4",null,0,"r"],"13":["328715602",null,0,"r"]}},"0:3:0:0":{"attributes":[0,null,0],"observations":{"0":["3651637368",null,0,null],"1":["3605860792",null,0,null],"2":["4057222216",null,0,null],"3":["3579073247",null,0,null],"4":["5218018220",null,0,null],"5":["5203036639",null,0,null],"6":["4977830861",null,0,null],"7":["6181986205",null,0,null],"8":["4782125593",null,0,null],"9":["5745251465",null,0,null],"10":["7296538104",null,0,null],"11":["7827794709",null,0,null],"12":["7034834073",null,0,null],"13":["6994937024",null,0,null]}},"0:3:1:0":{"attributes":[0,null,0],"observations":{"0":["14529683435.17194",null,0,null],"1":["13657545448.98081",null,0,null],"2":["17090593414.32808",null,0,null],"3":["15456626893.56544",null,0,null],"4":["17526978336.81348",null,0,null],"5":["20304312062.89056",null,0,null],"6":["18417428053.67629",null,0,null],"7":["23032212681.37219",null,0,null],"8":["13431038515.42603",null,0,null],"9":["15109999554.12498",null,0,null],"10":["19556699759.17629",null,0,null],"11":["27558267847.43969",null,0,null],"12":["25402075757.0031",null,0,null],"13":["25706300335.6283",null,0,null]}},"0:3:2:0":{"attributes":[0,null,0],"observations":{"0":["-4394350860.848085",null,0,null],"1":["-4692689158.035519",null,0,null],"2":["-4280140477.637575",null,0,null],"3":["-4607548277.469002",null,0,null],"4":["-4736976954.594152",null,0,null],"5":["-4777484269.305812",null,0,null],"6":["-5182281712.963996",null,0,null],"7":["-3152554186.06408",null,0,null],"8":["-4072657372.228073",null,0,null],"9":["-4678118386.35679",null,0,null],"10":["-4350338963.938208",null,0,null],"11":["-4790237696.757625",null,0,null],"12":["-5446284836.19602",null,0,null],"13":["-4624588692.935478",null,0,null]}},"0:3:3:0":{"attributes":[0,null,0],"observations":{"0":["5851079437",null,0,null],"1":["4724946746.4",null,0,null],"2":["4788663822.8",null,0,null],"3":["4756355945.7",null,0,null],"4":["4641107444.1",null,0,null],"5":["4822944156.5",null,0,null],"6":["4795162358.5",null,0,null],"7":["4064116701",null,0,null],"8":["2721985345.1",null,0,null],"9":["3207813333.9",null,0,null],"10":["4093584713.8",null,0,null],"11":["7445990651",null,0,null],"12":["7562220125.1",null,0,null],"13":["7283358322.8",null,0,null]}},"0:3:4:0":{"attributes":[0,null,0],"observations":{"0":["2628958922.1",null,0,null],"1":["2704041599.7",null,0,null],"2":["2917619275.3",null,0,null],"3":["2700114130.2",null,0,null],"4":["2627471361.4",null,0,null],"5":["3036698066.6",null,0,null],"6":["2447934215.6",null,0,null],"7":["3118082513.4",null,0,null],"8":["2496571527.7",null,0,null],"9":["1931586879",null,0,null],"10":["2855538251.9",null,0,null],"11":["3719832018.6",null,0,null],"12":["3037661592.6",null,0,null],"13":["3034165358",null,0,null]}},"0:2:0:0":{"attributes":[0,null,0],"observations":{"0":["8385324760",null,0,"r"],"1":["8140306300",null,0,"r"],"2":["8783148009",null,0,"r"],"3":["8170444664",null,0,"r"],"4":["9567845823",null,0,"r"],"5":["9604324553",null,0,"r"],"6":["9462350704",null,0,"r"],"7":["11075508578",null,0,"r"],"8":["9416334547",null,0,"r"],"9":["8704911251",null,0,"r"],"10":["11148833622",null,0,"r"],"11":["11824318160",null,0,"r"],"12":["11115740595",null,0,"r"],"13":["11281846450",null,0,"r"]}},"0:2:1:0":{"attributes":[0,null,0],"observations":{"0":["35462116502.41713",null,0,null],"1":["34809897177.6319",null,0,null],"2":["37061055629.04683",null,0,null],"3":["35438431793.11833",null,0,null],"4":["36361337572.11948",null,0,null],"5":["40722291437.61688",null,0,null],"6":["38829345043.9663",null,0,null],"7":["42295636577.06808",null,0,null],"8":["31963616045.78289",null,0,null],"9":["32481281718.62689",null,0,null],"10":["40032378597.82404",null,0,null],"11":["47846105057.7626",null,0,null],"12":["46472151341.178",null,0,null],"13":["47119283172.11469",null,0,null]}},"0:2:2:0":{"attributes":[0,null,0],"observations":{"0":["2438564871.996315",null,0,null],"1":["2444322214.997881",null,0,null],"2":["2228012266.524705",null,0,null],"3":["1941480664.352698",null,0,null],"4":["1684276804.078048",null,0,null],"5":["2156318975.276388",null,0,null],"6":["1892774588.119104",null,0,null],"7":["2325145226.35602",null,0,null],"8":["1812411685.730987",null,0,null],"9":["1674034734.36391",null,0,null],"10":["2340974785.165872",null,0,null],"11":["2326249726.010675",null,0,null],"12":["2237969104.41628",null,0,null],"13":["2314919668.580522",null,0,null]}},"0:2:3:0":{"attributes":[0,null,0],"observations":{"0":["6069619372",null,0,"r"],"1":["4955419605",null,0,"r"],"2":["5074921106",null,0,"r"],"3":["5062970956",null,0,"r"],"4":["4883938453",null,0,"r"],"5":["5066957827",null,0,"r"],"6":["5068370498",null,0,"r"],"7":["4357137746",null,0,"r"],"8":["2996442588",null,0,"r"],"9":["3490961147",null,0,"r"],"10":["4394578759",null,0,"r"],"11":["7695080465",null,0,"r"],"12":["7851254670",null,0,"r"],"13":["7572685211",null,0,"r"]}},"0:2:4:0":{"attributes":[0,null,0],"observations":{"0":["2984314945",null,0,"r"],"1":["3037040794",null,0,"r"],"2":["3260300301",null,0,"r"],"3":["3008493428",null,0,"r"],"4":["2967450983",null,0,"r"],"5":["3398371152",null,0,"r"],"6":["2863908529",null,0,"r"],"7":["3481664860",null,0,"r"],"8":["2818717643",null,0,"r"],"9":["2286685663",null,0,"r"],"10":["3215064069",null,0,"r"],"11":["4051680530",null,0,"r"],"12":["3440979454",null,0,"r"],"13":["3362880960",null,0,"r"]}}},"dimensionGroupAttributes":{":0:::":[0,0,0],":1:::":[0,1,0],":2:::":[1,0,0],":3:::":[2,null,0]}}],"structures":[{"dataSets":[0],"links":[{"urn":"urn:sdmx:org.sdmx.infomodel.datastructure.Dataflow=IMF.STA:IMTS(1.0.0)","title":"Dataflow"},{"urn":"urn:sdmx:org.sdmx.infomodel.datastructure.DataStructure=IMF.STA:DSD_IMTS(1.0.0)","title":"DataStructureDefinition"}],"dimensions":{"series":[{"id":"COUNTRY","keyPosition":0,"roles":[],"values":[{"id":"RUS"}]},{"id":"INDICATOR","keyPosition":1,"roles":[],"values":[{"id":"MG_FOB_USD"},{"id":"MG_CIF_USD"},{"id":"XG_FOB_USD"},{"id":"TBG_USD"}]},{"id":"COUNTERPART_COUNTRY","keyPosition":2,"roles":[],"values":[{"id":"CHN"},{"id":"G001"},{"id":"G998"},{"id":"IND"},{"id":"TUR"}]},{"id":"FREQUENCY","keyPosition":3,"roles":["FREQ"],"values":[{"id":"M"}]}],"observation":[{"id":"TIME_PERIOD","keyPosition":4,"values":[{"value":"2025-M05"},{"value":"2025-M06"},{"value":"2025-M07"},{"value":"2025-M08"},{"value":"2025-M09"},{"value":"2025-M10"},{"value":"2025-M11"},{"value":"2025-M12"},{"value":"2026-M01"},{"value":"2026-M02"},{"value":"2026-M03"},{"value":"2026-M04"},{"value":"2026-M05"},{"value":"2026-M06"}]}]},"measures":{"observation":[{"id":"OBS_VALUE","roles":[]}]},"attributes":{"dimensionGroup":[{"id":"TRADE_FLOW","roles":[],"isMandatory":false,"relationship":{"dimensions":["INDICATOR"]},"values":[{"id":"MG"},{"id":"XG"},{"id":"TBG"}]},{"id":"VALUATION","roles":[],"isMandatory":false,"relationship":{"dimensions":["INDICATOR"]},"values":[{"id":"FOB"},{"id":"CIF"}]},{"id":"UNIT","roles":[],"isMandatory":false,"relationship":{"dimensions":["INDICATOR"]},"values":[{"id":"USD"}]}],"series":[{"id":"SCALE","roles":[],"isMandatory":false,"relationship":{"dimensions":["COUNTRY","INDICATOR","COUNTERPART_COUNTRY","FREQUENCY"]},"values":[{"id":"6"}]},{"id":"DECIMALS_DISPLAYED","roles":[],"isMandatory":false,"relationship":{"dimensions":["COUNTRY","INDICATOR","COUNTERPART_COUNTRY","FREQUENCY"]}},{"id":"OVERLAP","roles":[],"isMandatory":false,"relationship":{"dimensions":["COUNTRY","INDICATOR","COUNTERPART_COUNTRY","FREQUENCY"]},"values":[{"id":"OL"}]}],"observation":[{"id":"PRECISION","roles":[],"isMandatory":false,"relationship":{"observation":{}}},{"id":"DERIVATION_TYPE","roles":[],"isMandatory":false,"relationship":{"observation":{}},"values":[{"id":"M"}]},{"id":"STATUS","roles":[],"isMandatory":false,"relationship":{"observation":{}}}]},"annotations":[]}]}}')
-_RU353_IL = json.loads('{"meta":{},"data":{"dataSets":[{"structure":0,"action":"Replace","series":{"0:0:0:0":{"attributes":[0,null,"true"],"observations":{"0":["389814000000",null,0,null],"1":["385040500000",null,0,null],"2":["385847900000",null,0,null],"3":["386598300000",null,0,null],"4":["389530300000",null,0,null],"5":["403665800000",null,0,null],"6":["402702500000",null,0,null],"7":["410088600000",null,0,null],"8":["403389100000",null,0,null],"9":["404719900000",null,0,null],"10":["401203100000",null,0,null],"11":["396343300000",null,0,null],"12":["394296200000",null,0,null]}},"0:1:0:0":{"attributes":[0,null,"true"],"observations":{"0":["417658900079.8856",null,0,null],"1":["412678267884.9023",null,0,null],"2":["413479109548.1724",null,0,null],"3":["414370872459.879",null,0,null],"4":["417720668825.8851",null,0,null],"5":["432437790834.0238",null,0,null],"6":["431517347869.5606",null,0,null],"7":["439270779771.9154",null,0,null],"8":["432165765236.7842",null,0,null],"9":["433818549478.3419",null,0,null],"10":["430351297156.8763",null,0,null],"11":["425224074149.2034",null,0,null],"12":["423209726706.6991",null,0,null]}},"0:2:0:0":{"attributes":[0,null,"true"],"observations":{"0":["616487650079.8856",null,0,null],"1":["608360767884.9023",null,0,null],"2":["624101654548.1724",null,0,null],"3":["626678667459.879",null,0,null],"4":["651041658825.8851",null,0,null],"5":["679761335834.0238",null,0,null],"6":["677005842869.5606",null,0,null],"7":["685500784771.9154",null,0,null],"8":["679249630236.7842",null,0,null],"9":["690318969478.3419",null,0,null],"10":["716866267156.8763",null,0,null],"11":["725284274149.2034",null,0,null],"12":["736700266706.6991",null,0,null]}}}}],"structures":[{"dataSets":[0],"links":[{"urn":"urn:sdmx:org.sdmx.infomodel.datastructure.Dataflow=IMF.STA:IL(13.0.1)","title":"Dataflow"},{"urn":"urn:sdmx:org.sdmx.infomodel.datastructure.DataStructure=IMF.STA:DSD_IL(13.0.0)","title":"DataStructureDefinition"}],"dimensions":{"series":[{"id":"COUNTRY","keyPosition":0,"roles":[],"values":[{"id":"RUS"}]},{"id":"INDICATOR","keyPosition":1,"roles":[],"values":[{"id":"RXF11FX_REVS"},{"id":"RXF11_REVS"},{"id":"TRGMV_REVS"}]},{"id":"UNIT","keyPosition":2,"roles":[],"values":[{"id":"USD"}]},{"id":"FREQUENCY","keyPosition":3,"roles":["FREQ"],"values":[{"id":"M"}]}],"observation":[{"id":"TIME_PERIOD","keyPosition":4,"values":[{"value":"2024-M11"},{"value":"2024-M12"},{"value":"2025-M01"},{"value":"2025-M02"},{"value":"2025-M03"},{"value":"2025-M04"},{"value":"2025-M05"},{"value":"2025-M06"},{"value":"2025-M07"},{"value":"2025-M08"},{"value":"2025-M09"},{"value":"2025-M10"},{"value":"2025-M11"}]}]},"measures":{"observation":[{"id":"OBS_VALUE","roles":[]}]},"attributes":{"dimensionGroup":[{"id":"RA_TYPE","roles":[],"isMandatory":false,"relationship":{"dimensions":["INDICATOR"]}},{"id":"IL_ACCT","roles":[],"isMandatory":false,"relationship":{"dimensions":["INDICATOR"]}},{"id":"SECTOR","roles":[],"isMandatory":false,"relationship":{"dimensions":["INDICATOR"]}},{"id":"MFS_COLTN","roles":[],"isMandatory":false,"relationship":{"dimensions":["INDICATOR"]}},{"id":"COUNTERPARTY_SECTOR","roles":[],"isMandatory":false,"relationship":{"dimensions":["INDICATOR"]}},{"id":"VALUATION","roles":[],"isMandatory":false,"relationship":{"dimensions":["INDICATOR"]}},{"id":"TRANSFORMATION","roles":[],"isMandatory":false,"relationship":{"dimensions":["INDICATOR"]}}],"series":[{"id":"SCALE","roles":[],"isMandatory":false,"relationship":{"dimensions":["COUNTRY","INDICATOR","FREQUENCY","UNIT"]},"values":[{"id":"6"}]},{"id":"DECIMALS_DISPLAYED","roles":[],"isMandatory":false,"relationship":{"dimensions":["COUNTRY","INDICATOR","FREQUENCY","UNIT"]}},{"id":"IFS_FLAG","roles":[],"isMandatory":false,"relationship":{"dimensions":["COUNTRY","INDICATOR","FREQUENCY","UNIT"]}}],"observation":[{"id":"PRECISION","roles":[],"isMandatory":false,"relationship":{"observation":{}}},{"id":"DERIVATION_TYPE","roles":[],"isMandatory":false,"relationship":{"observation":{}},"values":[{"id":"O"}]},{"id":"STATUS","roles":[],"isMandatory":false,"relationship":{"observation":{}}}]},"annotations":[]}]}}')
+_RU353_IL = json.loads('{"meta":{},"data":{"dataSets":[{"structure":0,"action":"Replace","series":{"0:0:0:0":{"attributes":[0],"observations":{"0":["689500000000",null],"1":["713300000000",null],"2":["725800000000",null],"3":["734600000000",null],"4":["754900000000",null],"5":["833600000000",null],"6":["809300000000",null],"7":["749000000000",null],"8":["758700000000",null],"9":["747400000000",null],"10":["720400000000",null],"11":["720300000000",null],"12":["769022000000",null]}},"0:1:0:0":{"attributes":[0],"observations":{"0":["255000000000",null],"1":["282200000000",null],"2":["299800000000",null],"3":["310700000000",null],"4":["326500000000",null],"5":["402700000000",null],"6":["384000000000",null],"7":["334000000000",null],"8":["337500000000",null],"9":["325900000000",null],"10":["299000000000",null],"11":["292900000000",null],"12":["333484000000",null]}},"0:2:0:0":{"attributes":[0],"observations":{"0":["404700000000",null],"1":["401200000000",null],"2":["396300000000",null],"3":["394300000000",null],"4":["398400000000",null],"5":["400700000000",null],"6":["395300000000",null],"7":["385400000000",null],"8":["391100000000",null],"9":["391700000000",null],"10":["391800000000",null],"11":["397600000000",null],"12":["405687000000",null]}},"0:3:0:0":{"attributes":[0],"observations":{"0":["554600000",null],"1":["554600000",null],"2":["554600000",null],"3":["554600000",null],"4":["554600000",null],"5":["554600000",null],"6":["554600000",null],"7":["554600000",null],"8":["554600000",null],"9":["554600000",null],"10":["554600000",null],"11":["554600000",null],"12":["554600000",null]}}}}],"structures":[{"dimensions":{"series":[{"id":"COUNTRY","keyPosition":0,"values":[{"id":"RUS"}]},{"id":"INDICATOR","keyPosition":1,"values":[{"id":"IRFCLDT1_IRFCL65_USD"},{"id":"IRFCLDT1_IRFCL56_USD"},{"id":"IRFCLDT1_IRFCLCDCFC_USD"},{"id":"IRFCLDT1_IRFCL58_USD"}]},{"id":"SECTOR","keyPosition":2,"values":[{"id":"S1XS1311"}]},{"id":"FREQUENCY","keyPosition":3,"values":[{"id":"M"}]}],"observation":[{"id":"TIME_PERIOD","values":[{"value":"2025-M08"},{"value":"2025-M09"},{"value":"2025-M10"},{"value":"2025-M11"},{"value":"2025-M12"},{"value":"2026-M01"},{"value":"2026-M02"},{"value":"2026-M03"},{"value":"2026-M04"},{"value":"2026-M05"},{"value":"2026-M06"},{"value":"2026-M07"},{"value":"2026-M08"}]}]}}]}}')   # v671: tabela IRFCL (odczyt 21.12.2026)
 _RU353_BIS = json.loads('{"TW":[["2024-Q1","193.998","A",""],["2024-Q2","237.695","A",""],["2024-Q3","269.496","A",""],["2024-Q4","245.07","A",""],["2025-Q1","218.647","A",""],["2025-Q2","213.513","A",""],["2025-Q3","216.359","A",""],["2025-Q4","219.245","A",""],["2026-Q1","217.316","A",""]],"DE":[["2024-Q1","NaN","Q",""],["2024-Q2","NaN","Q",""],["2024-Q3","NaN","Q",""],["2024-Q4","NaN","Q",""],["2025-Q1","NaN","Q",""],["2025-Q2","NaN","Q",""],["2025-Q3","NaN","Q",""],["2025-Q4","NaN","Q",""],["2026-Q1","NaN","Q",""]],"5A":[["2024-Q1","28484.316","B","28483.718"],["2024-Q2","27203.719","B","27257.405"],["2024-Q3","26964.858","B","27054.975"],["2024-Q4","23004.791","B","23007.821"],["2025-Q1","22178.733","A",""],["2025-Q2","22553.669","A",""],["2025-Q3","21645.562","A",""],["2025-Q4","20050.715","A",""],["2026-Q1","19409.842","B","19417.062"]],"IT":[["2024-Q1","527.949","A",""],["2024-Q2","507.268","A",""],["2024-Q3","519.151","B","507.268"],["2024-Q4","466.99","A",""],["2025-Q1","478.002","A",""],["2025-Q2","506.793","A",""],["2025-Q3","243.298","A",""],["2025-Q4","232.949","A",""],["2026-Q1","227.359","A",""]],"JP":[["2024-Q1","1444.207","A",""],["2024-Q2","2026.453","A",""],["2024-Q3","2130.015","A",""],["2024-Q4","1886.57","A",""],["2025-Q1","1250.573","A",""],["2025-Q2","2060.687","A",""],["2025-Q3","1788.676","A",""],["2025-Q4","1672.098","A",""],["2026-Q1","866.017","A",""]],"FR":[["2024-Q1","1415.0","A",""],["2024-Q2","1354.0","A",""],["2024-Q3","1349.0","A",""],["2024-Q4","1184.0","A",""],["2025-Q1","1197.0","A",""],["2025-Q2","1242.0","A",""],["2025-Q3","1123.0","A",""],["2025-Q4","1054.0","A",""],["2026-Q1","1025.0","A",""]],"GB":[["2024-Q1","3260.0","A",""],["2024-Q2","2889.0","A",""],["2024-Q3","2575.0","A",""],["2024-Q4","2079.0","A",""],["2025-Q1","1955.0","A",""],["2025-Q2","1337.0","A",""],["2025-Q3","1303.0","A",""],["2025-Q4","1076.0","A",""],["2026-Q1","1768.0","A",""]],"CH":[["2024-Q1","310.944","A",""],["2024-Q2","257.258","B","310.944"],["2024-Q3","236.602","A",""],["2024-Q4","208.571","A",""],["2025-Q1","205.436","A",""],["2025-Q2","208.029","A",""],["2025-Q3","205.618","A",""],["2025-Q4","186.563","A",""],["2026-Q1","179.343","B","186.563"]],"LU":[["2024-Q1","1400.636","A",""],["2024-Q2","1345.176","A",""],["2024-Q3","1270.329","A",""],["2024-Q4","1058.785","A",""],["2025-Q1","1063.635","A",""],["2025-Q2","1092.361","A",""],["2025-Q3","1089.189","A",""],["2025-Q4","1089.803","A",""],["2026-Q1","1053.841","A",""]],"HK":[["2023-Q3","0.128","A",""],["2023-Q4","0.128","A",""],["2024-Q1","0.128","A",""],["2024-Q2","0.128","A",""],["2024-Q3","0.129","A",""],["2024-Q4","0.129","A",""],["2025-Q1","0.129","A",""],["2025-Q2","0.127","A",""],["2025-Q3","0.129","A",""]]}')
 _RU353_SU = {'banki': {'kr': {'RU': {'d': [['2025-08', 2326.54], ['2025-11', 2326.54], ['2026-07', 2276.774], ['2026-08', 2270.554]]}}}}
 
@@ -47584,7 +47655,7 @@ class RosjaV353(unittest.TestCase):
                 return _ru353_csv(_RU353_BIS).encode()
             if '/IMTS/' in url:
                 return json.dumps(_RU353_IM).encode()
-            if '/IL/' in url:
+            if '/IRFCL/' in url:
                 return json.dumps(_RU353_IL).encode()
             raise AssertionError('nieoczekiwany adres: ' + url)
         return f
@@ -47656,7 +47727,7 @@ class RosjaV353(unittest.TestCase):
 
     def test_rezerwy_zloto_i_skala(self):
         o = zd.parse_ru_rez(_RU353_IL)
-        self.assertEqual(o, {'asof': '2025-11', 'u': 'mld USD', 'razem': 736.7, 'bez_zlota': 423.2, 'waluty': 394.3, 'zloto_war': 313.5, 'd1m': 11.4, 'd12m': 120.2})
+        self.assertEqual(o, {'asof': '2026-08', 'u': 'mld USD', 'razem': 769.0, 'bez_zlota': 435.5, 'waluty': 406.2, 'zloto_war': 333.5, 'd1m': 48.7, 'd12m': 79.5})
         j = self.J(_RU353_IL)
         for s in j['data']['dataSets'][0]['series'].values():
             for ob in s['observations'].values():
@@ -47695,7 +47766,7 @@ class RosjaV353(unittest.TestCase):
         o = zd.build_rosja(None, now=self.NOW, fetch=self.serwer(log), su=_RU353_SU)
         self.assertEqual(len(log), 4); self.assertEqual(o['ok'], {'ue': True, 'bis': True, 'imts': True, 'rez': True}); self.assertEqual(o['v'], 1)
         self.assertEqual(sorted(o['part_at']), ['bis', 'imts', 'rez', 'ue', 'zloto']); self.assertEqual(o['at'], self.NOW.isoformat()); self.assertEqual(o['zloto']['t'], 2270.6)
-        self.assertEqual(o['ue']['asof'], '2026-07'); self.assertEqual(o['bis']['asof'], '2026-Q1'); self.assertEqual(o['imts']['asof'], '2026-06'); self.assertEqual(o['rez']['asof'], '2025-11')
+        self.assertEqual(o['ue']['asof'], '2026-07'); self.assertEqual(o['bis']['asof'], '2026-Q1'); self.assertEqual(o['imts']['asof'], '2026-06'); self.assertEqual(o['rez']['asof'], '2026-08')
         self.assertEqual(o['err'], {}); self.assertEqual(sorted(o['next']), ['bis', 'imts', 'rez', 'ue']); self.assertLess(len(json.dumps(o)), 30000, 'mały plik (wczytywany po wybraniu regionu)')
         self.assertTrue(all(zd._aw_t(v) for v in o['next'].values()))
         # +10 min: nic nie jest należne (bez zapytań), części 'cached'
@@ -47710,7 +47781,7 @@ class RosjaV353(unittest.TestCase):
     def test_build_rosja_czesc_z_bledem_zostaje_z_data_i_budzet(self):
         o = zd.build_rosja(None, now=self.NOW, fetch=self.serwer(), su=_RU353_SU)
         t2 = self.NOW + datetime.timedelta(hours=25)
-        o2 = zd.build_rosja(self.J(o), now=t2, fetch=self.serwer(wywal=('stats.bis.org', '/IL/')), su=_RU353_SU)
+        o2 = zd.build_rosja(self.J(o), now=t2, fetch=self.serwer(wywal=('stats.bis.org', '/IRFCL/')), su=_RU353_SU)
         self.assertEqual(o2['ok'], {'ue': True, 'bis': False, 'imts': True, 'rez': False}); self.assertEqual(o2['bis'], o['bis'], 'poprzednia część zostaje')
         self.assertEqual(o2['part_at']['bis'], self.NOW.isoformat(), 'data pobrania części z błędem się nie zmienia'); self.assertEqual(o2['part_at']['imts'], t2.isoformat())
         self.assertTrue(o2['err']['bis'].startswith('bis: ') and 'HTTP Error 503' in o2['err']['bis']); self.assertEqual(sorted(o2['err']), ['bis', 'rez'])
@@ -47746,9 +47817,9 @@ class RosjaV353(unittest.TestCase):
         def otworz(url, headers=None, timeout=30):
             widziane.append((url, dict(headers or {}), timeout)); return R(b'x' * 50)
         with mock.patch.object(zd, '_otworz', otworz):
-            zd._ru_pobierz(zd.RU_BIS_URL, 12, 100); zd._ru_pobierz(zd.RU_IL_URL, 12, 100)
+            zd._ru_pobierz(zd.RU_BIS_URL, 12, 100); zd._ru_pobierz(zd.RU_REZ_URL, 12, 100)
             with self.assertRaisesRegex(RuntimeError, 'dłuższa niż'):
-                zd._ru_pobierz(zd.RU_IL_URL, 12, 10)
+                zd._ru_pobierz(zd.RU_REZ_URL, 12, 10)
         self.assertEqual(widziane[0][1], {'Accept': 'text/csv'}); self.assertEqual(widziane[1][1], {'Accept': 'application/json'}); self.assertEqual(widziane[0][2], 12)
         for u in zd.RU_URL.values():
             self.assertTrue(u.startswith('https://') and 'key' not in u.lower() and 'token' not in u.lower())
@@ -47815,10 +47886,10 @@ class RosjaV353(unittest.TestCase):
         self.assertTrue({'rosja', 'rosja_ue', 'rosja_bis', 'rosja_imts', 'rosja_rez'} <= set(k.AW_BEZ_BLEDU)); self.assertIn('zostaje z datą', k.AW_BEZ_BLEDU['rosja_ue'])
         o = self.plik(); U = self.U
         rows = k.rosja_swiezosc(o, datetime.datetime(2026, 10, 11, 8, 0, tzinfo=U))
-        self.assertEqual([r[3] for r in rows], ['2026-07', '2026-Q1', '2026-06', '2025-11', '2026-08']); self.assertEqual([r[1] for r in rows], ['✅', '✅', '✅', '⚠️', '✅'], 'v387: rezerwy z 2025-11 (314 dni) przekraczają próg 180 dni')
+        self.assertEqual([r[3] for r in rows], ['2026-07', '2026-Q1', '2026-06', '2026-08', '2026-08']); self.assertEqual([r[1] for r in rows], ['✅'] * 5, 'v671: rezerwy z tej samej tabeli co złoto')
         self.assertEqual(rows[0][2] // 1440, 71, 'handel UE: koniec lipca → 11.10: 72 dni (8 h przed 72. dniem)'); self.assertEqual(rows[1][2] // 1440, 193, 'kwartał: koniec marca → 11.10')
-        # progi: UE 95 dni, banki 240, handel Rosji 150, rezerwy 180 (v387; dawniej 400), złoto 90
-        for dni, oczek in ((20, ['✅', '✅', '✅', '⚠️', '✅']), (30, ['⚠️', '✅', '✅', '⚠️', '✅']), (50, ['⚠️', '⚠️', '⚠️', '⚠️', '⚠️']), (90, ['⚠️'] * 5)):
+        # progi: UE 95 dni, banki 240, handel Rosji 150, rezerwy 90 (v671), złoto 90
+        for dni, oczek in ((20, ['✅'] * 5), (30, ['⚠️', '✅', '✅', '✅', '✅']), (50, ['⚠️', '⚠️', '⚠️', '⚠️', '⚠️']), (90, ['⚠️'] * 5)):
             now = datetime.datetime(2026, 10, 11, 8, 0, tzinfo=U) + datetime.timedelta(days=dni)
             self.assertEqual([r[1] for r in k.rosja_swiezosc(o, now)], oczek, dni)
         r = k.rosja_swiezosc(o, datetime.datetime(2026, 12, 20, tzinfo=U))[0]
@@ -47838,7 +47909,7 @@ class RosjaV353(unittest.TestCase):
         w = dict(z['wiersze'])
         self.assertEqual(w['import UE z Rosji (UE, EUR) ↔ eksport Rosji do UE (Rosja, USD) 2026-06: iloraz 1,02'], '✅')
         self.assertEqual(w['eksport UE do Rosji ↔ import Rosji z UE 2026-06: iloraz 2,69 (inna metoda — informacja)'], 'ℹ️')
-        self.assertEqual(w['cena uncji z wartości złota w rezerwach i tonażu 2025-11: 4 191 USD'], '✅'); self.assertEqual(w['kopia złota zgodna ze źródłem 2026-08'], '✅')
+        self.assertEqual(w['cena uncji z wartości złota w rezerwach i tonażu 2026-08: 4 568 USD'], '✅'); self.assertEqual(w['kopia złota zgodna ze źródłem 2026-08'], '✅')
         self.assertIsNone(k.rosja_kontrola({}, R)); self.assertIsNone(k.rosja_kontrola({'rosja': {'v': 2}}, R))
 
         def psuj(f):
@@ -59581,7 +59652,7 @@ class KontrolaUsdtTron429V386(unittest.TestCase):
     def test_wpiecie_w_kontrole(self):
         with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'narzedzia', 'kontrola.py'), encoding='utf-8') as f:
             s = f.read()
-        i1, i2, i3 = s.index("R['bledy'] += usk_bledy(files.get('usdt-skarbiec'))"), s.index('# 3d. v115: zgodność liczb'), s.index("n_err = bledy_zbieracza_liczba(R['meta'].get('errors'), files, NOW)")
+        i1, i2, i3 = s.index("R['bledy'] += usk_bledy(files.get('usdt-skarbiec'))"), s.index('# 3d. v115: zgodność liczb'), s.index('n_err = bledy_zbieracza_liczba(er_, files, NOW)')
         self.assertTrue(i1 < i2 < i3, 'błąd zastoju w bloku 3c (przed zgodnością liczb 3d), liczba do historii w kroku 5')
         self.assertIn("'bledy_zbieracza': n_err", s)
         self.assertEqual(self.k.USK_K_SWIEZE_H, 2); self.assertEqual(self.k.USK_K_BLAD_H, 6)
@@ -59605,42 +59676,40 @@ class TestV387KontrolaRosjaRezerwy(unittest.TestCase):
 
     def test_progi_i_stan_z_17_10_2026(self):
         k = self.kt()
-        self.assertEqual(k.RU_K_PROG_DNI, {'ue': 95, 'bis': 240, 'imts': 150, 'rez': 180, 'zloto': 90}, 'zmieniony tylko próg rezerw')
+        self.assertEqual(k.RU_K_PROG_DNI, {'ue': 95, 'bis': 240, 'imts': 150, 'rez': 90, 'zloto': 90}, 'v671: rezerwy z tej samej tabeli co złoto')
         r = self.rez(k, '2025-11', datetime.datetime(2026, 10, 17, 12, 0, tzinfo=self.U))
         self.assertEqual(r[1], '⚠️'); self.assertEqual(r[2] // 1440, 320); self.assertEqual(r[3], '2025-11')
-        self.assertIn('próg 180 d', r[4]); self.assertIn('najwyżej uwaga', r[4]); self.assertIn('opóźnieniem', r[4]); self.assertIn('nie od zbieracza', r[4])
+        self.assertIn('próg 90 d', r[4]); self.assertIn('najwyżej uwaga', r[4])
         self.assertNotIn('❌', r[1], 'najwyżej ⚠️')
 
-    def test_granica_180_dni_i_test_wsteczny_zwyklego_opoznienia(self):
+    def test_granica_90_dni_i_test_wsteczny_zwyklego_opoznienia(self):
         k = self.kt()
         koniec = datetime.datetime(2026, 5, 1, tzinfo=self.U)   # koniec kwietnia 2026
-        self.assertEqual(self.rez(k, '2026-04', koniec + datetime.timedelta(days=180))[1], '✅', 'dokładnie 180 dni — jeszcze ✅')
-        self.assertEqual(self.rez(k, '2026-04', koniec + datetime.timedelta(days=180, minutes=1))[1], '⚠️', 'minuta po progu — ⚠️')
-        # test wsteczny: każdy miesiąc danych z lat 2023–2026 przy zwykłym opóźnieniu publikacji 31…150 dni po końcu miesiąca — bez ostrzeżenia
+        self.assertEqual(self.rez(k, '2026-04', koniec + datetime.timedelta(days=90))[1], '✅', 'dokładnie 90 dni — jeszcze ✅')
+        self.assertEqual(self.rez(k, '2026-04', koniec + datetime.timedelta(days=90, minutes=1))[1], '⚠️', 'minuta po progu — ⚠️')
+        # test wsteczny: każdy miesiąc danych z lat 2023–2026 przy zwykłym opóźnieniu publikacji do 80 dni po końcu miesiąca — bez ostrzeżenia
         falszywe = []
         for rok in (2023, 2024, 2025, 2026):
             for mies in range(1, 13):
                 if (rok, mies) > (2026, 8):
                     break
                 nastepny = datetime.datetime(rok + (mies == 12), mies % 12 + 1, 1, tzinfo=self.U)
-                for lag in (31, 62, 93, 124, 150):
+                for lag in (20, 31, 51, 62, 80):
                     r = self.rez(k, f'{rok}-{mies:02d}', nastepny + datetime.timedelta(days=lag))
                     if r[1] != '✅':
                         falszywe.append((rok, mies, lag, r[1]))
-        self.assertEqual(falszywe, [], 'zwykłe opóźnienie ≤ 150 dni nie daje ostrzeżenia')
-        for lag in (181, 240, 320):
+        self.assertEqual(falszywe, [], 'zwykłe opóźnienie ≤ 80 dni nie daje ostrzeżenia')
+        for lag in (91, 181, 320):
             self.assertEqual(self.rez(k, '2026-04', koniec + datetime.timedelta(days=lag))[1], '⚠️', lag)
 
     def test_dopisek_tylko_przy_rezerwach(self):
         k = self.kt()
         now = datetime.datetime(2026, 10, 17, 12, 0, tzinfo=self.U)
         z = self.rez(k, '2026-01', now, 'zloto')   # złoto: próg 90 dni, stan sprzed ~260 dni → ⚠️ bez dopisku o opóźnieniu źródła międzynarodowego
-        self.assertEqual(z[1], '⚠️'); self.assertNotIn('opóźnieniem', z[4]); self.assertNotIn(k.RU_K_REZ_UWAGA, z[4])
+        self.assertEqual(z[1], '⚠️'); self.assertNotIn('opóźnieniem', z[4])
         ok = self.rez(k, '2026-08', now)
         self.assertEqual(ok[1], '✅'); self.assertEqual(ok[4], '', 'bez ostrzeżenia — bez uwagi')
-        with open(k.__file__, encoding='utf-8') as fh:
-            src = fh.read()
-        self.assertEqual(src.count("RU_K_REZ_UWAGA = ("), 1); self.assertEqual(src.count("note += ('; ' if note else '') + RU_K_REZ_UWAGA"), 1)
+        self.assertFalse(hasattr(k, 'RU_K_REZ_UWAGA'), 'v671: dopisek o opóźnieniu usunięty razem ze starą tabelą')
 
 
 class StableSeriaV388(unittest.TestCase):
@@ -89303,13 +89372,17 @@ class OcenaZrodelV589(unittest.TestCase):
         meta = {'at': self.iso(), 'awarie': {'th': {'od': self.iso(-24), 'ost': self.iso(), 'n': 2600, 'do': None}}}
         self.assertEqual(self.ocena_zrodel.main(get=lambda: meta, root=t), 0)
         U = self.kontrola.ocena_uwagi(self.T0, t)
-        self.assertEqual(len(U), 1); self.assertIn('th 24,0 d (trwa)', U[0]); self.assertIn('cel: najwyżej 5', U[0])
+        self.assertEqual(U, [], 'v671: cel (najwyżej 5) spełniony — bez uwagi')
+        with mock.patch.object(self.kontrola, 'OCENA_CEL', 0):
+            U = self.kontrola.ocena_uwagi(self.T0, t)
+        self.assertEqual(len(U), 1); self.assertIn('th 24,0 d (trwa)', U[0]); self.assertIn('cel: najwyżej 0', U[0])
         self.assertIn('nie działa', self.kontrola.ocena_uwagi(self.T0 + datetime.timedelta(days=5), t)[0])
 
         def zle():
             raise OSError('x')
         self.assertEqual(self.ocena_zrodel.main(get=zle, root=t), 0)
-        self.assertEqual(len(self.kontrola.ocena_uwagi(self.T0, t)), 1, 'błąd pobrania — pamięć bez zmian')
+        with mock.patch.object(self.kontrola, 'OCENA_CEL', 0):
+            self.assertEqual(len(self.kontrola.ocena_uwagi(self.T0, t)), 1, 'błąd pobrania — pamięć bez zmian')
         self.assertEqual(self.kontrola.ocena_uwagi(self.T0, os.path.join(t, 'brak')), [])
 
 

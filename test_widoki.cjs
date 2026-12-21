@@ -23969,7 +23969,7 @@ test('v353: rezerwy i złoto — kwoty z datą i wiekiem, zmiany w kolorze kieru
   assert.ok(h.includes('<dt>Rezerwy i złoto banku centralnego</dt>'));
   assert.ok(h.includes('Rezerwy razem: <b>736,7 mld USD</b> (w tym złoto wg cen rynkowych: 313,5 mld USD) · 2025-11 · wiek(2025-11)<br>zmiana: miesiąc <b class="pos">+11,4 mld USD</b> · 12 mies. <b class="pos">+120,2 mld USD</b>'), h);
   assert.ok(h.includes('Złoto banku centralnego: <b>2270,6</b> t · 2026-08 · wiek(2026-08)<br>zmiana: miesiąc <b class="neg">−6,2</b> t · 12 mies. <b class="neg">−56,0</b> t'), h);
-  assert.ok(h.includes('<small class="mtxt">Rosja podaje rezerwy w dolarach z dużym opóźnieniem'));
+  assert.ok(h.includes('<small class="mtxt">Wartość złota zależy od jego ceny'));
   const J = JSON.parse(JSON.stringify(v353.RJ)); J.rez.d1m = null; J.rez.zloto_war = null; J.zloto.m1 = 0; J.zloto.m12 = 0.04;
   const g = X.ru353Rez(J);
   assert.ok(g.includes('(w tym złoto wg cen rynkowych: —)') && g.includes('miesiąc <b class="na">—</b> · 12 mies. <b class="pos">+120,2 mld USD</b>'), g);
@@ -40984,4 +40984,18 @@ test('v670: komunikat o nieudanym pobraniu dopiero po dobie bez udanego odczytu 
   assert.deepEqual(f({ok: {a: false}}).ok, {a: false});   // plik bez czasów części (np. meta.json) — bez zmian
   assert.equal(f(null), null);
   assert.match(html, /zm\(typeof structuredClone==='function'/);
+});
+
+test('v671: giełda ze starą listą portfeli i dużym spadkiem salda — „możliwe przenosiny”, a nie czerwony odpływ (KuCoin 21.12)', () => {
+  const od = n => { const a = html.indexOf('function ' + n + '('); return html.slice(a, html.indexOf('\n', a)); };
+  const a = html.indexOf('function whChg('), b = html.slice(a, html.indexOf('\nfunction ', a + 10));
+  const whChg = new Function("const whNum=v=>typeof v==='number'&&isFinite(v);" + od('whDay') + od('whListAge') + b.replace(/\/\*[^]*?\*\//g, '') + ';return whChg;')();
+  const H = [['2026-12-14', 'x', 54880, 352e6, 30e6, '2026-08-31'], ['2026-12-20', 'y', 17192, 261e6, 22e6, '2026-08-31']];
+  assert.deepEqual(whChg(H, '2026-12-21', 7, 2, 17623, '2026-08-31'), {d: 17623 - 54880, t: 'x', prz: true});
+  assert.deepEqual(whChg(H, '2026-12-21', 1, 2, 17623, '2026-08-31'), {d: 431, t: 'y'}, 'zwykła zmiana bez dopisku');
+  assert.deepEqual(whChg(H, '2026-12-21', 7, 3, 261e6, '2026-08-31'), {d: -91e6, t: 'x'}, 'spadek o 26% to jeszcze nie przenosiny');
+  assert.deepEqual(whChg(H.map(r => r.slice(0, 5)), '2026-12-21', 7, 2, 17623, '2026-12-01'), {d: 17623 - 54880, t: 'x'}, 'świeża lista — prawdziwy odpływ');
+  assert.equal((html.match(/\.prz\?/g) || []).length, 2); assert.match(html, /else if\(prz\)lines\.push/);
+  const D = JSON.parse(/const EXTRA380=(\{.*\});\n/.exec(html)[1]);
+  assert.deepEqual(Object.keys(D.pl), Object.keys(D.en));
 });

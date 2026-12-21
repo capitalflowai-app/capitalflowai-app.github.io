@@ -21,6 +21,7 @@ v150: tokenizowane aktywa — odczyt własny z łańcucha (blok onchain w data/r
 RWA_CHAIN_OFF = „—”) i porównania bez sieci — podaż produktu dzień do dnia (> 50% = ⚠️), wartość z łańcucha vs ostatnio znana wartość
 źródła v133 (poza 1/3–3× = ⚠️), produkty bez pełnego odczytu, odczyt niepełny; skok sumy RWA w dniu zmiany zbioru produktów z odczytu
 własnego liczony bez nich (zmiana zakresu, nie rynku)."""
+import unicodedata
 import csv
 import datetime as dt
 import json
@@ -719,6 +720,31 @@ CG_GLOBAL = 'https://api.coingecko.com/api/v3/global'
 CP_GLOBAL = 'https://api.coinpaprika.com/v1/global'
 CG_PRICE = 'https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum&vs_currencies=usd'
 CP_TICKER = 'https://api.coinpaprika.com/v1/tickers/{id}?quotes=USD'
+CB_SPOT = 'https://api.coinbase.com/v2/prices/{id}/spot'              # v671: zapas pierwszego źródła cen (429 = limit wspólnego adresu maszyn GitHuba)
+KR_TICKER = 'https://api.kraken.com/0/public/Ticker?pair={id}'        # v671: zapas drugiego źródła cen
+
+
+def ceny_pary(pobierz=None):
+    """v671: {moneta: (cena A, cena B, zapas)} — dwa niezależne źródła, każde z własnym zapasem; zapas = lista użytych zapasów. Dotąd 429 jednego
+    z nich kasowało całe porównanie (7 z 16 raportów 19–21.12.2026). Milczy źródło i jego zapas = wyjątek."""
+    g = pobierz or get_json
+    try:
+        p1 = g(CG_PRICE); A = {k: float(p1[k]['usd']) for k in ('bitcoin', 'ethereum')}; za = []
+    except KoniecCzasu:
+        raise
+    except Exception:  # noqa
+        A = {k: float(g(CB_SPOT.format(id=i))['data']['amount']) for k, i in (('bitcoin', 'BTC-USD'), ('ethereum', 'ETH-USD'))}; za = ['A']
+    out = {}
+    for cid, kr, key in (('btc-bitcoin', 'XBTUSD', 'bitcoin'), ('eth-ethereum', 'ETHUSD', 'ethereum')):
+        zb = []
+        try:
+            b = float(g(CP_TICKER.format(id=cid))['quotes']['USD']['price'])
+        except KoniecCzasu:
+            raise
+        except Exception:  # noqa
+            b = float(next(iter(g(KR_TICKER.format(id=kr))['result'].values()))['c'][0]); zb = ['B']
+        out[key] = (A[key], b, za + zb)
+    return out
 ZG_DNI = 30          # mediana z ostatnich 30 dni różnicy kapitalizacji
 ZG_MIN = 7           # do zebrania tylu dni historii — tylko informacja, bez koloru
 ZG_ZOLTE, ZG_CZERWONE = 2.0, 5.0   # pkt proc. odchylenia od mediany
@@ -1299,6 +1325,24 @@ def get_ponow(url, ponow_s=None):
     return get(url)
 
 
+PONOW_PLIKI_MAKS = 6     # v671: ponownych prób plików strony w jednej kontroli (przy awarii całego serwera nie czekamy przy każdym z ok. 90 plików)
+
+
+def get_plik(url, R):
+    """v671: plik strony — jak get_ponow, z limitem PONOW_PLIKI_MAKS na kontrolę (dotąd pojedynczy 503 serwera GitHuba dawał uwagę o pliku)."""
+    try:
+        return get(url)
+    except KoniecCzasu:
+        raise
+    except Exception as e:  # noqa
+        zost = termin_zostalo()
+        if not stopy_ponowic(e) or R.get('ponowienia', 0) >= PONOW_PLIKI_MAKS or (zost is not None and zost < PONOW_S + TERMIN_MIN_S + 1):
+            raise
+    R['ponowienia'] = R.get('ponowienia', 0) + 1
+    time.sleep(PONOW_S)
+    return get(url)
+
+
 def get_json(url, timeout=25):
     return json.loads(get(url, timeout)[1])
 
@@ -1551,6 +1595,62 @@ def rozdziel_alarmy(bledy, uwagi):
     for u in uwagi or []:
         (krytyczne if JS_Z_UWAG.search(str(u)) else reszta).append(u)
     return krytyczne, zewn + reszta, list(zewn)
+
+
+UW_CHWILA_H = 24   # h — v671: krótszą przerwę części automat naprawia sam (ta sama doba co komunikat na stronie, v670)
+UW_ZR = 'źródła bez odpowiedzi w ostatnim przebiegu: '
+UW_RYTM = re.compile(r'^źródła odpowiadają, ale nie przybywa danych \(\d+\): (.*)$', re.S)
+UW_RYTM_WIERSZ = {'surowce/pozycje/iceab': 'ropa Murban'}   # szereg z własnym wierszem świeżości
+
+
+def _uw_tekst(s):
+    return ''.join(c for c in unicodedata.normalize('NFKD', str(s).lower().replace('ł', 'l')) if not unicodedata.combining(c))
+
+
+def uwagi_porzadek(uwagi, trwa, files=None, zewn=()):
+    """v671: (uwagi, przejściowe). Średnio 20 uwag w raporcie (19–21.12.2026): jedna awaria bywała w pięciu miejscach naraz, a potknięcie jednego przebiegu
+    wyglądało jak awaria — prawdziwy kłopot ginął w tłumie. Zasady: (1) przerwa krótsza niż UW_CHWILA_H h → „przejściowe”; (2) długa awaria ma JEDNĄ uwagę
+    („część automatu … nie działa”), pozostałe wzmianki o niej znikają; (3) błąd zbieracza, którego nie da się przypisać do krótkiej przerwy, oraz odrzucony
+    klucz albo limit planu — zostają zawsze. trwa = awarie_ocena()['trwa'] (None = pamięć awarii nieznana → bez zmian);
+    zewn = błędy, w których awaria źródła też może być opisana."""
+    if trwa is None:
+        return list(uwagi), []
+    H = {x['czesc']: x.get('h') or 0 for x in trwa if isinstance(x, dict) and x.get('czesc')}
+    krotkie = {k for k, h in H.items() if h < UW_CHWILA_H}
+    opisane = {k for k in H if k not in krotkie and any(u.startswith(f'część automatu „{k}” nie działa') for u in list(uwagi) + list(zewn or ()))}
+    wymienione = {k for u in uwagi if u.startswith(UW_ZR) for k in u[len(UW_ZR):].split(', ')}
+    A, B = [], []
+    for u in uwagi:
+        m = re.match(r'^([\w-]+)\.json: części bez odpowiedzi: (.+)$', u)
+        if u.startswith(UW_ZR):
+            L = u[len(UW_ZR):].split(', ')
+            kr, dl = [k for k in L if k in krotkie], [k for k in L if k not in krotkie and k not in opisane]
+            if kr: B.append(UW_ZR + ', '.join(kr))
+            if dl: A.append(UW_ZR + ', '.join(dl))
+        elif m:
+            f = (files or {}).get(m[1]); pa = f.get('part_at') if isinstance(f, dict) and isinstance(f.get('part_at'), dict) else {}
+            kr, dl = [], []
+            for c in m[2].split(', '):
+                w = wiek_min(pa.get(c)) if pa.get(c) else None
+                if w is not None and w < UW_CHWILA_H * 60: kr.append(c)
+                elif not any(k in opisane or k in wymienione for k in H if k not in krotkie and k.endswith('_' + c)): dl.append(c)
+            if kr: B.append(f'{m[1]}.json: części bez odpowiedzi: ' + ', '.join(kr))
+            if dl: A.append(f'{m[1]}.json: części bez odpowiedzi: ' + ', '.join(dl))
+        elif u.startswith('część automatu „') and u[len('część automatu „'):].split('”')[0] in krotkie:
+            B.append(u)
+        elif u.startswith('błąd zbieracza: ') and not awaria_rodzaj(u):
+            s = _uw_tekst(u[len('błąd zbieracza: '):]); pasuje = lambda Z: any(_uw_tekst(k).split('_')[0].split('-')[0][:5] in s for k in Z)   # noqa: E731
+            dlugie = [k for k in H if k not in krotkie and k not in opisane]
+            chwila = re.match(r'^poprzedni \S+: http error 5\d\d', s)
+            (B if not pasuje(dlugie) and (chwila or pasuje(krotkie) or pasuje(opisane)) else A).append(u)
+        elif UW_RYTM.match(u) and not u.endswith('; …'):
+            L = [e for e in UW_RYTM.match(u)[1].split('; ')
+                 if '_'.join(e.split(' ')[0].split('/')[:2]) not in opisane
+                 and not any(UW_RYTM_WIERSZ.get(e.split(' ')[0], '\0') in x for x in uwagi if x is not u)]
+            if L: A.append(f'źródła odpowiadają, ale nie przybywa danych ({len(L)}): ' + '; '.join(L))
+        else:
+            A.append(u)
+    return A, B
 
 
 def seria_bledow_dni(hist):
@@ -4732,7 +4832,7 @@ def ocena_uwagi(now=None, root='.'):
         okno = int(j.get('okno_dni') or 60)
     except (OSError, ValueError, KeyError, TypeError, AttributeError, IndexError):
         return []
-    if not D:
+    if len(D) <= OCENA_CEL:   # v671: cel spełniony = bez uwagi (trwające awarie mają własne uwagi)
         return []
     return [f'awarie dłuższe niż tydzień w ostatnich {okno} dniach: {len(D)} (cel: najwyżej {OCENA_CEL}) — ' + '; '.join(D[:8]) + ('; …' if len(D) > 8 else '')]
 
@@ -5990,6 +6090,7 @@ SU3_ETYKIETA = {'pozycje': 'surowce: pozycje funduszy — USA, 30 rynków + fund
                 'pozycje_iceab': 'surowce: pozycje producentów — ropa Murban, Abu Zabi (stan na wtorek, publ. w piątek)',   # v421
                 'fundusze': 'surowce: złoto w funduszach (tony; po sesji w USA)',
                 'banki': 'surowce: złoto banków centralnych (miesięcznie; każdy kraj ze swoim miesiącem)'}
+SU3_CISZA_DNI = 60   # v671: tyle co su3Mur w index.html — starszy raport strona chowa sama
 SU3_PROG = {'pozycje': ('w', 13 * 24 * 60), 'pozycje_ice': ('w', 14 * 24 * 60), 'pozycje_iceab': ('w', 14 * 24 * 60), 'fundusze': ('d', 36 * 60)}
 SU3_BANKI_STARE = 120   # dni od końca miesiąca danych — kraj z danymi starszymi wymieniony w uwadze wiersza banków (bez ⚠️)
 SU3_OZ_T = 32150.7466   # uncji trojańskich w tonie metrycznej
@@ -6033,6 +6134,8 @@ def surowce_swiezosc3(j, now=None):
         if isinstance(P.get('iceab'), dict):
             ab = [e['asof'] for e in cz('iceab').values() if isinstance(e, dict) and isinstance(e.get('asof'), str)]
             wiersz('pozycje_iceab', max(ab) if ab else None, 'day', None)
+            if rows[-1][1] == '⚠️' and (rows[-1][2] or 0) > SU3_CISZA_DNI * 1440:   # v671
+                rows[-1] = rows[-1][:1] + ('ℹ️',) + rows[-1][2:4] + (f'giełda nie wydała nowego raportu od ponad {SU3_CISZA_DNI} dni — strona ukryła ten blok i pokaże go sama z nowym raportem',)
     F = j.get('fundusze') if isinstance(j.get('fundusze'), dict) else None
     if F is not None:
         g = F['f'].get('GLD') if isinstance(F.get('f'), dict) else None
@@ -6892,9 +6995,8 @@ def lng_kontrola(j, R):
 # Świeżość każdej części osobnym wierszem (lista SWIEZOSC bez zmian), najwyżej ⚠️ — pole next pliku mówi, kiedy spodziewana jest zmiana. Progi wieku danych
 # (dni od końca miesiąca albo kwartału danych) z obserwacji na nagraniach 11.10.2026 + zapas: handel UE (publikacja ok. 15. dnia, dane sprzed 2 miesięcy:
 # 15.09.2026 lipiec = 46 dni; najstarszy wiek tuż przed kolejną publikacją ok. 76 dni) → próg 95 dni; handel Rosji (MFW): 11.10.2026 czerwiec = 103 dni
-# → próg 150 dni; należności banków (kwartalnie): 11.10.2026 pierwszy kwartał = 194 dni → próg 240 dni; rezerwy Rosji w MFW: 11.10.2026 listopad 2025 = 315 dni
-# (Rosja publikuje tam z dużym opóźnieniem; v387: próg obniżony z 400 do 180 dni — przy 400 zastój tej części nie zostałby zgłoszony jeszcze przez ok. 80 dni,
-# a druga tabela tego samego źródła miała już sierpień 2026; ⚠️ dostaje dopisek o opóźnieniu źródła międzynarodowego) → próg 180 dni; złoto w tonach (kopia z pliku surowce): 11.10.2026 sierpień = 41 dni → próg 90 dni.
+# → próg 150 dni; należności banków (kwartalnie): 11.10.2026 pierwszy kwartał = 194 dni → próg 240 dni; rezerwy Rosji w MFW (v671: tabela IRFCL,
+# miesiąc po ok. 20 dniach; do 21.12.2026 tabela IL stała na listopadzie 2025) → próg 90 dni; złoto w tonach (kopia z pliku surowce): 11.10.2026 sierpień = 41 dni → próg 90 dni.
 # ❌ / BŁĄD wyłącznie przy sprzeczności wewnątrz pliku (saldo ≠ eksport − import, szereg nie kończy się na ostatnim okresie, kolejność kwartałów, kraje
 # razem większe niż suma wszystkich, UE większe niż świat, złoto w rezerwach większe niż całość…). Porównania danych (najwyżej ⚠️, ℹ️):
 # (1) import UE z Rosji (statystyka UE, mln EUR) a eksport Rosji do UE (dane zgłoszone przez Rosję, MFW, mld USD) w tym samym miesiącu: iloraz USD/EUR
@@ -6908,9 +7010,7 @@ AW_BEZ_BLEDU.update({k: 'Rosja — część z błędem zostaje z datą (v353); w
 RU_K_ETYKIETA = {'ue': 'Rosja: handel UE z Rosją (miesięcznie)', 'bis': 'Rosja: należności banków świata (kwartalnie)',
                  'imts': 'Rosja: handel Rosji wg partnerów (miesięcznie)', 'rez': 'Rosja: rezerwy walutowe (miesięcznie)',
                  'zloto': 'Rosja: złoto banku centralnego w tonach (miesięcznie)'}
-RU_K_PROG_DNI = {'ue': 95, 'bis': 240, 'imts': 150, 'rez': 180, 'zloto': 90}
-RU_K_REZ_UWAGA = ('źródło międzynarodowe publikuje rezerwy Rosji z dużym opóźnieniem (nowy miesiąc zależy od Rosji, nie od zbieracza) — '
-                  'ostatni miesiąc w tabeli międzynarodowej widać w kolumnie daty')
+RU_K_PROG_DNI = {'ue': 95, 'bis': 240, 'imts': 150, 'rez': 90, 'zloto': 90}   # v671: rezerwy z tej samej tabeli co złoto — ten sam próg
 RU_K_IMP_PASMO = (0.80, 1.35)    # eksport Rosji do UE (mld USD × 1000) / import UE z Rosji (mln EUR)
 RU_K_EKSP_PASMO = (0.7, 3.0)     # import Rosji z UE / eksport UE do Rosji — tylko ostrzeżenie poza pasmem; v625: po poprawkach wydawcy 12 miesięcy 2025-09 – 2026-08 daje 1,00–1,18 (przed nimi 2,69), dawne pasmo 1,2–6,0 ostrzegało zawsze
 RU_K_CENA_PASMO = (500.0, 20000.0)   # USD za uncję trojańską
@@ -6956,8 +7056,6 @@ def rosja_swiezosc(j, now=None):
             nt = nx.get(p); pt = _aw_t(nt) if isinstance(nt, str) else None
             note = f'próg {fmt_wiek(prog)} — najwyżej uwaga' + (
                 f'; spodziewana zmiana {czas_pl(nt)}' + (' — zaległa (przerwa u źródła?)' if pt and pt < now else '') if pt else '')
-        if p == 'rez' and st == '⚠️':
-            note += ('; ' if note else '') + RU_K_REZ_UWAGA
         rows.append((label, st, w, str(txt), note))
     return rows
 
@@ -10455,6 +10553,7 @@ NP_K_MA_ZAKRES = {'epu': (15.0, 900.0), 'gpr': (20.0, 1000.0)}   # średnia 30 d
 NP_K_OBSZARY = ('U2', 'US', 'GB', 'CN', 'AT', 'BE', 'DE', 'ES', 'FI', 'FR', 'IE', 'IT', 'NL', 'PT')
 NP_K_GLOWNE = ('U2', 'US', 'GB', 'CN')
 NP_K_ROZJAZD_D = 5                # dni — rozjazd dat głównych obszarów CISS
+NP_K_ROZJAZD_CN = 12              # v671: Chiny wydawca uzupełnia raz w tygodniu — przy 5 dniach uwaga stała w 38% raportów z dwóch tygodni
 NP_K_UTKNIETA = 30                # tyle takich samych liczb z rzędu w wykresie = wartość utknięta
 
 
@@ -10516,12 +10615,16 @@ def niepewnosc_kontrola(np_, stres=None, now=None):
             if o.get('p') is not None and (p is None or not 0 <= p <= 100):
                 zle.append(f'CISS {a}: percentyl poza 0–100')
             if a in NP_K_GLOWNE:
-                dni.append(o['date'])
+                dni.append((a, o['date']))
                 last = _np_k_hist(o.get('hist'), f'CISS {a}', (0.0, 1.0), NP_K_SKOK_CISS, zle, 200)
                 if last is not None and (last[0] != o['date'] or abs(last[1] - v) > 1e-9):
                     zle.append(f'CISS {a}: ostatni punkt wykresu różni się od pól date/v')
-        if len(dni) == len(NP_K_GLOWNE) and (max(map(_np_k_dzien, dni)) - min(map(_np_k_dzien, dni))).days > NP_K_ROZJAZD_D:
-            zle.append(f'CISS: daty głównych obszarów rozjeżdżają się o więcej niż {NP_K_ROZJAZD_D} dni')
+        if len(dni) == len(NP_K_GLOWNE):   # v671: z nazwą obszaru; Chiny z własnym progiem
+            nowy = max(_np_k_dzien(d) for _, d in dni)
+            for a, d in dni:
+                prog = NP_K_ROZJAZD_CN if a == 'CN' else NP_K_ROZJAZD_D
+                if (nowy - _np_k_dzien(d)).days > prog:
+                    zle.append(f'CISS {a}: daty głównych obszarów rozjeżdżają się o więcej niż {prog} dni ({d} wobec {nowy.isoformat()})')
         u2 = ar.get('U2') if isinstance(ar.get('U2'), dict) else {}
         txt = u2.get('date')
         if txt is None:
@@ -16597,7 +16700,7 @@ def kontrola():
             R['pliki'][n] = {'pominiete': True}; pominiete.append(n); pow_pom = pow_pom or pp
             continue
         try:
-            st, body, ms = get(f'{SITE}/data/{n}.json?nc={int(time.time())}')
+            st, body, ms = get_plik(f'{SITE}/data/{n}.json?nc={int(time.time())}', R)
             j = json.loads(body); files[n] = j if isinstance(j, dict) else None
             w = wiek_min(j.get('at')) if isinstance(j, dict) else None
             okp = j.get('ok') if isinstance(j, dict) else None
@@ -16628,7 +16731,7 @@ def kontrola():
             R['pliki'][f] = {'pominiete': True}; pominiete.append(f); pow_pom = pow_pom or pp
             continue
         try:
-            st, body, ms = get(f'{SITE}/{f}?nc={int(time.time())}')
+            st, body, ms = get_plik(f'{SITE}/{f}?nc={int(time.time())}', R)
             R['pliki'][f] = {'http': st, 'bajty': len(body)}
             if st != 200 or len(body) < 20:
                 R['uwagi'].append(f'{f}: HTTP {st}, {len(body)} B')
@@ -17532,7 +17635,9 @@ def kontrola():
         rows[today]['cap'] = gap
         d_cmc = cmc_roznica(files.get('cmc') if isinstance(files.get('cmc'), dict) else {}, cg, NOW)   # v277: trzecie źródło (plik strony)
     except Exception as e:  # noqa
-        Z['kapitalizacja_blad'] = str(e)[:120]; R['uwagi'].append(f'zgodność kapitalizacji: brak odczytu ({str(e)[:80]})')
+        Z['kapitalizacja_blad'] = str(e)[:120]
+        wcz = (NOW - dt.timedelta(days=1)).date().isoformat()   # v671: limit zapytań jednego przebiegu to nie uwaga — dopiero dwa dni bez porównania
+        (R['uwagi'] if not any('cap' in (rows.get(d_) or {}) for d_ in (today, wcz)) else R.setdefault('przejsciowe', [])).append(f'zgodność kapitalizacji: brak odczytu ({str(e)[:80]})')
     st, med, n, opis = kapitalizacja(rows, gap, today)
     if d_cmc is not None and st in ('✅', 'ℹ️'):   # v281 (przegląd v277): norma CMC tylko z dni bez rozbieżności głównej reguły — nie uczy się błędu CoinGecko
         rows[today]['cmc'] = d_cmc
@@ -17546,11 +17651,10 @@ def kontrola():
     elif st == '⚠️':
         R['uwagi'].append(f'kapitalizacja krypto: różnica źródeł dziś {gap:.2f}% wobec normy {med:.2f}% — {opis}')
     try:
-        p1 = get_json(CG_PRICE); c = {}
-        for cid, key in (('btc-bitcoin', 'bitcoin'), ('eth-ethereum', 'ethereum')):
-            p2 = get_json(CP_TICKER.format(id=cid))['quotes']['USD']['price']
-            r = procent(float(p1[key]['usd']), float(p2))
-            c[key] = {'a': float(p1[key]['usd']), 'b': float(p2), 'roznica_pct': (round(r, 3) if r is not None else None)}
+        c = {}
+        for key, (pa_, pb_, zap) in ceny_pary().items():   # v671: z zapasem przy limicie zapytań
+            r = procent(pa_, pb_)
+            c[key] = {'a': pa_, 'b': pb_, 'roznica_pct': (round(r, 3) if r is not None else None), **({'zapas': zap} if zap else {})}
             if r is not None and r > CENA_PROG:
                 R['uwagi'].append(f'cena {key}: dwa źródła różnią się o {r:.2f}% (próg {CENA_PROG:g}%)')
         Z['ceny'] = c
@@ -17916,7 +18020,11 @@ def kontrola():
     if _TERMIN['przekroczony']:   # v327 (KON-04): po terminie całej kontroli część zapytań nie wyszła — raport częściowy
         R['bledy'].append(kontrola_przerwana_opis(KoniecCzasu()))
     R['bledy'], R['uwagi'], R['zewnetrzne'] = rozdziel_alarmy(R['bledy'], R['uwagi'])   # v461: BŁĄD tylko przy awarii strony albo publikacji
-    n_err = bledy_zbieracza_liczba(R['meta'].get('errors'), files, NOW) if isinstance(R['meta'], dict) else 0   # v386: bez pojedynczych 429 USDT skarbiec przy świeżym odczycie
+    R['uwagi'], prz_ = uwagi_porzadek(R['uwagi'], (R.get('awarie') or {}).get('trwa') if isinstance(R.get('awarie'), dict) else None, files, R['bledy'])   # v671 (długie awarie są tu jeszcze w błędach — rozdziel_alarmy niżej)
+    R['przejsciowe'] = (R.get('przejsciowe') or []) + prz_
+    er_ = (R['meta'].get('errors') or []) if isinstance(R['meta'], dict) else []
+    er_ = [e for e in er_ if not any(x.startswith('błąd zbieracza: ' + str(e)[:160]) for x in prz_)]   # v671: seria dni liczy tylko błędy, które nie są chwilowe
+    n_err = bledy_zbieracza_liczba(er_, files, NOW)   # v386: bez pojedynczych 429 USDT skarbiec przy świeżym odczycie
     hist = historia(os.path.join(OUT_DIR, 'historia.json'), {'at': R['at'], 'bledy_zbieracza': n_err, 'uwagi': len(R['uwagi']), 'bledy': len(R['bledy']),
                                                            'przegl': (R.get('przegladarka') or {}).get('stan'),   # v248: stan przeglądarki
                                                            'zakl': zakladki_do_historii(R.get('zakladki'))})   # v440: czasy pierwszego widoku i liczby kontroli zakładek
@@ -18533,6 +18641,8 @@ def raport_md(R):
         L += ['', '## Błędy (wymagają uwagi)'] + [f'- {x}' for x in R['bledy']]
     if R['uwagi']:
         L += ['', '## Uwagi'] + uwagi_linie(R)   # v625: najpierw nowe
+    if R.get('przejsciowe'):   # v671: bez wpływu na wynik
+        L += ['', f'## Przejściowe ({len(R["przejsciowe"])}) — krócej niż doba, automat ponawia sam'] + [f'- {x}' for x in R['przejsciowe']]
     if not R['bledy'] and not R['uwagi']:
         L += ['', 'Wszystko w normie.']
     L += ['', 'Kontrola wykonana przez GitHub Actions (plik `narzedzia/kontrola.py`), bez kluczy, tylko odczyt.']
