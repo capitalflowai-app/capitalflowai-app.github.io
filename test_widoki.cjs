@@ -40999,3 +40999,20 @@ test('v671: giełda ze starą listą portfeli i dużym spadkiem salda — „mo�
   const D = JSON.parse(/const EXTRA380=(\{.*\});\n/.exec(html)[1]);
   assert.deepEqual(Object.keys(D.pl), Object.keys(D.en));
 });
+
+test('v673: urzędowe dane Rosji — rezerwy co tydzień, rubel, kapitał, pieniądz; braki bez zer', () => {
+  const od = html.indexOf('/* v673: najnowsze urzędowe dane Rosji'), kon = html.indexOf('function ru353Region(id){'), slow = html.slice(html.indexOf('const EXTRA381='), html.indexOf('for(const l in EXTRA381)'));
+  const p0 = html.indexOf('function ru353Am('), p1 = html.indexOf('function ru353Rez(J){');
+  for (const l of ['pl', 'en']) {
+    const F = new Function(slow + ';const I=EXTRA381.' + l + ',G={"ru353.mld":"{v} mld {c}","ru353.mln":"{v} mln {c}","ru353.lt1":"<1 mln {c}"};const t=(k,o={})=>{const s=I[k]||G[k];if(!s)throw new Error("brak "+k);return s.replace(/\\{(\\w+)\\}/g,(m,a)=>{if(o[a]===undefined)throw new Error(k+" "+a);return o[a];});};' +
+      'const escH=x=>String(x),gAgeNote=()=>"",nfmt=(v,d)=>v.toFixed(d),ru353Num=v=>typeof v==="number"&&isFinite(v),ru353Kw=q=>/^\\d{4}-Q[1-4]$/.test(q);' + html.slice(p0, p1) + html.slice(od, kon) + ';return ru673Bank;')();
+    const rb = {rez: {asof: '2026-12-11', v: 698.7, t1: 9.6, t4: -20.2, r1: null}, kurs: {asof: '2026-12-19', w: {USD: {v: 83.4458, m1: 1.8, r1: 4.3}, EUR: {v: 96.1}, CNY: null}},
+      bil: {asof: '2026-Q2', biez: 16949.2, fin: 8268.6, bezp: -453.9, port: -61.5, rez: 7252, biez4: null, fin4: null}, m2: {asof: '2026-12-01', m2: 139819.6, m2_r: 11.9, lok: 46059.7, lok_r: null}};
+    const x = F({rb});
+    for (const w of ['<b>698.7 mld USD</b>', '−20.2 mld USD', '<b>83.45</b>', '1 CNY = — RUB', '+4.3%', '<b>8.3 mld USD</b>', '+7.3 mld USD', '+16.9 mld USD', '−454 mln USD', '<b>139.8</b>', '46.1']) assert.ok(x.includes(w), l + ' ' + w + ' | ' + x);
+    assert.ok(x.includes(l === 'pl' ? 'rubel słabszy niż rok temu' : 'weaker than a year ago')); assert.ok(x.includes(l === 'pl' ? 'ulokowała za granicą netto' : 'placed a net'));
+    assert.ok(F({rb: {...rb, bil: {...rb.bil, fin: -2000}}}).includes(l === 'pl' ? 'napłynęło do Rosji' : 'came into Russia'));
+    assert.ok(!/NaN|undefined|null/.test(x)); assert.equal(F({}), ''); assert.equal(F({rb: {ok: {}}}), ''); assert.equal(F({rb: {rez: {asof: '2026-12-11', v: null}}}), '');
+  }
+  assert.ok(html.includes('ru673Bank(RU353.j)+ru353Rez(RU353.j)'));
+});

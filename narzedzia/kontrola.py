@@ -7006,7 +7006,7 @@ def lng_kontrola(j, R):
 #     (listopad 2025: ok. 4 190 USD); (4) kopia złota w rosja.json starsza niż źródło w surowce.json albo z inną wartością = ⚠️.
 PLIKI.insert(PLIKI.index('krypto-dzien'), 'rosja')   # przed plikami krypto dziennie (test: PLIKI[-2:] bez zmian)
 LIMIT_MIN['rosja'] = 30 * 60
-AW_BEZ_BLEDU.update({k: 'Rosja — część z błędem zostaje z datą (v353); wiek danych w wierszach świeżości' for k in ('rosja', 'rosja_ue', 'rosja_bis', 'rosja_imts', 'rosja_rez')})
+AW_BEZ_BLEDU.update({k: 'Rosja — część z błędem zostaje z datą (v353); wiek danych w wierszach świeżości' for k in ('rosja', 'rosja_ue', 'rosja_bis', 'rosja_imts', 'rosja_rez', 'rosja_bank')})
 RU_K_ETYKIETA = {'ue': 'Rosja: handel UE z Rosją (miesięcznie)', 'bis': 'Rosja: należności banków świata (kwartalnie)',
                  'imts': 'Rosja: handel Rosji wg partnerów (miesięcznie)', 'rez': 'Rosja: rezerwy walutowe (miesięcznie)',
                  'zloto': 'Rosja: złoto banku centralnego w tonach (miesięcznie)'}
@@ -7057,6 +7057,39 @@ def rosja_swiezosc(j, now=None):
             note = f'próg {fmt_wiek(prog)} — najwyżej uwaga' + (
                 f'; spodziewana zmiana {czas_pl(nt)}' + (' — zaległa (przerwa u źródła?)' if pt and pt < now else '') if pt else '')
         rows.append((label, st, w, str(txt), note))
+    return rows
+
+
+# v673: urzędowe dane banku centralnego Rosji (blok rb): etykieta, próg w dniach (rezerwy co tydzień po ok. 7 dniach, kurs w dni robocze + ferie noworoczne 1–8.01,
+# pieniądz stan na 1. dzień miesiąca po ok. 20 dniach, bilans kwartał po ok. 80–170 dniach); najwyżej ⚠️. Zgodność: rezerwy tygodniowe wobec miesięcznych z MFW.
+RB_K = {'rez': ('Rosja: rezerwy co tydzień', 22), 'kurs': ('Rosja: kurs rubla', 13), 'm2': ('Rosja: pieniądz w obiegu', 60), 'bil': ('Rosja: bilans płatniczy (kwartalnie)', 200)}
+RB_K_ZGODA = 5.0         # % — największa różnica rezerw z tych samych dni (inna wycena złota: do ok. 1%; koniec miesiąca a najbliższy piątek: do ok. 3%)
+
+
+def rosja_bank_swiezosc(j, now=None):
+    now = now or NOW
+    B = j.get('rb') if isinstance(j, dict) and isinstance(j.get('rb'), dict) else None
+    if not B:
+        return []
+    rows = []
+    for p, (label, prog) in RB_K.items():
+        a = str((B.get(p) or {}).get('asof') or '') if isinstance(B.get(p), dict) else ''
+        m = re.fullmatch(r'(\d{4})-Q([1-4])', a)
+        try:
+            d = dt.date(int(m.group(1)) + (m.group(2) == '4'), int(m.group(2)) % 4 * 3 + 1, 1) if m else dt.date.fromisoformat(a)
+        except ValueError:
+            rows.append((label, '?', None, None, 'brak danych tej części w pliku')); continue
+        w = int((now - dt.datetime(d.year, d.month, d.day, tzinfo=dt.timezone.utc)).total_seconds() // 60)
+        st, note = ('⚠️', f'próg {prog} dni — najwyżej uwaga') if w > prog * 1440 else ('✅', '')
+        if p == 'rez':
+            M = j.get('rez') if isinstance(j.get('rez'), dict) else {}
+            mm = _ru_k_mies(M.get('asof'))
+            if mm and _ru_k_num(M.get('razem')) and M['razem'] > 0 and _ru_k_num(B[p].get('v')):
+                kon = dt.date(int(mm[:4]) + (mm[5:] == '12'), int(mm[5:]) % 12 + 1, 1)   # dzień po miesiącu
+                roz = (B[p]['v'] / M['razem'] - 1) * 100
+                if abs((d - kon).days) <= 5 and abs(roz) > RB_K_ZGODA:
+                    st, note = '⚠️', f'rezerwy tygodniowe i miesięczne różnią się o {_ru_k_f(roz, 1)}% (próg {_ru_k_f(RB_K_ZGODA, 0)}%)'
+        rows.append((label, st, w, a, note))
     return rows
 
 
@@ -16836,7 +16869,7 @@ def kontrola():
         elif st == '?':
             R['uwagi'].append(f'{label}: {note}')
     # 3c-ru. v353: Rosja (data/rosja.json) — świeżość każdej części osobnym wierszem (lista SWIEZOSC bez zmian); najwyżej ⚠️
-    for label, st, w, txt, note in rosja_swiezosc(files.get('rosja')):
+    for label, st, w, txt, note in rosja_swiezosc(files.get('rosja')) + rosja_bank_swiezosc(files.get('rosja')):   # v673
         R['swiezosc'].append({'zrodlo': label, 'status': st, 'wiek_min': w, 'data': txt, 'uwaga': note})
         if st == '⚠️':
             R['uwagi'].append(f'{label}: dane z {txt} — {fmt_wiek(w)} temu ({note})')

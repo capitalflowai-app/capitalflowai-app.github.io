@@ -166,7 +166,7 @@ ZRODLA_META = {
     'kursy': 'ecb', 'kursy_pln': 'ecb', 'rynki_fx': 'ecb', 'rynki_buba': 'bundesbank', 'snb': 'snb', 'ue': 'eurostat',
     'kanada': 'statcan', 'korea': 'fss-korea', 'spw': 'mf-polska', 'meksyk': 'banxico', 'safe': 'safe-chiny', 'jpx': 'jpx',
     'dolar': 'dolarapi',
-    'rosja': ('eurostat', 'bis', 'imf'), 'rosja_ue': 'eurostat', 'rosja_bis': 'bis', 'rosja_imts': 'imf', 'rosja_rez': 'imf',   # v353: Rosja z otwartych źródeł międzynarodowych (te same trzy źródła co dotąd — liczba źródeł nie rośnie)
+    'rosja': ('eurostat', 'bis', 'imf'), 'rosja_ue': 'eurostat', 'rosja_bis': 'bis', 'rosja_imts': 'imf', 'rosja_rez': 'imf', 'rosja_bank': 'cbr',   # v353: Rosja z otwartych źródeł międzynarodowych (te same trzy źródła co dotąd — liczba źródeł nie rośnie)
     'obce': ('nsdl', 'twse', 'hkex', 'bcb', 'tcmb', 'thaibma'), 'obce_in': 'nsdl', 'obce_tw': 'twse', 'obce_hk': 'hkex', 'obce_br': 'bcb',
     'obce_tr': 'tcmb', 'obce_th': 'thaibma',
     # --- fundusze i indeksy ---
@@ -4200,6 +4200,20 @@ def _bcb_ws_post(xml, timeout=60):
                                  headers={'User-Agent': 'CapitalFlowAI-collector/1.0', 'Content-Type': 'text/xml; charset=utf-8', 'SOAPAction': '""'})
     with urllib.request.urlopen(req, timeout=timeout) as r:
         return r.read()
+
+
+def _rb_pobierz(url, body=None, akcja=None):   # v673
+    """Zapytanie do banku centralnego Rosji: GET albo SOAP (body + nazwa akcji). Ogólny nagłówek — bez nazwy projektu i danych właściciela."""
+    h = {'User-Agent': 'Mozilla/5.0 (compatible; data-reader)'}
+    if body is None:
+        return get_bytes_maks(url, h, RB_LIMIT_S, RB_MAKS_B)
+    h.update({'Content-Type': 'text/xml; charset=utf-8', 'SOAPAction': f'"http://web.cbr.ru/{akcja}"'})
+    _zuz_licz(url, h)
+    with urllib.request.urlopen(urllib.request.Request(url, data=body.encode('utf-8'), headers=h), timeout=RB_LIMIT_S) as r:
+        b = r.read(RB_MAKS_B + 1)
+    if len(b) > RB_MAKS_B:
+        raise RuntimeError(f'odpowiedź dłuższa niż {RB_MAKS_B} B (limit)')
+    return b
 
 
 def _bcb_ws_rows(raw):
@@ -31064,8 +31078,8 @@ def build_lng(prev=None, now=None, fetch=None, budzet_s=None, run_t0=None):
 
 
 # ===================== v353: ROSJA — data/rosja.json (GLOBAL, karta regionu „Rosja”; zadanie v353) =====================
-# Decyzja właściciela 11.10: wszystkie DARMOWE i LEGALNE dane o Rosji. Mieszka w Niemczech (sankcje UE i USA), więc BEZ giełdy moskiewskiej i podmiotów
-# z list sankcyjnych (jej instytucje rozliczeniowe i depozytowe, bank centralny Rosji bezpośrednio) — wyłącznie otwarte źródła MIĘDZYNARODOWE, bez klucza:
+# Decyzja właściciela 11.10 i 21.12.2026: wszystkie DARMOWE i LEGALNE dane o Rosji (sankcje UE i USA), także prosto z jej banku centralnego (blok rb, v673);
+# bez giełdy w Moskwie i jej spółek rozliczeniowych (lista UE od 23.07.2026, także USA i Wielka Brytania). Źródła międzynarodowe, bez klucza:
 #   ue   — handel UE27 z Rosją, miesięcznie (urzędowa statystyka UE, wszystkie towary; licencja CC BY 4.0): import, eksport, saldo, ten sam miesiąc rok
 #          wcześniej, sumy 12 miesięcy i średnia miesięczna z 2021 r. (przed 2022); wartości w mln EUR, 1 zapytanie ok. 8 KB;
 #   bis  — należności banków świata wobec Rosji, kwartalnie (statystyki lokalizacyjne banków; wszystkie kraje raportujące razem + 6 największych): wartość
@@ -31309,7 +31323,159 @@ def _ru_pobierz(url, timeout, maks=None):
     return get_bytes_maks(url, h, timeout, maks)
 
 
-def build_rosja(prev=None, now=None, fetch=None, budzet_s=None, run_t0=None, su=None):
+# v673: BANK CENTRALNY ROSJI — blok rb pliku rosja.json. Decyzja właściciela 21.12.2026 (zniósł wcześniejsze ograniczenie). Zakaz UE dotyczy transakcji
+# na rezerwach i aktywach banku, nie czytania darmowej statystyki. Bez klucza; każda część z własną datą, bramką i zakresem wartości; brak = None, nigdy 0:
+#   rez  — rezerwy walutowe co tydzień (mld USD, usługa SOAP): zmiana 1, 4 i 52 tygodnie;
+#   kurs — urzędowy kurs rubla: ile rubli za 1 USD, EUR, CNY; zmiana ceny waluty w % przez miesiąc i rok (plus = rubel słabszy);
+#   m2   — pieniądz M2 i lokaty ludności (mld RUB, stan na 1. dzień miesiąca), zmiana 12 miesięcy;
+#   bil  — bilans płatniczy, kwartał (mln USD): rachunek bieżący, finansowy (plus = kapitał netto ZA GRANICĘ, razem z rezerwami), bezpośrednie, akcje
+#          i obligacje, rezerwy; sprawdzian: bieżący + kapitałowy + błędy i pominięcia = finansowy (inaczej błąd części). „date” wydawcy = dzień PO kwartale.
+RB_URL_SOAP = 'https://www.cbr.ru/DailyInfoWebServ/DailyInfo.asmx'
+RB_URL_KURS = 'https://www.cbr.ru/scripts/XML_dynamic.asp?date_req1={a}&date_req2={b}&VAL_NM_RQ={k}'
+RB_URL_DANE = 'https://www.cbr.ru/dataservice/data?y1={a}&y2={b}&publicationId={p}&datasetId={d}'
+RB_WAL = {'USD': 'R01235', 'EUR': 'R01239', 'CNY': 'R01375'}
+RB_BIL = {'biez': (8, 9), 'kap': (8, 10), 'fin': (8, 11), 'bledy': (8, 12), 'bezp': (11, 19), 'port': (11, 20), 'rez': (11, 23)}
+RB_CO_MIN = {'rez': 720, 'kurs': 360, 'm2': 1440, 'bil': 4320}   # minut między pobraniami części
+RB_LIMIT_S, RB_MAKS_B, RB_BUDZET_S = 20, 400_000, 60
+RB_ZGODA = 5.0           # mln USD — dopuszczalna różnica w sprawdzianie bilansu (zaokrąglenia; 21.12.2026: 0,01)
+
+
+def _rb_wstecz(D, dzien, dni, zapas=10):
+    """Wartość z dnia o dni wcześniej (albo najbliższego wcześniejszego, najwyżej zapas dni) — brak = None."""
+    cel = datetime.date.fromisoformat(dzien) - datetime.timedelta(days=dni)
+    for i in range(zapas + 1):
+        v = D.get((cel - datetime.timedelta(days=i)).isoformat())
+        if v is not None:
+            return v
+    return None
+
+
+def _rb_pct(a, b):
+    return None if a is None or not b else round((a / b - 1) * 100, 1)
+
+
+def parse_rb_rez(raw):
+    """Rezerwy co tydzień (<mr><D0>…</D0><val>…</val></mr>), mld USD; odczyt poza [100, 3000] (także zero) pominięty."""
+    D = {}
+    for d, v in re.findall(r'<D0>(\d{4}-\d\d-\d\d)[^<]*</D0>\s*<val>([\d.]+)</val>', raw.decode('utf-8', 'replace')):
+        if 100 <= float(v) <= 3000:
+            D[d] = float(v)
+    if not D:
+        raise RuntimeError('brak rezerw tygodniowych w odpowiedzi')
+    a = max(D)
+    r = lambda n, zap=0: (lambda p: None if p is None else round(D[a] - p, 1))(_rb_wstecz(D, a, n, zap))   # noqa: E731
+    return {'asof': a, 'u': 'mld USD', 'v': D[a], 't1': r(7), 't4': r(28), 'r1': r(364, 7)}
+
+
+def parse_rb_kurs(raws):
+    """Kursy urzędowe: {waluta: XML} → rubli za 1 jednostkę waluty, ostatni wspólny dzień, zmiana ceny waluty w % (miesiąc, rok)."""
+    S = {}
+    for w, raw in raws.items():
+        D = {}
+        for d, blok in re.findall(r'<Record Date="(\d\d\.\d\d\.\d{4})"[^>]*>(.*?)</Record>', raw.decode('windows-1251', 'replace'), re.S):
+            n, v = re.search(r'<Nominal>(\d+)</Nominal>', blok), re.search(r'<Value>([\d ,]+)</Value>', blok)
+            if n and v and int(n.group(1)) > 0:
+                x = float(v.group(1).replace(' ', '').replace(',', '.')) / int(n.group(1))
+                if 0.5 <= x <= 2000:
+                    D['-'.join(reversed(d.split('.')))] = x
+        if not D:
+            raise RuntimeError(f'brak kursu {w}')
+        S[w] = D
+    wsp = set.intersection(*(set(D) for D in S.values()))
+    if not wsp:
+        raise RuntimeError('brak wspólnego dnia kursów')
+    a = max(wsp)
+    return {'asof': a, 'w': {w: {'v': round(D[a], 4), 'm1': _rb_pct(D[a], _rb_wstecz(D, a, 30)), 'r1': _rb_pct(D[a], _rb_wstecz(D, a, 365))} for w, D in S.items()}}
+
+
+def _rb_wiersze(raw, nazwa=None):
+    """JSON usługi danych → {data: wartość}; przy kilku kolumnach tylko kolumna o podanej nazwie."""
+    j = json.loads(raw)
+    kol = {h['id']: str(h['elname']).strip() for h in j['headerData']}
+    return {r['date'][:10]: float(r['obs_val']) for r in j['RawData']
+            if _ru_ok(r.get('obs_val')) and (len(kol) == 1 or kol.get(r.get('colId'), kol.get(r.get('element_id'))) == nazwa)}
+
+
+def parse_rb_m2(raw):
+    """Pieniądz M2 („Всего”) i lokaty ludności, mld RUB, stan na 1. dzień miesiąca."""
+    M, L = _rb_wiersze(raw, 'Всего'), _rb_wiersze(raw, 'Другие депозиты домашних хозяйств')
+    if not M:
+        raise RuntimeError('brak M2 w odpowiedzi')
+    a = max(M)
+    if not 20_000 <= M[a] <= 2_000_000 or (L.get(a) is not None and not 0 < L[a] < M[a]):
+        raise RuntimeError(f'M2 {a} poza zakresem ({M[a]:.0f} mld RUB)')
+    p = f'{int(a[:4]) - 1}{a[4:]}'
+    return {'asof': a, 'u': 'mld RUB', 'm2': M[a], 'm2_r': _rb_pct(M[a], M.get(p)), 'lok': L.get(a), 'lok_r': _rb_pct(L.get(a), L.get(p))}
+
+
+def parse_rb_bil(raws):
+    """Bilans płatniczy kwartalnie, mln USD; ostatni kwartał ze wszystkimi czterema składnikami sprawdzianu; sumy 4 kwartałów tylko z kompletu."""
+    S = {k: _rb_wiersze(b, 'Сальдо') for k, b in raws.items()}
+    wsp = sorted(set(S['biez']) & set(S['kap']) & set(S['fin']) & set(S['bledy']))
+    if not wsp:
+        raise RuntimeError('brak wspólnego kwartału bilansu')
+    for d in wsp:
+        r = S['biez'][d] + S['kap'][d] + S['bledy'][d] - S['fin'][d]
+        if abs(r) > RB_ZGODA:
+            raise RuntimeError(f'bilans {d} się nie domyka (różnica {r:.0f} mln USD)')
+    a = wsp[-1]
+    y, m = int(a[:4]), int(a[5:7])
+    if a[8:] != '01' or m not in (1, 4, 7, 10):
+        raise RuntimeError(f'nieznana data kwartału {a}')
+    y, q = (y - 1, 4) if m == 1 else (y, (m - 1) // 3)
+    c4 = lambda k: round(sum(S[k][d] for d in wsp[-4:]), 1) if len(wsp) >= 4 and _rb_rok(wsp[-4], a) else None   # noqa: E731
+    return {'asof': f'{y}-Q{q}', 'u': 'mln USD', **{k: (None if S[k].get(a) is None else round(S[k][a], 1)) for k in ('biez', 'fin', 'bezp', 'port', 'rez')},
+            'biez4': c4('biez'), 'fin4': c4('fin')}
+
+
+def _rb_rok(a, b):
+    """Czy od a do b są dokładnie 3 kwartały (cztery kolejne kwartały bez dziury)."""
+    return (int(b[:4]) - int(a[:4])) * 12 + int(b[5:7]) - int(a[5:7]) == 9
+
+
+def _rb_czesc(p, now, get):
+    r1, r2 = now.year - 2, now.year + 1
+    if p == 'rez':
+        body = ('<?xml version="1.0" encoding="utf-8"?><soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/"><soap:Body>'
+                f'<mrrf7DXML xmlns="http://web.cbr.ru/"><fromDate>{(now - datetime.timedelta(days=400)).date()}</fromDate><ToDate>{now.date()}</ToDate>'
+                '</mrrf7DXML></soap:Body></soap:Envelope>')
+        return parse_rb_rez(get(RB_URL_SOAP, body, 'mrrf7DXML'))
+    if p == 'kurs':
+        a, b = ((now + datetime.timedelta(days=d)).strftime('%d/%m/%Y') for d in (-385, 1))
+        return parse_rb_kurs({w: get(RB_URL_KURS.format(a=a, b=b, k=k)) for w, k in RB_WAL.items()})
+    if p == 'm2':
+        return parse_rb_m2(get(RB_URL_DANE.format(a=r1, b=r2, p=5, d=7)))
+    return parse_rb_bil({k: get(RB_URL_DANE.format(a=r1, b=r2, p=x, d=d)) for k, (x, d) in RB_BIL.items()})
+
+
+def build_ru_bank(prev, now, get):
+    """v673: blok rb pliku rosja.json. Część z błędem albo starszym odczytem zostaje poprzednia, z własną datą; ponowienie po 60 min."""
+    prev = prev if isinstance(prev, dict) else {}
+    iso, t0 = now.replace(microsecond=0).isoformat(), time.monotonic()
+    st = json.loads(json.dumps(prev.get('st') or {}))
+    out, ok, err = {}, {}, {}
+    for p, co in RB_CO_MIN.items():
+        stara, q = prev.get(p) if isinstance(prev.get(p), dict) else None, st.setdefault(p, {})
+        if stara:
+            out[p] = stara
+        if _su_min(now, q.get('try')) < RU_PO_BLEDZIE_MIN or _su_min(now, q.get('at')) < co or time.monotonic() - t0 > RB_BUDZET_S:
+            ok[p] = 'cached' if stara and not q.get('err') else False
+            if q.get('err'):
+                err[p] = q['err']
+            continue
+        q['try'] = iso
+        try:
+            n = _rb_czesc(p, now, get)
+            if stara and n['asof'] < stara['asof']:
+                raise RuntimeError(f'odczyt starszy niż zapisany ({n["asof"]} < {stara["asof"]})')
+            out[p] = n; ok[p] = True; q['at'] = iso; q.pop('err', None)
+        except Exception as e:  # noqa
+            ok[p] = False; err[p] = q['err'] = mask(f'{p}: {e}')[:160]
+            META['errors'].append(mask(f'Rosja, bank centralny — {p}: {e}')[:200])
+    return {**out, 'ok': ok, 'err': err, 'part_at': {p: st[p]['at'] for p in RB_CO_MIN if st[p].get('at') and p in out}, 'st': st}
+
+
+def build_rosja(prev=None, now=None, fetch=None, budzet_s=None, run_t0=None, su=None, bank=None):
     """v353: data/rosja.json. Każde źródło z własną bramką (_ru_due) i budżetem czasu; źródło z błędem — poprzednia część z datą (ok False, krótki
     zamaskowany błąd err); część bez próby — 'cached' (z danymi) albo False (jeszcze nie pobrana). Plik innej wersji = start od zera. Złoto (zloto)
     kopiowane z su (surowce.json tego przebiegu) bez zapytań."""
@@ -31379,6 +31545,10 @@ def build_rosja(prev=None, now=None, fetch=None, budzet_s=None, run_t0=None, su=
             META['errors'].append(mask('Rosja ' + zle[p])[:200])
     if pominiete:
         META['notes'].append('Rosja: pominięte w tym przebiegu — ' + ', '.join(pominiete))
+    if bank and not late:   # v673: urzędowe dane banku centralnego Rosji; bez funkcji pobierania (testy) albo w długim przebiegu zostaje poprzedni blok
+        out['rb'] = build_ru_bank(prev.get('rb'), now, bank)
+    elif isinstance(prev.get('rb'), dict):
+        out['rb'] = prev['rb']
     return out
 
 
@@ -35914,16 +36084,19 @@ def main():
             if prev_res: save('rezerwy', rezerwy_chiny_safe(prev_res, _SU_RUN.get('su'))); print('MFW zawiódł — zachowano poprzedni rezerwy.json z', prev_res.get('at'))
     # v353: ROSJA (data/rosja.json; karta regionu „Rosja” na mapie GLOBAL) — handel UE z Rosją (miesięcznie), należności banków świata wobec Rosji
     # (kwartalnie), handel Rosji wg partnerów jako kontrola i rezerwy walutowe Rosji (MFW), złoto w tonach z surowce.json tego przebiegu (bez zapytań);
-    # tylko otwarte źródła międzynarodowe, bez giełdy moskiewskiej i podmiotów z list sankcyjnych; części z własnymi bramkami i budżetem czasu
+    # v673: do tego urzędowe dane banku centralnego Rosji (blok rb); bez podmiotów z list sankcyjnych; części z własnymi bramkami i budżetem czasu
     # (zwykle 0–2 zapytania w przebiegu); awaria budowniczego = poprzedni plik. META ok: rosja_ue, rosja_bis, rosja_imts, rosja_rez.
     prev_ru = previous('rosja')
     try:
-        ru_ = build_rosja(prev_ru, run_t0=_RUN_T0[0], su=_SU_RUN.get('su'))
+        ru_ = build_rosja(prev_ru, run_t0=_RUN_T0[0], su=_SU_RUN.get('su'), bank=_rb_pobierz)
         save('rosja', ru_)
         META['ok']['rosja_ue'] = ru_['ok']['ue']
         META['ok']['rosja_bis'] = ru_['ok']['bis']
         META['ok']['rosja_imts'] = ru_['ok']['imts']
         META['ok']['rosja_rez'] = ru_['ok']['rez']
+        if isinstance(ru_.get('rb'), dict):   # v673: False = któraś część z błędem (poprzednia zostaje z datą)
+            o_ = list(ru_['rb']['ok'].values())
+            META['ok']['rosja_bank'] = False if False in o_ else (True if True in o_ else 'cached')
     except Exception as e:  # noqa
         META['errors'].append(mask(f'Rosja: {e}')[:200]); META['ok']['rosja'] = False
         if prev_ru:
