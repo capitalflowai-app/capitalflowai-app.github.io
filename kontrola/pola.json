@@ -1,4 +1,4 @@
-{"v": 1, "at": "2026-12-21T07:35:26+00:00",
+{"v": 1, "at": "2026-12-21T08:21:23+00:00",
 "p": {
 "aukcje/last/*/accepted_bln": {"w": 100},
 "aukcje/last/*/btc": {"w": 100},
@@ -410,8 +410,8 @@
 "dzwignia/hist/*/basis_3m_btc_d": {"w": 80},
 "dzwignia/hist/*/basis_3m_eth": {"w": 80},
 "dzwignia/hist/*/basis_3m_eth_d": {"w": 80},
-"dzwignia/hist/*/bn_btc": {"w": 96},
-"dzwignia/hist/*/bn_eth": {"w": 96},
+"dzwignia/hist/*/bn_btc": {"w": 98},
+"dzwignia/hist/*/bn_eth": {"w": 98},
 "dzwignia/hist/*/d": {"w": 100},
 "dzwignia/hist/*/dvol_btc": {"w": 98},
 "dzwignia/hist/*/dvol_eth": {"w": 98},
