@@ -72,9 +72,9 @@
 "ost": "2026-12-19T00:34:10+00:00"
 },
 "Prąd w Polsce RCE €/MWh a strefa Polska €/MWh — różnica próg ; różne miary RDN, średnie arytmetyczne ; kurs orientacyjny z ceny CO z ; rozbieżność do sprawdzenia, sama nie dowodzi błędu danych": {
-"n": 11,
+"n": 12,
 "od": "2026-12-20T20:11:02+00:00",
-"ost": "2026-12-21T17:44:09+00:00"
+"ost": "2026-12-21T20:15:17+00:00"
 },
 "Prąd w Polsce: cena w kwadransach, dziś i jutro dziennie : dane z — jutrzejsza jeszcze nie opublikowana po godzinie publikacji ok. czasu polskiego; sprawdzenie po UTC — najwyżej uwaga": {
 "n": 2,
@@ -107,9 +107,9 @@
 "ost": "2026-12-21T15:47:07+00:00"
 },
 "TARGET: salda krajów strefy euro EBC, miesięcznie : dane z — miesiąc danych starszy niż od końca — źródło spóźnia się z publikacją zwykle ok. ; najwyżej uwaga": {
-"n": 9,
+"n": 10,
 "od": "2026-12-21T00:25:11+00:00",
-"ost": "2026-12-21T17:44:09+00:00"
+"ost": "2026-12-21T20:15:17+00:00"
 },
 "USDT skarbiec — odczyt sieci Ethereum: brak tej części w pliku źródło nie odpowiada od ponad": {
 "n": 2,
@@ -125,6 +125,11 @@
 "n": 27,
 "od": "2026-12-18T12:19:06+00:00",
 "ost": "2026-12-21T07:12:15+00:00"
+},
+"błąd zbieracza: Dźwignia: MEXC: rozmiar kontraktu ETH: brak rozmiaru kontraktu; brak wiersza ETH_USDT — zostaje poprzedni": {
+"n": 1,
+"od": "2026-12-21T20:15:17+00:00",
+"ost": "2026-12-21T20:15:17+00:00"
 },
 "błąd zbieracza: Eksport zbóż USA: HTTP Error Service Temporarily Unavailable": {
 "n": 1,
@@ -225,6 +230,11 @@
 "n": 5,
 "od": "2026-12-19T19:53:34+00:00",
 "ost": "2026-12-20T12:37:24+00:00"
+},
+"błąd zbieracza: szlaki pw: błąd warstwy: Unable to perform query. Too many requests. — limit darmowego planu: zwykle mija sam automat ponawia ; jeśli trwa dłużej niż : uruchom naprawę np. Claude z plikiem kontrola/ostatnia.md albo poproś os": {
+"n": 1,
+"od": "2026-12-21T20:15:17+00:00",
+"ost": "2026-12-21T20:15:17+00:00"
 },
 "ceny-mies.json: HTTP brak pliku": {
 "n": 1,
@@ -357,19 +367,24 @@
 "ost": "2026-12-20T23:16:26+00:00"
 },
 "surowce: pozycje producentów — ropa Murban, Abu Zabi stan na wtorek, publ. w piątek : dane z — próg — najwyżej uwaga": {
-"n": 34,
+"n": 35,
 "od": "2026-12-18T12:19:06+00:00",
-"ost": "2026-12-21T17:44:09+00:00"
+"ost": "2026-12-21T20:15:17+00:00"
 },
 "surowce: ropa i gaz dziennie strona dzienna T API co tydzień : dane z — próg godziny robocze — najwyżej uwaga; spodziewana publikacja": {
-"n": 3,
+"n": 4,
 "od": "2026-12-21T15:31:47+00:00",
-"ost": "2026-12-21T17:44:09+00:00"
+"ost": "2026-12-21T20:15:17+00:00"
 },
 "sw.js: HTTP": {
 "n": 1,
 "od": "2026-12-21T00:25:11+00:00",
 "ost": "2026-12-21T00:25:11+00:00"
+},
+"szlaki.json: części bez odpowiedzi: cies": {
+"n": 1,
+"od": "2026-12-21T20:15:17+00:00",
+"ost": "2026-12-21T20:15:17+00:00"
 },
 "tokenizowane aktywa dane emitentów : ostatni odczyt niepełny — Centrifuge Protocol: ValueError: pule w innej walucie: wartości bez kursu — poprzedni odczyt stan ; Ondo Global Markets: wykres emitenta stoi od — w sumach liczba z nagłówka jeg": {
 "n": 6,
@@ -387,14 +402,14 @@
 "ost": "2026-12-19T17:35:29+00:00"
 },
 "tokenizowane aktywa dane emitentów : xStocks — pominięte tokeny bez dowodu rezerw mogą być warte do USD wartości produktu : emitent może nie publikować dowodu dla tokenów w obiegu; produkt dalej w sumach tylko uwaga": {
-"n": 34,
+"n": 35,
 "od": "2026-12-18T12:19:06+00:00",
-"ost": "2026-12-21T17:44:09+00:00"
+"ost": "2026-12-21T20:15:17+00:00"
 },
 "tokenizowane aktywa: zmiana produktów z listy — własna vs źródło różnica pkt proc., próg ; źródło liczy od punktu godzinowego sprzed , my od dziennego zapisu z chwili pobrania — sprawdzić, czy różnica się utrzymuje": {
-"n": 18,
+"n": 19,
 "od": "2026-12-18T12:19:06+00:00",
-"ost": "2026-12-21T17:44:09+00:00"
+"ost": "2026-12-21T20:15:17+00:00"
 },
 "usda-eksport.json: części bez odpowiedzi: eksport": {
 "n": 1,
@@ -510,6 +525,11 @@
 "n": 1,
 "od": "2026-12-19T22:39:38+00:00",
 "ost": "2026-12-19T22:39:38+00:00"
+},
+"zbieracz zgłasza błędy w kolejnych dniach kontroli szlaki pw: błąd warstwy: Unable to perform query. Too many requests.; Dźwignia: MEXC: rozmiar kontraktu ETH: brak rozmiaru kontraktu; brak wiersza ETH_USDT — zostaje poprzedni — strona i pu": {
+"n": 1,
+"od": "2026-12-21T20:15:17+00:00",
+"ost": "2026-12-21T20:15:17+00:00"
 },
 "zgodność cen BTC/ETH: brak odczytu HTTP Error Too Many Requests": {
 "n": 12,
