@@ -91,13 +91,16 @@ def usterki(s):
     return out
 
 
+SK_BEZ_USTEREK = ('klimat/po/',)   # v675: opady dzień po dniu — jeden deszczowy dzień między suchymi to pogoda, nie błąd zapisu
+
+
 def sprawdz_usterki(czyt, pliki):
     """v670: → [{'p': plik i ścieżka, 'r': rodzaj, 'd', 'a', 'b'}] dla wszystkich szeregów z co najmniej SK_MIN2 punktami."""
     w = []
     for f in pliki:
         j = czyt(f)
         if isinstance(j, (dict, list)):
-            w += [{'p': f + p, 'r': r, 'd': d, 'a': a, 'b': b} for p, s in szeregi(j, '', SK_MIN2 - 1) for r, d, a, b in usterki(s)]
+            w += [{'p': f + p, 'r': r, 'd': d, 'a': a, 'b': b} for p, s in szeregi(j, '', SK_MIN2 - 1) if not (f + p).startswith(SK_BEZ_USTEREK) for r, d, a, b in usterki(s)]
     return w
 
 

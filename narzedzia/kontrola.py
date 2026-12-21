@@ -1632,7 +1632,7 @@ def uwagi_porzadek(uwagi, trwa, files=None, zewn=()):
             kr, dl = [], []
             for c in m[2].split(', '):
                 w = wiek_min(pa.get(c)) if pa.get(c) else None
-                if w is not None and w < UW_CHWILA_H * 60: kr.append(c)
+                if w is not None and w < UW_CHWILA_H * 60 or not pa and {m[1], f'{m[1]}_{c}'} & krotkie: kr.append(c)   # v675: plik bez chwil części — rozstrzyga pamięć awarii
                 elif not any(k in opisane or k in wymienione for k in H if k not in krotkie and k.endswith('_' + c)): dl.append(c)
             if kr: B.append(f'{m[1]}.json: części bez odpowiedzi: ' + ', '.join(kr))
             if dl: A.append(f'{m[1]}.json: części bez odpowiedzi: ' + ', '.join(dl))
@@ -4743,6 +4743,37 @@ def testy_zegar_uwagi(meta):
     if not (isinstance(v, str) and v.strip()):
         return []
     return [f'testy automatu padają przy sprawdzonej wersji kodu: {v.strip()[:200]} — przyczyną jest data albo środowisko; dane są odświeżane dalej, test do naprawy (uruchom naprawę, np. Claude, z plikiem kontrola/ostatnia.md)']
+
+
+# v675: ta sama giełda z dwóch źródeł — plik miesięczny (oecd.json: share) i notowania dzienne (indeksy.json). Test wsteczny 21.12.2026 (9 miesięcy, 13 krajów): najwyżej 1,2 pkt różnicy.
+# Bez Japonii, USA, Niemiec, Izraela, Holandii, Szwecji i Polski: plik miesięczny ma tam inny indeks (cały rynek zamiast największych spółek), różnice do 19 pkt są prawdziwe.
+GIELDY675 = {'AUS': 'AXJO', 'BRA': 'BVSP', 'CAN': 'GSPTSE', 'CHE': 'SSMI', 'CHN': 'SSEC', 'ESP': 'IBEX', 'FRA': 'FCHI', 'GBR': 'FTSE', 'IDN': 'JKSE', 'IND': 'BSESN', 'KOR': 'KS11', 'MEX': 'MXX', 'TUR': 'XU100'}
+GIELDY675_PKT, GIELDY675_DNI, GIELDY675_MIN = 3.0, 12, 8
+
+
+def gieldy675_uwagi(files):
+    """Zmiana 3-miesięczna średnich miesięcznych w obu plikach; różnica ponad próg = uwaga. Mało porównań = też uwaga (kontrola nie może po cichu przestać działać)."""
+    o, x = ((files.get(n) or {}).get(k) for n, k in (('oecd', 'share'), ('indeksy', 'ix')))
+    if not isinstance(o, dict) or not isinstance(x, dict):
+        return []
+    zle, n = [], 0
+    for iso, kod in GIELDY675.items():
+        d = x[kod].get('d') if isinstance(x.get(kod), dict) else None
+        M = {}
+        for r in d if isinstance(d, list) else ():
+            if isinstance(r, list) and len(r) > 1 and isinstance(r[1], (int, float)) and r[1] > 0:
+                M.setdefault(str(r[0])[:7], []).append(r[1])
+        a = {r[0]: r[1] for r in o.get(iso) or () if isinstance(r, list) and len(r) > 1 and isinstance(r[1], (int, float)) and r[1] > 0}
+        b = {m: sum(v) / len(v) for m, v in M.items() if len(v) >= GIELDY675_DNI}
+        ms = sorted(set(a) & set(b))[-4:]
+        if len(ms) < 4 or (int(ms[3][:4]) - int(ms[0][:4])) * 12 + int(ms[3][5:]) - int(ms[0][5:]) != 3:
+            continue
+        n += 1
+        za, zb = ((q[ms[3]] / q[ms[0]] - 1) * 100 for q in (a, b))
+        if abs(za - zb) > GIELDY675_PKT:
+            zle.append(f'{iso} {ms[3]}: {za:+.1f}% wobec {zb:+.1f}%')
+    out = [f'giełdy z dwóch źródeł różnią się o ponad {GIELDY675_PKT:g} pkt proc. (zmiana 3-miesięczna; plik miesięczny wobec notowań dziennych): ' + '; '.join(zle)] if zle else []
+    return out + ([f'giełdy z dwóch źródeł: porównano tylko {n} z {len(GIELDY675)} krajów'] if n < GIELDY675_MIN else [])
 
 
 def rytm_uwagi(now=None, root='.'):
@@ -13495,7 +13526,7 @@ def eth_k_spojnosc(j):
         if li is None or not 32 <= li <= 4096:
             zle.append('kolejki: limit na epokę poza 32–4096 ETH')
         t, g_ = _ix_dt_k(W.get('t')), _ix_dt_k(W.get('glowa'))
-        if t is not None and g_ is not None and not -5 <= (t - g_).total_seconds() / 60 <= 25:
+        if t is not None and g_ is not None and not -30 <= (t - g_).total_seconds() / 60 <= 25:   # v675: t = początek przebiegu, a zapytanie pada nawet kilkanaście minut później
             zle.append('kolejki: głowa łańcucha odległa od chwili odczytu o więcej niż 25 min')
         H = W.get('hist') if isinstance(W.get('hist'), list) else []
         dni = [r[0] if isinstance(r, list) and len(r) == 4 else None for r in H]
@@ -17014,6 +17045,7 @@ def kontrola():
     R['uwagi'].extend(wersje_uwagi() + wersje_czeka_uwagi())   # v571, v574
     R['uwagi'].extend(naprawa_ai_uwagi())   # v572
     R['uwagi'].extend(rytm_uwagi())   # v575
+    R['uwagi'].extend(gieldy675_uwagi(files))   # v675
     R['uwagi'].extend(ocena_uwagi())   # v589
     R['uwagi'].extend(skoki_uwagi(files))   # v620
     R['pola_teraz'] = pola_teraz(files)   # v630: porównanie z pamięcią i uwaga — pola_zapis w main()

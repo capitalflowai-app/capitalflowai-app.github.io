@@ -42446,9 +42446,10 @@ def kal2_gus_url(tekst, rok):
     pliki = set()
     for href in re.findall(r"(?i)\bhref\s*=\s*[\"']([^\"']+)[\"']", tekst):
         href = _kal2_html.unescape(href)
-        # v515: od 08.12.2026 plik nazywa się ..._w_2026_0712.xlsx (bez „_r”); przyjmujemy „_r” opcjonalnie i przyrostki liczbowe (data wersji)
-        m = re.fullmatch(r'(?:https://stat\.gov\.pl)?(/download/[^?#<>]+/sdds_kalendarz_upowszechniania_danych_w_(20\d{2})(?:_r)?(?:_\d+)*\.xlsx)', href)
-        if m and int(m.group(2)) == rok:
+        # v675: od 21.12.2026 plik nazywa się ..._w_2026_21_12__.xlsx — trzecia zmiana końcówki (wcześniej „_r_11_06”, „_0712”); liczy się katalog, słowo „kalendarz” i rok, końcówka dowolna
+        m = re.fullmatch(r'(?i)(?:https://stat\.gov\.pl)?(/download/[^?#<>]+/([^/?#<>]*kalendarz[^/?#<>]*)\.xlsx)', href)
+        y = m and (re.search(r'_w_(20\d{2})(?!\d)', m.group(2)) or re.search(r'(?<!\d)(20\d{2})(?!\d)', m.group(2)))
+        if y and int(y.group(1)) == rok:
             pliki.add('https://stat.gov.pl' + m.group(1))
     if len(pliki) != 1:
         raise ValueError(f'GUS: oczekiwano jednego odnośnika kalendarza {rok}, jest {len(pliki)}')

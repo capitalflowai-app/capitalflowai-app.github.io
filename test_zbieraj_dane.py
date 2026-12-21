@@ -66899,6 +66899,7 @@ class KontrolaEthV403(unittest.TestCase):
             'epoka nie slot/32': (lambda j: j['wal'].update(epoka=j['wal']['epoka'] + 1), 'epoka nie jest slotem'),
             'limit poza pasmem': (lambda j: j['wal'].update(limit_eth=5), 'limit na epokę'),
             'głowa daleko': (lambda j: j['wal'].update(glowa='2026-10-17T10:00:00+00:00'), 'głowa łańcucha odległa'),
+            'głowa z przyszłości': (lambda j: j['wal'].update(glowa=(datetime.datetime.fromisoformat(j['wal']['t']) + datetime.timedelta(minutes=31)).isoformat()), 'głowa łańcucha odległa'),
             'historia nie rośnie': (lambda j: j['wal']['hist'].insert(0, ['2026-10-17', 1, 2, 3]), 'historia dobowa'),
             'ostatni wiersz historii': (lambda j: j['wal']['hist'][-1].__setitem__(1, 1), 'ostatni wiersz historii'),
             'ostatni dzień historii': (lambda j: j['wal']['hist'][-1].__setitem__(0, '2026-10-18'), 'ostatni wiersz historii'),
@@ -85526,6 +85527,48 @@ class UsdtHistoriaCacheV20261123(unittest.TestCase):
                 self.assertEqual(result, ('cached', 'cached')); self.assertIs(saved, prev)
 
 
+class TestV675Gieldy(unittest.TestCase):
+    """v675: ruch giełd z pliku miesięcznego i z notowań dziennych — 13 krajów z tym samym indeksem."""
+    @classmethod
+    def setUpClass(cls):
+        import importlib.util
+        s = importlib.util.spec_from_file_location('kontrola_v675', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'narzedzia', 'kontrola.py'))
+        cls.k = importlib.util.module_from_spec(s); s.loader.exec_module(cls.k)
+
+    def pliki(self):
+        ms = ['2026-08', '2026-09', '2026-10', '2026-11']
+        ix = {kod: {'cc': None, 'd': [[f'{m}-{d:02d}', 1000.0 + 50 * i + d] for i, m in enumerate(ms) for d in range(1, 21)]} for kod in self.k.GIELDY675.values()}
+        return {'indeksy': {'ix': ix}, 'oecd': {'share': {iso: [[m, 2 * (1010.5 + 50 * i)] for i, m in enumerate(ms)] for iso in self.k.GIELDY675}}}
+
+    def test_zgodne_i_rozjechane(self):
+        k, F = self.k, self.pliki()
+        self.assertEqual(k.gieldy675_uwagi(F), [], 'inna baza indeksu nie przeszkadza — liczy się zmiana')
+        F['oecd']['share']['GBR'][-1][1] *= 1.05
+        u = k.gieldy675_uwagi(F); self.assertEqual(len(u), 1); self.assertIn('GBR 2026-11', u[0])
+        F['oecd']['share']['USA'] = [[m, v * 9] for m, v in F['oecd']['share']['GBR']]
+        self.assertEqual(k.gieldy675_uwagi(F), u, 'kraje z innym indeksem poza porównaniem')
+
+    def test_braki(self):
+        k, F = self.k, self.pliki()
+        for p in ({}, {'oecd': None, 'indeksy': None}, {'oecd': {'share': 'x'}, 'indeksy': {'ix': {}}}):
+            self.assertEqual(k.gieldy675_uwagi(p), [], 'brak pliku zgłasza już kontrola świeżości')
+        for iso in list(k.GIELDY675)[:6]:
+            del F['oecd']['share'][iso][1]
+        self.assertEqual(k.gieldy675_uwagi(F), ['giełdy z dwóch źródeł: porównano tylko 7 z 13 krajów'])
+        F = self.pliki(); F['indeksy']['ix']['FTSE']['d'] = F['indeksy']['ix']['FTSE']['d'][:-15]; F['indeksy']['ix']['BVSP'] = {'cc': 'br'}
+        self.assertEqual(k.gieldy675_uwagi(F), [], 'niepełny miesiąc i plik bez historii — bez porównania, bez wyjątku')
+
+    def test_uwaga_o_pliku_bez_chwil_czesci_i_opady(self):
+        k, u = self.k, 'wiadomosci.json: części bez odpowiedzi: ton'
+        self.assertEqual(k.uwagi_porzadek([u], [{'czesc': 'wiadomosci', 'h': 2}], {'wiadomosci': {'at': 'x'}}), ([], [u]), 'krótka przerwa — przejściowe')
+        self.assertEqual(k.uwagi_porzadek([u], [{'czesc': 'wiadomosci', 'h': 90}], {'wiadomosci': {'at': 'x'}}), ([u], []), 'długa zostaje')
+        import importlib.util
+        s = importlib.util.spec_from_file_location('skoki_v675', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'narzedzia', 'skoki.py'))
+        S = importlib.util.module_from_spec(s); s.loader.exec_module(S)
+        d = [[f'2026-12-{i:02d}', v] for i, v in enumerate((5.1, 5.0, 5.2, 5.1, 5.0, 5.1, 5.2, 5.0, 5.1, 5.0, 5.1, 15.6, 5.1, 5.0), 10)]
+        self.assertTrue(S.sprawdz_usterki({'klimat': {'xx': {'rows': d}}}.get, ['klimat'])); self.assertEqual(S.sprawdz_usterki({'klimat': {'po': {'rows': d}}}.get, ['klimat']), [])
+
+
 class TestV515GusNazwaPliku(unittest.TestCase):
     """v515 (08.12.2026): strona SDDS GUS podaje kalendarz 2026 jako ..._2026_0712.xlsx (bez „_r”) — odczyt 08.12.2026; stary wzorzec dawał „jest 0” od 08.12 03:00 UTC."""
     P = '/download/gfx/portalinformacyjny/pl/defaultstronaopisowa/6610/3/1/sdds_kalendarz_upowszechniania_danych_w_%s.xlsx'
@@ -85535,17 +85578,21 @@ class TestV515GusNazwaPliku(unittest.TestCase):
         return '<a href="' + u + '">Kalendarz</a>'
 
     def test_nowa_nazwa_bez_r_i_dawne_warianty(self):
-        for suf in ('2026_0712', '2026_r', '2026_r_11_06', '2026'):
+        for suf in ('2026_0712', '2026_r', '2026_r_11_06', '2026', '2026_21_12__', '2026_x', '2026_0712_', '2026_21_12_2027'):   # v675: końcówka dowolna, rok zaraz po „_w_”
             with self.subTest(suf=suf):
                 self.assertEqual(zd.kal2_gus_url(self.A(self.P % suf), 2026), 'https://stat.gov.pl' + self.P % suf)
         self.assertEqual(zd.kal2_gus_url(self.A(self.P % '2026_0712') + self.A(self.P % '2027_0105'), 2027), 'https://stat.gov.pl' + self.P % '2027_0105')
         with self.assertRaisesRegex(ValueError, 'kalendarza 2026, jest 2'):
             zd.kal2_gus_url(self.A(self.P % '2026_0712') + self.A(self.P % '2026_r'), 2026)
-        for zly in ('2026_x', '2026_0712_', '2262_0712', '1999_0712'):
+        for zly in ('2262_0712', '1999_0712', '20261_x', 'x'):
             with self.subTest(zly=zly), self.assertRaisesRegex(ValueError, 'jest 0'):
                 zd.kal2_gus_url(self.A(self.P % zly), 2026)
         with self.assertRaisesRegex(ValueError, 'jest 0'):
             zd.kal2_gus_url(self.A('https://example.invalid' + self.P % '2026_0712'), 2026)
+        obok = self.A('/download/gfx/portalinformacyjny/pl/defaultstronaopisowa/6610/3/1/sdds_dane_gospodarcze_i_finansowe_dla_polski_21-12-2026.xlsx') + self.A('/download/gfx/portalinformacyjny/pl/defaultstronaopisowa/6610/3/1/964irfcl-21-12-2026.xlsx')
+        self.assertEqual(zd.kal2_gus_url(obok + self.A(self.P % '2026_21_12__'), 2026), 'https://stat.gov.pl' + self.P % '2026_21_12__', 'v675: inne pliki tej strony z datą w nazwie to nie kalendarz')
+        with self.assertRaisesRegex(ValueError, 'jest 0'):
+            zd.kal2_gus_url(obok, 2026)
 
     def test_przelom_roku_brak_odnosnika_jednego_roku_nie_przerywa(self):
         od, do = datetime.date(2026, 12, 28), datetime.date(2027, 1, 10)
