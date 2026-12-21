@@ -38985,7 +38985,7 @@ def plr_czesc_krzywa(prev, now_t, run_t0=None):
 
 
 # ------------------------------------------------------------------ (3) fundusze inwestycyjne w Polsce (raport miesięczny) ------------------------------------------------------------------
-PLR_IZ_LINK = re.compile(r'href=["\'](?:https://www\.izfa\.pl)?(/sites/default/files/\d{4}-\d{2}/IZFiA_dane_przeplywy_(\d{8})\.xlsx)["\']')
+PLR_IZ_LINK = re.compile(r'href=["\'](?:https://www\.izfa\.pl)?(/sites/default/files/\d{4}-\d{2}/IZFiA_dane_przeplywy_(\d{8})(?:[-_][\w\-]*)?\.xlsx)["\']')
 
 
 def plr_iz_lista(htm):
@@ -43454,8 +43454,8 @@ P2_PONOW_H = {'sdds': 2, 'knf': 3, 'wibor': 1, 'wiron': 1, 'mieszk': 3}   # godz
 P2_ODSW_DNI = 8                 # dni — ten sam identyfikator pliku: ponowne pobranie najwyżej raz na tyle dni
 P2_GUS_STRONA = 'https://stat.gov.pl/banki-i-bazy-danych/sdds/'
 P2_GUS_HOST = 'https://stat.gov.pl'
-P2_GUS_PLIK = re.compile(r'/download/(?:[A-Za-z0-9_-]+/)+(sdds_dane_gospodarcze_i_finansowe_dla_polski_(\d{2})-(\d{2})-(\d{4})(?:_[0-9]+)*\.xlsx)')
-P2_GUS_CPI = re.compile(r'/download/(?:[A-Za-z0-9_-]+/)+pl_cpi_1998(?:_(?:[0-9]+|[ivxlcIVXLC]+))*\.xlsx')   # v610: także miesiąc rzymski (pl_cpi_1998_xi)
+P2_GUS_PLIK = re.compile(r'/download/(?:[A-Za-z0-9_-]+/)+(sdds_dane_gospodarcze_i_finansowe_dla_polski_(\d{2})[-_.](\d{2})[-_.](\d{4})(?:[-_.][\w.\-]*)?\.xlsx)')   # v676: końcówka nazwy dowolna — 21.12.2026 kalendarz z tej samej strony dostał „__”
+P2_GUS_CPI = re.compile(r'/download/(?:[A-Za-z0-9_-]+/)+pl_cpi_1998(?:[-_.][\w.\-]*)?\.xlsx')   # v610: także miesiąc rzymski (pl_cpi_1998_xi); v676: końcówka dowolna, treść sprawdza p2_cpi_zloz
 # v522b (B17): inflacja z odczytu urzędowego — miesięczny wskaźnik cen konsumpcyjnych (plik .csv, układ długi: zmienna, jednostka, sposób prezentacji, rok, miesiąc, wartość) ze strony
 # urzędu statystycznego; adres pliku ma numer wersji, więc odnośnik czytamy ze strony (jak plik danych). Pobieramy tylko gdy indeks cen ma nowszy miesiąc niż zapisany odczyt albo odczyt ma P2_ODSW_DNI dni.
 P2_GUS_CPI_STRONA = 'https://stat.gov.pl/obszary-tematyczne/ceny-handel/wskazniki-cen/wskazniki-cen-towarow-i-uslug-konsumpcyjnych-pot-inflacja-/miesieczne-wskazniki-cen-towarow-i-uslug-konsumpcyjnych-od-1982-roku/'

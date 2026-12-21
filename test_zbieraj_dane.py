@@ -90192,10 +90192,14 @@ class TestV610Polska2Linki(unittest.TestCase):
     """v610: nowe nazwy plików GUS (CPI z miesiącem rzymskim) i KNF (dane miesięczne sektora bankowego); stare nadal działają."""
     def test_gus_cpi(self):
         g = '/download/gfx/portalinformacyjny/pl/defaultstronaopisowa/6610/3/1/'
-        for n in ('pl_cpi_1998.xlsx', 'pl_cpi_1998_2.xlsx', 'pl_cpi_1998_xi.xlsx', 'pl_cpi_1998_XII.xlsx'):
+        for n in ('pl_cpi_1998.xlsx', 'pl_cpi_1998_2.xlsx', 'pl_cpi_1998_xi.xlsx', 'pl_cpi_1998_XII.xlsx', 'pl_cpi_1998_xi__.xlsx', 'pl_cpi_1998_21_12_2026.xlsx'):
             self.assertTrue(zd.P2_GUS_CPI.fullmatch(g + n), n)
-        for n in ('pl_cpi_1998_xyz.xlsx', 'pl_cpi_1999.xlsx'):
+        for n in ('pl_cpi_19980.xlsx', 'pl_cpi_1999.xlsx', 'pl_cpi_1998/x.xlsx'):
             self.assertIsNone(zd.P2_GUS_CPI.fullmatch(g + n), n)
+        for n in ('21-12-2026', '21-12-2026_2', '21-12-2026__', '21_12_2026', '21-12-2026_r.'):   # v676
+            self.assertEqual(zd.P2_GUS_PLIK.fullmatch(g + 'sdds_dane_gospodarcze_i_finansowe_dla_polski_' + n + '.xlsx').groups()[1:], ('21', '12', '2026'), n)
+        self.assertIsNone(zd.P2_GUS_PLIK.fullmatch(g + 'sdds_dane_gospodarcze_i_finansowe_dla_polski_21-12-20261.xlsx'))
+        self.assertEqual(zd.plr_iz_lista('<a href="/sites/default/files/2026-12/IZFiA_dane_przeplywy_20261130_0.xlsx">x</a>'), ('/sites/default/files/2026-12/IZFiA_dane_przeplywy_20261130_0.xlsx', '20261130'), 'v676: kopia z dopiskiem _0')
 
     def test_knf(self):
         s = ('<a href="/knf/pl/komponenty/img/2017%2012%20-%20SEKTOR%20BANKOWY%20-%20DANE_55663.xlsx">x</a>'
