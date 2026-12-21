@@ -6364,8 +6364,9 @@ FSS_LIST = 'https://www.fss.or.kr/eng/bbs/B0000211/list.do?menuNo=400010&pageInd
 FSS_BASE = 'https://www.fss.or.kr'
 FSS_PAGES = 12
 FSS_TITLE = re.compile(r'<a href="(/eng/bbs/B0000211/view\.do\?[^"]+)"[^>]*>\s*Foreign Investors(?:&#39;|\'|’) Stock and Bond Investment, ([A-Z][a-z]+) (\d{4})\s*</a>')
-FSS_SENT = re.compile(r'Foreign investors (bought|sold) a net KRW\s?([\d.,]+) (billion|trillion) of listed stocks? and (?:(bought|sold) )?a net KRW\s?([\d.,]+) '
-                      r'(billion|trillion) of listed bonds in ([A-Z][a-z]+) (\d{4})')
+FSS_SENT = re.compile(r'Foreign investors (?P<ak>bought|sold) a net KRW\s?(?P<av>[\d.,]+) (?P<au>billion|trillion) of listed stocks?'
+                      r'(?:,? and (?:(?:they )?(?:also )?(?P<ok>bought|sold) )?|,? (?:but|while|whereas) (?:they )?(?P<ok2>bought|sold) )'   # v677: spójnik „but” (komunikat za 11.2026); po nim kierunek musi być napisany
+                      r'a net KRW\s?(?P<ov>[\d.,]+) (?P<ou>billion|trillion) of listed bonds in (?P<mc>[A-Z][a-z]+) (?P<rok>\d{4})')
 MONTHS_EN = {m: i for i, m in enumerate(['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October',
                                          'November', 'December'], 1)}
 
@@ -6374,7 +6375,7 @@ def parse_fss(text):
     """Komunikat FSS → [YYYY-MM, akcje, obligacje] w mld KRW (plus = zakupy netto zagranicy); inne zdanie = None (nigdy zgadywanie)."""
     t = re.sub(r'\s+', ' ', _html.unescape(re.sub(r'<[^>]+>', ' ', str(text))))
     m = FSS_SENT.search(t)
-    mo = MONTHS_EN.get(m.group(7)) if m else None
+    mo = MONTHS_EN.get(m['mc']) if m else None
     if not mo:
         return None
 
@@ -6384,7 +6385,7 @@ def parse_fss(text):
             return None
         v *= 1000 if unit == 'trillion' else 1
         return round(v if side == 'bought' else -v, 1)
-    return [f'{m.group(8)}-{mo:02d}', val(m.group(1), m.group(2), m.group(3)), val(m.group(4) or m.group(1), m.group(5), m.group(6))]   # bez drugiego czasownika = ten sam kierunek
+    return [f'{m["rok"]}-{mo:02d}', val(m['ak'], m['av'], m['au']), val(m['ok'] or m['ok2'] or m['ak'], m['ov'], m['ou'])]   # po „and” bez drugiego czasownika = ten sam kierunek
 
 
 def fss_months(a, b):

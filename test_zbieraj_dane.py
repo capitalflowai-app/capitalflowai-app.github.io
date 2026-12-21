@@ -3428,6 +3428,11 @@ class KoreaV82(unittest.TestCase):
                          ['2025-12', 1524.0, 7887.0], 'bez drugiego czasownika — ten sam kierunek (komunikat z 12.2025)')
         self.assertEqual(zd.parse_fss('Foreign investors sold a net KRW13.3730 trillion of listed stock and bought a net KRW16.2540 trillion of listed bonds in November 2025.'),
                          ['2025-11', -13373.0, 16254.0], '„stock” w liczbie pojedynczej (komunikat z 11.2025)')
+        self.assertEqual(zd.parse_fss('<p>Foreign investors sold a net KRW19.9210 trillion of listed stocks but bought a net KRW292.0 billion of listed bonds in November 2026. Foreign</p>'),
+                         ['2026-11', -19921.0, 292.0], 'v677: „but” zamiast „and” (komunikat z 18.12.2026)')
+        self.assertEqual(zd.parse_fss('Foreign investors bought a net KRW1.0 trillion of listed stocks, while they sold a net KRW2.0 trillion of listed bonds in May 2027.'),
+                         ['2027-05', 1000.0, -2000.0])
+        self.assertIsNone(zd.parse_fss('Foreign investors sold a net KRW1.0 trillion of listed stocks but a net KRW2.0 trillion of listed bonds in May 2027.'), 'po „but” bez kierunku = brak, nie zgadywanie')
 
     def test_build_history_rate_and_unreadable_release(self):
         seen = []
