@@ -36,6 +36,8 @@ PROGRAMY = ('google-chrome', 'google-chrome-stable', 'chromium', 'chromium-brows
 OKNO = '390,844'                  # ekran telefonu
 BUDZET_MS = 900000                # czas wirtualny przeglądarki (skrypt kontroli czeka w czasie wirtualnym; sieć go wstrzymuje)
 CZAS_PODSTAWOWY_S = 150           # najdłużej tyle czeka przebieg podstawowy (wszystkie przełączniki i bloki)
+CZAS_WYKRESY_S = 100              # v672: osobny przebieg zakładki „Wykresy” (30 rynków, 5 przedziałów; świece ze źródeł zewnętrznych; próba: 47 s)
+CZAS_RESZTA_S = 90                # v672: tyle przebieg „Wykresów” zostawia na resztę kontroli
 CZAS_SCENARIUSZ_S = 100           # i tyle przebieg z podmienionym plikiem (bez rozwijania bloków)
 RWN = 2                           # tyle przebiegów z podmienionym plikiem naraz (maszyna GitHub: 2 rdzenie)
 PROG_RYS = 30   # v663: duża sekcja (≥ 300 elementów) podmieniona przy samym wczytaniu strony więcej razy = ⚠️ (20.12: po naprawie najwyżej 7, błąd sprzed v661 — 162)
@@ -374,6 +376,48 @@ def oceny_podstawowe(w, widok):
     return out
 
 
+def oceny_wykresy(w):
+    """v672: przebieg zakładki „Wykresy” → lista ocen. Świece przychodzą z zewnątrz, więc brak świec to najwyżej ⚠️; ❌ = błąd strony."""
+    T = (w.get('tab') or {}).get('charts')
+    if not isinstance(T, dict):
+        return [_ocena('WYKRESY', 'ℹ️', 'zakładka', 'zakładka', 'skrypt nie zmierzył tej zakładki')]
+    pr, nr, nw = T.get('przelaczenie'), T.get('rynki') or 0, T.get('wykres') or 0
+    out = [_ocena('WYKRESY', '✅' if pr else '❌', 'przełączenie zakładki', 'zakładka', '' if pr else '; '.join(T.get('uwagi') or []))]
+    if pr:
+        out.append(_ocena('WYKRESY', '✅' if nw else '⚠️', f'wykresy rynków (narysowane {nw} z {nr}, komunikat o braku świec: {T.get("komunikat") or 0})', 'wykresy',
+                          '' if nw else 'żaden rynek nie dostał świec — źródła mogły nie odpowiadać maszynie kontroli'))
+        art = T.get('artefakty') or []
+        out.append(_ocena('WYKRESY', '❌' if art else '✅', 'napisy-błędy (NaN, undefined…)', 'tekst', art[0] if art else ''))
+    for e in w.get('ele') or []:
+        out.append(_ocena('WYKRESY', IKONA.get(e.get('s'), '⚠️'), e.get('n', '?'), e.get('t', 'element'), '; '.join(e.get('u') or [])))
+    err = w.get('err') or []
+    out.append(_ocena('WYKRESY', '❌' if err else '✅', f'błędy JavaScriptu ({len(err)})', 'js', err[0] if err else ''))
+    return out
+
+
+def zakladka_wykresy(pr, zr, termin_zostalo, czas, port=0, prog=None):
+    """v672: osobny przebieg (własny limit czasu — jego kłopot nie psuje oceny trzech zakładek); ⚠️/❌ tylko po potwierdzeniu drugim przebiegiem."""
+    def zostalo():
+        z = termin_zostalo() if termin_zostalo else None
+        return None if z is None else z - CZAS_RESZTA_S
+    o = None
+    for _ in (1, 2):
+        l = _lim(zostalo, CZAS_WYKRESY_S, 40)
+        p = pr(zr, None, 'wykresy', l, port=port, prog=prog) if l is not None else {'stan': 'brak_czasu', 'brak': 'za mało czasu do końca kontroli'}
+        czas['wykresy_s'] = round((czas.get('wykresy_s') or 0) + (p.get('czas_s') or 0), 1)
+        if p.get('stan') != 'ok':
+            if o is None:
+                return [_ocena('WYKRESY', 'ℹ️', 'zakładka', 'zakładka', f'nie sprawdzono ({p.get("brak") or p.get("stan")})')]
+            return [dict(x, p='ℹ️', u=((x['u'] + ' ') if x['u'] else '') + '(niepotwierdzone)') if x['p'] in ('⚠️', '❌') else x for x in o]
+        n = oceny_wykresy(p['wynik'])
+        if o is not None:
+            return potwierdz(o, n)
+        o = n
+        if not any(x['p'] in ('⚠️', '❌') for x in o):
+            return o
+    return o
+
+
 def _klucz(x):
     """Klucz dopasowania elementu między przebiegami: nazwa bez cyfr, procentów i strzałek (etykiety bywają z liczbami z danych, np. „(25)”)."""
     n = re.sub(r'\([^)]*\d[^)]*\)', '', str(x.get('n', '')))
@@ -486,6 +530,7 @@ def kontrola_zakladek(site, termin_zostalo=None, pobierz=None, prog=None, scenar
                               if x['p'] in ('⚠️', '❌') else x for x in o1]
         else:
             Z['oceny'] = o1
+        Z['oceny'] = Z['oceny'] + zakladka_wykresy(pr, zr, termin_zostalo, Z['czas'], port, prog)   # v672
         lista = list(scenariusze if scenariusze is not None else SCENARIUSZE)
 
         def jeden(sc):
@@ -557,7 +602,7 @@ def zakladki_wiersze(Z):
              f'potem to samo przy {len(Z.get("scenariusze") or [])} podmienionych plikach danych (kopia strony, żywa strona bez zmian). '
              f'Kroków: {w.get("kroki", "—")}; czas: {str(c.get("razem_s", "—")).replace(".", ",")} s'
              + ('; potwierdzone drugim przebiegiem' if Z.get('potwierdzenie') else '') + '.')
-    for tn in [z[1] for z in ZAKL_NAZWY] + ['wszystkie']:
+    for tn in [z[1] for z in ZAKL_NAZWY] + ['WYKRESY', 'wszystkie']:
         ocz = [x for x in Z.get('oceny') or [] if x['z'] == tn]
         if not ocz:
             continue

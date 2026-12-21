@@ -74011,6 +74011,38 @@ class TestV440KontrolaZakladek(unittest.TestCase):
         for s in ('przełączenie zakładki', 'rysowanie wykresów', 'napisy-błędy', 'czas pierwszego widoku', 'powrót do zakładki GLOBAL', 'błędy JavaScriptu', 'Okres › 1M', 'DEX (blok)'):
             self.assertIn(s, n)
 
+    def test_v672_wykresy(self):
+        kz = self.kz
+        T = {'nazwa': 'WYKRESY', 'przelaczenie': True, 'uwagi': [], 'artefakty': [], 'rynki': 30, 'wykres': 29, 'komunikat': 1}
+        E = [{'z': 'WYKRESY', 't': 'przełącznik', 'n': 'Rynek › Bitcoin', 's': 'ok', 'u': []}]
+        W = lambda **k: {'koniec': True, 'err': k.pop('err', []), 'ele': E, 'tab': {'charts': {**T, **k}}}
+        oc = lambda **k: {x['t']: x for x in kz.oceny_wykresy(W(**k))}
+        o = oc(); self.assertEqual({x['p'] for x in o.values()}, {'✅'}); self.assertIn('narysowane 29 z 30, komunikat o braku świec: 1', o['wykresy']['n'])
+        self.assertEqual(oc(wykres=0, komunikat=3)['wykresy']['p'], '⚠️', 'brak świec z zewnątrz to najwyżej uwaga')
+        self.assertEqual(oc(artefakty=['Bitcoin: „NaN”'])['tekst']['p'], '❌'); self.assertEqual(oc(err=['TypeError: x'])['js']['p'], '❌')
+        self.assertEqual(oc(przelaczenie=False, uwagi=['strona się nie otworzyła'])['zakładka']['p'], '❌')
+        self.assertEqual([x['p'] for x in kz.oceny_wykresy({'tab': {}})], ['ℹ️'])
+
+        def z(*wyniki):
+            L, tr, cz = list(wyniki), [], {}
+            def pr(zr, sc, tryb, l, port=0, prog=None):
+                tr.append(tryb); return L.pop(0)
+            return kz.zakladka_wykresy(pr, None, None, cz), tr, cz
+        ok, zly, brak = [{'stan': 'ok', 'czas_s': 10.0, 'wynik': w} for w in (W(), W(err=['TypeError: x']))] + [{'stan': 'zawieszona', 'czas_s': 90.0, 'brak': 'bez wyniku w 90 s'}]
+        o, tr, cz = z(ok); self.assertEqual((tr, cz['wykresy_s']), (['wykresy'], 10.0)); self.assertEqual({x['p'] for x in o}, {'✅'})
+        o, tr, cz = z(zly, zly); self.assertEqual((len(tr), cz['wykresy_s']), (2, 20.0)); self.assertIn('❌', {x['p'] for x in o}, 'błąd w obu przebiegach')
+        self.assertNotIn('❌', {x['p'] for x in z(zly, ok)[0]}, 'błąd jednorazowy — tylko informacja')
+        self.assertNotIn('❌', {x['p'] for x in z(zly, brak)[0]})
+        o, _, _ = z(brak); self.assertEqual([x['p'] for x in o], ['ℹ️']); self.assertIn('bez wyniku w 90 s', o[0]['u'])
+        tr = []
+        o = kz.zakladka_wykresy(lambda *a, **k: tr.append(a), None, lambda: 150, {}); self.assertEqual((tr, o[0]['p']), ([], 'ℹ️')); self.assertIn('za mało czasu', o[0]['u'], 'reszta kontroli ważniejsza')
+        L = '\n'.join(kz.zakladki_wiersze({'stan': 'ok', 'oceny': kz.oceny_wykresy(W()), 'wynik_podstawowy': {}}))
+        self.assertIn('### WYKRESY', L); self.assertIn('Rynek: Bitcoin', L)
+        with open(os.path.join(self.here, 'index.html'), encoding='utf-8') as f:
+            h = f.read()
+        for q in ('id="nav-charts"', 'id="page-charts"', 'data-wf="', 'data-wfi="', 'id="wf-iv"', 'id="wf-msg"', 'id="wf-cv"'):
+            self.assertIn(q, h, 'zmiana nazwy na stronie wymaga zmiany kontroli')
+
     def test_v663_przerysowania(self):
         kz = self.kz
         self.assertFalse([x for x in kz.oceny_podstawowe(self.wynik_ok(), {}) if x['n'].startswith('przerysowania')], 'brak pomiaru = brak oceny')
@@ -74096,7 +74128,7 @@ class TestV440KontrolaZakladek(unittest.TestCase):
         Z = kz.kontrola_zakladek('https://example.invalid', przebieg_fn=pr, scenariusze=kz.SCENARIUSZE[:2])
         self.assertEqual(Z['stan'], 'ok'); self.assertEqual(len(Z['scenariusze']), 2)
         self.assertEqual(kz.zakladki_uwagi(Z), [])
-        self.assertEqual(wyw[0], (None, 'pelny')); self.assertEqual(len(wyw), 3, 'bez problemu nie ma przebiegu potwierdzającego')
+        self.assertEqual(wyw[:2], [(None, 'pelny'), (None, 'wykresy')]); self.assertEqual(len(wyw), 4, 'bez problemu nie ma przebiegu potwierdzającego (v672: + osobny przebieg „Wykresów”)')
         txt = '\n'.join(kz.zakladki_wiersze(Z))
         self.assertIn('## Kontrola zakładek GLOBAL, CRYPTO i TRENDY', txt)
         self.assertIn('### GLOBAL', txt); self.assertIn('### CRYPTO', txt); self.assertIn('### TRENDY', txt)
@@ -74118,7 +74150,7 @@ class TestV440KontrolaZakladek(unittest.TestCase):
         w = self.wynik_ok(); w['ele'][0]['s'] = 'ostrz'; w['ele'][0]['u'] = ['przycisk nie został zaznaczony']
         pr, wyw = self.przebieg_udawany(w)
         Z = kz.kontrola_zakladek('https://example.invalid', przebieg_fn=pr, scenariusze=[])
-        self.assertEqual(wyw, [(None, 'pelny'), (None, 'pelny')], 'drugi przebieg potwierdzający')
+        self.assertEqual(wyw, [(None, 'pelny'), (None, 'pelny'), (None, 'wykresy')], 'drugi przebieg potwierdzający')
         self.assertTrue(Z['potwierdzenie'])
         self.assertTrue(any('Okres › 1M' in x for x in kz.zakladki_uwagi(Z)))
 

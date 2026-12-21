@@ -319,9 +319,69 @@
     }
   }
 
+  /* v672: zakładka „Wykresy” — każdy rynek i każdy przedział po kolei. Świece przychodzą z zewnątrz, więc brak świec z uczciwym komunikatem to nie usterka;
+     usterką są: błąd JavaScriptu, napis-błąd, ani wykres, ani komunikat, albo „wczytywanie” bez końca. */
+  async function wykresyStan(maksMs) {   /* 'wykres' | 'komunikat' | 'wczytywanie' | '' */
+    var t0 = performance.now(), ost = '', wcz = '';
+    try { wcz = typeof t === 'function' ? t('wf.load') : ''; } catch (_) { /* nic */ }
+    while (performance.now() - t0 < maksMs) {
+      var c = document.querySelector('#wf-cv canvas'), m = document.getElementById('wf-msg');
+      if (c && !c.hidden && c.width > 50 && plotno(c)) return 'wykres';
+      var tx = m && !m.hidden ? tekst(m, 80) : '';
+      ost = !tx ? '' : tx === skr(wcz, 80) ? 'wczytywanie' : 'komunikat';
+      if (ost === 'komunikat') return ost;
+      await czekaj(250);
+    }
+    return ost;
+  }
+  async function zakladkaWykresy() {
+    var b = document.getElementById('nav-charts'), s = document.getElementById('page-charts');
+    var o = KZ.tab.charts = { nazwa: 'WYKRESY', przelaczenie: false, uwagi: [], artefakty: [], rynki: 0, wykres: 0, wykresy: 0, komunikat: 0 };
+    if (!b || !s) { o.uwagi.push('brak przycisku albo strony'); return; }
+    b.click(); await czekaj(500);
+    o.przelaczenie = vis(s) && !!s.querySelector('.wf-ch');
+    if (!o.przelaczenie) { o.uwagi.push('strona „Wykresy” się nie otworzyła'); return; }
+    async function jeden(w, licz) {
+      var st = await wykresyStan(20000), a = artefakty(s);
+      if (a.length) { a.forEach(function (x) { if (o.artefakty.length < 6) o.artefakty.push(x); }); blad(w, 'napis-błąd: ' + a[0]); }
+      if (st === 'wczytywanie') ostrz(w, 'wczytywanie bez końca (20 s)');
+      else if (!st) blad(w, 'ani wykresu, ani komunikatu');
+      if (licz) { o.rynki++; if (st === 'wykres') { o.wykres++; o.wykresy = o.wykres; } else if (st === 'komunikat') o.komunikat++; }
+    }
+    var R = Array.prototype.filter.call(s.querySelectorAll('.wf-ch[data-wf]'), vis).map(function (e) { return [e.getAttribute('data-wf'), tekst(e, 26)]; });
+    for (var i = 0; i < R.length; i++) {
+      if (i === 3 && !o.wykres) { o.uwagi.push('trzy pierwsze rynki bez świec — reszty nie sprawdzano'); break; }
+      await (function (r) {
+        return krok('WYKRESY', 'przełącznik', 'Rynek › ' + r[1], async function (w) {
+          var e = s.querySelector('.wf-ch[data-wf="' + r[0] + '"]'); if (!e) { blad(w, 'przycisk zniknął'); return; }
+          e.click(); await czekaj(150);
+          e = s.querySelector('.wf-ch[data-wf="' + r[0] + '"]');
+          if (!e || e.getAttribute('aria-pressed') !== 'true') { blad(w, 'rynek nie został zaznaczony'); return; }
+          await jeden(w, true);
+        });
+      })(R[i]);
+    }
+    if (R.length) { var p0 = s.querySelector('.wf-ch[data-wf="' + R[0][0] + '"]'); if (p0) p0.click(); await czekaj(300); }
+    var P = Array.prototype.filter.call(s.querySelectorAll('#wf-iv [data-wfi]:not([disabled])'), vis).map(function (e) { return [e.getAttribute('data-wfi'), tekst(e, 20), e.getAttribute('aria-pressed')]; });
+    var P0 = P.filter(function (x) { return x[2] === 'true'; })[0];
+    for (var j = 0; j < P.length; j++) {
+      await (function (r) {
+        return krok('WYKRESY', 'przełącznik', 'Przedział › ' + r[1], async function (w) {
+          var e = s.querySelector('#wf-iv [data-wfi="' + r[0] + '"]'); if (!e) { blad(w, 'przycisk zniknął'); return; }
+          e.click(); await czekaj(150);
+          e = s.querySelector('#wf-iv [data-wfi="' + r[0] + '"]');
+          if (!e || e.getAttribute('aria-pressed') !== 'true') { blad(w, 'przedział nie został zaznaczony'); return; }
+          await jeden(w, false);
+        });
+      })(P[j]);
+    }
+    if (P0) { var pe = s.querySelector('#wf-iv [data-wfi="' + P0[0] + '"]'); if (pe) pe.click(); }
+  }
+
   async function glowne() {
     try {
       sig('start');
+      if (KZ.tryb === 'wykresy') { await zakladkaWykresy(); await koniec(); return; }   /* v672: osobny przebieg — powolne źródło świec nie przerwie pomiaru trzech zakładek */
       /* pierwszy widok GLOBAL (od v548 zakładką domyślną jest „Dziś” — wchodzimy w GLOBAL jak czytelnik) */
       try { var tg = document.getElementById('tab-global'); if (tg && tg.getAttribute('aria-selected') !== 'true') tg.click(); } catch (e) { /* bez przycisku — jak dotąd */ }
       var v = await pierwszyWidok('global', 30000);
@@ -338,6 +398,9 @@
     } catch (x) {
       KZ.uwagi.push('skrypt kontroli przerwany: ' + skr(x && x.message ? x.message : x, 120));
     }
+    await koniec();
+  }
+  async function koniec() {
     KZ.koniec = true;
     try {
       await fetch('/__kz/wynik', { method: 'POST', body: JSON.stringify(KZ), headers: { 'Content-Type': 'application/json' }, keepalive: true });
