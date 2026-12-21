@@ -42,9 +42,9 @@
 "ost": "2026-12-19T23:53:59+00:00"
 },
 "Prąd w Europie: ceny w strefach dziś i jutro : dane z — jutrzejszą dobę ma z stref po UTC próg — najwyżej uwaga limit zapytań źródła: jedna strefa na przebieg": {
-"n": 3,
+"n": 4,
 "od": "2026-12-19T19:53:34+00:00",
-"ost": "2026-12-20T23:16:26+00:00"
+"ost": "2026-12-21T23:07:14+00:00"
 },
 "Prąd w Europie: ceny w strefach dziś i jutro : dane z — tylko z stref odświeżonych w ciągu próg — najwyżej uwaga limit zapytań źródła: jedna strefa na przebieg": {
 "n": 4,
@@ -77,9 +77,9 @@
 "ost": "2026-12-21T22:39:56+00:00"
 },
 "Prąd w Polsce: cena w kwadransach, dziś i jutro dziennie : dane z — jutrzejsza jeszcze nie opublikowana po godzinie publikacji ok. czasu polskiego; sprawdzenie po UTC — najwyżej uwaga": {
-"n": 2,
+"n": 3,
 "od": "2026-12-19T23:53:59+00:00",
-"ost": "2026-12-20T23:16:26+00:00"
+"ost": "2026-12-21T23:07:14+00:00"
 },
 "Prąd w Polsce: przepływy z sąsiadami co godzinę : dane z — dane pobrane dawniej niż — najwyżej uwaga limit zapytań źródła: jedno na przebieg": {
 "n": 2,
@@ -107,9 +107,9 @@
 "ost": "2026-12-21T15:47:07+00:00"
 },
 "TARGET: salda krajów strefy euro EBC, miesięcznie : dane z — miesiąc danych starszy niż od końca — źródło spóźnia się z publikacją zwykle ok. ; najwyżej uwaga": {
-"n": 11,
+"n": 12,
 "od": "2026-12-21T00:25:11+00:00",
-"ost": "2026-12-21T22:39:56+00:00"
+"ost": "2026-12-21T23:07:14+00:00"
 },
 "USDT skarbiec — odczyt sieci Ethereum: brak tej części w pliku źródło nie odpowiada od ponad": {
 "n": 2,
@@ -377,14 +377,14 @@
 "ost": "2026-12-20T23:16:26+00:00"
 },
 "surowce: pozycje producentów — ropa Murban, Abu Zabi stan na wtorek, publ. w piątek : dane z — próg — najwyżej uwaga": {
-"n": 36,
+"n": 37,
 "od": "2026-12-18T12:19:06+00:00",
-"ost": "2026-12-21T22:39:56+00:00"
+"ost": "2026-12-21T23:07:14+00:00"
 },
 "surowce: ropa i gaz dziennie strona dzienna T API co tydzień : dane z — próg godziny robocze — najwyżej uwaga; spodziewana publikacja": {
-"n": 5,
+"n": 6,
 "od": "2026-12-21T15:31:47+00:00",
-"ost": "2026-12-21T22:39:56+00:00"
+"ost": "2026-12-21T23:07:14+00:00"
 },
 "sw.js: HTTP": {
 "n": 1,
@@ -412,9 +412,9 @@
 "ost": "2026-12-19T17:35:29+00:00"
 },
 "tokenizowane aktywa dane emitentów : xStocks — pominięte tokeny bez dowodu rezerw mogą być warte do USD wartości produktu : emitent może nie publikować dowodu dla tokenów w obiegu; produkt dalej w sumach tylko uwaga": {
-"n": 36,
+"n": 37,
 "od": "2026-12-18T12:19:06+00:00",
-"ost": "2026-12-21T22:39:56+00:00"
+"ost": "2026-12-21T23:07:14+00:00"
 },
 "tokenizowane aktywa: zmiana produktów z listy — własna vs źródło różnica pkt proc., próg ; źródło liczy od punktu godzinowego sprzed , my od dziennego zapisu z chwili pobrania — sprawdzić, czy różnica się utrzymuje": {
 "n": 19,
