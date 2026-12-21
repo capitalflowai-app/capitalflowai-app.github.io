@@ -1494,41 +1494,49 @@ test('v85: teksty trybu CRYPTO nie nazywają zmian wyceny ani podziału modelu p
   assert.ok(html.includes('<h2 class="pos">▲ ${t(\'rail.in.g\')}</h2>') && html.includes('<h2 class="neg">▼ ${t(\'rail.out.g\')}</h2>') && html.includes('<span data-i18n="rail.in"></span>'));   // v96: nagłówki zielony/czerwony
 });
 
-// v86 / v86.1: Tajlandia — ThaiBMA: blok (20 sesji jak w przeglądzie, małe kwoty „<0,1”), linia regionu Azja Płd.-Wsch., wiersz przeglądu
-test('v86: Tajlandia (ThaiBMA): blok, sumy, stan, linia regionu, przegląd, podpięcie', () => {
+// v86, v674: Tajlandia — zagranica w akcjach i obligacjach: blok, linia regionu Azja Płd.-Wsch., wiersz przeglądu
+test('v674: Tajlandia: akcje i obligacje — blok, sumy, rok, linia regionu, przegląd, podpięcie', () => {
   const z0 = html.indexOf('const zagNum='), z1 = html.indexOf('function zagBlock(', z0);
-  const a0 = html.indexOf('/* v86: Tajlandia — nierezydenci w tajskich obligacjach (ThaiBMA; obce.json'), a1 = html.indexOf('/* v59: MFW COFER', a0);
+  const a0 = html.indexOf('/* v86, v674: Tajlandia (obce.json → th)'), a1 = html.indexOf('/* v59: MFW COFER', a0);
   const T = (k, o) => k + (o ? JSON.stringify(o) : '');
   const f = new Function('t', 'instRow', 'instFoot', 'instSign', 'nfmt', 'engNum', 'escH', 'engDate', 'bopMld', 'instMld', 'LANG',
-    'const ZAG={data:null};' + html.slice(z0, z1) + html.slice(a0, a1) + '\nreturn {ZAG, thBlock, thRegion, zagSum};')(
+    'const ZAG={data:null};' + html.slice(z0, z1) + html.slice(a0, a1) + '\nreturn {ZAG, thBlock, thRegion, thAkcje, thRok};')(
     T, (l, v, x, n) => `[${l}|${v}|${n}]`, s => 'F' + s, v => v > 0 ? '+' : (v < 0 ? '−' : ''), (v, d) => v.toFixed(d), v => String(v), s => s, s => s,
     v => typeof v === 'number' ? (v > 0 ? '+' : '') + (v / 1000).toFixed(1) : '—', v => (v / 1000).toFixed(1), 'pl');
   assert.equal(f.thBlock(), ''); assert.equal(f.thRegion('asean'), '');
   const day = i => '2026-08-' + String(i + 1).padStart(2, '0');
-  const d = Array.from({length: 23}, (_, i) => [day(i), 1000, 1000, 600, 400, 0, 900000 + 100 * i, 30.8, 32.5, '2026-08-01']);
-  d[22] = ['2026-09-24', 3216, 3216, 1695, 1521, 0, 920455.75, 98.9, 32.5, '2026-09-18'];
+  const d = Array.from({length: 23}, (_, i) => [day(i), 1000, 1000, null, null, null, null, 30.8, 32.5, '2026-08-01']);
+  d[22] = ['2026-09-24', 3216, 3216, null, null, null, null, 98.9, 32.5, '2026-09-18'];
   f.ZAG.data = {at: 'x', th: {at: 'x', d}};
+  const s = f.thBlock();
+  assert.ok(s.includes('[th.nf|+3.2 th.mld|ob.day F2026-09-24 · th.usd{"v":"+99","d":"2026-09-18"}]') && s.includes('[th.sum{"n":20,"w":"sesji"}|+22.2 th.mld|th.s5{"v":"+7.2"}]'), s);
+  assert.ok(!s.includes('tha.') && !f.thRegion('asean').includes('tha.'), 'plik bez akcji (sprzed v674) — same obligacje, bez pustych wierszy');
+  const ak = Array.from({length: 23}, (_, i) => [i < 2 ? '2025-12-' + (30 + i) : day(i), -500, -15.4, 32.5, '2026-08-01', 0, 0]);
+  ak[22] = ['2026-09-24', -5269.67, -162.1, 32.5, '2026-09-18', -10742.23, 7770.64];
+  f.ZAG.data.th.ak = {asof: '2026-09-24', d: ak};
   const h = f.thBlock();
-  assert.ok(h.includes('[th.nf|+3.2 th.mld|ob.day F2026-09-24 · th.usd{"v":"+99","d":"2026-09-18"} · th.split{"s":"+1.7","l":"+1.5","x":"0"}]'), h);
-  assert.ok(h.includes('[th.sum{"n":20,"w":"sesji"}|+22.2 th.mld|th.s5{"v":"+7.2"}]'), h);
-  assert.ok(h.includes('[th.hold|920.5 th.mld|inst.asof F2026-09-24 · th.hold.usd{"v":"28.3"} · th.hold.ch{"d":"2026-08-03","v":"+20.3"}]'), h);
-  d[22][5] = 3; assert.ok(f.thBlock().includes('"x":"&lt;0.1"'), 'wykup 3 mln THB — „<0,1”, nie „0,0”'); d[22][5] = 0;
+  assert.ok(h.indexOf('tha.d|') > 0 && h.indexOf('tha.d|') < h.indexOf('th.nf|'), 'akcje przed obligacjami');
+  assert.ok(h.includes('[tha.d|-5.3 th.mld|ob.day F2026-09-24 · th.usd{"v":"−162","d":"2026-09-18"}]'), h);
+  assert.ok(h.includes('[tha.sum{"n":20,"w":"sesji"}|-14.8 th.mld|th.s5{"v":"-7.3"} · tha.r{"y":"2026","v":"-15.3"}]'), h);
+  assert.equal(f.thRok(ak.slice(2)).v, null, 'plik nie sięga poprzedniego roku — bez sumy od stycznia');
   assert.ok(!h.includes('br474'), 'bez pola przerwa — bez zdania o przerwie');
   f.ZAG.data.th.przerwa = {od: '2026-12-08T09:26:02+00:00', ost: '2026-12-10T08:01:09+00:00', n: 5, kod: 403};
   assert.ok(f.thBlock().includes('<p class="pnote">br474.przerwa{"od":"2026-12-08T09:26:02+00:00","d":"F2026-09-24"}</p><p class="pnote">inst.file'), 'v543: zdanie o przerwie z datą ostatnich danych tuż przed linią pliku');
   f.ZAG.data.th.przerwa = 'x'; assert.ok(!f.thBlock().includes('br474'), 'zepsute pole przerwa ignorowane'); delete f.ZAG.data.th.przerwa;
-  d[20][1] = null; assert.ok(f.thBlock().includes('th.s5{"v":"—"}'), 'brak dnia w oknie = brak sumy, nie zero');
-  const r = f.thRegion('asean'); assert.ok(r.includes('<dt>th.reg</dt>') && r.includes('"v":"+3.2"') && r.includes('"n":20') && r.includes('"h":"920.5"'), r);
+  d[20][1] = null; assert.ok(f.thBlock().includes('th.s5{"v":"—"}'), 'brak dnia w oknie = brak sumy, nie zero'); d[20][1] = 1000;
+  const r = f.thRegion('asean'); assert.ok(r.includes('<dt>th.reg</dt>') && r.includes('"v":"+3.2"') && r.includes('"n":20') && r.includes('tha.reg{"d":"F2026-09-24","v":"-5.3"') && r.includes('"y":"2026","r":"-15.3"}<br>th.reg.v'), r);
   assert.equal(f.thRegion('chn'), '');
+  for (const zle of [null, 'x', {d: 'x'}, {d: []}, {d: [null, 5]}]) { f.ZAG.data.th.ak = zle; assert.ok(!f.thBlock().includes('tha.'), JSON.stringify(zle)); }
   assert.ok(html.includes("html+=typeof thBlock==='function'?thBlock():'';") && html.includes("${typeof thRegion==='function'?thRegion(s.id):''}"));
-  assert.ok(html.includes("ses('th',7,'THA','fo.tha','fo.u.usdx');") && html.includes("if(okD(j.th))gOk('obce_th');"));
+  assert.ok(html.includes("ses('th',7,'THA','fo.tha','fo.u.usdx');") && html.includes("add('THA',t('tha.fo')") && html.includes("if(okD(j.th))gOk('obce_th');"));
   assert.ok(html.includes('<span class="cell">nierezydenci w tajskich obligacjach</span>'));
   const dictOf = n => { const a = 'const EXTRA' + n + '=', x0 = html.indexOf(a); return v152Eff(JSON.parse(html.slice(x0 + a.length, html.indexOf(';\n', x0)))); };
-  const dict = dictOf(74), fix = dictOf(75);
-  for (const l of ['pl', 'en']) for (const k of ['th.t', 'th.sub', 'th.nf', 'th.split', 'th.hold', 'th.hold.ch', 'th.not', 'th.reg.v', 'fo.tha', 'inst.sub'])   /* v151: th.src usunięty ze słowników (strona go nie czyta) */ assert.ok(dict[l][k], l + ' ' + k);
+  const dict = dictOf(74), fix = dictOf(75), n674 = dictOf(382);
+  for (const l of ['pl', 'en']) for (const k of ['th.t', 'th.sub', 'th.nf', 'th.sum', 'th.reg.v', 'fo.tha', 'inst.sub']) assert.ok(dict[l][k], l + ' ' + k);
+  for (const l of ['pl', 'en']) for (const k of ['th.split', 'th.hold', 'th.hold.ch', 'th.hold.usd']) assert.ok(!(k in dict[l]) && !(k in fix[l]), 'usunięty: ' + l + ' ' + k);
+  assert.deepEqual(Object.keys(n674.pl), Object.keys(n674.en));
   for (const l of ['pl', 'en']) assert.ok(!('g.q.limd' in dict[l]) && dict[l]['g.help.limd'], l);   /* v151: g.q.limd usunięty — strona czyta g.help.limd */
-  assert.ok(dict.pl['g.help.limd'].includes('Hongkong, Tajlandia;') && dict.pl['inst.sub'].includes('Hongkong, Tajlandia, dolary'));   /* v151: zamiast usuniętego g.q.limd — używany g.help.limd; v152: teksty skuteczne (późniejsze słowniki dopisały Tajwan i zmieniły „i dolary” na „, dolary”) */
-  assert.ok(fix.pl['th.split'].includes('z wykupem w ciągu roku') && fix.en['th.split'].includes('maturing within 1 year') && fix.pl['th.not'].includes('uzgodnienia z bankiem centralnym'));
+  assert.ok(dict.pl['g.help.limd'].includes('Hongkong, Tajlandia;') && dict.pl['inst.sub'].includes('Hongkong, Tajlandia, dolary'));   /* v151, v152: teksty skuteczne */
 });
 
 // v87: Polska — MF: zmiana stanu SPW u nierezydentów (tylko między istniejącymi miesiącami), tabele typów, regionów i krajów, linia regionu, przegląd
@@ -9868,7 +9876,7 @@ const V146_SES = {
   pt: ['pregão', 'pregões', 'pregões', 'pregões', 'pregões'], ru: ['сессия', 'сессии', 'сессий', 'сессия', 'сессии'],
   zh: ['个交易日', '个交易日', '个交易日', '个交易日', '个交易日'], ja: ['営業日', '営業日', '営業日', '営業日', '営業日']};
 /* klucze zdań, do których trafia zagSes (pole w / x) — wszystkie wywołania w kodzie strony */
-const V146_KEYS = ['ob.sns', 'ob.snh', 'ob.reg.hk.v', 'br.sn', 'br.reg.v', 'th.sum', 'th.sy', 'th.reg.v', 'mx.c.dn', 'mx.d', 'mx.reg.v', 'krd.sn', 'krd.reg.v', 'fo.s', 'trd.n.sp', 'trd.n.sm'];
+const V146_KEYS = ['tha.reg', 'tha.sum', 'ob.sns', 'ob.snh', 'ob.reg.hk.v', 'br.sn', 'br.reg.v', 'th.sum', 'th.sy', 'th.reg.v', 'mx.c.dn', 'mx.d', 'mx.reg.v', 'krd.sn', 'krd.reg.v', 'fo.s', 'trd.n.sp', 'trd.n.sm'];
 
 test('v146: zagSes — „sesja” w 10 językach dla n = 1, 2, 5, 21, 22 (pl i ru z odmianą, zh i ja bez liczby mnogiej); polski bajt w bajt i angielski jak przed v146', () => {
   const I = v143Final(html);
@@ -9901,7 +9909,7 @@ test('v146: każde wywołanie zagSes trafia w zdanie ze słownika z „{n} {sło
   const inTrd = [...code.matchAll(/function trdUnit\(r,n\)\{return r\.sz===1\?t\('trd\.u\.wk'\):r\.sz===7\?t\('trd\.u\.days'\):zagSes\(n\);\}/g)].length;
   assert.equal(def, 1); assert.equal(inTrd, 1, 'trdUnit bez zmian');
   assert.equal(all, inT.length + inTrd, 'wywołanie zagSes poza zdaniem ze słownika: ' + all + ' ≠ ' + (inT.length + inTrd));
-  assert.equal(all, 17, 'liczba wywołań zagSes (16 zdań + trdUnit)');
+  assert.equal(all, 20, 'liczba wywołań zagSes (19 zdań + trdUnit)');
   const used = [...new Set(inT.concat(['trd.n.sp', 'trd.n.sm', 'fo.s']))].sort();
   assert.deepEqual(used, V146_KEYS.slice().sort(), 'klucze zdań z zagSes');
   assert.ok([...code.matchAll(/t\(r\.sg>0\?'trd\.n\.sp':'trd\.n\.sm',\{n:r\.s,x:trdUnit\(r,r\.s\)\}\)/g)].length === 1 && code.includes("t('fo.s',{n,x:trdUnit(r,n),d:trdDay(r.date)})")   /* v293: n = ns (ostatni blok funduszu z innej liczby sesji) albo sz */, 'karty TRENDY: seria i okno przez trdUnit');

@@ -3013,7 +3013,7 @@ class TurcjaEvdsV126(unittest.TestCase):
         zd.META['notes'].clear()
         with mock.patch.object(zd, 'evds_get', self.fake([], over={'2026-09-18': {0: '316010000.0000'}})), mock.patch.object(zd, 'get_bytes', self.zip_get(rows=bad)), \
                 mock.patch.object(zd, '_now_utc', lambda: self.NOW), mock.patch.object(zd, 'nsdl_part', mk('in')), mock.patch.object(zd, 'twse_part', mk('tw')), \
-                mock.patch.object(zd, 'hkex_part', mk('hk')), mock.patch.object(zd, 'bcb_part', mk('br')), mock.patch.object(zd, 'thbma_part', mk('th')):
+                mock.patch.object(zd, 'hkex_part', mk('hk')), mock.patch.object(zd, 'bcb_part', mk('br')), mock.patch.object(zd, 'tajlandia_part', mk('th')):
             o = zd.build_obce('', prev, evds_key=self.KEY)
         self.assertIs(o['tr'], prev['tr'], 'obie drogi zawiodły — poprzednia część zostaje'); self.assertIs(o['ok']['tr'], False)
         self.assertEqual(o['errs']['tr'], ['CBRT: skala niezgodna (2026-09-18)'])
@@ -3050,7 +3050,7 @@ class TurcjaEvdsV126(unittest.TestCase):
         def tr(*a):
             seen.append(a)
             return {'at': zd.NOW, 'via': 'evds', 'd': [['2026-09-18', 1.0]]}
-        others = [mock.patch.object(zd, n, mk(n)) for n in ('nsdl_part', 'twse_part', 'hkex_part', 'bcb_part', 'thbma_part')]
+        others = [mock.patch.object(zd, n, mk(n)) for n in ('nsdl_part', 'twse_part', 'hkex_part', 'bcb_part', 'tajlandia_part')]
         for p in others:
             p.start()
         try:
@@ -3226,7 +3226,7 @@ class ReviewV77(unittest.TestCase):
         with mock.patch.object(zd, 'nsdl_part', lambda prev: {'d': [['2026-09-24', 1.0]]}), mock.patch.object(zd, 'twse_part', boom), \
                 mock.patch.object(zd, 'hkex_part', hk), mock.patch.object(zd, 'bcb_part', lambda prev: {'d': [['2026-09-18', 1.0]]}), \
                 mock.patch.object(zd, 'tcmb_part', lambda prev: {'d': [['2026-09-18', 1.0]]}), \
-                mock.patch.object(zd, 'thbma_part', lambda prev, key: {'d': [['2026-09-24', 1.0]]}):
+                mock.patch.object(zd, 'tajlandia_part', lambda prev, key: {'d': [['2026-09-24', 1.0]]}):
             out = zd.build_obce('', {})
         self.assertEqual(out['ok'], {'in': True, 'tw': False, 'hk': True, 'br': True, 'tr': True, 'th': True})
         self.assertEqual(out['errs']['tw'], ['TWSE: HTTP Error 503']); self.assertTrue(out['errs']['hk'][0].startswith('HKEX: 1 dni'))
@@ -3486,97 +3486,122 @@ class KoreaV83(unittest.TestCase):
         self.assertTrue(any(e.startswith('FSS: 1 komunikaty nieczytelne') for e in zd.META['errors']))
 
 
-class ThailandV86(unittest.TestCase):
-    """v86 / v86.1: ThaiBMA — dzień w toku pominięty, zakończony dzień bez części popołudniowej = brak; zły dzień = brak (nie blokada);
-    ≈ USD kursem Fed; wiersze tylko ze źródła; BOM; kontrole skali, sum i świeżości."""
+class TajlandiaV674(unittest.TestCase):
+    """v674: Tajlandia z codziennej tabeli według rodzaju inwestora — akcje i obligacje; tabela z 24.11.2026 zapisana ze strony."""
+    AK = {'Local Institutions': (5167.44, 3827.16, 1340.28), 'Proprietary Trading': (15903.48, 15166.15, 737.32),
+          'Foreign Investors': (27266.02, 32535.69, -5269.67), 'Local Individuals': (22826.78, 19634.71, 3192.07)}
+    TERAZ = datetime.datetime(2026, 11, 24, 12, 0, tzinfo=datetime.timezone.utc)
 
     @staticmethod
-    def row(day, nf, tot=None, st=None, lt=None, ex=0.0, hold=900000.0, p3=1.0):
-        tot = nf + ex if tot is None else tot
-        st = tot if st is None else st
-        lt = tot - st if lt is None else lt
-        return {'Asof': day + 'T00:00:00', 'DisplayAsof': day + 'T00:00:00', 'P1Net': tot, 'P2Net': 0.0, 'P3Net': p3, 'ShortTermTrade': st,
-                'LongTermTrade': lt, 'TotalNetTrade': tot, 'ExpireToday': ex, 'NetFlow': nf, 'NetHolding': hold}
+    def tab(w):
+        return ''.join('<tr>' + ''.join(f'<td class="x">{c}</td>' for c in r) + '</tr>' for r in w)
 
     @classmethod
-    def hist(cls, *extra):
-        """35 wcześniejszych dni (sierpień i wrzesień do 15.09) + podane wiersze — źródło oddaje historię malejąco."""
-        base = [(datetime.date(2026, 8, 1) + datetime.timedelta(days=i)).isoformat() for i in range(46)]
-        rows = {d: cls.row(d, 100.0) for d in base}
-        for r in extra:
-            rows[r['Asof'][:10]] = r
-        return [rows[k] for k in sorted(rows, reverse=True)]
+    def wpis(cls, day, a, o, m=0.0, r=0.0, pub=None, psuj=0.0, tytul=None):
+        D = datetime.date.fromisoformat(day)
+        f = lambda v: f'{v:,.2f}'
+        gr = lambda v: [['Investor Type', 'BUY', 'SELL', 'NET'], ['Value'], ['Local Institutions', f(100000), f(100000 + v / 2), f(-v / 2)],
+                        ['Proprietary Trading', f(10), f(10), f(0)], ['Foreign Investors', f(200000 + v), f(200000), f(v + psuj)],
+                        ['Local Individuals', f(100000), f(100000 + v / 2), f(-v / 2)]]
+        A = [[f'Daily as of {D:%d %b %Y}', 'Unit: M.Baht']] + gr(a) + [['Monthly Cumulative between', 'Unit: M.Baht']] + gr(m) + [['Yearly Cumulative since', 'Unit: M.Baht']] + gr(r)
+        O = [[f'Total Trading Value 1,274,658.17 THB Mln. as of {D:%d %B %Y}', '', '', ''], ['Total Outright Trading (All Maturities) 131,967.14 THB Mln', '', '', ''], ['', 'Buy', 'Sell', 'Net'],
+             ['Asset Mgnt. Companies*', '79,574.26', '14,508.26', '65,066.00'], ['Foreign Companies', f(9000 + o), f(9000), f(o)], ['Remark : 1) Data excludes FX Bond.', '', '', '']]
+        return {'id': 1, 'date': (pub or day) + 'T17:30:00', 'title': {'rendered': tytul or f'Total Trading Value of Stocks &#038; Bonds on {D.day} {D:%B %Y} by Investor Types'},
+                'content': {'rendered': f'<table>{cls.tab(A)}</table><p>x</p><table>{cls.tab(O)}</table>'}}
+
+    @classmethod
+    def lista(cls, ile=300, koniec=datetime.date(2026, 11, 24), bez=()):
+        dni = [d for d in (koniec - datetime.timedelta(days=i) for i in range(ile * 2)) if d.weekday() < 5][:ile]
+        out, M, Y = [], {}, {}
+        for d in reversed(dni):
+            v = float(10 + d.day); M[(d.year, d.month)] = M.get((d.year, d.month), 0.0) + v; Y[d.year] = Y.get(d.year, 0.0) + v
+            if d.isoformat() not in bez:
+                out.append(cls.wpis(d.isoformat(), v, -v, M[(d.year, d.month)], Y[d.year]))
+        return out[::-1]
 
     def setUp(self):
         zd.META['errors'].clear(); zd.META['ok'].clear(); zd.META['notes'].clear()
 
-    def test_parse_in_progress_gaps_and_duplicates(self):
-        R = self.row
-        src = [R('2026-09-25', -3648.0, p3=None), R('2026-09-24', 3216.0, st=1695.0), R('2026-09-24', 1.0),
-               dict(R('2026-09-23', 1.0), NetFlow=None, TotalNetTrade=None), R('2026-09-22', -796.0, ex=3.0), R('2026-09-21', 5.0, p3=None)]
-        out = zd.parse_thbma(src)
-        self.assertEqual([r[0] for r in out], ['2026-09-21', '2026-09-22', '2026-09-23', '2026-09-24'], 'dzień w toku pominięty; rosnąco')
-        self.assertEqual(out[0][1:], [None] * 6, 'zakończony dzień bez części popołudniowej = brak, nie pominięcie')
-        self.assertEqual(out[2][1:], [None] * 6, 'dzień bez sum = brak')
-        self.assertEqual(out[3][:4], ['2026-09-24', 3216.0, 3216.0, 1695.0], 'powtórzona data — pierwszy wiersz')
-        self.assertTrue(any(n.startswith('ThaiBMA: różne wiersze dla tej samej daty (wzięty pierwszy): 2026-09-24') for n in zd.META['notes']))
-        self.assertTrue(any('pokazany jako brak): 2026-09-21, 2026-09-23' in n for n in zd.META['notes']), zd.META['notes'])
-        with self.assertRaises(RuntimeError):
-            zd.parse_thbma([R('2026-09-25', 1.0, p3=None)])
-        with self.assertRaises(RuntimeError):
-            zd.parse_thbma({'error': 'x'})
-
-    def run_(self, rows, key='KLUCZ', prev=None, now=datetime.datetime(2026, 9, 25, 9, 0, tzinfo=datetime.timezone.utc), raw=None):
+    def run_(self, L, prev=None, key='KLUCZ', now=None, raw=None):
         seen = []
 
         def gb(url, headers=None, timeout=60):
-            seen.append(url); return raw if raw is not None else json.dumps(rows).encode()
+            seen.append(url); n, p = int(re.search(r'per_page=(\d+)', url).group(1)), int(re.search(r'&page=(\d+)', url).group(1))
+            return raw if raw is not None else b'\xef\xbb\xbf' + json.dumps(L[(p - 1) * n:p * n]).encode()
+        gj = lambda url, headers=None: {'observations': [{'date': '2026-11-13', 'value': '33.88'}, {'date': '2026-08-01', 'value': '.'}]}
+        with mock.patch.object(zd, 'get_bytes', gb), mock.patch.object(zd, 'get_json', gj), mock.patch.object(zd, '_now_utc', lambda: now or self.TERAZ):
+            return zd.tajlandia_part(prev, key), seen
 
-        def gj(url, headers=None):
-            seen.append(url)
-            assert 'DEXTHUS' in url and 'limit=400' in url, url
-            return {'observations': [{'date': '2026-09-18', 'value': '32.50'}, {'date': '2026-08-01', 'value': '.'}]}
-        with mock.patch.object(zd, 'get_bytes', gb), mock.patch.object(zd, 'get_json', gj), mock.patch.object(zd, '_now_utc', lambda: now):
-            return zd.thbma_part(prev, key), seen
+    def test_prawdziwa_tabela(self):
+        w = [['Daily as of 24 Nov 2026', 'Unit: M.Baht'], ['Investor Type', 'BUY', 'SELL', 'NET'], ['Value']] + [[k] + [f'{x:,.2f}' for x in v] for k, v in self.AK.items()]
+        o = [['Total Trading Value 1,274,658.17 THB Mln. as of 24 November 2026', '', '', ''], ['Insurance*', '2,851.02', '1,523.10', '1,327.92'], ['Foreign Companies', '2,756.08', '3,135.05', '-378.97']]
+        p = self.wpis('2026-11-24', 0, 0); p['content']['rendered'] = f'<table>{self.tab(w)}</table><table>{self.tab(o)}</table>'
+        out, zle = zd.parse_tajlandia([p, {'title': {'rendered': 'Market Roundup 30 November 2026'}, 'date': '2026-11-30T17:33:21'}, 'x'])
+        self.assertEqual((out, zle), ({'2026-11-24': {'a': -5269.67, 'm': None, 'r': None, 'o': -378.97}}, []))
+        self.assertEqual([zd._th_liczba(x) for x in ('-5,269.67', '(12.50)', '−3', '1,340.28', '', 'n/a', '-')], [-5269.67, -12.5, -3.0, 1340.28, None, None, None])
 
-    def test_part_usd_rates_old_values_and_checks(self):
-        R = self.row
-        rows = self.hist(R('2026-09-24', 3216.0), R('2026-09-23', 4612.0, st=4000.0, lt=100.0), R('2026-09-17', 650.0))
-        out, seen = self.run_(rows)
-        d = {r[0]: r for r in out['d']}
-        self.assertEqual(d['2026-09-24'][7:], [round(3216.0 / 32.5, 1), 32.5, '2026-09-18'], 'kurs z najbliższego wcześniejszego dnia')
-        self.assertEqual(d['2026-09-17'][7:], [None, None, None], 'dzień przed pierwszym kursem — brak, nie zero')
-        self.assertEqual(out['asof'], '2026-09-24'); self.assertEqual(out['url'], zd.THBMA_PAGE)
-        self.assertTrue(any(n.startswith('ThaiBMA: sumy niezgodne w dniach: 2026-09-23') for n in zd.META['notes']), zd.META['notes'])
-        self.assertEqual(zd.META['errors'], [])
-        out2, seen2 = self.run_(rows, key='', prev=out)
-        self.assertEqual({r[0]: r for r in out2['d']}['2026-09-24'][7:], [round(3216.0 / 32.5, 1), 32.5, '2026-09-18'], 'bez klucza — przeliczenie z poprzedniego pliku')
-        self.assertFalse(any('DEXTHUS' in u for u in seen2))
-        rows2 = self.hist(R('2026-09-24', 3300.0))
-        out3, _ = self.run_(rows2, key='', prev=dict(out, d=out['d'] + [['2026-07-01', 1.0, 1.0, 1.0, 0.0, 0.0, 900000.0, None, None, None]]))
-        self.assertEqual({r[0]: r for r in out3['d']}['2026-09-24'][7:], [None, None, None], 'poprawiona wartość — stare przeliczenie nie pasuje')
-        self.assertNotIn('2026-07-01', {r[0] for r in out3['d']}, 'wiersze tylko ze źródła — bez starych dni z pliku')
+    def test_rachunek_i_daty_pilnuja_liczb(self):
+        P = self.wpis
+        out, zle = zd.parse_tajlandia([P('2026-11-24', 50, 5), P('2026-11-23', 50, 5, psuj=9.0), P('2026-11-20', 50, 5, pub='2026-12-20'), P('2026-11-24', 77, 7)])
+        self.assertEqual(out['2026-11-24']['a'], 50.0, 'powtórzona data — nowszy wpis')
+        self.assertEqual(out['2026-11-23'], {'a': None, 'm': None, 'r': None, 'o': 5.0}, 'niezgodny rachunek = brak, nie liczba')
+        self.assertNotIn('2026-11-20', out, 'data tytułu miesiąc przed wpisem — pomyłka'); self.assertEqual(sorted(zle), ['2026-11-20', '2026-11-23'])
+        for zly in ({'code': 'x'}, [], [P('2026-11-24', 1, 1, tytul='Inny wpis')]):
+            with self.assertRaises(RuntimeError):
+                zd.parse_tajlandia(zly)
 
-    def test_scale_bom_json_and_stale(self):
-        R = self.row
-        with self.assertRaises(RuntimeError):
-            self.run_(self.hist(R('2026-09-24', 3.2e6)))
-        with self.assertRaises(RuntimeError):
-            self.run_(self.hist(R('2026-09-24', 32.0, hold=920.0)))        # najnowszy stan 920 mln THB zamiast ok. 920 mld — zła skala
-        zd.META['errors'].clear()
-        out, _ = self.run_(self.hist(R('2026-09-24', 3216.0), R('2026-09-02', 2.5e5)))
-        bad = {r[0]: r for r in out['d']}['2026-09-02']
-        self.assertEqual(bad[1:], [None] * 9, 'stary zły dzień = brak, część działa dalej')
-        self.assertTrue(any(e.startswith('ThaiBMA: wartości poza skalą (pokazane jako brak) w dniach: 2026-09-02') for e in zd.META['errors']))
-        zd.META['errors'].clear()
-        out, _ = self.run_(None, raw=b'\xef\xbb\xbf' + json.dumps(self.hist(R('2026-09-24', 3216.0))).encode())
-        self.assertEqual(out['asof'], '2026-09-24', 'znak BOM na początku nie psuje odczytu')
-        with self.assertRaisesRegex(RuntimeError, 'nie jest JSON'):
-            self.run_(None, raw=b'<html>przerwa techniczna</html>')
-        with self.assertRaisesRegex(RuntimeError, 'za mało dni'):
-            self.run_([R('2026-09-24', 1.0)])
-        self.run_(self.hist(R('2026-09-16', 1.0)), now=datetime.datetime(2026, 9, 25, 9, 0, tzinfo=datetime.timezone.utc))
-        self.assertTrue(any(e.startswith('ThaiBMA: brak nowego pełnego dnia po 2026-09-16') for e in zd.META['errors']), zd.META['errors'])
+    def test_cala_historia_potem_dziesiec_wpisow(self):
+        out, seen = self.run_(self.lista())
+        self.assertEqual(len([u for u in seen if 'per_page=100' in u]), 3); self.assertEqual((len(out['d']), len(out['ak']['d'])), (270, 270))
+        l, b = out['ak']['d'][-1], out['d'][-1]
+        self.assertEqual(l[:5], ['2026-11-24', 34.0, round(34 / 33.88, 1), 33.88, '2026-11-13']); self.assertEqual(b, ['2026-11-24', -34.0, -34.0, None, None, None, None, -1.0, 33.88, '2026-11-13'])
+        self.assertEqual((out['asof'], out['ak']['asof'], zd.META['errors'], zd.META['notes']), ('2026-11-24', '2026-11-24', [], []))
+        rok = sum(r[1] for r in out['ak']['d'] if r[0][:4] == '2026'); self.assertAlmostEqual(rok, l[6], 2)
+        L2 = self.lista(koniec=datetime.date(2026, 11, 25)); teraz = self.TERAZ + datetime.timedelta(days=1)
+        out2, seen2 = self.run_(L2, prev=out, key='', now=teraz)
+        self.assertEqual(len(seen2), 1); self.assertIn('per_page=10&', seen2[0]); self.assertEqual(out2['asof'], '2026-11-25'); self.assertEqual(len(out2['d']), 270)
+        self.assertEqual(out2['d'][-2], b, 'bez kursu — przeliczenie z poprzedniego pliku'); self.assertEqual(out2['d'][-1][7:], [None] * 3)
+        _, seen3 = self.run_(L2, prev=out, key='', now=teraz + datetime.timedelta(days=12))
+        self.assertIn('per_page=100', seen3[0]); self.assertEqual(len(seen3), 1); self.assertTrue(any(e.startswith('Tajlandia: brak nowej sesji po 2026-11-25') for e in zd.META['errors']))
+        for raw in (b'<html>przerwa</html>',):
+            with self.assertRaisesRegex(RuntimeError, 'nie jest JSON'):
+                self.run_(None, raw=raw)
+
+    def test_brakujaca_tabela_akcje_z_sumy_miesiaca(self):
+        out, _ = self.run_(self.lista(bez=('2026-11-18',)))
+        A = {r[0]: r for r in out['ak']['d']}
+        self.assertEqual(A['2026-11-18'][1], 28.0, 'z różnicy sum miesiąca'); self.assertNotIn('2026-11-18', {r[0] for r in out['d']}, 'obligacje: brak, nie zero')
+        self.assertIn('Tajlandia: brak liczby o obligacjach w dniach: 2026-11-18', zd.META['notes'])
+        S = {d: [d, v, None, None, None, m, None] for d, v, m in (('2026-12-09', 5.0, 50.0), ('2026-12-11', 7.0, 57.0))}
+        self.assertEqual(sorted(zd.th_uzupelnij(S)), ['2026-12-09', '2026-12-11'], 'suma miesiąca bez zmian = święto, nie sesja z zerem')
+
+    def test_przejscie_ze_starego_zrodla(self):
+        stare = {'at': 'A', 'src': 'The Thai Bond Market Association (ThaiBMA) — Non-resident Flows (daily)', 'asof': '2026-11-20', 'przerwa': {'od': 'x', 'ost': zd.NOW, 'n': 7, 'kod': 403},
+                 'd': [['2026-11-19', -4874.0, -4274.0, 1.0, 2.0, 600.0, 913059.9, -143.9, 33.88, '2026-11-13'], ['2026-11-20', None, None, None, None, None, None, None, None, None]]}
+        n = zd.th_przelicz(stare)
+        self.assertTrue(zd.th_stare_zrodlo(stare)); self.assertFalse(zd.th_stare_zrodlo(n)); self.assertNotIn('przerwa', n)
+        self.assertEqual(n['d'], [['2026-11-19', -4274.0, -4274.0, None, None, None, None, round(-4274 / 33.88, 1), 33.88, '2026-11-13'], ['2026-11-20'] + [None] * 9])
+        out, _ = self.run_(self.lista(), prev=n)
+        O = {r[0]: r for r in out['d']}
+        self.assertEqual(O['2026-11-19'][1], -4274.0, 'ostateczna liczba zostaje'); self.assertEqual(O['2026-11-23'][1], -33.0, 'nowe dni z nowej tabeli')
+        widziane = []
+        cz = lambda *a, **k: {'d': []}
+        with mock.patch.object(zd, 'nsdl_part', cz), mock.patch.object(zd, 'twse_part', cz), mock.patch.object(zd, 'hkex_part', cz), mock.patch.object(zd, 'bcb_part', cz), \
+                mock.patch.object(zd, 'tcmb_part', cz), mock.patch.object(zd, 'tajlandia_part', lambda p, k: widziane.append(p) or {'d': [], 'at': 'x'}):
+            zd.build_obce('', {'ok': {'th': False}, 'th': stare})
+        self.assertEqual(widziane, [n], 'przerwa dawnego źródła nie wstrzymuje nowego')
+
+    def test_kontrola_sumy_roku(self):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location('kontrola_v674', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'narzedzia', 'kontrola.py'))
+        k = importlib.util.module_from_spec(spec); spec.loader.exec_module(k)
+        out, _ = self.run_(self.lista())
+        self.assertEqual(k.taj674_uwagi({'th': out}), []); self.assertEqual(k.taj674_uwagi({'th': {'d': []}}), []); self.assertEqual(k.taj674_uwagi({}), [])
+        zly = json.loads(json.dumps(out)); zly['ak']['d'][-5][1] += 900.0
+        self.assertEqual(len(k.taj674_uwagi({'th': zly})), 1); self.assertIn('suma dni', k.taj674_uwagi({'th': zly})[0])
+        zly = json.loads(json.dumps(out)); zly['d'] = zly['d'][:-6]
+        self.assertIn('obligacje do 2026-11-16', k.taj674_uwagi({'th': zly})[0])
+
 
 class PolskaV87(unittest.TestCase):
     """v87 / v87.1: MF — nierezydenci w krajowych SPW: kolumny po nazwach, odnośniki po tytułach (zapas: nazwa pliku), kraje opcjonalnie
@@ -8360,7 +8385,7 @@ class ObceV91(unittest.TestCase):
         prev = {'ok': {'in': True, 'tw': True, 'hk': True, 'br': True, 'tr': False, 'th': True},
                 'br': {'at': _iso(30), 'd': [['2026-09-18', 2.0]]}, 'tr': {'at': _iso(30), 'd': []}, 'th': {'at': _iso(200), 'd': []}}
         with mock.patch.object(zd, 'nsdl_part', mk('in')), mock.patch.object(zd, 'twse_part', mk('tw')), mock.patch.object(zd, 'hkex_part', mk('hk')), \
-                mock.patch.object(zd, 'bcb_part', mk('br')), mock.patch.object(zd, 'tcmb_part', mk('tr')), mock.patch.object(zd, 'thbma_part', mk('th')):
+                mock.patch.object(zd, 'bcb_part', mk('br')), mock.patch.object(zd, 'tcmb_part', mk('tr')), mock.patch.object(zd, 'tajlandia_part', mk('th')):
             out = zd.build_obce('', prev)
         self.assertEqual(called, ['in', 'tw', 'hk', 'tr', 'th'], 'Brazylia świeża (30 min) — z pamięci; Turcja z błędem i ThaiBMA sprzed 200 min — pobrane')
         self.assertIs(out['br'], prev['br']); self.assertIs(out['ok']['br'], True); self.assertEqual(zd.META['ok']['obce_br'], 'cached')
@@ -29003,7 +29028,7 @@ class PoPrzegladzieV261(unittest.TestCase):
         prev = {'at': zd.NOW, 'ok': {'br': True}, 'br': dict(pp, at=zd.NOW)}
         with mock.patch.object(zd, 'nsdl_part', side_effect=RuntimeError('offline')), mock.patch.object(zd, 'twse_part', side_effect=RuntimeError('offline')), \
                 mock.patch.object(zd, 'hkex_part', side_effect=RuntimeError('offline')), mock.patch.object(zd, 'tcmb_part', side_effect=RuntimeError('offline')), \
-                mock.patch.object(zd, 'thbma_part', side_effect=RuntimeError('offline')), \
+                mock.patch.object(zd, 'tajlandia_part', side_effect=RuntimeError('offline')), \
                 mock.patch.object(zd, 'bcb_part', side_effect=AssertionError('część świeża — bez pobierania')):
             o = zd.build_obce('', prev)
         self.assertIs(o['br'], prev['br'])
@@ -29171,7 +29196,7 @@ class PoPrzegladzieV263(unittest.TestCase):
         prev = {'at': zd.NOW, 'ok': {'br': True}, 'br': {'at': zd.NOW, 'd': [['2026-09-25', 1.0]]}, 'errs': {'br': ['BCB: 1 serie bez odpowiedzi, np. 13970: x']}}
         stub = lambda *a, **k: (_ for _ in ()).throw(RuntimeError('offline'))  # noqa: E731
         with mock.patch.object(zd, 'nsdl_part', stub), mock.patch.object(zd, 'twse_part', stub), mock.patch.object(zd, 'hkex_part', stub), \
-                mock.patch.object(zd, 'tcmb_part', stub), mock.patch.object(zd, 'thbma_part', stub), \
+                mock.patch.object(zd, 'tcmb_part', stub), mock.patch.object(zd, 'tajlandia_part', stub), \
                 mock.patch.object(zd, 'bcb_part', side_effect=AssertionError('część świeża — bez pobierania')):
             o = zd.build_obce('', prev)
         self.assertEqual(o['errs']['br'], prev['errs']['br']); self.assertIn('BCB: 1 serie bez odpowiedzi, np. 13970: x', zd.META['errors'])
@@ -70243,7 +70268,7 @@ class TestV416BcbPrzerwa(unittest.TestCase):
             return bcb(pp) if bcb else orig(pp)
         with mock.patch.object(zd, 'NOW', now or self.T), mock.patch.object(zd, 'get_json', self._gj_html), mock.patch.object(zd, '_bcb_ws_post', self._soap500), \
                 mock.patch.object(zd, 'bcb_part', part), mock.patch.object(zd, 'nsdl_part', lambda p: {'y': 1}), mock.patch.object(zd, 'twse_part', lambda p, k: {'y': 1}), \
-                mock.patch.object(zd, 'hkex_part', lambda p, k: {'y': 1}), mock.patch.object(zd, 'tcmb_part', lambda *a: {'y': 1}), mock.patch.object(zd, 'thbma_part', lambda p, k: {'y': 1}):
+                mock.patch.object(zd, 'hkex_part', lambda p, k: {'y': 1}), mock.patch.object(zd, 'tcmb_part', lambda *a: {'y': 1}), mock.patch.object(zd, 'tajlandia_part', lambda p, k: {'y': 1}):
             return zd.build_obce('', prev), calls
 
     def test_przyczyna_nazwana_wprost(self):
@@ -81911,7 +81936,7 @@ class TestV474BcbOdpornosc(unittest.TestCase):
             raise zd.BcbPrzerwa('brak dni (13970: test)')
         with mock.patch.object(zd, 'NOW', now), mock.patch.object(zd, 'bcb_part', part), mock.patch.object(zd, 'nsdl_part', lambda p: {'y': 1}), \
                 mock.patch.object(zd, 'twse_part', lambda p, k: {'y': 1}), mock.patch.object(zd, 'hkex_part', lambda p, k: {'y': 1}), \
-                mock.patch.object(zd, 'tcmb_part', lambda *a: {'y': 1}), mock.patch.object(zd, 'thbma_part', lambda p, k: {'y': 1}):
+                mock.patch.object(zd, 'tcmb_part', lambda *a: {'y': 1}), mock.patch.object(zd, 'tajlandia_part', lambda p, k: {'y': 1}):
             return zd.build_obce('', prev)
 
     def test_czesc_odstep_rosnie_z_liczba_prob(self):
@@ -82938,7 +82963,7 @@ class TestV476AzjaSesje(unittest.TestCase):
                 return {'at': 'now', 'asof': '2026-10-19', 'src': nm}
             return f
         with mock.patch.object(zd, 'NOW', now.isoformat()), mock.patch.object(zd, 'META', meta), mock.patch.object(zd, 'nsdl_part', part('in')), mock.patch.object(zd, 'twse_part', part('tw')), \
-                mock.patch.object(zd, 'hkex_part', part('hk')), mock.patch.object(zd, 'bcb_part', part('br')), mock.patch.object(zd, 'tcmb_part', part('tr')), mock.patch.object(zd, 'thbma_part', part('th')):
+                mock.patch.object(zd, 'hkex_part', part('hk')), mock.patch.object(zd, 'bcb_part', part('br')), mock.patch.object(zd, 'tcmb_part', part('tr')), mock.patch.object(zd, 'tajlandia_part', part('th')):
             return zd.build_obce('k', prev), meta
 
     def test_obce_nsdl_twse_niedostepnosc_przy_mlodych_danych(self):
@@ -85622,7 +85647,7 @@ class TestV518ThaibmaPrzerwa(unittest.TestCase):
         th = mock.Mock(side_effect=th_exc) if th_exc is not None else mock.Mock(return_value={'at': now, 'asof': '2026-12-07', 'd': self.D})
         meta = {'errors': [], 'notes': [], 'ok': {}}
         with mock.patch.object(zd, 'META', meta), mock.patch.object(zd, 'NOW', now), mock.patch.object(zd, 'nsdl_part', czesc), mock.patch.object(zd, 'twse_part', czesc), \
-                mock.patch.object(zd, 'hkex_part', czesc), mock.patch.object(zd, 'bcb_part', czesc), mock.patch.object(zd, 'tcmb_part', czesc), mock.patch.object(zd, 'thbma_part', th):
+                mock.patch.object(zd, 'hkex_part', czesc), mock.patch.object(zd, 'bcb_part', czesc), mock.patch.object(zd, 'tcmb_part', czesc), mock.patch.object(zd, 'tajlandia_part', th):
             out = zd.build_obce('', prev)
         return out, meta, th
 
@@ -85640,13 +85665,13 @@ class TestV518ThaibmaPrzerwa(unittest.TestCase):
         self.assertEqual(out['th']['przerwa'], {'od': self.T0, 'ost': self.T0, 'n': 1, 'kod': 403})
         self.assertEqual((meta['errors'], out['ok']['th'], meta['ok']['obce_th']), ([], False, False))
         self.assertEqual(out['errs'].get('th'), None)
-        nota = [n for n in meta['notes'] if n.startswith('ThaiBMA: strona odrzuca zapytania automatów (HTTP 403')]
+        nota = [n for n in meta['notes'] if n.startswith('Tajlandia: strona odrzuca zapytania automatów (HTTP 403')]
         self.assertEqual(len(nota), 1); self.assertIn('zostają dane z dnia 2026-11-20 (pobrane 2026-11-21 07:00 UTC); następna próba po 2026-12-08 11:00 UTC', nota[0])
         # w przerwie (59 min, 179 min) — bez zapytania, ta sama przerwa, notatka dalej
         for m in (59, 179):
             out2, meta2, th2 = self.build(out, self.plus(m), self.e403())
             self.assertEqual(th2.call_count, 0, m); self.assertEqual(out2['th'], out['th']); self.assertEqual(meta2['errors'], [])
-            self.assertEqual(len([n for n in meta2['notes'] if n.startswith('ThaiBMA: strona odrzuca')]), 1)
+            self.assertEqual(len([n for n in meta2['notes'] if n.startswith('Tajlandia: strona odrzuca')]), 1)
         # po 3 h — kolejna próba, n = 2, „od” zostaje; następna po 6 h
         out3, meta3, th3 = self.build(out, self.plus(180), self.e403())
         self.assertEqual(th3.call_count, 1); self.assertEqual(out3['th']['przerwa'], {'od': self.T0, 'ost': self.plus(180), 'n': 2, 'kod': 403})
@@ -85689,11 +85714,11 @@ class TestV518ThaibmaPrzerwa(unittest.TestCase):
         for exc in (RuntimeError('odpowiedź nie jest JSON (np. przerwa techniczna)'), self.e403(500), urllib.error.URLError('timeout')):
             with self.subTest(exc=str(exc)):
                 out, meta, _ = self.build(prev, self.T0, exc)
-                self.assertEqual(len([e for e in meta['errors'] if e.startswith('ThaiBMA:')]), 1); self.assertNotIn('przerwa', out['th'])
-                self.assertFalse(any(n.startswith('ThaiBMA: strona odrzuca') for n in meta['notes']))
+                self.assertEqual(len([e for e in meta['errors'] if e.startswith('Tajlandia:')]), 1); self.assertNotIn('przerwa', out['th'])
+                self.assertFalse(any(n.startswith('Tajlandia: strona odrzuca') for n in meta['notes']))
         # bez danych części (pierwsze pobranie) — odmowa to błąd jak dotąd
         out, meta, _ = self.build({'at': self.T0, 'ok': {}}, self.T0, self.e403())
-        self.assertEqual(meta['errors'], ['ThaiBMA: HTTP Error 403: Forbidden']); self.assertNotIn('th', out)
+        self.assertEqual(meta['errors'], ['Tajlandia: HTTP Error 403: Forbidden']); self.assertNotIn('th', out)
         self.assertFalse(zd.thbma_przerwa_dozwolona(self.e403(), {'d': []})); self.assertFalse(zd.thbma_przerwa_dozwolona(RuntimeError('x'), self.prev_th()))
 
 

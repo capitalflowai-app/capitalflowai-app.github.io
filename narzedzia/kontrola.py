@@ -1398,7 +1398,7 @@ AW_LIMIT = re.compile(r'HTTP\D{0,7}(?:429|402)\b|too many requests|rate limit|cr
 # v416: część z przerwą po stronie źródła, o której zbieracz zostawia notatkę w meta.notes (początek tekstu): seria awarii tej części jest informacją (bez ❌), dopóki
 # notatka jest — zbieracz sam kończy ją po 7 dobach (v474) od ostatniego udanego pobrania (wtedy znów ❌ po AW_BLAD_H); bez notatki (inny błąd) — ocena jak dotąd
 AW_PRZERWA_BANKU = {'obce_br': ('BCB: bank nie podaje danych', 'Brazylia — przerwa po stronie banku: dane z datą, do 7 dób (v474); wiek danych w wierszach świeżości'),
-                    'obce_th': ('ThaiBMA: strona odrzuca', 'Tajlandia — źródło zabrania automatycznego pobierania (ochrona przed automatami, blokady nie obchodzimy): dane z datą, próba raz na 7 dni (v543); wiek danych w wierszach świeżości')}
+                    'obce_th': ('Tajlandia: strona odrzuca', 'Tajlandia — źródło odrzuca automaty (blokady nie obchodzimy): dane z datą, próba raz na 7 dni (v543); wiek danych w wierszach świeżości')}
 
 
 def aw_bez_opis(czesc):
@@ -12713,6 +12713,26 @@ AW_BEZ_BLEDU.update({k_: 'Indie — część z błędem zostaje z datą (v399); 
 IN_K_H = 4          # h — wiek ostatniego udanego sprawdzenia części
 IN_K_SESJA = 5      # dób — najstarsza dopuszczalna ostatnia sesja (wobec dnia kontroli)
 IN_K_TOL = 6        # kontraktów — zaokrąglenia giełdy w sumach grup (z 31 sesji do 4 na sumie czterech grup)
+TAJ674_ZGODA = 50.0   # mln THB: suma dni od stycznia wobec sumy rocznej ze źródła (21.12.2026: różnica 0,03)
+
+
+def taj674_uwagi(j):
+    """v674: Tajlandia (obce.json → th): suma dni akcji od początku roku = suma roczna ze źródła; obligacje nie starsze od akcji o więcej niż 4 dni."""
+    th = j.get('th') if isinstance(j, dict) else None
+    ak = th.get('ak') if isinstance(th, dict) else None
+    A = [r for r in (ak.get('d') or []) if isinstance(r, list) and len(r) >= 7 and isinstance(r[0], str)] if isinstance(ak, dict) else []
+    if not A:
+        return []
+    out, l = [], A[-1]
+    rok = [r[1] for r in A if r[0][:4] == l[0][:4]]
+    if len(rok) < len(A) and isinstance(l[6], (int, float)) and all(isinstance(v, (int, float)) for v in rok) and abs(sum(rok) - l[6]) > TAJ674_ZGODA:
+        out.append(f'Tajlandia, akcje: suma dni od stycznia {sum(rok):.0f} wobec {l[6]:.0f} mln THB ze źródła ({l[0]}) — brak albo błąd w którymś dniu')
+    o = str((th.get('d') or [['']])[-1][0])
+    if o and (dt.date.fromisoformat(l[0]) - dt.date.fromisoformat(o)).days > 4:
+        out.append(f'Tajlandia: obligacje do {o}, akcje do {l[0]} — tabela obligacji nieczytelna')
+    return out
+
+
 IN_K_ETYKIETA = {'ind': 'Indie — odczyt wyceny indeksów', 'fao': 'Indie — odczyt pozycji w kontraktach', 'dl': 'Indie — odczyt dostaw akcji'}
 
 
@@ -17180,6 +17200,11 @@ def kontrola():
     except Exception as e:  # noqa
         R['zgodnosc']['defi2'] = {'blad': str(e)[:120]}
         R['uwagi'].append(f'DeFi 2 (v402): kontrola przerwana ({str(e)[:80]})')
+    # 3c-v674. Tajlandia: suma dni od początku roku wobec sumy rocznej ze źródła, akcje i obligacje z tej samej sesji — z plików strony, bez zapytań; najwyżej ⚠️
+    try:
+        R['uwagi'] += taj674_uwagi(files.get('obce'))
+    except Exception as e:  # noqa: BLE001
+        R['uwagi'].append(f'Tajlandia (v674): kontrola przerwana ({str(e)[:80]})')
     # 3c-v399. Indie (data/indie.json): wiek sprawdzenia części i ostatniej sesji, spójność w pliku (wycena, pozycje, dostawy, historia) — z plików strony, bez zapytań; najwyżej ⚠️
     try:
         IN_ = indie_kontrola(files.get('indie'))

@@ -167,8 +167,8 @@ ZRODLA_META = {
     'kanada': 'statcan', 'korea': 'fss-korea', 'spw': 'mf-polska', 'meksyk': 'banxico', 'safe': 'safe-chiny', 'jpx': 'jpx',
     'dolar': 'dolarapi',
     'rosja': ('eurostat', 'bis', 'imf'), 'rosja_ue': 'eurostat', 'rosja_bis': 'bis', 'rosja_imts': 'imf', 'rosja_rez': 'imf', 'rosja_bank': 'cbr',   # v353: Rosja z otwartych źródeł międzynarodowych (te same trzy źródła co dotąd — liczba źródeł nie rośnie)
-    'obce': ('nsdl', 'twse', 'hkex', 'bcb', 'tcmb', 'thaibma'), 'obce_in': 'nsdl', 'obce_tw': 'twse', 'obce_hk': 'hkex', 'obce_br': 'bcb',
-    'obce_tr': 'tcmb', 'obce_th': 'thaibma',
+    'obce': ('nsdl', 'twse', 'hkex', 'bcb', 'tcmb', 'tajlandia'), 'obce_in': 'nsdl', 'obce_tw': 'twse', 'obce_hk': 'hkex', 'obce_br': 'bcb',
+    'obce_tr': 'tcmb', 'obce_th': 'tajlandia',
     # --- fundusze i indeksy ---
     'fundusze': ('ssga', 'ishares'), 'swiat-dzien': ('nasdaq', 'ssga', 'ishares'),
     'indeksy_ix': ('eodhd', 'fmp'), 'indeksy_etf': ('massive', 'tiingo'),
@@ -4887,52 +4887,110 @@ def tcmb_part(prev_tr, key=''):
     return out
 
 
-# v86: Tajlandia — ThaiBMA „Non-resident Flows”: dzienne transakcje nierezydentów w tajskich obligacjach (mln THB), bez klucza;
-# ≈ USD kursem Fed H.10 (FRED DEXTHUS). Źródło oddaje całą historię (od 2016) w jednym pliku JSON.
-THBMA_URL = 'https://www.thaibma.or.th/nrdaily/GetNR/'
-THBMA_PAGE = 'https://www.thaibma.or.th/EN/Market/NR/NRDaily.aspx'
-TH_KEEP = 270      # ok. 13 miesięcy sesji — wystarcza na sumę 12 miesięcy (250 sesji)
-TH_COLS = ('NetFlow', 'TotalNetTrade', 'ShortTermTrade', 'LongTermTrade', 'ExpireToday', 'NetHolding')
-TH_STALE = 8       # dni kalendarzowych bez nowego pełnego dnia = błąd (najdłuższa przerwa w 10 latach: 6 dni — Songkran, Nowy Rok)
+# v674: Tajlandia — codzienna tabela „ile kupili i sprzedali” według rodzaju inwestora: akcje (dzień, miesiąc, rok) i obligacje (dzień), mln THB, bez klucza.
+# Dawne źródło (v86, tylko obligacje) od 21.11.2026 zabrania automatów. Te same liczby o obligacjach po sesji: 268 wspólnych dni, mediana różnicy 1 mln THB, znak zgodny w 267.
+# Miara w całej historii: zakupy minus sprzedaże (bez wykupów i stanu posiadania — nowe źródło ich nie podaje).
+TH_URL = 'https://www.kaohooninternational.com/wp-json/wp/v2/posts?tags=11190&per_page={n}&page={p}&_fields=id,date,title,content'
+TH_PAGE = 'https://www.kaohooninternational.com/tag/investor-type'
+TH_SRC = 'Kaohoon International — Total Trading Value of Stocks and Bonds by Investor Types (SET, ThaiBMA)'
+TH_KEEP = 270      # ok. 13 miesięcy sesji — wystarcza na sumę 12 miesięcy i od początku roku
+TH_STALE = 8       # dni kalendarzowych bez nowej sesji = błąd (najdłuższa przerwa w 10 latach: 6 dni — Songkran, Nowy Rok)
+TH_OSTATECZNE = '2026-11-20'   # do tego dnia obligacje mają liczby ostateczne (dawne źródło) — wstępne ich nie nadpisują
+TH_GRUPY = (r'Local Inst', r'Proprietary', r'Foreign', r'Local Indiv')
+TH_COLS = ['data', 'zakupy netto', 'zakupy netto', None, None, None, None, '≈ mln USD', 'kurs THB/USD', 'dzień kursu']
+TH_AK_COLS = ['data', 'zakupy netto', '≈ mln USD', 'kurs THB/USD', 'dzień kursu', 'suma miesiąca', 'suma roku']
 
 
-def parse_thbma(j):
-    """ThaiBMA /nrdaily/GetNR/ → [[data, przepływ netto (transakcje netto − wykupy), transakcje netto, z wykupem w ciągu roku, później,
-    wykupy, stan posiadania (wartość nominalna)]] mln THB, rosnąco. Dzień w toku (najnowsza data bez części popołudniowej P3 — ThaiBMA
-    publikuje ją o 16:30 w Bangkoku) pominięty; zakończony dzień bez P3 albo bez sum — wiersz z brakami (None), żeby sumy okien pokazały
-    „—”, a nie sięgnęły dzień dalej; powtórzona data — pierwszy wiersz (różne wiersze = uwaga)."""
+def th_stare_zrodlo(pp):
+    """Część z pliku sprzed v674 (przepływ po wykupach, dawne źródło)."""
+    return isinstance(pp, dict) and str(pp.get('src') or '').startswith('The Thai Bond Market')
+
+
+def th_przelicz(pp):
+    """Historia dawnego źródła w mierze „zakupy minus sprzedaże” (kolumna 2); ≈ USD tym samym kursem; bez znacznika przerwy."""
+    d = []
+    for r in pp.get('d') or []:
+        if isinstance(r, list) and len(r) >= 10 and isinstance(r[0], str):
+            v, rt = r[2] if _isnum(r[2]) else None, r[8] if _isnum(r[8]) and r[8] > 0 else None
+            d.append([r[0], v, v, None, None, None, None] + ([round(v / rt, 1), rt, r[9]] if v is not None and rt else [None, None, None]))
+    return {**{k: v for k, v in pp.items() if k != 'przerwa'}, 'src': TH_SRC, 'url': TH_PAGE, 'cols': TH_COLS, 'd': d}
+
+
+def _th_txt(s):
+    return re.sub(r'\s+', ' ', _html.unescape(re.sub(r'<[^>]+>', ' ', str(s or '')))).strip()
+
+
+def _th_liczba(s):
+    m = re.fullmatch(r'(\(?)([+\-−–]?) ?(\d[\d,]*(?:\.\d+)?)\)?', s.strip())
+    if not m:
+        return None
+    v = float(m.group(3).replace(',', ''))
+    return -v if m.group(1) or m.group(2) in ('-', '−', '–') else v
+
+
+def _th_grupy(w, akcje):
+    """Wiersze jednej tabeli → zakupy netto zagranicy; None, gdy rachunek się nie zgadza (kupno − sprzedaż = netto; w akcjach cztery grupy dają zero)."""
+    if any(abs(k - s - n) > 0.11 for _, k, s, n in w):
+        return None
+    if akcje:
+        if len(w) != 4 or any(sum(bool(re.match(g, x[0], re.I)) for x in w) != 1 for g in TH_GRUPY) or abs(sum(x[3] for x in w)) > 1:
+            return None
+    z = [x[3] for x in w if re.match('Foreign', x[0], re.I)]
+    return z[0] if len(z) == 1 and abs(z[0]) <= (1e6 if akcje else 2e5) else None
+
+
+def parse_tajlandia(j):
+    """Wpisy → ({dzień: {'a': akcje, 'm': suma miesiąca, 'r': suma roku, 'o': obligacje}}, [dni nieczytelne]); mln THB, brak = None."""
     if not isinstance(j, list):
         raise RuntimeError('odpowiedź nie jest listą')
-    rows = [r for r in j if isinstance(r, dict) and re.match(r'^\d{4}-\d{2}-\d{2}$', str(r.get('Asof') or '')[:10])]
-    if not rows:
-        raise RuntimeError('brak dni')
-    newest = max(str(r['Asof'])[:10] for r in rows)
-    out, seen, dup, hole = {}, {}, [], []
-    for r in rows:
-        day = str(r['Asof'])[:10]
-        v = [_num(r.get(k)) for k in TH_COLS]
-        if day in seen:
-            if seen[day] != v:
-                dup.append(day)
+    out, zle = {}, []
+    for p in j:
+        if not isinstance(p, dict):
             continue
-        seen[day] = v
-        if r.get('P3Net') is None and day == newest:
-            continue                      # dzień w toku
-        if r.get('P3Net') is None or v[0] is None or v[1] is None:
-            v = [None] * len(TH_COLS); hole.append(day)
-        out[day] = [day] + v
+        t = _th_txt(p['title'].get('rendered') if isinstance(p.get('title'), dict) else '')
+        m = re.search(r'\bon (\d{1,2} [A-Z][a-z]+ \d{4})\b', t)
+        if not m or 'Investor Type' not in t:
+            continue
+        try:
+            day = datetime.datetime.strptime(m.group(1), '%d %B %Y').date()
+            pub = datetime.date.fromisoformat(str(p.get('date') or '')[:10])
+        except ValueError:
+            zle.append(t[-40:]); continue
+        if not 0 <= (pub - day).days <= 5 or day.isoformat() in out:   # pomyłka w dacie tytułu; pierwszy wpis = najnowszy
+            if not 0 <= (pub - day).days <= 5:
+                zle.append(day.isoformat())
+            continue
+        s, k = {}, None
+        for r in re.findall(r'<tr.*?</tr>', str((p.get('content') or {}).get('rendered') or '') if isinstance(p.get('content'), dict) else '', re.S):
+            c = [_th_txt(x) for x in re.findall(r'<t[dh][^>]*>(.*?)</t[dh]>', r, re.S)]
+            if not c:
+                continue
+            g = next((q for q, n in (('a', r'Daily as of'), ('m', r'Monthly Cumulative'), ('r', r'Yearly Cumulative'), ('o', r'Total Trading Value')) if re.match(n, c[0], re.I)), None)
+            if g:
+                k = g; s.setdefault(k, [])
+            elif k and len(c) >= 4 and None not in (v := [_th_liczba(x) for x in c[1:4]]):
+                s[k].append([c[0]] + v)
+        w = {q: _th_grupy(s.get(q) or [], q != 'o') for q in 'amro'}
+        if w['a'] is None and w['o'] is None:
+            zle.append(day.isoformat()); continue
+        if w['a'] is None or w['o'] is None:
+            zle.append(day.isoformat())
+        out[day.isoformat()] = w
     if not out:
-        raise RuntimeError('brak pełnych dni')
-    keep = set(sorted(out)[-TH_KEEP:])
-    if [x for x in dup if x in keep]:
-        META['notes'].append('ThaiBMA: różne wiersze dla tej samej daty (wzięty pierwszy): ' + ', '.join(sorted(x for x in dup if x in keep)))
-    if [x for x in hole if x in keep]:
-        META['notes'].append('ThaiBMA: zakończony dzień bez części popołudniowej albo bez sum (pokazany jako brak): ' + ', '.join(sorted(x for x in hole if x in keep)))
-    return [out[k] for k in sorted(out)]
+        raise RuntimeError('brak czytelnych tabel')
+    return out, zle
 
 
-def _th_scale_ok(r):
-    return r[1] is None or (abs(r[1]) <= 2e5 and (r[6] is None or 1e5 < r[6] < 1e7))   # dzień ≤ 200 mld THB; stan 0,1–10 bln THB
+def th_uzupelnij(A):
+    """Brak tabeli z jednego dnia roboczego: zakupy w akcjach = różnica sum miesiąca minus następny dzień. Zero = nie było sesji."""
+    for a, b in zip(sorted(A), sorted(A)[1:]):
+        d0, d1 = datetime.date.fromisoformat(a), datetime.date.fromisoformat(b)
+        dni = [x for x in (d0 + datetime.timedelta(days=i) for i in range(1, (d1 - d0).days)) if x.weekday() < 5]
+        if len(dni) == 1 and a[:7] == b[:7] and all(_isnum(x) for x in (A[a][5], A[b][5], A[b][1])):
+            v = round(A[b][5] - A[a][5] - A[b][1], 2)
+            if 0.5 < abs(v) <= 6e4:
+                A[dni[0].isoformat()] = [dni[0].isoformat(), v, None, None, None, round(A[b][5] - A[b][1], 2), None]
+    return A
 
 
 TH_PRZERWA_MIN = 180            # v518: pierwsza przerwa po odmowie źródła (min); kolejne podwajane do TH_PRZERWA_MAX_MIN
@@ -4977,56 +5035,58 @@ def thbma_przerwa_nota(pp):
     m = pp.get('przerwa') or {}
     t0 = _ix_dt(m.get('ost'))
     nast = (t0 + datetime.timedelta(minutes=thbma_odstep_min(m.get('n')))).strftime('%Y-%m-%d %H:%M') if t0 is not None else '—'
-    return (f"ThaiBMA: strona odrzuca zapytania automatów (HTTP {m.get('kod') or '—'}, ochrona przed automatami — blokady nie obchodzimy) od "
+    return (f"Tajlandia: strona odrzuca zapytania automatów (HTTP {m.get('kod') or '—'}, ochrona przed automatami — blokady nie obchodzimy) od "
             f"{str(m.get('od') or '—')[:16].replace('T', ' ')} UTC — zostają dane z dnia {pp.get('asof') or '—'} (pobrane "
             f"{str(pp.get('at') or '—')[:16].replace('T', ' ')} UTC); następna próba po {nast} UTC")
 
 
-def thbma_part(prev_th, key):
+def tajlandia_part(prev_th, key):
     prev_th = prev_th if isinstance(prev_th, dict) else {}
-    try:
-        j = json.loads(get_bytes(THBMA_URL, timeout=120).decode('utf-8-sig', 'replace'))
-    except ValueError:
-        raise RuntimeError('odpowiedź nie jest JSON (np. przerwa techniczna)')
-    d = [list(r) for r in parse_thbma(j)[-TH_KEEP:]]      # źródło oddaje całą historię — wiersze tylko ze źródła (bez starych dni z pliku)
-    if len(d) < 30:
-        raise RuntimeError(f'za mało dni ({len(d)})')
-    if not _th_scale_ok(d[-1]):
-        raise RuntimeError(f'skala niezgodna ({d[-1][0]})')    # najnowszy dzień — zostaje poprzednia część
-    bad = [r[0] for r in d if not _th_scale_ok(r)]
-    for r in d:
-        if r[0] in bad:
-            r[1:7] = [None] * 6                                # pojedynczy zły dzień = brak, nie blokada całej części
-    if bad:
-        META['errors'].append('ThaiBMA: wartości poza skalą (pokazane jako brak) w dniach: ' + ', '.join(bad[-5:]))
-    gap = [r[0] for r in d[-30:] if None not in r[1:6] and (abs(r[2] - r[3] - r[4]) > 1 or abs(r[2] - r[5] - r[1]) > 1)]
-    if gap:
-        META['notes'].append('ThaiBMA: sumy niezgodne w dniach: ' + ', '.join(gap))
+    ak = {r[0]: list(r) for r in ((prev_th.get('ak') or {}).get('d') or []) if isinstance(r, list) and len(r) >= 7 and isinstance(r[0], str)} if isinstance(prev_th.get('ak'), dict) else {}
+    ob = {k: list(r) for k, r in _rows(prev_th).items() if len(r) >= 10}
+    dzis = (_now_utc() + datetime.timedelta(hours=7)).date()
+    luka = (dzis - datetime.date.fromisoformat(max(ak))).days if ak else 999
+    n, strony = (100, 3) if len(ak) < 200 else ((100, 1) if luka > 10 else (10, 1))   # pierwszy raz cała historia (3 zapytania), potem 10 ostatnich wpisów
+    nowe, zle = {}, []
+    for p in range(1, strony + 1):
+        try:
+            j = json.loads(get_bytes(TH_URL.format(n=n, p=p), timeout=60).decode('utf-8-sig', 'replace'))
+        except ValueError:
+            raise RuntimeError('odpowiedź nie jest JSON (np. przerwa techniczna)')
+        x, y = parse_tajlandia(j)
+        nowe = {**x, **nowe}; zle += y
+    for d, w in nowe.items():
+        if w['a'] is not None:
+            ak[d] = [d, w['a']] + (ak[d][2:5] if d in ak and ak[d][1] == w['a'] else [None] * 3) + [w['m'], w['r']]
+        if w['o'] is not None and not (d <= TH_OSTATECZNE and d in ob):
+            ob[d] = [d, w['o'], w['o'], None, None, None, None] + (ob[d][7:10] if d in ob and ob[d][1] == w['o'] else [None] * 3)
+    ak = th_uzupelnij(ak)
+    A, O = [ak[k] for k in sorted(ak)][-TH_KEEP:], [ob[k] for k in sorted(ob)][-TH_KEEP:]
+    if len(A) < 30 or len(O) < 30:
+        raise RuntimeError(f'za mało dni ({len(A)} i {len(O)})')
+    if zle:
+        META['notes'].append('Tajlandia: tabele nieczytelne albo z niezgodnym rachunkiem (pominięte): ' + ', '.join(sorted(set(zle))[-5:]))
+    brak = sorted({r[0] for r in A[-20:]} - {r[0] for r in O})
+    if brak:
+        META['notes'].append('Tajlandia: brak liczby o obligacjach w dniach: ' + ', '.join(brak))
     rates = {}
     if key:
         try:
             rates = fred_rates(key, 'DEXTHUS', limit=400)
         except Exception as e:
-            META['errors'].append(mask(f'ThaiBMA kurs FRED DEXTHUS: {e}'))
-    old = _rows(prev_th)
-    for r in d:
-        rd, rt = _rate_for(rates, r[0])
-        if rt and r[1] is not None:
-            r[7:] = [round(r[1] / rt, 1), rt, rd]
-        elif r[1] is not None and r[0] in old and len(old[r[0]]) >= 10 and old[r[0]][1] == r[1]:
-            r[7:] = old[r[0]][7:10]
-        else:
-            r[7:] = [None, None, None]
-    last = d[-1][0]
-    if ((_now_utc() + datetime.timedelta(hours=7)).date() - datetime.date.fromisoformat(last)).days > TH_STALE:
-        META['errors'].append(f'ThaiBMA: brak nowego pełnego dnia po {last}')
-    return {'at': NOW, 'src': 'The Thai Bond Market Association (ThaiBMA) — Non-resident Flows (daily)', 'url': THBMA_PAGE,
-            'unit': 'mln THB; ≈ mln USD kursem Fed H.10 (FRED DEXTHUS); stan posiadania w wartości nominalnej',
-            'cols': ['data', 'przepływ netto', 'transakcje netto', 'z wykupem w ciągu roku', 'z wykupem później', 'wykupy', 'stan posiadania',
-                     '≈ mln USD', 'kurs THB/USD', 'dzień kursu'],
-            'asof': last, 'd': d}
+            META['errors'].append(mask(f'Tajlandia, kurs FRED DEXTHUS: {e}'))
+    for R, i in ((A, 2), (O, 7)):
+        for r in R:
+            rd, rt = _rate_for(rates, r[0])
+            if rt and _isnum(r[1]):
+                r[i:i + 3] = [round(r[1] / rt, 1), rt, rd]
+    if (dzis - datetime.date.fromisoformat(A[-1][0])).days > TH_STALE:
+        META['errors'].append(f'Tajlandia: brak nowej sesji po {A[-1][0]}')
+    return {'at': NOW, 'src': TH_SRC, 'url': TH_PAGE, 'unit': 'mln THB; ≈ mln USD kursem Fed H.10 (FRED DEXTHUS)', 'cols': TH_COLS, 'asof': O[-1][0], 'd': O,
+            'ak': {'cols': TH_AK_COLS, 'asof': A[-1][0], 'd': A}}
 
-OBCE_SLOW = {'br': 180, 'tr': 180, 'th': 180}   # v91: min — Brazylia i Turcja publikują raz w tygodniu, ThaiBMA raz dziennie (regulamin: umiar)
+
+OBCE_SLOW = {'br': 180, 'tr': 180, 'th': 180}   # v91: min — Brazylia i Turcja publikują raz w tygodniu, Tajlandia raz dziennie po sesji (umiar)
 
 
 def tcmb_expected_friday(now_utc):
@@ -5062,12 +5122,14 @@ def evds_note(pp, evds_key):
 def build_obce(key, prev=None, evds_key=''):
     """data/obce.json — każda część osobno: awaria jednej zostawia jej poprzednią wersję (brak nie jest zerem)."""
     prev = prev if isinstance(prev, dict) else {}
+    if th_stare_zrodlo(prev.get('th')):
+        prev = {**prev, 'th': th_przelicz(prev['th'])}   # v674: jedna miara w całej historii; przerwa dawnego źródła nie wstrzymuje nowego
     out = {'at': NOW, 'ok': {}, 'errs': {}}   # v77: stan i błędy części — widoczne także przy przebiegach z pamięci
     for part, fn in (('in', lambda: nsdl_part(prev.get('in'))), ('tw', lambda: twse_part(prev.get('tw'), key)),
                      ('hk', lambda: hkex_part(prev.get('hk'), key)),   # v67: Stock Connect southbound
                      ('br', lambda: bcb_part(prev.get('br'))),   # v71: Brazylia — rynek walutowy (BCB)
                      ('tr', lambda: tcmb_part(prev.get('tr'), evds_key) if evds_key else tcmb_part(prev.get('tr'))),   # v74: Turcja — nierezydenci w papierach (CBRT); v126: z kluczem przez API EVDS
-                     ('th', lambda: thbma_part(prev.get('th'), key))):   # v86: Tajlandia — nierezydenci w obligacjach (ThaiBMA)
+                     ('th', lambda: tajlandia_part(prev.get('th'), key))):   # v674: Tajlandia — zagranica w akcjach i obligacjach
         n0 = len(META['errors'])
         pp = prev.get(part)
         if part == 'th' and thbma_przerwa_odczekaj(pp, prev):   # v518: źródło odrzuca automaty — bez zapytania do końca przerwy; dane z datą, ⚠️ (nie ❌)
@@ -5104,7 +5166,7 @@ def build_obce(key, prev=None, evds_key=''):
                 out[part] = pp; META['ok']['obce_' + part] = 'cached'; out['ok'][part] = True
                 META['notes'].append(mask(azja_nota({'in': 'NSDL', 'tw': 'TWSE'}[part], pp.get('asof'), _ix_dt(NOW), 'in' if part == 'in' else 'tw', e))[:200])
                 continue
-            META['errors'].append(mask(f"{ {'in': 'NSDL', 'tw': 'TWSE', 'hk': 'HKEX', 'br': 'BCB', 'tr': 'CBRT', 'th': 'ThaiBMA'}[part] }: {e}")); META['ok']['obce_' + part] = False
+            META['errors'].append(mask(f"{ {'in': 'NSDL', 'tw': 'TWSE', 'hk': 'HKEX', 'br': 'BCB', 'tr': 'CBRT', 'th': 'Tajlandia'}[part] }: {e}")); META['ok']['obce_' + part] = False
             if isinstance(prev.get(part), dict):
                 out[part] = prev[part]
         out['ok'][part] = META['ok']['obce_' + part]
