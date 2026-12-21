@@ -32,9 +32,9 @@
 "ost": "2026-12-19T00:34:10+00:00"
 },
 "Interwencje i rezerwy: oczekiwania w Brazylii rytm publikacji : dane z — ostatni odczyt sprzed próg z testu wstecznego rytmu publikacji": {
-"n": 14,
+"n": 15,
 "od": "2026-12-20T07:24:17+00:00",
-"ost": "2026-12-21T15:47:07+00:00"
+"ost": "2026-12-21T17:44:09+00:00"
 },
 "Prąd w Europie: ceny w strefach dziś i jutro : dane z — dzisiejszą dobę ma z stref próg ; jutrzejszą dobę ma z stref po UTC próg — najwyżej uwaga limit zapytań źródła: jedna strefa na przebieg": {
 "n": 1,
@@ -72,9 +72,9 @@
 "ost": "2026-12-19T00:34:10+00:00"
 },
 "Prąd w Polsce RCE €/MWh a strefa Polska €/MWh — różnica próg ; różne miary RDN, średnie arytmetyczne ; kurs orientacyjny z ceny CO z ; rozbieżność do sprawdzenia, sama nie dowodzi błędu danych": {
-"n": 10,
+"n": 11,
 "od": "2026-12-20T20:11:02+00:00",
-"ost": "2026-12-21T15:47:07+00:00"
+"ost": "2026-12-21T17:44:09+00:00"
 },
 "Prąd w Polsce: cena w kwadransach, dziś i jutro dziennie : dane z — jutrzejsza jeszcze nie opublikowana po godzinie publikacji ok. czasu polskiego; sprawdzenie po UTC — najwyżej uwaga": {
 "n": 2,
@@ -107,9 +107,9 @@
 "ost": "2026-12-21T15:47:07+00:00"
 },
 "TARGET: salda krajów strefy euro EBC, miesięcznie : dane z — miesiąc danych starszy niż od końca — źródło spóźnia się z publikacją zwykle ok. ; najwyżej uwaga": {
-"n": 8,
+"n": 9,
 "od": "2026-12-21T00:25:11+00:00",
-"ost": "2026-12-21T15:47:07+00:00"
+"ost": "2026-12-21T17:44:09+00:00"
 },
 "USDT skarbiec — odczyt sieci Ethereum: brak tej części w pliku źródło nie odpowiada od ponad": {
 "n": 2,
@@ -145,11 +145,6 @@
 "n": 1,
 "od": "2026-12-21T15:47:07+00:00",
 "ost": "2026-12-21T15:47:07+00:00"
-},
-"błąd zbieracza: Frankfurter: The read operation timed out; zapas EBC: The read operation timed out": {
-"n": 1,
-"od": "2026-12-18T16:47:03+00:00",
-"ost": "2026-12-18T16:47:03+00:00"
 },
 "błąd zbieracza: Interwencje i rezerwy Brazylia: HTTP Error Forbidden": {
 "n": 1,
@@ -346,11 +341,6 @@
 "od": "2026-12-20T20:11:02+00:00",
 "ost": "2026-12-20T20:11:02+00:00"
 },
-"rynki.json: części bez odpowiedzi: fx": {
-"n": 1,
-"od": "2026-12-18T16:47:03+00:00",
-"ost": "2026-12-18T16:47:03+00:00"
-},
 "strach-hist.json: HTTP brak pliku": {
 "n": 1,
 "od": "2026-12-20T12:59:14+00:00",
@@ -367,14 +357,14 @@
 "ost": "2026-12-20T23:16:26+00:00"
 },
 "surowce: pozycje producentów — ropa Murban, Abu Zabi stan na wtorek, publ. w piątek : dane z — próg — najwyżej uwaga": {
-"n": 33,
+"n": 34,
 "od": "2026-12-18T12:19:06+00:00",
-"ost": "2026-12-21T15:47:07+00:00"
+"ost": "2026-12-21T17:44:09+00:00"
 },
 "surowce: ropa i gaz dziennie strona dzienna T API co tydzień : dane z — próg godziny robocze — najwyżej uwaga; spodziewana publikacja": {
-"n": 2,
+"n": 3,
 "od": "2026-12-21T15:31:47+00:00",
-"ost": "2026-12-21T15:47:07+00:00"
+"ost": "2026-12-21T17:44:09+00:00"
 },
 "sw.js: HTTP": {
 "n": 1,
@@ -397,14 +387,14 @@
 "ost": "2026-12-19T17:35:29+00:00"
 },
 "tokenizowane aktywa dane emitentów : xStocks — pominięte tokeny bez dowodu rezerw mogą być warte do USD wartości produktu : emitent może nie publikować dowodu dla tokenów w obiegu; produkt dalej w sumach tylko uwaga": {
-"n": 33,
+"n": 34,
 "od": "2026-12-18T12:19:06+00:00",
-"ost": "2026-12-21T15:47:07+00:00"
+"ost": "2026-12-21T17:44:09+00:00"
 },
 "tokenizowane aktywa: zmiana produktów z listy — własna vs źródło różnica pkt proc., próg ; źródło liczy od punktu godzinowego sprzed , my od dziennego zapisu z chwili pobrania — sprawdzić, czy różnica się utrzymuje": {
-"n": 17,
+"n": 18,
 "od": "2026-12-18T12:19:06+00:00",
-"ost": "2026-12-21T15:47:07+00:00"
+"ost": "2026-12-21T17:44:09+00:00"
 },
 "usda-eksport.json: części bez odpowiedzi: eksport": {
 "n": 1,
@@ -630,11 +620,6 @@
 "n": 1,
 "od": "2026-12-19T11:37:21+00:00",
 "ost": "2026-12-19T11:37:21+00:00"
-},
-"źródła bez odpowiedzi w ostatnim przebiegu: obce_th, rynki_fx": {
-"n": 1,
-"od": "2026-12-18T16:47:03+00:00",
-"ost": "2026-12-18T16:47:03+00:00"
 },
 "źródła bez odpowiedzi w ostatnim przebiegu: polska _knf": {
 "n": 3,
