@@ -22533,7 +22533,8 @@ import hashlib
 # Polecenie właściciela 17.12: „poszukaj portfeli wielorybów — na ich ruchach można wnioskować, co kupują, co sprzedają”. Jak dla Ethereum:
 # czytamy tylko publiczny łańcuch (te same eksploratory co data/lancuch.json, bez klucza), tylko portfele ogłoszone przez giełdy:
 #   * Bitfinex — publiczna lista portfeli giełdy (GitHub bitfinexcom/pub, wallets.txt: wiersze „<adres> - BTC hot/cold wallet”), czytana raz na dobę;
-#   * Bybit — miesięczny raport dowodu rezerw (PDF z 01.12.2026, wiersze „Bitcoin <adres>”; 22 adresy po sprawdzeniu sumy kontrolnej).
+#   * Bybit — miesięczny raport dowodu rezerw (PDF z 01.12.2026, wiersze „Bitcoin <adres>”; 25 adresów po sprawdzeniu sumy kontrolnej).
+#     v694: długie adresy (62 znaki) PDF łamie na dwie linie — do 22.12 trzy odpadały, w tym portfel zimny z 38 tys. BTC.
 # Każdy adres sprawdzany sumą kontrolną (Base58Check albo bech32/bech32m) — zły adres nie wchodzi. Na przebieg najwyżej WB_NA_PRZEBIEG adresów
 # (najdawniej sprawdzone najpierw, pauza między zapytaniami) — pełny obieg co ok. 30–40 min, bez przekraczania limitów eksploratora.
 # Zmiana salda adresu ≥ WB_PROG BTC między dwoma odczytami = „ruch” (wpływ albo odpływ netto w tym oknie) — to pomiar sald, nie kupna ani sprzedaży.
@@ -22561,7 +22562,11 @@ WB_BYBIT = {'since': '2026-12-01', 'url': 'https://www.bybit.com/common-static/c
     'bc1qmv30sf5tnlx52x6vszl0gmey7vae6elzpm2zxw',
     'bc1qpz86ltanq6042k36rs0yl0wjpd6tgu8fwckan7',
     'bc1qqc0h2sxt9lvrsqt90rtpjqnjj7qcwv457g28h2',
-    'bc1qr7dl0rtnfvzkfqrvctpk068c8zluknkzapwhe9')}
+    'bc1qr7dl0rtnfvzkfqrvctpk068c8zluknkzapwhe9',
+    'bc1qa2eu6p5rl9255e3xz7fcgm6snn4wl5kdfh7zpt05qp5fad9dmsys0qjg0e',
+    'bc1qs5vdqkusz4v7qac8ynx0vt9jrekwuupx2fl5udp9jql3sr03z3gsr2mf0f',
+    'bc1q59nmn5v9tz36talq7g090yue5kf7actqr62f96kakte70eu2948sw6ddxr')}
+WB_BYBIT_ILE = (15, 80)    # v694: tyle portfeli BTC może mieć lista z raportu (dziś 25); więcej = pełny obieg adresów dłuższy niż WB_PELNE_H
 # v606: OKX — miesięczny raport dowodu rezerw (plik adresów z saldami, 01.11.2026: 6727 portfeli BTC, razem ok. 162,6 tys. BTC). Czytamy 40 największych
 # (ok. 92% BTC giełdy w raporcie; wszystkie bez stakingu) — pełna lista to tysiące adresów, za dużo na darmowy eksplorator.
 WB_OKX = {'since': '2026-11-01', 'url': 'https://static.okx.com/cdn/okx/por/chain/por_csv_2026110100_V1.zip', 'n_raport': 6727, 'udzial': 0.9216, 'addr': (
@@ -22654,6 +22659,25 @@ def wb_bfx_lista(txt):
     if not 1 <= len(out) <= 30:
         raise ValueError(f'lista Bitfinex: {len(out)} adresów BTC (oczekiwane 1–30)')
     return out
+
+
+def wb_bybit_lista(sciezka=None):
+    """v694: lista portfeli BTC Bybit → {'addr', 'since', 'url'}: wpis „Bybit BTC” z konfig/wh_listy_pdf.json (odświeża go codzienny przepływ list z PDF), gdy jest
+    nowszy od wbudowanego i w całości poprawny (sumy kontrolne, bez powtórzeń, liczba w WB_BYBIT_ILE, https); cokolwiek innego = lista wbudowana."""
+    sciezka = WH_KONFIG_PLIK if sciezka is None else sciezka
+    if sciezka == '-':
+        return WB_BYBIT
+    try:
+        with open(sciezka, encoding='utf-8') as f:
+            j = json.load(f)
+        k = j['Bybit BTC'] if j.get('v') == 1 else {}
+        a, s, u = k['addr'], k['since'], k['url']
+        if (datetime.date.fromisoformat(s) > datetime.date.fromisoformat(WB_BYBIT['since']) and isinstance(a, list) and WB_BYBIT_ILE[0] <= len(a) <= WB_BYBIT_ILE[1]
+                and all(wb_adres_ok(x) for x in a) and len(set(a)) == len(a) and isinstance(u, str) and u.startswith('https://')):
+            return {'addr': tuple(a), 'since': s, 'url': u}
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        pass
+    return WB_BYBIT
 
 
 def wb_ver(addrs):
@@ -22786,11 +22810,12 @@ def build_wieloryby_btc(prev=None, ceny=None, now=None, pobierz=None, spij=None,
             errs.append(mask(f'lista Bitfinex: {e}')[:160])
             if not (isinstance(bfx, list) and bfx):
                 bfx = None
-    by = [[a, ''] for a in WB_BYBIT['addr'] if wb_adres_ok(a)]
+    by_l = wb_bybit_lista()                 # v694: lista z najnowszego raportu (odświeżana sama)
+    by = [[a, ''] for a in by_l['addr'] if wb_adres_ok(a)]
     listy = {}
     if bfx:
         listy['Bitfinex'] = {'addr': bfx, 'at': bfx_at, 'src': 'publiczna lista portfeli giełdy (wallets.txt)', 'url': WB_BFX_ZRODLO, 'since': '2022-11'}
-    listy['Bybit'] = {'addr': by, 'at': None, 'src': 'miesięczny raport dowodu rezerw giełdy (PDF)', 'url': WB_BYBIT['url'], 'since': WB_BYBIT['since']}
+    listy['Bybit'] = {'addr': by, 'at': None, 'src': 'miesięczny raport dowodu rezerw giełdy (PDF)', 'url': by_l['url'], 'since': by_l['since']}
     lo, e_ = wb_okx_lista(pl.get('OKX'), now, okx_tekst, okx_bajty)   # v609: lista odświeżana sama (raz na dobę strona plików raportu)
     if e_:
         errs.append(e_)

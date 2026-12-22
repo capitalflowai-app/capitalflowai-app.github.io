@@ -90164,7 +90164,7 @@ class TestV604WielorybyBtc(unittest.TestCase):
             self.assertTrue(zd.wb_adres_ok(a), a)
         for a in ('1Kr6QSydW9bFQG1mXiPNNu6WpJGmUa9i1h', 'bc1qgdjqv0av3q56jvd82tkdjpy7gdp9ut8tlqmgrpmv24sq90ecnvqqjwvw98', '0x742d35cc6634c0532925a3b844bc454e4438f44e', '', None):
             self.assertFalse(zd.wb_adres_ok(a), a)
-        self.assertTrue(all(zd.wb_adres_ok(a) for a in zd.WB_BYBIT['addr']) and len(zd.WB_BYBIT['addr']) == 22)
+        self.assertTrue(all(zd.wb_adres_ok(a) for a in zd.WB_BYBIT['addr']) and len(set(zd.WB_BYBIT['addr'])) == 25)
 
     def test_lista_bitfinex(self):
         txt = ('1Kr6QSydW9bFQG1mXiPNNu6WpJGmUa9i1g - BTC hot wallet\n3JZq4atUahhuA9rLhXLMhhTo133J9rF97j - BTC cold wallet\n'
@@ -90190,7 +90190,7 @@ class TestV604WielorybyBtc(unittest.TestCase):
         salda = {a: 10.0 for a in adr}; salda[bfx[0][0]] = 5000.0
         with mock.patch.object(zd, 'WB_NA_PRZEBIEG', 100):
             o = zd.build_wieloryby_btc(prev, {'q': {'BTC': {'d': [['2026-12-16', 100000.0]]}}}, pobierz=self._odp(salda), spij=lambda s: None)
-        self.assertTrue(o['ok']['salda']); self.assertEqual(o['salda']['Bitfinex']['btc'], 5000.0); self.assertEqual(o['salda']['Bybit']['btc'], 220.0)
+        self.assertTrue(o['ok']['salda']); self.assertEqual(o['salda']['Bitfinex']['btc'], 5000.0); self.assertEqual(o['salda']['Bybit']['btc'], 250.0)
         self.assertTrue(o['salda']['Bybit']['pelne']); self.assertEqual(o['btc_usd'], 100000.0); self.assertEqual(o['ruchy'], [])
         self.assertEqual(o['hist']['Bitfinex'][-1][2], 5000.0)
         # drugi przebieg: odpływ 1200 BTC z portfela zimnego = ruch; adres bez odpowiedzi zostaje z poprzednim saldem (nie zero)
@@ -90199,7 +90199,7 @@ class TestV604WielorybyBtc(unittest.TestCase):
             o2 = zd.build_wieloryby_btc(o, None, pobierz=self._odp(salda2), spij=lambda s: None)
         r = o2['ruchy'][0]
         self.assertEqual((r['g'], r['typ'], r['d']), ('Bitfinex', 'zimny', -1200.0))
-        self.assertEqual(o2['adresy'][zd.WB_BYBIT['addr'][0]]['b'], 10.0); self.assertEqual(o2['salda']['Bybit']['btc'], 220.0)
+        self.assertEqual(o2['adresy'][zd.WB_BYBIT['addr'][0]]['b'], 10.0); self.assertEqual(o2['salda']['Bybit']['btc'], 250.0)
         self.assertTrue(o2['bledy'])
 
     def test_zaslepki(self):
@@ -93223,3 +93223,84 @@ class GieldyPodejrzaneDniV693(unittest.TestCase):
         for x in ('const EXTRA385=', 'for(const l in EXTRA385)if(I18N[l])Object.assign(I18N[l],EXTRA385[l]);', "t('cm.zap',{l:zap.map(", 'A.zapas_sprzeczny'):
             self.assertIn(x, h)
         x = json.loads(re.search(r'const EXTRA385=(\{.*?\});\n', h).group(1)); self.assertEqual(set(x['pl']), set(x['en'])); self.assertTrue(all('{l}' in x[j]['cm.zap'] for j in x))
+
+
+class BybitBtcPelnaListaV694(unittest.TestCase):
+    """v694: raport Bybit łamie 62-znakowe adresy na dwie linie — trzy portfele BTC (jeden z 38 tys. BTC) wypadały po cichu; lista odświeża się teraz sama."""
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    ZIMNY = 'bc1qa2eu6p5rl9255e3xz7fcgm6snn4wl5kdfh7zpt05qp5fad9dmsys0qjg0e'
+
+    @classmethod
+    def setUpClass(cls):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location('wh_listy_auto_v694', os.path.join(cls.ROOT, 'narzedzia', 'wh_listy_auto.py'))
+        cls.W = importlib.util.module_from_spec(spec); spec.loader.exec_module(cls.W)
+
+    def tekst(self, adresy, lam=53):
+        """Układ jak z pypdf w raporcie z 01.12.2026: „Bitcoin”, spacja, adres; długi adres po 53 znakach w następnej linii; w spisie monet „Bitcoin / BSC”."""
+        w = ['In-scope', ' ', 'assets', ' ', 'Bitcoin', ' ', 'BSC', ' ']
+        for a in adresy:
+            w += ['Bitcoin', ' ', a[:lam]] + ([a[lam:]] if a[lam:] else []) + [' ']
+        return '\n'.join(w + ['Ethereum', ' ', '0x' + 'a' * 40, ' ', 'BTC', ' ', '>100%'])
+
+    def test_zlamany_adres(self):
+        A = list(zd.WB_BYBIT['addr']); self.assertIn(self.ZIMNY, A); self.assertEqual(sum(len(a) == 62 for a in A), 3)
+        self.assertEqual(self.W.wyciagnij_btc(self.tekst(A), zd.wb_adres_ok), (A, 0, 0))
+        self.assertEqual(self.W.wyciagnij_btc(self.tekst(A + [A[0]]), zd.wb_adres_ok)[1:], (1, 0))
+        zly = self.ZIMNY[:-1] + ('q' if self.ZIMNY[-1] != 'q' else 'p')
+        n, dup, zle = self.W.wyciagnij_btc(self.tekst(A[:3] + [zly] + A[3:6]), zd.wb_adres_ok)
+        self.assertEqual((n, dup, zle), (A[:6], 0, 1), 'zły wiersz jest liczony i nie zjada następnych')
+
+    class Siec:
+        def __init__(self, tekst=None): self.t, self.n = tekst, 0
+        def plik_jest(self, url): return None
+        def pdf(self, url):
+            self.n += 1
+            if self.t is None: raise ValueError('HTTP 403')
+            return b'%PDF'
+        def tekst(self, dane): return self.t
+        def ku_api(self): raise ValueError('brak')
+
+    def test_odswiezanie(self):
+        W, ok, A = self.W, zd.wb_adres_ok, list(zd.WB_BYBIT['addr'])
+        cur, cel = dict(zd.WB_BYBIT), {'since': '2027-01-02', 'url': 'https://www.bybit.com/x.pdf'}
+        s = self.Siec(self.tekst(A)); self.assertEqual((W.odswiez_btc(cur, dict(cel, since=cur['since']), s, ok)['status'], s.n), ('brak', 0), 'ten sam raport — bez pobierania')
+        r = W.odswiez_btc(cur, cel, s, ok); self.assertEqual((r['status'], r['wpis']['since'], r['wpis']['addr']), ('ok', '2027-01-02', sorted(A)))
+        self.assertEqual(W.odswiez_btc(cur, cel, self.Siec(None), ok)['status'], 'nie_wiadomo')
+        for t, x in ((self.tekst(A[:-1] + [A[-1][:-1] + 'q']), 'bez poprawnego adresu'), (self.tekst(A[:5]), 'poza przedziałem'), (self.tekst(A[:20]), 'zostaje tylko 20'), (self.tekst(A + A[:1]), 'powtórzone')):
+            r = W.odswiez_btc(cur, cel, self.Siec(t), ok); self.assertEqual((r['status'], r['wpis']), ('odrzucona', None)); self.assertIn(x, r['powod'])
+        self.assertEqual(W.odswiez_btc(cur, {}, s, ok)['status'], 'blad')
+
+    def test_pliki_i_zbieracz(self):
+        import tempfile
+        W, A = self.W, list(zd.WB_BYBIT['addr'])
+        with tempfile.TemporaryDirectory() as d:
+            p, st = os.path.join(d, 'l.json'), os.path.join(d, 's.json')
+            by = {'since': '2027-01-02', 'url': 'https://www.bybit.com/x.pdf', 'addr': ['0x' + format(i, '040x') for i in range(1, 123)]}
+            W.uruchom({'Bybit': by}, datetime.date(2027, 1, 3), self.Siec(self.tekst(A)), p, lambda s: None, True, st, btc=(zd.WB_BYBIT, zd.wb_adres_ok))
+            j, s = json.load(open(p, encoding='utf-8')), json.load(open(st, encoding='utf-8'))
+            self.assertEqual((s['Bybit BTC']['status'], j['Bybit BTC']['n'], j['v'], 'Bybit' in j), ('ok', 25, 1, False))
+            L = zd.wb_bybit_lista(p); self.assertEqual((L['since'], L['url'], sorted(L['addr'])), ('2027-01-02', by['url'], sorted(A)))
+            for zm in ({'since': '2026-12-01'}, {'addr': A[:-1] + ['1Kr6QSydW9bFQG1mXiPNNu6WpJGmUa9i1h']}, {'addr': A[:5]}, {'addr': A + A[:1]}, {'url': 'http://x'}, {'since': None}):
+                with open(p, 'w', encoding='utf-8') as f: json.dump({'v': 1, 'Bybit BTC': dict(j['Bybit BTC'], **zm)}, f)
+                self.assertIs(zd.wb_bybit_lista(p), zd.WB_BYBIT, zm)
+            for tr in ('{', '[]', '{"v": 1}', '{"v": 1, "Bybit BTC": 5}'):
+                with open(p, 'w', encoding='utf-8') as f: f.write(tr)
+                self.assertIs(zd.wb_bybit_lista(p), zd.WB_BYBIT, tr)
+            self.assertIs(zd.wb_bybit_lista(os.path.join(d, 'nie_ma.json')), zd.WB_BYBIT)
+        self.assertEqual(W.BTC_ILE, zd.WB_BYBIT_ILE); self.assertIs(zd.wb_bybit_lista('-'), zd.WB_BYBIT)
+
+    def test_nowy_adres_to_nie_ruch(self):
+        A = list(zd.WB_BYBIT['addr']); stare = [a for a in A if len(a) != 62]
+        prev = {'listy': {'Bitfinex': {'addr': [['3JZq4atUahhuA9rLhXLMhhTo133J9rF97j', 'zimny']], 'at': zd.NOW}},
+                'adresy': {a: {'g': 'Bybit', 'typ': '', 'b': 10.0, 't': zd.NOW, 'n': 7} for a in stare}}
+        def pobierz(url, dead):
+            v = 38194 * 10 ** 8 if url.endswith(self.ZIMNY) else 10 * 10 ** 8
+            return {'chain_stats': {'funded_txo_sum': v, 'spent_txo_sum': 0, 'tx_count': 7}}
+        with mock.patch.object(zd, 'WB_NA_PRZEBIEG', 100):
+            o = zd.build_wieloryby_btc(prev, None, pobierz=pobierz, spij=lambda s: None)
+        self.assertEqual((o['salda']['Bybit']['btc'], o['salda']['Bybit']['n'], o['gieldy']['Bybit']['n']), (38434.0, 25, 25)); self.assertEqual(o['ruchy'], [], 'dopisany portfel to nie wpływ')
+
+    def test_kontrola_zna_liste_btc(self):
+        k = open(os.path.join(self.ROOT, 'narzedzia', 'kontrola.py'), encoding='utf-8').read()
+        self.assertIn("WH_AUTO_GIELDY = ('Bybit', 'Bybit BTC', 'KuCoin')", k)

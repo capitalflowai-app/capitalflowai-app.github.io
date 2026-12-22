@@ -12,6 +12,8 @@ Dotąd nowa lista wymagała człowieka z Claude (kontrola pisała „napisz do C
   * Wynik trafia do osobnego pliku konfig/wh_listy_pdf.json ({"v": 1, "Bybit": {since, url, addr, n, zapisano}, "KuCoin": {…}}; zbieracz nakłada go na listy
     wbudowane — wh_konfig_nalozone w zbieraj_dane.py; osobny plik = niezależny od przepływu listy OKX); stan przebiegu (status i powód każdej giełdy) w
     konfig/wh_listy_pdf_stan.json — przy porażce lista zostaje, a powód pokazuje kontrola. Cudzych kluczy pliku skrypt nie rusza.
+  * v694: portfele Bitcoin z tego samego raportu Bybit → klucz „Bybit BTC” w obu plikach (czyta go wb_bybit_lista w zbieraj_dane.py). Długie adresy PDF łamie na
+    dwie linie — kolejne kawałki są sklejane, aż zgodzi się suma kontrolna; choć jeden wiersz „Bitcoin” nie do odczytania = cała lista odrzucona (z powodem).
 Użycie: python3 narzedzia/wh_listy_auto.py [--sucho]   (z katalogu głównego repozytorium; --sucho = bez zapisu pliku)
 Kod wyjścia: 0 (także gdy źródło milczy); 1 tylko przy awarii samego skryptu."""
 import datetime as dt
@@ -27,6 +29,9 @@ import urllib.request
 KONFIG = os.environ.get('WH_PDF_PLIK') or 'konfig/wh_listy_pdf.json'
 STAN = os.environ.get('WH_STAN_PDF_PLIK') or 'konfig/wh_listy_pdf_stan.json'
 PRZEDZIALY = {'Bybit': (100, 400), 'KuCoin': (20, 100)}   # liczba portfeli w sieci Ethereum (obecnie 122 i 33)
+BTC_G = 'Bybit BTC'         # v694: klucz listy portfeli Bitcoin w pliku list i w pliku stanu
+BTC_ILE = (15, 80)         # tyle portfeli BTC może mieć raport Bybit (grudzień 2026: 25); jak WB_BYBIT_ILE w zbieraczu
+BTC_KAWALKI = 4            # najwyżej na tyle linii PDF może złamać jeden adres
 PROG_STARE = 0.90          # tyle starych adresów musi zostać na nowej liście
 MAX_PDF = 15_000_000       # bajtów
 MAX_STRON = 400
@@ -43,6 +48,7 @@ PROFILE = ('wiersze', 'wszystkie')   # „wiersze”: tabela „Network Address�
 RE_ADRES = re.compile(r'(?<![0-9A-Za-z])0x[0-9a-fA-F]{40}(?![0-9A-Za-z])')
 RE_WIERSZ = re.compile(r'(?<![0-9A-Za-z])(?:Ethereum|ETH|ERC-?20)\s+(0x[0-9A-Za-z]*)')
 RE_ADRES_PELNY = re.compile(r'0x[0-9a-fA-F]{40}')
+RE_BTC_POCZ = re.compile(r'(?:bc1|[13])[0-9A-Za-z]{10,89}')
 RE_STOPKA = re.compile(r'Proof\s+of\s+Reserves\s+(\d{4})/(\d{2})/(\d{2})')
 
 
@@ -137,6 +143,50 @@ def wyciagnij(tekst, profil):
             widziane.add(a)
             wyn.append(a)
     return wyn, dup, zle, [a for a in wyn if a not in bez_lig]
+
+
+def wyciagnij_btc(tekst, ok):
+    """v694: wiersze „Bitcoin <adres>” z tekstu PDF → (adresy w kolejności, liczba powtórzeń, liczba wierszy bez poprawnego adresu). `ok` = sprawdzenie sumy
+    kontrolnej (wb_adres_ok). Adres złamany na kilka linii jest sklejany z następnych kawałków, aż suma się zgodzi — suma nie przepuszcza złego sklejenia."""
+    t = str(tekst or '')
+    for a, b in LIGATURY.items():
+        t = t.replace(a, b)
+    S = t.split()
+    wyn, dup, zle = [], 0, 0
+    for i, s in enumerate(S[:-1]):
+        if s != 'Bitcoin' or not RE_BTC_POCZ.fullmatch(S[i + 1]):
+            continue                 # „Bitcoin BSC” w spisie monet to nie wiersz z adresem
+        a = next((x for x in (''.join(S[i + 1:i + 2 + k]) for k in range(BTC_KAWALKI)) if ok(x)), None)
+        if a is None:
+            zle += 1
+        elif a in wyn:
+            dup += 1
+        else:
+            wyn.append(a)
+    return wyn, dup, zle
+
+
+def odswiez_btc(cur, cel, io_, ok):
+    """v694: portfele Bitcoin z raportu `cel` (obecna, już przyjęta lista Ethereum Bybit: {since, url}) → jak odswiez_gielde. `cur` = obecna lista BTC. Pobieranie tylko
+    wtedy, gdy raport jest nowszy od listy (raz w miesiącu)."""
+    try:
+        if not dt.date.fromisoformat(cel['since']) > dt.date.fromisoformat(cur['since']):
+            return {'status': 'brak', 'powod': f'lista z najnowszego przyjętego raportu ({cur["since"]}, {len(cur["addr"])} portfeli)', 'wpis': None}
+        try:
+            t = io_.tekst(io_.pdf(cel['url']))
+        except Exception as e:  # noqa — brak pobrania albo odczytu: nic nie zmieniamy
+            return {'status': 'nie_wiadomo', 'powod': f'nie udało się pobrać albo odczytać PDF ({str(e)[:90]})', 'wpis': None}
+        nowe, dup, zle = wyciagnij_btc(t, ok)
+        stare = set(cur['addr'])
+        zostaje = len(stare & set(nowe))
+        powod = (f'{zle} wierszy „Bitcoin” bez poprawnego adresu' if zle else f'powtórzone adresy ({dup})' if dup else
+                 f'liczba portfeli {len(nowe)} poza przedziałem {BTC_ILE[0]}–{BTC_ILE[1]}' if not BTC_ILE[0] <= len(nowe) <= BTC_ILE[1] else
+                 f'z {len(stare)} dotychczasowych adresów zostaje tylko {zostaje} (próg {int(PROG_STARE * 100)}%)' if zostaje < PROG_STARE * len(stare) else None)
+        if powod:
+            return {'status': 'odrzucona', 'powod': powod + f' (raport z {cel["since"]})', 'wpis': None}
+        return {'status': 'ok', 'powod': f'nowa lista z {cel["since"]}: {len(nowe)} portfeli (było {len(stare)})', 'wpis': {'since': cel['since'], 'url': cel['url'], 'addr': sorted(nowe)}}
+    except Exception as e:  # noqa
+        return {'status': 'blad', 'powod': f'wyjątek {type(e).__name__}: {str(e)[:90]}', 'wpis': None}
 
 
 def dobierz_profil(tekst_obecny, addr_obecne):
@@ -301,16 +351,18 @@ def zapisz(sciezka, cfg):
     return True
 
 
-def uruchom(biezace, dzis, io_=None, sciezka=KONFIG, spij=time.sleep, zapis=True, stan_sciezka=STAN):
+def uruchom(biezace, dzis, io_=None, sciezka=KONFIG, spij=time.sleep, zapis=True, stan_sciezka=STAN, btc=None):
     """biezace = {giełda: {'since', 'url', 'addr'}} (obecne listy, już z nałożonym plikiem) → {giełda: wynik}. Plik list zmienia się tylko po przyjęciu nowej listy
-    (cudzych kluczy nie rusza); stan przebiegu (dzień, status, powód każdej giełdy) zapisywany zawsze."""
+    (cudzych kluczy nie rusza); stan przebiegu (dzień, status, powód każdej giełdy) zapisywany zawsze. v694: btc = (obecna lista BTC Bybit, sprawdzenie sumy kontrolnej)."""
     io_ = io_ or Siec()
     cfg, stan = wczytaj(sciezka), wczytaj(stan_sciezka)
     wyniki, zmiana = {}, False
     stan['v'] = 1
-    for g in PRZEDZIALY:
+    for g in (*PRZEDZIALY, *((BTC_G,) if btc else ())):
         cur = biezace.get(g)
-        if not isinstance(cur, dict):
+        if g == BTC_G:
+            wyniki[g] = odswiez_btc(btc[0], wyniki['Bybit'].get('wpis') or biezace.get('Bybit') or {}, io_, btc[1])
+        elif not isinstance(cur, dict):
             wyniki[g] = {'status': 'blad', 'powod': 'brak obecnej listy', 'wpis': None}
         else:
             wyniki[g] = odswiez_gielde(g, cur, dzis, io_, spij)
@@ -331,7 +383,7 @@ def main(argv):
     sys.path.insert(0, os.getcwd())
     import zbieraj_dane as zd   # obecne listy = wbudowane z nałożonym plikiem konfig/wh_listy_pdf.json
     dzis = dt.datetime.now(dt.timezone.utc).date()
-    wyniki = uruchom({g: zd.WH_GIELDY.get(g) for g in PRZEDZIALY}, dzis, zapis='--sucho' not in argv)
+    wyniki = uruchom({g: zd.WH_GIELDY.get(g) for g in PRZEDZIALY}, dzis, zapis='--sucho' not in argv, btc=(zd.wb_bybit_lista(), zd.wb_adres_ok))
     for g, w in wyniki.items():
         print(f'{g}: {w["status"]} — {w["powod"]}')
         if w['status'] in ('odrzucona', 'blad'):

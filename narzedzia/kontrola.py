@@ -2673,7 +2673,7 @@ def wh_listy_ocena(j, now=None):
 
 # v478: wynik samodzielnego odświeżania list portfeli z PDF (przepływ „Listy portfeli giełd z PDF” → konfig/wh_listy_pdf_stan.json): wiersz raportu i uwagi
 WH_AUTO_PLIK = '-' if os.environ.get('WH_PDF_PLIK') == '-' else 'konfig/wh_listy_pdf_stan.json'   # '-' (testy) = kontrola nie czyta pliku
-WH_AUTO_GIELDY = ('Bybit', 'KuCoin')
+WH_AUTO_GIELDY = ('Bybit', 'Bybit BTC', 'KuCoin')   # v694: „Bybit BTC” = portfele Bitcoin z tego samego raportu
 WH_AUTO_STARE_DNI = 3                                                                              # wynik starszy niż tyle dni = przepływ nie działa
 WH_AUTO_ZNAK = {'ok': '✅', 'brak': '✅', 'czeka': 'ℹ️', 'nie_wiadomo': 'ℹ️', 'odrzucona': '⚠️', 'blad': '⚠️'}
 
