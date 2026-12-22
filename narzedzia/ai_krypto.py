@@ -24,17 +24,19 @@ NASTROJ = {'Extreme Fear': ('skrajny strach', 'extreme fear'), 'Fear': ('strach'
 TEMATY = {'btc': ('bitcoin',), 'eth': ('ether', 'eth', 'eter'), 'etf': ('etf',), 'stab': ('stablecoin',),   # v683: „eter” — polska pisownia
           'fng': ('nastr', 'strach', 'chciw', 'mood', 'fear', 'greed', 'sentiment')}
 PREF = {'btc': ('Bitcoin, ',), 'eth': ('Ether, ',), 'etf': ('Fundusze ETF', 'Bitcoin ETFs', 'Ether ETFs'), 'stab': ('Stablecoin',),
-        'fng': ('Nastrój', 'Crypto investor mood')}   # v683: początek linii faktów danego tematu (PL i EN)
+        'fng': ('Wskaźnik nastroju', 'Crypto investor mood')}   # v683: początek linii faktów danego tematu (PL i EN)
 NAZWY_T = {'btc': 'cena bitcoina', 'eth': 'cena etheru', 'etf': 'fundusze ETF', 'stab': 'stablecoiny', 'fng': 'nastrój inwestorów'}
 SYSTEM = ('Piszesz krótki opis rynku kryptowalut dla zwykłych ludzi, traderów i inwestorów. '
           'ZASADY: używaj WYŁĄCZNIE faktów z sekcji <fakty>; każdą liczbę przepisz dokładnie tak, jak jest w faktach (bez zaokrąglania, bez sumowania '
           'i bez nowych liczb); fakty są gotowe — połącz je w płynny tekst, wspomnij o każdym fakcie i nie zmieniaj kierunku (wzrost to wzrost, spadek to spadek, '
           'napłynęło to napłynęło, wypłynęło to wypłynęło) ani okresu; nie dawaj porad, nie przewiduj przyszłości, nie pisz „kup” ani „sprzedaj”; '
           'nie podawaj nazw firm, giełd ani źródeł danych; prosto i spokojnie, bez straszenia. '
+          'Wskaźnik nastroju to liczba punktów na 100 (0 = skrajny strach, 100 = skrajna chciwość), a nie liczba osób — nie pisz o osobach ani ludziach. '
           'Tekst angielski układaj z sekcji <facts_en> i z nazw z sekcji <nazwy_en>. '
           'Odpowiedz JSON: {"pl": tekst po polsku 3–6 zdań, "en": ten sam tekst po angielsku}.')
 NAZWY_EN = ['bitcoin = bitcoin', 'ether = ether', 'fundusze ETF = ETFs', 'stablecoiny = stablecoins', 'cyfrowe dolary = digital dollars',
             'nastrój inwestorów = investor mood', 'skrajny strach = extreme fear', 'mln USD = million USD', 'mld USD = billion USD']
+OSOBY = re.compile(r'\bosób\b|\bosoby\b|\bosoba\b|\bludzi\b|\bpeople\b|\bpersons?\b', re.I)   # v684: wskaźnik nastroju to punkty
 GORA = re.compile(D.GORA.pattern + '|' + O.GORA.pattern, re.I)
 DOL = re.compile(D.DOL.pattern + '|' + O.DOL.pattern, re.I)
 
@@ -132,10 +134,10 @@ def fakty(pliki, now, en=False, znaki=None, tematy=None):
         cel = (ost - dt.timedelta(days=7)).isoformat()
         p = next((x[1] for x in g if isinstance(x, list) and len(x) > 1 and str(x[0])[:10] == cel and _num(x[1])), None)
         nz = NASTROJ[r[2]][1 if en else 0]
-        tyd = (f'; a week earlier {p:.0f}' if en else f'; tydzień wcześniej {p:.0f}') if p is not None else ''
+        tyd = (f'; a week earlier {p:.0f} points' if en else f'; tydzień wcześniej {p:.0f} punktów') if p is not None else ''
         bez |= D.liczby(f'{r[1]:.0f} {p:.0f}' if p is not None else f'{r[1]:.0f}')
-        f.append(f'Crypto investor mood ({d_(ost)}): {r[1]:.0f} out of 100 — {nz}{tyd}.' if en else
-                 f'Nastrój inwestorów w krypto ({d_(ost)}): {r[1]:.0f} na 100 — {nz}{tyd}.')
+        f.append(f'Crypto investor mood index ({d_(ost)}): {r[1]:.0f} points out of 100 — {nz}{tyd}.' if en else
+                 f'Wskaźnik nastroju inwestorów w krypto ({d_(ost)}): {r[1]:.0f} punktów na 100 — {nz}{tyd}.')   # v684: punkty wskaźnika, nie ludzie
         tm.append('fng')
     for x in bez | D.liczby(' '.join(str(n) for n in (DNI_CENA, SESJE_W, SESJE_M, 100))):
         if x in zn:
@@ -149,6 +151,8 @@ def sprawdz(tekst, dozwolone):
         return 'zła długość'
     if D.ZAKAZ.search(tekst):
         return 'słowo porady'
+    if OSOBY.search(tekst):
+        return 'wskaźnik nastroju to punkty na 100, nie liczba osób'
     obce = sorted(D.liczby(tekst) - dozwolone)
     return f'liczby spoza danych: {", ".join(obce[:5])}' if obce else None
 

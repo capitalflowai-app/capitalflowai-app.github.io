@@ -92880,7 +92880,7 @@ class AiKryptoV682(unittest.TestCase):
                              'Fundusze ETF na bitcoina, 5 ostatnich sesji (do 21.12): wypłynęło 826 mln USD; 22 ostatnie sesje: wypłynęło 5,2 mld USD.',
                              'Fundusze ETF na ether, 5 ostatnich sesji (do 21.12): napłynęło 121 mln USD.',
                              'Stablecoiny (cyfrowe dolary), 7 ostatnich dni (do 22.12): ich łączna wartość spadła o 1,8 mld USD do 278,9 mld USD.',
-                             'Nastrój inwestorów w krypto (22.12): 12 na 100 — skrajny strach; tydzień wcześniej 5.'])
+                             'Wskaźnik nastroju inwestorów w krypto (22.12): 12 punktów na 100 — skrajny strach; tydzień wcześniej 5 punktów.'])
         self.assertEqual(zn, {'1.5': -1, '7.4': 1, '826': -1, '5.2': -1, '121': 1, '1.8': -1}); self.assertEqual(tm, ['btc', 'eth', 'etf', 'stab', 'fng'])
         self.assertIn('Bitcoin ETFs, last 5 sessions (to 21 December): 826 million USD flowed out of the funds; last 22 sessions: 5.2 billion USD flowed out of the funds.',
                       m.fakty(self.P, self.NOW, en=True))
@@ -92972,3 +92972,20 @@ class AiKryptoTematV683(unittest.TestCase):
         d = tempfile.mkdtemp(); L = []
         m.main(root=d, now=self.B.NOW, get=get, ask=lambda c: {'choices': [{'message': {'content': _j.dumps(odp.pop(0))}}]}, log=L.append)
         self.assertFalse(os.path.exists(os.path.join(d, 'ai', 'krypto.json'))); self.assertIn('wszystkie próby odrzucone', L[-1])
+
+
+# ===================== v684: KRYPTO W KILKU ZDANIACH — wskaźnik nastroju to punkty, nie osoby =====================
+class AiKryptoNastrojV684(unittest.TestCase):
+    """v684: 22.12.2026 model napisał „12 osób z 100 w stanie skrajnego strachu” — taki tekst odpada, a fakt mówi o punktach wskaźnika."""
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    B = AiKryptoV682
+
+    def test_osoby_odrzucone_punkty_w_fakcie(self):
+        m = self.B._mod(self)
+        zly = 'Nastrój inwestorów w krypto w dniu 22 grudnia wskazywał 12 osób z 100 w stanie skrajnego strachu, bitcoin spadł o 1,5%.'
+        self.assertIn('nie liczba osób', m.sprawdz(zly, {'22', '12', '100', '1.5'}))
+        self.assertIn('nie liczba osób', m.sprawdz('The mood showed 12 people out of 100 in extreme fear, bitcoin fell 1.5%.', {'12', '100', '1.5'}))
+        self.assertIsNone(m.sprawdz(self.B.DOBRY['pl'], m.D.liczby(self.B.DOBRY['pl'])))
+        en = m.fakty(self.B.P, self.B.NOW, en=True)
+        self.assertEqual(en[-1], 'Crypto investor mood index (22 December): 12 points out of 100 — extreme fear; a week earlier 5 points.')
+        self.assertIn('nie liczba osób', m.SYSTEM)
