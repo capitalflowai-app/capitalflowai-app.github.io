@@ -21,8 +21,10 @@ MAX_ZN = 1100        # znaków tekstu (strona pokazuje do 1200)
 MAX_WIEK_D = {'cena': 3, 'etf': 6, 'stab': 3, 'fng': 3}   # dni od ostatniego odczytu; starszy temat pominięty (ETF: weekend i święta)
 NASTROJ = {'Extreme Fear': ('skrajny strach', 'extreme fear'), 'Fear': ('strach', 'fear'), 'Neutral': ('nastrój neutralny', 'neutral'),
            'Greed': ('chciwość', 'greed'), 'Extreme Greed': ('skrajna chciwość', 'extreme greed')}
-TEMATY = {'btc': ('bitcoin',), 'eth': ('ether', 'eth'), 'etf': ('etf',), 'stab': ('stablecoin',),
+TEMATY = {'btc': ('bitcoin',), 'eth': ('ether', 'eth', 'eter'), 'etf': ('etf',), 'stab': ('stablecoin',),   # v683: „eter” — polska pisownia
           'fng': ('nastr', 'strach', 'chciw', 'mood', 'fear', 'greed', 'sentiment')}
+PREF = {'btc': ('Bitcoin, ',), 'eth': ('Ether, ',), 'etf': ('Fundusze ETF', 'Bitcoin ETFs', 'Ether ETFs'), 'stab': ('Stablecoin',),
+        'fng': ('Nastrój', 'Crypto investor mood')}   # v683: początek linii faktów danego tematu (PL i EN)
 NAZWY_T = {'btc': 'cena bitcoina', 'eth': 'cena etheru', 'etf': 'fundusze ETF', 'stab': 'stablecoiny', 'fng': 'nastrój inwestorów'}
 SYSTEM = ('Piszesz krótki opis rynku kryptowalut dla zwykłych ludzi, traderów i inwestorów. '
           'ZASADY: używaj WYŁĄCZNIE faktów z sekcji <fakty>; każdą liczbę przepisz dokładnie tak, jak jest w faktach (bez zaokrąglania, bez sumowania '
@@ -158,6 +160,27 @@ def pominiety(tekst, tm):
     return f'pominięty temat: {NAZWY_T[b[0]]}' if b else None
 
 
+def uzupelnij(w, tm, f, fe):
+    """v683: model we wszystkich próbach pominął temat z faktów, a poza tym tekst był dobry — dopisujemy linie faktów tego tematu (te same liczby,
+    kierunki i okresy co w faktach). f / fe — fakty po polsku / angielsku. → {'pl', 'en'} albo None, gdy brak linii dla pominiętego tematu."""
+    out = {}
+    for k, F in (('pl', f), ('en', fe)):
+        t = str(w.get(k) or '').strip()
+        for x in [x for x in tm if not any(s in t.lower() for s in TEMATY[x])]:
+            cz = [y for y in (F or []) if isinstance(y, str) and y.startswith(PREF[x])]
+            if not cz:
+                return None
+            t += ('' if t.endswith(('.', '!', '?')) else '.') + ' ' + ' '.join(cz)
+        out[k] = t
+    return out
+
+
+def _zapisz(root, now, w):
+    os.makedirs(os.path.join(root, 'ai'), exist_ok=True)
+    with open(os.path.join(root, PLIK), 'w', encoding='utf-8') as fh:
+        json.dump({'v': 1, 'at': now.isoformat(timespec='seconds'), 'pl': w['pl'].strip(), 'en': w['en'].strip(), 'model': D.MODEL}, fh, ensure_ascii=False)
+
+
 def main(root='.', now=None, get=D.get_json, ask=D.post, log=print, site=D.SITE):
     now = now or dt.datetime.now(dt.timezone.utc)
     try:
@@ -171,7 +194,8 @@ def main(root='.', now=None, get=D.get_json, ask=D.post, log=print, site=D.SITE)
         f = fakty(pliki, now, znaki=zn, tematy=tm)
         if not f or len(f) < 3:
             log('ai krypto: za mało świeżych danych (potrzebne co najmniej 3 fakty) — bez tekstu'); return 0
-        tekst_f, tekst_en, slow, uwaga = '\n'.join(f), '\n'.join(fakty(pliki, now, en=True) or []), '\n'.join(NAZWY_EN), ''
+        fe, kand = fakty(pliki, now, en=True) or [], None
+        tekst_f, tekst_en, slow, uwaga = '\n'.join(f), '\n'.join(fe), '\n'.join(NAZWY_EN), ''
         dozw = D.liczby(tekst_f) | D.liczby(tekst_en)
         for dd, mm in re.findall(r'\b(\d{2})\.(\d{2})\b', tekst_f):
             dozw |= {dd.lstrip('0'), mm.lstrip('0')}
@@ -187,13 +211,17 @@ def main(root='.', now=None, get=D.get_json, ask=D.post, log=print, site=D.SITE)
                 log(f'ai krypto: próba {proba} — odpowiedź nie jest JSON'); continue
             w = {k: D.popraw(w.get(k), k) for k in ('pl', 'en')} if isinstance(w, dict) else {}
             zle = [f'{k}: {p}' for k in ('pl', 'en') for p in [sprawdz(w.get(k), dozw) or D.kierunek(w.get(k), zn, GORA, DOL) or pominiety(w.get(k), tm)] if p]
+            if zle and all('pominięty temat' in x for x in zle):
+                kand = w   # v683: dobry poza pominiętym tematem — zapas, gdy żadna próba nie przejdzie
             if zle:
                 uwaga = f'\n<uwaga>Poprzedni tekst odrzucony ({"; ".join(zle)}). Popraw to i napisz od nowa.</uwaga>'
                 log(f'ai krypto: próba {proba} odrzucona — {"; ".join(zle)}'); continue
-            os.makedirs(os.path.join(root, 'ai'), exist_ok=True)
-            with open(os.path.join(root, PLIK), 'w', encoding='utf-8') as fh:
-                json.dump({'v': 1, 'at': now.isoformat(timespec='seconds'), 'pl': w['pl'].strip(), 'en': w['en'].strip(), 'model': D.MODEL}, fh, ensure_ascii=False)
+            _zapisz(root, now, w)
             log(f'ai krypto: zapisano {PLIK} (próba {proba}; {len(f)} faktów)'); return 0
+        w = uzupelnij(kand, tm, f, fe) if kand else None
+        if w and not any(sprawdz(w[k], dozw) or D.kierunek(w[k], zn, GORA, DOL) or pominiety(w[k], tm) for k in ('pl', 'en')):
+            _zapisz(root, now, w)
+            log(f'ai krypto: zapisano {PLIK} (model pominął temat — dopisany z faktów)'); return 0
         log('ai krypto: wszystkie próby odrzucone — bez nowego tekstu (strona ukryje stary po 36 h)')
     except Exception as e:   # noqa: BLE001
         log(f'ai krypto: błąd ({type(e).__name__}: {str(e)[:160]}) — bez tekstu')

@@ -92932,3 +92932,43 @@ class AiKryptoV682(unittest.TestCase):
         krok = y.split('- name: Krypto w kilku zdaniach')[1].split('- name:')[0]
         self.assertNotIn('GITHUB_TOKEN', krok, 'bez tokenu = bez zgłoszeń i e-maili'); self.assertNotIn('ANTHROPIC', krok, 'bez płatnego klucza')
         self.assertIn('cp ai/krypto.json _site/data/ai-krypto.json 2>/dev/null || true', st)
+
+
+# ===================== v683: KRYPTO W KILKU ZDANIACH — „eter” i dopisany pominięty temat =====================
+class AiKryptoTematV683(unittest.TestCase):
+    """v683: 22.12.2026 trzy teksty odrzucone za „pominięty temat: cena etheru” (model pisał „eter”); pominięty temat dopisuje kod z faktów."""
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    B = AiKryptoV682
+
+    def _mod(self):
+        return self.B._mod(self)
+
+    def test_eter_po_polsku(self):
+        m = self._mod()
+        self.assertIsNone(m.pominiety('Cena eteru wzrosła o 7,4%.', ['eth'])); self.assertIn('cena etheru', m.pominiety('Bitcoin spadł.', ['btc', 'eth']))
+
+    def test_pominiety_temat_dopisany_z_faktow(self):
+        import json as _j, tempfile
+        m = self._mod()
+        pl = self.B.DOBRY['pl'].replace(', a cena etheru wzrosła o 7,4%', '').replace('; do funduszy na ether napłynęło 121 mln USD', '')
+        en = self.B.DOBRY['en'].replace(', while ether rose 7.4%', '').replace('; 121 million USD flowed into ether ETFs', '')
+        odp = [{'pl': pl, 'en': en} for _ in range(3)]
+        def ask(c):
+            return {'choices': [{'message': {'content': _j.dumps(odp.pop(0))}}]}
+        def get(u):
+            return {'ceny-krypto': self.B.P['ceny'], 'etf': self.B.P['etf'], 'krypto': self.B.P['krypto']}[u.rsplit('/', 1)[1][:-5]]
+        d = tempfile.mkdtemp(); L = []
+        self.assertEqual(m.main(root=d, now=self.B.NOW, get=get, ask=ask, log=L.append), 0)
+        self.assertEqual(sum('pominięty temat: cena etheru' in x for x in L), 3); self.assertIn('dopisany z faktów', L[-1])
+        w = _j.load(open(os.path.join(d, 'ai', 'krypto.json'), encoding='utf-8'))
+        self.assertEqual(w['pl'], pl + ' Ether, 7 ostatnich dni (do 21.12): cena wzrosła o 7,4%.')
+        self.assertEqual(w['en'], en + ' Ether, last 7 days (to 21 December): the price rose 7.4%.')
+
+    def test_zla_liczba_nie_jest_zapasem(self):
+        import tempfile, json as _j
+        m = self._mod(); odp = [{'pl': 'Bitcoin spadł o 3%.' + ' ' * 40, 'en': 'Bitcoin fell 3%.' + ' ' * 40} for _ in range(3)]
+        def get(u):
+            return {'ceny-krypto': self.B.P['ceny'], 'etf': self.B.P['etf'], 'krypto': self.B.P['krypto']}[u.rsplit('/', 1)[1][:-5]]
+        d = tempfile.mkdtemp(); L = []
+        m.main(root=d, now=self.B.NOW, get=get, ask=lambda c: {'choices': [{'message': {'content': _j.dumps(odp.pop(0))}}]}, log=L.append)
+        self.assertFalse(os.path.exists(os.path.join(d, 'ai', 'krypto.json'))); self.assertIn('wszystkie próby odrzucone', L[-1])
