@@ -1,4 +1,4 @@
-{"v": 1, "at": "2026-12-22T12:30:55+00:00",
+{"v": 1, "at": "2026-12-22T13:21:56+00:00",
 "p": {
 "aukcje/last/*/accepted_bln": {"w": 100},
 "aukcje/last/*/btc": {"w": 100},
@@ -676,6 +676,7 @@
 "inflacja/c/*/s": {"w": 100},
 "inflacja/c/*/v": {"w": 100},
 "instytucje/*/asof": {"w": 89},
+"instytucje/*/bad": {"w": 11},
 "instytucje/*/bop": {"w": 11},
 "instytucje/*/d": {"w": 67},
 "instytucje/*/d/*/assets/equity_net": {"w": 100},
