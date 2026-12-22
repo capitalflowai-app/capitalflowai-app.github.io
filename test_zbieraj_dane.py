@@ -93089,3 +93089,14 @@ class KryptoOkresV687(unittest.TestCase):
         self.assertIn("t(a==='krypto'?'tl.sp.kr':'tl.sp')", h); self.assertIn("k=dn(R[R.length-1])-30*864e5", h, 'wykresik bitcoina: 30 dni z dat')
         for k in ('dz.per.1c', 'dz.per.3c', 'dz.per.5c', 'dz.per.21c', 'dz.sit.dn5c', 'tl.sp.kr'):
             self.assertEqual(h.count('"' + k + '":"'), 2, k + ' po polsku i po angielsku')
+
+
+# ===================== v688: PŁYNNOŚĆ USA — 30 DNI ROBOCZYCH, NIE KALENDARZOWYCH =====================
+class PlynnoscDniRoboczeV688(unittest.TestCase):
+    """v688: średnia i maksimum z 30 ostatnich odczytów (dni robocze, ponad 6 tygodni) były podpisane „z 30 dni”."""
+
+    def test_podpisy(self):
+        h = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'index.html'), encoding='utf-8').read()
+        for x in ('"usl382.avg30":"Średnio dziennie z 30 dni roboczych: {v}"', '"usl382.max30":"Najwięcej w 30 dniach roboczych: {v} ({d})"',
+                  '"usl382.avg30":"Daily average over 30 business days: {v}"', '"usl382.max30":"Highest in 30 business days: {v} ({d})"'):
+            self.assertEqual(h.count(x), 1, x)

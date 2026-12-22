@@ -27956,9 +27956,9 @@ test('v382 (F11Z3): płynność USA — nagłówek od razu, plik dopiero po rozw
   assert.equal(p.label, 'SOFR minus stopa funduszy federalnych (EFFR)'); assert.equal(p.val, '0,00 pp');
   assert.deepEqual(p.lines, [['neu', 'SOFR bez różnicy względem EFFR'], ['pc', 'Fundusze federalne (EFFR): 3,88%'], ['pc', 'Repo pod obligacje skarbowe (TGCR): 3,86%'], ['pc', 'Repo szerokie (BGCR): 3,86%'], ['pc', 'Pożyczki międzybankowe, szerzej (OBFR): 3,88%']]);
   assert.equal(r.label, 'Stałe repo Fed (SRF) — ostatni pełny dzień'); assert.equal(r.val, '110 mln USD');
-  assert.deepEqual(r.lines, [['pc', 'Zgłoszone: 110 mln USD · operacji: 1'], ['pc', 'Stopa: 4,00%'], ['pc', 'Średnio dziennie z 30 dni: 43,7 mln USD'], ['pc', 'Najwięcej w 30 dniach: 1,20 mld USD (' + D('2026-09-30') + ')']]);
+  assert.deepEqual(r.lines, [['pc', 'Zgłoszone: 110 mln USD · operacji: 1'], ['pc', 'Stopa: 4,00%'], ['pc', 'Średnio dziennie z 30 dni roboczych: 43,7 mln USD'], ['pc', 'Najwięcej w 30 dniach roboczych: 1,20 mld USD (' + D('2026-09-30') + ')']]);
   assert.equal(r.when, D('2026-10-15') + ' · wiek(2026-10-15)');
-  assert.equal(q.label, 'Odwrotne repo Fed (RRP) — ostatni dzień'); assert.equal(q.val, '1,20 mld USD'); assert.deepEqual(q.lines, [['pc', 'Stopa: 3,75%'], ['pc', 'Średnio dziennie z 30 dni: 303 mln USD']]);
+  assert.equal(q.label, 'Odwrotne repo Fed (RRP) — ostatni dzień'); assert.equal(q.val, '1,20 mld USD'); assert.deepEqual(q.lines, [['pc', 'Stopa: 3,75%'], ['pc', 'Średnio dziennie z 30 dni roboczych: 303 mln USD']]);
   assert.equal(v.label, 'Wolumen rynku repo, usługa DVP (dzień danych)'); assert.equal(v.val, '2,83 bln USD', 'ostatnia wartość serii DVP (2829 mld USD) w bilionach');
   assert.deepEqual(v.lines, [['pc', 'Tri-party bez operacji Fed: 2,23 bln USD (' + D('2026-10-09') + ')'], ['pc', 'Repo GCF: 255 mld USD (' + D('2026-10-13') + ')'], ['pc', 'Średnie stopy: DVP 3,90% · tri-party 3,91% · GCF 3,94%']]);
   assert.equal(v.when, D('2026-10-13') + ' · wiek(2026-10-13)', 'serie wolumenów mają własny dzień');
