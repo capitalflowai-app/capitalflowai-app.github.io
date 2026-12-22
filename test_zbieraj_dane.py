@@ -89924,7 +89924,7 @@ class AiDzisV599(unittest.TestCase):
     def test_fakty_i_sprawdzanie(self):
         m = self._mod(); f = m.fakty(self.J, self.NOW, {'eu_stopy': 'Decyzja EBC o stopach procentowych'})
         self.assertEqual(f, ['Akcje na świecie: spadek o 5,6% w ostatnim tygodniu (bardzo duży ruch).', 'Akcje na świecie: spadek o 2,9% w ostatniej sesji (bardzo duży ruch).',
-                             'Bitcoin: spadek o 25,9% w ostatnim miesiącu (bardzo duży ruch).', 'Złoto: 31,6% poniżej najwyższej ceny z dnia 29.01.2026.',
+                             'Bitcoin: spadek o 25,9% w ostatnich 3 tygodniach (bardzo duży ruch).', 'Złoto: 31,6% poniżej najwyższej ceny z dnia 29.01.2026.',
                              'W kalendarzu: 17.12 o 13:15 (czas UTC) — Decyzja EBC o stopach procentowych.'])
         self.assertIsNone(m.fakty(self.J, self.NOW + datetime.timedelta(hours=40), {}), 'starsze niż 36 h = brak tekstu')
         d = m.liczby('\n'.join(f))
@@ -89991,7 +89991,7 @@ class AiOpisyV652(unittest.TestCase):
         m = self._m('ai_dzis'); zn = {}
         self.assertEqual(m.fakty(self.J, self.NOW, {}, znaki=zn), [
             'Akcje na świecie: spadek o 1,9% w ostatnim tygodniu.', 'Akcje na świecie: wzrost o 2,1% w ostatnich 3 sesjach (ruch większy niż zwykle).',
-            'Bitcoin: spadek o 20,7% w ostatnim miesiącu.', 'Wśród inwestorów w krypto panuje skrajny strach.', 'Bitcoin: wzrost o 0,4% w ostatniej dobie (spokojnie).',
+            'Bitcoin: spadek o 20,7% w ostatnich 3 tygodniach.', 'Wśród inwestorów w krypto panuje skrajny strach.', 'Bitcoin: wzrost o 0,4% w ostatniej dobie (spokojnie).',
             'Złoto: spadek o 2,0% w ostatnim tygodniu.', 'Złoto: spadek o 1,5% w ostatniej sesji.', 'Złoto: 32,6% poniżej najwyższej ceny z dnia 29.01.2026.'],
             'kolor trzymany po dawnych ruchach („ho”) nie mówi, że dzisiejszy ruch jest bardzo duży (19.12: „spadły o 1,9%, co oznacza bardzo duży ruch”)')
         self.assertEqual(zn, {'1.9': -1, '2.1': 1, '20.7': -1, '.4': 1, '2.0': -1, '1.5': -1, '32.6': -1})
@@ -90051,8 +90051,8 @@ class AiOpisyV652(unittest.TestCase):
         EN = 'Global stocks fell 1.9% over the past week, but rose 2.1% over the last 3 sessions. Gold fell 1.5% in the last session.'
         f, fe = m.fakty(self.J, self.NOW, {}), m.fakty(self.J, self.NOW, {}, en=True)
         w = m.uzupelnij({'pl': PL, 'en': EN}, self.J, f, fe)
-        self.assertEqual(w['pl'], PL + ' Bitcoin: spadek o 20,7% w ostatnim miesiącu i wzrost o 0,4% w ostatniej dobie (spokojnie).')
-        self.assertEqual(w['en'], EN + ' Bitcoin: down 20.7% over the past month and up 0.4% in the last day (calm).')
+        self.assertEqual(w['pl'], PL + ' Bitcoin: spadek o 20,7% w ostatnich 3 tygodniach i wzrost o 0,4% w ostatniej dobie (spokojnie).')
+        self.assertEqual(w['en'], EN + ' Bitcoin: down 20.7% over the past 3 weeks and up 0.4% in the last day (calm).')
         zn = {}; m.fakty(self.J, self.NOW, {}, znaki=zn); d = m.liczby('\n'.join(f))
         self.assertEqual([m.sprawdz(w[k], d) or m.kierunek(w[k], zn) or m.brak_rynku(w[k], self.J) for k in ('pl', 'en')], [None, None], 'dopisek przechodzi te same kontrole')
         self.assertEqual(m.uzupelnij({'pl': PL, 'en': EN}, self.J, [x for x in f if not x.startswith('Bitcoin')], fe), None, 'bez linii faktów rynku — nic nie dopisujemy')
@@ -93066,3 +93066,26 @@ class AiKierunekBezLiczbyV686(unittest.TestCase):
         self.assertEqual([m.pkt(x) for x in (0, 1, 2, 4, 5, 12, 14, 22, 25, 100)], ['0 punktów', '1 punkt', '2 punkty', '4 punkty', '5 punktów', '12 punktów', '14 punktów', '22 punkty', '25 punktów', '100 punktów'])
         self.assertEqual([m.pkt(x, True) for x in (1, 12)], ['1 point', '12 points'])
         self.assertLess(m.MAX_ZN + max(len(x) for x in self.B.NAS.values()) + 20, 1200, 'całość mieści się w limicie strony')
+
+
+# ===================== v687: KRYPTO NOTOWANE CODZIENNIE — 21 NOTOWAŃ TO 3 TYGODNIE, NIE MIESIĄC =====================
+class KryptoOkresV687(unittest.TestCase):
+    """v687: 22.12.2026 strona pisała „bitcoin −24,4% w ostatnim miesiącu”, a było to 21 dni (przez miesiąc −25,2%). Karta „Dziś”, wykresiki i tekst AI — prawdziwy okres."""
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+
+    def test_tekst_ai(self):
+        import importlib.util
+        sp = importlib.util.spec_from_file_location('v687_ai_dzis', os.path.join(self.ROOT, 'narzedzia', 'ai_dzis.py'))
+        m = importlib.util.module_from_spec(sp); sp.loader.exec_module(m)
+        self.assertEqual([m.okres(h, 'krypto') for h in (1, 3, 5, 21)], ['w ostatniej dobie', 'w ostatnich 3 dniach', 'w ostatnich 5 dniach', 'w ostatnich 3 tygodniach'])
+        self.assertEqual([m.okres(h, 'krypto', True) for h in (5, 21)], ['over the last 5 days', 'over the past 3 weeks'])
+        self.assertEqual([m.okres(h, 'swiat') for h in (5, 21)], ['w ostatnim tygodniu', 'w ostatnim miesiącu'], 'giełda i złoto: 21 sesji to miesiąc')
+
+    def test_strona(self):
+        h = open(os.path.join(self.ROOT, 'index.html'), encoding='utf-8').read()
+        self.assertIn('for(const l in EXTRA384)if(I18N[l])Object.assign(I18N[l],EXTRA384[l]);', h)
+        self.assertIn('"dz.per.21c":"w ostatnich 3 tygodniach"', h); self.assertIn('"dz.per.21c":"over the past 3 weeks"', h)
+        self.assertIn("(a==='krypto'&&(h===1||h===3||h===5||h===21)?'c':'')", h); self.assertIn("dzSit(r.c,r.a)", h)
+        self.assertIn("t(a==='krypto'?'tl.sp.kr':'tl.sp')", h); self.assertIn("k=dn(R[R.length-1])-30*864e5", h, 'wykresik bitcoina: 30 dni z dat')
+        for k in ('dz.per.1c', 'dz.per.3c', 'dz.per.5c', 'dz.per.21c', 'dz.sit.dn5c', 'tl.sp.kr'):
+            self.assertEqual(h.count('"' + k + '":"'), 2, k + ' po polsku i po angielsku')

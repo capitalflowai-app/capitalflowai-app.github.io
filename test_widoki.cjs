@@ -39248,7 +39248,7 @@ test('v548/v556: Dziś — karta „Temperatura rynku”: cztery stany (zielony,
   const h = dzTxt(pl.dzHtml(dzJ(), DZ_NOW));
   assert.ok(h.includes('Temperatura rynku') && h.includes('Akcje świata') && h.includes('Krypto') && h.includes('Złoto') && h.includes('Złoty (PLN)'));
   for (const s of ['Spokojnie', 'Uwaga', 'Duże ruchy', 'Brak danych', 'Inwestor · miesiąc', 'Trader · kilka dni']) assert.ok(h.includes(s), 'stan i wskaźnik: ' + s);
-  assert.ok(h.includes('W ostatnim tygodniu: +10,8% — ruch ok. 1,9 razy większy niż zwykle.'), 'zdanie dlaczego (krypto, Inwestor)');
+  assert.ok(h.includes('W ostatnich 5 dobach: +10,8% — ruch ok. 1,9 razy większy niż zwykle.'), 'zdanie dlaczego (krypto, Inwestor)');
   assert.ok(!h.includes('W ostatniej dobie: +6,6%'), 'zdanie tylko dla Inwestora — Trader ma wskaźnik');
   assert.ok(h.includes('Kurs dolara w złotych w ostatnim miesiącu: +4,4% (złoty słabszy)') && !h.includes('Kurs euro w złotych od wczoraj'), 'złoty: zdanie Inwestora');
   assert.ok(h.includes('Brak aktualnych danych.'), 'brak danych = zdanie');
@@ -40500,8 +40500,8 @@ test('v652: CRYPTO na wąskim ekranie — kapitał, ETF-y, wieloryby i bilans na
 test('v652: „Temperatura rynku” — zdanie nie przeczy liczbie na wskaźniku', () => {
   const pl = dzLoad('pl'), en = dzLoad('en'), z = (a, s) => pl.dzWhy(a, s);
   const fg = {s: 'Y', k: 'fg', z: 'EF', h: 21, p: -20.7, x: 3.2};
-  assert.equal(z('krypto', fg), 'Wśród inwestorów w krypto panuje skrajny strach. Zmiana ceny w ostatnim miesiącu: −20,7% — ok. 3,2 razy więcej niż zwykle.');
-  assert.equal(en.dzWhy('krypto', fg), 'Crypto investors are in extreme fear. Price change over the past month: −20.7% — about 3.2 times bigger than usual.');
+  assert.equal(z('krypto', fg), 'Wśród inwestorów w krypto panuje skrajny strach. Zmiana ceny w ostatnich 3 tygodniach: −20,7% — ok. 3,2 razy więcej niż zwykle.');
+  assert.equal(en.dzWhy('krypto', fg), 'Crypto investors are in extreme fear. Price change over the past 3 weeks: −20.7% — about 3.2 times bigger than usual.');
   assert.equal(z('krypto', {...fg, p: -2.1, x: 1.4}), 'Wśród inwestorów w krypto panuje skrajny strach. Ceny na razie ruszają się jak zwykle.');
   assert.equal(z('krypto', {s: 'Y', k: 'fg', z: 'EF'}), 'Wśród inwestorów w krypto panuje skrajny strach.', 'bez liczby nie zgadujemy, jak ruszają się ceny');
   assert.ok(z('swiat', {s: 'Y', k: 'cy', f: 'S', h: 5, p: -3, x: 2}).endsWith('Zmiana ceny w ostatnim tygodniu: −3,0% — ok. 2,0 razy więcej niż zwykle.'));
