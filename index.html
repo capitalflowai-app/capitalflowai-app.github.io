@@ -1886,6 +1886,7 @@ textarea.kt-f{min-height:110px;resize:vertical}
 #c-gieldy .gxr-v{text-align:right;font-variant-numeric:tabular-nums;font-weight:600;font-size:13px;white-space:nowrap}
 #c-gieldy .gxr-v small{display:block;font-weight:500;font-size:10.5px;color:var(--dim);white-space:normal;line-height:1.35;margin-top:2px}
 #c-gieldy .gxr-v small span.pos{color:var(--gr-tx)}#c-gieldy .gxr-v small span.neg{color:var(--rd-tx)}#c-gieldy .gxr-v small span.neu{color:var(--yl-tx)}#c-gieldy .gxr-v small span.na{color:var(--dim)}
+.gxb .gx-sp{display:block;width:100%;max-width:520px;height:64px;margin:8px 0 0}.gxb .gx-spl{display:flex;justify-content:space-between;max-width:520px;font-size:11px;color:var(--dim);margin:2px 0 8px;gap:8px}
 #c-gieldy .gx-sp{display:block;width:100%;max-width:520px;height:64px;margin:4px 0 0}
 #c-gieldy .gx-spl{display:flex;justify-content:space-between;max-width:520px;font-size:11px;color:var(--dim);margin:2px 0 6px;gap:8px}
 #c-dex .gxs{margin:8px 0 10px;max-width:760px}
@@ -4702,6 +4703,9 @@ for(const l in EXTRA384)if(I18N[l])Object.assign(I18N[l],EXTRA384[l]);
 /* v693: zapas na giełdach sprzeczny z przepływami (plik cm.json, pole zapas_sprzeczny) */
 const EXTRA385={"pl":{"cm.zap":"Zapas na giełdach może być niedokładny: {l} zmienił się inaczej, niż wynika z wpłat i wypłat z tego dnia. Dlatego nie podajemy zmiany zapasu."},"en":{"cm.zap":"The amount held on exchanges may be inaccurate: on {l} it changed differently from what that day’s deposits and withdrawals imply. That is why we do not show its change."}};
 for(const l in EXTRA385)if(I18N[l])Object.assign(I18N[l],EXTRA385[l]);
+/* v695: bitcoiny na dużych giełdach — druga miara w karcie przepływów na giełdy */
+const EXTRA386={"pl":{"gxb.h":"Druga miara: bitcoiny na {n} dużych giełdach","gxb.asof":"stan na {d}","gxb.now":"Razem na tych giełdach","gxb.d7":"Zmiana w 7 dni","gxb.d30":"Zmiana w 30 dni","gxb.d90":"Zmiana w 90 dni","gxb.up":"na giełdach jest więcej BTC","gxb.dn":"na giełdach jest mniej BTC","gxb.eq":"bez zmian","gxb.note":"To inny zbiór giełd niż wyżej (na przykład bez Coinbase), dlatego obie miary mogą się różnić, nawet kierunkiem. Gdy pokazują to samo, wniosek jest pewniejszy.","gxb.tab":"Poszczególne giełdy i wykres z 90 dni","gxb.c.g":"Giełda","gxb.sk":"Bez dni, w których saldo giełdy zmieniło się o ponad 8% — to może być zmiana spisu jej portfeli, a nie wpłaty i wypłaty."},"en":{"gxb.h":"Second measure: bitcoin held on {n} large exchanges","gxb.asof":"as of {d}","gxb.now":"Total on these exchanges","gxb.d7":"Change over 7 days","gxb.d30":"Change over 30 days","gxb.d90":"Change over 90 days","gxb.up":"more BTC on the exchanges","gxb.dn":"less BTC on the exchanges","gxb.eq":"no change","gxb.note":"This is a different set of exchanges than above (without Coinbase, for example), so the two measures may differ, even in direction. When they agree, the conclusion is stronger.","gxb.tab":"Individual exchanges and a 90-day chart","gxb.c.g":"Exchange","gxb.sk":"Excludes days when an exchange’s balance changed by more than 8% — this may be a change in its list of wallets, not deposits and withdrawals."}};
+for(const l in EXTRA386)if(I18N[l])Object.assign(I18N[l],EXTRA386[l]);
 
 /* v151: ze słowników usunięto klucze, których kod strony nie czyta (150 kluczy: dawne podpisy źródeł i teksty bez użycia); lista i strażnik: testy v151 w test_widoki.cjs */
 /* v152: ze słowników usunięto wpisy zasłonięte (tekst, który później nakładany słownik zastępuje w tym samym języku — widz go nigdy nie widział); kolejność nakładania = kolejność linii for(…); strażnik: testy v152 w test_widoki.cjs */
@@ -10199,6 +10203,18 @@ function cmAsset(A,sym,name){
   if(zap.length)h+=`<p class="pnote">${t('cm.zap',{l:zap.map(r=>`${cmDay(r[0])} (${cmCoin(r[1],sym,true)})`).join(', ')})}</p>`;
   return h;
 }
+/* v695: druga miara — ile bitcoinów leży na dużych giełdach z ujawnionymi portfelami (gieldy.json → btc). Plik ładuje się osobno (gxLoad), więc blok ma własny znacznik i jest
+   dopełniany po wczytaniu (gxbFill). Dane starsze niż 4 dni albo brak = bloku nie ma. */
+function gxbIn(){let B=null;try{B=GX.cex&&GX.cex.btc;}catch(e){}
+  if(!B||typeof B!=='object'||!B.razem||!cmIs(B.razem.btc)||!Array.isArray(B.w)||B.w.length<3||!/^\d{4}-\d{2}-\d{2}$/.test(String(B.dzien))||Date.now()-Date.parse(B.dzien+'T00:00:00Z')>5*864e5)return '';
+  const tn=v=>cmIs(v)?(v>0?'pos':v<0?'neg':'eq'):'',pc=(r,k)=>cmIs(r[k])&&r.btc-r[k]>0?r[k]/(r.btc-r[k])*100:null,R=B.razem;
+  const kaf=(lab,k)=>{const c=cmCoin(R[k],'BTC',true),b=R['b'+k.slice(1)],h=instRow(lab,c==null?'—':c+(pc(R,k)==null?'':` (${gpct(pc(R,k))})`),'',c==null?t('eng.gap'):[t(R[k]>0?'gxb.up':R[k]<0?'gxb.dn':'gxb.eq'),cmIs(b)?t('cm.bez',{n:b}):''].filter(Boolean).join(' · '));return c==null?h:h.replace('</span><b',`</span><b class="${tn(R[k])}"`);};
+  const cell=(r,k)=>`<td><span class="cell mono ${tn(r[k])}">${cmIs(r[k])?(r[k]===0?'':instSign(r[k]))+nfmt(Math.abs(r[k]),0)+' BTC':'—'}${cmIs(r['b'+k.slice(1)])?' *':''}</span></td>`;
+  const sk=[R,...B.w].some(r=>cmIs(r.b7)||cmIs(r.b30)||cmIs(r.b90)),S=B.suma&&Array.isArray(B.suma.v)?B.suma.v.map((v,i)=>[gxDm(B.suma.od,i),v]).filter(p=>cmIs(p[1])):[];
+  return `<h3 class="mtxt"><b>${t('gxb.h',{n:B.w.length})}</b> · ${t('gxb.asof',{d:cmDay(B.dzien)})}</h3><div class="etfkpis">${instRow(t('gxb.now'),cmCoin(R.btc,'BTC'),'',B.w.map(r=>escH(r.n)).join(', '))}${kaf(t('gxb.d7'),'z7')}${kaf(t('gxb.d30'),'z30')}${kaf(t('gxb.d90'),'z90')}</div>`
+    +`<p class="pnote">${t('gxb.note')}</p>`
+    +`<details class="etfd"><summary>${t('gxb.tab')}</summary>${gxSpark(S,v=>cmCoin(v,'BTC'))}<div class="list-wrap"><table class="etft"><thead><tr><th>${t('gxb.c.g')}</th><th>BTC</th><th>${t('gxb.d7')}</th><th>${t('gxb.d30')}</th><th>${t('gxb.d90')}</th></tr></thead><tbody>${B.w.map(r=>`<tr><td><span class="cell">${escH(r.n)}</span></td><td><span class="cell mono">${cmCoin(r.btc,'BTC')}</span></td>${cell(r,'z7')}${cell(r,'z30')}${cell(r,'z90')}</tr>`).join('')}</tbody></table></div>${sk?`<p class="pnote">* ${t('gxb.sk')}</p>`:''}</details>`;}
+function gxbFill(){document.querySelectorAll('[data-gxb]').forEach(e=>{const o=e.querySelector('details'),op=!!(o&&o.open);e.innerHTML=gxbIn();const d=e.querySelector('details');if(d&&op)d.open=true;});}
 function cmTable(D){
   const cols=Array.isArray(D.cols)?D.cols:[],iN=cols.indexOf('net'),iU=cols.indexOf('net_usd'),M={},days=new Set();
   CM_ASSETS.forEach(([a])=>{const A=cmA(D,a);M[a]={};if(!A||!Array.isArray(A.d)||iN<1)return;
@@ -10214,7 +10230,7 @@ function cmTable(D){
 function cmPanel(D){
   const fileMs=Date.parse(D.at||''),live=isFinite(fileMs)&&Date.now()-fileMs<6*3600e3;   /* plik starszy niż 6 h = zbieracz nie odświeża */
   let h=`<div class="etfh"><div><h2>${typeof icoWrap==='function'&&typeof coinImg==='function'?icoWrap(coinImg('BTC','sm')+coinImg('ETH','sm')):''}${t('cm.t')}</h2><p class="pnote">${t('cm.sub')}</p></div><div class="etfb"><span class="live ${live?'on':'off'}"><i></i>${t('inst.file',{t:engDate(D.at)})}</span></div></div>`;
-  CM_ASSETS.forEach(([a,sym,k])=>{h+=cmAsset(cmA(D,a),sym,t(k));});
+  CM_ASSETS.forEach(([a,sym,k])=>{h+=cmAsset(cmA(D,a),sym,t(k))+(a==='btc'?`<div class="gxb" data-gxb>${gxbIn()}</div>`:'');});   /* v695 */
   h+=cmTable(D);
   h+=`<details class="etfd"><summary>${t('eng.notsays')}</summary>${['cm.not1','cm.not2','cm.not3','cm.not4','cm.not5'].map(k=>`<p class="pnote">${t(k)}</p>`).join('')}</details>`;
   h+=`<p class="pnote">${t('cm.src')}</p>`;   /* v96: podpis dostawcy i licencja — menu „Źródła” i stopka strony; tu tylko sposób liczenia */
@@ -14467,6 +14483,7 @@ function gxCexBody(D,old){
   return h;
 }
 function renderGxCex(){
+  if(typeof gxbFill==='function')gxbFill();   /* v695 */
   const el=$('#c-gieldy');if(!el)return;
   const D=GX.cex;
   if(!D){if(COFF.f.gieldy)coffPanel(el,'gx349.c.t',icoWrap(gxI('glyph','globe','sm')));else{el.hidden=true;el.innerHTML='';return;}return;}

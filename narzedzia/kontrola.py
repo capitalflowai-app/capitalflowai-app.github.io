@@ -4772,6 +4772,36 @@ GIELDY675 = {'AUS': 'AXJO', 'BRA': 'BVSP', 'CAN': 'GSPTSE', 'CHE': 'SSMI', 'CHN'
 GIELDY675_PKT, GIELDY675_DNI, GIELDY675_MIN = 3.0, 12, 8
 
 
+# v695: BTC na giełdach z dwóch niezależnych odczytów: gieldy.json → btc (zestawienie) wobec wieloryby-btc.json → salda (własny odczyt łańcucha z list giełd).
+# 22.12.2026: Bitfinex 0,1%, OKX 1,0% (czytamy ~95% BTC giełdy), Bybit po naprawie listy 0,2% — przed naprawą brakowało 50%.
+GXB695_PCT = 12.0
+GXB695_DNI = 4
+
+
+def gxb695_uwagi(files, now=None):
+    """Różnica ponad GXB695_PCT% albo giełda bez nowej doby od ponad GXB695_DNI dni = uwaga. Brak części 'btc' (przed pierwszym przebiegiem) = nic."""
+    B = (files.get('gieldy') or {}).get('btc')
+    if not isinstance(B, dict) or not isinstance(B.get('g'), dict) or not B['g']:
+        return []
+    out, stare = [], []
+    S = (files.get('wieloryby-btc') or {}).get('salda')
+    for x in B['g'].values():
+        n, v = x.get('n'), x.get('v') or [0]
+        s = S.get(n) if isinstance(S, dict) else None
+        if isinstance(s, dict) and s.get('pelne') is True and isinstance(s.get('btc'), (int, float)) and v[-1] > 0:
+            r = (s['btc'] / v[-1] - 1) * 100
+            if abs(r) > GXB695_PCT:
+                a, b = (f'{q:,.0f}'.replace(',', ' ') for q in (s['btc'], v[-1]))
+                out.append(f'BTC na giełdzie {n}: nasz odczyt portfeli {a}, drugie źródło {b} ({r:+.0f}%) — sprawdź listę portfeli')
+        try:
+            kon = dt.date.fromisoformat(x['od']) + dt.timedelta(days=len(v) - 1)
+            if ((now or NOW).date() - kon).days > GXB695_DNI:
+                stare.append(f'{n} ({kon.isoformat()})')
+        except (KeyError, TypeError, ValueError):
+            stare.append(str(n))
+    return out + (['BTC na giełdach (druga miara): bez nowych danych — ' + ', '.join(stare)] if stare else [])
+
+
 def gieldy675_uwagi(files):
     """Zmiana 3-miesięczna średnich miesięcznych w obu plikach; różnica ponad próg = uwaga. Mało porównań = też uwaga (kontrola nie może po cichu przestać działać)."""
     o, x = ((files.get(n) or {}).get(k) for n, k in (('oecd', 'share'), ('indeksy', 'ix')))
@@ -17068,6 +17098,7 @@ def kontrola():
     R['uwagi'].extend(naprawa_ai_uwagi())   # v572
     R['uwagi'].extend(rytm_uwagi())   # v575
     R['uwagi'].extend(gieldy675_uwagi(files))   # v675
+    R['uwagi'].extend(gxb695_uwagi(files))   # v695
     R['uwagi'].extend(ocena_uwagi())   # v589
     R['uwagi'].extend(skoki_uwagi(files))   # v620
     R['pola_teraz'] = pola_teraz(files)   # v630: porównanie z pamięcią i uwaga — pola_zapis w main()

@@ -36035,6 +36035,115 @@ def build_gieldy(prev, now=None, run_t0=None):
         return (out if pc is not None else None), False
 
 
+# ---------- v695 (22.12.2026): ile bitcoinów leży na giełdach (gieldy.json → btc) ----------
+# Ta sama publiczna usługa co salda w USD, szereg dobowy jednej giełdy: liczba BTC na ujawnionych portfelach. Odpowiedzi są duże (0,3–15,5 MB na łączu, do 50 MB po
+# rozpakowaniu), więc jedna giełda na przebieg i każda raz na dobę. Wybrane giełdy z czystą historią (22.12.2026, zmian dobowych > 8% od 06.2023: 0–13); bez giełd
+# z ciągłymi skokami spisu portfeli (Bitstamp 52, KuCoin 29, MEXC 23, Bitget 16) i bez Robinhood (widać tylko nieruchomy portfel). Doba ze zmianą salda giełdy ponad
+# GXB_SKOK nie wchodzi do zmian (zwykle to zmiana spisu portfeli) — liczba takich dób w polach b7 / b30 / b90. Zmiany w rok nie podajemy: przez rok spisy portfeli zmieniają się
+# zbyt często (Bitfinex: +17 tys. BTC z dobą skoku, +42 tys. bez niej).
+GXB_G = (('Binance-CEX', 'Binance'), ('okx', 'OKX'), ('bitfinex', 'Bitfinex'), ('Bybit', 'Bybit'), ('gemini', 'Gemini'), ('Crypto-com', 'Crypto.com'), ('htx', 'HTX'))
+GXB_H, GXB_RETRY_H = 20, 3       # h — odświeżenie jednej giełdy / ponowienie po błędzie
+GXB_LIMIT_S, GXB_MAKS_B, GXB_GZ_B = 75, 120_000_000, 40_000_000
+GXB_DNI, GXB_MIN, GXB_LUKA = 130, 40, 5      # dób historii w pliku / najmniej dób / dłuższa dziura = historia od nowa za dziurą
+GXB_SKOK = 0.08
+GXB_STARE = 3                    # dób — giełda starsza od najnowszej o więcej nie wchodzi do sumy
+GXB_ZAKRES = (100, 5_000_000)    # BTC na jednej giełdzie
+
+
+def gxb_szereg(j, dzis):
+    """Odpowiedź usługi → (pierwsza doba ISO, [BTC z kolejnych dób]). Bierzemy tylko punkty z północy UTC (ostatni punkt odpowiedzi to chwila odczytu); krótka dziura =
+    poprzednia wartość, dłuższa niż GXB_LUKA = historia dopiero za nią. Mało punktów, stary koniec albo saldo mniejsze niż połowa zwykłego = wyjątek."""
+    D = {}
+    for r in (j.get('tokens') if isinstance(j, dict) else None) or []:
+        t, b = (r.get('date'), (r.get('tokens') or {}).get('BTC')) if isinstance(r, dict) and isinstance(r.get('tokens'), dict) else (None, None)
+        if isinstance(t, (int, float)) and not isinstance(t, bool) and t > 0 and t % 86400 == 0 and isinstance(b, (int, float)) and not isinstance(b, bool) and GXB_ZAKRES[0] <= b <= GXB_ZAKRES[1]:
+            D[datetime.datetime.fromtimestamp(t, datetime.timezone.utc).date()] = b
+    dni = sorted(d for d in D if dzis - datetime.timedelta(days=GXB_DNI) <= d <= dzis)
+    od, v = None, []
+    for d in dni:
+        luka = (d - (od + datetime.timedelta(days=len(v) - 1))).days if v else 0
+        if not v or luka > GXB_LUKA:
+            od, v = d, [int(round(D[d]))]
+        else:
+            v += [v[-1]] * (luka - 1) + [int(round(D[d]))]
+    if len(v) < GXB_MIN:
+        raise ValueError(f'za krótka historia BTC ({len(v)} dób)')
+    if (dzis - od).days - len(v) + 1 > GXB_STARE:
+        raise ValueError('historia BTC kończy się za wcześnie')
+    if v[-1] < 0.5 * sorted(v[-31:-1])[15]:
+        raise ValueError('saldo BTC mniejsze niż połowa zwykłego — nie przyjęte')
+    return od.isoformat(), v
+
+
+def gxb_zmiana(v, n):
+    """Zmiana salda w ostatnich n dobach bez dób ze skokiem > GXB_SKOK → (BTC albo None, ile dób pominięto)."""
+    if len(v) < n + 1:
+        return None, 0
+    z = b = 0
+    for a, c in zip(v[-n - 1:], v[-n:]):
+        if a > 0 and abs(c / a - 1) > GXB_SKOK:
+            b += 1
+        else:
+            z += c - a
+    return z, b
+
+
+def gxb_podsum(G):
+    """Szeregi giełd → wspólna doba, wiersze giełd (od największej), suma i jej przebieg z 91 dób (bez dób ze skokiem, zakotwiczony w dzisiejszej sumie)."""
+    kon = {k: datetime.date.fromisoformat(x['od']) + datetime.timedelta(days=len(x['v']) - 1) for k, x in G.items()}
+    if not kon:
+        return {}
+    top = max(kon.values())
+    S = [k for k in kon if (top - kon[k]).days <= GXB_STARE]
+    D = min(kon[k] for k in S)
+    w, prz = [], [0] * 91
+    for k in S:
+        v = G[k]['v'][:len(G[k]['v']) - (kon[k] - D).days]
+        r = {'n': G[k]['n'], 'btc': v[-1]}
+        for n in (7, 30, 90):
+            r[f'z{n}'], b = gxb_zmiana(v, n)
+            if b:
+                r[f'b{n}'] = b
+        w.append(r)
+        for i in range(91):
+            prz[90 - i] += v[-1] - (gxb_zmiana(v, i)[0] or 0) if i else v[-1]
+    w.sort(key=lambda r: -r['btc'])
+    raz = {'btc': sum(r['btc'] for r in w)}
+    for n in (7, 30, 90):
+        q = [r[f'z{n}'] for r in w]
+        raz[f'z{n}'] = None if None in q else sum(q)
+        b = sum(r.get(f'b{n}', 0) for r in w)
+        if b:
+            raz[f'b{n}'] = b
+    return {'dzien': D.isoformat(), 'w': w, 'razem': raz, 'suma': {'od': (D - datetime.timedelta(days=90)).isoformat(), 'v': prz} if all(len(G[k]['v']) > 93 for k in S) else None}
+
+
+def build_gieldy_btc(plik, prev, now=None, run_t0=None):
+    """Dokłada do pliku gieldy.json część 'btc': najwyżej jedna giełda na przebieg (najdawniej odświeżona, raz na GXB_H h), nie w długim przebiegu. Błąd = poprzedni szereg
+    giełdy z jego datą i krótki powód w 'err'. Bez pliku głównego — bez zmian."""
+    if not isinstance(plik, dict) or plik.get('v') != GX_V:
+        return plik
+    now = now or _now_utc()
+    pb = (_gx_prev(prev) or {}).get('btc')
+    pb = pb if isinstance(pb, dict) else {}
+    zn = dict(GXB_G)
+    czesc = lambda k: dict(pb[k]) if isinstance(pb.get(k), dict) else {}   # noqa: E731
+    G = {k: x for k, x in czesc('g').items() if k in zn and isinstance(x, dict) and isinstance(x.get('v'), list) and x['v'] and x.get('n') and _gx_dzien(x.get('od')) and all(_isnum(q) for q in x['v'])}
+    proby, err = czesc('try'), {k: e for k, e in czesc('err').items() if k in zn}
+    kol = [k for k, _ in GXB_G if _gx_wiek_min((G.get(k) or {}).get('at'), now) >= GXB_H * 60 and _gx_wiek_min(proby.get(k), now) >= GXB_RETRY_H * 60]
+    if kol and not (run_t0 is not None and time.monotonic() - run_t0 > BACK_LATE):
+        k = min(kol, key=lambda q: ((G.get(q) or {}).get('at') or '', proby.get(q) or ''))
+        t = proby[k] = now.replace(microsecond=0).isoformat()
+        try:
+            raw, _ = gx_pobierz(GX_API + '/protocol/' + k, GXB_LIMIT_S, GXB_MAKS_B, GXB_GZ_B)
+            od, v = gxb_szereg(json.loads(raw), now.date())
+            G[k] = {'n': zn[k], 'at': t, 'od': od, 'v': v}
+            err.pop(k, None)
+        except Exception as e:  # noqa — zostaje poprzedni szereg tej giełdy
+            err[k] = mask(str(e) or type(e).__name__)[:120]
+    return dict(plik, btc=dict(gxb_podsum(G), g=G, **{'try': proby, 'err': err}))
+
+
 def build_dex(prev, now=None, run_t0=None):
     """data/dex.json → (plik albo None, {'dex': stan, 'oi': stan}; stan: True / False / 'cached'). Część 'dex' raz na dobę po GX_DEX_H h UTC (nie w długim
     przebiegu), część 'oi' co GX_OI_MIN min; każda z własną datą, własnym błędem i próbą (try_at)."""
@@ -36581,6 +36690,7 @@ def main():
     try:
         gx_, gx_st = build_gieldy(prev_gx, run_t0=_RUN_T0[0])
         META['ok']['gieldy'] = gx_st
+        gx_ = build_gieldy_btc(gx_, prev_gx, run_t0=_RUN_T0[0])      # v695: ile BTC leży na giełdach (jedna giełda na przebieg)
         if gx_ is not None:
             save('gieldy', gx_)
         if gx_st is False:

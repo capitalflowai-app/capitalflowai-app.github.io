@@ -47160,6 +47160,7 @@ class GieldyDexV349(unittest.TestCase):
         pr = {'gieldy': g, 'dex': d}
         with mock.patch.object(zd, 'previous', lambda n: pr.get(n)), mock.patch.object(zd, 'save', lambda n, x: saved.__setitem__(n, x)), \
                 mock.patch.object(zd, 'build_gieldy', return_value=(dict(g, ok={'cex': False}, err={'cex': 'HTTP 503'}), False)) as b1, \
+                mock.patch.object(zd, 'build_gieldy_btc', lambda p, prev, run_t0=None: p), \
                 mock.patch.object(zd, 'build_dex', return_value=(dict(d, ok={'dex': 'cached', 'oi': False}, err={'oi': 'HTTP 503'}), {'dex': 'cached', 'oi': False})) as b2:
             exec(code, vars(zd), {})
         b1.assert_called_once(); b2.assert_called_once()
@@ -93304,3 +93305,62 @@ class BybitBtcPelnaListaV694(unittest.TestCase):
     def test_kontrola_zna_liste_btc(self):
         k = open(os.path.join(self.ROOT, 'narzedzia', 'kontrola.py'), encoding='utf-8').read()
         self.assertIn("WH_AUTO_GIELDY = ('Bybit', 'Bybit BTC', 'KuCoin')", k)
+
+
+class BtcNaGieldachV695(unittest.TestCase):
+    """v695: ile bitcoinów leży na giełdach — szereg z północy UTC, dziury, skoki spisu portfeli, jedna giełda na przebieg, kontrola krzyżowa."""
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    NOW = datetime.datetime(2026, 12, 22, 17, 0, tzinfo=datetime.timezone.utc)
+
+    def odp(self, v, koniec=datetime.date(2026, 12, 22), bez=()):
+        t0 = int(datetime.datetime(koniec.year, koniec.month, koniec.day, tzinfo=datetime.timezone.utc).timestamp()); n = len(v)
+        P = [{'date': t0 - 86400 * (n - 1 - i), 'tokens': {'BTC': x, 'ETH': 5.0}} for i, x in enumerate(v) if n - 1 - i not in bez]
+        return {'tokens': P + [{'date': t0 + 55703, 'tokens': {'BTC': 999999.0}}]}
+
+    def test_szereg(self):
+        d = self.NOW.date(); od, v = zd.gxb_szereg(self.odp([1000.4 + i for i in range(60)]), d)
+        self.assertEqual((od, len(v), v[0], v[-1]), ('2026-10-24', 60, 1000, 1059), 'punkt z chwili odczytu (nie północ) nie wchodzi')
+        od, v = zd.gxb_szereg(self.odp([1000.0 + i for i in range(60)], bez=(3, 4)), d); self.assertEqual((len(v), v[-6:]), (60, [1054, 1054, 1054, 1057, 1058, 1059]))
+        od, v = zd.gxb_szereg(self.odp([1000.0] * 60, bez=range(45, 52)), d); self.assertEqual((od, len(v)), ('2026-11-08', 45), 'długa dziura — historia za nią')
+        self.assertEqual(len(zd.gxb_szereg(self.odp([1000.0] * 900), d)[1]), 131)
+        for j in (self.odp([1000.0] * 20), self.odp([1000.0] * 60, datetime.date(2026, 12, 15)), self.odp([1000.0] * 59 + [400.0]), {'tokens': None}, {}, [], self.odp([True] * 60)):
+            with self.assertRaises(ValueError): zd.gxb_szereg(j, d)
+
+    def test_zmiana_bez_skoku(self):
+        self.assertEqual(zd.gxb_zmiana([100, 101, 103, 120, 119], 4), (2, 1), '103 → 120 to skok spisu, nie wpłaty'); self.assertEqual(zd.gxb_zmiana([100, 101], 7), (None, 0))
+        G = {'a': {'n': 'A', 'od': '2026-09-01', 'v': [1000 + i for i in range(113)]}, 'b': {'n': 'B', 'od': '2026-09-01', 'v': [5000] * 100 + [6000] * 12}, 'c': {'n': 'C', 'od': '2026-09-01', 'v': [9] * 100}}
+        p = zd.gxb_podsum(G); self.assertEqual((p['dzien'], [r['n'] for r in p['w']], p['razem']['btc']), ('2026-12-21', ['B', 'A'], 7111), 'wspólna doba; stara giełda poza sumą')
+        self.assertEqual((p['razem']['z7'], p['razem']['z30'], p['razem']['b30'], p['razem']['z90']), (7, 30, 1, 90)); self.assertNotIn('b7', p['razem'])
+        self.assertEqual((p['suma']['od'], len(p['suma']['v']), p['suma']['v'][-1], p['suma']['v'][0]), ('2026-09-22', 91, 7111, 7021), 'wykres bez schodka po skoku'); self.assertEqual(zd.gxb_podsum({}), {})
+
+    def test_jedna_gielda_na_przebieg(self):
+        log = []
+        def pob(url, lim, mx, gz): log.append(url.rsplit('/', 1)[1]); return json.dumps(self.odp([1000.0 + i for i in range(100)])).encode(), {}
+        P, now = {'v': zd.GX_V, 'at': 'x', 'cex': {}}, self.NOW
+        with mock.patch.object(zd, 'gx_pobierz', pob):
+            for i in range(9): P = zd.build_gieldy_btc({k: P[k] for k in ('v', 'at', 'cex')}, P, now=now + datetime.timedelta(minutes=10 * i))
+            self.assertEqual(log, [k for k, _ in zd.GXB_G], 'każda giełda raz, potem cisza do jutra'); self.assertEqual((len(P['btc']['w']), P['btc']['razem']['btc'], P['btc']['razem']['z7']), (7, 7 * 1099, 49))
+            zle = dict(P, btc=dict(P['btc'], g={'okx': {'n': 'OKX', 'at': 'x', 'od': '2026-12-20', 'v': [5, None]}}, **{'try': {k: now.isoformat() for k, _ in zd.GXB_G}})); self.assertEqual(zd.build_gieldy_btc(P, zle, now=now)['btc']['g'], {}, 'zepsuty szereg z poprzedniego pliku odpada, nie blokuje')
+            self.assertIs(zd.build_gieldy_btc(None, P), None); self.assertEqual(zd.build_gieldy_btc({'v': 0}, P), {'v': 0})
+            with mock.patch.object(zd.time, 'monotonic', lambda: 10 ** 6): zd.build_gieldy_btc(P, P, now=now + datetime.timedelta(days=1), run_t0=0)
+            self.assertEqual(len(log), 7, 'długi przebieg — bez pobierania')
+        def zly(*a): log.append('x'); raise RuntimeError('HTTP 429 (limit zapytań)')
+        with mock.patch.object(zd, 'gx_pobierz', zly):
+            Q = zd.build_gieldy_btc(P, P, now=now + datetime.timedelta(hours=21)); self.assertEqual((Q['btc']['err'], Q['btc']['g']), ({'Binance-CEX': 'HTTP 429 (limit zapytań)'}, P['btc']['g']), 'błąd nie kasuje szeregu')
+            R = zd.build_gieldy_btc(Q, Q, now=now + datetime.timedelta(hours=21, minutes=10)); self.assertIn('okx', R['btc']['err'], 'po błędzie kolej następnej giełdy')
+
+    def test_kontrola(self):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location('kontrola_v695', os.path.join(self.ROOT, 'narzedzia', 'kontrola.py')); k = importlib.util.module_from_spec(spec); spec.loader.exec_module(k)
+        g = lambda n, b, od='2026-12-20': {'n': n, 'od': od, 'v': [b, b, b]}   # noqa: E731
+        F = {'gieldy': {'btc': {'g': {'Bybit': g('Bybit', 77350), 'okx': g('OKX', 181180), 'x': g('HTX', 8000)}}}, 'wieloryby-btc': {'salda': {'Bybit': {'btc': 39040.0, 'pelne': True}, 'OKX': {'btc': 179368.0, 'pelne': True}}}}
+        u = k.gxb695_uwagi(F, self.NOW); self.assertEqual(len(u), 1); self.assertIn('Bybit: nasz odczyt portfeli 39 040, drugie źródło 77 350 (-50%)', u[0])
+        F['wieloryby-btc']['salda']['Bybit'] = {'btc': 77234.0, 'pelne': True}; self.assertEqual(k.gxb695_uwagi(F, self.NOW), [])
+        F['wieloryby-btc']['salda']['Bybit'] = {'btc': 100.0, 'pelne': False}; self.assertEqual(k.gxb695_uwagi(F, self.NOW), [], 'niepełny odczyt — bez porównania')
+        F['gieldy']['btc']['g']['x'] = g('HTX', 8000, '2026-12-10'); self.assertIn('HTX (2026-12-12)', k.gxb695_uwagi(F, self.NOW)[0])
+        for f in ({}, {'gieldy': {}}, {'gieldy': {'btc': {}}}): self.assertEqual(k.gxb695_uwagi(f, self.NOW), [])
+
+    def test_strona(self):
+        h = open(os.path.join(self.ROOT, 'index.html'), encoding='utf-8').read()
+        for x in ('for(const l in EXTRA386)if(I18N[l])Object.assign(I18N[l],EXTRA386[l]);', 'data-gxb>${gxbIn()}', "if(typeof gxbFill==='function')gxbFill();   /* v695 */"): self.assertIn(x, h)
+        x = json.loads(re.search(r'const EXTRA386=(\{.*?\});\n', h).group(1)); self.assertEqual(set(x['pl']), set(x['en'])); self.assertTrue(all(x[j][k] for j in x for k in x[j]))
