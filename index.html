@@ -4699,6 +4699,9 @@ const EXTRA383={"pl":{"ai682.t":"Krypto w kilku zdaniach","ai682.sub":"Krótki o
 for(const l in EXTRA383)if(I18N[l])Object.assign(I18N[l],EXTRA383[l]);
 const EXTRA384={"pl":{"dz.per.5c":"w ostatnich 5 dobach","dz.per.21c":"w ostatnich 3 tygodniach","dz.sit.dn5c":"mocny spadek w ostatnich 5 dobach","tl.sp.kr":"wykres: ostatnie 3 tygodnie"},"en":{"dz.per.5c":"over the last 5 days","dz.per.21c":"over the past 3 weeks","dz.sit.dn5c":"a sharp fall over the last 5 days","tl.sp.kr":"chart: last 3 weeks"}};
 for(const l in EXTRA384)if(I18N[l])Object.assign(I18N[l],EXTRA384[l]);
+/* v693: zapas na giełdach sprzeczny z przepływami (plik cm.json, pole zapas_sprzeczny) */
+const EXTRA385={"pl":{"cm.zap":"Zapas na giełdach może być niedokładny: {l} zmienił się inaczej, niż wynika z wpłat i wypłat z tego dnia. Dlatego nie podajemy zmiany zapasu."},"en":{"cm.zap":"The amount held on exchanges may be inaccurate: on {l} it changed differently from what that day’s deposits and withdrawals imply. That is why we do not show its change."}};
+for(const l in EXTRA385)if(I18N[l])Object.assign(I18N[l],EXTRA385[l]);
 
 /* v151: ze słowników usunięto klucze, których kod strony nie czyta (150 kluczy: dawne podpisy źródeł i teksty bez użycia); lista i strażnik: testy v151 w test_widoki.cjs */
 /* v152: ze słowników usunięto wpisy zasłonięte (tekst, który później nakładany słownik zastępuje w tym samym języku — widz go nigdy nie widział); kolejność nakładania = kolejność linii for(…); strażnik: testy v152 w test_widoki.cjs */
@@ -10192,6 +10195,8 @@ function cmAsset(A,sym,name){
   if(ext.length)h+=`<p class="pnote">${ext.join(' · ')}</p>`;
   const pod=(Array.isArray(A.podejrzane)?A.podejrzane:[]).filter(r=>Array.isArray(r)&&/^\d{4}-\d{2}-\d{2}$/.test(String(r[0]))&&cmIs(r[1]));   /* v620 */
   if(pod.length)h+=`<p class="pnote">${t('cm.pod',{l:pod.map(r=>`${cmDay(r[0])} (${cmCoin(r[1],sym,true)})`).join(', ')})}</p>`;
+  const zap=(Array.isArray(A.zapas_sprzeczny)?A.zapas_sprzeczny:[]).filter(r=>Array.isArray(r)&&/^\d{4}-\d{2}-\d{2}$/.test(String(r[0]))&&cmIs(r[1]));   /* v693 */
+  if(zap.length)h+=`<p class="pnote">${t('cm.zap',{l:zap.map(r=>`${cmDay(r[0])} (${cmCoin(r[1],sym,true)})`).join(', ')})}</p>`;
   return h;
 }
 function cmTable(D){

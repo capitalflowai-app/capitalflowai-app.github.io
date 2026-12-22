@@ -2992,27 +2992,43 @@ def _cm_net(rec, a, b):
 CM_POD_X = 2.5        # v620: dzień „podejrzany” = netto ponad 2,5× największego dnia z poprzedniego roku (400 dni × 2 monety: tylko 10, 11 i 12.12.2026 BTC)
 CM_POD_MIN = 60       # … najmniej tyle wcześniejszych dni z liczbą
 CM_POD_OKNO = 365
-CM_POD_ILE = 5        # więcej takich dni w 30 dniach to trwała zmiana poziomu, nie błąd — oznaczenia znikają, a nowy poziom wchodzi do porównania
+CM_POD_ILE = 10       # więcej takich dni w 30 dniach to trwała zmiana poziomu, nie błąd — oznaczenia znikają, a nowy poziom wchodzi do porównania (v693: 5 → 10, bo 10–18.12.2026 było ich 5)
+CM_POD_ODSTEP = 30    # v693: do progu liczą się dni starsze niż 30 dni — inaczej pierwszy dzień skoku (16.12.2026: −60 tys. BTC, tuż pod progiem) podnosił próg następnym (−98 i −86 tys.).
+                      #       Test wsteczny 2016–2026, BTC i ETH: dochodzą tylko 17 i 18.12.2026
+CM_ZAP_PCT = 0.02     # v693: zapas zmienił się inaczej niż przepływ dnia o ponad 2% zapasu = sprzeczne liczby dostawcy (2016–2026, BTC i ETH: tylko 11 i 21.12.2026)
 
 
 def cm_podejrzane(by_day, last):
     """v620: dni z ruchem nieprawdopodobnie dużym wobec poprzedniego roku (przeniesienie portfeli giełdy albo błąd pomiaru u dostawcy — skok z 6.12.2026 sam poprawił
     z −345 tys. na −4,7 tys. BTC). Liczone tylko z dni wcześniejszych; dzień podejrzany nie podnosi progu następnym. Poprawka dostawcy sama zdejmuje oznaczenie."""
     dni = sorted(d for d, r in by_day.items() if d <= last and r.get('net') is not None)
-    pod, czyste = set(), []
+    pod, czyste, nowy = set(), [], set()      # v693: nowy = dni uznane za trwałą zmianę poziomu (liczą się do progu od razu)
     for d in dni:
         od = (datetime.date.fromisoformat(d) - datetime.timedelta(days=CM_POD_OKNO)).isoformat()
-        h = [x for q, x in czyste if q >= od]
+        gran = (datetime.date.fromisoformat(d) - datetime.timedelta(days=CM_POD_ODSTEP)).isoformat()
+        h = [x for q, x in czyste if q >= od and (q < gran or q in nowy)]
         x = abs(by_day[d]['net'])
         if len(h) >= CM_POD_MIN and max(h) > 0 and x > CM_POD_X * max(h):
             pod.add(d)
             od30 = (datetime.date.fromisoformat(d) - datetime.timedelta(days=29)).isoformat()
             bl = [q for q in pod if q >= od30]
             if len(bl) > CM_POD_ILE:
-                pod -= set(bl); czyste += [(q, abs(by_day[q]['net'])) for q in sorted(bl)]
+                pod -= set(bl); nowy |= set(bl); czyste += [(q, abs(by_day[q]['net'])) for q in sorted(bl)]
         else:
             czyste.append((d, x))
     return pod
+
+
+def cm_zapas_sprzeczny(by_day, dni):
+    """v693: dni z listy `dni`, w których zapas na giełdach zmienił się inaczej, niż wynika z wpłat i wypłat tego dnia, o ponad CM_ZAP_PCT zapasu → [[dzień, zmiana zapasu]].
+    To poprawka w spisie adresów albo błąd dostawcy, nie ruch monet: zmiana zapasu przez taki dzień byłaby złą liczbą. Brak którejś liczby = bez oceny."""
+    out = []
+    for d in dni:
+        a, b = by_day.get(d, {}), by_day.get((datetime.date.fromisoformat(d) - datetime.timedelta(days=1)).isoformat(), {})
+        s, p, n = a.get('sply'), b.get('sply'), a.get('net')
+        if s is not None and p and n is not None and abs(s - p - n) > CM_ZAP_PCT * p:
+            out.append([d, _cm_round('sply', s - p)])
+    return out
 
 
 def parse_cm_asset(rows, asset, old=None):
@@ -3078,6 +3094,9 @@ def parse_cm_asset(rows, asset, old=None):
     bez = {day: ({k: (0.0 if k in flow_keys and v is not None else v) for k, v in rec.items()} if day in pod else rec) for day, rec in by_day.items()} if pod else by_day
     if any(day in pod for day in cal[-CM_DAYS:]):
         out['podejrzane'] = [[day, _cm_round('net', by_day[day].get('net')), _cm_round('net_usd', by_day[day].get('net_usd'))] for day in cal[-CM_DAYS:] if day in pod]
+    zap = cm_zapas_sprzeczny(by_day, cal[-CM_DAYS:])      # v693
+    if zap:
+        out['zapas_sprzeczny'] = zap
     for n in (7, 30):
         out[f'sum{n}'] = {k: _cm_round(k, _cm_sum(bez, last, n, k)) for k in flow_keys}
         now_s = by_day[last].get('sply')
@@ -3085,6 +3104,8 @@ def parse_cm_asset(rows, asset, old=None):
         nb = sum(1 for day in cal[-n:] if day in pod)
         if nb:
             out[f'sum{n}']['bez'] = nb; then_s = None      # zmiana zapasu obejmuje ten sam skok — bez liczby zamiast złej liczby
+        if any(q in cal[-n:] for q, _ in zap):
+            then_s = None      # v693: w oknie jest dzień, w którym zapas przeczy przepływom
         ch = (now_s - then_s) if now_s is not None and then_s is not None else None
         out[f'sply_ch{n}'] = {'ntv': _cm_round('sply', ch),
                               'pct': round(ch / then_s * 100, 2) if ch is not None and then_s else None}

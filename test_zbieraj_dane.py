@@ -90966,7 +90966,7 @@ class TestV620Skoki(unittest.TestCase):
     def test_trwala_zmiana_poziomu_to_nie_blad(self):
         d0 = datetime.date(2026, 6, 1); by = {(d0 + datetime.timedelta(days=i)).isoformat(): {'net': 100.0 + i % 5 if i < 100 else 900.0 + i % 5} for i in range(140)}
         dni = sorted(by)
-        self.assertEqual(zd.cm_podejrzane(by, dni[104]), set(dni[100:105]), 'pierwsze 5 dni — podejrzane'); self.assertEqual(zd.cm_podejrzane(by, dni[-1]), set())
+        self.assertEqual(zd.cm_podejrzane(by, dni[109]), set(dni[100:110]), 'pierwsze 10 dni — podejrzane'); self.assertEqual(zd.cm_podejrzane(by, dni[-1]), set())
 
     def test_trendy_bez_dnia_podejrzanego(self):
         A = zd.parse_cm_asset(self.wiersze({'2026-12-11': -187207.5}), 'btc'); S = {'cm': {'assets': {'btc': A}}}
@@ -93179,3 +93179,47 @@ class DzienStartuMiesiacaV692(unittest.TestCase):
         h = open(os.path.join(self.ROOT, 'index.html'), encoding='utf-8').read()
         self.assertIn('<small>${escH(tlOd(r))}</small>', h); self.assertIn("${od?escH(t('su295c.od',{d:od}))+' · ':''}${t('zgz.asof',", h)
         self.assertEqual(re.findall(r'"su295c\.od":"([^"]*)"', h), ['od {d}', 'since {d}'])
+
+
+# ===================== v693: PRZEPŁYWY NA GIEŁDY — KILKUDNIOWY SKOK I ZAPAS SPRZECZNY Z PRZEPŁYWEM =====================
+class GieldyPodejrzaneDniV693(unittest.TestCase):
+    """v693: 22.12.2026 karta podała −261 tys. BTC w 7 dni i zapas −12,21%; liczby netto i zapasu z grudnia 2026 — prawdziwe (dostawca), wcześniejsze dni — małe."""
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    G = [('2026-12-09', -20503.04, 2749498.28), ('2026-12-10', -206131.0, 2565011.48), ('2026-12-11', -180202.57, 2678832.55), ('2026-12-12', 87868.41, 2766700.95), ('2026-12-13', -1163.36, 2765537.59),
+         ('2026-12-14', -2174.86, 2763362.73), ('2026-12-15', -5586.79, 2757775.94), ('2026-12-16', -60172.6, 2697603.34), ('2026-12-17', -98338.66, 2599264.68), ('2026-12-18', -85601.83, 2513662.84),
+         ('2026-12-19', -8605.42, 2505057.42), ('2026-12-20', -2807.4, 2502250.02), ('2026-12-21', 17.51, 2426066.78)]
+
+    def wiersze(self, G, max_dawny=32038.0):
+        d0 = datetime.date.fromisoformat(G[0][0]); z = G[0][2] - G[0][1]; w = []
+        for i in range(150, 0, -1):
+            w.append(((d0 - datetime.timedelta(days=i)).isoformat(), max_dawny if i == 100 else 1500.0 * (-1) ** i, z))
+        out = []
+        for d, n, s in w + list(G):
+            v = {'in': 40000.0 + max(n, 0), 'out': 40000.0 - min(n, 0), 'sply': s}
+            v.update({k + '_usd': x * 45000 for k, x in list(v.items())}); r = {'asset': 'btc', 'time': d + 'T00:00:00Z'}
+            for key, m in zd.CM_METRICS:
+                r[m] = str(v[key]); r[m + '-status'] = 'flash'
+            out.append(r)
+        return out
+
+    def test_kilkudniowy_skok(self):
+        a = zd.parse_cm_asset(self.wiersze(self.G), 'btc')
+        self.assertEqual([r[0][-2:] for r in a['podejrzane']], ['10', '11', '12', '17', '18'], '16.12 nie podnosi progu następnym dniom')
+        self.assertEqual([a['sum7']['bez'], a['sum30']['bez']], [2, 5]); self.assertAlmostEqual(a['sum7']['net'], -261095.19 + 98338.66 + 85601.83, delta=0.1)
+        self.assertEqual([r[3] for r in a['d'] if r[0] == '2026-12-17'], [-98338.66], 'dzień zostaje w tabeli')
+
+    def test_zapas_sprzeczny_z_przeplywem(self):
+        a = zd.parse_cm_asset(self.wiersze(self.G), 'btc')
+        self.assertEqual([r[0] for r in a['zapas_sprzeczny']], ['2026-12-11', '2026-12-21']); self.assertAlmostEqual(a['zapas_sprzeczny'][1][1], -76183.24, delta=0.01)
+        self.assertIsNone(a['sply_ch7']['ntv']); self.assertIsNone(a['sply_ch30']['pct']); self.assertEqual(a['last']['sply'], 2426066.78)
+        G = [(d, -2000.0, 2500000.0 - 2000.0 * i) for i, (d, _, _) in enumerate(self.G)]; b = zd.parse_cm_asset(self.wiersze(G), 'btc')
+        self.assertNotIn('zapas_sprzeczny', b); self.assertNotIn('podejrzane', b); self.assertEqual(b['sply_ch7']['ntv'], -14000.0)
+        G[-1] = (G[-1][0], -2000.0, G[-2][2] - 76000.0); c = zd.parse_cm_asset(self.wiersze(G), 'btc')   # sam skok zapasu, przepływy zwykłe
+        self.assertNotIn('podejrzane', c); self.assertIsNone(c['sply_ch7']['ntv']); self.assertIsNone(c['sply_ch30']['ntv']); self.assertNotIn('bez', c['sum7']); self.assertEqual(c['sum7']['net'], -14000.0)
+        self.assertEqual(zd.cm_zapas_sprzeczny({'2026-12-21': {'sply': 1.0, 'net': None}, '2026-12-20': {'sply': 9.0}}, ['2026-12-20', '2026-12-21']), [], 'brak liczby — bez oceny')
+
+    def test_strona(self):
+        h = open(os.path.join(self.ROOT, 'index.html'), encoding='utf-8').read()
+        for x in ('const EXTRA385=', 'for(const l in EXTRA385)if(I18N[l])Object.assign(I18N[l],EXTRA385[l]);', "t('cm.zap',{l:zap.map(", 'A.zapas_sprzeczny'):
+            self.assertIn(x, h)
+        x = json.loads(re.search(r'const EXTRA385=(\{.*?\});\n', h).group(1)); self.assertEqual(set(x['pl']), set(x['en'])); self.assertTrue(all('{l}' in x[j]['cm.zap'] for j in x))
