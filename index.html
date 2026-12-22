@@ -3416,6 +3416,7 @@ window.addEventListener('load',function(){setTimeout(function(){tr(function(){S.
     </div>
 
     <details class="tk-more" id="c-tk-more"><summary data-i18n="tk.more"></summary><section class="kpis" id="kpis"></section></details><!-- v553: dawny rząd kafli — pod paskiem notowań, zwinięty -->
+    <section class="panel dz-card" id="c-ai" aria-labelledby="c-ai-h" hidden></section><!-- v682: „Krypto w kilku zdaniach” (tekst AI z liczb tej zakładki) -->
 
     <section class="panel why" id="why" hidden>
       <h2 data-i18n="why"></h2>
@@ -4693,6 +4694,8 @@ for(const l in EXTRA381)if(I18N[l])Object.assign(I18N[l],EXTRA381[l]);
 /* v674: Tajlandia — zagranica także w tajskich akcjach */
 const EXTRA382={"pl":{"tha.d":"Akcje — zakupy minus sprzedaże dnia","tha.sum":"Akcje — suma {n} {w}","tha.r":"od początku {y} r.: {v} mld THB","tha.reg":"akcje {d}: {v} mld THB · {n} {w}: {s} mld THB · od początku {y} r.: {r} mld THB","tha.fo":"inwestorzy zagraniczni w tajskich akcjach"},"en":{"tha.d":"Shares — purchases minus sales of the day","tha.sum":"Shares — sum of {n} {w}","tha.r":"since the start of {y}: THB {v} bn","tha.reg":"shares {d}: THB {v} bn · {n} {w}: THB {s} bn · since the start of {y}: THB {r} bn","tha.fo":"foreign investors in Thai shares"}};
 for(const l in EXTRA382)if(I18N[l])Object.assign(I18N[l],EXTRA382[l]);
+const EXTRA383={"pl":{"ai682.t":"Krypto w kilku zdaniach","ai682.sub":"Krótki opis napisany automatycznie przez program AI z liczb na tej zakładce. Liczby są sprawdzane automatycznie. To nie jest porada."},"en":{"ai682.t":"Crypto in a few sentences","ai682.sub":"A short summary written automatically by an AI program from the numbers on this tab. The numbers are checked automatically. This is not advice."}};
+for(const l in EXTRA383)if(I18N[l])Object.assign(I18N[l],EXTRA383[l]);
 
 /* v151: ze słowników usunięto klucze, których kod strony nie czyta (150 kluczy: dawne podpisy źródeł i teksty bez użycia); lista i strażnik: testy v151 w test_widoki.cjs */
 /* v152: ze słowników usunięto wpisy zasłonięte (tekst, który później nakładany słownik zastępuje w tym samym języku — widz go nigdy nie widział); kolejność nakładania = kolejność linii for(…); strażnik: testy v152 w test_widoki.cjs */
@@ -14258,6 +14261,14 @@ function prmLoad(){srvJSON('premie').then(prmApply);}
 function prmAuto(){if(PRM.timer)return;PRM.timer=setInterval(()=>{if(!document.hidden)prmLoad();},10*60*1000);}   /* plik co 20 min — strona pyta co 10 min (wiek kafli też się odświeża) */
 document.addEventListener('click',e=>{const b=e.target&&e.target.closest?e.target.closest('button[data-prm-per]'):null;if(!b)return;const p=+b.dataset.prmPer;if(!PRM.ok.includes(p)||p===PRM.per)return;PRM.per=p;try{localStorage.setItem('cfai.prm.per',String(p));}catch(_){}renderPrm();const f=document.querySelector('button[data-prm-per][aria-pressed="true"]');if(f)f.focus();});
 prmLoad();prmAuto();try{new MutationObserver(()=>renderPrm()).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});}catch(e){}   /* v128: premie cenowe krypto; zmiana języka = nowe etykiety */
+/* v682: „Krypto w kilku zdaniach” — tekst AI z pliku data/ai-krypto.json (pisze go automat raport-ai.yml z liczb tej zakładki; każdą liczbę sprawdził); brak, zły albo starszy niż 36 h = brak karty */
+const KRAI={a:null};
+function krAi(a,now){if(!a||typeof a!=='object'||a.v!==1)return '';const x=(typeof LANG!=='undefined'&&LANG==='en')?a.en:a.pl,ts=Date.parse(a.at),n=typeof now==='number'?now:Date.now();
+  if(typeof x!=='string'||!x.trim()||x.length>1200||!isFinite(ts)||n-ts>36*3600*1000||ts-n>3600*1000)return '';
+  return `<h2 id="c-ai-h">${escH(t('ai682.t'))}</h2><p class="dz-sub">${escH(t('ai682.sub'))}</p><p class="dz-ai">${escH(x.trim())}</p>`;}
+function krAiRender(){const el=document.getElementById('c-ai');if(!el)return;const h=krAi(KRAI.a);el.innerHTML=h;el.hidden=!h;}
+function krAiApply(j){if(j&&typeof j==='object'){KRAI.a=j;krAiRender();}}
+srvJSON('ai-krypto').then(krAiApply).catch(()=>{});try{new MutationObserver(()=>krAiRender()).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});}catch(e){}
 /* ===================== v394 (F11Z8): CYFROWY DOLAR NA LOKALNYCH GIEŁDACH — premia USDT wobec kursu referencyjnego (CRYPTO, wewnątrz karty #c-premie, pod premiami Korei i USA) =====================
    Plik data/premie-stable.json (zbieracz; grupa plików „c”, ładowarka prsLoad w rejestrze SRV_LD): dla Turcji, Brazylii, RPA, Indonezji, Indii i Meksyku jeden wiersz na dzień roboczy
    [doba, premia w pkt proc., minuty od ustalenia kursu do notowania] i koszyk (mediana krajów doby, co najmniej 4 kraje). Premia = cena USDT na lokalnej giełdzie wobec kursu referencyjnego

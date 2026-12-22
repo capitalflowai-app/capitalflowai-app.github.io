@@ -83137,7 +83137,7 @@ class RaportAiV482(unittest.TestCase):
 
     def test_raport_ai_yml(self):
         y = self._wf('raport-ai.yml')
-        self.assertIn("cron: '30 6 * * 1'", y); self.assertIn('workflow_dispatch:', y); self.assertIn("paths: ['.github/workflows/raport-ai.yml', 'narzedzia/raport_ai.py', 'narzedzia/ai_dzis.py', 'narzedzia/ai_obce.py']", y)
+        self.assertIn("cron: '30 6 * * 1'", y); self.assertIn('workflow_dispatch:', y); self.assertIn("paths: ['.github/workflows/raport-ai.yml', 'narzedzia/raport_ai.py', 'narzedzia/ai_dzis.py', 'narzedzia/ai_obce.py', 'narzedzia/ai_krypto.py']", y)
         self.assertIn('runs-on: ubuntu-24.04', y); self.assertIn("python-version: '3.12'", y); self.assertTrue(y.startswith('name:'))
         self.assertIn('ANTHROPIC_API_KEY: ${{ ' + self.LANCUCH + ' }}', y); self.assertIn('GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}', y)
         self.assertIn('permissions: {}\n', y); self.assertIn('    permissions:\n      contents: write          # zapis kontrola/raport-ai.md\n      issues: write', y)
@@ -88995,7 +88995,7 @@ class BudzikAiV678(unittest.TestCase):
         for k in kroki:
             if 'raport_ai.py' in k:
                 self.assertIn("&& inputs.tryb != 'dzis'", k.split('\n')[1], 'raport tygodniowy nie rusza w trybie „dzis”')
-            if 'ai_dzis.py' in k or 'ai_obce.py' in k or k.startswith('Darmowy model AI'):
+            if 'ai_dzis.py' in k or 'ai_obce.py' in k or 'ai_krypto.py' in k or k.startswith('Darmowy model AI'):
                 self.assertNotIn('inputs.tryb', k, 'model i teksty dnia działają w trybie „dzis”')
         self.assertNotIn('${{ inputs', y, 'wartość wejścia nigdy w poleceniu powłoki')
 
@@ -92847,3 +92847,88 @@ class SlownikEnV659(unittest.TestCase):
         for f in (brak, lambda u: (200, b'<html>', 5), lambda u: (200, b'window.CF_EN={};', 5)):
             R = nowa(); K.slownik_en_kontrola(ok, R, f); self.assertEqual(len(R['uwagi']), 1); self.assertIn('angielska wersja strony', R['uwagi'][0])
 
+
+# ===================== v682: KRYPTO W KILKU ZDANIACH (narzedzia/ai_krypto.py) =====================
+class AiKryptoV682(unittest.TestCase):
+    """v682: tekst AI na zakładce CRYPTO — fakty z ceny-krypto.json, etf.json i krypto.json; każda liczba, kierunek i temat sprawdzone; brak = brak tekstu."""
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    NOW = datetime.datetime(2026, 12, 22, 12, 0, tzinfo=datetime.timezone.utc)
+    P = {'ceny': {'q': {'BTC': {'d': [['2026-12-14', 100.0], ['2026-12-20', 99.0], ['2026-12-21', 98.5]]},
+                        'ETH': {'d': [['2026-12-14', 10.0], ['2026-12-21', 10.74]]}}},
+         'etf': {'assets': {'btc': {'asof': '2026-12-21', 'w': -825.9, 'm': -5241.8, 'm_n': 22},
+                            'eth': {'asof': '2026-12-21', 'w': 120.9, 'm': -827.3, 'm_n': 22}}},
+         'krypto': {'stabh': {'asof': '2026-12-22', 'cur': 278886387383, 'd': {'7': -1801722521}},
+                    'fng': {'d': [['2026-12-15', 5, 'Extreme Fear'], ['2026-12-22', 12, 'Extreme Fear']]}}}
+    DOBRY = {'pl': 'Bitcoin w ostatnich 7 dniach potaniał: jego cena spadła o 1,5%, a cena etheru wzrosła o 7,4%. Z funduszy ETF na bitcoina '
+                   'w 5 ostatnich sesjach wypłynęło 826 mln USD, a w 22 sesjach wypłynęło 5,2 mld USD; do funduszy na ether napłynęło 121 mln USD. '
+                   'Łączna wartość stablecoinów spadła o 1,8 mld USD do 278,9 mld USD. Nastrój inwestorów to skrajny strach: 12 na 100.',
+             'en': 'Over the last 7 days the price of bitcoin fell 1.5%, while ether rose 7.4%. Bitcoin ETFs saw 826 million USD flow out of the funds '
+                   'in the last 5 sessions and 5.2 billion USD flowed out of the funds over 22 sessions; 121 million USD flowed into ether ETFs. '
+                   'The total value of stablecoins fell by 1.8 billion USD to 278.9 billion USD. Crypto investor mood is extreme fear at 12 out of 100.'}
+
+    def _mod(self):
+        import importlib.util, sys as _s
+        _s.path.insert(0, os.path.join(self.ROOT, 'narzedzia'))
+        sp = importlib.util.spec_from_file_location('v682_ai_krypto', os.path.join(self.ROOT, 'narzedzia', 'ai_krypto.py'))
+        m = importlib.util.module_from_spec(sp); sp.loader.exec_module(m); return m
+
+    def test_fakty(self):
+        m, zn, tm = self._mod(), {}, []
+        f = m.fakty(self.P, self.NOW, znaki=zn, tematy=tm)
+        self.assertEqual(f, ['Bitcoin, 7 ostatnich dni (do 21.12): cena spadła o 1,5%.',
+                             'Ether, 7 ostatnich dni (do 21.12): cena wzrosła o 7,4%.',
+                             'Fundusze ETF na bitcoina, 5 ostatnich sesji (do 21.12): wypłynęło 826 mln USD; 22 ostatnie sesje: wypłynęło 5,2 mld USD.',
+                             'Fundusze ETF na ether, 5 ostatnich sesji (do 21.12): napłynęło 121 mln USD.',
+                             'Stablecoiny (cyfrowe dolary), 7 ostatnich dni (do 22.12): ich łączna wartość spadła o 1,8 mld USD do 278,9 mld USD.',
+                             'Nastrój inwestorów w krypto (22.12): 12 na 100 — skrajny strach; tydzień wcześniej 5.'])
+        self.assertEqual(zn, {'1.5': -1, '7.4': 1, '826': -1, '5.2': -1, '121': 1, '1.8': -1}); self.assertEqual(tm, ['btc', 'eth', 'etf', 'stab', 'fng'])
+        self.assertIn('Bitcoin ETFs, last 5 sessions (to 21 December): 826 million USD flowed out of the funds; last 22 sessions: 5.2 billion USD flowed out of the funds.',
+                      m.fakty(self.P, self.NOW, en=True))
+
+    def test_stare_braki_i_zera(self):
+        m = self._mod()
+        self.assertIsNone(m.fakty(self.P, self.NOW + datetime.timedelta(days=12)), 'wszystko starsze niż próg = brak faktów')
+        P = {'ceny': {'q': {'BTC': {'d': [['2026-12-15', 100.0], ['2026-12-21', 98.5]]}}},   # brak dnia sprzed 7 dni = brak zmiany, nie zero
+             'etf': {'assets': {'btc': {'asof': '2026-12-21', 'w': 0.2, 'm': None, 'm_n': 22}}},  # 0 po zaokrągleniu = brak zdania
+             'krypto': {'stabh': {'asof': '2026-12-22', 'cur': None, 'd': {'7': -1e9}}, 'fng': {'d': [['2026-12-22', 140, 'Extreme Fear']]}}}
+        self.assertIsNone(m.fakty(P, self.NOW))
+        self.assertEqual(m.zmiana_ceny([['2026-12-14', 0.0], ['2026-12-21', 5.0]], self.NOW.date()), None, 'cena zero sprzed 7 dni = brak')
+
+    def test_obca_liczba_i_pominiety_temat_odrzucone_dobry_zapisany(self):
+        import json as _j, tempfile
+        m = self._mod(); odp = [{'pl': 'Bitcoin spadł o 3% w 7 dni, a z funduszy ETF wypłynęło 826 mln USD; stablecoiny spadły o 1,8 mld USD; nastrój: skrajny strach. Ether wzrósł o 7,4%.',
+                                 'en': self.DOBRY['en']},
+                                {'pl': self.DOBRY['pl'].replace(' Łączna wartość stablecoinów spadła o 1,8 mld USD do 278,9 mld USD.', ''), 'en': self.DOBRY['en']},
+                                dict(self.DOBRY)]
+        def ask(c):
+            self.assertIn('<facts_en>', c['messages'][1]['content'])
+            return {'choices': [{'message': {'content': _j.dumps(odp.pop(0))}}]}
+        def get(u):
+            return {'ceny-krypto': self.P['ceny'], 'etf': self.P['etf'], 'krypto': self.P['krypto']}[u.rsplit('/', 1)[1][:-5]]
+        d = tempfile.mkdtemp(); L = []
+        self.assertEqual(m.main(root=d, now=self.NOW, get=get, ask=ask, log=L.append), 0)
+        self.assertIn('próba 1 odrzucona', L[0]); self.assertIn('liczby spoza danych: 3', L[0])
+        self.assertIn('próba 2 odrzucona', L[1]); self.assertIn('pominięty temat: stablecoiny', L[1])
+        w = _j.load(open(os.path.join(d, 'ai', 'krypto.json'), encoding='utf-8'))
+        self.assertEqual((w['v'], w['model'], w['pl'], w['en']), (1, 'Qwen3-8B', self.DOBRY['pl'], self.DOBRY['en']))
+        L = []; self.assertEqual(m.main(root=tempfile.mkdtemp(), now=self.NOW, get=lambda u: {}, ask=ask, log=L.append), 0)
+        self.assertIn('za mało świeżych danych', L[-1])
+
+    def test_odwrotny_kierunek_odrzucony(self):
+        m, zn = self._mod(), {}
+        m.fakty(self.P, self.NOW, znaki=zn)
+        self.assertIn('kierunek przy 826', m.D.kierunek('Do funduszy ETF na bitcoina napłynęło 826 mln USD.', zn, m.GORA, m.DOL))
+        self.assertIsNone(m.D.kierunek(self.DOBRY['pl'], zn, m.GORA, m.DOL)); self.assertIsNone(m.D.kierunek(self.DOBRY['en'], zn, m.GORA, m.DOL))
+
+    def test_strona_i_automat(self):
+        h = open(os.path.join(self.ROOT, 'index.html'), encoding='utf-8').read()
+        y = open(os.path.join(self.ROOT, '.github', 'workflows', 'raport-ai.yml'), encoding='utf-8').read()
+        st = open(os.path.join(self.ROOT, '.github', 'workflows', 'strona.yml'), encoding='utf-8').read()
+        self.assertIn('<section class="panel dz-card" id="c-ai" aria-labelledby="c-ai-h" hidden></section>', h)
+        self.assertIn("srvJSON('ai-krypto').then(krAiApply).catch(()=>{});", h); self.assertIn('"ai682.t":"Crypto in a few sentences"', h)
+        self.assertIn('for(const l in EXTRA383)if(I18N[l])Object.assign(I18N[l],EXTRA383[l]);', h)
+        self.assertLess(h.index('id="c-tk-more"'), h.index('id="c-ai"')); self.assertLess(h.index('id="c-ai"'), h.index('id="why"'))
+        self.assertIn('run: python3 narzedzia/ai_krypto.py', y); self.assertIn('git add ai/krypto.json', y)
+        krok = y.split('- name: Krypto w kilku zdaniach')[1].split('- name:')[0]
+        self.assertNotIn('GITHUB_TOKEN', krok, 'bez tokenu = bez zgłoszeń i e-maili'); self.assertNotIn('ANTHROPIC', krok, 'bez płatnego klucza')
+        self.assertIn('cp ai/krypto.json _site/data/ai-krypto.json 2>/dev/null || true', st)

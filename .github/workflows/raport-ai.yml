@@ -11,7 +11,7 @@ on:
     - cron: '40 5 * * *'   # v599: codzienny tekst AI „Dziś w kilku zdaniach”
   push:
     branches: [main]
-    paths: ['.github/workflows/raport-ai.yml', 'narzedzia/raport_ai.py', 'narzedzia/ai_dzis.py', 'narzedzia/ai_obce.py']
+    paths: ['.github/workflows/raport-ai.yml', 'narzedzia/raport_ai.py', 'narzedzia/ai_dzis.py', 'narzedzia/ai_obce.py', 'narzedzia/ai_krypto.py']
   workflow_dispatch:
     inputs:
       tryb:   # v678: „dzis” = tylko teksty dnia (uruchamia budzik strony, gdy harmonogram się spóźnia); puste = wszystko jak dotąd
@@ -78,6 +78,9 @@ jobs:
       - name: Zagranica na giełdach w kilku zdaniach — tekst AI z liczb strony (v601; bez opłat; każda liczba sprawdzana)
         if: github.event_name != 'schedule' || github.event.schedule == '40 5 * * *'
         run: python3 narzedzia/ai_obce.py
+      - name: Krypto w kilku zdaniach — tekst AI z liczb zakładki CRYPTO (v682; bez opłat; każda liczba sprawdzana)
+        if: github.event_name != 'schedule' || github.event.schedule == '40 5 * * *'
+        run: python3 narzedzia/ai_krypto.py
       - name: Zapisz raport w repozytorium
         continue-on-error: true
         run: |
@@ -86,6 +89,7 @@ jobs:
           if [ -f kontrola/raport-ai.md ]; then git add kontrola/raport-ai.md; fi
           if [ -f kontrola/raport-ai-stan.json ]; then git add kontrola/raport-ai-stan.json; fi
           if [ -f ai/obce.json ]; then git add ai/obce.json; fi   # v601
+          if [ -f ai/krypto.json ]; then git add ai/krypto.json; fi   # v682
           if [ -f ai/dzis.json ]; then git add ai/dzis.json; fi   # v599   # v570: ślad przebiegu — czyta go kontrola strony
           if git diff --cached --quiet; then echo "bez zmian"; else
             git commit -q -m "Raport tygodniowy AI $(date -u +%Y-%m-%d) [skip ci]"

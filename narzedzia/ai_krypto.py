@@ -1,0 +1,208 @@
+#!/usr/bin/env python3
+"""v682: „Krypto w kilku zdaniach” — krótki tekst PL/EN napisany przez otwarty model AI na serwerze GitHuba (bez opłat, kont, kluczy i e-maili)
+z liczb zakładki CRYPTO: ceny bitcoina i etheru (data/ceny-krypto.json), przepływy funduszy ETF (data/etf.json), wartość stablecoinów i nastrój
+inwestorów (data/krypto.json). Kod zamienia pliki na proste fakty, AI tylko układa zdania; te same zabezpieczenia co v599/v601
+(narzedzia/ai_dzis.py): każda liczba z faktów, kierunek przy każdej liczbie, zakaz słów porad, każdy temat z faktów w tekście, trzy próby,
+inaczej brak tekstu. Wynik: ai/krypto.json (strona kopiuje go jako data/ai-krypto.json). Zawsze kod 0."""
+import datetime as dt
+import json
+import os
+import re
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import ai_dzis as D   # noqa: E402 — wspólne: model, sprawdzanie liczb i słów, zapytanie do modelu
+import ai_obce as O   # noqa: E402 — kwoty (kw) i słowa napływu / odpływu
+
+PLIK = os.path.join('ai', 'krypto.json')
+DNI_CENA = 7          # zmiana ceny w dniach kalendarzowych
+SESJE_W, SESJE_M = 5, 22
+MAX_ZN = 1100        # znaków tekstu (strona pokazuje do 1200)
+MAX_WIEK_D = {'cena': 3, 'etf': 6, 'stab': 3, 'fng': 3}   # dni od ostatniego odczytu; starszy temat pominięty (ETF: weekend i święta)
+NASTROJ = {'Extreme Fear': ('skrajny strach', 'extreme fear'), 'Fear': ('strach', 'fear'), 'Neutral': ('nastrój neutralny', 'neutral'),
+           'Greed': ('chciwość', 'greed'), 'Extreme Greed': ('skrajna chciwość', 'extreme greed')}
+TEMATY = {'btc': ('bitcoin',), 'eth': ('ether', 'eth'), 'etf': ('etf',), 'stab': ('stablecoin',),
+          'fng': ('nastr', 'strach', 'chciw', 'mood', 'fear', 'greed', 'sentiment')}
+NAZWY_T = {'btc': 'cena bitcoina', 'eth': 'cena etheru', 'etf': 'fundusze ETF', 'stab': 'stablecoiny', 'fng': 'nastrój inwestorów'}
+SYSTEM = ('Piszesz krótki opis rynku kryptowalut dla zwykłych ludzi, traderów i inwestorów. '
+          'ZASADY: używaj WYŁĄCZNIE faktów z sekcji <fakty>; każdą liczbę przepisz dokładnie tak, jak jest w faktach (bez zaokrąglania, bez sumowania '
+          'i bez nowych liczb); fakty są gotowe — połącz je w płynny tekst, wspomnij o każdym fakcie i nie zmieniaj kierunku (wzrost to wzrost, spadek to spadek, '
+          'napłynęło to napłynęło, wypłynęło to wypłynęło) ani okresu; nie dawaj porad, nie przewiduj przyszłości, nie pisz „kup” ani „sprzedaj”; '
+          'nie podawaj nazw firm, giełd ani źródeł danych; prosto i spokojnie, bez straszenia. '
+          'Tekst angielski układaj z sekcji <facts_en> i z nazw z sekcji <nazwy_en>. '
+          'Odpowiedz JSON: {"pl": tekst po polsku 3–6 zdań, "en": ten sam tekst po angielsku}.')
+NAZWY_EN = ['bitcoin = bitcoin', 'ether = ether', 'fundusze ETF = ETFs', 'stablecoiny = stablecoins', 'cyfrowe dolary = digital dollars',
+            'nastrój inwestorów = investor mood', 'skrajny strach = extreme fear', 'mln USD = million USD', 'mld USD = billion USD']
+GORA = re.compile(D.GORA.pattern + '|' + O.GORA.pattern, re.I)
+DOL = re.compile(D.DOL.pattern + '|' + O.DOL.pattern, re.I)
+
+
+def _num(v):
+    return isinstance(v, (int, float)) and not isinstance(v, bool) and v == v and abs(v) != float('inf')
+
+
+def _dzien(s):
+    try:
+        return dt.date.fromisoformat(str(s)[:10])
+    except ValueError:
+        return None
+
+
+def _swiezy(d, dzis, k):
+    return d is not None and 0 <= (dzis - d).days <= MAX_WIEK_D[k]
+
+
+def zmiana_ceny(d, dzis, dni=DNI_CENA):
+    """[[dzień, zamknięcie], …] → (ostatni dzień, zmiana w %) z dnia dokładnie `dni` wcześniej; brak, zero albo stary wiersz = None."""
+    if not isinstance(d, list) or not d or not isinstance(d[-1], list) or len(d[-1]) < 2:
+        return None
+    ost, v = _dzien(d[-1][0]), d[-1][1]
+    if not _swiezy(ost, dzis, 'cena') or not _num(v) or v <= 0:
+        return None
+    cel = (ost - dt.timedelta(days=dni)).isoformat()
+    p = next((r[1] for r in d if isinstance(r, list) and len(r) > 1 and str(r[0])[:10] == cel), None)
+    return (ost, (v / p - 1) * 100) if _num(p) and p > 0 else None
+
+
+def fakty(pliki, now, en=False, znaki=None, tematy=None):
+    """pliki: {'ceny': ceny-krypto.json, 'etf': etf.json, 'krypto': krypto.json} → lista prostych zdań z liczbami albo None.
+    znaki (opcjonalny słownik): liczba → +1 / −1 / 0 (ta sama liczba w dwóch kierunkach albo także bez kierunku); tematy (lista): klucze TEMATY w faktach."""
+    dzis, f, zn, bez = now.date(), [], {} if znaki is None else znaki, set()
+    tm = [] if tematy is None else tematy
+
+    def d_(d):
+        return f'{d.day} {D.MIES_EN[d.month - 1]}' if en else O.dm(d)
+
+    def znak(tekst, s):
+        for x in D.liczby(tekst):
+            zn[x] = s if zn.get(x, s) == s else 0
+
+    def proc(p):
+        if round(abs(p), 1) == 0:
+            return None
+        t = (f'{abs(p):.1f}%' if en else f'{D.zl(abs(p))}%')
+        znak(t, 1 if p > 0 else -1)
+        return f'{"rose" if p > 0 else "fell"} {t}' if en else f'{"wzrosła" if p > 0 else "spadła"} o {t}'
+
+    def plyn(v):
+        if not _num(v) or round(abs(v)) == 0:
+            return None
+        k = O.kw(v, en)
+        znak(k, 1 if v > 0 else -1)
+        return (f'{k} flowed {"into" if v > 0 else "out of"} the funds' if en else f'{"napłynęło" if v > 0 else "wypłynęło"} {k}')
+    c = pliki.get('ceny') if isinstance(pliki.get('ceny'), dict) else {}
+    q = c.get('q') if isinstance(c.get('q'), dict) else {}
+    for k, sym, pl, ang in (('btc', 'BTC', 'Bitcoin', 'Bitcoin'), ('eth', 'ETH', 'Ether', 'Ether')):
+        z = zmiana_ceny((q.get(sym) or {}).get('d') if isinstance(q.get(sym), dict) else None, dzis)
+        t = proc(z[1]) if z else None
+        if t:
+            f.append(f'{ang}, last {DNI_CENA} days (to {d_(z[0])}): the price {t}.' if en else f'{pl}, {DNI_CENA} ostatnich dni (do {d_(z[0])}): cena {t}.')
+            tm.append(k)
+    a = (pliki.get('etf') or {}).get('assets') if isinstance(pliki.get('etf'), dict) else None
+    a = a if isinstance(a, dict) else {}
+    for k, pl, ang, z_m in (('btc', 'bitcoina', 'Bitcoin', True), ('eth', 'ether', 'Ether', False)):
+        x = a.get(k) if isinstance(a.get(k), dict) else {}
+        ost = _dzien(x.get('asof'))
+        if not _swiezy(ost, dzis, 'etf'):
+            continue
+        w = plyn(x.get('w'))
+        m = plyn(x.get('m')) if z_m and x.get('m_n') == SESJE_M else None
+        if w:
+            if en:
+                f.append(f'{ang} ETFs, last {SESJE_W} sessions (to {d_(ost)}): {w}' + (f'; last {SESJE_M} sessions: {m}' if m else '') + '.')
+            else:
+                f.append(f'Fundusze ETF na {pl}, {SESJE_W} ostatnich sesji (do {d_(ost)}): {w}' + (f'; {SESJE_M} ostatnie sesje: {m}' if m else '') + '.')
+            if 'etf' not in tm:
+                tm.append('etf')
+    kr = pliki.get('krypto') if isinstance(pliki.get('krypto'), dict) else {}
+    s = kr.get('stabh') if isinstance(kr.get('stabh'), dict) else {}
+    d7, cur = (s.get('d') or {}).get('7') if isinstance(s.get('d'), dict) else None, s.get('cur')
+    if _swiezy(_dzien(s.get('asof')), dzis, 'stab') and _num(d7) and _num(cur) and cur > 0 and round(abs(d7) / 1e6) > 0:
+        ost, kd, kc = _dzien(s.get('asof')), O.kw(d7 / 1e6, en), O.kw(cur / 1e6, en)
+        znak(kd, 1 if d7 > 0 else -1); bez |= D.liczby(kc)
+        f.append(f'Stablecoins (digital dollars), last 7 days (to {d_(ost)}): their total value {"rose" if d7 > 0 else "fell"} by {kd} to {kc}.' if en else
+                 f'Stablecoiny (cyfrowe dolary), 7 ostatnich dni (do {d_(ost)}): ich łączna wartość {"wzrosła" if d7 > 0 else "spadła"} o {kd} do {kc}.')
+        tm.append('stab')
+    g = (kr.get('fng') or {}).get('d') if isinstance(kr.get('fng'), dict) else None
+    r = g[-1] if isinstance(g, list) and g and isinstance(g[-1], list) and len(g[-1]) > 2 else None
+    ost = _dzien(r[0]) if r else None
+    if r and _swiezy(ost, dzis, 'fng') and _num(r[1]) and 0 <= r[1] <= 100 and r[2] in NASTROJ:
+        cel = (ost - dt.timedelta(days=7)).isoformat()
+        p = next((x[1] for x in g if isinstance(x, list) and len(x) > 1 and str(x[0])[:10] == cel and _num(x[1])), None)
+        nz = NASTROJ[r[2]][1 if en else 0]
+        tyd = (f'; a week earlier {p:.0f}' if en else f'; tydzień wcześniej {p:.0f}') if p is not None else ''
+        bez |= D.liczby(f'{r[1]:.0f} {p:.0f}' if p is not None else f'{r[1]:.0f}')
+        f.append(f'Crypto investor mood ({d_(ost)}): {r[1]:.0f} out of 100 — {nz}{tyd}.' if en else
+                 f'Nastrój inwestorów w krypto ({d_(ost)}): {r[1]:.0f} na 100 — {nz}{tyd}.')
+        tm.append('fng')
+    for x in bez | D.liczby(' '.join(str(n) for n in (DNI_CENA, SESJE_W, SESJE_M, 100))):
+        if x in zn:
+            zn[x] = 0   # ta sama liczba także bez kierunku (nastrój, wartość, liczba dni) — kierunku przy niej nie sprawdzamy
+    return f or None
+
+
+def sprawdz(tekst, dozwolone):
+    """Jak ai_dzis.sprawdz, ale do MAX_ZN znaków (więcej tematów niż w „Dziś”). Powód odrzucenia albo None."""
+    if not isinstance(tekst, str) or not 40 <= len(tekst.strip()) <= MAX_ZN:
+        return 'zła długość'
+    if D.ZAKAZ.search(tekst):
+        return 'słowo porady'
+    obce = sorted(D.liczby(tekst) - dozwolone)
+    return f'liczby spoza danych: {", ".join(obce[:5])}' if obce else None
+
+
+def pominiety(tekst, tm):
+    """Temat z faktów, o którym tekst milczy. Powód albo None."""
+    t = str(tekst).lower()
+    b = [k for k in tm if not any(s in t for s in TEMATY[k])]
+    return f'pominięty temat: {NAZWY_T[b[0]]}' if b else None
+
+
+def main(root='.', now=None, get=D.get_json, ask=D.post, log=print, site=D.SITE):
+    now = now or dt.datetime.now(dt.timezone.utc)
+    try:
+        pliki = {}
+        for k, n in (('ceny', 'ceny-krypto'), ('etf', 'etf'), ('krypto', 'krypto')):
+            try:
+                pliki[k] = get(f'{site}/data/{n}.json')
+            except Exception as e:   # noqa: BLE001 — brak jednego pliku = mniej faktów, nie brak tekstu
+                log(f'ai krypto: {n}.json nieczytelny ({type(e).__name__}) — bez tego tematu')
+        zn, tm = {}, []
+        f = fakty(pliki, now, znaki=zn, tematy=tm)
+        if not f or len(f) < 3:
+            log('ai krypto: za mało świeżych danych (potrzebne co najmniej 3 fakty) — bez tekstu'); return 0
+        tekst_f, tekst_en, slow, uwaga = '\n'.join(f), '\n'.join(fakty(pliki, now, en=True) or []), '\n'.join(NAZWY_EN), ''
+        dozw = D.liczby(tekst_f) | D.liczby(tekst_en)
+        for dd, mm in re.findall(r'\b(\d{2})\.(\d{2})\b', tekst_f):
+            dozw |= {dd.lstrip('0'), mm.lstrip('0')}
+        for proba in range(1, D.PROBY + 1):
+            odp = ask({'model': D.MODEL, 'max_tokens': 900, 'temperature': 0.0 if proba == 2 else 0.2,
+                       'response_format': {'type': 'json_object', 'schema': D.SCHEMAT},
+                       'messages': [{'role': 'system', 'content': SYSTEM},
+                                    {'role': 'user', 'content': f'/no_think\n<fakty>\n{tekst_f}\n</fakty>\n<facts_en>\n{tekst_en}\n</facts_en>\n<nazwy_en>\n{slow}\n</nazwy_en>{uwaga}'}]})
+            tresc = re.sub(r'<think>.*?</think>', '', str(((odp.get('choices') or [{}])[0].get('message') or {}).get('content') or ''), flags=re.S).strip()
+            try:
+                w = json.loads(tresc)
+            except ValueError:
+                log(f'ai krypto: próba {proba} — odpowiedź nie jest JSON'); continue
+            w = {k: D.popraw(w.get(k), k) for k in ('pl', 'en')} if isinstance(w, dict) else {}
+            zle = [f'{k}: {p}' for k in ('pl', 'en') for p in [sprawdz(w.get(k), dozw) or D.kierunek(w.get(k), zn, GORA, DOL) or pominiety(w.get(k), tm)] if p]
+            if zle:
+                uwaga = f'\n<uwaga>Poprzedni tekst odrzucony ({"; ".join(zle)}). Popraw to i napisz od nowa.</uwaga>'
+                log(f'ai krypto: próba {proba} odrzucona — {"; ".join(zle)}'); continue
+            os.makedirs(os.path.join(root, 'ai'), exist_ok=True)
+            with open(os.path.join(root, PLIK), 'w', encoding='utf-8') as fh:
+                json.dump({'v': 1, 'at': now.isoformat(timespec='seconds'), 'pl': w['pl'].strip(), 'en': w['en'].strip(), 'model': D.MODEL}, fh, ensure_ascii=False)
+            log(f'ai krypto: zapisano {PLIK} (próba {proba}; {len(f)} faktów)'); return 0
+        log('ai krypto: wszystkie próby odrzucone — bez nowego tekstu (strona ukryje stary po 36 h)')
+    except Exception as e:   # noqa: BLE001
+        log(f'ai krypto: błąd ({type(e).__name__}: {str(e)[:160]}) — bez tekstu')
+    return 0
+
+
+if __name__ == '__main__':
+    def _log(x):
+        print(x)
+        if os.environ.get('GITHUB_ACTIONS') == 'true':
+            print('::notice title=AI Krypto::' + re.sub(r'[\r\n%]+', ' ', str(x))[:400])
+    raise SystemExit(main(log=_log))
