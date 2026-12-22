@@ -4706,6 +4706,9 @@ for(const l in EXTRA385)if(I18N[l])Object.assign(I18N[l],EXTRA385[l]);
 /* v695: bitcoiny na dużych giełdach — druga miara w karcie przepływów na giełdy */
 const EXTRA386={"pl":{"gxb.h":"Druga miara: bitcoiny na {n} dużych giełdach","gxb.asof":"stan na {d}","gxb.now":"Razem na tych giełdach","gxb.d7":"Zmiana w 7 dni","gxb.d30":"Zmiana w 30 dni","gxb.d90":"Zmiana w 90 dni","gxb.up":"na giełdach jest więcej BTC","gxb.dn":"na giełdach jest mniej BTC","gxb.eq":"bez zmian","gxb.note":"To inny zbiór giełd niż wyżej (na przykład bez Coinbase), dlatego obie miary mogą się różnić, nawet kierunkiem. Gdy pokazują to samo, wniosek jest pewniejszy.","gxb.tab":"Poszczególne giełdy i wykres z 90 dni","gxb.c.g":"Giełda","gxb.sk":"Bez dni, w których saldo giełdy zmieniło się o ponad 8% — to może być zmiana spisu jej portfeli, a nie wpłaty i wypłaty."},"en":{"gxb.h":"Second measure: bitcoin held on {n} large exchanges","gxb.asof":"as of {d}","gxb.now":"Total on these exchanges","gxb.d7":"Change over 7 days","gxb.d30":"Change over 30 days","gxb.d90":"Change over 90 days","gxb.up":"more BTC on the exchanges","gxb.dn":"less BTC on the exchanges","gxb.eq":"no change","gxb.note":"This is a different set of exchanges than above (without Coinbase, for example), so the two measures may differ, even in direction. When they agree, the conclusion is stronger.","gxb.tab":"Individual exchanges and a 90-day chart","gxb.c.g":"Exchange","gxb.sk":"Excludes days when an exchange’s balance changed by more than 8% — this may be a change in its list of wallets, not deposits and withdrawals."}};
 for(const l in EXTRA386)if(I18N[l])Object.assign(I18N[l],EXTRA386[l]);
+/* v696: gotówka na giełdach (USDT i USDC) */
+const EXTRA387={"pl":{"gxs.h":"Gotówka na giełdach: USDT i USDC","gxs.now":"Razem na {n} giełdach","gxs.c.m":"USDT i USDC","gxs.note":"USDT i USDC to cyfrowe dolary. Te, które leżą na giełdzie, można od razu wydać na krypto. Gdy ich przybywa, kupujący mają więcej pieniędzy pod ręką; gdy ubywa — mniej. To wskazówka, nie porada."},"en":{"gxs.h":"Cash on exchanges: USDT and USDC","gxs.now":"Total on {n} exchanges","gxs.c.m":"USDT and USDC","gxs.note":"USDT and USDC are digital dollars. Those held on an exchange can be spent on crypto right away. When there are more of them, buyers have more money at hand; when there are fewer, less. This is a hint, not advice."}};
+for(const l in EXTRA387)if(I18N[l])Object.assign(I18N[l],EXTRA387[l]);
 
 /* v151: ze słowników usunięto klucze, których kod strony nie czyta (150 kluczy: dawne podpisy źródeł i teksty bez użycia); lista i strażnik: testy v151 w test_widoki.cjs */
 /* v152: ze słowników usunięto wpisy zasłonięte (tekst, który później nakładany słownik zastępuje w tym samym języku — widz go nigdy nie widział); kolejność nakładania = kolejność linii for(…); strażnik: testy v152 w test_widoki.cjs */
@@ -14467,11 +14470,24 @@ function gxCexRow(r,per,mx,old){
   return `<div class="gxr${fl?' fl':''}"><span class="gxr-n"><b>${escH(r.name)}</b>${flag}<small>${sub}</small></span><span class="gxr-b" aria-hidden="true">${bar}</span>`
     +`<span class="gxr-v ${tn}">${gxSig(v,true)}<small>${oth}</small></span></div>`;
 }
+/* v696: „gotówka na giełdach” — USDT i USDC na trzech największych giełdach, wszystkie sieci razem (gieldy.json → btc.st, mln USD). Dane starsze niż 5 dni albo niepełne = bloku nie ma. */
+function gxStIn(D){
+  const B=gxObj(D.btc)?D.btc.st:null;
+  if(!gxObj(B)||!gxObj(B.razem)||!gxNum(B.razem.m)||!gxIsDay(B.dzien)||Date.now()-Date.parse(B.dzien+'T00:00:00Z')>GX_OLD_DAY+864e5||!Array.isArray(B.w)||B.w.length<3)return '';
+  const R=B.razem,when=t('gxb.asof',{d:gxDayTxt(B.dzien)}),usd=v=>gxNum(v)?v*1e6:null,bez=r=>[7,30,90].some(n=>gxNum(r['b'+n]));
+  const kaf=n=>{const v=usd(R['z'+n]),p=v!=null&&R.m*1e6-v>0?v/(R.m*1e6-v)*100:null;
+    return gxTile(t('gxb.d'+n),v==null?'—':gxSig(v,true),gxTone(v),[v==null?{txt:t('eng.gap'),cls:'na'}:{txt:gxPct(p),cls:gxPcTone(p)},gxNum(R['b'+n])?{txt:t('cm.bez',{n:R['b'+n]})}:null],when);};
+  const S=gxObj(B.suma)&&Array.isArray(B.suma.v)?B.suma.v.map((v,i)=>[gxDm(B.suma.od,i),v*1e6]).filter(p=>gxNum(p[1])):[];
+  const cell=(r,n)=>{const v=usd(r['z'+n]);return `<td><span class="cell mono ${gxTone(v)}">${gxSig(v)}${gxNum(r['b'+n])?' *':''}</span></td>`;};
+  return `<div class="gx-h"><b>${t('gxs.h')}</b></div><div class="etfkpis">${gxTile(t('gxs.now',{n:nfmt(B.w.length,0)}),gxMag(usd(R.m)),'',[{txt:B.w.map(r=>escH(r.n)).join(', ')}],when)}${[7,30,90].map(kaf).join('')}</div>`
+    +`<p class="pnote">${t('gxs.note')}</p>`
+    +`<details class="etfd" id="gx-st"><summary>${t('gxb.tab')}</summary>${gxSpark(S,gxMag)}<div class="list-wrap"><table class="etft"><thead><tr><th>${t('gxb.c.g')}</th><th>${t('gxs.c.m')}</th>${[7,30,90].map(n=>`<th>${t('gxb.d'+n)}</th>`).join('')}</tr></thead><tbody>${B.w.map(r=>`<tr><td><span class="cell">${escH(r.n)}</span></td><td><span class="cell mono">${gxMag(usd(r.m))}</span></td>${[7,30,90].map(n=>cell(r,n)).join('')}</tr>`).join('')}</tbody></table></div>${[R,...B.w].some(bez)?`<p class="pnote">* ${t('gxb.sk')}</p>`:''}</details>`;
+}
 function gxCexBody(D,old){
   const c=D.cex,R=gxRows(c).filter(r=>gxNum(r.bal)&&r.bal>0).slice(0,GX_TOP),k=GX_PK[GX.per];
   const mx=Math.max(0,...R.filter(r=>!gxFl(r,GX.per)&&gxNum(r[k])).map(r=>Math.abs(r[k])));
   const seg=`<div class="seg arc-seg" role="group" aria-label="${escH(t('gx349.c.per'))}">${GX.ok.map(p=>`<button type="button" data-gx-per="${p}" aria-pressed="${GX.per===p}">${t('gx349.c.per.'+p)}</button>`).join('')}</div>`;
-  let h=`<div class="etfkpis">${gxCexTiles(c,old)}</div>`
+  let h=`<div class="etfkpis">${gxCexTiles(c,old)}</div>`+gxStIn(D)   /* v696 */
     +`<div class="gx-h"><b>${t('gx349.c.rows.h',{n:nfmt(R.length,0)})}</b>${seg}</div><div class="gxr-g">${R.map(r=>gxCexRow(r,GX.per,mx,old)).join('')}</div>`;
   const nf=R.filter(r=>gxFl(r,GX.per)).length;
   if(nf)h+=`<p class="pnote">⚠ ${t('gx349.c.flag.n')}</p>`;

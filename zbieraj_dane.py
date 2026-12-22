@@ -36048,15 +36048,21 @@ GXB_DNI, GXB_MIN, GXB_LUKA = 130, 40, 5      # dób historii w pliku / najmniej 
 GXB_SKOK = 0.08
 GXB_STARE = 3                    # dób — giełda starsza od najnowszej o więcej nie wchodzi do sumy
 GXB_ZAKRES = (100, 5_000_000)    # BTC na jednej giełdzie
+# v696: „gotówka na giełdach” — USDT i USDC razem ze wszystkich sieci (z odmianami tych samych dolarów na innych sieciach), w mln USD; pierwszy token musi być w odpowiedzi.
+# Trzy giełdy z czystą historią (zmian dobowych > 8% w 2026: Binance 0, OKX 3, Bybit 2); MEXC, Gate, Bitget, KuCoin, Crypto.com i Bitfinex skaczą albo ważą mało.
+GXB_ST = ('Binance-CEX', 'okx', 'Bybit')
+GXB_ST_T = ('USDT', 'USDC', 'USDT0', 'USDC.E', 'USDT.E', 'USD₮', 'AVALANCHEUSDC')
+GXB_ST_ZAKRES = (50, 500_000)    # mln USD na jednej giełdzie
 
 
-def gxb_szereg(j, dzis):
-    """Odpowiedź usługi → (pierwsza doba ISO, [BTC z kolejnych dób]). Bierzemy tylko punkty z północy UTC (ostatni punkt odpowiedzi to chwila odczytu); krótka dziura =
+def gxb_szereg(j, dzis, tokeny=('BTC',), zakres=GXB_ZAKRES, skala=1):
+    """Odpowiedź usługi → (pierwsza doba ISO, [stan z kolejnych dób]); tokeny sumowane, pierwszy musi być. Bierzemy tylko punkty z północy UTC (ostatni punkt odpowiedzi to chwila odczytu); krótka dziura =
     poprzednia wartość, dłuższa niż GXB_LUKA = historia dopiero za nią. Mało punktów, stary koniec albo saldo mniejsze niż połowa zwykłego = wyjątek."""
     D = {}
     for r in (j.get('tokens') if isinstance(j, dict) else None) or []:
-        t, b = (r.get('date'), (r.get('tokens') or {}).get('BTC')) if isinstance(r, dict) and isinstance(r.get('tokens'), dict) else (None, None)
-        if isinstance(t, (int, float)) and not isinstance(t, bool) and t > 0 and t % 86400 == 0 and isinstance(b, (int, float)) and not isinstance(b, bool) and GXB_ZAKRES[0] <= b <= GXB_ZAKRES[1]:
+        t, q = (r.get('date'), r.get('tokens')) if isinstance(r, dict) and isinstance(r.get('tokens'), dict) else (None, {})
+        b = sum(q[x] for x in tokeny if _isnum(q.get(x))) / skala if _isnum(q.get(tokeny[0])) else None
+        if _isnum(t) and t > 0 and t % 86400 == 0 and b is not None and zakres[0] <= b <= zakres[1]:
             D[datetime.datetime.fromtimestamp(t, datetime.timezone.utc).date()] = b
     dni = sorted(d for d in D if dzis - datetime.timedelta(days=GXB_DNI) <= d <= dzis)
     od, v = None, []
@@ -36067,11 +36073,11 @@ def gxb_szereg(j, dzis):
         else:
             v += [v[-1]] * (luka - 1) + [int(round(D[d]))]
     if len(v) < GXB_MIN:
-        raise ValueError(f'za krótka historia BTC ({len(v)} dób)')
+        raise ValueError(f'za krótka historia ({len(v)} dób)')
     if (dzis - od).days - len(v) + 1 > GXB_STARE:
-        raise ValueError('historia BTC kończy się za wcześnie')
+        raise ValueError('historia kończy się za wcześnie')
     if v[-1] < 0.5 * sorted(v[-31:-1])[15]:
-        raise ValueError('saldo BTC mniejsze niż połowa zwykłego — nie przyjęte')
+        raise ValueError('saldo mniejsze niż połowa zwykłego — nie przyjęte')
     return od.isoformat(), v
 
 
@@ -36088,7 +36094,7 @@ def gxb_zmiana(v, n):
     return z, b
 
 
-def gxb_podsum(G):
+def gxb_podsum(G, pole='btc'):
     """Szeregi giełd → wspólna doba, wiersze giełd (od największej), suma i jej przebieg z 91 dób (bez dób ze skokiem, zakotwiczony w dzisiejszej sumie)."""
     kon = {k: datetime.date.fromisoformat(x['od']) + datetime.timedelta(days=len(x['v']) - 1) for k, x in G.items()}
     if not kon:
@@ -36099,7 +36105,7 @@ def gxb_podsum(G):
     w, prz = [], [0] * 91
     for k in S:
         v = G[k]['v'][:len(G[k]['v']) - (kon[k] - D).days]
-        r = {'n': G[k]['n'], 'btc': v[-1]}
+        r = {'n': G[k]['n'], pole: v[-1]}
         for n in (7, 30, 90):
             r[f'z{n}'], b = gxb_zmiana(v, n)
             if b:
@@ -36107,8 +36113,8 @@ def gxb_podsum(G):
         w.append(r)
         for i in range(91):
             prz[90 - i] += v[-1] - (gxb_zmiana(v, i)[0] or 0) if i else v[-1]
-    w.sort(key=lambda r: -r['btc'])
-    raz = {'btc': sum(r['btc'] for r in w)}
+    w.sort(key=lambda r: -r[pole])
+    raz = {pole: sum(r[pole] for r in w)}
     for n in (7, 30, 90):
         q = [r[f'z{n}'] for r in w]
         raz[f'z{n}'] = None if None in q else sum(q)
@@ -36129,19 +36135,26 @@ def build_gieldy_btc(plik, prev, now=None, run_t0=None):
     zn = dict(GXB_G)
     czesc = lambda k: dict(pb[k]) if isinstance(pb.get(k), dict) else {}   # noqa: E731
     G = {k: x for k, x in czesc('g').items() if k in zn and isinstance(x, dict) and isinstance(x.get('v'), list) and x['v'] and x.get('n') and _gx_dzien(x.get('od')) and all(_isnum(q) for q in x['v'])}
+    st = lambda x: x.get('n') and isinstance(x.get('s'), list) and x['s'] and _gx_dzien(x.get('sod')) and all(_isnum(q) for q in x['s'])   # noqa: E731
+    stan = lambda k: '' if k in GXB_ST and not st(G.get(k) or {}) else (G.get(k) or {}).get('at') or ''   # noqa: E731 — bez szeregu gotówki = do pobrania od razu
     proby, err = czesc('try'), {k: e for k, e in czesc('err').items() if k in zn}
-    kol = [k for k, _ in GXB_G if _gx_wiek_min((G.get(k) or {}).get('at'), now) >= GXB_H * 60 and _gx_wiek_min(proby.get(k), now) >= GXB_RETRY_H * 60]
+    kol = [k for k, _ in GXB_G if _gx_wiek_min(stan(k), now) >= GXB_H * 60 and _gx_wiek_min(proby.get(k), now) >= GXB_RETRY_H * 60]
     if kol and not (run_t0 is not None and time.monotonic() - run_t0 > BACK_LATE):
-        k = min(kol, key=lambda q: ((G.get(q) or {}).get('at') or '', proby.get(q) or ''))
+        k = min(kol, key=lambda q: (stan(q), proby.get(q) or ''))
         t = proby[k] = now.replace(microsecond=0).isoformat()
         try:
             raw, _ = gx_pobierz(GX_API + '/protocol/' + k, GXB_LIMIT_S, GXB_MAKS_B, GXB_GZ_B)
-            od, v = gxb_szereg(json.loads(raw), now.date())
-            G[k] = {'n': zn[k], 'at': t, 'od': od, 'v': v}
+            j = json.loads(raw)
+            od, v = gxb_szereg(j, now.date())
+            G[k] = dict({q: x for q, x in (G.get(k) or {}).items() if q in ('s', 'sod')}, n=zn[k], at=t, od=od, v=v)
             err.pop(k, None)
+            if k in GXB_ST:
+                G[k]['sod'], G[k]['s'] = gxb_szereg(j, now.date(), GXB_ST_T, GXB_ST_ZAKRES, 1e6)
         except Exception as e:  # noqa — zostaje poprzedni szereg tej giełdy
             err[k] = mask(str(e) or type(e).__name__)[:120]
-    return dict(plik, btc=dict(gxb_podsum(G), g=G, **{'try': proby, 'err': err}))
+    SG = {k: {'n': G[k]['n'], 'od': G[k]['sod'], 'v': G[k]['s']} for k in GXB_ST if st(G.get(k) or {})}
+    s = gxb_podsum(SG, 'm') if len(SG) == len(GXB_ST) else {}
+    return dict(plik, btc=dict(gxb_podsum(G), g=G, **{'try': proby, 'err': err}, **({'st': s} if len(s.get('w') or ()) == len(GXB_ST) else {})))
 
 
 def build_dex(prev, now=None, run_t0=None):

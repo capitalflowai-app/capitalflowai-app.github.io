@@ -4793,6 +4793,11 @@ def gxb695_uwagi(files, now=None):
             if abs(r) > GXB695_PCT:
                 a, b = (f'{q:,.0f}'.replace(',', ' ') for q in (s['btc'], v[-1]))
                 out.append(f'BTC na giełdzie {n}: nasz odczyt portfeli {a}, drugie źródło {b} ({r:+.0f}%) — sprawdź listę portfeli')
+        e = ((files.get('wieloryby') or {}).get('salda') or {}).get(n)   # v696
+        if isinstance(e, dict) and isinstance(x.get('s'), list) and x['s'] and all(isinstance(e.get(q), (int, float)) for q in ('usdt', 'usdc')):
+            a, b = (e['usdt'] + e['usdc']) / 1e6, x['s'][-1]
+            if a > b * (1 + GXB695_PCT / 100):
+                out.append(f'USDT i USDC na giełdzie {n}: nasz odczyt jednej sieci {a:.0f} mln USD jest większy niż suma wszystkich sieci {b:.0f} mln USD — sprawdź listę portfeli')
         try:
             kon = dt.date.fromisoformat(x['od']) + dt.timedelta(days=len(v) - 1)
             if ((now or NOW).date() - kon).days > GXB695_DNI:

@@ -93314,7 +93314,7 @@ class BtcNaGieldachV695(unittest.TestCase):
 
     def odp(self, v, koniec=datetime.date(2026, 12, 22), bez=()):
         t0 = int(datetime.datetime(koniec.year, koniec.month, koniec.day, tzinfo=datetime.timezone.utc).timestamp()); n = len(v)
-        P = [{'date': t0 - 86400 * (n - 1 - i), 'tokens': {'BTC': x, 'ETH': 5.0}} for i, x in enumerate(v) if n - 1 - i not in bez]
+        P = [{'date': t0 - 86400 * (n - 1 - i), 'tokens': {'BTC': x, 'ETH': 5.0, 'USDT': 1e9}} for i, x in enumerate(v) if n - 1 - i not in bez]
         return {'tokens': P + [{'date': t0 + 55703, 'tokens': {'BTC': 999999.0}}]}
 
     def test_szereg(self):
@@ -93364,3 +93364,44 @@ class BtcNaGieldachV695(unittest.TestCase):
         h = open(os.path.join(self.ROOT, 'index.html'), encoding='utf-8').read()
         for x in ('for(const l in EXTRA386)if(I18N[l])Object.assign(I18N[l],EXTRA386[l]);', 'data-gxb>${gxbIn()}', "if(typeof gxbFill==='function')gxbFill();   /* v695 */"): self.assertIn(x, h)
         x = json.loads(re.search(r'const EXTRA386=(\{.*?\});\n', h).group(1)); self.assertEqual(set(x['pl']), set(x['en'])); self.assertTrue(all(x[j][k] for j in x for k in x[j]))
+
+
+class GotowkaNaGieldachV696(unittest.TestCase):
+    """v696: USDT i USDC na trzech giełdach ze wszystkich sieci — z tej samej odpowiedzi co BTC, bez dodatkowych zapytań."""
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    NOW = datetime.datetime(2026, 12, 22, 17, 0, tzinfo=datetime.timezone.utc)
+
+    def odp(self, usdt=9e9, n=100, **inne):
+        t0 = int(datetime.datetime(2026, 12, 22, tzinfo=datetime.timezone.utc).timestamp())
+        return {'tokens': [{'date': t0 - 86400 * (n - 1 - i), 'tokens': dict({'BTC': 1000.0 + i, 'USDC': 1e9, 'USDT0': 5e8, 'DAI': 7e9}, **({'USDT': usdt - i * 1e7} if usdt else {}), **inne)} for i in range(n)]}
+
+    def test_suma_odmian(self):
+        od, v = zd.gxb_szereg(self.odp(), self.NOW.date(), zd.GXB_ST_T, zd.GXB_ST_ZAKRES, 1e6)
+        self.assertEqual((od, len(v), v[0], v[-1]), ('2026-09-14', 100, 10500, 9510), 'USDT + USDC + USDT0 w mln; DAI nie wchodzi')
+        with self.assertRaises(ValueError): zd.gxb_szereg(self.odp(usdt=None), self.NOW.date(), zd.GXB_ST_T, zd.GXB_ST_ZAKRES, 1e6)
+        self.assertEqual(zd.gxb_szereg(self.odp(), self.NOW.date())[1][-1], 1099, 'BTC bez zmian')
+
+    def test_plik(self):
+        log, J = [], {'j': self.odp()}
+        def pob(url, *a): log.append(url.rsplit('/', 1)[1]); return json.dumps(J['j']).encode(), {}
+        now, P = self.NOW, {'v': zd.GX_V, 'cex': {}}
+        with mock.patch.object(zd, 'gx_pobierz', pob):
+            for i in range(8): P = zd.build_gieldy_btc({k: P[k] for k in ('v', 'cex')}, P, now=now + datetime.timedelta(minutes=10 * i))
+            s = P['btc']['st']; self.assertEqual(len(log), 7); self.assertEqual((s['dzien'], [r['n'] for r in s['w']], s['razem']), ('2026-12-22', ['Binance', 'OKX', 'Bybit'], {'m': 28530, 'z7': -210, 'z30': -900, 'z90': -2700}))
+            self.assertEqual((s['suma']['v'][0], s['suma']['v'][-1]), (31230, 28530)); self.assertNotIn('s', P['btc']['g']['bitfinex'])
+            # plik sprzed v696 (bez szeregu gotówki): trzy giełdy pobrane od razu, bez czekania 20 h
+            Q = json.loads(json.dumps(P)); [Q['btc']['g'][k].pop('s') for k in zd.GXB_ST]; log.clear()
+            for i in range(5): Q = zd.build_gieldy_btc(Q, Q, now=now + datetime.timedelta(hours=4, minutes=10 * i))
+            self.assertEqual(log, list(zd.GXB_ST)); self.assertIn('st', Q['btc'])
+            # odpowiedź bez USDT: BTC świeże, gotówka z poprzedniego odczytu, powód w err
+            J['j'] = self.odp(usdt=None, BTC=2000.0); R = zd.build_gieldy_btc(P, P, now=now + datetime.timedelta(hours=21))
+            self.assertEqual((R['btc']['g']['Binance-CEX']['v'][-1], R['btc']['g']['Binance-CEX']['s'], R['btc']['st']), (2000, P['btc']['g']['Binance-CEX']['s'], P['btc']['st'])); self.assertIn('za krótka historia', R['btc']['err']['Binance-CEX'])
+
+    def test_kontrola_i_strona(self):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location('kontrola_v696', os.path.join(self.ROOT, 'narzedzia', 'kontrola.py')); k = importlib.util.module_from_spec(spec); spec.loader.exec_module(k)
+        F = {'gieldy': {'btc': {'g': {'Bybit': {'n': 'Bybit', 'od': '2026-12-20', 'v': [5, 5, 5], 's': [3861]}}}}, 'wieloryby': {'salda': {'Bybit': {'usdt': 1.3e9, 'usdc': 6e8}}}}
+        self.assertEqual(k.gxb695_uwagi(F, self.NOW), []); F['wieloryby']['salda']['Bybit']['usdt'] = 9e9
+        self.assertIn('nasz odczyt jednej sieci 9600 mln USD jest większy niż suma wszystkich sieci 3861', k.gxb695_uwagi(F, self.NOW)[0])
+        h = open(os.path.join(self.ROOT, 'index.html'), encoding='utf-8').read(); self.assertIn("gxCexTiles(c,old)}</div>`+gxStIn(D)", h)
+        x = json.loads(re.search(r'const EXTRA387=(\{.*?\});\n', h).group(1)); self.assertEqual(set(x['pl']), set(x['en']))
