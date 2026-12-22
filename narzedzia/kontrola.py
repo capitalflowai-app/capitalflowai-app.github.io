@@ -4684,6 +4684,27 @@ def raport_ai_uwagi(now=None, root='.'):
     return [f'Raport tygodniowy AI: ostatni przebieg {dni} dni temu — strony to nie dotyczy'] if dni > RAPORT_AI_DNI else []
 
 
+AI_TEKSTY = (('dzis', 'Dziś w kilku zdaniach'), ('obce', 'Zagranica na giełdach w kilku zdaniach'), ('krypto', 'Krypto w kilku zdaniach'))
+AI_TEKST_H = 36   # v685: tyle godzin strona pokazuje tekst AI; starszy — karta znika
+
+
+def ai_teksty_uwagi(now=None, root='.'):
+    """v685: tekst AI (ai/<nazwa>.json; pisze go codziennie ok. 06:00 UTC zadanie raport-ai.yml) starszy niż AI_TEKST_H = karta zniknęła ze strony po cichu
+    (zadanie nie działa albo model odrzucony we wszystkich próbach). Brak pliku albo zły plik = brak oceny."""
+    out = []
+    for n, opis in AI_TEKSTY:
+        try:
+            with open(os.path.join(root, 'ai', n + '.json'), encoding='utf-8') as f:
+                at = dt.datetime.fromisoformat(json.load(f)['at'])
+            h = ((now or NOW) - at).total_seconds() / 3600
+        except (OSError, ValueError, KeyError, TypeError, AttributeError):
+            continue
+        if h > AI_TEKST_H:
+            out.append(f'Tekst AI „{opis}”: ostatni z {at.strftime("%d.%m %H:%M")} UTC ({h:.0f} h temu) — strona ukryła tę kartę; '
+                       'sprawdzić kroki tekstów dnia w zadaniu „Raport tygodniowy AI”')
+    return out
+
+
 WERSJE_DNI = 7   # v571: tyle dni raport przypomina o powrocie do poprzedniej wersji
 
 
@@ -17042,6 +17063,7 @@ def kontrola():
         R['uwagi'].append(ju)
     R['uwagi'].extend(kalendarze_uwagi())   # v565
     R['uwagi'].extend(raport_ai_uwagi())   # v570
+    R['uwagi'].extend(ai_teksty_uwagi())   # v685
     R['uwagi'].extend(wersje_uwagi() + wersje_czeka_uwagi())   # v571, v574
     R['uwagi'].extend(naprawa_ai_uwagi())   # v572
     R['uwagi'].extend(rytm_uwagi())   # v575

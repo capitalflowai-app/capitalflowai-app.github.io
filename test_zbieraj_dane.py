@@ -92989,3 +92989,28 @@ class AiKryptoNastrojV684(unittest.TestCase):
         en = m.fakty(self.B.P, self.B.NOW, en=True)
         self.assertEqual(en[-1], 'Crypto investor mood index (22 December): 12 points out of 100 — extreme fear; a week earlier 5 points.')
         self.assertIn('nie liczba osób', m.SYSTEM)
+
+
+# ===================== v685: KONTROLA TEKSTÓW AI NA STRONIE (narzedzia/kontrola.py → ai_teksty_uwagi) =====================
+class KontrolaTekstyAiV685(unittest.TestCase):
+    """v685: tekst AI starszy niż 36 h = uwaga w raporcie kontroli (strona ukrywa wtedy kartę po cichu); brak albo zły plik = brak oceny."""
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+
+    def test_uwagi(self):
+        import importlib.util, sys as _s, tempfile, json as _j
+        _s.path.insert(0, os.path.join(self.ROOT, 'narzedzia'))
+        sp = importlib.util.spec_from_file_location('v685_kontrola', os.path.join(self.ROOT, 'narzedzia', 'kontrola.py'))
+        k = importlib.util.module_from_spec(sp); sp.loader.exec_module(k)
+        d = tempfile.mkdtemp(); at = datetime.datetime(2026, 12, 22, 6, 0, tzinfo=datetime.timezone.utc)
+        u = lambda h: k.ai_teksty_uwagi(at + datetime.timedelta(hours=h), d)
+        self.assertEqual(u(100), [], 'brak katalogu ai = brak oceny'); os.mkdir(os.path.join(d, 'ai'))
+        with open(os.path.join(d, 'ai', 'krypto.json'), 'w', encoding='utf-8') as f:
+            _j.dump({'v': 1, 'at': at.isoformat(), 'pl': 'x', 'en': 'x'}, f)
+        with open(os.path.join(d, 'ai', 'dzis.json'), 'w', encoding='utf-8') as f:
+            f.write('{zle')
+        self.assertEqual(u(30), [])
+        self.assertEqual(u(40), ['Tekst AI „Krypto w kilku zdaniach”: ostatni z 22.12 06:00 UTC (40 h temu) — strona ukryła tę kartę; '
+                                 'sprawdzić kroki tekstów dnia w zadaniu „Raport tygodniowy AI”'])
+        self.assertIn('ai_teksty_uwagi()', open(os.path.join(self.ROOT, 'narzedzia', 'kontrola.py'), encoding='utf-8').read())
+        self.assertIn('n-ts>36*3600*1000', open(os.path.join(self.ROOT, 'index.html'), encoding='utf-8').read(), 'ten sam próg co na stronie')
+        self.assertEqual(k.AI_TEKST_H, 36)
