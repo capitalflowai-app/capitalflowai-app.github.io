@@ -2,9 +2,9 @@
 "start": "2026-12-18T12:19:06+00:00",
 "u": {
 "ARKB druga kontrola przepływów ETF bitcoina : plik wydawcy kończy się na a strona ma już sesję — plik nieaktualny próg , nowsze sesje bez kontroli": {
-"n": 1,
+"n": 2,
 "od": "2026-12-22T07:31:49+00:00",
-"ost": "2026-12-22T07:31:49+00:00"
+"ost": "2026-12-22T12:30:55+00:00"
 },
 "ETF SOL: suma przepływów funduszy USD ≠ przepływ USD — źródło podaje fundusze z innego niż zestawienie; przepływy funduszy ukryte do zgodności, w zapisie kontroli nie liczone": {
 "n": 1,
@@ -41,11 +41,6 @@
 "od": "2026-12-19T12:31:01+00:00",
 "ost": "2026-12-19T23:53:59+00:00"
 },
-"Prąd w Europie: miks produkcji Niemiec, Polski i Francji co na kraj : dane z — dane pobrane dawniej niż : DE, FR, PL — najwyżej uwaga limit zapytań źródła: jedno na przebieg": {
-"n": 5,
-"od": "2026-12-19T06:02:56+00:00",
-"ost": "2026-12-19T11:37:21+00:00"
-},
 "Prąd w Polsce RCE €/MWh a strefa Polska €/MWh — różnica próg ; różne miary RDN, średnie arytmetyczne ; kurs orientacyjny z ceny CO z ; rozbieżność do sprawdzenia, sama nie dowodzi błędu danych": {
 "n": 13,
 "od": "2026-12-20T20:11:02+00:00",
@@ -77,9 +72,9 @@
 "ost": "2026-12-21T15:47:07+00:00"
 },
 "TARGET: salda krajów strefy euro EBC, miesięcznie : dane z — miesiąc danych starszy niż od końca — źródło spóźnia się z publikacją zwykle ok. ; najwyżej uwaga": {
-"n": 14,
+"n": 15,
 "od": "2026-12-21T00:25:11+00:00",
-"ost": "2026-12-22T07:31:49+00:00"
+"ost": "2026-12-22T12:30:55+00:00"
 },
 "USDT skarbiec — odczyt sieci Ethereum: brak tej części w pliku źródło nie odpowiada od ponad": {
 "n": 2,
@@ -156,11 +151,6 @@
 "od": "2026-12-20T07:24:17+00:00",
 "ost": "2026-12-20T12:59:14+00:00"
 },
-"błąd zbieracza: USDT skarbiec eth: HTTP Error Internal Server Error": {
-"n": 6,
-"od": "2026-12-18T22:38:52+00:00",
-"ost": "2026-12-19T11:37:21+00:00"
-},
 "błąd zbieracza: poprzedni kalendarz json: HTTP Error Service Unavailable": {
 "n": 1,
 "od": "2026-12-20T23:16:26+00:00",
@@ -190,11 +180,6 @@
 "n": 2,
 "od": "2026-12-21T20:15:17+00:00",
 "ost": "2026-12-22T02:42:18+00:00"
-},
-"ceny-mies.json: HTTP brak pliku": {
-"n": 1,
-"od": "2026-12-19T11:37:21+00:00",
-"ost": "2026-12-19T11:37:21+00:00"
 },
 "część automatu „obce_th” nie działa od , nieudanych przebiegów z rzędu: — automat nie naprawił tego sam; jeśli trwa dłużej niż : uruchom naprawę np. Claude z plikiem kontrola/ostatnia.md albo poproś osobę techniczną zadanie: „napraw część o": {
 "n": 27,
@@ -312,14 +297,14 @@
 "ost": "2026-12-20T23:16:26+00:00"
 },
 "surowce: pozycje producentów — ropa Murban, Abu Zabi stan na wtorek, publ. w piątek : dane z — próg — najwyżej uwaga": {
-"n": 39,
+"n": 40,
 "od": "2026-12-18T12:19:06+00:00",
-"ost": "2026-12-22T07:31:49+00:00"
+"ost": "2026-12-22T12:30:55+00:00"
 },
 "surowce: ropa i gaz dziennie strona dzienna T API co tydzień : dane z — próg godziny robocze — najwyżej uwaga; spodziewana publikacja": {
-"n": 8,
+"n": 9,
 "od": "2026-12-21T15:31:47+00:00",
-"ost": "2026-12-22T07:31:49+00:00"
+"ost": "2026-12-22T12:30:55+00:00"
 },
 "sw.js: HTTP": {
 "n": 1,
@@ -342,9 +327,9 @@
 "ost": "2026-12-19T17:35:29+00:00"
 },
 "tokenizowane aktywa dane emitentów : xStocks — pominięte tokeny bez dowodu rezerw mogą być warte do USD wartości produktu : emitent może nie publikować dowodu dla tokenów w obiegu; produkt dalej w sumach tylko uwaga": {
-"n": 39,
+"n": 40,
 "od": "2026-12-18T12:19:06+00:00",
-"ost": "2026-12-22T07:31:49+00:00"
+"ost": "2026-12-22T12:30:55+00:00"
 },
 "tokenizowane aktywa: zmiana produktów z listy — własna vs źródło różnica pkt proc., próg ; źródło liczy od punktu godzinowego sprzed , my od dziennego zapisu z chwili pobrania — sprawdzić, czy różnica się utrzymuje": {
 "n": 19,
@@ -387,9 +372,9 @@
 "ost": "2026-12-19T13:11:48+00:00"
 },
 "wieloryby: zmiana salda ≠ przelewy netto — rozbieżność nietypowa ponad × zwykłej dla pary dla Bitfinex USDC USD, zwykle — sprawdzić skan przelewów tej giełdy": {
-"n": 1,
+"n": 2,
 "od": "2026-12-22T07:31:49+00:00",
-"ost": "2026-12-22T07:31:49+00:00"
+"ost": "2026-12-22T12:30:55+00:00"
 },
 "zbieracz zgłasza błędy w kolejnych dniach kontroli Eksport zbóż USA: HTTP Error Service Temporarily Unavailable; surowce prąd i CO uk: zły kształt miksu — strona i publikacja działają; jeśli trwa dłużej niż : uruchom naprawę np. Claude z pl": {
 "n": 1,
@@ -420,11 +405,6 @@
 "n": 1,
 "od": "2026-12-20T07:24:17+00:00",
 "ost": "2026-12-20T07:24:17+00:00"
-},
-"zbieracz zgłasza błędy w kolejnych dniach kontroli USDT skarbiec eth: HTTP Error Internal Server Error — strona i publikacja działają; jeśli trwa dłużej niż : uruchom naprawę np. Claude z plikiem kontrola/ostatnia.md albo poproś osobę techn": {
-"n": 2,
-"od": "2026-12-19T07:12:12+00:00",
-"ost": "2026-12-19T11:37:21+00:00"
 },
 "zbieracz zgłasza błędy w kolejnych dniach kontroli porty pt: błąd warstwy: Unable to perform query. Too many requests.; surowce eia: HTTP Error Forbidden — strona i publikacja działają; jeśli trwa dłużej niż : uruchom naprawę np. Claude z p": {
 "n": 1,
@@ -535,11 +515,6 @@
 "n": 3,
 "od": "2026-12-19T13:11:48+00:00",
 "ost": "2026-12-20T23:16:26+00:00"
-},
-"źródła bez odpowiedzi w ostatnim przebiegu: obce_th, polska _knf, usdt_eth": {
-"n": 1,
-"od": "2026-12-19T11:37:21+00:00",
-"ost": "2026-12-19T11:37:21+00:00"
 },
 "źródła bez odpowiedzi w ostatnim przebiegu: polska _knf": {
 "n": 3,
