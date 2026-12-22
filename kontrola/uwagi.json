@@ -6,30 +6,15 @@
 "od": "2026-12-19T06:27:11+00:00",
 "ost": "2026-12-19T06:27:11+00:00"
 },
-"DeFi — opcje na zdecentralizowanych giełdach danych : — dane starsze niż zwykle — źródło nie odpowiada albo spóźnia się z aktualizacją; najwyżej uwaga": {
+"ETF SOL: suma przepływów funduszy USD ≠ przepływ USD — źródło podaje fundusze z innego niż zestawienie; przepływy funduszy ukryte do zgodności, w zapisie kontroli nie liczone": {
 "n": 1,
-"od": "2026-12-19T00:34:10+00:00",
-"ost": "2026-12-19T00:34:10+00:00"
-},
-"ETF BTC: suma przepływów funduszy USD ≠ przepływ USD — źródło podaje fundusze z innego niż zestawienie; przepływy funduszy ukryte do zgodności, w zapisie kontroli nie liczone": {
-"n": 1,
-"od": "2026-12-19T00:34:10+00:00",
-"ost": "2026-12-19T00:34:10+00:00"
-},
-"ETF ETH: suma przepływów funduszy USD ≠ przepływ USD — źródło podaje fundusze z innego niż zestawienie; przepływy funduszy ukryte do zgodności, w zapisie kontroli nie liczone": {
-"n": 1,
-"od": "2026-12-19T00:34:10+00:00",
-"ost": "2026-12-19T00:34:10+00:00"
+"od": "2026-12-22T02:42:18+00:00",
+"ost": "2026-12-22T02:42:18+00:00"
 },
 "Ethereum i L eth-lancuch.json : kolejki: głowa łańcucha odległa od chwili odczytu o więcej niż": {
 "n": 6,
 "od": "2026-12-19T11:37:21+00:00",
 "ost": "2026-12-21T12:03:41+00:00"
-},
-"Fed: banki komercyjne w USA tygodniowo rytm danych : dane z — ostatni danych sprzed próg z testu wstecznego rytmu publikacji": {
-"n": 1,
-"od": "2026-12-19T00:34:10+00:00",
-"ost": "2026-12-19T00:34:10+00:00"
 },
 "Interwencje i rezerwy: oczekiwania w Brazylii rytm publikacji : dane z — ostatni odczyt sprzed próg z testu wstecznego rytmu publikacji": {
 "n": 15,
@@ -65,11 +50,6 @@
 "n": 5,
 "od": "2026-12-19T06:02:56+00:00",
 "ost": "2026-12-19T11:37:21+00:00"
-},
-"Prąd w Europie: miks produkcji Niemiec, Polski i Francji co na kraj : dane z — dane pobrane dawniej niż : PL — najwyżej uwaga limit zapytań źródła: jedno na przebieg": {
-"n": 2,
-"od": "2026-12-18T22:38:52+00:00",
-"ost": "2026-12-19T00:34:10+00:00"
 },
 "Prąd w Polsce RCE €/MWh a strefa Polska €/MWh — różnica próg ; różne miary RDN, średnie arytmetyczne ; kurs orientacyjny z ceny CO z ; rozbieżność do sprawdzenia, sama nie dowodzi błędu danych": {
 "n": 13,
@@ -107,9 +87,9 @@
 "ost": "2026-12-21T15:47:07+00:00"
 },
 "TARGET: salda krajów strefy euro EBC, miesięcznie : dane z — miesiąc danych starszy niż od końca — źródło spóźnia się z publikacją zwykle ok. ; najwyżej uwaga": {
-"n": 12,
+"n": 13,
 "od": "2026-12-21T00:25:11+00:00",
-"ost": "2026-12-21T23:07:14+00:00"
+"ost": "2026-12-22T02:42:18+00:00"
 },
 "USDT skarbiec — odczyt sieci Ethereum: brak tej części w pliku źródło nie odpowiada od ponad": {
 "n": 2,
@@ -221,11 +201,6 @@
 "od": "2026-12-19T06:02:56+00:00",
 "ost": "2026-12-19T06:02:56+00:00"
 },
-"błąd zbieracza: surowce prąd i CO str: strefa NL: HTTP": {
-"n": 1,
-"od": "2026-12-19T00:34:10+00:00",
-"ost": "2026-12-19T00:34:10+00:00"
-},
 "błąd zbieracza: surowce prąd i CO uk: HTTP Error Internal Server Error": {
 "n": 1,
 "od": "2026-12-20T12:59:14+00:00",
@@ -237,9 +212,9 @@
 "ost": "2026-12-20T12:37:24+00:00"
 },
 "błąd zbieracza: szlaki pw: błąd warstwy: Unable to perform query. Too many requests. — limit darmowego planu: zwykle mija sam automat ponawia ; jeśli trwa dłużej niż : uruchom naprawę np. Claude z plikiem kontrola/ostatnia.md albo poproś os": {
-"n": 1,
+"n": 2,
 "od": "2026-12-21T20:15:17+00:00",
-"ost": "2026-12-21T20:15:17+00:00"
+"ost": "2026-12-22T02:42:18+00:00"
 },
 "ceny-mies.json: HTTP brak pliku": {
 "n": 1,
@@ -305,11 +280,6 @@
 "n": 3,
 "od": "2026-12-19T06:47:49+00:00",
 "ost": "2026-12-19T12:31:01+00:00"
-},
-"nagły skok liczby ; sprawdzone szeregi: — zła jednostka, podział albo wypłata funduszu, zmiana u wydawcy albo prawdziwy ruch: fundusze/su/COMT/ [ ], swiat-dzien/fl/COMT/ [ ] → × największej wcześniejszej zmiany ; wieloryby/hist/KuCoin[ ] → ": {
-"n": 7,
-"od": "2026-12-18T12:19:06+00:00",
-"ost": "2026-12-19T00:34:10+00:00"
 },
 "nagły skok liczby ; sprawdzone szeregi: — zła jednostka, podział albo wypłata funduszu, zmiana u wydawcy albo prawdziwy ruch: ucits-przeplywy/seria/g/ew/rows[ ] → × największej wcześniejszej zmiany ; ucits-przeplywy/seria/g/usa/rows[ ] → × ": {
 "n": 4,
@@ -377,14 +347,14 @@
 "ost": "2026-12-20T23:16:26+00:00"
 },
 "surowce: pozycje producentów — ropa Murban, Abu Zabi stan na wtorek, publ. w piątek : dane z — próg — najwyżej uwaga": {
-"n": 37,
+"n": 38,
 "od": "2026-12-18T12:19:06+00:00",
-"ost": "2026-12-21T23:07:14+00:00"
+"ost": "2026-12-22T02:42:18+00:00"
 },
 "surowce: ropa i gaz dziennie strona dzienna T API co tydzień : dane z — próg godziny robocze — najwyżej uwaga; spodziewana publikacja": {
-"n": 6,
+"n": 7,
 "od": "2026-12-21T15:31:47+00:00",
-"ost": "2026-12-21T23:07:14+00:00"
+"ost": "2026-12-22T02:42:18+00:00"
 },
 "sw.js: HTTP": {
 "n": 1,
@@ -392,9 +362,9 @@
 "ost": "2026-12-21T00:25:11+00:00"
 },
 "szlaki.json: części bez odpowiedzi: cies": {
-"n": 1,
+"n": 2,
 "od": "2026-12-21T20:15:17+00:00",
-"ost": "2026-12-21T20:15:17+00:00"
+"ost": "2026-12-22T02:42:18+00:00"
 },
 "tokenizowane aktywa dane emitentów : ostatni odczyt niepełny — Centrifuge Protocol: ValueError: pule w innej walucie: wartości bez kursu — poprzedni odczyt stan ; Ondo Global Markets: wykres emitenta stoi od — w sumach liczba z nagłówka jeg": {
 "n": 6,
@@ -412,9 +382,9 @@
 "ost": "2026-12-19T17:35:29+00:00"
 },
 "tokenizowane aktywa dane emitentów : xStocks — pominięte tokeny bez dowodu rezerw mogą być warte do USD wartości produktu : emitent może nie publikować dowodu dla tokenów w obiegu; produkt dalej w sumach tylko uwaga": {
-"n": 37,
+"n": 38,
 "od": "2026-12-18T12:19:06+00:00",
-"ost": "2026-12-21T23:07:14+00:00"
+"ost": "2026-12-22T02:42:18+00:00"
 },
 "tokenizowane aktywa: zmiana produktów z listy — własna vs źródło różnica pkt proc., próg ; źródło liczy od punktu godzinowego sprzed , my od dziennego zapisu z chwili pobrania — sprawdzić, czy różnica się utrzymuje": {
 "n": 19,
@@ -456,11 +426,6 @@
 "od": "2026-12-19T13:11:48+00:00",
 "ost": "2026-12-19T13:11:48+00:00"
 },
-"wieloryby: zmiana salda ≠ przelewy netto — rozbieżność nietypowa ponad × zwykłej dla pary dla KuCoin ETH USD, zwykle — sprawdzić skan przelewów tej giełdy": {
-"n": 7,
-"od": "2026-12-18T12:19:06+00:00",
-"ost": "2026-12-19T00:34:10+00:00"
-},
 "zbieracz zgłasza błędy w kolejnych dniach kontroli Eksport zbóż USA: HTTP Error Service Temporarily Unavailable; surowce prąd i CO uk: zły kształt miksu — strona i publikacja działają; jeśli trwa dłużej niż : uruchom naprawę np. Claude z pl": {
 "n": 1,
 "od": "2026-12-19T23:53:59+00:00",
@@ -475,11 +440,6 @@
 "n": 1,
 "od": "2026-12-20T12:59:14+00:00",
 "ost": "2026-12-20T12:59:14+00:00"
-},
-"zbieracz zgłasza błędy w kolejnych dniach kontroli Tokenizowane aktywa — dane emitentów: Centrifuge Protocol: ValueError: pule w innej walucie: wartości bez kursu ; surowce prąd i CO str: strefa NL: HTTP — strona i publikacja działają; jeśl": {
-"n": 1,
-"od": "2026-12-19T00:34:10+00:00",
-"ost": "2026-12-19T00:34:10+00:00"
 },
 "zbieracz zgłasza błędy w kolejnych dniach kontroli Tokenizowane aktywa — dane emitentów: xStocks: ValueError: krok przetwarzanie: górna granica reszty listy poza stroną USD ponad sumy tn= ; surowce prąd i CO uk: zły kształt miksu — strona i": {
 "n": 1,
@@ -600,11 +560,6 @@
 "n": 1,
 "od": "2026-12-20T20:11:02+00:00",
 "ost": "2026-12-20T20:11:02+00:00"
-},
-"źródła bez odpowiedzi w ostatnim przebiegu: obce_th, polska _knf, prad_str, rwa-emitenci": {
-"n": 1,
-"od": "2026-12-19T00:34:10+00:00",
-"ost": "2026-12-19T00:34:10+00:00"
 },
 "źródła bez odpowiedzi w ostatnim przebiegu: obce_th, polska _knf, prad_str, rwa-emitenci, usdt_eth": {
 "n": 2,
