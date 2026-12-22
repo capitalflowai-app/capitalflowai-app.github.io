@@ -93134,3 +93134,15 @@ class AiKryptoPrzyimekV689(unittest.TestCase):
         m, zn = self.B._mod(self), {}
         f = m.fakty(self.B.P, self.B.NOW, znaki=zn); d = m.D.liczby(' '.join(f))
         self.assertIn('przyimek', m.ocena('From the funds, over the last 5 sessions, 121 million USD flowed into ether products.', d, zn, []))
+
+
+# ===================== v690: CRYPTO „WYKRESY” — BEZ UCIĘTYCH NAPISÓW =====================
+class UcieteNapisyCryptoV690(unittest.TestCase):
+    """v690: wąskie pole „reszta sieci” ma krótki napis („Inne”), pełna nazwa jest w podpowiedzi; nazwy słupków w CRYPTO zawijają się."""
+
+    def test_miejsca(self):
+        h = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'index.html'), encoding='utf-8').read()
+        self.assertEqual(h.count('#wk-crypto .wk-bl{white-space:normal;line-height:1.25}'), 1)
+        self.assertEqual(h.count("it.push({l:escH(t('rwa.s.oth')),lv:escH(wkUsdS(rest)),v:rest,cls:'rest',tip:t('wk.c.stab.rest')"), 1)
+        self.assertEqual(h.count('const nap=c=>c.o.li&&c.w/W*350<c.o.ln*6.6+26?c.o.li:c.o.l;'), 1); self.assertEqual(h.count('<b>${nap(c)}</b>'), 1)
+        self.assertIn('"rwa.s.oth":"Inne"', h); self.assertIn('"rwa.s.oth":"Other"', h)

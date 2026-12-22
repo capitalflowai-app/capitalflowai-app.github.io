@@ -11731,6 +11731,9 @@ test('v157: zestaw — pierścień: łuki = udziały (suma 100), od godziny 12, 
   assert.ok(tr.includes('<div class="wk-tgl"') && tr.includes('>G1</div>'), 'podpis dużej grupy');
   assert.ok(tr.includes('<div class="wk-tl b"') && tr.includes('<b>a</b>'), 'podpis dużej komórki (dół — bez nachodzenia na podpis grupy)');
   assert.ok(!tr.includes('>G2</div>'), 'mała grupa bez podpisu (mówi podpowiedź)');
+  const wz = K.wkTree([{l: '<i>E</i>Ethereum', li: '<i>E</i>', ln: 8, v: 80, tip: 'Ethereum'}, {l: '<i>A</i>Arbitrum', li: '<i>A</i>', ln: 8, v: 10, tip: 'Arbitrum'}, {l: 'Inne', v: 10, tip: 'Pozostałe'}], {aria: 'Opis.', ar: 1.9});   /* v690 */
+  assert.ok(wz.includes('<b><i>E</i>Ethereum</b>') && wz.includes('<b><i>A</i></b>') && !wz.includes('</i>Arbitrum') && wz.includes('<b>Inne</b>'), 'v690: za wąskie pole — sama ikona, szerokie — pełna nazwa');
+  assert.deepEqual(v157.tips(wz), ['Ethereum', 'Arbitrum', 'Pozostałe'], 'v690: pełna nazwa zostaje w podpowiedzi');
 });
 
 test('v157: zestaw — liczby: procent i kwota ze znakiem z pokazanej liczby, zero bez znaku, mała kwota to nie zero, brak = „—”', () => {

@@ -1128,6 +1128,7 @@ td .cell .logo-img{width:34px;height:34px}
 #wk-crypto .t10-gb:hover{color:var(--tx)}
 #wk-crypto .t10-gb[aria-pressed="true"]{background:var(--sel);color:var(--tx);border-color:var(--bl)}
 #wk-crypto .t10-gb:focus-visible{outline:2px solid var(--bl);outline-offset:1px}
+#wk-crypto .wk-bl{white-space:normal;line-height:1.25}   /* v690: długa nazwa w dwóch liniach zamiast ucięcia */
 #wk-crypto .t10b .wk-bl b{font-weight:700}
 #wk-crypto .t10b .wk-bl small{color:var(--dim);font-size:10.5px;margin-left:6px}
 #wk-crypto .t10b .wk-rows .wk-br:has(.wk-b) .wk-bv{color:var(--tx)}
@@ -2590,7 +2591,7 @@ textarea.kt-f{min-height:110px;resize:vertical}
 .wk-tc.rest{--a:.3}
 .wk-tc.wk-on{stroke:var(--tx);stroke-width:2}
 .wk-tg{fill:none;stroke:var(--tx);stroke-opacity:.45;stroke-width:1.5;pointer-events:none}
-.wk-tl{position:absolute;display:flex;flex-direction:column;gap:1px;padding:3px 5px;overflow:hidden;pointer-events:none;font-size:11px;line-height:1.2;color:var(--tx)}
+.wk-tl{position:absolute;display:flex;flex-direction:column;gap:1px;padding:3px;overflow:hidden;pointer-events:none;font-size:11px;line-height:1.2;color:var(--tx)}
 .wk-tl.b{justify-content:flex-end}
 .wk-tl b,.wk-tl small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .wk-tl b{font-weight:600}.wk-tl small{color:var(--mut);font-size:10.5px}
@@ -24552,7 +24553,8 @@ function wkTree(G,o){
   const pc=(v,b)=>wkF2(v/b*100);
   const svg=cells.map(c=>`<rect class="wk-tc ${c.o.cls||''}" x="${wkF2(c.x+.15)}" y="${wkF2(c.y+.15)}" width="${wkF2(Math.max(c.w-.3,.05))}" height="${wkF2(Math.max(c.h-.3,.05))}"${c.o.st?` style="${c.o.st}"`:''} data-t="${escH(c.o.tip)}"/>`).join('')
     +grp.map(c=>`<rect class="wk-tg" x="${wkF2(c.x)}" y="${wkF2(c.y)}" width="${wkF2(c.w)}" height="${wkF2(c.h)}" vector-effect="non-scaling-stroke"/>`).join('');
-  const lab=cells.filter(c=>c.w/W>=.09&&c.h/H>=.11).map(c=>`<div class="wk-tl${c.g?' b':''}" style="left:${pc(c.x,W)}%;top:${pc(c.y,H)}%;width:${pc(c.w,W)}%;height:${pc(c.h,H)}%"><b>${c.o.l}</b>${c.h/H>=.22&&c.o.lv?`<small>${c.o.lv}</small>`:''}</div>`).join('')
+  const nap=c=>c.o.li&&c.w/W*350<c.o.ln*6.6+26?c.o.li:c.o.l;   /* v690: nazwa nie mieści się w wąskim polu (mapa ma ok. 350 px) — sama ikona, nazwa w podpowiedzi */
+  const lab=cells.filter(c=>c.w/W>=.09&&c.h/H>=.11).map(c=>`<div class="wk-tl${c.g?' b':''}" style="left:${pc(c.x,W)}%;top:${pc(c.y,H)}%;width:${pc(c.w,W)}%;height:${pc(c.h,H)}%"><b>${nap(c)}</b>${c.h/H>=.22&&c.o.lv?`<small>${c.o.lv}</small>`:''}</div>`).join('')
     +grp.filter(c=>c.w/W>=.12&&c.h/H>=.16).map(c=>`<div class="wk-tgl" style="left:${pc(c.x,W)}%;top:${pc(c.y,H)}%;max-width:${pc(c.w,W)}%">${c.o.l}</div>`).join('');
   return wkCh('tree',o.aria,`<div class="wk-tw"><svg class="wk-sv" viewBox="0 0 ${wkF2(W)} ${H}" preserveAspectRatio="none" aria-hidden="true">${svg}</svg>${lab}</div>`);
 }
@@ -24735,9 +24737,9 @@ function wkCStab(){
   const tot=Array.isArray(S.total)&&wkNum(S.total[0])?S.total[0]:null,sum=R.reduce((a,r)=>a+r[1],0),rest=tot!==null&&tot-sum>0?tot-sum:null,ni=n=>wkIco(typeof netImg==='function'?netImg(n,'sm'):'');
   const day=typeof S.asof==='string'?S.asof:'';   /* v293c (CR-04): dzień tej samej serii co kafle (podział na sieci), nie historii całej podaży */
   const it=R.map(r=>{const d7=wkNum(r[3])?r[3]:null,p=d7===null||!(r[1]-d7>0)?null:d7/(r[1]-d7)*100;   /* zmiana wobec stanu sprzed 7 dni */
-    return {l:ni(r[0])+escH(r[0]),lv:escH(wkUsdS(r[1])),v:r[1],cls:p===null?'na':wkTone(Math.round(p*10)/10),st:p===null?'':wkA(p,3),
+    return {l:ni(r[0])+escH(r[0]),li:ni(r[0]),ln:r[0].length,lv:escH(wkUsdS(r[1])),v:r[1],cls:p===null?'na':wkTone(Math.round(p*10)/10),st:p===null?'':wkA(p,3),
       tip:r[0]+wkK()+wkUsd(r[1])+' · '+t('stc.c.d7')+wkK()+(d7===null?t('eng.gap'):wkUsd(d7,true)+' ('+wkPct(p)+')')+wkAt(day)};});
-  if(rest!==null){const n=typeof S.n==='number'?S.n-R.length:null;it.push({l:escH(t('wk.c.stab.rest')),lv:escH(wkUsdS(rest)),v:rest,cls:'rest',tip:t('wk.c.stab.rest')+(n>0?' ('+nfmt(n,0)+')':'')+wkK()+wkUsd(rest)+wkAt(day)});}
+  if(rest!==null){const n=typeof S.n==='number'?S.n-R.length:null;it.push({l:escH(t('rwa.s.oth')),lv:escH(wkUsdS(rest)),v:rest,cls:'rest',tip:t('wk.c.stab.rest')+(n>0?' ('+nfmt(n,0)+')':'')+wkK()+wkUsd(rest)+wkAt(day)});}
   const all=tot!==null?tot:sum,cur=all,top=R.slice().sort((a,b)=>b[1]-a[1])[0];   /* suma w opisie — jak w karcie (v293c: suma wszystkich sieci, jak nagłówek karty i pola kafli) */
   return {s:t('wk.c.stab.s'),k:'p',d:day?(typeof instFootL==='function'?instFootL:instFoot)(day):'',ch:wkTree(it,{ar:1.9,aria:t('wk.c.stab.a',{v:wkUsd(cur),a:top[0],p:nfmt(top[1]/all*100,0)+'%',n:nfmt(R.length,0)})})};
 }
