@@ -1,4 +1,4 @@
-# Kontrola strony — 22.12.2026, 18:55 (czas polski)
+# Kontrola strony — 22.12.2026, 18:59 (czas polski)
 
 **Wynik: UWAGA**
 
@@ -7,7 +7,6 @@
 ## Błędy (wymagają uwagi)
 
 ## Uwagi
-- błąd zbieracza: Nastroje konsumentów: ec: The read operation timed out
 - surowce: ropa i gaz dziennie (strona dzienna T+1, API co tydzień): dane z 2026-12-17 — 2 d 17 h temu (próg 36 h 00 min (godziny robocze) — najwyżej uwaga; spodziewana publikacja 23.12.2026, 13:00)
 - surowce: pozycje producentów — ropa Murban, Abu Zabi (stan na wtorek, publ. w piątek): dane z 2026-10-27 — 55 d 17 h temu (próg 14 d 0 h — najwyżej uwaga)
 - TARGET: salda krajów strefy euro (EBC, miesięcznie): dane z 2026-10 — 51 d 17 h temu (miesiąc danych starszy niż 50 dni od końca — źródło spóźnia się z publikacją (zwykle ok. 31 dni); najwyżej uwaga)

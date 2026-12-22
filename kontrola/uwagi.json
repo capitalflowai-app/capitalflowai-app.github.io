@@ -4,7 +4,7 @@
 "ARKB druga kontrola przepływów ETF bitcoina : plik wydawcy kończy się na a strona ma już sesję — plik nieaktualny próg , nowsze sesje bez kontroli": {
 "n": 6,
 "od": "2026-12-22T07:31:49+00:00",
-"ost": "2026-12-22T17:55:47+00:00"
+"ost": "2026-12-22T17:59:05+00:00"
 },
 "ETF SOL: suma przepływów funduszy USD ≠ przepływ USD — źródło podaje fundusze z innego niż zestawienie; przepływy funduszy ukryte do zgodności, w zapisie kontroli nie liczone": {
 "n": 1,
@@ -69,7 +69,7 @@
 "TARGET: salda krajów strefy euro EBC, miesięcznie : dane z — miesiąc danych starszy niż od końca — źródło spóźnia się z publikacją zwykle ok. ; najwyżej uwaga": {
 "n": 19,
 "od": "2026-12-21T00:25:11+00:00",
-"ost": "2026-12-22T17:55:47+00:00"
+"ost": "2026-12-22T17:59:05+00:00"
 },
 "USDT skarbiec — odczyt sieci Ethereum: brak tej części w pliku źródło nie odpowiada od ponad": {
 "n": 2,
@@ -244,7 +244,7 @@
 "porty: Nhava Sheva — zawinięcia rok do roku zakres … ; w historii … — sprawdzić": {
 "n": 2,
 "od": "2026-12-22T17:42:43+00:00",
-"ost": "2026-12-22T17:55:47+00:00"
+"ost": "2026-12-22T17:59:05+00:00"
 },
 "prad.json: części bez odpowiedzi: uk": {
 "n": 6,
@@ -274,12 +274,12 @@
 "surowce: pozycje producentów — ropa Murban, Abu Zabi stan na wtorek, publ. w piątek : dane z — próg — najwyżej uwaga": {
 "n": 44,
 "od": "2026-12-18T12:19:06+00:00",
-"ost": "2026-12-22T17:55:47+00:00"
+"ost": "2026-12-22T17:59:05+00:00"
 },
 "surowce: ropa i gaz dziennie strona dzienna T API co tydzień : dane z — próg godziny robocze — najwyżej uwaga; spodziewana publikacja": {
 "n": 13,
 "od": "2026-12-21T15:31:47+00:00",
-"ost": "2026-12-22T17:55:47+00:00"
+"ost": "2026-12-22T17:59:05+00:00"
 },
 "sw.js: HTTP": {
 "n": 1,
@@ -299,7 +299,7 @@
 "tokenizowane aktywa dane emitentów : xStocks — pominięte tokeny bez dowodu rezerw mogą być warte do USD wartości produktu : emitent może nie publikować dowodu dla tokenów w obiegu; produkt dalej w sumach tylko uwaga": {
 "n": 44,
 "od": "2026-12-18T12:19:06+00:00",
-"ost": "2026-12-22T17:55:47+00:00"
+"ost": "2026-12-22T17:59:05+00:00"
 },
 "tokenizowane aktywa: zmiana produktów z listy — własna vs źródło różnica pkt proc., próg ; źródło liczy od punktu godzinowego sprzed , my od dziennego zapisu z chwili pobrania — sprawdzić, czy różnica się utrzymuje": {
 "n": 19,
@@ -334,7 +334,7 @@
 "wieloryby: zmiana salda ≠ przelewy netto — rozbieżność nietypowa ponad × zwykłej dla pary dla Bitfinex USDC USD, zwykle — sprawdzić skan przelewów tej giełdy": {
 "n": 6,
 "od": "2026-12-22T07:31:49+00:00",
-"ost": "2026-12-22T17:55:47+00:00"
+"ost": "2026-12-22T17:59:05+00:00"
 },
 "zbieracz zgłasza błędy w kolejnych dniach kontroli Eksport zbóż USA: HTTP Error Service Temporarily Unavailable; surowce prąd i CO uk: zły kształt miksu — strona i publikacja działają; jeśli trwa dłużej niż : uruchom naprawę np. Claude z pl": {
 "n": 1,
