@@ -38796,14 +38796,14 @@ test('v532: zgzBuild — świeżość i statusy danych, kolejność par, teksty 
   // teksty
   const h = pl.zgzHtml(B), hp = h.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
   for (const w of ['Zgodność rynków', 'Dolar a akcje', 'POTWIERDZENIE', 'MIESZANE', 'Dolar +26,1% · Akcje USA −16,2% (1M)', 'Dolar i akcje poszły w przeciwne strony — jak zwykle.', 'Płynność i bitcoin poszły w tę samą stronę — jak zwykle.',
-    'Jeden z ruchów jest mały albo niewyraźny', 'Rentowność 10L USA +0,60 pp', 'stan na 8 gru', 'nie prognoza i nie porada inwestycyjna']) assert.ok(hp.includes(w), w + '\n' + hp);
+    'Jeden z ruchów jest mały albo niewyraźny', 'Rentowność 10L USA +0,60 pp', 'od 8 lis · stan na 8 gru', 'nie prognoza i nie porada inwestycyjna']) assert.ok(hp.includes(w), w + '\n' + hp);
   assert.equal((h.match(/<li class="zgz-i"/g) || []).length, 5); assert.ok(h.includes('class="zgz-c zgz-P">✓ POTWIERDZENIE') && h.includes('class="zgz-c zgz-M">≈ MIESZANE'));
   const K = pl.zgzBuild(Object.assign(S(), { spy: R('2026-12-08', 45, 100, 1) }), M, NOW); assert.equal(K.items[0].v, 'K'); const hk = pl.zgzHtml(K).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
   assert.ok(hk.includes('KONFLIKT') && hk.includes('Dolar i akcje poszły w tę samą stronę — wbrew zwykłej zależności.') && hk.includes('Płynność i bitcoin poszły w tę samą stronę — jak zwykle'));
   const Z = pl.zgzHtml(pl.zgzBuild(S(), Object.assign({}, M, { statusy: { rynki: { s: 'STALE' }, su_zloto: { s: 'CURRENT' }, etf: { s: 'CURRENT' } } }), NOW)).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
   assert.ok(Z.includes('ZA MAŁO DANYCH') && Z.includes('Za mało danych: dane nieaktualne.'));
   const he = en.zgzHtml(en.zgzBuild(S(), M, NOW)).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
-  for (const w of ['Market agreement', 'Dollar vs equities', 'CONFIRMATION', 'MIXED', 'Dollar +26.1% · US equities −16.2% (1M)', 'Dollar and equities moved in opposite directions, as usual.', 'as of 8 Dec', 'not a forecast and not investment advice']) assert.ok(he.includes(w), w + '\n' + he);
+  for (const w of ['Market agreement', 'Dollar vs equities', 'CONFIRMATION', 'MIXED', 'Dollar +26.1% · US equities −16.2% (1M)', 'Dollar and equities moved in opposite directions, as usual.', 'since 8 Nov · as of 8 Dec', 'not a forecast and not investment advice']) assert.ok(he.includes(w), w + '\n' + he);
   const D = JSON.parse([...html.matchAll(/^const EXTRA(\d+)=(\{.*\});$/gm)].filter(r => r[2].includes('"zgz.t"'))[0][2]); assert.deepEqual(Object.keys(D), ['pl', 'en']); assert.deepEqual(Object.keys(D.pl).sort(), Object.keys(D.en).sort(), 'PL i EN te same klucze');
   const txt = JSON.stringify(D) + h + hk + Z + he, bad = txt.replace(/nie prognoza/g, '').replace(/not a forecast/g, '').match(/(kup(uj|ić)|sprzedaj|sprzedać|przewid|prognoz|buy\b|sell\b|predict|recommend|forecast|should)/i);
   assert.ok(!bad, 'bez porad i prognoz: ' + (bad ? txt.slice(Math.max(0, bad.index - 40), bad.index + 40) : ''));
@@ -39824,6 +39824,9 @@ test('v554: GLOBAL — kafel: ikona, nazwa, symbol, wartość, zmiana z okna wyk
   const r = Array.from({ length: 30 }, (_, i) => ['2026-11-' + String(i + 1).padStart(2, '0'), 100 + i]);
   const up = L.tlBuild({ n: 'Testowy', s: 'TST', ico: '<i></i>', r }, true);
   assert.ok(up.includes('tl-big') && up.includes('tl-d up') && up.includes('▲') && up.includes('tl-ch up') && up.includes('tk.up') && up.includes('+29,0%'), up);
+  assert.ok(up.includes('<small>dz.per.21</small>'), 'bez pomocnika dat — dawny opis okna');
+  const F2 = new Function('t', 'nfmt', 'nSg', 'escH', 'fgShort', src + '\nreturn tlBuild;')((k, o) => k === 'su295c.od' ? 'od ' + o.d : k === 'g.p.1M' ? '1M' : k, nfmt, nSg, s => String(s), d => 'D' + d);
+  assert.ok(F2({ n: 'T', s: 'T', ico: '', r }, false).includes('+29,0% <small>od D2026-11-01 (1M)</small>'), 'v692: dzień startu okna przy zmianie');
   const none = L.tlBuild({ n: 'Brak', s: 'BRK', r: [] }, false);
   assert.ok(none.includes('tl-nc') && !none.includes('<svg') && !none.includes('tl-v'), none);
   // „Dziś”: liczba z pliku i okno z pliku; złoty bez koloru; wykresik od 8 punktów

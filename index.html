@@ -9008,14 +9008,14 @@ function zgzLeg(kind,rows,td,obs){
   if(!ref||zgzDays(rd,ref[0])>ZGZ_GAP)return {why:'historia',end:ed};
   const x=kind==='us10'?last[1]-ref[1]:ref[1]>0?(last[1]/ref[1]-1)*100:null;
   if(x===null||!isFinite(x))return {why:'historia',end:ed};
-  return {x:zgzR(x,ZGZ_DP[kind]),end:ed,ref:ref[0]};
+  return {x:zgzR(x,ZGZ_DP[kind]),end:ed,ref:ref[0],rs:kind==='liq'&&typeof obs==='function'?obs(ref[0]):ref[0]};   /* v692: rs = dzień startu do pokazania (płynność: dzień obserwacji) */
 }
 function zgzFlow(rows,td){   /* suma dziennych napływów w oknie miesiąca kalendarzowego */
   const R=rows.filter(r=>r[0]<=td);if(!R.length)return {why:'brak'};
   const e=R[R.length-1][0],age=zgzDays(td,e);if(age<0||age>ZGZ_MAXAGE)return {why:'stare',end:e};
   const rd=gFxBack(e,'1M'),w=R.filter(r=>r[0]>rd&&r[0]<=e);
   if(w.length<ZGZ_MINFL||rows[0][0]>rd)return {why:'historia',end:e};
-  return {x:zgzR(w.reduce((a,r)=>a+r[1],0),0),end:e,ref:rd};
+  return {x:zgzR(w.reduce((a,r)=>a+r[1],0),0),end:e,ref:rd,rs:rd};
 }
 function zgzState(x,kind){const th=ZGZ_TH[kind],a=Math.abs(x);return a>=th*1.25-1e-9?(x>0?1:-1):a<th*.75-1e-9?0:9;}
 function zgzVerdict(la,lb,ka,kb,rel){
@@ -9045,10 +9045,11 @@ function zgzHtml(P){
   const rows=P.items.map(it=>{
     const part=(k,l)=>l&&l.x!==undefined?t('zgz.k.'+k)+' '+zgzVal(k,l.x):'',vals=[part(it.ka,it.la),part(it.kb,it.lb)].filter(Boolean).join(' · '),
       ends=[it.la,it.lb].map(l=>l&&l.end).filter(Boolean).sort(),
+      od=[it.la,it.lb].map(l=>l&&l.rs).filter((x,i,a)=>x&&a.indexOf(x)===i).map(x=>typeof fgShort==='function'?fgShort(x):x).join(' / '),   /* v692: dzień startu; dwa, gdy nogi zaczynają się w różnych dniach */
       tx=it.v==='Z'?t('zgz.z',{r:t('zgz.w.'+it.why)}):it.v==='M'?t('zgz.s.M'):t('zgz.s.'+it.id+'.'+it.v);
     return `<li class="zgz-i"><div class="zgz-h"><span class="zgz-n">${t('zgz.n.'+it.id)}</span><span class="zgz-c zgz-${it.v}">${ZGZ_ICO[it.v]} ${t('zgz.v.'+it.v)}</span></div>`
       +(vals?`<div class="zgz-v">${escH(vals)} (${t('g.p.1M')})</div>`:'')+`<div class="zgz-x">${escH(tx)}</div>`
-      +(ends.length?`<div class="zgz-d">${t('zgz.asof',{d:escH(typeof fgShort==='function'?fgShort(ends[0]):ends[0])})}</div>`:'')+'</li>';
+      +(ends.length?`<div class="zgz-d">${od?escH(t('su295c.od',{d:od}))+' · ':''}${t('zgz.asof',{d:escH(typeof fgShort==='function'?fgShort(ends[0]):ends[0])})}</div>`:'')+'</li>';
   }).join('');
   return `<h2>${t('zgz.t')}</h2><p class="zgz-sub">${t('zgz.sub')}</p><ul class="zgz-l">${rows}</ul>`;
 }
@@ -25164,12 +25165,14 @@ function dzSpark(a,e){
   return `<div class="dz-spw">${tlSvg(sp.map((v,i)=>[i,v]),a==='pln'?'':sp[sp.length-1]>=sp[0]?'up':'dn')}<small class="dz-spl">${escH(t(a==='krypto'?'tl.sp.kr':'tl.sp'))}</small></div>`;
 }
 /* d = {n: nazwa, s: symbol, ico: html, r: seria [[dzień, wartość]…], dec: miejsca po przecinku}; big = duży kafel */
+/* v692: okno zmiany z dniem startu („od 19 lis (1M)”) — miesiąc sesyjny i kalendarzowy zaczynają się w innym dniu, więc liczby bywają różne */
+function tlOd(r){return typeof fgShort==='function'?t('su295c.od',{d:fgShort(r[0][0])})+' ('+t('g.p.1M')+')':t('dz.per.21');}
 function tlBuild(d,big){
   const r=d.r||[];
   let val='',chg='',dir='';
   if(r.length){const l=r[r.length-1][1],f=r[0][1],p=(l/f-1)*100,tx=nfmt(Math.abs(p),1),sg=nSg(p,tx),cls=sg==='+'?'up':sg==='−'?'dn':'zero';dir=cls==='up'?'up':cls==='dn'?'dn':'';
     val=nfmt(l,l>=1000?0:d.dec==null?2:d.dec);
-    chg=`<span class="tl-d ${cls}"><span class="sr">${escH(t(cls==='up'?'tk.up':cls==='dn'?'tk.dn':'tk.eq'))} </span><i aria-hidden="true">${cls==='up'?'▲':cls==='dn'?'▼':'•'}</i> ${sg}${tx}% <small>${escH(t('dz.per.21'))}</small></span>`;}
+    chg=`<span class="tl-d ${cls}"><span class="sr">${escH(t(cls==='up'?'tk.up':cls==='dn'?'tk.dn':'tk.eq'))} </span><i aria-hidden="true">${cls==='up'?'▲':cls==='dn'?'▼':'•'}</i> ${sg}${tx}% <small>${escH(tlOd(r))}</small></span>`;}
   return `<div class="tl${big?' tl-big':''}${r.length?'':' tl-nc'}"><div class="tl-h"><span class="tl-ic">${d.ico||''}</span><div class="tl-t"><b>${escH(d.n)}</b><small>${escH(d.s)}</small></div></div>${val?`<div class="tl-v">${val}</div>`:''}${chg}${r.length?tlSvg(r,dir):''}</div>`;
 }
 /* GLOBAL: jeden panel głównych rynków (cztery indeksy i złoto: jeden duży kafel i cztery mniejsze) z tych samych serii co reszta strony */

@@ -93167,3 +93167,15 @@ class AiKryptoPelneDobyV691(unittest.TestCase):
     def test_dzien_przy_rynku_w_dzis(self):
         h = open(os.path.join(self.ROOT, 'index.html'), encoding='utf-8').read()
         self.assertEqual(h.count("typeof e.d==='string'&&dzDate(e.d)?' · '+escH(dzDate(e.d)):''}</small>"), 1)
+
+
+# ===================== v692: GLOBAL — DZIEŃ STARTU PRZY ZMIANIE Z MIESIĄCA =====================
+class DzienStartuMiesiacaV692(unittest.TestCase):
+    """v692: 22.12.2026 S&P 500 miał +2,4% „w ostatnim miesiącu”, a niżej akcje USA +6,0% (1M): okna od 19.11 i od 20.11, bez podanych dni."""
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+
+    def test_dzien_startu_na_kaflach_i_w_zgodnosci(self):
+        import re
+        h = open(os.path.join(self.ROOT, 'index.html'), encoding='utf-8').read()
+        self.assertIn('<small>${escH(tlOd(r))}</small>', h); self.assertIn("${od?escH(t('su295c.od',{d:od}))+' · ':''}${t('zgz.asof',", h)
+        self.assertEqual(re.findall(r'"su295c\.od":"([^"]*)"', h), ['od {d}', 'since {d}'])
