@@ -17,7 +17,8 @@ import ai_obce as O   # noqa: E402 — kwoty (kw) i słowa napływu / odpływu
 PLIK = os.path.join('ai', 'krypto.json')
 DNI_CENA = 7          # zmiana ceny w dniach kalendarzowych
 SESJE_W, SESJE_M = 5, 22
-MAX_ZN = 1000        # znaków tekstu modelu (strona pokazuje do 1200, a kod dopisuje jeszcze zdanie o nastroju)
+MAX_ZN = 860         # znaków tekstu modelu (strona pokazuje do 1200, a kod dopisuje jeszcze zdania o gotówce na giełdach i o nastroju)
+MAX_WIEK_GOT = 4     # dni — v697: starszy stan gotówki na giełdach = bez zdania
 MAX_WIEK_D = {'cena': 3, 'etf': 6, 'stab': 3, 'fng': 3}   # dni od ostatniego odczytu; starszy temat pominięty (ETF: weekend i święta)
 NASTROJ = {'Extreme Fear': ('skrajny strach', 'extreme fear'), 'Fear': ('strach', 'fear'), 'Neutral': ('nastrój neutralny', 'neutral'),
            'Greed': ('chciwość', 'greed'), 'Extreme Greed': ('skrajna chciwość', 'extreme greed')}
@@ -178,6 +179,24 @@ def fakty(pliki, now, en=False, znaki=None, tematy=None):
     return f or None
 
 
+def gotowka(gx, dzis, en=False):
+    """v697: gotowe zdanie o USDT i USDC na trzech dużych giełdach (gieldy.json → btc.st, mln USD) — te same liczby co karta strony; brak, stare albo niepełne = ''."""
+    b = gx.get('btc') if isinstance(gx, dict) else None
+    s = b.get('st') if isinstance(b, dict) else None
+    r = s.get('razem') if isinstance(s, dict) else None
+    d = _dzien(s.get('dzien')) if isinstance(s, dict) else None
+    if d is None or not 0 <= (dzis - d).days <= MAX_WIEK_GOT or not isinstance(r, dict) or not all(_num(r.get(k)) for k in ('m', 'z30', 'z90')) or r['m'] <= 0:
+        return ''
+
+    def zm(v):
+        if round(abs(v)) == 0:
+            return 'no change' if en else 'bez zmian'
+        return f'{"up" if v > 0 else "down"} {O.kw(v, True)}' if en else f'{"przybyło" if v > 0 else "ubyło"} {O.kw(v)}'
+    if en:
+        return f'Cash on three large exchanges (USDT and USDC, {d.day} {D.MIES_EN[d.month - 1]}): {O.kw(r["m"], True)}; over 30 days {zm(r["z30"])}, over 90 days {zm(r["z90"])}.'
+    return f'Gotówka na trzech dużych giełdach (USDT i USDC, {O.dm(d)}): {O.kw(r["m"])}; w 30 dni {zm(r["z30"])}, w 90 dni {zm(r["z90"])}.'
+
+
 def sprawdz(tekst, dozwolone):
     """Jak ai_dzis.sprawdz, ale do MAX_ZN znaków (więcej tematów niż w „Dziś”). Powód odrzucenia albo None."""
     if not isinstance(tekst, str) or not 40 <= len(tekst.strip()) <= MAX_ZN:
@@ -235,12 +254,17 @@ def main(root='.', now=None, get=D.get_json, ask=D.post, log=print, site=D.SITE)
                 pliki[k] = get(f'{site}/data/{n}.json')
             except Exception as e:   # noqa: BLE001 — brak jednego pliku = mniej faktów, nie brak tekstu
                 log(f'ai krypto: {n}.json nieczytelny ({type(e).__name__}) — bez tego tematu')
+        try:   # v697: osobno — bez tego pliku tekst powstaje jak dotąd, tylko bez zdania o gotówce
+            gx = get(f'{site}/data/gieldy.json')
+        except Exception:   # noqa: BLE001
+            gx = None
         zn, tm = {}, []
         f = fakty(pliki, now, znaki=zn, tematy=tm)
         if not f or len(f) < 3:
             log('ai krypto: za mało świeżych danych (potrzebne co najmniej 3 fakty) — bez tekstu'); return 0
         fe, kand = fakty(pliki, now, en=True) or [], None
         nas = {k: ' '.join(x for x in F if x.startswith(PREF['fng'])) for k, F in (('pl', f), ('en', fe))}   # v686: gotowe zdanie o nastroju
+        nas = {k: (gotowka(gx, now.date(), k == 'en') + ' ' + nas[k]).strip() for k in nas}   # v697: przed nim gotówka na giełdach
         f, fe, tm = [x for x in f if not x.startswith(PREF['fng'])], [x for x in fe if not x.startswith(PREF['fng'])], [x for x in tm if x != 'fng']
         razem = lambda w: {k: (w[k].strip() + ' ' + nas[k]).strip() for k in ('pl', 'en')}   # noqa: E731
         tekst_f, tekst_en, slow, uwaga = '\n'.join(f), '\n'.join(fe), '\n'.join(NAZWY_EN), ''
@@ -265,7 +289,7 @@ def main(root='.', now=None, get=D.get_json, ask=D.post, log=print, site=D.SITE)
                 uwaga = f'\n<uwaga>Poprzedni tekst odrzucony ({"; ".join(zle)}). Popraw to i napisz od nowa.</uwaga>'
                 log(f'ai krypto: próba {proba} odrzucona — {"; ".join(zle)}'); continue
             _zapisz(root, now, razem(w))
-            log(f'ai krypto: zapisano {PLIK} (próba {proba}; {len(f)} faktów)'); return 0
+            log(f'ai krypto: zapisano {PLIK} (próba {proba}; {len(f)} faktów; gotówka na giełdach: {"jest" if gotowka(gx, now.date()) else "brak"})'); return 0
         w = uzupelnij(kand, tm, f, fe) if kand else None
         if w and not any(ocena(w[k], dozw, zn, tm) for k in ('pl', 'en')):
             _zapisz(root, now, razem(w))

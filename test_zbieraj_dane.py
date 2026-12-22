@@ -93405,3 +93405,33 @@ class GotowkaNaGieldachV696(unittest.TestCase):
         self.assertIn('nasz odczyt jednej sieci 9600 mln USD jest większy niż suma wszystkich sieci 3861', k.gxb695_uwagi(F, self.NOW)[0])
         h = open(os.path.join(self.ROOT, 'index.html'), encoding='utf-8').read(); self.assertIn("gxCexTiles(c,old)}</div>`+gxStIn(D)", h)
         x = json.loads(re.search(r'const EXTRA387=(\{.*?\});\n', h).group(1)); self.assertEqual(set(x['pl']), set(x['en']))
+
+
+class AiGotowkaV697(unittest.TestCase):
+    """v697: zdanie o gotówce na giełdach dopisuje kod — te same liczby co karta; model ich nie dostaje."""
+    B = AiKryptoV682
+    ROOT = B.ROOT
+    GX = {'v': 1, 'btc': {'st': {'dzien': '2026-12-22', 'razem': {'m': 52565, 'z7': -1099, 'z30': -1463, 'z90': -11759}}}}
+    PL = 'Gotówka na trzech dużych giełdach (USDT i USDC, 22.12): 52,6 mld USD; w 30 dni ubyło 1,5 mld USD, w 90 dni ubyło 11,8 mld USD.'
+    EN = 'Cash on three large exchanges (USDT and USDC, 22 December): 52.6 billion USD; over 30 days down 1.5 billion USD, over 90 days down 11.8 billion USD.'
+
+    def test_zdanie(self):
+        m, d = self.B._mod(self), self.B.NOW.date(); self.assertEqual((m.gotowka(self.GX, d), m.gotowka(self.GX, d, True)), (self.PL, self.EN))
+        g = lambda **r: {'btc': {'st': {'dzien': '2026-12-22', 'razem': dict({'m': 900, 'z30': 250, 'z90': 0.2}, **r)}}}   # noqa: E731
+        self.assertEqual(m.gotowka(g(), d), 'Gotówka na trzech dużych giełdach (USDT i USDC, 22.12): 900 mln USD; w 30 dni przybyło 250 mln USD, w 90 dni bez zmian.')
+        for x in (None, {}, {'btc': {}}, {'btc': {'st': {}}}, g(z90=None), g(m=0), g(z30=True)): self.assertEqual(m.gotowka(x, d), '')
+        self.assertEqual(m.gotowka(self.GX, d + datetime.timedelta(days=5)), '', 'stary stan — bez zdania'); self.assertEqual(m.gotowka(self.GX, d - datetime.timedelta(days=1)), '')
+
+    def test_karta_mowi_ze_to_nie_sygnal(self):
+        h = open(os.path.join(self.ROOT, 'index.html'), encoding='utf-8').read()
+        self.assertIn('nie zapowiadała ceny bitcoina w kolejnym tygodniu ani miesiącu.', h); self.assertIn('did not foretell the price of bitcoin in the following week or month.', h)
+
+    def test_calosc_i_dlugosc(self):
+        import json as _j, tempfile
+        m, c0 = self.B._mod(self), []
+        def ask(c): c0.append(c['messages'][1]['content']); return {'choices': [{'message': {'content': _j.dumps(self.B.DOBRY)}}]}
+        def get(u): return {'ceny-krypto': self.B.P['ceny'], 'etf': self.B.P['etf'], 'krypto': self.B.P['krypto'], 'gieldy': self.GX}[u.rsplit('/', 1)[1][:-5]]
+        d, L = tempfile.mkdtemp(), []; m.main(root=d, now=self.B.NOW, get=get, ask=ask, log=L.append)
+        w = _j.load(open(os.path.join(d, 'ai', 'krypto.json'), encoding='utf-8')); self.assertIn('gotówka na giełdach: jest', L[-1])
+        self.assertEqual((w['pl'], w['en']), (self.B.DOBRY['pl'] + ' ' + self.PL + self.B.NAS['pl'], self.B.DOBRY['en'] + ' ' + self.EN + self.B.NAS['en'])); self.assertNotIn('52,6', c0[0], 'model nie dostaje tych liczb')
+        self.assertLess(m.MAX_ZN + max(len(self.PL), len(self.EN)) + max(len(x) for x in self.B.NAS.values()) + 40, 1200, 'całość mieści się w limicie strony')
