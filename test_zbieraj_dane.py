@@ -89939,6 +89939,33 @@ class AiOpisyV652(unittest.TestCase):
             self.assertEqual(len(W), ile); self.assertEqual(len(L), len(log)); [self.assertIn(b, a) for a, b in zip(L, log)]
             self.assertEqual(os.path.exists(f), log[-1] == 'zapisano')
 
+    def test_v679_pominiety_rynek_dopisany_z_faktow(self):
+        import shutil
+        import tempfile
+        m = self._m('ai_dzis'); t = tempfile.mkdtemp(); self.addCleanup(shutil.rmtree, t, True); open(os.path.join(t, 'index.html'), 'w').close()
+        PL = 'Akcje na świecie spadły w ostatnim tygodniu o 1,9%, ale w ostatnich 3 sesjach wzrosły o 2,1%. Złoto spadło w ostatniej sesji o 1,5%.'
+        EN = 'Global stocks fell 1.9% over the past week, but rose 2.1% over the last 3 sessions. Gold fell 1.5% in the last session.'
+        f, fe = m.fakty(self.J, self.NOW, {}), m.fakty(self.J, self.NOW, {}, en=True)
+        w = m.uzupelnij({'pl': PL, 'en': EN}, self.J, f, fe)
+        self.assertEqual(w['pl'], PL + ' Bitcoin: spadek o 20,7% w ostatnim miesiącu i wzrost o 0,4% w ostatniej dobie (spokojnie).')
+        self.assertEqual(w['en'], EN + ' Bitcoin: down 20.7% over the past month and up 0.4% in the last day (calm).')
+        zn = {}; m.fakty(self.J, self.NOW, {}, znaki=zn); d = m.liczby('\n'.join(f))
+        self.assertEqual([m.sprawdz(w[k], d) or m.kierunek(w[k], zn) or m.brak_rynku(w[k], self.J) for k in ('pl', 'en')], [None, None], 'dopisek przechodzi te same kontrole')
+        self.assertEqual(m.uzupelnij({'pl': PL, 'en': EN}, self.J, [x for x in f if not x.startswith('Bitcoin')], fe), None, 'bez linii faktów rynku — nic nie dopisujemy')
+        self.assertEqual(m.brakujace('Złoto i akcje.', self.J), ['krypto']); self.assertEqual(m.brakujace('nic', self.J), ['swiat', 'krypto', 'zloto'])
+        L = []
+        for odp, log, zapis in (([{'pl': PL, 'en': EN}] * 3, ['pominięty rynek: Bitcoin'] * 3 + ['pominięty rynek (Bitcoin) dopisany'], True),
+                                ([{'pl': PL.replace('1,9', '7,7'), 'en': EN}] * 3, ['liczby spoza danych'] * 3 + ['wszystkie próby odrzucone'], False),
+                                ([{'pl': PL.replace('1,9', '7,7'), 'en': EN}, {'pl': PL, 'en': EN}, {'pl': 'x', 'en': 'y'}], ['liczby spoza', 'pominięty rynek', 'zła długość', 'dopisany'], True)):
+            q = iter(odp); L.clear(); p = os.path.join(t, 'ai', 'dzis.json')
+            if os.path.exists(p):
+                os.replace(p, p + '.stary')
+            self.assertEqual(m.main(root=t, now=self.NOW, get=lambda u: self.J, ask=lambda c: {'choices': [{'message': {'content': json.dumps(next(q))}}]}, log=L.append), 0)
+            self.assertEqual(len(L), len(log), L); [self.assertIn(b, a) for a, b in zip(L, log)]
+            self.assertEqual(os.path.exists(p), zapis)
+            if zapis:
+                z = json.load(open(p, encoding='utf-8')); self.assertIn('Bitcoin: spadek o 20,7%', z['pl']); self.assertEqual(z['day'], '2026-12-18')
+
     def test_zagranica_kierunek_i_angielski(self):
         m = self._m('ai_obce'); J = AiZagranicaV601.J; now = AiZagranicaV601.NOW; zn = {}; m.fakty(J, now, znaki=zn)
         self.assertEqual(zn, {'500': 1, '50': -1, '475': -1, '457': -1, '635': -1})

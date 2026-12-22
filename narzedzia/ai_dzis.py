@@ -165,13 +165,37 @@ def kierunek(tekst, znaki, gora=GORA, dol=DOL):
     return None
 
 
-def brak_rynku(tekst, j):
-    """v652: rynek, którego zmiana jest w faktach, a tekst o nim milczy. Powód albo None."""
+def brakujace(tekst, j):
+    """v679: wszystkie rynki, których zmiana jest w faktach, a tekst o nich milczy (klucze NAZWY, w kolejności faktów)."""
+    out = []
     for a, sl in SLOWA.items():
         x = (j.get('a1') or {}).get(a) or {}
         if any(isinstance((x.get(m) or {}).get('p'), (int, float)) for m in ('i', 't')) and not any(s in str(tekst).lower() for s in sl):
-            return f'pominięty rynek: {NAZWY[a]}'
-    return None
+            out.append(a)
+    return out
+
+
+def brak_rynku(tekst, j):
+    """v652: rynek, którego zmiana jest w faktach, a tekst o nim milczy. Powód albo None."""
+    b = brakujace(tekst, j)
+    return f'pominięty rynek: {NAZWY[b[0]]}' if b else None
+
+
+def uzupelnij(w, j, f, fe):
+    """v679: model we wszystkich próbach pominął rynek z faktów (22.12.2026: trzy razy bez Bitcoina po −24% w miesiącu), a poza tym tekst był dobry —
+    dopisujemy ten rynek zdaniem złożonym przez kod wprost z linii faktów tego rynku (te same liczby, kierunki i okresy co w faktach; lepsze niż brak
+    całego tekstu). f / fe — fakty po polsku / angielsku. → {'pl', 'en'} albo None, gdy dla pominiętego rynku nie ma linii faktów."""
+    out = {}
+    for k, F, N, i in (('pl', f, NAZWY, ' i '), ('en', fe, NAZWY_F_EN, ' and ')):
+        t = str(w.get(k) or '').strip()
+        for a in brakujace(t, j):
+            pre = N[a] + ': '
+            cz = [x[len(pre):].rstrip('.') for x in (F or []) if isinstance(x, str) and x.startswith(pre)]
+            if not cz:
+                return None
+            t += ('' if t.endswith(('.', '!', '?')) else '.') + ' ' + pre + i.join(cz) + '.'
+        out[k] = t
+    return out
 
 
 def sprawdz(tekst, dozwolone):
@@ -196,6 +220,13 @@ def get_json(url, timeout=30):
         return json.loads(r.read())
 
 
+def zapisz(root, now, j, w):
+    os.makedirs(os.path.join(root, 'ai'), exist_ok=True)
+    with open(os.path.join(root, PLIK), 'w', encoding='utf-8') as fh:
+        json.dump({'v': 1, 'at': now.isoformat(timespec='seconds'), 'day': j.get('day'), 'pl': w['pl'].strip(), 'en': w['en'].strip(), 'model': MODEL},
+                  fh, ensure_ascii=False)
+
+
 def main(root='.', now=None, get=get_json, ask=post, log=print, site=SITE):
     now = now or dt.datetime.now(dt.timezone.utc)
     try:
@@ -207,10 +238,11 @@ def main(root='.', now=None, get=get_json, ask=post, log=print, site=SITE):
         f = fakty(j, now, ev, znaki=zn)
         if not f:
             log('ai dziś: brak świeżych danych ekranu „Dziś” — bez tekstu'); return 0
-        tekst_f = '\n'.join(f); tekst_en = '\n'.join(fakty(j, now, {**ev, **ev_en}, en=True) or []); slow = '\n'.join(slowniczek(j, ev, ev_en)); dozw = liczby(tekst_f) | liczby(slow)
+        fe = fakty(j, now, {**ev, **ev_en}, en=True) or []
+        tekst_f = '\n'.join(f); tekst_en = '\n'.join(fe); slow = '\n'.join(slowniczek(j, ev, ev_en)); dozw = liczby(tekst_f) | liczby(slow)
         for dd, mm in re.findall(r'\b(\d{2})\.(\d{2})\b', tekst_f):   # data „15.12” może paść jako „15 grudnia” / „December 15”
             dozw |= {dd.lstrip('0'), mm.lstrip('0')}
-        uwaga = ''
+        uwaga, kand = '', None   # v679: kand — pierwszy tekst, któremu brakowało tylko rynku
         for proba in range(1, PROBY + 1):
             odp = ask({'model': MODEL, 'max_tokens': 900, 'temperature': 0.0 if proba == 2 else 0.2,
                        'response_format': {'type': 'json_object', 'schema': SCHEMAT},
@@ -223,14 +255,17 @@ def main(root='.', now=None, get=get_json, ask=post, log=print, site=SITE):
                 log(f'ai dziś: próba {proba} — odpowiedź nie jest JSON'); continue
             w = {k: popraw(w.get(k), k) for k in ('pl', 'en')} if isinstance(w, dict) else {}
             zle = [f'{k}: {p}' for k in ('pl', 'en') for p in [sprawdz(w.get(k), dozw) or kierunek(w.get(k), zn) or brak_rynku(w.get(k), j)] if p]
+            if zle and kand is None and not any(sprawdz(w.get(k), dozw) or kierunek(w.get(k), zn) for k in ('pl', 'en')):
+                kand = w
             if zle:
                 uwaga = f'\n<uwaga>Poprzedni tekst odrzucony ({"; ".join(zle)}). Popraw to i napisz od nowa.</uwaga>'   # v652: model wie, co było źle
                 log(f'ai dziś: próba {proba} odrzucona — {"; ".join(zle)}'); continue
-            os.makedirs(os.path.join(root, 'ai'), exist_ok=True)
-            with open(os.path.join(root, PLIK), 'w', encoding='utf-8') as fh:
-                json.dump({'v': 1, 'at': now.isoformat(timespec='seconds'), 'day': j.get('day'), 'pl': w['pl'].strip(), 'en': w['en'].strip(), 'model': MODEL},
-                          fh, ensure_ascii=False)
-            log(f'ai dziś: zapisano {PLIK} (próba {proba}; {len(f)} faktów)'); return 0
+            zapisz(root, now, j, w); log(f'ai dziś: zapisano {PLIK} (próba {proba}; {len(f)} faktów)'); return 0
+        w = uzupelnij(kand, j, f, fe) if kand else None   # v679: ostatnia deska — rynek dopisany zdaniem z faktów, potem te same trzy kontrole
+        zle = [f'{k}: {p}' for k in ('pl', 'en') for p in [sprawdz(w.get(k), dozw) or kierunek(w.get(k), zn) or brak_rynku(w.get(k), j)] if p] if w else ['brak']
+        if not zle:
+            nm = ', '.join(NAZWY[a] for a in brakujace(kand.get('pl'), j) + [a for a in brakujace(kand.get('en'), j) if a not in brakujace(kand.get('pl'), j)])
+            zapisz(root, now, j, w); log(f'ai dziś: zapisano {PLIK} — pominięty rynek ({nm}) dopisany zdaniem z faktów'); return 0
         log('ai dziś: wszystkie próby odrzucone — bez nowego tekstu (strona ukryje stary po 36 h)')
     except Exception as e:   # noqa: BLE001 — nic tu nie psuje przebiegu
         log(f'ai dziś: błąd ({type(e).__name__}: {str(e)[:160]}) — bez tekstu')
