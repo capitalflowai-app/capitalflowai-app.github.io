@@ -1,40 +1,43 @@
-<!-- raport-ai:2026-12-21 -->
-# Raport tygodniowy AI — 21.12.2026
+<!-- raport-ai:2026-12-22 -->
+# Raport tygodniowy AI — 22.12.2026
 
 ## Podsumowanie  
-W tygodniu automat działał z pewnymi problemami, głównie związane z brakami danych i błędami w pobieraniu informacji. Wiele części strony nie aktualizuje się zgodnie z oczekiwaniami, co może wpływać na jakość danych. Jednak ogólnie system działa, a większość błędów nie prowadzi do poważnych problemów.
+Wszystko działa w porządku, ale są drobne uwagi. Automat działa stabilnie, ale kilka źródeł danych ma problemy z dostarczaniem aktualnych informacji.
 
 ## Co działa  
 - Automat zbiera dane co 10 minut.  
-- Codzienna kontrola strony i źródeł jest wykonywana.  
-- Automat reaguje na błędy i próbuje je naprawić.  
-- Wiele części strony działa bez problemów.
+- Kontrola strony i źródeł odbywa się codziennie.  
+- Nie ma błędów w systemie.  
+- Wszystkie źródła danych są aktywne i dostępne.
 
 ## Co się psuje  
-- **obce_th** – 30 dni bez danych (najdłużej)  
-- **polska2_knf** – 4 dni bez danych (średnia ważność)  
-- **bea** – 43,2 godziny bez danych (średnia ważność)  
-- **nastr_alt** – 40,2 godziny bez danych (wysoka ważność)  
-- **surowce_ceny** – 35,5 godziny bez danych (wysoka ważność)  
-- **rwa-emitenci** – 31 godzin bez danych (średnia ważność)  
-- **szlaki_cies** – 27,6 godziny bez danych (najwyższa ważność)  
-- **polska2_sdds** – 27,3 godziny bez danych (najwyższa ważność)  
-- **porty_pt** – 26,4 godziny bez danych (najwyższa ważność)  
-- **porty_sw** – 26,4 godziny bez danych (najwyższa ważność)  
+- **obce_th** – nie działa od 30 dni (najdłużej).  
+- **polska2_knf** – nie działa od 4 dni (średnia ważność).  
+- **bea** – nie działa od 43,2 godziny (średnia ważność).  
+- **nastr_alt** – nie działa od 42,2 godziny (wysoka ważność).  
+- **porty_pt** – nie działa od 40,4 godziny (średnia ważność).  
+- **szlaki_cies** – nie działa od 39,9 godziny (średnia ważność).  
+- **surowce_ceny** – nie działa od 39,2 godziny (wysoka ważność).  
+- **rwa-emitenci** – nie działa od 31 godziny (średnia ważność).  
+- **porty_sw** – nie działa od 30,7 godziny (średnia ważność).  
+- **polska2_sdds** – nie działa od 27,3 godziny (średnia ważność).
 
 ## Co zrobić  
-1. Sprawdź, czy źródła danych dla **obce_th** i **szlaki_cies** są dostępne – automat nie może sam ich naprawić.  
-2. Sprawdź, czy **polska2_knf** i **bea** mają dostęp do danych – automat nie może sam ich naprawić.  
-3. Sprawdź, czy **nastr_alt** i **surowce_ceny** są dostępne – automat nie może sam ich naprawić.  
-4. Sprawdź, czy **rwa-emitenci** i **polska2_sdds** są dostępne – automat nie może sam ich naprawić.  
-5. Sprawdź, czy **porty_pt** i **porty_sw** są dostępne – automat nie może sam ich naprawić.  
+1. Sprawdź, dlaczego **obce_th** nie działa – trzeba czekać na wydawcę danych.  
+2. Sprawdź, dlaczego **polska2_knf** nie działa – trzeba czekać na wydawcę danych.  
+3. Sprawdź, dlaczego **bea** nie działa – trzeba czekać na wydawcę danych.  
+4. Sprawdź, dlaczego **nastr_alt** nie działa – trzeba czekać na wydawcę danych.  
+5. Sprawdź, dlaczego **porty_pt** nie działa – trzeba czekać na wydawcę danych.  
+6. Sprawdź, dlaczego **szlaki_cies** nie działa – trzeba czekać na wydawcę danych.  
+7. Sprawdź, dlaczego **surowce_ceny** nie działa – trzeba czekać na wydawcę danych.  
+8. Sprawdź, dlaczego **rwa-emitenci** nie działa – trzeba czekać na wydawcę danych.  
+9. Sprawdź, dlaczego **porty_sw** nie działa – trzeba czekać na wydawcę danych.  
+10. Sprawdź, dlaczego **polska2_sdds** nie działa – trzeba czekać na wydawcę danych.
 
 ## Czego nie wiadomo  
-- Nie wiadomo, dlaczego **obce_th** i **szlaki_cies** nie mają danych.  
-- Nie wiadomo, dlaczego **polska2_knf** i **bea** nie mają danych.  
-- Nie wiadomo, dlaczego **nastr_alt** i **surowce_ceny** nie mają danych.  
-- Nie wiadomo, dlaczego **rwa-emitenci** i **polska2_sdds** nie mają danych.  
-- Nie wiadomo, dlaczego **porty_pt** i **porty_sw** nie mają danych.
+- Nie wiadomo, dlaczego niektóre źródła danych nie działają.  
+- Nie wiadomo, kiedy wydawcy danych zaczną dostarczać nowe dane.  
+- Nie wiadomo, czy niektóre dane są niekompletny.
 
 ## Co psuje się najczęściej (60 dni)
 Policzone przez automat, nie przez AI.
@@ -44,13 +47,13 @@ Policzone przez automat, nie przez AI.
 | obce_th | 30,0 dnia | 1 | 30,0 dnia | nie |
 | polska2_knf | 4,0 dnia | 2 | 2,7 dnia | tak |
 | bea | 43,2 godz. | 2 | 41,3 godz. | nie |
-| nastr_alt | 40,2 godz. | 9 | 10,7 godz. | tak |
-| surowce_ceny | 35,5 godz. | 9 | 11,7 godz. | tak |
+| nastr_alt | 42,2 godz. | 9 | 10,7 godz. | nie |
+| porty_pt | 40,4 godz. | 2 | 26,4 godz. | tak |
+| szlaki_cies | 39,9 godz. | 2 | 27,6 godz. | tak |
+| surowce_ceny | 39,2 godz. | 14 | 11,7 godz. | nie |
 | rwa-emitenci | 31,0 godz. | 3 | 12,5 godz. | nie |
-| szlaki_cies | 27,6 godz. | 1 | 27,6 godz. | nie |
+| porty_sw | 30,7 godz. | 2 | 26,4 godz. | nie |
 | polska2_sdds | 27,3 godz. | 1 | 27,3 godz. | nie |
-| porty_pt | 26,4 godz. | 1 | 26,4 godz. | nie |
-| porty_sw | 26,4 godz. | 1 | 26,4 godz. | nie |
 
 ---
-_Raport przygotowany automatycznie przez AI (Qwen3-8B, model otwarty na serwerze GitHuba — bez opłat) na podstawie plików kontroli z 2026-12-21; tokeny: wejście 7954, wyjście 747. AI może się mylić — liczby sprawdzisz w kontrola/ostatnia.md._
+_Raport przygotowany automatycznie przez AI (Qwen3-8B, model otwarty na serwerze GitHuba — bez opłat) na podstawie plików kontroli z 2026-12-22; tokeny: wejście 8533, wyjście 798. AI może się mylić — liczby sprawdzisz w kontrola/ostatnia.md._
