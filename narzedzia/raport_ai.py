@@ -119,6 +119,78 @@ def najczestsze_awarie(oc, ile=10):
                      [f"| {re.sub(r'[^0-9A-Za-z_-]', '', w[0])[:40]} | {czas(w[1])} | {int(w[2])} | {czas(w[3])} | {'tak' if w[4] is True else 'nie'} |" for w in R])
 
 
+def trwa_teraz(oj):
+    """v681: awarie trwające w chwili kontroli (kontrola/ostatnia.json → awarie.trwa) → [(część, od, godziny albo None)], od najdłuższej. Brak = []."""
+    aw = oj.get('awarie') if isinstance(oj, dict) and isinstance(oj.get('awarie'), dict) else {}
+    out = []
+    for x in aw.get('trwa') if isinstance(aw.get('trwa'), list) else []:
+        if isinstance(x, dict) and isinstance(x.get('czesc'), str) and isinstance(x.get('od'), str) and len(x['od']) >= 16:
+            h = x.get('h') if isinstance(x.get('h'), (int, float)) and not isinstance(x.get('h'), bool) else None
+            c = re.sub(r'[^0-9A-Za-z_-]', '', x['czesc'])[:40]
+            if c:
+                out.append((c, x['od'], h))
+    return sorted(out, key=lambda w: -(w[2] or 0))
+
+
+def _czas_h(h):
+    return (f'{h / 24:.1f} dnia' if h >= 48 else f'{h:.1f} godz.').replace('.', ',', 1)
+
+
+def sekcja_psuje(tr, at=None):
+    """v681: treść „Co się psuje” z listy trwa_teraz — liczy kod, nie AI."""
+    kiedy = f' (kontrola {at[8:10]}.{at[5:7]} {at[11:16]} UTC)' if isinstance(at, str) and len(at) >= 16 else ''
+    if not tr:
+        return f'Nic — w chwili ostatniej kontroli{kiedy} każda część automatu odpowiadała.\n\n_Lista z kontroli, nie z AI._'
+    return '\n'.join(f'- **{c}** — bez odpowiedzi od {od[8:10]}.{od[5:7]} {od[11:16]} UTC' + (f' ({_czas_h(h)})' if h is not None else '') + '; automat ponawia sam.'
+                     for c, od, h in tr) + f'\n\n_Lista z kontroli{kiedy}, nie z AI. Części naprawione nie są tu wymieniane._'
+
+
+def _sekcja(naglowek):
+    return re.compile(r'(^##[ \t]*' + re.escape(naglowek) + r'[^\n]*\n)(.*?)(?=^##[ \t]|\Z)', re.S | re.M)
+
+
+def podmien_sekcje(tekst, naglowek, nowa):
+    """v681: treść pod „## naglowek” (do następnego „## ”) zastąpiona nową; bez nagłówka — sekcja wstawiona przed „## Co zrobić” albo na końcu."""
+    wz = _sekcja(naglowek)
+    if wz.search(tekst):
+        return wz.sub(lambda m: m.group(1) + nowa.strip() + '\n\n', tekst, count=1)
+    blok = f'## {naglowek}\n{nowa.strip()}\n\n'
+    m = re.search(r'^##[ \t]*Co zrobić', tekst, re.M)
+    return tekst[:m.start()] + blok + tekst[m.start():] if m else tekst.rstrip() + '\n\n' + blok
+
+
+def filtruj_kroki(tekst, znane, trwa):
+    """v681: w „Co zrobić” znikają wiersze o częściach znanych z historii awarii, które teraz nie trwają (22.12.2026: „Sprawdź, dlaczego obce_th nie działa”, choć działało);
+    numeracja od nowa; nic nie zostało — zdanie, że nic nie trzeba robić."""
+    wz = _sekcja('Co zrobić')
+    m = wz.search(tekst)
+    if not m:
+        return tekst
+    kroki, n = [], 0
+    for w in m.group(2).split('\n'):
+        nazwy = set(re.findall(r'[\w-]+', w)) & set(znane)
+        if nazwy and not nazwy & set(trwa):
+            continue
+        if re.match(r'\s*\d+[.)]\s', w):
+            n += 1
+            w = re.sub(r'^(\s*)\d+([.)]\s)', lambda x: f'{x.group(1)}{n}{x.group(2)}', w, count=1)
+        kroki.append(w)
+    tresc = '\n'.join(kroki).strip()
+    if not re.search(r'^\s*(?:\d+[.)]|[-*])\s', tresc, re.M):
+        tresc = 'Nic nie trzeba robić — automat sam ponawia nieudane pobrania, a kontrola codziennie sprawdza, czy wróciły.'
+    return tekst[:m.start(2)] + tresc + '\n\n' + tekst[m.end(2):]
+
+
+def popraw_raport(tekst, oj, oc):
+    """v681: „Co się psuje” z kontroli, kroki bez części naprawionych. oj = kontrola/ostatnia.json, oc = kontrola/ocena-zrodel.json."""
+    tr = trwa_teraz(oj)
+    aw = oj.get('awarie') if isinstance(oj, dict) and isinstance(oj.get('awarie'), dict) else {}
+    znane = {x.get('czesc') for x in (aw.get('naprawione') or []) + (aw.get('trwa') or []) if isinstance(x, dict) and isinstance(x.get('czesc'), str)}
+    znane |= {w[0] for w in (oc.get('ranking') if isinstance(oc, dict) and isinstance(oc.get('ranking'), list) else []) if isinstance(w, list) and w and isinstance(w[0], str)}
+    t = podmien_sekcje(tekst, 'Co się psuje', sekcja_psuje(tr, oj.get('at') if isinstance(oj, dict) else None))
+    return filtruj_kroki(t, {x for x in znane if len(x) >= 3}, {c for c, _, _ in tr})
+
+
 def historia_7_dni(hist, now):
     """Linie „czas, błędy zbieracza, uwagi, błędy kontroli, przeglądarka” z ostatnich 7 dni."""
     out = []
@@ -148,8 +220,11 @@ def zbierz(root, now, site, get):
     except Exception as e:   # noqa: BLE001 — odczyt strony jest dodatkiem; błąd = raport bez tej części
         notatki.append(f'brak meta.json ze strony ({type(e).__name__})')
     tab = najczestsze_awarie(_json(root, 'kontrola/ocena-zrodel.json'))
+    tr = trwa_teraz(_json(root, 'kontrola/ostatnia.json'))   # v681: obecne awarie na początku, wyraźnie oddzielone od historii
     czesci = [f'DZIŚ: {now.strftime("%Y-%m-%d %H:%M")} UTC',
-              '### Co psuje się najczęściej (ostatnie 60 dni, policzone przez automat)\n' + (tab or 'brak historii'),
+              '### TRWA TERAZ — jedyne części, które w tej chwili nie odpowiadają (wszystkie inne działają)\n'
+              + ('\n'.join(f'- {c}: od {od[:16].replace("T", " ")} UTC' + (f', {_czas_h(h)}' if h is not None else '') for c, od, h in tr) or 'nic — wszystko odpowiada'),
+              '### Historia 60 dni — to NIE są obecne awarie (część z nich dawno działa)\n' + (tab or 'brak historii'),
               '### Kontrola strony (kontrola/ostatnia.md, przycięta)\n' + przytnij_kontrole(md),
               '### Awarie wg kontroli (kontrola/ostatnia.json)\n' + json.dumps(fakty_awarie_kontroli(_json(root, 'kontrola/ostatnia.json')), ensure_ascii=False),
               '### Ostatnie 7 dni kontroli (kontrola/historia.json)\n' + ('\n'.join(historia_7_dni(_json(root, 'kontrola/historia.json'), now)) or 'brak wpisów'),
@@ -312,6 +387,7 @@ def main(env=None, root='.', now=None, post=None, get=None, issue=None, log=prin
         if kod != 200 or not tekst:
             log(f'raport AI: pusta albo błędna odpowiedź (HTTP {kod}, {powod}) — bez raportu'); return 0
         tekst = maskuj(_MYSLI.sub('', tekst).strip() or tekst, klucz)
+        tekst = popraw_raport(tekst, _json(root, 'kontrola/ostatnia.json'), _json(root, 'kontrola/ocena-zrodel.json'))   # v681
         uz = (odp.get('usage') or {}) if isinstance(odp, dict) else {}
         zuzycie = f"tokeny: wejście {uz.get('input_tokens', uz.get('prompt_tokens', '?'))}, wyjście {uz.get('output_tokens', uz.get('completion_tokens', '?'))}"
         if powod == 'max_tokens':

@@ -91117,6 +91117,58 @@ class TestV623RaportAwarie(unittest.TestCase):
         self.assertIn('## Co psuje się najczęściej (60 dni)\nPoliczone przez automat, nie przez AI.\n\n| część |', r); self.assertLess(r.index('Raport.'), r.index('| obce_th |'))
 
 
+class RaportAiFaktyV681(unittest.TestCase):
+    """v681: „Co się psuje” liczy kod z kontroli; kroki o częściach naprawionych znikają (22.12.2026: AI wzięło historię 60 dni za obecne awarie)."""
+    OJ = {'at': '2026-12-22T07:31:49+00:00', 'awarie': {
+        'trwa': [{'czesc': 'lng_dz', 'od': '2026-12-22T06:31:15+00:00', 'h': 0.9}, {'czesc': 'polska2_knf', 'od': '2026-12-18T17:05:10+00:00', 'h': 86.4}, {'czesc': 5}, {'czesc': 'x', 'od': 'zle'}],
+        'naprawione': [{'czesc': 'bop', 'od': '2026-12-21T12:22:41+00:00', 'h': 1.1}, {'czesc': 'obce_th', 'od': '2026-11-21T12:24:58+00:00', 'h': 720.6}]}}
+    OC = {'ranking': [['obce_th', 643.2, 1, 643.2, False], ['bea', 43.2, 3, 20.0, False], ['polska2_knf', 86.4, 1, 86.4, True]]}
+    AI = ('## Podsumowanie\nSą drobne uwagi.\n\n## Co działa\n- Automat.\n\n## Co się psuje\n- **obce_th** – nie działa od 30 dni.\n- **bea** – 43,2 godziny.\n\n'
+          '## Co zrobić\n1. Sprawdź, dlaczego **obce_th** nie działa.\n2. Sprawdź **polska2_knf** – czekać na wydawcę.\n3. Sprawdź, dlaczego **bea** nie działa.\n4. Czytaj raport co tydzień.\n\n'
+          '## Czego nie wiadomo\n- Przyczyna przerwy bea.\n')
+
+    def setUp(self):
+        import importlib.util
+        sp = importlib.util.spec_from_file_location('v681_raport', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'narzedzia', 'raport_ai.py'))
+        self.m = importlib.util.module_from_spec(sp); sp.loader.exec_module(self.m)
+
+    def test_popraw_raport(self):
+        self.assertEqual(self.m.trwa_teraz(self.OJ), [('polska2_knf', '2026-12-18T17:05:10+00:00', 86.4), ('lng_dz', '2026-12-22T06:31:15+00:00', 0.9)])
+        r = self.m.popraw_raport(self.AI, self.OJ, self.OC)
+        psuje = r.split('## Co się psuje\n')[1].split('## Co zrobić')[0]
+        self.assertEqual(psuje.split('\n')[:2], ['- **polska2_knf** — bez odpowiedzi od 18.12 17:05 UTC (3,6 dnia); automat ponawia sam.',
+                                                 '- **lng_dz** — bez odpowiedzi od 22.12 06:31 UTC (0,9 godz.); automat ponawia sam.'])
+        self.assertNotIn('obce_th', psuje); self.assertIn('kontrola 22.12 07:31 UTC', psuje)
+        kroki = r.split('## Co zrobić\n')[1].split('## Czego nie wiadomo')[0].strip().split('\n')
+        self.assertEqual(kroki, ['1. Sprawdź **polska2_knf** – czekać na wydawcę.', '2. Czytaj raport co tydzień.'])
+        self.assertTrue(r.startswith('## Podsumowanie\nSą drobne uwagi.') and r.rstrip().endswith('- Przyczyna przerwy bea.'), 'reszta tekstu AI bez zmian')
+
+    def test_bez_sekcji_i_bez_awarii(self):
+        r = self.m.popraw_raport('## Podsumowanie\nOk.\n\n## Co zrobić\n1. Sprawdź obce_th.\n', {'at': '2026-12-22T07:31:49+00:00', 'awarie': {'trwa': [], 'naprawione': []}}, self.OC)
+        self.assertIn('## Co się psuje\nNic — w chwili ostatniej kontroli (kontrola 22.12 07:31 UTC) każda część automatu odpowiadała.', r)
+        self.assertLess(r.index('## Co się psuje'), r.index('## Co zrobić'))
+        self.assertIn('## Co zrobić\nNic nie trzeba robić', r)
+        self.assertEqual(self.m.popraw_raport('Tekst bez nagłówków.', None, None), 'Tekst bez nagłówków.\n\n## Co się psuje\nNic — w chwili ostatniej kontroli każda część automatu odpowiadała.\n\n_Lista z kontroli, nie z AI._\n\n')
+
+    def test_w_main_i_w_faktach(self):
+        import tempfile
+        now = datetime.datetime(2026, 12, 22, 8, 0, tzinfo=datetime.timezone.utc); wy = []
+        with tempfile.TemporaryDirectory() as tmp:
+            os.makedirs(os.path.join(tmp, 'kontrola'))
+            for n, v in (('ostatnia.json', self.OJ), ('ocena-zrodel.json', self.OC)):
+                with open(os.path.join(tmp, 'kontrola', n), 'w', encoding='utf-8') as f:
+                    json.dump(v, f)
+            with open(os.path.join(tmp, 'kontrola', 'ostatnia.md'), 'w', encoding='utf-8') as f:
+                f.write('# Kontrola\n')
+            post = lambda c: (wy.append(c), (200, {'choices': [{'message': {'content': self.AI}, 'finish_reason': 'stop'}]}))[1]   # noqa: E731
+            self.assertEqual(self.m.main({'AI_LOKALNE': '1'}, root=tmp, now=now, post=post, get=lambda u: '{}', log=lambda x: None), 0)
+            r = open(os.path.join(tmp, 'kontrola', 'raport-ai.md'), encoding='utf-8').read()
+        we = wy[0]['messages'][1]['content']
+        self.assertIn('### TRWA TERAZ', we); self.assertIn('- polska2_knf: od 2026-12-18 17:05 UTC, 3,6 dnia', we); self.assertLess(we.index('TRWA TERAZ'), we.index('Historia 60 dni'))
+        self.assertIn('- **polska2_knf** — bez odpowiedzi od 18.12', r); self.assertNotIn('Sprawdź, dlaczego **obce_th**', r)
+        self.assertIn('## Co psuje się najczęściej (60 dni)', r, 'tabela historii zostaje pod raportem')
+
+
 class TestV624StronyWykresy(unittest.TestCase):
     """v624: wykres i tabela na stronach tematycznych; kłopot z serią nie zabiera zdań i liczb."""
 
