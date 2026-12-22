@@ -1,4 +1,4 @@
-{"v": 1, "at": "2026-12-22T13:21:56+00:00",
+{"v": 1, "at": "2026-12-22T14:21:19+00:00",
 "p": {
 "aukcje/last/*/accepted_bln": {"w": 100},
 "aukcje/last/*/btc": {"w": 100},
@@ -645,7 +645,7 @@
 "indeksy/ix/*/h+n": {"w": 50},
 "indeksy/ix/*/rew": {"w": 79},
 "indeksy/ix/*/src": {"w": 25},
-"indeksy/ix/*/wst": {"w": 4},
+"indeksy/ix/*/wst": {"w": 8},
 "indeksy/ix/*/zap": {"w": 17},
 "indie/*/asof": {"w": 60},
 "indie/*/dl": {"w": 40},
