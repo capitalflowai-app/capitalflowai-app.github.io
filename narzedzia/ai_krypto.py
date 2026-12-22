@@ -42,6 +42,30 @@ GORA = re.compile(D.GORA.pattern + '|' + O.GORA.pattern, re.I)
 DOL = re.compile(D.DOL.pattern + '|' + O.DOL.pattern, re.I)
 
 
+# v689: przyimek przy funduszach musi zgadzać się z czasownikiem w tej samej części zdania (bez innego czasownika przepływu po drodze)
+_BEZ = r'(?:(?!wypłyn|odpłyn|napłyn|wpłyn|przypłyn)[^.;])*?'
+RX_Z_IN = re.compile(r'\b([Zz])( funduszy\b' + _BEZ + r'(?:napłyn|wpłyn|przypłyn))')
+RX_DO_OUT = re.compile(r'\b([Dd])o( funduszy\b' + _BEZ + r'(?:wypłyn|odpłyn))')
+RX_FROM_IN = re.compile(r'\bFrom (?:the )?((?:[Bb]itcoin|[Ee]ther(?:eum)?) ETFs),? ((?:about )?\d[\d.,]* (?:million|billion) USD) flowed in(?:to(?: the funds| them)?)?\b')
+RX_INTO_OUT = re.compile(r'\b(?:Into|To) (?:the )?((?:[Bb]itcoin|[Ee]ther(?:eum)?) ETFs),? ((?:about )?\d[\d.,]* (?:million|billion) USD) flowed out(?: of(?: the funds| them)?)?\b')
+RX_EN_ZLE = re.compile(r'\bfrom (?:the )?(?:(?:bitcoin|ether(?:eum)?) )?(?:ETFs|funds)\b(?:(?!\bflowed\b)[^.;])*\bflowed in|\binto (?:the )?(?:(?:bitcoin|ether(?:eum)?) )?(?:ETFs|funds)\b,?(?:(?!\bflowed\b|\band\b|\bwhile\b|\bbut\b)[^.;])*\bflowed out', re.I)
+
+
+def popraw_przyimek(t, k):
+    """v689: „Z funduszy … napłynęło” → „Do funduszy … napłynęło” (i odwrotnie); „From Ether ETFs, 121 million USD flowed into the funds” → „121 million USD flowed into Ether ETFs”."""
+    if not isinstance(t, str):
+        return t
+    if k == 'en':
+        return RX_INTO_OUT.sub(r'\2 flowed out of \1', RX_FROM_IN.sub(r'\2 flowed into \1', t))
+    t = RX_Z_IN.sub(lambda m: ('Do' if m[1] == 'Z' else 'do') + m[2], t)
+    return RX_DO_OUT.sub(lambda m: ('Z' if m[1] == 'D' else 'z') + m[2], t)
+
+
+def przyimek(t):
+    """v689: przyimek przy funduszach sprzeczny z czasownikiem (po poprawkach). Powód albo None."""
+    return 'przyimek sprzeczny z kierunkiem przy funduszach' if RX_Z_IN.search(t) or RX_DO_OUT.search(t) or RX_EN_ZLE.search(t) else None
+
+
 def pkt(v, en=False):
     """v686: liczba punktów wskaźnika z poprawną odmianą: „1 punkt”, „3 punkty”, „12 punktów”; „1 point”, „12 points”."""
     n = int(round(v))
@@ -192,7 +216,7 @@ def ocena(t, dozw, zn, tm):
     p = sprawdz(t, dozw)
     if not p and any(s in t.lower() for s in TEMATY['fng']):
         p = 'nastrój inwestorów opisuje program, nie model'
-    return p or D.strony(t, zn, GORA, DOL) or pominiety(t, tm)
+    return p or D.strony(t, zn, GORA, DOL) or przyimek(t) or pominiety(t, tm)
 
 
 def _zapisz(root, now, w):
@@ -232,7 +256,7 @@ def main(root='.', now=None, get=D.get_json, ask=D.post, log=print, site=D.SITE)
                 w = json.loads(tresc)
             except ValueError:
                 log(f'ai krypto: próba {proba} — odpowiedź nie jest JSON'); continue
-            w = {k: D.popraw(w.get(k), k) for k in ('pl', 'en')} if isinstance(w, dict) else {}
+            w = {k: popraw_przyimek(D.popraw(w.get(k), k), k) for k in ('pl', 'en')} if isinstance(w, dict) else {}
             zle = [f'{k}: {p}' for k in ('pl', 'en') for p in [ocena(w.get(k), dozw, zn, tm)] if p]
             if zle and all('pominięty temat' in x for x in zle):
                 kand = w   # v683: dobry poza pominiętym tematem — zapas, gdy żadna próba nie przejdzie

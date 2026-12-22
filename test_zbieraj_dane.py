@@ -93100,3 +93100,37 @@ class PlynnoscDniRoboczeV688(unittest.TestCase):
         for x in ('"usl382.avg30":"Średnio dziennie z 30 dni roboczych: {v}"', '"usl382.max30":"Najwięcej w 30 dniach roboczych: {v} ({d})"',
                   '"usl382.avg30":"Daily average over 30 business days: {v}"', '"usl382.max30":"Highest in 30 business days: {v} ({d})"'):
             self.assertEqual(h.count(x), 1, x)
+
+
+# ===================== v689: KRYPTO W KILKU ZDANIACH — „DO funduszy napłynęło”, „Z funduszy wypłynęło” =====================
+class AiKryptoPrzyimekV689(unittest.TestCase):
+    """v689: 22.12.2026 model napisał „Z funduszy ETF na eter … napłynęło 121 mln USD” — przyimek poprawia kod; niezgodność nie do poprawienia = tekst odrzucony."""
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    B = AiKryptoV682
+    PL = ('Z funduszy ETF na bitcoina w ciągu 5 ostatnich sesji wypłynęło 826 mln USD, a w ciągu 22 sesji wypłynęło 5,2 mld USD. '
+          'Z funduszy ETF na eter w ciągu 5 ostatnich sesji napłynęło 121 mln USD.')
+    EN = ('From Bitcoin ETFs, 826 million USD flowed out over the last 5 sessions, and 5.2 billion USD flowed out over the last 22 sessions. '
+          'From Ether ETFs, 121 million USD flowed into the funds over the last 5 sessions.')
+
+    def test_poprawka(self):
+        m = self.B._mod(self)
+        self.assertIsNotNone(m.przyimek(self.PL)); self.assertIsNotNone(m.przyimek(self.EN))
+        pl, en = m.popraw_przyimek(self.PL, 'pl'), m.popraw_przyimek(self.EN, 'en')
+        self.assertEqual(pl, self.PL.replace('Z funduszy ETF na eter', 'Do funduszy ETF na eter'))
+        self.assertEqual(en, self.EN.replace('From Ether ETFs, 121 million USD flowed into the funds', '121 million USD flowed into Ether ETFs'))
+        self.assertIsNone(m.przyimek(pl)); self.assertIsNone(m.przyimek(en))
+        self.assertEqual(m.popraw_przyimek('Do funduszy ETF na bitcoina w 5 sesjach wypłynęło 826 mln USD.', 'pl'), 'Z funduszy ETF na bitcoina w 5 sesjach wypłynęło 826 mln USD.')
+        self.assertEqual(m.popraw_przyimek(None, 'pl'), None)
+
+    def test_dobre_teksty_bez_zmian(self):
+        m = self.B._mod(self)
+        for k, t in (('pl', self.B.DOBRY['pl']), ('en', self.B.DOBRY['en']),
+                     ('pl', 'W ciągu 5 sesji do 21 grudnia do funduszy ETF na eter wpłynęło 121 mln USD, a z funduszy ETF na bitcoina wypłynęło 826 mln USD.'),
+                     ('en', 'Over the last 5 sessions, 826 million USD flowed out of Bitcoin ETFs, and over the last 22 sessions, 5.2 billion USD flowed out of the funds.'),
+                     ('en', 'Over the last 5 sessions, 121 million USD flowed into Ether ETFs, while 826 million USD flowed out of Bitcoin ETFs.')):
+            self.assertEqual(m.popraw_przyimek(t, k), t); self.assertIsNone(m.przyimek(t), t)
+
+    def test_kontrola_w_ocenie(self):
+        m, zn = self.B._mod(self), {}
+        f = m.fakty(self.B.P, self.B.NOW, znaki=zn); d = m.D.liczby(' '.join(f))
+        self.assertIn('przyimek', m.ocena('From the funds, over the last 5 sessions, 121 million USD flowed into ether products.', d, zn, []))
