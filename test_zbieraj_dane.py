@@ -88838,6 +88838,110 @@ class LondynAdresV573(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, 'brak pliku 2026'): self.uruchom({})
 
 
+# ===================== v680: WYDAWCA PRZENIÓSŁ PLIK — NOWY ADRES Z JEGO STRONY (S3 DLA WSZYSTKICH ŹRÓDEŁ PLIKOWYCH) =====================
+class PlikiAdresyV680(unittest.TestCase):
+    NOW = '2026-12-22T10:00:00+00:00'
+
+    class R:
+        def __init__(self, body=b'', ct='text/csv'):
+            self.body, self.headers, self.status, self.zamk = body, {'Content-Type': ct}, 200, False
+
+        def read(self, n=-1):
+            return self.body if n is None or n < 0 else self.body[:n]
+
+        def close(self):
+            self.zamk = True
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+    def setUp(self):
+        for p in (mock.patch.object(zd, 'NOW', self.NOW), mock.patch.dict(zd.META, {'notes': []})):
+            p.start(); self.addCleanup(p.stop)
+        zd.PLIK_ADRESY.clear(); zd._PLIK_NOTY.clear(); self.addCleanup(zd.PLIK_ADRESY.clear); self.addCleanup(zd._PLIK_NOTY.clear)
+        self.wolane, self.siec = [], {}
+        p = mock.patch.object(zd, '_otworz_url', self._url); p.start(); self.addCleanup(p.stop)
+
+    def _url(self, url, headers=None, timeout=30):
+        self.wolane.append(url)
+        w = self.siec.get(url, 404)
+        if isinstance(w, int):
+            raise zd.urllib.error.HTTPError(url, w, 'x', {}, None)
+        return w() if callable(w) else w
+
+    def test_404_nowy_adres_ze_strony_i_pamiec(self):
+        U = zd.KRZ_JP_URL; S = zd.plik_strony()[U]; N = 'https://www.mof.go.jp/english/policy/jgbs/reference/interest_rate/2027/jgbcme.csv'
+        self.siec = {S: self.R(b'<a href="/english/policy/jgbs/reference/interest_rate/2027/jgbcme.csv">CSV</a> <a href="https://inny.example/jgbcme.csv">x</a>', 'text/html'),
+                     N: self.R(b'Date,1Y\n')}
+        self.assertEqual(zd._otworz(U).read(), b'Date,1Y\n'); self.assertEqual(self.wolane, [U, S, N])
+        self.assertEqual(zd.PLIK_ADRESY[U], {'nowy': N, 'od': self.NOW, 'szukano': self.NOW}); self.assertEqual(len(zd.META['notes']), 1); self.assertIn('jgbcme.csv', zd.META['notes'][0])
+        self.wolane.clear(); zd._otworz(U); self.assertEqual(self.wolane, [N], 'następnym razem od razu nowy adres'); self.assertEqual(len(zd.META['notes']), 1, 'notatka raz na przebieg')
+        zd.pliki_adresy_wczytaj(zd.pliki_adresy_meta()); self.assertEqual(zd.PLIK_ADRESY[U]['nowy'], N, 'pamięć między przebiegami')
+        self.siec = {U: self.R(b'stary\n')}; self.wolane.clear()
+        self.assertEqual(zd._otworz(U).read(), b'stary\n'); self.assertEqual(self.wolane, [N, U], 'nowy zniknął — stary działa'); self.assertNotIn(U, zd.PLIK_ADRESY)
+
+    def test_strona_zamiast_pliku_i_przerwa_w_szukaniu(self):
+        U = zd.MOF_URL; S = zd.plik_strony()[U]
+        self.siec = {U: lambda: self.R(b'<html>nie ma</html>', 'text/html; charset=utf-8'), S: lambda: self.R(b'<p>bez linku</p>', 'text/html')}
+        with self.assertRaisesRegex(ValueError, 'stronę zamiast pliku'):
+            zd._otworz(U)
+        self.assertEqual(self.wolane, [U, S]); self.assertEqual(zd.PLIK_ADRESY[U], {'nowy': None, 'szukano': self.NOW})
+        self.wolane.clear()
+        with self.assertRaises(ValueError):
+            zd._otworz(U)
+        self.assertEqual(self.wolane, [U], 'strona wydawcy nie częściej niż co 6 h')
+        with mock.patch.object(zd, 'NOW', '2026-12-22T16:30:00+00:00'), self.assertRaises(ValueError):
+            self.wolane.clear(); zd._otworz(U)
+        self.assertEqual(self.wolane, [U, S])
+
+    def test_inne_bledy_bez_szukania(self):
+        U = zd.NP_EPU_URL
+        for kod in (403, 304, 500):
+            self.siec = {U: kod}; self.wolane.clear()
+            with self.assertRaises(zd.urllib.error.HTTPError) as e:
+                zd._otworz(U)
+            self.assertEqual((e.exception.code, self.wolane), (kod, [U]))
+        self.wolane.clear(); X = 'https://example.org/plik.csv'
+        with self.assertRaises(zd.urllib.error.HTTPError):
+            zd._otworz(X)
+        self.assertEqual(self.wolane, [X], 'plik spoza listy — bez szukania'); self.assertEqual(zd.PLIK_ADRESY, {})
+        self.siec = {zd.NP_EPU_URL: self.R(b'a,b\n')}; self.assertEqual(zd._otworz(zd.NP_EPU_URL).read(), b'a,b\n', 'działający plik bez zmian')
+
+    def test_nic_na_stronie_albo_nowy_adres_zly_zostaje_404(self):
+        U = zd.SH_URL['uk']; S = zd.plik_strony()[U]; N = 'https://www.fca.org.uk/publication/data/aggregated-current-net-short-positions.csv'
+        for strona, nowy in ((f'<a href="{U}">ten sam</a><a href="/x/inny-plik.csv">x</a>', None), (f'<a href="{N}">nowy</a>', 403), (f'<a href="{N}">nowy</a>', self.R(b'<html/>', 'text/html'))):
+            zd.PLIK_ADRESY.clear(); self.siec = {S: self.R(strona.encode(), 'text/html')}
+            if nowy is not None:
+                self.siec[N] = nowy
+            with self.assertRaises(zd.urllib.error.HTTPError) as e:
+                zd._otworz(U)
+            self.assertEqual(e.exception.code, 404); self.assertIsNone(zd.PLIK_ADRESY[U]['nowy'])
+
+    def test_fao_zapytanie_z_numerem_wersji(self):
+        U = zd.SU_FAO_URL; S = zd.plik_strony()[U]
+        self.assertIsNone(zd.adres_z_strony(U, S, f'<a href="{U}?sfvrsn=523ebd2a_86&amp;download=true">CSV</a>', zapytanie=True), 'ta sama ścieżka = nie przeniesienie')
+        N = 'https://www.fao.org/media/docs/worldfoodsituationlibraries/wfs-library-2027/food_price_indices_data.csv?sfvrsn=1&download=true'
+        self.assertEqual(zd.adres_z_strony(U, S, f'<a href="{N.replace("&", "&amp;")}">CSV</a>', zapytanie=True), N)
+        self.assertIsNone(zd.adres_z_strony(U, S, f'<a href="{N}">CSV</a>'), 'bez zgody — linki z zapytaniem pominięte (jak dotąd)')
+
+    def test_lista_i_pamiec(self):
+        P = zd.plik_strony()
+        self.assertEqual(len(P), 12)
+        for k, s in P.items():
+            self.assertTrue(k.startswith('https://') and s.startswith('https://') and '{' not in k, k)
+        zd.pliki_adresy_wczytaj({zd.MOF_URL: {'nowy': 'https://www.mof.go.jp/x/week.csv', 'od': self.NOW, 'szukano': self.NOW},
+                                 zd.KRZ_JP_URL: {'nowy': 'https://zly.example/jgbcme.csv', 'od': self.NOW, 'szukano': self.NOW},
+                                 zd.NKG_SC_URL: {'nowy': None, 'szukano': 'zle'}, 'https://spoza.listy/a.csv': {'nowy': None, 'szukano': self.NOW},
+                                 zd.UP_TP_URL: {'nowy': None, 'szukano': self.NOW}, zd.NP_EPU_URL: 'x'})
+        self.assertEqual(sorted(zd.PLIK_ADRESY), sorted([zd.MOF_URL, zd.UP_TP_URL]))
+        zd.pliki_adresy_wczytaj(None); self.assertEqual(zd.PLIK_ADRESY, {}); self.assertIsNone(zd.pliki_adresy_meta())
+        src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'zbieraj_dane.py'), encoding='utf-8').read()
+        self.assertIn("pliki_adresy_wczytaj(pm.get('pliki_adresy'))", src); self.assertIn("META['pliki_adresy'] = pliki_adresy_meta()", src)
+
+
 # ===================== v678: BUDZIK — TEKST AI „DZIŚ” RANO, GDY HARMONOGRAM SIĘ SPÓŹNIA =====================
 class BudzikAiV678(unittest.TestCase):
     ROOT = os.path.dirname(os.path.abspath(__file__))

@@ -395,7 +395,7 @@ def _zuz_licz(url, headers=None):
 import http.client as _http_client   # v272: InvalidURL (biblioteka standardowa; ponowny import jest nieszkodliwy)
 
 
-def _otworz(url, headers=None, timeout=30):
+def _otworz_url(url, headers=None, timeout=30):
     """v272 (przegląd v271): żądanie GET z identyfikatorem zbieracza. Zły adres albo nagłówek (np. znak sterujący w kluczu) = ValueError bez
     treści — komunikat biblioteki (http.client.InvalidURL, „Invalid header value”, „unknown url type”) cytuje cały adres albo nagłówek, a w nim
     klucz w postaci z ucieczkami (\\t, \\n); „from None” — także bez pierwotnego wyjątku w śladzie w dzienniku przebiegu."""
@@ -404,6 +404,134 @@ def _otworz(url, headers=None, timeout=30):
                                       timeout=timeout)
     except (ValueError, _http_client.InvalidURL) as e:   # InvalidURL nie jest ValueError (http.client.HTTPException)
         raise ValueError(f'zły adres albo nagłówek zapytania ({type(e).__name__})') from None
+
+
+# ---------- v680 (plan 18.12.2026, S3 dla wszystkich źródeł plikowych): wydawca przeniósł plik — nowy adres z jego publicznej strony, bez naprawy ręcznej ----------
+PLIK_SZUKAJ_CO_H = 6            # h — po nieudanym szukaniu następne nie wcześniej (strona wydawcy nie jest pytana co 10 minut)
+PLIK_STRONA_MAX_B = 4_000_000   # bajtów strony wydawcy (największa sprawdzona 22.12.2026: ok. 0,1 MB)
+PLIK_ADRESY = {}                # stan między przebiegami (meta.json „pliki_adresy”): stary adres → {'nowy': adres albo None, 'od': chwila znalezienia, 'szukano': chwila szukania}
+_PLIK_STRONY, _PLIK_ZAPYT, _PLIK_NOTY = {}, set(), set()
+
+
+def plik_strony():
+    """v680: adres pliku → publiczna strona wydawcy z linkiem do tego pliku. Każda para sprawdzona 22.12.2026: link jest na stronie, robots.txt pozwala, plik nie jest
+    stroną HTML. Bez: EIA (strona 403), OFR, NY Fed GSCPI, Freddie Mac, GPR (strona bez linku do pliku) i plików z datą lub kodem w adresie (Binance, CFTC, ICE, SEC, SSGA, ICI).
+    Wcześniej (v627) to samo mają już FINRA i dwa wykazy MiCA (plik_szukaj), a GUS, KNF, OKX i v676 — własne wzory nazw."""
+    if not _PLIK_STRONY:
+        fca = 'https://www.fca.org.uk/markets/short-selling/notification-disclosure-net-short-positions'
+        _PLIK_STRONY.update({
+            KRZ_JP_URL: 'https://www.mof.go.jp/english/policy/jgbs/reference/interest_rate/index.htm',
+            MOF_URL: 'https://www.mof.go.jp/english/policy/international_policy/reference/itn_transactions_in_securities/index.htm',
+            NKG_SC_URL: 'https://www.newyorkfed.org/microeconomics/sce',
+            NP_EPU_URL: 'https://www.policyuncertainty.com/us_monthly.html',
+            UP_TP_URL: 'https://policyuncertainty.com/trade_uncertainty.html',
+            SH_URL['uk']: fca, SH_URL['ukh']: fca,
+            SU_FAO_URL: 'https://www.fao.org/worldfoodsituation/foodpricesindex/en/',
+            FDD_URL['h8']: FDD_BASE + 'h8/current/default.htm', FDD_URL['cp']: FDD_BASE + 'cp/default.htm',
+            FDD_URL['so']: 'https://www.federalreserve.gov/data/scoos.htm', FDD_URL['sl']: 'https://www.federalreserve.gov/data/sloos.htm'})
+        _PLIK_ZAPYT.add(SU_FAO_URL)   # link na stronie z numerem wersji w zapytaniu (?sfvrsn=…&download=true)
+    return _PLIK_STRONY
+
+
+def _strona_zamiast_pliku(r):
+    """Odpowiedź serwera to strona HTML (np. „nie ma takiej strony” z kodem 200), a nie plik."""
+    h = getattr(r, 'headers', None)
+    ct = h.get('Content-Type') if hasattr(h, 'get') else None
+    return isinstance(ct, str) and ct.strip().lower().startswith('text/html')
+
+
+def _zamknij(r):
+    try:
+        r.close()
+    except Exception:  # noqa: BLE001
+        pass
+
+
+def _plik_nota(url, st):
+    if url not in _PLIK_NOTY:
+        _PLIK_NOTY.add(url)
+        META['notes'].append(f'wydawca przeniósł plik {url.rsplit("/", 1)[-1]} — automat sam pobiera go z nowego adresu (od {str(st.get("od"))[:10]})')
+
+
+def _plik_nowy_adres(url, strona, timeout):
+    """Nowy adres pliku ze strony wydawcy albo None; po nieudanym szukaniu następne po PLIK_SZUKAJ_CO_H h. Błąd szukania nie zmienia pierwotnego błędu pliku."""
+    st, teraz = PLIK_ADRESY.get(url) or {}, _ix_dt(NOW)
+    t = _ix_dt(st.get('szukano'))
+    if not st.get('nowy') and t and teraz and datetime.timedelta(0) <= teraz - t < datetime.timedelta(hours=PLIK_SZUKAJ_CO_H):
+        return None
+    PLIK_ADRESY[url] = {'nowy': None, 'szukano': NOW}
+    try:
+        r = _otworz_url(strona, None, timeout)
+        try:
+            tresc = r.read(PLIK_STRONA_MAX_B).decode('utf-8', 'replace')
+        finally:
+            _zamknij(r)
+        return adres_z_strony(url, strona, tresc, zapytanie=url in _PLIK_ZAPYT)
+    except Exception as e:  # noqa: BLE001 — szukanie to tylko pomoc
+        print(f'szukanie nowego adresu ({url.rsplit("/", 1)[-1]}): {type(e).__name__}')
+        return None
+
+
+def _otworz(url, headers=None, timeout=30):
+    """Żądanie GET (_otworz_url). v680: plik z listy plik_strony(), który zniknął (404/410) albo przyszedł jako strona HTML → nowy adres z publicznej strony wydawcy
+    (adres_z_strony: ta sama nazwa pliku, ten sam serwer), zapamiętany między przebiegami; gdy nowy adres też zniknie — od początku. Inne błędy (403, sieć,
+    304) — bez szukania i bez zmian. Nic nie znaleziono = pierwotny błąd."""
+    strona = plik_strony().get(url) if isinstance(url, str) else None
+    if strona is None:
+        return _otworz_url(url, headers, timeout)
+    st = PLIK_ADRESY.get(url) or {}
+    if st.get('nowy'):
+        try:
+            r = _otworz_url(st['nowy'], headers, timeout)
+            if not _strona_zamiast_pliku(r):
+                _plik_nota(url, st)
+                return r
+            _zamknij(r)
+        except urllib.error.HTTPError as e:
+            if e.code not in (404, 410):
+                raise
+        PLIK_ADRESY.pop(url, None)
+    try:
+        r = _otworz_url(url, headers, timeout)
+        if not _strona_zamiast_pliku(r):
+            PLIK_ADRESY.pop(url, None)   # stary adres działa — bez pamięci szukania
+            return r
+        _zamknij(r)
+        blad = ValueError('wydawca podał stronę zamiast pliku')
+    except urllib.error.HTTPError as e:
+        if e.code not in (404, 410):
+            raise
+        blad = e
+    u = _plik_nowy_adres(url, strona, timeout)
+    if u:
+        try:
+            r = _otworz_url(u, headers, timeout)
+            if not _strona_zamiast_pliku(r):
+                PLIK_ADRESY[url] = {'nowy': u, 'od': NOW, 'szukano': NOW}
+                _plik_nota(url, PLIK_ADRESY[url])
+                return r
+            _zamknij(r)
+        except Exception as e:  # noqa: BLE001 — nowy adres nie działa: zostaje pierwotny błąd
+            print(f'nowy adres pliku ({u.rsplit("/", 1)[-1]}): {type(e).__name__}')
+    raise blad
+
+
+def pliki_adresy_wczytaj(pm):
+    """Pamięć z poprzedniego meta.json: tylko pliki z listy, nowy adres https z tego samego serwera, czasy jako tekst; reszta pominięta."""
+    PLIK_ADRESY.clear(); _PLIK_NOTY.clear()
+    for k, v in (pm.items() if isinstance(pm, dict) else ()):
+        if k not in plik_strony() or not isinstance(v, dict) or not isinstance(v.get('szukano'), str) or _ix_dt(v['szukano']) is None:
+            continue
+        n = v.get('nowy')
+        if n is None:
+            PLIK_ADRESY[k] = {'nowy': None, 'szukano': v['szukano']}
+        elif (isinstance(n, str) and isinstance(v.get('od'), str) and urllib.parse.urlsplit(n).scheme == 'https'
+              and urllib.parse.urlsplit(n).netloc == urllib.parse.urlsplit(k).netloc and n != k):
+            PLIK_ADRESY[k] = {'nowy': n, 'od': v['od'], 'szukano': v['szukano']}
+
+
+def pliki_adresy_meta():
+    return {k: dict(v) for k, v in sorted(PLIK_ADRESY.items())} or None
 
 
 def get(url, headers=None, timeout=30):
@@ -416,9 +544,10 @@ def get(url, headers=None, timeout=30):
 
 
 # ---------- v627 (plan 18.12.2026, S3): wydawca zmienił adres pliku — nowy link z jego publicznej strony ----------
-def adres_z_strony(url, strona, tresc):
+def adres_z_strony(url, strona, tresc, zapytanie=False):
     """Link do pliku o tej samej nazwie (także z numerem dopisanym przez serwis wydawcy: CASPS_0.csv) na stronie informacyjnej wydawcy: tylko https, ten sam serwer, to samo
-    rozszerzenie; kilka = najpóźniejszy katalog RRRR-MM; ten sam adres albo brak = None."""
+    rozszerzenie; kilka = najpóźniejszy katalog RRRR-MM; ten sam adres albo brak = None. v680: zapytanie=True — link może mieć zapytanie (numer wersji), ale
+    ta sama ścieżka co dotąd to nie przeniesienie."""
     nazwa, roz = os.path.splitext(url.rsplit('/', 1)[-1].lower())
     wz, K = re.compile(re.escape(nazwa) + r'(?:_\d{1,3})?' + re.escape(roz)), []
     for h in re.findall(r'href\s*=\s*["\']([^"\'#\s]{1,400})["\']', tresc or ''):
@@ -426,7 +555,8 @@ def adres_z_strony(url, strona, tresc):
             u = urllib.parse.urljoin(strona, _html.unescape(h)); p = urllib.parse.urlsplit(u)
         except ValueError:
             continue
-        if p.scheme == 'https' and p.netloc == urllib.parse.urlsplit(url).netloc and not p.query and wz.fullmatch(p.path.rsplit('/', 1)[-1].lower()):
+        if (p.scheme == 'https' and p.netloc == urllib.parse.urlsplit(url).netloc and (zapytanie or not p.query) and wz.fullmatch(p.path.rsplit('/', 1)[-1].lower())
+                and not (zapytanie and p.path == urllib.parse.urlsplit(url).path)):
             kat = re.findall(r'/(20\d\d-[01]\d)/', p.path)
             K.append((kat[-1] if kat else '', u))
     u = max(K)[1] if K else None
@@ -35919,6 +36049,10 @@ def main():
         pm = previous('meta') or {}
     except Exception as e:
         META['notes'].append(f'pamięć awarii: {e}')
+    try:
+        pliki_adresy_wczytaj(pm.get('pliki_adresy'))   # v680: nowe adresy plików znalezione w poprzednich przebiegach
+    except Exception as e:  # noqa: BLE001
+        META['notes'].append(f'pamięć adresów plików: {type(e).__name__}')
     META.pop('soso_blok429', None)
     if soso_blok429_swieza(pm):
         META['soso_blok429'] = dict(pm['soso_blok429'])
@@ -37589,6 +37723,10 @@ def main():
     META['nyse'] = _nyse_session_meta(_now_utc())
     if NOW[:10] >= TD_NYSE_LAST[:7] + '-01':
         META['notes'].append(f"kalendarz sesji NYSE jest potwierdzony do {TD_NYSE_LAST} — dopisać następny rok")
+    if pliki_adresy_meta():   # v680
+        META['pliki_adresy'] = pliki_adresy_meta()
+    else:
+        META.pop('pliki_adresy', None)
     save('meta', META)
     print('błędy:', META['errors'] or 'brak')
     return 0
