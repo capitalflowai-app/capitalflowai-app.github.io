@@ -88838,6 +88838,64 @@ class LondynAdresV573(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, 'brak pliku 2026'): self.uruchom({})
 
 
+# ===================== v678: BUDZIK — TEKST AI „DZIŚ” RANO, GDY HARMONOGRAM SIĘ SPÓŹNIA =====================
+class BudzikAiV678(unittest.TestCase):
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    NOW = datetime.datetime(2026, 12, 22, 7, 40, tzinfo=datetime.timezone.utc)
+
+    @classmethod
+    def setUpClass(cls):
+        import importlib.util
+        s = importlib.util.spec_from_file_location('v678_budzik', os.path.join(cls.ROOT, 'narzedzia', 'budzik.py')); m = importlib.util.module_from_spec(s); s.loader.exec_module(m); cls.b = m
+
+    def r(self, min_temu, status='completed'):
+        return {'created_at': (self.NOW - datetime.timedelta(minutes=min_temu)).strftime('%Y-%m-%dT%H:%M:%SZ'), 'status': status}
+
+    def test_decyzja(self):
+        D = lambda ai, ry, *runs, now=self.NOW: self.b.ai_decyzja(ai, ry, list(runs), now)[0]  # noqa: E731
+        self.assertEqual(D('2026-12-18', '2026-12-21', self.r(18 * 60)), 'uruchom', 'stan z 22.12.2026: tekst o piątku, ostatnia sesja poniedziałek')
+        self.assertEqual(D(None, '2026-12-21'), 'uruchom', 'brak tekstu też')
+        self.assertEqual(D('2026-12-21', '2026-12-21'), 'nic'); self.assertEqual(D('2026-12-18', None), 'nic'); self.assertEqual(D('2026-12-18', '21.12.2026'), 'nic')
+        self.assertEqual(D('2026-12-18', '2026-12-21', now=self.NOW.replace(hour=5, minute=50)), 'nic', 'przed harmonogramem z zapasem')
+        self.assertEqual(D('2026-12-18', '2026-12-21', now=self.NOW.replace(hour=21, minute=5)), 'nic', 'wieczorem nie')
+        self.assertEqual(D('2026-12-18', '2026-12-21', self.r(30, 'in_progress')), 'nic'); self.assertEqual(D('2026-12-18', '2026-12-21', self.r(300, 'queued')), 'uruchom', 'zgubiony przebieg nie blokuje')
+        self.assertEqual(D('2026-12-18', '2026-12-21', self.r(90)), 'nic', 'co najmniej 2 h przerwy')
+        later = self.NOW.replace(hour=20)
+        runs = [{'created_at': (later - datetime.timedelta(hours=h)).strftime('%Y-%m-%dT%H:%M:%SZ'), 'status': 'completed'} for h in (3, 6, 9)]
+        self.assertEqual(self.b.ai_decyzja('2026-12-18', '2026-12-21', runs, later)[0], 'nic', 'najwyżej 3 przebiegi na dobę')
+        self.assertEqual(self.b.ai_decyzja('2026-12-18', '2026-12-21', runs[:2], later)[0], 'uruchom')
+
+    def test_czesc_bez_tokenu_w_logu_i_tryb_dzis(self):
+        out, poszly, adresy = io.StringIO(), [], []
+        dzien = lambda u: adresy.append(u) or ('2026-12-18' if u.endswith('ai-dzis.json') else '2026-12-21')  # noqa: E731
+        with mock.patch('sys.stdout', out):
+            self.b.ai_czesc('TAJNY', self.NOW, dzien=dzien, przebiegi=lambda wf, t, n: [] if wf == 'raport-ai.yml' else 1 / 0, wyslij=lambda t: poszly.append(t) or 204)
+            self.b.ai_czesc('TAJNY', self.NOW, dzien=lambda u: 1 / 0, przebiegi=lambda *a: [], wyslij=lambda t: poszly.append(t) or 204)
+        self.assertEqual(poszly, ['TAJNY']); self.assertEqual(adresy, ['https://capitalflowai-app.github.io/data/ai-dzis.json', 'https://capitalflowai-app.github.io/data/dzis-hist.json'])
+        self.assertIn('uruchamiam (HTTP 204)', out.getvalue()); self.assertIn('błąd ZeroDivisionError', out.getvalue()); self.assertNotIn('TAJNY', out.getvalue())
+        wyslane = []
+        with mock.patch.object(self.b.zegar, '_api', lambda p, t, d=None: wyslane.append((p, d)) or (204, None)):
+            self.assertEqual(self.b.uruchom_dzis('x'), 204)
+        self.assertEqual(wyslane, [('/repos/capitalflowai-app/capitalflowai-app.github.io/actions/workflows/raport-ai.yml/dispatches', {'ref': 'main', 'inputs': {'tryb': 'dzis'}})])
+
+    def test_main_woła_czesc_ai(self):
+        Z, wolane = self.b.zegar, []
+        with mock.patch.object(Z, 'przebiegi_wf', lambda *a: [self.r(10)]), mock.patch.object(Z, 'uruchom', lambda wf, t: 204), mock.patch.object(self.b, 'ai_czesc', lambda t, n: wolane.append(t)), mock.patch('sys.stdout', io.StringIO()):
+            self.assertEqual(self.b.main({'GH_TOKEN': 'x'}, self.NOW), 0); self.assertEqual(self.b.main({'GH_TOKEN': 'x', 'BUDZIK_OFF': '1'}, self.NOW), 0)
+        self.assertEqual(wolane, ['x'], 'wyłącznik budzika wyłącza też tekst AI')
+
+    def test_przeplyw_tryb_dzis(self):
+        y = open(os.path.join(self.ROOT, '.github', 'workflows', 'raport-ai.yml'), encoding='utf-8').read()
+        self.assertIn("\n  workflow_dispatch:\n    inputs:\n      tryb:", y)
+        kroki = y.split('\n      - name: ')[1:]
+        for k in kroki:
+            if 'raport_ai.py' in k:
+                self.assertIn("&& inputs.tryb != 'dzis'", k.split('\n')[1], 'raport tygodniowy nie rusza w trybie „dzis”')
+            if 'ai_dzis.py' in k or 'ai_obce.py' in k or k.startswith('Darmowy model AI'):
+                self.assertNotIn('inputs.tryb', k, 'model i teksty dnia działają w trybie „dzis”')
+        self.assertNotIn('${{ inputs', y, 'wartość wejścia nigdy w poleceniu powłoki')
+
+
 # ===================== v574: BUDZIK STRAŻNIKA WERSJI I NAPRAW AI (narzedzia/budzik.py) =====================
 class BudzikV574(unittest.TestCase):
     ROOT = os.path.dirname(os.path.abspath(__file__))
@@ -88851,6 +88909,9 @@ class BudzikV574(unittest.TestCase):
 
     def r(self, min_temu, status='completed'):
         return {'created_at': (self.NOW - datetime.timedelta(minutes=min_temu)).strftime('%Y-%m-%dT%H:%M:%SZ'), 'status': status}
+
+    def setUp(self):   # v678: część „tekst AI” ma własne testy (BudzikAiV678) — tu bez sieci
+        p = mock.patch.object(self.budzik, 'ai_czesc', lambda *a, **k: None); p.start(); self.addCleanup(p.stop)
 
     def test_decyzja(self):
         D = lambda *x: self.budzik.decyzja(list(x), self.NOW, 8)  # noqa: E731
@@ -89631,7 +89692,7 @@ class RaportAiDarmowyV592(unittest.TestCase):
 
     def test_przeplyw(self):
         y = open(os.path.join(self.ROOT, '.github', 'workflows', 'raport-ai.yml'), encoding='utf-8').read()
-        self.assertNotIn('models: read', y, 'v595: usługa wycofana'); self.assertIn("if: vars.AI_PLATNE != 'tak' && github.event.schedule != '40 5 * * *'\n        env:\n          AI_LOKALNE: '1'", y)
+        self.assertNotIn('models: read', y, 'v595: usługa wycofana'); self.assertIn("if: vars.AI_PLATNE != 'tak' && github.event.schedule != '40 5 * * *' && inputs.tryb != 'dzis'\n        env:\n          AI_LOKALNE: '1'", y)
         self.assertNotIn('ANTHROPIC', y.split('AI_LOKALNE')[1].split('- name:')[0], 'krok bez kosztów nie dostaje płatnego klucza')
         self.assertNotIn('ANTHROPIC', y.split('Darmowy model AI')[1].split('- name:')[0])
 

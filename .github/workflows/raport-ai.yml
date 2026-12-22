@@ -13,6 +13,11 @@ on:
     branches: [main]
     paths: ['.github/workflows/raport-ai.yml', 'narzedzia/raport_ai.py', 'narzedzia/ai_dzis.py', 'narzedzia/ai_obce.py']
   workflow_dispatch:
+    inputs:
+      tryb:   # v678: „dzis” = tylko teksty dnia (uruchamia budzik strony, gdy harmonogram się spóźnia); puste = wszystko jak dotąd
+        description: 'dzis = tylko teksty dnia; puste = wszystko'
+        required: false
+        default: ''
 
 permissions: {}
 
@@ -33,7 +38,7 @@ jobs:
         with:
           python-version: '3.12'
       - name: Raport AI (jedno zapytanie; błąd = notatka, nigdy czerwony przebieg)
-        if: vars.AI_PLATNE == 'tak' && github.event.schedule != '40 5 * * *'   # v591: płatny klucz AI tylko za zgodą właściciela (zmienna repozytorium); domyślnie zero kosztów
+        if: vars.AI_PLATNE == 'tak' && github.event.schedule != '40 5 * * *' && inputs.tryb != 'dzis'   # v591: płatny klucz AI tylko za zgodą właściciela (zmienna repozytorium); domyślnie zero kosztów
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY || secrets.CLAUDE_API_KEY || secrets.ANTHROPIC_KEY || secrets.API_KEY }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -61,7 +66,7 @@ jobs:
           for i in $(seq 1 150); do if curl -fs http://127.0.0.1:8080/health > /dev/null; then echo "model gotowy"; exit 0; fi; sleep 2; done
           tail -20 serwer.log; exit 1
       - name: Raport AI — darmowy model na serwerze GitHuba (v597; bez opłat)
-        if: vars.AI_PLATNE != 'tak' && github.event.schedule != '40 5 * * *'
+        if: vars.AI_PLATNE != 'tak' && github.event.schedule != '40 5 * * *' && inputs.tryb != 'dzis'
         env:
           AI_LOKALNE: '1'
           AI_LOKALNE_MODEL: Qwen3-8B   # bez GITHUB_TOKEN: żadnych zgłoszeń ani e-maili (decyzja właściciela 16.12.2026) — raport tylko w pliku i na stronie
