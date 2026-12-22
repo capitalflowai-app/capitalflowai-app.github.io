@@ -24134,7 +24134,7 @@ function dzA1(j){
   const rows=ord.map(a=>{const e=j&&j.a1&&j.a1[a],g=m=>e&&typeof e==='object'&&e[m]&&dzSt(e[m].s)?e[m]:null,si=g('i'),stt=g('t');
     const spk=typeof dzSpark==='function'?dzSpark(a,e):'';
     const ic=dzIco(a)||escH(DZ_IC[a]);   /* v558: logo / flaga zamiast emoji */
-    return `<li class="dz-row dz-tile${spk?'':' dz-nc'}"><div class="dz-rh"><span class="dz-ic" aria-hidden="true">${ic}</span><span class="dz-nm"><b>${escH(t('dz.a.'+a))}</b><small class="dz-sym">${escH(dzSym(a,si||stt))}</small></span></div><div class="dz-gs">${dzGauge(a,si,'i')}${dzGauge(a,stt,'t')}</div><div class="dz-rb"><p>${escH(typeof dzWhyT==='function'?dzWhyT(a,si):dzWhy(a,si))}</p>${mi?dzMineT(a,mi[a]):''}</div>${spk}</li>`;}).join('');
+    return `<li class="dz-row dz-tile${spk?'':' dz-nc'}"><div class="dz-rh"><span class="dz-ic" aria-hidden="true">${ic}</span><span class="dz-nm"><b>${escH(t('dz.a.'+a))}</b><small class="dz-sym">${escH(dzSym(a,si||stt))}${(si||stt)&&typeof e.d==='string'&&dzDate(e.d)?' · '+escH(dzDate(e.d)):''}</small></span></div><div class="dz-gs">${dzGauge(a,si,'i')}${dzGauge(a,stt,'t')}</div><div class="dz-rb"><p>${escH(typeof dzWhyT==='function'?dzWhyT(a,si):dzWhy(a,si))}</p>${mi?dzMineT(a,mi[a]):''}</div>${spk}</li>`;}).join('');
   return `${mi&&DZ_AS.some(a=>mi[a]>0)?`<p class="dz-q dz-first">${escH(t('dz.mine.first'))}</p>`:''}<ul class="dz-rows dz-tiles">${rows}</ul>`;
 }
 function dzEvName(k){return dzHas('kal375.e.'+k)?t('kal375.e.'+k):dzHas('kal372.e.'+k)?t('kal372.e.'+k):k;}

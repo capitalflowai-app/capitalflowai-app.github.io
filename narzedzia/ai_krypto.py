@@ -153,9 +153,10 @@ def fakty(pliki, now, en=False, znaki=None, tematy=None):
                 tm.append('etf')
     kr = pliki.get('krypto') if isinstance(pliki.get('krypto'), dict) else {}
     s = kr.get('stabh') if isinstance(kr.get('stabh'), dict) else {}
+    s = s.get('pelne') if isinstance(s.get('pelne'), dict) else {}   # v691: zmiana i wartość z pełnych dób — te same liczby co karty strony (v315)
     d7, cur = (s.get('d') or {}).get('7') if isinstance(s.get('d'), dict) else None, s.get('cur')
-    if _swiezy(_dzien(s.get('asof')), dzis, 'stab') and _num(d7) and _num(cur) and cur > 0 and round(abs(d7) / 1e6) > 0:
-        ost, kd, kc = _dzien(s.get('asof')), O.kw(d7 / 1e6, en), O.kw(cur / 1e6, en)
+    if _swiezy(_dzien(s.get('do')), dzis, 'stab') and _num(d7) and _num(cur) and cur > 0 and round(abs(d7) / 1e6) > 0:
+        ost, kd, kc = _dzien(s.get('do')), O.kw(d7 / 1e6, en), O.kw(cur / 1e6, en)
         znak(kd, 1 if d7 > 0 else -1); bez |= D.liczby(kc)
         f.append(f'Stablecoins (digital dollars), last 7 days (to {d_(ost)}): their total value {"rose" if d7 > 0 else "fell"} by {kd} to {kc}.' if en else
                  f'Stablecoiny (cyfrowe dolary), 7 ostatnich dni (do {d_(ost)}): ich łączna wartość {"wzrosła" if d7 > 0 else "spadła"} o {kd} do {kc}.')

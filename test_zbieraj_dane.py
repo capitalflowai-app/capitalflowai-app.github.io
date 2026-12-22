@@ -92857,14 +92857,15 @@ class AiKryptoV682(unittest.TestCase):
                         'ETH': {'d': [['2026-12-14', 10.0], ['2026-12-21', 10.74]]}}},
          'etf': {'assets': {'btc': {'asof': '2026-12-21', 'w': -825.9, 'm': -5241.8, 'm_n': 22},
                             'eth': {'asof': '2026-12-21', 'w': 120.9, 'm': -827.3, 'm_n': 22}}},
-         'krypto': {'stabh': {'asof': '2026-12-22', 'cur': 278886387383, 'd': {'7': -1801722521}},
+         'krypto': {'stabh': {'asof': '2026-12-22', 'cur': 278893336121, 'd': {'7': -1812704841},
+                             'pelne': {'do': '2026-12-21', 'cur': 279076667504, 'd': {'7': -1983219220}}},
                     'fng': {'d': [['2026-12-15', 5, 'Extreme Fear'], ['2026-12-22', 12, 'Extreme Fear']]}}}
     DOBRY = {'pl': 'Bitcoin w ostatnich 7 dniach potaniał: jego cena spadła o 1,5%, a cena etheru wzrosła o 7,4%. Z funduszy ETF na bitcoina '
                    'w 5 ostatnich sesjach wypłynęło 826 mln USD, a w 22 sesjach wypłynęło 5,2 mld USD; do funduszy na ether napłynęło 121 mln USD. '
-                   'Łączna wartość stablecoinów spadła o 1,8 mld USD do 278,9 mld USD.',
+                   'Łączna wartość stablecoinów spadła o 2,0 mld USD do 279,1 mld USD.',
              'en': 'Over the last 7 days the price of bitcoin fell 1.5%, while ether rose 7.4%. Bitcoin ETFs saw 826 million USD flow out of the funds '
                    'in the last 5 sessions and 5.2 billion USD flowed out of the funds over 22 sessions; 121 million USD flowed into ether ETFs. '
-                   'The total value of stablecoins fell by 1.8 billion USD to 278.9 billion USD.'}
+                   'The total value of stablecoins fell by 2.0 billion USD to 279.1 billion USD.'}
     NAS = {'pl': ' Wskaźnik nastroju inwestorów w krypto (22.12): 12 punktów na 100 — skrajny strach; tydzień wcześniej 5 punktów.',   # v686: dopisuje kod
            'en': ' Crypto investor mood index (22 December): 12 points out of 100 — extreme fear; a week earlier 5 points.'}
 
@@ -92881,9 +92882,9 @@ class AiKryptoV682(unittest.TestCase):
                              'Ether, 7 ostatnich dni (do 21.12): cena wzrosła o 7,4%.',
                              'Fundusze ETF na bitcoina, 5 ostatnich sesji (do 21.12): wypłynęło 826 mln USD; 22 ostatnie sesje: wypłynęło 5,2 mld USD.',
                              'Fundusze ETF na ether, 5 ostatnich sesji (do 21.12): napłynęło 121 mln USD.',
-                             'Stablecoiny (cyfrowe dolary), 7 ostatnich dni (do 22.12): ich łączna wartość spadła o 1,8 mld USD do 278,9 mld USD.',
+                             'Stablecoiny (cyfrowe dolary), 7 ostatnich dni (do 21.12): ich łączna wartość spadła o 2,0 mld USD do 279,1 mld USD.',
                              'Wskaźnik nastroju inwestorów w krypto (22.12): 12 punktów na 100 — skrajny strach; tydzień wcześniej 5 punktów.'])
-        self.assertEqual(zn, {'1.5': -1, '7.4': 1, '826': -1, '5.2': -1, '121': 1, '1.8': -1}); self.assertEqual(tm, ['btc', 'eth', 'etf', 'stab', 'fng'])
+        self.assertEqual(zn, {'1.5': -1, '7.4': 1, '826': -1, '5.2': -1, '121': 1, '2.0': -1}); self.assertEqual(tm, ['btc', 'eth', 'etf', 'stab', 'fng'])
         self.assertIn('Bitcoin ETFs, last 5 sessions (to 21 December): 826 million USD flowed out of the funds; last 22 sessions: 5.2 billion USD flowed out of the funds.',
                       m.fakty(self.P, self.NOW, en=True))
 
@@ -92892,15 +92893,15 @@ class AiKryptoV682(unittest.TestCase):
         self.assertIsNone(m.fakty(self.P, self.NOW + datetime.timedelta(days=12)), 'wszystko starsze niż próg = brak faktów')
         P = {'ceny': {'q': {'BTC': {'d': [['2026-12-15', 100.0], ['2026-12-21', 98.5]]}}},   # brak dnia sprzed 7 dni = brak zmiany, nie zero
              'etf': {'assets': {'btc': {'asof': '2026-12-21', 'w': 0.2, 'm': None, 'm_n': 22}}},  # 0 po zaokrągleniu = brak zdania
-             'krypto': {'stabh': {'asof': '2026-12-22', 'cur': None, 'd': {'7': -1e9}}, 'fng': {'d': [['2026-12-22', 140, 'Extreme Fear']]}}}
+             'krypto': {'stabh': {'pelne': {'do': '2026-12-21', 'cur': None, 'd': {'7': -1e9}}}, 'fng': {'d': [['2026-12-22', 140, 'Extreme Fear']]}}}
         self.assertIsNone(m.fakty(P, self.NOW))
         self.assertEqual(m.zmiana_ceny([['2026-12-14', 0.0], ['2026-12-21', 5.0]], self.NOW.date()), None, 'cena zero sprzed 7 dni = brak')
 
     def test_obca_liczba_i_pominiety_temat_odrzucone_dobry_zapisany(self):
         import json as _j, tempfile
-        m = self._mod(); odp = [{'pl': 'Bitcoin spadł o 3% w 7 dni, a z funduszy ETF wypłynęło 826 mln USD; stablecoiny spadły o 1,8 mld USD; nastrój: skrajny strach. Ether wzrósł o 7,4%.',
+        m = self._mod(); odp = [{'pl': 'Bitcoin spadł o 3% w 7 dni, a z funduszy ETF wypłynęło 826 mln USD; stablecoiny spadły o 2,0 mld USD; nastrój: skrajny strach. Ether wzrósł o 7,4%.',
                                  'en': self.DOBRY['en']},
-                                {'pl': self.DOBRY['pl'].replace(' Łączna wartość stablecoinów spadła o 1,8 mld USD do 278,9 mld USD.', ''), 'en': self.DOBRY['en']},
+                                {'pl': self.DOBRY['pl'].replace(' Łączna wartość stablecoinów spadła o 2,0 mld USD do 279,1 mld USD.', ''), 'en': self.DOBRY['en']},
                                 dict(self.DOBRY)]
         def ask(c):
             self.assertIn('<facts_en>', c['messages'][1]['content'])
@@ -93028,7 +93029,7 @@ class AiKierunekBezLiczbyV686(unittest.TestCase):
            'en': ' The crypto investor mood index on 22 December was 12 points out of 100 — extreme fear, a significant drop compared to a week earlier.'}
 
     def test_slowo_bez_liczby(self):
-        m = self.B._mod(self); zn = {'1.5': -1, '7.4': 1, '826': -1, '5.2': -1, '24.4': -1, '3.0': -1, '33.2': -1, '2.6': 1, '.3': -1, '121': 1, '1.8': -1}
+        m = self.B._mod(self); zn = {'1.5': -1, '7.4': 1, '826': -1, '5.2': -1, '24.4': -1, '3.0': -1, '33.2': -1, '2.6': 1, '.3': -1, '121': 1, '2.0': -1}
         k = lambda t: m.D.bez_liczby(t, zn, m.GORA, m.DOL)   # noqa: E731
         self.assertIn('kierunek bez liczby: „spadek”', k(self.ZLY['pl'])); self.assertIn('kierunek bez liczby', k(self.ZLY['en']))
         self.assertIn('„spadł”', k('Bitcoin wzrósł o 7,4%, a ether spadł.')); self.assertIn('kierunek bez liczby', k('Bitcoin spadł o 1,5%, a ether znacznie spadł.'))
@@ -93146,3 +93147,23 @@ class UcieteNapisyCryptoV690(unittest.TestCase):
         self.assertEqual(h.count("it.push({l:escH(t('rwa.s.oth')),lv:escH(wkUsdS(rest)),v:rest,cls:'rest',tip:t('wk.c.stab.rest')"), 1)
         self.assertEqual(h.count('const nap=c=>c.o.li&&c.w/W*350<c.o.ln*6.6+26?c.o.li:c.o.l;'), 1); self.assertEqual(h.count('<b>${nap(c)}</b>'), 1)
         self.assertIn('"rwa.s.oth":"Inne"', h); self.assertIn('"rwa.s.oth":"Other"', h)
+
+
+# ===================== v691: KRYPTO W KILKU ZDANIACH — STABLECOINY Z PEŁNYCH DÓB, JAK KARTY =====================
+class AiKryptoPelneDobyV691(unittest.TestCase):
+    """v691: 22.12.2026 tekst podał −1,8 mld USD do 278,9 mld (trwająca doba), karta obok −2,0 mld do 279,1 mld (pełne doby)."""
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    B = AiKryptoV682
+
+    def test_ta_sama_liczba_co_karta(self):
+        import copy
+        m = self.B._mod(self); f = ' '.join(m.fakty(self.B.P, self.B.NOW))
+        self.assertIn('(do 21.12): ich łączna wartość spadła o 2,0 mld USD do 279,1 mld USD.', f); self.assertNotIn('278,9', f)
+        P = copy.deepcopy(self.B.P); del P['krypto']['stabh']['pelne']
+        self.assertNotIn('Stablecoiny', ' '.join(m.fakty(P, self.B.NOW)), 'bez pełnych dób — brak zdania')
+        P = copy.deepcopy(self.B.P); P['krypto']['stabh']['pelne']['do'] = '2026-12-18'
+        self.assertNotIn('Stablecoiny', ' '.join(m.fakty(P, self.B.NOW)), 'pełna doba starsza niż próg — brak zdania')
+
+    def test_dzien_przy_rynku_w_dzis(self):
+        h = open(os.path.join(self.ROOT, 'index.html'), encoding='utf-8').read()
+        self.assertEqual(h.count("typeof e.d==='string'&&dzDate(e.d)?' · '+escH(dzDate(e.d)):''}</small>"), 1)
