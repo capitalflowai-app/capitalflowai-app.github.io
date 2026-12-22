@@ -165,6 +165,33 @@ def kierunek(tekst, znaki, gora=GORA, dol=DOL):
     return None
 
 
+DZIEL = re.compile(r'[;()]|,(?!\d)|\s[—–-]\s|\s(?:a|ale|lecz|jednak|natomiast|podczas gdy|and|but|while|whereas|though|although)\s', re.I)   # v686: granica części zdania
+
+
+def bez_liczby(tekst, znaki, gora=GORA, dol=DOL):
+    """v686: słowo kierunku, przy którym nie stoi żadna liczba z faktów w tę samą stronę (22.12.2026: „co oznacza znaczny spadek w porównaniu do tydzień
+    wcześniej”, gdy wskaźnik wzrósł z 5 do 12) — takiego twierdzenia nie da się sprawdzić, więc tekst odpada. Powód albo None."""
+    for zd in re.split(r'(?<=[.!?;])\s+', str(tekst)):
+        sl = sorted([(m.start(), 1) for m in gora.finditer(zd)] + [(m.start(), -1) for m in dol.finditer(zd)])
+        lb = [(m.start(), m.end(), znaki[x]) for m in LICZBA.finditer(zd) for x in [next(iter(liczby(m[0])))] if x in znaki]
+        razem = lambda a, b: not DZIEL.search(zd[min(a, b):max(a, b)])   # noqa: E731
+        ma = set()   # słowa, które mają swoją liczbę (ten sam wybór co w kierunek())
+        for p, k, s in lb:
+            przed, po = [x for x in sl if x[0] < p], [x for x in sl if x[0] > p]
+            x = po[0] if po and TUZ_PO.match(zd, k) else przed[-1] if przed else po[0] if po else None
+            if x and s in (0, x[1]):
+                ma.add(x)
+        for x in sl:
+            if not (x in ma or any(y[1] == x[1] and razem(x[0], y[0]) for y in ma) or any(s in (0, x[1]) and razem(x[0], p) for p, _, s in lb)):
+                return f'kierunek bez liczby: „{re.match(r"[^ ,.;:!?]+", zd[x[0]:])[0]}”'
+    return None
+
+
+def strony(tekst, znaki, gora=GORA, dol=DOL):
+    """v686: obie kontrole kierunku — liczba przy złym słowie i słowo bez liczby. Powód albo None."""
+    return kierunek(tekst, znaki, gora, dol) or bez_liczby(tekst, znaki, gora, dol)
+
+
 def brakujace(tekst, j):
     """v679: wszystkie rynki, których zmiana jest w faktach, a tekst o nich milczy (klucze NAZWY, w kolejności faktów)."""
     out = []
@@ -254,15 +281,15 @@ def main(root='.', now=None, get=get_json, ask=post, log=print, site=SITE):
             except ValueError:
                 log(f'ai dziś: próba {proba} — odpowiedź nie jest JSON'); continue
             w = {k: popraw(w.get(k), k) for k in ('pl', 'en')} if isinstance(w, dict) else {}
-            zle = [f'{k}: {p}' for k in ('pl', 'en') for p in [sprawdz(w.get(k), dozw) or kierunek(w.get(k), zn) or brak_rynku(w.get(k), j)] if p]
-            if zle and kand is None and not any(sprawdz(w.get(k), dozw) or kierunek(w.get(k), zn) for k in ('pl', 'en')):
+            zle = [f'{k}: {p}' for k in ('pl', 'en') for p in [sprawdz(w.get(k), dozw) or strony(w.get(k), zn) or brak_rynku(w.get(k), j)] if p]
+            if zle and kand is None and not any(sprawdz(w.get(k), dozw) or strony(w.get(k), zn) for k in ('pl', 'en')):
                 kand = w
             if zle:
                 uwaga = f'\n<uwaga>Poprzedni tekst odrzucony ({"; ".join(zle)}). Popraw to i napisz od nowa.</uwaga>'   # v652: model wie, co było źle
                 log(f'ai dziś: próba {proba} odrzucona — {"; ".join(zle)}'); continue
             zapisz(root, now, j, w); log(f'ai dziś: zapisano {PLIK} (próba {proba}; {len(f)} faktów)'); return 0
         w = uzupelnij(kand, j, f, fe) if kand else None   # v679: ostatnia deska — rynek dopisany zdaniem z faktów, potem te same trzy kontrole
-        zle = [f'{k}: {p}' for k in ('pl', 'en') for p in [sprawdz(w.get(k), dozw) or kierunek(w.get(k), zn) or brak_rynku(w.get(k), j)] if p] if w else ['brak']
+        zle = [f'{k}: {p}' for k in ('pl', 'en') for p in [sprawdz(w.get(k), dozw) or strony(w.get(k), zn) or brak_rynku(w.get(k), j)] if p] if w else ['brak']
         if not zle:
             nm = ', '.join(NAZWY[a] for a in brakujace(kand.get('pl'), j) + [a for a in brakujace(kand.get('en'), j) if a not in brakujace(kand.get('pl'), j)])
             zapisz(root, now, j, w); log(f'ai dziś: zapisano {PLIK} — pominięty rynek ({nm}) dopisany zdaniem z faktów'); return 0

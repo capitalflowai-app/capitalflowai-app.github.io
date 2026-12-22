@@ -92861,10 +92861,12 @@ class AiKryptoV682(unittest.TestCase):
                     'fng': {'d': [['2026-12-15', 5, 'Extreme Fear'], ['2026-12-22', 12, 'Extreme Fear']]}}}
     DOBRY = {'pl': 'Bitcoin w ostatnich 7 dniach potaniał: jego cena spadła o 1,5%, a cena etheru wzrosła o 7,4%. Z funduszy ETF na bitcoina '
                    'w 5 ostatnich sesjach wypłynęło 826 mln USD, a w 22 sesjach wypłynęło 5,2 mld USD; do funduszy na ether napłynęło 121 mln USD. '
-                   'Łączna wartość stablecoinów spadła o 1,8 mld USD do 278,9 mld USD. Nastrój inwestorów to skrajny strach: 12 na 100.',
+                   'Łączna wartość stablecoinów spadła o 1,8 mld USD do 278,9 mld USD.',
              'en': 'Over the last 7 days the price of bitcoin fell 1.5%, while ether rose 7.4%. Bitcoin ETFs saw 826 million USD flow out of the funds '
                    'in the last 5 sessions and 5.2 billion USD flowed out of the funds over 22 sessions; 121 million USD flowed into ether ETFs. '
-                   'The total value of stablecoins fell by 1.8 billion USD to 278.9 billion USD. Crypto investor mood is extreme fear at 12 out of 100.'}
+                   'The total value of stablecoins fell by 1.8 billion USD to 278.9 billion USD.'}
+    NAS = {'pl': ' Wskaźnik nastroju inwestorów w krypto (22.12): 12 punktów na 100 — skrajny strach; tydzień wcześniej 5 punktów.',   # v686: dopisuje kod
+           'en': ' Crypto investor mood index (22 December): 12 points out of 100 — extreme fear; a week earlier 5 points.'}
 
     def _mod(self):
         import importlib.util, sys as _s
@@ -92910,7 +92912,7 @@ class AiKryptoV682(unittest.TestCase):
         self.assertIn('próba 1 odrzucona', L[0]); self.assertIn('liczby spoza danych: 3', L[0])
         self.assertIn('próba 2 odrzucona', L[1]); self.assertIn('pominięty temat: stablecoiny', L[1])
         w = _j.load(open(os.path.join(d, 'ai', 'krypto.json'), encoding='utf-8'))
-        self.assertEqual((w['v'], w['model'], w['pl'], w['en']), (1, 'Qwen3-8B', self.DOBRY['pl'], self.DOBRY['en']))
+        self.assertEqual((w['v'], w['model'], w['pl'], w['en']), (1, 'Qwen3-8B', self.DOBRY['pl'] + self.NAS['pl'], self.DOBRY['en'] + self.NAS['en']))
         L = []; self.assertEqual(m.main(root=tempfile.mkdtemp(), now=self.NOW, get=lambda u: {}, ask=ask, log=L.append), 0)
         self.assertIn('za mało świeżych danych', L[-1])
 
@@ -92961,8 +92963,8 @@ class AiKryptoTematV683(unittest.TestCase):
         self.assertEqual(m.main(root=d, now=self.B.NOW, get=get, ask=ask, log=L.append), 0)
         self.assertEqual(sum('pominięty temat: cena etheru' in x for x in L), 3); self.assertIn('dopisany z faktów', L[-1])
         w = _j.load(open(os.path.join(d, 'ai', 'krypto.json'), encoding='utf-8'))
-        self.assertEqual(w['pl'], pl + ' Ether, 7 ostatnich dni (do 21.12): cena wzrosła o 7,4%.')
-        self.assertEqual(w['en'], en + ' Ether, last 7 days (to 21 December): the price rose 7.4%.')
+        self.assertEqual(w['pl'], pl + ' Ether, 7 ostatnich dni (do 21.12): cena wzrosła o 7,4%.' + self.B.NAS['pl'])
+        self.assertEqual(w['en'], en + ' Ether, last 7 days (to 21 December): the price rose 7.4%.' + self.B.NAS['en'])
 
     def test_zla_liczba_nie_jest_zapasem(self):
         import tempfile, json as _j
@@ -92988,7 +92990,7 @@ class AiKryptoNastrojV684(unittest.TestCase):
         self.assertIsNone(m.sprawdz(self.B.DOBRY['pl'], m.D.liczby(self.B.DOBRY['pl'])))
         en = m.fakty(self.B.P, self.B.NOW, en=True)
         self.assertEqual(en[-1], 'Crypto investor mood index (22 December): 12 points out of 100 — extreme fear; a week earlier 5 points.')
-        self.assertIn('nie liczba osób', m.SYSTEM)
+        self.assertIn('zdanie o nastroju dopisuje program', m.SYSTEM)   # v686
 
 
 # ===================== v685: KONTROLA TEKSTÓW AI NA STRONIE (narzedzia/kontrola.py → ai_teksty_uwagi) =====================
@@ -93014,3 +93016,53 @@ class KontrolaTekstyAiV685(unittest.TestCase):
         self.assertIn('ai_teksty_uwagi()', open(os.path.join(self.ROOT, 'narzedzia', 'kontrola.py'), encoding='utf-8').read())
         self.assertIn('n-ts>36*3600*1000', open(os.path.join(self.ROOT, 'index.html'), encoding='utf-8').read(), 'ten sam próg co na stronie')
         self.assertEqual(k.AI_TEKST_H, 36)
+
+
+# ===================== v686: TEKSTY AI — KIERUNEK BEZ LICZBY, NASTRÓJ PISZE KOD =====================
+class AiKierunekBezLiczbyV686(unittest.TestCase):
+    """v686: 22.12.2026 na stronie stało „12 punktów na 100 — skrajny strach, co oznacza znaczny spadek w porównaniu do tydzień wcześniej”, a wskaźnik wzrósł z 5
+    do 12. Słowo kierunku bez liczby z faktów = tekst odrzucony (Dziś, Zagranica, Krypto); zdanie o nastroju składa kod."""
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    B = AiKryptoV682
+    ZLY = {'pl': ' Wskaźnik nastroju inwestorów w krypto na 22 grudnia wynosił 12 punktów na 100 — skrajny strach, co oznacza znaczny spadek w porównaniu do tydzień wcześniej.',
+           'en': ' The crypto investor mood index on 22 December was 12 points out of 100 — extreme fear, a significant drop compared to a week earlier.'}
+
+    def test_slowo_bez_liczby(self):
+        m = self.B._mod(self); zn = {'1.5': -1, '7.4': 1, '826': -1, '5.2': -1, '24.4': -1, '3.0': -1, '33.2': -1, '2.6': 1, '.3': -1, '121': 1, '1.8': -1}
+        k = lambda t: m.D.bez_liczby(t, zn, m.GORA, m.DOL)   # noqa: E731
+        self.assertIn('kierunek bez liczby: „spadek”', k(self.ZLY['pl'])); self.assertIn('kierunek bez liczby', k(self.ZLY['en']))
+        self.assertIn('„spadł”', k('Bitcoin wzrósł o 7,4%, a ether spadł.')); self.assertIn('kierunek bez liczby', k('Bitcoin spadł o 1,5%, a ether znacznie spadł.'))
+        for t in ('Bitcoin spadł o 24,4% w ostatnim miesiącu i o 3,0% w ostatniej dobie.',
+                  'Over the last 5 sessions, 826 million USD flowed out of Bitcoin ETFs, and over the last 22 sessions, 5.2 billion USD flowed out.',
+                  'Złoto spadło o 1,5%, a jego cena jest obecnie 33,2% poniżej maksymalnej z dnia 29.01.2026.',
+                  'Global stocks fell 0.3% over the past week, but rose 2.6% over the last 3 sessions, which was a bigger move than usual.',
+                  'W kalendarzu zaplanowano na 23 grudnia o 13:30 (UTC) publikację danych o inflacji PCE.', self.B.DOBRY['pl'], self.B.DOBRY['en']):
+            self.assertIsNone(k(t), t)
+        self.assertIsNone(m.D.bez_liczby('Cena wzrosła o 7,4%.', {'7.4': 0}), 'liczba w dwóch kierunkach — nie sprawdzamy')
+
+    def test_wszystkie_trzy_teksty_maja_te_kontrole(self):
+        for n, ile in (('ai_dzis.py', 3), ('ai_obce.py', 1), ('ai_krypto.py', 1)):
+            t = open(os.path.join(self.ROOT, 'narzedzia', n), encoding='utf-8').read()
+            self.assertEqual(t.count('strony(w.get(k), zn') + t.count('D.strony(t, zn'), ile, n)
+            self.assertNotIn('or kierunek(w', t); self.assertNotIn('D.kierunek(', t)
+
+    def test_nastroj_z_tekstu_modelu_odrzucony_a_zdanie_dopisuje_kod(self):
+        import json as _j, tempfile
+        m = self.B._mod(self); c0 = []
+        odp = [{k: self.B.DOBRY[k] + self.ZLY[k] for k in ('pl', 'en')}, {k: self.B.DOBRY[k] + (' Inwestorzy czują strach.' if k == 'pl' else ' Investors feel fear.') for k in ('pl', 'en')}, dict(self.B.DOBRY)]
+        def ask(c):
+            c0.append(c['messages'][1]['content']); return {'choices': [{'message': {'content': _j.dumps(odp.pop(0))}}]}
+        def get(u):
+            return {'ceny-krypto': self.B.P['ceny'], 'etf': self.B.P['etf'], 'krypto': self.B.P['krypto']}[u.rsplit('/', 1)[1][:-5]]
+        d = tempfile.mkdtemp(); L = []
+        m.main(root=d, now=self.B.NOW, get=get, ask=ask, log=L.append)
+        self.assertIn('próba 1 odrzucona', L[0]); self.assertIn('próba 2 odrzucona', L[1]); self.assertIn('nastrój inwestorów opisuje program', L[1])
+        self.assertNotIn('nastroju', c0[0].lower(), 'model nie dostaje liczb o nastroju')
+        w = _j.load(open(os.path.join(d, 'ai', 'krypto.json'), encoding='utf-8'))
+        self.assertEqual((w['pl'], w['en']), tuple(self.B.DOBRY[k] + self.B.NAS[k] for k in ('pl', 'en')))
+
+    def test_odmiana_punktow_i_dlugosc(self):
+        m = self.B._mod(self)
+        self.assertEqual([m.pkt(x) for x in (0, 1, 2, 4, 5, 12, 14, 22, 25, 100)], ['0 punktów', '1 punkt', '2 punkty', '4 punkty', '5 punktów', '12 punktów', '14 punktów', '22 punkty', '25 punktów', '100 punktów'])
+        self.assertEqual([m.pkt(x, True) for x in (1, 12)], ['1 point', '12 points'])
+        self.assertLess(m.MAX_ZN + max(len(x) for x in self.B.NAS.values()) + 20, 1200, 'całość mieści się w limicie strony')

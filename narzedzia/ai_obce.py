@@ -142,7 +142,7 @@ def main(root='.', now=None, get=D.get_json, ask=D.post, log=print, site=D.SITE)
             except ValueError:
                 log(f'ai zagranica: próba {proba} — odpowiedź nie jest JSON'); continue
             w = {k: D.popraw(w.get(k), k) for k in ('pl', 'en')} if isinstance(w, dict) else {}
-            zle = [f'{k}: {p}' for k in ('pl', 'en') for p in [D.sprawdz(w.get(k), dozw) or D.kierunek(w.get(k), zn, GORA, DOL)] if p]
+            zle = [f'{k}: {p}' for k in ('pl', 'en') for p in [D.sprawdz(w.get(k), dozw) or D.strony(w.get(k), zn, GORA, DOL)] if p]
             if zle:
                 uwaga = f'\n<uwaga>Poprzedni tekst odrzucony ({"; ".join(zle)}). Popraw to i napisz od nowa.</uwaga>'   # v652
                 log(f'ai zagranica: próba {proba} odrzucona — {"; ".join(zle)}'); continue

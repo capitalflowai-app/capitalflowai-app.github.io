@@ -17,7 +17,7 @@ import ai_obce as O   # noqa: E402 — kwoty (kw) i słowa napływu / odpływu
 PLIK = os.path.join('ai', 'krypto.json')
 DNI_CENA = 7          # zmiana ceny w dniach kalendarzowych
 SESJE_W, SESJE_M = 5, 22
-MAX_ZN = 1100        # znaków tekstu (strona pokazuje do 1200)
+MAX_ZN = 1000        # znaków tekstu modelu (strona pokazuje do 1200, a kod dopisuje jeszcze zdanie o nastroju)
 MAX_WIEK_D = {'cena': 3, 'etf': 6, 'stab': 3, 'fng': 3}   # dni od ostatniego odczytu; starszy temat pominięty (ETF: weekend i święta)
 NASTROJ = {'Extreme Fear': ('skrajny strach', 'extreme fear'), 'Fear': ('strach', 'fear'), 'Neutral': ('nastrój neutralny', 'neutral'),
            'Greed': ('chciwość', 'greed'), 'Extreme Greed': ('skrajna chciwość', 'extreme greed')}
@@ -30,15 +30,24 @@ SYSTEM = ('Piszesz krótki opis rynku kryptowalut dla zwykłych ludzi, traderów
           'ZASADY: używaj WYŁĄCZNIE faktów z sekcji <fakty>; każdą liczbę przepisz dokładnie tak, jak jest w faktach (bez zaokrąglania, bez sumowania '
           'i bez nowych liczb); fakty są gotowe — połącz je w płynny tekst, wspomnij o każdym fakcie i nie zmieniaj kierunku (wzrost to wzrost, spadek to spadek, '
           'napłynęło to napłynęło, wypłynęło to wypłynęło) ani okresu; nie dawaj porad, nie przewiduj przyszłości, nie pisz „kup” ani „sprzedaj”; '
+          'nie oceniaj wielkości zmian („znaczny”, „lekki”) i nie pisz o wzroście ani spadku bez liczby z faktów; '
           'nie podawaj nazw firm, giełd ani źródeł danych; prosto i spokojnie, bez straszenia. '
-          'Wskaźnik nastroju to liczba punktów na 100 (0 = skrajny strach, 100 = skrajna chciwość), a nie liczba osób — nie pisz o osobach ani ludziach. '
+          'Nie pisz o nastroju, strachu ani chciwości inwestorów — zdanie o nastroju dopisuje program. '
           'Tekst angielski układaj z sekcji <facts_en> i z nazw z sekcji <nazwy_en>. '
           'Odpowiedz JSON: {"pl": tekst po polsku 3–6 zdań, "en": ten sam tekst po angielsku}.')
 NAZWY_EN = ['bitcoin = bitcoin', 'ether = ether', 'fundusze ETF = ETFs', 'stablecoiny = stablecoins', 'cyfrowe dolary = digital dollars',
-            'nastrój inwestorów = investor mood', 'skrajny strach = extreme fear', 'mln USD = million USD', 'mld USD = billion USD']
+            'mln USD = million USD', 'mld USD = billion USD']
 OSOBY = re.compile(r'\bosób\b|\bosoby\b|\bosoba\b|\bludzi\b|\bpeople\b|\bpersons?\b', re.I)   # v684: wskaźnik nastroju to punkty
 GORA = re.compile(D.GORA.pattern + '|' + O.GORA.pattern, re.I)
 DOL = re.compile(D.DOL.pattern + '|' + O.DOL.pattern, re.I)
+
+
+def pkt(v, en=False):
+    """v686: liczba punktów wskaźnika z poprawną odmianą: „1 punkt”, „3 punkty”, „12 punktów”; „1 point”, „12 points”."""
+    n = int(round(v))
+    if en:
+        return f'{n} point{"" if n == 1 else "s"}'
+    return f'{n} ' + ('punkt' if n == 1 else 'punkty' if n % 10 in (2, 3, 4) and n % 100 not in (12, 13, 14) else 'punktów')
 
 
 def _num(v):
@@ -134,14 +143,13 @@ def fakty(pliki, now, en=False, znaki=None, tematy=None):
         cel = (ost - dt.timedelta(days=7)).isoformat()
         p = next((x[1] for x in g if isinstance(x, list) and len(x) > 1 and str(x[0])[:10] == cel and _num(x[1])), None)
         nz = NASTROJ[r[2]][1 if en else 0]
-        tyd = (f'; a week earlier {p:.0f} points' if en else f'; tydzień wcześniej {p:.0f} punktów') if p is not None else ''
-        bez |= D.liczby(f'{r[1]:.0f} {p:.0f}' if p is not None else f'{r[1]:.0f}')
-        f.append(f'Crypto investor mood index ({d_(ost)}): {r[1]:.0f} points out of 100 — {nz}{tyd}.' if en else
-                 f'Wskaźnik nastroju inwestorów w krypto ({d_(ost)}): {r[1]:.0f} punktów na 100 — {nz}{tyd}.')   # v684: punkty wskaźnika, nie ludzie
+        tyd = (f'; a week earlier {pkt(p, en)}' if en else f'; tydzień wcześniej {pkt(p)}') if p is not None else ''
+        f.append(f'Crypto investor mood index ({d_(ost)}): {pkt(r[1], en)} out of 100 — {nz}{tyd}.' if en else
+                 f'Wskaźnik nastroju inwestorów w krypto ({d_(ost)}): {pkt(r[1])} na 100 — {nz}{tyd}.')   # v684: punkty wskaźnika, nie ludzie
         tm.append('fng')
-    for x in bez | D.liczby(' '.join(str(n) for n in (DNI_CENA, SESJE_W, SESJE_M, 100))):
+    for x in bez | D.liczby(' '.join(str(n) for n in (DNI_CENA, SESJE_W, SESJE_M))):
         if x in zn:
-            zn[x] = 0   # ta sama liczba także bez kierunku (nastrój, wartość, liczba dni) — kierunku przy niej nie sprawdzamy
+            zn[x] = 0   # ta sama liczba także bez kierunku (wartość, liczba dni) — kierunku przy niej nie sprawdzamy
     return f or None
 
 
@@ -179,6 +187,14 @@ def uzupelnij(w, tm, f, fe):
     return out
 
 
+def ocena(t, dozw, zn, tm):
+    """v686: wszystkie kontrole tekstu modelu. Powód odrzucenia albo None. O nastroju model nie pisze (nie dostaje tych liczb) — zdanie dopisuje kod."""
+    p = sprawdz(t, dozw)
+    if not p and any(s in t.lower() for s in TEMATY['fng']):
+        p = 'nastrój inwestorów opisuje program, nie model'
+    return p or D.strony(t, zn, GORA, DOL) or pominiety(t, tm)
+
+
 def _zapisz(root, now, w):
     os.makedirs(os.path.join(root, 'ai'), exist_ok=True)
     with open(os.path.join(root, PLIK), 'w', encoding='utf-8') as fh:
@@ -199,6 +215,9 @@ def main(root='.', now=None, get=D.get_json, ask=D.post, log=print, site=D.SITE)
         if not f or len(f) < 3:
             log('ai krypto: za mało świeżych danych (potrzebne co najmniej 3 fakty) — bez tekstu'); return 0
         fe, kand = fakty(pliki, now, en=True) or [], None
+        nas = {k: ' '.join(x for x in F if x.startswith(PREF['fng'])) for k, F in (('pl', f), ('en', fe))}   # v686: gotowe zdanie o nastroju
+        f, fe, tm = [x for x in f if not x.startswith(PREF['fng'])], [x for x in fe if not x.startswith(PREF['fng'])], [x for x in tm if x != 'fng']
+        razem = lambda w: {k: (w[k].strip() + ' ' + nas[k]).strip() for k in ('pl', 'en')}   # noqa: E731
         tekst_f, tekst_en, slow, uwaga = '\n'.join(f), '\n'.join(fe), '\n'.join(NAZWY_EN), ''
         dozw = D.liczby(tekst_f) | D.liczby(tekst_en)
         for dd, mm in re.findall(r'\b(\d{2})\.(\d{2})\b', tekst_f):
@@ -214,17 +233,17 @@ def main(root='.', now=None, get=D.get_json, ask=D.post, log=print, site=D.SITE)
             except ValueError:
                 log(f'ai krypto: próba {proba} — odpowiedź nie jest JSON'); continue
             w = {k: D.popraw(w.get(k), k) for k in ('pl', 'en')} if isinstance(w, dict) else {}
-            zle = [f'{k}: {p}' for k in ('pl', 'en') for p in [sprawdz(w.get(k), dozw) or D.kierunek(w.get(k), zn, GORA, DOL) or pominiety(w.get(k), tm)] if p]
+            zle = [f'{k}: {p}' for k in ('pl', 'en') for p in [ocena(w.get(k), dozw, zn, tm)] if p]
             if zle and all('pominięty temat' in x for x in zle):
                 kand = w   # v683: dobry poza pominiętym tematem — zapas, gdy żadna próba nie przejdzie
             if zle:
                 uwaga = f'\n<uwaga>Poprzedni tekst odrzucony ({"; ".join(zle)}). Popraw to i napisz od nowa.</uwaga>'
                 log(f'ai krypto: próba {proba} odrzucona — {"; ".join(zle)}'); continue
-            _zapisz(root, now, w)
+            _zapisz(root, now, razem(w))
             log(f'ai krypto: zapisano {PLIK} (próba {proba}; {len(f)} faktów)'); return 0
         w = uzupelnij(kand, tm, f, fe) if kand else None
-        if w and not any(sprawdz(w[k], dozw) or D.kierunek(w[k], zn, GORA, DOL) or pominiety(w[k], tm) for k in ('pl', 'en')):
-            _zapisz(root, now, w)
+        if w and not any(ocena(w[k], dozw, zn, tm) for k in ('pl', 'en')):
+            _zapisz(root, now, razem(w))
             log(f'ai krypto: zapisano {PLIK} (model pominął temat — dopisany z faktów)'); return 0
         log('ai krypto: wszystkie próby odrzucone — bez nowego tekstu (strona ukryje stary po 36 h)')
     except Exception as e:   # noqa: BLE001
