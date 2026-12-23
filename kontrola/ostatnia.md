@@ -1,4 +1,4 @@
-# Kontrola strony — 23.12.2026, 14:30 (czas polski)
+# Kontrola strony — 23.12.2026, 14:55 (czas polski)
 
 **Wynik: UWAGA**
 
@@ -9,8 +9,6 @@
 ## Uwagi
 - źródła bez odpowiedzi w ostatnim przebiegu: polska2_knf
 - błąd zbieracza: BIS kursy efektywne: HTTP Error 503: Service Unavailable
-- gospodarki.json: HTTP 404 (brak pliku)
-- odczyty.json: HTTP 404 (brak pliku)
 - surowce: ropa i gaz dziennie (strona dzienna T+1, API co tydzień): dane z 2026-12-17 — 3 d 13 h temu (próg 36 h 00 min (godziny robocze) — najwyżej uwaga; spodziewana publikacja 24.12.2026, 13:00)
 - surowce: pozycje producentów — ropa Murban, Abu Zabi (stan na wtorek, publ. w piątek): dane z 2026-10-27 — 56 d 13 h temu (próg 14 d 0 h — najwyżej uwaga)
 - TARGET: salda krajów strefy euro (EBC, miesięcznie): dane z 2026-10 — 52 d 13 h temu (miesiąc danych starszy niż 50 dni od końca — źródło spóźnia się z publikacją (zwykle ok. 31 dni); najwyżej uwaga)
