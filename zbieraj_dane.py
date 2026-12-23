@@ -742,7 +742,8 @@ def fresh_pelny(prev, minutes):
 # v723: PLIK OD RAZU PO PUBLIKACJI. Dotąd pliki czekały na stały rytm także wtedy, gdy właśnie minął termin z kalendarza (inflacja do 20 h, PKB USA do 24 h, rynek pracy i stopy do 6 h).
 # Plik zbudowany przed progiem (minuty po terminie) jest nieświeży: jeden termin to najwyżej tyle dodatkowych budów, ile progów — także gdy wydawca się spóźni. Po 24 h wraca stały rytm.
 PO_TERM = {'usa-makro': ('us_cpi', 'us_praca'), 'bilans-usa': ('us_pkb', 'us_bop', 'us_iip'), 'inflacja': ('eu_cpi_flash', 'eu_cpi', 'us_cpi', 'pl_szybki', 'pl_cpi'),
-           'gospodarki': ('eu_pkb_flash', 'eu_pkb', 'eu_bezrob', 'us_praca'), 'stopy': ('fomc', 'eu_stopy', 'pl_stopy', 'uk_stopy', 'jp_stopy')}
+           'gospodarki': ('eu_pkb_flash', 'eu_pkb', 'eu_bezrob', 'us_praca'), 'stopy': ('fomc', 'eu_stopy', 'pl_stopy', 'uk_stopy', 'jp_stopy'),
+           'polska-2': ('pl_cpi',)}   # v724: tylko część sdds (pełny odczyt inflacji; dotąd sprawdzana co 8 h)
 PO_TERM_PROGI = (5, 25, 60, 120, 240, 480)
 _PO_TERM = []   # (chwila UTC, kod terminu) z obu kalendarzy; wypełniane na początku przebiegu, puste = stały rytm jak dotąd
 
@@ -37674,15 +37675,15 @@ def main():
                 save('fred2', prev_f2)
     # v411: koniec bloku FRED 2
     # v721: OSTATNIE ODCZYTY DO KALENDARZA (data/odczyty.json) — co ODC_EVERY min, a po minionym terminie publikacji co ODC_PO_MIN min, aż pojawi się nowy miesiąc; bez klucza FRED poprzedni plik bez zmian
-    prev_od = previous('odczyty')
-    if not fred_key or not odc_pora(prev_od, {'e': {**_dict(_dict(previous('kalendarz')).get('e')), **_dict(_dict(previous('kalendarz2')).get('e'))}}):
+    prev_od = previous('odczyty'); kal_od = {'e': {**_dict(_dict(previous('kalendarz')).get('e')), **_dict(_dict(previous('kalendarz2')).get('e'))}}
+    if not fred_key or not odc_pora(prev_od, kal_od):
         if isinstance(prev_od, dict):
-            save('odczyty', prev_od)
+            save('odczyty', odc_decyzje(dict(prev_od), prev_od, kal_od, previous('stopy')) if odc_dec_brak(prev_od, kal_od) else prev_od)   # v724: po decyzji o stopach pytany jest tylko ten urząd
             if fred_key:
                 META['ok']['odczyty'] = 'cached'
     else:
         try:
-            od_ = build_odczyty(fred_key, prev_od); save('odczyty', od_); META['ok']['odczyty'] = all(od_['ok'].values())
+            od_ = odc_decyzje(build_odczyty(fred_key, prev_od), prev_od, kal_od, previous('stopy')); save('odczyty', od_); META['ok']['odczyty'] = all(od_['ok'].values())
         except Exception as e:  # noqa
             META['errors'].append(mask(f'{ODC_PX}: {e}')[:200]); META['ok']['odczyty'] = False
             if isinstance(prev_od, dict):
@@ -45135,7 +45136,7 @@ def p2_gus_sdds_link(tekst):
 def p2_czesc(n, prev, prev_at, proba, now_t):
     """→ (część, stan, błąd, sprawdzono). stan True = zbudowana, 'cached' = poprzednia wystarcza (odstęp nie minął, ten sam plik albo nowy plik starszy od poprzedniego)."""
     mam = isinstance(prev, dict) and bool(prev.get('asof'))
-    if not p2_pora(n, prev_at, proba, now_t):
+    if not p2_pora(n, prev_at, proba, now_t) and not (n == 'sdds' and po_terminie('polska-2', {'at': max(prev_at or '', proba or '')})):   # v724: progi liczone od ostatniej próby, także nieudanej
         return (prev, 'cached', None, False) if mam else (None, False, 'ponowienie dopiero po przerwie po błędzie', False)
     znak = {'at': NOW, 'dl': now_t.replace(microsecond=0).isoformat()}
     if n == 'sdds':
@@ -52305,7 +52306,172 @@ def build_odczyty(key, prev=None):
     return out
 
 
-ZRODLA_META.update({'odczyty': ('fred', 'eurostat', 'gus')})   # v721, v722: źródła już liczone — ich liczba bez zmian
+# v724: WYNIKI DECYZJI O STOPACH (pole dec w odczyty.json) — wiersze [dzień komunikatu, stopa, kierunek: 1 podwyżka, 0 bez zmian, −1 obniżka], najwyżej ODC_DEC_N; stopa jak w stopy.json (Fed = środek widełek, EBC = depozytowa).
+# Plik stóp zmienia się dopiero z dniem wejścia decyzji w życie (EBC: 6 dni później) i nie mówi, że decyzji „bez zmian” już dokonano. Komunikaty urzędów z ich kanałów; reguły sprawdzone 23.12.2026 na historii:
+# Fed 45 z 45 decyzji od czerwca 2021, EBC 39 z 40 od lutego 2022 (bez zapowiedzi podwyżki z czerwca 2022 — inne zdanie = błąd, nie zgadywanie), Bank Anglii 24 z 24 od lutego 2024 (wynik jest w tytule).
+# Polska: tabela stóp banku centralnego zmienia się w dniu decyzji (4.10.2023 o 16:11, 4.03.2026 o 15:27 czasu polskiego), nowa stopa obowiązuje od następnego dnia. „Bez zmian” nikt tam nie zapisuje, więc po ODC_DEC_PL_H
+# godzinach strona mówi dokładnie tyle, ile wiemy: tabela bez zmian; tego dnia tabela jest czytana dalej przy każdej budowie pliku. Japonia: dzień i tytuł z listy komunikatów (39 z 40 tytułów z lat 2022–2026 rozstrzyga,
+# czy stopa się zmieniła; zmiana zasad z marca 2024 miała inny tytuł = błąd), stopa ze zdania o wytycznych na stronie głównej banku, kierunek względem stopy z dnia decyzji (nowa obowiązuje od następnego dnia roboczego).
+ODC_DEC = {'fomc': 'https://www.federalreserve.gov/feeds/press_monetary.xml', 'eu_stopy': 'https://www.ecb.europa.eu/rss/press.html', 'uk_stopy': 'https://www.bankofengland.co.uk/rss/news',
+           'pl_stopy': 'https://static.nbp.pl/dane/stopy/stopy_procentowe.xml', 'jp_stopy': 'https://www.boj.or.jp/en/mopo/mpmdeci/state_{r}/index.htm'}
+ODC_DEC_PL_ARCH, ODC_DEC_PL_H, ODC_DEC_JP = 'https://static.nbp.pl/dane/stopy/stopy_procentowe_archiwum.xml', 3, 'https://www.boj.or.jp/en/index.htm'
+ODC_DEC_N, ODC_DEC_H, ODC_DEC_STARE = 6, 20, 120   # wierszy; h między odczytami bez terminu (wyłapuje też decyzje poza terminarzem); dni — starszy komunikat pomijany
+_ODC_UL = {'1/4': 0.25, '1/2': 0.5, '3/4': 0.75}
+_ODC_SL = {'maintain': 0, 'maintained': 0, 'keep': 0, 'held': 0, 'raise': 1, 'raised': 1, 'increase': 1, 'increased': 1, 'lower': -1, 'lowered': -1, 'decrease': -1, 'decreased': -1, 'reduce': -1, 'reduced': -1, 'cut': -1}
+_ODC_L = r'(\d+(?:[- ]\d/\d)?|\d/\d)'
+ODC_FED_RE = re.compile(r'decided (?:today )?to (maintain|keep|raise|increase|lower|decrease|reduce)\b[^.]{0,60}?target range for the federal funds rate[^.]{0,60}?\b(?:at|to) ' + _ODC_L + ' to ' + _ODC_L + ' percent', re.I)
+_ODC_EB = r' will (?:be (increased|decreased|raised|lowered) to|remain unchanged at) '
+ODC_EBC_RE = tuple(re.compile(x, re.I) for x in (
+    r'the deposit facility, the main refinancing operations and the marginal lending facility' + _ODC_EB + r'(-?\d+\.\d+)%', r'the deposit facility rate' + _ODC_EB + r'(-?\d+\.\d+)%',
+    r'the main refinancing operations and the interest rates on the marginal lending facility and the deposit facility' + _ODC_EB + r'\d+\.\d+%, \d+\.\d+% and (-?\d+\.\d+)%'))
+ODC_BOE_RE = re.compile(r'bank rate (maintained|held|increased|raised|reduced|lowered|cut) (?:at|to) (\d+(?:\.\d+)?)%', re.I)
+
+
+def _odc_tekst(raw):
+    """HTML → tekst jednym ciągiem, wszystkie myślniki jako „-”."""
+    t = _html.unescape(re.sub(r'<[^>]+>', ' ', raw.decode('utf-8', 'replace')))
+    return re.sub(r'\s+', ' ', re.sub('[\u2010-\u2015\u2212]', '-', t))
+
+
+def odc_dec_wiersz(r):
+    """Zakres i wiek: stopa poza zakresem albo dzień z przyszłości = ValueError, komunikat starszy niż ODC_DEC_STARE dni = None."""
+    if r and (not -2 <= r[1] <= 25 or not r[0] <= NOW[:10]):
+        raise ValueError(f'komunikat z {r[0]}: stopa {r[1]}')
+    return r if r and r[0] >= (_ix_dt(NOW) - datetime.timedelta(days=ODC_DEC_STARE)).date().isoformat() else None
+
+
+def _odc_ulamek(s):
+    c, _, u = s.replace(' ', '-').partition('-')
+    return _ODC_UL[c] if c in _ODC_UL else int(c) + (_ODC_UL[u] if u else 0)
+
+
+def _odc_pl(x):
+    """Tabela stóp banku centralnego Polski → {dzień wejścia w życie: stopa referencyjna}."""
+    t, W = x.decode('utf-8', 'replace'), {}
+    for m in re.finditer(r'id="ref"([^>]*)>', t):
+        a = re.search(r'oprocentowanie="(-?\d+(?:,\d+)?)"', m[1]); d = re.search(r'obowiazuje_od="(\d{4}-\d{2}-\d{2})"', m[1]) or max(re.finditer(r'<pozycje\s+obowiazuje_od="(\d{4}-\d{2}-\d{2})"', t[:m.start()]), key=lambda q: q.start(), default=None)
+        if a and d:
+            W[d[1]] = float(a[1].replace(',', '.'))
+    if not W:
+        raise ValueError('tabela stóp: inny układ')
+    return W
+
+
+def odc_dec_pl(termin):
+    """termin = (dzień decyzji, ile godzin temu) albo None → [dzień, stopa, kierunek] albo None."""
+    T = _odc_pl(get_bytes(ODC_DEC['pl_stopy'], timeout=30)); od = max(T)
+    if termin and od <= termin[0]:
+        return [termin[0], T[od], 0] if termin[1] >= ODC_DEC_PL_H else None
+    A = {d: v for d, v in _odc_pl(get_bytes(ODC_DEC_PL_ARCH, timeout=30)).items() if d < od}
+    d = (datetime.date.fromisoformat(od) - datetime.timedelta(days=1)).isoformat()
+    if termin and d != termin[0] or not A or A[max(A)] == T[od]:
+        raise ValueError(f'tabela stóp z {od}: nie pasuje do dnia decyzji albo brak poprzedniej stopy')
+    return [d, T[od], 1 if T[od] > A[max(A)] else -1]
+
+
+def odc_dec_jp(stopy):
+    """Lista komunikatów i strona główna banku centralnego Japonii → [dzień, stopa, kierunek] albo None (nie ma jeszcze nowej stopy na stronie banku albo nie znamy stopy z dnia decyzji)."""
+    L = []
+    for r in (int(NOW[:4]), int(NOW[:4]) - 1):
+        try:
+            L = re.findall(r'<a[^>]+href="[^"]*/k(\d{6})a\.(?:pdf|htm)"[^>]*>(.*?)</a>', get_bytes(ODC_DEC['jp_stopy'].format(r=r), timeout=30).decode('utf-8', 'replace'), re.S)
+        except urllib.error.HTTPError as e:
+            if e.code != 404:
+                raise
+        if L:
+            break
+    if not L:
+        raise ValueError('pusta lista komunikatów')
+    d, tyt = max(L); d, tyt = f'20{d[:2]}-{d[2:4]}-{d[4:]}', _odc_tekst(tyt.encode()).strip()
+    zm = True if tyt.startswith('Change in the Guideline for Money Market Operations') else False if tyt.startswith('Statement on Monetary Policy') else None
+    m = re.search(r'overnight call rate to remain at around (-?\d+(?:\.\d+)?) percent', _odc_tekst(get_bytes(ODC_DEC_JP, timeout=30)))
+    if zm is None or not m:
+        raise ValueError(f'komunikat z {d}: nieznany tytuł albo zdanie o stopie')
+    S = [r for r in _dict(_dict(stopy).get('wprost')).get('JP') or [] if isinstance(r, list) and len(r) == 2 and _isnum(r[1]) and str(r[0]) <= d]
+    if not S or (datetime.date.fromisoformat(d) - datetime.date.fromisoformat(S[-1][0])).days > 7 or (float(m[1]) != S[-1][1]) != zm:
+        return None
+    return [d, float(m[1]), 0 if not zm else 1 if float(m[1]) > S[-1][1] else -1]
+
+
+def odc_dec_czytaj(k, termin=None, stopy=None):
+    """Najnowszy komunikat urzędu → [dzień, stopa, kierunek]; None = nie ma teraz decyzji. Komunikat, którego nie rozumiemy = ValueError."""
+    if k in ('pl_stopy', 'jp_stopy'):
+        return odc_dec_wiersz(odc_dec_pl(termin) if k == 'pl_stopy' else odc_dec_jp(stopy))
+    raw = get_bytes(ODC_DEC[k], timeout=30).decode('utf-8', 'replace')
+    W = [[_html.unescape(re.sub(r'<!\[CDATA\[(.*?)\]\]>', r'\1', (re.search(rf'<{n}>(.*?)</{n}>', x, re.S) or ('', ''))[1], flags=re.S)).strip() for n in ('title', 'link', 'pubDate')]
+         for x in re.findall(r'<item\b[^>]*>(.*?)</item>', raw, re.S)]
+    if not W:
+        raise ValueError('pusty kanał')
+    if k == 'uk_stopy':
+        D = [(email.utils.parsedate_to_datetime(p).date().isoformat(), m) for a, _, p in W for m in (ODC_BOE_RE.match(a),) if m]
+        if not D:
+            return None
+        d, m = max(D, key=lambda x: x[0]); v, kier = float(m[2]), _ODC_SL[m[1].lower()]
+    elif k == 'fomc':
+        D = [(m[2], m[1]) for a, u, _ in W for m in (re.search(r'(/newsevents/pressreleases/monetary(\d{8})[a-z]\.htm)$', u),) if m and 'FOMC statement' in a]
+        if not D:
+            return None
+        d, u = max(D); m = ODC_FED_RE.search(_odc_tekst(get_bytes('https://www.federalreserve.gov' + u, timeout=30)))
+        if not m:
+            raise ValueError(f'komunikat z {d}: nieznane zdanie o stopie')
+        lo, hi = _odc_ulamek(m[2]), _odc_ulamek(m[3])
+        if hi - lo != 0.25:
+            raise ValueError(f'komunikat z {d}: widełki {lo}–{hi}')
+        d, v, kier = f'{d[:4]}-{d[4:6]}-{d[6:]}', (lo + hi) / 2, _ODC_SL[m[1].lower()]
+    else:
+        D = [(m[2], m[1]) for a, u, _ in W for m in (re.search(r'(/press/pr/date/\d{4}/html/ecb\.mp(\d{6})~[0-9a-f]+\.en\.html)$', u),) if m]
+        if not D:
+            return None
+        d, u = max(D); t = _odc_tekst(get_bytes('https://www.ecb.europa.eu' + u, timeout=30)); m = next((x for x in (r.search(t) for r in ODC_EBC_RE) if x), None)
+        if not m:
+            raise ValueError(f'komunikat z {d}: nieznane zdanie o stopie')
+        d, v, kier = f'20{d[:2]}-{d[2:4]}-{d[4:]}', float(m[2]), _ODC_SL[(m[1] or 'keep').lower()]
+    return odc_dec_wiersz([d, v, kier])
+
+
+def odc_dec_terminy(kal):
+    """{kod decyzji: (dzień, ile godzin temu)} — terminy z ostatniej doby."""
+    out = {}
+    for L in _dict(_dict(kal).get('e')).values():
+        for e in L if isinstance(L, list) else ():
+            if isinstance(e, dict) and e.get('k') in ODC_DEC:
+                t = str(e.get('t') or ''); w = _age_h(t.replace('Z', '+00:00'))
+                if w is not None and 0.03 <= w <= 24:
+                    out[e['k']] = (t[:10], w)
+    return out
+
+
+def odc_dec_brak(prev, kal):
+    """Kody decyzji z ostatniej doby bez wyniku w pliku (Polska: dopiero gdy tabela się zmieniła albo minęło ODC_DEC_PL_H godzin)."""
+    W = _dict(_dict(prev).get('dec'))
+    return [k for k, (d, _) in odc_dec_terminy(kal).items() if d not in [r[0] for r in W.get(k) or [] if isinstance(r, list) and r]]
+
+
+def odc_decyzje(out, prev, kal, stopy=None):
+    """Dopisuje do pliku pola dec i dec_at. Nigdy nie zgłasza wyjątku: błąd = poprzednie wiersze i wpis w errs."""
+    P, A, brak, ter = _dict(_dict(prev).get('dec')), _dict(_dict(prev).get('dec_at')), odc_dec_brak(prev, kal), odc_dec_terminy(kal)
+    out['dec'], out['dec_at'], errs = {k: P[k] for k in ODC_DEC if isinstance(P.get(k), list)}, {k: A[k] for k in ODC_DEC if A.get(k)}, {}
+    for k in ODC_DEC:
+        w = _age_h(A.get(k))
+        if k not in brak and not (k == 'pl_stopy' and k in ter) and w is not None and 0 <= w < ODC_DEC_H:
+            continue
+        try:
+            r = odc_dec_czytaj(k, ter.get(k), stopy)
+            if r:
+                S = {x[0]: x for x in out['dec'].get(k) or [] if isinstance(x, list) and len(x) == 3}; S[r[0]] = r
+                out['dec'][k] = [S[d] for d in sorted(S)][-ODC_DEC_N:]
+        except Exception as e:  # noqa — wynik decyzji to dodatek: błąd nie psuje pozostałych odczytów
+            errs[k] = mask(f'{e}')[:160]
+        out['dec_at'][k] = NOW
+    E = {**{k: v for k, v in _dict(out.pop('errs', None)).items() if k not in ODC_DEC}, **errs}
+    if E:
+        out['errs'] = E
+    if errs:
+        META['errors'].append(mask(f'{ODC_PX}: decyzje o stopach — ' + '; '.join(f'{k}: {v}' for k, v in errs.items()))[:300])
+    return out
+
+
+ZRODLA_META.update({'odczyty': ('fred', 'eurostat', 'gus', 'fed-board', 'ecb', 'bank-anglii', 'nbp', 'bank-japonii')})   # v721, v722, v724: źródła już liczone — ich liczba bez zmian
 
 
 # ===================== v420 (F11Z23): KAPITALIZACJE RYNKÓW AKCJI Z DANYCH BIEŻĄCYCH — USA, EUROPA (7 KRAJÓW), JAPONIA (data/kapitalizacje.json) =====================

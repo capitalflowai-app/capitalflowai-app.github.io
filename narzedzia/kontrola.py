@@ -10713,7 +10713,8 @@ LIMIT_MIN['odczyty'] = 12 * 60
 
 
 PO_TERM_K = {'usa-makro': ('us_cpi', 'us_praca'), 'bilans-usa': ('us_pkb', 'us_bop', 'us_iip'), 'inflacja': ('eu_cpi_flash', 'eu_cpi', 'us_cpi', 'pl_szybki', 'pl_cpi'),
-             'gospodarki': ('eu_pkb_flash', 'eu_pkb', 'eu_bezrob', 'us_praca'), 'stopy': ('fomc', 'eu_stopy', 'pl_stopy', 'uk_stopy', 'jp_stopy')}   # jak PO_TERM zbieracza
+             'gospodarki': ('eu_pkb_flash', 'eu_pkb', 'eu_bezrob', 'us_praca'), 'stopy': ('fomc', 'eu_stopy', 'pl_stopy', 'uk_stopy', 'jp_stopy'),
+             'polska-2': ('pl_cpi',)}   # jak PO_TERM zbieracza
 PO_TERM_K_OD = 180   # min po terminie: od kiedy plik zbudowany przed terminem jest uwagą (przebieg co ok. 15 min, prób do tej chwili kilka)
 
 
@@ -10759,7 +10760,39 @@ def insider_dziury(j, now=None):
     return out
 
 
-def odczyty_kontrola(o, kal=None, now=None):
+DEC_K = {'fomc': ('Fed', 'US'), 'eu_stopy': ('EBC', 'XM'), 'uk_stopy': ('Bank Anglii', 'GB'), 'pl_stopy': ('RPP', 'PL'), 'jp_stopy': ('Bank Japonii', 'JP')}
+DEC_K_OD = {'pl_stopy': 360, 'jp_stopy': 360}   # min po terminie: od kiedy brak wyniku jest uwagą (Polska: tabela stóp rozstrzyga dopiero po 3 h; Japonia: stopa ze strony głównej banku)
+DEC_K_WEJSCIE = 8   # dni po decyzji: od kiedy plik stóp (drugie źródło) musi już pokazywać nową stopę (EBC wprowadza ją po 6 dniach)
+
+
+def decyzje_kontrola(o, kal, now, stopy=None):
+    """v724: wyniki decyzji o stopach — czy są po terminie i czy zgadzają się z plikiem stóp, gdy decyzja już obowiązuje → (wiersze, uwagi); najwyżej uwagi."""
+    W, wiersze, uwagi = o.get('dec') if isinstance(o.get('dec'), dict) else {}, [], []
+    dni = {k: {r[0]: r for r in W.get(k) or [] if isinstance(r, list) and len(r) == 3} for k in DEC_K}
+    for cz in kal['e'].values() if isinstance(kal, dict) and isinstance(kal.get('e'), dict) else ():
+        for e in cz if isinstance(cz, list) else ():
+            try:
+                k = e['k']; t = dt.datetime.fromisoformat(e['t'].replace('Z', '+00:00'))
+                if k in DEC_K and DEC_K_OD.get(k, ODC_K_PO[0]) <= (now - t).total_seconds() / 60 <= ODC_K_PO[1]:
+                    jest = e['t'][:10] in dni[k]
+                    wiersze.append((f'decyzja {DEC_K[k][0]} z {e["t"][:10]}' + ('' if jest else ': brak wyniku'), '✅' if jest else '⚠\ufe0f'))
+                    if not jest:
+                        uwagi.append(f'Odczyty do kalendarza: brak wyniku decyzji {DEC_K[k][0]} z {e["t"][:10]} — strona pokazuje samo „już ogłoszone”')
+            except (KeyError, TypeError, ValueError, AttributeError):
+                continue
+    for k, (kto, a) in DEC_K.items():
+        try:
+            d, v, _ = dni[k][max(dni[k])]; r = stopy['rows'][a]
+            if DEC_K_WEJSCIE <= (dt.date.fromisoformat(r['date']) - dt.date.fromisoformat(d)).days <= 60:
+                ok = abs(r['rate'] - v) < 0.01; wiersze.append((f'stopa {kto} po decyzji z {d}: komunikat {v}, plik stóp {r["rate"]}', '✅' if ok else '⚠\ufe0f'))
+                if not ok:
+                    uwagi.append(f'Odczyty do kalendarza: stopa {kto} po decyzji z {d} to {v}, a plik stóp z {r["date"]} ma {r["rate"]} — sprawdzić komunikat')
+        except (KeyError, TypeError, ValueError):
+            continue
+    return wiersze, uwagi
+
+
+def odczyty_kontrola(o, kal=None, now=None, stopy=None):
     now = now or NOW
     out = {'rows': [], 'uwagi': [], 'wiersze': [], 'spojnosc': []}
     if not (isinstance(o, dict) and o.get('v') == 1):
@@ -10796,6 +10829,7 @@ def odczyty_kontrola(o, kal=None, now=None):
                         out['uwagi'].append(f'Odczyty do kalendarza: {ODC_K[k][0]} za {p} miała wyjść {e["t"][:10]}, a plik ma {ost[k]}')
             except (KeyError, TypeError, ValueError, AttributeError):
                 continue
+    w_, u_ = decyzje_kontrola(o, kal, now, stopy); out['wiersze'] += w_; out['uwagi'] += u_   # v724
     return out
 
 
@@ -17858,7 +17892,7 @@ def kontrola():
         R['uwagi'].append(f'pliki po terminie publikacji (v723): kontrola przerwana ({str(e)[:80]})')
     try:   # v721: ostatnie odczyty do kalendarza — wiek miesięcy i nowy miesiąc po terminie publikacji
         e_ = [(files.get(n_) or {}).get('e') if isinstance(files.get(n_), dict) else None for n_ in ('kalendarz', 'kalendarz2')]
-        T_ = odczyty_kontrola(files.get('odczyty'), {'e': {k_: v_ for x_ in e_ if isinstance(x_, dict) for k_, v_ in x_.items()}})
+        T_ = odczyty_kontrola(files.get('odczyty'), {'e': {k_: v_ for x_ in e_ if isinstance(x_, dict) for k_, v_ in x_.items()}}, stopy=files.get('stopy'))
         for label, st, w, txt, note in T_['rows']:
             R['swiezosc'].append({'zrodlo': label, 'status': st, 'wiek_min': w, 'data': txt, 'uwaga': note})
         R['uwagi'] += T_['uwagi']

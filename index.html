@@ -4735,6 +4735,8 @@ const EXTRA397={"pl":{"od721.mr":"Ostatnio ({m}): {a} m/m, {b} r/r","od721.m1":"
 for(const l in EXTRA397)if(I18N[l])Object.assign(I18N[l],EXTRA397[l]);
 const EXTRA398={"pl":{"kal375.e.pl_pkb_sz":"PKB Polski: szybki szacunek","od722.pl":"Ostatnio ({m}): płace {a} r/r, zatrudnienie {b} r/r","od722.pl1":"Ostatnio ({m}): płace {a} r/r","od722.r1":"Ostatnio ({m}): {a} r/r","od722.bz":"Ostatnio ({m}): stopa bezrobocia rejestrowanego {a}","kal375.e.pl_sprzedaz":"Sprzedaż detaliczna w Polsce","kal375.e.pl_bezrob":"Bezrobocie w Polsce","kb722.brak":"terminy danych z Polski ({m})","kb722.why":"Polski urząd statystyczny nie ogłosił jeszcze terminów na: {m}."},"en":{"kal375.e.pl_pkb_sz":"Poland’s GDP: flash estimate","od722.pl":"Latest ({m}): wages {a} y/y, employment {b} y/y","od722.pl1":"Latest ({m}): wages {a} y/y","od722.r1":"Latest ({m}): {a} y/y","od722.bz":"Latest ({m}): registered unemployment rate {a}","kal375.e.pl_sprzedaz":"Retail sales in Poland","kal375.e.pl_bezrob":"Unemployment in Poland","kb722.brak":"release dates for Polish data ({m})","kb722.why":"Poland’s statistics office has not announced the dates for {m} yet."}};
 for(const l in EXTRA398)if(I18N[l])Object.assign(I18N[l],EXTRA398[l]);
+const EXTRA399={"pl":{"od724.up":"Wynik: podwyżka do {v}","od724.dn":"Wynik: obniżka do {v}","od724.eq":"Wynik: bez zmian, {v}","od724.pl":"Bez zmian w tabeli stóp NBP: {v}"},"en":{"od724.up":"Result: raised to {v}","od724.dn":"Result: cut to {v}","od724.eq":"Result: unchanged, {v}","od724.pl":"No change in the NBP rate table: {v}"}};
+for(const l in EXTRA399)if(I18N[l])Object.assign(I18N[l],EXTRA399[l]);
 
 /* v151: ze słowników usunięto klucze, których kod strony nie czyta (150 kluczy: dawne podpisy źródeł i teksty bez użycia); lista i strażnik: testy v151 w test_widoki.cjs */
 /* v152: ze słowników usunięto wpisy zasłonięte (tekst, który później nakładany słownik zastępuje w tym samym języku — widz go nigdy nie widział); kolejność nakładania = kolejność linii for(…); strażnik: testy v152 w test_widoki.cjs */
@@ -15958,8 +15960,10 @@ function kalmFresh(per,dni){const m=/^(\d{4})-(?:Q([1-4])|(\d{2})(?:-(\d{2}))?)$
 const ODC={us_pce:'pce',us_sprzedaz:'mr',g17:'mr',eu_prod:'mr',eu_handel:'mr',us_trwale:'m1',us_budowy:'bud',us_handel:'han',eu_esi:'esi',pl_prod:'r1',pl_praca:'pl',pl_sprzedaz:'r1',pl_bezrob:'bz'};
 const ODC_PRZES={us_pce:1,us_cpi:1,us_praca:1,g17:1,us_handel:2};   /* termin bez okresu w terminarzu: ile miesięcy wstecz jest miesiąc danych */
 const odcP=v=>{const r=Math.round(v*10)/10;return (r>0?'+':r<0?'−':'')+kalmPct(Math.abs(r),1);};
-/* okres, którego dotyczy termin; null = nie wiadomo */
-function odcOkres(e){if(typeof e.p==='string'&&e.p)return e.p;if(!kalHas(ODC_PRZES,e.k)||!isFinite(e.ms))return null;
+/* okres, którego dotyczy termin; null = nie wiadomo (v724: PKB USA = ostatni pełny kwartał przed dniem publikacji) */
+function odcOkres(e){if(typeof e.p==='string'&&e.p)return e.p;
+  if(e.k==='us_pkb'&&isFinite(e.ms)){const d=new Date(e.ms),n=d.getUTCFullYear()*4+Math.floor(d.getUTCMonth()/3)-1;return Math.floor(n/4)+'-Q'+(n%4+1);}
+  if(!kalHas(ODC_PRZES,e.k)||!isFinite(e.ms))return null;
   const d=new Date(e.ms),n=d.getUTCFullYear()*12+d.getUTCMonth()-ODC_PRZES[e.k];return Math.floor(n/12)+'-'+String(n%12+1).padStart(2,'0');}
 /* [tekst, okres] albo null */
 function odcVal(k){const O=kalvJ('o'),r=O&&kalObj(O.s)&&kalHas(O.s,k)?kalmLast(O.s[k],/^\d{4}-\d{2}$/,-1000,1e5):null;if(!r||!kalmFresh(r[0],130))return null;
@@ -15973,12 +15977,22 @@ function odcVal(k){const O=kalvJ('o'),r=O&&kalObj(O.s)&&kalHas(O.s,k)?kalmLast(O
   else if(w==='bz')s=t('od722.bz',{m,a:kalmPct(r[1],1)});
   else if(w==='esi')s=t('od721.esi',{m,v:kalmDec(r[1],1)});
   return s?[s,r[0]]:null;}
+/* v724: stopa do pokazania — Fed podaje widełki 0,25 pp, wartość w plikach to ich środek */
+function kalmStopa(k,r){const lo=r-0.125;return k==='fomc'&&Math.abs(lo*4-Math.round(lo*4))<1e-6?kalmDec(lo,2)+'–'+kalmPct(lo+0.25,2):kalmPct(r,2);}
+/* v724: wynik decyzji o stopach (odczyty.json, dec: [dzień komunikatu, stopa, kierunek]) — tylko komunikat z dnia tego terminu; '' = jeszcze nie znamy. Polska: „bez zmian” wynika z tabeli stóp, nie z komunikatu, i tak to nazywamy */
+function kalmDecyzja(e){const O=kalvJ('o'),L=O&&kalObj(O.dec)&&kalHas(O.dec,e.k)?O.dec[e.k]:null,d=isFinite(e.ms)?new Date(e.ms).toISOString().slice(0,10):'';
+  const r=(Array.isArray(L)?L:[]).find(x=>Array.isArray(x)&&x[0]===d&&kalmNum(x[1],-10,100)&&[-1,0,1].includes(x[2]));
+  return r?t(r[2]>0?'od724.up':r[2]<0?'od724.dn':e.k==='pl_stopy'?'od724.pl':'od724.eq',{v:kalmStopa(e.k,r[1])}):'';}
+/* v724: ten sam okres ogłaszany po raz drugi (szacunek, potem odczyt pełny albo poprawiony) — sam okres nie dowodzi, że liczba jest nowa; plik musi być pobrany co najmniej 50 min po terminie */
+const KALM_POPR={us_pkb:'b',eu_pkb:'g',eu_pkb_flash:'g',pl_pkb:'g',eu_cpi:'i',pl_cpi:'i'};
+function kalmPo(e){if(!kalHas(KALM_POPR,e.k))return true;const J=kalvJ(KALM_POPR[e.k]),a=J?Date.parse(J.at):NaN;return a>=e.ms+50*6e4;}
 /* wiersz wartości (ostatni odczyt) pod nazwą terminu; '' gdy brak świeżych danych. past = termin minął: tylko gdy odczyt dotyczy okresu z tego terminu (nowy wynik już jest) */
 function kalmVal(e,past){const k=e.k;let s='',ti='',o=null;
+  if(past&&!kalmPo(e))return '';
+  if(past&&kalHas(KALM_RATE,k)){const w=kalmDecyzja(e);return w?`<span class="kmi-v">${escH(w)}</span>`:'';}
   if(kalHas(KALM_RATE,k)){const S=kalvJ('s'),R=S&&kalObj(S.rows)&&kalHas(S.rows,KALM_RATE[k])?S.rows[KALM_RATE[k]]:null;
-    if(kalObj(R)&&kalmNum(R.rate,-10,100)&&typeof R.date==='string'&&kalmFresh(R.date,60)){let v=null;
-      if(k==='fomc'){const lo=R.rate-0.125;if(Math.abs(lo*4-Math.round(lo*4))<1e-6)v=kalmDec(lo,2)+'–'+kalmPct(lo+0.25,2);}   /* stopa Fed to widełki 0,25 pp; wartość źródła to ich środek */
-      s=t('kal436.v.rate',{v:v||kalmPct(R.rate,2)});ti=t('kal436.asof',{d:kalDayShort(R.date)});}}
+    if(kalObj(R)&&kalmNum(R.rate,-10,100)&&typeof R.date==='string'&&kalmFresh(R.date,60)){
+      s=t('kal436.v.rate',{v:kalmStopa(k,R.rate)});ti=t('kal436.asof',{d:kalDayShort(R.date)});}}
   else if(k==='us_cpi'){const M=kalvJ('m'),S=M&&kalObj(M.s)?M.s:null,y=S&&kalObj(S.cpi)?kalmLast(S.cpi.yoy,/^\d{4}-\d{2}$/,-30,100):null;
     if(y&&kalmFresh(y[0],130)){const c=kalObj(S.core)?kalmLast(S.core.yoy,/^\d{4}-\d{2}$/,-30,100):null,same=!!c&&c[0]===y[0];
       s=t(same?'kal436.v.cpi':'kal436.v.cpi1',{m:kalPer(y[0]),y:kalmPct(y[1],1),c:same?kalmPct(c[1],1):''});o=y[0];}}
@@ -15986,7 +16000,7 @@ function kalmVal(e,past){const k=e.k;let s='',ti='',o=null;
     if(u&&kalmFresh(u[0],130)){const n=kalObj(S.nfp)?kalmLast(S.nfp.chg,/^\d{4}-\d{2}$/,-3000,3000):null,same=!!n&&n[0]===u[0];
       s=t(same?'kal436.v.job':'kal436.v.job1',{m:kalPer(u[0]),u:kalmPct(u[1],1),n:same?(n[1]>0?'+':n[1]<0?'−':'')+kalmDec(Math.abs(n[1]),0):''});o=u[0];}}
   else if(k==='us_pkb'){const B=kalvJ('b'),g=B?kalmLast(B.gdp,/^\d{4}-Q[1-4]$/,-50,50):null;
-    if(g&&kalmFresh(g[0],250))s=t('kal436.v.gdp',{q:kalPer(g[0]),v:kalmPct(g[1],1)});}
+    if(g&&kalmFresh(g[0],250)){s=t('kal436.v.gdp',{q:kalPer(g[0]),v:kalmPct(g[1],1)});o=g[0];}}
   else if(kalHas(KALM_PKB,k)){const G=kalvJ('g'),C=G&&kalObj(G.pkb)&&kalHas(G.pkb,KALM_PKB[k])?G.pkb[KALM_PKB[k]]:null,y=kalObj(C)?kalmLast(C.y,/^\d{4}-Q[1-4]$/,-40,60):null;
     if(y&&kalmFresh(y[0],250)){s=t('gp720.kal',{q:kalPer(y[0]),v:(y[1]>=0.05?'+':'')+kalmPct(y[1],1).replace(/^-/,'−')});o=y[0];}}
   else if(k==='eu_bezrob'){const G=kalvJ('g'),y=G&&kalObj(G.bezr)&&kalHas(G.bezr,'XM')?kalmLast(G.bezr.XM,/^\d{4}-\d{2}$/,0,60):null;

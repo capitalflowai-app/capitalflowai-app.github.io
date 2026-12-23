@@ -31700,7 +31700,7 @@ const kal414 = (() => {
     const st = {mode: o.mode || 'global'};
     const T = v96src.tFor(L), EH = v96src.escH;
     const api = new Function('$', 't', 'escH', 'LOCALE', 'LANG', 'engDate', 'srvJSON', 'glyphImg', 'icoWrap', 'flagImg', 'document', 'MutationObserver', 'setInterval', 'Date', 'st', 'gRailRender', 'localStorage',
-      "'use strict';\n" + kal372.code + '\n' + code + '\nreturn {KALZ, KALM, KALM_N, KALM_IMP, KALM_LIM, KALV, kalmVal, KAL_KODY, KAL2_KODY, kalLoad, kalmInner, kalmSection, renderKalMini, kalmKick, kalmDays};')(
+      "'use strict';\n" + kal372.code + '\n' + code + '\nreturn {KALZ, KALM, KALM_N, KALM_IMP, KALM_LIM, KALV, kalmVal, KAL_KODY, KAL2_KODY, kalLoad, kalmInner, kalmSection, renderKalMini, kalmKick, kalmDays, odcOkres};')(
       q => els[q] || null, T, EH, kal372.LOC, L, s => 'D:' + s, srv, n => '<glyph ' + n + '>', i => i, (a, c) => '[' + a + ']', doc,
       function (cb) { this.observe = () => {}; }, (f, ms) => { ivs.push([f, ms]); return ivs.length; }, FD, st, () => rail.push(1), ls);
     const click = (attr, val) => { const h = hnd.filter(x => x[0] === 'click' && String(x[1]).includes('kmi')); assert.equal(h.length, 1, 'jedna obsługa kliknięć panelu'); const b = {getAttribute: n => (n === attr ? val : null)};
@@ -41299,4 +41299,20 @@ test('v722: odczyty z Polski w kalendarzu i miesiąc, na który urząd nie ogło
   const h = duza('pl', J2(), '2027-01-03T09:00:00Z'); assert.ok(h.includes('Jeszcze bez: terminy danych z Polski (styczeń 2027).') && h.includes('Polski urząd statystyczny nie ogłosił jeszcze terminów na: styczeń 2027.') && !h.includes('Część źródeł chwilowo'), h.slice(-900));
   const z = duza('pl', J2({pl_bez: undefined}), '2027-01-03T09:00:00Z'); assert.ok(z.includes('Część źródeł chwilowo nie odpowiedziała') && !z.includes('nie ogłosił'), 'prawdziwa przerwa: dawny napis');
   for (const L of ['pl', 'en']) for (const q of [duza(L, J2(), '2027-01-03T09:00:00Z'), mala(L, J2(), 'm', '2026-12-24T09:00:00Z')]) assert.ok(!/kb722|undefined|\{m\}/.test(q));
+});
+
+test('v724: miniony termin — wynik decyzji o stopach z komunikatu z tego dnia, PKB USA dopiero z pliku pobranego po publikacji', () => {
+  const now = {now: '2027-01-28T09:00:00Z'}, ev = (k, t, p) => ({k, ms: Date.parse(t), r: 'us', w: 3, g: 'z', p: p || null, pl: {day: t.slice(0, 10), hm: '20:00'}});
+  const v = (L, e, past, x) => kal372.txt(kal414.loaded(L, Object.assign({}, kal414.files(), x), now).api.kalmVal(e, past)).replace(/\u00a0/g, ' ');
+  const dec = (k, w) => ({odczyty: {v: 1, s: {}, dec: {[k]: w}}}), F = ev('fomc', '2027-01-27T19:00Z'), E = ev('eu_stopy', '2027-01-27T13:15Z');
+  assert.equal(v('pl', F, true, dec('fomc', [['2026-12-09', 4.125, 1], ['2027-01-27', 4.125, 0]])), 'Wynik: bez zmian, 4,00–4,25%'); assert.equal(v('en', F, true, dec('fomc', [['2027-01-27', 4.375, 1]])), 'Result: raised to 4.25–4.50%');
+  assert.equal(v('pl', E, true, dec('eu_stopy', [['2027-01-27', 3, 1]])), 'Wynik: podwyżka do 3,00%'); assert.equal(v('pl', E, true, dec('eu_stopy', [['2027-01-27', 2.5, -1]])), 'Wynik: obniżka do 2,50%'); assert.equal(v('en', E, true, dec('eu_stopy', [['2027-01-27', 2.5, -1]])), 'Result: cut to 2.50%');
+  for (const w of [[['2026-12-17', 2.75, 1]], [['2027-01-27', '3', 1]], [['2027-01-27', 3, 2]], [['2027-01-27', 3]], 'x', null]) assert.equal(v('pl', E, true, dec('eu_stopy', w)), '', 'bez komunikatu z tego dnia: samo „już ogłoszone”, nigdy poprzednia stopa');
+  const R = ev('pl_stopy', '2027-01-13T15:00Z'); assert.equal(v('pl', R, true, dec('pl_stopy', 'x')), ''); assert.equal(v('pl', R, true, dec('pl_stopy', [['2027-01-13', 3.75, 0]])), 'Bez zmian w tabeli stóp NBP: 3,75%');
+  assert.equal(v('en', R, true, dec('pl_stopy', [['2027-01-13', 3.75, 0]])), 'No change in the NBP rate table: 3.75%'); assert.equal(v('pl', R, true, dec('pl_stopy', [['2027-01-13', 3.5, -1]])), 'Wynik: obniżka do 3,50%'); assert.equal(v('pl', ev('jp_stopy', '2027-01-22T03:00Z'), true, dec('jp_stopy', [['2027-01-22', 1.5, 0]])), 'Wynik: bez zmian, 1,50%'); assert.equal(v('pl', E, true, {odczyty: null}), '');
+  const S = {stopy: {at: 'x', order: ['US', 'XM'], rows: {US: {rate: 4.125, date: '2027-01-20'}, XM: {rate: 2.75, date: '2027-01-20'}}}};
+  assert.equal(v('pl', F, false, S), 'Stopa obecnie: 4,00–4,25%'); assert.equal(v('pl', E, false, S), 'Stopa obecnie: 2,75%'); assert.equal(v('pl', E, true, S), '');
+  const B = (at, g) => ({'bilans-usa': {at, gdp: g}}), Q = ev('us_pkb', '2027-01-28T13:30Z'), g4 = [['2026-Q3', 4.3], ['2026-Q4', 2.1]], q = {now: '2027-01-28T15:00:00Z'}, w = (at, g) => kal372.txt(kal414.loaded('pl', Object.assign({}, kal414.files(), B(at, g)), q).api.kalmVal(Q, true));
+  assert.equal(w('2027-01-28T14:31:00+00:00', g4), 'Ostatnio (Q4 2026): 2,1% w skali roku'); assert.equal(w('2027-01-28T14:31:00+00:00', g4.slice(0, 1)), '', 'poprzedni kwartał to nie wynik'); assert.equal(w('2027-01-28T13:40:00+00:00', g4), '', 'ten sam kwartał bywa ogłaszany trzy razy: plik sprzed poprawki'); assert.equal(w('x', g4), '');
+  const O = kal414.loaded('pl', kal414.files(), now).api.odcOkres; assert.deepEqual(['2027-01-28', '2027-02-25', '2027-03-26', '2027-04-29', '2026-12-23'].map(d => O(ev('us_pkb', d + 'T13:30Z'))), ['2026-Q4', '2026-Q4', '2026-Q4', '2027-Q1', '2026-Q3']);
 });

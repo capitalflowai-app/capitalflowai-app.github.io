@@ -94716,14 +94716,15 @@ class OdczytyV721(unittest.TestCase):
         import inspect, textwrap
         src = inspect.getsource(zd.main); blk = textwrap.dedent(src[src.index('    # v721: OSTATNIE ODCZYTY'):src.index('    # v721: koniec')]); o, _ = self.bud()
 
-        def run(prev, pora, nowy=None, key='K'):
+        def run(prev, pora, nowy=None, key='K', brak=()):
             for x in ('ok', 'errors'):
                 zd.META[x].clear()
             zap = {}; bud = mock.Mock(side_effect=RuntimeError('offline') if nowy is None else None, return_value=nowy)
-            with mock.patch.object(zd, 'previous', side_effect=lambda n: prev if n == 'odczyty' else None), mock.patch.object(zd, 'save', side_effect=zap.__setitem__), mock.patch.object(zd, 'odc_pora', return_value=pora), mock.patch.object(zd, 'build_odczyty', bud):
+            with mock.patch.object(zd, 'previous', side_effect=lambda n: prev if n == 'odczyty' else None), mock.patch.object(zd, 'save', side_effect=zap.__setitem__), mock.patch.object(zd, 'odc_pora', return_value=pora), mock.patch.object(zd, 'build_odczyty', bud), mock.patch.object(zd, 'odc_decyzje', side_effect=lambda o_, p_, k_, s_: {**o_, 'dec': 1} if brak else o_), mock.patch.object(zd, 'odc_dec_brak', return_value=brak):
                 exec(compile(blk, 'main', 'exec'), vars(zd), {'fred_key': key})
             return zap.get('odczyty'), zd.META['ok'].get('odczyty'), len(zd.META['errors']), bud.call_count
         self.assertEqual([run(o, False), run(o, True, o), run(o, True), run(None, True), run(o, True, o, '')], [(o, 'cached', 0, 0), (o, True, 0, 1), (o, False, 1, 1), (None, False, 1, 1), (o, None, 0, 0)])
+        self.assertEqual((run(o, False, brak=['fomc']), run(None, False, brak=['fomc'])), (({**o, 'dec': 1}, 'cached', 0, 0), (None, None, 0, 0)), 'v724: po decyzji pytany tylko urząd, reszta pliku bez zmian')
 
     def test_kontrola(self):
         k = zd._kontrola_mod(); o, _ = self.bud(); now = datetime.datetime(2026, 12, 24, 5, tzinfo=datetime.timezone.utc)
@@ -94918,3 +94919,103 @@ class InsiderZaleglosciV723(unittest.TestCase):
         k = zd._kontrola_mod(); T = datetime.datetime(2026, 12, 23, 13, 0, tzinfo=datetime.timezone.utc); f = lambda dni, t=T: k.insider_dziury({'hist': [[d, 1, 1, 1, 1] for d in dni]}, t)
         self.assertEqual([len(f(x)) for x in (['2026-12-04', '2026-12-14'], ['2026-12-04', '2026-12-10'], ['2026-12-10', '2026-12-11', '2026-12-14'], [])], [1, 0, 0, 0]); self.assertIn('07.12–11.12 (5 dni', f(['2026-12-04', '2026-12-14'])[0])
         self.assertEqual((f(['2026-12-04', '2026-12-14'], T + datetime.timedelta(days=40)), k.insider_dziury(None), k.insider_dziury({'hist': 3})), ([], [], []))
+
+
+class DecyzjeStopV724(unittest.TestCase):
+    """v724: wyniki decyzji o stopach z komunikatów urzędów (zdania z września 2024 i grudnia 2026), tabeli stóp w Polsce i strony banku Japonii; rytm, kontrola; pełny odczyt inflacji w Polsce od razu po terminie."""
+    KANAL = staticmethod(lambda *p: ('<rss><channel><title>x</title>' + ''.join(f'<item><title>{a}</title><link><![CDATA[{u}]]></link><pubDate>{d}</pubDate></item>' for a, u, d in p) + '</channel></rss>').encode())
+    FED = '<p>In support of its goals, the Committee decided to raise the target range for the federal funds rate by 1/4 percentage point to 4 to 4\u20111/4 percent. Voting against: a member who preferred to maintain the target range for the federal funds rate at 3-3/4 to 4 percent.</p>'
+    EBC = '<p>Accordingly, the interest rates on the deposit facility, the main refinancing operations and the marginal lending facility will be increased to 2.75%, 2.90% and 3.15% respectively, with effect from 23 December 2026.</p>'
+
+    PL = staticmethod(lambda od, v: f'<stopy_procentowe data_publikacji="{od}"><tabela id="stoproc"><pozycja\n id="ref"\n nazwa="Stopa referencyjna"\n oprocentowanie="{v}"\n trend = "spadek"\n obowiazuje_od="{od}" /><pozycja id="lom" oprocentowanie="4,25" obowiazuje_od="{od}" /></tabela></stopy_procentowe>'.encode())
+    ARCH = '<stopy_procentowe_archiwum><pozycje obowiazuje_od="2025-11-06"><pozycja id="ref" oprocentowanie="4,25" /></pozycje>\t<pozycje\n obowiazuje_od="2025-12-04"><pozycja id="ref" oprocentowanie="4,00" /><pozycja id="lom" oprocentowanie="4,50" /></pozycje><pozycje obowiazuje_od="2026-03-05"><pozycja id="ref" oprocentowanie="3,75" /></pozycje></stopy_procentowe_archiwum>'.encode()
+    LISTA = '<a href="/en/mopo/mpmdeci/mpr_2026/k261218b.pdf">(Reference) Change</a><a href="/en/mopo/mpmdeci/mpr_2026/k261218a.pdf">{t}&nbsp;[PDF&nbsp;218KB]</a><a href="/en/mopo/mpmdeci/mpr_2026/k261030a.pdf">Statement on Monetary Policy</a>'
+    JP = {'wprost': {'JP': [['2026-12-17', 1.25], ['2026-12-18', 1.25], ['2026-12-21', 1.5]]}}
+
+    def zrodla(self, fed=None, ebc=None, boe=None, co=(), pl=None, jt='Change in the Guideline for Money Market Operations', js='1.5'):
+        U = 'https://www.federalreserve.gov/newsevents/pressreleases/monetary'; E = 'https://www.ecb.europa.eu//press/pr/date/2026/html/ecb.'
+        K = {'fomc': self.KANAL(('Minutes of the Federal Open Market Committee', U + '20261118a.htm', ''), ('Federal Reserve issues FOMC statement', U + '20261028a.htm', ''), ('Federal Reserve issues FOMC statement', U + '20261209a.htm', '')),
+             'eu_stopy': self.KANAL(('ECB wage tracker', E + 'pr261218~93a5f27344.en.html', ''), ('Monetary policy decisions', E + 'mp261217~97b834c192.en.html', '')),
+             'uk_stopy': self.KANAL(('News', 'x', ''), (boe or 'Bank Rate maintained at 4% - December 2026 Monetary Policy Summary and Minutes', 'x', 'Thu, 17 Dec 2026 12:00:00 Z'), ('Bank rate increased to 4% - November 2026', 'x', 'Thu, 05 Nov 2026 12:00:00 Z'))}
+        S = {zd.ODC_DEC[k]: v for k, v in K.items()}; S[U + '20261209a.htm'] = (fed or self.FED).encode(); S[E.replace('//press', '/press') + 'mp261217~97b834c192.en.html'] = (ebc or self.EBC).encode(); self.pytane = []
+        S.update({zd.ODC_DEC['pl_stopy']: pl or self.PL('2026-03-05', '3,75'), zd.ODC_DEC_PL_ARCH: self.ARCH, zd.ODC_DEC['jp_stopy'].format(r=2026): self.LISTA.format(t=jt).encode(), zd.ODC_DEC_JP: f'<p>The Bank will encourage the uncollateralized overnight call rate to remain at around {js} percent.</p>'.encode(), **{zd.ODC_DEC.get(k, k): v for k, v in dict(co).items()}})
+
+        def gb(u, *a, **k):
+            self.pytane.append(u)
+            if u not in S:
+                raise urllib.error.HTTPError(u, 404, 'Not Found', {}, None)
+            r = S[u]
+            if isinstance(r, Exception):
+                raise r
+            return r
+        return gb
+
+    def dec(self, prev=None, kal=None, now='2026-12-23T14:00:00+00:00', stopy=None, **k):
+        zd.META['errors'].clear()
+        with mock.patch.object(zd, 'NOW', now), mock.patch.object(zd, 'get_bytes', side_effect=self.zrodla(**k)), mock.patch.object(zd, '_age_h', side_effect=lambda s: (zd._ix_dt(now) - zd._ix_dt(s)).total_seconds() / 3600 if s else None):
+            return zd.odc_decyzje({'v': 1}, prev, kal, stopy)
+
+    def test_zdania(self):
+        o = self.dec(); self.assertEqual(o['dec'], {'fomc': [['2026-12-09', 4.125, 1]], 'eu_stopy': [['2026-12-17', 2.75, 1]], 'uk_stopy': [['2026-12-17', 4.0, 0]]}); self.assertEqual((zd.META['errors'], 'errs' in o), ([], False))
+        f = lambda s: self.dec(fed=s)['dec'].get('fomc', [None])[0]; e = lambda s: self.dec(ebc=s)['dec'].get('eu_stopy', [None])[0]
+        self.assertEqual(f('the Committee decided to maintain the target range for the federal funds rate at 3-1/2 to 3-3/4 percent.'), ['2026-12-09', 3.625, 0])
+        self.assertEqual(f('the Committee decided today to lower the target range for the federal funds rate by 1/2 percentage point, to 0 to 1/4 percent.'), ['2026-12-09', 0.125, -1])
+        self.assertEqual(e('Accordingly, the deposit facility rate will be decreased to 3.50%. The interest rates on the main refinancing operations and the marginal lending facility will be decreased to 3.65% and 3.90% respectively.'), ['2026-12-17', 3.5, -1])
+        self.assertEqual(e('The interest rates on the deposit facility, the main refinancing operations and the marginal lending facility will remain unchanged at 2.00%, 2.15% and 2.40% respectively.'), ['2026-12-17', 2.0, 0])
+        self.assertEqual(e('the interest rate on the main refinancing operations and the interest rates on the marginal lending facility and the deposit facility will remain unchanged at 0.00%, 0.25% and \u22120.50% respectively.'), ['2026-12-17', -0.5, 0])
+        self.assertEqual(self.dec(boe='Bank Rate reduced to 3.75% - December 2026')['dec']['uk_stopy'], [['2026-12-17', 3.75, -1]])
+
+    def test_niezrozumiale_zdanie_to_blad_a_nie_zgadywanie(self):
+        p = self.dec(); stary = {**p, 'dec': {**p['dec'], 'fomc': [['2026-10-28', 3.875, 0]]}, 'dec_at': {k: '2026-12-20T00:00:00+00:00' for k in zd.ODC_DEC}}
+        for zle in ('The Committee intends to raise the target range for the federal funds rate to 4 to 4-1/4 percent.', 'the Committee decided to raise the target range for the federal funds rate to 3 to 4 percent.', ''):
+            o = self.dec(stary, fed=zle or '<p></p>'); self.assertEqual((o['dec']['fomc'], list(o['errs']), len(zd.META['errors']), o['dec']['uk_stopy']), ([['2026-10-28', 3.875, 0]], ['fomc'], 1, p['dec']['uk_stopy']), zle)
+        o = self.dec({**stary, 'errs': {'eu_prod': 'x'}}, co={'eu_stopy': RuntimeError('HTTP Error 503'), 'uk_stopy': b'<html>', 'fomc': self.KANAL(('x', 'y', ''))}); self.assertEqual((sorted(o['errs']), o['dec'], o['dec_at']['fomc'][:10]), (['eu_stopy', 'uk_stopy'], stary['dec'], '2026-12-23'), 'kanał bez decyzji to nie błąd')
+        self.assertEqual(self.dec(now='2027-06-01T00:00:00+00:00')['dec'], {}, 'stary komunikat pomijany')
+
+    def test_rytm(self):
+        p = self.dec(); kal = {'e': {'bc_us': [{'k': 'fomc', 't': '2026-12-23T13:30Z'}, 5], 'x': 3}}
+        self.dec(p); self.assertEqual(self.pytane, [], 'odczyt sprzed chwili wystarcza'); self.dec({**p, 'dec_at': {k: '2026-12-22T14:00:00+00:00' for k in zd.ODC_DEC}}); self.assertEqual(len(self.pytane), 9, 'raz na dobę: trzy kanały, dwa komunikaty, dwie tabele stóp, lista i strona banku Japonii')
+        self.dec(p, kal); self.assertEqual({u.split('/')[2] for u in self.pytane}, {'www.federalreserve.gov'}, 'minął termin Fed, wyniku z tego dnia nie ma')
+        T = datetime.datetime.now(datetime.timezone.utc).replace(microsecond=0); iso = lambda m: (T - datetime.timedelta(minutes=m)).isoformat(); k = lambda m: {'e': {'x': [{'k': 'uk_stopy', 't': iso(m)[:16] + 'Z'}]}}
+        with mock.patch.object(zd, 'NOW', T.isoformat()):
+            f = lambda kl, d=(): zd.odc_dec_brak({'dec': {'uk_stopy': [[x, 4.0, 0] for x in d]}}, kl)
+            self.assertEqual([f(k(30)), f(k(-30)), f(k(30), [iso(30)[:10]]), f(k(25 * 60)), f(None), zd.odc_dec_brak(None, k(30))], [['uk_stopy'], [], [], [], [], ['uk_stopy']])
+        o = self.dec({**p, 'errs': {'fomc': 'stary błąd', 'eu_prod': 'x'}}); self.assertNotIn('errs', o, 'pole errs budowanego pliku, nie poprzedniego')
+
+    def test_polska(self):
+        kal = lambda t: {'e': {'dane_pl': [{'k': 'pl_stopy', 't': t}]}}; f = lambda now, t, prev=None, **k: self.dec(prev, kal(t) if t else None, now, **k)
+        zm = f('2026-03-04T15:20:00+00:00', '2026-03-04T15:00Z'); self.assertEqual(zm['dec']['pl_stopy'], [['2026-03-04', 3.75, -1]], 'tabela zmieniona w dniu decyzji')
+        o = f('2026-07-08T16:00:00+00:00', '2026-07-08T15:00Z'); self.assertNotIn('pl_stopy', o['dec'], 'po godzinie brak zmiany niczego nie dowodzi'); self.assertNotIn('pl_stopy', o.get('errs', {}))
+        o = f('2026-07-08T18:01:00+00:00', '2026-07-08T15:00Z', o); self.assertEqual(o['dec']['pl_stopy'], [['2026-07-08', 3.75, 0]])
+        p = {**o, 'dec_at': {k: '2026-07-08T18:01:00+00:00' for k in zd.ODC_DEC}}; o = f('2026-07-08T20:00:00+00:00', '2026-07-08T15:00Z', p, pl=self.PL('2026-07-09', '3,50')); self.assertEqual((o['dec']['pl_stopy'], len(self.pytane)), ([['2026-07-08', 3.5, -1]], 2), 'spóźniona tabela poprawia wynik; pytany tylko ten bank')
+        self.assertIn('pl_stopy', f('2026-07-08T16:00:00+00:00', '2026-07-08T15:00Z', pl=self.PL('2026-07-20', '3,50'))['errs'], 'zmiana, która nie wynika z tej decyzji'); self.assertIn('pl_stopy', self.dec(pl=b'<html>')['errs']); self.assertNotIn('pl_stopy', self.dec()['dec'], 'zmiana z marca jest za stara')
+
+    def test_japonia(self):
+        f = lambda s=self.JP, now='2026-12-23T14:00:00+00:00', **k: (lambda o: (o['dec'].get('jp_stopy'), 'jp_stopy' in o.get('errs', {})))(self.dec(stopy=s, now=now, **k))
+        self.assertEqual(f(), ([['2026-12-18', 1.5, 1]], False)); self.assertEqual(f(now='2027-01-05T00:00:00+00:00'), ([['2026-12-18', 1.5, 1]], False), 'strony nowego roku jeszcze nie ma (404) — poprzedni rok')
+        self.assertEqual(f(js='1.25'), (None, False), 'na stronie banku nadal stara stopa — czekamy'); self.assertEqual(f(jt='Statement on Monetary Policy', js='1.25'), ([['2026-12-18', 1.25, 0]], False)); self.assertEqual(f(jt='Statement on Monetary Policy'), (None, False), 'tytuł mówi co innego niż stopa')
+        self.assertEqual([f(jt='Changes in the Monetary Policy Framework'), f(js='0 to 0.1'), f(None), f({'wprost': {'JP': [['2026-12-01', 1.25]]}})], [(None, True), (None, True), (None, False), (None, False)])
+        self.assertEqual(f(co={zd.ODC_DEC['jp_stopy'].format(r=2026): urllib.error.HTTPError('u', 503, 'x', {}, None)}), (None, True))
+
+    def test_kontrola(self):
+        k = zd._kontrola_mod(); p = self.dec(); o = {'v': 1, 's': {}, **p}; now = datetime.datetime(2026, 12, 18, 5, tzinfo=datetime.timezone.utc)
+        kal = {'e': {'x': [{'k': 'eu_stopy', 't': '2026-12-17T13:15Z'}, {'k': 'uk_stopy', 't': '2026-12-17T12:00Z'}, {'k': 'fomc', 't': '2026-12-18T04:00Z'}, {'k': 'us_pkb', 't': '2026-12-17T03:00Z'}, 7]}}
+        self.assertEqual(k.decyzje_kontrola(o, kal, now), ([('decyzja EBC z 2026-12-17', '✅'), ('decyzja Bank Anglii z 2026-12-17', '✅')], []))
+        w, u = k.decyzje_kontrola({**o, 'dec': {}}, kal, now); self.assertEqual((len(w), len(u), 'już ogłoszone' in u[0]), (2, 2, True))
+        st = lambda us, xm, d='2026-12-28': {'rows': {'US': {'rate': us, 'date': d}, 'XM': {'rate': xm, 'date': d}, 'GB': {'rate': 4.0, 'date': '2026-12-21'}}}
+        w, u = k.decyzje_kontrola(o, None, now, st(4.125, 2.75)); self.assertEqual(([x[1] for x in w], u), (['✅', '✅'], []), 'Bank Anglii: plik stóp sprzed ośmiu dni po decyzji jeszcze nie dowodzi niczego')
+        w, u = k.decyzje_kontrola(o, None, now, st(4.125, 2.5)); self.assertEqual((len(u), 'EBC' in u[0]), (1, True)); self.assertEqual(k.decyzje_kontrola(o, 5, now, {'rows': 3}), ([], []))
+        self.assertEqual(set(k.DEC_K), set(zd.ODC_DEC)); f = lambda h: k.decyzje_kontrola(o, {'e': {'x': [{'k': 'pl_stopy', 't': '2026-12-17T15:00Z'}]}}, datetime.datetime(2026, 12, 17, h, tzinfo=datetime.timezone.utc))[1]; self.assertEqual((len(f(19)), len(f(22))), (0, 1), 'Polska: uwaga dopiero po sześciu godzinach'); r = k.odczyty_kontrola({**o, 's': {'us_trwale': [['2026-11', 1.0]]}}, kal, now); self.assertIn(('decyzja EBC z 2026-12-17', '✅'), r['wiersze'])
+
+    def test_pelny_odczyt_inflacji_w_polsce(self):
+        self.addCleanup(zd._PO_TERM.clear); zd.po_term_wczytaj({'e': {'dane_pl': [{'k': 'pl_cpi', 't': '2027-01-15T08:30Z'}]}}); prev = {'asof': '2026-12-30', 'uid': 'x', 'at': '2027-01-15T06:00:00+00:00'}
+
+        def f(n, godz, at, proba=None):
+            now = f'2027-01-15T{godz}:00+00:00'
+            with mock.patch.object(zd, 'NOW', now), mock.patch.object(zd, 'p2_get', side_effect=RuntimeError('pytanie')):
+                try:
+                    return zd.p2_czesc(n, prev, f'2027-01-15T{at}:00+00:00', proba and f'2027-01-15T{proba}:00+00:00', zd._ix_dt(now))[1]
+                except RuntimeError:
+                    return 'pyta'
+        self.assertEqual([f('sdds', '08:20', '06:00'), f('sdds', '08:36', '06:00'), f('sdds', '08:40', '08:36'), f('sdds', '08:56', '08:36'), f('knf', '08:36', '06:00'), f('sdds', '08:45', '06:00', '08:37'), f('sdds', '08:56', '06:00', '08:37')],
+                         ['cached', 'pyta', 'cached', 'pyta', 'cached', 'cached', 'pyta'])
