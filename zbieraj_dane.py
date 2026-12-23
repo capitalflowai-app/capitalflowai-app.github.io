@@ -3498,7 +3498,7 @@ STOPY_WPROST = True
 STOPY_WPROST_N = 20          # ostatnich dni banku w pliku
 STOPY_WPROST_SKOK = 3.0      # pkt proc. (v704: przy wysokich stopach jedna czwarta stopy — Turcja)
 STOPY_WPROST_LUZ = 21        # dni — baza może wpisać zmianę do tylu dni później niż bank; wtedy liczy się bank (v705: było 5, ale Kuwejt podniósł stopę 10.12.2026, a baza 15.12 miała jeszcze starą)
-STOPY_WER = 705              # v705: numer zestawu banków i zasad — plik z innym numerem jest liczony od razu, bez czekania 6 h
+STOPY_WER = 708              # v705: numer zestawu banków i zasad — plik z innym numerem jest liczony od razu, bez czekania 6 h
 STOPY_WPROST_LUKA = 21       # v704: dni — seria banku zaczynająca się najwyżej tyle po ostatnim dniu bazy (Meksyk: 3 dni robocze) wchodzi, gdy pierwsza stopa = stopa bazy
 STOPY_WPROST_BUDZET = 60     # s na wszystkie banki w przebiegu
 _KONTROLA_MOD = [None]
@@ -3625,7 +3625,8 @@ def build_stopy(prev=None):
         if not ok['r'] and len(r['date']) == 10:
             r['d12'] = p.get('d12') if same and d12_od_rocznicy else None
     return {'at': NOW, 'src': 'BIS — Central bank policy rates (WS_CBPOL)', 'url': 'https://data.bis.org/topics/CBPOL', 'unit': '% rocznie',
-            'asof': max(r['date'] for r in rows.values()), 'order': [a for a in CBPOL_AREAS if a in rows], 'rows': rows, 'ok': ok, 'wer': STOPY_WER, **({'wprost': wprost} if wprost else {})}
+            'asof': max(r['date'] for r in rows.values()), 'order': [a for a in CBPOL_AREAS if a in rows], 'rows': rows, 'ok': ok, 'wer': STOPY_WER, 'nast': {a: L for a, L in _kontrola_mod().stopy_terminy(_ix_dt(NOW)).items() if a in rows},
+            **({'wprost': wprost} if wprost else {})}   # v708: nast = najbliższe terminy decyzji
 
 
 # EBC — średnie miesięczne kursy referencyjne (EXR), bez klucza: kurs z tych samych miesięcy co średni indeks OECD na mapie

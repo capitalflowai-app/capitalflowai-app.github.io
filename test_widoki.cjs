@@ -25806,7 +25806,7 @@ const rl366 = (() => {
     const doc = {hidden: false, addEventListener: (e, f) => lis.push([e, f]), querySelector: q => { const m = /data-srs="(\w*)"/.exec(q); return m ? {focus: () => { doc.focused = m[1]; }} : null; }};
     const wkBars = (rows, op) => { bars.push({rows, op}); return '<bars aria="' + op.aria + '">' + rows.map(r => `[${r.l}|${r.v}|${r.vt}|${r.tip}]`).join('') + '</bars>'; };
     const api = new Function('t', 'gOk', 'renderInst', 'instSign', 'nfmt', 'instFoot', 'escH', 'engDate', 'gtI', 'wkBars', 'document', 'srvJSON', 'setTimeout', 'setInterval', 'LANG', 'LOCALE', 'ISO32',
-      instRowSrc + spSrc + '\n' + code + '\nreturn {SP, spApply, spBlock, RL, rrReal, rrOrder, rrSort, rrClick, rrAfter, rrTd, rrTh, nsBlock, nsLast, nsOk, rrInfOk, rrLoad, wiInfl, srSkrot};')(
+      instRowSrc + spSrc + '\n' + code + '\nreturn {SP, spApply, spBlock, RL, rrReal, rrOrder, rrSort, rrClick, rrAfter, rrTd, rrTh, nsBlock, nsLast, nsOk, rrInfOk, rrLoad, wiInfl, srSkrot, dnTh, dnTd, dnZdanie};')(
       v96src.tFor(L), () => {}, () => { renders++; }, v => v > 0 ? '+' : (v < 0 ? '−' : ''), F.nfmt, d => escH(d) + ' · wiek(' + d + ')', escH, s => 'D:' + s, gI, wkBars, doc, srv,
       (f, ms) => { tos.push([f, ms]); return tos.length; }, (f, ms) => { ivs.push([f, ms]); return ivs.length; }, L, LOC, {POL: 'PL', USA: 'US', DEU: 'DE', IND: 'IN', TUR: 'TR', CAN: 'CA'});
     return {api, calls, lis, ivs, tos, bars, doc, renders: () => renders, F};
@@ -41053,4 +41053,25 @@ test('v702: „W skrócie” — braki: bez pliku inflacji tylko zdanie o stopac
   const K = rl366.full(), A = K.api, y = rl366.txt(A.srSkrot(A.SP.data)); assert.ok(!y.includes('rok wcześniej') && y.includes('po odjęciu inflacji'), 'bez odczytów sprzed roku nie ma porównania rok do roku');
   assert.equal(A.srSkrot(null), ''); assert.equal(A.srSkrot({order: 'x', rows: {}}), ''); assert.equal(A.srSkrot({order: ['US'], rows: {US: rl366.STO.rows.US}}), '');
   const Z = rl366.clone(rl366.STO); for (const a in Z.rows) Z.rows[a].date = 'x'; assert.ok(!A.srSkrot(Z).includes('Ostatnie 3'), 'bez dat stóp nie ma okna');
+});
+
+// ===================== v708: następna decyzja o stopach =====================
+test('v708: następna decyzja — kolumna w tabeli i zdanie „W skrócie” z terminów w pliku; termin miniony ustępuje następnemu; bez terminów tabela jak dotąd; pl i en', () => {
+  const N = s => Date.parse(s + 'T10:00:00Z'), NAST = {US: ['2027-01-27', '2027-03-17'], XM: ['2027-02-04'], PL: ['2027-01-13', '2027-02-03'], JP: ['2027-01-22'], TR: ['2027-01-21'], CH: ['2027-03-18'], CZ: ['2027-02-04'], AU: ['2027-02-09'], NZ: ['2027-02-10', 'x', 7]};
+  for (const L of ['pl', 'en']) {
+    const A = rl366.full(L).api, D = Object.assign(A.SP.data, {nast: rl366.clone(NAST)}), pl = L === 'pl', tx = (a, s) => rl366.txt(A.dnTd(D, a, N(s)));
+    assert.equal(rl366.txt(A.dnTh(D, N('2026-12-23'))), pl ? 'Następna decyzja' : 'Next decision');
+    assert.ok(tx('PL', '2026-12-23').startsWith(pl ? '13 sty' : '13 Jan') || tx('PL', '2026-12-23').startsWith('Jan 13'), tx('PL', '2026-12-23')); assert.ok(tx('PL', '2026-12-23').endsWith(pl ? 'za 21 dni' : 'in 21 days'));
+    assert.ok(tx('PL', '2027-01-12').endsWith(pl ? 'jutro' : 'tomorrow')); assert.ok(tx('PL', '2027-01-13').endsWith(pl ? 'dziś' : 'today')); assert.ok(tx('PL', '2027-01-14').endsWith(pl ? 'za 20 dni' : 'in 20 days'), 'po decyzji — następna');
+    assert.equal(tx('ZZ', '2026-12-23'), '—', 'bank bez ogłoszonego terminu'); assert.equal(tx('PL', '2027-02-04'), '—', 'lista się skończyła');
+    const z = rl366.txt(A.dnZdanie(D, N('2026-12-23'))), i = ['PL', 'US', 'XM'].map(a => z.indexOf(v96src.tFor(L)('sp.cc.' + a)));
+    assert.ok(i.every(x => x > 0) && i[0] < i[1] && i[1] < i[2], 'najważniejsze banki, najbliższy pierwszy: ' + z); assert.equal(z.split(pl ? 'Najbliżej w innych krajach' : 'Soonest elsewhere').length, 2);
+    const inne = z.slice(z.indexOf(pl ? 'Najbliżej' : 'Soonest')); assert.equal(inne.split(',').length, 4, inne); assert.ok(inne.indexOf(v96src.tFor(L)('sp.cc.TR')) < inne.indexOf(v96src.tFor(L)('sp.cc.JP')) && !inne.includes(v96src.tFor(L)('sp.cc.CH')));
+    assert.equal(A.dnZdanie(D, N('2030-01-01')), ''); assert.ok(!/NaN|undefined|null|Invalid|dn708/.test(z));
+  }
+  const B = rl366.full(), h0 = B.api.spBlock(); assert.ok(!h0.includes('Następna decyzja'), 'plik bez terminów: bez kolumny i bez zdania');
+  const d = k => new Date(Date.now() + k * 864e5).toISOString().slice(0, 10); B.api.SP.data.nast = {PL: [d(5)], US: [d(9)]};
+  const h = B.api.spBlock(), n = s => s.split('<td>').length; assert.ok(h.includes('<th>Następna decyzja</th>') && h.includes('Następna decyzja o stopach: Polska (NBP)'));
+  assert.ok(rl366.rows(h).every((r, k) => n(r) === n(rl366.rows(h0)[k]) + 1), 'o jedną komórkę więcej w każdym wierszu');
+  for (const zle of [null, 'x', [], {PL: 'x'}, {PL: [null, 5, '2027-13-45']}]) { B.api.SP.data.nast = zle; assert.equal(B.api.dnTh(B.api.SP.data), ''); assert.equal(B.api.spBlock(), h0); }
 });

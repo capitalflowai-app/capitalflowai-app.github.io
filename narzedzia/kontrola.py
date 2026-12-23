@@ -1007,6 +1007,34 @@ STOPY_OBOW = ('PL', 'KR', 'ID', 'CN', 'TR', 'CZ', 'HU', 'IL', 'MY', 'KW', 'RS', 
 # {kraj: (dzień obowiązywania, stopa przed, stopa po, dzień, od którego kontrola przypomina o nowej decyzji; None = bank czytany też automatem)}. Wpis działa tylko, gdy baza ma jeszcze stopę „przed”
 # albo „po”, i wygasa sam, gdy dzień bazy minie go o STOPY_WPROST_LUZ dni.
 STOPY_POTW = {'IN': ('2026-12-04', 5.5, 6.0, '2027-02-06'), 'CO': ('2026-12-21', 12.25, 12.5, '2027-02-01'), 'MA': ('2026-12-15', 2.25, 2.25, '2027-03-24'), 'KW': ('2026-12-10', 3.5, 4.0, None)}
+# v708: dni ogłoszenia decyzji o stopach z kalendarzy banków (sprawdzone 23.12.2026). Lista kraju jest ciągła: kończy się tam, gdzie kończy się pewność (Korea, Indie i Australia — tylko najbliższe
+# ogłoszone terminy), więc „następna decyzja” na stronie nigdy nie przeskakuje posiedzenia. Kraj bez wpisu = bank nie ogłosił terminów albo nie da się ich potwierdzić. Koniec listy przypomina kontrola.
+STOPY_TERMINY = {
+    'US': ('2027-01-27', '2027-03-17', '2027-04-28', '2027-06-09', '2027-07-28', '2027-09-15', '2027-10-27', '2027-11-17'),
+    'XM': ('2027-02-04', '2027-03-18', '2027-04-29', '2027-06-10', '2027-07-22', '2027-09-09', '2027-10-28', '2027-12-16', '2028-02-03', '2028-03-23', '2028-05-04', '2028-06-08', '2028-07-20', '2028-09-07', '2028-10-12', '2028-12-07'),
+    'GB': ('2027-02-04', '2027-03-18', '2027-04-29', '2027-06-17', '2027-07-29', '2027-09-16', '2027-11-04', '2027-12-16', '2028-02-03', '2028-03-09', '2028-04-27', '2028-06-15', '2028-08-03', '2028-09-21', '2028-11-02', '2028-12-14'),
+    'CH': ('2027-03-18', '2027-06-24', '2027-09-23', '2027-12-16', '2028-03-23', '2028-06-15', '2028-09-21', '2028-12-14'),
+    'SE': ('2027-02-03', '2027-03-24', '2027-05-05', '2027-06-22', '2027-08-19', '2027-09-23', '2027-10-28', '2027-12-16'),
+    'NO': ('2027-01-21', '2027-03-18', '2027-05-05', '2027-06-17', '2027-08-19', '2027-09-23', '2027-11-04', '2027-12-16'),
+    'PL': ('2027-01-13', '2027-02-03', '2027-03-03', '2027-04-07', '2027-05-06', '2027-06-02', '2027-07-07', '2027-09-08', '2027-10-06', '2027-11-04', '2027-12-08'),
+    'JP': ('2027-01-22', '2027-03-18', '2027-04-28', '2027-06-11', '2027-07-22', '2027-09-22', '2027-10-29', '2027-12-17'),
+    'KR': ('2027-01-14',),
+    'IN': ('2027-02-05',),
+    'AU': ('2027-02-09', '2027-03-23', '2027-05-04', '2027-06-22', '2027-08-10'),
+    'NZ': ('2027-02-10', '2027-03-17', '2027-05-05', '2027-06-16', '2027-08-04', '2027-09-15', '2027-10-27', '2027-12-08'),
+    'CA': ('2027-01-27', '2027-03-03', '2027-04-28', '2027-06-02', '2027-07-21', '2027-09-08', '2027-10-27', '2027-12-08'),
+    'BR': ('2027-01-27', '2027-03-17', '2027-04-28', '2027-06-16', '2027-08-04', '2027-09-22', '2027-10-27', '2027-12-08'),
+    'MX': ('2027-02-11', '2027-03-18', '2027-05-06', '2027-06-24', '2027-08-12', '2027-09-23', '2027-11-04', '2027-12-16'),
+    'ZA': ('2027-01-28', '2027-03-18', '2027-05-27', '2027-07-22', '2027-09-29', '2027-11-25'),
+    'TR': ('2027-01-21', '2027-03-18', '2027-04-22', '2027-06-10', '2027-07-22', '2027-09-16', '2027-10-21', '2027-12-16', '2028-01-20', '2028-03-16', '2028-04-27', '2028-06-15'),
+    'RU': ('2027-02-12', '2027-03-19', '2027-04-30', '2027-06-11', '2027-07-30', '2027-09-10', '2027-10-22', '2027-12-17'),
+    'CZ': ('2027-02-04', '2027-03-25', '2027-05-13', '2027-06-23', '2027-08-05', '2027-09-23', '2027-11-04', '2027-12-16'),
+    'HU': ('2027-02-16', '2027-03-23', '2027-05-04', '2027-06-22', '2027-08-03', '2027-09-21', '2027-11-09', '2027-12-14'),
+    'IL': ('2027-01-04', '2027-02-22', '2027-04-05', '2027-05-24', '2027-07-05', '2027-08-18', '2027-09-27', '2027-11-22', '2028-01-03', '2028-02-21', '2028-04-03'),
+    'MY': ('2027-01-21', '2027-03-04', '2027-05-06', '2027-07-08', '2027-09-09', '2027-11-04'),
+    'TH': ('2027-03-03', '2027-04-28', '2027-06-23', '2027-08-25', '2027-10-27', '2027-12-22'),
+}
+STOPY_TERMINY_KAL = {'fomc': 'US', 'eu_stopy': 'XM', 'uk_stopy': 'GB', 'jp_stopy': 'JP'}   # decyzje, których dzień niezależnie podaje kalendarz strony (czytany automatem u banków)
 STOPY_STARE_DNI = 45   # stopa ze starszą datą = uwaga (zwykłe opóźnienie bazy: 1–3 tygodnie; 23.12.2026 Indie miały 65, Maroko 114 dni i nikt tego nie widział)
 STOPY_SERIE.update({a: (((f'{a}_BANK',), x[0], x[1]),) for a, x in STOPY_WIECEJ.items()})
 
@@ -1329,6 +1357,32 @@ def stopy_stare(stopy, now=None):
         if (dz.isoformat() > po and d < po) if po else (dz - dt.date.fromisoformat(r['date'])).days > STOPY_STARE_DNI:
             out.append(f'{a} z {r["date"]}')
     return [f'stopy banków centralnych: stara data stopy na stronie ({", ".join(out)}) — sprawdzić decyzję w banku i dopisać ją do STOPY_POTW w kontroli'] if out else []
+
+
+def stopy_terminy(now=None, ile=3):
+    """v708: {kraj: najbliższe terminy decyzji, od dziś} z STOPY_TERMINY; kraj z wyczerpaną listą = brak wpisu."""
+    dz = (now or NOW).date().isoformat()
+    return {a: L for a, L in ((a, [d for d in T if d >= dz][:ile]) for a, T in STOPY_TERMINY.items()) if L}
+
+
+def stopy_terminy_uwagi(files, now=None):
+    """v708: (1) lista terminów kraju się skończyła — czas dopisać następne; (2) dzień decyzji w kalendarzu strony inny niż na liście — bank przesunął posiedzenie albo lista ma błąd."""
+    dz, out = (now or NOW).date().isoformat(), []
+    kon = sorted(a for a, T in STOPY_TERMINY.items() if T[-1] < dz)
+    if kon:
+        out.append(f'stopy banków centralnych: skończyły się znane terminy decyzji ({", ".join(kon)}) — dopisać następne z kalendarza banku do STOPY_TERMINY w kontroli')
+    zle = set()
+    for n in ('kalendarz', 'kalendarz2'):
+        j = files.get(n) if isinstance(files, dict) else None
+        for L in (j.get('e') or {}).values() if isinstance(j, dict) and isinstance(j.get('e'), dict) else ():
+            for e in L if isinstance(L, list) else ():
+                a = STOPY_TERMINY_KAL.get(e.get('k')) if isinstance(e, dict) else None
+                d = str(e.get('t'))[:10] if a else ''
+                if a and dz <= d and STOPY_TERMINY[a][0] <= d <= STOPY_TERMINY[a][-1] and d not in STOPY_TERMINY[a]:
+                    zle.add(f'{a} {d}')
+    if zle:
+        out.append(f'stopy banków centralnych: kalendarz podaje inny dzień decyzji niż lista terminów ({", ".join(sorted(zle))}) — sprawdzić w banku i poprawić STOPY_TERMINY')
+    return out
 
 
 def stopy_uwagi(P, now=None):
@@ -18034,7 +18088,7 @@ def kontrola():
             Z['ust10'] = {'brak': '; '.join(bu)[:200]}
     if isinstance(files.get('stopy'), dict):   # v241–v246: stopy banków centralnych vs ich własne źródła (bez klucza); brak odczytu = informacja
         try:
-            Z['stopy'], u = stopy_sprawdz(files['stopy'])
+            Z['stopy'], u = stopy_sprawdz(files['stopy']); u = u + stopy_terminy_uwagi(files)
         except Exception as e:  # noqa — v248: błąd bloku stóp nie zabiera całego raportu
             Z['stopy'], u = {'wyniki': [], 'brak': f'błąd kontroli stóp: {type(e).__name__}: {str(e)[:80]}'}, []
         R['uwagi'] += u

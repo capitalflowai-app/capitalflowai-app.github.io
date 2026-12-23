@@ -93930,3 +93930,46 @@ class StopaTajlandiiV707(unittest.TestCase):
         self.assertEqual(max(F['TH_BANK'].items()), ('2026-12-23', 1.0)); self.assertNotIn('BoT', [x[0] for x in b])
         F, b = self.k.stopy_wiecej_pobierz(self.T, pobierz=pob(b'<html>maintenance</html>'))
         self.assertEqual(F, {}); self.assertIn('BoT', [x[0] for x in b])
+
+
+class TerminyStopV708(unittest.TestCase):
+    """v708: następna decyzja o stopach — lista terminów z kalendarzy banków, pole nast w stopy.json i uwagi kontroli (koniec listy, dzień inny niż w kalendarzu strony)."""
+
+    def setUp(self):
+        self.k = zd._kontrola_mod()
+
+    @staticmethod
+    def dt(s):
+        return datetime.datetime.fromisoformat(s + 'T12:00:00+00:00')
+
+    def test_lista_jest_poprawna(self):
+        T = self.k.STOPY_TERMINY
+        self.assertFalse(set(T) - set(zd.CBPOL_AREAS), 'tylko kraje z tabeli stóp'); self.assertGreaterEqual(len(T), 23)
+        for a, L in T.items():
+            D = [datetime.date.fromisoformat(d) for d in L]
+            self.assertEqual(D, sorted(set(D)), a); self.assertTrue(all(d.weekday() < 5 for d in D), a + ': dzień roboczy')
+            for x, y in zip(D, D[1:]):
+                self.assertTrue(20 <= (y - x).days <= 105, f'{a} {x} {y}: posiedzenia co 3–15 tygodni (większa przerwa = brakujący termin)')
+        self.assertEqual(tuple(d for d in T['US'] if d[:4] == '2027'), zd.KAL_FED_PLAN, 'ta sama lista co w kalendarzu')
+        self.assertTrue({'KR', 'IN', 'AU'} <= set(T)); self.assertNotIn('RO', T, 'jedno źródło prasowe to za mało')
+
+    def test_najblizsze_od_dzis_i_koniec_listy(self):
+        f = lambda s: self.k.stopy_terminy(self.dt(s))
+        x = f('2026-12-23'); self.assertEqual(x['PL'], ['2027-01-13', '2027-02-03', '2027-03-03']); self.assertEqual(x['KR'], ['2027-01-14'])
+        self.assertEqual(f('2027-01-13')['PL'][0], '2027-01-13', 'w dniu decyzji jeszcze ten termin'); y = f('2027-01-15')
+        self.assertEqual(y['PL'][0], '2027-02-03'); self.assertNotIn('KR', y); self.assertEqual(f('2027-12-20')['XM'][0], '2028-02-03'); self.assertEqual(f('2030-01-01'), {})
+
+    def test_uwagi_kontroli(self):
+        U = lambda files, s: self.k.stopy_terminy_uwagi(files, self.dt(s))
+        self.assertEqual(U({}, '2026-12-23'), []); self.assertEqual(U(None, '2027-01-14'), [])
+        u = U({}, '2027-02-06'); self.assertEqual(len(u), 1); self.assertIn('(IN, KR)', u[0])
+        kal = lambda t, k='uk_stopy': {'kalendarz2': {'e': {'bc_uk': [{'t': t, 'k': k}, 'x', {'k': 'us_cpi', 't': '2027-02-10T13:30Z'}], 'dane_pl': None}}, 'kalendarz': {'e': 'x'}}
+        self.assertEqual(U(kal('2027-02-04T12:00Z'), '2027-01-10'), [])
+        u = U(kal('2027-02-11T12:00Z'), '2027-01-10'); self.assertEqual(len(u), 1); self.assertIn('GB 2027-02-11', u[0])
+        self.assertEqual(U(kal('2027-01-05T12:00Z'), '2027-01-10'), [], 'termin z przeszłości'); self.assertEqual(U(kal('2026-12-17T12:00Z'), '2026-12-10'), [], 'przed początkiem listy')
+        self.assertIn('US 2027-01-28', U(kal('2027-01-28T19:00Z', 'fomc'), '2027-01-10')[0])
+
+    def test_wpiecie(self):
+        import inspect
+        self.assertIn("u = u + stopy_terminy_uwagi(files)", inspect.getsource(self.k)); self.assertGreaterEqual(zd.STOPY_WER, 708)
+        self.assertIn("'nast': {a: L for a, L in _kontrola_mod().stopy_terminy(_ix_dt(NOW)).items() if a in rows}", inspect.getsource(zd.build_stopy))
