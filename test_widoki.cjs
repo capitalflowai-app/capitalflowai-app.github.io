@@ -2786,7 +2786,7 @@ test('v96-pages: po przeglądzie — dni z serwerów zewnętrznych zabezpieczone
   const a0 = html.indexOf('function renderAssets(){'), a1 = html.indexOf('\nfunction renderSectorsPage(', a0), body = html.slice(a0, a1);
   assert.ok(body.includes("const when=(fr,day,nyse)=>fr+(day?' · '+escH(/^\\d{4}-\\d{2}$/.test(String(day))&&typeof usaMon==='function'?usaMon(day):typeof gFreshTxt==='function'?gFreshTxt(day):day)+gAgeNote(day,nyse):'');") && !/toFixed\(/.test(body), 'kod: dzień przez escH, liczby przez nfmt (v314, audyt G6: chwila notowania przez gFreshTxt)');
   const a = 'const EXTRA91=', x0 = html.indexOf(a), D = JSON.parse(html.slice(x0 + a.length, html.indexOf(';\n', x0)));
-  assert.equal(D.pl['pg.20m'], 'co 10 min');   /* v168: plik rynku krypto w każdym przebiegu */ assert.equal(D.en['pg.20m'], 'every 20 min');
+  assert.equal(D.pl['pg.20m'], 'co ok. 15 min');   /* v168: plik rynku krypto w każdym przebiegu */ assert.equal(D.en['pg.20m'], 'about every 15 min');
 });
 
 test('v96-pages: po przeglądzie — Sektory: flagi przy nazwie = kraje z wiersza (Chiny bez Hongkongu, Azja Płd.-Wsch. = Indonezja); „0 mln” bez zieleni', () => {
@@ -3385,7 +3385,7 @@ test('v103-zrodla: karta stanu — plakietka NA ŻYWO, zegar, czas odświeżenia
   assert.ok(out.startsWith('<h1>Źródła</h1>'), 'nagłówek strony bez zmian');
   assert.ok(out.includes('<section class="panel zr-live">') && out.includes('<span class="live on"><i></i>NA ŻYWO</span>'), 'plakietka');
   const ck = out.match(/<b id="zr-clock" class="zr-clock">([^<]*)<\/b>/); assert.ok(ck && /\d/.test(ck[1]) && ck[1].includes(', '), 'zegar wypełniony od razu: ' + (ck && ck[1]));
-  assert.ok(out.includes('Dane na serwerze odświeżone: <b>ED[' + v103zr.FRESH + ']</b> · AGE[' + v103zr.FRESH + '] (co 10 minut, automatycznie)'), 'czas pliku meta + wiek danych: ' + out.slice(out.indexOf('Dane na serwerze'), out.indexOf('Dane na serwerze') + 160));
+  assert.ok(out.includes('Dane na serwerze odświeżone: <b>ED[' + v103zr.FRESH + ']</b> · AGE[' + v103zr.FRESH + '] (co ok. 15 minut, automatycznie)'), 'czas pliku meta + wiek danych: ' + out.slice(out.indexOf('Dane na serwerze'), out.indexOf('Dane na serwerze') + 160));
   assert.ok(out.includes('<p class="zr-count">Źródła danych bez błędu: 2 z 3</p>') && out.includes('W ostatnim przebiegu automat zapytał 1 z nich; 1 — '), 'true i cached = bez błędu, false = błąd; v293 (audyt G8): osobno zapytane i z pamięci');
   assert.deepEqual(R.zrCount({ok: {a: true, b: 'cached', c: false}}), {n: 2, m: 3});
   assert.ok(out.includes(v103zr.dict.pl['zr2.legal']) && out.includes('legalnych, publicznie dostępnych źródeł danych') && out.includes('publicznych sieci blockchain'), 'zdanie właściciela');
@@ -3404,7 +3404,7 @@ test('v103-zrodla: bez pliku meta „—” z powodem i bez linii liczby źróde
     [{at: 1758834179000, ok: {a: true}}, NOAT], [{at: '2026-09-25', ok: {a: true}}, NOAT], [{at: null, ok: {a: true}}, NOAT]];
   for (const [meta, why] of CASES) {
     const out = v103zr.render('pl', meta).out, other = why === NOMETA ? NOAT : NOMETA;
-    assert.ok(out.includes('Dane na serwerze odświeżone: <b class="na">—</b> (co 10 minut, automatycznie)'), 'bez czasu: ' + JSON.stringify(meta));
+    assert.ok(out.includes('Dane na serwerze odświeżone: <b class="na">—</b> (co ok. 15 minut, automatycznie)'), 'bez czasu: ' + JSON.stringify(meta));
     assert.ok(out.includes('<p class="zr-count">' + why + '</p>') && !out.includes(other) && !out.includes('ED[') && !out.includes('AGE['), 'właściwy powód zamiast zmyślonego czasu: ' + JSON.stringify(meta) + ' → ' + out.slice(out.indexOf('<p class="zr-count">'), out.indexOf('<p class="zr-count">') + 90));
     assert.ok(!out.includes('Źródła danych bez błędu') && !out.includes('W ostatnim przebiegu'), 'liczba źródeł tylko z datowanego pliku: ' + JSON.stringify(meta));   // v293 (audyt G8): nowy tekst licznika
     assert.ok(out.includes('NA ŻYWO') && out.includes('id="zr-clock"') && out.includes(v103zr.dict.pl['zr2.legal']) && !out.includes('Data by CoinGecko') && !out.includes('zr-attr2'), 'reszta karty zostaje (v126.2: bez sekcji podpisów)');
@@ -7539,7 +7539,7 @@ test('v128: premie — sekcja tuż po dźwigni i przed archiwum (CRYPTO; v321: b
   const R = v96src.render('pl', false, null), J = R.txtJakCzytac(), n = Object.keys(R.JAK_ICO).find(k => /^premi[ae] cenow[ae] BTC i ETH/.test(k)) || '';   // v129 rozszerza nazwę wiersza o Koreę
   const row = J.slice(J.indexOf('<span>' + n + '</span>') - 500, J.indexOf('<span>' + n + '</span>'));
   assert.ok(n && J.includes('<span>' + n + '</span>') && / us \$BTC \$ETH$|^us \$BTC \$ETH$/.test(R.JAK_ICO[n]) && row.includes('flagi/us.svg') && row.includes('krypto/btc.svg') && row.includes('krypto/eth.svg'), 'Metodologia: wiersz z flagą i logami');
-  assert.ok(html.includes('<tr><td><span class="cell">' + n + '</span></td><td><span class="cell">co 10 minut (notowania minutowe giełd)</span></td>'), 'częstotliwość (v168)');
+  assert.ok(html.includes('<tr><td><span class="cell">' + n + '</span></td><td><span class="cell">co ok. 15 minut (notowania minutowe giełd)</span></td>'), 'częstotliwość (v168)');
 });
 
 /* ===================== v129: PREMIA KOREI (data/premie.json: now.kr, fx, h_kr), słownik EXTRA130 ===================== */
@@ -9953,10 +9953,10 @@ test('v146: Metodologia „Jak czytać liczby” — de, es, fr, it, pt, ru, zh,
   const a = 'const TXT_JAK_EN=`', x0 = html.indexOf(a), EN = html.slice(x0 + a.length, html.indexOf('`;', x0));
   assert.equal(fnv(EN), 'f0211ddd', 'TXT_JAK_EN bez zmian (suma sprzed v146)'); assert.equal(EN.length, 571);
   const j0 = html.indexOf('const TXT_JAK_PL=`'), lit = html.slice(j0, html.indexOf('`;', j0) + 2);
-  assert.equal(fnv(lit) + ' ' + lit.length, 'bb38b167 17904', 'TXT_JAK_PL bez zmian od v146 poza v628 (pozycje: dwa razy w tygodniu), v168 (tabela częstotliwości: „co 10 minut”), v184 (Indie/Tajwan/Hongkong „co godzinę”) i v190 (krypto: zwykła droga — plik serwera)');
+  assert.equal(fnv(lit) + ' ' + lit.length, '402553f4 17916', 'TXT_JAK_PL bez zmian od v146 poza v628 (pozycje: dwa razy w tygodniu), v168 (tabela częstotliwości: „co 10 minut”), v184 (Indie/Tajwan/Hongkong „co godzinę”) i v190 (krypto: zwykła droga — plik serwera)');
   const out = {}, I = v143Final(html);
   for (const L of V146_L10) out[L] = v96src.render(L, false, null).txtJakCzytac();
-  assert.equal(fnv(out.pl) + ' ' + out.pl.length, 'c041ef64 23852', 'pl: Metodologia z ikonami bajt w bajt jak przed v146 poza v628, v168 („co 10 minut” — 2 miejsca), v184 i v190 (komórki tabeli częstotliwości)');
+  assert.equal(fnv(out.pl) + ' ' + out.pl.length, 'ee0285d1 23864', 'pl: Metodologia z ikonami bajt w bajt jak przed v146 poza v628, v168 („co 10 minut” — 2 miejsca), v184 i v190 (komórki tabeli częstotliwości)');
   assert.equal(out.en, EN, 'en: bajt w bajt TXT_JAK_EN');
   const tags = s => (s.match(/<[^>]+>/g) || []).join('');
   const enT = v146Txt(EN), enW = enT.toLowerCase().match(/[a-z]+/g), tri = new Set();
@@ -12565,8 +12565,8 @@ test('v168: strona sprawdza szybkie pliki co 10 min (rynek krypto, wieloryby, sz
 });
 test('v168: podpisy częstotliwości zgodne z automatem — co 10 minut (karty, Źródła), zapasowy plik cen krypto co godzinę (limit darmowego planu)', () => {
   const P = v143Final(html).pl;
-  assert.ok(P['cmc.sub'].endsWith('co 10 minut.') && P['trd.nodata'].endsWith('co 10 minut.'));
-  assert.equal(P['zr2.refresh'], 'Dane na serwerze odświeżone: {t}{age} (co 10 minut, automatycznie)'); assert.equal(P['pg.20m'], 'co 10 min');
+  assert.ok(P['cmc.sub'].endsWith('co ok. 15 minut.') && P['trd.nodata'].endsWith('co ok. 15 minut.'));
+  assert.equal(P['zr2.refresh'], 'Dane na serwerze odświeżone: {t}{age} (co ok. 15 minut, automatycznie)'); assert.equal(P['pg.20m'], 'co ok. 15 min');
   assert.equal(P['pg.1h'], 'co godzinę'); assert.equal(P['live.srv'], 'Plik serwera (co godzinę) · {t}');
   assert.ok(P['live.srvT'].includes('(odświeżany co godzinę)') && P['rel.descSrv'].includes('(co godzinę)') && P['top.srv'].includes('(plik serwera, co godzinę)'));
   for (const k of Object.keys(P)) assert.ok(!/co 20 min/.test(String(P[k])), 'pl ' + k + ': ' + P[k]);
@@ -12825,7 +12825,7 @@ test('v183: prawdziwe teksty — świat 1 / 3 / 5 sesji, krypto 1 / 7 dni, „cz
 test('v184: Metodologia — Indie/Tajwan/Hongkong „automat co godzinę” (od v91), dane krypto „co 5 minut (stablecoiny i obrót wg walut co 15 minut)”; strona zgodnie z kodem (zbieracz — test w test_zbieraj_dane.py)', () => {
   const j0 = html.indexOf('const TXT_JAK_PL=`'), j = html.slice(j0, html.indexOf('`;', j0));
   assert.ok(j.includes('<td><span class="cell">zakupy i sprzedaże inwestorów zagranicznych: Indie, Tajwan, Hongkong</span></td><td><span class="cell">codziennie w dni sesji</span></td><td><span class="cell">automat co godzinę; wynik dnia po sesji</span></td>'));
-  assert.ok(j.includes('<span class="cell">wartość rynku z pliku serwera co 10 minut, stablecoiny co godzinę; obrót wg walut strona pobiera co 15 minut; pełne odświeżenie co pół godziny</span>'), 'v190: zwykła droga (plik serwera), nie zapas');
+  assert.ok(j.includes('<span class="cell">wartość rynku z pliku serwera co ok. 15 minut, stablecoiny co godzinę; obrót wg walut strona pobiera co 15 minut; pełne odświeżenie co pół godziny</span>'), 'v190: zwykła droga (plik serwera), nie zapas');
   assert.ok(!j.includes('automat co 3 godziny; wynik dnia po sesji') && !j.includes('strona odświeża co minutę') && !j.includes('strona sprawdza co 5 minut'), 'bez dawnych opisów');
   const g0 = html.indexOf('function gAuto(on){'), g = html.slice(g0, html.indexOf('\n}', g0));
   assert.ok(g.includes('},60000);') && g.includes("due(5)?gJSON(cgUrl(GSRC.crypto))") && g.includes('(!krStabh()&&due(15))?gJSON(GSRC.stab)') && g.includes('if(gTick%15===0&&gTick%30!==0)gJSON(GSRC.fiat)') && g.includes('if(gTick%30===0)gLoad();'), 'strona: krypto co 5 min, stablecoiny i obrót wg walut co 15 min, pełne co 30 min');
@@ -12927,8 +12927,8 @@ test('v191: dane z serwera starsze niż 60 min — pasek w nagłówku (min / god
   const el = {hidden: true, textContent: 'x'}, NOW = Date.parse('2026-10-05T21:00:00Z');
   const run = meta => new Function('document', 't', 'GLIVE', 'Date', html.slice(a, b + 1) + '\nsrvStale();')({getElementById: id => id === 'srv-stale' ? el : null}, t, {meta}, {now: () => NOW, parse: Date.parse});
   run({at: '2026-10-05T20:30:00+00:00'}); assert.equal(el.hidden, true, '30 min — w normie');
-  run({at: '2026-10-05T19:45:00+00:00'}); assert.equal(el.hidden, false); assert.equal(el.textContent, 'Dane z serwera są sprzed ponad 70 min — automatyczne odświeżanie (zwykle co 10 min) się opóźnia; każda liczba ma swoją datę.');   /* v194: krok 10 min */
-  run({at: '2026-10-05T18:46:00+00:00'}); assert.equal(el.textContent, 'Dane z serwera są sprzed ponad 2 godz. — automatyczne odświeżanie (zwykle co 10 min) się opóźnia; każda liczba ma swoją datę.');
+  run({at: '2026-10-05T19:45:00+00:00'}); assert.equal(el.hidden, false); assert.equal(el.textContent, 'Dane z serwera są sprzed ponad 70 min — automatyczne odświeżanie (zwykle co ok. 15 min) się opóźnia; każda liczba ma swoją datę.');   /* v194: krok 10 min */
+  run({at: '2026-10-05T18:46:00+00:00'}); assert.equal(el.textContent, 'Dane z serwera są sprzed ponad 2 godz. — automatyczne odświeżanie (zwykle co ok. 15 min) się opóźnia; każda liczba ma swoją datę.');
   run(null); assert.equal(el.hidden, true, 'bez pliku stanu — nie zgadujemy'); run({at: 'zły'}); assert.equal(el.hidden, true);
   const head = html.slice(html.indexOf('<header class="top">'), html.indexOf('</header>'));
   assert.ok(head.includes('<p class="srv-stale" id="srv-stale" role="status" hidden></p>'), 'w nagłówku — każda zakładka i telefon');
@@ -12990,7 +12990,7 @@ test('v194: pasek zmienia tekst w krokach 10 min (sprzed ponad 60/70 … min, po
   let sets = 0; const el = {hidden: true, _t: '', get textContent() { return this._t; }, set textContent(v) { sets++; this._t = v; }};
   const NOW = Date.parse('2026-10-05T21:00:00Z');
   const run = at => new Function('document', 't', 'GLIVE', 'Date', html.slice(a, b + 1) + '\nsrvStale();')({getElementById: () => el}, t, {meta: {at}}, {now: () => NOW, parse: Date.parse});
-  run('2026-10-05T19:45:00+00:00'); assert.equal(el.textContent, 'Dane z serwera są sprzed ponad 70 min — automatyczne odświeżanie (zwykle co 10 min) się opóźnia; każda liczba ma swoją datę.');
+  run('2026-10-05T19:45:00+00:00'); assert.equal(el.textContent, 'Dane z serwera są sprzed ponad 70 min — automatyczne odświeżanie (zwykle co ok. 15 min) się opóźnia; każda liczba ma swoją datę.');
   const n = sets; run('2026-10-05T19:46:00+00:00'); assert.equal(sets, n, '74 min — ten sam krok 70 min, bez ponownego wpisu (bez ogłoszenia)');
   run('2026-10-05T19:59:00+00:00'); assert.ok(el.textContent.startsWith('Dane z serwera są sprzed ponad 60 min'), '61 min');
   run('2026-10-05T18:46:00+00:00'); assert.ok(el.textContent.startsWith('Dane z serwera są sprzed ponad 2 godz.'), '2 h 14 min');
@@ -23174,7 +23174,7 @@ test('v347: słownik v347 — 10 języków, pola, brak kopii angielskiego i spac
 });
 
 test('v347: Źródła — „odświeżone … (co 10 minut)” w każdym z 10 języków (dziewięć miało „co 20 minut”, choć automat działa co 10 min i po polsku jest 10)', () => {
-  for (const L of v347z.L10) { const x = v96src.I18N[L]['zr2.refresh']; assert.ok(/\b10\b|10分|10 分/.test(x) && !/\b20\b|20分|20 分/.test(x), L + ': ' + x); assert.ok(x.includes('{t}') && x.includes('{age}'), L + ': pola'); }
+  for (const L of v347z.L10) { const x = v96src.I18N[L]['zr2.refresh']; assert.ok(/\b15\b/.test(x) && !/\b[12]0\b/.test(x), L + ': ' + x); assert.ok(x.includes('{t}') && x.includes('{age}'), L + ': pola'); }
 });
 
 test('v347: nagłówek GLOBAL — „Zestawy danych w tej zakładce: {n}” (bez odmiany liczby; części), nie „źródeł”: obok „Dane z N źródeł” (niezależne instytucje) dwie liczby nie nazywają się tak samo', () => {
@@ -25500,7 +25500,7 @@ test('v363: karta — kafle, pasek skumulowany udziałów z legendą, tabela mon
   /* raport emitenta USDT */
   assert.ok(T.some(x => x.label === 'USDT w obiegu' && x.val === '[c:USDT] 184,2 mld USD' && x.sub === 'zobowiązania emitenta' && x.when.startsWith('raport z D:2026-10-12T23:30:03Z') && x.when.includes('temu(2026-10-12T23:30:03Z)')), JSON.stringify(T));
   assert.ok(T.some(x => x.label === 'Aktywa emitenta' && x.val === '189,7 mld USD')); assert.ok(T.some(x => x.label === 'Kapitał własny emitenta' && x.val === '5,47 mld USD' && x.sub === '3,0% zobowiązań'));
-  assert.ok(h.includes('USDT w obiegu — zmiana z własnej serii (tylko sieć Ethereum, odczyt z łańcucha — może różnić się od tabeli wszystkich sieci): 7 dni <span class="pos">+54,7 mln USD</span> · 30 dni <span class="pos">+360 mln USD</span>'));
+  assert.ok(h.includes('USDT w obiegu — zmiana według dziennych raportów emitenta (wszystkie sieci): 7 dni <span class="pos">+54,7 mln USD</span> · 30 dni <span class="pos">+360 mln USD</span>'));
   assert.ok(h.includes('USDT: raport emitenta 184,2 mld USD, lista monet 184,1 mld USD (<span class="pos">+0,1%</span>).'), 'zgodność raportu z listą monet (dwie liczby i różnica)');
   assert.ok(st363.txt(h).includes('Tron 93,2 mld USD · 50,6%') && st363.txt(h).includes('Ethereum 86,3 mld USD · 46,9%'), 'sieci według emitenta: udział w obiegu');
   assert.ok(h.includes('wybite 94,2 mld USD · w skarbcu 1,00 mld USD · w kwarantannie 0') && h.includes('<details class="etfd" id="ste363-tn"><summary>Wszystkie sieci (18): wybite, w skarbcu, w kwarantannie</summary>'));
@@ -25508,7 +25508,7 @@ test('v363: karta — kafle, pasek skumulowany udziałów z legendą, tabela mon
   /* raport emitenta USDC i EURC */
   assert.ok(T.some(x => x.label === 'USDC w obiegu' && x.val === '[c:USDC] 72,7 mld USD' && x.sub === 'sieci: 39' && x.when.startsWith('aktualizacja D:2026-10-13T18:13:01Z')), JSON.stringify(T));
   assert.ok(T.some(x => x.label === 'EURC w obiegu' && x.val === '439 mln EUR' && x.sub === 'sieci: 9'));
-  assert.ok(h.includes('USDC w obiegu — zmiana z własnej serii (tylko sieć Ethereum, odczyt z łańcucha — może różnić się od tabeli wszystkich sieci): 7 dni <span class="pos">+86,9 mln USD</span> · 30 dni <span class="na">—</span>'), 'brak punktu sprzed 30 dni = „—”, nigdy zero');
+  assert.ok(h.includes('USDC w obiegu — zmiana według dziennych raportów emitenta (wszystkie sieci): 7 dni <span class="pos">+86,9 mln USD</span> · 30 dni <span class="na">—</span>'), 'brak punktu sprzed 30 dni = „—”, nigdy zero');
   assert.ok(h.includes('USDC: raport emitenta 72,7 mld USD, lista monet 73,0 mld USD (<span class="neg">−0,4%</span>).'));
   assert.ok(st363.txt(h).includes('Ethereum 48,2 mld USD · 66,4%') && h.includes('<details class="etfd" id="ste363-cn"><summary>Wszystkie sieci (39)</summary>'));
   const dn = h.slice(h.indexOf('id="ste363-cn"')), dnTxt = st363.txt(dn.slice(0, dn.indexOf('</details>')));
@@ -35171,7 +35171,7 @@ test('v450: słownik krótkich wyjaśnień — czysty JSON, tylko pl i en, te sa
   assert.ok(d.obj.pl['m450.src.n'].startsWith('{n} — ') && d.obj.en['m450.src.n'].startsWith('{n} — '));
   assert.ok(!/[ąćęłńóśźżĄĆĘŁŃÓŚŹŻ]/.test(Object.values(d.obj.en).join('')), 'en: bez polskich liter');
   assert.ok(/nie jest porad/.test(d.obj.pl['m450.adv.h']) && /not investment advice/.test(d.obj.en['m450.adv.h']), 'zastrzeżenie: to nie jest porada inwestycyjna');
-  assert.ok(d.obj.pl['m450.fresh.p'].includes('co 10 minut') && d.obj.en['m450.fresh.p'].includes('every 10 minutes') && v96src.I18N.pl['zr2.refresh'].includes('co 10 minut') && v96src.I18N.en['zr2.refresh'].includes('every 10 minutes'), 'częstotliwość odświeżania ta sama co na stronie Źródła (zbieracz co 10 minut)');
+  assert.ok(d.obj.pl['m450.fresh.p'].includes('co ok. 15 minut') && d.obj.en['m450.fresh.p'].includes('about every 15 minutes') && v96src.I18N.pl['zr2.refresh'].includes('co ok. 15 minut') && v96src.I18N.en['zr2.refresh'].includes('about every 15 minutes'), 'częstotliwość odświeżania ta sama co na stronie Źródła (zbieracz co 10 minut)');
 });
 
 test('v450: okna pomocy „?” — krótko: kroki, kolor, legenda, źródła, ograniczenia; bez metod, wzorów, rodzajów dowodu i opisu „Co pokazuje scena”', () => {
@@ -39221,7 +39221,7 @@ test('v546: Top 10 w grupach — znacznik wieku pliku starszego niż 30 min; poz
   assert.ok(/ma tu wartość większą niż cały rynek tokenizowanych aktywów/.test(r.s), 'RWA: pozycja większa niż rynek z panelu — zdanie: ' + r.s);
   const R2 = mk(null); R2.RW.data = {seg: {all: {v: 1e15}}};
   assert.ok(!/większą niż cały rynek/.test(R2.wkCT10('rwa').s), 'RWA mniejsze niż rynek — bez zdania');
-  for (const k of ['"st363.zm":"{l} — zmiana z własnej serii (tylko sieć Ethereum', '"st363.zm":"{l} — change from our own series (Ethereum network only', '"arc.k.stab":"Podaż USDT i USDC w sieci Ethereum — całkowita, także część na skarbcu emitenta', '"arc.k.stab":"USDT and USDC supply on Ethereum — total, including the part held in the issuer\'s treasury'])
+  for (const k of ['"arc.k.stab":"Podaż USDT i USDC w sieci Ethereum — całkowita, także część na skarbcu emitenta', '"arc.k.stab":"USDT and USDC supply on Ethereum — total, including the part held in the issuer\'s treasury'])
     assert.ok(html.includes(k), k);
 });
 
@@ -41219,4 +41219,16 @@ test('v718: kalendarz — szybki szacunek z nazwą w obu językach, wagą i osta
   const h = kal375.mk('pl', kal375.files(j), {open: true}).html(), r = kal372.rows(h).filter(x => x.title === 'Inflacja w Polsce: szybki szacunek (zwykle tego dnia)');
   assert.equal(r.length, 1); assert.equal(r[0].hm, '~10:00'); assert.ok(!h.includes('Jeszcze bez'));
   assert.ok(/KALM_IMP=\{[^}]*pl_szybki:2/.test(html) && /KALM_INF=\{[^}]*pl_szybki:'PL'/.test(html), 'mały kalendarz: waga i wartość');
+});
+
+/* ===================== v719: opisy zgodne z prawdziwym rytmem i źródłem ===================== */
+test('v719: nigdzie na stronie nie ma obietnicy „co 10 minut” ani „every 10/20 minutes”; zmiany USDT i USDC z raportów emitentów (wszystkie sieci), a kreska ma wyjaśnienie tylko wtedy, gdy jest', () => {
+  const D = g126I18N();
+  for (const l of ['pl', 'en']) for (const k of Object.keys(D[l])) assert.ok(!/(co|every) (10|20) ?min/.test(String(D[l][k])), l + ' ' + k + ': ' + D[l][k]);
+  assert.ok(!/class="cell">[^<]*co 10 minut/.test(html), 'tabela częstotliwości w Metodologii');
+  for (const l of ['pl', 'en']) assert.ok(!/Ethereum/.test(D[l]['st363.zm']) && D[l]['st363.zm'].includes('{a}') && D[l]['st363.zm'].includes('{b}') && D[l]['st719.luka'], l);
+  const a = html.indexOf('function steZm(D,k,lab){'), src = html.slice(a, html.indexOf('\n}', a) + 2);
+  const f = new Function('steN', 't', 'steChg', 'escH', 'gxIsDay', 'gxDayTxt', src + ';return steZm;')(x => typeof x === 'number' ? x : null, k => k, x => String(x), x => x, () => true, x => x);
+  const h = z => f({zm: {usdt: z}, hist: {usdt: [['2026-10-12', 1]]}}, 'usdt', 'USDT');
+  assert.ok(h({7: null, 30: -5}).includes('st363.zm st719.luka') && h({7: 1, 30: null}).includes('st719.luka') && !h({7: 1, 30: -5}).includes('st719.luka') && h({7: null, 30: null}).includes('st363.zm.none'));
 });
