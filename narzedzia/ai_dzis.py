@@ -88,6 +88,17 @@ def data_en(d):
     return f'{int(d[8:10])} {MIES_EN[int(d[5:7]) - 1]} {d[:4]}'
 
 
+def czas_pl(t):
+    """„2026-12-17T13:15Z” → („2026-12-17”, „14:15”): czas polski jak na całej stronie (v729); czas letni od ostatniej niedzieli marca do ostatniej niedzieli października, 1:00 UTC. Zła data = None."""
+    try:
+        d = dt.datetime.strptime(t, '%Y-%m-%dT%H:%MZ')
+    except ValueError:
+        return None
+    a, b = (x - dt.timedelta(days=(x.weekday() + 1) % 7) for x in (dt.datetime(d.year, 3, 31, 1), dt.datetime(d.year, 10, 31, 1)))
+    d += dt.timedelta(hours=2 if a <= d < b else 1)
+    return d.strftime('%Y-%m-%d'), d.strftime('%H:%M')
+
+
 def fakty(j, now, ev, en=False, znaki=None):
     """Proste zdania z liczbami (lista) albo None, gdy pliku brak, ma zły kształt albo jest za stary. v652: kierunek słowem (wzrost / spadek), okres tymi samymi słowami co karta;
     ocena „bardzo duży ruch” tylko, gdy opisuje TEN ruch (powód „mv”) — kolor trzymany po dawnych ruchach („ho”) to nie ocena dzisiejszej liczby. en=True: te same fakty po angielsku.
@@ -123,8 +134,9 @@ def fakty(j, now, ev, en=False, znaki=None):
                 znak(v, -1)
         for e in ((j.get('a2') or {}).get('cal') or [])[:5]:
             t, nazwa = str(e.get('t', '')), ev.get(str(e.get('k')))
-            if nazwa and re.fullmatch(r'\d{4}-\d{2}-\d{2}T\d{2}:\d{2}Z', t):
-                f.append(f'In the calendar: {data_en(t)[:-5]} at {t[11:16]} (UTC) — {nazwa}.' if en else f'W kalendarzu: {t[8:10]}.{t[5:7]} o {t[11:16]} (czas UTC) — {nazwa}.')
+            c = czas_pl(t) if nazwa and re.fullmatch(r'\d{4}-\d{2}-\d{2}T\d{2}:\d{2}Z', t) else None
+            if c:
+                f.append(f'In the calendar: {data_en(c[0])[:-5]} at {c[1]} (Polish time) — {nazwa}.' if en else f'W kalendarzu: {c[0][8:10]}.{c[0][5:7]} o {c[1]} (czas polski) — {nazwa}.')
         return f or None
     except (KeyError, TypeError, ValueError, AttributeError, IndexError):
         return None

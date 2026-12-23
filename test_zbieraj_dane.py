@@ -90019,7 +90019,7 @@ class AiDzisV599(unittest.TestCase):
         m = self._mod(); f = m.fakty(self.J, self.NOW, {'eu_stopy': 'Decyzja EBC o stopach procentowych'})
         self.assertEqual(f, ['Akcje na świecie: spadek o 5,6% w ostatnim tygodniu (bardzo duży ruch).', 'Akcje na świecie: spadek o 2,9% w ostatniej sesji (bardzo duży ruch).',
                              'Bitcoin: spadek o 25,9% w ostatnich 3 tygodniach (bardzo duży ruch).', 'Złoto: 31,6% poniżej najwyższej ceny z dnia 29.01.2026.',
-                             'W kalendarzu: 17.12 o 13:15 (czas UTC) — Decyzja EBC o stopach procentowych.'])
+                             'W kalendarzu: 17.12 o 14:15 (czas polski) — Decyzja EBC o stopach procentowych.'])
         self.assertIsNone(m.fakty(self.J, self.NOW + datetime.timedelta(hours=40), {}), 'starsze niż 36 h = brak tekstu')
         d = m.liczby('\n'.join(f))
         self.assertIsNone(m.sprawdz('Akcje na świecie spadły o 5,6% w tydzień, a bitcoin o 25.9% w miesiąc. Złoto jest 31,6% poniżej szczytu.', d))
@@ -90035,8 +90035,8 @@ class AiDzisV599(unittest.TestCase):
         with open(os.path.join(t, 'index.html'), 'w', encoding='utf-8') as fh:
             fh.write('x "kal372.e.eu_stopy":"Decyzja EBC o stopach procentowych" "kal372.e.eu_stopy":"ECB interest-rate decision"')
         odp = iter([{'pl': 'Akcje spadły o 7% w tydzień, to bardzo dużo jak na ostatnie lata.', 'en': 'Stocks fell 5.6% over 5 sessions this week.'},
-                    {'pl': 'Akcje na świecie spadły o 5,6% w tydzień. Bitcoin stracił 25,9% w miesiąc. 17 grudnia o 13:15 EBC ogłosi decyzję o stopach.',
-                     'en': 'World stocks fell 5,6% over the past week. Bitcoin lost 25.9% in a month. On December 17 at 13:15 the ECB decides on rates.'}])
+                    {'pl': 'Akcje na świecie spadły o 5,6% w tydzień. Bitcoin stracił 25,9% w miesiąc. 17 grudnia o 14:15 EBC ogłosi decyzję o stopach.',
+                     'en': 'World stocks fell 5,6% over the past week. Bitcoin lost 25.9% in a month. On December 17 at 14:15 the ECB decides on rates.'}])
         wyslane, logi = [], []
 
         def ask(c):
@@ -95264,3 +95264,60 @@ class InflacjaSwiatV728(unittest.TestCase):
             with mock.patch.object(zd, 'previous', return_value=prev), mock.patch.object(zd, 'fresh', return_value=True), mock.patch.object(zd, 'po_terminie', return_value=False), mock.patch.object(zd, 'save'), mock.patch.object(zd, 'infl_zapis', side_effect=lambda x: x), mock.patch.object(zd, 'build_inflacja', bud):
                 exec(compile(blk, 'main', 'exec'), vars(zd))
             self.assertEqual(bud.call_count, n, 'plik sprzed v728 przebudowany w pierwszym przebiegu, potem zwykły rytm')
+
+
+class CzasPolskiAiV729(unittest.TestCase):
+    """v729: godziny wydarzeń w tekście AI w czasie polskim (jak na całej stronie, też po angielsku); kontrola widzi, że kursy efektywne przestały przybywać u wydawcy."""
+
+    def test_czas_i_fakty(self):
+        m = AiDzisV599()._mod()
+        P = {'2026-12-23T13:30Z': ('2026-12-23', '14:30'), '2026-12-23T23:30Z': ('2026-12-24', '00:30'), '2026-12-31T23:00Z': ('2027-01-01', '00:00'), '2027-03-28T00:59Z': ('2027-03-28', '01:59'), '2027-03-28T01:00Z': ('2027-03-28', '03:00'),
+             '2026-07-23T12:15Z': ('2026-07-23', '14:15'), '2026-10-25T00:59Z': ('2026-10-25', '02:59'), '2026-10-25T01:00Z': ('2026-10-25', '02:00'), '2026-13-40T10:00Z': None}
+        self.assertEqual({t: m.czas_pl(t) for t in P}, P)
+        J = {'at': '2026-12-22T20:00:00+00:00', 'v': 1, 'day': '2026-12-22', 'a1': {}, 'a2': {'cal': [{'t': '2026-12-22T23:30Z', 'k': 'jp_stopy'}, {'t': '2026-13-40T10:00Z', 'k': 'jp_stopy'}]}}; now = datetime.datetime(2026, 12, 22, 21, tzinfo=datetime.timezone.utc)
+        self.assertEqual(m.fakty(J, now, {'jp_stopy': 'Decyzja'}), ['W kalendarzu: 23.12 o 00:30 (czas polski) — Decyzja.'], 'zepsuta data pominięta, reszta zostaje'); self.assertEqual(m.fakty(J, now, {'jp_stopy': 'Decision'}, en=True), ['In the calendar: 23 December at 00:30 (Polish time) — Decision.'])
+
+    def test_kontrola_kursow_efektywnych(self):
+        k = zd._kontrola_mod(); f = lambda asof, d: [r[1] for r in k.zastoj_swiezosc({'eer': {'asof': asof}}, datetime.datetime(2027, 1, d, 12, tzinfo=datetime.timezone.utc))]   # noqa: E731
+        self.assertEqual((f('2026-12-21', 5), f('2026-12-21', 13), f('x', 5)), (['✅'], ['⚠️'], ['?']))
+
+
+class InflacjaResztaV729(unittest.TestCase):
+    """v729: strona „Inflacja na świecie” ma pod główną tabelą zwiniętą listę pozostałych krajów z tego samego pliku co aplikacja."""
+
+    def test_reszta_krajow(self):
+        t = TestV626TrzyTematy(); t.setUp(); self.addCleanup(t.doCleanups); m = t.m
+        self.assertIsNone(m.t_inflacja(t.d, 'pl')['reszta'], 'plik bez innych krajów — strona jak dotąd'); przed = m.t_inflacja(t.d, 'pl')
+        with open(os.path.join(t.d, 'data', 'inflacja.json'), encoding='utf-8') as f:
+            j = json.load(f)
+        j['c'].update(LT={'s': [['2025-11', 4.0], ['2026-11', 3.5]]}, LU={'s': [['2026-11', 2.2]]}, LV={'s': [['2025-11', 3.0], ['2026-11', 3.0]]}, AE={'s': [['2026-06', 6.5]]})
+        j['inne'] = {'UA': ['2026-11', 12.0, 9.3], 'IR': ['2026-10', 88.7, None], 'KE': ['zły', 4.0, 3.0], 'NG': ['2026-11', None, 3.0], 'EG': None, 'XX': ['2026-11', 1.0, 1.0]}
+        t.zapisz('inflacja', j); r = m.t_inflacja(t.d, 'pl'); self.assertEqual((r['tekst'], r['tab']), (przed['tekst'], przed['tab']), 'główna tabela i zdania bez zmian')
+        self.assertEqual(r['reszta'], ('Pozostałe kraje (5)', [('Iran (październik 2026)', '88,7%'), ('Litwa', '3,5% · r/r −0,5 pkt proc.'), ('Luksemburg', '2,2%'), ('Łotwa', '3,0% · bez zmian w roku'), ('Ukraina', '12,0% · r/r +2,7 pkt proc.')]),
+                         'odczyt starszy niż 4 miesiące i zepsute wiersze pominięte; Łotwa po Luksemburgu')
+        self.assertEqual(m.t_inflacja(t.d, 'en')['reszta'][1][-1], ('Ukraine', '12.0% · y/y +2.7 pp'))
+        with contextlib.redirect_stdout(io.StringIO()):
+            m.zbuduj(t.d, '2026-12-18')
+        h = t.html('pl', 'inflacja-na-swiecie'); self.assertIn('</table><details><summary>Pozostałe kraje (5)</summary><table><tr><td>Iran (październik 2026)</td>', h); self.assertEqual(h.count('<details'), 1)
+        self.assertNotIn('<details', t.html('pl', 'stablecoiny-w-obiegu'))
+
+    def test_nazwy_obejmuja_wszystkie_kraje_pliku(self):
+        t = TestV626TrzyTematy(); t.setUp(); self.addCleanup(t.doCleanups); m = t.m
+        self.assertFalse(set(m.KRAJE_INF) & set(m.KRAJE_INF2)); self.assertEqual(sorted(set(zd.INFL_INNE.values()) - set(m.KRAJE_INF2)), [])
+        self.assertEqual(sorted({a for a in zd.INFL_IMF_ISO.values()} - set(m.KRAJE_INF2) - set(m.KRAJE_INF)), []); self.assertTrue(all(a and b for a, b in m.KRAJE_INF2.values()))
+
+    def test_stopy_wszystkie_banki(self):
+        t = TestV626TrzyTematy(); t.setUp(); self.addCleanup(t.doCleanups); m = t.m; r = lambda x, d: {'rate': x, 'd12': d, 'date': '2026-12-22'}   # noqa: E731
+        R = {'US': r(4.125, 0.5), 'XM': r(2.75, 0.75), 'GB': r(4.0, 0), 'PL': r(4.0, -0.25), 'JP': r(1.5, 0.75)}; t.zapisz('stopy', {'asof': '2026-12-23', 'rows': R}); self.assertIsNone(m.t_stopy(t.d, 'pl')['reszta'])
+        t.zapisz('stopy', {'asof': '2026-12-23', 'rows': {**R, 'NO': r(4.0, 0), 'CZ': r(3.5, None), 'IS': r(7.5, -0.25), 'ZA': r(None, 0), 'XX': r(1.0, 0)}}); x = m.t_stopy(t.d, 'pl')
+        self.assertEqual(x['reszta'], ('Pozostałe kraje (3)', [('Czechy', '3,5%'), ('Islandia', '7,5% · r/r −0,25 pkt proc.'), ('Norwegia', '4% · bez zmian w roku')])); self.assertEqual([a for a, _ in x['tab']], ['USA', 'Strefa euro', 'Wielka Brytania', 'Japonia', 'Polska'])
+        self.assertEqual(m.t_stopy(t.d, 'en')['reszta'][1][0], ('Czechia', '3.5%'))
+
+    def test_wieloryby_nowa_lista_portfeli_to_nie_przeplyw(self):
+        t = TestV626TrzyTematy(); t.setUp(); self.addCleanup(t.doCleanups); m = t.m; D = [f'2026-12-{d:02d}' for d in range(4, 24)]
+        A = [[d, d + 'T23:00:00+00:00', 1000.0 + i, 'a'] for i, d in enumerate(D)]; B = [[d, d + 'T23:00:00+00:00', 76000.0 if i >= 18 else 38000.0, 'n' if i >= 18 else 's'] for i, d in enumerate(D)]
+        t.zapisz('wieloryby-btc', {'hist': {'OKX': A, 'Bybit': [[r[0], r[1], r[2], 'x'] for r in B]}}); W, h = m._hist(t.d, 'wieloryby-bitcoin', 'pl'); self.assertEqual((len(W[0]['s']), h['u']), (20, ''), 'ta sama lista — wszystkie dni')
+        t.zapisz('wieloryby-btc', {'hist': {'OKX': A, 'Bybit': B}}); W, h = m._hist(t.d, 'wieloryby-bitcoin', 'pl')
+        self.assertEqual([d for d, _ in W[0]['s']], D[18:], 'wykres tylko z dzisiejszej listy'); self.assertEqual([r[1] for r in h['r'][:4]], ['76\u00a0000 BTC', '76\u00a0000 BTC', '38\u00a0000 BTC *', '38\u00a0000 BTC *'])
+        self.assertFalse([r for r in h['r'] if r[2].endswith('*')], 'giełda bez zmiany listy bez gwiazdki'); x, _ = m.historia(t.d, 'wieloryby-bitcoin', 'pl'); self.assertNotIn('<svg', x); self.assertIn('</table><p class="m">* Liczba z poprzedniej listy portfeli.', x)
+        self.assertIn('* Figure from the previous wallet list.', m.historia(t.d, 'wieloryby-bitcoin', 'en')[0]); self.assertNotIn('* ', m.tabela({'n': 'a', 'k': ['b'], 'r': [['2026-12-01', 'c']]}, 'pl'))

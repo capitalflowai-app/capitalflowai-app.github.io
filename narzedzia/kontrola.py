@@ -2167,8 +2167,10 @@ def swiezosc(files, now=None):
 # awaria strony, a ❌ z wiersza świeżości po HIST_CZERWONE dniach zrobiłby czerwony wynik.
 ZASTOJ = (('Meksyk: obligacje rządu u nierezydentów (dziennie, opóźnienie ok. 1,5 tygodnia)', 'meksyk', 'day'),
           ('Polska: nierezydenci w obligacjach skarbowych (miesięcznie)', 'spw', 'month'),
-          ('Korea Płd.: inwestorzy zagraniczni w akcjach i obligacjach (komunikat miesięczny)', 'korea', 'month'))
+          ('Korea Płd.: inwestorzy zagraniczni w akcjach i obligacjach (komunikat miesięczny)', 'korea', 'month'),
+          ('Kursy efektywne walut (dziennie, wydanie co kilka dni)', 'eer', 'day'))   # v729
 ZASTOJ_MX_DNI = 21    # = MX_STALE zbieracza: dni bez nowego dnia danych
+ZASTOJ_EER_DNI = 21   # v729: plik bywa pobierany co 6 h, a wydawca może stać (12.2026: interfejs i plik zbiorczy z różnymi datami); szeroko, bo na przełomie roku wydania są rzadsze
 ZASTOJ_SPW_DNI = 70   # = SPW_STALE zbieracza: dni po końcu najnowszego miesiąca
 ZASTOJ_FSS_DNI = 34   # = termin FSS zbieracza: 1. dzień drugiego miesiąca po miesiącu danych + 34 dni
 
@@ -2177,6 +2179,8 @@ def zastoj_prog(name, txt):
     """v327: próg w minutach od końca dnia/miesiąca danych (jak wiek_danych) — od tej chwili zbieracz zgłasza błąd zastoju; (próg, opis)."""
     if name == 'meksyk':
         return ZASTOJ_MX_DNI * 1440, f'próg {ZASTOJ_MX_DNI} dni bez nowego dnia — jak zbieracz'
+    if name == 'eer':
+        return ZASTOJ_EER_DNI * 1440, f'próg {ZASTOJ_EER_DNI} dni bez nowego dnia u wydawcy'
     if name == 'spw':
         return ZASTOJ_SPW_DNI * 1440, f'próg {ZASTOJ_SPW_DNI} dni po końcu miesiąca — jak zbieracz'
     y, m = int(txt[:4]), int(txt[5:7])

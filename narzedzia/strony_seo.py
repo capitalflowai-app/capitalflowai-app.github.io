@@ -133,8 +133,10 @@ def t_stopy(site, lang):
         if x == 0:
             return ' · ' + ('bez zmian w roku' if lang == 'pl' else 'unchanged over the year')
         return f' · {"r/r" if lang == "pl" else "y/y"} {("+" if x > 0 else "") + fmt(x, lang, 2)} {pp}'
-    tab = [(KRAJE[k][L], stopa(R[k]['rate'], lang) + zm(R[k].get('d12'))) for k in KRAJE if k in R]
-    return {'asof': str(j.get('asof') or '')[:10], 'tekst': tekst, 'tab': tab}
+    N = {**KRAJE_INF2, **KRAJE_INF}
+    wr = lambda k: (N[k][L], stopa(R[k]['rate'], lang) + zm(R[k].get('d12')))   # noqa: E731
+    rs = sorted((k for k in R if k in N and k not in KRAJE), key=lambda k: _abc(N[k][L]))   # v729: zdanie mówi o wszystkich bankach, więc tabela też
+    return {'asof': str(j.get('asof') or '')[:10], 'tekst': tekst, 'tab': [wr(k) for k in KRAJE if k in R], 'reszta': (f'{"Pozostałe kraje" if lang == "pl" else "Other countries"} ({len(rs)})', [wr(k) for k in rs]) if rs else None}
 
 
 def t_wieloryby(site, lang):
@@ -333,6 +335,21 @@ def t_zagranica(site, lang):
 # ---------- v626: inflacja na świecie, stablecoiny, kalendarz wydarzeń ----------
 KRAJE_INF = dict(KRAJE, DE=('Niemcy', 'Germany'), FR=('Francja', 'France'), IT=('Włochy', 'Italy'), ES=('Hiszpania', 'Spain'), CZ=('Czechy', 'Czechia'), HU=('Węgry', 'Hungary'),
                  RO=('Rumunia', 'Romania'), SE=('Szwecja', 'Sweden'))
+KRAJE_INF2 = {p[0]: (p[1], p[2]) for p in (x.split(':') for x in (   # v729: kraje z tabeli „Pozostałe kraje” — te same nazwy co w aplikacji
+    'AE:Zjednoczone Emiraty Arabskie:United Arab Emirates|AR:Argentyna:Argentina|AT:Austria:Austria|BE:Belgia:Belgium|BG:Bułgaria:Bulgaria|CL:Chile:Chile|CO:Kolumbia:Colombia|'
+    'CY:Cypr:Cyprus|DK:Dania:Denmark|DZ:Algieria:Algeria|EE:Estonia:Estonia|FI:Finlandia:Finland|GR:Grecja:Greece|HK:Hongkong:Hong Kong|HR:Chorwacja:Croatia|'
+    'ID:Indonezja:Indonesia|IE:Irlandia:Ireland|IL:Izrael:Israel|IS:Islandia:Iceland|KW:Kuwejt:Kuwait|LT:Litwa:Lithuania|LU:Luksemburg:Luxembourg|LV:Łotwa:Latvia|'
+    'MA:Maroko:Morocco|MK:Macedonia Północna:North Macedonia|MT:Malta:Malta|MY:Malezja:Malaysia|NL:Holandia:Netherlands|NO:Norwegia:Norway|NZ:Nowa Zelandia:New Zealand|'
+    'PE:Peru:Peru|PH:Filipiny:Philippines|PT:Portugalia:Portugal|RS:Serbia:Serbia|RU:Rosja:Russia|SA:Arabia Saudyjska:Saudi Arabia|SG:Singapur:Singapore|SI:Słowenia:Slovenia|'
+    'SK:Słowacja:Slovakia|TH:Tajlandia:Thailand|ZA:Republika Południowej Afryki:South Africa|AL:Albania:Albania|AM:Armenia:Armenia|AO:Angola:Angola|AZ:Azerbejdżan:Azerbaijan|'
+    'BA:Bośnia i Hercegowina:Bosnia & Herzegovina|BD:Bangladesz:Bangladesh|BH:Bahrajn:Bahrain|BO:Boliwia:Bolivia|BW:Botswana:Botswana|BY:Białoruś:Belarus|'
+    'CI:Côte d’Ivoire:Côte d’Ivoire|CM:Kamerun:Cameroon|CR:Kostaryka:Costa Rica|DO:Dominikana:Dominican Republic|EC:Ekwador:Ecuador|EG:Egipt:Egypt|ET:Etiopia:Ethiopia|'
+    'GE:Gruzja:Georgia|GH:Ghana:Ghana|GT:Gwatemala:Guatemala|HN:Honduras:Honduras|IQ:Irak:Iraq|IR:Iran:Iran|JM:Jamajka:Jamaica|JO:Jordania:Jordan|KE:Kenia:Kenya|'
+    'KG:Kirgistan:Kyrgyzstan|KH:Kambodża:Cambodia|KZ:Kazachstan:Kazakhstan|LA:Laos:Laos|LB:Liban:Lebanon|LK:Sri Lanka:Sri Lanka|LY:Libia:Libya|MD:Mołdawia:Moldova|'
+    'ME:Czarnogóra:Montenegro|MN:Mongolia:Mongolia|MU:Mauritius:Mauritius|MZ:Mozambik:Mozambique|NA:Namibia:Namibia|NG:Nigeria:Nigeria|NI:Nikaragua:Nicaragua|NP:Nepal:Nepal|'
+    'OM:Oman:Oman|PA:Panama:Panama|PK:Pakistan:Pakistan|PY:Paragwaj:Paraguay|QA:Katar:Qatar|RW:Rwanda:Rwanda|SN:Senegal:Senegal|SV:Salwador:El Salvador|'
+    'TJ:Tadżykistan:Tajikistan|TN:Tunezja:Tunisia|TT:Trynidad i Tobago:Trinidad & Tobago|TZ:Tanzania:Tanzania|UA:Ukraina:Ukraine|UG:Uganda:Uganda|UY:Urugwaj:Uruguay|'
+    'UZ:Uzbekistan:Uzbekistan|VE:Wenezuela:Venezuela|VN:Wietnam:Vietnam|XK:Kosowo:Kosovo|ZM:Zambia:Zambia|ZW:Zimbabwe:Zimbabwe').split('|'))}
 INF_WIEK = 4   # miesiące: starszy odczyt kraju nie trafia na stronę
 
 
@@ -351,6 +368,25 @@ def _inflacja(site):
     return j, {k: s for k, s in S.items() if max(s) >= _mies_wst(nowy, INF_WIEK)}
 
 
+def _abc(t):
+    """Klucz kolejności alfabetycznej z polskimi literami (Łotwa po Luksemburgu, nie na końcu)."""
+    return ''.join({'ą': 'a~', 'ć': 'c~', 'ę': 'e~', 'ł': 'l~', 'ń': 'n~', 'ó': 'o~', 'ś': 's~', 'ź': 'z}', 'ż': 'z~', 'ô': 'o'}.get(x, x) for x in t.lower())
+
+
+def _inflacja_reszta(j, nowy):
+    """v729: kraje spoza głównej tabeli → {kraj: (miesiąc, % r/r, % rok wcześniej albo None)}; ta sama granica wieku co główna tabela."""
+    R = {}
+    for k in KRAJE_INF2:
+        x, w = (j.get('c') or {}).get(k), (j.get('inne') or {}).get(k)
+        s = dict(_ser(x.get('s'))) if isinstance(x, dict) else {}
+        if s:
+            m = max(s)
+            R[k] = (m, s[m], s.get(_mies_wst(m, 12)))
+        elif isinstance(w, list) and len(w) == 3 and isinstance(w[0], str) and len(w[0]) == 7 and w[0][4] == '-' and _num(w[1]):
+            R[k] = (w[0], w[1], w[2] if _num(w[2]) else None)
+    return {k: v for k, v in R.items() if v[0] >= _mies_wst(nowy, INF_WIEK)}
+
+
 def t_inflacja(site, lang):
     j, S = _inflacja(site)
     if len(S) < 5 or not all(k in S for k in ('US', 'XM')):
@@ -366,13 +402,22 @@ def t_inflacja(site, lang):
     else:
         tekst = [f'Inflation — how much higher prices are than a year earlier: United States {op("US")}, euro area {op("XM")}' + (f', Poland {op("PL")}' if 'PL' in S else '') + '.',
                  f'Compared with the reading a year earlier, inflation is higher in {w} and lower in {n_} of the {len(rok)} economies compared. Higher inflation usually means higher interest rates for longer, which affects where capital flows.']
+    ost, rok = {**ost}, {**rok}
+    R = _inflacja_reszta(j, max(m for m, _ in ost.values()))
+    for k, (m, v, p) in R.items():
+        ost[k] = (m, v)
+        if p is not None:
+            rok[k] = v - p
+
     def zm(k):
         if k not in rok:
             return ''
         x = round(rok[k], 1)
         return ' · ' + (('bez zmian w roku' if pl else 'unchanged over the year') if x == 0 else f'{"r/r" if pl else "y/y"} {"+" if x > 0 else ""}{fmt(x, lang, 1)} {"pkt proc." if pl else "pp"}')
-    nz = lambda k: KRAJE_INF[k][L] + ('' if ost[k][0] == max(m for m, _ in ost.values()) else f' ({miesiac(ost[k][0], lang)})')   # noqa: E731
-    return {'asof': str(j.get('at') or '')[:10], 'tekst': tekst, 'tab': [(nz(k), fmt(ost[k][1], lang, 1) + '%' + zm(k)) for k in KRAJE_INF if k in S]}
+    N = {**KRAJE_INF2, **KRAJE_INF}
+    nz = lambda k: N[k][L] + ('' if ost[k][0] == max(m for m, _ in ost.values()) else f' ({miesiac(ost[k][0], lang)})')   # noqa: E731
+    return {'asof': str(j.get('at') or '')[:10], 'tekst': tekst, 'tab': [(nz(k), fmt(ost[k][1], lang, 1) + '%' + zm(k)) for k in KRAJE_INF if k in S],
+            'reszta': (f'{"Pozostałe kraje" if pl else "Other countries"} ({len(R)})', [(nz(k), fmt(ost[k][1], lang, 1) + '%' + zm(k)) for k in sorted(R, key=lambda k: _abc(N[k][L]))]) if R else None}
 
 
 def t_stablecoiny(site, lang):
@@ -493,7 +538,11 @@ def tabela(h, lang):
     if not h or not h.get('r'):
         return ''
     return (f'<h2>{E(h["n"])}</h2><table class="d"><thead><tr>' + ''.join(f'<th scope="col">{E(k)}</th>' for k in h['k']) + '</tr></thead><tbody>'
-            + ''.join(f'<tr><th scope="row">{E(_data(r[0], lang))}</th>' + ''.join(f'<td>{E(c)}</td>' for c in r[1:]) + '</tr>' for r in h['r']) + '</tbody></table>')
+            + ''.join(f'<tr><th scope="row">{E(_data(r[0], lang))}</th>' + ''.join(f'<td>{E(c)}</td>' for c in r[1:]) + '</tr>' for r in h['r']) + '</tbody></table>' + (f'<p class="m">{E(h["u"])}</p>' if h.get('u') else ''))
+
+
+WIEL_GW = {'pl': '* Liczba z poprzedniej listy portfeli. Giełda ogłosiła potem nową listę, więc skok między nimi to nie wpłata ani wypłata.',
+           'en': '* Figure from the previous wallet list. The exchange later published a new list, so the jump between them is not a deposit or a withdrawal.'}   # v729
 
 
 def _hist(site, slug, lang):
@@ -537,12 +586,15 @@ def _hist(site, slug, lang):
         return ([{'n': n + (' — zakupy minus sprzedaż akcji, każda sesja' if pl else ' — purchases minus sales of shares, each session'), 's': s[-60:], 'typ': 'slupki', 'f': mln} for n, s in R],
                 {'n': 'Ostatnie sesje' if pl else 'Latest sessions', 'k': [dz] + [n for n, _ in R], 'r': [[d] + [mln(dict(s)[d]) if d in dict(s) else '—' for _, s in R] for d in D]} if R else None)
     if slug == 'wieloryby-bitcoin':
-        h = {g: {r[0]: r[2] for r in L if isinstance(r, list) and len(r) > 2 and _num(r[2])} for g, L in ((_j(site, 'wieloryby-btc') or {}).get('hist') or {}).items() if isinstance(L, list)}
+        L_ = {g: [r for r in L if isinstance(r, list) and len(r) > 2 and _num(r[2])] for g, L in ((_j(site, 'wieloryby-btc') or {}).get('hist') or {}).items() if isinstance(L, list)}
+        h = {g: {r[0]: r[2] for r in L} for g, L in L_.items()}
+        stare = {(g, r[0]) for g, L in L_.items() for r in L if r[3:4] != max(L)[3:4]}   # v729: dni policzone z innej listy portfeli niż dzisiejsza (giełdy ogłaszają nową co miesiąc)
         G = sorted(h)
         D = sorted(set.intersection(*(set(x) for x in h.values()))) if h else []   # tylko dni, w których odczytaliśmy wszystkie giełdy
         f = lambda v: fmt(v, lang) + ' BTC'   # noqa: E731
-        return ([{'n': 'Największe portfele giełd razem' if pl else 'Largest exchange wallets combined', 's': [(d, sum(h[g][d] for g in G)) for d in D][-90:], 'typ': 'linia', 'f': f}],
-                {'n': 'Ostatnie dni' if pl else 'Latest days', 'k': [dz] + G, 'r': [[d] + [f(h[g][d]) for g in G] for d in reversed(D[-14:])]} if len(D) >= 2 else None)
+        return ([{'n': 'Największe portfele giełd razem' if pl else 'Largest exchange wallets combined', 's': [(d, sum(h[g][d] for g in G)) for d in D if all((g, d) not in stare for g in G)][-90:], 'typ': 'linia', 'f': f}],
+                {'n': 'Ostatnie dni' if pl else 'Latest days', 'k': [dz] + G, 'r': [[d] + [f(h[g][d]) + (' *' if (g, d) in stare else '') for g in G] for d in reversed(D[-14:])],
+                 'u': (WIEL_GW[lang] if any((g, d) in stare for g in G for d in D[-14:]) else '')} if len(D) >= 2 else None)
     if slug == 'inflacja-na-swiecie':
         S = _inflacja(site)[1]
         G = [(k, KRAJE_INF[k][0 if pl else 1]) for k in (('PL', 'US', 'XM') if pl else ('US', 'XM', 'PL')) if k in S]
@@ -636,8 +688,8 @@ TEMATY = [  # (adres, funkcja, karta w aplikacji, {lang: (tytuł, nagłówek, op
         'pl': ('Indeks strachu i chciwości krypto dziś', 'Indeks strachu i chciwości (krypto)', 'Nastrój inwestorów na rynku krypto od 0 do 100 — dziś i w ostatnich 30 dniach.'),
         'en': ('Crypto Fear & Greed Index today', 'Crypto Fear & Greed Index', 'Investor mood in crypto from 0 to 100 — today and over the last 30 days.')}),
     ('inflacja-na-swiecie', t_inflacja, '', {
-        'pl': ('Inflacja na świecie — Polska, USA, strefa euro i inne kraje', 'Inflacja na świecie', 'Aktualna inflacja w największych gospodarkach świata i w Polsce oraz jej zmiana w ciągu roku.'),
-        'en': ('Inflation around the world — US, euro area, Poland and more', 'Inflation around the world', 'Current inflation in the largest economies and in Poland, and how it has changed over the year.')}),
+        'pl': ('Inflacja na świecie — Polska, USA, strefa euro i inne kraje', 'Inflacja na świecie', 'Aktualna inflacja w Polsce, w największych gospodarkach i w kilkudziesięciu innych krajach oraz jej zmiana w ciągu roku.'),
+        'en': ('Inflation around the world — US, euro area, Poland and more', 'Inflation around the world', 'Current inflation in the largest economies, in Poland and in dozens of other countries, and how it has changed over the year.')}),
     ('obligacje-skarbowe-oprocentowanie', t_obligacje, '', {
         'pl': ('Obligacje skarbowe — oprocentowanie w tym miesiącu i ile zostaje po podatku', 'Obligacje skarbowe: ile zostaje po podatku', 'Aktualne oprocentowanie detalicznych obligacji skarbowych, zysk po podatku i porównanie z inflacją.'),
         'en': ('Polish retail treasury bonds — current rates and what is left after tax', 'Polish treasury bonds: what is left after tax', 'Current rates of Polish retail treasury bonds, the return after tax and a comparison with inflation.')}),
@@ -663,7 +715,7 @@ TXT = {'pl': {'nd': 'Dane chwilowo niedostępne — aktualne liczby są na pełn
               'hub_t': 'Calculators and data for investors — CapitalFlowAI', 'hub_h': 'Calculators and data for investors', 'hub_n': 'Calculate and check', 'hub_l': 'Today’s numbers',
               'hub_d': 'Free tools and data: monthly investing, Polish investment tax and IKE, IKZE, OKI accounts, inflation, the zloty exchange rate, treasury bonds, ETFs, gold, interest rates, bitcoin and market mood. Data from official sources, every number dated.',
               'disc': 'Observation, not a forecast. This is not investment advice or a recommendation.', 'inne': 'Other topics', 'lng': 'Wersja polska'}}
-CSS = ('body{margin:0;font:16px/1.55 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#0b0d12;color:#e8eaf0}'
+CSS = ('summary{cursor:pointer;padding:8px 0;font-weight:600}body{margin:0;font:16px/1.55 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#0b0d12;color:#e8eaf0}'
        'main{max-width:760px;margin:0 auto;padding:24px 18px 48px}a{color:#4da3ff}h1{font-size:26px;line-height:1.25;margin:.4em 0}'
        'table{border-collapse:collapse;width:100%;margin:14px 0}td{padding:8px 6px;border-bottom:1px solid #262b36}td:last-child{text-align:right;font-weight:600;white-space:nowrap}'
        '.m{color:#9aa3b2;font-size:14px}.b{display:inline-block;margin:14px 0;padding:10px 16px;border-radius:10px;background:#1f6feb;color:#fff;text-decoration:none}'
@@ -1413,10 +1465,12 @@ def zbuduj(site, dzis=None):
             opis_m = (opis + ' ' + r['tekst'][0]) if r else opis
             wyk, zakr = historia(site, slug, lang) if r else ('', None)   # v624
             tab = ''.join(f'<tr><td>{E(a)}</td><td>{E(b)}</td></tr>' for a, b in (r['tab'] if r else []))
+            rs = (r or {}).get('reszta')   # v729: dłuższa lista pod tabelą, rozwijana kliknięciem
+            reszta = f'<details><summary>{E(rs[0])}</summary><table>' + ''.join(f'<tr><td>{E(a)}</td><td>{E(b)}</td></tr>' for a, b in rs[1]) + '</table></details>' if rs else ''
             inne = ka_li(False) + ''.join(f'<li><a href="{adres(s2, lang)}">{E(o2[lang][1])}</a></li>' for s2, _, _, o2 in TEMATY if s2 != slug) + (ty_li % '' if ty_li else '')
             tresc = (f'<nav class="m"><a href="/{lang}/">CapitalFlowAI</a> › {E(h1)} · <a href="{adres(slug, "en" if lang == "pl" else "pl")}">{T["lng"]}</a></nav>'
                      f'<h1>{E(h1)}</h1><p class="m">{T["akt"]}: {dzien(asof, lang)}</p>'
-                     + (''.join(f'<p>{E(p)}</p>' for p in r['tekst']) + (f'<table>{tab}</table>' if tab else '') + wyk + r.get('html', '') if r else f'<p>{E(opis)}</p><p>{T["nd"]}</p>')
+                     + (''.join(f'<p>{E(p)}</p>' for p in r['tekst']) + (f'<table>{tab}</table>' if tab else '') + reszta + wyk + r.get('html', '') if r else f'<p>{E(opis)}</p><p>{T["nd"]}</p>')
                      + f'<a class="b" href="/?lang={lang}{"#" + karta if karta else ""}">{T["go"]}</a><p class="m">{T["disc"]}</p><h2>{T["inne"]}</h2><ul>{inne}</ul>')
             ld = {'@context': 'https://schema.org', '@type': 'Dataset', 'name': h1, 'description': opis_m[:4900], 'url': BASE + kan, 'inLanguage': lang,
                   'isAccessibleForFree': True, 'dateModified': asof, 'creator': {'@type': 'Organization', 'name': 'CapitalFlowAI', 'url': BASE + '/'}}   # bez pola licencji: dane pochodzą od wielu wydawców (decyzja właściciela 11.10: bez strony licencji)
