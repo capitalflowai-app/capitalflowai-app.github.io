@@ -2,9 +2,9 @@
 "start": "2026-12-18T12:19:06+00:00",
 "u": {
 "ARKB druga kontrola przepływów ETF bitcoina : plik wydawcy kończy się na a strona ma już sesję — plik nieaktualny próg , nowsze sesje bez kontroli": {
-"n": 19,
+"n": 20,
 "od": "2026-12-22T07:31:49+00:00",
-"ost": "2026-12-23T12:51:51+00:00"
+"ost": "2026-12-23T13:21:56+00:00"
 },
 "ETF BTC: suma przepływów funduszy USD ≠ przepływ USD — źródło podaje fundusze z innego niż zestawienie; przepływy funduszy ukryte do zgodności, w zapisie kontroli nie liczone": {
 "n": 1,
@@ -56,11 +56,6 @@
 "od": "2026-12-19T23:53:59+00:00",
 "ost": "2026-12-21T23:07:14+00:00"
 },
-"Prąd w Wielkiej Brytanii: miks i emisyjność co : dane z — dane pobrane dawniej niż — najwyżej uwaga limit zapytań źródła: jedno na przebieg": {
-"n": 5,
-"od": "2026-12-19T22:39:38+00:00",
-"ost": "2026-12-20T12:59:14+00:00"
-},
 "Rosja: rezerwy walutowe miesięcznie : dane z — próg — najwyżej uwaga; spodziewana zmiana": {
 "n": 6,
 "od": "2026-12-21T07:26:51+00:00",
@@ -77,19 +72,9 @@
 "ost": "2026-12-21T15:47:07+00:00"
 },
 "TARGET: salda krajów strefy euro EBC, miesięcznie : dane z — miesiąc danych starszy niż od końca — źródło spóźnia się z publikacją zwykle ok. ; najwyżej uwaga": {
-"n": 32,
+"n": 33,
 "od": "2026-12-21T00:25:11+00:00",
-"ost": "2026-12-23T12:51:51+00:00"
-},
-"USDT skarbiec — odczyt sieci Ethereum: brak tej części w pliku źródło nie odpowiada od ponad": {
-"n": 2,
-"od": "2026-12-20T12:37:24+00:00",
-"ost": "2026-12-20T12:59:14+00:00"
-},
-"USDT skarbiec: brak odczytu sieci Ethereum źródło nie odpowiada od ponad": {
-"n": 2,
-"od": "2026-12-20T12:37:24+00:00",
-"ost": "2026-12-20T12:59:14+00:00"
+"ost": "2026-12-23T13:21:56+00:00"
 },
 "awarie dłuższe niż tydzień w ostatnich dniach: cel: najwyżej — obce_th trwa": {
 "n": 27,
@@ -97,19 +82,14 @@
 "ost": "2026-12-21T07:12:15+00:00"
 },
 "błąd zbieracza: BIS kursy efektywne: HTTP Error Service Unavailable": {
-"n": 3,
+"n": 4,
 "od": "2026-12-23T12:12:28+00:00",
-"ost": "2026-12-23T12:51:51+00:00"
+"ost": "2026-12-23T13:21:56+00:00"
 },
 "błąd zbieracza: Dźwignia: MEXC: rozmiar kontraktu ETH: brak rozmiaru kontraktu; brak wiersza ETH_USDT — zostaje poprzedni": {
 "n": 1,
 "od": "2026-12-21T20:15:17+00:00",
 "ost": "2026-12-21T20:15:17+00:00"
-},
-"błąd zbieracza: Europa fundusze napływy do funduszy: The read operation timed out": {
-"n": 2,
-"od": "2026-12-20T12:37:24+00:00",
-"ost": "2026-12-20T12:59:14+00:00"
 },
 "błąd zbieracza: FSS: brak komunikatów za miesiące:": {
 "n": 1,
@@ -131,20 +111,10 @@
 "od": "2026-12-22T17:42:43+00:00",
 "ost": "2026-12-22T17:55:47+00:00"
 },
-"błąd zbieracza: Pogoda i klimat: ms: <urlopen error [Errno ] Connection reset by peer>": {
-"n": 1,
-"od": "2026-12-20T12:59:14+00:00",
-"ost": "2026-12-20T12:59:14+00:00"
-},
 "błąd zbieracza: Polska depozyty i kredyty banków : <urlopen error timed out>": {
 "n": 3,
 "od": "2026-12-20T12:59:14+00:00",
 "ost": "2026-12-23T12:51:51+00:00"
-},
-"błąd zbieracza: USDT skarbiec eth: HTTP Error Forbidden": {
-"n": 3,
-"od": "2026-12-20T07:24:17+00:00",
-"ost": "2026-12-20T12:59:14+00:00"
 },
 "błąd zbieracza: poprzedni kalendarz json: HTTP Error Service Unavailable": {
 "n": 1,
@@ -166,11 +136,6 @@
 "od": "2026-12-19T13:11:48+00:00",
 "ost": "2026-12-20T23:16:26+00:00"
 },
-"błąd zbieracza: surowce prąd i CO uk: HTTP Error Internal Server Error": {
-"n": 1,
-"od": "2026-12-20T12:59:14+00:00",
-"ost": "2026-12-20T12:59:14+00:00"
-},
 "błąd zbieracza: szlaki pw: błąd warstwy: Unable to perform query. Too many requests. — limit darmowego planu: zwykle mija sam automat ponawia ; jeśli trwa dłużej niż : uruchom naprawę np. Claude z plikiem kontrola/ostatnia.md albo poproś os": {
 "n": 3,
 "od": "2026-12-21T20:15:17+00:00",
@@ -181,15 +146,10 @@
 "od": "2026-12-18T12:19:06+00:00",
 "ost": "2026-12-21T12:03:41+00:00"
 },
-"europa-fundusze.json: części bez odpowiedzi: ivf": {
-"n": 2,
-"od": "2026-12-20T12:37:24+00:00",
-"ost": "2026-12-20T12:59:14+00:00"
-},
-"klimat.json: części bez odpowiedzi: ms": {
+"gospodarki.json: HTTP brak pliku": {
 "n": 1,
-"od": "2026-12-20T12:59:14+00:00",
-"ost": "2026-12-20T12:59:14+00:00"
+"od": "2026-12-23T13:21:56+00:00",
+"ost": "2026-12-23T13:21:56+00:00"
 },
 "liczba wygląda na błąd zapisu u wydawcy ; zero zamiast braku albo jeden odczyt, po którym liczba wraca — zbieracz powinien ją odrzucać: klimat/po/rows[ ] →": {
 "n": 1,
@@ -246,11 +206,6 @@
 "od": "2026-12-23T07:28:45+00:00",
 "ost": "2026-12-23T07:28:45+00:00"
 },
-"prad.json: części bez odpowiedzi: uk": {
-"n": 6,
-"od": "2026-12-19T19:53:34+00:00",
-"ost": "2026-12-20T12:59:14+00:00"
-},
 "premie.json: części bez odpowiedzi: fx": {
 "n": 1,
 "od": "2026-12-20T20:11:02+00:00",
@@ -266,11 +221,6 @@
 "od": "2026-12-23T08:16:19+00:00",
 "ost": "2026-12-23T08:16:19+00:00"
 },
-"strach-hist.json: HTTP brak pliku": {
-"n": 1,
-"od": "2026-12-20T12:59:14+00:00",
-"ost": "2026-12-20T12:59:14+00:00"
-},
 "stres i niepewność v : CISS: daty głównych obszarów rozjeżdżają się o więcej niż": {
 "n": 24,
 "od": "2026-12-18T16:47:03+00:00",
@@ -282,14 +232,14 @@
 "ost": "2026-12-20T23:16:26+00:00"
 },
 "surowce: pozycje producentów — ropa Murban, Abu Zabi stan na wtorek, publ. w piątek : dane z — próg — najwyżej uwaga": {
-"n": 57,
+"n": 58,
 "od": "2026-12-18T12:19:06+00:00",
-"ost": "2026-12-23T12:51:51+00:00"
+"ost": "2026-12-23T13:21:56+00:00"
 },
 "surowce: ropa i gaz dziennie strona dzienna T API co tydzień : dane z — próg godziny robocze — najwyżej uwaga; spodziewana publikacja": {
-"n": 26,
+"n": 27,
 "od": "2026-12-21T15:31:47+00:00",
-"ost": "2026-12-23T12:51:51+00:00"
+"ost": "2026-12-23T13:21:56+00:00"
 },
 "sw.js: HTTP": {
 "n": 1,
@@ -302,19 +252,14 @@
 "ost": "2026-12-22T13:21:56+00:00"
 },
 "tokenizowane aktywa dane emitentów : xStocks — pominięte tokeny bez dowodu rezerw mogą być warte do USD wartości produktu : emitent może nie publikować dowodu dla tokenów w obiegu; produkt dalej w sumach tylko uwaga": {
-"n": 57,
+"n": 58,
 "od": "2026-12-18T12:19:06+00:00",
-"ost": "2026-12-23T12:51:51+00:00"
+"ost": "2026-12-23T13:21:56+00:00"
 },
 "tokenizowane aktywa: zmiana produktów z listy — własna vs źródło różnica pkt proc., próg ; źródło liczy od punktu godzinowego sprzed , my od dziennego zapisu z chwili pobrania — sprawdzić, czy różnica się utrzymuje": {
 "n": 19,
 "od": "2026-12-18T12:19:06+00:00",
 "ost": "2026-12-21T20:15:17+00:00"
-},
-"usdt-skarbiec.json: części bez odpowiedzi: eth": {
-"n": 12,
-"od": "2026-12-18T20:37:52+00:00",
-"ost": "2026-12-20T12:59:14+00:00"
 },
 "usdt-skarbiec.json: części bez odpowiedzi: tron": {
 "n": 2,
@@ -340,11 +285,6 @@
 "n": 1,
 "od": "2026-12-21T15:47:07+00:00",
 "ost": "2026-12-21T15:47:07+00:00"
-},
-"zbieracz zgłasza błędy w kolejnych dniach kontroli Polska depozyty i kredyty banków : <urlopen error timed out>; Pogoda i klimat: ms: <urlopen error [Errno ] Connection reset by peer> — strona i publikacja działają; jeśli trwa dłużej niż : ": {
-"n": 1,
-"od": "2026-12-20T12:59:14+00:00",
-"ost": "2026-12-20T12:59:14+00:00"
 },
 "zbieracz zgłasza błędy w kolejnych dniach kontroli porty pt: błąd warstwy: Unable to perform query. Too many requests.; surowce eia: HTTP Error Forbidden — strona i publikacja działają; jeśli trwa dłużej niż : uruchom naprawę np. Claude z p": {
 "n": 1,
@@ -381,11 +321,6 @@
 "od": "2026-12-18T12:51:46+00:00",
 "ost": "2026-12-21T07:12:15+00:00"
 },
-"źródła bez odpowiedzi w ostatnim przebiegu: europa_fundusze_ivf, kli_ms, obce_th, polska _knf, prad_uk, usdt_eth": {
-"n": 1,
-"od": "2026-12-20T12:59:14+00:00",
-"ost": "2026-12-20T12:59:14+00:00"
-},
 "źródła bez odpowiedzi w ostatnim przebiegu: obce_th, polska _knf": {
 "n": 3,
 "od": "2026-12-19T15:54:39+00:00",
@@ -402,9 +337,9 @@
 "ost": "2026-12-20T23:16:26+00:00"
 },
 "źródła bez odpowiedzi w ostatnim przebiegu: polska _knf": {
-"n": 14,
+"n": 15,
 "od": "2026-12-21T07:26:51+00:00",
-"ost": "2026-12-23T12:51:51+00:00"
+"ost": "2026-12-23T13:21:56+00:00"
 },
 "źródła odpowiadają, ale nie przybywa danych : obce/th/ stoi ostatnia data , zwykle co": {
 "n": 1,
