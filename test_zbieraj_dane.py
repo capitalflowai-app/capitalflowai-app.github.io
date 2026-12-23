@@ -92917,10 +92917,10 @@ class AiKryptoV682(unittest.TestCase):
                     'fng': {'d': [['2026-12-15', 5, 'Extreme Fear'], ['2026-12-22', 12, 'Extreme Fear']]}}}
     DOBRY = {'pl': 'Bitcoin w ostatnich 7 dniach potaniał: jego cena spadła o 1,5%, a cena etheru wzrosła o 7,4%. Z funduszy ETF na bitcoina '
                    'w 5 ostatnich sesjach wypłynęło 826 mln USD, a w 22 sesjach wypłynęło 5,2 mld USD; do funduszy na ether napłynęło 121 mln USD. '
-                   'Łączna wartość stablecoinów spadła o 2,0 mld USD do 279,1 mld USD.',
+                   'W ciągu 7 dni łączna wartość stablecoinów spadła o 2,0 mld USD do 279,1 mld USD.',
              'en': 'Over the last 7 days the price of bitcoin fell 1.5%, while ether rose 7.4%. Bitcoin ETFs saw 826 million USD flow out of the funds '
                    'in the last 5 sessions and 5.2 billion USD flowed out of the funds over 22 sessions; 121 million USD flowed into ether ETFs. '
-                   'The total value of stablecoins fell by 2.0 billion USD to 279.1 billion USD.'}
+                   'Over 7 days, the total value of stablecoins fell by 2.0 billion USD to 279.1 billion USD.'}
     NAS = {'pl': ' Wskaźnik nastroju inwestorów w krypto (22.12): 12 punktów na 100 — skrajny strach; tydzień wcześniej 5 punktów.',   # v686: dopisuje kod
            'en': ' Crypto investor mood index (22 December): 12 points out of 100 — extreme fear; a week earlier 5 points.'}
 
@@ -92956,7 +92956,7 @@ class AiKryptoV682(unittest.TestCase):
         import json as _j, tempfile
         m = self._mod(); odp = [{'pl': 'Bitcoin spadł o 3% w 7 dni, a z funduszy ETF wypłynęło 826 mln USD; stablecoiny spadły o 2,0 mld USD; nastrój: skrajny strach. Ether wzrósł o 7,4%.',
                                  'en': self.DOBRY['en']},
-                                {'pl': self.DOBRY['pl'].replace(' Łączna wartość stablecoinów spadła o 2,0 mld USD do 279,1 mld USD.', ''), 'en': self.DOBRY['en']},
+                                {'pl': self.DOBRY['pl'].replace(' W ciągu 7 dni łączna wartość stablecoinów spadła o 2,0 mld USD do 279,1 mld USD.', ''), 'en': self.DOBRY['en']},
                                 dict(self.DOBRY)]
         def ask(c):
             self.assertIn('<facts_en>', c['messages'][1]['content'])
@@ -93574,3 +93574,76 @@ class InflacjaUrzedyV699(InflacjaOecdV698):
         q = self.zbuduj(p, baza={**B, 'AU': [[m, 3.9] for m, _ in self.ser('2026-12')]}); self.assertEqual(q['c']['AU'], a, 'OECD milczy — zostaje miara miesięczna, choć baza ma nowszy kwartał')
         self.assertEqual(self.zbuduj(None, baza=B)['c']['AU']['v'], 3.9, 'bez poprzedniego pliku — baza'); dz = [x for x in ms if x[0] != '2026-03']
         self.assertEqual(self.zbuduj(None, baza=B, o99=self.oecd({'AUS': dz}))['c']['AU']['v'], 3.9, 'seria z dziurą odrzucona')
+
+
+# ===================== v701: OPISY AI — OKRES PRZY KAŻDEJ ZMIANIE =====================
+class AiOkresV701(unittest.TestCase):
+    """23.12.2026: „Na Tajwanie inwestorzy z zagranicy kupili akcje za około 1,4 mld USD.” i „Wartość stablecoinów … spadła o 1,8 mld USD” — bez okresu, choć był w faktach.
+    Teksty niżej to prawdziwe odpowiedzi modelu z 20–23.12.2026."""
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    F = ['Indie, 5 ostatnich dni (do 22.12): inwestorzy z zagranicy kupili akcje za 1,2 mld USD i sprzedali obligacje za 166 mln USD.',
+         'Tajwan, 5 ostatnich sesji (do 22.12): inwestorzy z zagranicy kupili akcje za około 1,4 mld USD.',
+         'Hongkong, 5 ostatnich sesji (do 22.12): inwestorzy z Chin kontynentalnych sprzedali akcje za około 506 mln USD.',
+         'Turcja, tydzień do 11.12: inwestorzy z zagranicy kupili akcje za 298 mln USD i sprzedali obligacje skarbowe za 235 mln USD.']
+    FE = ['India, last 5 days (to 22 December): foreign investors bought 1.2 billion USD of stocks and sold 166 million USD of bonds.',
+          'Taiwan, last 5 sessions (to 22 December): foreign investors bought about 1.4 billion USD of stocks.',
+          'Hong Kong, last 5 sessions (to 22 December): investors from mainland China sold about 506 million USD of stocks.',
+          'Türkiye, week to 11 December: foreign investors bought 298 million USD of stocks and sold 235 million USD of government bonds.']
+
+    def _m(self, n):
+        import importlib.util
+        import sys as _s
+        d = os.path.join(self.ROOT, 'narzedzia'); _s.path.insert(0, d); self.addCleanup(_s.path.remove, d)
+        s = importlib.util.spec_from_file_location('v701_' + n, os.path.join(self.ROOT, 'narzedzia', n + '.py')); m = importlib.util.module_from_spec(s); s.loader.exec_module(m)
+        return m
+
+    def test_zagranica(self):
+        d = self._m('ai_dzis').dopisz_okres
+        self.assertEqual(d('W ostatnich pięciu dniach do 22 grudnia inwestorzy z zagranicy kupili akcje w Indiach za 1,2 mld USD. Na Tajwanie inwestorzy z zagranicy kupili akcje za około '
+                           '1,4 mld USD. W Hongkongu inwestorzy z Chin kontynentalnych sprzedali akcje za około 506 mln USD. W Turcji inwestorzy z zagranicy kupili akcje za 298 mln USD.', self.F),
+                         'W ostatnich pięciu dniach do 22 grudnia inwestorzy z zagranicy kupili akcje w Indiach za 1,2 mld USD. W ciągu 5 ostatnich sesji (do 22 grudnia) na Tajwanie inwestorzy '
+                         'z zagranicy kupili akcje za około 1,4 mld USD. W tym samym czasie w Hongkongu inwestorzy z Chin kontynentalnych sprzedali akcje za około 506 mln USD. '
+                         'W tygodniu do 11 grudnia w Turcji inwestorzy z zagranicy kupili akcje za 298 mln USD.')
+        self.assertEqual(d('In Taiwan, foreign investors bought about 1.4 billion USD of stocks. In Hong Kong, investors from mainland China sold about 506 million USD of stocks. '
+                           'In Türkiye, foreign investors bought 298 million USD of stocks.', self.FE, True),
+                         'Over the last 5 sessions (to 22 December), in Taiwan, foreign investors bought about 1.4 billion USD of stocks. Over the same period, in Hong Kong, investors from '
+                         'mainland China sold about 506 million USD of stocks. In the week to 11 December, in Türkiye, foreign investors bought 298 million USD of stocks.')
+
+    def test_krypto(self):
+        m = self._m('ai_dzis'); d = m.dopisz_okres
+        F = ['Bitcoin, 7 ostatnich dni (do 22.12): cena wzrosła o 8,4%.', 'Fundusze ETF na bitcoina, 5 ostatnich sesji (do 22.12): wypłynęło 653 mln USD; 22 ostatnie sesje: wypłynęło 4,7 mld USD.',
+             'Stablecoiny (cyfrowe dolary), 7 ostatnich dni (do 22.12): ich łączna wartość spadła o 1,8 mld USD do 278,9 mld USD.']
+        self.assertEqual(d('Wartość stablecoinów, czyli cyfrowych dolarów, spadła o 1,8 mld USD do 278,9 mld USD.', F),
+                         'W ciągu 7 ostatnich dni (do 22 grudnia) wartość stablecoinów, czyli cyfrowych dolarów, spadła o 1,8 mld USD do 278,9 mld USD.')
+        self.assertEqual(d('Z funduszy ETF na bitcoina wypłynęło 4,7 mld USD.', F), 'W ciągu 22 ostatnich sesji z funduszy ETF na bitcoina wypłynęło 4,7 mld USD.')
+        self.assertEqual(d('The value of stablecoins fell by 1.8 billion USD to 278.9 billion USD.', ['Stablecoins (digital dollars), last 7 days (to 22 December): their total value fell by 1.8 billion USD to 278.9 billion USD.'], True),
+                         'Over the last 7 days (to 22 December), the value of stablecoins fell by 1.8 billion USD to 278.9 billion USD.')
+        bez = 'Z funduszy ETF na bitcoina wypłynęło 653 mln USD i 4,7 mld USD.'
+        self.assertEqual(d(bez, F), bez, 'dwa różne okresy w jednym zdaniu — program nie zgaduje')
+        for t in ('W ciągu 7 dni cena bitcoina wzrosła o 8,4%.', 'Rynek jest spokojny.', 'W ciągu 22 sesji wypłynęło 4,7 mld USD.'):
+            self.assertEqual(d(t, F), t)
+
+    def test_ta_sama_liczba_dwa_kraje(self):
+        d = self._m('ai_dzis').dopisz_okres
+        F = ['Tajwan, 5 ostatnich sesji (do 22.12): inwestorzy z zagranicy kupili akcje za około 298 mln USD.', self.F[3]]
+        self.assertTrue(d('W Turcji inwestorzy kupili akcje za 298 mln USD.', F).startswith('W tygodniu do 11 grudnia w Turcji'))
+        self.assertEqual(d('Inwestorzy kupili akcje za 298 mln USD.', F), 'Inwestorzy kupili akcje za 298 mln USD.', 'nie wiadomo, o którym kraju mowa')
+
+    def test_kontrola_ma_ostatnie_slowo(self):
+        m = self._m('ai_dzis'); t = 'Na Tajwanie inwestorzy z zagranicy kupili akcje za około 1,4 mld USD.'
+        self.assertEqual(m.z_okresem(t, self.F, False, lambda x: 'zła długość'), t); self.assertIn('5 ostatnich sesji', m.z_okresem(t, self.F, False, lambda x: None))
+        self.assertIsNone(m.z_okresem(None, self.F, False, lambda x: None)); self.assertIsNone(m.okres_faktu('kiedyś'))
+
+    def test_oba_skrypty_zapisuja_tekst_z_okresem(self):
+        """Cała droga: model gubi okres, plik ma go dopisany w obu językach."""
+        m, z701 = self._m('ai_obce'), AiZagranicaV601
+        f, fe = m.fakty(z701.J, z701.NOW), m.fakty(z701.J, z701.NOW, en=True)
+        zd = lambda F, a: ' '.join(re.sub(r'^([^,:]+), [^:]+: ', a, x) for x in F)   # noqa: E731
+        odp = {'pl': zd(f, r'\1: '), 'en': zd(fe, r'\1: ')}
+        t = tempfile.mkdtemp(); self.addCleanup(shutil.rmtree, t, True); lg = []
+        m.main(root=t, now=z701.NOW, get=lambda u: z701.J, ask=lambda c: {'choices': [{'message': {'content': json.dumps(odp)}}]}, log=lg.append)
+        w = json.load(open(os.path.join(t, m.PLIK), encoding='utf-8'))
+        for k, F in (('pl', f), ('en', fe)):
+            zl = [x for x in re.split(r'(?<=[.])\s+(?=[A-ZŁŚŻ])', w[k]) if re.search(r'\d', x) and not m.D.MA_OKRES[k == 'en'].search(x)]
+            self.assertEqual(zl, [], w[k]); self.assertGreaterEqual(len(F), 2)
+        self.assertIn('D.z_okresem(', open(os.path.join(self.ROOT, 'narzedzia', 'ai_krypto.py'), encoding='utf-8').read())

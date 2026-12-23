@@ -226,6 +226,63 @@ def uzupelnij(w, j, f, fe):
     return out
 
 
+# v701: zdanie o zmianie bez okresu („Na Tajwanie … kupili akcje za około 1,4 mld USD”) — okres dopisuje program z faktów, nie model
+MIES_PL_D = ('stycznia', 'lutego', 'marca', 'kwietnia', 'maja', 'czerwca', 'lipca', 'sierpnia', 'września', 'października', 'listopada', 'grudnia')
+MA_OKRES = {False: re.compile(r'\b(?:dni|dniach|dniami|dób|dob\w*|sesj\w*|tydzień|tygodni\w*|miesi\w*|kwarta\w*|rok|roku|okres\w*|czasie)\b', re.I),
+            True: re.compile(r'\b(?:days?|sessions?|weeks?|months?|quarters?|years?|hours?|periods?|same time)\b', re.I)}
+RX_FAKT = re.compile(r'([^,:]+), ([^:]+): (.+)', re.S)   # linia faktów: „Tajwan, 5 ostatnich sesji (do 22.12): inwestorzy z zagranicy kupili …”
+WLASNE = re.compile(r'(?:Tajwa|Hong|Turc|Indi|Brazyl|Chin|Taiwan|T[uü]rk|Brazil|ETF|USD)')   # zdanie zaczęte nazwą własną — wielka litera zostaje
+
+
+def okres_faktu(o, en=False):
+    """„5 ostatnich sesji (do 22.12)” → „W ciągu 5 ostatnich sesji (do 22 grudnia)”, „tydzień do 11.12” → „W tygodniu do 11 grudnia”; EN: „Over the last 5 sessions
+    (to 22 December),”. Nieznany zapis = None."""
+    o = o.strip()
+    if en:
+        return f'Over the {o},' if re.match(r'last \d+ (?:days|sessions)\b', o) else f'In the {o},' if o.startswith('week to ') else None
+    o = re.sub(r'\b(\d{2})\.(0[1-9]|1[0-2])\b', lambda m: f'{int(m[1])} {MIES_PL_D[int(m[2]) - 1]}', o)
+    if o.startswith('tydzień do '):
+        return 'W tygodniu do ' + o[len('tydzień do '):]
+    m = re.match(r'(\d+) ostatni(?:ch|e) (dni|sesji|sesje)\b(.*)', o)
+    return f'W ciągu {m[1]} ostatnich {"dni" if m[2] == "dni" else "sesji"}{m[3]}' if m else None
+
+
+def dopisz_okres(tekst, F, en=False):
+    """Zdanie z liczbą z faktów, ale bez okresu, dostaje na początku okres z linii faktów, z której jest ta liczba. Ten sam okres w kolejnym zdaniu =
+    „W tym samym czasie”. Liczba pasująca do dwóch linii o różnych okresach = decyduje nazwa kraju lub waluty; dalej niejasne = zdanie bez zmian."""
+    L = []
+    for x in F or []:
+        m = RX_FAKT.fullmatch(str(x).strip())
+        if m:   # druga część po „;” ma własny okres („…; 22 ostatnie sesje: wypłynęło 4,7 mld USD”)
+            cz = m[3].split('; ', 1)
+            L.append((m[1], m[2], liczby(cz[0])))
+            if len(cz) > 1 and ': ' in cz[1]:
+                L.append((m[1], *[f(y) for f, y in zip((str, liczby), cz[1].split(': ', 1))]))
+    bez = lambda t: re.sub(r'\s', '', t).lower()   # noqa: E731 — „Hong Kongu” = „Hongkong”
+    cz, poprz = re.split(r'(?<=[.!?])(\s+)(?=[A-ZĄĆĘŁŃÓŚŹŻ])', str(tekst)), None
+    for i in range(0, len(cz), 2):
+        zd, nr = cz[i], liczby(cz[i])
+        kand = [] if MA_OKRES[en].search(zd) else [x for x in L if x[2] & nr]
+        if len({x[1] for x in kand}) > 1:
+            kand = [x for x in kand if bez(x[0])[:5] in bez(zd)]
+        o = okres_faktu(kand[0][1], en) if len({x[1] for x in kand}) == 1 else None
+        if not o:
+            poprz = None
+            continue
+        pocz = ('Over the same period,' if en else 'W tym samym czasie') if o == poprz else o
+        cz[i] = pocz + ' ' + (zd if WLASNE.match(zd) else zd[:1].lower() + zd[1:])
+        poprz = o
+    return ''.join(cz)
+
+
+def z_okresem(tekst, F, en, kontrola):
+    """dopisz_okres, ale tylko gdy wynik przechodzi te same kontrole co tekst (kontrola(t) → powód albo None); inaczej tekst bez zmian."""
+    if not isinstance(tekst, str):
+        return tekst
+    t = dopisz_okres(tekst, F, en)
+    return t if t != tekst and not kontrola(t) else tekst
+
+
 def sprawdz(tekst, dozwolone):
     """Powód odrzucenia albo None."""
     if not isinstance(tekst, str) or not 40 <= len(tekst.strip()) <= MAX_ZN:

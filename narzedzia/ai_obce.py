@@ -126,11 +126,13 @@ def main(root='.', now=None, get=D.get_json, ask=D.post, log=print, site=D.SITE)
         f = fakty(j, now, znaki=zn)
         if not f or len(f) < 2:
             log('ai zagranica: za mało świeżych danych (potrzebne co najmniej 2 rynki) — bez tekstu'); return 0
-        tekst_f, tekst_en, slow, uwaga = '\n'.join(f), '\n'.join(fakty(j, now, en=True) or []), '\n'.join(NAZWY_EN), ''
+        fe = fakty(j, now, en=True) or []
+        tekst_f, tekst_en, slow, uwaga = '\n'.join(f), '\n'.join(fe), '\n'.join(NAZWY_EN), ''
         dozw = D.liczby(tekst_f)
         for dd, mm in re.findall(r'\b(\d{2})\.(\d{2})\b', tekst_f):
             dozw |= {dd.lstrip('0'), mm.lstrip('0')}
         dozw |= {str(N)}
+        ocena = lambda t: D.sprawdz(t, dozw) or D.strony(t, zn, GORA, DOL)   # noqa: E731
         for proba in range(1, D.PROBY + 1):
             odp = ask({'model': D.MODEL, 'max_tokens': 900, 'temperature': 0.0 if proba == 2 else 0.2,
                        'response_format': {'type': 'json_object', 'schema': D.SCHEMAT},
@@ -142,7 +144,8 @@ def main(root='.', now=None, get=D.get_json, ask=D.post, log=print, site=D.SITE)
             except ValueError:
                 log(f'ai zagranica: próba {proba} — odpowiedź nie jest JSON'); continue
             w = {k: D.popraw(w.get(k), k) for k in ('pl', 'en')} if isinstance(w, dict) else {}
-            zle = [f'{k}: {p}' for k in ('pl', 'en') for p in [D.sprawdz(w.get(k), dozw) or D.strony(w.get(k), zn, GORA, DOL)] if p]
+            w = {k: D.z_okresem(v, fe if k == 'en' else f, k == 'en', ocena) for k, v in w.items()}   # v701: okres przy każdym kraju
+            zle = [f'{k}: {p}' for k in ('pl', 'en') for p in [ocena(w.get(k))] if p]
             if zle:
                 uwaga = f'\n<uwaga>Poprzedni tekst odrzucony ({"; ".join(zle)}). Popraw to i napisz od nowa.</uwaga>'   # v652
                 log(f'ai zagranica: próba {proba} odrzucona — {"; ".join(zle)}'); continue

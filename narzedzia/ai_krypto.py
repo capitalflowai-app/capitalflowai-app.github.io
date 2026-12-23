@@ -282,6 +282,7 @@ def main(root='.', now=None, get=D.get_json, ask=D.post, log=print, site=D.SITE)
             except ValueError:
                 log(f'ai krypto: próba {proba} — odpowiedź nie jest JSON'); continue
             w = {k: popraw_przyimek(D.popraw(w.get(k), k), k) for k in ('pl', 'en')} if isinstance(w, dict) else {}
+            w = {k: D.z_okresem(v, fe if k == 'en' else f, k == 'en', lambda t: ocena(t, dozw, zn, [])) for k, v in w.items()}   # v701: okres przy każdej zmianie
             zle = [f'{k}: {p}' for k in ('pl', 'en') for p in [ocena(w.get(k), dozw, zn, tm)] if p]
             if zle and all('pominięty temat' in x for x in zle):
                 kand = w   # v683: dobry poza pominiętym tematem — zapas, gdy żadna próba nie przejdzie
