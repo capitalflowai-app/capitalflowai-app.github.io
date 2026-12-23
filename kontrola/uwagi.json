@@ -4,7 +4,7 @@
 "ARKB druga kontrola przepływów ETF bitcoina : plik wydawcy kończy się na a strona ma już sesję — plik nieaktualny próg , nowsze sesje bez kontroli": {
 "n": 9,
 "od": "2026-12-22T07:31:49+00:00",
-"ost": "2026-12-23T07:12:18+00:00"
+"ost": "2026-12-23T07:20:37+00:00"
 },
 "ETF BTC: suma przepływów funduszy USD ≠ przepływ USD — źródło podaje fundusze z innego niż zestawienie; przepływy funduszy ukryte do zgodności, w zapisie kontroli nie liczone": {
 "n": 1,
@@ -69,7 +69,7 @@
 "TARGET: salda krajów strefy euro EBC, miesięcznie : dane z — miesiąc danych starszy niż od końca — źródło spóźnia się z publikacją zwykle ok. ; najwyżej uwaga": {
 "n": 22,
 "od": "2026-12-21T00:25:11+00:00",
-"ost": "2026-12-23T07:12:18+00:00"
+"ost": "2026-12-23T07:20:37+00:00"
 },
 "USDT skarbiec — odczyt sieci Ethereum: brak tej części w pliku źródło nie odpowiada od ponad": {
 "n": 2,
@@ -198,8 +198,8 @@
 },
 "nagły skok liczby ; sprawdzone szeregi: — zła jednostka, podział albo wypłata funduszu, zmiana u wydawcy albo prawdziwy ruch: ucits-przeplywy/seria/g/ew/rows[ ] → × największej wcześniejszej zmiany ; ucits-przeplywy/seria/g/usa/rows[ ] → × ": {
 "n": 1,
-"od": "2026-12-23T07:12:18+00:00",
-"ost": "2026-12-23T07:12:18+00:00"
+"od": "2026-12-23T07:20:37+00:00",
+"ost": "2026-12-23T07:20:37+00:00"
 },
 "nagły skok liczby ; sprawdzone szeregi: — zła jednostka, podział albo wypłata funduszu, zmiana u wydawcy albo prawdziwy ruch: wieloryby/hist/KuCoin[ ] → × największej wcześniejszej zmiany": {
 "n": 14,
@@ -234,7 +234,7 @@
 "porty: Nhava Sheva — zawinięcia rok do roku zakres … ; w historii … — sprawdzić": {
 "n": 5,
 "od": "2026-12-22T17:42:43+00:00",
-"ost": "2026-12-23T07:12:18+00:00"
+"ost": "2026-12-23T07:20:37+00:00"
 },
 "prad.json: części bez odpowiedzi: uk": {
 "n": 6,
@@ -264,12 +264,12 @@
 "surowce: pozycje producentów — ropa Murban, Abu Zabi stan na wtorek, publ. w piątek : dane z — próg — najwyżej uwaga": {
 "n": 47,
 "od": "2026-12-18T12:19:06+00:00",
-"ost": "2026-12-23T07:12:18+00:00"
+"ost": "2026-12-23T07:20:37+00:00"
 },
 "surowce: ropa i gaz dziennie strona dzienna T API co tydzień : dane z — próg godziny robocze — najwyżej uwaga; spodziewana publikacja": {
 "n": 16,
 "od": "2026-12-21T15:31:47+00:00",
-"ost": "2026-12-23T07:12:18+00:00"
+"ost": "2026-12-23T07:20:37+00:00"
 },
 "sw.js: HTTP": {
 "n": 1,
@@ -284,7 +284,7 @@
 "tokenizowane aktywa dane emitentów : xStocks — pominięte tokeny bez dowodu rezerw mogą być warte do USD wartości produktu : emitent może nie publikować dowodu dla tokenów w obiegu; produkt dalej w sumach tylko uwaga": {
 "n": 47,
 "od": "2026-12-18T12:19:06+00:00",
-"ost": "2026-12-23T07:12:18+00:00"
+"ost": "2026-12-23T07:20:37+00:00"
 },
 "tokenizowane aktywa: zmiana produktów z listy — własna vs źródło różnica pkt proc., próg ; źródło liczy od punktu godzinowego sprzed , my od dziennego zapisu z chwili pobrania — sprawdzić, czy różnica się utrzymuje": {
 "n": 19,
@@ -356,11 +356,6 @@
 "od": "2026-12-20T23:16:26+00:00",
 "ost": "2026-12-20T23:16:26+00:00"
 },
-"zbieracz zgłasza błędy w kolejnych dniach kontroli surowce eia: HTTP Error Forbidden; surowce prąd i CO uk: zły kształt miksu — strona i publikacja działają; jeśli trwa dłużej niż : uruchom naprawę np. Claude z plikiem kontrola/ostatnia.md ": {
-"n": 1,
-"od": "2026-12-20T07:15:59+00:00",
-"ost": "2026-12-20T07:15:59+00:00"
-},
 "zbieracz zgłasza błędy w kolejnych dniach kontroli szlaki pw: błąd warstwy: Unable to perform query. Too many requests.; Dźwignia: MEXC: rozmiar kontraktu ETH: brak rozmiaru kontraktu; brak wiersza ETH_USDT — zostaje poprzedni — strona i pu": {
 "n": 1,
 "od": "2026-12-21T20:15:17+00:00",
@@ -396,11 +391,6 @@
 "od": "2026-12-20T20:11:02+00:00",
 "ost": "2026-12-20T20:11:02+00:00"
 },
-"źródła bez odpowiedzi w ostatnim przebiegu: obce_th, polska _knf, prad_uk, surowce_ceny": {
-"n": 1,
-"od": "2026-12-20T07:15:59+00:00",
-"ost": "2026-12-20T07:15:59+00:00"
-},
 "źródła bez odpowiedzi w ostatnim przebiegu: obce_th, polska _knf, prad_uk, usdt_eth": {
 "n": 1,
 "od": "2026-12-20T07:24:17+00:00",
@@ -414,7 +404,7 @@
 "źródła bez odpowiedzi w ostatnim przebiegu: polska _knf": {
 "n": 4,
 "od": "2026-12-21T07:26:51+00:00",
-"ost": "2026-12-23T07:12:18+00:00"
+"ost": "2026-12-23T07:20:37+00:00"
 },
 "źródła odpowiadają, ale nie przybywa danych : obce/th/ stoi ostatnia data , zwykle co": {
 "n": 1,
