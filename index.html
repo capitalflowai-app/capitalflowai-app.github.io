@@ -2557,6 +2557,7 @@ textarea.kt-f{min-height:110px;resize:vertical}
 #inst .wk-ch .lvl{--k:var(--bl)}
 #inst .wk-bl small{color:var(--dim);font-size:10px;margin-left:6px}
 #inst .wi-ch .wk-bv{min-width:66px}
+@media(min-width:900px){#inst .in-ch .wk-rows{display:block;columns:2;column-gap:28px}#inst .in-ch .wk-br{break-inside:avoid}}
 #inst .etfkpis.ns419{grid-template-columns:repeat(2,minmax(0,1fr))}.gp720{grid-template-columns:repeat(4,minmax(0,1fr))}@media(max-width:900px){.gp720{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:520px){#inst .etfkpis.ns419{grid-template-columns:minmax(0,1fr)}}
 #g-niepewnosc .np-sm{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 18px}
@@ -4737,6 +4738,8 @@ const EXTRA398={"pl":{"kal375.e.pl_pkb_sz":"PKB Polski: szybki szacunek","od722.
 for(const l in EXTRA398)if(I18N[l])Object.assign(I18N[l],EXTRA398[l]);
 const EXTRA399={"pl":{"od724.up":"Wynik: podwyżka do {v}","od724.dn":"Wynik: obniżka do {v}","od724.eq":"Wynik: bez zmian, {v}","od724.pl":"Bez zmian w tabeli stóp NBP: {v}"},"en":{"od724.up":"Result: raised to {v}","od724.dn":"Result: cut to {v}","od724.eq":"Result: unchanged, {v}","od724.pl":"No change in the NBP rate table: {v}"}};
 for(const l in EXTRA399)if(I18N[l])Object.assign(I18N[l],EXTRA399[l]);
+const EXTRA400={"pl":{"in728.t":"Inflacja w pozostałych krajach świata","in728.s":"Najwyższa: {a}. Najniższa: {b}.","in728.r":"Wyższa niż rok wcześniej w {u} z {n} krajów, niższa w {d}.","in728.all":"Wszystkie kraje ({n})","in728.aria":"Inflacja rok do roku w krajach spoza listy banków centralnych, od najwyższej","in728.tip":"{c}: inflacja {v}% r/r ({m}), rok wcześniej {r}%","in728.tip0":"{c}: inflacja {v}% r/r ({m})","in728.note":"Ceny konsumpcyjne rok do roku z ostatniego miesiąca, jaki mamy; kraje mierzą je nieco inaczej i publikują w różnym czasie. Dane starsze niż 3 miesiące pomijamy. To opis przeszłości, nie prognoza ani rada."},"en":{"in728.t":"Inflation in the rest of the world","in728.s":"Highest: {a}. Lowest: {b}.","in728.r":"Higher than a year earlier in {u} of {n} countries, lower in {d}.","in728.all":"All countries ({n})","in728.aria":"Year-on-year inflation in countries outside the central bank list, from the highest","in728.tip":"{c}: inflation {v}% y/y ({m}), a year earlier {r}%","in728.tip0":"{c}: inflation {v}% y/y ({m})","in728.note":"Consumer prices year on year from the latest month we have; countries measure them slightly differently and publish at different times. Data older than 3 months is left out. This describes the past; it is not a forecast or advice."}};
+for(const l in EXTRA400)if(I18N[l])Object.assign(I18N[l],EXTRA400[l]);
 
 /* v151: ze słowników usunięto klucze, których kod strony nie czyta (150 kluczy: dawne podpisy źródeł i teksty bez użycia); lista i strażnik: testy v151 w test_widoki.cjs */
 /* v152: ze słowników usunięto wpisy zasłonięte (tekst, który później nakładany słownik zastępuje w tym samym języku — widz go nigdy nie widział); kolejność nakładania = kolejność linii for(…); strażnik: testy v152 w test_widoki.cjs */
@@ -6818,7 +6821,7 @@ function spBlock(){const D=SP.data;if(!D)return '';const I=typeof gtI==='functio
   const rows=(typeof rrOrder==='function'?rrOrder(D):D.order).filter(a=>D.rows[a]).map(a=>{const r=D.rows[a];   /* v366: kolejność wg wybranej kolumny */
     const last=Array.isArray(r.last)?t('sp.last',{m:escH(r.last[0]),v:I('w',r.last[1],spPP(r.last[1]))}):(typeof r.m_n==='number'?(r.m_n>=13?t('sp.none.n',{n:r.m_n}):'—'):t('sp.none'));   /* v63: „bez zmian” tylko z historią */
     return `<tr><td><span class="cell">${I('f',a)}${escH(t('sp.cc.'+a))}</span></td><td><span class="cell mono">${spPct(r.rate)}</span></td><td><span class="cell mono">${typeof instFootG==='function'?instFootG(r.date):instFoot(r.date)}</span></td><td><span class="cell mono${I('t',r.d12)}">${spPP(r.d12)}</span></td><td><span class="cell mono"><span>${last}</span></span></td>${typeof dnTd==='function'?dnTd(D,a):''}<td><span class="cell mono${I('t',r.vs_us)}">${spPP(r.vs_us)}</span></td>${typeof rrTd==='function'?rrTd(a):''}<td><span class="cell mono"><span>${eerCell(a)}</span></span></td></tr>`;}).join('');   /* v96: tekst z liczbą w kolorze w jednym elemencie (komórka jest flex) */
-  return `<h3 class="mtxt">${I('g','globe')}<b>${t('sp.t')}</b></h3><p class="pnote">${t('sp.sub')}</p>${typeof srSkrot==='function'?srSkrot(D):''}${spWyk(D)}${typeof rrSort==='function'?rrSort():''}<div class="list-wrap"><table class="etft"><thead><tr><th>${t('sp.c.cb')}</th><th>${t('sp.c.rate')}</th><th>${t('sp.c.date')}</th><th>${t('sp.c.d12')}</th><th>${t('sp.c.last')}</th>${typeof dnTh==='function'?dnTh(D):''}<th>${t('sp.c.vs')}</th>${typeof rrTh==='function'?rrTh():''}<th>${t('sp.c.fx')}</th></tr></thead><tbody>${rows}</tbody></table></div>`+(EER.data?`<p class="pnote">${t('eer.not')}</p>${eerAsof(D.order)}`:'')+(typeof wiInfl==='function'?wiInfl(D):'')+(typeof rrAfter==='function'?rrAfter(D):'')+
+  return `<h3 class="mtxt">${I('g','globe')}<b>${t('sp.t')}</b></h3><p class="pnote">${t('sp.sub')}</p>${typeof srSkrot==='function'?srSkrot(D):''}${spWyk(D)}${typeof rrSort==='function'?rrSort():''}<div class="list-wrap"><table class="etft"><thead><tr><th>${t('sp.c.cb')}</th><th>${t('sp.c.rate')}</th><th>${t('sp.c.date')}</th><th>${t('sp.c.d12')}</th><th>${t('sp.c.last')}</th>${typeof dnTh==='function'?dnTh(D):''}<th>${t('sp.c.vs')}</th>${typeof rrTh==='function'?rrTh():''}<th>${t('sp.c.fx')}</th></tr></thead><tbody>${rows}</tbody></table></div>`+(EER.data?`<p class="pnote">${t('eer.not')}</p>${eerAsof(D.order)}`:'')+(typeof wiInfl==='function'?wiInfl(D):'')+(typeof rrAfter==='function'?rrAfter(D):'')+(typeof inInfl==='function'?inInfl(D):'')+
     `<details class="etfd"><summary>${t('eng.notsays')}</summary><p class="pnote">${t('sp.not')}</p></details><p class="pnote">${t('inst.file',{t:engDate(D.at)})}${EER.data&&engDate(EER.data.at)!==engDate(D.at)?' · '+t('inst.file',{t:engDate(EER.data.at)}):''}</p>`;}
 /* v54: ZMIERZONE dzienne przepływy inwestorów zagranicznych — Indie (NSDL) i Tajwan (TWSE), plik serwera obce.json */
 const ZAG={data:null};
@@ -18279,6 +18282,28 @@ function wiInfl(D){
   return `<h3 class="mtxt">${I('g','globe')}<b>${t('wi419.t')}</b></h3><p class="pnote">${t('wi419.sub')}</p><div class="wi-ch">${wkBars(rows,{aria:t('wi419.aria'),lw:'44%',dom:[lo,hi],tone:'lvl'})}</div>`+
     `<p class="pnote">${t('wi419.leg')}</p>`+(cut?`<p class="pnote">${t('wi419.cut')}</p>`:'')+
     `<p class="pnote">${t('sr366.months',{m:instFoot(rg)})}</p><p class="pnote">${t('wi419.note',{n:R.length,k:B.length})}</p>`;}
+/* ---- v728: inflacja w krajach spoza listy banków centralnych (kraje strefy euro i reszta świata) — zdanie na wierzchu, wszystkie kraje po rozwinięciu. Dane: inflacja.json, pola c (kraje bez banku na liście)
+   i inne {kraj: [miesiąc, % r/r, rok wcześniej]}; kraj z miesiącem starszym niż RL_MAX od najnowszego pomijamy. ---- */
+const IN_MIN=10,IN_K=3;
+function inLista(D){
+  if(!RL.i||!D||!Array.isArray(D.order))return [];
+  const B=new Set(D.order),C=RL.i.c||{},N=RL.i.inne&&typeof RL.i.inne==='object'?RL.i.inne:{},R=[];
+  for(const a in C){const o=B.has(a)?null:rrInf(RL.i,a);if(!o)continue;
+    const p=Array.isArray(o.s)?o.s.find(r=>Array.isArray(r)&&rrMi(r[0])===rrMi(o.m)-12&&rrNum(r[1])):null;R.push({a,m:o.m,v:o.v,r:p?p[1]:null});}
+  for(const a in N){const x=N[a];if(B.has(a)||C[a]||!Array.isArray(x)||rrMi(x[0])===null||!rrNum(x[1]))continue;R.push({a,m:x[0],v:x[1],r:rrNum(x[2])?x[2]:null});}
+  const mx=R.reduce((m,x)=>Math.max(m,rrMi(x.m)),-1);
+  return R.filter(x=>mx-rrMi(x.m)<=RL_MAX).sort((p,q)=>q.v-p.v||(p.a<q.a?-1:1));}
+function inInfl(D){
+  const R=inLista(D);if(R.length<IN_MIN)return '';
+  const I=rrI(),nm=a=>typeof ueCty==='function'?ueCty(a):a,f1=v=>nfmt(v,1).replace(/^-/,'−')+'%',w=S=>S.map(x=>escH(nm(x.a))+' '+f1(x.v)).join(', '),mx=R.reduce((m,x)=>Math.max(m,rrMi(x.m)),-1);
+  let u=0,d=0,n=0,cut=0;for(const x of R){if(x.r===null)continue;n++;const c=Math.round(x.v*10)-Math.round(x.r*10);if(c>0)u++;else if(c<0)d++;}
+  const ok=R.map(x=>x.v).filter(v=>v<=WI_MAX),hi=Math.max(4,Math.ceil(ok.length?ok[0]:WI_MAX)),lo=Math.min(0,Math.floor(R[R.length-1].v));
+  const rows=R.map(x=>{const c=x.v>hi,p={c:nm(x.a),v:nfmt(x.v,2).replace(/^-/,'−'),m:x.m};if(c)cut++;
+    return {l:I('f',x.a,'sm')+escH(p.c)+(rrMi(x.m)!==mx?` <small>${escH(x.m)}</small>`:''),v:x.v,vt:escH(f1(x.v)+(c?' »':'')),tip:x.r===null?t('in728.tip0',p):t('in728.tip',Object.assign(p,{r:nfmt(x.r,2).replace(/^-/,'−')}))};});
+  const ms=R.map(x=>x.m).sort(),rg=ms[0]===ms[ms.length-1]?ms[0]:ms[0]+' – '+ms[ms.length-1];
+  return `<h3 class="mtxt">${I('g','globe')}<b>${t('in728.t')}</b></h3><p class="pnote">${t('in728.s',{a:w(R.slice(0,IN_K)),b:w(R.slice(-IN_K).reverse())})}${n>=IN_MIN?' '+t('in728.r',{u,n,d}):''}</p>`+
+    `<details class="etfd"><summary>${t('in728.all',{n:R.length})}</summary><div class="wi-ch in-ch">${wkBars(rows,{aria:t('in728.aria'),lw:'44%',dom:[lo,hi],tone:'lvl'})}</div>`+
+    (cut?`<p class="pnote">${t('wi419.cut')}</p>`:'')+`<p class="pnote">${t('sr366.months',{m:instFoot(rg)})}</p><p class="pnote">${t('in728.note')}</p></details>`;}
 /* ---- nastroje gospodarki ---- */
 const NS_PL='POL';
 function nsOk(j){return !!(j&&typeof j==='object'&&j.v===1&&typeof j.at==='string'&&isFinite(Date.parse(j.at))&&j.c&&typeof j.c==='object'&&['cci','bci'].some(k=>j.c[k]&&typeof j.c[k]==='object'&&Object.keys(j.c[k]).some(i=>nsLast(k,i,j))));}

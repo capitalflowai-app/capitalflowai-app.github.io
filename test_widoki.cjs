@@ -25806,7 +25806,7 @@ const rl366 = (() => {
     const doc = {hidden: false, addEventListener: (e, f) => lis.push([e, f]), querySelector: q => { const m = /data-srs="(\w*)"/.exec(q); return m ? {focus: () => { doc.focused = m[1]; }} : null; }};
     const wkBars = (rows, op) => { bars.push({rows, op}); return '<bars aria="' + op.aria + '">' + rows.map(r => `[${r.l}|${r.v}|${r.vt}|${r.tip}]`).join('') + '</bars>'; };
     const api = new Function('t', 'gOk', 'renderInst', 'instSign', 'nfmt', 'instFoot', 'escH', 'engDate', 'gtI', 'wkBars', 'document', 'srvJSON', 'setTimeout', 'setInterval', 'LANG', 'LOCALE', 'ISO32',
-      instRowSrc + spSrc + '\n' + code + '\nreturn {SP, spApply, spBlock, RL, rrReal, rrOrder, rrSort, rrClick, rrAfter, rrTd, rrTh, nsBlock, nsLast, nsOk, rrInfOk, rrLoad, wiInfl, srSkrot, dnTh, dnTd, dnZdanie, GP, gpBlock};')(
+      instRowSrc + spSrc + '\n' + code + '\nreturn {SP, spApply, spBlock, RL, rrReal, rrOrder, rrSort, rrClick, rrAfter, rrTd, rrTh, nsBlock, nsLast, nsOk, rrInfOk, rrLoad, wiInfl, inLista, inInfl, srSkrot, dnTh, dnTd, dnZdanie, GP, gpBlock};')(
       v96src.tFor(L), () => {}, () => { renders++; }, v => v > 0 ? '+' : (v < 0 ? '−' : ''), F.nfmt, d => escH(d) + ' · wiek(' + d + ')', escH, s => 'D:' + s, gI, wkBars, doc, srv,
       (f, ms) => { tos.push([f, ms]); return tos.length; }, (f, ms) => { ivs.push([f, ms]); return ivs.length; }, L, LOC, {POL: 'PL', USA: 'US', DEU: 'DE', IND: 'IN', TUR: 'TR', CAN: 'CA'});
     return {api, calls, lis, ivs, tos, bars, doc, renders: () => renders, F};
@@ -41333,4 +41333,21 @@ test('v724: miniony termin — wynik decyzji o stopach z komunikatu z tego dnia,
   const B = (at, g) => ({'bilans-usa': {at, gdp: g}}), Q = ev('us_pkb', '2027-01-28T13:30Z'), g4 = [['2026-Q3', 4.3], ['2026-Q4', 2.1]], q = {now: '2027-01-28T15:00:00Z'}, w = (at, g) => kal372.txt(kal414.loaded('pl', Object.assign({}, kal414.files(), B(at, g)), q).api.kalmVal(Q, true));
   assert.equal(w('2027-01-28T14:31:00+00:00', g4), 'Ostatnio (Q4 2026): 2,1% w skali roku'); assert.equal(w('2027-01-28T14:31:00+00:00', g4.slice(0, 1)), '', 'poprzedni kwartał to nie wynik'); assert.equal(w('2027-01-28T13:40:00+00:00', g4), '', 'ten sam kwartał bywa ogłaszany trzy razy: plik sprzed poprawki'); assert.equal(w('x', g4), '');
   const O = kal414.loaded('pl', kal414.files(), now).api.odcOkres; assert.deepEqual(['2027-01-28', '2027-02-25', '2027-03-26', '2027-04-29', '2026-12-23'].map(d => O(ev('us_pkb', d + 'T13:30Z'))), ['2026-Q4', '2026-Q4', '2026-Q4', '2027-Q1', '2026-Q3']);
+});
+
+test('v728: inflacja w pozostałych krajach świata — zdanie z najwyższą i najniższą, wszystkie kraje po rozwinięciu; kraje z listy banków i dane starsze niż 3 miesiące pominięte; stary plik bez pola inne', () => {
+  const N = {UA: ['2026-11', 12.0, 9.3], VE: ['2026-10', 376.9, 428.7], IR: ['2026-10', 88.7, 48.4], VN: ['2026-11', 3.14, 3.58], EG: ['2026-10', 12.7, 12.5], PK: ['2026-11', 9.7, 6.1], KE: ['2026-11', 6.8, null], PA: ['2026-09', -0.24, -0.1], LK: ['2026-11', 9.4, 2.1],
+    KZ: ['2026-11', 9.2, 12.4], GH: ['2026-11', 4.04, 4.01], KH: ['2026-04', 7, 3], US: ['2026-11', 99, 1], XX: ['2026-13', 5, 1], YY: ['2026-11', 'x', 1]};
+  const mk = (L, inne, dod) => { const K = rl366.mk(L); K.api.spApply(rl366.clone(rl366.STO)); const i = rl366.clone(rl366.INF); Object.assign(i.c, dod || {}); if (inne) i.inne = rl366.clone(inne); K.api.RL.i = i; return K; };
+  const DE = {DE: {m: '2026-11', v: 2.6, s: [['2025-11', 2.3], ['2026-11', 2.6]]}, FR: rl366.cpi('2026-11', 0.9)}, K = mk('pl', N, DE), h = rl366.sp(K.api.spBlock()), B = K.bars.find(b => b.op.aria.startsWith('Inflacja rok do roku w krajach spoza'));
+  assert.ok(B, 'wykres jest'); assert.deepEqual(B.rows.map(r => /\[f:([A-Z]+)\]/.exec(r.l)[1]), ['VE', 'IR', 'EG', 'UA', 'PK', 'LK', 'KZ', 'KE', 'GH', 'VN', 'DE', 'FR', 'PA'], 'od najwyższej; Kambodża z kwietnia, USA (lista banków) i zepsute wiersze pominięte');
+  assert.deepEqual(B.op.dom, [-1, 13], 'skala bez krajów ponad 15%, z miejscem na wartość ujemną'); assert.equal(rl366.sp(B.rows[0].vt), '376,9% »'); assert.equal(rl366.sp(B.rows[12].vt), '−0,2%');
+  assert.ok(B.rows[0].l.includes('<small>2026-10</small>') && !B.rows[3].l.includes('<small>'), 'miesiąc przy kraju tylko gdy starszy od najnowszego');
+  assert.equal(rl366.sp(B.rows[3].tip), 'UA: inflacja 12,00% r/r (2026-11), rok wcześniej 9,30%'); assert.equal(rl366.sp(B.rows[7].tip), 'KE: inflacja 6,80% r/r (2026-11)', 'brak roku wcześniej: bez liczby, nie zero');
+  const s = rl366.txt(h); assert.ok(s.includes('Najwyższa: VE 376,9%, IR 88,7%, EG 12,7%. Najniższa: PA −0,2%, FR 0,9%, DE 2,6%.'), s.slice(-900)); assert.ok(s.includes('Wyższa niż rok wcześniej w 6 z 11 krajów, niższa w 4.'), 'Ghana 4,04 wobec 4,01 = bez zmian po zaokrągleniu');
+  assert.ok(s.includes('Wszystkie kraje (13)') && s.includes('Miesiące inflacji użyte w wykresie: 2026-09 – 2026-11') && s.includes('Strzałka »')); assert.ok(h.indexOf('Inflacja w pozostałych krajach') > h.indexOf('Stopy realne: gdzie'));
+  const e = rl366.txt(mk('en', N, DE).api.spBlock()); assert.ok(e.includes('Inflation in the rest of the world') && e.includes('Highest: VE 376.9%, IR 88.7%, EG 12.7%. Lowest: PA −0.2%') && e.includes('Higher than a year earlier in 6 of 11 countries, lower in 4.'));
+  for (const q of [s, e]) assert.ok(!/NaN|undefined|null|in728|\b(?:BIS|OECD|IMF|MFW)\b/.test(q));
+  for (const x of [null, [], {}, {UA: N.UA}]) assert.ok(!mk('pl', x).api.spBlock().includes('in728') && !rl366.txt(mk('pl', x).api.spBlock()).includes('pozostałych krajach'), 'mniej niż 10 krajów: bez bloku');
+  assert.equal(rl366.mk('pl').api.inInfl({order: ['US'], rows: {}}), ''); assert.ok(html.includes('#inst .in-ch .wk-rows{display:block;columns:2') && html.includes("(typeof inInfl==='function'?inInfl(D):'')"));
 });

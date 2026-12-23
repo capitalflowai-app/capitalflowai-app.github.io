@@ -279,7 +279,7 @@ def zrodla_cisze(saved):
 
 
 ZRODLA_META.update({'iip': 'imf'})   # v431 (F11Z30): wierzyciele i dłużnicy świata — ten sam dostawca co bilans płatniczy, rezerwy i COFER (liczba źródeł bez zmian)
-ZRODLA_META.update({'inflacja': ('bis', 'eurostat', 'oecd', 'ons', 'cbr', 'my-dane', 'hk-censtatd'), 'koniunktura': 'oecd', 'gospodarki': ('oecd', 'eurostat')})   # v366 (F2Z2); v720: gospodarki świata — te same dwa źródła co dotąd; v698–v699: nowsze miesiące inflacji — cztery źródła już liczone i urzędy Wielkiej Brytanii, Malezji i Hongkongu (+3)
+ZRODLA_META.update({'inflacja': ('bis', 'eurostat', 'oecd', 'ons', 'cbr', 'my-dane', 'hk-censtatd', 'imf'), 'koniunktura': 'oecd', 'gospodarki': ('oecd', 'eurostat')})   # v366 (F2Z2); v720: gospodarki świata — te same dwa źródła co dotąd; v698–v699: nowsze miesiące inflacji — cztery źródła już liczone i urzędy Wielkiej Brytanii, Malezji i Hongkongu (+3)
 
 
 def zrodla_meta(ok, errors=(), notes=(), saved=None):
@@ -36918,7 +36918,7 @@ def main():
     # v366 (F2Z2): INFLACJA r/r (BIS, data/inflacja.json — raz na INFL_EVERY min) i KONIUNKTURA (OECD: zaufanie konsumentów i firm, data/koniunktura.json — co KON_EVERY min, część z błędem
     # najwyżej NIEPELNY_MIN min); awaria budowniczego = poprzedni plik. META ok: inflacja, koniunktura (te same dwa źródła co dotąd — liczba źródeł bez zmian). Stopa realna jest liczona na stronie.
     prev_if = previous('inflacja')
-    if prev_if and fresh(prev_if, INFL_EVERY) and not po_terminie('inflacja', prev_if):   # v723
+    if prev_if and 'inne' in prev_if and fresh(prev_if, INFL_EVERY) and not po_terminie('inflacja', prev_if):   # v723; v728: pole inne od razu
         save('inflacja', infl_zapis(prev_if)); META['ok']['inflacja'] = 'cached'
     else:
         try:
@@ -41192,6 +41192,55 @@ def infl_zapis(plik):
         return plik
 
 
+# v728: Międzynarodowy Fundusz Walutowy, zbiór CPI (bez klucza, jedno zapytanie ok. 140 KB o wszystkie kraje, zmiana r/r cen konsumpcyjnych). Dwie role:
+# (1) nowsze miesiące krajów z bazy — tylko przy zgodności z bazą w INFL_IMF_WSP ostatnich wspólnych miesiącach (23.12.2026: Maroko lipiec → listopad, Emiraty 12.2025 → 6.2026, Indie wrzesień → listopad),
+# (2) kraje, których w bazie nie ma: pole inne {kraj: [miesiąc, % r/r, % r/r rok wcześniej albo null]}. Test wsteczny na danych tych krajów od 2015 (9639 odczytów): pojedyncze fałszywe wartości to dokładne
+# zera (Mauritius 4.2026; Kuwejt 6.2026) i −66% (Libia 2025, błąd bazy) → oba odsiane; próg na duży skok odrzucałby prawdziwe odczyty (Sri Lanka, Ukraina, Liban), więc go nie ma.
+INFL_IMF_URL = 'https://api.imf.org/external/sdmx/3.0/data/dataflow/IMF.STA/CPI/+/*.CPI._T.YOY_PCH_PA_PT.M?lastNObservations=14&dimensionAtObservation=TIME_PERIOD'
+INFL_IMF_WSP, INFL_IMF_MIN, INFL_INNE_MIN = 8, -15.0, 25   # zgodnych miesięcy; % — niżej to błąd zbioru; krajów w polu inne (mniej = odpowiedź obcięta)
+INFL_INNE = dict(p.split(':') for p in ('UKR:UA VNM:VN EGY:EG PAK:PK BGD:BD NGA:NG KEN:KE KAZ:KZ IRQ:IQ IRN:IR OMN:OM QAT:QA BHR:BH JOR:JO LBN:LB GEO:GE ARM:AM AZE:AZ UZB:UZ KGZ:KG TJK:TJ BLR:BY MNG:MN LKA:LK '
+                                        'NPL:NP KHM:KH LAO:LA GHA:GH CIV:CI SEN:SN CMR:CM TZA:TZ UGA:UG ETH:ET ZMB:ZM ZWE:ZW AGO:AO MOZ:MZ TUN:TN LBY:LY ECU:EC URY:UY PRY:PY BOL:BO CRI:CR PAN:PA GTM:GT DOM:DO '
+                                        'HND:HN SLV:SV NIC:NI JAM:JM TTO:TT VEN:VE BIH:BA ALB:AL MNE:ME MDA:MD KOS:XK RWA:RW BWA:BW NAM:NA MUS:MU').split())
+INFL_IMF_ISO = {**{k: v for k, v in INFL_ISO.items() if v != 'AU'}, **INFL_INNE,   # Australia: osobna seria w całości (INFL_CALA)
+                **dict(p.split(':') for p in 'ARE:AE KWT:KW MAR:MA DZA:DZ SGP:SG PHL:PH PER:PE THA:TH HKG:HK MYS:MY MKD:MK SRB:RS CYP:CY MLT:MT'.split())}
+
+
+def infl_imf_parse(j):
+    """Zbiór CPI MFW → {kraj ISO2: [[miesiąc, % r/r], …]}; pominięte: miesiąc z przyszłości, wartość poza INFL_IMF_MIN…INFL_MAX, dokładne zero obok wartości co najmniej 1% tego samego znaku (brak zapisany jako 0)."""
+    teraz, out = _mi(NOW[:7]), {}
+    for lab, rows in parse_imf_sdmx(j).items():
+        a = INFL_IMF_ISO.get(lab[0])
+        if not a:
+            continue
+        s = [[m, float(v)] for m, v in rows if _mi(m) <= teraz]
+        ok = []
+        for i, (m, v) in enumerate(s):
+            ob = [x[1] for x in s[max(0, i - 1):i] + s[i + 1:i + 2]]
+            if not INFL_IMF_MIN <= v <= INFL_MAX or (v == 0 and ob and all(abs(x) >= 1 for x in ob) and len({x > 0 for x in ob}) == 1):
+                continue
+            ok.append([m, round(v, 3)])
+        if ok:
+            out[a] = ok[-INFL_DL:]
+    n = sum(a in out for a in INFL_INNE.values())
+    if n < INFL_INNE_MIN:
+        raise RuntimeError(f'za mało krajów w odpowiedzi ({n})')
+    return out
+
+
+def infl_inne(s, c, prev):
+    """Pole inne: kraje spoza c z odpowiedzi s (None = brak odpowiedzi), miesiąc nie cofa się wobec poprzedniego pliku, kraj bez wiersza zostaje; starsze niż INFL_ZAPAS_MIES od najnowszego odpadają."""
+    out = {}
+    for a in sorted(INFL_INNE.values()):
+        r, p = (s or {}).get(a), _dict(prev).get(a)
+        p = p if isinstance(p, list) and len(p) == 3 and _mi(p[0]) is not None and _isnum(p[1]) else None
+        n = [r[-1][0], r[-1][1], dict(map(tuple, r)).get(_imf_month_add(r[-1][0], -12))] if r else None
+        x = p if n is None or (p and _mi(p[0]) > _mi(n[0])) else n
+        if x and a not in c:
+            out[a] = x
+    nowy = max([_mi(x[0]) for x in out.values()] + [_mi(o['m']) for o in c.values()])
+    return {a: x for a, x in out.items() if nowy - _mi(x[0]) <= INFL_ZAPAS_MIES}
+
+
 def build_inflacja(prev=None):
     """Plik data/inflacja.json (v366): zapytanie BIS, potem nowsze miesiące z urzędów i OECD (v566, v698); miesiąc danych kraju nie cofa się; kraj bez wiersza zostaje z poprzedniego pliku (do INFL_ZAPAS_MIES miesięcy za najnowszym)."""
     prev = prev if isinstance(prev, dict) else {}
@@ -41203,16 +41252,18 @@ def build_inflacja(prev=None):
     for a in sorted(ser):
         s = ser[a]
         c[a] = {'m': s[-1][0], 'v': s[-1][1], 's': s}
-    dop = {k: v for k, v in _dict(prev.get('dop')).items() if k in ('XM', 'OECD', 'GB', 'RU', 'MY', 'HK') and isinstance(v, str)}   # v698: chwila ostatniej odpowiedzi każdego źródła dopisującego (dla kontroli)
-    S, rowno = {}, {'ile': INFL_OECD_WSP}
+    dop = {k: v for k, v in _dict(prev.get('dop')).items() if k in ('XM', 'OECD', 'GB', 'RU', 'MY', 'HK', 'MFW') and isinstance(v, str)}   # v698: chwila ostatniej odpowiedzi każdego źródła dopisującego (dla kontroli)
+    S, rowno, mfw = {}, {'ile': INFL_OECD_WSP}, None
     for k, bierz, kw in (('XM', lambda: {'XM': infl_ea_parse(json.loads(get_bytes(INFL_EA_URL, timeout=40).decode('utf-8-sig')))}, {}),   # v566: strefa euro — miesiąc z urzędu
                          ('OECD', infl_oecd, {'zgoda': INFL_OECD_ZGODA, 'ile': INFL_OECD_WSP, 'cicho': True}),
                          ('GB', lambda: {'GB': infl_gb_parse(get_bytes(INFL_GB_URL, timeout=40))}, {}),
                          ('RU', lambda: {'RU': infl_ru_parse(get_bytes(infl_ru_url(), timeout=40))}, rowno), ('MY', lambda: {'MY': infl_my_parse(get_bytes(INFL_MY_URL, timeout=40))}, rowno),
-                         ('HK', lambda: {'HK': infl_hk_parse(get_bytes(INFL_HK_URL, timeout=60))}, rowno)):
+                         ('HK', lambda: {'HK': infl_hk_parse(get_bytes(INFL_HK_URL, timeout=60))}, rowno),
+                         ('MFW', lambda: infl_imf_parse(json.loads(get_bytes(INFL_IMF_URL, {'Accept': 'application/json'}, timeout=40))), {'zgoda': INFL_OECD_ZGODA[''], 'ile': INFL_IMF_WSP, 'cicho': True})):   # v728
         try:   # awaria jednego źródła nie psuje pliku ani pozostałych
             s = bierz(); S.update({a: s[a] for a in INFL_CALA if a in s})
             c = infl_dopisz({'c': c}, {a: v for a, v in s.items() if a not in INFL_CALA}, **kw)['c']; dop[k] = NOW
+            mfw = s if k == 'MFW' else mfw
         except Exception as e:  # noqa
             META['notes'].append(mask(f'{INFL_PX}: nowsze miesiące, {k}: {e}')[:200])
     c = infl_cala(dict(c), S, pc)   # v699
@@ -41225,7 +41276,7 @@ def build_inflacja(prev=None):
         if a not in c and isinstance(p, dict) and _mi(p.get('m')) is not None and nowy - _mi(p['m']) <= INFL_ZAPAS_MIES:
             c[a] = p
     asof = max((o['m'] for o in c.values()), key=_mi)
-    return {'v': 1, 'at': NOW, 'unit': '% r/r', 'asof': asof, 'n': len(c), 'ok': {'cpi': True}, 'dop': dop, 'c': c}
+    return {'v': 1, 'at': NOW, 'unit': '% r/r', 'asof': asof, 'n': len(c), 'ok': {'cpi': True}, 'dop': dop, 'c': c, 'inne': infl_inne(mfw, c, prev.get('inne'))}
 
 
 def kon_parse(j, miara):

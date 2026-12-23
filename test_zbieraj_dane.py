@@ -51765,7 +51765,7 @@ class StopyRealneV366(unittest.TestCase):
         with mock.patch.object(zd, 'get_bytes', side_effect=gb):
             p = zd.build_inflacja(None)
         self.assertEqual(urle, ['https://stats.bis.org/api/v2/data/dataflow/BIS/WS_LONG_CPI/1.0/M..771?lastNObservations=14&format=csv', zd.INFL_EA_URL] + [zd.OECD_BASE + q + '/.M.N.CPI.PA._T.N.GY?startPeriod=' + zd._q_ym_add(self.NOW[:7], -20) + '&format=csvfile&dimensionAtObservation=AllDimensions' for q in zd.INFL_OECD]
-                         + [zd.INFL_GB_URL, zd.infl_ru_url(), zd.INFL_MY_URL, zd.INFL_HK_URL], 'osiem zapytań (v566: strefa euro, v698–v699: OECD i urzędy krajów), publiczne, bez klucza')
+                         + [zd.INFL_GB_URL, zd.infl_ru_url(), zd.INFL_MY_URL, zd.INFL_HK_URL, zd.INFL_IMF_URL], 'dziewięć zapytań (v566: strefa euro, v698–v699: OECD i urzędy krajów, v728: MFW), publiczne, bez klucza')
         self.assertEqual((p['v'], p['at'], p['unit'], p['n'], p['ok']), (1, self.NOW, '% r/r', 63, {'cpi': True})); self.assertEqual(len(p['c']), 63)
         self.assertEqual(p['asof'], '2026-08')
         for a, (m, v) in self.CPI.items():
@@ -51857,12 +51857,12 @@ class StopyRealneV366(unittest.TestCase):
 
     # ---------------- tabela źródeł i main ----------------
     def test_tabela_zrodel_liczba_bez_zmian(self):
-        self.assertEqual((zd.ZRODLA_META['inflacja'], zd.ZRODLA_META['koniunktura']), (('bis', 'eurostat', 'oecd', 'ons', 'cbr', 'my-dane', 'hk-censtatd'), 'oecd'))
+        self.assertEqual((zd.ZRODLA_META['inflacja'], zd.ZRODLA_META['koniunktura']), (('bis', 'eurostat', 'oecd', 'ons', 'cbr', 'my-dane', 'hk-censtatd', 'imf'), 'oecd'))
         baza = zd.zrodla_meta({'bis': True, 'stopy': True, 'oecd': True})
         self.assertEqual(baza, {'n': 2, 'ok': 2})
         nowe = zd.zrodla_meta({'bis': True, 'stopy': True, 'oecd': True, 'inflacja': True, 'koniunktura': True})
-        self.assertEqual(nowe, {'n': 7, 'ok': 7}, 'v698–v699: do BIS i OECD dochodzą urząd UE i bank centralny Rosji (na stronie już liczone) oraz trzy nowe urzędy')
-        self.assertEqual(zd.zrodla_meta({'inflacja': False, 'koniunktura': 'cached'})['n'], 7)
+        self.assertEqual(nowe, {'n': 8, 'ok': 8}, 'v698–v699: do BIS i OECD dochodzą urząd UE i bank centralny Rosji (na stronie już liczone) oraz trzy nowe urzędy; v728: MFW (też już liczony)')
+        self.assertEqual(zd.zrodla_meta({'inflacja': False, 'koniunktura': 'cached'})['n'], 8)
 
     def test_okablowanie_main_i_zaslepki(self):
         import inspect, pathlib
@@ -51955,7 +51955,7 @@ class StopyRealneV366(unittest.TestCase):
 
     def test_kontrola_wiek_spojnosc_pokrycie_i_bls(self):
         k = self.kt(); pi, pk, usam, stopy = self.pliki()
-        now = datetime.datetime(2026, 10, 13, 22, 40, tzinfo=self.U); pi['dop'] = {x: '2026-10-13T20:00:00+00:00' for x in ('XM', 'OECD', 'GB', 'RU', 'MY', 'HK')}   # v698–v699
+        now = datetime.datetime(2026, 10, 13, 22, 40, tzinfo=self.U); pi['dop'] = {x: '2026-10-13T20:00:00+00:00' for x in ('XM', 'OECD', 'GB', 'RU', 'MY', 'HK', 'MFW')}   # v698–v699, v728
         R = k.stopy_realne_kontrola(pi, pk, usam, stopy, now)
         self.assertEqual([r[1] for r in R['rows']], ['✅', '✅'], R['rows']); self.assertEqual(R['uwagi'], [], R['uwagi']); self.assertEqual(R['spojnosc'], [])
         self.assertEqual([r[3] for r in R['rows']], ['2026-08', '2026-09'])
@@ -94863,7 +94863,7 @@ class PoTerminieV723(unittest.TestCase):
     def test_blok_inflacji(self):
         import inspect, textwrap
         src = inspect.getsource(zd.main); blk = textwrap.dedent(src[src.index("    prev_if = previous('inflacja')"):src.index("    prev_kn = previous('koniunktura')")])
-        prev = {'at': '2027-01-06T04:00:00+00:00', 'c': {}}; zd.po_term_wczytaj(self.KAL)
+        prev = {'at': '2027-01-06T04:00:00+00:00', 'c': {}, 'inne': {}}; zd.po_term_wczytaj(self.KAL)
 
         def run(now):
             bud = mock.Mock(return_value={'at': now, 'c': {}})
@@ -95200,3 +95200,67 @@ class EiaZapasFredV727(unittest.TestCase):
     def test_klucz_trafia_do_budowniczego(self):
         self.assertIn("'FRED_KEY': fred_key}, run_t0=_RUN_T0[0]", inspect.getsource(zd.main)); self.assertEqual(zd.SU_FRED[0][1], 'wti')
         self.assertEqual({c for _, c in zd.SU_FRED}, {v[0] for v in zd.SU_EIA_SPT.values()} | {v[0] for v in zd.SU_EIA_HH.values()}, 'ten sam zestaw serii co z API urzędu')
+
+
+class InflacjaSwiatV728(unittest.TestCase):
+    """v728: MFW — nowsze miesiące przy 8 zgodnych miesiącach i osobna lista krajów spoza bazy; zero zamiast braku i błąd zbioru odsiane; milczenie źródła zostawia poprzednie dane."""
+    NOW = '2026-12-23T16:00:00+00:00'
+
+    def setUp(self):
+        self.o = InflacjaOecdV698(); self.o.NOW = self.NOW; zd.META['errors'].clear(); zd.META['notes'].clear()
+        for p in (mock.patch.object(zd, 'NOW', self.NOW), mock.patch.object(zd, 'INFL_N_MIN', 2), mock.patch.object(zd, 'OECD_SLEEP', 0)): p.start(); self.addCleanup(p.stop)
+
+    @staticmethod
+    def mfw(S):
+        """Odpowiedź w układzie MFW: S = {ISO3: [[miesiąc, wartość albo None], …]}."""
+        kr, ms = sorted(S), sorted({m for s in S.values() for m, _ in s})
+        d = lambda i, w: {'id': i, 'keyPosition': 'COUNTRY INDEX_TYPE COICOP_1999 TYPE_OF_TRANSFORMATION FREQUENCY'.split().index(i), 'values': [{'id': x} for x in w]}   # noqa: E731
+        return {'data': {'structures': [{'dimensions': {'series': [d('COUNTRY', kr), d('INDEX_TYPE', ['CPI']), d('COICOP_1999', ['_T']), d('TYPE_OF_TRANSFORMATION', ['YOY_PCH_PA_PT']), d('FREQUENCY', ['M'])],
+                                                        'observation': [{'id': 'TIME_PERIOD', 'values': [{'value': m[:5] + 'M' + m[5:]} for m in ms]}]}}],
+                         'dataSets': [{'series': {f'{i}:0:0:0:0': {'observations': {str(ms.index(m)): [None if v is None else str(v)] for m, v in S[a]}} for i, a in enumerate(kr)}}]}}
+
+    def inne(self, do='2026-11', v=5.0): return {a: self.o.ser(do, 14, v) for a in list(zd.INFL_INNE)[:40]}
+
+    def zbuduj(self, S, prev=None, baza=None):
+        baza = baza or {'MA': self.o.ser('2026-07'), 'AR': self.o.ser('2026-09'), 'DE': self.o.ser('2026-11')}
+        def get(url, headers=None, timeout=60):
+            if 'stats.bis.org' in url: return b'BIS'
+            if url == zd.INFL_IMF_URL and S is not None: return json.dumps(self.mfw(S)).encode()
+            raise OSError('timeout')
+        with mock.patch.object(zd, 'get_bytes', get), mock.patch.object(zd, 'infl_parse', lambda raw: json.loads(json.dumps(baza))): return json.loads(json.dumps(zd.build_inflacja(prev)))
+
+    def test_nowsze_miesiace_i_kraje_spoza_bazy(self):
+        S = {**self.inne(), 'MAR': self.o.ser('2026-07') + [['2026-08', -0.33], ['2026-11', 2.95]], 'ARG': [[m, v + 0.6] for m, v in self.o.ser('2026-09')] + [['2026-11', 31.9]], 'USA': self.o.ser('2026-11', 14, 9.0), 'AUS': self.o.ser('2026-11', 14, 9.0)}
+        S['UKR'] = [['2025-11', 9.3], ['2026-10', 11.0], ['2026-11', 12.0]]; S['VNM'] = [['2026-10', 5.1], ['2026-11', 3.14]]
+        p = self.zbuduj(S); c = p['c']
+        self.assertEqual((c['MA']['m'], c['MA']['v'], c['AR']['m'], set(c)), ('2026-11', 2.95, '2026-09', {'MA', 'AR', 'DE'}), 'Maroko zgodne przez 8 miesięcy; Argentyna liczona inaczej — zostaje baza; USA i Australia mają własne źródła')
+        self.assertEqual((p['inne']['UA'], p['inne']['VN']), (['2026-11', 12.0, 9.3], ['2026-11', 3.14, None]), 'miesiąc, % r/r, rok wcześniej (brak = null, nie zero)')
+        self.assertEqual(len(p['inne']), 40); self.assertFalse(set(p['inne']) & set(c)); self.assertEqual(p['dop'], {'MFW': self.NOW}); self.assertFalse([n for n in zd.META['notes'] if 'niezgodne' in n])
+
+    def test_zero_zamiast_braku_przyszlosc_i_blad_zbioru(self):
+        S = {**self.inne(), 'MUS': [['2026-09', 4.0], ['2026-10', 4.2], ['2026-11', 0.0]], 'KWT': [['2026-05', 2.49], ['2026-06', 0.0], ['2026-07', 2.19]], 'LBY': [['2025-12', -66.2], ['2026-08', 14.3], ['2026-09', 16.7]],
+             'IRQ': [['2026-08', -0.4], ['2026-09', 0.0], ['2026-10', 0.3]], 'UKR': [['2026-11', 12.0], ['2026-12', None], ['2027-01', 7.0]], 'VEN': [['2026-10', 376.9]], 'ZWE': [['2026-11', 5000.0]]}
+        r = zd.infl_imf_parse(self.mfw(S))
+        self.assertEqual([x[0] for x in r['MU']], ['2026-09', '2026-10'], 'zero po 4,2% to brak odczytu'); self.assertEqual([x[0] for x in r['KW']], ['2026-05', '2026-07']); self.assertEqual(r['LY'][0], ['2026-08', 14.3], '−66% to błąd zbioru')
+        self.assertIn(['2026-09', 0.0], r['IQ'], 'zero między −0,4 a 0,3 jest prawdziwe'); self.assertEqual(r['UA'], [['2026-11', 12.0]]); self.assertEqual(r['VE'], [['2026-10', 376.9]]); self.assertNotIn('ZW', r)
+        with self.assertRaises(RuntimeError): zd.infl_imf_parse(self.mfw({'UKR': [['2026-11', 12.0]], 'DEU': self.o.ser('2026-11')}))
+
+    def test_milczenie_zostawia_poprzednie_a_stare_odpada(self):
+        p1 = self.zbuduj(self.inne()); p1['inne']['UA'] = ['2026-04', 8.6, 15.1]; p1['inne']['VN'] = ['2026-12', 3.0, 3.5]; p1['inne']['PK'] = ['x', None]
+        p2 = self.zbuduj(None, p1); self.assertNotIn('UA', p2['inne'], 'ponad 6 miesięcy za najnowszym'); self.assertNotIn('PK', p2['inne']); self.assertEqual(p2['inne']['VN'], ['2026-12', 3.0, 3.5]); self.assertEqual(p2['inne']['EG'], p1['inne']['EG'])
+        self.assertEqual(p2['dop'], {'MFW': self.NOW}); self.assertTrue(any('MFW: timeout' in n for n in zd.META['notes'])); self.assertEqual(self.zbuduj(self.inne(), p2)['inne']['VN'][0], '2026-12', 'miesiąc nie cofa się')
+        self.assertEqual(self.zbuduj(None)['inne'], {}, 'pierwszy raz bez odpowiedzi: puste pole, reszta pliku działa')
+
+    def test_lista_krajow_i_kontrola(self):
+        self.assertFalse(set(zd.INFL_INNE.values()) & set(zd.INFL_ISO.values())); self.assertEqual(len(set(zd.INFL_INNE.values())), len(zd.INFL_INNE)); self.assertNotIn('AU', zd.INFL_IMF_ISO.values()); self.assertFalse({'USA', 'POL', 'GBR', 'RUS'} & set(zd.INFL_IMF_ISO))
+        u = zd._kontrola_mod().infl_dop_uwagi; t = datetime.datetime.fromisoformat(self.NOW); D = {x: self.NOW for x in ('XM', 'OECD', 'GB', 'RU', 'MY', 'HK')}
+        self.assertEqual(u({'dop': D}, t), [], 'plik sprzed v728'); self.assertEqual(u({'dop': {**D, 'MFW': self.NOW}, 'inne': {}}, t), []); w = u({'dop': D, 'inne': {}}, t); self.assertEqual(len(w), 1); self.assertIn('pozostałe kraje świata', w[0])
+
+    def test_plik_bez_pola_inne_budowany_od_razu(self):
+        import inspect, textwrap
+        src = inspect.getsource(zd.main); blk = textwrap.dedent(src[src.index("    prev_if = previous('inflacja')"):src.index("    prev_kn = previous('koniunktura')")])
+        for prev, n in (({'at': self.NOW, 'c': {}}, 1), ({'at': self.NOW, 'c': {}, 'inne': {}}, 0)):
+            bud = mock.Mock(return_value={'at': self.NOW, 'c': {}, 'inne': {}})
+            with mock.patch.object(zd, 'previous', return_value=prev), mock.patch.object(zd, 'fresh', return_value=True), mock.patch.object(zd, 'po_terminie', return_value=False), mock.patch.object(zd, 'save'), mock.patch.object(zd, 'infl_zapis', side_effect=lambda x: x), mock.patch.object(zd, 'build_inflacja', bud):
+                exec(compile(blk, 'main', 'exec'), vars(zd))
+            self.assertEqual(bud.call_count, n, 'plik sprzed v728 przebudowany w pierwszym przebiegu, potem zwykły rytm')
