@@ -51751,7 +51751,7 @@ class StopyRealneV366(unittest.TestCase):
         with mock.patch.object(zd, 'get_bytes', side_effect=gb):
             p = zd.build_inflacja(None)
         self.assertEqual(urle, ['https://stats.bis.org/api/v2/data/dataflow/BIS/WS_LONG_CPI/1.0/M..771?lastNObservations=14&format=csv', zd.INFL_EA_URL] + [zd.OECD_BASE + q + '/.M.N.CPI.PA._T.N.GY?startPeriod=' + zd._q_ym_add(self.NOW[:7], -20) + '&format=csvfile&dimensionAtObservation=AllDimensions' for q in zd.INFL_OECD]
-                         + [zd.INFL_GB_URL], 'pięć zapytań (v566: strefa euro, v698: OECD i Wielka Brytania), publiczne, bez klucza')
+                         + [zd.INFL_GB_URL, zd.infl_ru_url(), zd.INFL_MY_URL, zd.INFL_HK_URL], 'osiem zapytań (v566: strefa euro, v698–v699: OECD i urzędy krajów), publiczne, bez klucza')
         self.assertEqual((p['v'], p['at'], p['unit'], p['n'], p['ok']), (1, self.NOW, '% r/r', 63, {'cpi': True})); self.assertEqual(len(p['c']), 63)
         self.assertEqual(p['asof'], '2026-08')
         for a, (m, v) in self.CPI.items():
@@ -51843,12 +51843,12 @@ class StopyRealneV366(unittest.TestCase):
 
     # ---------------- tabela źródeł i main ----------------
     def test_tabela_zrodel_liczba_bez_zmian(self):
-        self.assertEqual((zd.ZRODLA_META['inflacja'], zd.ZRODLA_META['koniunktura']), (('bis', 'eurostat', 'oecd', 'ons'), 'oecd'))
+        self.assertEqual((zd.ZRODLA_META['inflacja'], zd.ZRODLA_META['koniunktura']), (('bis', 'eurostat', 'oecd', 'ons', 'cbr', 'my-dane', 'hk-censtatd'), 'oecd'))
         baza = zd.zrodla_meta({'bis': True, 'stopy': True, 'oecd': True})
         self.assertEqual(baza, {'n': 2, 'ok': 2})
         nowe = zd.zrodla_meta({'bis': True, 'stopy': True, 'oecd': True, 'inflacja': True, 'koniunktura': True})
-        self.assertEqual(nowe, {'n': 4, 'ok': 4}, 'v698: do BIS i OECD dochodzi urząd statystyczny UE (na stronie już liczony) i urząd Wielkiej Brytanii (+1)')
-        self.assertEqual(zd.zrodla_meta({'inflacja': False, 'koniunktura': 'cached'})['n'], 4)
+        self.assertEqual(nowe, {'n': 7, 'ok': 7}, 'v698–v699: do BIS i OECD dochodzą urząd UE i bank centralny Rosji (na stronie już liczone) oraz trzy nowe urzędy')
+        self.assertEqual(zd.zrodla_meta({'inflacja': False, 'koniunktura': 'cached'})['n'], 7)
 
     def test_okablowanie_main_i_zaslepki(self):
         import inspect, pathlib
@@ -51941,7 +51941,7 @@ class StopyRealneV366(unittest.TestCase):
 
     def test_kontrola_wiek_spojnosc_pokrycie_i_bls(self):
         k = self.kt(); pi, pk, usam, stopy = self.pliki()
-        now = datetime.datetime(2026, 10, 13, 22, 40, tzinfo=self.U); pi['dop'] = {x: '2026-10-13T20:00:00+00:00' for x in ('XM', 'OECD', 'GB')}   # v698
+        now = datetime.datetime(2026, 10, 13, 22, 40, tzinfo=self.U); pi['dop'] = {x: '2026-10-13T20:00:00+00:00' for x in ('XM', 'OECD', 'GB', 'RU', 'MY', 'HK')}   # v698–v699
         R = k.stopy_realne_kontrola(pi, pk, usam, stopy, now)
         self.assertEqual([r[1] for r in R['rows']], ['✅', '✅'], R['rows']); self.assertEqual(R['uwagi'], [], R['uwagi']); self.assertEqual(R['spojnosc'], [])
         self.assertEqual([r[3] for r in R['rows']], ['2026-08', '2026-09'])
@@ -93458,7 +93458,7 @@ class InflacjaOecdV698(unittest.TestCase):
         return ('"Title","CPI ANNUAL RATE"\n"CDID","D7G7"\n"2025","3.4"\n"2026 Q3","3.2"\n' + '\n'.join(f'"{m[:4]} {N[int(m[5:]) - 1]}","{v}"' for m, v in s)).encode()
 
     def zbuduj(self, prev=None, o99=None, o18=None, gb=None, baza=None):
-        baza = baza or {'NL': self.ser('2026-08'), 'DE': self.ser('2026-10'), 'AU': self.ser('2026-09'), 'GB': self.ser('2026-10')}
+        baza = baza or {'NL': self.ser('2026-08'), 'DE': self.ser('2026-10'), 'IN': self.ser('2026-09'), 'GB': self.ser('2026-10')}
         def get(url, headers=None, timeout=60):
             if 'stats.bis.org' in url: return b'BIS'
             r = {'C2018': o18, 'DF_PRICES_ALL': o99, 'ons.gov.uk': gb}
@@ -93470,9 +93470,9 @@ class InflacjaOecdV698(unittest.TestCase):
     def test_dopisane_zgodne_odrzucone_inne_miary(self):
         nl, de = self.ser('2026-08') + [['2026-09', 3.3], ['2026-10', 3.2], ['2026-11', 3.39]], self.ser('2026-10') + [['2026-11', 2.61]]
         au = [[m, v + (0.3 if m == '2026-01' else 0)] for m, v in self.ser('2026-09')] + [['2026-10', 4.92]]   # jeden z 12 wspólnych miesięcy inny = inna miara
-        p = self.zbuduj(o99=self.oecd({'DEU': de, 'AUS': au, 'NLD': [[m, 9.9] for m, _ in self.ser('2025-12', 6)]}, ['x,DEU,M,HICP,CPI,PA,_T,N,GY,2026-11,9.9,A', 'x,DEU,M,N,CPI,PA,_T,N,GY,2026-12,,A', 'x,USA,M,N,CPI,PA,_T,N,GY,2026-11,3.68,A']),
+        p = self.zbuduj(o99=self.oecd({'DEU': de, 'IND': au, 'NLD': [[m, 9.9] for m, _ in self.ser('2025-12', 6)]}, ['x,DEU,M,HICP,CPI,PA,_T,N,GY,2026-11,9.9,A', 'x,DEU,M,N,CPI,PA,_T,N,GY,2026-12,,A', 'x,USA,M,N,CPI,PA,_T,N,GY,2026-11,3.68,A']),
                         o18=self.oecd({'NLD': nl}), gb=self.gb([[m, round(v, 1)] for m, v in self.ser('2026-10')] + [['2026-11', 3.6]]))
-        c = p['c']; self.assertEqual({a: (o['m'], o['v']) for a, o in c.items()}, {'NL': ('2026-11', 3.39), 'DE': ('2026-11', 2.61), 'AU': ('2026-09', 3.0), 'GB': ('2026-11', 3.6)})
+        c = p['c']; self.assertEqual({a: (o['m'], o['v']) for a, o in c.items()}, {'NL': ('2026-11', 3.39), 'DE': ('2026-11', 2.61), 'IN': ('2026-09', 3.0), 'GB': ('2026-11', 3.6)})
         self.assertEqual([r[0] for r in c['NL']['s']][-3:], ['2026-09', '2026-10', '2026-11']); self.assertEqual(len(c['NL']['s']), 14); self.assertEqual((p['asof'], p['n']), ('2026-11', 4))
         self.assertEqual(p['dop'], {'OECD': self.NOW, 'GB': self.NOW}, 'strefa euro w tym teście milczy'); self.assertFalse([n for n in zd.META['notes'] if 'niezgodne' in n], 'stała różnica miary bez wpisu')
 
@@ -93495,5 +93495,29 @@ class InflacjaOecdV698(unittest.TestCase):
         import importlib.util
         d = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'narzedzia', 'kontrola.py'); sp = importlib.util.spec_from_file_location('v698_kontrola', d); k = importlib.util.module_from_spec(sp); sp.loader.exec_module(k)
         t = datetime.datetime.fromisoformat(self.NOW); u = k.infl_dop_uwagi
-        self.assertEqual(u({'dop': {x: self.NOW for x in ('XM', 'OECD', 'GB')}}, t + datetime.timedelta(days=4)), []); self.assertEqual((u({}, t), u(None, t)), ([], []), 'plik sprzed v698')
-        w = u({'dop': {'XM': self.NOW, 'OECD': '2026-12-10T00:00:00+00:00'}}, t); self.assertEqual(len(w), 2); self.assertIn('kraje OECD) — źródło milczy od 13 dni', w[0]); self.assertIn('Wielka Brytania) — źródło jeszcze nie odpowiedziało', w[1])
+        self.assertEqual(u({'dop': {x: self.NOW for x in ('XM', 'OECD', 'GB', 'RU', 'MY', 'HK')}}, t + datetime.timedelta(days=4)), []); self.assertEqual((u({}, t), u(None, t)), ([], []), 'plik sprzed v698')
+        w = u({'dop': {'XM': self.NOW, 'OECD': '2026-12-10T00:00:00+00:00', 'RU': self.NOW, 'MY': self.NOW, 'HK': self.NOW}}, t); self.assertEqual(len(w), 2); self.assertIn('kraje OECD) — źródło milczy od 13 dni', w[0]); self.assertIn('Wielka Brytania) — źródło jeszcze nie odpowiedziało', w[1])
+
+
+class InflacjaUrzedyV699(InflacjaOecdV698):
+    """v699: Australia w mierze miesięcznej (cała seria), Rosja, Malezja i Hongkong z urzędów."""
+    RU = ('<table><tr><th>Date</th><th>Key rate, % p.a.</th><th>Inflation, % YoY</th><th>Inflation target, %</th></tr>', '<tr><td>{}.{}</td><td>14.00</td><td>{}</td><td>4.00</td></tr>')
+
+    def test_czytniki(self):
+        ru = (self.RU[0] + self.RU[1].format('11', '2026', '7.29') + self.RU[1].format('10', '2026', '6.87') + self.RU[1].format('09', '2026', '') + '</table>').encode()
+        self.assertEqual(zd.infl_ru_parse(ru), [['2026-10', 6.87], ['2026-11', 7.29]]); self.assertTrue(zd.infl_ru_url().endswith('From=01.04.2025&UniDbQuery.To=22.12.2026'), zd.infl_ru_url())
+        my = json.dumps([{'date': '2026-11-01', 'division': 'overall', 'inflation_yoy': 1.9}, {'date': '2026-10-01', 'division': '01', 'inflation_yoy': 9.0}, {'date': '2026-10-01', 'division': 'overall', 'inflation_yoy': None}]).encode()
+        self.assertEqual(zd.infl_my_parse(my), [['2026-11', 1.9]])
+        r = lambda p, f, sv='CC_CM_1920', d='Year-on-year % change', q='M': {'freq': q, 'period': p, 'sv': sv, 'svDesc': d, 'figure': f}   # noqa: E731
+        hk = {'dataSet': [r('202611', 2.2), r('202610', 2.1), r('202611', 9.9, 'A_CM_1920'), r('202611', 111.9, d='Index'), r('2025', 1.4, q='Y'), r('202609', '')]}
+        self.assertEqual(zd.infl_hk_parse(json.dumps(hk).encode()), [['2026-10', 2.1], ['2026-11', 2.2]])
+        for f, zle in ((zd.infl_ru_parse, b'<table><tr><td>x</td></tr></table>'), (zd.infl_ru_parse, self.RU[0].encode()), (zd.infl_my_parse, b'[]'), (zd.infl_hk_parse, b'{"header":{}}')):
+            with self.assertRaises(ValueError): f(zle)
+
+    def test_australia_cala_seria_i_bez_skakania_miary(self):
+        kw = [[m, 3.9] for m, _ in self.ser('2026-09')]; ms = [[m, round(3 + i / 10, 2)] for i, (m, _) in enumerate(self.ser('2026-10', 16))]; B = {'AU': kw, 'DE': self.ser('2026-10')}
+        p = json.loads(json.dumps(self.zbuduj(baza=B, o99=self.oecd({'AUS': ms})))); a = p['c']['AU']
+        self.assertEqual((a['m'], a['v'], a['w'], len(a['s'])), ('2026-10', 4.5, 1, 14)); self.assertEqual(a['s'][0], ms[2], 'cała seria w jednej mierze')
+        q = self.zbuduj(p, baza={**B, 'AU': [[m, 3.9] for m, _ in self.ser('2026-12')]}); self.assertEqual(q['c']['AU'], a, 'OECD milczy — zostaje miara miesięczna, choć baza ma nowszy kwartał')
+        self.assertEqual(self.zbuduj(None, baza=B)['c']['AU']['v'], 3.9, 'bez poprzedniego pliku — baza'); dz = [x for x in ms if x[0] != '2026-03']
+        self.assertEqual(self.zbuduj(None, baza=B, o99=self.oecd({'AUS': dz}))['c']['AU']['v'], 3.9, 'seria z dziurą odrzucona')

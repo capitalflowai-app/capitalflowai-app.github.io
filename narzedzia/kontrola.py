@@ -10246,7 +10246,7 @@ def infl_dop_uwagi(infl, now):
     """v698: inflacja.json → dop {źródło: chwila ostatniej odpowiedzi}; brak pola (plik sprzed v698) = bez uwag."""
     d = infl.get('dop') if isinstance(infl, dict) else None
     out = []
-    for k, n in (('XM', 'strefa euro'), ('OECD', 'kraje OECD'), ('GB', 'Wielka Brytania')) if isinstance(d, dict) else ():
+    for k, n in (('XM', 'strefa euro'), ('OECD', 'kraje OECD'), ('GB', 'Wielka Brytania'), ('RU', 'Rosja'), ('MY', 'Malezja'), ('HK', 'Hongkong')) if isinstance(d, dict) else ():
         try:
             w = (now - dt.datetime.fromisoformat(d[k])).total_seconds() / 86400
         except (KeyError, TypeError, ValueError):

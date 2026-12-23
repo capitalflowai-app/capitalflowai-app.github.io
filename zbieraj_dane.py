@@ -279,7 +279,7 @@ def zrodla_cisze(saved):
 
 
 ZRODLA_META.update({'iip': 'imf'})   # v431 (F11Z30): wierzyciele i dłużnicy świata — ten sam dostawca co bilans płatniczy, rezerwy i COFER (liczba źródeł bez zmian)
-ZRODLA_META.update({'inflacja': ('bis', 'eurostat', 'oecd', 'ons'), 'koniunktura': 'oecd'})   # v366 (F2Z2); v698: nowsze miesiące inflacji — trzy źródła już liczone i urząd statystyczny Wielkiej Brytanii (+1)
+ZRODLA_META.update({'inflacja': ('bis', 'eurostat', 'oecd', 'ons', 'cbr', 'my-dane', 'hk-censtatd'), 'koniunktura': 'oecd'})   # v366 (F2Z2); v698–v699: nowsze miesiące inflacji — cztery źródła już liczone i urzędy Wielkiej Brytanii, Malezji i Hongkongu (+3)
 
 
 def zrodla_meta(ok, errors=(), notes=(), saved=None):
@@ -40617,6 +40617,61 @@ def infl_gb_parse(raw):
     return sorted(out)[-20:]
 
 
+# v699: Australia — baza ma liczbę kwartalną powtórzoną na trzy miesiące, a urząd od końca 2025 r. ogłasza co miesiąc pełną miarę jako główną (OECD podaje ją z tą samą liczbą); bierzemy całą serię,
+# bo porównanie z bazą nic by nie dało (inna miara). Rosja, Malezja i Hongkong — wprost z urzędów, z tą samą zgodą 12 miesięcy co przy OECD.
+INFL_CALA = ('AU',)
+INFL_RU_URL = 'https://www.cbr.ru/eng/hd_base/infl/?UniDbQuery.Posted=True&UniDbQuery.From={a}&UniDbQuery.To={b}'   # daty dd.mm.rrrr; bez zakresu (albo z samym miesiącem) strona daje tylko 6 miesięcy
+INFL_MY_URL = 'https://api.data.gov.my/data-catalogue/?id=cpi_headline_inflation&filter=overall@division&sort=-date&limit=20'
+INFL_HK_URL = 'https://www.censtatd.gov.hk/api/get.php?id=510-60001&lang=en&full_series=1'
+
+
+def infl_ru_url():
+    od = _q_ym_add(NOW[:7], -20)
+    return INFL_RU_URL.format(a=f'01.{od[5:]}.{od[:4]}', b=f'{NOW[8:10]}.{NOW[5:7]}.{NOW[:4]}')
+
+
+def infl_ru_parse(raw):
+    """Tabela banku centralnego Rosji (miesiąc, stopa, inflacja r/r, cel) → [[miesiąc, %], …]; inny nagłówek = wyjątek."""
+    W = [[re.sub(r'<[^>]+>', '', c).strip() for c in re.findall(r'<t[hd][^>]*>(.*?)</t[hd]>', r, re.S)] for r in re.findall(r'<tr[^>]*>(.*?)</tr>', raw.decode('utf-8', 'replace'), re.S)]
+    n = next((i for i, w in enumerate(W) if len(w) >= 3 and w[0] == 'Date' and w[2].startswith('Inflation, % YoY')), None)
+    if n is None:
+        raise ValueError('inflacja Rosji: inny układ tabeli')
+    out = [[f'{w[0][3:]}-{w[0][:2]}', float(w[2])] for w in W[n + 1:] if len(w) >= 3 and re.fullmatch(r'\d\d\.\d{4}', w[0]) and re.fullmatch(r'-?\d+(\.\d+)?', w[2])]
+    if not out:
+        raise ValueError('inflacja Rosji: brak miesięcy')
+    return sorted(out)[-20:]
+
+
+def infl_my_parse(raw):
+    """JSON otwartych danych Malezji (cały koszyk) → [[miesiąc, % r/r], …]."""
+    out = [[w['date'][:7], float(w['inflation_yoy'])] for w in json.loads(raw.decode('utf-8-sig')) if isinstance(w, dict) and w.get('division') == 'overall' and isinstance(w.get('date'), str) and _isnum(w.get('inflation_yoy'))]
+    if not out:
+        raise ValueError('inflacja Malezji: brak miesięcy')
+    return sorted(out)[-20:]
+
+
+def infl_hk_parse(raw):
+    """JSON urzędu statystycznego Hongkongu → [[miesiąc, % r/r], …] wskaźnika złożonego (CC — wszystkie gospodarstwa); zmiany r/r innych koszyków pominięte."""
+    out = [[f'{w["period"][:4]}-{w["period"][4:]}', float(w['figure'])] for w in _dict(json.loads(raw.decode('utf-8-sig'))).get('dataSet') or []
+           if isinstance(w, dict) and (w.get('freq'), w.get('sv'), w.get('svDesc')) == ('M', 'CC_CM_1920', 'Year-on-year % change') and re.fullmatch(r'\d{6}', str(w.get('period'))) and _isnum(w.get('figure'))]
+    if not out:
+        raise ValueError('inflacja Hongkongu: brak miesięcy albo inna seria')
+    return sorted(out)[-20:]
+
+
+def infl_cala(c, S, pc):
+    """Kraje z INFL_CALA: seria z S zamiast bazy (≥ 13 kolejnych miesięcy, nie starsza niż baza); gdy jej brak — seria z poprzedniego pliku (pole „w” = własna miara), żeby miara nie skakała z dnia na dzień."""
+    teraz = _mi(NOW[:7])
+    for a in INFL_CALA:
+        s = [[m, round(float(v), 3)] for m, v in S.get(a) or [] if _mi(m) <= teraz][-INFL_DL:]
+        p = _dict(pc.get(a))
+        if a in c and len(s) >= 13 and _mi(s[-1][0]) - _mi(s[0][0]) == len(s) - 1 and _mi(s[-1][0]) >= _mi(c[a]['m']):
+            c[a] = {'m': s[-1][0], 'v': s[-1][1], 's': s, 'w': 1}
+        elif a in c and p.get('w') == 1 and _mi(p.get('m')) is not None and _mi(c[a]['m']) - _mi(p['m']) <= 2:
+            c[a] = p
+    return c
+
+
 def infl_z_plikow(usa, pl):
     """Serie inflacji r/r z naszych plików: USA (usa-makro.json, s.cpi.yoy) i Polska (polska-2.json, sdds.urz) → {kraj: [[miesiąc, %], …]}; zły układ = brak kraju."""
     out = {}
@@ -40674,14 +40729,19 @@ def build_inflacja(prev=None):
     for a in sorted(ser):
         s = ser[a]
         c[a] = {'m': s[-1][0], 'v': s[-1][1], 's': s}
-    dop = {k: v for k, v in _dict(prev.get('dop')).items() if k in ('XM', 'OECD', 'GB') and isinstance(v, str)}   # v698: chwila ostatniej odpowiedzi każdego źródła dopisującego (dla kontroli)
+    dop = {k: v for k, v in _dict(prev.get('dop')).items() if k in ('XM', 'OECD', 'GB', 'RU', 'MY', 'HK') and isinstance(v, str)}   # v698: chwila ostatniej odpowiedzi każdego źródła dopisującego (dla kontroli)
+    S, rowno = {}, {'ile': INFL_OECD_WSP}
     for k, bierz, kw in (('XM', lambda: {'XM': infl_ea_parse(json.loads(get_bytes(INFL_EA_URL, timeout=40).decode('utf-8-sig')))}, {}),   # v566: strefa euro — miesiąc z urzędu
                          ('OECD', infl_oecd, {'zgoda': INFL_OECD_ZGODA, 'ile': INFL_OECD_WSP, 'cicho': True}),
-                         ('GB', lambda: {'GB': infl_gb_parse(get_bytes(INFL_GB_URL, timeout=40))}, {})):
+                         ('GB', lambda: {'GB': infl_gb_parse(get_bytes(INFL_GB_URL, timeout=40))}, {}),
+                         ('RU', lambda: {'RU': infl_ru_parse(get_bytes(infl_ru_url(), timeout=40))}, rowno), ('MY', lambda: {'MY': infl_my_parse(get_bytes(INFL_MY_URL, timeout=40))}, rowno),
+                         ('HK', lambda: {'HK': infl_hk_parse(get_bytes(INFL_HK_URL, timeout=60))}, rowno)):
         try:   # awaria jednego źródła nie psuje pliku ani pozostałych
-            c = infl_dopisz({'c': c}, bierz(), **kw)['c']; dop[k] = NOW
+            s = bierz(); S.update({a: s[a] for a in INFL_CALA if a in s})
+            c = infl_dopisz({'c': c}, {a: v for a, v in s.items() if a not in INFL_CALA}, **kw)['c']; dop[k] = NOW
         except Exception as e:  # noqa
             META['notes'].append(mask(f'{INFL_PX}: nowsze miesiące, {k}: {e}')[:200])
+    c = infl_cala(dict(c), S, pc)   # v699
     for a in sorted(c):   # dopiero po dopisaniu: źródła pokazują starszy miesiąc niż poprzedni plik — zostaje poprzedni (a poprawka tego samego miesiąca wchodzi)
         p = pc.get(a)
         if isinstance(p, dict) and isinstance(p.get('m'), str) and _mi(p['m']) is not None and _mi(p['m']) > _mi(c[a]['m']):
