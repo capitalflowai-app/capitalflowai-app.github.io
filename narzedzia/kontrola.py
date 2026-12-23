@@ -14742,13 +14742,14 @@ PLIKI.insert(PLIKI.index('krypto-dzien'), 'kapitalizacje')   # przed plikami kry
 LIMIT_MIN['kapitalizacje'] = 6 * 60   # plik zapisywany co ok. 20–55 min — wiek pobrania każdej części ocenia osobny wiersz
 AW_BEZ_BLEDU.update({'kap_' + p_: 'Kapitalizacje rynków akcji — część z błędem zostaje z ostatnimi danymi i datą (v420); wiek pobrania i rytm danych w wierszach świeżości' for p_ in ('us', 'eu', 'jp', 'sw')})
 KPK_PARTS = ('us', 'eu', 'jp', 'sw')
-KPK_ETYKIETA = {'us': 'Kapitalizacje: USA', 'eu': 'Kapitalizacje: Europa (7 krajów)', 'jp': 'Kapitalizacje: Japonia', 'sw': 'Kapitalizacje: Azja, Szwajcaria i Australia'}
+KPK_ETYKIETA = {'us': 'Kapitalizacje: USA', 'eu': 'Kapitalizacje: Europa (7 krajów)', 'jp': 'Kapitalizacje: Japonia', 'sw': 'Kapitalizacje: Azja, Szwajcaria, Australia, Brazylia i Meksyk'}
 KPK_POBRANIE = {'us': 4 * 1440, 'eu': 12 * 1440, 'jp': 2 * 1440, 'sw': 2 * 1440}   # min — wiek pobrania części ⚠ (USA: raz na sesję; Europa: co 3 doby; Japonia: co 12 h)
 KPK_DANE = {'us': 5, 'eu': 230, 'jp': 50, 'sw': 14}   # doby — wiek ostatniego dnia danych od końca tego dnia ⚠
 KPK_DANE_MIES = 100   # doby — Europa z danych miesięcznych (v712); wydawca nie podaje dat publikacji wstecz, więc próg z zapasem: 23.12.2026 był listopad (23 doby), odstęp miesięcy 31
 KPK_GEO = ('DE', 'FR', 'IT', 'NL', 'ES', 'SE', 'PL')
 KPK_SEK = ('tech', 'kons', 'zdr', 'przem', 'fin', 'ener', 'kom', 'tele', 'nier', 'baz', 'mat', 'inne')
-KPK_SW = {'HK': ('HKD', 14), 'SH': ('CNY', 14), 'SZ': ('CNY', 14), 'IN': ('INR', 10), 'CH': ('CHF', 75), 'AU': ('AUD', 75), 'KR': ('KRW', 85), 'TW': ('TWD', 75)}   # v713: waluta i najstarszy dzień danych w dobach ⚠ (najdłuższa przerwa sesji: Chiny ok. 11 dni w październiku; dane miesięczne wychodzą do ok. 3 tygodni po miesiącu; v714: Korea w połowie następnego miesiąca)
+KPK_SW = {'HK': ('HKD', 14), 'SH': ('CNY', 14), 'SZ': ('CNY', 14), 'IN': ('INR', 10), 'CH': ('CHF', 75), 'AU': ('AUD', 75), 'KR': ('KRW', 85), 'TW': ('TWD', 75),
+          'BR': ('BRL', 10), 'MX': ('MXN', 110)}   # v725: Brazylia — ostatnia sesja (karnawał i koniec roku: do 5 dni przerwy); Meksyk — 23.12.2026 najnowszy był październik (53 doby), dat wydań wstecz brak, więc próg z zapasem; v713: waluta i najstarszy dzień danych w dobach ⚠ (najdłuższa przerwa sesji: Chiny ok. 11 dni w październiku; dane miesięczne wychodzą do ok. 3 tygodni po miesiącu; v714: Korea w połowie następnego miesiąca)
 KPK_BRAK_DNI = 3     # doby — część bez żadnych danych od pierwszej budowy pliku (USA czeka na ciszę między sesjami: pierwszy odczyt w ciągu doby)
 KPK_ZGODA = 0.003    # względna zgodność dwóch zaokrągleń (suma sektorów, wartość w dolarach)
 
@@ -14843,7 +14844,7 @@ def kapk_spojnosc(j):
     S = j.get('sw')
     if S is not None:
         if not isinstance(S, dict) or not isinstance(S.get('r'), dict) or not S['r']:
-            zle.append('Azja, Szwajcaria i Australia: część ma zły kształt')
+            zle.append('Azja, Szwajcaria, Australia, Brazylia i Meksyk: część ma zły kształt')
         else:
             for g, v in S['r'].items():
                 d = _kpk_dzien(v.get('d')) if isinstance(v, dict) and g in KPK_SW else None
@@ -14924,7 +14925,7 @@ def kapk_uwagi(j, now=None):
                if not isinstance(S['r'].get(g), dict) or _kpk_dzien(S['r'][g].get('d')) is None or (now.date() - _kpk_dzien(S['r'][g]['d'])).days > dni]
         if zle:
             out['uwagi'].append('Kapitalizacje: stare albo brakujące rynki: ' + ', '.join(zle) + (f' — odpowiedzi źródeł: {str(S.get("bl"))[:160]}' if S.get('bl') else ''))
-            out['wiersze'].append(('rynki Azji, Szwajcarii i Australii bez świeżych danych', '⚠️'))
+            out['wiersze'].append(('rynki Azji, Szwajcarii, Australii, Brazylii i Meksyku bez świeżych danych', '⚠️'))
     E = j.get('eu')
     if isinstance(E, dict) and isinstance(E.get('kraje'), dict):
         brak = [g for g in KPK_GEO if g not in E['kraje']]

@@ -71012,7 +71012,7 @@ class KapitalizacjeV420(unittest.TestCase):
         import re as _re
         adresy = _re.findall(r"https?://[^\s'\"]+", blok)
         self.assertTrue(adresy and all(a.startswith('https://') and '@' not in a and 'key=' not in a.lower() for a in adresy), adresy)
-        self.assertEqual({a.split('/')[2] for a in adresy}, {'api.nasdaq.com', 'ec.europa.eu', 'www.jpx.co.jp', 'data-api.ecb.europa.eu', 'www.hkex.com.hk', 'nsearchives.nseindia.com', 'data.snb.ch', 'www.asx.com.au', 'www.fss.or.kr', 'snapshot.bok.or.kr', 'www.twse.com.tw'}); self.assertNotIn(chr(0x200b), blok)
+        self.assertEqual({a.split('/')[2] for a in adresy}, {'api.nasdaq.com', 'ec.europa.eu', 'www.jpx.co.jp', 'data-api.ecb.europa.eu', 'www.hkex.com.hk', 'nsearchives.nseindia.com', 'data.snb.ch', 'www.asx.com.au', 'www.fss.or.kr', 'snapshot.bok.or.kr', 'www.twse.com.tw', 'sistemaswebb3-listados.b3.com.br', 'www.banxico.org.mx'}); self.assertNotIn(chr(0x200b), blok)
         self.assertEqual(zd.KAP_PX, 'Kapitalizacje rynków')
 
 
@@ -94265,7 +94265,7 @@ class KapitalizacjeSwiatV713(unittest.TestCase):
         o = self.sw(); stary = json.loads(json.dumps(o)); stary['r']['AU'].update(d='2026-10-31'); stary['r']['HK'].update(d='2026-12-21')
         n = self.sw(stary, asx=RuntimeError('HTTP Error 503')); self.assertEqual(n['r']['AU'], stary['r']['AU']); self.assertEqual(n['r']['HK'], o['r']['HK']); self.assertEqual(n['bl'], {'asx': 'HTTP Error 503'})
         t = lambda m: (self.NOW - datetime.timedelta(minutes=m)).isoformat()   # noqa: E731
-        with mock.patch.object(zd, 'KAP_SW_R', {k: v for k, v in zd.KAP_SW_R.items() if k not in ('KR', 'TW')}):
+        with mock.patch.object(zd, 'KAP_SW_R', {k: v for k, v in zd.KAP_SW_R.items() if k not in ('KR', 'TW', 'BR', 'MX')}):
             self.assertEqual([zd.kap_wymagana('sw', p, {'sw': True}, {'sw': t(m)}, self.NOW) for p, m in ((n, 59), (n, 61), (o, 61), (o, 361))], [False, True, False, True], 'po awarii źródła ponowny odczyt po godzinie')
         p = self.sw(None, nse=RuntimeError('x')); self.assertNotIn('IN', p['r']); self.assertEqual(len(p['r']), 5)
         k = self.sw(stary, ecb=RuntimeError('kurs')); self.assertEqual(k['r']['HK'], stary['r']['HK'], 'bez kursu zostaje poprzedni dzień'); self.assertIn('kursy', k['bl'])
@@ -94291,7 +94291,7 @@ class KapitalizacjeSwiatV713(unittest.TestCase):
 
     def test_kontrola_spojnosc_i_wiek_kazdego_rynku(self):
         k = zd._kontrola_mod(); j = {'v': 1, 'at': self.NOW.isoformat(), 'od': '2026-10-18', 'ok': {'sw': True}, 'part_at': {'sw': self.NOW.isoformat()}, 'sw': self.sw()}
-        j['sw']['r'].update({g: {'d': '2026-11-30', 'v': v, 'wal': w, 'kurs': x, 'kurs_d': '2026-11-30', 'usd': u, 'rok': None} for g, v, w, x, u in (('KR', 4741176.5, 'KRW', 1330.88856, 3562.4), ('TW', 134720.7, 'TWD', 32.92, 4092.4))})
+        j['sw']['r'].update({g: {'d': '2026-11-30', 'v': v, 'wal': w, 'kurs': x, 'kurs_d': '2026-11-30', 'usd': u, 'rok': None} for g, v, w, x, u in (('KR', 4741176.5, 'KRW', 1330.88856, 3562.4), ('TW', 134720.7, 'TWD', 32.92, 4092.4), ('BR', 4699.6, 'BRL', 5.6635, 829.8), ('MX', 11935.3, 'MXN', 18.0, 663.1))}); j['sw']['r']['BR'].update(d='2026-12-22')
         rynki = lambda now: [u for u in k.kapk_uwagi(j, now)['uwagi'] if 'rynki' in u]   # noqa: E731
         self.assertEqual((k.kapk_spojnosc(j), rynki(self.NOW)), ([], [])); self.assertEqual(set(k.KPK_SW), set(zd.KAP_SW_R)); self.assertTrue(all(k.KPK_SW[g][0] == zd.KAP_SW_R[g][0] for g in k.KPK_SW))
         j['sw']['r']['AU']['d'] = '2026-09-30'; del j['sw']['r']['IN']; u = rynki(self.NOW); self.assertEqual(len(u), 1); self.assertIn('IN (brak), AU (2026-09-30)', u[0])
@@ -94398,7 +94398,7 @@ class KapitalizacjeKoreaTajwanV714(unittest.TestCase):
     def test_plik_sprzed_dolozenia_rynku_czytany_po_godzinie(self):
         r = {k: {} for k in zd.KAP_SW_R}; t = lambda m: {'sw': (self.NOW - datetime.timedelta(minutes=m)).isoformat()}   # noqa: E731
         self.assertEqual([zd.kap_wymagana('sw', {'r': x, 'bl': {}}, {'sw': True}, t(61), self.NOW) for x in (r, {k: {} for k in r if k != 'KR'})], [False, True])
-        self.assertEqual(set(zd.KAP_SW_BUDOWA), {'hkex', 'nse', 'snb', 'asx', 'twse', 'fss'}); self.assertEqual(list(zd.KAP_SW_BUDOWA)[-1], 'fss', 'powolny serwer na końcu')
+        self.assertEqual(set(zd.KAP_SW_BUDOWA), {'hkex', 'nse', 'snb', 'asx', 'b3', 'banxico', 'twse', 'fss'}); self.assertEqual(list(zd.KAP_SW_BUDOWA)[-1], 'fss', 'powolny serwer na końcu')
         self.assertTrue({'fss-korea', 'bank-korei', 'twse', 'fred'} <= set(zd.ZRODLA_META['kap_sw']))
 
 
@@ -95019,3 +95019,57 @@ class DecyzjeStopV724(unittest.TestCase):
                     return 'pyta'
         self.assertEqual([f('sdds', '08:20', '06:00'), f('sdds', '08:36', '06:00'), f('sdds', '08:40', '08:36'), f('sdds', '08:56', '08:36'), f('knf', '08:36', '06:00'), f('sdds', '08:45', '06:00', '08:37'), f('sdds', '08:56', '06:00', '08:37')],
                          ['cached', 'pyta', 'cached', 'pyta', 'cached', 'cached', 'pyta'])
+
+
+class KapitalizacjeBrazyliaMeksykV725(unittest.TestCase):
+    """v725: wartość rynku w Brazylii (tabela giełdy; dzień sesji wynika z kursu, którym giełda przelicza sumę) i w Meksyku (miesięczny szereg banku centralnego)."""
+    NOW = datetime.datetime(2026, 12, 23, 14, 20, tzinfo=datetime.timezone.utc)
+    PTAX = (('18/12/2026', '5.6807'), ('21/12/2026', '5.6759'), ('22/12/2026', '5.6635'))
+
+    def br(self, brl=4699550.4, kurs=5.6635, n=200, zm=lambda j: j):
+        """Zapis jak u wydawcy: tysiące, kropka co trzy cyfry, przecinek dziesiętny."""
+        f = lambda x: f'{x:,.2f}'.replace(',', ' ').replace('.', ',').replace(' ', '.')   # noqa: E731
+        w = [{'Column002': f'SPOLKA {i}', 'Column003': f(brl * 1000 / n), 'Column005': f(brl * 1000 / n / kurs)} for i in range(n)]
+        return json.dumps(zm({'Header': {'Date': '2026-12-23T00:00:00', 'Column003': 'R$ (Mil)', 'Column005': 'USD (Mil)'}, 'Body': w,
+                              'Footer': [{'Column002': 'TOTAL (IBOV)', 'Column003': '1,00', 'Column005': '1,00'}, {'Column002': 'TOTAL GERAL', 'Column003': f(brl * 1000), 'Column005': f(brl * 1000 / kurs)}]})).encode()
+
+    def mx(self, zm=lambda s: s):
+        return zm('"Banco de México"\n\n"Periodicidad","Mensual"\n"Unidad","Miles de Pesos"\n"Fecha","SF4774"\n01/10/2025,10891887690\n01/09/2026,11108722206\n01/10/2026,11935255061\n01/11/2026,N/E\n').encode('latin-1')
+
+    def sw(self, pk=None, now=None, ptax=PTAX, **zm):
+        self.adresy = []
+
+        def f(url, headers=None, timeout=60, maks=None):
+            self.adresy.append(url); x = zm.get('br', self.br()) if 'b3.com.br' in url else zm.get('mx', self.mx()) if 'banxico' in url else (
+                b'KEY,FREQ,CURRENCY,CURRENCY_DENOM,EXR_TYPE,EXR_SUFFIX,TIME_PERIOD,OBS_VALUE\nx,D,MXN,EUR,SP00,A,2026-10-30,20.7\nx,D,USD,EUR,SP00,A,2026-10-30,1.15\n')
+            if isinstance(x, Exception):
+                raise x
+            return x
+        self.bcb = mock.Mock(side_effect=(lambda *a: [{'data': d, 'valor': v} for d, v in ptax]) if not isinstance(ptax, Exception) else ptax)
+        with mock.patch.object(zd, 'get_bytes_maks', f), mock.patch.object(zd.time, 'sleep'), mock.patch.object(zd, '_bcb_get', self.bcb), mock.patch.object(zd, 'KAP_SW_BUDOWA', {k: zd.KAP_SW_BUDOWA[k] for k in ('b3', 'banxico')}):
+            return zd.kap_sw(pk, now or self.NOW, {})
+
+    def test_dzien_kurs_i_rok_wczesniej(self):
+        o = self.sw(); B, M = o['r']['BR'], o['r']['MX']; self.assertEqual((o['bl'], o['asof']), ({}, '2026-12-22'))
+        self.assertEqual({k: B[k] for k in ('d', 'v', 'wal', 'kurs', 'kurs_d', 'usd', 'rok', 'h')}, {'d': '2026-12-22', 'v': 4699.6, 'wal': 'BRL', 'kurs': 5.6635, 'kurs_d': '2026-12-22', 'usd': 829.8, 'rok': None, 'h': [['2026-12-22', 4699.6]]})
+        self.assertEqual((M['d'], M['v'], M['wal'], M['rok'], M['kurs'], M['usd']), ('2026-10-31', 11935.3, 'MXN', ['2025-10-31', 10891.9], 18.0, 663.1)); self.assertEqual(self.bcb.call_args[0], (1, '09/12/2026', '23/12/2026'))
+        self.assertEqual(self.sw(o), o); self.assertEqual(len(self.adresy), 3, 'giełda, bank centralny i kurs na koniec miesiąca (31.10.2026 to sobota)')
+
+    def test_historia_dni_i_rok_do_roku(self):
+        s = self.sw(); s['r']['BR'].update(d='2026-12-21', v=4650.0, h=[['2025-12-10', 1.0], ['2025-12-19', 4000.0], ['2025-12-23', 9999.0], ['2026-12-21', 4650.0]])
+        n = self.sw(s)['r']['BR']; self.assertEqual((n['h'][-2:], n['rok']), ([['2026-12-21', 4650.0], ['2026-12-22', 4699.6]], ['2025-12-19', 4000.0]))
+        s['r']['BR']['h'] = [['2025-12-10', 4000.0]] + [[(datetime.date(2026, 1, 1) + datetime.timedelta(days=i)).isoformat(), 4500.0] for i in range(300)]
+        n = self.sw(s)['r']['BR']; self.assertEqual((len(n['h']), n['rok']), (zd.KAP_SW_BR_H, None), 'najbliższy dzień 12 dni wcześniej to za daleko'); self.assertEqual(self.sw(s, br=RuntimeError('503'))['r']['BR'], s['r']['BR'], 'awaria giełdy: poprzedni dzień i historia zostają')
+
+    def test_inny_zapis_i_niepasujacy_kurs(self):
+        o = self.sw()
+        for zm in (lambda j: {**j, 'Header': {**j['Header'], 'Column003': 'R$ (Mi)'}}, lambda j: {**j, 'Footer': j['Footer'][:1]}, lambda j: {**j, 'Body': j['Body'][:-3]}, lambda j: {**j, 'Body': j['Body'][:20]}, lambda j: []):
+            n = self.sw(o, br=self.br(zm=zm)); self.assertEqual((n['r']['BR'], sorted(n['bl'])), (o['r']['BR'], ['b3']))
+        n = self.sw(o, br=self.br(kurs=5.70)); self.assertIn('nie pasuje do żadnego dnia', n['bl']['b3']); self.assertIn('b3', self.sw(o, ptax=RuntimeError('BCB'))['bl']); self.assertIn('skok', self.sw(o, br=self.br(brl=9e6))['bl']['b3'])
+        self.assertEqual(self.sw(None, ptax=self.PTAX + (('23/12/2026', '5.6635'), ('24/12/2026', '5.6635')))['r']['BR']['d'], '2026-12-23', 'nigdy dzień z przyszłości')
+        for zm in (lambda s: s.replace('SF4774', 'SF1'), lambda s: s.replace('Miles', 'Millones'), lambda s: s.replace('Mensual', 'Diaria'), lambda s: s.split('01/10/2025')[0]):
+            n = self.sw(o, mx=self.mx(zm)); self.assertEqual((n['r']['MX'], sorted(n['bl'])), (o['r']['MX'], ['banxico']))
+
+    def test_zrodla_i_kontrola(self):
+        self.assertTrue({'gielda-brazylii', 'bcb', 'banxico'} <= set(zd.ZRODLA_META['kap_sw'])); k = zd._kontrola_mod(); o = self.sw(); f = lambda dni: [w for w in k.kapk_uwagi({'sw': o}, self.NOW + datetime.timedelta(days=dni))['uwagi'] if 'rynki' in w][0]   # noqa: E731
+        self.assertNotIn('BR', f(9)); self.assertIn('BR (2026-12-22)', f(10)); self.assertNotIn('MX', f(50)); self.assertIn('MX (2026-10-31)', f(60))

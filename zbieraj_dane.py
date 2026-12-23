@@ -52489,7 +52489,7 @@ ZRODLA_META.update({'odczyty': ('fred', 'eurostat', 'gus', 'fed-board', 'ecb', '
 # (USA 25 %/sesję, kraj UE 40 %/kwartał, Japonia 25 %/miesiąc); inny kształt albo brak serii = błąd części (nigdy cicha zmiana liczb).
 KAP_V = 1
 KAP_PARTS = ('us', 'eu', 'jp', 'sw')
-KAP_LABEL = {'us': 'USA', 'eu': 'Europa', 'jp': 'Japonia', 'sw': 'Azja, Szwajcaria i Australia'}
+KAP_LABEL = {'us': 'USA', 'eu': 'Europa', 'jp': 'Japonia', 'sw': 'Azja, Szwajcaria, Australia, Brazylia i Meksyk'}
 KAP_PX = 'Kapitalizacje rynków'
 KAP_EVERY_MIN = 20              # min — plik budowany najwyżej co tyle (plik z nieudaną częścią: NIEPELNY_MIN)
 KAP_INT = {'eu': 1440, 'jp': 720, 'sw': 360}   # min — odstęp między odczytami części (Europa: miesięcznie, v712; plik giełdy w Tokio raz na miesiąc); USA wg okna sesji
@@ -52524,9 +52524,9 @@ KAP_H = {'us': 130, 'jp': 30}   # wierszy historii (sesje; miesiące)
 KAP_SEKTORY = {'Technology': 'tech', 'Health Care': 'zdr', 'Finance': 'fin', 'Consumer Discretionary': 'kons', 'Consumer Staples': 'baz', 'Industrials': 'przem',
                'Energy': 'ener', 'Utilities': 'kom', 'Real Estate': 'nier', 'Telecommunications': 'tele', 'Basic Materials': 'mat'}   # reszta (puste, „Miscellaneous”) = 'inne'
 KAP_NIE_AKCJE = re.compile(r'\b(notes?|debentures?|warrants?|rights?|units?|preferred|depositary|subordinated|senior|bonds?|due \d{4})\b|%', re.I)
-KAP_SRC = ('CapitalFlowAI — kapitalizacje rynków akcji: USA (liczba akcji z ostatniego sprawozdania spółki × zamknięcie dnia sesji, zmiana dnia), siedem krajów Europy (koniec miesiąca), Japonia (koniec miesiąca), Hongkong, Szanghaj, Shenzhen i Indie (ostatnia sesja), Szwajcaria, Australia, Korea i Tajwan (koniec miesiąca); '
+KAP_SRC = ('CapitalFlowAI — kapitalizacje rynków akcji: USA (liczba akcji z ostatniego sprawozdania spółki × zamknięcie dnia sesji, zmiana dnia), siedem krajów Europy (koniec miesiąca), Japonia (koniec miesiąca), Hongkong, Szanghaj, Shenzhen, Indie i Brazylia (ostatnia sesja), Szwajcaria, Australia, Korea, Tajwan i Meksyk (koniec miesiąca); '
            'publiczne dane giełd i urzędów, dzień danych przy każdej części')
-ZRODLA_META.update({'kap_us': ('sec', 'massive'), 'kap_eu': ('eurostat', 'ecb'), 'kap_jp': ('jpx', 'ecb'), 'kap_sw': ('hkex', 'nse', 'snb', 'asx', 'fss-korea', 'bank-korei', 'twse', 'ecb', 'fred')})   # v420: wszystkie źródła były już liczone (giełda Nasdaq w ZRODLA_META swiat-dzien) — liczba źródeł bez zmian
+ZRODLA_META.update({'kap_us': ('sec', 'massive'), 'kap_eu': ('eurostat', 'ecb'), 'kap_jp': ('jpx', 'ecb'), 'kap_sw': ('hkex', 'nse', 'snb', 'asx', 'fss-korea', 'bank-korei', 'twse', 'ecb', 'fred', 'gielda-brazylii', 'bcb', 'banxico')})   # v420: wszystkie źródła były już liczone (giełda Nasdaq w ZRODLA_META swiat-dzien) — liczba źródeł bez zmian
 _KAP_T0 = [None]
 
 
@@ -52878,13 +52878,13 @@ def kap_jp(pk, now, fxc):
 #   • giełda w Indiach — dzienne archiwum z wartością każdej spółki (wiersz „Listed”); • bank centralny Szwajcarii — wartość akcji notowanych na koniec miesiąca (od 1996);
 #   • giełda w Australii — tabela miesięczna na stronie statystyk (zakładka = rok).
 KAP_SW_R = {'HK': ('HKD', 1e4, 1.5e5), 'SH': ('CNY', 1.5e4, 2e5), 'SZ': ('CNY', 1e4, 2e5), 'IN': ('INR', 1.5e5, 3e6), 'CH': ('CHF', 700, 7000), 'AU': ('AUD', 1000, 12000),
-            'KR': ('KRW', 1.5e6, 2e7), 'TW': ('TWD', 4e4, 5e5)}   # waluta, zakres mld waluty
+            'KR': ('KRW', 1.5e6, 2e7), 'TW': ('TWD', 4e4, 5e5), 'BR': ('BRL', 1500, 20000), 'MX': ('MXN', 4000, 50000)}   # waluta, zakres mld waluty
 KAP_SW_HK_URL = 'https://www.hkex.com.hk/chi/csm/ws/Highlightsearch.asmx/GetData?LangCode=en&TDD={d.day}&TMM={d.month}&TYYYY={d.year}'
 KAP_SW_IN_URL = 'https://nsearchives.nseindia.com/archives/equities/bhavcopy/pr/PR{d:%d%m%y}.zip'
 KAP_SW_CH_URL = 'https://data.snb.ch/api/cube/capmovshare/data/json/en?dimSel=D0(BEP)&fromDate={od}'
 KAP_SW_AU_URL = 'https://www.asx.com.au/about/market-statistics/historical-market-statistics'
-KAP_SW_FX_URL = 'https://data-api.ecb.europa.eu/service/data/EXR/D.AUD+CHF+CNY+HKD+INR+KRW+USD.EUR.SP00.A?startPeriod={od}&endPeriod={do}&format=csvdata'
-KAP_SW_MAXB = {'hk': 60000, 'in': 4000000, 'ch': 60000, 'au': 1500000, 'kr': 1000000, 'kr_xlsx': 1500000, 'tw': 300000}   # B (23.12.2026: 1,9 kB / 663 kB / 0,9 kB / 225 kB / 190 kB / 148 kB / 16 kB)
+KAP_SW_FX_URL = 'https://data-api.ecb.europa.eu/service/data/EXR/D.AUD+CHF+CNY+HKD+INR+KRW+MXN+USD.EUR.SP00.A?startPeriod={od}&endPeriod={do}&format=csvdata'
+KAP_SW_MAXB = {'hk': 60000, 'in': 4000000, 'ch': 60000, 'au': 1500000, 'kr': 1000000, 'kr_xlsx': 1500000, 'tw': 300000, 'br': 600000, 'mx': 60000}   # B (23.12.2026: 1,9 kB / 663 kB / 0,9 kB / 225 kB / 190 kB / 148 kB / 16 kB)
 KAP_SW_SKOK = 0.30              # największa dopuszczalna zmiana względem poprzedniej wartości nie starszej niż KAP_SW_SKOK_DNI (luźniej niż USA i Japonia: 0,25)
 KAP_SW_SKOK_K = {'KR': 0.45, 'TW': 0.45}   # v714: w 2026 r. zmiany z miesiąca na miesiąc do 28 % (Korea) i 23 % (Tajwan)
 KAP_SW_SKOK_DNI = 45
@@ -53127,21 +53127,72 @@ def kap_sw_twse(st, now):
     return {'TW': [d, v, _kap_koniec_mies(r) if rv else None, rv]}
 
 
+# v725: Brazylia (ostatnia sesja) i Meksyk (koniec miesiąca). Sprawdzone 23.12.2026:
+#   • giełda w Brazylii — publiczna tabela wartości wszystkich notowanych spółek w realach i dolarach; dnia sesji w niej nie ma (nagłówek podaje dzień odczytu), ale kurs, którym giełda przelicza sumę, to kurs
+#     zamknięcia banku centralnego z dnia sesji (22.12.2026: 829,8 mld USD × 5,6635) — z niego wynika dzień. Wartości sprzed roku giełda nie podaje, więc zbieracz zapisuje własną historię dni (h);
+#   • bank centralny Meksyku — miesięczna wartość akcji w obrocie na obu giełdach (tys. MXN, od 1986), z opóźnieniem do dwóch miesięcy; X 2026: 11 935 mld MXN.
+KAP_SW_BR_URL = 'https://sistemaswebb3-listados.b3.com.br/marketValueProxy/marketValueCall/GetStockExchangeDaily/eyJsYW5ndWFnZSI6ImVuLXVzIn0='   # zapytanie = {"language":"en-us"}
+KAP_SW_BR_DNI = 14              # dni wstecz — kursy banku centralnego, wśród których szukany jest dzień sesji
+KAP_SW_BR_H = 275               # sesji historii (rok i zapas)
+KAP_SW_MX_URL = ('https://www.banxico.org.mx/SieInternet/consultarDirectorioInternetAction.do?accion=consultarSeries&locale=es&idCuadro=CF56&sector=7&version=3&series=SF4774'
+                 '&anoInicial={a}&anoFinal={b}&metadatosWeb=true&formatoCSV.x=10&formatoCSV.y=10')
+
+
+def kap_sw_br_parse(raw):
+    """Tabela giełdy w Brazylii (JSON) → (mld BRL, kurs BRL za USD użyty przez giełdę): wiersz „TOTAL GERAL” zgodny z sumą spółek w obu walutach. Inny kształt albo suma = ValueError."""
+    j = kap_json(raw); H = _dict(_dict(j).get('Header')); lb = lambda s: float(str(s).replace('.', '').replace(',', '.'))   # noqa: E731
+    raz = [r for r in _dict(j).get('Footer') or [] if str(_dict(r).get('Column002')).startswith('TOTAL GERAL')]
+    if [H.get('Column003'), H.get('Column005')] != ['R$ (Mil)', 'USD (Mil)'] or len(raz) != 1 or len(j.get('Body') or []) < 150:
+        raise ValueError('tabela giełdy w Brazylii: nieznany układ')
+    out = []
+    for k in ('Column003', 'Column005'):
+        s = lb(raz[0][k])
+        if s <= 0 or abs(sum(lb(r[k]) for r in j['Body']) / s - 1) > 0.001:
+            raise ValueError('tabela giełdy w Brazylii: suma spółek ≠ wiersz razem')
+        out.append(s)
+    return out[0] / 1e6, out[0] / out[1]
+
+
+def kap_sw_b3(st, now):
+    s = _dict(st.get('BR')); v, ku = kap_sw_br_parse(kap_get(KAP_SW_BR_URL, KAP_SW_MAXB['br']))
+    dz = (now - datetime.timedelta(hours=3)).date()
+    K = _bcb_get(1, f'{dz - datetime.timedelta(days=KAP_SW_BR_DNI):%d/%m/%Y}', f'{dz:%d/%m/%Y}')
+    d = max((x for x, w in ((_bcb_date(_dict(r).get('data')), _num(_dict(r).get('valor'))) for r in K if isinstance(r, dict)) if x and w and x <= dz.isoformat() and abs(w - ku) < 6e-5), default=None)
+    if not d:
+        raise ValueError(f'tabela giełdy w Brazylii: kurs {ku:.4f} nie pasuje do żadnego dnia banku centralnego')
+    h = kap_scal(s.get('h'), [[d, round(v, 1)]], KAP_SW_BR_H); r = _kap_rok_temu(d).isoformat()
+    rok = max((x for x in h if x[0] <= r and (datetime.date.fromisoformat(r) - datetime.date.fromisoformat(x[0])).days <= 7), default=(None, None))
+    return {'BR': [d, v, *rok, {'kurs': round(ku, 5), 'kurs_d': d, 'h': h}]}
+
+
+def kap_sw_mx_parse(raw):
+    """Szereg banku centralnego Meksyku (CSV) → {miesiąc: mld MXN}. Inny szereg, jednostka albo częstość = ValueError."""
+    W = [[c.strip() for c in r] for r in csv.reader(io.StringIO(raw.decode('latin-1'))) if r]
+    if ['Fecha', 'SF4774'] not in W or ['Unidad', 'Miles de Pesos'] not in W or ['Periodicidad', 'Mensual'] not in W:
+        raise ValueError('wartość akcji w Meksyku: nieznany szereg')
+    out = {f'{r[0][6:]}-{r[0][3:5]}': float(r[1]) / 1e6 for r in W if len(r) == 2 and re.fullmatch(r'01/(0[1-9]|1[0-2])/20\d\d', r[0]) and re.fullmatch(r'\d+(\.\d+)?', r[1])}
+    return out
+
+
+def kap_sw_banxico(st, now):
+    return {'MX': list(_kap_sw_mies(kap_sw_mx_parse(kap_get(KAP_SW_MX_URL.format(a=now.year - 2, b=now.year), KAP_SW_MAXB['mx']))))}
+
+
 KAP_SW_BUDOWA = {
     'hkex': kap_sw_hkex, 'nse': kap_sw_nse,
     'snb': lambda st, now: {'CH': list(_kap_sw_mies(kap_sw_ch_parse(kap_get(KAP_SW_CH_URL.format(od=_imf_month_add(f'{now.year:04d}-{now.month:02d}', -17)), KAP_SW_MAXB['ch']))))},
     'asx': lambda st, now: {'AU': list(_kap_sw_mies(kap_sw_au_parse(kap_get(KAP_SW_AU_URL, KAP_SW_MAXB['au']))))},
-    'twse': kap_sw_twse, 'fss': kap_sw_fss}   # nadzór w Korei na końcu: jego serwer potrafi milczeć całą minutę
+    'b3': kap_sw_b3, 'banxico': kap_sw_banxico, 'twse': kap_sw_twse, 'fss': kap_sw_fss}   # nadzór w Korei na końcu: jego serwer potrafi milczeć całą minutę
 
 
 def kap_sw(pk, now, fxc):
-    """Część sw: sześć niezależnych źródeł → {'asof', 'r': {rynek: {d, v (mld waluty), wal, kurs (jednostek za USD), kurs_d, usd (mld), rok: [dzień, v] | None}}, 'bl': {źródło: opis}}. Źródło bez odpowiedzi,
+    """Część sw: osiem niezależnych źródeł → {'asof', 'r': {rynek: {d, v (mld waluty), wal, kurs (jednostek za USD), kurs_d, usd (mld), rok: [dzień, v] | None}}, 'bl': {źródło: opis}}. Źródło bez odpowiedzi,
     wartość poza zakresem albo skok ponad KAP_SW_SKOK = poprzedni wiersz z własnym dniem i wpis w bl; nic nowego i nic z poprzedniego pliku = wyjątek."""
     st = {k: v for k, v in _dict(_dict(pk).get('r')).items() if k in KAP_SW_R and isinstance(v, dict)}
     R, bl = {}, {}
     for zr, fn in KAP_SW_BUDOWA.items():
         try:
-            for k, (d, v, rd, rv) in fn(st, now).items():
+            for k, (d, v, rd, rv, *wiecej) in fn(st, now).items():   # v725: Brazylia dokłada własny kurs i historię dni
                 wal, lo, hi = KAP_SW_R[k]
                 kap_liczba(v, lo, hi, k)
                 s = _dict(st.get(k))
@@ -53149,7 +53200,7 @@ def kap_sw(pk, now, fxc):
                     raise ValueError(f'{k}: dzień {d} z przyszłości albo starszy niż już pokazany')
                 if s.get('v') and (datetime.date.fromisoformat(d) - datetime.date.fromisoformat(s['d'])).days <= KAP_SW_SKOK_DNI and abs(v / s['v'] - 1) > KAP_SW_SKOK_K.get(k, KAP_SW_SKOK):
                     raise ValueError(f'{k}: skok o {abs(v / s["v"] - 1) * 100:.0f} %')
-                R[k] = {'d': d, 'v': round(v, 1), 'wal': wal, 'rok': [rd, round(rv, 1)] if rd and rv and 0.3 < v / rv < 3 else None}
+                R[k] = {'d': d, 'v': round(v, 1), 'wal': wal, 'rok': [rd, round(rv, 1)] if rd and rv and 0.3 < v / rv < 3 else None, **(wiecej[0] if wiecej else {})}
         except Exception as e:  # noqa: BLE001 — jedno źródło nie zabiera pozostałych
             bl[zr] = mask(f'{e}')[:120]
     if not R:

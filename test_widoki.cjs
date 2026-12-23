@@ -41138,6 +41138,24 @@ test('v714: Korea w bazie mapy i w karcie, Tajwan tylko w karcie; bez Korei regi
   }
   const zl = kap420.J(); zl.sw = JSON.parse(JSON.stringify(j.sw)); zl.sw.r.KR.v = 4741.2; const Z = kap420.mk('pl', kap420.files(zl)); Z.api.kapApply(zl); assert.deepEqual(Object.keys(Z.api.kapSw(zl)), ['TW']); bl(Z.GB_.jpn.mcap, J.usd + 2757);
 });
+// ===================== v725: Brazylia i Meksyk =====================
+test('v725: Brazylia i Meksyk w bazie mapy i w karcie; reszta regionu z tabeli; sama Brazylia nie zmienia regionu; pl i en', () => {
+  const j = kap420.J(); j.sw = {asof: '2026-10-15', bl: {}, r: {BR: {d: '2026-10-15', v: 4699.6, wal: 'BRL', kurs: 5.6635, kurs_d: '2026-10-15', usd: 829.8, rok: null, h: [['2026-10-15', 4699.6]]}, MX: {d: '2026-09-30', v: 11935.3, wal: 'MXN', kurs: 18, kurs_d: '2026-09-30', usd: 663.1, rok: ['2025-09-30', 10891.9]}}};
+  const K = kap420.mk('pl', kap420.files(j)), A = K.api, G = K.GB_.lat, bez = kap420.mk('pl', kap420.files()), bl = (a, b) => assert.ok(Math.abs(a - b) < 1e-6, a + ' ' + b); bez.api.kapApply(kap420.J()); assert.equal(A.kapApply(j), true);
+  assert.deepEqual(G.iso.slice(0, 2), ['BRA', 'MEX']); bl(G.mcap, 829.8 + 663.1 + (1992 - 871 - 560)); assert.deepEqual(G.w, [829.8, 663.1, 266, 133]); assert.deepEqual(G.fx, [['BRL', 829.8], ['MXN', 663.1]]); assert.deepEqual(G.kap.parts.map(p => p[1]), ['2025-12-31', '2026-09-30', '2026-10-15']);
+  // Chile, Kolumbia i Peru razem = liczba podana przez ich wspólną grupę giełd na koniec 2025 roku
+  const w = JSON.parse(html.match(/id:'lat',.*? w:(\[[\d,]+\])/)[1]); assert.equal(w[2] + w[3] + 105, 504); assert.equal(w.reduce((a, b) => a + b, 0) + 105 + 57, +html.match(/id:'lat',.*?mcap:(\d+)/)[1]);
+  assert.ok(html.includes("const GBASE={more:{lat:'AR, PE',"), 'Peru jest w sumie regionu, więc jest też w opisie bazy');
+  assert.equal(A.kapFull('lat'), false); assert.equal(bez.GB_.lat.mcap, 1992); assert.equal(bez.api.kapBaseRow('lat'), ''); for (const id of ['usa', 'eur', 'chn', 'ind', 'oce', 'jpn', 'can']) assert.equal(K.GB_[id].mcap, bez.GB_[id].mcap, id);
+  assert.ok(kap420.txt(A.kapBaseRow('lat')).includes('Giełda w Brazylii z dnia 15 paź 2026, giełdy w Meksyku z dnia 30 wrz 2026; Chile, Kolumbia'), kap420.txt(A.kapBaseRow('lat')));
+  for (const L of ['pl', 'en']) {
+    const Q = kap420.mk(L, kap420.files(j)); Q.api.KAP.j = j; Q.api.kapApply(j); const x = kap420.txt(Q.api.kapBody()), B = Q.bars.find(b => b.rows.length === 2 && b.rows.some(q => /Meksyk|Mexico/.test(q.l))); assert.ok(B, L);
+    assert.deepEqual(B.rows.map(q => q.l.replace(/<f:[a-z]+>/, '')), L === 'pl' ? ['Brazylia', 'Meksyk'] : ['Brazil', 'Mexico']); assert.ok(B.rows[0].l.includes('br') && B.rows[1].l.includes('mx'), 'flagi'); assert.ok(B.rows[0].vt.endsWith('—') && B.rows[1].vt.includes('class="pos">▲ +9'));
+    assert.ok(x.includes(L === 'pl' ? 'Bez wartości sprzed roku: Brazylia.' : 'No value from a year ago: Brazil.'));
+    assert.ok(!/undefined|NaN|kap4|kap7|\{[a-z]\}|B3|BCB|Banxico/.test(x + kap420.txt(Q.api.kapBaseRow('lat')))); assert.ok(x.includes(L === 'pl' ? 'Azja, Szwajcaria, Australia, Brazylia i Meksyk' : 'Asia, Switzerland, Australia, Brazil and Mexico'));
+  }
+  const s = kap420.J(); s.sw = {asof: '2026-10-15', bl: {}, r: {BR: j.sw.r.BR}}; const Z = kap420.mk('pl', kap420.files(s)); Z.api.kapApply(s); assert.equal(Z.GB_.lat.mcap, 1992); assert.equal(Z.GB_.lat.kap, null);
+});
 // ===================== v715: baza Izraela z końca 2025 roku =====================
 test('v715: Bliski Wschód — baza to suma krajów z jednego dnia, a wagi funduszy, krajów i walut to te same liczby; opis mówi, skąd jest Izrael; pl i en', () => {
   const g = html.slice(html.indexOf(" {id:'mea', lat:25"), html.indexOf(" {id:'afr', lat:2"));
