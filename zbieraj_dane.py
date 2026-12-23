@@ -37597,6 +37597,21 @@ def main():
             if isinstance(prev_f2, dict):
                 save('fred2', prev_f2)
     # v411: koniec bloku FRED 2
+    # v721: OSTATNIE ODCZYTY DO KALENDARZA (data/odczyty.json) — co ODC_EVERY min, a po minionym terminie publikacji co ODC_PO_MIN min, aż pojawi się nowy miesiąc; bez klucza FRED poprzedni plik bez zmian
+    prev_od = previous('odczyty')
+    if not fred_key or not odc_pora(prev_od, previous('kalendarz')):
+        if isinstance(prev_od, dict):
+            save('odczyty', prev_od)
+            if fred_key:
+                META['ok']['odczyty'] = 'cached'
+    else:
+        try:
+            od_ = build_odczyty(fred_key, prev_od); save('odczyty', od_); META['ok']['odczyty'] = all(od_['ok'].values())
+        except Exception as e:  # noqa
+            META['errors'].append(mask(f'{ODC_PX}: {e}')[:200]); META['ok']['odczyty'] = False
+            if isinstance(prev_od, dict):
+                save('odczyty', prev_od)
+    # v721: koniec
     # v420 (F11Z23): KAPITALIZACJE RYNKÓW AKCJI Z DANYCH BIEŻĄCYCH — USA (suma po odsianiu duplikatów klas), Europa (7 krajów, rachunki kwartalne), Japonia (koniec miesiąca) (data/kapitalizacje.json: trzy części z własnym ok / part_at / errs)
     # — co KAP_EVERY_MIN min (plik z częścią nieudaną: NIEPELNY_MIN, fresh_pelny); części mają własne rytmy (USA: raz na sesję w ciszy między sesjami, Europa co 3 doby, Japonia co 12 h); awaria budowniczego = poprzedni plik bez zmian
     # (błąd w meta.json). META ok: kap_us, kap_eu, kap_jp (cached = odczyt jeszcze niepotrzebny).
@@ -51958,6 +51973,129 @@ def build_fred2(key, prev=None):
 
 
 ZRODLA_META.update({'fred2': 'fred'})   # v411: te same serie z tego samego interfejsu i klucza co fred.json — liczba źródeł bez zmian
+
+
+# ===================== v721: OSTATNIE ODCZYTY DO KALENDARZA (data/odczyty.json) =====================
+# Kalendarz mówi, kiedy wychodzą dane; ten plik mówi, co ostatnio wyszło. Klucze = kody terminów kalendarza. Wiersze [miesiąc, a, b] rosnąco, najwyżej ODC_N:
+#   us_pce [r/r, bazowa r/r] · us_sprzedaz, g17 [m/m, r/r] · us_trwale [m/m] · us_budowy [tys. w skali roku, m/m] · us_handel [saldo towarów i usług, mld USD] — szeregi wyrównane sezonowo z FRED (ten sam klucz);
+#   eu_prod, eu_handel [m/m po wyrównaniu sezonowym, r/r po wyrównaniu dni roboczych] · eu_esi [punkty] — Eurostat, strefa euro w najnowszym składzie. Brak miesiąca = brak wiersza, nigdy zero.
+# Zakresy: skrajne wartości od 1992 r. (sprzedaż m/m −14…+19, dobra trwałe −21…+26, produkcja −13…+7, budowy 478…2273 tys., saldo −133…−1 mld, PCE r/r −1,5…+7,2) z zapasem.
+ODC_V = 1
+ODC_EVERY = 120      # min — zwykły rytm
+ODC_PO_MIN = 15      # min — częściej tylko wtedy, gdy termin z kalendarza minął, a w pliku nie ma jeszcze nowego miesiąca (najwyżej dobę po terminie)
+ODC_N = 13
+ODC_PX = 'Odczyty do kalendarza'
+ODC_FRED = {'us_pce': ('PCEPI', 'PCEPILFE'), 'us_sprzedaz': ('RSAFS',), 'us_trwale': ('DGORDER',), 'us_budowy': ('HOUST',), 'g17': ('INDPRO',), 'us_handel': ('BOPGSTB',)}
+ODC_POZIOM = {'PCEPI': (50, 400), 'PCEPILFE': (50, 400), 'RSAFS': (1e5, 5e6), 'DGORDER': (5e4, 5e6), 'HOUST': (100, 5000), 'INDPRO': (40, 300), 'BOPGSTB': (-1e6, 5e5)}
+ODC_EU_URL = 'https://ec.europa.eu/eurostat/api/dissemination/sdmx/2.1/data/{q}?startPeriod={od}&format=SDMX-CSV'
+ODC_EU = {'eu_prod': ('sts_inpr_m/M.PRD.B-D.SCA+CA.PCH_PRE+PCH_SM.EA21+EA20', ('SCA', 'PCH_PRE'), ('CA', 'PCH_SM')),
+          'eu_handel': ('sts_trtu_m/M.VOL_SLS.G47.SCA+CA.PCH_PRE+PCH_SM.EA21+EA20', ('SCA', 'PCH_PRE'), ('CA', 'PCH_SM')),
+          'eu_esi': ('ei_bssi_m_r2/M.BS-ESI-I.SA.EA21', ('SA', None), None)}
+ODC_KEYS = tuple(ODC_FRED) + tuple(ODC_EU)
+ODC_ZAKRES = {'us_pce': (-5, 25), 'us_sprzedaz': (-40, 60), 'us_trwale': (-45, 60), 'us_budowy': (100, 5000), 'g17': (-30, 30), 'us_handel': (-600, 300), 'eu_prod': (-40, 40), 'eu_handel': (-40, 40), 'eu_esi': (30, 160)}
+ODC_PRZES = {'us_pce': 1, 'g17': 1, 'us_handel': 2}   # termin bez okresu w terminarzu: ile miesięcy wstecz jest miesiąc danych
+
+
+def odc_okres(e):
+    """Miesiąc, którego dotyczy termin kalendarza („RRRR-MM”); None = nie wiadomo."""
+    p, k, t = e.get('p'), e.get('k'), str(e.get('t') or '')
+    if isinstance(p, str) and re.fullmatch(r'\d{4}-\d{2}', p):
+        return p
+    return _q_ym_add(t[:7], -ODC_PRZES[k]) if p is None and k in ODC_PRZES and re.match(r'\d{4}-\d{2}-\d{2}T', t) else None
+
+
+def _odc_ost(p, k):
+    try:
+        return str(p['s'][k][-1][0])
+    except (KeyError, IndexError, TypeError):
+        return ''
+
+
+def odc_pora(prev, kal):
+    """Czy pobierać teraz: plik starszy niż ODC_EVERY (niepełny: NIEPELNY_MIN) albo właśnie minął termin publikacji, a nowego miesiąca jeszcze nie ma."""
+    if not (isinstance(prev, dict) and prev.get('v') == ODC_V and fresh_pelny(prev, ODC_EVERY)):
+        return True
+    if fresh(prev, ODC_PO_MIN):
+        return False
+    for cz in _dict(_dict(kal).get('e')).values():
+        for e in cz if isinstance(cz, list) else ():
+            if isinstance(e, dict) and e.get('k') in ODC_KEYS:
+                w, p = _age_h(str(e.get('t') or '').replace('Z', '+00:00')), odc_okres(e)
+                if w is not None and 0.05 <= w <= 24 and p and _odc_ost(prev, e['k']) < p:
+                    return True
+    return False
+
+
+def odc_wiersze(k, S):
+    """Szeregi miesięczne [{miesiąc: poziom}, …] → wiersze klucza k."""
+    A = S[0]
+
+    def zm(X, m, n):
+        p = X.get(_q_ym_add(m, -n))
+        return round((X[m] / p - 1) * 100, 3) if m in X and p else None
+    f = {'us_pce': lambda m: [zm(A, m, 12), zm(S[1], m, 12)], 'us_trwale': lambda m: [zm(A, m, 1)], 'us_budowy': lambda m: [A[m], zm(A, m, 1)],
+         'us_handel': lambda m: [round(A[m] / 1000, 3)]}.get(k, lambda m: [zm(A, m, 1), zm(A, m, 12)]) if k in ODC_FRED else None
+    return [[m] + w for m in sorted(A) for w in (f(m),) if w[0] is not None]
+
+
+def odc_eurostat(raw, a, b):
+    """CSV Eurostatu → [[miesiąc, a, b]] dla składu strefy euro z najnowszym miesiącem (przy równym: większy skład)."""
+    r = csv.DictReader(io.StringIO(raw.decode('utf-8-sig')))
+    if not {'s_adj', 'geo', 'TIME_PERIOD', 'OBS_VALUE'} <= set(r.fieldnames or ()):
+        raise ValueError('inny układ odpowiedzi')
+    D = {}
+    for w in r:
+        v = _num(w['OBS_VALUE'] or '')
+        if _isnum(v) and re.fullmatch(r'EA\d{2}', w['geo'] or '') and re.fullmatch(r'\d{4}-\d{2}', w['TIME_PERIOD'] or ''):
+            D.setdefault(w['geo'], {}).setdefault((w['s_adj'], w.get('unit')), {})[w['TIME_PERIOD']] = v
+    G = [(max(x[a]), g) for g, x in D.items() if x.get(a)]
+    if not G:
+        raise ValueError('pusta odpowiedź')
+    x = D[max(G)[1]]
+    return [[m, x[a][m]] + ([_dict(x.get(b)).get(m)] if b else []) for m in sorted(x[a])]
+
+
+def build_odczyty(key, prev=None):
+    """data/odczyty.json (opis w nagłówku sekcji). Błąd klucza: poprzednie wiersze z własną chwilą, ok[k] = False; żaden nie odpowiedział = wyjątek."""
+    prev = prev if isinstance(prev, dict) and prev.get('v') == ODC_V else {}
+    out = {'v': ODC_V, 'at': NOW, 'ok': {}, 'part_at': {}, 's': {}}
+    errs = {}
+    for i, k in enumerate(ODC_KEYS):
+        if i:
+            time.sleep(FRED_SLEEP)
+        try:
+            if k in ODC_FRED:
+                S = []
+                for sid in ODC_FRED[k]:
+                    if S:
+                        time.sleep(FRED_SLEEP)
+                    S.append({d[:7]: v for d, v in fr2_rows(get_json(f'{FRED}?series_id={sid}&api_key={key}&file_type=json&sort_order=desc&limit=30'), sid, *ODC_POZIOM[sid])})
+                w = odc_wiersze(k, S)
+            else:
+                q, a, b = ODC_EU[k]
+                w = odc_eurostat(get_bytes(ODC_EU_URL.format(q=q, od=_q_ym_add(NOW[:7], -15)), timeout=40), a, b)
+            w = [r for r in w if r[0] <= NOW[:7]][-ODC_N:]
+            if not w:
+                raise ValueError('brak wierszy')
+            lo, hi = ODC_ZAKRES[k]
+            if not all(lo <= r[1] <= hi for r in w):
+                raise ValueError('wartość poza zakresem')
+            if w[-1][0] < _odc_ost(prev, k):
+                raise ValueError(f'źródło cofnęło się do {w[-1][0]}')
+            out['s'][k] = w; out['ok'][k] = True; out['part_at'][k] = NOW
+        except Exception as e:  # noqa — jeden klucz z błędem nie psuje reszty
+            errs[k] = mask(f'{e}')[:160]; out['ok'][k] = False
+            if isinstance(_dict(prev.get('s')).get(k), list):
+                out['s'][k] = prev['s'][k]; out['part_at'][k] = _dict(prev.get('part_at')).get(k) or prev.get('at')
+    if not any(out['ok'].values()):
+        raise RuntimeError('; '.join(f'{k}: {v}' for k, v in errs.items())[:300])
+    if errs:
+        out['errs'] = errs
+        META['errors'].append(mask(f'{ODC_PX}: ' + '; '.join(f'{k}: {v}' for k, v in errs.items()))[:300])
+    return out
+
+
+ZRODLA_META.update({'odczyty': ('fred', 'eurostat')})   # v721: te same dwa źródła co dotąd — liczba źródeł bez zmian
 
 
 # ===================== v420 (F11Z23): KAPITALIZACJE RYNKÓW AKCJI Z DANYCH BIEŻĄCYCH — USA, EUROPA (7 KRAJÓW), JAPONIA (data/kapitalizacje.json) =====================

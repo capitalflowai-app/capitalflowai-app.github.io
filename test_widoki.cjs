@@ -31768,8 +31768,8 @@ test('v436: kalendarz makro — własna lista ważności (3 czerwony, 2 pomarań
 test('v414 (W2): kalendarz makro — wybór okresu, rozwinięcie i zapamiętanie; pliki pobierane dopiero w GLOBAL i raz (te same co karta)', () => {
   const K = kal414.mk('pl', kal414.files(), {mode: 'crypto'});
   assert.deepEqual(K.calls, ['meta'], 'poza GLOBAL panel nic nie pobiera (tylko meta, jak karta)'); K.api.renderKalMini(); K.api.kalmKick(); assert.deepEqual(K.calls, ['meta']);
-  K.st.mode = 'global'; K.api.kalmKick(); assert.deepEqual([...K.calls].sort(), ['bilans-usa', 'gospodarki', 'inflacja', 'kalendarz', 'kalendarz2', 'meta', 'stopy', 'usa-makro'], 'w GLOBAL oba pliki kalendarza i pięć plików wartości, po jednym razie'); K.api.kalmKick(); K.api.renderKalMini();
-  assert.equal(K.calls.filter(c => c === 'kalendarz').length, 1, 'powtórne rysowanie nie pobiera ponownie (przerwa 10 min)'); assert.equal(K.calls.filter(c => c === 'kalendarz2').length, 1); assert.equal(K.calls.length, 8, 'powtórne rysowanie nie pobiera też plików wartości (przerwa 30 min, po błędzie minuta)');
+  K.st.mode = 'global'; K.api.kalmKick(); assert.deepEqual([...K.calls].sort(), ['bilans-usa', 'gospodarki', 'inflacja', 'kalendarz', 'kalendarz2', 'meta', 'odczyty', 'stopy', 'usa-makro'], 'w GLOBAL oba pliki kalendarza i sześć plików wartości, po jednym razie'); K.api.kalmKick(); K.api.renderKalMini();
+  assert.equal(K.calls.filter(c => c === 'kalendarz').length, 1, 'powtórne rysowanie nie pobiera ponownie (przerwa 10 min)'); assert.equal(K.calls.filter(c => c === 'kalendarz2').length, 1); assert.equal(K.calls.length, 9, 'powtórne rysowanie nie pobiera też plików wartości (przerwa 30 min, po błędzie minuta)');
   assert.equal(K.els['#g-kmi'].hidden, false); assert.ok(K.rail.length >= 1, 'prawa kolumna odświeżona (gRailRender)');
   assert.deepEqual([...K.sec().matchAll(/data-kmi-p="(\w)" aria-pressed="(\w+)"/g)].map(m => m[1] + m[2]), ['dfalse', 'wtrue', 'mfalse'], 'domyślnie tydzień');
   assert.ok(K.sec().startsWith('<section class="panel kmi" id="g-rkmi">') && K.sec().includes('Kalendarz makro') && K.html().includes('Kalendarz makro'), 'ta sama treść w kolumnie i pod parą wskaźników');
@@ -41259,4 +41259,27 @@ test('v720: gospodarki świata — zły plik, mało krajów, angielski, miejsce 
   const now = {now: '2026-12-23T13:00:00Z'}, ev = k => ({k, ms: Date.parse('2027-01-29T10:00:00Z'), r: 'eu', w: 2, g: 'd', p: null, pl: {day: '2027-01-29', hm: '11:00'}}), v = (L, F, k) => kal372.txt(kal414.loaded(L, F, now).api.kalmVal(ev(k)));
   const F = Object.assign({}, kal414.files(), {gospodarki: rl366.clone(GOS720)}); assert.equal(v('pl', F, 'pl_pkb'), 'Ostatnio (Q3 2026): +3,6% r/r, po wyrównaniu sezonowym'); assert.equal(v('en', F, 'eu_pkb_flash'), 'Latest (Q3 2026): +1.3% y/y, seasonally adjusted');
   F.gospodarki.pkb.PL.y = [['2025-Q3', 3]]; assert.equal(v('pl', F, 'pl_pkb'), '', 'stary kwartał'); delete F.gospodarki; assert.equal(v('pl', F, 'pl_pkb'), '', 'bez pliku');
+});
+
+test('v721: ostatnie odczyty w kalendarzu — każdy układ wiersza, zero po zaokrągleniu bez znaku, brak danych = bez wiersza', () => {
+  const now = {now: '2026-12-23T13:00:00Z'}, O = {v: 1, s: {us_pce: [['2026-09', 3.67, 3.14], ['2026-10', 3.845, 3.261]], us_sprzedaz: [['2026-11', 0.006, 6.248]], us_trwale: [['2026-10', 0.239]], us_budowy: [['2026-11', 1191, -7.098]],
+    g17: [['2026-11', -0.122, 1.841]], us_handel: [['2026-10', -120.267]], eu_prod: [['2026-10', 0.2, -0.2]], eu_handel: [['2026-10', 0.4, null]], eu_esi: [['2026-11', 95.8]]}};
+  const ev = (k, x) => Object.assign({k, ms: Date.parse('2027-01-07T10:00:00Z'), r: 'us', w: 2, g: 'z', p: null, pl: {day: '2027-01-07', hm: '11:00'}}, x);
+  const api = (L, o) => kal414.loaded(L, Object.assign({}, kal414.files(), {odczyty: o === undefined ? O : o, gospodarki: GOS720}), now).api, v = (A, k) => kal372.txt(A.kalmVal(ev(k)));
+  const P = api('pl');
+  for (const [k, s] of [['us_pce', 'Ostatnio (październik 2026): 3,8% r/r, bazowa 3,3%'], ['us_sprzedaz', 'Ostatnio (listopad 2026): 0,0% m/m, +6,2% r/r'], ['us_trwale', 'Ostatnio (październik 2026): +0,2% m/m'],
+    ['us_budowy', 'Ostatnio (listopad 2026): 1191 tys. w skali roku, −7,1% m/m'], ['g17', 'Ostatnio (listopad 2026): −0,1% m/m, +1,8% r/r'], ['us_handel', 'Ostatnio (październik 2026): saldo −120,3 mld USD'],
+    ['eu_prod', 'Ostatnio (październik 2026): +0,2% m/m, −0,2% r/r'], ['eu_handel', 'Ostatnio (październik 2026): +0,4% m/m'], ['eu_esi', 'Ostatnio (listopad 2026): 95,8 pkt (średnia z wielu lat: 100)'],
+    ['eu_bezrob', 'Ostatnio (październik 2026): bezrobocie 6,6%'], ['eu_pkb', 'Ostatnio (Q3 2026): +1,3% r/r, po wyrównaniu sezonowym']]) assert.equal(v(P, k).replace(/\u00a0/g, ' '), s, k);
+  const E = api('en'); assert.equal(v(E, 'us_handel'), 'Latest (October 2026): balance USD −120.3 bn'); assert.equal(v(E, 'us_budowy').replace(',', ''), 'Latest (November 2026): 1191k annualised, −7.1% m/m'); assert.equal(v(E, 'us_pce'), 'Latest (October 2026): 3.8% y/y, core 3.3%');
+  for (const o of [null, {}, {s: 5}, {s: {us_pce: [['2026-02', 3.1, 2.9]], us_handel: 'x', us_trwale: [['2026-10', '0.2']]}}]) { const A = api('pl', o); for (const k of ['us_pce', 'us_handel', 'us_trwale', 'us_sprzedaz', 'h41', 'constructor']) assert.equal(A.kalmVal(ev(k)), '', k + ': brak, stare albo zepsute dane'); }
+});
+
+test('v721: po publikacji wynik widać tylko wtedy, gdy dotyczy miesiąca z tego terminu — w małym kalendarzu i w karcie 14 dni', () => {
+  const now = {now: '2026-12-23T15:00:00Z'}, E = kal372.E, J = kal372.files().kalendarz, e = {pkb_us: [E('2026-12-23T13:30Z', 'us_pce', {r: 'us', w: 3}), E('2026-12-23T13:30Z', 'us_pkb', {r: 'us', w: 3})], sprz_us: [E('2026-12-23T13:30Z', 'us_trwale', {r: 'us', w: 1, p: '2026-11'})]};
+  const mk = m => { const F = Object.assign({}, kal414.files(), {kalendarz: Object.assign({}, J, {at: '2026-12-23T11:00:00+00:00', e: Object.assign({}, Object.fromEntries(Object.keys(J.e).map(k => [k, []])), e)}), kalendarz2: null, odczyty: {v: 1, s: {us_pce: [[m, 3.7, 3.2]], us_trwale: [[m, 1.1]]}}});
+    const K = kal414.loaded('pl', F, now); K.els['#g-kalendarz'].classList.s.add('zw-on'); K.api.KALZ.min = 1; K.api.kalLoad(1); K.api.renderKalMini(); return [K.sec(), kal372.sp(K.els['#g-kalendarz'].innerHTML)]; };
+  const wyn = (h, c) => (h.match(new RegExp('<li class="' + c + '-e w\\d ' + c + '-past ' + c + '-wyn">', 'g')) || []).length;
+  let [a, b] = mk('2026-10'); assert.equal(wyn(a, 'kmi') + wyn(b, 'kal'), 0, 'stary miesiąc przy minionym terminie wyglądałby jak wynik'); assert.ok(!a.includes('kmi-v') && !b.includes('kmi-v') && b.includes('kal-past'));
+  [a, b] = mk('2026-11'); assert.equal(wyn(a, 'kmi'), 1); assert.equal(wyn(b, 'kal'), 2, 'PCE i dobra trwałe; PKB bez pewnego okresu — bez wyniku'); assert.ok(a.includes('Ostatnio (listopad 2026): 3,7% r/r, bazowa 3,2%') && b.includes('Ostatnio (listopad 2026): +1,1% m/m'));
 });

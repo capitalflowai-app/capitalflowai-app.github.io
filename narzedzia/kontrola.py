@@ -10702,6 +10702,55 @@ def gospodarki_kontrola(g, usam=None, now=None):
     return out
 
 
+# ---------------------------------------------------------------- v721: ostatnie odczyty do kalendarza (data/odczyty.json)
+ODC_K = {'us_pce': ('inflacja PCE USA', 75), 'us_sprzedaz': ('sprzedaż detaliczna USA', 60), 'us_trwale': ('dobra trwałe USA', 75), 'us_budowy': ('budowy domów USA', 65), 'g17': ('produkcja USA', 60),
+         'us_handel': ('handel zagraniczny USA', 85), 'eu_prod': ('produkcja strefy euro', 90), 'eu_handel': ('sprzedaż strefy euro', 85), 'eu_esi': ('nastroje strefy euro', 55)}   # dni od końca miesiąca danych: zwykły dzień następnej publikacji + ok. 2 tygodnie; tylko uwaga
+ODC_K_PRZES = {'us_pce': 1, 'g17': 1, 'us_handel': 2}
+ODC_K_PO = (180, 2880)   # min po terminie: od kiedy i do kiedy brak nowego miesiąca jest uwagą
+PLIKI.insert(PLIKI.index('krypto-dzien'), 'odczyty')
+LIMIT_MIN['odczyty'] = 12 * 60
+
+
+def odczyty_kontrola(o, kal=None, now=None):
+    now = now or NOW
+    out = {'rows': [], 'uwagi': [], 'wiersze': [], 'spojnosc': []}
+    if not (isinstance(o, dict) and o.get('v') == 1):
+        return out
+    S = o.get('s') if isinstance(o.get('s'), dict) else {}
+    ost, stare = {}, []
+    for k, (ety, dni) in ODC_K.items():
+        w = S.get(k) if isinstance(S.get(k), list) else []
+        m = [r[0] for r in w if isinstance(r, list) and len(r) > 1 and isinstance(r[0], str) and _rl_k_num(r[1]) is not None]
+        if not m or len(m) != len(w) or m != sorted(set(m)):
+            out['spojnosc'].append(f'{ety}: ' + ('brak wierszy' if not m else 'zły wiersz albo kolejność miesięcy'))
+            if not m:
+                continue
+        ost[k] = max(m)
+        wiek = wiek_danych(ost[k], 'month', 'm', now)
+        if wiek is not None and wiek > dni * 1440:
+            stare.append(f'{ety} {ost[k]}')
+    if ost:
+        naj = min(ost.values())
+        nt = 'dawno bez nowego miesiąca: ' + ', '.join(stare) + ' — wydawca spóźnia się albo plik się nie odświeża; najwyżej uwaga' if stare else ''
+        out['rows'].append(('odczyty do kalendarza', '⚠\ufe0f' if stare else '✅', wiek_danych(naj, 'month', 'm', now), naj, nt))
+        if nt:
+            out['uwagi'].append(f'Odczyty do kalendarza: {nt}')
+    for cz in ((kal or {}).get('e') or {}).values() if isinstance(kal, dict) and isinstance(kal.get('e'), dict) else ():
+        for e in cz if isinstance(cz, list) else ():
+            try:
+                k = e['k']; t = dt.datetime.fromisoformat(e['t'].replace('Z', '+00:00')); p = e.get('p')
+                if p is None and k in ODC_K_PRZES:
+                    n = t.year * 12 + t.month - 1 - ODC_K_PRZES[k]; p = f'{n // 12}-{n % 12 + 1:02d}'
+                if k in ost and p and ODC_K_PO[0] <= (now - t).total_seconds() / 60 <= ODC_K_PO[1]:
+                    jest = ost[k] >= p
+                    out['wiersze'].append((f'{ODC_K[k][0]} za {p}' + ('' if jest else f': nadal {ost[k]}'), '✅' if jest else '⚠\ufe0f'))
+                    if not jest:
+                        out['uwagi'].append(f'Odczyty do kalendarza: {ODC_K[k][0]} za {p} miała wyjść {e["t"][:10]}, a plik ma {ost[k]}')
+            except (KeyError, TypeError, ValueError, AttributeError):
+                continue
+    return out
+
+
 # ---------------------------------------------------------------- v367 (F5Z2): prąd i CO2 (data/prad.json) ----------------------------------------------------------------
 # Plik: pl (Polska: cena energii w kwadransach doby, dziś i jutro, zł/MWh), co2 (cena uprawnień do emisji, €/t i zł/t, dziennie także w weekendy), str (15 stref Europy:
 # dzień dzisiejszy i jutrzejszy jako [średnia, min, max, liczba okresów], €/MWh). Świeżość trzech części osobnymi wierszami (lista SWIEZOSC bez zmian), najwyżej ⚠️.
@@ -17749,6 +17798,15 @@ def kontrola():
     except Exception as e:  # noqa
         R['zgodnosc']['gospodarki'] = {'blad': str(e)[:120]}
         R['uwagi'].append(f'gospodarki świata (v720): kontrola przerwana ({str(e)[:80]})')
+    try:   # v721: ostatnie odczyty do kalendarza — wiek miesięcy i nowy miesiąc po terminie publikacji
+        T_ = odczyty_kontrola(files.get('odczyty'), files.get('kalendarz'))
+        for label, st, w, txt, note in T_['rows']:
+            R['swiezosc'].append({'zrodlo': label, 'status': st, 'wiek_min': w, 'data': txt, 'uwaga': note})
+        R['uwagi'] += T_['uwagi']
+        R['zgodnosc']['odczyty'] = {'spojnosc': T_['spojnosc'], 'wiersze': T_['wiersze']} if T_['rows'] else None
+    except Exception as e:  # noqa
+        R['zgodnosc']['odczyty'] = {'blad': str(e)[:120]}
+        R['uwagi'].append(f'odczyty do kalendarza (v721): kontrola przerwana ({str(e)[:80]})')
     # 3c-v367. prąd i CO2 (data/prad.json): świeżość trzech części osobnymi wierszami (lista SWIEZOSC bez zmian), sprzeczności w pliku (❌) i progi/porównania (najwyżej ⚠️) — z plików strony, bez zapytań
     try:
         for label, st, w, txt, note in prad_swiezosc(files.get('prad')):
@@ -19072,6 +19130,11 @@ def raport_md(R):
             L.append('- Gospodarki świata: ' + (f'? kontrola przerwana ({go_["blad"]})' if go_.get('blad') else
                      ('niespójności w pliku: ' + '; '.join(go_['spojnosc'][:3]) + ' ⚠\ufe0f · ' if go_.get('spojnosc') else '')
                      + ' · '.join(f'{o} {zn}' for o, zn in go_.get('wiersze') or []) or '—') + '.')
+        od_ = Z.get('odczyty')   # v721
+        if od_:
+            L.append('- Odczyty do kalendarza: ' + (f'? kontrola przerwana ({od_["blad"]})' if od_.get('blad') else
+                     ('niespójności w pliku: ' + '; '.join(od_['spojnosc'][:3]) + ' ⚠\ufe0f · ' if od_.get('spojnosc') else '')
+                     + (' · '.join(f'{o} {zn}' for o, zn in od_.get('wiersze') or []) or 'w ostatnich dwóch dniach nic nowego nie wychodziło ✅')) + '.')
         prz = Z.get('prad')   # v367: prąd i CO2 — sprzeczności w pliku i porównania (RCE ze strefą Polska i indeksem giełdowym, ceny ujemne tylko informacją); brak pliku = bez linii
         if prz:
             L.append('- Prąd i CO2 (z pliku strony): ' + (f'? kontrola przerwana ({prz["blad"]})' if prz.get('blad') else

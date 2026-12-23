@@ -2343,7 +2343,7 @@ textarea.kt-f{min-height:110px;resize:vertical}
 .kmi .kmi-leg span{display:inline-flex;align-items:center;gap:5px}
 .kmi .kmi-i{display:block;width:9px;height:9px;border-radius:50%;background:var(--or);justify-self:end}
 .kmi .kmi-i.w3{background:var(--rd)}
-.kmi .kmi-v{display:block;margin-top:2px;font-size:11px;font-weight:400;line-height:1.3;color:var(--mut);font-variant-numeric:tabular-nums}
+.kmi .kmi-v,.kal-t .kmi-v{display:block;margin-top:2px;font-size:11px;font-weight:400;line-height:1.3;color:var(--mut);font-variant-numeric:tabular-nums}
 .kmi .kmi-rng::first-letter{text-transform:uppercase}
 .gzd{margin:14px 0 12px;padding:10px 0 0;border-top:1px solid var(--line)}.gzd .gzd-t{margin:0;font-size:12px;font-weight:600;color:var(--tx)}.gzd .gzd-d{margin:8px 0 0;font-size:12px;line-height:1.55;color:var(--mut)}.gzd .gzd-d b{color:var(--tx);font-weight:600}.gzd .gzd-d b small{font-weight:400;color:var(--mut)}.gzd .gzd-d p{margin:1px 0 0}.gzd .gzd-c{display:inline-block;white-space:nowrap;margin:0 0 0 5px;color:var(--tx)}.gzd .gzd-c img{margin:0 3px 0 0;vertical-align:-2px}
 .kmi .kmi-day{margin:10px 0 2px;font-size:12px;font-weight:600;color:var(--tx);overflow-wrap:anywhere}
@@ -2356,7 +2356,7 @@ textarea.kt-f{min-height:110px;resize:vertical}
 .kmi .kmi-t{font-size:12px;line-height:1.3;color:var(--tx);overflow-wrap:anywhere;min-width:0}
 .kmi .kmi-t small{font-size:10.5px;font-weight:500;color:var(--mut)}
 .kmi .kmi-e.w3 .kmi-t{font-weight:600}
-.kmi .kmi-past{opacity:.55}
+.kmi .kmi-past{opacity:.55}#g-kalendarz .kal-past.kal-wyn,.kmi .kmi-past.kmi-wyn{opacity:1}
 .kmi .kmi-sc{max-height:300px;overflow-y:auto;overscroll-behavior:contain;margin:0 -4px;padding:0 4px}
 .kmi .kmi-more{margin:6px 0 0;padding:6px 0;background:none;border:0;color:var(--bl);font-size:12px;font-weight:500;cursor:pointer;text-align:left}
 .kmi .pnote{margin:8px 0 0}
@@ -4731,6 +4731,8 @@ const EXTRA395={"pl":{"st719.luka":"„—” oznacza, że nie ma raportu sprzed
 for(const l in EXTRA395)if(I18N[l])Object.assign(I18N[l],EXTRA395[l]);
 const EXTRA396={"pl":{"gp720.t":"Gospodarki świata: wzrost i bezrobocie","gp720.sub":"PKB bez wpływu inflacji: o ile gospodarka jest większa (+) albo mniejsza (−) niż rok wcześniej, po wyrównaniu sezonowym. Bezrobocie: jaka część osób aktywnych zawodowo szuka pracy.","gp720.ea":"Strefa euro","gp720.k.b":"kwartał wcześniej {v}","gp720.k.u":"bezrobocie {v} ({m})","gp720.s.g":"PKB ({q}): wzrost rok do roku w {n} z {k} gospodarek. Tempo wyższe niż kwartał wcześniej w {a}, niższe w {b}.","gp720.s.x":"Najszybciej rosną: {h}. Najsłabiej: {l}.","gp720.s.r":"PKB maleje drugi kwartał z rzędu (kwartał do kwartału): {l}.","gp720.s.u":"Bezrobocie wyższe niż rok wcześniej w {u} z {k} krajów, niższe w {d}. Najniższe: {l}. Najwyższe: {h}.","gp720.cmp":"Porównanie krajów","gp720.h.pkb":"PKB rok do roku ({p})","gp720.h.bezr":"Stopa bezrobocia ({p})","gp720.aria.pkb":"Zmiana PKB rok do roku w krajach, od najszybszego wzrostu","gp720.aria.bezr":"Stopa bezrobocia w krajach, od najwyższej","gp720.tip.pkb":"{c}: {v} ({p}), kwartał wcześniej {b}","gp720.tip.bezr":"{c}: {v} ({p}), rok wcześniej {b}","gp720.tip0":"{c}: {v} ({p})","gp720.note":"Kraj, który podał inny kwartał albo miesiąc niż większość, ma go przy nazwie. Brak kraju oznacza brak danych, nie zero. W panelu „Gospodarka USA” wzrost PKB jest podany kwartał do kwartału w skali roku, dlatego liczba dla USA jest tam inna.","gp720.kal":"Ostatnio ({q}): {v} r/r, po wyrównaniu sezonowym"},"en":{"gp720.t":"World economies: growth and unemployment","gp720.sub":"GDP with inflation removed: how much larger (+) or smaller (−) the economy is than a year earlier, seasonally adjusted. Unemployment: the share of the labour force looking for work.","gp720.ea":"Euro area","gp720.k.b":"a quarter earlier {v}","gp720.k.u":"unemployment {v} ({m})","gp720.s.g":"GDP ({q}): year-on-year growth in {n} of {k} economies. Faster than a quarter earlier in {a}, slower in {b}.","gp720.s.x":"Fastest growth: {h}. Weakest: {l}.","gp720.s.r":"GDP has fallen for two quarters in a row (quarter on quarter): {l}.","gp720.s.u":"Unemployment is higher than a year earlier in {u} of {k} countries and lower in {d}. Lowest: {l}. Highest: {h}.","gp720.cmp":"Country comparison","gp720.h.pkb":"GDP, year on year ({p})","gp720.h.bezr":"Unemployment rate ({p})","gp720.aria.pkb":"Year-on-year GDP change by country, fastest growth first","gp720.aria.bezr":"Unemployment rate by country, highest first","gp720.tip.pkb":"{c}: {v} ({p}), a quarter earlier {b}","gp720.tip.bezr":"{c}: {v} ({p}), a year earlier {b}","gp720.tip0":"{c}: {v} ({p})","gp720.note":"A country that reported a different quarter or month than most has it next to its name. A missing country means no data, not zero. The US economy panel shows GDP growth quarter on quarter at an annual rate, so its US figure is different.","gp720.kal":"Latest ({q}): {v} y/y, seasonally adjusted"}};
 for(const l in EXTRA396)if(I18N[l])Object.assign(I18N[l],EXTRA396[l]);
+const EXTRA397={"pl":{"od721.mr":"Ostatnio ({m}): {a} m/m, {b} r/r","od721.m1":"Ostatnio ({m}): {a} m/m","od721.bud":"Ostatnio ({m}): {n} tys. w skali roku, {a} m/m","od721.bud1":"Ostatnio ({m}): {n} tys. w skali roku","od721.han":"Ostatnio ({m}): saldo {n} mld USD","od721.esi":"Ostatnio ({m}): {v} pkt (średnia z wielu lat: 100)"},"en":{"od721.mr":"Latest ({m}): {a} m/m, {b} y/y","od721.m1":"Latest ({m}): {a} m/m","od721.bud":"Latest ({m}): {n}k annualised, {a} m/m","od721.bud1":"Latest ({m}): {n}k annualised","od721.han":"Latest ({m}): balance USD {n} bn","od721.esi":"Latest ({m}): {v} points (long-run average: 100)"}};
+for(const l in EXTRA397)if(I18N[l])Object.assign(I18N[l],EXTRA397[l]);
 
 /* v151: ze słowników usunięto klucze, których kod strony nie czyta (150 kluczy: dawne podpisy źródeł i teksty bez użycia); lista i strażnik: testy v151 w test_widoki.cjs */
 /* v152: ze słowników usunięto wpisy zasłonięte (tekst, który później nakładany słownik zastępuje w tym samym języku — widz go nigdy nie widział); kolejność nakładania = kolejność linii for(…); strażnik: testy v152 w test_widoki.cjs */
@@ -15835,10 +15837,10 @@ function kalStrip(days,win,today){
     return `<div class="kal-c h${mw}${d===today?' td':''}${dow===0||dow===6?' we':''}" title="${escH(tip)}"><b>${+d.slice(8)}</b><i></i></div>`;}).join('');
   return `<div class="kal-strip" role="img" aria-label="${escH(t('kal372.strip.aria',{a:kalDayShort(days[0]),b:kalDayShort(days[days.length-1]),n:win.length}))}">${cells}</div>`;}
 /* ---------- lista dni ---------- */
-function kalRow(e,now){const past=e.ms<now,per=kalPer(e.p),wt=t('kal372.w.'+e.w);
+function kalRow(e,now){const past=e.ms<now,per=kalPer(e.p),wt=t('kal372.w.'+e.w),val=typeof kalmVal==='function'&&KALM_READY?kalmVal(e,past):'';   /* v721: ostatni odczyt także w karcie 14 dni */
   const dots=[1,2,3].map(i=>`<i${i<=e.w?' class="on"':''}></i>`).join('');
-  return `<li class="kal-e w${e.w}${past?' kal-past':''}"><span class="kal-h">${e.g==='r'?'~':''}${e.pl.hm}</span><span class="kal-fl">${typeof flagImg==='function'?flagImg(e.r,'sm'):''}</span>`+
-    `<span class="kal-t">${escH(t((kalHas(KAL2_KODY,e.k)?'kal375.e.':'kal372.e.')+e.k))}${per?` <small class="kal-p">${escH(per)}</small>`:''}${past?` <small class="kal-m">${t('kal372.past')}</small>`:''}</span>`+
+  return `<li class="kal-e w${e.w}${past?' kal-past':''}${past&&val?' kal-wyn':''}"><span class="kal-h">${e.g==='r'?'~':''}${e.pl.hm}</span><span class="kal-fl">${typeof flagImg==='function'?flagImg(e.r,'sm'):''}</span>`+
+    `<span class="kal-t">${escH(t((kalHas(KAL2_KODY,e.k)?'kal375.e.':'kal372.e.')+e.k))}${per?` <small class="kal-p">${escH(per)}</small>`:''}${past?` <small class="kal-m">${t('kal372.past')}</small>`:''}${val}</span>`+
     `<span class="kal-d" role="img" aria-label="${escH(wt)}" title="${escH(wt)}">${dots}</span></li>`;}
 function kalList(days,vis,now,today){
   const tm=days[1];let out='';
@@ -15932,13 +15934,13 @@ const KALM_IMP={fomc:3,eu_stopy:3,pl_stopy:3,uk_stopy:3,jp_stopy:3,us_cpi:3,us_p
 const KALM_RATE={fomc:'US',eu_stopy:'XM',pl_stopy:'PL',uk_stopy:'GB',jp_stopy:'JP'};
 const KALM_INF={eu_cpi_flash:'XM',eu_cpi:'XM',pl_cpi:'PL',pl_szybki:'PL'};
 const KALV={};
-const KALM_PKB={eu_pkb_flash:'XM',pl_pkb:'PL'};   /* v720 */
-const KALV_FILES=[['s','stopy'],['m','usa-makro'],['b','bilans-usa'],['i','inflacja'],['g','gospodarki']];
+const KALM_PKB={eu_pkb_flash:'XM',eu_pkb:'XM',pl_pkb:'PL'};   /* v720, v721 */
+const KALV_FILES=[['s','stopy'],['m','usa-makro'],['b','bilans-usa'],['i','inflacja'],['g','gospodarki'],['o','odczyty']];
 const kalvJ=k=>(KALV[k]&&kalObj(KALV[k].j))?KALV[k].j:null;
 /* pobranie plików wartości (raz na 30 min; po błędzie najwcześniej po minucie), po każdym pobraniu przerysowanie panelu */
 function kalvLoad(){const now=Date.now();KALV_FILES.forEach(([k,f])=>{const S=KALV[k]||(KALV[k]={j:null,t:0,e:0,l:false});
   if(S.l||(S.t&&now-S.t<30*60*1000)||(S.e&&now-S.e<60*1000))return;S.l=true;
-  srvJSON(f).then(j=>{S.l=false;if(kalObj(j)){S.j=j;S.t=Date.now();}else S.e=Date.now();renderKalMini();});});}
+  srvJSON(f).then(j=>{S.l=false;if(kalObj(j)){S.j=j;S.t=Date.now();}else S.e=Date.now();if(kalOpen($('#g-kalendarz')))renderKal();else renderKalMini();});});}   /* v721: rozwinięta karta 14 dni też pokazuje wartości */
 const kalmNum=(v,a,b)=>typeof v==='number'&&isFinite(v)&&v>=a&&v<=b;
 const kalmDec=(v,d)=>new Intl.NumberFormat(kalLoc(),{minimumFractionDigits:d,maximumFractionDigits:d}).format(v);
 const kalmPct=(v,d)=>kalmDec(v,d)+'%';
@@ -15947,31 +15949,51 @@ function kalmLast(a,re,lo,hi){let b=null;(Array.isArray(a)?a:[]).forEach(r=>{if(
 /* okres („RRRR-MM”, „RRRR-Qn”, „RRRR-MM-DD”) zaczął się nie dawniej niż `dni` dni temu */
 function kalmFresh(per,dni){const m=/^(\d{4})-(?:Q([1-4])|(\d{2})(?:-(\d{2}))?)$/.exec(typeof per==='string'?per:'');if(!m)return false;
   const ms=m[2]?Date.UTC(+m[1],(+m[2]-1)*3,1):Date.UTC(+m[1],+m[3]-1,m[4]?+m[4]:1);return isFinite(ms)&&Date.now()-ms<=dni*864e5;}
-/* wiersz wartości (ostatni odczyt) pod nazwą terminu; '' gdy brak świeżych danych */
-function kalmVal(e){const k=e.k;let s='',ti='';
+/* v721: ostatni odczyt (odczyty.json) przy terminach w obu kalendarzach; klucz = kod terminu, wartość = układ wiersza [miesiąc, a, b] */
+const ODC={us_pce:'pce',us_sprzedaz:'mr',g17:'mr',eu_prod:'mr',eu_handel:'mr',us_trwale:'m1',us_budowy:'bud',us_handel:'han',eu_esi:'esi'};
+const ODC_PRZES={us_pce:1,us_cpi:1,us_praca:1,g17:1,us_handel:2};   /* termin bez okresu w terminarzu: ile miesięcy wstecz jest miesiąc danych */
+const odcP=v=>{const r=Math.round(v*10)/10;return (r>0?'+':r<0?'−':'')+kalmPct(Math.abs(r),1);};
+/* okres, którego dotyczy termin; null = nie wiadomo */
+function odcOkres(e){if(typeof e.p==='string'&&e.p)return e.p;if(!kalHas(ODC_PRZES,e.k)||!isFinite(e.ms))return null;
+  const d=new Date(e.ms),n=d.getUTCFullYear()*12+d.getUTCMonth()-ODC_PRZES[e.k];return Math.floor(n/12)+'-'+String(n%12+1).padStart(2,'0');}
+/* [tekst, okres] albo null */
+function odcVal(k){const O=kalvJ('o'),r=O&&kalObj(O.s)&&kalHas(O.s,k)?kalmLast(O.s[k],/^\d{4}-\d{2}$/,-1000,1e5):null;if(!r||!kalmFresh(r[0],130))return null;
+  const m=kalPer(r[0]),b=kalmNum(r[2],-1000,1000)?r[2]:null,w=ODC[k];let s='';
+  if(w==='pce')s=t(b===null?'kal436.v.cpi1':'kal436.v.cpi',{m,y:kalmPct(r[1],1),c:b===null?'':kalmPct(b,1)});
+  else if(w==='mr'||w==='m1')s=t(w==='mr'&&b!==null?'od721.mr':'od721.m1',{m,a:odcP(r[1]),b:b===null?'':odcP(b)});
+  else if(w==='bud')s=t(b===null?'od721.bud1':'od721.bud',{m,n:kalmDec(r[1],0),a:b===null?'':odcP(b)});
+  else if(w==='han')s=t('od721.han',{m,n:(r[1]<0?'−':'+')+kalmDec(Math.abs(r[1]),1)});
+  else if(w==='esi')s=t('od721.esi',{m,v:kalmDec(r[1],1)});
+  return s?[s,r[0]]:null;}
+/* wiersz wartości (ostatni odczyt) pod nazwą terminu; '' gdy brak świeżych danych. past = termin minął: tylko gdy odczyt dotyczy okresu z tego terminu (nowy wynik już jest) */
+function kalmVal(e,past){const k=e.k;let s='',ti='',o=null;
   if(kalHas(KALM_RATE,k)){const S=kalvJ('s'),R=S&&kalObj(S.rows)&&kalHas(S.rows,KALM_RATE[k])?S.rows[KALM_RATE[k]]:null;
     if(kalObj(R)&&kalmNum(R.rate,-10,100)&&typeof R.date==='string'&&kalmFresh(R.date,60)){let v=null;
       if(k==='fomc'){const lo=R.rate-0.125;if(Math.abs(lo*4-Math.round(lo*4))<1e-6)v=kalmDec(lo,2)+'–'+kalmPct(lo+0.25,2);}   /* stopa Fed to widełki 0,25 pp; wartość źródła to ich środek */
       s=t('kal436.v.rate',{v:v||kalmPct(R.rate,2)});ti=t('kal436.asof',{d:kalDayShort(R.date)});}}
   else if(k==='us_cpi'){const M=kalvJ('m'),S=M&&kalObj(M.s)?M.s:null,y=S&&kalObj(S.cpi)?kalmLast(S.cpi.yoy,/^\d{4}-\d{2}$/,-30,100):null;
     if(y&&kalmFresh(y[0],130)){const c=kalObj(S.core)?kalmLast(S.core.yoy,/^\d{4}-\d{2}$/,-30,100):null,same=!!c&&c[0]===y[0];
-      s=t(same?'kal436.v.cpi':'kal436.v.cpi1',{m:kalPer(y[0]),y:kalmPct(y[1],1),c:same?kalmPct(c[1],1):''});}}
+      s=t(same?'kal436.v.cpi':'kal436.v.cpi1',{m:kalPer(y[0]),y:kalmPct(y[1],1),c:same?kalmPct(c[1],1):''});o=y[0];}}
   else if(k==='us_praca'){const M=kalvJ('m'),S=M&&kalObj(M.s)?M.s:null,u=S&&kalObj(S.unemp)?kalmLast(S.unemp.d,/^\d{4}-\d{2}$/,0,100):null;
     if(u&&kalmFresh(u[0],130)){const n=kalObj(S.nfp)?kalmLast(S.nfp.chg,/^\d{4}-\d{2}$/,-3000,3000):null,same=!!n&&n[0]===u[0];
-      s=t(same?'kal436.v.job':'kal436.v.job1',{m:kalPer(u[0]),u:kalmPct(u[1],1),n:same?(n[1]>0?'+':n[1]<0?'−':'')+kalmDec(Math.abs(n[1]),0):''});}}
+      s=t(same?'kal436.v.job':'kal436.v.job1',{m:kalPer(u[0]),u:kalmPct(u[1],1),n:same?(n[1]>0?'+':n[1]<0?'−':'')+kalmDec(Math.abs(n[1]),0):''});o=u[0];}}
   else if(k==='us_pkb'){const B=kalvJ('b'),g=B?kalmLast(B.gdp,/^\d{4}-Q[1-4]$/,-50,50):null;
     if(g&&kalmFresh(g[0],250))s=t('kal436.v.gdp',{q:kalPer(g[0]),v:kalmPct(g[1],1)});}
   else if(kalHas(KALM_PKB,k)){const G=kalvJ('g'),C=G&&kalObj(G.pkb)&&kalHas(G.pkb,KALM_PKB[k])?G.pkb[KALM_PKB[k]]:null,y=kalObj(C)?kalmLast(C.y,/^\d{4}-Q[1-4]$/,-40,60):null;
-    if(y&&kalmFresh(y[0],250))s=t('gp720.kal',{q:kalPer(y[0]),v:(y[1]>=0.05?'+':'')+kalmPct(y[1],1).replace(/^-/,'−')});}
+    if(y&&kalmFresh(y[0],250)){s=t('gp720.kal',{q:kalPer(y[0]),v:(y[1]>=0.05?'+':'')+kalmPct(y[1],1).replace(/^-/,'−')});o=y[0];}}
+  else if(k==='eu_bezrob'){const G=kalvJ('g'),y=G&&kalObj(G.bezr)&&kalHas(G.bezr,'XM')?kalmLast(G.bezr.XM,/^\d{4}-\d{2}$/,0,60):null;
+    if(y&&kalmFresh(y[0],130)){s=t('kal436.v.job1',{m:kalPer(y[0]),u:kalmPct(y[1],1)});o=y[0];}}
+  else if(kalHas(ODC,k)){const r=odcVal(k);if(r){s=r[0];o=r[1];}}
   else if(kalHas(KALM_INF,k)){const I=kalvJ('i'),C=I&&kalObj(I.c)&&kalHas(I.c,KALM_INF[k])?I.c[KALM_INF[k]]:null;
-    if(kalObj(C)&&typeof C.m==='string'&&/^\d{4}-\d{2}$/.test(C.m)&&kalmNum(C.v,-30,1000)&&kalmFresh(C.m,130))s=t('kal436.v.cpi1',{m:kalPer(C.m),y:kalmPct(C.v,1)});}
+    if(kalObj(C)&&typeof C.m==='string'&&/^\d{4}-\d{2}$/.test(C.m)&&kalmNum(C.v,-30,1000)&&kalmFresh(C.m,130)){s=t('kal436.v.cpi1',{m:kalPer(C.m),y:kalmPct(C.v,1)});o=C.m;}}
+  if(past&&(!o||o!==odcOkres(e)))return '';
   return s?`<span class="kmi-v"${ti?` title="${escH(ti)}"`:''}>${escH(s)}</span>`:'';}
 try{const v=localStorage.getItem('cfai.kalm');if(typeof v==='string'&&kalHas(KALM_N,v))KALM.p=v;}catch(e){}
 /* dni polskie od dnia, w którym jest chwila now (ms): n dni, ['RRRR-MM-DD', …] */
 function kalmDays(now,n){const b=Date.parse(kalPl(now).day+'T12:00:00Z');return Array.from({length:n},(_,i)=>new Date(b+i*864e5).toISOString().slice(0,10));}
 const kalmName=e=>t((kalHas(KAL2_KODY,e.k)?'kal375.e.':'kal372.e.')+e.k);
-function kalmRow(e,now){const past=e.ms<now,per=kalPer(e.p),wt=t('kal436.imp.'+e.w),val=past?'':kalmVal(e);
-  return `<li class="kmi-e w${e.w}${past?' kmi-past':''}"><span class="kmi-h"${e.g==='r'?` title="${escH(t('kal436.approx'))}"`:''}>${e.g==='r'?'~':''}${e.pl.hm}</span><span class="kmi-fl">${typeof flagImg==='function'?flagImg(e.r,'sm'):''}</span>`+
+function kalmRow(e,now){const past=e.ms<now,per=kalPer(e.p),wt=t('kal436.imp.'+e.w),val=kalmVal(e,past);
+  return `<li class="kmi-e w${e.w}${past?' kmi-past':''}${past&&val?' kmi-wyn':''}"><span class="kmi-h"${e.g==='r'?` title="${escH(t('kal436.approx'))}"`:''}>${e.g==='r'?'~':''}${e.pl.hm}</span><span class="kmi-fl">${typeof flagImg==='function'?flagImg(e.r,'sm'):''}</span>`+
     `<span class="kmi-t">${escH(kalmName(e))}${per?` <small>${escH(per)}</small>`:''}${past?` <small>${t('kal372.past')}</small>`:''}${val}</span>`+
     `<span class="kmi-i w${e.w}" role="img" aria-label="${escH(wt)}" title="${escH(wt)}"></span></li>`;}
 /* zawartość panelu (bez opakowania): nagłówek, wybór okresu, lista, uwagi, stopka */
