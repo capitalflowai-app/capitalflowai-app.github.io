@@ -93699,6 +93699,9 @@ class StopyWiecejV704(unittest.TestCase):
         'HU': ('<tr>\n<td>26 August 2026</td>\n<td>5.50%</td>\n</tr>', ('2026-08-26', 5.5), 1),
         'IL': ('{"currentInterest":3.25,"nextInterestDate":"2027-01-04T00:00:00Z","lastPublishedDate":"2026-11-23T14:00:00Z"}', ('2026-11-23', 3.25), 1),
         'IS': ('<Entry><Date>12/22/2026 12:00:00 AM</Date><Value>8.000000</Value></Entry><Entry><Date>9/1/2026 12:00:00 AM</Date><Value>8.000000</Value></Entry>', ('2026-12-22', 8.0), 2),
+        'KW': ('<h2>Key Figures</h2> \n\t\t\t<p class="date-updated">Updated: \n\t\t\tWed\n\t\t\t23.12.2026</p> </div> <div class="key-item"> <h4 class="lbl">Discount<span>Rate</span></h4> <p class="val">4.0</p> </div>'
+               '<h4 class="lbl">O/N<span>REPO</span></h4> <p class="val">3.625</p>', ('2026-12-23', 4.0), 1),
+        'RS': ('<meta content="Interest rates in the money market Key policy rate 5.75% Deposit"/><tr> <th><strong>Key policy rate</strong></th> <td data-title="in the Money Market" data-type="currency">6.00%</td> </tr>', ('2026-12-23', 6.0), 1),
         'MY': ('{"data":[{"date":"2026-11-05","change_in_opr":0,"new_opr_level":2.75},{"date":"2026-01-22","change_in_opr":0,"new_opr_level":2.75}]}', ('2026-11-05', 2.75), 2)}
 
     def setUp(self):
@@ -93707,7 +93710,7 @@ class StopyWiecejV704(unittest.TestCase):
     def test_czytniki_na_prawdziwych_odpowiedziach(self):
         self.assertEqual(set(self.ODP), set(self.k.STOPY_WIECEJ), 'każdy bank ma nagraną odpowiedź')
         for a, (t, ost, n) in self.ODP.items():
-            s = self.k.stopy_wiecej(a, t.encode())[f'{a}_BANK']
+            s = self.k.stopy_wiecej(a, t.encode(), '2026-12-23')[f'{a}_BANK']
             self.assertEqual((max(s.items()), len(s)), (ost, n), a)
 
     def test_zly_uklad_to_blad_a_nie_liczba(self):
@@ -93737,7 +93740,7 @@ class StopyWiecejV704(unittest.TestCase):
             raise AssertionError(u)
         F, b = self.k.stopy_wiecej_pobierz(self.T, pobierz=pobierz)
         self.assertEqual(set(F), {f'{a}_BANK' for a in self.ODP if a != 'RU'}); self.assertEqual([(x[0], x[1]) for x in b], [('CBR', ('RU_BANK',))], 'awaria jednego banku nie rusza reszty')
-        self.assertEqual(len(adr), 16); self.assertFalse([u for u in adr if '{' in u or not u.startswith('https://')])
+        self.assertEqual(len(adr), len(self.ODP)); self.assertFalse([u for u in adr if '{' in u or not u.startswith('https://')])
         self.assertEqual([h for h in nag.values()], [{'Accept': 'application/vnd.BNM.API.v1+json'}])
         self.assertTrue(any(u.endswith('From=25.08.2026&UniDbQuery.To=23.12.2026') for u in adr)); self.assertTrue(any(u.endswith('Tid=%3E%3D2026M08D25') for u in adr))
 
@@ -93771,9 +93774,63 @@ class StopyWiecejV704(unittest.TestCase):
         self.assertEqual(self.licz({'JP': [['2026-12-15', 1.25]]}, {'JP': [['2026-12-15', 1.25], ['2026-12-21', 15.0]]})[0]['JP'][-1], ['2026-12-15', 1.25], 'przesunięty przecinek')
 
     def test_kontrola_porownuje_kazdy_bank(self):
-        F = {f'{a}_BANK': dict(self.k.stopy_wiecej(a, t.encode())[f'{a}_BANK']) for a, (t, _, _) in self.ODP.items()}
+        F = {f'{a}_BANK': dict(self.k.stopy_wiecej(a, t.encode(), '2026-12-23')[f'{a}_BANK']) for a, (t, _, _) in self.ODP.items()}
         P = {'rows': {a: {'rate': v, 'date': d} for a, (_, (d, v), _) in self.ODP.items()}}
         W = {o['bank']: o for o in self.k.stopy_porownanie(P, F, self.T) if 'zgodne' in o}
-        self.assertEqual(len(W), 16); self.assertTrue(all(o['zgodne'] for o in W.values()))
+        self.assertEqual(len(W), len(self.ODP)); self.assertTrue(all(o['zgodne'] for o in W.values()))
         P['rows']['ID']['rate'] = 6.0
         self.assertTrue(any('Bank Indonezji na stronie 6% vs BI 6,25%' in u for u in self.k.stopy_uwagi(self.k.stopy_porownanie(P, F, self.T), self.T)))
+
+
+class StopyPotwierdzoneV705(unittest.TestCase):
+    """v705: decyzje z komunikatów banków, których automat nie czyta; baza spóźniona po zmianie; przypomnienia kontroli; plik starszego zestawu liczony od razu."""
+    T = datetime.datetime(2026, 12, 23, 12, tzinfo=datetime.timezone.utc)
+
+    def setUp(self):
+        zd.META['errors'].clear(); zd.META['notes'].clear(); self.k = zd._kontrola_mod()
+
+    def licz(self, baza, banki=None, prev=None, T=None):
+        d = {a: [list(r) for r in s] for a, s in baza.items()}
+        w = zd.stopy_wprost(d, prev, T or self.T, pobierz=lambda k, t: (banki or {}, []))
+        return d, w
+
+    def test_indie_kolumbia_maroko(self):
+        d, w = self.licz({'IN': [['2026-10-16', 5.5], ['2026-10-19', 5.5]], 'CO': [['2026-12-14', 12.25]], 'MA': [['2026-08-31', 2.25]]})
+        self.assertEqual({a: s[-1] for a, s in d.items()}, {'IN': ['2026-12-04', 6.0], 'CO': ['2026-12-21', 12.5], 'MA': ['2026-12-15', 2.25]}, 'data = dzień decyzji, nie dziś')
+        self.assertEqual(w, {}, 'wpis ręczny nie trafia do pamięci pliku — inaczej nigdy by nie wygasł'); self.assertEqual(zd.META['notes'], [])
+
+    def test_wpis_wygasa_i_nie_wygrywa_z_nowsza_baza(self):
+        self.assertEqual(self.licz({'IN': [['2026-12-18', 6.0]]})[0]['IN'], [['2026-12-18', 6.0]], 'baza dogoniła decyzję')
+        T = datetime.datetime(2027, 2, 20, tzinfo=datetime.timezone.utc)
+        self.assertEqual(self.licz({'IN': [['2027-02-10', 6.25]]}, T=T)[0]['IN'], [['2027-02-10', 6.25]]); self.assertEqual(zd.META['notes'], [], 'wygasły wpis nie robi uwag')
+        self.assertEqual(self.licz({'IN': [['2026-11-20', 5.0]]})[0]['IN'], [['2026-11-20', 5.0]], 'baza ma inną stopę niż „przed” — wpis nieważny')
+        self.assertEqual(self.licz({'IN': [['2026-10-19', 5.5]]}, T=datetime.datetime(2026, 12, 3, 12, tzinfo=datetime.timezone.utc))[0]['IN'], [['2026-10-19', 5.5]], 'przed dniem decyzji')
+
+    def test_kuwejt_baza_po_zmianie_ma_stara_stope(self):
+        B = {'KW': [['2026-12-08', 3.5], ['2026-12-09', 3.5], ['2026-12-10', 3.5], ['2026-12-15', 3.5]]}
+        d, w = self.licz(B, {'KW': [['2026-12-23', 4.0]]})
+        self.assertEqual(d['KW'], [['2026-12-08', 3.5], ['2026-12-09', 3.5], ['2026-12-10', 4.0], ['2026-12-15', 4.0], ['2026-12-23', 4.0]])
+        self.assertEqual(self.licz(B)[0]['KW'][-1], ['2026-12-15', 4.0], 'bank bez odpowiedzi — wystarczy potwierdzona decyzja')
+        r = zd.cbpol_summary(d, {'KW': [['2026-10', 3.5], ['2026-11', 3.5]]}, {'KW': [['2025-12-20', 3.5]]})['KW']
+        self.assertEqual((r['rate'], r['date'], r['last'], r['d12']), (4.0, '2026-12-23', ['2026-12', 0.5], 0.5))
+        d, _ = self.licz({'KW': [['2026-12-28', 3.5]]}, {'KW': [['2026-12-30', 4.0]]}, {'wprost': w}, datetime.datetime(2026, 12, 30, 12, tzinfo=datetime.timezone.utc))
+        self.assertEqual(d['KW'], [['2026-12-28', 4.0], ['2026-12-30', 4.0]], 'następne wydanie bazy dalej ze starą stopą nie cofa strony')
+
+    def test_serbia_i_zmiana_w_banku(self):
+        self.assertEqual(self.licz({'RS': [['2026-12-11', 6.0]]}, {'RS': [['2026-12-23', 6.0]]})[0]['RS'][-1], ['2026-12-23', 6.0])
+        d, _ = self.licz({'RS': [['2026-12-11', 6.0]]}, {'RS': [['2026-12-23', 5.75]]}, {'wprost': {'RS': [['2026-12-21', 6.0], ['2026-12-22', 6.0]]}})
+        self.assertEqual(d['RS'][-1], ['2026-12-23', 5.75])
+
+    def test_kontrola_przypomina_o_starych_datach(self):
+        s = lambda **r: {'rows': {a: {'rate': 1.0, 'date': d} for a, d in r.items()}}
+        f, D = self.k.stopy_stare, lambda x: datetime.datetime.fromisoformat(x + 'T07:00:00+00:00')
+        u = f(s(IN='2026-10-19', MA='2026-08-31', TH='2026-12-09'), D('2026-12-23')); self.assertEqual(len(u), 1); self.assertIn('(IN z 2026-10-19, MA z 2026-08-31)', u[0])
+        self.assertEqual(f(s(IN='2026-12-04', MA='2026-12-15'), D('2027-02-05')), [], 'do dnia następnej decyzji spokój, choć minęło 45 dni')
+        self.assertIn('IN z 2026-12-04', f(s(IN='2026-12-04'), D('2027-02-07'))[0]); self.assertEqual(f(s(IN='2027-02-08'), D('2027-02-10')), [])
+        for zle in (None, {}, {'rows': []}, {'rows': {'IN': None}}, {'rows': {'IN': {'date': 'x'}}}):
+            self.assertEqual(f(zle, D('2026-12-23')), [])
+
+    def test_wpisy_maja_sens(self):
+        for a, (d, przed, po, nast) in self.k.STOPY_POTW.items():
+            self.assertIn(a, zd.CBPOL_AREAS); self.assertTrue(self.k._dzien(d)); self.assertTrue(abs(po - przed) <= zd.STOPY_WPROST_SKOK)
+            self.assertTrue(nast is None and a in self.k.STOPY_WIECEJ or nast > d, a)

@@ -3497,7 +3497,8 @@ def cbpol_summary(daily, monthly, rok=None):
 STOPY_WPROST = True
 STOPY_WPROST_N = 20          # ostatnich dni banku w pliku
 STOPY_WPROST_SKOK = 3.0      # pkt proc. (v704: przy wysokich stopach jedna czwarta stopy — Turcja)
-STOPY_WPROST_LUZ = 5         # v704: dni — baza może wpisać zmianę do tylu dni później niż bank (dzień decyzji i dzień obowiązywania)
+STOPY_WPROST_LUZ = 21        # dni — baza może wpisać zmianę do tylu dni później niż bank; wtedy liczy się bank (v705: było 5, ale Kuwejt podniósł stopę 10.12.2026, a baza 15.12 miała jeszcze starą)
+STOPY_WER = 705              # v705: numer zestawu banków i zasad — plik z innym numerem jest liczony od razu, bez czekania 6 h
 STOPY_WPROST_LUKA = 21       # v704: dni — seria banku zaczynająca się najwyżej tyle po ostatnim dniu bazy (Meksyk: 3 dni robocze) wchodzi, gdy pierwsza stopa = stopa bazy
 STOPY_WPROST_BUDZET = 60     # s na wszystkie banki w przebiegu
 _KONTROLA_MOD = [None]
@@ -3547,27 +3548,36 @@ def stopy_wprost(daily, prev, teraz, pobierz=None):
     stare = prev.get('wprost') if isinstance(prev, dict) and isinstance(prev.get('wprost'), dict) else {}
     dz, zapis = teraz.date().isoformat(), {}
     czyste = lambda L: sorted([r[0], float(r[1])] for r in (L if isinstance(L, list) else []) if isinstance(r, list) and len(r) == 2 and k._dzien(r[0]) and _isnum(r[1]) and r[0] <= dz)   # noqa: E731
-    for a in k.STOPY_SERIE:
+    for a in [*k.STOPY_SERIE, *(x for x in k.STOPY_POTW if x not in k.STOPY_SERIE)]:
         P, S = czyste(nowe.get(a)), czyste(stare.get(a))
         P = [r for r in S if not P or r[0] < P[0][0]] + P   # v704: dni sprzed początku krótkiej serii banku — z poprzedniego pliku
-        B = daily.get(a) or []
-        if not P or not B or len(B[-1][0]) != 10:
+        B, z_banku = daily.get(a) or [], bool(P)
+        if not B or len(B[-1][0]) != 10:
             continue
         d0, v0 = B[-1]
         od = (datetime.date.fromisoformat(d0) - datetime.timedelta(days=STOPY_WPROST_LUZ)).isoformat()
+        pt = k.STOPY_POTW.get(a)
+        if pt and od <= pt[0] <= dz:   # v705: decyzja z komunikatu banku — tylko dni sprzed danych czytanych automatem
+            X = [[(datetime.date.fromisoformat(pt[0]) - datetime.timedelta(days=1)).isoformat(), float(pt[1])], [pt[0], float(pt[2])]]
+            P = [r for r in X if not P or r[0] < P[0][0]] + P
+        if not P:
+            continue
         wmocy = [r[1] for r in P if r[0] <= od][-1:] + [r[1] for r in P if od < r[0] <= d0]   # stopy banku obowiązujące od (d0 − LUZ) do d0
         obow = a in k.STOPY_OBOW      # bank podaje tylko dni zmian (decyzji) — po świeżym odczycie ostatnia stopa trwa do dziś
         if wmocy:
             zgodna = any(abs(v - v0) < k.STOPY_PROG for v in wmocy)
         else:
-            zgodna = obow or ((datetime.date.fromisoformat(P[0][0]) - datetime.date.fromisoformat(d0)).days <= STOPY_WPROST_LUKA and abs(P[0][1] - v0) < k.STOPY_PROG)
+            zgodna = abs(P[0][1] - v0) < k.STOPY_PROG and (not z_banku or bool(pt) or (datetime.date.fromisoformat(P[0][0]) - datetime.date.fromisoformat(d0)).days <= STOPY_WPROST_LUKA) or (obow and not pt)
         dalej = [r for r in P if r[0] > d0]
         if obow and nowe.get(a) and dz > d0 and (not dalej or dalej[-1][0] < dz):
             dalej = dalej + [[dz, P[-1][1]]]
         if not zgodna or any(abs(v - v0) > max(STOPY_WPROST_SKOK, abs(v0) / 4) for _, v in dalej):
             META['notes'].append(f'stopy wprost z banków — {a}: niezgodne z bazą w dniu {d0}, zostaje baza')
             continue
-        zapis[a] = P[-STOPY_WPROST_N:]
+        if wmocy and abs(wmocy[-1] - v0) >= k.STOPY_PROG:   # v705: baza ma jeszcze poprzednią stopę — dni od zmiany w banku dostają stopę banku
+            B = [[d, next((v for x, v in reversed(P) if x <= d), w)] if d > od and P[0][0] <= d else [d, w] for d, w in B]
+        if z_banku:
+            zapis[a] = P[-STOPY_WPROST_N:]
         daily[a] = B + dalej
     return zapis
 
@@ -3615,7 +3625,7 @@ def build_stopy(prev=None):
         if not ok['r'] and len(r['date']) == 10:
             r['d12'] = p.get('d12') if same and d12_od_rocznicy else None
     return {'at': NOW, 'src': 'BIS — Central bank policy rates (WS_CBPOL)', 'url': 'https://data.bis.org/topics/CBPOL', 'unit': '% rocznie',
-            'asof': max(r['date'] for r in rows.values()), 'order': [a for a in CBPOL_AREAS if a in rows], 'rows': rows, 'ok': ok, **({'wprost': wprost} if wprost else {})}
+            'asof': max(r['date'] for r in rows.values()), 'order': [a for a in CBPOL_AREAS if a in rows], 'rows': rows, 'ok': ok, 'wer': STOPY_WER, **({'wprost': wprost} if wprost else {})}
 
 
 # EBC — średnie miesięczne kursy referencyjne (EXR), bez klucza: kurs z tych samych miesięcy co średni indeks OECD na mapie
@@ -36535,7 +36545,7 @@ def main():
     # miesiąca) — od razu nowe pobranie
     prev_st = previous('stopy')
     pok_st = prev_st.get('ok') if isinstance(prev_st, dict) else None
-    if prev_st and isinstance(pok_st, dict) and fresh(prev_st, 360) and (all(pok_st.values()) or fresh(prev_st, STOPY_PONOW)):
+    if prev_st and isinstance(pok_st, dict) and prev_st.get('wer') == STOPY_WER and fresh(prev_st, 360) and (all(pok_st.values()) or fresh(prev_st, STOPY_PONOW)):   # v705: wer
         save('stopy', prev_st); META['ok']['stopy'] = 'cached'
     else:
         try:

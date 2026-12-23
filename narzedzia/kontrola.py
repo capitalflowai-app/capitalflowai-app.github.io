@@ -993,9 +993,18 @@ STOPY_WIECEJ = {
     'IL': ('Bank Izraela', 'BoI', 'https://www.boi.org.il/PublicApi/GetInterest', lambda j: [(j['lastPublishedDate'][:10], j['currentInterest'])]),
     'IS': ('Bank Islandii', 'SI', 'https://www.sedlabanki.is/xmltimeseries/Default.aspx?DagsFra={od}&DagsTil={do}&TimeSeriesID=17923&Type=xml', (r'<Date>(\d{1,2})/(\d{1,2})/(20\d\d) [^<]*</Date>\s*<Value>([\d.]+)</Value>', 'mdr')),
     'MY': ('Bank Malezji', 'BNM', 'https://api.bnm.gov.my/public/opr/year/{rok}', lambda j: [(r['date'], r['new_opr_level']) for r in j['data']]),
+    # v705: strony pokazujące tylko stopę obowiązującą dziś; Serbia bez daty ('v' = dzień odczytu) i tylko z tabeli — opis strony w nagłówku miał 23.12.2026 jeszcze starą stopę
+    'KW': ('Bank Kuwejtu', 'CBK', 'https://www.cbk.gov.kw/en',
+           (r'(?s)Key Figures</h2>\s*<p[^>]*>\s*Updated:\s*[A-Za-z]+\s*(\d\d)\.(\d\d)\.(20\d\d)</p>.{0,500}?Discount<span>Rate</span></h4>\s*<p class="val">([\d.]+)</p>', 'dmr')),
+    'RS': ('Bank Serbii', 'NBS', 'https://www.nbs.rs/en/ciljevi-i-funkcije/monetarna-politika/kamatne-stope/index.html', (r'<strong>Key policy rate</strong></th>\s*<td[^>]*>\s*([\d.]+)%\s*</td>', 'v')),
 }
 STOPY_NAGLOWKI = {'BNM': {'Accept': 'application/vnd.BNM.API.v1+json'}}
-STOPY_OBOW = ('PL', 'KR', 'ID', 'CN', 'TR', 'CZ', 'HU', 'IL', 'MY')   # bank podaje tylko dni decyzji albo zmian — ostatnia stopa obowiązuje do dziś
+STOPY_OBOW = ('PL', 'KR', 'ID', 'CN', 'TR', 'CZ', 'HU', 'IL', 'MY', 'KW', 'RS')   # bank podaje tylko dni decyzji albo zmian — ostatnia stopa obowiązuje do dziś
+# v705: ostatnia decyzja sprawdzona ręcznie w komunikacie banku — dla krajów, których banku automat nie może czytać, a baza zbiorcza stoi od tygodni (Indie: od 19.10, Maroko: od 31.08.2026).
+# {kraj: (dzień obowiązywania, stopa przed, stopa po, dzień, od którego kontrola przypomina o nowej decyzji; None = bank czytany też automatem)}. Wpis działa tylko, gdy baza ma jeszcze stopę „przed”
+# albo „po”, i wygasa sam, gdy dzień bazy minie go o STOPY_WPROST_LUZ dni.
+STOPY_POTW = {'IN': ('2026-12-04', 5.5, 6.0, '2027-02-06'), 'CO': ('2026-12-21', 12.25, 12.5, '2027-02-01'), 'MA': ('2026-12-15', 2.25, 2.25, '2027-03-24'), 'KW': ('2026-12-10', 3.5, 4.0, None)}
+STOPY_STARE_DNI = 45   # stopa ze starszą datą = uwaga (zwykłe opóźnienie bazy: 1–3 tygodnie; 23.12.2026 Indie miały 65, Maroko 114 dni i nikt tego nie widział)
 STOPY_SERIE.update({a: (((f'{a}_BANK',), x[0], x[1]),) for a, x in STOPY_WIECEJ.items()})
 
 
@@ -1011,7 +1020,7 @@ def stopy_meksyk(body):
     return [(f'{r}-{m}-{d}', x) for (m, d, r), x in zip(dni, v)]
 
 
-def stopy_wiecej(a, body):
+def stopy_wiecej(a, body, dzis=None):
     """v704: odpowiedź banku kraju a (STOPY_WIECEJ) → {'<kraj>_BANK': {dzień: stopa}}; nieznany układ, zła liczba albo pusto = wyjątek."""
     uk = STOPY_WIECEJ[a][3]
     if a == 'MX':
@@ -1021,6 +1030,8 @@ def stopy_wiecej(a, body):
             R = uk(json.loads(_stopy_tekst(body)))
         except (KeyError, TypeError, IndexError, AttributeError) as e:
             raise ValueError(f'nieznany układ ({type(e).__name__})') from None
+    elif uk[1] == 'v':   # v705: sama stopa bez daty — dzień odczytu
+        R = [(dzis or NOW.date().isoformat(), g) for g in re.findall(uk[0], _stopy_tekst(body))[:1]]
     else:
         R = []
         for g in re.findall(uk[0], _stopy_tekst(body)):
@@ -1049,7 +1060,7 @@ def stopy_wiecej_pobierz(now=None, pobierz=None, tm=20):
     def jeden(a):
         _, zr, url, _ = STOPY_WIECEJ[a]
         try:
-            return a, zr, stopy_wiecej(a, _stopy_raz(url.format(**pola), tm, STOPY_NAGLOWKI.get(zr), pobierz=pobierz, zapas=3)), None
+            return a, zr, stopy_wiecej(a, _stopy_raz(url.format(**pola), tm, STOPY_NAGLOWKI.get(zr), pobierz=pobierz, zapas=3), d1.isoformat()), None
         except Exception as e:  # noqa
             return a, zr, {}, e
     F, bl = {}, []
@@ -1230,7 +1241,7 @@ def stopy_sprawdz(stopy, now=None, zegar=time.monotonic, spij=time.sleep):
         Ps = stopy_porownanie(stopy, Fs, now, bledy=Bl)
     uz = {e for o in Ps for e in o.get('bledy') or []}   # v246: błędy ujęte w powodach banków nie powtarzają się na końcu wiersza; bez ucinania
     reszta = [e for e in dict.fromkeys(bs) if e not in uz]
-    return {'wyniki': Ps, 'brak': '; '.join(reszta) if reszta else None}, stopy_uwagi(Ps, now)
+    return {'wyniki': Ps, 'brak': '; '.join(reszta) if reszta else None}, stopy_uwagi(Ps, now) + stopy_stare(stopy, now)
 
 
 def stopy_wiersz(sp, now=None):
@@ -1262,6 +1273,22 @@ def stopy_wiersz(sp, now=None):
     return ('- Stopy banków centralnych (strona vs źródło banku, ten sam dzień): '
             + '; '.join(poz(o) for o in [o for o in W if not o.get('brak')] + bez)
             + (f'; błędy odczytu: {sp["brak"]}' if bez and sp.get('brak') else '') + '.')
+
+
+def stopy_stare(stopy, now=None):
+    """v705: kraje, których stopa na stronie ma starą datę: ponad STOPY_STARE_DNI dni albo minął dzień przypomnienia z STOPY_POTW, a strona nie ma nowszej — jedna uwaga."""
+    dz = (now or NOW).date()
+    rows = stopy.get('rows') if isinstance(stopy, dict) and isinstance(stopy.get('rows'), dict) else {}
+    out = []
+    for a, r in sorted(rows.items()):
+        d = _dzien(r.get('date')) if isinstance(r, dict) else None
+        if not d:
+            continue
+        p = STOPY_POTW.get(a)
+        po = p[3] if p and p[3] and d >= p[0] else None
+        if (dz.isoformat() > po and d < po) if po else (dz - dt.date.fromisoformat(r['date'])).days > STOPY_STARE_DNI:
+            out.append(f'{a} z {r["date"]}')
+    return [f'stopy banków centralnych: stara data stopy na stronie ({", ".join(out)}) — sprawdzić decyzję w banku i dopisać ją do STOPY_POTW w kontroli'] if out else []
 
 
 def stopy_uwagi(P, now=None):
