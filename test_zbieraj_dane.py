@@ -93834,3 +93834,54 @@ class StopyPotwierdzoneV705(unittest.TestCase):
         for a, (d, przed, po, nast) in self.k.STOPY_POTW.items():
             self.assertIn(a, zd.CBPOL_AREAS); self.assertTrue(self.k._dzien(d)); self.assertTrue(abs(po - przed) <= zd.STOPY_WPROST_SKOK)
             self.assertTrue(nast is None and a in self.k.STOPY_WIECEJ or nast > d, a)
+
+
+class RytmKrajeV706(unittest.TestCase):
+    """v706: pojedynczy kraj stojący w tyle za resztą pliku (stopa Indii z 19.10 obok 36 krajów z grudnia)."""
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    D = datetime.date(2026, 12, 23)
+
+    @classmethod
+    def setUpClass(cls):
+        import importlib.util
+        for n in ('rytm', 'kontrola'):
+            s = importlib.util.spec_from_file_location('v706_' + n, os.path.join(cls.ROOT, 'narzedzia', n + '.py')); m = importlib.util.module_from_spec(s); s.loader.exec_module(m); setattr(cls, n, m)
+
+    def stopy(self, ind='2026-10-19', n=36):
+        return {'rows': {**{'K%02d' % i: {'date': '2026-12-15', 'v': 1} for i in range(n)}, 'IN': {'date': ind, 'v': 5.5}}}
+
+    def test_jeden_kraj_w_tyle(self):
+        W = self.rytm.w_tyle
+        self.assertEqual(W('stopy', self.stopy(), self.D), {'stopy/rows/IN': {'d': '2026-10-19', 's': '2026-12-15'}})
+        self.assertEqual(W('stopy', self.stopy('2026-12-01'), self.D), {}, 'dwa tygodnie różnicy to zwykły rytm')
+        self.assertEqual(W('stopy', self.stopy(n=8), self.D), {}, 'mała grupa = różne rzeczy obok siebie')
+        self.assertEqual(W('meta', self.stopy(), self.D), {}, 'stany źródeł mają własną kontrolę')
+        self.assertEqual(W('su', {'st': self.stopy()['rows']}, self.D), {})
+
+    def test_miesiace_i_listy(self):
+        W = self.rytm.w_tyle; L = [{'id': 'K%02d' % i, 'm': '2026-11' if i % 2 else '2026-10'} for i in range(20)]
+        self.assertEqual(W('inf', {'c': L + [{'id': 'NL', 'm': '2026-08'}]}, self.D), {'inf/c/NL': {'d': '2026-08-31', 's': '2026-10-31'}})
+        self.assertEqual(W('inf', {'c': L + [{'id': 'NL', 'm': '2026-09'}]}, self.D), {}, 'miesiąc za środkiem to jeszcze nie zaległość')
+        self.assertEqual(W('su', {'h': [{'d': '2026-%02d-01' % m, 'v': m} for m in range(1, 13)]}, self.D), {}, 'szereg w czasie to nie lista krajów')
+        self.assertEqual(self.rytm.data_pozycji({'d': '2026-Q3'}), datetime.date(2026, 9, 30)); self.assertEqual(self.rytm.data_pozycji({'m': '2026-12'}), datetime.date(2026, 12, 31))
+        self.assertIsNone(self.rytm.data_pozycji({'d': 5})); self.assertIsNone(self.rytm.data_pozycji('2026-12-01'))
+
+    def test_pamiec_cisza_po_dwoch_tygodniach_i_powrot(self):
+        R, pam, dz = self.rytm, {}, lambda n: self.D + datetime.timedelta(days=n)
+        kr = lambda n: {'x/r/IN': {'d': '2026-10-19', 's': (datetime.date(2026, 12, 15) + datetime.timedelta(days=n)).isoformat()}}  # noqa: E731
+        R.tyl_aktualizuj(pam, 'x', kr(0), dz(0)); self.assertEqual([x['g'] for x in R.tyl_wynik(pam, dz(0))], ['x/r/IN'])
+        R.tyl_aktualizuj(pam, 'x', kr(15), dz(15)); self.assertEqual(R.tyl_wynik(pam, dz(15)), [], 'po dwóch tygodniach cisza')
+        self.assertIn('x/r/IN', pam); R.tyl_aktualizuj(pam, 'x', kr(60), dz(60)); self.assertEqual(len(R.tyl_wynik(pam, dz(60))), 1, 'zaległość urosła dwa razy')
+        R.tyl_aktualizuj(pam, 'y', {}, dz(61)); self.assertIn('x/r/IN', pam, 'inny plik'); R.tyl_aktualizuj(pam, 'x', {}, dz(61)); self.assertEqual(pam, {}, 'dogonił')
+
+    def test_program_i_uwaga(self):
+        import shutil
+        import tempfile
+        t = tempfile.mkdtemp(); self.addCleanup(shutil.rmtree, t, True); os.makedirs(os.path.join(t, 'kontrola'))
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.rytm.main(self.D, lambda n: {'f': ['stopy']} if n == 'manifest' else self.stopy(), t)
+        now = datetime.datetime(2026, 12, 23, 12, tzinfo=datetime.timezone.utc); u = self.kontrola.rytm_uwagi(now, t)
+        self.assertEqual(len(u), 1); self.assertIn('stopy/rows/IN (2026-10-19, reszta zwykle 2026-12-15)', u[0])
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.rytm.main(self.D, lambda n: {'f': ['stopy']} if n == 'manifest' else self.stopy('2026-12-15'), t)
+        self.assertEqual(self.kontrola.rytm_uwagi(now, t), [])

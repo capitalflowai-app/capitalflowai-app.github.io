@@ -4968,9 +4968,11 @@ def rytm_uwagi(now=None, root='.'):
         if dni > RYTM_WIEK_DNI:
             return [f'rytm danych: ostatnie sprawdzenie {dni} dni temu — krok „Rytm danych” nie działa']
         L = [f'{x["g"]} {RYTM_CO[x["co"]]} (ostatnia data {x["d"]}, {x["dni"]} dni temu' + (f', zwykle co {x["zwykle"]} dni)' if x.get('zwykle') else ')') for x in j['klopoty']]
+        W = [f'{x["g"]} ({x["d"]}, reszta zwykle {x["s"]})' for x in j.get('tyl_nowe') or []]   # v706
     except (OSError, ValueError, KeyError, TypeError, AttributeError):
         return []
-    return [f'źródła odpowiadają, ale nie przybywa danych ({len(L)}): ' + '; '.join(L[:8]) + ('; …' if len(L) > 8 else '')] if L else []
+    tyl = [f'pojedyncze kraje albo pozycje w tyle za resztą pliku ({len(W)}) — sprawdzić u wydawcy: ' + '; '.join(W[:15]) + ('; …' if len(W) > 15 else '')] if W else []
+    return tyl + [f'źródła odpowiadają, ale nie przybywa danych ({len(L)}): ' + '; '.join(L[:8]) + ('; …' if len(L) > 8 else '')] if L else tyl
 
 
 

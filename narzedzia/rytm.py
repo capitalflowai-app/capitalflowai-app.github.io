@@ -129,6 +129,74 @@ def wynik(pam, dzis):
     return [x for _, x in sorted(out, key=lambda y: (-y[0], y[1]['g']))]
 
 
+# v706: pojedynczy kraj (pozycja) w tyle za resztą swojej grupy. Grupy powyżej celowo liczą rodzinę krajów razem, więc 23.12.2026 stopa Indii stała od 9 tygodni,
+# a inflacja Holandii od 2 miesięcy bez śladu w kontroli. Liczy się grupa co najmniej RODZENSTWO pozycji, każda z własną datą.
+TYL_POLA = ('asof', 'date', 'd', 'm', 'day', 'data')
+TYL_POMIN = ('meta', 'manifest')      # stany źródeł mają własną kontrolę świeżości
+TYL_POMIN_GAL = ('st', 'statusy')
+TYL_DNI, TYL_WSP = 20, 0.6            # w tyle: o ponad max(25, 20 + 0,6 × wiek środkowej daty) dni za środkową datą grupy
+TYL_NOWE = 14                         # tyle dni uwaga jest w raporcie; potem wraca, gdy zaległość urośnie dwa razy
+
+
+def data_pozycji(v):
+    """Data jednego wiersza (kraju): najnowsza z pól TYL_POLA; miesiąc i kwartał liczą się od końca okresu."""
+    out = []
+    for k in TYL_POLA if isinstance(v, dict) else ():
+        x = v.get(k); d = data(x)
+        if d:
+            n = 3 if 'Q' in x else 1 if len(x) == 7 else 0
+            if n:
+                m = d.month - 1 + n
+                d = dt.date(d.year + m // 12, m % 12 + 1, 1) - dt.timedelta(days=1)
+            out.append(d)
+    return max(out) if out else None
+
+
+def w_tyle(nazwa, j, dzis):
+    """{'plik/ścieżka/pozycja': {'d': data pozycji, 's': środkowa data grupy}} — tylko pozycje wyraźnie za resztą grupy."""
+    out = {}
+
+    def idz(o, sc):
+        if isinstance(o, dict):
+            g = {str(k): data_pozycji(v) for k, v in o.items()}
+            for k, v in o.items():
+                if str(k) not in TYL_POMIN_GAL:
+                    idz(v, sc + (str(k),))
+        elif isinstance(o, list) and o and all(isinstance(v, dict) for v in o) and len(o) < 400:
+            pole = next((p for p in ('id', 'k', 'a', 'c', 'n', 'sym') if len({str(v.get(p)) for v in o}) == len(o) and all(isinstance(v.get(p), str) for v in o)), None)
+            if not pole:
+                return   # szereg w czasie, a nie lista krajów
+            g = {v[pole]: data_pozycji(v) for v in o}
+        else:
+            return
+        g = {k: d for k, d in g.items() if d and d <= dzis + dt.timedelta(days=40)}
+        if len(g) < RODZENSTWO:
+            return
+        s = sorted(g.values(), reverse=True)[len(g) // 2]
+        for k, d in g.items():
+            if (s - d).days > max(25, TYL_DNI + TYL_WSP * (dzis - s).days):
+                out['/'.join(sc + (k,))] = {'d': d.isoformat(), 's': s.isoformat()}
+
+    if nazwa not in TYL_POMIN:
+        idz(j, (nazwa,))
+    return out
+
+
+def tyl_aktualizuj(pam, plik, nowe, dzis):
+    """Pamięć pozycji w tyle: 'od' = dzień zauważenia, 'z' = zaległość (dni) w chwili ostatniego zgłoszenia. Pozycja, która dogoniła resztę, znika."""
+    for g in [g for g in pam if g.split('/')[0] == plik and g not in nowe]:
+        del pam[g]
+    for g, v in nowe.items():
+        z = (dt.date.fromisoformat(v['s']) - dt.date.fromisoformat(v['d'])).days; p = pam.get(g)
+        pam[g] = {**v, 'od': p['od'], 'z': p['z']} if p and z < 2 * p['z'] else {**v, 'od': dzis.isoformat(), 'z': z}
+
+
+def tyl_wynik(pam, dzis):
+    """Pozycje do uwagi w raporcie: zauważone (albo zgłoszone ponownie) najwyżej TYL_NOWE dni temu, najdłużej stojące najpierw."""
+    L = [{'g': g, 'd': p['d'], 's': p['s']} for g, p in pam.items() if (dzis - dt.date.fromisoformat(p['od'])).days <= TYL_NOWE]
+    return sorted(L, key=lambda x: (x['d'], x['g']))
+
+
 def pobierz(nazwa):
     q = urllib.request.Request(ADRES + nazwa + '.json?rytm=' + str(int(time.time())), headers={'User-Agent': 'CapitalFlowAI-rytm/1.0', 'Cache-Control': 'no-cache'})
     with urllib.request.urlopen(q, timeout=30) as r:
@@ -140,9 +208,10 @@ def main(dzis=None, get=pobierz, root='.'):
     cel = os.path.join(root, PLIK)
     try:
         with open(cel, encoding='utf-8') as f:
-            pam = json.load(f)['grupy']
+            stare = json.load(f)
+        pam = stare['grupy']; tyl = stare['tyl'] if isinstance(stare.get('tyl'), dict) else {}
     except (OSError, ValueError, KeyError, TypeError):
-        pam = {}
+        pam, tyl = {}, {}
     start, ile, zle = time.monotonic(), 0, 0
     try:
         nazwy = sorted(get('manifest')['f'])
@@ -160,7 +229,9 @@ def main(dzis=None, get=pobierz, root='.'):
                 time.sleep(1)
                 j = get(n)
             nowe = grupy(n, j)
+            zal = w_tyle(n, j, dzis)
             aktualizuj(pam, n, nowe, dzis)
+            tyl_aktualizuj(tyl, n, zal, dzis)
             ile += 1
         except Exception as e:   # noqa: BLE001 — jeden zły plik nie zatrzymuje reszty
             zle += 1
@@ -169,11 +240,12 @@ def main(dzis=None, get=pobierz, root='.'):
         return 0
     k = wynik(pam, dzis)
     with open(cel + '.tmp', 'w', encoding='utf-8') as f:
-        json.dump({'at': dzis.isoformat(), 'plikow': ile, 'zle': zle, 'klopoty': k, 'grupy': pam}, f, ensure_ascii=False, sort_keys=True, indent=0)
+        json.dump({'at': dzis.isoformat(), 'plikow': ile, 'zle': zle, 'klopoty': k, 'grupy': pam, 'tyl': tyl, 'tyl_nowe': tyl_wynik(tyl, dzis)}, f, ensure_ascii=False, sort_keys=True, indent=0)
     os.replace(cel + '.tmp', cel)
     print(f'rytm: plików {ile}, grup {len(pam)}, z kłopotem {len(k)}')
     for x in k:
         print('  ', x)
+    print(f'rytm: pozycji w tyle za resztą grupy {len(tyl)}:', ', '.join(f'{g} {p["d"]}' for g, p in sorted(tyl.items())))
     return 0
 
 
