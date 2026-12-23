@@ -10704,9 +10704,10 @@ def gospodarki_kontrola(g, usam=None, now=None):
 
 # ---------------------------------------------------------------- v721: ostatnie odczyty do kalendarza (data/odczyty.json)
 ODC_K = {'us_pce': ('inflacja PCE USA', 75), 'us_sprzedaz': ('sprzedaż detaliczna USA', 60), 'us_trwale': ('dobra trwałe USA', 75), 'us_budowy': ('budowy domów USA', 65), 'g17': ('produkcja USA', 60),
-         'us_handel': ('handel zagraniczny USA', 85), 'eu_prod': ('produkcja strefy euro', 90), 'eu_handel': ('sprzedaż strefy euro', 85), 'eu_esi': ('nastroje strefy euro', 55)}   # dni od końca miesiąca danych: zwykły dzień następnej publikacji + ok. 2 tygodnie; tylko uwaga
+         'us_handel': ('handel zagraniczny USA', 85), 'eu_prod': ('produkcja strefy euro', 90), 'eu_handel': ('sprzedaż strefy euro', 85), 'eu_esi': ('nastroje strefy euro', 55), 'pl_praca': ('płace i zatrudnienie w Polsce', 62), 'pl_prod': ('produkcja w Polsce', 62), 'pl_sprzedaz': ('sprzedaż detaliczna w Polsce', 65), 'pl_bezrob': ('bezrobocie w Polsce', 66)}   # dni od końca miesiąca danych: zwykły dzień następnej publikacji + ok. 2 tygodnie; tylko uwaga
 ODC_K_PRZES = {'us_pce': 1, 'g17': 1, 'us_handel': 2}
 ODC_K_PO = (180, 2880)   # min po terminie: od kiedy i do kiedy brak nowego miesiąca jest uwagą
+ODC_K_POZNO = {'pl_praca': 1440, 'pl_prod': 1440, 'pl_sprzedaz': 1440, 'pl_bezrob': 1440}   # v722: baza urzędu bywa uzupełniana później niż komunikat
 PLIKI.insert(PLIKI.index('krypto-dzien'), 'odczyty')
 LIMIT_MIN['odczyty'] = 12 * 60
 
@@ -10741,7 +10742,7 @@ def odczyty_kontrola(o, kal=None, now=None):
                 k = e['k']; t = dt.datetime.fromisoformat(e['t'].replace('Z', '+00:00')); p = e.get('p')
                 if p is None and k in ODC_K_PRZES:
                     n = t.year * 12 + t.month - 1 - ODC_K_PRZES[k]; p = f'{n // 12}-{n % 12 + 1:02d}'
-                if k in ost and p and ODC_K_PO[0] <= (now - t).total_seconds() / 60 <= ODC_K_PO[1]:
+                if k in ost and p and ODC_K_POZNO.get(k, ODC_K_PO[0]) <= (now - t).total_seconds() / 60 <= ODC_K_PO[1]:
                     jest = ost[k] >= p
                     out['wiersze'].append((f'{ODC_K[k][0]} za {p}' + ('' if jest else f': nadal {ost[k]}'), '✅' if jest else '⚠\ufe0f'))
                     if not jest:
@@ -11404,7 +11405,7 @@ KAL2_K_BEZ_OKNA = ('cpi_praca_us', 'dane_pl')   # części, które muszą mieć 
 KAL2_K_NAZWA = {'cpi_praca_us': 'FRED', 'dane_pl': 'GUS', 'bc_uk': 'BoE', 'bc_jp': 'BoJ'}   # nazwy części w komunikatach kontroli (raport wewnętrzny, nie strona)
 KAL2_K_ETYKIETA = {'cpi_praca_us': 'Kalendarz 2: terminy inflacji i zatrudnienia USA (pobranie)', 'dane_pl': 'Kalendarz 2: kalendarz danych Polski (pobranie)',
                    'bc_uk': 'Kalendarz 2: terminy decyzji banku Anglii (pobranie)', 'bc_jp': 'Kalendarz 2: terminy posiedzeń banku Japonii (pobranie)'}
-KAL2_K_KODY = {'us_cpi': ('us', 3), 'us_praca': ('us', 3), 'pl_cpi': ('pl', 2), 'pl_pkb': ('pl', 2), 'pl_prod': ('pl', 1), 'pl_praca': ('pl', 1), 'uk_stopy': ('gb', 3), 'jp_stopy': ('jp', 3), 'pl_stopy': ('pl', 3), 'pl_szybki': ('pl', 2)}
+KAL2_K_KODY = {'us_cpi': ('us', 3), 'us_praca': ('us', 3), 'pl_cpi': ('pl', 2), 'pl_pkb': ('pl', 2), 'pl_prod': ('pl', 1), 'pl_praca': ('pl', 1), 'uk_stopy': ('gb', 3), 'jp_stopy': ('jp', 3), 'pl_stopy': ('pl', 3), 'pl_szybki': ('pl', 2), 'pl_pkb_sz': ('pl', 2), 'pl_sprzedaz': ('pl', 1), 'pl_bezrob': ('pl', 1)}
 
 
 def kalendarz2_spojnosc(j):
@@ -11480,6 +11481,12 @@ def kalendarz2_uwagi(j):
     n = j.get('n') if isinstance(j.get('n'), dict) else {}
     for p in KAL2_K_PARTS:
         nn = n.get(p)
+        if p == 'dane_pl' and j.get('pl_zapas'):
+            out['uwagi'].append('Kalendarz 2 GUS: kalendarz urzędu nie odpowiada albo zmienił układ — dni z arkusza zapasowego, bez terminu płac')
+        if p == 'dane_pl' and j.get('pl_brakuje'):
+            out['uwagi'].append(f'Kalendarz 2 GUS: na stronie miesiąca nie ma stałych odczytów ({", ".join(map(str, j["pl_brakuje"][:4]))}) — urząd zmienił tytuł albo termin')
+        if p == 'dane_pl' and j.get('pl_bez') and isinstance(nn, list):
+            continue   # v722: terminy następnego miesiąca jeszcze nieogłoszone — okno bywa puste
         if isinstance(nn, list) and len(nn) == 2 and all(isinstance(v, int) for v in nn):
             if nn[0] < KAL2_K_ROZP_MIN[p]:
                 out['uwagi'].append(f'Kalendarz 2 {KAL2_K_NAZWA[p]}: rozpoznano tylko {nn[0]} terminów (próg {KAL2_K_ROZP_MIN[p]}) — zmieniony układ źródła?')
@@ -17799,7 +17806,8 @@ def kontrola():
         R['zgodnosc']['gospodarki'] = {'blad': str(e)[:120]}
         R['uwagi'].append(f'gospodarki świata (v720): kontrola przerwana ({str(e)[:80]})')
     try:   # v721: ostatnie odczyty do kalendarza — wiek miesięcy i nowy miesiąc po terminie publikacji
-        T_ = odczyty_kontrola(files.get('odczyty'), files.get('kalendarz'))
+        e_ = [(files.get(n_) or {}).get('e') if isinstance(files.get(n_), dict) else None for n_ in ('kalendarz', 'kalendarz2')]
+        T_ = odczyty_kontrola(files.get('odczyty'), {'e': {k_: v_ for x_ in e_ if isinstance(x_, dict) for k_, v_ in x_.items()}})
         for label, st, w, txt, note in T_['rows']:
             R['swiezosc'].append({'zrodlo': label, 'status': st, 'wiek_min': w, 'data': txt, 'uwaga': note})
         R['uwagi'] += T_['uwagi']

@@ -27056,7 +27056,7 @@ const kal375 = (() => {
         bc_uk: [E('2026-11-05T12:00Z', 'uk_stopy', 'gb', 3)], bc_jp: [E('2026-10-30T03:00Z', 'jp_stopy', 'jp', 3)]}});
   const files = (j2, j) => ({meta: {ok: {kalendarz_bc_us: true, kalendarz_pkb_us: true, kalendarz_sprz_us: 'cached', kalendarz_stat_eu: true, kalendarz_bc_eu: true, kalendarz2_cpi_praca_us: true}},
     kalendarz: j === undefined ? kal372.J() : j, kalendarz2: j2});
-  const KODY = ['jp_stopy', 'pl_cpi', 'pl_pkb', 'pl_praca', 'pl_prod', 'pl_stopy', 'pl_szybki', 'uk_stopy', 'us_cpi', 'us_praca'];
+  const KODY = ['jp_stopy', 'pl_bezrob', 'pl_cpi', 'pl_pkb', 'pl_pkb_sz', 'pl_praca', 'pl_prod', 'pl_sprzedaz', 'pl_stopy', 'pl_szybki', 'uk_stopy', 'us_cpi', 'us_praca'];
   const PARTS = ['cpi_praca_us', 'dane_pl', 'bc_uk', 'bc_jp'];
   return {mk, files, J2, E, KODY, PARTS};
 })();
@@ -31727,7 +31727,7 @@ const kal414 = (() => {
 test('v436: kalendarz makro — własna lista ważności (3 czerwony, 2 pomarańczowy), tylko najważniejsze terminy z obu plików, godziny polskie, flagi, bez opisów działania i informacji o pliku', () => {
   const sp = kal372.sp;
   const K = kal414.loaded('pl', kal414.files(), {now: '2026-10-28T19:30:00Z'});
-  assert.deepEqual(Object.keys(K.api.KALM_IMP).sort(), ['eu_cpi', 'eu_cpi_flash', 'eu_pkb_flash', 'eu_stopy', 'fomc', 'jp_stopy', 'pl_cpi', 'pl_pkb', 'pl_stopy', 'pl_szybki', 'uk_stopy', 'us_cpi', 'us_pce', 'us_pkb', 'us_praca', 'us_sprzedaz'], 'lista kodów ważnych terminów');
+  assert.deepEqual(Object.keys(K.api.KALM_IMP).sort(), ['eu_cpi', 'eu_cpi_flash', 'eu_pkb_flash', 'eu_stopy', 'fomc', 'jp_stopy', 'pl_cpi', 'pl_pkb', 'pl_pkb_sz', 'pl_stopy', 'pl_szybki', 'uk_stopy', 'us_cpi', 'us_pce', 'us_pkb', 'us_praca', 'us_sprzedaz'], 'lista kodów ważnych terminów');
   const TAB = Object.assign({}, K.api.KAL_KODY, K.api.KAL2_KODY);
   assert.ok(Object.keys(K.api.KALM_IMP).every(k => TAB[k]), 'każdy kod z listy ważności jest w tabelach kodów karty (nazwa i region)');
   assert.deepEqual([...new Set(Object.values(K.api.KALM_IMP))].sort(), [2, 3], 'dwa stopnie: 3 (czerwony) i 2 (pomarańczowy)');
@@ -41282,4 +41282,21 @@ test('v721: po publikacji wynik widać tylko wtedy, gdy dotyczy miesiąca z tego
   const wyn = (h, c) => (h.match(new RegExp('<li class="' + c + '-e w\\d ' + c + '-past ' + c + '-wyn">', 'g')) || []).length;
   let [a, b] = mk('2026-10'); assert.equal(wyn(a, 'kmi') + wyn(b, 'kal'), 0, 'stary miesiąc przy minionym terminie wyglądałby jak wynik'); assert.ok(!a.includes('kmi-v') && !b.includes('kmi-v') && b.includes('kal-past'));
   [a, b] = mk('2026-11'); assert.equal(wyn(a, 'kmi'), 1); assert.equal(wyn(b, 'kal'), 2, 'PCE i dobra trwałe; PKB bez pewnego okresu — bez wyniku'); assert.ok(a.includes('Ostatnio (listopad 2026): 3,7% r/r, bazowa 3,2%') && b.includes('Ostatnio (listopad 2026): +1,1% m/m'));
+});
+
+test('v722: odczyty z Polski w kalendarzu i miesiąc, na który urząd nie ogłosił jeszcze terminów', () => {
+  const now = {now: '2026-12-24T09:00:00Z'}, ev = k => ({k, ms: Date.parse('2027-01-21T08:30:00Z'), r: 'pl', w: 2, g: 'r', p: '2026-12', pl: {day: '2027-01-21', hm: '09:30'}});
+  const v = (L, k, r) => kal372.txt(kal414.loaded(L, Object.assign({}, kal414.files(), {odczyty: {v: 1, s: {[k]: [r]}}, gospodarki: GOS720}), now).api.kalmVal(ev(k)));
+  assert.equal(v('pl', 'pl_praca', ['2026-11', 5.7, -0.7]), 'Ostatnio (listopad 2026): płace +5,7% r/r, zatrudnienie −0,7% r/r'); assert.equal(v('en', 'pl_praca', ['2026-11', 5.7, -0.7]), 'Latest (November 2026): wages +5.7% y/y, employment −0.7% y/y');
+  assert.equal(v('pl', 'pl_praca', ['2026-11', 5.7, null]), 'Ostatnio (listopad 2026): płace +5,7% r/r'); assert.equal(v('pl', 'pl_prod', ['2026-11', 9]), 'Ostatnio (listopad 2026): +9,0% r/r'); assert.equal(v('en', 'pl_prod', ['2026-11', -0.04]), 'Latest (November 2026): 0.0% y/y');
+  assert.equal(v('pl', 'pl_bezrob', ['2026-11', 5.8]), 'Ostatnio (listopad 2026): stopa bezrobocia rejestrowanego 5,8%'); assert.equal(v('en', 'pl_bezrob', ['2026-11', 5.8]), 'Latest (November 2026): registered unemployment rate 5.8%'); assert.equal(v('pl', 'pl_sprzedaz', ['2026-11', 5.4]), 'Ostatnio (listopad 2026): +5,4% r/r');
+  assert.ok(v('pl', 'pl_pkb_sz', []).startsWith('Ostatnio (Q3 2026): '), 'szybki szacunek PKB pokazuje ostatnie PKB');
+  const J2 = x => Object.assign(kal375.J2(), {at: '2026-12-24T08:00:00+00:00', od: '2026-12-23', do: '2027-01-28', brak: ['pl_dane'], pl_bez: '2027-01'}, x), J = Object.assign(kal372.files().kalendarz, {at: '2026-12-24T08:00:00+00:00', od: '2026-12-23', do: '2027-01-28'});
+  const duza = (L, j2, kiedy) => kal375.mk(L, kal375.files(j2, J), {open: true, now: kiedy}).html(), mala = (L, j2, p, kiedy) => { const K = kal414.loaded(L, Object.assign({}, kal414.files(J, j2)), {now: kiedy}); K.api.KALM.p = p; return K.api.kalmInner(); };
+  assert.ok(mala('pl', J2(), 'm', '2026-12-24T09:00:00Z').includes('Jeszcze bez: terminy danych z Polski (styczeń 2027).')); assert.ok(mala('en', J2(), 'm', '2026-12-24T09:00:00Z').includes('release dates for Polish data (January 2027)'));
+  assert.ok(!/Jeszcze bez/.test(mala('pl', J2(), 'w', '2026-12-24T09:00:00Z')), 'tydzień do 30.12 nie obejmuje stycznia');
+  assert.ok(!/Jeszcze bez/.test(duza('pl', J2(), '2026-12-24T09:00:00Z')), '14 dni do 6.01: przed 12. nic z Polski nie wychodzi');
+  const h = duza('pl', J2(), '2027-01-03T09:00:00Z'); assert.ok(h.includes('Jeszcze bez: terminy danych z Polski (styczeń 2027).') && h.includes('Polski urząd statystyczny nie ogłosił jeszcze terminów na: styczeń 2027.') && !h.includes('Część źródeł chwilowo'), h.slice(-900));
+  const z = duza('pl', J2({pl_bez: undefined}), '2027-01-03T09:00:00Z'); assert.ok(z.includes('Część źródeł chwilowo nie odpowiedziała') && !z.includes('nie ogłosił'), 'prawdziwa przerwa: dawny napis');
+  for (const L of ['pl', 'en']) for (const q of [duza(L, J2(), '2027-01-03T09:00:00Z'), mala(L, J2(), 'm', '2026-12-24T09:00:00Z')]) assert.ok(!/kb722|undefined|\{m\}/.test(q));
 });

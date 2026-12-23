@@ -37599,7 +37599,7 @@ def main():
     # v411: koniec bloku FRED 2
     # v721: OSTATNIE ODCZYTY DO KALENDARZA (data/odczyty.json) — co ODC_EVERY min, a po minionym terminie publikacji co ODC_PO_MIN min, aż pojawi się nowy miesiąc; bez klucza FRED poprzedni plik bez zmian
     prev_od = previous('odczyty')
-    if not fred_key or not odc_pora(prev_od, previous('kalendarz')):
+    if not fred_key or not odc_pora(prev_od, {'e': {**_dict(_dict(previous('kalendarz')).get('e')), **_dict(_dict(previous('kalendarz2')).get('e'))}}):
         if isinstance(prev_od, dict):
             save('odczyty', prev_od)
             if fred_key:
@@ -43135,7 +43135,7 @@ ZRODLA_META.update({'kalendarz_bc_us': 'fed-board', 'kalendarz_pkb_us': 'bea', '
 #                  statystyczny rynku pracy USA blokuje skrypty (403), więc daty bierzemy z kalendarza wydań FRED. Godzina stała 8:30 czasu Nowego Jorku (z reguły, g = r), przeliczona regułą zmiany
 #                  czasu USA (1.11.2026); nazwa wydania jest sprawdzana (zmiana numeru wydania = błąd części, nie cudze daty).
 #   dane_pl      — oficjalny kalendarz upowszechniania danych Polski (arkusz xlsx rocznika, strona statystyczna kraju): inflacja (odczyt pełny), PKB (kwartalne rachunki narodowe), produkcja przemysłowa,
-#                  zatrudnienie i płace w sektorze przedsiębiorstw; godzina 10:00 czasu polskiego z reguły (g = r) — kalendarz podaje tylko dzień. Szybkiego szacunku inflacji (ostatni dzień miesiąca)
+#                  zatrudnienie i płace w sektorze przedsiębiorstw; godzina 9:30 czasu polskiego z reguły (g = r). Od v722 dni z kalendarza urzędu (strony miesięcy), arkusz jest zapasem. Szybkiego szacunku inflacji (ostatni dzień miesiąca)
 #                  w kalendarzu NIE MA — zostaje w polu brak.
 #   bc_uk        — terminy decyzji Komitetu Polityki Pieniężnej Banku Anglii (strona z terminami na bieżący i następny rok), godzina 12:00 czasu londyńskiego (z reguły, g = r).
 #   bc_jp        — posiedzenia Banku Japonii (tabela rocznych terminów): decyzja w drugim dniu posiedzenia, godzina nieogłaszana — około południa czasu tokijskiego (z reguły, g = r).
@@ -43165,8 +43165,8 @@ KAL2_BRAK_POWOD = {'pl_bank': 'Terminy posiedzeń Rady Polityki Pieniężnej na 
                    'pl_szybki': 'Szybki szacunek inflacji za grudzień wychodzi 31 grudnia albo w pierwszych dniach stycznia, a urząd nie podaje dnia z wyprzedzeniem (pozostałe miesiące: ostatni dzień roboczy) — daty nie wpisujemy (sprawdzone 2026-12-23)'}   # v390: dlaczego obszar jest w polu brak (plik data/kalendarz2.json, pole brak_powod); tylko dla stałych braków, bez nazw dostawców
 # kod terminu → (region, waga 1–3): waga to nasza ocena wpływu na rynki, nie prognoza
 KAL2_KODY = {'us_cpi': ('us', 3), 'us_praca': ('us', 3), 'pl_cpi': ('pl', 2), 'pl_pkb': ('pl', 2), 'pl_prod': ('pl', 1), 'pl_praca': ('pl', 1), 'uk_stopy': ('gb', 3), 'jp_stopy': ('jp', 3),
-             'pl_stopy': ('pl', 3), 'pl_szybki': ('pl', 2)}   # v709: decyzja RPP; v718: szybki szacunek inflacji Polski
-KAL2_GODZ = {'us': ('ET', 8, 30), 'pl': ('PL', 10, 0), 'rpp': ('PL', 16, 0), 'uk': ('UK', 12, 0), 'jp': ('JP', 12, 0)}   # godzina „z reguły” w czasie lokalnym (strefa, godzina, minuta)
+             'pl_stopy': ('pl', 3), 'pl_szybki': ('pl', 2), 'pl_pkb_sz': ('pl', 2), 'pl_sprzedaz': ('pl', 1), 'pl_bezrob': ('pl', 1)}   # v709: decyzja RPP; v718: szybki szacunek inflacji Polski; v722: szybki szacunek PKB, sprzedaż detaliczna i bezrobocie
+KAL2_GODZ = {'us': ('ET', 8, 30), 'pl': ('PL', 9, 30), 'rpp': ('PL', 16, 0), 'uk': ('UK', 12, 0), 'jp': ('JP', 12, 0)}   # godzina „z reguły” w czasie lokalnym (strefa, godzina, minuta)
 KAL2_GUS_REG = ((r'Wskaźniki cen towarów i usług konsumpcyjnych$', 'pl_cpi'), (r'Rachunki narodowe$', 'pl_pkb'), (r'Indeks produkcji$', 'pl_prod'), (r'Pracujący$', 'pl_praca'))
 KAL2_MIESIACE3 = {m: i for i, m in enumerate(('jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'), 1)}
 KAL2_DNI3 = ('mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun')
@@ -43272,7 +43272,7 @@ def kal2_rpp(od, do):
 
 
 def kal2_szybki(od, do):
-    """v718: szybki szacunek inflacji Polski za marzec–listopad — zwykły dzień wydania (ostatni dzień roboczy miesiąca, 10:00; w latach 2022–2026 38 z 39 wydań). Za grudzień bez daty: bywa 31.12
+    """v718: szybki szacunek inflacji Polski za marzec–listopad — zwykły dzień wydania (ostatni dzień roboczy miesiąca, 9:30; w latach 2022–2026 38 z 39 wydań). Za grudzień bez daty: bywa 31.12
     i bywa w pierwszych dniach stycznia (kal2_szybki_brak)."""
     strefa, gg, mm = KAL2_GODZ['pl']
     out, m = [], od.strftime('%Y-%m')
@@ -43290,6 +43290,78 @@ def kal2_szybki_brak(dzis, jest=None):
     """Czy w najbliższych dwóch tygodniach czekamy na szacunek za grudzień (16.12–7.01), którego dnia urząd nie podaje; jest = najnowszy miesiąc inflacji w naszym pliku — gdy to już grudzień, nie czekamy."""
     r = dzis.year if dzis.month == 12 else dzis.year - 1
     return datetime.date(r, 12, 16) <= dzis <= datetime.date(r + 1, 1, 7) and (jest or '') < f'{r}-12'
+
+
+# v722: dni polskich publikacji z kalendarza urzędu (strona miesiąca: dzień + tytuł). Arkusz SDDS zostaje zapasem: jego wiersz „Pracujący” to inna publikacja (12.2026: 23.12, płace i zatrudnienie
+# w przedsiębiorstwach wyszły 21.12), a dni produkcji bywały późniejsze (06.2026: 22 zamiast 19, 09.2026: 21 zamiast 18). Wszystkie „opracowania sygnalne” od 18.03.2026 o 9:30.
+KAL2_URL_GUS = 'https://stat.gov.pl/kalendarium/{mm}-{rrrr}.html'
+KAL2_GUS_TYT = (('pl_cpi', r'Wskaźniki cen towarów i usług konsumpcyjnych we? '), ('pl_szybki', r'Szybki szacunek wskaźnika cen towarów i usług konsumpcyjnych we? '),
+                ('pl_praca', r'Przeciętne zatrudnienie i wynagrodzenie w sektorze przedsiębiorstw we? '), ('pl_prod', r'(?:Produkcja sprzedana|Dynamika produkcji sprzedanej) przemysłu we? '),
+                ('pl_sprzedaz', r'(?:Sprzedaż detaliczna|Dynamika sprzedaży detalicznej) we? '), ('pl_bezrob', r'Bezrobotni zarejestrowani i stopa bezrobocia\. Stan w końcu '),
+                ('pl_pkb_sz', r'Szybki szacunek produktu krajowego brutto za '), ('pl_pkb', r'Wstępny szacunek produktu krajowego brutto (?:w|za) '))
+KAL2_GUS_PELNY = 40              # wpisów na stronie miesiąca, od których brak znanego tytułu = zmienione tytuły (zmierzone: 97–212 wpisów w miesiącu)
+KAL2_GUS_STALE = {'pl_cpi', 'pl_praca', 'pl_prod', 'pl_sprzedaz', 'pl_bezrob'}   # odczyty, które są na stronie każdego miesiąca
+KAL2_MC = ('styczeń', 'luty', 'marzec', 'kwiecień', 'maj', 'czerwiec', 'lipiec', 'sierpień', 'wrzesień', 'październik', 'listopad', 'grudzień')
+KAL2_MC_D = ('stycznia', 'lutego', 'marca', 'kwietnia', 'maja', 'czerwca', 'lipca', 'sierpnia', 'września', 'października', 'listopada', 'grudnia')
+
+
+def kal2_gus_okres(s):
+    """„listopadzie 2026 r.”, „listopada 2026 r.” → „2026-11”; „3 kwartale 2026 r.” → „2026-Q3”; inaczej None."""
+    m = re.match(r'([a-ząćęłńóśźż]+) (20\d{2})\b', s)
+    for mc in (P2_SZ_MC, KAL2_MC_D):
+        if m and m.group(1) in mc:
+            return f'{m.group(2)}-{mc.index(m.group(1)) + 1:02d}'
+    m = re.match(r'([1-4]) kwarta(?:ł|le) (20\d{2})\b', s)
+    return f'{m.group(2)}-Q{m.group(1)}' if m else None
+
+
+def kal2_gus_strona(tekst, ym):
+    """Strona miesiąca „RRRR-MM” → ([(dzień, kod, okres)], wpisów razem). Inny miesiąc w nagłówku, brak listy bez napisu „Brak publikacji” albo pełny miesiąc bez znanych tytułów = wyjątek."""
+    czysty = lambda h: re.sub(r'\s+', ' ', _kal2_html.unescape(re.sub(r'<[^>]+>', ' ', h))).strip()
+    nag = re.search(r'<a href="/kalendarium/(\d{2})-(\d{4})\.html" class="date">(.*?)</a>', tekst, re.S)
+    if not nag or f'{nag.group(2)}-{nag.group(1)}' != ym or czysty(nag.group(3)).lower() != f'{KAL2_MC[int(ym[5:]) - 1]} {ym[:4]}':
+        raise ValueError(f'kalendarz urzędu: strona bez nagłówka miesiąca {ym}')
+    out, n = [], 0
+    for b in tekst.split('<div class="news">')[1:]:
+        d = re.search(r'events-popup-date-day">\s*(\d{1,2})\s*<', b)
+        t = re.search(r'<h3 class="title">(.*?)</h3>', b, re.S)
+        if not d or not t:
+            continue
+        n += 1
+        t = czysty(t.group(1))
+        for kod, wz in KAL2_GUS_TYT:
+            m = re.match(wz, t)
+            p = kal2_gus_okres(t[m.end():]) if m else None
+            if p:
+                out.append((int(d.group(1)), kod, p))
+    if not n and 'Brak publikacji' not in tekst:
+        raise ValueError(f'kalendarz urzędu: brak wpisów za {ym} — zmieniony układ')
+    if n >= KAL2_GUS_PELNY and not out:
+        raise ValueError(f'kalendarz urzędu: {n} wpisów za {ym} bez znanych tytułów')
+    return out, n
+
+
+def kal2_gus_kalendarium(od, do):
+    """Miesiące okna → (terminy w oknie, wpisów na wszystkich stronach, uwagi): uwagi pl_bez = pierwszy miesiąc, którego terminów
+    urząd jeszcze nie ogłosił, pl_brakuje = stałe odczyty nieznalezione na stronie pełnego miesiąca (tytuł mógł się zmienić, jak w lutym 2026: „Dynamika produkcji …”)."""
+    strefa, gg, mm = KAL2_GODZ['pl']
+    out, razem, uw, ym = [], 0, {}, od.strftime('%Y-%m')
+    while ym <= do.strftime('%Y-%m'):
+        L, n = kal2_gus_strona(kal2_http(KAL2_URL_GUS.format(mm=ym[5:], rrrr=ym[:4])).decode('utf-8', 'replace'), ym)
+        razem += n
+        if not L and 'pl_bez' not in uw and do.isoformat() >= ym + '-12':   # pierwszy ważny odczyt miesiąca wychodzi ok. 13.–15.; sama garść wpisów innych urzędów to jeszcze nie terminy
+            uw['pl_bez'] = ym
+        zn = KAL2_GUS_STALE - {kod for _, kod, _ in L}
+        if n >= KAL2_GUS_PELNY and zn:
+            uw['pl_brakuje'] = sorted(set(uw.get('pl_brakuje', [])) | {f'{kod} {ym}' for kod in zn})
+        for d, kod, p in L:
+            u = kal2_na_utc(strefa, int(ym[:4]), int(ym[5:]), d, gg, mm)
+            if kal_w_oknie(u, od, do):
+                out.append(kal2_zdarzenie(u, kod, p))
+        ym = _q_ym_add(ym, 1)
+    if uw.get('pl_bez') == od.strftime('%Y-%m') and od.day > 10:
+        raise ValueError('kalendarz urzędu: brak terminów trwającego miesiąca')
+    return kal_koniec(out), razem, uw
 
 
 def kal2_gus_url(tekst, rok):
@@ -43430,8 +43502,32 @@ def kal2_boj(tekst, od, do):
     return kal_koniec(out), rozp
 
 
-def kal2_czesc(k, od, do, key):
-    """Jedna część pliku → (zdarzenia, [rozpoznanych w całej odpowiedzi, w oknie]); bramki KAL2_BRAMKA: za mało rozpoznanych albo brak terminów w oknie = wyjątek."""
+def kal2_gus_arkusz(od, do):
+    """Arkusze SDDS lat okna (do v721 jedyne źródło polskich dni) → (terminy w oknie bez pl_praca, rozpoznanych)."""
+    strona = kal2_http(KAL2_GUS_STRONA).decode('utf-8', 'replace')
+    ev, rozp, brak = [], 0, None
+    for i, y in enumerate(sorted({od.year, do.year})):
+        try:
+            url_y = kal2_gus_url(strona, y)
+        except ValueError as e0:   # v515: brak odnośnika roku (rok następny jeszcze nieopublikowany albo poprzedni już zdjęty ze strony); bez żadnego odnośnika — błąd
+            brak = brak or e0
+            continue
+        try:
+            e_, r_ = kal2_gus(kal2_http(url_y), od, do)
+        except Exception:  # noqa — plik roku następnego bywa jeszcze nieopublikowany; wymagany jest tylko pierwszy
+            if i == 0:
+                raise
+            continue
+        ev += e_; rozp += r_
+    if brak is not None and not rozp:
+        raise brak
+    return kal_koniec([e for e in ev if e['k'] != 'pl_praca']), rozp
+
+
+def kal2_czesc(k, od, do, key, info=None):
+    """Jedna część pliku → (zdarzenia, [rozpoznanych w całej odpowiedzi, w oknie]); bramki KAL2_BRAMKA: za mało rozpoznanych albo brak terminów w oknie = wyjątek. info (słownik) dostaje uwagi o Polsce (v722):
+    pl_bez, pl_brakuje (kal2_gus_kalendarium) i pl_zapas = True, gdy dni są z arkusza zapasowego."""
+    z_kalendarza, uw = False, {}
     if k == 'cpi_praca_us':
         if not key:
             raise RuntimeError('brak klucza FRED_KEY')
@@ -43449,24 +43545,15 @@ def kal2_czesc(k, od, do, key):
             ev += e_; rozp += r_
         ev = kal_koniec(ev)
     elif k == 'dane_pl':
-        strona = kal2_http(KAL2_GUS_STRONA).decode('utf-8', 'replace')
-        ev, rozp, brak = [], 0, None
-        for i, y in enumerate(sorted({od.year, do.year})):
-            try:
-                url_y = kal2_gus_url(strona, y)
-            except ValueError as e0:   # v515: brak odnośnika roku (rok następny jeszcze nieopublikowany albo poprzedni już zdjęty ze strony); bez żadnego odnośnika — błąd
-                brak = brak or e0
-                continue
-            try:
-                e_, r_ = kal2_gus(kal2_http(url_y), od, do)
-            except Exception:  # noqa — plik roku następnego bywa jeszcze nieopublikowany; wymagany jest tylko pierwszy
-                if i == 0:
-                    raise
-                continue
-            ev += e_; rozp += r_
-        if brak is not None and not rozp:
-            raise brak
-        ev = kal_koniec(ev)
+        try:
+            ev, rozp, uw = kal2_gus_kalendarium(od, do)   # v722
+            z_kalendarza = True
+        except Exception as e1:  # noqa — zapas: arkusz SDDS (bez płac: podaje dla nich dzień innej publikacji)
+            META['notes'].append(mask(f'{KAL2_PX} {KAL2_LABEL[k]}: {e1} — dni z arkusza zapasowego')[:200])
+            ev, rozp = kal2_gus_arkusz(od, do)
+            uw = {'pl_zapas': True}
+        if info is not None:
+            info.update(uw)
     elif k == 'bc_uk':
         ev, rozp = kal2_boe(kal2_http(KAL2_URL_BOE).decode('utf-8', 'replace'), od, do)
     elif k == 'bc_jp':
@@ -43474,12 +43561,15 @@ def kal2_czesc(k, od, do, key):
     else:
         raise ValueError('nieznana część ' + str(k))
     mn_r, mn_o = KAL2_BRAMKA[k]
+    if z_kalendarza:   # v722: między ostatnim odczytem grudnia a ogłoszeniem terminów stycznia okno bywa puste
+        mn_r, mn_o = 0 if uw.get('pl_bez') else mn_r, 0
     if rozp < mn_r:
         raise RuntimeError(f'rozpoznano {rozp} terminów (co najmniej {mn_r}) — zmieniony układ źródła?')
     if len(ev) < mn_o:
         raise RuntimeError(f'brak terminów w oknie {od} … {do} — zmieniony układ źródła albo pusty terminarz')
     if k == 'dane_pl':   # v709: po bramkach, żeby decyzja RPP nie zakryła pustego kalendarza danych
-        ev = kal_koniec(ev + kal2_rpp(od, do) + kal2_szybki(od, do))   # v718
+        ma = {e.get('p') for e in ev if e['k'] == 'pl_szybki'}   # v722: dzień z kalendarza urzędu wygrywa ze zwykłym dniem
+        ev = kal_koniec(ev + kal2_rpp(od, do) + [e for e in kal2_szybki(od, do) if e['p'] not in ma])   # v718
     return ev, [rozp, len(ev)]
 
 
@@ -43492,12 +43582,12 @@ def build_kalendarz2(prev=None, key=None, run_t0=None, infl_pl=None):
     dzis = datetime.datetime.fromisoformat(NOW).astimezone(datetime.timezone.utc).date()
     od, do = dzis - datetime.timedelta(days=KAL_WSTECZ), dzis + datetime.timedelta(days=KAL_PRZOD)
     out = {'v': 1, 'at': NOW, 'src': KAL2_SRC, 'od': od.isoformat(), 'do': do.isoformat(), 'ok': {}, 'part_at': {}, 'errs': {}, 'e': {}, 'n': {}, 'brak': []}
-    t0 = time.monotonic()
+    t0, info = time.monotonic(), {}
     for k in KAL2_PARTS:
         try:
             if time.monotonic() - t0 > KAL2_BUDZET:
                 raise RuntimeError('limit czasu budowy kalendarza')
-            out['e'][k], out['n'][k] = kal2_czesc(k, od, do, key)
+            out['e'][k], out['n'][k] = kal2_czesc(k, od, do, key, info)
             out['ok'][k] = True; out['part_at'][k] = NOW
         except Exception as e:  # noqa — część z błędem: poprzednie terminy (w oknie) z własną chwilą
             msg = mask(f'{e}')[:160]
@@ -43512,8 +43602,12 @@ def build_kalendarz2(prev=None, key=None, run_t0=None, infl_pl=None):
                     out['n'][k] = pn
     if not any(out['ok'].values()):
         raise RuntimeError('żadna część nie odpowiedziała')
-    out['brak'] = [b for b in KAL2_BRAK_STALE if (kal2_szybki_brak(dzis, infl_pl) if b == 'pl_szybki' else not kal2_rpp_znane(od, do))] + [KAL2_BRAK_CZESC[k] for k in KAL2_PARTS if out['ok'].get(k) is False and not out['e'].get(k)]
+    out['brak'] = [b for b in KAL2_BRAK_STALE if (kal2_szybki_brak(dzis, infl_pl) and not any(e['k'] == 'pl_szybki' and str(e.get('p')).endswith('-12') for e in out['e'].get('dane_pl') or ()) if b == 'pl_szybki' else not kal2_rpp_znane(od, do))] + [KAL2_BRAK_CZESC[k] for k in KAL2_PARTS if out['ok'].get(k) is False and not out['e'].get(k)]
     out['brak_powod'] = {k: KAL2_BRAK_POWOD[k] for k in out['brak'] if k in KAL2_BRAK_POWOD}   # v390: uzasadnienie stałych braków (część, która zawiodła, ma błąd w errs)
+    if out['ok'].get('dane_pl'):   # v722
+        out.update(info)
+        if info.get('pl_bez'):
+            out['brak'].append('pl_dane'); out['brak_powod']['pl_dane'] = f'Urząd statystyczny nie ogłosił jeszcze terminów na {info["pl_bez"]}'
     return out
 
 
@@ -45019,7 +45113,7 @@ def p2_czesc(n, prev, prev_at, proba, now_t):
 
 
 # ---------- v718: szybki szacunek inflacji Polski (pole „sz” pliku) ----------
-# Urząd ogłasza go ok. 10:00 ostatniego dnia roboczego miesiąca (marzec–listopad), za grudzień 31.12 albo w pierwszych dniach stycznia, za styczeń i luty wcale; pełny odczyt jest dwa tygodnie później.
+# Urząd ogłasza go o 9:30 (do 17.03.2026 o 10:00) ostatniego dnia roboczego miesiąca (marzec–listopad), za grudzień 31.12 albo w pierwszych dniach stycznia, za styczeń i luty wcale; pełny odczyt jest dwa tygodnie później.
 # 47 wydań od 04.2022: jeden układ zdania („… wzrosły o 3,1% (wskaźnik cen 103,1) …”), od pełnego odczytu różnią się najwyżej o 0,1 pkt proc. Szacunek stoi osobno (nigdy w szeregu urzędowym „urz”)
 # i znika z pliku, gdy jest pełny odczyt tego miesiąca. Własny rytm: pytamy tylko wtedy, gdy mógł się już ukazać, a w dniu wydania w każdym przebiegu.
 P2_SZ_STRONA = 'https://stat.gov.pl/obszary-tematyczne/ceny-handel/wskazniki-cen/'
@@ -45098,7 +45192,7 @@ def p2_szybki(prev, asof, now_t):
     if m is None or m <= max(asof or '', p['m'] if p else ''):
         return out
     pr = _plr_dt(prev.get('sz_proba')) if prev.get('sz_proba') else None
-    goraco = now_t.date() >= p2_sz_dzien(m) and now_t.weekday() < 5 and 8 <= now_t.hour < 16
+    goraco = now_t.date() >= p2_sz_dzien(m) and now_t.weekday() < 5 and 7 <= now_t.hour < 16
     if pr is not None and now_t - pr < datetime.timedelta(minutes=P2_SZ_GORACO_MIN if goraco else P2_SZ_PRZERWA_MIN):
         return {**out, **{k: prev[k] for k in ('sz_proba', 'sz_blad') if prev.get(k)}}
     out['sz_proba'] = now_t.replace(microsecond=0).isoformat()
@@ -51978,7 +52072,8 @@ ZRODLA_META.update({'fred2': 'fred'})   # v411: te same serie z tego samego inte
 # ===================== v721: OSTATNIE ODCZYTY DO KALENDARZA (data/odczyty.json) =====================
 # Kalendarz mówi, kiedy wychodzą dane; ten plik mówi, co ostatnio wyszło. Klucze = kody terminów kalendarza. Wiersze [miesiąc, a, b] rosnąco, najwyżej ODC_N:
 #   us_pce [r/r, bazowa r/r] · us_sprzedaz, g17 [m/m, r/r] · us_trwale [m/m] · us_budowy [tys. w skali roku, m/m] · us_handel [saldo towarów i usług, mld USD] — szeregi wyrównane sezonowo z FRED (ten sam klucz);
-#   eu_prod, eu_handel [m/m po wyrównaniu sezonowym, r/r po wyrównaniu dni roboczych] · eu_esi [punkty] — Eurostat, strefa euro w najnowszym składzie. Brak miesiąca = brak wiersza, nigdy zero.
+#   eu_prod, eu_handel [m/m po wyrównaniu sezonowym, r/r po wyrównaniu dni roboczych] · eu_esi [punkty] — Eurostat, strefa euro w najnowszym składzie;
+#   pl_praca [płace r/r, zatrudnienie r/r; sektor przedsiębiorstw], pl_prod [r/r, ceny stałe; m/m bez wyrównania sezonowego skacze o kilkanaście procent, więc go nie ma], pl_sprzedaz [r/r, ceny stałe], pl_bezrob [stopa bezrobocia rejestrowanego, %] — baza urzędu statystycznego Polski (v722). Brak miesiąca = brak wiersza, nigdy zero.
 # Zakresy: skrajne wartości od 1992 r. (sprzedaż m/m −14…+19, dobra trwałe −21…+26, produkcja −13…+7, budowy 478…2273 tys., saldo −133…−1 mld, PCE r/r −1,5…+7,2) z zapasem.
 ODC_V = 1
 ODC_EVERY = 120      # min — zwykły rytm
@@ -51991,8 +52086,12 @@ ODC_EU_URL = 'https://ec.europa.eu/eurostat/api/dissemination/sdmx/2.1/data/{q}?
 ODC_EU = {'eu_prod': ('sts_inpr_m/M.PRD.B-D.SCA+CA.PCH_PRE+PCH_SM.EA21+EA20', ('SCA', 'PCH_PRE'), ('CA', 'PCH_SM')),
           'eu_handel': ('sts_trtu_m/M.VOL_SLS.G47.SCA+CA.PCH_PRE+PCH_SM.EA21+EA20', ('SCA', 'PCH_PRE'), ('CA', 'PCH_SM')),
           'eu_esi': ('ei_bssi_m_r2/M.BS-ESI-I.SA.EA21', ('SA', None), None)}
-ODC_KEYS = tuple(ODC_FRED) + tuple(ODC_EU)
-ODC_ZAKRES = {'us_pce': (-5, 25), 'us_sprzedaz': (-40, 60), 'us_trwale': (-45, 60), 'us_budowy': (100, 5000), 'g17': (-30, 30), 'us_handel': (-600, 300), 'eu_prod': (-40, 40), 'eu_handel': (-40, 40), 'eu_esi': (30, 160)}
+ODC_GUS_URL = 'https://api-dbw.stat.gov.pl/api/variable/variable-data-section?id-zmienna={z}&id-przekroj={p}&id-rok={r}&id-okres={o}&ile-na-stronie=100&numer-strony=0&lang=pl'
+ODC_GUS = {'pl_praca': ((376, 2, 184, None), (375, 2, 5, None)), 'pl_prod': ((814, 2, 7, None),), 'pl_sprzedaz': ((109, 849, 7, 6661586),), 'pl_bezrob': ((875, 143, 95, None),)}
+# (zmienna, przekrój, miara, druga pozycja albo None); miary 184, 5, 7 = rok do roku, 100 = bez zmian; 95 = procent (wartość wprost); 6661586 = sprzedaż ogółem
+ODC_GUS_PL, ODC_GUS_OKRES, ODC_GUS_SLEEP, ODC_GUS_N, ODC_GUS_PROC = 33617, 246, 0.25, 3, 95   # pozycja „POLSKA”; okres = 246 + numer miesiąca; limit bazy bez klucza: 5 zapytań na sekundę, 100 na 15 min; pytamy o 3 ostatnie miesiące
+ODC_KEYS = tuple(ODC_FRED) + tuple(ODC_EU) + tuple(ODC_GUS)
+ODC_ZAKRES = {'us_pce': (-5, 25), 'us_sprzedaz': (-40, 60), 'us_trwale': (-45, 60), 'us_budowy': (100, 5000), 'g17': (-30, 30), 'us_handel': (-600, 300), 'eu_prod': (-40, 40), 'eu_handel': (-40, 40), 'eu_esi': (30, 160), 'pl_praca': (-20, 60), 'pl_prod': (-45, 60), 'pl_sprzedaz': (-40, 60), 'pl_bezrob': (0.5, 30)}
 ODC_PRZES = {'us_pce': 1, 'g17': 1, 'us_handel': 2}   # termin bez okresu w terminarzu: ile miesięcy wstecz jest miesiąc danych
 
 
@@ -52055,6 +52154,39 @@ def odc_eurostat(raw, a, b):
     return [[m, x[a][m]] + ([_dict(x.get(b)).get(m)] if b else []) for m in sorted(x[a])]
 
 
+def odc_gus(k, prev):
+    """Baza urzędu (bez klucza): brakujące miesiące z ostatnich ODC_GUS_N i raz dziennie ponownie najnowszy znany (korekty; pierwsza odpowiedź o miesiącu trwa po stronie urzędu 6–8 s) → wiersze [miesiąc, a, …]. HTTP 404 = tego miesiąca jeszcze nie ma."""
+    W = {r[0]: r for r in _dict(_dict(prev).get('s')).get(k) or [] if isinstance(r, list) and len(r) == 1 + len(ODC_GUS[k])}
+    ost = max(W, default='') if str(_dict(_dict(prev).get('part_at')).get(k))[:10] != NOW[:10] else ''
+    for i in range(ODC_GUS_N, 0, -1):
+        m = _q_ym_add(NOW[:7], -i)
+        if m in W and m != ost:
+            continue
+        w, kod = [], {}
+        for z, prz, miara, poz2 in ODC_GUS[k]:
+            if z not in kod:
+                time.sleep(ODC_GUS_SLEEP)
+                try:
+                    j = get_json(ODC_GUS_URL.format(z=z, p=prz, r=m[:4], o=ODC_GUS_OKRES + int(m[5:])), timeout=20)
+                except urllib.error.HTTPError as e:
+                    if e.code != 404:
+                        raise
+                    j = {'data': []}
+                if not isinstance(_dict(j).get('data'), list):
+                    raise ValueError('baza urzędu: inny układ odpowiedzi')
+                kod[z] = {x.get('id-sposob-prezentacji-miara'): x.get('wartosc') for x in j['data'] if isinstance(x, dict) and x.get('id-pozycja-1') == ODC_GUS_PL and x.get('id-zmienna') == z and x.get('id-pozycja-2') == poz2
+                          and x.get('id-daty') == int(m[:4]) and x.get('id-okres') == ODC_GUS_OKRES + int(m[5:])}
+                if j['data'] and miara not in kod[z]:
+                    raise ValueError(f'baza urzędu: brak miary {miara} zmiennej {z} za {m}')
+            v = kod[z].get(miara)
+            w.append(None if not _isnum(v) else v if miara == ODC_GUS_PROC else round(v - 100, 2))
+            if w[0] is None:
+                break
+        if w[0] is not None:
+            W[m] = [m] + w
+    return [W[m] for m in sorted(W)]
+
+
 def build_odczyty(key, prev=None):
     """data/odczyty.json (opis w nagłówku sekcji). Błąd klucza: poprzednie wiersze z własną chwilą, ok[k] = False; żaden nie odpowiedział = wyjątek."""
     prev = prev if isinstance(prev, dict) and prev.get('v') == ODC_V else {}
@@ -52071,6 +52203,8 @@ def build_odczyty(key, prev=None):
                         time.sleep(FRED_SLEEP)
                     S.append({d[:7]: v for d, v in fr2_rows(get_json(f'{FRED}?series_id={sid}&api_key={key}&file_type=json&sort_order=desc&limit=30'), sid, *ODC_POZIOM[sid])})
                 w = odc_wiersze(k, S)
+            elif k in ODC_GUS:
+                w = odc_gus(k, prev)
             else:
                 q, a, b = ODC_EU[k]
                 w = odc_eurostat(get_bytes(ODC_EU_URL.format(q=q, od=_q_ym_add(NOW[:7], -15)), timeout=40), a, b)
@@ -52095,7 +52229,7 @@ def build_odczyty(key, prev=None):
     return out
 
 
-ZRODLA_META.update({'odczyty': ('fred', 'eurostat')})   # v721: te same dwa źródła co dotąd — liczba źródeł bez zmian
+ZRODLA_META.update({'odczyty': ('fred', 'eurostat', 'gus')})   # v721, v722: źródła już liczone — ich liczba bez zmian
 
 
 # ===================== v420 (F11Z23): KAPITALIZACJE RYNKÓW AKCJI Z DANYCH BIEŻĄCYCH — USA, EUROPA (7 KRAJÓW), JAPONIA (data/kapitalizacje.json) =====================

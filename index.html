@@ -4733,6 +4733,8 @@ const EXTRA396={"pl":{"gp720.t":"Gospodarki świata: wzrost i bezrobocie","gp720
 for(const l in EXTRA396)if(I18N[l])Object.assign(I18N[l],EXTRA396[l]);
 const EXTRA397={"pl":{"od721.mr":"Ostatnio ({m}): {a} m/m, {b} r/r","od721.m1":"Ostatnio ({m}): {a} m/m","od721.bud":"Ostatnio ({m}): {n} tys. w skali roku, {a} m/m","od721.bud1":"Ostatnio ({m}): {n} tys. w skali roku","od721.han":"Ostatnio ({m}): saldo {n} mld USD","od721.esi":"Ostatnio ({m}): {v} pkt (średnia z wielu lat: 100)"},"en":{"od721.mr":"Latest ({m}): {a} m/m, {b} y/y","od721.m1":"Latest ({m}): {a} m/m","od721.bud":"Latest ({m}): {n}k annualised, {a} m/m","od721.bud1":"Latest ({m}): {n}k annualised","od721.han":"Latest ({m}): balance USD {n} bn","od721.esi":"Latest ({m}): {v} points (long-run average: 100)"}};
 for(const l in EXTRA397)if(I18N[l])Object.assign(I18N[l],EXTRA397[l]);
+const EXTRA398={"pl":{"kal375.e.pl_pkb_sz":"PKB Polski: szybki szacunek","od722.pl":"Ostatnio ({m}): płace {a} r/r, zatrudnienie {b} r/r","od722.pl1":"Ostatnio ({m}): płace {a} r/r","od722.r1":"Ostatnio ({m}): {a} r/r","od722.bz":"Ostatnio ({m}): stopa bezrobocia rejestrowanego {a}","kal375.e.pl_sprzedaz":"Sprzedaż detaliczna w Polsce","kal375.e.pl_bezrob":"Bezrobocie w Polsce","kb722.brak":"terminy danych z Polski ({m})","kb722.why":"Polski urząd statystyczny nie ogłosił jeszcze terminów na: {m}."},"en":{"kal375.e.pl_pkb_sz":"Poland’s GDP: flash estimate","od722.pl":"Latest ({m}): wages {a} y/y, employment {b} y/y","od722.pl1":"Latest ({m}): wages {a} y/y","od722.r1":"Latest ({m}): {a} y/y","od722.bz":"Latest ({m}): registered unemployment rate {a}","kal375.e.pl_sprzedaz":"Retail sales in Poland","kal375.e.pl_bezrob":"Unemployment in Poland","kb722.brak":"release dates for Polish data ({m})","kb722.why":"Poland’s statistics office has not announced the dates for {m} yet."}};
+for(const l in EXTRA398)if(I18N[l])Object.assign(I18N[l],EXTRA398[l]);
 
 /* v151: ze słowników usunięto klucze, których kod strony nie czyta (150 kluczy: dawne podpisy źródeł i teksty bez użycia); lista i strażnik: testy v151 w test_widoki.cjs */
 /* v152: ze słowników usunięto wpisy zasłonięte (tekst, który później nakładany słownik zastępuje w tym samym języku — widz go nigdy nie widział); kolejność nakładania = kolejność linii for(…); strażnik: testy v152 w test_widoki.cjs */
@@ -15798,7 +15800,7 @@ const KAL_KODY={fomc:['us',3],fomc_min:['us',2],beige:['us',1],g17:['us',1],h41:
   eu_cpi_flash:['eu',3],eu_cpi:['eu',2],eu_pkb_flash:['eu',3],eu_pkb:['eu',2],eu_bezrob:['eu',2],eu_esi:['eu',1],eu_prod:['eu',1],eu_handel:['eu',1],eu_stopy:['eu',3]};
 /* v375: uzupełnienie kalendarza (plik kalendarz2.json): cztery części, własna tabela kodów (region = kod flagi, waga) i lista obszarów, które mogą być jeszcze bez terminarza */
 const KAL2_PARTS=['cpi_praca_us','dane_pl','bc_uk','bc_jp'];
-const KAL2_KODY={us_cpi:['us',3],us_praca:['us',3],pl_cpi:['pl',2],pl_pkb:['pl',2],pl_prod:['pl',1],pl_praca:['pl',1],uk_stopy:['gb',3],jp_stopy:['jp',3],pl_stopy:['pl',3],pl_szybki:['pl',2]};
+const KAL2_KODY={us_cpi:['us',3],us_praca:['us',3],pl_cpi:['pl',2],pl_pkb:['pl',2],pl_prod:['pl',1],pl_praca:['pl',1],uk_stopy:['gb',3],jp_stopy:['jp',3],pl_stopy:['pl',3],pl_szybki:['pl',2],pl_pkb_sz:['pl',2],pl_sprzedaz:['pl',1],pl_bezrob:['pl',1]};
 const KAL2_BRAK=['pl_bank','pl_szybki','pl_dane','uk_bank','jp_bank','us_praca'];
 const KAL_T=/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})Z$/;
 const kalObj=x=>!!x&&typeof x==='object'&&!Array.isArray(x);
@@ -15848,18 +15850,21 @@ function kalList(days,vis,now,today){
     const tag=d===today?t('kal372.today'):d===tm?t('kal372.tomorrow'):'';
     out+=`<div class="kal-day">${escH(kalDayLbl(d))}${tag?` <small>${escH(tag)}</small>`:''}</div><ul class="kal-l">${L.map(e=>kalRow(e,now)).join('')}</ul>`;});
   return out||`<p class="pnote">${t('kal372.empty')}</p>`;}
+/* v722: miesiąc, na który urząd statystyczny Polski nie ogłosił jeszcze terminów, gdy pokazywane dni już go obejmują; '' = nie dotyczy */
+function kalPlBez(J2,last){const m=J2&&typeof J2.pl_bez==='string'&&/^\d{4}-\d{2}$/.test(J2.pl_bez)?J2.pl_bez:'';return m&&last>=m+'-12'?m:'';}
+const kalMissT=(c,b)=>c==='pl_dane'&&b?t('kb722.brak',{m:kalPer(b)}):t(c==='pl_szybki'?'kal375.brak.pl_szybki':'kal372.brak.'+c);
 function kalBody(){const J=KALZ.j;
   if(!J)return `<p class="pnote">${t(KALZ.x?'kal372.err':'kal372.lazy')}</p>`;
   const now=Date.now(),days=kalDays(now),today=days[0],ev=kalEv(J,KALZ.j2),win=ev.filter(e=>days.includes(e.pl.day)),vis=win.filter(e=>e.w>=KALZ.min);
   const seg=`<div class="seg" role="group" aria-label="${escH(t('kal372.f.aria'))}"><button type="button" data-kal-min="1" aria-pressed="${KALZ.min===1}">${t('kal372.f.all')}</button><button type="button" data-kal-min="2" aria-pressed="${KALZ.min===2}">${t('kal372.f.imp')}</button></div>`;
-  const J2=kal2Ok(KALZ.j2)?KALZ.j2:null;   /* v375: części z błędem (ze starymi terminami) z obu plików; lista braków z pliku uzupełnienia zastępuje dawną */
+  const J2=kal2Ok(KALZ.j2)?KALZ.j2:null,plB=kalPlBez(J2,days[days.length-1]);   /* v375: części z błędem (ze starymi terminami) z obu plików; lista braków z pliku uzupełnienia zastępuje dawną */
   const bad=KAL_PARTS.filter(p=>kalObj(J.ok)&&J.ok[p]===false).map(p=>t('kal372.p.'+p)).concat(J2&&kalObj(J2.ok)?KAL2_PARTS.filter(p=>J2.ok[p]===false&&Array.isArray(J2.e[p])&&J2.e[p].length).map(p=>t('kal375.p.'+p)):[]);
-  const miss=!J2&&(KALZ.l2||!KALZ.e2)?[]:J2?(Array.isArray(J2.brak)?J2.brak:[]).filter(c=>KAL2_BRAK.includes(c)):(Array.isArray(J.brak)?J.brak:[]).filter(c=>KAL_BRAK.includes(c));
-  const why=J2?miss.filter(c=>c==='pl_bank'||c==='pl_szybki').map(c=>t('kal375.why.'+c)).concat(miss.some(c=>c!=='pl_bank'&&c!=='pl_szybki')?[t('kal375.why.err')]:[]):[];
+  const miss=!J2&&(KALZ.l2||!KALZ.e2)?[]:J2?(Array.isArray(J2.brak)?J2.brak:[]).filter(c=>KAL2_BRAK.includes(c)&&!(c==='pl_dane'&&J2.pl_bez&&!plB)):(Array.isArray(J.brak)?J.brak:[]).filter(c=>KAL_BRAK.includes(c));
+  const why=J2?miss.filter(c=>c==='pl_bank'||c==='pl_szybki').map(c=>t('kal375.why.'+c)).concat(plB&&miss.includes('pl_dane')?[t('kb722.why',{m:kalPer(plB)})]:[],miss.some(c=>c!=='pl_bank'&&c!=='pl_szybki'&&!(c==='pl_dane'&&plB))?[t('kal375.why.err')]:[]):[];
   return kalStrip(days,win,today)+`<div class="kal-fb">${seg}</div>`+kalList(days,vis,now,today)+(typeof gzdHtml==='function'?gzdHtml(days):'')+
     (bad.length?`<p class="pnote neu">${t('kal372.errp',{p:bad.join(', ')})}</p>`:'')+
     `<p class="pnote">${t('kal464.n')}</p>`+
-    (miss.length?`<p class="pnote">${t('kal372.brak',{z:miss.map(c=>t(c==='pl_szybki'?'kal375.brak.pl_szybki':'kal372.brak.'+c)).join(', ')})}</p>`+why.map(w=>`<p class="pnote">${w}</p>`).join(''):'')+
+    (miss.length?`<p class="pnote">${t('kal372.brak',{z:miss.map(c=>kalMissT(c,plB)).join(', ')})}</p>`+why.map(w=>`<p class="pnote">${w}</p>`).join(''):'')+
     `<p class="pfoot">${t('kal464.at',{t:engDate(J.at)})} · ${t('eng.disclaimer')}</p>`;}
 /* karta rozwinięta: silnik kart zwijanych ma klasę zw-on, a nie zw */
 function kalOpen(el){return !!(el&&el.classList&&el.classList.contains('zw-on')&&!el.classList.contains('zw'));}
@@ -15929,12 +15934,12 @@ var KALM_READY=false;
 const KALM={p:'w',all:false};
 const KALM_N={d:1,w:7,m:30};
 const KALM_LIM=6;
-const KALM_IMP={fomc:3,eu_stopy:3,pl_stopy:3,uk_stopy:3,jp_stopy:3,us_cpi:3,us_pce:3,us_praca:3,us_pkb:3,eu_cpi_flash:3,eu_pkb_flash:2,eu_cpi:2,pl_cpi:2,pl_szybki:2,pl_pkb:2,us_sprzedaz:2};
+const KALM_IMP={fomc:3,eu_stopy:3,pl_stopy:3,uk_stopy:3,jp_stopy:3,us_cpi:3,us_pce:3,us_praca:3,us_pkb:3,eu_cpi_flash:3,eu_pkb_flash:2,eu_cpi:2,pl_cpi:2,pl_szybki:2,pl_pkb:2,pl_pkb_sz:2,us_sprzedaz:2};
 /* v436: wartości przy terminach — tylko ostatni odczyt z danych, które strona już zna (stopy banków, inflacja i rynek pracy USA, PKB USA, inflacja strefy euro i Polski); brak danych albo dane starsze niż okno świeżości = bez wiersza wartości, nigdy zero */
 const KALM_RATE={fomc:'US',eu_stopy:'XM',pl_stopy:'PL',uk_stopy:'GB',jp_stopy:'JP'};
 const KALM_INF={eu_cpi_flash:'XM',eu_cpi:'XM',pl_cpi:'PL',pl_szybki:'PL'};
 const KALV={};
-const KALM_PKB={eu_pkb_flash:'XM',eu_pkb:'XM',pl_pkb:'PL'};   /* v720, v721 */
+const KALM_PKB={eu_pkb_flash:'XM',eu_pkb:'XM',pl_pkb:'PL',pl_pkb_sz:'PL'};   /* v720, v721 */
 const KALV_FILES=[['s','stopy'],['m','usa-makro'],['b','bilans-usa'],['i','inflacja'],['g','gospodarki'],['o','odczyty']];
 const kalvJ=k=>(KALV[k]&&kalObj(KALV[k].j))?KALV[k].j:null;
 /* pobranie plików wartości (raz na 30 min; po błędzie najwcześniej po minucie), po każdym pobraniu przerysowanie panelu */
@@ -15950,7 +15955,7 @@ function kalmLast(a,re,lo,hi){let b=null;(Array.isArray(a)?a:[]).forEach(r=>{if(
 function kalmFresh(per,dni){const m=/^(\d{4})-(?:Q([1-4])|(\d{2})(?:-(\d{2}))?)$/.exec(typeof per==='string'?per:'');if(!m)return false;
   const ms=m[2]?Date.UTC(+m[1],(+m[2]-1)*3,1):Date.UTC(+m[1],+m[3]-1,m[4]?+m[4]:1);return isFinite(ms)&&Date.now()-ms<=dni*864e5;}
 /* v721: ostatni odczyt (odczyty.json) przy terminach w obu kalendarzach; klucz = kod terminu, wartość = układ wiersza [miesiąc, a, b] */
-const ODC={us_pce:'pce',us_sprzedaz:'mr',g17:'mr',eu_prod:'mr',eu_handel:'mr',us_trwale:'m1',us_budowy:'bud',us_handel:'han',eu_esi:'esi'};
+const ODC={us_pce:'pce',us_sprzedaz:'mr',g17:'mr',eu_prod:'mr',eu_handel:'mr',us_trwale:'m1',us_budowy:'bud',us_handel:'han',eu_esi:'esi',pl_prod:'r1',pl_praca:'pl',pl_sprzedaz:'r1',pl_bezrob:'bz'};
 const ODC_PRZES={us_pce:1,us_cpi:1,us_praca:1,g17:1,us_handel:2};   /* termin bez okresu w terminarzu: ile miesięcy wstecz jest miesiąc danych */
 const odcP=v=>{const r=Math.round(v*10)/10;return (r>0?'+':r<0?'−':'')+kalmPct(Math.abs(r),1);};
 /* okres, którego dotyczy termin; null = nie wiadomo */
@@ -15963,6 +15968,9 @@ function odcVal(k){const O=kalvJ('o'),r=O&&kalObj(O.s)&&kalHas(O.s,k)?kalmLast(O
   else if(w==='mr'||w==='m1')s=t(w==='mr'&&b!==null?'od721.mr':'od721.m1',{m,a:odcP(r[1]),b:b===null?'':odcP(b)});
   else if(w==='bud')s=t(b===null?'od721.bud1':'od721.bud',{m,n:kalmDec(r[1],0),a:b===null?'':odcP(b)});
   else if(w==='han')s=t('od721.han',{m,n:(r[1]<0?'−':'+')+kalmDec(Math.abs(r[1]),1)});
+  else if(w==='pl')s=t(b===null?'od722.pl1':'od722.pl',{m,a:odcP(r[1]),b:b===null?'':odcP(b)});
+  else if(w==='r1')s=t('od722.r1',{m,a:odcP(r[1])});
+  else if(w==='bz')s=t('od722.bz',{m,a:kalmPct(r[1],1)});
   else if(w==='esi')s=t('od721.esi',{m,v:kalmDec(r[1],1)});
   return s?[s,r[0]]:null;}
 /* wiersz wartości (ostatni odczyt) pod nazwą terminu; '' gdy brak świeżych danych. past = termin minął: tylko gdy odczyt dotyczy okresu z tego terminu (nowy wynik już jest) */
@@ -16013,14 +16021,14 @@ function kalmInner(){const J=KALZ.j,P=KALM.p;
       lst+=(P==='d'?'':`<div class="kmi-day">${escH(kalDayShort(d))}${tag?` <small>${escH(tag)}</small>`:''}</div>`)+`<ul class="kmi-l">${L.map(e=>kalmRow(e,now)).join('')}</ul>`;});
     body=KALM.all&&n>KALM_LIM?`<div class="kmi-sc" role="region" tabindex="0" aria-label="${escH(rng)}">${lst}</div>`:lst;   /* rozwinięta lista przewija się w panelu (kolumna przyklejona nie rośnie ponad okno) */
     if(n>KALM_LIM)body+=`<button type="button" class="kmi-more" data-kmi-all="1" aria-expanded="${KALM.all}">${KALM.all?t('kal414.less'):t('kal414.more',{n})}</button>`;}
-  const J2=kal2Ok(KALZ.j2)?KALZ.j2:null;
+  const J2=kal2Ok(KALZ.j2)?KALZ.j2:null,plB=kalPlBez(J2,days[days.length-1]);
   const bad=KAL_PARTS.filter(p=>kalObj(J.ok)&&J.ok[p]===false).map(p=>t('kal372.p.'+p)).concat(J2&&kalObj(J2.ok)?KAL2_PARTS.filter(p=>J2.ok[p]===false&&Array.isArray(J2.e[p])&&J2.e[p].length).map(p=>t('kal375.p.'+p)):[]);
-  const miss=!J2&&(KALZ.l2||!KALZ.e2)?[]:J2?(Array.isArray(J2.brak)?J2.brak:[]).filter(c=>KAL2_BRAK.includes(c)):(Array.isArray(J.brak)?J.brak:[]).filter(c=>KAL_BRAK.includes(c));
+  const miss=!J2&&(KALZ.l2||!KALZ.e2)?[]:J2?(Array.isArray(J2.brak)?J2.brak:[]).filter(c=>KAL2_BRAK.includes(c)&&!(c==='pl_dane'&&J2.pl_bez&&!plB)):(Array.isArray(J.brak)?J.brak:[]).filter(c=>KAL_BRAK.includes(c));
   const dos=[J.do,J2&&J2.do].filter(x=>typeof x==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x)).sort()[0],last=days[days.length-1];
   return head+`<div class="kmi-meta"><p class="kmi-rng">${escH(rng)}</p>${leg}</div>`+body+(typeof gzdHtml==='function'?gzdHtml(days,6):'')+
     (bad.length?`<p class="pnote neu">${t('kal372.errp',{p:bad.join(', ')})}</p>`:'')+
     (dos&&last>dos?`<p class="pnote neu">${t('kal414.short',{d:kalDayShort(dos)})}</p>`:'')+
-    (miss.length?`<p class="pnote">${t('kal372.brak',{z:miss.map(c=>t(c==='pl_szybki'?'kal375.brak.pl_szybki':'kal372.brak.'+c)).join(', ')})}</p>`:'')+
+    (miss.length?`<p class="pnote">${t('kal372.brak',{z:miss.map(c=>kalMissT(c,plB)).join(', ')})}</p>`:'')+
     `<p class="pfoot">${t('eng.disclaimer')}</p>`;}
 /* opakowanie panelu w prawej kolumnie (woła je gRailRender); bez części kalendarza w meta.json — nic */
 function kalmSection(){return KALM_READY&&KALZ.on?`<section class="panel kmi" id="g-rkmi">${kalmInner()}</section>`:'';}

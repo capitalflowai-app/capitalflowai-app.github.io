@@ -410,7 +410,8 @@ WYD = {   # te same nazwy co w kalendarzu na stronie głównej; wydarzenie spoza
     'eu_pkb_flash': ('PKB strefy euro: szybki szacunek', 'Euro-area GDP: flash estimate'), 'eu_pkb': ('PKB strefy euro i zatrudnienie: aktualizacja', 'Euro-area GDP and employment: update'),
     'eu_bezrob': ('Bezrobocie w strefie euro', 'Euro-area unemployment'), 'pl_cpi': ('Inflacja w Polsce (odczyt pełny)', 'Inflation in Poland (full reading)'),
     'pl_szybki': ('Inflacja w Polsce: szybki szacunek (zwykle tego dnia)', 'Inflation in Poland: flash estimate (usually on this day)'),
-    'pl_pkb': ('PKB Polski', 'Poland’s GDP'), 'pl_prod': ('Produkcja przemysłowa w Polsce', 'Industrial production in Poland'),
+    'pl_sprzedaz': ('Sprzedaż detaliczna w Polsce', 'Retail sales in Poland'), 'pl_bezrob': ('Bezrobocie w Polsce', 'Unemployment in Poland'),
+    'pl_pkb_sz': ('PKB Polski: szybki szacunek', 'Poland’s GDP: flash estimate'), 'pl_pkb': ('PKB Polski', 'Poland’s GDP'), 'pl_prod': ('Produkcja przemysłowa w Polsce', 'Industrial production in Poland'),
     'pl_praca': ('Zatrudnienie i płace w Polsce', 'Employment and wages in Poland')}
 KAL_WIEK = 5   # dni: starszy plik kalendarza = strona bez terminów
 TERAZ = None   # chwila budowy strony, UTC (ustawia zbuduj)
@@ -449,12 +450,10 @@ def t_kalendarz(site, lang):
     naj = [n for t, n, _ in R if t.date() == d0]
     if pl:
         tekst = [f'Najbliższy dzień z ważnymi wydarzeniami to {dzien(d0.isoformat(), lang)}: ' + '; '.join(naj) + '.',
-                 'Po takich publikacjach kursy walut, akcji, obligacji i krypto często mocno się zmieniają. Godziny podajemy według czasu polskiego.',
-                 'Lista nie obejmuje posiedzeń Rady Polityki Pieniężnej — nie mamy ich terminów w postaci, którą można sprawdzać automatycznie.']
+                 'Po takich publikacjach kursy walut, akcji, obligacji i krypto często mocno się zmieniają. Godziny podajemy według czasu polskiego.']
     else:
         tekst = [f'The next day with major events is {dzien(d0.isoformat(), lang)}: ' + '; '.join(naj) + '.',
-                 'Currencies, stocks, bonds and crypto often move sharply after such releases. Times are in UTC; ~ marks the usual release time.',
-                 'The list does not include meetings of Poland’s Monetary Policy Council — we have no dates for them in a form that can be checked automatically.']
+                 'Currencies, stocks, bonds and crypto often move sharply after such releases. Times are in UTC; ~ marks the usual release time.']
     return {'asof': max(at), 'tekst': tekst, 'tab': [(n, kiedy(t, ok)) for t, n, ok in R]}
 
 
