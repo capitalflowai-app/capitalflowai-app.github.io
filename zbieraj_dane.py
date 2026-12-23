@@ -3492,10 +3492,13 @@ def cbpol_summary(daily, monthly, rok=None):
 # v565: baza zbiorcza stóp dopisuje zmiany po kilku dniach (zmiana w USA i w Kanadzie z 10.12.2026 nie była widoczna 13.12), dlatego dni po jej ostatnim dniu pochodzą wprost z banków
 # (USA, strefa euro, Wielka Brytania, Szwajcaria, Szwecja, Norwegia, Polska, Kanada, Brazylia). Czytniki i adresy są wspólne z narzedzia/kontrola.py. Zasada: dni banku wchodzą tylko, gdy w ostatnim dniu
 # bazy bank podaje tę samą stopę (różnica < STOPY_PROG kontroli) i nowa stopa nie różni się od niej o więcej niż STOPY_WPROST_SKOK; inaczej zostaje baza. Bank bez odpowiedzi — dni z poprzedniego pliku
-# (pole 'wprost'), żeby stopa nie cofała się przy chwilowej awarii.
+# (pole 'wprost'), żeby stopa nie cofała się przy chwilowej awarii. v704: jeszcze 16 banków (STOPY_WIECEJ w kontroli) — 23.12.2026 baza nie miała grudniowych podwyżek w Japonii,
+# Indonezji, Chile i Danii; zgodność definicji sprawdzona dzień po dniu z bazą od sierpnia 2026 (zero różnic).
 STOPY_WPROST = True
 STOPY_WPROST_N = 20          # ostatnich dni banku w pliku
-STOPY_WPROST_SKOK = 3.0      # pkt proc.
+STOPY_WPROST_SKOK = 3.0      # pkt proc. (v704: przy wysokich stopach jedna czwarta stopy — Turcja)
+STOPY_WPROST_LUZ = 5         # v704: dni — baza może wpisać zmianę do tylu dni później niż bank (dzień decyzji i dzień obowiązywania)
+STOPY_WPROST_LUKA = 21       # v704: dni — seria banku zaczynająca się najwyżej tyle po ostatnim dniu bazy (Meksyk: 3 dni robocze) wchodzi, gdy pierwsza stopa = stopa bazy
 STOPY_WPROST_BUDZET = 60     # s na wszystkie banki w przebiegu
 _KONTROLA_MOD = [None]
 
@@ -3521,6 +3524,9 @@ def stopy_wprost_pobierz(k, teraz):
             F.update(fn(k._stopy_raz(url, 12, hd, pobierz=lambda u, timeout, headers=None: (200, get_bytes(u, headers, timeout)), zapas=3)))
         except Exception as e:  # noqa
             bledy.append(f'{nm}: {str(e)[:50]}')
+    W, bw = k.stopy_wiecej_pobierz(teraz, pobierz=lambda u, timeout, headers=None: (200, get_bytes(u, headers, timeout)))   # v704
+    F.update(W)
+    bledy += [f'{nm}: {str(e)[:50]}' for nm, _, e in bw]
     out = {}
     for a, warianty in k.STOPY_SERIE.items():
         S = [F[i] for i in warianty[0][0] if isinstance(F.get(i), dict) and F[i]]
@@ -3540,20 +3546,25 @@ def stopy_wprost(daily, prev, teraz, pobierz=None):
         META['notes'].append(mask('stopy wprost z banków — bez odpowiedzi: ' + '; '.join(bledy))[:300])
     stare = prev.get('wprost') if isinstance(prev, dict) and isinstance(prev.get('wprost'), dict) else {}
     dz, zapis = teraz.date().isoformat(), {}
+    czyste = lambda L: sorted([r[0], float(r[1])] for r in (L if isinstance(L, list) else []) if isinstance(r, list) and len(r) == 2 and k._dzien(r[0]) and _isnum(r[1]) and r[0] <= dz)   # noqa: E731
     for a in k.STOPY_SERIE:
-        P = nowe.get(a) or stare.get(a)
-        P = sorted([r[0], float(r[1])] for r in (P if isinstance(P, list) else []) if isinstance(r, list) and len(r) == 2 and k._dzien(r[0]) and _isnum(r[1]) and r[0] <= dz)
+        P, S = czyste(nowe.get(a)), czyste(stare.get(a))
+        P = [r for r in S if not P or r[0] < P[0][0]] + P   # v704: dni sprzed początku krótkiej serii banku — z poprzedniego pliku
         B = daily.get(a) or []
         if not P or not B or len(B[-1][0]) != 10:
             continue
         d0, v0 = B[-1]
-        if a == 'PL':        # bank podaje tylko stopę obowiązującą i dzień, od którego obowiązuje — po świeżym odczycie ta stopa trwa do dziś
-            d, v = P[-1]
-            zgodna, dalej = d > d0 or abs(v - v0) < k.STOPY_PROG, [[x, v] for x in sorted({d, dz} if nowe.get(a) else {d}) if x > d0]
+        od = (datetime.date.fromisoformat(d0) - datetime.timedelta(days=STOPY_WPROST_LUZ)).isoformat()
+        wmocy = [r[1] for r in P if r[0] <= od][-1:] + [r[1] for r in P if od < r[0] <= d0]   # stopy banku obowiązujące od (d0 − LUZ) do d0
+        obow = a in k.STOPY_OBOW      # bank podaje tylko dni zmian (decyzji) — po świeżym odczycie ostatnia stopa trwa do dziś
+        if wmocy:
+            zgodna = any(abs(v - v0) < k.STOPY_PROG for v in wmocy)
         else:
-            ref = k._stopa_fred([dict(P)], d0)
-            zgodna, dalej = ref is not None and abs(ref - v0) < k.STOPY_PROG, [r for r in P if r[0] > d0]
-        if not zgodna or any(abs(v - v0) > STOPY_WPROST_SKOK for _, v in dalej):
+            zgodna = obow or ((datetime.date.fromisoformat(P[0][0]) - datetime.date.fromisoformat(d0)).days <= STOPY_WPROST_LUKA and abs(P[0][1] - v0) < k.STOPY_PROG)
+        dalej = [r for r in P if r[0] > d0]
+        if obow and nowe.get(a) and dz > d0 and (not dalej or dalej[-1][0] < dz):
+            dalej = dalej + [[dz, P[-1][1]]]
+        if not zgodna or any(abs(v - v0) > max(STOPY_WPROST_SKOK, abs(v0) / 4) for _, v in dalej):
             META['notes'].append(f'stopy wprost z banków — {a}: niezgodne z bazą w dniu {d0}, zostaje baza')
             continue
         zapis[a] = P[-STOPY_WPROST_N:]

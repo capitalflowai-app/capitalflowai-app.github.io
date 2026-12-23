@@ -27366,6 +27366,9 @@ class PoPrzegladzieV243(unittest.TestCase):
     """v243: bank bez porównania widoczny w raporcie; FRED także, gdy seria banku nie sięga dnia strony; raporty giełd — zakres tylko z dni
     „nie ma pliku”, Bybit 403 tylko z nagłówkiem brakującego pliku, druga próba kontrolna; próg zwłoki stóp 10 dni; NaN odrzucane."""
 
+    def setUp(self):
+        p = _dziewiec_bankow(self.k); p.start(); self.addCleanup(p.stop)
+
     @classmethod
     def setUpClass(cls):
         import importlib.util, tempfile
@@ -27452,6 +27455,11 @@ class PoPrzegladzieV243(unittest.TestCase):
 
 
 # ===================== v244: KONTROLA — STOPY SZEŚCIU KOLEJNYCH BANKÓW U ŹRÓDŁA =====================
+def _dziewiec_bankow(k):
+    """v704: starsze testy stóp opisują dziewięć banków czytanych do v703 — 16 kolejnych ma własne (StopyWiecejV704)."""
+    return mock.patch.multiple(k, STOPY_WIECEJ={}, STOPY_SERIE={a: w for a, w in k.STOPY_SERIE.items() if a not in k.STOPY_WIECEJ})
+
+
 class KontrolaStopyV244(unittest.TestCase):
     """v244: Bank Anglii, Szwajcarii, Szwecji, Norwegii, NBP i Bank Kanady u źródła (bez klucza) — ten sam dzień co strona; NBP podaje tylko
     stopę obowiązującą (seria schodkowa); zmiana, której strona nie ma, także przy braku porównania; jedna pozycja na bank."""
@@ -27477,6 +27485,9 @@ class KontrolaStopyV244(unittest.TestCase):
                   'CH': {'rate': 0.0, 'date': '2026-09-29'}, 'SE': {'rate': 1.75, 'date': '2026-09-29'}, 'NO': {'rate': 4.5, 'date': '2026-09-25'},
                   'PL': {'rate': 3.75, 'date': '2026-09-29'}, 'CA': {'rate': 2.25, 'date': '2026-09-28'}, 'JP': {'rate': 1.25, 'date': '2026-09-29'},
                   'BR': {'rate': 13.75, 'date': '2026-09-29'}}}
+
+    def setUp(self):
+        p = _dziewiec_bankow(self.k); p.start(); self.addCleanup(p.stop)
 
     @classmethod
     def setUpClass(cls):
@@ -27650,6 +27661,9 @@ class KontrolaStopyV245(unittest.TestCase):
 class PoPrzegladzieV246(unittest.TestCase):
     """v246: zmiana stopy w środku okna danych widoczna; „już X% na początku danych”; powód „nie odczytano źródła” z błędem; FRED z HTML = błąd;
     blok stóp (stopy_sprawdz) z podstawionymi odpowiedziami: ponowienia, budżet, powody; zakres raportów giełd tylko z ciągłych dni; bez BOM."""
+
+    def setUp(self):
+        p = _dziewiec_bankow(self.k); p.start(); self.addCleanup(p.stop)
 
     @classmethod
     def setUpClass(cls):
@@ -88258,7 +88272,7 @@ class StopyWprost565(unittest.TestCase):
             if 'bankofcanada' in u:
                 return json.dumps({'observations': [{'d': '2026-12-10', 'V39079': {'v': '2.75'}}]}).encode()
             raise RuntimeError('brak')
-        with mock.patch.object(zd, 'get_bytes', gb):
+        with mock.patch.object(zd, 'get_bytes', gb), _dziewiec_bankow(k):
             o, b = zd.stopy_wprost_pobierz(k, self.T)
         self.assertEqual(o, {'US': [['2026-12-10', 4.125]], 'CA': [['2026-12-10', 2.75]]}); self.assertEqual(len(b), 7)
 
@@ -93662,3 +93676,104 @@ class PlikStronyV703(unittest.TestCase):
                                + [(zd.KDL_RP_URL.format(p=p), ca, f'https://www.cer-rec.gc.ca/open/energy/tc2/{p}-throughput-and-capacity.csv') for p in ('keystone', 'trans-mountain')]):
             self.assertIn(u, P); self.assertEqual(zd.adres_z_strony(u, P[u], tresc), nowy)
         self.assertIsNone(zd.adres_z_strony(zd.KRZ_JP_URL, P[zd.KRZ_JP_URL], jgb), 'plik nieprzeniesiony — bez nowego adresu')
+
+
+class StopyWiecejV704(unittest.TestCase):
+    """v704: 16 kolejnych banków centralnych u źródła — czytniki na wycinkach prawdziwych odpowiedzi z 23.12.2026, zły układ = błąd (nigdy zła liczba), przyjmowanie dni po bazie."""
+    T = datetime.datetime(2026, 12, 23, 12, tzinfo=datetime.timezone.utc)
+    ODP = {
+        'JP': ('{"STATUS":200,"RESULTSET":[{"SERIES_CODE":"MADR1Z@D","VALUES":{"SURVEY_DATES":[20261218,20261219,20261220,20261221,20261222],"VALUES":[1.5,1.5,1.5,1.75,null]}}]}', ('2026-12-21', 1.5), 4),
+        'KR': ('chartObj = [["2026/08/27 ", 3.00],["2026/11/26 ", 3.25],["2026/12/23", 3.25]]', ('2026-12-23', 3.25), 3),
+        'CN': ('{"records":[{"5Y":"3.50","1Y":"3.00","showDateEN":"21 Dec 2026","showDateCN":"2026-12-21"},{"5Y":"3.50","1Y":"3.00","showDateEN":"20 Nov 2026","showDateCN":"2026-11-20"}]}', ('2026-12-21', 3.0), 2),
+        'ID': ('<tr><td scope="row" class="text-center">1\n </td>\n<td class="text-center">16 December 2026</td>\n<td class="text-center">6.25 %</td></tr><tr><td class="text-center">18 November 2026</td><td class="text-center">6.00 %</td></tr>', ('2026-12-16', 6.25), 2),
+        'MX': ('<div>Serie:</div><div>SF61745.</div><div>Serie:</div><div>SF331451.</div><th scope="col"> 12/22/2026 </th><th scope="col"> 12/23/2026 </th><th scope="col"> 12/22/2026 </th><th scope="col"> 12/23/2026 </th>'
+               '<td class="cd_tabla_renglon tdObservacion paddingr">\n 6.2500\n </td><td class="cd_tabla_renglon tdObservacion paddingr"> 6.2500 </td><td class="tdObservacion"> 6.2800 </td><td class="tdObservacion"> N/E </td>', ('2026-12-23', 6.25), 2),
+        'ZA': ('[{"Period":"2026-12-21T00:00:00","Value":7.25},{"Period":"2026-12-22T00:00:00","Value":7.25}]', ('2026-12-22', 7.25), 2),
+        'TR': ('<tr>\n<td>23.01.2026</td>\n<td>-</td>\n<td>37.00</td>\n</tr><tr>\n<td>23.10.2026</td>\n<td>-</td>\n<td>36.00</td>\n</tr>', ('2026-10-23', 36.0), 2),
+        'RU': ('<tr>\n<td>23.12.2026</td>\n<td>14.00</td>\n</tr><tr><td>22.12.2026</td><td>14.00</td></tr>', ('2026-12-23', 14.0), 2),
+        'CL': ('{"codigo":"tpm","serie":[{"fecha":"2026-12-16T03:00:00.000Z","valor":4.75},{"fecha":"2026-12-15T03:00:00.000Z","valor":4.5}]}', ('2026-12-16', 4.75), 2),
+        'CZ': ('PLATNA_OD|CNB_REPO_SAZBA_V_%\n20250509|3,50\n20261106|4,00\n', ('2026-11-06', 4.0), 2),
+        'DK': ('INSTRUMENT;LAND;OPGOER;TID;INDHOLD\nCertificates of deposit (Jan 1992-);DK: Denmark;Daily interest rates (per cent);2026M12D17;2.1000\nCertificates of deposit (Jan 1992-);DK: Denmark;Daily interest rates (per cent);2026M12D18;2.3500\n'
+               'Certificates of deposit (Jan 1992-);DK: Denmark;Daily interest rates (per cent);2026M12D19;..\n', ('2026-12-18', 2.35), 2),
+        'HK': ('{"header":{"success":true},"result":{"records":[{"end_of_date":"2026-12-22","disc_win_base_rate":4.5},{"end_of_date":"2026-12-21","disc_win_base_rate":null}]}}', ('2026-12-22', 4.5), 1),
+        'HU': ('<tr>\n<td>26 August 2026</td>\n<td>5.50%</td>\n</tr>', ('2026-08-26', 5.5), 1),
+        'IL': ('{"currentInterest":3.25,"nextInterestDate":"2027-01-04T00:00:00Z","lastPublishedDate":"2026-11-23T14:00:00Z"}', ('2026-11-23', 3.25), 1),
+        'IS': ('<Entry><Date>12/22/2026 12:00:00 AM</Date><Value>8.000000</Value></Entry><Entry><Date>9/1/2026 12:00:00 AM</Date><Value>8.000000</Value></Entry>', ('2026-12-22', 8.0), 2),
+        'MY': ('{"data":[{"date":"2026-11-05","change_in_opr":0,"new_opr_level":2.75},{"date":"2026-01-22","change_in_opr":0,"new_opr_level":2.75}]}', ('2026-11-05', 2.75), 2)}
+
+    def setUp(self):
+        zd.META['errors'].clear(); zd.META['notes'].clear(); self.k = zd._kontrola_mod()
+
+    def test_czytniki_na_prawdziwych_odpowiedziach(self):
+        self.assertEqual(set(self.ODP), set(self.k.STOPY_WIECEJ), 'każdy bank ma nagraną odpowiedź')
+        for a, (t, ost, n) in self.ODP.items():
+            s = self.k.stopy_wiecej(a, t.encode())[f'{a}_BANK']
+            self.assertEqual((max(s.items()), len(s)), (ost, n), a)
+
+    def test_zly_uklad_to_blad_a_nie_liczba(self):
+        for a in self.k.STOPY_WIECEJ:
+            for zle in (b'', b'<html><body>Access denied</body></html>', b'{}', b'[]', b'{"error":"x"}', b'null'):
+                with self.assertRaises(ValueError, msg=(a, zle)):
+                    self.k.stopy_wiecej(a, zle)
+        with self.assertRaises(ValueError):
+            self.k.stopy_wiecej('MX', self.ODP['MX'][0].replace('SF61745', 'SF999').encode())      # pierwsza seria to nie cel stopy
+        with self.assertRaises(ValueError):
+            self.k.stopy_wiecej('RU', b'<td>31.02.2026</td><td>14.00</td>')                         # nie ma takiego dnia
+        with self.assertRaises(ValueError):
+            self.k.stopy_wiecej('HU', '<td>26 augusztus 2026</td><td>5.50%</td>'.encode())
+
+    def test_pobranie_adresy_naglowki_i_awarie(self):
+        adr, nag = [], {}
+
+        def pobierz(u, timeout, headers=None):
+            adr.append(u)
+            if headers:
+                nag[u] = headers
+            if 'cbr.ru' in u:
+                raise OSError('timeout')
+            for a, (_, _, w, _) in self.k.STOPY_WIECEJ.items():
+                if u.split('?')[0].split('{')[0].startswith(w.split('?')[0].split('{')[0]):
+                    return 200, self.ODP[a][0].encode()
+            raise AssertionError(u)
+        F, b = self.k.stopy_wiecej_pobierz(self.T, pobierz=pobierz)
+        self.assertEqual(set(F), {f'{a}_BANK' for a in self.ODP if a != 'RU'}); self.assertEqual([(x[0], x[1]) for x in b], [('CBR', ('RU_BANK',))], 'awaria jednego banku nie rusza reszty')
+        self.assertEqual(len(adr), 16); self.assertFalse([u for u in adr if '{' in u or not u.startswith('https://')])
+        self.assertEqual([h for h in nag.values()], [{'Accept': 'application/vnd.BNM.API.v1+json'}])
+        self.assertTrue(any(u.endswith('From=25.08.2026&UniDbQuery.To=23.12.2026') for u in adr)); self.assertTrue(any(u.endswith('Tid=%3E%3D2026M08D25') for u in adr))
+
+    def licz(self, baza, banki, prev=None):
+        d = {a: [list(r) for r in s] for a, s in baza.items()}
+        w = zd.stopy_wprost(d, prev, self.T, pobierz=lambda k, t: (banki, []))
+        return d, w
+
+    def test_grudniowe_podwyzki_ktorych_nie_miala_baza(self):
+        B = {'JP': [['2026-12-14', 1.25], ['2026-12-15', 1.25]], 'ID': [['2026-12-15', 6.0]], 'CL': [['2026-12-15', 4.5]], 'DK': [['2026-12-14', 2.1]]}
+        d, _ = self.licz(B, {'JP': [['2026-12-15', 1.25], ['2026-12-20', 1.25], ['2026-12-21', 1.5]], 'ID': [['2026-11-18', 6.0], ['2026-12-16', 6.25]], 'CL': [['2026-12-15', 4.5], ['2026-12-16', 4.75], ['2026-12-23', 4.75]],
+                             'DK': [['2026-12-14', 2.1], ['2026-12-17', 2.1], ['2026-12-18', 2.35], ['2026-12-22', 2.35]]})
+        self.assertEqual({a: s[-1] for a, s in d.items()}, {'JP': ['2026-12-21', 1.5], 'ID': ['2026-12-23', 6.25], 'CL': ['2026-12-23', 4.75], 'DK': ['2026-12-22', 2.35]})
+        self.assertEqual(d['ID'], [['2026-12-15', 6.0], ['2026-12-16', 6.25], ['2026-12-23', 6.25]], 'bank z listą zmian: ostatnia stopa trwa do dziś')
+
+    def test_baza_wpisuje_zmiane_pare_dni_pozniej(self):
+        P = {'DK': [['2026-12-17', 2.1], ['2026-12-18', 2.35], ['2026-12-22', 2.35]]}
+        self.assertEqual(self.licz({'DK': [['2026-12-19', 2.1]]}, P)[0]['DK'][-1], ['2026-12-22', 2.35], 'baza dzień po decyzji jeszcze ze starą stopą — stopa się nie cofa')
+        self.assertEqual(self.licz({'DK': [['2026-12-19', 1.6]]}, P)[0]['DK'][-1], ['2026-12-19', 1.6], 'inna stopa niż w banku — zostaje baza'); self.assertTrue(any('zostaje baza' in n for n in zd.META['notes']))
+
+    def test_krotka_seria_banku_po_dniu_bazy(self):
+        MX = {'MX': [['2026-12-21', 6.25], ['2026-12-23', 6.25]]}
+        self.assertEqual(self.licz({'MX': [['2026-12-15', 6.25]]}, MX)[0]['MX'][-1], ['2026-12-23', 6.25])
+        self.assertEqual(self.licz({'MX': [['2026-12-15', 6.5]]}, MX)[0]['MX'][-1], ['2026-12-15', 6.5], 'inna stopa bez potwierdzonego dnia zmiany')
+        self.assertEqual(self.licz({'MX': [['2026-11-20', 6.25]]}, MX)[0]['MX'][-1], ['2026-11-20', 6.25], 'dziura ponad 21 dni')
+        d, w = self.licz({'MX': [['2026-12-15', 6.5]]}, MX, {'wprost': {'MX': [['2026-12-15', 6.5], ['2026-12-18', 6.25]]}})
+        self.assertEqual(d['MX'][-1], ['2026-12-23', 6.25], 'dni sprzed początku serii z poprzedniego pliku'); self.assertEqual(w['MX'][0], ['2026-12-15', 6.5])
+
+    def test_wysokie_stopy_i_skok(self):
+        self.assertEqual(self.licz({'TR': [['2026-12-04', 36.0]]}, {'TR': [['2026-10-23', 36.0], ['2026-12-11', 41.0]]})[0]['TR'][-1], ['2026-12-23', 41.0], 'Turcja: 5 pkt przy 36% to zwykła decyzja')
+        self.assertEqual(self.licz({'JP': [['2026-12-15', 1.25]]}, {'JP': [['2026-12-15', 1.25], ['2026-12-21', 15.0]]})[0]['JP'][-1], ['2026-12-15', 1.25], 'przesunięty przecinek')
+
+    def test_kontrola_porownuje_kazdy_bank(self):
+        F = {f'{a}_BANK': dict(self.k.stopy_wiecej(a, t.encode())[f'{a}_BANK']) for a, (t, _, _) in self.ODP.items()}
+        P = {'rows': {a: {'rate': v, 'date': d} for a, (_, (d, v), _) in self.ODP.items()}}
+        W = {o['bank']: o for o in self.k.stopy_porownanie(P, F, self.T) if 'zgodne' in o}
+        self.assertEqual(len(W), 16); self.assertTrue(all(o['zgodne'] for o in W.values()))
+        P['rows']['ID']['rate'] = 6.0
+        self.assertTrue(any('Bank Indonezji na stronie 6% vs BI 6,25%' in u for u in self.k.stopy_uwagi(self.k.stopy_porownanie(P, F, self.T), self.T)))

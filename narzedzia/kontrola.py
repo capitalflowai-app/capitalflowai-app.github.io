@@ -967,6 +967,101 @@ def stopy_adresy(now=None):
             ('BCB', STOPY_BCB.format(od=d0.strftime('%d/%m/%Y'), do=d1.strftime('%d/%m/%Y')), stopy_bcb, ('BCB_SELIC',)))
 
 
+# v704 (23.12.2026): 16 kolejnych banków u źródła, bez klucza — baza zbiorcza stóp ma dla nich stan sprzed 1–3 tygodni (23.12 brakowało podwyżek w Japonii, Indonezji, Chile i Danii).
+# Jeden układ na bank: (wzór wiersza, miejsca roku, miesiąca, dnia i stopy w dopasowaniu) dla tabel i tekstów albo funkcja dla JSON. {od}, {do} — RRRR-MM-DD, {od6} — RRRRMM,
+# {odr}, {dor} — dd.mm.rrrr, {odt} — RRRRMmmDdd. Bez: Indie, Nowa Zelandia, Macedonia, Peru (odmowa automatom), Kolumbia
+# (serwer danych banku bez pełnego certyfikatu, zapasowy totoro.banrep.gov.co 23.12 w przerwie technicznej), reszta — brak prostego adresu.
+STOPY_MIES_PELNE = ('January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December')
+STOPY_JP_ODSTEP = 0.25   # pkt proc. — Bank Japonii podaje dziennie stopę kredytu podstawowego = cel stopy overnight + 0,25 (komunikat 18.12.2026: 1,75 i 1,5); inny odstęp = niezgodność z bazą, zostaje baza
+STOPY_WIECEJ = {
+    'JP': ('Bank Japonii', 'BoJ', 'https://www.stat-search.boj.or.jp/api/v1/getDataCode?format=json&lang=en&db=IR01&code=MADR1Z%40D&startDate={od6}',
+           lambda j: [(str(d), v - STOPY_JP_ODSTEP) for r in j['RESULTSET'] if r['SERIES_CODE'] == 'MADR1Z@D' for d, v in zip(r['VALUES']['SURVEY_DATES'], r['VALUES']['VALUES']) if v is not None]),
+    'KR': ('Bank Korei', 'BoK', 'https://www.bok.or.kr/eng/singl/baseRate/progress.do?dataSeCd=01&menuNo=400016', (r'\["(20\d\d)/(\d\d)/(\d\d) ?", ([\d.]+)\]', 'rmd')),
+    'CN': ('Bank Chin', 'LPR', 'https://www.chinamoney.com.cn/ags/ms/cm-u-bk-currency/LprHis?lang=CN&strStartDate={od}&strEndDate={do}', lambda j: [(r['showDateCN'], r['1Y']) for r in j['records']]),
+    'ID': ('Bank Indonezji', 'BI', 'https://www.bi.go.id/en/statistik/indikator/bi-rate.aspx', (r'<td[^>]*>\s*(\d{1,2}) ([A-Z][a-z]+) (20\d\d)\s*</td>\s*<td[^>]*>\s*([\d.]+) ?%\s*</td>', 'dmr')),
+    'MX': ('Bank Meksyku', 'Banxico', 'https://www.banxico.org.mx/SieInternet/consultarDirectorioInternetAction.do?accion=consultarCuadro&idCuadro=CF101&sector=18&locale=en', None),
+    'ZA': ('Bank RPA', 'SARB', 'https://custom.resbank.co.za/SarbWebApi/WebIndicators/Shared/GetTimeSeriesObservations/MMRD002A/{od}/{do}', lambda j: [(r['Period'][:10], r['Value']) for r in j]),
+    'TR': ('Bank Turcji', 'TCMB', 'https://www.tcmb.gov.tr/wps/wcm/connect/EN/TCMB+EN/Main+Menu/Core+Functions/Monetary+Policy/Central+Bank+Interest+Rates/1+Week+Repo',
+           (r'<td>\s*(\d\d)\.(\d\d)\.(20\d\d)\s*</td>\s*<td>[^<]*</td>\s*<td>\s*([\d.]+)\s*</td>', 'dmr')),
+    'RU': ('Bank Rosji', 'CBR', 'https://www.cbr.ru/eng/hd_base/KeyRate/?UniDbQuery.Posted=True&UniDbQuery.From={odr}&UniDbQuery.To={dor}', (r'<td>\s*(\d\d)\.(\d\d)\.(20\d\d)\s*</td>\s*<td>\s*([\d.]+)\s*</td>', 'dmr')),
+    'CL': ('Bank Chile', 'BCCh', 'https://mindicador.cl/api/tpm', lambda j: [(r['fecha'][:10], r['valor']) for r in j['serie']]),
+    'CZ': ('Bank Czech', 'CNB', 'https://www.cnb.cz/cs/casto-kladene-dotazy/.galleries/vyvoj_repo_historie.txt', (r'(?m)^(20\d\d)(\d\d)(\d\d)\|([\d,]+)\s*$', 'rmd')),
+    'DK': ('Bank Danii', 'DN', 'https://api.statbank.dk/v1/data/DNRENTD/CSV?lang=en&INSTRUMENT=OIBNAA&LAND=DK&OPGOER=E&Tid=%3E%3D{odt}', (r'(?m);(20\d\d)M(\d\d)D(\d\d);([\d.]*\d)\s*$', 'rmd')),
+    'HK': ('Bank Hongkongu', 'HKMA', 'https://api.hkma.gov.hk/public/market-data-and-statistics/daily-monetary-statistics/daily-figures-interbank-liquidity?pagesize=100',
+           lambda j: [(r['end_of_date'], r['disc_win_base_rate']) for r in j['result']['records']]),
+    'HU': ('Bank Węgier', 'MNB', 'https://www.mnb.hu/en/Jegybanki_alapkamat_alakulasa', (r'<td>\s*(\d{1,2}) ([A-Z][a-z]+) (20\d\d)\s*</td>\s*<td>\s*([\d.]+)%\s*</td>', 'dmr')),
+    'IL': ('Bank Izraela', 'BoI', 'https://www.boi.org.il/PublicApi/GetInterest', lambda j: [(j['lastPublishedDate'][:10], j['currentInterest'])]),
+    'IS': ('Bank Islandii', 'SI', 'https://www.sedlabanki.is/xmltimeseries/Default.aspx?DagsFra={od}&DagsTil={do}&TimeSeriesID=17923&Type=xml', (r'<Date>(\d{1,2})/(\d{1,2})/(20\d\d) [^<]*</Date>\s*<Value>([\d.]+)</Value>', 'mdr')),
+    'MY': ('Bank Malezji', 'BNM', 'https://api.bnm.gov.my/public/opr/year/{rok}', lambda j: [(r['date'], r['new_opr_level']) for r in j['data']]),
+}
+STOPY_NAGLOWKI = {'BNM': {'Accept': 'application/vnd.BNM.API.v1+json'}}
+STOPY_OBOW = ('PL', 'KR', 'ID', 'CN', 'TR', 'CZ', 'HU', 'IL', 'MY')   # bank podaje tylko dni decyzji albo zmian — ostatnia stopa obowiązuje do dziś
+STOPY_SERIE.update({a: (((f'{a}_BANK',), x[0], x[1]),) for a, x in STOPY_WIECEJ.items()})
+
+
+def stopy_meksyk(body):
+    """v704: tabela stóp Banku Meksyku (HTML): dni z nagłówka tabeli i pierwszy wiersz liczb — cel stopy (SF61745 musi być pierwszą serią tabeli)."""
+    t = _stopy_tekst(body)
+    s = re.findall(r'Serie:</div><div>(S[A-Z]\d+)', t)
+    dni = re.findall(r'<th[^>]*>\s*(\d\d)/(\d\d)/(20\d\d)\s*</th>', t)
+    dni = dni[:next((i for i in range(1, len(dni)) if dni[i] == dni[0]), len(dni))]   # ten sam nagłówek wraca przy kolejnych częściach tabeli
+    v = re.findall(r'<td[^>]*tdObservacion[^>]*>\s*([\d.]+|N/E)\s*</td>', t)
+    if not s or s[0] != 'SF61745' or not dni or len(v) < len(dni):
+        raise ValueError('nieznany układ tabeli')
+    return [(f'{r}-{m}-{d}', x) for (m, d, r), x in zip(dni, v)]
+
+
+def stopy_wiecej(a, body):
+    """v704: odpowiedź banku kraju a (STOPY_WIECEJ) → {'<kraj>_BANK': {dzień: stopa}}; nieznany układ, zła liczba albo pusto = wyjątek."""
+    uk = STOPY_WIECEJ[a][3]
+    if a == 'MX':
+        R = stopy_meksyk(body)
+    elif callable(uk):
+        try:
+            R = uk(json.loads(_stopy_tekst(body)))
+        except (KeyError, TypeError, IndexError, AttributeError) as e:
+            raise ValueError(f'nieznany układ ({type(e).__name__})') from None
+    else:
+        R = []
+        for g in re.findall(uk[0], _stopy_tekst(body)):
+            p = dict(zip(uk[1], g))
+            m = p['m'] if p['m'].isdigit() else (STOPY_MIES_PELNE.index(p['m']) + 1 if p['m'] in STOPY_MIES_PELNE else 0)
+            R.append((f"{p['r']}-{int(m):02d}-{int(p['d']):02d}", g[3]))
+    out = {}
+    for d, v in R:
+        d = f'{d[:4]}-{d[4:6]}-{d[6:]}' if re.match(r'^\d{8}$', str(d)) else d
+        v = _stopy_liczba(v)
+        if _dzien(d) and v is not None and -5 <= v <= 100:
+            out[d] = round(v, 4)
+    if not out:
+        raise ValueError('brak stóp')
+    return {f'{a}_BANK': out}
+
+
+def stopy_wiecej_pobierz(now=None, pobierz=None, tm=20):
+    """v704: wszystkie banki z STOPY_WIECEJ, po sześć naraz (każdy inny serwer), każdy raz i z twardym limitem czasu → ({id serii: {dzień: stopa}}, [(źródło, (id,), błąd)])."""
+    import concurrent.futures
+    d1 = (now or NOW).date()
+    d0 = d1 - dt.timedelta(days=STOPY_OD_DNI)
+    pola = dict(od=d0.isoformat(), do=d1.isoformat(), od6=f'{d0:%Y%m}', odr=f'{d0:%d.%m.%Y}', dor=f'{d1:%d.%m.%Y}',
+                odt=f'{d0:%YM%mD%d}', rok=d1.year)
+
+    def jeden(a):
+        _, zr, url, _ = STOPY_WIECEJ[a]
+        try:
+            return a, zr, stopy_wiecej(a, _stopy_raz(url.format(**pola), tm, STOPY_NAGLOWKI.get(zr), pobierz=pobierz, zapas=3)), None
+        except Exception as e:  # noqa
+            return a, zr, {}, e
+    F, bl = {}, []
+    if STOPY_WIECEJ:
+        with concurrent.futures.ThreadPoolExecutor(6) as ex:
+            for a, zr, s, e in ex.map(jeden, list(STOPY_WIECEJ)):
+                F.update(s)
+                if e is not None:
+                    bl.append((zr, (f'{a}_BANK',), e))
+    return F, bl
+
+
 def stopy_ponowic(e):
     """v245: błąd chwilowy, który warto raz ponowić — kod 5xx serwera albo przekroczenie czasu (także owinięte w URLError)."""
     if isinstance(e, urllib.error.HTTPError):
@@ -1089,6 +1184,11 @@ def stopy_sprawdz(stopy, now=None, zegar=time.monotonic, spij=time.sleep):
     zr = [('NY Fed', STOPY_NYFED, stopy_nyfed, ('NYFED_LO', 'NYFED_HI'), 20, None),   # v242: źródło banku najpierw, bez klucza
           ('EBC', STOPY_ECB, lambda b: {'ECB_DFR': stopy_ecb_csv(b)}, ('ECB_DFR',), 20, {'Accept': 'text/csv'})]
     zr += [(nm, url, fn, ids, 15, None) for nm, url, fn, ids in stopy_adresy(now)]   # v244: kolejne banki u źródła
+    W_, bw_ = stopy_wiecej_pobierz(now)   # v704: kolejne 16 banków (równolegle, z własnym limitem czasu — poza budżetem pozostałych)
+    Fs.update(W_)
+    for nm, ids, e in bw_:
+        blad(nm, ids, e)
+    t0 = zegar()
     ponow = []
     for z in zr:   # faza 1: każde źródło raz
         nm, url, fn, ids, tm, hd = z
