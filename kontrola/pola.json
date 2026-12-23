@@ -1,4 +1,4 @@
-{"v": 1, "at": "2026-12-23T09:10:33+00:00",
+{"v": 1, "at": "2026-12-23T09:24:10+00:00",
 "p": {
 "aukcje/last/*/accepted_bln": {"w": 100},
 "aukcje/last/*/btc": {"w": 100},
@@ -1061,6 +1061,7 @@
 "prad/str/z/*/lic": {"w": 100},
 "prad/str/z/*/u": {"w": 100},
 "rezerwy/countries/*/asof": {"w": 100},
+"rezerwy/countries/*/bank_od": {"w": 25},
 "rezerwy/countries/*/d": {"w": 100},
 "rezerwy/countries/*/d12m": {"w": 100},
 "rezerwy/countries/*/d1m": {"w": 100},
@@ -1072,7 +1073,7 @@
 "rezerwy/countries/*/pl": {"w": 100},
 "rezerwy/countries/*/safe_od": {"w": 12},
 "rezerwy/countries/*/total": {"w": 100},
-"rezerwy/countries/*/z": {"w": 12},
+"rezerwy/countries/*/z": {"w": 38},
 "ropa-swiat/eu/s/*/AT": {"w": 100},
 "ropa-swiat/eu/s/*/BE": {"w": 100},
 "ropa-swiat/eu/s/*/BG": {"w": 100},
