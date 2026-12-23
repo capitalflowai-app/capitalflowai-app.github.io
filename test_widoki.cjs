@@ -41172,3 +41172,22 @@ test('v716: dni bez sesji — tabela 13 giełd bez sprzeczności, święta w ma�
   assert.equal((G.gzdHtml(dni, 2).match(/gzd-d/g) || []).length, 2); assert.equal((G.gzdHtml(dni).match(/gzd-d/g) || []).length, 3);
   assert.equal(html.split("typeof gzdHtml==='function'?gzdHtml(").length, 3, 'mały kalendarz i karta 14 dni');
 });
+// ===================== v717: opis linii mapy zgodny z tym, co mapa pokazuje =====================
+test('v717: „Jakość danych mapy” — linie zmierzone opisane jako zmierzone (osobno do miesiąca i dla kwartału/roku), szacunek tylko bez plików; bank rozrachunków pytany tylko przy szacunku', () => {
+  const D = g126I18N(), a = html.indexOf('function gRenderQ(){'), b = html.indexOf('/* v321 (decyzja właściciela 10.10.2026): „Pokrycie danych GLOBAL”'); assert.ok(a > 0 && b > a);
+  const run = (l, per, E, L) => { const w = {innerHTML: ''};
+    new Function('$', 'GREG', 'GDATA', 'gst', 'GKPI', 'GLIVE', 'GLINK', 'GEDGE', 't', 'escH', 'gAgeNote', 'gFreshTxt', html.slice(a, b) + '\ngRenderQ();')(() => w, [{id: 'usa'}], {[per]: {usa: [1, 1, true]}}, {period: per}, null, {asof: '2026-11'}, L, E,
+      (k, v) => String(D[l][k] === undefined ? '!!' + k : D[l][k]).replace(/\{(\w+)\}/g, (m, x) => v && x in v ? v[x] : m), s => String(s), () => '', x => x); return w.innerHTML; };
+  for (const l of ['pl', 'en']) { const X = D[l], m = [{ev: 'meas'}];
+    for (const per of ['1D', '1T', '1M']) { const h = run(l, per, m, null); assert.ok(h.includes(X['q717.v']) && h.includes(X['q717.d']) && !h.includes(X['q717.k']) && !h.includes(X['gmap.q.corrd']) && !h.includes('!!'), l + per); }
+    for (const per of ['1Q', '1R']) { const h = run(l, per, m, {}); assert.ok(h.includes(X['q717.v']) && h.includes(X['q717.k']) && !h.includes(X['q717.d']) && !h.includes(X['gmap.q.corrv1']), l + per); }
+    assert.ok(run(l, '1M', [{ev: 'unc'}], null).includes(X['gmap.q.corrd']) && run(l, '1M', [{ev: 'proxy'}], {}).includes(X['gmap.q.corrv1']) && run(l, '1M', [], null).includes(X['g.q.corrv0']), 'bez zmierzonych — opis szacunku');
+    assert.ok(!/Powiązania banków: co kwartał|Bank links: quarterly/.test(X['gmap.q.freshd']), 'świeżość: linie, nie powiązania banków');
+    assert.ok(!/widzisz zmianę wyceny, nie przelewy|you see valuation change, not transfers/.test(X['gmap.q.limd']), 'zmiana wyceny dotyczy liczb przy regionach, nie linii'); }
+  // zapytanie do banku rozrachunków: tylko z gałęzi szacunku, raz, z odczekaniem na pliki serwera
+  assert.equal(html.split('gLinks()').length, 3, 'definicja i jedno wywołanie'); assert.ok(html.includes('if(FL){GEDGE=FL;return;}') && html.includes("if(typeof gLinksRaz==='function')gLinksRaz();"));
+  const c = html.indexOf('function gLinksRaz(){'), src = html.slice(c, html.indexOf('\n', c)); let n = 0, q = [];
+  const mk = E => new Function('GLINK', 'GEDGE', 'gLinks', 'setTimeout', src + '\nreturn gLinksRaz;')(null, E, () => n++, f => q.push(f));
+  const f = mk([{ev: 'unc'}]); f(); f(); assert.equal(q.length, 1); q[0](); assert.equal(n, 1);
+  q = []; n = 0; const g = mk([{ev: 'meas'}]); g(); q[0](); assert.equal(n, 0, 'pliki doszły — bez zapytania'); g(); assert.equal(q.length, 2, 'można sprawdzić ponownie');
+});
