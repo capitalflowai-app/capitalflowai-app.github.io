@@ -41138,3 +41138,15 @@ test('v714: Korea w bazie mapy i w karcie, Tajwan tylko w karcie; bez Korei regi
   }
   const zl = kap420.J(); zl.sw = JSON.parse(JSON.stringify(j.sw)); zl.sw.r.KR.v = 4741.2; const Z = kap420.mk('pl', kap420.files(zl)); Z.api.kapApply(zl); assert.deepEqual(Object.keys(Z.api.kapSw(zl)), ['TW']); bl(Z.GB_.jpn.mcap, J.usd + 2757);
 });
+// ===================== v715: baza Izraela z końca 2025 roku =====================
+test('v715: Bliski Wschód — baza to suma krajów z jednego dnia, a wagi funduszy, krajów i walut to te same liczby; opis mówi, skąd jest Izrael; pl i en', () => {
+  const g = html.slice(html.indexOf(" {id:'mea', lat:25"), html.indexOf(" {id:'afr', lat:2"));
+  const w = JSON.parse(g.match(/w:(\[[\d,]+\])/)[1]), mc = +g.match(/mcap:(\d+)/)[1], fx = JSON.parse(g.match(/fx:(\[\[.*?\]\])/)[1].replace(/'/g, '"'));
+  const gp = JSON.parse(html.match(/mea:(\[\['KSA'.*?\]\])/)[1].replace(/'/g, '"'));
+  assert.deepEqual(gp, [['KSA', w[0]], ['TUR', w[1]], ['EIS', w[2]]]); assert.deepEqual(fx, [['TRY', w[1]], ['ILS', w[2]]]);
+  assert.equal(mc, w[0] + w[1] + w[2] + 1111, 'reszta = Emiraty, 2025');
+  // przeliczenie: 331 mld USD (2024) × indeks × kurs — duże i średnie spółki wyznaczają przedział
+  const f = 3.647 / 3.190, a = 331 * 3808.44 / 2598.58 * f, b = 331 * 3631.55 / 2394.96 * f; assert.ok(a <= w[2] && w[2] <= b, a + ' … ' + b);
+  assert.ok(html.includes("y24:{mea:'IL'}"));
+  const dict = g126I18N(); assert.ok(dict.pl['g.d.basey.y'].includes('rok 2024 przeniesiony zmianą indeksu giełdy i kursu waluty') && dict.en['g.d.basey.y'].includes('carried forward by the stock index and the exchange rate'));
+});
