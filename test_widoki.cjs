@@ -25806,7 +25806,7 @@ const rl366 = (() => {
     const doc = {hidden: false, addEventListener: (e, f) => lis.push([e, f]), querySelector: q => { const m = /data-srs="(\w*)"/.exec(q); return m ? {focus: () => { doc.focused = m[1]; }} : null; }};
     const wkBars = (rows, op) => { bars.push({rows, op}); return '<bars aria="' + op.aria + '">' + rows.map(r => `[${r.l}|${r.v}|${r.vt}|${r.tip}]`).join('') + '</bars>'; };
     const api = new Function('t', 'gOk', 'renderInst', 'instSign', 'nfmt', 'instFoot', 'escH', 'engDate', 'gtI', 'wkBars', 'document', 'srvJSON', 'setTimeout', 'setInterval', 'LANG', 'LOCALE', 'ISO32',
-      instRowSrc + spSrc + '\n' + code + '\nreturn {SP, spApply, spBlock, RL, rrReal, rrOrder, rrSort, rrClick, rrAfter, rrTd, rrTh, nsBlock, nsLast, nsOk, rrInfOk, rrLoad, wiInfl, srSkrot, dnTh, dnTd, dnZdanie};')(
+      instRowSrc + spSrc + '\n' + code + '\nreturn {SP, spApply, spBlock, RL, rrReal, rrOrder, rrSort, rrClick, rrAfter, rrTd, rrTh, nsBlock, nsLast, nsOk, rrInfOk, rrLoad, wiInfl, srSkrot, dnTh, dnTd, dnZdanie, GP, gpBlock};')(
       v96src.tFor(L), () => {}, () => { renders++; }, v => v > 0 ? '+' : (v < 0 ? '−' : ''), F.nfmt, d => escH(d) + ' · wiek(' + d + ')', escH, s => 'D:' + s, gI, wkBars, doc, srv,
       (f, ms) => { tos.push([f, ms]); return tos.length; }, (f, ms) => { ivs.push([f, ms]); return ivs.length; }, L, LOC, {POL: 'PL', USA: 'US', DEU: 'DE', IND: 'IN', TUR: 'TR', CAN: 'CA'});
     return {api, calls, lis, ivs, tos, bars, doc, renders: () => renders, F};
@@ -25944,8 +25944,8 @@ test('v366 (F2Z2): nastroje gospodarki — Polska w dwóch kaflach (wskaźnik wo
 test('v366 (F2Z2): ładowanie plików — z opóźnieniem po starcie, co 30 min przy widocznej karcie; błędny plik nie psuje strony; kafle bez zmian wobec nastrojów starszych niż stopa', () => {
   const K = rl366.mk('pl', {files: {inflacja: rl366.INF, koniunktura: rl366.KON}}); const A = K.api;
   assert.deepEqual(K.calls, [], 'przy starcie modułu żadnego pobrania'); assert.deepEqual(K.tos.map(x => x[1]), [1200], 'pobranie z opóźnieniem 1,2 s — nie blokuje pierwszego widoku'); assert.deepEqual(K.ivs.map(x => x[1]), [30 * 60 * 1000]);
-  K.tos[0][0](); assert.deepEqual(K.calls, ['inflacja', 'koniunktura']); assert.equal(A.RL.i.n, 9); assert.equal(Object.keys(A.RL.n.c).join(), 'cci,bci'); assert.equal(K.renders(), 2, 'po każdym pliku przerysowanie panelu');
-  K.doc.hidden = true; K.ivs[0][0](); assert.equal(K.calls.length, 2, 'ukryta karta nie pobiera'); K.doc.hidden = false; K.ivs[0][0](); assert.equal(K.calls.length, 4);
+  K.tos[0][0](); assert.deepEqual(K.calls, ['inflacja', 'koniunktura', 'gospodarki']); assert.equal(A.RL.i.n, 9); assert.equal(Object.keys(A.RL.n.c).join(), 'cci,bci'); assert.equal(K.renders(), 3, 'po każdym pliku przerysowanie panelu');
+  K.doc.hidden = true; K.ivs[0][0](); assert.equal(K.calls.length, 3, 'ukryta karta nie pobiera'); K.doc.hidden = false; K.ivs[0][0](); assert.equal(K.calls.length, 6);
   const Z = rl366.mk('pl', {files: {inflacja: {v: 9}, koniunktura: 'x'}}); Z.api.RL.i = rl366.clone(rl366.INF); Z.api.RL.n = rl366.clone(rl366.KON); Z.tos[0][0]();
   assert.equal(Z.api.RL.i, null, 'zły plik inflacji zastępuje poprzedni brakiem — kolumna znika (nie pokazuje starych liczb jako świeżych)'); assert.equal(Z.api.RL.n, null);
   const N = rl366.mk('pl', {files: {}}); N.tos[0][0](); assert.equal(N.api.RL.i, null); assert.equal(N.api.RL.n, null, 'brak plików (null) — bez kolumny i bloku');
@@ -31768,8 +31768,8 @@ test('v436: kalendarz makro — własna lista ważności (3 czerwony, 2 pomarań
 test('v414 (W2): kalendarz makro — wybór okresu, rozwinięcie i zapamiętanie; pliki pobierane dopiero w GLOBAL i raz (te same co karta)', () => {
   const K = kal414.mk('pl', kal414.files(), {mode: 'crypto'});
   assert.deepEqual(K.calls, ['meta'], 'poza GLOBAL panel nic nie pobiera (tylko meta, jak karta)'); K.api.renderKalMini(); K.api.kalmKick(); assert.deepEqual(K.calls, ['meta']);
-  K.st.mode = 'global'; K.api.kalmKick(); assert.deepEqual([...K.calls].sort(), ['bilans-usa', 'inflacja', 'kalendarz', 'kalendarz2', 'meta', 'stopy', 'usa-makro'], 'w GLOBAL oba pliki kalendarza i cztery pliki wartości, po jednym razie'); K.api.kalmKick(); K.api.renderKalMini();
-  assert.equal(K.calls.filter(c => c === 'kalendarz').length, 1, 'powtórne rysowanie nie pobiera ponownie (przerwa 10 min)'); assert.equal(K.calls.filter(c => c === 'kalendarz2').length, 1); assert.equal(K.calls.length, 7, 'powtórne rysowanie nie pobiera też plików wartości (przerwa 30 min, po błędzie minuta)');
+  K.st.mode = 'global'; K.api.kalmKick(); assert.deepEqual([...K.calls].sort(), ['bilans-usa', 'gospodarki', 'inflacja', 'kalendarz', 'kalendarz2', 'meta', 'stopy', 'usa-makro'], 'w GLOBAL oba pliki kalendarza i pięć plików wartości, po jednym razie'); K.api.kalmKick(); K.api.renderKalMini();
+  assert.equal(K.calls.filter(c => c === 'kalendarz').length, 1, 'powtórne rysowanie nie pobiera ponownie (przerwa 10 min)'); assert.equal(K.calls.filter(c => c === 'kalendarz2').length, 1); assert.equal(K.calls.length, 8, 'powtórne rysowanie nie pobiera też plików wartości (przerwa 30 min, po błędzie minuta)');
   assert.equal(K.els['#g-kmi'].hidden, false); assert.ok(K.rail.length >= 1, 'prawa kolumna odświeżona (gRailRender)');
   assert.deepEqual([...K.sec().matchAll(/data-kmi-p="(\w)" aria-pressed="(\w+)"/g)].map(m => m[1] + m[2]), ['dfalse', 'wtrue', 'mfalse'], 'domyślnie tydzień');
   assert.ok(K.sec().startsWith('<section class="panel kmi" id="g-rkmi">') && K.sec().includes('Kalendarz makro') && K.html().includes('Kalendarz makro'), 'ta sama treść w kolumnie i pod parą wskaźników');
@@ -41231,4 +41231,32 @@ test('v719: nigdzie na stronie nie ma obietnicy „co 10 minut” ani „every 1
   const f = new Function('steN', 't', 'steChg', 'escH', 'gxIsDay', 'gxDayTxt', src + ';return steZm;')(x => typeof x === 'number' ? x : null, k => k, x => String(x), x => x, () => true, x => x);
   const h = z => f({zm: {usdt: z}, hist: {usdt: [['2026-10-12', 1]]}}, 'usdt', 'USDT');
   assert.ok(h({7: null, 30: -5}).includes('st363.zm st719.luka') && h({7: 1, 30: null}).includes('st719.luka') && !h({7: 1, 30: -5}).includes('st719.luka') && h({7: null, 30: null}).includes('st363.zm.none'));
+});
+
+/* ===================== v720: gospodarki świata — wzrost PKB i bezrobocie ===================== */
+const GOS720 = (() => { const q = (y, d) => ({y: [['2026-Q2', y[0]], ['2026-Q3', y[1]]], q: [['2026-Q2', d ? d[0] : 0.4], ['2026-Q3', d ? d[1] : 0.5]]}), u = (a, b) => [['2025-10', a], ['2026-10', b]];
+  return {v: 1, at: '2026-12-23T13:00:00+00:00', pkb: {PL: q([3.987, 3.636]), US: q([2.19, 2.29]), XM: q([1.2, 1.286]), IN: q([8.14, 8.077]), DE: q([0.9, 1.141]), FR: q([0.2, -0.241], [0.1, -0.24]), AR: q([1.3, -1.126], [-0.95, -1.56]),
+    CH: q([2.6, 2.603]), IT: q([0.9, 0.04]), NO: {y: [['2026-Q2', 1.602]]}, RU: {y: [['2025-Q4', 1.0]]}}, bezr: {PL: u(3.2, 3.6), US: [['2025-11', 4.5], ['2026-10', 4.3], ['2026-11', 4.0]], XM: u(6.4, 6.6), DE: u(3.9, 4.1), FR: u(7.7, 8.3), IT: u(6.1, 6.5), CH: u(5.0, 5.0), ES: u(10.5, 10.3), JP: u(2.6, 2.4)}}; })();
+
+test('v720: gospodarki świata — kafle, zdania z liczb, okres większości, spóźnione kraje, brak = „—”', () => {
+  const K = rl366.mk('pl'), A = K.api; assert.equal(A.gpBlock(), '', 'bez pliku bloku nie ma');
+  A.GP.d = rl366.clone(GOS720); const h = A.gpBlock(), x = rl366.txt(h).replace(/ (?=[,.])/g, '');
+  assert.ok(x.includes('Polska +3,6% 2026-Q3 · kwartał wcześniej +4,0% bezrobocie 3,6% (2026-10)'), x.slice(0, 700)); assert.ok(/Chiny[^+]* — brak danych/.test(x), 'kraj bez danych: „—”, nie zero');
+  assert.ok(x.includes('PKB (2026-Q3): wzrost rok do roku w 6 z 9 gospodarek. Tempo wyższe niż kwartał wcześniej w 2, niższe w 4.'), 'strefa euro nie liczy się jako kraj; liczy się różnica po zaokrągleniu do 0,1: ' + x);
+  assert.ok(x.includes('Najszybciej rosną: Indie +8,1%, Polska +3,6%, Szwajcaria +2,6%, Stany Zjednoczone +2,3%. Najsłabiej: Argentyna −1,1%, Francja −0,2%, Włochy 0,0%, Niemcy +1,1%.'));
+  assert.ok(x.includes('PKB maleje drugi kwartał z rzędu (kwartał do kwartału): Argentyna.'), 'Francja: jeden kwartał spadku to za mało');
+  assert.ok(x.includes('Bezrobocie wyższe niż rok wcześniej w 4 z 8 krajów, niższe w 3. Najniższe: Japonia 2,4%, Polska 3,6%, Stany Zjednoczone 4,0%. Najwyższe: Hiszpania 10,3%, Francja 8,3%, Włochy 6,5%.'), x);
+  assert.equal(K.bars.length, 2); const p = K.bars[0].rows, no = p.find(r => r.l.includes('Norwegia')); assert.equal(p.length, 10, 'Rosja z kwartałem o trzy wstecz wypada');
+  assert.ok(no.l.includes('2026-Q2') && !p.find(r => r.l.includes('Indie')).l.includes('Q3'), 'inny kwartał przy nazwie'); assert.equal(no.tip, 'Norwegia: +1,6% (2026-Q2)'); assert.ok(p.find(r => r.l.includes('Polska')).tip.endsWith('kwartał wcześniej +4,0%'));
+  assert.equal(K.bars[1].op.tone, 'lvl', 'poziom bezrobocia bez kolorów wzrostu i spadku'); assert.ok(!/undefined|NaN|gp720\./.test(h));
+});
+
+test('v720: gospodarki świata — zły plik, mało krajów, angielski, miejsce w panelu i mały kalendarz', () => {
+  const K = rl366.mk('en'), A = K.api; for (const z of [null, {}, {v: 2}, {v: 1, at: 'x', pkb: GOS720.pkb}, {v: 1, at: GOS720.at, pkb: {PL: {y: [['2026-Q3', null], ['x', 1]]}}}]) { A.GP.d = z; assert.equal(A.gpBlock(), ''); }
+  A.GP.d = {v: 1, at: GOS720.at, pkb: {PL: GOS720.pkb.PL}}; assert.ok(!/<ul|<bars|<details/.test(A.gpBlock()), 'jeden kraj: bez zdań i wykresów');
+  A.GP.d = rl366.clone(GOS720); const x = rl366.txt(A.gpBlock()).replace(/ (?=[,.])/g, ''); assert.ok(x.includes('Euro area +1.3%') && x.includes('GDP has fallen for two quarters in a row (quarter on quarter): Argentina.'), x); assert.ok(!/[ąćęłńóśźż]/i.test(x), 'bez polskich słów');
+  assert.ok(html.indexOf("gpBlock()") > 0 && html.indexOf("'function'?gpBlock():''") < html.indexOf("'function'?nsBlock():''"), 'nad nastrojami');
+  const now = {now: '2026-12-23T13:00:00Z'}, ev = k => ({k, ms: Date.parse('2027-01-29T10:00:00Z'), r: 'eu', w: 2, g: 'd', p: null, pl: {day: '2027-01-29', hm: '11:00'}}), v = (L, F, k) => kal372.txt(kal414.loaded(L, F, now).api.kalmVal(ev(k)));
+  const F = Object.assign({}, kal414.files(), {gospodarki: rl366.clone(GOS720)}); assert.equal(v('pl', F, 'pl_pkb'), 'Ostatnio (Q3 2026): +3,6% r/r, po wyrównaniu sezonowym'); assert.equal(v('en', F, 'eu_pkb_flash'), 'Latest (Q3 2026): +1.3% y/y, seasonally adjusted');
+  F.gospodarki.pkb.PL.y = [['2025-Q3', 3]]; assert.equal(v('pl', F, 'pl_pkb'), '', 'stary kwartał'); delete F.gospodarki; assert.equal(v('pl', F, 'pl_pkb'), '', 'bez pliku');
 });

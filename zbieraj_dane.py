@@ -279,7 +279,7 @@ def zrodla_cisze(saved):
 
 
 ZRODLA_META.update({'iip': 'imf'})   # v431 (F11Z30): wierzyciele i dłużnicy świata — ten sam dostawca co bilans płatniczy, rezerwy i COFER (liczba źródeł bez zmian)
-ZRODLA_META.update({'inflacja': ('bis', 'eurostat', 'oecd', 'ons', 'cbr', 'my-dane', 'hk-censtatd'), 'koniunktura': 'oecd'})   # v366 (F2Z2); v698–v699: nowsze miesiące inflacji — cztery źródła już liczone i urzędy Wielkiej Brytanii, Malezji i Hongkongu (+3)
+ZRODLA_META.update({'inflacja': ('bis', 'eurostat', 'oecd', 'ons', 'cbr', 'my-dane', 'hk-censtatd'), 'koniunktura': 'oecd', 'gospodarki': ('oecd', 'eurostat')})   # v366 (F2Z2); v720: gospodarki świata — te same dwa źródła co dotąd; v698–v699: nowsze miesiące inflacji — cztery źródła już liczone i urzędy Wielkiej Brytanii, Malezji i Hongkongu (+3)
 
 
 def zrodla_meta(ok, errors=(), notes=(), saved=None):
@@ -36710,6 +36710,21 @@ def main():
             META['errors'].append(mask(f'Koniunktura: {e}')[:200]); META['ok']['koniunktura'] = False
             if prev_kn:
                 save('koniunktura', prev_kn)
+    # v720: GOSPODARKI ŚWIATA (data/gospodarki.json: PKB i bezrobocie krajów z dwóch urzędów) — co GOS_EVERY min, plik z częścią nieudaną najwyżej NIEPELNY_MIN min
+    prev_go = previous('gospodarki')
+    if prev_go and fresh_pelny(prev_go, GOS_EVERY):
+        save('gospodarki', prev_go)
+        zle_go = [k_ for k_ in GOS_PX if _dict(prev_go.get('ok')).get(k_) is False]
+        META['ok']['gospodarki'] = False if zle_go else 'cached'
+        for k_ in zle_go:
+            META['errors'].append(mask(f"{GOS_PX[k_]}: {str(_dict(prev_go.get('errs')).get(k_) or 'błąd w ostatnim pobraniu')[:160]}"))
+    else:
+        try:
+            go_ = build_gospodarki(prev_go); save('gospodarki', go_); META['ok']['gospodarki'] = all(go_['ok'].values())
+        except Exception as e:  # noqa
+            META['errors'].append(mask(f'Gospodarki świata: {e}')[:200]); META['ok']['gospodarki'] = False
+            if prev_go:
+                save('gospodarki', prev_go)
     # v101: kursy EBC i rentowności 10L (bez klucza) — co godzinę; każda część osobno (strona Źródła: rynki_fx / rynki_ust / rynki_buba)
     prev_ry = previous('rynki')
     pok_ry = _dict((prev_ry or {}).get('ok'))
@@ -41014,6 +41029,132 @@ def build_koniunktura(prev=None, today=None):
                 out['c'][k] = pc[k]; out['part_at'][k] = pat.get(k) or prev.get('at')
     if not any(out['ok'].values()):
         raise RuntimeError('żadna część nie odpowiedziała')
+    return out
+
+
+# ===================== v720: GOSPODARKI ŚWIATA — data/gospodarki.json (GLOBAL › instytucje, blok „Gospodarki świata”) =====================
+# Dwie części: pkb — realny PKB krajów po wyrównaniu sezonowym (y: zmiana r/r, q: zmiana kw./kw., w %), bezr — stopa bezrobocia po wyrównaniu sezonowym (%, miesięcznie).
+# Każda ma dwa niezależne urzędy: OECD (cały świat, dokładniejsze liczby) i Eurostat (Europa: kraje, których w OECD nie ma, i miesiące, które podaje wcześniej). Sprawdzone 23.12.2026:
+# ten sam okres w obu — PKB 27 krajów i bezrobocie 30 krajów, różnice tylko z zaokrąglenia (najwyżej 0,18 pkt: Turcja, starsza rewizja). Pole zg = porównanie na ostatnim wspólnym okresie
+# (czyta je kontrola dzienna). Zero w bezrobociu = brak odczytu. Kraj bez wiersza w odpowiedzi zostaje do GOS_ZAPAS okresów za najnowszym; okres kraju nie cofa się.
+GOS_EVERY = 12 * 60         # min — dane kwartalne i miesięczne
+GOS_ISO = dict(INFL_ISO, USA='US', POL='PL', GBR='GB', CRI='CR', EA='XM')
+GOS_EU = {'EL': 'GR', 'UK': 'GB'}
+GOS_OECD = {'pkb': tuple(f'OECD.SDD.NAD,DSD_NAMAIN1@DF_QNA_EXPENDITURE_GROWTH_{z},1.1/Q.Y..S1.S1.B1GQ......GY+G1.' for z in ('OECD', 'G20')),
+            'bezr': ('OECD.SDD.TPS,DSD_LFS@DF_IALFS_UNE_M,1.0/..._Z.Y._T.Y_GE15..M',)}
+GOS_ESTAT_URL = 'https://ec.europa.eu/eurostat/api/dissemination/sdmx/2.1/data/'
+GOS_ESTAT = {'pkb': (('y', 'namq_10_gdp/Q.CLV_PCH_SM.SCA.B1GQ.'), ('q', 'namq_10_gdp/Q.CLV_PCH_PRE.SCA.B1GQ.')), 'bezr': (('u', 'une_rt_m/M.SA.TOTAL.PC_ACT.T.'),)}
+GOS_WZOR = {'pkb': {'FREQ': 'Q', 'ADJUSTMENT': 'Y', 'TRANSACTION': 'B1GQ', 'UNIT_MEASURE': 'PC', 'UNIT_MULT': '0'},
+            'bezr': {'FREQ': 'M', 'ADJUSTMENT': 'Y', 'UNIT_MEASURE': 'PT_LF_SUB', 'SEX': '_T', 'AGE': 'Y_GE15', 'UNIT_MULT': '0'}}
+GOS_WZOR_EU = {'y': {'freq': 'Q', 'unit': 'CLV_PCH_SM', 's_adj': 'SCA', 'na_item': 'B1GQ'}, 'q': {'freq': 'Q', 'unit': 'CLV_PCH_PRE', 's_adj': 'SCA', 'na_item': 'B1GQ'},
+               'u': {'freq': 'M', 'unit': 'PC_ACT', 's_adj': 'SA', 'age': 'TOTAL', 'sex': 'T'}}
+GOS_DL = {'y': 9, 'q': 5, 'u': 14}                       # okresów historii w pliku
+GOS_ZAKRES = {'y': (-40.0, 60.0), 'q': (-40.0, 60.0), 'u': (0.05, 60.0)}
+GOS_ZAPAS = {'pkb': 2, 'bezr': 6}
+GOS_PX = {'pkb': 'Gospodarki świata PKB', 'bezr': 'Gospodarki świata bezrobocie'}
+
+
+def _gos_n(p):
+    """'RRRR-Qn' albo 'RRRR-MM' → numer kolejny kwartału albo miesiąca; inny zapis = None"""
+    m = re.fullmatch(r'(\d{4})-(?:Q([1-4])|(0[1-9]|1[0-2]))', p) if isinstance(p, str) else None
+    return None if not m else int(m.group(1)) * 4 + int(m.group(2)) - 1 if m.group(2) else int(m.group(1)) * 12 + int(m.group(3)) - 1
+
+
+def _gos_csv(raw, wzor, kraj, pole=None):
+    """CSV z urzędu → {(kraj, seria): {okres: liczba}}; bez oczekiwanych kolumn = wyjątek, inne wiersze i puste pola pominięte. pole: stała seria (Eurostat) albo None (OECD: PKB wg TRANSFORMATION)."""
+    r = csv.DictReader(io.StringIO(raw.decode('utf-8-sig')))
+    if not (set(wzor) | {kraj, 'TIME_PERIOD', 'OBS_VALUE'} | ({'TRANSFORMATION'} if pole is None else set())) <= set(r.fieldnames or ()):
+        raise ValueError('inny układ odpowiedzi')
+    out = {}
+    for w in r:
+        if any(w[k] != v for k, v in wzor.items()):
+            continue
+        g = w[kraj]
+        a = GOS_ISO.get(g) if kraj == 'REF_AREA' else GOS_EU.get(g, g if re.fullmatch(r'(?!E[AU])[A-Z]{2}', g or '') else None)
+        s = pole or {'GY': 'y', 'G1': 'q'}.get(w['TRANSFORMATION'])
+        try:
+            v = float(w['OBS_VALUE'])
+        except (TypeError, ValueError):
+            continue
+        n = _gos_n(w['TIME_PERIOD'])
+        if a and s and n is not None and ('Q' in w['TIME_PERIOD']) == (s != 'u') and GOS_ZAKRES[s][0] <= v <= GOS_ZAKRES[s][1]:
+            out.setdefault((a, s), {})[w['TIME_PERIOD']] = round(v, 3)
+    if not out:
+        raise ValueError('pusta odpowiedź')
+    return out
+
+
+def _gos_czesc(k):
+    """Jedna część z obu urzędów → ({(kraj, seria): {okres: liczba}}, zgodność albo None, błędy). OECD ma pierwszeństwo; Eurostat dokłada brakujące kraje i nowsze okresy."""
+    start = _q_add(f'{NOW[:4]}-Q{(int(NOW[5:7]) + 2) // 3}', -10) if k == 'pkb' else _q_ym_add(NOW[:7], -16)
+    A, B, bl = {}, {}, []
+    for i, q in enumerate(GOS_OECD[k]):
+        if i or k != 'pkb':
+            time.sleep(OECD_SLEEP)
+        try:
+            for x, s in _gos_csv(get_bytes(f'{OECD_BASE}{q}?startPeriod={start}&format=csvfile', timeout=60), GOS_WZOR[k], 'REF_AREA', None if k == 'pkb' else 'u').items():
+                A.setdefault(x, {}).update(s)
+        except Exception as e:  # noqa
+            bl.append(f'OECD: {e}')
+    for s_, q in GOS_ESTAT[k]:
+        try:
+            B.update(_gos_csv(get_bytes(f'{GOS_ESTAT_URL}{q}?startPeriod={start}&format=SDMX-CSV', timeout=60), GOS_WZOR_EU[s_], 'geo', s_))
+        except Exception as e:  # noqa
+            bl.append(f'Eurostat: {e}')
+    por = []
+    for x in sorted(set(A) & set(B)):
+        w = sorted(set(A[x]) & set(B[x]), key=_gos_n)
+        if w and x[1] != 'q':
+            por.append([round(abs(A[x][w[-1]] - B[x][w[-1]]), 2), x[0], w[-1], A[x][w[-1]], B[x][w[-1]]])
+    zg = {'n': len(por), 'max': max(por)} if por else None
+    for x, s in B.items():
+        if x not in A:
+            A[x] = s
+        else:
+            o = max(A[x], key=_gos_n)
+            A[x].update({p: v for p, v in s.items() if _gos_n(p) > _gos_n(o)})
+    return A, zg, bl
+
+
+def _gos_ost(o, k):
+    """numer ostatniego okresu kraju w zapisie pliku ({'y': […], 'q': […]} albo […]); zły zapis = None"""
+    s = _dict(o).get('y') if k == 'pkb' else o
+    return _gos_n(s[-1][0]) if isinstance(s, list) and s and isinstance(s[-1], list) and s[-1] else None
+
+
+def build_gospodarki(prev=None):
+    """Plik data/gospodarki.json: części pkb i bezr z własnym ok/part_at/errs; milczący urząd = kraje z drugiego i z poprzedniego pliku; żaden nie odpowiedział = wyjątek (poprzedni plik zostaje)."""
+    prev = _dict(prev)
+    out = {'v': 1, 'at': NOW, 'ok': {}, 'part_at': {}, 'zg': {}}
+    zyje = False
+    for k in ('pkb', 'bezr'):
+        S, zg, bl = _gos_czesc(k)
+        kr = {}
+        for (a, s_), m in S.items():
+            L = [[p, m[p]] for p in sorted(m, key=_gos_n)][-GOS_DL[s_]:]
+            if k == 'pkb':
+                kr.setdefault(a, {})[s_] = L
+            else:
+                kr[a] = L
+        kr = {a: o for a, o in kr.items() if _gos_ost(o, k) is not None}
+        pk = _dict(prev.get(k))
+        nowy = max([_gos_ost(o, k) for o in kr.values()], default=None)
+        for a, o in pk.items():
+            n = _gos_ost(o, k)
+            if n is not None and (nowy is None or (n > _gos_ost(kr[a], k) if a in kr else nowy - n <= GOS_ZAPAS[k])):
+                kr[a] = o
+        if S:
+            zyje = True
+        out[k] = dict(sorted(kr.items()))
+        out['ok'][k] = not bl
+        out['part_at'][k] = NOW if S else _dict(prev.get('part_at')).get(k) or prev.get('at')
+        if zg:
+            out['zg'][k] = zg
+        if bl:
+            out.setdefault('errs', {})[k] = mask('; '.join(bl))[:160]
+            META['errors'].append(mask(f'{GOS_PX[k]}: ' + '; '.join(bl))[:200])
+    if not zyje:
+        raise RuntimeError('żaden urząd nie odpowiedział')
     return out
 
 

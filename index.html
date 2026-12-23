@@ -2557,7 +2557,7 @@ textarea.kt-f{min-height:110px;resize:vertical}
 #inst .wk-ch .lvl{--k:var(--bl)}
 #inst .wk-bl small{color:var(--dim);font-size:10px;margin-left:6px}
 #inst .wi-ch .wk-bv{min-width:66px}
-#inst .etfkpis.ns419{grid-template-columns:repeat(2,minmax(0,1fr))}
+#inst .etfkpis.ns419{grid-template-columns:repeat(2,minmax(0,1fr))}.gp720{grid-template-columns:repeat(4,minmax(0,1fr))}@media(max-width:900px){.gp720{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:520px){#inst .etfkpis.ns419{grid-template-columns:minmax(0,1fr)}}
 #g-niepewnosc .np-sm{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 18px}
 #g-niepewnosc .np-c{min-width:0}
@@ -4729,6 +4729,8 @@ const EXTRA394={"pl":{"kal375.e.pl_szybki":"Inflacja w Polsce: szybki szacunek (
 for(const l in EXTRA394)if(I18N[l])Object.assign(I18N[l],EXTRA394[l]);
 const EXTRA395={"pl":{"st719.luka":"„—” oznacza, że nie ma raportu sprzed tylu dni."},"en":{"st719.luka":"“—” means there is no report from that many days earlier."}};
 for(const l in EXTRA395)if(I18N[l])Object.assign(I18N[l],EXTRA395[l]);
+const EXTRA396={"pl":{"gp720.t":"Gospodarki świata: wzrost i bezrobocie","gp720.sub":"PKB bez wpływu inflacji: o ile gospodarka jest większa (+) albo mniejsza (−) niż rok wcześniej, po wyrównaniu sezonowym. Bezrobocie: jaka część osób aktywnych zawodowo szuka pracy.","gp720.ea":"Strefa euro","gp720.k.b":"kwartał wcześniej {v}","gp720.k.u":"bezrobocie {v} ({m})","gp720.s.g":"PKB ({q}): wzrost rok do roku w {n} z {k} gospodarek. Tempo wyższe niż kwartał wcześniej w {a}, niższe w {b}.","gp720.s.x":"Najszybciej rosną: {h}. Najsłabiej: {l}.","gp720.s.r":"PKB maleje drugi kwartał z rzędu (kwartał do kwartału): {l}.","gp720.s.u":"Bezrobocie wyższe niż rok wcześniej w {u} z {k} krajów, niższe w {d}. Najniższe: {l}. Najwyższe: {h}.","gp720.cmp":"Porównanie krajów","gp720.h.pkb":"PKB rok do roku ({p})","gp720.h.bezr":"Stopa bezrobocia ({p})","gp720.aria.pkb":"Zmiana PKB rok do roku w krajach, od najszybszego wzrostu","gp720.aria.bezr":"Stopa bezrobocia w krajach, od najwyższej","gp720.tip.pkb":"{c}: {v} ({p}), kwartał wcześniej {b}","gp720.tip.bezr":"{c}: {v} ({p}), rok wcześniej {b}","gp720.tip0":"{c}: {v} ({p})","gp720.note":"Kraj, który podał inny kwartał albo miesiąc niż większość, ma go przy nazwie. Brak kraju oznacza brak danych, nie zero. W panelu „Gospodarka USA” wzrost PKB jest podany kwartał do kwartału w skali roku, dlatego liczba dla USA jest tam inna.","gp720.kal":"Ostatnio ({q}): {v} r/r, po wyrównaniu sezonowym"},"en":{"gp720.t":"World economies: growth and unemployment","gp720.sub":"GDP with inflation removed: how much larger (+) or smaller (−) the economy is than a year earlier, seasonally adjusted. Unemployment: the share of the labour force looking for work.","gp720.ea":"Euro area","gp720.k.b":"a quarter earlier {v}","gp720.k.u":"unemployment {v} ({m})","gp720.s.g":"GDP ({q}): year-on-year growth in {n} of {k} economies. Faster than a quarter earlier in {a}, slower in {b}.","gp720.s.x":"Fastest growth: {h}. Weakest: {l}.","gp720.s.r":"GDP has fallen for two quarters in a row (quarter on quarter): {l}.","gp720.s.u":"Unemployment is higher than a year earlier in {u} of {k} countries and lower in {d}. Lowest: {l}. Highest: {h}.","gp720.cmp":"Country comparison","gp720.h.pkb":"GDP, year on year ({p})","gp720.h.bezr":"Unemployment rate ({p})","gp720.aria.pkb":"Year-on-year GDP change by country, fastest growth first","gp720.aria.bezr":"Unemployment rate by country, highest first","gp720.tip.pkb":"{c}: {v} ({p}), a quarter earlier {b}","gp720.tip.bezr":"{c}: {v} ({p}), a year earlier {b}","gp720.tip0":"{c}: {v} ({p})","gp720.note":"A country that reported a different quarter or month than most has it next to its name. A missing country means no data, not zero. The US economy panel shows GDP growth quarter on quarter at an annual rate, so its US figure is different.","gp720.kal":"Latest ({q}): {v} y/y, seasonally adjusted"}};
+for(const l in EXTRA396)if(I18N[l])Object.assign(I18N[l],EXTRA396[l]);
 
 /* v151: ze słowników usunięto klucze, których kod strony nie czyta (150 kluczy: dawne podpisy źródeł i teksty bez użycia); lista i strażnik: testy v151 w test_widoki.cjs */
 /* v152: ze słowników usunięto wpisy zasłonięte (tekst, który później nakładany słownik zastępuje w tym samym języku — widz go nigdy nie widział); kolejność nakładania = kolejność linii for(…); strażnik: testy v152 w test_widoki.cjs */
@@ -7188,6 +7190,7 @@ function renderInst(){
   let html=`<div class="etfh"><div><h2>${I('g','globe')}${t('inst.t')}</h2><p class="pnote">${t('inst.sub')}</p></div><div class="etfb"><span class="live on"><i></i>${t('inst.file',{t:at})}</span></div></div>`;
   html+=typeof flowOverview==='function'?flowOverview():'';   /* v75: przegląd zmierzonych przepływów na samym początku */
   html+=spBlock();   /* v52: stopy banków centralnych na początku — główny motor krótkoterminowych przepływów */
+  html+=typeof gpBlock==='function'?gpBlock():'';   /* v720: wzrost PKB i bezrobocie krajów */
   html+=typeof nsBlock==='function'?nsBlock():'';   /* v366 (F2Z2): nastroje gospodarki — zaufanie konsumentów i firm (Polska w kaflach) */
   html+=zagBlock();   /* v54: zmierzone dzienne przepływy inwestorów zagranicznych (Indie, Tajwan) */
   html+=(typeof bzaHtml==='function'&&typeof BZA!=='undefined')?bzaHtml(BZA.data):'';   /* v583 */
@@ -15929,7 +15932,8 @@ const KALM_IMP={fomc:3,eu_stopy:3,pl_stopy:3,uk_stopy:3,jp_stopy:3,us_cpi:3,us_p
 const KALM_RATE={fomc:'US',eu_stopy:'XM',pl_stopy:'PL',uk_stopy:'GB',jp_stopy:'JP'};
 const KALM_INF={eu_cpi_flash:'XM',eu_cpi:'XM',pl_cpi:'PL',pl_szybki:'PL'};
 const KALV={};
-const KALV_FILES=[['s','stopy'],['m','usa-makro'],['b','bilans-usa'],['i','inflacja']];
+const KALM_PKB={eu_pkb_flash:'XM',pl_pkb:'PL'};   /* v720 */
+const KALV_FILES=[['s','stopy'],['m','usa-makro'],['b','bilans-usa'],['i','inflacja'],['g','gospodarki']];
 const kalvJ=k=>(KALV[k]&&kalObj(KALV[k].j))?KALV[k].j:null;
 /* pobranie plików wartości (raz na 30 min; po błędzie najwcześniej po minucie), po każdym pobraniu przerysowanie panelu */
 function kalvLoad(){const now=Date.now();KALV_FILES.forEach(([k,f])=>{const S=KALV[k]||(KALV[k]={j:null,t:0,e:0,l:false});
@@ -15957,6 +15961,8 @@ function kalmVal(e){const k=e.k;let s='',ti='';
       s=t(same?'kal436.v.job':'kal436.v.job1',{m:kalPer(u[0]),u:kalmPct(u[1],1),n:same?(n[1]>0?'+':n[1]<0?'−':'')+kalmDec(Math.abs(n[1]),0):''});}}
   else if(k==='us_pkb'){const B=kalvJ('b'),g=B?kalmLast(B.gdp,/^\d{4}-Q[1-4]$/,-50,50):null;
     if(g&&kalmFresh(g[0],250))s=t('kal436.v.gdp',{q:kalPer(g[0]),v:kalmPct(g[1],1)});}
+  else if(kalHas(KALM_PKB,k)){const G=kalvJ('g'),C=G&&kalObj(G.pkb)&&kalHas(G.pkb,KALM_PKB[k])?G.pkb[KALM_PKB[k]]:null,y=kalObj(C)?kalmLast(C.y,/^\d{4}-Q[1-4]$/,-40,60):null;
+    if(y&&kalmFresh(y[0],250))s=t('gp720.kal',{q:kalPer(y[0]),v:(y[1]>=0.05?'+':'')+kalmPct(y[1],1).replace(/^-/,'−')});}
   else if(kalHas(KALM_INF,k)){const I=kalvJ('i'),C=I&&kalObj(I.c)&&kalHas(I.c,KALM_INF[k])?I.c[KALM_INF[k]]:null;
     if(kalObj(C)&&typeof C.m==='string'&&/^\d{4}-\d{2}$/.test(C.m)&&kalmNum(C.v,-30,1000)&&kalmFresh(C.m,130))s=t('kal436.v.cpi1',{m:kalPer(C.m),y:kalmPct(C.v,1)});}
   return s?`<span class="kmi-v"${ti?` title="${escH(ti)}"`:''}>${escH(s)}</span>`:'';}
@@ -18250,6 +18256,46 @@ function nsBlock(){if(!RL.n||!nsOk(RL.n))return '';const I=rrI(),N=RL.n;
   const g1=nsChart('cci',t('ns366.cons.t'),t('ns366.aria.c'),I),g2=nsChart('bci',t('ns366.bus.t'),t('ns366.aria.b'),I);
   if(g1||g2)h+=`<details class="etfd"><summary>${t('ns366.cmp')}</summary>${g1}${g2}<p class="pnote">${t('ns366.note')}</p></details>`;
   return h+`<p class="pnote">${t('inst.file',{t:engDate(N.at)})}</p>`;}
+/* ===================== v720: GOSPODARKI ŚWIATA (GLOBAL › instytucje, pod nastrojami) =====================
+   Plik automatu data/gospodarki.json: pkb {kraj: {y: r/r, q: kw./kw.}} po wyrównaniu sezonowym (ok. 55 gospodarek) i bezr {kraj: stopa bezrobocia} (ok. 45 krajów). Na wierzchu cztery kafle
+   (Polska, USA, strefa euro, Chiny) i trzy zdania; wykresy krajów po rozwinięciu. Okres odniesienia = ten, który ma najwięcej krajów (w dniach publikacji pierwsze kraje mają już nowszy);
+   kraj z innym okresem ma go przy nazwie, kraj spóźniony o więcej niż GP_LAG kwartały (GP_ULAG miesięcy) wypada. Strefa euro jest na wykresie, ale nie liczy się jako kraj. Brak = brak wiersza. */
+const GP={d:null},GP_KAF=['PL','US','XM','CN'],GP_LAG=2,GP_ULAG=4,GP_MIN=8;
+const gpQ=q=>{const m=/^(\d{4})-Q([1-4])$/.exec(String(q||''));return m?(+m[1])*4+(+m[2])-1:null;};
+const gpR=v=>{const x=Math.sign(v)*Math.round(Math.abs(v)*10+1e-7)/10;return x===0?0:x;};
+const gpP=v=>nfmt(gpR(v),1).replace(/^-/,'−')+'%',gpS=v=>(gpR(v)>0?'+':'')+gpP(v);
+/* ostatni odczyt serii: {p: okres, v, b: okres wcześniej, r: rok wcześniej} (brak = null) */
+function gpLast(S,f,rok){if(!Array.isArray(S))return null;const R=S.filter(r=>Array.isArray(r)&&f(r[0])!==null&&rrNum(r[1]));if(!R.length)return null;
+  const l=R.reduce((a,b)=>f(b[0])>f(a[0])?b:a),w=k=>{const x=R.find(r=>f(r[0])===f(l[0])-k);return x?x[1]:null;};return {p:l[0],v:l[1],b:w(1),r:w(rok)};}
+const gpU=(j,a)=>gpLast(j&&j.bezr&&j.bezr[a],rrMi,12),gpG=(j,a)=>gpLast(j&&j.pkb&&j.pkb[a]&&j.pkb[a].y,gpQ,4);
+function gpOk(j){return !!(j&&typeof j==='object'&&j.v===1&&typeof j.at==='string'&&isFinite(Date.parse(j.at))&&j.pkb&&typeof j.pkb==='object'&&Object.keys(j.pkb).some(a=>gpG(j,a)));}
+/* kraje części k od największej liczby + wspólny okres m */
+function gpKraje(j,k){const f=k==='pkb'?gpQ:rrMi,g=k==='pkb'?gpG:gpU,P=j&&j[k]&&typeof j[k]==='object'?j[k]:{},n={};
+  let R=Object.keys(P).map(a=>({a,L:g(j,a)})).filter(o=>o.L);R.forEach(o=>{n[o.L.p]=(n[o.L.p]||0)+1;});
+  const m=Object.keys(n).sort((p,q)=>n[q]-n[p]||f(q)-f(p))[0]||'';R=R.filter(o=>f(m)-f(o.L.p)<=(k==='pkb'?GP_LAG:GP_ULAG));
+  return {m,R:R.sort((p,q)=>q.L.v-p.L.v||(p.a<q.a?-1:1))};}
+function gpNm(a){if(a==='XM')return t('gp720.ea');try{const n=new Intl.DisplayNames([LOCALE[LANG]||'en'],{type:'region'}).of(a);if(n)return n;}catch(e){}return a;}
+const gpPer=p=>typeof kalPer==='function'&&kalPer(p)||p;
+function gpZdania(G,U,I){const L=[],kr=X=>X.R.filter(o=>o.a!=='XM'),w=(S,f)=>S.map(o=>escH(gpNm(o.a))+' '+f(o.L.v)).join(', '),A=kr(G),B=kr(U);
+  if(A.length>=GP_MIN){const c=A.filter(o=>o.L.b!==null),d=o=>gpR(o.L.v)-gpR(o.L.b);
+    L.push(t('gp720.s.g',{q:escH(gpPer(G.m)),n:A.filter(o=>gpR(o.L.v)>0).length,k:A.length,a:c.filter(o=>d(o)>0).length,b:c.filter(o=>d(o)<0).length}));
+    const f=v=>I('w',gpR(v),gpS(v));L.push(t('gp720.s.x',{h:w(A.slice(0,4),f),l:w(A.slice(-4).reverse(),f)}));}
+  const D=A.map(o=>({a:o.a,L:gpLast(GP.d&&GP.d.pkb&&GP.d.pkb[o.a]&&GP.d.pkb[o.a].q,gpQ,4),p:o.L.p})).filter(o=>o.L&&o.L.p===o.p&&o.L.b!==null&&gpR(o.L.v)<0&&gpR(o.L.b)<0);   /* dwa kwartały spadku z rzędu (kw./kw.) */
+  if(D.length)L.push(t('gp720.s.r',{l:D.map(o=>escH(gpNm(o.a))).join(', ')}));
+  const C=B.filter(o=>o.L.r!==null),e=o=>gpR(o.L.v)-gpR(o.L.r);
+  if(C.length>=GP_MIN)L.push(t('gp720.s.u',{u:C.filter(o=>e(o)>0).length,d:C.filter(o=>e(o)<0).length,k:C.length,l:w(B.slice(-3).reverse(),gpP),h:w(B.slice(0,3),gpP)}));
+  return L.length?`<p class="sr-sk-t"><b>${t('sr702.t')}</b></p><ul class="sr-sk">${L.map(x=>`<li>${x}</li>`).join('')}</ul>`:'';}
+function gpWyk(X,k,I){if(X.R.length<3)return '';
+  const rows=X.R.map(({a,L})=>{const nm=gpNm(a),x=k==='pkb'?L.b:L.r,f=k==='pkb'?gpS:gpP,g=a==='PL'||a==='XM';
+    return {l:I('f',a,'sm')+(g?`<b>${escH(nm)}</b>`:escH(nm))+(L.p!==X.m?` <small class="mtxt">${escH(gpPer(L.p))}</small>`:''),v:gpR(L.v),vt:escH(f(L.v)),
+      tip:t(x===null?'gp720.tip0':'gp720.tip.'+k,{c:nm,v:f(L.v),p:gpPer(L.p),b:x===null?'':f(x)})};});
+  return `<h4 class="mtxt">${t('gp720.h.'+k,{p:escH(gpPer(X.m))})}</h4>`+wkBars(rows,Object.assign({aria:t('gp720.aria.'+k),lw:'40%'},k==='bezr'?{tone:'lvl'}:{}));}
+function gpBlock(){const D=GP.d;if(!gpOk(D))return '';const I=rrI(),G=gpKraje(D,'pkb'),U=gpKraje(D,'bezr');
+  const kafel=a=>{const L=gpG(D,a),u=gpU(D,a),lab=I('f',a,'sm')+escH(gpNm(a));if(!L)return instRow(lab,'—','',t('eng.gap'));
+    return instRow(lab,I('w',gpR(L.v),gpS(L.v)),'',escH(gpPer(L.p))+(L.b===null?'':' · '+t('gp720.k.b',{v:gpS(L.b)}))+(u?'<br>'+t('gp720.k.u',{v:gpP(u.v),m:escH(gpPer(u.p))}):''));};
+  const w=gpWyk(G,'pkb',I)+gpWyk(U,'bezr',I);
+  return `<h3 class="mtxt">${I('g','globe')}<b>${t('gp720.t')}</b></h3><p class="pnote">${t('gp720.sub')}</p><div class="etfkpis gp720">${GP_KAF.map(kafel).join('')}</div>`+gpZdania(G,U,I)+
+    (w?`<details class="etfd"><summary>${t('gp720.cmp')}</summary>${w}<p class="pnote">${t('gp720.note')}</p></details>`:'')+`<p class="pnote">${t('inst.file',{t:engDate(D.at)})}</p>`;}
 /* ---- v496: inflacja USA w stopach, inflacji i stopach realnych = najświeższy odczyt z panelu Gospodarka USA (usa-makro, CPI r/r), jeśli jest nowszy niż w pliku inflacji ---- */
 const RRF={f:null};   /* plik inflacji bez zmian (RL.i = ten plik z nowszym odczytem USA, jeśli jest) */
 function rrUsaLast(uf){const S=uf&&typeof uf==='object'&&uf.s&&typeof uf.s==='object'&&uf.s.cpi&&typeof uf.s.cpi==='object'?uf.s.cpi.yoy:null;
@@ -18266,7 +18312,8 @@ function rrMerge(rd){const n=rrWithUsa(RRF.f,rrUsaSrc()),a=RL.i&&RL.i.c&&RL.i.c.
   ch=!!n!==!!RL.i||!!a!==!!b||!!(a&&b&&(a.m!==b.m||a.v!==b.v));RL.i=n;if(rd&&ch)renderInst();}
 function rrLoad(){
   srvJSON('inflacja').then(j=>{RRF.f=j;rrMerge(false);renderInst();}).catch(()=>{});
-  srvJSON('koniunktura').then(j=>{RL.n=nsOk(j)?j:null;renderInst();}).catch(()=>{});}
+  srvJSON('koniunktura').then(j=>{RL.n=nsOk(j)?j:null;renderInst();}).catch(()=>{});
+  srvJSON('gospodarki').then(j=>{GP.d=gpOk(j)?j:null;renderInst();}).catch(()=>{});}
 try{document.addEventListener('click',rrClick);}catch(e){}
 try{setTimeout(rrLoad,1200);setInterval(()=>{if(!document.hidden)rrLoad();},30*60*1000);}catch(e){}
 /* ---------- koniec bloku stóp realnych i nastrojów (v366) ---------- */

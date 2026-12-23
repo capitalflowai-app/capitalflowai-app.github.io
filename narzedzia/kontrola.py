@@ -10631,6 +10631,77 @@ def stopy_realne_kontrola(infl, kon, usam=None, stopy=None, now=None):
     return out
 
 
+# ---------------------------------------------------------------- v720: gospodarki świata (data/gospodarki.json) ----------------------------------------------------------------
+# PKB krajów (r/r, kw./kw.) i bezrobocie z dwóch urzędów. Sprawdza: wiek najnowszego okresu (od jego końca), wiek danych Polski, liczbę krajów, porządek serii oraz zgodność obu urzędów na
+# ostatnim wspólnym okresie (pole zg z pliku). Najwyżej ⚠. Progi z kalendarza publikacji, z zapasem (źródła nie podają historii dat wydań): kwartał pierwszych krajów ukazuje się 20–30 dni po
+# jego końcu, Polska ok. 45 dni (więc tuż przed publikacją następnego: ok. 120 i 137 dni); bezrobocie miesiąca: USA kilka dni, Polska ok. 32 dni (przed następnym: ok. 40 i 69 dni).
+# Zgodność (23.12.2026, wszystkie wspólne okresy z 10 kwartałów i 15 miesięcy): najwyżej 0,18 pkt w PKB i 0,1 pkt w bezrobociu — próg 0,5 pkt = prawie trzy razy tyle (rewizja dochodzi do
+# obu urzędów w innym dniu).
+PLIKI.insert(PLIKI.index('krypto-dzien'), 'gospodarki')
+LIMIT_MIN['gospodarki'] = 24 * 60   # odpytanie co 12 h
+AW_BEZ_BLEDU['gospodarki'] = 'gospodarki świata — część z błędem zostaje z datą (v720); wiek okresu w wierszu świeżości'
+GOS_K = {'pkb': ('Gospodarki świata: PKB (kwartalnie)', 140, 160, 40, (-40.0, 60.0)), 'bezr': ('Gospodarki świata: bezrobocie (miesięcznie)', 75, 100, 30, (0.05, 60.0))}   # etykieta, dni, dni Polski, krajów, zakres
+GOS_K_ZGODA = 0.5   # pkt proc.
+
+
+def _gos_k_seria(s, zakres, nazwa, zle):
+    """jak _rl_k_seria, także dla kwartałów ('RRRR-Qn' liczony jako ostatni miesiąc kwartału); zwraca (okres z pliku, miesiąc, liczba) albo None"""
+    L = [[re.sub(r'-Q([1-4])$', lambda m: f'-{int(m.group(1)) * 3:02d}', p[0]), p[1]] if isinstance(p, list) and len(p) == 2 and isinstance(p[0], str) else p for p in s] if isinstance(s, list) else s
+    o = _rl_k_seria(L, zakres, nazwa, zle)
+    return None if o is None else (s[-1][0], o[0], o[1])
+
+
+def gospodarki_kontrola(g, usam=None, now=None):
+    now = now or NOW
+    out = {'rows': [], 'uwagi': [], 'wiersze': [], 'spojnosc': []}
+    if not (isinstance(g, dict) and g.get('v') == 1):
+        return out
+    zle = out['spojnosc']
+    for k, (ety, dni, dni_pl, ile, zakres) in GOS_K.items():
+        P = g.get(k) if isinstance(g.get(k), dict) else {}
+        ost = {}
+        for a, o in P.items():
+            s = (o.get('y') if isinstance(o, dict) else None) if k == 'pkb' else o
+            x = _gos_k_seria(s, zakres, f'{ety} {a}', zle)
+            if x:
+                ost[a] = x
+                if k == 'pkb' and isinstance(o.get('q'), list):
+                    _gos_k_seria(o['q'], zakres, f'{ety} {a} kw./kw.', zle)
+        if not ost:
+            out['rows'].append((ety, '?', None, None, 'brak części w pliku')); continue
+        naj = max(ost.values(), key=lambda x: _rl_k_mi(x[1]))
+        w = wiek_danych(naj[1], 'month', 'm', now)
+        nt = f'najnowszy okres starszy niż {dni} dni — źródło spóźnia się albo plik przestał się odświeżać; najwyżej uwaga' if w is not None and w > dni * 1440 else ''
+        out['rows'].append((ety, '?' if w is None else '⚠\ufe0f' if nt else '✅', w, naj[0], nt))
+        if nt:
+            out['uwagi'].append(f'{ety}: najnowszy okres {naj[0]} — {fmt_wiek(w)} temu ({nt})')
+        pl = ost.get('PL')
+        wp = wiek_danych(pl[1], 'month', 'm', now) if pl else None
+        if pl is None or (wp is not None and wp > dni_pl * 1440):
+            out['uwagi'].append(f'{ety}: ' + ('brak Polski' if pl is None else f'Polska stoi na okresie {pl[0]} (starszy niż {dni_pl} dni)'))
+        if len(ost) < ile:
+            out['uwagi'].append(f'{ety}: tylko {len(ost)} gospodarek (zwykle ponad {ile})')
+        z = (g.get('zg') or {}).get(k) if isinstance(g.get('zg'), dict) else None
+        m = z.get('max') if isinstance(z, dict) else None
+        if isinstance(m, list) and len(m) == 5 and _rl_k_num(m[0]) is not None:
+            slabo = m[0] > GOS_K_ZGODA
+            out['wiersze'].append((f'{ety}: {len(ost)} gospodarek, dwa urzędy zgodne w {z.get("n")} krajach — największa różnica {m[0]:.2f} pkt ({m[1]} {m[2]})', '⚠\ufe0f' if slabo else '✅'))
+            if slabo:
+                out['uwagi'].append(f'{ety}: dwa urzędy podają różne liczby — {m[1]} {m[2]}: {m[3]} a {m[4]}')
+    try:   # bezrobocie USA: ten plik a rynek pracy USA (osobne źródło) w tym samym miesiącu
+        u = dict(p for p in g['bezr']['US']); b = {r[0]: r[1] for r in usam['s']['unemp']['d']}
+        w = sorted(p for p in u if p in b and _rl_k_num(b[p]) is not None)
+        if w:
+            roz = abs(u[w[-1]] - b[w[-1]])
+            out['wiersze'].append((f'bezrobocie USA {w[-1]}: {u[w[-1]]} a {b[w[-1]]} (rynek pracy USA)', '✅' if roz <= 0.15 else '⚠\ufe0f'))
+            if roz > 0.15:
+                out['uwagi'].append(f'Bezrobocie USA {w[-1]}: {u[w[-1]]} w gospodarkach świata a {b[w[-1]]} w rynku pracy USA')
+    except (KeyError, TypeError, ValueError, IndexError):
+        pass
+    out['uwagi'] += [f'gospodarki świata: {z}' for z in zle[:4]]
+    return out
+
+
 # ---------------------------------------------------------------- v367 (F5Z2): prąd i CO2 (data/prad.json) ----------------------------------------------------------------
 # Plik: pl (Polska: cena energii w kwadransach doby, dziś i jutro, zł/MWh), co2 (cena uprawnień do emisji, €/t i zł/t, dziennie także w weekendy), str (15 stref Europy:
 # dzień dzisiejszy i jutrzejszy jako [średnia, min, max, liczba okresów], €/MWh). Świeżość trzech części osobnymi wierszami (lista SWIEZOSC bez zmian), najwyżej ⚠️.
@@ -17669,6 +17740,15 @@ def kontrola():
     except Exception as e:  # noqa
         R['zgodnosc']['stopy-realne'] = {'blad': str(e)[:120]}
         R['uwagi'].append(f'inflacja i koniunktura (v366): kontrola przerwana ({str(e)[:80]})')
+    try:   # v720: gospodarki świata — wiek okresów, liczba krajów, zgodność dwóch urzędów
+        T_ = gospodarki_kontrola(files.get('gospodarki'), files.get('usa-makro'))
+        for label, st, w, txt, note in T_['rows']:
+            R['swiezosc'].append({'zrodlo': label, 'status': st, 'wiek_min': w, 'data': txt, 'uwaga': note})
+        R['uwagi'] += T_['uwagi']
+        R['zgodnosc']['gospodarki'] = {'spojnosc': T_['spojnosc'], 'wiersze': T_['wiersze']} if T_['rows'] else None
+    except Exception as e:  # noqa
+        R['zgodnosc']['gospodarki'] = {'blad': str(e)[:120]}
+        R['uwagi'].append(f'gospodarki świata (v720): kontrola przerwana ({str(e)[:80]})')
     # 3c-v367. prąd i CO2 (data/prad.json): świeżość trzech części osobnymi wierszami (lista SWIEZOSC bez zmian), sprzeczności w pliku (❌) i progi/porównania (najwyżej ⚠️) — z plików strony, bez zapytań
     try:
         for label, st, w, txt, note in prad_swiezosc(files.get('prad')):
@@ -18987,6 +19067,11 @@ def raport_md(R):
             L.append('- Inflacja, koniunktura i stopy realne (z plików strony; inflacja USA a CPI-U z pliku usa-makro tylko informacyjnie): ' + (f'? kontrola przerwana ({sr_["blad"]})' if sr_.get('blad') else
                      ('niespójności w plikach: ' + '; '.join(sr_['spojnosc'][:3]) + ' ⚠\ufe0f · ' if sr_.get('spojnosc') else '')
                      + ' · '.join(f'{o} {zn}' for o, zn in sr_.get('wiersze') or []) or '—') + '.')
+        go_ = Z.get('gospodarki')   # v720
+        if go_:
+            L.append('- Gospodarki świata: ' + (f'? kontrola przerwana ({go_["blad"]})' if go_.get('blad') else
+                     ('niespójności w pliku: ' + '; '.join(go_['spojnosc'][:3]) + ' ⚠\ufe0f · ' if go_.get('spojnosc') else '')
+                     + ' · '.join(f'{o} {zn}' for o, zn in go_.get('wiersze') or []) or '—') + '.')
         prz = Z.get('prad')   # v367: prąd i CO2 — sprzeczności w pliku i porównania (RCE ze strefą Polska i indeksem giełdowym, ceny ujemne tylko informacją); brak pliku = bez linii
         if prz:
             L.append('- Prąd i CO2 (z pliku strony): ' + (f'? kontrola przerwana ({prz["blad"]})' if prz.get('blad') else
