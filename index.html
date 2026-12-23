@@ -1434,6 +1434,7 @@ textarea.kt-f{min-height:110px;resize:vertical}
 #inst .spw-v small{margin-left:6px;font-size:11px;color:var(--dim)}#inst .spw-v small.pos{color:var(--gr-tx)}#inst .spw-v small.neg{color:var(--rd-tx)}#inst .spw-v small.neu{color:var(--yl-tx)}
 @media (max-width:520px){#inst .spw-r{grid-template-columns:minmax(0,104px) minmax(0,1fr) 88px;gap:6px;font-size:12px}}
 /* v366 (F2Z2): stopy realne (sortowanie tabeli stóp, wykres stóp realnych) i nastroje gospodarki — tylko zmienne motywu */
+#inst .sr-sk-t{margin:10px 0 4px}#inst .sr-sk{margin:0 0 12px;padding-left:18px;line-height:1.5;color:var(--tx)}#inst .sr-sk li{margin:3px 0}
 #inst .sr-sort{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:8px 0 2px}
 #inst .sr-sl{color:var(--mut);font-size:12.5px}
 #inst .sr-sort button{background:var(--panel-2);border:1px solid var(--line-2);border-radius:999px;padding:5px 12px;min-height:30px;color:var(--mut);font-size:12.5px;font-weight:500}
@@ -4709,6 +4710,9 @@ for(const l in EXTRA386)if(I18N[l])Object.assign(I18N[l],EXTRA386[l]);
 /* v696: gotówka na giełdach (USDT i USDC) */
 const EXTRA387={"pl":{"gxs.h":"Gotówka na giełdach: USDT i USDC","gxs.now":"Razem na {n} giełdach","gxs.c.m":"USDT i USDC","gxs.note":"USDT i USDC to cyfrowe dolary. Te, które leżą na giełdzie, można od razu wydać na krypto. Gdy ich przybywa, kupujący mają więcej pieniędzy pod ręką; gdy ubywa — mniej. To opis sytuacji, nie sygnał: w ostatnich 4 latach zmiana tej gotówki nie zapowiadała ceny bitcoina w kolejnym tygodniu ani miesiącu."},"en":{"gxs.h":"Cash on exchanges: USDT and USDC","gxs.now":"Total on {n} exchanges","gxs.c.m":"USDT and USDC","gxs.note":"USDT and USDC are digital dollars. Those held on an exchange can be spent on crypto right away. When there are more of them, buyers have more money at hand; when there are fewer, less. This describes the situation and is not a signal: over the last 4 years, changes in this cash did not foretell the price of bitcoin in the following week or month."}};
 for(const l in EXTRA387)if(I18N[l])Object.assign(I18N[l],EXTRA387[l]);
+/* v702: „W skrócie” nad tabelą stóp banków centralnych */
+const EXTRA388={"pl":{"sr702.t":"W skrócie","sr702.r":"Ostatnie 3 miesiące ({a} – {b}): podwyżka stóp w {u} z {n} banków centralnych, obniżka w {d}.","sr702.i":"Inflacja jest wyższa niż rok wcześniej w {u} z {n} gospodarek, niższa w {d}.","sr702.x":"Stopa po odjęciu inflacji, pkt proc.: najwyższa — {h}; najniższa — {l}."},"en":{"sr702.t":"In short","sr702.r":"Last 3 months ({a} – {b}): rates raised at {u} of {n} central banks, cut at {d}.","sr702.i":"Inflation is higher than a year earlier in {u} of {n} economies, lower in {d}.","sr702.x":"Rate after inflation, pp: highest — {h}; lowest — {l}."}};
+for(const l in EXTRA388)if(I18N[l])Object.assign(I18N[l],EXTRA388[l]);
 
 /* v151: ze słowników usunięto klucze, których kod strony nie czyta (150 kluczy: dawne podpisy źródeł i teksty bez użycia); lista i strażnik: testy v151 w test_widoki.cjs */
 /* v152: ze słowników usunięto wpisy zasłonięte (tekst, który później nakładany słownik zastępuje w tym samym języku — widz go nigdy nie widział); kolejność nakładania = kolejność linii for(…); strażnik: testy v152 w test_widoki.cjs */
@@ -6789,7 +6793,7 @@ function spBlock(){const D=SP.data;if(!D)return '';const I=typeof gtI==='functio
   const rows=(typeof rrOrder==='function'?rrOrder(D):D.order).filter(a=>D.rows[a]).map(a=>{const r=D.rows[a];   /* v366: kolejność wg wybranej kolumny */
     const last=Array.isArray(r.last)?t('sp.last',{m:escH(r.last[0]),v:I('w',r.last[1],spPP(r.last[1]))}):(typeof r.m_n==='number'?(r.m_n>=13?t('sp.none.n',{n:r.m_n}):'—'):t('sp.none'));   /* v63: „bez zmian” tylko z historią */
     return `<tr><td><span class="cell">${I('f',a)}${escH(t('sp.cc.'+a))}</span></td><td><span class="cell mono">${spPct(r.rate)}</span></td><td><span class="cell mono">${typeof instFootG==='function'?instFootG(r.date):instFoot(r.date)}</span></td><td><span class="cell mono${I('t',r.d12)}">${spPP(r.d12)}</span></td><td><span class="cell mono"><span>${last}</span></span></td><td><span class="cell mono${I('t',r.vs_us)}">${spPP(r.vs_us)}</span></td>${typeof rrTd==='function'?rrTd(a):''}<td><span class="cell mono"><span>${eerCell(a)}</span></span></td></tr>`;}).join('');   /* v96: tekst z liczbą w kolorze w jednym elemencie (komórka jest flex) */
-  return `<h3 class="mtxt">${I('g','globe')}<b>${t('sp.t')}</b></h3><p class="pnote">${t('sp.sub')}</p>${spWyk(D)}${typeof rrSort==='function'?rrSort():''}<div class="list-wrap"><table class="etft"><thead><tr><th>${t('sp.c.cb')}</th><th>${t('sp.c.rate')}</th><th>${t('sp.c.date')}</th><th>${t('sp.c.d12')}</th><th>${t('sp.c.last')}</th><th>${t('sp.c.vs')}</th>${typeof rrTh==='function'?rrTh():''}<th>${t('sp.c.fx')}</th></tr></thead><tbody>${rows}</tbody></table></div>`+(EER.data?`<p class="pnote">${t('eer.not')}</p>${eerAsof(D.order)}`:'')+(typeof wiInfl==='function'?wiInfl(D):'')+(typeof rrAfter==='function'?rrAfter(D):'')+
+  return `<h3 class="mtxt">${I('g','globe')}<b>${t('sp.t')}</b></h3><p class="pnote">${t('sp.sub')}</p>${typeof srSkrot==='function'?srSkrot(D):''}${spWyk(D)}${typeof rrSort==='function'?rrSort():''}<div class="list-wrap"><table class="etft"><thead><tr><th>${t('sp.c.cb')}</th><th>${t('sp.c.rate')}</th><th>${t('sp.c.date')}</th><th>${t('sp.c.d12')}</th><th>${t('sp.c.last')}</th><th>${t('sp.c.vs')}</th>${typeof rrTh==='function'?rrTh():''}<th>${t('sp.c.fx')}</th></tr></thead><tbody>${rows}</tbody></table></div>`+(EER.data?`<p class="pnote">${t('eer.not')}</p>${eerAsof(D.order)}`:'')+(typeof wiInfl==='function'?wiInfl(D):'')+(typeof rrAfter==='function'?rrAfter(D):'')+
     `<details class="etfd"><summary>${t('eng.notsays')}</summary><p class="pnote">${t('sp.not')}</p></details><p class="pnote">${t('inst.file',{t:engDate(D.at)})}${EER.data&&engDate(EER.data.at)!==engDate(D.at)?' · '+t('inst.file',{t:engDate(EER.data.at)}):''}</p>`;}
 /* v54: ZMIERZONE dzienne przepływy inwestorów zagranicznych — Indie (NSDL) i Tajwan (TWSE), plik serwera obce.json */
 const ZAG={data:null};
@@ -18091,6 +18095,28 @@ function rrAfter(D){if(!RL.i||!D||!Array.isArray(D.order)||!D.rows)return '';con
   const rows=R.map(({a,x})=>{const nm=t('sp.cc.'+a);return {l:I('f',a,'sm')+escH(nm),v:x.v,vt:escH(spPP(x.v)),tip:t('sr366.tip',{c:nm,r:spPct(x.r),i:nfmt(x.i,2).replace(/^-/,'−'),m:x.m,v:spPP(x.v)})};});
   return `<h3 class="mtxt">${I('g','globe')}<b>${t('sr366.t')}</b></h3><p class="pnote">${t('sr366.sub')}</p>${wkBars(rows,{aria:t('sr366.aria'),lw:'40%'})}`+
     `<p class="pnote">${t('sr366.months',{m:instFoot(rg)})}</p><p class="pnote">${t('sr366.note',{n:R.length,k:K})}</p><p class="pnote">${t('inst.file',{t:engDate(RL.i.at)})}</p>`;}
+/* ---- v702: „W skrócie” nad tabelą stóp — trzy zdania z tych samych liczb co tabela i wykresy: (1) ile banków podniosło i ile obniżyło stopy w ostatnich 3 miesiącach (liczy się ostatni ruch
+   banku; bank bez historii poza liczeniem), (2) w ilu gospodarkach inflacja jest wyższa niż rok wcześniej (po zaokrągleniu do 0,1; kraj bez odczytu sprzed 12 miesięcy poza liczeniem),
+   (3) po trzy najwyższe i najniższe stopy realne. Za mało krajów (< 8) = zdania nie ma. ---- */
+const SR_MIN=8;
+function srSkrot(D){
+  if(!D||!Array.isArray(D.order)||!D.rows)return '';
+  const I=rrI(),B=D.order.filter(a=>D.rows[a]&&rrNum(D.rows[a].rate)),L=[],ym=k=>{const s=Math.floor(k/12)+'-'+String(k%12+1).padStart(2,'0');return typeof gIsoTxt==='function'?gIsoTxt(s):s;};
+  const mx=B.reduce((m,a)=>Math.max(m,rrMi(String(D.rows[a].date||'').slice(0,7))||0),0);
+  let n=0,u=0,d=0;
+  if(mx)for(const a of B){const r=D.rows[a],q=Array.isArray(r.last)&&rrMi(r.last[0])!==null&&rrNum(r.last[1])?r.last:null;
+    if(!q&&!(rrNum(r.m_n)&&r.m_n>3))continue;n++;
+    if(q&&mx-rrMi(q[0])<3){if(q[1]>0)u++;else if(q[1]<0)d++;}}
+  if(n>=SR_MIN)L.push(t('sr702.r',{a:escH(ym(mx-2)),b:escH(ym(mx)),u,n,d}));
+  if(RL.i){
+    const O=B.map(a=>rrInf(RL.i,a)).filter(Boolean),im=O.reduce((m,o)=>o.u?m:Math.max(m,rrMi(o.m)),-1);n=u=d=0;
+    for(const o of O){if(!o.u&&im-rrMi(o.m)>RL_MAX||!Array.isArray(o.s))continue;
+      const p=o.s.find(r=>Array.isArray(r)&&rrMi(r[0])===rrMi(o.m)-12&&rrNum(r[1]));if(!p)continue;
+      const c=Math.round(o.v*10)-Math.round(p[1]*10);n++;if(c>0)u++;else if(c<0)d++;}
+    if(n>=SR_MIN)L.push(t('sr702.i',{u,n,d}));
+    const R=B.map(a=>({a,x:rrReal(a)})).filter(o=>o.x).sort((p,q)=>q.x.v-p.x.v),w=S=>S.map(o=>escH(t('sp.cc.'+o.a))+' '+I('w',o.x.v,spPP(o.x.v))).join(', ');
+    if(R.length>=SR_MIN)L.push(t('sr702.x',{h:w(R.slice(0,3)),l:w(R.slice(-3).reverse())}));}
+  return L.length?`<p class="sr-sk-t"><b>${t('sr702.t')}</b></p><ul class="sr-sk">${L.map(x=>`<li>${x}</li>`).join('')}</ul>`:'';}
 /* ---- v419 (W3B, pkt 6 cz. 2): inflacja w krajach banków centralnych — słupki od najwyższej z celem inflacyjnym banku jako żółtą kreską (te same dane: inflacja.json + lista stóp) ---- */
 /* cele inflacyjne: stałe, jawne założenia banków (nie z pliku danych); cel w przedziale = środek przedziału; kraj spoza listy = bez kreski (nigdy zero) */
 const WI_CEL={US:2,XM:2,GB:2,JP:2,CA:2,AU:2.5,NZ:2,SE:2,NO:2,PL:2.5,CZ:2,HU:3,BR:3,MX:3,IN:4,KR:2,CL:3,CO:3,ZA:3,ID:2.5,RO:2.5,IS:2.5,RS:3,PE:2,RU:4,TH:2,IL:2};

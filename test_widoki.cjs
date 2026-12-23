@@ -13616,7 +13616,7 @@ test('v238: stopy banków centralnych — od najwyższej, Turcja poza skalą (pa
   assert.ok(!/undefined|NaN/.test(w));
 });
 test('v238: wykres w spBlock nad tabelą; styl i telefon; słownik EXTRA189 (10 języków, czysty JSON, linia for po EXTRA188)', () => {
-  assert.ok(/<p class="pnote">\$\{t\('sp\.sub'\)\}<\/p>\$\{spWyk\(D\)\}(?:\$\{typeof \w+==='function'\?\w+\(\):''\})?<div class="list-wrap"><table class="etft"><thead><tr><th>\$\{t\('sp\.c\.cb'\)\}<\/th>/.test(html), 'nad tabelą');
+  assert.ok(/<p class="pnote">\$\{t\('sp\.sub'\)\}<\/p>\$\{typeof srSkrot==='function'\?srSkrot\(D\):''\}\$\{spWyk\(D\)\}(?:\$\{typeof \w+==='function'\?\w+\(\):''\})?<div class="list-wrap"><table class="etft"><thead><tr><th>\$\{t\('sp\.c\.cb'\)\}<\/th>/.test(html), 'nad tabelą');
   assert.ok(html.includes('@media (max-width:520px){#inst .spw-r{') && html.includes('#inst .spw-us .spw-n{color:var(--tx);font-weight:600}'));
   const i = html.indexOf('const EXTRA189='), j = html.indexOf(';\n', i), D = JSON.parse(html.slice(i + 'const EXTRA189='.length, j));
   assert.deepEqual(Object.keys(D).sort(), ['en', 'pl']);
@@ -25806,7 +25806,7 @@ const rl366 = (() => {
     const doc = {hidden: false, addEventListener: (e, f) => lis.push([e, f]), querySelector: q => { const m = /data-srs="(\w*)"/.exec(q); return m ? {focus: () => { doc.focused = m[1]; }} : null; }};
     const wkBars = (rows, op) => { bars.push({rows, op}); return '<bars aria="' + op.aria + '">' + rows.map(r => `[${r.l}|${r.v}|${r.vt}|${r.tip}]`).join('') + '</bars>'; };
     const api = new Function('t', 'gOk', 'renderInst', 'instSign', 'nfmt', 'instFoot', 'escH', 'engDate', 'gtI', 'wkBars', 'document', 'srvJSON', 'setTimeout', 'setInterval', 'LANG', 'LOCALE', 'ISO32',
-      instRowSrc + spSrc + '\n' + code + '\nreturn {SP, spApply, spBlock, RL, rrReal, rrOrder, rrSort, rrClick, rrAfter, rrTd, rrTh, nsBlock, nsLast, nsOk, rrInfOk, rrLoad, wiInfl};')(
+      instRowSrc + spSrc + '\n' + code + '\nreturn {SP, spApply, spBlock, RL, rrReal, rrOrder, rrSort, rrClick, rrAfter, rrTd, rrTh, nsBlock, nsLast, nsOk, rrInfOk, rrLoad, wiInfl, srSkrot};')(
       v96src.tFor(L), () => {}, () => { renders++; }, v => v > 0 ? '+' : (v < 0 ? '−' : ''), F.nfmt, d => escH(d) + ' · wiek(' + d + ')', escH, s => 'D:' + s, gI, wkBars, doc, srv,
       (f, ms) => { tos.push([f, ms]); return tos.length; }, (f, ms) => { ivs.push([f, ms]); return ivs.length; }, L, LOC, {POL: 'PL', USA: 'US', DEU: 'DE', IND: 'IN', TUR: 'TR', CAN: 'CA'});
     return {api, calls, lis, ivs, tos, bars, doc, renders: () => renders, F};
@@ -41029,4 +41029,28 @@ test('v673: urzędowe dane Rosji — rezerwy co tydzień, rubel, kapitał, pieni
     assert.ok(!/NaN|undefined|null/.test(x)); assert.equal(F({}), ''); assert.equal(F({rb: {ok: {}}}), ''); assert.equal(F({rb: {rez: {asof: '2026-12-11', v: null}}}), '');
   }
   assert.ok(html.includes('ru673Bank(RU353.j)+ru353Rez(RU353.j)'));
+});
+
+// ===================== v702: „W skrócie” nad tabelą stóp banków centralnych =====================
+test('v702: „W skrócie” — ruchy stóp z 3 miesięcy, inflacja wobec roku wcześniej i stopy realne z tych samych liczb co tabela; pl i en', () => {
+  const inf = p => { const I = rl366.clone(rl366.INF); for (const a in I.c) { const o = I.c[a], y = (+o.m.slice(0, 4) - 1) + o.m.slice(4); o.s = [[y, p(o.v, a)], [o.m, o.v]]; } return I; };
+  for (const L of ['pl', 'en']) {
+    const K = rl366.full(L), A = K.api; A.RL.i = inf((v, a) => a === 'TR' ? v + 5 : a === 'CZ' ? v + 0.01 : v - 1);
+    const x = rl366.txt(A.srSkrot(A.SP.data)), dec = s => L === 'pl' ? s.replace(/\./g, ',') : s;
+    /* miesiące 2026-08 – 2026-10: ruch miała tylko Turcja (2026-09, −1); czerwiec (strefa euro) jest za stary; bank ZZ bez zmian w 25 miesiącach liczy się jako „bez ruchu” */
+    assert.ok(x.includes(L === 'pl' ? 'Ostatnie 3 miesiące (2026-08 – 2026-10): podwyżka stóp w 0 z 10 banków centralnych, obniżka w 1.' : 'Last 3 months (2026-08 – 2026-10): rates raised at 0 of 10 central banks, cut at 1.'), x);
+    assert.ok(x.includes(L === 'pl' ? 'wyższa niż rok wcześniej w 8 z 10 gospodarek, niższa w 1.' : 'higher than a year earlier in 8 of 10 economies, lower in 1.'), 'Czechy: różnica 0,01 to „bez zmian”: ' + x);
+    const S = A.SP.data.order.map(a => [a, A.rrReal(a)]).filter(o => o[1]).sort((p, q) => q[1].v - p[1].v); assert.equal(S[0][0], 'TR'); assert.equal(S[S.length - 1][0], 'CH');
+    assert.ok(x.includes(dec('+5.49')) && x.includes(dec('−0.81')) && x.indexOf(dec('+5.49')) < x.indexOf(dec('−0.81')), x);
+    assert.ok(rl366.sp(A.spBlock()).includes('class="sr-sk"') && A.spBlock().indexOf('class="sr-sk"') < A.spBlock().indexOf('<table'), 'nad tabelą'); assert.ok(!/NaN|undefined|null|sr702/.test(A.srSkrot(A.SP.data)));
+    /* podwyżka w oknie; bank z historią krótszą niż okno — poza liczeniem */
+    A.SP.data.rows.PL.last = ['2026-10', 0.25]; A.SP.data.rows.ZZ.m_n = 2; assert.ok(rl366.txt(A.srSkrot(A.SP.data)).includes(L === 'pl' ? 'w 1 z 9 banków centralnych, obniżka w 1.' : 'at 1 of 9 central banks, cut at 1.'));
+  }
+});
+
+test('v702: „W skrócie” — braki: bez pliku inflacji tylko zdanie o stopach, mało krajów albo zły kształt = nic', () => {
+  const B = rl366.mk('pl'); B.api.spApply(rl366.clone(rl366.STO)); const x = rl366.txt(B.api.srSkrot(B.api.SP.data)); assert.ok(x.includes('podwyżka stóp w 0 z 10')); assert.ok(!/nflacj/.test(x));
+  const K = rl366.full(), A = K.api, y = rl366.txt(A.srSkrot(A.SP.data)); assert.ok(!y.includes('rok wcześniej') && y.includes('po odjęciu inflacji'), 'bez odczytów sprzed roku nie ma porównania rok do roku');
+  assert.equal(A.srSkrot(null), ''); assert.equal(A.srSkrot({order: 'x', rows: {}}), ''); assert.equal(A.srSkrot({order: ['US'], rows: {US: rl366.STO.rows.US}}), '');
+  const Z = rl366.clone(rl366.STO); for (const a in Z.rows) Z.rows[a].date = 'x'; assert.ok(!A.srSkrot(Z).includes('Ostatnie 3'), 'bez dat stóp nie ma okna');
 });
