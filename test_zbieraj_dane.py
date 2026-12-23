@@ -94825,3 +94825,96 @@ class KalendarzPolskiV722(unittest.TestCase):
         self.assertEqual(zd.KAL2_KODY['pl_pkb_sz'], ('pl', 2)); self.assertEqual(zd.KAL2_GODZ['pl'], ('PL', 9, 30))
         import inspect
         self.assertIn("previous('kalendarz2')", inspect.getsource(zd.main).split('# v721: OSTATNIE ODCZYTY')[1].split('# v721: koniec')[0], 'polskie terminy są w drugim pliku kalendarza')
+
+
+# ===================== v723: PLIK OD RAZU PO PUBLIKACJI (terminy z kalendarza zamiast samego stałego rytmu) =====================
+class PoTerminieV723(unittest.TestCase):
+    """v723: progi po terminie, najwyżej tyle budów, ile progów, brak kalendarza = stary rytm, okablowanie pięciu plików, uwaga kontroli."""
+    T0 = datetime.datetime(2027, 1, 6, 10, 0, tzinfo=datetime.timezone.utc)
+    KAL = {'e': {'stat_eu': [{'t': '2027-01-06T10:00Z', 'k': 'eu_cpi_flash'}, {'t': 'zły', 'k': 'eu_cpi'}, 5], 'x': 'y'}}
+
+    def setUp(self):
+        self.addCleanup(zd._PO_TERM.clear)
+
+    def pt(self, now_min, at_min, plik='inflacja', kal=KAL):
+        iso = lambda m: (self.T0 + datetime.timedelta(minutes=m)).isoformat()
+        zd.po_term_wczytaj(None, kal, {'e': 3})
+        with mock.patch.object(zd, 'NOW', iso(now_min)):
+            return zd.po_terminie(plik, None if at_min is None else {'at': iso(at_min)})
+
+    def test_progi(self):
+        self.assertEqual([self.pt(*x) for x in ((-10, -300), (4, -300), (5, -300), (20, 6), (26, 6), (26, 25), (59, 26), (61, 26), (500, 490), (500, 470), (1440, 100), (1441, 100), (30, None))],
+                         [False, False, True, False, True, False, False, True, False, True, True, False, False])
+        self.assertEqual((self.pt(30, -300, 'usa-makro'), self.pt(30, -300, 'nieznany'), self.pt(30, -300, kal=None)), (False, False, False))
+        at, n = -600, 0   # cała doba przebiegów co 15 minut: tyle budów, ile progów
+        for m in range(-60, 1500, 15):
+            if self.pt(m, at):
+                at, n = m, n + 1
+        self.assertEqual(n, len(zd.PO_TERM_PROGI))
+
+    def test_kody_i_okablowanie(self):
+        import inspect
+        kody = set(zd.KAL_KODY) | set(zd.KAL2_KODY); self.assertEqual({k for L in zd.PO_TERM.values() for k in L} - kody, set()); self.assertEqual(zd._kontrola_mod().PO_TERM_K, zd.PO_TERM)
+        src = inspect.getsource(zd.main); self.assertLess(src.index('po_term_wczytaj('), src.index("prev_st = previous('stopy')"))
+        for s in ("po_terminie('stopy', prev_st)", "po_terminie('inflacja', prev_if)", "po_terminie('gospodarki', prev_go)", "po_terminie(name, prev_x)"):
+            self.assertEqual(src.count(s), 1, s)
+
+    def test_blok_inflacji(self):
+        import inspect, textwrap
+        src = inspect.getsource(zd.main); blk = textwrap.dedent(src[src.index("    prev_if = previous('inflacja')"):src.index("    prev_kn = previous('koniunktura')")])
+        prev = {'at': '2027-01-06T04:00:00+00:00', 'c': {}}; zd.po_term_wczytaj(self.KAL)
+
+        def run(now):
+            bud = mock.Mock(return_value={'at': now, 'c': {}})
+            with mock.patch.object(zd, 'NOW', now), mock.patch.object(zd, 'previous', return_value=prev), mock.patch.object(zd, 'fresh', return_value=True), mock.patch.object(zd, 'save'), mock.patch.object(zd, 'infl_zapis', side_effect=lambda x: x), mock.patch.object(zd, 'build_inflacja', bud):
+                exec(compile(blk, 'main', 'exec'), vars(zd))
+            return bud.call_count
+        self.assertEqual([run('2027-01-06T09:50:00+00:00'), run('2027-01-06T10:06:00+00:00')], [0, 1])
+
+    def test_kontrola(self):
+        k = zd._kontrola_mod(); f = lambda at, godz, kal=self.KAL: k.po_terminie_uwagi({'kalendarz': kal, 'inflacja': {'at': at}, 'stopy': 5}, self.T0 + datetime.timedelta(hours=godz))
+        self.assertEqual([len(f(*x)) for x in (('2027-01-06T04:00:00+00:00', 2), ('2027-01-06T04:00:00+00:00', 4), ('2027-01-06T10:07:00+00:00', 4), ('2027-01-06T04:00:00+00:00', 25), ('x', 4), ('2027-01-06T04:00:00+00:00', 4, None))], [0, 1, 0, 0, 0, 0])
+        self.assertIn('eu_cpi_flash', f('2027-01-06T04:00:00+00:00', 4)[0])
+
+
+class InsiderZaleglosciV723(unittest.TestCase):
+    """v723: pominięty dzień roboczy sprawdzany ponownie raz na dobę i uzupełniany w historii, dzień bieżący bez zmian; kontrola pokazuje długą dziurę."""
+    PN = datetime.datetime(2026, 9, 29, 5, 0, tzinfo=datetime.timezone.utc)   # wtorek: poniedziałek 28.09 już policzony
+
+    def setUp(self):
+        self.b = InsiderV121()   # nagrania i udawany urząd z tamtej klasy
+        self.addCleanup(zd.META['notes'].clear)
+
+    def prev(self, **k):
+        return dict({'at': 'x', 'day': '2026-09-28', 'done': True, 'checked': '2026-09-28', 'buys_usd': 5.0, 'sells_usd': 6.0, 'hist': [['2026-09-24', 1.0, 2.0, 1, 1], ['2026-09-28', 5.0, 6.0, 1, 1]],
+                     'skipped': ['2026-08-03', '2026-09-20', '2026-09-25', '2026-09-26', '2026-09-27']}, **k)
+
+    def test_uzupelnia(self):
+        calls = []; o = self.b._run(self.prev(), self.PN, calls, self.b._docs(), {'20260925': self.b.IDX}); self.assertEqual(len(calls), 4, 'weekend i dzień sprzed ponad 30 dni bez zapytań')
+        self.assertEqual([r[0] for r in o['hist']], ['2026-09-24', '2026-09-25', '2026-09-28']); self.assertAlmostEqual(o['hist'][1][1], 100500.0, places=2); self.assertEqual(o['hist'][2], ['2026-09-28', 5.0, 6.0, 1, 1])
+        self.assertEqual((o['day'], o['done'], o['buys_usd'], o['checked'], 'zal' in o, 'zal_prob' in o), ('2026-09-28', True, 5.0, '2026-09-28', False, False)); self.assertEqual(o['skipped'], ['2026-08-03', '2026-09-20', '2026-09-26', '2026-09-27'])
+        calls.clear(); self.b._run(o, self.PN, calls); self.assertEqual(calls, [], 'uzupełnione — bez zapytań')
+
+    def test_raz_na_dobe(self):
+        calls = []; o = self.b._run(self.prev(), self.PN, calls); self.assertEqual((len(calls), list(o['zal_prob']), len(o['hist']), o['ok']), (1, ['2026-09-25'], 2, {'sec': True}))
+        for h, n in ((1, 0), (19, 0), (21, 1)):
+            calls.clear(); self.b._run(dict(o, checked='2026-09-29'), self.PN + datetime.timedelta(hours=h), calls); self.assertEqual(len(calls), n, h)
+        calls.clear(); zd.META['errors'].clear()
+        with mock.patch.object(zd, 'get', side_effect=self.b._http('u', 403, self.b.BLOCKED)) as g:
+            o = zd.build_insider(self.prev(), now=self.PN, contact=self.b.C)
+        self.assertEqual((g.call_count, o['day'], o['ok'], '2026-09-25' in o['skipped'], list(o['zal_prob'])), (1, '2026-09-28', {'sec': True}, True, ['2026-09-25'])); self.assertTrue(zd.META['errors']); zd.META['errors'].clear()
+
+    def test_na_raty(self):
+        calls = []; blad = {self.b.F3: lambda u: OSError('siec')}; o = self.b._run(self.prev(), self.PN, calls, self.b._docs(), {'20260925': self.b.IDX}, fail=blad)
+        self.assertEqual((o['zal']['day'], o['zal']['pending'], o['zal']['n_parsed'], len(o['hist']), o['done']), ('2026-09-25', [self.b.F3], 2, 2, True))
+        calls.clear(); o = self.b._run(o, self.PN + datetime.timedelta(minutes=15), calls, self.b._docs()); self.assertEqual((len(calls), len(o['hist']), 'zal' in o), (1, 3, False)); self.assertAlmostEqual(o['hist'][1][1], 100500.0, places=2)
+
+    def test_stan_zostaje(self):
+        z = {'day': '2026-09-25', 'pending': [self.b.F1], 'done': False}; p = self.prev(zal=z, zal_prob={'2026-09-25': 't'}, checked='2026-09-27', day='2026-09-24')
+        o = self.b._run(p, self.PN, [], self.b._docs(), {'20260928': self.b.IDX}, fail={self.b.F3: lambda u: OSError('siec')})   # dzień bieżący w toku — zaległość czeka
+        self.assertEqual((o['done'], o['zal'], o['zal_prob']), (False, z, {'2026-09-25': 't'}))
+
+    def test_kontrola_dziury(self):
+        k = zd._kontrola_mod(); T = datetime.datetime(2026, 12, 23, 13, 0, tzinfo=datetime.timezone.utc); f = lambda dni, t=T: k.insider_dziury({'hist': [[d, 1, 1, 1, 1] for d in dni]}, t)
+        self.assertEqual([len(f(x)) for x in (['2026-12-04', '2026-12-14'], ['2026-12-04', '2026-12-10'], ['2026-12-10', '2026-12-11', '2026-12-14'], [])], [1, 0, 0, 0]); self.assertIn('07.12–11.12 (5 dni', f(['2026-12-04', '2026-12-14'])[0])
+        self.assertEqual((f(['2026-12-04', '2026-12-14'], T + datetime.timedelta(days=40)), k.insider_dziury(None), k.insider_dziury({'hist': 3})), ([], [], []))

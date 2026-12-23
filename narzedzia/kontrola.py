@@ -10712,6 +10712,53 @@ PLIKI.insert(PLIKI.index('krypto-dzien'), 'odczyty')
 LIMIT_MIN['odczyty'] = 12 * 60
 
 
+PO_TERM_K = {'usa-makro': ('us_cpi', 'us_praca'), 'bilans-usa': ('us_pkb', 'us_bop', 'us_iip'), 'inflacja': ('eu_cpi_flash', 'eu_cpi', 'us_cpi', 'pl_szybki', 'pl_cpi'),
+             'gospodarki': ('eu_pkb_flash', 'eu_pkb', 'eu_bezrob', 'us_praca'), 'stopy': ('fomc', 'eu_stopy', 'pl_stopy', 'uk_stopy', 'jp_stopy')}   # jak PO_TERM zbieracza
+PO_TERM_K_OD = 180   # min po terminie: od kiedy plik zbudowany przed terminem jest uwagą (przebieg co ok. 15 min, prób do tej chwili kilka)
+
+
+def po_terminie_uwagi(files, now=None):
+    """v723: pliki, których strona nie pobrała ponownie po terminie publikacji z kalendarza (ostatnia doba) → lista uwag."""
+    now, out = now or NOW, []
+    for kal in ('kalendarz', 'kalendarz2'):
+        e_ = (files.get(kal) or {}).get('e') if isinstance(files.get(kal), dict) else None
+        for L in (e_ or {}).values() if isinstance(e_, dict) else ():
+            for e in L if isinstance(L, list) else ():
+                try:
+                    t = dt.datetime.fromisoformat(str(e['t']).replace('Z', '+00:00')); k = e['k']
+                except (KeyError, TypeError, ValueError):
+                    continue
+                if not PO_TERM_K_OD <= (now - t).total_seconds() / 60 <= 1440:
+                    continue
+                for plik, kody in PO_TERM_K.items():
+                    try:
+                        at = dt.datetime.fromisoformat(str((files.get(plik) or {}).get('at')))
+                    except (AttributeError, ValueError):
+                        continue
+                    if k in kody and at < t:
+                        out.append(f'{plik}.json: po publikacji z {t:%d.%m %H:%M} UTC ({k}) strona nie pobrała go ponownie (plik z {at:%d.%m %H:%M})')
+    return sorted(set(out))
+
+
+INS_DZIURA_DNI = 4   # tyle kolejnych dni roboczych bez wiersza = uwaga (święta w USA dają najwyżej 3: 24–26.12.2025)
+
+
+def insider_dziury(j, now=None):
+    """v723: ciągi co najmniej INS_DZIURA_DNI dni roboczych bez wiersza w historii zgłoszeń z ostatnich 30 dni → lista uwag."""
+    h = (j or {}).get('hist') if isinstance(j, dict) else None
+    dni = sorted(r[0] for r in h if isinstance(r, list) and r and isinstance(r[0], str)) if isinstance(h, list) else []
+    out, od = [], ((now or NOW) - dt.timedelta(days=30)).date().isoformat()
+    for a, b in zip(dni, dni[1:]):
+        try:
+            x, k = dt.date.fromisoformat(a) + dt.timedelta(days=1), dt.date.fromisoformat(b)
+        except ValueError:
+            continue
+        brak = [x + dt.timedelta(days=i) for i in range((k - x).days) if (x + dt.timedelta(days=i)).weekday() < 5]
+        if len(brak) >= INS_DZIURA_DNI and b >= od:
+            out.append(f'insider.json: brak dni {brak[0]:%d.%m}–{brak[-1]:%d.%m} ({len(brak)} dni roboczych) — urząd nie miał wtedy indeksu; zbieracz sprawdza je raz dziennie i uzupełni, gdy się pojawią')
+    return out
+
+
 def odczyty_kontrola(o, kal=None, now=None):
     now = now or NOW
     out = {'rows': [], 'uwagi': [], 'wiersze': [], 'spojnosc': []}
@@ -17805,6 +17852,10 @@ def kontrola():
     except Exception as e:  # noqa
         R['zgodnosc']['gospodarki'] = {'blad': str(e)[:120]}
         R['uwagi'].append(f'gospodarki świata (v720): kontrola przerwana ({str(e)[:80]})')
+    try:   # v723: czy po terminie publikacji strona pobrała właściwy plik jeszcze raz
+        R['uwagi'] += po_terminie_uwagi(files) + insider_dziury(files.get('insider'))
+    except Exception as e:  # noqa
+        R['uwagi'].append(f'pliki po terminie publikacji (v723): kontrola przerwana ({str(e)[:80]})')
     try:   # v721: ostatnie odczyty do kalendarza — wiek miesięcy i nowy miesiąc po terminie publikacji
         e_ = [(files.get(n_) or {}).get('e') if isinstance(files.get(n_), dict) else None for n_ in ('kalendarz', 'kalendarz2')]
         T_ = odczyty_kontrola(files.get('odczyty'), {'e': {k_: v_ for x_ in e_ if isinstance(x_, dict) for k_, v_ in x_.items()}})

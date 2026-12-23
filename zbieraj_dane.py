@@ -739,6 +739,38 @@ def fresh_pelny(prev, minutes):
     return fresh(prev, min(minutes, NIEPELNY_MIN) if plik_niepelny(prev) else minutes)
 
 
+# v723: PLIK OD RAZU PO PUBLIKACJI. Dotąd pliki czekały na stały rytm także wtedy, gdy właśnie minął termin z kalendarza (inflacja do 20 h, PKB USA do 24 h, rynek pracy i stopy do 6 h).
+# Plik zbudowany przed progiem (minuty po terminie) jest nieświeży: jeden termin to najwyżej tyle dodatkowych budów, ile progów — także gdy wydawca się spóźni. Po 24 h wraca stały rytm.
+PO_TERM = {'usa-makro': ('us_cpi', 'us_praca'), 'bilans-usa': ('us_pkb', 'us_bop', 'us_iip'), 'inflacja': ('eu_cpi_flash', 'eu_cpi', 'us_cpi', 'pl_szybki', 'pl_cpi'),
+           'gospodarki': ('eu_pkb_flash', 'eu_pkb', 'eu_bezrob', 'us_praca'), 'stopy': ('fomc', 'eu_stopy', 'pl_stopy', 'uk_stopy', 'jp_stopy')}
+PO_TERM_PROGI = (5, 25, 60, 120, 240, 480)
+_PO_TERM = []   # (chwila UTC, kod terminu) z obu kalendarzy; wypełniane na początku przebiegu, puste = stały rytm jak dotąd
+
+
+def po_term_wczytaj(*kalendarze):
+    out = []
+    for j in kalendarze:
+        for L in _dict(_dict(j).get('e')).values():
+            for e in L if isinstance(L, list) else ():
+                t = _ix_dt(str(e.get('t') or '').replace('Z', '+00:00')) if isinstance(e, dict) else None
+                if t:
+                    out.append((t, e.get('k')))
+    _PO_TERM[:] = out
+
+
+def po_terminie(plik, prev):
+    """Czy w ostatniej dobie minął termin dotyczący pliku, a poprzedni plik powstał przed ostatnim osiągniętym progiem po tym terminie."""
+    tn, ta = _ix_dt(NOW), _ix_dt(_dict(prev).get('at'))
+    if not tn or not ta:
+        return False
+    for t, k in _PO_TERM:
+        w = (tn - t).total_seconds() / 60
+        p = max((x for x in PO_TERM_PROGI if x <= w), default=None) if k in PO_TERM.get(plik, ()) and w <= 24 * 60 else None
+        if p is not None and ta < t + datetime.timedelta(minutes=p):
+            return True
+    return False
+
+
 def _zapas_czas(prev, name):
     """v328: czas pobrania części `name` poprzedniego pliku: prev['part_at'][name], inaczej prev['at'] (jak _czesc_z_zapasem); brak = None."""
     pat = prev.get('part_at') if isinstance(prev, dict) and isinstance(prev.get('part_at'), dict) else {}
@@ -21696,6 +21728,42 @@ def _ins_final(out):
         out['notes'].append(f"{out['day']}: {out['n_filings']} zgłoszeń Form 4 — policzono pierwsze {out['n_queued']}")
 
 
+INS_ZAL_DNI = 30   # v723: 7–11.12.2026 (pięć dni roboczych) urząd nie miał indeksu, a dzień raz pominięty nie był sprawdzany nigdy więcej — dziura na zawsze. Pominięty dzień roboczy
+INS_ZAL_H = 20     # z ostatnich INS_ZAL_DNI dni jest teraz sprawdzany ponownie najwyżej raz na INS_ZAL_H godzin (święta też — jedno zapytanie na dobę), najwyżej jeden dzień na przebieg
+INS_ZAL_POLA = ('day', 'done', 'pending', 'iss', 'tries', 'checked', 'n_filings', 'n_queued', 'n_parsed', 'n_fail', 'n_buy', 'n_sell', 'buys_usd', 'sells_usd')
+
+
+def ins_zalegle(out, prev, now, zostalo, contact):
+    """Uzupełnia w historii pominięty dzień roboczy, gdy urząd dołożył jego indeks; dzień bieżący na stronie bez zmian. Dzień nieskończony czeka w out['zal'] do następnego przebiegu."""
+    def wiek_h(d):
+        t = _ix_dt(prob.get(d))
+        return (now - t).total_seconds() / 3600 if t else None
+    prob = {d: t for d, t in _dict(prev.get('zal_prob')).items() if d in out['skipped']}
+    stare = prev.get('skipped') if isinstance(prev.get('skipped'), list) else []
+    prob.update({x: now.isoformat() for x in out['skipped'] if x not in stare and datetime.date.fromisoformat(x).weekday() < 5})   # pominięte w tym przebiegu — następna próba dopiero po INS_ZAL_H
+    zal = _dict(prev.get('zal'))
+    d = zal.get('day') if zal.get('day') in out['skipped'] else None
+    if not d:
+        od = (now.date() - datetime.timedelta(days=INS_ZAL_DNI)).isoformat()
+        dni = [x for x in out['skipped'] if x >= od and datetime.date.fromisoformat(x).weekday() < 5 and (wiek_h(x) is None or wiek_h(x) >= INS_ZAL_H)]
+        d = min(dni, default=None)
+    if d:
+        dz = datetime.date.fromisoformat(d); prob[d] = now.isoformat(); w = {}
+        stan = zal if zal.get('day') == d else {'checked': (dz - datetime.timedelta(days=1)).isoformat()}
+        try:
+            w = build_insider(stan, now=datetime.datetime(dz.year, dz.month, dz.day, INS_READY_H, 30, tzinfo=datetime.timezone.utc) + datetime.timedelta(days=1), budget=zostalo, contact=contact)
+        except Exception:  # noqa: BLE001 — powód jest już w META['errors']; dzień zostaje na liście, następna próba po INS_ZAL_H
+            pass
+        if w.get('day') == d and w.get('done') is False:
+            out['zal'] = {k: w[k] for k in INS_ZAL_POLA if k in w}
+        elif w.get('day') == d and w.get('n_parsed'):
+            out['hist'] = ins_hist(out['hist'] + w['hist'][-1:], out['hist'][-1]) if out['hist'] else w['hist'][-1:]
+            out['skipped'].remove(d); prob.pop(d)
+            META['notes'].append(f'Insiderzy: {d} uzupełniony w historii (indeks pojawił się później)')
+    if prob:
+        out['zal_prob'] = prob
+
+
 def build_insider(prev=None, now=None, budget=None, contact=None):
     """data/insider.json — dzienna suma zakupów i sprzedaży insiderów spółek USA na rynku (Form 4). Dzień zgłoszeń D czytany raz,
     od D+1 04:00 UTC: indeks dzienny → dokumenty zgłoszeń typu „4” (każde zgłoszenie raz, ≤ INS_MAX, ≤ 8 zapytań/s, budżet czasu na przebieg;
@@ -21833,6 +21901,10 @@ def build_insider(prev=None, now=None, budget=None, contact=None):
         META['errors'].append(mask('Insiderzy: ' + '; '.join(errs)[:300]))
         if not day:
             raise RuntimeError(errs[0])
+    elif day and not queue and not exhausted:
+        ins_zalegle(out, prev, now, max(5.0, budget - (time.monotonic() - t0)), contact)
+    if errs or queue or exhausted:   # przebieg bez miejsca na zaległość — jej stan zostaje
+        out.update({k: prev[k] for k in ('zal', 'zal_prob') if _dict(prev.get(k))})
     for n in out['notes']:
         if 'policzono pierwsze' in n:
             META['notes'].append('Insiderzy: ' + n)
@@ -36410,6 +36482,10 @@ def main():
         pliki_adresy_wczytaj(pm.get('pliki_adresy'))   # v680: nowe adresy plików znalezione w poprzednich przebiegach
     except Exception as e:  # noqa: BLE001
         META['notes'].append(f'pamięć adresów plików: {type(e).__name__}')
+    try:
+        po_term_wczytaj(previous('kalendarz'), previous('kalendarz2'))   # v723: terminy publikacji decydują, czy plik pobrać od razu
+    except Exception as e:  # noqa: BLE001
+        META['notes'].append(f'terminy publikacji: {type(e).__name__}')
     META.pop('soso_blok429', None)
     if soso_blok429_swieza(pm):
         META['soso_blok429'] = dict(pm['soso_blok429'])
@@ -36676,7 +36752,7 @@ def main():
     # miesiąca) — od razu nowe pobranie
     prev_st = previous('stopy')
     pok_st = prev_st.get('ok') if isinstance(prev_st, dict) else None
-    if prev_st and isinstance(pok_st, dict) and prev_st.get('wer') == STOPY_WER and fresh(prev_st, 360) and (all(pok_st.values()) or fresh(prev_st, STOPY_PONOW)):   # v705: wer
+    if prev_st and isinstance(pok_st, dict) and prev_st.get('wer') == STOPY_WER and fresh(prev_st, 360) and not po_terminie('stopy', prev_st) and (all(pok_st.values()) or fresh(prev_st, STOPY_PONOW)):   # v705: wer
         save('stopy', prev_st); META['ok']['stopy'] = 'cached'
     else:
         try:
@@ -36687,7 +36763,7 @@ def main():
     # v366 (F2Z2): INFLACJA r/r (BIS, data/inflacja.json — raz na INFL_EVERY min) i KONIUNKTURA (OECD: zaufanie konsumentów i firm, data/koniunktura.json — co KON_EVERY min, część z błędem
     # najwyżej NIEPELNY_MIN min); awaria budowniczego = poprzedni plik. META ok: inflacja, koniunktura (te same dwa źródła co dotąd — liczba źródeł bez zmian). Stopa realna jest liczona na stronie.
     prev_if = previous('inflacja')
-    if prev_if and fresh(prev_if, INFL_EVERY):
+    if prev_if and fresh(prev_if, INFL_EVERY) and not po_terminie('inflacja', prev_if):   # v723
         save('inflacja', infl_zapis(prev_if)); META['ok']['inflacja'] = 'cached'
     else:
         try:
@@ -36712,7 +36788,7 @@ def main():
                 save('koniunktura', prev_kn)
     # v720: GOSPODARKI ŚWIATA (data/gospodarki.json: PKB i bezrobocie krajów z dwóch urzędów) — co GOS_EVERY min, plik z częścią nieudaną najwyżej NIEPELNY_MIN min
     prev_go = previous('gospodarki')
-    if prev_go and fresh_pelny(prev_go, GOS_EVERY):
+    if prev_go and fresh_pelny(prev_go, GOS_EVERY) and not po_terminie('gospodarki', prev_go):   # v723
         save('gospodarki', prev_go)
         zle_go = [k_ for k_ in GOS_PX if _dict(prev_go.get('ok')).get(k_) is False]
         META['ok']['gospodarki'] = False if zle_go else 'cached'
@@ -37541,7 +37617,7 @@ def main():
                                              ('usa-makro', build_usa_makro, bls_key, 6 * 60, 'BLS', False),
                                              ('bilans-usa', build_bilans_usa, bea_key, 24 * 60, 'BEA', True)):
         prev_x = previous(name)
-        if prev_x and fresh_pelny(prev_x, mins) and not (name == 'energia' and _SU_RUN.get('zmiany', set()) & {'eia', 'eia_dz', 'wpsr', 'eia_t'}):   # v295: nowe dane EIA w surowcach — energia od razu
+        if prev_x and fresh_pelny(prev_x, mins) and not po_terminie(name, prev_x) and not (name == 'energia' and _SU_RUN.get('zmiany', set()) & {'eia', 'eia_dz', 'wpsr', 'eia_t'}):   # v295: nowe dane EIA w surowcach — energia od razu
             save(name, prev_x); META['ok'][label.lower()] = 'cached'; continue
         if need and not key:
             META['errors'].append(f'brak {label}_KEY'); META['ok'][label.lower()] = False
