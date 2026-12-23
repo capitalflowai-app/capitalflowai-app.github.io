@@ -3366,10 +3366,140 @@ def parse_rezerwy(j):
             'note': 'gold = total − ex_gold (wyliczenie strony z danych MFW); zmiana zawiera wycenę walut i złota'}
 
 
-def build_rezerwy():
-    """data/rezerwy.json — jedno zapytanie do API MFW (bez klucza); dane miesięczne, w main() najwyżej raz na dobę."""
+# v711: tabela MFW ma Tajwan i Koreę z opóźnieniem 3 miesięcy (23.12.2026: wrzesień), a oba banki centralne podają stan na koniec miesiąca po kilku
+# dniach — bez klucza. Porównanie 40 miesięcy (2023-06 … 2026-09): Tajwan — rezerwy bez złota co do 0,003%; Korea — waluty obce co do centa, pozycja
+# w MFW o 1,2–1,4 mld USD wyższa (inny zakres), dlatego do liczby MFW dodawana jest ZMIANA z banku, nie poziom. Złoto: liczba uncji stała, wartość = ostatnia
+# wartość z MFW × cena złota na koniec miesiąca (surowce.json; MFW wycenia tak samo: Japonia VIII–XI 2026 co do 0,01%).
+REZ_WER = 711            # numer zestawu źródeł — plik z innym numerem jest liczony od razu, bez czekania doby
+REZ_TW_URL = 'https://www.cbc.gov.tw/en/lp-699-2.html'
+REZ_KR_URL = 'https://snapshot.bok.or.kr/api/chart/exportChart?chart_id=885&lang=en'
+REZ_WP_ZAKRES = (100, 5000)   # mld USD — rezerwy bez złota Tajwanu i Korei; poza zakresem = zła jednostka
+REZ_WP_ILE = 15               # miesięcy w pliku (rok wstecz + zapas na opóźnienie MFW)
+
+
+def _rez_wp_ok(kto, D):
+    """{miesiąc: (bez złota, waluty obce)} mld USD → [[miesiąc, bez złota, waluty]] rosnąco, ostatnie REZ_WP_ILE; za mało wierszy, zły zakres albo dziura = błąd."""
+    M = sorted(D)[-REZ_WP_ILE:]
+    if len(M) < 4 or M != [_imf_month_add(M[0], i) for i in range(len(M))]:
+        raise RuntimeError(f'{kto}: za mało miesięcy albo dziura ({M[0] if M else "brak"}–{M[-1] if M else "brak"})')
+    if any(not REZ_WP_ZAKRES[0] <= v <= REZ_WP_ZAKRES[1] for m in M for v in D[m]) or any(D[m][1] > D[m][0] + 0.01 for m in M):
+        raise RuntimeError(f'{kto}: wartości poza zakresem — sprawdź jednostkę')
+    return [[m, round(D[m][0], 3), round(D[m][1], 3)] for m in M]
+
+
+def parse_rez_tw(t):
+    """Tabela banku centralnego Tajwanu „Foreign Exchange Reserves” (US$ Billion): miesiąc 2026.11 i kwota; same waluty obce, bez złota."""
+    if 'Foreign Exchange Reserves' not in t or '(US$ Billion)' not in t:
+        raise RuntimeError('Tajwan: nieznany układ strony')
+    D = {}
+    for y, m, v in re.findall(r'>\s*(20\d\d)\.(0[1-9]|1[0-2])\s*</a>\s*</span>\s*</td>\s*<td[^>]*>\s*<span>\s*([\d,]+\.\d+)\s*</span>', t):
+        D[f'{y}-{m}'] = (float(v.replace(',', '')),) * 2
+    return _rez_wp_ok('Tajwan', D)
+
+
+def parse_rez_kr(dane):
+    """Arkusz banku centralnego Korei „International Reserves” (100 mln USD): kolumny po nazwach; bez złota = razem − złoto (bank trzyma złoto po cenie zakupu)."""
+    import zipfile
+    wb = zipfile.ZipFile(io.BytesIO(dane)).read('xl/workbook.xml').decode('utf-8')
+    ark = re.search(r'<sheet\b[^>]*\bname="([^"]*)"', wb)
+    W = [r for _, r in sorted(_xlsx_rows(dane, _html.unescape(ark.group(1)) if ark else '').items())]
+    nag = next((r for r in W if r.get(1) == 'Name'), {})
+    jed = next((r for r in W if r.get(1) == 'Unit'), {})
+    k = {v: c for c, v in nag.items()}
+    try:
+        kol = [k['Total'], k['Gold'], k['Foreign Currency Reserves']]
+    except KeyError as e:
+        raise RuntimeError(f'Korea: brak kolumny {e}')
+    if any(jed.get(c) != '(hundred million dollars)' for c in kol):
+        raise RuntimeError('Korea: inna jednostka')
+    D = {}
+    for r in W:
+        if re.fullmatch(r'20\d\d-(0[1-9]|1[0-2])', str(r.get(1))):
+            v = [_num(r.get(c)) for c in kol]
+            if all(x is not None and x == x for x in v):
+                D[r[1]] = ((v[0] - v[1]) / 10, v[2] / 10)
+    return _rez_wp_ok('Korea', D)
+
+
+REZ_WP = {'TWN': lambda: parse_rez_tw(get(REZ_TW_URL)[1]), 'KOR': lambda: parse_rez_kr(get_bytes(REZ_KR_URL))}
+
+
+def rez_wprost_pobierz(prev=None):
+    """{kraj: {'at', 'd'}} — każdy bank osobno; awaria = dane z poprzedniego pliku z ich własną datą (albo brak kraju) i notatka."""
+    stare = (prev or {}).get('wprost') if isinstance(prev, dict) else None
+    out = {}
+    for k, f in REZ_WP.items():
+        try:
+            out[k] = {'at': NOW, 'd': f()}
+        except Exception as e:  # noqa: BLE001 — tabela MFW zostaje bez tego kraju z banku
+            META['notes'].append(mask(f'rezerwy {k} z banku centralnego: {e}')[:200])
+            if isinstance(stare, dict) and isinstance(stare.get(k), dict):
+                out[k] = stare[k]
+    return out
+
+
+def _rez_zloto_mies(su):
+    """{miesiąc: cena złota z ostatniej sesji miesiąca} z surowce.json; miesiąc bez notowania w ostatnich 5 dniach = brak."""
+    d = ((((su or {}).get('ceny') or {}).get('gold') or {}).get('d')) or []
+    out = {}
+    for w in sorted(w for w in d if isinstance(w, list) and len(w) >= 2 and isinstance(w[0], str) and _isnum(w[1]) and w[1] > 0):
+        dz = datetime.date.fromisoformat(w[0])
+        if (dz + datetime.timedelta(days=5)).month != dz.month:
+            out[w[0][:7]] = w[1]
+    return out
+
+
+def rezerwy_wprost(res, su):
+    """v711: kraje z REZ_WP — miesiące NOWSZE niż w tabeli MFW: bez złota = MFW + zmiana z banku od miesiąca wspólnego, złoto = MFW × cena złota. Oznaczenie z = 'bank'
+    i bank_od. Miesiąc wspólny różny o ponad 1%, dziura w miesiącach albo brak ceny złota = kraj bez zmian. Idempotentne; błąd nigdy nie psuje tabeli."""
+    try:
+        W, C = (res or {}).get('wprost'), (res or {}).get('countries')
+        if not isinstance(W, dict) or not isinstance(C, dict):
+            return res
+        zl, nowy = _rez_zloto_mies(su), {}
+        r1 = lambda v: None if v is None else round(v, 1)   # noqa: E731
+        for k in REZ_WP:
+            c, w = C.get(k), (W.get(k) or {}).get('d') if isinstance(W.get(k), dict) else None
+            if not isinstance(c, dict) or not isinstance(w, list) or not all(_isnum(c.get(p)) for p in ('total', 'ex_gold', 'gold')):
+                continue
+            S, m0 = {r[0]: r[1:] for r in w}, c['asof']
+            nowe = sorted(m for m in S if m > m0)
+            if not nowe:
+                continue
+            if m0 not in S or nowe != [_imf_month_add(m0, i + 1) for i in range(len(nowe))] or any(m not in zl for m in [m0] + nowe):
+                META['notes'].append(f'rezerwy {k}: bank ma {nowe[-1]}, ale brakuje miesiąca wspólnego albo ceny złota — zostaje {m0}')
+                continue
+            if abs(S[m0][0] - c['ex_gold']) > 0.01 * c['ex_gold']:
+                META['notes'].append(f'rezerwy {k}: {m0} bank {S[m0][0]:.1f}, MFW {c["ex_gold"]} mld USD — bez nowszych miesięcy')
+                continue
+            ex = {m: c['ex_gold'] + S[m][0] - S[m0][0] for m in nowe}
+            au = {m: c['gold'] * zl[m] / zl[m0] for m in nowe}
+            D = {m: v for m, v in c['d'] if _isnum(v)}
+            D.update({m: ex[m] + au[m] for m in nowe})
+            last = nowe[-1]
+            p1, p12 = D.get(_imf_month_add(last, -1)), D.get(_imf_month_add(last, -12))
+            nowy[k] = {**c, 'asof': last, 'total': r1(D[last]), 'ex_gold': r1(ex[last]), 'fx': r1(S[last][1]), 'gold': r1(au[last]),
+                       'd1m': None if p1 is None else r1(D[last] - p1), 'd12m': None if p12 is None else r1(D[last] - p12),
+                       'p12m': None if not p12 else round(100.0 * (D[last] - p12) / p12, 1), 'd': [[m, r1(D[m])] for m in sorted(D)[-13:]],
+                       'z': 'bank', 'bank_od': c.get('bank_od') or nowe[0]}
+        if not nowy:
+            return res
+        out = {**res, 'countries': {**C, **nowy}}
+        mm = [x['asof'] for x in out['countries'].values() if isinstance(x, dict) and isinstance(x.get('asof'), str)]
+        out['asof_min'], out['asof_max'] = min(mm), max(mm)
+        out['order'] = sorted(out['countries'], key=lambda k: -(out['countries'][k].get('total') or 0))
+        return out
+    except Exception as e:  # noqa: BLE001
+        META['notes'].append(mask(f'rezerwy z banków centralnych: {e}')[:200])
+        return res
+
+
+def build_rezerwy(prev=None):
+    """data/rezerwy.json — jedno zapytanie do API MFW (bez klucza) + po jednym do banków z REZ_WP; dane miesięczne, w main() najwyżej raz na dobę."""
     out = parse_rezerwy(get_json(IMF_IL_URL, {'Accept': 'application/json'}))
     out['at'] = NOW
+    out['wer'] = REZ_WER
+    out['wprost'] = rez_wprost_pobierz(prev)
     return out
 
 
@@ -36498,14 +36628,14 @@ def main():
             save('lng', prev_lng)
     # MFW — rezerwy walutowe (International Liquidity, bez klucza): dane miesięczne, najwyżej raz na dobę; przy awarii poprzedni plik
     prev_res = previous('rezerwy')
-    if prev_res and fresh(prev_res, 24 * 60):
-        save('rezerwy', rezerwy_chiny_safe(prev_res, _SU_RUN.get('su'))); META['ok']['imf'] = 'cached'; print('MFW: dane z', prev_res.get('at'), '— młodsze niż doba')
+    if prev_res and prev_res.get('wer') == REZ_WER and fresh(prev_res, 24 * 60):   # v711: wer — nowe źródła od razu
+        save('rezerwy', rezerwy_wprost(rezerwy_chiny_safe(prev_res, _SU_RUN.get('su')), _SU_RUN.get('su'))); META['ok']['imf'] = 'cached'; print('MFW: dane z', prev_res.get('at'), '— młodsze niż doba')
     else:
         try:
-            save('rezerwy', rezerwy_chiny_safe(build_rezerwy(), _SU_RUN.get('su'))); META['ok']['imf'] = True
+            save('rezerwy', rezerwy_wprost(rezerwy_chiny_safe(build_rezerwy(prev_res), _SU_RUN.get('su')), _SU_RUN.get('su'))); META['ok']['imf'] = True
         except Exception as e:
             META['errors'].append(mask(f'MFW rezerwy: {e}')); META['ok']['imf'] = False
-            if prev_res: save('rezerwy', rezerwy_chiny_safe(prev_res, _SU_RUN.get('su'))); print('MFW zawiódł — zachowano poprzedni rezerwy.json z', prev_res.get('at'))
+            if prev_res: save('rezerwy', rezerwy_wprost(rezerwy_chiny_safe(prev_res, _SU_RUN.get('su')), _SU_RUN.get('su'))); print('MFW zawiódł — zachowano poprzedni rezerwy.json z', prev_res.get('at'))
     # v353: ROSJA (data/rosja.json; karta regionu „Rosja” na mapie GLOBAL) — handel UE z Rosją (miesięcznie), należności banków świata wobec Rosji
     # (kwartalnie), handel Rosji wg partnerów jako kontrola i rezerwy walutowe Rosji (MFW), złoto w tonach z surowce.json tego przebiegu (bez zapytań);
     # v673: do tego urzędowe dane banku centralnego Rosji (blok rb); bez podmiotów z list sankcyjnych; części z własnymi bramkami i budżetem czasu

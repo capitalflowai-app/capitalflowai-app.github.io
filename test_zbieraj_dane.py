@@ -1956,7 +1956,7 @@ class ImfRezerwyV50(unittest.TestCase):
         def get_json(url, headers=None):
             seen['url'], seen['headers'] = url, headers
             return _imf_sdmx(self.MINI, self.PER)
-        with mock.patch.object(zd, 'get_json', get_json):
+        with mock.patch.object(zd, 'get_json', get_json), mock.patch.object(zd, 'rez_wprost_pobierz', return_value={}):   # v711: bez zapytań do banków
             out = zd.build_rezerwy()
         self.assertEqual(seen['url'], zd.IMF_IL_URL); self.assertEqual(seen['headers'], {'Accept': 'application/json'})
         self.assertEqual(out['at'], zd.NOW); self.assertEqual(out['countries']['CHN']['total'], 3786.1)
@@ -1981,7 +1981,7 @@ class MainFlowRezerwyV50(unittest.TestCase):
             zd.main()
 
     def test_young_previous_file_is_reused_without_asking_imf(self):
-        prev = {'at': _iso(60), 'countries': {'CHN': {'total': 3786.1}}, 'order': ['CHN']}
+        prev = {'at': _iso(60), 'wer': zd.REZ_WER, 'countries': {'CHN': {'total': 3786.1}}, 'order': ['CHN']}
         self._main(prev, mock.Mock(side_effect=AssertionError('bez zapytań do MFW')))
         self.assertIs(self.saved['rezerwy'], prev); self.assertEqual(zd.META['ok']['imf'], 'cached')
 
@@ -94029,3 +94029,84 @@ class AiBrazyliaRazemV710(unittest.TestCase):
         self.assertEqual(m.fakty({'br': {'d': D}}, now, en=True), ['Brazil, last 5 days (to 11 December): through the currency market 1.5 billion USD flowed out of the country.'])
         self.assertEqual(zd._kontrola_mod().stopy_terminy(now)['RS'], ['2027-01-12', '2027-02-11', '2027-03-11'], 'plan banku Serbii na 2027')
         self.assertIsNone(m.fakty({'br': {'d': [w[:5] for w in D]}}, now), 'bez kolumny „razem” — bez zdania, nie z części')
+
+
+class RezerwyWprostV711(unittest.TestCase):
+    """v711: prawdziwe liczby z 23.12.2026 — MFW kończy się na wrześniu, banki Tajwanu i Korei mają listopad."""
+    TW = [('2026.11', '589.64'), ('2026.10', '596.44'), ('2026.09', '600.75'), ('2026.08', '601.90'), ('2026.07', '594.27')]
+    KR = [('2026-07', 4279.48361, 4031.37505, 43.15109, 47.94932, 157.00815), ('2026-08', 4422.81314, 4173.76851, 43.44094, 47.94932, 157.65437),
+          ('2026-09', 4405.56657, 4159.76856, 43.04812, 47.94932, 154.80057), ('2026-10', 4431.58545, 4187.01578, 42.52608, 47.94932, 154.09427),
+          ('2026-11', 4492.55974, 4249.17014, 42.18338, 47.94932, 153.2569)]
+    ZL = [['2026-08-31', 4562.75], ['2026-09-29', 4170.0], ['2026-09-30', 4176.3], ['2026-10-30', 3913.25], ['2026-11-27', 3660.0], ['2026-11-30', 3653.2], ['2026-12-22', 3607.6]]
+
+    def setUp(self):
+        zd.META['notes'].clear()
+
+    def tw(self, w=None, jed='(US$ Billion)'):
+        return ('<h2>Foreign Exchange Reserves</h2><table><tr><th>Date</th><th>' + jed + '</th></tr>' + ''.join(
+            f'<tr><td data-th="Date"><span><a href="/en/cp-1.html">{a}</a></span></td>\n <td data-th="x"><span>{b}</span></td></tr>' for a, b in (w or self.TW)) + '</table>')
+
+    def kr(self, w=None, jed='(hundred million dollars)', nag=('Name', 'Total', 'Foreign Currency Reserves', 'IMF Reserve Position', 'Gold', 'SDR')):
+        import zipfile
+        W = [['International Reserves'], list(nag), ['Unit'] + [jed] * 5] + [list(r) for r in (w or self.KR)]
+        kom = lambda i, j, v: f'<c r="{"ABCDEF"[j]}{i}" t="inlineStr"><is><t>{v}</t></is></c>'
+        b = io.BytesIO()
+        with zipfile.ZipFile(b, 'w') as z:
+            z.writestr('xl/workbook.xml', '<workbook><sheets><sheet name="Sheet1" sheetId="1" r:id="rId1"/></sheets></workbook>')
+            z.writestr('xl/_rels/workbook.xml.rels', '<Relationships><Relationship Id="rId1" Target="worksheets/sheet1.xml"/></Relationships>')
+            z.writestr('xl/worksheets/sheet1.xml', '<worksheet><sheetData>' + ''.join(f'<row r="{i}">' + ''.join(kom(i, j, v) for j, v in enumerate(r)) + '</row>' for i, r in enumerate(W, 1)) + '</sheetData></worksheet>')
+        return b.getvalue()
+
+    def res(self):
+        mies = [zd._imf_month_add('2025-09', i) for i in range(13)]
+        kraj = lambda t, e, f, g, d: {'pl': 'x', 'en': 'x', 'asof': '2026-09', 'total': t, 'ex_gold': e, 'fx': f, 'gold': g, 'd1m': 0, 'd12m': 0, 'p12m': 0, 'd': [[m, d] for m in mies[:-1]] + [[mies[-1], t]]}
+        return {'at': zd.NOW, 'order': ['JPN', 'TWN', 'KOR'], 'asof_min': '2026-09', 'asof_max': '2026-11', 'missing': [],
+                'countries': {'JPN': {'asof': '2026-11', 'total': 1200.0, 'd': []}, 'TWN': kraj(657.7, 600.7, 600.7, 56.9, 650.0), 'KOR': kraj(448.6, 434.6, 416.0, 14.0, 440.0)},
+                'wprost': {'TWN': {'at': zd.NOW, 'd': zd.parse_rez_tw(self.tw())}, 'KOR': {'at': zd.NOW, 'd': zd.parse_rez_kr(self.kr())}}}
+
+    def test_odczyt_obu_bankow(self):
+        self.assertEqual(zd.parse_rez_tw(self.tw())[-1], ['2026-11', 589.64, 589.64])
+        self.assertEqual(zd.parse_rez_kr(self.kr())[-1], ['2026-11', 444.461, 424.917], 'bez złota po cenie zakupu')
+
+    def test_zly_uklad_jednostka_i_dziura_to_blad(self):
+        for zle in (lambda: zd.parse_rez_tw('<html>maintenance</html>'), lambda: zd.parse_rez_tw(self.tw(jed='(NT$ Billion)')), lambda: zd.parse_rez_tw(self.tw(self.TW[:2] + self.TW[3:])),
+                    lambda: zd.parse_rez_tw(self.tw([(a, '5.89') for a, _ in self.TW])), lambda: zd.parse_rez_kr(self.kr(jed='(million dollars)')),
+                    lambda: zd.parse_rez_kr(self.kr(nag=('Name', 'Total', 'FX', 'IMF Reserve Position', 'Gold', 'SDR'))), lambda: zd.parse_rez_kr(self.kr(self.KR[:3]))):
+            with self.assertRaises(RuntimeError):
+                zle()
+
+    def test_nowsze_miesiace_z_banku(self):
+        r = self.res(); o = zd.rezerwy_wprost(r, {'ceny': {'gold': {'d': self.ZL}}})
+        t, k = o['countries']['TWN'], o['countries']['KOR']
+        self.assertEqual((t['asof'], t['ex_gold'], t['fx'], t['gold'], t['total'], t['z'], t['bank_od']), ('2026-11', 589.6, 589.6, 49.8, 639.4, 'bank', '2026-10'))
+        self.assertEqual((k['asof'], k['ex_gold'], k['fx'], k['gold'], k['total']), ('2026-11', 443.3, 424.9, 12.2, 455.5), 'Korea: poziom MFW + zmiana z banku, bez skoku o 1,2 mld')
+        self.assertEqual((t['d1m'], t['d12m'], t['p12m'], len(t['d']), t['d'][-1], t['d'][0][0]), (-10.3, -10.6, -1.6, 13, ['2026-11', 639.4], '2025-11'))
+        self.assertEqual((o['asof_min'], o['asof_max'], o['order']), ('2026-11', '2026-11', ['JPN', 'TWN', 'KOR']))
+        self.assertEqual(r['countries']['TWN']['asof'], '2026-09', 'argument nie jest zmieniany')
+        self.assertIs(zd.rezerwy_wprost(o, {'ceny': {'gold': {'d': self.ZL}}}), o, 'drugie nałożenie nic nie zmienia')
+
+    def test_bez_ceny_zlota_zgodnosci_albo_danych_zostaje_mfw(self):
+        su = {'ceny': {'gold': {'d': self.ZL}}}
+        r = self.res(); self.assertIs(zd.rezerwy_wprost(r, {'ceny': {'gold': {'d': [w for w in self.ZL if w[0][:7] != '2026-10']}}}), r, 'brak ceny za październik')
+        for zly in (None, {}, {'ceny': None}, {'ceny': {'gold': {'d': 'x'}}}):
+            r = self.res(); self.assertIs(zd.rezerwy_wprost(r, zly), r)
+        r = self.res(); r['countries']['TWN']['ex_gold'] = 500.0; o = zd.rezerwy_wprost(r, su)
+        self.assertEqual((o['countries']['TWN']['asof'], o['countries']['KOR']['asof']), ('2026-09', '2026-11'), 'niezgodny Tajwan nie blokuje Korei')
+        for zla in (None, {}, {'countries': None, 'wprost': {}}, {'countries': {'TWN': None}, 'wprost': {'TWN': None}}):
+            self.assertIs(zd.rezerwy_wprost(zla, su), zla)
+
+    def test_awaria_banku_zostawia_jego_poprzednie_dane(self):
+        stare = {'wprost': {'TWN': {'at': 'wczoraj', 'd': [['2026-10', 1, 1]]}}}
+        with mock.patch.object(zd, 'get', side_effect=RuntimeError('503')), mock.patch.object(zd, 'get_bytes', return_value=self.kr()):
+            o = zd.rez_wprost_pobierz(stare)
+        self.assertEqual((o['TWN'], o['KOR']['at'], o['KOR']['d'][-1][0]), (stare['wprost']['TWN'], zd.NOW, '2026-11'))
+        self.assertTrue(any('TWN' in x for x in zd.META['notes']))
+        with mock.patch.object(zd, 'get', side_effect=RuntimeError('503')), mock.patch.object(zd, 'get_bytes', side_effect=RuntimeError('503')):
+            self.assertEqual(zd.rez_wprost_pobierz(None), {})
+
+    def test_kontrola_starego_miesiaca(self):
+        k = zd._kontrola_mod(); D = lambda *a: datetime.datetime(*a, tzinfo=datetime.timezone.utc)
+        j = {'countries': {'TWN': {'asof': '2026-11'}, 'KOR': {'asof': '2026-11'}, 'CHE': {'asof': '2026-10'}}}
+        self.assertEqual(k.rezerwy_wiek_uwagi(j, D(2026, 12, 23)), []); self.assertEqual(k.rezerwy_wiek_uwagi(j, D(2027, 1, 19)), [])
+        self.assertIn('KOR 2026-11, TWN 2026-11', k.rezerwy_wiek_uwagi(j, D(2027, 1, 20))[0]); self.assertNotIn('CHE', k.rezerwy_wiek_uwagi(j, D(2027, 2, 20))[0])
+        self.assertIn('CHE 2026-10', k.rezerwy_wiek_uwagi(j, D(2027, 3, 1))[0]); self.assertEqual(k.rezerwy_wiek_uwagi(None), [])

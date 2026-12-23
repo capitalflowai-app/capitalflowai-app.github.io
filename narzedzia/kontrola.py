@@ -1366,6 +1366,21 @@ def stopy_terminy(now=None, ile=3):
     return {a: L for a, L in ((a, [d for d in T if d >= dz][:ile]) for a, T in STOPY_TERMINY.items()) if L}
 
 
+REZ_K_SWOJE = ('CHN', 'TWN', 'KOR')   # kraje z miesiącami prosto z kraju: publikacja 3.–7. dnia miesiąca (Korea VI–XI 2026: 3.–6.) → od 20. dnia wymagany poprzedni miesiąc
+REZ_K_MFW = 4                         # pozostałe: miesiąc z tabeli MFW najwyżej tyle miesięcy wstecz (23.12.2026: Szwajcaria, Indie, Arabia — 2)
+
+
+def rezerwy_wiek_uwagi(j, now=None):
+    """v711: uwaga, gdy rezerwy kraju stoją — bank albo MFW ma pewnie nowszy miesiąc, a strona go nie wzięła."""
+    now, zle = now or NOW, []
+    for k, c in ((j or {}).get('countries') or {}).items() if isinstance(j, dict) else ():
+        m = re.fullmatch(r'(\d{4})-(\d{2})', str((c or {}).get('asof')) if isinstance(c, dict) else '')
+        ile = now.year * 12 + now.month - int(m[1]) * 12 - int(m[2]) if m else None
+        if ile is None or ile > ((1 if now.day >= 20 else 2) if k in REZ_K_SWOJE else REZ_K_MFW):
+            zle.append(f'{k} {c.get("asof") if isinstance(c, dict) else "?"}')
+    return ['rezerwy walutowe: stary miesiąc — sprawdzić u wydawcy: ' + ', '.join(sorted(zle))] if zle else []
+
+
 def stopy_terminy_uwagi(files, now=None):
     """v708: (1) lista terminów kraju się skończyła — czas dopisać następne; (2) dzień decyzji w kalendarzu strony inny niż na liście — bank przesunął posiedzenie albo lista ma błąd."""
     dz, out = (now or NOW).date().isoformat(), []
@@ -18093,6 +18108,8 @@ def kontrola():
         except Exception as e:  # noqa — v248: błąd bloku stóp nie zabiera całego raportu
             Z['stopy'], u = {'wyniki': [], 'brak': f'błąd kontroli stóp: {type(e).__name__}: {str(e)[:80]}'}, []
         R['uwagi'] += u
+    if isinstance(files.get('rezerwy'), dict):   # v711
+        R['uwagi'] += rezerwy_wiek_uwagi(files['rezerwy'])
     if isinstance(files.get('rynki'), dict) and isinstance(files['rynki'].get('fx'), dict):   # v225: kursy walut vs H.10 (Fed); brak = informacja
         try:
             st5, body5, _ = get(FX_H10, timeout=30)

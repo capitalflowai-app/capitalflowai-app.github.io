@@ -41075,3 +41075,14 @@ test('v708: następna decyzja — kolumna w tabeli i zdanie „W skrócie” z t
   assert.ok(rl366.rows(h).every((r, k) => n(r) === n(rl366.rows(h0)[k]) + 1), 'o jedną komórkę więcej w każdym wierszu');
   for (const zle of [null, 'x', [], {PL: 'x'}, {PL: [null, 5, '2027-13-45']}]) { B.api.SP.data.nast = zle; assert.equal(B.api.dnTh(B.api.SP.data), ''); assert.equal(B.api.spBlock(), h0); }
 });
+
+// ===================== v711: rezerwy Tajwanu i Korei prosto od banków centralnych =====================
+test('v711: tabela rezerw — kraje z banku centralnego mają † i jeden wspólny przypis z nazwami; bez nich bez przypisu; teksty pl i en bez nazw dostawców', () => {
+  const k = (pl, en, z) => ({pl, en, asof: '2026-11', total: 639.4, fx: 589.6, gold: 49.8, d1m: -10.3, d12m: -10.6, p12m: -1.6, z, bank_od: '2026-10'});
+  const R = {at: '2026-12-23T10:00:00+00:00', order: ['TWN', 'KOR', 'JPN'], missing: [], countries: {TWN: k('Tajwan', 'Taiwan', 'bank'), KOR: k('Korea Płd.', 'Korea', 'bank'), JPN: k('Japonia', 'Japan')}};
+  const h = fm.rezHtml(R); assert.equal((h.match(/2026-11 †/g) || []).length, 2); assert.ok(h.includes('rez711.z{"l":"Tajwan, Korea Płd."}')); assert.ok(!h.includes('su338.rez.z'));
+  for (const c of ['TWN', 'KOR']) delete R.countries[c].z;
+  const h0 = fm.rezHtml(R); assert.ok(!h0.includes('†') && !h0.includes('rez711.z'));
+  const D = JSON.parse(html.match(/\nconst EXTRA390=(\{.*\});\n/)[1]); assert.deepEqual(Object.keys(D), ['pl', 'en']);
+  for (const l of ['pl', 'en']) { assert.ok(D[l]['rez711.z'].startsWith('† {l}:')); assert.ok(!/MFW|IMF|CBC|BoK/.test(D[l]['rez711.z'])); }
+});
