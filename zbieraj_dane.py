@@ -14694,7 +14694,71 @@ def _su_wstepne(ctx, kind, cid, d, v):
         tgt[d] = v; pre.add(d)
 
 
+# v727: urząd energii USA (EIA) bywa niedostępny dla automatów (403 od 18.12.2026, ceny stały na 17.12) — te same szeregi dzienne podaje FRED (API z kluczem
+# FRED_KEY, raz w tygodniu po wydaniu EIA; 23.12.2026: 7 serii identycznych z historią strony). Wejście tylko po błędzie API EIA, tylko gdy FRED ma nowszy
+# ostateczny dzień i zgadza się z zapisaną historią. Bez nowszych danych błąd EIA zostaje błędem (kontrola go widzi).
+SU_FRED = (('DCOILWTICO', 'wti'), ('DCOILBRENTEU', 'brent'), ('DHHNGSP', 'hh'), ('DDFUELNYH', 'ulsd_nyh'), ('DGASNYH', 'gas_nyh'),
+           ('DJFUELUSGULF', 'jet_gulf'), ('DPROPANEMBTX', 'propan'))   # WTI pierwsza: rozstrzyga, czy pytać o resztę
+SU_FRED_OBS = 60          # ostatnich obserwacji w zapytaniu (ok. 12 tygodni)
+SU_FRED_LIMIT_S = 15      # s na jedno zapytanie
+SU_FRED_WSP = 3           # tyle wspólnych dni z historią co najmniej — inaczej seria pominięta
+SU_FRED_ZGODA = 0.01      # mediana różnicy we wspólnych dniach najwyżej 1%
+
+
+def su_fred_parse(j):
+    """FRED observations → {dzień: liczba}; „.” = brak notowania (nigdy 0)."""
+    if not isinstance(j, dict) or not isinstance(j.get('observations'), list):
+        raise RuntimeError('FRED: nieznany kształt odpowiedzi')
+    out = {}
+    for o in j['observations']:
+        d, v = (str(o.get('date') or ''), _num(o.get('value'))) if isinstance(o, dict) else ('', None)
+        if v is not None and re.fullmatch(r'\d{4}-\d{2}-\d{2}', d):
+            out[d] = v
+    return out
+
+
+def _su_eia_fred(ctx, blad):
+    """v727: ceny dzienne z FRED po błędzie EIA → najnowszy dzień ropy albo None (brak klucza, nic nowszego, niezgodność z historią)."""
+    key = ctx['keys'].get('FRED_KEY')
+    if not key:
+        return None
+    H, P, got = ctx['H']['d'], ctx['P'], {}
+    for n, (sid, cid) in enumerate(SU_FRED):
+        if n and ctx.get('ponow_on'):
+            time.sleep(FRED_SLEEP)   # limit FRED: 120 zapytań na minutę
+        stare = {d: v for d, v in (H.get(cid) or {}).items() if _isnum(v) and v and d not in P.get(cid, set())}   # tylko wartości ostateczne
+        try:
+            rows = su_fred_parse(_su_json(_su_get(ctx, 'eia', f'{FRED}?series_id={sid}&api_key={key}&file_type=json&sort_order=desc&limit={SU_FRED_OBS}',
+                                                  limit=SU_FRED_LIMIT_S)))
+            if n == 0 and max(rows, default='') <= max(stare, default=''):
+                return None
+            roz = sorted(abs(rows[d] / stare[d] - 1) for d in rows if d in stare)
+            if len(roz) < SU_FRED_WSP or roz[len(roz) // 2] > SU_FRED_ZGODA:
+                raise RuntimeError(f'niezgodne z historią ({len(roz)} wspólnych dni)')
+            got[cid] = rows
+        except Exception as e:
+            ctx['uwagi'].append(mask(f'eia zapas {cid}: {e}')[:160])
+            if n == 0:
+                return None
+    _su_api_merge(ctx, 'd', got, 'eia_dz')
+    if got.get('hh'):
+        ctx['st'].setdefault('eia', {})['asof_hh'] = max(got['hh'])
+    asof = max(max(got[c]) for c in ('wti', 'brent') if got.get(c))
+    ctx['uwagi'].append(mask(f'eia: {blad} — ceny dzienne z FRED do {asof}')[:160])
+    return asof
+
+
 def _su_eia(ctx):
+    try:
+        return _su_eia_api(ctx)
+    except Exception as e:
+        asof = _su_eia_fred(ctx, e)
+        if asof is None:
+            raise
+        return asof
+
+
+def _su_eia_api(ctx):
     key, now = ctx['keys'].get('EIA_KEY'), ctx['now']
     start = (now.date() - datetime.timedelta(days=SU_SPOT_DNI)).isoformat()
     got, bad = parse_eia_v2(_su_json(_su_get(ctx, 'eia', su_eia_url(key, 'petroleum/pri/spt', 'daily', start))), SU_EIA_SPT)
@@ -36718,7 +36782,7 @@ def main():
     if fmp_su and fmp_su not in SECRETS:
         SECRETS.append(fmp_su)
     try:
-        su, sh, su_zm = build_surowce(prev_su, prev_sh, {'EIA_KEY': eia_key, 'TWELVEDATA_KEY': td_key, 'FMP_KEY': fmp_su}, run_t0=_RUN_T0[0],
+        su, sh, su_zm = build_surowce(prev_su, prev_sh, {'EIA_KEY': eia_key, 'TWELVEDATA_KEY': td_key, 'FMP_KEY': fmp_su, 'FRED_KEY': fred_key}, run_t0=_RUN_T0[0],
                                       fund=_prev_cache('fundusze'))   # v298: IAU — plik funduszy z pamięci Actions (bez pobierania ze strony)
         save('surowce', su); save('surowce-hist', sh); _SU_RUN.update(su=su, zmiany=set(su_zm))
         for p in SU_PARTS:

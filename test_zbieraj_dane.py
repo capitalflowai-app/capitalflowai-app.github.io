@@ -95146,3 +95146,57 @@ class BisPlikZbiorczyV726(unittest.TestCase):
         for x in ('CBPOL_BASE', 'EER_BASE', 'INFL_URL', 'BIS2_URL['):
             self.assertNotIn('get_bytes(' + x, t); self.assertIn('bis_csv(' + x, t)
         self.assertEqual({u.split('/BIS/')[1].split('/')[0] for u in zd.BIS2_URL.values()} - set(BIS_BLK_V726), {'WS_LBS_D_PUB', 'WS_DEBT_SEC2_PUB'}); self.assertTrue(all(re.fullmatch(r'WS_[A-Z_]+', x) for x in BIS_BLK_V726))
+
+
+class EiaZapasFredV727(unittest.TestCase):
+    """v727: urząd energii USA odmawia (403) — te same ceny dzienne z FRED, tylko nowsze i zgodne z historią."""
+    NOW = datetime.datetime(2026, 12, 23, 21, 0, tzinfo=datetime.timezone.utc)
+    DNI = ['2026-12-09', '2026-12-10', '2026-12-11', '2026-12-14', '2026-12-15']
+    HIST = {'wti': [83.93, 83.75, 79.0, 79.19, 77.73], 'brent': [95.7, 90.83, 84.37, 84.28, 83.33], 'hh': [2.9, 2.95, 2.87, 3.16, 3.29]}
+
+    def ctx(self, fred=None, klucz='TAJNYKLUCZ', nowe=(('2026-12-16', 1.01), ('2026-12-17', 1.02), ('2026-12-21', 1.03))):
+        self.pyt = []
+        H = {c: dict(zip(self.DNI, v)) for c, v in self.HIST.items()}
+        H['wti'].update({'2026-12-16': 80.1, '2026-12-17': 83.67})   # wstępne ze strony dziennej
+        sid = {s: c for s, c in zd.SU_FRED}
+
+        def fetch(url, timeout, headers=None):
+            self.pyt.append(url)
+            if 'api.eia.gov' in url:
+                raise urllib.error.HTTPError(url, 403, 'Forbidden', None, io.BytesIO(b''))
+            s = re.search(r'series_id=(\w+)', url).group(1); c = sid[s]
+            if fred and c in fred:
+                if isinstance(fred[c], Exception):
+                    raise fred[c]
+                return json.dumps(fred[c]).encode()
+            if c not in self.HIST:
+                raise urllib.error.HTTPError(url, 400, 'Bad Request', None, io.BytesIO(b''))
+            w = list(zip(self.DNI, self.HIST[c])) + [(d, round(self.HIST[c][-1] * m, 3)) for d, m in nowe]
+            return json.dumps({'observations': [{'date': d, 'value': str(v)} for d, v in reversed(w)] + [{'date': '2026-11-26', 'value': '.'}]}).encode()
+        return {'now': self.NOW, 'now_iso': self.NOW.isoformat(), 'keys': {'EIA_KEY': 'E', 'FRED_KEY': klucz}, 'H': {'d': H}, 'P': {'wti': {'2026-12-16', '2026-12-17'}},
+                'kontr': {}, 'st': {'eia': {'asof': '2026-12-15', 'asof_hh': '2026-12-15'}}, 'bledy': [], 'uwagi': [], 'fetch': fetch}
+
+    def test_nowsze_ceny_zastepuja_wstepne(self):
+        c = self.ctx(); self.assertEqual(zd._su_eia(c), '2026-12-21')
+        self.assertEqual(c['H']['d']['wti']['2026-12-21'], round(77.73 * 1.03, 3)); self.assertEqual(c['H']['d']['wti']['2026-12-17'], round(77.73 * 1.02, 3)); self.assertEqual(c['P']['wti'], set())
+        self.assertEqual((c['st']['eia']['asof_hh'], c['kontr']['eia_dz']['d']), ('2026-12-21', '2026-12-17')); self.assertNotIn('2026-11-26', c['H']['d']['wti'], 'kropka = brak notowania')
+        self.assertIn('403', c['uwagi'][-1]); self.assertIn('do 2026-12-21', c['uwagi'][-1]); self.assertNotIn('propan', c['H']['d'], 'seria bez odpowiedzi zostaje jak była')
+        self.assertTrue(all('api_key=TAJNYKLUCZ' not in u for u in c['uwagi'])); self.assertEqual(sum('stlouisfed' in u for u in self.pyt), len(zd.SU_FRED))
+
+    def test_bez_nowszego_dnia_albo_klucza_blad_zostaje(self):
+        for c, n in ((self.ctx(nowe=()), 1), (self.ctx(klucz=None), 0), (self.ctx(fred={'wti': {'error_message': 'x'}}), 1), (self.ctx(fred={'wti': TimeoutError('t')}), 1)):
+            przed = json.dumps(c['H'], sort_keys=True); self.pyt = []
+            with self.assertRaises(urllib.error.HTTPError):
+                zd._su_eia(c)
+            self.assertEqual(sum('stlouisfed' in u for u in self.pyt), n, 'najwyżej jedno pytanie, gdy nie ma nic nowego'); self.assertEqual(json.dumps(c['H'], sort_keys=True), przed)
+
+    def test_seria_niezgodna_z_historia_nie_wchodzi(self):
+        zla = {'observations': [{'date': d, 'value': '50'} for d in self.DNI + ['2026-12-21']]}; malo = {'observations': [{'date': d, 'value': '3.29'} for d in ('2026-12-15', '2026-12-21')]}
+        c = self.ctx(fred={'brent': zla, 'hh': malo}); self.assertEqual(zd._su_eia(c), '2026-12-21')
+        self.assertEqual((max(c['H']['d']['brent']), max(c['H']['d']['hh'])), ('2026-12-15', '2026-12-15')); self.assertEqual(sum('niezgodne z historią' in u for u in c['uwagi']), 2)
+        with self.assertRaises(urllib.error.HTTPError):
+            zd._su_eia(self.ctx(fred={'wti': zla}))
+
+    def test_klucz_trafia_do_budowniczego(self):
+        self.assertIn("'FRED_KEY': fred_key}, run_t0=_RUN_T0[0]", inspect.getsource(zd.main)); self.assertEqual(zd.SU_FRED[0][1], 'wti')
+        self.assertEqual({c for _, c in zd.SU_FRED}, {v[0] for v in zd.SU_EIA_SPT.values()} | {v[0] for v in zd.SU_EIA_HH.values()}, 'ten sam zestaw serii co z API urzędu')
