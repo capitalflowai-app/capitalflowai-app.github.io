@@ -37605,6 +37605,8 @@ def main():
             if isinstance(prev_kap, dict):
                 save('kapitalizacje', prev_kap)
     META['ok']['kap_us'] = stan_kap['us']; META['ok']['kap_eu'] = stan_kap['eu']; META['ok']['kap_jp'] = stan_kap['jp']
+    if 'sw' in stan_kap:
+        META['ok']['kap_sw'] = stan_kap['sw']
     # v420: koniec bloku Kapitalizacje rynków
     # v368 (F8Z4): STRES I NIEPEWNOŚĆ (data/niepewnosc.json: CISS 14 obszarów, EPU, GPR; trzy części z własnym ok / part_at / lm) — co NP_EVERY min, plik z częścią nieudaną ponawiany po NIEPELNY_MIN min
     # (fresh_pelny); awaria budowniczego = poprzedni plik bez zmian (błąd w meta.json). META ok: niepewnosc_ciss, niepewnosc_epu, niepewnosc_gpr (EBC + dwa nowe źródła: liczba źródeł rośnie o 2).
@@ -51693,11 +51695,11 @@ ZRODLA_META.update({'fred2': 'fred'})   # v411: te same serie z tego samego inte
 # Bramki: każda liczba skończona i w zakresie wiarygodności, daty istniejące, nie z przyszłości i rosnące, suma składników = razem (rynki giełdy w Tokio; sektory USA), skok względem poprzedniej wartości w granicach
 # (USA 25 %/sesję, kraj UE 40 %/kwartał, Japonia 25 %/miesiąc); inny kształt albo brak serii = błąd części (nigdy cicha zmiana liczb).
 KAP_V = 1
-KAP_PARTS = ('us', 'eu', 'jp')
-KAP_LABEL = {'us': 'USA', 'eu': 'Europa', 'jp': 'Japonia'}
+KAP_PARTS = ('us', 'eu', 'jp', 'sw')
+KAP_LABEL = {'us': 'USA', 'eu': 'Europa', 'jp': 'Japonia', 'sw': 'Azja, Szwajcaria i Australia'}
 KAP_PX = 'Kapitalizacje rynków'
 KAP_EVERY_MIN = 20              # min — plik budowany najwyżej co tyle (plik z nieudaną częścią: NIEPELNY_MIN)
-KAP_INT = {'eu': 1440, 'jp': 720}   # min — odstęp między odczytami części (Europa: miesięcznie, v712; plik giełdy w Tokio raz na miesiąc); USA wg okna sesji
+KAP_INT = {'eu': 1440, 'jp': 720, 'sw': 360}   # min — odstęp między odczytami części (Europa: miesięcznie, v712; plik giełdy w Tokio raz na miesiąc); USA wg okna sesji
 KAP_TIMEOUT = 60                # s — jedno zapytanie
 KAP_SLEEP = 1.0                 # s — odstęp między zapytaniami
 KAP_LIMIT_S = 150               # s — budżet czasu budowy pliku; po nim kolejne części zgłaszają błąd limitu (poprzednie dane zostają)
@@ -51729,9 +51731,9 @@ KAP_H = {'us': 130, 'jp': 30}   # wierszy historii (sesje; miesiące)
 KAP_SEKTORY = {'Technology': 'tech', 'Health Care': 'zdr', 'Finance': 'fin', 'Consumer Discretionary': 'kons', 'Consumer Staples': 'baz', 'Industrials': 'przem',
                'Energy': 'ener', 'Utilities': 'kom', 'Real Estate': 'nier', 'Telecommunications': 'tele', 'Basic Materials': 'mat'}   # reszta (puste, „Miscellaneous”) = 'inne'
 KAP_NIE_AKCJE = re.compile(r'\b(notes?|debentures?|warrants?|rights?|units?|preferred|depositary|subordinated|senior|bonds?|due \d{4})\b|%', re.I)
-KAP_SRC = ('CapitalFlowAI — kapitalizacje rynków akcji: USA (liczba akcji z ostatniego sprawozdania spółki × zamknięcie dnia sesji, zmiana dnia), siedem krajów Europy (rachunki kwartalne), Japonia (koniec miesiąca); '
+KAP_SRC = ('CapitalFlowAI — kapitalizacje rynków akcji: USA (liczba akcji z ostatniego sprawozdania spółki × zamknięcie dnia sesji, zmiana dnia), siedem krajów Europy (koniec miesiąca), Japonia (koniec miesiąca), Hongkong, Szanghaj, Shenzhen i Indie (ostatnia sesja), Szwajcaria i Australia (koniec miesiąca); '
            'publiczne dane giełd i urzędów, dzień danych przy każdej części')
-ZRODLA_META.update({'kap_us': ('sec', 'massive'), 'kap_eu': ('eurostat', 'ecb'), 'kap_jp': ('jpx', 'ecb')})   # v420: wszystkie źródła były już liczone (giełda Nasdaq w ZRODLA_META swiat-dzien) — liczba źródeł bez zmian
+ZRODLA_META.update({'kap_us': ('sec', 'massive'), 'kap_eu': ('eurostat', 'ecb'), 'kap_jp': ('jpx', 'ecb'), 'kap_sw': ('hkex', 'nse', 'snb', 'asx', 'ecb')})   # v420: wszystkie źródła były już liczone (giełda Nasdaq w ZRODLA_META swiat-dzien) — liczba źródeł bez zmian
 _KAP_T0 = [None]
 
 
@@ -52076,8 +52078,195 @@ def kap_jp(pk, now, fxc):
     return o
 
 
+# ---------------------------------------------------------------- sw (v713): Hongkong, Szanghaj, Shenzhen, Indie, Szwajcaria, Australia ----------------------------------------------------------------
+# Wartość rynku prosto od giełd i banku centralnego, bez kluczy; do 23.12.2026 mapa używała dla nich tabeli z końca 2025 (Indie: z 2024). Sprawdzone 23.12.2026:
+#   • giełda w Hongkongu — zestawienie dnia trzech giełd (dzień wolny = ostatnia sesja przed nim); 31.12.2025: 47 393 mld HKD, tyle co w tabeli (6089 mld USD × 7,784); Shenzhen zgodne z giełdą w Shenzhen
+#     (22.12.2026: 35 918 mld CNY). Szanghaj podany jest BEZ segmentu STAR (22.12.2026: ok. 13 z 63 bln CNY) — strona dokłada za niego stałą z tabeli;
+#   • giełda w Indiach — dzienne archiwum z wartością każdej spółki (wiersz „Listed”); • bank centralny Szwajcarii — wartość akcji notowanych na koniec miesiąca (od 1996);
+#   • giełda w Australii — tabela miesięczna na stronie statystyk (zakładka = rok).
+KAP_SW_R = {'HK': ('HKD', 1e4, 1.5e5), 'SH': ('CNY', 1.5e4, 2e5), 'SZ': ('CNY', 1e4, 2e5), 'IN': ('INR', 1.5e5, 3e6), 'CH': ('CHF', 700, 7000), 'AU': ('AUD', 1000, 12000)}   # waluta, zakres mld waluty
+KAP_SW_HK_URL = 'https://www.hkex.com.hk/chi/csm/ws/Highlightsearch.asmx/GetData?LangCode=en&TDD={d.day}&TMM={d.month}&TYYYY={d.year}'
+KAP_SW_IN_URL = 'https://nsearchives.nseindia.com/archives/equities/bhavcopy/pr/PR{d:%d%m%y}.zip'
+KAP_SW_CH_URL = 'https://data.snb.ch/api/cube/capmovshare/data/json/en?dimSel=D0(BEP)&fromDate={od}'
+KAP_SW_AU_URL = 'https://www.asx.com.au/about/market-statistics/historical-market-statistics'
+KAP_SW_FX_URL = 'https://data-api.ecb.europa.eu/service/data/EXR/D.AUD+CHF+CNY+HKD+INR+USD.EUR.SP00.A?startPeriod={od}&endPeriod={do}&format=csvdata'
+KAP_SW_MAXB = {'hk': 60000, 'in': 4000000, 'ch': 60000, 'au': 1500000}   # B (23.12.2026: 1,9 kB / 663 kB / 0,9 kB / 225 kB)
+KAP_SW_SKOK = 0.30              # największa dopuszczalna zmiana względem poprzedniej wartości nie starszej niż KAP_SW_SKOK_DNI (luźniej niż USA i Japonia: 0,25)
+KAP_SW_SKOK_DNI = 45
+KAP_SW_POWTORKA = 60            # min — ponowny odczyt, gdy któreś źródło nie odpowiedziało
+KAP_SW_MIES = ('January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December')
+
+
+def _kap_koniec_mies(ym):
+    return (datetime.date.fromisoformat(_imf_month_add(ym, 1) + '-01') - datetime.timedelta(days=1)).isoformat()
+
+
+def _kap_rok_temu(d):
+    d = datetime.date.fromisoformat(d) if isinstance(d, str) else d
+    return d.replace(year=d.year - 1, day=28 if (d.month, d.day) == (2, 29) else d.day)
+
+
+def kap_sw_hk_parse(raw):
+    """Zestawienie dnia trzech giełd (JSON) → {'HK'|'SH'|'SZ': (dzień, mld waluty)}: suma rynku głównego i GEM albo akcji A i B. Inny kształt, waluta, jednostka = ValueError."""
+    w = [r.get('td') for r in json.loads(raw)['data'] if isinstance(r, dict) and isinstance(r.get('td'), list) and len(r['td']) == 4]
+    gl = [r for r in w if all('Exchange' in str(c) for c in r[1:])]
+    kp = [r for r in w if str(r[0]).find('Total market capitalisation') >= 0]
+    if len(gl) != 1 or len(kp) != 1 or 'Bil.' not in str(kp[0][0]):
+        raise ValueError('zestawienie giełd: brak wiersza dni albo kapitalizacji')
+    out = {}
+    for (k, nazwa, wal), g, c in zip((('HK', 'Hong Kong', 'HKD'), ('SH', 'Shanghai', 'RMB'), ('SZ', 'Shenzhen', 'RMB')), gl[0][1:], kp[0][1:]):
+        m, x = re.search(r'\((\d\d)/(\d\d)/(20\d\d)', str(g)), [re.fullmatch(wal + r' ([\d,]+)', str(v).strip()) for v in (c if isinstance(c, list) else [])]
+        if nazwa not in str(g) or not m or len(x) != 2 or not all(x):
+            raise ValueError(f'zestawienie giełd: nieznany zapis dla {k}')
+        out[k] = (datetime.date(int(m.group(3)), int(m.group(2)), int(m.group(1))).isoformat(), float(sum(int(v.group(1).replace(',', '')) for v in x)))
+    return out
+
+
+def kap_sw_in_parse(raw, d):
+    """Archiwum dnia giełdy w Indiach (zip) → mld INR: wiersz „Listed” (spółki notowane), zgodny z sumą spółek. Inny dzień, kształt albo suma = ValueError."""
+    z_ = zipfile.ZipFile(io.BytesIO(raw))
+    pl = [i for i in z_.infolist() if i.filename.lower() == f'mcap{d:%d%m%Y}.csv' and i.file_size < 5000000]
+    if len(pl) != 1:
+        raise ValueError('archiwum giełdy: brak pliku kapitalizacji')
+    W = [[c.strip() for c in r] for r in csv.reader(io.StringIO(z_.read(pl[0]).decode('utf-8', 'replace')))]
+    if not W or len(W[0]) != 10 or W[0][1] != 'Symbol' or W[0][4] != 'Category' or not W[0][9].startswith('Market Cap(Rs.)'):
+        raise ValueError('archiwum giełdy: nieznane kolumny')
+    W = [r for r in W[1:] if len(r) == 10]
+    raz, suma = [float(r[9]) for r in W if r[1] == 'Listed' and not r[2]], sum(float(r[9]) for r in W if r[4] == 'Listed' and r[2])
+    if len(raz) != 1 or raz[0] <= 0 or abs(suma / raz[0] - 1) > 0.001 or any(r[0].upper() != f'{d:%d} {KAP_SW_MIES[d.month - 1][:3].upper()} {d.year}' for r in W):
+        raise ValueError('archiwum giełdy: suma spółek ≠ wiersz razem albo inny dzień')
+    return raz[0] / 1e9
+
+
+def kap_sw_ch_parse(raw):
+    """Szereg banku centralnego Szwajcarii (JSON) → {miesiąc: mld CHF}."""
+    T = json.loads(raw).get('timeseries')
+    if not isinstance(T, list) or len(T) != 1 or not str(T[0]['metadata']['key']).endswith('capmovshare{BEP}') or T[0]['metadata'].get('unit') != 'In CHF billions':
+        raise ValueError('wartość akcji w Szwajcarii: nieznany szereg')
+    return {v['date']: float(v['value']) for v in T[0]['values'] if re.fullmatch(r'20\d\d-(0[1-9]|1[0-2])', str(v.get('date'))) and isinstance(v.get('value'), (int, float))}
+
+
+def kap_sw_au_parse(raw):
+    """Strona statystyk giełdy w Australii (HTML) → {miesiąc: mld AUD}: tabele z kolumną „Total end of month market cap ($m)”, rok = nazwa zakładki tuż przed tabelą."""
+    h, out = raw.decode('utf-8', 'replace'), {}
+    tekst = lambda c: re.sub(r'\s+', ' ', _html.unescape(re.sub(r'<[^>]+>', ' ', c))).strip()   # noqa: E731
+    for m in re.finditer(r'<table.*?</table>', h, re.S):
+        W = [[tekst(c) for c in re.findall(r'<t[hd].*?</t[hd]>', r, re.S)] for r in re.findall(r'<tr.*?</tr>', m.group(0), re.S)]
+        rok = re.findall(r'dc:title&#34;:&#34;(20\d\d)&#34;', h[max(0, m.start() - 4000):m.start()])
+        if not W or not W[0] or W[0][-1] != 'Total end of month market cap ($m)' or not rok:
+            continue
+        for w in W[1:]:
+            x = re.fullmatch(r'\$?([\d,]+)(?:\.\d+)?', w[-1])
+            if len(w) == len(W[0]) and w[0] in KAP_SW_MIES and x:
+                out[f'{rok[-1]}-{KAP_SW_MIES.index(w[0]) + 1:02d}'] = int(x.group(1).replace(',', '')) / 1000.0
+    if not out:
+        raise ValueError('statystyki giełdy w Australii: brak tabeli miesięcznej')
+    return out
+
+
+def _kap_sw_mies(S):
+    """Szereg miesięczny → (dzień, wartość, dzień rok wcześniej, wartość rok wcześniej)."""
+    if not S:
+        raise ValueError('pusty szereg miesięczny')
+    m = max(S); r = _imf_month_add(m, -12)
+    return _kap_koniec_mies(m), S[m], _kap_koniec_mies(r) if r in S else None, S.get(r)
+
+
+def kap_sw_hkex(st, now):
+    d = (now + datetime.timedelta(hours=8)).date()
+    N = kap_sw_hk_parse(kap_get(KAP_SW_HK_URL.format(d=d), KAP_SW_MAXB['hk']))
+    out = {k: [x, v, None, None] for k, (x, v) in N.items()}
+    if all(_dict(st.get(k)).get('d') == N[k][0] and _dict(st.get(k)).get('rok') for k in N):
+        for k in N:
+            out[k][2:] = st[k]['rok']
+        return out
+    try:   # rok wcześniej: osobne zapytanie, raz na nowy dzień
+        for k, (x, v) in kap_sw_hk_parse(kap_get(KAP_SW_HK_URL.format(d=_kap_rok_temu(max(x for x, _ in N.values()))), KAP_SW_MAXB['hk'])).items():
+            out[k][2:] = [x, v]
+    except Exception:  # noqa: BLE001 — bez porównania z rokiem temu, sama wartość jest ważniejsza
+        pass
+    return out
+
+
+def kap_sw_nse(st, now):
+    def szukaj(d, stary=None):
+        for i in range(8):
+            x = d - datetime.timedelta(days=i)
+            if x.isoformat() == stary:
+                return None
+            if x.weekday() > 4:
+                continue
+            try:
+                return x.isoformat(), kap_sw_in_parse(kap_get(KAP_SW_IN_URL.format(d=x), KAP_SW_MAXB['in']), x)
+            except urllib.error.HTTPError as e:   # 404 = dzień bez sesji albo plik jeszcze niewydany
+                if e.code != 404:
+                    raise
+        raise ValueError('archiwum giełdy: brak pliku z ostatnich 8 dni')
+    s = _dict(st.get('IN'))
+    n = szukaj((now + datetime.timedelta(hours=5, minutes=30)).date(), s.get('d') if s.get('rok') else None)
+    if n is None:
+        return {'IN': [s['d'], s['v'], *s['rok']]}
+    try:
+        r = szukaj(_kap_rok_temu(n[0]))
+    except Exception:  # noqa: BLE001
+        r = (None, None)
+    return {'IN': [*n, *r]}
+
+
+KAP_SW_BUDOWA = {
+    'hkex': kap_sw_hkex, 'nse': kap_sw_nse,
+    'snb': lambda st, now: {'CH': list(_kap_sw_mies(kap_sw_ch_parse(kap_get(KAP_SW_CH_URL.format(od=_imf_month_add(f'{now.year:04d}-{now.month:02d}', -17)), KAP_SW_MAXB['ch']))))},
+    'asx': lambda st, now: {'AU': list(_kap_sw_mies(kap_sw_au_parse(kap_get(KAP_SW_AU_URL, KAP_SW_MAXB['au']))))}}
+
+
+def kap_sw(pk, now, fxc):
+    """Część sw: cztery niezależne źródła → {'asof', 'r': {rynek: {d, v (mld waluty), wal, kurs (jednostek za USD), kurs_d, usd (mld), rok: [dzień, v] | None}}, 'bl': {źródło: opis}}. Źródło bez odpowiedzi,
+    wartość poza zakresem albo skok ponad KAP_SW_SKOK = poprzedni wiersz z własnym dniem i wpis w bl; nic nowego i nic z poprzedniego pliku = wyjątek."""
+    st = {k: v for k, v in _dict(_dict(pk).get('r')).items() if k in KAP_SW_R and isinstance(v, dict)}
+    R, bl = {}, {}
+    for zr, fn in KAP_SW_BUDOWA.items():
+        try:
+            for k, (d, v, rd, rv) in fn(st, now).items():
+                wal, lo, hi = KAP_SW_R[k]
+                kap_liczba(v, lo, hi, k)
+                s = _dict(st.get(k))
+                if d > (now + datetime.timedelta(hours=11)).date().isoformat() or d < str(s.get('d') or ''):
+                    raise ValueError(f'{k}: dzień {d} z przyszłości albo starszy niż już pokazany')
+                if s.get('v') and (datetime.date.fromisoformat(d) - datetime.date.fromisoformat(s['d'])).days <= KAP_SW_SKOK_DNI and abs(v / s['v'] - 1) > KAP_SW_SKOK:
+                    raise ValueError(f'{k}: skok o {abs(v / s["v"] - 1) * 100:.0f} %')
+                R[k] = {'d': d, 'v': round(v, 1), 'wal': wal, 'rok': [rd, round(rv, 1)] if rd and rv and 0.3 < v / rv < 3 else None}
+        except Exception as e:  # noqa: BLE001 — jedno źródło nie zabiera pozostałych
+            bl[zr] = mask(f'{e}')[:120]
+    if not R:
+        raise RuntimeError('; '.join(f'{k}: {v}' for k, v in bl.items())[:160])
+    for k, r in R.items():
+        s = _dict(st.get(k))
+        if s.get('d') == r['d'] and s.get('kurs_d') == r['d'] and s.get('kurs'):
+            r.update(kurs=s['kurs'], kurs_d=s['kurs_d'])
+    bez = [k for k, r in R.items() if 'kurs' not in r]
+    if bez:
+        try:
+            od = (datetime.date.fromisoformat(min(R[k]['d'] for k in bez)) - datetime.timedelta(days=KAP_FX_OKNO + 3)).isoformat()
+            F = fx_ecb_csv(kap_get(KAP_SW_FX_URL.format(od=od, do=max(R[k]['d'] for k in bez)), KAP_MAXB['fx']).decode('utf-8', 'replace'))
+            for k in bez:
+                r = R[k]; dni = [x for x in sorted(F) if x <= r['d'] and F[x].get('USD') and F[x].get(r['wal'])]
+                if dni and (datetime.date.fromisoformat(r['d']) - datetime.date.fromisoformat(dni[-1])).days <= KAP_FX_OKNO:
+                    r.update(kurs=round(F[dni[-1]][r['wal']] / F[dni[-1]]['USD'], 5), kurs_d=dni[-1])
+        except Exception as e:  # noqa: BLE001
+            bl['kursy'] = mask(f'{e}')[:120]
+    for k in list(R):
+        if R[k].get('kurs'):
+            R[k]['usd'] = round(R[k]['v'] / R[k]['kurs'], 1)
+        else:
+            bl.setdefault('kursy', 'brak kursu'); del R[k]
+    R = {k: R.get(k) or st.get(k) for k in KAP_SW_R if R.get(k) or st.get(k)}
+    if not R:
+        raise RuntimeError('brak kursów walut')
+    return {'asof': max(r['d'] for r in R.values()), 'r': R, 'bl': bl}
+
+
 # ---------------------------------------------------------------- budowa pliku ----------------------------------------------------------------
-KAP_BUDOWA = {'us': lambda pk, now, fxc: kap_us_sec(pk, now), 'eu': kap_eu, 'jp': kap_jp}   # v524: USA z danych urzędowych i notowań dnia (giełda odmawia GitHubowi od 09.11.2026; kap_us zostaje nieużywana)
+KAP_BUDOWA = {'us': lambda pk, now, fxc: kap_us_sec(pk, now), 'eu': kap_eu, 'jp': kap_jp, 'sw': kap_sw}   # v524: USA z danych urzędowych i notowań dnia (giełda odmawia GitHubowi od 09.11.2026; kap_us zostaje nieużywana)
 
 
 def kap_wymagana(k, pk, pok, pat, now):
@@ -52088,11 +52277,11 @@ def kap_wymagana(k, pk, pok, pat, now):
         exp = kap_us_sesja(now)
         return exp is not None and pk.get('checked_for') != exp
     t = _ix_dt(pat.get(k))
-    return t is None or (now - t).total_seconds() >= KAP_INT[k] * 60
+    return t is None or (now - t).total_seconds() >= (KAP_SW_POWTORKA if k == 'sw' and pk.get('bl') else KAP_INT[k]) * 60
 
 
 def build_kapitalizacje(prev=None, run_t0=None):
-    """Plik data/kapitalizacje.json (v420): trzy części (us, eu, jp) z własnym ok / part_at / errs; część z błędem zostaje z poprzedniego pliku z własną chwilą, nigdy pusta zamiast ostatnich danych;
+    """Plik data/kapitalizacje.json (v420): cztery części (us, eu, jp, sw) z własnym ok / part_at / errs; część z błędem zostaje z poprzedniego pliku z własną chwilą, nigdy pusta zamiast ostatnich danych;
     część, której odczyt nie jest jeszcze potrzebny (rytm, okno sesji), zostaje bez zmian z ok 'cached'. Żadna część nie ma danych = wyjątek (przebieg główny zostawia poprzedni plik)."""
     prev = prev if isinstance(prev, dict) and prev.get('v') == KAP_V else {}
     pat, pok = _dict(prev.get('part_at')), _dict(prev.get('ok'))

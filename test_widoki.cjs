@@ -32241,7 +32241,7 @@ const kap420 = (() => {
     const GL = {};
     const api = new Function('$', 't', 'escH', 'nfmt', 'LOCALE', 'LANG', 'gAgeNote', 'engDate', 'srvJSON', 'flagImg', 'icoWrap', 'document', 'MutationObserver', 'setInterval', 'wkLines', 'wkBars', 'wkMs', 'wkDay', 'wkK', 'pgCty',
       'GREG', 'GB_', 'gBuild', 'gRenderAll', 'GDATA', 'Date',
-      "'use strict';\n" + helpers + '\n' + html.slice(gf0, gf1) + '\n' + eD + '\n' + code + '\nreturn {KAP, kapLoad, renderKap, kapOk, kapUs, kapEu, kapJp, kapBody, kapApply, kapMapLoad, kapBaseRow, kapFull, kapTipMore, kapRows, gfmt, GEST_D};')(
+      "'use strict';\n" + helpers + '\n' + html.slice(gf0, gf1) + '\n' + eD + '\n' + code + '\nreturn {KAP, kapLoad, renderKap, kapOk, kapUs, kapEu, kapJp, kapSw, kapBody, kapApply, kapMapLoad, kapBaseRow, kapFull, kapTipMore, kapRows, gfmt, GEST_D};')(
       q => els[q] || null, T, EH, F.nfmt, LOC, L, d => ' · wiek(' + d + ')', s => 'D:' + s, srv, c => '<f:' + c + '>', i => i ? '<i>' + i + '</i>' : '', doc,
       function (cb) { this.observe = (tg, o) => mos.push({cb, tg, o}); }, (f, ms) => { ivs.push([f, ms]); return ivs.length; },
       (Ls, o) => { lines.push({L: Ls, o}); return '<lines n=' + Ls.map(s => s.d.length).join('+') + ' aria="' + o.aria + '">'; },
@@ -32268,7 +32268,7 @@ const kap420 = (() => {
 test('v420 (F11Z23): karta — nagłówek od razu, plik dopiero po rozwinięciu, kafle USA / Europa / Japonia z liczbą, zmianą w kolorach kierunku, datą i wiekiem (liczby z pól fixtury i tabeli ze strony)', () => {
   const K = kap420.mk('pl', kap420.files());
   assert.equal(K.els['#g-kapital'].hidden, false, 'meta zna część — karta widoczna');
-  let h = K.html(); assert.ok(h.includes('<h2>') && h.includes('Wielkość rynków akcji: USA, Europa, Japonia — dane bieżące</h2>') && !h.includes('<details'), 'karta zwijana silnikiem kart');
+  let h = K.html(); assert.ok(h.includes('<h2>') && h.includes('Wielkość rynków akcji na świecie — dane bieżące</h2>') && !h.includes('<details'), 'karta zwijana silnikiem kart');
   assert.ok(h.includes('Dane wczytają się po rozwinięciu panelu.') && kap420.tiles(h).length === 0);
   assert.deepEqual(K.calls, ['meta'], 'przy starcie tylko meta — bez pliku'); K.expand();
   assert.deepEqual(K.calls, ['meta', 'kapitalizacje'], 'po rozwinięciu jedno pobranie pliku'); h = K.html();
@@ -32362,7 +32362,7 @@ test('v420 (F11Z23): baza mapy — kapApply podmienia kapitalizację i wagi regi
   assert.equal(kap420.txt(A.kapBaseRow('usa')), `Baza — dane bieżące Kapitalizacja spółek z giełd w USA z dnia ${kap420.pdate('2026-10-16')} (suma bez duplikatów klas akcji) — zamiast tabeli z końca 2025 roku. · wiek(2026-10-16)`);
   assert.ok(kap420.txt(A.kapBaseRow('eur')).includes('7 z 9 krajów regionu z danych bieżących (stan na 30 cze 2026); pozostałe kraje nadal z tabeli z końca 2025 roku.'));
   assert.ok(kap420.txt(A.kapBaseRow('jpn')).includes('Giełda w Tokio z dnia 30 wrz 2026; Korea nadal z tabeli z końca 2025 roku.')); assert.equal(A.kapBaseRow('can'), ''); assert.equal(A.kapBaseRow('zzz'), '');
-  assert.ok(A.kapTipMore().startsWith(' Dla USA, części Europy i Japonii baza szacunku to bieżąca kapitalizacja'));
+  assert.ok(A.kapTipMore().startsWith(' Dla rynków z karty „Wielkość rynków akcji” baza szacunku to bieżąca kapitalizacja'));
 });
 
 test('v420 (F11Z23): szacunek wartości rynku (gEstReg) liczy od dnia każdej części bazy; bez danych bieżących — dokładnie jak dotąd', () => {
@@ -41098,4 +41098,25 @@ test('v712: karta wielkości rynków — Europa z miesiąca: okres słowami, zmi
     assert.ok(!/kwarta|quarter|undefined|NaN/i.test(x.replace(/USA:[^.]*\./g, '')), x.slice(0, 400)); assert.equal(x.split('MIES(2026-11,1)').length, 3, 'miesiąc słowami w kaflu i w zdaniu');
     const y = K.bars.find(b => b.o.aria.includes(L === 'pl' ? 'zmiana wartości w rok' : 'change in value over a year')); assert.equal(y.rows.length, 7); assert.ok(Math.abs(y.rows.find(q => q.l.includes('KRAJ:NLD')).v - (1870 / 1990 - 1) * 100) < 1e-9, 'Holandia: listopad wobec listopada rok wcześniej');
   }
+});
+
+// ===================== v713: rynki Azji, Szwajcarii i Australii z danych bieżących =====================
+test('v713: baza mapy i karta — Chiny z Hongkongiem, Indie, Szwajcaria i Australia; zły wiersz odrzucony; bez nowej części bez zmian; pl i en', () => {
+  const r = (d, v, wal, kurs, rok) => ({d, v, wal, kurs, kurs_d: d, usd: Math.round(v / kurs * 10) / 10, rok: rok ? ['2025-12-22', rok] : null});
+  const SW = {asof: '2026-10-16', bl: {}, r: {HK: r('2026-10-16', 40797, 'HKD', 7.83433, 47778), SH: r('2026-10-16', 50008, 'CNY', 6.70645, 53833), SZ: r('2026-10-16', 35918, 'CNY', 6.70645, 42518), IN: r('2026-10-15', 499845.3, 'INR', 92.79467, 471484.3), CH: r('2026-09-30', 2248.5, 'CHF', 0.84019, 1947.7), AU: r('2026-09-30', 3251.1, 'AUD', 1.51267, null)}};
+  const j = kap420.J(); j.sw = SW; const K = kap420.mk('pl', kap420.files(j)), A = K.api, G = K.GB_, S = SW.r, bez = kap420.mk('pl', kap420.files()); bez.api.kapApply(kap420.J());
+  assert.equal(A.kapApply(j), true); const bl = (a, b) => assert.ok(Math.abs(a - b) < 1e-6, a + ' ' + b);
+  bl(G.chn.mcap, S.HK.usd + S.SH.usd + S.SZ.usd + 1554); bl(G.chn.fx.find(f => f[0] === 'HKD')[1], S.HK.usd); bl(G.chn.fx.find(f => f[0] === 'CNY')[1], G.chn.mcap - S.HK.usd);
+  assert.deepEqual(G.chn.kap.parts.map(p => p[1]), ['2025-12-31', '2026-10-16']); assert.deepEqual(G.ind.kap.parts, [[S.IN.usd, '2026-10-15']]); assert.equal(A.kapFull('ind'), true); assert.equal(A.kapFull('chn'), false);
+  bl(G.oce.mcap, S.AU.usd + 103); assert.equal(G.eur.kap.n, 8); bl(G.eur.mcap - bez.GB_.eur.mcap, S.CH.usd - 2514); bl(G.eur.w[G.eur.iso.indexOf('CHE')], S.CH.usd); assert.equal(G.usa.mcap, bez.GB_.usa.mcap);
+  assert.ok(kap420.txt(A.kapBaseRow('chn')).includes('Hongkong, Szanghaj i Shenzhen z dnia 16 paź 2026; segment STAR')); assert.ok(kap420.txt(A.kapBaseRow('ind')).includes('15 paź 2026')); assert.ok(kap420.txt(A.kapBaseRow('oce')).includes('Nowa Zelandia nadal'));
+  for (const L of ['pl', 'en']) {
+    const Q = kap420.mk(L, kap420.files(j)); Q.api.KAP.j = j; const x = kap420.txt(Q.api.kapBody()), B = Q.bars.find(b => b.rows.length === 6 && b.rows.some(q => /Shenzhen/.test(q.l)));
+    assert.ok(B, L); assert.deepEqual(B.rows.map(q => q.l.replace(/<f:[a-z]+>/, '')), L === 'pl' ? ['Szanghaj', 'Indie', 'Shenzhen', 'Hongkong', 'Szwajcaria', 'Australia'] : ['Shanghai', 'India', 'Shenzhen', 'Hong Kong', 'Switzerland', 'Australia']);
+    assert.ok(B.rows[3].vt.includes('class="neg">▼ −14') && B.rows[1].vt.includes('class="pos">▲ +6') && B.rows[5].vt.endsWith('—'), 'zmiana w rok w walucie; bez danych sprzed roku „—”');
+    assert.ok(x.includes(L === 'pl' ? 'Szanghaj bez segmentu STAR.' : 'Shanghai without the STAR segment.')); assert.ok(!/undefined|NaN|kap713|kap420|HKEX|NSE|SNB|ASX/.test(x), x.slice(-600));
+  }
+  const zl = kap420.J(); zl.sw = JSON.parse(JSON.stringify(SW)); zl.sw.r.IN.usd = 9e4; zl.sw.r.SH.wal = 'USD'; const Z = kap420.mk('pl', kap420.files(zl)); Z.api.kapApply(zl);
+  assert.deepEqual(Object.keys(Z.api.kapSw(zl)).sort(), ['AU', 'CH', 'HK', 'SZ']); assert.equal(Z.GB_.ind.mcap, 5131); assert.equal(Z.GB_.chn.mcap, 21598, 'bez Szanghaju cały region z tabeli');
+  assert.equal(A.kapSw(kap420.J()), null); assert.ok(!kap420.txt((bez.api.KAP.j = kap420.J(), bez.api.kapBody())).includes('Shenzhen'));
 });
