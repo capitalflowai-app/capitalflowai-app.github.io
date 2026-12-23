@@ -3579,6 +3579,96 @@ def rezerwy_chiny_safe(res, su):
 
 
 # BIS — stopy procentowe banków centralnych (WS_CBPOL), bez klucza; dzienne (stan) + miesięczne (historia zmian)
+# ===================== v726: STATYSTYKI BIS — PLIK ZBIORCZY OBOK INTERFEJSU ZAPYTAŃ =====
+# 23.12.2026 interfejs odpowiadał 503 („Application is not available”), a pliki zbiorcze tego samego wydawcy (robots Allow) działały i były NOWSZE: ceny mieszkań za III kwartał (interfejs o 4:22 UTC: II),
+# kursy efektywne do 21.12 (interfejs o 6:01 UTC: do 15.12). Dlatego: (1) awaria interfejsu (HTTP 5xx, zerwane połączenie, limit czasu) = te same serie z pliku; (2) zbiory z BIS_BLK[...][1] pytane są
+# w obu miejscach i wygrywa odpowiedź z nowszym okresem (remis: więcej serii z tym okresem, potem interfejs). Odmowa (403, 429) i zły adres (4xx) nie uruchamiają zapasu.
+# Należności banków (366 MB) i emisje obligacji (148 MB) tylko z interfejsu: dane kwartalne poczekają.
+BIS_BLK_URL = 'https://data.bis.org/static/bulk/{}_csv_flat.zip'
+BIS_BLK = {'WS_CBPOL': (10, False), 'WS_EER': (10, True), 'WS_LONG_CPI': (45, True), 'WS_CREDIT_GAP': (130, True), 'WS_DSR': (130, True), 'WS_SPP': (130, True), 'WS_GLI': (130, True),
+           'WS_CBTA': (75, True)}   # zbiór → (najwyżej tyle dni od utworzenia pliku — plik powstaje tylko przy zmianie danych; czy porównywać także wtedy, gdy interfejs działa)
+BIS_BLK_MAKS = 16_000_000      # największy plik 23.12.2026: 6,7 MB
+BIS_BLK_ROZP = 900_000_000     # po rozpakowaniu: 482 MB (czytane strumieniem)
+_BIS_ZIP = {}                  # zbiór → pobrany plik (jedno pobranie na przebieg)
+_BIS_AWARIA = [None]           # błąd interfejsu w tym przebiegu: kolejne zapytania o zbiory z plikiem nie czekają na niego drugi raz
+
+
+def bis_csv(url, timeout=90):
+    """Odpowiedź CSV interfejsu BIS albo ten sam wycinek z pliku zbiorczego: gdy interfejs nie odpowiada lub ma starszy okres."""
+    p = re.fullmatch(r'https://stats\.bis\.org/api/v2/data/dataflow/BIS/(WS_\w+)/1\.0/([^?]+)\?(.+)', url)
+    if not p or p[1] not in BIS_BLK:
+        return get_bytes(url, timeout=timeout)
+    api, dni, oba = None, *BIS_BLK[p[1]]
+    if _BIS_AWARIA[0] is None:
+        try:
+            api = get_bytes(url, timeout=timeout)
+        except Exception as e:
+            if not _sr_przejsciowy(e):
+                raise
+            _BIS_AWARIA[0] = str(e)
+    if api is not None and not oba:
+        return api
+    try:
+        if p[1] not in _BIS_ZIP:
+            _BIS_ZIP[p[1]] = get_bytes_maks(BIS_BLK_URL.format(p[1]), None, 120, BIS_BLK_MAKS)
+        blk = bis_blk_csv(_BIS_ZIP[p[1]], p[2], dict(x.split('=', 1) for x in p[3].split('&') if '=' in x), dni)
+    except Exception as e:  # noqa — plik jest dodatkiem: bez niego zostaje odpowiedź interfejsu
+        if api is not None:
+            print(mask(f'BIS {p[1]}, plik zbiorczy: {e}')[:200])
+            return api
+        raise RuntimeError(f'{_BIS_AWARIA[0]}; plik zbiorczy: {e}')
+    if api is not None and bis_okres(blk) <= bis_okres(api):
+        return api
+    print(mask(f'BIS {p[1]}: dane z pliku zbiorczego ({_BIS_AWARIA[0] or "nowszy okres niż w interfejsie"})')[:200])
+    return blk
+
+
+def bis_okres(raw):
+    """(najnowszy okres z liczbą, ile serii go ma) — porównanie świeżości dwóch odpowiedzi."""
+    n = {}
+    for r in csv.DictReader(io.StringIO(raw.decode('utf-8', errors='replace'))):
+        v = _num(r.get('OBS_VALUE'))
+        if r.get('TIME_PERIOD') and v is not None and v == v:
+            n[r['TIME_PERIOD']] = n.get(r['TIME_PERIOD'], 0) + 1
+    return max(n.items(), default=('', 0))
+
+
+def bis_blk_csv(raw, klucz, par, dni=10, teraz=None):
+    """Plik zbiorczy BIS (zip z jednym CSV; wymiary i status jako „kod: opis”) → CSV z samymi kodami dla klucza zapytania (wymiary po kropce, '+' = kilka, puste = każdy),
+    z lastNObservations, startPeriod i endPeriod. Inny układ kolumn, za stary plik albo brak serii = wyjątek."""
+    n, lo, hi, war, S = int(par.get('lastNObservations') or 0), par.get('startPeriod') or '', par.get('endPeriod') or '9999', klucz.split('.'), {}
+    with zipfile.ZipFile(io.BytesIO(raw)) as z:
+        i = z.infolist()[0]
+        if i.file_size > BIS_BLK_ROZP:
+            raise RuntimeError(f'po rozpakowaniu {i.file_size} B (limit)')
+        wiek = ((teraz or _now_utc()).date() - datetime.date(*i.date_time[:3])).days
+        if wiek > dni:
+            raise RuntimeError(f'plik sprzed {wiek} dni')
+        with z.open(i) as h:
+            rd = csv.reader(io.TextIOWrapper(h, 'utf-8-sig', newline=''))
+            gl = [x.split(':')[0] for x in next(rd)]
+            if not {'ACTION', 'TIME_PERIOD', 'OBS_VALUE'} <= set(gl) or gl.index('TIME_PERIOD') - gl.index('ACTION') - 1 != len(war):
+                raise RuntimeError('zmieniony układ kolumn')
+            a, t = gl.index('ACTION') + 1, gl.index('TIME_PERIOD')
+            war = [(a + j, frozenset(w.split('+'))) for j, w in enumerate(war) if w]
+            for r in rd:
+                if len(r) != len(gl) or not r[t] or not lo <= r[t] <= hi or any(r[j].split(':', 1)[0] not in w for j, w in war):
+                    continue
+                s = S.setdefault(tuple(r[a:t]), []); s.append(r)
+                if n and len(s) >= 50 * n:
+                    s.sort(key=lambda x: x[t]); del s[:-n]
+    if not S:
+        raise RuntimeError('brak serii w pliku')
+    kody = [j for j, x in enumerate(gl) if a <= j < t or x in ('OBS_STATUS', 'UNIT_MEASURE', 'UNIT_MULT')]
+    o = io.StringIO(); w = csv.writer(o); w.writerow(gl)
+    for s in S.values():
+        for r in sorted(s, key=lambda x: x[t])[-n:]:
+            for j in kody:
+                r[j] = r[j].split(':', 1)[0].strip()
+            w.writerow(r)
+    return o.getvalue().encode('utf-8')
+
+
 CBPOL_AREAS = ['US', 'XM', 'GB', 'CH', 'SE', 'NO', 'PL', 'JP', 'KR', 'CN', 'IN', 'ID', 'AU', 'CA', 'BR', 'MX', 'ZA', 'TR', 'SA', 'RU',
                'CL', 'CO', 'CZ', 'DK', 'HK', 'HU', 'IL', 'IS', 'KW', 'MA', 'MK', 'MY', 'NZ', 'PE', 'RO', 'RS', 'TH']   # v366 (F2Z2): 37 banków — 17 dodatkowych (AR, PH, HR odrzucone: stare/puste dane)
 CBPOL_BASE = 'https://stats.bis.org/api/v2/data/dataflow/BIS/WS_CBPOL/1.0/'
@@ -3753,7 +3843,7 @@ def build_stopy(prev=None):
     pliku u krajów z tą samą datą stanu (inna data = brak; d12 tylko z pliku liczonego już od rocznicy — z polem ok); część nieudana
     = ok['m'] / ok['r'] False i błąd w META, main() ponawia po STOPY_PONOW min. Awaria zapytania dziennego — wyjątek (poprzedni plik)."""
     keys = '+'.join(CBPOL_AREAS)
-    daily = parse_cbpol_csv(get_bytes(CBPOL_BASE + f'D.{keys}?lastNObservations=15&format=csv', timeout=90))
+    daily = parse_cbpol_csv(bis_csv(CBPOL_BASE + f'D.{keys}?lastNObservations=15&format=csv', timeout=90))
     wprost = {}
     if STOPY_WPROST:   # v565
         try:
@@ -3762,7 +3852,7 @@ def build_stopy(prev=None):
             META['notes'].append(mask(f'stopy wprost z banków: {e}')[:200])
     ok = {'m': True, 'r': True}
     try:
-        monthly = parse_cbpol_csv(get_bytes(CBPOL_BASE + f'M.{keys}?lastNObservations=25&format=csv', timeout=90))
+        monthly = parse_cbpol_csv(bis_csv(CBPOL_BASE + f'M.{keys}?lastNObservations=25&format=csv', timeout=90))
     except Exception as e:
         META['errors'].append(mask(f'BIS stopy (miesięczne): {e}')); monthly = {}; ok['m'] = False
     dni = sorted(daily[a][-1][0] for a in CBPOL_AREAS if daily.get(a) and len(daily[a][-1][0]) == 10)
@@ -3772,7 +3862,7 @@ def build_stopy(prev=None):
         lo = max(datetime.date.fromisoformat(_cbpol_rocznica(dni[0])) - datetime.timedelta(days=CBPOL_AGO_DNI),
                  datetime.date.fromisoformat(hi) - datetime.timedelta(days=CBPOL_AGO_MAX)).isoformat()
         try:
-            rok = parse_cbpol_csv(get_bytes(CBPOL_BASE + f'D.{keys}?startPeriod={lo}&endPeriod={hi}&format=csv&detail=dataonly', timeout=90))
+            rok = parse_cbpol_csv(bis_csv(CBPOL_BASE + f'D.{keys}?startPeriod={lo}&endPeriod={hi}&format=csv&detail=dataonly', timeout=90))
         except Exception as e:
             META['errors'].append(mask(f'BIS stopy (rok wcześniej): {e}')); ok['r'] = False
     rows = cbpol_summary(daily, monthly, rok)
@@ -5567,10 +5657,10 @@ def _eer_zapas(out, prev):
 def build_eer(prev=None):
     """data/eer.json — kursy efektywne BIS: dzienne 45 obserwacji (do zmiany 30 dni), miesięczne 14 (do zmiany 12 mies.)."""
     keys = '+'.join(EER_AREAS)
-    daily = parse_cbpol_csv(get_bytes(EER_BASE + f'D.N.B.{keys}?lastNObservations=45&format=csv&detail=dataonly', timeout=90))
+    daily = parse_cbpol_csv(bis_csv(EER_BASE + f'D.N.B.{keys}?lastNObservations=45&format=csv&detail=dataonly', timeout=90))
     ok_m = True
     try:
-        monthly = parse_cbpol_csv(get_bytes(EER_BASE + f'M.N.B.{keys}?lastNObservations=14&format=csv&detail=dataonly', timeout=90))
+        monthly = parse_cbpol_csv(bis_csv(EER_BASE + f'M.N.B.{keys}?lastNObservations=14&format=csv&detail=dataonly', timeout=90))
     except Exception as e:
         META['errors'].append(mask(f'BIS kursy efektywne (miesięczne): {e}')); monthly = {}; ok_m = False
     rows = eer_summary(daily, monthly)
@@ -41042,7 +41132,7 @@ def build_inflacja(prev=None):
     """Plik data/inflacja.json (v366): zapytanie BIS, potem nowsze miesiące z urzędów i OECD (v566, v698); miesiąc danych kraju nie cofa się; kraj bez wiersza zostaje z poprzedniego pliku (do INFL_ZAPAS_MIES miesięcy za najnowszym)."""
     prev = prev if isinstance(prev, dict) else {}
     pc = _dict(prev.get('c'))
-    ser = infl_parse(get_bytes(INFL_URL, timeout=90))
+    ser = infl_parse(bis_csv(INFL_URL, timeout=90))
     if len(ser) < INFL_N_MIN:
         raise RuntimeError(f'za mało gospodarek w odpowiedzi ({len(ser)} zamiast co najmniej {INFL_N_MIN})')
     c = {}
@@ -46419,7 +46509,7 @@ def _bis2_pobierz(klucze, t0, ostatnie):
         if ostatnie[0] is not None:
             time.sleep(max(0.0, BIS2_TEMPO_S - (time.monotonic() - ostatnie[0])))
         ostatnie[0] = time.monotonic()
-        out.append(get_bytes(BIS2_URL[k], timeout=BIS2_TIMEOUT_S))
+        out.append(bis_csv(BIS2_URL[k], timeout=BIS2_TIMEOUT_S))
     return out
 
 

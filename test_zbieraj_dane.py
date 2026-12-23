@@ -95073,3 +95073,76 @@ class KapitalizacjeBrazyliaMeksykV725(unittest.TestCase):
     def test_zrodla_i_kontrola(self):
         self.assertTrue({'gielda-brazylii', 'bcb', 'banxico'} <= set(zd.ZRODLA_META['kap_sw'])); k = zd._kontrola_mod(); o = self.sw(); f = lambda dni: [w for w in k.kapk_uwagi({'sw': o}, self.NOW + datetime.timedelta(days=dni))['uwagi'] if 'rynki' in w][0]   # noqa: E731
         self.assertNotIn('BR', f(9)); self.assertIn('BR (2026-12-22)', f(10)); self.assertNotIn('MX', f(50)); self.assertIn('MX (2026-10-31)', f(60))
+
+
+import csv, inspect, io, re, urllib.error, zipfile   # noqa: E401,E402 — v726
+BIS_BLK_V726 = dict(zd.BIS_BLK)
+zd.BIS_BLK = {}   # v726: starsze testy podstawiają samą odpowiedź interfejsu — bez pytania o plik zbiorczy; nowa klasa włącza go sama
+
+
+class BisPlikZbiorczyV726(unittest.TestCase):
+    """v726: statystyki BIS z interfejsu albo z pliku zbiorczego — awaria interfejsu, nowszy okres w pliku, zły lub stary plik."""
+    U = 'https://stats.bis.org/api/v2/data/dataflow/BIS/WS_EER/1.0/D.N.B.PL+US?lastNObservations=2&format=csv&detail=dataonly'
+    GL = 'STRUCTURE,STRUCTURE_ID,ACTION,FREQ:Frequency,EER_TYPE:Type,EER_BASKET:Basket,REF_AREA:Reference area,TIME_PERIOD:Time period or range,OBS_VALUE:Observation Value,TITLE_TS:Title,OBS_STATUS:Observation Status'
+    TERAZ = datetime.datetime(2026, 12, 23, 14, 40, tzinfo=datetime.timezone.utc)
+
+    def plik(self, wiersze=None, gl=None, dzien=(2026, 12, 22, 5, 32, 0)):
+        w = wiersze if wiersze is not None else [('D: Daily', 'N: Nominal', 'B: Broad (64 economies)', a, d, v, 'Opis: "ważny", z przecinkiem', 'A: Normal value')
+                                                 for a in ('PL: Poland', 'US: United States', 'DE: Germany') for d, v in (('2026-12-21', '104.59'), ('2026-12-17', '103.94'), ('2026-12-19', 'NaN'), ('2026-12-18', '104.31'))] + [
+            ('D: Daily', 'R: Real', 'B: Broad (64 economies)', 'PL: Poland', '2026-12-22', '1', '', ''), ('M: Monthly', 'N: Nominal', 'B: Broad (64 economies)', 'PL: Poland', '2026-11', '2', '', ''), ('', 'N: Nominal', 'B: Broad (64 economies)', 'PL: Poland', '', '', '', '')]
+        o = io.StringIO(); c = csv.writer(o); [c.writerow(['dataflow', 'BIS:WS_EER(1.0): Effective exchange rates', 'I', *r]) for r in w]; b = io.BytesIO()
+        with zipfile.ZipFile(b, 'w', zipfile.ZIP_DEFLATED) as z:
+            z.writestr(zipfile.ZipInfo('WS_EER_csv_flat.csv', dzien), '\ufeff' + (gl or self.GL) + '\n' + o.getvalue())
+        return b.getvalue()
+
+    def api(self, d='2026-12-15', kraje=('PL', 'US')):
+        return ('KEY,FREQ,EER_TYPE,EER_BASKET,REF_AREA,TIME_PERIOD,OBS_VALUE\n' + ''.join(f'x,D,N,B,{a},{d},103.82\n' for a in kraje)).encode()
+
+    def go(self, api, blk, url=None, ile=1):
+        def daj(x):
+            def f(u, *a, **k):
+                self.pyt.append(u.split('/')[2])
+                if isinstance(x, Exception):
+                    raise x
+                return x
+            return f
+        self.pyt = []
+        with mock.patch.object(zd, 'BIS_BLK', BIS_BLK_V726), mock.patch.object(zd, '_BIS_ZIP', {}), mock.patch.object(zd, '_BIS_AWARIA', [None]), mock.patch.object(zd, 'get_bytes', daj(api)), \
+                mock.patch.object(zd, 'get_bytes_maks', daj(blk)), mock.patch.object(zd, '_now_utc', lambda: self.TERAZ), mock.patch('builtins.print'):
+            for _ in range(ile):
+                w = zd.bis_csv(url or self.U)
+        return w
+
+    E503 = urllib.error.HTTPError('u', 503, 'Service Unavailable', None, io.BytesIO(b''))
+
+    def test_awaria_interfejsu_daje_te_same_serie_z_pliku(self):
+        w = self.go(self.E503, self.plik()); self.assertEqual(zd.parse_cbpol_csv(w), {'PL': [['2026-12-21', 104.59]], 'US': [['2026-12-21', 104.59]]}, 'dwie ostatnie obserwacje, dzień wolny (NaN) też się liczy — jak w interfejsie')
+        r = list(csv.DictReader(io.StringIO(w.decode()))); self.assertEqual((r[0]['FREQ'], r[0]['EER_BASKET'], r[0]['OBS_STATUS'], r[0]['TITLE_TS'], [x['TIME_PERIOD'] for x in r[:2]]), ('D', 'B', 'A', 'Opis: "ważny", z przecinkiem', ['2026-12-19', '2026-12-21']))
+        self.go(self.E503, self.plik(), ile=3); self.assertEqual(self.pyt, ['stats.bis.org', 'data.bis.org'], 'po awarii w tym samym przebiegu ani drugiego czekania na interfejs, ani drugiego pobrania')
+        u = self.U.replace('lastNObservations=2', 'startPeriod=2026-12-17&endPeriod=2026-12-18'); self.assertEqual(zd.parse_cbpol_csv(self.go(TimeoutError('t'), self.plik(), u))['PL'], [['2026-12-17', 103.94], ['2026-12-18', 104.31]])
+        self.assertEqual(sorted(zd.parse_cbpol_csv(self.go(self.E503, self.plik(), self.U.replace('PL+US', '')))), ['DE', 'PL', 'US'], 'pusty wymiar = każdy')
+
+    def test_wygrywa_nowszy_okres_remis_dla_interfejsu(self):
+        p = self.plik(); self.assertIn(b'104.59', self.go(self.api(), p)); a = self.api('2026-12-21'); self.assertIs(self.go(a, p), a); a = self.api('2026-12-22'); self.assertIs(self.go(a, p), a)
+        self.assertIn(b'104.59', self.go(self.api('2026-12-21', ('PL',)), p), 'ten sam okres, ale w pliku więcej krajów')
+        u = self.U.replace('WS_EER', 'WS_CBPOL'); a = self.api(); self.assertIs(self.go(a, p, u), a); self.assertEqual(self.pyt, ['stats.bis.org'], 'stopy: plik tylko przy awarii')
+        for zly in (RuntimeError('404'), b'to nie zip', self.plik(dzien=(2026, 12, 1, 0, 0, 0))):
+            a = self.api(); self.assertIs(self.go(a, zly), a, 'plik jest dodatkiem')
+
+    def test_bez_zapasu_gdy_nie_wolno_albo_plik_zly(self):
+        for kod in (400, 403, 404, 429):
+            with self.assertRaises(urllib.error.HTTPError):
+                self.go(urllib.error.HTTPError('u', kod, 'x', None, io.BytesIO(b'')), self.plik())
+            self.assertEqual(self.pyt, ['stats.bis.org'])
+        with self.assertRaises(urllib.error.HTTPError):
+            self.go(self.E503, self.plik(), self.U.replace('WS_EER', 'WS_LBS_D_PUB'))
+        self.assertEqual(self.pyt, ['stats.bis.org'], 'zbiór 366 MB nie ma zapasu')
+        for zly, co in ((self.plik(dzien=(2026, 12, 12, 0, 0, 0)), 'sprzed 11 dni'), (self.plik(gl=self.GL.replace('EER_BASKET:Basket,', '')), 'układ'), (self.plik([]), 'brak serii'), (TimeoutError('zbiorczy'), 'zbiorczy')):
+            with self.assertRaisesRegex(RuntimeError, '503.*' + co):
+                self.go(self.E503, zly)
+
+    def test_wszystkie_zapytania_o_te_zbiory_ida_ta_droga(self):
+        t = inspect.getsource(zd)
+        for x in ('CBPOL_BASE', 'EER_BASE', 'INFL_URL', 'BIS2_URL['):
+            self.assertNotIn('get_bytes(' + x, t); self.assertIn('bis_csv(' + x, t)
+        self.assertEqual({u.split('/BIS/')[1].split('/')[0] for u in zd.BIS2_URL.values()} - set(BIS_BLK_V726), {'WS_LBS_D_PUB', 'WS_DEBT_SEC2_PUB'}); self.assertTrue(all(re.fullmatch(r'WS_[A-Z_]+', x) for x in BIS_BLK_V726))
