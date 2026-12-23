@@ -70626,6 +70626,8 @@ class _V420Siec:
         self.us, self.eu, self.xlsx, self.blad, self.calls = us if us is not None else _v420_us_odp(), eu if eu is not None else json.dumps(_V420_ES).encode(), xlsx if xlsx is not None else _v420_xlsx(), set(blad), []
 
     def __call__(self, url, headers=None, timeout=60, maks=None):
+        if '/CSEC/' in url:   # v712: wartość akcji co miesiąc — te nagrania jej nie mają, więc sprawdzają drogę zapasową (rachunki kwartalne)
+            raise RuntimeError('HTTP Error 503: offline')
         self.calls.append(url)
         import re
         czesc = 'us' if 'api.nasdaq.com' in url else 'eu' if 'eurostat' in url else 'fx' if 'ecb.europa.eu' in url else 'jp'
@@ -70922,7 +70924,7 @@ class KapitalizacjeV420(unittest.TestCase):
         self.assertFalse(zd.kap_wymagana('us', pk, {'us': True}, {}, wt.replace(hour=14)), 'w sesji — nie')
         self.assertFalse(zd.kap_wymagana('us', None, {}, {}, wt.replace(hour=14)), 'brak części, ale w sesji — czekamy na ciszę')
         self.assertTrue(zd.kap_wymagana('us', None, {}, {}, wt)); self.assertTrue(zd.kap_wymagana('us', pk, {'us': False}, {}, wt)); self.assertFalse(zd.kap_wymagana('us', pk, {'us': False}, {}, wt.replace(hour=14)))
-        self.assertEqual(zd.KAP_INT, {'eu': 4320, 'jp': 720})
+        self.assertEqual(zd.KAP_INT, {'eu': 1440, 'jp': 720})
 
     def test_blok_main_cache_przebudowa_i_awaria(self):
         """Blok main() wykonany wprost: młody plik = bez zapytań (cached); część z jawnym błędem = nadal błąd z przyczyną z pliku; stary plik = budowa; awaria budowniczego = poprzedni plik."""
@@ -94110,3 +94112,53 @@ class RezerwyWprostV711(unittest.TestCase):
         self.assertEqual(k.rezerwy_wiek_uwagi(j, D(2026, 12, 23)), []); self.assertEqual(k.rezerwy_wiek_uwagi(j, D(2027, 1, 19)), [])
         self.assertIn('KOR 2026-11, TWN 2026-11', k.rezerwy_wiek_uwagi(j, D(2027, 1, 20))[0]); self.assertNotIn('CHE', k.rezerwy_wiek_uwagi(j, D(2027, 2, 20))[0])
         self.assertIn('CHE 2026-10', k.rezerwy_wiek_uwagi(j, D(2027, 3, 1))[0]); self.assertEqual(k.rezerwy_wiek_uwagi(None), [])
+
+
+class KapitalizacjeEuropaMiesV712(unittest.TestCase):
+    """v712: prawdziwe liczby EBC z 23.12.2026 (mln EUR): XI 2026 i rok wcześniej."""
+    M = {'DE': 2536000.0, 'ES': 1228500.0, 'FR': 2736000.0, 'IT': 1054500.0, 'NL': 1714800.0, 'PL': 266700.0, 'SE': 1137900.0}
+    NOW = datetime.datetime(2026, 12, 23, 9, 0, tzinfo=datetime.timezone.utc)
+
+    def csv(self, M=None, ost='2026-11', instr='F511', wal='EUR', mnoz=1.0):
+        w = ['KEY,REF_AREA,INSTR_ASSET,UNIT_MEASURE,TIME_PERIOD,OBS_VALUE']
+        for g, v in (M or self.M).items():
+            w += [f'CSEC.M.N.{g},{g},{instr},{wal},{zd._imf_month_add(ost, -i)},{v * mnoz * (1 - i * 0.01)}' for i in range(16)]
+        return ('\n'.join(w) + '\n').encode()
+
+    def siec(self, mies):
+        def f(url, headers=None, timeout=60, maks=None):
+            self.adresy.append(url)
+            if '/CSEC/' in url:
+                if isinstance(mies, Exception):
+                    raise mies
+                return mies
+            if 'eurostat' in url:
+                return json.dumps(_V420_ES).encode()
+            return b'KEY,FREQ,CURRENCY,CURRENCY_DENOM,EXR_TYPE,EXR_SUFFIX,TIME_PERIOD,OBS_VALUE,OBS_STATUS\n' + b''.join(
+                f'EXR.D.{c}.EUR.SP00.A,D,{c},EUR,SP00,A,{d},{v},A\n'.encode() for d in ('2026-06-30', '2026-11-30') if d[:7] in url for c, v in (('JPY', 173.9), ('USD', 1.0894)))
+        self.adresy = []
+        return mock.patch.object(zd, 'get_bytes_maks', f)
+
+    def test_miesiac_zamiast_kwartalu(self):
+        with self.siec(self.csv()), mock.patch.object(zd.time, 'sleep'):
+            o = zd.kap_eu(None, self.NOW, {})
+        self.assertEqual(o['asof'], '2026-11-30'); self.assertEqual(sorted(o['kraje']), sorted(zd.KAP_EU_GEO)); self.assertEqual(len(self.adresy), 2, 'jedno zapytanie o akcje i jeden kurs')
+        nl = o['kraje']['NL']; self.assertEqual((nl['q'], nl['d'], nl['eur'], nl['kurs_d'], nl['usd']), ('2026-11', '2026-11-30', 1714.8, '2026-11-30', round(1714.8 * 1.0894, 1)))
+        self.assertEqual((len(o['h']['NL']), o['h']['NL'][-1], o['h']['NL'][-13][0]), (14, ['2026-11', 1714.8], '2025-11'), 'jest ten sam miesiąc rok wcześniej')
+        self.assertIn('startPeriod=2025-07', self.adresy[0]); self.assertIn('M.N.DE+ES+FR+IT+NL+PL+SE.W0', self.adresy[0])
+        k = zd._kontrola_mod(); j = {'v': 1, 'od': '2026-10-18', 'eu': o, 'ok': {'eu': True}, 'part_at': {'eu': self.NOW.isoformat()}}
+        self.assertEqual([x for x in k.kapk_spojnosc(j) if 'Europa' in x], [])
+        st = lambda now: [x[1] for x in k.kapk_swiezosc(j, now) if 'Europa' in x[0] and 'rytm' in x[0]]
+        self.assertEqual((st(self.NOW), st(datetime.datetime(2027, 3, 12, tzinfo=datetime.timezone.utc))), (['✅'], ['⚠️']), 'miesięczne: próg 100 dób, nie 230')
+
+    def test_zapas_kwartalny_tylko_gdy_nie_ma_miesiecznych(self):
+        with self.siec(RuntimeError('503')), mock.patch.object(zd.time, 'sleep'):
+            o = zd.kap_eu(None, self.NOW, {}); self.assertEqual(o['asof'], '2026-06-30'); self.assertEqual(zd.kap_eu(o, self.NOW, {})['asof'], '2026-06-30')
+            with self.assertRaises(RuntimeError):
+                zd.kap_eu({'kraje': {'NL': {'q': '2026-11'}}}, self.NOW, {})
+
+    def test_zle_odpowiedzi(self):
+        skok = self.csv().replace(b'NL,F511,EUR,2026-11,1714800.0', b'NL,F511,EUR,2026-11,7714800.0')
+        for zla in (b'', b'<html>', self.csv(instr='F512'), self.csv(wal='SEK'), self.csv(ost='2026-12'), self.csv(mnoz=0.001), self.csv(ost='2026-04'), self.csv({'US': 1e6}), self.csv({k: self.M[k] for k in ('DE', 'FR')}), skok):
+            with self.assertRaises(ValueError):
+                zd.kap_eu_mies_parse(zla, self.NOW)

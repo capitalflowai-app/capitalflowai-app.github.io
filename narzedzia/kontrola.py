@@ -14497,6 +14497,7 @@ KPK_PARTS = ('us', 'eu', 'jp')
 KPK_ETYKIETA = {'us': 'Kapitalizacje: USA', 'eu': 'Kapitalizacje: Europa (7 krajów)', 'jp': 'Kapitalizacje: Japonia'}
 KPK_POBRANIE = {'us': 4 * 1440, 'eu': 12 * 1440, 'jp': 2 * 1440}   # min — wiek pobrania części ⚠ (USA: raz na sesję; Europa: co 3 doby; Japonia: co 12 h)
 KPK_DANE = {'us': 5, 'eu': 230, 'jp': 50}   # doby — wiek ostatniego dnia danych od końca tego dnia ⚠
+KPK_DANE_MIES = 100   # doby — Europa z danych miesięcznych (v712); wydawca nie podaje dat publikacji wstecz, więc próg z zapasem: 23.12.2026 był listopad (23 doby), odstęp miesięcy 31
 KPK_GEO = ('DE', 'FR', 'IT', 'NL', 'ES', 'SE', 'PL')
 KPK_SEK = ('tech', 'kons', 'zdr', 'przem', 'fin', 'ener', 'kom', 'tele', 'nier', 'baz', 'mat', 'inne')
 KPK_BRAK_DNI = 3     # doby — część bez żadnych danych od pierwszej budowy pliku (USA czeka na ciszę między sesjami: pierwszy odczyt w ciągu doby)
@@ -14517,6 +14518,8 @@ def _kpk_num(x, lo, hi):
 
 
 def _kpk_kw_koniec(q):
+    if isinstance(q, str) and re.fullmatch(r'20\d\d-(0[1-9]|1[0-2])', q):   # v712: miesiąc
+        return (dt.date(int(q[:4]) + (q[5:] == '12'), int(q[5:]) % 12 + 1, 1) - dt.timedelta(days=1)).isoformat()
     m = re.fullmatch(r'(\d{4})-Q([1-4])', q) if isinstance(q, str) else None
     if not m:
         return None
@@ -14635,8 +14638,9 @@ def kapk_swiezosc(j, now=None):
         dzien = P.get('asof')
         wd = wiek_danych(str(dzien), 'day', 'k', now) if _kpk_dzien(dzien) else None
         if wd is not None:
-            st = '⚠️' if wd > KPK_DANE[k] * 1440 else '✅'
-            rows.append((et + ' (rytm danych)', st, wd, str(dzien), (f'dane starsze niż {KPK_DANE[k]} dób (próg z testu wstecznego) — źródło mogło stanąć; najwyżej uwaga' if st == '⚠️' else '')))
+            prog = KPK_DANE_MIES if k == 'eu' and any('Q' not in str(v.get('q')) for v in (P.get('kraje') or {}).values() if isinstance(v, dict)) else KPK_DANE[k]
+            st = '⚠️' if wd > prog * 1440 else '✅'
+            rows.append((et + ' (rytm danych)', st, wd, str(dzien), (f'dane starsze niż {prog} dób (próg z testu wstecznego) — źródło mogło stanąć; najwyżej uwaga' if st == '⚠️' else '')))
     return rows
 
 
@@ -14658,7 +14662,7 @@ def kapk_uwagi(j, now=None):
     if isinstance(E, dict) and isinstance(E.get('kraje'), dict):
         brak = [g for g in KPK_GEO if g not in E['kraje']]
         if brak:
-            out['uwagi'].append('Kapitalizacje: Europa bez kompletnego kwartału dla: ' + ', '.join(brak) + ' — mapa używa dla nich tabeli z końca 2025 roku')
+            out['uwagi'].append('Kapitalizacje: Europa bez danych dla: ' + ', '.join(brak) + ' — mapa używa dla nich tabeli z końca 2025 roku')
             out['wiersze'].append(('kraje Europy bez kwartału', '⚠️'))
     return out
 

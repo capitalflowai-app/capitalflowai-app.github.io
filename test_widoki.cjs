@@ -32287,7 +32287,7 @@ test('v420 (F11Z23): karta — nagłówek od razu, plik dopiero po rozwinięciu,
   for (const y of T) { assert.ok(/^(dzień |ostatnia sesja miesiąca: )/.test(y.when) && /wiek\(2026-\d\d-\d\d\)/.test(y.when), y.label + ': data i wiek'); assert.ok(!/NaN|undefined|null|Infinity/.test(y.val + JSON.stringify(y.lines)), y.label); }
   const tx = kap420.txt(h);
   assert.ok(tx.includes(`Dnia ${pdate(U.asof)} spółki z giełd w USA były warte razem ${usd(U.mld)} (klasy akcji jednej spółki liczone raz).`), 'zdanie o USA');
-  assert.ok(tx.includes('Dla 7 krajów Europy ostatni kompletny kwartał to 2026-Q2;') && !tx.includes('Kraje mają różne daty'), 'zdanie o Europie, wszystkie kraje z tego samego kwartału');
+  assert.ok(tx.includes('Akcje notowanych spółek z 7 krajów Europy są warte razem') && tx.includes('(dane za 2026-Q2).') && !tx.includes('Kraje mają różne daty'), 'zdanie o Europie, wszystkie kraje z tego samego kwartału');
   assert.ok(tx.includes('Największe spółki (symbol, wartość): NVDA ') && tx.includes('To suma wartości spółek, nie indeks.') && tx.includes('To nie jest porada inwestycyjna'), 'najwięksi i zastrzeżenia');
   assert.ok(tx.includes('Plik z D:2026-10-18T03:00:00+00:00'), 'stopka z czasem pliku');
   assert.ok(!/Nasdaq|Eurostat|JPX|EBC|ECB/i.test(tx), 'zero nazw dostawców na stronie');
@@ -32360,7 +32360,7 @@ test('v420 (F11Z23): baza mapy — kapApply podmienia kapitalizację i wagi regi
   // wiersz „Baza — dane bieżące” w szczegółach regionu i dopisek do podpowiedzi kafla
   assert.equal(A.kapBaseRow('usa'), ''); assert.equal(A.kapTipMore(), ''); assert.equal(A.kapFull('usa'), false); A.kapApply(F); assert.deepEqual(['usa', 'eur', 'jpn', 'can', 'zzz'].map(A.kapFull), [true, false, false, false, false], 'USA w całości z danych bieżących — bez wiersza o tabeli');
   assert.equal(kap420.txt(A.kapBaseRow('usa')), `Baza — dane bieżące Kapitalizacja spółek z giełd w USA z dnia ${kap420.pdate('2026-10-16')} (suma bez duplikatów klas akcji) — zamiast tabeli z końca 2025 roku. · wiek(2026-10-16)`);
-  assert.ok(kap420.txt(A.kapBaseRow('eur')).includes('7 z 9 krajów regionu z rachunków kwartalnych (koniec kwartału: 30 cze 2026); pozostałe kraje nadal z tabeli z końca 2025 roku.'));
+  assert.ok(kap420.txt(A.kapBaseRow('eur')).includes('7 z 9 krajów regionu z danych bieżących (stan na 30 cze 2026); pozostałe kraje nadal z tabeli z końca 2025 roku.'));
   assert.ok(kap420.txt(A.kapBaseRow('jpn')).includes('Giełda w Tokio z dnia 30 wrz 2026; Korea nadal z tabeli z końca 2025 roku.')); assert.equal(A.kapBaseRow('can'), ''); assert.equal(A.kapBaseRow('zzz'), '');
   assert.ok(A.kapTipMore().startsWith(' Dla USA, części Europy i Japonii baza szacunku to bieżąca kapitalizacja'));
 });
@@ -41085,4 +41085,17 @@ test('v711: tabela rezerw — kraje z banku centralnego mają † i jeden wspól
   const h0 = fm.rezHtml(R); assert.ok(!h0.includes('†') && !h0.includes('rez711.z'));
   const D = JSON.parse(html.match(/\nconst EXTRA390=(\{.*\});\n/)[1]); assert.deepEqual(Object.keys(D), ['pl', 'en']);
   for (const l of ['pl', 'en']) { assert.ok(D[l]['rez711.z'].startsWith('† {l}:')); assert.ok(!/MFW|IMF|CBC|BoK/.test(D[l]['rez711.z'])); }
+});
+
+// ===================== v712: kapitalizacja Europy co miesiąc =====================
+test('v712: karta wielkości rynków — Europa z miesiąca: okres słowami, zmiana w rok z tego samego miesiąca, bez „kwartału”; dane kwartalne nadal działają; pl i en', () => {
+  for (const L of ['pl', 'en']) {
+    const j = kap420.J(), mies = i => { const d = new Date(Date.UTC(2025, 9 + i, 1)); return d.toISOString().slice(0, 7); };
+    for (const g in j.eu.kraje) { Object.assign(j.eu.kraje[g], {q: '2026-11', d: '2026-11-30'}); j.eu.h[g] = Array.from({length: 14}, (_, i) => [mies(i), g === 'NL' ? 2000 - i * 10 : 1000 + i * 10]); }
+    const K = kap420.mk(L, kap420.files(j)), A = K.api, E = A.kapEu(j); A.KAP.j = j; assert.equal(E.k.NL.q, '2026-11'); assert.equal(E.h.NL.length, 14);
+    const s0 = globalThis.suMon; globalThis.suMon = (m, l) => 'MIES(' + m + ',' + l + ')'; let h; try { h = A.kapBody(); } finally { if (s0 === undefined) delete globalThis.suMon; else globalThis.suMon = s0; }
+    const x = h.replace(/<[^>]+>/g, ' ');
+    assert.ok(!/kwarta|quarter|undefined|NaN/i.test(x.replace(/USA:[^.]*\./g, '')), x.slice(0, 400)); assert.equal(x.split('MIES(2026-11,1)').length, 3, 'miesiąc słowami w kaflu i w zdaniu');
+    const y = K.bars.find(b => b.o.aria.includes(L === 'pl' ? 'zmiana wartości w rok' : 'change in value over a year')); assert.equal(y.rows.length, 7); assert.ok(Math.abs(y.rows.find(q => q.l.includes('KRAJ:NLD')).v - (1870 / 1990 - 1) * 100) < 1e-9, 'Holandia: listopad wobec listopada rok wcześniej');
+  }
 });

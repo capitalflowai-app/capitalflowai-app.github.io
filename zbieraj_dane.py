@@ -51697,7 +51697,7 @@ KAP_PARTS = ('us', 'eu', 'jp')
 KAP_LABEL = {'us': 'USA', 'eu': 'Europa', 'jp': 'Japonia'}
 KAP_PX = 'Kapitalizacje rynków'
 KAP_EVERY_MIN = 20              # min — plik budowany najwyżej co tyle (plik z nieudaną częścią: NIEPELNY_MIN)
-KAP_INT = {'eu': 4320, 'jp': 720}   # min — odstęp między odczytami części (rachunki kwartalne publikowane raz na kwartał; plik giełdy w Tokio raz na miesiąc); USA wg okna sesji
+KAP_INT = {'eu': 1440, 'jp': 720}   # min — odstęp między odczytami części (Europa: miesięcznie, v712; plik giełdy w Tokio raz na miesiąc); USA wg okna sesji
 KAP_TIMEOUT = 60                # s — jedno zapytanie
 KAP_SLEEP = 1.0                 # s — odstęp między zapytaniami
 KAP_LIMIT_S = 150               # s — budżet czasu budowy pliku; po nim kolejne części zgłaszają błąd limitu (poprzednie dane zostają)
@@ -51706,6 +51706,11 @@ KAP_US_URL = 'https://api.nasdaq.com/api/screener/stocks?tableonly=true&limit=25
 KAP_EU_GEO = ('DE', 'FR', 'IT', 'NL', 'ES', 'SE', 'PL')
 KAP_EU_URL = ('https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/nasq_10_f_bs?format=JSON&lang=EN&sector=S11&sector=S12&finpos=LIAB&na_item=F511&unit=MIO_EUR'
               + ''.join(f'&geo={g_}' for g_ in KAP_EU_GEO) + '&sinceTimePeriod={od}')
+# v712: ta sama wielkość co miesiąc — statystyka papierów wartościowych EBC (akcje notowane wyemitowane przez rezydentów, wartość rynkowa na koniec miesiąca, mln EUR). 23.12.2026 miała już
+# listopad, rachunki kwartalne — czerwiec (Holandia od czerwca −13%). Porównanie 6 kwartałów 2025-Q1 … 2026-Q2: ES i IT ±0,0%, FR +0,1…0,3%, DE ±0,7%, PL +0,4…0,8%, NL +0,3…1,1%, SE −2,3…−2,9%.
+KAP_EU_MIES_URL = ('https://data-api.ecb.europa.eu/service/data/CSEC/M.N.' + '+'.join(sorted(KAP_EU_GEO)) + '.W0.S1.S1.N.L.LE.F511._Z._Z.EUR._T.M.V.N._T?startPeriod={od}&format=csvdata&detail=dataonly')
+KAP_EU_MIES_ILE = 14            # miesięcy historii (zmiana w rok + zapas)
+KAP_EU_MIES_NAJSTARSZY = 200    # dni od końca miesiąca — starszy = brak kraju
 KAP_JP_STRONA = 'https://www.jpx.co.jp/english/markets/statistics-equities/misc/02.html'
 KAP_JP_HOST = 'https://www.jpx.co.jp'
 KAP_FX_URL = 'https://data-api.ecb.europa.eu/service/data/EXR/D.USD+JPY.EUR.SP00.A?startPeriod={od}&endPeriod={do}&format=csvdata'
@@ -51950,9 +51955,45 @@ def kap_eu_parse(raw, now):
     return {'kraje': kraje, 'h': hist}
 
 
+def kap_eu_mies_parse(raw, now):
+    """v712: CSV z EBC (REF_AREA, INSTR_ASSET, UNIT_MEASURE, TIME_PERIOD, OBS_VALUE w mln EUR) → ten sam kształt co kap_eu_parse, okresem q jest miesiąc 'RRRR-MM'. Inny kształt, instrument, waluta, kraj spoza listy,
+    miesiąc z przyszłości, liczba poza zakresem, skok ostatniego miesiąca ponad KAP_EU_SKOK albo mniej niż 5 krajów = ValueError."""
+    S = {}
+    for w in csv.DictReader(io.StringIO(raw.decode('utf-8', 'replace') if isinstance(raw, (bytes, bytearray)) else str(raw))):
+        g, m = w.get('REF_AREA'), str(w.get('TIME_PERIOD'))
+        if g not in KAP_EU_GEO or w.get('INSTR_ASSET') != 'F511' or w.get('UNIT_MEASURE') != 'EUR' or not re.fullmatch(r'20\d\d-(0[1-9]|1[0-2])', m):
+            raise ValueError(f'akcje miesięcznie: nieznany wiersz {str(g)[:6]!r} {m[:10]!r}')
+        if w.get('OBS_VALUE'):
+            S.setdefault(g, {})[m] = kap_liczba(w['OBS_VALUE'], 0, 1e8, f'{g} {m}') / 1000.0
+    kraje, hist = {}, {}
+    for g in KAP_EU_GEO:
+        W = [[m, round(v, 1)] for m, v in sorted(S.get(g, {}).items())][-KAP_EU_MIES_ILE:]
+        if not W:
+            continue
+        d = (datetime.date.fromisoformat(_imf_month_add(W[-1][0], 1) + '-01') - datetime.timedelta(days=1))
+        if d > now.date():
+            raise ValueError(f'akcje miesięcznie: {g} {W[-1][0]} z przyszłości')
+        if any(not KAP_EU_ZAKRES[0] <= v <= KAP_EU_ZAKRES[1] for _, v in W):
+            raise ValueError(f'akcje miesięcznie: {g} poza zakresem')
+        if len(W) > 1 and abs(W[-1][1] / W[-2][1] - 1) > KAP_EU_SKOK:
+            raise ValueError(f'akcje miesięcznie: {g} {W[-1][0]} skok o {abs(W[-1][1] / W[-2][1] - 1) * 100:.0f} %')
+        if (now.date() - d).days <= KAP_EU_MIES_NAJSTARSZY:
+            kraje[g], hist[g] = {'q': W[-1][0], 'd': d.isoformat(), 'eur': W[-1][1]}, W
+    if len(kraje) < 5:
+        raise ValueError(f'akcje miesięcznie: tylko {len(kraje)} krajów')
+    return {'kraje': kraje, 'h': hist}
+
+
 def kap_eu(pk, now, fxc):
-    """Część eu: jedno zapytanie o rachunki kwartalne + kurs EBC na koniec kwartału każdego kraju (zwykle jedna data) → kraje[kraj] z polami usd (mld USD), kurs (USD za EUR), kurs_d (dzień fixingu)."""
-    o = kap_eu_parse(kap_get(KAP_EU_URL.format(od=f'{now.year - 1}-Q1'), KAP_MAXB['eu']), now)
+    """Część eu: jedno zapytanie o wartość akcji co miesiąc (v712), a gdy zawiedzie i nie ma jeszcze danych miesięcznych — o rachunki kwartalne; do tego kurs EBC na koniec okresu każdego kraju (zwykle jedna
+    data) → kraje[kraj] z polami usd (mld USD), kurs (USD za EUR), kurs_d (dzień fixingu)."""
+    try:
+        o = kap_eu_mies_parse(kap_get(KAP_EU_MIES_URL.format(od=_imf_month_add(f'{now.year:04d}-{now.month:02d}', -KAP_EU_MIES_ILE - 3)), KAP_MAXB['eu']), now)
+    except Exception as e:  # noqa: BLE001
+        if any('Q' not in str(_dict(v).get('q')) for v in _dict(_dict(pk).get('kraje')).values()):
+            raise   # poprzednie dane miesięczne są świeższe niż kwartalne — zostają z własną datą
+        META['notes'].append(mask(f'{KAP_PX} Europa: miesięczne nie odpowiedziały ({e}) — rachunki kwartalne')[:200])
+        o = kap_eu_parse(kap_get(KAP_EU_URL.format(od=f'{now.year - 1}-Q1'), KAP_MAXB['eu']), now)
     for g, v in o['kraje'].items():
         fx = kap_fx(v['d'], fxc)
         v['kurs'], v['kurs_d'], v['usd'] = fx['usd_eur'], fx['f'], round(v['eur'] * fx['usd_eur'], 1)
