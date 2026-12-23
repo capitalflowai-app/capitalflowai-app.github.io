@@ -993,13 +993,16 @@ STOPY_WIECEJ = {
     'IL': ('Bank Izraela', 'BoI', 'https://www.boi.org.il/PublicApi/GetInterest', lambda j: [(j['lastPublishedDate'][:10], j['currentInterest'])]),
     'IS': ('Bank Islandii', 'SI', 'https://www.sedlabanki.is/xmltimeseries/Default.aspx?DagsFra={od}&DagsTil={do}&TimeSeriesID=17923&Type=xml', (r'<Date>(\d{1,2})/(\d{1,2})/(20\d\d) [^<]*</Date>\s*<Value>([\d.]+)</Value>', 'mdr')),
     'MY': ('Bank Malezji', 'BNM', 'https://api.bnm.gov.my/public/opr/year/{rok}', lambda j: [(r['date'], r['new_opr_level']) for r in j['data']]),
+    # v707: strona banku podaje tylko odnośnik do arkusza decyzji (nazwa pliku się zmienia); arkusz zamienia na wiersze stopy_tajlandia
+    'TH': ('Bank Tajlandii', 'BoT', 'https://www.bot.or.th/en/our-roles/monetary-policy/mpc-publication/policy-interest-rate.html', (r'(?m)^(20\d\d)-(\d\d)-(\d\d);([\d.]+)$', 'rmd')),
     # v705: strony pokazujące tylko stopę obowiązującą dziś; Serbia bez daty ('v' = dzień odczytu) i tylko z tabeli — opis strony w nagłówku miał 23.12.2026 jeszcze starą stopę
     'KW': ('Bank Kuwejtu', 'CBK', 'https://www.cbk.gov.kw/en',
            (r'(?s)Key Figures</h2>\s*<p[^>]*>\s*Updated:\s*[A-Za-z]+\s*(\d\d)\.(\d\d)\.(20\d\d)</p>.{0,500}?Discount<span>Rate</span></h4>\s*<p class="val">([\d.]+)</p>', 'dmr')),
     'RS': ('Bank Serbii', 'NBS', 'https://www.nbs.rs/en/ciljevi-i-funkcije/monetarna-politika/kamatne-stope/index.html', (r'<strong>Key policy rate</strong></th>\s*<td[^>]*>\s*([\d.]+)%\s*</td>', 'v')),
 }
+STOPY_PLIK = {'TH': (r'href="(/content/dam/bot/documents/en/[^"\s]*/policy-interest-rate/[^"\s]+\.xlsx)"', 'https://www.bot.or.th')}   # {kraj: (odnośnik do pliku na stronie banku, serwer)}
 STOPY_NAGLOWKI = {'BNM': {'Accept': 'application/vnd.BNM.API.v1+json'}}
-STOPY_OBOW = ('PL', 'KR', 'ID', 'CN', 'TR', 'CZ', 'HU', 'IL', 'MY', 'KW', 'RS')   # bank podaje tylko dni decyzji albo zmian — ostatnia stopa obowiązuje do dziś
+STOPY_OBOW = ('PL', 'KR', 'ID', 'CN', 'TR', 'CZ', 'HU', 'IL', 'MY', 'KW', 'RS', 'TH')   # bank podaje tylko dni decyzji albo zmian — ostatnia stopa obowiązuje do dziś
 # v705: ostatnia decyzja sprawdzona ręcznie w komunikacie banku — dla krajów, których banku automat nie może czytać, a baza zbiorcza stoi od tygodni (Indie: od 19.10, Maroko: od 31.08.2026).
 # {kraj: (dzień obowiązywania, stopa przed, stopa po, dzień, od którego kontrola przypomina o nowej decyzji; None = bank czytany też automatem)}. Wpis działa tylko, gdy baza ma jeszcze stopę „przed”
 # albo „po”, i wygasa sam, gdy dzień bazy minie go o STOPY_WPROST_LUZ dni.
@@ -1018,6 +1021,37 @@ def stopy_meksyk(body):
     if not s or s[0] != 'SF61745' or not dni or len(v) < len(dni):
         raise ValueError('nieznany układ tabeli')
     return [(f'{r}-{m}-{d}', x) for (m, d, r), x in zip(dni, v)]
+
+
+def stopy_tajlandia(body):
+    """v707: arkusz decyzji Banku Tajlandii (xlsx: C = dzień, H = stopa) → wiersze „rrrr-mm-dd;stopa”; inny układ = wyjątek."""
+    import io, zipfile
+    try:
+        z = zipfile.ZipFile(io.BytesIO(body))
+        if any(z.getinfo(n).file_size > 5_000_000 for n in ('xl/sharedStrings.xml', 'xl/worksheets/sheet1.xml')):
+            raise ValueError('za duży arkusz')
+        T = [''.join(re.findall(r'<t(?: [^>]*)?>([^<]*)</t>', s)) for s in re.findall(r'(?s)<si>(.*?)</si>', z.read('xl/sharedStrings.xml').decode('utf-8'))]
+        W = [{k: (T[int(v)] if ' t="s"' in o else v) for k, o, v in re.findall(r'(?s)<c r="([A-Z]+)\d+"([^>]*)>(?:<f[^>]*>[^<]*</f>|<f[^>]*/>)?<v>([^<]*)</v>', r)}
+             for r in re.findall(r'(?s)<row [^>]*[^/]>(.*?)</row>', z.read('xl/worksheets/sheet1.xml').decode('utf-8'))]
+    except (zipfile.BadZipFile, KeyError, IndexError, UnicodeDecodeError) as e:
+        raise ValueError(f'nieznany układ arkusza ({type(e).__name__})') from None
+    if not W or 'Date' not in W[0].get('C', '') or 'Policy rate' not in W[0].get('H', ''):
+        raise ValueError('inne kolumny arkusza')
+    L = []
+    for w in W[1:]:
+        c, h = w.get('C', '').strip(), w.get('H', '').strip()
+        if not re.fullmatch(r'\d+(\.\d+)?', h):
+            continue
+        m = re.fullmatch(r'(?:\d{1,2} ?[-–] ?)?(\d{1,2})[ -]([A-Z][a-z]{2})[a-z]*[ -](20\d\d)', c)   # dni zapisane tekstem: „8-Feb-2017”, „28-29 May 2013” (drugi dzień)
+        mies = [x[:3] for x in STOPY_MIES_PELNE]
+        if re.fullmatch(r'\d{5}', c):
+            d = dt.date(1899, 12, 30) + dt.timedelta(days=int(c))
+        elif m and m[2] in mies:
+            d = dt.date(int(m[3]), mies.index(m[2]) + 1, int(m[1]))
+        else:
+            raise ValueError(f'nieczytelny dzień decyzji: {c[:30]}')   # pominięty wiersz = stara stopa bez śladu
+        L.append(f'{d};{h}')
+    return '\n'.join(L)
 
 
 def stopy_wiecej(a, body, dzis=None):
@@ -1060,7 +1094,13 @@ def stopy_wiecej_pobierz(now=None, pobierz=None, tm=20):
     def jeden(a):
         _, zr, url, _ = STOPY_WIECEJ[a]
         try:
-            return a, zr, stopy_wiecej(a, _stopy_raz(url.format(**pola), tm, STOPY_NAGLOWKI.get(zr), pobierz=pobierz, zapas=3), d1.isoformat()), None
+            body = _stopy_raz(url.format(**pola), tm, STOPY_NAGLOWKI.get(zr), pobierz=pobierz, zapas=3)
+            if a in STOPY_PLIK:
+                m = re.search(STOPY_PLIK[a][0], _stopy_tekst(body))
+                if not m:
+                    raise ValueError('brak odnośnika do arkusza')
+                body = stopy_tajlandia(_stopy_raz(STOPY_PLIK[a][1] + m[1], tm, None, pobierz=pobierz, zapas=3)).encode()
+            return a, zr, stopy_wiecej(a, body, d1.isoformat()), None
         except Exception as e:  # noqa
             return a, zr, {}, e
     F, bl = {}, []

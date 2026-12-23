@@ -93701,6 +93701,7 @@ class StopyWiecejV704(unittest.TestCase):
         'IS': ('<Entry><Date>12/22/2026 12:00:00 AM</Date><Value>8.000000</Value></Entry><Entry><Date>9/1/2026 12:00:00 AM</Date><Value>8.000000</Value></Entry>', ('2026-12-22', 8.0), 2),
         'KW': ('<h2>Key Figures</h2> \n\t\t\t<p class="date-updated">Updated: \n\t\t\tWed\n\t\t\t23.12.2026</p> </div> <div class="key-item"> <h4 class="lbl">Discount<span>Rate</span></h4> <p class="val">4.0</p> </div>'
                '<h4 class="lbl">O/N<span>REPO</span></h4> <p class="val">3.625</p>', ('2026-12-23', 4.0), 1),
+        'TH': ('2017-02-08;1.5\n2026-10-28;1\n2026-12-23;1', ('2026-12-23', 1.0), 3),
         'RS': ('<meta content="Interest rates in the money market Key policy rate 5.75% Deposit"/><tr> <th><strong>Key policy rate</strong></th> <td data-title="in the Money Market" data-type="currency">6.00%</td> </tr>', ('2026-12-23', 6.0), 1),
         'MY': ('{"data":[{"date":"2026-11-05","change_in_opr":0,"new_opr_level":2.75},{"date":"2026-01-22","change_in_opr":0,"new_opr_level":2.75}]}', ('2026-11-05', 2.75), 2)}
 
@@ -93734,13 +93735,15 @@ class StopyWiecejV704(unittest.TestCase):
                 nag[u] = headers
             if 'cbr.ru' in u:
                 raise OSError('timeout')
+            if 'bot.or.th' in u:   # v707: strona z odnośnikiem, potem arkusz
+                return 200, StopaTajlandiiV707.arkusz() if u.endswith('.xlsx') else StopaTajlandiiV707.STRONA
             for a, (_, _, w, _) in self.k.STOPY_WIECEJ.items():
                 if u.split('?')[0].split('{')[0].startswith(w.split('?')[0].split('{')[0]):
                     return 200, self.ODP[a][0].encode()
             raise AssertionError(u)
         F, b = self.k.stopy_wiecej_pobierz(self.T, pobierz=pobierz)
         self.assertEqual(set(F), {f'{a}_BANK' for a in self.ODP if a != 'RU'}); self.assertEqual([(x[0], x[1]) for x in b], [('CBR', ('RU_BANK',))], 'awaria jednego banku nie rusza reszty')
-        self.assertEqual(len(adr), len(self.ODP)); self.assertFalse([u for u in adr if '{' in u or not u.startswith('https://')])
+        self.assertEqual(len(adr), len(self.ODP) + 1, 'Tajlandia: strona i arkusz'); self.assertFalse([u for u in adr if '{' in u or not u.startswith('https://')])
         self.assertEqual([h for h in nag.values()], [{'Accept': 'application/vnd.BNM.API.v1+json'}])
         self.assertTrue(any(u.endswith('From=25.08.2026&UniDbQuery.To=23.12.2026') for u in adr)); self.assertTrue(any(u.endswith('Tid=%3E%3D2026M08D25') for u in adr))
 
@@ -93885,3 +93888,45 @@ class RytmKrajeV706(unittest.TestCase):
         with contextlib.redirect_stdout(io.StringIO()):
             self.rytm.main(self.D, lambda n: {'f': ['stopy']} if n == 'manifest' else self.stopy('2026-12-15'), t)
         self.assertEqual(self.kontrola.rytm_uwagi(now, t), [])
+
+
+class StopaTajlandiiV707(unittest.TestCase):
+    """v707: arkusz decyzji Banku Tajlandii — dni jako liczby i jako tekst („8-Feb-2017”, „28-29 May 2013”), inny układ = błąd, nigdy pominięty wiersz."""
+    T = datetime.datetime(2026, 12, 23, 12, tzinfo=datetime.timezone.utc)
+    STRONA = b'<a href="/en/our-roles/monetary-policy/mpc-publication/policy-interest-rate.html">x</a> <a href="/content/dam/bot/documents/en/our-roles/monetary-policy/mpc-publication/policy-interest-rate/table-mpc-2026-6-cFdhSu6i.xlsx">Download</a>'
+    WIERSZE = (('28-29 May 2013', '2.5'), ('8-Feb-2017', '1.5'), (46323, '1'), (46379, '1'))
+
+    @staticmethod
+    def arkusz(wiersze=WIERSZE, nagl=('Date', 'Policy rate')):
+        import zipfile
+        t, w = list(nagl), []
+        for i, (d, h) in enumerate(wiersze, 3):
+            if isinstance(d, str):
+                t.append(d); c = f'<c r="C{i}" s="9" t="s"><v>{len(t) - 1}</v></c>'
+            else:
+                c = f'<c r="C{i}" s="9"><v>{d}</v></c>'
+            w.append(f'<row r="{i}" spans="1:14">{c}<c r="G{i}" s="7"/><c r="H{i}" s="18"><v>{h}</v></c></row>')
+        b = io.BytesIO()
+        with zipfile.ZipFile(b, 'w') as z:
+            z.writestr('xl/sharedStrings.xml', '<sst>' + ''.join(f'<si><t xml:space="preserve">{x}</t></si>' for x in t) + '</sst>')
+            z.writestr('xl/worksheets/sheet1.xml', '<sheetData><row r="1"><c r="C1" t="s"><v>0</v></c><c r="H1" t="s"><v>1</v></c></row><row r="2"/>' + ''.join(w) + '<row r="9"><c r="A9"><v>5</v></c></row></sheetData>')
+        return b.getvalue()
+
+    def setUp(self):
+        self.k = zd._kontrola_mod()
+
+    def test_arkusz(self):
+        self.assertEqual(self.k.stopy_tajlandia(self.arkusz()).split('\n'), ['2013-05-29;2.5', '2017-02-08;1.5', '2026-10-28;1', '2026-12-23;1'])
+
+    def test_inny_uklad_to_blad(self):
+        for zle in (b'', b'<html>x</html>', self.arkusz(nagl=('Date', 'Votes')), self.arkusz(nagl=('Meeting', 'Policy rate')), self.arkusz(((46379, '1'), ('ostatnie', '1.25')))):
+            with self.assertRaises(ValueError):
+                self.k.stopy_tajlandia(zle)
+
+    def test_pobranie(self):
+        def pob(strona):
+            return lambda u, timeout, headers=None: (200, self.arkusz() if u.endswith('cFdhSu6i.xlsx') else strona) if 'bot.or.th' in u else (_ for _ in ()).throw(OSError('x'))
+        F, b = self.k.stopy_wiecej_pobierz(self.T, pobierz=pob(self.STRONA))
+        self.assertEqual(max(F['TH_BANK'].items()), ('2026-12-23', 1.0)); self.assertNotIn('BoT', [x[0] for x in b])
+        F, b = self.k.stopy_wiecej_pobierz(self.T, pobierz=pob(b'<html>maintenance</html>'))
+        self.assertEqual(F, {}); self.assertIn('BoT', [x[0] for x in b])
