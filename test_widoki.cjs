@@ -27056,7 +27056,7 @@ const kal375 = (() => {
         bc_uk: [E('2026-11-05T12:00Z', 'uk_stopy', 'gb', 3)], bc_jp: [E('2026-10-30T03:00Z', 'jp_stopy', 'jp', 3)]}});
   const files = (j2, j) => ({meta: {ok: {kalendarz_bc_us: true, kalendarz_pkb_us: true, kalendarz_sprz_us: 'cached', kalendarz_stat_eu: true, kalendarz_bc_eu: true, kalendarz2_cpi_praca_us: true}},
     kalendarz: j === undefined ? kal372.J() : j, kalendarz2: j2});
-  const KODY = ['jp_stopy', 'pl_cpi', 'pl_pkb', 'pl_praca', 'pl_prod', 'uk_stopy', 'us_cpi', 'us_praca'];
+  const KODY = ['jp_stopy', 'pl_cpi', 'pl_pkb', 'pl_praca', 'pl_prod', 'pl_stopy', 'uk_stopy', 'us_cpi', 'us_praca'];
   const PARTS = ['cpi_praca_us', 'dane_pl', 'bc_uk', 'bc_jp'];
   return {mk, files, J2, E, KODY, PARTS};
 })();
@@ -27077,7 +27077,7 @@ test('v375 (F9Z1): kalendarz 2 — drugi plik dopiero po rozwinięciu karty, now
   assert.deepEqual(R.filter(r => !['[gb]', '[jp]', '[pl]'].includes(r.flag) && !/CPI|Rynek pracy USA/.test(r.title)).map(r => r.hm), ['19:00', '~11:00', '13:30', '13:30', '~14:15', '~11:00', '14:30', '20:00', '14:30', '22:30'], 'dawne godziny bez zmian');
   assert.ok(!K.html().includes('Decyzja Banku Anglii o stopach procentowych <small class="kal-m">'), 'przyszłe terminy bez oznaczenia „już było”');
   assert.ok(K.html().includes('Znak ~ oznacza zwyczajową godzinę publikacji.'), 'objaśnienie godzin z reguły (v464: jedna krótka nota)');
-  assert.ok(K.html().includes('Kiedy decydują banki centralne (USA, strefa euro, Wielka Brytania, Japonia) i kiedy wychodzą ważne dane z USA, strefy euro i Polski.') && !K.html().includes('z USA i strefy euro. Godziny'), 'podtytuł karty obejmuje nowe kraje dopiero z plikiem uzupełnienia');
+  assert.ok(K.html().includes('Kiedy decydują banki centralne (USA, strefa euro, Polska, Wielka Brytania, Japonia) i kiedy wychodzą ważne dane z USA, strefy euro i Polski.') && !K.html().includes('z USA i strefy euro. Godziny'), 'podtytuł karty obejmuje nowe kraje dopiero z plikiem uzupełnienia');
   // odświeżanie co 30 min pobiera oba pliki; zegar 5 min — żadnych zapytań
   const iv = K.ivs.find(x => x[1] === 30 * 60 * 1000); iv[0](); assert.equal(K.calls.filter(c => c === 'kalendarz').length, 2); assert.equal(K.calls.filter(c => c === 'kalendarz2').length, 2);
   const iv5 = K.ivs.find(x => x[1] === 5 * 60 * 1000), c0 = K.calls.length; iv5[0](); assert.equal(K.calls.length, c0);
@@ -31727,12 +31727,12 @@ const kal414 = (() => {
 test('v436: kalendarz makro — własna lista ważności (3 czerwony, 2 pomarańczowy), tylko najważniejsze terminy z obu plików, godziny polskie, flagi, bez opisów działania i informacji o pliku', () => {
   const sp = kal372.sp;
   const K = kal414.loaded('pl', kal414.files(), {now: '2026-10-28T19:30:00Z'});
-  assert.deepEqual(Object.keys(K.api.KALM_IMP).sort(), ['eu_cpi', 'eu_cpi_flash', 'eu_pkb_flash', 'eu_stopy', 'fomc', 'jp_stopy', 'pl_cpi', 'pl_pkb', 'uk_stopy', 'us_cpi', 'us_pce', 'us_pkb', 'us_praca', 'us_sprzedaz'], 'lista kodów ważnych terminów');
+  assert.deepEqual(Object.keys(K.api.KALM_IMP).sort(), ['eu_cpi', 'eu_cpi_flash', 'eu_pkb_flash', 'eu_stopy', 'fomc', 'jp_stopy', 'pl_cpi', 'pl_pkb', 'pl_stopy', 'uk_stopy', 'us_cpi', 'us_pce', 'us_pkb', 'us_praca', 'us_sprzedaz'], 'lista kodów ważnych terminów');
   const TAB = Object.assign({}, K.api.KAL_KODY, K.api.KAL2_KODY);
   assert.ok(Object.keys(K.api.KALM_IMP).every(k => TAB[k]), 'każdy kod z listy ważności jest w tabelach kodów karty (nazwa i region)');
   assert.deepEqual([...new Set(Object.values(K.api.KALM_IMP))].sort(), [2, 3], 'dwa stopnie: 3 (czerwony) i 2 (pomarańczowy)');
   const T = v96src.tFor('pl'); assert.ok(Object.keys(K.api.KALM_IMP).every(k => T((K.api.KAL2_KODY[k] ? 'kal375.e.' : 'kal372.e.') + k) !== (K.api.KAL2_KODY[k] ? 'kal375.e.' : 'kal372.e.') + k), 'każdy termin ma polską nazwę');
-  for (const k of ['fomc', 'eu_stopy', 'uk_stopy', 'jp_stopy', 'us_cpi', 'us_pce', 'us_praca', 'us_pkb']) assert.equal(K.api.KALM_IMP[k], 3, k + ': czerwony');
+  for (const k of ['fomc', 'eu_stopy', 'pl_stopy', 'uk_stopy', 'jp_stopy', 'us_cpi', 'us_pce', 'us_praca', 'us_pkb']) assert.equal(K.api.KALM_IMP[k], 3, k + ': czerwony');
   for (const k of ['us_sprzedaz', 'eu_cpi', 'pl_cpi']) assert.equal(K.api.KALM_IMP[k], 2, k + ': pomarańczowy');
   // dzień: dziś w Polsce = środa 28.10 (po zmianie czasu 25.10 jest CET: 19:30 UTC = 20:30); decyzja Fed 18:00 UTC = 19:00 — już była (bez wiersza wartości)
   K.api.KALM.p = 'd'; let h = K.api.kalmInner(), R = kal414.rows(h);
@@ -31863,7 +31863,7 @@ test('v436: kalendarz makro — wartości przy terminach: tylko świeże, popraw
   const val = (K, k) => K.api.kalmVal(ev(k)), txt = h => kal372.txt(h);
   let K = kal414.loaded('pl', kal414.files(), now);
   assert.equal(val(K, 'fomc'), '<span class="kmi-v" title="Stan na wt., 13 paź">Stopa obecnie: 3,75–4,00%</span>', 'stopa Fed to widełki 0,25 pp (wartość źródła = ich środek), data danych w podpowiedzi');
-  assert.equal(txt(val(K, 'eu_stopy')), 'Stopa obecnie: 2,50%'); assert.equal(txt(val(K, 'uk_stopy')), 'Stopa obecnie: 3,75%'); assert.equal(txt(val(K, 'jp_stopy')), 'Stopa obecnie: 1,25%');
+  assert.equal(txt(val(K, 'eu_stopy')), 'Stopa obecnie: 2,50%'); assert.equal(txt(val(K, 'uk_stopy')), 'Stopa obecnie: 3,75%'); assert.ok(html.includes("pl_stopy:'PL'"), 'v709: decyzja RPP z polską stopą'); assert.equal(txt(val(K, 'jp_stopy')), 'Stopa obecnie: 1,25%');
   assert.equal(txt(val(K, 'us_cpi')), 'Ostatnio (wrzesień 2026): 3,7% r/r, bazowa 2,6%'); assert.equal(txt(val(K, 'us_praca')), 'Ostatnio (wrzesień 2026): bezrobocie 4,2%, zatrudnienie +29 tys.');
   assert.equal(txt(val(K, 'us_pkb')), 'Ostatnio (Q2 2026): 2,2% w skali roku'); assert.equal(txt(val(K, 'eu_cpi_flash')), 'Ostatnio (sierpień 2026): 3,2% r/r'); assert.equal(txt(val(K, 'eu_cpi')), 'Ostatnio (sierpień 2026): 3,2% r/r'); assert.equal(txt(val(K, 'pl_cpi')), 'Ostatnio (sierpień 2026): 3,3% r/r');
   for (const k of ['us_pce', 'us_sprzedaz', 'eu_pkb_flash', 'pl_pkb', 'h41', 'constructor', '__proto__']) assert.equal(val(K, k), '', k + ': bez źródła wartości — bez wiersza');

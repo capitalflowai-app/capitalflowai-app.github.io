@@ -42849,17 +42849,18 @@ KAL2_FRED = (('us_cpi', 10, r'Consumer Price Index'), ('us_praca', 50, r'Employm
 KAL2_US_PLAN = {'us_cpi': {2027: (13, 11, 10, 13, 12, 10, 14, 11, 14, 14, 10, 10)}, 'us_praca': {2027: (8, 5, 5, 2, 7, 4, 2, 6, 3, 8, 5, 3)}}
 KAL2_FRED_MIN = 3                # dat każdego z dwóch wydań FRED w odpowiedzi co najmniej (obie serie są miesięczne)
 KAL2_BRAMKA = {'cpi_praca_us': (6, 1), 'dane_pl': (20, 1), 'bc_uk': (6, 0), 'bc_jp': (8, 0)}   # (rozpoznanych terminów w całej odpowiedzi co najmniej, w oknie pliku co najmniej)
-KAL2_BRAK_STALE = ('pl_bank', 'pl_szybki')   # obszary bez maszynowego terminarza (zob. wyżej); części, które zawiodą bez żadnych terminów, dochodzą do listy dynamicznie
+KAL2_BRAK_STALE = ('pl_bank', 'pl_szybki')   # v709: pl_bank tylko poza okresem znanego harmonogramu RPP (kal2_rpp_znane); obszary bez maszynowego terminarza (zob. wyżej); części, które zawiodą bez żadnych terminów, dochodzą do listy dynamicznie
 KAL2_BRAK_CZESC = {'cpi_praca_us': 'us_praca', 'dane_pl': 'pl_dane', 'bc_uk': 'uk_bank', 'bc_jp': 'jp_bank'}
-KAL2_BRAK_POWOD = {'pl_bank': 'Terminarz posiedzeń Rady Polityki Pieniężnej jest dostępny tylko w serwisie banku centralnego, który odpowiada ochroną przed automatami (blokady nie obchodzimy); innego oficjalnego pliku z tymi terminami nie ma, a kopie w serwisach informacyjnych nie są źródłem urzędowym — dat nie wpisujemy (sprawdzone 2026-10-17)',
+KAL2_BRAK_POWOD = {'pl_bank': 'Terminy posiedzeń Rady Polityki Pieniężnej na ten okres nie są jeszcze znane: dopisujemy je raz w roku z ogłoszonego harmonogramu (serwis banku centralnego odpowiada ochroną przed automatami, której nie obchodzimy) — dat z domysłu nie wpisujemy (sprawdzone 2026-10-17)',
                    'pl_szybki': 'Terminu szybkiego szacunku inflacji nie ma ani w arkuszu kalendarza upowszechniania danych urzędu statystycznego, ani w jego kalendarium z wyprzedzeniem (kalendarium pokazuje wydania już ogłoszone i zapowiedzi regionalne) — daty nie wpisujemy (sprawdzone 2026-10-17)'}   # v390: dlaczego obszar jest w polu brak (plik data/kalendarz2.json, pole brak_powod); tylko dla stałych braków, bez nazw dostawców
 # kod terminu → (region, waga 1–3): waga to nasza ocena wpływu na rynki, nie prognoza
-KAL2_KODY = {'us_cpi': ('us', 3), 'us_praca': ('us', 3), 'pl_cpi': ('pl', 2), 'pl_pkb': ('pl', 2), 'pl_prod': ('pl', 1), 'pl_praca': ('pl', 1), 'uk_stopy': ('gb', 3), 'jp_stopy': ('jp', 3)}
-KAL2_GODZ = {'us': ('ET', 8, 30), 'pl': ('PL', 10, 0), 'uk': ('UK', 12, 0), 'jp': ('JP', 12, 0)}   # godzina „z reguły” w czasie lokalnym (strefa, godzina, minuta)
+KAL2_KODY = {'us_cpi': ('us', 3), 'us_praca': ('us', 3), 'pl_cpi': ('pl', 2), 'pl_pkb': ('pl', 2), 'pl_prod': ('pl', 1), 'pl_praca': ('pl', 1), 'uk_stopy': ('gb', 3), 'jp_stopy': ('jp', 3),
+             'pl_stopy': ('pl', 3)}   # v709: decyzja RPP
+KAL2_GODZ = {'us': ('ET', 8, 30), 'pl': ('PL', 10, 0), 'rpp': ('PL', 16, 0), 'uk': ('UK', 12, 0), 'jp': ('JP', 12, 0)}   # godzina „z reguły” w czasie lokalnym (strefa, godzina, minuta)
 KAL2_GUS_REG = ((r'Wskaźniki cen towarów i usług konsumpcyjnych$', 'pl_cpi'), (r'Rachunki narodowe$', 'pl_pkb'), (r'Indeks produkcji$', 'pl_prod'), (r'Pracujący$', 'pl_praca'))
 KAL2_MIESIACE3 = {m: i for i, m in enumerate(('jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'), 1)}
 KAL2_DNI3 = ('mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun')
-KAL2_SRC = ('CapitalFlowAI — uzupełnienie kalendarza: inflacja i zatrudnienie USA (kalendarz wydań), oficjalny kalendarz danych Polski, terminy decyzji banków centralnych Wielkiej Brytanii i Japonii; '
+KAL2_SRC = ('CapitalFlowAI — uzupełnienie kalendarza: inflacja i zatrudnienie USA (kalendarz wydań), oficjalny kalendarz danych Polski, terminy decyzji banków centralnych Wielkiej Brytanii, Japonii i Polski; '
             'czas w UTC, godziny przeliczone regułą zmiany czasu, godziny „z reguły” oznaczone g = r')
 
 
@@ -42940,6 +42941,24 @@ def kal2_us_plan(j, kod, od, do):
             if kal_w_oknie(u, od, do):
                 out.append(kal2_zdarzenie(u, kod))
     return out
+
+
+def kal2_rpp_lista():
+    """v709: dni decyzji Rady Polityki Pieniężnej z ogłoszonego harmonogramu — jedna lista dla kalendarza i karty stóp (kontrola.STOPY_TERMINY)."""
+    return _kontrola_mod().STOPY_TERMINY['PL']
+
+
+def kal2_rpp_znane(od, do):
+    """Okno pliku zachodzi na okres ogłoszonego harmonogramu (między posiedzeniami okno może być puste — to nie brak)."""
+    L = kal2_rpp_lista()
+    return L[0] <= do.isoformat() and od.isoformat() <= L[-1]
+
+
+def kal2_rpp(od, do):
+    """Decyzje RPP w oknie; stałej godziny bank nie podaje — zwykle po południu, stąd 16:00 „z reguły” (g = r)."""
+    strefa, gg, mm = KAL2_GODZ['rpp']
+    u = [kal2_na_utc(strefa, *map(int, d.split('-')), gg, mm) for d in kal2_rpp_lista()]
+    return [kal2_zdarzenie(x, 'pl_stopy') for x in u if kal_w_oknie(x, od, do)]
 
 
 def kal2_gus_url(tekst, rok):
@@ -43128,6 +43147,8 @@ def kal2_czesc(k, od, do, key):
         raise RuntimeError(f'rozpoznano {rozp} terminów (co najmniej {mn_r}) — zmieniony układ źródła?')
     if len(ev) < mn_o:
         raise RuntimeError(f'brak terminów w oknie {od} … {do} — zmieniony układ źródła albo pusty terminarz')
+    if k == 'dane_pl':   # v709: po bramkach, żeby decyzja RPP nie zakryła pustego kalendarza danych
+        ev = kal_koniec(ev + kal2_rpp(od, do))
     return ev, [rozp, len(ev)]
 
 
@@ -43160,7 +43181,7 @@ def build_kalendarz2(prev=None, key=None, run_t0=None):
                     out['n'][k] = pn
     if not any(out['ok'].values()):
         raise RuntimeError('żadna część nie odpowiedziała')
-    out['brak'] = list(KAL2_BRAK_STALE) + [KAL2_BRAK_CZESC[k] for k in KAL2_PARTS if out['ok'].get(k) is False and not out['e'].get(k)]
+    out['brak'] = [b for b in KAL2_BRAK_STALE if b != 'pl_bank' or not kal2_rpp_znane(od, do)] + [KAL2_BRAK_CZESC[k] for k in KAL2_PARTS if out['ok'].get(k) is False and not out['e'].get(k)]
     out['brak_powod'] = {k: KAL2_BRAK_POWOD[k] for k in out['brak'] if k in KAL2_BRAK_POWOD}   # v390: uzasadnienie stałych braków (część, która zawiodła, ma błąd w errs)
     return out
 

@@ -11228,7 +11228,7 @@ KAL2_K_BEZ_OKNA = ('cpi_praca_us', 'dane_pl')   # części, które muszą mieć 
 KAL2_K_NAZWA = {'cpi_praca_us': 'FRED', 'dane_pl': 'GUS', 'bc_uk': 'BoE', 'bc_jp': 'BoJ'}   # nazwy części w komunikatach kontroli (raport wewnętrzny, nie strona)
 KAL2_K_ETYKIETA = {'cpi_praca_us': 'Kalendarz 2: terminy inflacji i zatrudnienia USA (pobranie)', 'dane_pl': 'Kalendarz 2: kalendarz danych Polski (pobranie)',
                    'bc_uk': 'Kalendarz 2: terminy decyzji banku Anglii (pobranie)', 'bc_jp': 'Kalendarz 2: terminy posiedzeń banku Japonii (pobranie)'}
-KAL2_K_KODY = {'us_cpi': ('us', 3), 'us_praca': ('us', 3), 'pl_cpi': ('pl', 2), 'pl_pkb': ('pl', 2), 'pl_prod': ('pl', 1), 'pl_praca': ('pl', 1), 'uk_stopy': ('gb', 3), 'jp_stopy': ('jp', 3)}
+KAL2_K_KODY = {'us_cpi': ('us', 3), 'us_praca': ('us', 3), 'pl_cpi': ('pl', 2), 'pl_pkb': ('pl', 2), 'pl_prod': ('pl', 1), 'pl_praca': ('pl', 1), 'uk_stopy': ('gb', 3), 'jp_stopy': ('jp', 3), 'pl_stopy': ('pl', 3)}
 
 
 def kalendarz2_spojnosc(j):

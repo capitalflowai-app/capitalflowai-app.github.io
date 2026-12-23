@@ -55285,7 +55285,7 @@ class KalendarzV375(unittest.TestCase):
     U = datetime.timezone.utc
     NOW = '2026-10-15T09:00:00+00:00'
     OD, DO = datetime.date(2026, 10, 14), datetime.date(2026, 11, 14)
-    KODY = ['jp_stopy', 'pl_cpi', 'pl_pkb', 'pl_praca', 'pl_prod', 'uk_stopy', 'us_cpi', 'us_praca']
+    KODY = ['jp_stopy', 'pl_cpi', 'pl_pkb', 'pl_praca', 'pl_prod', 'pl_stopy', 'uk_stopy', 'us_cpi', 'us_praca']
     KEY = 'sekretny-klucz-fred-1234567890'
 
     def setUp(self):
@@ -55565,7 +55565,7 @@ class KalendarzV375(unittest.TestCase):
             p27 = {k: [v[0]] + ['-'] * 11 for k, v in self.GUS.items()}
             p27['Wskaźniki cen towarów i usług konsumpcyjnych'] = ['14.01.2027 (12 2026)'] + ['-'] * 11
             o = self.build(gus={'2026': self.xlsx(), '2027': self.xlsx(p27)}, cpi=self.fred_daty(10, ['2027-01-13', '2026-12-10', '2026-11-12', '2026-10-14', '2026-09-11', '2026-08-12']))
-            self.assertTrue(o['ok']['dane_pl']); self.assertEqual([(e['t'][:10], e['k']) for e in o['e']['dane_pl']], [('2026-12-21', 'pl_prod'), ('2026-12-23', 'pl_praca'), ('2027-01-14', 'pl_cpi')][:3])
+            self.assertTrue(o['ok']['dane_pl']); self.assertEqual([(e['t'][:10], e['k']) for e in o['e']['dane_pl']], [('2026-12-21', 'pl_prod'), ('2026-12-23', 'pl_praca'), ('2027-01-13', 'pl_stopy'), ('2027-01-14', 'pl_cpi')])
             o2 = self.build(gus={'2026': self.xlsx(), '2027': urllib.error.HTTPError('u', 404, 'Not Found', {}, None)})
             self.assertTrue(o2['ok']['dane_pl'], 'plik następnego roku jeszcze nieopublikowany — nie błąd'); self.assertEqual(sum(1 for u in self.log if 'sdds_kalendarz' in u), 2)
             o3 = self.build(gus={'2026': urllib.error.HTTPError('u', 404, 'Not Found', {}, None), '2027': self.xlsx(p27)})
@@ -93973,3 +93973,44 @@ class TerminyStopV708(unittest.TestCase):
         import inspect
         self.assertIn("u = u + stopy_terminy_uwagi(files)", inspect.getsource(self.k)); self.assertGreaterEqual(zd.STOPY_WER, 708)
         self.assertIn("'nast': {a: L for a, L in _kontrola_mod().stopy_terminy(_ix_dt(NOW)).items() if a in rows}", inspect.getsource(zd.build_stopy))
+
+
+class KalendarzRppV709(unittest.TestCase):
+    """v709: decyzje RPP w kalendarzu — z tej samej listy co karta stóp; poza okresem harmonogramu obszar dalej w polu brak; awaria kalendarza danych nie kasuje terminu RPP."""
+
+    def setUp(self):
+        zd.META['errors'].clear(); zd.META['notes'].clear(); zd.META['ok'].clear()
+
+    def build(self, now, prev=None, padnie=()):
+        gus = [{'t': now[:10] + 'T09:00Z', 'k': 'pl_prod', 'r': 'pl', 'w': 1, 'g': 'r'}]
+        def http(u, *a, **k):
+            if 'stat.gov' in u and 'dane_pl' in padnie:
+                raise RuntimeError('HTTP Error 503')
+            return b'x'
+        with mock.patch.object(zd, 'NOW', now + 'T09:00:00+00:00'), mock.patch.object(zd.time, 'sleep'), mock.patch.object(zd, 'kal2_http', side_effect=http), \
+                mock.patch.object(zd, 'kal2_gus_url', return_value='https://stat.gov.pl/x.xlsx'), mock.patch.object(zd, 'kal2_gus', return_value=(gus, 39)), \
+                mock.patch.object(zd, 'kal2_boe', return_value=([], 16)), mock.patch.object(zd, 'kal2_boj', return_value=([], 16)):
+            return zd.build_kalendarz2(prev, None)
+
+    def test_termin_w_oknie_i_brak_znika(self):
+        o = self.build('2026-12-23'); E = o['e']['dane_pl']
+        self.assertEqual([e for e in E if e['k'] == 'pl_stopy'], [{'t': '2027-01-13T15:00Z', 'k': 'pl_stopy', 'r': 'pl', 'w': 3, 'g': 'r'}], '16:00 zimą = 15:00 UTC')
+        self.assertEqual(len(E), o['n']['dane_pl'][1]); self.assertEqual([e['t'] for e in E], sorted(e['t'] for e in E))
+        self.assertNotIn('pl_bank', o['brak']); self.assertNotIn('pl_bank', o['brak_powod']); self.assertIn('pl_szybki', o['brak'])
+        self.assertEqual([e['t'] for e in self.build('2027-07-01')['e']['dane_pl'] if e['k'] == 'pl_stopy'], ['2027-07-07T14:00Z'], 'latem 14:00 UTC')
+        x = self.build('2027-07-20'); self.assertFalse([e for e in x['e']['dane_pl'] if e['k'] == 'pl_stopy']); self.assertNotIn('pl_bank', x['brak'], 'sierpień bez decyzji to nie brak terminarza')
+        self.assertEqual(zd._kontrola_mod().kalendarz2_spojnosc(o), [])
+
+    def test_poza_harmonogramem_dalej_brak(self):
+        for now in ('2026-10-15', '2027-12-20'):
+            o = self.build(now); self.assertIn('pl_bank', o['brak'], now); self.assertIn('pl_bank', o['brak_powod']); self.assertFalse([e for e in o['e']['dane_pl'] if e['k'] == 'pl_stopy'])
+
+    def test_awaria_danych_zostawia_termin_rpp(self):
+        p = self.build('2026-12-23'); o = self.build('2026-12-24', p, ('dane_pl',))
+        self.assertIs(o['ok']['dane_pl'], False); self.assertEqual([e['t'] for e in o['e']['dane_pl'] if e['k'] == 'pl_stopy'], ['2027-01-13T15:00Z'])
+
+    def test_te_same_kody_wszedzie(self):
+        import pathlib
+        d = pathlib.Path(os.path.dirname(os.path.abspath(zd.__file__)))
+        self.assertEqual(zd._kontrola_mod().KAL2_K_KODY, zd.KAL2_KODY)
+        self.assertIn("'pl_stopy': ('Decyzja RPP", (d / 'narzedzia' / 'strony_seo.py').read_text(encoding='utf-8')); self.assertIn("pl_stopy:'PL'", (d / 'index.html').read_text(encoding='utf-8'))

@@ -403,7 +403,7 @@ def t_stablecoiny(site, lang):
 WYD = {   # te same nazwy co w kalendarzu na stronie głównej; wydarzenie spoza listy = pominięte
     'fomc': ('Decyzja Fed o stopach procentowych', 'Fed interest-rate decision'), 'fomc_min': ('Protokół z posiedzenia Fed', 'Minutes of the Fed meeting'),
     'eu_stopy': ('Decyzja EBC o stopach procentowych', 'ECB interest-rate decision'), 'uk_stopy': ('Decyzja Banku Anglii o stopach procentowych', 'Bank of England interest-rate decision'),
-    'jp_stopy': ('Decyzja Banku Japonii o stopach procentowych', 'Bank of Japan interest-rate decision'), 'us_pkb': ('PKB USA', 'US GDP'),
+    'jp_stopy': ('Decyzja Banku Japonii o stopach procentowych', 'Bank of Japan interest-rate decision'), 'pl_stopy': ('Decyzja RPP o stopach procentowych w Polsce', 'Polish central bank (NBP) interest-rate decision'), 'us_pkb': ('PKB USA', 'US GDP'),
     'us_pce': ('Inflacja PCE i wydatki Amerykanów', 'PCE inflation and US consumer spending'), 'us_sprzedaz': ('Sprzedaż detaliczna w USA', 'US retail sales'),
     'us_cpi': ('Inflacja CPI w USA', 'US CPI inflation'), 'us_praca': ('Rynek pracy USA: zatrudnienie i bezrobocie', 'US jobs report: employment and unemployment'),
     'eu_cpi_flash': ('Inflacja w strefie euro: szybki szacunek', 'Euro-area inflation: flash estimate'), 'eu_cpi': ('Inflacja w strefie euro: odczyt końcowy', 'Euro-area inflation: final reading'),
