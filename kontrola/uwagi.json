@@ -2,9 +2,9 @@
 "start": "2026-12-18T12:19:06+00:00",
 "u": {
 "ARKB druga kontrola przepływów ETF bitcoina : plik wydawcy kończy się na a strona ma już sesję — plik nieaktualny próg , nowsze sesje bez kontroli": {
-"n": 9,
+"n": 10,
 "od": "2026-12-22T07:31:49+00:00",
-"ost": "2026-12-23T07:20:37+00:00"
+"ost": "2026-12-23T07:28:45+00:00"
 },
 "ETF BTC: suma przepływów funduszy USD ≠ przepływ USD — źródło podaje fundusze z innego niż zestawienie; przepływy funduszy ukryte do zgodności, w zapisie kontroli nie liczone": {
 "n": 1,
@@ -67,9 +67,9 @@
 "ost": "2026-12-21T15:47:07+00:00"
 },
 "TARGET: salda krajów strefy euro EBC, miesięcznie : dane z — miesiąc danych starszy niż od końca — źródło spóźnia się z publikacją zwykle ok. ; najwyżej uwaga": {
-"n": 22,
+"n": 23,
 "od": "2026-12-21T00:25:11+00:00",
-"ost": "2026-12-23T07:20:37+00:00"
+"ost": "2026-12-23T07:28:45+00:00"
 },
 "USDT skarbiec — odczyt sieci Ethereum: brak tej części w pliku źródło nie odpowiada od ponad": {
 "n": 2,
@@ -176,11 +176,6 @@
 "od": "2026-12-20T12:59:14+00:00",
 "ost": "2026-12-20T12:59:14+00:00"
 },
-"kontrola zakładek wszystkie: przerysowania dużych sekcji przy wczytywaniu najwięcej — sekcja „inst” — strona spowalnia telefon": {
-"n": 1,
-"od": "2026-12-20T07:24:17+00:00",
-"ost": "2026-12-20T07:24:17+00:00"
-},
 "liczba wygląda na błąd zapisu u wydawcy ; zero zamiast braku albo jeden odczyt, po którym liczba wraca — zbieracz powinien ją odrzucać: klimat/po/rows[ ] →": {
 "n": 1,
 "od": "2026-12-21T12:03:41+00:00",
@@ -197,19 +192,14 @@
 "ost": "2026-12-21T07:35:26+00:00"
 },
 "nagły skok liczby ; sprawdzone szeregi: — zła jednostka, podział albo wypłata funduszu, zmiana u wydawcy albo prawdziwy ruch: ucits-przeplywy/seria/g/ew/rows[ ] → × największej wcześniejszej zmiany ; ucits-przeplywy/seria/g/usa/rows[ ] → × ": {
-"n": 1,
-"od": "2026-12-23T07:20:37+00:00",
-"ost": "2026-12-23T07:20:37+00:00"
+"n": 2,
+"od": "2026-12-23T07:12:18+00:00",
+"ost": "2026-12-23T07:28:45+00:00"
 },
 "nagły skok liczby ; sprawdzone szeregi: — zła jednostka, podział albo wypłata funduszu, zmiana u wydawcy albo prawdziwy ruch: wieloryby/hist/KuCoin[ ] → × największej wcześniejszej zmiany": {
 "n": 14,
 "od": "2026-12-19T11:37:21+00:00",
 "ost": "2026-12-20T23:16:26+00:00"
-},
-"nastroje.json: części bez odpowiedzi: alt": {
-"n": 7,
-"od": "2026-12-18T20:37:52+00:00",
-"ost": "2026-12-20T07:24:17+00:00"
 },
 "obce.json: części bez odpowiedzi: th": {
 "n": 27,
@@ -235,6 +225,11 @@
 "n": 5,
 "od": "2026-12-22T17:42:43+00:00",
 "ost": "2026-12-23T07:20:37+00:00"
+},
+"porty: Nhava Sheva — zawinięcia rok do roku zakres … — sprawdzić": {
+"n": 1,
+"od": "2026-12-23T07:28:45+00:00",
+"ost": "2026-12-23T07:28:45+00:00"
 },
 "prad.json: części bez odpowiedzi: uk": {
 "n": 6,
@@ -262,14 +257,14 @@
 "ost": "2026-12-20T23:16:26+00:00"
 },
 "surowce: pozycje producentów — ropa Murban, Abu Zabi stan na wtorek, publ. w piątek : dane z — próg — najwyżej uwaga": {
-"n": 47,
+"n": 48,
 "od": "2026-12-18T12:19:06+00:00",
-"ost": "2026-12-23T07:20:37+00:00"
+"ost": "2026-12-23T07:28:45+00:00"
 },
 "surowce: ropa i gaz dziennie strona dzienna T API co tydzień : dane z — próg godziny robocze — najwyżej uwaga; spodziewana publikacja": {
-"n": 16,
+"n": 17,
 "od": "2026-12-21T15:31:47+00:00",
-"ost": "2026-12-23T07:20:37+00:00"
+"ost": "2026-12-23T07:28:45+00:00"
 },
 "sw.js: HTTP": {
 "n": 1,
@@ -282,9 +277,9 @@
 "ost": "2026-12-22T13:21:56+00:00"
 },
 "tokenizowane aktywa dane emitentów : xStocks — pominięte tokeny bez dowodu rezerw mogą być warte do USD wartości produktu : emitent może nie publikować dowodu dla tokenów w obiegu; produkt dalej w sumach tylko uwaga": {
-"n": 47,
+"n": 48,
 "od": "2026-12-18T12:19:06+00:00",
-"ost": "2026-12-23T07:20:37+00:00"
+"ost": "2026-12-23T07:28:45+00:00"
 },
 "tokenizowane aktywa: zmiana produktów z listy — własna vs źródło różnica pkt proc., próg ; źródło liczy od punktu godzinowego sprzed , my od dziennego zapisu z chwili pobrania — sprawdzić, czy różnica się utrzymuje": {
 "n": 19,
@@ -330,11 +325,6 @@
 "n": 1,
 "od": "2026-12-20T12:37:24+00:00",
 "ost": "2026-12-20T12:37:24+00:00"
-},
-"zbieracz zgłasza błędy w kolejnych dniach kontroli USDT skarbiec eth: HTTP Error Forbidden; surowce prąd i CO uk: zły kształt miksu — strona i publikacja działają; jeśli trwa dłużej niż : uruchom naprawę np. Claude z plikiem kontrola/ostatn": {
-"n": 1,
-"od": "2026-12-20T07:24:17+00:00",
-"ost": "2026-12-20T07:24:17+00:00"
 },
 "zbieracz zgłasza błędy w kolejnych dniach kontroli porty pt: błąd warstwy: Unable to perform query. Too many requests.; surowce eia: HTTP Error Forbidden — strona i publikacja działają; jeśli trwa dłużej niż : uruchom naprawę np. Claude z p": {
 "n": 1,
@@ -391,20 +381,15 @@
 "od": "2026-12-20T20:11:02+00:00",
 "ost": "2026-12-20T20:11:02+00:00"
 },
-"źródła bez odpowiedzi w ostatnim przebiegu: obce_th, polska _knf, prad_uk, usdt_eth": {
-"n": 1,
-"od": "2026-12-20T07:24:17+00:00",
-"ost": "2026-12-20T07:24:17+00:00"
-},
 "źródła bez odpowiedzi w ostatnim przebiegu: obce_th, polska _knf, surowce_ceny": {
 "n": 3,
 "od": "2026-12-19T13:11:48+00:00",
 "ost": "2026-12-20T23:16:26+00:00"
 },
 "źródła bez odpowiedzi w ostatnim przebiegu: polska _knf": {
-"n": 4,
+"n": 5,
 "od": "2026-12-21T07:26:51+00:00",
-"ost": "2026-12-23T07:20:37+00:00"
+"ost": "2026-12-23T07:28:45+00:00"
 },
 "źródła odpowiadają, ale nie przybywa danych : obce/th/ stoi ostatnia data , zwykle co": {
 "n": 1,
