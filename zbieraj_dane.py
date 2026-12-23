@@ -419,8 +419,9 @@ def plik_strony():
     Wcześniej (v627) to samo mają już FINRA i dwa wykazy MiCA (plik_szukaj), a GUS, KNF, OKX i v676 — własne wzory nazw."""
     if not _PLIK_STRONY:
         fca = 'https://www.fca.org.uk/markets/short-selling/notification-disclosure-net-short-positions'
+        jgb = 'https://www.mof.go.jp/english/policy/jgbs/reference/interest_rate/index.htm'
         _PLIK_STRONY.update({
-            KRZ_JP_URL: 'https://www.mof.go.jp/english/policy/jgbs/reference/interest_rate/index.htm',
+            KRZ_JP_URL: jgb, KRZ_JP_HURL: jgb,   # v703: także plik z całą historią
             MOF_URL: 'https://www.mof.go.jp/english/policy/international_policy/reference/itn_transactions_in_securities/index.htm',
             NKG_SC_URL: 'https://www.newyorkfed.org/microeconomics/sce',
             NP_EPU_URL: 'https://www.policyuncertainty.com/us_monthly.html',
@@ -429,6 +430,9 @@ def plik_strony():
             SU_FAO_URL: 'https://www.fao.org/worldfoodsituation/foodpricesindex/en/',
             FDD_URL['h8']: FDD_BASE + 'h8/current/default.htm', FDD_URL['cp']: FDD_BASE + 'cp/default.htm',
             FDD_URL['so']: 'https://www.federalreserve.gov/data/scoos.htm', FDD_URL['sl']: 'https://www.federalreserve.gov/data/sloos.htm'})
+        # v703 (sprawdzone 23.12.2026): trzy pliki nastrojów konsumentów z USA i dwa ropociągi Kanady (strona zbioru danych jest na innym serwerze niż pliki)
+        _PLIK_STRONY.update({u: NKG_MI_HTML + 'tables.html' for u, _ in NKG_MI_CSV.values()})
+        _PLIK_STRONY.update({KDL_RP_URL.format(p=p): 'https://open.canada.ca/data/en/dataset/dc343c43-a592-4a27-8ee7-c77df56afb34' for p in ('keystone', 'trans-mountain')})
         _PLIK_ZAPYT.add(SU_FAO_URL)   # link na stronie z numerem wersji w zapytaniu (?sfvrsn=…&download=true)
     return _PLIK_STRONY
 

@@ -88984,7 +88984,7 @@ class PlikiAdresyV680(unittest.TestCase):
 
     def test_lista_i_pamiec(self):
         P = zd.plik_strony()
-        self.assertEqual(len(P), 12)
+        self.assertEqual(len(P), 18)   # v703: +6
         for k, s in P.items():
             self.assertTrue(k.startswith('https://') and s.startswith('https://') and '{' not in k, k)
         zd.pliki_adresy_wczytaj({zd.MOF_URL: {'nowy': 'https://www.mof.go.jp/x/week.csv', 'od': self.NOW, 'szukano': self.NOW},
@@ -93647,3 +93647,18 @@ class AiOkresV701(unittest.TestCase):
             zl = [x for x in re.split(r'(?<=[.])\s+(?=[A-ZŁŚŻ])', w[k]) if re.search(r'\d', x) and not m.D.MA_OKRES[k == 'en'].search(x)]
             self.assertEqual(zl, [], w[k]); self.assertGreaterEqual(len(F), 2)
         self.assertIn('D.z_okresem(', open(os.path.join(self.ROOT, 'narzedzia', 'ai_krypto.py'), encoding='utf-8').read())
+
+
+# ===================== v703: PRZENIESIONY PLIK — KOLEJNE STRONY WYDAWCÓW =====================
+class PlikStronyV703(unittest.TestCase):
+    """Fragmenty prawdziwych stron wydawców z 23.12.2026, z adresem pliku zmienionym jak po przeniesieniu."""
+    def test_nowy_adres_ze_strony(self):
+        jgb = '<a href="/english/policy/jgbs/reference/interest_rate/jgbcme.csv">Current month</a><a href="hist2/jgbcme_all.csv">All</a>'
+        mi = ''.join(f'<a href="/files2/{n}.{r}">{r}</a>' for n in ('tbmics', 'tbmiccice', 'tbmpx1px5') for r in ('pdf', 'xls', 'csv'))
+        ca = ''.join(f'<a href="https://www.cer-rec.gc.ca/open/energy/tc2/{p}-throughput-and-capacity.csv">CSV</a>' for p in ('archived-trans-mountain', 'keystone', 'trans-mountain', 'enbridge-mainline'))
+        P = zd.plik_strony()
+        for u, tresc, nowy in ([(zd.KRZ_JP_HURL, jgb, 'https://www.mof.go.jp/english/policy/jgbs/reference/interest_rate/hist2/jgbcme_all.csv')]
+                               + [(u, mi, u.replace('/files/', '/files2/')) for u, _ in zd.NKG_MI_CSV.values()]
+                               + [(zd.KDL_RP_URL.format(p=p), ca, f'https://www.cer-rec.gc.ca/open/energy/tc2/{p}-throughput-and-capacity.csv') for p in ('keystone', 'trans-mountain')]):
+            self.assertIn(u, P); self.assertEqual(zd.adres_z_strony(u, P[u], tresc), nowy)
+        self.assertIsNone(zd.adres_z_strony(zd.KRZ_JP_URL, P[zd.KRZ_JP_URL], jgb), 'plik nieprzeniesiony — bez nowego adresu')
