@@ -13616,7 +13616,7 @@ test('v238: stopy banków centralnych — od najwyższej, Turcja poza skalą (pa
   assert.ok(!/undefined|NaN/.test(w));
 });
 test('v238: wykres w spBlock nad tabelą; styl i telefon; słownik EXTRA189 (10 języków, czysty JSON, linia for po EXTRA188)', () => {
-  assert.ok(/<p class="pnote">\$\{t\('sp\.sub'\)\}<\/p>\$\{typeof srSkrot==='function'\?srSkrot\(D\):''\}\$\{spWyk\(D\)\}(?:\$\{typeof \w+==='function'\?\w+\(\):''\})?<div class="list-wrap"><table class="etft"><thead><tr><th>\$\{t\('sp\.c\.cb'\)\}<\/th>/.test(html), 'nad tabelą');
+  assert.ok(/<p class="pnote">\$\{t\('sp\.sub'\)\}<\/p>(?:\$\{typeof spAi==='function'\?spAi\(\):''\})?\$\{typeof srSkrot==='function'\?srSkrot\(D\):''\}\$\{spWyk\(D\)\}(?:\$\{typeof \w+==='function'\?\w+\(\):''\})?<div class="list-wrap"><table class="etft"><thead><tr><th>\$\{t\('sp\.c\.cb'\)\}<\/th>/.test(html), 'nad tabelą');
   assert.ok(html.includes('@media (max-width:520px){#inst .spw-r{') && html.includes('#inst .spw-us .spw-n{color:var(--tx);font-weight:600}'));
   const i = html.indexOf('const EXTRA189='), j = html.indexOf(';\n', i), D = JSON.parse(html.slice(i + 'const EXTRA189='.length, j));
   assert.deepEqual(Object.keys(D).sort(), ['en', 'pl']);
@@ -25806,7 +25806,7 @@ const rl366 = (() => {
     const doc = {hidden: false, addEventListener: (e, f) => lis.push([e, f]), querySelector: q => { const m = /data-srs="(\w*)"/.exec(q); return m ? {focus: () => { doc.focused = m[1]; }} : null; }};
     const wkBars = (rows, op) => { bars.push({rows, op}); return '<bars aria="' + op.aria + '">' + rows.map(r => `[${r.l}|${r.v}|${r.vt}|${r.tip}]`).join('') + '</bars>'; };
     const api = new Function('t', 'gOk', 'renderInst', 'instSign', 'nfmt', 'instFoot', 'escH', 'engDate', 'gtI', 'wkBars', 'document', 'srvJSON', 'setTimeout', 'setInterval', 'LANG', 'LOCALE', 'ISO32',
-      instRowSrc + spSrc + '\n' + code + '\nreturn {SP, spApply, spBlock, RL, rrReal, rrOrder, rrSort, rrClick, rrAfter, rrTd, rrTh, nsBlock, nsLast, nsOk, rrInfOk, rrLoad, wiInfl, inLista, inInfl, srSkrot, dnTh, dnTd, dnZdanie, GP, gpBlock};')(
+      instRowSrc + spSrc + '\n' + code + '\nreturn {SP, spApply, spBlock, spAiApply, RL, rrReal, rrOrder, rrSort, rrClick, rrAfter, rrTd, rrTh, nsBlock, nsLast, nsOk, rrInfOk, rrLoad, wiInfl, inLista, inInfl, srSkrot, dnTh, dnTd, dnZdanie, GP, gpBlock};')(
       v96src.tFor(L), () => {}, () => { renders++; }, v => v > 0 ? '+' : (v < 0 ? '−' : ''), F.nfmt, d => escH(d) + ' · wiek(' + d + ')', escH, s => 'D:' + s, gI, wkBars, doc, srv,
       (f, ms) => { tos.push([f, ms]); return tos.length; }, (f, ms) => { ivs.push([f, ms]); return ivs.length; }, L, LOC, {POL: 'PL', USA: 'US', DEU: 'DE', IND: 'IN', TUR: 'TR', CAN: 'CA'});
     return {api, calls, lis, ivs, tos, bars, doc, renders: () => renders, F};
@@ -41350,4 +41350,11 @@ test('v728: inflacja w pozostałych krajach świata — zdanie z najwyższą i n
   for (const q of [s, e]) assert.ok(!/NaN|undefined|null|in728|\b(?:BIS|OECD|IMF|MFW)\b/.test(q));
   for (const x of [null, [], {}, {UA: N.UA}]) assert.ok(!mk('pl', x).api.spBlock().includes('in728') && !rl366.txt(mk('pl', x).api.spBlock()).includes('pozostałych krajach'), 'mniej niż 10 krajów: bez bloku');
   assert.equal(rl366.mk('pl').api.inInfl({order: ['US'], rows: {}}), ''); assert.ok(html.includes('#inst .in-ch .wk-rows{display:block;columns:2') && html.includes("(typeof inInfl==='function'?inInfl(D):'')"));
+});
+test('v730: tekst AI o stopach i inflacji w karcie banków centralnych — pod nagłówkiem, w języku strony; stary, zepsuty albo z przyszłości = bez akapitu; znaki specjalne zabezpieczone', () => {
+  const at = new Date(Date.now() - 3600e3).toISOString(), A = {v: 1, at, pl: 'W Polsce stopa wynosi 3,75%. <b>x</b>', en: 'In Poland the rate is 3.75%.'}, mk = (L, a) => { const K = rl366.mk(L); K.api.spApply(rl366.clone(rl366.STO)); K.api.spAiApply(a); return K; };
+  const h = mk('pl', A).api.spBlock(); assert.ok(h.includes('<div class="zag-ai">') && h.includes('W Polsce stopa wynosi 3,75%. &lt;b&gt;x&lt;/b&gt;') && h.indexOf('zag-ai') < h.indexOf('<table'), 'nad tabelą'); assert.ok(rl366.txt(h).includes('W kilku zdaniach') && rl366.txt(h).includes('to nie jest porada'));
+  const e = rl366.txt(mk('en', A).api.spBlock()); assert.ok(e.includes('In Poland the rate is 3.75%.') && e.includes('this is not advice') && !e.includes('W Polsce'));
+  for (const x of [null, [], {}, {...A, v: 2}, {...A, at: 'x'}, {...A, pl: ''}, {...A, pl: 7}, {...A, pl: 'a'.repeat(1201)}, {...A, at: new Date(Date.now() - 37 * 3600e3).toISOString()}, {...A, at: new Date(Date.now() + 2 * 3600e3).toISOString()}]) assert.ok(!mk('pl', x).api.spBlock().includes('zag-ai'), JSON.stringify(x).slice(0, 60));
+  assert.equal(mk('pl', A).renders(), 2, 'tekst po stopach odświeża kartę'); const K = rl366.mk('pl'); K.api.spAiApply(A); assert.equal(K.renders(), 0, 'bez stóp nie ma karty'); assert.ok(html.includes("srvJSON('ai-stopy').then(j=>{spAiApply(j);})"));
 });

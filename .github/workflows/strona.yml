@@ -118,6 +118,7 @@ jobs:
           cp data/*.json _site/data/ 2>/dev/null || true
           cp ai/obce.json _site/data/ai-obce.json 2>/dev/null || true   # v601: tekst AI do panelu „Inwestorzy zagraniczni”
           cp ai/krypto.json _site/data/ai-krypto.json 2>/dev/null || true   # v682: tekst AI „Krypto w kilku zdaniach” (zakładka CRYPTO)
+          cp ai/stopy.json _site/data/ai-stopy.json 2>/dev/null || true   # v730: tekst AI do karty banków centralnych (stopy i inflacja)
           cp ai/dzis.json _site/data/ai-dzis.json 2>/dev/null || true   # v599: tekst AI „Dziś” (zapisuje go automat raport-ai.yml); brak pliku = brak karty
           cp data/widoki/*.json _site/data/widoki/ 2>/dev/null || true   # widoki silnika (v35), gdy już będą
           # v459 (F11Z41): spis plików wydania (skrót SHA-256 i rozmiar każdego pliku) — strona pobiera ponownie tylko zmienione i odświeża je od razu; spis powstaje z plików już

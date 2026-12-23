@@ -83231,7 +83231,7 @@ class RaportAiV482(unittest.TestCase):
 
     def test_raport_ai_yml(self):
         y = self._wf('raport-ai.yml')
-        self.assertIn("cron: '30 6 * * 1'", y); self.assertIn('workflow_dispatch:', y); self.assertIn("paths: ['.github/workflows/raport-ai.yml', 'narzedzia/raport_ai.py', 'narzedzia/ai_dzis.py', 'narzedzia/ai_obce.py', 'narzedzia/ai_krypto.py']", y)
+        self.assertIn("cron: '30 6 * * 1'", y); self.assertIn('workflow_dispatch:', y); self.assertIn("paths: ['.github/workflows/raport-ai.yml', 'narzedzia/raport_ai.py', 'narzedzia/ai_dzis.py', 'narzedzia/ai_obce.py', 'narzedzia/ai_krypto.py', 'narzedzia/ai_stopy.py']", y)
         self.assertIn('runs-on: ubuntu-24.04', y); self.assertIn("python-version: '3.12'", y); self.assertTrue(y.startswith('name:'))
         self.assertIn('ANTHROPIC_API_KEY: ${{ ' + self.LANCUCH + ' }}', y); self.assertIn('GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}', y)
         self.assertIn('permissions: {}\n', y); self.assertIn('    permissions:\n      contents: write          # zapis kontrola/raport-ai.md\n      issues: write', y)
@@ -89089,7 +89089,7 @@ class BudzikAiV678(unittest.TestCase):
         for k in kroki:
             if 'raport_ai.py' in k:
                 self.assertIn("&& inputs.tryb != 'dzis'", k.split('\n')[1], 'raport tygodniowy nie rusza w trybie „dzis”')
-            if 'ai_dzis.py' in k or 'ai_obce.py' in k or 'ai_krypto.py' in k or k.startswith('Darmowy model AI'):
+            if 'ai_dzis.py' in k or 'ai_obce.py' in k or 'ai_krypto.py' in k or 'ai_stopy.py' in k or k.startswith('Darmowy model AI'):
                 self.assertNotIn('inputs.tryb', k, 'model i teksty dnia działają w trybie „dzis”')
         self.assertNotIn('${{ inputs', y, 'wartość wejścia nigdy w poleceniu powłoki')
 
@@ -95321,3 +95321,54 @@ class InflacjaResztaV729(unittest.TestCase):
         self.assertEqual([d for d, _ in W[0]['s']], D[18:], 'wykres tylko z dzisiejszej listy'); self.assertEqual([r[1] for r in h['r'][:4]], ['76\u00a0000 BTC', '76\u00a0000 BTC', '38\u00a0000 BTC *', '38\u00a0000 BTC *'])
         self.assertFalse([r for r in h['r'] if r[2].endswith('*')], 'giełda bez zmiany listy bez gwiazdki'); x, _ = m.historia(t.d, 'wieloryby-bitcoin', 'pl'); self.assertNotIn('<svg', x); self.assertIn('</table><p class="m">* Liczba z poprzedniej listy portfeli.', x)
         self.assertIn('* Figure from the previous wallet list.', m.historia(t.d, 'wieloryby-bitcoin', 'en')[0]); self.assertNotIn('* ', m.tabela({'n': 'a', 'k': ['b'], 'r': [['2026-12-01', 'c']]}, 'pl'))
+
+
+class AiStopyV730(unittest.TestCase):
+    """v730: tekst AI o stopach i inflacji — liczba musi pasować do kraju i tematu, słowo kierunku do prawdziwej zmiany; zły tekst nie trafia na stronę."""
+    NOW = datetime.datetime(2026, 12, 23, 16, tzinfo=datetime.timezone.utc)
+    ST = {'rows': {'PL': {'rate': 3.75, 'date': '2026-12-23', 'd12': -0.25}, 'US': {'rate': 4.125, 'date': '2026-12-22', 'd12': 0.5}, 'XM': {'rate': 2.75, 'date': '2026-12-23', 'd12': 0.75},
+                   'JP': {'rate': 1.5, 'date': '2026-12-21', 'd12': 1.0}}}
+    INF = {'c': {'PL': {'s': [['2025-11', 2.5], ['2026-11', 3.1]]}, 'US': {'s': [['2025-11', 2.7], ['2026-11', 3.7]]}, 'XM': {'s': [['2025-11', 2.133], ['2026-11', 3.7]]}}}
+    PL = ('W Polsce stopa procentowa banku centralnego wynosi 3,75%, a w ciągu roku spadła o 0,25 pkt proc. Inflacja wyniosła tam 3,1% (listopad 2026), a rok wcześniej 2,5%. '
+          'W USA stopa procentowa wynosi 4,125%, a w ciągu roku wzrosła o 0,5 pkt proc. Inflacja wzrosła tam z 2,7% do 3,7% w listopadzie 2026. '
+          'W strefie euro stopa wynosi 2,75% i w ciągu roku wzrosła o 0,75 pkt proc. Inflacja to 3,7%, rok wcześniej było to 2,1%.')
+    EN = ('In Poland, the central bank interest rate is 3.75%, and over the year it fell by 0.25 percentage points. Inflation was 3.1% (November 2026), compared with 2.5% a year earlier. '
+          'In the United States, the interest rate is 4.125%, and it rose by 0.5 percentage points over the year. Inflation in the US was 3.7%, up from 2.7% a year earlier. '
+          'In the euro area, the rate is 2.75%, and it rose by 0.75 percentage points. Inflation was 3.7% in November 2026, compared with 2.1% a year earlier.')
+
+    def m(self):
+        import importlib.util
+        p = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'narzedzia', 'ai_stopy.py'); s = importlib.util.spec_from_file_location('v730_ai_stopy', p); m = importlib.util.module_from_spec(s); s.loader.exec_module(m); return m
+
+    def test_dane_i_fakty(self):
+        m = self.m(); K = m.dane(self.ST, self.INF, self.NOW); self.assertEqual(K['US'], {'s': 4.125, 'd': 0.5, 'i': 3.7, 'p': 2.7, 'm': '2026-11'}); self.assertEqual(list(K), ['PL', 'US', 'XM'])
+        stary = json.loads(json.dumps(self.ST)); stary['rows']['PL']['date'] = '2026-12-01'; stary['rows']['US']['d12'] = None; self.assertEqual(list(m.dane(stary, self.INF, self.NOW)), ['XM'])
+        I = {'c': {'PL': {'s': [['2025-07', 3.0], ['2026-07', 3.0]]}, 'US': {'s': [['2026-11', 3.7]]}, 'XM': None}}; self.assertEqual(m.dane(self.ST, I, self.NOW), {}, 'inflacja za stara albo bez roku wcześniej'); self.assertEqual(m.dane(None, [], self.NOW), {})
+        bez = {'PL': {'s': 4.0, 'd': 0.0, 'i': 3.1, 'p': 3.1, 'm': '2026-11'}}; self.assertIn('w ciągu roku się nie zmieniła', m.fakty(bez)[0]); self.assertIn('over the year it did not change', m.fakty(bez, True)[0])
+
+    def test_dobry_tekst_przechodzi_a_kazda_pomylka_nie(self):
+        m = self.m(); K = m.dane(self.ST, self.INF, self.NOW); self.assertIsNone(m.ocena(self.PL, K)); self.assertIsNone(m.ocena(self.EN, K, True))
+        for en in (False, True):
+            self.assertIsNone(m.ocena(' '.join(m.fakty(K, en)).replace('; ', ', '), K, en), 'same fakty jako tekst')
+        for a, b, powod in (('4,125%', '3,75%', 'nie pasuje: USA, stopa'), ('spadła o 0,25', 'wzrosła o 0,25', 'zły kierunek przy Polska, stopa'), ('wynosi 2,75%', 'wynosi 3,7%', 'nie pasuje: Strefa euro, stopa'), ('0,75 pkt proc.', '0,75%', 'nie pasuje'),
+                            ('3,1% (listopad 2026), a rok wcześniej 2,5%', '2,5% (listopad 2026), a rok wcześniej 3,1%', 'zamienione'), ('z 2,7% do 3,7%', 'z 3,7% do 2,7%', 'zamienione'), ('Inflacja wzrosła tam', 'Inflacja spadła tam', 'zły kierunek przy USA, inflacja'),
+                            ('listopadzie', 'październiku', 'miesiąc spoza faktów'), ('W USA stopa', 'W Niemczech stopa', 'nie pasuje: Polska'), ('Inflacja to 3,7%', 'Inflacja jest wyższa niż w Polsce i to 3,7%', 'porównanie'), ('Inflacja to 3,7%', 'Inflacja to 3,8%', 'nie pasuje'),
+                            ('W strefie euro stopa', 'To dobra wiadomość dla kredytobiorców. W strefie euro stopa', 'zdanie bez liczby'), (' W strefie euro stopa wynosi 2,75% i w ciągu roku wzrosła o 0,75 pkt proc. Inflacja to 3,7%, rok wcześniej było to 2,1%.', '', 'pominięte: Strefa euro'),
+                            ('W Polsce stopa', 'Polecam obligacje za 3,75%. W Polsce stopa', 'słowo porady')):
+            self.assertIn(a, self.PL); self.assertIn(powod, str(m.ocena(self.PL.replace(a, b, 1), K)), b)
+        for a, b, powod in (('4.125%', '2.75%', 'USA, stopa'), ('fell by', 'rose by', 'zły kierunek'), ('3.1% (November 2026), compared with 2.5%', '2.5% (November 2026), compared with 3.1%', 'zamienione'), ('In the euro area, the rate is', 'In the euro area, the rate is lower than in Poland, at', 'porównanie')):
+            self.assertIn(a, self.EN); self.assertIn(powod, str(m.ocena(self.EN.replace(a, b, 1), K, True)), b)
+        self.assertEqual(m.popraw('The inflation rate was 3,7% and rose by 0,75 percentage points to 4,125%', True), 'The inflation was 3.7% and rose by 0.75 percentage points to 4.125%'); self.assertEqual(m.popraw('Stopa inflacji wyniosła 3,1%'), 'Inflacja wyniosła 3,1%')
+
+    def test_main(self):
+        import shutil, tempfile
+        m = self.m(); t = tempfile.mkdtemp(); self.addCleanup(shutil.rmtree, t, True); get = lambda u: self.ST if 'stopy' in u else self.INF; logi, wys = [], []   # noqa: E731
+        odp = iter([{'pl': self.PL.replace('4,125', '4,25'), 'en': self.EN}, {'pl': self.PL, 'en': self.EN.replace('4.125%', '4,125%')}])
+        ask = lambda c: wys.append(c) or {'choices': [{'message': {'content': '<think></think>' + json.dumps(next(odp))}}]}   # noqa: E731
+        self.assertEqual(m.main(root=t, now=self.NOW, get=get, ask=ask, log=logi.append), 0); w = json.load(open(os.path.join(t, 'ai', 'stopy.json'), encoding='utf-8'))
+        self.assertEqual((w['v'], w['at'], len(wys)), (1, '2026-12-23T16:00:00+00:00', 2)); self.assertIn('<uwaga>', wys[1]['messages'][1]['content']); self.assertEqual(w['pl'], self.PL); self.assertIn('is 4.125%', w['en']); self.assertLess(len(w['pl']), 1200)
+        zly = lambda c: {'choices': [{'message': {'content': json.dumps({'pl': 'x', 'en': None})}}]}; t2 = tempfile.mkdtemp(); self.addCleanup(shutil.rmtree, t2, True)   # noqa: E731
+        self.assertEqual(m.main(root=t2, now=self.NOW, get=get, ask=zly, log=logi.append), 0); self.assertEqual(os.listdir(t2), []); self.assertIn('wszystkie próby odrzucone', logi[-1])
+        self.assertEqual(m.main(root=t2, now=self.NOW, get=lambda u: {}, ask=None, log=logi.append), 0); self.assertIn('za mało świeżych danych', logi[-1])
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '.github', 'workflows', 'strona.yml'), encoding='utf-8') as f:
+            self.assertIn('cp ai/stopy.json _site/data/ai-stopy.json 2>/dev/null || true', f.read())

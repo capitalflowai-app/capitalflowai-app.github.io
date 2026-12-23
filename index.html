@@ -6817,11 +6817,16 @@ function spWyk(D){
       `<span class="spw-v">${spPct(r.rate)}%<small class="${I('t',r.d12).trim()}">${spPP(r.d12)}</small></span></div>`;}).join('');
   return `<div class="spw"><p class="pnote">${t('spw.wyk')}${cut?' '+t('spw.cut'):''}</p>${rows}</div>`;
 }
+/* v730: tekst AI „W kilku zdaniach” o stopach i inflacji (data/ai-stopy.json, pisze go automat raport-ai.yml); brak, zły albo starszy niż 36 h = brak akapitu */
+function spAi(now){const a=SP.ai;if(!a||typeof a!=='object'||a.v!==1)return '';const x=(typeof LANG!=='undefined'&&LANG==='en')?a.en:a.pl,ts=Date.parse(a.at),n=typeof now==='number'?now:Date.now();
+  if(typeof x!=='string'||!x.trim()||x.length>1200||!isFinite(ts)||n-ts>36*3600*1000||ts-n>3600*1000)return '';
+  return `<div class="zag-ai"><p class="pnote"><b>${t('ai357.t')}</b> · ${t('ai357.sub')}</p><p>${escH(x.trim())}</p></div>`;}
+function spAiApply(j){if(j&&typeof j==='object'){SP.ai=j;if(SP.data)renderInst();}}
 function spBlock(){const D=SP.data;if(!D)return '';const I=typeof gtI==='function'?gtI:(k,a,c)=>k==='w'?c:'';   /* v96: flagi banków centralnych, zmiany w kolorze, bez zdań o źródłach */
   const rows=(typeof rrOrder==='function'?rrOrder(D):D.order).filter(a=>D.rows[a]).map(a=>{const r=D.rows[a];   /* v366: kolejność wg wybranej kolumny */
     const last=Array.isArray(r.last)?t('sp.last',{m:escH(r.last[0]),v:I('w',r.last[1],spPP(r.last[1]))}):(typeof r.m_n==='number'?(r.m_n>=13?t('sp.none.n',{n:r.m_n}):'—'):t('sp.none'));   /* v63: „bez zmian” tylko z historią */
     return `<tr><td><span class="cell">${I('f',a)}${escH(t('sp.cc.'+a))}</span></td><td><span class="cell mono">${spPct(r.rate)}</span></td><td><span class="cell mono">${typeof instFootG==='function'?instFootG(r.date):instFoot(r.date)}</span></td><td><span class="cell mono${I('t',r.d12)}">${spPP(r.d12)}</span></td><td><span class="cell mono"><span>${last}</span></span></td>${typeof dnTd==='function'?dnTd(D,a):''}<td><span class="cell mono${I('t',r.vs_us)}">${spPP(r.vs_us)}</span></td>${typeof rrTd==='function'?rrTd(a):''}<td><span class="cell mono"><span>${eerCell(a)}</span></span></td></tr>`;}).join('');   /* v96: tekst z liczbą w kolorze w jednym elemencie (komórka jest flex) */
-  return `<h3 class="mtxt">${I('g','globe')}<b>${t('sp.t')}</b></h3><p class="pnote">${t('sp.sub')}</p>${typeof srSkrot==='function'?srSkrot(D):''}${spWyk(D)}${typeof rrSort==='function'?rrSort():''}<div class="list-wrap"><table class="etft"><thead><tr><th>${t('sp.c.cb')}</th><th>${t('sp.c.rate')}</th><th>${t('sp.c.date')}</th><th>${t('sp.c.d12')}</th><th>${t('sp.c.last')}</th>${typeof dnTh==='function'?dnTh(D):''}<th>${t('sp.c.vs')}</th>${typeof rrTh==='function'?rrTh():''}<th>${t('sp.c.fx')}</th></tr></thead><tbody>${rows}</tbody></table></div>`+(EER.data?`<p class="pnote">${t('eer.not')}</p>${eerAsof(D.order)}`:'')+(typeof wiInfl==='function'?wiInfl(D):'')+(typeof rrAfter==='function'?rrAfter(D):'')+(typeof inInfl==='function'?inInfl(D):'')+
+  return `<h3 class="mtxt">${I('g','globe')}<b>${t('sp.t')}</b></h3><p class="pnote">${t('sp.sub')}</p>${typeof spAi==='function'?spAi():''}${typeof srSkrot==='function'?srSkrot(D):''}${spWyk(D)}${typeof rrSort==='function'?rrSort():''}<div class="list-wrap"><table class="etft"><thead><tr><th>${t('sp.c.cb')}</th><th>${t('sp.c.rate')}</th><th>${t('sp.c.date')}</th><th>${t('sp.c.d12')}</th><th>${t('sp.c.last')}</th>${typeof dnTh==='function'?dnTh(D):''}<th>${t('sp.c.vs')}</th>${typeof rrTh==='function'?rrTh():''}<th>${t('sp.c.fx')}</th></tr></thead><tbody>${rows}</tbody></table></div>`+(EER.data?`<p class="pnote">${t('eer.not')}</p>${eerAsof(D.order)}`:'')+(typeof wiInfl==='function'?wiInfl(D):'')+(typeof rrAfter==='function'?rrAfter(D):'')+(typeof inInfl==='function'?inInfl(D):'')+
     `<details class="etfd"><summary>${t('eng.notsays')}</summary><p class="pnote">${t('sp.not')}</p></details><p class="pnote">${t('inst.file',{t:engDate(D.at)})}${EER.data&&engDate(EER.data.at)!==engDate(D.at)?' · '+t('inst.file',{t:engDate(EER.data.at)}):''}</p>`;}
 /* v54: ZMIERZONE dzienne przepływy inwestorów zagranicznych — Indie (NSDL) i Tajwan (TWSE), plik serwera obce.json */
 const ZAG={data:null};
@@ -7566,6 +7571,7 @@ function gLoad(cb){
     srvJSON('stopy').then(j=>{spApply(j);}).catch(()=>{spApply(null);}),   /* v52: stopy banków centralnych (BIS, co 6 h) */
     srvJSON('obce').then(j=>{zagApply(j);}).catch(()=>{zagApply(null);}),   /* v54: inwestorzy zagraniczni — Indie, Tajwan */
     srvJSON('ai-obce').then(j=>{zagAiApply(j);}).catch(()=>{}),   /* v601: tekst AI do panelu */
+    srvJSON('ai-stopy').then(j=>{spAiApply(j);}).catch(()=>{}),   /* v730: tekst AI do karty banków centralnych */
     srvJSON('eer').then(j=>{eerApply(j);}).catch(()=>{eerApply(null);}),   /* v56: kursy efektywne BIS */
     srvJSON('cofer').then(j=>{cofApply(j);}).catch(()=>{cofApply(null);}),   /* v59: MFW COFER */
     srvJSON('bilans').then(j=>{bilApply(j);}).catch(()=>{bilApply(null);}),   /* v70: MFW bilans płatniczy */
