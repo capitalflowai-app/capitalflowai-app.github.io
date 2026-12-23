@@ -10239,6 +10239,23 @@ def _rl_k_seria(s, zakres, nazwa, zle):
     return s[-1]
 
 
+INFL_DOP_DNI = 5   # v698: pytamy raz na ok. 20 h; tyle dni bez odpowiedzi źródła nowszych miesięcy = kraje wracają do opóźnionej bazy, a sam wiek pliku tego nie pokaże
+
+
+def infl_dop_uwagi(infl, now):
+    """v698: inflacja.json → dop {źródło: chwila ostatniej odpowiedzi}; brak pola (plik sprzed v698) = bez uwag."""
+    d = infl.get('dop') if isinstance(infl, dict) else None
+    out = []
+    for k, n in (('XM', 'strefa euro'), ('OECD', 'kraje OECD'), ('GB', 'Wielka Brytania')) if isinstance(d, dict) else ():
+        try:
+            w = (now - dt.datetime.fromisoformat(d[k])).total_seconds() / 86400
+        except (KeyError, TypeError, ValueError):
+            w = None
+        if w is None or w > INFL_DOP_DNI:
+            out.append(f'Inflacja — nowsze miesiące ({n}) — źródło ' + ('jeszcze nie odpowiedziało' if w is None else f'milczy od {w:.0f} dni') + '; kraje mogą pokazywać starszy miesiąc')
+    return out
+
+
 def stopy_realne_kontrola(infl, kon, usam=None, stopy=None, now=None):
     """Pliki data/inflacja.json, data/koniunktura.json (+ usa-makro.json, stopy.json) → {'rows': [(etykieta, status, wiek min, miesiąc, uwaga)], 'uwagi': [...], 'wiersze': [(opis, znak)],
     'spojnosc': [...]}; brak pliku albo inna wersja = brak wierszy tej części (wiek pliku i brak pliku zgłasza pętla PLIKI). Najwyżej ⚠."""
@@ -10266,6 +10283,7 @@ def stopy_realne_kontrola(infl, kon, usam=None, stopy=None, now=None):
             out['rows'].append(('Inflacja r/r (miesięcznie, najnowszy miesiąc)', st, w, asof, note))
             if st == '⚠\ufe0f':
                 out['uwagi'].append(f'Inflacja r/r: najnowszy miesiąc {asof} — {fmt_wiek(w)} temu ({note})')
+            out['uwagi'] += infl_dop_uwagi(infl, now)
         else:
             out['rows'].append(('Inflacja r/r (miesięcznie, najnowszy miesiąc)', '?', None, None, 'brak poprawnej inflacji w pliku'))
     # ---- tylko informacja: USA — BIS a BLS ----
