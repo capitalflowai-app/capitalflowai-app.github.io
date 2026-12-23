@@ -61168,7 +61168,7 @@ class TestV393Porty(unittest.TestCase):
         a = o['sw']['g']['all']
         Z = mut(lambda m: m['sw']['g']['all'].update(i7=a['i7'] + 5))
         self.assertEqual(Z, [f'sw.wszystkie statki: średnia 7 dni {a["i7"] + 5} ≠ ostatni punkt wykresu {a["i7"]}'])
-        Z = mut(lambda m: m['sw']['g']['kon'].update(chge=-50.0)); self.assertEqual(len(Z), 1); self.assertTrue(Z[0].startswith('sw.kontenerowce: zmiana -50.0% ≠ -4.76% z e7 / re7'), Z)
+        Z = mut(lambda m: m['sw']['g']['kon'].update(chge=-50.0)); self.assertEqual(len(Z), 1); self.assertTrue(Z[0].startswith('sw.kontenerowce: zmiana -50.0% ≠ -4.76% z e28 / re28'), Z)
         Z = mut(lambda m: m['sw']['g']['mas']['m7'].__setitem__(slice(5, 7), m['sw']['g']['mas']['m7'][5:7][::-1])); self.assertEqual(Z, ['sw.masowce suche: daty m7 nie rosną albo się powtarzają'])
         Z = mut(lambda m: m['sw']['g']['tan']['y7'][3].__setitem__(1, -4)); self.assertEqual(Z, ['sw.tankowce: y7 ujemne albo nie-liczba (brak ma być null)'])
         Z = mut(lambda m: m['sw']['g']['kon'].update(i7=a['i7'])); self.assertTrue(any(z.startswith('sw: kontenerowce + masowce + tankowce (i7 = ') for z in Z), Z)
@@ -61176,7 +61176,7 @@ class TestV393Porty(unittest.TestCase):
         Z = mut(lambda m: m['pt']['p']['gdansk'].update(s7=g['s7'] + 10)); self.assertEqual(len(Z), 2)
         self.assertTrue(Z[0].startswith('pt.Gdańsk: przeładunek ') and '≠ wyładunek' in Z[0] and 'załadunek' in Z[0])
         Z = mut(lambda m: m['pt']['p']['gdansk'].update(ki=[g['i7']] * 3)); self.assertEqual(len(Z), 1); self.assertTrue(Z[0].startswith('pt.Gdańsk: kontenery + masowce + tankowce (ki)'))
-        Z = mut(lambda m: m['pt']['p']['gdansk'].update(chg=99.0)); self.assertEqual(len(Z), 1); self.assertTrue(Z[0].startswith('pt.Gdańsk: zmiana 99.0% ≠ -4.76% z s7 / rs7'), Z)
+        Z = mut(lambda m: m['pt']['p']['gdansk'].update(chg=99.0)); self.assertEqual(len(Z), 1); self.assertTrue(Z[0].startswith('pt.Gdańsk: zmiana 99.0% ≠ -4.76% z s28 / rs28'), Z)
         Z = mut(lambda m: m['pt']['p']['gdansk']['m7'].insert(0, ['2026-10-09', 5])); self.assertEqual(Z, ['pt.Gdańsk: daty nie rosną albo się powtarzają'])
         x = json.loads(json.dumps(o))
         for gid in ('kon', 'mas', 'tan'):
@@ -61196,10 +61196,63 @@ class TestV393Porty(unittest.TestCase):
                                            'porty: zawinięcia na świecie 7600 dziennie — poza zakresem 3000–7500 (w historii 3438–6338) — sprawdzić'])
         self.assertEqual(len(P2['uwagi']), 6, 'świat: najwyżej 4 z 6 uwag, porty: 2')
         self.assertTrue(any(u.startswith('porty: 3 wiersze źródła z ładunkami większymi niż suma') for u in P2['uwagi']))
-        self.assertTrue(any(u.startswith('porty: Santos — przeładunek +251% rok do roku (zakres -90 … +250%') for u in P2['uwagi']))
+        self.assertTrue(any(u.startswith('porty: Santos — przeładunek +251% rok do roku (zakres -55 … +90%') for u in P2['uwagi']))
         self.assertEqual(k.porty_porownania({'v': 1}), {'wiersze': [], 'uwagi': []}, 'plik bez części — bez wierszy')
         self.assertIsNone(k.porty_kontrola(None, R)); self.assertIsNone(k.porty_kontrola({'v': 2}, R))
         self.assertEqual(k.porty_kontrola(dict(o, ok={'sw': False, 'pt': 'cached'}), {'bledy': [], 'uwagi': []})['czesci_bez_odpowiedzi'], ['sw'])
+
+
+class PortyZmiana28V700(unittest.TestCase):
+    """v700: zmiana rok do roku w portach z 28 dni; port liczony u źródła inaczej niż rok temu — bez zmiany (zm)."""
+
+    @staticmethod
+    def dni(end, n, f):
+        e = datetime.date.fromisoformat(end)
+        return {(e - datetime.timedelta(days=i)).isoformat(): f(i) for i in range(n)}
+
+    def wiersz(self, c, s):
+        i = s // 2
+        return (c, i, s - i, 0, 0, 0, 0, 0, 0)
+
+    def port(self, teraz, rok):
+        L = '2026-12-18'; ry = '2025-12-19'
+        return zd.prt_pt({'gdansk': self.dni(L, 40, teraz)}, {'gdansk': self.dni(ry, 28, rok)})['p']['gdansk']
+
+    def test_jeden_dziwny_tydzien_nie_robi_zmiany(self):
+        # rok temu ostatni tydzień prawie pusty (3 statki, 40 tys. t), wcześniej jak dziś: z 7 dni byłoby +400%, z 28 dni — wzrost umiarkowany
+        e = self.port(lambda i: self.wiersz(15, 200_000), lambda i: self.wiersz(3, 40_000) if i < 7 else self.wiersz(15, 200_000))
+        self.assertEqual((e['rs7'], e['rs28'], e['s28'], e['rc28']), (40_000, 160_000, 200_000, 12.0)); self.assertEqual((e['chg'], e['chgc']), (25.0, 25.0)); self.assertNotIn('zm', e)
+
+    def test_port_liczony_inaczej_bez_zmiany(self):
+        # Nhava Sheva 18.12.2026: zawinięcia 24,9 dziennie wobec ok. 10 rok wcześniej, tony tylko +30%
+        e = self.port(lambda i: self.wiersz(25, 450_000), lambda i: self.wiersz(10, 345_000))
+        self.assertEqual((e['zm'], e['chg'], e['chgc'], e['s7'], e['c7']), (1, None, None, 450_000, 25.0), 'liczby z 7 dni zostają, zmiany nie ma')
+        # Port Klang: tyle samo statków, tony o połowę mniejsze
+        self.assertEqual(self.port(lambda i: self.wiersz(32, 160_000), lambda i: self.wiersz(33, 311_000)).get('zm'), 1)
+        # Gdańsk 09.2022: prawdziwy wzrost (tony +60%, statki +12%) zostaje
+        e = self.port(lambda i: self.wiersz(56, 320_000), lambda i: self.wiersz(50, 200_000)); self.assertNotIn('zm', e); self.assertEqual((e['chg'], e['chgc']), (60.0, 12.0))
+        for a in ((None, 1, 1, 1), (5000, 1, 900, 1), (5000, 1, 5000, 0.4), (5000, 0, 5000, 1)):
+            self.assertFalse(zd.prt_inaczej(*a), a)
+
+    def test_za_malo_dni_to_brak(self):
+        L = '2026-12-18'; R = self.dni(L, 28, lambda i: (4,))
+        self.assertEqual(zd._prt_sr(R, L, 0), 4)
+        for d in sorted(R)[:3]: del R[d]
+        self.assertEqual(zd._prt_sr(R, L, 0, 2), 4.0, '25 dni wystarczy')
+        del R[sorted(R)[0]]; self.assertIsNone(zd._prt_sr(R, L, 0), '24 dni — brak, nigdy 0')
+
+    def test_stary_plik_pobierany_od_razu(self):
+        self.assertTrue(zd.prt_bez28({'g': {'all': {'c7': 1.0}}})); self.assertTrue(zd.prt_bez28({'p': {'gdansk': {'c7': None}}}))
+        self.assertFalse(zd.prt_bez28({'p': {'gdansk': {'c7': 1.0, 'c28': None}}})); self.assertFalse(zd.prt_bez28(None)); self.assertFalse(zd.prt_bez28({}))
+
+    def test_strona_i_kontrola(self):
+        ix = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'index.html'), encoding='utf-8').read()
+        self.assertIn("e.zm===1?", ix); self.assertEqual(ix.count('"prt393.zm":'), 2)
+        import importlib.util
+        sp = importlib.util.spec_from_file_location('kontrola_v700', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'narzedzia', 'kontrola.py')); k = importlib.util.module_from_spec(sp); sp.loader.exec_module(k)
+        P = {c: {'zm': 1} for c in ('gdansk', 'santos', 'houston', 'busan')}
+        self.assertEqual(k.porty_porownania({'pt': {'p': P}})['uwagi'], [])
+        P['hamburg'] = {'zm': 1}; self.assertTrue(k.porty_porownania({'pt': {'p': P}})['uwagi'][0].startswith('porty: 5 portów z danymi nieporównywalnymi rok do roku (Gdańsk, Santos'))
 
 
 # ===================== v394 (F11Z8): premie lokalnych stablecoinów (USDT) wobec kursu referencyjnego — data/premie-stable.json =====================

@@ -32271,6 +32271,11 @@ PRT_D, PRT_OKNO, PRT_ROK, PRT_OPOZN = 90, 7, 364, 21
 PRT_N_MIN = 0.9                          # dzień z mniejszą liczbą portów niż tyle × mediana okna = paczka niepełna (odrzucony)
 PRT_R_MIN = {'sw': 1.0, 'pt': 1000.0}    # t/dzień rok wcześniej — mniej = zmiana w % bez sensu (null); zawinięć dziennie: PRT_RC_MIN
 PRT_RC_MIN = 0.5
+# v700: zmiana rok do roku liczona ze średnich z 28 dni (co najmniej 25 dni z liczbą w każdym oknie). Test 08.2022 – 12.2026, 20 portów, 4580 tygodni: zmiana z 7 dni różni się od zmiany
+# z 28 dni o 8,7 pkt (mediana) i w 30% tygodni ma inny znak. Port, który źródło liczy dziś inaczej niż rok temu — bez zmiany (pole zm): tony na statek zmieniły się ponad 1,6 raza,
+# zawinięcia poza −50 … +75% albo tony poza −55 … +90% (2,1% tygodni: Nhava Sheva, Port Klang, Shekou, Szanghaj w połowie 2024; prawdziwy wzrost Gdańska z 2022 r. zostaje).
+PRT_ZM, PRT_ZM_MIN = 28, 25
+PRT_POR_Q, PRT_POR_C, PRT_POR_T = 1.6, (-50.0, 75.0), (-55.0, 90.0)
 PRT_ADRES_MAX = 2000                     # znaków — granica serwera 2048
 PRT_STRONA, PRT_STRON = 1000, 4          # wierszy na stronę (limit warstwy: 1000); najwięcej stron w zapytaniu
 PRT_GR = ('all', 'kon', 'mas', 'tan')    # grupy części sw: wszystkie statki, kontenerowce, masowce suche, tankowce
@@ -32405,6 +32410,27 @@ def _prt_mean(V, dec=1):
     return int(r) if dec == 0 else r
 
 
+def _prt_sr(rows, end, k, dec=0):
+    """v700: średnia pola k z PRT_ZM dni kończących się w dniu end; mniej niż PRT_ZM_MIN dni z liczbą = None (brak, nigdy 0)."""
+    e = datetime.date.fromisoformat(end)
+    V = [r[k] for r in (rows.get((e - datetime.timedelta(days=i)).isoformat()) for i in range(PRT_ZM)) if r is not None and _isnum(r[k])]
+    return _prt_mean(V, dec) if len(V) >= PRT_ZM_MIN else None
+
+
+def prt_inaczej(s, c, rs, rc):
+    """v700: czy źródło liczy port inaczej niż rok wcześniej (s, rs — tony dziennie; c, rc — zawinięcia dziennie, średnie 28 dni). Brak liczby = False (wtedy zmiany i tak nie ma)."""
+    if not all(_isnum(v) and v > 0 for v in (s, c, rs, rc)) or rs < PRT_R_MIN['pt'] or rc < PRT_RC_MIN:
+        return False
+    q, dc, dt = (s / c) / (rs / rc), (c / rc - 1) * 100, (s / rs - 1) * 100
+    return not (1 / PRT_POR_Q <= q <= PRT_POR_Q and PRT_POR_C[0] <= dc <= PRT_POR_C[1] and PRT_POR_T[0] <= dt <= PRT_POR_T[1])
+
+
+def prt_bez28(part):
+    """v700: część zapisana przed v700 (zmiana z 7 dni) — do pobrania od razu, bez czekania na zwykły rytm."""
+    E = (part.get('g') or part.get('p')) if isinstance(part, dict) else None
+    return isinstance(E, dict) and any(isinstance(e, dict) and 'c7' in e and 'c28' not in e for e in E.values())
+
+
 def _prt_chg(s, r, rmin):
     return round((s / r - 1) * 100, 2) if _isnum(s) and _isnum(r) and r >= rmin and r > 0 else None
 
@@ -32443,8 +32469,11 @@ def prt_sw(R, Y, n, odrz=0):
             e['y7'].append([d, _prt_mean(_prt_okno(Y, yd, ki) or [], 0)])
         c7, i7, e7 = (_prt_mean(_prt_okno(R, last, k) or [], 1 if k == kc else 0) for k in (kc, ki, ke))
         rc7, ri7, re7 = (_prt_mean(_prt_okno(Y, ry, k) or [], 1 if k == kc else 0) for k in (kc, ki, ke))
-        e.update({'c7': c7, 'i7': i7, 'e7': e7, 'rc7': rc7, 'ri7': ri7, 're7': re7,
-                  'chgc': _prt_chg(c7, rc7, PRT_RC_MIN), 'chgi': _prt_chg(i7, ri7, PRT_R_MIN['sw']), 'chge': _prt_chg(e7, re7, PRT_R_MIN['sw'])})
+        e.update({'c7': c7, 'i7': i7, 'e7': e7, 'rc7': rc7, 'ri7': ri7, 're7': re7})
+        for z, k, w, rm in (('c', kc, c7, PRT_RC_MIN), ('i', ki, i7, PRT_R_MIN['sw']), ('e', ke, e7, PRT_R_MIN['sw'])):   # v700: zmiana z 28 dni (bez liczby z 7 dni nie ma do czego jej dopisać)
+            dec = 2 if z == 'c' else 0
+            e[z + '28'], e[f'r{z}28'] = _prt_sr(R, last, k, dec), _prt_sr(Y, ry, k, dec)
+            e['chg' + z] = _prt_chg(e[z + '28'], e[f'r{z}28'], rm) if w is not None else None
         G[gid] = e
     return {'asof': last, 'n': n, 'u': 't/dzień', 'okno': [a, last], 'rok': [rya, ry], 'odrz': odrz, 'g': G}
 
@@ -32469,8 +32498,12 @@ def prt_pt(R, Y, nz=0):
         s7 = _prt_mean(_prt_okno(tot, last, 0) or [], 0)
         rs7 = _prt_mean(_prt_okno(ytot, ry, 0) or [], 0)
         rc7 = _prt_mean(_prt_okno(yr, ry, 0) or [], 1)
-        e.update({'c7': c7, 'i7': i7, 'e7': e7, 's7': s7, 'ki': ki, 'ke': ke, 'rs7': rs7, 'rc7': rc7,
-                  'chg': _prt_chg(s7, rs7, PRT_R_MIN['pt']), 'chgc': _prt_chg(c7, rc7, PRT_RC_MIN)})
+        s28, rs28, c28, rc28 = _prt_sr(tot, last, 0), _prt_sr(ytot, ry, 0), _prt_sr(rows, last, 0, 2), _prt_sr(yr, ry, 0, 2)
+        zm = prt_inaczej(s28, c28, rs28, rc28)   # v700
+        e.update({'c7': c7, 'i7': i7, 'e7': e7, 's7': s7, 'ki': ki, 'ke': ke, 'rs7': rs7, 'rc7': rc7, 's28': s28, 'rs28': rs28, 'c28': c28, 'rc28': rc28,
+                  'chg': None if zm or s7 is None else _prt_chg(s28, rs28, PRT_R_MIN['pt']), 'chgc': None if zm or c7 is None else _prt_chg(c28, rc28, PRT_RC_MIN)})
+        if zm:
+            e['zm'] = 1
         P[cid] = e
     if not P:
         raise RuntimeError('brak danych portów')
@@ -32568,7 +32601,7 @@ def _prt_pobierz_pt(ctx):
     if not R:
         raise RuntimeError('brak wierszy portów' + (f' (zmieniona numeracja: {", ".join(sorted(zle))})' if zle else ''))
     last = max(max(r) for r in R.values())
-    a = (datetime.date.fromisoformat(last) - datetime.timedelta(days=PRT_ROK + PRT_OKNO - 1)).isoformat()
+    a = (datetime.date.fromisoformat(last) - datetime.timedelta(days=PRT_ROK + PRT_ZM - 1)).isoformat()   # v700: 28 dni (20 portów = 560 wierszy, jedna strona)
     b = (datetime.date.fromisoformat(last) - datetime.timedelta(days=PRT_ROK)).isoformat()
     Y, nz2, zle2 = _prt_pt_zap(ctx, a, b)
     zle |= zle2
@@ -32603,7 +32636,7 @@ def build_porty(prev=None, now=None, fetch=None, budzet_s=None, run_t0=None):
     proby, zle, pominiete, czesc = {p: 0 for p in PRT_PARTS}, {}, [], set()
     for part in PRT_PARTS:
         z = st.setdefault(part, {})
-        if not _prt_due(z, now):
+        if not _prt_due(z, now) and not (prt_bez28(prev.get(part)) and _su_min(now, z.get('try')) >= 60):
             continue
         if late:
             pominiete.append(f'{part} (długi przebieg)'); continue

@@ -6666,8 +6666,9 @@ PRT_K_ZM_GR = 45.0         # % — to samo dla kontenerowców, masowców i tanko
 PRT_K_I7 = (15e6, 60e6)    # t dziennie — średnia 7 dni wyładunku na świecie (w historii dobowo 21,9–49,7 mln)
 PRT_K_C7 = (3000, 7500)    # zawinięć dziennie na świecie (w historii 3438–6338)
 PRT_K_N_MIN = 2000         # portów w ostatnim dniu (w historii zawsze 2065)
-PRT_K_PT_T = (-90.0, 250.0)   # % — zmiana przeładunku portu rok do roku (w historii −70,3 … +165,0)
-PRT_K_PT_C = (-95.0, 300.0)   # % — zmiana zawinięć portu rok do roku (w historii −88,0 … +180,6)
+PRT_K_PT_T = (-55.0, 90.0)    # % — v700: zmiana przeładunku portu rok do roku (28 dni); większą zbieracz oznacza jako nieporównywalną (zm), więc liczba poza zakresem = błąd oznaczania
+PRT_K_PT_C = (-50.0, 75.0)    # % — v700: to samo dla zawinięć
+PRT_K_ZM_MAX = 4              # v700: portów z danymi nieporównywalnymi rok do roku naraz (w historii 2022–2026 najwyżej 2)
 PRT_K_PT_MAX_T = 6e6       # t dziennie — przeładunek jednego portu (w historii dobowo najwyżej 4,63 mln)
 PRT_K_PT_MAX_C = 300       # zawinięć dziennie w jednym porcie (w historii najwyżej 224)
 PRT_K_TOL = 0.011          # tolerancja zaokrągleń zmiany w % (2 miejsca po przecinku)
@@ -6748,7 +6749,7 @@ def porty_spojnosc(j):
         m = _sz_k_wiersze({'d': e.get('m7')})
         if m and _sz_k_num(e.get('i7')) and str(m[-1][0]) == S.get('asof') and _sz_k_num(m[-1][1]) and abs(m[-1][1] - e['i7']) > 1:
             zle.append(f'{nm}: średnia 7 dni {e["i7"]} ≠ ostatni punkt wykresu {m[-1][1]}')
-        for z, s, r in (('chgi', 'i7', 'ri7'), ('chge', 'e7', 're7'), ('chgc', 'c7', 'rc7')):
+        for z, s, r in ((('chgi', 'i28', 'ri28'), ('chge', 'e28', 're28'), ('chgc', 'c28', 'rc28')) if 'c28' in e else (('chgi', 'i7', 'ri7'), ('chge', 'e7', 're7'), ('chgc', 'c7', 'rc7'))):   # v700: 28 dni
             if _sz_k_num(e.get(z)) and _sz_k_num(e.get(s)) and _sz_k_num(e.get(r)) and e[r] > 0 and abs((e[s] / e[r] - 1) * 100 - e[z]) > PRT_K_TOL:
                 zle.append(f'{nm}: zmiana {e[z]}% ≠ {(e[s] / e[r] - 1) * 100:.2f}% z {s} / {r}')
     a = G.get('all') if isinstance(G.get('all'), dict) else None
@@ -6778,7 +6779,7 @@ def porty_spojnosc(j):
             v = e.get(k)
             if isinstance(v, list) and len(v) == 3 and all(_sz_k_num(x) for x in v) and _sz_k_num(tot) and sum(v) > tot * 1.001 + 3:
                 zle.append(f'{nm}: kontenery + masowce + tankowce ({k}) {sum(v):g} więcej niż {tot:g}')
-        for z, s, r in (('chg', 's7', 'rs7'), ('chgc', 'c7', 'rc7')):
+        for z, s, r in ((('chg', 's28', 'rs28'), ('chgc', 'c28', 'rc28')) if 'c28' in e else (('chg', 's7', 'rs7'), ('chgc', 'c7', 'rc7'))):   # v700: 28 dni
             if _sz_k_num(e.get(z)) and _sz_k_num(e.get(s)) and _sz_k_num(e.get(r)) and e[r] > 0 and abs((e[s] / e[r] - 1) * 100 - e[z]) > PRT_K_TOL:
                 zle.append(f'{nm}: zmiana {e[z]}% ≠ {(e[s] / e[r] - 1) * 100:.2f}% z {s} / {r}')
     return zle
@@ -6817,14 +6818,17 @@ def porty_porownania(j):
         nz = P.get('nz')
         if _sz_k_num(nz) and nz > 0:
             zle.append(f'porty: {int(nz)} {_odm(int(nz), "wiersz", "wiersze", "wierszy")} źródła z ładunkami większymi niż suma — sprawdzić (w historii 2024–2026: 0 z 20 260)')
+        zm = [PRT_K_NAZWY.get(c, c) for c, e in K.items() if isinstance(e, dict) and e.get('zm')]   # v700
+        if len(zm) > PRT_K_ZM_MAX:
+            zle.append(f'porty: {len(zm)} portów z danymi nieporównywalnymi rok do roku ({", ".join(zm)}; próg {PRT_K_ZM_MAX}, w historii najwyżej 2) — sprawdzić')
         for cid, e in K.items():
             if not isinstance(e, dict):
                 continue
             nm = PRT_K_NAZWY.get(cid, cid)
             if _sz_k_num(e.get('chg')) and not (PRT_K_PT_T[0] <= e['chg'] <= PRT_K_PT_T[1]):
-                zle.append(f'porty: {nm} — przeładunek {e["chg"]:+.0f}% rok do roku (zakres {PRT_K_PT_T[0]:g} … +{PRT_K_PT_T[1]:g}%; w historii −70 … +165) — sprawdzić'.replace('.', ','))
+                zle.append(f'porty: {nm} — przeładunek {e["chg"]:+.0f}% rok do roku (zakres {PRT_K_PT_T[0]:g} … +{PRT_K_PT_T[1]:g}%) — sprawdzić'.replace('.', ','))
             if _sz_k_num(e.get('chgc')) and not (PRT_K_PT_C[0] <= e['chgc'] <= PRT_K_PT_C[1]):
-                zle.append(f'porty: {nm} — zawinięcia {e["chgc"]:+.0f}% rok do roku (zakres {PRT_K_PT_C[0]:g} … +{PRT_K_PT_C[1]:g}%; w historii −88 … +181) — sprawdzić'.replace('.', ','))
+                zle.append(f'porty: {nm} — zawinięcia {e["chgc"]:+.0f}% rok do roku (zakres {PRT_K_PT_C[0]:g} … +{PRT_K_PT_C[1]:g}%) — sprawdzić'.replace('.', ','))
             if _sz_k_num(e.get('s7')) and e['s7'] > PRT_K_PT_MAX_T:
                 zle.append(f'porty: {nm} — przeładunek {e["s7"] / 1e6:.1f} mln t dziennie (próg {PRT_K_PT_MAX_T / 1e6:g}; w historii najwyżej 4,63) — sprawdzić'.replace('.', ','))
             if _sz_k_num(e.get('c7')) and e['c7'] > PRT_K_PT_MAX_C:
