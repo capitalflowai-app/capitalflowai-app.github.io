@@ -1,43 +1,35 @@
-<!-- raport-ai:2026-12-22 -->
-# Raport tygodniowy AI — 22.12.2026
+<!-- raport-ai:2026-12-23 -->
+# Raport tygodniowy AI — 23.12.2026
 
 ## Podsumowanie  
-Wszystko działa w porządku, ale są drobne uwagi. Automat działa stabilnie, ale kilka źródeł danych ma problemy z dostarczaniem aktualnych informacji.
+W tygodniu automat działał z drobnymi problemami. Większość części działała bez przeszkód, ale kilka części (np. polska2_knf, surowce_ceny, polska2_sdds) miało problemy z dostępem do danych. Warto zwrócić uwagę na te części, ponieważ mogą wpływać na jakość danych na stronie. Ogólnie: są drobne uwagi.
 
 ## Co działa  
-- Automat zbiera dane co 10 minut.  
-- Kontrola strony i źródeł odbywa się codziennie.  
-- Nie ma błędów w systemie.  
-- Wszystkie źródła danych są aktywne i dostępne.
+- Większość części automatu działa bez przeszkód.  
+- Strona nie ma błędów, a przeglądarka działa poprawnie.  
+- Automat zbiera dane co 10 minut i kontroluje źródła codziennie.
 
 ## Co się psuje  
-- **obce_th** – nie działa od 30 dni (najdłużej).  
-- **polska2_knf** – nie działa od 4 dni (średnia ważność).  
-- **bea** – nie działa od 43,2 godziny (średnia ważność).  
-- **nastr_alt** – nie działa od 42,2 godziny (wysoka ważność).  
-- **porty_pt** – nie działa od 40,4 godziny (średnia ważność).  
-- **szlaki_cies** – nie działa od 39,9 godziny (średnia ważność).  
-- **surowce_ceny** – nie działa od 39,2 godziny (wysoka ważność).  
-- **rwa-emitenci** – nie działa od 31 godziny (średnia ważność).  
-- **porty_sw** – nie działa od 30,7 godziny (średnia ważność).  
-- **polska2_sdds** – nie działa od 27,3 godziny (średnia ważność).
+- **polska2_knf** — bez odpowiedzi od 18.12 17:05 UTC (4,6 dnia); automat ponawia sam.
+- **surowce_ceny** — bez odpowiedzi od 23.12 02:37 UTC (4,6 godz.); automat ponawia sam.
+- **polska2_sdds** — bez odpowiedzi od 23.12 05:27 UTC (1,8 godz.); automat ponawia sam.
+- **bop** — bez odpowiedzi od 23.12 07:14 UTC (0,0 godz.); automat ponawia sam.
+- **tgb** — bez odpowiedzi od 23.12 07:14 UTC (0,0 godz.); automat ponawia sam.
+
+_Lista z kontroli (kontrola 23.12 07:28 UTC), nie z AI. Części naprawione nie są tu wymieniane._
 
 ## Co zrobić  
-1. Sprawdź, dlaczego **obce_th** nie działa – trzeba czekać na wydawcę danych.  
-2. Sprawdź, dlaczego **polska2_knf** nie działa – trzeba czekać na wydawcę danych.  
-3. Sprawdź, dlaczego **bea** nie działa – trzeba czekać na wydawcę danych.  
-4. Sprawdź, dlaczego **nastr_alt** nie działa – trzeba czekać na wydawcę danych.  
-5. Sprawdź, dlaczego **porty_pt** nie działa – trzeba czekać na wydawcę danych.  
-6. Sprawdź, dlaczego **szlaki_cies** nie działa – trzeba czekać na wydawcę danych.  
-7. Sprawdź, dlaczego **surowce_ceny** nie działa – trzeba czekać na wydawcę danych.  
-8. Sprawdź, dlaczego **rwa-emitenci** nie działa – trzeba czekać na wydawcę danych.  
-9. Sprawdź, dlaczego **porty_sw** nie działa – trzeba czekać na wydawcę danych.  
-10. Sprawdź, dlaczego **polska2_sdds** nie działa – trzeba czekać na wydawcę danych.
+1. Sprawdź, czy dostawca danych dla **polska2_knf** ma problemy z publikacją – automat nie naprawi tego sam, trzeba czekać na wydawcę.  
+2. Sprawdź, czy dane z **surowce_ceny** są aktualne – automat nie naprawi tego sam, trzeba czekać na wydawcę.  
+3. Sprawdź, czy dane z **polska2_sdds** są aktualne – automat nie naprawi tego sam, trzeba czekać na wydawcę.  
+4. Sprawdź, czy dane z **bop** i **tgb** są aktualne – automat nie naprawi tego sam, trzeba czekać na wydawcę.
 
 ## Czego nie wiadomo  
-- Nie wiadomo, dlaczego niektóre źródła danych nie działają.  
-- Nie wiadomo, kiedy wydawcy danych zaczną dostarczać nowe dane.  
-- Nie wiadomo, czy niektóre dane są niekompletny.
+- Nie wiadomo, dlaczego **polska2_knf** nie dostarcza danych od 4,6 dni.  
+- Nie wiadomo, dlaczego **surowce_ceny** nie dostarczają danych od 4,6 godz.  
+- Nie wiadomo, dlaczego **polska2_sdds** nie dostarczają danych od 1,8 godz.  
+- Nie wiadomo, dlaczego **bop** i **tgb** nie dostarczają danych od 0,0 godz.  
+- Nie wiadomo, dlaczego **polska2_knf** nie dostarcza danych od 4,6 dni.
 
 ## Co psuje się najczęściej (60 dni)
 Policzone przez automat, nie przez AI.
@@ -46,14 +38,14 @@ Policzone przez automat, nie przez AI.
 |---|---|---|---|---|
 | obce_th | 30,0 dnia | 1 | 30,0 dnia | nie |
 | polska2_knf | 4,0 dnia | 2 | 2,7 dnia | tak |
+| porty_pt | 2,1 dnia | 2 | 26,4 godz. | nie |
+| szlaki_cies | 2,0 dnia | 2 | 27,6 godz. | nie |
+| nastr_alt | 44,2 godz. | 10 | 10,7 godz. | nie |
 | bea | 43,2 godz. | 2 | 41,3 godz. | nie |
-| nastr_alt | 42,2 godz. | 9 | 10,7 godz. | nie |
-| porty_pt | 40,4 godz. | 2 | 26,4 godz. | tak |
-| szlaki_cies | 39,9 godz. | 2 | 27,6 godz. | tak |
-| surowce_ceny | 39,2 godz. | 14 | 11,7 godz. | nie |
+| surowce_ceny | 42,9 godz. | 19 | 11,7 godz. | nie |
+| porty_sw | 34,4 godz. | 3 | 26,4 godz. | nie |
 | rwa-emitenci | 31,0 godz. | 3 | 12,5 godz. | nie |
-| porty_sw | 30,7 godz. | 2 | 26,4 godz. | nie |
 | polska2_sdds | 27,3 godz. | 1 | 27,3 godz. | nie |
 
 ---
-_Raport przygotowany automatycznie przez AI (Qwen3-8B, model otwarty na serwerze GitHuba — bez opłat) na podstawie plików kontroli z 2026-12-22; tokeny: wejście 8533, wyjście 798. AI może się mylić — liczby sprawdzisz w kontrola/ostatnia.md._
+_Raport przygotowany automatycznie przez AI (Qwen3-8B, model otwarty na serwerze GitHuba — bez opłat) na podstawie plików kontroli z 2026-12-23; tokeny: wejście 8359, wyjście 719. AI może się mylić — liczby sprawdzisz w kontrola/ostatnia.md._
