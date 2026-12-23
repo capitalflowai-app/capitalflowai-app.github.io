@@ -2345,6 +2345,7 @@ textarea.kt-f{min-height:110px;resize:vertical}
 .kmi .kmi-i.w3{background:var(--rd)}
 .kmi .kmi-v{display:block;margin-top:2px;font-size:11px;font-weight:400;line-height:1.3;color:var(--mut);font-variant-numeric:tabular-nums}
 .kmi .kmi-rng::first-letter{text-transform:uppercase}
+.gzd{margin:14px 0 12px;padding:10px 0 0;border-top:1px solid var(--line)}.gzd .gzd-t{margin:0;font-size:12px;font-weight:600;color:var(--tx)}.gzd .gzd-d{margin:8px 0 0;font-size:12px;line-height:1.55;color:var(--mut)}.gzd .gzd-d b{color:var(--tx);font-weight:600}.gzd .gzd-d b small{font-weight:400;color:var(--mut)}.gzd .gzd-d p{margin:1px 0 0}.gzd .gzd-c{display:inline-block;white-space:nowrap;margin:0 0 0 5px;color:var(--tx)}.gzd .gzd-c img{margin:0 3px 0 0;vertical-align:-2px}
 .kmi .kmi-day{margin:10px 0 2px;font-size:12px;font-weight:600;color:var(--tx);overflow-wrap:anywhere}
 .kmi .kmi-day::first-letter{text-transform:uppercase}
 .kmi .kmi-day small{font-size:10.5px;font-weight:500;color:var(--bl)}
@@ -4720,6 +4721,8 @@ const EXTRA390={"pl":{"rez711.z":"† {l}: najnowsze miesiące prosto od banku c
 for(const l in EXTRA390)if(I18N[l])Object.assign(I18N[l],EXTRA390[l]);
 const EXTRA391={"pl":{"kap713.r.HK":"Hongkong","kap713.r.SH":"Szanghaj","kap713.r.SZ":"Shenzhen","kap713.r.IN":"Indie","kap713.r.CH":"Szwajcaria","kap713.r.AU":"Australia","kap713.r.KR":"Korea Południowa","kap713.r.TW":"Tajwan","kap713.ntw":"Tajwan jest tylko w tej karcie, mapa GLOBAL go nie obejmuje.","kap713.c":"Wartość rynku w dolarach i zmiana w rok w walucie kraju","kap713.ch":"Wykres słupkowy: wartość {n} rynków akcji w dolarach.","kap713.n":"Szanghaj bez segmentu STAR."},"en":{"kap713.r.HK":"Hong Kong","kap713.r.SH":"Shanghai","kap713.r.SZ":"Shenzhen","kap713.r.IN":"India","kap713.r.CH":"Switzerland","kap713.r.AU":"Australia","kap713.r.KR":"South Korea","kap713.r.TW":"Taiwan","kap713.ntw":"Taiwan is only in this card; the GLOBAL map does not include it.","kap713.c":"Market value in dollars and change over a year in the country’s currency","kap713.ch":"Bar chart: value of {n} stock markets in dollars.","kap713.n":"Shanghai without the STAR segment."}};
 for(const l in EXTRA391)if(I18N[l])Object.assign(I18N[l],EXTRA391[l]);
+const EXTRA392={"pl":{"gz716.t":"Giełdy: dni bez sesji","gz716.z":"Zamknięte: {c}","gz716.o":"Z {n} głównych giełd działają tylko: {c}","gz716.all":"Zamknięte wszystkie {n} głównych giełd.","gz716.k":"Krótsza sesja (czas polski): {c}","gz716.do":"{c} do {h}","gz716.n.US":"USA","gz716.n.GB":"Wielka Brytania","gz716.n.DE":"Niemcy","gz716.n.FR":"Francja","gz716.n.IT":"Włochy","gz716.n.PL":"Polska","gz716.n.CA":"Kanada","gz716.n.JP":"Japonia","gz716.n.CN":"Chiny","gz716.n.HK":"Hongkong","gz716.n.TW":"Tajwan","gz716.n.IN":"Indie","gz716.n.AU":"Australia"},"en":{"gz716.t":"Stock exchanges: days without trading","gz716.z":"Closed: {c}","gz716.o":"Of {n} major exchanges, only these are open: {c}","gz716.all":"All {n} major exchanges are closed.","gz716.k":"Shorter session (Polish time): {c}","gz716.do":"{c} until {h}","gz716.n.US":"US","gz716.n.GB":"United Kingdom","gz716.n.DE":"Germany","gz716.n.FR":"France","gz716.n.IT":"Italy","gz716.n.PL":"Poland","gz716.n.CA":"Canada","gz716.n.JP":"Japan","gz716.n.CN":"China","gz716.n.HK":"Hong Kong","gz716.n.TW":"Taiwan","gz716.n.IN":"India","gz716.n.AU":"Australia"}};
+for(const l in EXTRA392)if(I18N[l])Object.assign(I18N[l],EXTRA392[l]);
 
 /* v151: ze słowników usunięto klucze, których kod strony nie czyta (150 kluczy: dawne podpisy źródeł i teksty bez użycia); lista i strażnik: testy v151 w test_widoki.cjs */
 /* v152: ze słowników usunięto wpisy zasłonięte (tekst, który później nakładany słownik zastępuje w tym samym języku — widz go nigdy nie widział); kolejność nakładania = kolejność linii for(…); strażnik: testy v152 w test_widoki.cjs */
@@ -15838,7 +15841,7 @@ function kalBody(){const J=KALZ.j;
   const bad=KAL_PARTS.filter(p=>kalObj(J.ok)&&J.ok[p]===false).map(p=>t('kal372.p.'+p)).concat(J2&&kalObj(J2.ok)?KAL2_PARTS.filter(p=>J2.ok[p]===false&&Array.isArray(J2.e[p])&&J2.e[p].length).map(p=>t('kal375.p.'+p)):[]);
   const miss=!J2&&(KALZ.l2||!KALZ.e2)?[]:J2?(Array.isArray(J2.brak)?J2.brak:[]).filter(c=>KAL2_BRAK.includes(c)):(Array.isArray(J.brak)?J.brak:[]).filter(c=>KAL_BRAK.includes(c));
   const why=J2?miss.filter(c=>c==='pl_bank'||c==='pl_szybki').map(c=>t('kal375.why.'+c)).concat(miss.some(c=>c!=='pl_bank'&&c!=='pl_szybki')?[t('kal375.why.err')]:[]):[];
-  return kalStrip(days,win,today)+`<div class="kal-fb">${seg}</div>`+kalList(days,vis,now,today)+
+  return kalStrip(days,win,today)+`<div class="kal-fb">${seg}</div>`+kalList(days,vis,now,today)+(typeof gzdHtml==='function'?gzdHtml(days):'')+
     (bad.length?`<p class="pnote neu">${t('kal372.errp',{p:bad.join(', ')})}</p>`:'')+
     `<p class="pnote">${t('kal464.n')}</p>`+
     (miss.length?`<p class="pnote">${t('kal372.brak',{z:miss.map(c=>t(c==='pl_szybki'?'kal375.brak.pl_szybki':'kal372.brak.'+c)).join(', ')})}</p>`+why.map(w=>`<p class="pnote">${w}</p>`).join(''):'')+
@@ -15867,6 +15870,38 @@ setInterval(()=>{if(!document.hidden&&KALZ.j&&kalOpen($('#g-kalendarz')))kalLoad
 setInterval(()=>{if(!document.hidden&&KALZ.j&&kalOpen($('#g-kalendarz')))renderKal();},5*60*1000);   /* oznaczenie minionych nadąża za zegarem bez pobierania */
 try{new MutationObserver(()=>renderKal()).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});}catch(e){}   /* zmiana języka = nowe etykiety */
 /* ---------- koniec bloku kalendarza (v372) ---------- */
+/* ===================== v716: DNI BEZ SESJI na 13 głównych giełdach (mały kalendarz i karta 14 dni) =====================
+   Daty przepisane 23.12.2026 z oficjalnych kalendarzy giełd (Niemcy, Hongkong: także pisma o krótszych sesjach). z = brak sesji, k = krótsza sesja; h = koniec krótszej sesji w czasie polskim
+   (wszystkie przypadają zimą, więc jedna godzina na rynek); Euronext nie podaje jej publicznie — Francja i Włochy bez godziny. Tylko dni od poniedziałku do piątku. Indie: lista giełdy na 2027 rok
+   jeszcze nieogłoszona — pewne daty do 14.04.2027. Koniec tabeli: 31.12.2027 — przypomina kontrola (KAL_KONCE). */
+const GZD={
+  US:{z:'2026-12-25 2027-01-01 2027-01-18 2027-02-15 2027-03-26 2027-05-31 2027-06-18 2027-07-05 2027-09-06 2027-11-25 2027-12-24',k:'2026-12-24 2027-11-26',h:'19:00'},
+  GB:{z:'2026-12-25 2026-12-28 2027-01-01 2027-03-26 2027-03-29 2027-05-03 2027-05-31 2027-08-30 2027-12-27 2027-12-28',k:'2026-12-24 2026-12-31 2027-12-24 2027-12-31',h:'13:30'},
+  DE:{z:'2026-12-24 2026-12-25 2026-12-31 2027-01-01 2027-03-26 2027-03-29 2027-12-24 2027-12-31',k:'2026-12-30 2027-12-30',h:'14:00'},
+  FR:{z:'2026-12-25 2027-01-01 2027-03-26 2027-03-29',k:'2026-12-24 2026-12-31 2027-12-24 2027-12-31'},
+  IT:{z:'2026-12-24 2026-12-25 2026-12-31 2027-01-01 2027-03-26 2027-03-29',k:'2027-12-24 2027-12-31'},
+  PL:{z:'2026-12-24 2026-12-25 2026-12-31 2027-01-01 2027-01-06 2027-03-26 2027-03-29 2027-05-03 2027-05-27 2027-11-01 2027-11-11 2027-12-24 2027-12-31',k:''},
+  CA:{z:'2026-12-25 2026-12-28 2027-01-01 2027-02-15 2027-03-26 2027-05-24 2027-07-01 2027-08-02 2027-09-06 2027-10-11 2027-12-27 2027-12-28',k:'2026-12-24 2027-12-24',h:'19:00'},
+  JP:{z:'2026-12-31 2027-01-01 2027-01-11 2027-02-11 2027-02-23 2027-03-22 2027-04-29 2027-05-03 2027-05-04 2027-05-05 2027-07-19 2027-08-11 2027-09-20 2027-09-23 2027-10-11 2027-11-03 2027-11-23 2027-12-31',k:''},
+  CN:{z:'2027-01-01 2027-02-05 2027-02-08 2027-02-09 2027-02-10 2027-02-11 2027-02-12 2027-04-05 2027-05-03 2027-05-04 2027-05-05 2027-06-09 2027-09-15 2027-10-01 2027-10-04 2027-10-05 2027-10-06 2027-10-07',k:''},
+  HK:{z:'2026-12-25 2027-01-01 2027-02-08 2027-02-09 2027-03-26 2027-03-29 2027-04-05 2027-05-13 2027-06-09 2027-07-01 2027-09-16 2027-10-01 2027-10-08 2027-12-27',k:'2026-12-24 2026-12-31 2027-02-05 2027-12-24 2027-12-31',h:'5:00'},
+  TW:{z:'2026-12-25 2027-01-01 2027-02-02 2027-02-03 2027-02-04 2027-02-05 2027-02-08 2027-02-09 2027-02-10 2027-03-01 2027-04-05 2027-04-06 2027-04-30 2027-06-09 2027-09-15 2027-09-28 2027-10-11 2027-10-25 2027-12-24 2027-12-31',k:''},
+  IN:{z:'2026-12-25 2027-01-26 2027-03-26 2027-04-14',k:''},
+  AU:{z:'2026-12-25 2026-12-28 2027-01-01 2027-01-26 2027-03-26 2027-03-29 2027-06-14 2027-12-27 2027-12-28',k:'2026-12-24 2026-12-31 2027-12-24 2027-12-31',h:'4:10'}};
+const GZD_K=Object.keys(GZD);
+/* kto danego dnia („RRRR-MM-DD”) nie ma sesji (z), kto ma krótszą (k), kto pracuje normalnie albo krócej (o) */
+function gzdDay(d){const z=GZD_K.filter(c=>GZD[c].z.split(' ').includes(d)),k=GZD_K.filter(c=>GZD[c].k.split(' ').includes(d));return {z,k,o:GZD_K.filter(c=>!z.includes(c))};}
+/* lista dni z zamkniętymi albo skróconymi giełdami; gdy zamknięta jest większość — krócej: kto pracuje. Nic takiego w tych dniach = '' */
+function gzdHtml(days,lim){const nm=c=>`<span class="gzd-c">${typeof flagImg==='function'?flagImg(c,'sm'):''}${escH(t('gz716.n.'+c))}</span>`;
+  const R=(Array.isArray(days)?days:[]).map((d,i)=>({d,i,x:gzdDay(d)})).filter(r=>r.x.z.length||r.x.k.length);if(!R.length)return '';
+  return `<div class="gzd"><h3 class="gzd-t">${t('gz716.t')}</h3>`+R.slice(0,lim>0?lim:R.length).map(({d,i,x})=>{
+    const tag=i===0?t('kal372.today'):i===1?t('kal372.tomorrow'):'',P=[];
+    if(!x.o.length)P.push(t('gz716.all',{n:GZD_K.length}));
+    else if(x.z.length>GZD_K.length/2)P.push(t('gz716.o',{n:GZD_K.length,c:x.o.map(nm).join(' ')}));
+    else if(x.z.length)P.push(t('gz716.z',{c:x.z.map(nm).join(' ')}));
+    if(x.k.length)P.push(t('gz716.k',{c:x.k.map(c=>GZD[c].h?t('gz716.do',{c:nm(c),h:GZD[c].h}):nm(c)).join(' ')}));
+    return `<div class="gzd-d"><b>${escH(kalDayShort(d))}${tag?` <small>${escH(tag)}</small>`:''}</b>${P.map(p=>`<p>${p}</p>`).join('')}</div>`;}).join('')+`</div>`;}
+/* v716: koniec */
 /* ===================== v414 (W2, paczka wyglądu 19.10.2026): MAŁY KALENDARZ MAKRO W GLOBAL — panele #g-rkmi (prawa kolumna, komputer > 1240 px) i #g-kmi (pod parą wskaźników, tablet i telefon) =====================
    Pod „Strachem i chciwością GLOBAL” i „Pokryciem danych GLOBAL” mały panel wielkości kart wskaźników: wybór okresu Dzień / Tydzień / Miesiąc (dziś; 7 dni; 30 dni — dni polskie od dziś) i lista
    TYLKO najważniejszych terminów z plików kalendarz.json i kalendarz2.json (nic wymyślonego): decyzje banków centralnych (Fed, EBC, Bank Anglii, Bank Japonii), inflacja CPI i PCE, rynek pracy USA, PKB, sprzedaż detaliczna USA.
@@ -15944,7 +15979,7 @@ function kalmInner(){const J=KALZ.j,P=KALM.p;
   const bad=KAL_PARTS.filter(p=>kalObj(J.ok)&&J.ok[p]===false).map(p=>t('kal372.p.'+p)).concat(J2&&kalObj(J2.ok)?KAL2_PARTS.filter(p=>J2.ok[p]===false&&Array.isArray(J2.e[p])&&J2.e[p].length).map(p=>t('kal375.p.'+p)):[]);
   const miss=!J2&&(KALZ.l2||!KALZ.e2)?[]:J2?(Array.isArray(J2.brak)?J2.brak:[]).filter(c=>KAL2_BRAK.includes(c)):(Array.isArray(J.brak)?J.brak:[]).filter(c=>KAL_BRAK.includes(c));
   const dos=[J.do,J2&&J2.do].filter(x=>typeof x==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x)).sort()[0],last=days[days.length-1];
-  return head+`<div class="kmi-meta"><p class="kmi-rng">${escH(rng)}</p>${leg}</div>`+body+
+  return head+`<div class="kmi-meta"><p class="kmi-rng">${escH(rng)}</p>${leg}</div>`+body+(typeof gzdHtml==='function'?gzdHtml(days,6):'')+
     (bad.length?`<p class="pnote neu">${t('kal372.errp',{p:bad.join(', ')})}</p>`:'')+
     (dos&&last>dos?`<p class="pnote neu">${t('kal414.short',{d:kalDayShort(dos)})}</p>`:'')+
     (miss.length?`<p class="pnote">${t('kal372.brak',{z:miss.map(c=>t(c==='pl_szybki'?'kal375.brak.pl_szybki':'kal372.brak.'+c)).join(', ')})}</p>`:'')+

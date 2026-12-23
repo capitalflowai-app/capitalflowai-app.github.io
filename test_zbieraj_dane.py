@@ -88192,7 +88192,7 @@ class PrzelomRoku565(unittest.TestCase):
         u = lambda *a: self.k.kalendarze_uwagi(datetime.datetime(*a, tzinfo=datetime.timezone.utc))
         self.assertEqual(u(2026, 12, 13), [], 'dziś bez uwag'); self.assertEqual(u(2027, 2, 27), [])
         self.assertEqual(len(u(2027, 2, 28)), 1); self.assertIn('Indiach', u(2027, 2, 28)[0]); self.assertIn('za 45 dni', u(2027, 2, 28)[0])
-        self.assertEqual(len(u(2027, 12, 11)), 8); self.assertTrue(any('skończyła się 2027-12-10' in x for x in u(2027, 12, 11)))
+        self.assertEqual(len(u(2027, 12, 11)), 9); self.assertTrue(any('skończyła się 2027-12-10' in x for x in u(2027, 12, 11)))
 
     def test_korea_komunikat_na_drugiej_stronie_listy(self):
         T, f0, strony = _V460_NOW.isoformat(), _v460_pobierz(), []
@@ -94378,3 +94378,30 @@ class KapitalizacjeKoreaTajwanV714(unittest.TestCase):
         self.assertEqual([zd.kap_wymagana('sw', {'r': x, 'bl': {}}, {'sw': True}, t(61), self.NOW) for x in (r, {k: {} for k in r if k != 'KR'})], [False, True])
         self.assertEqual(set(zd.KAP_SW_BUDOWA), {'hkex', 'nse', 'snb', 'asx', 'twse', 'fss'}); self.assertEqual(list(zd.KAP_SW_BUDOWA)[-1], 'fss', 'powolny serwer na końcu')
         self.assertTrue({'fss-korea', 'bank-korei', 'twse', 'fred'} <= set(zd.ZRODLA_META['kap_sw']))
+
+
+class DniBezSesjiV716(unittest.TestCase):
+    """v716: tabela dni bez sesji na stronie (GZD) — te same dni co listy zbieracza; kontrola przypomina o końcu tabeli."""
+    @classmethod
+    def setUpClass(cls):
+        import re
+        with open('index.html', encoding='utf-8') as f:
+            s = f.read()
+        blok = s[s.index('const GZD={'):s.index('const GZD_K=')]
+        cls.z = {c: set(z.split()) for c, z in re.findall(r"^\s+(\w\w):\{z:'([\d -]*)'", blok, re.M)}
+
+    def test_zgodne_z_listami_zbieracza(self):
+        okno = lambda L: {d for d in L if '2026-12-23' <= d <= '2027-12-31'}
+        self.assertEqual(len(self.z), 13)
+        self.assertEqual(self.z['US'], okno(zd.TD_NYSE_CLOSED))
+        for r in ('in', 'tw', 'cn'):
+            self.assertEqual(self.z[r.upper()], okno(zd.AZJA_SWIETA[r]), r)
+        jp = {d.isoformat() for d in (datetime.date(2026, 12, 23) + datetime.timedelta(i) for i in range(374))
+              if d.weekday() < 5 and (d.isoformat() in zd.JPX_SWIETA or (d.month, d.day) == (12, 31) or (d.month == 1 and d.day <= 3))}
+        self.assertEqual(self.z['JP'], jp)
+
+    def test_koniec_tabeli_w_kontroli(self):
+        k = zd._kontrola_mod()
+        K = {n: e for n, _, e in k.KAL_KONCE}
+        self.assertEqual(K['GZD w index.html'], max(max(v) for v in self.z.values()))
+

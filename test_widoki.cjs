@@ -41150,3 +41150,25 @@ test('v715: Bliski Wschód — baza to suma krajów z jednego dnia, a wagi fundu
   assert.ok(html.includes("y24:{mea:'IL'}"));
   const dict = g126I18N(); assert.ok(dict.pl['g.d.basey.y'].includes('rok 2024 przeniesiony zmianą indeksu giełdy i kursu waluty') && dict.en['g.d.basey.y'].includes('carried forward by the stock index and the exchange rate'));
 });
+// ===================== v716: dni bez sesji =====================
+test('v716: dni bez sesji — tabela 13 giełd bez sprzeczności, święta w małym kalendarzu i karcie 14 dni; pl i en', () => {
+  const a = html.indexOf('/* ===================== v716: DNI BEZ SESJI'), b = html.indexOf('/* v716: koniec */'); assert.ok(a > 0 && b > a);
+  const mk = l => { const D = g126I18N()[l], T = (k, v) => String(D[k] === undefined ? '!!' + k : D[k]).replace(/\{(\w+)\}/g, (m, x) => v && x in v ? v[x] : m);
+    const short = d => new Date(d + 'T12:00:00Z').toLocaleDateString(l === 'pl' ? 'pl-PL' : 'en-GB', {weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC'});
+    return new Function('t', 'escH', 'flagImg', 'kalDayShort', html.slice(a, b) + '\nreturn {GZD, GZD_K, gzdDay, gzdHtml};')(T, s => String(s), c => '<i>' + c + '</i>', short); };
+  const G = mk('pl'), E = mk('en'); assert.equal(G.GZD_K.length, 13);
+  for (const c of G.GZD_K) { const x = G.GZD[c], z = x.z.split(' ').filter(Boolean), k = x.k.split(' ').filter(Boolean); assert.ok(z.length >= 3, c);
+    for (const L of [z, k]) { assert.deepEqual(L, [...new Set(L)].sort(), c); for (const d of L) { assert.ok(/^202[67]-\d\d-\d\d$/.test(d) && new Date(d + 'T12:00:00Z').toISOString().slice(0, 10) === d, c + ' ' + d); assert.ok(new Date(d + 'T12:00:00Z').getUTCDay() % 6, c + ' weekend ' + d); } }
+    assert.ok(!z.some(d => k.includes(d)), c); assert.ok(!x.h || /^\d{1,2}:\d\d$/.test(x.h)); }
+  // Wielki Piątek 2027: giełdy zachodnie, Hongkong, Indie i Australia zamknięte; Azja kontynentalna i Japonia pracują
+  assert.deepEqual(G.gzdDay('2027-03-26').o, ['JP', 'CN', 'TW']); assert.deepEqual(G.gzdDay('2026-12-25').o, ['JP', 'CN']);
+  assert.deepEqual(G.gzdDay('2026-12-24'), {z: ['DE', 'IT', 'PL'], k: ['US', 'GB', 'FR', 'CA', 'HK', 'AU'], o: ['US', 'GB', 'FR', 'CA', 'JP', 'CN', 'HK', 'TW', 'IN', 'AU']});
+  const dni = ['2026-12-23', '2026-12-24', '2026-12-25', '2026-12-26', '2026-12-27', '2026-12-28', '2026-12-29'], tx = s => s.replace(/<i>\w+<\/i>/g, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+  const p = tx(G.gzdHtml(dni)), e = tx(E.gzdHtml(dni));
+  assert.ok(p.includes('jutro') && p.includes('Zamknięte: Niemcy Włochy Polska') && p.includes('Krótsza sesja (czas polski): USA do 19:00 Wielka Brytania do 13:30 Francja Kanada do 19:00') && p.includes('Z 13 głównych giełd działają tylko: Japonia Chiny') && p.includes('Zamknięte: Wielka Brytania Kanada Australia'), p);
+  assert.ok(e.includes('tomorrow') && e.includes('Closed: Germany Italy Poland') && e.includes('Of 13 major exchanges, only these are open: Japan China') && e.includes('Shorter session (Polish time): US until 19:00'), e);
+  for (const s of [p, e]) assert.ok(!/undefined|NaN|!!|\{\w+\}|gz716/.test(s), s);
+  assert.ok(tx(G.gzdHtml(['2027-01-01'])).includes('Z 13 głównych giełd działają tylko: Indie')); assert.equal(G.gzdHtml(['2026-12-22', '2026-12-23']), ''); assert.equal(G.gzdHtml(null), '');
+  assert.equal((G.gzdHtml(dni, 2).match(/gzd-d/g) || []).length, 2); assert.equal((G.gzdHtml(dni).match(/gzd-d/g) || []).length, 3);
+  assert.equal(html.split("typeof gzdHtml==='function'?gzdHtml(").length, 3, 'mały kalendarz i karta 14 dni');
+});
