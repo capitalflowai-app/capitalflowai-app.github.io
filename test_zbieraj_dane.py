@@ -55285,7 +55285,7 @@ class KalendarzV375(unittest.TestCase):
     U = datetime.timezone.utc
     NOW = '2026-10-15T09:00:00+00:00'
     OD, DO = datetime.date(2026, 10, 14), datetime.date(2026, 11, 14)
-    KODY = ['jp_stopy', 'pl_cpi', 'pl_pkb', 'pl_praca', 'pl_prod', 'pl_stopy', 'uk_stopy', 'us_cpi', 'us_praca']
+    KODY = ['jp_stopy', 'pl_cpi', 'pl_pkb', 'pl_praca', 'pl_prod', 'pl_stopy', 'pl_szybki', 'uk_stopy', 'us_cpi', 'us_praca']
     KEY = 'sekretny-klucz-fred-1234567890'
 
     def setUp(self):
@@ -55471,7 +55471,7 @@ class KalendarzV375(unittest.TestCase):
         with mock.patch.object(zd, 'kal2_http', side_effect=http):
             ev, n = zd.kal2_czesc('dane_pl', self.OD, self.DO, None)
         self.assertEqual(log, ['https://stat.gov.pl/banki-i-bazy-danych/sdds/', plik])
-        self.assertEqual((ev, n), (zd.kal2_gus(self.xlsx(), self.OD, self.DO)[0], [39, 4]), 'odkrycie adresu nie zmienia dat, okresów, godziny ani bramek parsera')
+        self.assertEqual(([e for e in ev if e['k'] != 'pl_szybki'], n), (zd.kal2_gus(self.xlsx(), self.OD, self.DO)[0], [39, 5]), 'odkrycie adresu nie zmienia dat, okresów, godziny ani bramek parsera')
 
     def test_gus_odnosnik_kalendarza_jednoznaczny_rok_i_oficjalna_domena(self):
         p = '/download/gfx/portalinformacyjny/pl/defaultstronaopisowa/6610/3/1/sdds_kalendarz_upowszechniania_danych_w_2026_r_11_06.xlsx'
@@ -55545,9 +55545,9 @@ class KalendarzV375(unittest.TestCase):
         self.assertEqual((o['v'], o['at'], o['od'], o['do']), (1, self.NOW, '2026-10-14', '2026-11-19'))   # v414: okno 35 dni naprzód (było 30)
         self.assertEqual(set(o), {'v', 'at', 'src', 'od', 'do', 'ok', 'part_at', 'errs', 'e', 'n', 'brak', 'brak_powod'})   # v390: + uzasadnienie braków
         self.assertEqual(o['ok'], {k: True for k in zd.KAL2_PARTS}); self.assertEqual(o['part_at'], {k: self.NOW for k in zd.KAL2_PARTS}); self.assertEqual(o['errs'], {})
-        self.assertEqual({k: len(v) for k, v in o['e'].items()}, {'cpi_praca_us': 3, 'dane_pl': 4, 'bc_uk': 1, 'bc_jp': 1})
-        self.assertEqual(o['n'], {'cpi_praca_us': [12, 3], 'dane_pl': [39, 4], 'bc_uk': [16, 1], 'bc_jp': [16, 1]})
-        self.assertEqual(o['brak'], ['pl_bank', 'pl_szybki'], 'posiedzenia RPP (strona chroniona przed skryptami) i szybki szacunek inflacji Polski (poza kalendarzem)')
+        self.assertEqual({k: len(v) for k, v in o['e'].items()}, {'cpi_praca_us': 3, 'dane_pl': 5, 'bc_uk': 1, 'bc_jp': 1})
+        self.assertEqual(o['n'], {'cpi_praca_us': [12, 3], 'dane_pl': [39, 5], 'bc_uk': [16, 1], 'bc_jp': [16, 1]})
+        self.assertEqual(o['brak'], ['pl_bank'], 'posiedzenia RPP poza harmonogramem; szybki szacunek inflacji Polski ma od v718 termin (30.10)')
         self.assertEqual(zd.META['errors'], [])
         for L in o['e'].values():
             self.assertEqual([e['t'] for e in L], sorted(e['t'] for e in L))
@@ -55580,18 +55580,18 @@ class KalendarzV375(unittest.TestCase):
         self.assertEqual(o['e']['bc_uk'], prev['e']['bc_uk']); self.assertEqual(o['part_at']['bc_uk'], '2026-10-14T21:00:00+00:00'); self.assertEqual(o['part_at']['bc_jp'], prev['part_at']['bc_jp'], 'chwila poprzedniego pobrania części, nie bieżąca')
         self.assertEqual(o['errs'], {'bc_uk': 'HTTP Error 403: Forbidden', 'bc_jp': 'pusta odpowiedź'}); self.assertEqual(o['n']['bc_uk'], prev['n']['bc_uk'])
         self.assertEqual(zd.META['errors'], ['Kalendarz 2 BoE: HTTP Error 403: Forbidden', 'Kalendarz 2 BoJ: pusta odpowiedź'])
-        self.assertEqual(o['brak'], ['pl_bank', 'pl_szybki'], 'stare terminy są — część nie ląduje w polu brak')
+        self.assertEqual(o['brak'], ['pl_bank'], 'stare terminy są — część nie ląduje w polu brak')
         # bez poprzedniej wersji: część z błędem ląduje w polu brak; stare terminy poza oknem przycięte
         zd.META['errors'].clear()
         o2 = self.build(None, boe=err, gus=ValueError('x'))
-        self.assertEqual((o2['e']['bc_uk'] if 'bc_uk' in o2['e'] and o2['e']['bc_uk'] else None, o2['brak']), (None, ['pl_bank', 'pl_szybki', 'pl_dane', 'uk_bank']))
+        self.assertEqual((o2['e']['bc_uk'] if 'bc_uk' in o2['e'] and o2['e']['bc_uk'] else None, o2['brak']), (None, ['pl_bank', 'pl_dane', 'uk_bank']))
         prev2 = json.loads(json.dumps(prev)); prev2['e']['bc_jp'].append({'t': '2026-01-05T03:00Z', 'k': 'jp_stopy', 'r': 'jp', 'w': 3, 'g': 'r'}); prev2['e']['bc_jp'].append({'t': '2026-10-31T03:00Z', 'k': 'obcy_kod', 'r': 'jp', 'w': 3, 'g': 'r'})
         o3 = self.build(prev2, boj=ValueError('x'))
         self.assertEqual([e['t'] for e in o3['e']['bc_jp']], ['2026-10-30T03:00Z'], 'stary termin poza oknem i termin z obcym kodem odrzucone')
 
     def test_brak_klucza_klucz_maskowany_zadna_czesc_i_budzet_czasu(self):
         o = self.build(key=None)
-        self.assertEqual((o['ok']['cpi_praca_us'], o['errs']['cpi_praca_us'], o['brak']), (False, 'brak klucza FRED_KEY', ['pl_bank', 'pl_szybki', 'us_praca'])); self.assertFalse(any('release' in u for u in self.log))
+        self.assertEqual((o['ok']['cpi_praca_us'], o['errs']['cpi_praca_us'], o['brak']), (False, 'brak klucza FRED_KEY', ['pl_bank', 'us_praca'])); self.assertFalse(any('release' in u for u in self.log))
         # klucz odbity przez serwer w komunikacie błędu nie trafia do pliku ani do meta
         zd.META['errors'].clear()
         o = self.build(cpi=ValueError('zła odpowiedź dla api_key=' + self.KEY))
@@ -55657,7 +55657,7 @@ class KalendarzV375(unittest.TestCase):
         self.assertLess(b, src.index("    prev_pr = previous('prad')"), 'przed blokiem prądu (test v367 wycina kod od niego do zapisu czasu przebiegu)')
         self.assertLess(b, src.index("    save('meta', META)"))
         blk = src[a:b]
-        for s in ("fresh_pelny(prev_kal2, KAL_EVERY)", "kal2_ = build_kalendarz2(prev_kal2, fred_key, run_t0=_RUN_T0[0]); save('kalendarz2', kal2_)", "stan_kal2[k_kal2] = 'cached'",
+        for s in ("fresh_pelny(prev_kal2, KAL_EVERY)", "kal2_ = build_kalendarz2(prev_kal2, fred_key, run_t0=_RUN_T0[0], infl_pl=p2_sz_stan(p2_)); save('kalendarz2', kal2_)", "stan_kal2[k_kal2] = 'cached'",
                   "stan_kal2 = {k_kal2: kal2_['ok'].get(k_kal2) is True for k_kal2 in KAL2_PARTS}", "META['ok']['kalendarz2_cpi_praca_us'] = stan_kal2['cpi_praca_us']", "META['ok']['kalendarz2_bc_jp'] = stan_kal2['bc_jp']"):
             self.assertIn(s, blk, s)
         self.assertIn("save('kalendarz2', prev_kal2)", blk, 'awaria budowniczego = poprzedni plik')
@@ -55676,12 +55676,12 @@ class KalendarzV375(unittest.TestCase):
         def run(prevs, build=None, fresh_=True, klucz='K'):
             zd.META['ok'].clear(); zd.META['errors'].clear(); saved.clear(); calls.clear()
 
-            def bk(p, key=None, run_t0=None):
+            def bk(p, key=None, run_t0=None, infl_pl=None):
                 calls.append(key)
                 if build is None:
                     raise RuntimeError('offline')
                 return build
-            ns = dict(zd.__dict__, fred_key=klucz)
+            ns = dict(zd.__dict__, fred_key=klucz, p2_=None)
             with mock.patch.object(zd, 'previous', side_effect=lambda n: prevs.get(n)), mock.patch.object(zd, 'save', side_effect=lambda n, o: saved.__setitem__(n, o)), \
                     mock.patch.object(zd, 'fresh_pelny', return_value=fresh_), mock.patch.object(zd, 'build_kalendarz2', side_effect=bk):
                 ns.update(previous=zd.previous, save=zd.save, fresh_pelny=zd.fresh_pelny, build_kalendarz2=zd.build_kalendarz2)
@@ -60085,15 +60085,17 @@ class TestV390KalendarzBrakPowod(unittest.TestCase):
 
     def test_powod_dla_obu_stalych_brakow_i_tylko_dla_nich(self):
         o = self.build()
-        self.assertEqual(o['brak'], ['pl_bank', 'pl_szybki'])
-        self.assertEqual(list(o['brak_powod']), ['pl_bank', 'pl_szybki'])
-        for k, t in o['brak_powod'].items():
-            self.assertIsInstance(t, str); self.assertGreater(len(t), 60, k); self.assertIn('2026-10-17', t, 'powód ma datę sprawdzenia')
+        self.assertEqual(o['brak'], ['pl_bank']); self.assertEqual(list(o['brak_powod']), ['pl_bank'])
+        with mock.patch.object(zd, 'NOW', '2026-12-20T09:00:00+00:00'):   # v718: przełom roku — czekamy na szacunek za grudzień, a RPP jest już w harmonogramie
+            g = self.build()
+        self.assertEqual(g['brak'], ['pl_szybki']); self.assertEqual(list(g['brak_powod']), ['pl_szybki'])
+        for k, t in {**o['brak_powod'], **g['brak_powod']}.items():
+            self.assertIsInstance(t, str); self.assertGreater(len(t), 60, k); self.assertRegex(t, r'sprawdzone 2026-1[02]-\d\d', 'powód ma datę sprawdzenia')
         self.assertIn('Rady Polityki Pieniężnej', o['brak_powod']['pl_bank']); self.assertIn('nie wpisujemy', o['brak_powod']['pl_bank'])
-        self.assertIn('szybkiego szacunku inflacji', o['brak_powod']['pl_szybki'])
+        self.assertIn('Szybki szacunek inflacji za grudzień', g['brak_powod']['pl_szybki'])
         # część, która zawiodła bez terminów, ląduje w brak (z błędem w errs), ale bez dopisanego powodu — powód dotyczy tylko stałych braków
         o2 = self.build(padajace=('dane_pl',))
-        self.assertEqual(o2['brak'], ['pl_bank', 'pl_szybki', 'pl_dane']); self.assertEqual(sorted(o2['brak_powod']), ['pl_bank', 'pl_szybki'])
+        self.assertEqual(o2['brak'], ['pl_bank', 'pl_dane']); self.assertEqual(sorted(o2['brak_powod']), ['pl_bank'])
         self.assertIn('dane_pl', o2['errs'])
         self.assertTrue(set(o2['brak_powod']) <= set(o2['brak']))
 
@@ -60102,10 +60104,9 @@ class TestV390KalendarzBrakPowod(unittest.TestCase):
         t = ' '.join(zd.KAL2_BRAK_POWOD.values())
         for zakazane in ('nbp', 'gus', 'stat.gov', 'http', 'www', '@', 'Narodowy Bank', 'Główny Urząd'):
             self.assertNotIn(zakazane.lower(), t.lower(), zakazane)
-        self.assertEqual(re.findall(r'\d{4}-\d{2}-\d{2}', t), ['2026-10-17'] * 2, 'jedyna data w powodach to data sprawdzenia — żadnego terminu posiedzenia ani publikacji')
+        self.assertEqual(re.findall(r'\d{4}-\d{2}-\d{2}', t), ['2026-10-17', '2026-12-23'], 'jedyna data w powodach to data sprawdzenia — żadnego terminu posiedzenia ani publikacji')
         self.assertEqual(set(zd.KAL2_BRAK_POWOD), set(zd.KAL2_BRAK_STALE))
-        # żaden termin RPP ani szybkiego szacunku nie trafia do tabeli kodów terminów (nie ma ich skąd wziąć)
-        self.assertFalse([k for k in zd.KAL2_KODY if 'rpp' in k or 'szybki' in k or k == 'pl_bank'])
+        self.assertFalse([k for k in zd.KAL2_KODY if 'rpp' in k or k == 'pl_bank'])
 
     def test_kontrola_powod_spojny_z_brak_stary_plik_bez_pola_ok(self):
         k = self.kt(); j = json.loads(json.dumps(self.build()))
@@ -94405,3 +94406,113 @@ class DniBezSesjiV716(unittest.TestCase):
         K = {n: e for n, _, e in k.KAL_KONCE}
         self.assertEqual(K['GZD w index.html'], max(max(v) for v in self.z.values()))
 
+
+class SzybkiSzacunekInflacjiV718(unittest.TestCase):
+    """v718: szybki szacunek inflacji Polski — czytany w dniu wydania ze strony urzędu, trzymany osobno do pełnego odczytu; polska seria w pliku inflacji w całości z odczytów urzędu."""
+    DNI = ('2022-04-29 2022-05-31 2022-07-29 2022-08-31 2022-09-30 2022-10-31 2022-11-30 2023-01-05 2023-03-31 2023-04-28 2023-05-31 2023-06-30 2023-07-31 2023-08-31 2023-09-29 2023-10-31 2023-11-30 2024-01-05 '
+           '2024-03-29 2024-04-30 2024-05-29 2024-06-28 2024-07-31 2024-08-30 2024-09-30 2024-10-31 2024-11-29 2025-01-03 2025-03-31 2025-04-30 2025-05-30 2025-06-30 2025-07-31 2025-08-29 2025-09-30 2025-10-31 '
+           '2025-11-28 2025-12-31 2026-03-31 2026-04-30 2026-05-29 2026-06-30 2026-07-31 2026-08-31 2026-09-30 2026-10-30 2026-11-30').split()   # wszystkie wydania ze strony urzędu
+    LINK = '/obszary-tematyczne/ceny-handel/wskazniki-cen/szybki-szacunek-wskaznika-cen-towarow-i-uslug-konsumpcyjnych-'
+
+    def setUp(self):
+        zd.META['errors'].clear(); zd.META['notes'].clear()
+        p = mock.patch.object(zd, 'NOW', '2026-12-31T09:10:00+00:00'); p.start(); self.addCleanup(p.stop)
+
+    @staticmethod
+    def t(s):
+        return datetime.datetime.fromisoformat(s + ':00+00:00')
+
+    @staticmethod
+    def strona(kiedy='w listopadzie 2026 r.', d='30.11.2026', reszta='wzrosły o 3,1% (wskaźnik cen 103,1) w porównaniu z analogicznym miesiącem ub. roku, a w stosunku do poprzedniego miesiąca spadły o 0,2% (wskaźnik cen 99,8).'):
+        return (f'<html><script>var x="Ceny towarów 99,9%";</script><body><a href="#">A</a> A A <span>{d}</span><div><h2>Ceny towarów i&nbsp;usług konsum&shy;pcyjnych według szybkiego szacunku {kiedy}</h2> {reszta}</div>'
+                '<p>Następne: 15.12.2026</p></body></html>')
+
+    def test_czytanie(self):
+        c = zd.p2_sz_czytaj
+        self.assertEqual(c(self.strona(), '2026-11'), {'m': '2026-11', 'v': 3.1, 'mm': -0.2, 'd': '2026-11-30'})
+        self.assertEqual(c(self.strona('we wrześniu 2024 roku', '30.09.2024', 'w porównaniu z analogicznym miesiącem ub. roku wzrosły o 4,9% (wskaźnik cen 104,9), a w stosunku do poprzedniego miesiąca wzrosły o 0,1% (wskaźnik cen 100,1).'), '2024-09'),
+                         {'m': '2024-09', 'v': 4.9, 'mm': 0.1, 'd': '2024-09-30'}, 'drugi szyk zdania (2024)')
+        self.assertEqual(c(self.strona('w grudniu 2026 r.', '05.01.2027', 'spadły o 0,3% (wskaźnik cen 99,7) w porównaniu z analogicznym miesiącem ub. roku, a w porównaniu z poprzednim miesiącem utrzymały się na tym samym poziomie (wskaźnik cen 100,0).'), '2026-12'),
+                         {'m': '2026-12', 'v': -0.3, 'mm': 0.0, 'd': '2027-01-05'}, 'znak ze wskaźnika, brak zmiany = 0,0')
+        for a, m, w in ((self.strona(), '2026-12', 'mówi o miesiącu'), (self.strona(d='30.10.2026'), '2026-11', 'dzień wydania'), ('<html>Nowa strona</html>', '2026-11', 'układ zdania'),
+                        (self.strona(reszta='wzrosły o 3,1% (wskaźnik cen 103,1).'), '2026-11', 'za mało'), (self.strona(reszta='wzrosły o 5,3% (wskaźnik cen 103,1), spadły (wskaźnik cen 99,8)'), '2026-11', 'nie zgadza się'),
+                        (self.strona(reszta='wzrosły o 80,0% (wskaźnik cen 180,0), spadły (wskaźnik cen 99,8)'), '2026-11', 'poza zakresem')):
+            with self.assertRaisesRegex(ValueError, w):
+                c(a, m)
+
+    def test_adres(self):
+        s = f'<a href="{self.LINK}we-wrzesniu-2026-r-,21,45.html">x</a><a class="b" href="https://stat.gov.pl{self.LINK}w-pazdzierniku-2026-r-,21,46.html">x</a><a href="{self.LINK}w-czerwcu-2022-roku,8,4.html">x</a>'
+        self.assertEqual(zd.p2_sz_adres(s, '2026-09'), f'https://stat.gov.pl{self.LINK}we-wrzesniu-2026-r-,21,45.html'); self.assertEqual(zd.p2_sz_adres(s, '2026-10'), f'https://stat.gov.pl{self.LINK}w-pazdzierniku-2026-r-,21,46.html')
+        self.assertIsNone(zd.p2_sz_adres(s, '2026-11'), 'jeszcze niewydany to nie błąd'); self.assertIsNone(zd.p2_sz_adres(s, '2025-09'))
+        with self.assertRaises(RuntimeError):
+            zd.p2_sz_adres('<html>nowy układ</html>', '2026-11')
+
+    def test_dni_wydan_od_2022(self):
+        k, inne = zd._kontrola_mod(), []
+        for s in self.DNI:
+            d = datetime.date.fromisoformat(s); m = zd._q_ym_add(s[:7], -1) if d.month == 1 else s[:7]
+            self.assertEqual(zd.p2_sz_miesiac(d), m, s)
+            if d != zd.p2_sz_dzien(m) and m[5:] != '12':
+                inne.append(s)
+            self.assertEqual(k.polska2_szybki_uwagi({'sdds': {'urz': {'asof': zd._q_ym_add(m, -1)}}}, None, self.t(s + 'T07:30')), [], s + ': przed wydaniem bez uwagi')
+        self.assertEqual(inne, ['2024-05-29'], 'jedyny wyjątek: długi weekend'); self.assertEqual([zd.p2_sz_miesiac(datetime.date(2027, *x)) for x in ((1, 31), (2, 26), (3, 20))], [None] * 3, 'za styczeń i luty szacunku nie ma')
+
+    def test_rytm_i_przejscie_na_pelny_odczyt(self):
+        wydane, log = [False], []
+        lista = lambda: f'<a href="{self.LINK}w-listopadzie-2026-r-,21,47.html">x</a>' + (f'<a href="{self.LINK}w-grudniu-2026-r-,21,48.html">x</a>' if wydane[0] else '')
+
+        def get(url, *a, **k):
+            log.append(url)
+            return (lista() if url == zd.P2_SZ_STRONA else self.strona('w grudniu 2026 r.', '31.12.2026', 'wzrosły o 2,9% (wskaźnik cen 102,9) rok do roku, a do poprzedniego miesiąca wzrosły o 0,2% (wskaźnik cen 100,2)')).encode(), None
+
+        def krok(prev, kiedy, asof='2026-11'):
+            log.clear()
+            return zd.p2_szybki(prev, asof, self.t(kiedy))
+        with mock.patch.object(zd, 'p2_get', side_effect=get):
+            self.assertEqual((krok({}, '2026-12-27T09:00'), log), ({}, []), 'za wcześnie — bez zapytań')
+            a = krok({}, '2026-12-28T09:00'); self.assertEqual((a, len(log)), ({'sz_proba': '2026-12-28T09:00:00+00:00'}, 1))
+            self.assertEqual((krok(a, '2026-12-28T12:30'), log), (a, []), 'przed zwykłym dniem wydania rzadko')
+            b = krok(a, '2026-12-31T09:00'); self.assertEqual(len(log), 1); self.assertEqual(krok(b, '2026-12-31T09:10'), b); self.assertEqual(log, [])
+            wydane[0] = True
+            c = krok(b, '2026-12-31T09:15'); self.assertEqual(len(log), 2); self.assertEqual(c, {'sz': {'m': '2026-12', 'v': 2.9, 'mm': 0.2, 'd': '2026-12-31'}}, 'znak próby znika po odczycie')
+            self.assertEqual((krok(c, '2027-01-04T09:00'), log), (c, []), 'mamy szacunek — bez zapytań'); self.assertEqual((krok(c, '2027-01-15T10:00', '2026-12'), log), ({}, []), 'pełny odczyt zastępuje szacunek')
+        with mock.patch.object(zd, 'p2_get', side_effect=RuntimeError('HTTP Error 503')):
+            x = zd.p2_szybki({'sz': {'m': '2026-11', 'v': 3.1}}, '2026-10', self.t('2026-12-31T09:00')); self.assertEqual((x['sz']['m'], x['sz_blad']), ('2026-11', 'HTTP Error 503')); self.assertTrue(any('szybki szacunek' in n for n in zd.META['notes']))
+            self.assertEqual(zd.p2_szybki(x, '2026-10', self.t('2026-12-31T09:05')), x, 'błąd widoczny do następnej próby')
+
+    def test_plik_polska_2(self):
+        cz = {'asof': '2026-12-15', 'urz': {'od': '2026-11', 'asof': '2026-11', 'v': [3.1]}}
+        with mock.patch.object(zd, 'p2_czesc', side_effect=lambda n, *a: (cz if n == 'sdds' else {'asof': 'x'}, 'cached', None, False)), mock.patch.object(zd, 'p2_get', side_effect=RuntimeError('HTTP Error 503')):
+            o = zd.build_polska2(None, now='2026-12-31T09:10:00+00:00')
+        self.assertEqual((o['ok'], o['sz_blad'], zd.META['errors']), ({n: 'cached' for n in zd.P2_CZESCI}, 'HTTP Error 503', []), 'awaria szacunku nie rusza części pliku'); self.assertNotIn('sz', o)
+        self.assertEqual([zd.p2_sz_stan(x) for x in (None, {}, o, {**o, 'sz': {'m': '2026-12', 'v': 2.9}}, {'sz': {'m': 'x'}})], [None, None, '2026-11', '2026-12', None])
+
+    def test_polska_seria_w_pliku_inflacji(self):
+        mc = [zd._q_ym_add('2025-10', i) for i in range(14)]
+        plik = {'v': 1, 'asof': '2026-11', 'c': {'PL': {'m': '2026-10', 'v': 3.441, 's': [[m, 3.441] for m in mc[:-1]]}, 'US': {'m': '2026-11', 'v': 3.7, 's': [['2026-11', 3.7]]}}}
+        p2 = {'sdds': {'urz': {'od': '2025-01', 'v': [3.5] * 23}}}
+
+        def zapis(p, pl):
+            with mock.patch.object(zd, 'previous', side_effect=lambda n: pl if n == 'polska-2' else None):
+                return zd.infl_zapis(p)
+        a = zapis(plik, p2); self.assertEqual((a['c']['PL']['m'], a['c']['PL']['v'], a['c']['PL']['s'], a['c']['US']), ('2026-11', 3.5, [[m, 3.5] for m in mc], plik['c']['US']), 'cała seria z urzędu, nie tylko nowy miesiąc')
+        b = zapis(a, {**p2, 'sz': {'m': '2026-12', 'v': 2.9}}); self.assertEqual((b['asof'], b['c']['PL']['m'], b['c']['PL']['v'], len(b['c']['PL']['s'])), ('2026-12', '2026-12', 2.9, 14)); self.assertIs(zapis(b, {**p2, 'sz': {'m': '2026-12', 'v': 2.9}}), b)
+        c = zapis(b, {'sdds': {'urz': {'od': '2025-01', 'v': [3.5] * 23 + [3.0]}}}); self.assertEqual(c['c']['PL']['s'][-2:], [['2026-11', 3.5], ['2026-12', 3.0]], 'pełny odczyt poprawia szacunek tego samego miesiąca')
+        for zle in (None, {}, {'sdds': {'urz': {'od': '2026-10', 'v': [3.5, 3.1]}}}, {'sdds': {'urz': {'od': '2024-01', 'v': [3.5] * 20}}}):
+            self.assertIs(zapis(plik, zle), plik, 'brak, krótka albo starsza seria — bez zmian')
+
+    def test_kalendarz(self):
+        D = datetime.date
+        self.assertEqual([e['t'] for e in zd.kal2_szybki(D(2027, 1, 1), D(2027, 12, 31))], [f'2027-{x}Z' for x in ('03-31T08:00', '04-30T08:00', '05-31T08:00', '06-30T08:00', '07-30T08:00', '08-31T08:00', '09-30T08:00', '10-29T08:00', '11-30T09:00')])
+        self.assertEqual(zd.kal2_szybki(D(2026, 10, 14), D(2026, 11, 19)), [{'t': '2026-10-30T09:00Z', 'k': 'pl_szybki', 'r': 'pl', 'w': 2, 'g': 'r', 'p': '2026-10'}])
+        self.assertEqual([zd.kal2_szybki_brak(D(*x), j) for x, j in (((2026, 12, 15), None), ((2026, 12, 16), '2026-11'), ((2027, 1, 7), None), ((2027, 1, 8), None), ((2027, 1, 4), '2026-12'), ((2027, 6, 1), None))], [False, True, True, False, False, False])
+
+    def test_kontrola(self):
+        k = zd._kontrola_mod(); u = lambda j, kiedy, infl=None: k.polska2_szybki_uwagi(j, infl, self.t(kiedy)); j = {'sdds': {'urz': {'od': '2026-10', 'asof': '2026-11', 'v': [3.5, 3.1]}}}
+        self.assertEqual([len(u(j, x)) for x in ('2026-12-31T20:00', '2027-01-08T20:00', '2027-01-09T08:00', '2027-01-17T08:00')], [0, 0, 1, 0]); self.assertEqual(u({**j, 'sz': {'m': '2026-12', 'v': 2.9}}, '2027-01-10T08:00'), [])
+        self.assertIn('HTTP Error 503', u({**j, 'sz_blad': 'HTTP Error 503'}, '2027-01-10T08:00')[0])
+        infl = lambda v: {'c': {'PL': {'s': [['2026-10', v], ['2026-11', 9.9]]}}}
+        self.assertEqual(u(j, '2026-12-23T08:00', infl(3.5)), []); self.assertIn('ostatni 2026-10', u(j, '2026-12-23T08:00', infl(3.441))[0]); self.assertEqual(u(None, '2026-12-23T08:00', 'x'), [])
+        b = {'v': 1, 'sdds': {'urz': j['sdds']['urz']}}; ok = {'m': '2026-12', 'v': 2.9, 'mm': 0.2, 'd': '2026-12-31'}
+        zle = lambda sz: [x for x in k.polska2_spojnosc({**b, 'sz': sz}) if x.startswith('sz:')]
+        self.assertEqual([len(zle(x)) for x in (ok, {**ok, 'm': '2026-11'}, {**ok, 'v': None}, {**ok, 'd': None}, 'x')], [0, 1, 1, 1, 1])

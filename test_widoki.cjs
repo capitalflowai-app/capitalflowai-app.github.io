@@ -27056,7 +27056,7 @@ const kal375 = (() => {
         bc_uk: [E('2026-11-05T12:00Z', 'uk_stopy', 'gb', 3)], bc_jp: [E('2026-10-30T03:00Z', 'jp_stopy', 'jp', 3)]}});
   const files = (j2, j) => ({meta: {ok: {kalendarz_bc_us: true, kalendarz_pkb_us: true, kalendarz_sprz_us: 'cached', kalendarz_stat_eu: true, kalendarz_bc_eu: true, kalendarz2_cpi_praca_us: true}},
     kalendarz: j === undefined ? kal372.J() : j, kalendarz2: j2});
-  const KODY = ['jp_stopy', 'pl_cpi', 'pl_pkb', 'pl_praca', 'pl_prod', 'pl_stopy', 'uk_stopy', 'us_cpi', 'us_praca'];
+  const KODY = ['jp_stopy', 'pl_cpi', 'pl_pkb', 'pl_praca', 'pl_prod', 'pl_stopy', 'pl_szybki', 'uk_stopy', 'us_cpi', 'us_praca'];
   const PARTS = ['cpi_praca_us', 'dane_pl', 'bc_uk', 'bc_jp'];
   return {mk, files, J2, E, KODY, PARTS};
 })();
@@ -27092,9 +27092,9 @@ test('v375 (F9Z1): kalendarz 2 — drugi plik dopiero po rozwinięciu karty, now
 
 test('v375 (F9Z1): kalendarz 2 — pole brak z przyczynami (RPP, szybki szacunek inflacji), część z błędem ze starymi terminami i część bez terminów', () => {
   const h0 = kal375.mk('pl', kal375.files(kal375.J2()), {open: true}).html();
-  assert.ok(h0.includes('Jeszcze bez: posiedzenia NBP (Polska), szybki szacunek inflacji w Polsce.'), 'lista braków z pliku uzupełnienia zastępuje dawną');
+  assert.ok(h0.includes('Jeszcze bez: posiedzenia NBP (Polska), szybki szacunek inflacji w Polsce za grudzień.'), 'lista braków z pliku uzupełnienia zastępuje dawną');
   assert.ok(h0.includes('Terminy posiedzeń RPP: brak w kalendarzu.'));
-  assert.ok(h0.includes('Szybki szacunek inflacji w Polsce (ostatni dzień miesiąca) nie ma oficjalnego kalendarza'));
+  assert.ok(h0.includes('Szybki szacunek inflacji w Polsce za grudzień wychodzi 31 grudnia albo w pierwszych dniach stycznia'));
   assert.ok(!h0.includes('Część źródeł chwilowo nie odpowiedziała') && !h0.includes('poprzedniego pobrania'));
   // część z błędem i starymi terminami: informacja z nazwą części
   const j1 = kal375.J2(); j1.ok.bc_uk = false; j1.ok.dane_pl = false;
@@ -27104,7 +27104,7 @@ test('v375 (F9Z1): kalendarz 2 — pole brak z przyczynami (RPP, szybki szacunek
   // część bez terminów trafia do braków z jednym zdaniem o przyczynie
   const j2 = kal375.J2(); j2.ok.bc_jp = false; j2.e.bc_jp = []; j2.brak = ['pl_bank', 'pl_szybki', 'jp_bank', 'x'];
   const h2 = kal375.mk('pl', kal375.files(j2), {open: true}).html();
-  assert.ok(h2.includes('Jeszcze bez: posiedzenia NBP (Polska), szybki szacunek inflacji w Polsce, posiedzenia Banku Japonii.') && h2.includes('Część źródeł chwilowo nie odpowiedziała'), 'nieznany kod pominięty');
+  assert.ok(h2.includes('Jeszcze bez: posiedzenia NBP (Polska), szybki szacunek inflacji w Polsce za grudzień, posiedzenia Banku Japonii.') && h2.includes('Część źródeł chwilowo nie odpowiedziała'), 'nieznany kod pominięty');
   assert.equal(h2.split('Część źródeł chwilowo nie odpowiedziała').length, 2, 'zdanie o przyczynie raz');
   assert.equal(kal372.rows(h2).length, 15); assert.ok(!h2.includes('poprzedniego pobrania'), 'część bez terminów nie ma „starych terminów” — tylko w brakach');
   const j3 = kal375.J2(); j3.brak = []; assert.ok(!kal375.mk('pl', kal375.files(j3), {open: true}).html().includes('Jeszcze bez'), 'pusta lista braków — bez zdania');
@@ -31727,7 +31727,7 @@ const kal414 = (() => {
 test('v436: kalendarz makro — własna lista ważności (3 czerwony, 2 pomarańczowy), tylko najważniejsze terminy z obu plików, godziny polskie, flagi, bez opisów działania i informacji o pliku', () => {
   const sp = kal372.sp;
   const K = kal414.loaded('pl', kal414.files(), {now: '2026-10-28T19:30:00Z'});
-  assert.deepEqual(Object.keys(K.api.KALM_IMP).sort(), ['eu_cpi', 'eu_cpi_flash', 'eu_pkb_flash', 'eu_stopy', 'fomc', 'jp_stopy', 'pl_cpi', 'pl_pkb', 'pl_stopy', 'uk_stopy', 'us_cpi', 'us_pce', 'us_pkb', 'us_praca', 'us_sprzedaz'], 'lista kodów ważnych terminów');
+  assert.deepEqual(Object.keys(K.api.KALM_IMP).sort(), ['eu_cpi', 'eu_cpi_flash', 'eu_pkb_flash', 'eu_stopy', 'fomc', 'jp_stopy', 'pl_cpi', 'pl_pkb', 'pl_stopy', 'pl_szybki', 'uk_stopy', 'us_cpi', 'us_pce', 'us_pkb', 'us_praca', 'us_sprzedaz'], 'lista kodów ważnych terminów');
   const TAB = Object.assign({}, K.api.KAL_KODY, K.api.KAL2_KODY);
   assert.ok(Object.keys(K.api.KALM_IMP).every(k => TAB[k]), 'każdy kod z listy ważności jest w tabelach kodów karty (nazwa i region)');
   assert.deepEqual([...new Set(Object.values(K.api.KALM_IMP))].sort(), [2, 3], 'dwa stopnie: 3 (czerwony) i 2 (pomarańczowy)');
@@ -31798,7 +31798,7 @@ test('v414 (W2): kalendarz makro — pusty okres (z najbliższym terminem), bł�
   const jb = kal372.J(); jb.ok.pkb_us = false; jb.ok.bc_eu = false; const jb2 = kal414.J2(); jb2.ok.bc_uk = false;
   h = sp(kal414.loaded('pl', kal414.files(jb, jb2), now).api.kalmInner());
   assert.ok(h.includes('Część terminów pochodzi z poprzedniego pobrania: PKB i inflacja PCE w USA, posiedzenia EBC, decyzje Banku Anglii.'), h.slice(-900));
-  assert.ok(h.includes('Jeszcze bez: posiedzenia NBP (Polska), szybki szacunek inflacji w Polsce.') && !h.includes('Plik z') && h.includes('To nie jest porada inwestycyjna'), 'braki i zastrzeżenie; bez informacji o pliku');
+  assert.ok(h.includes('Jeszcze bez: posiedzenia NBP (Polska), szybki szacunek inflacji w Polsce za grudzień.') && !h.includes('Plik z') && h.includes('To nie jest porada inwestycyjna'), 'braki i zastrzeżenie; bez informacji o pliku');
   assert.ok(!h.includes('sięgają do'), 'okno w pliku — bez uwagi o zakresie');
   assert.ok(!sp(kal414.loaded('pl', kal414.files(), now).api.kalmInner()).includes('poprzedniego pobrania'), 'bez błędów części — bez uwagi o starych terminach');
   const jk = kal372.J(); jk.do = '2026-11-12'; K = kal414.loaded('pl', kal414.files(jk, kal414.J2()), now);
@@ -41190,4 +41190,33 @@ test('v717: „Jakość danych mapy” — linie zmierzone opisane jako zmierzon
   const mk = E => new Function('GLINK', 'GEDGE', 'gLinks', 'setTimeout', src + '\nreturn gLinksRaz;')(null, E, () => n++, f => q.push(f));
   const f = mk([{ev: 'unc'}]); f(); f(); assert.equal(q.length, 1); q[0](); assert.equal(n, 1);
   q = []; n = 0; const g = mk([{ev: 'meas'}]); g(); q[0](); assert.equal(n, 0, 'pliki doszły — bez zapytania'); g(); assert.equal(q.length, 2, 'można sprawdzić ponownie');
+});
+
+/* ===================== v718: szybki szacunek inflacji Polski ===================== */
+const p718 = {
+  F(sz) { return p513.F(null, F => { if (sz) F.sz = sz; }); },
+  sz: {m: '2026-10', v: 3.5, mm: -0.4, d: '2026-10-30'},
+};
+
+test('v718: Polska 2 — szybki szacunek nowszy niż pełny odczyt jest w kaflu, na końcu wykresu i w notatce; pełny odczyt zostaje obok', () => {
+  const b = p513.html('pl', p718.F(p718.sz)), T = pl2t.tiles(b), sec = p513.sec(b), lin = sec.slice(sec.indexOf('Inflacja w Polsce od 2000 roku')), tips = pl2t.tips(lin);
+  assert.ok(T.cpi.includes('Inflacja CPI rok do roku (szybki szacunek)') && T.cpi.includes('<b>3,5%</b>') && T.cpi.includes('−0,6 pp od poprzedniego miesiąca') && T.cpi.includes('Ostatni pełny odczyt: 4,1% (wrzesień 2026)') && T.cpi.includes('dane za: październik 2026'), T.cpi);
+  assert.equal(tips.length, 322); assert.equal(tips[321], 'październik 2026 · 3,5%'); assert.equal(tips[320], 'wrzesień 2026 · 4,1%'); assert.ok(lin.includes('ostatni punkt to szybki szacunek') && lin.includes('od 2000 do październik 2026"'));
+  assert.ok(sec.includes('odczyt urzędowy. Szybki szacunek to wstępna liczba urzędu, pełny odczyt jest w połowie następnego miesiąca.'));
+  const e = pl2t.tiles(p513.html('en', p718.F(p718.sz))).cpi; assert.ok(e.includes('CPI inflation, year on year (flash estimate)') && e.includes('Latest full reading: 4.1% (September 2026)'), e);
+});
+
+test('v718: szacunek stary, zepsuty albo go brak — kafel i wykres jak dotąd; po przerwie w odczytach bez zmiany miesięcznej', () => {
+  const wz = p513.html('pl', p513.F());
+  for (const sz of [null, {m: '2026-09', v: 4.0}, {m: '2026-10', v: '3,5'}, {m: 'x', v: 3.5}, {m: '2026-10', v: 99}, 'x']) assert.equal(p513.html('pl', p718.F(sz)), wz, JSON.stringify(sz));
+  const T = pl2t.tiles(p513.html('pl', p718.F({m: '2026-11', v: 3.1}))); assert.ok(T.cpi.includes('<b>3,1%</b>') && !T.cpi.includes('od poprzedniego miesiąca'), T.cpi);
+});
+
+test('v718: kalendarz — szybki szacunek z nazwą w obu językach, wagą i ostatnią wartością inflacji Polski; słownik PL = EN i w całości użyty', () => {
+  const D = g126I18N(), KL = ['kal375.e.pl_szybki', 'sz718.k', 'sz718.pop', 'sz718.u', 'sz718.n'];
+  for (const k of KL) { assert.ok(D.pl[k] && D.en[k] && D.pl[k] !== D.en[k], k); if (!k.startsWith('kal')) assert.ok(html.includes("'" + k + "'"), k + ': użyty w kodzie'); }
+  const j = kal375.J2(); j.e.dane_pl.push(kal375.E('2026-10-30T09:00Z', 'pl_szybki', 'pl', 2, {p: '2026-10'})); j.brak = [];
+  const h = kal375.mk('pl', kal375.files(j), {open: true}).html(), r = kal372.rows(h).filter(x => x.title === 'Inflacja w Polsce: szybki szacunek (zwykle tego dnia)');
+  assert.equal(r.length, 1); assert.equal(r[0].hm, '~10:00'); assert.ok(!h.includes('Jeszcze bez'));
+  assert.ok(/KALM_IMP=\{[^}]*pl_szybki:2/.test(html) && /KALM_INF=\{[^}]*pl_szybki:'PL'/.test(html), 'mały kalendarz: waga i wartość');
 });

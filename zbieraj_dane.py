@@ -36802,7 +36802,7 @@ def main():
             save('polska-dlug', prev_pd)
     # v380 (F11Z1): POLSKA 2 — dług zagraniczny i rezerwy, depozyty i kredyty banków, WIBOR, WIRON/POLSTR, ceny mieszkań (data/polska-2.json; GLOBAL, blok „Polska 2”) — pięć części, każda z własnym
     # rytmem, bramką i poprzednią wersją przy awarii. META ok: polska2_sdds, polska2_knf, polska2_wibor, polska2_wiron, polska2_mieszk (klucze jawne — test tabeli źródeł liczy je bez generatora).
-    prev_p2 = previous('polska-2')
+    prev_p2 = p2_ = previous('polska-2')   # v718: p2_ czyta też kalendarz — po nieudanej budowie zostaje poprzedni plik
     try:
         p2_ = build_polska2(prev_p2)
         save('polska-2', p2_)
@@ -37811,7 +37811,7 @@ def main():
                 stan_kal2[k_kal2] = 'cached'
     else:
         try:
-            kal2_ = build_kalendarz2(prev_kal2, fred_key, run_t0=_RUN_T0[0]); save('kalendarz2', kal2_)
+            kal2_ = build_kalendarz2(prev_kal2, fred_key, run_t0=_RUN_T0[0], infl_pl=p2_sz_stan(p2_)); save('kalendarz2', kal2_)
             stan_kal2 = {k_kal2: kal2_['ok'].get(k_kal2) is True for k_kal2 in KAL2_PARTS}
         except Exception as e:  # noqa
             META['errors'].append(mask(f'{KAL2_PX}: {e}')[:200])
@@ -40864,7 +40864,7 @@ def infl_cala(c, S, pc):
 
 
 def infl_z_plikow(usa, pl):
-    """Serie inflacji r/r z naszych plików: USA (usa-makro.json, s.cpi.yoy) i Polska (polska-2.json, sdds.urz) → {kraj: [[miesiąc, %], …]}; zły układ = brak kraju."""
+    """Serie inflacji r/r z naszych plików: USA (usa-makro.json, s.cpi.yoy) i Polska (polska-2.json, sdds.urz + sz) → {kraj: [[miesiąc, %], …]}; zły układ = brak kraju."""
     out = {}
     s = _dict(_dict(_dict(usa).get('s')).get('cpi')).get('yoy')
     if isinstance(s, list):
@@ -40872,6 +40872,9 @@ def infl_z_plikow(usa, pl):
     u = _dict(_dict(_dict(pl).get('sdds')).get('urz'))
     if _mi(u.get('od')) is not None and isinstance(u.get('v'), list):
         out['PL'] = [[_q_ym_add(u['od'], i), v] for i, v in enumerate(u['v'])]
+        s = _dict(_dict(pl).get('sz'))   # v718: szybki szacunek, dopóki nie ma pełnego odczytu
+        if out['PL'] and _mi(s.get('m')) is not None and _isnum(s.get('v')) and s['m'] > out['PL'][-1][0]:
+            out['PL'].append([s['m'], s['v']])
     return out
 
 
@@ -40900,10 +40903,29 @@ def infl_dopisz(plik, serie, zgoda=INFL_ZGODA, ile=1, cicho=False):
     return {**plik, 'c': c, 'asof': max((o['m'] for o in c.values()), key=_mi)}
 
 
+# v718: Polska — cała seria z odczytów urzędu (z szybkim szacunkiem na końcu). Baza liczy inflację sama z indeksu cen i różni się o 0,1 pkt proc. (za 10.2026 3,4 zamiast ogłoszonych 3,5),
+# więc karta inflacji pokazywała inną liczbę niż karta Polski.
+INFL_WLASNE = ('PL',)
+
+
+def infl_wlasne(plik, serie):
+    """Plik inflacji z krajami z INFL_WLASNE wziętymi w całości z serie; seria krótsza niż 13 miesięcy albo kończąca się wcześniej niż w pliku = kraj bez zmian (nic nowego = ten sam obiekt)."""
+    c, teraz = dict(_dict(plik.get('c'))), _mi(NOW[:7])
+    for a in INFL_WLASNE:
+        o = c.get(a)
+        s = [[r[0], round(float(r[1]), 3)] for r in serie.get(a) or [] if _mi(r[0]) is not None and _mi(r[0]) <= teraz and _isnum(r[1]) and INFL_MIN <= r[1] <= INFL_MAX][-INFL_DL:]
+        if isinstance(o, dict) and _mi(o.get('m')) is not None and len(s) >= 13 and _mi(s[-1][0]) >= _mi(o['m']):
+            c[a] = {'m': s[-1][0], 'v': s[-1][1], 's': s}
+    if c == plik.get('c'):
+        return plik
+    return {**plik, 'c': c, 'asof': max((o['m'] for o in c.values()), key=_mi)}
+
+
 def infl_zapis(plik):
     """Plik do zapisu: miesiące USA i Polski z naszych plików (bez dodatkowych zapytań, w każdym przebiegu); błąd = plik bez zmian."""
     try:
-        return infl_dopisz(plik, infl_z_plikow(previous('usa-makro'), previous('polska-2')))
+        S = infl_z_plikow(previous('usa-makro'), previous('polska-2'))
+        return infl_wlasne(infl_dopisz(plik, {a: s for a, s in S.items() if a not in INFL_WLASNE}), S)
     except Exception as e:  # noqa
         META['notes'].append(mask(f'{INFL_PX}: dopisanie nowszych miesięcy: {e}')[:200])
         return plik
@@ -42984,10 +43006,10 @@ KAL2_BRAMKA = {'cpi_praca_us': (6, 1), 'dane_pl': (20, 1), 'bc_uk': (6, 0), 'bc_
 KAL2_BRAK_STALE = ('pl_bank', 'pl_szybki')   # v709: pl_bank tylko poza okresem znanego harmonogramu RPP (kal2_rpp_znane); obszary bez maszynowego terminarza (zob. wyżej); części, które zawiodą bez żadnych terminów, dochodzą do listy dynamicznie
 KAL2_BRAK_CZESC = {'cpi_praca_us': 'us_praca', 'dane_pl': 'pl_dane', 'bc_uk': 'uk_bank', 'bc_jp': 'jp_bank'}
 KAL2_BRAK_POWOD = {'pl_bank': 'Terminy posiedzeń Rady Polityki Pieniężnej na ten okres nie są jeszcze znane: dopisujemy je raz w roku z ogłoszonego harmonogramu (serwis banku centralnego odpowiada ochroną przed automatami, której nie obchodzimy) — dat z domysłu nie wpisujemy (sprawdzone 2026-10-17)',
-                   'pl_szybki': 'Terminu szybkiego szacunku inflacji nie ma ani w arkuszu kalendarza upowszechniania danych urzędu statystycznego, ani w jego kalendarium z wyprzedzeniem (kalendarium pokazuje wydania już ogłoszone i zapowiedzi regionalne) — daty nie wpisujemy (sprawdzone 2026-10-17)'}   # v390: dlaczego obszar jest w polu brak (plik data/kalendarz2.json, pole brak_powod); tylko dla stałych braków, bez nazw dostawców
+                   'pl_szybki': 'Szybki szacunek inflacji za grudzień wychodzi 31 grudnia albo w pierwszych dniach stycznia, a urząd nie podaje dnia z wyprzedzeniem (pozostałe miesiące: ostatni dzień roboczy) — daty nie wpisujemy (sprawdzone 2026-12-23)'}   # v390: dlaczego obszar jest w polu brak (plik data/kalendarz2.json, pole brak_powod); tylko dla stałych braków, bez nazw dostawców
 # kod terminu → (region, waga 1–3): waga to nasza ocena wpływu na rynki, nie prognoza
 KAL2_KODY = {'us_cpi': ('us', 3), 'us_praca': ('us', 3), 'pl_cpi': ('pl', 2), 'pl_pkb': ('pl', 2), 'pl_prod': ('pl', 1), 'pl_praca': ('pl', 1), 'uk_stopy': ('gb', 3), 'jp_stopy': ('jp', 3),
-             'pl_stopy': ('pl', 3)}   # v709: decyzja RPP
+             'pl_stopy': ('pl', 3), 'pl_szybki': ('pl', 2)}   # v709: decyzja RPP; v718: szybki szacunek inflacji Polski
 KAL2_GODZ = {'us': ('ET', 8, 30), 'pl': ('PL', 10, 0), 'rpp': ('PL', 16, 0), 'uk': ('UK', 12, 0), 'jp': ('JP', 12, 0)}   # godzina „z reguły” w czasie lokalnym (strefa, godzina, minuta)
 KAL2_GUS_REG = ((r'Wskaźniki cen towarów i usług konsumpcyjnych$', 'pl_cpi'), (r'Rachunki narodowe$', 'pl_pkb'), (r'Indeks produkcji$', 'pl_prod'), (r'Pracujący$', 'pl_praca'))
 KAL2_MIESIACE3 = {m: i for i, m in enumerate(('jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'), 1)}
@@ -43091,6 +43113,27 @@ def kal2_rpp(od, do):
     strefa, gg, mm = KAL2_GODZ['rpp']
     u = [kal2_na_utc(strefa, *map(int, d.split('-')), gg, mm) for d in kal2_rpp_lista()]
     return [kal2_zdarzenie(x, 'pl_stopy') for x in u if kal_w_oknie(x, od, do)]
+
+
+def kal2_szybki(od, do):
+    """v718: szybki szacunek inflacji Polski za marzec–listopad — zwykły dzień wydania (ostatni dzień roboczy miesiąca, 10:00; w latach 2022–2026 38 z 39 wydań). Za grudzień bez daty: bywa 31.12
+    i bywa w pierwszych dniach stycznia (kal2_szybki_brak)."""
+    strefa, gg, mm = KAL2_GODZ['pl']
+    out, m = [], od.strftime('%Y-%m')
+    while m <= do.strftime('%Y-%m'):
+        if P2_SZ_OD_MC <= int(m[5:]) <= 11:
+            d = p2_sz_dzien(m)
+            u = kal2_na_utc(strefa, d.year, d.month, d.day, gg, mm)
+            if kal_w_oknie(u, od, do):
+                out.append(kal2_zdarzenie(u, 'pl_szybki', m))
+        m = _q_ym_add(m, 1)
+    return out
+
+
+def kal2_szybki_brak(dzis, jest=None):
+    """Czy w najbliższych dwóch tygodniach czekamy na szacunek za grudzień (16.12–7.01), którego dnia urząd nie podaje; jest = najnowszy miesiąc inflacji w naszym pliku — gdy to już grudzień, nie czekamy."""
+    r = dzis.year if dzis.month == 12 else dzis.year - 1
+    return datetime.date(r, 12, 16) <= dzis <= datetime.date(r + 1, 1, 7) and (jest or '') < f'{r}-12'
 
 
 def kal2_gus_url(tekst, rok):
@@ -43280,13 +43323,13 @@ def kal2_czesc(k, od, do, key):
     if len(ev) < mn_o:
         raise RuntimeError(f'brak terminów w oknie {od} … {do} — zmieniony układ źródła albo pusty terminarz')
     if k == 'dane_pl':   # v709: po bramkach, żeby decyzja RPP nie zakryła pustego kalendarza danych
-        ev = kal_koniec(ev + kal2_rpp(od, do))
+        ev = kal_koniec(ev + kal2_rpp(od, do) + kal2_szybki(od, do))   # v718
     return ev, [rozp, len(ev)]
 
 
-def build_kalendarz2(prev=None, key=None, run_t0=None):
+def build_kalendarz2(prev=None, key=None, run_t0=None, infl_pl=None):
     """Plik data/kalendarz2.json (v375): cztery części z własnym ok / part_at / errs; część z błędem zostaje z poprzedniego pliku (terminy w oknie) z własną chwilą, nigdy pusta zamiast starych
-    terminów; brak = obszary bez terminarza (stałe: posiedzenia RPP, szybki szacunek inflacji Polski) i części, które zawiodły bez żadnych terminów; żadna część nie odpowiedziała = wyjątek
+    terminów; brak = obszary bez terminarza (posiedzenia RPP poza harmonogramem; na przełomie roku szybki szacunek inflacji Polski, infl_pl = miesiąc, który już mamy) i części, które zawiodły bez żadnych terminów; żadna część nie odpowiedziała = wyjątek
     (przebieg główny zostawia poprzedni plik)."""
     prev = prev if isinstance(prev, dict) and prev.get('v') == 1 else {}
     pat = _dict(prev.get('part_at'))
@@ -43313,7 +43356,7 @@ def build_kalendarz2(prev=None, key=None, run_t0=None):
                     out['n'][k] = pn
     if not any(out['ok'].values()):
         raise RuntimeError('żadna część nie odpowiedziała')
-    out['brak'] = [b for b in KAL2_BRAK_STALE if b != 'pl_bank' or not kal2_rpp_znane(od, do)] + [KAL2_BRAK_CZESC[k] for k in KAL2_PARTS if out['ok'].get(k) is False and not out['e'].get(k)]
+    out['brak'] = [b for b in KAL2_BRAK_STALE if (kal2_szybki_brak(dzis, infl_pl) if b == 'pl_szybki' else not kal2_rpp_znane(od, do))] + [KAL2_BRAK_CZESC[k] for k in KAL2_PARTS if out['ok'].get(k) is False and not out['e'].get(k)]
     out['brak_powod'] = {k: KAL2_BRAK_POWOD[k] for k in out['brak'] if k in KAL2_BRAK_POWOD}   # v390: uzasadnienie stałych braków (część, która zawiodła, ma błąd w errs)
     return out
 
@@ -44819,6 +44862,100 @@ def p2_czesc(n, prev, prev_at, proba, now_t):
     return nowa, True, None, True
 
 
+# ---------- v718: szybki szacunek inflacji Polski (pole „sz” pliku) ----------
+# Urząd ogłasza go ok. 10:00 ostatniego dnia roboczego miesiąca (marzec–listopad), za grudzień 31.12 albo w pierwszych dniach stycznia, za styczeń i luty wcale; pełny odczyt jest dwa tygodnie później.
+# 47 wydań od 04.2022: jeden układ zdania („… wzrosły o 3,1% (wskaźnik cen 103,1) …”), od pełnego odczytu różnią się najwyżej o 0,1 pkt proc. Szacunek stoi osobno (nigdy w szeregu urzędowym „urz”)
+# i znika z pliku, gdy jest pełny odczyt tego miesiąca. Własny rytm: pytamy tylko wtedy, gdy mógł się już ukazać, a w dniu wydania w każdym przebiegu.
+P2_SZ_STRONA = 'https://stat.gov.pl/obszary-tematyczne/ceny-handel/wskazniki-cen/'
+P2_SZ_LINK = re.compile(r'href="((?:https://stat\.gov\.pl)?/obszary-tematyczne/ceny-handel/wskazniki-cen/szybki-szacunek-wskaznika-cen-towarow-i-uslug-konsumpcyjnych-we?-([a-z]+)-(\d{4})-[\w-]*,\d+,\d+\.html)"')
+P2_SZ_MC = ('styczniu', 'lutym', 'marcu', 'kwietniu', 'maju', 'czerwcu', 'lipcu', 'sierpniu', 'wrześniu', 'październiku', 'listopadzie', 'grudniu')
+P2_SZ_OD_MC = 3                 # pierwszy miesiąc roku z szybkim szacunkiem (za styczeń i luty urząd go nie podaje)
+P2_SZ_WCZESNIEJ, P2_SZ_POZNIEJ = 3, 22   # dni przed zwykłym dniem wydania i po nim, w których pytamy (29.05.2024 wydano dwa dni wcześniej — długi weekend)
+P2_SZ_GORACO_MIN, P2_SZ_PRZERWA_MIN = 12, 240   # min między pytaniami: od dnia wydania w godzinach pracy urzędu i poza nimi
+P2_SZ_ZAKRES, P2_SZ_ZAKRES_MM = (-5.0, 40.0), (-5.0, 8.0)
+
+
+def p2_sz_dzien(m):
+    """Zwykły dzień wydania szybkiego szacunku za miesiąc m ('RRRR-MM') = ostatni dzień roboczy (pn–pt) tego miesiąca."""
+    n = _q_ym_add(m, 1)
+    d = datetime.date(int(n[:4]), int(n[5:]), 1) - datetime.timedelta(days=1)
+    while d.weekday() > 4:
+        d -= datetime.timedelta(days=1)
+    return d
+
+
+def p2_sz_miesiac(d):
+    """Dzień → miesiąc, którego szybki szacunek mógł się już ukazać, albo None (nie ma na co czekać)."""
+    for m in (d.strftime('%Y-%m'), _q_ym_add(d.strftime('%Y-%m'), -1)):
+        if int(m[5:]) >= P2_SZ_OD_MC and -P2_SZ_WCZESNIEJ <= (d - p2_sz_dzien(m)).days <= P2_SZ_POZNIEJ:
+            return m
+    return None
+
+
+def p2_sz_adres(strona, m):
+    """Strona działu cen → adres szybkiego szacunku za miesiąc m; None = jeszcze nie ma. Strona bez żadnego takiego odnośnika = zmieniony układ (wyjątek)."""
+    L = P2_SZ_LINK.findall(strona)
+    if not L:
+        raise RuntimeError('GUS: na stronie cen nie ma odnośnika do szybkiego szacunku')
+    nazwa = P2_SZ_MC[int(m[5:]) - 1].replace('ś', 's').replace('ź', 'z')
+    u = {a if a.startswith('http') else P2_GUS_HOST + a for a, mc, rok in L if (mc, rok) == (nazwa, m[:4])}
+    if len(u) > 1:
+        raise RuntimeError(f'GUS: {len(u)} różne strony szybkiego szacunku za {m}')
+    return u.pop() if u else None
+
+
+def p2_sz_czytaj(strona, m):
+    """Strona szybkiego szacunku za miesiąc m → {'m', 'v': % r/r, 'mm': % m/m, 'd': dzień wydania}. Liczby ze wskaźników cen (rok = 100, poprzedni miesiąc = 100), nie ze słów; miesiąc, dzień wydania,
+    zakres i zgodność procentu ze wskaźnikiem muszą się zgadzać — inaczej wyjątek."""
+    t = re.sub(r'\s+', ' ', _kal2_html.unescape(re.sub(r'(?s)<(script|style)\b.*?</\1>|<[^>]+>', ' ', strona)).replace('\xad', ''))
+    w = re.search(r'Ceny towarów i usług konsumpcyjnych,? według szybkiego szacunku,? we? (\w+) (\d{4}) (?:r\.|roku)(.{0,420})', t)
+    if w is None:
+        raise ValueError('szybki szacunek: nieznany układ zdania')
+    if (w[1].lower(), w[2]) != (P2_SZ_MC[int(m[5:]) - 1], m[:4]):
+        raise ValueError(f'szybki szacunek: strona mówi o miesiącu „{w[1]} {w[2]}”, a nie {m}')
+    x = [round(float(a.replace(',', '.')) - 100, 1) for a in re.findall(r'wskaźnik cen (\d{2,3},\d)', w[3])]
+    if len(x) < 2 or not P2_SZ_ZAKRES[0] <= x[0] <= P2_SZ_ZAKRES[1] or not P2_SZ_ZAKRES_MM[0] <= x[1] <= P2_SZ_ZAKRES_MM[1]:
+        raise ValueError(f'szybki szacunek: wskaźniki {x[:2]} poza zakresem albo jest ich za mało')
+    p = re.search(r' o (\d+,\d)%', w[3])
+    if x[0] and (p is None or abs(float(p[1].replace(',', '.')) - abs(x[0])) > 0.05):
+        raise ValueError('szybki szacunek: procent w zdaniu nie zgadza się ze wskaźnikiem cen')
+    d = re.findall(r'\b(\d\d)\.(\d\d)\.(\d{4})\b', t[max(0, w.start() - 200):w.start()])
+    d = datetime.date(int(d[-1][2]), int(d[-1][1]), int(d[-1][0])) if d else None
+    if d is None or not -7 <= (d - p2_sz_dzien(m)).days <= P2_SZ_POZNIEJ:
+        raise ValueError(f'szybki szacunek: dzień wydania {d} nie pasuje do miesiąca {m}')
+    return {'m': m, 'v': x[0], 'mm': x[1], 'd': d.isoformat()}
+
+
+def p2_sz_stan(plik):
+    """polska-2.json → najnowszy miesiąc inflacji Polski w pliku (pełny odczyt albo szybki szacunek); None = brak."""
+    a = _dict(_dict(_dict(plik).get('sdds')).get('urz')).get('asof'), _dict(_dict(plik).get('sz')).get('m')
+    return max((m for m in a if isinstance(m, str) and _mi(m) is not None), default=None)
+
+
+def p2_szybki(prev, asof, now_t):
+    """→ pola pliku: {'sz': szacunek, 'sz_proba': chwila ostatniego pytania bez wyniku, 'sz_blad': opis błędu} (tylko te, które są). asof = miesiąc pełnego odczytu w pliku (albo None). Nie zgłasza
+    wyjątków: awaria nie rusza pozostałych części pliku, a zapisany szacunek zostaje."""
+    p = _dict(prev.get('sz'))
+    p = p if _mi(p.get('m')) is not None and _isnum(p.get('v')) and not (asof and p['m'] <= asof) else None
+    out = {'sz': p} if p else {}
+    m = p2_sz_miesiac(now_t.date())
+    if m is None or m <= max(asof or '', p['m'] if p else ''):
+        return out
+    pr = _plr_dt(prev.get('sz_proba')) if prev.get('sz_proba') else None
+    goraco = now_t.date() >= p2_sz_dzien(m) and now_t.weekday() < 5 and 8 <= now_t.hour < 16
+    if pr is not None and now_t - pr < datetime.timedelta(minutes=P2_SZ_GORACO_MIN if goraco else P2_SZ_PRZERWA_MIN):
+        return {**out, **{k: prev[k] for k in ('sz_proba', 'sz_blad') if prev.get(k)}}
+    out['sz_proba'] = now_t.replace(microsecond=0).isoformat()
+    try:
+        u = p2_sz_adres(p2_get(P2_SZ_STRONA, 30, P2_MAX_STRONA)[0].decode('utf-8', 'replace'), m)
+        if u:
+            out = {'sz': p2_sz_czytaj(p2_get(u, 30, P2_MAX_STRONA)[0].decode('utf-8', 'replace'), m)}
+    except Exception as e:  # noqa
+        META['notes'].append(mask(f'Polska 2 (szybki szacunek inflacji): {e}')[:200])
+        out['sz_blad'] = mask(str(e))[:160]
+    return out
+
+
 def build_polska2(prev=None, now=None):
     """data/polska-2.json = {v, at, ok: {sdds, knf, wibor, wiron, mieszk}, part_at, proba, <części>}. Każda część osobno: awaria = jej poprzednia wersja i błąd w meta; część bez poprzedniej wersji i bez
     danych nie wchodzi do pliku. Wyjątek tylko wtedy, gdy plik nie miałby żadnej części."""
@@ -44861,6 +44998,7 @@ def build_polska2(prev=None, now=None):
         out['proba'] = pro
     if not any(n in out for n in P2_CZESCI):
         raise RuntimeError('żadna część pliku nie ma danych')
+    out.update(p2_szybki(prev, _dict(_dict(out.get('sdds')).get('urz')).get('asof'), now_t))   # v718
     return out
 
 

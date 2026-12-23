@@ -8364,6 +8364,13 @@ def polska2_spojnosc(j):
             au, ou = _p2_k_mi(U.get('asof')), _p2_k_mi(U.get('od'))
             if au is None or ou is None or nu != au - ou + 1 or any(not _p2_k_num(x) or not -10 <= x <= 60 for x in U['v']):
                 zle.append('sdds.urz: długość szeregu ≠ liczba miesięcy między początkiem a datą danych albo wartość poza zakresem')
+    Q = j.get('sz')   # v718: szybki szacunek inflacji — pole nieobowiązkowe
+    if Q is not None:
+        au = _p2_k_mi(_p2_k_get(j, ('sdds', 'urz', 'asof')))
+        if not (isinstance(Q, dict) and _p2_k_mi(Q.get('m')) is not None and _p2_k_num(Q.get('v')) and -10 <= Q['v'] <= 60 and re.fullmatch(r'\d{4}-\d{2}-\d{2}', str(Q.get('d')))):
+            zle.append('sz: zły miesiąc, dzień wydania albo wartość szybkiego szacunku inflacji')
+        elif au is not None and _p2_k_mi(Q['m']) <= au:
+            zle.append(f'sz: szybki szacunek za {Q["m"]}, choć jest już pełny odczyt')
     K = j.get('knf') if isinstance(j.get('knf'), dict) else None
     if K:
         m, s = K.get('m'), K.get('s')
@@ -8422,6 +8429,37 @@ def polska2_spojnosc(j):
     return zle
 
 
+def _p2_k_dzien_wyd(rok, mc):
+    """Ostatni dzień roboczy (pn–pt) miesiąca — zwykły dzień szybkiego szacunku inflacji."""
+    d = dt.date(rok + (mc == 12), mc % 12 + 1, 1) - dt.timedelta(days=1)
+    while d.weekday() > 4:
+        d -= dt.timedelta(days=1)
+    return d
+
+
+def polska2_szybki_uwagi(j, infl=None, now=None):
+    """v718: (1) szybkiego szacunku inflacji Polski brak w pliku, choć powinien już być: za marzec–listopad od 3. dnia po ostatnim dniu roboczym miesiąca, za grudzień od 9.01 (47 wydań 2022–2026: nigdy później
+    niż w ostatni dzień roboczy i 5.01), do 16. dnia następnego miesiąca (potem pilnuje tego wiersz pełnego odczytu); (2) plik inflacji ma dla Polski inne liczby niż ten plik (bez ostatniego miesiąca —
+    oba pliki powstają po kolei w jednym przebiegu). Najwyżej ⚠."""
+    d = (now or NOW).date()
+    U = _p2_k_get(j, ('sdds', 'urz')) if isinstance(j, dict) else None
+    U, S, out = U if isinstance(U, dict) else {}, j.get('sz') if isinstance(j, dict) and isinstance(j.get('sz'), dict) else {}, []
+    for r, m in ((d.year, d.month), (d.year - (d.month == 1), (d.month - 2) % 12 + 1)):
+        od = dt.date(r + 1, 1, 9) if m == 12 else _p2_k_dzien_wyd(r, m) + dt.timedelta(days=3)
+        do = dt.date(r + (m == 12), m % 12 + 1, 16)
+        k = f'{r}-{m:02d}'
+        if m >= 3 and od <= d <= do and k > max(str(U.get('asof') or ''), str(S.get('m') or '')):
+            out.append(f'Polska 2: szybkiego szacunku inflacji za {k} nadal nie ma w pliku' + (f' ({str(j.get("sz_blad"))[:100]})' if j.get('sz_blad') else ' — urząd się spóźnia albo zmienił stronę'))
+    P = _p2_k_get(infl, ('c', 'PL', 's')) if isinstance(infl, dict) else None
+    o = _p2_k_mi(U.get('od'))
+    if isinstance(P, list) and o is not None and isinstance(U.get('v'), list):
+        ur = {o + i: v for i, v in enumerate(U['v'])}
+        zle = [r[0] for r in P[:-1] if isinstance(r, list) and len(r) == 2 and _p2_k_num(r[1]) and _p2_k_num(ur.get(_p2_k_mi(r[0]))) and abs(ur[_p2_k_mi(r[0])] - r[1]) > 0.02]
+        if zle:
+            out.append(f'Polska 2: plik inflacji ma dla Polski inne liczby niż odczyt urzędowy ({len(zle)} mies., ostatni {zle[-1]})')
+    return out
+
+
 def polska2_kontrola(files, R):
     """Kontrola pliku polska-2.json bez sieci: sprzeczności w pliku (❌ = BŁĄD). Brak pliku albo inna wersja = None (raport bez linii)."""
     j = files.get('polska-2') if isinstance(files, dict) else None
@@ -8430,6 +8468,7 @@ def polska2_kontrola(files, R):
     zle = polska2_spojnosc(j)
     for z in zle[:5]:
         R['bledy'].append(f'polska-2.json: sprzeczność w pliku — {z}')
+    R['uwagi'] += polska2_szybki_uwagi(j, files.get('inflacja'))   # v718
     nie = sorted(k for k, v in (j.get('ok') or {}).items() if v is False) if isinstance(j.get('ok'), dict) else []
     return {'spojnosc': zle, 'czesci_bez_odpowiedzi': nie}
 
@@ -11245,7 +11284,7 @@ KAL2_K_BEZ_OKNA = ('cpi_praca_us', 'dane_pl')   # części, które muszą mieć 
 KAL2_K_NAZWA = {'cpi_praca_us': 'FRED', 'dane_pl': 'GUS', 'bc_uk': 'BoE', 'bc_jp': 'BoJ'}   # nazwy części w komunikatach kontroli (raport wewnętrzny, nie strona)
 KAL2_K_ETYKIETA = {'cpi_praca_us': 'Kalendarz 2: terminy inflacji i zatrudnienia USA (pobranie)', 'dane_pl': 'Kalendarz 2: kalendarz danych Polski (pobranie)',
                    'bc_uk': 'Kalendarz 2: terminy decyzji banku Anglii (pobranie)', 'bc_jp': 'Kalendarz 2: terminy posiedzeń banku Japonii (pobranie)'}
-KAL2_K_KODY = {'us_cpi': ('us', 3), 'us_praca': ('us', 3), 'pl_cpi': ('pl', 2), 'pl_pkb': ('pl', 2), 'pl_prod': ('pl', 1), 'pl_praca': ('pl', 1), 'uk_stopy': ('gb', 3), 'jp_stopy': ('jp', 3), 'pl_stopy': ('pl', 3)}
+KAL2_K_KODY = {'us_cpi': ('us', 3), 'us_praca': ('us', 3), 'pl_cpi': ('pl', 2), 'pl_pkb': ('pl', 2), 'pl_prod': ('pl', 1), 'pl_praca': ('pl', 1), 'uk_stopy': ('gb', 3), 'jp_stopy': ('jp', 3), 'pl_stopy': ('pl', 3), 'pl_szybki': ('pl', 2)}
 
 
 def kalendarz2_spojnosc(j):

@@ -409,6 +409,7 @@ WYD = {   # te same nazwy co w kalendarzu na stronie głównej; wydarzenie spoza
     'eu_cpi_flash': ('Inflacja w strefie euro: szybki szacunek', 'Euro-area inflation: flash estimate'), 'eu_cpi': ('Inflacja w strefie euro: odczyt końcowy', 'Euro-area inflation: final reading'),
     'eu_pkb_flash': ('PKB strefy euro: szybki szacunek', 'Euro-area GDP: flash estimate'), 'eu_pkb': ('PKB strefy euro i zatrudnienie: aktualizacja', 'Euro-area GDP and employment: update'),
     'eu_bezrob': ('Bezrobocie w strefie euro', 'Euro-area unemployment'), 'pl_cpi': ('Inflacja w Polsce (odczyt pełny)', 'Inflation in Poland (full reading)'),
+    'pl_szybki': ('Inflacja w Polsce: szybki szacunek (zwykle tego dnia)', 'Inflation in Poland: flash estimate (usually on this day)'),
     'pl_pkb': ('PKB Polski', 'Poland’s GDP'), 'pl_prod': ('Produkcja przemysłowa w Polsce', 'Industrial production in Poland'),
     'pl_praca': ('Zatrudnienie i płace w Polsce', 'Employment and wages in Poland')}
 KAL_WIEK = 5   # dni: starszy plik kalendarza = strona bez terminów
