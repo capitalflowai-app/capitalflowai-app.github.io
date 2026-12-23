@@ -14500,7 +14500,7 @@ KPK_DANE = {'us': 5, 'eu': 230, 'jp': 50, 'sw': 14}   # doby — wiek ostatniego
 KPK_DANE_MIES = 100   # doby — Europa z danych miesięcznych (v712); wydawca nie podaje dat publikacji wstecz, więc próg z zapasem: 23.12.2026 był listopad (23 doby), odstęp miesięcy 31
 KPK_GEO = ('DE', 'FR', 'IT', 'NL', 'ES', 'SE', 'PL')
 KPK_SEK = ('tech', 'kons', 'zdr', 'przem', 'fin', 'ener', 'kom', 'tele', 'nier', 'baz', 'mat', 'inne')
-KPK_SW = {'HK': ('HKD', 14), 'SH': ('CNY', 14), 'SZ': ('CNY', 14), 'IN': ('INR', 10), 'CH': ('CHF', 75), 'AU': ('AUD', 75)}   # v713: waluta i najstarszy dzień danych w dobach ⚠ (najdłuższa przerwa sesji: Chiny ok. 11 dni w październiku; dane miesięczne wychodzą do ok. 3 tygodni po miesiącu)
+KPK_SW = {'HK': ('HKD', 14), 'SH': ('CNY', 14), 'SZ': ('CNY', 14), 'IN': ('INR', 10), 'CH': ('CHF', 75), 'AU': ('AUD', 75), 'KR': ('KRW', 85), 'TW': ('TWD', 75)}   # v713: waluta i najstarszy dzień danych w dobach ⚠ (najdłuższa przerwa sesji: Chiny ok. 11 dni w październiku; dane miesięczne wychodzą do ok. 3 tygodni po miesiącu; v714: Korea w połowie następnego miesiąca)
 KPK_BRAK_DNI = 3     # doby — część bez żadnych danych od pierwszej budowy pliku (USA czeka na ciszę między sesjami: pierwszy odczyt w ciągu doby)
 KPK_ZGODA = 0.003    # względna zgodność dwóch zaokrągleń (suma sektorów, wartość w dolarach)
 
@@ -14599,7 +14599,7 @@ def kapk_spojnosc(j):
         else:
             for g, v in S['r'].items():
                 d = _kpk_dzien(v.get('d')) if isinstance(v, dict) and g in KPK_SW else None
-                if d is None or v.get('wal') != KPK_SW[g][0] or not _kpk_num(v.get('v'), 500, 3e6) or not _kpk_num(v.get('kurs'), 0.3, 300) or not _kpk_num(v.get('usd'), 300, 1e5):
+                if d is None or v.get('wal') != KPK_SW[g][0] or not _kpk_num(v.get('v'), 500, 2e7) or not _kpk_num(v.get('kurs'), 0.3, 3000) or not _kpk_num(v.get('usd'), 300, 1e5):
                     zle.append(f'Rynek {str(g)[:6]!r}: zły kształt, dzień, waluta albo liczba poza zakresem')
                 elif (at and d > at) or abs(v['usd'] - v['v'] / v['kurs']) > v['usd'] * 0.002 + 0.1:
                     zle.append(f'Rynek {g}: dzień z przyszłości albo wartość w dolarach {v["usd"]} ≠ {v["v"]} ÷ kurs {v["kurs"]}')

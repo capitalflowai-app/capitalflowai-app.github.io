@@ -51731,9 +51731,9 @@ KAP_H = {'us': 130, 'jp': 30}   # wierszy historii (sesje; miesiące)
 KAP_SEKTORY = {'Technology': 'tech', 'Health Care': 'zdr', 'Finance': 'fin', 'Consumer Discretionary': 'kons', 'Consumer Staples': 'baz', 'Industrials': 'przem',
                'Energy': 'ener', 'Utilities': 'kom', 'Real Estate': 'nier', 'Telecommunications': 'tele', 'Basic Materials': 'mat'}   # reszta (puste, „Miscellaneous”) = 'inne'
 KAP_NIE_AKCJE = re.compile(r'\b(notes?|debentures?|warrants?|rights?|units?|preferred|depositary|subordinated|senior|bonds?|due \d{4})\b|%', re.I)
-KAP_SRC = ('CapitalFlowAI — kapitalizacje rynków akcji: USA (liczba akcji z ostatniego sprawozdania spółki × zamknięcie dnia sesji, zmiana dnia), siedem krajów Europy (koniec miesiąca), Japonia (koniec miesiąca), Hongkong, Szanghaj, Shenzhen i Indie (ostatnia sesja), Szwajcaria i Australia (koniec miesiąca); '
+KAP_SRC = ('CapitalFlowAI — kapitalizacje rynków akcji: USA (liczba akcji z ostatniego sprawozdania spółki × zamknięcie dnia sesji, zmiana dnia), siedem krajów Europy (koniec miesiąca), Japonia (koniec miesiąca), Hongkong, Szanghaj, Shenzhen i Indie (ostatnia sesja), Szwajcaria, Australia, Korea i Tajwan (koniec miesiąca); '
            'publiczne dane giełd i urzędów, dzień danych przy każdej części')
-ZRODLA_META.update({'kap_us': ('sec', 'massive'), 'kap_eu': ('eurostat', 'ecb'), 'kap_jp': ('jpx', 'ecb'), 'kap_sw': ('hkex', 'nse', 'snb', 'asx', 'ecb')})   # v420: wszystkie źródła były już liczone (giełda Nasdaq w ZRODLA_META swiat-dzien) — liczba źródeł bez zmian
+ZRODLA_META.update({'kap_us': ('sec', 'massive'), 'kap_eu': ('eurostat', 'ecb'), 'kap_jp': ('jpx', 'ecb'), 'kap_sw': ('hkex', 'nse', 'snb', 'asx', 'fss-korea', 'bank-korei', 'twse', 'ecb', 'fred')})   # v420: wszystkie źródła były już liczone (giełda Nasdaq w ZRODLA_META swiat-dzien) — liczba źródeł bez zmian
 _KAP_T0 = [None]
 
 
@@ -52084,14 +52084,16 @@ def kap_jp(pk, now, fxc):
 #     (22.12.2026: 35 918 mld CNY). Szanghaj podany jest BEZ segmentu STAR (22.12.2026: ok. 13 z 63 bln CNY) — strona dokłada za niego stałą z tabeli;
 #   • giełda w Indiach — dzienne archiwum z wartością każdej spółki (wiersz „Listed”); • bank centralny Szwajcarii — wartość akcji notowanych na koniec miesiąca (od 1996);
 #   • giełda w Australii — tabela miesięczna na stronie statystyk (zakładka = rok).
-KAP_SW_R = {'HK': ('HKD', 1e4, 1.5e5), 'SH': ('CNY', 1.5e4, 2e5), 'SZ': ('CNY', 1e4, 2e5), 'IN': ('INR', 1.5e5, 3e6), 'CH': ('CHF', 700, 7000), 'AU': ('AUD', 1000, 12000)}   # waluta, zakres mld waluty
+KAP_SW_R = {'HK': ('HKD', 1e4, 1.5e5), 'SH': ('CNY', 1.5e4, 2e5), 'SZ': ('CNY', 1e4, 2e5), 'IN': ('INR', 1.5e5, 3e6), 'CH': ('CHF', 700, 7000), 'AU': ('AUD', 1000, 12000),
+            'KR': ('KRW', 1.5e6, 2e7), 'TW': ('TWD', 4e4, 5e5)}   # waluta, zakres mld waluty
 KAP_SW_HK_URL = 'https://www.hkex.com.hk/chi/csm/ws/Highlightsearch.asmx/GetData?LangCode=en&TDD={d.day}&TMM={d.month}&TYYYY={d.year}'
 KAP_SW_IN_URL = 'https://nsearchives.nseindia.com/archives/equities/bhavcopy/pr/PR{d:%d%m%y}.zip'
 KAP_SW_CH_URL = 'https://data.snb.ch/api/cube/capmovshare/data/json/en?dimSel=D0(BEP)&fromDate={od}'
 KAP_SW_AU_URL = 'https://www.asx.com.au/about/market-statistics/historical-market-statistics'
-KAP_SW_FX_URL = 'https://data-api.ecb.europa.eu/service/data/EXR/D.AUD+CHF+CNY+HKD+INR+USD.EUR.SP00.A?startPeriod={od}&endPeriod={do}&format=csvdata'
-KAP_SW_MAXB = {'hk': 60000, 'in': 4000000, 'ch': 60000, 'au': 1500000}   # B (23.12.2026: 1,9 kB / 663 kB / 0,9 kB / 225 kB)
+KAP_SW_FX_URL = 'https://data-api.ecb.europa.eu/service/data/EXR/D.AUD+CHF+CNY+HKD+INR+KRW+USD.EUR.SP00.A?startPeriod={od}&endPeriod={do}&format=csvdata'
+KAP_SW_MAXB = {'hk': 60000, 'in': 4000000, 'ch': 60000, 'au': 1500000, 'kr': 1000000, 'kr_xlsx': 1500000, 'tw': 300000}   # B (23.12.2026: 1,9 kB / 663 kB / 0,9 kB / 225 kB / 190 kB / 148 kB / 16 kB)
 KAP_SW_SKOK = 0.30              # największa dopuszczalna zmiana względem poprzedniej wartości nie starszej niż KAP_SW_SKOK_DNI (luźniej niż USA i Japonia: 0,25)
+KAP_SW_SKOK_K = {'KR': 0.45, 'TW': 0.45}   # v714: w 2026 r. zmiany z miesiąca na miesiąc do 28 % (Korea) i 23 % (Tajwan)
 KAP_SW_SKOK_DNI = 45
 KAP_SW_POWTORKA = 60            # min — ponowny odczyt, gdy któreś źródło nie odpowiedziało
 KAP_SW_MIES = ('January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December')
@@ -52213,14 +52215,134 @@ def kap_sw_nse(st, now):
     return {'IN': [*n, *r]}
 
 
+# v714: Korea i Tajwan (koniec miesiąca). Sprawdzone 23.12.2026:
+#   • Korea — wartość akcji w rękach zagranicy (comiesięczny komunikat nadzoru, bln KRW) ÷ udział zagranicy w wartości rynku z ostatniej sesji miesiąca (dzienny szereg banku centralnego). VII–X 2026: 0,4–1,2 %
+#     powyżej niezależnej tabeli; udział podany w samym komunikacie dałby ok. 8 % za dużo, więc służy tylko do sprawdzenia odczytu (29 miesięcy: 0,92–0,95 udziału banku centralnego);
+#   • Tajwan — miesięczne zestawienie giełdy (mln TWD, ostatni miesiąc wstępny; bez drugiego rynku); X 2026: 148 026 mld TWD, z notowań spółek wychodzi 148 360.
+KAP_SW_KR_LISTA = 'https://www.fss.or.kr/eng/bbs/B0000211/list.do?menuNo=400010&searchCnd=1&searchWrd=Foreign+Investors&pageIndex={p}'
+KAP_SW_KR_UDZIAL = 'https://snapshot.bok.or.kr/api/chart/exportChart?chart_id=1168&lang=en'
+KAP_SW_KR_ZDANIE = re.compile(r'cumulative holdings of listed stocks (?:came in at|amounted to) KRW ?([\d,]+(?:\.\d+)?) trillion(?: in ([A-Za-z]+))?, representing ([\d.]+)% of total market capitali[sz]ation')
+KAP_SW_KR_ZGODNOSC = (0.80, 1.02)   # udział z komunikatu ÷ udział banku centralnego
+KAP_SW_TW_URL = 'https://www.twse.com.tw/staticFiles/inspection/inspection/02/001/{ym}_C02001.zip'
+
+
+def kap_sw_kr_komunikat(raw, ym):
+    """Komunikat nadzoru w Korei (HTML) → (bln KRW w rękach zagranicy, udział w %). Inne zdanie albo inny miesiąc = ValueError."""
+    m = KAP_SW_KR_ZDANIE.findall(re.sub(r'\s+', ' ', _html.unescape(re.sub(r'<[^>]+>', ' ', raw.decode('utf-8', 'replace')))))
+    if len(m) != 1 or (m[0][1] not in ('', 'total', KAP_SW_MIES[int(ym[5:7]) - 1])):
+        raise ValueError(f'komunikat za {ym}: nieznany zapis')
+    return float(m[0][0].replace(',', '')), float(m[0][2])
+
+
+def kap_sw_kr_udzial(raw):
+    """Arkusz banku centralnego Korei (xlsx) → {dzień: udział zagranicy w wartości całego rynku, %}."""
+    wb = zipfile.ZipFile(io.BytesIO(raw)).read('xl/workbook.xml').decode('utf-8')
+    ark = re.search(r'<sheet\b[^>]*\bname="([^"]*)"', wb)
+    W = [r for _, r in sorted(_xlsx_rows(raw, _html.unescape(ark.group(1)) if ark else '').items())]
+    k = [c for r in W if r.get(1) == 'Name' for c, v in r.items() if v == 'All (LHS)']
+    if len(k) != 1 or not any(r.get(1) == 'Unit' and r.get(k[0]) == '(%)' for r in W):
+        raise ValueError('udział zagranicy w Korei: nieznane kolumny')
+    return {r[1]: float(r[k[0]]) for r in W if re.fullmatch(r'20\d\d-\d\d-\d\d', str(r.get(1))) and re.fullmatch(r'\d{1,2}(\.\d+)?', str(r.get(k[0])))}
+
+
+def kap_sw_fss(st, now):
+    s, L, U = _dict(st.get('KR')), {}, {}
+
+    def lista(p):
+        for href, mc, rok in FSS_TITLE.findall(kap_get(KAP_SW_KR_LISTA.format(p=p), KAP_SW_MAXB['kr']).decode('utf-8', 'replace')):
+            if mc in MONTHS_EN:
+                L.setdefault(f'{rok}-{MONTHS_EN[mc]:02d}', FSS_BASE + _html.unescape(href))
+
+    def rynek(ym):
+        w, u = kap_sw_kr_komunikat(kap_get(L[ym], KAP_SW_MAXB['kr']), ym)
+        if not U:
+            U.update(kap_sw_kr_udzial(kap_get(KAP_SW_KR_UDZIAL, KAP_SW_MAXB['kr_xlsx'])))
+        d = max((x for x in U if x[:7] == ym), default='')
+        if d < ym + '-25' or max(U)[:7] <= ym or not KAP_SW_KR_ZGODNOSC[0] <= u / U[d] <= KAP_SW_KR_ZGODNOSC[1]:
+            raise ValueError(f'udział zagranicy w Korei za {ym}: brak końca miesiąca albo niezgodny z komunikatem')
+        return d, w / U[d] * 1e5
+    lista(1)
+    if not L:
+        raise ValueError('lista komunikatów z Korei: brak pozycji')
+    ym = max(L)
+    if str(s.get('d'))[:7] == ym and s.get('rok'):
+        return {'KR': [s['d'], s['v'], *s['rok']]}
+    n = rynek(ym)
+    try:
+        r = _imf_month_add(ym, -12)
+        for p in (2, 3):
+            if r not in L:
+                lista(p)
+        r = rynek(r)
+    except Exception:  # noqa: BLE001 — bez porównania z rokiem temu, sama wartość jest ważniejsza
+        r = (None, None)
+    return {'KR': [*n, *r]}
+
+
+def kap_sw_tw_parse(raw):
+    """Zestawienie miesięczne giełdy w Tajwanie (zip z jednym .xls) → {miesiąc: mld TWD}; lata według kalendarza Tajwanu (115 = 2026). Inny kształt albo jednostka = ValueError."""
+    z_ = zipfile.ZipFile(io.BytesIO(raw))
+    pl = [i for i in z_.infolist() if i.filename.lower().endswith('.xls') and i.file_size < 3000000]
+    if len(pl) != 1:
+        raise ValueError('zestawienie giełdy w Tajwanie: brak pliku .xls')
+    A = ici_xls(z_.read(pl[0])).get('Form1') or {}
+    if [str(A.get((w, 5), '')).strip() for w in (8, 10, 11)] != ['總市值', 'Market', 'Capitali-'] or 'NTD Million,Million Shares' not in str(A.get((5, 4))):
+        raise ValueError('zestawienie giełdy w Tajwanie: nieznany układ')
+    out, rok = {}, None
+    for (w, k), v in sorted(A.items()):
+        m = re.fullmatch(r'\s*(?:(\d{2,3})年)?\s*(\d{1,2})月\s*', str(v)) if k == 0 and w > 11 else None
+        if not m:
+            continue
+        rok = int(m.group(1)) + 1911 if m.group(1) else rok
+        x = A.get((w, 5))
+        if rok and 1 <= int(m.group(2)) <= 12 and isinstance(x, (int, float)):
+            out[f'{rok}-{int(m.group(2)):02d}'] = x / 1000.0
+    return out
+
+
+def kap_sw_twse(st, now):
+    def plik(ym):
+        """None = zestawienia jeszcze nie ma (giełda odsyła wtedy na stronę „nie znaleziono”)."""
+        try:
+            b = kap_get(KAP_SW_TW_URL.format(ym=ym.replace('-', '')), KAP_SW_MAXB['tw'])
+        except urllib.error.HTTPError as e:
+            if e.code != 404:
+                raise
+            return None
+        if b[:2] != b'PK':
+            return None
+        S = kap_sw_tw_parse(b)
+        if ym not in S or max(S) != ym:
+            raise ValueError(f'zestawienie giełdy w Tajwanie: brak miesiąca {ym}')
+        return S[ym]
+    t, s = (now + datetime.timedelta(hours=8)).date(), _dict(st.get('TW'))
+    for i in (1, 2):
+        ym = _imf_month_add(f'{t.year:04d}-{t.month:02d}', -i)
+        v = plik(ym)
+        if v is not None:
+            break
+    else:
+        raise ValueError('zestawienie giełdy w Tajwanie: brak dwóch ostatnich miesięcy')
+    d = _kap_koniec_mies(ym)
+    if s.get('d') == d and s.get('rok'):
+        return {'TW': [d, v, *s['rok']]}
+    r = _imf_month_add(ym, -12)
+    try:
+        rv = plik(r)
+    except Exception:  # noqa: BLE001
+        rv = None
+    return {'TW': [d, v, _kap_koniec_mies(r) if rv else None, rv]}
+
+
 KAP_SW_BUDOWA = {
     'hkex': kap_sw_hkex, 'nse': kap_sw_nse,
     'snb': lambda st, now: {'CH': list(_kap_sw_mies(kap_sw_ch_parse(kap_get(KAP_SW_CH_URL.format(od=_imf_month_add(f'{now.year:04d}-{now.month:02d}', -17)), KAP_SW_MAXB['ch']))))},
-    'asx': lambda st, now: {'AU': list(_kap_sw_mies(kap_sw_au_parse(kap_get(KAP_SW_AU_URL, KAP_SW_MAXB['au']))))}}
+    'asx': lambda st, now: {'AU': list(_kap_sw_mies(kap_sw_au_parse(kap_get(KAP_SW_AU_URL, KAP_SW_MAXB['au']))))},
+    'twse': kap_sw_twse, 'fss': kap_sw_fss}   # nadzór w Korei na końcu: jego serwer potrafi milczeć całą minutę
 
 
 def kap_sw(pk, now, fxc):
-    """Część sw: cztery niezależne źródła → {'asof', 'r': {rynek: {d, v (mld waluty), wal, kurs (jednostek za USD), kurs_d, usd (mld), rok: [dzień, v] | None}}, 'bl': {źródło: opis}}. Źródło bez odpowiedzi,
+    """Część sw: sześć niezależnych źródeł → {'asof', 'r': {rynek: {d, v (mld waluty), wal, kurs (jednostek za USD), kurs_d, usd (mld), rok: [dzień, v] | None}}, 'bl': {źródło: opis}}. Źródło bez odpowiedzi,
     wartość poza zakresem albo skok ponad KAP_SW_SKOK = poprzedni wiersz z własnym dniem i wpis w bl; nic nowego i nic z poprzedniego pliku = wyjątek."""
     st = {k: v for k, v in _dict(_dict(pk).get('r')).items() if k in KAP_SW_R and isinstance(v, dict)}
     R, bl = {}, {}
@@ -52232,7 +52354,7 @@ def kap_sw(pk, now, fxc):
                 s = _dict(st.get(k))
                 if d > (now + datetime.timedelta(hours=11)).date().isoformat() or d < str(s.get('d') or ''):
                     raise ValueError(f'{k}: dzień {d} z przyszłości albo starszy niż już pokazany')
-                if s.get('v') and (datetime.date.fromisoformat(d) - datetime.date.fromisoformat(s['d'])).days <= KAP_SW_SKOK_DNI and abs(v / s['v'] - 1) > KAP_SW_SKOK:
+                if s.get('v') and (datetime.date.fromisoformat(d) - datetime.date.fromisoformat(s['d'])).days <= KAP_SW_SKOK_DNI and abs(v / s['v'] - 1) > KAP_SW_SKOK_K.get(k, KAP_SW_SKOK):
                     raise ValueError(f'{k}: skok o {abs(v / s["v"] - 1) * 100:.0f} %')
                 R[k] = {'d': d, 'v': round(v, 1), 'wal': wal, 'rok': [rd, round(rv, 1)] if rd and rv and 0.3 < v / rv < 3 else None}
         except Exception as e:  # noqa: BLE001 — jedno źródło nie zabiera pozostałych
@@ -52244,6 +52366,14 @@ def kap_sw(pk, now, fxc):
         if s.get('d') == r['d'] and s.get('kurs_d') == r['d'] and s.get('kurs'):
             r.update(kurs=s['kurs'], kurs_d=s['kurs_d'])
     bez = [k for k, r in R.items() if 'kurs' not in r]
+    if 'TW' in bez:   # v714: EBC nie podaje dolara tajwańskiego — kurs Fed (H.10)
+        bez.remove('TW')
+        try:
+            r = R['TW']; kd, kv = _rate_for(fred_rates(klucz('FRED_KEY'), 'DEXTAUS', 90), r['d'])
+            if kv and (datetime.date.fromisoformat(r['d']) - datetime.date.fromisoformat(kd)).days <= KAP_FX_OKNO:
+                r.update(kurs=round(kv, 5), kurs_d=kd)
+        except Exception as e:  # noqa: BLE001
+            bl['kurs TWD'] = mask(f'{e}')[:120]
     if bez:
         try:
             od = (datetime.date.fromisoformat(min(R[k]['d'] for k in bez)) - datetime.timedelta(days=KAP_FX_OKNO + 3)).isoformat()
@@ -52277,7 +52407,7 @@ def kap_wymagana(k, pk, pok, pat, now):
         exp = kap_us_sesja(now)
         return exp is not None and pk.get('checked_for') != exp
     t = _ix_dt(pat.get(k))
-    return t is None or (now - t).total_seconds() >= (KAP_SW_POWTORKA if k == 'sw' and pk.get('bl') else KAP_INT[k]) * 60
+    return t is None or (now - t).total_seconds() >= (KAP_SW_POWTORKA if k == 'sw' and (pk.get('bl') or set(KAP_SW_R) - set(_dict(pk.get('r')))) else KAP_INT[k]) * 60
 
 
 def build_kapitalizacje(prev=None, run_t0=None):

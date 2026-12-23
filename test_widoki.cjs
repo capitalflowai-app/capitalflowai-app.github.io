@@ -41120,3 +41120,21 @@ test('v713: baza mapy i karta — Chiny z Hongkongiem, Indie, Szwajcaria i Austr
   assert.deepEqual(Object.keys(Z.api.kapSw(zl)).sort(), ['AU', 'CH', 'HK', 'SZ']); assert.equal(Z.GB_.ind.mcap, 5131); assert.equal(Z.GB_.chn.mcap, 21598, 'bez Szanghaju cały region z tabeli');
   assert.equal(A.kapSw(kap420.J()), null); assert.ok(!kap420.txt((bez.api.KAP.j = kap420.J(), bez.api.kapBody())).includes('Shenzhen'));
 });
+
+// ===================== v714: Korea i Tajwan =====================
+test('v714: Korea w bazie mapy i w karcie, Tajwan tylko w karcie; bez Korei region jak dotąd; zły wiersz odrzucony; pl i en', () => {
+  const r = (d, v, wal, kurs, rok) => ({d, v, wal, kurs, kurs_d: d, usd: Math.round(v / kurs * 10) / 10, rok: ['2025-09-30', rok]}), bl = (a, b) => assert.ok(Math.abs(a - b) < 1e-6, a + ' ' + b);
+  const j = kap420.J(); j.sw = {asof: '2026-09-30', bl: {}, r: {KR: r('2026-09-29', 4741176.5, 'KRW', 1330.88856, 3762776), TW: r('2026-09-30', 134720.7, 'TWD', 32.92, 89945.4)}};
+  const K = kap420.mk('pl', kap420.files(j)), A = K.api, G = K.GB_, S = j.sw.r, bez = kap420.mk('pl', kap420.files()), J = A.kapJp(j); bez.api.kapApply(kap420.J()); assert.equal(A.kapApply(j), true);
+  bl(G.jpn.mcap, J.usd + S.KR.usd); bl(G.jpn.w[0], J.usd); bl(G.jpn.w[1], S.KR.usd); bl(G.jpn.fx.find(f => f[0] === 'KRW')[1], S.KR.usd); bl(G.jpn.fx.find(f => f[0] === 'JPY')[1], J.usd);
+  assert.equal(A.kapFull('jpn'), true); assert.equal(bez.api.kapFull('jpn'), false); bl(bez.GB_.jpn.mcap, J.usd + 2757); assert.ok(kap420.txt(bez.api.kapBaseRow('jpn')).includes('Korea nadal z tabeli'));
+  for (const id of ['usa', 'eur', 'chn', 'ind', 'oce', 'asean']) assert.equal(G[id].mcap, bez.GB_[id].mcap, id + ': Tajwan i Korea nie zmieniają innych regionów');
+  const w = kap420.txt(A.kapBaseRow('jpn')); assert.ok(/Giełda w Tokio z dnia .* 2026, giełda w Korei z dnia 29 wrz 2026\./.test(w), w);
+  for (const L of ['pl', 'en']) {
+    const Q = kap420.mk(L, kap420.files(j)); Q.api.KAP.j = j; const x = kap420.txt(Q.api.kapBody()), B = Q.bars.find(b => b.rows.length === 2 && b.rows.some(q => /Tajwan|Taiwan/.test(q.l))); assert.ok(B, L);
+    assert.deepEqual(B.rows.map(q => q.l.replace(/<f:[a-z]+>/, '')), L === 'pl' ? ['Tajwan', 'Korea Południowa'] : ['Taiwan', 'South Korea']); assert.ok(B.rows[0].l.includes('tw') && B.rows[1].l.includes('kr'), 'flagi');
+    assert.ok(B.rows[0].vt.includes('class="pos">▲ +49') && B.rows[1].vt.includes('class="pos">▲ +26')); Q.api.kapApply(j); assert.ok(!/undefined|NaN|kap4|kap7|\{[a-z]\}/.test(x + kap420.txt(Q.api.kapBaseRow('jpn'))));
+    assert.ok(x.includes(L === 'pl' ? 'Tajwan jest tylko w tej karcie, mapa GLOBAL go nie obejmuje.' : 'Taiwan is only in this card; the GLOBAL map does not include it.')); assert.ok(!/STAR|FSS|TWSE|BOK/.test(x));
+  }
+  const zl = kap420.J(); zl.sw = JSON.parse(JSON.stringify(j.sw)); zl.sw.r.KR.v = 4741.2; const Z = kap420.mk('pl', kap420.files(zl)); Z.api.kapApply(zl); assert.deepEqual(Object.keys(Z.api.kapSw(zl)), ['TW']); bl(Z.GB_.jpn.mcap, J.usd + 2757);
+});
