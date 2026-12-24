@@ -3027,6 +3027,8 @@ def _cm_net(rec, a, b):
 
 
 CM_POD_X = 2.5        # v620: dzień „podejrzany” = netto ponad 2,5× największego dnia z poprzedniego roku (400 dni × 2 monety: tylko 10, 11 i 12.12.2026 BTC)
+CM_POD_X2, CM_POD_PO = 1.5, 14   # v745: przez 14 dni po dniu podejrzanym wystarczy 1,5× (dostawca wciąż poprawia spis portfeli — 23.12.2026: −52 tys. BTC jednego dnia).
+                      #       Test wsteczny 2015–2026 (BTC 4224 dni, ETH 4165): dochodzą tylko 1.12.2015, 16.12 i 23.12.2026 BTC; ETH — nic
 CM_POD_MIN = 60       # … najmniej tyle wcześniejszych dni z liczbą
 CM_POD_OKNO = 365
 CM_POD_ILE = 10       # więcej takich dni w 30 dniach to trwała zmiana poziomu, nie błąd — oznaczenia znikają, a nowy poziom wchodzi do porównania (v693: 5 → 10, bo 10–18.12.2026 było ich 5)
@@ -3045,7 +3047,8 @@ def cm_podejrzane(by_day, last):
         gran = (datetime.date.fromisoformat(d) - datetime.timedelta(days=CM_POD_ODSTEP)).isoformat()
         h = [x for q, x in czyste if q >= od and (q < gran or q in nowy)]
         x = abs(by_day[d]['net'])
-        if len(h) >= CM_POD_MIN and max(h) > 0 and x > CM_POD_X * max(h):
+        po = (datetime.date.fromisoformat(d) - datetime.timedelta(days=CM_POD_PO)).isoformat()
+        if len(h) >= CM_POD_MIN and max(h) > 0 and x > (CM_POD_X2 if any(q >= po for q in pod) else CM_POD_X) * max(h):
             pod.add(d)
             od30 = (datetime.date.fromisoformat(d) - datetime.timedelta(days=29)).isoformat()
             bl = [q for q in pod if q >= od30]
@@ -19161,6 +19164,7 @@ CZ_CHK_KEEP = 7 * 86400                    # s: potwierdzenie okresu ważne 7 dn
 CZ_CHK_MIN = 2e-6                          # |stawka godzinowa| poniżej — porównanie nierozstrzygające (szum wokół zera)
 CZ_CHK_BAND = (0.5, 2.0)                   # stawka pośrednika / nasza za okres z tabeli: poza pasmem = niezgodność (np. stawka przeliczona na 4 h albo 8 h → r ≈ 4 albo 8)
 CZ_LQ_RECHECK = 7                          # dni: rynek bez danych o likwidacjach pytany ponownie dopiero po tylu dniach
+CZ_LQ_ZNANY = 14                           # v745: dni — rynek, który w tym czasie miał dane o likwidacjach, jest pytany zawsze (18.12.2026 jedna pusta odpowiedź wyciszyła Binance i Bybit na 7 dni)
 CZ_LQ_LAG = 300                            # s: okno likwidacji kończy się na pełnej godzinie sprzed co najmniej 5 min (godzina już domknięta u pośrednika)
 _CZ_LEFT = [0]                             # budżet wywołań pozostały w tym przebiegu
 
@@ -19326,7 +19330,7 @@ def cz_lq(rows, hist, h0, h1):
         n += 1
     if not n:
         return None
-    return {'l': round(sum(v[0] for v in by.values())), 's': round(sum(v[1] for v in by.values())), 'n': n, 'nex': len(by), 'from': cz_iso(h0), 't': cz_iso(h1)}
+    return {'l': round(sum(v[0] for v in by.values())), 's': round(sum(v[1] for v in by.values())), 'n': n, 'nex': len(by), 'v': ''.join(sorted(by)), 'from': cz_iso(h0), 't': cz_iso(h1)}
 
 
 def cz_ls_rows(rows):
@@ -19595,7 +19599,9 @@ def cz_fr(rows, rates, s, hours_of, now):
 def cz_norm(prev):
     """Poprzednia część `cz` → głęboka kopia z pewnymi słownikami (zły kształt = pusty, zadania wracają do kolejki)."""
     P = json.loads(json.dumps(prev)) if isinstance(prev, dict) else {}
-    for k in ('ex', 'mk', 's', 'lqno', 'c', 'q', 'chk', 'bnh'):
+    if not isinstance(P.get('lqok'), dict):   # v745: plik sprzed tej zmiany — dawne wyciszenia mogły być z przerwy pośrednika, więc jeden raz pytamy o wszystkie rynki
+        P['lqno'] = {}
+    for k in ('ex', 'mk', 's', 'lqno', 'lqok', 'c', 'q', 'chk', 'bnh'):
         if not isinstance(P.get(k), dict):
             P[k] = {}
     for c in list(P['mk']):
@@ -19616,9 +19622,15 @@ def cz_big_rows(cz, c):
 
 
 def cz_lq_rows(cz, c, now):
-    """Duże rynki monety bez tych, które niedawno (< CZ_LQ_RECHECK dni) nie miały u pośrednika danych o likwidacjach."""
+    """Duże rynki monety bez tych, które niedawno (< CZ_LQ_RECHECK dni) nie miały u pośrednika danych o likwidacjach. v745: rynek, który miał je w ostatnich
+    CZ_LQ_ZNANY dniach (`lqok`), jest pytany zawsze — jednorazowy brak to przerwa pośrednika, a nie cecha rynku."""
     d0 = (now.date() - datetime.timedelta(days=CZ_LQ_RECHECK)).isoformat()
-    return [r for r in cz_big_rows(cz, c) if str(cz['lqno'].get(r[0]) or '') <= d0]
+    return [r for r in cz_big_rows(cz, c) if str(cz['lqno'].get(r[0]) or '') <= d0 or cz_lq_znany(cz, r[0], now)]
+
+
+def cz_lq_znany(cz, sym, now):
+    """v745: czy rynek miał u pośrednika dane o likwidacjach w ostatnich CZ_LQ_ZNANY dniach."""
+    return str((cz.get('lqok') or {}).get(sym) or '') >= (now.date() - datetime.timedelta(days=CZ_LQ_ZNANY)).isoformat()
 
 
 def cz_cost(cz, k, c, now):
@@ -19716,9 +19728,16 @@ def cz_t_lq(cz, c, key, out, now):
     for r in rows:   # symbolu nie ma w odpowiedzi = pośrednik nie ma likwidacji tego rynku (np. Hyperliquid) — ponownie za CZ_LQ_RECHECK dni
         if r[0] in hist:
             cz['lqno'].pop(r[0], None)
+            if hist[r[0]]:
+                cz.setdefault('lqok', {})[r[0]] = now.date().isoformat()   # v745
         else:
             cz['lqno'][r[0]] = now.date().isoformat()
-    cz['c'].setdefault(c, {})['lq'] = cz_lq(rows, hist, h0, h1) or {'l': None, 's': None, 'n': 0, 'nex': 0, 'from': cz_iso(h0), 't': cz_iso(h1)}
+    nowe = cz_lq(rows, hist, h0, h1) or {'l': None, 's': None, 'n': 0, 'nex': 0, 'from': cz_iso(h0), 't': cz_iso(h1)}
+    stare = cz['c'].setdefault(c, {}).get('lq')
+    if (any(r[0] not in hist and cz_lq_znany(cz, r[0], now) for r in rows) and isinstance(stare, dict) and (lev_num(stare.get('nex')) or 0) > nowe['nex']
+            and cz_age(stare.get('t'), now) < 86400):
+        return   # v745: giełda, która zwykle podaje likwidacje, tym razem milczy — przez dobę zostaje poprzednia, pełniejsza suma z własną datą (nie „spadek” likwidacji)
+    cz['c'][c]['lq'] = nowe
 
 
 def cz_t_ls(cz, c, key, out, now):

@@ -10990,6 +10990,7 @@ class DzwigniaCoinalyzeV126(unittest.TestCase):
         self.assertEqual(len(self.calls) - n0, zd.CZ_FAILS_MAX, 'po CZ_FAILS_MAX nieudanych zadaniach bez dalszych zapytań'); self.assertEqual(str(cm.exception).count('HTTP Error 500'), 2)
         # (3) rynek bez danych o likwidacjach (Hyperliquid) — pytany ponownie dopiero po 7 dniach
         self.assertEqual(cz['lqno'].get('BTC.H'), '2026-09-27'); self.assertEqual(zd.cz_cost(cz, 'lq', 'BTC', self.now(iso)), 4)
+        self.assertIn('BTCUSDT_PERP.A', cz['lqok']); self.assertNotIn('BTC.H', cz['lqok'], 'v745: tylko rynki, które podały likwidacje')
         def lq_syms(iso2):
             c2, n1 = json.loads(json.dumps(cz)), len(self.calls)
             with mock.patch.object(zd, 'NOW', iso2), mock.patch.object(zd, 'get_json', side_effect=lambda u, h=None, timeout=30: self.api(u, h, timeout, self.now(iso2))):
@@ -93340,8 +93341,8 @@ class GieldyPodejrzaneDniV693(unittest.TestCase):
 
     def test_kilkudniowy_skok(self):
         a = zd.parse_cm_asset(self.wiersze(self.G), 'btc')
-        self.assertEqual([r[0][-2:] for r in a['podejrzane']], ['10', '11', '12', '17', '18'], '16.12 nie podnosi progu następnym dniom')
-        self.assertEqual([a['sum7']['bez'], a['sum30']['bez']], [2, 5]); self.assertAlmostEqual(a['sum7']['net'], -261095.19 + 98338.66 + 85601.83, delta=0.1)
+        self.assertEqual([r[0][-2:] for r in a['podejrzane']], ['10', '11', '12', '16', '17', '18'], '16.12: do 14 dni po dniu podejrzanym wystarczy 1,5× (v745)')
+        self.assertEqual([a['sum7']['bez'], a['sum30']['bez']], [3, 6]); self.assertAlmostEqual(a['sum7']['net'], -261095.19 + 98338.66 + 85601.83 + 60172.6, delta=0.1)
         self.assertEqual([r[3] for r in a['d'] if r[0] == '2026-12-17'], [-98338.66], 'dzień zostaje w tabeli')
 
     def test_zapas_sprzeczny_z_przeplywem(self):
@@ -96075,3 +96076,45 @@ class StojaceDaneV744(unittest.TestCase):
         przerwa = self.dni('2026-09-01', 15) + self.dni('2026-11-10', 15); self.assertEqual(f({'h': przerwa}), [], 'w ciągu bywały dłuższe przerwy')
         for zly in (None, {'x': None}, {'x': []}, {'x': {'h': [None] * 12}}, {'x': {'h': ['2026-13-45'] * 12}}):
             self.assertEqual(kn.stoi_kontrola(zly, self.NOW), [])
+
+
+class LikwidacjeIPrzeplywyV745(unittest.TestCase):
+    """v745: jedna przerwa pośrednika nie wycisza giełdy na 7 dni; niepełna suma nie zastępuje pełniejszej z ostatniej doby; drugi próg podejrzanego przepływu; kontrola bez list dni pustych."""
+    NOW = datetime.datetime(2026, 12, 24, 12, 0, tzinfo=datetime.timezone.utc)
+
+    def cz(self, **k):
+        ry = [['A1', 'A', 'USDT', 1], ['B6', '6', 'USDT', 1], ['H1', 'H', 'USDC', 0]]
+        return {**{'mk': {'ETH': {'all': ry, 'big': ['A1', 'B6', 'H1']}}, 'lqno': {}, 'lqok': {}, 'c': {}}, **k}
+
+    def pobierz(self, cz, odp, now=None):
+        now = now or self.NOW; t = int(now.timestamp()) // 3600 * 3600 - 7200
+        with mock.patch.object(zd, 'cz_many', lambda path, syms, key, par: [{'symbol': s, 'history': [{'t': t, 'l': v, 's': 1.0}] if v is not None else []} for s, v in odp.items() if s in syms]):
+            zd.cz_t_lq(cz, 'ETH', 'x', None, now)
+        return cz
+
+    def test_przerwa_posrednika(self):
+        cz = self.pobierz(self.cz(), {'A1': 100.0, 'B6': 50.0}); lq = cz['c']['ETH']['lq']
+        self.assertEqual([lq['l'], lq['nex'], lq['v']], [150, 2, '6A']); self.assertEqual(cz['lqok'], {'A1': '2026-12-24', 'B6': '2026-12-24'}); self.assertEqual(cz['lqno'], {'H1': '2026-12-24'})
+        p = self.NOW + datetime.timedelta(hours=6); cz = self.pobierz(cz, {'B6': 60.0}, p)
+        self.assertEqual(cz['c']['ETH']['lq'], lq, 'Binance milczy — zostaje pełna suma z własną datą')
+        self.assertEqual([r[0] for r in zd.cz_lq_rows(cz, 'ETH', p)], ['A1', 'B6'], 'znane giełdy pytane dalej, Hyperliquid (nigdy nie miał) nie')
+        q = self.NOW + datetime.timedelta(hours=30); cz = self.pobierz(cz, {'B6': 60.0}, q)
+        self.assertEqual([cz['c']['ETH']['lq']['l'], cz['c']['ETH']['lq']['nex']], [60, 1], 'po dobie: to, co jest, z liczbą giełd')
+        self.assertEqual([r[0] for r in zd.cz_lq_rows(cz, 'ETH', self.NOW + datetime.timedelta(days=16))], ['A1', 'B6', 'H1'], 'po 7 dniach od ostatniego braku — każdy rynek pytany ponownie')
+
+    def test_stare_wyciszenia_znikaja_raz(self):
+        P = zd.cz_norm({'lqno': {'A1': '2026-12-18'}, 'mk': {}}); self.assertEqual([P['lqno'], P['lqok']], [{}, {}])
+        P = zd.cz_norm({'lqno': {'H1': '2026-12-18'}, 'lqok': {'A1': '2026-12-20'}, 'mk': {}}); self.assertEqual([P['lqno'], P['lqok']], [{'H1': '2026-12-18'}, {'A1': '2026-12-20'}])
+
+    def test_drugi_prog_przeplywu(self):
+        d0 = datetime.date(2026, 1, 1); D = [(d0 + datetime.timedelta(days=i)).isoformat() for i in range(200)]
+        by = {d: {'net': 100.0 + i % 7} for i, d in enumerate(D)}; by[D[10]]['net'] = 1000.0
+        f = lambda **z: zd.cm_podejrzane({**by, **{D[int(k[1:])]: {'net': v} for k, v in z.items()}}, D[-1])
+        self.assertEqual(f(d150=1600.0), set(), 'sam ruch 1,6× — zwykły duży dzień'); self.assertEqual(f(d150=-2600.0), {D[150]})
+        self.assertEqual(f(d150=-2600.0, d163=1600.0), {D[150], D[163]}, 'do 14 dni po podejrzanym wystarczy 1,5×'); self.assertEqual(f(d150=-2600.0, d165=1600.0), {D[150]}, 'po 14 dniach znowu 2,5×')
+        self.assertEqual(f(d150=-2600.0, d163=1400.0), {D[150]})
+
+    def test_kontrola_bez_list_dni_pustych(self):
+        kn = zd._kontrola_mod(); dni = [(datetime.date(2026, 10, 15) - datetime.timedelta(days=i)).isoformat() for i in range(40)]
+        self.assertEqual(kn.stoi_kontrola({'obce': {'hk': {'empty': dni}}, 'surowce': {'ceny': {'brent': {'q': [[d, 'skok', 'niepotw'] for d in dni]}}}}, self.NOW), [])
+        self.assertEqual(len(kn.stoi_kontrola({'obce': {'hk': {'d': dni}}, 'inne': {'q': dni}}, self.NOW)), 2)

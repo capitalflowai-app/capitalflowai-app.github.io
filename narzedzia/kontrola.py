@@ -16053,7 +16053,7 @@ def stoi_kontrola(files, now=None):
                     szukaj(x, p, g + 1)
         elif isinstance(o, dict):
             for k, v in o.items():
-                if isinstance(v, (dict, list)):
+                if isinstance(v, (dict, list)) and k != 'empty' and not (k == 'q' and p.startswith('surowce.ceny.')):   # v745: listy dni pustych (święta) i dni odłożonych jako niepewne to nie szeregi
                     szukaj(v, f'{p}.{k}', g + 1)
     for n, j in (files or {}).items():
         if n not in STOI_POMIN and isinstance(j, dict):

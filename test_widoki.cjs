@@ -7708,8 +7708,8 @@ test('v138: panel „Aktywność sektorów” — memecoiny jak pozostałe sekto
   const el = {innerHTML: ''}, st = {period: '24H'}, LIVE = {st: 'ok', C: {}};
   const SEC_SYM = {defi: ['AAVE'], ai: ['TAO'], rwa: ['ONDO'], l12: ['SOL'], gaming: ['IMX'], meme: ['DOGE', 'PEPE']};
   const tt = (k, v) => k + (v ? JSON.stringify(v) : '');
-  const F = new Function('$', 'st', 'LIVE', 'isLive', 'SEC_SYM', 'nName', 'cGrpW', 't', 'escH', 'liveWhen', html.slice(s0, s1) + '\nreturn {SEC_IDS, SECT_SAMPLE, secAct, renderSectors};')(
-    q => (q === '#sectors' ? el : null), st, LIVE, () => LIVE.st === 'ok', SEC_SYM, id => 'n.' + id, (id, c) => `<i data-g="${id}|${c}"></i>`, tt, v96src.escH, () => '27.09.2026, 23:25');
+  const F = new Function('$', 'st', 'LIVE', 'isLive', 'SEC_SYM', 'nName', 'cGrpW', 't', 'escH', 'liveWhen', 'nfmt', html.slice(s0, s1) + '\nreturn {SEC_IDS, secAct, renderSectors};')(
+    q => (q === '#sectors' ? el : null), st, LIVE, () => LIVE.st === 'ok', SEC_SYM, id => 'n.' + id, (id, c) => `<i data-g="${id}|${c}"></i>`, tt, v96src.escH, () => '27.09.2026, 23:25', (v, d) => v.toFixed(d));
   assert.deepEqual(F.SEC_IDS, ['defi', 'ai', 'rwa', 'l12', 'gaming', 'meme'], 'memecoiny na końcu, reszta bez zmian');
   const rows = () => el.innerHTML.split('<div class="sec-row"').slice(1), on = r => (r.match(/<i class="on"/g) || []).length;
   // na żywo, dane wszystkich koszyków: memecoiny liczone jak inne (obrót 24 h / kapitalizacja, 1 punkt ≈ 4%)
@@ -7718,31 +7718,29 @@ test('v138: panel „Aktywność sektorów” — memecoiny jak pozostałe sekto
   F.renderSectors();
   let R = rows(), m = R[5];
   assert.equal(R.length, 6, 'sześć wierszy');
-  assert.equal(F.secAct('meme'), 3, '(2+1) mld / (20+5) mld = 12% → 3');
-  assert.ok(m.includes('data-g="meme|sm"') && m.includes('n.meme') && m.includes('<span>3/10</span>') && on(m) === 3, 'memecoiny: logo, nazwa, 3/10, trzy segmenty');
+  assert.ok(Math.abs(F.secAct('meme') - .12) < 1e-9, '(2+1) mld / (20+5) mld = 12%');
+  assert.ok(m.includes('data-g="meme|sm"') && m.includes('n.meme') && m.includes('<span>12.0%</span>') && on(m) === 10, 'memecoiny: logo, nazwa, procent; najaktywniejszy sektor ma pełny pasek');
   assert.ok(m.startsWith(' title="') && m.includes('"><span><i data-g="meme|sm"></i><span class="snm">n.meme</span></span><div class="segs"'), 'nazwa we własnym elemencie (wielokropek), po ikonie');
-  assert.ok(m.includes('title="sect.tip{&quot;n&quot;:&quot;n.meme&quot;,&quot;t&quot;:&quot;27.09.2026, 23:25&quot;}"'), 'podpowiedź z datą danych');
-  assert.ok(m.includes('aria-label="rail.sectAria{"n":"n.meme","v":3}"'), 'opis dla czytnika jak w innych sektorach');
-  assert.ok(R[0].includes('data-g="defi|sm"') && R[0].includes('<span>1/10</span>'), 'DeFi bez zmian (2% → 1, minimum 1)');
+  assert.ok(m.includes('title="sect.tip{&quot;n&quot;:&quot;n.meme&quot;,&quot;v&quot;:&quot;12.0%&quot;,&quot;t&quot;:&quot;27.09.2026, 23:25&quot;}"'), 'podpowiedź z datą danych');
+  assert.ok(m.includes('aria-label="rail.sectAria{"n":"n.meme","v":"12.0%"}"'), 'opis dla czytnika jak w innych sektorach');
+  assert.ok(R[0].includes('data-g="defi|sm"') && R[0].includes('<span>2.0%</span>') && on(R[0]) === 2, 'DeFi: 2%, pasek 2 z 10 wobec najaktywniejszego');
   // na żywo bez danych koszyka: „—”, pusty pasek — nie liczba przykładowa (dawniej SECT_SAMPLE po cichu)
   delete LIVE.C.DOGE; delete LIVE.C.PEPE; delete LIVE.C.TAO;
   F.renderSectors(); R = rows();
   for (const r of [R[1], R[5]]) {
-    assert.ok(r.includes('<span>—</span>') && on(r) === 0 && !r.includes('/10</span>'), 'brak = „—”, bez paska');
+    assert.ok(r.includes('<span>—</span>') && on(r) === 0 && !r.includes('%</span>'), 'brak = „—”, bez paska');
     assert.ok(r.includes('eng.gap') && !r.includes('rail.sectAria'), 'podpowiedź i opis: brak danych');
   }
-  assert.ok(!R[1].includes('<span>6/10</span>') && R[0].includes('<span>1/10</span>'), 'AI bez danych nie dostaje liczby przykładowej (6), DeFi zostaje');
-  // bez połączenia: wartości przykładowe tylko tam, gdzie były (plakietka „Makieta”); memecoiny ich nie mają
+  assert.ok(R[0].includes('<span>2.0%</span>') && html.includes("<p class=\"sect-u\">${t('sect745.u')}</p>"), 'DeFi zostaje; pod panelem opis liczby');
+  // v745: bez połączenia — „—” we wszystkich wierszach, nigdy wartości przykładowe
   LIVE.st = 'err'; F.renderSectors(); R = rows();
-  assert.ok(R[0].includes('<span>7/10</span>') && on(R[0]) === 7 && R[0].includes('title="n.defi: live.off"'), 'DeFi: przykład jak dotąd, podpisany');
-  assert.ok(R[5].includes('<span>—</span>') && on(R[5]) === 0 && R[5].includes('eng.gap'), 'memecoiny bez przykładu — „—”');
-  st.period = '1R'; F.renderSectors(); R = rows();
-  assert.ok(R[4].includes('<span>4/10</span>') && R[5].includes('<span>—</span>'), 'okres 1R: gaming z przykładu, memecoiny „—”');
+  for (const r of R) assert.ok(r.includes('<span>—</span>') && on(r) === 0 && r.includes('eng.gap'), 'bez połączenia: brak');
+  assert.ok(!html.includes('SECT_SAMPLE'));
   const sec = html.slice(html.indexOf('function renderSectors(){'), s1);
   assert.ok(!sec.includes('hsl(') && sec.includes("cGrpW(id,'sm')"), 'panel: logo przez cGrpW, bez własnych kolorów');
   // CSS: kolumna nazw 96 px w panelu, nazwa z wielokropkiem; liczba po prawej („.sec-row span:last-child”) nie przejmuje wyglądu nazwy
   const css = html.slice(html.indexOf('<style>'), html.indexOf('</style>'));
-  const colM = css.match(/\n#sectors \.sec-row\{grid-template-columns:(\d+)px 1fr 34px\}\n/), fsM = css.match(/\n\.sec-row\{display:grid;grid-template-columns:88px 1fr 34px;[^}]*font-size:([\d.]+)px/);
+  const colM = css.match(/\n#sectors \.sec-row\{grid-template-columns:(\d+)px 1fr 40px\}\n/), fsM = css.match(/\n\.sec-row\{display:grid;grid-template-columns:88px 1fr 34px;[^}]*font-size:([\d.]+)px/);
   const icM = css.match(/\n\.ico\.sm\{width:(\d+)px;/), mgM = css.match(/\n#sectors \.sec-row \.icos\{margin-right:(\d+)px\}\n/);
   assert.ok(colM && fsM && icM && mgM && css.indexOf(colM[0]) > css.indexOf(fsM[0]) && css.indexOf(colM[0]) > css.indexOf(mgM[0]), 'reguła kolumny po bazowej (88 px) i po regule ikon panelu');
   assert.equal(+colM[1], 96, 'kolumna nazw 96 px');
@@ -10487,7 +10485,7 @@ test('v133: bez bieżącej wyceny — linia tylko w kaflu rodzaju, który ją ma
   const N = rw133.clone(RWA133_FILE); N.stale = {n: 0, v: null, nf: 0, ng: 0, seg: {}, top: []}; N.wait = {n: 0, v: null, day: null};
   const q = rw133.run(N, {real: true}).el.innerHTML;
   assert.ok(!q.includes('class="fz"') && !q.includes('Poza sumami') && !q.includes('ostatnio znana wartość produktów') && !q.includes('Największe bez bieżącej') && !q.includes('pierwszy odczyt'), 'nic — żadnej linii ani objaśnienia');
-  assert.equal((q.match(/<td><span class="cell mono">[^<]+<\/span><\/td><td><span class="cell mono na">—<\/span><\/td><td class="rw-w">/g) || []).length, 8, 'kolumna: „—” w każdym wierszu');
+  const qs = q.slice(q.indexOf('id="rw-seg"'), q.indexOf('id="rw-top"')); assert.equal((qs.match(/<td><span class="cell mono">[^<]+<\/span><\/td><td class="rw-w">/g) || []).length, 8, 'v745: bez kolumny samych kresek'); assert.ok(!q.includes('rwa.th.fz') && !q.includes('Bez bieżącej wyceny</th>'));
   const Z = rw133.clone(RWA133_FILE); delete Z.stale; delete Z.wait; assert.ok(!rw133.run(Z, {real: true}).el.innerHTML.includes('class="fz"'), 'plik bez pól stale / wait');
   const E = rw133.run(RWA133_FILE, {real: true, lang: 'en'}).el.innerHTML;
   assert.ok(/Treasury bills and funds — current value<\/span><b>2\.2 B USD<small class="fz">\+ 13\.0 B USD without a current value \(unchanged since at least 09\/27\)<\/small>/.test(E), 'en: etykieta i linia');
@@ -10761,7 +10759,7 @@ test('v149: trd.n.fxm — miesiąc średniego kursu: pl i en MM.RRRR jak dotąd;
 test('v149: separatory składane w kodzie — ja „：” i „、”, fr wąska twarda spacja przed „:”, pl / en / de / es / it / pt / ru / zh bez zmian; każde miejsce przez sepK / sepL (z typeof); TIC w atrapie strony', () => {
   const a = html.indexOf('/* v149: separatory składane w kodzie'), b = html.indexOf('const NF={};', a);
   const F = L => new Function('LANG', html.slice(a, b) + '\nreturn {sepK, sepL};')(L);
-  assert.equal(html.split("typeof sepK==='function'?sepK():': '").length - 1, 37, 'etykiety składane w kodzie: 37 miejsc (v157: podpowiedzi wykresów — wkK; v230: „7 dni” przy nowej liście portfeli; v321: +3 — karta wskaźnika fgCard ×2 i kafel gRenderKpi, pokrycie gCovCard i sgCovC zamiast fgBlock i paska v156; v337: +1 — pipSep paneli PIP i bilansu)');   /* v337 (F2Z4): świadoma zmiana 36 → 37 — jedna funkcja pipSep (z typeof) dla dwóch nowych paneli */
+  assert.equal(html.split("typeof sepK==='function'?sepK():': '").length - 1, 35, 'etykiety składane w kodzie: 35 miejsc (v745: panel sektorów składa raz zamiast trzech razy) (v157: podpowiedzi wykresów — wkK; v230: „7 dni” przy nowej liście portfeli; v321: +3 — karta wskaźnika fgCard ×2 i kafel gRenderKpi, pokrycie gCovCard i sgCovC zamiast fgBlock i paska v156; v337: +1 — pipSep paneli PIP i bilansu)');   /* v337 (F2Z4): świadoma zmiana 36 → 37 — jedna funkcja pipSep (z typeof) dla dwóch nowych paneli */
   assert.ok(html.split("typeof sepL==='function'?sepL():', '").length - 1 >= 30, 'listy składane w kodzie: 30 miejsc');   /* v323: +1 — panel „Siła sygnałów” (trdSilaSep) */
   for (const s of ["${t('wh.d7')}: ${", "${t('eng.oi')}: ${cftcN", "t('trd.d.fam.'+b.fam)+': '", "escH(engCty(r0.issuer,r0.issuer_name))}: ${", "l:miss.map(k=>t('trd.dc2.n.'+k)).join(', ')", "t('bis2.not3b',{r:nrep.join(', ')})"])
     assert.ok(!html.includes(s), 'dawny separator: ' + s);
@@ -41754,4 +41752,25 @@ test('v744: Korea — kwota poniżej 0,1 bln KRW w miliardach, większa w bilion
   const a = html.indexOf('    kw=v=>typeof v'), s = html.slice(a + 4, html.indexOf(',   /* v744: poniżej 0,1 bln', a)), f = new Function('instSign', 'nfmt', 't', 'b', 'u', 'const ' + s + ';return kw;')(v => v < 0 ? '−' : '+', (v, d) => v.toFixed(d), k => k, v => 'B' + v, 'U');
   assert.deepEqual([f(38), f(-99.6), f(100), f(-900), f(0), f(null)], [['+38', 'krd744.m'], ['−100', 'krd744.m'], ['B100', 'U'], ['B-900', 'U'], ['B0', 'U'], ['Bnull', 'U']]);
   if (typeof fs.existsSync === 'function' && typeof __dirname === 'string') assert.ok(fs.existsSync(__dirname + '/img/glify/klimat.svg'));
+});
+test('v745: jednolity zapis — „5,2%” bez odstępu i minus zamiast łącznika; nazwy, zakresy i adresy bez zmian', () => {
+  const p = dt744('pl');
+  assert.equal(p('+0,59 %'), '+0,59%'); assert.equal(p('83\u00a0% okresu, było 12\u202f%'), '83% okresu, było 12%'); assert.equal(p('5,2% i 7%'), '5,2% i 7%');
+  assert.equal(p('-0,05'), '−0,05'); assert.equal(p('-300'), '−300'); assert.equal(p('zmiana (-1,5%)'), 'zmiana (−1,5%)'); assert.equal(p('-1 200'), '−1 200');
+  for (const s of ['10-20', 'COVID-19', 'BTC-27MAR26', '-27MAR26', 'Boeing 737-800', 'a -b', '-', '% zmian', 'top 5 firm']) assert.equal(p(s), s, s);
+  assert.equal(String(p('stan 2026-12-21: -3 %')).replace(/\u00a0/g, ' '), 'stan 21 gru 2026: −3%', 'data i procent w jednym zdaniu');
+});
+test('v745: odmiana po liczbie — „43 sesje”, „12 372 kontrakty”; po przyimku i po angielsku bez zmian', () => {
+  const p = dt744('pl');
+  for (const [a, b] of [['Udział krótkiej sprzedaży: 43 sesji', 'Udział krótkiej sprzedaży: 43 sesje'], ['12\u202f372 kontraktów', '12\u202f372 kontrakty'], ['−7953 kontraktów', '−7953 kontrakty'], ['fundusze netto −205 852 kontraktów = −11,0% z 1 866 252 otwartych pozycji', 'fundusze netto −205 852 kontrakty = −11,0% z 1 866 252 otwartych pozycji'],
+    ['tys. BTC: 63 dób', 'tys. BTC: 63 doby'], ['bitcoin +3% — 63 wspólnych dni', 'bitcoin +3% — 63 wspólnych dni'], ['Aktywa Banku Kanady: 104 ostatnich tygodni', 'Aktywa Banku Kanady: 104 ostatnie tygodnie'], ['749 424 uncji trojańskich', '749 424 uncje trojańskie'], ['złota, 24 miesięcy', 'złota, 24 miesiące'], ['(52 tygodni)', '(52 tygodnie)'], ['wykres, 262 pozycji', 'wykres, 262 pozycje']]) assert.equal(p(a), b === 'bitcoin +3% — 63 wspólnych dni' ? 'bitcoin +3% — 63 wspólne dni' : b);
+  for (const s of ['w ciągu 22 sesji', 'z 22 sesji', 'ostatnie 22 sesji', '12 sesji', '113 dób', '1 312 kontraktów', '5 sesji', '25 tygodni', 'suma 4 kwartałów', 'średnia z 3 miesięcy', '4 kwartałówka']) assert.equal(p(s), s, s);
+  assert.equal(dt744('en')('43 sesji'), '43 sesji');
+});
+test('v745: podziałki osi mają tyle miejsc po przecinku, ile trzeba; RWA bez kolumny samych kresek; likwidacje z liczbą giełd', () => {
+  const ax = v157.run(v157.KIT, v157.ENV(), 'wkAx');
+  assert.deepEqual([2.75e10, 3e10, 3.25e10, 3.75e10, 1.25e9, 1.225e13].map(v => ax.wkAx(v)), ['27,5 mld', '30 mld', '32,5 mld', '37,5 mld', '1,25 mld', '12,25 bln']);
+  const j = lev126.fix(); j.cz.c.BTC.lq = Object.assign({}, j.cz.c.BTC.lq, {nex: 2, v: '6A'}); const f = lev104.mk({}); f.levApply(j); const h = f.el.innerHTML;
+  assert.ok(h.includes('lev.lq.sub{l=68.1,s=16.6} · lq745.n{n=2}</small>'), 'kafel: z ilu giełd suma'); assert.ok(/title="lq745\.n\{n=2\} \([^"]+, [^"]+\)"/.test(h), 'tabela: nazwy giełd w podpowiedzi');
+  const s = html.slice(html.indexOf('function rwSegTable(D){'), html.indexOf('function rwSegTable(D){') + 2600); assert.equal((s.match(/\$\{anyFz\?`<t[hd]>/g) || []).length, 2, 'kolumna „Bez bieżącej wyceny” tylko z liczbami');
 });
