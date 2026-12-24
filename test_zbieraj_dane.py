@@ -96053,3 +96053,25 @@ class KartyV743(unittest.TestCase):
         calls = []; zd.build_pip(o, fetch=b.fetch(calls)); self.assertEqual(len(calls), 1, 'świeże — bez pełnej macierzy')
         stary = json.loads(json.dumps(o)); stary['pary']['poprz'] = '2025-S1'
         calls = []; zd.build_pip(stary, fetch=b.fetch(calls)); self.assertEqual(len(calls), 2)
+
+
+class StojaceDaneV744(unittest.TestCase):
+    """v744: świeży plik, a w środku codzienny ciąg, który stanął — uwaga w kontroli; zwykłe przerwy, dane miesięczne i zapowiedzi bez uwagi."""
+    NOW = datetime.datetime(2026, 12, 24, 12, 0, tzinfo=datetime.timezone.utc)
+
+    @staticmethod
+    def dni(koniec, n, co=1):
+        k = datetime.date.fromisoformat(koniec)
+        return [(k - datetime.timedelta(days=co * i)).isoformat() for i in range(n)][::-1]
+
+    def test_regula(self):
+        kn = zd._kontrola_mod(); f = lambda j, n='x': kn.stoi_kontrola({n: j}, self.NOW)
+        w = f({'a': {'last': [{'date': d, 'v': 1} for d in reversed(self.dni('2026-10-15', 40, 3))]}})
+        self.assertEqual(len(w), 1); self.assertTrue(w[0].startswith('x.a.last: ostatni dzień 2026-10-15 (70 dni temu)'), w[0])
+        self.assertEqual(len(f({'h': [[d, 1.0] for d in self.dni('2026-11-23', 40)]})), 1, '31 dni'); self.assertEqual(f({'h': [[d, 1.0] for d in self.dni('2026-11-24', 40)]}), [], '30 dni — jeszcze nie')
+        self.assertEqual(f({'h': self.dni('2026-10-01', 40, 30)}), [], 'dane miesięczne'); self.assertEqual(f({'h': self.dni('2026-10-15', 9)}), [], 'za krótki ciąg')
+        self.assertEqual(f({'h': self.dni('2026-12-23', 20) + ['2027-01-15']}), [], 'zapowiedź z przyszłości nie liczy się jako dane')
+        self.assertEqual(f({'h': self.dni('2026-10-15', 40)}, 'interwencje'), [])
+        przerwa = self.dni('2026-09-01', 15) + self.dni('2026-11-10', 15); self.assertEqual(f({'h': przerwa}), [], 'w ciągu bywały dłuższe przerwy')
+        for zly in (None, {'x': None}, {'x': []}, {'x': {'h': [None] * 12}}, {'x': {'h': ['2026-13-45'] * 12}}):
+            self.assertEqual(kn.stoi_kontrola(zly, self.NOW), [])

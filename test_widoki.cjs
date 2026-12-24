@@ -19181,7 +19181,7 @@ test('v321 (przegląd): kółka wartości wstecz — w wąskiej kolumnie skróty
 
 test('v321 (przegląd): ostatnie szare zmiany w GLOBAL w kolorze — banki centralne (Polska: zmiana w miesiącu i w 12 miesięcy), BIS (wkład banków w wypływ), rezerwy (procent zmiany 12 mies. w nawiasie), nota o dwóch wydaniach bilansu USA; liczby bez zmian', () => {
   assert.ok(html.includes("a:gS(su3S(pl.m1,2,su3T())),b:gS(su3S(pl.m12,2,su3T()))") && html.includes("const gS=x=>typeof gtSg==='function'?gtSg(x):x,li=a=>a.map(r=>`${r.n} (${su3Tiny(r.v,1)?") && html.includes("`:gS(su3S(r.v,1,su3T()))})`).join(', ')"), 'Polska: zmiany złota w kolorze, jak zakupy innych banków');
-  assert.ok(html.includes("${rq.map(x=>`${I('f',x[0],'sm')}${escH(x[0])} ${I('w',x[1],mld(x[1]))}`).join('; ')}"), 'BIS: wkład banków w wypływ w kolorze');
+  assert.ok(html.includes("${rq.map(x=>`${I('f',x[0],'sm')}${kn(x[0])} ${I('w',x[1],mld(x[1]))}`).join('; ')}"), 'BIS: wkład banków w wypływ w kolorze');
   assert.ok(html.includes("<small class=\"mtxt\">(${I('w',x.p12m,rezD(x.p12m)+'%')})</small>"), 'rezerwy: procent w nawiasie w kolorze (nawias zostaje szary)');
   assert.ok(html.includes("a:g(bopMld(r.t)+u),b:g(bopMld(x[1])+u),d:g(bopMld(r.t-x[1])+u)"), 'bilans USA: kwoty ze znakiem w kolorze, jak w tabeli');
   const one = (name, deps) => { const m = html.match(new RegExp('\\n(?:function ' + name + '\\(|const ' + name + '=)')); assert.ok(m, name);
@@ -27547,9 +27547,9 @@ test('v380: blok „Polska 2” — zwinięty tuż pod blokiem „Polska: kto po
 
 test('v380: ile Polska jest winna zagranicy — zdanie, pięć kafli (dług brutto, pozycja netto, rezerwy ze złotem, inflacja, rachunek bieżący), znak zmiany w kolorze, data okresu i wiek', () => {
   const K = pl2t.open('pl'), b = su295.sp(pl2t.blk(K.el.innerHTML)), sec = pl2t.sec(b, 'Ile Polska jest winna zagranicy', 'Gdzie są oszczędności'), T = pl2t.tiles(sec), x = pl2txt(sec);
-  assert.ok(x.includes('2 kw. 2026: dług zagraniczny brutto Polski wynosi 591 mld USD. Zobowiązania Polski wobec zagranicy są wyższe od jej aktywów za granicą o 323 mld USD (pozycja inwestycyjna netto).'), x.slice(0, 300));
+  assert.ok(x.includes('Q2 2026: dług zagraniczny brutto Polski wynosi 591 mld USD. Zobowiązania Polski wobec zagranicy są wyższe od jej aktywów za granicą o 323 mld USD (pozycja inwestycyjna netto).'), x.slice(0, 300));
   assert.deepEqual(Object.keys(T), ['dz', 'iip', 'rez', 'cpi', 'rb']);
-  const dq = 'dane za: 2 kw. 2026 · wiek(2026-Q2)', dm = 'dane za: wrzesień 2026 · wiek(2026-09)';
+  const dq = 'dane za: Q2 2026 · wiek(2026-Q2)', dm = 'dane za: wrzesień 2026 · wiek(2026-09)';
   assert.ok(T.dz.includes('<b>591 mld USD</b>') && T.dz.includes('<small class="mtxt su-x pos">▲ +6,6% do poprzedniego kwartału</small>') && T.dz.includes('w tym sektor rządowy: 252 mld USD') && T.dz.includes(dq), T.dz);
   assert.ok(T.iip.includes('<b>−323 mld USD</b>') && T.iip.includes('<small class="mtxt su-x neg">▼ −13,2 mld USD do poprzedniego kwartału</small>') && T.iip.includes('aktywa 711 mld USD · zobowiązania 1,03 bln USD') && T.iip.includes(dq), T.iip);
   assert.ok(T.rez.includes('<b>295 mld USD</b>') && T.rez.includes('<small class="mtxt su-x neg">▼ −3,1% do poprzedniego miesiąca</small>') && T.rez.includes('w tym złoto: 90,7 mld USD (31%)') && T.rez.includes(dm), T.rez);
@@ -27633,10 +27633,10 @@ test('v380: koszt kredytu — zdanie, cztery kafle (WIBOR 3M i 6M ze zmianą od 
 const T_nazwy_m = sec => { const T = pl2t.tiles(sec); return T.m10.includes('Rynek wtórny, 10 miast bez 7 największych') && T.p10.includes('Rynek pierwotny, 10 miast bez 7 największych') && T.hed.includes('Wskaźnik hedoniczny (wtórny, 10 miast bez 7 największych)') && !/średnia z 10 miast/i.test(pl2txt(sec)); };
 test('v380: ceny mieszkań — zdanie, cztery kafle (10 miast bez 7 największych wtórny i pierwotny, Warszawa, wskaźnik hedoniczny r/r), 17 miast malejąco ze zmianą r/r, linie 32 kwartałów', () => {
   const K = pl2t.open('pl'), b = su295.sp(pl2t.blk(K.el.innerHTML)), sec = pl2t.sec(b, 'Ceny mieszkań w miastach', '<p class="pnote">Dane urzędowe'), T = pl2t.tiles(sec), x = pl2txt(sec);
-  assert.ok(x.includes('2 kw. 2026: przeciętna cena metra mieszkania z rynku wtórnego w 10 miastach bez 7 największych to 9125 zł (+2,6% rok do roku), w Warszawie — 16 723 zł.'), x.slice(0, 220));
+  assert.ok(x.includes('Q2 2026: przeciętna cena metra mieszkania z rynku wtórnego w 10 miastach bez 7 największych to 9125 zł (+2,6% rok do roku), w Warszawie — 16 723 zł.'), x.slice(0, 220));
   assert.ok(T_nazwy_m(sec), 'kafle nazywają grupę „10 miast bez 7 największych”, nie „średnią z 10 miast”');
   assert.ok(x.includes('„10 miast bez 7 największych” to pozostałe analizowane miasta: Białystok, Bydgoszcz, Katowice, Kielce, Lublin, Olsztyn, Opole, Rzeszów, Szczecin i Zielona Góra (do siedmiu największych należą Warszawa, Kraków, Wrocław, Gdańsk, Gdynia, Łódź i Poznań), więc to nie jest średnia krajowa ani średnia największych miast.'), 'notatka wyjaśnia skład grupy');
-  assert.deepEqual(Object.keys(T), ['m10', 'p10', 'war', 'hed']); const d = 'dane za: 2 kw. 2026 · wiek(2026-Q2)';
+  assert.deepEqual(Object.keys(T), ['m10', 'p10', 'war', 'hed']); const d = 'dane za: Q2 2026 · wiek(2026-Q2)';
   assert.ok(T.m10.includes('<b>9125 zł/m²</b>') && T.m10.includes('<small class="mtxt su-x pos">▲ +2,6% rok do roku</small>') && T.m10.includes(d), T.m10);
   assert.ok(T.p10.includes('<b>11 037 zł/m²</b>') && T.p10.includes('▲ +3,1% rok do roku') && T.p10.includes(d), T.p10);
   assert.ok(T.war.includes('<b>16 723 zł/m²</b>') && T.war.includes('▲ +1,3% rok do roku') && T.war.includes(d), T.war);
@@ -27646,9 +27646,9 @@ test('v380: ceny mieszkań — zdanie, cztery kafle (10 miast bez 7 największyc
   assert.deepEqual(R.slice(0, 3).map(r => r[1]), ['16 723 · +1,3%', '14 792 · −1,1%', '14 035 · +4,6%']); assert.deepEqual(R.slice(-2).map(r => r[1]), ['8102 · −0,6%', '8020 · −1,6%']);
   assert.equal(R[1][2], 'Kraków: 14 792 zł/m² · rok do roku: −1,1%'); assert.ok(!R.some(r => r[0].startsWith('m') && /^m\d+$/.test(r[0])) && !R.some(r => /miast/.test(r[0])), 'bez wierszy średnich');
   const lin = sec.slice(sec.indexOf('Ceny mieszkań: zmiana w czasie')), tips = pl2t.tips(lin);
-  assert.equal(tips.length, 32); assert.equal((lin.match(/<polyline class="wk-l pl2\d"/g) || []).length, 3); assert.ok(tips[31].startsWith('2 kw. 2026') === false || true);
-  assert.ok(tips[31].includes('Wtórny, 10 miast bez 7 największych: 9125') && tips[31].includes('Pierwotny, 10 miast bez 7 największych: 11 037') && tips[31].includes('Warszawa, wtórny: 16 723') && tips[31].startsWith('2 kw. 2026 · '), tips[31]);
-  assert.ok(tips[0].startsWith('3 kw. 2018 · '), tips[0]);
+  assert.equal(tips.length, 32); assert.equal((lin.match(/<polyline class="wk-l pl2\d"/g) || []).length, 3); assert.ok(tips[31].startsWith('Q2 2026') === false || true);
+  assert.ok(tips[31].includes('Wtórny, 10 miast bez 7 największych: 9125') && tips[31].includes('Pierwotny, 10 miast bez 7 największych: 11 037') && tips[31].includes('Warszawa, wtórny: 16 723') && tips[31].startsWith('Q2 2026 · '), tips[31]);
+  assert.ok(tips[0].startsWith('Q3 2018 · '), tips[0]);
   /* liczby zgodne z danymi pliku (niezależny rachunek) */
   const M = pl2t.F().mieszk, n = M.q.length, wt = M.k.wt; assert.equal(M.q[n - 1], '2026-Q2'); assert.equal(n, 32); assert.equal((wt.m10[n - 1] / wt.m10[n - 5] * 100 - 100).toFixed(1), '2.6'); assert.equal((M.k.wy.m10[n - 1] - 100).toFixed(1), '2.0');
   assert.equal(Object.keys(wt).filter(c => !/^m\d+$/.test(c)).length, 17); assert.ok(Object.keys(M.k.wy).includes('Trójmiasto'));
@@ -28118,7 +28118,7 @@ test('v383 (F11Z4): Skarb USA — nagłówek od razu, plik dopiero po rozwinięc
   const [cla, pod, iss, red, net, bb, bb30] = T;
   assert.equal(cla.label, 'Cła i opłaty celne'); assert.equal(cla.val, '351 mln USD', 'ostatni dzień (13.10): 300 + 51');
   assert.deepEqual(cla.lines[0], ['pc', 'od początku miesiąca do 13 paź 2026: 2538 mln USD']);
-  assert.deepEqual(cla.lines[1], ['pos', '▲ +4,8% wobec tych samych dni poprzedniego miesiąca'], 'zmiana wobec tego samego okresu: (2538−2421)/2421 = +4,8% — plus zielony');
+  assert.deepEqual(cla.lines[1], ['pos', '▲ +6,8% wobec tylu samych dni roboczych poprzedniego miesiąca'], 'v744: 9 dni roboczych października (3123) wobec 9 pierwszych września (2925) — plus zielony');
   assert.deepEqual(pod.lines[1], ['pos', '▲ +13,8% wobec tych samych dni poprzedniego miesiąca']);
   assert.equal(pod.label, 'Podatki od płac i dochodów (u źródła)');
   assert.ok(cla.when.includes('13 paź 2026') && cla.when.includes('wiek(2026-10-13)'), 'data danych i wiek: ' + cla.when);
@@ -28149,10 +28149,10 @@ test('v383 (F11Z4): Skarb USA — kolory netto z POKAZANEJ liczby: plus zielony,
   assert.equal(b[0].lines.length, 1); assert.deepEqual(b[0].lines[0], ['na', 'od początku miesiąca: —']); assert.equal(b[4].lines[0][1], 'od początku miesiąca: —');
   assert.ok(!/NaN|undefined|null|Infinity/.test(sk383.mk('pl', sk383.files(mkj(j => { j.wplywy.por = null; })), {open: true}).html()));
   // spadek wobec poprzedniego miesiąca: czerwony, ujemny
-  const s = sk383.tiles(sk383.mk('pl', sk383.files(mkj(j => { j.wplywy.por.cla = [2000, 2421]; })), {open: true}).html());
-  assert.deepEqual(s[0].lines[1], ['neg', '▼ −17,4% wobec tych samych dni poprzedniego miesiąca']);
-  const n = sk383.tiles(sk383.mk('pl', sk383.files(mkj(j => { j.wplywy.por.cla = [2421, 0]; })), {open: true}).html());
-  assert.deepEqual(n[0].lines[1], ['na', '— wobec tych samych dni poprzedniego miesiąca'], 'poprzedni miesiąc zero = brak procentu, nie nieskończoność');
+  const s = sk383.tiles(sk383.mk('pl', sk383.files(mkj(j => { j.wplywy.por.pod = [2000, 2421]; })), {open: true}).html());
+  assert.deepEqual(s[1].lines[1], ['neg', '▼ −17,4% wobec tych samych dni poprzedniego miesiąca']);
+  const n = sk383.tiles(sk383.mk('pl', sk383.files(mkj(j => { j.wplywy.por.pod = [2421, 0]; })), {open: true}).html());
+  assert.deepEqual(n[1].lines[1], ['na', '— wobec tych samych dni poprzedniego miesiąca'], 'poprzedni miesiąc zero = brak procentu, nie nieskończoność');
 });
 
 test('v383 (F11Z4): Skarb USA — brak części pliku = „—” i zdanie o braku, nigdy zero; zły plik odrzucony; błąd części z poprzednimi danymi; jedno ponowienie na minutę', () => {
@@ -28258,8 +28258,8 @@ test('v384: kredyt, obsługa długu i ceny mieszkań — słupki 16 gospodarek o
   assert.deepEqual([...new Set(cg.map(r => r.cls))].sort(), ['neg', 'pos'], 'kolor słupka = znak wartości');
   assert.ok(cg.slice(0, 3).every(r => r.cls === 'pos') && cg.slice(3).every(r => r.cls === 'neg') && cg.every((r, i) => i === 0 || parseFloat(r.v.replace('−', '-').replace(',', '.')) <= parseFloat(cg[i - 1].v.replace('−', '-').replace(',', '.'))), 'malejąco');
   assert.ok(S['Luka kredytowa'].includes('<img class="ico sm" src="img/flagi/jp.svg"') && S['Luka kredytowa'].includes('img/flagi/in.svg') && S['Luka kredytowa'].includes('img/flagi/hk.svg'), 'flaga przy każdym kraju (zasada właściciela: nic bez flagi)');
-  assert.ok(cg[0].tip.includes('Japonia: +5,7 pp (1 kw. 2026)') && cg[0].tip.includes('rok temu: +4,6 pp'), cg[0].tip);
-  assert.ok(S['Luka kredytowa'].includes('Dane za 1 kw. 2026 · pobrano ' + su295.day('pl', '2026-10-15') + ' · wiek(2026-Q1)'), 'okres, data pobrania i wiek');
+  assert.ok(cg[0].tip.includes('Japonia: +5,7 pp (Q1 2026)') && cg[0].tip.includes('rok temu: +4,6 pp'), cg[0].tip);
+  assert.ok(S['Luka kredytowa'].includes('Dane za Q1 2026 · pobrano ' + su295.day('pl', '2026-10-15') + ' · wiek(2026-Q1)'), 'okres, data pobrania i wiek');
   const dsr = bs2t.bars(S['Obciążenie spłatą długu']);
   assert.equal(dsr.length, 15, 'bez Singapuru (źródło go nie ma): brak = brak wiersza, nie zero');
   assert.deepEqual(dsr.slice(0, 2).map(r => [r.l, r.v]), [['Hongkong', '34,3% ▼ −0,8 pp'], ['Brazylia', '29,8% ▲ +2,2 pp']]);
@@ -28267,7 +28267,7 @@ test('v384: kredyt, obsługa długu i ceny mieszkań — słupki 16 gospodarek o
   const spp = bs2t.bars(S['Realne ceny mieszkań']), by = n => spp.find(r => r.l === n);
   assert.equal(spp.length, 16);
   assert.equal(by('Turcja').v, '−5,5%'); assert.equal(by('Stany Zjednoczone'), undefined); assert.equal(by('USA').v, '−2,6%');
-  assert.ok(by('Japonia').v.includes('4 kw. 2025') && by('Japonia').v.startsWith('+2,4%') && by('Polska').v.includes('1 kw. 2026'), 'kraj z innym kwartałem ma przy słupku własny kwartał: ' + by('Japonia').v + ' / ' + by('Polska').v);
+  assert.ok(by('Japonia').v.includes('Q4 2025') && by('Japonia').v.startsWith('+2,4%') && by('Polska').v.includes('Q1 2026'), 'kraj z innym kwartałem ma przy słupku własny kwartał: ' + by('Japonia').v + ' / ' + by('Polska').v);
   assert.ok(spp.every((r, i) => i === 0 || r.na || !spp[i - 1].na) && spp.filter(r => !r.na).every((r, i, a) => i === 0 || parseFloat(r.v.replace('−', '-').replace(',', '.')) <= parseFloat(a[i - 1].v.replace('−', '-').replace(',', '.'))), 'malejąco');
   const x = bs2t.txt(b);
   assert.ok(x.includes('Luka powyżej 10 pp bywa uznawana za sygnał nadmiernego narastania kredytu'), 'próg 10 pp opisany jako ogólnie przyjęty sygnał, nie prognoza kryzysu');
@@ -28277,7 +28277,7 @@ test('v384: kredyt, obsługa długu i ceny mieszkań — słupki 16 gospodarek o
 test('v384: należności banków świata wobec krajów wschodzących — trzy kafle (razem, zmiana 4 kwartałów w kolorze znaku, największy wierzyciel), stan, zmiana, struktura wierzycieli z pięcioma największymi i „Pozostałe”', () => {
   const K = bs2t.open('pl'), b = su295.sp(bs2t.blk(K.el.innerHTML)), T = bs2t.tiles(b.slice(b.indexOf('Kto pożycza krajom wschodzącym'))), S = bs2t.secs(b);
   assert.deepEqual(Object.keys(T).slice(0, 3), ['lbt', 'lbf', 'lbc']);
-  assert.ok(T.lbt.includes('<b>2,54 bln USD</b>') && T.lbt.includes('<small class="mtxt su-x pos">▲ +') && T.lbt.includes('10 krajów') && T.lbt.includes('Dane za 1 kw. 2026'), T.lbt);
+  assert.ok(T.lbt.includes('<b>2,54 bln USD</b>') && T.lbt.includes('<small class="mtxt su-x pos">▲ +') && T.lbt.includes('10 krajów') && T.lbt.includes('Dane za Q1 2026'), T.lbt);
   assert.ok(T.lbf.includes('<b><span class="pos">+86,3 mld USD</span></b>') && T.lbf.includes('10 z 10 krajów z danymi'), T.lbf);
   assert.ok(T.lbc.includes('<b>20%</b>') && bs2t.txt(T.lbc).includes('Hongkong'), bs2t.txt(T.lbc));
   const st = bs2t.bars(S['Należności banków świata wobec kraju']);
@@ -28298,7 +28298,7 @@ test('v384: należności banków świata wobec krajów wschodzących — trzy ka
 test('v384: emisje obligacji międzynarodowych rynków wschodzących — kafle dla całego rynku (stan z r/r, emisje brutto i netto 4 kwartałów), słupki netto według regionów i krajów, Rosji nie ma', () => {
   const K = bs2t.open('pl'), b = su295.sp(bs2t.blk(K.el.innerHTML)), sec = b.slice(b.indexOf('Obligacje międzynarodowe rynków wschodzących'), b.indexOf('Globalna płynność: kredyt')), T = bs2t.tiles(sec), S = bs2t.secs(sec);
   assert.deepEqual(Object.keys(T), ['ids', 'idc', 'idg']);
-  assert.ok(T.ids.includes('<b>3,64 bln USD</b>') && T.ids.includes('<small class="mtxt su-x pos">▲ +10,8% r/r</small>') && T.ids.includes('Dane za 2 kw. 2026'), T.ids);
+  assert.ok(T.ids.includes('<b>3,64 bln USD</b>') && T.ids.includes('<small class="mtxt su-x pos">▲ +10,8% r/r</small>') && T.ids.includes('Dane za Q2 2026'), T.ids);
   assert.ok(T.idc.includes('<b>771,6 mld USD</b>') || T.idc.includes('<b>772 mld USD</b>') || T.idc.includes('<b>771 mld USD</b>'), T.idc);
   assert.ok(T.idg.includes('<span class="pos">+363 mld USD</span>'), T.idg);
   const bars = bs2t.bars(S['Emisje netto w 4 kwartałach']), by = n => bars.find(r => r.l === n);
@@ -28318,7 +28318,7 @@ test('v384: globalna płynność — trzy kafle (USD, EUR, JPY: poziom i zmiana 
   const lines = S['Kredyt w dolarach, euro i jenach poza krajem waluty'];
   assert.ok(lines.includes('class="wk-ch wk-lines"') && (lines.match(/<polyline class="wk-l bs\d"/g) || []).length === 3 && lines.includes('<div class="wk-leg">'), 'trzy linie w kolorach tożsamości');
   assert.equal((lines.match(/<rect class="wk-hit"/g) || []).length, 8, 'osiem kwartałów');
-  assert.ok(lines.includes('2 kw. 2024 · USD: +2,6% · EUR: +5,0% · JPY: +14,4%'), 'podpowiedź: kwartał i trzy serie');
+  assert.ok(lines.includes('Q2 2024 · USD: +2,6% · EUR: +5,0% · JPY: +14,4%'), 'podpowiedź: kwartał i trzy serie');
   const em = bs2t.bars(S['Kredyt w dolarach dla krajów wschodzących']);
   assert.deepEqual(em.map(r => r.l), ['Brazylia', 'Turcja', 'Indonezja', 'Meksyk', 'Republika Południowej Afryki'.length ? 'RPA' : '', 'Indie', 'Chiny'].filter(Boolean).slice(0, 7), 'malejąco według zmiany r/r');
   assert.equal(em[0].v.startsWith('+7,9%'), true); assert.equal(em[0].cls, 'pos'); assert.equal(em[em.length - 1].cls, 'neg'); assert.ok(em[em.length - 1].v.startsWith('−7,1%'), em[em.length - 1].v);
@@ -28350,7 +28350,7 @@ test('v384: część bez danych albo uszkodzona — komunikat zamiast połowiczn
   assert.ok(y.includes('Ostatnie pobranie części danych się nie udało (luka kredytowa, należności banków) — pokazujemy wcześniejsze dane z ich datą.'), y.slice(0, 400));
   const H0 = bs2t.F(); H0.ok = {}; H0.part_at = {};
   const z = bs2t.txt(su295.sp(bs2t.blk(bs2t.open('pl', {'bis2': H0}).el.innerHTML)));
-  assert.ok(z.includes('Dane za 1 kw. 2026 · wiek(2026-Q1)') && !z.includes('pobrano'), 'bez daty pobrania — tylko okres i wiek');
+  assert.ok(z.includes('Dane za Q1 2026 · wiek(2026-Q1)') && !z.includes('pobrano'), 'bez daty pobrania — tylko okres i wiek');
 });
 
 test('v384: wszystkie teksty bloku w 10 językach (komplet kluczy, prawdziwe tłumaczenia, te same znaczniki), bez NaN i bez nazw dostawców danych, zero w miejscu braku nie występuje', () => {
@@ -28435,7 +28435,7 @@ test('v387 (GLOBAL-3): stopy realne — ujemna inflacja z minusem typograficznym
 
 test('v387 (GLOBAL-4): Skarb USA — procent przy liczbie bez spacji we wszystkich językach, brak porównania „— wobec…”; osie wykresów: liczba całkowita bez „,0”', () => {
   const K = sk383.mk('pl', sk383.files()); K.expand(); const T = sk383.tiles(K.html());
-  assert.deepEqual(T[0].lines[1], ['pos', '▲ +4,8% wobec tych samych dni poprzedniego miesiąca']); assert.deepEqual(T[1].lines[1], ['pos', '▲ +13,8% wobec tych samych dni poprzedniego miesiąca']);
+  assert.deepEqual(T[0].lines[1], ['pos', '▲ +6,8% wobec tylu samych dni roboczych poprzedniego miesiąca']); assert.deepEqual(T[1].lines[1], ['pos', '▲ +13,8% wobec tych samych dni poprzedniego miesiąca']);
   for (const L of ['pl', 'en']) {
     const E = sk383.mk(L, sk383.files()); E.expand(); const t = sk383.tiles(E.html()), v = t[0].lines[1][1];
     assert.ok(/[▲▼]/.test(v) && /\d%/.test(v) && !/\d[\s  ]%/.test(v), L + ': ' + v);
@@ -28444,8 +28444,8 @@ test('v387 (GLOBAL-4): Skarb USA — procent przy liczbie bez spacji we wszystki
   const ax = v157.run(v157.KIT, v157.ENV(), 'wkAx');
   assert.deepEqual([0, 5e9, 1e10, 1.5e10, 2e10].map(v => ax.wkAx(v)), ['0', '5 mld', '10 mld', '15 mld', '20 mld'], 'oś 0 / 5 / 10 / 15 / 20 mld jednolicie');
   assert.deepEqual([2.5e9, 7.5e9, 1e12, 1.5e12, 5e6, 7.5e6, 1e7, -5e9, -2.5e9].map(v => ax.wkAx(v)), ['2,5 mld', '7,5 mld', '1 bln', '1,5 bln', '5 mln', '7,5 mln', '10 mln', '−5 mld', '−2,5 mld'], 'ułamek zostaje, całość bez „,0”');
-  const nul = sk383.J(); nul.wplywy.por.cla = [100, 0];
-  const E0 = sk383.mk('pl', sk383.files(nul)); E0.expand(); assert.deepEqual(sk383.tiles(E0.html())[0].lines[1], ['na', '— wobec tych samych dni poprzedniego miesiąca'], 'poprzedni miesiąc zero: „—”, nie nieskończoność ani „— %”');
+  const nul = sk383.J(); nul.wplywy.por.pod = [100, 0];
+  const E0 = sk383.mk('pl', sk383.files(nul)); E0.expand(); assert.deepEqual(sk383.tiles(E0.html())[1].lines[1], ['na', '— wobec tych samych dni poprzedniego miesiąca'], 'poprzedni miesiąc zero: „—”, nie nieskończoność ani „— %”');
 });
 
 test('v387 (GLOBAL-5): Aktywa — wiersz 10-latki Japonii ma opis różnicy (średnia z miesiąca, dzienny odczyt w krzywych rentowności); USA i Niemcy bez zmian', () => {
@@ -29989,7 +29989,7 @@ test('v400 (F11Z13): Chiny, Tajwan, Hongkong — nagłówek od razu, plik dopier
   assert.equal(P['Shibor 3 miesiące'].val, '1,43%'); assert.deepEqual(P['Shibor 3 miesiące'].lines, [['neu', '• 0,000 pp do poprzedniej sesji']], 'zero po zaokrągleniu = żółte');
   assert.deepEqual([P['CSI 300: zamknięcie'].val.replace(/\s/g, ''), P['CSI 300: zamknięcie'].lines], ['4170,61', [['pos', '▲ +0,11 % do poprzedniej sesji']]]);
   const hh = ct400.J().csi.h, nn = hh.length, num = s => parseFloat(String(s).replace(/[^\d,−-]/g, '').replace('−', '-').replace(',', '.'));
-  for (const [lab, k] of [['Zmiana w 5 sesji', 5], ['Zmiana w 30 sesji', 30]]) { const exp = (hh[nn - 1][1] / hh[nn - 1 - k][1] - 1) * 100; assert.ok(Math.abs(num(P[lab].val) - exp) < 0.006, lab + ': ' + P[lab].val + ' vs ' + exp); assert.equal(P[lab].lines.length, 1); assert.equal(P[lab].lines[0][0], exp > 0 ? 'pos' : 'neg'); assert.ok(Math.abs(num(P[lab].lines[0][1]) - exp) < 0.006, lab); }
+  for (const [lab, k] of [['Zmiana w 5 sesji', 5], ['Zmiana w 30 sesji', 30]]) { const exp = (hh[nn - 1][1] / hh[nn - 1 - k][1] - 1) * 100; assert.ok(Math.abs(num(P[lab].val) - exp) < 0.006, lab + ': ' + P[lab].val + ' vs ' + exp); assert.ok(P[lab].val.startsWith(exp > 0 ? '+' : '−'), P[lab].val); assert.deepEqual(P[lab].lines, [['pc', 'od zamknięcia ' + su295.day('pl', hh[nn - 1 - k][0])]], 'v744: dzień porównania zamiast tej samej liczby'); }
   assert.deepEqual([P['Put/call: obrót'].val, P['Put/call: obrót'].lines], ['88,8%', [['pos', '▲ +13,8 pp do poprzedniej sesji']]]); assert.equal(P['Put/call: otwarte pozycje'].val, '67,6%');
   assert.deepEqual([P['Zagraniczni inwestorzy'].val, P['Zagraniczni inwestorzy'].lines], ['−1136 mld TWD', [['na', '— mld TWD do poprzedniej sesji'], ['pc', 'długie 285 · krótkie 1421 mld']]], 'brak poprzedniej sesji = „—”, nigdy zero');
   assert.equal(P['Krajowe fundusze'].val, '805 mld TWD'); assert.equal(P['Dealerzy'].val, '−214 mld TWD');
@@ -30037,7 +30037,7 @@ test('v400: Hongkong i CSI 300 na granicy — jedna sesja bez wykresu i z „—
   const j = ct400.J(); j.hk.h = [['2026-10-16', 29750, 4956, 232788, 800]]; j.csi.h = j.csi.h.slice(-2); const K = ct400.mk('pl', ct400.files(j), {open: true}); const h = K.html(), P = Object.fromEntries(ct400.tiles(h).map(x => [x.label, x]));
   assert.deepEqual(P['Krótka sprzedaż: udział w obrocie'].lines, [['na', '— pp do poprzedniej sesji']], 'jedna sesja = brak zmiany („—”, nie zero)');
   assert.ok(ct400.txt(h).includes('Wykres pojawi się po drugiej sesji — historia zbiera się od uruchomienia panelu.'));
-  assert.equal(P['Zmiana w 5 sesji'].val, '—'); assert.deepEqual(P['Zmiana w 5 sesji'].lines, [['na', '— %']]); assert.equal(P['Zmiana w 30 sesji'].val, '—');
+  assert.equal(P['Zmiana w 5 sesji'].val, '—'); assert.deepEqual(P['Zmiana w 5 sesji'].lines, []); assert.equal(P['Zmiana w 30 sesji'].val, '—');
   assert.equal(K.lines.filter(l => l.o.aria.includes('krótk')).length, 0, 'bez wykresu krótkiej sprzedaży');
   const z = ct400.J(); delete z.hk; const H0 = ct400.mk('pl', ct400.files(z), {open: true}).html(); assert.ok(ct400.txt(H0).includes('Plik dnia z Hongkongu pojawia się po zamknięciu sesji (po 16:40 czasu Hongkongu) — jeszcze brak odczytu.') && ct400.tiles(H0).length === 14);
 });
@@ -31727,8 +31727,9 @@ const kal414 = (() => {
 test('v436: kalendarz makro — własna lista ważności (3 czerwony, 2 pomarańczowy), tylko najważniejsze terminy z obu plików, godziny polskie, flagi, bez opisów działania i informacji o pliku', () => {
   const sp = kal372.sp;
   const K = kal414.loaded('pl', kal414.files(), {now: '2026-10-28T19:30:00Z'});
-  assert.deepEqual(Object.keys(K.api.KALM_IMP).sort(), ['eu_cpi', 'eu_cpi_flash', 'eu_pkb_flash', 'eu_stopy', 'fomc', 'jp_stopy', 'pl_cpi', 'pl_pkb', 'pl_pkb_sz', 'pl_stopy', 'pl_szybki', 'uk_stopy', 'us_cpi', 'us_pce', 'us_pkb', 'us_praca', 'us_sprzedaz'], 'lista kodów ważnych terminów');
+  assert.deepEqual(Object.keys(K.api.KALM_IMP).sort(), ['eu_bezrob', 'eu_cpi', 'eu_cpi_flash', 'eu_pkb', 'eu_pkb_flash', 'eu_stopy', 'fomc', 'fomc_min', 'jp_stopy', 'pl_cpi', 'pl_pkb', 'pl_pkb_sz', 'pl_stopy', 'pl_szybki', 'uk_stopy', 'us_cpi', 'us_pce', 'us_pkb', 'us_praca', 'us_sprzedaz'], 'lista kodów ważnych terminów');
   const TAB = Object.assign({}, K.api.KAL_KODY, K.api.KAL2_KODY);
+  assert.deepEqual(Object.keys(TAB).filter(k => TAB[k][1] >= 2 && !K.api.KALM_IMP[k]), [], 'v744: każdy termin o wadze 2–3 z karty 14 dni jest też w małym kalendarzu');
   assert.ok(Object.keys(K.api.KALM_IMP).every(k => TAB[k]), 'każdy kod z listy ważności jest w tabelach kodów karty (nazwa i region)');
   assert.deepEqual([...new Set(Object.values(K.api.KALM_IMP))].sort(), [2, 3], 'dwa stopnie: 3 (czerwony) i 2 (pomarańczowy)');
   const T = v96src.tFor('pl'); assert.ok(Object.keys(K.api.KALM_IMP).every(k => T((K.api.KAL2_KODY[k] ? 'kal375.e.' : 'kal372.e.') + k) !== (K.api.KAL2_KODY[k] ? 'kal375.e.' : 'kal372.e.') + k), 'każdy termin ma polską nazwę');
@@ -31754,14 +31755,14 @@ test('v436: kalendarz makro — własna lista ważności (3 czerwony, 2 pomarań
   assert.ok(!/kmi-sub|kmi-d"|Plik z|Najważniejsze terminy:|Waga \(kropki\)|kropki/.test(sp(h)), 'bez opisu działania, kropek wagi i informacji o pliku'); assert.ok(h.includes('To nie jest porada inwestycyjna'), 'zastrzeżenie zostaje');
   // miesiąc 28.10–26.11: dochodzą Bank Anglii, rynek pracy USA, inflacja CPI USA, inflacja w Polsce; limit 6 + „Pokaż wszystkie (N)”
   K.api.KALM.p = 'm'; h = K.api.kalmInner(); R = kal414.rows(h);
-  assert.equal(R.length, 6); assert.ok(/data-kmi-all="1" aria-expanded="false">Pokaż wszystkie \(11\)<\/button>/.test(h), h.slice(-1200)); assert.ok(!h.includes('kmi-sc'), 'zwinięta lista bez przewijania'); assert.ok(/Najbliższe 30 dni: śr\., 28 paź – czw\., 26 lis/.test(sp(h)));
+  assert.equal(R.length, 6); assert.ok(/data-kmi-all="1" aria-expanded="false">Pokaż wszystkie \(12\)<\/button>/.test(h), h.slice(-1200)); assert.ok(!h.includes('kmi-sc'), 'zwinięta lista bez przewijania'); assert.ok(/Najbliższe 30 dni: śr\., 28 paź – czw\., 26 lis/.test(sp(h)));
   K.api.KALM.all = true; h = K.api.kalmInner(); R = kal414.rows(h);
-  assert.equal(R.length, 11); assert.ok(h.includes('aria-expanded="true">Pokaż mniej</button>')); assert.ok(h.includes('<div class="kmi-sc" role="region" tabindex="0" aria-label="Najbliższe 30 dni:'), 'rozwinięta lista przewija się w panelu');
+  assert.equal(R.length, 12); assert.equal(R.pop().title, 'Protokół z posiedzenia Fed (FOMC)', 'v744'); assert.ok(h.includes('aria-expanded="true">Pokaż mniej</button>')); assert.ok(h.includes('<div class="kmi-sc" role="region" tabindex="0" aria-label="Najbliższe 30 dni:'), 'rozwinięta lista przewija się w panelu');
   assert.deepEqual(R.slice(-4).map(r => r.title), ['Decyzja Banku Anglii o stopach procentowych', 'Rynek pracy USA: zatrudnienie i bezrobocie', 'Inflacja CPI w USA (ceny konsumpcyjne)', 'Inflacja w Polsce (odczyt pełny)']);
   assert.deepEqual(R.slice(-4).map(r => r.small.join('|')), ['', '', '', 'październik 2026'], 'okres, którego dotyczy odczyt, tylko gdy jest w pliku'); assert.deepEqual(R.slice(-4).map(r => r.flag), ['[gb]', '[us]', '[us]', '[pl]']);
   assert.deepEqual(R.slice(-4).map(r => r.iw), [3, 3, 3, 2]);
   assert.deepEqual(R.slice(-4).map(r => r.val), ['Stopa obecnie: 3,75%', 'Ostatnio (wrzesień 2026): bezrobocie 4,2%, zatrudnienie +29 tys.', 'Ostatnio (wrzesień 2026): 3,7% r/r, bazowa 2,6%', 'Ostatnio (sierpień 2026): 3,3% r/r']);
-  const D = kal414.days(h); assert.equal(D.length, 8, 'nagłówek dnia tylko dla dni z terminem: ' + D.join(' / ')); assert.ok(D[0].startsWith('śr., 28 paź') && D[0].endsWith('dziś') && D[1].startsWith('czw., 29 paź') && D[1].endsWith('jutro') && !D[2].includes('jutro'));
+  const D = kal414.days(h); assert.equal(D.length, 9, 'nagłówek dnia tylko dla dni z terminem: ' + D.join(' / ')); assert.ok(D[0].startsWith('śr., 28 paź') && D[0].endsWith('dziś') && D[1].startsWith('czw., 29 paź') && D[1].endsWith('jutro') && !D[2].includes('jutro'));
   assert.ok(h.includes('aria-label="Wysoka"') && h.includes('aria-label="Średnia"'), 'ważność dla czytników ekranu');
 });
 
@@ -31849,7 +31850,7 @@ test('v414 (W2): kalendarz makro — słownik w 10 językach (własne tłumaczen
     const K = kal414.loaded(L, kal414.files(), {now: '2026-10-28T19:30:00Z'}); K.api.KALM.p = 'm'; K.api.KALM.all = true; const h = K.api.kalmInner();
     for (const k of ['imp.3', 'imp.2', 'v.rate', 'v.cpi', 'v.cpi1', 'v.job', 'v.job1', 'v.gdp', 'asof', 'approx']) { const v = I['kal436.' + k]; assert.ok(typeof v === 'string' && v.length > 0, L + ' kal436.' + k); if (L !== 'pl' && L !== 'en' && k !== 'asof') assert.notEqual(v, v96src.I18N.en['kal436.' + k], L + ': własne tłumaczenie kal436.' + k); }
     assert.ok(['{m}', '{y}', '{c}'].every(f => I['kal436.v.cpi'].includes(f)) && ['{m}', '{y}'].every(f => I['kal436.v.cpi1'].includes(f)) && ['{m}', '{u}', '{n}'].every(f => I['kal436.v.job'].includes(f)) && ['{q}', '{v}'].every(f => I['kal436.v.gdp'].includes(f)) && I['kal436.v.rate'].includes('{v}') && I['kal436.asof'].includes('{d}'), L + ': pola wartości');
-    assert.ok(!/kal414\.|kal436\./.test(h) && !/\{[a-z]\}/.test(h), L + ': surowy klucz lub pole'); assert.equal(kal414.rows(h).length, 11, L); assert.ok(kal414.rows(h).every(r => r.title.length > 3), L);
+    assert.ok(!/kal414\.|kal436\./.test(h) && !/\{[a-z]\}/.test(h), L + ': surowy klucz lub pole'); assert.equal(kal414.rows(h).length, 12, L); assert.ok(kal414.rows(h).every(r => r.title.length > 3), L);
     assert.ok(T('kal414.r.w', {a: 'AA', b: 'BB'}).includes('AA') && T('kal414.r.w', {a: 'AA', b: 'BB'}).includes('BB') && T('kal414.r.m', {a: 'AA', b: 'BB'}).includes('BB') && T('kal414.r.d', {a: 'AA'}).includes('AA'), L + ': pola zakresu');
     assert.ok(T('kal414.next', {d: 'DD', h: 'HH', n: 'NN'}).includes('DD') && T('kal414.next', {d: 'DD', h: 'HH', n: 'NN'}).includes('NN') && T('kal414.more', {n: 77}).includes('77') && T('kal414.short', {d: 'DD'}).includes('DD'), L + ': pola');
   }
@@ -31870,7 +31871,7 @@ test('v436: kalendarz makro — wartości przy terminach: tylko świeże, popraw
   assert.equal(txt(kal414.loaded('en', kal414.files(), now).api.kalmVal(ev('us_cpi'))), 'Latest (September 2026): 3.7% y/y, core 2.6%', 'angielski: format liczb i miesiąca');
   // brak plików wartości (pobranie nie powiodło się) — terminy bez wartości, panel działa
   K = kal414.loaded('pl', kal414.files(undefined, undefined, undefined, {}), now); K.api.KALM.p = 'm'; K.api.KALM.all = true;
-  assert.ok(['fomc', 'eu_stopy', 'uk_stopy', 'jp_stopy', 'us_cpi', 'us_praca', 'us_pkb', 'eu_cpi_flash', 'eu_cpi', 'pl_cpi'].every(k => val(K, k) === ''), 'bez plików — bez wartości'); assert.ok(kal414.rows(K.api.kalmInner()).length === 11 && !K.api.kalmInner().includes('kmi-v'));
+  assert.ok(['fomc', 'eu_stopy', 'uk_stopy', 'jp_stopy', 'us_cpi', 'us_praca', 'us_pkb', 'eu_cpi_flash', 'eu_cpi', 'pl_cpi'].every(k => val(K, k) === ''), 'bez plików — bez wartości'); assert.ok(kal414.rows(K.api.kalmInner()).length === 12 && !K.api.kalmInner().includes('kmi-v'));
   // dane stare (poza oknem świeżości), z błędnym typem, spoza zakresu albo niekompletne — bez wiersza
   const bad = {stopy: {rows: {US: {rate: 3.875, date: '2026-01-01'}, XM: {rate: 'x', date: '2026-10-13'}, GB: {rate: 500, date: '2026-10-12'}, JP: 5}},
     'usa-makro': {s: {cpi: {yoy: [['2026-03', 3.7], ['2026-09', '3.7'], ['2026-09', NaN]]}, unemp: {d: [['2026-03', 4.2]]}, nfp: {chg: [['2026-09', 29]]}}}, 'bilans-usa': {gdp: [['2025-Q1', 2.0], ['2026-Q2', 900]]},
@@ -32756,13 +32757,13 @@ test('v423 (F11Z26): banki USA — nagłówek od razu, plik dopiero po rozwinię
   x = P['Stawka 30 dni: firmy niefinansowe A2/P2']; assert.deepEqual([x.val, x.lines], [fmt(r0[2], 2) + '%', [dl(r0[2] - r20[2], 2, 'pp wobec 4 tygodni temu')]]);
   x = P['Rozstęp: A2/P2 minus AA']; assert.deepEqual([x.val, x.lines, x.when], [Math.round(sp(r0)) + ' pb', [dl(sp(r0) - sp(r20), 0, 'pb wobec 4 tygodni temu')], when(F.cp.rasof)]); assert.equal(Math.round(sp(r0)), 21);
   // --- ankieta dealerów (wiersz: kwartał, liczność, ceny, warunki poza ceną, dźwignia, dostępna dźwignia)
-  const s = F.so.h, k = s.length, s0 = s[k - 1], s1 = s[k - 2], wq = `ankieta za 3 kw. 2026 · wydanie ${pdate('2026-09-24')} · wiek(2026-09-24)`;
+  const s = F.so.h, k = s.length, s0 = s[k - 1], s1 = s[k - 2], wq = `ankieta za Q3 2026 · wydanie ${pdate('2026-09-24')} · wiek(2026-09-24)`;
   for (const [lab, i] of [['Ceny dla funduszy: zaostrzenie netto', 2], ['Warunki poza ceną: zaostrzenie netto', 3], ['Dźwignia funduszy: wzrost netto', 4], ['Dostępna dalsza dźwignia: wzrost netto', 5]]) {
     x = P[lab]; assert.ok(x, lab); assert.equal(x.val, fmt(s0[i], 1) + '%', lab); assert.deepEqual(x.lines[0], dl(s0[i] - s1[i], 1, 'pp wobec poprzedniego kwartału'), lab); assert.equal(x.when, wq, lab);
   }
   assert.deepEqual(P['Ceny dla funduszy: zaostrzenie netto'].lines[1], ['pc', '17 dealerów'], 'liczność ankiety przy pierwszym kaflu');
   // --- ankieta kredytowa (wiersz: kwartał, standardy: duże i średnie firmy, małe firmy, karty, nieruchomości komercyjne, ważone: biznes, ważone: gospodarstwa domowe; popyt: duże firmy, karty)
-  const z = F.sl.h, e = z.length, z0 = z[e - 1], z1 = z[e - 2], wz = `ankieta za 3 kw. 2026 · wydanie ${pdate('2026-07-30')} · wiek(2026-07-30)`;
+  const z = F.sl.h, e = z.length, z0 = z[e - 1], z1 = z[e - 2], wz = `ankieta za Q3 2026 · wydanie ${pdate('2026-07-30')} · wiek(2026-07-30)`;
   for (const [lab, i] of [['Standardy kredytów dla dużych i średnich firm: zaostrzenie netto', 1], ['Standardy kredytów dla małych firm: zaostrzenie netto', 2], ['Standardy kart kredytowych: zaostrzenie netto', 3], ['Standardy kredytów na nieruchomości komercyjne: zaostrzenie netto', 4],
     ['Popyt na kredyty dla dużych i średnich firm: wzrost netto', 7], ['Popyt na karty kredytowe: wzrost netto', 8]]) {
     x = P[lab]; assert.ok(x, lab); assert.equal(x.val, fmt(z0[i], 1) + '%', lab); assert.deepEqual(x.lines, [dl(z0[i] - z1[i], 1, 'pp wobec poprzedniego kwartału')], lab); assert.equal(x.when, wz, lab);
@@ -32785,8 +32786,8 @@ test('v423 (F11Z26): banki USA — nagłówek od razu, plik dopiero po rozwinię
   assert.ok(h.includes('Tydzień do 7 paź 2026: banki w USA mają') && h.includes('mld $ kredytów i leasingu — o 7,9% więcej niż rok temu'), 'zdanie podsumowania banków');
   assert.ok(txt0(h).includes('Jeśli w okresie porównania kategoria kredytów skoczyła w jednym tygodniu o ponad 3,5%') && txt0(h).includes('linia wykresu jest przerwana'), 'nota o przerwach w szeregu');
   assert.ok(txt0(h).includes('Rozstęp stawek 30-dniowych A2/P2 do AA wynosi 21 pb (15 paź 2026)'), 'zdanie o rozstępie');
-  assert.ok(txt0(h).includes('Ankieta za 3 kw. 2026, 17 dealerów: zaostrzenie cen dla funduszy hedgingowych netto 0,0%, wzrost ich dźwigni netto 0,0%'), 'zdanie ankiety dealerów');
-  assert.ok(txt0(h).includes('Ankieta za 3 kw. 2026: zaostrzenie standardów kredytów dla firm netto −5,7%, dla gospodarstw domowych netto −10,4%'), 'zdanie ankiety kredytowej');
+  assert.ok(txt0(h).includes('Ankieta za Q3 2026, 17 dealerów: zaostrzenie cen dla funduszy hedgingowych netto 0,0%, wzrost ich dźwigni netto 0,0%'), 'zdanie ankiety dealerów');
+  assert.ok(txt0(h).includes('Ankieta za Q3 2026: zaostrzenie standardów kredytów dla firm netto −5,7%, dla gospodarstw domowych netto −10,4%'), 'zdanie ankiety kredytowej');
   function txt0(x) { return fd423.txt(x); }
 });
 
@@ -41687,7 +41688,7 @@ test('v742: dzień i tydzień liczone na tym samym kontrakcie, gdy dostawca prze
   for (const zly of [[[B[0], 91.2]], [[B[n - 1], 0]], [[B[n - 1], 9]], ['x'], 'x']) { A.suApply(plik(zly)); assert.equal(zm('1D'), -6, 'zły wpis pominięty'); }
 });
 test('v743: insiderzy — zgłoszenie od 10 mld USD opisane pod tabelą z nazwą spółki, tylko z pokazanych dni', () => {
-  const a = html.indexOf('function insPoza(D,od){'), f = new Function('insDayOk', 'insNum', 'insDay', 'escH', 't', 'insUsd', html.slice(a, html.indexOf('\n}', a) + 2) + '\nreturn insPoza;')(d => /^\d{4}-\d\d-\d\d$/.test(d), v => typeof v === 'number' && v >= 0, d => d, s => '~' + s, k => k, v => v / 1e9 + ' mld');
+  const a = html.indexOf('function insPoza(D,od){'), f = new Function('firNm', 'insDayOk', 'insNum', 'insDay', 'escH', 't', 'insUsd', html.slice(a, html.indexOf('\n}', a) + 2) + '\nreturn insPoza;')(s => s, d => /^\d{4}-\d\d-\d\d$/.test(d), v => typeof v === 'number' && v >= 0, d => d, s => '~' + s, k => k, v => v / 1e9 + ' mld');
   const D = {duze: [['2026-10-01', 'Stara', null, 'buy', 2e10, 1, 1, 'n', 1], ['2026-11-05', 'A & B', 'AB', 'sell', 6.7e10, 1, 1, 'n', 1], ['2026-11-25', 'C', null, 'buy', 1.04e11, 1, 1, 'n', 1], ['2026-12-18', 'D', null, 'sell', 5e9, 1, 1, 'n', 0], 'x']};
   assert.equal(f(D, '2026-11-01'), '<p class="pnote">ins743.out 2026-11-25: ~C — ins743.b 104 mld; 2026-11-05: ~A & B — ins743.s 67 mld.</p>');
   assert.equal(f({}, '2026-11-01'), ''); assert.equal(f({duze: 'x'}, ''), '');
@@ -41713,4 +41714,44 @@ test('v743: mapa zmian cen surowców — każdy towar ma własną ikonkę, a pli
   const g = ID.map(k => (O.SU_MI[k] || [k === 'miedz' ? O.SU_GI.mi : O.SU_GI.ag])[0]);
   assert.ok(!g.includes('globe') && !Object.values(O.SU_GI).includes('globe')); assert.equal(new Set(g).size, ID.length - 1, 'dwie kawy mają wspólną ikonkę');
   if (typeof fs.existsSync === 'function' && typeof __dirname === 'string') for (const n of new Set(g.concat(Object.values(O.SU_GI)))) assert.ok(fs.existsSync(__dirname + '/img/glify/' + n + '.svg'), n);
+});
+const dt744 = L => { const a = html.indexOf('const DT_Q='), b = html.indexOf('try{if(typeof MutationObserver', a), l0 = html.indexOf('const LOCALE='); assert.ok(a > 0 && b > a);
+  return new Function('LANG', 't', html.slice(l0, html.indexOf('\n', l0)) + '\n' + html.slice(a, b) + '\nreturn dtTxt;')(L, v96src.tFor(L)); };
+test('v744: daty czytelne — dzień, miesiąc, kwartał, półrocze i tydzień z zapisu komputerowego, PL i EN, bez ruszania adresów, plików i godzin', () => {
+  const n = s => String(s).replace(/[\u00a0\u202f]/g, ' '), p = x => n(dt744('pl')(x)), e = x => n(dt744('en')(x));
+  assert.equal(p('Stan na 2026-12-21 · dane sprzed 3 dni'), 'Stan na 21 gru 2026 · dane sprzed 3 dni'); assert.equal(e('2026-12-21'), 'Dec 21, 2026');
+  assert.equal(p('2026-10'), 'paź 2026'); assert.equal(p('miesiąc 2026-10'), 'październik 2026'); assert.equal(e('month 2026-10'), 'October 2026');
+  assert.equal(p('kwartał 2026-Q2 · x'), 'Q2 2026 · x'); assert.equal(p('2026-Q3'), 'Q3 2026'); assert.equal(e('2026-Q3'), 'Q3 2026');
+  assert.equal(p('2025-S2'), 'II półrocze 2025'); assert.equal(p('2025-S1'), 'I półrocze 2025'); assert.equal(e('2025-S1'), 'H1 2025'); assert.equal(p('2026-W51'), 'tydzień 51/2026'); assert.equal(e('(2026-W05)'), '(week 5/2026)'); assert.equal(p('tydzień 2026-W51'), 'tydzień 51/2026');
+  assert.equal(p('2026-10-01 – 2026-12-21, 2026-11'), '1 paź 2026 – 21 gru 2026, lis 2026', 'kilka dat w jednym zdaniu');
+  assert.ok(dt744('pl')('2026-12-21').includes('\u00a0') && !dt744('pl')('2026-12-21').includes(' '), 'data nie łamie się na dwa wiersze');
+  for (const s of ['2026-12-21T10:00:00Z', 'plik-2026-12-21.json', 'https://x.pl/2026-12-21', 'a=2026-12-21', '2026-13-01', '2026-02-31', '12026-12-21', '2026-12-21-x', '2025-2026', '2026-Q5', 'zwykły tekst', '', '3 738,3']) assert.equal(dt744('pl')(s), s, s);
+  for (const v of [null, undefined, 5]) assert.equal(dt744('pl')(v), v);
+});
+test('v744: strażnik dat obejmuje całą stronę (treść i dymki), omija kod i pola do wpisywania; kwartały w słownikach w jednym zapisie', () => {
+  const s = html.slice(html.indexOf('const DT_Q='), html.indexOf('/* v744: koniec dat */')); assert.ok(s.includes('.observe(document.body,{childList:true,subtree:true})') && s.includes('dtEl(document.body)') && s.includes("DT_X='script,style,code,pre,textarea,input,[data-iso]'") && s.includes("['data-t','data-l','title','aria-label']"));
+  for (const k of ['usa.q', 'p2v380.q', 'bs2.q', 'fd423.kw']) for (const L of ['pl', 'en']) { const w = v96src.tFor(L)(k, {q: '3', r: 'III', y: '2026'}); assert.ok(/^Q3 2026/.test(w), L + ' ' + k + ': ' + w); }
+});
+test('v744: cła — porównanie z tyloma samymi dniami roboczymi poprzedniego miesiąca, nie z tym samym dniem kalendarza', () => {
+  const a = html.indexOf('function skzRob('), f = new Function(html.slice(a, html.indexOf('\n/* wiersze zmiany', a)) + '\nreturn skzRob;')();
+  const lis = sk383.bdays('2026-11-02', 21).map((d, i) => [d, i === 15 ? 20000 : 300]), gru = sk383.bdays('2026-12-01', 16).map((d, i) => [d, i === 15 ? 21000 : 300]);
+  assert.equal(lis[15][0].slice(8), '23'); assert.equal(gru[15][0].slice(8), '22'); assert.deepEqual(f(lis.concat(gru), 1), [25500, 24500], 'obie duże wpłaty w sumie: +4,1%, nie kilkaset procent');
+  assert.deepEqual(f(lis.concat(gru.slice(0, 15)), 1), [4500, 4500]); assert.deepEqual(f(lis.slice(0, 3), 1), null, 'brak poprzedniego miesiąca'); assert.equal(f(lis.slice(6).concat(gru), 1), null, 'poprzedni miesiąc niepełny'); assert.equal(f([], 1), null); assert.equal(f(null, 1), null);
+  assert.deepEqual(f([['2025-12-01', 5], ['2026-01-02', 7]], 1), [7, 5], 'przełom roku');
+});
+test('v744: SOFR minus EFFR — gdy EFFR jest o dzień starsze, obie stopy z ostatniego wspólnego dnia i jego data', () => {
+  const J = usl382.J(); J.stopy.rates.EFFR[0] = '2026-10-13'; J.stopy.rates.EFFR[1] = 3.86; const K = usl382.mk('pl', usl382.files(J)); K.expand(); const p = usl382.tiles(K.html())[1];
+  assert.equal(p.val, '+0,03 pp', '3,89 z 13.10 minus 3,86'); assert.equal(p.when, usl382.day('pl', '2026-10-13') + ' · wiek(2026-10-13)'); assert.ok(!p.lines.some(l => /TGCR|BGCR|OBFR/.test(l[1])), 'stopy z innego dnia nie stoją obok');
+  J.stopy.sofr = J.stopy.sofr.filter(r => r[0] !== '2026-10-13'); const K2 = usl382.mk('pl', usl382.files(J)); K2.expand(); assert.equal(usl382.tiles(K2.html())[1].val, '—', 'brak wspólnego dnia = brak');
+});
+test('v744: nazwy spółek i instytucji w zwykłym zapisie', () => {
+  const a = html.indexOf('const FIR_M='), f = new Function(html.slice(a, html.indexOf('function insPoza(', a)) + '\nreturn firNm;')();
+  for (const [x, y] of [['VERTIV HOLDINGS CO /DE/', 'Vertiv Holdings Co'], ['ACI WORLDWIDE, INC.', 'ACI Worldwide, Inc.'], ['Jpmorgan Chase & Co', 'JPMorgan Chase & Co'], ['Amazon COM Inc', 'Amazon.com Inc'], ['Ishares Trust', 'iShares Trust'], ['Spdr S&P500 ETF Trust', 'SPDR S&P 500 ETF Trust'],
+    ['FMR LLC', 'FMR LLC'], ['UBS Group AG', 'UBS Group AG'], ['NVIDIA Corp', 'NVIDIA Corp'], ['Goldman Sachs MANAGEMENT LP', 'Goldman Sachs Management LP'], ['Apple Inc', 'Apple Inc'], ['3M CO', '3M CO'], ['', '']]) assert.equal(f(x), y);
+  assert.equal(f(null), ''); assert.ok(html.includes('escH(firNm(r[0]))') && html.includes("const sxNm=s=>escH(typeof firNm==='function'?firNm(s):s);"));
+});
+test('v744: Korea — kwota poniżej 0,1 bln KRW w miliardach, większa w bilionach; ikonka klimatu istnieje', () => {
+  const a = html.indexOf('    kw=v=>typeof v'), s = html.slice(a + 4, html.indexOf(',   /* v744: poniżej 0,1 bln', a)), f = new Function('instSign', 'nfmt', 't', 'b', 'u', 'const ' + s + ';return kw;')(v => v < 0 ? '−' : '+', (v, d) => v.toFixed(d), k => k, v => 'B' + v, 'U');
+  assert.deepEqual([f(38), f(-99.6), f(100), f(-900), f(0), f(null)], [['+38', 'krd744.m'], ['−100', 'krd744.m'], ['B100', 'U'], ['B-900', 'U'], ['B0', 'U'], ['Bnull', 'U']]);
+  if (typeof fs.existsSync === 'function' && typeof __dirname === 'string') assert.ok(fs.existsSync(__dirname + '/img/glify/klimat.svg'));
 });

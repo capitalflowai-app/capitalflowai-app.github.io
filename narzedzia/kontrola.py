@@ -16013,6 +16013,54 @@ WYGK_STAT_H = 72        # statystyka liczona co ~20 h — trzy nieudane doby z r
 WYGK_DR = (0.85, 2.5)   # suma dwóch giełd wobec jednej z nich (dzwignia.json): 24.12.2026 BTC 1,19 i ETH 1,42; mniej niż 0,85 = zgubione opcje, więcej niż 2,5 = zła jednostka
 
 
+# ---------- v744: plik świeży, a ciąg danych w środku stoi ----------
+# Dzięki tej regule wyszłoby od razu, że wydawca przeniósł tabelę aukcji USA: źródło odpowiadało, plik był świeży, a ostatnia aukcja stała na 15.10 przez 70 dni.
+# Ciąg = lista co najmniej 10 wierszy z datami, zwykle co najwyżej co 8 dni. ⚠️, gdy od ostatniego dnia minęło więcej niż 30 dni i więcej niż 3× najdłuższa przerwa z ostatnich 20 odczytów.
+# Test wsteczny 24.12.2026: 1035 ciągów z plików strony, razem 1609 lat danych — poza ciągami z STOI_POMIN dwa fałszywe wskazania; na dziś wskazuje aukcje USA i ropę Murban (znana przerwa giełdy).
+STOI_DNI, STOI_RAZY = 30, 3
+STOI_POMIN = ('interwencje', 'zboza-dzien')   # zdarzenia bez rytmu (interwencje walutowe) i notowania zależne od zbiorów; świeżość obu pilnują ich własne progi
+
+
+def _stoi_dzien(x):
+    if isinstance(x, dict):
+        return next((d for d in (_stoi_dzien(x.get(k)) for k in ('date', 'd', 'day', 'dzien', 'data') if isinstance(x.get(k), str)) if d), None)
+    if isinstance(x, list):
+        return _stoi_dzien(x[0]) if x and isinstance(x[0], str) else None
+    if not isinstance(x, str) or not re.match(r'(?:19|20)\d\d-\d\d-\d\d(?:$|[T ])', x):
+        return None
+    try:
+        return dt.date.fromisoformat(x[:10])
+    except ValueError:
+        return None
+
+
+def stoi_kontrola(files, now=None):
+    """Uwagi o ciągach, które stoją mimo świeżego pliku. Bez sieci; najwyżej ⚠️."""
+    dzis, znal = (now or NOW).date(), {}
+
+    def szukaj(o, p, g):
+        if g > 8:
+            return
+        if isinstance(o, list):
+            dni = sorted({d for d in map(_stoi_dzien, o) if d and d <= dzis}) if len(o) >= 10 else []
+            if len(dni) >= 10:
+                odst = sorted((b - a).days for a, b in zip(dni[-20:], dni[-19:]))
+                wiek, prog = (dzis - dni[-1]).days, max(STOI_DNI, STOI_RAZY * odst[-1])
+                if odst[len(odst) // 2] <= 8 and wiek > prog and wiek > znal.get(p, (0,))[0]:
+                    znal[p] = (wiek, dni[-1])
+            for x in o[:400]:
+                if isinstance(x, (dict, list)):
+                    szukaj(x, p, g + 1)
+        elif isinstance(o, dict):
+            for k, v in o.items():
+                if isinstance(v, (dict, list)):
+                    szukaj(v, f'{p}.{k}', g + 1)
+    for n, j in (files or {}).items():
+        if n not in STOI_POMIN and isinstance(j, dict):
+            szukaj(j, n, 0)
+    return [f'{p}: ostatni dzień {d.isoformat()} ({w} dni temu), choć plik jest świeży — sprawdzić, czy wydawca nie przeniósł danych' for p, (w, d) in sorted(znal.items(), key=lambda x: -x[1][0])[:8]]
+
+
 def wyg_kontrola(files, now=None):
     """Kontrola pliku wygasanie.json bez sieci → {'spojnosc', 'wiersze', 'uwagi'}; brak pliku albo inna wersja = None (raport bez linii)."""
     j = files.get('wygasanie') if isinstance(files, dict) else None
@@ -18468,6 +18516,11 @@ def kontrola():
     except Exception as e:  # noqa
         R['zgodnosc']['surowce-247'] = {'blad': str(e)[:120]}
         R['uwagi'].append(f'Surowce całą dobę (v446): kontrola przerwana ({str(e)[:80]})')
+    # 3c-v744. Ciągi danych, które stoją mimo świeżego pliku — z plików strony, bez zapytań; najwyżej ⚠️
+    try:
+        R['uwagi'] += stoi_kontrola(files)
+    except Exception as e:  # noqa
+        R['uwagi'].append(f'Dane stojące w świeżym pliku (v744): kontrola przerwana ({str(e)[:80]})')
     # 3c-v739. Kalendarz wygasania (data/wygasanie.json): sprzeczności w pliku i wobec dzwignia.json (❌), starość odczytów, zapis piątków (⚠) — z plików strony, bez zapytań
     try:
         T_wyg = wyg_kontrola(files)
