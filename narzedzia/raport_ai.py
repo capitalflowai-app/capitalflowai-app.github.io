@@ -170,7 +170,7 @@ def filtruj_kroki(tekst, znane, trwa):
     kroki, n = [], 0
     for w in m.group(2).split('\n'):
         nazwy = set(re.findall(r'[\w-]+', w)) & set(znane)
-        if nazwy and not nazwy & set(trwa):
+        if (nazwy and not nazwy & set(trwa)) or re.search(r'kontakt', w, re.I):   # v733: nikt nie pisze do wydawców
             continue
         if re.match(r'\s*\d+[.)]\s', w):
             n += 1
@@ -182,6 +182,17 @@ def filtruj_kroki(tekst, znane, trwa):
     return tekst[:m.start(2)] + tresc + '\n\n' + tekst[m.end(2):]
 
 
+def podsumowanie(oj, tr):
+    """v733: treść „Podsumowania” z kontroli — liczy kod (24.12.2026 model napisał „większość części nie odpowiada” przy 14 z 300). Kontrola bez list błędów i uwag = '' (tekst AI zostaje)."""
+    if not isinstance(oj, dict) or not isinstance(oj.get('bledy'), list) or not isinstance(oj.get('uwagi'), list):
+        return ''
+    b, u, me = len(oj['bledy']), len(oj['uwagi']), oj.get('meta') if isinstance(oj.get('meta'), dict) else {}
+    n = me.get('zrodla') if isinstance(me.get('zrodla'), int) and me.get('zrodla') >= len(tr) else None
+    ocena = 'Jest problem do sprawdzenia.' if b else ('Są drobne uwagi.' if u or tr else 'Wszystko dobrze.')
+    czesci = (f' Nie odpowiada teraz {len(tr)}' + (f' z {n}' if n else '') + ' części danych, reszta działa.') if tr else ' Wszystkie części danych odpowiadają.'
+    return f'{ocena} Błędy kontroli: {b}, uwagi: {u}.{czesci}\n\n_Policzone z kontroli, nie przez AI._'
+
+
 def popraw_raport(tekst, oj, oc):
     """v681: „Co się psuje” z kontroli, kroki bez części naprawionych. oj = kontrola/ostatnia.json, oc = kontrola/ocena-zrodel.json."""
     tr = trwa_teraz(oj)
@@ -189,6 +200,9 @@ def popraw_raport(tekst, oj, oc):
     znane = {x.get('czesc') for x in (aw.get('naprawione') or []) + (aw.get('trwa') or []) if isinstance(x, dict) and isinstance(x.get('czesc'), str)}
     znane |= {w[0] for w in (oc.get('ranking') if isinstance(oc, dict) and isinstance(oc.get('ranking'), list) else []) if isinstance(w, list) and w and isinstance(w[0], str)}
     t = podmien_sekcje(tekst, 'Co się psuje', sekcja_psuje(tr, oj.get('at') if isinstance(oj, dict) else None))
+    pod = podsumowanie(oj, tr)   # v733
+    if pod and _sekcja('Podsumowanie').search(t):
+        t = podmien_sekcje(t, 'Podsumowanie', pod)
     return filtruj_kroki(t, {x for x in znane if len(x) >= 3}, {c for c, _, _ in tr})
 
 

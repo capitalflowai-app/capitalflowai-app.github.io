@@ -8030,7 +8030,7 @@ def polska_kapital_kontrola(files, R):
 # zgadzać z dokładnością do zaokrągleń — pierwotny odczyt 10.10.2026: 25 z 25 miesięcy bez różnicy; ⚠️ dopiero przy różnicy ponad 1,5 mln zł w którymkolwiek wspólnym miesiącu.
 PLIKI.insert(PLIKI.index('krypto-dzien'), 'polska-dlug')   # przed plikami krypto dziennie (test: PLIKI[-2:] bez zmian)
 LIMIT_MIN['polska-dlug'] = 180   # plik zapisywany co przebieg (części mają własny rytm); wiek danych każdej części ocenia wiersz świeżości
-AW_BEZ_BLEDU.update({'polska_dlug_' + p: 'Polska — kto trzyma dług skarbowy i obligacje detaliczne: część z błędem zostaje z datą (v371); wiek danych w wierszach świeżości' for p in ('pos', 'det', 'of')})
+AW_BEZ_BLEDU.update({'polska_dlug_' + p: 'Polska — kto trzyma dług skarbowy i obligacje detaliczne: część z błędem zostaje z datą (v371); wiek danych w wierszach świeżości' for p in ('pos', 'det', 'of', 'cz', 'hu')})
 PD_K_ETYKIETA = {'pos': 'Polska: kto trzyma dług skarbowy (struktura posiadaczy, miesięcznie)', 'det': 'Polska: sprzedaż obligacji detalicznych (miesięcznie)'}
 PD_K_PROG_DNI = {'pos': 70, 'det': 55}      # dni od końca miesiąca danych
 PD_K_TOL_MLN = 1.5                          # suma grup = „Razem”: 1 mln zł zbieracza + zaokrąglenia do 0,1 mln zł w 10 liczbach
@@ -8079,6 +8079,39 @@ def polska_dlug_oferta(j, now=None):
 
 
 PD_K_OF_DNI = 4
+
+
+# v733: części „cz” i „hu” pliku polska-dlug.json (udział zagranicy w krajowych obligacjach Czech i Węgier). Czechy: przy 142 miesiącach od 2015 r. nowy miesiąc wychodzi zwykle ostatniego dnia
+# następnego miesiąca; Węgry: ok. 7. dnia drugiego miesiąca. Najwyżej ⚠️ (❌ tylko przy sprzeczności w pliku).
+PD_K_REG = {'cz': ('Czechy: kto trzyma obligacje skarbowe (miesięcznie)', 75), 'hu': ('Węgry: kto trzyma obligacje skarbowe (miesięcznie)', 85)}   # dni od końca miesiąca danych
+
+
+def polska_dlug_region(j, now=None):
+    """v733: wiersze świeżości części „cz” i „hu”; plik bez części = brak wiersza."""
+    rows = []
+    for p, (label, prog) in PD_K_REG.items():
+        e = j.get(p) if isinstance(j, dict) and isinstance(j.get(p), dict) else None
+        if not e or _pd_k_mi(e.get('asof')) is None:
+            continue
+        w = wiek_danych(e['asof'], 'month', 'k', now or NOW)
+        st = '?' if w is None else ('⚠️' if w > prog * 1440 else '✅')
+        rows.append((label, st, w, e['asof'], f'próg {prog} dni od końca miesiąca danych — najwyżej uwaga' if st == '⚠️' else ''))
+    return rows
+
+
+def polska_dlug_region_spojnosc(j):
+    """v733: długość szeregów wobec dat i 0 < zagranica < razem w każdym miesiącu → lista opisów."""
+    zle = []
+    for p in PD_K_REG:
+        e = j.get(p) if isinstance(j.get(p), dict) else None
+        if e is None:
+            continue
+        a, b, z, r = _pd_k_mi(e.get('asof')), _pd_k_mi(e.get('od')), e.get('z'), e.get('r')
+        if a is None or b is None or not isinstance(z, list) or not isinstance(r, list) or not len(z) == len(r) == a - b + 1:
+            zle.append(f'{p}: długość szeregu nie pasuje do dat')
+        elif not all(_pd_k_num(x) and _pd_k_num(y) and 0 < x < y for x, y in zip(z, r)):
+            zle.append(f'{p}: zagranica poza zakresem')
+    return zle
 
 
 # ---------------------------------------------------------------- v640: średnie miesięczne kursy złotego (data/kursy-pln.json) ----------------------------------------------------------------
@@ -8252,7 +8285,7 @@ def polska_dlug_kontrola(files, R):
     j = files.get('polska-dlug') if isinstance(files, dict) else None
     if not isinstance(j, dict) or j.get('v') != 1:
         return None
-    zle = polska_dlug_spojnosc(j)
+    zle = polska_dlug_spojnosc(j) + polska_dlug_region_spojnosc(j)
     for z in zle[:5]:
         R['bledy'].append(f'polska-dlug.json: sprzeczność w pliku — {z}')
     P = polska_dlug_porownania(j, files)
@@ -17577,7 +17610,7 @@ def kontrola():
     for z in strach_hist_spojnosc(files.get('strach-hist')):   # v666
         R['bledy'].append(f'strach-hist.json: sprzeczność w pliku — {z}')
     # 3c-pd. v371 (F3Z1): Polska — kto trzyma dług skarbowy i sprzedaż obligacji detalicznych (data/polska-dlug.json) — świeżość każdej z dwóch części osobnym wierszem (lista SWIEZOSC bez zmian); najwyżej ⚠️
-    for label, st, w, txt, note in polska_dlug_swiezosc(files.get('polska-dlug')) + polska_dlug_oferta(files.get('polska-dlug')) + kursy_pln_swiezosc(files.get('kursy-pln')) + ceny_mies_swiezosc(files.get('ceny-mies')) + strach_hist_swiezosc(files.get('strach-hist')):
+    for label, st, w, txt, note in polska_dlug_swiezosc(files.get('polska-dlug')) + polska_dlug_oferta(files.get('polska-dlug')) + polska_dlug_region(files.get('polska-dlug')) + kursy_pln_swiezosc(files.get('kursy-pln')) + ceny_mies_swiezosc(files.get('ceny-mies')) + strach_hist_swiezosc(files.get('strach-hist')):
         R['swiezosc'].append({'zrodlo': label, 'status': st, 'wiek_min': w, 'data': txt, 'uwaga': note})
         if st == '⚠️':
             R['uwagi'].append(f'{label}: dane z {txt} — {fmt_wiek(w)} temu ({note})')

@@ -41367,6 +41367,8 @@ const V731 = (() => {
     ${V669.src}; return {WF,WF_T,WF_F,WF_TI,WF_TG,WF_TO,WF_TW,WF_TD,wfNarz,wfNN,wfSk,wfSkT,wfLig,wfWniosek};`)({fetch: () => Promise.reject(new Error('sieć')), srvJSON: () => Promise.resolve(null), Date: o.Date || Date});
   return {oc, M, los, strona};
 })();
+const V733 = o => new Function('E', `const LANG='pl',LOCALE={pl:'pl-PL'},TK_CN={},st={anim:false},page='charts',coinImg=()=>'',glyphImg=()=>'',flagImg=()=>'',tkIco=x=>x;const {fetch,srvJSON,kcSeries,Date}=E;const t=(k,v)=>k+(v?JSON.stringify(v):''),escH=x=>String(x),nfmt=(v,d=0)=>v.toFixed(d),nSg=(v)=>v>0?'+':v<0?'−':'';
+    ${V669.src}; return {WF,wfNarz,wfInne,wfTr,wfTabM};`)({fetch: () => Promise.reject(new Error('sieć')), srvJSON: () => Promise.resolve(null), Date: o.Date || Date});
 test('v731: linie narzędzi zgadzają się z drugim, niezależnym obliczeniem; zepsuty wzór jest wykrywany', () => {
   for (const [z, iv] of [[7, '4h'], [2026, '1d']]) assert.deepEqual(V731.oc.niezgodne(V731.los(500, z), iv, V731.M), [], iv);
   for (const [a, b, k] of [['function rsi(S,n=14)', 'function rsi(S,n=13)', 'rsi'], ['b:sma(V,50),c:sma(V,200)', 'b:sma(V,50),c:sma(V,199)', 'sma']]) { assert.equal(html.split(a).length, 2, a); assert.deepEqual(V731.oc.niezgodne(V731.los(500, 7), '4h', V731.oc.silnik(html.replace(a, b))), [k]); }
@@ -41422,4 +41424,35 @@ test('v732: punkty pivot bez powtarzania punktu głównego, prawdziwy minus przy
   assert.ok(E.wfWniosek('cci', {c: 1, cci: [-113.4], glos: {G}}, 'SPX', '1d', [])[1].includes('"v":"−113"'));
   const m = html.match(/const EXTRA402=(\{[\s\S]*?\});\nfor\(const l in EXTRA402\)/); assert.ok(m); const X = JSON.parse(m[1]); assert.deepEqual(Object.keys(X), ['pl', 'en']); assert.deepEqual(Object.keys(X.pl), Object.keys(X.en));
   assert.ok(html.includes("t(X.kr?'wf.note.kr':wfZywy(m)?'wf.note.p':'wf.note.d')"));
+});
+
+/* ===================== v733: „Inne rynki” — formacja i wynik wszystkich narzędzi ===================== */
+test('v733: tabela innych rynków — formacja i narzędzia razem, bez formacji pod rozwinięciem, podsumowanie zgodne z wierszami', () => {
+  const now = 1.6e12 + 499 * 144e5 + 6e4; class D extends Date { static now() { return now; } }
+  const E = V733({Date: D}), M = ['ETH', 'XRP', 'BNB', 'SOL', 'DOGE', 'ADA', 'TRX', 'LINK', 'SPX', 'GOLD']; assert.deepEqual(E.wfInne('4h').F.concat(E.wfInne('4h').B), []);
+  M.forEach((m, q) => { E.WF.d[m + '|4h'] = {S: V731.los(500, 11 + q), z: 'b'}; }); E.WF.d['LTC|4h'] = {S: V731.los(500, 3).slice(0, 30), z: 'b'};
+  const T = E.wfInne('4h'); assert.equal(T.F.length + T.B.length, M.length + 1); assert.equal(T.cz, E.wfTabM('4h').length - M.length - 1, 'reszta jeszcze się wczytuje'); assert.ok(T.F.length && T.B.length, T.F.length + '/' + T.B.length);
+  for (let q = 1; q < T.F.length; q++) assert.ok(T.F[q][0] >= T.F[q - 1][0], 'najświeższa formacja na górze');
+  const L = T.F.concat(T.B).filter(r => r[5]); assert.equal(T.s.u + T.s.d + T.s.z, L.length); assert.equal(T.s.u, L.filter(r => r[5].k > 0).length); assert.equal(T.s.d, L.filter(r => r[5].k < 0).length);
+  for (const r of L) assert.deepEqual(r[5], E.wfNarz(r[1], '4h').glos, 'te same liczby, co po otwarciu rynku');
+  const B = T.B.filter(r => r[5]).map(r => Math.abs(r[5].u - r[5].d) / r[5].n); for (let q = 1; q < B.length; q++) assert.ok(B[q] <= B[q - 1], 'od najsilniejszej przewagi'); const zl = T.B[T.B.length - 1]; assert.equal(zl[1], 'LTC', 'za krótka historia na końcu'); assert.equal(zl[5], null);
+  for (const r of T.F.concat(T.B)) { const h = E.wfTr('4h', r); assert.ok(h.includes(`data-wf="${r[1]}" data-wfi="4h"`) && !/undefined|NaN|null/.test(h), h); assert.equal(h.includes('wt.raz.'), !!r[5]); assert.equal(h.includes('wf.n.'), !!r[2]); if (r[5]) assert.ok(h.includes(r[5].u + ' ▲') && h.includes(r[5].d + ' ▼')); }
+});
+test('v733: teksty tabeli — polski i angielski, te same wstawki', () => {
+  const m = html.match(/const EXTRA403=(\{[\s\S]*?\});\nfor\(const l in EXTRA403\)/); assert.ok(m); const X = JSON.parse(m[1]); assert.deepEqual(Object.keys(X), ['pl', 'en']); assert.deepEqual(Object.keys(X.pl), Object.keys(X.en));
+  const w = s => (s.match(/\{\w+\}/g) || []).sort().join(); for (const k in X.pl) { assert.equal(w(X.pl[k]), w(X.en[k]), k); assert.ok(html.includes(`t('${k}'`), k); }
+  for (const id of ['wf-tb-s', 'wf-tb-l', 'wf-tb-d', 'wf-tb-b', 'wf-tb-0', 'wf-tb-p']) assert.ok(html.includes(`id="${id}"`), id);
+});
+test('v733: Polska na tle Czech i Węgier — zdanie, trzy kafle, jeden wykres; kraj bez danych znika, stary plik bez sekcji', () => {
+  const F = pld371.F(), k = F.pos.m.length, mk = (od, n, a, b) => ({od, asof: F.pos.asof, at: F.at, z: Array.from({length: n}, (_, i) => i >= n - 1 ? b : a), r: Array(n).fill(1000)});
+  const n = (od => (+F.pos.asof.slice(0, 4) * 12 + +F.pos.asof.slice(5)) - (+od.slice(0, 4) * 12 + +od.slice(5)) + 1), J = Object.assign(pld371.F(), {cz: mk('2015-01', n('2015-01'), 251, 286), hu: mk('2011-01', n('2011-01'), 200, 187)});
+  const b = (L, j) => su295.sp(pld371.blk(pld371open(L, {'polska-dlug': j}).el.innerHTML)), cut = h => { const i = h.indexOf('Polska na tle'); return i < 0 ? '' : h.slice(i, h.indexOf('Ile oszczędności')); };
+  const h = cut(b('pl', J)), x = pld371txt(h), ps = nfPL => nfPL; void ps; void k;
+  const zp = F.pos.s.zagr[k - 1] / F.pos.s.razem[k - 1] * 100, zs = zp.toFixed(1).replace('.', ',') + '%';
+  assert.ok(x.includes(`Czechy (28,6%). Polska: ${zs}.`), x.slice(0, 300)); assert.deepEqual([...h.matchAll(/data-pldr="(\w+)"/g)].map(m => m[1]), ['pl', 'cz', 'hu']);
+  assert.ok(x.includes('▲ +3,5 pp r/r') && x.includes('▼ −1,3 pp r/r') && x.includes('rok temu: 25,1%'), x.slice(0, 500)); assert.equal((h.match(/<polyline class="wk-l /g) || []).length, 3);
+  assert.ok(/data-t="sty[^"]*2015[^"]*Polska[^"]*Czechy[^"]*Węgry/.test(h), 'wspólny początek: styczeń 2015');
+  const bez = cut(b('pl', Object.assign({}, J, {cz: null}))); assert.deepEqual([...bez.matchAll(/data-pldr="(\w+)"/g)].map(m => m[1]), ['pl', 'hu']); assert.ok(pld371txt(bez).includes(zp > 18.7 ? 'ma Polska' : 'Węgry (18,7%)'));
+  for (const zle of [{cz: null, hu: null}, {cz: {od: '2015-01', asof: F.pos.asof, z: [1], r: [2]}, hu: null}, {pos: null}]) assert.equal(cut(b('pl', Object.assign({}, J, zle))), '');
+  const en = pld371txt(b('en', J)); assert.ok(en.includes('Poland next to Czechia and Hungary') && en.includes('Czechia (28.6%). Poland: ' + zp.toFixed(1) + '%.')); assert.ok(!/undefined|NaN|pld733/.test(en + x));
 });

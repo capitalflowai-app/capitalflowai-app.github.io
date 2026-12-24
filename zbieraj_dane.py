@@ -203,7 +203,7 @@ ZRODLA_META = {
     'soma_sklad': 'ny-fed', 'eurosystem': 'ecb', 'hedge': 'ofr',   # v357: skład portfela Fed, pozycje bilansu Eurosystemu, fundusze hedgingowe — te same trzy instytucje co dotąd (NY Fed, EBC, OFR): liczba źródeł bez zmian
     'etf_zapas': 'ishares',   # v360: zapas przepływów ETF krypto z plików emitenta (IBIT, ETHA) — ten sam wydawca co fundusze (iShares): liczba źródeł bez zmian
     'polska_kapital_fdi': 'eurostat', 'polska_kapital_ue': 'komisja-europejska',   # v365: kapitał z zagranicy do Polski (inwestycje według kraju) i wypłaty UE — oba źródła już liczone, bez zmiany liczby źródeł
-    'polska_dlug_pos': 'mf-polska', 'polska_dlug_det': 'mf-polska', 'polska_dlug_of': 'mf-polska',   # v371: kto trzyma dług skarbowy i sprzedaż obligacji detalicznych — ten sam wydawca co plik nierezydentów (spw), bez zmiany liczby źródeł
+    'polska_dlug_pos': 'mf-polska', 'polska_dlug_det': 'mf-polska', 'polska_dlug_of': 'mf-polska', 'polska_dlug_cz': 'mf-czechy', 'polska_dlug_hu': 'mnb-wegry',   # v371: kto trzyma dług skarbowy i sprzedaż obligacji detalicznych — ten sam wydawca co plik nierezydentów (spw), bez zmiany liczby źródeł
     'polska2_sdds': 'gus', 'polska2_knf': 'knf', 'polska2_wibor': 'gpw-benchmark', 'polska2_wiron': 'gpw-benchmark', 'polska2_mieszk': 'nbp', 'polska2_cpi': 'gus',   # v380: Polska 2 — nadzór bankowy i administrator wskaźników to dwa nowe źródła, urząd statystyczny liczony od v375 (kalendarz2_dane_pl), bank centralny od polska_zloto
     'polska_rynek_gpw': 'gpw', 'polska_rynek_krzywa': 'bondspot', 'polska_rynek_fundusze': 'izfia', 'polska_rynek_czlonkowie': 'gpw',   # v428: członkowie giełdy — ta sama giełda co indeksy, liczba źródeł bez zmian; v361: Polska na rynku dziennie — giełda w Warszawie, rynek obligacji skarbowych, izba funduszy: trzy nowe źródła
     'krzywe_us': 'skarb-usa', 'krzywe_de': 'bundesbank', 'krzywe_jp': 'mof-japonii', 'krzywe_ea': 'ecb', 'krzywe_ca': 'bank-kanady',   # v362: krzywe rentowności — te same pięć instytucji co dotąd (Skarb USA, Bundesbank, MF Japonii, EBC, Bank Kanady): liczba źródeł bez zmian
@@ -37041,9 +37041,11 @@ def main():
         META['ok']['polska_dlug_pos'] = pd_['ok'].get('pos', False)
         META['ok']['polska_dlug_det'] = pd_['ok'].get('det', False)
         META['ok']['polska_dlug_of'] = pd_['ok'].get('of', False)
+        META['ok']['polska_dlug_cz'] = pd_['ok'].get('cz', False)
+        META['ok']['polska_dlug_hu'] = pd_['ok'].get('hu', False)
     except Exception as e:  # noqa
         META['errors'].append(mask(f'Polska dług: {e}')[:200])
-        META['ok']['polska_dlug_pos'] = META['ok']['polska_dlug_det'] = META['ok']['polska_dlug_of'] = False
+        META['ok']['polska_dlug_pos'] = META['ok']['polska_dlug_det'] = META['ok']['polska_dlug_of'] = META['ok']['polska_dlug_cz'] = META['ok']['polska_dlug_hu'] = False
         if isinstance(prev_pd, dict):
             save('polska-dlug', prev_pd)
     # v380 (F11Z1): POLSKA 2 — dług zagraniczny i rezerwy, depozyty i kredyty banków, WIBOR, WIRON/POLSTR, ceny mieszkań (data/polska-2.json; GLOBAL, blok „Polska 2”) — pięć części, każda z własnym
@@ -42973,7 +42975,174 @@ def pd_oferta_czesc(prev, prev_at, proba, now_t):
     return nowa, True, None, True
 
 
-PD_CZESCI = ('pos', 'det', 'of')
+# v733: części „cz” i „hu” — ile krajowych obligacji i bonów skarbowych Czech i Węgier mają inwestorzy zagraniczni (koniec miesiąca, wartość nominalna, mln waluty kraju); na stronie obok
+# Polski (część „pos”). Czechy: strona ministerstwa z tabelą według rodzaju posiadacza, osobna na każdy miesiąc (lista stron roku → strona miesiąca); historia od 2015 r. leży w pliku
+# konfig/cz_posiadacze.json (pobrana raz, 24.12.2026), automat dopisuje tylko nowe miesiące. Węgry: jeden plik .xlsx banku centralnego z całą historią od 2011 r. (papiery w forintach: ponad rok
+# i do roku razem). Pytanie dopiero PD_R_OD dni po końcu następnego miesiąca (wcześniej wydawca nie ma nowych danych), potem raz na PD_H godzin. Bramki: suma sektorów = razem, miesiące kolejne,
+# udział zagranicy w zakresie i bez skoku ponad PD_R_SKOK pp w miesiąc.
+PD_R_CZ_BAZA = 'https://www.mf.gov.cz'
+PD_R_CZ_LISTA = PD_R_CZ_BAZA + '/en/fiscal-policy/state-debt/debt-statistic/by-type-of-holder/{y}'
+PD_R_HU_URL = 'https://statisztika.mnb.hu/timeseries/idosoros-nevertekes-havi-hu.xlsx'
+PD_R_HU_ARK = '3. Központi kormányzat'
+PD_R_HIST = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'konfig', 'cz_posiadacze.json')
+PD_R_OD = {'cz': 24, 'hu': 30}
+PD_R_MIN, PD_R_SKOK, PD_R_NARAZ = 24, 15.0, 3      # największy prawdziwy skok udziału: 8,0 pp (Czechy, grudzień 2023)
+PD_R_EN = ('january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december')
+PD_R_HU = ('jan', 'febr', 'márc', 'ápr', 'máj', 'jún', 'júl', 'aug', 'szept', 'okt', 'nov', 'dec')
+PD_R_CZ_SEKT = ('11000', '12000', '13000', '14000', '15000', '20000')
+PD_REG = ('cz', 'hu')
+
+
+def pd_r_sprawdz(c, kraj):
+    """Bramka gotowej części {asof, od, z, r}: długości, 0 < zagranica < razem, bez skoku udziału; błąd = wyjątek."""
+    a, b = _pd_mi(c.get('asof')), _pd_mi(c.get('od'))
+    z, r = c.get('z'), c.get('r')
+    if a is None or b is None or not isinstance(z, list) or not isinstance(r, list) or not len(z) == len(r) == a - b + 1 >= PD_R_MIN:
+        raise RuntimeError(f'{kraj}: długość szeregu nie pasuje do dat')
+    u = []
+    for i, (x, y) in enumerate(zip(z, r)):
+        if not (isinstance(x, (int, float)) and isinstance(y, (int, float)) and 0 < x < y):
+            raise RuntimeError(f'{kraj}: wartość poza zakresem ({_pd_ml(b + i)})')
+        u.append(x / y * 100)
+    for i in range(max(1, len(u) - 12), len(u)):
+        if abs(u[i] - u[i - 1]) > PD_R_SKOK:
+            raise RuntimeError(f'{kraj}: skok udziału zagranicy o {u[i] - u[i - 1]:.1f} pp ({_pd_ml(b + i)})')
+    return c
+
+
+def pd_r_czas(k, asof, now_t):
+    """Czy wydawca może już mieć miesiąc po asof: od PD_R_OD[k] dni po jego końcu."""
+    i = _pd_mi(asof)
+    if i is None:
+        return True
+    k2 = i + 2      # pierwszy dzień miesiąca po następnym miesiącu danych
+    return now_t >= datetime.datetime(k2 // 12, k2 % 12 + 1, 1, tzinfo=datetime.timezone.utc) + datetime.timedelta(days=PD_R_OD[k])
+
+
+def _pd_r_tekst(h):
+    return re.sub(r'\s+', ' ', _html.unescape(re.sub(r'<[^>]+>', ' ', h)).replace('\xa0', ' ')).strip()
+
+
+def _pd_r_kwota(s):
+    s = re.sub(r'\s', '', s)
+    return int(s) if re.fullmatch(r'\d+', s) else None
+
+
+def _pd_r_mies(tekst):
+    """Tytuł „… by Type of Holder - October 2026” → '2026-10'; literówka na końcu nazwy („Septembert 2020”) nie przeszkadza."""
+    m = re.search(r'by type of holder\W+([a-z]+)\W+(\d{4})', tekst.lower())
+    i = next((i for i, x in enumerate(PD_R_EN) if m and m.group(1).startswith(x)), None)
+    return None if i is None else f'{m.group(2)}-{i + 1:02d}'
+
+
+def pd_cz_lista(page):
+    """Strona roku → {'RRRR-MM': adres strony miesiąca}."""
+    out = {}
+    for href, txt in re.findall(r'<a\b[^>]*?href="([^"]+)"[^>]*>(.*?)</a>', page, re.S):
+        m = _pd_r_mies(_pd_r_tekst(txt))
+        if m and '/by-type-of-holder/' in href and href.startswith('/'):
+            out.setdefault(m, PD_R_CZ_BAZA + href)
+    return out
+
+
+def pd_cz_miesiac(page, m):
+    """Strona miesiąca → (zagranica, razem) w mln koron; tytuł musi być z tego miesiąca, a suma sześciu sektorów równa „razem”."""
+    if _pd_r_mies(_pd_r_tekst(page)) != m:
+        raise RuntimeError(f'Czechy: strona nie jest z miesiąca {m}')
+    s, razem = {}, None
+    for tr in re.findall(r'<tr\b.*?</tr>', page, re.S):
+        c = [_pd_r_tekst(x) for x in re.findall(r'<t[dh]\b.*?</t[dh]>', tr, re.S)]
+        if len(c) >= 3 and c[0] in PD_R_CZ_SEKT:
+            s[c[0]] = _pd_r_kwota(c[2])
+        elif len(c) >= 3 and re.match(r'(domestic|czk denominated) government securities', c[1].lower()):
+            razem = _pd_r_kwota(c[2])
+    if razem is None or len(s) != len(PD_R_CZ_SEKT) or None in s.values():
+        raise RuntimeError(f'Czechy: w tabeli za {m} brak sektora albo sumy')
+    if abs(sum(s.values()) - razem) > 5e6:
+        raise RuntimeError(f'Czechy: suma sektorów za {m} różni się od „razem”')
+    return round(s['20000'] / 1e6), round(razem / 1e6)
+
+
+def pd_cz_czesc(prev, now_t):
+    """Poprzednia część albo historia z pliku + nowe miesiące (najwyżej PD_R_NARAZ na przebieg) → część; brak nowych miesięcy = None."""
+    if not (isinstance(prev, dict) and prev.get('asof')):
+        with open(PD_R_HIST, encoding='utf-8') as f:
+            prev = json.load(f)
+        prev = pd_r_sprawdz({k: prev[k] for k in ('asof', 'od', 'z', 'r')}, 'Czechy')
+        nowe = True
+    else:
+        prev, nowe = {k: (list(prev[k]) if k in ('z', 'r') else prev[k]) for k in ('asof', 'od', 'z', 'r')}, False
+    listy = {}
+    for _ in range(PD_R_NARAZ):
+        if not pd_r_czas('cz', prev['asof'], now_t):
+            break
+        m = _pd_ml(_pd_mi(prev['asof']) + 1)
+        if m[:4] not in listy:
+            listy[m[:4]] = pd_cz_lista(pd_get(PD_R_CZ_LISTA.format(y=m[:4]), 60, PD_MAX_STRONA)[0].decode('utf-8', 'replace'))
+        if m not in listy[m[:4]]:
+            break
+        z, r = pd_cz_miesiac(pd_get(listy[m[:4]][m], 60, PD_MAX_STRONA)[0].decode('utf-8', 'replace'), m)
+        prev = pd_r_sprawdz({'asof': m, 'od': prev['od'], 'z': prev['z'] + [z], 'r': prev['r'] + [r]}, 'Czechy')
+        nowe = True
+    return prev if nowe else None
+
+
+def pd_hu_zloz(rows):
+    """Arkusz posiadaczy papierów rządu → część; sekcje B) (forint, ponad rok) i C) (forint, do roku) dodane do siebie, miesiące według nagłówka („2026. okt.”)."""
+    sek, mies, S = None, {}, {'B': {}, 'C': {}}
+    for _n, w in sorted(rows.items()):
+        a = str(w.get(1, '')).strip()
+        x = re.match(r'([A-D])\) ', a)
+        if x:
+            sek, mies = x.group(1), {}
+            if sek in S and 'Forintban' not in a:
+                raise RuntimeError('Węgry: nieznany układ sekcji')
+            continue
+        if sek not in S:
+            continue
+        if a == 'Tulajdonos szektorok':
+            for c, v in w.items():
+                y = re.fullmatch(r'(\d{4})\. ([^\W\d]+)\.?', str(v).strip())
+                if y and y.group(2) in PD_R_HU:
+                    mies[c] = f'{y.group(1)}-{PD_R_HU.index(y.group(2)) + 1:02d}'
+            continue
+        k = 'r' if a == 'Összesen' else (re.search(r'\((S\.(?:11|12|13|14|15|2))\)$', a) or [None, None])[1]
+        if k and mies:
+            if k in S[sek]:
+                raise RuntimeError(f'Węgry: wiersz {k} występuje dwa razy')
+            S[sek][k] = {m: _num(w.get(c)) for c, m in mies.items()}
+    for s, d in S.items():
+        if set(d) != {'S.11', 'S.12', 'S.13', 'S.14', 'S.15', 'S.2', 'r'}:
+            raise RuntimeError(f'Węgry: w sekcji {s} brak sektora albo sumy')
+    M = sorted(set(S['B']['r']) & set(S['C']['r']))
+    if len(M) < PD_R_MIN or any(_pd_mi(b) - _pd_mi(a) != 1 for a, b in zip(M, M[1:])):
+        raise RuntimeError('Węgry: miesiące nie są kolejne')
+    z, r = [], []
+    for m in M:
+        for s, d in S.items():
+            v = [d[k].get(m) for k in ('S.11', 'S.12', 'S.13', 'S.14', 'S.15', 'S.2')]
+            if d['r'][m] is None or d['S.2'][m] is None or abs(sum(x or 0 for x in v) - d['r'][m]) > 0.5:
+                raise RuntimeError(f'Węgry: suma sektorów za {m} różni się od „razem”')
+        z.append(round((S['B']['S.2'][m] + S['C']['S.2'][m]) * 1000))
+        r.append(round((S['B']['r'][m] + S['C']['r'][m]) * 1000))
+    return pd_r_sprawdz({'asof': M[-1], 'od': M[0], 'z': z, 'r': r}, 'Węgry')
+
+
+def pd_reg_czesc(k, prev, prev_at, proba, now_t):
+    """Jak pd_czesc, dla części „cz” i „hu”: → (część, stan, błąd, sprawdzono)."""
+    mam = isinstance(prev, dict) and bool(prev.get('asof'))
+    if not pd_pora(prev_at, proba, now_t):
+        return (prev, 'cached', None, False) if mam else (None, False, 'ponowienie dopiero po przerwie po błędzie', False)
+    if mam and not pd_r_czas(k, prev['asof'], now_t):
+        return prev, 'cached', None, True      # nowego miesiąca jeszcze nie może być — bez zapytania
+    nowa = pd_cz_czesc(prev, now_t) if k == 'cz' else pd_hu_zloz(_xlsx_rows(pd_get(PD_R_HU_URL, 120, PD_MAX_BAJTOW)[0], PD_R_HU_ARK))
+    if nowa is None or (mam and nowa['asof'] <= prev['asof']):
+        return prev, 'cached', None, True
+    nowa['at'] = NOW
+    return nowa, True, None, True
+
+
+PD_CZESCI = ('pos', 'det', 'of') + PD_REG
 
 
 def build_polska_dlug(prev=None, run_t0=None, now=None):
@@ -42985,12 +43154,12 @@ def build_polska_dlug(prev=None, run_t0=None, now=None):
     teraz = now_t.replace(microsecond=0).isoformat()
     pat0 = prev.get('part_at') if isinstance(prev.get('part_at'), dict) else {}
     pro0 = prev.get('proba') if isinstance(prev.get('proba'), dict) else {}
-    etyk = {'pos': 'Polska dług (struktura posiadaczy)', 'det': 'Polska dług (obligacje detaliczne)', 'of': 'Polska dług (oferta obligacji)'}
+    etyk = {'pos': 'Polska dług (struktura posiadaczy)', 'det': 'Polska dług (obligacje detaliczne)', 'of': 'Polska dług (oferta obligacji)', 'cz': 'Czechy (kto trzyma obligacje)', 'hu': 'Węgry (kto trzyma obligacje)'}
     for n in PD_CZESCI:
         pc = prev.get(n) if isinstance(prev.get(n), dict) else None
         pa, pr = pat0.get(n) or (pc.get('at') if pc else None), pro0.get(n)
         try:
-            nowa, stan, blad, spr = pd_oferta_czesc(pc, pa, pr, now_t) if n == 'of' else pd_czesc(n, pc, pa, pr, now_t)
+            nowa, stan, blad, spr = pd_oferta_czesc(pc, pa, pr, now_t) if n == 'of' else pd_reg_czesc(n, pc, pa, pr, now_t) if n in PD_REG else pd_czesc(n, pc, pa, pr, now_t)
         except Exception as e:  # noqa
             META['errors'].append(mask(f'{etyk[n]}: {e}')[:200])
             ok[n] = False

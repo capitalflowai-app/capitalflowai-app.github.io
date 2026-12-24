@@ -95472,3 +95472,122 @@ class RaportAiCzasV732(unittest.TestCase):
         krok = y.split('- name: Raport AI — darmowy model')[1].split('- name:')[0]; self.assertIn('continue-on-error: true', krok)
         limit = int(re.search(r'timeout-minutes: (\d+)', krok).group(1)); praca = int(re.search(r'\n    timeout-minutes: (\d+)', y).group(1))
         self.assertGreater(limit * 60, m.LOKALNE_TIMEOUT_S); self.assertGreaterEqual(praca, limit + 40)
+
+
+class ZagranicaObligacjeV733(unittest.TestCase):
+    """v733: części „cz” i „hu” pliku polska-dlug.json — udział zagranicy w krajowych obligacjach Czech i Węgier. Układ stron i arkusza jak u wydawców 24.12.2026; bez sieci, zegar przypięty."""
+    U = datetime.timezone.utc
+    KW = {'11000': 38_785_000_000, '12000': 2_455_000_000_000, '13000': 41_000_000_000, '14000': 133_000_000_000, '15000': 5_159_335_227, '20000': 1_069_996_384_572}
+    MC = ('January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December')
+
+    def setUp(self):
+        for k in ('errors', 'notes', 'ok'):
+            zd.META[k].clear()
+
+    @classmethod
+    def cz_strona(cls, m='2026-10', nazwa=None, etykieta='DOMESTIC GOVERNMENT SECURITIES 3)', razem=None, kw=None):
+        kw = dict(cls.KW, **(kw or {})); f = lambda x: f'{x:,}'.replace(',', '\u00a0')   # noqa: E731
+        w = ''.join(f'<tr><td>{k}</td><td>Sektor</td><td>{f(v)}</td><td>1,00</td><td>1,00</td></tr><tr><td>{k[:-1]}1</td><td>w tym</td><td>{f(v)}</td><td>1,00</td><td>1,00</td></tr>' for k, v in kw.items() if v is not None)
+        t = f'Treasury Securities by Type of Holder - {nazwa or cls.MC[int(m[5:]) - 1]} {m[:4]}'
+        return (f'<html><head><title>{t} | Ministry</title></head><body><h1>{t}</h1><table><tr><th>CIS</th><th></th><th>CZK</th><th>%</th><th>%</th></tr>{w}<tr><td></td><td>{etykieta}</td><td>'
+                f'{f(razem or sum(v or 0 for v in kw.values()))}</td><td>99,89</td><td>100,00</td></tr><tr><td></td><td>TOTAL GOVERNMENT SECURITIES</td><td>9 999 999 999 999</td><td>100,00</td><td></td></tr></table></body></html>')
+
+    @classmethod
+    def cz_lista(cls, *mies):
+        return '<ul>' + ''.join(f'<li><a class="x" href="/en/fiscal-policy/state-debt/debt-statistic/by-type-of-holder/{m[:4]}/treasury-securities-by-type-of-holder-{i}">Treasury Securities by Type of Holder - {cls.MC[int(m[5:]) - 1]} {m[:4]}</a></li>'
+                                for i, m in enumerate(mies, 65000)) + '<li><a href="/en/inne">Treasury Securities by Type of Holder - January 2026</a></li></ul>'
+
+    @staticmethod
+    def hu_arkusz(n=30, od=2024 * 12, zmien=None):
+        naz = lambda i: f'{i // 12}. {zd.PD_R_HU[i % 12]}.'   # noqa: E731
+        W, r = {}, 1
+        for lit, tyt, ile in (('A', 'A) Értékpapírok összesen', 9.0), ('B', 'B) Forintban denominált éven túli lejáratú értékpapírok', 1.0), ('C', 'C) Forintban denominált egy évnél nem hosszabb lejáratú értékpapírok', 0.1), ('D', 'D) Devizában denominált', 5.0)):
+            W[r] = {1: tyt}; W[r + 1] = {1: 'Hó végi állományok'}; W[r + 2] = {**{1: 'Tulajdonos szektorok'}, **{i + 2: naz(od + i) for i in range(n)}}
+            v = {'Nem pénzügyi vállalatok (S.11)': 200, 'Pénzügyi vállalatok összesen (S.12)': 20000, '   Központi kormányzat (S.1311)': 600, 'Államháztartás összesen (S.13)': 1000, 'Háztartások (S.14)': 12000,
+                 'Háztartásokat segítő nonprofit intézmények (S.15)': 50, 'Külföld (Nem-rezidensek) (S.2)': 8000}
+            for j, (k, x) in enumerate(v.items()):
+                W[r + 3 + j] = {**{1: k}, **{i + 2: str((x + (i if 'S.2)' in k else 0)) * ile) for i in range(n)}}
+            W[r + 10] = {**{1: 'Összesen'}, **{i + 2: str((41250 + i) * ile) for i in range(n)}}; r += 13
+        if zmien:
+            zmien(W)
+        return W
+
+    def test_czechy_strona_miesiaca_i_lista(self):
+        self.assertEqual(zd.pd_cz_miesiac(self.cz_strona(), '2026-10'), (1069996, 3742941))
+        self.assertEqual(zd.pd_cz_miesiac(self.cz_strona('2020-09', nazwa='Septembert'), '2020-09')[0], 1069996, 'literówka wydawcy w tytule')
+        self.assertEqual(zd.pd_cz_miesiac(self.cz_strona('2018-06', etykieta='CZK DENOMINATED GOVERNMENT SECURITIES'), '2018-06')[1], 3742941, 'nazwa sumy sprzed 2019 r.')
+        for h, co in ((self.cz_strona('2026-09'), 'nie jest z miesiąca'), (self.cz_strona(kw={'14000': None}), 'brak sektora'), (self.cz_strona(etykieta='COŚ INNEGO'), 'brak sektora albo sumy'), (self.cz_strona(razem=3_000_000_000_000), 'różni się'), ('', 'nie jest z miesiąca')):
+            with self.assertRaisesRegex(RuntimeError, co):
+                zd.pd_cz_miesiac(h, '2026-10')
+        L = zd.pd_cz_lista(self.cz_lista('2026-10', '2026-09')); self.assertEqual(sorted(L), ['2026-09', '2026-10'], 'odnośnik do innej części serwisu pominięty')
+        self.assertTrue(L['2026-10'].startswith('https://www.mf.gov.cz/en/fiscal-policy/')); self.assertEqual(zd.pd_cz_lista('<html></html>'), {})
+
+    def test_historia_czech_w_repozytorium(self):
+        with open(zd.PD_R_HIST, encoding='utf-8') as f:
+            h = json.load(f)
+        zd.pd_r_sprawdz(h, 'Czechy'); self.assertEqual((h['od'], h['asof'], len(h['z']), h['z'][-1], h['r'][-1]), ('2015-01', '2026-10', 142, 1069996, 3742941))
+
+    def test_wegry_arkusz_sekcje_miesiace_bramki(self):
+        c = zd.pd_hu_zloz(self.hu_arkusz()); self.assertEqual((c['od'], c['asof'], len(c['z'])), ('2024-01', '2026-06', 30))
+        self.assertEqual((c['z'][0], c['r'][0]), (8800000, 45375000), 'papiery w forintach: ponad rok + do roku; bez walutowych i bez sekcji zbiorczej')
+        def bez(W): W.pop(next(k for k, w in W.items() if 'S.14' in w.get(1, '')) + 13)   # noqa: E704
+        def suma(W): W[next(k for k, w in W.items() if w.get(1, '').startswith('B)')) + 10][5] = '1'   # noqa: E704
+        def dziura(W): [w.pop(6, None) for w in W.values()]   # noqa: E704
+        def uklad(W): W[next(k for k, w in W.items() if w.get(1, '').startswith('B)'))][1] = 'B) Devizában denominált'   # noqa: E704
+        for f, co in ((bez, 'brak sektora'), (suma, 'różni się'), (dziura, 'nie są kolejne'), (uklad, 'nieznany układ')):
+            with self.assertRaisesRegex(RuntimeError, co):
+                zd.pd_hu_zloz(self.hu_arkusz(zmien=f))
+        self.assertRaises(RuntimeError, zd.pd_hu_zloz, {})
+
+    def test_bramka_szeregu(self):
+        d = {'asof': '2025-12', 'od': '2024-01', 'z': [20.0] * 24, 'r': [100.0] * 24}; zd.pd_r_sprawdz(d, 'X')
+        for zm, co in (({'z': [20.0] * 23}, 'długość'), ({'z': [20.0] * 23 + [0]}, 'poza zakresem'), ({'z': [20.0] * 23 + [None]}, 'poza zakresem'), ({'z': [20.0] * 23 + [40.0]}, 'skok'), ({'asof': '2025-13'}, 'długość')):
+            with self.assertRaisesRegex(RuntimeError, co):
+                zd.pd_r_sprawdz(dict(d, **zm), 'X')
+
+    def buduj(self, prev, now, odp):
+        self.urls = []
+        def get(url, timeout=90, maks=None):
+            self.urls.append(url); o = next((v for k, v in odp.items() if k in url), None)
+            if o is None or isinstance(o, Exception):
+                raise o or RuntimeError('nieznany adres')
+            return (o if isinstance(o, bytes) else o.encode('utf-8')), None
+        with mock.patch.object(zd, 'PD_CZESCI', zd.PD_REG), mock.patch.object(zd, 'pd_get', get), mock.patch.object(zd, '_xlsx_rows', lambda b, a: self.hu_arkusz(int(b))), mock.patch.object(zd, 'NOW', now):
+            return json.loads(json.dumps(zd.build_polska_dlug(prev, now=now)))
+
+    def test_rytm_nowy_miesiac_awaria(self):
+        a = self.buduj(None, '2026-12-24T08:00:00+00:00', {'nevertekes': b'34'})
+        self.assertEqual((a['ok'], a['cz']['asof'], a['hu']['asof'], self.urls), ({'cz': True, 'hu': True}, '2026-10', '2026-10', [zd.PD_R_HU_URL]), 'Czechy z historii w repozytorium, bez zapytania przed 25.12')
+        b = self.buduj(a, '2026-12-25T08:00:00+00:00', {'/2026/': self.cz_strona('2026-11'), '/2026': self.cz_lista('2026-10')}); self.assertEqual((b['cz']['asof'], b['ok'], len(self.urls)), ('2026-10', {'cz': 'cached', 'hu': 'cached'}, 1), 'nowego miesiąca jeszcze nie ma')
+        self.assertEqual(self.buduj(b, '2026-12-25T18:00:00+00:00', {})['ok'], {'cz': 'cached', 'hu': 'cached'}); self.assertEqual(self.urls, [], 'raz na 20 godzin')
+        c = self.buduj(b, '2026-12-31T08:00:00+00:00', {'/2026/': self.cz_strona('2026-11'), '/2026': self.cz_lista('2026-11', '2026-10'), 'nevertekes': RuntimeError('HTTP 503')})
+        self.assertEqual((c['cz']['asof'], len(c['cz']['z']), c['cz']['at'][:10], c['ok']), ('2026-11', 143, '2026-12-31', {'cz': True, 'hu': False})); self.assertEqual(c['hu'], a['hu'], 'awaria: poprzednia część z własną datą')
+        self.assertTrue(any(e.startswith('Węgry (kto trzyma obligacje): HTTP 503') for e in zd.META['errors']))
+        d = self.buduj(c, '2027-01-08T08:00:00+00:00', {'nevertekes': b'35'}); self.assertEqual((d['hu']['asof'], d['cz'], d['ok']['cz']), ('2026-11', c['cz'], 'cached'))
+
+    def test_zrodla_i_kontrola(self):
+        self.assertEqual(zd.zrodla_meta({'polska_dlug_cz': True, 'polska_dlug_hu': 'cached', 'spw': True}), {'n': 3, 'ok': 3}); self.assertEqual(zd.PD_CZESCI, ('pos', 'det', 'of', 'cz', 'hu'))
+        k = zd._kontrola_mod(); T = lambda *a: datetime.datetime(*a, tzinfo=self.U)   # noqa: E731
+        c = {'asof': '2026-10', 'od': '2024-11', 'z': [20] * 24, 'r': [100] * 24}; j = {'v': 1, 'cz': c, 'hu': c}
+        self.assertEqual([[r[1] for r in k.polska_dlug_region(j, T(*d))] for d in ((2026, 12, 24), (2027, 1, 10), (2027, 1, 20), (2027, 1, 28))], [['✅', '✅'], ['✅', '✅'], ['⚠️', '✅'], ['⚠️', '⚠️']])
+        self.assertEqual((k.polska_dlug_region({'v': 1}), k.polska_dlug_region(None), k.polska_dlug_region_spojnosc({'v': 1}), k.polska_dlug_region_spojnosc(j)), ([], [], [], []))
+        self.assertEqual(len(k.polska_dlug_region_spojnosc({'cz': dict(c, z=[20] * 23), 'hu': dict(c, z=[20] * 23 + [100])})), 2); self.assertTrue({'polska_dlug_cz', 'polska_dlug_hu'} <= set(k.AW_BEZ_BLEDU))
+
+
+class RaportAiPodsumowanieV733(unittest.TestCase):
+    """v733: „Podsumowanie” raportu AI liczy kod, a rady „skontaktuj się z wydawcą” znikają (raport z 24.12.2026)."""
+
+    def setUp(self):
+        import importlib.util
+        sp = importlib.util.spec_from_file_location('v733_raport', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'narzedzia', 'raport_ai.py'))
+        self.m = importlib.util.module_from_spec(sp); sp.loader.exec_module(self.m)
+
+    def test_podsumowanie_i_kroki(self):
+        AI = ('## Podsumowanie\nWiększość części nie odpowiada.\n\n## Co działa\n- Automat.\n\n## Co zrobić\n1. Sprawdź bis — musisz skontaktować się z wydawcą.\n2. Czytaj raport.\n3. Kontakt z dostawcą.\n\n## Czego nie wiadomo\n- Nic.\n')
+        oj = {'at': '2026-12-24T06:04:57+00:00', 'bledy': [], 'uwagi': ['a', 'b'], 'meta': {'zrodla': 300}, 'awarie': {'trwa': [{'czesc': 'bis', 'od': '2026-12-23T15:41:56+00:00', 'h': 14.2}], 'naprawione': []}}
+        r = self.m.popraw_raport(AI, oj, None)
+        self.assertTrue(r.startswith('## Podsumowanie\nSą drobne uwagi. Błędy kontroli: 0, uwagi: 2. Nie odpowiada teraz 1 z 300 części danych, reszta działa.\n\n_Policzone')); self.assertNotIn('Większość', r)
+        self.assertIn('## Co zrobić\n1. Czytaj raport.\n\n## Czego', r)
+        P = lambda **k: self.m.podsumowanie(dict(oj, **k), k.get('tr', []))   # noqa: E731
+        self.assertTrue(P(uwagi=[]).startswith('Wszystko dobrze. Błędy kontroli: 0, uwagi: 0. Wszystkie części danych odpowiadają.')); self.assertTrue(P(bledy=['x']).startswith('Jest problem do sprawdzenia.'))
+        self.assertIn('Nie odpowiada teraz 2 części', P(meta=None, tr=[1, 2])); self.assertEqual((self.m.podsumowanie({}, []), self.m.podsumowanie(None, []), P(bledy=None)), ('', '', ''))
