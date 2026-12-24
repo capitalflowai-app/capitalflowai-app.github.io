@@ -41358,3 +41358,48 @@ test('v730: tekst AI o stopach i inflacji w karcie banków centralnych — pod n
   for (const x of [null, [], {}, {...A, v: 2}, {...A, at: 'x'}, {...A, pl: ''}, {...A, pl: 7}, {...A, pl: 'a'.repeat(1201)}, {...A, at: new Date(Date.now() - 37 * 3600e3).toISOString()}, {...A, at: new Date(Date.now() + 2 * 3600e3).toISOString()}]) assert.ok(!mk('pl', x).api.spBlock().includes('zag-ai'), JSON.stringify(x).slice(0, 60));
   assert.equal(mk('pl', A).renders(), 2, 'tekst po stopach odświeża kartę'); const K = rl366.mk('pl'); K.api.spAiApply(A); assert.equal(K.renders(), 0, 'bez stóp nie ma karty'); assert.ok(html.includes("srvJSON('ai-stopy').then(j=>{spAiApply(j);})"));
 });
+// ===================== v731: „Wykresy” — wszystkie narzędzia analizy technicznej =====================
+const V731 = (() => {
+  const oc = new Function(fs.readFileSync(path.join(__dirname, 'narzedzia', 'at_ocena.cjs'), 'utf8').replace(/^if \(typeof module[^\n]*$/m, '') + ';return {silnik,ocena,niezgodne};')(), M = oc.silnik(html);
+  // powtarzalne świece z obrotem: generator liczb o stałym ziarnie
+  const los = (n, z, st = 144e5) => { let r = z >>> 0, c = 100; const f = () => (r = (Math.imul(r, 1664525) + 1013904223) >>> 0) / 4294967296, S = []; for (let i = 0; i < n; i++) { const o = c; c = o * Math.exp((f() - 0.5) * 0.04 + 0.006 * Math.sin(i / 23)); const g = Math.max(o, c) * (1 + f() * 0.008), d = Math.min(o, c) * (1 - f() * 0.008); S.push([1.6e12 + i * st, o, g, d, c, 1000 + 9000 * f()]); } return S; };
+  const strona = (o = {}) => new Function('E', `const LANG='pl',LOCALE={pl:'pl-PL'},TK_CN={},st={anim:false},page='charts';const {fetch,srvJSON,kcSeries,Date}=E;const t=(k,v)=>k+(v?JSON.stringify(v):''),escH=x=>String(x),nfmt=(v,d=0)=>v.toFixed(d),nSg=(v)=>v>0?'+':v<0?'−':'';
+    ${V669.src}; return {WF,WF_T,WF_F,WF_TI,WF_TG,WF_TO,WF_TW,WF_TD,wfNarz,wfNN,wfSk,wfSkT,wfLig,wfWniosek};`)({fetch: () => Promise.reject(new Error('sieć')), srvJSON: () => Promise.resolve(null), Date: o.Date || Date});
+  return {oc, M, los, strona};
+})();
+test('v731: linie narzędzi zgadzają się z drugim, niezależnym obliczeniem; zepsuty wzór jest wykrywany', () => {
+  for (const [z, iv] of [[7, '4h'], [2026, '1d']]) assert.deepEqual(V731.oc.niezgodne(V731.los(500, z), iv, V731.M), [], iv);
+  for (const [a, b, k] of [['function rsi(S,n=14)', 'function rsi(S,n=13)', 'rsi'], ['b:sma(V,50),c:sma(V,200)', 'b:sma(V,50),c:sma(V,199)', 'sma']]) { assert.equal(html.split(a).length, 2, a); assert.deepEqual(V731.oc.niezgodne(V731.los(500, 7), '4h', V731.oc.silnik(html.replace(a, b))), [k]); }
+});
+test('v731: dawna trafność liczona bez zaglądania w przyszłość, w porównaniu ze zgadywaniem', () => {
+  const S = V731.los(1700, 5), okna = [], F = {WF_F: {szukaj: () => []}, WF_T: {licz: X => X, zywa: (B, X, c) => { okna.push([X.length, X[X.length - 1][4] === c]); return {glos: {G: {t: {gora: 1, dol: -1, nic: 0}}, k: 0}}; }}};
+  const R = V731.oc.ocena({A: S, B: S.map(s => s.slice())}, '4h', F); assert.equal(R.m, 2); assert.ok(okna.length > 200 && okna.every(o => o[0] === 500 && o[1]), 'narzędzie widzi tylko 500 świec do chwili oceny');
+  assert.deepEqual(Object.keys(R.o).sort(), ['dol', 'gora'], 'brak wskazania się nie liczy'); const [n, a, p, z] = R.o.gora; assert.equal(n, okna.length); assert.equal(a, p, 'stałe „w górę” = dokładnie tyle, co zgadywanie'); assert.equal(z, 0); assert.ok(Math.abs(R.o.dol[1] + a - 100) < 0.11);
+  const O = V731.oc.ocena({A: S, B: V731.los(1500, 6), C: V731.los(1500, 8)}, '4h', V731.M).o; assert.ok(O.sup && O.raz && O.sup.every(isFinite)); for (const k in O) assert.ok(O[k][0] >= 200 && O[k][1] >= 0 && O[k][1] <= 100, k);
+});
+test('v731: każde narzędzie ma nazwę, grupę i wniosek; brak wyniku to brak obrazu, a nie błąd; mało świec = nic', () => {
+  const now = 1.6e12 + 499 * 144e5 + 6e4; class D extends Date { static now() { return now; } }
+  const E = V731.strona({Date: D}), S = V731.los(500, 7); E.WF.d['BTC|4h'] = {S, z: 'b'}; const R = E.wfNarz('BTC', '4h'); assert.equal(R.n, 499, 'bieżąca świeca się nie liczy');
+  assert.equal(new Set(E.WF_TI).size, E.WF_TI.length); assert.deepEqual(Object.values(E.WF_TG).flat().sort(), [...E.WF_TI].sort()); for (const k of E.WF_TI) assert.ok(html.includes('"wt.n.' + k + '":'), k);
+  const jest = E.WF_TI.filter(k => R.wn[k]); assert.ok(jest.length >= 22, String(jest)); for (const k of jest) { const w = R.wn[k]; assert.ok([1, 0, -1].includes(w[0]) && typeof w[1] === 'string' && w[1] && !/NaN|undefined|null|Infinity/.test(w[1]), k + ' ' + w[1]); }
+  assert.equal(R.glos.u + R.glos.d <= R.glos.n, true); assert.ok(R.strefy.every(z => z.T.length >= 3 && z.p > 0)); assert.equal(E.wfNarz('BTC', '4h'), R, 'ta sama cena = bez liczenia od nowa');
+  E.WF.d['ETH|4h'] = {S: S.slice(0, 30), z: 'b'}; assert.equal(E.wfNarz('ETH', '4h'), null); assert.equal(E.wfNarz('XRP', '4h'), null);
+  E.WF.d['WIG20|1d'] = {S: S.slice(0, 260).map(s => [s[0], s[4], s[4], s[4], s[4], 0]), z: 'p'}; const W = E.wfNarz('WIG20', '1d'); for (const k of ['prof', 'lik', 'vwap', 'obv', 'mfi', 'sto', 'adx', 'atr', 'swi']) assert.equal(W.wn[k], null, k); assert.ok(W.wn.rsi && W.wn.sma); assert.ok(!E.wfNN(W).includes('prof'), 'automatyczny wybór pomija narzędzie bez wyniku');
+});
+test('v731: narzędzie, które nie przeszło samokontroli, znika; trafność tylko dla krypto, ze świeżego pliku i tylko przy kierunku', () => {
+  const now = 1.6e12 + 499 * 144e5 + 6e4; class D extends Date { static now() { return now; } }
+  const E = V731.strona({Date: D}); E.WF.d['BTC|4h'] = {S: V731.los(500, 7), z: 'b'}; const R0 = E.wfNarz('BTC', '4h'), n0 = R0.glos.n; assert.ok(R0.wn.rsi && R0.wn.macd);
+  E.WF.at = {v: 1, at: new Date(now - 864e5).toISOString(), zle: ['rsi', 'form', 'x'], i: {'4h': {o: {macd: [5000, 48.4, 50.1, -1.5], raz: [1, 2]}}}}; const R = E.wfNarz('BTC', '4h'); assert.equal(R.wn.rsi, null); assert.ok(R.wn.macd); assert.equal(R.glos.n, n0 - 1);
+  assert.deepEqual(E.wfSk('macd', 'BTC', '4h'), [5000, 48.4, 50.1, -1.5]); assert.equal(E.wfSk('raz', 'BTC', '4h'), null, 'zły kształt'); assert.equal(E.wfSk('macd', 'BTC', '1d'), null); assert.equal(E.wfSk('macd', 'SPX', '4h'), null);
+  assert.equal(E.wfSkT('macd', 1, 'BTC', '4h'), 'wt.sk{"a":48,"b":50}'); assert.equal(E.wfSkT('macd', 0, 'BTC', '4h'), ''); assert.equal(E.wfSkT('sup', 1, 'BTC', '4h'), 'wt.sk0', 'strzałka zawsze z informacją'); assert.equal(E.wfSkT('sup', 1, 'SPX', '4h'), ''); assert.equal(E.wfSkT('sup', 1, 'BTC', '1d'), ''); E.WF.at.at = new Date(now - 31 * 864e5).toISOString(); assert.equal(E.wfSk('macd', 'BTC', '4h'), null, 'stary plik');
+});
+test('v731: prawdziwe likwidacje — tylko świeże, tylko z tej samej monety i po właściwej stronie ceny', () => {
+  const E = V731.strona(), L = {v: 1, t: new Date(Date.now() - 36e5).toISOString(), m: {BTC: {px: 100, b: [[80, 500, 0, 2], [95, 900, 0, 1], [97, 0, 7, 1], [120, 0, 700, 3]]}}}; E.WF.lg = L; const l = E.wfLig('BTC', 100);
+  assert.deepEqual(l.b, [[80, 500, 0], [95, 900, 0], [120, 0, 700]]); assert.deepEqual(l.naj, [[120, 700], [95, 900]]); assert.equal(E.wfLig('ETH', 100), null); assert.equal(E.wfLig('SPX', 100), null); assert.equal(E.wfLig('BTC', 130), null, 'cena za daleko');
+  E.WF.lg = {...L, t: new Date(Date.now() - 7 * 36e5).toISOString()}; assert.equal(E.wfLig('BTC', 100), null); E.WF.lg = {...L, t: null}; assert.equal(E.wfLig('BTC', 100), null);
+});
+test('v731: słownik narzędzi — polski i angielski pełne, te same wstawki, bez porad i bez nazw dostawców', () => {
+  const m = html.match(/const EXTRA401=(\{[\s\S]*?\});\nfor\(const l in EXTRA401\)/); assert.ok(m); const X = JSON.parse(m[1]); assert.deepEqual(Object.keys(X), ['pl', 'en']); assert.deepEqual(Object.keys(X.pl).sort(), Object.keys(X.en).sort());
+  for (const k in X.pl) { const w = s => (s.match(/\{\w+\}/g) || []).sort().join(); assert.equal(w(X.pl[k]), w(X.en[k]), k); for (const s of [X.pl[k], X.en[k]]) assert.ok(s && !/binance|tradingview|(?<!\p{L})(kup|sprzedaj|buy|sell)(?!\p{L})/iu.test(s), k + ': ' + s); }
+  const uz = new Set([...html.matchAll(/t\('(wt\.[a-z0-9.]+)'/g)].map(x => x[1]).filter(k => !k.endsWith('.'))); for (const k of uz) assert.ok(k in X.pl, k);
+});

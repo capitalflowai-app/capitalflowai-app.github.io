@@ -83231,7 +83231,7 @@ class RaportAiV482(unittest.TestCase):
 
     def test_raport_ai_yml(self):
         y = self._wf('raport-ai.yml')
-        self.assertIn("cron: '30 6 * * 1'", y); self.assertIn('workflow_dispatch:', y); self.assertIn("paths: ['.github/workflows/raport-ai.yml', 'narzedzia/raport_ai.py', 'narzedzia/ai_dzis.py', 'narzedzia/ai_obce.py', 'narzedzia/ai_krypto.py', 'narzedzia/ai_stopy.py']", y)
+        self.assertIn("cron: '30 6 * * 1'", y); self.assertIn('workflow_dispatch:', y); self.assertIn("paths: ['.github/workflows/raport-ai.yml', 'narzedzia/raport_ai.py', 'narzedzia/ai_dzis.py', 'narzedzia/ai_obce.py', 'narzedzia/ai_krypto.py', 'narzedzia/ai_stopy.py', 'narzedzia/at_ocena.cjs']", y)
         self.assertIn('runs-on: ubuntu-24.04', y); self.assertIn("python-version: '3.12'", y); self.assertTrue(y.startswith('name:'))
         self.assertIn('ANTHROPIC_API_KEY: ${{ ' + self.LANCUCH + ' }}', y); self.assertIn('GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}', y)
         self.assertIn('permissions: {}\n', y); self.assertIn('    permissions:\n      contents: write          # zapis kontrola/raport-ai.md\n      issues: write', y)
@@ -89089,7 +89089,7 @@ class BudzikAiV678(unittest.TestCase):
         for k in kroki:
             if 'raport_ai.py' in k:
                 self.assertIn("&& inputs.tryb != 'dzis'", k.split('\n')[1], 'raport tygodniowy nie rusza w trybie „dzis”')
-            if 'ai_dzis.py' in k or 'ai_obce.py' in k or 'ai_krypto.py' in k or 'ai_stopy.py' in k or k.startswith('Darmowy model AI'):
+            if 'ai_dzis.py' in k or 'ai_obce.py' in k or 'ai_krypto.py' in k or 'ai_stopy.py' in k or 'at_ocena.cjs' in k or k.startswith('Darmowy model AI'):
                 self.assertNotIn('inputs.tryb', k, 'model i teksty dnia działają w trybie „dzis”')
         self.assertNotIn('${{ inputs', y, 'wartość wejścia nigdy w poleceniu powłoki')
 
@@ -95372,3 +95372,74 @@ class AiStopyV730(unittest.TestCase):
         self.assertEqual(m.main(root=t2, now=self.NOW, get=lambda u: {}, ask=None, log=logi.append), 0); self.assertIn('za mało świeżych danych', logi[-1])
         with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '.github', 'workflows', 'strona.yml'), encoding='utf-8') as f:
             self.assertIn('cp ai/stopy.json _site/data/ai-stopy.json 2>/dev/null || true', f.read())
+
+
+class LikwidacjeV731(unittest.TestCase):
+    """v731: ceny likwidacji największych kont (data/likwidacje.json) — sumy w przedziałach, tylko właściwa strona ceny, zapis także po błędzie, kontrola pliku."""
+    CENY = {'BTC': 50000.0, 'ETH': 2000.0}
+
+    @staticmethod
+    def konto(*poz):
+        return {'assetPositions': [{'position': {'coin': c, 'szi': str(s), 'liquidationPx': l, 'unrealizedPnl': '0'}} for c, s, l in poz], 'marginSummary': {'accountValue': '1'}}
+
+    def stany(self):
+        K = self.konto
+        return {'0x1': K(('BTC', 2, '40000.0'), ('ETH', -100, '2500')), '0x2': K(('BTC', 1, '40050'), ('BTC', -3, '60000')), '0x3': K(('BTC', -1, None), ('BTC', 5, '51000'), ('BTC', 4, '1000')),
+                '0x4': K(('BTC', 1, '45000'), ('NIC', 1, '5')), '0x5': 'zepsuta', '0x6': {'assetPositions': [{'position': None}, 7]}}
+
+    def test_sumy_strony_i_minimum(self):
+        o = zd.wpl_likwidacje(self.stany(), self.CENY, '2026-12-23T16:00:00+00:00')
+        self.assertEqual((o['t'], o['n'], list(o['m'])), ('2026-12-23T16:00:00+00:00', 5, ['BTC']), 'ETH ma jedną pozycję — za mało')
+        m = o['m']['BTC']; self.assertEqual((m['px'], m['s'], m['n']), (50000.0, [200000, 150000], [3, 1]))   # bez: brak ceny likwidacji, long nad ceną, za daleko
+        self.assertEqual([b[1:] for b in m['b']], [[150000, 0, 2], [50000, 0, 1], [0, 150000, 1]]); self.assertTrue(all(abs(b[0] / p - 1) < .011 for b, p in zip(m['b'], (40000, 45000, 60000))))
+        self.assertNotIn('0x', json.dumps(o), 'bez adresów'); self.assertEqual(zd.wpl_likwidacje({}, self.CENY, 'x')['m'], {})
+
+    def test_kontrola(self):
+        k = zd._kontrola_mod(); T = '2026-12-23T16:00:00+00:00'; now = datetime.datetime(2026, 12, 23, 17, tzinfo=datetime.timezone.utc)
+        j = {'v': 1, 'at': T, **zd.wpl_likwidacje(self.stany(), self.CENY, T)}; self.assertEqual(k.lik_k_kontrola(j, now), []); self.assertEqual(k.lik_k_kontrola(None, now), [])
+        self.assertIn('starsze', k.lik_k_kontrola(j, now + datetime.timedelta(hours=6))[0])
+        for zmiana, czego in ((lambda m: m['b'][0].__setitem__(0, 60000.0), 'złej stronie'), (lambda m: m['s'].__setitem__(0, 5), 'suma przedziałów'), (lambda m: m.__setitem__('b', []), 'zły kształt')):
+            q = json.loads(json.dumps(j)); zmiana(q['m']['BTC']); self.assertIn(czego, '; '.join(k.lik_k_kontrola(q, now)))
+        self.assertEqual(k.lik_k_kontrola({'v': 1, 'at': T, 't': None, 'm': {}}, now), ['jeszcze bez odczytu pozycji'])
+        self.assertEqual(k.PLIKI[k.PLIKI.index('wieloryby-plany-stan') + 1], 'likwidacje'); self.assertEqual(k.LIMIT_MIN['likwidacje'], 300)
+
+    def test_zapis_takze_po_bledzie(self):
+        lik = {'t': '2026-12-23T15:00:00+00:00', 'n': 9, 'm': {'BTC': {}}}; st = {**zd.wpl_stan(None), 'lik': lik}
+        for budowa in (mock.Mock(return_value=(st, {}, (True, True))), mock.Mock(side_effect=RuntimeError('awaria'))):
+            zapis = {}
+            with mock.patch.object(zd, 'previous', lambda n: st if n.endswith('-stan') else None), mock.patch.object(zd, 'save', lambda n, o: zapis.__setitem__(n, o)), mock.patch.object(zd, 'build_wieloryby_plany', budowa), \
+                    mock.patch.object(zd, 'NOW', '2026-12-23T16:00:00+00:00'), mock.patch.dict(zd.META, {'errors': [], 'notes': []}):
+                zd.wpl_czesc()
+            self.assertEqual(zapis['likwidacje'], {'v': 1, 'at': '2026-12-23T16:00:00+00:00', **lik})
+
+
+class NarzedziaAtV731(unittest.TestCase):
+    """v731: dawna trafność i samokontrola narzędzi z „Wykresów” (narzedzia/at_ocena.cjs → ai/narzedzia-at.json) — plik startowy, przepływy, kontrola; tekst dnia bez wydarzeń z przeszłości."""
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+
+    def _p(self, *s):
+        with open(os.path.join(self.ROOT, *s), encoding='utf-8') as f:
+            return f.read()
+
+    def test_plik_i_przeplywy(self):
+        j = json.loads(self._p('ai', 'narzedzia-at.json')); self.assertEqual((j['v'], j['h'], sorted(j['i'])), (1, 10, ['1d', '1h', '1w', '30m', '4h'])); self.assertIsInstance(j['zle'], list)
+        for iv, x in j['i'].items():
+            self.assertGreaterEqual(x['m'], 7, iv)
+            for k, o in x['o'].items():
+                self.assertTrue(len(o) == 4 and o[0] >= 200 and 0 <= o[1] <= 100 and 0 <= o[2] <= 100, (iv, k, o))
+        y = self._p('.github', 'workflows', 'raport-ai.yml'); self.assertLess(y.index('run: node narzedzia/at_ocena.cjs'), y.index('- name: Darmowy model AI'), 'nie czeka na model')
+        self.assertIn('git add ai/narzedzia-at.json', y); self.assertIn('cp ai/narzedzia-at.json _site/data/narzedzia-at.json 2>/dev/null || true', self._p('.github', 'workflows', 'strona.yml'))
+        s = self._p('narzedzia', 'at_ocena.cjs'); self.assertEqual(zd.re.findall(r'https?://[^/`\'"]+', s), ['https://data-api.binance.vision']); self.assertNotIn('process.env', s); self.assertIn('AbortSignal.timeout', s)
+
+    def test_kontrola(self):
+        k = zd._kontrola_mod(); now = datetime.datetime(2026, 12, 23, 17, tzinfo=datetime.timezone.utc); j = {'v': 1, 'at': '2026-12-20T05:50:00.000Z', 'spr': '2026-12-23T05:50:00.000Z', 'zle': []}
+        self.assertEqual(k.at_k_kontrola(j, now), []); self.assertEqual(k.at_k_kontrola(None, now), []); self.assertIn('rsi, macd', k.at_k_kontrola({**j, 'zle': ['rsi', 'macd']}, now)[0])
+        self.assertIn('3 dni', k.at_k_kontrola({**j, 'spr': '2026-12-20T05:50:00.000Z'}, now)[0]); self.assertIn('3 dni', k.at_k_kontrola({**j, 'spr': None}, now)[0])
+        self.assertEqual(k.PLIKI[k.PLIKI.index('likwidacje') + 1], 'narzedzia-at'); self.assertEqual(k.LIMIT_MIN['narzedzia-at'], 9 * 24 * 60)
+
+    def test_tekst_dnia_bez_przeszlosci(self):
+        import importlib.util
+        s = importlib.util.spec_from_file_location('v731_ai_dzis', os.path.join(self.ROOT, 'narzedzia', 'ai_dzis.py')); m = importlib.util.module_from_spec(s); s.loader.exec_module(m)
+        J = json.loads(json.dumps(AiDzisV599.J)); now = AiDzisV599.NOW; f = lambda h: (now + datetime.timedelta(hours=h)).strftime('%Y-%m-%dT%H:%MZ')
+        J.setdefault('a2', {})['cal'] = [{'t': f(-3), 'k': 'a'}, {'t': f(0), 'k': 'a'}, {'t': f(4), 'k': 'b'}]; w = [x for x in m.fakty(J, now, {'a': 'Odczyt A', 'b': 'Odczyt B'}) if x.startswith('W kalendarzu')]
+        self.assertEqual(len(w), 1); self.assertIn('Odczyt B', w[0])

@@ -135,7 +135,7 @@ def fakty(j, now, ev, en=False, znaki=None):
         for e in ((j.get('a2') or {}).get('cal') or [])[:5]:
             t, nazwa = str(e.get('t', '')), ev.get(str(e.get('k')))
             c = czas_pl(t) if nazwa and re.fullmatch(r'\d{4}-\d{2}-\d{2}T\d{2}:\d{2}Z', t) else None
-            if c:
+            if c and t > now.strftime('%Y-%m-%dT%H:%MZ'):   # v731: bez wydarzeń, które już były
                 f.append(f'In the calendar: {data_en(c[0])[:-5]} at {c[1]} (Polish time) — {nazwa}.' if en else f'W kalendarzu: {c[0][8:10]}.{c[0][5:7]} o {c[1]} (czas polski) — {nazwa}.')
         return f or None
     except (KeyError, TypeError, ValueError, AttributeError, IndexError):

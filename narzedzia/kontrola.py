@@ -16329,6 +16329,10 @@ PLIKI.insert(PLIKI.index('krypto-dzien'), 'wieloryby-plany')
 LIMIT_MIN['wieloryby-plany'] = 5 * 60   # plik zapisywany w każdym przebiegu
 PLIKI.insert(PLIKI.index('wieloryby-plany') + 1, 'wieloryby-plany-stan')   # pamięć zbieracza (ostatnie stany kont, zmiany z 25 h) — bez niej nie ma „co zrobiły w dobie”
 LIMIT_MIN['wieloryby-plany-stan'] = 5 * 60
+PLIKI.insert(PLIKI.index('wieloryby-plany-stan') + 1, 'likwidacje')   # v731: ceny likwidacji największych kont (zapis w każdym przebiegu)
+LIMIT_MIN['likwidacje'] = 5 * 60
+PLIKI.insert(PLIKI.index('likwidacje') + 1, 'narzedzia-at')   # v731: dawna trafność narzędzi z „Wykresów” (co 6 dni) i ich codzienna samokontrola
+LIMIT_MIN['narzedzia-at'] = 9 * 24 * 60
 AW_BEZ_BLEDU.update({'wplany_' + p_: 'Wieloryby, plany — część z błędem zostaje z datą (v648); wiek danych w wierszach świeżości' for p_ in ('poz', 'zlec')})
 WPL_K_MIN = 5 * 60
 WPL_K_ETYKIETA = {'poz': 'Wieloryby — pozycje kont', 'zlec': 'Wieloryby — zlecenia czekające'}
@@ -16383,6 +16387,39 @@ def wpl_k_kontrola(j, now=None):
     out['uwagi'] += [f'Wieloryby, plany (wieloryby-plany.json): {z}' for z in out['spojnosc'][:4]]
     out['wiersze'].append(('spójność pliku (konta, pozycje, zmiany, zlecenia)', '⚠️' if out['spojnosc'] else '✅'))
     return out
+
+
+def lik_k_kontrola(j, now=None):
+    """v731: data/likwidacje.json (ceny likwidacji największych kont, dla „Wykresów”) → lista uwag, najwyżej ⚠️; brak pliku = [] (o braku mówi lista plików)."""
+    if not isinstance(j, dict) or j.get('v') != 1:
+        return []
+    w, zle = wiek_danych(j.get('t'), 'ts', 'k', now or NOW), []
+    if w is None or w > WPL_K_MIN:
+        zle.append('pozycje kont starsze niż zwykle' if w is not None else 'jeszcze bez odczytu pozycji')
+    M = j.get('m')
+    if not isinstance(M, dict) or (w is not None and 'BTC' not in M):
+        return zle + ['brak map albo brak bitcoina']
+    for c, m in M.items():
+        px, B, s, n = (m.get(k) for k in ('px', 'b', 's', 'n')) if isinstance(m, dict) else (None,) * 4
+        if not (hla_k_l(px) and isinstance(B, list) and B and isinstance(s, list) and isinstance(n, list) and all(isinstance(b, list) and len(b) == 4 and all(hla_k_l(x) is not None for x in b) for b in B)):
+            zle.append(f'{c}: zły kształt')
+        elif any((b[1] > 0 and b[0] > px * 1.011) or (b[2] > 0 and b[0] < px / 1.011) for b in B):   # przedział ma szerokość 1%
+            zle.append(f'{c}: likwidacja po złej stronie ceny')
+        elif any(abs(sum(b[i + 1] for b in B) - s[i]) > len(B) + 1 for i in (0, 1)) or sum(b[3] for b in B) != sum(n):
+            zle.append(f'{c}: suma przedziałów inna niż suma pozycji')
+    return zle
+
+
+def at_k_kontrola(j, now=None):
+    """v731: data/narzedzia-at.json → uwagi (najwyżej ⚠️): narzędzia ukryte przez samokontrolę, samokontrola niewykonana od 3 dni; brak pliku = []."""
+    if not isinstance(j, dict) or j.get('v') != 1:
+        return []
+    w, o = wiek_danych(j.get('spr'), 'ts', 'k', now or NOW), []
+    if j.get('zle'):
+        o.append('Wykresy: narzędzia ukryte, bo nie zgadzają się z drugim obliczeniem: ' + ', '.join(map(str, j['zle'][:12])))
+    if w is None or w > 3 * 24 * 60:
+        o.append('Wykresy: codzienna samokontrola narzędzi nie działa od ponad 3 dni')
+    return o
 
 
 # ---------------------------------------------------------------- v454 (F11Z36): RYNKI PROGNOZ I UWAGA DETALU (data/nastroje.json) --------------------
@@ -17813,6 +17850,7 @@ def kontrola():
         for label, st, w, txt, note in WPL_['rows']:
             R['swiezosc'].append({'zrodlo': label, 'status': st, 'wiek_min': w, 'data': txt, 'uwaga': note})
         R['uwagi'] += WPL_['uwagi']
+        R['uwagi'] += [f'Likwidacje (likwidacje.json): {z}' for z in lik_k_kontrola(files.get('likwidacje'))[:4]] + at_k_kontrola(files.get('narzedzia-at'))   # v731
         R['zgodnosc']['wieloryby-plany'] = {'spojnosc': WPL_['spojnosc'], 'wiersze': WPL_['wiersze']} if WPL_['rows'] else None
     except Exception as e:  # noqa
         R['zgodnosc']['wieloryby-plany'] = {'blad': str(e)[:120]}

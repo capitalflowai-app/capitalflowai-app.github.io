@@ -56387,6 +56387,7 @@ ZRODLA_META.update({'hlaave_hl': 'hyperliquid', 'hlaave_aave': 'aave'})   # v453
 #   plan — co chcą zrobić: zlecenia czekające w księdze nie dalej niż WPL_ZASIEG od ceny; zlecenia obronne (stop) osobno. Zlecenie można w każdej chwili wycofać.
 # Konta, które naraz wystawiają kupno i sprzedaż na wielu monetach (animatorzy rynku), są na liście ze znacznikiem, ale nie wchodzą do żadnej sumy. Limit zapytań giełdy liczony jest na adres IP i minutę:
 # pozycje kosztują 2 punkty, zlecenia 20, więc zlecenia czytane są po kolei (najbardziej zaległe najpierw), najwyżej WPL_ZLEC_N kont na przebieg; błąd 429 kończy odczyt bez ponawiania.
+# v731: ceny likwidacji podane przez giełdę przy pozycjach tych kont, zsumowane w przedziałach co 1% ceny (bez adresów) — data/likwidacje.json dla „Wykresów”.
 # Plik wieloryby-plany-stan.json to pamięć zbieracza (ostatnie stany kont, zmiany z 25 h, odczyty zleceń); strona go nie pobiera. Adresy są publiczne i pseudonimowe — nie zgadujemy, do kogo należą.
 import concurrent.futures as _wpl_cf
 import http.client as _wpl_http
@@ -56670,8 +56671,44 @@ def wpl_strona(st, teraz):
 def wpl_stan(j):
     """Pamięć z poprzedniego przebiegu (albo pusta) w pełnym kształcie."""
     j = j if isinstance(j, dict) and j.get('v') == WPL_V else {}
-    d = {k: (j.get(k) if isinstance(j.get(k), t) else t()) for k, t in (('lista', list), ('poz', dict), ('zlec', dict), ('ruch', list), ('hist', list), ('ceny', dict), ('ok', dict))}
+    d = {k: (j.get(k) if isinstance(j.get(k), t) else t()) for k, t in (('lista', list), ('poz', dict), ('zlec', dict), ('ruch', list), ('hist', list), ('ceny', dict), ('ok', dict), ('lik', dict))}
     return {'v': WPL_V, **{k: j.get(k) for k in ('lista_at', 'lista_try', 'poz_at', 'poz_try')}, **d}
+
+
+WPL_LIK_KROK = 0.01                      # v731: likwidacje — szerokość przedziału ceny (logarytm: 1%)
+WPL_LIK_ZASIEG = 0.7                     # dalej od ceny niż tyle (logarytm; ok. −50% / +100%) likwidacja nie wchodzi na mapę
+WPL_LIK_MIN = 4                          # tyle pozycji z ceną likwidacji co najmniej — inaczej moneta bez mapy
+
+
+def wpl_likwidacje(stany, ceny, teraz):
+    """v731: stany kont (clearinghouseState) → {t, n, m: {moneta: {px, s: [long USD, short USD], n: [long, short], b: [[cena, long USD, short USD, pozycji]…]}}}. Cena likwidacji jest
+    podana przez giełdę przy każdej pozycji (brak = pozycja jej nie ma); po złej stronie ceny albo dalej niż WPL_LIK_ZASIEG = pominięta. Bez adresów."""
+    M, kont = {}, 0
+    for s in stany.values():
+        ap = s.get('assetPositions') if isinstance(s, dict) else None
+        if not isinstance(ap, list):
+            continue
+        kont += 1
+        for a in ap:
+            p = a.get('position') if isinstance(a, dict) else None
+            if not isinstance(p, dict):
+                continue
+            c, szi, lp = p.get('coin'), hla_num(p.get('szi'), -1e15, 1e15), hla_num(p.get('liquidationPx'), 0, 1e9)
+            px = ceny.get(c) if isinstance(c, str) else None
+            if not szi or not lp or not px:
+                continue
+            r = _hla_math.log(lp / px)
+            if (r < 0) != (szi > 0) or abs(r) > WPL_LIK_ZASIEG:
+                continue
+            m, usd, i = M.setdefault(c, {'s': [0.0, 0.0], 'n': [0, 0], 'b': {}}), abs(szi) * px, 0 if szi > 0 else 1
+            k = m['b'].setdefault(_hla_math.floor(_hla_math.log(lp) / WPL_LIK_KROK), [0.0, 0.0, 0])
+            m['s'][i] += usd
+            m['n'][i] += 1
+            k[i] += usd
+            k[2] += 1
+    return {'t': teraz, 'n': kont, 'm': {c: {'px': ceny[c], 's': [round(x) for x in m['s']], 'n': m['n'],
+                                             'b': [[wpl_r(_hla_math.exp((k + 0.5) * WPL_LIK_KROK), 6), round(v[0]), round(v[1]), v[2]] for k, v in sorted(m['b'].items())]}
+                                         for c, m in sorted(M.items(), key=lambda kv: (-sum(kv[1]['s']), kv[0])) if sum(m['n']) >= WPL_LIK_MIN}}
 
 
 def build_wieloryby_plany(st, teraz, post):
@@ -56685,7 +56722,7 @@ def build_wieloryby_plany(st, teraz, post):
     st['zlec'] = {a: z for a, z in st['zlec'].items() if a in na}
     wiek, pr = wpl_min(st['poz_at'], teraz), wpl_min(st['poz_try'], teraz)
     ok_p = 'cached'
-    if (wiek is None or wiek >= WPL_POZ_CO_MIN) and (st['ok'].get('poz') is not False or pr is None or pr >= WPL_POZ_BLAD_MIN):
+    if (wiek is None or wiek >= WPL_POZ_CO_MIN or not st['lik']) and (st['ok'].get('poz') is not False or pr is None or pr >= WPL_POZ_BLAD_MIN):
         st['poz_try'] = teraz
         od, blad = wpl_odczyt([k[0] for k in st['lista']], 'clearinghouseState', post)
         nowe = {}
@@ -56704,6 +56741,7 @@ def build_wieloryby_plany(st, teraz, post):
                 st['ruch'] = st['ruch'] + [z]   # nowa lista: po nieudanej budowie zapas zostaje bez tej zmiany
             st['poz'].update({a: [p, w, teraz] for a, (p, w) in nowe.items()})
             st['poz_at'] = teraz
+            st['lik'] = wpl_likwidacje(od, st['ceny'], teraz)   # v731
     gr = _ix_dt(teraz) - datetime.timedelta(hours=WPL_RUCH_H + 1)
     st['ruch'] = [r for r in st['ruch'] if _ix_dt(r[1]) > gr]
     ok_z, kol = 'cached', wpl_zalegle(st, teraz, WPL_ZLEC_N if ok_p == 'cached' else WPL_ZLEC_N_POZ)
@@ -56737,12 +56775,14 @@ def wpl_czesc():
         st, s, ok = build_wieloryby_plany(st, NOW, wpl_post)
         save('wieloryby-plany-stan', st)
         save('wieloryby-plany', s)
+        save('likwidacje', {'v': 1, 'at': NOW, 't': None, 'm': {}, **st['lik']})
         return ok
     except Exception as e:  # noqa
         META['errors'].append(mask(f'Wieloryby, plany: {e}')[:200])
         save('wieloryby-plany-stan', {**zapas, 'at': NOW, 'lista_try': st.get('lista_try')})
         if isinstance(strona, dict):
             save('wieloryby-plany', strona)
+        save('likwidacje', {'v': 1, 'at': NOW, 't': None, 'm': {}, **zapas['lik']})
         return False, False
 
 
