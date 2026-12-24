@@ -4902,6 +4902,7 @@ KAL_KONCE = (('AZJA_SWIETA[in]', 'święta giełdy w Indiach', '2027-04-14'), ('
              ('KAL2_US_PLAN', 'terminy inflacji i zatrudnienia w USA', '2027-12-10'), ('SU_EIA_SWIETA', 'dni bez publikacji danych o ropie i gazie', '2027-12-31'),
              ('KAL_FED_PLAN', 'posiedzenia Fed', '2027-11-17'), ('TD_NYSE_CLOSED', 'święta giełdy w Nowym Jorku', '2028-12-31'),
              ('GZD w index.html', 'dni bez sesji na 13 giełdach w kalendarzu', '2027-12-31'),   # v716: Indie — lista na 2027 rok pewna do 14.04 (przypomina pierwszy wiersz)
+             ('WYG_HK_SWIETA', 'dni wolne giełdy w Hongkongu', '2027-12-31'),   # v739
              ('KALK w narzedzia/strony_seo.py', 'limity IKE i IKZE, stawka OKI w kalkulatorze', '2027-12-31'))   # v634: nowe kwoty ogłasza minister w październiku i listopadzie (Monitor Polski)
 
 
@@ -15986,6 +15987,105 @@ def s247_kontrola(files, now=None):
     return {'spojnosc': zle, 'wiersze': wiersze, 'uwagi': uwagi}
 
 
+# ---------------------------------------------------------------- v739: KALENDARZ WYGASANIA OPCJI I KONTRAKTÓW (data/wygasanie.json) ----------------------------------------------------------------
+# Plik: m {moneta: {px, h, t, r: [{d, c, p, f, i, mp, K}]}} (kwoty w USD, odczyt co ~godzinę razem z dźwignią), stat {rynek: ...} raz na ~20 h, log (piątkowe wygaśnięcia), daty {rynek: {f, o}}, kon {rynek: {d, oi}}.
+# ❌ tylko przy sprzeczności wewnątrz pliku (suma cen wykonania ≠ suma terminu, wypłata większa niż wartość, zły dzień, kwoty ujemne) i gdy opcje na bitcoina nie zgadzają się z osobno liczoną sumą w dzwignia.json.
+# ⚠️: stary odczyt monety, stara statystyka, brak wczorajszego piątku w zapisie, brak ceny rozliczenia.
+PLIKI.insert(PLIKI.index('krypto-dzien'), 'wygasanie')   # przed plikami krypto dziennie (test: PLIKI[-2:] bez zmian)
+LIMIT_MIN['wygasanie'] = 180   # jak dzwignia.json
+WYGK_MONETY = ('BTC', 'ETH', 'SOL', 'XRP')
+WYGK_WIEK_H = 6         # odczyt opcji monety — powyżej ⚠️
+WYGK_STAT_H = 72        # statystyka liczona co ~20 h — trzy nieudane doby z rzędu = ⚠️
+WYGK_DR = (0.85, 2.5)   # suma dwóch giełd wobec jednej z nich (dzwignia.json): 24.12.2026 BTC 1,19 i ETH 1,42; mniej niż 0,85 = zgubione opcje, więcej niż 2,5 = zła jednostka
+
+
+def wyg_kontrola(files, now=None):
+    """Kontrola pliku wygasanie.json bez sieci → {'spojnosc', 'wiersze', 'uwagi'}; brak pliku albo inna wersja = None (raport bez linii)."""
+    j = files.get('wygasanie') if isinstance(files, dict) else None
+    if not isinstance(j, dict) or j.get('v') != 1:
+        return None
+    now = now or NOW
+    zle, uwagi, wiersze = [], [], []
+    M = j.get('m') if isinstance(j.get('m'), dict) else {}
+    dr = (files.get('dzwignia') or {}).get('dr') if isinstance(files.get('dzwignia'), dict) else None
+    wiek = []
+    for m in WYGK_MONETY:
+        w = M.get(m)
+        if not isinstance(w, dict):
+            uwagi.append(f'wygasanie.json: brak opcji {m}'); continue
+        td = _ix_dt_k(w.get('t'))
+        if td is None or not _euk_num(w.get('px'), 1e-6, 1e8) or not isinstance(w.get('r'), list) or not w['r']:
+            zle.append(f'{m}: brak ceny, czasu albo terminów'); continue
+        wiek.append(((now - td).total_seconds() / 3600, m))
+        dni = [r.get('d') for r in w['r']]
+        if dni != sorted(set(dni)):
+            zle.append(f'{m}: terminy nie po kolei albo powtórzone')
+        for r in w['r']:
+            v = [r.get(k) for k in ('c', 'p', 'f', 'i')]
+            if not all(_euk_num(x, 0, 1e13) for x in v):
+                zle.append(f'{m} {r.get("d")}: kwota ujemna albo jej brak'); continue
+            s = r['c'] + r['p']
+            if s <= 0:
+                continue
+            K = r.get('K') or []
+            sk = sum(a[1] + a[2] for a in K)
+            if sk > s * 1.001 + len(K) * 2 + 2:
+                zle.append(f'{m} {r["d"]}: ceny wykonania dają więcej ({sk:.0f}) niż cały termin ({s:.0f})')
+            if r['i'] > s * 5:
+                zle.append(f'{m} {r["d"]}: wypłata {r["i"]:.0f} przy wartości {s:.0f}')
+            if r.get('mp') is not None and not _euk_num(r['mp'], w['px'] * 0.05, w['px'] * 20):
+                zle.append(f'{m} {r["d"]}: cena najmniejszej wypłaty {r["mp"]} przy cenie {w["px"]}')
+        o = ((dr or {}).get(m) or {}).get('opt') if isinstance(dr, dict) else None
+        if m in ('BTC', 'ETH') and isinstance(o, dict) and _euk_num(o.get('oi'), 1, 1e9) and _euk_num(o.get('px'), 1e-6, 1e8):
+            to = _ix_dt_k(o.get('t'))
+            if to is not None and abs((td - to).total_seconds()) < 3 * 3600 and to.date() == td.date() and (to.hour >= 8) == (td.hour >= 8):   # ten sam dzień po tej samej stronie rozliczenia (08:00 UTC)
+                q = sum(r['c'] + r['p'] for r in w['r']) / (o['oi'] * o['px'])
+                wiersze.append((f'{m}: suma opcji {q:.2f} razy suma jednej giełdy z pliku dźwigni', '✅' if WYGK_DR[0] <= q <= WYGK_DR[1] else '⚠️'))
+                if not WYGK_DR[0] <= q <= WYGK_DR[1]:
+                    zle.append(f'{m}: suma opcji {q:.2f} razy suma jednej giełdy z dzwignia.json (dopuszczalne {WYGK_DR[0]}–{WYGK_DR[1]})')
+    if wiek:
+        s = max(wiek)
+        wiersze.append((f'Opcje krypto: {len(wiek)} z {len(WYGK_MONETY)} monet, najstarszy odczyt sprzed {s[0]:.1f} h ({s[1]})', '⚠️' if s[0] > WYGK_WIEK_H else '✅'))
+        if s[0] > WYGK_WIEK_H:
+            uwagi.append(f'wygasanie.json: opcje {s[1]} sprzed {s[0]:.1f} h (próg {WYGK_WIEK_H} h)')
+    D = j.get('daty') if isinstance(j.get('daty'), dict) else {}
+    for m, x in D.items():
+        for k in ('f', 'o'):
+            l = (x or {}).get(k) or []
+            if l != sorted(set(l)):
+                zle.append(f'{m}: daty nie po kolei albo powtórzone')
+            for s in l:
+                try:
+                    sob = dt.date.fromisoformat(s).weekday() > 4
+                except (TypeError, ValueError):
+                    sob = True
+                if sob:
+                    zle.append(f'{m}: termin {s} nie jest dniem roboczym')
+    dzis = now.date().isoformat()
+    bez = [m for m, x in D.items() if not any(s >= dzis for k in ('f', 'o') for s in (x or {}).get(k) or [])]
+    if not D or bez:
+        uwagi.append('wygasanie.json: brak przyszłych terminów (' + (', '.join(bez[:6]) or 'cała tabela') + ')')
+    sa = _ix_dt_k(j.get('stat_at'))
+    h = (now - sa).total_seconds() / 3600 if sa else None
+    wiersze.append((f'Statystyka wygaśnięć: {len(j.get("stat") or {})} rynków' + (f', policzona {h:.0f} h temu' if h is not None else ', brak'), '✅' if h is not None and h <= WYGK_STAT_H else '⚠️'))
+    if h is None or h > WYGK_STAT_H:
+        uwagi.append('wygasanie.json: statystyka ' + (f'sprzed {h:.0f} h (próg {WYGK_STAT_H} h)' if h is not None else 'niepoliczona'))
+    # ostatni piątek po rozliczeniu (08:00 UTC, dajemy 3 h) ma być w zapisie z kwotą, a po dobie także z ceną rozliczenia; przed pierwszym zapisem bez uwag
+    L = [r for r in j.get('log') or [] if isinstance(r, dict)]
+    if L:
+        chw = now - dt.timedelta(hours=11)
+        pt = (chw.date() - dt.timedelta(days=(chw.weekday() - 4) % 7)).isoformat()
+        jest = {r.get('m') for r in L if r.get('d') == pt}
+        brak = [m for m in ('BTC', 'ETH') if m not in jest]
+        if brak:
+            uwagi.append(f'wygasanie.json: w zapisie nie ma piątku {pt} ({", ".join(brak)})')
+        bc = sorted({r['d'] for r in L if r.get('roz') is None and r.get('d') and (now.date() - dt.date.fromisoformat(r['d'])).days >= 2})
+        if bc:
+            uwagi.append(f'wygasanie.json: brak ceny rozliczenia dla {", ".join(bc[-3:])}')
+        wiersze.append((f'Zapis piątków: {len({r.get("d") for r in L})}, ostatni {max(str(r.get("d")) for r in L)}', '⚠️' if brak or bc else '✅'))
+    return {'spojnosc': zle, 'wiersze': wiersze, 'uwagi': uwagi}
+
+
 # ---------------------------------------------------------------- v447 (F11Z35): WALUTY ŚWIATA I KOSZT PIENIĄDZA — KURSY, KURS CENTRALNY JUANA, GILTY (data/waluty.json) --------------------
 # Plik: trzy części (fx, yuan, gilty), każda z własnym czasem pobrania (pole t), rytmem ~6 h (po błędzie ponowienie po 1 h, zbieracz v447) i dniem danych (asof).
 # Wiersze świeżości (najwyżej ⚠️): (1) pobranie części nie starsze niż 24 h — rytm 6 h + 12-godzinna awaria źródła = 18 h; (2) dzień danych: fx — nie starszy niż 4 doby, yuan — 10 dób, gilty — 10 dób.
@@ -18354,6 +18454,17 @@ def kontrola():
     except Exception as e:  # noqa
         R['zgodnosc']['surowce-247'] = {'blad': str(e)[:120]}
         R['uwagi'].append(f'Surowce całą dobę (v446): kontrola przerwana ({str(e)[:80]})')
+    # 3c-v739. Kalendarz wygasania (data/wygasanie.json): sprzeczności w pliku i wobec dzwignia.json (❌), starość odczytów, zapis piątków (⚠) — z plików strony, bez zapytań
+    try:
+        T_wyg = wyg_kontrola(files)
+        if T_wyg:
+            for z_ in T_wyg['spojnosc'][:5]:
+                R['bledy'].append(f'wygasanie.json: sprzeczność w pliku — {z_}')
+            R['uwagi'] += T_wyg['uwagi']
+        R['zgodnosc']['wygasanie'] = {k_: T_wyg[k_] for k_ in ('spojnosc', 'wiersze')} if T_wyg else None
+    except Exception as e:  # noqa
+        R['zgodnosc']['wygasanie'] = {'blad': str(e)[:120]}
+        R['uwagi'].append(f'Kalendarz wygasania (v739): kontrola przerwana ({str(e)[:80]})')
     # 3c-v447. Waluty świata i koszt pieniądza (data/waluty.json): wiek pobrania i dnia danych każdej części, spójność w pliku — z plików strony, bez zapytań; najwyżej ⚠️
     try:
         WL_ = wl_k_kontrola(files.get('waluty'))
@@ -19399,6 +19510,11 @@ def raport_md(R):
             L.append('- Surowce całą dobę, kontrakty na ropę, gaz, złoto, srebro i miedź (z pliku strony): ' + (f'? kontrola przerwana ({s247z["blad"]})' if s247z.get('blad') else
                      ('sprzeczności w pliku: ' + '; '.join(s247z['spojnosc'][:3]) + ' ❌ · ' if s247z.get('spojnosc') else '')
                      + ' · '.join(f'{o} {zn}' for o, zn in s247z.get('wiersze') or []) or '—') + '.')
+        wygz = Z.get('wygasanie')   # v739: kalendarz wygasania — sprzeczności, starość odczytów, zapis piątków; brak pliku = bez linii
+        if wygz:
+            L.append('- Kalendarz wygasania, opcje i kontrakty terminowe (z pliku strony): ' + (f'? kontrola przerwana ({wygz["blad"]})' if wygz.get('blad') else
+                     ('sprzeczności w pliku: ' + '; '.join(wygz['spojnosc'][:3]) + ' ❌ · ' if wygz.get('spojnosc') else '')
+                     + ' · '.join(f'{o} {zn}' for o, zn in wygz.get('wiersze') or []) or '—') + '.')
         srz = Z.get('surowce-raporty')   # v320: raporty miesięczne o surowcach — sprzeczności w pliku i porównania; brak pliku = bez linii
         if srz:
             L.append('- Surowce — raporty miesięczne (podaż ropy, zboża, uran; z plików strony): ' + (f'? kontrola przerwana ({srz["blad"]})' if srz.get('blad') else

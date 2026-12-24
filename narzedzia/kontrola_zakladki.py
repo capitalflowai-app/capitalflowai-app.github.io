@@ -395,6 +395,21 @@ def oceny_wykresy(w):
     return out
 
 
+def oceny_kalendarz(w):
+    """v739: zakładka „Kalendarz wygasania” (ten sam przebieg co „Wykresy”); brak pliku danych to najwyżej ⚠️ (plik ocenia osobna kontrola), ❌ = błąd strony."""
+    T = (w.get('tab') or {}).get('expiry')
+    if not isinstance(T, dict):
+        return []
+    pr, br, pu, art = T.get('przelaczenie'), T.get('brak') or '', T.get('puste') or [], T.get('artefakty') or []
+    out = [_ocena('KALENDARZ', '✅' if pr else '❌', 'przełączenie zakładki', 'zakładka', '' if pr else '; '.join(T.get('uwagi') or []))]
+    if pr and br:
+        out.append(_ocena('KALENDARZ', '⚠️', 'wykresy', 'wykresy', br))
+    elif pr:
+        out.append(_ocena('KALENDARZ', '❌' if pu else '✅', f'wykresy przy każdym wyborze ({T.get("widoki") or 0} przycisków)', 'wykresy', '; '.join(pu[:3])))
+        out.append(_ocena('KALENDARZ', '❌' if art else '✅', 'napisy-błędy (NaN, undefined…)', 'tekst', art[0] if art else ''))
+    return out
+
+
 def zakladka_wykresy(pr, zr, termin_zostalo, czas, port=0, prog=None):
     """v672: osobny przebieg (własny limit czasu — jego kłopot nie psuje oceny trzech zakładek); ⚠️/❌ tylko po potwierdzeniu drugim przebiegiem."""
     def zostalo():
@@ -409,7 +424,7 @@ def zakladka_wykresy(pr, zr, termin_zostalo, czas, port=0, prog=None):
             if o is None:
                 return [_ocena('WYKRESY', 'ℹ️', 'zakładka', 'zakładka', f'nie sprawdzono ({p.get("brak") or p.get("stan")})')]
             return [dict(x, p='ℹ️', u=((x['u'] + ' ') if x['u'] else '') + '(niepotwierdzone)') if x['p'] in ('⚠️', '❌') else x for x in o]
-        n = oceny_wykresy(p['wynik'])
+        n = oceny_wykresy(p['wynik']) + oceny_kalendarz(p['wynik'])
         if o is not None:
             return potwierdz(o, n)
         o = n
@@ -602,7 +617,7 @@ def zakladki_wiersze(Z):
              f'potem to samo przy {len(Z.get("scenariusze") or [])} podmienionych plikach danych (kopia strony, żywa strona bez zmian). '
              f'Kroków: {w.get("kroki", "—")}; czas: {str(c.get("razem_s", "—")).replace(".", ",")} s'
              + ('; potwierdzone drugim przebiegiem' if Z.get('potwierdzenie') else '') + '.')
-    for tn in [z[1] for z in ZAKL_NAZWY] + ['WYKRESY', 'wszystkie']:
+    for tn in [z[1] for z in ZAKL_NAZWY] + ['WYKRESY', 'KALENDARZ', 'wszystkie']:
         ocz = [x for x in Z.get('oceny') or [] if x['z'] == tn]
         if not ocz:
             continue

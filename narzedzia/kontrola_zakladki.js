@@ -378,10 +378,30 @@
     if (P0) { var pe = s.querySelector('#wf-iv [data-wfi="' + P0[0] + '"]'); if (pe) pe.click(); }
   }
 
+  async function zakladkaKalendarz() {   /* v739: „Kalendarz wygasania” — każdy rynek, okres i okno statystyki: rysunki są, bez napisów-błędów */
+    var b = document.getElementById('nav-expiry'), s = document.getElementById('page-expiry');
+    var o = KZ.tab.expiry = { nazwa: 'KALENDARZ', przelaczenie: false, uwagi: [], artefakty: [], widoki: 0, puste: [], brak: '' };
+    if (!b || !s) { o.uwagi.push('brak przycisku albo strony'); return; }
+    b.click();
+    for (var c = 0; c < 80 && !s.querySelector('#kwy-kal svg'); c++) await czekaj(250);
+    o.przelaczenie = vis(s) && !!s.querySelector('h1');
+    if (!o.przelaczenie) { o.uwagi.push('strona „Kalendarz wygasania” się nie otworzyła'); return; }
+    if (!s.querySelector('#kwy-kal svg')) { o.brak = tekst(s.querySelector('#kwy-msg') || s, 80) || 'brak kalendarza po 20 s'; return; }
+    var K = Array.prototype.map.call(s.querySelectorAll('[data-kwz]'), function (e) { return [e.getAttribute('data-kwz'), e.getAttribute('data-kwv')]; });
+    for (var i = 0; i < K.length; i++) {
+      var q = '[data-kwz="' + K[i][0] + '"][data-kwv="' + K[i][1] + '"]', e = s.querySelector(q), n = K[i].join(' ');
+      if (!e) { o.puste.push(n + ': przycisk zniknął'); continue; }
+      e.click(); await czekaj(40); o.widoki++; e = s.querySelector(q);
+      if (!e || e.getAttribute('aria-pressed') !== 'true') o.puste.push(n + ': nie został zaznaczony');
+      ['kwy-kal', 'kwy-a', 'kwy-b', 'kwy-s1', 'kwy-s2', 'kwy-s3'].forEach(function (id) { var x = document.getElementById(id); if (x && vis(x.parentNode) && !x.querySelector('svg,table')) o.puste.push(n + ': ' + id); });
+      artefakty(s).forEach(function (x) { if (o.artefakty.length < 6) o.artefakty.push(n + ': ' + x); });
+    }
+  }
+
   async function glowne() {
     try {
       sig('start');
-      if (KZ.tryb === 'wykresy') { await zakladkaWykresy(); await koniec(); return; }   /* v672: osobny przebieg — powolne źródło świec nie przerwie pomiaru trzech zakładek */
+      if (KZ.tryb === 'wykresy') { await zakladkaKalendarz(); await zakladkaWykresy(); await koniec(); return; }   /* v672: osobny przebieg — powolne źródło świec nie przerwie pomiaru trzech zakładek */
       /* pierwszy widok GLOBAL (od v548 zakładką domyślną jest „Dziś” — wchodzimy w GLOBAL jak czytelnik) */
       try { var tg = document.getElementById('tab-global'); if (tg && tg.getAttribute('aria-selected') !== 'true') tg.click(); } catch (e) { /* bez przycisku — jak dotąd */ }
       var v = await pierwszyWidok('global', 30000);

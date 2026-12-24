@@ -37777,6 +37777,14 @@ def main():
     except Exception as e:
         META['errors'].append(mask(f'{WD_LABEL}: {e}')); META['ok']['swiat-dzien'] = False
         if prev_wd: save('swiat-dzien', prev_wd)
+    # v739: kalendarz wygasania opcji i kontraktów (data/wygasanie.json) — po surowcach, raporcie pozycji i pliku świat dziennie, z których bierze liczby; opcje krypto co ~godzinę, statystyka raz na dobę
+    try:
+        META['ok']['wyg_opc'], META['ok']['wyg_stat'] = build_wygasanie()
+    except Exception as e:  # noqa — zostaje poprzedni plik
+        META['errors'].append(mask(f'Kalendarz wygasania: {e}')[:200]); META['ok']['wyg_opc'] = META['ok']['wyg_stat'] = False
+        prev_wy = previous('wygasanie')
+        if isinstance(prev_wy, dict):
+            save('wygasanie', prev_wy)
     # v535: historia faz „Cyklu rynku” (data/cykl.json, kilka KB) z pliku świat dziennie tego przebiegu — bez sieci; awaria = uwaga w meta i poprzedni plik (strona działa wtedy jak w v534)
     prev_cy = previous('cykl')
     try:
@@ -55504,6 +55512,573 @@ def sur247_czesc():
 
 
 ZRODLA_META.update({'sur247': 'kraken'})   # v446: ta sama giełda kontraktów i ta sama odpowiedź co część `kr` dźwigni — liczba źródeł bez zmian
+
+
+# ===================== v739: KALENDARZ WYGASANIA — OPCJE I KONTRAKTY TERMINOWE (data/wygasanie.json) =====================
+# Zakładka „Kalendarz wygasania” (zgoda właściciela 24.12.2026). Cztery części w jednym pliku:
+#  * m     — krypto: otwarte opcje BTC, ETH, SOL i XRP na dwóch giełdach (te same, z których czyta dźwignia) według terminu i ceny wykonania; co WYG_EVERY min, w piątek przed rozliczeniem przy każdym przebiegu;
+#  * daty  — terminy świata z REGUŁ giełd (ostatni dzień handlu kontraktem, dzień wygaśnięcia opcji), bez zapytań. Reguły sprawdzone 24.12.2026 na plikach giełd: ropa Brent i WTI, gaz w Europie i w USA, indeks dolara,
+#            kawa, cukier, kakao, Londyn, Tokio (test WygasanieV739). Święta USA i Wielkiej Brytanii liczy reguła, Tokio ma tabelę JPX_SWIETA, Hongkong — WYG_HK_SWIETA (przypomina o niej kontrola);
+#  * kon   — otwarte kontrakty terminowe rynków świata z cotygodniowego raportu urzędu, który strona już ma (cftc.json, surowce.json) — bez nowych zapytań;
+#  * stat  — co cena robiła przy wygaśnięciach miesięcznych: krypto z cen rozliczeniowych giełdy (konfig/wygasanie_ceny.json + nowsze dni z API), świat z kursów funduszy (swiat-dzien.json); raz na ~dobę.
+# Do tego `log`: zapis każdego piątkowego wygaśnięcia krypto (ostatni stan przed rozliczeniem i cena rozliczenia) — giełda nie podaje historii otwartych pozycji, więc zbieramy ją sami od 25.12.2026.
+# Kwot opcji z USA nie ma celowo: izba rozliczeniowa nie pozwala ich pobierać automatem ani rozpowszechniać. Moneta jest cała z jednego odczytu albo cała poprzednia (WYG_ZAPAS_H) — nigdy suma bez jednej giełdy.
+WYG_V = 1
+WYG_EVERY = 55             # min — jak dźwignia
+WYG_STAT_H = 20            # h — przeliczenie statystyki
+WYG_LIMIT = 90             # s — własny budżet zapytań tej części; bez niego obowiązywałby dawno miniony termin dźwigni (_LEV_TERMIN) i druga giełda byłaby zawsze pomijana
+WYG_ZAPAS_H = 24           # h — moneta, która zawiodła, zostaje z poprzedniego pliku najwyżej tyle
+WYG_LOG_MAX = 480          # wierszy zapisu (4 monety × ~120 piątków)
+WYG_MIN_TERMINOW = 3       # mniej terminów z otwartymi opcjami = zły odczyt (24.12.2026: BTC 12, ETH 12, SOL 9, XRP 9)
+WYG_KRYPTO = (('BTC', 'btc_usd'), ('ETH', 'eth_usd'), ('SOL', 'sol_usdc'), ('XRP', 'xrp_usdc'))   # moneta, indeks ceny rozliczeniowej
+WYG_ZAKRES = {'BTC': (1000.0, 5e6), 'ETH': (50.0, 5e5), 'SOL': (1.0, 5e4), 'XRP': (0.05, 5e3)}   # USD — straż jednostki
+WYG_CENY_PLIK = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'konfig', 'wygasanie_ceny.json')
+WYG_PRZOD, WYG_WSTECZ = 200, 110   # dni terminów świata w pliku
+WYG_P = 0.01               # próg „słabego śladu” (ok. 60 porównań naraz)
+WYG_STAT_MIN = 24          # wygaśnięć — mniej = rynek bez statystyki
+WYG_SRC = ('opcje: dwie giełdy opcji krypto (stan otwartych pozycji według instrumentu); terminy świata: reguły giełd; otwarte kontrakty: cotygodniowy raport urzędu nadzoru i giełdy w Londynie; '
+           'statystyka: ceny rozliczeniowe giełdy opcji i kursy funduszy')
+WYG_UNIT = ('m: USD (liczba monet × cena teraz); c = na wzrost, p = na spadek, f = kontrakty terminowe, i = wypłata przy dzisiejszej cenie, mp = cena najmniejszej wypłaty, K = [cena wykonania, na wzrost, na spadek]; '
+            'kon: liczba kontraktów; stat: % (m = mediana wielkości ruchu, u = ile razy na 100 cena rosła; 0 na końcu = zwykłe piątki albo tygodnie)')
+WYG_HK_SWIETA = frozenset(('2026-07-01', '2026-10-01', '2026-10-19', '2026-12-25', '2026-12-26', '2027-01-01', '2027-02-06', '2027-02-08', '2027-02-09', '2027-03-26', '2027-03-27', '2027-03-29',
+                           '2027-04-05', '2027-05-01', '2027-05-13', '2027-06-09', '2027-07-01', '2027-09-16', '2027-10-01', '2027-10-08', '2027-12-25', '2027-12-27'))
+WYG_HK_DO = '2027-12-31'   # po tym dniu bez terminów Hongkongu (brak, nie zgadywanie), dopóki nie ma tabeli na kolejny rok
+
+
+def wyg_wielkanoc(y):
+    """Niedziela wielkanocna (kalendarz gregoriański)."""
+    a, b, c = y % 19, y // 100, y % 100
+    h = (19 * a + b - b // 4 - (b - (b + 8) // 25 + 1) // 3 + 15) % 30
+    k = (32 + 2 * (b % 4) + 2 * (c // 4) - h - c % 4) % 7
+    m = (a + 11 * h + 22 * k) // 451
+    x = h + k - 7 * m + 114
+    return datetime.date(y, x // 31, x % 31 + 1)
+
+
+def wyg_wolne_us(y):
+    """Dni wolne giełd w USA (reguła giełdy: sobota → piątek, niedziela → poniedziałek; Nowy Rok w sobotę bez dnia wolnego)."""
+    dn = datetime.timedelta(days=1)
+    obs = lambda d: d - dn if d.weekday() == 5 else d + dn if d.weekday() == 6 else d   # noqa: E731
+    maj = datetime.date(y, 5, 31)
+    out = {_sr_nty(y, 1, 0, 3), _sr_nty(y, 2, 0, 3), wyg_wielkanoc(y) - 2 * dn, maj - datetime.timedelta(days=maj.weekday()), obs(datetime.date(y, 6, 19)), obs(datetime.date(y, 7, 4)),
+           _sr_nty(y, 9, 0, 1), _sr_nty(y, 11, 3, 4), obs(datetime.date(y, 12, 25))}
+    n = datetime.date(y, 1, 1)
+    if n.weekday() != 5:
+        out.add(obs(n))
+    return out
+
+
+def wyg_wolne_uk(y):
+    """Dni wolne w Londynie (dzień wolny w weekend → najbliższy wolny dzień roboczy po nim)."""
+    dn = datetime.timedelta(days=1)
+    maj, sie, w = datetime.date(y, 5, 31), datetime.date(y, 8, 31), wyg_wielkanoc(y)
+    out = {w - 2 * dn, w + dn, _sr_nty(y, 5, 0, 1), maj - datetime.timedelta(days=maj.weekday()), sie - datetime.timedelta(days=sie.weekday())}
+    for d in (datetime.date(y, 1, 1), datetime.date(y, 12, 25), datetime.date(y, 12, 26)):
+        while d.weekday() > 4 or d in out:
+            d += dn
+        out.add(d)
+    return out
+
+
+def wyg_rob(d, k):
+    """Czy d jest dniem roboczym kalendarza k ('us', 'uk', 'jp', 'hk')."""
+    if d.weekday() > 4:
+        return False
+    if k == 'jp':
+        return jpx_bday(d)
+    if k == 'hk':
+        return d.isoformat() not in WYG_HK_SWIETA
+    return d not in (wyg_wolne_us if k == 'us' else wyg_wolne_uk)(d.year)
+
+
+def wyg_cof(d, n, k):
+    """n dni roboczych kalendarza k przed dniem d."""
+    while n > 0:
+        d -= datetime.timedelta(days=1)
+        n -= wyg_rob(d, k)
+    return d
+
+
+def wyg_kon_mies(y, m, n, k):
+    """n-ty od końca dzień roboczy miesiąca."""
+    return wyg_cof(datetime.date(y + (m == 12), m % 12 + 1, 1), n, k)
+
+
+def wyg_trzeci(y, m, k):
+    """Trzeci piątek miesiąca, a gdy giełda wtedy nie działa — poprzednia sesja."""
+    d = _sr_nty(y, m, 4, 3)
+    return d if wyg_rob(d, k) else wyg_cof(d, 1, k)
+
+
+def wyg_wti(y, m):
+    d = datetime.date(y, m, 25)
+    return wyg_cof(d if wyg_rob(d, 'us') else wyg_cof(d, 1, 'us'), 3, 'us')
+
+
+def wyg_brent(y, m):
+    """Ostatni dzień roboczy miesiąca; w grudniu przedostatni (dzień przed Nowym Rokiem nie jest terminem)."""
+    return wyg_kon_mies(y, m, 2 if m == 12 else 1, 'uk')
+
+
+def wyg_vix(y, m):
+    """Środa 30 dni przed trzecim piątkiem następnego miesiąca; święto w tę środę albo w ten piątek → poprzedni dzień roboczy."""
+    p = _sr_nty(y + (m == 12), m % 12 + 1, 4, 3)
+    d = p - datetime.timedelta(days=30)
+    return d if wyg_rob(d, 'us') and wyg_rob(p, 'us') else wyg_cof(d, 1, 'us')
+
+
+def wyg_cme_btc(y, m):
+    """Ostatni piątek miesiąca, dzień roboczy w USA i w Londynie (inaczej wcześniejszy)."""
+    d = datetime.date(y + (m == 12), m % 12 + 1, 1) - datetime.timedelta(days=1)
+    d -= datetime.timedelta(days=(d.weekday() - 4) % 7)
+    while not (wyg_rob(d, 'us') and wyg_rob(d, 'uk')):
+        d -= datetime.timedelta(days=1)
+    return d
+
+
+_WYG_M, _WYG_Q = tuple(range(1, 13)), (3, 6, 9, 12)
+WYG_REGULY = (   # (rynek, 'f' kontrakt terminowy — ostatni dzień handlu | 'o' opcje — dzień wygaśnięcia, miesiące, reguła)
+    ('CME', 'f', _WYG_M, wyg_cme_btc),
+    ('SPX', 'f', _WYG_Q, lambda y, m: wyg_trzeci(y, m, 'us')), ('SPX', 'o', _WYG_M, lambda y, m: wyg_trzeci(y, m, 'us')),
+    ('NDX', 'f', _WYG_Q, lambda y, m: wyg_trzeci(y, m, 'us')), ('NDX', 'o', _WYG_M, lambda y, m: wyg_trzeci(y, m, 'us')),
+    ('VIX', 'o', _WYG_M, wyg_vix),
+    ('DAX', 'f', _WYG_Q, lambda y, m: wyg_trzeci(y, m, 'uk')), ('DAX', 'o', _WYG_M, lambda y, m: wyg_trzeci(y, m, 'uk')),
+    ('FTSE', 'f', _WYG_Q, lambda y, m: wyg_trzeci(y, m, 'uk')), ('FTSE', 'o', _WYG_M, lambda y, m: wyg_trzeci(y, m, 'uk')),
+    ('WIG20', 'f', _WYG_Q, lambda y, m: wyg_trzeci(y, m, 'uk')),
+    ('N225', 'f', _WYG_Q, lambda y, m: wyg_cof(_sr_nty(y, m, 4, 2), 1, 'jp')),
+    ('HSI', 'f', _WYG_M, lambda y, m: wyg_kon_mies(y, m, 2, 'hk')),
+    ('GLD', 'f', (2, 4, 6, 8, 10, 12), lambda y, m: wyg_kon_mies(y, m, 3, 'us')), ('SLV', 'f', (3, 5, 7, 9, 12), lambda y, m: wyg_kon_mies(y, m, 3, 'us')),
+    ('MIEDZ', 'f', (3, 5, 7, 9, 12), lambda y, m: wyg_kon_mies(y, m, 3, 'us')),
+    ('USO', 'f', _WYG_M, wyg_wti), ('BRENT', 'f', _WYG_M, wyg_brent), ('GAZUS', 'f', _WYG_M, lambda y, m: wyg_kon_mies(y, m, 3, 'us')), ('GAZEU', 'f', _WYG_M, lambda y, m: wyg_kon_mies(y, m, 2, 'uk')),
+    ('PSZEN', 'f', (3, 5, 7, 9, 12), lambda y, m: wyg_cof(datetime.date(y, m, 15), 1, 'us')), ('KUKUR', 'f', (3, 5, 7, 9, 12), lambda y, m: wyg_cof(datetime.date(y, m, 15), 1, 'us')),
+    ('SOJA', 'f', (1, 3, 5, 7, 8, 9, 11), lambda y, m: wyg_cof(datetime.date(y, m, 15), 1, 'us')),
+    ('KAWA', 'f', (3, 5, 7, 9, 12), lambda y, m: wyg_kon_mies(y, m, 9, 'us')), ('CUKIER', 'f', (2, 4, 6, 9), lambda y, m: wyg_kon_mies(y, m, 1, 'us')),
+    ('KAKAO', 'f', (3, 5, 7, 9, 12), lambda y, m: wyg_kon_mies(y, m, 12, 'us')),
+    ('EUR', 'f', _WYG_Q, lambda y, m: wyg_cof(_sr_nty(y, m, 2, 3), 2, 'us')), ('DXY', 'f', _WYG_Q, lambda y, m: wyg_cof(_sr_nty(y, m, 2, 3), 2, 'us')),
+    ('UST10', 'f', _WYG_Q, lambda y, m: wyg_kon_mies(y, m, 8, 'us')))
+WYG_KON = {'SPX': ('cftc', 'spx'), 'CME': ('cftc', 'btc'), 'EUR': ('cftc', 'eur'), 'DXY': ('cftc', 'usd'), 'UST10': ('cftc', 'ust10'), 'GLD': ('su', 'cftc', 'gold'), 'SLV': ('su', 'cftc', 'silver'),
+           'MIEDZ': ('su', 'cftc', 'copper'), 'USO': ('su', 'cftc', 'wti'), 'GAZUS': ('su', 'cftc', 'ng'), 'PSZEN': ('su', 'cftc', 'wheat'), 'KUKUR': ('su', 'cftc', 'corn'), 'SOJA': ('su', 'cftc', 'soy'),
+           'KAWA': ('su', 'cftc', 'coffee'), 'CUKIER': ('su', 'cftc', 'sugar'), 'KAKAO': ('su', 'cftc', 'cocoa'), 'BRENT': ('su', 'ice', 'brent')}
+
+
+def wyg_daty(dzis):
+    """Terminy świata z reguł → {rynek: {'f': [dni], 'o': [dni]}} od dzis − WYG_WSTECZ do dzis + WYG_PRZOD (date)."""
+    od, do = dzis - datetime.timedelta(days=WYG_WSTECZ), dzis + datetime.timedelta(days=WYG_PRZOD)
+    out, mies = {}, []
+    y, m = od.year, od.month
+    while (y, m) <= (do.year, do.month):
+        mies.append((y, m))
+        y, m = (y + 1, 1) if m == 12 else (y, m + 1)
+    for r, k, ms, f in WYG_REGULY:
+        dni = [d.isoformat() for y, m in mies if m in ms for d in (f(y, m),) if od <= d <= do]
+        out.setdefault(r, {})[k] = [d for d in dni if r != 'HSI' or d <= WYG_HK_DO]
+    return out
+
+
+def wyg_kon(cftc, su):
+    """Otwarte kontrakty według tygodnia z plików strony → {rynek: {'d': [dni], 'oi': [liczba]}}; brak rynku albo zły kształt = bez wpisu."""
+    out = {}
+    poz = (su or {}).get('pozycje') if isinstance(su, dict) else None
+    for r, p in WYG_KON.items():
+        try:
+            if p[0] == 'cftc':
+                h = cftc['markets'][p[1]]['hist']; d, oi = h['dates'], h['oi']
+            else:
+                h = poz[p[1]][p[2]]['h']; d, oi = h['d'], h['oi']
+        except (KeyError, TypeError):
+            continue
+        w = [(a, b) for a, b in zip(d, oi) if azja_dzien(a) and lev_num(b) and lev_num(b) > 0][-13:]
+        if len(w) >= 2:
+            out[r] = {'d': [a for a, _ in w], 'oi': [int(b) for _, b in w]}
+    return out
+
+
+def wyg_najmniej(K):
+    """Cena wykonania, przy której posiadacze opcji dostają razem najmniej ({cena: [na wzrost, na spadek]} w monetach)."""
+    S = sorted(K)
+    c = p = wc = wp = 0.0   # sumy z lewej (na wzrost) i z prawej (na spadek)
+    lewa, prawa = [], [0.0] * len(S)
+    for i, s in enumerate(S):
+        if i:
+            wc += c * (s - S[i - 1])
+        lewa.append(wc); c += K[s][0]
+    for i in range(len(S) - 1, -1, -1):
+        if i < len(S) - 1:
+            wp += p * (S[i + 1] - S[i])
+        prawa[i] = wp; p += K[S[i]][1]
+    return min(range(len(S)), key=lambda i: (lewa[i] + prawa[i], i)) if S else None
+
+
+def wyg_krok(px):
+    """Szerokość słupka cen: „okrągła” liczba najbliższa 1/65 ceny."""
+    r = px * 0.8 / 52
+    e = 10.0 ** math.floor(math.log10(r))
+    return min((x * e for x in (1, 2, 2.5, 5, 10)), key=lambda q: abs(q - r))
+
+
+def wyg_dodaj(M, m, d, k, c, p):
+    q = M.setdefault(m, {}).setdefault(d, {'K': {}, 'f': 0.0})['K'].setdefault(k, [0.0, 0.0])
+    q[0] += c; q[1] += p
+
+
+def wyg_dr(M, PX, cur):
+    """Opcje z pierwszej giełdy (waluta rozliczenia cur: BTC, ETH albo USDC — tam także SOL i XRP) → M, ceny indeksu → PX. Zwraca liczbę wierszy."""
+    j = get_json(DR_URL + f'get_book_summary_by_currency?currency={cur}&kind=option', timeout=lev_tmo())
+    R = j.get('result') if isinstance(j, dict) else None
+    if not isinstance(R, list) or not R:
+        raise ValueError(f'opcje {cur}: brak instrumentów')
+    n = 0
+    for r in R:
+        nazwa = str(r.get('instrument_name') or '') if isinstance(r, dict) else ''
+        d, kind = dr_exp(nazwa)
+        oi = lev_num(r.get('open_interest')) if d else None
+        if not d or kind not in ('P', 'C') or oi is None or oi < 0:
+            continue
+        czesci = nazwa.split('-')
+        k, m = lev_num(czesci[2].replace('d', '.')), czesci[0].split('_')[0]
+        if not k or k <= 0 or m not in WYG_ZAKRES:
+            continue
+        n += 1
+        if oi:
+            wyg_dodaj(M, m, d, k, oi if kind == 'C' else 0.0, oi if kind == 'P' else 0.0)
+        p = lev_num(r.get('estimated_delivery_price'))
+        if p:
+            PX.setdefault(m, []).append(p)
+    if not n:
+        raise ValueError(f'opcje {cur}: brak wierszy z liczbami')
+    return n
+
+
+def wyg_dr_fut(M, m):
+    j = get_json(DR_URL + f'get_book_summary_by_currency?currency={m}&kind=future', timeout=lev_tmo())
+    R = j.get('result') if isinstance(j, dict) else None
+    if not isinstance(R, list) or not R:
+        raise ValueError(f'kontrakty {m}: brak instrumentów')
+    for r in R:
+        t = dr_fut_exp(r.get('instrument_name')) if isinstance(r, dict) else None
+        oi = lev_num(r.get('open_interest')) if t else None
+        if t and oi and oi > 0:
+            M.setdefault(m, {}).setdefault(t.date().isoformat(), {'K': {}, 'f': 0.0})['f'] += oi
+
+
+def wyg_okx_dzien(s):
+    try:
+        return datetime.datetime.strptime(str(s), '%y%m%d').date().isoformat()
+    except ValueError:
+        return None
+
+
+def wyg_okx(M, m):
+    n = 0
+    for r in okx_get(f'public/open-interest?instType=OPTION&instFamily={m}-USD'):
+        p = str(r.get('instId') or '').split('-') if isinstance(r, dict) else []
+        d, oi = (wyg_okx_dzien(p[2]), lev_num(r.get('oiCcy'))) if len(p) == 5 and p[4] in ('C', 'P') else (None, None)
+        k = lev_num(p[3]) if d else None
+        if not d or not k or oi is None or oi < 0:
+            continue
+        n += 1
+        if oi:
+            wyg_dodaj(M, m, d, k, oi if p[4] == 'C' else 0.0, oi if p[4] == 'P' else 0.0)
+    if not n:
+        raise ValueError(f'druga giełda, opcje {m}: brak wierszy z liczbami')
+
+
+def wyg_okx_fut(M, R, m):
+    for r in R:
+        p = str(r.get('instId') or '').split('-') if isinstance(r, dict) else []
+        d = wyg_okx_dzien(p[-1]) if len(p) == 3 and p[0] == m else None
+        u = lev_num(r.get('oiUsd')) if d else None
+        if d and u and u > 0:
+            M.setdefault(m, {}).setdefault(d, {'K': {}, 'f': 0.0})['f'] += u
+
+
+def wyg_minal(d, now=None):
+    """Czy termin d (tekst) już się rozliczył: 08:00 UTC tego dnia minęła."""
+    return (now or NOW) >= d + 'T08:00:00+00:00'
+
+
+def wyg_moneta(T, px, now=None):
+    """Terminy jednej monety → {px, h, t, r: [{d, c, p, f, i, mp, K}]} (USD przy cenie teraz)."""
+    h, R = wyg_krok(px), []
+    for d in sorted(T):
+        if wyg_minal(d, now):
+            continue
+        K = {k: v for k, v in T[d]['K'].items() if v[0] + v[1] > 0}
+        c, p = sum(v[0] for v in K.values()), sum(v[1] for v in K.values())
+        if (c + p) * px + T[d]['f'] < 1:
+            continue
+        i = sum(v[0] * max(0.0, px - k) + v[1] * max(0.0, k - px) for k, v in K.items())
+        B = {}
+        for k, v in K.items():
+            if px * .55 <= k <= px * 1.6:
+                q = B.setdefault(round(round(k / h) * h, 6), [0.0, 0.0]); q[0] += v[0] * px; q[1] += v[1] * px
+        mp = wyg_najmniej(K)
+        R.append({'d': d, 'c': round(c * px), 'p': round(p * px), 'f': round(T[d]['f']), 'i': round(i), 'mp': None if mp is None else sorted(K)[mp],
+                  'K': [[k, round(v[0]), round(v[1])] for k, v in sorted(B.items())]})
+    return {'px': round(px, 4), 'h': h, 't': now or NOW, 'r': R}
+
+
+def wyg_krypto(prev=None):
+    """Część krypto → ({moneta: wpis}, [błędy]). Moneta w całości z tego odczytu albo w całości z poprzedniego pliku (do WYG_ZAPAS_H godzin)."""
+    pm = prev.get('m') if isinstance(prev, dict) and isinstance(prev.get('m'), dict) else {}
+    M, PX, zle, fails = {}, {}, set(), []
+
+    def proba(kto, f):
+        try:
+            f()
+        except Exception as e:  # noqa — jedna giełda albo waluta nie psuje pozostałych monet
+            zle.update(kto); fails.append(mask(str(e))[:120])
+    okf = []
+    proba(('BTC', 'ETH'), lambda: okf.extend(okx_get('public/open-interest?instType=FUTURES')))
+    for m in ('BTC', 'ETH'):
+        for f in (lambda: wyg_dr(M, PX, m), lambda: wyg_dr_fut(M, m), lambda: wyg_okx(M, m), lambda: wyg_okx_fut(M, okf, m)):
+            proba((m,), f)
+    proba([m for m, _ in WYG_KRYPTO], lambda: wyg_dr(M, PX, 'USDC'))   # tu też część opcji na BTC i ETH — bez niej suma byłaby za mała
+    out = {}
+    for m, _ in WYG_KRYPTO:
+        w = None
+        if m not in zle:
+            p = sorted(PX.get(m) or ())
+            px = p[len(p) // 2] if p else None
+            lo, hi = WYG_ZAKRES[m]
+            if px is None or not lo <= px <= hi:
+                fails.append(f'{m}: cena poza zakresem ({px})')
+            else:
+                w = wyg_moneta(M.get(m) or {}, px)
+                if sum(1 for r in w['r'] if r['c'] + r['p'] > 0) < WYG_MIN_TERMINOW:
+                    fails.append(f'{m}: za mało terminów ({len(w["r"])})'); w = None
+        if w is None and isinstance(pm.get(m), dict) and _zapas_wiek_ok(pm[m].get('t'), WYG_ZAPAS_H / 24):
+            w = pm[m]
+        if w is not None:
+            out[m] = w
+    return out, fails
+
+
+def wyg_log(prev):
+    """Zapis piątkowych wygaśnięć: termin, który był w poprzednim pliku, a już się rozliczył → wiersz z ostatnim stanem przed rozliczeniem; roz = cena rozliczenia (uzupełniana osobno)."""
+    if not isinstance(prev, dict):
+        return []
+    log = [r for r in prev.get('log') or [] if isinstance(r, dict) and r.get('m') and r.get('d')]
+    mam = {(r['m'], r['d']) for r in log}
+    for m, w in (prev.get('m') or {}).items():
+        for r in (w.get('r') if isinstance(w, dict) else None) or []:
+            d = azja_dzien(r.get('d'))
+            t = str(w.get('t') or '')
+            if d is None or d.weekday() != 4 or not wyg_minal(r['d']) or (m, r['d']) in mam or wyg_minal(r['d'], t) or not (r.get('c') or r.get('p')):
+                continue
+            if t < (d - datetime.timedelta(days=1)).isoformat() + 'T20:00':   # ostatni stan starszy niż 12 h przed rozliczeniem = nie wiadomo, ile wygasło
+                continue
+            log.append({'m': m, 'd': r['d'], 'c': r['c'], 'p': r['p'], 'f': r.get('f') or 0, 'i': r.get('i'), 'mp': r.get('mp'), 'px': w.get('px'), 't': t, 'roz': None})
+    return sorted(log, key=lambda r: (r['d'], r['m']))[-WYG_LOG_MAX:]
+
+
+def wyg_rozliczenia(ind, od):
+    """Ceny rozliczeniowe giełdy (08:00 UTC, średnia z 30 minut) od dnia `od` → {dzień: cena}; strona po 100 dni."""
+    out, o = {}, 0
+    for _ in range(40):
+        j = get_json(DR_URL + f'get_delivery_prices?index_name={ind}&count=100&offset={o}', timeout=lev_tmo())
+        R = (j.get('result') or {}).get('data') if isinstance(j, dict) else None
+        if not isinstance(R, list) or not R:
+            break
+        for r in R:
+            p = lev_num(r.get('delivery_price')) if isinstance(r, dict) else None
+            if azja_dzien(r.get('date')) and p and p > 0:
+                out[r['date']] = p
+        if min(str(r.get('date')) for r in R) <= od:
+            break
+        o += 100
+    if not out:
+        raise ValueError(f'ceny rozliczenia {ind}: pusta odpowiedź')
+    return {d: p for d, p in out.items() if d >= od}
+
+
+def wyg_log_ceny(log):
+    """Dopisuje ceny rozliczenia do wierszy, które jeszcze ich nie mają (jedno zapytanie na monetę)."""
+    for m, ind in WYG_KRYPTO:
+        brak = [r for r in log if r['m'] == m and r.get('roz') is None and r['d'] >= (_ix_dt(NOW).date() - datetime.timedelta(days=60)).isoformat()]
+        if brak:
+            C = wyg_rozliczenia(ind, min(r['d'] for r in brak))
+            for r in brak:
+                r['roz'] = C.get(r['d'])
+
+
+def wyg_mediana(v):
+    v = sorted(v); n = len(v)
+    return (v[n // 2] + v[(n - 1) // 2]) / 2
+
+
+def wyg_p_ruch(a, b):
+    """Czy wielkość ruchu różni się od zwykłej: test Manna–Whitneya (przybliżenie normalne), dwustronnie."""
+    a, b = [abs(x) for x in a], [abs(x) for x in b]
+    z = sorted([(x, 0) for x in a] + [(x, 1) for x in b]); n, m = len(a), len(b); R = 0.0; i = 0
+    while i < len(z):
+        j = i
+        while j < len(z) and z[j][0] == z[i][0]:
+            j += 1
+        R += sum(1 for q in z[i:j] if q[1] == 0) * (i + j + 1) / 2; i = j
+    s = math.sqrt(n * m * (n + m + 1) / 12)
+    return math.erfc(abs(R - n * (n + 1) / 2 - n * m / 2) / s / math.sqrt(2)) if s else 1.0
+
+
+def wyg_p_wzrost(a, b):
+    """Czy odsetek wzrostów różni się od zwykłego: dwie proporcje, dwustronnie."""
+    n, m = len(a), len(b); x, y = sum(v > 0 for v in a), sum(v > 0 for v in b); p = (x + y) / (n + m)
+    s = math.sqrt(p * (1 - p) * (1 / n + 1 / m))
+    return math.erfc(abs(x / n - y / m) / s / math.sqrt(2)) if s else 1.0
+
+
+WYG_OKNA = ('d0', 'd1', 'w0', 'w1')
+
+
+def wyg_opis(E, Z):
+    """E = [(dzień, {okno: zmiana})] wygaśnięć, Z = zwykłych piątków → wpis statystyki {od, n, d0..w1, sl, l} albo None."""
+    if len(E) < WYG_STAT_MIN or len(Z) < WYG_STAT_MIN:
+        return None
+    out, slad = {'od': E[0][0], 'n': len(E)}, []
+    for o in WYG_OKNA:
+        a, b = [w[o] for _, w in E if o in w], [w[o] for _, w in Z if o in w]
+        if len(a) < WYG_STAT_MIN or len(b) < WYG_STAT_MIN:
+            return None
+        pm, pu = wyg_p_ruch(a, b), wyg_p_wzrost(a, b)
+        out[o] = {'n': len(a), 'm': round(wyg_mediana([abs(x) for x in a]) * 100, 2), 'u': round(100 * sum(x > 0 for x in a) / len(a)),
+                  'n0': len(b), 'm0': round(wyg_mediana([abs(x) for x in b]) * 100, 2), 'u0': round(100 * sum(x > 0 for x in b) / len(b)), 'pm': round(pm, 4), 'pu': round(pu, 4)}
+        slad += [(pm, o, 'm'), (pu, o, 'u')]
+    p, o, t = min(slad)
+    out['sl'] = [o, t] if p < WYG_P else None
+    out['l'] = [[d, int(d[5:7]) % 3 == 0] + [round(w[o] * 100, 2) if o in w else None for o in WYG_OKNA] for d, w in E][-37:]
+    return out
+
+
+def wyg_stat_krypto(C):
+    """{dzień: cena rozliczenia} → statystyka; wygaśnięcie miesięczne = ostatni piątek miesiąca, porównanie = pozostałe piątki."""
+    E, Z = [], []
+    dn = lambda d, n: (d + datetime.timedelta(days=n)).isoformat()   # noqa: E731
+    for s in sorted(C):
+        d = datetime.date.fromisoformat(s)
+        if d.weekday() != 4:
+            continue
+        w = {}
+        for o, a, b in (('d0', -1, 0), ('d1', 0, 1), ('w0', -7, 0), ('w1', 0, 7)):
+            x, y = C.get(dn(d, a)), C.get(dn(d, b))
+            if x and y:
+                w[o] = y / x - 1
+        if 'd0' in w:
+            (E if (d + datetime.timedelta(days=7)).month != d.month else Z).append((s, w))
+    return wyg_opis(E, Z)
+
+
+def wyg_stat_swiat(V):
+    """[(dzień, kurs)] kolejnych sesji → statystyka; wygaśnięcie miesięczne = trzeci piątek (święto → poprzednia sesja), porównanie = ostatnie sesje pozostałych tygodni."""
+    D, C = [a for a, _ in V], [b for _, b in V]
+    E, Z = [], []
+    iso = [datetime.date.fromisoformat(d).isocalendar()[:2] for d in D]
+    for i in range(6, len(D) - 1):
+        if iso[i] == iso[i + 1]:
+            continue
+        w = {'d0': C[i] / C[i - 1] - 1, 'w0': C[i] / C[i - 5] - 1, 'd1': C[i + 1] / C[i] - 1}
+        if i + 5 < len(D):
+            w['w1'] = C[i + 5] / C[i] - 1
+        d = datetime.date.fromisoformat(D[i])
+        (E if D[i] == wyg_trzeci(d.year, d.month, 'us').isoformat() else Z).append((D[i], w))
+    return wyg_opis(E, Z)
+
+
+def wyg_sp500(sp, iv):
+    """Szereg S&P 500 bez odcięć dywidend z dwóch funduszy: bierzemy zmianę drugiego (iv), a w dniu, w którym odciął on dywidendę (miesiące 3, 6, 9, 12 i różnica ponad 0,15 pkt proc. w dół) — zmianę pierwszego.
+    Pierwszy fundusz (sp) odcina dywidendę dokładnie w trzeci piątek kwartału, czyli w dniu wygaśnięcia — sam by fałszował statystykę."""
+    a, b = dict(sp), dict(iv)
+    D = sorted(set(a) & set(b)); V = [(D[0], 100.0)] if D else []
+    for x, y in zip(D, D[1:]):
+        ra, rb = a[y] / a[x] - 1, b[y] / b[x] - 1
+        V.append((y, V[-1][1] * (1 + (ra if int(y[5:7]) % 3 == 0 and rb < ra - .0015 else rb))))
+    return V
+
+
+def wyg_stat():
+    """Statystyka wszystkich rynków → ({rynek: wpis}, [błędy]). Świat z pliku swiat-dzien.json poprzedniego albo tego przebiegu; złoto, srebro i ropa — fundusze bez dywidend."""
+    out, fails = {}, []
+    try:
+        with open(WYG_CENY_PLIK, encoding='utf-8') as f:
+            S = json.load(f)
+    except Exception as e:  # noqa
+        S = {}; fails.append(f'plik cen rozliczeniowych: {e}')
+    for m, ind in WYG_KRYPTO:
+        try:
+            s = S.get(m) or {}
+            od = datetime.date.fromisoformat(s['od'])
+            C = {(od + datetime.timedelta(days=i)).isoformat(): p for i, p in enumerate(s['p'])}
+            C.update(wyg_rozliczenia(ind, max(C)))
+            w = wyg_stat_krypto(C)
+            if w:
+                out[m] = w
+        except Exception as e:  # noqa
+            fails.append(mask(f'{m}: {e}')[:120])
+    try:
+        sd = SAVED.get('swiat-dzien') or _prev_cache('swiat-dzien') or previous('swiat-dzien')
+        px = {k: [(r[0], float(r[2])) for r in sd['px'][k]['d'] if len(r) > 2 and lev_num(r[2])] for k in ('SPY', 'IVV', 'GLD', 'SLV', 'USO')}
+        for k, V in (('SPX', wyg_sp500(px['SPY'], px['IVV'])), ('GLD', px['GLD']), ('SLV', px['SLV']), ('USO', px['USO'])):
+            w = wyg_stat_swiat(V)
+            if w:
+                out[k] = w
+    except Exception as e:  # noqa
+        fails.append(mask(f'świat: {e}')[:120])
+    return out, fails
+
+
+def wyg_pora(prev, now=None):
+    """Czy pobrać opcje w tym przebiegu: rytm WYG_EVERY; w piątek od 06:50 do rozliczenia o 08:00 UTC przy każdym przebiegu (ostatni stan przed wygaśnięciem) i zaraz po nim."""
+    if not isinstance(prev, dict) or not fresh(prev, WYG_EVERY):
+        return True
+    t = _ix_dt(now or NOW)
+    if t is not None and t.weekday() == 4 and '06:50' <= t.strftime('%H:%M') < '08:00':
+        return True
+    return any(wyg_minal(r['d'], now) for w in (prev.get('m') or {}).values() for r in (w.get('r') or [])[:1])
+
+
+def build_wygasanie():
+    """wyg_buduj() z własnym budżetem czasu zapytań; termin dźwigni wraca po zakończeniu."""
+    stary, _LEV_TERMIN[0] = _LEV_TERMIN[0], time.monotonic() + WYG_LIMIT
+    try:
+        return wyg_buduj()
+    finally:
+        _LEV_TERMIN[0] = stary
+
+
+def wyg_buduj():
+    """v739: część przebiegu → (opcje, statystyka) dla META['ok']: True = nowe, 'cached' = poprzednie jeszcze świeże, False = zawiodło (zostaje poprzednie z własnym czasem). Terminy świata liczone zawsze."""
+    prev = previous('wygasanie')
+    prev = prev if isinstance(prev, dict) and prev.get('v') == WYG_V else {}
+    out = {'v': WYG_V, 'at': prev.get('at') or NOW, 'src': WYG_SRC, 'unit': WYG_UNIT, 'm': prev.get('m') or {}, 'stat': prev.get('stat') or {}, 'stat_at': prev.get('stat_at'), 'log': prev.get('log') or [], 'hk_do': WYG_HK_DO}
+    ok_o = ok_s = 'cached'
+    if wyg_pora(prev):
+        m, fails = wyg_krypto(prev)
+        ok_o = len(m) == len(WYG_KRYPTO) and not fails
+        out['log'] = wyg_log(prev)
+        if any(w.get('t') == NOW for w in m.values()):
+            out['at'] = NOW
+        out['m'] = m
+        if fails:
+            META['errors'].append(mask('Kalendarz wygasania: ' + '; '.join(fails))[:300])
+    try:
+        wyg_log_ceny(out['log'])
+    except Exception as e:  # noqa — cena dopisze się w następnym przebiegu
+        META['notes'].append(mask(f'Kalendarz wygasania: cena rozliczenia: {e}')[:160])
+    if not out['stat'] or not fresh({'at': out['stat_at']}, WYG_STAT_H * 60):
+        s, fails = wyg_stat()
+        ok_s = not fails
+        if fails:
+            META['notes'].append(mask('Kalendarz wygasania, statystyka: ' + '; '.join(fails))[:300])
+        if s:
+            out['stat'] = {**out['stat'], **s}
+            out['stat_at'] = NOW if not fails else out['stat_at']
+    out['daty'] = wyg_daty(_ix_dt(NOW).date())
+    czytaj = lambda n: SAVED.get(n) or _prev_cache(n) or previous(n)   # noqa: E731
+    out['kon'] = {**(prev.get('kon') or {}), **wyg_kon(czytaj('cftc'), czytaj('surowce'))}
+    save('wygasanie', out)
+    return ok_o, ok_s
+
+
+ZRODLA_META.update({'wyg_opc': 'deribit', 'wyg_stat': 'deribit'})   # v739: te same dwie giełdy co dźwignia — liczba źródeł bez zmian
 
 
 # ===================== v447 (F11Z35): WALUTY ŚWIATA I KOSZT PIENIĄDZA — KURSY WIELU WALUT, KURS CENTRALNY JUANA, GILTY I INFLACJA OCZEKIWANA — data/waluty.json =====================

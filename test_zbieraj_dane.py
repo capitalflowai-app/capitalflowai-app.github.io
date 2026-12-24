@@ -25,6 +25,13 @@ def _v474_csv_bez_sieci(url, timeout=30):   # v474: zapas CSV banku w testach za
 zd._bcb_csv_tekst = _v474_csv_bez_sieci
 
 
+def _v739_bez_sieci():   # v739: testy całego przebiegu main() nie pytają giełd o opcje; testy tej części biorą prawdziwą funkcję z _V739_BUILD
+    raise RuntimeError('offline')
+
+
+_V739_BUILD, zd.build_wygasanie = zd.build_wygasanie, _v739_bez_sieci
+
+
 def _wh_listy_wbudowane_testy(modul):
     """Spójna baza testów niezależna od listy OKX odświeżanej przez automat.
 
@@ -74239,6 +74246,19 @@ class TestV440KontrolaZakladek(unittest.TestCase):
         for q in ('id="nav-charts"', 'id="page-charts"', 'data-wf="', 'data-wfi="', 'id="wf-iv"', 'id="wf-msg"', 'id="wf-cv"'):
             self.assertIn(q, h, 'zmiana nazwy na stronie wymaga zmiany kontroli')
 
+    def test_v739_kalendarz(self):
+        kz = self.kz
+        T = {'nazwa': 'KALENDARZ', 'przelaczenie': True, 'uwagi': [], 'artefakty': [], 'widoki': 45, 'puste': [], 'brak': ''}
+        oc = lambda **k: {x['t']: x['p'] for x in kz.oceny_kalendarz({'tab': {'expiry': {**T, **k}}})}   # noqa: E731
+        self.assertEqual(oc(), {'zakładka': '✅', 'wykresy': '✅', 'tekst': '✅'}); self.assertEqual(kz.oceny_kalendarz({'tab': {}}), [])
+        self.assertEqual(oc(puste=['m SPX: kwy-a'])['wykresy'], '❌'); self.assertEqual(oc(artefakty=['m BTC: „NaN”'])['tekst'], '❌'); self.assertEqual(oc(przelaczenie=False), {'zakładka': '❌'})
+        self.assertEqual(oc(brak='Wczytuję…')['wykresy'], '⚠️', 'brak danych to nie błąd strony')
+        self.assertIn('### KALENDARZ', '\n'.join(kz.zakladki_wiersze({'stan': 'ok', 'oceny': kz.oceny_kalendarz({'tab': {'expiry': T}}), 'wynik_podstawowy': {}})))
+        with open(os.path.join(self.here, 'index.html'), encoding='utf-8') as f:
+            h = f.read()
+        for q in ('id="nav-expiry"', 'id="page-expiry"', 'data-kwz="', 'data-kwv="', 'id="kwy-kal"', 'id="kwy-msg"', 'id="kwy-a"', 'id="kwy-b"', 'id="kwy-s1"', 'id="kwy-s2"', 'id="kwy-s3"'):
+            self.assertIn(q, h, 'zmiana nazwy na stronie wymaga zmiany kontroli')
+
     def test_v663_przerysowania(self):
         kz = self.kz
         self.assertFalse([x for x in kz.oceny_podstawowe(self.wynik_ok(), {}) if x['n'].startswith('przerysowania')], 'brak pomiaru = brak oceny')
@@ -88214,7 +88234,7 @@ class PrzelomRoku565(unittest.TestCase):
         u = lambda *a: self.k.kalendarze_uwagi(datetime.datetime(*a, tzinfo=datetime.timezone.utc))
         self.assertEqual(u(2026, 12, 13), [], 'dziś bez uwag'); self.assertEqual(u(2027, 2, 27), [])
         self.assertEqual(len(u(2027, 2, 28)), 1); self.assertIn('Indiach', u(2027, 2, 28)[0]); self.assertIn('za 45 dni', u(2027, 2, 28)[0])
-        self.assertEqual(len(u(2027, 12, 11)), 9); self.assertTrue(any('skończyła się 2027-12-10' in x for x in u(2027, 12, 11)))
+        self.assertEqual(len(u(2027, 12, 11)), 10); self.assertTrue(any('skończyła się 2027-12-10' in x for x in u(2027, 12, 11)))
 
     def test_korea_komunikat_na_drugiej_stronie_listy(self):
         T, f0, strony = _V460_NOW.isoformat(), _v460_pobierz(), []
@@ -95692,3 +95712,227 @@ class StopyOstatniaZmianaV738(unittest.TestCase):
         d = {'US': [['2026-12-09', 3.875], ['2026-12-10', 4.125]]}
         self.assertEqual(zd.cbpol_summary(d, {'US': [['2026-10', 3.875], ['2026-11', 3.875]]}, {})['US']['last'], ['2026-12', 0.25])
         self.assertIsNone(zd.cbpol_summary({'US': [['2026-11-30', 3.875], ['2026-12-10', 4.125]]}, {}, {})['US']['last'], 'bez serii miesięcznej nadal brak (main bierze poprzedni plik)')
+
+
+class WygasanieV739(unittest.TestCase):
+    """v739: kalendarz wygasania — terminy z reguł giełd, opcje krypto z dwóch giełd, zapis piątków, statystyka i kontrola pliku."""
+    # ostatnie dni handlu odczytane 24.12.2026 z plików i stron giełd (Londyn, Tokio, ropa, gaz, indeks dolara, kawa, cukier, kakao); reszta według opisu kontraktu
+    GIELDY = {'CME': ['2026-12-24', '2027-01-29', '2027-02-26', '2027-03-25', '2027-04-30', '2027-05-28', '2027-06-25'], 'SPX': ['2027-03-19', '2027-06-17'], 'NDX': ['2027-03-19', '2027-06-17'],
+              'DAX': ['2027-03-19', '2027-06-18'], 'FTSE': ['2027-03-19', '2027-06-18'], 'WIG20': ['2027-03-19', '2027-06-18'], 'N225': ['2027-03-11', '2027-06-10'],
+              'HSI': ['2026-12-30', '2027-01-28', '2027-02-25', '2027-03-30', '2027-04-29', '2027-05-28', '2027-06-29'], 'GLD': ['2026-12-29', '2027-02-24', '2027-04-28', '2027-06-28'],
+              'USO': ['2027-01-20', '2027-02-22', '2027-03-22', '2027-04-20', '2027-05-20', '2027-06-22'], 'BRENT': ['2026-12-30', '2027-01-29', '2027-02-26', '2027-03-31', '2027-04-30', '2027-05-28', '2027-06-30'],
+              'GAZUS': ['2026-12-29', '2027-01-27', '2027-02-24', '2027-03-29', '2027-04-28', '2027-05-26', '2027-06-28'], 'GAZEU': ['2026-12-30', '2027-01-28', '2027-02-25', '2027-03-30', '2027-04-29', '2027-05-27', '2027-06-29'],
+              'DXY': ['2027-03-15', '2027-06-14'], 'KAWA': ['2027-03-18', '2027-05-18'], 'CUKIER': ['2027-02-26', '2027-04-30', '2027-06-30'], 'KAKAO': ['2027-03-15', '2027-05-13']}
+    PRZED, PO = '2026-12-25T07:50:00+00:00', '2026-12-25T08:20:00+00:00'
+
+    def setUp(self):   # budżet czasu dźwigni z innych testów nie przecieka
+        for p in (mock.patch.object(zd, '_LEV_TERMIN', [None]), mock.patch.object(zd, 'build_wygasanie', _V739_BUILD)):
+            p.start(); self.addCleanup(p.stop)
+
+    def test_terminy_swiata_zgodne_z_gieldami(self):
+        D = zd.wyg_daty(datetime.date(2026, 12, 24))
+        for r, L in self.GIELDY.items():
+            self.assertEqual([d for d in D[r]['f'] if '2026-12-24' <= d <= L[-1]], L, r)
+        self.assertEqual([d for d in D['SPX']['o'] if d >= '2026-12-24'][:3], ['2027-01-15', '2027-02-19', '2027-03-19'])
+        self.assertEqual([d for d in D['VIX']['o'] if d >= '2026-12-24'][:3], ['2027-01-20', '2027-02-17', '2027-03-17'])
+
+    def test_terminy_przez_dwa_lata_sa_dniami_sesji(self):
+        for n in range(0, 700, 45):
+            for r, x in zd.wyg_daty(datetime.date(2026, 12, 24) + datetime.timedelta(days=n)).items():
+                for k, L in x.items():
+                    self.assertEqual(L, sorted(set(L)), (r, k))
+                    self.assertTrue(all(datetime.date.fromisoformat(d).weekday() < 5 for d in L), (r, k))
+        self.assertTrue(all(d <= zd.WYG_HK_DO for d in zd.wyg_daty(datetime.date(2027, 12, 1))['HSI']['f']), 'bez tabeli świąt nie zgadujemy')
+        self.assertEqual({n: e for n, _, e in zd._kontrola_mod().KAL_KONCE}['WYG_HK_SWIETA'], zd.WYG_HK_DO)
+        self.assertEqual(max(zd.WYG_HK_SWIETA)[:4], zd.WYG_HK_DO[:4])
+
+    def test_swieta_usa_z_reguly_jak_w_tabeli(self):
+        for y in (2026, 2027, 2028):
+            self.assertEqual({d.isoformat() for d in zd.wyg_wolne_us(y)}, {d for d in zd.TD_NYSE_CLOSED if d[:4] == str(y)}, y)
+
+    def test_najmniejsza_wyplata_jak_liczona_wprost(self):
+        import random
+        g = random.Random(739)
+        for _ in range(60):
+            K = {float(s): [g.random() * 9, g.random() * 9] for s in g.sample(range(10, 200), g.randint(1, 14))}
+            S = sorted(K); w = [sum(v[0] * max(0, x - k) + v[1] * max(0, k - x) for k, v in K.items()) for x in S]
+            self.assertAlmostEqual(w[zd.wyg_najmniej(K)], min(w), places=6)
+
+    # ---------------- opcje krypto na odpowiedziach w kształcie obu giełd ----------------
+    def _get(self, bez=()):
+        T = ('26DEC26', '1JAN27', '29JAN27', '26MAR27')
+
+        def get(url, headers=None, timeout=30):
+            for b in bez:
+                if b in url:
+                    raise ValueError('przerwa ' + b)
+            if 'kind=option' in url:
+                cur = url.split('currency=')[1][:4].strip('&')
+                P = {'BTC': (('BTC', 48000.0, (40000, 50000)),), 'ETH': (('ETH', 1500.0, (1400, 1800)),), 'USDC': (('SOL_USDC', 60.0, (50, 70)), ('XRP_USDC', 0.8, ('0d7', '0d9')), ('BTC_USDC', 48000.0, (45000,)))}[cur]
+                return {'result': [{'instrument_name': f'{n}-{d}-{k}-{x}', 'open_interest': 10.0, 'estimated_delivery_price': px} for n, px, KK in P for d in ('25DEC26',) + T for k in KK for x in 'CP']}
+            if 'kind=future' in url:
+                m = url.split('currency=')[1][:3]
+                return {'result': [{'instrument_name': f'{m}-PERPETUAL', 'open_interest': 9e9}, {'instrument_name': f'{m}-25DEC26', 'open_interest': 1000000.0}]}
+            raise AssertionError(url)
+
+        def okx(p):
+            for b in bez:
+                if b in p:
+                    raise ValueError('przerwa ' + b)
+            if 'OPTION' in p:
+                m = p.split('instFamily=')[1][:3]
+                return [{'instId': f'{m}-USD-261225-{ {"BTC": 50000, "ETH": 1800}[m] }-C', 'oiCcy': '5'}, {'instId': f'{m}-USD-261225-1-P', 'oiCcy': ''}]
+            return [{'instId': 'BTC-USD-261225', 'oiUsd': '500000'}, {'instId': 'BTC-USD-SWAP', 'oiUsd': '9e9'}]
+        return get, okx
+
+    def _krypto(self, prev=None, bez=(), now=PRZED):
+        g, o = self._get(bez)
+        with mock.patch.object(zd, 'NOW', now), mock.patch.object(zd, 'get_json', side_effect=g), mock.patch.object(zd, 'okx_get', side_effect=o):
+            return zd.wyg_krypto(prev)
+
+    def test_opcje_z_dwoch_gield(self):
+        M, zle = self._krypto()
+        self.assertEqual(zle, []); self.assertEqual(sorted(M), ['BTC', 'ETH', 'SOL', 'XRP'])
+        r = M['BTC']['r'][0]
+        self.assertEqual((r['d'], r['c'], r['p'], r['f']), ('2026-12-25', 35 * 48000, 30 * 48000, 1500000), '20 + 10 (rozliczane w dolarze) + 5 z drugiej giełdy; bez kontraktu bezterminowego')
+        self.assertEqual(r['i'], 10 * 8000 + 10 * 2000 + 10 * 3000)
+        self.assertEqual(M['XRP']['r'][0]['mp'], 0.7)
+        self.assertEqual(sum(k[1] + k[2] for k in r['K']), r['c'] + r['p'])
+
+    def test_moneta_cala_albo_poprzednia(self):
+        P, _ = self._krypto(now='2026-12-25T06:50:00+00:00')
+        M, zle = self._krypto({'m': P}, bez=('instFamily=BTC',))
+        self.assertTrue(zle); self.assertIs(M['BTC'], P['BTC'], 'nigdy suma bez jednej giełdy'); self.assertEqual(M['ETH']['t'], self.PRZED)
+        self.assertNotIn('BTC', self._krypto(None, bez=('instFamily=BTC',))[0])
+        self.assertNotIn('BTC', self._krypto({'m': P}, bez=('instFamily=BTC',), now='2026-12-27T07:50:00+00:00')[0], 'starsze niż doba nie zostaje')
+        self.assertEqual(self._krypto(None, bez=('currency=USDC',))[0], {}, 'bez opcji w USDC suma BTC byłaby za mała')
+
+    def test_zapis_piatku(self):
+        P, _ = self._krypto(); prev = {'v': 1, 'at': self.PRZED, 'm': P, 'log': []}
+        with mock.patch.object(zd, 'NOW', self.PRZED):
+            self.assertEqual(zd.wyg_log(prev), [], 'przed rozliczeniem nic')
+        with mock.patch.object(zd, 'NOW', self.PO), mock.patch.object(zd, 'fresh', self._swiezy(self.PO)):
+            self.assertTrue(zd.wyg_pora(prev), 'zaraz po rozliczeniu nowy odczyt')
+            L = zd.wyg_log(prev)
+            self.assertEqual([(r['m'], r['d'], r['roz']) for r in L], [(m, '2026-12-25', None) for m in ('BTC', 'ETH', 'SOL', 'XRP')])
+            self.assertEqual(L[0]['c'], P['BTC']['r'][0]['c']); self.assertEqual(zd.wyg_log({**prev, 'log': L}), L, 'drugi raz bez powtórzeń')
+            stary = copy.deepcopy(prev)
+            for w in stary['m'].values():
+                w['t'] = '2026-12-24T12:00:00+00:00'
+            self.assertEqual(zd.wyg_log(stary), [], 'stan sprzed 20 godzin nie mówi, ile wygasło')
+            with mock.patch.object(zd, 'get_json', return_value={'result': {'data': [{'date': '2026-12-25', 'delivery_price': 48100.5}, {'date': '2026-12-20', 'delivery_price': 1.0}]}}):
+                zd.wyg_log_ceny(L)
+            self.assertEqual({r['roz'] for r in L}, {48100.5})
+
+    def test_pora(self):
+        f = lambda at, now: self._pora(at, now)   # noqa: E731
+        self.assertFalse(f('2026-12-24T12:00:00+00:00', '2026-12-24T12:40:00+00:00')); self.assertTrue(f('2026-12-24T12:00:00+00:00', '2026-12-24T13:00:00+00:00'))
+        self.assertTrue(f('2026-12-25T06:45:00+00:00', '2026-12-25T07:05:00+00:00'), 'piątek przed rozliczeniem: każdy przebieg'); self.assertFalse(f('2026-12-24T06:45:00+00:00', '2026-12-24T07:05:00+00:00'))
+        self.assertTrue(zd.wyg_pora({}))
+
+    def _pora(self, at, now):
+        with mock.patch.object(zd, 'NOW', now), mock.patch.object(zd, 'fresh', self._swiezy(now)):
+            return zd.wyg_pora({'at': at, 'm': {'BTC': {'r': [{'d': '2027-01-29'}]}}})
+
+    @staticmethod
+    def _swiezy(now):   # fresh() liczy od zegara komputera — w teście od przypiętej chwili
+        return lambda prev, minuty: 0 <= (zd._ix_dt(now) - zd._ix_dt(prev['at'])).total_seconds() < minuty * 60
+
+    def test_czesc_awaria_zostawia_poprzednie(self):
+        P, _ = self._krypto(); S = {'BTC': {'od': '2020-02-07'}}
+        prev = {'v': 1, 'at': self.PRZED, 'm': P, 'log': [], 'stat': S, 'stat_at': self.PRZED, 'kon': {'SPX': {'d': ['2026-12-14', '2026-12-21'], 'oi': [2, 1]}}}
+        zap = {}; now = '2026-12-25T10:20:00+00:00'
+        with mock.patch.object(zd, 'NOW', now), mock.patch.object(zd, 'get_json', side_effect=ValueError('przerwa')), mock.patch.object(zd, 'okx_get', side_effect=ValueError('przerwa')), \
+                mock.patch.object(zd, 'previous', lambda n: prev if n == 'wygasanie' else None), mock.patch.object(zd, '_prev_cache', lambda n: None), mock.patch.object(zd, 'SAVED', {}), \
+                mock.patch.object(zd, 'fresh', self._swiezy(now)), mock.patch.object(zd, 'save', lambda n, o: zap.__setitem__(n, o)), mock.patch.object(zd, 'META', {'errors': [], 'notes': [], 'ok': {}}):
+            w = zd.build_wygasanie()
+            self.assertTrue(zd.META['errors'][0].startswith('Kalendarz wygasania: '))
+        o = zap['wygasanie']
+        self.assertEqual(w, (False, 'cached')); self.assertEqual(o['m'], P); self.assertEqual(o['at'], self.PRZED, 'godzina odczytu bez zmian'); self.assertEqual(o['kon'], prev['kon']); self.assertEqual(o['stat'], S)
+        self.assertEqual(len(o['log']), 4, 'zapis piątku nie przepada przy awarii'); self.assertIn('2027-03-19', o['daty']['SPX']['f']); json.dumps(o, allow_nan=False)
+
+    def test_wlasny_budzet_czasu(self):
+        # termin dźwigni dawno minął (jak w prawdziwym przebiegu) — opcje z drugiej giełdy i tak są pytane, a termin dźwigni wraca bez zmian
+        g, _ = self._get(); zap, pyt = {}, []
+
+        def get(url, headers=None, timeout=30):
+            pyt.append((url, timeout))
+            if url.startswith(zd.OKX_URL):
+                return {'code': '0', 'data': self._get()[1](url)}
+            return g(url)
+        with mock.patch.object(zd, 'NOW', self.PRZED), mock.patch.object(zd, '_LEV_TERMIN', [zd.time.monotonic() - 500]), mock.patch.object(zd, 'get_json', side_effect=get), mock.patch.object(zd, 'previous', lambda n: None), \
+                mock.patch.object(zd, 'wyg_stat', lambda: ({}, [])), mock.patch.object(zd, 'save', lambda n, o: zap.__setitem__(n, o)), mock.patch.object(zd, 'META', {'errors': [], 'notes': [], 'ok': {}}):
+            t0 = zd._LEV_TERMIN[0]; w = zd.build_wygasanie()
+            self.assertEqual((w[0], zd.META['errors'], zd._LEV_TERMIN[0]), (True, [], t0))
+        self.assertEqual(len([u for u, _ in pyt if u.startswith(zd.OKX_URL)]), 3); self.assertTrue(all(0 < t <= zd.LEV_TIMEOUT for _, t in pyt)); self.assertEqual(sorted(zap['wygasanie']['m']), ['BTC', 'ETH', 'SOL', 'XRP'])
+
+    # ---------------- statystyka ----------------
+    def test_plik_cen(self):
+        with open(zd.WYG_CENY_PLIK, encoding='utf-8') as f:
+            S = json.load(f)
+        for m, _ in zd.WYG_KRYPTO:
+            p = S[m]['p']; lo, hi = zd.WYG_ZAKRES[m]
+            self.assertGreater(len(p), 1700); self.assertTrue(all(isinstance(x, (int, float)) and lo / 5 < x < hi for x in p), m)
+            self.assertLess(max(max(a / b, b / a) for a, b in zip(p, p[1:])), 2.2, m)
+            self.assertLessEqual((datetime.date.fromisoformat(S[m]['od']) + datetime.timedelta(days=len(p) - 1)).isoformat(), '2026-12-24')
+        C = {(datetime.date.fromisoformat(S['BTC']['od']) + datetime.timedelta(days=i)).isoformat(): p for i, p in enumerate(S['BTC']['p'])}
+        w = zd.wyg_stat_krypto(C)
+        self.assertGreaterEqual(w['n'], 82); self.assertEqual(w['sl'], ['w0', 'u']); self.assertLess(w['w0']['u'], w['w0']['u0'])
+
+    def test_statystyka_bez_efektu_i_z_efektem(self):
+        import random
+        g = random.Random(7); d0 = datetime.date(2021, 1, 1); C, x = {}, 100.0
+        for i in range(2100):
+            x *= 1 + g.gauss(0, .02); C[(d0 + datetime.timedelta(days=i)).isoformat()] = x
+        w = zd.wyg_stat_krypto(C)
+        self.assertIsNone(w['sl']); self.assertEqual(w['l'][-1][0][-2:] > '24', True); self.assertLessEqual(len(w['l']), 37)
+        E = [('2026-01-30', {o: .05 for o in zd.WYG_OKNA})] * 40; Z = [('2026-01-23', {o: (.01 if i % 2 else -.01) for o in zd.WYG_OKNA}) for i in range(120)]
+        self.assertIsNotNone(zd.wyg_opis(E, Z)['sl']); self.assertIsNone(zd.wyg_opis(E[:10], Z), 'za mało wygaśnięć')
+
+    def test_sp500_bez_odciec_dywidendy(self):
+        D = ['2026-12-15', '2026-12-16', '2026-12-17', '2026-12-18', '2026-12-21']
+        sp = list(zip(D, (100, 101, 102, 101.7, 102.7))); iv = list(zip(D, (200, 201.4, 203.4, 203.4 * 1.0, 205.4)))   # iv odcięty 16.12, sp — 18.12 (trzeci piątek)
+        V = dict(zd.wyg_sp500(sp, iv))
+        self.assertAlmostEqual(V['2026-12-16'], 101.0, places=6); self.assertAlmostEqual(V['2026-12-18'] / V['2026-12-17'], 1.0, places=6)
+
+    def test_kontrakty_z_plikow_strony(self):
+        c = {'markets': {'spx': {'hist': {'dates': ['2026-12-08', '2026-12-15', '2026-12-21'], 'oi': [2.5e6, None, 1.9e6]}}}}
+        K = zd.wyg_kon(c, None)
+        self.assertEqual(K, {'SPX': {'d': ['2026-12-08', '2026-12-21'], 'oi': [2500000, 1900000]}}, 'brak liczby to nie zero'); self.assertEqual(zd.wyg_kon(None, {'pozycje': []}), {})
+
+    def test_wpiecie(self):
+        with open(zd.__file__, encoding='utf-8') as f:
+            s = f.read()
+        self.assertEqual(s.count("= build_wygasanie()"), 1); self.assertGreater(s.index("= build_wygasanie()"), s.index("def main():")); self.assertEqual(zd.ZRODLA_META['wyg_opc'], zd.ZRODLA_META['wyg_stat'])
+        self.assertNotIn('theocc', s.lower())
+
+    # ---------------- kontrola ----------------
+    def _plik(self):
+        P, _ = self._krypto(now='2026-12-24T12:14:00+00:00')
+        return {'v': 1, 'at': '2026-12-24T12:14:00+00:00', 'm': P, 'log': [], 'stat': {'BTC': {}}, 'stat_at': '2026-12-24T12:14:00+00:00', 'daty': zd.wyg_daty(datetime.date(2026, 12, 24)), 'kon': {}}
+
+    def _k(self, j, dz=None, now=(2026, 12, 24, 13, 0)):
+        return zd._kontrola_mod().wyg_kontrola({'wygasanie': j, 'dzwignia': dz}, datetime.datetime(*now, tzinfo=datetime.timezone.utc))
+
+    def test_kontrola_dobry_plik_i_bledy(self):
+        k = zd._kontrola_mod(); self.assertEqual(k.PLIKI.count('wygasanie'), 1); self.assertEqual(k.LIMIT_MIN['wygasanie'], k.LIMIT_MIN['dzwignia'])
+        r = self._k(self._plik()); self.assertEqual((r['spojnosc'], r['uwagi']), ([], []))
+        self.assertIsNone(self._k(None)); self.assertIsNone(self._k({'v': 2}))
+        oi = sum(x['c'] + x['p'] for x in self._plik()['m']['BTC']['r']) / 48000
+        dz = lambda n: {'dr': {'BTC': {'opt': {'oi': n, 'px': 48000.0, 't': '2026-12-24T12:20:00+00:00'}}}}   # noqa: E731
+        self.assertEqual(self._k(self._plik(), dz(oi / 1.2))['spojnosc'], []); self.assertEqual(len(self._k(self._plik(), dz(oi * 2))['spojnosc']), 1, 'połowa opcji zgubiona')
+
+        def psuj(f):
+            j = copy.deepcopy(self._plik()); f(j); return self._k(j)['spojnosc']
+        self.assertTrue(psuj(lambda j: j['m']['BTC']['r'][0].update(c=-1))); self.assertTrue(psuj(lambda j: j['m']['BTC']['r'][0]['K'][0].__setitem__(1, 9e12)))
+        self.assertTrue(psuj(lambda j: j['m']['ETH']['r'].reverse())); self.assertTrue(psuj(lambda j: j['m']['ETH'].update(px=None))); self.assertTrue(psuj(lambda j: j['daty']['SPX']['f'].append('2027-12-18')))
+
+    def test_kontrola_uwagi(self):
+        j = self._plik()
+        self.assertTrue(any('sprzed' in u for u in self._k(j, now=(2026, 12, 24, 20, 0))['uwagi'])); self.assertTrue(any('statystyka' in u for u in self._k(j, now=(2026, 12, 28, 13, 0))['uwagi']))
+        W = lambda m, d, roz=1.0: {'m': m, 'd': d, 'c': 1, 'p': 1, 'roz': roz}   # noqa: E731
+        j['log'] = [W('BTC', '2026-12-25'), W('ETH', '2026-12-25')]
+        self.assertFalse(any('piątku' in u for u in self._k(j, now=(2027, 1, 1, 10, 0))['uwagi']), 'nowy piątek jeszcze nie minął')
+        self.assertTrue(any('nie ma piątku 2027-01-01' in u for u in self._k(j, now=(2027, 1, 1, 12, 0))['uwagi']))
+        j['log'][0]['roz'] = None
+        self.assertTrue(any('ceny rozliczenia dla 2026-12-25' in u for u in self._k(j, now=(2026, 12, 27, 12, 0))['uwagi']))

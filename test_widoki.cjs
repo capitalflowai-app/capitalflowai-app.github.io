@@ -34008,7 +34008,7 @@ test('v433 → v632: lewy panel — spokojne ikony bez poświaty i bez linii pod
   assert.ok(!html.includes('.nav button span::after') && !html.includes('.nav svg{width:19px;height:19px;flex:none;color:var(--bl)'), 'v632: bez neonu i linii');
   const nav = html.slice(html.indexOf('<nav class="nav">'), html.indexOf('</nav>', html.indexOf('<nav class="nav">')));
   const btns = nav.match(/<button id="nav-[a-z]+"[^>]*>.*?<\/button>/g) || [];
-  assert.equal(btns.length, 7, 'siedem pozycji poza zakładkami (bez „Przegląd”; v669: Wykresy)');
+  assert.equal(btns.length, 8, 'osiem pozycji poza zakładkami (bez „Przegląd”; v669: Wykresy; v739: Kalendarz wygasania)');
   btns.forEach(b => assert.ok(/<svg /.test(b) && /<span data-i18n="nav\.[a-z]+"><\/span><\/button>$/.test(b), 'ikona + napis: ' + b.slice(0, 40)));
   assert.equal((html.match(/<button id="nav-[a-z]+"[^>]*aria-current="page"/g) || []).length, 0, 'na starcie wybrana jest zakładka Global');
   assert.ok(!/\.nav (button )?svg\{display:none/.test(html), 'telefon: ikony widoczne');
@@ -40364,20 +40364,20 @@ test('v629: tokenizowane aktywa — dzień ostatniej wyceny emitenta tylko, gdy 
 const V632 = (() => { const a = html.indexOf('<nav class="nav">'), nav = html.slice(a, html.indexOf('</nav>', a)); return { nav, sek: nav.split('<div class="nav-s"').slice(1) }; })();
 test('v632: menu — trzy sekcje z nagłówkiem, pozycje w ustalonej kolejności (v669: Wykresy w Rynkach); nowa pozycja musi trafić do jednej z sekcji', () => {
   const ids = V632.sek.map(s => [...s.matchAll(/<button [^>]*?id="([a-z-]+)"|<button id="([a-z-]+)"/g)].map(m => m[1] || m[2]));
-  assert.deepEqual(ids, [['tab-global', 'tab-crypto', 'tab-trendy', 'nav-charts'], ['nav-flows', 'nav-assets', 'nav-sectors'], ['nav-sources', 'nav-method', 'nav-settings']]);
+  assert.deepEqual(ids, [['tab-global', 'tab-crypto', 'tab-trendy', 'nav-charts', 'nav-expiry'], ['nav-flows', 'nav-assets', 'nav-sectors'], ['nav-sources', 'nav-method', 'nav-settings']]);
   V632.sek.forEach((s, i) => assert.ok(s.includes(`role="group" aria-labelledby="nav-h${i + 1}"`) && s.includes(`<div class="nav-h" id="nav-h${i + 1}" data-i18n="nav.s${i + 1}"></div>`), 'sekcja ' + (i + 1)));
-  assert.equal((V632.nav.match(/<button /g) || []).length, 10, 'żaden przycisk poza sekcjami'); assert.ok(!V632.nav.split('<div class="nav-s"')[0].includes('<button'));
+  assert.equal((V632.nav.match(/<button /g) || []).length, 11, 'żaden przycisk poza sekcjami'); assert.ok(!V632.nav.split('<div class="nav-s"')[0].includes('<button'));
 });
 test('v632: podpisy w obu językach — pierwsza litera wielka, nagłówki sekcji przetłumaczone', () => {
-  const K = ['nav.s1', 'tab.global', 'tab.crypto', 'tab.trendy', 'nav.charts', 'nav.s2', 'nav.flows', 'nav.assets', 'nav.sectors', 'nav.s3', 'nav.sources', 'nav.method', 'nav.settings'];
-  const W = { pl: ['Rynki', 'Global', 'Crypto', 'Trendy', 'Wykresy', 'Analiza', 'Przepływy', 'Aktywa', 'Sektory', 'Projekt', 'Źródła', 'Metodologia', 'Ustawienia'],
-    en: ['Markets', 'Global', 'Crypto', 'Trends', 'Charts', 'Analysis', 'Flows', 'Assets', 'Sectors', 'Project', 'Sources', 'Methodology', 'Settings'] };
+  const K = ['nav.s1', 'tab.global', 'tab.crypto', 'tab.trendy', 'nav.charts', 'nav.expiry', 'nav.s2', 'nav.flows', 'nav.assets', 'nav.sectors', 'nav.s3', 'nav.sources', 'nav.method', 'nav.settings'];
+  const W = { pl: ['Rynki', 'Global', 'Crypto', 'Trendy', 'Wykresy', 'Kalendarz wygasania', 'Analiza', 'Przepływy', 'Aktywa', 'Sektory', 'Projekt', 'Źródła', 'Metodologia', 'Ustawienia'],
+    en: ['Markets', 'Global', 'Crypto', 'Trends', 'Charts', 'Expiry Calendar', 'Analysis', 'Flows', 'Assets', 'Sectors', 'Project', 'Sources', 'Methodology', 'Settings'] };
   for (const l of ['pl', 'en']) assert.deepEqual(K.map(k => v96src.tFor(l)(k)), W[l], l);
 });
 test('v632: ikony — wszystkie liniowe, 19 × 19, obrys 1,6 w kolorze pozycji, bez wypełnień; każda inna', () => {
-  const S = V632.nav.match(/<svg .*?<\/svg>/g) || []; assert.equal(S.length, 10);
+  const S = V632.nav.match(/<svg .*?<\/svg>/g) || []; assert.equal(S.length, 11);
   for (const s of S) assert.match(s, /^<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1\.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="[MmLlHhVvCcSsAaZz0-9 .,-]+"\/><\/svg>$/);
-  assert.equal(new Set(S).size, 10);
+  assert.equal(new Set(S).size, 11);
 });
 test('v632: kolory menu w obu motywach — kontrast napisów co najmniej 4,5 : 1 (zwykły, najechany, wybrany, nagłówek sekcji)', () => {
   const zm = re => { const m = html.match(re); assert.ok(m, String(re)); return Object.fromEntries([...m[1].matchAll(/--nv-([a-z]+):(#[0-9a-f]{3,6})/g)].map(x => [x[1], x[2]])); };
@@ -40399,11 +40399,11 @@ test('v632: wymiary — wiersz 44 px, nagłówek 11 px, odstęp sekcji 22 px; ni
 test('v632: aria-current="page" zawsze na dokładnie jednej pozycji — zakładka tylko na Przeglądzie, inaczej wybrana strona', () => {
   const a = html.indexOf("  ['global','crypto','trendy'].forEach(k=>{const b=$('#tab-'+k);if(b)b.setAttribute('aria-current'"), z = "PAGES.forEach(k=>{const b=$('#nav-'+k);if(b)b.setAttribute('aria-current',page===k?'page':'false');});", b = html.indexOf(z, a) + z.length;
   assert.ok(a > 0 && b > a && b - a < 900);
-  const ID = ['tab-global', 'tab-crypto', 'tab-trendy', 'nav-charts', 'nav-flows', 'nav-assets', 'nav-sectors', 'nav-sources', 'nav-method', 'nav-settings'];
+  const ID = ['tab-global', 'tab-crypto', 'tab-trendy', 'nav-charts', 'nav-expiry', 'nav-flows', 'nav-assets', 'nav-sectors', 'nav-sources', 'nav-method', 'nav-settings'];
   const run = (page, mode) => { const E = Object.fromEntries(ID.map(i => [i, { setAttribute(k, v) { this[k] = v; } }]));
-    new Function('$', 'page', 'st', 'ov', 'PAGES', html.slice(a, b))(s => E[s.slice(1)] || null, page, { mode }, page === 'overview', ['charts', 'flows', 'assets', 'sectors', 'sources', 'method']);
+    new Function('$', 'page', 'st', 'ov', 'PAGES', html.slice(a, b))(s => E[s.slice(1)] || null, page, { mode }, page === 'overview', ['charts', 'expiry', 'flows', 'assets', 'sectors', 'sources', 'method']);
     return ID.filter(i => E[i]['aria-current'] === 'page'); };
-  for (const m of ['global', 'crypto', 'trendy']) { assert.deepEqual(run('overview', m), ['tab-' + m]); for (const p of ['charts', 'flows', 'assets', 'sectors', 'sources', 'method', 'settings']) assert.deepEqual(run(p, m), ['nav-' + p], m + ' → ' + p); }
+  for (const m of ['global', 'crypto', 'trendy']) { assert.deepEqual(run('overview', m), ['tab-' + m]); for (const p of ['charts', 'expiry', 'flows', 'assets', 'sectors', 'sources', 'method', 'settings']) assert.deepEqual(run(p, m), ['nav-' + p], m + ' → ' + p); }
   assert.equal((V632.nav.match(/aria-current="page"/g) || []).length, 1, 'od pierwszej chwili wybrany Global'); assert.ok(V632.nav.includes('id="tab-global" aria-selected="true" aria-controls="global" aria-current="page"'));
 });
 
@@ -41568,4 +41568,55 @@ test('v736: podział obrotu przechodzi z pobrania do świec, nieprawdziwy odpada
   for (const k in T.pl) assert.deepEqual((T.pl[k].match(/\{\w\}/g) || []).sort(), (T.en[k].match(/\{\w\}/g) || []).sort(), k);
   const X = V736.W, R = V736.licz(X), kl = (r, k) => E.wfWniosek('lin', r, 'BTC', '4h', X)[1].includes(k); assert.ok(kl(R, 'wt.ln.u')); assert.ok(kl(V736.licz(X, '4h', R.lin.w.c * .97), 'wt.ln.ut')); assert.equal(E.wfWniosek('lin', {...R, lin: null}, 'BTC', '4h', X), null);
   assert.deepEqual(E.wfZasieg('lin', R), [R.lin.w.c]); assert.equal(E.wfOd('lin', R), Math.max(0, R.lin.w.i - 6)); const Y = V736.kup(V731.los(400, 12), i => i >= 385 ? .6 : .49), d = V736.licz(Y); assert.deepEqual(E.wfWniosek('delta', d, 'BTC', '4h', Y), [1, 'wt.dl.u']);
+});
+
+// v739: zakładka „Kalendarz wygasania” — moduł wycięty ze strony, dane i chwila stałe (bez sieci i zegara)
+const V739 = (() => {
+  const a = html.indexOf('/* ===================== v739: zakładka „Kalendarz wygasania”'), b = html.indexOf('/* v739: koniec „Kalendarza wygasania” */'), src = html.slice(a, b);
+  const D = JSON.parse(/const EXTRA406=(\{.*\});\n/.exec(html)[1]);
+  const zrob = (dane, lang = 'pl', now = '2026-12-24T13:00:00Z') => { const E = {}, el = q => E[q] || (E[q] = {q, clientWidth: 1000, textContent: '', innerHTML: '', hidden: false});
+    const T = (k, v) => { let s = D[lang][k] || ({'tab.crypto': 'Crypto', 'nav.expiry': 'X'})[k] || k; for (const x in v || {}) s = s.split('{' + x + '}').join(v[x]); return s; };
+    class Zegar extends Date { constructor(...x) { if (x.length) super(...x); else super(now); } static now() { return Date.parse(now); } }
+    const F = new Function('$', 'wfSet', 't', 'escH', 'nfmt', 'nSg', 'LANG', 'LOCALE', 'Date', 'srvJSON', 'wfIco', 'glyphImg', 'tkIco', 'WF_M', `const page='expiry',innerWidth=1200,innerHeight=800;${src.replace("(function(){if(typeof document==='undefined'||", "(function(){return;if(")};return {KWY,KWY_M,kwyU,kwyZa,kwyZaDni,kwyO,kwyS,kwyKafle,kwyKal,kwyRynek,kwyLog,kwyStat,kwyPc};`)(
+      el, (q, h) => { el(q).innerHTML = h; }, T, x => String(x).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'), (v, d = 0) => (+v).toFixed(d).replace('.', lang === 'pl' ? ',' : '.'), v => v > 0 ? '+' : v < 0 ? '−' : '', lang, {pl: 'pl-PL', en: 'en-US'}, Zegar, () => Promise.resolve(null), () => '', () => '', x => x, {});
+    F.KWY.d = dane; return {F, E, now: Date.parse(now), txt: q => el(q).innerHTML.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ')}; };
+  const r = (d, c, p, K) => ({d, c, p, f: 0, i: (c + p) / 10, mp: 50000, K: K || [[40000, c / 2, p / 2], [50000, c / 2, p / 2]]}), okno = (m, u, m0, u0) => ({n: 80, m, u, n0: 250, m0, u0, pm: .5, pu: .5});
+  const S = {od: '2020-02-28', n: 82, d0: okno(1.6, 46, 1.6, 47), d1: okno(1.2, 54, 1.4, 52), w0: okno(3.5, 41, 3.9, 58), w1: okno(2.9, 60, 4, 53), sl: ['w0', 'u'], l: Array.from({length: 37}, (_, i) => [new Date(Date.UTC(2023, 11 + i, 26)).toISOString().slice(0, 10), i % 3 === 0, i % 2 ? 1.5 : -2.5, 1, null, 2])};
+  const dane = () => ({v: 1, at: '2026-12-24T12:14:00+00:00', stat_at: 'x', m: {BTC: {px: 48000, h: 500, t: '2026-12-24T12:14:00+00:00', r: [r('2026-12-24', 9e9, 9e9), r('2026-12-25', 6.9e9, 4.3e9), r('2027-01-29', 3e9, 1.8e9), r('2027-03-26', 3e9, 2.2e9)]}},
+    stat: {BTC: S, SPX: {...S, sl: null}}, log: [], daty: {SPX: {f: ['2026-12-18', '2027-03-19'], o: ['2026-12-18', '2027-01-15', '2027-02-19', '2027-03-19']}, NDX: {f: ['2027-03-19'], o: ['2027-01-15', '2027-03-19']}, DAX: {f: ['2027-03-19'], o: ['2027-01-15', '2027-03-19']}, GLD: {f: ['2026-12-29', '2027-02-24']}},
+    kon: {SPX: {d: ['2026-12-08', '2026-12-15', '2026-12-21'], oi: [2e6, 2.5e6, 1.86e6]}}});
+  return {src, D, zrob, dane, r};
+})();
+test('v739: rozliczony termin znika sam o 08:00 UTC, także gdy plik jest starszy; kwoty i czas do terminu', () => {
+  const X = V739.zrob(V739.dane()); assert.deepEqual(X.F.kwyO('BTC', X.now).map(r => r.d), ['2026-12-25', '2027-01-29', '2027-03-26'], 'dzisiejszy już się rozliczył');
+  assert.equal(X.F.kwyO('BTC', Date.parse('2026-12-25T07:59:00Z')).length, 3); assert.equal(X.F.kwyO('BTC', Date.parse('2026-12-25T08:00:00Z')).length, 2);
+  assert.deepEqual([13.1e9, 999.7e6, 52e6, 9.97e6, 7.6e6, 1.3e12, 28.2e9].map(X.F.kwyU), ['13,1 mld', '1,0 mld', '52 mln', '10 mln', '7,6 mln', '1,3 bln', '28,2 mld']);
+  assert.deepEqual([19 * 36e5 + 6e5, 26 * 36e5, 50 * 36e5, 9e5].map(X.F.kwyZa), ['za 19 godz. 10 min', 'za 1 dzień i 2 godz.', 'za 2 dni', 'za 15 min']);
+  assert.deepEqual(['2026-12-24', '2026-12-25', '2027-01-15'].map(s => X.F.kwyZaDni(s, X.now)), ['dziś', 'jutro', 'za 22 dni']);
+});
+test('v739: kafle — największy bliski termin krypto z kwotą i podziałem, wspólny termin giełd, kwartalny niżej', () => {
+  const X = V739.zrob(V739.dane()); X.F.kwyKafle(X.now); const s = X.txt('#kwy-kaf');
+  assert.match(s, /11,2 mld USD/); assert.match(s, /piątek, 25 grudnia/); assert.match(s, /na wzrost 62%/); assert.match(s, /15 stycznia piątek/); assert.match(s, /S&amp;P 500 · Nasdaq 100 · DAX · za 22 dni/); assert.match(s, /termin kwartalny : S&amp;P 500 · Nasdaq 100 · DAX/); assert.doesNotMatch(s, /18 grudnia/);
+  const P = V739.zrob({...V739.dane(), m: {}}); P.F.kwyKafle(P.now); assert.doesNotMatch(P.txt('#kwy-kaf'), /Krypto/, 'bez danych krypto nie ma pustego kafla'); assert.match(P.txt('#kwy-kaf'), /15 stycznia/);
+});
+test('v739: kalendarz, rynek, statystyka i zapis rysują się dla każdego wyboru bez pustych liczb, po polsku i angielsku', () => {
+  for (const l of ['pl', 'en']) { const D = V739.dane(); D.log = [{m: 'BTC', d: '2026-12-25', c: 6e9, p: 4e9, f: 0, i: null, mp: 59000, px: 48000, roz: null}]; const X = V739.zrob(D, l);
+    for (const kto of ['k', 's']) for (const ile of [31, 92, 184]) for (const m of ['BTC', 'SPX']) { Object.assign(X.F.KWY, {kto, ile, m, t: null, s: m}); X.F.kwyKal(X.now); X.F.kwyRynek(X.now); X.F.kwyStat(); X.F.kwyLog();
+      for (const q in X.E) assert.doesNotMatch(X.E[q].innerHTML + X.E[q].textContent, /NaN|undefined|Infinity|kwy\.[a-z]|\{\w\}/, [l, kto, ile, m, q].join(' ')); }
+    assert.match(X.txt('#kwy-log-b'), /—.*—/, 'brak ceny rozliczenia to kreska, nie zero'); }
+  const X = V739.zrob(V739.dane()); X.F.KWY.m = 'SPX'; X.F.kwyRynek(X.now); assert.match(X.txt('#kwy-licz'), /−25,6%/); assert.equal((X.E['#kwy-a'].innerHTML.match(/<path /g) || []).length, 1, 'romb tylko w tygodniu z końcem kontraktu');
+  X.F.kwyLog(); assert.equal(X.E['#kwy-log'].hidden, true, 'pusty zapis = bez karty');
+});
+test('v739: ocena uczciwa — słaby ślad nazwany śladem, brak różnicy nazwany brakiem', () => {
+  const X = V739.zrob(V739.dane()); X.F.kwyStat(); assert.match(X.E['#kwy-wn'].textContent, /^Słaby ślad, nie reguła\. Bitcoin: w tygodniu przed wygaśnięciem cena rosła 41 razy na 100, a w inne piątki 58/);
+  X.F.KWY.s = 'SPX'; X.F.kwyStat(); assert.match(X.E['#kwy-wn'].textContent, /^Nie widać wyraźnej różnicy\. S&P 500: w dniu wygaśnięcia/);
+});
+test('v739: słownik pełny w obu językach, każdy rynek ma nazwę, bez nazw dostawców i zachęt; zakładka wpięta pod „Wykresami”', () => {
+  const D = V739.D, K = Object.keys(D.pl); assert.deepEqual(Object.keys(D), ['pl', 'en']); assert.deepEqual(K.slice().sort(), Object.keys(D.en).sort());
+  for (const l of ['pl', 'en']) for (const k of K) { assert.ok(D[l][k].length, l + ' ' + k); assert.doesNotMatch(D[l][k], /deribit|okx|cftc|\bocc\b|\bkup\b|sprzedaj|\bbuy\b|\bsell\b/i); }
+  for (const k of K) assert.deepEqual((D.pl[k].match(/\{\w+\}/g) || []).sort(), (D.en[k].match(/\{\w+\}/g) || []).sort(), k);
+  const X = V739.zrob(V739.dane()); for (const m in X.F.KWY_M) assert.ok(D.pl['kwy.m.' + m] && D.en['kwy.m.' + m], m);
+  for (const k of K) if (!/^kwy\.(m|p|o|w|g|wn|t)\.|^nav/.test(k)) assert.ok(V739.src.includes("'" + k + "'"), 'nieużywany napis ' + k);
+  assert.ok(html.includes('<section class="page" id="page-expiry" hidden></section>')); assert.match(html, /else if\(page==='expiry'\)renderExpiry\(\);/); assert.ok(html.includes("const PAGES=['charts','expiry','flows',"));
+  assert.ok(html.indexOf('id="nav-charts"') < html.indexOf('id="nav-expiry"') && html.indexOf('id="nav-expiry"') < html.indexOf('id="nav-flows"')); assert.match(html, /^kwyStart\(\);/m);
 });
