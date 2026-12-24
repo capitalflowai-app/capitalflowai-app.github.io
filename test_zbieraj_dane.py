@@ -95614,3 +95614,13 @@ class RaportKontroliV734(unittest.TestCase):
                 md = self.k.raport_bezpieczny(R)
             self.assertIn(ma, md); self.assertNotIn(nie_ma, md); self.assertIn('pełny raport kontroli nie powstał: ValueError: zły format', md)
             self.assertEqual((R['wynik'], len(R['uwagi'])), ('BŁĄD' if bledy else 'UWAGA', 2), 'uwaga trafia też do ostatnia.json')
+
+
+class SamokontrolaKsztaltowV735(unittest.TestCase):
+    """v735: codzienna samokontrola obejmuje też kształty („Wykresy”); kontrola osobno mówi o formacjach, bo ich strona nie ukrywa."""
+
+    def test_uwagi_kontroli(self):
+        k = zd._kontrola_mod(); now = k.dt.datetime(2026, 12, 25, 7, 0, tzinfo=k.dt.timezone.utc); j = {'v': 1, 'spr': '2026-12-25T05:50:00.000Z', 'zle': []}
+        self.assertEqual(k.at_k_kontrola(j, now), [])
+        u = k.at_k_kontrola({**j, 'zle': ['fib', 'form', 'prof']}, now); self.assertEqual(len(u), 2); self.assertTrue(u[0].endswith(': fib, prof')); self.assertIn('formacje nie zgadzają się ze świecami', u[1])
+        self.assertEqual(len(k.at_k_kontrola({**j, 'zle': ['form']}, now)), 1); self.assertEqual(len(k.at_k_kontrola({**j, 'zle': None}, now)), 0)

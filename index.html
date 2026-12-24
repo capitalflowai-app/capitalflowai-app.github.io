@@ -25578,7 +25578,7 @@ const WF_F=(()=>{
       /* głowa z ramionami (g=1: szczyt, −1: odwrócona) i potrójny szczyt / dołek: sześć zwrotów — ruch wstępny, trzy szczyty, dwa dołki między nimi (linia szyi) */
       if(e>=6){const q=P.slice(e-6,e),[x0,r1,n1,gl,n2,r2]=q,k=gl.g?1:-1,sz={i:n1.i,p:n1.p,m:(n2.p-n1.p)/(n2.i-n1.i)},w=k*(gl.p-na(sz,gl.i)),a1=k*(r1.p-na(sz,r1.i)),a2=k*(r2.p-na(sz,r2.i)),t1=gl.i-r1.i,t2=r2.i-gl.i;
         if(w>=3*A[r2.i]&&Math.min(a1,a2)>0&&Math.abs(n1.p-n2.p)<=0.3*w&&Math.max(t1,t2)<=2.5*Math.min(t1,t2)&&k*(n1.p-x0.p)>=0.3*w){const mx=Math.max(a1,a2),mn=Math.min(a1,a2);
-          const r=mx<=0.85*w&&mn>=0.35*w&&mx-mn<=0.3*w?(k>0?'gr':'go'):mn>0.85*w&&mx<=1.18*w?(k>0?'s3':'d3'):'';
+          const r=mx<=0.85*w&&mn>=0.35*w&&mx-mn<=0.3*w&&k*gl.p-Math.max(k*r1.p,k*r2.p)>=0.1*w&&Math.min(k*r1.p,k*r2.p)>Math.max(k*n1.p,k*n2.p)?(k>0?'gr':'go'):mn>0.85*w&&mx<=1.18*w&&Math.max(r1.p,gl.p,r2.p)-Math.min(r1.p,gl.p,r2.p)<=0.15*w?(k>0?'s3':'d3'):'';
           if(r){const gora={i:gl.i,p:k>0?Math.max(gl.p,r1.p,r2.p):Math.min(gl.p,r1.p,r2.p),m:0},L=r==='s3'||r==='d3'?{i:n1.i,p:k>0?Math.min(n1.p,n2.p):Math.max(n1.p,n2.p),m:0}:sz;
             out.push({r,U:k>0?gora:L,L:k>0?L:gora,a:r1.i,b:r2.i,od:r2.od,ter:r2.i+Math.max(20,r2.i-r1.i),w,dot:7,Q:q,ty:-k});}}}
       /* filiżanka z uchem (k=1; −1: odwrócona): brzeg, łagodne dno, drugi brzeg na tej samej wysokości, płytkie i krótkie cofnięcie (ucho) */

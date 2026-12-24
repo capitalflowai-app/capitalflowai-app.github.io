@@ -41360,7 +41360,7 @@ test('v730: tekst AI o stopach i inflacji w karcie banków centralnych — pod n
 });
 // ===================== v731: „Wykresy” — wszystkie narzędzia analizy technicznej =====================
 const V731 = (() => {
-  const oc = new Function(fs.readFileSync(path.join(__dirname, 'narzedzia', 'at_ocena.cjs'), 'utf8').replace(/^if \(typeof module[^\n]*$/m, '') + ';return {silnik,ocena,niezgodne};')(), M = oc.silnik(html);
+  const oc = new Function(fs.readFileSync(path.join(__dirname, 'narzedzia', 'at_ocena.cjs'), 'utf8').replace(/^if \(typeof module[^\n]*$/m, '') + ';return {silnik,ocena,niezgodne,ksztalty,samokontrola};')(), M = oc.silnik(html);
   // powtarzalne świece z obrotem: generator liczb o stałym ziarnie
   const los = (n, z, st = 144e5) => { let r = z >>> 0, c = 100; const f = () => (r = (Math.imul(r, 1664525) + 1013904223) >>> 0) / 4294967296, S = []; for (let i = 0; i < n; i++) { const o = c; c = o * Math.exp((f() - 0.5) * 0.04 + 0.006 * Math.sin(i / 23)); const g = Math.max(o, c) * (1 + f() * 0.008), d = Math.min(o, c) * (1 - f() * 0.008); S.push([1.6e12 + i * st, o, g, d, c, 1000 + 9000 * f()]); } return S; };
   const strona = (o = {}) => new Function('E', `const LANG='pl',LOCALE={pl:'pl-PL'},TK_CN={},st={anim:false},page='charts';const {fetch,srvJSON,kcSeries,Date}=E;const t=(k,v)=>k+(v?JSON.stringify(v):''),escH=x=>String(x),nfmt=(v,d=0)=>v.toFixed(d),nSg=(v)=>v>0?'+':v<0?'−':'';
@@ -41509,4 +41509,32 @@ test('v734: rysunek — szczyty podpisane, flaga i starsze formacje bez podpisó
     const [r, T] = rob(W, 0); assert.equal(r, k); assert.deepEqual(T.filter(s => /^(wf\.l\.(rm|gl|fi|uc)|[123])$/.test(s)), pod, k);
     assert.deepEqual(rob(W, 1)[1], [], k + ': mały wykres bez napisów');
   }
+});
+// ===================== v735: „Wykresy” — codzienna samokontrola kształtów (Fibonacci, fale, profil, poziomy, formacje…) =====================
+const V735 = (() => {
+  const licz = (X, iv = '4h', M = V731.M) => { const F = M.WF_F.szukaj(X, 3); F.n = X.length; return M.WF_T.zywa(M.WF_T.licz(X, iv, F), X, X[X.length - 1][4], null); };
+  return {licz, X: V731.los(500, 681), zle: (X, R, iv = '4h') => V731.oc.ksztalty(X, iv, R)};
+})();
+test('v735: samokontrola kształtów nie myli się na dobrych wykresach; na jednym wykresie są wszystkie narzędzia', () => {
+  for (const [z, iv, st] of [[681, '4h', 144e5], [704, '1h', 36e5], [12, '30m', 18e5], [152, '1d', 864e5], [28, '4h', 144e5]]) { const X = V731.los(500, z, st); assert.deepEqual(V735.zle(X, V735.licz(X, iv), iv), [], z + iv); }
+  const R = V735.licz(V735.X); for (const k of ['fib', 'ell', 'har', 'prof', 'poz', 'piv', 'kan', 'wid', 'str', 'swi', 'lik']) assert.ok(R[k], k); assert.ok(R.F.length);
+});
+test('v735: zepsuty kształt jest wykrywany w każdym narzędziu', () => {
+  const X = V735.X, R0 = V735.licz(X), kop = x => JSON.parse(JSON.stringify(x)), psuj = (k, f) => { const r = kop(R0[k]); f(r); return V735.zle(X, {...R0, [k]: r}); };
+  for (const [k, f, opis] of [['fib', r => { r.lv[4][1] *= 1.01; }, 'poziom'], ['fib', r => { r.a.i++; }, 'początek'], ['ell', r => { r.Q[2].i++; }, 'punkt fali'], ['ell', r => { r.kt = -r.kt; }, 'kierunek'], ['har', r => { r.Q[4].p *= 1.02; }, 'punkt D'], ['har', r => { r.k = -r.k; }, 'kierunek'],
+    ['prof', r => { r.poc *= 1.05; }, 'najwięcej obrotu'], ['prof', r => { r.V[9][2] += r.mx; }, 'słupek'], ['poz', r => { (r.o[0] || r.w[0]).n = 99; }, 'liczba dotknięć'], ['poz', r => { [r.o, r.w] = [r.w, r.o]; }, 'opór pod ceną'], ['piv', r => { r.lv[2][1] *= 1.01; }, 'poziom'],
+    ['kan', r => { r.m *= 1.05; }, 'nachylenie'], ['kan', r => { r.s *= 1.05; }, 'szerokość'], ['wid', r => { r.m *= 1.05; }, 'oś'], ['str', r => { r.Z[r.Z.length - 1].i--; }, 'świeca przebicia'], ['str', r => { r.k = -r.k; }, 'kierunek'], ['swi', r => { r.L[0].k = -r.L[0].k; }, 'znak'],
+    ['lik', r => { r.naj[0][1] *= 1.1; }, 'skupisko'], ['lik', r => { r.b = r.b.filter((x, i) => i % 3); }, 'braki']]) assert.deepEqual(psuj(k, f), [k], k + ': ' + opis);
+  for (const [f, opis] of [[F => { F[0].Q[1].i++; }, 'zwrot'], [F => { F[0].r = 'xx'; }, 'nazwa'], [F => { [F[0].U, F[0].L] = [F[0].L, F[0].U]; }, 'linie zamienione']]) { const F = kop([...R0.F]); f(F); assert.deepEqual(V735.zle(X, {...R0, F}), ['form'], opis); }
+});
+test('v735: zmieniony silnik strony i narzędzie, które zniknęło, trafiają na listę; rzadkie narzędzie może nie wystąpić', () => {
+  const W = [1, 2, 3, 4, 5, 6, 7, 8, 9].map(z => [V731.los(300, z), '4h']); assert.deepEqual(V731.oc.samokontrola(W, V731.M), {ile: 9, zle: []});
+  for (const [a, b, k] of [['.382,.5,.618,.786,1].map(r=>[r,f(r)])', '.382,.5,.628,.786,1].map(r=>[r,f(r)])', 'fib'], ["q('kan',()=>kanal(L))", "q('kan',()=>null)", 'kan'], ["q('prof',()=>profil(S,", "q('prof',()=>{throw 1;profil(S,", 'prof']]) {
+    const Y = k === 'prof' ? html.replace(a, b).replace("throw 1;profil(S,Math.max(0,n-OKNO)));", "throw 1;});") : html.replace(a, b); assert.notEqual(Y, html, k); assert.deepEqual(V731.oc.samokontrola(W, V731.oc.silnik(Y)).zle, [k]); }
+  const n = html.split("if(W.length>=ile)break;}\n    return W;}").length; assert.equal(n, 2); assert.deepEqual(V731.oc.samokontrola(W, V731.oc.silnik(html.replace("if(W.length>=ile)break;}\n    return W;}", "if(W.length>=ile)break;}\n    return [];}"))).zle, ['form']);
+});
+test('v735: potrójny szczyt tylko z równymi wierzchołkami, głowa wyraźnie najwyżej', () => {
+  const F = W => { const X = V669.lam(W); const f = V731.M.WF_F.szukaj(X, 3); f.n = X.length; return f.map(x => x.r); };
+  assert.ok(F(V734.K.s3).includes('s3')); assert.ok(F(V734.K.gr).includes('gr'));
+  const krzywy = V734.K.s3.map(([i, p]) => [i, p * (1 + 0.0011 * i)]); assert.ok(!F(krzywy).includes('s3'), 'wierzchołki coraz wyżej to nie potrójny szczyt');
 });

@@ -16449,8 +16449,11 @@ def at_k_kontrola(j, now=None):
     if not isinstance(j, dict) or j.get('v') != 1:
         return []
     w, o = wiek_danych(j.get('spr'), 'ts', 'k', now or NOW), []
-    if j.get('zle'):
-        o.append('Wykresy: narzędzia ukryte, bo nie zgadzają się z drugim obliczeniem: ' + ', '.join(map(str, j['zle'][:12])))
+    zle = [str(x) for x in j.get('zle') or []]
+    if [x for x in zle if x != 'form']:
+        o.append('Wykresy: narzędzia ukryte, bo nie zgadzają się z drugim obliczeniem: ' + ', '.join([x for x in zle if x != 'form'][:12]))
+    if 'form' in zle:   # v735: formacje to główna treść zakładki, strona ich nie ukrywa
+        o.append('Wykresy: narysowane formacje nie zgadzają się ze świecami (nadal widoczne) — sprawdzić silnik WF_F')
     if w is None or w > 3 * 24 * 60:
         o.append('Wykresy: codzienna samokontrola narzędzi nie działa od ponad 3 dni')
     return o
