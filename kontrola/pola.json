@@ -1,4 +1,4 @@
-{"v": 1, "at": "2026-12-24T14:05:24+00:00",
+{"v": 1, "at": "2026-12-24T14:38:05+00:00",
 "p": {
 "aukcje/last/*/accepted_bln": {"w": 100},
 "aukcje/last/*/btc": {"w": 100},
@@ -1750,7 +1750,7 @@
 "wieloryby-btc/ruchy/*/g": {"w": 100},
 "wieloryby-btc/ruchy/*/t": {"w": 100},
 "wieloryby-btc/ruchy/*/t0": {"w": 100},
-"wieloryby-btc/ruchy/*/typ": {"w": 18},
+"wieloryby-btc/ruchy/*/typ": {"w": 19},
 "wieloryby-plany-stan/lik/m/*/b": {"w": 100},
 "wieloryby-plany-stan/lik/m/*/n": {"w": 100},
 "wieloryby-plany-stan/lik/m/*/px": {"w": 100},
