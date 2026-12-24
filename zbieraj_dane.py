@@ -21269,7 +21269,30 @@ def _ix_zapas_wybor(pix, now, calls, quota):
     return {s for _, _, s, _, _ in wyb}, {s: (D, n) for _, _, s, D, n in wyb}
 
 
-def ix_fmp(key, part, now, errors, zle=None, deadline=None):
+IX_WYD_PONOW = 4   # v737: tyle dodatkowych pytań o jedną sesję, gdy wydawca indeksu ogłosił inne zamknięcie niż nasz dostawca
+
+
+def ix_wyd_spor(sym, rec, wyd):
+    """v737: dzień ostatniej sesji w serii wydawcy (część 'wyd'), której u nas brak albo której zamknięcie różni się o więcej niż IX_REW_TOL % — gdy seria
+    wydawcy przyszła PO naszym pobraniu (czyli najwyżej jedno pytanie na każde odświeżenie serii, co IX_WYD_EVERY min) i pytań o ten dzień było mniej niż
+    IX_WYD_PONOW; inaczej None. Dostawca poprawia zamknięcie wstępne w ciągu doby (10 z 10 poprawek 5.11–22.12.2026 dało dokładnie liczbę wydawcy), a dotąd
+    pytaliśmy go ponownie dopiero następnego wieczoru: do tego czasu strona miała liczbę wstępną albo sesję wstrzymaną (Nasdaq 23.12.2026)."""
+    w = wyd if isinstance(wyd, dict) else {}
+    S, at_s = _dict(w.get('d')).get(sym), _ix_dt(_dict(w.get('at_s')).get(sym))
+    at, d = _ix_dt(rec.get('at')), rec.get('d')
+    if at is None or at_s is None or at >= at_s or not isinstance(S, list) or not S or not isinstance(d, list):
+        return None
+    r = S[-1]
+    if not (isinstance(r, list) and len(r) == 2 and isinstance(r[0], str) and isinstance(r[1], (int, float)) and not isinstance(r[1], bool) and r[1] > 0):
+        return None
+    v = next((x[1] for x in reversed(d) if isinstance(x, list) and len(x) == 2 and x[0] == r[0]), None)
+    if isinstance(v, (int, float)) and abs(v / r[1] - 1) * 100 <= IX_REW_TOL:
+        return None
+    wp = rec.get('wp')
+    return None if isinstance(wp, list) and len(wp) == 2 and wp[0] == r[0] and isinstance(wp[1], int) and wp[1] >= IX_WYD_PONOW else r[0]
+
+
+def ix_fmp(key, part, now, errors, zle=None, deadline=None, wyd=None):
     """Indeksy z FMP (IX_FMP; v273: FTSE 100 oraz S&P 500, Nasdaq Composite, Dow Jones, Nikkei 225 i Hang Seng): wspólny rdzeń _ix_pobierz
     (poprawki, luka, nauka pory pobierania, brak sesji), raz po zamknięciu sesji w godzinie nauczonej (ix_do_pobrania), a gdy pobranie nie
     przyniosło oczekiwanej sesji — ponowienie po IX_PONOW_MIN min, najwyżej IX_PONOW razy (plan 250 zapytań na dobę). Kod odrzucony
@@ -21284,13 +21307,18 @@ def ix_fmp(key, part, now, errors, zle=None, deadline=None):
         bad = _ix_dt(rec.get(pf + 'bad_at'))
         if bad and (now - bad).days < _ix_pause({'bad_n': rec.get(pf + 'bad_n')}):
             zle.add(sym); continue
-        if not ix_do_pobrania(h, rec, now, ponow=True):
+        wd = None if ix_do_pobrania(h, rec, now, ponow=True) else ix_wyd_spor(sym, rec, wyd)   # v737: wydawca ma inną liczbę — jeszcze jedno pytanie
+        if wd is None and not ix_do_pobrania(h, rec, now, ponow=True):
             continue
         if stop or _ix_late(deadline):
             zle.add(sym); continue
+        if wd is not None:   # licznik także przy nieudanym zapytaniu
+            rec['wp'] = [wd, (rec['wp'][1] if isinstance(rec.get('wp'), list) and rec['wp'][:1] == [wd] else 0) + 1]
         try:
             part[sym] = _ix_pobierz(sym, cc, rec, now, lambda od, fsym=fsym: fmp_eod_parse(get_json(FMP_EOD_URL.format(sym=fsym, frm=od, key=key),
                                                                                                      timeout=IX_TIMEOUT)), h, 'fmp')
+            if wd is not None:
+                part[sym]['wp'] = rec['wp']
             got += 1; miss = 0
         except urllib.error.HTTPError as e:
             zle.add(sym); _ix_brak_proba(part, sym, h, now)   # v278: nieudane ponowienie liczy się do limitu
@@ -21358,7 +21386,7 @@ def build_indeksy(keys, prev=None, now=None):
     pix = {s: dict(r) for s, r in prev['ix'].items() if isinstance(r, dict)} if isinstance(prev.get('ix'), dict) else {}   # kopia — poprzedni plik nie jest modyfikowany w miejscu
     fmp_got, pomin, wymus = 0, set(), set()
     if keys.get('FMP_KEY'):   # v273: najpierw FMP (6 indeksów, plan 250 zapytań na dobę), potem EODHD — reszta i zapas indeksów FMP
-        fmp_got = ix_fmp(keys['FMP_KEY'], pix, now, errors, None, deadline)
+        fmp_got = ix_fmp(keys['FMP_KEY'], pix, now, errors, None, deadline, prev.get('wyd'))
         if keys.get('EODHD_KEY'):   # v284: jedna reguła zapasu — sesja bez FMP po IX_ZAPAS_PO min, raz, z limitu, najdłużej czekający
             wymus, info = _ix_zapas_wybor(pix, now, prev.get('ix_calls'), prev.get('ix_quota'))
             for s in sorted(wymus):

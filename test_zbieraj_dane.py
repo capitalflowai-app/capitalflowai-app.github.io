@@ -95624,3 +95624,55 @@ class SamokontrolaKsztaltowV735(unittest.TestCase):
         self.assertEqual(k.at_k_kontrola(j, now), [])
         u = k.at_k_kontrola({**j, 'zle': ['fib', 'form', 'prof']}, now); self.assertEqual(len(u), 2); self.assertTrue(u[0].endswith(': fib, prof')); self.assertIn('formacje nie zgadzają się ze świecami', u[1])
         self.assertEqual(len(k.at_k_kontrola({**j, 'zle': ['form']}, now)), 1); self.assertEqual(len(k.at_k_kontrola({**j, 'zle': None}, now)), 0)
+
+
+class IndeksyPonowV737(unittest.TestCase):
+    """v737: zamknięcie inne niż u wydawcy indeksu — ponowne pytanie do dostawcy od razu po odświeżeniu serii wydawcy (Nasdaq 23.12.2026: 24976,54 wobec 25028,96)."""
+    T = staticmethod(lambda *a: datetime.datetime(*a, tzinfo=datetime.timezone.utc))
+    D = [['2026-12-21', 25017.28], ['2026-12-22', 24745.98]]
+
+    def _rec(self, *dod, at='2026-12-23T22:05:38+00:00', **kw):
+        return {'IXIC': dict({'cc': 'us', 'at': at, 'src': 'fmp', 'd': [list(x) for x in self.D] + [list(x) for x in dod]}, **kw)}
+
+    def _wyd(self, v=25028.96, at='2026-12-24T07:14:59+00:00'):
+        return {'at': at, 'at_s': {'IXIC': at}, 'd': {'IXIC': self.D + [['2026-12-23', v]]}}
+
+    def _run(self, part, now, v, wyd):
+        zap = []
+
+        def gj(url, headers=None, timeout=30):
+            zap.append(url)
+            if v is None:
+                raise zd.urllib.error.HTTPError('u', 500, 'x', {}, None)
+            return [{'date': d, 'price': x} for d, x in self.D + [['2026-12-23', v]]]
+        for s in ('FTSE', 'GSPC', 'DJI', 'N225', 'HSI'):
+            part.setdefault(s, {'cc': 'us', 'at': '2027-01-01T00:00:00+00:00', 'src': 'fmp', 'd': [['2026-12-23', 1.0]]})
+        with mock.patch.object(zd, 'get_json', gj), mock.patch.object(zd, 'NOW', now.isoformat()):
+            zd.ix_fmp('K', part, now, [], None, None, wyd)
+        return len(zap)
+
+    def test_poprawka_rano(self):
+        for part in (self._rec(['2026-12-23', 24976.5406]), self._rec()):   # liczba wstępna albo sesja wstrzymana przez porównanie
+            self.assertEqual(self._run(part, self.T(2026, 12, 24, 7, 0), 25028.96, None), 0, 'bez serii wydawcy jak dotąd')
+            self.assertEqual(self._run(part, self.T(2026, 12, 24, 7, 50), 25028.96, self._wyd()), 1)
+            self.assertEqual(part['IXIC']['d'][-1], ['2026-12-23', 25028.96]); self.assertEqual(part['IXIC']['wp'], ['2026-12-23', 1])
+            self.assertEqual(self._run(part, self.T(2026, 12, 24, 10, 50), 25028.96, self._wyd(at='2026-12-24T10:20:00+00:00')), 0, 'zgodne — bez pytań')
+        self.assertEqual(self._run(self._rec(['2026-12-23', 25028.9612]), self.T(2026, 12, 24, 7, 50), 1.0, self._wyd()), 0, 'zaokrąglenie to nie różnica')
+
+    def test_dostawca_nie_poprawia(self):
+        for v in (24976.5406, None):   # stara liczba albo błąd zapytania
+            part, n = self._rec(['2026-12-23', 24976.5406]), 0
+            for i in range(14):   # co godzinę od 7:50, seria wydawcy odświeżana co 3 h; do wieczornego pobrania
+                now = self.T(2026, 12, 24, 7, 50) + datetime.timedelta(hours=i)
+                w = self._wyd(at=(self.T(2026, 12, 24, 7, 14) + datetime.timedelta(hours=i // 3 * 3)).isoformat())
+                n += self._run(part, now, v, w)
+            self.assertEqual(n, zd.IX_WYD_PONOW, v); self.assertEqual(part['IXIC']['wp'], ['2026-12-23', zd.IX_WYD_PONOW])
+
+    def test_uszkodzone_dane(self):
+        r = self._rec()['IXIC']
+        for w in (None, [], {}, {'d': {'IXIC': []}, 'at_s': {'IXIC': '2026-12-24T07:14:59+00:00'}}, {'d': {'IXIC': [['x']]}, 'at_s': {'IXIC': '2026-12-24T07:14:59+00:00'}},
+                  self._wyd(v=0), dict(self._wyd(), at_s={}), self._wyd(at='2026-12-23T20:00:00+00:00')):
+            self.assertIsNone(zd.ix_wyd_spor('IXIC', r, w), w)
+        self.assertIsNone(zd.ix_wyd_spor('IXIC', {}, self._wyd())); self.assertEqual(zd.ix_wyd_spor('IXIC', r, self._wyd()), '2026-12-23')
+        z = open(os.path.join(os.path.dirname(os.path.abspath(zd.__file__)), 'zbieraj_dane.py'), encoding='utf-8').read()
+        self.assertIn("deadline, prev.get('wyd'))", z)
