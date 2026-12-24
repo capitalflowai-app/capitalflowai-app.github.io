@@ -41456,3 +41456,57 @@ test('v733: Polska na tle Czech i Węgier — zdanie, trzy kafle, jeden wykres; 
   for (const zle of [{cz: null, hu: null}, {cz: {od: '2015-01', asof: F.pos.asof, z: [1], r: [2]}, hu: null}, {pos: null}]) assert.equal(cut(b('pl', Object.assign({}, J, zle))), '');
   const en = pld371txt(b('en', J)); assert.ok(en.includes('Poland next to Czechia and Hungary') && en.includes('Czechia (28.6%). Poland: ' + zp.toFixed(1) + '%.')); assert.ok(!/undefined|NaN|pld733/.test(en + x));
 });
+
+// v734: „Wykresy” — głowa z ramionami, potrójny szczyt i dołek, flagi (te same zasady co pozostałe formacje)
+const V734 = (() => {
+  const K = {gr: [[0, 80], [40, 82], [60, 100], [72, 92], [88, 110], [104, 93], [118, 101], [126, 95]], s3: [[0, 80], [40, 82], [60, 104], [74, 95], [88, 104.5], [102, 95.3], [116, 104.2], [124, 97]], fw: [[0, 90], [60, 90.5], [72, 112], [84, 107.5], [86, 108]],
+    fu: [[0, 70], [30, 72], [50, 100], [58, 86], [68, 78], [82, 75], [96, 78], [106, 86], [114, 100], [122, 93], [125, 95]]};
+  const odb = W => W.map(([i, p]) => [i, 1e4 / p]);   // odbicie w skali logarytmicznej: szczyty stają się dołkami
+  return {K, odb, PARY: [['gr', 'go'], ['s3', 'd3'], ['fw', 'fs'], ['fu', 'fo']]};
+})();
+
+test('v734: nowe formacje — kształt rozpoznany w obie strony, zasięg tylko w swoją stronę, brak kształtu po wybiciu w przeciwną', () => {
+  const F = V669.zrob().WF_F, na = F.na;
+  for (const [g, d] of V734.PARY) for (const [r, W] of [[g, V734.K[g]], [d, V734.odb(V734.K[g])]]) {
+    const S = V669.lam(W), f = F.szukaj(S, 3)[0]; assert.equal(f && f.r, r); assert.equal(f.st, 't', r);
+    assert.equal(f.ty, {gr: -1, s3: -1, go: 1, d3: 1, fw: 1, fs: -1, fu: 1, fo: -1}[r], r); assert.ok(f.od < S.length && f.b <= f.od, r + ': zwrot uznany dopiero po fakcie');
+    const n = S.length, k = f.ty, u = Math.exp(na(f.U, n + 6)), l = Math.exp(na(f.L, n + 6)), kon = W[W.length - 1], cd = c => F.szukaj(V669.lam(W.concat([[kon[0] + 6, c]])), 5);
+    const B = cd(k > 0 ? u * 1.06 : l / 1.06).find(x => x.r === r); assert.ok(B && B.st === 'b' && B.k === k, r + ': wybicie w swoją stronę');
+    assert.ok(k * (B.cel - B.stop) > 0 && Math.abs(Math.abs(B.cel - na(k > 0 ? B.U : B.L, B.kon)) - B.w) < 1e-9, r + ': zasięg = wysokość formacji (flaga: długość masztu)');
+    assert.ok(!cd(k > 0 ? l / 1.06 : u * 1.06).some(x => x.r === r), r + ': po wyjściu w przeciwną stronę formacji już nie ma');
+  }
+});
+
+test('v734: nowe formacje — ramiona i szczyty muszą pasować, flaga musi być wąska i krótka', () => {
+  const F = V669.zrob().WF_F, r = W => F.szukaj(V669.lam(W), 5).map(f => f.r), z = (k, q, p) => V734.K[k].map((w, i) => i === q ? [w[0], p] : w);
+  assert.ok(!r(z('gr', 2, 94)).includes('gr'), 'lewe ramię prawie bez wysokości'); assert.ok(!r(z('gr', 6, 109)).some(x => x === 'gr'), 'prawe ramię tak wysokie jak głowa');
+  assert.ok(!r(z('s3', 4, 112)).includes('s3'), 'środkowy szczyt wyraźnie wyższy to nie potrójny szczyt');
+  assert.ok(!r([[0, 90], [60, 90.5], [72, 112], [84, 99], [86, 100]]).includes('fw'), 'cofnięcie o ponad połowę masztu to nie flaga');
+  assert.ok(!r([[0, 70], [30, 72], [50, 100], [82, 75], [114, 100], [122, 93], [125, 95]]).some(x => x === 'fu'), 'ostry dołek w kształcie V to nie filiżanka');
+  assert.ok(!r([[0, 80], [80, 112], [92, 107.5], [94, 108]]).includes('fw'), 'powolny wzrost to nie maszt');
+});
+
+test('v734: nowe formacje — wynik zależy tylko od podanych świec, linie flagi zaczynają się za masztem, teksty PL i EN', () => {
+  const F = V669.zrob().WF_F, S = V731.los(1500, 21), R = {};
+  for (let i = 300; i <= 1500; i += 60) for (const f of F.szukaj(S.slice(i - 300, i), 5)) { assert.ok(f.od < 300 && f.b < 300 && f.U && f.L && isFinite(f.w) && f.w > 0); R[f.r] = 1; }
+  const W = V734.K.fw, f = F.szukaj(V669.lam(W), 3)[0]; assert.ok(f.ls > f.a && f.ls < f.b); assert.equal(f.Q.length, 2);
+  assert.ok(html.includes('a0=f.ls==null?f.a:f.ls'));
+  const d = JSON.parse(html.match(/const EXTRA404=(\{.*\});/)[1]), K = V734.PARY.flat(); assert.deepEqual(Object.keys(d), ['pl', 'en']);
+  for (const L of ['pl', 'en']) assert.deepEqual(Object.keys(d[L]).sort(), K.flatMap(k => ['wf.n.' + k, 'wf.o.' + k]).concat(['wf.l.gl', 'wf.l.rm', 'wf.l.fi', 'wf.l.uc']).sort());
+  const uz = [...V669.src.matchAll(/\br:[a-z]+>0\?'([a-z0-9]{2})':'([a-z0-9]{2})'|\?'([a-z0-9]{2})':'([a-z0-9]{2})'\):/g)].flatMap(m => m.slice(1).filter(Boolean)); for (const k of ['fw', 'fs', 'gr', 'go', 'fu', 'fo']) assert.ok(uz.includes(k), k);
+});
+
+test('v734: rysunek — szczyty podpisane, flaga i starsze formacje bez podpisów, mały wykres bez napisów, żadnych złych współrzędnych', () => {
+  const rys = new Function('E', `const LANG='pl',LOCALE={pl:'pl-PL'},TK_CN={},st={anim:false},page='charts',window={devicePixelRatio:1};const {fetch,srvJSON,kcSeries,Date}=E;const t=(k,v)=>k+(v?JSON.stringify(v):''),escH=x=>String(x),nfmt=(v,d=0)=>v.toFixed(d),nSg=(v)=>v>0?'+':v<0?'−':'';
+    ${V669.src}; return {WF,WF_F,wfRys,wfWid};`)({fetch: () => Promise.reject(new Error('sieć')), srvJSON: () => Promise.resolve(null), Date});
+  const rob = (W, mini) => {
+    const T = [], zle = [], x = new Proxy({}, {get: (o, k) => k === 'measureText' ? () => ({width: 20}) : k in o ? o[k] : (...a) => { if (a.some(v => typeof v === 'number' && !isFinite(v))) zle.push(k); if (k === 'fillText') T.push(a[0]); }, set: (o, k, v) => { o[k] = v; return true; }});
+    const S = V669.lam(W), F = rys.WF_F.szukaj(S, 1); F.n = S.length; rys.WF.d['BTC|4h'] = {S, z: 'b'};
+    const C = new Proxy({f: ['#1', '#2', '#3']}, {get: (o, k) => o[k] || '#000'}), cv = {width: 0, height: 0, parentElement: {getBoundingClientRect: () => ({width: 900, height: 400})}, getContext: () => x};
+    rys.wfRys(cv, 'BTC', '4h', F, {c: C, v: rys.wfWid(S.length, F, 80), mini: mini ? 1 : 0}); assert.deepEqual(zle, []); return [F[0].r, T];
+  };
+  for (const [k, W, pod] of [['gr', V734.K.gr, ['wf.l.rm', 'wf.l.gl', 'wf.l.rm']], ['go', V734.odb(V734.K.gr), ['wf.l.rm', 'wf.l.gl', 'wf.l.rm']], ['s3', V734.K.s3, ['1', '2', '3']], ['fw', V734.K.fw, []], ['fu', V734.K.fu, ['wf.l.fi', 'wf.l.uc']], ['fo', V734.odb(V734.K.fu), ['wf.l.fi', 'wf.l.uc']], ['tr', V669.TR, []]]) {
+    const [r, T] = rob(W, 0); assert.equal(r, k); assert.deepEqual(T.filter(s => /^(wf\.l\.(rm|gl|fi|uc)|[123])$/.test(s)), pod, k);
+    assert.deepEqual(rob(W, 1)[1], [], k + ': mały wykres bez napisów');
+  }
+});

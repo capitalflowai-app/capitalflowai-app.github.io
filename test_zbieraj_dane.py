@@ -95591,3 +95591,26 @@ class RaportAiPodsumowanieV733(unittest.TestCase):
         P = lambda **k: self.m.podsumowanie(dict(oj, **k), k.get('tr', []))   # noqa: E731
         self.assertTrue(P(uwagi=[]).startswith('Wszystko dobrze. Błędy kontroli: 0, uwagi: 0. Wszystkie części danych odpowiadają.')); self.assertTrue(P(bledy=['x']).startswith('Jest problem do sprawdzenia.'))
         self.assertIn('Nie odpowiada teraz 2 części', P(meta=None, tr=[1, 2])); self.assertEqual((self.m.podsumowanie({}, []), self.m.podsumowanie(None, []), P(bledy=None)), ('', '', ''))
+
+
+class RaportKontroliV734(unittest.TestCase):
+    """v734: od 19.12 do 24.12.2026 raport kontroli był okrojony, bo wiek danych z ułamkiem minut (0.0) wywracał raport_md, a raport awaryjny o tym nie mówił."""
+
+    R = {'at': '2026-12-24T07:14:00+00:00', 'wynik': 'UWAGA', 'strona': {'ok': True, 'http': 200, 'ms': 5}, 'meta': {}, 'pliki': {}, 'actions': {}, 'zgodnosc': {}, 'bledy': [], 'uwagi': ['drobna uwaga']}
+
+    def setUp(self):
+        self.k = zd._kontrola_mod()
+
+    def test_wiek_z_ulamkiem(self):
+        f = self.k.fmt_wiek
+        self.assertEqual([f(x) for x in (None, 0.0, 34, 434.01666666666665, 2879.9, 3075.5)], ['—', '0 h 00 min', '0 h 34 min', '7 h 14 min', '2 d 0 h', '2 d 3 h'])
+        md = self.k.raport_md(dict(self.R, swiezosc=[{'zrodlo': 'Kursy złotego', 'status': '✅', 'wiek_min': 0.0, 'data': '2026-11', 'uwaga': ''}]))
+        self.assertIn('| Kursy złotego | ✅ | 0 h 00 min | 2026-11 | — |', md); self.assertIn('⚠️ Uwag: 1', md)
+
+    def test_raport_awaryjny_nie_milczy(self):
+        for wynik, bledy, ma, nie_ma in (('OK', [], '⚠️ Uwag: 2', '❌'), ('UWAGA', [], '⚠️ Uwag: 2', '## Błędy'), ('BŁĄD', ['strona nie działa'], '❌ Błędów: 1', '⚠️')):
+            R = dict(self.R, wynik=wynik, bledy=list(bledy), uwagi=['drobna uwaga'])
+            with mock.patch.object(self.k, 'raport_md', side_effect=ValueError('zły format')):
+                md = self.k.raport_bezpieczny(R)
+            self.assertIn(ma, md); self.assertNotIn(nie_ma, md); self.assertIn('pełny raport kontroli nie powstał: ValueError: zły format', md)
+            self.assertEqual((R['wynik'], len(R['uwagi'])), ('BŁĄD' if bledy else 'UWAGA', 2), 'uwaga trafia też do ostatnia.json')

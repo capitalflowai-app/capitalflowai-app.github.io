@@ -4760,6 +4760,9 @@ for(const l in EXTRA402)if(I18N[l])Object.assign(I18N[l],EXTRA402[l]);
 /* v733: „Inne rynki” — formacje i wszystkie narzędzia; zagranica w obligacjach trzech krajów */
 const EXTRA403={"pl":{"wf.tb.a":"Przewaga wzrostu: {n}","wf.tb.v":"Przewaga spadku: {n}","wf.tb.z":"Bez przewagi: {n}","wf.tb.b":"Rynki bez formacji: {n}","wf.tb.c1":"Rynek","wf.tb.c2":"Formacja","wf.tb.c3":"Stan formacji","pld733.h":"Polska na tle Czech i Węgier","pld733.pl":"Polska","pld733.cz":"Czechy","pld733.hu":"Węgry","pld733.s":"Największy udział inwestorów zagranicznych w krajowych obligacjach skarbowych: {k} ({v}). Polska: {p}.","pld733.s1":"Największy udział inwestorów zagranicznych w krajowych obligacjach skarbowych ma Polska ({v}).","pld733.l":"Udział inwestorów zagranicznych według kraju","pld733.u":"% krajowych obligacji i bonów skarbowych, koniec miesiąca","pld733.a":"Linie: udział inwestorów zagranicznych w krajowych obligacjach skarbowych według kraju.","pld733.n":"Polska i Czechy: obligacje i bony wydane na rynku krajowym. Węgry: obligacje i bony w forintach."},"en":{"wf.tb.a":"Mostly up: {n}","wf.tb.v":"Mostly down: {n}","wf.tb.z":"No clear side: {n}","wf.tb.b":"Markets with no pattern: {n}","wf.tb.c1":"Market","wf.tb.c2":"Pattern","wf.tb.c3":"Pattern status","pld733.h":"Poland next to Czechia and Hungary","pld733.pl":"Poland","pld733.cz":"Czechia","pld733.hu":"Hungary","pld733.s":"Largest share of domestic government bonds held by foreign investors: {k} ({v}). Poland: {p}.","pld733.s1":"Poland has the largest share of domestic government bonds held by foreign investors ({v}).","pld733.l":"Share held by foreign investors, by country","pld733.u":"% of domestic government bonds and bills, end of month","pld733.a":"Lines: share of domestic government bonds held by foreign investors, by country.","pld733.n":"Poland and Czechia: bonds and bills issued on the domestic market. Hungary: bonds and bills in forints."}};
 for(const l in EXTRA403)if(I18N[l])Object.assign(I18N[l],EXTRA403[l]);
+/* v734: „Wykresy” — głowa z ramionami, potrójny szczyt i dołek, flagi, filiżanka z uchem */
+const EXTRA404={"pl":{"wf.n.gr":"Głowa z ramionami","wf.n.go":"Odwrócona głowa z ramionami","wf.n.s3":"Potrójny szczyt","wf.n.d3":"Potrójny dołek","wf.n.fw":"Flaga wzrostowa","wf.n.fs":"Flaga spadkowa","wf.n.fu":"Filiżanka z uchem","wf.n.fo":"Odwrócona filiżanka z uchem","wf.o.fu":"Łagodny dołek w kształcie filiżanki, potem krótkie cofnięcie.","wf.o.fo":"Łagodny szczyt w kształcie odwróconej filiżanki, potem krótkie odbicie.","wf.l.fi":"filiżanka","wf.l.uc":"ucho","wf.l.gl":"głowa","wf.l.rm":"ramię","wf.o.gr":"Trzy szczyty, środkowy najwyższy.","wf.o.go":"Trzy dołki, środkowy najniższy.","wf.o.s3":"Cena trzy razy zatrzymała się na podobnej wysokości.","wf.o.d3":"Cena trzy razy odbiła się od podobnego poziomu.","wf.o.fw":"Po szybkim wzroście cena lekko się cofa w wąskim zakresie.","wf.o.fs":"Po szybkim spadku cena lekko odbija w wąskim zakresie."},"en":{"wf.n.gr":"Head and shoulders","wf.n.go":"Inverse head and shoulders","wf.n.s3":"Triple top","wf.n.d3":"Triple bottom","wf.n.fw":"Bull flag","wf.n.fs":"Bear flag","wf.n.fu":"Cup and handle","wf.n.fo":"Inverse cup and handle","wf.o.fu":"A rounded low shaped like a cup, then a short pullback.","wf.o.fo":"A rounded top shaped like an upside-down cup, then a short bounce.","wf.l.fi":"cup","wf.l.uc":"handle","wf.l.gl":"head","wf.l.rm":"shoulder","wf.o.gr":"Three highs, the middle one is the highest.","wf.o.go":"Three lows, the middle one is the lowest.","wf.o.s3":"The price stopped three times at a similar height.","wf.o.d3":"The price bounced three times off a similar level.","wf.o.fw":"After a fast rise the price drifts back a little in a narrow range.","wf.o.fs":"After a fast fall the price drifts up a little in a narrow range."}};
+for(const l in EXTRA404)if(I18N[l])Object.assign(I18N[l],EXTRA404[l]);
 
 /* v151: ze słowników usunięto klucze, których kod strony nie czyta (150 kluczy: dawne podpisy źródeł i teksty bez użycia); lista i strażnik: testy v151 w test_widoki.cjs */
 /* v152: ze słowników usunięto wpisy zasłonięte (tekst, który później nakładany słownik zastępuje w tym samym języku — widz go nigdy nie widział); kolejność nakładania = kolejność linii for(…); strażnik: testy v152 w test_widoki.cjs */
@@ -25558,13 +25561,13 @@ const WF_F=(()=>{
     return su>0.1&&sl>0.1?'wg':su<-0.1&&sl<-0.1?'wd':null;}
   /* co stało się po ostatnim zwrocie: wybicie = zamknięcie świecy wyraźnie poza linią (5% wysokości formacji: pomiar 20.12 na 1907 wybiciach — powrotów w 3 świece ok. 22% zamiast 36%), potem zasięg albo powrót za przeciwną linię */
   function dalej(S,A,f){const n=S.length;
-    for(let i=f.od;i<n;i++){const u=na(f.U,i),l=na(f.L,i),c=S[i][4],z=Math.max(0.15*A[i],0.05*f.w);if(u-l<=0)return {...f,st:'w',kon:i};
+    for(let i=f.od;i<n;i++){const u=na(f.U,i),l=na(f.L,i),c=S[i][4],z=Math.max(0.15*A[i],0.05*f.w);if(u-l<=0||i>f.ter||f.ty*(c-f.pol)<0)return {...f,st:'w',kon:i};
       const k=c>u+z?1:c<l-z?-1:0;if(!k)continue;if(f.ty&&k!==f.ty)return {...f,st:'n',kon:i};
       const cel=(k>0?u:l)+k*f.w,stop=k>0?l:u,r={...f,st:'b',k,kon:i,cel,stop};
       for(let j=i+1;j<n;j++){if(k>0?S[j][4]<stop:S[j][4]>stop)return {...r,wy:0,kw:j};if(k>0?S[j][2]>=cel:S[j][3]<=cel)return {...r,wy:1,kw:j};}   /* ta sama miara co wynik() niżej */
       return r;}
     return {...f,st:'t',kon:n-1};}
-  function kand(S,A,k){const P=zwroty(S,A,k),out=[];
+  function kand(S,A,k){const P=zwroty(S,A,k),out=[],n=S.length;
     for(let e=P.length;e>=4;e--){
       for(const m of [7,6,5]){if(e<m)continue;const Q=P.slice(e-m,e),a=Q[0].i,b=Q[m-1].i,H=Q.filter(q=>q.g),D=Q.filter(q=>!q.g);
         const w=Math.max(...H.map(q=>q.p))-Math.min(...D.map(q=>q.p)),tol=0.06*w,U=linia(H,true,tol),L=linia(D,false,tol);if(!U||!L)continue;
@@ -25572,12 +25575,37 @@ const WF_F=(()=>{
         const r=rodzaj(U.m*(b-a)/w0,L.m*(b-a)/w0,w1/w0);if(!r)continue;
         let z=0;for(let i=a;i<=b;i++)if(S[i][4]>na(U,i)+tol||S[i][4]<na(L,i)-tol)z++;if(z>0.03*(b-a))continue;
         out.push({r,U,L,a,b,od:Q[m-1].od,w:r==='pr'||r[0]==='k'?(w0+w1)/2:w0,dot:U.dot+L.dot,Q});break;}
+      /* głowa z ramionami (g=1: szczyt, −1: odwrócona) i potrójny szczyt / dołek: sześć zwrotów — ruch wstępny, trzy szczyty, dwa dołki między nimi (linia szyi) */
+      if(e>=6){const q=P.slice(e-6,e),[x0,r1,n1,gl,n2,r2]=q,k=gl.g?1:-1,sz={i:n1.i,p:n1.p,m:(n2.p-n1.p)/(n2.i-n1.i)},w=k*(gl.p-na(sz,gl.i)),a1=k*(r1.p-na(sz,r1.i)),a2=k*(r2.p-na(sz,r2.i)),t1=gl.i-r1.i,t2=r2.i-gl.i;
+        if(w>=3*A[r2.i]&&Math.min(a1,a2)>0&&Math.abs(n1.p-n2.p)<=0.3*w&&Math.max(t1,t2)<=2.5*Math.min(t1,t2)&&k*(n1.p-x0.p)>=0.3*w){const mx=Math.max(a1,a2),mn=Math.min(a1,a2);
+          const r=mx<=0.85*w&&mn>=0.35*w&&mx-mn<=0.3*w?(k>0?'gr':'go'):mn>0.85*w&&mx<=1.18*w?(k>0?'s3':'d3'):'';
+          if(r){const gora={i:gl.i,p:k>0?Math.max(gl.p,r1.p,r2.p):Math.min(gl.p,r1.p,r2.p),m:0},L=r==='s3'||r==='d3'?{i:n1.i,p:k>0?Math.min(n1.p,n2.p):Math.max(n1.p,n2.p),m:0}:sz;
+            out.push({r,U:k>0?gora:L,L:k>0?L:gora,a:r1.i,b:r2.i,od:r2.od,ter:r2.i+Math.max(20,r2.i-r1.i),w,dot:7,Q:q,ty:-k});}}}
+      /* filiżanka z uchem (k=1; −1: odwrócona): brzeg, łagodne dno, drugi brzeg na tej samej wysokości, płytkie i krótkie cofnięcie (ucho) */
+      {const [x,r1,d,r2]=P.slice(e-4,e),k=r1.g?1:-1,h=k*(r1.p-d.p),dl=r2.i-r1.i;
+        if(h>=5*A[r2.i]&&dl>=30&&Math.abs(r1.p-r2.p)<=0.15*h&&k*(r1.p-x.p)>=0.5*h){
+          const br=Math.max(k*r1.p,k*r2.p)*k,sr1=r1.i+Math.round(dl*.25),sr2=r1.i+Math.round(dl*.75);let nis=0,dno=0,g=1/0;for(let i=sr1;i<=sr2;i++)if(k*(br-S[i][4])>=0.5*h)nis++;for(let i=r1.i;i<=r2.i;i++)if(k*(br-S[i][4])>=0.75*h)dno++;
+          if(nis>=0.85*(sr2-sr1+1)&&dno>=0.35*dl)for(let j=Math.max(r2.od,r2.i+5);j<=Math.min(n-1,r2.i+Math.round(.4*dl));j++){
+            let gl=0;for(let i=r2.i+1;i<=j;i++)gl=Math.max(gl,k*(r2.p-S[i][k>0?3:2]));if(gl>0.5*h)break;if(gl<0.12*h)continue;
+            const U={i:r1.i,p:br,m:0},L={i:r2.i,p:r2.p-k*0.5*h,m:0};let hi=r2.i+1;for(let i=r2.i+1;i<=j;i++)if(k*S[i][k>0?3:2]<k*S[hi][k>0?3:2])hi=i;
+            out.push({r:k>0?'fu':'fo',U:k>0?U:L,L:k>0?L:U,a:r1.i,b:j,od:j,ter:j+Math.max(20,Math.round(.4*dl)),w:h,dot:6,Q:[r1,d,r2,{i:hi,p:S[hi][k>0?3:2],g:k>0?0:1}],ty:k});break;}}}
       const [x,p1,s,p2]=P.slice(e-4,e),g=p1.g?1:-1,h=g*(p1.p-s.p);   /* podwójny szczyt / dołek: ruch wstępny, dwa podobne zwroty, linia szyi */
       if(h>0&&Math.abs(p1.p-p2.p)<=0.12*h&&g*(p1.p-x.p)>=1.3*h&&Math.min(h,g*(p2.p-s.p))>=3*A[p2.i]){
         const sz={i:s.i,p:s.p,m:0},gr={i:p1.i,p:g>0?Math.max(p1.p,p2.p):Math.min(p1.p,p2.p),m:0};
-        out.push({r:g>0?'s2':'d2',U:g>0?gr:sz,L:g>0?sz:gr,a:p1.i,b:p2.i,od:p2.od,w:h,dot:4,Q:[x,p1,s,p2],ty:-g});}}
+        out.push({r:g>0?'s2':'d2',U:g>0?gr:sz,L:g>0?sz:gr,a:p1.i,b:p2.i,od:p2.od,ter:p2.i+Math.max(20,p2.i-p1.i),w:h,dot:4,Q:[x,p1,s,p2],ty:-g});}}
+    /* flaga: gwałtowny ruch („maszt”), potem krótkie, wąskie cofnięcie; linie z samych świec cofnięcia, znane dopiero na świecy od; zasięg = długość masztu, tylko w stronę masztu;
+       cofnięcie o ponad połowę masztu (pol) albo zbyt długie (ter) = flagi już nie ma */
+    for(let e=P.length;e>=2;e--){const q0=P[e-1],k=q0.g?1:-1,za=A[q0.i],sk=k>0?3:2;let x0=null,ba=0;
+        for(let i=q0.i-3;i>=Math.max(P[e-2].i,q0.i-25);i--){const v=k*(q0.p-S[i][sk])-0.45*za*(q0.i-i);if(v>ba){ba=v;x0={i,p:S[i][sk]};}}   /* początek masztu: tam, skąd ruch był najszybszy; przed masztem cena szła najwyżej o połowę wolniej */
+        const mz=x0?k*(q0.p-x0.p):0,dm=x0?q0.i-x0.i:0;
+        if(mz>=6*za&&!(x0.i>=dm&&k*(x0.p-S[x0.i-dm][4])>0.5*mz))for(let j=Math.max(q0.od,q0.i+6);j<=Math.min(n-1,q0.i+Math.min(30,Math.round(1.5*dm)+4));j++){
+          const X=[];for(let i=q0.i+1;i<=j;i++)X.push(i);const mi=sr(X),mc=sr(X.map(i=>S[i][4]));let g=0,h=0;for(const i of X){g+=(i-mi)*(S[i][4]-mc);h+=(i-mi)**2;}
+          const m=g/h,od=X.map(i=>S[i][2]-(mc+m*(i-mi))),dl=X.map(i=>S[i][3]-(mc+m*(i-mi))),up=Math.max(...od),lo=Math.min(...dl),wy=up-lo,cof=Math.max(...X.map(i=>k*(q0.p-S[i][4])));
+          if(cof>0.5*mz)break;if(k*m>0||wy>0.35*mz||cof<0.12*mz||-k*m*X.length>0.45*mz)continue;
+          out.push({r:k>0?'fw':'fs',U:{i:mi,p:mc+up,m},L:{i:mi,p:mc+lo,m},a:x0.i,ls:q0.i,b:j,od:j,pol:q0.p-k*mz/2,ter:q0.i+2*dm+10,w:mz,dot:4,Q:[x0,q0],ty:k});break;}}
     return out;}
-  const wspol=(f,g)=>Math.min(f.b,g.b)-Math.max(f.a,g.a)>0.55*Math.min(f.b-f.a,g.b-g.a);
+  /* krótka flaga może być częścią dużo dłuższej formacji: wtedy pokazują się obie */
+  const wspol=(f,g)=>{const x=f.b-f.a,y=g.b-g.a;return Math.min(f.b,g.b)-Math.max(f.a,g.a)>0.55*Math.min(x,y)&&!((f.ls==null)!==(g.ls==null)&&(f.ls==null?x>2*y:y>2*x));};
   function szukaj(S0,ile){if(S0.length<WF_MIN)return [];const S=ln(S0),A=atr(S),n=S.length,K=[],W=[];
     for(const k of SK)for(const f0 of kand(S,A,k)){const f=dalej(S,A,f0),d=f.b-f.a;if(f.st==='w'||f.st==='n'||f.wy===0||d<12||d>MAX)continue;
       const wiek=n-1-(f.st==='t'?f.b:f.kon);if(wiek>Math.max(8,(f.st==='t'?0.9:0.5)*d))continue;
@@ -25840,11 +25868,21 @@ function wfRys(cv,m,iv,F,o){
   x.save();x.beginPath();x.rect(0,0,w-R,h-B);x.clip();
   if(vh){let mx=0;for(let i=p0;i<p1;i++)mx=Math.max(mx,S[i][5]);if(mx>0){x.globalAlpha=.32;for(let i=p0;i<p1;i++){const q=S[i][5]/mx*(vh-6);x.fillStyle=S[i][4]>=S[i][1]?C.gr:C.rd;x.fillRect(Xp(i)-bw*.35,h-B-q,Math.max(.6,bw*.7),q);}x.globalAlpha=1;}}
   const E=nz.length?{x,X:Xp,Y:p=>Y(Math.log(p)),w:w-R,h:H,C,mini:!!o.mini,p0,p1,m,zaj:[],k1:Math.ceil(i1),bw,S}:null;x.lineJoin='round';if(E)for(const k of nz)wfWarstwa(k,1,E,o.R);x.font='11px "Instrument Sans",system-ui,sans-serif';
-  F.forEach((f,q)=>{const c=C.f[q],e=f.st==='t'?zw-1+(i1-zw)*.5:f.kon,ap=(f.L.p-f.U.p+f.U.m*f.U.i-f.L.m*f.L.i)/(f.U.m-f.L.m),e2=isFinite(ap)&&ap>f.b?Math.min(e,ap):e,P=(l,i)=>[Xp(i),Y(na(l,i))],L=(a,z)=>{x.beginPath();x.moveTo(...a);x.lineTo(...z);x.stroke();};
-    x.fillStyle=c;x.globalAlpha=.09;x.beginPath();x.moveTo(...P(f.U,f.a));x.lineTo(...P(f.U,e2));x.lineTo(...P(f.L,e2));x.lineTo(...P(f.L,f.a));x.fill();x.globalAlpha=1;x.strokeStyle=c;x.lineWidth=o.mini?1.4:2;L(P(f.U,f.a),P(f.U,e2));L(P(f.L,f.a),P(f.L,e2));
+  F.forEach((f,q)=>{const c=C.f[q],a0=f.ls==null?f.a:f.ls,e=f.st==='t'?zw-1+(i1-zw)*.5:f.kon,ap=(f.L.p-f.U.p+f.U.m*f.U.i-f.L.m*f.L.i)/(f.U.m-f.L.m),e2=isFinite(ap)&&ap>f.b?Math.min(e,ap):e,P=(l,i)=>[Xp(i),Y(na(l,i))],L=(a,z)=>{x.beginPath();x.moveTo(...a);x.lineTo(...z);x.stroke();};
+    if(/^[gsd]/.test(f.r)){   /* v734: szczyty i dołki — sam kształt nad linią szyi, przeciwny poziom tylko kreskami */
+      const N=f.ty<0?f.L:f.U,D=f.ty<0?f.U:f.L,x0=f.Q[0],r1=f.Q[1],d0=x0.p-na(N,x0.i),d1=r1.p-na(N,r1.i),s0=d0*d1<0?x0.i+(r1.i-x0.i)*d0/(d0-d1):x0.i,T=[P(N,s0),...f.Q.slice(1).map(z=>[Xp(z.i),Y(z.p)]),P(N,Math.min(f.st==='t'?zw-1:f.kon,e2))];
+      x.fillStyle=x.strokeStyle=c;x.beginPath();T.forEach((z,i)=>x[i?'lineTo':'moveTo'](...z));x.globalAlpha=.14;x.fill();x.globalAlpha=.85;x.lineWidth=o.mini?1.2:1.6;x.stroke();x.globalAlpha=1;x.lineWidth=o.mini?1.4:2;L(P(N,s0),P(N,e2));
+      if(!o.mini){x.globalAlpha=.5;x.lineWidth=1;x.setLineDash([4,4]);L(P(D,f.a),P(D,e2));x.setLineDash([]);x.globalAlpha=1;}return;}
+    if(/^f[uo]/.test(f.r)){   /* v734: filiżanka z uchem — łagodny łuk, ucho i brzeg; poziom unieważnienia kreskami */
+      const N=f.ty>0?f.U:f.L,D=f.ty>0?f.L:f.U,G=f.Q.map(z=>[Xp(z.i),Y(z.p)]),[r1,d,r2,u]=G,kz=P(N,Math.max(f.b,f.st==='t'?zw-1:f.kon));
+      x.beginPath();x.moveTo(...r1);x.bezierCurveTo(r1[0]+(d[0]-r1[0])*.12,d[1],r1[0]+(d[0]-r1[0])*.5,d[1],...d);x.bezierCurveTo(d[0]+(r2[0]-d[0])*.5,d[1],r2[0]-(r2[0]-d[0])*.12,d[1],...r2);x.quadraticCurveTo(u[0],2*u[1]-(r2[1]+kz[1])/2,...kz);
+      x.fillStyle=x.strokeStyle=c;x.globalAlpha=.14;x.fill();x.globalAlpha=.9;x.lineWidth=o.mini?1.4:2;x.stroke();x.globalAlpha=1;L(P(N,f.a),P(N,e));
+      if(!o.mini){x.globalAlpha=.5;x.lineWidth=1;x.setLineDash([4,4]);L(P(D,f.Q[2].i),P(D,e));x.setLineDash([]);x.globalAlpha=1;}return;}
+    x.fillStyle=c;x.globalAlpha=.09;x.beginPath();x.moveTo(...P(f.U,a0));x.lineTo(...P(f.U,e2));x.lineTo(...P(f.L,e2));x.lineTo(...P(f.L,a0));x.fill();x.globalAlpha=1;x.strokeStyle=c;x.lineWidth=o.mini?1.4:2;L(P(f.U,a0),P(f.U,e2));L(P(f.L,a0),P(f.L,e2));
     x.globalAlpha=.5;x.lineWidth=1;x.beginPath();f.Q.forEach((z,i)=>x[i?'lineTo':'moveTo'](Xp(z.i),Y(z.p)));x.stroke();x.globalAlpha=1;});
   if(lin){x.strokeStyle=C.tx;x.lineWidth=1.6;x.lineJoin='round';x.beginPath();for(let i=p0;i<p1;i++)x[i===p0?'moveTo':'lineTo'](Xp(i),Y(Math.log(S[i][4])));x.stroke();}
   else for(let i=p0;i<p1;i++){const s=S[i],q=Math.max(1,bw*.68),a=Y(Math.log(Math.max(s[1],s[4]))),z=Y(Math.log(Math.min(s[1],s[4]))),g=Y(Math.log(s[2]));x.fillStyle=s[4]>=s[1]?C.gr:C.rd;x.fillRect(Xp(i)-.5,g,1,Math.max(1,Y(Math.log(s[3]))-g));x.fillRect(Xp(i)-q/2,a,q,Math.max(1,z-a));}
+  if(!o.mini)F.forEach((f,q)=>{const fi=/^f[uo]/.test(f.r);if(fi||/^[gsd]/.test(f.r)){x.textAlign='center';for(let i=1;i<f.Q.length;i+=2){const T=fi?t(i===3?'wf.l.uc':'wf.l.fi'):f.r[0]==='g'?t(i===3?'wf.l.gl':'wf.l.rm'):String((i+1)/2),tx=Xp(f.Q[i].i),ty=cl(Y(f.Q[i].p)+(!f.Q[i].g?12:-12)),tw=x.measureText(T).width+10;x.globalAlpha=.85;x.fillStyle=C.pan;x.fillRect(tx-tw/2,ty-8,tw,16);x.globalAlpha=1;x.fillStyle=C.f[q];x.fillText(T,tx,ty+.5);}x.textAlign='left';}});
   if(!o.mini){const zaj=[];F.forEach((f,q)=>cele(f).forEach(([z,g])=>{const s=f.st==='b'?f.kon:zw-1,y0=Y(na(g?f.U:f.L,s)),y=Y(z),y1=cl(y),pz=y!==y1;
       x.strokeStyle=C.f[q];x.lineWidth=1.5;x.setLineDash([2,4]);x.beginPath();x.moveTo(Xp(s),y0);x.lineTo(Xp(s),y1);if(!pz)x.lineTo(w-R,y1);x.stroke();x.setLineDash([]);
       const T=t(f.st==='b'?'wf.l.z':g?'wf.l.u':'wf.l.d',{p:wfP(m,Math.exp(z))})+(pz?(g?' ↑':' ↓'):''),tw=x.measureText(T).width+16;let ty=y1+(g?12:-12),li=0;while(zaj.some(a=>Math.abs(a-ty)<17)&&li++<6)ty+=g?17:-17;zaj.push(ty);

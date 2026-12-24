@@ -1922,6 +1922,7 @@ def fmt_wiek(m):
     """Minuty → „0 h 34 min” / „2 d 3 h” / „—”."""
     if m is None:
         return '—'
+    m = int(round(m))   # v734: część plików podaje wiek z ułamkiem minut
     if m < 60 * 48:
         return f'{m // 60} h {m % 60:02d} min'
     return f'{m // 1440} d {(m % 1440) // 60} h'
@@ -19533,15 +19534,20 @@ def kontrola_przerwana(e):
 
 
 def raport_bezpieczny(R):
-    """v327 (KON-04): raport_md, a gdy raport częściowy go nie przejdzie — nagłówek, „Wynik:” i listy błędów i uwag (format bez zmian)."""
+    """v327 (KON-04): raport_md, a gdy raport częściowy go nie przejdzie — nagłówek, „Wynik:” i listy błędów i uwag (format bez zmian).
+    v734: awaria samego raportu jest uwagą (także w ostatnia.json), a ❌ stoi tylko przy prawdziwych błędach."""
     try:
         return raport_md(R)
-    except Exception:  # noqa
+    except Exception as e:  # noqa
+        R['uwagi'] = list(R.get('uwagi') or []) + [f'pełny raport kontroli nie powstał: {type(e).__name__}: {str(e)[:120]} — brakuje tabel, lista błędów i uwag jest pełna']
+        if R.get('wynik') == 'OK':
+            R['wynik'] = 'UWAGA'
+        b = R.get('bledy') or []
         L = [f'# Kontrola strony — {czas_pl(R.get("at"))} (czas polski)', '', f'**Wynik: {R.get("wynik", "BŁĄD")}**', '',
-             f'❌ Błędów: {len(R.get("bledy") or [])} — wymagają uwagi (szczegóły niżej).', '']
-        L += ['## Błędy (wymagają uwagi)'] + [f'- {x}' for x in R.get('bledy') or []]
-        if R.get('uwagi'):
-            L += ['', '## Uwagi'] + [f'- {x}' for x in R['uwagi']]
+             f'❌ Błędów: {len(b)} — wymagają uwagi (szczegóły niżej).' if b else f'⚠️ Uwag: {len(R["uwagi"])} — nic nie wymaga natychmiastowej reakcji.', '']
+        if b:
+            L += ['## Błędy (wymagają uwagi)'] + [f'- {x}' for x in b] + ['']
+        L += ['## Uwagi'] + [f'- {x}' for x in R['uwagi']]
         return '\n'.join(L) + '\n'
 
 
