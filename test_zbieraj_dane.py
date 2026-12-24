@@ -12790,19 +12790,10 @@ class AukcjeV121(unittest.TestCase):
                 'total_accepted': f(tot), 'high_yield': f(hy), 'high_investment_rate': f(hi), 'high_discnt_margin': f(hm), 'cusip': cusip}
 
     @staticmethod
-    def _td(row):
-        """Ten sam wiersz w kształcie serwisu aukcyjnego (camelCase, rodzaj w polu type, data z godziną)."""
-        typ = row['security_type']
-        if row['cash_management_bill_cmb'] == 'Yes': typ = 'CMB'
-        elif row['floating_rate'] == 'Yes': typ = 'FRN'
-        elif row['inflation_index_security'] == 'Yes': typ = 'TIPS'
-        n = lambda v: '' if v == 'null' else v   # noqa: E731 — serwis aukcyjny daje pusty tekst zamiast „null”
-        return {'auctionDate': row['auction_date'] + 'T00:00:00', 'type': typ, 'securityType': row['security_type'], 'securityTerm': row['security_term'],
-                'originalSecurityTerm': row['original_security_term'], 'reopening': row['reopening'], 'bidToCoverRatio': n(row['bid_to_cover_ratio']),
-                'competitiveAccepted': n(row['comp_accepted']), 'indirectBidderAccepted': n(row['indirect_bidder_accepted']),
-                'directBidderAccepted': n(row['direct_bidder_accepted']), 'primaryDealerAccepted': n(row['primary_dealer_accepted']),
-                'totalAccepted': n(row['total_accepted']), 'highYield': n(row['high_yield']), 'highInvestmentRate': n(row['high_investment_rate']),
-                'highDiscountMargin': n(row['high_discnt_margin']), 'cusip': row['cusip']}
+    def _v2(row):
+        """Ten sam wiersz w kształcie nowej tabeli wydawcy (inne nazwy pól; puste znaczniki jako „null”)."""
+        n = {v: k for k, v in zd.AUK_V2.items()}
+        return {n.get(k, k): v for k, v in row.items()} if isinstance(row, dict) else row
 
     def _data(self):
         F = self._fd
@@ -12847,7 +12838,7 @@ class AukcjeV121(unittest.TestCase):
         w = zd.auk_wiersz(r2, 'fiscaldata')
         self.assertEqual((w['type'], w['term'], w['k'], w['reopen'], w['btc'], w['indirect_pct']), ('Note', '2-Year', 'Note 2-Year', True, 2.75, 64.4),
                          'termin pełny = termin bieżący: to aukcja 2-latki, nie 5-latki')
-        self.assertEqual(zd.auk_wiersz(self._td(r2), 'treasurydirect'), w, 'zapas daje to samo')
+        self.assertEqual(zd.auk_wiersz(self._v2(r2), 'fiscaldata-v2'), w, 'obie tabele dają to samo')
         # termin niepełny dodatkowej transzy = termin pierwotny (wszystkie kształty z danych 26.09.2026)
         for typ, now_t, org, frn, tips, k in [('Note', '9-Year 11-Month', '10-Year', 'No', 'No', 'Note 10-Year'), ('Bond', '19-Year 10-Month', '20-Year', 'No', 'No', 'Bond 20-Year'),
                                               ('Bond', '29-Year 11-Month', '30-Year', 'No', 'No', 'Bond 30-Year'), ('Note', '1-Year 10-Month', '2-Year', 'Yes', 'No', 'FRN 2-Year'),
@@ -12863,17 +12854,26 @@ class AukcjeV121(unittest.TestCase):
         # data niemożliwa: wiersz pominięty (nie wywraca median ani całego przebiegu)
         for bad in ('2026-19-24', '2026-02-30', '0000-01-01'):
             self.assertIsNone(zd.auk_wiersz(dict(r2, auction_date=bad), 'fiscaldata'), bad)
-            self.assertIsNone(zd.auk_wiersz(dict(self._td(r2), auctionDate=bad + 'T00:00:00'), 'treasurydirect'), bad)
+            self.assertIsNone(zd.auk_wiersz(dict(self._v2(r2), comp_auction_close_date=bad), 'fiscaldata-v2'), bad)
         get_json, calls = self._get(fd=self._data() + [dict(self._data()[2], auction_date='2026-19-24', cusip='ZLA')])
         with mock.patch.object(zd, 'get_json', side_effect=get_json):
             o = zd.build_aukcje(None, now=self.NOW)
-        self.assertEqual((o['api'], o['to'], o['n'], zd.META['errors']), ('fiscaldata', '2026-09-24', 20, []), 'zła data nie zatrzymuje budowy')
+        self.assertEqual((o['api'], o['to'], o['n'], zd.META['errors']), ('fiscaldata-v2', '2026-09-24', 20, []), 'zła data nie zatrzymuje budowy')
 
-    def test_wiersz_z_serwisu_aukcyjnego(self):
+    def test_wiersz_z_nowej_tabeli(self):
+        self.assertEqual(len(zd.AUK_V2_FIELDS), len(zd.AUK_FD_FIELDS)); self.assertTrue(set(zd.AUK_V2) <= set(zd.AUK_V2_FIELDS))
         for i in (2, 3, 4, 5, 6, 8):
-            a, b = zd.auk_wiersz(self._data()[i], 'fiscaldata'), zd.auk_wiersz(self._td(self._data()[i]), 'treasurydirect')
-            self.assertEqual(a, b, f'wiersz {i}: oba źródła dają ten sam kształt')
-        self.assertIsNone(zd.auk_wiersz(self._td(self._data()[0]), 'treasurydirect')); self.assertIsNone(zd.auk_wiersz(self._td(self._data()[9]), 'treasurydirect'))
+            a, b = zd.auk_wiersz(self._data()[i], 'fiscaldata'), zd.auk_wiersz(self._v2(self._data()[i]), 'fiscaldata-v2')
+            self.assertIsNotNone(a); self.assertEqual(a, b, f'wiersz {i}: obie tabele dają ten sam kształt')
+        self.assertIsNone(zd.auk_wiersz(self._v2(self._data()[0]), 'fiscaldata-v2')); self.assertIsNone(zd.auk_wiersz(self._v2(self._data()[9]), 'fiscaldata-v2'))
+        # prawdziwy wiersz nowej tabeli (20.10.2026) — w starej ta aukcja do dziś nie ma wyników; puste znaczniki = „nie”
+        w = zd.auk_wiersz({'comp_auction_close_date': '2026-10-20', 'security_type': 'Bill', 'security_term': '6-Week', 'original_security_term': '26-Week', 'reopening': 'Yes',
+                           'cash_management_bill': 'No', 'floating_rate': 'null', 'inflation_protected': 'null', 'bid_to_cover_ratio': '2.74', 'subtot_comp_inside_awrd': '91636416500',
+                           'indir_bid_comp_par_awarded': '60422364000', 'dir_bid_comp_par_awarded': '5073162500', 'prim_deal_comp_par_awarded': '26140890000',
+                           'grand_total_par_awarded': '101701431000', 'high_yield': 'null', 'investment_rate': '4.049', 'high_discnt_margin': 'null', 'cusip': '912797VA2'}, 'fiscaldata-v2')
+        self.assertEqual((w['k'], w['btc'], w['indirect_pct'], w['direct_pct'], w['dealer_pct'], w['yield'], w['accepted_bln']), ('Bill 6-Week', 2.74, 65.9, 5.5, 28.5, 4.049, 101.701))
+        for dni, term in (('28-Day', '4-Week'), ('56-Day', '8-Week'), ('25-Day', '4-Week'), ('92-Day', '13-Week'), ('183-Day', '26-Week'), ('365-Day', '52-Week'), ('70-Day', '70-Day'), ('8-Week', '8-Week')):
+            self.assertEqual(zd.auk_wiersz(self._v2(self._fd('2026-12-24', 'Bill', dni, 3.07, 7e10, 7e9, 2e10, 1e11, hi=4.384, org='17-Week')), 'fiscaldata-v2')['term'], term, dni)
 
     def test_mediany(self):
         rows = [w for w in (zd.auk_wiersz(r, 'fiscaldata') for r in self._data()) if w]
@@ -12888,29 +12888,27 @@ class AukcjeV121(unittest.TestCase):
         few = [dict(r, indirect_pct=None) for r in rows if r['k'] == 'Note 7-Year']
         self.assertIsNone(zd.auk_mediany(few)['Note 7-Year']['indirect_pct'], 'mediana udziału bez liczb = brak, nie 0')
 
-    def _get(self, fd=None, td=None):
-        """Zaślepka get_json: adres danych fiskalnych → fd (lista albo wyjątek); serwis aukcyjny → td[rodzaj] (lista albo wyjątek)."""
+    def _get(self, fd=None, stara=None):
+        """Zaślepka get_json: nowa tabela → fd (wiersze w nazwach starej, tu przemianowane, albo wyjątek); stara tabela → stara (lista albo wyjątek)."""
         calls = []
 
         def get_json(url, headers=None, timeout=30):
             calls.append(url)
-            if 'fiscaldata' in url:
-                if isinstance(fd, Exception): raise fd
-                return {'data': fd, 'meta': {'count': len(fd)}}
-            if 'treasurydirect' in url:
-                typ = url.split('type=')[1].split('&')[0]
-                v = (td or {}).get(typ, ValueError('nieznany rodzaj ' + typ))
-                if isinstance(v, Exception): raise v
-                return v
-            raise AssertionError('nieoczekiwany adres ' + url)
+            nowa = 'treasury_securities_auctions_v2' in url
+            if not nowa and 'od/auctions_query' not in url:
+                raise AssertionError('nieoczekiwany adres ' + url)
+            v = fd if nowa else stara
+            if v is None: raise AssertionError('to zapytanie nie powinno się odbyć: ' + url)
+            if isinstance(v, Exception): raise v
+            return {'data': [self._v2(r) for r in v] if nowa else v, 'meta': {'count': len(v)}}
         return get_json, calls
 
     def test_build_z_danych_fiskalnych(self):
         get_json, calls = self._get(fd=self._data())
         with mock.patch.object(zd, 'get_json', side_effect=get_json), mock.patch.object(zd, 'NOW', '2026-09-26T12:00:00+00:00'):
             o = zd.build_aukcje(None, now=self.NOW)
-        self.assertEqual(len(calls), 1); self.assertIn('page[size]=1500', calls[0]); self.assertIn('filter=auction_date:gte:2025-08-22', calls[0]); self.assertIn('fields=auction_date,', calls[0])
-        self.assertEqual((o['at'], o['api'], o['ok']), ('2026-09-26T12:00:00+00:00', 'fiscaldata', {'last': True, 'med12m': True, 'full': True}))
+        self.assertEqual(len(calls), 1); self.assertIn('page[size]=1500', calls[0]); self.assertIn('filter=comp_auction_close_date:gte:2025-08-22', calls[0]); self.assertIn('fields=comp_auction_close_date,', calls[0])
+        self.assertEqual((o['at'], o['api'], o['ok']), ('2026-09-26T12:00:00+00:00', 'fiscaldata-v2', {'last': True, 'med12m': True, 'full': True}))
         self.assertEqual(zd.META['errors'], [])
         self.assertEqual([(r['date'], r['k']) for r in o['last'][:6]], [('2026-09-24', 'Note 7-Year'), ('2026-09-24', 'Bill 8-Week'), ('2026-09-23', 'FRN 2-Year'), ('2026-09-17', 'TIPS 10-Year'), ('2026-09-09', 'Note 10-Year'), ('2026-09-02', 'Note 2-Year')],
                          'od najnowszej; ten sam dzień w kolejności źródła; przyszłe, zero i CMB pominięte')
@@ -12928,33 +12926,35 @@ class AukcjeV121(unittest.TestCase):
         self.assertEqual(sum(1 for r in o['last'] if r['cusip'] == '91282CRM5'), 1)
 
     def test_build_zapas_po_awarii_i_awaria_obu(self):
-        td = {t: [self._td(r) for r in self._data()[:10] if isinstance(r, dict) and r.get('auction_date')] for t in zd.AUK_TD_TYPES}
-        get_json, calls = self._get(fd=zd.urllib.error.HTTPError('u', 503, 'Service Unavailable', {}, None), td=td)
+        get_json, calls = self._get(fd=zd.urllib.error.HTTPError('u', 503, 'Service Unavailable', {}, None), stara=self._data())
         with mock.patch.object(zd, 'get_json', side_effect=get_json), mock.patch.object(zd, 'NOW', '2026-09-26T12:00:00+00:00'):
             o = zd.build_aukcje(None, now=self.NOW)
-        self.assertEqual(len(calls), 6, 'jedno zapytanie główne + pięć rodzajów w zapasie'); self.assertTrue(all('startDate=08/22/2025&endDate=10/10/2026' in u for u in calls[1:]))
-        self.assertEqual((o['api'], o['ok']), ('treasurydirect', {'last': True, 'med12m': False, 'full': False}), 'zbudowany z zapasu = część „full” bez zgody (ponowienie po godzinie)')
-        self.assertEqual(len(o['last']), 7, 'każdy rodzaj odpowiada tą samą listą: aukcja liczona raz (CUSIP + dzień)')
-        self.assertEqual(o['last'][0]['k'], 'Note 7-Year'); self.assertEqual(len(zd.META['errors']), 1); self.assertTrue(zd.META['errors'][0].startswith('Aukcje: dane fiskalne: HTTP Error 503'))
-        # zapas częściowy: bony zawodzą — reszta zostaje, nota o braku rodzaju
+        self.assertEqual(len(calls), 2); self.assertIn('filter=auction_date:gte:2025-08-22', calls[1])
+        self.assertEqual((o['api'], o['ok'], o['n']), ('fiscaldata', {'last': True, 'med12m': True, 'full': False}, 20), 'zbudowany z zapasu = część „full” bez zgody (ponowienie po godzinie)')
+        self.assertEqual(len(zd.META['errors']), 1); self.assertTrue(zd.META['errors'][0].startswith('Aukcje: nowa tabela: HTTP Error 503'))
         zd.META['errors'].clear()
-        td2 = dict(td, Bill=zd.urllib.error.HTTPError('u', 403, 'Forbidden', {}, None))
-        get_json, calls = self._get(fd=ValueError('odpowiedź bez listy „data”'), td=td2)
-        with mock.patch.object(zd, 'get_json', side_effect=get_json):
-            o = zd.build_aukcje(None, now=self.NOW)
-        self.assertEqual((o['api'], o['ok']['last'], o['ok']['full']), ('treasurydirect', True, False)); self.assertIn('zapas bez rodzajów: Bill', o['notes'])
-        self.assertTrue('serwis aukcyjny Bill: HTTP Error 403' in zd.META['errors'][0] and 'dane fiskalne' in zd.META['errors'][0])
-        # oba zawodzą = wyjątek z oboma powodami (main zostawia poprzedni plik)
-        zd.META['errors'].clear()
-        get_json, calls = self._get(fd=ValueError('brak aukcji z wynikami'), td={t: ValueError('x') for t in zd.AUK_TD_TYPES})
+        get_json, calls = self._get(fd=ValueError('brak aukcji z wynikami'), stara=ValueError('x'))
         with mock.patch.object(zd, 'get_json', side_effect=get_json), self.assertRaises(RuntimeError) as cm:
             zd.build_aukcje(None, now=self.NOW)
-        self.assertIn('dane fiskalne: brak aukcji z wynikami', str(cm.exception)); self.assertIn('serwis aukcyjny Bill: x', str(cm.exception)); self.assertEqual(zd.META['errors'], [])
-        # limit czasu zapasu: po AUK_BUDGET_S bez kolejnych zapytań
-        get_json, calls = self._get(fd=ValueError('x'), td=td)
-        with mock.patch.object(zd, 'get_json', side_effect=get_json), mock.patch.object(zd.time, 'monotonic', side_effect=[0, 0, 1000, 1000, 1000, 1000, 1000, 1000]):
-            o = zd.build_aukcje(None, now=self.NOW)
-        self.assertEqual(len(calls), 2, 'po przekroczeniu budżetu czasu tylko pierwszy rodzaj'); self.assertIn('zapas bez rodzajów: Note, Bond, TIPS, FRN', o['notes'])
+        self.assertEqual(str(cm.exception), 'nowa tabela: brak aukcji z wynikami; stara tabela: x'); self.assertEqual(zd.META['errors'], [])
+
+    def test_tabela_ktora_stoi(self):
+        """v743: 24.12.2026 — stara tabela odpowiadała bez błędu, ale od 15.10 nie miała nowych wyników; strona pokazywała aukcje sprzed 70 dni."""
+        def buduj(now, fd, stara=None):
+            zd.META['errors'].clear(); get_json, calls = self._get(fd=fd, stara=stara)
+            with mock.patch.object(zd, 'get_json', side_effect=get_json):
+                return zd.build_aukcje(None, now=now), len(calls), list(zd.META['errors'])
+        dz = lambda d: datetime.datetime(2026, 10, d, 12, 0, tzinfo=datetime.timezone.utc)   # noqa: E731 — najnowsza aukcja w nagraniu: 24.09.2026
+        o, n, e = buduj(dz(4), self._data()); self.assertEqual((o['ok']['full'], n, e), (True, 1, []), '10 dni po ostatniej aukcji — jeszcze zwykła przerwa')
+        nowsza = self._data() + [self._fd('2026-10-01', 'Bill', '4-Week', 2.9, 5e10, 4e9, 3e10, 9e10, hi=4.0, cusip='B4')]
+        o, n, e = buduj(dz(5), self._data(), nowsza)
+        self.assertEqual((o['api'], o['to'], o['ok']['full'], n), ('fiscaldata', '2026-10-01', False, 2), 'główna stoi 11 dni: bierzemy tę z nowszą aukcją')
+        self.assertEqual(e, ['Aukcje: nowa tabela: najnowsza aukcja z wynikami 2026-09-24, tabela stoi'])
+        o, n, e = buduj(dz(20), self._data(), self._data())
+        self.assertEqual((o['api'], o['to'], o['ok']['full'], n, len(o['last'])), ('fiscaldata-v2', '2026-09-24', False, 2, 20), 'obie stoją: zostają dane z uczciwą datą i uwaga dla kontroli')
+        self.assertEqual(e[0].count('tabela stoi'), 2)
+        o, n, e = buduj(dz(20), self._data(), ValueError('x')); self.assertEqual((o['to'], o['ok']['last'], n), ('2026-09-24', True, 2))
+        src = open(zd.__file__, encoding='utf-8').read(); self.assertNotIn('treasurydirect.gov/TA_WS', src, 'robots.txt tego serwisu nie wpuszcza automatów')
 
     def test_main_co_6h_ponowienie_i_awaria(self):
         saved = {}
@@ -18668,9 +18668,12 @@ class IciV134(unittest.TestCase):
         w = [['2026-08-26', 1, None], ['2026-09-02', 2, 5], ['2026-09-09', 3, 5], ['2026-09-16', 4, 5]]
         self.assertEqual(zd.ici_sum4(w), {'to': '2026-09-16', 'v': [10, None]}, 'kolumna z brakiem = None, nigdy suma z zerem')
         self.assertIsNone(zd.ici_sum4(w[1:])); self.assertIsNone(zd.ici_sum4([['2026-08-19', 1, 1]] + w[1:]), 'luka (14 dni) = brak sumy')
-        self.assertIsNone(zd.ici_sum4([['2026-08-27', 1, 1]] + w[1:]), 'krok 6 dni = brak sumy')
-        self.assertIsNone(zd.ici_sum4(w[:3] + [['2026-09-17', 4, 5]]), 'krok 8 dni na końcu (nie tylko pierwszy krok) = brak sumy')
-        self.assertIsNone(zd.ici_sum4([w[0], w[1], ['2026-09-10', 3, 5], ['2026-09-16', 4, 5]]), 'krok 8 i 6 dni w środku = brak sumy')
+        self.assertEqual(zd.ici_sum4([['2026-08-27', 1, 1]] + w[1:])['v'][0], 10, 'v743: krok 6 dni (święto) — suma jest')
+        self.assertIsNone(zd.ici_sum4([['2026-08-28', 1, 1]] + w[1:]), 'krok 5 dni = brak sumy')
+        self.assertEqual(zd.ici_sum4(w[:3] + [['2026-09-17', 4, 5]])['v'][0], 10, 'v743: krok 8 dni — suma jest')
+        self.assertIsNone(zd.ici_sum4(w[:3] + [['2026-09-18', 4, 5]]), 'krok 9 dni na końcu (nie tylko pierwszy krok) = brak sumy')
+        self.assertEqual(zd.ici_sum4([w[0], w[1], ['2026-09-10', 3, 5], ['2026-09-16', 4, 5]])['v'][0], 10, 'v743: krok 8 i 6 dni w środku — suma jest')
+        self.assertIsNone(zd.ici_sum4([w[0], ['2026-09-03', 2, 5], ['2026-09-11', 3, 5], ['2026-09-19', 4, 5]]), 'trzy kroki po 8 dni = brak sumy')
 
     # ---------------------------------------------------------------- budowa pliku
     def test_build_200_i_304_i_naglowki(self):
@@ -42373,7 +42376,7 @@ _PIP_REC_V337 = '{"meta":{},"data":{"dataSets":[{"structure":0,"action":"Replace
 _PIP_MAC_V337 = json.loads('{"BMU|CAN":[null,"45758947579.1707"],"BMU|CHE":[null,"4177875689.33106"],"BMU|CYM":[null,"57919344419.8281"],"BMU|DEU":[null,"9662293662.53688"],"BMU|FRA":[null,"23107015716.2071"],"BMU|G001":[null,"1351914064341.98"],"BMU|GBR":[null,"51575662014.6181"],"BMU|GX031":[null,"152073361396.517"],"BMU|HKG":[null,"17426677188.7595"],"BMU|IRL":[null,"52914101561.0883"],"BMU|JPN":[null,"31407712400.2447"],"BMU|LUX":[null,"33198067085.9471"],"BMU|POL":[null,"843569016.562921"],"BMU|TX091":[null,"4635049640.09483"],"BMU|TX983":[null,"18644919055.3935"],"BMU|USA":[null,"844816414075.252"],"CAN|CHE":["32516308729.75152","36268057784.91172"],"CAN|CYM":["31615480466.17313","34889829271.85174"],"CAN|DEU":["58583889173.93535","56557711950.97038"],"CAN|FRA":["68284834713.77263","71839340434.84605"],"CAN|G001":["3083011067946.932","3389800817160.368"],"CAN|GBR":["136318991424.1736","149110608492.631"],"CAN|GX031":["253022795572.82","300433386837.882"],"CAN|HKG":["13892105841.82365","15599007733.83919"],"CAN|IRL":["22760389943.5608","26428571428.57143"],"CAN|JPN":["72628454152.31254","79688457609.80592"],"CAN|LUX":["16685479733.19651","17830147380.70918"],"CAN|POL":["1297368613.941215","1189989785.495403"],"CAN|TX091":["20793080700.72565","21734276958.99606"],"CAN|TX983":["98787656673.75211","130891580329.7826"],"CAN|USA":["2173611375797.112","2374112067707.573"],"CHN|CAN":["13701785676.95","14593518380.98"],"CHN|CHE":["5268665070.8","5543917118.33"],"CHN|CYM":["125241824905.03","145095506368.4"],"CHN|DEU":["23035231066.39","28631191092.56"],"CHN|FRA":["24272196359.87","27702922845.31"],"CHN|G001":["1694168948781.4","1987525911577.69"],"CHN|GBR":["39191632301.2","48527686692.08"],"CHN|GX031":["279529035155.88","324520033121.66"],"CHN|HKG":["816088746174.34","978948844736.27"],"CHN|IRL":["10538599713.24","11492962722.7"],"CHN|JPN":["23026967283.32","25646617093.37"],"CHN|LUX":["35008523441.04","39804755704.93"],"CHN|POL":["447134110.22","616468163.25"],"CHN|TX091":["34318063437.46","46805615931.96"],"CHN|TX983":["319755969.97","65969135.68"],"CHN|USA":["330700334561.03","363980279701.7"],"CYM|CAN":["125421526264.32","159136894276.29"],"CYM|CHE":["15500195194.26","17940926221.96"],"CYM|DEU":["98529524859.8","182777624947.26"],"CYM|FRA":["108015602344.9","213030418908.12"],"CYM|G001":["6895576138844.17","10315303600000"],"CYM|GBR":["615759360875.6","544548834709.04"],"CYM|GX031":["239582575558.33","285400263679.69"],"CYM|HKG":["37846139733.26","40977401681.87"],"CYM|IRL":["90338434453.18","95949757986.99"],"CYM|JPN":["173483605177.7","369377982717.18"],"CYM|LUX":["91795307126.23","136412065471.52"],"CYM|POL":["3480222965","4796749965"],"CYM|TX091":["5734000000","6561000000"],"CYM|TX983":["0","0"],"CYM|USA":["4513338297996","7097163897653.9"],"DEU|CAN":["129000868000","139087100000"],"DEU|CHE":["85422392000","91980175000"],"DEU|CYM":["31489296000","34843450000"],"DEU|FRA":["575432076000","584950250000"],"DEU|G001":["5526950416000","5811477150000"],"DEU|GBR":["229881940000","232983700000"],"DEU|GX031":["638055552000","675354750000"],"DEU|HKG":["7275776000","8159200000"],"DEU|IRL":["595081828000","700590225000"],"DEU|JPN":["55884476000","61188125000"],"DEU|LUX":["1282450452000","1291104100000"],"DEU|POL":["22938384000","24831275000"],"DEU|TX091":["195806040000","200160075000"],"DEU|TX983":["0","0"],"DEU|USA":["878233512000","919355250000"],"FRA|CAN":["56892270596","66484696000"],"FRA|CHE":["57239487316","56652338300"],"FRA|CYM":["22400344584","26490323300"],"FRA|DEU":["295948582060","321509359725"],"FRA|G001":["4309025170564","4493818715050"],"FRA|GBR":["278832415124","276905299875"],"FRA|GX031":["539868452092","551020992300"],"FRA|HKG":["3500054940","4350385800"],"FRA|IRL":["197279626072","206058555025"],"FRA|JPN":["121244127812","95885067775"],"FRA|LUX":["602879604596","677406181325"],"FRA|POL":["12001713640","9856263075"],"FRA|TX091":["297736503220","291344375500"],"FRA|TX983":["504303396","166380000"],"FRA|USA":["876069015520","923775078300"],"G001|CAN":["2877352248030.535","3461856540687.617"],"G001|CHE":["1496562920558.427","1727246422837.37"],"G001|CYM":["5305257165470.836","5889554997709.741"],"G001|DEU":["3779081537598.087","4055082017552.386"],"G001|FRA":["4825807122365.695","5138031099054.451"],"G001|G001":["88722564817198.56","104089763977494.7"],"G001|GBR":["5842707600337.685","6448717027528.414"],"G001|GX031":["15026820121648.69","17418382970371.93"],"G001|HKG":["1143851258966.462","1423797472205.896"],"G001|IRL":["4708400044314.878","5250237272713.884"],"G001|JPN":["3027289674450.887","3734227314980.624"],"G001|LUX":["5950446369857.839","6543837322709.05"],"G001|POL":["171158560144.8971","193259382321.168"],"G001|TX091":["2157731933744.056","2262566058304.474"],"G001|TX983":["697356907934.8275","1494578720290.118"],"G001|USA":["25436788041999.19","32234626981938.21"],"GBR|CAN":["104710805325","106282976175"],"GBR|CHE":["85331633625","86907325285"],"GBR|CYM":["59195485125","59919090715"],"GBR|DEU":["239894052300","247213326630"],"GBR|FRA":["270110531250","277138089520"],"GBR|G001":["5058643731750","5392712782150"],"GBR|GX031":["751113225450","816448254130"],"GBR|HKG":["38954289150","41748245295"],"GBR|IRL":["620502091650","681257078090"],"GBR|JPN":["182915768700","191366677545"],"GBR|LUX":["257187840525","283622025860"],"GBR|POL":["7999108425","9048150975"],"GBR|TX091":["246631571550","257020502360"],"GBR|TX983":["72811385325","97707113250"],"GBR|USA":["1824619144950","1928380230145"],"IRL|CAN":["121640708000","164558750000"],"IRL|CHE":["92979448000","102579850000"],"IRL|CYM":["157542584000","151315325000"],"IRL|DEU":["258287704000","262385725000"],"IRL|FRA":["402414404000","408984600000"],"IRL|G001":["6345499828000","6973559200000"],"IRL|GBR":["831959436000","860953050000"],"IRL|GX031":["646858444000","748587800000"],"IRL|HKG":["13996024000","16587475000"],"IRL|JPN":["190937552000","206835250000"],"IRL|LUX":["218534636000","265859025000"],"IRL|POL":["10194056000","11621925000"],"IRL|TX091":["41534508000","44230525000"],"IRL|TX983":["23368508000","64706075000"],"IRL|USA":["2583036432000","2857912550000"],"ITA|CAN":["9848694850.172","10144065689.125"],"ITA|CHE":["16090809726.62","16682780514.3"],"ITA|CYM":["4563586036.452","5383641347.025"],"ITA|DEU":["136592918327.252","133002950277.3"],"ITA|FRA":["274431821829.008","289853916573.65"],"ITA|G001":["2507314296053.936","2643943992343.725"],"ITA|GBR":["58005716066.084","60986219638.75"],"ITA|GX031":["189747135536.568","198376785305.525"],"ITA|HKG":["708137146.104","661666035.25"],"ITA|IRL":["336039164964","373507715659.2"],"ITA|JPN":["16392922596.212","17508504973.975"],"ITA|LUX":["855124517226.896","904384273485.6"],"ITA|POL":["4054249970.488","4614067252.725"],"ITA|TX091":["76096596808.124","77744126325.45"],"ITA|TX983":["1224792536.072","702237398.75"],"ITA|USA":["238396975991.212","251418270008.6"],"JPN|CAN":["85078757921.4868","90828159475.6238"],"JPN|CHE":["34366409965.86293","39593379092.01536"],"JPN|CYM":["861404734071.4661","874806697334.2738"],"JPN|DEU":["96534664458.87108","95605178247.53679"],"JPN|FRA":["202696907780.0677","187975756545.771"],"JPN|G001":["4795532524354.069","4917807576254.894"],"JPN|GBR":["168520887431.5048","158925986731.7658"],"JPN|GX031":["1106364876771.645","1118175751514.964"],"JPN|HKG":["10711621042.18599","12546635780.37108"],"JPN|IRL":["121989127720.9755","121692318950.4798"],"JPN|LUX":["124380777644.4038","125372724116.0845"],"JPN|POL":["8014918756.370043","9672160660.678183"],"JPN|TX091":["37208123404.13155","37575478382.85988"],"JPN|TX983":["124311434.9592373","127641717.2680742"],"JPN|USA":["2325965676877.138","2461601418476.417"],"LUX|CAN":["137169388594.84","153956168408.375"],"LUX|CHE":["119109438524.376","130185185718.325"],"LUX|CYM":["182224637652.452","199765565435.325"],"LUX|DEU":["460200178357.356","482112705080.625"],"LUX|FRA":["649686937421.052","693321937804.025"],"LUX|G001":["6875954541120.064","7472079844637.275"],"LUX|GBR":["537378355972.576","566876137946.8"],"LUX|GX031":["918282418864.108","1015327656494.375"],"LUX|HKG":["21924518353.756","23119342868.7"],"LUX|IRL":["361353996106.3","402601752737.7"],"LUX|JPN":["188244591079.128","200073379836.35"],"LUX|POL":["19559424278.18","21999175988.575"],"LUX|TX091":["83272244446.092","87001369139.975"],"LUX|TX983":[null,"1004227510.423796"],"LUX|USA":["2119577116366.928","2308989973827.55"],"NLD|CAN":["43538628000","46611075000"],"NLD|CHE":["33712580000","35620125000"],"NLD|CYM":["49507624000","47197400000"],"NLD|DEU":["229199836000","234661600000"],"NLD|FRA":["206631804000","200698225000"],"NLD|G001":["2600115988000","2674563200000"],"NLD|GBR":["155115372000","156250325000"],"NLD|GX031":["378906428000","389719300000"],"NLD|HKG":["8153604000","7669225000"],"NLD|IRL":["178555372000","190888150000"],"NLD|JPN":["58856668000","63387725000"],"NLD|LUX":["193279208000","194652850000"],"NLD|POL":["10061620000","11304675000"],"NLD|TX091":["89090752000","92822650000"],"NLD|TX983":["0","1455825000"],"NLD|USA":["756215420000","779896850000"],"POL|AGO":["2765180.842827121","3054198.134162594"],"POL|ALB":["3594735.095675257","2221235.006663705"],"POL|ARE":["21291892.48976883","25821856.95246557"],"POL|ARG":["3318217.011392545","4720124.389160373"],"POL|ARM":["3594735.095675257","4164815.637494447"],"POL|AUS":["123050547.5058069","197967569.9689027"],"POL|AUT":["2610883751.797368","2821801421.590404"],"POL|AZE":[null,"5275433.140826299"],"POL|BEL":["1173819267.780113","905430919.5912928"],"POL|BGR":["180566309.036611","237394491.3371835"],"POL|BHR":["2765180.842827121","2776543.758329631"],"POL|BHS":["1935626.589978985","2221235.006663705"],"POL|BMU":["32352615.86107731","30541981.34162594"],"POL|BOL":[null,"555308.7516659263"],"POL|BRA":["87379714.63333702","100788538.4273656"],"POL|CAN":["476717177.3033956","793813860.5064416"],"POL|CHE":["627419533.2374737","1363005330.964016"],"POL|CHL":["96781329.49894923","105508662.816526"],"POL|CHN":["7189470.191350514","8051976.899155931"],"POL|CIV":["13549386.12985289","17214571.30164371"],"POL|CMR":["1935626.589978985","2776543.758329631"],"POL|COL":["91527485.8975777","105786317.192359"],"POL|CRI":["1659108.505696273","3331852.509995558"],"POL|CUW":["9401614.865612211","7774322.523322968"],"POL|CYM":["210706780.2234266","248778320.746335"],"POL|CYP":["235869925.8931534","287649933.3629498"],"POL|CZE":["1587213803.782767","1835850733.007552"],"POL|DEU":["2859196991.483243","2802643269.65793"],"POL|DNK":["139365114.4784869","305975122.1679254"],"POL|DOM":["34564760.53533901","29153709.46246113"],"POL|ECU":[null,"3054198.134162594"],"POL|EGY":["8019024.444198651","7774322.523322968"],"POL|ESP":["1221933414.445305","1230841848.067526"],"POL|EST":["91804003.98186041","80519768.99155931"],"POL|FIN":["89038823.13903329","78853842.73656153"],"POL|FRA":["6031965490.543082","6172256774.76677"],"POL|G001":["85977491427.93939","94269491337.18347"],"POL|GBR":["2173155624.377834","1954131497.112394"],"POL|GGY":["34011724.36677359","42481119.50244336"],"POL|GHA":[null,"1665926.254997779"],"POL|GRC":["42583784.97953766","93847179.03154154"],"POL|GTM":["10784205.28702577","12494446.91248334"],"POL|GX031":["32798363012.94105","36535984007.10795"],"POL|HND":["3594735.095675257","3609506.885828521"],"POL|HRV":["67746930.64926446","53309640.15992892"],"POL|HUN":["1454208605.242783","1552087960.906264"],"POL|IRL":["7036832208.826457","8650044424.700133"],"POL|IRN":["9954651.034177635","69968902.70990671"],"POL|ISR":["120008848.578697","396212794.3136384"],"POL|ITA":["1581683442.097113","1791148378.498445"],"POL|JAM":[null,"3331852.509995558"],"POL|JOR":["6083397.854219666","4997778.764993336"],"POL|JPN":["48943700.91804004","54142603.28742781"],"POL|KAZ":["42860303.06382037","38038649.48911595"],"POL|KEN":["3041698.927109833","3054198.134162594"],"POL|KOR":["30416989.27109833","50533096.40159929"],"POL|LBR":[null,"4720124.389160373"],"POL|LTU":["124986174.0957859","75799644.60239893"],"POL|LUX":["10833978542.19666","12131830297.64549"],"POL|LVA":[null,"30541981.34162594"],"POL|MAR":["15761530.80411459","11383829.40915149"],"POL|MEX":["136046897.4670943","167147934.2514438"],"POL|MHL":["7742506.359915939","13327410.03998223"],"POL|MKD":["9954651.034177635","9995557.529986673"],"POL|MLT":["71065147.66065701","63860506.44158152"],"POL|MNE":["4147771.264240681","6108396.268325189"],"POL|MNG":["1935626.589978985","2776543.758329631"],"POL|MYS":["2765180.842827121","2776543.758329631"],"POL|NGA":["5253843.60137153","5275433.140826299"],"POL|NLD":["2494193120.230063","2987561083.962683"],"POL|NOR":["161486561.2211039","228231896.9346957"],"POL|OMN":["18803229.73122442","14438027.54331408"],"POL|PAN":["31523061.60822918","33596179.47578854"],"POL|PER":["30970025.43966375","26377165.7041315"],"POL|PHL":["36776905.20960071","21379386.93913816"],"POL|PRT":["354219665.9661542","349011550.4220347"],"POL|PRY":["9125096.781329499","4997778.764993336"],"POL|ROU":["1439829664.860082","1814193691.692581"],"POL|SGP":["12719831.87700476","12772101.2883163"],"POL|SLV":[null,"1943580.630830742"],"POL|SRB":["47008074.32806106","46923589.51577077"],"POL|SVK":["239464660.9888287","239893380.7196801"],"POL|SVN":["268775577.9227962","296812527.7654376"],"POL|SWE":["275135493.8612985","226843625.0555309"],"POL|TGO":[null,"2498889.382496668"],"POL|TTO":[null,"5553087.516659263"],"POL|TUR":["62769605.13217564","88294091.51488227"],"POL|TWN":["34841278.61962172","42758773.87827632"],"POL|TX091":["23100044242.89349","24946690359.84007"],"POL|TX983":["1967426169.671497","2417258996.001777"],"POL|UKR":["1106072.337130848","1943580.630830742"],"POL|USA":["13273697599.82303","13222456685.91737"],"POL|UZB":["6912952.107067802","13605064.41581519"],"POL|VGB":["14931976.55126645","17214571.30164371"],"POL|ZAF":["53091472.18228072","70246557.08573967"],"SGP|CAN":[null,"38116892765.36095"],"SGP|CHE":[null,"20562495132.77782"],"SGP|CYM":[null,"87153349427.61467"],"SGP|DEU":[null,"35549332606.49482"],"SGP|G001":[null,"2368218588116.19"],"SGP|GBR":[null,"75460689977.41609"],"SGP|GX031":[null,"611600150299.82"],"SGP|HKG":[null,"44828864574.41009"],"SGP|JPN":[null,"111078551514.6795"],"SGP|LUX":[null,"42159396464.44981"],"SGP|TX983":[null,"416876263530.8777"],"SGP|USA":[null,"924670737481.5046"],"TX093|CAN":["213074563981.91","235078443782.548"],"TX093|CHE":["44357143650.6448","100201171299.631"],"TX093|CYM":["1610430716.15166","1583384316.44489"],"TX093|DEU":["595544439324.516","598010778732.757"],"TX093|FRA":["435795758124.388","388836040287.452"],"TX093|G001":["6126528136067.82","6068877198860.73"],"TX093|GBR":["215313992373.469","217952125236.711"],"TX093|GX031":["659254004529.902","705012198522.272"],"TX093|HKG":["8674503853.61751","9762493566.10392"],"TX093|IRL":["19479680561.2751","17182010539.6469"],"TX093|JPN":["261821453094.406","264146842686.355"],"TX093|LUX":["11768207393.6754","10028710752.3872"],"TX093|POL":["8775600007.16472","9607798490.95697"],"TX093|TX091":["394178952523.473","435072271658.488"],"TX093|TX983":["84967094990.1031","114520159223.039"],"TX093|USA":["2755460019350.5","2695869949904.31"],"USA|CAN":["1628425000000","1879249000000"],"USA|CHE":["741336000000","806038000000"],"USA|CYM":["2798130000000","3000726000000"],"USA|DEU":["691326000000","684479000000"],"USA|FRA":["856303000000","901427000000"],"USA|G001":["17599151000000","19189003000000"],"USA|GBR":["1885490000000","2009273000000"],"USA|GX031":["5432098000000","5941312000000"],"USA|HKG":["107448000000","120561000000"],"USA|IRL":["1134700000000","1176212000000"],"USA|JPN":["1344145000000","1477582000000"],"USA|LUX":["349904000000","355953000000"],"USA|POL":["35622000000","38445000000"],"USA|TX091":["58645000000","68991000000"],"USA|TX983":["176877000000","273513000000"]}')
 
 
-def _pip_mac_sdmx_v337(M, periods=('2025-S1', '2025-S2'), extra=None):
+def _pip_mac_sdmx_v337(M, periods=('2024-S2', '2025-S2'), extra=None):   # v743: porównanie rok do roku — nagranie ma dwa okresy, starszy przestawiony na rok wcześniej
     """Odpowiedź SDMX-JSON w kształcie PIP (7 wymiarów, attributes=none — obserwacja [wartość]) z {'POSIADACZ|EMITENT': [S1, S2]}; extra —
     dodatkowe serie {klucz: słownik serii} (np. bez pola observations, jak w prawdziwej odpowiedzi)."""
     H = sorted({k.split('|')[0] for k in M}); I = sorted({k.split('|')[1] for k in M})
@@ -42402,7 +42405,7 @@ class PipMfwV337(unittest.TestCase):
         self.p_now.stop()
 
     def rec(self):
-        return json.loads(_PIP_REC_V337)
+        return json.loads(_PIP_REC_V337.replace('2025-S1', '2024-S2'))   # v743: jak wyżej
 
     def mac(self, **kw):
         return _pip_mac_sdmx_v337(_PIP_MAC_V337, **kw)
@@ -42423,7 +42426,7 @@ class PipMfwV337(unittest.TestCase):
     def test_adresy_bez_klucza_z_przypietymi_sektorami(self):
         for u in (zd.PIP_POL_URL, zd.PIP_ALL_URL):
             self.assertTrue(u.startswith('https://api.imf.org/external/sdmx/3.0/data/dataflow/IMF.STA/PIP/+/*.A.P_TOTINV_P_USD.S1.S1.'), u)
-            self.assertIn('lastNObservations=2', u); self.assertNotIn('key', u.lower())
+            self.assertIn('lastNObservations=3', u); self.assertNotIn('key', u.lower())
         self.assertIn('.S1.S1.POL.S?', zd.PIP_POL_URL); self.assertIn('.S1.S1.*.S?', zd.PIP_ALL_URL)
         self.assertEqual((zd.PIP_T_LEKKIE, zd.PIP_T_PELNE, zd.PIP_PELNE_DNI, zd.PIP_PONOW_H, zd.PIP_TOP), (60, 150, 30, 6, 20))
 
@@ -42432,14 +42435,14 @@ class PipMfwV337(unittest.TestCase):
             self.assertTrue(zd._pip_gosp(c), c)
         for c in ('G001', 'GX031', 'G163', 'U150', 'GASEAN', 'TX091', 'TX093', 'TX983', '', None):
             self.assertFalse(zd._pip_gosp(c), c)
-        self.assertEqual((zd._pip_prev('2025-S2'), zd._pip_prev('2025-S1')), ('2025-S1', '2024-S2'))
+        self.assertEqual((zd._pip_prev('2025-S2'), zd._pip_prev('2025-S1')), ('2024-S2', '2024-S1'))
         self.assertEqual((zd._pip_half('2025-S2'), zd._pip_half('2025-Q2'), zd._pip_half(None)), ('2025-S2', None, None))
 
     def test_nagranie_polska_jako_emitent(self):
         ser = zd._pip_ser(self.rec())
         L = zd._pip_okres(ser); self.assertEqual(L, '2025-S2')
         E = zd._pip_rola(ser, 'POL', 'e', L)
-        self.assertEqual((E['okres'], E['poprz'], E['swiat'], E['suma'], E['spec']), ('2025-S2', '2025-S1', 193259.4, 193259.4, 9607.8))
+        self.assertEqual((E['okres'], E['poprz'], E['swiat'], E['suma'], E['spec']), ('2025-S2', '2024-S2', 193259.4, 193259.4, 9607.8))
         self.assertEqual(E['rows'][:3], [['USA', 38445.0, None], ['DEU', 24831.3, None], ['LUX', 21999.2, None]], 'kontrola planu: USA 38,4, Niemcy 24,8')
         self.assertEqual((len(E['rows']), E['n'], E['inne']), (15, 63, 22212.5))
         kody = [r[0] for r in E['rows']]
@@ -96012,3 +96015,41 @@ class ZmianaKontraktuV742(unittest.TestCase):
             t = f.read()
         for x in ('niesprawdzona od', 'zły kształt listy zmian miesiąca kontraktu', 'SU_ROL_ZAL = 3'):
             self.assertIn(x, t)
+
+
+class InsiderDuzeV743(unittest.TestCase):
+    """v743: jedno zgłoszenie od 10 mld USD poza sumami dnia i opisane w `duze`; zgłoszenie od 2 mld opisane, ale liczone; dni sprzed zmiany z podejrzanie dużą sumą odczytywane jeszcze raz."""
+    PN = datetime.datetime(2026, 9, 29, 5, 0, tzinfo=datetime.timezone.utc)
+
+    def setUp(self):
+        self.b = InsiderV121(); self.b.setUp(); self.addCleanup(self.b.tearDown); self.addCleanup(zd.META['notes'].clear)
+        self.dok = dict(self.b._docs(), **{self.b.F2: self.b._doc('Wielka Corp', 'WLK', [('P', 'A', 1000, 104e6), ('P', 'A', 10, 5.0), ('S', 'D', 3e7, 100.0)])})
+
+    def test_poza_suma(self):
+        o = self.b._run(None, self.b.SAT, [], self.dok, {'20260925': self.b.IDX})
+        self.assertEqual((o['buys_usd'], o['n_buy'], o['n_sell'], o['top_buys']), (500.0, 1, 3, [['ACI WORLDWIDE, INC.', 'ACIW', 500.0]])); self.assertAlmostEqual(o['sells_usd'], 3e9 + self.b.REC_SELL + 1000, places=2)
+        nr = self.b.F2.rsplit('/', 1)[-1]
+        self.assertEqual(o['duze'], [['2026-09-25', 'Wielka Corp', 'WLK', 'buy', 104e9 + 50, 1000.0, 104e6, nr, 1], ['2026-09-25', 'Wielka Corp', 'WLK', 'sell', 3e9, 3e7, 100.0, nr, 0]])
+        self.assertNotIn('duze', self.b._run(None, self.b.SAT, [], self.b._docs(), {'20260925': self.b.IDX}))
+
+    def test_stare_dni(self):
+        p = {'at': 'x', 'day': '2026-09-28', 'done': True, 'checked': '2026-09-28', 'buys_usd': 5.0, 'sells_usd': 6.0, 'hist': [['2026-09-24', 1.0, 2.0, 1, 1], ['2026-09-25', 104e9, 7.0, 9, 9], ['2026-09-28', 5.0, 6.0, 1, 1]], 'skipped': []}
+        calls = []; o = self.b._run(p, self.PN, calls, self.dok, {'20260925': self.b.IDX}); self.assertEqual(len(calls), 4)
+        self.assertEqual((o['hist'][1][:2], len(o['hist']), len(o['duze']), o['duze_dni'], o['day'], o['buys_usd'], 'zal_prob' in o), (['2026-09-25', 500.0], 3, 2, ['2026-09-25'], '2026-09-28', 5.0, False))
+        calls.clear(); self.b._run(o, self.PN, calls); self.assertEqual(calls, [], 'odczytane raz — suma 3 mld już wyjaśniona')
+        blad = self.b._run(p, self.PN, calls); self.assertEqual((len(calls), blad['hist'][1][1], list(blad['zal_prob'])), (1, 104e9, ['2026-09-25'])); calls.clear()
+        self.b._run(blad, self.PN + datetime.timedelta(hours=2), calls); self.assertEqual(calls, [], 'po nieudanej próbie następna dopiero po dobie')
+
+
+class KartyV743(unittest.TestCase):
+    """v743: MFW — zmiana wobec roku wcześniej; zapisana część liczona po staremu pobiera się jeszcze raz."""
+
+    def test_mfw_rok_do_roku(self):
+        b = PipMfwV337(); b.setUp(); self.addCleanup(b.tearDown)
+        ser = {('CYM', 'USA'): {'2024-S2': 4.5e12, '2025-S1': 4.5e12, '2025-S2': 7.1e12}, ('SGP', 'USA'): {'2024-S2': 7e11, '2025-S2': 9e11}, ('IRL', 'USA'): {'2025-S1': 2e12, '2025-S2': 3e12}}
+        P = zd._pip_pary(ser, '2025-S2')
+        self.assertEqual((P['poprz'], P['rows']), ('2024-S2', [['CYM', 'USA', 7.1e6, 2.6e6], ['IRL', 'USA', 3e6, None], ['SGP', 'USA', 9e5, 2e5]]))
+        o = zd.build_pip(None, fetch=b.fetch([])); self.assertEqual((o['pol_e']['poprz'], o['pary']['poprz'], o['pol_p']['poprz']), ('2024-S2',) * 3)
+        calls = []; zd.build_pip(o, fetch=b.fetch(calls)); self.assertEqual(len(calls), 1, 'świeże — bez pełnej macierzy')
+        stary = json.loads(json.dumps(o)); stary['pary']['poprz'] = '2025-S1'
+        calls = []; zd.build_pip(stary, fetch=b.fetch(calls)); self.assertEqual(len(calls), 2)

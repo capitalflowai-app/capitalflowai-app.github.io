@@ -5892,7 +5892,7 @@ def build_iip(prev=None, run_t0=None):
 # rezerwy banków centralnych i organizacji (TX093), papiery organizacji międzynarodowych (TX091) i nieprzypisane (TX983) — osobno, w sumie świata.
 # Wymiary przypięte (S1.S1): gwiazdka w sektorach = ponad 45 s (sonda planisty 10.10.2026).
 PIP_BASE = 'https://api.imf.org/external/sdmx/3.0/data/dataflow/IMF.STA/PIP/+/'
-PIP_TAIL = '.S?lastNObservations=2&dimensionAtObservation=TIME_PERIOD&attributes=none'
+PIP_TAIL = '.S?lastNObservations=3&dimensionAtObservation=TIME_PERIOD&attributes=none'
 PIP_POL_URL = PIP_BASE + '*.A.P_TOTINV_P_USD.S1.S1.POL' + PIP_TAIL
 PIP_ALL_URL = PIP_BASE + '*.A.P_TOTINV_P_USD.S1.S1.*' + PIP_TAIL
 PIP_PAGE = 'https://data.imf.org/en/datasets/IMF.STA:PIP'
@@ -5914,8 +5914,9 @@ def _pip_half(p):
 
 
 def _pip_prev(h):
-    """Półrocze wcześniej: '2025-S2' → '2025-S1', '2025-S1' → '2024-S2'."""
-    return f'{h[:4]}-S1' if h.endswith('S2') else f'{int(h[:4]) - 1}-S2'
+    """To samo półrocze rok wcześniej: '2025-S2' → '2024-S2'. v743: część gospodarek zgłasza stan raz w roku — w I półroczu powtarza poprzedni (Kajmany,
+    Pakistan) albo nie podaje nic (m.in. Singapur, Australia); zmiana „od półrocza” była u nich zmianą za rok albo jej brakiem."""
+    return f'{int(h[:4]) - 1}{h[4:]}'
 
 
 def _pip_gosp(c):
@@ -5955,7 +5956,7 @@ def _pip_m(v):
 def _pip_rola(ser, kod, rola, L):
     """Gospodarka `kod` jako emitent (rola 'e': kto trzyma jej papiery) albo jako inwestor (rola 'p': czyje papiery trzyma) w półroczu L.
     swiat = wiersz świata (G001); suma = gospodarki + PIP_SPEC (do porównania ze światem w kontroli); rows = PIP_POL_TOP największych
-    [kod, stan, zmiana od półrocza wcześniej]; inne = reszta gospodarek; n = gospodarki z dodatnim stanem. Brak czegokolwiek = None."""
+    [kod, stan, zmiana od roku wcześniej]; inne = reszta gospodarek; n = gospodarki z dodatnim stanem. Brak czegokolwiek = None."""
     P, gosp, spec, swiat = _pip_prev(L), [], None, None
     for (h, i), d in ser.items():
         if (i if rola == 'e' else h) != kod:
@@ -5980,7 +5981,7 @@ def _pip_rola(ser, kod, rola, L):
 
 
 def _pip_pary(ser, L):
-    """PIP_TOP największych stanów par dwóch różnych gospodarek w półroczu L: [posiadacz, emitent, stan, zmiana od półrocza wcześniej];
+    """PIP_TOP największych stanów par dwóch różnych gospodarek w półroczu L: [posiadacz, emitent, stan, zmiana od roku wcześniej];
     n = pary gospodarek z wartością (także zero), rap = gospodarki-posiadacze z wartością w L."""
     P, rows, rap = _pip_prev(L), [], set()
     for (h, i), d in ser.items():
@@ -6009,12 +6010,12 @@ def build_pip(prev=None, run_t0=None, fetch=None):
     if not pol_e or pol_e['swiat'] is None or not 1e3 <= pol_e['swiat'] <= 1e7:   # Polska jako emitent: rząd 10–1000 mld USD (10.10.2026: 193,3)
         raise RuntimeError('PIP: brak wiersza świata dla Polski albo skala niezgodna')
     out = {'at': NOW, 'src': PIP_SRC, 'url': PIP_PAGE,
-           'unit': 'mln USD; stan na koniec półrocza (nie przepływ); zmiana = stan minus stan półrocza wcześniej (z cenami i kursami walut)',
+           'unit': 'mln USD; stan na koniec półrocza (nie przepływ); zmiana = stan minus stan rok wcześniej (z cenami i kursami walut)',
            'okres': L, 'pol_e': pol_e, 'pary': None, 'pol_p': None, 'ok': {'pol_e': True, 'pary': True}, 'part_at': {'pol_e': NOW}, 'bledy': []}
     pp = prev.get('pary') if isinstance(prev.get('pary'), dict) and _pip_half(prev['pary'].get('okres')) else None
     pat = prev['part_at'].get('pary') if isinstance(prev.get('part_at'), dict) else None
     proba = prev.get('pary_proba') if isinstance(prev.get('pary_proba'), str) else None
-    potrzeba = pp is None or pp['okres'] < L or not _zapas_wiek_ok(pat, PIP_PELNE_DNI)
+    potrzeba = pp is None or pp['okres'] < L or pp.get('poprz') != _pip_prev(pp['okres']) or not _zapas_wiek_ok(pat, PIP_PELNE_DNI)   # v743: zmiana liczona po staremu = pełna macierz jeszcze raz
     late = run_t0 is not None and time.monotonic() - run_t0 > PIP_LATE
     if potrzeba and not late and not (proba and _zapas_wiek_ok(proba, PIP_PONOW_H / 24)):
         try:
@@ -21806,8 +21807,11 @@ INS_SKIP_KEEP = 60      # tyle dni bez indeksu (weekendy, święta) pamiętamy �
 INS_BLEDY = 3           # tyle kolejnych błędów sieci/serwera = koniec części na ten przebieg (reszta zostaje w kolejce)
 INS_PROBY = 3           # tyle przebiegów z błędem sieci/serwera dla jednego zgłoszenia = zgłoszenie pominięte (n_fail, notatka) — dzień nie utknie
 INS_TIMEOUT = 15
+INS_DUZE = 2e9          # USD: zgłoszenie od tej kwoty trafia do `duze` (spółka, akcje, cena, numer), żeby dało się sprawdzić, co stoi za sumą dnia
+INS_POZA = 10e9         # USD: jedno zgłoszenie od tej kwoty nie wchodzi do sum — strona podaje je osobno. 25.11.2026 suma zakupów 104 mld i 5.11 suma sprzedaży 68 mld przy zwykłych 0,05–0,4 i 0,1–5 mld (70 dni)
+INS_DUZE_N = 60         # tyle ostatnich dużych zgłoszeń w pliku
 INS_SRC = ('Zgłoszenia insiderów Form 4 do amerykańskiego nadzoru giełdowego (SEC EDGAR: indeks dzienny i dokumenty zgłoszeń) — odczyt własny; '
-           'liczone tylko transakcje na rynku: kod P (zakup) i S (sprzedaż), akcje × cena ze zgłoszenia; dzień = data zgłoszenia; każde zgłoszenie raz; '
+           'liczone tylko kod P (zakup) i S (sprzedaż) — na rynku albo prywatnie, akcje × cena ze zgłoszenia; jedno zgłoszenie od 10 mld USD poza sumami, w polu duze; dzień = data zgłoszenia; każde zgłoszenie raz; '
            'informacja publiczna SEC — wolno kopiować i rozpowszechniać bez zgody (sec.gov/privacy#dissemination); SEC prosi o wskazanie źródła')
 _INS_ROW = re.compile(r'^4\s{2,}(.*?)\s{2,}(\d+)\s+(\d{8})\s+(edgar/data/\S+\.txt)\s*$')
 _INS_TICK = re.compile(r'^[A-Z][A-Z0-9.\-]{0,9}$')
@@ -21887,7 +21891,7 @@ def ins_parse_doc(text):
         raise ValueError('brak dokumentu ownershipDocument')
     tick = (_ins_val(root, 'issuer/issuerTradingSymbol') or '').upper().replace(' ', '')
     o = {'issuer': _ins_val(root, 'issuer/issuerName'), 'ticker': tick if _INS_TICK.match(tick) and tick not in ('NONE', 'N/A', 'NA') else None,
-         'buy': 0.0, 'sell': 0.0, 'n_buy': 0, 'n_sell': 0}
+         'buy': 0.0, 'sell': 0.0, 'n_buy': 0, 'n_sell': 0, 'mx': {'buy': [0.0, 0.0, 0.0], 'sell': [0.0, 0.0, 0.0]}}   # mx: największy wiersz [USD, akcje, cena]
     for tr in root.findall('nonDerivativeTable/nonDerivativeTransaction'):
         code = (_ins_val(tr, 'transactionCoding/transactionCode') or '').upper()
         ad = (_ins_val(tr, 'transactionAmounts/transactionAcquiredDisposedCode/value') or '').upper()
@@ -21896,10 +21900,28 @@ def ins_parse_doc(text):
         if sh is None or px is None:
             continue
         if code == 'P' and ad == 'A':
-            o['buy'] += sh * px; o['n_buy'] += 1
+            o['buy'] += sh * px; o['n_buy'] += 1; o['mx']['buy'] = max(o['mx']['buy'], [sh * px, sh, px])
         elif code == 'S' and ad == 'D':
-            o['sell'] += sh * px; o['n_sell'] += 1
+            o['sell'] += sh * px; o['n_sell'] += 1; o['mx']['sell'] = max(o['mx']['sell'], [sh * px, sh, px])
     return o
+
+
+def ins_duze(out, day, f, d):
+    """Zgłoszenia od INS_DUZE → out['duze']: [dzień, spółka, ticker, 'buy'|'sell', USD, akcje i cena największego wiersza, numer, 1 = poza sumami].
+    Kwota od INS_POZA jest wyjmowana z dokumentu (d zmieniane w miejscu), więc nie trafia do sum, liczby zgłoszeń ani listy spółek."""
+    acc = f.rsplit('/', 1)[-1]
+    for k in ('buy', 'sell'):
+        if d[k] < INS_DUZE:
+            continue
+        poza = 1 if d[k] >= INS_POZA else 0
+        w = [day, d['issuer'] or d['ticker'] or f.split('/')[2], d['ticker'], k, round(d[k], 2), d['mx'][k][1], d['mx'][k][2], acc, poza]
+        out['duze'] = sorted([r for r in ins_duze_ok(out.get('duze')) if (r[7], r[3]) != (acc, k)] + [w], key=lambda r: (r[0], r[7]))[-INS_DUZE_N:]
+        if poza:
+            d[k], d['n_' + k] = 0.0, 0
+
+
+def ins_duze_ok(a):
+    return [r for r in (a if isinstance(a, list) else []) if isinstance(r, list) and len(r) == 9 and isinstance(r[0], str)]
 
 
 def ins_top(iss, key):
@@ -21986,7 +22008,7 @@ def _ins_final(out):
 
 INS_ZAL_DNI = 30   # v723: 7–11.12.2026 (pięć dni roboczych) urząd nie miał indeksu, a dzień raz pominięty nie był sprawdzany nigdy więcej — dziura na zawsze. Pominięty dzień roboczy
 INS_ZAL_H = 20     # z ostatnich INS_ZAL_DNI dni jest teraz sprawdzany ponownie najwyżej raz na INS_ZAL_H godzin (święta też — jedno zapytanie na dobę), najwyżej jeden dzień na przebieg
-INS_ZAL_POLA = ('day', 'done', 'pending', 'iss', 'tries', 'checked', 'n_filings', 'n_queued', 'n_parsed', 'n_fail', 'n_buy', 'n_sell', 'buys_usd', 'sells_usd')
+INS_ZAL_POLA = ('day', 'done', 'pending', 'iss', 'tries', 'checked', 'n_filings', 'n_queued', 'n_parsed', 'n_fail', 'n_buy', 'n_sell', 'buys_usd', 'sells_usd', 'duze')
 
 
 def ins_zalegle(out, prev, now, zostalo, contact):
@@ -21994,15 +22016,17 @@ def ins_zalegle(out, prev, now, zostalo, contact):
     def wiek_h(d):
         t = _ix_dt(prob.get(d))
         return (now - t).total_seconds() / 3600 if t else None
-    prob = {d: t for d, t in _dict(prev.get('zal_prob')).items() if d in out['skipped']}
+    zn = set(out.get('duze_dni') or []) | {r[0] for r in ins_duze_ok(out.get('duze'))}
+    wiel = [r[0] for r in out['hist'][:-1] if len(r) >= 3 and max(r[1] or 0, r[2] or 0) >= INS_DUZE and r[0] not in zn]   # v743: dni policzone, zanim zapisywaliśmy duże zgłoszenia
+    prob = {d: t for d, t in _dict(prev.get('zal_prob')).items() if d in out['skipped'] or d in wiel}
     stare = prev.get('skipped') if isinstance(prev.get('skipped'), list) else []
     prob.update({x: now.isoformat() for x in out['skipped'] if x not in stare and datetime.date.fromisoformat(x).weekday() < 5})   # pominięte w tym przebiegu — następna próba dopiero po INS_ZAL_H
     zal = _dict(prev.get('zal'))
-    d = zal.get('day') if zal.get('day') in out['skipped'] else None
+    d = zal.get('day') if zal.get('day') in out['skipped'] or zal.get('day') in wiel else None
     if not d:
         od = (now.date() - datetime.timedelta(days=INS_ZAL_DNI)).isoformat()
         dni = [x for x in out['skipped'] if x >= od and datetime.date.fromisoformat(x).weekday() < 5 and (wiek_h(x) is None or wiek_h(x) >= INS_ZAL_H)]
-        d = min(dni, default=None)
+        d = min(dni, default=None) or max([x for x in wiel if wiek_h(x) is None or wiek_h(x) >= INS_ZAL_H], default=None)
     if d:
         dz = datetime.date.fromisoformat(d); prob[d] = now.isoformat(); w = {}
         stan = zal if zal.get('day') == d else {'checked': (dz - datetime.timedelta(days=1)).isoformat()}
@@ -22014,8 +22038,13 @@ def ins_zalegle(out, prev, now, zostalo, contact):
             out['zal'] = {k: w[k] for k in INS_ZAL_POLA if k in w}
         elif w.get('day') == d and w.get('n_parsed'):
             out['hist'] = ins_hist(out['hist'] + w['hist'][-1:], out['hist'][-1]) if out['hist'] else w['hist'][-1:]
-            out['skipped'].remove(d); prob.pop(d)
-            META['notes'].append(f'Insiderzy: {d} uzupełniony w historii (indeks pojawił się później)')
+            prob.pop(d); nr = {(r[7], r[3]) for r in ins_duze_ok(w.get('duze'))}
+            out['duze'] = sorted([r for r in ins_duze_ok(out.get('duze')) if (r[7], r[3]) not in nr] + ins_duze_ok(w.get('duze')), key=lambda r: (r[0], r[7]))[-INS_DUZE_N:]
+            if d in wiel:
+                out['duze_dni'] = sorted(set(out.get('duze_dni') or []) | {d})[-INS_DUZE_N:]
+            else:
+                out['skipped'].remove(d)
+                META['notes'].append(f'Insiderzy: {d} uzupełniony w historii (indeks pojawił się później)')
     if prob:
         out['zal_prob'] = prob
 
@@ -22036,7 +22065,7 @@ def build_insider(prev=None, now=None, budget=None, contact=None):
         budget = INS_BUDGET_LATE if late else INS_BUDGET
     prev = prev if isinstance(prev, dict) else {}
     keep = ('day', 'done', 'day_at', 'done_at', 'n_filings', 'n_queued', 'n_parsed', 'n_fail', 'buys_usd', 'sells_usd', 'n_buy', 'n_sell',
-            'ratio', 'share', 'top_buys', 'top_sells', 'checked', 'pending', 'iss', 'tries')
+            'ratio', 'share', 'top_buys', 'top_sells', 'checked', 'pending', 'iss', 'tries', 'duze', 'duze_dni')
     out = {'at': NOW, 'src': INS_SRC, 'ok': {'sec': True}, 'max': INS_MAX, 'notes': []}
     out.update({k: prev[k] for k in keep if k in prev})
     out['hist'] = [r for r in (prev.get('hist') or []) if isinstance(r, list)]
@@ -22130,7 +22159,7 @@ def build_insider(prev=None, now=None, budget=None, contact=None):
                 if out['n_fail'] <= 3:
                     out['notes'].append(f'{acc}: {e}')
                 continue
-            out['n_parsed'] += 1
+            out['n_parsed'] += 1; ins_duze(out, day, f, d)
             if d['buy'] or d['sell']:
                 key = d['issuer'] or d['ticker'] or f.split('/')[2]
                 rec = out['iss'].get(key) if isinstance(out['iss'].get(key), list) else [d['issuer'] or key, d['ticker'], 0.0, 0.0]
@@ -22407,8 +22436,10 @@ def build_stres(prev=None, now=None):
 # --- v121: aukcje papierów skarbowych USA — popyt (bez klucza; dane rządu USA, domena publiczna) ---
 # Źródło główne: interfejs danych fiskalnych Skarbu USA (Fiscal Data, zbiór „Treasury Securities Auctions Data”,
 # https://fiscaldata.treasury.gov/datasets/treasury-securities-auctions-data/): jedno zapytanie, wszystkie rodzaje papierów, tylko potrzebne
-# pola (~180 KB na 13 miesięcy; ten sam host, z którego automat bierze saldo TGA). Zapas: serwis aukcyjny Skarbu (TreasuryDirect TA_WS,
-# https://www.treasurydirect.gov/TA_WS/securities/search): jedno zapytanie na rodzaj papieru (bony ≈ 1,3 MB). Oba: dzieła rządu USA,
+# pola (~300 KB na 13 miesięcy; ten sam host, z którego automat bierze saldo TGA). v743: wydawca prowadzi dane w nowej tabeli
+# (treasury_securities_auctions_v2, historia od 1979 r.); stara (auctions_query) stoi od 15.10.2026 i zniknie wiosną 2027 — zostaje zapasem.
+# Sprawdzone 24.12.2026: 403 wspólne aukcje w obu tabelach mają te same liczby. Serwis TreasuryDirect usunięty: jego robots.txt nie wpuszcza
+# automatów (i odpowiada błędem 500). Tabela, w której najnowsza aukcja jest starsza niż AUK_STARE dni, stoi: pytamy następną. Dzieła rządu USA,
 # domena publiczna (17 U.S.C. § 105), bez klucza. Nazwy urzędów i interfejsów — tutaj i na stronie Źródła; panel opisuje dane zwykłymi słowami.
 import statistics   # v121: mediany aukcji (biblioteka standardowa)
 
@@ -22419,19 +22450,23 @@ AUK_MED_DAYS = 365        # okno median: 12 miesięcy wstecz od najnowszej aukcj
 AUK_MED_MIN = 3           # mniej aukcji tego papieru w oknie = brak mediany (nie „mediana” z dwóch liczb)
 AUK_LAST = 40             # ile ostatnich aukcji z wynikami trafia do pliku (strona pokazuje 12)
 AUK_PAGE = 1500           # wierszy na stronę odpowiedzi (rok ≈ 480 aukcji)
-AUK_BUDGET_S = 150        # zapas: po tylu sekundach nie zaczynamy kolejnego zapytania o rodzaj papieru
+AUK_STARE = 10            # dni od najnowszej aukcji z wynikami: starsza = tabela stoi (najdłuższa przerwa 1999–2026: 8 dni, od 2010: 7)
 AUK_PARTS = ('last', 'med12m', 'full')   # full = źródło główne odpowiedziało i nic nie zabrakło
 AUK_TYPES = ('Bill', 'Note', 'Bond', 'TIPS', 'FRN')   # CMB (bony zarządzania gotówką) pominięte: nieregularne, mediana nie ma sensu
-AUK_TD_TYPES = ('Bill', 'Note', 'Bond', 'TIPS', 'FRN')
+AUK_TYG = (4, 6, 8, 13, 17, 26, 52)   # zwykłe terminy bonów w tygodniach
 AUK_FD_FIELDS = ('auction_date', 'security_type', 'security_term', 'original_security_term', 'reopening', 'cash_management_bill_cmb',
                  'floating_rate', 'inflation_index_security', 'bid_to_cover_ratio', 'comp_accepted', 'indirect_bidder_accepted',
                  'direct_bidder_accepted', 'primary_dealer_accepted', 'total_accepted', 'high_yield', 'high_investment_rate',
                  'high_discnt_margin', 'cusip')
 AUK_FD_URL = ('https://api.fiscaldata.treasury.gov/services/api/fiscal_service/v1/accounting/od/auctions_query'
               '?sort=-auction_date&page[size]={n}&filter=auction_date:gte:{od}&fields=' + ','.join(AUK_FD_FIELDS))
-AUK_TD_URL = ('https://www.treasurydirect.gov/TA_WS/securities/search?format=json&type={typ}&dateFieldName=auctionDate'
-              '&startDate={od}&endDate={do}')
-AUK_SRC = ('Skarb USA — urzędowe wyniki aukcji papierów skarbowych (interfejs danych fiskalnych; zapas: serwis aukcyjny Skarbu); '
+AUK_V2 = {'comp_auction_close_date': 'auction_date', 'cash_management_bill': 'cash_management_bill_cmb', 'inflation_protected': 'inflation_index_security',
+          'subtot_comp_inside_awrd': 'comp_accepted', 'indir_bid_comp_par_awarded': 'indirect_bidder_accepted', 'dir_bid_comp_par_awarded': 'direct_bidder_accepted',
+          'prim_deal_comp_par_awarded': 'primary_dealer_accepted', 'grand_total_par_awarded': 'total_accepted', 'investment_rate': 'high_investment_rate'}   # nowa tabela: pole → nazwa w starej
+AUK_V2_FIELDS = tuple({v: k for k, v in AUK_V2.items()}.get(p, p) for p in AUK_FD_FIELDS)
+AUK_V2_URL = ('https://api.fiscaldata.treasury.gov/services/api/fiscal_service/v1/accounting/od/treasury_securities_auctions_v2'
+              '?sort=-comp_auction_close_date&page[size]={n}&filter=comp_auction_close_date:gte:{od}&fields=' + ','.join(AUK_V2_FIELDS))
+AUK_SRC = ('Skarb USA — urzędowe wyniki aukcji papierów skarbowych (interfejs danych fiskalnych); '
            'dane rządu USA, domena publiczna; udziały kupujących liczone od kwot przyjętych w części konkurencyjnej')
 AUK_NOTES = ['aukcje bez wyników (przyszłe) pominięte — brak nie jest zerem',
              'bony zarządzania gotówką (CMB) pominięte: nieregularne, bez mediany',
@@ -22464,11 +22499,13 @@ def _auk_yes(v):
 
 def auk_wiersz(r, api):
     """Jeden wiersz aukcji w kształcie pliku albo None: bez wyników (przyszła aukcja), CMB, nieznany rodzaj, zła data.
-    api: 'fiscaldata' (pola z podkreśleniami) albo 'treasurydirect' (pola camelCase). Udziały kupujących pośrednich / bezpośrednich /
+    api: 'fiscaldata-v2' (nowa tabela; pola z AUK_V2) albo 'fiscaldata' (stara). Udziały kupujących pośrednich / bezpośrednich /
     dealerów = procent kwot przyjętych w części konkurencyjnej (razem 100%); brak którejś kwoty = None. Rentowność wg rodzaju papieru."""
     if not isinstance(r, dict):
         return None
-    if api == 'fiscaldata':
+    if api == 'fiscaldata-v2':
+        r = {AUK_V2.get(k, k): v for k, v in r.items()}
+    if api in ('fiscaldata', 'fiscaldata-v2'):
         typ = str(r.get('security_type') or '').strip()
         if _auk_yes(r.get('cash_management_bill_cmb')):
             typ = 'CMB'
@@ -22482,12 +22519,7 @@ def auk_wiersz(r, api):
         ind, dr, pd, tot = (_auk_num(r.get(k)) for k in ('indirect_bidder_accepted', 'direct_bidder_accepted', 'primary_dealer_accepted', 'total_accepted'))
         hy, hi, hm = (_auk_num(r.get(k)) for k in ('high_yield', 'high_investment_rate', 'high_discnt_margin'))
     else:
-        typ = str(r.get('type') or '').strip()
-        date = str(r.get('auctionDate') or '')[:10]
-        term_now, term_org, reopen = r.get('securityTerm'), r.get('originalSecurityTerm'), _auk_yes(r.get('reopening'))
-        btc, comp = _auk_num(r.get('bidToCoverRatio')), _auk_num(r.get('competitiveAccepted'))
-        ind, dr, pd, tot = (_auk_num(r.get(k)) for k in ('indirectBidderAccepted', 'directBidderAccepted', 'primaryDealerAccepted', 'totalAccepted'))
-        hy, hi, hm = (_auk_num(r.get(k)) for k in ('highYield', 'highInvestmentRate', 'highDiscountMargin'))
+        return None
     if typ not in AUK_TYPES or not re.match(r'^\d{4}-\d{2}-\d{2}$', date):
         return None
     try:   # data niemożliwa (np. miesiąc 19) = wiersz pominięty; inaczej mediany wywróciłyby cały przebieg po udanym pobraniu
@@ -22500,7 +22532,10 @@ def auk_wiersz(r, api):
     # (26.01.2026: termin „2-Year”, pierwotny „5-Year” — to aukcja 2-latki); pierwotny tylko przy niepełnym terminie dodatkowej transzy
     # („9-Year 11-Month” → 10 lat, „1-Year 10-Month” zmiennej stopy → 2 lata)
     term_now_s = str(term_now or '').strip()
-    if typ == 'Bill' or re.match(r'^\d+-(Year|Week)$', term_now_s):
+    if typ == 'Bill':   # v743: 24.12.2026 nowa tabela podała bony 4- i 8-tygodniowe jako „28-Day” i „56-Day” (święta przesuwają je o 1–3 dni): zwykły termin w tygodniach
+        m_dni = re.match(r'^(\d+)-Day$', term_now_s); tyg = min(AUK_TYG, key=lambda w: abs(w * 7 - int(m_dni.group(1)))) if m_dni else None
+        term = f'{tyg}-Week' if tyg and abs(tyg * 7 - int(m_dni.group(1))) <= 3 else term_now_s
+    elif re.match(r'^\d+-(Year|Week)$', term_now_s):
         term = term_now_s
     else:
         term = str(term_org or term_now_s).strip()
@@ -22547,63 +22582,44 @@ def auk_mediany(rows):
     return out
 
 
-def auk_fd(now):
-    """Źródło główne: jedno zapytanie o aukcje od AUK_HIST_DAYS dni wstecz (wszystkie rodzaje, wybrane pola). Wynik: wiersze z wynikami."""
+def auk_fd(now, api='fiscaldata-v2'):
+    """Jedno zapytanie o aukcje od AUK_HIST_DAYS dni wstecz (wszystkie rodzaje, wybrane pola) w tabeli `api`. Wynik: wiersze z wynikami."""
     od = (now.date() - datetime.timedelta(days=AUK_HIST_DAYS)).isoformat()
-    j = get_json(AUK_FD_URL.format(n=AUK_PAGE, od=od), timeout=90)
+    j = get_json({'fiscaldata-v2': AUK_V2_URL, 'fiscaldata': AUK_FD_URL}[api].format(n=AUK_PAGE, od=od), timeout=90)
     data = j.get('data') if isinstance(j, dict) else None
     if not isinstance(data, list):
         raise ValueError('odpowiedź bez listy „data”')
-    rows = [w for w in (auk_wiersz(r, 'fiscaldata') for r in data) if w]
+    rows = [w for w in (auk_wiersz(r, api) for r in data) if w]
     if not rows:
         raise ValueError('brak aukcji z wynikami')
     return rows
 
 
-def auk_td(now, errors, t0=None):
-    """Zapas: serwis aukcyjny Skarbu, jedno zapytanie na rodzaj papieru (zakres dat MM/DD/RRRR). Rodzaj z błędem = wpis w errors,
-    reszta zostaje; po AUK_BUDGET_S s bez kolejnych zapytań. Zwraca (wiersze, rodzaje pobrane); nic = wyjątek."""
-    t0 = time.monotonic() if t0 is None else t0
-    od = (now.date() - datetime.timedelta(days=AUK_HIST_DAYS)).strftime('%m/%d/%Y')
-    do = (now.date() + datetime.timedelta(days=14)).strftime('%m/%d/%Y')
-    rows, got = [], []
-    for typ in AUK_TD_TYPES:
-        if time.monotonic() - t0 > AUK_BUDGET_S:
-            errors.append(f'serwis aukcyjny {typ}: pominięty (limit czasu)')
-            continue
-        try:
-            j = get_json(AUK_TD_URL.format(typ=typ, od=od, do=do), timeout=60)
-            if not isinstance(j, list):
-                raise ValueError('odpowiedź nie jest listą')
-            rows += [w for w in (auk_wiersz(r, 'treasurydirect') for r in j) if w]
-            got.append(typ)
-        except Exception as e:  # noqa
-            errors.append(mask(f'serwis aukcyjny {typ}: {e}'))
-    if not rows:
-        raise ValueError('brak aukcji z wynikami')
-    return rows, got
-
-
 def build_aukcje(prev=None, now=None):
     """data/aukcje.json — popyt na aukcjach papierów skarbowych USA: ostatnie AUK_LAST aukcji z wynikami (data, rodzaj, termin, stosunek
     ofert do sprzedaży, udziały kupujących pośrednich / bezpośrednich / dealerów, rentowność, sprzedano w mld USD) i mediany 12 miesięcy
-    dla każdego papieru. Źródło główne: interfejs danych fiskalnych Skarbu USA; zapas: serwis aukcyjny Skarbu (rodzaj po rodzaju).
+    dla każdego papieru. Źródło główne: nowa tabela danych fiskalnych Skarbu USA; zapas: stara tabela. Tabela, która stoi (najnowsza aukcja starsza
+    niż AUK_STARE dni), nie wystarcza: pytamy następną i bierzemy tę z nowszą aukcją.
     Aukcje bez wyników (przyszłe) pominięte, nigdy zero; brak liczby = None. Oba źródła zawiodły = wyjątek (main zostawia poprzedni plik).
-    Licencja: dzieła rządu USA, domena publiczna (17 U.S.C. § 105); Fiscal Data i TreasuryDirect nie wymagają klucza ani podpisu.
+    Licencja: dzieła rządu USA, domena publiczna (17 U.S.C. § 105); Fiscal Data nie wymaga klucza ani podpisu.
     `prev` nieużywany (każdy przebieg pobiera pełne okno) — zostaje dla jednolitego wywołania z main()."""
     now = now or _now_utc()
-    t0 = time.monotonic()
-    errors, brak = [], []
-    try:
-        rows, api = auk_fd(now), 'fiscaldata'
-    except Exception as e:  # noqa
-        errors.append(mask(f'dane fiskalne: {e}'))
+    errors, naj = [], None
+    for api, opis in (('fiscaldata-v2', 'nowa tabela'), ('fiscaldata', 'stara tabela')):
         try:
-            rows, got = auk_td(now, errors, t0)
-        except Exception as e2:  # noqa
-            raise RuntimeError('; '.join(errors + [mask(str(e2))]))
-        api = 'treasurydirect'
-        brak = [t for t in AUK_TD_TYPES if t not in got]
+            rows = auk_fd(now, api)
+        except Exception as e:  # noqa
+            errors.append(mask(f'{opis}: {e}'))
+            continue
+        nd = max(r['date'] for r in rows)
+        if naj is None or nd > naj[0]:
+            naj = (nd, api, rows)
+        if (now.date() - datetime.date.fromisoformat(nd)).days <= AUK_STARE:
+            break
+        errors.append(f'{opis}: najnowsza aukcja z wynikami {nd}, tabela stoi')
+    if naj is None:
+        raise RuntimeError('; '.join(errors))
+    _, api, rows = naj
     seen, uniq = set(), []
     for r in rows:   # jeden wiersz na aukcję (CUSIP + dzień; bez CUSIP — papier + dzień)
         key = (r['cusip'] or r['k'], r['date'])
@@ -22615,8 +22631,6 @@ def build_aukcje(prev=None, now=None):
     med = auk_mediany(uniq)
     out = {'at': NOW, 'src': AUK_SRC, 'api': api, 'ok': {'last': bool(last), 'med12m': bool(med), 'full': not errors},
            'last': last, 'med12m': med, 'n': len(uniq), 'from': uniq[-1]['date'], 'to': uniq[0]['date'], 'notes': list(AUK_NOTES)}
-    if brak:
-        out['notes'].append('zapas bez rodzajów: ' + ', '.join(brak))
     if errors:
         META['errors'].append(mask('Aukcje: ' + '; '.join(errors)[:400]))
     return out
@@ -24240,7 +24254,7 @@ ICI_NOTES = ['tydzień = środa (kalendarz USA); napływy: szacunek wydawcy z da
              'bez funduszy inwestujących w inne fundusze',
              'kolumny lt: total = eq + hyb + bd + com; eq = dom (akcje USA) + wld (akcje spoza USA); bd = tax (obligacje zwykłe) + muni (municypalne); '
              'com = surowce; kwoty w mln USD; m = miesiące, dane rzeczywiste (zbierane osobno — nie suma tygodni)',
-             'sum4 = suma 4 ostatnich tygodni tylko przy krokach dokładnie 7 dni; brak liczby = None (strona: „—”), nigdy zero']
+             'sum4 = suma 4 ostatnich tygodni bez luki (święto może przesunąć koniec tygodnia o dzień); brak liczby = None (strona: „—”), nigdy zero']
 ICI_OLE = bytes.fromhex('d0cf11e0a1b11ae1')
 _ICI_DATA = re.compile(r'^\s*(\d{1,2})/(\d{1,2})/(\d{4})\s*$')
 _ICI_DZIEN = re.compile(r'^\d{4}-\d{2}-\d{2}$')
@@ -24582,12 +24596,13 @@ def ici_merge(old_rows, new_rows, keep):
 
 
 def ici_sum4(w):
-    """Suma 4 ostatnich tygodni w każdej kolumnie — tylko gdy 4 daty idą dokładnie co 7 dni (luka = None); kolumna z brakiem = None, nigdy 0."""
+    """Suma 4 ostatnich tygodni w każdej kolumnie — tylko bez luki; kolumna z brakiem = None, nigdy 0. v743: święto w USA przesuwa koniec tygodnia o dzień
+    (24.11 zamiast 25.11.2026: kroki 6 i 8 dni) — cztery kolejne tygodnie nadal pokrywają 4 tygodnie; wcześniej strona przez miesiąc nie miała sumy."""
     if len(w) < 4:
         return None
     ost = w[-4:]
     ds = [datetime.date.fromisoformat(r[0]) for r in ost]
-    if any((b - a).days != 7 for a, b in zip(ds, ds[1:])):
+    if any(not 6 <= (b - a).days <= 8 for a, b in zip(ds, ds[1:])) or not 20 <= (ds[-1] - ds[0]).days <= 22:
         return None
     return {'to': ost[-1][0], 'v': [sum(r[i] for r in ost) if all(r[i] is not None for r in ost) else None for i in range(1, len(ost[-1]))]}
 

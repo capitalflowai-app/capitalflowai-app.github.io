@@ -41686,3 +41686,31 @@ test('v742: dzień i tydzień liczone na tym samym kontrakcie, gdy dostawca prze
   A.suApply(plik([[B[n - 7], 91.2]], 7)); assert.equal(zm('1D'), 0); assert.ok(!A.suTile('brent', 'oil', []).includes('kontrakt na następny miesiąc'), 'po 5 sesjach bez dopisku');
   for (const zly of [[[B[0], 91.2]], [[B[n - 1], 0]], [[B[n - 1], 9]], ['x'], 'x']) { A.suApply(plik(zly)); assert.equal(zm('1D'), -6, 'zły wpis pominięty'); }
 });
+test('v743: insiderzy — zgłoszenie od 10 mld USD opisane pod tabelą z nazwą spółki, tylko z pokazanych dni', () => {
+  const a = html.indexOf('function insPoza(D,od){'), f = new Function('insDayOk', 'insNum', 'insDay', 'escH', 't', 'insUsd', html.slice(a, html.indexOf('\n}', a) + 2) + '\nreturn insPoza;')(d => /^\d{4}-\d\d-\d\d$/.test(d), v => typeof v === 'number' && v >= 0, d => d, s => '~' + s, k => k, v => v / 1e9 + ' mld');
+  const D = {duze: [['2026-10-01', 'Stara', null, 'buy', 2e10, 1, 1, 'n', 1], ['2026-11-05', 'A & B', 'AB', 'sell', 6.7e10, 1, 1, 'n', 1], ['2026-11-25', 'C', null, 'buy', 1.04e11, 1, 1, 'n', 1], ['2026-12-18', 'D', null, 'sell', 5e9, 1, 1, 'n', 0], 'x']};
+  assert.equal(f(D, '2026-11-01'), '<p class="pnote">ins743.out 2026-11-25: ~C — ins743.b 104 mld; 2026-11-05: ~A & B — ins743.s 67 mld.</p>');
+  assert.equal(f({}, '2026-11-01'), ''); assert.equal(f({duze: 'x'}, ''), '');
+});
+test('v743: kafle na szerokim ekranie — szerokość z liczby kafli, bez stałych 7 kolumn', () => {
+  const r = html.indexOf('@media (min-width:1241px){.etfkpis{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}'); assert.ok(r > 0 && r > html.indexOf('.etfkpis{display:grid;') && r < html.indexOf('@media (max-width:1240px){.etfkpis{'));
+});
+test('v743: fundusze USA — miesiąc wielokrotnie większy od reszty jest poza skalą: ucięty słupek i zdanie z kwotą oraz tygodniem', () => {
+  const X = fnd224.mk(), D = fnd134.cp(fnd134.D), n = D.lt.m.length, cut = w => (w.match(/class="zs-c"/g) || []).length;
+  assert.equal(cut(X.fndWyk(D.lt)), 0); assert.ok(!X.fndWyk(D.lt).includes('fund743'), 'zwykłe miesiące — bez zmian');
+  const mx = Math.max(...D.lt.m.slice(-12, -1).map(r => Math.abs(r[3])));
+  D.lt.m[n - 1][3] = -480784;
+  let w = X.fndWyk(D.lt), dom = w.split('<div class="zs-r">')[1];
+  assert.ok(dom.includes('<span class="zs-mx">±' + (mx / 1000).toFixed(1) + ' bn</span>'), 'skala z pozostałych miesięcy');
+  assert.equal(cut(w), 1); assert.ok(dom.includes('y="24.0" width="12" height="24.0" rx="2"><title>Jul 2026: −480.8 bn</title></rect><rect class="zs-c"'), 'słupek do krawędzi, pełna kwota w podpowiedzi');
+  assert.ok(w.endsWith('<p class="pnote">fund743.out{"m":"Jul 2026","x":"fund.k.dom −480.8 bn"}</p></div>'));
+  D.lt.w = [['2026-07-15'].concat(D.lt.w[0].slice(1).map((v, i) => i === 2 ? -479394 : 1))]; w = X.fndWyk(D.lt);
+  assert.ok(/ fund743\.wk\{"d":"[^"]*","v":"−479\.4 bn"\}<\/p><\/div>$/.test(w), 'prawie całość w jednym tygodniu');
+});
+test('v743: mapa zmian cen surowców — każdy towar ma własną ikonkę, a plik istnieje', () => {
+  const a = html.indexOf('const SU_G='), b = html.indexOf('/* zmiana za k miesięcy', a), O = new Function(html.slice(a, b) + '\nreturn {SU_GI,SU_MI};')();
+  const ID = 'pszenica kukurydza ryz soja olej_sojowy olej_palmowy kawa_arabica kawa_robusta kakao cukier bawelna wolowina aluminium ruda_zelaza miedz olow cyna nikiel cynk lit kobalt ziemie_rzadkie wegiel platyna srebro'.split(' ');
+  const g = ID.map(k => (O.SU_MI[k] || [k === 'miedz' ? O.SU_GI.mi : O.SU_GI.ag])[0]);
+  assert.ok(!g.includes('globe') && !Object.values(O.SU_GI).includes('globe')); assert.equal(new Set(g).size, ID.length - 1, 'dwie kawy mają wspólną ikonkę');
+  if (typeof fs.existsSync === 'function' && typeof __dirname === 'string') for (const n of new Set(g.concat(Object.values(O.SU_GI)))) assert.ok(fs.existsSync(__dirname + '/img/glify/' + n + '.svg'), n);
+});
