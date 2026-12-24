@@ -23305,7 +23305,30 @@ def wb_okx_lista(prev_l, now, tekst=None, bajty=None):
         return L, mask(f'lista OKX: {e}')[:160]
 
 
-def build_wieloryby_btc(prev=None, ceny=None, now=None, pobierz=None, spij=None, zegar=None, okx_tekst=None, okx_bajty=None):
+WB_KURS_H = 3   # v746: godziny — kurs z data/wygasanie.json (cena BTC z giełdy opcji, odświeżana co godzinę) musi być świeższy; inaczej zamknięcie dnia
+
+
+def wb_kurs(ceny, kurs, now):
+    """v746: kurs BTC do przeliczenia sald na USD: {'btc_usd', 'btc_usd_dzien'[, 'btc_usd_czas']}. `kurs` = wiersz BTC z data/wygasanie.json ({'px', 't'}), gdy nie
+    starszy niż WB_KURS_H godzin i w granicach 0,5–2× ostatniego zamknięcia; w pozostałych przypadkach ostatnie zamknięcie dnia z data/ceny-krypto.json; bez obu — {}."""
+    o, d = {}, None
+    try:
+        d = ceny['q']['BTC']['d'][-1]
+        if isinstance(d[1], (int, float)) and d[1] > 0:
+            o = {'btc_usd': d[1], 'btc_usd_dzien': d[0]}
+    except Exception:  # noqa — bez zamknięcia dnia
+        pass
+    try:
+        p, t = float(kurs['px']), datetime.datetime.fromisoformat(kurs['t'])
+        wiek = (datetime.datetime.fromisoformat(now) - t).total_seconds()
+        if p > 0 and -600 <= wiek <= WB_KURS_H * 3600 and (not o or 0.5 <= p / o['btc_usd'] <= 2):
+            o = {'btc_usd': round(p, 2), 'btc_usd_dzien': kurs['t'][:10], 'btc_usd_czas': kurs['t']}
+    except Exception:  # noqa — bez bieżącego kursu zostaje zamknięcie dnia
+        pass
+    return o
+
+
+def build_wieloryby_btc(prev=None, ceny=None, now=None, pobierz=None, spij=None, zegar=None, okx_tekst=None, okx_bajty=None, kurs=None):
     """data/wieloryby-btc.json. `prev` = poprzedni plik (salda adresów, historia, ruchy); `ceny` = data/ceny-krypto.json (kurs BTC z ostatniego dnia,
     tylko do przeliczenia na USD). Adres bez nowego odczytu zostaje z własnym czasem `t`; brak odczytu nigdy nie jest zerem. Żaden adres nie
     odpowiedział i nie ma poprzednich sald — wyjątek."""
@@ -23398,13 +23421,7 @@ def build_wieloryby_btc(prev=None, ceny=None, now=None, pobierz=None, spij=None,
         if L.get('top'):
             out['gieldy'][g]['top'] = L['top']   # v606: wybór największych portfeli z raportu
     out['salda'], out['hist'] = salda, hist
-    # kurs BTC (tylko do przeliczenia): ostatnie zamknięcie dnia z data/ceny-krypto.json
-    try:
-        d = ceny['q']['BTC']['d'][-1]
-        if isinstance(d[1], (int, float)) and d[1] > 0:
-            out['btc_usd'], out['btc_usd_dzien'] = d[1], d[0]
-    except Exception:  # noqa — bez kursu tylko BTC
-        pass
+    out.update(wb_kurs(ceny, kurs, now))   # v746: kurs BTC tylko do przeliczenia na USD
     out['bledy'] = errs[:12]
     return out
 
@@ -37414,7 +37431,7 @@ def main():
     # v604: wieloryby na Bitcoinie (portfele BTC ogłoszone przez giełdy) — co przebieg część adresów; błąd = poprzedni plik
     prev_wb = previous('wieloryby-btc')
     try:
-        wb_ = build_wieloryby_btc(prev_wb, previous('ceny-krypto'), okx_tekst=lambda u: get(u, timeout=30)[1],
+        wb_ = build_wieloryby_btc(prev_wb, previous('ceny-krypto'), kurs=(((previous('wygasanie') or {}).get('m') or {}).get('BTC')), okx_tekst=lambda u: get(u, timeout=30)[1],
                                   okx_bajty=lambda u: get_bytes_maks(u, timeout=240, maks=WB_OKX_MAKS)); save('wieloryby-btc', wb_)   # v609
         META['ok']['wieloryby_btc'] = wb_['ok'].get('salda') is True
     except Exception as e:

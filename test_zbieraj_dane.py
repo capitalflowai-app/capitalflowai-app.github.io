@@ -96118,3 +96118,16 @@ class LikwidacjeIPrzeplywyV745(unittest.TestCase):
         kn = zd._kontrola_mod(); dni = [(datetime.date(2026, 10, 15) - datetime.timedelta(days=i)).isoformat() for i in range(40)]
         self.assertEqual(kn.stoi_kontrola({'obce': {'hk': {'empty': dni}}, 'surowce': {'ceny': {'brent': {'q': [[d, 'skok', 'niepotw'] for d in dni]}}}}, self.NOW), [])
         self.assertEqual(len(kn.stoi_kontrola({'obce': {'hk': {'d': dni}}, 'inne': {'q': dni}}, self.NOW)), 2)
+
+
+class KursPortfeliV746(unittest.TestCase):
+    """v746: salda BTC giełd w USD po kursie z ostatniej godziny; stary, brakujący albo nieprawdopodobny kurs = zamknięcie dnia."""
+    NOW, C = '2026-12-24T17:00:00+00:00', {'q': {'BTC': {'d': [['2026-12-23', 47067.71]]}}}
+
+    def test_kurs(self):
+        f = lambda px, t, c=self.C: zd.wb_kurs(c, {'px': px, 't': t}, self.NOW)
+        self.assertEqual(f(49786.4, '2026-12-24T16:10:50+00:00'), {'btc_usd': 49786.4, 'btc_usd_dzien': '2026-12-24', 'btc_usd_czas': '2026-12-24T16:10:50+00:00'})
+        dzien = {'btc_usd': 47067.71, 'btc_usd_dzien': '2026-12-23'}
+        for px, t in ((49786.4, '2026-12-24T13:50:00+00:00'), (4978.6, '2026-12-24T16:10:50+00:00'), (0, '2026-12-24T16:10:50+00:00'), ('x', '2026-12-24T16:10:50+00:00'), (49786.4, None), (49786.4, '2026-12-24T18:10:50+00:00')):
+            self.assertEqual(f(px, t), dzien, (px, t))
+        self.assertEqual(zd.wb_kurs(self.C, None, self.NOW), dzien); self.assertEqual(zd.wb_kurs(None, None, self.NOW), {}); self.assertEqual(f(49786.4, '2026-12-24T16:10:50+00:00', None)['btc_usd'], 49786.4)

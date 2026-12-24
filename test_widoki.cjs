@@ -41774,3 +41774,24 @@ test('v745: podziałki osi mają tyle miejsc po przecinku, ile trzeba; RWA bez k
   assert.ok(h.includes('lev.lq.sub{l=68.1,s=16.6} · lq745.n{n=2}</small>'), 'kafel: z ilu giełd suma'); assert.ok(/title="lq745\.n\{n=2\} \([^"]+, [^"]+\)"/.test(h), 'tabela: nazwy giełd w podpowiedzi');
   const s = html.slice(html.indexOf('function rwSegTable(D){'), html.indexOf('function rwSegTable(D){') + 2600); assert.equal((s.match(/\$\{anyFz\?`<t[hd]>/g) || []).length, 2, 'kolumna „Bez bieżącej wyceny” tylko z liczbami');
 });
+test('v746: Kontrakty — lista terminów: w dniu z dużym terminem jednej monety stoją wszystkie monety; dzień samych drobnych — bez wierszy', () => {
+  const D = V739.dane(); D.m.ETH = JSON.parse(JSON.stringify(D.m.BTC)); const wiersz = (m, d, c) => D.m[m].r.push({d, c, p: 0, f: 0, i: 0, K: [[1, c, 0]]});
+  for (const m of Object.keys(D.m)) D.m[m].r = D.m[m].r.filter(r => r.d !== '2026-12-26' && r.d !== '2026-12-27');
+  const suma = m => D.m[m].r.reduce((a, r) => a + r.c + r.p, 0), M = Object.keys(D.m); assert.ok(M.includes('BTC') && M.length >= 2);
+  const inna = M.find(m => m !== 'BTC'); wiersz('BTC', '2026-12-26', suma('BTC') * .004); wiersz(inna, '2026-12-26', suma(inna) * .05); wiersz('BTC', '2026-12-27', suma('BTC') * .004); D.m.SOL = JSON.parse(JSON.stringify(D.m.ETH)); D.m.SOL.r = D.m.SOL.r.filter(r => r.d !== '2026-12-26'); wiersz('SOL', '2026-12-26', 2e4);
+  const X = V739.zrob(D); Object.assign(X.F.KWY, {kto: 'k', ile: 92}); X.F.kwyKal(X.now); const s = X.txt('#kwy-lista');
+  assert.equal((s.match(/sob\., 26 gru/g) || []).length, 2, 's: ' + s.slice(0, 400)); assert.ok(!/niedz\., 27 gru/.test(s), 'dzień samych drobnych terminów — bez wierszy');
+});
+test('v746: Aktywa — rentowność Japonii z odczytu dziennego, zapas miesięczny; pobranie krzywych tylko na stronie Aktywa; paski Sektorów w jednej linii', () => {
+  const a = html.indexOf('function renderAssets(){'), b = html.indexOf('\nfunction renderSectorsPage(', a), s = html.slice(a, b);
+  assert.ok(s.indexOf('const ycR=') < s.indexOf("else if(yj)rows.push(['as.jp10'") && s.includes("if(!ycR&&typeof ycLoad==='function'&&typeof page!=='undefined'&&page==='assets')ycLoad();"));
+  const g0 = html.indexOf('function gDaily(s,per){'), g1 = html.indexOf('\n}\n', g0) + 2, gD = new Function('gFxBack', html.slice(g0, g1) + '\nreturn gDaily;')((d, p) => '2026-11-23');
+  const i0 = s.indexOf('    const ycR='), i1 = s.indexOf('/* v387 (GLOBAL-5)', i0), kod = s.slice(i0, i1);
+  const wy = (YC, yj, per, page) => { const rows = []; let n = 0; new Function('YC', 'gDaily', 'gst', 'ycLoad', 'page', 'rows', 'n2', 'when', 't', 'ym', 'yj', 'escH', kod)(YC, gD, {period: per}, () => { n++; }, page, rows, v => v.toFixed(2), (f, d) => f + ' ' + d, k => k, () => .1, yj, x => x); return [rows, n]; };
+  const YC = {j: {jp_rows: {'2026-12-23': {'10Y': 2.774}, '2026-12-22': {'10Y': 2.75}, '2026-11-20': {'10Y': 2.838}, zly: {'10Y': 9}, '2026-12-24': {'2Y': 1}}}};
+  let [r, n] = wy(YC, ['2026-11', 2.64], '1D', 'assets'); assert.equal(r[0][1], '2.77%'); assert.ok(Math.abs(r[0][2] - .024) < 1e-9); assert.equal(r[0][3], 'pg.daily 2026-12-23'); assert.equal(n, 0);
+  [r] = wy(YC, ['2026-11', 2.64], '1M', 'assets'); assert.ok(Math.abs(r[0][2] + .064) < 1e-9, 'miesiąc: wobec 20.11');
+  [r, n] = wy({j: null}, ['2026-11', 2.64], '1D', 'assets'); assert.equal(r[0][1], '2.64%'); assert.ok(r[0][3].startsWith('pg.monthly')); assert.equal(n, 1, 'brak pliku — jedno pobranie, na razie zapas miesięczny');
+  assert.equal(wy({j: null}, null, '1D', 'global')[1], 0, 'poza stroną Aktywa bez pobrania');
+  assert.ok(html.includes("if(YC.j&&typeof page!=='undefined'&&page==='assets')renderAssets();")); assert.ok(html.includes('#page-sectors .sval{min-width:98px;text-align:right}'));
+});

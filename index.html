@@ -635,6 +635,7 @@ td .cell .logo-img{width:34px;height:34px}
 .sval{grid-area:v;font-weight:600;font-size:13px;white-space:nowrap}
 .ssub{grid-area:s;color:var(--dim);font-size:11px}
 #page-sectors .swhy{color:var(--dim)}
+#page-sectors .sval{min-width:98px;text-align:right}   /* v746 */
 .mono{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:11.5px;color:var(--mut)}
 .formula{margin:8px 0 0;padding:9px 11px;border:1px solid var(--line-2);border-radius:9px;background:var(--panel-2);
   font-family:"JetBrains Mono",ui-monospace,monospace;font-size:11.5px;color:var(--tx);line-height:1.6}
@@ -9926,7 +9927,11 @@ function renderAssets(){
     else if(yu)rows.push(['as.us10',n2(yu[1])+'%',ym('USA'),when(t('pg.monthly'),String(yu[0]))]);
     if(dd)rows.push(['as.de10',n2(dd.v)+'%',typeof dd.d==='number'&&isFinite(dd.d)?dd.d:null,when(t('pg.daily'),dd.date)]);
     else if(yd)rows.push(['as.de10',n2(yd[1])+'%',ym('DEU'),when(t('pg.monthly'),String(yd[0]))]);
-    if(yj)rows.push(['as.jp10',n2(yj[1])+'%',ym('JPN'),when(t('pg.monthly'),String(yj[0]))+' · '+escH(t('as387.jp'))]);   /* v387 (GLOBAL-5): wartość miesięczna (średnia); dzienny odczyt stoi w krzywych rentowności GLOBAL */
+    const ycR=typeof YC==='object'&&YC&&YC.j&&YC.j.jp_rows&&typeof YC.j.jp_rows==='object'?YC.j.jp_rows:null,   /* v746: {dzień: {zapadalność: %}} */
+      dj=ycR?gDaily(Object.keys(ycR).filter(d=>/^\d{4}-\d{2}-\d{2}$/.test(d)&&ycR[d]&&typeof ycR[d]['10Y']==='number').sort().map(d=>[d,ycR[d]['10Y']]),gst.period):null;
+    if(!ycR&&typeof ycLoad==='function'&&typeof page!=='undefined'&&page==='assets')ycLoad();
+    if(dj&&typeof dj.d==='number'&&isFinite(dj.d))rows.push(['as.jp10',n2(dj.v)+'%',dj.d,when(t('pg.daily'),dj.date)]);
+    else if(yj)rows.push(['as.jp10',n2(yj[1])+'%',ym('JPN'),when(t('pg.monthly'),String(yj[0]))+' · '+escH(t('as387.jp'))]);   /* v387 (GLOBAL-5): wartość miesięczna (średnia); dzienny odczyt stoi w krzywych rentowności GLOBAL */
     const cy=GLIVE.crypto;
     const noD=()=>{const s=t('g.k.nodate');return s==='g.k.nodate'?(LANG==='pl'?'bez daty u źródła':'no date at source'):s;};
     /* v96: ta sama liczba co kafelek GLOBAL (v66: najpierw plik rynku krypto, zapas — kurs na żywo) */
@@ -18589,7 +18594,7 @@ function renderYc(){const el=$('#g-krzywe');if(!el)return;
   if(ycOpen(el))ycLoad();}
 /* pobranie pliku: jedno naraz; chwilowy błąd nie zasłania wczytanych danych; po błędzie najwcześniej po minucie; f = odświeżenie wymuszone zegarem */
 function ycLoad(f){if(YC.l)return;const n=Date.now();if(YC.j&&!f&&n-YC.t<10*60e3)return;if(!YC.j&&n-YC.e<60e3)return;YC.l=true;
-  srvJSON('krzywe').then(j=>{YC.l=false;if(ycOk(j)){YC.j=j;YC.x=false;YC.t=Date.now();YC.on=true;}else{YC.e=Date.now();if(!YC.j)YC.x=true;}renderYc();});}
+  srvJSON('krzywe').then(j=>{YC.l=false;if(ycOk(j)){YC.j=j;YC.x=false;YC.t=Date.now();YC.on=true;}else{YC.e=Date.now();if(!YC.j)YC.x=true;}renderYc();if(YC.j&&typeof page!=='undefined'&&page==='assets')renderAssets();});}   /* v746: wiersz „Obligacje 10-letnie Japonia” w Aktywach */
 srvJSON('meta').then(m=>{YC.on=!!(m&&typeof m==='object'&&m.ok&&typeof m.ok==='object'&&Object.prototype.hasOwnProperty.call(m.ok,'krzywe_us'));renderYc();});
 setInterval(()=>{if(!document.hidden&&YC.j&&ycOpen($('#g-krzywe')))ycLoad(1);},30*60*1000);
 try{new MutationObserver(()=>renderYc()).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});}catch(e){}   /* zmiana języka = nowe etykiety */
@@ -23897,7 +23902,7 @@ function renderWb(){
   const tab=R.length?`<div class="list-wrap"><table class="etft"><thead><tr><th>${t('wh.c.time')}</th><th>${t('wh.c.amt')}</th><th>${t('wb.c.dir')}</th><th>${t('wb.c.a')}</th></tr></thead><tbody>${R.map(r=>{const inn=r.d>0;
       return `<tr><td><span class="cell mono">${engDate(r.t)}</span></td><td><span class="cell"><b class="mono">${wbBtc(Math.abs(r.d))}${wbUsd(D,Math.abs(r.d))}</b></span></td><td><span class="cell"><span class="${inn?'pos':'neg'}">${t(inn?'wb.in':'wb.out')}</span> ${ex(r.g)}${escH(r.g)}${r.typ==='zimny'||r.typ==='goracy'?` <small class="whn">${t('wb.'+r.typ)}</small>`:''}</span></td><td><span class="cell mono">${escH(String(r.a||'').slice(0,6))}…${escH(String(r.a||'').slice(-4))}</span></td></tr>`;}).join('')}</tbody></table></div>`:`<p class="pnote"><b>${t('wb.r0',{p})}</b></p>`;
   const ms=Date.parse(D.at),live=isFinite(ms)&&Date.now()-ms<90*60e3,open=[...el.querySelectorAll('details[open]')].map(d=>d.id).filter(Boolean);
-  const px=whNum(D.btc_usd)&&D.btc_usd>0?`<p class="pnote">${t('wb.px',{p:nfmt(D.btc_usd,0),d:whZm({zmiana:String(D.btc_usd_dzien||'')})})}</p>`:'';
+  const px=whNum(D.btc_usd)&&D.btc_usd>0?`<p class="pnote">${t('wb.px',{p:nfmt(D.btc_usd,0),d:typeof D.btc_usd_czas==='string'&&isFinite(Date.parse(D.btc_usd_czas))?engDate(D.btc_usd_czas):whZm({zmiana:String(D.btc_usd_dzien||'')})})}</p>`:'';   /* v746: kurs z ostatniej godziny — z godziną */
   el.innerHTML=`<div class="etfh"><div><h2>${I?icoWrap(co('BTC')):''}${t('wb.t')}</h2><p class="pnote">${t('wb.sub')}</p></div><div class="etfb"><span class="live ${live?'on':'off'}"><i></i>${t('inst.file',{t:engDate(D.at)})}</span></div></div>
     <h3 class="mtxt"><b>${t('wb.h.bal')}</b></h3><div class="etfkpis">${tiles.join('')}</div>
     <h3 class="mtxt"><b>${t('wb.h.r',{p})}</b></h3><p class="pnote">${t('wb.r.sub')}</p>${tab}${px}
@@ -26323,7 +26328,7 @@ function kwyKal(now){const E=$('#kwy-kal'),W=Math.max(640,E.clientWidth||0),L=17
     const kl=kwyKl(m),nz=kwyN(m),dd=kwyDd(m),Tm=kwyS(m,now),Z=[];
     s+=`<g${kl?` class="kwy-kl" data-kwm="${m}" role="button" tabindex="0" aria-label="${escH(nz)}"`:''}><rect x="0" y="${cy-H/2}" width="${W}" height="${H}" fill="${kl&&m===KWY.m?'var(--sel)':'transparent'}"/><line x1="${L}" x2="${W-P}" y1="${cy}" y2="${cy}" stroke="var(--line)"/><text x="4" y="${cy+4}" class="t" style="font-size:13px">${escH(k&&dd?nz.split(',')[0]:nz)}${dd?`<tspan class="d" dx="6" style="font-size:11px">${escH(dd)}</tspan>`:''}</text>`;
     const V=kwyO(m,now).filter(q=>q.d<=kon).map(q=>{const v=q.c+q.p,u=v/Tm;return{q,v,u,x:x(q.d),r:Math.max(2,20*Math.sqrt(u))};}).sort((a,b)=>b.v-a.v);
-    for(const o of V){if(o.r>4)Z.push([o.x-o.r,o.x+o.r]);if(o.u>=.01)Li.push([o.q.d,nz,'kwy.t.o',o.v]);s+=`<circle cx="${o.x.toFixed(1)}" cy="${cy}" r="${o.r.toFixed(1)}" fill="var(--bl)" fill-opacity=".72" stroke="var(--panel)" stroke-width="1.5"${kwyDy(nz+': '+kwyDp(o.q.d),t('kwy.dy.o',{v:kwyU(o.v),p:nfmt(100*o.u,o.u<.01?1:0)}),o.q.f?t('kwy.dy.f',{v:kwyU(o.q.f)}):'')}/>`;}
+    for(const o of V){if(o.r>4)Z.push([o.x-o.r,o.x+o.r]);Li.push([o.q.d,nz,'kwy.t.o',o.v,o.u>=.01]);s+=`<circle cx="${o.x.toFixed(1)}" cy="${cy}" r="${o.r.toFixed(1)}" fill="var(--bl)" fill-opacity=".72" stroke="var(--panel)" stroke-width="1.5"${kwyDy(nz+': '+kwyDp(o.q.d),t('kwy.dy.o',{v:kwyU(o.v),p:nfmt(100*o.u,o.u<.01?1:0)}),o.q.f?t('kwy.dy.f',{v:kwyU(o.q.f)}):'')}/>`;}
     const kf=kwyT(m,'f',dz).filter(q=>q<=kon),ko=kwyT(m,'o',dz).filter(q=>q<=kon);
     for(const q of ko){Li.push([q,nz,'kwy.t.o',0]);s+=`<circle cx="${x(q).toFixed(1)}" cy="${cy}" r="${kf.includes(q)?10:6}" fill="var(--bl)" fill-opacity=".72" stroke="var(--panel)" stroke-width="1.5"${kwyDy(nz+': '+kwyDp(q),t(kf.includes(q)?'kwy.dy.of':'kwy.dy.op'))}/>`;}
     for(const q of kf){const X=x(q);Z.push([X-6,X+6]);Li.push([q,nz,'kwy.t.f',0]);s+=`<path d="M${X.toFixed(1)} ${cy-6}l6 6-6 6-6-6Z" fill="var(--panel)" fill-opacity=".55" stroke="var(--tx)" stroke-width="1.6"${kwyDy(nz+': '+kwyDp(q),t(ko.includes(q)?'kwy.dy.of':'kwy.dy.fu'))}/>`;}
@@ -26331,6 +26336,7 @@ function kwyKal(now){const E=$('#kwy-kal'),W=Math.max(640,E.clientWidth||0),L=17
     s+='</g>';}
   wfSet('#kwy-kal',kwySvg(W,y+4,siat+s,t('kwy.kal')));
   $('#kwy-op').textContent=t('kwy.op',{d:kwyF(kon,{day:'numeric',month:'long'})});$('#kwy-lo').textContent=t(k?'kwy.l.o':'kwy.l.o2');
+  {const dn=new Set(Li.filter(q=>q[4]===true).map(q=>q[0]));for(let i=Li.length-1;i>=0;i--)if(Li[i][4]===false&&(!dn.has(Li[i][0])||Li[i][3]<5e5))Li.splice(i,1);}   /* v746: małe terminy tylko w dniu, w którym inna moneta ma duży; poniżej pół miliona USD („0,0 mln”) wcale */
   Li.sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:b[3]-a[3]);const kw=Li.some(q=>q[3]);
   wfSet('#kwy-lista',`<table class="kwy-t"><thead><tr><th>${escH(t('kwy.h.d'))}</th><th>${escH(t('kwy.h.r'))}</th><th>${escH(t('kwy.h.c'))}</th>${kw?`<th class="kwy-r">${escH(t('kwy.h.w'))}</th>`:''}</tr></thead><tbody>${Li.map(q=>`<tr><td>${escH(kwyDt(q[0]))}${kwyRok(q[0])!==kwyRok(dz)?' '+kwyRok(q[0]):''}</td><td>${escH(q[1])}</td><td>${escH(t(q[2]))}</td>${kw?`<td class="kwy-r">${q[3]?escH(kwyU(q[3])):'—'}</td>`:''}</tr>`).join('')}</tbody></table>`);}
 /* ---------- 3. jeden rynek ---------- */
