@@ -396,17 +396,17 @@ def oceny_wykresy(w):
 
 
 def oceny_kalendarz(w):
-    """v739: zakładka „Kalendarz wygasania” (ten sam przebieg co „Wykresy”); brak pliku danych to najwyżej ⚠️ (plik ocenia osobna kontrola), ❌ = błąd strony."""
+    """v739: zakładka „Kontrakty” (ten sam przebieg co „Wykresy”); brak pliku danych to najwyżej ⚠️ (plik ocenia osobna kontrola), ❌ = błąd strony."""
     T = (w.get('tab') or {}).get('expiry')
     if not isinstance(T, dict):
         return []
     pr, br, pu, art = T.get('przelaczenie'), T.get('brak') or '', T.get('puste') or [], T.get('artefakty') or []
-    out = [_ocena('KALENDARZ', '✅' if pr else '❌', 'przełączenie zakładki', 'zakładka', '' if pr else '; '.join(T.get('uwagi') or []))]
+    out = [_ocena('KONTRAKTY', '✅' if pr else '❌', 'przełączenie zakładki', 'zakładka', '' if pr else '; '.join(T.get('uwagi') or []))]
     if pr and br:
-        out.append(_ocena('KALENDARZ', '⚠️', 'wykresy', 'wykresy', br))
+        out.append(_ocena('KONTRAKTY', '⚠️', 'wykresy', 'wykresy', br))
     elif pr:
-        out.append(_ocena('KALENDARZ', '❌' if pu else '✅', f'wykresy przy każdym wyborze ({T.get("widoki") or 0} przycisków)', 'wykresy', '; '.join(pu[:3])))
-        out.append(_ocena('KALENDARZ', '❌' if art else '✅', 'napisy-błędy (NaN, undefined…)', 'tekst', art[0] if art else ''))
+        out.append(_ocena('KONTRAKTY', '❌' if pu else '✅', f'wykresy przy każdym wyborze ({T.get("widoki") or 0} przycisków)', 'wykresy', '; '.join(pu[:3])))
+        out.append(_ocena('KONTRAKTY', '❌' if art else '✅', 'napisy-błędy (NaN, undefined…)', 'tekst', art[0] if art else ''))
     return out
 
 
@@ -617,7 +617,7 @@ def zakladki_wiersze(Z):
              f'potem to samo przy {len(Z.get("scenariusze") or [])} podmienionych plikach danych (kopia strony, żywa strona bez zmian). '
              f'Kroków: {w.get("kroki", "—")}; czas: {str(c.get("razem_s", "—")).replace(".", ",")} s'
              + ('; potwierdzone drugim przebiegiem' if Z.get('potwierdzenie') else '') + '.')
-    for tn in [z[1] for z in ZAKL_NAZWY] + ['WYKRESY', 'KALENDARZ', 'wszystkie']:
+    for tn in [z[1] for z in ZAKL_NAZWY] + ['WYKRESY', 'KONTRAKTY', 'wszystkie']:
         ocz = [x for x in Z.get('oceny') or [] if x['z'] == tn]
         if not ocz:
             continue

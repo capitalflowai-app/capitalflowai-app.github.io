@@ -37781,7 +37781,7 @@ def main():
     try:
         META['ok']['wyg_opc'], META['ok']['wyg_stat'] = build_wygasanie()
     except Exception as e:  # noqa — zostaje poprzedni plik
-        META['errors'].append(mask(f'Kalendarz wygasania: {e}')[:200]); META['ok']['wyg_opc'] = META['ok']['wyg_stat'] = False
+        META['errors'].append(mask(f'Kontrakty: {e}')[:200]); META['ok']['wyg_opc'] = META['ok']['wyg_stat'] = False
         prev_wy = previous('wygasanie')
         if isinstance(prev_wy, dict):
             save('wygasanie', prev_wy)
@@ -55515,7 +55515,7 @@ ZRODLA_META.update({'sur247': 'kraken'})   # v446: ta sama giełda kontraktów i
 
 
 # ===================== v739: KALENDARZ WYGASANIA — OPCJE I KONTRAKTY TERMINOWE (data/wygasanie.json) =====================
-# Zakładka „Kalendarz wygasania” (zgoda właściciela 24.12.2026). Cztery części w jednym pliku:
+# Zakładka „Kontrakty” (zgoda właściciela 24.12.2026). Cztery części w jednym pliku:
 #  * m     — krypto: otwarte opcje BTC, ETH, SOL i XRP na dwóch giełdach (te same, z których czyta dźwignia) według terminu i ceny wykonania; co WYG_EVERY min, w piątek przed rozliczeniem przy każdym przebiegu;
 #  * daty  — terminy świata z REGUŁ giełd (ostatni dzień handlu kontraktem, dzień wygaśnięcia opcji), bez zapytań. Reguły sprawdzone 24.12.2026 na plikach giełd: ropa Brent i WTI, gaz w Europie i w USA, indeks dolara,
 #            kawa, cukier, kakao, Londyn, Tokio (test WygasanieV739). Święta USA i Wielkiej Brytanii liczy reguła, Tokio ma tabelę JPX_SWIETA, Hongkong — WYG_HK_SWIETA (przypomina o niej kontrola);
@@ -56058,16 +56058,16 @@ def wyg_buduj():
             out['at'] = NOW
         out['m'] = m
         if fails:
-            META['errors'].append(mask('Kalendarz wygasania: ' + '; '.join(fails))[:300])
+            META['errors'].append(mask('Kontrakty: ' + '; '.join(fails))[:300])
     try:
         wyg_log_ceny(out['log'])
     except Exception as e:  # noqa — cena dopisze się w następnym przebiegu
-        META['notes'].append(mask(f'Kalendarz wygasania: cena rozliczenia: {e}')[:160])
+        META['notes'].append(mask(f'Kontrakty: cena rozliczenia: {e}')[:160])
     if not out['stat'] or not fresh({'at': out['stat_at']}, WYG_STAT_H * 60):
         s, fails = wyg_stat()
         ok_s = not fails
         if fails:
-            META['notes'].append(mask('Kalendarz wygasania, statystyka: ' + '; '.join(fails))[:300])
+            META['notes'].append(mask('Kontrakty, statystyka: ' + '; '.join(fails))[:300])
         if s:
             out['stat'] = {**out['stat'], **s}
             out['stat_at'] = NOW if not fails else out['stat_at']

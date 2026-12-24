@@ -378,14 +378,14 @@
     if (P0) { var pe = s.querySelector('#wf-iv [data-wfi="' + P0[0] + '"]'); if (pe) pe.click(); }
   }
 
-  async function zakladkaKalendarz() {   /* v739: „Kalendarz wygasania” — każdy rynek, okres i okno statystyki: rysunki są, bez napisów-błędów */
+  async function zakladkaKalendarz() {   /* v739: „Kontrakty” — każdy rynek, okres i okno statystyki: rysunki są, bez napisów-błędów */
     var b = document.getElementById('nav-expiry'), s = document.getElementById('page-expiry');
-    var o = KZ.tab.expiry = { nazwa: 'KALENDARZ', przelaczenie: false, uwagi: [], artefakty: [], widoki: 0, puste: [], brak: '' };
+    var o = KZ.tab.expiry = { nazwa: 'KONTRAKTY', przelaczenie: false, uwagi: [], artefakty: [], widoki: 0, puste: [], brak: '' };
     if (!b || !s) { o.uwagi.push('brak przycisku albo strony'); return; }
     b.click();
     for (var c = 0; c < 80 && !s.querySelector('#kwy-kal svg'); c++) await czekaj(250);
     o.przelaczenie = vis(s) && !!s.querySelector('h1');
-    if (!o.przelaczenie) { o.uwagi.push('strona „Kalendarz wygasania” się nie otworzyła'); return; }
+    if (!o.przelaczenie) { o.uwagi.push('strona „Kontrakty” się nie otworzyła'); return; }
     if (!s.querySelector('#kwy-kal svg')) { o.brak = tekst(s.querySelector('#kwy-msg') || s, 80) || 'brak kalendarza po 20 s'; return; }
     var K = Array.prototype.map.call(s.querySelectorAll('[data-kwz]'), function (e) { return [e.getAttribute('data-kwz'), e.getAttribute('data-kwv')]; });
     for (var i = 0; i < K.length; i++) {

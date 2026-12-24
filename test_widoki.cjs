@@ -34008,7 +34008,7 @@ test('v433 → v632: lewy panel — spokojne ikony bez poświaty i bez linii pod
   assert.ok(!html.includes('.nav button span::after') && !html.includes('.nav svg{width:19px;height:19px;flex:none;color:var(--bl)'), 'v632: bez neonu i linii');
   const nav = html.slice(html.indexOf('<nav class="nav">'), html.indexOf('</nav>', html.indexOf('<nav class="nav">')));
   const btns = nav.match(/<button id="nav-[a-z]+"[^>]*>.*?<\/button>/g) || [];
-  assert.equal(btns.length, 8, 'osiem pozycji poza zakładkami (bez „Przegląd”; v669: Wykresy; v739: Kalendarz wygasania)');
+  assert.equal(btns.length, 8, 'osiem pozycji poza zakładkami (bez „Przegląd”; v669: Wykresy; v739: Kontrakty)');
   btns.forEach(b => assert.ok(/<svg /.test(b) && /<span data-i18n="nav\.[a-z]+"><\/span><\/button>$/.test(b), 'ikona + napis: ' + b.slice(0, 40)));
   assert.equal((html.match(/<button id="nav-[a-z]+"[^>]*aria-current="page"/g) || []).length, 0, 'na starcie wybrana jest zakładka Global');
   assert.ok(!/\.nav (button )?svg\{display:none/.test(html), 'telefon: ikony widoczne');
@@ -40370,8 +40370,8 @@ test('v632: menu — trzy sekcje z nagłówkiem, pozycje w ustalonej kolejności
 });
 test('v632: podpisy w obu językach — pierwsza litera wielka, nagłówki sekcji przetłumaczone', () => {
   const K = ['nav.s1', 'tab.global', 'tab.crypto', 'tab.trendy', 'nav.charts', 'nav.expiry', 'nav.s2', 'nav.flows', 'nav.assets', 'nav.sectors', 'nav.s3', 'nav.sources', 'nav.method', 'nav.settings'];
-  const W = { pl: ['Rynki', 'Global', 'Crypto', 'Trendy', 'Wykresy', 'Kalendarz wygasania', 'Analiza', 'Przepływy', 'Aktywa', 'Sektory', 'Projekt', 'Źródła', 'Metodologia', 'Ustawienia'],
-    en: ['Markets', 'Global', 'Crypto', 'Trends', 'Charts', 'Expiry Calendar', 'Analysis', 'Flows', 'Assets', 'Sectors', 'Project', 'Sources', 'Methodology', 'Settings'] };
+  const W = { pl: ['Rynki', 'Global', 'Crypto', 'Trendy', 'Wykresy', 'Kontrakty', 'Analiza', 'Przepływy', 'Aktywa', 'Sektory', 'Projekt', 'Źródła', 'Metodologia', 'Ustawienia'],
+    en: ['Markets', 'Global', 'Crypto', 'Trends', 'Charts', 'Contracts', 'Analysis', 'Flows', 'Assets', 'Sectors', 'Project', 'Sources', 'Methodology', 'Settings'] };
   for (const l of ['pl', 'en']) assert.deepEqual(K.map(k => v96src.tFor(l)(k)), W[l], l);
 });
 test('v632: ikony — wszystkie liniowe, 19 × 19, obrys 1,6 w kolorze pozycji, bez wypełnień; każda inna', () => {
@@ -41570,9 +41570,9 @@ test('v736: podział obrotu przechodzi z pobrania do świec, nieprawdziwy odpada
   assert.deepEqual(E.wfZasieg('lin', R), [R.lin.w.c]); assert.equal(E.wfOd('lin', R), Math.max(0, R.lin.w.i - 6)); const Y = V736.kup(V731.los(400, 12), i => i >= 385 ? .6 : .49), d = V736.licz(Y); assert.deepEqual(E.wfWniosek('delta', d, 'BTC', '4h', Y), [1, 'wt.dl.u']);
 });
 
-// v739: zakładka „Kalendarz wygasania” — moduł wycięty ze strony, dane i chwila stałe (bez sieci i zegara)
+// v739: zakładka „Kontrakty” — moduł wycięty ze strony, dane i chwila stałe (bez sieci i zegara)
 const V739 = (() => {
-  const a = html.indexOf('/* ===================== v739: zakładka „Kalendarz wygasania”'), b = html.indexOf('/* v739: koniec „Kalendarza wygasania” */'), src = html.slice(a, b);
+  const a = html.indexOf('/* ===================== v739: zakładka „Kontrakty”'), b = html.indexOf('/* v739: koniec „Kontraktów” */'), src = html.slice(a, b);
   const D = JSON.parse(/const EXTRA406=(\{.*\});\n/.exec(html)[1]);
   const zrob = (dane, lang = 'pl', now = '2026-12-24T13:00:00Z') => { const E = {}, el = q => E[q] || (E[q] = {q, clientWidth: 1000, textContent: '', innerHTML: '', hidden: false});
     const T = (k, v) => { let s = D[lang][k] || ({'tab.crypto': 'Crypto', 'nav.expiry': 'X'})[k] || k; for (const x in v || {}) s = s.split('{' + x + '}').join(v[x]); return s; };
@@ -41619,4 +41619,15 @@ test('v739: słownik pełny w obu językach, każdy rynek ma nazwę, bez nazw do
   for (const k of K) if (!/^kwy\.(m|p|o|w|g|wn|t)\.|^nav/.test(k)) assert.ok(V739.src.includes("'" + k + "'"), 'nieużywany napis ' + k);
   assert.ok(html.includes('<section class="page" id="page-expiry" hidden></section>')); assert.match(html, /else if\(page==='expiry'\)renderExpiry\(\);/); assert.ok(html.includes("const PAGES=['charts','expiry','flows',"));
   assert.ok(html.indexOf('id="nav-charts"') < html.indexOf('id="nav-expiry"') && html.indexOf('id="nav-expiry"') < html.indexOf('id="nav-flows"')); assert.match(html, /^kwyStart\(\);/m);
+});
+
+// ---------- v740: zakładka nazywa się „Kontrakty” (dawniej „Kalendarz wygasania”) ----------
+test('v740: nazwa „Kontrakty” / „Contracts” w menu i nagłówku, stara nazwa zniknęła, stare i nowe odnośniki działają', () => {
+  assert.match(html, /"nav\.expiry":"Kontrakty"/); assert.match(html, /"nav\.expiry":"Contracts"/);
+  assert.ok(!/Kalendarz wygasania|Expiry Calendar/.test(html));
+  const s = html.match(/^function kwyStart\(\)\{.*$/m)[0];
+  function Q(x) { const m = {}; for (const c of x.replace('?', '').split('&')) { const [a, b] = c.split('='); m[a] = b; } this.get = k => m[k] || null; }   // jsc nie ma URLSearchParams
+  const otwiera = q => { let p = ''; new Function('location', 'KWY', 'KWY_M', 'setPage', 'URLSearchParams', s + 'kwyStart();')({ search: q }, {}, { ETH: ['k', 'ETH', 1] }, x => { p = x; }, Q); return p; };
+  for (const t of ['kontrakty', 'contracts', 'wygasanie', 'expiry', 'Kontrakty']) assert.equal(otwiera('?t=' + t + '&m=ETH'), 'expiry', t);
+  assert.equal(otwiera('?t=charts'), ''); assert.equal(otwiera(''), '');
 });

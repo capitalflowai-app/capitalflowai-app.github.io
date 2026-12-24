@@ -18464,7 +18464,7 @@ def kontrola():
         R['zgodnosc']['wygasanie'] = {k_: T_wyg[k_] for k_ in ('spojnosc', 'wiersze')} if T_wyg else None
     except Exception as e:  # noqa
         R['zgodnosc']['wygasanie'] = {'blad': str(e)[:120]}
-        R['uwagi'].append(f'Kalendarz wygasania (v739): kontrola przerwana ({str(e)[:80]})')
+        R['uwagi'].append(f'Kontrakty (v739): kontrola przerwana ({str(e)[:80]})')
     # 3c-v447. Waluty świata i koszt pieniądza (data/waluty.json): wiek pobrania i dnia danych każdej części, spójność w pliku — z plików strony, bez zapytań; najwyżej ⚠️
     try:
         WL_ = wl_k_kontrola(files.get('waluty'))
@@ -19512,7 +19512,7 @@ def raport_md(R):
                      + ' · '.join(f'{o} {zn}' for o, zn in s247z.get('wiersze') or []) or '—') + '.')
         wygz = Z.get('wygasanie')   # v739: kalendarz wygasania — sprzeczności, starość odczytów, zapis piątków; brak pliku = bez linii
         if wygz:
-            L.append('- Kalendarz wygasania, opcje i kontrakty terminowe (z pliku strony): ' + (f'? kontrola przerwana ({wygz["blad"]})' if wygz.get('blad') else
+            L.append('- Kontrakty: opcje i kontrakty terminowe (z pliku strony): ' + (f'? kontrola przerwana ({wygz["blad"]})' if wygz.get('blad') else
                      ('sprzeczności w pliku: ' + '; '.join(wygz['spojnosc'][:3]) + ' ❌ · ' if wygz.get('spojnosc') else '')
                      + ' · '.join(f'{o} {zn}' for o, zn in wygz.get('wiersze') or []) or '—') + '.')
         srz = Z.get('surowce-raporty')   # v320: raporty miesięczne o surowcach — sprzeczności w pliku i porównania; brak pliku = bez linii

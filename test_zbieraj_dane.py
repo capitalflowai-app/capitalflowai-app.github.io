@@ -227,7 +227,7 @@ class MainFlow(unittest.TestCase):
             zd.main()
         self.assertIn('meta', self.saved)
         # v353: świadoma zmiana — przedrostek Rosja w filtrze błędów meta (zaślepka build_rosja)
-        self.assertEqual([e for e in self.saved['meta']['errors'] if not e.startswith(('instytucje', 'Stres', 'Skarbce spółek', 'Fed', 'Krótka sprzedaż', 'Rynki prognoz i uwaga detalu', 'premie stable', 'poprzedni', 'krypto', 'TIC', 'BIS', 'CFTC', 'surowce', 'szlaki', 'porty', 'metale', 'Rosja', 'Polska rynek', 'Coin Metrics', 'MFW', 'EBC kursy', 'kursy złotego', 'NY Fed portfel Fed', 'EBC bilans Eurosystemu', 'OFR fundusze hedgingowe', 'ETF zapas', 'Emitenci stablecoinów', 'Interwencje i rezerwy', 'Energia USA', 'Chiny/Tajwan/Hongkong', 'Kanada dług i ropa', 'Skarb USA', 'Eksport zbóż USA', 'Polska kapitał', 'Polska dług', 'USDT skarbiec', 'Indie', 'Polska 2', 'Płynność USA', 'EBC TARGET', 'ESMA MiCA', 'obce', 'NSDL', 'TWSE', 'SAFE', 'Eurostat', 'Pogoda i klimat', 'Rynki wschodzące 2', 'Nastroje konsumentów', 'Pozycje instytucji', 'Waluty świata', 'USA pakiet', 'Ropa świata', 'Złoto Wielkiej Brytanii', 'Statistics Canada', 'FSS', 'MF SPW', 'Banxico', 'fundusze', 'BLS', 'OECD', 'Indeksy', 'Nastroje', 'Rynki', 'Wieloryby', 'Ton wiadomości', 'Pieniądz na świecie', 'Dźwignia', 'Premie krypto', 'Sieć Bitcoin', 'Wycena BTC', 'Aukcje', 'Insiderzy', 'Fundusze USA', 'Szwajcaria', 'Azja i Brazylia', 'Ameryka Łacińska', 'Japonia giełda', 'Świat dziennie', 'Dziennik świata', 'Inflacja r/r', 'Koniunktura', 'Niepewność', 'Kalendarz', 'Nowcasty', 'DeFi 2', 'Hyperliquid i Aave', 'Wieloryby, plany', 'Europa fundusze', 'Ethereum i L2', 'Gospodarki świata', 'Fundusze ETF w Europie', 'Kapitalizacje rynków', 'Korea dziennie', 'Brazylia giełda', 'Ceny krypto', 'Krypto dziennie', 'Dziennik krypto'))],   # v339 (metale): świadoma zmiana — przedrostek metale (zaślepka build_metale)
+        self.assertEqual([e for e in self.saved['meta']['errors'] if not e.startswith(('instytucje', 'Stres', 'Skarbce spółek', 'Fed', 'Krótka sprzedaż', 'Rynki prognoz i uwaga detalu', 'premie stable', 'poprzedni', 'krypto', 'TIC', 'BIS', 'CFTC', 'surowce', 'szlaki', 'porty', 'metale', 'Rosja', 'Polska rynek', 'Coin Metrics', 'MFW', 'EBC kursy', 'kursy złotego', 'NY Fed portfel Fed', 'EBC bilans Eurosystemu', 'OFR fundusze hedgingowe', 'ETF zapas', 'Emitenci stablecoinów', 'Interwencje i rezerwy', 'Energia USA', 'Chiny/Tajwan/Hongkong', 'Kanada dług i ropa', 'Skarb USA', 'Eksport zbóż USA', 'Polska kapitał', 'Polska dług', 'USDT skarbiec', 'Indie', 'Polska 2', 'Płynność USA', 'EBC TARGET', 'ESMA MiCA', 'obce', 'NSDL', 'TWSE', 'SAFE', 'Eurostat', 'Pogoda i klimat', 'Rynki wschodzące 2', 'Nastroje konsumentów', 'Pozycje instytucji', 'Waluty świata', 'USA pakiet', 'Ropa świata', 'Złoto Wielkiej Brytanii', 'Statistics Canada', 'FSS', 'MF SPW', 'Banxico', 'fundusze', 'BLS', 'OECD', 'Indeksy', 'Nastroje', 'Rynki', 'Wieloryby', 'Ton wiadomości', 'Pieniądz na świecie', 'Dźwignia', 'Premie krypto', 'Sieć Bitcoin', 'Wycena BTC', 'Aukcje', 'Insiderzy', 'Fundusze USA', 'Szwajcaria', 'Azja i Brazylia', 'Ameryka Łacińska', 'Japonia giełda', 'Świat dziennie', 'Dziennik świata', 'Inflacja r/r', 'Koniunktura', 'Niepewność', 'Kalendarz', 'Kontrakty: ', 'Nowcasty', 'DeFi 2', 'Hyperliquid i Aave', 'Wieloryby, plany', 'Europa fundusze', 'Ethereum i L2', 'Gospodarki świata', 'Fundusze ETF w Europie', 'Kapitalizacje rynków', 'Korea dziennie', 'Brazylia giełda', 'Ceny krypto', 'Krypto dziennie', 'Dziennik krypto'))],   # v339 (metale): świadoma zmiana — przedrostek metale (zaślepka build_metale)
                          ['brak SOSOVALUE_KEY', 'brak FINNHUB_KEY', 'brak TWELVEDATA_KEY', 'brak COINMARKETCAP_KEY', 'brak FRED_KEY', 'brak EIA_KEY', 'brak BEA_KEY'])
 
 
@@ -74248,12 +74248,12 @@ class TestV440KontrolaZakladek(unittest.TestCase):
 
     def test_v739_kalendarz(self):
         kz = self.kz
-        T = {'nazwa': 'KALENDARZ', 'przelaczenie': True, 'uwagi': [], 'artefakty': [], 'widoki': 45, 'puste': [], 'brak': ''}
+        T = {'nazwa': 'KONTRAKTY', 'przelaczenie': True, 'uwagi': [], 'artefakty': [], 'widoki': 45, 'puste': [], 'brak': ''}
         oc = lambda **k: {x['t']: x['p'] for x in kz.oceny_kalendarz({'tab': {'expiry': {**T, **k}}})}   # noqa: E731
         self.assertEqual(oc(), {'zakładka': '✅', 'wykresy': '✅', 'tekst': '✅'}); self.assertEqual(kz.oceny_kalendarz({'tab': {}}), [])
         self.assertEqual(oc(puste=['m SPX: kwy-a'])['wykresy'], '❌'); self.assertEqual(oc(artefakty=['m BTC: „NaN”'])['tekst'], '❌'); self.assertEqual(oc(przelaczenie=False), {'zakładka': '❌'})
         self.assertEqual(oc(brak='Wczytuję…')['wykresy'], '⚠️', 'brak danych to nie błąd strony')
-        self.assertIn('### KALENDARZ', '\n'.join(kz.zakladki_wiersze({'stan': 'ok', 'oceny': kz.oceny_kalendarz({'tab': {'expiry': T}}), 'wynik_podstawowy': {}})))
+        self.assertIn('### KONTRAKTY', '\n'.join(kz.zakladki_wiersze({'stan': 'ok', 'oceny': kz.oceny_kalendarz({'tab': {'expiry': T}}), 'wynik_podstawowy': {}})))
         with open(os.path.join(self.here, 'index.html'), encoding='utf-8') as f:
             h = f.read()
         for q in ('id="nav-expiry"', 'id="page-expiry"', 'data-kwz="', 'data-kwv="', 'id="kwy-kal"', 'id="kwy-msg"', 'id="kwy-a"', 'id="kwy-b"', 'id="kwy-s1"', 'id="kwy-s2"', 'id="kwy-s3"'):
@@ -95726,7 +95726,7 @@ class WygasanieV739(unittest.TestCase):
     PRZED, PO = '2026-12-25T07:50:00+00:00', '2026-12-25T08:20:00+00:00'
 
     def setUp(self):   # budżet czasu dźwigni z innych testów nie przecieka
-        for p in (mock.patch.object(zd, '_LEV_TERMIN', [None]), mock.patch.object(zd, 'build_wygasanie', _V739_BUILD)):
+        for p in (mock.patch.object(zd, '_LEV_TERMIN', [None]), mock.patch.object(zd, 'SECRETS', []), mock.patch.object(zd, 'build_wygasanie', _V739_BUILD)):   # próbny klucz „k” z innych testów zasłaniałby litery w nazwie
             p.start(); self.addCleanup(p.stop)
 
     def test_terminy_swiata_zgodne_z_gieldami(self):
@@ -95846,7 +95846,7 @@ class WygasanieV739(unittest.TestCase):
                 mock.patch.object(zd, 'previous', lambda n: prev if n == 'wygasanie' else None), mock.patch.object(zd, '_prev_cache', lambda n: None), mock.patch.object(zd, 'SAVED', {}), \
                 mock.patch.object(zd, 'fresh', self._swiezy(now)), mock.patch.object(zd, 'save', lambda n, o: zap.__setitem__(n, o)), mock.patch.object(zd, 'META', {'errors': [], 'notes': [], 'ok': {}}):
             w = zd.build_wygasanie()
-            self.assertTrue(zd.META['errors'][0].startswith('Kalendarz wygasania: '))
+            self.assertTrue(zd.META['errors'][0].startswith('Kontrakty: '))
         o = zap['wygasanie']
         self.assertEqual(w, (False, 'cached')); self.assertEqual(o['m'], P); self.assertEqual(o['at'], self.PRZED, 'godzina odczytu bez zmian'); self.assertEqual(o['kon'], prev['kon']); self.assertEqual(o['stat'], S)
         self.assertEqual(len(o['log']), 4, 'zapis piątku nie przepada przy awarii'); self.assertIn('2027-03-19', o['daty']['SPX']['f']); json.dumps(o, allow_nan=False)
