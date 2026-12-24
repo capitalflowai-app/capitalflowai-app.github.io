@@ -24,7 +24,7 @@ SLOWA = {'swiat': ('akcj', 'giełd', 'stock', 'equit'), 'krypto': ('bitcoin',), 
 STANY = {'G': ('spokojnie', 'calm'), 'Y': ('ruch większy niż zwykle', 'a bigger move than usual'), 'R': ('bardzo duży ruch', 'a very big move')}
 OKRES = {1: ('w ostatniej sesji', 'in the last session'), 3: ('w ostatnich 3 sesjach', 'over the last 3 sessions'), 5: ('w ostatnim tygodniu', 'over the past week'),
          21: ('w ostatnim miesiącu', 'over the past month')}   # v652: te same słowa co karta „Temperatura rynku”
-OKRES_KR = {1: ('w ostatniej dobie', 'in the last day'), 3: ('w ostatnich 3 dniach', 'over the last 3 days'),
+OKRES_KR = {1: ('w ostatniej pełnej dobie', 'in the last full day'), 3: ('w ostatnich 3 dniach', 'over the last 3 days'),
             5: ('w ostatnich 5 dniach', 'over the last 5 days'), 21: ('w ostatnich 3 tygodniach', 'over the past 3 weeks')}   # v687: krypto notowane codziennie
 NASTROJ = {'EF': ('Wśród inwestorów w krypto panuje skrajny strach.', 'Crypto investors are in extreme fear.'),
            'EG': ('Wśród inwestorów w krypto panuje skrajna chciwość.', 'Crypto investors are in extreme greed.')}

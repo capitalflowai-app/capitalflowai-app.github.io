@@ -6079,6 +6079,7 @@ SU_MIEDZ_PROG = 1.0    # % — miedź MFW wobec Banku Światowego: 417 miesięcy
 SU_MIN_SESJI = 15      # sesji w miesiącu — mniej = bez porównania średniej
 SU_Q_DNI = 14          # dni — punkt do sprawdzenia bez potwierdzenia drugim źródłem młodszy niż tyle = uwaga
 SU_DZ_TOL = 0.01       # USD — strona dzienna (2 miejsca po przecinku) wobec API tego samego dnia
+SU_ROL_ZAL = 3         # sesje — v742: tyle nowych sesji kontraktu na Brent bez sprawdzenia zmiany miesiąca = uwaga
 SU_FUT_WTI = 0.01      # USD — v301: kontrakt Brenta (seria kontrolna) równy WTI z tego samego dnia (|różnica| < 0,01) = podejrzany punkt dostawcy
                        # (29.09.2026: 96,16 = WTI przy zmianie miesiąca kontraktu); zbieracz: SU_Q_FUT_WTI (w regule q jak brak notowania);
                        # tylko ℹ️ — test wsteczny 07.2007–10.2026: 2 takie dni na 4706 (2007, różnica Brent–WTI bliska zera)
@@ -6314,6 +6315,19 @@ def surowce_porownania(j, now=None):
             W.append(((f'Brent — kontrakt równy cenie WTI z tego samego dnia: ' + ', '.join(f'{d} ({v:.2f})' for d, v in rn[-3:])
                        + (f' (razem {len(rn)} dni)' if len(rn) > 3 else '') + ' — podejrzany punkt dostawcy (zmiana miesiąca kontraktu?); '
                        'w regule punktów do sprawdzenia jak brak notowania').replace('.', ','), 'ℹ️'))
+    if isinstance(bk, dict) and isinstance(bk.get('d'), list) and bk['d'] and 'rol_d' in bk:   # v742: zmiana miesiąca kontraktu na Brent
+        ses, rl = [x[0] for x in bk['d'] if isinstance(x, list) and len(x) == 2 and isinstance(x[0], str)], bk.get('rol')
+        zal = [d for d in ses if d > str(bk.get('rol_d') or '')]
+        cn = {x[0]: x[1] for x in bk['d'] if isinstance(x, list) and len(x) == 2}
+        if not isinstance(rl, list) or any(not (isinstance(r, list) and len(r) == 2 and isinstance(r[0], str) and isinstance(r[1], (int, float)) and 20 <= r[1] <= 400) for r in rl):
+            U.append('surowce: Brent — zły kształt listy zmian miesiąca kontraktu (ceny.brent_fut.rol)')
+        elif len(zal) >= SU_ROL_ZAL:
+            U.append(f'surowce: Brent — zmiana miesiąca kontraktu niesprawdzona od {bk.get("rol_d")} ({len(zal)} sesje): zmiana dnia może mieszać dwa kontrakty')
+        elif rl and rl[-1][0] in ses[1:]:
+            pop = cn.get(ses[ses.index(rl[-1][0]) - 1])
+            if isinstance(pop, (int, float)) and pop > 0:
+                W.append((f'Brent — ostatnia zmiana miesiąca kontraktu {rl[-1][0]}: poprzednia sesja {pop:.2f} (stary) i {rl[-1][1]:.2f} (nowy), '
+                          f'różnica {(rl[-1][1] / pop - 1) * 100:+.1f}%'.replace('.', ','), 'ℹ️'))
     br, bf = C.get('brent'), C.get('brent_fut')
     if isinstance(br, dict) and isinstance(bf, dict):
         # v301 (przegląd): bez — dni kontraktu równego WTI (rwa); bez zmiany do takiego dnia i z niego (podejrzany punkt nie wskaże „największej

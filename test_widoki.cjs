@@ -41671,3 +41671,18 @@ test('v741: monety dolarowe bez logo mają różne znaczki', () => {
   const a = html.indexOf('function coinImg(sym,cls){'), f = new Function('CRYPTO_SVG', 'COIN_LOGO', 'icoImg', 'monoBadge', 'hueOf', html.slice(a, html.indexOf('\n}', a) + 2) + '\nreturn coinImg;')(new Set(), {}, x => x, x => x, () => 0);
   assert.deepEqual(['USDS', 'USDG', 'USD1', 'USDF', 'LTC', 'WETH', ''].map(x => f(x)), ['$S', '$G', '$1', '$F', 'LTC', 'WET', '?']);
 });
+
+/* ---------- v742: zmiana miesiąca kontraktu na Brent ---------- */
+test('v742: dzień i tydzień liczone na tym samym kontrakcie, gdy dostawca przeskoczył na następny miesiąc; miesiąc bez zmian, dopisek przez 5 sesji', () => {
+  const {mk, B} = v321su, A = mk('pl', {}).api, n = B.length;
+  /* stary kontrakt 93,90 → nowy 88,27 (jego poprzednia sesja 91,20); cena fizyczna starsza o sesję, więc kafel bierze kontrakt */
+  const plik = (rol, k = 1) => ({v: 2, at: '2026-10-07T17:10:00+00:00', ok: {ceny: true}, ceny: {
+    brent: {g: 'en', u: 'USD/bbl', d: B.slice(0, n - 1).map(d => [d, 93])},
+    brent_fut: {g: 'en', u: 'USD/bbl', x: ['kontr'], d: B.map((d, i) => [d, i < n - k ? 93.9 : 88.27]), ...(rol ? {rol, rol_d: B[n - 1]} : {})}}});
+  const zm = per => { const o = A.suKpi('brent', 'w321.k.brent', per); return Math.round(o.d * 100) / 100; };
+  A.suApply(plik(null)); assert.equal(zm('1D'), -6, 'bez listy zmian — jak dotąd');
+  A.suApply(plik([[B[n - 1], 91.2]])); assert.equal(zm('1D'), -3.21); assert.equal(zm('1T'), -3.21); assert.equal(zm('1M'), -6, 'miesiąc: zwykłe porównanie cen');
+  assert.ok(A.suKpi('brent', 'w321.k.brent', '1D').note.includes('kontrakt na następny miesiąc')); assert.ok(A.suTile('brent', 'oil', []).includes('kontrakt na następny miesiąc'));
+  A.suApply(plik([[B[n - 7], 91.2]], 7)); assert.equal(zm('1D'), 0); assert.ok(!A.suTile('brent', 'oil', []).includes('kontrakt na następny miesiąc'), 'po 5 sesjach bez dopisku');
+  for (const zly of [[[B[0], 91.2]], [[B[n - 1], 0]], [[B[n - 1], 9]], ['x'], 'x']) { A.suApply(plik(zly)); assert.equal(zm('1D'), -6, 'zły wpis pominięty'); }
+});

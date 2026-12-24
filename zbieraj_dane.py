@@ -14856,6 +14856,70 @@ def _su_fmp(ctx):
     return asof
 
 
+SU_ROL_COIN = 'xyz:BRENTOIL'   # v742: kontrakt wieczysty na Brent; pod koniec miesiąca śledzi już NASTĘPNY kontrakt — ten, na który przeskakuje dostawca serii brent_fut
+SU_ROL_DNI = 40               # dni wstecz w jednym zapytaniu (świece godzinne)
+SU_ROL_MIN, SU_ROL_BLISKO = 1.2, 1.0   # %: seria była dalej niż MIN od wieczystego (mediana 3 sesji), a tego dnia jest bliżej niż BLISKO.
+#   Próba 1.06–23.12.2026 (147 sesji): 6 z 6 zmian kontraktu (30.07, 27.08, 29.09, 29.10, 26.11, 23.12), bez fałszywych; bez tego 23.12 wychodziło −6,0% zamiast −3,2%
+SU_ROL_ODST = 10              # dni: najbliższa następna zmiana
+
+
+def su_rol_ceny(swiece):
+    """Świece godzinne kontraktu wieczystego → {dzień: cena około 14:30 czasu Nowego Jorku} (pora rozliczenia kontraktów na ropę; środek świecy 14:00)."""
+    from zoneinfo import ZoneInfo
+    out, ny = {}, ZoneInfo('America/New_York')
+    for c in swiece if isinstance(swiece, list) else ():
+        try:
+            t = datetime.datetime.fromtimestamp(int(c['t']) / 1000, ny)
+            o, k = float(c['o']), float(c['c'])
+        except (KeyError, TypeError, ValueError, OverflowError, OSError):
+            continue
+        if t.hour == 14 and 20 <= o <= 400 and 20 <= k <= 400:
+            out[t.date().isoformat()] = round((o + k) / 2, 4)
+    return out
+
+
+def su_rol_licz(rows, W):
+    """[(dzień, cena serii)] rosnąco + {dzień: cena wieczystego} → [[dzień zmiany kontraktu, cena NOWEGO kontraktu na poprzedniej sesji]]."""
+    out = []
+    lv = lambda i: (rows[i][1] / W[rows[i][0]] - 1) * 100 if W.get(rows[i][0]) and rows[i][1] > 0 else None   # noqa: E731
+    for i in range(3, len(rows)):
+        a, l = [lv(x) for x in range(i - 3, i)], lv(i)
+        if l is None or None in a or abs(l) > SU_ROL_BLISKO or abs(sorted(a)[1]) < SU_ROL_MIN or abs(a[2] - l) < SU_ROL_MIN:
+            continue
+        if out and (_d(rows[i][0]) - _d(out[-1][0])).days <= SU_ROL_ODST:
+            continue
+        out.append([rows[i][0], W[rows[i - 1][0]]])
+    return out
+
+
+def su_rol_pobierz(od, do):
+    """Świece godzinne kontraktu wieczystego na Brent (w testach podmieniane)."""
+    return hl_post({'type': 'candleSnapshot', 'req': {'coin': SU_ROL_COIN, 'interval': '1h', 'startTime': int(od.timestamp() * 1000), 'endTime': int(do.timestamp() * 1000)}}, timeout=8)
+
+
+def su_rol(seria, stara, now):
+    """Zmiany miesiąca kontraktu w serii brent_fut → (rol, rol_d): lista jak w su_rol_licz i ostatnia sprawdzona sesja. Jedno zapytanie po każdej nowej sesji;
+    przerwa giełdy = poprzednia lista i poprzedni dzień (kontrola zgłasza zaległość)."""
+    stara = stara if isinstance(stara, dict) else {}
+    rol = [r for r in stara.get('rol') or [] if isinstance(r, list) and len(r) == 2 and isinstance(r[0], str) and _isnum(r[1])] if isinstance(stara.get('rol'), list) else []
+    rd = stara.get('rol_d') if isinstance(stara.get('rol_d'), str) else None
+    rows = [(d, v) for d, v in sorted(seria.items()) if _isnum(v) and v > 0]
+    if not rows or rows[-1][0] == rd:
+        return rol, rd
+    try:
+        W = su_rol_ceny(su_rol_pobierz(now - datetime.timedelta(days=SU_ROL_DNI), now))
+    except Exception as e:
+        print(mask(f'surowce: zmiana miesiąca kontraktu na Brent niesprawdzona — {e}')[:160])
+        return rol, rd
+    if rows[-1][0] not in W:
+        return rol, rd
+    pocz = min(W)
+    nowe = su_rol_licz([r for r in rows if r[0] >= pocz], W)
+    # stare zostają, gdy leżą przed oknem tego zapytania; w oknie liczy się nowy rachunek (3 pierwsze sesje okna bez własnego rachunku — też stare)
+    gr = ([r[0] for r in rows if r[0] >= pocz] + ['9999'] * 4)[3]
+    return ([r for r in rol if r[0] < gr] + [r for r in nowe if r[0] >= gr])[-24:], rows[-1][0]
+
+
 def _su_sprott_kontrola(ctx, j, day, kon):
     # Preferuj odczyt na datę danego trustu. Starsza seria zostaje zapasem.
     H = ctx['H']['d']
@@ -16136,6 +16200,10 @@ def build_surowce(prev=None, prev_hist=None, keys=None, now=None, fetch=None, bu
             e['q_lim'] = qlim[cid]
         if isinstance(live.get(cid), dict):
             e['live'] = live[cid]
+        if cid == 'brent_fut':   # v742: dni zmiany miesiąca kontraktu — strona liczy zmianę dnia i tygodnia na tym samym kontrakcie
+            rol, rd = su_rol(H['d'][cid], pe, now)
+            if rd:
+                e['rol'], e['rol_d'] = rol, rd
         ceny[cid] = e
     pz = prev.get('zapasy') if v2 and isinstance(prev.get('zapasy'), dict) else {}
     zapasy = {}

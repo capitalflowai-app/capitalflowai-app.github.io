@@ -707,11 +707,11 @@ ADR_EN = {'przeplywy-etf-bitcoin': 'bitcoin-etf-flows', 'przeplywy-etf-ether': '
           'strach-i-chciwosc-krypto': 'crypto-fear-and-greed',
           'obligacje-skarbowe-oprocentowanie': 'polish-treasury-bonds-rates',
           'inflacja-na-swiecie': 'inflation-around-the-world', 'stablecoiny-w-obiegu': 'stablecoin-supply', 'kalendarz-ekonomiczny': 'economic-calendar'}
-TXT = {'pl': {'nd': 'Dane chwilowo niedostępne — aktualne liczby są na pełnej stronie.', 'go': 'Otwórz pełną kartę z wykresami', 'akt': 'Dane z dnia', 'home': 'Strona główna',
+TXT = {'pl': {'nd': 'Dane chwilowo niedostępne — aktualne liczby są na pełnej stronie.', 'go': 'Otwórz pełną kartę z wykresami', 'akt': 'Dane z dnia', 'spr': 'Sprawdzone', 'home': 'Strona główna',
               'hub_t': 'Kalkulatory i dane dla inwestora — CapitalFlowAI', 'hub_h': 'Kalkulatory i dane dla inwestora', 'hub_n': 'Policz i sprawdź', 'hub_l': 'Liczby na dziś',
               'hub_d': 'Bezpłatne narzędzia i dane: odkładanie co miesiąc, podatek, IKE, IKZE i OKI, inflacja, kurs złotego, obligacje skarbowe, fundusze ETF, złoto, stopy procentowe, bitcoin i nastroje rynku. Dane z oficjalnych źródeł, każda liczba z datą.',
               'disc': 'Obserwacja, nie prognoza. To nie jest porada inwestycyjna ani rekomendacja.', 'inne': 'Inne tematy', 'lng': 'English version'},
-       'en': {'nd': 'Data temporarily unavailable — current figures are on the full page.', 'go': 'Open the full card with charts', 'akt': 'Data as of', 'home': 'Home',
+       'en': {'nd': 'Data temporarily unavailable — current figures are on the full page.', 'go': 'Open the full card with charts', 'akt': 'Data as of', 'spr': 'Checked', 'home': 'Home',
               'hub_t': 'Calculators and data for investors — CapitalFlowAI', 'hub_h': 'Calculators and data for investors', 'hub_n': 'Calculate and check', 'hub_l': 'Today’s numbers',
               'hub_d': 'Free tools and data: monthly investing, Polish investment tax and IKE, IKZE, OKI accounts, inflation, the zloty exchange rate, treasury bonds, ETFs, gold, interest rates, bitcoin and market mood. Data from official sources, every number dated.',
               'disc': 'Observation, not a forecast. This is not investment advice or a recommendation.', 'inne': 'Other topics', 'lng': 'Wersja polska'}}
@@ -1426,6 +1426,9 @@ def narzedzia_odnosniki(site, N):
                 f.write(h.replace(NARZ_ZNAK, ''.join(f'<li><a href="{B[lang]}">{E(X[lang]["h"])}</a></li>' for B, X, _ in N if B is not A)))
 
 
+SPRAWDZONE = ('pieniadz-na-swiecie-m2', 'inflacja-na-swiecie', 'kapital-do-polski', 'kalendarz-ekonomiczny')   # v742: liczby miesięczne albo terminy — przy tytule dzień sprawdzenia; miesiąc danych jest w tekście
+
+
 def zbuduj(site, dzis=None):
     """Zapisuje strony tematyczne, strony zbiorcze i sitemap.xml w katalogu wydania; zwraca liczbę stron z liczbami (reszta — bez liczb)."""
     global TERAZ
@@ -1469,7 +1472,7 @@ def zbuduj(site, dzis=None):
             reszta = f'<details><summary>{E(rs[0])}</summary><table>' + ''.join(f'<tr><td>{E(a)}</td><td>{E(b)}</td></tr>' for a, b in rs[1]) + '</table></details>' if rs else ''
             inne = ka_li(False) + ''.join(f'<li><a href="{adres(s2, lang)}">{E(o2[lang][1])}</a></li>' for s2, _, _, o2 in TEMATY if s2 != slug) + (ty_li % '' if ty_li else '')
             tresc = (f'<nav class="m"><a href="/{lang}/">CapitalFlowAI</a> › {E(h1)} · <a href="{adres(slug, "en" if lang == "pl" else "pl")}">{T["lng"]}</a></nav>'
-                     f'<h1>{E(h1)}</h1><p class="m">{T["akt"]}: {dzien(asof, lang)}</p>'
+                     f'<h1>{E(h1)}</h1><p class="m">{T["spr" if slug in SPRAWDZONE else "akt"]}: {dzien(asof, lang)}</p>'
                      + (''.join(f'<p>{E(p)}</p>' for p in r['tekst']) + (f'<table>{tab}</table>' if tab else '') + reszta + wyk + r.get('html', '') if r else f'<p>{E(opis)}</p><p>{T["nd"]}</p>')
                      + f'<a class="b" href="/?lang={lang}{"#" + karta if karta else ""}">{T["go"]}</a><p class="m">{T["disc"]}</p><h2>{T["inne"]}</h2><ul>{inne}</ul>')
             ld = {'@context': 'https://schema.org', '@type': 'Dataset', 'name': h1, 'description': opis_m[:4900], 'url': BASE + kan, 'inLanguage': lang,

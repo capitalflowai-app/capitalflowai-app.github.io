@@ -25,6 +25,13 @@ def _v474_csv_bez_sieci(url, timeout=30):   # v474: zapas CSV banku w testach za
 zd._bcb_csv_tekst = _v474_csv_bez_sieci
 
 
+def _v742_rol_bez_sieci(od, do):   # v742: sprawdzenie zmiany miesiąca kontraktu na Brent w testach zawsze zawodzi bez sieci (własne testy: ZmianaKontraktuV742)
+    raise OSError('test bez sieci (v742)')
+
+
+zd.su_rol_pobierz = _v742_rol_bez_sieci
+
+
 def _v739_bez_sieci():   # v739: testy całego przebiegu main() nie pytają giełd o opcje; testy tej części biorą prawdziwą funkcję z _V739_BUILD
     raise RuntimeError('offline')
 
@@ -90117,7 +90124,7 @@ class AiOpisyV652(unittest.TestCase):
         m = self._m('ai_dzis'); zn = {}
         self.assertEqual(m.fakty(self.J, self.NOW, {}, znaki=zn), [
             'Akcje na świecie: spadek o 1,9% w ostatnim tygodniu.', 'Akcje na świecie: wzrost o 2,1% w ostatnich 3 sesjach (ruch większy niż zwykle).',
-            'Bitcoin: spadek o 20,7% w ostatnich 3 tygodniach.', 'Wśród inwestorów w krypto panuje skrajny strach.', 'Bitcoin: wzrost o 0,4% w ostatniej dobie (spokojnie).',
+            'Bitcoin: spadek o 20,7% w ostatnich 3 tygodniach.', 'Wśród inwestorów w krypto panuje skrajny strach.', 'Bitcoin: wzrost o 0,4% w ostatniej pełnej dobie (spokojnie).',
             'Złoto: spadek o 2,0% w ostatnim tygodniu.', 'Złoto: spadek o 1,5% w ostatniej sesji.', 'Złoto: 32,6% poniżej najwyższej ceny z dnia 29.01.2026.'],
             'kolor trzymany po dawnych ruchach („ho”) nie mówi, że dzisiejszy ruch jest bardzo duży (19.12: „spadły o 1,9%, co oznacza bardzo duży ruch”)')
         self.assertEqual(zn, {'1.9': -1, '2.1': 1, '20.7': -1, '.4': 1, '2.0': -1, '1.5': -1, '32.6': -1})
@@ -90177,8 +90184,8 @@ class AiOpisyV652(unittest.TestCase):
         EN = 'Global stocks fell 1.9% over the past week, but rose 2.1% over the last 3 sessions. Gold fell 1.5% in the last session.'
         f, fe = m.fakty(self.J, self.NOW, {}), m.fakty(self.J, self.NOW, {}, en=True)
         w = m.uzupelnij({'pl': PL, 'en': EN}, self.J, f, fe)
-        self.assertEqual(w['pl'], PL + ' Bitcoin: spadek o 20,7% w ostatnich 3 tygodniach i wzrost o 0,4% w ostatniej dobie (spokojnie).')
-        self.assertEqual(w['en'], EN + ' Bitcoin: down 20.7% over the past 3 weeks and up 0.4% in the last day (calm).')
+        self.assertEqual(w['pl'], PL + ' Bitcoin: spadek o 20,7% w ostatnich 3 tygodniach i wzrost o 0,4% w ostatniej pełnej dobie (spokojnie).')
+        self.assertEqual(w['en'], EN + ' Bitcoin: down 20.7% over the past 3 weeks and up 0.4% in the last full day (calm).')
         zn = {}; m.fakty(self.J, self.NOW, {}, znaki=zn); d = m.liczby('\n'.join(f))
         self.assertEqual([m.sprawdz(w[k], d) or m.kierunek(w[k], zn) or m.brak_rynku(w[k], self.J) for k in ('pl', 'en')], [None, None], 'dopisek przechodzi te same kontrole')
         self.assertEqual(m.uzupelnij({'pl': PL, 'en': EN}, self.J, [x for x in f if not x.startswith('Bitcoin')], fe), None, 'bez linii faktów rynku — nic nie dopisujemy')
@@ -93204,7 +93211,7 @@ class KryptoOkresV687(unittest.TestCase):
         import importlib.util
         sp = importlib.util.spec_from_file_location('v687_ai_dzis', os.path.join(self.ROOT, 'narzedzia', 'ai_dzis.py'))
         m = importlib.util.module_from_spec(sp); sp.loader.exec_module(m)
-        self.assertEqual([m.okres(h, 'krypto') for h in (1, 3, 5, 21)], ['w ostatniej dobie', 'w ostatnich 3 dniach', 'w ostatnich 5 dniach', 'w ostatnich 3 tygodniach'])
+        self.assertEqual([m.okres(h, 'krypto') for h in (1, 3, 5, 21)], ['w ostatniej pełnej dobie', 'w ostatnich 3 dniach', 'w ostatnich 5 dniach', 'w ostatnich 3 tygodniach'])
         self.assertEqual([m.okres(h, 'krypto', True) for h in (5, 21)], ['over the last 5 days', 'over the past 3 weeks'])
         self.assertEqual([m.okres(h, 'swiat') for h in (5, 21)], ['w ostatnim tygodniu', 'w ostatnim miesiącu'], 'giełda i złoto: 21 sesji to miesiąc')
 
@@ -95948,3 +95955,60 @@ class WygasanieV739(unittest.TestCase):
         self.assertTrue(any('nie ma piątku 2027-01-01' in u for u in self._k(j, now=(2027, 1, 1, 12, 0))['uwagi']))
         j['log'][0]['roz'] = None
         self.assertTrue(any('ceny rozliczenia dla 2026-12-25' in u for u in self._k(j, now=(2026, 12, 27, 12, 0))['uwagi']))
+
+
+class DrobneDatyV742(unittest.TestCase):
+    """v742: podstrony z liczbami miesięcznymi nie mówią „Dane z dnia <dziś>”; zmiana bitcoina z zamkniętej doby nie udaje ostatnich 24 godzin."""
+
+    def test_podstrony(self):
+        import importlib.util
+        import tempfile
+        d = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'narzedzia')
+        s = importlib.util.spec_from_file_location('v742_seo', os.path.join(d, 'strony_seo.py')); m = importlib.util.module_from_spec(s); s.loader.exec_module(m)
+        slugi = [t[0] for t in m.TEMATY]
+        self.assertTrue(set(m.SPRAWDZONE) <= set(slugi)); self.assertIn('pieniadz-na-swiecie-m2', m.SPRAWDZONE); self.assertNotIn('przeplywy-etf-bitcoin', m.SPRAWDZONE)
+        with tempfile.TemporaryDirectory() as k:
+            with contextlib.redirect_stdout(io.StringIO()):
+                m.zbuduj(k, '2026-12-24')
+            for slug in slugi:
+                for l, a, b in (('pl', 'Sprawdzone: ', 'Dane z dnia: '), ('en', 'Checked: ', 'Data as of: ')):
+                    with open(os.path.join(k, m.adres(slug, l).strip('/'), 'index.html'), encoding='utf-8') as f:
+                        h = f.read()
+                    self.assertEqual((a in h, b in h), (True, False) if slug in m.SPRAWDZONE else (False, True), slug + ' ' + l)
+
+
+class ZmianaKontraktuV742(unittest.TestCase):
+    """v742: dostawca skleja kolejne miesiące kontraktu na Brent; dzień zmiany rozpoznany po kontrakcie wieczystym (prawdziwe ceny 16.11–23.12.2026)."""
+    F = json.loads('[["2026-11-16",92.44,90.064,90.008],["2026-11-17",93.14,90.798,89.898],["2026-11-18",91.95,88.715,88.999],["2026-11-19",91.98,89.856,89.751],["2026-11-20",92.57,89.561,89.55],["2026-11-23",89.37,87.149,86.472],["2026-11-24",91.4,88.389,88.414],["2026-11-25",94.61,90.312,90.497],["2026-11-26",90.84,91.673,91.655],["2026-11-27",90.84,90.397,90.685],["2026-11-30",90.44,90.912,90.545],["2026-12-01",94.79,94.649,94.561],["2026-12-02",95.33,95.207,95.323],["2026-12-03",92.94,93.15,92.834],["2026-12-04",91.63,91.537,91.288],["2026-12-07",89.89,89.832,89.084],["2026-12-08",90.75,89.443,89.452],["2026-12-09",89.7,88.9,88.474],["2026-12-10",90.18,88.499,88.338],["2026-12-11",84.77,83.593,82.946],["2026-12-14",84.78,83.67,83.503],["2026-12-15",83.17,81.59,81.81],["2026-12-16",86.18,84.869,84.842],["2026-12-17",89.66,87.218,87.396],["2026-12-18",90.02,88.07,87.922],["2026-12-21",90.61,88.39,88.55],["2026-12-22",93.9,91.09,91.319],["2026-12-23",88.27,88.13,88.446]]')
+    NOW = datetime.datetime(2026, 12, 23, 23, 0, tzinfo=datetime.timezone.utc)
+
+    def _swiece(self, bez=()):
+        from zoneinfo import ZoneInfo
+        ms = lambda d: int(datetime.datetime.fromisoformat(d + 'T14:00:00').replace(tzinfo=ZoneInfo('America/New_York')).timestamp() * 1000)   # noqa: E731
+        return [{'t': ms(d), 'o': str(o), 'c': str(c)} for d, _, o, c in self.F if d not in bez] + [{'t': 'x'}, None, {'t': ms('2026-12-22') + 3600000, 'o': '1', 'c': '1'}]
+
+    def test_prawdziwe_zmiany(self):
+        S = {d: v for d, v, _, _ in self.F}; W = zd.su_rol_ceny(self._swiece())
+        r = zd.su_rol_licz(sorted(S.items()), W)
+        self.assertEqual([x[0] for x in r], ['2026-11-26', '2026-12-23'], 'dwie zmiany, bez fałszywych; 27.11 to ciąg dalszy')
+        zm = (S['2026-12-23'] / r[1][1] - 1) * 100
+        self.assertTrue(-3.6 < zm < -2.9, zm); self.assertTrue((S['2026-12-23'] / S['2026-12-22'] - 1) * 100 < -5.9, 'bez poprawki dwa różne kontrakty')
+
+    def test_pobranie_i_przerwy(self):
+        S = {d: v for d, v, _, _ in self.F}; pyt = []
+        def hl(od, do): pyt.append((od, do)); return self._swiece()   # noqa: E704
+        with mock.patch.object(zd, 'su_rol_pobierz', hl):
+            rol, rd = zd.su_rol(S, None, self.NOW)
+            self.assertEqual(([x[0] for x in rol], rd), (['2026-11-26', '2026-12-23'], '2026-12-23')); self.assertEqual(len(pyt), 1)
+            self.assertEqual(zd.su_rol(S, {'rol': rol, 'rol_d': rd}, self.NOW), (rol, rd)); self.assertEqual(len(pyt), 1, 'ta sama sesja — bez zapytania')
+            self.assertEqual(zd.su_rol(S, {'rol': [['2026-09-29', 96.3], ['2026-11-26', 1.0]], 'rol_d': '2026-12-22'}, self.NOW)[0], [['2026-09-29', 96.3]] + rol, 'starsze sprzed okna zostają')
+        with mock.patch.object(zd, 'su_rol_pobierz', side_effect=OSError('przerwa')), contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(zd.su_rol(S, {'rol': [['2026-11-26', 90.4]], 'rol_d': '2026-12-22'}, self.NOW), ([['2026-11-26', 90.4]], '2026-12-22'), 'przerwa: poprzedni wynik i poprzedni dzień')
+        with mock.patch.object(zd, 'su_rol_pobierz', lambda od, do: self._swiece(('2026-12-23',))):
+            self.assertEqual(zd.su_rol(S, {'rol': [], 'rol_d': '2026-12-22'}, self.NOW), ([], '2026-12-22'), 'brak świecy z ostatniej sesji — jeszcze nierozstrzygnięte')
+
+    def test_kontrola(self):
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'narzedzia', 'kontrola.py'), encoding='utf-8') as f:
+            t = f.read()
+        for x in ('niesprawdzona od', 'zły kształt listy zmian miesiąca kontraktu', 'SU_ROL_ZAL = 3'):
+            self.assertIn(x, t)
