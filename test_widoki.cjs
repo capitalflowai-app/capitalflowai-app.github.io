@@ -15040,8 +15040,8 @@ test('v295c: tokenizowane złoto — tony = uncje ÷ 32 150,7466, zmiany 7 / 30 
   assert.equal(sp(K.zkUsd(9227996, true)), '+9,2 mln USD'); assert.equal(sp(K.zkUsd(-24601950, true)), '−25 mln USD'); assert.equal(sp(K.zkUsd(29746341441250)), '29,75 bln USD');
   assert.equal(K.zkUsd(undefined), '—'); assert.equal(sp(K.zkUsd(412000, true)), '+0,4 mln USD'); assert.equal(sp(K.zkUsd(-41000, true)), '−<0,1 mln USD'); assert.equal(sp(K.zkUsd(0, true)), '0 mln USD');
   const h = sp(el.innerHTML), T = ZK295C_FILE.tok;
-  assert.ok(h.includes('PAXG — złoto w tokenach</span><b>13,58 t<small>436 648 uncji trojańskich</small><small class="pos">7 dni: +0,07 t (≈ +9,2 mln USD) od 30.09.26</small>'), 'PAXG: ' + zk295c.txt(h).slice(0, 600));
-  assert.ok(h.includes('<small class="neg">30 dni: −0,19 t (≈ −25 mln USD) od 07.09.26</small>'), 'XAUT 30 dni — spadek na czerwono');
+  assert.ok(h.includes('PAXG — złoto w tokenach</span><b>13,58 t<small>436 648 uncji trojańskich</small><small class="pos">7 dni: +0,07 t (≈ +9,2 mln USD) od 30.09.2026</small>'), 'PAXG: ' + zk295c.txt(h).slice(0, 600));
+  assert.ok(h.includes('<small class="neg">30 dni: −0,19 t (≈ −25 mln USD) od 07.09.2026</small>'), 'XAUT 30 dni — spadek na czerwono');
   assert.ok(h.includes('odczyt z łańcucha bloków: [2026-10-07T15:21:03+00:00] · ago(2026-10-07T15:21:03+00:00)'), 'chwila odczytu z wiekiem');
   assert.ok(h.includes(`Oba tokeny razem: ${sp(K.zkTon(K.zkT(T.razem.oz)))}. W ciągu 30 dni (od 07.09.2026) podaż tokenów złota w obiegu wzrosła netto o 0,11 t (≈ 15 mln USD): o tyle więcej tokenów wprowadzono do obiegu, niż z niego wycofano. Nie wiadomo, skąd przyszedł ten kapitał — tokeny wydaje się za zwykłe dolary albo za krypto, więc część może pochodzić spoza krypto.`), 'zdanie o zmianie podaży — w obiegu, netto, bez twierdzenia, że kapitał przyszedł z krypto (recenzja v295c, runda 2: v297c)');
   assert.ok(!/z krypto przeszło|kapitału z krypto/.test(h), 'bez wniosku o pochodzeniu kapitału');
@@ -15080,7 +15080,7 @@ test('v295c: premia tokenu do złota — tylko z chwil najwyżej 1 h od siebie i
 test('v295c: korelacja krocząca 90 wspólnych dni notowań (złoto, ropa Brent, S&P 500) — wartość z dniem końca okna i liczbą wspólnych dni, za mało dni = „—” z powodem, oś −1…+1, podpis „korelacja to współruch, nie przyczyna”', () => {
   const {K, el} = zk295c.run(ZK295C_FILE), sp = zk295c.sp, h = sp(el.innerHTML), Z = ZK295C_FILE.kor.zl, S = ZK295C_FILE.kor.sp;
   assert.ok(h.includes('Korelacja to współruch, nie przyczyna.'), 'podpis');
-  assert.ok(h.includes(`ze złotem <b>${K.zkKorTxt(Z.v)}</b><small>`) && h.includes(`okno do 06.10.26, ${Z.n} wspólnych dni`), 'wartość, koniec okna i liczba dni');
+  assert.ok(h.includes(`ze złotem <b>${K.zkKorTxt(Z.v)}</b><small>`) && h.includes(`okno do 06.10.2026, ${Z.n} wspólnych dni`), 'wartość, koniec okna i liczba dni');
   assert.equal(Z.n, 90); assert.equal(ZK295C_FILE.kor.br.n, 90);
   assert.ok(h.includes(`z S&amp;P 500 (akcje USA) <b>${K.zkKorTxt(S.v)}</b><small>`) && h.includes('<polyline class="arc-l zk-sp"'), 'S&P 500 — trzecia linia dla porównania');
   assert.ok(h.includes('Współruch bitcoina ze złotem, ropą i akcjami — korelacja krocząca 90 dni notowań'), 'nagłówek: 90 dni notowań');
@@ -15348,7 +15348,7 @@ test('v297c: zmiana podaży mniejsza niż 0,005 t — „<0,005 t” na kaflu i 
   assert.ok(h.includes('W ciągu 30 dni (od 07.09.2026) podaż tokenów złota w obiegu spadła netto o 0,01 t (≈ 0,7 mln USD)') && !h.includes('tylko o'), 'dokładnie −0,005 t: zdanie jak kafel (0,01 t), nie „mniej niż” — ' + zk295c.txt(h).slice(0, 1200));
   F.tok.XAUT.c7 = {oz: -128.6, t: -0.004, usd: -527000, od: '2026-09-30', do: '2026-10-07'};
   h = sp(zk295c.run(F).el.innerHTML);
-  assert.ok(h.includes('<small class="neg">7 dni: −<0,005 t (≈ −0,5 mln USD) od 30.09.26</small>'), 'kafel: „<0,005 t” ze znakiem — ' + zk295c.txt(h).slice(0, 1200));   /* v322 (pkt 5): kolor znaku jak w tekście (dawniej bez koloru — zero po zaokrągleniu) */
+  assert.ok(h.includes('<small class="neg">7 dni: −<0,005 t (≈ −0,5 mln USD) od 30.09.2026</small>'), 'kafel: „<0,005 t” ze znakiem — ' + zk295c.txt(h).slice(0, 1200));   /* v322 (pkt 5): kolor znaku jak w tekście (dawniej bez koloru — zero po zaokrągleniu) */
   F.tok.razem.c30 = {oz: 0, t: 0, usd: 0, od: '2026-09-07', do: '2026-10-07'};
   h = sp(zk295c.run(F).el.innerHTML);
   assert.ok(h.includes('W ciągu 30 dni (od 07.09.2026) podaż tokenów złota się nie zmieniła.') && !h.includes('tylko o') && !h.includes('mniej niż 0,005 t'), 'zero — „się nie zmieniła”');
@@ -15360,11 +15360,11 @@ test('v297c: korelacja z S&P 500 — ten sam opis co złoto i ropa: za mało wsp
   const {K} = zk295c.run(ZK295C_FILE), sp = zk295c.sp;
   const F = zk295c.clone(ZK295C_FILE); F.kor.sp = {v: null, n: 59, d: '2026-10-05', s: []};
   const g = sp(K.zkKor(F));
-  assert.ok(g.includes('z S&amp;P 500 (akcje USA) <b>—</b><small>za mało wspólnych dni (59, potrzeba 60) · okno do 05.10.26, 59 wspólnych dni</small>'), 'S&P 500 „—”: ' + zk295c.txt(g));
+  assert.ok(g.includes('z S&amp;P 500 (akcje USA) <b>—</b><small>za mało wspólnych dni (59, potrzeba 60) · okno do 05.10.2026, 59 wspólnych dni</small>'), 'S&P 500 „—”: ' + zk295c.txt(g));
   assert.ok(g.includes('<polyline class="arc-l zk-au"') && !g.includes('<polyline class="arc-l zk-sp"'), 'bez punktów S&P 500 — bez linii');
   assert.ok(g.includes(`ze złotem <b>${K.zkKorTxt(ZK295C_FILE.kor.zl.v)}</b>`), 'złoto bez zmian');
   F.kor.sp = {v: 0.41, n: 90, d: '2026-10-06', s: [['2026-10-05', 0.4], ['2026-10-06', 0.41]]};
-  assert.ok(sp(K.zkKor(F)).includes('z S&amp;P 500 (akcje USA) <b>+0,41</b><small>umiarkowanie w tę samą stronę · okno do 06.10.26, 90 wspólnych dni</small>'), 'S&P 500 z liczbą');
+  assert.ok(sp(K.zkKor(F)).includes('z S&amp;P 500 (akcje USA) <b>+0,41</b><small>umiarkowanie w tę samą stronę · okno do 06.10.2026, 90 wspólnych dni</small>'), 'S&P 500 z liczbą');
 });
 
 test('v297c: kafel premii — cena tokenu Z POMIARU premii (prem_px, ta sama chwila co premia), nie nowsza cena tokenu; brak ceny tokenu lub różnicy chwil = „—”, nigdy „0,00” ani „0 min” (10 języków)', () => {
@@ -15439,7 +15439,7 @@ const su298 = (() => {
   const cols = h => { const i = h.indexOf('<div class="wk-ch wk-cols"'); if (i < 0) return []; const c = h.slice(i, h.indexOf('</svg>', i));
     return [...c.matchAll(/<rect class="wk-hit" x="[\d.]+" y="0" width="10" height="100" data-t="([^"]*)"\/>/g)].map(m => sp(m[1])); };
   const day = (L, d) => su295.day(L, d), mon = (L, ym) => su295.mon(L, ym);
-  const monS = (L, ym) => new Date(Date.UTC(+ym.slice(0, 4), +ym.slice(5, 7) - 1, 15)).toLocaleDateString(LOC[L], {month: 'short', year: '2-digit', timeZone: 'UTC'});
+  const monS = (L, ym) => new Date(Date.UTC(+ym.slice(0, 4), +ym.slice(5, 7) - 1, 15)).toLocaleDateString(LOC[L], {month: 'short', year: 'numeric', timeZone: 'UTC'});
   const cty = (L, c) => { try { return new Intl.DisplayNames([LOC[L]], {type: 'region'}).of(c); } catch (e) { return c; } };
   const wd = (L, d) => new Date(Date.parse(d + 'T12:00:00Z')).toLocaleDateString(LOC[L], {weekday: 'long', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC'});
   return {mk, file, hist, files, blk, rows, cols, day, mon, monS, cty, wd, clone, sp, txt, NOW};
@@ -15853,13 +15853,13 @@ test('v300: korelacja z ropą — gdy okno kończy się wcześniej przez ceny be
   const sp = zk295c.sp, F = zk295c.clone(ZK295C_FILE);
   F.kor.br.d = '2026-10-01'; F.kor.br.pom = {n: 3, od: '2026-10-02'};
   const {K, el} = zk295c.run(F), h = sp(el.innerHTML);
-  assert.ok(h.includes('okno do 01.10.26, 90 wspólnych dni · ceny od 02.10.26 bez potwierdzenia drugim źródłem — pominięte (sesje: 3)</small>'), zk295c.txt(h).slice(0, 900));
+  assert.ok(h.includes('okno do 01.10.2026, 90 wspólnych dni · ceny od 02.10.2026 bez potwierdzenia drugim źródłem — pominięte (sesje: 3)</small>'), zk295c.txt(h).slice(0, 900));
   assert.equal(h.split('bez potwierdzenia drugim źródłem — pominięte').length, 2, 'tylko przy linii ropy');
   for (const zle of [null, {n: 0, od: '2026-10-02'}, {n: 3, od: 'x'}, {n: '3', od: '2026-10-02'}, {od: '2026-10-02'}, 'x']) {
     const G = zk295c.clone(F); G.kor.br.pom = zle;
     assert.ok(!sp(K.zkKor(G)).includes('pominięte'), JSON.stringify(zle)); }
   const H = zk295c.clone(F); H.kor.br = {v: null, n: 41, d: '2026-10-01', s: [], pom: {n: 3, od: '2026-10-02'}};
-  assert.ok(sp(K.zkKor(H)).includes('z ropą Brent <b>—</b><small>za mało wspólnych dni (41, potrzeba 60) · okno do 01.10.26, 41 wspólnych dni · ceny od 02.10.26 bez potwierdzenia'), 'także przy „—”');
+  assert.ok(sp(K.zkKor(H)).includes('z ropą Brent <b>—</b><small>za mało wspólnych dni (41, potrzeba 60) · okno do 01.10.2026, 41 wspólnych dni · ceny od 02.10.2026 bez potwierdzenia'), 'także przy „—”');
   assert.ok(h.includes('Dni z niepotwierdzoną ceną ropy (podejrzany skok i kolejne sesje) są pomijane.'));
   const {D} = zk295c.dict(), L10 = ['pl', 'en'];
   const STARE = ['Pomijamy dni ropy z niepotwierdzonym', 'Oil days with an unconfirmed', 'Öltage mit einem unbestätigten', 'Se omiten los días del petróleo con un salto',
@@ -15870,7 +15870,7 @@ test('v300: korelacja z ropą — gdy okno kończy się wcześniej przez ceny be
     for (const s of STARE) assert.ok(!D[L]['su295c.kor.how'].includes(s), L + ': stare zdanie');
     const LOC = {pl: 'pl-PL', en: 'en-US', de: 'de-DE', es: 'es-ES', fr: 'fr-FR', it: 'it-IT', pt: 'pt-BR', ru: 'ru-RU', zh: 'zh-CN', ja: 'ja-JP'};
     const R = zk295c.run(F, {lang: L}), x = R.el.innerHTML, tl = v96src.tFor(L);
-    const dd = new Date(Date.parse('2026-10-02T12:00:00Z')).toLocaleDateString(LOC[L], {day: '2-digit', month: '2-digit', year: '2-digit', timeZone: 'UTC'});
+    const dd = new Date(Date.parse('2026-10-02T12:00:00Z')).toLocaleDateString(LOC[L], {day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'UTC'});
     assert.ok(x.includes(tl('su300.kor.q', {d: dd, n: '3'})), L + ': ' + tl('su300.kor.q', {d: dd, n: '3'}));
     assert.ok(!/su300\.|NaN|undefined/.test(x), L + ': surowe klucze'); }
 });
@@ -21128,7 +21128,7 @@ test('v338 (F1Z4): ranking 55 banków centralnych — 10 największych zakupów,
   assert.ok(iR > 0, 'blok „Pozostałe kraje”');
   const main = bk338.rows(B.slice(0, iR)), rst = bk338.rows(B.slice(iR));
   assert.equal(main.length + rst.length, 55, 'każdy kraj jest w rankingu');
-  assert.deepEqual(main.map(r => r.l.replace(/ [^ ]+ \d\d$| \*| †/g, '').trim()), bk338.names('pl', vis).map(n => n), 'główny wykres: kraje w kolejności zmiany');
+  assert.deepEqual(main.map(r => r.l.replace(/ [^ ]+ \d{4}$| \*| †/g, '').trim()), bk338.names('pl', vis).map(n => n), 'główny wykres: kraje w kolejności zmiany');
   assert.equal(rst.length, rest.length);
   assert.ok(vis.includes('PL') && vis.length === up.length + dn.length + (up.includes('PL') || dn.includes('PL') ? 0 : 1));
   const nm = c => su298.cty('pl', c), plr = main.find(r => r.l.startsWith(nm('PL')));
@@ -28328,7 +28328,7 @@ test('v384: aktywa banków centralnych — słupki zmiany r/r w USD (kolor znaku
   assert.equal(r.length, 16);
   assert.deepEqual(r.slice(0, 3).map(x => [x.l, x.v.split(' ')[0], x.cls]), [['Chiny', '+14,0%', 'pos'], ['Brazylia', '+11,7%', 'pos'], ['Polska', '+10,2%', 'pos']]);
   assert.deepEqual([r[r.length - 1].l, r[r.length - 1].v.split(' ')[0], r[r.length - 1].cls], ['Japonia', '−16,5%', 'neg']);
-  assert.ok(r.find(x => x.l === 'Strefa euro').v.startsWith('−2,4% 6,82 bln') && r.find(x => x.l === 'Korea Południowa').v.endsWith('maj 26'), r.find(x => x.l === 'Korea Południowa').v);
+  assert.ok(r.find(x => x.l === 'Strefa euro').v.startsWith('−2,4% 6,82 bln') && r.find(x => x.l === 'Korea Południowa').v.endsWith('maj 2026'), r.find(x => x.l === 'Korea Południowa').v);
   assert.ok(r.find(x => x.l === 'Chiny').tip.includes('7,29 bln USD (czerwiec 2026)') && r.find(x => x.l === 'Chiny').tip.includes('rok temu: 6,39 bln USD'), r.find(x => x.l === 'Chiny').tip);
   assert.ok(S['Bilanse banków centralnych'].includes('img/flagi/eu.svg'), 'strefa euro z flagą UE');
   assert.ok(sec.includes('Dane za lipiec 2026 · pobrano ') && sec.includes('wiek(2026-07)'));
@@ -30713,7 +30713,7 @@ test('v403: formatowanie liczb — jednostki mld / mln / tys. bez przeskoku do �
 
 test('v403: języki — en, de, ja: jednostki, etykiety i brak polskich resztek w panelu; kolory i liczby bez zmian', () => {
   const E = l403.mk('en', l403.file()); E.api.renderEth(); const h = l403h(E), Tl = l403tiles(E.api.ewQueue().html);
-  assert.equal(Tl[0].label, 'Waiting to enter staking'); assert.equal(Tl[0].val, '1.28 m ETH'); assert.equal(Tl[1].val, '270 k ETH'); assert.ok(Tl[0].subs[0].startsWith('time in queue: ~22 d (estimate)'));
+  assert.equal(Tl[0].label, 'Waiting to enter staking'); assert.equal(Tl[0].val, '1.28 M ETH'); assert.equal(Tl[1].val, '270 k ETH'); assert.ok(Tl[0].subs[0].startsWith('time in queue: ~22 d (estimate)'));
   assert.ok(h.includes('Ethereum: staking, supply and layer-2 networks') && h.includes('Data for ' + new Date(Date.parse('2026-10-16T12:00:00Z')).toLocaleDateString('en-US', {day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC'})));
   assert.ok(!/Czeka|sieci|Podaż|Stan z/.test(h), 'brak polskich resztek'); assert.equal(l403tiles(E.api.ewL2().html)[4].val, '39.2 B USD');
 });
@@ -32278,8 +32278,8 @@ test('v420 (F11Z23): karta — nagłówek od razu, plik dopiero po rozwinięciu,
   assert.deepEqual([x.val, x.lines[0], x.lines[1], x.when], [usd(U.mld), dl(U.zm, 2, '% ostatnia sesja'), dl((U.mld / 68938 - 1) * 100, 1, '% względem tabeli z końca 2025'), when(U.asof)]);
   assert.equal(tab.usa, 68938, 'tabela ze strony: USA 68 938 mld USD (koniec 2025)'); assert.equal(U.asof, '2026-10-16');
   x = P['Spółki w zestawieniu']; assert.equal(x.val, String(U.n)); assert.deepEqual(x.lines, [['pc', `10 największych spółek: ${fmt(U.top10, 1)}% wartości`]]); assert.equal(x.when, when(U.asof));
-  const sum = Object.values(E).reduce((a, v) => a + v.usd, 0), tsum = Object.values(W).reduce((a, v) => a + v, 0);
-  x = P['Rynek akcji: 7 krajów Europy']; assert.equal(x.val, usd(sum)); assert.deepEqual(x.lines, [dl((sum / tsum - 1) * 100, 1, '% względem tabeli z końca 2025'), ['pc', 'dane za 2026-Q2']]); assert.equal(x.when, when('2026-06-30'));
+  const sum = Object.values(E).reduce((a, v) => a + v.usd, 0), eurRok = e => { let a = 0, b = 0; for (const g of Object.keys(e.kraje)) { const H = e.h[g], z = H[H.length - 1], r = H.find(q => q[0] === (z[0].slice(0, 4) - 1) + z[0].slice(4)); a += z[1]; b += r[1]; } return (a / b - 1) * 100; };
+  x = P['Rynek akcji: 7 krajów Europy']; assert.equal(x.val, usd(sum)); assert.deepEqual(x.lines, [dl(eurRok(F.eu), 1, '% wobec roku temu, w euro'), ['pc', 'dane za 2026-Q2']]); assert.equal(x.when, when('2026-06-30'));
   x = P['Giełda w Tokio']; assert.equal(x.val, usd(Jp.usd_mld)); assert.deepEqual(x.lines, [dl((Jp.usd_mld / 7611 - 1) * 100, 1, '% względem tabeli z końca 2025')]); assert.equal(x.when, `ostatnia sesja miesiąca: ${pdate(Jp.asof)} · wiek(${Jp.asof})`);
   x = P['Giełda w Tokio w jenach']; const hj = Jp.h; assert.equal(x.val, String(Math.round(Jp.jpy_bln)) + ' bln JPY');
   assert.deepEqual(x.lines, [dl((hj[hj.length - 1][1] / hj[hj.length - 2][1] - 1) * 100, 1, '% wobec poprzedniego miesiąca'), dl((hj[hj.length - 1][1] / hj[hj.length - 13][1] - 1) * 100, 1, '% wobec roku temu')]);
@@ -32293,12 +32293,11 @@ test('v420 (F11Z23): karta — nagłówek od razu, plik dopiero po rozwinięciu,
   // wykresy słupkowe: regiony (tabela i dane bieżące), kraje Europy (posortowane), zmiana w 4 kwartały, sektory USA
   const B = K.bars;
   assert.equal(B.length, 4); const rg = (a, b) => (a / b - 1) * 100;
-  assert.deepEqual(B[0].rows.map(r => Math.round(r.v * 1e6) / 1e6), [rg(U.mld, 68938), rg(Jp.usd_mld, 7611), rg(sum, tsum)].map(v => Math.round(v * 1e6) / 1e6), 'regiony: USA, Japonia, Europa — zmiana wartości względem tabeli (%)');
-  assert.ok(B[0].rows.every(r => r.v > 0 && r.vt.includes('<small class="pos">▲ +')), 'wszystkie trzy w górę: plus zielony ▲'); assert.deepEqual(B[0].rows.map(r => r.l.replace(/<f:[a-z]+>/, '')), ['USA', 'Japonia', 'Europa — siedem krajów'], 'Japonia bez Korei w nazwie wiersza');
-  assert.ok(B[0].o.aria.startsWith('Wykres słupkowy: zmiana wartości 3 rynków względem tabeli z końca 2025')); assert.equal(B[0].o.ser, undefined);
-  assert.ok(B[2].rows.every(r => /<small class="(pos|neg|neu)">(▲ \+|▼ −|• )[\d,]+%<\/small>$/.test(r.vt)), 'różnica względem tabeli z kierunkiem i kolorem'); assert.ok(B[2].rows.find(r => r.l.includes('KRAJ:DEU')).vt.includes('<small class="neg">▼ −1%</small>'), 'Niemcy: nieco poniżej tabeli (2,88 wobec 2,9 bln) — minus czerwony');
-  assert.deepEqual(B[2].rows.map(r => r.vs[1]), Object.values(E).map(v => v.usd).sort((a, b) => b - a), 'kraje Europy od największego'); assert.ok(B[2].rows.every(r => r.vs[0] > 0));
-  assert.equal(B[2].rows.find(r => r.l.includes('KRAJ:SWE')).vs[0], 581, 'Szwecja: tabela 581 mld (dane z 2003), bieżące ponad dwa razy więcej'); assert.ok(B[2].rows.find(r => r.l.includes('KRAJ:SWE')).vs[1] > 2 * 581);
+  assert.deepEqual(B[0].rows.map(r => Math.round(r.v * 1e6) / 1e6), [rg(U.mld, 68938), rg(Jp.usd_mld, 7611)].map(v => Math.round(v * 1e6) / 1e6), 'regiony: USA i Japonia — zmiana wartości względem tabeli (%); v747: Europa bez tabeli (inny zakres spółek)');
+  assert.ok(B[0].rows.every(r => r.v > 0 && r.vt.includes('<small class="pos">▲ +')), 'oba w górę: plus zielony ▲'); assert.deepEqual(B[0].rows.map(r => r.l.replace(/<f:[a-z]+>/, '')), ['USA', 'Japonia'], 'Japonia bez Korei w nazwie wiersza');
+  assert.ok(B[0].o.aria.startsWith('Wykres słupkowy: zmiana wartości 2 rynków względem tabeli z końca 2025')); assert.equal(B[0].o.ser, undefined);
+  assert.ok(B[2].rows.every(r => !r.vt.includes('%') && !r.tip.includes('%')), 'v747: sama wartość, bez różnicy względem tabeli');
+  assert.deepEqual(B[2].rows.map(r => r.v), Object.values(E).map(v => v.usd).sort((a, b) => b - a), 'kraje Europy od największego'); assert.ok(B[2].rows.every(r => r.vs === undefined));
   const yoy = B[3].rows; assert.equal(yoy.length, 7); const de = F.eu.h.DE; assert.equal(yoy.find(r => r.l.includes('KRAJ:DEU')).v, (de[de.length - 1][1] / de[de.length - 5][1] - 1) * 100, 'DE: 2026-Q2 wobec 2025-Q2');
   assert.deepEqual(yoy.map(r => r.v), yoy.map(r => r.v).slice().sort((a, b) => b - a), 'zmiana od największej');
   assert.equal(B[1].rows.length, U.sek.length); assert.deepEqual(B[1].rows.map(r => r.v), U.sek.map(s => s[1])); assert.ok(B[1].rows[0].l.includes('Technologia') && B[1].rows[0].vt.includes(fmt(U.sek[0][1] / U.mld * 100, 1)), 'sektor: nazwa i udział');
@@ -32314,7 +32313,7 @@ test('v420 (F11Z23): historia USA od 3 sesji — wykres w bilionach, brak częś
   // brak Japonii: blok z „—” i zdaniem, bez kafli; reszta bez zmian
   const j2 = kap420.J(); delete j2.jp;  const K2 = kap420.mk('pl', kap420.files(j2), {open: true}); K2.bars.length = 0; K2.api.renderKap(); const h2 = K2.html(), t2 = kap420.txt(h2);
   assert.ok(t2.includes('Japonia — giełda w Tokio Brak odczytu tej części — mapa używa tabeli z końca 2025 roku.') && !kap420.tiles(h2).some(x => x.label.startsWith('Giełda w Tokio')), 'Japonia: brak odczytu, nie zero');
-  assert.equal(kap420.tiles(h2).length, 3); assert.deepEqual(K2.bars[0].rows.length, 2, 'wykres regionów tylko z USA i Europą'); assert.ok(kap420.txt(K2.bars[0].rows[1].l).includes('Europa'));
+  assert.equal(kap420.tiles(h2).length, 3); assert.ok(!K2.bars.some(b => (b.o.aria || '').includes('względem tabeli')), 'v747: sam rynek USA — bez wykresu porównania');
   // część z ok false: informacja, dane z ostatniego odczytu zostają
   const j3 = kap420.J(); j3.ok = {us: true, eu: false, jp: 'cached'}; const K3 = kap420.mk('pl', kap420.files(j3), {open: true}); K3.api.renderKap();
   assert.ok(kap420.txt(K3.html()).includes('Część danych nie odświeżyła się (Europa) — pokazujemy ostatnie poprawne wartości z datą.') && kap420.tiles(K3.html()).length === 5);
@@ -32739,7 +32738,7 @@ test('v423 (F11Z26): banki USA — nagłówek od razu, plik dopiero po rozwinię
   assert.equal(a[0], '2026-10-07'); assert.equal(b52[0], '2025-10-08', '52 tygodnie wstecz');
   for (const [lab, i] of [['Aktywa banków razem', 1], ['Kredyty i leasing', 4], ['Kredyty przemysłowe i handlowe', 5], ['Kredyty na nieruchomości komercyjne', 6], ['Kredyty dla instytucji finansowych poza bankami', 8], ['Depozyty', 9]]) {
     const x = P[lab]; assert.ok(x, lab);
-    assert.equal(pn(x.val), Math.round(a[i]), lab + ': wartość w mld $'); assert.ok(x.val.endsWith(' mld $'), x.val);
+    assert.equal(pn(x.val), Math.round(a[i]), lab + ': wartość w mld $'); assert.ok(x.val.endsWith(' mld USD'), x.val);
     assert.deepEqual(x.lines, [dlp(pc(a[i], b4[i]), 1, v4), dlp(pc(a[i], b52[i]), 1, v52)], lab); assert.equal(x.when, when(a[0]), lab);
   }
   assert.equal(pn(P['Aktywa banków razem'].val), 26100, 'aktywa banków 26,1 bln $ (z nagrania)');
@@ -32781,7 +32780,7 @@ test('v423 (F11Z26): banki USA — nagłówek od razu, plik dopiero po rozwinię
   assert.deepEqual(ch.slice(-6).map(c => c.o.zero), [true, false, false, true, true, true], 'oś z zerem: wzrost roczny, rozstęp i ankiety (wartości ujemne); poziomy kredytów i papierów — bez zera'); assert.deepEqual(L[3].L.map(l => l.d.length), [Math.min(250, r.length)]);
   assert.equal(L[3].L[0].d.slice(-1)[0][1] * 1, sp(r0), 'wykres rozstępu w pb'); assert.deepEqual(L[4].L.map(l => l.d.length), [60, 60]); assert.deepEqual(L[5].L.map(l => l.d.length), [52, 52]);
   assert.ok(ch.every(c => /\S/.test(c.o.aria)) && L[0].o.fmt(12.34) === '12,3%' && L[3].o.fmt(21) === '21 pb', 'opisy dla czytników ekranu i formaty podpowiedzi');
-  assert.ok(h.includes('Tydzień do 7 paź 2026: banki w USA mają') && h.includes('mld $ kredytów i leasingu — o 7,9% więcej niż rok temu'), 'zdanie podsumowania banków');
+  assert.ok(h.includes('Tydzień do 7 paź 2026: banki w USA mają') && h.includes('mld USD kredytów i leasingu — o 7,9% więcej niż rok temu'), 'zdanie podsumowania banków');
   assert.ok(txt0(h).includes('Jeśli w okresie porównania kategoria kredytów skoczyła w jednym tygodniu o ponad 3,5%') && txt0(h).includes('linia wykresu jest przerwana'), 'nota o przerwach w szeregu');
   assert.ok(txt0(h).includes('Rozstęp stawek 30-dniowych A2/P2 do AA wynosi 21 pb (15 paź 2026)'), 'zdanie o rozstępie');
   assert.ok(txt0(h).includes('Ankieta za Q3 2026, 17 dealerów: zaostrzenie cen dla funduszy hedgingowych netto 0,0%, wzrost ich dźwigni netto 0,0%'), 'zdanie ankiety dealerów');
@@ -32842,7 +32841,7 @@ test('v423: wszystkie 10 języków — te same klucze i pola, brak surowych kluc
     assert.ok(!PROV.test(t), l + ': bez nazw dostawców'); assert.ok(t.includes('A2/P2') && t.includes('AA'), l + ': oznaczenia jakości papierów');
     assert.ok(K.lines.length >= 6 || (K.api.renderFd(), K.lines.length >= 6), l);
   }
-  const en = fd423.txt(fd423.mk('en', fd423.files(), {open: true}).html()); assert.ok(en.includes('Survey for Q3 2026, 17 dealers') && en.includes('US commercial banks (weekly)') && en.includes('$ bn'), 'angielski: kwartał i jednostka w języku czytelnika');
+  const en = fd423.txt(fd423.mk('en', fd423.files(), {open: true}).html()); assert.ok(en.includes('Survey for Q3 2026, 17 dealers') && en.includes('US commercial banks (weekly)') && en.includes('bn USD'), 'angielski: kwartał i jednostka w języku czytelnika');
 });
 
 test('v423: strona — karta #g-fedddp raz, w GLOBAL po Kanadzie, ukryta do czasu meta; styl tylko ze zmiennych motywu; telefon: dwie kolumny kafli', () => {
@@ -36314,7 +36313,7 @@ test('v457 (F11Z39): Izrael — kafle z liczbami fixtury (aktywa ze zmianą m/m 
   const S = em2t.shares(h); assert.deepEqual(S.map(x => x.name), ['Obligacje firm', 'Fundusze pieniężne', 'Akcje za granicą', 'Akcje w Izraelu', 'Obligacje państwa', 'Pozostałe', 'Aktywa cyfrowe'], 'od największego składnika');
   assert.deepEqual(S.map(x => x.val), ['224 mld ₪ · 26%', '217 mld ₪ · 25%', '170 mld ₪ · 20%', '166 mld ₪ · 19%', '39,2 mld ₪ · 5%', '38,0 mld ₪ · 4%', '390 mln ₪ · <0,1%']);
   assert.ok(S[0].w === 100 && S.every((x, i) => i === 0 || x.w <= S[i - 1].w + 1e-9) && S.every(x => x.cls === 'cur'), 'najdłuższy pasek = największy udział, malejąco');
-  const C = K.cols; assert.equal(C.length, 1); assert.equal(C[0].X.length, 24); assert.deepEqual(Object.assign({}, C[0].X[23], {tip: em2t.sp(C[0].X[23].tip)}), {x: 'wrz 26', tip: 'wrzesień 2026: +6,30 mld ₪', v: P.n.all[23] / 1000}); assert.deepEqual(C[0].X.map(x => x.v), P.n.all.map(v => v / 1000));
+  const C = K.cols; assert.equal(C.length, 1); assert.equal(C[0].X.length, 24); assert.deepEqual(Object.assign({}, C[0].X[23], {tip: em2t.sp(C[0].X[23].tip)}), {x: 'wrz 2026', tip: 'wrzesień 2026: +6,30 mld ₪', v: P.n.all[23] / 1000}); assert.deepEqual(C[0].X.map(x => x.v), P.n.all.map(v => v / 1000));
   assert.ok(h.includes('Napływ netto do funduszy w kolejnych miesiącach (mld ₪)'));
   // brak aktywów cyfrowych: kafel i pozycja w słupkach znikają; brak liczby = „—”, nie zero
   let j = em2t.J(); j.il.b.da = j.il.b.da.map(() => null); j.il.n.da = j.il.n.da.map(() => null); let R = em2t.mk('pl', em2t.files(j), {open: true}); assert.equal(em2t.tiles(em2Block(R.html(), EM2_HL)).length, 5); assert.equal(R.bars.filter(x => /rodzajów funduszy/.test(x.o.aria))[0].rows.length, 5);
@@ -38667,7 +38666,7 @@ test('v531: mxaBuild — ranking z remisami, rentowność poza rankingiem, świe
   assert.ok(h.includes('data-l="Zmiana"') && h.includes('data-l="Przepływy rzeczywiste"'), 'podpisy kolumn dla widoku telefonu');
   const hs = pl.mxaHtml(B2, '1T'); assert.ok(hs.includes('class="mxa-st"') && (hs.match(/nieaktualne/g) || []).length >= 3, 'wiersze nieaktualne');
   const he = en.mxaHtml(en.mxaBuild(base(), '1D', M, NOW), '1D').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
-  for (const w of ['Asset class matrix', 'Emerging-market equities', '#1 of 9', '0.76% daily', 'ETFs · TODAY', 'US equity funds · week to 24 Nov', '8 Dec', '1d ago', 'Not investment advice']) assert.ok(he.includes(w), w + '\n' + he);
+  for (const w of ['Asset class matrix', 'Emerging-market equities', '#1 of 9', '0.76% daily', 'US equity funds · week to 24 Nov', '8 Dec', '1d ago', 'Not investment advice']) assert.ok(he.includes(w), w + '\n' + he);
   const txt = JSON.stringify(JSON.parse([...html.matchAll(/^const EXTRA(\d+)=(\{.*\});$/gm)].filter(r => r[2].includes('"mxa.t"'))[0][2])) + h + he;
   const tx2 = txt.replace(/nie prognozę/g, '').replace(/not a forecast/g, ''), bad = tx2.match(/(kup(uj|ić)|sprzedaj|sprzedać|przewid|prognoz|buy\b|sell\b|predict|recommend|forecast)/i);
   assert.ok(!bad, 'bez porad i prognoz: ' + (bad ? tx2.slice(Math.max(0, bad.index - 40), bad.index + 40) : ''));
@@ -41794,4 +41793,25 @@ test('v746: Aktywa — rentowność Japonii z odczytu dziennego, zapas miesięcz
   [r, n] = wy({j: null}, ['2026-11', 2.64], '1D', 'assets'); assert.equal(r[0][1], '2.64%'); assert.ok(r[0][3].startsWith('pg.monthly')); assert.equal(n, 1, 'brak pliku — jedno pobranie, na razie zapas miesięczny');
   assert.equal(wy({j: null}, null, '1D', 'global')[1], 0, 'poza stroną Aktywa bez pobrania');
   assert.ok(html.includes("if(YC.j&&typeof page!=='undefined'&&page==='assets')renderAssets();")); assert.ok(html.includes('#page-sectors .sval{min-width:98px;text-align:right}'));
+});
+test('v747: daty z pełnym rokiem, jednostki krypto po angielsku M/B, banki USA „bn USD”, macierz z dniem sesji', () => {
+  assert.ok(!/year:'2-digit'/.test(html), 'rok dwucyfrowy: „Nov 26” to po angielsku także 26 listopada');
+  for (const f of ['suMon', 'wkMon', 'efzMon']) { const a = html.indexOf('function ' + f + '('), k = html.slice(a, html.indexOf('\n', a));
+    const F = new Function('escH', 'LOCALE', 'LANG', 'efzLoc', k + '\nreturn ' + f + ';')(x => x, {en: 'en-US'}, 'en', () => 'en-US'); assert.ok(/^Nov 2026$/.test(f === 'efzMon' ? F('2026-11', true) : F('2026-11')), f); }
+  const en = {}; for (const m of html.matchAll(/const EXTRA\d+=(\{.*?\});?\n/g)) { try { Object.assign(en, JSON.parse(m[1]).en); } catch (e) {} }
+  assert.equal(en['eth403.u.m'], 'M'); assert.equal(en['lev.u.mln'], 'M USD'); assert.equal(en['fd423.u.mld'], 'bn USD'); assert.ok(en['fd423.s.h8'].includes('hold {p} bn USD of')); assert.equal(en['yc418.h.cmp'], 'Yield by country: {m}');
+  for (const k of ['lev.c.oi', 'lev.opt.tot', 'f1z3.c.oim', 'f1z3.c.oiusd', 'wpl.small', 'wpl.hist.n']) assert.ok(!/\b(bn|m)\b/.test(en[k]), k + ': ' + en[k]);
+  assert.ok(html.includes("p:per==='1D'&&typeof fgShort==='function'?fgShort(f.day):t('g.p.'+per)"), 'przepływ ETF z 23.12 nie może mieć podpisu „DZIŚ”');
+});
+test('v747: wielkość giełd — Europa wobec roku temu z tego samego źródła, bez porównania z tabelą', () => {
+  const a = html.indexOf('function kapEuBlock(E){'), b = html.indexOf('\nfunction kapJpBlock(', a), s = html.slice(a, b); assert.ok(!s.includes('kapTab(') && s.includes("t('kap747.rok')"));
+  const r = html.slice(html.indexOf('function kapRegBlock('), html.indexOf('\nfunction kapBody(')); assert.ok(!r.includes("add('eu'"));
+  const bars = [], tiles = []; const F = new Function('t', 'kapNa', 'KAP_ISO', 'kapFl', 'kapOkr', 'kapDiff', 'strTile', 'kapUsd', 'strDelta', 'strDay', 'gAgeNote', 'escH', 'pgCty', 'gfmt', 'wkK', 'wkBars', 'kapSub', 'strVal', s + '\nreturn kapEuBlock;')(
+    k => k, h => h, {SWE: 'SE', ITA: 'IT'}, () => '', x => x, (x, y) => (x / y - 1) * 100, (f, l, v, d) => { tiles.push(d); return ''; }, v => String(v), (v, d, u) => ({v, u}), d => d, () => '', x => x, c => c, v => String(v), () => ': ', (R, o) => { bars.push(R); return ''; }, () => '', (v, d) => v.toFixed(d));
+  const E = {k: {SE: {d: '2026-11-30', q: '2026-11', usd: 1240}, IT: {d: '2026-11-30', q: '2026-11', usd: 1150}}, h: {SE: [['2025-11', 1000], ['2026-11', 1107]], IT: [['2025-11', 900], ['2026-11', 1038]]}};
+  F(E); assert.ok(Math.abs(tiles[0][0].v - (2145 / 1900 - 1) * 100) < 1e-9); assert.deepEqual(bars[0].map(x => [x.l, x.v, x.vt]), [['SWE', 1240, '1240'], ['ITA', 1150, '1150']]); assert.deepEqual(bars[1].map(x => [x.l, x.vt]), [['ITA', '+15.3%'], ['SWE', '+10.7%']]);
+  const ku = new Function('kapObj', 'kapDay', 'kapIn', 'kapRows', 'KAP_SEK', html.slice(html.indexOf('function kapUs('), html.indexOf('\nfunction ', html.indexOf('function kapUs(') + 5)) + '\nreturn kapUs;')(o => !!o && typeof o === 'object' && !Array.isArray(o), d => /^\d{4}-\d\d-\d\d$/.test(d), (v, x, y) => v >= x && v <= y, r => r, []);
+  const us = {asof: '2026-12-23', mld: 75427.6, n: 3857, zm: 0.84, top10: 35.6, sek: [], top: [], met: 'sec', h: [['2026-11-05', 80323.1], ['2026-11-06', 76878.7], ['2026-12-08', 74076.4], ['2026-12-23', 75427.6]]};
+  assert.deepEqual(ku({us}).h.map(r => r[0]), ['2026-12-08', '2026-12-23'], 'historia tylko z jednego sposobu liczenia'); assert.equal(ku({us: {...us, met: undefined}}).h.length, 4);
+  tiles.length = 0; E.h.IT = [['2026-11', 1038]]; F(E); assert.equal(tiles[0][0].v, null, 'brak roku wcześniej w jednym kraju = brak zmiany, nie część sumy');
 });

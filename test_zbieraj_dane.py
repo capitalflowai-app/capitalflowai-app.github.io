@@ -96131,3 +96131,33 @@ class KursPortfeliV746(unittest.TestCase):
         for px, t in ((49786.4, '2026-12-24T13:50:00+00:00'), (4978.6, '2026-12-24T16:10:50+00:00'), (0, '2026-12-24T16:10:50+00:00'), ('x', '2026-12-24T16:10:50+00:00'), (49786.4, None), (49786.4, '2026-12-24T18:10:50+00:00')):
             self.assertEqual(f(px, t), dzien, (px, t))
         self.assertEqual(zd.wb_kurs(self.C, None, self.NOW), dzien); self.assertEqual(zd.wb_kurs(None, None, self.NOW), {}); self.assertEqual(f(49786.4, '2026-12-24T16:10:50+00:00', None)['btc_usd'], 49786.4)
+
+
+class SesjaFredV747(unittest.TestCase):
+    """v747: pytanie co godzinę po spodziewanej publikacji poprzedniej sesji w USA; święto nie daje zapytań bez końca."""
+
+    def _b(self, now, dzien, plik):
+        T = datetime.datetime.fromisoformat
+        with mock.patch.object(zd, 'fresh', side_effect=lambda p, m: 0 <= (T(now) - T(p['at'])).total_seconds() < m * 60):
+            return zd.fred_sesja_brak({'at': plik}, [dzien, '2026-12-31'], now)
+
+    def test_pora(self):
+        self.assertTrue(self._b('2026-12-24T14:00:00+00:00', '2026-12-22', '2026-12-24T11:03:50+00:00'))
+        self.assertFalse(self._b('2026-12-24T13:40:00+00:00', '2026-12-22', '2026-12-24T11:03:50+00:00'), 'przed porą publikacji')
+        self.assertFalse(self._b('2026-12-24T14:00:00+00:00', '2026-12-23', '2026-12-24T11:03:50+00:00'), 'sesja już jest')
+        self.assertFalse(self._b('2026-12-24T14:00:00+00:00', '2026-12-22', '2026-12-24T13:30:00+00:00'), 'pytano przed chwilą')
+        self.assertTrue(self._b('2026-12-21T15:00:00+00:00', '2026-12-17', '2026-12-21T11:00:00+00:00'), 'poniedziałek: brak piątku')
+        self.assertFalse(self._b('2026-12-20T15:00:00+00:00', '2026-12-17', '2026-12-20T11:00:00+00:00'), 'niedziela: piątek przyjdzie w poniedziałek')
+        self.assertFalse(self._b('2026-12-26T09:00:00+00:00', '2026-12-23', '2026-12-26T04:00:00+00:00'), 'po 12 h bez skutku (święto) — zwykły rytm')
+        self.assertFalse(zd.fred_sesja_brak({'at': '2026-12-24T11:03:50+00:00'}, [None], '2026-12-24T14:00:00+00:00'))
+
+    def test_glowny_przebieg(self):
+        src = open(zd.__file__, encoding='utf-8').read(); m = src[src.index('def main():'):]
+        self.assertIn('fresh(prev_zm, ZM_EVERY) and not fred_sesja_brak(prev_zm, ', m); self.assertIn('fresh(prev_ns, NS_EVERY) and not fred_sesja_brak(prev_ns, ', m)
+
+    def test_suma_4_tygodni_zachowanej_czesci(self):
+        n = len(zd.ICI_LT_COLS); w = [[d] + [1.0] * n for d in ('2026-11-24', '2026-12-02', '2026-12-09', '2026-12-16')]
+        prev = {'at': '2026-12-24T15:21:16+00:00', 'v': 1, 'lt': {'week': '2026-12-16', 'cols': list(zd.ICI_LT_COLS), 'w': w, 'm': [], 'sum4': None}, 'lm': {'lt': 'x'}, 'part_at': {}}
+        with mock.patch.object(zd, 'ici_pobierz', side_effect=RuntimeError('przerwa')):
+            o = zd.build_ici(prev, datetime.datetime(2026, 12, 24, 17, 0, tzinfo=datetime.timezone.utc))
+        self.assertEqual(o['lt']['sum4'], {'to': '2026-12-16', 'v': [4.0] * n}); self.assertIsNone(prev['lt']['sum4'], 'poprzedni plik bez zmian')

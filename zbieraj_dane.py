@@ -2083,6 +2083,24 @@ ZM_SRC = ('CapitalFlowAI — dzienne wskaźniki zmienności implikowanej z cen o
           'i ich iloraz VIX / VIX 3M; zamknięcia sesji w USA, publiczne serie dzienne')
 
 
+FRED_SESJA_MIN = 13 * 60 + 50   # v747: min UTC — od tej pory wydawca zwykle ma zamknięcie poprzedniej sesji w USA (24.12.2026: serie z 23.12 były ok. 14:40 UTC)
+FRED_SESJA_H = 12               # v747: h — tak długo po spodziewanej porze pytamy co godzinę; potem (święto, przerwa) zwykły rytm
+
+
+def fred_sesja_brak(prev, daty, now=None):
+    """v747: czy w poprzednim pliku brakuje sesji, którą wydawca powinien już mieć, a plik ma ponad ZM_RETRY minut. `daty` = dni serii z pliku."""
+    now = datetime.datetime.fromisoformat(now or NOW).astimezone(datetime.timezone.utc)
+    r = (now - datetime.timedelta(minutes=FRED_SESJA_MIN)).date()
+    while r.weekday() > 4:
+        r -= datetime.timedelta(days=1)
+    pora = datetime.datetime.combine(r, datetime.time(0), tzinfo=datetime.timezone.utc) + datetime.timedelta(minutes=FRED_SESJA_MIN)
+    if not 0 <= (now - pora).total_seconds() <= FRED_SESJA_H * 3600:
+        return False
+    s = r - datetime.timedelta(days=3 if r.weekday() == 0 else 1)
+    daty = [d for d in daty if isinstance(d, str)]
+    return bool(daty) and min(daty) < s.isoformat() and not fresh(prev, ZM_RETRY)
+
+
 def zm_seria(rows):
     """[[dzień, v > 0]] rosnąco → {'date', 'v', 'd1', 'p', 'n', 'hist'}: ostatnia sesja, zmiana wobec poprzedniej, percentyl 12 miesięcy (None przy < ZM_WIN_MIN sesji),
     liczba sesji okna, ostatnie ZM_HIST sesji."""
@@ -24868,6 +24886,8 @@ def build_ici(prev=None, now=None):
                 if isinstance(plm.get(k), str):
                     out['lm'][k] = plm[k]
             notes.append(f'{ICI_NAZWA[k]}: {e}' + (' — zostają poprzednie dane' if old is not None else ''))
+    if isinstance(out.get('lt'), dict) and out['lt'].get('w') and out['lt'].get('sum4') != ici_sum4(out['lt']['w']):
+        out['lt'] = {**out['lt'], 'sum4': ici_sum4(out['lt']['w'])}   # v747: część zachowana z poprzedniego pliku też ma sumę według dzisiejszej reguły
     if not ici_ma_dane(out):
         raise IciBrak('brak danych i poprzedniego pliku (' + '; '.join(notes)[:300] + ')', out['plik'])
     for k in ICI_PARTS:   # oczekiwany tydzień nadal brak po ICI_WAIT_H godzinach od publikacji (święto w USA albo zmiana harmonogramu)
@@ -37950,7 +37970,7 @@ def main():
     # z tego przebiegu, więc po pliku fundusze): co 6 h; plik z brakującym składnikiem ponawiany po godzinie; awaria = poprzedni plik i błąd
     prev_ns = previous('nastroj')
     pok_ns = prev_ns.get('ok') if isinstance(prev_ns, dict) and isinstance(prev_ns.get('ok'), dict) else {}
-    if isinstance(prev_ns, dict) and fresh(prev_ns, NS_EVERY) and (all(pok_ns.get(k) is True for k in NS_KEYS) or fresh(prev_ns, NS_RETRY)):
+    if isinstance(prev_ns, dict) and fresh(prev_ns, NS_EVERY) and not fred_sesja_brak(prev_ns, [_dict(_dict(prev_ns.get('c')).get('vix')).get('date')]) and (all(pok_ns.get(k) is True for k in NS_KEYS) or fresh(prev_ns, NS_RETRY)):
         save('nastroj', prev_ns); META['ok']['nastroj'] = 'cached'
     else:
         try:
@@ -37965,7 +37985,7 @@ def main():
     if not fred_key:
         if isinstance(prev_zm, dict):
             save('zmiennosc', prev_zm)
-    elif isinstance(prev_zm, dict) and prev_zm.get('v') == 1 and fresh(prev_zm, ZM_EVERY) and (all(pok_zm.get(k) is True for k in ZM_KEYS) or fresh(prev_zm, ZM_RETRY)):
+    elif isinstance(prev_zm, dict) and prev_zm.get('v') == 1 and fresh(prev_zm, ZM_EVERY) and not fred_sesja_brak(prev_zm, [_dict(x_).get('date') for x_ in _dict(prev_zm.get('s')).values()]) and (all(pok_zm.get(k) is True for k in ZM_KEYS) or fresh(prev_zm, ZM_RETRY)):
         save('zmiennosc', prev_zm); META['ok']['zmiennosc'] = 'cached'
     else:
         try:
