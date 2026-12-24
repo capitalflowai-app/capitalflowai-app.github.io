@@ -16101,7 +16101,7 @@ AW_BEZ_BLEDU.update({'waluty_' + p_: 'Waluty świata — część z błędem zos
 WL_K_POBR_MIN = 24 * 60        # min — wiek pobrania części, powyżej tego ⚠️
 WL_K_DATA_MIN = {'fx': 4 * 24 * 60, 'yuan': 10 * 24 * 60, 'gilty': 10 * 24 * 60}   # min — wiek dnia danych (od końca dnia), powyżej tego ⚠️
 WL_K_ETYKIETA = {'fx': 'Waluty świata — kursy wobec dolara', 'yuan': 'Waluty świata — kurs centralny juana', 'gilty': 'Waluty świata — gilty i inflacja oczekiwana'}
-WL_K_POMIN = ('USD', 'XAU', 'XAG', 'XPD', 'XPT', 'XDR', 'CMD', 'CNH')
+WL_K_POMIN = ('USD', 'XAU', 'XAG', 'XPD', 'XPT', 'XDR', 'CMD', 'CNH', 'ANG')
 
 
 def wl_k_dzien(d):

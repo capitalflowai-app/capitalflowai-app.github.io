@@ -19158,12 +19158,15 @@ def cz_many(path, syms, key, params):
     return out
 
 
+CZ_NAZWY = {'Huobi': 'HTX'}   # v741: pośrednik podaje dawną nazwę giełdy; na stronie jedna, obecna
+
+
 def cz_pick(ex, fm, coins=CZ_COINS, quotes=CZ_QUOTES):
     """/exchanges + /future-markets → {'ex': {kod: nazwa}, 'all': {moneta: [[symbol, kod, notowanie, ls], …]}}: tylko kontrakty wieczyste
     10 monet notowane w USD/USDT/USDC, na giełdach z listy /exchanges; symbol dokładnie jak u pośrednika; ls = 1, gdy rynek ma stosunek kont."""
     if not isinstance(ex, list) or not isinstance(fm, list):
         raise ValueError('nieoczekiwany kształt listy giełd albo rynków')
-    names = {e['code']: str(e.get('name') or e['code']) for e in ex if isinstance(e, dict) and isinstance(e.get('code'), str) and e['code']}
+    names = {e['code']: CZ_NAZWY.get(str(e.get('name') or e['code']), str(e.get('name') or e['code'])) for e in ex if isinstance(e, dict) and isinstance(e.get('code'), str) and e['code']}
     mk, seen = {}, set()
     for m in fm:
         if not isinstance(m, dict) or m.get('is_perpetual') is not True:
@@ -56109,7 +56112,7 @@ WAL_MAX_D = 3             # dób — część po błędzie zostaje z poprzednieg
 WAL_SLEEP = 0.7           # s — odstęp przed zapytaniem
 WAL_TIMEOUT = 40          # s
 WAL_MAX_B = {'fx': 80_000, 'seria': 80_000, 'boe': 120_000}   # B — limit odpowiedzi (18.10.2026: 10 KB, 3 KB, 22 KB)
-WAL_POMIN = frozenset(('USD', 'XAU', 'XAG', 'XPD', 'XPT', 'XDR', 'CMD', 'CNH'))
+WAL_POMIN = frozenset(('USD', 'XAU', 'XAG', 'XPD', 'XPT', 'XDR', 'CMD', 'CNH', 'ANG'))   # v741: ANG wycofany w 2025 r. (następca: XCG)
 WAL_GLOWNE = frozenset(('AUD', 'BRL', 'CAD', 'CHF', 'CNY', 'CZK', 'DKK', 'EUR', 'GBP', 'HKD', 'HUF', 'IDR', 'ILS', 'INR', 'ISK', 'JPY', 'KRW', 'MXN', 'MYR',
                         'NOK', 'NZD', 'PHP', 'PLN', 'RON', 'SEK', 'SGD', 'THB', 'TRY', 'ZAR'))   # waluty z kursami już na stronie (pliki kursów) — nie dublujemy ich w rankingach i tabeli
 WAL_OKRESY = ('1T', '1M', '1Q', '1R')

@@ -99,7 +99,7 @@ def t_etf_eth(site, lang):
 
 KRAJE = {'US': ('USA', 'United States'), 'XM': ('Strefa euro', 'Euro area'), 'GB': ('Wielka Brytania', 'United Kingdom'), 'CH': ('Szwajcaria', 'Switzerland'),
          'JP': ('Japonia', 'Japan'), 'PL': ('Polska', 'Poland'), 'CA': ('Kanada', 'Canada'), 'AU': ('Australia', 'Australia'), 'CN': ('Chiny', 'China'),
-         'IN': ('Indie', 'India'), 'BR': ('Brazylia', 'Brazil'), 'TR': ('Turcja', 'Turkey'), 'KR': ('Korea Płd.', 'South Korea'), 'MX': ('Meksyk', 'Mexico')}
+         'IN': ('Indie', 'India'), 'BR': ('Brazylia', 'Brazil'), 'TR': ('Turcja', 'Türkiye'), 'KR': ('Korea Płd.', 'South Korea'), 'MX': ('Meksyk', 'Mexico')}
 
 
 def stopa(v, lang):

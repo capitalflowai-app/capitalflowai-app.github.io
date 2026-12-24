@@ -9148,6 +9148,18 @@ class TestV671(unittest.TestCase):
             k.ceny_pary(siec(('coingecko', 'coinbase')))
 
 
+class DrobneOznaczeniaV741(unittest.TestCase):
+    """v741: dawna nazwa giełdy u pośrednika i kod waluty wycofanej z obiegu nie trafiają na stronę."""
+
+    def test_huobi_to_htx(self):
+        ex = [{'code': '4', 'name': 'Huobi'}, {'code': '3', 'name': 'OKX'}, {'code': '9'}]
+        fm = [{'is_perpetual': True, 'base_asset': 'BTC', 'quote_asset': 'USDT', 'exchange': c, 'symbol': 'BTCUSDT_PERP.' + c} for c in ('3', '4', '9')]
+        self.assertEqual(zd.cz_pick(ex, fm)['ex'], {'3': 'OKX', '4': 'HTX', '9': '9'})
+
+    def test_gulden_antylski_pominiety(self):
+        self.assertIn('ANG', zd.WAL_POMIN); self.assertNotIn('XCG', zd.WAL_POMIN)
+
+
 if __name__ == '__main__':
     unittest.main()
 
@@ -76153,7 +76165,7 @@ class WalutyV447(unittest.TestCase):
     def test_stale_pomijane_i_glowne_zgodne_z_kursami_na_stronie(self):
         self.assertEqual(len(zd.WAL_GLOWNE), 29); self.assertIn('EUR', zd.WAL_GLOWNE); self.assertFalse(zd.WAL_GLOWNE & zd.WAL_POMIN)
         self.assertEqual(set(zd.WAL_OKRESY), set(zd.WAL_OKNO)); self.assertTrue(all(lo < hi for lo, hi in zd.WAL_OKNO.values()))
-        self.assertEqual(zd.WAL_POMIN, {'USD', 'XAU', 'XAG', 'XPD', 'XPT', 'XDR', 'CMD', 'CNH'})
+        self.assertEqual(zd.WAL_POMIN, {'USD', 'XAU', 'XAG', 'XPD', 'XPT', 'XDR', 'CMD', 'CNH', 'ANG'})
         # kolumny okresów w kolejności tydzień, miesiąc, kwartał, rok: dni odniesienia malejące wstecz
         o = zd.wal_fx_buduj(_V447_DZIS, _v447_siec(120))
         self.assertEqual(list(o['ref']), ['1T', '1M', '1Q', '1R']); self.assertEqual(list(o['ref'].values()), sorted(o['ref'].values(), reverse=True))
@@ -76192,7 +76204,7 @@ class KontrolaWalutyV447(unittest.TestCase):
         self.assertEqual(k.LIMIT_MIN['waluty'], 18 * 60)
         for p in ('fx', 'yuan', 'gilty'):
             self.assertIn('waluty_' + p, k.AW_BEZ_BLEDU)
-        self.assertEqual(k.WL_K_POMIN, tuple(sorted(zd.WAL_POMIN, key=lambda x: ('USD', 'XAU', 'XAG', 'XPD', 'XPT', 'XDR', 'CMD', 'CNH').index(x))), 'lista pominiętych w kontroli = lista zbieracza')
+        self.assertEqual(k.WL_K_POMIN, tuple(sorted(zd.WAL_POMIN, key=lambda x: ('USD', 'XAU', 'XAG', 'XPD', 'XPT', 'XDR', 'CMD', 'CNH', 'ANG').index(x))), 'lista pominiętych w kontroli = lista zbieracza')
 
     def test_czysty_plik_zielony_brak_pliku_i_inna_wersja_puste(self):
         k = self.k; p = self._plik()
