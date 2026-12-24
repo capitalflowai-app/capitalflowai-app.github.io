@@ -3730,8 +3730,10 @@ def cbpol_summary(daily, monthly, rok=None):
             base = [v for p, v in m if p <= ago]
         d12 = round(rate - base[-1], 4) if base else None
         last = None   # (miesiąc, zmiana) — przeszukanie od najnowszego: wartość dzienna vs ostatni miesiąc, potem miesiąc do miesiąca
-        seq = [v for p, v in m if p < cur_m] + [rate]
-        per = [p for p, v in m if p < cur_m] + [cur_m]
+        # v738: miesiące nowsze niż koniec serii miesięcznej — z dni (Indie 12.2026: seria miesięczna do września, dni do 19.10 po podwyżce 0,25; grudniowe 0,50 wychodziło jako 0,75)
+        mm = m + sorted({p[:7]: v for p, v in d if len(p) == 10 and m and p[:7] > m[-1][0]}.items())
+        seq = [v for p, v in mm if p < cur_m] + [rate]
+        per = [p for p, v in mm if p < cur_m] + [cur_m]
         for i in range(len(seq) - 1, 0, -1):
             if abs(seq[i] - seq[i - 1]) > 1e-9:
                 last = [per[i], round(seq[i] - seq[i - 1], 4)]; break
@@ -3751,7 +3753,7 @@ STOPY_WPROST = True
 STOPY_WPROST_N = 20          # ostatnich dni banku w pliku
 STOPY_WPROST_SKOK = 3.0      # pkt proc. (v704: przy wysokich stopach jedna czwarta stopy — Turcja)
 STOPY_WPROST_LUZ = 21        # dni — baza może wpisać zmianę do tylu dni później niż bank; wtedy liczy się bank (v705: było 5, ale Kuwejt podniósł stopę 10.12.2026, a baza 15.12 miała jeszcze starą)
-STOPY_WER = 708              # v705: numer zestawu banków i zasad — plik z innym numerem jest liczony od razu, bez czekania 6 h
+STOPY_WER = 738              # v705: numer zestawu banków i zasad — plik z innym numerem jest liczony od razu, bez czekania 6 h
 STOPY_WPROST_LUKA = 21       # v704: dni — seria banku zaczynająca się najwyżej tyle po ostatnim dniu bazy (Meksyk: 3 dni robocze) wchodzi, gdy pierwsza stopa = stopa bazy
 STOPY_WPROST_BUDZET = 60     # s na wszystkie banki w przebiegu
 _KONTROLA_MOD = [None]

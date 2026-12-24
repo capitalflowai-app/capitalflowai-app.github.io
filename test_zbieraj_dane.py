@@ -95676,3 +95676,19 @@ class IndeksyPonowV737(unittest.TestCase):
         self.assertIsNone(zd.ix_wyd_spor('IXIC', {}, self._wyd())); self.assertEqual(zd.ix_wyd_spor('IXIC', r, self._wyd()), '2026-12-23')
         z = open(os.path.join(os.path.dirname(os.path.abspath(zd.__file__)), 'zbieraj_dane.py'), encoding='utf-8').read()
         self.assertIn("deadline, prev.get('wyd'))", z)
+
+
+class StopyOstatniaZmianaV738(unittest.TestCase):
+    """v738: ostatnia zmiana stopy, gdy seria miesięczna bazy kończy się wcześniej niż dzienna — dwie decyzje nie sklejają się w jedną."""
+    def test_indie(self):
+        m = [['2025-12', 5.25], ['2026-08', 5.25], ['2026-09', 5.25]]
+        d = {'IN': [['2026-10-06', 5.25], ['2026-10-07', 5.5], ['2026-10-19', 5.5], ['2026-12-03', 5.5], ['2026-12-04', 6.0]]}
+        r = zd.cbpol_summary(d, {'IN': m}, {})['IN']
+        self.assertEqual((r['rate'], r['last'], r['m_n']), (6.0, ['2026-12', 0.5], 3))
+        self.assertEqual(zd.cbpol_summary({'IN': d['IN'][:3]}, {'IN': m}, {})['IN']['last'], ['2026-10', 0.25])
+        self.assertEqual(zd.cbpol_summary({'IN': d['IN'] + [['2027-01-08', 6.0]]}, {'IN': m}, {})['IN']['last'], ['2026-12', 0.5], 'miesiąc bez zmiany nie przesuwa daty')
+
+    def test_bez_zmian_dla_pelnych_serii(self):
+        d = {'US': [['2026-12-09', 3.875], ['2026-12-10', 4.125]]}
+        self.assertEqual(zd.cbpol_summary(d, {'US': [['2026-10', 3.875], ['2026-11', 3.875]]}, {})['US']['last'], ['2026-12', 0.25])
+        self.assertIsNone(zd.cbpol_summary({'US': [['2026-11-30', 3.875], ['2026-12-10', 4.125]]}, {}, {})['US']['last'], 'bez serii miesięcznej nadal brak (main bierze poprzedni plik)')
