@@ -2,9 +2,9 @@
 "start": "2026-12-18T12:19:06+00:00",
 "u": {
 "ARKB druga kontrola przepływów ETF bitcoina : plik wydawcy kończy się na a strona ma już sesję — plik nieaktualny próg , nowsze sesje bez kontroli": {
-"n": 41,
+"n": 42,
 "od": "2026-12-22T07:31:49+00:00",
-"ost": "2026-12-24T16:50:26+00:00"
+"ost": "2026-12-24T17:39:34+00:00"
 },
 "ETF BTC: suma przepływów funduszy USD ≠ przepływ USD — źródło podaje fundusze z innego niż zestawienie; przepływy funduszy ukryte do zgodności, w zapisie kontroli nie liczone": {
 "n": 2,
@@ -47,9 +47,9 @@
 "ost": "2026-12-21T23:07:14+00:00"
 },
 "Prąd w Europie: miks produkcji Niemiec, Polski i Francji co na kraj : dane z — dane pobrane dawniej niż : DE, FR, PL — najwyżej uwaga limit zapytań źródła: jedno na przebieg": {
-"n": 10,
+"n": 11,
 "od": "2026-12-24T07:14:01+00:00",
-"ost": "2026-12-24T16:50:26+00:00"
+"ost": "2026-12-24T17:39:34+00:00"
 },
 "Prąd w Europie: miks produkcji Niemiec, Polski i Francji co na kraj : dane z — dane pobrane dawniej niż : FR, PL — najwyżej uwaga limit zapytań źródła: jedno na przebieg": {
 "n": 1,
@@ -67,9 +67,9 @@
 "ost": "2026-12-21T23:07:14+00:00"
 },
 "Prąd w Polsce: przepływy z sąsiadami co godzinę : dane z — dane pobrane dawniej niż — najwyżej uwaga limit zapytań źródła: jedno na przebieg": {
-"n": 11,
+"n": 12,
 "od": "2026-12-24T06:04:57+00:00",
-"ost": "2026-12-24T16:50:26+00:00"
+"ost": "2026-12-24T17:39:34+00:00"
 },
 "Sektory krypto krypto-top json : brak logo: litecoin": {
 "n": 1,
@@ -77,29 +77,29 @@
 "ost": "2026-12-24T07:14:01+00:00"
 },
 "TARGET: salda krajów strefy euro EBC, miesięcznie : dane z — miesiąc danych starszy niż od końca — źródło spóźnia się z publikacją zwykle ok. ; najwyżej uwaga": {
-"n": 54,
+"n": 55,
 "od": "2026-12-21T00:25:11+00:00",
-"ost": "2026-12-24T16:50:26+00:00"
+"ost": "2026-12-24T17:39:34+00:00"
 },
 "Waluty świata waluty.json : fx: waluty: w zestawieniu jest pominięta pozycja dolar, kruszec, prawa specjalne": {
-"n": 4,
+"n": 5,
 "od": "2026-12-24T14:38:05+00:00",
-"ost": "2026-12-24T16:50:26+00:00"
+"ost": "2026-12-24T17:39:34+00:00"
 },
 "aukcje.last: ostatni , choć plik jest świeży — sprawdzić, czy wydawca nie przeniósł danych": {
-"n": 2,
+"n": 3,
 "od": "2026-12-24T15:36:35+00:00",
-"ost": "2026-12-24T16:50:26+00:00"
+"ost": "2026-12-24T17:39:34+00:00"
 },
 "bis json: części bez odpowiedzi: ids, lbs": {
-"n": 11,
+"n": 12,
 "od": "2026-12-24T06:04:57+00:00",
-"ost": "2026-12-24T16:50:26+00:00"
+"ost": "2026-12-24T17:39:34+00:00"
 },
 "bis.json sprzed limit": {
-"n": 1,
+"n": 2,
 "od": "2026-12-24T16:50:26+00:00",
-"ost": "2026-12-24T16:50:26+00:00"
+"ost": "2026-12-24T17:39:34+00:00"
 },
 "błąd zbieracza: BIS kursy efektywne: HTTP Error Service Unavailable": {
 "n": 8,
@@ -130,6 +130,11 @@
 "n": 1,
 "od": "2026-12-24T07:14:01+00:00",
 "ost": "2026-12-24T07:14:01+00:00"
+},
+"błąd zbieracza: Polska dług oferta obligacji : <urlopen error [Errno ] Network is unreachable>": {
+"n": 1,
+"od": "2026-12-24T17:39:34+00:00",
+"ost": "2026-12-24T17:39:34+00:00"
 },
 "błąd zbieracza: Polska dług struktura posiadaczy : <urlopen error [Errno ] Network is unreachable>": {
 "n": 1,
@@ -162,9 +167,14 @@
 "ost": "2026-12-22T13:21:56+00:00"
 },
 "część automatu „bis” nie działa od , nieudanych przebiegów z rzędu: — automat nie naprawił tego sam; jeśli trwa dłużej niż : uruchom naprawę np. Claude z plikiem kontrola/ostatnia.md albo poproś osobę techniczną zadanie: „napraw część bis”": {
-"n": 1,
+"n": 2,
 "od": "2026-12-24T16:50:26+00:00",
-"ost": "2026-12-24T16:50:26+00:00"
+"ost": "2026-12-24T17:39:34+00:00"
+},
+"część automatu „spw” nie działa od , nieudanych przebiegów z rzędu: — automat nie naprawił tego sam; jeśli trwa dłużej niż : uruchom naprawę np. Claude z plikiem kontrola/ostatnia.md albo poproś osobę techniczną zadanie: „napraw część spw”": {
+"n": 1,
+"od": "2026-12-24T17:39:34+00:00",
+"ost": "2026-12-24T17:39:34+00:00"
 },
 "dwa źródła się nie zgadzają: Nasdaq ix/IXIC , wobec od — nowa liczba wstrzymana, strona pokazuje ostatnią zgodną": {
 "n": 2,
@@ -227,14 +237,14 @@
 "ost": "2026-12-23T15:49:16+00:00"
 },
 "pojedyncze kraje albo pozycje w tyle za resztą pliku — sprawdzić u wydawcy: inflacja/c/AE reszta zwykle ; surowce/banki/kr/KG reszta zwykle ; ue/rows/HR reszta zwykle ; bis cbta/rows/ID reszta zwykle ; inflacja/c/KW reszta zwykle ; surowce/": {
-"n": 15,
+"n": 16,
 "od": "2026-12-23T17:45:37+00:00",
-"ost": "2026-12-24T16:50:26+00:00"
+"ost": "2026-12-24T17:39:34+00:00"
 },
 "polska-dlug.json: części bez odpowiedzi: det, of, pos": {
-"n": 7,
+"n": 8,
 "od": "2026-12-24T12:44:11+00:00",
-"ost": "2026-12-24T16:50:26+00:00"
+"ost": "2026-12-24T17:39:34+00:00"
 },
 "polska-dlug.json: części bez odpowiedzi: det, pos": {
 "n": 4,
@@ -272,9 +282,9 @@
 "ost": "2026-12-24T16:50:26+00:00"
 },
 "spw.json sprzed limit": {
-"n": 1,
+"n": 2,
 "od": "2026-12-24T16:50:26+00:00",
-"ost": "2026-12-24T16:50:26+00:00"
+"ost": "2026-12-24T17:39:34+00:00"
 },
 "stopy banków centralnych: stara data stopy na stronie IN z MA z — sprawdzić decyzję w banku i dopisać ją do STOPY_POTW w kontroli": {
 "n": 1,
@@ -287,19 +297,19 @@
 "ost": "2026-12-24T15:36:35+00:00"
 },
 "surowce.pozycje.iceab.murban. : ostatni , choć plik jest świeży — sprawdzić, czy wydawca nie przeniósł danych": {
-"n": 2,
+"n": 3,
 "od": "2026-12-24T15:36:35+00:00",
-"ost": "2026-12-24T16:50:26+00:00"
+"ost": "2026-12-24T17:39:34+00:00"
 },
 "surowce: pozycje producentów — ropa Murban, Abu Zabi stan na wtorek, publ. w piątek : dane z — próg — najwyżej uwaga": {
-"n": 79,
+"n": 80,
 "od": "2026-12-18T12:19:06+00:00",
-"ost": "2026-12-24T16:50:26+00:00"
+"ost": "2026-12-24T17:39:34+00:00"
 },
 "surowce: ropa i gaz dziennie strona dzienna T API co tydzień : dane z — próg godziny robocze — najwyżej uwaga; spodziewana publikacja": {
-"n": 37,
+"n": 38,
 "od": "2026-12-21T15:31:47+00:00",
-"ost": "2026-12-24T16:50:26+00:00"
+"ost": "2026-12-24T17:39:34+00:00"
 },
 "swiat-dzien.ob.hk.empty: ostatni , choć plik jest świeży — sprawdzić, czy wydawca nie przeniósł danych": {
 "n": 1,
@@ -317,9 +327,9 @@
 "ost": "2026-12-22T13:21:56+00:00"
 },
 "tokenizowane aktywa dane emitentów : xStocks — pominięte tokeny bez dowodu rezerw mogą być warte do USD wartości produktu : emitent może nie publikować dowodu dla tokenów w obiegu; produkt dalej w sumach tylko uwaga": {
-"n": 75,
+"n": 76,
 "od": "2026-12-18T12:19:06+00:00",
-"ost": "2026-12-24T14:05:24+00:00"
+"ost": "2026-12-24T17:39:34+00:00"
 },
 "tokenizowane aktywa: zmiana produktów z listy — własna vs źródło różnica pkt proc., próg ; źródło liczy od punktu godzinowego sprzed , my od dziennego zapisu z chwili pobrania — sprawdzić, czy różnica się utrzymuje": {
 "n": 19,
@@ -356,10 +366,15 @@
 "od": "2026-12-21T07:26:51+00:00",
 "ost": "2026-12-24T16:50:26+00:00"
 },
+"źródła bez odpowiedzi w ostatnim przebiegu: polska _knf, rosja_bis": {
+"n": 1,
+"od": "2026-12-24T17:39:34+00:00",
+"ost": "2026-12-24T17:39:34+00:00"
+},
 "źródła odpowiadają, ale nie przybywa danych : interwencje/ca/s stoi ostatnia data , zwykle co": {
-"n": 12,
+"n": 13,
 "od": "2026-12-24T01:30:38+00:00",
-"ost": "2026-12-24T16:50:26+00:00"
+"ost": "2026-12-24T17:39:34+00:00"
 }
 },
 "v": 1
