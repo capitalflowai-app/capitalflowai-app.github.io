@@ -41403,3 +41403,23 @@ test('v731: słownik narzędzi — polski i angielski pełne, te same wstawki, b
   for (const k in X.pl) { const w = s => (s.match(/\{\w+\}/g) || []).sort().join(); assert.equal(w(X.pl[k]), w(X.en[k]), k); for (const s of [X.pl[k], X.en[k]]) assert.ok(s && !/binance|tradingview|(?<!\p{L})(kup|sprzedaj|buy|sell)(?!\p{L})/iu.test(s), k + ': ' + s); }
   const uz = new Set([...html.matchAll(/t\('(wt\.[a-z0-9.]+)'/g)].map(x => x[1]).filter(k => !k.endsWith('.'))); for (const k of uz) assert.ok(k in X.pl, k);
 });
+
+/* ===================== v732: drobne poprawki „Wykresów” ===================== */
+test('v732: tydzień z za krótkiej historii kontraktu — ceny z pliku; dłuższy kontrakt i inne interwały bez zmian', async () => {
+  const st = 7 * 864e5, t0 = Date.parse('2024-01-01T00:00:00Z'), now = t0 + 104 * st + 36e5; class D extends Date { static now() { return now; } }
+  const hyp = n => V669.lam([[0, 100], [n, 120]], st, t0 + (105 - n) * st).map(x => ({t: x[0], o: String(x[1]), h: String(x[2]), l: String(x[3]), c: String(x[4]), v: '1'}));
+  const d = []; for (let i = 0; i < 400; i++) d.push([new Date(now - 864e5 * (400 - i)).toISOString().slice(0, 10), 1000 + i]);
+  let n = 12; const zr = (srv) => V669.zrob({Date: D, fetch: () => Promise.resolve({ok: true, json: () => Promise.resolve(hyp(n))}), srv}), plik = q => Promise.resolve(q === 'indeksy' ? {ix: {GSPC: {d}}} : null);
+  const M = zr(plik); assert.equal(await M.wfPob('SPX', '1w'), true); let X = M.WF.d['SPX|1w']; assert.equal(X.z, 'p'); assert.equal(X.kr, 1); assert.ok(X.S.length >= 56, String(X.S.length));
+  await M.wfPob('SPX', '1w'); assert.equal(X.z, 'p', 'odświeżenie nie wraca do krótkiej historii');
+  n = 80; const K = zr(plik); await K.wfPob('SPX', '1w'); X = K.WF.d['SPX|1w']; assert.equal(X.z, 'h'); assert.equal(X.kr, 0); assert.equal(X.S.length, 79, 'pierwszy, niepełny tydzień odpada');
+  n = 12; const B = zr(() => Promise.reject(new Error('sieć'))); await B.wfPob('SPX', '1w'); X = B.WF.d['SPX|1w']; assert.equal(X.z, 'h', 'plik nie odpowiada — zostaje to, co jest'); assert.equal(X.S.length, 11);
+});
+test('v732: punkty pivot bez powtarzania punktu głównego, prawdziwy minus przy CCI, teksty', () => {
+  const E = V731.strona(), G = {t: {}, r: {cci: -1}, w: {}, u: {}}, lv = [['R2', 130], ['R1', 120], ['P', 110], ['S1', 95], ['S2', 80]];
+  const w = c => E.wfWniosek('piv', {c, glos: {G}, piv: {P: 110, lv}}, 'SPX', '1d', [])[1];
+  for (const c of [112, 108]) { const x = w(c); assert.ok(/"k":"R1"/.test(x) && /"k":"S1"/.test(x) && !/"k":"P"/.test(x), x); }
+  assert.ok(E.wfWniosek('cci', {c: 1, cci: [-113.4], glos: {G}}, 'SPX', '1d', [])[1].includes('"v":"−113"'));
+  const m = html.match(/const EXTRA402=(\{[\s\S]*?\});\nfor\(const l in EXTRA402\)/); assert.ok(m); const X = JSON.parse(m[1]); assert.deepEqual(Object.keys(X), ['pl', 'en']); assert.deepEqual(Object.keys(X.pl), Object.keys(X.en));
+  assert.ok(html.includes("t(X.kr?'wf.note.kr':wfZywy(m)?'wf.note.p':'wf.note.d')"));
+});

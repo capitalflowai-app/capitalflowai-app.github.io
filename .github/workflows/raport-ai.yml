@@ -28,7 +28,7 @@ concurrency:
 jobs:
   raport:
     runs-on: ubuntu-24.04
-    timeout-minutes: 40   # v597: pobranie modelu (5 GB) i praca bez karty graficznej
+    timeout-minutes: 75   # v597: pobranie modelu (5 GB) i praca bez karty graficznej; v732: zapas (24.12 sam raport tygodniowy zajął 25 min, a po nim są jeszcze cztery teksty)
     permissions:
       contents: write          # zapis kontrola/raport-ai.md
       issues: write            # zgłoszenie z raportem (e-mail od GitHuba)
@@ -70,13 +70,6 @@ jobs:
           LD_LIBRARY_PATH="$D" nohup "$D/llama-server" -m model.gguf -c 16384 -t "$(nproc)" --host 127.0.0.1 --port 8080 --jinja > serwer.log 2>&1 &
           for i in $(seq 1 150); do if curl -fs http://127.0.0.1:8080/health > /dev/null; then echo "model gotowy"; exit 0; fi; sleep 2; done
           tail -20 serwer.log; exit 1
-      - name: Raport AI — darmowy model na serwerze GitHuba (v597; bez opłat)
-        if: vars.AI_PLATNE != 'tak' && github.event.schedule != '40 5 * * *' && inputs.tryb != 'dzis'
-        env:
-          AI_LOKALNE: '1'
-          AI_LOKALNE_MODEL: Qwen3-8B   # bez GITHUB_TOKEN: żadnych zgłoszeń ani e-maili (decyzja właściciela 16.12.2026) — raport tylko w pliku i na stronie
-          SITE_URL: https://capitalflowai-app.github.io
-        run: python3 narzedzia/raport_ai.py
       - name: Dziś w kilku zdaniach — tekst AI z liczb strony (v599; bez opłat; każda liczba sprawdzana)
         if: github.event_name != 'schedule' || github.event.schedule == '40 5 * * *'
         run: python3 narzedzia/ai_dzis.py
@@ -89,6 +82,15 @@ jobs:
       - name: Stopy i inflacja w kilku zdaniach — tekst AI z liczb karty banków centralnych (v730; bez opłat; każda liczba sprawdzana)
         if: github.event_name != 'schedule' || github.event.schedule == '40 5 * * *'
         run: python3 narzedzia/ai_stopy.py
+      - name: Raport AI — darmowy model na serwerze GitHuba (v597; bez opłat)
+        if: vars.AI_PLATNE != 'tak' && github.event.schedule != '40 5 * * *' && inputs.tryb != 'dzis'
+        env:
+          AI_LOKALNE: '1'
+          AI_LOKALNE_MODEL: Qwen3-8B   # bez GITHUB_TOKEN: żadnych zgłoszeń ani e-maili (decyzja właściciela 16.12.2026) — raport tylko w pliku i na stronie
+          SITE_URL: https://capitalflowai-app.github.io
+        run: python3 narzedzia/raport_ai.py
+        timeout-minutes: 30   # v732: po tekstach dnia, żeby na niego nie czekały; gdy nie zdąży, reszta i tak się zapisuje
+        continue-on-error: true
       - name: Zapisz raport w repozytorium
         continue-on-error: true
         run: |

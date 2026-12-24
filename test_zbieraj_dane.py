@@ -95443,3 +95443,32 @@ class NarzedziaAtV731(unittest.TestCase):
         J = json.loads(json.dumps(AiDzisV599.J)); now = AiDzisV599.NOW; f = lambda h: (now + datetime.timedelta(hours=h)).strftime('%Y-%m-%dT%H:%MZ')
         J.setdefault('a2', {})['cal'] = [{'t': f(-3), 'k': 'a'}, {'t': f(0), 'k': 'a'}, {'t': f(4), 'k': 'b'}]; w = [x for x in m.fakty(J, now, {'a': 'Odczyt A', 'b': 'Odczyt B'}) if x.startswith('W kalendarzu')]
         self.assertEqual(len(w), 1); self.assertIn('Odczyt B', w[0])
+
+
+class RaportAiCzasV732(unittest.TestCase):
+    """v732 (24.12.2026): darmowy model nie zdążył z raportem tygodniowym w 25 minut, a teksty dnia czekały za nim — krótsze wejście, raport na końcu, zapis zawsze."""
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+
+    def _m(self):
+        import importlib.util
+        s = importlib.util.spec_from_file_location('v732_raport_ai', os.path.join(self.ROOT, 'narzedzia', 'raport_ai.py')); m = importlib.util.module_from_spec(s); s.loader.exec_module(m); return m
+
+    def test_wejscie_bez_powtorek(self):
+        m = self._m(); w = '\n\n### '.join(['DZIŚ: x', 'TRWA TERAZ — a', 'Historia 60 dni — b', 'Kontrola strony (c)', 'Awarie wg kontroli (d)\n{"x": 1}', 'Ostatnie 7 dni kontroli (e)', 'Stan danych (f)\n{"y": 2}'])
+        t = m.cialo_lokalne('M', w)['messages'][1]['content']
+        for s in ('DZIŚ: x', 'TRWA TERAZ', 'Historia 60 dni', 'Kontrola strony', 'Ostatnie 7 dni'):
+            self.assertIn(s, t)
+        self.assertNotIn('Awarie wg kontroli', t); self.assertNotIn('Stan danych', t); self.assertIn('/no_think', t)
+        self.assertLess(len(m.cialo_lokalne('M', 'a' * 50000)['messages'][1]['content']), m.LOKALNE_LIMIT_WEJSCIA + 200); self.assertLessEqual(m.LOKALNE_LIMIT_WEJSCIA, 8000)
+        zr = open(os.path.join(self.ROOT, 'narzedzia', 'raport_ai.py'), encoding='utf-8').read()
+        for s in m.LOKALNE_BEZ:
+            self.assertIn("'### " + s, zr, 'nazwa części istnieje w zbierz()')
+
+    def test_kolejnosc_i_czas(self):
+        import re
+        y = open(os.path.join(self.ROOT, '.github', 'workflows', 'raport-ai.yml'), encoding='utf-8').read(); m = self._m()
+        i = [y.index(s) for s in ('run: python3 narzedzia/ai_dzis.py', 'run: python3 narzedzia/ai_obce.py', 'run: python3 narzedzia/ai_krypto.py', 'run: python3 narzedzia/ai_stopy.py', '- name: Raport AI — darmowy model', '- name: Zapisz raport')]
+        self.assertEqual(i, sorted(i), 'teksty dnia przed raportem tygodniowym')
+        krok = y.split('- name: Raport AI — darmowy model')[1].split('- name:')[0]; self.assertIn('continue-on-error: true', krok)
+        limit = int(re.search(r'timeout-minutes: (\d+)', krok).group(1)); praca = int(re.search(r'\n    timeout-minutes: (\d+)', y).group(1))
+        self.assertGreater(limit * 60, m.LOKALNE_TIMEOUT_S); self.assertGreaterEqual(praca, limit + 40)

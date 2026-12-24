@@ -33,7 +33,8 @@ GH_MODELE = ('openai/gpt-4.1', 'openai/gpt-4o', 'openai/gpt-4.1-mini', 'openai/g
 GH_LIMIT_WEJSCIA = 12000   # znaki — darmowy limit to ok. 8000 tokenów wejścia na zapytanie
 LOKALNE_URL = 'http://127.0.0.1:8080/v1/chat/completions'   # v597: model otwarty uruchomiony na serwerze GitHuba (llama.cpp) — bez opłat
 LOKALNE_TIMEOUT_S = 1500   # serwer bez karty graficznej: ok. 5 słów/s
-LOKALNE_LIMIT_WEJSCIA = 12000   # znaki (ok. 7500 tokenów; okno modelu 16384 — v598: przy 8192 raport był ucinany)
+LOKALNE_LIMIT_WEJSCIA = 8000   # znaki (okno modelu 16384 — v598: przy 8192 raport był ucinany); v732: 12000 znaków to ok. 8500 tokenów i 20–25 minut czytania
+LOKALNE_BEZ = ('Awarie wg kontroli', 'Stan danych')   # v732: surowe dane powtarzające części „TRWA TERAZ” i „Kontrola strony”
 _MYSLI = re.compile(r'<think>.*?</think>', re.S)
 PREFIKS_KLUCZA = 'sk-ant-'   # klucz pod ogólną nazwą (np. API_KEY) innego dostawcy nigdy nie trafi do api.anthropic.com
 _ZLY = re.compile(r'[\x00-\x20\x7f]')
@@ -306,6 +307,7 @@ def post_lokalne(cialo, timeout=LOKALNE_TIMEOUT_S):
 
 def cialo_lokalne(model, fakty):
     """v597: format zgodny z OpenAI; „/no_think” wyłącza tryb rozumowania modeli Qwen3 (krócej i szybciej)."""
+    fakty = '\n\n### '.join(c for c in fakty.split('\n\n### ') if not c.startswith(LOKALNE_BEZ))   # v732
     return {'model': model, 'max_tokens': MAX_TOKENS, 'temperature': 0.3,
             'messages': [{'role': 'system', 'content': SYSTEM_GH},
                          {'role': 'user', 'content': 'Napisz raport tygodniowy. /no_think\n<dane>\n' + fakty[:LOKALNE_LIMIT_WEJSCIA] + '\n</dane>'}]}
