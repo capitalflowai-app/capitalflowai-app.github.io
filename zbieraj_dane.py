@@ -21844,11 +21844,15 @@ INS_SKIP_KEEP = 60      # tyle dni bez indeksu (weekendy, święta) pamiętamy �
 INS_BLEDY = 3           # tyle kolejnych błędów sieci/serwera = koniec części na ten przebieg (reszta zostaje w kolejce)
 INS_PROBY = 3           # tyle przebiegów z błędem sieci/serwera dla jednego zgłoszenia = zgłoszenie pominięte (n_fail, notatka) — dzień nie utknie
 INS_TIMEOUT = 15
-INS_DUZE = 2e9          # USD: zgłoszenie od tej kwoty trafia do `duze` (spółka, akcje, cena, numer), żeby dało się sprawdzić, co stoi za sumą dnia
+INS_DUZE = 2e8          # USD (v748; dawniej 2e9): zgłoszenie od tej kwoty trafia do `duze` (spółka, akcje, cena, numer), żeby dało się sprawdzić, co stoi za sumą dnia
 INS_POZA = 10e9         # USD: jedno zgłoszenie od tej kwoty nie wchodzi do sum — strona podaje je osobno. 25.11.2026 suma zakupów 104 mld i 5.11 suma sprzedaży 68 mld przy zwykłych 0,05–0,4 i 0,1–5 mld (70 dni)
-INS_DUZE_N = 60         # tyle ostatnich dużych zgłoszeń w pliku
+INS_DUZE_N = 200        # tyle ostatnich dużych zgłoszeń w pliku
+INS_WIEL = (2e8, 1e9)   # v748: USD: dzień z sumą zakupów albo sprzedaży od tych kwot, odczytany przed v748, czytamy jeszcze raz (mediany dnia: 72 i 542 mln)
+INS_CENA_X = 3.0        # v748: cena w zgłoszeniu ponad tyle razy wyższa od giełdowej = błąd zapisu albo inna waluta → poza sumami. Zwykła różnica to kilka procent (transakcja 1–2 dni wcześniej)
+INS_CENA_SES = 3        # v748: tyle kolejnych dni wstecz szukamy notowań, gdy w dniu zgłoszenia giełda nie pracowała
+INS_INNE = re.compile(r'preferred|preference|\bnotes?\b|\bbonds?\b|debenture|warrant|\bunits?\b|\brights?\b', re.I)   # v748: papiery, których ceny nie wolno porównywać z kursem akcji
 INS_SRC = ('Zgłoszenia insiderów Form 4 do amerykańskiego nadzoru giełdowego (SEC EDGAR: indeks dzienny i dokumenty zgłoszeń) — odczyt własny; '
-           'liczone tylko kod P (zakup) i S (sprzedaż) — na rynku albo prywatnie, akcje × cena ze zgłoszenia; jedno zgłoszenie od 10 mld USD poza sumami, w polu duze; dzień = data zgłoszenia; każde zgłoszenie raz; '
+           'liczone tylko kod P (zakup) i S (sprzedaż) — na rynku albo prywatnie, akcje × cena ze zgłoszenia; zgłoszenie od 10 mld USD albo z ceną ponad 3 razy wyższą od giełdowej (notowania dzienne rynku USA: Massive) poza sumami, w polu duze; dzień = data zgłoszenia; każde zgłoszenie raz; '
            'informacja publiczna SEC — wolno kopiować i rozpowszechniać bez zgody (sec.gov/privacy#dissemination); SEC prosi o wskazanie źródła')
 _INS_ROW = re.compile(r'^4\s{2,}(.*?)\s{2,}(\d+)\s+(\d{8})\s+(edgar/data/\S+\.txt)\s*$')
 _INS_TICK = re.compile(r'^[A-Z][A-Z0-9.\-]{0,9}$')
@@ -21928,7 +21932,7 @@ def ins_parse_doc(text):
         raise ValueError('brak dokumentu ownershipDocument')
     tick = (_ins_val(root, 'issuer/issuerTradingSymbol') or '').upper().replace(' ', '')
     o = {'issuer': _ins_val(root, 'issuer/issuerName'), 'ticker': tick if _INS_TICK.match(tick) and tick not in ('NONE', 'N/A', 'NA') else None,
-         'buy': 0.0, 'sell': 0.0, 'n_buy': 0, 'n_sell': 0, 'mx': {'buy': [0.0, 0.0, 0.0], 'sell': [0.0, 0.0, 0.0]}}   # mx: największy wiersz [USD, akcje, cena]
+         'buy': 0.0, 'sell': 0.0, 'n_buy': 0, 'n_sell': 0, 'mx': {'buy': [0.0, 0.0, 0.0, ''], 'sell': [0.0, 0.0, 0.0, '']}}   # mx: największy wiersz [USD, akcje, cena, rodzaj papieru]
     for tr in root.findall('nonDerivativeTable/nonDerivativeTransaction'):
         code = (_ins_val(tr, 'transactionCoding/transactionCode') or '').upper()
         ad = (_ins_val(tr, 'transactionAmounts/transactionAcquiredDisposedCode/value') or '').upper()
@@ -21936,29 +21940,92 @@ def ins_parse_doc(text):
         px = _ins_num(_ins_val(tr, 'transactionAmounts/transactionPricePerShare/value'))
         if sh is None or px is None:
             continue
+        tyt = _ins_val(tr, 'securityTitle/value') or ''
         if code == 'P' and ad == 'A':
-            o['buy'] += sh * px; o['n_buy'] += 1; o['mx']['buy'] = max(o['mx']['buy'], [sh * px, sh, px])
+            o['buy'] += sh * px; o['n_buy'] += 1; o['mx']['buy'] = max(o['mx']['buy'], [sh * px, sh, px, tyt])
         elif code == 'S' and ad == 'D':
-            o['sell'] += sh * px; o['n_sell'] += 1; o['mx']['sell'] = max(o['mx']['sell'], [sh * px, sh, px])
+            o['sell'] += sh * px; o['n_sell'] += 1; o['mx']['sell'] = max(o['mx']['sell'], [sh * px, sh, px, tyt])
     return o
 
 
 def ins_duze(out, day, f, d):
-    """Zgłoszenia od INS_DUZE → out['duze']: [dzień, spółka, ticker, 'buy'|'sell', USD, akcje i cena największego wiersza, numer, 1 = poza sumami].
+    """Zgłoszenia od INS_DUZE → out['duze']: [dzień, spółka, ticker, 'buy'|'sell', USD, akcje i cena największego wiersza, numer, 1 = poza sumami (kwota), 2 = poza sumami (cena; ins_ceny)]
+    i — po sprawdzeniu ceny (v748) — dziesiąte pole: zamknięcie na giełdzie albo None (brak notowań, papier inny niż akcje).
     Kwota od INS_POZA jest wyjmowana z dokumentu (d zmieniane w miejscu), więc nie trafia do sum, liczby zgłoszeń ani listy spółek."""
     acc = f.rsplit('/', 1)[-1]
     for k in ('buy', 'sell'):
         if d[k] < INS_DUZE:
             continue
         poza = 1 if d[k] >= INS_POZA else 0
-        w = [day, d['issuer'] or d['ticker'] or f.split('/')[2], d['ticker'], k, round(d[k], 2), d['mx'][k][1], d['mx'][k][2], acc, poza]
+        w = [day, d['issuer'] or d['ticker'] or f.split('/')[2], d['ticker'], k, round(d[k], 2), d['mx'][k][1], d['mx'][k][2], acc, poza] + ([None] if INS_INNE.search(d['mx'][k][3]) else [])
         out['duze'] = sorted([r for r in ins_duze_ok(out.get('duze')) if (r[7], r[3]) != (acc, k)] + [w], key=lambda r: (r[0], r[7]))[-INS_DUZE_N:]
         if poza:
             d[k], d['n_' + k] = 0.0, 0
 
 
 def ins_duze_ok(a):
-    return [r for r in (a if isinstance(a, list) else []) if isinstance(r, list) and len(r) == 9 and isinstance(r[0], str)]
+    return [r for r in (a if isinstance(a, list) else []) if isinstance(r, list) and len(r) in (9, 10) and isinstance(r[0], str)]
+
+
+def _ins_ms(d, key):
+    """Notowania całego rynku USA z dnia d bez korekty o podziały akcji (zgłoszenie też podaje cenę z dnia transakcji) → słownik JSON. Jedyne miejsce sieci tej części (testy je łatają)."""
+    return json.loads(get_bytes_maks(ETF_URL.replace('adjusted=true', 'adjusted=false').format(d=d, key=key), None, timeout=KAP_MS_TIMEOUT, maks=KAP_MS_MAXB).decode('utf-8'))
+
+
+def ins_rynek(ceny, tick, px):
+    """Zamknięcie spółki z kap_ms_ceny; przy kilku klasach akcji (BRK.A, BRK.B) — najbliższe cenie ze zgłoszenia. Brak notowań = None."""
+    if not tick or not px or px <= 0:
+        return None
+    b = re.split(r'[.\-]', tick)[0]
+    return min((ceny[w][0] for w in dict.fromkeys((tick, tick.replace('-', '.'), b + '.A', b + '.B')) if w in ceny), key=lambda c: max(c / px, px / c), default=None)
+
+
+def ins_odejmij(out, r):
+    """Zgłoszenie z błędną ceną wychodzi z sumy i liczby zgłoszeń swojego dnia; gdy to dzień pokazany na stronie — także z listy spółek, stosunku i udziału."""
+    i = 1 if r[3] == 'buy' else 2
+    for h in out['hist']:
+        if h[0] == r[0]:
+            h[i] = max(0.0, round((h[i] or 0.0) - r[4], 2))
+            if len(h) >= 5 and h[i + 2]:
+                h[i + 2] -= 1
+    if out.get('day') != r[0]:
+        return
+    out[r[3] + 's_usd'] = max(0.0, round((out.get(r[3] + 's_usd') or 0.0) - r[4], 2)); out['n_' + r[3]] = max(0, (out.get('n_' + r[3]) or 0) - 1)
+    top = [[x[0], x[1], round(x[2] - r[4], 2)] if x[0] == r[1] and x[1] == r[2] else x for x in out.get('top_' + r[3] + 's') or []]
+    out['top_' + r[3] + 's'] = sorted((x for x in top if x[2] > 0.5), key=lambda x: (-x[2], str(x[0])))
+    _ins_udzial(out)
+
+
+def ins_ceny(out, key, pobierz=None, spij=time.sleep):
+    """v748: duże zgłoszenia (`duze`) bez sprawdzonej ceny → porównanie z zamknięciem na giełdzie w dniu zgłoszenia; jeden dzień na przebieg, od najnowszego. Cena ponad INS_CENA_X razy wyższa
+    = zgłoszenie poza sumami (znacznik 2). Dzień jeszcze czytany czeka. Błąd sieci = nic się nie zmienia, następna próba w kolejnym przebiegu. Zwraca liczbę zgłoszeń odrzuconych."""
+    rows = [r for r in ins_duze_ok(out.get('duze')) if len(r) == 9 and not (r[0] == out.get('day') and out.get('done') is False)]
+    if not key or not rows:
+        return 0
+    d, n = max(r[0] for r in rows), 0
+    q, ceny = datetime.date.fromisoformat(d), {}
+    try:
+        for i in range(INS_CENA_SES):
+            if i:
+                q = etf_prev_day(q); spij(KAP_MS_ODSTEP)
+            ceny = kap_ms_ceny((pobierz or _ins_ms)(q.isoformat(), key))
+            if ceny:
+                break
+    except Exception as e:  # noqa: BLE001 — bez treści błędu (adres zawiera klucz)
+        META['notes'].append(f'Insiderzy: ceny giełdowe z {q.isoformat()} niedostępne ({type(e).__name__}) — sprawdzenie dużych zgłoszeń w następnym przebiegu'); ceny = {}
+    if not ceny:
+        out.setdefault('cena_stop', NOW)   # od kiedy nie da się sprawdzać (uwaga w kontroli po kilku dniach)
+        return 0
+    out.pop('cena_stop', None)
+    for r in rows:
+        if r[0] != d:
+            continue
+        r.append(ins_rynek(ceny, r[2], r[6]))
+        if r[9] and r[6] > INS_CENA_X * r[9]:
+            if r[8] == 0:
+                ins_odejmij(out, r)
+            r[8] = 2; n += 1
+    return n
 
 
 def ins_top(iss, key):
@@ -22025,6 +22092,13 @@ def _ins_err(e):
             pass
 
 
+def _ins_udzial(out):
+    """Stosunek zakupów do sprzedaży i udział zakupów z sum dnia (brak sumy = None)."""
+    b, s = out.get('buys_usd'), out.get('sells_usd'); ok = b is not None and s is not None
+    out['ratio'] = round(b / s, 3) if ok and s > 0 else None
+    out['share'] = round(100.0 * b / (b + s), 1) if ok and b + s > 0 else None
+
+
 def _ins_final(out):
     """Sumy, stosunek, udział, największe spółki i wiersz historii z bieżącego stanu dnia (żadnego odczytanego zgłoszenia = None, nie zero)."""
     iss = out.get('iss') if isinstance(out.get('iss'), dict) else {}
@@ -22035,9 +22109,10 @@ def _ins_final(out):
     # liczby zgłoszeń z zakupem/sprzedażą: tylko gdy coś odczytano (inaczej „0 zgłoszeń” pod „—” udawałoby wiedzę)
     nb, ns = (int(out.get('n_buy') or 0), int(out.get('n_sell') or 0)) if read else (None, None)
     out['n_buy'], out['n_sell'] = nb, ns
-    out['ratio'] = round(b / s, 3) if read and s > 0 else None
-    out['share'] = round(100.0 * b / (b + s), 1) if read and (b + s) > 0 else None
+    _ins_udzial(out)
     out['top_buys'], out['top_sells'] = ins_top(iss, 2), ins_top(iss, 3)
+    if out.get('done'):
+        out['cena_dni'] = sorted(set(out.get('cena_dni') or []) | {out['day']})[-INS_HIST:]   # v748: dni odczytane z listą zgłoszeń od INS_DUZE
     out['hist'] = ins_hist(out.get('hist'), [out['day'], b, s, nb, ns])
     if isinstance(out.get('n_filings'), int) and isinstance(out.get('n_queued'), int) and out['n_filings'] > out['n_queued']:
         out['notes'].append(f"{out['day']}: {out['n_filings']} zgłoszeń Form 4 — policzono pierwsze {out['n_queued']}")
@@ -22053,8 +22128,8 @@ def ins_zalegle(out, prev, now, zostalo, contact):
     def wiek_h(d):
         t = _ix_dt(prob.get(d))
         return (now - t).total_seconds() / 3600 if t else None
-    zn = set(out.get('duze_dni') or []) | {r[0] for r in ins_duze_ok(out.get('duze'))}
-    wiel = [r[0] for r in out['hist'][:-1] if len(r) >= 3 and max(r[1] or 0, r[2] or 0) >= INS_DUZE and r[0] not in zn]   # v743: dni policzone, zanim zapisywaliśmy duże zgłoszenia
+    zn = set(out.get('cena_dni') or [])
+    wiel = [r[0] for r in out['hist'][:-1] if len(r) >= 3 and ((r[1] or 0) >= INS_WIEL[0] or (r[2] or 0) >= INS_WIEL[1]) and r[0] not in zn]   # v743/v748: dni policzone, zanim zapisywaliśmy duże zgłoszenia
     prob = {d: t for d, t in _dict(prev.get('zal_prob')).items() if d in out['skipped'] or d in wiel}
     stare = prev.get('skipped') if isinstance(prev.get('skipped'), list) else []
     prob.update({x: now.isoformat() for x in out['skipped'] if x not in stare and datetime.date.fromisoformat(x).weekday() < 5})   # pominięte w tym przebiegu — następna próba dopiero po INS_ZAL_H
@@ -22077,9 +22152,8 @@ def ins_zalegle(out, prev, now, zostalo, contact):
             out['hist'] = ins_hist(out['hist'] + w['hist'][-1:], out['hist'][-1]) if out['hist'] else w['hist'][-1:]
             prob.pop(d); nr = {(r[7], r[3]) for r in ins_duze_ok(w.get('duze'))}
             out['duze'] = sorted([r for r in ins_duze_ok(out.get('duze')) if (r[7], r[3]) not in nr] + ins_duze_ok(w.get('duze')), key=lambda r: (r[0], r[7]))[-INS_DUZE_N:]
-            if d in wiel:
-                out['duze_dni'] = sorted(set(out.get('duze_dni') or []) | {d})[-INS_DUZE_N:]
-            else:
+            out['cena_dni'] = sorted(set(out.get('cena_dni') or []) | {d})[-INS_HIST:]
+            if d not in wiel:
                 out['skipped'].remove(d)
                 META['notes'].append(f'Insiderzy: {d} uzupełniony w historii (indeks pojawił się później)')
     if prob:
@@ -22102,7 +22176,7 @@ def build_insider(prev=None, now=None, budget=None, contact=None):
         budget = INS_BUDGET_LATE if late else INS_BUDGET
     prev = prev if isinstance(prev, dict) else {}
     keep = ('day', 'done', 'day_at', 'done_at', 'n_filings', 'n_queued', 'n_parsed', 'n_fail', 'buys_usd', 'sells_usd', 'n_buy', 'n_sell',
-            'ratio', 'share', 'top_buys', 'top_sells', 'checked', 'pending', 'iss', 'tries', 'duze', 'duze_dni')
+            'ratio', 'share', 'top_buys', 'top_sells', 'checked', 'pending', 'iss', 'tries', 'duze', 'cena_dni', 'cena_stop')
     out = {'at': NOW, 'src': INS_SRC, 'ok': {'sec': True}, 'max': INS_MAX, 'notes': []}
     out.update({k: prev[k] for k in keep if k in prev})
     out['hist'] = [r for r in (prev.get('hist') or []) if isinstance(r, list)]
@@ -37374,7 +37448,7 @@ def main():
             save('insider', {'at': NOW, 'v': 1, 'off': True, 'powod': 'brak adresu kontaktowego wymaganego przez urząd (sekret SEC_CONTACT) — część wyłączona'})
     else:
         try:
-            ins = build_insider(prev_ins if not (prev_ins or {}).get('off') else None, contact=sec_contact); save('insider', ins); META['ok']['insider'] = bool((ins.get('ok') or {}).get('sec'))
+            ins = build_insider(prev_ins if not (prev_ins or {}).get('off') else None, contact=sec_contact); ins_ceny(ins, klucz('MASSIVE_KEY')); save('insider', ins); META['ok']['insider'] = bool((ins.get('ok') or {}).get('sec'))
         except Exception as e:
             META['errors'].append(mask(f'Insiderzy: {e}')); META['ok']['insider'] = False
             if prev_ins and not prev_ins.get('off'):

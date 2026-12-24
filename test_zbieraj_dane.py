@@ -96036,7 +96036,7 @@ class InsiderDuzeV743(unittest.TestCase):
     def test_stare_dni(self):
         p = {'at': 'x', 'day': '2026-09-28', 'done': True, 'checked': '2026-09-28', 'buys_usd': 5.0, 'sells_usd': 6.0, 'hist': [['2026-09-24', 1.0, 2.0, 1, 1], ['2026-09-25', 104e9, 7.0, 9, 9], ['2026-09-28', 5.0, 6.0, 1, 1]], 'skipped': []}
         calls = []; o = self.b._run(p, self.PN, calls, self.dok, {'20260925': self.b.IDX}); self.assertEqual(len(calls), 4)
-        self.assertEqual((o['hist'][1][:2], len(o['hist']), len(o['duze']), o['duze_dni'], o['day'], o['buys_usd'], 'zal_prob' in o), (['2026-09-25', 500.0], 3, 2, ['2026-09-25'], '2026-09-28', 5.0, False))
+        self.assertEqual((o['hist'][1][:2], len(o['hist']), len(o['duze']), o['cena_dni'], o['day'], o['buys_usd'], 'zal_prob' in o), (['2026-09-25', 500.0], 3, 2, ['2026-09-25'], '2026-09-28', 5.0, False))
         calls.clear(); self.b._run(o, self.PN, calls); self.assertEqual(calls, [], 'odczytane raz — suma 3 mld już wyjaśniona')
         blad = self.b._run(p, self.PN, calls); self.assertEqual((len(calls), blad['hist'][1][1], list(blad['zal_prob'])), (1, 104e9, ['2026-09-25'])); calls.clear()
         self.b._run(blad, self.PN + datetime.timedelta(hours=2), calls); self.assertEqual(calls, [], 'po nieudanej próbie następna dopiero po dobie')
@@ -96161,3 +96161,62 @@ class SesjaFredV747(unittest.TestCase):
         with mock.patch.object(zd, 'ici_pobierz', side_effect=RuntimeError('przerwa')):
             o = zd.build_ici(prev, datetime.datetime(2026, 12, 24, 17, 0, tzinfo=datetime.timezone.utc))
         self.assertEqual(o['lt']['sum4'], {'to': '2026-12-16', 'v': [4.0] * n}); self.assertIsNone(prev['lt']['sum4'], 'poprzedni plik bez zmian')
+
+
+class InsiderCenaV748(unittest.TestCase):
+    """v748: duże zgłoszenie z ceną ponad 3 razy wyższą od giełdowej wychodzi z sum dnia (30.11.2026: Loop Industries, 203 zamiast ok. 2 USD); dni sprzed zmiany czytane jeszcze raz; kontrola przy dłuższej awarii notowań."""
+
+    def setUp(self):
+        self.b = InsiderV121(); self.b.setUp(); self.addCleanup(self.b.tearDown); self.addCleanup(zd.META['notes'].clear); self.pyt = []
+
+    def gielda(self, c, puste=()):
+        def f(d, key):
+            self.pyt.append((d, key))
+            return {'status': 'OK', 'results': [] if d in puste else [{'T': t, 'c': v, 'v': 10} for t, v in c.items()]}
+        return f
+
+    def loop(self, **k):
+        r = ['2026-11-30', 'Loop Industries, Inc.', 'LOOP', 'buy', 3226569526.49, 15893835.0, 203.0, 'n1.txt', 0]
+        return dict({'day': '2026-12-23', 'done': True, 'buys_usd': 5.0, 'sells_usd': 6.0, 'hist': [['2026-11-30', 3906166918.55, 950932735.26, 98, 160], ['2026-12-23', 5.0, 6.0, 1, 1]], 'duze': [r]}, **k)
+
+    def test_loop(self):
+        o = self.loop(); self.assertEqual(zd.ins_ceny(o, 'KLUCZ', self.gielda({'LOOP': 2.05})), 1)
+        self.assertEqual((o['hist'], o['duze'][0][8:], o['buys_usd']), ([['2026-11-30', 679597392.06, 950932735.26, 97, 160], ['2026-12-23', 5.0, 6.0, 1, 1]], [2, 2.05], 5.0)); self.assertEqual(self.pyt, [('2026-11-30', 'KLUCZ')])
+        self.assertEqual((zd.ins_ceny(o, 'KLUCZ', self.gielda({'LOOP': 2.05})), len(self.pyt), o['hist'][0][1]), (0, 1, 679597392.06), 'odjęte raz, bez następnych zapytań')
+
+    def test_dobra_cena_brak_notowan_i_blad(self):
+        for c, w in (({'LOOP': 190.0}, 190.0), ({'LOOP': 68.0}, 68.0), ({'INNA': 1.0}, None)):
+            o = self.loop(); self.assertEqual((zd.ins_ceny(o, 'K', self.gielda(c)), o['duze'][0][8:], o['hist'][0][1]), (0, [0, w], 3906166918.55))
+        def zle(d, key):
+            raise RuntimeError('https://x/?apiKey=' + key)
+        o = self.loop(); self.assertEqual((zd.ins_ceny(o, 'TAJNY', zle), len(o['duze'][0]), o['cena_stop']), (0, 9, zd.NOW)); self.assertNotIn('TAJNY', json.dumps([zd.META['notes'], o])); self.assertTrue(zd.META['notes'])
+        zd.ins_ceny(o, 'K', self.gielda({'LOOP': 2.0})); self.assertNotIn('cena_stop', o)
+        self.assertEqual((zd.ins_ceny(self.loop(), '', zle), zd.ins_ceny({'hist': []}, 'K', zle)), (0, 0))
+
+    def test_dzien_bez_sesji_i_dzien_w_toku(self):
+        o = self.loop(); zd.ins_ceny(o, 'K', self.gielda({'LOOP': 2.0}, ('2026-11-30',)), lambda s: None); self.assertEqual(([d for d, _ in self.pyt], o['duze'][0][8]), (['2026-11-30', '2026-11-27'], 2))
+        o = self.loop(day='2026-11-30', done=False); self.pyt.clear(); self.assertEqual((zd.ins_ceny(o, 'K', self.gielda({})), self.pyt), (0, []))
+
+    def test_dzien_pokazany_na_stronie(self):
+        dok = dict(self.b._docs(), **{self.b.F2: self.b._doc('Loop Industries, Inc.', 'LOOP', [('P', 'A', 15893835, 203.0)])})
+        o = self.b._run(None, self.b.SAT, [], dok, {'20260925': self.b.IDX}); self.assertEqual((o['top_buys'][0][1], o['n_buy'], o['cena_dni'], len(o['duze'][0])), ('LOOP', 2, ['2026-09-25'], 9))
+        zd.ins_ceny(o, 'K', self.gielda({'LOOP': 2.05})); s = round(self.b.REC_SELL + 1000, 2)
+        self.assertEqual((o['buys_usd'], o['n_buy'], o['top_buys'], o['hist'][-1][1:4:2]), (500.0, 1, [['ACI WORLDWIDE, INC.', 'ACIW', 500.0]], [500.0, 1])); self.assertEqual((o['ratio'], o['share']), (round(500 / s, 3), round(50000 / (500 + s), 1)))
+
+    def test_klasy_akcji_i_inne_papiery(self):
+        c = {'BRK.A': (750000.0, 1), 'BRK.B': (500.0, 1), 'X': (10.0, 1)}
+        self.assertEqual([zd.ins_rynek(c, *a) for a in (('BRK.B', 748000.0), ('BRK-A', 499.0), ('X', 1000.0), ('NIC', 5.0), (None, 5.0), ('X', 0))], [750000.0, 500.0, 10.0, None, None, None])
+        for tyt, n in (('Common Stock', 9), ('Class A Ordinary Shares', 9), ('Series B Preferred Stock', 10), ('Convertible Notes', 10), ('', 9)):
+            o = {}; zd.ins_duze(o, '2026-12-01', 'edgar/data/1/n.txt', {'issuer': 'A', 'ticker': 'A', 'buy': 5e8, 'sell': 0.0, 'n_buy': 1, 'n_sell': 0, 'mx': {'buy': [5e8, 5e5, 1000.0, tyt], 'sell': [0.0, 0.0, 0.0, '']}}); self.assertEqual(len(o['duze'][0]), n, tyt)
+
+    def test_stare_dni_jeszcze_raz(self):
+        h = [['2026-09-24', 1.9e8, 9.9e8, 1, 1], ['2026-09-25', 3e8, 7.0, 9, 9], ['2026-09-28', 5.0, 6.0, 1, 1]]; pn = datetime.datetime(2026, 9, 29, 5, 0, tzinfo=datetime.timezone.utc)
+        p = {'at': 'x', 'day': '2026-09-28', 'done': True, 'checked': '2026-09-28', 'buys_usd': 5.0, 'sells_usd': 6.0, 'hist': h, 'skipped': [], 'duze_dni': ['2026-09-25']}
+        o = self.b._run(p, pn, [], self.b._docs(), {'20260925': self.b.IDX}); self.assertEqual((o['cena_dni'], o['hist'][1][0], 'duze_dni' in o), (['2026-09-25'], '2026-09-25', False)); self.assertLess(o['hist'][1][1], 1e6)
+        calls = []; self.b._run(o, pn, calls); self.assertEqual(calls, [])
+
+    def test_kontrola_i_main(self):
+        kn = zd._kontrola_mod(); t = datetime.datetime(2026, 12, 24, 12, 0, tzinfo=datetime.timezone.utc)
+        self.assertEqual([len(kn.insider_dziury({'hist': [], 'cena_stop': x}, t)) for x in ('2026-12-20T10:00:00+00:00', '2026-12-22T10:00:00+00:00', None, 5)], [1, 0, 0, 0])
+        with open(zd.__file__, encoding='utf-8') as f:
+            self.assertIn("ins_ceny(ins, klucz('MASSIVE_KEY')); save('insider', ins)", f.read())

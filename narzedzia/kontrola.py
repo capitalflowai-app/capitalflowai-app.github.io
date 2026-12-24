@@ -10794,6 +10794,7 @@ def po_terminie_uwagi(files, now=None):
     return sorted(set(out))
 
 
+INS_CENA_DNI = 3     # v748: tyle dni bez notowań do sprawdzania cen = uwaga
 INS_DZIURA_DNI = 4   # tyle kolejnych dni roboczych bez wiersza = uwaga (święta w USA dają najwyżej 3: 24–26.12.2025)
 
 
@@ -10810,6 +10811,9 @@ def insider_dziury(j, now=None):
         brak = [x + dt.timedelta(days=i) for i in range((k - x).days) if (x + dt.timedelta(days=i)).weekday() < 5]
         if len(brak) >= INS_DZIURA_DNI and b >= od:
             out.append(f'insider.json: brak dni {brak[0]:%d.%m}–{brak[-1]:%d.%m} ({len(brak)} dni roboczych) — urząd nie miał wtedy indeksu; zbieracz sprawdza je raz dziennie i uzupełni, gdy się pojawią')
+    st = j.get('cena_stop') if isinstance(j, dict) else None
+    if isinstance(st, str) and st[:10] < ((now or NOW) - dt.timedelta(days=INS_CENA_DNI)).date().isoformat():
+        out.append(f'insider.json: od {st[:10]} brak notowań giełdowych do sprawdzania cen w dużych zgłoszeniach — błędna cena mogłaby wejść do sum')
     return out
 
 

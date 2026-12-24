@@ -10743,8 +10743,8 @@ test('v149: TRENDY — liczniki trafień i dni przez nfmt (en 6,257 z 12,067; pl
   assert.ok(E('pl').includes('829 z 1642'), 'pl');
 });
 
-test('v149: trd.n.fxm — miesiąc średniego kursu: pl i en MM.RRRR jak dotąd; de–ja słownie (Intl.DateTimeFormat języka, UTC); fr „en …”, it „di …”; zły miesiąc — MM.RRRR', () => {
-  for (const L of ['pl', 'en']) assert.equal(v149Trd(L).trdFxM('2026-08'), '08.2026', L);
+test('v149: trd.n.fxm — miesiąc średniego kursu: pl MM.RRRR, en „Aug 2026” (v748); de–ja słownie (Intl.DateTimeFormat języka, UTC); fr „en …”, it „di …”; zły miesiąc — MM.RRRR', () => {
+  assert.equal(v149Trd('pl').trdFxM('2026-08'), '08.2026'); assert.equal(v149Trd('en').trdFxM('2026-08'), 'Aug 2026'); assert.equal(v149Trd('en').trdFxM('2026-13'), '13.2026');
   assert.equal(v149Trd(undefined).trdFxM('2026-08'), '08.2026', 'bez LANG (stare wycinki)');
   for (const L of V149_L8) {
     const s = v149Trd(L).trdFxM('2026-08'), w = new Intl.DateTimeFormat(V149_LOC[L], {month: 'long', year: 'numeric', timeZone: 'UTC'}).format(new Date(Date.UTC(2026, 7, 15)));
@@ -24515,7 +24515,7 @@ test('v357 ZRODLA3: formatowanie kwot, zmian i procentów — brak = „—”, 
   const A = lq357.mk('pl', lq357.files()).api, A2 = lq357.mk('en', lq357.files()).api, sp = lq357.sp;
   assert.equal(A.lqAmt(null, 'usd'), '—'); assert.equal(A.lqAmt(NaN, 'eur'), '—'); assert.equal(A.lqAmt(undefined, 'usd'), '—'); assert.equal(A.lqAmt('5', 'usd'), '—', 'tekst to nie liczba');
   assert.equal(A.lqAmt(0.4, 'usd'), '<1 mln USD'); assert.equal(A.lqAmt(-0.4, 'eur'), '<1 mln EUR'); assert.equal(A.lqAmt(0, 'usd'), '0,0 mld USD', 'prawdziwe zero to 0, nie brak');
-  assert.equal(A.lqAmt(1234567, 'usd'), '1 234,6 mld USD'); assert.equal(A.lqAmt(999, 'eur'), '1,0 mld EUR'); assert.equal(sp(A2.lqAmt(6360520, 'usd')), '6,360.5 USD bn', 'angielski zapis liczb i jednostka (jednostka ze słownika panelu)');
+  assert.equal(A.lqAmt(1234567, 'usd'), '1 234,6 mld USD'); assert.equal(A.lqAmt(999, 'eur'), '1,0 mld EUR'); assert.equal(sp(A2.lqAmt(6360520, 'usd')), '6,360.5 B USD', 'angielski zapis liczb i jednostka (jednostka ze słownika panelu)');
   assert.equal(A.lqSig(-2060808, 'usd'), '−2 060,8 mld USD'); assert.equal(A.lqSig(250000, 'usd'), '+250,0 mld USD'); assert.equal(A.lqSig(40, 'usd'), '0 mld USD', 'poniżej 50 mln — bez znaku'); assert.equal(A.lqSig(-40, 'eur'), '0 mld EUR'); assert.equal(A.lqSig(null, 'usd'), '—');
   assert.equal(A.lqSig(60, 'usd'), '+0,1 mld USD'); assert.equal(A.lqSig(-60, 'usd'), '−0,1 mld USD'); assert.ok(A.lqSig(-5, 'usd').includes('−') === false, 'zaokrąglone do zera bez znaku');
   assert.equal(A.lqPct(-24.47), '−24,5%'); assert.equal(A.lqPct(3.04), '+3,0%'); assert.equal(A.lqPct(-0.0499), '−0,05%'); assert.equal(A.lqPct(0), '0%'); assert.equal(A.lqPct(0.0001), '0%', 'ułamek poniżej 0,005% to 0, bez znaku'); assert.equal(A.lqPct(null), '—');
@@ -25743,7 +25743,7 @@ test('v365: 10 języków — bez surowych kluczy, NaN i undefined; bez nazw wyda
     assert.ok(/<rect class="wk-b neg"/.test(b), L + ': ujemne słupki na czerwono');
   }
   const E = su295.txt(plk365open('en').el.innerHTML);
-  assert.ok(E.includes('Poland: foreign capital and EU payments') && E.includes('net direct investment of 21.76 bn EUR flowed into Poland from abroad') && E.includes('Largest net withdrawal: Spain (−4.83 bn EUR)') && E.includes('Regional development (ERDF)'), 'angielski');
+  assert.ok(E.includes('Poland: foreign capital and EU payments') && E.includes('net direct investment of 21.76 B EUR flowed into Poland from abroad') && E.includes('Largest net withdrawal: Spain (−4.83 B EUR)') && E.includes('Regional development (ERDF)'), 'angielski');
 });
 
 test('v365: słownik w 10 językach (komplet kluczy, pola {x} jak po polsku, scalony ze stroną, brak kopii angielskiego), każdy klucz użyty w kodzie bloku', () => {
@@ -26681,7 +26681,7 @@ test('v371: 10 języków — bez surowych kluczy, NaN i undefined; bez nazw wyda
     assert.ok(/<rect class="wk-b neg"/.test(b) || /<small class="mtxt su-x neg">/.test(b), L + ': spadek na czerwono');
   }
   const E = su295.txt(pld371open('en').el.innerHTML);
-  assert.ok(E.includes('Poland: who lends to the state') && E.includes('As of the end of August 2026, banks hold 52.5% of Poland’s debt in domestic government securities and foreign investors 12.0%') && E.includes('1,678 bn PLN') && E.includes('63.3 bn PLN'), 'angielski');
+  assert.ok(E.includes('Poland: who lends to the state') && E.includes('As of the end of August 2026, banks hold 52.5% of Poland’s debt in domestic government securities and foreign investors 12.0%') && E.includes('1,678 B PLN') && E.includes('63.3 B PLN'), 'angielski');
 });
 
 test('v371: słownik w 10 językach (komplet kluczy, pola {x} jak po polsku, scalony ze stroną, brak kopii angielskiego), każdy klucz użyty w kodzie bloku', () => {
@@ -27844,7 +27844,7 @@ test('v381 (F11Z2): Europa — brak części = „—” i komunikat, część z
     const K = ef381.mk(L, ef381.files()); K.expand(); const hh = K.html();
     assert.ok(!/efz\.|NaN|undefined|Infinity|\{[a-z]+\}/.test(hh), L + ': blok bez surowych kluczy, NaN i niepodstawionych pól'); assert.equal(ef381.tiles(hh).length, 8, L);
   }
-  assert.equal(ef381.tiles((() => { const K = ef381.mk('en', ef381.files()); K.expand(); return K.html(); })())[0].val, '+60.0 bn EUR', 'en: kropka');
+  assert.equal(ef381.tiles((() => { const K = ef381.mk('en', ef381.files()); K.expand(); return K.html(); })())[0].val, '+60.0 B EUR', 'en: kropka');
   // zmiana języka (atrybut lang) = nowe etykiety bez ponownego pobierania
   const KL = ef381.mk('pl', ef381.files(), {open: true}); const lm = KL.mos.filter(m => m.tg !== KL.els['#g-eufund']); assert.ok(lm.length >= 1, 'obserwator języka'); const before = KL.calls.length; lm.forEach(m => m.cb()); assert.equal(KL.calls.length, before, 'zmiana języka bez nowego pobrania');
 });
@@ -30070,7 +30070,7 @@ test('v400: 10 języków — słownik w czystym JSON dopisany raz po linii for n
     assert.ok(!/ct400\.|\b(undefined|NaN|null)\b|\{[a-z]\}/.test(h), l + ': ' + (h.match(/ct400\.[\w.]+|\b(undefined|NaN)\b|\{[a-z]\}/) || [''])[0]); assert.ok(!PROV.test(h), l);
     assert.equal(ct400.tiles(K.html()).length, 18, l + ': 18 kafli'); K.lines.length = 0; K.api.renderCtw(); assert.equal(K.lines.length, 5, l + ': 5 wykresów');
   }
-  const E = ct400.mk('en', ct400.files(), {open: true}), he = ct400.txt(E.html()); assert.ok(he.includes('China, Hong Kong and Taiwan: bonds, index and sentiment') && he.includes('10-year yield 1.65%') && he.includes('Foreign investors −1,136 bn TWD'), he.slice(0, 300));
+  const E = ct400.mk('en', ct400.files(), {open: true}), he = ct400.txt(E.html()); assert.ok(he.includes('China, Hong Kong and Taiwan: bonds, index and sentiment') && he.includes('10-year yield 1.65%') && he.includes('Foreign investors −1,136 B TWD'), he.slice(0, 300));
 });
 
 test('v400: zasady strony i telefon — miejsce sekcji, bez nazw dostawców, bez zapisu w przeglądarce i sieci poza srvJSON, bez widgetów TradingView, notatki i uwaga o inwestycjach, reguły CSS bez stałych szerokości', () => {
@@ -30713,7 +30713,7 @@ test('v403: formatowanie liczb — jednostki mld / mln / tys. bez przeskoku do �
 
 test('v403: języki — en, de, ja: jednostki, etykiety i brak polskich resztek w panelu; kolory i liczby bez zmian', () => {
   const E = l403.mk('en', l403.file()); E.api.renderEth(); const h = l403h(E), Tl = l403tiles(E.api.ewQueue().html);
-  assert.equal(Tl[0].label, 'Waiting to enter staking'); assert.equal(Tl[0].val, '1.28 M ETH'); assert.equal(Tl[1].val, '270 k ETH'); assert.ok(Tl[0].subs[0].startsWith('time in queue: ~22 d (estimate)'));
+  assert.equal(Tl[0].label, 'Waiting to enter staking'); assert.equal(Tl[0].val, '1.28 M ETH'); assert.equal(Tl[1].val, '270 K ETH'); assert.ok(Tl[0].subs[0].startsWith('time in queue: ~22 d (estimate)'));
   assert.ok(h.includes('Ethereum: staking, supply and layer-2 networks') && h.includes('Data for ' + new Date(Date.parse('2026-10-16T12:00:00Z')).toLocaleDateString('en-US', {day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC'})));
   assert.ok(!/Czeka|sieci|Podaż|Stan z/.test(h), 'brak polskich resztek'); assert.equal(l403tiles(E.api.ewL2().html)[4].val, '39.2 B USD');
 });
@@ -32841,7 +32841,7 @@ test('v423: wszystkie 10 języków — te same klucze i pola, brak surowych kluc
     assert.ok(!PROV.test(t), l + ': bez nazw dostawców'); assert.ok(t.includes('A2/P2') && t.includes('AA'), l + ': oznaczenia jakości papierów');
     assert.ok(K.lines.length >= 6 || (K.api.renderFd(), K.lines.length >= 6), l);
   }
-  const en = fd423.txt(fd423.mk('en', fd423.files(), {open: true}).html()); assert.ok(en.includes('Survey for Q3 2026, 17 dealers') && en.includes('US commercial banks (weekly)') && en.includes('bn USD'), 'angielski: kwartał i jednostka w języku czytelnika');
+  const en = fd423.txt(fd423.mk('en', fd423.files(), {open: true}).html()); assert.ok(en.includes('Survey for Q3 2026, 17 dealers') && en.includes('US commercial banks (weekly)') && en.includes('B USD'), 'angielski: kwartał i jednostka w języku czytelnika');
 });
 
 test('v423: strona — karta #g-fedddp raz, w GLOBAL po Kanadzie, ukryta do czasu meta; styl tylko ze zmiennych motywu; telefon: dwie kolumny kafli', () => {
@@ -34504,7 +34504,7 @@ test('v445 (F11Z31): tłumaczenia — karta po polsku i angielsku bez surowych k
     const K = upk445.mk(L, upk445.files(), {open: true}), h = K.html(), t = upk445.txt(h);
     assert.ok(!/up445\./.test(h), L + ': surowy klucz'); assert.ok(!nazwy.test(t), L + ': nazwa dostawcy'); assert.equal(upk445.tiles(h).length, 17, L); assert.ok(t.length > 2500, L); assert.ok(!/NaN|undefined|Infinity/.test(t), L);
   }
-  const en = upk445.txt(upk445.mk('en', upk445.files(), {open: true}).html()); assert.ok(en.includes('USA: mortgages, household debt, trade uncertainty and freight') && en.includes('7.40%') && en.includes('USD tn') && en.includes('30-year mortgage') && en.includes('Passengers'));
+  const en = upk445.txt(upk445.mk('en', upk445.files(), {open: true}).html()); assert.ok(en.includes('USA: mortgages, household debt, trade uncertainty and freight') && en.includes('7.40%') && en.includes('T USD') && en.includes('30-year mortgage') && en.includes('Passengers'));
   assert.ok(en.includes('pp on the week') && en.includes('y/y') && en.includes('thousand people'));
   const pl = upk445.txt(upk445.mk('pl', upk445.files(), {open: true}).html()); assert.ok(pl.includes('7,40%') && pl.includes('bln USD') && pl.includes('tys. osób'));
   const m = html.match(/const EXTRA(\d+)=\{"pl":\{"up445\.t"/); assert.ok(m, 'słownik v445 jako czysty JSON'); const ln = html.slice(html.indexOf(m[0])).split('\n')[0];
@@ -34670,7 +34670,7 @@ test('v446 (F11Z33): wykres położenia ceny w zakresie 24 h, obrót i otwarte p
   const E = s247t.mk('en', s247t.files(), {open: true}), TE = s247t.tiles(E.html()), LE = E.html();
   assert.deepEqual(TE.map(x => x.label), ['Brent crude', 'WTI crude', 'Natural gas', 'Gold', 'Silver', 'Copper']);
   assert.equal(TE[0].val, '107.13 USD/bbl'); assert.deepEqual(TE[0].lines[0], ['pos', '▲ +0.12 % · 24 h']); assert.equal(TE[0].lines[1][1], '24 h range: 106.47 – 107.30'); assert.equal(TE[0].lines[2][1], 'last trade: ago(' + R.brent.lt + ')');
-  assert.ok(LE.includes('Commodities around the clock') && LE.includes('k USD') && LE.includes('Where the price sits in the last 24 hours range') && LE.includes('24 h turnover'));
+  assert.ok(LE.includes('Commodities around the clock') && LE.includes('K USD') && LE.includes('Where the price sits in the last 24 hours range') && LE.includes('24 h turnover'));
 });
 
 test('v446 (F11Z33): słownik (pl i en, a na stronie z dziesięcioma językami wszystkie) — te same klucze i znaczniki, każdy klucz użyty w kodzie istnieje, brak nazw dostawców, styl telefonu 390 px i tylko kolory systemowe', () => {
@@ -35361,7 +35361,7 @@ test('v452 (F11Z32): rankingi krajów — flaga i nazwa, wartość z 12 miesięc
 test('v452 (F11Z32): angielski — etykiety, jednostki i miesiące w języku widza; zero nazw dostawców w kodzie karty i w słowniku; klucze pl = en i wszystkie użyte istnieją', () => {
   const K = zuk452.mk('en', zuk452.files(), {open: true}); K.api.renderZuk();
   assert.match(K.html(), /Gold in UK trade/); assert.match(K.html(), /Imports — last month/); assert.match(K.html(), /Where gold comes from — 12 months to August 2026/);
-  const T = zuk452.tiles(K.html()); assert.strictEqual(T[0].unit, '£m'); assert.strictEqual(T[0].val, '75.4'); assert.ok(T[0].lines.some(l => /y\/y/.test(l[1])));
+  const T = zuk452.tiles(K.html()); assert.strictEqual(T[0].unit, 'M £'); assert.strictEqual(T[0].val, '75.4'); assert.ok(T[0].lines.some(l => /y\/y/.test(l[1])));
   assert.match(K.html(), /data for August 2026/);
   const bez = /(uktradeinfo|hmrc|revenue|customs\.|gov\.uk)/i;
   assert.ok(!bez.test(zuk452.code), 'zero nazw dostawców w kodzie karty');
@@ -35718,7 +35718,7 @@ test('v454 angielski: te same elementy, bez polskich napisów, bez nazw dostawc�
   const M = nas454T.mk('en', nas454File()), h = M.html(), x = nas454T.txt(h);
   assert.ok(/Prediction markets and retail attention/.test(x) && /Bitcoin: midpoint for /.test(x) && /80% chance the price lands between 80,797 and 84,237 USD/.test(x), x.slice(0, 400));
   assert.ok(/Altcoin season index/.test(x) && /views a day/.test(x) && /Interest vs normal \(90-day average = 100\)/.test(x));
-  assert.ok(/Volume in the last day: 534 k USD/.test(x), 'obrót w tysiącach po angielsku');
+  assert.ok(/Volume in the last day: 534 K USD/.test(x), 'obrót w tysiącach po angielsku');
   assert.ok(!/[ąćęłńóśźż]/i.test(x.replace(/▲|▼/g, '')), 'bez polskich liter w wersji angielskiej: ' + (x.match(/\S*[ąćęłńóśźż]\S*/i) || [''])[0]);
   for (const L of ['pl', 'en']) assert.ok(!/Polymarket|Kalshi|Wikipedia|Wikimedia|CoinMarketCap|Gamma|Upbit/i.test(nas454T.mk(L, nas454File()).html()), 'zero nazw dostawców na stronie');
   const I = v96src.I18N, ks = Object.keys(I.pl).filter(k => k.startsWith('nas454.')), ke = Object.keys(I.en).filter(k => k.startsWith('nas454.'));
@@ -36122,7 +36122,7 @@ test('v456 (F11Z38): tłumaczenia — karta po polsku i angielsku bez surowych k
     const K = nkg456.mk(L, nkg456.files(), {open: true}), h = K.html(), t = nkg456.txt(h);
     assert.ok(!/nkg456\./.test(h), L + ': surowy klucz'); assert.ok(!nazwy.test(t), L + ': nazwa dostawcy'); assert.equal(nkg456.tiles(h).length, 16, L); assert.ok(t.length > 1500, L); assert.ok(!/NaN|undefined|Infinity/.test(t), L);
   }
-  const en = nkg456.txt(nkg456.mk('en', nkg456.files(), {open: true}).html()); assert.ok(en.includes('Consumer sentiment, expected inflation and borrowing for stocks') && en.includes('46.3') && en.includes('USD tn') && en.includes('preliminary, October 2026') && en.includes('data for September 2026'));
+  const en = nkg456.txt(nkg456.mk('en', nkg456.files(), {open: true}).html()); assert.ok(en.includes('Consumer sentiment, expected inflation and borrowing for stocks') && en.includes('46.3') && en.includes('T USD') && en.includes('preliminary, October 2026') && en.includes('data for September 2026'));
   assert.ok(en.includes('pts m/m') && en.includes('pp y/y') && en.includes('US: inflation in a year (sentiment survey)') && en.includes('Euro area: inflation in 5 years') && en.includes('Clients’ free cash'));
   assert.equal(nkg456.mk('en', nkg456.files(), {open: true}).lines.filter(l => l.o.refs && l.o.refs.length).every(l => l.o.refs[0].n === 'inflation target: 2%'), true, 'linia celu po angielsku');
   const pl = nkg456.txt(nkg456.mk('pl', nkg456.files(), {open: true}).html()); assert.ok(pl.includes('46,3') && pl.includes('bln USD') && pl.includes('p.p. m/m') && pl.includes('pkt r/r') && pl.includes('wstępnie, październik 2026'));
@@ -36372,8 +36372,8 @@ test('v457 (F11Z39): tłumaczenia — karta po polsku i angielsku bez surowych k
     const K = em2t.mk(L, em2t.files(), {open: true}), h = K.html(), t = em2t.txt(h);
     assert.ok(!/em457\./.test(h), L + ': surowy klucz'); assert.ok(!nazwy.test(t), L + ': nazwa dostawcy'); assert.equal(em2t.tiles(h).length, 21, L); assert.ok(t.length > 3500, L); assert.ok(!/NaN|undefined|Infinity/.test(t), L);
   }
-  const en = em2t.txt(em2t.mk('en', em2t.files(), {open: true}).html()); assert.ok(en.includes('Emerging markets: South Africa, India, Israel and migrant remittances') && en.includes('7.25%') && en.includes('tn ₹') && en.includes('basis points since Sep 25, 2026') && en.includes('Largest recipient'));
-  assert.ok(en.includes('pp in 30 days') && en.includes('y/y') && en.includes('bn ₪') && en.includes('data for September 2026') && en.includes('Surplus cash in banks'));
+  const en = em2t.txt(em2t.mk('en', em2t.files(), {open: true}).html()); assert.ok(en.includes('Emerging markets: South Africa, India, Israel and migrant remittances') && en.includes('7.25%') && en.includes('T ₹') && en.includes('basis points since Sep 25, 2026') && en.includes('Largest recipient'));
+  assert.ok(en.includes('pp in 30 days') && en.includes('y/y') && en.includes('B ₪') && en.includes('data for September 2026') && en.includes('Surplus cash in banks'));
   const pl = em2t.txt(em2t.mk('pl', em2t.files(), {open: true}).html()); assert.ok(pl.includes('7,25%') && pl.includes('bln ₹') && pl.includes('mld ₪') && pl.includes('pkt bazowych') && pl.includes('Największy odbiorca'));
   const m = html.match(/const EXTRA(\d+)=\{"pl":\{"em457\.t"/); assert.ok(m, 'słownik v457 jako czysty JSON'); const ln = html.slice(html.indexOf(m[0])).split('\n')[0];
   assert.ok(ln.endsWith('};') && ln.length > 5000 && !/[\u200b\u200c\u200d\u2060\ufeff\u00ad]/.test(ln)); assert.ok(html.includes(`for(const l in EXTRA${m[1]})if(I18N[l])Object.assign(I18N[l],EXTRA${m[1]}[l]);`));
@@ -36854,11 +36854,11 @@ test('v460 (F11Z42): walidacja części — zły kształt, zła data, niezgodny 
   const p = az460.J(); delete p.part_at; delete p.ok; assert.deepEqual(nazwa(p), [true, true, true, true], 'części niezależne od pól pomocniczych');
 });
 
-test('v460 (F11Z42): angielski — te same kafle i jednostki (bn/tn zamiast mld/bln), bez polskich napisów; brak nazw dostawców; słownik tylko w pl i en', () => {
+test('v460 (F11Z42): angielski — te same kafle i jednostki (B/T zamiast mld/bln), bez polskich napisów; brak nazw dostawców; słownik tylko w pl i en', () => {
   const K = az460.mk('en', az460.files(), {open: true}), h = K.html(), T = az460.tiles(h);
   assert.equal(T.length, 21); assert.ok(h.includes('Asia and Brazil: who is buying and selling') && h.includes('Japan: futures by type of investor') && h.includes('South Korea: what foreign investors hold') && h.includes('China: the Shenzhen exchange and ETFs') && h.includes('Brazil: fund deposits and withdrawals'));
   const labs = T.map(x => x.label); assert.deepEqual(labs.slice(0, 6), ['Foreigners: Nikkei 225', 'Foreigners: TOPIX', 'Foreigners: 10-year bonds', 'Individuals: Nikkei 225', 'Investment trusts: Nikkei 225', 'Foreign share of trading: Nikkei 225']);
-  assert.ok(T[0].val.endsWith('bn JPY') && T[0].val.startsWith('+')); assert.ok(T[7].val.endsWith('tn KRW'), 'wartość posiadania w bln KRW = tn'); assert.ok(T[10].val.endsWith('tn CNY') || T[10].val.endsWith('bn CNY'));
+  assert.ok(T[0].val.endsWith('B JPY') && T[0].val.startsWith('+')); assert.ok(T[7].val.endsWith('T KRW'), 'wartość posiadania w bln KRW = T'); assert.ok(T[10].val.endsWith('T CNY') || T[10].val.endsWith('B CNY'));
   assert.ok(T.some(x => x.val.includes('mld') || x.lines.some(l => l[1].includes('mld'))) === false, 'żadnego „mld” po angielsku');
   assert.ok(h.includes('The balance is purchases minus sales') && h.includes('This is a month-end holding, not a flow.') && h.includes('The balance is deposits minus withdrawals'));
   assert.ok(!/[ąćęłńóśźż]/i.test(az460.txt(h)), 'żadnych polskich znaków w angielskiej wersji karty: ' + (az460.txt(h).match(/\S*[ąćęłńóśźż]\S*/i) || [''])[0]);
@@ -39089,7 +39089,7 @@ test('v602: Capital Intelligence — „Jakość danych” zniknęła z karty (t
   for (const w of ['Kapitał z zagranicy · 5 sesji', 'Hongkong (z Chin) +1,3 mld USD', 'Indie +500 mln USD', 'Brazylia −200 mln USD', 'Tajwan −1,5 mld USD']) assert.ok(tx.includes(w), w + '\n' + tx);
   assert.ok(h.includes('class="ci-mx ci-zg"') && h.includes('<i aria-hidden="true">▲</i>') && h.includes('<i aria-hidden="true">▼</i>'), 'strzałki kierunku');
   const te = ciTxt(en.ciHtml(ciRun(en, { zag: ciZag() })));
-  for (const w of ['Foreign capital · 5 sessions', 'Hong Kong', '+1.3 bn USD', 'India +500 m USD']) assert.ok(te.includes(w), w + '\n' + te);
+  for (const w of ['Foreign capital · 5 sessions', 'Hong Kong', '+1.3 B USD', 'India +500 M USD']) assert.ok(te.includes(w), w + '\n' + te);
   // pominięcia: stary rynek (> 10 dni), dziura w oknie, za mało wierszy, dzień z przyszłości; mniej niż 2 rynki = „brak danych”
   l = ciRun(pl, { zag: ciZag({ br: ciZagD(-40, '2026-11-20'), tw: { d: ciZagD(5).d.map((r, i) => (i === 4 ? [r[0], 1, 0, 0, 1, null] : r)) }, hk: ciZagD(9, '2026-12-08', 4) }) });
   assert.equal(l[0].tx, 'brak danych.', 'został jeden rynek (Indie) = brak danych');
@@ -41287,7 +41287,7 @@ test('v721: ostatnie odczyty w kalendarzu — każdy układ wiersza, zero po zao
     ['us_budowy', 'Ostatnio (listopad 2026): 1191 tys. w skali roku, −7,1% m/m'], ['g17', 'Ostatnio (listopad 2026): −0,1% m/m, +1,8% r/r'], ['us_handel', 'Ostatnio (październik 2026): saldo −120,3 mld USD'],
     ['eu_prod', 'Ostatnio (październik 2026): +0,2% m/m, −0,2% r/r'], ['eu_handel', 'Ostatnio (październik 2026): +0,4% m/m'], ['eu_esi', 'Ostatnio (listopad 2026): 95,8 pkt (średnia z wielu lat: 100)'],
     ['eu_bezrob', 'Ostatnio (październik 2026): bezrobocie 6,6%'], ['eu_pkb', 'Ostatnio (Q3 2026): +1,3% r/r, po wyrównaniu sezonowym']]) assert.equal(v(P, k).replace(/\u00a0/g, ' '), s, k);
-  const E = api('en'); assert.equal(v(E, 'us_handel'), 'Latest (October 2026): balance USD −120.3 bn'); assert.equal(v(E, 'us_budowy').replace(',', ''), 'Latest (November 2026): 1191k annualised, −7.1% m/m'); assert.equal(v(E, 'us_pce'), 'Latest (October 2026): 3.8% y/y, core 3.3%');
+  const E = api('en'); assert.equal(v(E, 'us_handel'), 'Latest (October 2026): balance −120.3 B USD'); assert.equal(v(E, 'us_budowy').replace(',', ''), 'Latest (November 2026): 1191k annualised, −7.1% m/m'); assert.equal(v(E, 'us_pce'), 'Latest (October 2026): 3.8% y/y, core 3.3%');
   for (const o of [null, {}, {s: 5}, {s: {us_pce: [['2026-02', 3.1, 2.9]], us_handel: 'x', us_trwale: [['2026-10', '0.2']]}}]) { const A = api('pl', o); for (const k of ['us_pce', 'us_handel', 'us_trwale', 'us_sprzedaz', 'h41', 'constructor']) assert.equal(A.kalmVal(ev(k)), '', k + ': brak, stare albo zepsute dane'); }
 });
 
@@ -41684,8 +41684,12 @@ test('v742: dzień i tydzień liczone na tym samym kontrakcie, gdy dostawca prze
   A.suApply(plik([[B[n - 7], 91.2]], 7)); assert.equal(zm('1D'), 0); assert.ok(!A.suTile('brent', 'oil', []).includes('kontrakt na następny miesiąc'), 'po 5 sesjach bez dopisku');
   for (const zly of [[[B[0], 91.2]], [[B[n - 1], 0]], [[B[n - 1], 9]], ['x'], 'x']) { A.suApply(plik(zly)); assert.equal(zm('1D'), -6, 'zły wpis pominięty'); }
 });
+function insPoza748() {
+  const a = html.indexOf('function insPoza(D,od){');
+  return new Function('firNm', 'insDayOk', 'insNum', 'insDay', 'escH', 't', 'insUsd', 'nfmt', html.slice(a, html.indexOf('\n}', a) + 2) + '\nreturn insPoza;')(s => s, d => /^\d{4}-\d\d-\d\d$/.test(d), v => typeof v === 'number' && v >= 0, d => d, s => '~' + s, (k, o) => k + (o ? JSON.stringify(o) : ''), v => v / 1e9 + ' mld', (v, d) => v.toFixed(d));
+}
 test('v743: insiderzy — zgłoszenie od 10 mld USD opisane pod tabelą z nazwą spółki, tylko z pokazanych dni', () => {
-  const a = html.indexOf('function insPoza(D,od){'), f = new Function('firNm', 'insDayOk', 'insNum', 'insDay', 'escH', 't', 'insUsd', html.slice(a, html.indexOf('\n}', a) + 2) + '\nreturn insPoza;')(s => s, d => /^\d{4}-\d\d-\d\d$/.test(d), v => typeof v === 'number' && v >= 0, d => d, s => '~' + s, k => k, v => v / 1e9 + ' mld');
+  const f = insPoza748();
   const D = {duze: [['2026-10-01', 'Stara', null, 'buy', 2e10, 1, 1, 'n', 1], ['2026-11-05', 'A & B', 'AB', 'sell', 6.7e10, 1, 1, 'n', 1], ['2026-11-25', 'C', null, 'buy', 1.04e11, 1, 1, 'n', 1], ['2026-12-18', 'D', null, 'sell', 5e9, 1, 1, 'n', 0], 'x']};
   assert.equal(f(D, '2026-11-01'), '<p class="pnote">ins743.out 2026-11-25: ~C — ins743.b 104 mld; 2026-11-05: ~A & B — ins743.s 67 mld.</p>');
   assert.equal(f({}, '2026-11-01'), ''); assert.equal(f({duze: 'x'}, ''), '');
@@ -41794,12 +41798,12 @@ test('v746: Aktywa — rentowność Japonii z odczytu dziennego, zapas miesięcz
   assert.equal(wy({j: null}, null, '1D', 'global')[1], 0, 'poza stroną Aktywa bez pobrania');
   assert.ok(html.includes("if(YC.j&&typeof page!=='undefined'&&page==='assets')renderAssets();")); assert.ok(html.includes('#page-sectors .sval{min-width:98px;text-align:right}'));
 });
-test('v747: daty z pełnym rokiem, jednostki krypto po angielsku M/B, banki USA „bn USD”, macierz z dniem sesji', () => {
+test('v747: daty z pełnym rokiem, jednostki krypto po angielsku M/B, banki USA „B USD”, macierz z dniem sesji', () => {
   assert.ok(!/year:'2-digit'/.test(html), 'rok dwucyfrowy: „Nov 26” to po angielsku także 26 listopada');
   for (const f of ['suMon', 'wkMon', 'efzMon']) { const a = html.indexOf('function ' + f + '('), k = html.slice(a, html.indexOf('\n', a));
     const F = new Function('escH', 'LOCALE', 'LANG', 'efzLoc', k + '\nreturn ' + f + ';')(x => x, {en: 'en-US'}, 'en', () => 'en-US'); assert.ok(/^Nov 2026$/.test(f === 'efzMon' ? F('2026-11', true) : F('2026-11')), f); }
   const en = {}; for (const m of html.matchAll(/const EXTRA\d+=(\{.*?\});?\n/g)) { try { Object.assign(en, JSON.parse(m[1]).en); } catch (e) {} }
-  assert.equal(en['eth403.u.m'], 'M'); assert.equal(en['lev.u.mln'], 'M USD'); assert.equal(en['fd423.u.mld'], 'bn USD'); assert.ok(en['fd423.s.h8'].includes('hold {p} bn USD of')); assert.equal(en['yc418.h.cmp'], 'Yield by country: {m}');
+  assert.equal(en['eth403.u.m'], 'M'); assert.equal(en['lev.u.mln'], 'M USD'); assert.equal(en['fd423.u.mld'], 'B USD'); assert.ok(en['fd423.s.h8'].includes('hold {p} B USD of')); assert.equal(en['yc418.h.cmp'], 'Yield by country: {m}');
   for (const k of ['lev.c.oi', 'lev.opt.tot', 'f1z3.c.oim', 'f1z3.c.oiusd', 'wpl.small', 'wpl.hist.n']) assert.ok(!/\b(bn|m)\b/.test(en[k]), k + ': ' + en[k]);
   assert.ok(html.includes("p:per==='1D'&&typeof fgShort==='function'?fgShort(f.day):t('g.p.'+per)"), 'przepływ ETF z 23.12 nie może mieć podpisu „DZIŚ”');
 });
@@ -41814,4 +41818,13 @@ test('v747: wielkość giełd — Europa wobec roku temu z tego samego źródła
   const us = {asof: '2026-12-23', mld: 75427.6, n: 3857, zm: 0.84, top10: 35.6, sek: [], top: [], met: 'sec', h: [['2026-11-05', 80323.1], ['2026-11-06', 76878.7], ['2026-12-08', 74076.4], ['2026-12-23', 75427.6]]};
   assert.deepEqual(ku({us}).h.map(r => r[0]), ['2026-12-08', '2026-12-23'], 'historia tylko z jednego sposobu liczenia'); assert.equal(ku({us: {...us, met: undefined}}).h.length, 4);
   tiles.length = 0; E.h.IT = [['2026-11', 1038]]; F(E); assert.equal(tiles[0][0].v, null, 'brak roku wcześniej w jednym kraju = brak zmiany, nie część sumy');
+});
+test('v748: insiderzy — zgłoszenie z ceną niepasującą do giełdy ma osobne zdanie z obiema cenami', () => {
+  const f = insPoza748(), r = ['2026-11-30', 'Loop Industries', 'LOOP', 'buy', 3.2e9, 15893835, 203, 'n', 2, 2.05];
+  assert.equal(f({duze: [r]}, '2026-11-01'), '<p class="pnote">ins748.out 2026-11-30: ~Loop Industries — ins743.b 3.2 mld (ins748.c{"a":"203.00","b":"2.05"}).</p>');
+  const oba = f({duze: [['2026-11-25', 'C', null, 'buy', 1.04e11, 1, 1, 'n', 1], r]}, '2026-11-01'); assert.ok(oba.indexOf('ins743.out') >= 0 && oba.indexOf('ins748.out') > oba.indexOf('ins743.out')); assert.equal(f({duze: [r]}, '2026-12-01'), '');
+});
+test('v748: angielskie skróty kwot — w całym pliku strony jeden zapis: „B USD”, „M EUR”, „T KRW”', () => {
+  const W = '(?:USD|EUR|PLN|GBP|JPY|CNY|TWD|HKD|HK\\$|CHF|KRW|INR|BRL|CAD|THB|MXN|[¥₪€£₹])', R = new RegExp('(?<![A-Za-z.-])(?:bn|tn|mn|m|k) ' + W + '|' + W + ' (?:\\{\\w+\\} )?(?:bn|tn|mn|m)(?![A-Za-z/’])|£m(?![a-z])', 'g');
+  assert.equal(['3 bn USD', 'USD {v} m (x', 'USD tn', '£m"'].filter(x => x.match(R)).length, 4, 'czujka'); assert.deepEqual([...html.matchAll(R)].map(m => html.slice(Math.max(0, m.index - 40), m.index + 30)), []);
 });
