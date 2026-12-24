@@ -41538,3 +41538,34 @@ test('v735: potrójny szczyt tylko z równymi wierzchołkami, głowa wyraźnie n
   assert.ok(F(V734.K.s3).includes('s3')); assert.ok(F(V734.K.gr).includes('gr'));
   const krzywy = V734.K.s3.map(([i, p]) => [i, p * (1 + 0.0011 * i)]); assert.ok(!F(krzywy).includes('s3'), 'wierzchołki coraz wyżej to nie potrójny szczyt');
 });
+// ===================== v736: „Wykresy” — linie trendu i delta (kto zaczyna transakcje) =====================
+const V736 = (() => {
+  const M = V731.M, licz = (X, iv = '4h', c) => { const F = []; F.n = X.length; const B = M.WF_T.licz(X, iv, F); return M.WF_T.zywa(B, X, c || X[X.length - 1][4], null); };
+  /* wzrost z cofnięciami do jednej prostej; kon — ostatnia świeca łamana */
+  const W = V669.lam([[0, 100], [30, 112], [45, 106], [75, 124], [92, 114.5], [120, 135], [138, 123], [160, 142]]);
+  const kup = (X, u) => X.map((s, i) => [...s.slice(0, 5), 1000, 1000 * u(i)]);
+  return {licz, W, kup, odb: V734.odb || null, zle: (X, R) => V731.oc.ksztalty(X, '4h', R)};
+})();
+test('v736: linia trendu łączy co najmniej trzy dołki, trzyma do zamknięcia za nią, po przełamaniu zmienia kierunek', () => {
+  const X = V736.W, R = V736.licz(X), z = R.lin && R.lin.w; assert.ok(z, 'jest linia wzrostowa'); assert.equal(R.lin.s, null); assert.equal(R.lin.k, 1); assert.ok(z.T.length >= 3 && z.kon == null && z.t === false); assert.deepEqual(V736.zle(X, R), []);
+  const c = z.c, n = X.length, R2 = V736.licz(X, '4h', c * 0.97); assert.equal(R2.lin.w.t, true, 'cena na żywo pod linią'); assert.equal(R2.lin.k, 0, 'do zamknięcia świecy linia nie głosuje');
+  const o = X[n - 1], st = o[0] - X[n - 2][0], Y = X.concat([[o[0] + st, o[4], o[4], c * 0.955, c * 0.96, 1000]]), Q = V736.licz(Y); assert.equal(Q.lin.w.kon, n); assert.equal(Q.lin.k, -1); assert.deepEqual(V736.zle(Y, Q), []);
+  assert.equal(V736.licz(Y, '4h', c * 1.05).lin.k, 0, 'powrót nad linię'); let V = Y; for (let i = 1; i <= 6; i++) V = V.concat([[Y[n][0] + i * st, c * .96, c * .965, c * .955, c * .96, 1000]]); const r = V736.licz(V).lin; assert.ok(!r || !r.w || r.w.kon == null, 'po 5 świecach przełamana linia znika');
+  const D = X.map(s => [s[0], 1e4 / s[1], 1e4 / s[3], 1e4 / s[2], 1e4 / s[4], s[5]]), d = V736.licz(D).lin; assert.ok(d.s && !d.w && d.k === -1 && d.s.T.length === z.T.length, 'odbicie lustrzane = linia spadkowa');
+  const bez = kop => { const r = JSON.parse(JSON.stringify(R.lin)); kop(r); return V736.zle(X, {...R, lin: r}); }; for (const f of [r => { r.w.m *= 1.1; }, r => { r.w.T[1]++; }, r => { r.k = -1; }, r => { r.w.c *= 1.01; }]) assert.deepEqual(bez(f), ['lin']);
+});
+test('v736: delta porównuje udział kupujących z tym, co zwykle na danym rynku; bez pełnych danych nie ma jej wcale', () => {
+  const X = V731.los(400, 12), f = (a, b) => V736.kup(X, i => (i >= 385 ? b : a) + 0.01 * Math.sin(i * 1.7)), R = (a, b) => V736.licz(f(a, b)).delta;
+  assert.equal(R(.49, .6).k, 1); assert.equal(R(.49, .4).k, -1); assert.equal(R(.49, .49).k, 0); assert.equal(R(.42, .42).k, 0, 'stale niski udział to na tym rynku norma'); const r = R(.49, .6); assert.ok(Math.abs(r.z - 49) < .3 && r.v[399] > 56 && r.v[399] < 59 && r.h[399] > 9);
+  assert.equal(V736.licz(X).delta, null, 'świece bez podziału'); const Y = f(.49, .6); Y[340] = Y[340].slice(0, 6); assert.equal(V736.licz(Y).delta, null, 'przerwa w danych'); assert.equal(V736.licz(f(.49, .6).map(s => [...s.slice(0, 5), 0, 0])).delta, null, 'bez obrotu');
+  assert.ok(!V731.oc.niezgodne(f(.49, .6), '4h', V731.M).length); const psuty = V731.oc.silnik(html.replace('b+=S[j][6];v+=S[j][5];', 'b+=S[j][6];v+=S[j][5]+9;')); assert.deepEqual(V731.oc.niezgodne(f(.49, .6), '4h', psuty), ['delta']);
+});
+test('v736: podział obrotu przechodzi z pobrania do świec, nieprawdziwy odpada; teksty po polsku i angielsku; delta tylko dla kryptowalut', () => {
+  const E = new Function(`const LANG='pl',LOCALE={pl:'pl-PL'},TK_CN={},st={anim:false},page='charts';const t=k=>k,escH=x=>x,nfmt=v=>''+v,nSg=()=>'',fetch=0,srvJSON=0,kcSeries=0;${V669.src};return {wfCzyste,wfWniosek,wfZasieg,wfOd};`)();
+  const s = (t, ...x) => [t, 10, 12, 9, 11, 500, ...x], C = E.wfCzyste([s(1e12, 200), s(1e12 + 36e5, 501), s(1e12 + 72e5, NaN), s(1e12 + 108e5)], 36e5, 1e12 + 144e5); assert.deepEqual(C.map(x => x.length), [7, 6, 6, 6]); assert.equal(C[0][6], 200);
+  assert.ok(html.includes("+x[4],+x[7],+x[10]]):null)")); assert.ok(html.includes("(k==='lig'||k==='delta')&&WF_M[m].g!=='c'"));
+  const T = {}; for (const m of html.match(/const EXTRA405=(\{.*\});/)[1] ? [JSON.parse(html.match(/const EXTRA405=(\{.*\});/)[1])] : []) Object.assign(T, m); assert.deepEqual(Object.keys(T), ['pl', 'en']); assert.deepEqual(Object.keys(T.pl), Object.keys(T.en));
+  for (const k in T.pl) assert.deepEqual((T.pl[k].match(/\{\w\}/g) || []).sort(), (T.en[k].match(/\{\w\}/g) || []).sort(), k);
+  const X = V736.W, R = V736.licz(X), kl = (r, k) => E.wfWniosek('lin', r, 'BTC', '4h', X)[1].includes(k); assert.ok(kl(R, 'wt.ln.u')); assert.ok(kl(V736.licz(X, '4h', R.lin.w.c * .97), 'wt.ln.ut')); assert.equal(E.wfWniosek('lin', {...R, lin: null}, 'BTC', '4h', X), null);
+  assert.deepEqual(E.wfZasieg('lin', R), [R.lin.w.c]); assert.equal(E.wfOd('lin', R), Math.max(0, R.lin.w.i - 6)); const Y = V736.kup(V731.los(400, 12), i => i >= 385 ? .6 : .49), d = V736.licz(Y); assert.deepEqual(E.wfWniosek('delta', d, 'BTC', '4h', Y), [1, 'wt.dl.u']);
+});

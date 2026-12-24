@@ -4763,6 +4763,9 @@ for(const l in EXTRA403)if(I18N[l])Object.assign(I18N[l],EXTRA403[l]);
 /* v734: „Wykresy” — głowa z ramionami, potrójny szczyt i dołek, flagi, filiżanka z uchem */
 const EXTRA404={"pl":{"wf.n.gr":"Głowa z ramionami","wf.n.go":"Odwrócona głowa z ramionami","wf.n.s3":"Potrójny szczyt","wf.n.d3":"Potrójny dołek","wf.n.fw":"Flaga wzrostowa","wf.n.fs":"Flaga spadkowa","wf.n.fu":"Filiżanka z uchem","wf.n.fo":"Odwrócona filiżanka z uchem","wf.o.fu":"Łagodny dołek w kształcie filiżanki, potem krótkie cofnięcie.","wf.o.fo":"Łagodny szczyt w kształcie odwróconej filiżanki, potem krótkie odbicie.","wf.l.fi":"filiżanka","wf.l.uc":"ucho","wf.l.gl":"głowa","wf.l.rm":"ramię","wf.o.gr":"Trzy szczyty, środkowy najwyższy.","wf.o.go":"Trzy dołki, środkowy najniższy.","wf.o.s3":"Cena trzy razy zatrzymała się na podobnej wysokości.","wf.o.d3":"Cena trzy razy odbiła się od podobnego poziomu.","wf.o.fw":"Po szybkim wzroście cena lekko się cofa w wąskim zakresie.","wf.o.fs":"Po szybkim spadku cena lekko odbija w wąskim zakresie."},"en":{"wf.n.gr":"Head and shoulders","wf.n.go":"Inverse head and shoulders","wf.n.s3":"Triple top","wf.n.d3":"Triple bottom","wf.n.fw":"Bull flag","wf.n.fs":"Bear flag","wf.n.fu":"Cup and handle","wf.n.fo":"Inverse cup and handle","wf.o.fu":"A rounded low shaped like a cup, then a short pullback.","wf.o.fo":"A rounded top shaped like an upside-down cup, then a short bounce.","wf.l.fi":"cup","wf.l.uc":"handle","wf.l.gl":"head","wf.l.rm":"shoulder","wf.o.gr":"Three highs, the middle one is the highest.","wf.o.go":"Three lows, the middle one is the lowest.","wf.o.s3":"The price stopped three times at a similar height.","wf.o.d3":"The price bounced three times off a similar level.","wf.o.fw":"After a fast rise the price drifts back a little in a narrow range.","wf.o.fs":"After a fast fall the price drifts up a little in a narrow range."}};
 for(const l in EXTRA404)if(I18N[l])Object.assign(I18N[l],EXTRA404[l]);
+/* v736: „Wykresy” — linie trendu i delta (kto zaczyna transakcje) */
+const EXTRA405={"pl":{"wt.n.lin":"Linie trendu","wt.n.delta":"Delta (kupujący i sprzedający)","wt.ln.u":"Linia trendu wzrostowego trzyma od {d}, dotknięć: {n}. Teraz biegnie przy {p}.","wt.ln.ut":"Cena jest teraz pod linią trendu wzrostowego ({p}). Rozstrzygnie zamknięcie świecy.","wt.ln.ub":"Cena spadła poniżej linii trendu wzrostowego ({p}), {d}.","wt.ln.ur":"Cena spadła poniżej linii trendu wzrostowego ({p}), {d}, ale teraz jest znów nad nią.","wt.ln.d":"Linia trendu spadkowego trzyma od {d}, dotknięć: {n}. Teraz biegnie przy {p}.","wt.ln.dt":"Cena jest teraz nad linią trendu spadkowego ({p}). Rozstrzygnie zamknięcie świecy.","wt.ln.db":"Cena wyszła powyżej linii trendu spadkowego ({p}), {d}.","wt.ln.dr":"Cena wyszła powyżej linii trendu spadkowego ({p}), {d}, ale teraz jest znów pod nią.","wt.dl.u":"Kupujący są aktywniejsi niż zwykle: zaczęli {v}% obrotu z 20 świec, zwykle {z}%.","wt.dl.d":"Sprzedający są aktywniejsi niż zwykle: kupujący zaczęli {v}% obrotu z 20 świec, zwykle {z}%.","wt.dl.s":"Jak zwykle na tym rynku: kupujący zaczęli {v}% obrotu z 20 świec, zwykle {z}%."},"en":{"wt.n.lin":"Trend lines","wt.n.delta":"Delta (buyers and sellers)","wt.ln.u":"The rising trend line has held since {d}, touches: {n}. It now runs near {p}.","wt.ln.ut":"The price is now below the rising trend line ({p}). The candle close will decide.","wt.ln.ub":"The price fell below the rising trend line ({p}), {d}.","wt.ln.ur":"The price fell below the rising trend line ({p}), {d}, but is now back above it.","wt.ln.d":"The falling trend line has held since {d}, touches: {n}. It now runs near {p}.","wt.ln.dt":"The price is now above the falling trend line ({p}). The candle close will decide.","wt.ln.db":"The price rose above the falling trend line ({p}), {d}.","wt.ln.dr":"The price rose above the falling trend line ({p}), {d}, but is now back below it.","wt.dl.u":"Buyers are more active than usual: they started {v}% of the volume over 20 candles, usually {z}%.","wt.dl.d":"Sellers are more active than usual: buyers started {v}% of the volume over 20 candles, usually {z}%.","wt.dl.s":"As usual on this market: buyers started {v}% of the volume over 20 candles, usually {z}%."}};
+for(const l in EXTRA405)if(I18N[l])Object.assign(I18N[l],EXTRA405[l]);
 
 /* v151: ze słowników usunięto klucze, których kod strony nie czyta (150 kluczy: dawne podpisy źródeł i teksty bez użycia); lista i strażnik: testy v151 w test_widoki.cjs */
 /* v152: ze słowników usunięto wpisy zasłonięte (tekst, który później nakładany słownik zastępuje w tym samym języku — widz go nigdy nie widział); kolejność nakładania = kolejność linii for(…); strażnik: testy v152 w test_widoki.cjs */
@@ -25686,6 +25689,20 @@ const WF_T=(()=>{
     const c=i=>Math.exp(a+h*i);return {od,V:V.map((v,i)=>[c(i),c(i+1),G[i],D[i]]),mx:V[p],poc:c(p+.5),vah:c(u+1),val:c(l),ip:p,iu:u,il:l};}
 
   /* --- wsparcia i opory: ceny, przy których kurs zawracał co najmniej dwa razy --- */
+  /* --- linie trendu: w — wzrostowa po coraz wyższych dołkach, s — spadkowa po coraz niższych szczytach; co najmniej trzy dotknięcia i żadnego zamknięcia za linią; przełamana (kon) zostaje jeszcze 5 świec; c — cena linii na bieżącej świecy --- */
+  function linie(L,A,O){const n=L.length,R={};
+    for(const g of [0,1]){const s=g?-1:1;let best=null;for(const sk of [2.5,4,6]){const P=O[sk].P.filter(z=>z.g===g&&z.i>=n-300);
+      for(let a=0;a<P.length-2;a++)for(let b=a+1;b<P.length;b++){const q=P[a],m=(P[b].p-q.p)/(P[b].i-q.i),f=i=>q.p+m*(i-q.i);if(s*m<=0||P[b].i-q.i<8||s*m*(n-1-q.i)<2*A[n-1])continue;
+        let T=P.slice(a).filter(z=>Math.abs(z.p-f(z.i))<=.35*A[z.i]);if(T.length<3)continue;
+        let kon=null;for(let i=q.i+1;i<n;i++)if(s*(L[i][4]-f(i))<-.25*A[i]){kon=i;break;}if(kon!=null){if(n-1-kon>5)continue;T=T.filter(z=>z.i<kon);if(T.length<3)continue;}
+        const o=ost(T).i,dl=o-q.i;if(dl<25||n-1-o>.6*dl+15)continue;const oc=1.2*T.length+Math.log2(dl)-2*(n-1-o)/dl;if(!best||oc>best.oc)best={i:q.i,p:q.p,m,T:T.map(z=>z.i),k:s,kon,c:Math.exp(f(n)),oc};}}
+      R[g?'s':'w']=best;}
+    return R.w||R.s?liniaK(R,L[n-1][4],A[n-1]):null;}
+  /* t — cena na żywo jest po innej stronie niż po ostatnim zamknięciu: linia chwilowo nie głosuje */
+  function liniaK(R,l,a){const q=z=>z&&{...z,t:z.kon==null?z.k*(l-Math.log(z.c))<-.25*a:z.k*(l-Math.log(z.c))>0},w=q(R.w),s=q(R.s);return {w,s,k:Math.sign([w,s].reduce((x,z)=>x+(!z||z.t?0:z.kon==null?z.k:-z.k),0))};}
+  /* --- delta: jaką część obrotu zaczęli kupujący (v: z 20 świec, w %), ile to zwykle na tym rynku (z), odchylenie z 20 (u) i z 5 świec (h) --- */
+  function delta(S){const n=S.length;if(!maObr(S))return null;let a=n;while(a>0&&ok(S[a-1][6]))a--;if(n-a<100)return null;const U=w=>S.map((s,i)=>{if(i<a+w-1)return null;let b=0,v=0;for(let j=i-w+1;j<=i;j++){b+=S[j][6];v+=S[j][5];}return v>0?b/v*100:null;}),med=X=>X.sort((x,y)=>x-y)[X.length>>1];
+    const v=U(20),W=v.slice(Math.max(0,n-201),n-1).filter(x=>x!=null);if(v[n-1]==null||W.length<60)return null;const z=med(W.slice()),pr=Math.max(.4,.7*med(W.map(x=>Math.abs(x-z)))),d=v[n-1]-z,o=X=>X.map(x=>x==null?null:x-z);return {v,z,u:o(v),h:o(U(5)),k:d>pr?1:d<-pr?-1:0};}
   function poziomy(S,A,O){const n=S.length,c=Math.log(S[n-1][4]),tol=.7*A[n-1],P=[];
     for(const k of [2.5,4])for(const z of O[k].P)if(z.i>n-300&&!P.some(q=>Math.abs(q.i-z.i)<3&&q.g===z.g))P.push(z);P.sort((a,b)=>a.p-b.p);
     const G=[];for(const z of P){const g=ost(G);if(g&&z.p-g[0].p<=2*tol&&z.p-ost(g).p<=tol)g.push(z);else G.push([z]);}
@@ -25739,7 +25756,7 @@ const WF_T=(()=>{
   /* --- wszystko naraz --- */
   const PAM=new Map();
   function licz(S,iv,F){const n=S.length;if(n<WF_MIN)return null;const L=S.map(s=>[s[0],Math.log(s[1]),Math.log(s[2]),Math.log(s[3]),Math.log(s[4])]),A=WF_F.atr(L),O=punkty(L,A),R={n,A,O,c:S[n-1][4]},V=C(S),li=S.every(s=>s[2]===s[3]),q=(k,f)=>{try{const x=f();R[k]=x===undefined?null:x;}catch(e){R[k]=null;}};
-    q('fib',()=>fibo(S,A));q('ell',()=>elliott(S,A,O));q('poz',()=>poziomy(S,A,O));q('kan',()=>kanal(L));q('wid',()=>widly(S,A,O));q('har',()=>harm(S,A,O));q('prof',()=>profil(S,Math.max(0,n-OKNO)));
+    q('fib',()=>fibo(S,A));q('ell',()=>elliott(S,A,O));q('poz',()=>poziomy(S,A,O));q('kan',()=>kanal(L));q('lin',()=>linie(L,A,O));q('delta',()=>delta(S));q('wid',()=>widly(S,A,O));q('har',()=>harm(S,A,O));q('prof',()=>profil(S,Math.max(0,n-OKNO)));
     q('sma',()=>({a:ema(V,20),b:sma(V,50),c:sma(V,200)}));q('bol',()=>({...boll(S),q:kelt(S)}));q('rsi',()=>{const v=rsi(S);return {v,r:rozb(S,v,O)};});q('macd',()=>macd(S));
     q('vwap',()=>maObr(S)&&R.fib?{od:R.fib.a.i,v:vwap(S,R.fib.a.i)}:null);q('obv',()=>{if(!maObr(S))return null;const v=obv(S);return {v,s:sma(v,20)};});q('mfi',()=>maObr(S)?mfi(S):null);
     for(const [k,f] of [['piv',()=>pivoty(S,iv)],['str',()=>struktura(S,L,A,O)],['swi',()=>swiece(S,A)],['ich',()=>n>=80?ichi(S):null],['sup',()=>sup(S)],['psar',()=>psar(S)],['don',()=>({g:naj(S,20),d:nis(S,20)})],['sto',()=>stoch(S)],['adx',()=>adx(S)],['cci',()=>cci(S)],['atr',()=>A.map(a=>(Math.exp(a)-1)*100)]])if(!li)q(k,f);
@@ -25751,17 +25768,17 @@ const WF_T=(()=>{
   function glosy(S,R){const G={t:{},r:{},w:{},u:{}},c=R.c,o=A=>A?ost(A):null,p=(g,k,v)=>{if(v!=null)G[g][k]=v>0?1:v<0?-1:0;},cz=(v,a,b)=>v==null?null:v>b?1:v<a?-1:0;
     const s=R.sma;if(s){const b=o(s.b),d=o(s.c);p('t','sma',b==null?null:d==null?c-b:c>b&&c>d?1:c<b&&c<d?-1:0);}
     if(R.sup)p('t','sup',o(R.sup.k));if(R.psar)p('t','psar',o(R.psar.k));if(R.ich){const a=R.ich.a[R.n-1],b=R.ich.b[R.n-1];p('t','ich',a==null||b==null?null:c>Math.max(a,b)?1:c<Math.min(a,b)?-1:0);}
-    if(R.adx){const a=o(R.adx.a);p('t','adx',a==null?null:a<20?0:o(R.adx.p)-o(R.adx.m));}if(R.str)p('t','str',R.str.k);if(R.kan)p('t','kan',R.kan.k);
+    if(R.adx){const a=o(R.adx.a);p('t','adx',a==null?null:a<20?0:o(R.adx.p)-o(R.adx.m));}if(R.str)p('t','str',R.str.k);if(R.kan)p('t','kan',R.kan.k);if(R.lin)p('t','lin',R.lin.k);
     if(R.rsi){const v=o(R.rsi.v);p('r','rsi',R.rsi.r?R.rsi.r.k:cz(v,45,55));}if(R.macd)p('r','macd',o(R.macd.h));if(R.sto){const k=o(R.sto.k);p('r','sto',cz(k,40,60));}if(R.cci)p('r','cci',cz(o(R.cci),-100,100));
     if(R.don){const g=o(R.don.g),d=o(R.don.d);p('r','don',g>d?cz((c-d)/(g-d),.35,.65):null);}
-    if(R.obv)p('w','obv',o(R.obv.s)==null?null:o(R.obv.v)-o(R.obv.s));if(R.mfi)p('w','mfi',cz(o(R.mfi),45,55));if(R.vwap)p('w','vwap',o(R.vwap.v)==null?null:c-o(R.vwap.v));if(R.prof)p('w','prof',c>R.prof.vah?1:c<R.prof.val?-1:0);
+    if(R.delta)p('w','delta',R.delta.k);if(R.obv)p('w','obv',o(R.obv.s)==null?null:o(R.obv.v)-o(R.obv.s));if(R.mfi)p('w','mfi',cz(o(R.mfi),45,55));if(R.vwap)p('w','vwap',o(R.vwap.v)==null?null:c-o(R.vwap.v));if(R.prof)p('w','prof',c>R.prof.vah?1:c<R.prof.val?-1:0);
     const f=R.F.find(x=>x.st==='b');if(f)p('u','form',fkier(f,c));if(R.swi&&R.swi.o)p('u','swi',R.swi.o.k);if(R.har)p('u','har',R.har.k);if(R.ell)p('u','ell',R.ell.kt);
     const W={};let sm=0,il=0;for(const g in G){const v=Object.values(G[g]);if(!v.length)continue;W[g]={x:sum(v)/v.length,u:v.filter(x=>x>0).length,d:v.filter(x=>x<0).length,n:v.length};const wg=g==='u'?.6:1;sm+=W[g].x*wg;il+=wg;}
     const x=il?sm/il:0;return {G,W,x,k:x>=.25?1:x<=-.25?-1:0,u:sum(Object.values(W).map(w=>w.u)),d:sum(Object.values(W).map(w=>w.d)),n:sum(Object.values(W).map(w=>w.n))};}
 
   /* --- strefy zgodności: ceny, przy których spotykają się co najmniej trzy różne narzędzia --- */
   function strefy(R,lik){const P=[],d=(z,p)=>{if(ok(p)&&p>0)P.push({z,p:Math.log(p)});},o=A=>A?ost(A):null,c=Math.log(R.c),tol=.45*R.A[R.n-1];
-    if(R.fib){for(const [r,p] of R.fib.lv)if(r>0&&r<1)d('fib',p);for(const [,p] of R.fib.ex)d('fib',p);}if(R.poz)for(const x of R.poz.o.concat(R.poz.w))d('poz',x.p);if(R.prof){d('prof',R.prof.poc);d('prof',R.prof.vah);d('prof',R.prof.val);}
+    if(R.fib){for(const [r,p] of R.fib.lv)if(r>0&&r<1)d('fib',p);for(const [,p] of R.fib.ex)d('fib',p);}if(R.poz)for(const x of R.poz.o.concat(R.poz.w))d('poz',x.p);if(R.lin)for(const x of [R.lin.w,R.lin.s])if(x&&x.kon==null)d('lin',x.c);if(R.prof){d('prof',R.prof.poc);d('prof',R.prof.vah);d('prof',R.prof.val);}
     if(R.vwap)d('vwap',o(R.vwap.v));if(R.sma){d('sma',o(R.sma.b));d('sma',o(R.sma.c));}if(R.piv)for(const [k,p] of R.piv.lv)if(k[1]!=='3')d('piv',p);if(R.ich){d('ich',o(R.ich.k));d('ich',R.ich.b[R.n-1]);}if(R.sup)d('sup',o(R.sup.l));
     if(R.bol){d('bol',o(R.bol.g));d('bol',o(R.bol.d));}if(R.str){for(const x of R.str.ob)d('str',(x.a+x.b)/2);for(const x of R.str.luki)d('str',(x.a+x.b)/2);}if(R.ell)for(const p of R.ell.cel)d('ell',p);if(R.har)for(const p of R.har.cel)d('har',p);
     if(R.kan&&R.kan.k){const m=R.kan.b+R.kan.m*(R.kan.N-1);d('kan',Math.exp(m+2*R.kan.s));d('kan',Math.exp(m-2*R.kan.s));}for(const f of R.F)if(f.st==='b'&&f.w<=WF_F.WYS)d('form',Math.exp(f.cel));if(lik)for(const x of lik)d('lik',x);
@@ -25777,7 +25794,7 @@ const WF_T=(()=>{
   function mapa(b,c,sz,sza){b=b.filter(x=>x[0]>c?x[2]>0:x[1]>0).map(x=>x[0]>c?[x[0],0,x[2]]:[x[0],x[1],0]).sort((x,y)=>x[0]-y[0]);if(!b.length)return null;const N=X=>X.reduce((m,x)=>!m||x[1]+x[2]>m[1]?[x[0],x[1]+x[2]]:m,null);
     return {b,sz,sza,mx:Math.max(...b.map(x=>x[1]+x[2])),naj:[N(b.filter(x=>x[0]>c)),N(b.filter(x=>x[0]<c))].filter(Boolean)};}
   /* --- te same wyniki przy bieżącej cenie c: poziomy i wskaźniki z zamkniętych świec, a „nad / pod” i głosy z ceny na żywo --- */
-  function zywa(B,S,c,lig){const R={...B,c},l=Math.log(c),e=R.ell;if(B.fib)R.fib={...B.fib,r:(B.fib.b.p-c)/(B.fib.b.p-B.fib.a.p)};
+  function zywa(B,S,c,lig){const R={...B,c},l=Math.log(c),e=R.ell;if(B.lin)R.lin=liniaK(B.lin,l,B.A[B.n-1]);if(B.fib)R.fib={...B.fib,r:(B.fib.b.p-c)/(B.fib.b.p-B.fib.a.p)};
     if(B.kan)R.kan={...B.kan,poz:B.kan.s?(l-B.kan.b-B.kan.m*(B.kan.N-1))/(2*B.kan.s):0};if(B.wid)R.wid={...B.wid,q:(l-B.wid.a.p-B.wid.m*(B.n-1-B.wid.a.i))/(B.wid.d||1)};
     if(B.poz){const Z=B.poz.o.concat(B.poz.w);R.poz={o:Z.filter(z=>z.p>c).sort((x,y)=>x.p-y.p),w:Z.filter(z=>z.p<=c).sort((x,y)=>y.p-x.p)};}
     if(e&&((e.L>6?-e.k:e.k)>0?c<e.gr:c>e.gr))R.ell=null;R.lik=szac(S);R.lig=lig||null;R.glos=glosy(S,R);R.strefy=strefy(R,[R.lik,R.lig].filter(Boolean).flatMap(x=>x.naj.map(z=>z[0])));return R;}
@@ -25789,7 +25806,7 @@ const WF_T=(()=>{
 function wfCzyste(S,st,now){
   if(!Array.isArray(S))return null;const R=[];let p=0;
   for(const x of S){if(!Array.isArray(x)||!x.slice(0,5).every(v=>typeof v==='number'&&isFinite(v)&&v>0)||x[0]<=p)continue;
-    if(x[2]<Math.max(x[1],x[4])||x[3]>Math.min(x[1],x[4]))continue;p=x[0];R.push([x[0],x[1],x[2],x[3],x[4],x[5]>0?x[5]:0]);}
+    if(x[2]<Math.max(x[1],x[4])||x[3]>Math.min(x[1],x[4]))continue;p=x[0];R.push([x[0],x[1],x[2],x[3],x[4],x[5]>0?x[5]:0]);if(x[6]>=0&&x[6]<=x[5])R[R.length-1].push(x[6]);}
   return R.length&&now-R[R.length-1][0]<=Math.max(3*st,216e5)?R:null;}
 /* dni → tygodnie od poniedziałku; l — seria samych zamknięć (linia); pierwszy, zwykle niepełny tydzień odpada */
 function wfTyg(D,l){const W=[];let k0=null;
@@ -25801,7 +25818,7 @@ function wfLacz(A,B){const i=A.findIndex(x=>x[0]>=B[0][0]);return (i<0?A:A.slice
 const wfSyg=()=>typeof AbortSignal!=='undefined'&&AbortSignal.timeout?AbortSignal.timeout(12000):undefined;
 const WF_ZR={
   b:(s,i,od,n)=>fetch('https://data-api.binance.vision/api/v3/klines?symbol='+s+'USDT&interval='+i+(od?'&startTime='+od:'')+'&limit='+n,{cache:'no-store',credentials:'omit',signal:wfSyg()})
-    .then(r=>r.ok?r.json():null).then(j=>Array.isArray(j)?j.map(x=>[+x[0],+x[1],+x[2],+x[3],+x[4],+x[7]]):null),
+    .then(r=>r.ok?r.json():null).then(j=>Array.isArray(j)?j.map(x=>[+x[0],+x[1],+x[2],+x[3],+x[4],+x[7],+x[10]]):null),
   h:(s,i,od,n)=>{const w=i==='1w',st=WF_I[w?'1d':i],now=Date.now();
     return fetch('https://api.hyperliquid.xyz/info',{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',credentials:'omit',signal:wfSyg(),
       body:JSON.stringify({type:'candleSnapshot',req:{coin:s,interval:w?'1d':i,startTime:w?now-(n*7+7)*st:od||now-n*st,endTime:now+st}})})
@@ -25897,12 +25914,12 @@ function wfRys(cv,m,iv,F,o){
 function wfWid(n,F,ma,wl){if(wl)return [n+wl.e-wl.w,n+wl.e];const a=Math.max(0,Math.min(n-ma,...F.map(f=>f.a-Math.max(6,(f.b-f.a)*.12))));return [a,n+(n-a)*(ma<100?.06:.18)];}
 
 /* ---------- v731: obrazy narzędzi. E: x — płótno, X(i) — świeca, Y(cena), w × h — pole wykresu, C — kolory, mini — kafel galerii ---------- */
-const WF_TG={u:['form','swi','har','ell','str'],c:['strefy','fib','poz','prof','lik','lig','vwap','piv'],t:['sma','sup','ich','psar','kan','wid','bol','don'],r:['rsi','macd','sto','adx','cci','mfi','obv','atr']};
+const WF_TG={u:['form','swi','har','ell','str'],c:['strefy','fib','poz','prof','lik','lig','vwap','piv'],t:['lin','sma','sup','ich','psar','kan','wid','bol','don'],r:['rsi','macd','sto','adx','cci','mfi','obv','delta','atr']};
 const WF_TO=WF_TG.r,WF_TW=[...WF_TG.u,...WF_TG.c,...WF_TG.t],WF_TI=[...WF_TW,...WF_TO],WF_TD=['form','strefy','prof'];
 const wfOst=A=>A&&A.length?A[A.length-1]:null;
 /* ceny, które mają się zmieścić na obrazie narzędzia */
 function wfZasieg(id,R){if(id==='fib'&&R.fib)return R.fib.lv.map(x=>x[1]);if(id==='ell'&&R.ell)return [...R.ell.cel,R.ell.gr];if(id==='har'&&R.har)return R.har.cel;if(id==='poz'&&R.poz)return [R.poz.o[0],R.poz.w[0]].filter(Boolean).map(z=>z.p);
-  if(id==='piv'&&R.piv)return R.piv.lv.filter(z=>'R1 P S1'.includes(z[0])).map(z=>z[1]);if(id==='strefy')return R.strefy.map(z=>z.p);if((id==='lik'||id==='lig')&&R[id])return R[id].naj.map(z=>z[0]);if(id==='vwap'&&R.vwap)return [wfOst(R.vwap.v)];if(id==='sma'&&R.sma)return [wfOst(R.sma.b),wfOst(R.sma.c)].filter(Boolean);if(id==='sup'&&R.sup)return [wfOst(R.sup.l)];return [];}
+  if(id==='lin'&&R.lin)return [R.lin.w,R.lin.s].filter(Boolean).map(z=>z.c);if(id==='piv'&&R.piv)return R.piv.lv.filter(z=>'R1 P S1'.includes(z[0])).map(z=>z[1]);if(id==='strefy')return R.strefy.map(z=>z.p);if((id==='lik'||id==='lig')&&R[id])return R[id].naj.map(z=>z[0]);if(id==='vwap'&&R.vwap)return [wfOst(R.vwap.v)];if(id==='sma'&&R.sma)return [wfOst(R.sma.b),wfOst(R.sma.c)].filter(Boolean);if(id==='sup'&&R.sup)return [wfOst(R.sup.l)];return [];}
 function wfWarstwa(id,tl,E,R){
   const {x,X,Y,w,h,C,mini,p0,p1,m,zaj}=E,n=R.n,F=mini?10:11;x.font=F+'px "Instrument Sans",system-ui,sans-serif';x.textBaseline='middle';
   const L=(P,c,g,kr)=>{x.strokeStyle=c;x.lineWidth=g||1.4;x.setLineDash(kr||[]);x.beginPath();P.forEach((q,i)=>x[i?'lineTo':'moveTo'](q[0],q[1]));x.stroke();x.setLineDash([]);},
@@ -25922,6 +25939,7 @@ function wfWarstwa(id,tl,E,R){
   else if(id==='strefy'){for(const z of R.strefy){const s=Math.exp(R.A[n-1]*.12),a=z.a/s,b=z.b*s;if(tl)pas(a,b,zl,.1+.04*Math.min(5,z.n-2));else{if(!wid(z.p))continue;pr(Pc(z.p)+' · '+t('wt.nz',{n:z.n}),b,C.tx);}}}
   else if(id==='piv'&&R.piv){if(tl)return;const x0=Math.max(0,X(R.piv.od));for(const [k,p] of R.piv.lv){if(!wid(p))continue;L([[x0,Y(p)],[w,Y(p)]],k==='P'?zl:kol(k[0]==='R'?-1:1),k==='P'?1.8:1.1,k==='P'?[]:[5,3]);pr(k+' '+Pc(p),p,C.tx);}}
   else if(id==='kan'&&R.kan&&R.kan.k){const k=R.kan,f=(i,s)=>[X(k.od+i),Y(Math.exp(k.b+k.m*i+s*k.s))],e=k.N-1+(mini?6:14),c=k.k?kol(k.k):C.mut;if(tl){x.globalAlpha=.1;x.fillStyle=c;x.beginPath();[f(0,2),f(e,2),f(e,-2),f(0,-2)].forEach((q,i)=>x[i?'lineTo':'moveTo'](q[0],q[1]));x.fill();x.globalAlpha=1;return;}for(const s of [2,-2])L([f(0,s),f(e,s)],c,1.7);L([f(0,0),f(e,0)],c,1,[5,4]);}
+  else if(id==='lin'&&R.lin){if(tl)return;for(const z of [R.lin.w,R.lin.s])if(z){const f=i=>[X(i),Y(Math.exp(z.p+z.m*(i-z.i)))],c=kol(z.k);L([f(z.i),f(E.k1+(mini?3:8))],c,2.2,z.kon==null?[]:[7,4]);for(const i of z.T){x.fillStyle=c;x.beginPath();x.arc(...f(i),mini?2.6:3.6,0,7);x.fill();}if(wid(z.c))pr(Pc(z.c),z.c,C.tx);}}
   else if(id==='wid'&&R.wid){if(tl)return;const d=R.wid,g=(z,i)=>[X(i),Y(Math.exp(z.p+d.m*(i-z.i)))],e=E.k1+2;L([[X(d.b.i),Y(Math.exp(d.b.p))],[X(d.c.i),Y(Math.exp(d.c.p))]],fi,1,[3,3]);L([g(d.a,d.a.i),g(d.a,e)],fi,2);L([g(d.b,d.b.i),g(d.b,e)],fi,1.4);L([g(d.c,d.c.i),g(d.c,e)],fi,1.4);}
   else if(id==='str'&&R.str){const s=R.str;if(tl){for(const z of s.ob)pas(z.a,z.b,kol(z.k),.18,X(z.i));for(const z of s.luki)pas(z.a,z.b,cy,.16,X(z.i));return;}for(const z of mini?s.Z.slice(-3):s.Z){if(!wid(z.p))continue;L([[X(z.z),Y(z.p)],[X(z.i),Y(z.p)]],kol(z.k),1.4,z.r==='ch'?[]:[4,3]);nap(z.r==='ch'?'CHoCH':'BOS',(X(z.z)+X(z.i))/2,Y(z.p)-(z.k>0?8:-8),kol(z.k),1);}
     const g=(A,T)=>{for(const z of A)if(wid((z.a+z.b)/2))pr(T,(z.a+z.b)/2,C.tx);};g(s.ob,t('wt.ob'));g(s.luki,t('wt.lu'));}
@@ -25942,7 +25960,7 @@ const wfMld=u=>u>=1e9?nfmt(u/1e9,1)+' '+t('wt.mld'):nfmt(u/1e6,u<1e7?1:0)+' '+t(
 /* wskaźnik we własnym polu (pod wykresem albo w kaflu): te same świece i to samo okno co cena */
 function wfOsc(cv,id,R,S,v,C,o){const b=cv.parentElement.getBoundingClientRect(),w=b.width,h=b.height,r=window.devicePixelRatio||1;if(!w||!h)return;if(cv.width!==Math.round(w*r)||cv.height!==Math.round(h*r)){cv.width=Math.round(w*r);cv.height=Math.round(h*r);}
   const x=cv.getContext('2d'),mini=o&&o.mini,R0=mini?0:w<520?56:66,W=w-R0,bw=W/(v[1]-v[0]),X=i=>(i-v[0]+.5)*bw,p0=Math.max(0,Math.floor(v[0])),p1=Math.min(R.n,Math.ceil(v[1])),[nb,po,fi]=C.f,[cy,zl]=C.m;x.setTransform(r,0,0,r,0,0);x.clearRect(0,0,w,h);
-  const G={rsi:()=>[[[R.rsi.v,fi]],[30,70],[0,100]],sto:()=>[[[R.sto.k,nb],[R.sto.d,po]],[20,80],[0,100]],mfi:()=>[[[R.mfi,cy]],[20,80],[0,100]],adx:()=>[[[R.adx.p,C.gr],[R.adx.m,C.rd],[R.adx.a,zl,2.2]],[25],[0]],cci:()=>[[[R.cci,cy]],[-100,100],[-150,150]],macd:()=>[[[R.macd.m,nb],[R.macd.s,po]],[0],[],R.macd.h],obv:()=>[[[R.obv.v,nb],[R.obv.s,po]],[],[]],atr:()=>[[[R.atr,po]],[],[0]]}[id];
+  const G={rsi:()=>[[[R.rsi.v,fi]],[30,70],[0,100]],sto:()=>[[[R.sto.k,nb],[R.sto.d,po]],[20,80],[0,100]],mfi:()=>[[[R.mfi,cy]],[20,80],[0,100]],adx:()=>[[[R.adx.p,C.gr],[R.adx.m,C.rd],[R.adx.a,zl,2.2]],[25],[0]],cci:()=>[[[R.cci,cy]],[-100,100],[-150,150]],macd:()=>[[[R.macd.m,nb],[R.macd.s,po]],[0],[],R.macd.h],obv:()=>[[[R.obv.v,nb],[R.obv.s,po]],[],[]],delta:()=>[[[R.delta.u,nb,2]],[0],[],R.delta.h],atr:()=>[[[R.atr,po]],[],[0]]}[id];
   if(!G||!R[id])return;const [L,H,z,sl]=G();let lo=z.length?z[0]:Infinity,hi=z.length>1?z[1]:-Infinity;for(const [V] of L.concat(sl?[[sl]]:[]))for(let i=p0;i<p1;i++)if(V[i]!=null){lo=Math.min(lo,V[i]);hi=Math.max(hi,V[i]);}if(!(hi>lo))return;const pd=(hi-lo)*(z[1]===100?.02:.08);lo-=pd;hi+=pd;const Y=q=>h-4-(q-lo)/(hi-lo)*(h-8);
   x.font='10px "Instrument Sans",system-ui,sans-serif';x.textBaseline='middle';if(H.length===2){x.globalAlpha=.1;x.fillStyle=C.mut;x.fillRect(0,Y(H[1]),W,Y(H[0])-Y(H[1]));x.globalAlpha=1;}
   for(const q of H){x.strokeStyle=C.line;x.setLineDash([3,3]);x.beginPath();x.moveTo(0,Y(q));x.lineTo(W,Y(q));x.stroke();x.setLineDash([]);x.fillStyle=C.dim;if(q)x.fillText(nfmt(q,0),mini?3:W+7,Y(q)+(mini?-6:0));}
@@ -25950,7 +25968,7 @@ function wfOsc(cv,id,R,S,v,C,o){const b=cv.parentElement.getBoundingClientRect()
   x.save();x.beginPath();x.rect(0,0,W,h);x.clip();for(const [V,c,g] of L){x.strokeStyle=c;x.lineWidth=g||1.6;x.beginPath();let d=0;for(let i=p0;i<p1;i++)if(V[i]!=null)x[d++?'lineTo':'moveTo'](X(i),Y(V[i]));x.stroke();}
   if(id==='rsi'&&R.rsi.r){const q=R.rsi.r;x.strokeStyle=q.k>0?C.gr:C.rd;x.lineWidth=2.4;x.beginPath();x.moveTo(X(q.a),Y(R.rsi.v[q.a]));x.lineTo(X(q.b),Y(R.rsi.v[q.b]));x.stroke();}
   if(o&&o.hov!=null){x.strokeStyle=C.mut;x.setLineDash([3,3]);x.beginPath();x.moveTo(X(o.hov),0);x.lineTo(X(o.hov),h);x.stroke();x.setLineDash([]);}x.restore();
-  if(!mini){const q=wfOst(L[id==='adx'?2:0][0]);if(q!=null&&id!=='obv'&&id!=='macd'){x.fillStyle=C.tx;x.fillText(nfmt(q,id==='atr'?2:0)+(id==='atr'?'%':''),W+7,Math.max(7,Math.min(h-7,Y(q))));}x.fillStyle=C.mut;x.fillText(t('wt.n.'+id),6,9);}}
+  if(!mini){const q=wfOst(L[id==='adx'?2:0][0]);if(q!=null&&id!=='obv'&&id!=='macd'&&id!=='delta'){x.fillStyle=C.tx;x.fillText(nfmt(q,id==='atr'?2:0)+(id==='atr'?'%':''),W+7,Math.max(7,Math.min(h-7,Y(q))));}x.fillStyle=C.mut;x.fillText(t('wt.n.'+id),6,9);}}
 
 /* ---------- wniosek narzędzia jednym zdaniem: [kierunek 1 / −1 / 0, tekst] albo null, gdy narzędzie nie ma teraz nic do powiedzenia ---------- */
 function wfWniosek(id,R,m,i,S){
@@ -25971,6 +25989,7 @@ function wfWniosek(id,R,m,i,S){
   if(id==='sup'||id==='psar'){const z=R[id];if(!z)return null;const k=wfOst(z.k);let j=R.n-1;while(j>0&&z.k[j-1]===k)j--;return [k,T(k>0?'t.u':'t.d',{d:dn(j),l:P(wfOst(z.l))})];}
   if(id==='ich'){const z=R.ich;return z?[g('ich'),T(g('ich')>0?'i.u':g('ich')<0?'i.d':'i.s')+' '+T(wfOst(z.t)>=wfOst(z.k)?'i.tu':'i.td')]:null;}
   if(id==='kan'){const z=R.kan;return z&&z.k?[z.k,T(z.k>0?'k.u':'k.d')+' '+T(z.poz>.6?'k.g':z.poz<-.6?'k.b':'k.s')]:null;}
+  if(id==='lin'){const z=R.lin,q=(l,k)=>l&&T('ln.'+k+(l.kon==null?l.t?'t':'':l.t?'r':'b'),{p:P(l.c),n:l.T.length,d:dn(l.kon==null?l.i:l.kon)});return z?[z.k,[q(z.w,'u'),q(z.s,'d')].filter(Boolean).join(' ')]:null;}
   if(id==='wid'){const z=R.wid;return z?[z.k,T(z.k>0?'w.u':'w.d')+' '+T(z.q>.15?'w.g':z.q<-.15?'w.b':'w.s')]:null;}
   if(id==='bol'){const z=R.bol,a=wfOst(z&&z.g),b=wfOst(z&&z.d);if(!a||a===b)return null;const q=(c-b)/(a-b),s=a<wfOst(z.q.g)&&b>wfOst(z.q.d);return [0,T(q>1?'b.o':q>.8?'b.g':q<0?'b.p':q<.2?'b.d':'b.s')+(s?' '+T('b.q'):'')];}
   if(id==='don'){const a=wfOst(R.don&&R.don.g),b=wfOst(R.don&&R.don.d);return a?[g('don'),T('d',{a:P(a),b:P(b),x:np(a>b?(c-b)/(a-b)*100:50)})]:null;}
@@ -25980,6 +25999,7 @@ function wfWniosek(id,R,m,i,S){
   if(id==='cci'){const v=wfOst(R.cci);return v==null?null:[g('cci'),T(v>100?'c.h':v<-100?'c.l':'c.s',{v:np(v)})];}
   if(id==='macd'){const z=R.macd&&R.macd.h,a=wfOst(z);return a==null?null:[g('macd'),T(a>0?'mc.u':'mc.d')+T(Math.abs(a)>=Math.abs(z[z.length-2]||0)?'mc.r':'mc.s')];}
   if(id==='adx'){const a=wfOst(R.adx&&R.adx.a);return a==null?null:[g('adx'),T(a<20?'a.0':a<25?'a.1':a<40?'a.2':'a.3',{v:np(a)})+(a<20?'':' '+T(wfOst(R.adx.p)>wfOst(R.adx.m)?'a.u':'a.d'))];}
+  if(id==='delta'){const z=R.delta;return z?[z.k,T('dl.'+(z.k>0?'u':z.k<0?'d':'s'),{v:nfmt(wfOst(z.v),1),z:nfmt(z.z,1)})]:null;}
   if(id==='obv'){const z=R.obv;return z&&wfOst(z.s)!=null?[g('obv'),T(g('obv')>=0?'o.u':'o.d')]:null;}
   if(id==='atr'){const v=wfOst(R.atr);if(v==null)return null;const a=R.atr.slice(-100).sort((p,q)=>p-q),q=a.findIndex(z=>z>=v)/a.length;return [0,T('at',{v:nfmt(v,v<1?2:1)})+' '+T(q>.8?'at.h':q<.2?'at.l':'at.s')];}
   return null;}
@@ -26077,7 +26097,7 @@ function wfNN(R){if(WF.nz)return WF.nz;if(!R)return WF_TD;const D=WF_TD.filter(k
 function wfPrz(id,na){const R=wfNarz(WF.m,WF.i),A=wfNN(R).slice(),j=A.indexOf(id);if(j<0)A.push(id);else if(!na)A.splice(j,1);WF.nz=A;try{localStorage.setItem('cfai.wnarz',JSON.stringify(A));}catch(e){}wfGlowny();}
 const wfZn=k=>k>0?'<i class="pos" aria-hidden="true">▲</i>':k<0?'<i class="neg" aria-hidden="true">▼</i>':'';
 /* pierwsza świeca, od której zaczyna się rysunek narzędzia */
-function wfOd(id,R){const n=R.n,a={fib:()=>R.fib.a.i,ell:()=>R.ell.Q[0].i,har:()=>R.har.Q[0].i,wid:()=>R.wid.a.i,kan:()=>R.kan.od,prof:()=>R.prof.od,vwap:()=>R.vwap.od,str:()=>R.str.Z.slice(-3)[0].z,lik:()=>n-120,poz:()=>Math.min(...R.poz.o.slice(0,1).concat(R.poz.w.slice(0,1)).map(z=>z.o)),sma:()=>n-200,swi:()=>R.swi.L.slice(-4)[0].i}[id];let v=n-90;try{if(a)v=a();}catch(e){}return Math.max(0,Math.min(n-60,v-6));}
+function wfOd(id,R){const n=R.n,a={fib:()=>R.fib.a.i,ell:()=>R.ell.Q[0].i,har:()=>R.har.Q[0].i,wid:()=>R.wid.a.i,lin:()=>Math.min(...[R.lin.w,R.lin.s].filter(Boolean).map(z=>z.i)),kan:()=>R.kan.od,prof:()=>R.prof.od,vwap:()=>R.vwap.od,str:()=>R.str.Z.slice(-3)[0].z,lik:()=>n-120,poz:()=>Math.min(...R.poz.o.slice(0,1).concat(R.poz.w.slice(0,1)).map(z=>z.o)),sma:()=>n-200,swi:()=>R.swi.L.slice(-4)[0].i}[id];let v=n-90;try{if(a)v=a();}catch(e){}return Math.max(0,Math.min(n-60,v-6));}
 function wfWybor(R){const on=wfNN(R),b=(k,x)=>`<button type="button" class="wf-tg" data-nz="${k}" aria-pressed="${on.includes(k)}"${x?` aria-label="${escH(t('wt.w.x',{n:t('wt.n.'+k)}))}"`:''}>${escH(t('wt.n.'+k))}${x?' <span aria-hidden="true">×</span>':''}</button>`;
   wfSet('#wf-na',`<span class="wf-nl">${escH(t('wt.w'))}</span>`+on.map(k=>b(k,1)).join('')+(WF.nz?`<button type="button" class="wf-au" id="wf-au">${escH(t('wt.w.a'))}</button>`:''));
   $('#wf-nb').setAttribute('aria-expanded',!!WF.nw);const e=$('#wf-wy');e.hidden=!WF.nw;if(WF.nw)wfSet(e,Object.keys(WF_TG).map(g=>`<div class="wf-wg"><span>${escH(t('wt.g.'+g))}</span><div>${WF_TG[g].map(k=>b(k)).join('')}</div></div>`).join(''));}
@@ -26089,10 +26109,10 @@ function wfRazem(R,m,i){const e=$('#wf-rz');if(!e)return;e.hidden=!R||R.glos.n<4
   const s=wfSk('raz',m,i),sk=WF_M[m].g!=='c'?t('wt.raz.s0'):!s?(i==='1w'?t('wt.raz.s0'):''):t('wt.raz.s',{a:Math.round(s[1]),b:Math.round(s[2])})+' '+t(s[3]>=2?'wt.raz.s2':'wt.raz.s1');
   wfSet('#wf-rz-b',`<div class="wf-rk"><div><p class="wf-rw"><b class="${g.k>0?'pos':g.k<0?'neg':'neu'}">${escH(t('wt.raz.'+g.k))}</b> ${wfZn(g.k)}</p><p>${escH(t('wt.raz.n',{u:g.u,d:g.d,z:zr,n:g.n}))}</p>${W}</div><div><h3>${escH(t(Z?'wt.raz.z':'wt.raz.z0'))}</h3>${Z}</div></div>${sk?`<p class="wf-rs">${escH(sk)}</p>`:''}<p class="sub">${escH(t('wt.raz.p'))}</p>`);}
 /* galeria: jeden obraz na narzędzie; narzędzia bez układu albo bez danych wymienione pod spodem, pojawią się same */
-function wfGal(R,m,i){const h=$('#wf-gl-h');if(!h)return;h.textContent=t('wt.gal',{m:wfN(m),i:t('wf.i.'+i)});$('#wf-gl').hidden=!R;if(!R)return;const on=wfNN(R),U=['form','swi','har','ell','str','strefy','fib','poz','kan','wid','lig'];
+function wfGal(R,m,i){const h=$('#wf-gl-h');if(!h)return;h.textContent=t('wt.gal',{m:wfN(m),i:t('wf.i.'+i)});$('#wf-gl').hidden=!R;if(!R)return;const on=wfNN(R),U=['form','swi','har','ell','str','strefy','fib','poz','kan','wid','lin','lig'];
   wfSet('#wf-gl-l',Object.keys(WF_TG).map(g=>{const J=WF_TG[g].filter(k=>R.wn[k]);return J.length?`<h3>${escH(t('wt.g.'+g))}</h3><div class="wf-gg">${J.map(k=>`<button type="button" class="panel wf-mn wf-tl" data-nz="${k}" data-na="1"><span class="wf-mt"><b>${escH(t('wt.n.'+k))}</b><span data-k></span></span><span class="wf-mc${WF_TO.includes(k)?' wf-m2':''}"><canvas data-c aria-hidden="true"></canvas></span>${WF_TO.includes(k)?'<span class="wf-mc wf-mo"><canvas data-o aria-hidden="true"></canvas></span>':''}<span class="wf-tx" data-t></span><span class="wf-sk" data-s></span></button>`).join('')}</div>`:'';}).join(''));
   document.querySelectorAll('#wf-gl-l .wf-tl').forEach(b=>{const k=b.getAttribute('data-nz'),w=R.wn[k];wfSet(b.querySelector('[data-k]'),wfZn(w[0]));const e=b.querySelector('[data-t]');if(e.textContent!==w[1])e.textContent=w[1];const f=b.querySelector('[data-s]'),q=wfSkT(k,w[0],m,i);if(f.textContent!==q)f.textContent=q;b.setAttribute('aria-pressed',on.includes(k));});
-  const br=WF_TI.filter(k=>!R.wn[k]),l=X=>X.map(k=>t('wt.n.'+k)).join(', '),P=br.filter(k=>U.includes(k)&&k!=='lig'&&!(WF.d[m+'|'+i].z==='p'&&(k==='swi'||k==='str'))),D=br.filter(k=>!P.includes(k)&&!(k==='lig'&&WF_M[m].g!=='c'));
+  const br=WF_TI.filter(k=>!R.wn[k]),l=X=>X.map(k=>t('wt.n.'+k)).join(', '),P=br.filter(k=>U.includes(k)&&k!=='lig'&&!(WF.d[m+'|'+i].z==='p'&&(k==='swi'||k==='str'))),D=br.filter(k=>!P.includes(k)&&!((k==='lig'||k==='delta')&&WF_M[m].g!=='c'));
   $('#wf-gl-0').textContent=[P.length?t('wt.0',{l:l(P)}):'',D.length?WF.d[m+'|'+i].z==='p'?t('wt.gal.p',{n:D.length}):t('wt.gal.l',{l:l(D)}):''].filter(Boolean).join(' ');wfGalRys();}
 /* rysowane są tylko obrazy blisko ekranu i tylko po zmianie ceny, rozmiaru albo motywu */
 function wfGalRys(){const m=WF.m,i=WF.i,R=wfNarz(m,i),X=WF.d[m+'|'+i];if(!R||!wfWid0())return;const c=wfCss(),H=window.innerHeight||900;

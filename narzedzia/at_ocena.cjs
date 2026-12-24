@@ -53,12 +53,13 @@ function wzor(S, R) {
   W.don = [[R.don.g, I.map(i => i < 19 ? null : mx(od(H, i, 20)))], [R.don.d, I.map(i => i < 19 ? null : mn(od(L, i, 20)))]];
   { let z = C[1] >= C[0] ? 1 : -1, e = z > 0 ? H[0] : L[0], f = .02; const P = [z > 0 ? L[0] : H[0]]; for (let i = 1; i < n; i++) { let x = P[i - 1] + f * (e - P[i - 1]); const a = Math.max(0, i - 2); if (z > 0) { x = Math.min(x, ...L.slice(a, i)); if (L[i] < x) { z = -1; x = e; e = L[i]; f = .02; } else if (H[i] > e) { e = H[i]; f = Math.min(.2, f + .02); } } else { x = Math.max(x, ...H.slice(a, i)); if (H[i] > x) { z = 1; x = e; e = H[i]; f = .02; } else if (L[i] < e) { e = L[i]; f = Math.min(.2, f + .02); } } P.push(x); } W.psar = [[R.psar.l, P]]; }
   if (R.vwap) { const o = R.vwap.od; let a = 0, b = 0; W.vwap = [[R.vwap.v, I.map(i => { if (i < o) return null; a += tp[i] * V[i]; b += V[i]; return a / b; })]]; }
+  if (R.delta) { const B = [0], U = [0]; S.forEach((s, i) => { B.push(B[i] + s[6]); U.push(U[i] + s[5]); }); W.delta = [[R.delta.v, I.map(i => i < 19 ? null : 100 * (B[i + 1] - B[i - 19]) / (U[i + 1] - U[i - 19]))]]; }
   { let s = 0; W.obv = [[R.obv.v, I.map(i => i ? s += Math.sign(C[i] - C[i - 1]) * V[i] : 0)]]; }
   return W;
 }
 /* narzędzia, których linie różnią się od wzorca albo których w ogóle nie ma */
 function niezgodne(S, iv, M) {
-  const F = M.WF_F.szukaj(S, 3); F.n = S.length; const R = M.WF_T.licz(S, iv, F), Z = []; for (const k of LINIE) if (!R || !R[k]) Z.push(k); if (Z.length) return Z;
+  const F = M.WF_F.szukaj(S, 3); F.n = S.length; const R = M.WF_T.licz(S, iv, F), Z = []; for (const k of LINIE) if (!R || !R[k]) Z.push(k); if (S[S.length - 1].length > 6 && !(R && R.delta)) Z.push('delta'); if (Z.length) return Z;
   const W = wzor(S, R), rozne = (a, b) => a.length !== b.length || a.some((x, i) => (x == null) !== (b[i] == null) || (x != null && !(Math.abs(x - b[i]) <= 1e-6 * Math.max(Math.abs(b[i]), S[i][4] / 1e3)))); for (const k in W) if (W[k].some(([a, b]) => rozne(a, b))) Z.push(k); return Z;
 }
 
@@ -98,6 +99,11 @@ function ksztalty(S, iv, R) {
   spr('kan', f => {
     const N = f.N, y = C.slice(n - N).map(Math.log), sx = (N - 1) / 2, sy = su(y) / N, m = su(y.map((v, i) => (i - sx) * (v - sy))) / su(y.map((v, i) => (i - sx) ** 2)), e = su(y.map((v, i) => (v - sy - m * (i - sx)) ** 2)), al = su(y.map(v => (v - sy) ** 2)), s = Math.sqrt(e / N), r = al ? 1 - e / al : 0, t = 1e-6;
     w('kan', f.od === n - N, Math.abs(f.m - m) <= t * (Math.abs(m) + s), Math.abs(f.b + f.m * sx - sy) <= t, Math.abs(f.s - s) <= t * (s + t), Math.abs(f.r - r) <= 1e-5, Math.abs(r - .35) < 1e-5 || f.k === (r < .35 ? 0 : Math.sign(m)));
+  });
+  spr('lin', f => {
+    const y = C.map(Math.log), ok = z => { const l = i => z.p + z.m * (i - z.i), W = z.k > 0 ? L : H, kon = z.kon == null ? n : z.kon; if (!(z.k * z.m > 0) || z.T.length < 3 || !ros(z.T) || z.T[0] !== z.i || !ro(z.c, Math.exp(l(n))) || !ro(Math.exp(z.p), W[z.i])) return false;
+      if (!z.T.every(i => i < kon && Math.abs(Math.log(W[i]) - l(i)) <= .351 * R.A[i])) return false; for (let i = z.i + 1; i < kon; i++) if (z.k * (y[i] - l(i)) < -.2501 * R.A[i]) return false; return z.kon == null || (z.k * (y[kon] - l(kon)) < 0 && n - 1 - kon <= 5); };
+    const X = [f.w, f.s].filter(Boolean); w('lin', X.length > 0, X.every(ok), !f.w || f.w.k === 1, !f.s || f.s.k === -1, f.k === Math.sign(su(X.map(z => z.t ? 0 : z.kon == null ? z.k : -z.k))));
   });
   spr('wid', f => {
     const Q = [f.a, f.b, f.c].map(q => ({i: q.i, p: Math.exp(q.p)})), l = i => f.a.p + f.m * (i - f.a.i);
@@ -149,7 +155,7 @@ async function swiece(c, iv, ile, now) {
   const W = []; let kon = now;
   while (W.length < ile) {
     const r = await fetch(`https://data-api.binance.vision/api/v3/klines?symbol=${c}USDT&interval=${iv}&limit=1000&endTime=${kon}`, {signal: AbortSignal.timeout(20000)}); if (!r.ok) throw new Error(`${c} ${iv}: HTTP ${r.status}`);
-    const j = await r.json(); if (!Array.isArray(j) || !j.length) break; W.unshift(...j.map(x => [+x[0], +x[1], +x[2], +x[3], +x[4], +x[7]])); kon = j[0][0] - 1; if (j.length < 1000) break;
+    const j = await r.json(); if (!Array.isArray(j) || !j.length) break; W.unshift(...j.map(x => [+x[0], +x[1], +x[2], +x[3], +x[4], +x[7], +x[10]])); kon = j[0][0] - 1; if (j.length < 1000) break;
   }
   const o = W.filter(x => x.every(Number.isFinite) && x[3] > 0 && x[0] + ST[iv] <= now); if (o.length && now - o[o.length - 1][0] > 3 * ST[iv]) throw new Error(`${c} ${iv}: stare świece`); return o.slice(-ile);
 }
