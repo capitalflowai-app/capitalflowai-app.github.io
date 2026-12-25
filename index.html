@@ -4938,7 +4938,16 @@ const COIN_LOGO={
  UNI:'img/monety/uni.webp',
  WIF:'img/monety/wif.webp',
  WLD:'img/monety/wld.webp',
- YGG:'img/monety/ygg.webp'
+ YGG:'img/monety/ygg.webp',
+ PUMP:'img/monety/pump.png',
+ U:'img/monety/u.png',
+ USD1:'img/monety/usd1.png',
+ USDD:'img/monety/usdd.png',
+ USDG:'img/monety/usdg.png',
+ USDS:'img/monety/usds.png',
+ WEETH:'img/monety/weeth.png',
+ WETH:'img/monety/weth.png',
+ WSTETH:'img/monety/wsteth.png'
 };
 /* v293c (CR-07): loga monet dodanych do koszyków (z pliku logo top 10, 50 px); RENDER = dawny RNDR (ta sama marka); bez logo — znaczek z literami (coinImg) */
 Object.assign(COIN_LOGO,{"APE":"img/monety/ape.png","BEAM":"img/monety/beam.png","GEOD":"img/monety/geod.png","GOMINING":"img/monety/gomining.webp","ICP":"img/monety/icp.png","IOTA":"img/monety/iota.png","PAXG":"img/monety/paxg.png","PENGU":"img/monety/pengu.png","SPX":"img/monety/spx.png","SUPER":"img/monety/super.png","TRUMP":"img/monety/trump.png","VIRTUAL":"img/monety/virtual.png","VVV":"img/monety/vvv.png","XAUT":"img/monety/xaut.png"});COIN_LOGO.RENDER=COIN_LOGO.RNDR;
@@ -5638,7 +5647,7 @@ function regFlags(id,max,cls){return REGF[id]?flagsHtml(REGF[id],max,cls):icoWra
 const TIC741={'Memo: European Union':'European Union','China, Mainland':'Mainland China','Korea, South':'South Korea','Turkey':'Türkiye','Total Latin America':'Latin America (total)','Total Africa':'Africa (total)','Total Caribbean':'Caribbean (total)'};
 /* waluty: flaga kraju (UE dla euro) + kod + symbol */
 const CCY={USD:['us','$'],EUR:['eu','€'],JPY:['jp','¥'],GBP:['gb','£'],CHF:['ch','Fr'],CAD:['ca','C$'],AUD:['au','A$'],NZD:['nz','NZ$'],CNY:['cn','¥'],CNH:['cn','¥'],HKD:['hk','HK$'],TWD:['tw','NT$'],KRW:['kr','₩'],INR:['in','₹'],IDR:['id','Rp'],SGD:['sg','S$'],THB:['th','฿'],MYR:['my','RM'],PHP:['ph','₱'],VND:['vn','₫'],BRL:['br','R$'],MXN:['mx','Mex$'],CLP:['cl','$'],COP:['co','$'],ARS:['ar','$'],PEN:['pe','S/'],TRY:['tr','₺'],ILS:['il','₪'],SAR:['sa','SAR'],AED:['ae','AED'],QAR:['qa','QR'],KWD:['kw','KD'],BHD:['bh','BD'],ZAR:['za','R'],NGN:['ng','₦'],KES:['ke','KSh'],EGP:['eg','E£'],RUB:['ru','₽'],PLN:['pl','zł'],SEK:['se','kr'],NOK:['no','kr'],DKK:['dk','kr'],CZK:['cz','Kč'],HUF:['hu','Ft'],RON:['ro','lei']};
-const CRYPTO_SVG=new Set('btc eth sol xrp bnb trx ada link avax usdt usdc dai usde fdusd pyusd tusd pol doge'.split(' '));
+const CRYPTO_SVG=new Set('btc eth sol xrp bnb trx ada link avax usdt usdc dai usde fdusd pyusd tusd pol doge ltc bch xlm hbar dot wbtc mon'.split(' '));
 function hueOf(s){let h=0;for(const ch of String(s))h=(h*31+ch.charCodeAt(0))%360;return h;}
 function monoBadge(txt,color,cls,title){return `<span class="iss${cls?' '+cls:''}" style="--ic:${escH(color)}"${title?` title="${escH(title)}"`:''}>${escH(txt)}</span>`;}
 /* kryptowaluty: plik SVG → wbudowany obraz koszyka → znaczek z literami (zawsze jakaś ikona) */
@@ -5652,10 +5661,10 @@ function coinImg(sym,cls){
 function ccyIco(code,cls){const c=String(code||'').toUpperCase(),m=CCY[c];return m?flagImg(m[0],cls):(CRYPTO_SVG.has(c.toLowerCase())?coinImg(c,cls):glyphImg('coin',cls,c));}
 function ccyMark(code,cls){const c=String(code||'').toUpperCase(),m=CCY[c];return `<span class="ccy">${icoWrap(ccyIco(c,cls||'sm'))}${escH(c)}${m&&m[1]&&m[1]!==c?`<i>${escH(m[1])}</i>`:''}</span>`;}
 /* sieci stablecoinów (nazwy z DefiLlama) */
-const NET_SVG={ethereum:'ethereum',tron:'tron',bsc:'binance-smart-chain','bnb chain':'binance-smart-chain','bnb smart chain':'binance-smart-chain',binance:'binance-smart-chain',solana:'solana','hyperliquid l1':'hyper-evm',hyperliquid:'hyper-evm',hyperevm:'hyper-evm',base:'base',arbitrum:'arbitrum-one','arbitrum one':'arbitrum-one',polygon:'polygon','polygon pos':'polygon',avalanche:'avalanche','avalanche c-chain':'avalanche','x layer':'x-layer',xlayer:'x-layer',plasma:'plasma',xrpl:'xrp','xrp ledger':'xrp',robinhood:'robinhood','robinhood chain':'robinhood',aptos:'aptos',ton:'ton',sui:'sui',optimism:'optimism','op mainnet':'optimism',mantle:'mantle',sei:'sei-network',linea:'linea',zksync:'zksync','zksync era':'zksync',stellar:'stellar',algorand:'algorand',near:'near-protocol',celo:'celo',kaia:'kaia',sonic:'sonic',ink:'ink',unichain:'unichain',hedera:'hedera-hashgraph',berachain:'berachain',bitcoin:'bitcoin',cardano:'cardano',starknet:'starknet',scroll:'scroll',blast:'blast','world chain':'world',gnosis:'gnosis',polkadot:'polkadot',cosmos:'cosmos',injective:'injective'};
+const NET_SVG={ethereum:'ethereum',tron:'tron',bsc:'binance-smart-chain','bnb chain':'binance-smart-chain','bnb smart chain':'binance-smart-chain',binance:'binance-smart-chain',solana:'solana','hyperliquid l1':'hyper-evm',hyperliquid:'hyper-evm',hyperevm:'hyper-evm',base:'base',arbitrum:'arbitrum-one','arbitrum one':'arbitrum-one',polygon:'polygon','polygon pos':'polygon',avalanche:'avalanche','avalanche c-chain':'avalanche','x layer':'x-layer',xlayer:'x-layer',plasma:'plasma',xrpl:'xrp','xrp ledger':'xrp',robinhood:'robinhood','robinhood chain':'robinhood',aptos:'aptos',ton:'ton',sui:'sui',optimism:'optimism','op mainnet':'optimism',mantle:'mantle',sei:'sei-network',linea:'linea',zksync:'zksync','zksync era':'zksync',stellar:'stellar',algorand:'algorand',near:'near-protocol',celo:'celo',kaia:'kaia',sonic:'sonic',ink:'ink',unichain:'unichain',hedera:'hedera-hashgraph',berachain:'berachain',bitcoin:'bitcoin',cardano:'cardano',starknet:'starknet',scroll:'scroll',blast:'blast','world chain':'world',gnosis:'gnosis',polkadot:'polkadot',cosmos:'cosmos',injective:'injective',arc:'arc',tempo:'tempo',eos:'eos',tezos:'tezos',kusama:'kusama',omni:'omni','bitcoin cash (slp)':'bitcoin-cash','bitcoin cash':'bitcoin-cash'};
 function netImg(name,cls){const k=String(name||'').trim().toLowerCase(),f=NET_SVG[k];return f?icoImg('img/sieci/'+f+'.svg',cls,name):monoBadge(String(name||'?').replace(/[^A-Za-z0-9]/g,'').slice(0,2).toUpperCase()||'?',`hsl(${hueOf(k)} 30% 34%)`,cls,name);}
 /* giełdy krypto („Binance (Futures)” → Binance); Hyperliquid — logo sieci */
-const EXCH_SVG={dydx:'dydx',binance:'binance',bybit:'bybit',okx:'okx',okex:'okx',coinbase:'coinbase',kraken:'kraken',bitget:'bitget',gate:'gate-io','gate.io':'gate-io',kucoin:'kucoin',upbit:'upbit',bithumb:'bithumb',bitstamp:'bitstamp',gemini:'gemini','crypto.com':'crypto-com'};
+const EXCH_SVG={dydx:'dydx',binance:'binance',bybit:'bybit',okx:'okx',okex:'okx',coinbase:'coinbase',kraken:'kraken',bitget:'bitget',gate:'gate-io','gate.io':'gate-io',kucoin:'kucoin',upbit:'upbit',bithumb:'bithumb',bitstamp:'bitstamp',gemini:'gemini','crypto.com':'crypto-com',mexc:'mexc'};
 const EXCH_MONO={bitfinex:'BFX'};   /* v116: giełda bez logo w paczce ikon — powszechny skrót zamiast dwóch pierwszych liter */
 function exchImg(name,cls){const k=String(name||'').trim().toLowerCase().split(/[\s(]/)[0];if(k==='hyperliquid')return icoImg('img/sieci/hyper-evm.svg',cls,name);const f=EXCH_SVG[k];return f?icoImg('img/gieldy/'+f+'.svg',cls,name):monoBadge(EXCH_MONO[k]||k.slice(0,2).toUpperCase()||'?',`hsl(${hueOf(k)} 30% 34%)`,cls,name);}
 /* wydawcy funduszy — własne monogramy (nazwa w podpowiedzi); kolejność ważna: ARK przed 21Shares */

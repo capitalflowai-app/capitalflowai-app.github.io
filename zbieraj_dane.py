@@ -26965,6 +26965,8 @@ DL_RATIO = {'ar': (0.5, 4.0), 've': (0.5, 5.0), 'bo': (0.5, 5.0)}   # rozsądny 
 DL_TZ = {'ar': -3, 've': -4, 'bo': -4}    # przesunięcia UTC (żaden z trzech krajów nie zmienia czasu)
 DL_AR_CASAS = ('oficial', 'mayorista', 'blue', 'bolsa', 'contadoconliqui', 'cripto')   # „tarjeta” = oficjalny + podatki (wyliczenie, nie rynek)
 DL_AR_BASE = 'mayorista'
+DL_AR_GIELDOWE = ('bolsa', 'contadoconliqui')   # v749: kursy liczone z cen obligacji — kupno i sprzedaż są tu blisko siebie
+DL_AR_ROZJAZD = 5.0        # % — większa różnica = błąd serwisu (MEP: 1 dzień na 2979 od 2018 r., 24.12.2026: 1597 / 1928,8; następny największy 4,0%; CCL: 31 na 5105)
 DL_CH_AR = ('contadoconliqui', 'blue', 'bolsa', 'cripto')    # luki Argentyny ze zmianą po 7 i 30 dniach
 DL_MM_AR = ('contadoconliqui', 'blue')                      # luki Argentyny z najniższą i najwyższą wartością z 365 dni
 DL_LABEL = 'Ameryka Łacińska (kursy dolara)'
@@ -27105,6 +27107,39 @@ def dl_ar_gaps(q, now):
     b = q.get(DL_AR_BASE)
     ok_b = dl_usable(b, now, 'ar')
     return {c: (dl_gap(q[c][1], b[1], 'ar') if ok_b and dl_usable(q.get(c), now, 'ar') else None) for c in DL_AR_CASAS if c != DL_AR_BASE}
+
+
+def dl_ar_rozjazd(x):
+    """Różnica sprzedaży i kupna w % kupna; None bez którejś strony."""
+    return (x[1] / x[0] - 1) * 100 if isinstance(x, list) and len(x) >= 3 and dl_num(x[0]) and dl_num(x[1]) else None
+
+
+def dl_ar_zastap(q, drugi, old, rows, now, notes):
+    """v749: kurs giełdowy (MEP, CCL) z rozjazdem ponad DL_AR_ROZJAZD % jest błędem serwisu → (kursy, historia, {kurs: [kupno, sprzedaż, znacznik, skąd zastępstwo]}).
+    Zastępstwo: drugi odczyt, potem poprzedni zapisany kurs — użyteczne, bez rozjazdu i między odrzuconym kupnem a sprzedażą (± DL_AR_ROZJAZD %); bez zastępstwa kursu nie ma.
+    Wiersze historii od dnia złego kursu, w których już zapisano odrzuconą liczbę, dostają zastępstwo."""
+    zast = {}
+    for c in DL_AR_GIELDOWE:
+        x = q.get(c)
+        r = dl_ar_rozjazd(x)
+        if r is None or r <= DL_AR_ROZJAZD:
+            continue
+        lo, hi = x[0] * (1 - DL_AR_ROZJAZD / 100), x[1] * (1 + DL_AR_ROZJAZD / 100)
+        y, skad = None, None
+        for zr, nazwa in ((drugi, 'drugi odczyt'), (old, 'poprzedni kurs')):
+            k = zr.get(c) if isinstance(zr, dict) else None
+            if dl_usable(k, now, 'ar') and dl_num(k[1]) and lo <= k[1] <= hi and (dl_ar_rozjazd(k) or 0) <= DL_AR_ROZJAZD:
+                y, skad = list(k), nazwa
+                break
+        q = {k: v for k, v in q.items() if k != c}
+        if y:
+            q[c] = y
+        t, i = dl_qtime(x, 'ar'), DL_AR_CASAS.index(c) + 1
+        od = dl_local_day(t, 'ar') if t else None
+        rows = [w[:i] + [y[1] if y else None] + w[i + 1:] if od and len(w) > i and w[0] >= od and w[i] == x[1] else w for w in rows]
+        zast[c] = [x[0], x[1], x[2], skad]
+        notes.append(f'AR {c}: kupno i sprzedaż różnią się o {r:.1f}% — {skad or "bez kursu"}')
+    return q, rows, zast
 
 
 def dl_keep_prev(q, old, names, now, notes, label):
@@ -27363,6 +27398,15 @@ def build_dolar(prev=None, now=None, fetch=None, budget=None):
            'cols': {'ar': ['date'] + list(DL_AR_CASAS), 've': ['date', 'oficial', 'paralelo'], 'bo': ['date', 'oficial', 'usdt']},
            'unit': {'ar': 'ARS/USD', 've': 'VES/USD', 'bo': 'BOB/USD; usdt BOB/USDT'}}
     I = {c: i + 1 for i, c in enumerate(DL_AR_CASAS)}
+    amb = []
+
+    def drugi():   # drugi odczyt Argentyny — najwyżej jedno zapytanie w budowie
+        if not amb:
+            try:
+                amb.append(dl_parse_ar(call(DL_AR_AMB), now, []))
+            except Exception as e:  # noqa
+                amb.append(e)
+        return amb[0]
     # Argentyna — bieżące kursy (zapas: kopia plików), historia (uzupełnienie z serwisu historii, potem własne odczyty)
     ar = dict(prev.get('ar') or {}) if isinstance(prev.get('ar'), dict) else {}
     try:
@@ -27382,17 +27426,25 @@ def build_dolar(prev=None, now=None, fetch=None, budget=None):
                     META['notes'].append(mask(f'{DL_LABEL}: ' + '; '.join(n for n in notes if n.startswith('historia Argentyny'))[:300]))
                 if okh:
                     out['part_at']['hist_ar'] = stamp
+        zast = {}
+        if any((dl_ar_rozjazd(q.get(c)) or 0) > DL_AR_ROZJAZD for c in DL_AR_GIELDOWE):
+            q, rows, zast = dl_ar_zastap(q, drugi() if isinstance(drugi(), dict) else ar.get('amb'), ar.get('q'), rows, now, notes)
         today = [dl_local_day(now, 'ar')] + [q[c][1] if dl_usable(q.get(c), now, 'ar') else None for c in DL_AR_CASAS]
         d = dl_hist_merge(rows, [today])
         ar.update({'via': via, 'q': q, 'gap': dl_ar_gaps(q, now), 'd': d, 'bf': bf,
                    'ch': {c: {'d7': dl_change(d, I[c], I[DL_AR_BASE], 'ar', 7), 'd30': dl_change(d, I[c], I[DL_AR_BASE], 'ar', 30)} for c in DL_CH_AR},
                    'mm': {c: dl_minmax(d, I[c], I[DL_AR_BASE], 'ar') for c in DL_MM_AR}})
+        ar.pop('zast', None)
+        if zast:
+            ar['zast'] = zast
         out['ok']['ar'] = True; out['part_at']['ar'] = stamp
     except Exception as e:  # noqa
         notes.append(f'Argentyna: {(str(e) or type(e).__name__)[:80]}'); out['ok']['ar'] = False
         ar = dl_stale_part('ar', ar, now)
     try:   # drugi odczyt tych samych kursów — tylko do kontroli dziennej (strona go nie pokazuje); bez kopii zapasowej
-        ar['amb'] = dl_parse_ar(call(DL_AR_AMB), now, [])
+        if isinstance(drugi(), Exception):
+            raise drugi()
+        ar['amb'] = drugi()
         out['ok']['amb'] = True; out['part_at']['amb'] = stamp
     except Exception as e:  # noqa
         notes.append(f'Argentyna, drugi odczyt (kontrola): {(str(e) or type(e).__name__)[:60]}'); out['ok']['amb'] = False

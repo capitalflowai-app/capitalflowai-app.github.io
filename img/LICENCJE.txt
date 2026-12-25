@@ -3,8 +3,9 @@ Ikony na stronie CapitalFlowAI (folder img/)
 img/flagi/  — country-flag-icons 1.6.20 (catamphetamine), licencja MIT.
               Copyright (c) 2020 catamphetamine <purecatamphetamine@gmail.com>
 img/krypto/ — web3icons @web3icons/core 4.0.56 (0xa3k5), licencja MIT; doge.svg — cryptocurrency-icons 0.18.1 (CC0 1.0).
-img/sieci/  — web3icons @web3icons/core 4.0.56, licencja MIT.
-img/gieldy/ — web3icons @web3icons/core 4.0.56, licencja MIT (dydx.svg — ikona tokena DYDX z tej samej paczki).
+              mon.svg — ikona sieci Monad z tej samej paczki web3icons.
+img/sieci/  — web3icons @web3icons/core 4.0.56, licencja MIT (tezos, kusama, bitcoin-cash — ikony tokenów z tej samej paczki; celo — rysunek czarny zamiast białego, bo biały ginął na żółtym tle); omni.svg — cryptocurrency-icons 0.18.1 (CC0 1.0).
+img/gieldy/ — web3icons @web3icons/core 4.0.56, licencja MIT (dydx.svg i mexc.svg — ikony tokenów DYDX i MX z tej samej paczki).
               Copyright (c) 2024 0xa3k5
 img/glify/  — rysunki własne CapitalFlowAI.
 img/favicon.svg, img/favicon-32.png, img/apple-touch-icon.png — ikona strony: logo CapitalFlowAI z nagłówka strony (rysunek własny, v187).
@@ -13,6 +14,8 @@ img/loga/   — loga węzłów sceny CRYPTO (bitcoin, ether, stablecoiny, DeFi, 
               (base64), przeniesione bez zmian (te same bajty).
 img/monety/ — loga monet koszyków i list Top 10 (48–50 px, WebP/PNG, nazwa pliku = symbol monety); do v319 wbudowane w stronę (base64),
               przeniesione bez zmian (te same bajty).
+              pump, u, usd1, usdd, usdg, usds, weeth, weth, wsteth (.png) — Trust Wallet assets (github.com/trustwallet/assets), licencja MIT,
+              Copyright (c) 2019-2023 Trust Wallet; pobrane po adresie kontraktu, zmniejszone do 50 px.
 
 Loga projektów kryptowalutowych i giełd są znakami towarowymi ich właścicieli; pokazujemy je tylko po to,
 żeby wskazać, o którym aktywie lub giełdzie mowa — bez sugerowania współpracy.

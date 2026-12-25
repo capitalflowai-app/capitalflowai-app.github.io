@@ -39380,7 +39380,7 @@ class ObrazkiZPlikowV319(unittest.TestCase):
 
     def test_pliki_na_miejscu_format_i_wymiary(self):
         refs = sorted({m.group(2) for m in self.RX_REF.finditer(self.html)})
-        self.assertEqual(len(refs), 103, '7 logo węzłów + 96 logo monet')   # v650: +5
+        self.assertEqual(len(refs), 112, '7 logo węzłów + 105 logo monet')   # v650: +5, v749: +9
         self.assertEqual(sorted(p for p in refs if p.startswith('img/loga/')), sorted('img/loga/' + n for n in self.WEZLY))
         for p in refs:
             f = os.path.join(self.ROOT, p)
@@ -39399,7 +39399,7 @@ class ObrazkiZPlikowV319(unittest.TestCase):
     def test_loga_monet_nazwa_to_symbol(self):
         a = self.html.index('const COIN_LOGO={'); z = self.html.index('\nconst BASKET={', a)
         pary = re.findall(r'''(?:\n |[{,])"?([A-Z0-9]+)"?:['"](img/monety/[a-z0-9]+\.(?:webp|png))['"]''', self.html[a:z])
-        self.assertEqual(len(pary), 96)   # v650: +5
+        self.assertEqual(len(pary), 105)   # v650: +5, v749: +9
         for sym, p in pary:
             self.assertEqual(p.split('/')[-1].rsplit('.', 1)[0], sym.lower(), sym)
         self.assertIn('COIN_LOGO.RENDER=COIN_LOGO.RNDR;', self.html[a:z], 'RENDER = dawny RNDR (ten sam plik)')
@@ -96220,3 +96220,76 @@ class InsiderCenaV748(unittest.TestCase):
         self.assertEqual([len(kn.insider_dziury({'hist': [], 'cena_stop': x}, t)) for x in ('2026-12-20T10:00:00+00:00', '2026-12-22T10:00:00+00:00', None, 5)], [1, 0, 0, 0])
         with open(zd.__file__, encoding='utf-8') as f:
             self.assertIn("ins_ceny(ins, klucz('MASSIVE_KEY')); save('insider', ins)", f.read())
+
+
+class KursMepV749(unittest.TestCase):
+    """v749: 24.12.2026 serwis podał MEP 1597 / 1928,8 (kupno / sprzedaż) — luka 18,4% zamiast ok. 2%. Taki kurs zastępuje drugi odczyt, potem poprzedni zapisany; historia dostaje poprawkę."""
+    NOW = datetime.datetime(2026, 12, 25, 7, 0, tzinfo=datetime.timezone.utc)
+
+    def setUp(self):
+        zd.META['errors'].clear(); zd.META['ok'].clear(); zd.META['notes'].clear(); self.addCleanup(zd.META['notes'].clear)
+        self.enterContext(mock.patch.object(zd, '_RUN_T0', [None]))
+
+    @staticmethod
+    def _k(c, k, s, t='2026-12-24T23:25:00.000Z'):
+        return {'moneda': 'USD', 'casa': c, 'compra': k, 'venta': s, 'fechaActualizacion': t}
+
+    def _buduj(self, mep=(1597, 1928.8), amb=1664.79, prev=None, ccl=(1748.8, 1751.3)):
+        k, pyt = self._k, []
+        ar = [k('oficial', 1605, 1655), k('blue', 1685, 1705), k('bolsa', *mep), k('contadoconliqui', *ccl), k('mayorista', 1620, 1629, '2026-12-23T15:24:00.000Z'), k('cripto', 1744.32, 1749.86)]
+
+        def f(u):
+            pyt.append(u)
+            if u == zd.DL_AR: return copy.deepcopy(ar)
+            if u == zd.DL_AR_AMB and amb: return [k('bolsa', amb, amb, '2026-12-24T19:55:00.000Z'), k('contadoconliqui', 1758.49, 1758.49, '2026-12-24T19:55:00.000Z')]
+            raise OSError('brak')
+        d = [['2026-12-%02d' % i, 1655, 1629, 1705, 1663.1, 1751.3, 1749.47] for i in (17, 18, 21, 22, 23)] + [['2026-12-24', 1655, 1629, 1705, 1928.8, 1751.3, 1749.86], ['2026-12-25', 1655, 1629, 1705, 1928.8, 1751.3, 1749.86]]
+        p = {'part_at': {}, 'ar': {'bf': {'ok': list(zd.DL_AR_CASAS), 'at': '2026-09-27T20:00:00+00:00'}, 'd': d, 'q': prev or {}}}
+        return zd.build_dolar(p, now=self.NOW, fetch=f), pyt
+
+    def test_drugi_odczyt_i_poprawiona_historia(self):
+        D, pyt = self._buduj(); A = D['ar']
+        self.assertEqual(A['q']['bolsa'], [1664.79, 1664.79, '2026-12-24T19:55:00Z']); self.assertEqual(A['gap']['bolsa'], 2.2); self.assertEqual(A['zast'], {'bolsa': [1597, 1928.8, '2026-12-24T23:25:00Z', 'drugi odczyt']})
+        self.assertEqual([r[4] for r in A['d']][-3:], [1663.1, 1664.79, 1664.79]); self.assertLess(abs(A['ch']['bolsa']['d7']), 1); self.assertEqual(pyt.count(zd.DL_AR_AMB), 1, 'jedno zapytanie o drugi odczyt')
+        self.assertEqual(A['q']['contadoconliqui'][1], 1751.3, 'CCL bez zmian'); self.assertTrue(any('AR bolsa' in n and '20.8%' in n for n in D['notes']))
+        Z = zd._kontrola_mod().dolar_porownanie(D, None, self.NOW); P = {x['kurs']: x for x in Z['pary']}
+        self.assertEqual(P['MEP']['status'], '?'); self.assertIn('drugi odczyt', P['MEP']['uwaga']); self.assertEqual(P['CCL']['status'], '✅')
+
+    def test_poprzedni_kurs_albo_brak(self):
+        D, _ = self._buduj(amb=None, prev={'bolsa': [1660, 1663.1, '2026-12-23T20:00:00Z']}); A = D['ar']
+        self.assertEqual((A['q']['bolsa'][1], A['zast']['bolsa'][3], A['d'][-1][4]), (1663.1, 'poprzedni kurs', 1663.1)); self.assertIs(D['ok']['amb'], False)
+        for prev, amb in ((None, None), ({'bolsa': [1597, 1928.8, '2026-12-24T23:25:00Z']}, None), (None, 900.0)):   # bez zapasu, zapas też zły, drugi odczyt spoza zakresu
+            A = self._buduj(amb=amb, prev=prev)[0]['ar']
+            self.assertNotIn('bolsa', A['q']); self.assertIsNone(A['gap']['bolsa']); self.assertEqual([r[4] for r in A['d']][-3:], [1663.1, None, None]); self.assertIsNone(A['zast']['bolsa'][3])
+
+    def test_zwykly_rozstaw_bez_zmian(self):
+        A = self._buduj(mep=(1600, 1664))[0]['ar']   # 4,0% — największy prawdziwy rozstaw MEP od 2018 r.
+        self.assertEqual(A['q']['bolsa'][1], 1664); self.assertNotIn('zast', A); self.assertEqual(A['d'][-1][4], 1664)
+        self.assertIsNone(zd.dl_ar_rozjazd([None, 5, 'x'])); self.assertIsNone(zd.dl_ar_rozjazd(None))
+
+
+class RytmRodzinaV749(unittest.TestCase):
+    """v749: 25.12.2026 — w stopy/wprost przybył dziesiąty kraj, więc rytm zaczął liczyć całą rodzinę, a dziewięć dawnych krajów zgłosił jako „zniknęło z pliku”."""
+
+    def test_wiecej_krajow_to_nie_znikniecie(self):
+        b = RytmV575(); RytmV575.setUpClass(); D = b.D; T = lambda n: D + datetime.timedelta(days=n)  # noqa: E731
+        kr = lambda n: {'wprost': {'K%02d' % i: [[d, 1] for d in b.seria(datetime.date(2026, 12, 10), 7)] for i in range(n)}}  # noqa: E731
+        pam = {}; self.assertEqual(b.wyn(kr(9), pam), {}); self.assertEqual(len(pam), 9)
+        self.assertEqual(b.wyn(kr(10), pam, T(1)), {}); self.assertEqual(list(pam), ['su/wprost']); self.assertEqual(b.wyn(kr(10), pam, T(4)), {})
+        b.wyn({}, pam, T(5)); self.assertEqual(b.wyn({}, pam, T(8)), {'su/wprost': 'brak'}, 'prawdziwe zniknięcie nadal widać')
+
+
+class LogaV749(unittest.TestCase):
+    """v749: loga, których brakowało (monety, sieci, giełda MEXC) — pliki na miejscu, a źródła opisane w LICENCJE.txt."""
+
+    def test_pliki_i_licencje(self):
+        import re
+        R = os.path.dirname(os.path.abspath(__file__))
+        with open(os.path.join(R, 'index.html'), encoding='utf-8') as f: h = f.read()
+        with open(os.path.join(R, 'img', 'LICENCJE.txt'), encoding='utf-8') as f: lic = f.read()
+        svg = set(re.search(r"const CRYPTO_SVG=new Set\('([a-z ]+)'", h)[1].split()); self.assertLessEqual({'ltc', 'bch', 'xlm', 'hbar', 'dot', 'wbtc', 'mon'}, svg)
+        for s in ('pump', 'u', 'usd1', 'usdd', 'usdg', 'usds', 'weeth', 'weth', 'wsteth'):
+            self.assertIn("%s:'img/monety/%s.png'" % (s.upper(), s), h); self.assertIn(s, lic); self.assertTrue(os.path.isfile(os.path.join(R, 'img', 'monety', s + '.png')))
+        self.assertIn('Copyright (c) 2019-2023 Trust Wallet', lic)
+        with open(os.path.join(R, 'img', 'sieci', 'celo.svg'), encoding='utf-8') as f: self.assertIn('fill="#000" d="M4 4h16', f.read(), 'biały rysunek ginął na żółtym tle')
+        for s in ('LIT', 'OUSD'): self.assertNotRegex(h, r"[\n ,{]%s:'img/monety/" % s, 'pod tym skrótem w paczkach ikon jest inny projekt')

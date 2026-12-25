@@ -108,6 +108,9 @@ def aktualizuj(pam, plik, nowe, dzis):
                 s.pop('w', None)
         pam[g] = s
     for g in [g for g in pam if g.split('/')[0] == plik and g not in nowe]:
+        if g.count('/') > 1 and '/'.join(g.split('/')[:2]) in nowe:   # v749: 25.12.2026 — 9 → 10 krajów w stopy/wprost; dane są, zmienił się tylko sposób grupowania
+            del pam[g]
+            continue
         p = pam[g]
         p['brak'] = p.get('brak') or dzis.isoformat()
         if (dzis - dt.date.fromisoformat(p['brak'])).days > BRAK_DO:

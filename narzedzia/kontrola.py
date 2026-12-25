@@ -4711,7 +4711,9 @@ def dolar_porownanie(dl, bcra=None, now=None):
         a, b = q.get(k), amb.get(k)
         P = {'kurs': nm, 'status': '?', 'roznica_pct': None, 'prog': prog}
         ta, tb = (_dl_czas(a[2]) if _dl_kurs(a) else None), (_dl_czas(b[2]) if _dl_kurs(b) else None)
-        if ta is None or tb is None:
+        if isinstance(A.get('zast'), dict) and k in A['zast']:   # v749: na stronie jest zastępstwo, więc porównanie z drugim odczytem nic nie mówi
+            P['uwaga'] = 'pierwszy odczyt odrzucony, zastępstwo: ' + str(A['zast'][k][-1] or 'brak kursu')
+        elif ta is None or tb is None:
             P['uwaga'] = 'brak odczytu'
         elif abs(ta - tb) > dt.timedelta(days=DL_DNI):
             P['uwaga'] = f'odczyty dalej niż {DL_DNI} dni od siebie'

@@ -1882,7 +1882,7 @@ test('v96: fundament — flagi, loga, waluty, znaczki wydawców (jedna funkcja n
   assert.ok(F.coinImg('BAD').includes('class="iss') && !F.coinImg('BAD').includes('zly.example'), 'obcy adres obrazka nie przechodzi — znaczek z literami');
   assert.ok(F.coinImg('<b>').includes('&lt;B') && !F.coinImg('<b>').includes('<b>'), 'litery ze znaczka są escapowane');
   assert.ok(F.netImg('Hyperliquid L1').includes('sieci/hyper-evm.svg') && F.netImg('BSC').includes('binance-smart-chain') && F.netImg('Nowa Sieć').includes('class="iss'));
-  assert.ok(F.exchImg('Binance (Futures)').includes('gieldy/binance.svg') && F.exchImg('Hyperliquid').includes('sieci/hyper-evm.svg') && F.exchImg('MEXC').includes('class="iss'));
+  assert.ok(F.exchImg('Binance (Futures)').includes('gieldy/binance.svg') && F.exchImg('Hyperliquid').includes('sieci/hyper-evm.svg') && F.exchImg('MEXC').includes('gieldy/mexc.svg') && F.exchImg('HTX').includes('class="iss'));
   assert.equal(F.issuerOf('BTC', 'Grayscale Bitcoin Mini Trust'), 'grayscale', 'ticker BTC funduszu — wydawca z nazwy, nie logo monety');
   assert.equal(F.issuerOf('ARKB', 'ARK 21Shares Bitcoin ETF'), 'ark'); assert.equal(F.issuerOf('TETH', '21Shares Core Ethereum ETF'), 's21');
   assert.equal(F.issuerOf('IBIT', ''), 'ishares'); assert.equal(F.issuerOf('XLK', ''), 'ssga'); assert.equal(F.issuerOf('VGK', ''), 'vanguard');
@@ -18500,14 +18500,14 @@ test('v319: index.html bez obrazków base64 (poza 1-pikselowym GIF-em v308) — 
   for (const id in v319.JASNE) assert.equal(v319.U.LOGO_URLS_LIGHT[id], v319.JASNE[id], id + ' (jasny)');
   assert.deepEqual([v319.U.LOGO_URLS.exch, v319.U.LOGO_URLS.gaming, v319.U.LOGO_URLS.meme], ['img/wezly/gieldy.jpg', 'img/wezly/gaming.jpg', 'img/wezly/memecoiny.jpg'], 'zdjęcia węzłów (v110) bez zmian');
   const K = Object.keys(v319.LOGO);
-  assert.equal(K.length, 97, '96 monet + RENDER (dawny RNDR)');   /* v650: +5 */
+  assert.equal(K.length, 106, '105 monet + RENDER (dawny RNDR)');   /* v650: +5, v749: +9 */
   for (const s of K) {
     assert.ok(v319.RX_MON.test(v319.LOGO[s]), s + ': ' + String(v319.LOGO[s]).slice(0, 40));
     assert.ok(v319.LOGO[s].startsWith('img/monety/' + (s === 'RENDER' ? 'rndr' : s.toLowerCase()) + '.'), s + ': nazwa pliku = symbol');
   }
   if (v319.NODE) {
     const P = [...new Set(Object.values(v319.U.LOGO_URLS).concat(Object.values(v319.U.LOGO_URLS_LIGHT), Object.values(v319.LOGO)))].filter(p => /^img\/(loga|monety)\//.test(p));
-    assert.equal(P.length, 103, '7 logo węzłów + 96 logo monet');   /* v650: +5 */
+    assert.equal(P.length, 112, '7 logo węzłów + 105 logo monet');   /* v650: +5, v749: +9 */
     for (const p of P) {
       assert.ok(fs.existsSync(path.join(__dirname, p)), 'brak pliku ' + p);
       const D = v319.bajty(p);
@@ -41827,4 +41827,12 @@ test('v748: insiderzy — zgłoszenie z ceną niepasującą do giełdy ma osobne
 test('v748: angielskie skróty kwot — w całym pliku strony jeden zapis: „B USD”, „M EUR”, „T KRW”', () => {
   const W = '(?:USD|EUR|PLN|GBP|JPY|CNY|TWD|HKD|HK\\$|CHF|KRW|INR|BRL|CAD|THB|MXN|[¥₪€£₹])', R = new RegExp('(?<![A-Za-z.-])(?:bn|tn|mn|m|k) ' + W + '|' + W + ' (?:\\{\\w+\\} )?(?:bn|tn|mn|m)(?![A-Za-z/’])|£m(?![a-z])', 'g');
   assert.equal(['3 bn USD', 'USD {v} m (x', 'USD tn', '£m"'].filter(x => x.match(R)).length, 4, 'czujka'); assert.deepEqual([...html.matchAll(R)].map(m => html.slice(Math.max(0, m.index - 40), m.index + 30)), []);
+});
+test('v749: loga nowych sieci, monet i giełdy — obrazek zamiast liter, a Liquid i Deribit nadal z literami', () => {
+  const a = html.indexOf('const CRYPTO_SVG='), b = html.indexOf('/* wydawcy funduszy', a), c0 = html.indexOf('const COIN_LOGO={'), c1 = html.indexOf('\nconst BASKET={', c0);
+  const F = new Function('escH', 'icoImg', 'CCY', 'flagImg', 'glyphImg', 'icoWrap', html.slice(c0, c1) + '\n' + html.slice(a, b) + '\nreturn {coinImg, netImg, exchImg};')(String, u => u, {}, String, String, String);
+  for (const [n, p] of [['Arc', 'arc'], ['Tempo', 'tempo'], ['EOS', 'eos'], ['Tezos', 'tezos'], ['Kusama', 'kusama'], ['Omni', 'omni'], ['Bitcoin Cash (SLP)', 'bitcoin-cash']]) assert.equal(F.netImg(n), 'img/sieci/' + p + '.svg');
+  for (const s of ['ltc', 'bch', 'xlm', 'hbar', 'dot', 'wbtc', 'mon']) assert.equal(F.coinImg(s.toUpperCase()), 'img/krypto/' + s + '.svg');
+  for (const s of ['WETH', 'wstETH', 'weETH', 'USDS', 'USDG', 'USD1', 'USDD', 'U', 'PUMP']) assert.equal(F.coinImg(s), 'img/monety/' + s.toLowerCase() + '.png');
+  assert.equal(F.exchImg('MEXC'), 'img/gieldy/mexc.svg'); for (const x of [F.netImg('Liquid'), F.exchImg('Deribit'), F.coinImg('LIT'), F.coinImg('OUSD')]) assert.ok(x.includes('class="iss'), x);
 });
