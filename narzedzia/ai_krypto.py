@@ -25,7 +25,7 @@ NASTROJ = {'Extreme Fear': ('skrajny strach', 'extreme fear'), 'Fear': ('strach'
 TEMATY = {'btc': ('bitcoin',), 'eth': ('ether', 'eth', 'eter'), 'etf': ('etf',), 'stab': ('stablecoin',),   # v683: „eter” — polska pisownia
           'fng': ('nastr', 'strach', 'chciw', 'mood', 'fear', 'greed', 'sentiment')}
 PREF = {'btc': ('Bitcoin, ',), 'eth': ('Ether, ',), 'etf': ('Fundusze ETF', 'Bitcoin ETFs', 'Ether ETFs'), 'stab': ('Stablecoin',),
-        'fng': ('Wskaźnik nastroju', 'Crypto investor mood')}   # v683: początek linii faktów danego tematu (PL i EN)
+        'fng': ('Wskaźnik nastroju', 'The crypto investor mood')}   # v683: początek linii faktów danego tematu (PL i EN)
 NAZWY_T = {'btc': 'cena bitcoina', 'eth': 'cena etheru', 'etf': 'fundusze ETF', 'stab': 'stablecoiny', 'fng': 'nastrój inwestorów'}
 SYSTEM = ('Piszesz krótki opis rynku kryptowalut dla zwykłych ludzi, traderów i inwestorów. '
           'ZASADY: używaj WYŁĄCZNIE faktów z sekcji <fakty>; każdą liczbę przepisz dokładnie tak, jak jest w faktach (bez zaokrąglania, bez sumowania '
@@ -169,9 +169,9 @@ def fakty(pliki, now, en=False, znaki=None, tematy=None):
         cel = (ost - dt.timedelta(days=7)).isoformat()
         p = next((x[1] for x in g if isinstance(x, list) and len(x) > 1 and str(x[0])[:10] == cel and _num(x[1])), None)
         nz = NASTROJ[r[2]][1 if en else 0]
-        tyd = (f'; a week earlier {pkt(p, en)}' if en else f'; tydzień wcześniej {pkt(p)}') if p is not None else ''
-        f.append(f'Crypto investor mood index ({d_(ost)}): {pkt(r[1], en)} out of 100 — {nz}{tyd}.' if en else
-                 f'Wskaźnik nastroju inwestorów w krypto ({d_(ost)}): {pkt(r[1])} na 100 — {nz}{tyd}.')   # v684: punkty wskaźnika, nie ludzie
+        tyd = (f'; a week earlier it was {pkt(p, en)}' if en else f', a tydzień wcześniej {pkt(p)}') if p is not None else ''
+        f.append(f'The crypto investor mood index stood at {pkt(r[1], en)} out of 100 on {d_(ost)} ({nz}){tyd}.' if en else   # v778: pełne zdanie (dopisuje je kod, model go nie dostaje)
+                 f'Wskaźnik nastroju inwestorów w krypto wynosił {ost.day} {D.MIES_PL_D[ost.month - 1]} {pkt(r[1])} na 100 ({nz}){tyd}.')   # v684: punkty wskaźnika, nie ludzie
         tm.append('fng')
     for x in bez | D.liczby(' '.join(str(n) for n in (DNI_CENA, SESJE_W, SESJE_M))):
         if x in zn:
@@ -188,13 +188,18 @@ def gotowka(gx, dzis, en=False):
     if d is None or not 0 <= (dzis - d).days <= MAX_WIEK_GOT or not isinstance(r, dict) or not all(_num(r.get(k)) for k in ('m', 'z30', 'z90')) or r['m'] <= 0:
         return ''
 
-    def zm(v):
-        if round(abs(v)) == 0:
-            return 'no change' if en else 'bez zmian'
-        return f'{"up" if v > 0 else "down"} {O.kw(v, True)}' if en else f'{"przybyło" if v > 0 else "ubyło"} {O.kw(v)}'
+    a, b = (0 if round(abs(r[k])) == 0 else 1 if r[k] > 0 else -1 for k in ('z30', 'z90'))   # kierunek; zero po zaokrągleniu = bez zmian
+
+    def zm(v, k, ten_sam=False):
+        """v778: „ubyło 1,4 mld USD”; ten sam kierunek drugi raz — bez powtórzonego czasownika."""
+        if k == 0:
+            return 'it did not change' if en else 'nic się nie zmieniło'
+        return (f'by {O.kw(v, True)}' if ten_sam else f'it {"rose" if k > 0 else "fell"} by {O.kw(v, True)}') if en else O.kw(v) if ten_sam else f'{"przybyło" if k > 0 else "ubyło"} {O.kw(v)}'
     if en:
-        return f'Cash on three large exchanges (USDT and USDC, {d.day} {D.MIES_EN[d.month - 1]}): {O.kw(r["m"], True)}; over 30 days {zm(r["z30"])}, over 90 days {zm(r["z90"])}.'
-    return f'Gotówka na trzech dużych giełdach (USDT i USDC, {O.dm(d)}): {O.kw(r["m"])}; w 30 dni {zm(r["z30"])}, w 90 dni {zm(r["z90"])}.'
+        return (f'Three large exchanges held {O.kw(r["m"], True)} in cash (USDT and USDC) on {d.day} {D.MIES_EN[d.month - 1]}. '
+                + ('It did not change over 30 and 90 days.' if a == b == 0 else f'Over 30 days {zm(r["z30"], a)}, and over 90 days {zm(r["z90"], b, a == b)}.'))
+    return (f'Na trzech dużych giełdach było {d.day} {D.MIES_PL_D[d.month - 1]} {O.kw(r["m"])} gotówki (USDT i USDC). '
+            + ('W ciągu 30 i 90 dni nic się nie zmieniło.' if a == b == 0 else f'W ciągu 30 dni {zm(r["z30"], a)}, a w ciągu 90 dni {zm(r["z90"], b, a == b)}.'))
 
 
 # v773: po czym poznać monetę i gotowe zdania z faktów

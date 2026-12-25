@@ -852,12 +852,15 @@ test('v54: inwestorzy zagraniczni: wczytanie, sumy okien, blok, wiersz regionu I
              tw: {d: [['2026-09-24', -32964.6, -12823.3, 1338.4, -44449.4, -1036, '2026-09-18']]}});
   assert.deepEqual(oks, ['obce_in', 'obce_tw']);
   const b = f.zagBlock();
-  assert.ok(b.includes('[ob.in.k|+806 inst.mln.usd|') && b.includes('"e":"+754","d":"+47"') && b.includes('ob.sn{"n":2,"v":"+516"}'), 'Indie: kafelek, podział, suma z dostępnych dni (2) z ich liczbą');
+  assert.ok(b.includes('[ob.in.k|+806 inst.mln.usd|') && b.includes('ob.in.split3{"e":"+754","d":"+47","r":"+5.0"}') && b.includes('ob.sn{"n":2,"v":"+516"}'), 'Indie: kafelek, podział, suma z dostępnych dni (2) z ich liczbą');
   assert.ok(b.includes('[ob.tw.k|−33.0 ob.mld.twd|') && b.includes('ob.tw.usd{"v":"−1036","d":"2026-09-18"}'));
   assert.ok(b.includes('<td><span class="cell mono">2026-09-23</span></td>') && (b.match(/<tr>/g) || []).length >= 3, 'tabela: dzień bez sesji na Tajwanie = —');
   assert.ok(f.zagRegion('ind').includes('ob.reg.v') && f.zagRegion('chn') === '', 'wiersz tylko dla Indii');
   f.zagApply({at: 'x', tw: {d: [['2026-09-24', 1, 1, 1, 1, null, null]]}});
   assert.ok(f.zagBlock().includes('[ob.in.k|—||eng.gap]') && !f.zagBlock().includes('ob.tw.usd'), 'brak części Indii = brak, bez przeliczenia bez kursu');
+  for (const [r, w] of [[[100, 40, 0, 140.02], 'ob.in.split{'], [[100, null, 0, 140], 'ob.in.split{'], [[-876.74, -72.33, 1.47, -820.25], '"r":"+129"'], [[100, 40, 0, 130], '"r":"−10"']]) {   /* v778: reszta tylko, gdy jest i da się policzyć */
+    f.zagApply({at: 'x', in: {d: [['2026-09-24', ...r, 95.7]]}}); assert.ok(f.zagBlock().includes(w), w + ' ' + f.zagBlock().slice(0, 500));
+  }
   assert.ok(html.includes('html+=zagBlock();') && html.includes("srvJSON('obce')") && html.includes('${zagRegion(s.id)}'));
   // v107: bez map srvAt/metaErr
   const x0 = html.indexOf('const EXTRA46='), x1 = html.indexOf(';\n', x0);

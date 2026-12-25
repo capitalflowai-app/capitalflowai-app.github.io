@@ -10991,7 +10991,7 @@ def odczyty_kontrola(o, kal=None, now=None, stopy=None):
 # * strefy: mniej niż 10 z 15 stref z danymi odświeżonymi w ciągu 6 h albo — po 18:00 UTC — mniej niż 8 stref z jutrzejszą dobą (źródło publikuje dobę następną w strefach
 #   w różnych godzinach; 13.10 wieczorem część stref nie miała jeszcze doby następnej);
 # * RCE Polski a cena dnia następnego strefy Polska: różne miary RDN (RCE w kwadransie = średnia cen sesji ważona ich wolumenem, art. 4b ust. 4–5 ustawy OZE);
-#   średnie arytmetyczne kwadransów tej samej doby, orientacyjny kurs z ceny CO2 z podanego dnia; ponad 5% różnicy = uwaga do sprawdzenia, sama różnica nie dowodzi błędu danych (13.10: 0,7%).
+#   średnie arytmetyczne kwadransów tej samej doby, orientacyjny kurs z ceny CO2 z podanego dnia; ponad 20% i ponad 20 euro/MWh różnicy = uwaga do sprawdzenia, sama różnica nie dowodzi błędu danych (v778: 365 dób wstecz — jedna taka doba; dawny próg 5% dawał 70 uwag w roku).
 #   Definicje: https://eli.gov.pl/api/acts/DU/2026/68/text/U/D20260068Lj.pdf (s. 34–35); https://api.energy-charts.info/openapi.json
 # * RCE a indeks prądu z giełdy w polska.json (inny rynek): ponad 12% różnicy tej samej doby = uwaga (plan: 0,8% dla 11.10).
 # ❌ / BŁĄD wyłącznie przy sprzeczności wewnątrz pliku (liczba kwadransów ≠ n albo spoza 92/96/100, średnia dobowa w hist ≠ średnia z kwadransów ±0,01, asof ≠ najnowszy dzień,
@@ -11005,7 +11005,8 @@ PRAD_K_STR_JUTRO, PRAD_K_STR_SW = 8, 10   # stref z jutrzejszą i z dzisiejszą 
 PRAD_K_CO2_DNI = 3
 PRAD_K_ETYKIETA = {'pl': 'Prąd w Polsce: cena w kwadransach, dziś i jutro (dziennie)', 'co2': 'Prąd i CO2: cena uprawnień do emisji (dziennie, także w weekend)',
                  'str': 'Prąd w Europie: ceny w 15 strefach (dziś i jutro)'}
-PRAD_K_RCE_STREFA, PRAD_K_RCE_TGE = 0.05, 0.12   # względna różnica RCE do strefy Polska / do indeksu giełdowego (tylko uwaga)
+PRAD_K_RCE_STREFA_EUR = 20.0   # euro/MWh — uwaga dopiero, gdy różnica jest duża i względnie, i w euro (v778)
+PRAD_K_RCE_STREFA, PRAD_K_RCE_TGE = 0.20, 0.12   # względna różnica RCE do strefy Polska / do indeksu giełdowego (tylko uwaga)
 PRAD_K_AVG_MIN, PRAD_K_AVG_MAX = -500.0, 3000.0  # zł/MWh — średnia doby (uwaga)
 # v396 (F11Z10): rozszerzenie prądu — części miks (Niemcy, Polska, Francja), przeplywy (Polska z sąsiadami), uk (Wielka Brytania). Wiersze świeżości dla części obecnych w pliku
 # (plik sprzed rozszerzenia = bez nowych wierszy), najwyżej ⚠️. Progi: wiek POBRANIA części (pole at) — miks 8 h (każdy kraj co 2 h, ale jedno zapytanie na przebieg dzieli się ze strefami
@@ -11257,17 +11258,17 @@ def prad_porownania(j, files, now=None):
             out['uwagi'].append(f'Prąd w Polsce {k}: średnia doby {sr:.1f} zł/MWh poza zakresem [{PRAD_K_AVG_MIN:.0f}; {PRAD_K_AVG_MAX:.0f}] — sprawdź źródło')
         # Różne miary RDN: RCE w kwadransie waży ceny wszystkich sesji ich wolumenem, strefa PL to cena dnia następnego.
         # Porównujemy średnie arytmetyczne kwadransów doby, bez ważenia dobowym wolumenem.
-        # Próg rozbieżności zostaje; przeliczenie przez parę cen CO2 jest orientacyjne, z jawną datą kursu.
+        # Przeliczenie przez parę cen CO2 jest orientacyjne, z jawną datą kursu.
         ec = ((((j.get('str') or {}).get('z') or {}).get('PL') or {}).get('d') or {}).get(k) if isinstance(j.get('str'), dict) and isinstance((j.get('str') or {}).get('z'), dict) else None
         kr_dzien = max((x for x in kurs if x <= k), default=None)
         kr = kurs.get(kr_dzien)
         if isinstance(ec, list) and len(ec) == 4 and _prad_k_num(ec[0]) and ec[0] > 0 and kr:
             eur = sr / kr
             roz = abs(eur - ec[0]) / ec[0]
-            ok = roz <= PRAD_K_RCE_STREFA
+            ok = roz <= PRAD_K_RCE_STREFA or abs(eur - ec[0]) <= PRAD_K_RCE_STREFA_EUR   # v778: niska cena w święto = duży procent przy małej różnicy
             out['wiersze'].append((f'Polska {k}: RCE {eur:.1f} €/MWh (orientacyjnie po kursie z ceny CO2 z {kr_dzien}) wobec strefy Polska {ec[0]:.1f} €/MWh (cena dnia następnego) — różnica {roz * 100:.1f}%; różne miary RDN, średnie arytmetyczne doby; ceny RCE w kwadransach ważone wolumenem sesji', '✅' if ok else '⚠️'))
             if not ok:
-                out['uwagi'].append(f'Prąd w Polsce {k}: RCE {eur:.1f} €/MWh a strefa Polska {ec[0]:.1f} €/MWh — różnica {roz * 100:.1f}% (próg {PRAD_K_RCE_STREFA * 100:.0f}%; różne miary RDN, średnie arytmetyczne doby; kurs orientacyjny z ceny CO2 z {kr_dzien}; rozbieżność do sprawdzenia, sama nie dowodzi błędu danych)')
+                out['uwagi'].append(f'Prąd w Polsce {k}: RCE {eur:.1f} €/MWh a strefa Polska {ec[0]:.1f} €/MWh — różnica {roz * 100:.1f}% (próg {PRAD_K_RCE_STREFA * 100:.0f}% i {PRAD_K_RCE_STREFA_EUR:.0f} €/MWh; różne miary RDN, średnie arytmetyczne doby; kurs orientacyjny z ceny CO2 z {kr_dzien}; rozbieżność do sprawdzenia, sama nie dowodzi błędu danych)')
         # RCE wobec indeksu giełdowego (polska.json: energia.prad.d = [[dzień, zł/MWh]])
         pj = files.get('polska') if isinstance(files, dict) else None
         tge = ((((pj or {}).get('energia') or {}).get('prad') or {}).get('d')) if isinstance(pj, dict) and isinstance(pj.get('energia'), dict) else None

@@ -17,6 +17,14 @@ os.environ.setdefault('WH_PDF_PLIK', '-')   # v478: testy na listach wbudowanych
 import zbieraj_dane as zd
 
 
+def _v778_bez_probnych_kluczy(self, result=None, _run=unittest.TestCase.run):   # v778: klucz zostawiony przez inny test nie zasłania liter w komunikatach (wynik nie zależy od kolejności klas)
+    zd.SECRETS[:] = []
+    return _run(self, result)
+
+
+unittest.TestCase.run = _v778_bez_probnych_kluczy
+
+
 def _v474_csv_bez_sieci(url, timeout=30):   # v474: zapas CSV banku w testach zawsze zawodzi bez sieci (testy z nagraniem podstawiają własną odpowiedź)
     import urllib.error as _v474ue
     raise _v474ue.URLError('test bez sieci (v474)')
@@ -52446,8 +52454,10 @@ class PradV367(unittest.TestCase):
         o2 = json.loads(json.dumps(o)); o2['pl']['d']['2026-10-13']['p'][:12] = [-80.0] * 12
         P2 = k.prad_porownania(o2, {}, self.t(2026, 10, 13, 15, 10)); inf = [w for w in P2['wiersze'] if 'ujemną: 12' in w[0]]
         self.assertEqual(len(inf), 1); self.assertEqual(inf[0][1], 'ℹ️'); self.assertIn('dozwolone', inf[0][0])
-        # 10% różnicy wobec strefy Polska = uwaga ⚠️ (próg 5%); wobec indeksu giełdowego tego samego dnia — próg 12%
+        # v778: 10% różnicy wobec strefy Polska — bez uwagi, 35% = uwaga (próg 20% i 20 euro); wobec indeksu giełdowego tego samego dnia — próg 12%
         o3 = json.loads(json.dumps(o)); o3['str']['z']['PL']['d']['2026-10-13'][0] = round(o['str']['z']['PL']['d']['2026-10-13'][0] * 1.10, 2)
+        self.assertEqual(k.prad_porownania(o3, {}, self.t(2026, 10, 13, 15, 10))['uwagi'], [])
+        o3['str']['z']['PL']['d']['2026-10-13'][0] = round(o['str']['z']['PL']['d']['2026-10-13'][0] * 1.35, 2)
         P3 = k.prad_porownania(o3, {}, self.t(2026, 10, 13, 15, 10)); self.assertEqual(len(P3['uwagi']), 1); self.assertIn('strefa Polska', P3['uwagi'][0])
         avg = round(sum(o['pl']['d']['2026-10-13']['p']) / 96, 2)
         pj = {'energia': {'prad': {'d': [['2026-10-13', round(avg * 0.99, 2)]]}}}; P4 = k.prad_porownania(o, {'polska': pj}, self.t(2026, 10, 13, 15, 10))
@@ -52482,13 +52492,18 @@ class PradV367(unittest.TestCase):
              'str': {'z': {'PL': {'d': {'2026-11-25': [310.98, 143.28, 535.58, 96]}}}}}
         k = self.kt(); before = copy.deepcopy(j)
         got = k.prad_kontrola({'prad': j}, self.t(2026, 11, 25, 4, 15))
-        self.assertEqual(k.PRAD_K_RCE_STREFA, 0.05)
+        self.assertEqual((k.PRAD_K_RCE_STREFA, k.PRAD_K_RCE_STREFA_EUR), (0.20, 20.0))   # v778: próg z 365 dób wstecz
         self.assertEqual(j, before, 'kontrola nie przepisuje cen, średniej ani dat danych')
         self.assertEqual(got['spojnosc'], [])
-        self.assertEqual(len(got['uwagi']), 1, '15,1% nadal przekracza niezmieniony próg 5%')
-        note = got['uwagi'][0]
-        self.assertIn('RCE 358.1 €/MWh a strefa Polska 311.0 €/MWh', note)
-        self.assertIn('różnica 15.1% (próg 5%', note)
+        self.assertEqual(got['uwagi'], [], '15,1% mieści się w zwykłej różnicy obu miar')
+        self.assertTrue(any('różnica 15.1%' in w[0] and w[1] == '✅' for w in k.prad_porownania(j, {}, self.t(2026, 11, 25, 4, 15))['wiersze']))
+        m = copy.deepcopy(j); m['pl']['d']['2026-11-25']['p'] = [round(x / 10, 2) for x in p]; m['pl']['hist'] = [['2026-11-25', round(sum(m['pl']['d']['2026-11-25']['p']) / 96, 2)]]
+        m['str']['z']['PL']['d']['2026-11-25'] = [27.0, 1.0, 60.0, 96]
+        self.assertEqual(k.prad_kontrola({'prad': m}, self.t(2026, 11, 25, 4, 15))['uwagi'], [], 'niska cena w święto: 33%, ale tylko 9 euro')
+        j['str']['z']['PL']['d']['2026-11-25'][0] = 250.0   # 43% i 108 euro = uwaga
+        got = k.prad_kontrola({'prad': j}, self.t(2026, 11, 25, 4, 15)); self.assertEqual(len(got['uwagi']), 1); note = got['uwagi'][0]
+        self.assertIn('RCE 358.1 €/MWh a strefa Polska 250.0 €/MWh', note)
+        self.assertIn('różnica 43.2% (próg 20% i 20 €/MWh', note)
         self.assertIn('różne miary RDN', note)
         self.assertIn('kurs orientacyjny z ceny CO2 z 2026-11-24', note)
         self.assertIn('rozbieżność do sprawdzenia', note)
@@ -92795,8 +92810,8 @@ class AiKryptoV682(unittest.TestCase):
              'en': 'Over the last 7 days the price of bitcoin fell 1.5%, while ether rose 7.4%. Bitcoin ETFs saw 826 million USD flow out of the funds '
                    'in the last 5 sessions and 5.2 billion USD flowed out of the funds over 22 sessions; over 5 sessions, 121 million USD flowed into ether ETFs. '
                    'Over 7 days, the total value of stablecoins fell by 2.0 billion USD to 279.1 billion USD.'}
-    NAS = {'pl': ' Wskaźnik nastroju inwestorów w krypto (22.12): 12 punktów na 100 — skrajny strach; tydzień wcześniej 5 punktów.',   # v686: dopisuje kod
-           'en': ' Crypto investor mood index (22 December): 12 points out of 100 — extreme fear; a week earlier 5 points.'}
+    NAS = {'pl': ' Wskaźnik nastroju inwestorów w krypto wynosił 22 grudnia 12 punktów na 100 (skrajny strach), a tydzień wcześniej 5 punktów.',   # v686: dopisuje kod
+           'en': ' The crypto investor mood index stood at 12 points out of 100 on 22 December (extreme fear); a week earlier it was 5 points.'}
 
     @staticmethod
     def z_dniem(t):
@@ -92819,7 +92834,7 @@ class AiKryptoV682(unittest.TestCase):
                              'Fundusze ETF na bitcoina, 5 ostatnich sesji (do 21.12): wypłynęło 826 mln USD; 22 ostatnie sesje: wypłynęło 5,2 mld USD.',
                              'Fundusze ETF na ether, 5 ostatnich sesji (do 21.12): napłynęło 121 mln USD.',
                              'Stablecoiny (cyfrowe dolary), 7 ostatnich dni (do 21.12): ich łączna wartość spadła o 2,0 mld USD do 279,1 mld USD.',
-                             'Wskaźnik nastroju inwestorów w krypto (22.12): 12 punktów na 100 — skrajny strach; tydzień wcześniej 5 punktów.'])
+                             'Wskaźnik nastroju inwestorów w krypto wynosił 22 grudnia 12 punktów na 100 (skrajny strach), a tydzień wcześniej 5 punktów.'])
         self.assertEqual(zn, {'1.5': -1, '7.4': 1, '826': -1, '5.2': -1, '121': 1, '2.0': -1}); self.assertEqual(tm, ['btc', 'eth', 'etf', 'stab', 'fng'])
         self.assertIn('Bitcoin ETFs, last 5 sessions (to 21 December): 826 million USD flowed out of the funds; last 22 sessions: 5.2 billion USD flowed out of the funds.',
                       m.fakty(self.P, self.NOW, en=True))
@@ -92933,7 +92948,7 @@ class AiKryptoNastrojV684(unittest.TestCase):
         self.assertIn('nie liczba osób', m.sprawdz('The mood showed 12 people out of 100 in extreme fear, bitcoin fell 1.5%.', {'12', '100', '1.5'}))
         self.assertIsNone(m.sprawdz(self.B.DOBRY['pl'], m.D.liczby(self.B.DOBRY['pl'])))
         en = m.fakty(self.B.P, self.B.NOW, en=True)
-        self.assertEqual(en[-1], 'Crypto investor mood index (22 December): 12 points out of 100 — extreme fear; a week earlier 5 points.')
+        self.assertEqual(en[-1], 'The crypto investor mood index stood at 12 points out of 100 on 22 December (extreme fear); a week earlier it was 5 points.')
         self.assertIn('zdanie o nastroju dopisuje program', m.SYSTEM)   # v686
 
 
@@ -93354,13 +93369,19 @@ class AiGotowkaV697(unittest.TestCase):
     B = AiKryptoV682
     ROOT = B.ROOT
     GX = {'v': 1, 'btc': {'st': {'dzien': '2026-12-22', 'razem': {'m': 52565, 'z7': -1099, 'z30': -1463, 'z90': -11759}}}}
-    PL = 'Gotówka na trzech dużych giełdach (USDT i USDC, 22.12): 52,6 mld USD; w 30 dni ubyło 1,5 mld USD, w 90 dni ubyło 11,8 mld USD.'
-    EN = 'Cash on three large exchanges (USDT and USDC, 22 December): 52.6 billion USD; over 30 days down 1.5 billion USD, over 90 days down 11.8 billion USD.'
+    PL = 'Na trzech dużych giełdach było 22 grudnia 52,6 mld USD gotówki (USDT i USDC). W ciągu 30 dni ubyło 1,5 mld USD, a w ciągu 90 dni 11,8 mld USD.'
+    EN = 'Three large exchanges held 52.6 billion USD in cash (USDT and USDC) on 22 December. Over 30 days it fell by 1.5 billion USD, and over 90 days by 11.8 billion USD.'
 
     def test_zdanie(self):
         m, d = self.B._mod(self), self.B.NOW.date(); self.assertEqual((m.gotowka(self.GX, d), m.gotowka(self.GX, d, True)), (self.PL, self.EN))
         g = lambda **r: {'btc': {'st': {'dzien': '2026-12-22', 'razem': dict({'m': 900, 'z30': 250, 'z90': 0.2}, **r)}}}   # noqa: E731
-        self.assertEqual(m.gotowka(g(), d), 'Gotówka na trzech dużych giełdach (USDT i USDC, 22.12): 900 mln USD; w 30 dni przybyło 250 mln USD, w 90 dni bez zmian.')
+        P = 'Na trzech dużych giełdach było 22 grudnia 900 mln USD gotówki (USDT i USDC). '; A = 'Three large exchanges held 900 million USD in cash (USDT and USDC) on 22 December. '
+        for r, pl, en in (({}, 'W ciągu 30 dni przybyło 250 mln USD, a w ciągu 90 dni nic się nie zmieniło.', 'Over 30 days it rose by 250 million USD, and over 90 days it did not change.'),   # v778: każdy układ kierunków
+                          ({'z90': -80}, 'W ciągu 30 dni przybyło 250 mln USD, a w ciągu 90 dni ubyło 80 mln USD.', 'Over 30 days it rose by 250 million USD, and over 90 days it fell by 80 million USD.'),
+                          ({'z90': 400}, 'W ciągu 30 dni przybyło 250 mln USD, a w ciągu 90 dni 400 mln USD.', 'Over 30 days it rose by 250 million USD, and over 90 days by 400 million USD.'),
+                          ({'z30': 0, 'z90': -80}, 'W ciągu 30 dni nic się nie zmieniło, a w ciągu 90 dni ubyło 80 mln USD.', 'Over 30 days it did not change, and over 90 days it fell by 80 million USD.'),
+                          ({'z30': -0.3}, 'W ciągu 30 i 90 dni nic się nie zmieniło.', 'It did not change over 30 and 90 days.')):
+            self.assertEqual((m.gotowka(g(**r), d), m.gotowka(g(**r), d, True)), (P + pl, A + en))
         for x in (None, {}, {'btc': {}}, {'btc': {'st': {}}}, g(z90=None), g(m=0), g(z30=True)): self.assertEqual(m.gotowka(x, d), '')
         self.assertEqual(m.gotowka(self.GX, d + datetime.timedelta(days=5)), '', 'stary stan — bez zdania'); self.assertEqual(m.gotowka(self.GX, d - datetime.timedelta(days=1)), '')
 
