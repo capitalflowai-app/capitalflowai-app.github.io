@@ -96526,3 +96526,14 @@ class PradZapasV753(unittest.TestCase):
         for k, F in (('łącze DE: znak', dict(self.FLOW, **{'PL-DE': 5.0})), ('brak łącza UA', {k: v for k, v in self.FLOW.items() if 'UA' not in k})):
             c, _ = self.ctx(now, flow=self.pse(F, a, b, klucz='section_code'))
             with self.assertRaisesRegex(RuntimeError, k): zd._prad_zap_przeplywy(c, self.PT)
+
+
+class SkokiPokrycieV754(unittest.TestCase):
+    def test_pokrycie_funduszy_to_nie_skok(self):
+        import importlib.util
+        sp = importlib.util.spec_from_file_location('v754_skoki', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'narzedzia', 'skoki.py')); m = importlib.util.module_from_spec(sp); sp.loader.exec_module(m)
+        d0 = datetime.date(2026, 1, 1); W = [[(d0 + datetime.timedelta(days=i)).isoformat(), 100.0 + i * 37 % 11, 1.0 - (i % 12) / 1000, 12] for i in range(200)]; W[-1][2] = .73; W[-1][3] = 7
+        P = lambda w: {'seria': {'g': {'ew': {'rows': w}}}}  # noqa: E731
+        self.assertEqual(m.sprawdz(lambda f: P(W), ['ucits-przeplywy'])['w'], []); self.assertEqual(m.sprawdz_usterki(lambda f: P(W), ['ucits-przeplywy']), [])
+        self.assertEqual([r['p'] for r in m.sprawdz(lambda f: P(W), ['inny'])['w']], ['inny/seria/g/ew/rows[2]'], 'reguła dotyczy tylko tego pliku')
+        W[-1][1] = 5000.0; self.assertEqual([r['p'] for r in m.sprawdz(lambda f: P(W), ['ucits-przeplywy'])['w']], ['ucits-przeplywy/seria/g/ew/rows[1]'], 'kwota dalej pilnowana')

@@ -31446,11 +31446,11 @@ test('v411 (F11Z20): FRED 2 — nagłówek od razu, plik dopiero po rozwinięciu
     ["Spread: firmy o ratingu inwestycyjnym (USA)", "0,84 pkt proc.", [["neu", "• 0,00 pkt proc. wobec poprzedniego odczytu"], ["pos", "▲ +0,04 pkt proc. wobec miesiąca wcześniej"]], "dane z dnia 15 paź 2026 · wiek(2026-10-15)"],
     ["Spread: firmy z rynków wschodzących", "1,59 pkt proc.", [["pos", "▲ +0,03 pkt proc. wobec poprzedniego odczytu"], ["pos", "▲ +0,22 pkt proc. wobec miesiąca wcześniej"]], "dane z dnia 15 paź 2026 · wiek(2026-10-15)"],
     ["Spread: obligacje wysokodochodowe w euro", "3,36 pkt proc.", [["pos", "▲ +0,10 pkt proc. wobec poprzedniego odczytu"], ["pos", "▲ +0,61 pkt proc. wobec miesiąca wcześniej"]], "dane z dnia 15 paź 2026 · wiek(2026-10-15)"],
-    ["Warunki finansowe USA (indeks tygodniowy)", "−0,499", [["pos", "▲ +0,008 pkt wobec poprzedniego odczytu"], ["pos", "▲ +0,044 pkt wobec miesiąca wcześniej"]], "dane z dnia 9 paź 2026 · wiek(2026-10-09)"],
-    ["Warunki finansowe po korekcie o koniunkturę", "−0,485", [["pos", "▲ +0,012 pkt wobec poprzedniego odczytu"], ["pos", "▲ +0,061 pkt wobec miesiąca wcześniej"]], "dane z dnia 9 paź 2026 · wiek(2026-10-09)"],
-    ["Indeks stresu finansowego (tygodniowy)", "−0,72", [["neg", "▼ −0,25 pkt wobec poprzedniego odczytu"], ["pos", "▲ +0,07 pkt wobec miesiąca wcześniej"]], "dane z dnia 9 paź 2026 · wiek(2026-10-09)"],
-    ["Nowe wnioski o zasiłek", "199 tys.", [["pos", "▲ +1 tys. wobec poprzedniego tygodnia"], ["neg", "▼ −8 tys. wobec miesiąca wcześniej"]], "dane z dnia 10 paź 2026 · wiek(2026-10-10)"],
-    ["Wnioski kontynuowane", "1,71 mln", [["neg", "▼ −4 tys. wobec poprzedniego tygodnia"], ["neg", "▼ −55 tys. wobec miesiąca wcześniej"]], "dane z dnia 3 paź 2026 · wiek(2026-10-03)"],
+    ["Warunki finansowe USA (indeks tygodniowy)", "−0,499", [["pos", "▲ +0,008 pkt wobec poprzedniego odczytu"], ["pos", "▲ +0,037 pkt wobec miesiąca wcześniej"]], "dane z dnia 9 paź 2026 · wiek(2026-10-09)"],
+    ["Warunki finansowe po korekcie o koniunkturę", "−0,485", [["pos", "▲ +0,012 pkt wobec poprzedniego odczytu"], ["pos", "▲ +0,053 pkt wobec miesiąca wcześniej"]], "dane z dnia 9 paź 2026 · wiek(2026-10-09)"],
+    ["Indeks stresu finansowego (tygodniowy)", "−0,72", [["neg", "▼ −0,25 pkt wobec poprzedniego odczytu"], ["pos", "▲ +0,13 pkt wobec miesiąca wcześniej"]], "dane z dnia 9 paź 2026 · wiek(2026-10-09)"],
+    ["Nowe wnioski o zasiłek", "199 tys.", [["pos", "▲ +1 tys. wobec poprzedniego tygodnia"], ["pos", "▲ +1 tys. wobec miesiąca wcześniej"]], "dane z dnia 10 paź 2026 · wiek(2026-10-10)"],
+    ["Wnioski kontynuowane", "1,71 mln", [["neg", "▼ −4 tys. wobec poprzedniego tygodnia"], ["neg", "▼ −7 tys. wobec miesiąca wcześniej"]], "dane z dnia 3 paź 2026 · wiek(2026-10-03)"],
   ]);
   // kolory kierunku z POKAZANEJ liczby: zero po zaokrągleniu żółte (•), wzrost zielony (▲), spadek czerwony (▼); sam poziom bez koloru
   assert.ok(T.every(x => !/class="(pos|neg|neu)"/.test(x.raw)), 'poziom bez koloru, kolory tylko zmian');
@@ -35176,6 +35176,7 @@ test('v450: słownik krótkich wyjaśnień — czysty JSON, tylko pl i en, te sa
   assert.ok(d.obj.pl['m450.src.n'].startsWith('{n} — ') && d.obj.en['m450.src.n'].startsWith('{n} — '));
   assert.ok(!/[ąćęłńóśźżĄĆĘŁŃÓŚŹŻ]/.test(Object.values(d.obj.en).join('')), 'en: bez polskich liter');
   assert.ok(/nie jest porad/.test(d.obj.pl['m450.adv.h']) && /not investment advice/.test(d.obj.en['m450.adv.h']), 'zastrzeżenie: to nie jest porada inwestycyjna');
+  assert.ok(/sygnały z automatycznych reguł \(zakładka Trendy\)/.test(d.obj.pl['m450.adv.p']) && /signals from automatic rules \(the Trends tab\)/.test(d.obj.en['m450.adv.p']), 'v754: opis zgodny z zakładką Trendy');
   assert.ok(d.obj.pl['m450.fresh.p'].includes('co ok. 15 minut') && d.obj.en['m450.fresh.p'].includes('about every 15 minutes') && v96src.I18N.pl['zr2.refresh'].includes('co ok. 15 minut') && v96src.I18N.en['zr2.refresh'].includes('about every 15 minutes'), 'częstotliwość odświeżania ta sama co na stronie Źródła (zbieracz co 10 minut)');
 });
 
@@ -38164,6 +38165,14 @@ test('v753: wiersze słupków mają wspólną szerokość liczby — paski w jed
   const K = v157.run(v157.KIT, v157.ENV(), 'wkBars'), B = (a, o) => K.wkBars(a.map(v => ({l: 'x', v, tip: ''})), Object.assign({fmt: String}, o));
   assert.ok(B([5, 1234]).includes('<div class="wk-rows" style="--vw:4ch">')); assert.ok(B([5, 1234], {lw: '30%'}).includes('style="--lw:30%;--vw:4ch"')); assert.ok(B([5, 7]).includes('<div class="wk-rows">'), 'równe liczby — bez stylu');
   assert.ok(html.includes('.wk-bv{min-width:var(--vw,0);'));
+});
+
+test('v754: dane tygodniowe — „miesiąc wcześniej” to odczyt sprzed 28 dni, nie 35; dzienne bez zmian', () => {
+  const i = html.indexOf('function frAgo('), j = html.indexOf('const frIco=', i), k = html.indexOf('function frTile('), f = new Function('wkMs', html.slice(i, j) + ';return {frAgo, frTyg};')(d => Date.parse(d + 'T00:00:00Z'));
+  const W = [['2026-11-13', -0.8657], ['2026-11-20', -0.0692], ['2026-11-27', -0.1424], ['2026-12-04', -0.4534], ['2026-12-11', -0.2243], ['2026-12-18', -0.2358]];
+  assert.equal(f.frTyg(W), true); assert.deepEqual(f.frAgo(W, 28), W[1]); assert.deepEqual(f.frAgo(W, 30), W[0], 'dawniej: pięć tygodni wstecz');
+  const D = Array.from({length: 40}, (_, n) => [new Date(Date.UTC(2026, 10, 9 + n)).toISOString().slice(0, 10), n]); assert.equal(f.frTyg(D), false); assert.equal(f.frTyg([['2026-12-22', 1], ['2026-12-23', 2], ['2026-12-28', 3]]), false, 'święta w danych dziennych'); assert.equal(f.frTyg(W.slice(0, 2)), false);
+  assert.ok(html.slice(k, k + 500).includes('frAgo(h,frTyg(h)?28:30)')); assert.ok(html.includes("t('yc362.h.bech',{c:nm})}</b><small>${t('yc754.unit')}"));
 });
 
 

@@ -93,6 +93,8 @@ def usterki(s):
 
 SK_BEZ_USTEREK = ('klimat/po/',)   # v675: opady dzień po dniu — jeden deszczowy dzień między suchymi to pogoda, nie błąd zapisu
 
+SK_BEZ_SKOKOW = re.compile(r'^ucits-przeplywy/seria/g/\w+/rows\[[23]\]$')   # v754: kolumny opisujące odczyt (część wartości grupy z danymi, liczba funduszy), nie rynek: rano, zanim podadzą wszyscy wydawcy, zawsze niższe
+
 
 def sprawdz_usterki(czyt, pliki):
     """v670: → [{'p': plik i ścieżka, 'r': rodzaj, 'd', 'a', 'b'}] dla wszystkich szeregów z co najmniej SK_MIN2 punktami."""
@@ -100,7 +102,7 @@ def sprawdz_usterki(czyt, pliki):
     for f in pliki:
         j = czyt(f)
         if isinstance(j, (dict, list)):
-            w += [{'p': f + p, 'r': r, 'd': d, 'a': a, 'b': b} for p, s in szeregi(j, '', SK_MIN2 - 1) if not (f + p).startswith(SK_BEZ_USTEREK) for r, d, a, b in usterki(s)]
+            w += [{'p': f + p, 'r': r, 'd': d, 'a': a, 'b': b} for p, s in szeregi(j, '', SK_MIN2 - 1) if not (f + p).startswith(SK_BEZ_USTEREK) and not SK_BEZ_SKOKOW.match(f + p) for r, d, a, b in usterki(s)]
     return w
 
 
@@ -113,6 +115,8 @@ def sprawdz(czyt, pliki):
             continue
         k = 0
         for p, s in szeregi(j):
+            if SK_BEZ_SKOKOW.match(f + p):
+                continue
             k += 1
             w += [{'p': f + p, 'd': d, 'a': a, 'b': b, 'x': x} for d, a, b, x in skoki(s)]
         n += k; pl += bool(k)
