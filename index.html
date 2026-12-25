@@ -4811,6 +4811,9 @@ for(const l in EXTRA411)if(I18N[l])Object.assign(I18N[l],EXTRA411[l]);
 /* v748: insiderzy — zgłoszenia z ceną niepasującą do giełdowej */
 const EXTRA412={"pl":{"ins748.out":"Poza sumami, bo cena w zgłoszeniu nie pasuje do ceny na giełdzie:","ins748.c":"w zgłoszeniu {a} USD za akcję, na giełdzie {b} USD"},"en":{"ins748.out":"Left out of the totals because the price in the filing does not match the market price:","ins748.c":"{a} USD per share in the filing, {b} USD on the exchange"}};
 for(const l in EXTRA412)if(I18N[l])Object.assign(I18N[l],EXTRA412[l]);
+/* v752: zmiana zapasu na giełdach nie jest podana, bo pomiar z tych dni jest niepewny (nie „brak danych”) */
+const EXTRA413={"pl":{"cm.niep":"pomiar niepewny — powód niżej"},"en":{"cm.niep":"uncertain reading — reason below"}};
+for(const l in EXTRA413)if(I18N[l])Object.assign(I18N[l],EXTRA413[l]);
 
 /* v151: ze słowników usunięto klucze, których kod strony nie czyta (150 kluczy: dawne podpisy źródeł i teksty bez użycia); lista i strażnik: testy v151 w test_widoki.cjs */
 /* v152: ze słowników usunięto wpisy zasłonięte (tekst, który później nakładany słownik zastępuje w tym samym języku — widz go nigdy nie widział); kolejność nakładania = kolejność linii for(…); strażnik: testy v152 w test_widoki.cjs */
@@ -10336,8 +10339,9 @@ function cmAsset(A,sym,name){
       df=signed&&c!=null&&u!=null&&(uc==='pos'||uc==='neg')&&(cls==='pos'||cls==='neg')&&uc!==cls?t('v345.cm.usdDiff'):'';   /* znaki monet i USD się różnią (ceny z różnych dni) — opis zamiast zagadki */
     return rowC(instRow(label,c==null?'—':c,cmExact(v,sym),c==null?gap:note(extra,u==null?'':t('cm.usd',{v:uc?`<span class="${uc}">${u}</span>`:u}),df)),c==null?'':cls);};   /* v322: kwota w USD w kolorze wiersza (dawniej szara) */
   const sum=(label,n,S)=>{S=(S&&typeof S==='object')?S:{};if(!cmIs(S.net)&&cmIs(S.bez))return instRow(label,'—','',t('cm.bez',{n:S.bez}));/* v750: większość dni pominięta */return flow(label,S.net,S.net_usd,true,note(cmSign(S.net),t('cm.win',{n,d:cmDay(A.asof)}),cmIs(S.bez)?t('cm.bez',{n:S.bez}):''),tone(S.net));};
+  const niep=[A.podejrzane,A.zapas_sprzeczny].some(x=>Array.isArray(x)&&x.length);   /* v752 */
   const chg=(label,n,C)=>{C=(C&&typeof C==='object')?C:{};const c=cmCoin(C.ntv,sym,true);
-    return rowC(instRow(label,c==null?'—':c+(cmIs(C.pct)?` (${C.pct===0?nfmt(0,2)+'%':gpct(C.pct)})`:''),cmExact(C.ntv,sym),c==null?gap:t(C.ntv>0?'cm.z.up':(C.ntv<0?'cm.z.down':'cm.z.eq'),{n,d:cmDay(cmBack(A.asof,n))})),c==null?'':tone(C.ntv));};
+    return rowC(instRow(label,c==null?'—':c+(cmIs(C.pct)?` (${C.pct===0?nfmt(0,2)+'%':gpct(C.pct)})`:''),cmExact(C.ntv,sym),c==null?(niep?t('cm.niep'):gap):t(C.ntv>0?'cm.z.up':(C.ntv<0?'cm.z.down':'cm.z.eq'),{n,d:cmDay(cmBack(A.asof,n))})),c==null?'':tone(C.ntv));};
   const st=A.status==='flash'?t('cm.flash'):(A.status==='reviewed'?t('cm.reviewed'):'');
   let h=`<h3 class="mtxt">${ico}<b>${name}</b> · ${t('cm.day')} ${cmFoot(A.asof)}${st?' · '+st:''}</h3>`;
   h+=`<div class="etfkpis">`+flow(t('cm.in'),L.in,L.in_usd,false,'',cmIs(L.in)?(L.in>0?'pos':'eq'):'')+flow(t('cm.out'),L.out,L.out_usd,false,'',cmIs(L.out)?(L.out>0?'neg':'eq'):'')+flow(t('cm.net'),L.net,L.net_usd,true,cmSign(L.net),tone(L.net))+

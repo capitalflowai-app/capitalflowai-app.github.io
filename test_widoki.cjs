@@ -623,6 +623,13 @@ test('v50 cm: netto z pola net (nie z zaokrąglonych wpłat i wypłat), podpis z
   assert.equal(m.api.cmCoin(12.5, 'ETH', true), '+12.50 ETH'); assert.equal(m.api.cmBack('2026-09-23', 30), '2026-08-24');
 });
 
+test('v752 cm: zmiana zapasu bez liczby z powodu niepewnych dni mówi o tym wprost; zwykły brak danych bez zmian', () => {
+  const m = cmMake(), D = cmSample(); D.assets.btc.sply_ch7 = {ntv: null, pct: null};
+  assert.ok(m.api.cmPanel(D).includes('[cm.ch7|—||eng.gap]'));
+  for (const p of ['podejrzane', 'zapas_sprzeczny']) { const E = cmSample(); E.assets.btc.sply_ch7 = {ntv: null, pct: null}; E.assets.btc[p] = [['2026-09-20', -206131, -9e9]];
+    const h = m.api.cmPanel(E); assert.ok(h.includes('[cm.ch7|—||cm.niep]') && h.includes('[cm.ch30|—||cm.niep]'), p); assert.ok(h.includes(p === 'podejrzane' ? 'cm.pod' : 'cm.zap'), 'powód jest niżej: ' + p); }
+});
+
 test('v50 cm: tabela 14 dni w <details>, czego nie mówi, atrybucja z licencją, tekst z pliku przez escH', () => {
   const m = cmMake(), D = cmSample();
   D.assets.btc.pending = '<img src=x>';
