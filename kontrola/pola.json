@@ -1,4 +1,4 @@
-{"v": 1, "at": "2026-12-25T21:23:15+00:00",
+{"v": 1, "at": "2026-12-25T22:40:32+00:00",
 "p": {
 "aukcje/last/*/accepted_bln": {"w": 100},
 "aukcje/last/*/btc": {"w": 100},
@@ -701,7 +701,7 @@
 "indeksy/ix/*/bad": {"w": 4},
 "indeksy/ix/*/bad_at": {"w": 4},
 "indeksy/ix/*/bad_n": {"w": 4},
-"indeksy/ix/*/brak": {"w": 58},
+"indeksy/ix/*/brak": {"w": 71},
 "indeksy/ix/*/cc": {"w": 96},
 "indeksy/ix/*/d": {"w": 96},
 "indeksy/ix/*/h+": {"w": 50},
@@ -1756,7 +1756,7 @@
 "wieloryby-btc/ruchy/*/g": {"w": 100},
 "wieloryby-btc/ruchy/*/t": {"w": 100},
 "wieloryby-btc/ruchy/*/t0": {"w": 100},
-"wieloryby-btc/ruchy/*/typ": {"w": 36},
+"wieloryby-btc/ruchy/*/typ": {"w": 37},
 "wieloryby-plany-stan/lik/m/*/b": {"w": 100, "nie": "2026-12-25"},
 "wieloryby-plany-stan/lik/m/*/n": {"w": 100, "nie": "2026-12-25"},
 "wieloryby-plany-stan/lik/m/*/px": {"w": 100, "nie": "2026-12-25"},
