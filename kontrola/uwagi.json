@@ -2,24 +2,24 @@
 "start": "2026-12-18T12:19:06+00:00",
 "u": {
 "ARKB druga kontrola przepływów ETF bitcoina : plik wydawcy kończy się na a strona ma już sesję — plik nieaktualny próg , nowsze sesje bez kontroli": {
-"n": 44,
+"n": 45,
 "od": "2026-12-22T07:31:49+00:00",
-"ost": "2026-12-24T21:21:18+00:00"
+"ost": "2026-12-25T01:22:50+00:00"
 },
 "Argentyna, kurs MEP: dwa odczyty różnią się o próg ; ponad — duża różnica": {
-"n": 1,
+"n": 2,
 "od": "2026-12-24T21:21:18+00:00",
-"ost": "2026-12-24T21:21:18+00:00"
+"ost": "2026-12-25T01:22:50+00:00"
 },
 "ETF BTC: suma przepływów funduszy USD ≠ przepływ USD — źródło podaje fundusze z innego niż zestawienie; przepływy funduszy ukryte do zgodności, w zapisie kontroli nie liczone": {
-"n": 2,
+"n": 3,
 "od": "2026-12-23T01:26:28+00:00",
-"ost": "2026-12-24T01:30:38+00:00"
+"ost": "2026-12-25T01:22:50+00:00"
 },
 "ETF ETH: suma przepływów funduszy USD ≠ przepływ USD — źródło podaje fundusze z innego niż zestawienie; przepływy funduszy ukryte do zgodności, w zapisie kontroli nie liczone": {
-"n": 1,
+"n": 2,
 "od": "2026-12-23T01:26:28+00:00",
-"ost": "2026-12-23T01:26:28+00:00"
+"ost": "2026-12-25T01:22:50+00:00"
 },
 "ETF SOL: suma przepływów funduszy USD ≠ przepływ USD — źródło podaje fundusze z innego niż zestawienie; przepływy funduszy ukryte do zgodności, w zapisie kontroli nie liczone": {
 "n": 1,
@@ -41,35 +41,30 @@
 "od": "2026-12-23T12:51:51+00:00",
 "ost": "2026-12-23T12:51:51+00:00"
 },
+"Prąd w Europie: ceny w strefach dziś i jutro : dane z — dzisiejszą dobę ma z stref próg — najwyżej uwaga limit zapytań źródła: jedna strefa na przebieg": {
+"n": 1,
+"od": "2026-12-25T01:22:50+00:00",
+"ost": "2026-12-25T01:22:50+00:00"
+},
 "Prąd w Europie: ceny w strefach dziś i jutro : dane z — jutrzejszą dobę ma z stref po UTC próg — najwyżej uwaga limit zapytań źródła: jedna strefa na przebieg": {
 "n": 5,
 "od": "2026-12-19T19:53:34+00:00",
 "ost": "2026-12-24T21:21:18+00:00"
 },
 "Prąd w Europie: miks produkcji Niemiec, Polski i Francji co na kraj : dane z — dane pobrane dawniej niż : DE, FR, PL — najwyżej uwaga limit zapytań źródła: jedno na przebieg": {
-"n": 13,
+"n": 14,
 "od": "2026-12-24T07:14:01+00:00",
-"ost": "2026-12-24T21:21:18+00:00"
+"ost": "2026-12-25T01:22:50+00:00"
 },
 "Prąd w Europie: miks produkcji Niemiec, Polski i Francji co na kraj : dane z — dane pobrane dawniej niż : FR, PL — najwyżej uwaga limit zapytań źródła: jedno na przebieg": {
 "n": 1,
 "od": "2026-12-24T06:04:57+00:00",
 "ost": "2026-12-24T06:04:57+00:00"
 },
-"Prąd w Polsce RCE €/MWh a strefa Polska €/MWh — różnica próg ; różne miary RDN, średnie arytmetyczne ; kurs orientacyjny z ceny CO z ; rozbieżność do sprawdzenia, sama nie dowodzi błędu danych": {
-"n": 13,
-"od": "2026-12-20T20:11:02+00:00",
-"ost": "2026-12-21T22:39:56+00:00"
-},
-"Prąd w Polsce: cena w kwadransach, dziś i jutro dziennie : dane z — jutrzejsza jeszcze nie opublikowana po godzinie publikacji ok. czasu polskiego; sprawdzenie po UTC — najwyżej uwaga": {
-"n": 3,
-"od": "2026-12-19T23:53:59+00:00",
-"ost": "2026-12-21T23:07:14+00:00"
-},
 "Prąd w Polsce: przepływy z sąsiadami co godzinę : dane z — dane pobrane dawniej niż — najwyżej uwaga limit zapytań źródła: jedno na przebieg": {
-"n": 14,
+"n": 15,
 "od": "2026-12-24T06:04:57+00:00",
-"ost": "2026-12-24T21:21:18+00:00"
+"ost": "2026-12-25T01:22:50+00:00"
 },
 "Sektory krypto krypto-top json : brak logo: litecoin": {
 "n": 1,
@@ -77,9 +72,9 @@
 "ost": "2026-12-24T07:14:01+00:00"
 },
 "TARGET: salda krajów strefy euro EBC, miesięcznie : dane z — miesiąc danych starszy niż od końca — źródło spóźnia się z publikacją zwykle ok. ; najwyżej uwaga": {
-"n": 57,
+"n": 58,
 "od": "2026-12-21T00:25:11+00:00",
-"ost": "2026-12-24T21:21:18+00:00"
+"ost": "2026-12-25T01:22:50+00:00"
 },
 "Waluty świata waluty.json : fx: waluty: w zestawieniu jest pominięta pozycja dolar, kruszec, prawa specjalne": {
 "n": 6,
@@ -92,14 +87,14 @@
 "ost": "2026-12-24T17:45:53+00:00"
 },
 "bis json: części bez odpowiedzi: ids, lbs": {
-"n": 14,
+"n": 15,
 "od": "2026-12-24T06:04:57+00:00",
-"ost": "2026-12-24T21:21:18+00:00"
+"ost": "2026-12-25T01:22:50+00:00"
 },
 "bis.json sprzed limit": {
-"n": 4,
+"n": 5,
 "od": "2026-12-24T16:50:26+00:00",
-"ost": "2026-12-24T21:21:18+00:00"
+"ost": "2026-12-25T01:22:50+00:00"
 },
 "błąd zbieracza: BIS kursy efektywne: HTTP Error Service Unavailable": {
 "n": 8,
@@ -166,20 +161,25 @@
 "od": "2026-12-24T21:21:18+00:00",
 "ost": "2026-12-24T21:21:18+00:00"
 },
+"błąd zbieracza: surowce prąd i CO str: strefa DE-LU: HTTP": {
+"n": 1,
+"od": "2026-12-25T01:22:50+00:00",
+"ost": "2026-12-25T01:22:50+00:00"
+},
 "błąd zbieracza: szlaki pw: błąd warstwy: Unable to perform query. Too many requests. — limit darmowego planu: zwykle mija sam automat ponawia ; jeśli trwa dłużej niż : uruchom naprawę np. Claude z plikiem kontrola/ostatnia.md albo poproś os": {
 "n": 3,
 "od": "2026-12-21T20:15:17+00:00",
 "ost": "2026-12-22T13:21:56+00:00"
 },
 "część automatu „bis” nie działa od , nieudanych przebiegów z rzędu: — automat nie naprawił tego sam; jeśli trwa dłużej niż : uruchom naprawę np. Claude z plikiem kontrola/ostatnia.md albo poproś osobę techniczną zadanie: „napraw część bis”": {
-"n": 4,
+"n": 5,
 "od": "2026-12-24T16:50:26+00:00",
-"ost": "2026-12-24T21:21:18+00:00"
+"ost": "2026-12-25T01:22:50+00:00"
 },
 "część automatu „spw” nie działa od , nieudanych przebiegów z rzędu: — automat nie naprawił tego sam; jeśli trwa dłużej niż : uruchom naprawę np. Claude z plikiem kontrola/ostatnia.md albo poproś osobę techniczną zadanie: „napraw część spw”": {
-"n": 3,
+"n": 4,
 "od": "2026-12-24T17:39:34+00:00",
-"ost": "2026-12-24T21:21:18+00:00"
+"ost": "2026-12-25T01:22:50+00:00"
 },
 "dwa źródła się nie zgadzają: Nasdaq ix/IXIC , wobec od — nowa liczba wstrzymana, strona pokazuje ostatnią zgodną": {
 "n": 2,
@@ -212,9 +212,9 @@
 "ost": "2026-12-24T06:04:57+00:00"
 },
 "nagły skok liczby ; sprawdzone szeregi: — zła jednostka, podział albo wypłata funduszu, zmiana u wydawcy albo prawdziwy ruch: dolar/ar/ [ ] → × największej wcześniejszej zmiany": {
-"n": 1,
+"n": 2,
 "od": "2026-12-24T21:21:18+00:00",
-"ost": "2026-12-24T21:21:18+00:00"
+"ost": "2026-12-25T01:22:50+00:00"
 },
 "nagły skok liczby ; sprawdzone szeregi: — zła jednostka, podział albo wypłata funduszu, zmiana u wydawcy albo prawdziwy ruch: ucits-przeplywy/seria/g/ew/rows[ ] → × największej wcześniejszej zmiany ; ucits-przeplywy/seria/g/usa/rows[ ] → × ": {
 "n": 6,
@@ -247,9 +247,9 @@
 "ost": "2026-12-23T15:49:16+00:00"
 },
 "pojedyncze kraje albo pozycje w tyle za resztą pliku — sprawdzić u wydawcy: inflacja/c/AE reszta zwykle ; surowce/banki/kr/KG reszta zwykle ; ue/rows/HR reszta zwykle ; bis cbta/rows/ID reszta zwykle ; inflacja/c/KW reszta zwykle ; surowce/": {
-"n": 18,
+"n": 19,
 "od": "2026-12-23T17:45:37+00:00",
-"ost": "2026-12-24T21:21:18+00:00"
+"ost": "2026-12-25T01:22:50+00:00"
 },
 "polska-dlug.json: części bez odpowiedzi: det, of, pos": {
 "n": 10,
@@ -260,6 +260,11 @@
 "n": 4,
 "od": "2026-12-24T06:04:57+00:00",
 "ost": "2026-12-24T07:57:12+00:00"
+},
+"polska-dlug.json: części bez odpowiedzi: of": {
+"n": 1,
+"od": "2026-12-25T01:22:50+00:00",
+"ost": "2026-12-25T01:22:50+00:00"
 },
 "porty.json: części bez odpowiedzi: pt": {
 "n": 2,
@@ -275,6 +280,11 @@
 "n": 1,
 "od": "2026-12-23T07:28:45+00:00",
 "ost": "2026-12-23T07:28:45+00:00"
+},
+"prad.json: części bez odpowiedzi: miks, przeplywy": {
+"n": 1,
+"od": "2026-12-25T01:22:50+00:00",
+"ost": "2026-12-25T01:22:50+00:00"
 },
 "premie-stable.json: części bez odpowiedzi: br, id, in, mx, tr, za": {
 "n": 1,
@@ -292,9 +302,9 @@
 "ost": "2026-12-24T16:50:26+00:00"
 },
 "spw.json sprzed limit": {
-"n": 4,
+"n": 5,
 "od": "2026-12-24T16:50:26+00:00",
-"ost": "2026-12-24T21:21:18+00:00"
+"ost": "2026-12-25T01:22:50+00:00"
 },
 "stopy banków centralnych: stara data stopy na stronie IN z MA z — sprawdzić decyzję w banku i dopisać ją do STOPY_POTW w kontroli": {
 "n": 1,
@@ -307,19 +317,19 @@
 "ost": "2026-12-24T15:36:35+00:00"
 },
 "surowce.pozycje.iceab.murban. : ostatni , choć plik jest świeży — sprawdzić, czy wydawca nie przeniósł danych": {
-"n": 5,
+"n": 6,
 "od": "2026-12-24T15:36:35+00:00",
-"ost": "2026-12-24T21:21:18+00:00"
+"ost": "2026-12-25T01:22:50+00:00"
 },
 "surowce: pozycje producentów — ropa Murban, Abu Zabi stan na wtorek, publ. w piątek : dane z — próg — najwyżej uwaga": {
-"n": 82,
+"n": 83,
 "od": "2026-12-18T12:19:06+00:00",
-"ost": "2026-12-24T21:21:18+00:00"
+"ost": "2026-12-25T01:22:50+00:00"
 },
 "surowce: ropa i gaz dziennie strona dzienna T API co tydzień : dane z — próg godziny robocze — najwyżej uwaga; spodziewana publikacja": {
-"n": 40,
+"n": 41,
 "od": "2026-12-21T15:31:47+00:00",
-"ost": "2026-12-24T21:21:18+00:00"
+"ost": "2026-12-25T01:22:50+00:00"
 },
 "swiat-dzien.ob.hk.empty: ostatni , choć plik jest świeży — sprawdzić, czy wydawca nie przeniósł danych": {
 "n": 1,
@@ -337,9 +347,9 @@
 "ost": "2026-12-22T13:21:56+00:00"
 },
 "tokenizowane aktywa dane emitentów : xStocks — pominięte tokeny bez dowodu rezerw mogą być warte do USD wartości produktu : emitent może nie publikować dowodu dla tokenów w obiegu; produkt dalej w sumach tylko uwaga": {
-"n": 78,
+"n": 79,
 "od": "2026-12-18T12:19:06+00:00",
-"ost": "2026-12-24T21:21:18+00:00"
+"ost": "2026-12-25T01:22:50+00:00"
 },
 "wiadomosci.json: części bez odpowiedzi: krypto": {
 "n": 1,
@@ -356,15 +366,15 @@
 "od": "2026-12-24T12:44:11+00:00",
 "ost": "2026-12-24T12:44:11+00:00"
 },
-"zbieracz zgłasza błędy w kolejnych dniach kontroli porty pt: błąd warstwy: Unable to perform query. Too many requests.; surowce eia: HTTP Error Forbidden — strona i publikacja działają; jeśli trwa dłużej niż : uruchom naprawę np. Claude z p": {
-"n": 1,
-"od": "2026-12-21T22:39:56+00:00",
-"ost": "2026-12-21T22:39:56+00:00"
-},
 "źródła bez odpowiedzi w ostatnim przebiegu: polska _knf": {
 "n": 36,
 "od": "2026-12-21T07:26:51+00:00",
 "ost": "2026-12-24T16:50:26+00:00"
+},
+"źródła bez odpowiedzi w ostatnim przebiegu: polska _knf, polska_dlug_det, polska_dlug_pos, prad_mx, prad_str, rosja_bis": {
+"n": 1,
+"od": "2026-12-25T01:22:50+00:00",
+"ost": "2026-12-25T01:22:50+00:00"
 },
 "źródła bez odpowiedzi w ostatnim przebiegu: polska _knf, rosja_bis": {
 "n": 3,
@@ -375,6 +385,11 @@
 "n": 15,
 "od": "2026-12-24T01:30:38+00:00",
 "ost": "2026-12-24T21:21:18+00:00"
+},
+"źródła odpowiadają, ale nie przybywa danych : stopy/wprost/BR zniknęło z pliku ostatnia data ; stopy/wprost/CA zniknęło z pliku ostatnia data ; stopy/wprost/CH zniknęło z pliku ostatnia data ; stopy/wprost/GB zniknęło z pliku ostatnia data ": {
+"n": 1,
+"od": "2026-12-25T01:22:50+00:00",
+"ost": "2026-12-25T01:22:50+00:00"
 }
 },
 "v": 1
