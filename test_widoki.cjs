@@ -41931,3 +41931,11 @@ test('v750: bez pustych kresek — suma z pominiętą większością dni, porów
   assert.ok(w.includes('rop430.m.p=3.00 <small class="u">rop430.u.bd</small>[-25.0 % rop430.v.mm,50.0 % rop430.v.yy]'), w);
   assert.deepEqual([T.ropDec('e', 0), T.ropDec('e', 0.016), T.ropDec('e', 3), T.ropDec('z', 0)], [0, 3, 2, 1]);
 });
+test('v757: start od CRYPTO albo TRENDÓW — dane GLOBAL wczytują się w tle raz, strona z menu rysuje się po ich przyjściu', () => {
+  const s0 = html.indexOf('function setMode(m){'), sm = html.slice(s0, html.indexOf('\n}\n', s0) + 3);
+  const mk = () => { const log = [], tm = [], X = new Function('log', 'tm', "const st={mode:''},$=()=>({setAttribute(){}}),srvOpen=()=>{},applyVis=()=>{},renderTrendy=()=>{},TRD={data:{}},TRD_RETRY={gap:6e4},trdLoad=()=>{},gInit=()=>log.push('init'),gPeriodButtons=()=>{},gRenderAll=()=>log.push('rys'),gLoad=cb=>{log.push('dane');log.cb=cb;},gResize=()=>log.push('rozmiar'),renderPage=()=>log.push('strona'),setTimeout=(f,ms)=>{tm.push([f,ms]);};let gStarted=false;" + sm + '\nreturn setMode;')(log, tm); return {X, log, tm}; };
+  for (const m of ['crypto', 'trendy']) { const A = mk(); A.X(m); assert.equal(A.log.join(), '', 'najpierw zakładka czytelnika'); assert.equal(A.tm.length, 1); assert.ok(A.tm[0][1] >= 500 && A.tm[0][1] <= 3000);
+    A.tm[0][0](); assert.equal(A.log.join(), 'init,rys,dane'); A.log.cb(); assert.equal(A.log.join(), 'init,rys,dane,rys,strona'); A.X('global'); assert.equal(A.log.join(), 'init,rys,dane,rys,strona,rozmiar,rys', 'wejście w GLOBAL: bez drugiego wczytania'); A.X('crypto'); assert.equal(A.tm.length, 1); }
+  const B = mk(); B.X('crypto'); B.X('trendy'); B.X('global'); assert.equal(B.log.join(), 'init,rys,dane'); B.tm.forEach(x => x[0]()); assert.equal(B.log.join(), 'init,rys,dane', 'czytelnik zdążył wejść w GLOBAL: jedno wczytanie');
+  const C = mk(); C.X('global'); C.X('crypto'); assert.equal(C.tm.length, 0, 'zwykły start: bez zmian');
+});

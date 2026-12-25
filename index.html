@@ -13462,6 +13462,9 @@ function setMode(m){
   if(m==='trendy'&&typeof dzLoad==='function')dzLoad();   /* v552: „Dziś” w TRENDACH — świeży plik i przerysowanie kart przy wejściu */
   if(m==='global'&&!gStarted){gStarted=true;gInit();gPeriodButtons();gRenderAll();gLoad(()=>gRenderAll());}
   else if(m==='global'){gResize();gRenderAll();}
+  /* v757: start od CRYPTO albo TRENDÓW (adres #crypto, #trendy, odnośnik do karty) — dane GLOBAL wczytują się w tle chwilę później; dawniej dopiero po wejściu w GLOBAL, więc karta kontraktów CME w CRYPTO
+     stała na „Wczytywanie…”, a Aktywa i Sektory otwarte z TRENDÓW pokazywały „0/12 regionów, brak danych” */
+  if(m!=='global'&&!gStarted)setTimeout(()=>{if(gStarted)return;gStarted=true;gInit();gPeriodButtons();gRenderAll();gLoad(()=>{gRenderAll();renderPage();});},1200);
 }
 $('#nav-settings').addEventListener('click',()=>setPage('settings'));
 PAGES.forEach(k=>{const b=$('#nav-'+k);if(b)b.addEventListener('click',()=>setPage(k));});
