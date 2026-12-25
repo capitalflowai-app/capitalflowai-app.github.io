@@ -406,6 +406,38 @@ def _otworz_url(url, headers=None, timeout=30):
         raise ValueError(f'zły adres albo nagłówek zapytania ({type(e).__name__})') from None
 
 
+# ---------- v780: milczący serwer (strona ministerstwa finansów od 23.12.2026 nie przyjmuje połączeń z maszyn GitHuba — każdy przebieg czekał na nią minutę) ----------
+POLACZ_S = 15   # s — najdłużej na zestawienie połączenia z jednym adresem serwera; na odpowiedź nadal cały limit czasu zapytania
+
+
+def _polacz_krotko(klasa):
+    """Klasa połączenia (HTTP albo HTTPS), która na samo zestawienie czeka najwyżej POLACZ_S; krótszy limit zapytania i brak limitu — bez zmian."""
+    class Krotko(klasa):
+        def connect(self):
+            t = self.timeout
+            if not isinstance(t, (int, float)) or t <= POLACZ_S:
+                return super().connect()
+            self.timeout = POLACZ_S
+            try:
+                super().connect()
+            finally:
+                self.timeout = t
+            self.sock.settimeout(t)
+    return Krotko
+
+
+def krotkie_laczenie():
+    """Ustawia je dla wszystkich zapytań urllib w tym procesie; przekierowania, certyfikaty i nagłówki bez zmian."""
+    class Http(urllib.request.HTTPHandler):
+        def http_open(self, req):
+            return self.do_open(_polacz_krotko(_http_client.HTTPConnection), req)
+
+    class Https(urllib.request.HTTPSHandler):
+        def https_open(self, req):
+            return self.do_open(_polacz_krotko(_http_client.HTTPSConnection), req, context=self._context)
+    urllib.request.install_opener(urllib.request.build_opener(Http, Https))
+
+
 # ---------- v680 (plan 18.12.2026, S3 dla wszystkich źródeł plikowych): wydawca przeniósł plik — nowy adres z jego publicznej strony, bez naprawy ręcznej ----------
 PLIK_SZUKAJ_CO_H = 6            # h — po nieudanym szukaniu następne nie wcześniej (strona wydawcy nie jest pytana co 10 minut)
 PLIK_STRONA_MAX_B = 4_000_000   # bajtów strony wydawcy (największa sprawdzona 22.12.2026: ok. 0,1 MB)
@@ -62027,4 +62059,5 @@ def testy_zegar_meta(env):
 
 
 if __name__ == '__main__':
+    krotkie_laczenie()   # v780: tylko w prawdziwym przebiegu (testy podstawiają odpowiedzi)
     sys.exit(main())

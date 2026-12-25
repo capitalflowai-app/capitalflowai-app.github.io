@@ -97214,3 +97214,42 @@ class TestyNarazV779(unittest.TestCase):
                 with open(os.path.join(k, 'log.txt'), encoding='utf-8') as f: log = f.read()
             self.assertEqual(tuple(wynik), chce, (szybki, dawny, widoki, node, log))
             self.assertEqual('unittest' in log, szybki != 0, 'dawny przebieg tylko po niezerowym wyniku szybkiego'); self.assertEqual('node --test' in log.replace('widoki node --test', ''), chce[0] == 0 and widoki != 0)
+
+
+class MilczacySerwerV780(unittest.TestCase):
+    """v780: serwer, który nie przyjmuje połączeń, zabiera przebiegowi najwyżej 15 s, a nie cały limit czasu zapytania (25.12.2026: ministerstwo finansów — 60 s co przebieg);
+    czas na samą odpowiedź zostaje bez zmian."""
+
+    def polacz(self, klasa, limit, **k):
+        c = zd._polacz_krotko(klasa)('przyklad.pl', timeout=limit, **k); s = mock.MagicMock(); c._create_connection = mock.MagicMock(return_value=s)
+        return c, s
+
+    def test_krotko_na_polaczenie_dlugo_na_odpowiedz(self):
+        import http.client
+        for limit, na_polaczenie in ((60, 15), (240, 15), (15, 15), (8, 8), (None, None)):
+            c, s = self.polacz(http.client.HTTPConnection, limit); c.connect()
+            self.assertEqual(c._create_connection.call_args[0][1], na_polaczenie, limit); self.assertEqual(c.timeout, limit)
+            self.assertEqual([x[0][0] for x in s.settimeout.call_args_list], [limit] if limit and limit > 15 else [])
+        kontekst = mock.MagicMock(); c, s = self.polacz(http.client.HTTPSConnection, 90, context=kontekst); c.connect()
+        self.assertEqual(c._create_connection.call_args[0][1], 15); szyfr = kontekst.wrap_socket.return_value; self.assertIs(c.sock, szyfr); szyfr.settimeout.assert_called_once_with(90)
+
+    def test_milczacy_serwer_to_zwykly_blad(self):
+        import http.client
+        c, _ = self.polacz(http.client.HTTPSConnection, 60); c._create_connection.side_effect = TimeoutError('timed out')
+        with self.assertRaises(TimeoutError): c.connect()
+        self.assertEqual(c.timeout, 60)
+
+    def test_wszystkie_zapytania_ida_ta_droga(self):
+        import http.client, socket, urllib.request
+        stary = urllib.request._opener; self.addCleanup(urllib.request.install_opener, stary); zd.krotkie_laczenie(); limity = []
+
+        def nie_odpowiada(adres, limit=None, *a, **k):
+            limity.append(limit); raise TimeoutError('timed out')
+        with mock.patch.object(socket, 'create_connection', nie_odpowiada):
+            for u in ('https://przyklad.pl/a', 'http://przyklad.pl/b'):
+                for limit in (60, 9):
+                    with self.assertRaises(urllib.error.URLError): zd.get_bytes(u, timeout=limit)
+        self.assertEqual(limity, [15, 9, 15, 9]); H = urllib.request._opener.handlers
+        self.assertEqual((sum(isinstance(h, urllib.request.HTTPSHandler) for h in H), sum(isinstance(h, urllib.request.HTTPHandler) for h in H)), (1, 1)); self.assertTrue(any(isinstance(h, urllib.request.HTTPRedirectHandler) for h in H))
+        with open(zd.__file__, encoding='utf-8') as f: kod = f.read()
+        self.assertIn("if __name__ == '__main__':\n    krotkie_laczenie()", kod, 'zbieracz włącza to na starcie')
