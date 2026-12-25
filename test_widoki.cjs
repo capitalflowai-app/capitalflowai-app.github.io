@@ -24832,8 +24832,8 @@ test('v359 CR-M11-01/04: giełdy — kafel 24 h nazywa giełdy z flagą dz = 1 (
   const Gx = gx349.clone(GX349_G), p2 = Gx.cex.rows.find(r => r.name === 'Poloniex'); p2.in24 = -380141820; p2.dz = 1; Gx.cex.razem.wyl = ['Poloniex'];
   assert.ok(!gx349.tiles(gx349.mk('pl', gx349.files(Gx)).els['#c-gieldy'].innerHTML)[1].raw.includes('mimo dużego przepływu'), 'giełda już wykluczona z sumy nie jest „w sumie”');
   const h = gx349.txt(K0.els['#c-gieldy'].innerHTML);
-  assert.ok(h.includes('(saldo „—”): BTCC, Coinbase, Upbit, Bithumb, Deepcoin, Coinone +2.'), 'obrót malejąco, dwie pominięte jako „+2”: ' + h.slice(h.indexOf('Giełdy bez ujawnionych'), h.indexOf('Giełdy bez ujawnionych') + 200));
-  const G4 = gx349.clone(GX349_G); G4.cex.rows = G4.cex.rows.filter(r => !/^(Upbit|bitFlyer)$/.test(r.name));
+  assert.ok(h.includes('(saldo „—”): BTCC, Coinbase, Upbit, Bithumb, Deepcoin, Coinone +3.'), 'obrót malejąco, trzy pominięte jako „+3” (v759: także giełda bez obrotu spot): ' + h.slice(h.indexOf('Giełdy bez ujawnionych'), h.indexOf('Giełdy bez ujawnionych') + 200));
+  const G4 = gx349.clone(GX349_G); G4.cex.rows = G4.cex.rows.filter(r => !/^(Upbit|bitFlyer)$/.test(r.name) && (r.bal > 0 || typeof r.spot === 'number'));
   assert.ok(gx349.txt(gx349.mk('pl', gx349.files(G4)).els['#c-gieldy'].innerHTML).includes('Bithumb, Deepcoin, Coinone, Coincheck. Nie wiemy'), 'sześć giełd — bez „+N”');
 });
 
@@ -41954,4 +41954,9 @@ test('v758: następca WIBOR-u to POLSTR, angielskie teksty (cudzysłowy, jednost
   assert.ok(mt.includes('suFmt(e.c,e.c%1?2:0)') && mt.includes('suFmt(e.m3,e.m3%1?2:0)'));
   const K = kd410.txt(kd410.mk('en', kd410.files(), {open: true}).html()), P = kd410.txt(kd410.mk('pl', kd410.files(), {open: true}).html());
   assert.ok(/\d+-year bonds · /.test(K) && /\(\d+-year bonds\) foreign accounts/.test(K), K.slice(0, 600)); assert.ok(/obligacje \d+-letnie · /.test(P) && /\(obligacje \d+-letnie\) konta/.test(P), P.slice(0, 600));
+});
+test('v759: giełdy bez ujawnionych portfeli — liczba zgodna z kaflem, te bez obrotu spot na końcu', () => {
+  const i = html.indexOf('const gap=gxRows(c).filter('), src = html.slice(i, html.indexOf('/* v759', i));
+  const gap = new Function('c', 'gxRows', 'gxNum', src + '\nreturn gap;')({}, () => [{name: 'A', bal: 5, spot: 1}, {name: 'B', bal: null, spot: null}, {name: 'C', bal: null, spot: 7}, {name: 'D', bal: 0, spot: 9}, {name: 'E', spot: 0}], v => typeof v === 'number' && isFinite(v));
+  assert.deepEqual(gap, ['D', 'C', 'E', 'B']);
 });

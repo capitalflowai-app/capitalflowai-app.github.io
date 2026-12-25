@@ -14663,7 +14663,7 @@ function gxCexBody(D,old){
   const H=(Array.isArray(D.hist)?D.hist:[]).filter(r=>Array.isArray(r)&&gxIsDay(r[0])&&gxNum(r[1])&&r[1]>0).map(r=>[r[0],r[1]]);
   h+=H.length>=3?`<div class="gx-h"><b>${t('gx349.c.hist.h')}</b></div>${gxSpark(H,gxMag)}<p class="pnote">${t('gx349.c.hist.n',{d:gxDayTxt(H[0][0]),n:nfmt(H.length,0)})}</p>`
     :H.length?`<p class="pnote">${t('gx349.c.hist.wait',{d:gxDayTxt(H[0][0])})}</p>`:'';
-  const gap=gxRows(c).filter(r=>!(gxNum(r.bal)&&r.bal>0)&&gxNum(r.spot)).sort((a,b)=>b.spot-a.spot).map(r=>r.name);   /* v359 (CR-M11-04): wg obrotu spot malejąco, reszta jako „+N” */
+  const gap=gxRows(c).filter(r=>!(gxNum(r.bal)&&r.bal>0)).sort((a,b)=>(gxNum(b.spot)?b.spot:-1)-(gxNum(a.spot)?a.spot:-1)).map(r=>r.name);   /* v759: giełdy bez obrotu spot na końcu — liczba zgodna z kaflem */   /* v359 (CR-M11-04): wg obrotu spot malejąco, reszta jako „+N” */
   if(gap.length)h+=`<p class="pnote">${t('gx349.c.gap',{list:gxList(gap,6)})}</p>`;
   return h;
 }

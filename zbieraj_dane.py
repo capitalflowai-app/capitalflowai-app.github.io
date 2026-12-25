@@ -15026,6 +15026,25 @@ def _su_wpsr(ctx):
     return w1
 
 
+def _su_cushing_z_raportu(ctx, en):
+    """v759: zapasy w Cushing z części „wpsr” pliku energia-usa.json (tabela 4 raportu) jako wartość wstępna, gdy API nie ma jeszcze tego tygodnia (403 od 18.12.2026). Zgodność: wartość tygodnia
+    poprzedniego w raporcie = zapisana w historii (±0,1 mln baryłek); bez wspólnego tygodnia — skok najwyżej 8 mln. Niezgodne = notatka, bez zmian."""
+    c = _dict(_dict(en).get('wpsr')).get('cush')
+    if not (isinstance(c, list) and len(c) == 2 and all(isinstance(r, list) and len(r) == 2 and isinstance(r[0], str) and _CFTC_DATE.match(r[0]) and _isnum(r[1]) for r in c)):
+        return False
+    H = {d: v for d, v in ctx['H']['w'].get('us_cushing', {}).items() if _isnum(v)}
+    (w1, v1), (w0, v0) = c
+    P = ctx['P'].get('us_cushing', set())
+    ost = [d for d in H if d not in P]   # tygodnie ostateczne (z API)
+    if not H or (ost and w1 <= max(ost)):
+        return False
+    if (abs(H[w0] - v0) > 0.1) if w0 in H else (abs(H[max(H)] - v0) > 8):
+        ctx['uwagi'].append(f'Cushing: raport {w0} {v0} niezgodny z historią — bez zmian')
+        return False
+    _su_wstepne(ctx, 'w', 'us_cushing', w0, v0); _su_wstepne(ctx, 'w', 'us_cushing', w1, v1)
+    return True
+
+
 def _su_wngsr(ctx):
     w, rows, a5 = parse_wngsr(_su_json(_su_get(ctx, 'wngsr', SU_WNGSR_URL)))
     for d, v in sorted(rows.items()):
@@ -16151,7 +16170,7 @@ def _su_crack(H):
                           for d, w in W.items()}
 
 
-def build_surowce(prev=None, prev_hist=None, keys=None, now=None, fetch=None, budzet_s=None, run_t0=None, fund=None, ponow=None):   # v298: fund — data/fundusze.json (IAU)
+def build_surowce(prev=None, prev_hist=None, keys=None, now=None, fetch=None, budzet_s=None, run_t0=None, fund=None, ponow=None, en=None):   # v298: fund — data/fundusze.json (IAU); v759: en — data/energia-usa.json (Cushing)
     """v295: data/surowce.json w wersji 2 i data/surowce-hist.json → (surowce, historia, zbiór źródeł pobranych w tym przebiegu).
     Każde źródło ma własną bramkę (_su_due) i budżet czasu; źródło bez klucza — pominięte z notatką; źródło z błędem — poprzednie dane z datą
     (część z ok False i krótkim błędem err). Bez wyjątku na zewnątrz poza błędem w samym budowniczym (main zostawia wtedy poprzednie pliki)."""
@@ -16226,6 +16245,7 @@ def build_surowce(prev=None, prev_hist=None, keys=None, now=None, fetch=None, bu
         else:
             proby[part] += 1
             zle.setdefault(part, []).append(msg)
+    _su_cushing_z_raportu(ctx, en)   # v759
     _su_crack(H)
     qlim = {}   # v300: ciąg cen bez potwierdzenia ucięty bezpiecznikiem → ceny[ropa].q_lim (kontrola)
     q = su_q(H['d'].get('brent') or {}, H['d'].get('wti') or {}, H['d'].get('brent_fut') or {},
@@ -37111,7 +37131,7 @@ def main():
         SECRETS.append(fmp_su)
     try:
         su, sh, su_zm = build_surowce(prev_su, prev_sh, {'EIA_KEY': eia_key, 'TWELVEDATA_KEY': td_key, 'FMP_KEY': fmp_su, 'FRED_KEY': fred_key}, run_t0=_RUN_T0[0],
-                                      fund=_prev_cache('fundusze'))   # v298: IAU — plik funduszy z pamięci Actions (bez pobierania ze strony)
+                                      fund=_prev_cache('fundusze'), en=_prev_cache('energia-usa'))   # v298: IAU — plik funduszy z pamięci Actions (bez pobierania ze strony)
         save('surowce', su); save('surowce-hist', sh); _SU_RUN.update(su=su, zmiany=set(su_zm))
         for p in SU_PARTS:
             META['ok']['surowce' if p == 'markets' else 'surowce_' + p] = su['ok'][p]
@@ -48126,6 +48146,12 @@ def eu_wpsr_tabele_z_zip(b):
             if info.file_size > EU_WPSR_TABELA_MAKS:
                 raise RuntimeError(f'tabela {n} w pakiecie za duża')
             out[n] = zf.read(info).decode('utf-8', 'replace')
+        try:   # v759: tabela 4 (zapasy ropy wg regionów) — tylko Cushing; jej brak nie psuje pozostałych tabel
+            info = zf.getinfo('table4.csv')
+            if info.file_size <= EU_WPSR_TABELA_MAKS:
+                out[4] = zf.read(info).decode('utf-8', 'replace')
+        except KeyError:
+            pass
     return out
 
 
@@ -48314,6 +48340,26 @@ def eu_t9(tekst):
     return r, {'popyt': popyt, 'wyd': wyd, 'net9': net}
 
 
+def eu_t4_cushing(tekst):
+    """v759: tabela 4 raportu → [[tydzień, mln baryłek], [tydzień wcześniej, mln baryłek]] zapasów ropy w Cushing. Kolumny po datach z nagłówka (pierwsza = tydzień raportu, piątek; druga = 7 dni
+    wcześniej), wiersz po nazwie. Inny układ, brak wiersza albo liczba spoza 5–100 mln = RuntimeError (wartość nie trafia do pliku)."""
+    kol = None
+    for w in csv.reader(io.StringIO(str(tekst or '').lstrip(chr(0xFEFF)))):
+        c = [x.strip() for x in w]
+        if c and c[0].startswith('STUB'):
+            dni = [(i, eu_data(x)) for i, x in enumerate(c) if eu_data(x) is not None]
+            kol = dni[:2] if len(dni) >= 2 and dni[0][1].weekday() == 4 and (dni[0][1] - dni[1][1]).days == 7 else None
+            continue
+        if kol and any(x.lower().startswith('cushing') for x in c[:kol[0][0]]):
+            if len(c) <= kol[1][0]:
+                raise RuntimeError('Cushing: wiersz za krótki')
+            v = [_num(c[i]) for i, _ in kol]
+            if not all(_isnum(x) and 5 <= x <= 100 for x in v):
+                raise RuntimeError('Cushing: liczba poza zakresem')
+            return [[d.isoformat(), round(x, 3)] for (_, d), x in zip(kol, v)]
+    raise RuntimeError('Cushing: brak wiersza')
+
+
 def eu_wpsr_buduj(teksty):
     """Siedem tabel raportu → część „wpsr”. Wszystkie tabele z tego samego tygodnia; spójność między tabelami: benzyna rafinerii + mieszalni = produkcja benzyny bez korekty (tabela 2),
     bilans handlu z tabeli 9 = z tabeli 7, import ropy wg kraju (największe kraje) nie większy niż import ropy ogółem."""
@@ -48333,7 +48379,14 @@ def eu_wpsr_buduj(teksty):
             raise RuntimeError('bilans handlu w tabeli 9 ≠ w tabeli 7')
     if sum(x[3] for x in t8) > t7['rop_imp'][0] + (t7['rop_spr'][0] or 0) + (t7['rop_spr2'][0] or 0) + EU_TOL_KBD * 2:
         raise RuntimeError('import wg kraju (suma największych) ponad import ropy ogółem')
-    return {'asof': asof.isoformat(), 'ref': {'prev': (asof - datetime.timedelta(days=7)).isoformat(), 'yago': p[2][0]['yago'].isoformat()},
+    cush = {}
+    if 4 in teksty:   # v759: dodatek dla zapasów w data/surowce.json (gdy API urzędu milczy) — jego błąd nie psuje raportu
+        try:
+            c4 = eu_t4_cushing(teksty[4])
+            cush = {'cush': c4} if c4[0][0] == asof.isoformat() else {'cush_err': 'inny tydzień'}
+        except RuntimeError as e:
+            cush = {'cush_err': str(e)[:80]}
+    return {'asof': asof.isoformat(), 'ref': {'prev': (asof - datetime.timedelta(days=7)).isoformat(), 'yago': p[2][0]['yago'].isoformat()}, **cush,
             'rafin': {'util': t2['util'], 'wej': t2['wej'], 'bru': t2['bru'], 'moc': t2['moc']}, 'prod': t2['prod'], 'benz_split': t3,
             'zap': {'benz': t5['benz'], 'etanol': t5['etanol'], 'dest': t6['dest'], 'nafta': t6['nafta'], 'mazut': t6['mazut'], 'propan': t6['propan']},
             'imp': t8, 'bilans': {k: t7[k] for k in ('net', 'imp', 'exp', 'rop_net', 'rop_imp', 'rop_exp', 'prod_net', 'prod_imp', 'prod_exp')}, 'popyt': t9['popyt'], 'wyd': t9['wyd']}

@@ -96606,3 +96606,49 @@ class DataOkresuAiV756(unittest.TestCase):
         m = self._m(); t = 'W ciągu 5 ostatnich sesji wypłynęło 351 mln USD.'
         self.assertIn('(do 23 grudnia)', m.z_okresem(t, self.F, False, lambda x: None)); self.assertEqual(m.z_okresem(t, self.F, False, lambda x: 'zła długość'), t)
         w = m.z_okresem('Z funduszy wypłynęło 351 mln USD.', self.F, False, lambda x: None); self.assertEqual(w.count('(do 23 grudnia)'), 1, 'okres dopisany razem z dniem — bez drugiej daty')
+
+
+class CushingZRaportuV759(unittest.TestCase):
+    """v759: API urzędu energii USA odmawia od 18.12.2026 — zapasy w Cushing stały na 11.12, choć reszta zapasów miała 18.12 z pliku raportu. Tabela 4 pakietu raportu daje je jako wartość wstępną."""
+    T4 = ('"STUB_1","STUB_2","12/18/26","12/11/26","Difference","12/19/25","Percent Change"\n'
+          '"Crude Oil","Commercial (Excluding SPR)","423.309","425.100","-1.791","415.000","2.0"\n'
+          '"Crude Oil","Midwest (PADD 2)","101.200","101.900","-0.700","100.000","1.2"\n'
+          '"Crude Oil","Cushing","23.911","24.234","-0.323","22.000","8.7"\n')
+
+    def ctx(self, w=None, pre=()):
+        return {'H': {'w': {'us_cushing': dict(w if w is not None else {'2026-12-04': 24.5, '2026-12-11': 24.234})}}, 'P': {'us_cushing': set(pre)}, 'uwagi': []}
+
+    def test_tabela_4(self):
+        W = [['2026-12-18', 23.911], ['2026-12-11', 24.234]]
+        self.assertEqual(zd.eu_t4_cushing(self.T4), W)
+        jedna = '\n'.join(x.replace('"STUB_1","STUB_2",', '"STUB_1",').replace('"Crude Oil",', '') for x in self.T4.split('\n'))
+        self.assertEqual(zd.eu_t4_cushing(jedna.replace('"Cushing"', '"    Cushing, Oklahoma"')), W, 'układ z jedną kolumną nazw')
+        for zle, r in ((self.T4.replace('"Cushing"', '"Gulf Coast"'), 'brak wiersza'), (self.T4.replace('12/11/26', '12/10/26'), 'brak wiersza'), (self.T4.replace('12/18/26', '12/17/26').replace('12/11/26', '12/10/26'), 'brak wiersza'),
+                       (self.T4.replace('23.911', '239.11'), 'poza zakresem'), (self.T4.replace('24.234', '--'), 'poza zakresem'), ('', 'brak wiersza')):
+            with self.assertRaisesRegex(RuntimeError, r):
+                zd.eu_t4_cushing(zle)
+
+    def test_wartosc_wstepna_tylko_gdy_zgodna(self):
+        en = {'wpsr': {'cush': [['2026-12-18', 23.911], ['2026-12-11', 24.234]]}}
+        c = self.ctx(); self.assertTrue(zd._su_cushing_z_raportu(c, en))
+        self.assertEqual(c['H']['w']['us_cushing'], {'2026-12-04': 24.5, '2026-12-11': 24.234, '2026-12-18': 23.911}); self.assertEqual(c['P']['us_cushing'], {'2026-12-18'}, 'ostateczny 11.12 bez zmian')
+        n = {'wpsr': {'cush': [['2026-12-25', 23.1], ['2026-12-18', 23.95]]}}   # następny raport poprawia poprzedni tydzień wstępny
+        self.assertTrue(zd._su_cushing_z_raportu(c, n)); self.assertEqual((c['H']['w']['us_cushing']['2026-12-18'], c['H']['w']['us_cushing']['2026-12-25']), (23.95, 23.1))
+        c = self.ctx({'2026-12-11': 21.0}); self.assertFalse(zd._su_cushing_z_raportu(c, en)); self.assertEqual(c['H']['w']['us_cushing'], {'2026-12-11': 21.0}); self.assertIn('niezgodny', c['uwagi'][0])
+        c = self.ctx({'2026-12-18': 23.9, '2026-12-11': 24.234}); self.assertFalse(zd._su_cushing_z_raportu(c, en), 'API ma już ten tydzień')
+        for zly in (None, {}, {'wpsr': None}, {'wpsr': {'cush': [['2026-12-18', None], ['2026-12-11', 24.2]]}}, {'wpsr': {'cush_err': 'x'}}, {'wpsr': {'cush': [['18.12', 1], ['11.12', 2]]}}):
+            c = self.ctx(); self.assertFalse(zd._su_cushing_z_raportu(c, zly)); self.assertEqual(len(c['H']['w']['us_cushing']), 2)
+        self.assertFalse(zd._su_cushing_z_raportu(self.ctx({}), en), 'bez historii nie ma z czym porównać')
+
+    def test_pakiet_z_tabela_4_i_bez_niej(self):
+        import zipfile
+        def pakiet(z4):
+            bio = io.BytesIO()
+            with zipfile.ZipFile(bio, 'w') as zf:
+                for n in zd.EU_WPSR_TABELE:
+                    zf.writestr(f'table{n}.csv', f't{n}')
+                if z4:
+                    zf.writestr('table4.csv', self.T4)
+            return zd.eu_wpsr_tabele_z_zip(bio.getvalue())
+        self.assertEqual(sorted(pakiet(False)), list(zd.EU_WPSR_TABELE)); self.assertEqual(pakiet(True)[4], self.T4)
+        zr = open(zd.__file__, encoding='utf-8').read(); self.assertIn("en=_prev_cache('energia-usa'))", zr); self.assertIn('    _su_cushing_z_raportu(ctx, en)   # v759', zr)
