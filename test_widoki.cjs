@@ -42154,3 +42154,14 @@ test('v767: kto kupuje akcje i obligacje w USA — kwartał, 4 kwartały i 4 pop
   for (const z of [null, {...PLIK, asof: '2026-06-30'}, {...PLIK, ak: PLIK.ak.slice().reverse()}, {...PLIK, d: d.slice(-7)}]) { const q = lq357.txt(mk('pl', z).api.lqBlock('uk')); assert.ok(q.includes('Dane chwilowo niedostępne') && !/mld USD/.test(q), q); }
   assert.ok(html.includes("html+=typeof lqBlock==='function'?lqBlock('uk'):'';"));
 });
+/* ===================== v769: tekst AI o pieniądzu i długu USA ===================== */
+test('v769: „Pieniądz i dług USA w kilku zdaniach” — w języku strony, nad rezerwami; stary, zepsuty albo z przyszłości = bez akapitu; znaki specjalne zabezpieczone', () => {
+  const i0 = html.indexOf('LQ.aiu=null;'), i1 = html.indexOf('/* v769: koniec */'), at = new Date(Date.now() - 3600e3).toISOString(); assert.ok(i0 > 0 && i1 > i0);
+  const A = {v: 1, at, pl: 'Banki mają 2,92 bln USD rezerw. <b>x</b>', en: 'Banks keep 2.92 trillion USD.'};
+  const mk = L => { let n = 0; const LQ = {}, api = new Function('LQ', 'LANG', 't', 'escH', 'lqFlag', 'lqRr', html.slice(i0, i1) + ';return {puAi,puAiApply};')(LQ, L, v96src.tFor(L), v96src.escH, () => '[us]', () => { n++; }); return {...api, LQ, n: () => n}; };
+  const K = mk('pl'); assert.equal(K.puAi(), ''); K.puAiApply(null); assert.equal(K.n(), 0); K.puAiApply(A); assert.equal(K.n(), 1, 'odświeża panel');
+  const h = K.puAi(); assert.ok(h.includes('Pieniądz i dług USA') && h.includes('Banki mają 2,92 bln USD rezerw. &lt;b&gt;x&lt;/b&gt;') && h.includes('W kilku zdaniach') && h.includes('z liczb na tej stronie') && h.includes('To nie jest porada'));
+  const E = mk('en'); E.puAiApply(A); assert.ok(E.puAi().includes('US money and debt') && E.puAi().includes('Banks keep 2.92 trillion USD.') && !E.puAi().includes('Banki'));
+  for (const x of [[], {}, {...A, v: 2}, {...A, at: 'x'}, {...A, pl: ''}, {...A, pl: 7}, {...A, pl: 'a'.repeat(1201)}, {...A, at: new Date(Date.now() - 37 * 3600e3).toISOString()}, {...A, at: new Date(Date.now() + 2 * 3600e3).toISOString()}]) { K.puAiApply(x); assert.equal(K.puAi(), '', JSON.stringify(x).slice(0, 60)); }
+  assert.ok(html.includes("srvJSON('ai-usa').then(j=>{puAiApply(j);})") && html.includes("(typeof puAi==='function'?puAi():'')+lqBlock('rez')"));
+});

@@ -48468,6 +48468,7 @@ class ZwiadWdrozV355(unittest.TestCase):
               'TIME_FORMAT,BREAKS,COLLECTION,COMMENT_TS,COMPILING_ORG,COVERAGE,DATA_COMP,DECIMALS,DISS_ORG,PUBL_ECB,PUBL_MU,PUBL_PUBLIC,TITLE,TITLE_COMPL,UNIT,UNIT_MULT')
 
     def setUp(self):
+        p_ = mock.patch.object(zd, 'SECRETS', []); p_.start(); self.addCleanup(p_.stop)   # v769: fałszywy klucz „k” z innych testów zmieniał komunikaty
         zd.META['errors'].clear(); zd.META['notes'].clear(); zd.META['ok'].clear()
         p = mock.patch.object(zd, 'NOW', self.NOW); p.start(); self.addCleanup(p.stop)
 
@@ -83387,7 +83388,7 @@ class RaportAiV482(unittest.TestCase):
 
     def test_raport_ai_yml(self):
         y = self._wf('raport-ai.yml')
-        self.assertIn("cron: '30 6 * * 1'", y); self.assertIn('workflow_dispatch:', y); self.assertIn("paths: ['.github/workflows/raport-ai.yml', 'narzedzia/raport_ai.py', 'narzedzia/ai_dzis.py', 'narzedzia/ai_obce.py', 'narzedzia/ai_krypto.py', 'narzedzia/ai_stopy.py', 'narzedzia/at_ocena.cjs']", y)
+        self.assertIn("cron: '30 6 * * 1'", y); self.assertIn('workflow_dispatch:', y); self.assertIn("paths: ['.github/workflows/raport-ai.yml', 'narzedzia/raport_ai.py', 'narzedzia/ai_dzis.py', 'narzedzia/ai_obce.py', 'narzedzia/ai_krypto.py', 'narzedzia/ai_stopy.py', 'narzedzia/ai_usa.py', 'narzedzia/at_ocena.cjs']", y)
         self.assertIn('runs-on: ubuntu-24.04', y); self.assertIn("python-version: '3.12'", y); self.assertTrue(y.startswith('name:'))
         self.assertIn('ANTHROPIC_API_KEY: ${{ ' + self.LANCUCH + ' }}', y); self.assertIn('GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}', y)
         self.assertIn('permissions: {}\n', y); self.assertIn('    permissions:\n      contents: write          # zapis kontrola/raport-ai.md\n      issues: write', y)
@@ -89245,7 +89246,7 @@ class BudzikAiV678(unittest.TestCase):
         for k in kroki:
             if 'raport_ai.py' in k:
                 self.assertIn("&& inputs.tryb != 'dzis'", k.split('\n')[1], 'raport tygodniowy nie rusza w trybie „dzis”')
-            if 'ai_dzis.py' in k or 'ai_obce.py' in k or 'ai_krypto.py' in k or 'ai_stopy.py' in k or 'at_ocena.cjs' in k or k.startswith('Darmowy model AI'):
+            if 'ai_dzis.py' in k or 'ai_obce.py' in k or 'ai_krypto.py' in k or 'ai_stopy.py' in k or 'ai_usa.py' in k or 'at_ocena.cjs' in k or k.startswith('Darmowy model AI'):
                 self.assertNotIn('inputs.tryb', k, 'model i teksty dnia działają w trybie „dzis”')
         self.assertNotIn('${{ inputs', y, 'wartość wejścia nigdy w poleceniu powłoki')
 
@@ -96989,3 +96990,53 @@ class ZasadyWydawcowV768(unittest.TestCase):
         k = zd._kontrola_mod(); self.assertIs(k.ARK_WOLNO, False)
         src = open(k.__file__, encoding='utf-8').read(); i = src.index("Z['arkb'] = arkb_kontrola(files, R)"); self.assertIn('if ARK_WOLNO:', src[i - 120:i])
         kod = open(zd.__file__, encoding='utf-8').read(); self.assertNotIn("'https://climatereanalyzer.org", kod)
+
+
+class AiUsaV769(unittest.TestCase):
+    """v769: tekst AI „Pieniądz i dług USA w kilku zdaniach” — fakty z czterech plików strony i kontrola, która odrzuca każdą pomyłkę modelu; bez sieci, zegar przypięty."""
+    NOW = datetime.datetime(2026, 12, 25, 18, 0, tzinfo=datetime.timezone.utc)
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    P = {'rezerwy-fed': {'asof': '2026-12-16', 'd': [['2025-12-17', 2933700, 1, 1], ['2026-12-09', 3042910, 1, 1], ['2026-12-16', 2919473, 1, 1]]},
+         'dealerzy': {'asof': '2026-12-16', 'd': [['2025-12-17', 455390, 1, 1], ['2026-11-18', 452829, 1, 1], ['2026-12-16', 474859, 1, 1]]},
+         'aukcje-kto': {'asof': '2026-12-15', 'obl': [['2026-08', 9, 0, 0, 0, 0, 9, 0, 0], ['2026-09', 260000, 0, 0, 36000, 0, 190000, 34000, 0], ['2026-10', 260000, 0, 0, 36000, 0, 180300, 39900, 0], ['2026-11', 584001, 28, 3156, 86329, 332, 420169, 73922, 65],
+                                                        ['2026-12', 119000, 0, 615, 10293, 5, 85638, 22439, 10]]},
+         'usa-kto': {'asof': '2026-09-30', 'ak': ['razem', 'hh', 'zagranica'], 'ob': ['razem', 'zagranica'], 'd': [['2026-06-30', [1, 1, 1], [1, 1]], ['2026-09-30', [296748, 77384, 193805], [739379, 180500]]]}}
+    PL = 'Banki trzymają na kontach w banku centralnym USA 2,92 bln USD rezerw. W ciągu tygodnia rezerwy spadły o 123,4 mld USD, a w ciągu roku spadły o 14,2 mld USD. Główni dealerzy mają obligacje skarbowe USA warte 474,9 mld USD. W ciągu 4 tygodni ich wartość wzrosła o 22,0 mld USD, a w ciągu roku o 19,5 mld USD. Na aukcjach obligacji od września do listopada fundusze inwestycyjne wzięły 71,6% papierów, a zagranica 13,4%. W III kwartale 2026 zagranica kupiła netto akcje USA za 193,8 mld USD i dług skarbowy USA za 180,5 mld USD.'
+    EN = 'Banks keep 2.92 trillion USD of reserves at the US central bank. Over the week, reserves fell by 123.4 billion USD, and over the year they fell by 14.2 billion USD. Primary dealers hold US Treasuries worth 474.9 billion USD. Over 4 weeks, this amount rose by 22.0 billion USD, and over the year it rose by 19.5 billion USD. At Treasury auctions from September to November, investment funds took 71.6% of the bonds sold, and foreign buyers 13.4%. In the third quarter of 2026, foreign investors bought net US stocks worth 193.8 billion USD and US Treasuries worth 180.5 billion USD.'
+
+    def m(self):
+        import importlib.util
+        s = importlib.util.spec_from_file_location('v769_ai_usa', os.path.join(self.ROOT, 'narzedzia', 'ai_usa.py')); m = importlib.util.module_from_spec(s); s.loader.exec_module(m); return m
+
+    def test_fakty(self):
+        m = self.m(); F = m.dane(self.P, self.NOW); self.assertEqual([x[0] for x in F], ['r', 'd', 'a', 'k'])
+        self.assertIn('(stan na 16 grudnia): 2,92 bln USD; w ciągu tygodnia spadły o 123,4 mld USD, a w ciągu roku spadły o 14,2 mld USD.', F[0][1]); self.assertIn('over 4 weeks they rose by 22.0 billion USD', F[1][2])
+        self.assertIn('(wrzesień–listopad): fundusze inwestycyjne wzięły 71,6% sprzedanych papierów, a zagranica 13,4%.', F[2][1], 'grudzień w toku nie wchodzi'); self.assertIn('W III kwartale 2026 zagranica kupiła netto akcje USA za 193,8 mld USD', F[3][1])
+        for en in (False, True):
+            self.assertIsNone(m.ocena(' '.join(x[1 + en] for x in F), F, en), 'same fakty jako tekst')
+        self.assertEqual([x[0] for x in m.dane(self.P, self.NOW + datetime.timedelta(days=10))], ['d', 'a', 'k'], 'rezerwy starsze niż 16 dni wypadają'); self.assertEqual(m.dane({}, self.NOW), []); self.assertEqual(m.dane({'dealerzy': {'d': [['x', None]]}, 'usa-kto': {'asof': '2026-09-30'}}, self.NOW), [])
+        sp = json.loads(json.dumps(self.P)); sp['usa-kto']['d'][-1][1][2] = -193805; self.assertIn('zagranica sprzedała netto akcje USA za 193,8 mld USD i kupiła netto dług', m.dane(sp, self.NOW)[-1][1])
+
+    def test_dobry_tekst_przechodzi_a_kazda_pomylka_nie(self):
+        m = self.m(); F = m.dane(self.P, self.NOW); self.assertIsNone(m.ocena(self.PL, F)); self.assertIsNone(m.ocena(self.EN, F, True))
+        for a, b, powod in (('123,4', '14,2', 'złym słowie'), ('spadły o 123,4', 'wzrosły o 123,4', 'kierunku'), ('474,9', '494,9', 'spoza faktów'), ('wzrosła o 22,0', 'spadła o 22,0', 'kierunku'), ('wzięły 71,6% papierów, a zagranica 13,4%', 'wzięły 13,4% papierów, a zagranica 71,6%', 'złym słowie'),
+                            ('kupiła netto akcje', 'sprzedała netto akcje', 'kierunku'), ('za 193,8 mld USD i dług skarbowy USA za 180,5', 'za 180,5 mld USD i dług skarbowy USA za 193,8', 'złym słowie'), ('września', 'sierpnia', 'miesiąc'), ('III kwartale', 'II kwartale', 'kwartał'), ('2026', '2025', 'spoza faktów'),
+                            ('2,92 bln', '2,92 mld', 'spoza faktów'), ('W ciągu 4 tygodni ich', 'W ciągu tygodnia ich', 'złym słowie'), ('Na aukcjach', 'To dobry znak. Na aukcjach', 'zdanie bez liczby'), ('Na aukcjach', 'Ponieważ rośnie dług, na aukcjach', 'przyczyna'),
+                            ('Główni dealerzy mają', 'Przy takich rezerwach główni dealerzy mają', 'dwa tematy'), ('Banki trzymają', 'Polecam obligacje. Banki trzymają', 'porada')):
+            self.assertIn(a, self.PL); self.assertIn(powod, str(m.ocena(self.PL.replace(a, b, 1), F)), b)
+        for a, b, powod in (('fell by 123.4', 'rose by 123.4', 'kierunku'), ('71.6%', '71.9%', 'spoza faktów'), ('September', 'August', 'miesiąc'), ('third quarter', 'second quarter', 'kwartał'), ('Over 4 weeks', 'Over the week', 'złym słowie'), ('bought net US stocks', 'sold net US stocks', 'kierunku')):
+            self.assertIn(a, self.EN); self.assertIn(powod, str(m.ocena(self.EN.replace(a, b, 1), F, True)), b)
+        i = self.PL.index('Na aukcjach'); self.assertIn('pominięte', m.ocena(self.PL[:i] + self.PL[self.PL.index('W III'):], F)); self.assertEqual(m.popraw('rose by 22,0 billion USD to 71,6%', True), 'rose by 22.0 billion USD to 71.6%')
+
+    def test_main_i_przeplywy(self):
+        import shutil, tempfile
+        m = self.m(); t = tempfile.mkdtemp(); self.addCleanup(shutil.rmtree, t, True); logi, wys = [], []
+        get = lambda u: self.P[u.split('/')[-1][:-5]]   # noqa: E731
+        odp = iter([{'pl': self.PL.replace('474,9', '475'), 'en': self.EN}, {'pl': self.PL, 'en': self.EN}])
+        ask = lambda c: wys.append(c) or {'choices': [{'message': {'content': '<think></think>' + json.dumps(next(odp))}}]}   # noqa: E731
+        self.assertEqual(m.main(root=t, now=self.NOW, get=get, ask=ask, log=logi.append), 0); w = json.load(open(os.path.join(t, 'ai', 'usa.json'), encoding='utf-8'))
+        self.assertEqual((w['v'], w['pl'], w['en'], len(wys)), (1, self.PL, self.EN, 2)); self.assertIn('<uwaga>', wys[1]['messages'][1]['content']); self.assertLess(len(w['pl']), 1200)
+        t2 = tempfile.mkdtemp(); self.addCleanup(shutil.rmtree, t2, True)
+        self.assertEqual(m.main(root=t2, now=self.NOW, get=mock.Mock(side_effect=OSError('404')), ask=None, log=logi.append), 0); self.assertIn('za mało świeżych danych', logi[-1]); self.assertEqual(os.listdir(t2), [])
+        y = open(os.path.join(self.ROOT, '.github', 'workflows', 'raport-ai.yml'), encoding='utf-8').read(); self.assertLess(y.index('run: python3 narzedzia/ai_stopy.py'), y.index('run: python3 narzedzia/ai_usa.py')); self.assertLess(y.index('run: python3 narzedzia/ai_usa.py'), y.index('- name: Raport AI — darmowy model'))
+        self.assertIn('git add ai/usa.json', y); self.assertIn('cp ai/usa.json _site/data/ai-usa.json 2>/dev/null || true', open(os.path.join(self.ROOT, '.github', 'workflows', 'strona.yml'), encoding='utf-8').read())
