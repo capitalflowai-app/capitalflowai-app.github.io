@@ -33839,7 +33839,7 @@ test('v430 (F11Z29): wybrany kraj — domyślnie Polska, lista krajów alfabetyc
   const S = J.kraje.PL, iz = rop430.last(S.z);
   assert.strictEqual(T[5].val, rop430.fmt(S.z[iz], 1)); assert.strictEqual(T[5].unit, 'mln baryłek'); assert.deepStrictEqual(T[5].lines[0], rop430.dl((S.z[iz] / S.z[iz - 1] - 1) * 100, 1, '% m/m')); assert.deepStrictEqual(T[5].lines[1], rop430.dl((S.z[iz] / S.z[iz - 12] - 1) * 100, 1, '% r/r'));
   const ie = rop430.last(S.e), ii = rop430.last(S.i), ip = rop430.last(S.p);
-  assert.match(T[0].val, /^0,0\d\d$/, 'wydobycie Polski poniżej 0,1 mln b/d z trzema miejscami (0,016, nie 0,02)'); assert.strictEqual(T[3].val, rop430.fm(S.e[ie], 2)); assert.strictEqual(T[2].val, rop430.fm(S.i[ii], 2)); assert.strictEqual(T[0].val, rop430.fm(S.p[ip], 2));
+  assert.match(T[0].val, /^0,0\d\d$/, 'wydobycie Polski poniżej 0,1 mln b/d z trzema miejscami (0,016, nie 0,02)'); assert.strictEqual(T[3].val, S.e[ie] === 0 ? '0' : rop430.fm(S.e[ie], 2));   /* v750: zero bez miejsc po przecinku */ assert.strictEqual(T[2].val, rop430.fm(S.i[ii], 2)); assert.strictEqual(T[0].val, rop430.fm(S.p[ip], 2));
   const saldo = Math.round((S.e[n - 1] - S.i[n - 1]) * 1000) / 1000; assert.strictEqual(T[4].val, rop430.fm(saldo, 2));
   K.lines.length = 0; K.api.renderRop(); const LK = K.lines.slice(0, 3);
   assert.strictEqual(K.lines.length, 4, 'trzy wykresy kraju + wykres Europy'); assert.deepStrictEqual(LK.map(l => l.L.map(s => s.n).join('+')), ['Wydobycie+Przerób', 'Import+Eksport', 'Zapasy']);
@@ -41835,4 +41835,38 @@ test('v749: loga nowych sieci, monet i giełdy — obrazek zamiast liter, a Liqu
   for (const s of ['ltc', 'bch', 'xlm', 'hbar', 'dot', 'wbtc', 'mon']) assert.equal(F.coinImg(s.toUpperCase()), 'img/krypto/' + s + '.svg');
   for (const s of ['WETH', 'wstETH', 'weETH', 'USDS', 'USDG', 'USD1', 'USDD', 'U', 'PUMP']) assert.equal(F.coinImg(s), 'img/monety/' + s.toLowerCase() + '.png');
   assert.equal(F.exchImg('MEXC'), 'img/gieldy/mexc.svg'); for (const x of [F.netImg('Liquid'), F.exchImg('Deribit'), F.coinImg('LIT'), F.coinImg('OUSD')]) assert.ok(x.includes('class="iss'), x);
+});
+
+test('v750: kafelek „DeFi: wartość zablokowana” — porównanie z tą samą porą dnia wcześniej, zapas z pliku serwera, niespójna zmiana bez liczby', () => {
+  const a = html.indexOf('const big=v=>'), b = html.indexOf('\nfunction renderKPI(){', a);
+  const mk = (LIVE, tvlh, live, CMC) => new Function('isLive', 'LIVE', 'CMC', 'SEC_SYM', 'secFlow', 'krStabh', 'krData', html.slice(a, b) + '\nreturn {kpiVals, kpiTvlH, kpiTvlD};')(
+    () => live !== false, LIVE, CMC || {data: null}, {stab: []}, () => null, () => null, () => tvlh === undefined ? null : {tvlh});
+  const H = {cur: 61e9, at: '2026-12-25T08:00:00+00:00', h: [['2026-12-24T06:20:00+00:00', 40e9], ['2026-12-24T07:20:00+00:00', 59e9], ['2026-12-24T08:30:00+00:00', 60e9], ['2026-12-24T10:00:00+00:00', 50e9]]};
+  const L = {src: 'live', C: {}, G: null, stab: null, stabD: null, tvl: 61.2e9, at: '2026-12-25T08:20:00Z'};
+  const t1 = mk(L, H).kpiVals().tvl;
+  assert.deepEqual([t1.val, t1.unit, Math.round(t1.d * 100) / 100, 'at' in t1], [61.2, 'u.b', 2, false], 'na żywo: odczyt najbliższy tej samej porze (08:30, 60 mld)');
+  const t2 = mk(Object.assign({}, L, {src: 'srv', tvl: null}), H).kpiVals().tvl;
+  assert.deepEqual([t2.val, Math.round(t2.d * 100) / 100, t2.at], [61, 1.67, H.at], 'źródło nie odpowiada przeglądarce: liczba i porównanie z pliku, z własnym czasem');
+  const off = mk({}, H, false, {data: {total_mcap: 1.8e12, asof: '2026-12-25T07:00:00Z'}}).kpiVals();
+  assert.ok(off.tvl && off.tvl.val === 61, 'bez cen sceny — też z pliku');
+  assert.equal(mk(L, Object.assign({}, H, {h: H.h.slice(0, 1)})).kpiVals().tvl.d, null, 'brak odczytu w oknie ±90 min — bez porównania');
+  assert.equal(mk(L, Object.assign({}, H, {h: [['2026-12-24T08:20:00+00:00', 40e9]]})).kpiVals().tvl.d, null, 'zmiana ponad 25% na dobę — niespójne dane');
+  assert.equal(mk(L, Object.assign({}, H, {h: [null, ['x', 5e10], ['2026-12-24T08:20:00+00:00', 0]]})).kpiVals().tvl.d, null, 'zepsute wpisy pominięte');
+  assert.equal(mk(L, undefined).kpiVals().tvl.d, null, 'bez pliku — jak dotąd');
+  for (const bad of [null, {}, {cur: 0, at: H.at}, {cur: 'x', at: H.at}, {cur: 6e10, at: 'x'}]) assert.equal(mk({}, bad).kpiTvlH(), null);
+});
+
+test('v750: bez pustych kresek — suma z pominiętą większością dni, porównanie ETF i stablecoinów, ropa z zerem', () => {
+  const a = html.indexOf('const cmIs='), b = html.indexOf('\nfunction cmPod', a) > 0 ? html.indexOf('\nfunction cmPod', a) : html.indexOf('  const st=A.status', a);
+  assert.ok(a > 0 && b > a);
+  assert.ok(html.includes("if(!cmIs(S.net)&&cmIs(S.bez))return instRow(label,'—','',t('cm.bez',{n:S.bez}));"));
+  assert.ok(html.includes("(ratio!=null?etfP(ratio,0):'')+' <small>'+t('etf.k.vsstabd'") && !html.includes("(ratio!=null?etfP(ratio,0):'—')"));
+  const wy = (x, y) => { const i = html.indexOf(x), j = html.indexOf(y, i); assert.ok(i > 0 && j > i, x); return html.slice(i, j); };
+  const T = new Function('strNum', 'strDelta', 'strTile', 'strVal', 't', 'ropFl', 'ropPt', 'ropWhen', wy('const ropPct=', '\n/* zmiana w procentach') + '\n' + wy('function ropKrajKafle(', '\nfunction ropLinie(') + '\nreturn {ropKrajKafle, ropDec};')(
+    v => typeof v === 'number' && isFinite(v), (p, n, l) => ({txt: (p == null ? '—' : p.toFixed(n)) + ' ' + l}), (f, l, v, ls) => l + '=' + v + '[' + ls.map(x => x.txt).join(',') + ']', (v, n) => v.toFixed(n), k => k, () => '',
+    s => { const i = s.length - 1; return {i, m: 'x', v: s[i], p: s[i - 1], y: s[0]}; }, () => '');
+  const w = T.ropKrajKafle({mies: ['a', 'b', 'c'], kraje: {X: {e: [0, 0, 0], p: [2, 4, 3]}}}, 'X');
+  assert.ok(w.includes('rop430.m.e=0 <small class="u">rop430.u.bd</small>[]'), w);
+  assert.ok(w.includes('rop430.m.p=3.00 <small class="u">rop430.u.bd</small>[-25.0 % rop430.v.mm,50.0 % rop430.v.yy]'), w);
+  assert.deepEqual([T.ropDec('e', 0), T.ropDec('e', 0.016), T.ropDec('e', 3), T.ropDec('z', 0)], [0, 3, 2, 1]);
 });

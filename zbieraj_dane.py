@@ -174,7 +174,7 @@ ZRODLA_META = {
     'indeksy_ix': ('eodhd', 'fmp'), 'indeksy_etf': ('massive', 'tiingo'),
     # --- krypto ---
     'krypto': ('coingecko', 'alternative-me', 'defillama'), 'krypto.deriv': 'coingecko', 'krypto.defi': 'coingecko', 'krypto.fng': 'alternative-me',
-    'krypto.mk': 'coingecko', 'krypto.stabh': 'defillama', 'krypto.stabc': 'defillama', 'krypto-top10': 'coingecko',
+    'krypto.mk': 'coingecko', 'krypto.stabh': 'defillama', 'krypto.stabc': 'defillama', 'krypto.tvlh': 'defillama', 'krypto-top10': 'coingecko',
     'ceny-krypto': 'binance', 'krypto-dzien': 'binance', 'cm': 'coinmetrics', 'wycena': 'coinmetrics', 'wycena_bg': 'bitcoin-data',
     'lancuch': 'mempool-space', 'lancuch_2': 'blockstream', 'wieloryby_btc': 'mempool-space',   # v604: ten sam eksplorator (liczba źródeł bez zmian)
     'wiadomosci': 'gdelt',   # v605: otwarta baza wiadomości świata (+1 źródło)
@@ -227,7 +227,7 @@ ZRODLA_SKLADOWE = {
     'instytucje': ('tga', 'rrp', 'soma', 'tgb', 'ilm', 'm3', 'bop', 'mof'),
     'obce': ('obce_in', 'obce_tw', 'obce_hk', 'obce_br', 'obce_tr', 'obce_th'),
     'dzwignia': ('dzwignia_hl', 'dzwignia_bn', 'dzwignia_dr', 'dzwignia_okx', 'dzwignia_kr', 'dzwignia_cb', 'dzwignia_dy', 'dzwignia_cde', 'dzwignia_cz'),
-    'krypto': ('krypto.deriv', 'krypto.defi', 'krypto.fng', 'krypto.mk', 'krypto.stabh', 'krypto.stabc'),
+    'krypto': ('krypto.deriv', 'krypto.defi', 'krypto.fng', 'krypto.mk', 'krypto.stabh', 'krypto.stabc', 'krypto.tvlh'),
 }
 
 
@@ -3049,7 +3049,8 @@ CM_POD_X2, CM_POD_PO = 1.5, 14   # v745: przez 14 dni po dniu podejrzanym wystar
                       #       Test wsteczny 2015–2026 (BTC 4224 dni, ETH 4165): dochodzą tylko 1.12.2015, 16.12 i 23.12.2026 BTC; ETH — nic
 CM_POD_MIN = 60       # … najmniej tyle wcześniejszych dni z liczbą
 CM_POD_OKNO = 365
-CM_POD_ILE = 10       # więcej takich dni w 30 dniach to trwała zmiana poziomu, nie błąd — oznaczenia znikają, a nowy poziom wchodzi do porównania (v693: 5 → 10, bo 10–18.12.2026 było ich 5)
+CM_POD_ILE = 20       # więcej takich dni w 30 dniach to trwała zmiana poziomu, nie błąd — oznaczenia znikają, a nowy poziom wchodzi do porównania (v693: 5 → 10, bo 10–18.12.2026 było ich 5;
+                      #       v750: 10 → 20, bo 25.12.2026 było ich 8, a po jedenastym do sum weszłoby naraz ok. −630 tys. BTC; w latach 2015–2025 nigdy nie było ich więcej niż jeden)
 CM_POD_ODSTEP = 30    # v693: do progu liczą się dni starsze niż 30 dni — inaczej pierwszy dzień skoku (16.12.2026: −60 tys. BTC, tuż pod progiem) podnosił próg następnym (−98 i −86 tys.).
                       #       Test wsteczny 2016–2026, BTC i ETH: dochodzą tylko 17 i 18.12.2026
 CM_ZAP_PCT = 0.02     # v693: zapas zmienił się inaczej niż przepływ dnia o ponad 2% zapasu = sprzeczne liczby dostawcy (2016–2026, BTC i ETH: tylko 11 i 21.12.2026)
@@ -3161,6 +3162,8 @@ def parse_cm_asset(rows, asset, old=None):
         then_s = by_day.get((d0 - datetime.timedelta(days=n)).isoformat(), {}).get('sply')
         nb = sum(1 for day in cal[-n:] if day in pod)
         if nb:
+            if nb * 2 > n:      # v750: pominięta większość dni — suma reszty nie mówi nic o tygodniu ani miesiącu (przy wszystkich pominiętych byłoby fałszywe zero)
+                out[f'sum{n}'] = {k: None for k in flow_keys}
             out[f'sum{n}']['bez'] = nb; then_s = None      # zmiana zapasu obejmuje ten sam skok — bez liczby zamiast złej liczby
         if any(q in cal[-n:] for q, _ in zap):
             then_s = None      # v693: w oknie jest dzień, w którym zapas przeczy przepływom
@@ -6916,9 +6919,35 @@ def _q_ym_add(ym, k):
     return f'{t // 12:04d}-{t % 12 + 1:02d}'
 
 
-KR_ZAPAS_CZESCI = ('fng', 'mk', 'stabh', 'stabc')   # v276: części z własną datą/czasem danych — przy błędzie poprzednia wersja (deriv i defi: strona podpisuje je czasem pliku)
+KR_ZAPAS_CZESCI = ('fng', 'mk', 'stabh', 'stabc', 'tvlh')   # v276: części z własną datą/czasem danych — przy błędzie poprzednia wersja (deriv i defi: strona podpisuje je czasem pliku)
 KR_ZAPAS_MAX_H = 3   # v281 (przegląd v276): najwyżej tyle godzin od pobrania części — strona dokłada zmiany 30 dni / 1 rok z 'mk' bez sprawdzania wieku,
 #                      a panel stablecoinów podpisuje 'stabc' datą historii albo czasem pliku; dłużej — część znika jak przed v276 („—”)
+
+
+# v750: DeFi — wartość zablokowana we wszystkich sieciach (ta sama suma co kafelek CRYPTO na żywo) i własne odczyty z ok. 27 h: kafelek ma porównanie z tą samą porą dnia wcześniej
+# (przedtem jako jedyny z sześciu zawsze „brak porównania”) i liczbę także wtedy, gdy źródło nie odpowiada przeglądarce.
+TVLH_GODZ = 27           # h — tyle wstecz trzymamy odczyty (porównanie: 24 h ± 90 min)
+TVLH_ODSTEP = 40         # min — najkrótszy odstęp zapisanych odczytów
+TVLH_SIECI = 100         # mniej sieci z wartością niż tyle = odpowiedź niepełna (25.12.2026: 275)
+TVLH_ZAKRES = (5e9, 5e12)   # USD — suma poza przedziałem to błąd odczytu (od 2021 r. od 15 do 177 mld)
+
+
+def parse_tvlh(j, prev=None):
+    """Lista sieci {tvl} → {'cur': suma w USD, 'at': czas odczytu, 'h': [[czas, suma], …] rosnąco}. Odpowiedź niepełna albo suma spoza zakresu = błąd, nigdy zero."""
+    W = [x.get('tvl') for x in j if isinstance(x, dict)] if isinstance(j, list) else []
+    W = [float(v) for v in W if isinstance(v, (int, float)) and not isinstance(v, bool) and 0 < v < float('inf')]
+    s = round(sum(W))
+    if len(W) < TVLH_SIECI or not TVLH_ZAKRES[0] <= s <= TVLH_ZAKRES[1]:
+        raise ValueError(f'wartość DeFi: odpowiedź niepełna ({len(W)} sieci, suma {s})')
+    teraz, H = _ix_dt(NOW), []
+    old = prev.get('tvlh') if isinstance(prev, dict) else None
+    for r in (old.get('h') if isinstance(old, dict) and isinstance(old.get('h'), list) else []):
+        t = _ix_dt(r[0]) if isinstance(r, list) and len(r) == 2 and isinstance(r[0], str) else None
+        if t is not None and t < teraz and (teraz - t).total_seconds() <= TVLH_GODZ * 3600 and isinstance(r[1], (int, float)) and not isinstance(r[1], bool) and r[1] > 0:
+            H.append(r)
+    if not H or (teraz - _ix_dt(H[-1][0])).total_seconds() >= TVLH_ODSTEP * 60:
+        H.append([NOW, s])
+    return {'cur': s, 'at': NOW, 'h': H}
 
 
 def build_krypto(cg_key, prev=None):
@@ -6933,7 +6962,8 @@ def build_krypto(cg_key, prev=None):
             ('mk', lambda: parse_mk([get_json(CG + f'/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=250&page={p}'
                                              '&price_change_percentage=24h,7d,30d,1y', hdr) for p in (1, 2)])),
             ('stabh', lambda: parse_stabh(get_json('https://stablecoins.llama.fi/stablecoincharts/all'))),
-            ('stabc', lambda: parse_stabc(ste_llama_zapamietaj(get_json('https://stablecoins.llama.fi/stablecoins?includePrices=true'))))]   # v58: per sieć
+            ('stabc', lambda: parse_stabc(ste_llama_zapamietaj(get_json('https://stablecoins.llama.fi/stablecoins?includePrices=true')))),   # v58: per sieć
+            ('tvlh', lambda: parse_tvlh(get_json('https://api.llama.fi/v2/chains'), prev))]   # v750: DeFi — suma sieci i własne odczyty z doby
     udane = 0
     for name, job in jobs:
         try:

@@ -5181,9 +5181,16 @@ const big=v=>v>=1e12?[v/1e12,'u.t',2]:v>=1e9?[v/1e9,'u.b',1]:[v/1e6,'u.m',0];
 function kpiStabH(){const H=typeof krStabh==='function'?krStabh():null;if(!H||typeof H.cur!=='number'||!isFinite(H.cur)||H.cur<=0)return null;
   const x=big(H.cur),p=H.pct&&typeof H.pct['1']==='number'&&isFinite(H.pct['1'])?(Math.abs(H.pct['1'])<.005?0:H.pct['1']):null;
   const o={val:x[0],unit:x[1],dec:x[2],d:p,src:'DefiLlama'};if(typeof H.asof==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(H.asof))o.at=H.asof;return o;}
+/* v750: kafelek „DeFi: wartość zablokowana” — porównanie z odczytem serwera sprzed 24 h (± 90 min; krypto.json → tvlh.h) i zapas z pliku, gdy źródło nie odpowiada przeglądarce.
+   Zmiana ponad 25% na dobę = niespójne dane, bez porównania (największe od 2020 r.: −16% i +22%) */
+function kpiTvlD(v,ms){const D=typeof krData==='function'?krData():null,h=D&&D.tvlh&&Array.isArray(D.tvlh.h)?D.tvlh.h:[];let b=null,bd=54e5+1;
+  for(const r of h){if(!Array.isArray(r)||typeof r[1]!=='number'||!(r[1]>0))continue;const g=Math.abs(Date.parse(r[0])-(ms-864e5));if(g<bd){b=r[1];bd=g;}}
+  if(b===null)return null;const p=(v/b-1)*100;return !isFinite(p)||Math.abs(p)>25?null:Math.abs(p)<.005?0:p;}
+function kpiTvlH(){const D=typeof krData==='function'?krData():null,H=D&&D.tvlh,ms=H?Date.parse(H.at):NaN;if(!H||typeof H.cur!=='number'||!isFinite(H.cur)||H.cur<=0||!isFinite(ms))return null;
+  const x=big(H.cur);return {val:x[0],unit:x[1],dec:x[2],d:kpiTvlD(H.cur,ms),src:'DefiLlama',at:H.at};}
 function kpiVals(){
   if(!isLive()){const o=typeof kpiCmc==='function'?kpiCmc(typeof CMC!=='undefined'?CMC.data:null,{},false):null;   /* v73: CoinMarketCap także bez CoinPaprika */
-    if(o&&!o.stab){const hs=kpiStabH();if(hs)o.stab=hs;}   /* v293c (CR-01): podaż stablecoinów z historii serwera także bez cen sceny */
+    if(o&&!o.stab){const hs=kpiStabH();if(hs)o.stab=hs;}if(o&&!o.tvl){const ht=kpiTvlH();if(ht)o.tvl=ht;}   /* v293c (CR-01): podaż stablecoinów z historii serwera także bez cen sceny */
     return o;}
   const G=LIVE.G,C=LIVE.C||{};
   const ok=v=>typeof v==='number'&&isFinite(v)&&v>0;   /* 0 albo brak z API = brak danych, nie zero */
@@ -5216,7 +5223,7 @@ function kpiVals(){
       out.stab.lbl=['r296c.kpi.stab.cap',{n:SEC_SYM.stab.filter(s=>C[s]&&ok(C[s].mcap)).length,m:SEC_SYM.stab.length}];}}}   /* v48: bez danych o podaży — bez porównania (zmiana ceny to nie podaż); v293c: tylko ostatni zapas;
       v296c (CR-01, runda 2): to suma kapitalizacji monet listy, nie podaż — podpis kafla i wiersza Aktywów „Kapitalizacja stablecoinów (monety: n/m)” */
   if(ok(vol)){x=big(vol);put('vol',x[0],x[1],x[2],dVol);}
-  if(ok(LIVE.tvl)){x=big(LIVE.tvl);put('tvl',x[0],x[1],x[2],null);}   /* brak TVL = brak kafelka z liczbą, nigdy wartość przykładowa */
+  if(ok(LIVE.tvl)){x=big(LIVE.tvl);put('tvl',x[0],x[1],x[2],kpiTvlD(LIVE.tvl,Date.parse(LIVE.at)||Date.now()));}else{const ht=kpiTvlH();if(ht)out.tvl=ht;}   /* brak TVL = brak kafelka z liczbą, nigdy wartość przykładowa; v750: porównanie 24 h i zapas z pliku serwera */
   if(ok(tot)&&btc&&eth&&ok(btc.mcap)&&ok(eth.mcap)){
     const alt=tot-btc.mcap-eth.mcap;
     let dAlt=null;
@@ -10328,7 +10335,7 @@ function cmAsset(A,sym,name){
       uc=signed&&u!=null?(/[1-9]/.test(u)?(usd>0?'pos':'neg'):'eq'):cls,   /* v345 (C-01): kwota w USD w kolorze WŁASNEGO znaku po zaokrągleniu (dawniej znaku monet: „−<1 mln USD” na zielono obok „+8542 ETH”) */
       df=signed&&c!=null&&u!=null&&(uc==='pos'||uc==='neg')&&(cls==='pos'||cls==='neg')&&uc!==cls?t('v345.cm.usdDiff'):'';   /* znaki monet i USD się różnią (ceny z różnych dni) — opis zamiast zagadki */
     return rowC(instRow(label,c==null?'—':c,cmExact(v,sym),c==null?gap:note(extra,u==null?'':t('cm.usd',{v:uc?`<span class="${uc}">${u}</span>`:u}),df)),c==null?'':cls);};   /* v322: kwota w USD w kolorze wiersza (dawniej szara) */
-  const sum=(label,n,S)=>{S=(S&&typeof S==='object')?S:{};return flow(label,S.net,S.net_usd,true,note(cmSign(S.net),t('cm.win',{n,d:cmDay(A.asof)}),cmIs(S.bez)?t('cm.bez',{n:S.bez}):''),tone(S.net));};
+  const sum=(label,n,S)=>{S=(S&&typeof S==='object')?S:{};if(!cmIs(S.net)&&cmIs(S.bez))return instRow(label,'—','',t('cm.bez',{n:S.bez}));/* v750: większość dni pominięta */return flow(label,S.net,S.net_usd,true,note(cmSign(S.net),t('cm.win',{n,d:cmDay(A.asof)}),cmIs(S.bez)?t('cm.bez',{n:S.bez}):''),tone(S.net));};
   const chg=(label,n,C)=>{C=(C&&typeof C==='object')?C:{};const c=cmCoin(C.ntv,sym,true);
     return rowC(instRow(label,c==null?'—':c+(cmIs(C.pct)?` (${C.pct===0?nfmt(0,2)+'%':gpct(C.pct)})`:''),cmExact(C.ntv,sym),c==null?gap:t(C.ntv>0?'cm.z.up':(C.ntv<0?'cm.z.down':'cm.z.eq'),{n,d:cmDay(cmBack(A.asof,n))})),c==null?'':tone(C.ntv));};
   const st=A.status==='flash'?t('cm.flash'):(A.status==='reviewed'?t('cm.reviewed'):'');
@@ -11225,7 +11232,7 @@ function renderEtf(){
       ${kpi('etf.k.day',etfM(T.d1),etfT(T.d1),icUS)}${kpi('etf.k.w',etfM(T.w),etfT(T.w),icUS)}${kpi('etf.k.m',etfM(T.m),etfT(T.m),icUS)}
       ${kpi('etf.k.cum',etfM(T.cum),etfT(T.cum),icUS)}${kpi('etf.k.aum',etfA(T.aum),'',icUS)}
       ${kpi('etf.k.share',(D.assets.btc&&D.assets.btc.share!=null?'<span class="nw">'+cCoins(['BTC'],'sm')+'BTC '+etfP(D.assets.btc.share,2)+'</span>':'')+(D.assets.eth&&D.assets.eth.share!=null?' · <span class="nw">'+cCoins(['ETH'],'sm')+'ETH '+etfP(D.assets.eth.share,2)+'</span>':''),'',icE)}
-      ${stab!=null?kpi('etf.k.vsstab',(ratio!=null?etfP(ratio,0):'—')+' <small>'+t('etf.k.vsstabd',{a:`<span class="${etfT(T.m)}">${etfM(T.m)}</span>`,b:`<span class="${etfT(stab)}">${etfM(stab)}</span>`})+'</small>','',icS):''}
+      ${stab!=null?kpi('etf.k.vsstab',(ratio!=null?etfP(ratio,0):'')+' <small>'+t('etf.k.vsstabd',{a:`<span class="${etfT(T.m)}">${etfM(T.m)}</span>`,b:`<span class="${etfT(stab)}">${etfM(stab)}</span>`})+'</small>','',icS):''}
     </div>`;
   if(g){
     g.innerHTML=head+`${typeof etfwBlock==='function'?etfwBlock(D):''}<div class="list-wrap"><table class="etft"><thead><tr><th>${t('etf.c.asset')}</th><th>${t('etf.c.day')}</th><th>${t('etf.c.w')}</th><th>${t('etf.c.m')}</th><th>${t('etf.c.cum')}</th><th>${t('etf.c.aum')}</th><th>${t('etf.c.share')}</th><th>${t('etf.c.turn')}</th><th>${t('etf.c.bars')}</th></tr></thead><tbody>${rowsA}</tbody></table></div>
@@ -11902,7 +11909,7 @@ function renderWhy(){
   /* v48: panel faktów zamiast wymyślonych ocen (bez gwiazdek, 4,2/5, 2,8 h, 78%) */
   const lv=isLive(),has=f=>{try{return !!f();}catch(e){return false;}};
   /* v96: rodzaje danych zamiast nazw dostawców (dostawcy — menu „Źródła”) */
-  const srcs=[['q.s.px',has(()=>LIVE.C)],['q.s.stab',has(()=>LIVE.stab||krStabh())],['c315.q.tvl',has(()=>LIVE.tvl)],['q.s.mkt',has(()=>CMC.data)],['q.s.kr',has(()=>KR.data)],['q.s.etf',has(()=>ETF.live)]];   /* v315 (CR7-06): stablecoiny osobno — przy cenach z pliku serwera podaż z historii serwera (kafel, scena, panel), dawniej „stablecoiny i DeFi —”; DeFi (TVL) tylko na żywo */
+  const srcs=[['q.s.px',has(()=>LIVE.C)],['q.s.stab',has(()=>LIVE.stab||krStabh())],['c315.q.tvl',has(()=>LIVE.tvl||(typeof kpiTvlH==='function'&&kpiTvlH()))],['q.s.mkt',has(()=>CMC.data)],['q.s.kr',has(()=>KR.data)],['q.s.etf',has(()=>ETF.live)]];   /* v315 (CR7-06): stablecoiny osobno — przy cenach z pliku serwera podaż z historii serwera (kafel, scena, panel), dawniej „stablecoiny i DeFi —”; DeFi (TVL) tylko na żywo */
   const okN=srcs.filter(x=>x[1]).length,atMs=Date.parse(LIVE.at||''),ageMin=isNaN(atMs)?null:Math.max(0,Math.round((Date.now()-atMs)/60000));
   const QV={src:t('q.src.v',{k:okN,n:srcs.length}),fresh:(lv&&ageMin!=null)?t('q.fresh.v',{m:engNum(ageMin)}):'—',compl:lv?t('q.compl.v',{p:Math.round(LIVE.cover*100)}):'—'};
   const QD={src:srcs.map(([n,o])=>`${t(n)} ${o?'✓':'—'}`).join(' · '),fresh:t('q.fresh.d'),compl:t('q.compl.d')};
@@ -23134,7 +23141,7 @@ function ropPt(a,mies){const i=ropLast(a);if(i<0)return null;const iy=mies.index
 const ropPct=(a,b)=>strNum(a)&&strNum(b)&&b>0?(a/b-1)*100:null;
 function ropNet(S,n){const e=S.e,i=S.i;if(!e||!i)return null;const a=[];for(let k=0;k<n;k++)a.push(strNum(e[k])&&strNum(i[k])?Math.round((e[k]-i[k])*1000)/1000:null);return a.some(strNum)?a:null;}
 const ropSerie=(S,m,n)=>m==='n'?ropNet(S,n):(S[m]||null);
-const ropDec=(m,v)=>m==='z'?1:(strNum(v)&&Math.abs(v)<0.1?3:2);   /* miejsca po przecinku: zapasy 1, przepływy 2, a poniżej 0,1 mln b/d trzy (Polska: 0,016, nie „0,02”) */
+const ropDec=(m,v)=>m==='z'?1:v===0?0:(strNum(v)&&Math.abs(v)<0.1?3:2);   /* miejsca po przecinku: zapasy 1, przepływy 2, a poniżej 0,1 mln b/d trzy (Polska: 0,016, nie „0,02”) */
 const ropU=m=>m==='z'?t('rop430.u.mb'):t('rop430.u.bd');
 /* zmiana w procentach z kierunkiem i kolorem z POKAZANEJ liczby; brak = „—” */
 function ropPd(p,dec){if(!strNum(p))return '—';const r=Math.round(p*10**dec)/10**dec;return `<small class="${r>0?'pos':r<0?'neg':'neu'}">${r>0?'▲ +':r<0?'▼ −':'• '}${nfmt(Math.abs(r),dec)}%</small>`;}
@@ -23170,7 +23177,7 @@ function ropKrajKafle(J,c){
   const S=J.kraje[c],n=J.mies.length,fl=ropFl(c),T=[];
   ['p','r','i','e','n','z'].forEach(m=>{const a=ropSerie(S,m,n),q=a?ropPt(a,J.mies):null,dec=q?ropDec(m,q.v):2;
     if(!q){T.push(strTile(fl,t('rop430.m.'+m),'—',[{txt:t('rop430.na.t'),cls:'na'}],''));return;}
-    const ls=m==='n'?[strDelta(q.p==null?null:q.v-q.p,dec,t('rop430.u.bd')+' '+t('rop430.v.mm'))]:[strDelta(ropPct(q.v,q.p),1,'% '+t('rop430.v.mm')),strDelta(ropPct(q.v,q.y),1,'% '+t('rop430.v.yy'))];
+    const ls=m==='n'?[strDelta(q.p==null?null:q.v-q.p,dec,t('rop430.u.bd')+' '+t('rop430.v.mm'))]:[[ropPct(q.v,q.p),'rop430.v.mm'],[ropPct(q.v,q.y),'rop430.v.yy']].filter(x=>x[0]!==null).map(x=>strDelta(x[0],1,'% '+t(x[1])));   /* v750: poprzednio zero albo brak — bez wiersza „— %” */
     T.push(strTile(fl,t('rop430.m.'+m),`${strVal(q.v,dec)} <small class="u">${ropU(m)}</small>`,ls,ropWhen(q.m)));});
   return `<div class="etfkpis k3">${T.join('')}</div>`;}
 function ropLinie(J,c,ks,h,u){

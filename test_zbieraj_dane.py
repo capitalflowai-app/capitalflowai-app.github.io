@@ -878,7 +878,7 @@ class Krypto(unittest.TestCase):
             out = zd.build_krypto('TAJNY-CG')
         self.assertEqual(sorted(k for k in out if k not in ('at', 'src', 'attribution', 'part_at')), ['defi', 'fng'])   # v276: + part_at
         self.assertEqual(out['attribution'], 'Data by CoinGecko')
-        self.assertEqual(zd.META['ok'], {'krypto.deriv': False, 'krypto.defi': True, 'krypto.fng': True, 'krypto.mk': False, 'krypto.stabh': False, 'krypto.stabc': False})
+        self.assertEqual(zd.META['ok'], {'krypto.deriv': False, 'krypto.defi': True, 'krypto.fng': True, 'krypto.mk': False, 'krypto.stabh': False, 'krypto.stabc': False, 'krypto.tvlh': False})
         self.assertTrue(all('TAJNY' not in u for u in seen), 'klucz nie w adresie')
         self.assertEqual(seen[zd.CG + '/global/decentralized_finance_defi'], {'x-cg-demo-api-key': 'TAJNY-CG'})
         self.assertIsNone(seen[zd.FNG_URL])
@@ -9165,6 +9165,72 @@ class DrobneOznaczeniaV741(unittest.TestCase):
 
     def test_gulden_antylski_pominiety(self):
         self.assertIn('ANG', zd.WAL_POMIN); self.assertNotIn('XCG', zd.WAL_POMIN)
+
+
+
+class WartoscDefiV750(unittest.TestCase):
+    """v750: suma DeFi ze wszystkich sieci i własne odczyty z doby — kafelek CRYPTO ma porównanie 24 h i zapas."""
+    SIECI = [{'name': f's{i}', 'tvl': 2e8} for i in range(300)]
+
+    def licz(self, now, prev=None, j=None):
+        with mock.patch.object(zd, 'NOW', now):
+            return zd.parse_tvlh(self.SIECI if j is None else j, prev)
+
+    def test_suma_i_pierwszy_odczyt(self):
+        o = self.licz('2026-12-25T08:00:00+00:00', None, self.SIECI + [{'tvl': None}, {'tvl': -5}, {'tvl': True}, 'x'])
+        self.assertEqual(o, {'cur': 60000000000, 'at': '2026-12-25T08:00:00+00:00', 'h': [['2026-12-25T08:00:00+00:00', 60000000000]]})
+
+    def test_odczyty_co_najmniej_co_40_min_i_najwyzej_27_h(self):
+        p = {'tvlh': {'h': [['2026-12-24T04:59:00+00:00', 1], ['2026-12-24T05:01:00+00:00', 2], ['2026-12-25T07:30:00+00:00', 3], ['zle', 4], ['2026-12-25T07:31:00+00:00', None], ['2026-12-25T09:00:00+00:00', 5]]}}
+        o = self.licz('2026-12-25T08:00:00+00:00', p)
+        self.assertEqual([r[1] for r in o['h']], [2, 3], 'za stary, zepsuty i z przyszłości odpadają; 30 min po ostatnim — bez nowego wpisu')
+        self.assertEqual(o['cur'], 60000000000)
+        self.assertEqual([r[1] for r in self.licz('2026-12-25T08:10:00+00:00', p)['h']], [3, 60000000000])
+
+    def test_niepelna_odpowiedz_to_blad(self):
+        for j in (None, {}, [], self.SIECI[:99], [{'tvl': 1e6}] * 300, [{'tvl': 1e12}] * 300):
+            with self.assertRaises(ValueError):
+                self.licz('2026-12-25T08:00:00+00:00', None, j if j is not None else {})
+
+    def test_awaria_zostawia_poprzednia_czesc(self):
+        prev = {'at': '2026-12-25T07:00:00+00:00', 'tvlh': {'cur': 6e10, 'at': '2026-12-25T07:00:00+00:00', 'h': []}, 'part_at': {'tvlh': '2026-12-25T07:00:00+00:00'}}
+        def gj(url, headers=None):
+            if 'alternative' in url or url == zd.FNG_URL: return {'data': [{'value': '50', 'value_classification': 'Neutral', 'timestamp': '1790208000'}]}
+            raise RuntimeError('503')
+        zd.META['errors'].clear(); zd.META['ok'].clear()
+        with mock.patch.object(zd, 'get_json', gj), mock.patch.object(zd, 'NOW', '2026-12-25T08:00:00+00:00'):
+            o = zd.build_krypto('', prev)
+        self.assertEqual((o['tvlh'], o['part_at']['tvlh'], zd.META['ok']['krypto.tvlh']), (prev['tvlh'], '2026-12-25T07:00:00+00:00', False))
+        with mock.patch.object(zd, 'get_json', gj), mock.patch.object(zd, 'NOW', '2026-12-25T10:30:00+00:00'):
+            self.assertNotIn('tvlh', zd.build_krypto('', prev), 'starsza niż 3 h nie zostaje')
+        zd.META['errors'].clear(); zd.META['ok'].clear()
+
+
+class PodejrzaneDniV750(unittest.TestCase):
+    """v750: seria błędnych dni u dostawcy (grudzień 2026) nie wchodzi nagle do sum, a suma z większością dni pominiętych to brak liczby, nie zero."""
+    def wynik(self, zle):
+        d0 = datetime.date(2026, 6, 1); W = []
+        for i in range(210):
+            d = (d0 + datetime.timedelta(days=i)).isoformat(); wy = 60000.0 if d in zle else 900.0 + i % 7
+            W.append({'asset': 'btc', 'time': d + 'T00:00:00.000000000Z', **{m: str(v) for m, v in zip([m for _, m in zd.CM_METRICS], self.liczby(wy))}})
+        return zd.parse_cm_asset(W, 'btc')
+
+    @staticmethod
+    def liczby(wy):
+        w = {'in': 1000.0, 'out': wy, 'in_usd': 5e7, 'out_usd': wy * 5e4, 'sply': 2.5e6, 'sply_usd': 1.2e11}
+        return [w[k] for k, _ in zd.CM_METRICS]
+
+    def test_jedenasty_dzien_nie_wpuszcza_bledow_do_sum(self):
+        zle = [f'2026-12-{d:02d}' for d in (4, 6, 8, 10, 11, 12, 15, 16, 17, 18, 23, 24)]
+        a = self.wynik(zle)
+        self.assertEqual([r[0] for r in a['podejrzane']], zle); self.assertEqual(a['sum30']['bez'], 12)
+        self.assertGreater(a['sum30']['net'], 0, 'przedtem ok. −700 tys. BTC')
+
+    def test_wiekszosc_dni_pominieta_to_brak_liczby(self):
+        a = self.wynik([f'2026-12-{d:02d}' for d in (22, 23, 24, 25, 26, 27)])
+        self.assertEqual(a['sum7']['bez'], 6 if a['asof'] == '2026-12-27' else 7 - sum(1 for r in a['d'][-7:] if r[0] not in [x[0] for x in a['podejrzane']]))
+        self.assertEqual({k: v for k, v in a['sum7'].items() if k != 'bez'}, dict.fromkeys(('in', 'out', 'net', 'in_usd', 'out_usd', 'net_usd')))
+        self.assertIsNotNone(a['sum30']['net'])
 
 
 if __name__ == '__main__':
@@ -30072,7 +30138,7 @@ class KryptoCzesciV276(unittest.TestCase):
                 zd.build_krypto('k', prev)
         import inspect
         self.assertIn("save('krypto', build_krypto(cg_key, prev_kr))", inspect.getsource(zd.main))
-        self.assertEqual(zd.KR_ZAPAS_CZESCI, ('fng', 'mk', 'stabh', 'stabc'))
+        self.assertEqual(zd.KR_ZAPAS_CZESCI, ('fng', 'mk', 'stabh', 'stabc', 'tvlh'))
 
 
 # ===================== v277: KONTROLA — ROZBIEŻNOŚĆ KAPITALIZACJI ROZSTRZYGANA TRZECIM ŹRÓDŁEM =====================
@@ -46422,7 +46488,7 @@ class LiczbaZrodelV347(unittest.TestCase):
         "'pieniadz_' + k": {'pieniadz_us', 'pieniadz_ez', 'pieniadz_jp', 'pieniadz_gb', 'pieniadz_fx'}, "'pieniadz_' + k_": {'pieniadz_us', 'pieniadz_ez', 'pieniadz_jp', 'pieniadz_gb', 'pieniadz_fx'},   # v611
         'name': {'tga', 'rrp', 'soma', 'tgb', 'ilm', 'm3', 'bop', 'mof'},
         "'obce_' + part": {'obce_in', 'obce_tw', 'obce_hk', 'obce_br', 'obce_tr', 'obce_th'}, "'obce_' + p": {'obce_in', 'obce_tw', 'obce_hk', 'obce_br', 'obce_tr', 'obce_th'},
-        "'krypto.' + name": {'krypto.deriv', 'krypto.defi', 'krypto.fng', 'krypto.mk', 'krypto.stabh', 'krypto.stabc'},
+        "'krypto.' + name": {'krypto.deriv', 'krypto.defi', 'krypto.fng', 'krypto.mk', 'krypto.stabh', 'krypto.stabc', 'krypto.tvlh'},
         "'surowce' if p == 'markets' else 'surowce_' + p": 'SU', "'polska_' + p": 'PL', "'surowce_raporty_' + p": 'SR', "'szlaki_' + p": 'SZ', "'lng_' + p": 'LNG',
         "'zboza_dzien_' + p": 'ZD', "'metale_' + p": 'MT', "f'rynki_{k}'": 'RYNKI', "f'dzwignia_{k}'": 'LEV', "f'premie_{k}'": 'PR', "'indeksy_' + k": 'IX',
         'label.lower()': {'eia', 'bls', 'bea'},
@@ -91103,7 +91169,7 @@ class TestV620Skoki(unittest.TestCase):
     def test_trwala_zmiana_poziomu_to_nie_blad(self):
         d0 = datetime.date(2026, 6, 1); by = {(d0 + datetime.timedelta(days=i)).isoformat(): {'net': 100.0 + i % 5 if i < 100 else 900.0 + i % 5} for i in range(140)}
         dni = sorted(by)
-        self.assertEqual(zd.cm_podejrzane(by, dni[109]), set(dni[100:110]), 'pierwsze 10 dni — podejrzane'); self.assertEqual(zd.cm_podejrzane(by, dni[-1]), set())
+        self.assertEqual(zd.cm_podejrzane(by, dni[119]), set(dni[100:120]), 'pierwsze 20 dni — podejrzane'); self.assertEqual(zd.cm_podejrzane(by, dni[-1]), set())
 
     def test_trendy_bez_dnia_podejrzanego(self):
         A = zd.parse_cm_asset(self.wiersze({'2026-12-11': -187207.5}), 'btc'); S = {'cm': {'assets': {'btc': A}}}
