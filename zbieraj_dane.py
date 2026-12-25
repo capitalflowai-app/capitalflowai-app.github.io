@@ -39886,7 +39886,7 @@ def build_etf_zapas(prev=None, etf=None, tylko=None):
     obj = {'v': 1, 'at': NOW, 'src': 'pliki emitentów funduszy (liczba jednostek × cena jednostki)', 'coins': coins, 'ok': okc}
     if snap:
         obj['coins'], obj['snap'] = etfz_scal(coins, snap, etf)
-        obj['ok_snap'] = {**pos, **oks}
+        obj['ok_snap'] = {t: v for t, v in {**pos, **oks}.items() if t not in ETFZ_SNAP_WYL}   # v777: bez funduszu, o który już nie pytamy
     return obj
 
 
@@ -53561,9 +53561,9 @@ KAP_H = {'us': 130, 'jp': 30}   # wierszy historii (sesje; miesiące)
 KAP_SEKTORY = {'Technology': 'tech', 'Health Care': 'zdr', 'Finance': 'fin', 'Consumer Discretionary': 'kons', 'Consumer Staples': 'baz', 'Industrials': 'przem',
                'Energy': 'ener', 'Utilities': 'kom', 'Real Estate': 'nier', 'Telecommunications': 'tele', 'Basic Materials': 'mat'}   # reszta (puste, „Miscellaneous”) = 'inne'
 KAP_NIE_AKCJE = re.compile(r'\b(notes?|debentures?|warrants?|rights?|units?|preferred|depositary|subordinated|senior|bonds?|due \d{4})\b|%', re.I)
-KAP_SRC = ('CapitalFlowAI — kapitalizacje rynków akcji: USA (liczba akcji z ostatniego sprawozdania spółki × zamknięcie dnia sesji, zmiana dnia), siedem krajów Europy (koniec miesiąca), Japonia (koniec miesiąca), Indie i Brazylia (ostatnia sesja), Hongkong, Szwajcaria, Australia, Korea, Tajwan i Meksyk (koniec miesiąca); '
+KAP_SRC = ('CapitalFlowAI — kapitalizacje rynków akcji: USA (liczba akcji z ostatniego sprawozdania spółki × zamknięcie dnia sesji, zmiana dnia), siedem krajów Europy (koniec miesiąca), Japonia (koniec miesiąca), Indie i Brazylia (ostatnia sesja), Chiny bez Hongkongu (ostatnia sesja, szacunek), Hongkong, Szwajcaria, Australia, Korea, Tajwan i Meksyk (koniec miesiąca); '
            'publiczne dane giełd i urzędów, dzień danych przy każdej części')
-ZRODLA_META.update({'kap_us': ('sec', 'massive'), 'kap_eu': ('eurostat', 'ecb'), 'kap_jp': ('jpx', 'ecb'), 'kap_sw': ('hkma', 'nse', 'snb', 'asx', 'fss-korea', 'bank-korei', 'twse', 'ecb', 'fred', 'gielda-brazylii', 'bcb', 'banxico')})   # v420: wszystkie źródła były już liczone (giełda Nasdaq w ZRODLA_META swiat-dzien) — liczba źródeł bez zmian
+ZRODLA_META.update({'kap_us': ('sec', 'massive'), 'kap_eu': ('eurostat', 'ecb'), 'kap_jp': ('jpx', 'ecb'), 'kap_sw': ('hkma', 'nse', 'snb', 'asx', 'fss-korea', 'bank-korei', 'twse', 'ecb', 'fred', 'gielda-brazylii', 'bcb', 'banxico', 'szse')})   # v420: wszystkie źródła były już liczone (giełda Nasdaq w ZRODLA_META swiat-dzien) — liczba źródeł bez zmian
 _KAP_T0 = [None]
 
 
@@ -53912,7 +53912,7 @@ def kap_jp(pk, now, fxc):
 # Wartość rynku prosto od giełd, urzędu i banku centralnego, bez kluczy; do 23.12.2026 mapa używała dla nich tabeli z końca 2025 (Indie: z 2024). Sprawdzone 23.12.2026:
 #   • giełda w Indiach — dzienne archiwum z wartością każdej spółki (wiersz „Listed”); • bank centralny Szwajcarii — wartość akcji notowanych na koniec miesiąca (od 1996);
 #   • giełda w Australii — tabela miesięczna na stronie statystyk (zakładka = rok).
-KAP_SW_R = {'HK': ('HKD', 1e4, 1.5e5), 'IN': ('INR', 1.5e5, 3e6), 'CH': ('CHF', 700, 7000), 'AU': ('AUD', 1000, 12000),
+KAP_SW_R = {'HK': ('HKD', 1e4, 1.5e5), 'CN': ('CNY', 4e4, 3e5), 'IN': ('INR', 1.5e5, 3e6), 'CH': ('CHF', 700, 7000), 'AU': ('AUD', 1000, 12000),
             'KR': ('KRW', 1.5e6, 2e7), 'TW': ('TWD', 4e4, 5e5), 'BR': ('BRL', 1500, 20000), 'MX': ('MXN', 4000, 50000)}   # waluta, zakres mld waluty
 # v776: wartość giełdy w Hongkongu z biuletynu miesięcznego tamtejszego urzędu monetarnego (otwarte API, bez klucza; mln HKD na koniec miesiąca). Sprawdzone 25.12.2026: grudzień 2025 = 47 392 mld HKD,
 # tyle co w tabeli mapy (6089 mld USD × 7,784); listopad 2026 = 41 465 mld. Pole 'zr' odróżnia wiersz urzędu od dawnego dziennego wiersza giełdy (tamten miał późniejszy dzień i blokowałby nowy).
@@ -54194,15 +54194,40 @@ def kap_sw_banxico(st, now):
     return {'MX': list(_kap_sw_mies(kap_sw_mx_parse(kap_get(KAP_SW_MX_URL.format(a=now.year - 2, b=now.year), KAP_SW_MAXB['mx']))))}
 
 
+# v777: Chiny bez Hongkongu — SZACUNEK. Shenzhen: wartość akcji z zestawienia dnia tamtejszej giełdy (plik azja2, bez nowego zapytania). Szanghaj: wartość z końca 2025 roku × zmiana indeksu całej giełdy
+# (plik indeksy), bo jej własny serwer liczb zabrania automatów. Podstawa Szanghaju: tabela mapy (15 509 mld USD, 31.12.2025) × 7,00102 CNY za USD (EBC) − Shenzhen 43 240,84 mld CNY z tego dnia.
+# Sprawdzone wstecz z dziennymi wartościami głównego rynku w Szanghaju: 24 i 25.12.2025 0,0 i +0,1 %, 16.10.2026 +2,0 %, 24 i 25.12.2026 −1,4 i −1,8 %. Nowa tabela na stronie (GEST_D, GREG) = nowa podstawa — pilnuje tego test.
+KAP_SW_CN_SH = ('2025-12-31', 65338.0, 3968.8401)   # dzień, mld CNY, zamknięcie indeksu
+
+
+def kap_sw_cn(st, now):
+    czytaj = lambda n: _dict(SAVED.get(n) or _prev_cache(n) or previous(n))   # noqa: E731
+    sm, ix = _dict(czytaj('azja2').get('cn')).get('sm'), _dict(_dict(czytaj('indeksy').get('ix')).get('SSEC')).get('d')
+    sm = {r[0]: r[2] for r in sm if az2_cn_sm_ok(r)} if isinstance(sm, list) else {}
+    ix = {r[0]: r[1] for r in ix if isinstance(r, list) and len(r) > 1 and az2_dzien(r[0]) and az2_liczba(r[1]) and 1000 < r[1] < 20000} if isinstance(ix, list) else {}
+    if not set(sm) & set(ix):
+        raise ValueError('brak wspólnego dnia giełdy w Shenzhen i indeksu w Szanghaju')
+    d, sh = max(set(sm) & set(ix)), lambda x: KAP_SW_CN_SH[1] * ix[x] / KAP_SW_CN_SH[2]
+    s = _dict(st.get('CN')); rok = s.get('rok') or (None, None); r = _kap_rok_temu(d)
+    rd = max((x for x in ix if 0 <= (r - datetime.date.fromisoformat(x)).days <= 14), default=None)   # 14 dób: przerwy świąteczne w Chinach
+    if rd and rd != rok[0]:
+        try:
+            w = az2_cn_sm(json.loads(az2_pobierz(AZ2_CN_SM.format(d=rd), AZ2_MAX_B['cn_json'], AZ2_TIMEOUT, AZ2_SLEEP_CN).decode('utf-8')), rd)
+            rok = (rd, w[2] + sh(rd)) if az2_cn_sm_ok(w) else rok
+        except Exception:  # noqa: BLE001 — bez wartości sprzed roku zostaje poprzednia; następna próba przy następnym odczycie
+            pass
+    return {'CN': [d, sm[d] + sh(d), *rok, {'zr': 'szacunek'}]}
+
+
 KAP_SW_BUDOWA = {
-    'hkma': lambda st, now: {'HK': [*_kap_sw_mies(kap_sw_hk_parse(kap_get(KAP_SW_HK_URL, KAP_SW_MAXB['hk']))), {'zr': 'hkma'}]}, 'nse': kap_sw_nse,
+    'hkma': lambda st, now: {'HK': [*_kap_sw_mies(kap_sw_hk_parse(kap_get(KAP_SW_HK_URL, KAP_SW_MAXB['hk']))), {'zr': 'hkma'}]}, 'cn': kap_sw_cn, 'nse': kap_sw_nse,
     'snb': lambda st, now: {'CH': list(_kap_sw_mies(kap_sw_ch_parse(kap_get(KAP_SW_CH_URL.format(od=_imf_month_add(f'{now.year:04d}-{now.month:02d}', -17)), KAP_SW_MAXB['ch']))))},
     'asx': lambda st, now: {'AU': list(_kap_sw_mies(kap_sw_au_parse(kap_get(KAP_SW_AU_URL, KAP_SW_MAXB['au']))))},
     'b3': kap_sw_b3, 'banxico': kap_sw_banxico, 'twse': kap_sw_twse, 'fss': kap_sw_fss}   # nadzór w Korei na końcu: jego serwer potrafi milczeć całą minutę
 
 
 def kap_sw(pk, now, fxc):
-    """Część sw: osiem niezależnych źródeł → {'asof', 'r': {rynek: {d, v (mld waluty), wal, kurs (jednostek za USD), kurs_d, usd (mld), rok: [dzień, v] | None}}, 'bl': {źródło: opis}}. Źródło bez odpowiedzi,
+    """Część sw: dziewięć niezależnych źródeł → {'asof', 'r': {rynek: {d, v (mld waluty), wal, kurs (jednostek za USD), kurs_d, usd (mld), rok: [dzień, v] | None}}, 'bl': {źródło: opis}}. Źródło bez odpowiedzi,
     wartość poza zakresem albo skok ponad KAP_SW_SKOK = poprzedni wiersz z własnym dniem i wpis w bl; nic nowego i nic z poprzedniego pliku = wyjątek."""
     st = {k: v for k, v in _dict(_dict(pk).get('r')).items() if k in KAP_SW_R and isinstance(v, dict) and (k != 'HK' or v.get('zr') == 'hkma')}
     R, bl = {}, {}

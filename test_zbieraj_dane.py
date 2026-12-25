@@ -94113,7 +94113,7 @@ class KapitalizacjeSwiatV713(unittest.TestCase):
         o = self.sw(); stary = json.loads(json.dumps(o)); stary['r']['AU'].update(d='2026-10-31'); stary['r']['HK'].update(d='2026-10-31')
         n = self.sw(stary, asx=RuntimeError('HTTP Error 503')); self.assertEqual(n['r']['AU'], stary['r']['AU']); self.assertEqual(n['r']['HK'], o['r']['HK']); self.assertEqual(n['bl'], {'asx': 'HTTP Error 503'})
         t = lambda m: (self.NOW - datetime.timedelta(minutes=m)).isoformat()   # noqa: E731
-        with mock.patch.object(zd, 'KAP_SW_R', {k: v for k, v in zd.KAP_SW_R.items() if k not in ('KR', 'TW', 'BR', 'MX')}):
+        with mock.patch.object(zd, 'KAP_SW_R', {k: v for k, v in zd.KAP_SW_R.items() if k not in ('CN', 'KR', 'TW', 'BR', 'MX')}):
             self.assertEqual([zd.kap_wymagana('sw', p, {'sw': True}, {'sw': t(m)}, self.NOW) for p, m in ((n, 59), (n, 61), (o, 61), (o, 361))], [False, True, False, True], 'po awarii źródła ponowny odczyt po godzinie')
         p = self.sw(None, nse=RuntimeError('x')); self.assertNotIn('IN', p['r']); self.assertEqual(len(p['r']), 3)
         k = self.sw(stary, ecb=RuntimeError('kurs')); self.assertEqual(k['r']['HK'], stary['r']['HK'], 'bez kursu zostaje poprzedni dzień'); self.assertIn('kursy', k['bl'])
@@ -94148,7 +94148,7 @@ class KapitalizacjeSwiatV713(unittest.TestCase):
 
     def test_kontrola_spojnosc_i_wiek_kazdego_rynku(self):
         k = zd._kontrola_mod(); j = {'v': 1, 'at': self.NOW.isoformat(), 'od': '2026-10-18', 'ok': {'sw': True}, 'part_at': {'sw': self.NOW.isoformat()}, 'sw': self.sw()}
-        j['sw']['r'].update({g: {'d': '2026-11-30', 'v': v, 'wal': w, 'kurs': x, 'kurs_d': '2026-11-30', 'usd': u, 'rok': None} for g, v, w, x, u in (('KR', 4741176.5, 'KRW', 1330.88856, 3562.4), ('TW', 134720.7, 'TWD', 32.92, 4092.4), ('BR', 4699.6, 'BRL', 5.6635, 829.8), ('MX', 11935.3, 'MXN', 18.0, 663.1))}); j['sw']['r']['BR'].update(d='2026-12-22')
+        j['sw']['r'].update({g: {'d': '2026-11-30', 'v': v, 'wal': w, 'kurs': x, 'kurs_d': '2026-11-30', 'usd': u, 'rok': None} for g, v, w, x, u in (('KR', 4741176.5, 'KRW', 1330.88856, 3562.4), ('TW', 134720.7, 'TWD', 32.92, 4092.4), ('BR', 4699.6, 'BRL', 5.6635, 829.8), ('MX', 11935.3, 'MXN', 18.0, 663.1), ('CN', 93278.0, 'CNY', 6.6791, 13965.7))}); j['sw']['r']['BR'].update(d='2026-12-22'); j['sw']['r']['CN'].update(d='2026-12-22')
         rynki = lambda now: [u for u in k.kapk_uwagi(j, now)['uwagi'] if 'rynki' in u]   # noqa: E731
         self.assertEqual((k.kapk_spojnosc(j), rynki(self.NOW)), ([], [])); self.assertEqual(set(k.KPK_SW), set(zd.KAP_SW_R)); self.assertTrue(all(k.KPK_SW[g][0] == zd.KAP_SW_R[g][0] for g in k.KPK_SW))
         j['sw']['r']['AU']['d'] = '2026-09-30'; del j['sw']['r']['IN']; u = rynki(self.NOW); self.assertEqual(len(u), 1); self.assertIn('IN (brak), AU (2026-09-30)', u[0])
@@ -94255,7 +94255,7 @@ class KapitalizacjeKoreaTajwanV714(unittest.TestCase):
     def test_plik_sprzed_dolozenia_rynku_czytany_po_godzinie(self):
         r = {k: {} for k in zd.KAP_SW_R}; t = lambda m: {'sw': (self.NOW - datetime.timedelta(minutes=m)).isoformat()}   # noqa: E731
         self.assertEqual([zd.kap_wymagana('sw', {'r': x, 'bl': {}}, {'sw': True}, t(61), self.NOW) for x in (r, {k: {} for k in r if k != 'KR'})], [False, True])
-        self.assertEqual(set(zd.KAP_SW_BUDOWA), {'hkma', 'nse', 'snb', 'asx', 'b3', 'banxico', 'twse', 'fss'}); self.assertEqual(list(zd.KAP_SW_BUDOWA)[-1], 'fss', 'powolny serwer na końcu')
+        self.assertEqual(set(zd.KAP_SW_BUDOWA), {'hkma', 'cn', 'nse', 'snb', 'asx', 'b3', 'banxico', 'twse', 'fss'}); self.assertEqual(list(zd.KAP_SW_BUDOWA)[-1], 'fss', 'powolny serwer na końcu')
         self.assertTrue({'fss-korea', 'bank-korei', 'twse', 'fred'} <= set(zd.ZRODLA_META['kap_sw']))
 
 
@@ -97056,3 +97056,82 @@ class BezHongkonguITetheraV776(unittest.TestCase):
         dobry = 'W Indiach inwestorzy z zagranicy kupili w 5 dni akcje za 500 mln USD. Na Tajwanie inwestorzy z zagranicy sprzedali w 5 sesji akcje za około 475 mln USD. W Turcji w tygodniu do 04.12 inwestorzy z zagranicy sprzedali akcje za 457 mln USD.'
         self.assertIsNone(m.ocena(dobry, E, zn, doz)); self.assertIsNotNone(m.ocena(dobry.replace('Na Tajwanie', 'W Hongkongu'), E, zn, doz), 'liczba Tajwanu przy Hongkongu')
         self.assertIsNotNone(m.ocena(dobry + ' W Hongkongu inwestorzy z Chin kontynentalnych kupili akcje za 500 mln USD.', E, zn, doz), 'zdanie o Hongkongu z cudzą liczbą')
+
+
+class ChinyNaMapieV777(unittest.TestCase):
+    """v777: Chiny bez Hongkongu — szacunek: Shenzhen z zestawienia dnia giełdy, Szanghaj z tabeli i zmiany indeksu (liczby z prawdziwych plików i odpowiedzi z 25.12.2026)."""
+    NOW = datetime.datetime(2026, 12, 25, 22, 40, tzinfo=datetime.timezone.utc)
+    SM = [['2026-12-24', 659.12, 35451.2, 128.59, 1619.59, 786], ['2026-12-25', 671.37, 34707.89, 133.57, 1612.25, 786]]
+    IX = [['2025-12-24', 3940.947], ['2025-12-25', 3959.6211], ['2025-12-26', 3963.6789], ['2025-12-31', 3968.8401], ['2026-10-16', 3716.2842], ['2026-12-24', 3583.7241], ['2026-12-25', 3557.7365]]
+
+    def cn(self, st=None, sm=SM, ix=IX, rok=(11408.0, 432401.8)):
+        self.zap = []
+
+        def f(url, headers=None, timeout=60, maks=None):
+            self.zap.append(url)
+            if isinstance(rok, Exception):
+                raise rok
+            return json.dumps(_v460_sm(url[-10:], rok) if rok else _v460_sm_pusty()).encode()
+        with mock.patch.object(zd, 'SAVED', {'azja2': {'cn': {'sm': sm}}, 'indeksy': {'ix': {'SSEC': {'d': ix}}}}), mock.patch.object(zd, 'get_bytes_maks', f), mock.patch.object(zd.time, 'sleep'):
+            return zd.kap_sw_cn(st or {}, self.NOW)
+
+    def test_wartosc_dnia_i_rok_wczesniej(self):
+        d, v, rd, rv, w = self.cn()['CN']
+        self.assertEqual((d, rd, w), ('2026-12-25', '2025-12-25', {'zr': 'szacunek'})); self.assertAlmostEqual(v, 93278.0, 1); self.assertAlmostEqual(rv, 108426.4, 1)
+        self.assertEqual(len(self.zap), 1); self.assertTrue(self.zap[0].startswith('https://www.szse.cn/') and self.zap[0].endswith('2025-12-25'))
+        self.assertEqual(self.cn({'CN': {'rok': [rd, rv]}})['CN'], [d, v, rd, rv, w]); self.assertEqual(self.zap, [], 'ten sam dzień: bez pytania giełdy')
+        for rok in (RuntimeError('HTTP Error 503'), None):   # giełda milczy albo dzień bez sesji: wartość dnia zostaje, rok z poprzedniego pliku albo wcale
+            self.assertEqual(self.cn(rok=rok)['CN'][:4], [d, v, None, None]); self.assertEqual(self.cn({'CN': {'rok': ['2025-12-24', 107848.2]}}, rok=rok)['CN'][2:4], ['2025-12-24', 107848.2])
+
+    def test_wspolny_dzien_obu_danych_i_braki(self):
+        self.assertEqual(self.cn(sm=self.SM[:1])['CN'][0], '2026-12-24', 'indeks nowszy niż giełda w Shenzhen'); self.assertEqual(self.cn(ix=self.IX[:-1])['CN'][0], '2026-12-24', 'giełda w Shenzhen nowsza niż indeks')
+        for kw in ({'sm': []}, {'ix': []}, {'sm': None}, {'ix': 'x'}, {'ix': [['2026-12-25', None]]}, {'sm': [['2026-12-25', 1.0]]}, {'sm': self.SM[:1], 'ix': self.IX[-1:]}):
+            with self.assertRaises(ValueError):
+                self.cn(**kw)
+
+    def test_w_czesci_rynkow_i_po_awarii(self):
+        ecb = lambda url, headers=None, timeout=60, maks=None: ('KEY,FREQ,CURRENCY,CURRENCY_DENOM,EXR_TYPE,EXR_SUFFIX,TIME_PERIOD,OBS_VALUE\n' + ''.join(f'x,D,{c},EUR,SP00,A,2026-12-24,{v}\n' for c, v in (('CNY', 7.6), ('USD', 1.1379)))).encode()   # noqa: E731
+        def sw(pk, wynik):
+            def f(st, now):
+                if isinstance(wynik, Exception):
+                    raise wynik
+                return wynik
+            with mock.patch.object(zd, 'KAP_SW_BUDOWA', {'cn': f}), mock.patch.object(zd, 'get_bytes_maks', ecb), mock.patch.object(zd.time, 'sleep'):
+                return zd.kap_sw(pk, self.NOW, {})
+        o = sw(None, self.cn()); r = o['r']['CN']; self.assertEqual({k: r[k] for k in ('d', 'v', 'wal', 'rok', 'zr', 'kurs_d')}, {'d': '2026-12-25', 'v': 93278.0, 'wal': 'CNY', 'rok': ['2025-12-25', 108426.4], 'zr': 'szacunek', 'kurs_d': '2026-12-24'})
+        self.assertAlmostEqual(r['usd'], 93278.0 / (7.6 / 1.1379), 0); self.assertEqual(o['bl'], {})
+        with self.assertRaises(RuntimeError):
+            sw(o, ValueError('brak'))
+        with mock.patch.object(zd, 'KAP_SW_BUDOWA', {'cn': lambda st, now: (_ for _ in ()).throw(ValueError('brak wspólnego dnia')), 'inny': lambda st, now: {'CH': ['2026-11-30', 2248.5, None, None, {'kurs': 0.84, 'kurs_d': '2026-11-30'}]}}):
+            p = zd.kap_sw(o, self.NOW, {}); self.assertEqual(p['r']['CN'], r, 'brak danych: zostaje poprzedni wiersz z własnym dniem'); self.assertEqual(p['bl'], {'cn': 'brak wspólnego dnia'})
+        self.assertIn('cn', zd.KAP_SW_BUDOWA); self.assertIn('szse', zd.ZRODLA_META['kap_sw']); self.assertEqual(zd.ZRODLA_META['az2_cn'], 'szse')
+
+    def test_podstawa_zgodna_z_tabela_strony_i_z_prawdziwymi_wartosciami(self):
+        with open('index.html', encoding='utf-8') as f:
+            h = f.read()
+        dz = re.search(r"const GEST_D=\{def:'(\d{4}-\d\d-\d\d)'", h)[1]; tab = int(re.search(r"\{id:'chn',[^\n]*\n\s*fx:\[\['CNY',(\d+)\]", h)[1])
+        b = zd.KAP_SW_CN_SH; self.assertEqual(b[0], dz, 'nowa tabela na stronie = nowa podstawa Szanghaju'); self.assertAlmostEqual((b[1] + 43240.84) / 7.00102, tab, delta=1, msg='Szanghaj + Shenzhen z końca 2025 = tabela'); self.assertEqual(dict(map(tuple, self.IX))[b[0]], b[2])
+        for d, prawda in (('2025-12-24', 54076), ('2025-12-25', 54303), ('2026-10-16', 50008), ('2026-12-24', 49847), ('2026-12-25', 49699)):   # główny rynek w Szanghaju; bez rynku STAR (10 880 mld CNY na koniec 2025)
+            self.assertLess(abs((b[1] - 10880) * dict(map(tuple, self.IX))[d] / b[2] / prawda - 1), 0.0205, d)
+
+    def test_fundusz_o_ktory_nie_pytamy_znika_ze_stanu(self):
+        prev = {'v': 1, 'at': '2026-12-25T20:10:00+00:00', 'coins': {}, 'ok': {'btc': True, 'eth': True}, 'snap': {'BITB': {'coin': 'btc', 'hist': []}}, 'ok_snap': {'BITB': True, 'ARKB': True, 'BSOL': False}}
+        with mock.patch.object(zd, 'etfz_snap_zbierz', lambda psn, cele: (psn, {'BSOL': True})), mock.patch.object(zd, 'etfz_scal', lambda c, s, e: (c, s)):
+            o = zd.build_etf_zapas(prev, None, tylko=[])
+        self.assertEqual(o['ok_snap'], {'BITB': True, 'BSOL': True})
+
+
+class AiOstatniePoprzednieV777(unittest.TestCase):
+    """v777: 25.12.2026 opis krypto pisał „w 22 poprzednich sesjach” o liczbie z 22 ostatnich sesji (czytelnik rozumie: sesje przed tamtymi pięcioma) — program poprawia słowo przed kontrolą."""
+    def test_slowo_ostatnie(self):
+        import importlib.util
+        s = importlib.util.spec_from_file_location('ai_dzis777', os.path.join('narzedzia', 'ai_dzis.py')); D = importlib.util.module_from_spec(s); s.loader.exec_module(D)
+        for a, b in (('napłynęło 20 mln USD, podczas gdy w 22 poprzednich sesjach wypłynęło 3,2 mld USD.', 'napłynęło 20 mln USD, podczas gdy w 22 ostatnich sesjach wypłynęło 3,2 mld USD.'),
+                     ('Poprzednie 22 sesje przyniosły odpływ, a w poprzednim tygodniu cena spadła.', 'Ostatnie 22 sesje przyniosły odpływ, a w ostatnim tygodniu cena spadła.'), ('w poprzednich pięciu pełnych dobach', 'w ostatnich pięciu pełnych dobach'), ('w poprzedniej sesji', 'w ostatniej sesji')):
+            self.assertEqual(D.popraw(a, 'pl'), b)
+        for a, b in (('while over the previous 22 sessions, 3.2 billion USD flowed out', 'while over the last 22 sessions, 3.2 billion USD flowed out'), ('Prior five days were calm; in the preceding week it fell', 'Last five days were calm; in the last week it fell')):
+            self.assertEqual(D.popraw(a, 'en'), b)
+        for x in ('więcej niż w poprzednim tygodniu', 'od poprzedniej decyzji', 'poprzedni szczyt', 'w ostatnich 5 sesjach', 'tydzień wcześniej 10 punktów'):
+            self.assertEqual(D.popraw(x, 'pl'), x)
+        for x in ('more than in the previous week', 'the previous peak', 'over the last 5 days'):
+            self.assertEqual(D.popraw(x, 'en'), x)

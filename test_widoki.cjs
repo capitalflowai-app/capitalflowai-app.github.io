@@ -41064,7 +41064,7 @@ test('v712: karta wielkości rynków — Europa z miesiąca: okres słowami, zmi
 });
 
 // ===================== v713: rynki Azji, Szwajcarii i Australii z danych bieżących =====================
-test('v713, v776: baza mapy i karta — Hongkong z końca miesiąca i Chiny kontynentalne z tabeli, Indie, Szwajcaria i Australia; zły wiersz odrzucony; dawne wiersze Szanghaju i Shenzhen pominięte; bez nowej części bez zmian; pl i en', () => {
+test('v713, v776, v777: baza mapy i karta — Hongkong z końca miesiąca, Chiny kontynentalne z tabeli albo z bieżącego szacunku, Indie, Szwajcaria i Australia; zły wiersz odrzucony; dawne wiersze Szanghaju i Shenzhen pominięte; bez nowej części bez zmian; pl i en', () => {
   const r = (d, v, wal, kurs, rok) => ({d, v, wal, kurs, kurs_d: d, usd: Math.round(v / kurs * 10) / 10, rok: rok ? ['2025-09-30', rok] : null});
   const SW = {asof: '2026-10-16', bl: {}, r: {HK: r('2026-09-30', 45480.4, 'HKD', 7.83433, 49902), SH: r('2026-10-16', 50008, 'CNY', 6.70645, 53833), SZ: r('2026-10-16', 35918, 'CNY', 6.70645, 42518), IN: r('2026-10-15', 499845.3, 'INR', 92.79467, 471484.3), CH: r('2026-09-30', 2248.5, 'CHF', 0.84019, 1947.7), AU: r('2026-09-30', 3251.1, 'AUD', 1.51267, null)}};
   const j = kap420.J(); j.sw = SW; const K = kap420.mk('pl', kap420.files(j)), A = K.api, G = K.GB_, S = SW.r, bez = kap420.mk('pl', kap420.files()); bez.api.kapApply(kap420.J());
@@ -41075,6 +41075,16 @@ test('v713, v776: baza mapy i karta — Hongkong z końca miesiąca i Chiny kont
   bl(G.oce.mcap, S.AU.usd + 103); assert.equal(G.eur.kap.n, 8); bl(G.eur.mcap - bez.GB_.eur.mcap, S.CH.usd - 2514); bl(G.eur.w[G.eur.iso.indexOf('CHE')], S.CH.usd); assert.equal(G.usa.mcap, bez.GB_.usa.mcap);
   assert.ok(kap420.txt(A.kapBaseRow('chn')).includes('Hongkong z dnia 30 wrz 2026; Chiny kontynentalne z tabeli z końca 2025 roku.')); assert.ok(kap420.txt(A.kapBaseRow('ind')).includes('15 paź 2026')); assert.ok(kap420.txt(A.kapBaseRow('oce')).includes('Nowa Zelandia nadal'));
   assert.deepEqual(Object.keys(A.kapSw(j)).sort(), ['AU', 'CH', 'HK', 'IN'], 'dawne wiersze Szanghaju i Shenzhen pominięte');
+  /* v777: wiersz „Chiny” (szacunek na ostatnią sesję) zastępuje stałą z tabeli; cały region z danych bieżących, każda część z własnym dniem */
+  const jc = JSON.parse(JSON.stringify(j)); jc.sw.r.CN = {...r('2026-10-16', 100550.2, 'CNY', 6.70645, 105000), zr: 'szacunek'}; const C = jc.sw.r.CN;
+  for (const L of ['pl', 'en']) {
+    const Q = kap420.mk(L, kap420.files(jc)), g = Q.GB_.chn; assert.equal(Q.api.kapApply(jc), true); bl(g.mcap, S.HK.usd + C.usd); bl(g.fx.find(f => f[0] === 'CNY')[1], C.usd); bl(g.fx.find(f => f[0] === 'HKD')[1], S.HK.usd);
+    assert.deepEqual(g.kap.parts, [[S.HK.usd, '2026-09-30'], [C.usd, '2026-10-16']]); assert.equal(Q.api.kapFull('chn'), true, 'bez wiersza o tabeli');
+    const w = kap420.txt(Q.api.kapBaseRow('chn')); assert.ok(L === 'pl' ? w.includes('Hongkong z dnia 30 wrz 2026; Chiny kontynentalne z dnia 16 paź 2026 (szacunek).') : /Hong Kong as of .*2026; mainland China as of .*2026 \(estimate\)\./.test(w), w);
+    Q.api.KAP.j = jc; const x = kap420.txt(Q.api.kapBody()), B = Q.bars.find(b => b.rows.length === 5 && b.rows.some(q => /Szwajcaria|Switzerland/.test(q.l))); assert.ok(B, L);
+    assert.equal(B.rows[0].l, '<f:cn>' + (L === 'pl' ? 'Chiny (szacunek)' : 'China (estimate)')); assert.ok(B.rows[0].vt.includes('class="neg">▼ −4')); assert.ok(!/undefined|NaN|kap713|kap420|Shenzhen|Szanghaj|Shanghai/.test(x));
+    Q.api.kapApply(j); bl(Q.GB_.chn.fx.find(f => f[0] === 'CNY')[1], 15509); assert.equal(Q.GB_.chn.kap.cn, undefined, 'plik bez wiersza Chin: z powrotem tabela'); Q.api.kapApply({...jc, sw: {...jc.sw, r: {CN: C}}}); assert.equal(Q.GB_.chn.mcap, 21598, 'bez Hongkongu cały region z tabeli');
+  }
   for (const L of ['pl', 'en']) {
     const Q = kap420.mk(L, kap420.files(j)); Q.api.KAP.j = j; const x = kap420.txt(Q.api.kapBody()), B = Q.bars.find(b => b.rows.length === 4 && b.rows.some(q => /Szwajcaria|Switzerland/.test(q.l)));
     assert.ok(B, L); assert.deepEqual(B.rows.map(q => q.l.replace(/<f:[a-z]+>/, '')), L === 'pl' ? ['Hongkong', 'Indie', 'Szwajcaria', 'Australia'] : ['Hong Kong', 'India', 'Switzerland', 'Australia']);

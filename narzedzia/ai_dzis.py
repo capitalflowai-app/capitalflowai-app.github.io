@@ -149,12 +149,13 @@ RX_BTC_ALE = re.compile(r'(\b[Bb]itcoin [^.;!?]*?, (?:ale|lecz|jednak)(?: (?!akc
 
 
 def popraw(tekst, jz):
-    """v652: drobne, pewne poprawki zapisu. EN: „1,9%” → „1.9%”, „18.12” → „18 December”; PL: „w ostatnich pięciu dni” → „dniach”, v658: „w Tajwanie” → „na Tajwanie”, v662: „bitcoiny spadły” → „bitcoin spadł”."""
+    """v652: drobne, pewne poprawki zapisu. EN: „1,9%” → „1.9%”, „18.12” → „18 December”; PL: „w ostatnich pięciu dni” → „dniach”, v658: „w Tajwanie” → „na Tajwanie”, v662: „bitcoiny spadły” → „bitcoin spadł”, v777: „w 22 poprzednich sesjach” → „ostatnich”."""
     if not isinstance(tekst, str):
         return tekst
     if jz == 'en':
-        tekst = re.sub(r'(?<=\d),(?=\d(?!\d))', '.', tekst)
+        tekst = RX_POPRZ[True].sub(lambda m: 'Last' if m[1] == 'P' else 'last', re.sub(r'(?<=\d),(?=\d(?!\d))', '.', tekst))
         return re.sub(r'(?<![\d.,])(\d{2})\.(0[1-9]|1[0-2])(?![\d%]|[.,]\d)', lambda m: f'{int(m[1])} {MIES_EN[int(m[2]) - 1]}' if 1 <= int(m[1]) <= 31 else m[0], tekst)
+    tekst = RX_POPRZ[False].sub(lambda m: ('O' if m[1] == 'P' else 'o') + 'statni' + m[2], tekst)
     tekst = re.sub(r'\b([Ww]) Tajwanie\b', lambda m: ('Na' if m[1] == 'W' else 'na') + ' Tajwanie', tekst)
     tekst = re.sub(r'\b([Ww]) ostatnich (\w+) dni\b', r'\1 ostatnich \2 dniach', tekst)
     tekst = re.sub(r'\b([Ww]) tych samych dni\b', r'\1 tych samych dniach', tekst)
@@ -343,6 +344,8 @@ SLOWNIE = {'jeden': 1, 'jednej': 1, 'dwa': 2, 'dwie': 2, 'dwóch': 2, 'trzy': 3,
 _N = r'(\d+|' + '|'.join(SLOWNIE) + ')'
 RX_CZAS = {False: re.compile(r'(?:\b' + _N + r'\s+)?(?:(?:ostatni\w*|poprzedni\w*|pełn\w*)\s+)*(?:\b' + _N + r'\s+)?(?:(?:ostatni\w*|pełn\w*)\s+)*\b(sesj\w*|dni|dniach|dniami|dniu|dob(?:a|y|ę|ą|ie|ach)|dób|tydzień|tygodni\w*|miesi[ąę]c\w*|roku?)\b', re.I),
            True: re.compile(r'(?:\b' + _N + r'\s+)?(?:(?:last|past|previous|full|trading)\s+)*(?:\b' + _N + r'\s+)?(?:(?:last|full|trading)\s+)*\b(sessions?|days?|weeks?|months?|years?)\b', re.I)}
+RX_POPRZ = {False: re.compile(r'(?<!niż w )(?<!niż )\b([Pp])oprzedni(\w*)(?=\s+(?:' + _N + r'\s+)?(?:pełn\w*\s+)?(?:sesj|dni|dob|dób|tydzie|tygodni|miesi|rok))'),   # v777: wszystkie fakty mówią o ostatnich dniach i sesjach
+            True: re.compile(r'(?<!than the )(?<!than in the )(?<!than over the )\b([Pp])(?:revious|rior|receding)(?=\s+(?:' + _N + r'\s+)?(?:full\s+|trading\s+)?(?:sessions?|days?|weeks?|months?|years?)\b)')}
 RX_TEN_SAM = re.compile(r'\bt(?:ym|ych|ego) sam\w*|\bsame\b|\bw tym (?:czasie|okresie)\b|\b[wz] tych dni(?:ach)?\b|\b(?:that|this) period\b|\bthose days\b', re.I)   # „w tym samym czasie”, „over the same period”
 RX_GRAN = {False: re.compile(r'[;:()]|,(?!\d)|\s[—–-]\s|\s(?:a|ale|lecz|jednak|natomiast|podczas gdy|zaś|choć|chociaż|i|oraz)\s', re.I),
            True: re.compile(r'[;:()]|,(?!\d)|\s[—–-]\s|\s(?:and|but|while|whereas|though|although|yet)\s', re.I)}   # granice części zdania
