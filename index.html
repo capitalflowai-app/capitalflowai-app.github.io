@@ -2569,7 +2569,7 @@ textarea.kt-f{min-height:110px;resize:vertical}
 .wk-bl{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .wk-bl .icos{margin-right:5px}
 .wk-bt{display:block;width:100%;height:12px;overflow:visible}
-.wk-bv{font:500 11.5px/1.2 "JetBrains Mono",ui-monospace,monospace;color:var(--tx);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.wk-bv{min-width:var(--vw,0);font:500 11.5px/1.2 "JetBrains Mono",ui-monospace,monospace;color:var(--tx);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 .wk-bv.na,.wk-br.na .wk-bl{color:var(--dim)}
 @container wkt (max-width:300px){.wk-br{grid-template-columns:minmax(0,1fr) auto;row-gap:2px}.wk-bt{grid-column:1/-1;grid-row:2}}
 .wk-b{fill:var(--k,var(--gy))}
@@ -18230,7 +18230,8 @@ const PM_UKP=['coal','gas','nuclear','wind','solar','hydro','biomass','other','i
 const PM_UKI={'very low':'vl',low:'l',moderate:'m',high:'h','very high':'vh'},PM_RS_CLS=['s1','s2','pm-l3'];
 const pmL=(v,n,neg)=>Array.isArray(v)&&v.length===n&&v.every(x=>x===null||(prdNum(x)&&(neg||x>=0)));
 const pmPct=v=>prdNum(v)?(v>0&&v<.5?'<1%':nfmt(v,0)+'%'):'—';
-const pmSg=v=>prdNum(v)?(v>0?'+':v<0?'−':'')+nfmt(Math.abs(v),0)+' MW':'—';
+const pm0=v=>prdNum(v)&&Math.abs(v)<.5?0:v;   /* v753: przepływ poniżej pół megawata to „0 MW”, bez znaku */
+const pmSg=v=>prdNum(v)?(pm0(v)>0?'+':pm0(v)<0?'−':'')+nfmt(Math.abs(v),0)+' MW':'—';
 const pmHM=ms=>{try{return new Date(ms).toLocaleTimeString(LOCALE[LANG]||'pl-PL',{hour:'2-digit',minute:'2-digit'});}catch(e){return '';}};
 const pmHMd=ms=>{try{return new Date(ms).toLocaleString(LOCALE[LANG]||'pl-PL',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});}catch(e){return '';}};   /* seria dłuższa niż doba: z dniem */
 const pmFl=(F,k)=>suIco('',[F],'sm')+escH(t(k));
@@ -18263,7 +18264,7 @@ function pmRsChart(X){const dm=X.reduce((a,x)=>x.d>a?x.d:a,X[0].d),L=[];
 function pmFlows(){const P=prdPart('przeplywy');if(!P||!prdDay(P.day)||typeof P.ts!=='string'||!isFinite(Date.parse(P.ts)))return null;
   if(!Array.isArray(P.k)||P.k.join()!==PM_PF.join()||!pmL(P.now,6,1)||!pmL(P.avg,6,1)||!P.now.some(v=>v!==null))return null;
   const N=suObj(P.net)&&Array.isArray(P.net.v)&&prdNum(P.net.t0)&&prdNum(P.net.krok)&&P.net.krok>0?P.net.v.map((v,k)=>[(P.net.t0+k*P.net.krok)*1000,prdNum(v)?v:null]):[];
-  return {ts:P.ts,day:P.day,now:P.now,avg:P.avg,net:N};}
+  return {ts:P.ts,day:P.day,now:P.now.map(pm0),avg:P.avg.map(pm0),net:N};}
 /* v512: wiek pomiaru przepływów wprost — minuty (do godziny), godziny (do 2 dni), dalej wiek w dniach z dnia danych; nieczytelna chwila albo z przyszłości = wiek w dniach */
 function pmFlAge(iso,day){const ms=Date.now()-Date.parse(iso),dni=()=>gAgeNote(day).replace(/^ · /,'');
   if(!isFinite(ms)||ms<0)return dni();const m=Math.floor(ms/60000);
@@ -24898,8 +24899,10 @@ function wkCh(kind,aria,inner){return `<div class="wk-ch wk-${kind}" role="group
    wartości (HTML), cls}]; o: {aria, fmt, tone, lw: szerokość kolumny etykiet, dom: [lo, hi] stała skala (szansa 0–100, wynik −100…+100 — jak w kartach),
    ser: [{n, cls}], stack: serie jedna za drugą (tylko ≥ 0)}.
    Dziedzina z zerem: same dodatnie = zwykłe słupki od lewej; ujemne i dodatnie = słupki od linii zera w obie strony. */
+/* v753: długość liczby wiersza w znakach (pismo o stałej szerokości; <small> trochę węższe i z odstępem, znaczniki poza tym bez szerokości) */
+const wkVl=h=>{let n=0,k=1;String(h).replace(/<[^>]*>|&[a-z0-9#]+;|\s+|[^<&\s]/gi,m=>{if(m[0]!=='<')n+=k;else if(/^<small/i.test(m)){k=.9;n++;}else if(/^<\/small/i.test(m))k=1;else if(/^<img/i.test(m))n+=2;return '';});return n;};
 function wkBars(rows,o){
-  o=o||{};const S=o.ser||null,stk=!!(S&&o.stack),fmt=o.fmt||(v=>nfmt(v,0));
+  o=o||{};const vls=[];const S=o.ser||null,stk=!!(S&&o.stack),fmt=o.fmt||(v=>nfmt(v,0));
   const sum=r=>r.vs.reduce((a,v)=>a+(wkNum(v)&&v>0?v:0),0),has=r=>S?r.vs.some(wkNum):wkNum(r.v),vals=[];
   for(const r of rows){if(!has(r))continue;if(stk)vals.push(sum(r));else if(S)r.vs.forEach(v=>vals.push(v));else vals.push(r.v);if(wkNum(r.mk))vals.push(r.mk);}   /* v419: mk = kreska odniesienia wiersza (np. cel inflacyjny) */
   const [lo,hi]=Array.isArray(o.dom)?o.dom:wkDom(vals,true),X=v=>(Math.max(lo,Math.min(hi,v))-lo)/(hi-lo)*100,x0=X(0),bar=(a,b,y,h,cls)=>`<rect class="wk-b ${cls}" x="${wkF2(Math.min(a,b))}" y="${wkF2(y)}" width="${wkF2(Math.max(Math.abs(b-a),.4))}" height="${wkF2(h)}"/>`;
@@ -24910,9 +24913,10 @@ function wkBars(rows,o){
     else{const h=8/S.length;S.forEach((s,i)=>{const v=r.vs[i];if(wkNum(v))g+=bar(x0,X(v),1+i*h,h*.84,s.cls);});}
     const mk=ok&&wkNum(r.mk)?`<line class="wk-mk" x1="${wkF2(X(r.mk))}" x2="${wkF2(X(r.mk))}" y1="0" y2="10" vector-effect="non-scaling-stroke"/>`:'';
     const z=lo<0?`<line class="wk-z" x1="${wkF2(x0)}" x2="${wkF2(x0)}" y1="0" y2="10" vector-effect="non-scaling-stroke"/>`:'';
-    const vt=r.vt!=null?r.vt:ok?escH(fmt(S?sum(r):r.v)):'—';
+    const vt=r.vt!=null?r.vt:ok?escH(fmt(S?sum(r):r.v)):'—';vls.push(wkVl(vt));
     return `<div class="wk-br${ok?'':' na'}" data-t="${escH(r.tip)}"><span class="wk-bl">${r.l}</span><svg class="wk-bt" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true">${z}${g}${mk}</svg><span class="wk-bv${ok?'':' na'}">${vt}</span></div>`;}).join('');
-  return wkCh('bars',o.aria,(S&&o.leg!==false?wkLeg(S):'')+`<div class="wk-rows"${o.lw?` style="--lw:${o.lw}"`:''}>${out}</div>`);
+  const vm=Math.max(0,...vls),st=[o.lw?'--lw:'+o.lw:'',vm-Math.min(vm,...vls)>.01?`--vw:${wkF2(vm)}ch`:''].filter(Boolean).join(';');   /* v753: różne długości liczb = wspólna szerokość kolumny */
+  return wkCh('bars',o.aria,(S&&o.leg!==false?wkLeg(S):'')+`<div class="wk-rows"${st?` style="${st}"`:''}>${out}</div>`);
 }
 /* które podpisy osi czasu pokazać: wszystkie przy ≤ 6, inaczej ok. 4 równo rozłożone (pierwszy i ostatni zawsze) */
 function wkPick(n,k){if(n<=(k||6))return [...Array(n).keys()];const m=4,o=new Set([0,n-1]);for(let i=1;i<m-1;i++)o.add(Math.round(i*(n-1)/(m-1)));return [...o].sort((a,b)=>a-b);}

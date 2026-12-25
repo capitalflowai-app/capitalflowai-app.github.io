@@ -38152,6 +38152,20 @@ test('v512 (PRAD_PF_WIEK): przepływy prądu przez granice Polski — wiek pomia
   assert.ok(/\{a\}/.test(tp('prd396.pf.stan')) && /\{a\}/.test(te('prd396.pf.stan')) && /\{h\}/.test(tp('prd396.pf.stan')) && /\{h\}/.test(te('prd396.pf.stan')));
 });
 
+test('v753: przepływ mniejszy niż pół megawata to „0 MW” i „brak przepływu”, bez znaku', () => {
+  const F = prd396.clone(PRAD396); F.przeplywy.now[3] = -0.4; F.przeplywy.avg[3] = 0.3; F.przeplywy.now[4] = 0.6;
+  for (const L of ['pl', 'en']) { const A = pm(L, {file: F}), b = A.bars[A.bars.findIndex(x => x.rows.length === 7)], sp = prd396.sp;
+    assert.equal(sp(b.rows[3].vt), '0 MW'); assert.ok(!/[−+]0 MW/.test(sp(b.rows.map(r => r.vt + r.tip).join(' '))), sp(b.rows[3].tip)); assert.equal(sp(b.rows[4].vt), '+1 MW'); assert.equal(b.rows[3].tip, b.rows[3].tip.replace(/import 0|eksport 0|exports? 0/, '')); }
+});
+
+test('v753: wiersze słupków mają wspólną szerokość liczby — paski w jednej skali; przy równych liczbach bez zmian', () => {
+  const a = html.indexOf('const wkVl='), wkVl = new Function(html.slice(a, html.indexOf('\n', a)) + ';return wkVl;')();
+  assert.equal(wkVl('−619 MW'), 7); assert.equal(wkVl('0 MW'), 4); assert.equal(wkVl('<b>&lt;1%</b>'), 3); assert.equal(Math.round(wkVl('12 <small class="pos">+3%</small>x') * 10) / 10, 7.7); assert.equal(wkVl('—'), 1);
+  const K = v157.run(v157.KIT, v157.ENV(), 'wkBars'), B = (a, o) => K.wkBars(a.map(v => ({l: 'x', v, tip: ''})), Object.assign({fmt: String}, o));
+  assert.ok(B([5, 1234]).includes('<div class="wk-rows" style="--vw:4ch">')); assert.ok(B([5, 1234], {lw: '30%'}).includes('style="--lw:30%;--vw:4ch"')); assert.ok(B([5, 7]).includes('<div class="wk-rows">'), 'równe liczby — bez stylu');
+  assert.ok(html.includes('.wk-bv{min-width:var(--vw,0);'));
+});
+
 
 /* ---------- v514: xStocks — tokeny wstrzymane przez emitenta (poza sumą); słownik xs514.* (pl, en) ---------- */
 test('v514: zdanie o tokenach wstrzymanych przez emitenta xStocks — liczba, sztuki w obiegu, chwila odczytu; krótka karta i pełne opisy; odmiana pl i en', () => {

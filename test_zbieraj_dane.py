@@ -96359,3 +96359,170 @@ class LogaV749(unittest.TestCase):
         self.assertIn('Copyright (c) 2019-2023 Trust Wallet', lic)
         with open(os.path.join(R, 'img', 'sieci', 'celo.svg'), encoding='utf-8') as f: self.assertIn('fill="#000" d="M4 4h16', f.read(), 'biały rysunek ginął na żółtym tle')
         for s in ('LIT', 'OUSD'): self.assertNotRegex(h, r"[\n ,{]%s:'img/monety/" % s, 'pod tym skrótem w paczkach ikon jest inny projekt')
+
+
+class PradZapasV753(unittest.TestCase):
+    """v753: 23–25.12.2026 interfejs danych o energii odpowiadał „503” i ceny stref, miks oraz przepływy stały. Zapas: urząd regulacji sieci w Niemczech, operatorzy sieci Polski i Francji —
+    ta sama postać pliku, te same bramki, jedno zapytanie do głównego źródła na przebieg. Odpowiedzi w układzie wydawców z 25.12.2026, wartości ułożone w teście. Bez sieci i bez zegara."""
+    U = datetime.timezone.utc
+    PT = datetime.date(2026, 12, 25)   # piątek
+    DE_MWH = {1223: 1500, 4069: 500, 4071: 1000, 4067: 2000, 1225: 500, 4068: 250, 1226: 300, 4066: 1000, 1228: 25, 1227: 400}
+
+    def setUp(self):
+        zd.META['errors'].clear(); zd.META['notes'].clear(); zd.META['ok'].clear()
+
+    def t(self, d, h, m=0):
+        return datetime.datetime(2026, 12, d, h, m, tzinfo=self.U)
+
+    def smard(self, f, t0, ma):
+        """tydzień po 672 kwadranse; ma(chwila) → wartość albo None"""
+        return {'meta_data': {'version': 1}, 'series': [[(t0 + k * 900) * 1000, ma(t0 + k * 900)] for k in range(672)]}
+
+    def pse(self, kody, od, do, tekst=False, klucz='alias_entsoe'):
+        out = []
+        for k, v in kody.items():
+            t = od
+            while t < do:
+                t += datetime.timedelta(minutes=15)   # dtime_utc = KONIEC kwadransa
+                out.append({'dtime_utc': t.strftime('%Y-%m-%d %H:%M:%S'), klucz: k, 'value': ('%.3f' % v).replace('.', ',') if tekst else v})
+        return {'value': out}
+
+    GEN = {'B01': 400, 'B02': 4000, 'B03': 200, 'B04': 2500, 'B05': 6500, 'B06': 200, 'B10': 630, 'B11': 120, 'B12': 40, 'B15': 130, 'B16': 500, 'B19': 1500, 'B20': 300}
+    FLOW = {'DE-PL': 2134.5, 'PL-DE': 0.0, 'CZ-PL': 65.2, 'PL-CZ': -651.5, 'SK-PL': 0.0, 'PL-SK': -588.9, 'SE-PL': 0.0, 'PL-SE': -0.44, 'LT-PL': 57.4, 'PL-LT': 0.0, 'UA-PL': 0.0, 'PL-UA': -166.7}
+    FR = {('Nucléaire', 'Global'): 49000, ('Charbon', 'Global'): 0, ('Gaz', 'Global'): 2000, ('Fioul', 'Global'): 45, ('Pointe', 'Global'): 'ND', ('Hydraulique', 'Global'): 7100, ('Eolien', 'Global'): 10000,
+          ('Eolien', 'TER'): 9000, ('Pompage', 'Global'): -300, ('Solaire', 'Global'): 900, ('Hydraulique', 'FEE'): 5000, ('Hydraulique', 'LAC'): 1500, ('Hydraulique', 'STT'): 600,
+          ('Autres', 'Global'): 1000, ('Autres', 'DEC'): 417, ('Autres', 'BMA'): 289, ('Autres', 'BGA'): 294, ('Consommation', 'Global'): 60000}
+
+    def fr_xml(self, dni):
+        return '<?xml version="1.0" encoding="UTF-8"?><liste>' + ''.join(f"<mixtr date='{d}'>\n" + ''.join(
+            f"<type v='{v}' perimetre='France' granularite='{g}' qual='1' capacite='1.00'>\n" + ''.join(f"<valeur periode='{k}'>{x if k < n - 1 or v != 'Gaz' or n == 96 else 'ND'}</valeur>\n" for k in range(n)) + '</type>\n'
+            for (v, g), x in self.FR.items()) + '</mixtr>\n' for d, n in dni) + '</liste>'
+
+    def serwer(self, now, **o):
+        """glowne: wyjątek głównego źródła (domyślnie 503); cena(f, t), mwh(f, t): wartość albo None; gen, flow: odpowiedź operatora; zap: wyjątek zapasu; tyg404: chwila tygodnia bez pliku"""
+        log, ts = [], int(now.timestamp())
+        kon = int(zd._pl_utc(zd._pl_lok(now).date() + datetime.timedelta(days=1), 0).timestamp())
+
+        def fetch(url, timeout, maks=None):
+            log.append(url)
+            if 'energy-charts' in url:
+                raise o.get('glowne') or urllib.error.HTTPError(url, 503, 'x', {}, None)
+            if '/rce-pln' in url or '/rcco2' in url or 'carbonintensity' in url or 'elexon' in url:
+                raise RuntimeError('poza testem')
+            if o.get('zap'):
+                raise o['zap']
+            if 'www.smard.de' in url:
+                f, r, _, t = url.rsplit('/', 1)[1][:-5].split('_'); f, t = int(f), int(t) // 1000
+                if t == o.get('tyg404'):
+                    raise urllib.error.HTTPError(url, 404, 'x', {}, None)
+                self.assertEqual(zd._pl_lok(datetime.datetime.fromtimestamp(t, self.U)).strftime('%w %H:%M'), '1 00:00', 'plik tygodnia zaczyna się w poniedziałek o północy')
+                if r == 'DE-LU':
+                    g = o.get('cena') or (lambda f, x: f / 10 + (x // 900) % 4 if x < kon else None)
+                else:
+                    g = o.get('mwh') or (lambda f, x: self.DE_MWH[f] if x < ts - 5400 else None)
+                return json.dumps(self.smard(f, t, lambda x: g(f, x))).encode()
+            if '/his-gen-pal' in url:
+                return json.dumps(o.get('gen') or self.pse(self.GEN, zd._pl_utc(zd._pl_lok(now).date() - datetime.timedelta(days=1), 0), now - datetime.timedelta(minutes=60), True)).encode()
+            if '/przeplywy-mocy' in url:
+                return json.dumps(o.get('flow') or self.pse(self.FLOW, now - datetime.timedelta(hours=40), now - datetime.timedelta(minutes=60), klucz='section_code')).encode()
+            if 'eco2mix' in url:
+                return (o.get('fr') or self.fr_xml([('2026-12-24', 96), ('2026-12-25', 40)])).encode()
+            raise AssertionError(url)
+        return fetch, log
+
+    def ec(self, log):
+        return [u for u in log if 'energy-charts' in u]
+
+    def ctx(self, now, **o):
+        f, log = self.serwer(now, **o)
+        return {'now': now, 'uwagi': [], 'fetch': f}, log
+
+    # ---------------- ceny ----------------
+    def test_ceny_wszystkich_stref_w_dwoch_przebiegach(self):
+        now = self.t(25, 10); f, log = self.serwer(now)
+        o = zd.build_prad(None, now=now, fetch=f)
+        self.assertIs(o['ok']['str'], True); self.assertNotIn('str', o['err']); self.assertEqual(len(o['str']['z']), 8); self.assertEqual(len(self.ec(log)), 1, 'główne źródło: jedno zapytanie na przebieg także w czasie awarii')
+        self.assertEqual([x for x in zd.META['errors'] if ' str:' in x], []); self.assertTrue(any('strefa PL: HTTP 503 — dane z zapasu' in x for x in zd.META['notes']))
+        e = o['str']['z']['DE-LU']; self.assertEqual(e['d'], {'2026-12-25': [418.4, 416.9, 419.9, 96]}); self.assertEqual((e['u'], e['lic'], e['src']), ('EUR/MWh', 'CC BY 4.0', 'Bundesnetzagentur | SMARD.de'))
+        f, log = self.serwer(now); o = zd.build_prad(json.loads(json.dumps(o)), now=now + datetime.timedelta(minutes=20), fetch=f)
+        self.assertEqual(list(o['str']['z']), list(zd.PRAD_STREFY)); self.assertEqual(o['str']['z']['SE4']['d']['2026-12-25'][0], round(258 / 10 + 1.5, 2)); self.assertEqual(o['str']['asof'], '2026-12-25')
+        self.assertEqual(set(zd.PRAD_ZAP_CENY), set(zd.PRAD_STREFY)); self.assertEqual(len(set(zd.PRAD_ZAP_CENY.values())), 15)
+        f, log = self.serwer(now); zd.build_prad(o, now=now + datetime.timedelta(minutes=60), fetch=f); self.assertEqual([u for u in log if 'smard' in u or 'energy-charts' in u], [], 'strefy świeże — bez zapytań')
+
+    def test_glowne_zrodlo_wraca_i_zastepuje_zapas(self):
+        now = self.t(25, 10); f, _ = self.serwer(now); o = zd.build_prad(None, now=now, fetch=f); self.assertIn('src', o['str']['z']['PL'])
+        t0 = int(zd._pl_utc(self.PT, 0).timestamp()); j = {'license_info': 'CC BY 4.0', 'unix_seconds': [t0 + k * 900 for k in range(96)], 'price': [50.0] * 96}
+        g = lambda url, timeout, maks=None: json.dumps(j).encode() if 'energy-charts' in url else f(url, timeout, maks)  # noqa: E731
+        o['str']['z'] = {'PL': o['str']['z']['PL']}; o['st']['try'] = {z: (now + datetime.timedelta(minutes=235)).isoformat() for z in zd.PRAD_STREFY if z != 'PL'}
+        o = zd.build_prad(o, now=now + datetime.timedelta(minutes=240), fetch=g); e = o['str']['z']['PL']; self.assertEqual(e['d']['2026-12-25'], [50.0, 50.0, 50.0, 96]); self.assertNotIn('src', e)
+
+    def test_jutro_dopiero_z_kompletem_i_plik_nowego_tygodnia(self):
+        nd = datetime.date(2026, 12, 27); dni = [nd, nd + datetime.timedelta(days=1)]; now = self.t(27, 14); pon = int(zd._pl_utc(dni[1], 0).timestamp())
+        c, _ = self.ctx(now, tyg404=pon); d, uw = zd._prad_zap_ceny(c, 'PL', dni); self.assertEqual((list(d), uw), (['2026-12-27'], []), 'pliku nowego tygodnia jeszcze nie ma — to nie błąd')
+        c, _ = self.ctx(now, cena=lambda f, x: 10.0 if x < pon + 86400 else None); self.assertEqual(sorted(zd._prad_zap_ceny(c, 'PL', dni)[0]), ['2026-12-27', '2026-12-28'])
+        c, _ = self.ctx(now, cena=lambda f, x: 10.0 if x < pon + 3600 else None); d, uw = zd._prad_zap_ceny(c, 'PL', dni); self.assertEqual(list(d), ['2026-12-27']); self.assertIn('4 z 96', uw[0])
+        c, _ = self.ctx(self.t(25, 10), cena=lambda f, x: None if (x // 900) % 96 == 5 else 10.0); self.assertEqual(zd._prad_zap_ceny(c, 'PL', [self.PT, self.PT + datetime.timedelta(days=1)])[0], {}, 'luka = doba nie wchodzi')
+        c, _ = self.ctx(self.t(25, 10), cena=lambda f, x: 9e6); self.assertEqual(zd._prad_zap_ceny(c, 'PL', [self.PT, self.PT + datetime.timedelta(days=1)])[0], {}, 'cena spoza zakresu')
+
+    def test_zapas_tez_milczy_poprzednie_dane_zostaja(self):
+        now = self.t(25, 10); f, _ = self.serwer(now); o = zd.build_prad(None, now=now, fetch=f); zd.META['errors'].clear()
+        f, log = self.serwer(now, zap=urllib.error.URLError('cisza')); o2 = zd.build_prad(json.loads(json.dumps(o)), now=now + datetime.timedelta(minutes=30), fetch=f)
+        self.assertIs(o2['ok']['str'], False); self.assertIn('HTTP 503; zapas cen:', o2['err']['str']); self.assertEqual(o2['str'], o['str']); self.assertEqual(o2['part_at']['str'], o['part_at']['str'])
+        self.assertEqual(sum('smard' in u for u in log), 1, 'milczący zapas — jedno zapytanie, nie osiem')
+
+    def test_limit_i_brak_doby_to_nie_awaria(self):
+        import io as _io
+        for e in (urllib.error.HTTPError('https://x', 429, 'x', {}, None), urllib.error.HTTPError('https://x', 404, 'x', {}, _io.BytesIO(b'no content available'))):
+            f, log = self.serwer(self.t(25, 10), glowne=e); zd.build_prad(None, now=self.t(25, 10), fetch=f); self.assertEqual([u for u in log if 'smard' in u], [], str(e.code))
+
+    # ---------------- miks i przepływy ----------------
+    def test_po_awarii_stref_zadanie_rozszerzenia_z_zapasu_bez_drugiego_zapytania(self):
+        now, o = self.t(25, 10), None
+        for i in range(5):
+            f, log = self.serwer(now + datetime.timedelta(minutes=20 * i)); o = json.loads(json.dumps(zd.build_prad(o, now=now + datetime.timedelta(minutes=20 * i), fetch=f, rozsz=True))); self.assertLessEqual(len(self.ec(log)), 1)
+        self.assertEqual((o['ok']['str'], o['ok']['miks'], sorted(o['miks']['k'])), ('cached', 'cached', ['DE', 'FR', 'PL'])); self.assertTrue(o['ok']['przeplywy']); self.assertEqual([k for k in ('str', 'miks', 'przeplywy') if k in o['err']], [])
+        self.assertEqual({c: v.get('src') for c, v in o['miks']['k'].items()}, {'DE': 'Bundesnetzagentur | SMARD.de', 'PL': 'PSE S.A.', 'FR': 'RTE — éCO2mix'}); self.assertEqual(o['przeplywy']['src'], 'PSE S.A.')
+        import importlib.util
+        s = importlib.util.spec_from_file_location('k753', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'narzedzia', 'kontrola.py')); k = importlib.util.module_from_spec(s); s.loader.exec_module(k)
+        self.assertEqual(k.prad_spojnosc_rz(o), [])
+
+    def test_miks_niemiec_mwh_na_mw_i_doba_bez_slonca(self):
+        dni = [self.PT - datetime.timedelta(days=1), self.PT]; now = self.t(25, 10); c, _ = self.ctx(now); e, uw = zd._prad_zap_miks_de(c, dni)
+        self.assertEqual((e['day'], e['ts'], uw), ('2026-12-25', '2026-12-25T08:15:00+00:00', [])); self.assertEqual(e['now'], [8000.0, 4000.0, None, 10000.0, 1000.0, 1200.0, 4100.0, 1600.0], 'MWh na kwadrans × 4')
+        self.assertEqual(e['rsn'], round(16300 / 29900 * 100, 1)); self.assertEqual(len(e['rs']['v']), 96)
+        pol = int(zd._pl_utc(self.PT, 0).timestamp()); c, _ = self.ctx(now, mwh=lambda f, x: None if x >= (pol if f == 4068 else 1e12) else self.DE_MWH[f]); e, _ = zd._prad_zap_miks_de(c, dni)
+        self.assertEqual((e['day'], e['n']), ('2026-12-24', 96), 'bez dzisiejszego słońca — ostatni kompletny punkt jest z wczoraj, nigdy miks bez słońca')
+
+    def test_miks_niemiec_w_poniedzialek_siega_do_poprzedniego_tygodnia(self):
+        pn = datetime.date(2026, 12, 28); p0 = int(zd._pl_utc(pn, 0).timestamp()); c, log = self.ctx(self.t(28, 1), mwh=lambda f, x: self.DE_MWH[f] if x < p0 else None)
+        e, _ = zd._prad_zap_miks_de(c, [pn - datetime.timedelta(days=1), pn]); self.assertEqual((e['day'], e['n']), ('2026-12-27', 96)); self.assertEqual(len({u.rsplit('_', 1)[1] for u in log}), 2)
+        c, _ = self.ctx(self.t(25, 10), mwh=lambda f, x: None if f == 4071 else self.DE_MWH[f])
+        with self.assertRaisesRegex(RuntimeError, 'seria 4071 bez wartości'): zd._prad_zap_miks_de(c, [self.PT - datetime.timedelta(days=1), self.PT])
+
+    def test_miks_polski_koniec_kwadransa_przecinek_i_magazyny(self):
+        dni = [self.PT - datetime.timedelta(days=1), self.PT]; now = self.t(25, 10); c, log = self.ctx(now); e, uw = zd._prad_zap_miks_pl(c, dni)
+        self.assertEqual((e['day'], e['ts'], uw), ('2026-12-25', '2026-12-25T08:45:00+00:00', []), 'raport do 09:00 UTC = ostatni kwadrans zaczyna się o 08:45'); self.assertEqual(e['now'], [10500.0, 2500.0, None, 1500.0, 500.0, 160.0, 530.0, 700.0], 'elektrownie szczytowo-pompowe (B10) poza produkcją')
+        self.assertIn("business_date%20ge%20%272026-12-24%27", log[0]); self.assertIn('%24first=5000', log[0])
+        a, b = self.t(24, 0), self.t(25, 9); G = self.pse(self.GEN, a, b, True)
+        zle = {'brak rodzaju produkcji: B16': self.pse({k: v for k, v in self.GEN.items() if k != 'B16'}, a, b, True), 'odpowiedź niepełna': dict(G, nextLink='x'), 'dwa razy': {'value': G['value'] + G['value'][:1]}, 'zły kształt': {'value': []},
+               'zły wiersz': {'value': [dict(G['value'][0], dtime_utc='jutro')]}}
+        for k, g in zle.items():
+            c, _ = self.ctx(now, gen=g)
+            with self.assertRaisesRegex(RuntimeError, k): zd._prad_zap_miks_pl(c, dni)
+        c, _ = self.ctx(now, gen=self.pse(dict(self.GEN, B99=50), a, b, True)); e, uw = zd._prad_zap_miks_pl(c, dni); self.assertEqual(e['now'][7], 750.0); self.assertIn('B99', uw[0])
+
+    def test_miks_francji_bez_pompowni_i_bez_liczby(self):
+        dni = [self.PT - datetime.timedelta(days=1), self.PT]; c, log = self.ctx(self.t(25, 10)); e, _ = zd._prad_zap_miks_fr(c, dni)
+        self.assertEqual((e['day'], e['ts'], e['n']), ('2026-12-25', '2026-12-25T08:30:00+00:00', 39), 'ostatni kwadrans ma „ND” przy gazie — nie jest kompletny'); self.assertEqual(e['now'], [0.0, 2000.0, 49000.0, 10000.0, 900.0, 6500.0, 583.0, 462.0])
+        self.assertIn('dateDeb=24/12/2026&dateFin=25/12/2026', log[0])
+        c, _ = self.ctx(self.t(25, 10), fr=self.fr_xml([('2026-12-25', 40)]).replace("v='Solaire'", "v='Soleil'"))
+        with self.assertRaisesRegex(RuntimeError, 'brak rodzaju produkcji: Solar'): zd._prad_zap_miks_fr(c, dni)
+        with self.assertRaisesRegex(RuntimeError, 'zmiany czasu'): zd._prad_zap_miks_fr(c, [datetime.date(2027, 3, 27), datetime.date(2027, 3, 28)])
+
+    def test_przeplywy_suma_kierunkow_i_znaki(self):
+        now = self.t(25, 10); c, _ = self.ctx(now); e, uw = zd._prad_zap_przeplywy(c, self.PT)
+        self.assertEqual((e['now'], e['ts'], uw), ([2134.5, -586.3, -588.9, -0.4, 57.4, -166.7], '2026-12-25T08:45:00+00:00', [])); self.assertEqual(e['avg'], e['now']); self.assertEqual((e['n'], len(e['net']['v']), e['net']['v'][0]), (96, 96, 849.6))
+        a, b = self.t(23, 12), self.t(25, 9)
+        for k, F in (('łącze DE: znak', dict(self.FLOW, **{'PL-DE': 5.0})), ('brak łącza UA', {k: v for k, v in self.FLOW.items() if 'UA' not in k})):
+            c, _ = self.ctx(now, flow=self.pse(F, a, b, klucz='section_code'))
+            with self.assertRaisesRegex(RuntimeError, k): zd._prad_zap_przeplywy(c, self.PT)

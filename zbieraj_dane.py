@@ -42115,6 +42115,7 @@ def _prad_pobierz_str(ctx):
     ctx['st'].setdefault('try', {})[z] = now.replace(microsecond=0).isoformat()
     dzis = _prad_dzis(now)
     dni = [dzis, dzis + datetime.timedelta(days=1)]
+    awaria = None
     try:
         j = json.loads(_prad_get(ctx, 'str', PRAD_EC.format(z=urllib.parse.quote(z, safe=''), a=dni[0].isoformat(), b=dni[1].isoformat())))
         d, uw = parse_prad_str(j, dni)
@@ -42125,17 +42126,42 @@ def _prad_pobierz_str(ctx):
         if _prad_brak_doby(e):
             ctx['st']['brak'] = sorted({x for x in ctx['st'].get('brak') or [] if x in PRAD_STREFY} | {z})
             raise _PradBrakDoby(f'strefa {z}: wydawca nie podał jeszcze tej doby — następna próba za {PRAD_STR_JUTRO_PONOW_MIN} min') from None
-        raise RuntimeError(f'strefa {z}: HTTP {e.code}') from None
+        awaria = f'strefa {z}: HTTP {e.code}'
+    except Exception as e:   # noqa — brak połączenia, zły kształt, licencja: od v753 najpierw zapas
+        awaria = f'strefa {z}: {e}'
+    src = None
+    if awaria:   # v753: awaria głównego źródła — ta strefa z zapasu, po niej kolejne czekające
+        ctx['ec_padl'] = True
+        d, uw = _prad_zap_wpis(ctx, 'cen', awaria, _prad_zap_ceny, z, dni)
+        src = PRAD_ZAP_ATR['DE'][0]
     if z in (ctx['st'].get('brak') or []):
         ctx['st']['brak'] = [x for x in ctx['st']['brak'] if x != z]
     ctx['uwagi'] += uw
     Z = {k: v for k, v in (prev.get('z') or {}).items() if k in PRAD_STREFY and isinstance(v, dict)} if isinstance(prev.get('z'), dict) else {}
-    stare = Z.get(z, {}).get('d') if isinstance(Z.get(z), dict) else None
     if not d:
         raise RuntimeError(f'strefa {z}: brak kompletnej doby w odpowiedzi')
-    zd = {k: v for k, v in (stare or {}).items() if isinstance(v, list) and k >= dzis.isoformat()} if isinstance(stare, dict) else {}
-    zd.update(d)
-    Z[z] = {'at': now.replace(microsecond=0).isoformat(), 'u': 'EUR/MWh', 'lic': 'CC BY 4.0', 'd': {k: zd[k] for k in sorted(zd)}}
+
+    def wpisz(z, d):
+        stare = Z.get(z, {}).get('d') if isinstance(Z.get(z), dict) else None
+        zd = {k: v for k, v in (stare or {}).items() if isinstance(v, list) and k >= dzis.isoformat()} if isinstance(stare, dict) else {}
+        zd.update(d)
+        Z[z] = {'at': now.replace(microsecond=0).isoformat(), 'u': 'EUR/MWh', 'lic': 'CC BY 4.0', 'd': {k: zd[k] for k in sorted(zd)}}
+        if src:
+            Z[z]['src'] = src
+    wpisz(z, d)
+    for _ in range(PRAD_ZAP_STREF - 1 if src else 0):
+        z = _prad_wybierz_strefe({'z': Z}, ctx['st'], now, ctx.get('str_pilne', False), ctx.get('str_tylko_dzis', False))
+        if z is None:
+            break
+        ctx['st']['try'][z] = now.replace(microsecond=0).isoformat()
+        try:
+            d, uw = _prad_zap_ceny(ctx, z, dni)
+        except Exception as e:   # noqa — zapas przestał odpowiadać albo skończył się czas: reszta stref w następnym przebiegu
+            ctx['uwagi'].append(mask(f'strefa {z}: zapas {e}')[:160]); break
+        ctx['uwagi'] += uw
+        if d:
+            ctx['st']['brak'] = [x for x in ctx['st'].get('brak') or [] if x != z]
+            wpisz(z, d)
     for k, e in list(Z.items()):   # dni sprzed dziś znikają także w strefach, których dziś nie pytaliśmy
         e['d'] = {dk: dv for dk, dv in e.get('d', {}).items() if dk >= dzis.isoformat()} if isinstance(e.get('d'), dict) else {}
     dni_ = [k for e in Z.values() for k in e['d']]
@@ -42512,11 +42538,21 @@ def _prad_pobierz_miks(ctx):
     ctx['ec_uzyty'] = True
     dzis = _prad_dzis(now)
     dni = [dzis - datetime.timedelta(days=1), dzis]
-    try:
-        j = json.loads(_prad_get(ctx, 'miks', PRAD_EC_PP.format(c=c.lower(), a=dni[0].isoformat(), b=(dzis + datetime.timedelta(days=1)).isoformat())))
-    except urllib.error.HTTPError as e:
-        _prad_ec_blad(ctx, e, f'miks {c}')
-    e, uw = parse_prad_miks(j, dni)
+    awaria = f'miks {c}: główne źródło nie odpowiada' if ctx.get('ec_padl') else None   # v753: w tym przebiegu już nie odpowiedziało strefom — od razu zapas
+    if not awaria:
+        try:
+            j = json.loads(_prad_get(ctx, 'miks', PRAD_EC_PP.format(c=c.lower(), a=dni[0].isoformat(), b=(dzis + datetime.timedelta(days=1)).isoformat())))
+            e, uw = parse_prad_miks(j, dni)
+        except urllib.error.HTTPError as x:
+            if x.code == 429:
+                _prad_ec_blad(ctx, x, f'miks {c}')
+            awaria = f'miks {c}: HTTP {x.code}'
+        except Exception as x:   # noqa
+            awaria = f'miks {c}: {x}'
+    if awaria:
+        ctx['ec_padl'] = True
+        e, uw = _prad_zap_wpis(ctx, 'miksu', awaria, PRAD_ZAP_MIKS[c], dni)
+        e = dict(e, **{k_: v_ for k_, v_ in zip(('src', 'lic'), PRAD_ZAP_ATR[c]) if v_})
     ctx['uwagi'] += [f'miks {c}: {x}' for x in uw]
     prev = ctx['prev'].get('miks') if isinstance(ctx['prev'].get('miks'), dict) else {}
     K = {k: v for k, v in (prev.get('k') or {}).items() if k in PRAD_MX_KRAJE and isinstance(v, dict)} if isinstance(prev.get('k'), dict) else {}
@@ -42531,11 +42567,21 @@ def _prad_pobierz_pf(ctx):
     ctx['st'].setdefault('rz', {}).setdefault('try', {})['pf'] = now.replace(microsecond=0).isoformat()
     ctx['ec_uzyty'] = True
     dzis = _prad_dzis(now)
-    try:
-        j = json.loads(_prad_get(ctx, 'przeplywy', PRAD_EC_CB.format(a=(dzis - datetime.timedelta(days=1)).isoformat(), b=(dzis + datetime.timedelta(days=1)).isoformat())))
-    except urllib.error.HTTPError as e:
-        _prad_ec_blad(ctx, e, 'przepływy')
-    e, uw = parse_prad_przeplywy(j)
+    awaria = 'przepływy: główne źródło nie odpowiada' if ctx.get('ec_padl') else None   # v753
+    if not awaria:
+        try:
+            j = json.loads(_prad_get(ctx, 'przeplywy', PRAD_EC_CB.format(a=(dzis - datetime.timedelta(days=1)).isoformat(), b=(dzis + datetime.timedelta(days=1)).isoformat())))
+            e, uw = parse_prad_przeplywy(j)
+        except urllib.error.HTTPError as x:
+            if x.code == 429:
+                _prad_ec_blad(ctx, x, 'przepływy')
+            awaria = f'przepływy: HTTP {x.code}'
+        except Exception as x:   # noqa
+            awaria = f'przepływy: {x}'
+    if awaria:
+        ctx['ec_padl'] = True
+        e, uw = _prad_zap_wpis(ctx, 'przepływów', awaria, _prad_zap_przeplywy, dzis)
+        e['src'] = PRAD_ZAP_ATR['PL'][0]
     ctx['uwagi'] += [f'przepływy: {x}' for x in uw]
     part = dict(e, at=now.replace(microsecond=0).isoformat(), asof=e['day'], u='MW')
     ctx['parts']['przeplywy'] = part
@@ -42556,6 +42602,175 @@ def _prad_pobierz_uk(ctx):
     part['at'] = now.replace(microsecond=0).isoformat()
     ctx['parts']['uk'] = part
     return part['asof']
+
+
+# ===================== v753: ZAPAS PRĄDU EUROPY — gdy interfejs danych o energii nie odpowiada (23–25.12.2026: „503” ponad dobę, trzy części pliku stały) =====================
+# Te same wielkości prosto od urzędów i operatorów sieci, bez kluczy; pytane WYŁĄCZNIE po błędzie głównego źródła (limit 429 i „doby jeszcze nie ma” to nie awaria):
+#   str       — ceny 15 stref: niemiecki urząd regulacji sieci (pliki tygodniowe co 15 min; 23 i 24.12.2026 identyczne z naszymi w każdej strefie). Po awarii do PRAD_ZAP_STREF stref w przebiegu.
+#   miks      — DE: ten sam urząd; PL: raport operatora polskiej sieci; FR: operator francuskiej sieci.   przeplywy — raport operatora polskiej sieci (suma obu kierunków łącza).
+# Odpowiedź zapasu dostaje kształt głównego źródła i przechodzi przez TE SAME czytniki i bramki (komplet doby, zakresy, kompletny punkt), więc plik i strona się nie zmieniają. Udział
+# odnawialnych liczymy sami z tych serii (magazyny poza produkcją, jak wyżej). Atrybucja (licencje) w polach src i lic wpisu. Liczba źródeł na stronie bez zmian — zapas nie jest źródłem stałym.
+PRAD_ZAP_DE = 'https://www.smard.de/app/chart_data/{f}/{r}/{f}_{r}_quarterhour_{t}.json'
+PRAD_ZAP_FR = 'https://eco2mix.rte-france.com/curves/eco2mixWeb?type=mix&dateDeb={a}&dateFin={b}&mode=NORM'
+PRAD_ZAP_STREF = 8
+PRAD_ZAP_CENY = {'PL': 257, 'DE-LU': 4169, 'FR': 254, 'NL': 256, 'BE': 4996, 'AT': 4170, 'CH': 259, 'CZ': 261, 'HU': 262, 'SI': 260, 'IT-North': 255, 'DK1': 252, 'DK2': 253, 'NO2': 4997, 'SE4': 258}
+PRAD_ZAP_MX_DE = {1223: 'Fossil brown coal / lignite', 4069: 'Fossil hard coal', 4071: 'Fossil gas', 4067: 'Wind onshore', 1225: 'Wind offshore', 4068: 'Solar', 1226: 'Hydro Run-of-River',
+                  4066: 'Biomass', 1228: 'Other renewables', 1227: 'Others'}   # MWh na kwadrans; atomu już nie ma, elektrownie szczytowo-pompowe (4070) to magazyn
+PRAD_ZAP_MX_PL = {'B01': 'Biomass', 'B02': 'Fossil brown coal / lignite', 'B03': 'Fossil coal-derived gas', 'B04': 'Fossil gas', 'B05': 'Fossil hard coal', 'B06': 'Fossil oil', 'B09': 'Geothermal',
+                  'B10': 'Hydro pumped storage', 'B11': 'Hydro Run-of-River', 'B12': 'Hydro water reservoir', 'B14': 'Nuclear', 'B15': 'Other renewables', 'B16': 'Solar', 'B17': 'Waste',
+                  'B18': 'Wind offshore', 'B19': 'Wind onshore', 'B20': 'Others', 'B25': 'Battery'}
+PRAD_ZAP_MX_PL_MUSI = ('B01', 'B02', 'B04', 'B05', 'B11', 'B16', 'B19')
+PRAD_ZAP_MX_FR = {('Nucléaire', 'Global'): 'Nuclear', ('Charbon', 'Global'): 'Fossil hard coal', ('Gaz', 'Global'): 'Fossil gas', ('Fioul', 'Global'): 'Fossil oil', ('Eolien', 'Global'): 'Wind onshore',
+                  ('Solaire', 'Global'): 'Solar', ('Hydraulique', 'FEE'): 'Hydro Run-of-River', ('Hydraulique', 'LAC'): 'Hydro water reservoir', ('Autres', 'BMA'): 'Biomass',
+                  ('Autres', 'BGA'): 'Other renewables', ('Autres', 'DEC'): 'Waste'}   # woda bez turbin szczytowo-pompowych (STT)
+PRAD_ZAP_ATR = {'DE': ('Bundesnetzagentur | SMARD.de', 'CC BY 4.0'), 'PL': ('PSE S.A.', None), 'FR': ('RTE — éCO2mix', 'Licence Ouverte 2.0')}
+PRAD_MAKS_B['przeplywy'] = 500_000     # zapas: trzy doby po 12 kierunków (ok. 265 tys. B)
+
+
+def _prad_zap_pon(day):
+    return day - datetime.timedelta(days=day.weekday())
+
+
+def _prad_zap_smard(ctx, czesc, f, r, tygodnie):
+    """Pliki tygodniowe (od poniedziałku 00:00) jednej serii → {chwila unix: liczba albo None}."""
+    out = {}
+    for p in tygodnie:
+        j = json.loads(_prad_get(ctx, czesc, PRAD_ZAP_DE.format(f=f, r=r, t=int(_prad_start(p).timestamp()) * 1000)))
+        S = j.get('series') if isinstance(j, dict) else None
+        if not isinstance(S, list) or not all(isinstance(x, list) and len(x) == 2 and isinstance(x[0], int) and not isinstance(x[0], bool) and x[0] % 900_000 == 0 for x in S):
+            raise RuntimeError('zły kształt odpowiedzi')
+        out.update({x[0] // 1000: x[1] for x in S})
+    return out
+
+
+def _prad_zap_ceny(ctx, z, dni):
+    """Ceny strefy z zapasu w kształcie głównego źródła → wynik parse_prad_str (doba bez kompletu nie wchodzi; kwadranse jeszcze bez ceny są pomijane bez notatki)."""
+    pon = [_prad_zap_pon(d) for d in dni]
+    S = _prad_zap_smard(ctx, 'str', PRAD_ZAP_CENY[z], 'DE-LU', pon[:1])
+    if pon[-1] != pon[0]:
+        try:
+            S.update(_prad_zap_smard(ctx, 'str', PRAD_ZAP_CENY[z], 'DE-LU', pon[-1:]))
+        except urllib.error.HTTPError as e:   # w niedzielę pliku nowego tygodnia może jeszcze nie być
+            if e.code != 404:
+                raise
+    T = sorted(t for t, v in S.items() if v is not None)
+    return parse_prad_str({'license_info': PRAD_ZAP_ATR['DE'][1], 'unix_seconds': T, 'price': [S[t] for t in T]}, dni)
+
+
+def _prad_zap_seria(serie):
+    """{nazwa serii: {chwila: MW albo None}} → kształt public_power z dopisanym udziałem odnawialnych (bez magazynów; tylko punkty kompletne)."""
+    T = sorted(set().union(*serie.values()))
+    typy = [{'name': n, 'data': [d.get(t) for t in T]} for n, d in serie.items()]
+    pr = [(PRAD_MX_MAPA.get(x['name']), x['data']) for x in typy if x['name'] not in PRAD_MX_MAG]
+    rs = []
+    for i in range(len(T)):
+        W = [(g, d[i]) for g, d in pr]
+        s = sum(max(v, 0.0) for _, v in W) if all(_prad_mw(v) for _, v in W) else 0
+        rs.append(round(sum(max(v, 0.0) for g, v in W if g in ('wiatr', 'slonce', 'woda', 'bio')) / s * 100, 1) if s > 0 else None)
+    return {'unix_seconds': T, 'production_types': typy + [{'name': PRAD_MX_RS, 'data': rs}]}
+
+
+def _prad_zap_miks_de(ctx, dni):
+    def czytaj(tyg):
+        serie = {}
+        for f, n in PRAD_ZAP_MX_DE.items():
+            S = _prad_zap_smard(ctx, 'miks', f, 'DE', tyg)
+            serie[n] = {t: None if _prad_liczba(v) is None else round(v * 4, 1) for t, v in S.items()}   # MWh na kwadrans → MW
+            if all(v is None for v in serie[n].values()):
+                raise RuntimeError(f'seria {f} bez wartości')
+        return parse_prad_miks(_prad_zap_seria(serie), dni)
+    pon = _prad_zap_pon(dni[-1])
+    try:
+        return czytaj([pon])
+    except RuntimeError:   # poniedziałek rano: w nowym tygodniu nie ma jeszcze kompletnego punktu — wczorajsza doba jest w poprzednim pliku
+        if _prad_zap_pon(dni[0]) == pon:
+            raise
+        return czytaj([pon - datetime.timedelta(days=7), pon])
+
+
+def _prad_zap_pse(ctx, czesc, rep, klucz, od):
+    """Raport kwadransowy operatora polskiej sieci od dnia od → {kod: {chwila POCZĄTKU kwadransa: liczba albo None}} (w raporcie dtime_utc to koniec kwadransa, liczba bywa tekstem z przecinkiem)."""
+    url = PRAD_PSE + rep + '?%24filter=' + urllib.parse.quote(f"business_date ge '{od.isoformat()}'", safe='') + '&%24select=' + urllib.parse.quote(f'dtime_utc,{klucz},value', safe='') + '&%24first=5000'
+    j = json.loads(_prad_get(ctx, czesc, url))
+    if not isinstance(j, dict) or not isinstance(j.get('value'), list) or not j['value']:
+        raise RuntimeError('zły kształt odpowiedzi')
+    if j.get('nextLink'):
+        raise RuntimeError('odpowiedź niepełna')
+    out = {}
+    for r in j['value']:
+        t = _prad_utc(r.get('dtime_utc')) if isinstance(r, dict) else None
+        if t is None or not isinstance(r.get(klucz), str):
+            raise RuntimeError('zły wiersz raportu')
+        v = r.get('value')
+        if isinstance(v, str):
+            try:
+                v = float(v.replace('\xa0', '').replace(' ', '').replace(',', '.'))
+            except ValueError:
+                v = None
+        k = int(t.timestamp()) - 900
+        d = out.setdefault(r[klucz], {})
+        if k in d:
+            raise RuntimeError('kwadrans podany dwa razy')
+        d[k] = _prad_liczba(v)
+    return out
+
+
+def _prad_zap_miks_pl(ctx, dni):
+    W = _prad_zap_pse(ctx, 'miks', 'his-gen-pal', 'alias_entsoe', dni[0])
+    brak = [k for k in PRAD_ZAP_MX_PL_MUSI if not any(v is not None for v in (W.get(k) or {}).values())]
+    if brak:
+        raise RuntimeError('brak rodzaju produkcji: ' + ', '.join(brak))
+    return parse_prad_miks(_prad_zap_seria({PRAD_ZAP_MX_PL.get(k, k): d for k, d in W.items()}), dni)
+
+
+def _prad_zap_miks_fr(ctx, dni):
+    if any(_prad_okresow(d) != 96 for d in dni):
+        raise RuntimeError('doba zmiany czasu')   # numer kwadransa jest liczony od północy czasu miejscowego
+    s = _prad_get(ctx, 'miks', PRAD_ZAP_FR.format(a=dni[0].strftime('%d/%m/%Y'), b=dni[-1].strftime('%d/%m/%Y'))).decode('utf-8', 'replace')
+    serie = {n: {} for n in PRAD_ZAP_MX_FR.values()}
+    for dz, blok in re.findall(r"<mixtr date='(\d{4}-\d{2}-\d{2})'>(.*?)</mixtr>", s, re.S):
+        d = _prad_dzien(dz)
+        if d not in dni:
+            continue
+        t0 = int(_prad_start(d).timestamp())
+        for v, gr, tr in re.findall(r"<type v='([^']*)' perimetre='France' granularite='([^']*)'[^>]*>(.*?)</type>", blok, re.S):
+            n = PRAD_ZAP_MX_FR.get((v, gr))
+            if n:
+                for k, x in re.findall(r"<valeur periode='(\d{1,2})'>([^<]*)</valeur>", tr):
+                    serie[n][t0 + int(k) * 900] = float(x) if re.fullmatch(r'-?\d+(\.\d+)?', x) else None
+    brak = [n for n, d in serie.items() if not any(v is not None for v in d.values())]
+    if brak:
+        raise RuntimeError('brak rodzaju produkcji: ' + ', '.join(brak))
+    return parse_prad_miks(_prad_zap_seria(serie), dni)
+
+
+PRAD_ZAP_MIKS = {'DE': _prad_zap_miks_de, 'PL': _prad_zap_miks_pl, 'FR': _prad_zap_miks_fr}
+
+
+def _prad_zap_przeplywy(ctx, dzis):
+    """Przepływy z raportu operatora: kierunek „XX-PL” dodatni (import), „PL-XX” ujemny (eksport); łącze = suma obu. Inny znak = zmiana definicji = błąd."""
+    W = _prad_zap_pse(ctx, 'przeplywy', 'przeplywy-mocy', 'section_code', dzis - datetime.timedelta(days=2))
+    L = {}
+    for k in PRAD_PF_KRAJE:
+        a, b = W.get(f'{k}-PL'), W.get(f'PL-{k}')
+        if not a or not b:
+            raise RuntimeError(f'brak łącza {k}')
+        if any(v is not None and v < 0 for v in a.values()) or any(v is not None and v > 0 for v in b.values()):
+            raise RuntimeError(f'łącze {k}: znak inny niż w opisie raportu')
+        L[k] = {t: a[t] + b[t] if a.get(t) is not None and b.get(t) is not None else None for t in set(a) | set(b)}
+    T = sorted(set().union(*L.values()))
+    nazwy = {v: k for k, v in PRAD_PF_NAZWY.items()}
+    return parse_prad_przeplywy({'unix_seconds': T, 'countries': [{'name': nazwy[k], 'data': [None if d.get(t) is None else d[t] / 1000 for t in T]} for k, d in L.items()]})
+
+
+def _prad_zap_wpis(ctx, co, awaria, f, *a):
+    """Wynik zapasu f(ctx, *a) z notatką; gdy i zapas zawiedzie — błąd głównego źródła z dopisaną przyczyną zapasu."""
+    try:
+        w = f(ctx, *a)
+    except Exception as e:   # noqa — każda przyczyna: część zostaje z poprzednią wersją i datą
+        raise RuntimeError(f'{awaria}; zapas {co}: {e}') from None
+    ctx['uwagi'].append(mask(f'{awaria} — dane z zapasu')[:160])
+    return w
 
 
 PRAD_POBIERZ = {'pl': _prad_pobierz_pl, 'co2': _prad_pobierz_co2, 'str': _prad_pobierz_str,
@@ -42610,7 +42825,7 @@ def build_prad(prev=None, now=None, fetch=None, budzet_s=None, run_t0=None, rozs
         elif p == 'uk':
             due = _prad_due_uk(z, prev.get('uk'), now)
         else:   # miks, przeplywy: zadanie wybrane na początku przebiegu, o ile strefa nie zajęła jedynego zapytania
-            due = ctx['rz_job'] is not None and PRAD_RZ_CZESC[ctx['rz_job'].split(':')[0]] == p and not ctx.get('ec_uzyty')
+            due = ctx['rz_job'] is not None and PRAD_RZ_CZESC[ctx['rz_job'].split(':')[0]] == p and (not ctx.get('ec_uzyty') or bool(ctx.get('ec_padl')))   # v753: po awarii głównego źródła zadanie idzie z zapasu, bez drugiego zapytania do niego
         if not due:
             continue
         if late:
