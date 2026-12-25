@@ -41999,3 +41999,9 @@ test('v762: „Kontrakty” — dni do najbliższego dużego terminu jak w kalen
   assert.equal(F('2027-01-01', T('2026-12-30T07:00:00Z')), 'za.d 2'); assert.equal(F('2027-01-01', T('2026-12-30T09:00:00Z')), 'za.1 23'); assert.equal(F('2027-01-01', T('2027-01-01T07:30:00Z')), 'za.m 30');
   assert.ok(html.includes('escH(kwyZaK(d,now))') && !html.includes('escH(kwyZa(kwyRz(d)-now))'));
 });
+test('v763: po angielsku kwota ma odstęp przed jednostką („5.9 B USD”) w każdym wpisie słowników', () => {
+  const zle = []; const re = /"([\w.\-]+)":\s?"((?:[^"\\]|\\.)*)"/g; let m;
+  while ((m = re.exec(html))) if (/\{\w+\}[BMTK]\b/.test(m[2]) || /\d[BMT] (USD|EUR|BTC)\b/.test(m[2])) zle.push(m[1] + '=' + m[2].slice(0, 60));
+  assert.deepEqual(zle, []);
+  assert.ok(html.includes('"kwy.bln":"{v} T","kwy.mld":"{v} B","kwy.mln":"{v} M"'));
+});
