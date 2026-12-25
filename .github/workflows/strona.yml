@@ -33,10 +33,14 @@ jobs:
       - name: Testy zbieracza (brak nie jest zerem, zakres dat, pamięć podręczna) — awaria blokuje publikację
         run: |
           # v122: sieć zablokowana — próba połączenia w teście = kod 3, publikacja staje
+          # v779: najpierw te same testy naraz (klasy w osobnych procesach, testy strony obok) — ok. 3 min zamiast 8–13, więc dane odświeżają się częściej; wynik inny niż 0 rozstrzyga dawny, kolejny przebieg
+          if PYTHONPATH=narzedzia/bez_sieci PYTHONDONTWRITEBYTECODE=1 python3 narzedzia/testy_naraz.py --obok "$RUNNER_TEMP/widoki" node --test test_widoki.cjs; then exit 0; fi
+          echo "::notice title=Testy naraz::nie przeszły — rozstrzyga kolejny przebieg"
           rc=0; PYTHONPATH=narzedzia/bez_sieci PYTHONDONTWRITEBYTECODE=1 python3 -m unittest -v test_zbieraj_dane.py || rc=$?
           python3 narzedzia/wersje.py --zegar "$rc" "Testy zbieracza"   # v585: padłe przy sprawdzonej wersji kodu = data albo środowisko — dane dalej, ostrzeżenie; nowy kod blokowany
       - name: Test bramki strony dla plików widoków silnika (bez przeglądarki) — awaria blokuje publikację
         run: |
+          if [ "$(cat "$RUNNER_TEMP/widoki.rc" 2>/dev/null)" = 0 ]; then tail -n 9 "$RUNNER_TEMP/widoki.log"; exit 0; fi   # v779: przeszły w poprzednim kroku, obok testów zbieracza
           rc=0; node --test test_widoki.cjs || rc=$?
           python3 narzedzia/wersje.py --zegar "$rc" "Test bramki strony"   # v585: padłe przy sprawdzonej wersji kodu = data albo środowisko — dane dalej, ostrzeżenie; nowy kod blokowany
       - name: Przywróć pamięć zbieracza (ostatnie pliki danych; przeżywa awarię publikacji strony)

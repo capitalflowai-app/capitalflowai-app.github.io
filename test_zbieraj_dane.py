@@ -97156,3 +97156,61 @@ class AiOstatniePoprzednieV777(unittest.TestCase):
             self.assertEqual(D.popraw(x, 'pl'), x)
         for x in ('more than in the previous week', 'the previous peak', 'over the last 5 days'):
             self.assertEqual(D.popraw(x, 'en'), x)
+
+
+class TestyNarazV779(unittest.TestCase):
+    """v779: na serwerze testy biegną naraz, każda klasa w osobnym procesie (narzedzia/testy_naraz.py). Wyrok jest nie łagodniejszy niż w kolejnym przebiegu: porażka, przerwany proces
+    i próba połączenia nigdy nie dają zera, a w strona.yml każdy wynik inny niż zero rozstrzyga dawny przebieg."""
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+
+    def bieg(self, tresc, *obok):
+        import subprocess, sys, tempfile
+        k = tempfile.TemporaryDirectory(); self.addCleanup(k.cleanup)
+        with open(os.path.join(k.name, 'probne_testy.py'), 'w', encoding='utf-8') as f:
+            f.write('import os, socket, unittest\nSTAN = []\n' + tresc)
+        env = dict(os.environ, PYTHONPATH=os.path.join(self.ROOT, 'narzedzia', 'bez_sieci'), TESTY_MODUL='probne_testy', TESTY_NARAZ='3', PYTHONDONTWRITEBYTECODE='1')
+        r = subprocess.run([sys.executable, os.path.join(self.ROOT, 'narzedzia', 'testy_naraz.py'), *obok], cwd=k.name, env=env, capture_output=True, text=True, timeout=120)
+        return r.returncode, r.stdout + r.stderr, k.name
+
+    DOBRA = 'class A(unittest.TestCase):\n    def test_a(self): self.assertEqual(STAN, []); STAN.append(1)\nclass B(unittest.TestCase):\n    def test_b(self): self.assertEqual(STAN, []); STAN.append(1)\n    def test_c(self): pass\n'
+
+    def test_wyroki(self):
+        kod, t, _ = self.bieg(self.DOBRA); self.assertEqual(kod, 0, t); self.assertIn('Testy: 3 z 3 w klasach, które przeszły; klas 2, z porażką 0', t)   # klasy nie widzą swoich zmian
+        for zla, ma, chce in (('self.assertEqual(1, 2)', 'AssertionError: 1 != 2', 1), ('os._exit(0)', '===== C: kod 0', 1), ('os.kill(os.getpid(), 9)', '===== C: przerwana sygnałem 9', 1),
+                              ('raise SystemExit(0)', '===== C: kod 1', 1), ('try: socket.create_connection(("example.com", 80), timeout=1)\n        except OSError: pass', 'testy bez sieci', 3)):
+            kod, t, _ = self.bieg(self.DOBRA + 'class C(unittest.TestCase):\n    def test_z(self):\n        ' + zla + '\n')
+            self.assertEqual(kod, chce, zla + t); self.assertIn(ma, t); self.assertIn('Testy: 3 z 4 w klasach, które przeszły; klas 3, z porażką 1: C', t)
+        for pusty in ('', 'x = 1 / 0\n'):
+            self.assertEqual(self.bieg(pusty)[0], 1, 'brak testów albo zepsuty moduł to porażka')
+
+    def test_polecenie_obok(self):
+        import sys
+        for kod_obok in (0, 5):
+            kod, t, k = self.bieg(self.DOBRA, '--obok', 'widoki', sys.executable, '-S', '-c', f'print("tekst obok"); raise SystemExit({kod_obok})'); self.assertEqual(kod, 0, t)
+            with open(os.path.join(k, 'widoki.rc'), encoding='utf-8') as f: self.assertEqual(f.read(), str(kod_obok))
+            with open(os.path.join(k, 'widoki.log'), encoding='utf-8') as f: self.assertIn('tekst obok', f.read())
+        kod, t, k = self.bieg(self.DOBRA, '--obok', 'widoki', 'nie-ma-takiego-programu'); self.assertEqual(kod, 0, t)
+        with open(os.path.join(k, 'widoki.rc'), encoding='utf-8') as f: self.assertNotEqual(f.read(), '0', 'brak programu nie jest zielonym wynikiem')
+
+    def test_kroki_przeplywu(self):
+        """Prawdziwe polecenia z strona.yml z podstawionymi programami: kiedy wystarcza szybki przebieg, a kiedy rozstrzyga dawny."""
+        import subprocess, tempfile
+        with open(os.path.join(self.ROOT, '.github', 'workflows', 'strona.yml'), encoding='utf-8') as f: y = f.read()
+        krok = {}
+        for n in ('Testy zbieracza', 'Test bramki strony'):
+            m = re.search(r'      - name: ' + n + r'[^\n]*\n        run: \|\n((?:          [^\n]*\n)+)', y); krok[n] = re.sub(r'(?m)^ {10}', '', m[1])
+        for szybki, dawny, widoki, node, chce in ((0, 1, 0, 1, (0, 0)), (1, 0, 0, 1, (0, 0)), (1, 1, 0, 0, (1, None)), (3, 3, 0, 0, (3, None)), (0, 1, 1, 0, (0, 0)), (0, 1, 1, 1, (0, 1)), (0, 1, None, 1, (0, 1)), (2, 0, None, 0, (0, 0))):
+            with tempfile.TemporaryDirectory() as k:
+                wpis = '#!/bin/bash\necho "$(basename "$0") $*" >> "$RUNNER_TEMP/log.txt"\n'
+                py = wpis + 'case "$*" in\n *testy_naraz.py*) ' + (f'echo -n {widoki} > "$RUNNER_TEMP/widoki.rc"; echo tekst > "$RUNNER_TEMP/widoki.log"; ' if widoki is not None else '') + f'exit {szybki};;\n *unittest*) exit {dawny};;\n *wersje.py*) exit "$3";;\nesac\n'
+                for nazwa, tresc in (('python3', py), ('node', wpis + f'exit {node}\n')):
+                    with open(os.path.join(k, nazwa), 'w', encoding='utf-8') as f: f.write(tresc)
+                    os.chmod(os.path.join(k, nazwa), 0o755)
+                env = {'PATH': k + ':/usr/bin:/bin', 'RUNNER_TEMP': k}; wynik = []
+                for n in krok:
+                    if wynik and wynik[0]: wynik.append(None); break   # pierwszy krok nie przeszedł = zadanie stoi
+                    with open(os.path.join(k, 'krok.sh'), 'w', encoding='utf-8') as f: f.write(krok[n])
+                    wynik.append(subprocess.run(['/bin/bash', '-e', os.path.join(k, 'krok.sh')], env=env, cwd=k, capture_output=True, text=True, timeout=30).returncode)
+                with open(os.path.join(k, 'log.txt'), encoding='utf-8') as f: log = f.read()
+            self.assertEqual(tuple(wynik), chce, (szybki, dawny, widoki, node, log))
+            self.assertEqual('unittest' in log, szybki != 0, 'dawny przebieg tylko po niezerowym wyniku szybkiego'); self.assertEqual('node --test' in log.replace('widoki node --test', ''), chce[0] == 0 and widoki != 0)
