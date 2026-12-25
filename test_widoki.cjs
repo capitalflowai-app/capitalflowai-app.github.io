@@ -14713,7 +14713,7 @@ const su295 = (() => {
     const srv = n => { calls.push(n); const v = (files || {})[n]; return {then(f) { f(v === undefined ? null : clone(v)); return this; }}; };   /* odpowiedź od razu */
     const api = new Function('$', 't', 'escH', 'nfmt', 'sg', 'fPct', 'LOCALE', 'LANG', 'gAgeNote', 'engDate', 'srvJSON', 'glyphImg', 'flagImg', 'flagsHtml', 'sepK', 'sepL',
       'localStorage', 'document', 'MutationObserver', 'setInterval', 'Date', BODY)(
-      q => (q === '#g-surowce' ? el : q === '#g-usa' ? uel : null), v96src.tFor(L), v96src.escH, F.nfmt, F.sg, F.fPct, LOC, L, d => ' · wiek(' + d + ')', s => 'D:' + s, srv,
+      q => (q === '#g-surowce' ? el : q === '#g-usa' ? uel : q === '#g-polska' ? opt.pel || null : null), v96src.tFor(L), v96src.escH, F.nfmt, F.sg, F.fPct, LOC, L, d => ' · wiek(' + d + ')', s => 'D:' + s, srv,
       opt.noIco ? undefined : v96src.H.glyphImg, opt.noIco ? undefined : v96src.H.flagImg, undefined, () => ': ', () => ', ',
       {getItem: k => (k in ls ? ls[k] : null), setItem: (k, v) => { ls[k] = String(v); }}, {addEventListener: (e, f) => clicks.push([e, f]), querySelector: () => null, hidden: false},
       function () { this.observe = () => {}; }, () => 0, FD);
@@ -16375,7 +16375,7 @@ test('v304: blok Polska — zwinięty, z flagą, po „Dokąd płynie kapitał w
   assert.ok(pk.includes("document.addEventListener('toggle',e=>{const d=e.target;if(!d||d.id!=='su-b-pl'||!d.open||PL.l)return;const n=Date.now();if(n-PL.e<60e3)return;"), 'po błędzie — najwcześniej po minucie');
   assert.ok(pk.includes('if(!PL.j||n-PL.t>=10*60e3)plLoad();},true);'), 'blok otwarty — świeży plik przy rysowaniu panelu, gdy ma ponad 10 min (bez własnego zegara)');
   assert.ok(!pk.includes('setInterval') && !pk.includes("addEventListener('click'"), 'bez zegara i słuchacza kliknięć');
-  assert.ok(B.includes('+su3D()+plD()+'), 'w panelu zaraz po sekcji „Dokąd płynie kapitał”');
+  assert.ok(B.includes("+su3D()+(typeof polJest==='function'&&polJest()?'':plD()+"), 'w panelu zaraz po sekcji „Dokąd płynie kapitał”');   /* v771: tylko bez karty „Polska” */
   /* plik zły — komunikat; przywrócenie rozwinięcia przy rysowaniu tuż po błędzie nie ponawia (bez pętli zapytań) */
   const K2 = pl304.run('pl', {polska: {v: 2, at: 'x'}});
   K2.toggle();
@@ -21853,7 +21853,7 @@ test('v341 (F5Z3): zboża dziennie — pięć bloków po bloku Polski i przed sz
   /* miejsce w kodzie: funkcje przed renderSu (w bloku panelu), wywołanie po bloku Polski i przed szlakami, słuchacz i zegar za startem panelu, przed słuchaczem raportów */
   const r0 = html.indexOf('function renderSu(){'), z0 = html.indexOf('/* ===================== v341 (F5Z3): ZBOŻA DZIENNIE');
   assert.ok(z0 > html.indexOf('/* ===================== v295g: SUROWCE') && z0 > html.indexOf('/* ===================== v320: SUROWCE — RAPORTY MIESIĘCZNE') && z0 < r0, 'funkcje bloków w bloku panelu surowców, przed renderSu');
-  assert.ok(/\+su3D\(\)\+plD\(\)\+(?:\(typeof \w+==='function'\?\w+\(\):''\)\+)*zdBlks\(\)\+\n    (?:\(typeof \w+==='function'\?\w+\(\):''\)\+)*szBlk\(\)\+`<p class="pfoot">/.test(html), 'po bloku Polski, przed szlakami i stopką');
+  assert.ok(/\+su3D\(\)\+\(typeof polJest==='function'&&polJest\(\)\?'':plD\(\)\+(?:\(typeof \w+==='function'\?\w+\(\):''\)\+)*''\)\+(?:\(typeof \w+==='function'\?\w+\(\):''\)\+)*zdBlks\(\)\+\n    (?:\(typeof \w+==='function'\?\w+\(\):''\)\+)*szBlk\(\)\+`<p class="pfoot">/.test(html), 'po bloku Polski, przed szlakami i stopką');
   const l0 = html.indexOf("document.addEventListener('click',e=>{const tg=e.target;if(tg&&tg.closest&&tg.closest('#g-surowce details#su-b-zd>summary,#g-surowce details#su-b-zf>summary,#g-surowce details#su-b-zy>summary,#g-surowce details#su-b-zu>summary,#g-surowce details#su-b-zn>summary'))zdLoad();});");
   assert.ok(l0 > html.indexOf('\nsuLoad();suAuto();try{new MutationObserver') && l0 < html.indexOf('/* v321 (decyzja właściciela 10.10.2026): kafelki GLOBAL') && l0 < html.indexOf('/* v320: raporty miesięczne o surowcach — plik data/surowce-raporty.json dopiero') && l0 < html.indexOf('/* ===================== v98: USA — energia'), 'słuchacz za startem panelu, przed kodem kafelków v321 i słuchaczem raportów (poza ich wycinkami)');
   assert.ok(!su295.blk.includes('zdLoad(1)') && !su295.blk.includes('su-b-zd>summary') && !zd341.code.includes('addEventListener(') && !zd341.code.includes('setInterval(') && !zd341.code.includes('setTimeout'), 'kod bloków bez słuchaczy i zegarów — liczba słuchaczy i zegarów panelu bez zmian');
@@ -25249,7 +25249,7 @@ test('v361: słownik w 10 językach (komplet kluczy, pola {x} jak po polsku, sca
 test('v361: miejsce w kodzie i zasady — moduł zaraz za blokiem Polska, blok zaraz po plD(), bez zegarów i pamięci przeglądarki, pobranie tylko po rozwinięciu, styl serii i kwot, kafle na telefonie 2 kolumny, bez nazw wydawców w kodzie', () => {
   const c = plr361.code;
   assert.ok(html.includes("/* ---------- koniec bloku Polski (v304) ---------- */\n/* v361 (F3Z2): Polska na rynku dziennie"), 'moduł zaraz za blokiem Polska (paliwa, energia, złoto)');
-  assert.ok(html.includes('+su3D()+plD()+(typeof plrD===\'function\'?plrD():\'\')+'), 'w renderSu zaraz po plD()');
+  assert.ok(html.includes('+su3D()+(typeof polJest===\'function\'&&polJest()?\'\':plD()+(typeof plrD===\'function\'?plrD():\'\')+'), 'w renderSu zaraz po plD()');   /* v771: tylko bez karty „Polska” */
   assert.ok(html.indexOf('function renderSu(){') > html.indexOf('/* v361 (F3Z2): koniec */') && html.indexOf('/* v361 (F3Z2): koniec */') > html.indexOf('function plD()'), 'funkcje bloku przed renderSu, za blokiem Polska');
   assert.ok(!c.includes('setInterval') && !c.includes('setTimeout') && !c.includes('localStorage') && !c.includes('sessionStorage'), 'bez zegarów i pamięci przeglądarki');
   assert.ok(c.includes("srvJSON('polska-rynek')") && c.includes("document.addEventListener('toggle',e=>{const d=e.target;if(!d||d.id!=='su-b-plr'||!d.open||PLR.l)return;const n=Date.now();if(n-PLR.e<60e3)return;") && c.includes('if(!PLR.j||n-PLR.t>=10*60e3)plrLoad();},true);'), 'plik po rozwinięciu; po błędzie najwcześniej po minucie; młody plik bez ponownego pobrania');
@@ -42204,4 +42204,57 @@ test('v775: lista włamań od 0,1 mln USD pokazuje małe kwoty z jednym miejscem
     assert.equal(f(124993), a); assert.equal(f(499999), b); assert.deepEqual([610000, 13600000, 0, null].map(f), ['G610000', 'G13600000', 'G0', 'Gnull'], 'reszta jak dotąd');
   }
   assert.ok(html.includes("${df2HackUsd(r[2])}</span>"));
+});
+/* ===================== v771: karta „Polska” ===================== */
+const pol771 = {
+  mk(L, files, on) {
+    const kl = new Set(on ? ['zw-on'] : ['zw-on', 'zw']), pel = {innerHTML: '', hidden: true, open: [], classList: {contains: c => kl.has(c)}, kl,
+      querySelectorAll(q) { return q === 'details[open]' ? this.open.map(id => ({id})) : []; }, querySelector() { return null; }};
+    const K = su295.mk(L, Object.assign({}, SU295_ALL, {'polska-rynek': PLR361_FILE, 'polska-dlug': PLD371_FILE, 'polska-kapital': PLK365_FILE, rynki: PLR361_RYNKI}, files || {}), {pel});
+    K.api.suApply(SU295_FILE); return Object.assign(K, {pel}); },
+  tiles: h => { const o = {}, M = [...h.matchAll(/<div class="etfk su-k" data-pol="(\w+)">/g)]; M.forEach((m, i) => { o[m[1]] = h.slice(m.index, i + 1 < M.length ? M[i + 1].index : h.indexOf('<details', m.index)); }); return o; },
+  b: h => { const m = /<b class="[^"]*">([\s\S]*?)<\/b>|<b>([\s\S]*?)<\/b>/.exec(h); return su295.txt((m[1] || m[2]).replace(/<small[\s\S]*/, '')); },
+};
+const POL771_BLOKI = ['su-b-plr', 'su-b-pld', 'su-b-plk', 'su-b-pl2', 'su-b-pl'];
+test('v771: karta „Polska” — bloki o Polsce są w niej, a nie w surowcach; bez karty (stare miejsce) zostają w surowcach; dane dopiero po rozwinięciu', () => {
+  for (const L of ['pl', 'en']) {
+    const K = pol771.mk(L, null, false), h = K.pel.innerHTML, ids = [...h.matchAll(/<details class="etfd su-b su-pl[^"]*" id="([\w-]+)"/g)].map(m => m[1]);
+    assert.deepEqual(ids, POL771_BLOKI); assert.ok(!K.pel.hidden && h.startsWith('<div class="etfh">')); assert.ok(h.includes(L === 'pl' ? 'Polska</h2>' : 'Poland</h2>'));
+    POL771_BLOKI.forEach(id => assert.ok(!K.el.innerHTML.includes(`id="${id}"`), id)); assert.ok(K.el.innerHTML.includes('id="su-b-bs2"') && K.el.innerHTML.includes('id="su-b-inx"'), 'reszta surowców bez zmian');
+    assert.ok(!/<summary>[^<]*(?:<[^>]*>)*[^<]*(Polska:|Polska 2:|Poland:|Poland 2:)/.test(h), 'tytuły bloków bez powtarzania nazwy kraju');
+    assert.ok(!K.calls.some(n => /^polska-(rynek|dlug|kapital)$/.test(n)), 'zwinięta karta nic nie pobiera');
+    const Z = pol771.mk(L, null, true); assert.deepEqual(Z.calls.filter(n => /^polska-(rynek|dlug|kapital)$/.test(n)).sort(), ['polska-dlug', 'polska-kapital', 'polska-rynek'], 'rozwinięta: trzy pliki, każdy raz');
+    assert.ok(!/NaN|undefined|null/.test(Z.pel.innerHTML)); if (L === 'en') assert.ok(!/[ąęłśżźćńó]/.test(su295.txt(Z.pel.innerHTML.slice(0, Z.pel.innerHTML.indexOf('<details')))));
+  }
+  const S = su295.mk('pl', SU295_ALL); S.api.suApply(SU295_FILE); POL771_BLOKI.forEach(id => assert.ok(S.el.innerHTML.includes(`id="${id}"`), id));
+  assert.ok(html.indexOf('id="g-polska"') > 0 && html.indexOf('id="g-polska"') < html.indexOf('id="g-surowce"')); assert.ok(html.includes("srvJSON('ai-polska').then(j=>{polAiApply(j);})"));
+});
+test('v771: karta „Polska” — kafle na górze mają te same liczby co bloki pod spodem; brak pliku = „—”, nie zero; otwarte bloki zostają otwarte', () => {
+  const K = pol771.mk('pl', null, true), T = pol771.tiles(K.pel.innerHTML), sp = su295.sp, R = plr361.tiles(sp(plr361.blk(plr361open('pl').el.innerHTML))), D = pld371.tiles(sp(pld371.blk(pld371open('pl').el.innerHTML))),
+    U = plk365.tiles(sp(plk365.blk(plk365open('pl').el.innerHTML)));
+  assert.deepEqual(Object.keys(T), ['nbp', 'zagr', 'det', 'fund', 'ue', 'fdi']);
+  assert.ok(su295.txt(D.zagr).includes(pol771.b(T.zagr)), D.zagr); assert.equal(pol771.b(T.det), pol771.b(D.dl)); assert.equal(pol771.b(T.fund), pol771.b(R.net)); assert.equal(pol771.b(T.fdi), pol771.b(U.in12)); assert.equal('+' + pol771.b(T.ue), pol771.b(U.ytd));
+  assert.ok(sp(K.pel.innerHTML).includes('data-plr="WIG"')); assert.equal(pol771.b(T.nbp), '—');
+  const P = pol771.tiles(pol771.mk('pl', {'polska-rynek': null, 'polska-dlug': null, 'polska-kapital': null}, true).pel.innerHTML); Object.values(P).forEach(x => assert.equal(pol771.b(x), '—', x));
+  const O = pol771.mk('pl', null, true); let d = {open: false}; O.pel.open = ['su-b-pld']; O.pel.querySelector = q => (q === '#su-b-pld' ? d : null); O.api.renderSu(); assert.equal(d.open, true);
+});
+test('v771: „Polska w kilku zdaniach” — w języku strony; stary, zepsuty albo z przyszłości = bez akapitu; znaki specjalne zabezpieczone', () => {
+  const i0 = html.indexOf('/* ===================== v771: karta „Polska”'), i1 = html.indexOf('/* v771: koniec */', i0), at = new Date(Date.now() - 3600e3).toISOString(); assert.ok(i0 > 0 && i1 > i0);
+  const mk = L => new Function('LANG', 't', 'escH', '$', html.slice(i0, i1) + ';return {POL,polAi,polAiApply};')(L, v96src.tFor(L), v96src.escH, () => null);
+  const A = {v: 1, at, pl: 'WIG wzrósł o 3,2%. <b>x</b>', en: 'WIG rose by 3.2%.'}, K = mk('pl'); assert.equal(K.polAi(), ''); K.polAiApply(null); assert.equal(K.POL.ai, null); K.polAiApply(A);
+  const h = K.polAi(); assert.ok(h.includes('WIG wzrósł o 3,2%. &lt;b&gt;x&lt;/b&gt;') && h.includes('To nie jest porada'), h); const E = mk('en'); E.polAiApply(A); assert.ok(E.polAi().includes('WIG rose by 3.2%.') && !E.polAi().includes('wzrósł'));
+  for (const x of [[], {}, {...A, v: 2}, {...A, at: 'x'}, {...A, pl: ''}, {...A, pl: 7}, {...A, pl: 'a'.repeat(1201)}, {...A, at: new Date(Date.now() - 37 * 3600e3).toISOString()}, {...A, at: new Date(Date.now() + 2 * 3600e3).toISOString()}]) { const Z = mk('pl'); Z.polAiApply(x); assert.equal(Z.polAi(), '', JSON.stringify(x).slice(0, 80)); }
+});
+test('v771: kafel stopy — inflacja dochodzi także wtedy, gdy jej plik wczyta się po otwarciu karty; pobranie raz; nowszy plik strony ma pierwszeństwo', () => {
+  const i0 = html.indexOf('/* ===================== v771: karta „Polska”'), src = html.slice(i0, html.indexOf('/* v771: koniec */', i0)), PL = (m, v) => ({c: {PL: {s: [['2026-10', 3.5], [m, v]]}}}), calls = [], czeka = []; let rys = 0;
+  const mk = (L, SP, RRF) => { const S = () => ({l: 1, j: 0, e: 0}); return new Function('LANG', 't', 'escH', '$', 'srvJSON', 'SP', 'RRF', 'PLR', 'PLD', 'PLK', 'plrLoad', 'pldLoad', 'plkLoad', 'suNum', 'nfmt', 'suChg', 'suTone', 'suMon', 'suDay', 'suIco', 'gAgeNote',
+    src + ';return {POL,polLoad,polNbp,podmien(f){renderPol=f;}};')(L, v96src.tFor(L), v96src.escH, () => null, n => { calls.push(n); return {then(f) { czeka.push(() => f(n === 'inflacja' ? PL('2026-11', 3.1) : {})); }}; }, SP, RRF, S(), S(), S(), null, null, null,
+    v => typeof v === 'number', (v, d) => v.toFixed(d).replace('.', L === 'pl' ? ',' : '.'), v => String(v), () => '', m => m, d => d, () => '', () => ''); };
+  const SP = {data: {rows: {PL: {rate: 3.75, d12: -0.25, date: '2026-12-25'}}}};
+  for (const [L, txt, nowy] of [['pl', '3,1%', '2,9%'], ['en', '3.1%', '2.9%']]) {
+    calls.length = 0; rys = 0; const K = mk(L, SP, {f: null}); K.podmien(() => { rys++; }); assert.ok(K.polNbp().includes('3' + (L === 'pl' ? ',' : '.') + '75%') && !K.polNbp().includes(txt), 'przed plikiem: sama stopa');
+    K.polLoad(); K.polLoad(); assert.equal(rys, 0); czeka.splice(0).forEach(f => f()); assert.deepEqual(calls, ['inflacja', 'stopy']); assert.equal(rys, 2); assert.ok(K.polNbp().includes(txt), K.polNbp());
+    const N = mk(L, SP, {f: PL('2026-12', 2.9)}); N.POL.i = PL('2026-11', 3.1); assert.ok(N.polNbp().includes(nowy) && !N.polNbp().includes(txt));
+    assert.ok(mk(L, {data: null}, {f: null}).polNbp().includes('—'));
+  }
 });

@@ -83388,7 +83388,7 @@ class RaportAiV482(unittest.TestCase):
 
     def test_raport_ai_yml(self):
         y = self._wf('raport-ai.yml')
-        self.assertIn("cron: '30 6 * * 1'", y); self.assertIn('workflow_dispatch:', y); self.assertIn("paths: ['.github/workflows/raport-ai.yml', 'narzedzia/raport_ai.py', 'narzedzia/ai_dzis.py', 'narzedzia/ai_obce.py', 'narzedzia/ai_krypto.py', 'narzedzia/ai_stopy.py', 'narzedzia/ai_usa.py', 'narzedzia/at_ocena.cjs']", y)
+        self.assertIn("cron: '30 6 * * 1'", y); self.assertIn('workflow_dispatch:', y); self.assertIn("paths: ['.github/workflows/raport-ai.yml', 'narzedzia/raport_ai.py', 'narzedzia/ai_dzis.py', 'narzedzia/ai_obce.py', 'narzedzia/ai_krypto.py', 'narzedzia/ai_stopy.py', 'narzedzia/ai_usa.py', 'narzedzia/ai_polska.py', 'narzedzia/at_ocena.cjs']", y)
         self.assertIn('runs-on: ubuntu-24.04', y); self.assertIn("python-version: '3.12'", y); self.assertTrue(y.startswith('name:'))
         self.assertIn('ANTHROPIC_API_KEY: ${{ ' + self.LANCUCH + ' }}', y); self.assertIn('GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}', y)
         self.assertIn('permissions: {}\n', y); self.assertIn('    permissions:\n      contents: write          # zapis kontrola/raport-ai.md\n      issues: write', y)
@@ -89246,7 +89246,7 @@ class BudzikAiV678(unittest.TestCase):
         for k in kroki:
             if 'raport_ai.py' in k:
                 self.assertIn("&& inputs.tryb != 'dzis'", k.split('\n')[1], 'raport tygodniowy nie rusza w trybie „dzis”')
-            if 'ai_dzis.py' in k or 'ai_obce.py' in k or 'ai_krypto.py' in k or 'ai_stopy.py' in k or 'ai_usa.py' in k or 'at_ocena.cjs' in k or k.startswith('Darmowy model AI'):
+            if 'ai_dzis.py' in k or 'ai_obce.py' in k or 'ai_krypto.py' in k or 'ai_stopy.py' in k or 'ai_usa.py' in k or 'ai_polska.py' in k or 'at_ocena.cjs' in k or k.startswith('Darmowy model AI'):
                 self.assertNotIn('inputs.tryb', k, 'model i teksty dnia działają w trybie „dzis”')
         self.assertNotIn('${{ inputs', y, 'wartość wejścia nigdy w poleceniu powłoki')
 
@@ -97270,3 +97270,59 @@ class AiZgodnoscV773(unittest.TestCase):
                 self.assertIsNone(m.ocena(' '.join(x for _k, x in m.gotowe(K2, en)), K2, en), 'same gotowe zdania')
         L, w = self._main('ai_stopy', {'stopy': A.ST, 'inflacja': A.INF}, [{'pl': A.PL.replace('tam 3,1%', 'tam 2,1%'), 'en': A.EN}] * 3, A.NOW); self.assertIn('pl: model opisał 2 z 3 faktów; en: cały tekst modelu', L[-1])
         self.assertTrue(w['pl'].startswith(m.gotowe(K)[0][1] + ' W USA stopa procentowa wynosi 4,125%')); self.assertEqual(w['en'], A.EN)
+
+
+class AiPolskaV771(unittest.TestCase):
+    """v771: tekst AI o Polsce — fakty liczone jak kafle karty, ostra kontrola (temat, słowo, kierunek, waluta), wspólna pętla prób z ai_usa.py."""
+    ROOT = os.path.dirname(os.path.abspath(__file__)); NOW = datetime.datetime(2026, 12, 25, 6, 0, tzinfo=datetime.timezone.utc)
+
+    def modul(self):
+        import importlib.util
+        s = importlib.util.spec_from_file_location('v771_ai_polska', os.path.join(self.ROOT, 'narzedzia', 'ai_polska.py')); m = importlib.util.module_from_spec(s); s.loader.exec_module(m); return m
+
+    def pliki(self):
+        d0, W, i = datetime.date(2025, 12, 1), [], 0
+        while d0 <= datetime.date(2026, 12, 23):
+            if d0.weekday() < 5:
+                W.append([d0.isoformat(), 100000.0 + 100 * i]); i += 1
+            d0 += datetime.timedelta(1)
+        W[-1][1] = 150000.0
+        zagr = [150000.0 + 1000 * k for k in range(24)]; b, z = [5000.0] * 24, [1000.0] * 24; b[-1] = 6970.1; z[-1] = 1658.9
+        return {'polska-rynek': {'gpw': {'idx': {'WIG': {'d': W}}}, 'fundusze': {'asof': '2026-11-30', 'm': [['2026-10', 480.0, 12.0, 10.4, 1.583], ['2026-11', 484.9, 12.1, 10.3, 1.767]]}},
+                'polska-dlug': {'pos': {'asof': '2026-10', 's': {'zagr': zagr}}, 'det': {'asof': '2026-11', 'b': b, 'z': z}},
+                'polska-kapital': {'ue': {'asof': '2026-12-24', 'yr': 2026, 'total': 28725.3, 'ydr': {'2025': 12821.4}}}}
+
+    def test_fakty_i_kontrola(self):
+        m, P = self.modul(), self.pliki(); F = m.dane(P, self.NOW); self.assertEqual([x[0] for x in F], ['g', 'z', 'o', 'f', 'e'])
+        V = [r[1] for r in P['polska-rynek']['gpw']['idx']['WIG']['d']]; self.assertEqual(F[0][3][0][0], round((V[-1] / V[-22] - 1) * 100, 1), 'miesiąc = 21 sesji, jak na kaflu')
+        self.assertEqual([y[0] for x in F[1:] for y in x[3]], [173.0, 12.0, 5.3, 1.77, 15.9])
+        pl, en = ' '.join(x[1] for x in F), ' '.join(x[2] for x in F); self.assertIsNone(m.ocena(pl, F)); self.assertIsNone(m.ocena(en, F, True))
+        for a, b in (('173,0 mld zł', '173,0 mld euro'), ('173,0 mld zł', '173,0 mld USD'), ('15,9 mld euro', '15,9 mld zł'), ('wartość wzrosła', 'wartość spadła'), ('października', 'września'), ('5,3 mld zł', '5,3 mln zł'), ('5,3 mld', '12,0 mld'),
+                     ('Do funduszy inwestycyjnych wpłynęło', 'Z funduszy inwestycyjnych odpłynęło'), ('W listopadzie na', 'W październiku na'), ('wpłacono', 'wypłacono'), ('obligacje oszczędnościowe', 'konta oszczędnościowe'),
+                     ('Indeks WIG', 'Indeks WIG20'), ('Unia Europejska wypłaciła Polsce', 'Polska wpłaciła do Unii Europejskiej'), ('1,77', '1,8'), ('15,9 mld euro.', '15,9 mld euro, dzięki dobrej współpracy.'), ('w 2026 roku', 'w 2025 roku'), (F[2][1] + ' ', '')):
+            self.assertIn(a, pl); self.assertIsNotNone(m.ocena(pl.replace(a, b), F), f'{a} → {b}')
+        for a, b in (('173.0 billion PLN', '173.0 billion EUR'), ('15.9 billion EUR', '15.9 billion PLN'), ('received a net', 'lost a net'), ('The European Union paid Poland', 'Poland paid the European Union'), ('In November, 5.3', 'In October, 5.3'),
+                     ('went into savings bonds', 'was withdrawn from savings bonds')):
+            self.assertIn(a, en); self.assertIsNotNone(m.ocena(en.replace(a, b), F, True), f'{a} → {b}')
+
+    def test_braki_i_spadki(self):
+        m, P = self.modul(), self.pliki(); P['polska-rynek']['fundusze']['m'][-1][4] = -2.5; P['polska-dlug']['pos']['s']['zagr'][-1] = 150000.0
+        F = {x[0]: x for x in m.dane(P, self.NOW)}; self.assertTrue(F['f'][1].startswith('Z funduszy inwestycyjnych odpłynęło')); self.assertIn('spadła o 11,0 mld zł', F['z'][1])
+        G = list(F.values()); self.assertIsNone(m.ocena(' '.join(x[1] for x in G), G)); self.assertIsNone(m.ocena(' '.join(x[2] for x in G), G, True))
+        self.assertEqual([x[0] for x in m.dane(P, self.NOW + datetime.timedelta(30))], ['z', 'o', 'f'], 'stara giełda i stare wypłaty wypadają')
+        self.assertEqual(m.dane({}, self.NOW), []); P['polska-kapital']['ue']['ydr'] = {}; P['polska-dlug']['pos']['s']['zagr'][-1] = None
+        self.assertEqual([x[0] for x in m.dane(P, self.NOW)], ['g', 'o', 'f'], 'brak liczby = brak zdania, nie zero')
+
+    def test_przebieg_i_podlaczenie(self):
+        m, P, logi = self.modul(), self.pliki(), []; F = m.dane(P, self.NOW); pl, en = ' '.join(x[1] for x in F), ' '.join(x[2] for x in F)
+        odp = [{'pl': pl.replace('173,0 mld zł', '173,0 mld euro'), 'en': en}, {'pl': pl, 'en': en}]
+        t = tempfile.mkdtemp(); self.addCleanup(shutil.rmtree, t, True); ask = mock.Mock(side_effect=lambda c: {'choices': [{'message': {'content': json.dumps(odp.pop(0))}}]})
+        self.assertEqual(m.main(root=t, now=self.NOW, get=lambda u: P[u.rsplit('/', 1)[1][:-5]], ask=ask, log=logi.append), 0)
+        w = json.load(open(os.path.join(t, 'ai', 'polska.json'), encoding='utf-8')); self.assertEqual((w['v'], w['pl'], w['en'], ask.call_count), (1, pl, en, 2)); self.assertIn('zła waluta', ' '.join(logi))
+        # trzy próby z tym samym błędem: zdania modelu zostają, a zły temat dostaje zdanie z faktów (we właściwej walucie)
+        zly = {'pl': pl.replace('Inwestorzy zagraniczni mieli', 'Zagranica miała').replace('15,9 mld euro', '15,9 mld zł'), 'en': en}; odp[:] = [dict(zly) for _ in range(3)]; ask.reset_mock()
+        self.assertEqual(m.main(root=t, now=self.NOW, get=lambda u: P[u.rsplit('/', 1)[1][:-5]], ask=ask, log=logi.append), 0)
+        w = json.load(open(os.path.join(t, 'ai', 'polska.json'), encoding='utf-8')); self.assertEqual(ask.call_count, 3); self.assertIn('Zagranica miała na koniec', w['pl']); self.assertIn(F[4][1], w['pl']); self.assertNotIn('15,9 mld zł', w['pl']); self.assertEqual(w['en'], en)
+        y = open(os.path.join(self.ROOT, '.github', 'workflows', 'raport-ai.yml'), encoding='utf-8').read(); self.assertLess(y.index('run: python3 narzedzia/ai_usa.py'), y.index('run: python3 narzedzia/ai_polska.py'))
+        self.assertLess(y.index('run: python3 narzedzia/ai_polska.py'), y.index('- name: Raport AI — darmowy model')); self.assertIn('git add ai/polska.json', y)
+        self.assertIn('cp ai/polska.json _site/data/ai-polska.json 2>/dev/null || true', open(os.path.join(self.ROOT, '.github', 'workflows', 'strona.yml'), encoding='utf-8').read())

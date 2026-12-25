@@ -11,7 +11,7 @@ on:
     - cron: '40 5 * * *'   # v599: codzienny tekst AI „Dziś w kilku zdaniach”
   push:
     branches: [main]
-    paths: ['.github/workflows/raport-ai.yml', 'narzedzia/raport_ai.py', 'narzedzia/ai_dzis.py', 'narzedzia/ai_obce.py', 'narzedzia/ai_krypto.py', 'narzedzia/ai_stopy.py', 'narzedzia/ai_usa.py', 'narzedzia/at_ocena.cjs']
+    paths: ['.github/workflows/raport-ai.yml', 'narzedzia/raport_ai.py', 'narzedzia/ai_dzis.py', 'narzedzia/ai_obce.py', 'narzedzia/ai_krypto.py', 'narzedzia/ai_stopy.py', 'narzedzia/ai_usa.py', 'narzedzia/ai_polska.py', 'narzedzia/at_ocena.cjs']
   workflow_dispatch:
     inputs:
       tryb:   # v678: „dzis” = tylko teksty dnia (uruchamia budzik strony, gdy harmonogram się spóźnia); puste = wszystko jak dotąd
@@ -85,6 +85,9 @@ jobs:
       - name: Pieniądz i dług USA w kilku zdaniach — tekst AI z liczb panelu danych urzędowych (v769; bez opłat; każda liczba sprawdzana)
         if: github.event_name != 'schedule' || github.event.schedule == '40 5 * * *'
         run: python3 narzedzia/ai_usa.py
+      - name: Polska w kilku zdaniach — tekst AI z liczb karty „Polska” (v771; bez opłat; każda liczba sprawdzana)
+        if: github.event_name != 'schedule' || github.event.schedule == '40 5 * * *'
+        run: python3 narzedzia/ai_polska.py
       - name: Raport AI — darmowy model na serwerze GitHuba (v597; bez opłat)
         if: vars.AI_PLATNE != 'tak' && github.event.schedule != '40 5 * * *' && inputs.tryb != 'dzis'
         env:
@@ -105,6 +108,7 @@ jobs:
           if [ -f ai/krypto.json ]; then git add ai/krypto.json; fi   # v682
           if [ -f ai/stopy.json ]; then git add ai/stopy.json; fi   # v730
           if [ -f ai/usa.json ]; then git add ai/usa.json; fi   # v769
+          if [ -f ai/polska.json ]; then git add ai/polska.json; fi   # v771
           if [ -f ai/narzedzia-at.json ]; then git add ai/narzedzia-at.json; fi   # v731
           if [ -f ai/dzis.json ]; then git add ai/dzis.json; fi   # v599   # v570: ślad przebiegu — czyta go kontrola strony
           if git diff --cached --quiet; then echo "bez zmian"; else

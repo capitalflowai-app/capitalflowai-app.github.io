@@ -120,6 +120,7 @@ jobs:
           cp ai/krypto.json _site/data/ai-krypto.json 2>/dev/null || true   # v682: tekst AI „Krypto w kilku zdaniach” (zakładka CRYPTO)
           cp ai/stopy.json _site/data/ai-stopy.json 2>/dev/null || true   # v730: tekst AI do karty banków centralnych (stopy i inflacja)
           cp ai/usa.json _site/data/ai-usa.json 2>/dev/null || true   # v769: tekst AI o pieniądzu i długu USA (panel danych urzędowych)
+          cp ai/polska.json _site/data/ai-polska.json 2>/dev/null || true   # v771: tekst AI o Polsce (karta „Polska”)
           cp ai/narzedzia-at.json _site/data/narzedzia-at.json 2>/dev/null || true   # v731: dawna trafność i codzienny sprawdzian narzędzi z „Wykresów”
           cp ai/dzis.json _site/data/ai-dzis.json 2>/dev/null || true   # v599: tekst AI „Dziś” (zapisuje go automat raport-ai.yml); brak pliku = brak karty
           cp data/widoki/*.json _site/data/widoki/ 2>/dev/null || true   # widoki silnika (v35), gdy już będą
