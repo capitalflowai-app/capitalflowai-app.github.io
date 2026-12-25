@@ -15542,7 +15542,8 @@ class PremieV128(unittest.TestCase):
         self.assertAlmostEqual(b['p'], round(exp, 3), places=9)
         self.assertAlmostEqual(b['raw'], round(statistics.median([((84700 + 10 * i) / (84690 + 10 * i) - 1) * 100 for i in range(5, 10)]), 3), places=9)
         self.assertAlmostEqual(b['usdc'], round(statistics.median([((84700 + 10 * i) / (84705 + 10 * i) - 1) * 100 for i in range(5, 10)]), 3), places=9)
-        self.assertEqual((b['n'], b['m'], b['cb'], b['bn'], b['usdt']), (5, '2026-09-27T20:05', 84790.0, 84780.0, 0.9997), 'ceny z ostatniej minuty okna')
+        self.assertEqual((b['n'], b['m'], b['cb'], b['bn'], b['usdt']), (5, '2026-09-27T20:03', 84770.0, 84760.0, 0.9997), 'v764: ceny z minuty, której premia jest medianą')
+        self.assertEqual(b['p'], round((b['cb'] / (b['bn'] * b['usdt']) - 1) * 100, 3), 'pokazane ceny dają pokazany wynik'); self.assertEqual(b['raw'], round((b['cb'] / b['bn'] - 1) * 100, 3))
         e = C['eth']
         self.assertAlmostEqual(e['p'], round((2700 / (2701 * 0.9997) - 1) * 100, 3), places=9); self.assertNotIn('usdc', e)
         self.assertEqual(out['keep'], 400); self.assertEqual(out['at'], zd.NOW)
@@ -15553,12 +15554,12 @@ class PremieV128(unittest.TestCase):
         k.update({('bn', 'BTCUSDT', i): 84700.0 + 10 * i + 20 for i in range(10)})
         b2 = self.bp(_PrRynek(self.px_live(k)), {'h_cb': self.hist_full()})['now']['cb']['btc']
         self.assertLess(b2['raw'], 0); self.assertGreater(b2['p'], 0)
-        # v2: cena USDT-USD w kaflu z minuty cen (ostatniej w oknie); każda minuta przeliczana własną ceną USDT; minuta z odstającą ceną — mediana
+        # v2: cena USDT-USD w kaflu z minuty cen; każda minuta przeliczana własną ceną USDT; minuta z odstającą ceną — mediana
         ku = {('cb', 'USDT-USD', i): round(0.9990 + 0.0001 * i, 4) for i in range(10)}
         ku[('cb', 'BTC-USD', 7)] = 86000.0
         b3 = self.bp(_PrRynek(self.px_live(ku)), {'h_cb': self.hist_full()})['now']['cb']['btc']
         cbp = lambda i: 86000.0 if i == 7 else 84700.0 + 10 * i   # noqa: E731
-        self.assertEqual((b3['usdt'], b3['m']), (0.9999, '2026-09-27T20:05'), 'USDT-USD z minuty 20:05 (ostatniej w oknie), nie z innej')
+        self.assertEqual((b3['usdt'], b3['m']), (0.9996, '2026-09-27T20:02'), 'USDT-USD z minuty cen (premia = mediana okna), nie z innej')
         self.assertAlmostEqual(b3['p'], round(statistics.median([(cbp(i) / ((84690 + 10 * i) * (0.9990 + 0.0001 * i)) - 1) * 100 for i in range(5, 10)]), 3), places=9)
         self.assertLess(b3['p'], 0.2, 'minuta z premią +1,5 % nie przesuwa mediany (średnia dałaby ok. +0,33 %)')
 
@@ -16013,7 +16014,8 @@ class PremieKoreaV129(unittest.TestCase):
         b = K['btc']
         exp = statistics.median([((106_000_000 + 1000 * i) / ((84700 + 10 * i) * self.FX) - 1) * 100 for i in range(5, 10)])
         self.assertAlmostEqual(b['p'], round(exp, 3), places=9)
-        self.assertEqual((b['n'], b['w'], b['m'], b['up'], b['cb']), (5, ['2026-09-27T20:01', '2026-09-27T20:05'], '2026-09-27T20:05', 106_009_000.0, 84790.0))
+        self.assertEqual((b['n'], b['w'], b['m'], b['up'], b['cb']), (5, ['2026-09-27T20:01', '2026-09-27T20:05'], '2026-09-27T20:03', 106_007_000.0, 84770.0))
+        self.assertAlmostEqual(b['p'], (b['up'] / (b['cb'] * K['fx']) - 1) * 100, places=3)   # v764: pokazane ceny dają pokazany wynik
         self.assertAlmostEqual(K['eth']['p'], round((3_380_000 / (2700 * self.FX) - 1) * 100, 3), places=9)
         u = K['usdt']
         self.assertAlmostEqual(u['p'], round((1251 / self.FX - 1) * 100, 3), places=9); self.assertEqual((u['up'], u['n']), (1251.0, 5)); self.assertNotIn('cb', u)
@@ -96653,3 +96655,23 @@ class CushingZRaportuV759(unittest.TestCase):
             return zd.eu_wpsr_tabele_z_zip(bio.getvalue())
         self.assertEqual(sorted(pakiet(False)), list(zd.EU_WPSR_TABELE)); self.assertEqual(pakiet(True)[4], self.T4)
         zr = open(zd.__file__, encoding='utf-8').read(); self.assertIn("en=_prev_cache('energia-usa'))", zr); self.assertIn('    _su_cushing_z_raportu(ctx, en)   # v759', zr)
+
+
+class PremieMinutaV764(unittest.TestCase):
+    """v764: ceny pokazane obok premii pochodzą z minuty, której premia jest medianą okna — z cen da się odtworzyć wynik."""
+
+    def test_minuta(self):
+        b = {f'2026-12-25T10:0{i}': 100.0 for i in range(5)}
+        a = dict(zip(b, (100.3, 100.0, 100.9, 100.1, 99.0)))
+        p, u = zd.pr_prem(a, b, before='2026-12-25T10:09', need=3)
+        m = zd._pr_minuta(a, b, p, u)
+        self.assertEqual(m, '2026-12-25T10:03'); self.assertAlmostEqual((a[m] / b[m] - 1) * 100, p, places=9)
+        self.assertEqual(zd._pr_minuta({k: 100.5 for k in b}, b, 0.5, u), '2026-12-25T10:04', 'remis: najpóźniejsza minuta')
+
+    def test_parzyscie_i_kurs(self):
+        a = {'2026-12-25T10:01': 1490.0, '2026-12-25T10:02': 1500.0, '2026-12-25T10:03': 1510.0, '2026-12-25T10:04': 1540.0}
+        b = {m: 1.0 for m in a}
+        p, u = zd.pr_prem(a, b, fx=1500.0, before='2026-12-25T10:09', need=3)
+        m = zd._pr_minuta(a, b, p, u, fx=1500.0)
+        self.assertEqual(m, '2026-12-25T10:03', 'cztery minuty: mediana między dwiema — bliższa albo późniejsza')
+        self.assertIn(m, u)

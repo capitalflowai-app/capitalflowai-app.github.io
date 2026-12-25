@@ -28541,29 +28541,14 @@ const st388 = (() => {
   return {C, DAY, ser, own, html1};
 })();
 
-test('v388 (CRYPTO-2): panel emitentów — bez własnej serii zmiany wg monet z migawek listy i jasne zdanie o różnicy miar; z własną świeżą serią zmiany z niej i zdanie o źródle', () => {
-  const h0 = st388.html1('pl', ST363_F);
-  assert.ok(h0.includes('Rezerwa w walucie i papierach skarbowych'), 'sekcja zabezpieczenia jest');
-  assert.ok(h0.includes('Zmiany 7 i 30 dni w tym panelu to suma zmian monet między migawkami listy') && h0.includes('więc różnią się od zmiany podaży łącznej'), 'zdanie o różnicy miar');
-  assert.ok(!h0.includes('Własna seria zbiera się od'), 'plik bez serii listy — bez daty początku'); assert.ok(!h0.includes('liczone z własnej serii dobowej listy monet'));
-  const m0 = st363.txt(h0); assert.ok(m0.includes('7 dni −1,66 mld USD · 30 dni −1,81 mld USD'), 'wiersz zabezpieczenia: wartości z migawek listy: ' + m0.slice(m0.indexOf('Rezerwa'), m0.indexOf('Rezerwa') + 160));
-  /* z własną serią */
-  const f = st388.own(), h1 = st388.html1('pl', f), t1 = st363.txt(h1);
-  assert.ok(t1.includes('7 dni +1,11 mld USD · 30 dni +2,22 mld USD'), 'zabezpieczone rezerwą: własna seria: ' + t1.slice(t1.indexOf('Rezerwa'), t1.indexOf('Rezerwa') + 160));
-  assert.ok(t1.includes('7 dni −333 mln USD · 30 dni +444 mln USD') && t1.includes('7 dni +5,0 mln USD · 30 dni −6,0 mln USD'), 'kryptowaluty i algorytm z własnej serii: ' + t1);
-  assert.ok(t1.includes('liczone z własnej serii dobowej listy monet (do 13 paź 2026)') && !t1.includes('to suma zmian monet między migawkami'), 'zdanie o źródle zmian');
-  assert.ok(t1.includes('mogą się nieco różnić od zmiany podaży łącznej'), 'zawsze uczciwa uwaga o drugiej mierze');
-  /* kolory kierunku z pokazanej liczby */
-  assert.ok(/class="pos">\+1,11 mld USD<\/span>/.test(h1) && /class="neg">−333 mln USD<\/span>/.test(h1) && /class="pos">\+444 mln USD<\/span>/.test(h1), 'kolor z pokazanej liczby');
-  /* seria stoi (ostatnia doba starsza niż wczoraj) → migawki listy i zdanie o różnicy */
-  const st = st388.own(); ['tot', 'mf', 'mc', 'ma'].forEach(k => { st.hist[k] = st.hist[k].slice(0, 27); });
-  const h2 = st363.txt(st388.html1('pl', st)); assert.ok(h2.includes('7 dni −1,66 mld USD · 30 dni −1,81 mld USD') && h2.includes('Zmiany 7 i 30 dni w tym panelu to suma') && h2.includes('Własna seria zbiera się od 13 wrz 2026'), 'nieświeża seria: ' + h2);
-  /* jedna z serii bez zmian (brak punktu 30 dób) → nie udajemy, że wszystko z własnej serii */
-  const pa = st388.own(); pa.zm.mc = {'7': -333333333, '30': null};
-  const h3 = st363.txt(st388.html1('pl', pa)); assert.ok(h3.includes('Zmiany 7 i 30 dni w tym panelu to suma') && h3.includes('7 dni −333 mln USD · 30 dni +') , 'częściowa seria: zdanie o różnicy miar');
-  /* seria w zm bez liczb (null) → wartości z listy, nigdy zero */
-  const nu = st388.own(); nu.zm.mf = {'7': null, '30': null};
-  const h4 = st363.txt(st388.html1('pl', nu)); assert.ok(h4.includes('7 dni −1,66 mld USD · 30 dni −1,81 mld USD'), 'brak własnej zmiany → lista monet, nie zero');
+test('v388/v764 (CRYPTO-2): panel emitentów — zmiany grup to zawsze suma zmian monet; skok własnej serii (moneta wypadła z listy i wróciła) niczego nie zmienia', () => {
+  const chg = 'Zmiany 7 i 30 dni w tym panelu to suma zmian monet między migawkami listy', w = '7 dni −1,66 mld USD · 30 dni −1,81 mld USD';
+  const h0 = st363.txt(st388.html1('pl', ST363_F));
+  assert.ok(h0.includes('Rezerwa w walucie i papierach skarbowych') && h0.includes(chg) && h0.includes('więc różnią się od zmiany podaży łącznej') && h0.includes(w), h0.slice(0, 600));
+  const f = st388.own(), h1 = st363.txt(st388.html1('pl', f));   /* plik z własną serią: +1,11 mld, −333 mln, +444 mln … */
+  assert.ok(h1.includes(w) && h1.includes(chg), 'wartości z listy monet mimo własnej serii');
+  for (const x of ['+1,11 mld', '+2,22 mld', '−333 mln', '+444 mln', 'łasna seria', 'łasnej serii']) assert.ok(!h1.includes(x), x);
+  assert.ok(!html.includes('steOwnZm') && !html.includes('st388.own') && !html.includes('st388.since'));
 });
 
 test('v388 (CRYPTO-2): sumy podaży — zdanie z dwiema liczbami i datami tylko gdy plik krypto jest i liczby się różnią; teksty w 10 językach z tymi samymi znacznikami', () => {
@@ -28586,7 +28571,7 @@ test('v388 (CRYPTO-2): sumy podaży — zdanie z dwiema liczbami i datami tylko 
   assert.ok(!render({cur: 313065936055, asof: '2026-10-13'}, st388.own()).includes('Suma podaży:'), 'te same liczby po zaokrągleniu — bez zdania');
   assert.ok(!render({cur: 0, asof: '2026-10-13'}, st388.own()).includes('Suma podaży:') && !render({cur: 3e11, asof: 'zły'}, st388.own()).includes('Suma podaży:'), 'zły plik krypto — bez zdania, bez liczb');
   assert.ok(!st363.txt(st388.html1('pl', st388.own())).includes('Suma podaży:'), 'brak pliku krypto (krStabh nie istnieje) — bez zdania i bez błędu');
-  const I = v96src.I18N, keys = ['st388.diff', 'st388.since', 'st388.own', 'st388.sums', 'st388.flat'], mk = v => (v.match(/\{\w+\}/g) || []).sort().join();
+  const I = v96src.I18N, keys = ['st388.diff', 'st388.sums', 'st388.flat'], mk = v => (v.match(/\{\w+\}/g) || []).sort().join();
   for (const l of ['pl', 'en']) for (const k of keys) {
     const v = I[l][k]; assert.ok(typeof v === 'string' && v.length > 5, l + ' ' + k); assert.equal(mk(v), mk(I.pl[k]), l + ' ' + k + ': te same znaczniki');
     if (l !== 'en') assert.notEqual(v, I.en[k], l + ' ' + k + ': prawdziwe tłumaczenie'); assert.ok(!/DefiLlama|Tether|Circle|CoinGecko/.test(v), l + ' ' + k + ': bez nazw dostawców');
@@ -37133,7 +37118,7 @@ test('v463: CRYPTO — krótkie karty tokenizowanych aktywów, EN o odświeżani
   const I = g126I18N();
   for (const L of ['pl', 'en']) {
     for (const k of ['rwa463.o', 'rwa463.e']) assert.ok(I[L][k], k + ' w ' + L);
-    for (const k of ['rwa.what', 'rwa.not1', 'rwa.not4', 'a293c.stc.diff', 'stc.not', 'stcw.sub', 'st388.diff', 'st388.own', 'df2.n.fees1', 'df2.n.fees2', 'df2.n.peg1', 'df2.n.peg3', 'df2.n.hack1', 'df2.n.opt', 'eth403.n.l1'])
+    for (const k of ['rwa.what', 'rwa.not1', 'rwa.not4', 'a293c.stc.diff', 'stc.not', 'stcw.sub', 'st388.diff', 'df2.n.fees1', 'df2.n.fees2', 'df2.n.peg1', 'df2.n.peg3', 'df2.n.hack1', 'df2.n.opt', 'eth403.n.l1'])
       assert.ok(I[L][k].length <= 330, k + ' ' + L + ' krótki opis (' + I[L][k].length + ' znaków)');
     assert.ok(!/×|wyroczn|oracle/i.test([I[L]['rwa.what'], I[L]['rwa.not1'], I[L]['rwa.not4']].join(' ')), L + ': bez opisu sposobu liczenia');
   }
@@ -37255,7 +37240,7 @@ test('v465: TRENDY — w słownikach i w szablonach kart linii nie ma zakresu 95
   assert.equal(dict.pl['trd.dw2.b.lvd'], 'ocena od wdrożenia: {v}'); assert.equal(dict.en['trd.dc2.b.lvd'], 'assessment since going live: {v}');
   assert.match(dict.pl['trd.dw2.ans.best'], /rzut monetą/); assert.match(dict.en['trd.dc2.ans.best'], /coin toss/);
   /* data pliku po angielsku: rok czterocyfrowy */
-  assert.ok(html.includes("{day:'2-digit',month:datMc(),year:'numeric',hour:'2-digit',minute:'2-digit'}):'—';};   /* v465"), 'engDate: rok czterocyfrowy');
+  assert.ok(html.includes("{day:'2-digit',month:datMc(),year:'numeric',hour:LANG==='en'?'numeric':'2-digit',minute:'2-digit'}):'—';};   /* v465"), 'engDate: rok czterocyfrowy');
 });
 
 
@@ -42004,4 +41989,30 @@ test('v763: po angielsku kwota ma odstęp przed jednostką („5.9 B USD”) w k
   while ((m = re.exec(html))) if (/\{\w+\}[BMTK]\b/.test(m[2]) || /\d[BMT] (USD|EUR|BTC)\b/.test(m[2])) zle.push(m[1] + '=' + m[2].slice(0, 60));
   assert.deepEqual(zle, []);
   assert.ok(html.includes('"kwy.bln":"{v} T","kwy.mld":"{v} B","kwy.mln":"{v} M"'));
+});
+test('v764: „Wykresy” — tydzień z cen dziennych podaje zmianę i datę z tych samych cen, a nie z całodobowego kontraktu', () => {
+  const a = html.indexOf("const S=X.S,n=S.length,c=S[n-1][4],D=WF.d[m+'|1d'];"), b = html.indexOf('const ds=d==null', a); assert.ok(a > 0 && b > a);
+  const licz = (d1, dz, pr) => new Function('WF', 'X', 'M', 'm', 'wfDoba', html.slice(a, b) + 'return [d,dl];')({d: {'SPX|1d': d1}, dz}, {z: 'p', S: [[0, 0, 0, 0, 7430.93]]}, {pr}, 'SPX', () => null);
+  const kon = {z: 'h', S: [[1, 0, 0, 0, 7430], [2, 0, 0, 0, 7430.1]]}, dz = {SPX: [[1, 0, 0, 0, 7378.44], [2, 0, 0, 0, 7430.93]]};
+  const [d, dl] = licz(kon, dz); assert.ok(Math.abs(d - 0.7114) < 1e-3, String(d)); assert.equal(dl, 'wf.1s');
+  assert.ok(Math.abs(licz({z: 'p', S: dz.SPX}, null)[0] - 0.7114) < 1e-3); assert.equal(licz(kon, null)[0], null); assert.equal(licz(undefined, undefined)[0], null);
+  assert.ok(html.includes('(WF.dz||(WF.dz={}))[m]=S.slice(-2);') && html.includes("dz=E&&E.S&&E.z==='p'?E.S:WF.dz&&WF.dz[WF.m]"));
+});
+test('v764: „Monety na giełdach” — przy każdej monecie dzień danych (bitcoin z bieżącego odczytu, reszta z ostatniej pełnej doby)', () => {
+  const wb = {at: '2026-10-01T10:00:00+00:00', salda: {a: {zm: -100}}, hist: {a: []}}, n = '2026-12-18';
+  const wh = {dobowe: {[n]: {a: {ETH: {in: 90e6, out: 10e6}, USDT: {in: 10e6, out: 60e6}, USDC: {in: 5e6, out: 5e6}}}}};
+  const K = W648.mk('pl', W648.PLIK(), {wb, wh}), T = K.T(), i = T.indexOf('Monety na giełdach'); assert.ok(i > 0, T.slice(0, 300)); const g = T.slice(i, i + 420);
+  assert.ok(/1 paź 2026/.test(g) && (g.match(/18 gru 2026/g) || []).length === 2, g); assert.equal((K.api.wplGie().match(/<small>[^<]* · [^<]*\d{4}<\/small>|<small>[^<]* · \d+ [^<]*<\/small>/g) || []).length, 3, 'trzy wiersze z dniem: ' + g);
+});
+test('v764: opcje — pozycja poniżej 5 mln USD to „<0,01”, a jej put/call jest pominięte', () => {
+  const D = JSON.parse(JSON.stringify(f1z3.fix())), t0 = JSON.stringify(D), f0 = f1z3.mk(); f0.levApply(D); const a = f1z3Details(f0.el.innerHTML, 'lev-vol'); assert.ok(!a.includes('&lt;0,01'));
+  const E = JSON.parse(t0), W = E.dr.BTC.opt.terms || E.dr.BTC.opt.T || Object.values(E.dr.BTC.opt).find(x => Array.isArray(x) && x[0] && x[0].oi_usd !== undefined); assert.ok(Array.isArray(W), Object.keys(E.dr.BTC.opt).join());
+  const r = W.find(x => x.oi_usd > 0 && x.pc != null); r.oi_usd = 1e6; r.pc = 172.33; const f = f1z3.mk(); f.levApply(E); const h = f1z3Details(f.el.innerHTML, 'lev-vol');
+  assert.ok(h.includes('&lt;0,01') && !h.includes('172,33'), 'znikoma pozycja');
+});
+test('v764: loga monet — właściwe pliki PNG (kwadrat 50 px, do 12 kB), nowe pary odmiany, jednoznaczne etykiety EN', () => {
+  for (const c of ['WLD', 'HNT', 'JUP', 'RNDR', 'AAVE', 'MANA', 'POL', 'FIL']) assert.ok(html.includes(c + ":'img/monety/" + c.toLowerCase() + ".png'"), c);
+  assert.ok(html.includes("'wpłat':'wpłaty',transakcji:'transakcje',"));
+  const I = v96src.I18N; assert.equal(I.en['cmc.stab'], 'Stablecoins: market cap'); assert.equal(I.en['cmc.defi'], 'DeFi tokens: market cap'); assert.equal(I.en['f1z3.mo'], 'monthly');
+  assert.ok(!/ostatnich/.test(I.pl['cftc.hist']) && !/last/.test(I.en['cftc.hist'])); assert.ok(!/7 dni/.test(I.pl['l2.n5']) && !/7-day/.test(I.en['l2.n5']));
 });

@@ -26371,7 +26371,7 @@ def _pr_until(blok, venues):
 
 def _pr_cb_now(L, before, seen):
     """Blok now.cb z nóg jednego przebiegu: BTC i ETH — premia poprawiona (USDT→USD), surowa i (BTC) wobec pary z USDC; każda moneta
-    z własnym oknem minut `w`; ceny z ostatniej minuty okna (m)."""
+    z własnym oknem minut `w`; ceny z minuty m, której premia jest medianą okna (v764)."""
     cb, bn = L['cb'], L['bn']
     out = {'win': None, 'seen': seen, 'stale': False, 'why': None}
     ws = []
@@ -26382,15 +26382,14 @@ def _pr_cb_now(L, before, seen):
             continue
         p, used = r
         sub = {m: cb[c][m] for m in used}
-        raw = pr_prem(sub, bn[c], before=before)
-        m = used[-1]
-        o = {'p': _pr_r(p), 'raw': _pr_r(raw[0]) if raw else None, 'n': len(used), 'w': [used[0], m], 'm': m,
+        m = _pr_minuta(cb[c], bn[c], p, used, adj=cb['usdt'])
+        o = {'p': _pr_r(p), 'raw': _pr_r((cb[c][m] / bn[c][m] - 1) * 100), 'n': len(used), 'w': [used[0], used[-1]], 'm': m,
              'cb': round(cb[c][m], 2), 'bn': round(bn[c][m], 2), 'usdt': round(_pr_ffill(cb['usdt'], m), 5)}
         if c == 'btc':
             u = pr_prem(sub, bn.get('usdc') or {}, before=before)
             o['usdc'] = _pr_r(u[0]) if u else None
         out[c] = o
-        ws += [used[0], m]
+        ws += [used[0], used[-1]]
     if ws:
         out['win'] = [min(ws), max(ws)]
     else:
@@ -26726,6 +26725,14 @@ def _pr_fx(out, prev, now, cnt, notes, blok):
     return (dict(p) if p else None), last
 
 
+def _pr_minuta(a, b, p, used, fx=None, adj=None):
+    """v764: minuta okna, której premia jest najbliżej mediany p (przy remisie późniejsza) — ceny pokazane obok wyniku dają ten wynik."""
+    def w(m):
+        k = 1.0 if adj is None else _pr_ffill(adj, m)
+        return (a[m] / (b[m] * (fx or 1.0) * k) - 1) * 100
+    return min(reversed(used), key=lambda m: round(abs(w(m) - p), 9))
+
+
 def _pr_kr_now(L, fx, before, seen, now):
     """Blok now.kr z nóg jednego przebiegu (Upbit, Coinbase) i kursu: BTC i ETH — (Upbit KRW / (Coinbase USD × kurs) − 1) × 100; USDT —
     (Upbit KRW za 1 USDT / kurs − 1) × 100. Kurs z datą (fx_d) i wartością (fx) w bloku; kurs starszy niż PR_FX_MAX_D dni = brak (fx_stale)."""
@@ -26743,11 +26750,11 @@ def _pr_kr_now(L, fx, before, seen, now):
             out[c] = {'p': None, 'n': len([m for m in up[c] if m in b and m < before]), 'why': 'few_minutes'}
             continue
         p, used = r
-        m = used[-1]
-        out[c] = {'p': _pr_r(p), 'n': len(used), 'w': [used[0], m], 'm': m, 'up': round(up[c][m], 2)}
+        m = _pr_minuta(up[c], b, p, used, fx=fx['v'])
+        out[c] = {'p': _pr_r(p), 'n': len(used), 'w': [used[0], used[-1]], 'm': m, 'up': round(up[c][m], 2)}
         if c != 'usdt':
             out[c]['cb'] = round(cb[c][m], 2)
-        ws += [used[0], m]
+        ws += [used[0], used[-1]]
     if ws:
         out['win'] = [min(ws), max(ws)]
     else:
