@@ -27978,7 +27978,7 @@ test('v382 (F11Z3): płynność USA — nagłówek od razu, plik dopiero po rozw
   assert.deepEqual(r.lines, [['pc', 'Zgłoszone: 110 mln USD · operacji: 1'], ['pc', 'Stopa: 4,00%'], ['pc', 'Średnio dziennie z 30 dni roboczych: 43,7 mln USD'], ['pc', 'Najwięcej w 30 dniach roboczych: 1,20 mld USD (' + D('2026-09-30') + ')']]);
   assert.equal(r.when, D('2026-10-15') + ' · wiek(2026-10-15)');
   assert.equal(q.label, 'Odwrotne repo Fed (RRP) — ostatni dzień'); assert.equal(q.val, '1,20 mld USD'); assert.deepEqual(q.lines, [['pc', 'Stopa: 3,75%'], ['pc', 'Średnio dziennie z 30 dni roboczych: 303 mln USD']]);
-  assert.equal(v.label, 'Wolumen rynku repo, usługa DVP (dzień danych)'); assert.equal(v.val, '2,83 bln USD', 'ostatnia wartość serii DVP (2829 mld USD) w bilionach');
+  assert.equal(v.label, 'Wolumen rynku repo, usługa DVP — ostatni dzień'); assert.equal(v.val, '2,83 bln USD', 'ostatnia wartość serii DVP (2829 mld USD) w bilionach');
   assert.deepEqual(v.lines, [['pc', 'Tri-party bez operacji Fed: 2,23 bln USD (' + D('2026-10-09') + ')'], ['pc', 'Repo GCF: 255 mld USD (' + D('2026-10-13') + ')'], ['pc', 'Średnie stopy: DVP 3,90% · tri-party 3,91% · GCF 3,94%']]);
   assert.equal(v.when, D('2026-10-13') + ' · wiek(2026-10-13)', 'serie wolumenów mają własny dzień');
   assert.ok(h.includes('SOFR to stopa jednodniowych pożyczek gotówki') && h.includes('Stałe repo (SRF) to oferta Fed') && h.includes('pochodzą z danych wstępnych'), 'trzy noty');
@@ -41959,4 +41959,22 @@ test('v759: giełdy bez ujawnionych portfeli — liczba zgodna z kaflem, te bez 
   const i = html.indexOf('const gap=gxRows(c).filter('), src = html.slice(i, html.indexOf('/* v759', i));
   const gap = new Function('c', 'gxRows', 'gxNum', src + '\nreturn gap;')({}, () => [{name: 'A', bal: 5, spot: 1}, {name: 'B', bal: null, spot: null}, {name: 'C', bal: null, spot: 7}, {name: 'D', bal: 0, spot: 9}, {name: 'E', spot: 0}], v => typeof v === 'number' && isFinite(v));
   assert.deepEqual(gap, ['D', 'C', 'E', 'B']);
+});
+test('v760: podpisy celów formacji rysowane po wszystkich liniach — linia drugiego celu nie przekreśla podpisu pierwszego', () => {
+  const rys = new Function('E', `const LANG='pl',LOCALE={pl:'pl-PL'},TK_CN={},st={anim:false},page='charts',window={devicePixelRatio:1};const {fetch,srvJSON,kcSeries,Date}=E;const t=(k,v)=>k+(v?JSON.stringify(v):''),escH=x=>String(x),nfmt=(v,d=0)=>v.toFixed(d),nSg=(v)=>v>0?'+':v<0?'−':'';
+    ${V669.src}; return {WF,WF_F,wfRys,wfWid};`)({fetch: () => Promise.reject(new Error('sieć')), srvJSON: () => Promise.resolve(null), Date});
+  const op = [], x = new Proxy({}, {get: (o, k) => k === 'measureText' ? () => ({width: 20}) : k in o ? o[k] : (...a) => { if (k === 'setLineDash' && String(a[0]) === '2,4') op.push('linia'); if (k === 'fillText' && /^wf\.l\.[zud]\b/.test(a[0])) op.push('podpis'); }, set: (o, k, v) => { o[k] = v; return true; }});
+  const S = V669.lam(V669.TR), F = rys.WF_F.szukaj(S, 1).slice(0, 1); F.push({...F[0]}); F.n = S.length; rys.WF.d['BTC|4h'] = {S, z: 'b'};
+  const C = new Proxy({f: ['#1', '#2', '#3']}, {get: (o, k) => o[k] || '#000'}), cv = {width: 0, height: 0, parentElement: {getBoundingClientRect: () => ({width: 900, height: 400})}, getContext: () => x};
+  rys.wfRys(cv, 'BTC', '4h', F, {c: C, v: rys.wfWid(S.length, F, 80), mini: 0});
+  assert.ok(op.filter(o => o === 'podpis').length >= 2, op.join()); assert.equal(op.filter(o => o === 'linia').length, op.filter(o => o === 'podpis').length); assert.ok(op.lastIndexOf('linia') < op.indexOf('podpis'), op.join());
+});
+test('v760: emisja długu USA poniżej zera ma wyjaśnienie, dodatnia nie; poprawione angielskie teksty', () => {
+  const kaf = v => { const j = sk383.J(), r = j.dlug.d[j.dlug.d.length - 1]; r[1] = v; r[2] = 0; return L => sk383.tiles(sk383.mk(L, sk383.files(j), {open: true}).html())[2].lines.map(z => z[1]).join(' | '); };
+  assert.ok(kaf(-5)('pl').includes('minus to drobna korekta — tego dnia nie było nowej emisji'), kaf(-5)('pl')); assert.ok(kaf(-5)('en').includes('minus is a small correction — nothing new was issued that day'));
+  assert.ok(!/korekta/.test(kaf(500)('pl')) && !/correction/.test(kaf(500)('en')) && !/korekta/.test(kaf(0)('pl')));
+  const E = v96src.I18N.en, P = v96src.I18N.pl;
+  assert.equal(E['iw401.fo.k.cambio'], 'Brazilian real at the end of {y}'); assert.ok(!/eal exchange rate/.test(JSON.stringify([E['iw401.fo.sub'], E['iw401.fo.c.cambio']])));
+  assert.ok(!/reported errors/.test(E['etf.meta.errs2']) && /some other sources/.test(E['etf.meta.errs2']));
+  assert.ok(/ostatni dzień$/.test(P['usl382.k.vol']) && /latest day$/.test(E['usl382.k.vol'])); assert.ok(/automatyczne pobieranie/.test(P['pn.not3']) && /automated downloads/.test(E['pn.not3']));
 });
