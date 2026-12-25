@@ -38265,6 +38265,7 @@ def main():
     META['ok']['soma_sklad'] = plyn_czesc('soma-sklad', 'NY Fed portfel Fed (skład)', lambda p: build_soma_sklad(p), SK_DUE, SK_PRZED, SK_PO)
     META['ok']['eurosystem'] = plyn_czesc('eurosystem', 'EBC bilans Eurosystemu (pozycje)', lambda p: build_eurosystem(p), EU_DUE, EU_PRZED, EU_PO)
     META['ok']['hedge'] = plyn_czesc('hedge', 'OFR fundusze hedgingowe', lambda p: build_hedge(p), HF_DUE, HF_PRZED, HF_PO)
+    pieniadz_usa(fred_key)   # v766: rezerwy banków w Fed, główni dealerzy, kto kupuje na aukcjach
     # v355 (zwiad 2): salda TARGET krajów strefy euro (EBC, miesięcznie): najwyżej raz na dobę; awaria albo bramka (suma sald ≠ 0) = poprzedni plik i błąd
     prev_tg = previous('target')
     if prev_tg and fresh(prev_tg, TG_EVERY):
@@ -39223,6 +39224,169 @@ def plyn_czesc(nazwa, etykieta, budowa, due, przed_min, po_min):
         if prev:
             save(nazwa, {**prev, 'proba': NOW})
         return False
+
+
+# ===================== v766: PIENIĄDZ I DŁUG USA — rezerwy banków w Fed, dług u głównych dealerów, kto bierze papiery na aukcjach =====================
+# Trzy małe pliki, każdy z własnym rytmem (plyn_czesc): awaria = poprzedni plik z jego datą i nową chwilą próby; brak liczby = brak wiersza, nigdy zero.
+#  (1) data/rezerwy-fed.json — bilans Fed (H.4.1, stan na środę, wydanie w czwartek): rezerwy banków, reverse repo z zagranicznymi bankami centralnymi, pożyczki okna dyskontowego.
+#      Sprawdzone 25.12.2026 z komunikatem Fed za 16.12: 2 919,5 / 329,6 / 8,9 mld USD. Nie mieszać ze średnimi tygodnia (WRESBAL, WREPOFOR).
+#  (2) data/dealerzy.json — pozycje netto głównych dealerów (NY Fed, środa, wydanie w czwartek tydzień później): obligacje skarbowe (z TIPS i FRN), hipoteczne agencji, firm.
+#      716 tygodni od 3.04.2013 bez luk; próg skoku: DL_SKOK.
+#  (3) data/aukcje-kto.json — przydziały na aukcjach wg rodzaju kupującego (Skarb USA, od X 2009; obligacje 2× w miesiącu, bony raz): miesiące i ostatnie aukcje.
+#      Nazwa pliku zmienia się z każdym wydaniem, więc odnośnik jest brany ze strony wydawcy. Udział liczymy od sumy bez Fed (Fed dostaje papiery poza aukcją).
+RZF_KODY = (('WRBWFRBL', 'rezerwy banków'), ('WLRRAFOIAL', 'reverse repo z zagranicą'), ('WLCFLPCL', 'okno dyskontowe'))
+RZF_N, RZF_MIN = 105, 52
+RZF_ZAKRES = ((2e5, 1e7), (0.0, 2e6), (0.0, 2e6))   # mln USD
+RZF_SKOK = 0.35                                      # rezerwy: tygodniowa zmiana o więcej niż 35% = zła seria albo skala (906 tygodni od VI 2009: największa 21,9% — 7.10.2015, potem 20,7% — 25.03.2020)
+RZF_DUE, RZF_PRZED, RZF_PO = (8, 21, 0), 24 * 60, 3 * 60
+DL_URL = 'https://markets.newyorkfed.org/api/pd/get/{k}.json'
+DL_KODY = (('PDPOSGST-TOT', 'obligacje skarbowe'), ('PDPOSMBS-TOT', 'hipoteczne agencji'), ('PDPOSCS-TOT', 'firm'))
+DL_N, DL_MIN = 105, 52
+DL_ZAKRES = (-3e5, 2e6)                              # mln USD; pozycja netto bywa ujemna
+DL_SKOK = 2.5e5                                      # mln USD na tydzień — większa zmiana = błąd skali (w 716 tygodniach od 2013 r. największa 80 668 — 27.11.2024)
+DL_DUE, DL_PRZED, DL_PO = (15, 21, 30), 24 * 60, 6 * 60
+AKT_STRONA = 'https://home.treasury.gov/data/investor-class-auction-allotments'
+AKT_RE = re.compile(r'''href\s*=\s*["']?(/system/files/[^"'\s>]*IC-(Coupons|Bills)\.xls)["'\s>]''', re.I)
+AKT_KOL = ('issue date', 'security', None, 'cusip', 'maturity date', 'total issue', 'federal reserve', 'depository', 'individuals', 'dealers', 'pension', 'investment funds', 'foreign', 'other')
+AKT_MIES, AKT_OST = 121, 24                          # miesięcy (10 lat i rok do porównania) i ostatnich aukcji obligacji w pliku
+AKT_TOL = 0.02                                       # mld USD — suma grup wobec całości (zaokrąglenia wydawcy; największa różnica w plikach z 7 i 22.12.2026: 0,00000000000001)
+AKT_DUE, AKT_PRZED, AKT_PO = (20, 12, 0), 24 * 60, 6 * 60
+
+
+def build_rezerwy_fed(key, prev=None):
+    """data/rezerwy-fed.json: d = [[środa, rezerwy banków, reverse repo z zagranicą, okno dyskontowe]] w mln USD (tylko środy z kompletem trzech liczb)."""
+    if not key:
+        raise RuntimeError('brak klucza FRED')
+    S = []
+    for sid, _ in RZF_KODY:
+        time.sleep(FRED_SLEEP)
+        S.append(su_fred_parse(get_json(f'{FRED}?series_id={sid}&api_key={key}&file_type=json&sort_order=desc&limit={RZF_N}')))
+    d = [[x] + [round(s[x]) for s in S] for x in sorted(set(S[0]) & set(S[1]) & set(S[2]))][-RZF_N:]
+    if len(d) < RZF_MIN:
+        raise RuntimeError(f'tylko {len(d)} wspólnych tygodni (min. {RZF_MIN})')
+    for r in d:
+        if any(not a <= v <= b for v, (a, b) in zip(r[1:], RZF_ZAKRES)):
+            raise RuntimeError(f'wartość z dnia {r[0]} poza zakresem: {r[1:]}')
+    for a, b in zip(d, d[1:]):
+        if abs(b[1] / a[1] - 1) > RZF_SKOK:
+            raise RuntimeError(f'skok rezerw {a[0]} → {b[0]} o więcej niż {RZF_SKOK:.0%}')
+    return _v766_nowszy('Rezerwy banków', prev, {'v': 1, 'at': NOW, 'src': FRED_CITE, 'api_note': FRED_API_NOTE, 'url': 'https://www.federalreserve.gov/releases/h41/', 'unit': 'mln USD',
+                                                 'asof': d[-1][0], 'cols': ['date', 'reserves', 'foreign_rrp', 'primary_credit'], 'd': d})
+
+
+def _v766_nowszy(lab, prev, out):
+    """Źródło ze starszym dniem niż poprzedni plik = poprzedni plik bez zmian (z uwagą w meta)."""
+    if isinstance(prev, dict) and isinstance(prev.get('asof'), str) and prev['asof'] > out['asof']:
+        META['notes'].append(f'{lab}: źródło pokazuje {out["asof"]}, a poprzedni plik ma {prev["asof"]} — zostaje poprzedni')
+        return {**prev, 'at': NOW, 'proba': None}
+    return out
+
+
+def parse_dealerzy(j, kod):
+    """NY Fed (pd/get) → {dzień: mln USD}; wartość niebędąca liczbą („*” = utajniona) = brak dnia."""
+    R = (j.get('pd') or {}).get('timeseries') if isinstance(j, dict) else None
+    if not isinstance(R, list) or not R:
+        raise RuntimeError(f'{kod}: brak wierszy')
+    out = {}
+    for r in R:
+        d, v = (_plyn_dzien(r.get('asofdate')), _num(r.get('value'))) if isinstance(r, dict) and r.get('keyid') == kod else (None, None)
+        if d and v is not None and v == v:
+            out[d] = v
+    return out
+
+
+def build_dealerzy(prev=None):
+    """data/dealerzy.json: d = [[środa, dług skarbowy, hipoteczne agencji, firm]] w mln USD (pozycje netto), peak = najwyższa pozycja w długu skarbowym od 2013 r."""
+    S = []
+    for k, _ in DL_KODY:
+        S.append(parse_dealerzy(json.loads(_plyn_get(DL_URL.format(k=k))), k)); time.sleep(0.5)
+    dni = sorted(set(S[0]) & set(S[1]) & set(S[2]))
+    if len(dni) < DL_MIN:
+        raise RuntimeError(f'tylko {len(dni)} wspólnych tygodni (min. {DL_MIN})')
+    d = [[x] + [round(s[x]) for s in S] for x in dni]
+    for r in d:
+        if any(not DL_ZAKRES[0] <= v <= DL_ZAKRES[1] for v in r[1:]):
+            raise RuntimeError(f'pozycja z dnia {r[0]} poza zakresem: {r[1:]}')
+    for a, b in zip(d, d[1:]):
+        if abs(b[1] - a[1]) > DL_SKOK:
+            raise RuntimeError(f'skok pozycji {a[0]} → {b[0]}: {a[1]} → {b[1]} mln USD')
+    mx = max(d, key=lambda r: r[1])
+    return _v766_nowszy('Główni dealerzy', prev, {'v': 1, 'at': NOW, 'src': 'Federal Reserve Bank of New York — Primary Dealer Statistics', 'url': 'https://www.newyorkfed.org/markets/counterparties/primary-dealers-statistics',
+                                                  'unit': 'mln USD', 'asof': d[-1][0], 'cols': ['date', 'treasuries', 'agency_mbs', 'corporate'], 'peak': [mx[0], mx[1]], 'od': d[0][0], 'd': d[-DL_N:]})
+
+
+def parse_aukcje_kto(raw):
+    """Plik .xls Skarbu USA → [[dzień emisji, rodzaj, CUSIP, razem, Fed, banki, osoby, dealerzy, emerytury i ubezpieczenia, fundusze, zagranica, inni]] w mld USD, od najstarszej.
+    Inny układ kolumn, inna jednostka albo suma grup różna od całości = wyjątek (nie zgadujemy, która kolumna jest która)."""
+    A = next(iter(ici_xls(raw).values()))
+    n = max(r for r, _ in A) + 1
+    czysc = lambda x: re.sub(r'\W+', ' ', str(x or '')).strip().lower()   # noqa: E731
+    gl = next((r for r in range(min(n, 15)) if czysc(A.get((r, 0))) == 'issue date'), None)
+    if gl is None or not any('billions of dollars' in czysc(A.get((r, 0))) for r in range(gl)):
+        raise RuntimeError('nieznany układ: brak nagłówka albo jednostki')
+    for c, w in enumerate(AKT_KOL):
+        if w and w not in czysc(A.get((gl, c))):
+            raise RuntimeError(f'nieznany układ: kolumna {c + 1} to „{czysc(A.get((gl, c)))[:40]}”, a nie „{w}”')
+    out = []
+    for r in range(gl + 1, n):
+        a = A.get((r, 0))
+        if isinstance(a, bool) or not isinstance(a, (int, float)):
+            continue
+        w = [A.get((r, c)) for c in range(5, 14)]
+        if any(isinstance(x, bool) or not isinstance(x, (int, float)) or x < 0 for x in w) or not 0 < w[0] < 500:
+            raise RuntimeError(f'wiersz {r + 1}: brak liczby albo kwota poza zakresem')
+        if abs(sum(w[1:]) - w[0]) > AKT_TOL:
+            raise RuntimeError(f'wiersz {r + 1}: suma grup {sum(w[1:]):.3f} ≠ {w[0]:.3f} mld USD')
+        out.append([(datetime.date(1899, 12, 30) + datetime.timedelta(int(a))).isoformat(), str(A.get((r, 1)) or '').strip(), str(A.get((r, 3)) or '').strip()] + w)
+    if not out:
+        raise RuntimeError('brak aukcji w pliku')
+    return sorted(out, key=lambda x: x[0])
+
+
+def _akt_miesiace(R):
+    """Miesiące emisji: [[RRRR-MM, razem bez Fed, banki, osoby, dealerzy, emerytury i ubezpieczenia, fundusze, zagranica, inni]] w mln USD."""
+    M = {}
+    for r in R:
+        w = M.setdefault(r[0][:7], [0.0] * 8)
+        w[0] += r[3] - r[4]
+        for i in range(7):
+            w[i + 1] += r[5 + i]
+    return [[m] + [round(x * 1000) for x in M[m]] for m in sorted(M)][-AKT_MIES:]
+
+
+def build_aukcje_kto(prev=None, dzis=None):
+    """data/aukcje-kto.json: obl / bony = miesiące emisji (mln USD), ost = ostatnie aukcje obligacji. Miesiąc w toku jest w pliku (strona liczy z ostatnich trzech miesięcy)."""
+    txt = _plyn_get(AKT_STRONA)
+    L = {}
+    for h, k in AKT_RE.findall(txt):
+        L.setdefault(k.lower(), 'https://home.treasury.gov' + h)
+    if set(L) != {'coupons', 'bills'}:
+        raise RuntimeError('na stronie wydawcy nie ma odnośników do obu plików (' + (', '.join(sorted(L)) or 'żadnego') + ')')
+    P = {}
+    for k in ('coupons', 'bills'):
+        time.sleep(1.0)
+        st, raw = get_bytes(L[k], timeout=90)
+        if len(raw) > PLYN_MAX_BAJTOW * 3:
+            raise RuntimeError(f'plik {k} ma {len(raw)} B')
+        P[k] = parse_aukcje_kto(raw)
+    dzis = dzis or _ix_dt(NOW).date()
+    for k, R in P.items():
+        if R[-1][0] > (dzis + datetime.timedelta(20)).isoformat() or len(_akt_miesiace(R)) < 60:
+            raise RuntimeError(f'{k}: ostatnia emisja {R[-1][0]}, miesięcy {len(_akt_miesiace(R))}')
+    ost = [[r[0], r[1]] + [round(x * 1000) for x in r[3:12]] for r in P['coupons'][-AKT_OST:]]   # razem, Fed, banki, osoby, dealerzy, emerytury i ubezpieczenia, fundusze, zagranica, inni
+    return _v766_nowszy('Aukcje USA wg kupujących', prev, {
+        'v': 1, 'at': NOW, 'src': 'U.S. Department of the Treasury — Investor Class Auction Allotments', 'url': AKT_STRONA, 'unit': 'mln USD', 'asof': P['coupons'][-1][0], 'asof_bony': P['bills'][-1][0],
+        'cols': ['month', 'public', 'banks', 'individuals', 'dealers', 'pension_insurance', 'funds', 'foreign', 'other'], 'obl': _akt_miesiace(P['coupons']), 'bony': _akt_miesiace(P['bills']), 'ost': ost})
+
+
+def pieniadz_usa(fred_key):
+    """v766: trzy części przebiegu → META['ok']."""
+    META['ok']['rezerwy_fed'] = plyn_czesc('rezerwy-fed', 'Rezerwy banków w Fed', lambda p: build_rezerwy_fed(fred_key, p), RZF_DUE, RZF_PRZED, RZF_PO)
+    META['ok']['dealerzy'] = plyn_czesc('dealerzy', 'Główni dealerzy USA', lambda p: build_dealerzy(p), DL_DUE, DL_PRZED, DL_PO)
+    META['ok']['aukcje_kto'] = plyn_czesc('aukcje-kto', 'Aukcje USA wg kupujących', lambda p: build_aukcje_kto(p), AKT_DUE, AKT_PRZED, AKT_PO)
+
+
+ZRODLA_META.update({'rezerwy_fed': 'fred', 'dealerzy': 'ny-fed', 'aukcje_kto': 'skarb-usa'})   # te same trzy instytucje co dotąd — liczba źródeł bez zmian
 
 
 # ===================== v360 (ETF_ZAPAS): zapas dziennych przepływów ETF krypto z plików emitenta + wstrzymanie po blokadzie 403 =====================

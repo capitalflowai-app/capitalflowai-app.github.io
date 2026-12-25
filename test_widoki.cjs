@@ -42052,3 +42052,63 @@ test('v765: brak liczby na kafelku rentowności to „—”, nie „—%”; ta
   const r = sh => ({ sh, d1: 0, d4: 0, v: 1, dv4: 0 }); f.cofApply({ at: 'x', asof: 'q', order: ['USD', 'CNY', 'CAD', 'OTHC'], rows: { USD: r(56), CNY: r(2.06), CAD: r(2.51), OTHC: r(6) } });
   const h = f.cofHtml(f.COF.data), p = ['>USD<', '>CAD<', '>CNY<', '>cof.oth<'].map(w => h.indexOf(w)); assert.ok(p.every((v, i) => v > 0 && (!i || v > p[i - 1])), p.join());
 });
+/* ===================== v766: rezerwy banków w Fed, główni dealerzy, kto kupuje dług USA na aukcjach ===================== */
+const pu766 = (() => {
+  const i0 = html.indexOf('/* ===================== v357 (zwiad 3): PŁYNNOŚĆ DOLARA'), i1 = html.indexOf('/* v766: koniec */', i0);
+  assert.ok(i0 > 0 && i1 > i0, 'wycinek v357 + v766');
+  const fn = (a, b) => { const x = html.indexOf(a); assert.ok(x > 0, a); return html.slice(x, html.indexOf(b, x)); };
+  const code = html.slice(i0, i1) + '\n' + fn('function aukTerm(', 'function aukType(') + '\n' + fn('function mcMon(', '\n');
+  const srody = n => Array.from({length: n}, (_, i) => new Date(Date.UTC(2026, 11, 16) - (n - 1 - i) * 7 * 864e5).toISOString().slice(0, 10));
+  const REZ = {v: 1, at: '2026-12-25T14:00:00+00:00', asof: '2026-12-16', d: srody(105).map((d, i) => [d, 2919473 + (104 - i) * 1000, 329587, 8921])};
+  const DEAL = {v: 1, at: '2026-12-25T14:00:00+00:00', asof: '2026-12-16', od: '2013-04-03', peak: ['2026-03-25', 557087], d: srody(105).map((d, i) => [d, 474859 - (104 - i) * 500, 109897, 17952])};
+  const M = [];
+  for (let i = 0; i < 36; i++) M.push([new Date(Date.UTC(2024, i, 1)).toISOString().slice(0, 7), 400000, 4000, 8000, i >= 24 ? 60000 : 80000, 0, 284000, i >= 24 ? 44000 : 24000, 0]);
+  const AKT = {v: 1, at: '2026-12-25T14:00:00+00:00', asof: '2026-12-15', asof_bony: '2026-11-27', obl: M, bony: M.slice(0, 35),
+    ost: [['2026-12-15', '10-Year Note', 42000, 2000, 0, 0, 6000, 0, 28000, 6000, 0], ['2026-12-15', '2-Year FRN', 28000, 0, 0, 0, 14000, 0, 14000, 0, 0], ['2026-12-15', '5-Year TIPS Note', 20000, 0, 0, 0, 0, 0, 5000, 15000, 0], ['2026-12-15', 'Coś <b>', 1000, 0, 0, 0, 0, 0, 1000, 0, 0]]};
+  const mk = (L, files, on, opt) => {
+    opt = opt || {};
+    const f0 = html.indexOf('const NF={};'), f1 = html.indexOf('\n', html.indexOf('const k=LANG+d;', f0)), e0 = html.indexOf('const engNum='), m0 = html.indexOf('function instMld(');
+    const F = new Function('LANG', 'LOCALE', html.slice(f0, f1) + '\n' + html.slice(e0, html.indexOf('\n', e0)) + '\n' + html.slice(m0, html.indexOf('\nconst instSign', m0)) + '\nreturn {nfmt, engNum, instMld};')(L, lq357.LOC);
+    const calls = [], errs = [], rer = [];
+    const srv = n => { calls.push(n); const v = files[n]; return {then(f, g) { const go = () => v === 'ERR' ? g(new Error('x')) : f(v === undefined ? null : lq357.clone(v)); if (opt.pend) opt.pend.push(go); else go(); return this; }}; };
+    const api = new Function('t', 'escH', 'nfmt', 'engNum', 'engDate', 'instMld', 'instFoot', 'gtI', 'srvJSON', 'renderInst', 'renderAuk', 'zmOpen', '$', 'LANG', 'LOCALE', 'document', 'console', 'MutationObserver',
+      "'use strict';\n" + code + '\nreturn {LQ, LQ_FILE, lqOk, lqBlock, puOkna, puPelne, puUdz, puNazwa, puPct};')(v96src.tFor(L), v96src.escH, F.nfmt, F.engNum, s => 'D:' + s, F.instMld, d => v96src.escH(d), (k, a) => '[f:' + a + ']', srv,
+      () => {}, () => { rer.push(1); if (opt.naRys) opt.naRys(); }, () => on !== false, () => opt.el || null, L, lq357.LOC, {addEventListener() {}}, {error: m => errs.push(String(m))}, opt.MO || function () { this.observe = () => {}; });
+    return {api, calls, errs, rer};
+  };
+  return {mk, REZ, DEAL, AKT, files: o => Object.assign({'rezerwy-fed': REZ, dealerzy: DEAL, 'aukcje-kto': AKT}, o)};
+})();
+test('v766: rezerwy banków i dealerzy — kwoty, zmiany od właściwej środy, rekord, brak danych to „—” albo komunikat, nigdy zero', () => {
+  const K = pu766.mk('pl', pu766.files()), r = lq357.txt(K.api.lqBlock('rez')), d = lq357.txt(K.api.lqBlock('deal'));
+  assert.deepEqual(K.errs, []); assert.deepEqual(K.calls, ['rezerwy-fed', 'dealerzy']);
+  assert.ok(r.includes('Rezerwy banków w Fed') && r.includes('2 919,5 mld USD') && r.includes('329,6 mld USD') && r.includes('8,9 mld USD'), r);
+  assert.ok(r.includes('−4,0 mld USD (−0,1%) od 2026-11-18') && r.includes('−52,0 mld USD (−1,7%) od 2025-12-17'), r);
+  assert.ok(d.includes('474,9 mld USD') && d.includes('−82,2 mld USD (−14,8%) rekord od 2013 roku: 557,1 mld USD (2026-03-25)') && d.includes('+2,0 mld USD (+0,4%) od 2026-11-18'), d);
+  const R = pu766.mk('en', pu766.files({dealerzy: Object.assign({}, pu766.DEAL, {peak: ['2026-12-16', 474859]})}));
+  const e = lq357.txt(R.api.lqBlock('deal')); assert.ok(/From the record record record since 2013/.test(e), e); assert.ok(!/[ąęółśżźć]/.test(e), e);
+  for (const zly of ['ERR', undefined, Object.assign({}, pu766.REZ, {d: pu766.REZ.d.map((x, i) => i === 104 ? [x[0], null, 1, 1] : x)}), Object.assign({}, pu766.REZ, {asof: '2026-12-23'})]) {
+    const Z = pu766.mk('pl', pu766.files({'rezerwy-fed': zly})), h = lq357.txt(Z.api.lqBlock('rez')); assert.ok(h.includes('Dane chwilowo niedostępne') && !/mld USD/.test(h), h); assert.deepEqual(Z.errs, []);
+  }
+});
+test('v766: kto kupuje dług USA — udziały z trzech pełnych miesięcy bez części dla Fed, miesiąc w toku pominięty, plik dopiero po rozwinięciu karty', () => {
+  const K = pu766.mk('pl', pu766.files()), h = lq357.txt(K.api.lqBlock('akt')); assert.deepEqual(K.errs, []);
+  assert.ok(h.includes('Obligacje, wrz 2026 – lis 2026: 1 200,0 mld USD'), h);
+  assert.ok(/Zagranica 11,0% 12 miesięcy: 10,6% · rok wcześniej: 6,0%/.test(h), h); assert.ok(/Fundusze inwestycyjne 71,0% 12 miesięcy: 71,0%/.test(h), h);
+  const kol = ['Fundusze inwestycyjne', 'Dealerzy i brokerzy', 'Zagranica 1', 'Osoby prywatne', 'Banki', 'Pozostali'].map(w => h.indexOf(w)); assert.ok(kol.every((v, i) => v > 0 && (!i || v > kol[i - 1])), 'od największego udziału, „Pozostali” na końcu: ' + kol);
+  assert.ok(h.includes('Bony skarbowe, wrz 2026 – lis 2026'), 'bony: plik kończy się 27.11 — listopad jest pełny');
+  assert.ok(/10 lat 40,0 mld USD 70,0% 15,0% 15,0%/.test(h) && /2 lata · zmienna stopa 28,0 mld USD 50,0% 0,0% 50,0%/.test(h) && /5 lat · indeksowana inflacją/.test(h), h); assert.ok(!K.api.lqBlock('akt').includes('Coś <b>'), 'nieznana nazwa zabezpieczona');
+  assert.deepEqual(K.api.puPelne([['2026-10'], ['2026-11']], '2026-11-16').map(r => r[0]), ['2026-10']); assert.deepEqual(K.api.puPelne([['2026-10'], ['2026-11']], '2026-11-30').map(r => r[0]), ['2026-10', '2026-11']);
+  const Z = pu766.mk('pl', pu766.files(), false); assert.ok(Z.api.lqBlock('akt').includes('Wczytuję dane')); assert.deepEqual(Z.calls, [], 'karta zwinięta: bez pobierania');
+  const E = pu766.mk('pl', pu766.files({'aukcje-kto': Object.assign({}, pu766.AKT, {obl: pu766.AKT.obl.map((r, i) => i === 5 ? r.slice(0, 7) : r)})})); assert.ok(lq357.txt(E.api.lqBlock('akt')).includes('Dane chwilowo niedostępne'));
+  assert.equal(K.api.puPct(0.04), '<0,1%'); assert.equal(K.api.puPct(0), '0,0%'); assert.equal(K.api.puPct(null), '—');
+  assert.ok(html.includes("${body}${typeof lqBlock==='function'?lqBlock('akt'):''}<p class=\"pfoot\">"));
+});
+test('v766: rozwinięcie karty aukcji — obserwator klasy tylko pobiera plik; rysowanie, które zmienia klasę, nie kręci się w kółko', () => {
+  for (const plik of [undefined, 'ERR', pu766.AKT]) {
+    let cb = null, n = 0; const pend = [];
+    const opt = {el: {}, pend, MO: function (f) { cb = f; this.observe = () => {}; }, naRys: () => { if (++n > 20) throw new Error('pętla rysowania'); cb(); }};   /* silnik kart po każdym rysowaniu zmienia klasę */
+    const K = pu766.mk('pl', pu766.files({'aukcje-kto': plik}), true, opt); assert.ok(cb, 'obserwator założony');
+    cb(); cb(); cb(); assert.equal(K.calls.length, 1, 'jedno pobranie naraz'); assert.equal(n, 0, 'bez rysowania przed przyjściem pliku');
+    pend.splice(0).forEach(f => f()); assert.equal(n, 1, 'jedno rysowanie po przyjściu pliku'); assert.equal(pend.length, 0); assert.deepEqual(K.errs, []);
+  }
+});

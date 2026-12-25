@@ -10246,6 +10246,75 @@ def plynnosc_kontrola(soma, eu, hf, inst=None, now=None):
     return out
 
 
+# ---------------------------------------------------------------- v766: pieniądz i dług USA (rezerwy banków w Fed, główni dealerzy, kto kupuje na aukcjach) ----------------------------------------------------------------
+# Trzy pliki zbieracza czytane z plików strony (bez zapytań): (1) wiek dnia danych: rezerwy — środa, wydanie w czwartek 8 dni później (próg 11 dni), dealerzy — środa, wydanie po ok. 15 dniach
+# od poprzedniej środy (19 dni), aukcje — wydania ok. 7. i 22. dnia miesiąca (32 dni); (2) spójność: dni rosnące, liczby w granicach, rekord dealerów nie mniejszy od ostatniej wartości,
+# suma grup kupujących = razem; (3) zgodność z osobnym plikiem tego samego urzędu (aukcje.json — wyniki aukcji): ta sama kwota emisji. Najwyżej ⚠️; brak pliku zgłasza pętla PLIKI.
+for _n_ in ('rezerwy-fed', 'dealerzy', 'aukcje-kto'):
+    PLIKI.insert(PLIKI.index('krypto-dzien'), _n_)   # przed plikami krypto dziennie (test: PLIKI[-2:] bez zmian)
+    LIMIT_MIN[_n_] = 48 * 60
+AW_BEZ_BLEDU.update({k_: 'pieniądz i dług USA — część z błędem zostaje z datą (v766); wiek danych w wierszu świeżości' for k_ in ('rezerwy_fed', 'dealerzy', 'aukcje_kto')})
+PUK_ETYKIETA = {'rezerwy-fed': 'USA: rezerwy banków w Fed (tygodniowo, stan na środę)', 'dealerzy': 'USA: obligacje u głównych dealerów (tygodniowo)', 'aukcje-kto': 'USA: kto kupuje na aukcjach (dwa razy w miesiącu)'}
+PUK_DNI = {'rezerwy-fed': 11, 'dealerzy': 19, 'aukcje-kto': 32}
+PUK_SUMA_MLN = 5.0      # mln: osiem grup zaokrąglonych do miliona wobec sumy
+PUK_ZGODA_MLN = 60.0    # mln: kwota tej samej emisji w dwóch plikach (w 10 emisjach z XI–XII 2026 największa różnica 4)
+
+
+def pieniadz_usa_kontrola(files, now=None):
+    """→ {'rows', 'uwagi', 'wiersze', 'spojnosc'} (układ jak plynnosc_kontrola)."""
+    F = files if isinstance(files, dict) else {}
+    out = {'rows': [], 'uwagi': [], 'wiersze': [], 'spojnosc': []}
+    zle, now, jest = out['spojnosc'], now or NOW, 0
+    for n, lab in PUK_ETYKIETA.items():
+        j = F.get(n)
+        if not (isinstance(j, dict) and j.get('v') == 1):
+            continue
+        jest += 1
+        d = _pl_k_dzien(j.get('asof'))
+        w = wiek_danych(d, 'day', 'k', now) if d else None
+        st = '?' if w is None else '⚠️' if w > PUK_DNI[n] * 1440 else '✅'
+        out['rows'].append((lab, st, w, d, '' if st == '✅' else f'dzień danych starszy niż {PUK_DNI[n]} dni albo go brak — źródło spóźnia się z publikacją albo plik przestał się odświeżać'))
+        if st != '✅':
+            out['uwagi'].append(f'{lab}: dane z {d or "?"}')
+        if n != 'aukcje-kto':
+            D = j.get('d') if isinstance(j.get('d'), list) else []
+            dni = _pl_k_seria_dni(D, zle, lab) if D else None
+            if not dni or dni[-1] != j.get('asof') or any(len(r) != 4 or any(_pl_k_num(x) is None for x in r[1:]) for r in D):
+                zle.append(f'{lab}: nieczytelna seria albo ostatni dzień inny niż dzień danych')
+            elif n == 'dealerzy' and not (isinstance(j.get('peak'), list) and len(j['peak']) == 2 and (_pl_k_num(j['peak'][1]) or 0) >= max(r[1] for r in D)):
+                zle.append(f'{lab}: rekord mniejszy od wartości z serii')
+            continue
+        for k in ('obl', 'bony'):
+            R = j.get(k) if isinstance(j.get(k), list) else []
+            m = [r[0] for r in R if isinstance(r, list) and len(r) == 9 and all(_pl_k_num(x) is not None for x in r[1:])]
+            if not m or len(m) != len(R) or m != sorted(set(m)):
+                zle.append(f'{lab}: nieczytelne miesiące ({k})')
+            elif any(abs(sum(r[2:]) - r[1]) > PUK_SUMA_MLN for r in R):
+                zle.append(f'{lab}: suma grup inna niż razem ({k})')
+        A = ((F.get('aukcje') or {}).get('last') or []) if isinstance(F.get('aukcje'), dict) else []
+        por, roz = 0, []
+        for r in j.get('ost') if isinstance(j.get('ost'), list) else []:
+            m = re.match(r'(\d+-Year) (TIPS|FRN)?', str(r[1])) if isinstance(r, list) and len(r) == 11 else None
+            if not m or not _pl_k_dzien(r[0]):
+                zle.append(f'{lab}: nieczytelna aukcja w tabeli'); break
+            for a in A:
+                if not isinstance(a, dict) or a.get('term') != m.group(1) or (a.get('type') if a.get('type') in ('TIPS', 'FRN') else None) != m.group(2) or not _pl_k_dzien(a.get('date')) or _pl_k_num(a.get('accepted_bln')) is None:
+                    continue
+                if 0 <= (dt.date.fromisoformat(r[0]) - dt.date.fromisoformat(a['date'])).days <= 12:
+                    por += 1
+                    if abs(a['accepted_bln'] * 1000 - r[2]) > PUK_ZGODA_MLN:
+                        roz.append(f'{r[1]} {r[0]}: {r[2]:.0f} i {a["accepted_bln"] * 1000:.0f} mln USD')
+        if por:
+            out['wiersze'].append((f'kwoty aukcji zgodne z wynikami aukcji ({por} emisji)', '⚠️' if roz else '✅'))
+            if roz:
+                out['uwagi'].append('USA, aukcje: różne kwoty tej samej emisji — ' + '; '.join(roz[:3]))
+    for z in zle[:4]:
+        out['uwagi'].append(f'pieniądz i dług USA (v766): {z}')
+    if jest:
+        out['wiersze'].append(('spójność plików (dni rosnące, rekord, sumy grup)', '⚠️' if zle else '✅'))
+    return out
+
+
 # ---------------------------------------------------------------- v362 (F2Z1): krzywe rentowności (USA, Niemcy, Japonia, strefa euro, Kanada) ----------------------------------------------------------------
 # Plik zbieracza data/krzywe.json: kontrola dzienna czyta go z pliku strony (bez zapytań do sieci) i sprawdza
 # (1) wiek dnia danych każdej krzywej w godzinach roboczych (bez sobót i niedziel; od końca dnia danych). Progi z testu wstecznego — największy wiek tuż przed ukazaniem się
@@ -17987,6 +18056,16 @@ def kontrola():
     except Exception as e:  # noqa
         R['zgodnosc']['plynnosc'] = {'blad': str(e)[:120]}
         R['uwagi'].append(f'płynność i fundusze (v357): kontrola przerwana ({str(e)[:80]})')
+    # 3c-v766. rezerwy banków w Fed, główni dealerzy, kto kupuje na aukcjach USA — z plików strony, bez zapytań; najwyżej ⚠️
+    try:
+        T_ = pieniadz_usa_kontrola(files)
+        for label, st, w, txt, note in T_['rows']:
+            R['swiezosc'].append({'zrodlo': label, 'status': st, 'wiek_min': w, 'data': txt, 'uwaga': note})
+        R['uwagi'] += T_['uwagi']
+        R['zgodnosc']['pieniadz-usa'] = {'spojnosc': T_['spojnosc'], 'wiersze': T_['wiersze']} if T_['rows'] else None
+    except Exception as e:  # noqa
+        R['zgodnosc']['pieniadz-usa'] = {'blad': str(e)[:120]}
+        R['uwagi'].append(f'pieniądz i dług USA (v766): kontrola przerwana ({str(e)[:80]})')
     # 3c-v363. emitenci stablecoinów (data/stable-emitenci.json): wiek raportów Tether i Circle, spójność w pliku, porównania z drugim źródłem — z plików strony, bez zapytań; TYLKO informacja, najwyżej ⚠️
     try:
         os.makedirs(OUT_DIR, exist_ok=True)
@@ -19477,6 +19556,10 @@ def raport_md(R):
             L.append('- Płynność dolara i euro oraz fundusze hedgingowe (z plików strony; porównanie z panelem „dane urzędowe”): ' + (f'? kontrola przerwana ({pz_["blad"]})' if pz_.get('blad') else
                      ('niespójności w pliku: ' + '; '.join(pz_['spojnosc'][:3]) + ' ⚠️ · ' if pz_.get('spojnosc') else '')
                      + ' · '.join(f'{o} {zn}' for o, zn in pz_.get('wiersze') or []) or '—') + '.')
+        pu_ = Z.get('pieniadz-usa')   # v766: brak plików = bez linii
+        if pu_:
+            L.append('- Pieniądz i dług USA: rezerwy banków, główni dealerzy, kupujący na aukcjach (z plików strony): ' + (f'? kontrola przerwana ({pu_["blad"]})' if pu_.get('blad') else
+                     ' · '.join(f'{o} {zn}' for o, zn in pu_.get('wiersze') or []) or '—') + '.')
         kz_ = Z.get('krzywe')   # v362: krzywe rentowności — sprzeczności w pliku i zgodność 10L USA i Niemiec z rynki.json; brak pliku = bez linii
         if kz_:
             L.append('- Krzywe rentowności (z plików strony; porównanie 10L USA i Niemiec z rynki.json): ' + (f'? kontrola przerwana ({kz_["blad"]})' if kz_.get('blad') else
