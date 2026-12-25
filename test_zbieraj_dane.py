@@ -96778,7 +96778,7 @@ class PieniadzUsaV766(unittest.TestCase):
         str_ = '<a href="/system/files/276/December-22-2026-IC-Coupons.xls">c</a><a href=\'/system/files/276/December-7-2026-IC-Bills.xls\'>b</a>'
         def zbuduj(A, B=None, strona=str_):
             ark = {'Coupons': A, 'Bills': B or self.xls()}
-            with mock.patch.object(zd, '_plyn_get', return_value=strona), mock.patch.object(zd, 'get_bytes', side_effect=lambda u, timeout=60: (200, u.encode())), \
+            with mock.patch.object(zd, '_plyn_get', return_value=strona), mock.patch.object(zd, 'get_bytes', side_effect=lambda u, timeout=60: u.encode()), \
                  mock.patch.object(zd, 'ici_xls', side_effect=lambda raw: {'a': ark['Coupons' if b'Coupons' in raw else 'Bills']}):
                 return zd.build_aukcje_kto(None)
         j = zbuduj(self.xls())
@@ -96864,7 +96864,7 @@ class JaponiaKtoV767(unittest.TestCase):
         return b.getvalue().encode('cp932')
 
     def zbuduj(self, **pl):
-        with mock.patch.object(zd, 'get_bytes', side_effect=lambda u, timeout=60: (200, pl.get(u.split('/')[-1][:-4]) or self.plik(u.split('/')[-1][:-4]))):
+        with mock.patch.object(zd, 'get_bytes', side_effect=lambda u, timeout=60: pl.get(u.split('/')[-1][:-4]) or self.plik(u.split('/')[-1][:-4])):
             return zd.build_japonia_kto(None)
 
     def test_odczyt(self):
@@ -97040,3 +97040,28 @@ class AiUsaV769(unittest.TestCase):
         self.assertEqual(m.main(root=t2, now=self.NOW, get=mock.Mock(side_effect=OSError('404')), ask=None, log=logi.append), 0); self.assertIn('za mało świeżych danych', logi[-1]); self.assertEqual(os.listdir(t2), [])
         y = open(os.path.join(self.ROOT, '.github', 'workflows', 'raport-ai.yml'), encoding='utf-8').read(); self.assertLess(y.index('run: python3 narzedzia/ai_stopy.py'), y.index('run: python3 narzedzia/ai_usa.py')); self.assertLess(y.index('run: python3 narzedzia/ai_usa.py'), y.index('- name: Raport AI — darmowy model'))
         self.assertIn('git add ai/usa.json', y); self.assertIn('cp ai/usa.json _site/data/ai-usa.json 2>/dev/null || true', open(os.path.join(self.ROOT, '.github', 'workflows', 'strona.yml'), encoding='utf-8').read())
+
+
+class OdczytBajtowV770(unittest.TestCase):
+    """v770: get_bytes oddaje same bajty. „st, raw = get_bytes(…)” kończyło obie nowe części (aukcje USA wg kupujących, Japonia) błędem „too many values to unpack”, a testy tego nie widziały, bo ich atrapa
+    też oddawała parę. Straż: nikt nie rozpakowuje wyniku get_bytes, a atrapy w testach oddają bajty."""
+
+    def test_nikt_nie_rozpakowuje(self):
+        import ast
+        zle = []
+        for n in ast.walk(ast.parse(open(zd.__file__, encoding='utf-8').read())):
+            if isinstance(n, ast.Assign) and isinstance(n.value, ast.Call) and getattr(n.value.func, 'id', '') == 'get_bytes' and any(isinstance(c, (ast.Tuple, ast.List)) for c in n.targets):
+                zle.append(n.lineno)
+        self.assertEqual(zle, [], 'get_bytes oddaje bajty, nie parę (kod odpowiedzi, treść)')
+
+    def test_prawdziwe_get_bytes(self):
+        jk = JaponiaKtoV767('test_odczyt'); wz = PieniadzUsaV766('test_aukcje_kto')
+        def siec(u, headers=None, timeout=30):
+            f = u.split('/')[-1]
+            return io.BytesIO(jk.plik(f[:-4]) if f.startswith('monthb') else f.encode())
+        with mock.patch.object(zd, '_otworz', siec), mock.patch.object(zd.time, 'sleep'):
+            self.assertEqual(zd.get_bytes('https://example.org/a.xls'), b'a.xls')
+            self.assertEqual(zd.build_japonia_kto(None)['asof'], '2026-11-30')
+            with mock.patch.object(zd, '_plyn_get', return_value='<a href="/system/files/276/December-22-2026-IC-Coupons.xls">c</a><a href="/system/files/276/December-7-2026-IC-Bills.xls">b</a>'), \
+                 mock.patch.object(zd, 'ici_xls', side_effect=lambda raw: {'a': wz.xls()} if isinstance(raw, bytes) else None):
+                self.assertEqual(zd.build_aukcje_kto(None)['asof'], '2026-12-15')

@@ -39367,7 +39367,7 @@ def build_aukcje_kto(prev=None, dzis=None):
     P = {}
     for k in ('coupons', 'bills'):
         time.sleep(1.0)
-        st, raw = get_bytes(L[k], timeout=90)
+        raw = get_bytes(L[k], timeout=90)   # v770: get_bytes oddaje same bajty
         if len(raw) > PLYN_MAX_BAJTOW * 3:
             raise RuntimeError(f'plik {k} ma {len(raw)} B')
         P[k] = parse_aukcje_kto(raw)
@@ -39447,7 +39447,7 @@ def build_japonia_kto(prev=None):
     """data/japonia-kto.json: d = [[RRRR-MM, [akcje: razem i grupy], [obligacje: razem i grupy]]], bez luk, najnowszy na końcu."""
     S = {}
     for k, f, tyt in JK_PLIKI:
-        st, raw = get_bytes(JK_URL.format(f=f), timeout=60)
+        raw = get_bytes(JK_URL.format(f=f), timeout=60)
         S[k] = parse_japonia_kto(raw, tyt); time.sleep(1.0)
     d = [[m, S['ak'][m], S['ob'][m]] for m in sorted(set(S['ak']) & set(S['ob']))][-JK_N:]
     if len(d) < JK_MIN:
