@@ -25119,9 +25119,9 @@ test('v361: giełda — spadek na czerwono, brak zmiany na żółto, krótka his
 
 test('v361: obligacje — rentowność 2, 5 i 10 lat (zmiana w pp w sesji i miesiącu, kolor kierunku, opis najdłuższej serii), zdanie o różnicy do Niemiec i USA, krzywa (ta sama seria miesiąc wcześniej) i rentowność w czasie', () => {
   const K = plr361open('pl'), b = su295.sp(plr361.blk(K.el.innerHTML)), T = plr361.tiles(b), d13 = su295.day('pl', '2026-10-13');
-  assert.ok(T.y2.includes('Obligacje 2-letnie') && T.y2.includes('<b>4,86% <small class="pos">▲ +0,02 pp w sesji</small></b>') && T.y2.includes('interpolacja między seriami') && T.y2.includes('<small class="mtxt pos">▲ +0,19 pp w miesiącu</small>'), T.y2);
+  assert.ok(T.y2.includes('Obligacje 2-letnie') && T.y2.includes('<b>4,86% <small class="pos">▲ +0,02 pp w sesji</small></b>') && !/interpol/.test(T.y2 + T.y10) && T.y2.includes('<small class="mtxt pos">▲ +0,19 pp w miesiącu</small>'), T.y2);
   assert.ok(T.y5.includes('<b>5,85% <small class="pos">▲ +0,02 pp w sesji</small></b>') && T.y5.includes('▲ +0,16 pp w miesiącu'), T.y5);
-  assert.ok(T.y10.includes('Obligacje 10-letnie') && T.y10.includes('<b>6,29% <small class="pos">▲ +0,02 pp w sesji</small></b>') && T.y10.includes('interpolacja albo najdłuższa seria') && T.y10.includes('<small class="mtxt">najdłuższa seria — 9,5 roku do wykupu</small>') && T.y10.includes('▲ +0,13 pp w miesiącu'), T.y10);
+  assert.ok(T.y10.includes('Obligacje 10-letnie') && T.y10.includes('<b>6,29% <small class="pos">▲ +0,02 pp w sesji</small></b>') && T.y10.includes('<small class="mtxt">najdłuższa seria — 9,5 roku do wykupu</small>') && T.y10.includes('▲ +0,13 pp w miesiącu'), T.y10);
   assert.ok(!T.y2.includes('najdłuższa seria —') && T.y2.includes('fixing ' + d13 + ' · wiek(2026-10-13)') && T.y2.includes('<polyline class="arc-l l1"'), 'opis najdłuższej serii tylko przy „10 lat”; dzień fixingu, wiek, mini-wykres');
   /* zdanie: Polska „10 lat” 6,29% minus Niemcy 3,46% = +2,83 pp, minus USA 5,22% = +1,07 pp (ten sam dzień) */
   assert.ok(b.includes('<p class="pnote su-s">Rentowność polskich obligacji „10 lat”: 6,29%; wobec 10-latek: Niemiec +2,83 pp (rentowność 3,46%) · USA +1,07 pp (rentowność 5,22%). Różnica = Polska minus drugi kraj. Dane z dnia ' + d13 + ' · wiek(2026-10-13). Polska seria ma mniej niż 10 lat do wykupu (9,5 roku), więc różnica jest przybliżona.</p>'));
@@ -30408,7 +30408,7 @@ test('v402: włamania — kafle (90 dób, 12 miesięcy, od początku roku, najwi
   assert.ok(/<i class="cur" style="width:61\.\d+%"/.test(h) && h.includes('style="width:100.00%"'), 'słupki względem największego roku; bieżący wyróżniony');
   assert.ok(t.includes('Jak dochodziło do włamań (12 miesięcy) Przejęcie kluczy 717 mln USD · 29% Mosty i transfery między sieciami 700 mln USD · 28%') && t.includes('Kto został okradziony (12 miesięcy) Protokoły DeFi 1,35 mld USD · 55% Giełdy scentralizowane 437 mln USD · 18%'));
   assert.equal(G.hack.length, 12, '6 największych i 6 najnowszych'); assert.deepEqual(G.hack[0].cells.map(c => c.v), ['24 wrz 2026', '387 mln USD', 'Przejęcie kluczy']); assert.ok(G.hack[0].name.includes('Bitget') && G.hack[0].name.includes('Giełdy scentralizowane'));
-  assert.deepEqual(G.hack[8].cells.map(c => c.v), ['2 paź 2026', '<1 mln USD', 'Błędy rozliczania tokenów i udziałów'], 'poniżej 0,5 mln: „<1 mln”');
+  assert.deepEqual(G.hack[8].cells.map(c => c.v), ['2 paź 2026', '0,1 mln USD', 'Błędy rozliczania tokenów i udziałów'], 'v775: lista jest od 0,1 mln, więc mała kwota z jednym miejscem');
   assert.ok(h.includes('<details class="etfd" id="df2-top"><summary>Największe włamania z 12 miesięcy</summary>') && h.includes('<details class="etfd" id="df2-new"><summary>Najnowsze włamania (od 0,1 mln USD)</summary>'));
   assert.ok(t.includes('wpisy bez kwoty liczone są osobno, nie jako zero') && t.includes('Rok bieżący jest niepełny: ostatni wpis z doby 16 paź 2026.'));
   const Z = df2t.clone(DF2_F); Z.hacks.w90 = [0, 0, 0]; Z.hacks.lata[5] = [2026, 0, 0, 0]; const tz = df2tiles(df2html(Z)).slice(8, 12);
@@ -42187,4 +42187,21 @@ test('v774: słupki w jednej grupie mają wspólną kolumnę z liczbą, więc to
   assert.ok(css.includes('.iip-bars{grid-template-columns:minmax(118px,1.3fr) minmax(0,1.7fr) auto;column-gap:8px}.iip-bars>li{grid-column:1/-1;grid-template-columns:subgrid}'), 'to samo w liście krajów');
   assert.ok(html.indexOf('/* v774: wspólna szerokość') > html.indexOf('.iip-bars li{display:grid;'), 'po regule listy krajów');
   assert.ok(html.indexOf('/* v774: wspólna szerokość') > html.indexOf('.secrow{display:grid;grid-template-columns:minmax(110px,1.1fr) 1fr auto;'), 'po regule, którą zmienia');
+});
+
+// ===================== v775: ZERO W KOLORZE ZERA, OBLIGACJE BEZ OPISU LICZENIA, MAŁE KWOTY WŁAMAŃ =====================
+test('v775: wykres słupkowy — kolor z liczby, którą widać: „0,0%” ma kolor zera także przy +0,03; „0,1%” i liczby bez zaokrąglenia do zera jak dotąd', () => {
+  const pct = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(1).replace('.', ',') + '%', K = v157.run(v157.KIT, v157.ENV(), 'wkBars');
+  const kl = (rows, o) => [...K.wkBars(rows, o).matchAll(/<rect class="wk-b ([^"]*)"/g)].map(m => m[1].trim());
+  assert.deepEqual(kl([5, .03, -.04, 0, .06, -3].map((v, i) => ({l: 'x' + i, v, vt: pct(v).replace(/^[+−](?=0,0%)/, ''), tip: ''})), {fmt: pct}), ['pos', 'zer', 'zer', 'zer', 'pos', 'neg']);
+  assert.deepEqual(kl([{l: 'a', v: .02, vt: '+0,0% <small>III kw. 2026</small>', tip: ''}, {l: 'b', v: .02, vt: '<b>0,02%</b>', tip: ''}, {l: 'c', v: .4, vt: '&lt;1 mln', tip: ''}, {l: 'd', v: 7}], {fmt: v => String(v)}), ['zer', 'pos', 'pos', 'pos'], 'dopisek w <small> nie liczy się do liczby, „0,02%” i „<1 mln” to nie zero');
+  assert.deepEqual(kl([{l: 'a', v: .2, vt: '0%', tip: ''}, {l: 'b', v: 9, vt: '9%', tip: ''}], {tone: 'lvl'}), ['lvl', 'lvl'], 'poziomy mają jeden kolor'); assert.deepEqual(kl([{l: 'a', v: .001, vt: '0,0%', cls: 'wl', tip: ''}], {}), ['wl'], 'własna klasa wiersza bez zmian');
+});
+test('v775: lista włamań od 0,1 mln USD pokazuje małe kwoty z jednym miejscem', () => {
+  const i = html.indexOf('const df2HackUsd='), src = html.slice(i, html.indexOf('\nfunction df2HackRow', i));
+  for (const [L, a, b] of [['pl', '0,1 mln USD', '0,5 mln USD'], ['en', '0.1 M USD', '0.5 M USD']]) {
+    const f = new Function('gxNum', 'nfmt', 't', 'df2Usd', src + ';return df2HackUsd;')(v => typeof v === 'number' && isFinite(v), (v, d) => v.toFixed(d).replace('.', L === 'pl' ? ',' : '.'), v96src.tFor(L), v => 'G' + v);
+    assert.equal(f(124993), a); assert.equal(f(499999), b); assert.deepEqual([610000, 13600000, 0, null].map(f), ['G610000', 'G13600000', 'G0', 'Gnull'], 'reszta jak dotąd');
+  }
+  assert.ok(html.includes("${df2HackUsd(r[2])}</span>"));
 });
