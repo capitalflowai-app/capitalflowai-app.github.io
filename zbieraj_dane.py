@@ -167,7 +167,7 @@ ZRODLA_META = {
     'kanada': 'statcan', 'korea': 'fss-korea', 'spw': 'mf-polska', 'meksyk': 'banxico', 'safe': 'safe-chiny', 'jpx': 'jpx',
     'dolar': 'dolarapi',
     'rosja': ('eurostat', 'bis', 'imf'), 'rosja_ue': 'eurostat', 'rosja_bis': 'bis', 'rosja_imts': 'imf', 'rosja_rez': 'imf', 'rosja_bank': 'cbr',   # v353: Rosja z otwartych źródeł międzynarodowych (te same trzy źródła co dotąd — liczba źródeł nie rośnie)
-    'obce': ('nsdl', 'twse', 'hkex', 'bcb', 'tcmb', 'tajlandia'), 'obce_in': 'nsdl', 'obce_tw': 'twse', 'obce_hk': 'hkex', 'obce_br': 'bcb',
+    'obce': ('nsdl', 'twse', 'bcb', 'tcmb', 'tajlandia'), 'obce_in': 'nsdl', 'obce_tw': 'twse', 'obce_br': 'bcb',
     'obce_tr': 'tcmb', 'obce_th': 'tajlandia',
     # --- fundusze i indeksy ---
     'fundusze': ('ssga', 'ishares'), 'swiat-dzien': ('nasdaq', 'ssga', 'ishares'),
@@ -184,7 +184,7 @@ ZRODLA_META = {
     'dzwignia_hl': 'hyperliquid', 'dzwignia_bn': 'binance', 'dzwignia_dr': 'deribit', 'dzwignia_okx': 'okx', 'dzwignia_kr': 'kraken',
     'dzwignia_cb': 'coinbase', 'dzwignia_dy': 'dydx', 'dzwignia_cde': 'coinbase', 'dzwignia_cz': 'coinalyze',
     'premie_cb': 'coinbase', 'premie_bn': 'binance', 'premie_up': 'upbit', 'premie_fx': 'ecb',
-    'rwa': 'defillama', 'rwa-lancuch': (_Z_WEZLY, 'tether'),
+    'rwa': 'defillama', 'rwa-lancuch': _Z_WEZLY,
     'gieldy': 'defillama', 'dex': 'defillama', 'dex_oi': 'defillama',   # v349: salda giełd, DEX i otwarte pozycje — ta sama usługa co stablecoiny i RWA = jedno źródło
     'rwa-emitenci': ('spiko', 'securitize', 'hastra', 'openeden', 'matrixdock', 'centrifuge', 'ondo', 'backed'),
     # --- surowce, Polska, szlaki, gaz, zboża, metale ---
@@ -207,7 +207,7 @@ ZRODLA_META = {
     'polska2_sdds': 'gus', 'polska2_knf': 'knf', 'polska2_wibor': 'gpw-benchmark', 'polska2_wiron': 'gpw-benchmark', 'polska2_mieszk': 'nbp', 'polska2_cpi': 'gus',   # v380: Polska 2 — nadzór bankowy i administrator wskaźników to dwa nowe źródła, urząd statystyczny liczony od v375 (kalendarz2_dane_pl), bank centralny od polska_zloto
     'polska_rynek_gpw': 'gpw', 'polska_rynek_krzywa': 'bondspot', 'polska_rynek_fundusze': 'izfia', 'polska_rynek_czlonkowie': 'gpw',   # v428: członkowie giełdy — ta sama giełda co indeksy, liczba źródeł bez zmian; v361: Polska na rynku dziennie — giełda w Warszawie, rynek obligacji skarbowych, izba funduszy: trzy nowe źródła
     'krzywe_us': 'skarb-usa', 'krzywe_de': 'bundesbank', 'krzywe_jp': 'mof-japonii', 'krzywe_ea': 'ecb', 'krzywe_ca': 'bank-kanady',   # v362: krzywe rentowności — te same pięć instytucji co dotąd (Skarb USA, Bundesbank, MF Japonii, EBC, Bank Kanady): liczba źródeł bez zmian
-    'emit_llama': 'defillama', 'emit_tether': 'tether', 'emit_circle': 'circle',   # v363: emitenci stablecoinów — lista monet (ta sama usługa co podaż stablecoinów), raport Tether (jak karta XAUT) i raport Circle (+1 źródło)
+    'emit_llama': 'defillama', 'emit_circle': 'circle',   # v363: emitenci stablecoinów — lista monet (ta sama usługa co podaż stablecoinów), i raport Circle (+1 źródło); v776: bez pliku emitenta USDT
     'niepewnosc_ciss': 'ecb', 'niepewnosc_epu': 'policyuncertainty', 'niepewnosc_gpr': 'gpr',   # v368 (F8Z4): stres systemowy (EBC — już liczony), niepewność polityki USA i ryzyko geopolityczne: dwa nowe źródła
     # --- własne wyliczenia z innych plików (bez zapytań do sieci) ---
     'trendy': None, 'zloto-krypto': None,
@@ -225,7 +225,7 @@ ZRODLA_WYLACZONE = {
 # odpowiedziało COKOLWIEK); zbiorcza z pamięci ('cached', bez składowych) znaczy, że cały plik jest świeży.
 ZRODLA_SKLADOWE = {
     'instytucje': ('tga', 'rrp', 'soma', 'tgb', 'ilm', 'm3', 'bop', 'mof'),
-    'obce': ('obce_in', 'obce_tw', 'obce_hk', 'obce_br', 'obce_tr', 'obce_th'),
+    'obce': ('obce_in', 'obce_tw', 'obce_br', 'obce_tr', 'obce_th'),
     'dzwignia': ('dzwignia_hl', 'dzwignia_bn', 'dzwignia_dr', 'dzwignia_okx', 'dzwignia_kr', 'dzwignia_cb', 'dzwignia_dy', 'dzwignia_cde', 'dzwignia_cz'),
     'krypto': ('krypto.deriv', 'krypto.defi', 'krypto.fng', 'krypto.mk', 'krypto.stabh', 'krypto.stabc', 'krypto.tvlh'),
 }
@@ -4010,16 +4010,16 @@ import html as _html   # biblioteka standardowa: encje w tabeli HTML NSDL
 NSDL_URL = 'https://www.fpi.nsdl.co.in/web/Reports/Monthly.aspx'
 TWSE_URL = 'https://www.twse.com.tw/rwd/en/fund/BFI82U?type=day&dayDate={d}&response=json'
 TWSE_SLEEP = 2.0          # TWSE blokuje szybkie serie zapytań (ok. 3 na 5 s)
-OBCE_EMPTY_DAYS = 400    # v89: tyle dni pamiętamy dni bez sesji Tajwanu i Hongkongu (kalendarz sesji dla TRENDÓW)
+OBCE_EMPTY_DAYS = 400    # v89: tyle dni pamiętamy dni bez sesji Tajwanu (kalendarz sesji dla TRENDÓW)
 TWSE_MAX = 30             # najwyżej tyle dni na jeden przebieg (pierwszy przebieg: ok. 25 dni sesyjnych)
-TW_BACK_DAYS = 182        # v95: Tajwan i Hongkong — brakujące starsze dni uzupełniane wstecz do ok. 26 tygodni (HKEX trzyma pliki dzienne od 03.2026)
+TW_BACK_DAYS = 182        # v95: Tajwan — brakujące starsze dni uzupełniane wstecz do ok. 26 tygodni
 TW_FX_OBS = 200           # v95: tyle ostatnich kursów FRED (ok. 9 miesięcy) — przeliczenie na USD także dni uzupełnionych wstecz
 NSDL_ARCH = 'https://www.fpi.nsdl.co.in/web/Reports/Archive.aspx'   # v95: archiwum NSDL — pełne miesiące wstecz (formularz, bez klucza)
 NSDL_ARCH_MONTHS = 12     # v95: tyle pełnych miesięcy wstecz
 NSDL_ARCH_MAX = 3         # v95: najwyżej tyle miesięcy archiwum na jeden przebieg
 TW_BACK_MAX = 12          # v95.1: najwyżej tyle starszych dni na źródło na przebieg (przebieg co godzinę ma już ok. 11 z 15 min limitu)
 BACK_BUDGET = 40          # v95.1: sekund na uzupełnianie wstecz jednego źródła w przebiegu — potem przerwa do następnego przebiegu
-TW_BACK_TIMEOUT = 10      # v95.2: limit jednego zapytania wstecz (TWSE, HKEX); budżet liczony razem z nim — twardy limit czasu
+TW_BACK_TIMEOUT = 10      # v95.2: limit jednego zapytania wstecz (TWSE); budżet liczony razem z nim — twardy limit czasu
 NSDL_BACK_BUDGET = 60     # v95.2: archiwum NSDL — sekund na przebieg; jeden miesiąc = formularz (15 s) + wynik (30 s)
 BACK_LATE = 600           # v96: przebieg dłuższy niż 10 min przed krokiem krajów — bez historii wstecz (kraje liczone po ok. 9 min; zapas do 15 min)
 _BACK_LATE_NOTE = [False]
@@ -4028,7 +4028,6 @@ TW_REFRESH_D = 3          # v197: TWSE poprawia liczby sesji po pierwszej publik
                           # 1,2 mld TWD w przepływie zagranicy 30.09) — dni z ostatnich 3 dni kalendarzowych pobierane ponownie…
 TW_REFRESH_H = 3          # v197: …najwyżej co 3 godz. (pole chk: czas ostatniego udanego odczytu dnia)
 TW_REFRESH_NEW = 14       # v198: dzień bez chk (nigdy nie czytany ponownie — wstępne liczby sprzed v197) do 14 dni: jeden ponowny odczyt
-HK_NF_DAYS = 7            # v95.2: brak pliku HKEX za starszy dzień — ponowne pytanie po tygodniu (bez stałej granicy)
 _RUN_T0 = [None]          # v95.2: początek przebiegu (main)
 _CZAS = []                # v185: (plik, sekundy od startu przebiegu) przy każdym zapisie
 CZAS_UWAGA_S = 18 * 60    # v185: przebieg dłuższy = notatka w meta (limit zadania w Actions: 25 min)
@@ -4457,41 +4456,7 @@ def twse_part(prev_tw, key):
             'asof': d[-1][0], 'empty': sorted(empty), **({'pend': pend} if pend else {}), 'd': d}
 
 
-# v67: HKEX Stock Connect — dzienne kupno i sprzedaż akcji w Hongkongu przez inwestorów z Chin kontynentalnych (southbound)
-HKEX_URL = 'https://www.hkex.com.hk/eng/csm/DailyStat/data_tab_daily_{d}e.js'
-HKEX_SLEEP = 1.0
-
-
-def parse_hkex(text):
-    """Plik dzienny HKEX (JS `tabData = [...]`) → [data, netto, kupno, sprzedaż, liczba rynków] w mln HKD (Szanghaj + Shenzhen
-    → Hongkong); dzień bez sesji albo bez kupna/sprzedaży → None. Northbound od 2024 bez podziału na kupno i sprzedaż — pomijamy."""
-    t = str(text)
-    try:
-        j = json.loads(t[t.index('['):t.rindex(']') + 1])
-    except (ValueError, json.JSONDecodeError):
-        return None
-    date, buy, sell, n, sb, bad = None, 0.0, 0.0, 0, 0, 0
-    for m in j if isinstance(j, list) else []:
-        if not isinstance(m, dict) or 'southbound' not in str(m.get('market', '')).lower():
-            continue
-        sb += 1
-        if not m.get('tradingDay'):
-            continue
-        try:
-            tb = m['content'][0]['table']; d = dict(zip(tb['schema'][0], [x['td'][0][0] for x in tb['tr']]))
-        except (KeyError, IndexError, TypeError):
-            bad += 1; continue
-        b, s = _num(d.get('Buy Turnover')), _num(d.get('Sell Turnover'))
-        if b is None or s is None or not re.match(r'^\d{4}-\d{2}-\d{2}$', str(m.get('date', ''))):
-            bad += 1; continue
-        if b == 0 and s == 0:
-            continue      # v73: rynek bez handlu (święto w Chinach kontynentalnych przy otwartym Hongkongu: tradingDay 1, obrót 0,00)
-        date = m['date']; buy += b; sell += s; n += 1
-    if bad:
-        return None       # v73: nieczytelna tabela rynku w dniu sesji = nieczytelny plik (ponowimy), nie dzień z częścią rynków
-    if not n:
-        return False if sb else None   # v69: False = dzień bez sesji (plik z tradingDay 0), None = nieczytelny plik
-    return [date, round(buy - sell, 2), round(buy, 2), round(sell, 2), n]
+# v776: bez giełdy w Hongkongu — jej regulamin zakazuje automatów i pokazywania danych, także za darmo (decyzja właściciela 25.12.2026)
 
 
 def fred_rates(key, sid, limit=60):
@@ -4503,74 +4468,6 @@ def fred_rates(key, sid, limit=60):
         if v and v > 0 and re.match(r'^\d{4}-\d{2}-\d{2}$', str(o.get('date', ''))):
             out[o['date']] = v
     return out
-
-
-def hkex_part(prev_hk, key):
-    prev_hk = prev_hk if isinstance(prev_hk, dict) else {}
-    have = {k: list(v) for k, v in _rows(prev_hk).items()}
-    now_hk = _now_utc() + datetime.timedelta(hours=8)
-    lim = (now_hk.date() - datetime.timedelta(days=OBCE_EMPTY_DAYS)).isoformat()
-    empty = {x for x in prev_hk.get('empty', []) if isinstance(x, str) and x >= lim}
-    fails, bfails, nf_new = [], [], []
-    nf = {k: v for k, v in (prev_hk.get('nf') or {}).items()                  # v95.2: brak pliku za starszy dzień — pytamy znowu po tygodniu
-          if isinstance(k, str) and _age_h(v) is not None and _age_h(v) < 24 * HK_NF_DAYS}
-    for k in [k for k, r in have.items() if len(r) > 3 and r[2] == 0 and r[3] == 0]:
-        del have[k]; empty.add(k)   # v73: dawny zapis „sesja z zerem” w dniu bez handlu → dzień bez sesji
-    recent = tw_dates(set(have), empty, now_hk, first=not have)[-TWSE_MAX:]   # te same zasady dni co dla Tajwanu (UTC+8)
-    back = tw_back(set(have), empty, now_hk, set(recent) | set(nf))[:min(TW_BACK_MAX, max(0, TWSE_MAX - len(recent)))]   # v95: historia wstecz, od najnowszego
-    t0 = time.monotonic(); miss = 0
-    for iso in recent + back:
-        old = iso in back
-        if old and (miss >= 3 or not _back_ok(t0, BACK_BUDGET, HKEX_SLEEP + TW_BACK_TIMEOUT)):
-            break                                        # 3 braki pliku z rzędu albo koniec budżetu czasu — reszta w następnym przebiegu
-        time.sleep(HKEX_SLEEP)
-        try:
-            r = parse_hkex(get_bytes(HKEX_URL.format(d=iso.replace('-', '')), timeout=TW_BACK_TIMEOUT if old else 30).decode('utf-8', 'replace'))
-        except urllib.error.HTTPError as e:
-            if old and e.code == 404:
-                nf[iso] = NOW; nf_new.append(iso); miss += 1; continue   # v95.2: brak pliku za starszy dzień — bez stałej granicy
-            if e.code != 404 or iso < now_hk.date().isoformat():
-                (bfails if old else fails).append(f'{iso}: HTTP {e.code}')   # v69: 404 za dzień roboczy z przeszłości = brak pliku (święta mają plik) — ponowimy;
-                # v329 (Z3-04): starszy dzień (historia wstecz) — notatka „ponowimy”, nie błąd części (jak przy innych wyjątkach i w TWSE)
-            continue
-        except Exception as e:
-            (bfails if old else fails).append(f'{iso}: {e}'); continue
-        if old:
-            miss = 0
-        if r is False:
-            empty.add(iso); continue      # v69: święto w Hongkongu — plik z tradingDay 0
-        if r is None:
-            (bfails if old else fails).append(f'{iso}: nieczytelny plik'); continue
-        have[r[0]] = r[:5]
-    if not have:
-        raise RuntimeError('brak dni' + (f' ({fails[0]})' if fails else ''))
-    if fails:
-        META['errors'].append(mask(f'HKEX: {len(fails)} dni bez odpowiedzi, np. {fails[0]}'))
-    if bfails:
-        META['notes'].append(mask(f'HKEX historia wstecz: {len(bfails)} dni bez odpowiedzi, np. {bfails[0]} — ponowimy'))
-    if nf_new:
-        META['notes'].append(mask(f'HKEX historia wstecz: brak pliku za {len(nf_new)} dni, np. {nf_new[0]} — ponowimy za tydzień'))
-    d = [have[k] for k in sorted(have)][-OBCE_KEEP:]
-    rates = {}
-    if key:
-        try:
-            rates = fred_rates(key, 'DEXHKUS', limit=TW_FX_OBS)
-        except Exception as e:
-            META['errors'].append(mask(f'HKEX kurs FRED DEXHKUS: {e}'))
-    old = _rows(prev_hk)
-    for r in d:
-        rd, rt = _rate_for(rates, r[0])
-        if rt and r[1] is not None:
-            r[5:] = [round(r[1] / rt, 1), rd]
-        elif r[0] in old and len(old[r[0]]) >= 7:
-            r[5:] = old[r[0]][5:7]
-        else:
-            r[5:] = [None, None]
-    return {'at': NOW, 'src': 'HKEX — Stock Connect daily statistics (Southbound: Shanghai + Shenzhen → Hong Kong)',
-            'url': 'https://www.hkex.com.hk/Mutual-Market/Stock-Connect/Statistics/Historical-Daily',
-            'unit': 'mln HKD; ≈ mln USD kursem Fed H.10 (FRED DEXHKUS)',
-            'cols': ['data', 'netto', 'kupno', 'sprzedaż', 'rynki', '≈ mln USD (netto)', 'data kursu'],
-            'asof': d[-1][0], 'empty': sorted(empty), **({'nf': nf} if nf else {}), 'd': d}
 
 
 # v71: Banco Central do Brasil (SGS, bez klucza) — „câmbio contratado”: dzienne przepływy dolarów przez rynek walutowy Brazylii
@@ -5582,7 +5479,6 @@ def build_obce(key, prev=None, evds_key=''):
         prev = {**prev, 'th': th_przelicz(prev['th'])}   # v674: jedna miara w całej historii; przerwa dawnego źródła nie wstrzymuje nowego
     out = {'at': NOW, 'ok': {}, 'errs': {}}   # v77: stan i błędy części — widoczne także przy przebiegach z pamięci
     for part, fn in (('in', lambda: nsdl_part(prev.get('in'))), ('tw', lambda: twse_part(prev.get('tw'), key)),
-                     ('hk', lambda: hkex_part(prev.get('hk'), key)),   # v67: Stock Connect southbound
                      ('br', lambda: bcb_part(prev.get('br'))),   # v71: Brazylia — rynek walutowy (BCB)
                      ('tr', lambda: tcmb_part(prev.get('tr'), evds_key) if evds_key else tcmb_part(prev.get('tr'))),   # v74: Turcja — nierezydenci w papierach (CBRT); v126: z kluczem przez API EVDS
                      ('th', lambda: tajlandia_part(prev.get('th'), key))):   # v674: Tajlandia — zagranica w akcjach i obligacjach
@@ -5622,13 +5518,13 @@ def build_obce(key, prev=None, evds_key=''):
                 out[part] = pp; META['ok']['obce_' + part] = 'cached'; out['ok'][part] = True
                 META['notes'].append(mask(azja_nota({'in': 'NSDL', 'tw': 'TWSE'}[part], pp.get('asof'), _ix_dt(NOW), 'in' if part == 'in' else 'tw', e))[:200])
                 continue
-            META['errors'].append(mask(f"{ {'in': 'NSDL', 'tw': 'TWSE', 'hk': 'HKEX', 'br': 'BCB', 'tr': 'CBRT', 'th': 'Tajlandia'}[part] }: {e}")); META['ok']['obce_' + part] = False
+            META['errors'].append(mask(f"{ {'in': 'NSDL', 'tw': 'TWSE', 'br': 'BCB', 'tr': 'CBRT', 'th': 'Tajlandia'}[part] }: {e}")); META['ok']['obce_' + part] = False
             if isinstance(prev.get(part), dict):
                 out[part] = prev[part]
         out['ok'][part] = META['ok']['obce_' + part]
         if META['errors'][n0:]:
             out['errs'][part] = META['errors'][n0:]
-    if not any(p in out for p in ('in', 'tw', 'hk', 'br', 'tr', 'th')):
+    if not any(p in out for p in ('in', 'tw', 'br', 'tr', 'th')):
         raise RuntimeError('żadna część nie odpowiedziała')
     return out
 
@@ -8467,7 +8363,7 @@ TR_CS = ('gold', 'silver', 'copper', 'wti')   # v295: wiersze cs_* (fundusze zar
 TR_CS_POZ = (('brent', 'ice'), ('ng', 'cftc'), ('corn', 'cftc'), ('wheat', 'cftc'), ('soy', 'cftc'), ('platinum', 'cftc'))   # v303: + 6 wierszy cs_*
             # świadomie (etap 7 działu SUROWCE): netto funduszy zarządzających z części „pozycje” pliku surowców (rynek, podczęść: ICE — ropa
             # Brent; CFTC — gaz ziemny, kukurydza, pszenica, soja, platyna); ta sama reguła tygodniowa; TR_CS (część „markets”, v92) bez zmian
-TR_OB = (('in', 1), ('in', 2), ('tw', 1), ('hk', 1), ('br', 1))   # v95: Indie (akcje, dług), Tajwan, Hongkong, Brazylia
+TR_OB = (('in', 1), ('in', 2), ('tw', 1), ('br', 1))   # v95: Indie (akcje, dług), Tajwan, Brazylia; v776: bez Hongkongu
 TR_FE = (('fe_us', ('SPY', 'IVV')), ('fe_tech', ('XLK',)), ('fe_fin', ('XLF',)), ('fe_energy', ('XLE',)), ('fe_health', ('XLV',)),
          ('fe_indu', ('XLI',)), ('fe_cdisc', ('XLY',)), ('fe_cstap', ('XLP',)), ('fe_util', ('XLU',)),
          ('fe_dev', ('EFA', 'IEFA', 'SPDW')), ('fe_eur', ('EZU',)), ('fe_jpn', ('EWJ',)), ('fe_em', ('EEM', 'IEMG', 'SPEM')),
@@ -8495,7 +8391,7 @@ TD_PUB_SYM = {'GLD': 0, 'GLDM': 0}   # wyjątek według pliku (dostępność dan
                                      # pozostałe pliki tego wydawcy (26.09, jedno pobranie: GLD/GLDM do 25.09, reszta do 24.09) — przed TD_PUB
 TD_RULES = (('eq', 'f'), ('eq', 'p'), ('eq', 'fp'), ('bd', 'f'), ('pm', 'f'), ('pm', 'p'), ('pm', 'fp'))   # 7 linii testu, zawsze publikowane
 TD_FAM = {'bd': ('BIL', 'JNK', 'TLT', 'IEF', 'SHY', 'AGG', 'LQD', 'HYG', 'EMB'), 'pm': ('GLD', 'GLDM', 'IAU', 'SLV')}   # reszta funduszy = eq (akcje)
-TD_OB = (('in_eq', 'in', 1, None, 'INDA', 'USD'), ('tw', 'tw', 1, 5, 'EWT', 'TWD'), ('hk', 'hk', 1, 5, 'FXI', 'HKD'))
+TD_OB = (('in_eq', 'in', 1, None, 'INDA', 'USD'), ('tw', 'tw', 1, 5, 'EWT', 'TWD'))
 #        (id wiersza, część pliku obce, kolumna przepływu, kolumna ≈ mln USD [None = przepływ już w USD], fundusz z ceną, waluta)
 TD_PX = ('EWC', 'ILF', 'VGK', 'KSA', 'TUR', 'EIS', 'EZA', 'ASEA', 'EWA')   # rynki tylko z ceną (zamknięcia z pliku cen, bez przepływów)
 TD_GRP = {sym: gid for gid, ms in TR_FE for sym in ms}                      # fundusz → grupa (nazwa i ikona na stronie); lista funduszy = TR_FE
@@ -8522,7 +8418,7 @@ TD_W_END = 975                    # 16:15 NY — karta aktualna do tej chwili (j
 TD_W_END_HALF = 795               # … 13:15 NY w sesji skróconej
 TD_W_IN = (('p', 1), ('f', 1), ('o', 1))                           # ruch ceny, przepływ do funduszu, zagraniczni — kierunki z v1 (dalszy ciąg)
 TD_W_VOTE = {'eq': ('p', 'f', 'o'), 'bd': ('f',), 'pm': ('p', 'f')}   # obligacje: cena bez głosu (wypłata odsetek obniża cenę)
-TD_W_OB = {'EWT': ('tw', 0), 'FXI': ('hk', 0), 'INDA': ('in', 1)}     # część pliku obce; 0 = dzień lokalny L głosuje na pierwszą sesję NYSE ≥ L
+TD_W_OB = {'EWT': ('tw', 0), 'INDA': ('in', 1)}     # część pliku obce; 0 = dzień lokalny L głosuje na pierwszą sesję NYSE ≥ L
                                                                      # (Azja kończy przed otwarciem USA), 1 = raport z datą L na pierwszą sesję > L
 TD_W_NOOUT = ('BIL', 'SHY')       # bez karty: mediana |zamknięcie − otwarcie| < 5 pb ceny (1,1 i 2,4 pb; następny AGG 10,4 pb) — wynik byłby szumem notowań
 TD_W_SYMS = tuple(s for s in tuple(TD_GRP) + tuple(TD_PX) if s not in TD_W_NOOUT)   # 35 funduszy (kolejność TR_FE) + 9 rynków tylko z ceną = 44
@@ -8879,7 +8775,7 @@ def _tr_fx(r, fd, kind):
 
 
 def _tr_sessions(part, *idx):
-    """Tajwan i Hongkong: kolumny na pełnym kalendarzu dni roboczych od pierwszego do ostatniego wiersza, bez znanych dni bez sesji
+    """Tajwan: kolumny na pełnym kalendarzu dni roboczych od pierwszego do ostatniego wiersza, bez znanych dni bez sesji
     (part['empty']); dzień bez wiersza = None (brak, nie zero) — pomijany dzień nie jest cicho sklejany z sąsiednimi."""
     cols = _tr_cols(part, *idx)
     if not cols[0]:
@@ -9185,7 +9081,7 @@ def _td_series_fund(fu, sym):
 
 
 def _td_series_ob(ob, spec, fu):
-    """Wiersz kraju (Indie akcje, Tajwan, Hongkong) → seria: daty = dni przepływu (tw/hk: pełny kalendarz sesji, dzień bez wiersza = brak),
+    """Wiersz kraju (Indie akcje, Tajwan) → seria: daty = dni przepływu (tw: pełny kalendarz sesji, dzień bez wiersza = brak),
     przepływ w walucie kraju (fu = kolumna ≈ mln USD; Indie już w USD), cena = NAV funduszu USA z tego samego dnia ISO (brak NAV = brak,
     nigdy zero); zwrot tylko między kolejnymi dniami serii z NAV i bez podziału jednostek między nimi. Bez pliku funduszu — bez wiersza.
     nopool: pary reguły „p” (sama cena) nie idą do linii zbiorczych — wejście ceny to NAV tego samego funduszu, który ma własny wiersz
@@ -9197,7 +9093,7 @@ def _td_series_ob(ob, spec, fu):
     h = _fund_rows(p.get('h') if isinstance(p, dict) else None)
     if len(h) < 2:
         return None
-    cols = (_tr_sessions if part in ('tw', 'hk') else _tr_cols)(ob[part], *([col, ucol] if ucol else [col]))
+    cols = (_tr_sessions if part == 'tw' else _tr_cols)(ob[part], *([col, ucol] if ucol else [col]))
     dates, flow = cols[0], cols[1]
     if not dates:
         return None
@@ -10262,7 +10158,7 @@ def _tdw_series(wd, sym):
         part, lag = TD_W_OB[sym]
         P = (wd.get('ob') or {}).get(part) or {}
         prt = {'d': [[r[0], r[1]] for r in (P.get('d') or []) if isinstance(r, list) and len(r) >= 2], 'empty': P.get('empty') or []}
-        cols = (_tr_sessions if part in ('tw', 'hk') else _tr_cols)(prt, 1)
+        cols = (_tr_sessions if part == 'tw' else _tr_cols)(prt, 1)
         ld, lv = cols[0], cols[1]
         ls = {str(r[0])[:10]: _tdw_seen(r, 2) for r in (P.get('d') or []) if isinstance(r, list)}
         vo = [None] * (n + 1); zo = [None] * (n + 1); oo = [True] * (n + 1); src = [None] * (n + 1); srci = [None] * (n + 1)
@@ -10616,7 +10512,7 @@ def _tdw_row(s, vd_by, own, today, now_utc, gates=None, lcv=None):
     fx = V.get('f', (None, None))
     return {'id': s['id'], 'fam': fam, 'grp': TD_GRP.get(s['id']), 'iss': s.get('iss'), 'pub': 0, 'sym': s['sym'], 'date': date, 'nx': S,
             'live': live, 'age': (today - _d(date)).days, 'we': TD_W_CLOSE_HALF if S in TD_NYSE_HALF else TD_W_CLOSE,
-            'oc': {'tw': 'TWD', 'hk': 'HKD', 'in': 'USD'}[TD_W_OB[s['id']][0]] if s['id'] in TD_W_OB else None,
+            'oc': {'tw': 'TWD', 'in': 'USD'}[TD_W_OB[s['id']][0]] if s['id'] in TD_W_OB else None,
             'f': rnd(fx[0], 2), 'cur': 'USD' if 'f' in V else None, 'fu': rnd(fx[0], 2), 'zf': _tdw_rz(fx[1]),
             'r': rnd(V['p'][0], 2), 'zp': _tdw_rz(V['p'][1]),
             'rule': rule, 'dir': d, 'side': side, 'str': sg, 'st': st,
@@ -10969,7 +10865,7 @@ WD_SU_PX = ('GSG', 'CMDY', 'COMT', 'DBC', 'USO', 'CPER', 'DBA')   # v309: fundus
 WD_SU_FL = FUND_ISH_SU                                            # v309: NAV i jednostki (część fl) dla linii su.cm.f — z części 'su' pliku fundusze
 WD_SRC = ('ceny: otwarcie i zamknięcie sesji w USA (Nasdaq, bez klucza; v520: przy blokadzie Nasdaq — zapas z planów dostawców cen); '
           'przepływy: pliki wydawców (State Street, iShares); '
-          'zagraniczni: TWSE, HKEX, NSDL (z pliku obce)')
+          'zagraniczni: TWSE, NSDL (z pliku obce)')
 _WD_TERMIN = [None]
 _WD_SENT = []                           # v127 (przegląd): zapytania naprawdę wysłane w tym przebiegu (pole req) …
 _WD_CUT = [False]                       # … i czy któreś zapytanie trafiło na koniec czasu budowniczego (uwaga w meta, bez przerwy i bez błędu)
@@ -11244,7 +11140,8 @@ def _wd_su_fl_from_saved(wd, fundusze, iso):
 
 
 def _wd_ob_from_saved(wd, obce, iso):
-    for part in ('tw', 'hk', 'in'):
+    wd['ob'].pop('hk', None)   # v776
+    for part in ('tw', 'in'):
         src = ((obce or {}).get(part) or {}) if isinstance(obce, dict) else {}
         P = wd['ob'].setdefault(part, {'d': [], 'empty': []})
         if isinstance(src.get('empty'), list):
@@ -11511,7 +11408,7 @@ def build_swiat_dzien(prev=None, saved=None, run_t0=None):
             except Exception as e:  # noqa
                 su_err['fl'] = mask(str(e))[:140]
             _wd_ob_from_saved(wd, saved.get('obce'), iso)
-            wd['bf']['ob'] = any(((wd['ob'].get(p) or {}).get('d')) for p in ('tw', 'hk', 'in'))
+            wd['bf']['ob'] = any(((wd['ob'].get(p) or {}).get('d')) for p in ('tw', 'in'))
     except Exception as e:
         wd['bledy']['fl'] = mask(str(e))[:140]
     # (3) poranne pliki State Street (dla sesji S = następnej po najnowszym zapisanym zamknięciu)
@@ -11687,7 +11584,7 @@ def _tr_flows(S):
 
     def twhk():
         out = []
-        for k, cur in (('tw', 'TWD'), ('hk', 'HKD')):
+        for k, cur in (('tw', 'TWD'),):
             if ob.get(k):
                 ds, v, u = _tr_sessions(ob[k], 1, 5)
                 r = _tr_row(k, 'eq', 'flow', 5, ds, v, usd=u, cur=cur, skip=set(ob[k].get('empty') or []))
@@ -11982,7 +11879,7 @@ def build_trendy(S):
         for part, col in TR_OB:
             if not isinstance(ob.get(part), dict):
                 continue
-            ds, v = _tr_sessions(ob[part], col) if part in ('tw', 'hk') else _tr_cols(ob[part], col)
+            ds, v = _tr_sessions(ob[part], col) if part == 'tw' else _tr_cols(ob[part], col)
             k, n, a, b = trend_persist(ds, v, today, wk)
             K += k; N += n
             if n:
@@ -29245,8 +29142,7 @@ def build_rwa(prev=None, now=None, budget=None, clock=None, sleep=None, S=None, 
 #     inny właściciel = kontrakt pominięty (bez poprzedniego odczytu), produkt częściowy, więc zostaje w grupie „bez bieżącej wyceny”;
 #   * USYC — „sieci z listy” = sieci z OPUBLIKOWANYM adresem kontraktu (Ethereum, BNB, Solana, Arc); Canton i NEAR emitent wymienia bez adresu —
 #     opisane w pliku i na stronie jako nieczytane (03.10 ok. 0,06% jednostek wg API emitenta), nigdy jako zero;
-#   * Tether Gold — tylko podaż w obiegu (totalSupply() minus saldo rezerwy emitenta „authorized but not issued”) i tylko, gdy oficjalne źródło
-#     Tethera wskaże adres rezerwy; takiego źródła nie znaleźliśmy (BADANIE.md §2.2) — Tether Gold NIE jest liczony (zostaje niezmieniony);
+#   * Tether Gold — tylko podaż w obiegu: totalSupply() minus saldo skarbca emitenta („authorized but not issued”), oba z tego samego łańcucha (v776);
 #   * cena złota świeża do 36 h od updatedAt wyroczni, potem nieświeża — tokeny złota wracają do „bez bieżącej wyceny”.
 # Zasady (zlecenie v150):
 #   * produkt liczy się w sumach z odczytem własnym TYLKO, gdy odczytano WSZYSTKIE jego tokeny z listy (każdy odczyt nie starszy niż
@@ -29358,17 +29254,15 @@ RWC_CENY = {
 RWC_SRC = ('Odczyt własny z publicznych łańcuchów bloków (węzły bez klucza: *.publicnode.com, zapas 1rpc.io; rpc.tempo.xyz; rpc.mainnet.arc.io; '
            'rpc.plume.org; api.mainnet-beta.solana.com; api.mainnet.aptoslabs.com; horizon.stellar.org) — liczba tokenów (totalSupply / konto emisji / '
            'fungible_asset::supply / salda aktywa Stellar) × cena: 1 USD (BUIDL, WisdomTree WTGXX), XAU/USD z wyroczni na Ethereum (Paxos Gold, Tether Gold, Pleasing Gold — Arbitrum, sieć domowa mostu: kopie w innych sieciach pokryte pulą mostu; RAAC — token TB: 1 TB = 1 uncja wg emitenta), wyrocznia funduszu USYC; Tether Gold: w obiegu = totalSupply '
-           'na Ethereum − rezerwa emitenta (wybite, niewydane) z jego danych o przejrzystości (app.tether.to/transparency.json); obliczenia CapitalFlowAI')
+           'na Ethereum − rezerwa emitenta (wybite, niewydane) z salda jego skarbca na łańcuchu; obliczenia CapitalFlowAI')
 # v160: rezerwy emitentów — produkt z 'rezerwa': w obiegu = podaż z łańcucha − tokeny wybite, jeszcze niewydane (dane emitenta, bez klucza, bez daty).
 # Świeżość z łańcucha: wybite wg emitenta (totalAuthorized) = totalSupply z odczytu w tym samym przebiegu (± RWC_REZ_TOL); inaczej, albo bez danych
 # (i bez poprzedniej zgodnej rezerwy ≤ RWC_CH_MAX_MIN), produkt bez wyceny w tym odczycie — opisany, nigdy zgadywanie.
 RWC_REZERWY = {
-    'tether_xaut': {'url': 'https://app.tether.to/transparency.json', 'iso': 'xaut', 'siec': 'Ethereum',
-                    'src': 'rezerwa emitenta: tokeny wybite, niewydane (notIssued sieci Ethereum) — dane o przejrzystości emitenta (app.tether.to/transparency.json)'},
-}
-RWC_REZ_TOL = 0.01         # tokenów — wybite wg emitenta ≠ totalSupply z łańcucha o więcej = dane emitenta nieaktualne (bez wyceny w tym odczycie)
-RWC_REZ_TIMEOUT = 8        # s — jedno zapytanie (ok. 9 KB; 04.10 z Polski 0,2 s)
-RWC_REZ_MAX_B = 500_000    # bajtów — większa odpowiedź = błąd
+    'tether_xaut': {'siec': 'eth', 'token': '0x68749665ff8d2d112fa859aa293f07a622782f38', 'skarbiec': '0x5754284f345afc66a98fbb0a0afe71e0f007b949', 'dec': 6,   # v776: saldo skarbca = „niewydane” (25.12.2026: 77 994,065468 w obu miejscach)
+                    'src': 'tokeny wybite, niewydane: saldo skarbca emitenta na Ethereum (odczyt własny z łańcucha)'},}
+RWC_REZ_TOL = 0.01         # tokenów — podaż w odczycie rezerwy ≠ podaż w odczycie produktu o więcej = emisja w trakcie (bez wyceny w tym odczycie)
+RWC_REZ_TIMEOUT = 8        # s — jedno żądanie do węzła (podaż i saldo skarbca)
 RWC_SEL_SUPPLY, RWC_SEL_DEC, RWC_SEL_ROUND, RWC_SEL_OWNER = '0x18160ddd', '0x313ce567', '0xfeaf968c', '0x8da5cb5b'   # totalSupply(), decimals(), latestRoundData(), owner()
 RWC_SOL_PROG = ('TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA', 'TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb')   # programy tokenów Solany (SPL, Token-2022)
 _RWC_HEX = re.compile(r'^0x[0-9a-fA-F]*$')
@@ -29670,33 +29564,19 @@ def _rwc_rez_num(x):
     return v if math.isfinite(v) else None
 
 
-def rwc_rez_parse(j, iso, siec):
-    """v160: dane o przejrzystości emitenta → (wybite, rezerwa) waluty `iso` w sieci `siec` (data_formatted[].blockChains[]: totalAuthorized,
-    notIssued) albo None (brak, zły zapis, rezerwa < 0 albo > wybitych, wybitych więcej niż RWC_MAX_SUPPLY)."""
-    F = j.get('data_formatted') if isinstance(j, dict) else None
-    for e in F if isinstance(F, list) else []:
-        if isinstance(e, dict) and e.get('iso') == iso:
-            for b in e.get('blockChains') if isinstance(e.get('blockChains'), list) else []:
-                if isinstance(b, dict) and b.get('name') == siec:
-                    tot, rez = _rwc_rez_num(b.get('totalAuthorized')), _rwc_rez_num(b.get('notIssued'))
-                    return (tot, rez) if tot is not None and rez is not None and 0 <= rez <= tot <= RWC_MAX_SUPPLY else None
-    return None
-
-
-def rwc_rezerwy(now=None, get=None):
-    """v160: rezerwy emitentów z RWC_REZERWY → {id: {'tot', 'v', 'at'} albo {'err'}} — jedno zapytanie na id, bez ponowień (plik co 6 h; brak =
-    produkt bez wyceny w tym odczycie, chyba że poprzednia rezerwa ≤ 12 h i zgodna). `get(url, headers, timeout)` → bajty (domyślnie get_bytes)."""
+def rwc_rezerwy(now=None, post=None):
+    """v160, v776: rezerwy emitentów z RWC_REZERWY → {id: {'tot', 'v', 'at'} albo {'err'}} — podaż tokenu i saldo skarbca emitenta z jednego żądania do węzła łańcucha
+    (co 6 h; brak = produkt bez wyceny w tym odczycie, chyba że poprzednia rezerwa ≤ 12 h i zgodna). Nigdy nie podnosi wyjątku."""
     now = (now or _now_utc()).astimezone(datetime.timezone.utc).replace(microsecond=0)
-    get = get or get_bytes
     out = {}
     for i, c in RWC_REZERWY.items():
         try:
-            b = get(c['url'], {'Accept': 'application/json'}, RWC_REZ_TIMEOUT)
-            if not isinstance(b, (bytes, bytearray)) or len(b) > RWC_REZ_MAX_B:
-                raise ValueError('zła albo za duża odpowiedź')
-            r = rwc_rez_parse(json.loads(b), c['iso'], c['siec'])
-            out[i] = {'tot': r[0], 'v': r[1], 'at': now.isoformat()} if r else {'err': f"brak pól notIssued / totalAuthorized ({c['iso']}, {c['siec']})"}
-        except Exception as e:  # noqa — sieć, ochrona serwera, zły JSON: ten produkt bez rezerwy w tym odczycie
+            S = [('eth_call', [{'to': c['token'], 'data': d}, 'latest']) for d in (RWC_SEL_SUPPLY, '0x70a08231' + '0' * 24 + c['skarbiec'][2:])]
+            R, _n, err = rwc_rpc(c['siec'], S, time.monotonic() + RWC_REZ_TIMEOUT, post=post)
+            L = [int(x, 16) / 10 ** c['dec'] if isinstance(x, str) and re.fullmatch(r'0x[0-9a-fA-F]{1,64}', x) else None for x in (R or [None, None])]
+            zle = None in L or not 0 <= L[1] <= L[0] <= RWC_MAX_SUPPLY
+            out[i] = {'err': f'łańcuch: {err or "zła odpowiedź"}'[:120]} if zle else {'tot': L[0], 'v': L[1], 'at': now.isoformat()}
+        except Exception as e:  # noqa — sieć, zła odpowiedź: ten produkt bez rezerwy w tym odczycie
             out[i] = {'err': f'{type(e).__name__}: {e}'[:120]}
     return out
 
@@ -29731,7 +29611,7 @@ def rwc_rez_blok(slug, p, rez, prev_oc, sup, now, notes):
     zg = sup is not None and abs(cand['tot'] - sup) <= RWC_REZ_TOL and cand['v'] <= sup
     if sup is not None and not zg:
         ok = False
-        notes.append(f"{p['name']}: wybite wg emitenta {cand['tot']:.2f} ≠ odczyt łańcucha {sup:.2f} — dane emitenta nieaktualne, bez wyceny w tym odczycie")
+        notes.append(f"{p['name']}: podaż przy odczycie rezerwy {cand['tot']:.2f} ≠ {sup:.2f} w odczycie produktu — bez wyceny w tym odczycie")
     return dict(cand, ok=bool(zg), src=RWC_REZERWY[p['rezerwa']]['src']), ok, (sup - cand['v']) if zg else None
 
 
@@ -37804,11 +37684,11 @@ def main():
     # OBCE — zmierzone dzienne przepływy inwestorów zagranicznych (NSDL Indie, TWSE Tajwan): najwyżej co 3 h
     prev_o = previous('obce')
     pok = _dict((prev_o or {}).get('ok'))   # v331 (ZB10-04): zły typ pola = {}; v80: brak oczekiwanej części = pobierz od nowa; część z błędem — ponów po 60 min
-    miss = [p for p in ('in', 'tw', 'hk', 'br', 'tr', 'th') if prev_o and p not in prev_o and pok.get(p) is not False]
+    miss = [p for p in ('in', 'tw', 'br', 'tr', 'th') if prev_o and p not in prev_o and pok.get(p) is not False]
     retry = [p for p, st in pok.items() if st is False]
     if prev_o and isinstance(prev_o.get('br'), dict) and any(isinstance(r, list) and len(r) < 10 for r in (prev_o['br'].get('m') or [])):
         miss.append('br')   # v81: wiersze miesięczne Brazylii bez kolumn banku centralnego — pobierz od razu
-    if prev_o and fresh(prev_o, 60) and not miss:   # v91: co godzinę (Indie, Tajwan, Hongkong; część z błędem też ponawiana po 60 min); wolniejsze — OBCE_SLOW
+    if prev_o and fresh(prev_o, 60) and not miss:   # v91: co godzinę (Indie, Tajwan; część z błędem też ponawiana po 60 min); wolniejsze — OBCE_SLOW
         save('obce', prev_o); META['ok']['obce'] = 'cached'
         for p, st in _dict(prev_o.get('ok')).items():   # v331 (ZB10-04); v77: stan części z ostatniego pełnego pobrania (błąd zostaje widoczny)
             META['ok']['obce_' + p] = 'cached' if st is True else st
@@ -37959,7 +37839,7 @@ def main():
             META['errors'].append(mask(f'krypto: {e}')); META['ok']['krypto'] = False
             if prev_kr: save('krypto', prev_kr); print('rynek krypto zawiódł — zachowano poprzedni krypto.json z', prev_kr.get('at'))
     # v363 (F2Z3): emitenci stablecoinów — data/stable-emitenci.json; lista monet z tej samej odpowiedzi, co panel podaży (bez drugiego pobrania), raporty emitentów USDT i USDC
-    META['ok']['emit_llama'], META['ok']['emit_tether'], META['ok']['emit_circle'] = ste_czesc()
+    META['ok']['emit_llama'], META['ok']['emit_circle'] = ste_czesc()
     # v377 (F6Z4): USDT na żywo — data/usdt-skarbiec.json; saldo skarbca emitenta i zdarzenia emisji / umorzeń z sieci Ethereum i Tron (publiczne zapytania, bez klucza), co USK_EVERY_MIN min
     META['ok']['usdt_eth'], META['ok']['usdt_tron'] = usk_czesc()
     # v399 (F11Z12): Indie — data/indie.json; wycena indeksów, pozycje uczestników w kontraktach, udział dostaw akcji z publicznych plików dziennych giełdy (bez klucza), co IN_EVERY_MIN min;
@@ -38574,7 +38454,7 @@ def main():
             stan_ctw = {k_ctw: False for k_ctw in CTW_PARTS}
             if isinstance(prev_ctw, dict):
                 save('chiny-tw', prev_ctw)
-    META['ok']['chtw_cn'] = stan_ctw['cn']; META['ok']['chtw_sh'] = stan_ctw['sh']; META['ok']['chtw_tw'] = stan_ctw['tw']; META['ok']['chtw_hk'] = stan_ctw['hk']; META['ok']['chtw_csi'] = stan_ctw['csi']
+    META['ok']['chtw_cn'] = stan_ctw['cn']; META['ok']['chtw_sh'] = stan_ctw['sh']; META['ok']['chtw_tw'] = stan_ctw['tw']; META['ok']['chtw_csi'] = stan_ctw['csi']
     # v400: koniec bloku Chiny / Tajwan / Hongkong
     # v410 (F11Z19): KANADA — AUKCJE OBLIGACJI (UDZIAŁ ZAGRANICY), POSIADACZE DŁUGU, CORRA, BILANS BANKU KANADY, ROPOCIĄGI (data/kanada-dlug.json: pięć części z własnym ok / part_at / errs) — co KDL_EVERY_MIN min
     # (plik z częścią nieudaną: NIEPELNY_MIN, fresh_pelny); części mają własne rytmy (KDL_INT: aukcje 4 h, tygodniowe 6 h, CORRA 3 h, ropociągi 24 h); awaria budowniczego = poprzedni plik bez zmian (błąd w meta.json).
@@ -41066,30 +40946,25 @@ def krz_meta_ok(ok, z_pamieci=False):
 # ===================== v363 (F2Z3): EMITENCI STABLECOINÓW — data/stable-emitenci.json =====================
 # Kto wypuszcza stablecoiny i ile ich jest: (1) lista monet (ta SAMA odpowiedź, co panel podaży stablecoinów — build_krypto zostawia ją w STE_LLAMA, więc bez drugiego pobrania
 # 559 KB): udział każdej monety dolarowej w podaży, zmiana 1/7/30 dni, sposób zabezpieczenia (rezerwa w walucie i papierach / kryptowaluty / algorytm — wg klasyfikacji w danych,
-# literówka u źródła „crytpo-backed” naprawiona), stablecoiny w innych walutach (wartość w USD = sztuki × cena z listy); (2) karta przejrzystości Tether (plik już pobierany
-# dla XAUT, v160): zobowiązania, aktywa, kapitał i USDT według 19 sieci — wybite / w skarbcu (niewydane) / w kwarantannie / w obiegu (wybite − skarbiec − kwarantanna; suma sieci =
-# zobowiązania z dokładnością do grosza: 12.10.2026 184,1997 mld = 184,1997 mld); migawka dobowa, czas z pola id (sekundy UTC); (3) Circle: USDC (39 sieci) i EURC (9 sieci), czas
+# literówka u źródła „crytpo-backed” naprawiona), stablecoiny w innych walutach (wartość w USD = sztuki × cena z listy); (2) v776: podaż USDT tylko z listy monet —
+# plik emitenta leży na serwerze, którego robots.txt zakazuje automatów (decyzja właściciela 25.12.2026); (3) Circle: USDC (39 sieci) i EURC (9 sieci), czas
 # aktualizacji z pola updateDate (limit źródła 1 zapytanie/min/IP — przebieg pyta raz na ~55 min, błąd 429 = część zostaje z poprzedniego pliku z własną datą).
-# Własna historia dobowa USDT (zobowiązania) i USDC/EURC (łączna podaż): zmiana 7 i 30 dni tylko z punktu DOKŁADNIE tyle dni wcześniej (luka w serii = brak, nigdy zero).
-# Część, która zawiodła, zostaje z poprzedniego pliku z czasem pobrania w 'part_at' (lista monet i Circle — najwyżej 3 h, Tether — 120 h liczone od czasu migawki raportu; dłużej znika: brak ≠ zero).
+# Własna historia dobowa USDC/EURC (łączna podaż): zmiana 7 i 30 dni tylko z punktu DOKŁADNIE tyle dni wcześniej (luka w serii = brak, nigdy zero).
+# Część, która zawiodła, zostaje z poprzedniego pliku z czasem pobrania w 'part_at' (najwyżej 3 h; dłużej znika: brak ≠ zero).
 STE_URL_LLAMA = 'https://stablecoins.llama.fi/stablecoins?includePrices=true'
-STE_URL_TETHER = 'https://app.tether.to/transparency.json'
 STE_URL_CIRCLE = 'https://api.circle.com/v1/stablecoins'
 STE_ODSW_MIN = 55          # min — jak plik krypto.json (lista monet pobierana raz na ~55 min)
 STE_TOP = 12               # tyle największych monet dolarowych w tabeli (reszta jedną linią 'inne')
 STE_SIECI = 10             # tyle największych sieci USDC i EURC (reszta: 'inne')
 STE_HIST_DNI = 100         # tyle ostatnich dób własnej historii
-STE_MAX_H = {'llama': 3, 'circle': 3, 'tether': 120}   # godziny — starsza część poprzedniego pliku nie zostaje; v470: Tether od czasu MIGAWKI raportu (emitent odświeża plik z przerwami, weekend ≈ 60 h)
+STE_MAX_H = {'llama': 3, 'circle': 3}   # godziny — starsza część poprzedniego pliku nie zostaje
 STE_MIN_DOLAR = 1e10       # USD — podaż stablecoinów dolarowych poniżej tego to błąd odczytu, nie rynek
 STE_SPOJ_PCT = 1.0         # % — suma sieci a łączna liczba w raporcie emitenta: większa różnica = błąd odczytu
 STE_CENA = (1e-5, 1e3)     # USD za sztukę — cena poza przedziałem (np. zepsuta) = moneta pominięta w stablecoinach w innych walutach
 STE_MECH = {'fiat-backed': 'f', 'crypto-backed': 'c', 'crytpo-backed': 'c', 'algorithmic': 'a'}   # u źródła literówka „crytpo-backed” (1 moneta)
-STE_SERIE = ('usdt', 'usdc', 'eurc', 'tot', 'mf', 'mc', 'ma', 'mx')   # v388: własne serie dobowe — raporty emitentów (usdt, usdc, eurc) i lista monet (tot = podaż łączna, mf/mc/ma/mx = podział wg zabezpieczenia)
+STE_SERIE = ('usdc', 'eurc', 'tot', 'mf', 'mc', 'ma', 'mx')   # v388: własne serie dobowe — raport emitenta (usdc, eurc) i lista monet (tot = podaż łączna, mf/mc/ma/mx = podział wg zabezpieczenia)
 STE_WAL = {'REAL': 'BRL'}  # kod rodzaju powiązania u źródła → kod waluty
 STE_LLAMA = {}             # {'j': odpowiedź listy monet, 'at': chwila przebiegu} — ustawia build_krypto (tylko w tym przebiegu)
-STE_TETHER_SIECI = {'algo': 'Algorand', 'aptos': 'Aptos', 'ava': 'Avalanche', 'bnb': 'BNB Chain', 'celo': 'Celo', 'cosmos': 'Cosmos', 'eth': 'Ethereum', 'eos': 'EOS',
-                    'kaia': 'Kaia', 'liq': 'Liquid', 'near': 'NEAR', 'omni': 'Omni', 'sol': 'Solana', 'slp': 'Bitcoin Cash (SLP)', 'statemine': 'Kusama', 'statemint': 'Polkadot',
-                    'tezos': 'Tezos', 'ton': 'TON', 'tron': 'Tron'}
 
 
 def ste_llama_zapamietaj(j):
@@ -41162,39 +41037,6 @@ def parse_ste_llama(j):
     return out
 
 
-def parse_ste_tether(j):
-    """v363: karta przejrzystości → {'t': czas migawki ISO (z pola id), 'asof': dzień, 'liab', 'assets', 'eq' (USD), 'nets': [[sieć, wybite, w skarbcu, w kwarantannie, w obiegu]] malejąco wg
-    obiegu}. Suma obiegu sieci musi zgadzać się z zobowiązaniami (STE_SPOJ_PCT) — inaczej błąd odczytu (zmieniony układ pliku), nie cicha liczba."""
-    d = j.get('data') if isinstance(j, dict) else None
-    u = d.get('usdt') if isinstance(d, dict) else None
-    if not isinstance(u, dict):
-        raise RuntimeError('Tether: brak bloku usdt')
-    tid = _ste_liczba(u.get('id'))
-    if tid is None or not 1.6e9 <= tid <= _now_utc().timestamp() + 86400:
-        raise RuntimeError('Tether: zły czas migawki (pole id)')
-    t = datetime.datetime.fromtimestamp(int(tid), datetime.timezone.utc)
-    liab, ass, eq = (_num(u.get(k)) for k in ('total_liabilities', 'total_assets', 'shareholder_eq'))
-    if liab is None or liab < 1e10 or ass is None or eq is None:
-        raise RuntimeError('Tether: brak zobowiązań, aktywów albo kapitału')
-    nets = []
-    for k in u:
-        if not (isinstance(k, str) and k.startswith('totaltokens_')):
-            continue
-        s = k[len('totaltokens_'):]
-        tot, res, q = _num(u.get(k)), _num(u.get('reserve_balance_' + s)), _num(u.get('quarantined_' + s))
-        if tot is None or tot <= 0:
-            continue
-        res, q = res or 0.0, q or 0.0
-        nets.append([STE_TETHER_SIECI.get(s, s.upper()[:20]), round(tot), round(res), round(q), round(tot - res - q)])
-    if not nets:
-        raise RuntimeError('Tether: brak sieci')
-    nets.sort(key=lambda r: -r[4])
-    suma = sum(r[4] for r in nets)
-    if abs(suma - liab) / liab * 100 > STE_SPOJ_PCT:
-        raise RuntimeError(f'Tether: suma obiegu sieci {suma / 1e9:.2f} mld różni się od zobowiązań {liab / 1e9:.2f} mld o ponad {STE_SPOJ_PCT:g}%')
-    return {'t': t.isoformat().replace('+00:00', 'Z'), 'asof': t.date().isoformat(), 'liab': round(liab), 'assets': round(ass), 'eq': round(eq), 'nets': nets}
-
-
 def parse_ste_circle(j):
     """v363: /v1/stablecoins → {'usdc': {...}, 'eurc': {...}}; moneta: {'tot': łączna podaż (sztuki), 'upd': najnowszy czas aktualizacji sieci ISO, 'n': liczba sieci, 'rows': [[sieć, podaż]]
     największe STE_SIECI, 'inne': [suma, liczba]}. USDC wymagany (suma sieci = łączna podaż w STE_SPOJ_PCT), EURC opcjonalny."""
@@ -41250,12 +41092,11 @@ def ste_historia(h, seria, dzien, wartosc):
 
 
 def build_stable_emitenci(prev=None, llama=None):
-    """v363: data/stable-emitenci.json {v, at, src, part_at, ok, emit, tether, circle, hist, zm}. llama — odpowiedź listy monet z tego przebiegu (None = własne pobranie). Część, która zawiodła,
+    """v363: data/stable-emitenci.json {v, at, src, part_at, ok, emit, circle, hist, zm}. llama — odpowiedź listy monet z tego przebiegu (None = własne pobranie). Część, która zawiodła,
     zostaje z poprzedniego pliku (STE_MAX_H godzin od jej pobrania), błąd do META['errors']; wszystkie zawiodły = wyjątek (main zostawia poprzedni plik)."""
     pv = prev if isinstance(prev, dict) and prev.get('v') == 1 else {}
-    out = {'v': 1, 'at': NOW, 'src': 'lista stablecoinów i raporty ich emitentów (Tether, Circle)', 'part_at': {}, 'ok': {}}
+    out = {'v': 1, 'at': NOW, 'src': 'lista stablecoinów i raport emitenta USDC (Circle)', 'part_at': {}, 'ok': {}}
     jobs = (('llama', 'emit', lambda: parse_ste_llama(llama if llama is not None else get_json(STE_URL_LLAMA, timeout=60))),
-            ('tether', 'tether', lambda: parse_ste_tether(get_json(STE_URL_TETHER))),
             ('circle', 'circle', lambda: parse_ste_circle(get_json(STE_URL_CIRCLE))))
     for part, key, job in jobs:
         try:
@@ -41266,16 +41107,13 @@ def build_stable_emitenci(prev=None, llama=None):
             META['errors'].append(mask(f'Emitenci stablecoinów {part}: {e}')[:200])
             out['ok'][part] = False
             old, t_old = pv.get(key), _zapas_czas(pv, part)
-            t_wiek = old.get('t') if part == 'tether' and isinstance(old, dict) and _ix_dt(old.get('t')) is not None else t_old   # v470: wiek Tether = czas migawki raportu, nie pobrania
-            tk, tn = _ix_dt(t_wiek), _ix_dt(NOW)
+            tk, tn = _ix_dt(t_old), _ix_dt(NOW)
             if isinstance(old, dict) and tk is not None and tn is not None and 0 <= (tn - tk).total_seconds() <= STE_MAX_H[part] * 3600:
                 out[key] = old
                 out['part_at'][part] = t_old
     if not any(out['ok'].values()):
         raise RuntimeError('żadne źródło emitentów stablecoinów nie odpowiedziało')
     h = {k: v for k, v in (pv.get('hist') if isinstance(pv.get('hist'), dict) else {}).items() if k in STE_SERIE and isinstance(v, list)}
-    if out['ok'].get('tether'):
-        ste_historia(h, 'usdt', out['tether']['asof'], out['tether']['liab'])
     if out['ok'].get('circle'):
         for k in ('usdc', 'eurc'):
             if isinstance(out['circle'].get(k), dict):
@@ -41292,23 +41130,23 @@ def build_stable_emitenci(prev=None, llama=None):
 
 
 def ste_czesc():
-    """v363: część przebiegu → krotka wartości dla META['ok'] (lista monet, Tether, Circle): True = odpowiedziała, 'cached' = poprzedni plik wystarcza, False = zawiodła. Plik budowany od nowa, gdy
+    """v363: część przebiegu → krotka wartości dla META['ok'] (lista monet, Circle): True = odpowiedziała, 'cached' = poprzedni plik wystarcza, False = zawiodła. Plik budowany od nowa, gdy
     build_krypto zostawił w tym przebiegu listę monet (jedna wspólna odpowiedź), a inaczej dopiero po STE_ODSW_MIN min od poprzedniego; nieudana budowa zostawia poprzedni plik."""
     prev = previous('stable-emitenci')
     prev = prev if isinstance(prev, dict) and prev.get('v') == 1 else None
     llama = STE_LLAMA.get('j') if STE_LLAMA.get('at') == NOW else None
     if prev and llama is None and fresh(prev, STE_ODSW_MIN):
         save('stable-emitenci', prev)
-        return ('cached', 'cached', 'cached')
+        return ('cached', 'cached')
     try:
         obj = build_stable_emitenci(prev, llama)
         save('stable-emitenci', obj)
-        return (obj['ok'].get('llama', False), obj['ok'].get('tether', False), obj['ok'].get('circle', False))
+        return (obj['ok'].get('llama', False), obj['ok'].get('circle', False))
     except Exception as e:
         META['errors'].append(mask(f'Emitenci stablecoinów: {e}')[:200])
         if prev:
             save('stable-emitenci', prev)
-        return (False, False, False)
+        return (False, False)
 
 
 # ===================== v365 (F3Z3): POLSKA — KAPITAŁ Z ZAGRANICY I ŚRODKI UE — data/polska-kapital.json =====================
@@ -49585,30 +49423,26 @@ ZRODLA_META.update({'indie_ind': 'nse', 'indie_fao': 'nse', 'indie_dl': 'nse'}) 
 #   sh  — Shibor (stawka międzybankowa Szanghaju) dla ośmiu terminów (O/N, 1W, 2W, 1M, 3M, 6M, 9M, 1Y): jedno zapytanie o ostatnie 28 dni, historia dokładana wg dnia (260 dni).
 #   tw  — Tajwan, giełda kontraktów terminowych i opcji: (a) put/call — wolumen i otwarte pozycje opcji sprzedaży i kupna z ostatnich 20 sesji (źródło trzyma okno kroczące; my dokładamy wg dnia do 260 dni),
 #          (b) pozycje trzech grup inwestorów w kontraktach terminowych razem (dealerzy, krajowe fundusze, zagraniczni): źródło daje tylko ostatnią sesję, historia zbiera się od dnia wdrożenia.
-#   hk  — Hongkong, krótka sprzedaż akcji (Main Board): plik dnia po zamknięciu sesji (do północy czasu Hongkongu tego dnia; przed publikacją źródło daje zdanie „będzie dostępny po zamknięciu” — to nie dane,
-#          a nie błąd); w pliku tylko sumy dnia (akcje bez funduszy ETP, fundusze ETP, obrót całego rynku, liczba papierów), bez listy spółek; historia od dnia wdrożenia. Pobieranie tylko w dni robocze
-#          Hongkongu od 16:40 do 23:55 czasu Hongkongu, do CTW_HK_PROB prób na dobę, nigdy gdy dzień jest już zapisany.
 #   csi — indeks CSI 300 (akcje A z Szanghaju i Shenzhen): okno 75 dni, wiersze [dzień, zamknięcie, zmiana %]; wiersz z dnia świątecznego powtórzony ze źródła (okno zaczyna się w święto: źródło podstawia dane
 #          następnej sesji) jest odrzucany, dzisiejszy wiersz przed 16:30 czasu Chin też (sesja trwa), łańcuch zamknięć musi się zgadzać ze zmianą podaną w wierszu.
 # Bramki: każda liczba skończona i w zakresie wiarygodności, daty istniejące, nie z przyszłości i rosnące, spójność wewnątrz odpowiedzi (stosunek put/call = opcje sprzedaży / kupna, pozycja netto = długa − krótka,
-# akcje + fundusze ETP = razem, udział = razem krótka sprzedaż / obrót ± 1 p. proc. wobec podanego w pliku, zamknięcie − poprzednie = zmiana); inny kształt albo nazwy = błąd części (nigdy cicha zmiana liczb).
+# zamknięcie − poprzednie = zmiana); inny kształt albo nazwy = błąd części (nigdy cicha zmiana liczb).
 CTW_V = 1
-CTW_PARTS = ('cn', 'sh', 'tw', 'hk', 'csi')
-CTW_LABEL = {'cn': 'krzywa rentowności Chin', 'sh': 'Shibor', 'tw': 'Tajwan (put/call, pozycje)', 'hk': 'Hongkong (krótka sprzedaż)', 'csi': 'indeks CSI 300'}
-CTW_PX = 'Chiny/Tajwan/Hongkong'
+CTW_PARTS = ('cn', 'sh', 'tw', 'csi')   # v776: bez krótkiej sprzedaży w Hongkongu
+CTW_LABEL = {'cn': 'krzywa rentowności Chin', 'sh': 'Shibor', 'tw': 'Tajwan (put/call, pozycje)', 'csi': 'indeks CSI 300'}
+CTW_PX = 'Chiny/Tajwan'
 CTW_EVERY_MIN = 30             # min — plik budowany najwyżej co tyle (plik z nieudaną częścią: NIEPELNY_MIN), części mają własne rytmy poniżej
 CTW_INT = {'cn': 120, 'sh': 120, 'tw': 120, 'csi': 120}   # min — odstęp między odczytami części (hk: okno dnia, nie odstęp)
 CTW_TIMEOUT = 20               # s — jedno zapytanie (serwery w Chinach bywają wolne)
 CTW_SLEEP = 1.0                # s — odstęp między zapytaniami
 CTW_LIMIT_S = 150              # s — budżet czasu budowy pliku; po nim kolejne części zgłaszają błąd limitu (poprzednie dane zostają)
-CTW_MAXB = {'cm': 40000, 'tw': 60000, 'hk': 700000, 'csi': 250000}   # B — największa dopuszczalna odpowiedź (dłuższa = błąd; zmierzone: 3 KB / 3 KB / 50 KB / 4 KB na 75 dni)
+CTW_MAXB = {'cm': 40000, 'tw': 60000, 'csi': 250000}   # B — największa dopuszczalna odpowiedź (dłuższa = błąd; zmierzone: 3 KB / 3 KB / 50 KB / 4 KB na 75 dni)
 CTW_KEEP = 260                 # wierszy historii w części (ok. rok sesji)
 CTW_CM = 'https://www.chinamoney.com.cn/ags/ms/'
 CTW_CM_KRZYWA = CTW_CM + 'cm-u-bk-currency/ClsYldCurvHis?lang=en&reference=1,2,3&bondType=CYCC000&startDate={a}&endDate={b}&termId=1&pageNum={p}&pageSize=15'
 CTW_CM_SHIBOR = CTW_CM + 'cm-u-bk-shibor/ShiborHis?lang=en&startDate={a}&endDate={b}'
 CTW_TW_PC = 'https://openapi.taifex.com.tw/v1/PutCallRatio'
 CTW_TW_INST = 'https://openapi.taifex.com.tw/v1/MarketDataOfMajorInstitutionalTradersGeneralBytheDate'
-CTW_HK_URL = 'https://www.hkex.com.hk/eng/stat/smstat/ssturnover/ncms/ASHTMAIN.HTM'
 CTW_CSI_URL = 'https://www.csindex.com.cn/csindex-home/perf/index-perf?indexCode=000300&startDate={a}&endDate={b}'
 CTW_LAB = (('3M', 0.25), ('1Y', 1.0), ('2Y', 2.0), ('3Y', 3.0), ('5Y', 5.0), ('7Y', 7.0), ('10Y', 10.0), ('20Y', 20.0), ('30Y', 30.0))
 CTW_SHIBOR = ('ON', '1W', '2W', '1M', '3M', '6M', '9M', '1Y')
@@ -49622,17 +49456,11 @@ CTW_TW_PROB = 3                # v443: prób pobrania jednej odpowiedzi Tajwanu,
 CTW_TW_PAUZA = (4.0, 10.0)     # s — przerwa przed 2. i 3. próbą
 CTW_PRZERWA_H = 12             # h — poprzednie dane części młodsze niż tyle: nie-JSON to „przerwa źródła” (uwaga), starsze albo brak: błąd
 CTW_TW_MAX = 2e7               # mln TWD — wartość pozycji jednej grupy poza ±tym = błąd odczytu (zmierzone: do 1,4 bln TWD = 1,4e6 mln)
-CTW_HK_PROB = 16               # prób pobrania pliku dnia na dobę (okno ma 7 h, rytm co ok. 30–40 min)
-CTW_HK_OKNO = (16 * 60 + 40, 23 * 60 + 55)   # minuty doby czasu Hongkongu (UTC+8): od 16:40 do 23:55
-CTW_HK_OBROT = (2e9, 3e12)     # HKD — obrót rynku w dniu poza przedziałem = błąd odczytu (dzień typowy 0,1–0,4 bln)
-CTW_HK_MAXUDZ = 0.6            # udział krótkiej sprzedaży w obrocie powyżej = błąd odczytu (zmierzone ok. 10–20 %)
-CTW_SRC = ('CapitalFlowAI — Chiny: krzywa rentowności obligacji skarbowych i Shibor; Tajwan: put/call i pozycje inwestorów w kontraktach; Hongkong: udział krótkiej sprzedaży w obrocie; '
+CTW_SRC = ('CapitalFlowAI — Chiny: krzywa rentowności obligacji skarbowych i Shibor; Tajwan: put/call i pozycje inwestorów w kontraktach; '
            'indeks CSI 300; publiczne dane urzędowe i giełdowe, dzień danych przy każdej części')
-ZRODLA_META.update({'chtw_cn': 'chinamoney', 'chtw_sh': 'chinamoney', 'chtw_tw': 'taifex', 'chtw_hk': 'hkex', 'chtw_csi': 'csindex'})   # v400: HKEX jest już źródłem (Stock Connect); +3 źródła: rynek międzybankowy Chin, giełda kontraktów Tajwanu, dostawca indeksów Chin
+ZRODLA_META.update({'chtw_cn': 'chinamoney', 'chtw_sh': 'chinamoney', 'chtw_tw': 'taifex', 'chtw_csi': 'csindex'})   # v400: +3 źródła: rynek międzybankowy Chin, giełda kontraktów Tajwanu, dostawca indeksów Chin
 import zlib as _ctw_zlib   # v400: rozpakowanie odpowiedzi skompresowanej mimo braku prośby (biblioteka standardowa; ponowny import jest nieszkodliwy)
 _CTW_T0 = [None]
-_CTW_MIES = {m: i + 1 for i, m in enumerate(('JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'))}
-_CTW_DNI = ('MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY')
 
 
 def ctw_get(url, maks, headers=None):
@@ -49922,89 +49750,6 @@ def ctw_tw(pk, now):
             'in': {'asof': di.isoformat(), 'g': g, 'h': ctw_scal(pi.get('h'), [[di.isoformat(), g['d'][1], g['t'][1], g['f'][1]]])}}
 
 
-# ---------------------------------------------------------------- hk: Hongkong, krótka sprzedaż ----------------------------------------------------------------
-def ctw_hk_okno(now):
-    """Czas przebiegu (UTC) → dzień Hongkongu (date), gdy trwa okno pobierania pliku dnia (dzień roboczy Hongkongu, 16:40–23:55 jego czasu, UTC+8), inaczej None."""
-    hk = now.astimezone(datetime.timezone(datetime.timedelta(hours=8)))
-    m = hk.hour * 60 + hk.minute
-    return hk.date() if hk.weekday() < 5 and CTW_HK_OKNO[0] <= m <= CTW_HK_OKNO[1] else None
-
-
-def _ctw_hk_blok(linie, i0, i1, co):
-    """Blok (A), (B) albo (C) pliku: akcje (liczba, wartość w HKD), obrót rynku i podany udział w % — każda pozycja dokładnie raz, inaczej ValueError."""
-    t = '\n'.join(linie[i0:i1])
-    out = []
-    for rx in (r'Short Selling Turnover Total Shares \(SH\)\s*:\s*([\d,]+)', r'Short Selling Turnover Total Value \(\$\)\s*:\s*HKD\s*([\d,]+)',
-               r'Total market turnover\s*:\s*HKD\s*([\d,]+)', r'as % total turnover\s*:\s*(\d{1,3})%'):
-        m = re.findall(rx, t)
-        if len(m) != 1:
-            raise ValueError(f'krótka sprzedaż {co}: pozycja „{rx[:40]}” {len(m)} razy zamiast raz')
-        out.append(int(m[0].replace(',', '')))
-    return out
-
-
-def parse_ctw_hk(raw, dzien_hk):
-    """Plik dnia krótkiej sprzedaży (HTML z tekstem stałej szerokości) → None, gdy pliku dnia jeszcze nie ma (zdanie „będzie dostępny po zamknięciu” albo plik z wcześniejszego dnia), albo wiersz
-    [dzień, akcje bez ETP mln HKD, fundusze ETP mln HKD, obrót rynku mln HKD, liczba papierów]. Zmieniony układ, dzień z przyszłości, zły dzień tygodnia, sumy niezgodne (akcje + ETP = razem, udział
-    = razem / obrót ± 1 p. proc.) albo liczby poza zakresem = ValueError."""
-    text = raw.decode('latin-1') if isinstance(raw, (bytes, bytearray)) else str(raw)
-    m = re.search(r'TRADING DATE\s*:\s*(\d{1,2}) ([A-Z]{3}) (\d{4}) \(([A-Z]+)\)', text)
-    if not m:
-        if 'will be available after' in text and 'SHORTSELL REPORT' not in text:
-            return None
-        raise ValueError('krótka sprzedaż: brak daty sesji i brak zdania o dostępności (zmieniony układ?)')
-    if 'Short Selling Turnover (Main Board) up to day close today' not in text:
-        raise ValueError('krótka sprzedaż: inny tytuł pliku')
-    try:
-        d = datetime.date(int(m.group(3)), _CTW_MIES[m.group(2)], int(m.group(1)))
-    except (KeyError, ValueError):
-        raise ValueError('krótka sprzedaż: zła data sesji') from None
-    if _CTW_DNI[d.weekday()] != m.group(4):
-        raise ValueError('krótka sprzedaż: dzień tygodnia nie zgadza się z datą')
-    if d > dzien_hk:
-        raise ValueError(f'krótka sprzedaż: sesja {d} z przyszłości')
-    if d < dzien_hk:
-        return None
-    L = text.split('\n')
-    idx = {}
-    for i, s in enumerate(L):
-        mm = re.match(r'\(([ABC])\) Short Selling of ', s)
-        if mm:
-            if mm.group(1) in idx:
-                raise ValueError('krótka sprzedaż: powtórzony blok')
-            idx[mm.group(1)] = i
-    if set(idx) != {'A', 'B', 'C'} or not idx['A'] < idx['B'] < idx['C']:
-        raise ValueError('krótka sprzedaż: brak bloków (A), (B), (C)')
-    kon = next((i for i in range(idx['C'] + 1, len(L)) if L[i].startswith('*Total No.')), len(L))
-    A = _ctw_hk_blok(L, idx['A'], idx['B'], '(A)')
-    B = _ctw_hk_blok(L, idx['B'], idx['C'], '(B)')
-    C = _ctw_hk_blok(L, idx['C'], kon, '(C)')
-    if not (A[2] == B[2] == C[2] and CTW_HK_OBROT[0] <= A[2] <= CTW_HK_OBROT[1]):
-        raise ValueError('krótka sprzedaż: obrót rynku różny w blokach albo poza zakresem')
-    if A[1] < 0 or B[1] < 0 or abs(A[1] + B[1] - C[1]) > max(1000, C[1] * 1e-4):
-        raise ValueError('krótka sprzedaż: akcje + fundusze ETP ≠ razem')
-    tot = A[2]
-    if C[1] > tot * CTW_HK_MAXUDZ or abs(C[1] / tot * 100 - C[3]) > 1.0 or abs(A[1] / tot * 100 - A[3]) > 1.0 or abs(B[1] / tot * 100 - B[3]) > 1.0:
-        raise ValueError('krótka sprzedaż: udział w obrocie nie zgadza się z podanym')
-    n = re.findall(r'Total No\. of all Securities recording Short Selling\s*:\s*(\d+)', text)
-    if len(n) != 1 or not 0 < int(n[0]) <= 4000:
-        raise ValueError('krótka sprzedaż: liczba papierów z krótką sprzedażą')
-    return [d.isoformat(), round(A[1] / 1e6), round(B[1] / 1e6), round(tot / 1e6), int(n[0])]
-
-
-def ctw_hk(pk, now):
-    """Część hk: w oknie dnia Hongkongu jedno zapytanie o plik dnia (najwyżej CTW_HK_PROB prób na dobę); plik jeszcze niegotowy = część bez zmian z zapisaną próbą (to nie błąd)."""
-    pk = pk if isinstance(pk, dict) else {}
-    dz = ctw_hk_okno(now)
-    h = [r for r in (pk.get('h') or []) if isinstance(r, list)]
-    prob = pk.get('try') if isinstance(pk.get('try'), list) and len(pk['try']) == 2 else [None, 0]
-    if dz is None or (h and h[-1][0] == dz.isoformat()):
-        return pk if pk else {'asof': None, 'h': [], 'try': [None, 0]}
-    n = prob[1] + 1 if prob[0] == dz.isoformat() else 1
-    if n > CTW_HK_PROB:
-        return pk
-    w = parse_ctw_hk(ctw_get(CTW_HK_URL, CTW_MAXB['hk']), dz)
-    return {'asof': (w[0] if w else pk.get('asof')), 'h': ctw_scal(h, [w] if w else []), 'try': [dz.isoformat(), n]}
 
 
 # ---------------------------------------------------------------- csi: indeks CSI 300 ----------------------------------------------------------------
@@ -50064,7 +49809,7 @@ def ctw_csi(pk, now):
 
 
 # ---------------------------------------------------------------- budowa pliku ----------------------------------------------------------------
-CTW_BUDOWA = {'cn': ctw_cn, 'sh': ctw_sh, 'tw': ctw_tw, 'hk': ctw_hk, 'csi': ctw_csi}
+CTW_BUDOWA = {'cn': ctw_cn, 'sh': ctw_sh, 'tw': ctw_tw, 'csi': ctw_csi}
 
 
 CTW_RYNEK = {'cn': 'cn', 'sh': 'cn', 'tw': 'tw', 'csi': 'cn'}   # v476: rynek części dla pomocnika „sesja wymagana?”
@@ -50081,12 +49826,8 @@ def ctw_dzien_danych(k, pk):
 
 
 def ctw_wymagana(k, pk, pok, pat, now, proba=None):
-    """Czy część k wymaga odczytu: hk — tylko w oknie dnia Hongkongu i bez zapisanego dnia; pozostałe — brak części, poprzedni błąd albo odczyt (udany albo nieudany z notatką — `proba`) starszy niż CTW_INT[k] min;
+    """Czy część k wymaga odczytu: brak części, poprzedni błąd albo odczyt (udany albo nieudany z notatką — `proba`) starszy niż CTW_INT[k] min;
     v476: gdy dzień danych jest już ostatnią oczekiwaną sesją (weekend, święto, poranek przed publikacją) — tylko kontrolna próba co AZJA_SONDA_H h."""
-    if k == 'hk':
-        dz = ctw_hk_okno(now)
-        h = pk.get('h') if isinstance(pk, dict) and isinstance(pk.get('h'), list) else []
-        return dz is not None and not (h and isinstance(h[-1], list) and h[-1][0] == dz.isoformat())
     if not isinstance(pk, dict) or pok.get(k) is False:
         return True
     t, tp = _ix_dt(pat.get(k)), _ix_dt(_dict(proba).get(k))
@@ -50101,7 +49842,7 @@ def ctw_wymagana(k, pk, pok, pat, now, proba=None):
 
 def build_chiny_tw(prev=None, run_t0=None):
     """Plik data/chiny-tw.json (v400): pięć części (cn, sh, tw, hk, csi) z własnym ok / part_at / errs; część z błędem zostaje z poprzedniego pliku z własną chwilą, nigdy pusta zamiast ostatnich danych;
-    część, której odczyt nie jest jeszcze potrzebny (rytm, okno Hongkongu), zostaje bez zmian z ok 'cached'. Żadna część nie ma danych = wyjątek (przebieg główny zostawia poprzedni plik)."""
+    część, której odczyt nie jest jeszcze potrzebny (rytm), zostaje bez zmian z ok 'cached'. Żadna część nie ma danych = wyjątek (przebieg główny zostawia poprzedni plik)."""
     prev = prev if isinstance(prev, dict) and prev.get('v') == CTW_V else {}
     pat, pok = _dict(prev.get('part_at')), _dict(prev.get('ok'))
     now = datetime.datetime.fromisoformat(NOW).astimezone(datetime.timezone.utc)
@@ -53820,9 +53561,9 @@ KAP_H = {'us': 130, 'jp': 30}   # wierszy historii (sesje; miesiące)
 KAP_SEKTORY = {'Technology': 'tech', 'Health Care': 'zdr', 'Finance': 'fin', 'Consumer Discretionary': 'kons', 'Consumer Staples': 'baz', 'Industrials': 'przem',
                'Energy': 'ener', 'Utilities': 'kom', 'Real Estate': 'nier', 'Telecommunications': 'tele', 'Basic Materials': 'mat'}   # reszta (puste, „Miscellaneous”) = 'inne'
 KAP_NIE_AKCJE = re.compile(r'\b(notes?|debentures?|warrants?|rights?|units?|preferred|depositary|subordinated|senior|bonds?|due \d{4})\b|%', re.I)
-KAP_SRC = ('CapitalFlowAI — kapitalizacje rynków akcji: USA (liczba akcji z ostatniego sprawozdania spółki × zamknięcie dnia sesji, zmiana dnia), siedem krajów Europy (koniec miesiąca), Japonia (koniec miesiąca), Hongkong, Szanghaj, Shenzhen, Indie i Brazylia (ostatnia sesja), Szwajcaria, Australia, Korea, Tajwan i Meksyk (koniec miesiąca); '
+KAP_SRC = ('CapitalFlowAI — kapitalizacje rynków akcji: USA (liczba akcji z ostatniego sprawozdania spółki × zamknięcie dnia sesji, zmiana dnia), siedem krajów Europy (koniec miesiąca), Japonia (koniec miesiąca), Indie i Brazylia (ostatnia sesja), Hongkong, Szwajcaria, Australia, Korea, Tajwan i Meksyk (koniec miesiąca); '
            'publiczne dane giełd i urzędów, dzień danych przy każdej części')
-ZRODLA_META.update({'kap_us': ('sec', 'massive'), 'kap_eu': ('eurostat', 'ecb'), 'kap_jp': ('jpx', 'ecb'), 'kap_sw': ('hkex', 'nse', 'snb', 'asx', 'fss-korea', 'bank-korei', 'twse', 'ecb', 'fred', 'gielda-brazylii', 'bcb', 'banxico')})   # v420: wszystkie źródła były już liczone (giełda Nasdaq w ZRODLA_META swiat-dzien) — liczba źródeł bez zmian
+ZRODLA_META.update({'kap_us': ('sec', 'massive'), 'kap_eu': ('eurostat', 'ecb'), 'kap_jp': ('jpx', 'ecb'), 'kap_sw': ('hkma', 'nse', 'snb', 'asx', 'fss-korea', 'bank-korei', 'twse', 'ecb', 'fred', 'gielda-brazylii', 'bcb', 'banxico')})   # v420: wszystkie źródła były już liczone (giełda Nasdaq w ZRODLA_META swiat-dzien) — liczba źródeł bez zmian
 _KAP_T0 = [None]
 
 
@@ -54167,15 +53908,15 @@ def kap_jp(pk, now, fxc):
     return o
 
 
-# ---------------------------------------------------------------- sw (v713): Hongkong, Szanghaj, Shenzhen, Indie, Szwajcaria, Australia ----------------------------------------------------------------
-# Wartość rynku prosto od giełd i banku centralnego, bez kluczy; do 23.12.2026 mapa używała dla nich tabeli z końca 2025 (Indie: z 2024). Sprawdzone 23.12.2026:
-#   • giełda w Hongkongu — zestawienie dnia trzech giełd (dzień wolny = ostatnia sesja przed nim); 31.12.2025: 47 393 mld HKD, tyle co w tabeli (6089 mld USD × 7,784); Shenzhen zgodne z giełdą w Shenzhen
-#     (22.12.2026: 35 918 mld CNY). Szanghaj podany jest BEZ segmentu STAR (22.12.2026: ok. 13 z 63 bln CNY) — strona dokłada za niego stałą z tabeli;
+# ---------------------------------------------------------------- sw (v713, v776): Hongkong, Indie, Szwajcaria, Australia ----------------------------------------------------------------
+# Wartość rynku prosto od giełd, urzędu i banku centralnego, bez kluczy; do 23.12.2026 mapa używała dla nich tabeli z końca 2025 (Indie: z 2024). Sprawdzone 23.12.2026:
 #   • giełda w Indiach — dzienne archiwum z wartością każdej spółki (wiersz „Listed”); • bank centralny Szwajcarii — wartość akcji notowanych na koniec miesiąca (od 1996);
 #   • giełda w Australii — tabela miesięczna na stronie statystyk (zakładka = rok).
-KAP_SW_R = {'HK': ('HKD', 1e4, 1.5e5), 'SH': ('CNY', 1.5e4, 2e5), 'SZ': ('CNY', 1e4, 2e5), 'IN': ('INR', 1.5e5, 3e6), 'CH': ('CHF', 700, 7000), 'AU': ('AUD', 1000, 12000),
+KAP_SW_R = {'HK': ('HKD', 1e4, 1.5e5), 'IN': ('INR', 1.5e5, 3e6), 'CH': ('CHF', 700, 7000), 'AU': ('AUD', 1000, 12000),
             'KR': ('KRW', 1.5e6, 2e7), 'TW': ('TWD', 4e4, 5e5), 'BR': ('BRL', 1500, 20000), 'MX': ('MXN', 4000, 50000)}   # waluta, zakres mld waluty
-KAP_SW_HK_URL = 'https://www.hkex.com.hk/chi/csm/ws/Highlightsearch.asmx/GetData?LangCode=en&TDD={d.day}&TMM={d.month}&TYYYY={d.year}'
+# v776: wartość giełdy w Hongkongu z biuletynu miesięcznego tamtejszego urzędu monetarnego (otwarte API, bez klucza; mln HKD na koniec miesiąca). Sprawdzone 25.12.2026: grudzień 2025 = 47 392 mld HKD,
+# tyle co w tabeli mapy (6089 mld USD × 7,784); listopad 2026 = 41 465 mld. Pole 'zr' odróżnia wiersz urzędu od dawnego dziennego wiersza giełdy (tamten miał późniejszy dzień i blokowałby nowy).
+KAP_SW_HK_URL = 'https://api.hkma.gov.hk/public/market-data-and-statistics/monthly-statistical-bulletin/financial/capital-market-statistics?pagesize=15&offset=0'
 KAP_SW_IN_URL = 'https://nsearchives.nseindia.com/archives/equities/bhavcopy/pr/PR{d:%d%m%y}.zip'
 KAP_SW_CH_URL = 'https://data.snb.ch/api/cube/capmovshare/data/json/en?dimSel=D0(BEP)&fromDate={od}'
 KAP_SW_AU_URL = 'https://www.asx.com.au/about/market-statistics/historical-market-statistics'
@@ -54195,22 +53936,6 @@ def _kap_koniec_mies(ym):
 def _kap_rok_temu(d):
     d = datetime.date.fromisoformat(d) if isinstance(d, str) else d
     return d.replace(year=d.year - 1, day=28 if (d.month, d.day) == (2, 29) else d.day)
-
-
-def kap_sw_hk_parse(raw):
-    """Zestawienie dnia trzech giełd (JSON) → {'HK'|'SH'|'SZ': (dzień, mld waluty)}: suma rynku głównego i GEM albo akcji A i B. Inny kształt, waluta, jednostka = ValueError."""
-    w = [r.get('td') for r in json.loads(raw)['data'] if isinstance(r, dict) and isinstance(r.get('td'), list) and len(r['td']) == 4]
-    gl = [r for r in w if all('Exchange' in str(c) for c in r[1:])]
-    kp = [r for r in w if str(r[0]).find('Total market capitalisation') >= 0]
-    if len(gl) != 1 or len(kp) != 1 or 'Bil.' not in str(kp[0][0]):
-        raise ValueError('zestawienie giełd: brak wiersza dni albo kapitalizacji')
-    out = {}
-    for (k, nazwa, wal), g, c in zip((('HK', 'Hong Kong', 'HKD'), ('SH', 'Shanghai', 'RMB'), ('SZ', 'Shenzhen', 'RMB')), gl[0][1:], kp[0][1:]):
-        m, x = re.search(r'\((\d\d)/(\d\d)/(20\d\d)', str(g)), [re.fullmatch(wal + r' ([\d,]+)', str(v).strip()) for v in (c if isinstance(c, list) else [])]
-        if nazwa not in str(g) or not m or len(x) != 2 or not all(x):
-            raise ValueError(f'zestawienie giełd: nieznany zapis dla {k}')
-        out[k] = (datetime.date(int(m.group(3)), int(m.group(2)), int(m.group(1))).isoformat(), float(sum(int(v.group(1).replace(',', '')) for v in x)))
-    return out
 
 
 def kap_sw_in_parse(raw, d):
@@ -54255,28 +53980,23 @@ def kap_sw_au_parse(raw):
     return out
 
 
+def kap_sw_hk_parse(raw):
+    """Biuletyn miesięczny (JSON) → {'RRRR-MM': wartość rynku akcji, mld HKD}; miesiąc bez liczby pomijany (brak to nie zero)."""
+    j = json.loads(raw); W = _dict(_dict(j).get('result')).get('records')
+    if not isinstance(W, list) or _dict(_dict(j).get('header')).get('success') is not True:
+        raise ValueError('biuletyn Hongkongu: zmieniony układ')
+    out = {w['end_of_month']: w['eq_mkt_ttl_stock_cap'] / 1000.0 for w in W if isinstance(w, dict) and re.fullmatch(r'20\d\d-(0[1-9]|1[0-2])', str(w.get('end_of_month'))) and _isnum(w.get('eq_mkt_ttl_stock_cap'))}
+    if not out:
+        raise ValueError('biuletyn Hongkongu: brak wartości rynku')
+    return out
+
+
 def _kap_sw_mies(S):
     """Szereg miesięczny → (dzień, wartość, dzień rok wcześniej, wartość rok wcześniej)."""
     if not S:
         raise ValueError('pusty szereg miesięczny')
     m = max(S); r = _imf_month_add(m, -12)
     return _kap_koniec_mies(m), S[m], _kap_koniec_mies(r) if r in S else None, S.get(r)
-
-
-def kap_sw_hkex(st, now):
-    d = (now + datetime.timedelta(hours=8)).date()
-    N = kap_sw_hk_parse(kap_get(KAP_SW_HK_URL.format(d=d), KAP_SW_MAXB['hk']))
-    out = {k: [x, v, None, None] for k, (x, v) in N.items()}
-    if all(_dict(st.get(k)).get('d') == N[k][0] and _dict(st.get(k)).get('rok') for k in N):
-        for k in N:
-            out[k][2:] = st[k]['rok']
-        return out
-    try:   # rok wcześniej: osobne zapytanie, raz na nowy dzień
-        for k, (x, v) in kap_sw_hk_parse(kap_get(KAP_SW_HK_URL.format(d=_kap_rok_temu(max(x for x, _ in N.values()))), KAP_SW_MAXB['hk'])).items():
-            out[k][2:] = [x, v]
-    except Exception:  # noqa: BLE001 — bez porównania z rokiem temu, sama wartość jest ważniejsza
-        pass
-    return out
 
 
 def kap_sw_nse(st, now):
@@ -54475,7 +54195,7 @@ def kap_sw_banxico(st, now):
 
 
 KAP_SW_BUDOWA = {
-    'hkex': kap_sw_hkex, 'nse': kap_sw_nse,
+    'hkma': lambda st, now: {'HK': [*_kap_sw_mies(kap_sw_hk_parse(kap_get(KAP_SW_HK_URL, KAP_SW_MAXB['hk']))), {'zr': 'hkma'}]}, 'nse': kap_sw_nse,
     'snb': lambda st, now: {'CH': list(_kap_sw_mies(kap_sw_ch_parse(kap_get(KAP_SW_CH_URL.format(od=_imf_month_add(f'{now.year:04d}-{now.month:02d}', -17)), KAP_SW_MAXB['ch']))))},
     'asx': lambda st, now: {'AU': list(_kap_sw_mies(kap_sw_au_parse(kap_get(KAP_SW_AU_URL, KAP_SW_MAXB['au']))))},
     'b3': kap_sw_b3, 'banxico': kap_sw_banxico, 'twse': kap_sw_twse, 'fss': kap_sw_fss}   # nadzór w Korei na końcu: jego serwer potrafi milczeć całą minutę
@@ -54484,7 +54204,7 @@ KAP_SW_BUDOWA = {
 def kap_sw(pk, now, fxc):
     """Część sw: osiem niezależnych źródeł → {'asof', 'r': {rynek: {d, v (mld waluty), wal, kurs (jednostek za USD), kurs_d, usd (mld), rok: [dzień, v] | None}}, 'bl': {źródło: opis}}. Źródło bez odpowiedzi,
     wartość poza zakresem albo skok ponad KAP_SW_SKOK = poprzedni wiersz z własnym dniem i wpis w bl; nic nowego i nic z poprzedniego pliku = wyjątek."""
-    st = {k: v for k, v in _dict(_dict(pk).get('r')).items() if k in KAP_SW_R and isinstance(v, dict)}
+    st = {k: v for k, v in _dict(_dict(pk).get('r')).items() if k in KAP_SW_R and isinstance(v, dict) and (k != 'HK' or v.get('zr') == 'hkma')}
     R, bl = {}, {}
     for zr, fn in KAP_SW_BUDOWA.items():
         try:

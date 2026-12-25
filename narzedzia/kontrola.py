@@ -5836,7 +5836,7 @@ def rwc_porownanie(j, now=None):
             elif p.get('px_ok') is False:
                 braki.append(f'{nm}: cena nieświeża ({p.get("px_at") or "—"})')
             elif 'rez' in p and not (isinstance(p.get('rez'), dict) and p['rez'].get('ok') is True):
-                braki.append(f'{nm}: brak bieżących danych emitenta o rezerwie (wybite, niewydane)')   # v160: Tether Gold
+                braki.append(f'{nm}: brak bieżącego odczytu rezerwy emitenta (wybite, niewydane)')   # v160, v776: saldo skarbca na łańcuchu
     if skoki:
         Z['status'] = '⚠️'
         Z['uwagi'].append('tokenizowane aktywa (odczyt własny): podaż zmieniła się w ciągu doby o ponad ' + f'{RWC_SKOK_POD:g}%: ' + '; '.join(skoki[:3])
@@ -10476,24 +10476,21 @@ def krzywe_kontrola(kr, ry=None, now=None):
 
 
 # ---------------------------------------------------------------- v363 (F2Z3): EMITENCI STABLECOINÓW (data/stable-emitenci.json) --------------------------------------------------
-# Plik: lista monet dolarowych (udziały, zmiany), raport Tether (zobowiązania, sieci) i raport Circle (USDC, EURC). Wiek (wiersze świeżości, najwyżej ⚠️): raport Tether — migawka dobowa
-# o 23:30 UTC, więc wiek ≤ STE_K_TETHER_H h (doba + 6 h zapasu); aktualizacja USDC u Circle — ≤ STE_K_CIRCLE_H h (plik odświeżany co ~55 min, część po błędzie zostaje najwyżej 3 h).
-# Spójność w pliku (⚠️): obieg Tether w sieciach = zobowiązania, kapitał = aktywa − zobowiązania, sieci Circle + reszta = podaż, monety + reszta = suma, zabezpieczenie = suma.
+# Plik: lista monet dolarowych (udziały, zmiany) i raport Circle (USDC, EURC); v776: bez raportu Tether (serwer emitenta zakazuje automatów). Wiek (wiersz świeżości, najwyżej ⚠️): aktualizacja USDC u Circle — ≤ STE_K_CIRCLE_H h (plik odświeżany co ~55 min, część po błędzie zostaje najwyżej 3 h).
+# Spójność w pliku (⚠️): sieci Circle + reszta = podaż, monety + reszta = suma, zabezpieczenie = suma.
 # Porównania (TYLKO informacja, najwyżej ⚠️ — nigdy ❌ ani BŁĄD): (a) suma emitentów (lista monet) a podaż stablecoinów z drugiego źródła (cmc.json: stable_mcap; różne definicje monet — stała różnica
-# ok. +10%: 13.10.2026 suma emitentów +10,5%, a cała podaż z historii dziennej +9,8% — zob. STAB_ZOLTE), (b) USDC u Circle a USDC na liście monet, (c) zobowiązania Tether a USDT na liście monet. Ocena = odchylenie dzisiejszej różnicy od mediany ostatnich ZG_DNI dni
-# (kontrola/stable-emitenci.csv, jak zgodnosc.csv); do zebrania ZG_MIN dni historii — tylko informacja. Próg (b) i (c): STE_K_ZOLTE pkt proc. — test wsteczny na 365 dobach (stablecoincharts,
-# 13.10.2026): dzienna zmiana podaży USDT p99 0,60% (max 0,89%), USDC p99 1,45% (max 2,84%); raport Tether jest o 0–24 h starszy niż lista monet, USDC u Circle o godziny — odchylenie od mediany
+# ok. +10%: 13.10.2026 suma emitentów +10,5%, a cała podaż z historii dziennej +9,8% — zob. STAB_ZOLTE), (b) USDC u Circle a USDC na liście monet. Ocena = odchylenie dzisiejszej różnicy od mediany ostatnich ZG_DNI dni
+# (kontrola/stable-emitenci.csv, jak zgodnosc.csv); do zebrania ZG_MIN dni historii — tylko informacja. Próg (b): STE_K_ZOLTE pkt proc. — test wsteczny na 365 dobach (stablecoincharts,
+# 13.10.2026): dzienna zmiana podaży USDT p99 0,60% (max 0,89%), USDC p99 1,45% (max 2,84%); USDC u Circle jest o godziny starszy niż lista monet — odchylenie od mediany
 # powyżej 1 pkt proc. to więcej niż zwykła dobowa zmiana USDT i niż 3 h zmian USDC. Próg (a): STAB_ZOLTE (pokrewna seria — cała podaż z historii dziennej a to samo drugie źródło, 8 dni: odchylenie od mediany najwyżej 0,18 pkt proc.).
 PLIKI.insert(PLIKI.index('krypto-dzien'), 'stable-emitenci')   # przed plikami krypto dziennie (test: PLIKI[-2:] bez zmian)
 LIMIT_MIN['stable-emitenci'] = 3 * 60   # zapis co przebieg lub co ~55 min — wiek pliku; wiek raportów emitentów ocenia wiersz świeżości
-STE_K_TETHER_H = 30     # h — wiek migawki raportu Tether (pole id = 23:30 UTC dnia): do tylu godzin ✅
-STE_K_TETHER_UW_H = 96  # h — v470: między 30 a 96 h tylko ℹ️ (emitent odświeża plik z przerwami; weekend ≈ 60 h, najdłuższa przerwa w obserwacji 12–19.10.2026 ≈ 60 h), ⚠️ dopiero powyżej
 STE_K_CIRCLE_H = 2      # h — wiek najnowszej aktualizacji USDC u Circle
 STE_K_ZOLTE = 1.0       # pkt proc. — odchylenie różnicy emitent ↔ lista monet od mediany = ⚠️ (nigdy ❌)
 STE_K_OKNO_H = 3.0      # h — raport Circle i lista monet pobrane dalej od siebie = bez porównania (informacja)
 STE_K_SPOJ_PCT = 0.5    # % — zgodność sum w pliku (zaokrąglenia do pełnych USD są o rzędy mniejsze)
 STE_K_KOL = ['date', 'emit_cmc_pct', 'usdc_pct', 'usdt_pct']   # kontrola/stable-emitenci.csv: tylko różnice procentowe; puste pole = brak odczytu
-STE_K_ETYKIETA = {'tether': 'Stablecoiny — raport Tether (zobowiązania, sieci)', 'circle': 'Stablecoiny — raport Circle (USDC, EURC)'}
+STE_K_ETYKIETA = {'circle': 'Stablecoiny — raport Circle (USDC, EURC)'}
 
 
 def ste_k_csv(path):
@@ -10533,14 +10530,14 @@ def ste_kontrola(j, cmc, rows, today, now=None):
     if not isinstance(j, dict) or j.get('v') != 1:
         return out
     zle = []
-    E, T, C = (j.get(k) if isinstance(j.get(k), dict) else None for k in ('emit', 'tether', 'circle'))
+    E, C = (j.get(k) if isinstance(j.get(k), dict) else None for k in ('emit', 'circle'))
     pat = j.get('part_at') if isinstance(j.get('part_at'), dict) else {}
     # ---- wiek raportów emitentów ----
-    for k, P, t, lim in (('tether', T, T.get('t') if T else None, STE_K_TETHER_UW_H), ('circle', C, (C.get('usdc') or {}).get('upd') if C else None, STE_K_CIRCLE_H)):
+    for k, P, t, lim in (('circle', C, (C.get('usdc') or {}).get('upd') if C else None, STE_K_CIRCLE_H),):
         lab = STE_K_ETYKIETA[k]
         if P is None:
             out['rows'].append((lab, '?', None, None, 'brak tej części w pliku'))
-            out['uwagi'].append(f'{lab}: brak tej części w pliku (źródło nie odpowiada od ponad {"120" if k == "tether" else "3"} h)')
+            out['uwagi'].append(f'{lab}: brak tej części w pliku (źródło nie odpowiada od ponad 3 h)')
             continue
         w = wiek_danych(t, 'ts', 'k', now) if isinstance(t, str) else None
         if w is None:
@@ -10548,25 +10545,10 @@ def ste_kontrola(j, cmc, rows, today, now=None):
             continue
         st = '⚠️' if w > lim * 60 else '✅'
         note = '' if st == '✅' else f'raport starszy niż {lim} h — emitent nie odświeża pliku albo adres się zmienił; najwyżej uwaga'
-        if k == 'tether' and st == '✅' and w > STE_K_TETHER_H * 60:   # v470: 30–96 h = informacja bez uwagi
-            st, note = 'ℹ️', f'raport starszy niż {STE_K_TETHER_H} h — emitent odświeża plik z przerwami (weekend); uwaga dopiero po {STE_K_TETHER_UW_H} h'
         out['rows'].append((lab, st, w, str(t)[:16].replace('T', ' ') + ' UTC', note))
         if st == '⚠️':
             out['uwagi'].append(f'{lab}: raport z {str(t)[:16].replace("T", " ")} UTC — {fmt_wiek(w)} temu ({note})')
     # ---- spójność w pliku ----
-    if T:
-        nets = [r for r in (T.get('nets') or []) if isinstance(r, list) and len(r) == 5 and all(_ste_k_l(x) is not None for x in r[1:])]
-        liab = _ste_k_l(T.get('liab'))
-        if not nets or not liab or liab <= 0:
-            zle.append('Tether: brak sieci albo zobowiązań')
-        else:
-            if abs(sum(r[4] for r in nets) - liab) / liab * 100 > STE_K_SPOJ_PCT:
-                zle.append('Tether: suma obiegu w sieciach różni się od zobowiązań')
-            if any(r[4] < 0 or abs(r[1] - r[2] - r[3] - r[4]) > 2 for r in nets):
-                zle.append('Tether: w sieci wybite − skarbiec − kwarantanna ≠ w obiegu')
-            a, e = _ste_k_l(T.get('assets')), _ste_k_l(T.get('eq'))
-            if a is None or e is None or abs(a - e - liab) / liab * 100 > STE_K_SPOJ_PCT:
-                zle.append('Tether: aktywa − kapitał ≠ zobowiązania')
     if C:
         for k in ('usdc', 'eurc'):
             M = C.get(k) if isinstance(C.get(k), dict) else None
@@ -10588,8 +10570,8 @@ def ste_kontrola(j, cmc, rows, today, now=None):
     out['spojnosc'] = zle
     for z in zle[:4]:
         out['uwagi'].append(f'emitenci stablecoinów (stable-emitenci.json): {z}')
-    if T or C or E:
-        out['wiersze'].append(('spójność pliku (sieci, kapitał, sumy, zabezpieczenie)', '⚠️' if zle else '✅'))
+    if C or E:
+        out['wiersze'].append(('spójność pliku (sieci, sumy, zabezpieczenie)', '⚠️' if zle else '✅'))
     # ---- porównania z drugim źródłem ----
     def cz(k):
         t = _ix_dt_k(pat.get(k) or j.get('at'))
@@ -10611,8 +10593,6 @@ def ste_kontrola(j, cmc, rows, today, now=None):
         h = abs((tl - tu).total_seconds()) / 3600 if tl and tu else None
         por.append(('usdc', 'USDC: raport Circle a lista monet', round((C['usdc']['tot'] - r1['USDC'][2]) / r1['USDC'][2] * 100, 3) if h is not None and h <= STE_K_OKNO_H else None, STE_K_ZOLTE,
                     f'odstęp czasu {h:.1f} h' if h is not None else 'brak czasu'))
-    if T and 'USDT' in r1 and _ste_k_l(T.get('liab')):
-        por.append(('usdt', 'USDT: zobowiązania w raporcie Tether a lista monet', round((T['liab'] - r1['USDT'][2]) / r1['USDT'][2] * 100, 3), STE_K_ZOLTE, ''))
     for kk, opis, gap, zolte, powod in por:
         if gap is None:
             out['wiersze'].append((f'{opis}: bez porównania ({powod})', 'ℹ️'))
@@ -11998,9 +11978,6 @@ def nowcasty_kontrola(files, now=None):
 # odczyt każdej sieci ≤ USK_K_H h (plik odświeżany co ~25 min, część po błędzie zostaje najwyżej 6 h — dłuższy brak odczytu to usterka źródła). Spójność w pliku (⚠️): saldo ≥ 0, w Ethereum saldo ≤ podaż
 # w sieci, 30 kolejnych dób kończących się dobą odczytu, kwoty ≥ 0, liczba zdarzeń = 0 dokładnie wtedy, gdy kwota = 0, „ostatnia emisja / umorzenie” nie starsza niż najnowsza doba z tym zdarzeniem i nie
 # z przyszłości, suma historii „razem” = Ethereum + Tron z tej samej doby.
-# Porównanie z raportem emitenta (plik stable-emitenci.json, część Tether) — WYŁĄCZNIE informacja (nigdy ⚠️, ❌ ani BŁĄD): raport to migawka z końca doby UTC, odczyt sieci jest późniejszy, więc różnica
-# salda skarbca to ruch po raporcie (13.10.2026: raport 1,96 mld, sieć 2,11 mld po wpłacie 150 mln z godziny 03:35 UTC); podaż Ethereum = „wybite” w raporcie, dopóki po raporcie nie było emisji ani
-# umorzenia (13.10.2026 zgodne co do 1 USD). Progu ostrzeżenia dla porównania nie ma celowo — raport emitenta nie ma historii do testu wstecznego, a ruchy skarbca bywają duże i prawidłowe.
 PLIKI.insert(PLIKI.index('krypto-dzien'), 'usdt-skarbiec')   # przed plikami krypto dziennie (test: PLIKI[-2:] bez zmian)
 LIMIT_MIN['usdt-skarbiec'] = 3 * 60   # zapis co przebieg lub co ~25 min — wiek pliku; wiek odczytu każdej sieci ocenia wiersz świeżości
 AW_BEZ_BLEDU.update({k_: 'USDT skarbiec — sieć z błędem zostaje z datą (v377); wiek odczytu w wierszach świeżości' for k_ in ('usdt_eth', 'usdt_tron')})
@@ -12060,9 +12037,9 @@ def _usk_k_kw(v):
     return ('−' if v < 0 else '') + s.replace('.', ',')
 
 
-def usk_kontrola(j, ste, now=None):
-    """data/usdt-skarbiec.json (+ stable-emitenci.json do porównania) → {'rows': [(etykieta, status, wiek min, dane, uwaga)], 'uwagi': [...], 'wiersze': [(opis, znak)], 'spojnosc': [...]};
-    brak pliku albo inna wersja = puste. Najwyżej ⚠️; porównanie z raportem emitenta tylko ℹ️."""
+def usk_kontrola(j, now=None):
+    """data/usdt-skarbiec.json → {'rows': [(etykieta, status, wiek min, dane, uwaga)], 'uwagi': [...], 'wiersze': [(opis, znak)], 'spojnosc': [...]};
+    brak pliku albo inna wersja = puste. Najwyżej ⚠️."""
     now = now or NOW
     out = {'rows': [], 'uwagi': [], 'wiersze': [], 'spojnosc': []}
     if not isinstance(j, dict) or j.get('v') != 1:
@@ -12131,20 +12108,6 @@ def usk_kontrola(j, ste, now=None):
         out['uwagi'].append(f'USDT skarbiec (usdt-skarbiec.json): {z}')
     if any(isinstance(j.get(k), dict) for k in ('eth', 'tron')):
         out['wiersze'].append(('spójność pliku (saldo, podaż, 30 dób, zdarzenia, historia)', '⚠️' if zle else '✅'))
-    # ---- porównanie z raportem emitenta: TYLKO informacja ----
-    T = ste.get('tether') if isinstance(ste, dict) and isinstance(ste.get('tether'), dict) else None
-    tr = _ix_dt_k(T.get('t')) if T else None
-    nets = {r[0]: r for r in (T.get('nets') or []) if isinstance(r, list) and len(r) == 5} if T else {}
-    for k in ('eth', 'tron'):
-        C, S = (j.get(k) if isinstance(j.get(k), dict) else None), USK_K_SIEC[k]
-        r = nets.get('Ethereum' if k == 'eth' else 'Tron')
-        if not C or not r or tr is None or _ste_k_l(C.get('bal')) is None or _ste_k_l(r[2]) is None:
-            continue
-        opis = f'{S}: skarbiec w sieci {_usk_k_kw(C["bal"])}, w raporcie emitenta {_usk_k_kw(r[2])} (z {str(T.get("t"))[:10]}), różnica {_usk_k_kw(C["bal"] - r[2])} — ruch po raporcie'
-        if k == 'eth' and _ste_k_l(C.get('sup')) is not None and _ste_k_l(r[1]) and r[1] > 0:
-            po = any(isinstance(o, list) and len(o) == 2 and _ix_dt_k(o[0]) is not None and _ix_dt_k(o[0]) > tr for o in (C.get('ost') or {}).values())
-            opis += f'; podaż w sieci {_usk_k_kw(C["sup"])} a „wybite” w raporcie {_usk_k_kw(r[1])} ({(C["sup"] - r[1]) / r[1] * 100:+.3f}%'.replace('.', ',') + (', po raporcie była emisja lub umorzenie)' if po else ', bez emisji i umorzeń po raporcie)')
-        out['wiersze'].append((opis, 'ℹ️'))
     return out
 
 
@@ -13628,27 +13591,24 @@ def indie_kontrola(j, now=None):
     return out
 
 
-# ---------------------------------------------------------------- v400 (F11Z13): CHINY, TAJWAN, HONGKONG (data/chiny-tw.json) ----------------------------------------------------------------
+# ---------------------------------------------------------------- v400 (F11Z13): CHINY, TAJWAN (data/chiny-tw.json) ----------------------------------------------------------------
 # Plik: cn {asof, now {3M…30Y}, pasof, prev, h [[dzień, 2Y, 5Y, 10Y, 30Y]]}, sh {asof, h [[dzień, O/N … 1Y]]}, tw {pc {asof, h [[dzień, sprzedaż, kupno, otwarte sprzedaż, otwarte kupno]]}, in {asof, g, h}},
-# hk {asof, h [[dzień, akcje, ETP, obrót, papiery]], try}, csi {asof, h [[dzień, zamknięcie, zmiana %]]}, ok / part_at / errs, od (dzień założenia pliku). Kontrola czyta pliki ze strony (bez zapytań do sieci).
+# csi {asof, h [[dzień, zamknięcie, zmiana %]]}, ok / part_at / errs, od (dzień założenia pliku). Kontrola czyta pliki ze strony (bez zapytań do sieci).
 # RYTM PUBLIKACJI i progi (test wsteczny — ws53/v400-chiny-tw/bt/bt_progi.py na indeksie CSI 300 z lat 2021–2026, 1400 sesji, i na podsumowaniach giełdy Tajwanu): najdłuższe przerwy między sesjami Chin to 11 dni (28.09.2023, 08.02.2024,
 # 13.02.2026; Złoty Tydzień i Nowy Rok księżycowy; poza nimi do 10) — wiek ostatniej sesji od końca jej dnia przy przerwie 11 dni to do 12 dni, przy progu CTK_K_CN = 16 dni nie ma fałszywego ⚠️ nawet
 # z dobą opóźnienia źródła (12 + 1 = 13); Tajwan (dzienne podsumowania giełdy za sty–mar 2021–2026, 331 sesji): najdłuższe przerwy 13 dni (17.01 → 30.01.2023) i po 12 dni (2021, 2022, 2025, 2026) — Nowy Rok
-# księżycowy; wiek od końca ostatniego dnia do 14 dni → ten sam próg 16, zapas 2 dni. Hongkong: kalendarza sesji nie mamy w danych — najdłuższe przerwy giełdy to ok. 5 dni (Wielkanoc: czwartek → wtorek,
-# Nowy Rok księżycowy) → próg CTK_K_HK = 10 dni z kalendarza i zapasu, nie z pliku (przerwy dłuższe niż 10 dni w Hongkongu nie zdarzały się nawet przy tajfunach).
-# Pobranie części (part_at; odczyt co 2 h, plik co ok. 30–55 min, bez przerw w weekendy): ⚠ przy wieku > CTK_PROG_MIN = 12 h dla cn / sh / tw / csi; hk ma odczyt tylko w oknie dnia roboczego Hongkongu,
-# więc ocenia go wyłącznie wiek ostatniej sesji. Przed pierwszym odczytem Hongkongu (pole od) — ✅ do CTK_K_HK dni od założenia pliku.
+# księżycowy; wiek od końca ostatniego dnia do 14 dni → ten sam próg 16, zapas 2 dni. v776: bez Hongkongu.
+# Pobranie części (part_at; odczyt co 2 h, plik co ok. 30–55 min, bez przerw w weekendy): ⚠ przy wieku > CTK_PROG_MIN = 12 h każdej części.
 # (1) wiersze świeżości (najwyżej ⚠️): pobranie i rytm sesji każdej części; (2) ❌ wyłącznie przy sprzeczności wewnątrz pliku: zły dzień, dni nie rosną albo się powtarzają, liczba poza zakresem wiarygodności
-#     (te same co w zbieraczu), krzywa bez któregoś terminu, akcje + fundusze ETP > obrót, udział krótkiej sprzedaży > 60 %; (3) TYLKO UWAGA ⚠: zamknięcie CSI 300 niezgodne ze zmianą % między kolejnymi sesjami
+#     (te same co w zbieraczu), krzywa bez któregoś terminu; (3) TYLKO UWAGA ⚠: zamknięcie CSI 300 niezgodne ze zmianą % między kolejnymi sesjami
 #     (wiersze tego samego okna źródła; dopuszczalne 0,05 p. proc.) i część z ok False (zostaje z danymi sprzed błędu). Brak pliku zgłasza pętla PLIKI.
 PLIKI.insert(PLIKI.index('krypto-dzien'), 'chiny-tw')   # przed plikami krypto dziennie (test: PLIKI[-2:] bez zmian)
 LIMIT_MIN['chiny-tw'] = 6 * 60   # plik zapisywany co ok. 30–55 min (część z błędem: co godzinę) — wiek pobrania każdej części ocenia osobny wiersz
-AW_BEZ_BLEDU.update({'chtw_' + p_: 'Chiny / Tajwan / Hongkong — część z błędem zostaje z ostatnimi danymi i datą (v400); wiek pobrania i rytm sesji w wierszach świeżości' for p_ in ('cn', 'sh', 'tw', 'hk', 'csi')})
-CTK_PARTS = ('cn', 'sh', 'tw', 'hk', 'csi')
-CTK_ETYKIETA = {'cn': 'Chiny: krzywa rentowności', 'sh': 'Chiny: Shibor', 'tw': 'Tajwan: put/call i pozycje', 'hk': 'Hongkong: krótka sprzedaż', 'csi': 'Chiny: indeks CSI 300'}
+AW_BEZ_BLEDU.update({'chtw_' + p_: 'Chiny / Tajwan — część z błędem zostaje z ostatnimi danymi i datą (v400); wiek pobrania i rytm sesji w wierszach świeżości' for p_ in ('cn', 'sh', 'tw', 'csi')})
+CTK_PARTS = ('cn', 'sh', 'tw', 'csi')
+CTK_ETYKIETA = {'cn': 'Chiny: krzywa rentowności', 'sh': 'Chiny: Shibor', 'tw': 'Tajwan: put/call i pozycje', 'csi': 'Chiny: indeks CSI 300'}
 CTK_PROG_MIN = 12 * 60        # min — wiek pobrania części (odczyt co 2 h)
 CTK_K_CN = 16                 # doby — wiek ostatniej sesji Chin i Tajwanu (test wsteczny: najdłuższa przerwa 11–12 dni)
-CTK_K_HK = 10                 # doby — wiek ostatniej sesji Hongkongu (najdłuższa przerwa ok. 5 dni)
 CTK_LAB = ('3M', '1Y', '2Y', '3Y', '5Y', '7Y', '10Y', '20Y', '30Y')
 CTK_SHIBOR = 8
 CTK_Y = (0.0, 12.0)
@@ -13723,15 +13683,6 @@ def chtw_spojnosc(j, now=None):
                 zle.append('tw pozycje: grupy inwestorów mają zły kształt')
             elif any(abs(v[2] - v[3] - v[1]) > 1 for v in g.values()):
                 zle.append('tw pozycje: netto ≠ długie − krótkie')
-    P = j.get('hk')
-    if P is not None:
-        if not isinstance(P, dict):
-            zle.append('hk: część nie jest słownikiem')
-        elif _ctk_wiersze(zle, 'hk', P.get('h'), 4, lambda i, x: _ctk_num(x, 0, 3e6), dzis):
-            for r in P['h']:
-                if (r[1] + r[2]) > r[3] * 0.6 or r[3] < 2000 or not isinstance(r[4], int) or not 0 < r[4] <= 4000:
-                    zle.append(f'hk {r[0]}: krótka sprzedaż większa niż 60 % obrotu, razem ponad obrót albo zła liczba papierów')
-                    break
     P = j.get('csi')
     if P is not None:
         if not isinstance(P, dict) or _ctk_dzien(P.get('asof')) is None:
@@ -13752,34 +13703,27 @@ def chtw_swiezosc(j, now=None):
         P = j.get(p)
         txt = (j.get('part_at') or {}).get(p) if isinstance(j.get('part_at'), dict) else None
         ok = (j.get('ok') or {}).get(p) if isinstance(j.get('ok'), dict) else None
-        if p != 'hk':
-            if not isinstance(P, dict):
-                continue
-            if not txt:
-                rows.append((CTK_ETYKIETA[p] + ' (pobranie)', '?', None, None, 'brak chwili pobrania tej części w pliku'))
-            else:
-                w = wiek_danych(str(txt), 'ts', 'k', now)
-                st = '?' if w is None else ('⚠️' if w > CTK_PROG_MIN else '✅')
-                note = f'pobranie starsze niż {fmt_wiek(CTK_PROG_MIN)} (odczyt co 2 h) — dane mogą być nieaktualne; najwyżej uwaga' if st == '⚠️' else ('ostatnie pobranie nieudane — dane z poprzedniego pobrania' if ok is False else '')
-                rows.append((CTK_ETYKIETA[p] + ' (pobranie)', st, w, str(txt), note))
+        if not isinstance(P, dict):
+            continue
+        if not txt:
+            rows.append((CTK_ETYKIETA[p] + ' (pobranie)', '?', None, None, 'brak chwili pobrania tej części w pliku'))
+        else:
+            w = wiek_danych(str(txt), 'ts', 'k', now)
+            st = '?' if w is None else ('⚠️' if w > CTK_PROG_MIN else '✅')
+            note = f'pobranie starsze niż {fmt_wiek(CTK_PROG_MIN)} (odczyt co 2 h) — dane mogą być nieaktualne; najwyżej uwaga' if st == '⚠️' else ('ostatnie pobranie nieudane — dane z poprzedniego pobrania' if ok is False else '')
+            rows.append((CTK_ETYKIETA[p] + ' (pobranie)', st, w, str(txt), note))
         if p == 'tw' and isinstance(P, dict):
             ds = [(_ctk_dzien((P.get(k) or {}).get('asof')), nm) for k, nm in (('pc', 'put/call'), ('in', 'pozycje')) if isinstance(P.get(k), dict)]
-        elif isinstance(P, dict):
-            ds = [(_ctk_dzien(P.get('asof')), None)]
         else:
-            ds = [(None, None)]
+            ds = [(_ctk_dzien(P.get('asof')), None)]
         for d, nm in ds:
-            prog = CTK_K_HK if p == 'hk' else CTK_K_CN
+            prog = CTK_K_CN
             lab = CTK_ETYKIETA[p] + (f' — {nm}' if nm else '') + ' (rytm sesji)'
             if d is None:
-                if p == 'hk':
-                    od = _ctk_dzien(j.get('od'))
-                    zle = od is None or (dzis - od).days > prog
-                    rows.append((lab, '⚠️' if zle else '✅', None, None, (f'brak odczytów od {(dzis - od).days if od else "?"} dni — plik z Hongkongu nie został odczytany' if zle else 'jeszcze bez pierwszego odczytu sesji')))
                 continue
             wd = wiek_danych(d.isoformat(), 'day', 'k', now)
             zle = wd is not None and wd > prog * 1440
-            note = f'ostatnia sesja {d.isoformat()} sprzed {fmt_wiek(wd)} (najdłuższa przerwa w kalendarzu giełdy: {"ok. 5" if p == "hk" else "11–13"} dni; próg {prog} dni)' if zle else ''
+            note = f'ostatnia sesja {d.isoformat()} sprzed {fmt_wiek(wd)} (najdłuższa przerwa w kalendarzu giełdy: 11–13 dni; próg {prog} dni)' if zle else ''
             rows.append((lab, '⚠️' if zle else '✅', wd, d.isoformat(), note))
     return rows
 
@@ -13808,7 +13752,7 @@ def chtw_kontrola(files, now=None):
     if not isinstance(j, dict) or j.get('v') != 1:
         return None
     U = chtw_uwagi(j)
-    nie = sorted(k for k, v in (j.get('ok') or {}).items() if v is False) if isinstance(j.get('ok'), dict) else []
+    nie = sorted(k for k, v in (j.get('ok') or {}).items() if v is False and k in CTK_PARTS) if isinstance(j.get('ok'), dict) else []
     return {'spojnosc': chtw_spojnosc(j, now), 'wiersze': U['wiersze'], 'uwagi': U['uwagi'], 'czesci_bez_odpowiedzi': nie}
 
 
@@ -14921,8 +14865,8 @@ KPK_DANE = {'us': 5, 'eu': 230, 'jp': 50, 'sw': 14}   # doby — wiek ostatniego
 KPK_DANE_MIES = 100   # doby — Europa z danych miesięcznych (v712); wydawca nie podaje dat publikacji wstecz, więc próg z zapasem: 23.12.2026 był listopad (23 doby), odstęp miesięcy 31
 KPK_GEO = ('DE', 'FR', 'IT', 'NL', 'ES', 'SE', 'PL')
 KPK_SEK = ('tech', 'kons', 'zdr', 'przem', 'fin', 'ener', 'kom', 'tele', 'nier', 'baz', 'mat', 'inne')
-KPK_SW = {'HK': ('HKD', 14), 'SH': ('CNY', 14), 'SZ': ('CNY', 14), 'IN': ('INR', 10), 'CH': ('CHF', 75), 'AU': ('AUD', 75), 'KR': ('KRW', 85), 'TW': ('TWD', 75),
-          'BR': ('BRL', 10), 'MX': ('MXN', 110)}   # v725: Brazylia — ostatnia sesja (karnawał i koniec roku: do 5 dni przerwy); Meksyk — 23.12.2026 najnowszy był październik (53 doby), dat wydań wstecz brak, więc próg z zapasem; v713: waluta i najstarszy dzień danych w dobach ⚠ (najdłuższa przerwa sesji: Chiny ok. 11 dni w październiku; dane miesięczne wychodzą do ok. 3 tygodni po miesiącu; v714: Korea w połowie następnego miesiąca)
+KPK_SW = {'HK': ('HKD', 75), 'IN': ('INR', 10), 'CH': ('CHF', 75), 'AU': ('AUD', 75), 'KR': ('KRW', 85), 'TW': ('TWD', 75),
+          'BR': ('BRL', 10), 'MX': ('MXN', 110)}   # v725: Brazylia — ostatnia sesja (karnawał i koniec roku: do 5 dni przerwy); Meksyk — 23.12.2026 najnowszy był październik (53 doby), dat wydań wstecz brak, więc próg z zapasem; v713: waluta i najstarszy dzień danych w dobach ⚠ (v776: Hongkong miesięcznie; dane miesięczne wychodzą do ok. 3 tygodni po miesiącu; v714: Korea w połowie następnego miesiąca)
 KPK_BRAK_DNI = 3     # doby — część bez żadnych danych od pierwszej budowy pliku (USA czeka na ciszę między sesjami: pierwszy odczyt w ciągu doby)
 KPK_ZGODA = 0.003    # względna zgodność dwóch zaokrągleń (suma sektorów, wartość w dolarach)
 
@@ -18106,7 +18050,7 @@ def kontrola():
     except Exception as e:  # noqa
         R['zgodnosc']['pieniadz-usa'] = {'blad': str(e)[:120]}
         R['uwagi'].append(f'pieniądz i dług USA (v766): kontrola przerwana ({str(e)[:80]})')
-    # 3c-v363. emitenci stablecoinów (data/stable-emitenci.json): wiek raportów Tether i Circle, spójność w pliku, porównania z drugim źródłem — z plików strony, bez zapytań; TYLKO informacja, najwyżej ⚠️
+    # 3c-v363. emitenci stablecoinów (data/stable-emitenci.json): wiek raportu Circle, spójność w pliku, porównania z drugim źródłem — z plików strony, bez zapytań; TYLKO informacja, najwyżej ⚠️
     try:
         os.makedirs(OUT_DIR, exist_ok=True)
         ste_path, ste_dzis = os.path.join(OUT_DIR, 'stable-emitenci.csv'), NOW.date().isoformat()
@@ -18121,10 +18065,9 @@ def kontrola():
     except Exception as e:  # noqa
         R['zgodnosc']['stable-emitenci'] = {'blad': str(e)[:120]}
         R['uwagi'].append(f'emitenci stablecoinów (v363): kontrola przerwana ({str(e)[:80]})')
-    # 3c-v377. USDT na żywo, skarbiec emitenta (data/usdt-skarbiec.json): wiek odczytu każdej sieci, spójność w pliku, porównanie z raportem emitenta (stable-emitenci.json) — z plików strony, bez zapytań;
-    # porównanie TYLKO informacja (ℹ️), reszta najwyżej ⚠️
+    # 3c-v377. USDT na żywo, skarbiec emitenta (data/usdt-skarbiec.json): wiek odczytu każdej sieci, spójność w pliku — z plików strony, bez zapytań; najwyżej ⚠️
     try:
-        U_ = usk_kontrola(files.get('usdt-skarbiec'), files.get('stable-emitenci'))
+        U_ = usk_kontrola(files.get('usdt-skarbiec'))
         for label, st, w, txt, note in U_['rows']:
             R['swiezosc'].append({'zrodlo': label, 'status': st, 'wiek_min': w, 'data': txt, 'uwaga': note})
         R['uwagi'] += U_['uwagi']
@@ -18451,7 +18394,7 @@ def kontrola():
     except Exception as e:  # noqa
         R['zgodnosc']['azja2'] = {'blad': str(e)[:120]}
         R['uwagi'].append(f'Azja i Brazylia (v460): kontrola przerwana ({str(e)[:80]})')
-    # 3c-v400. Chiny / Tajwan / Hongkong (data/chiny-tw.json): świeżość pobrania pięciu części i rytm sesji osobnymi wierszami (lista SWIEZOSC bez zmian), uwagi ⚠ oraz sprzeczności w pliku (❌) — z plików strony, bez zapytań
+    # 3c-v400. Chiny / Tajwan (data/chiny-tw.json): świeżość pobrania czterech części i rytm sesji osobnymi wierszami (lista SWIEZOSC bez zmian), uwagi ⚠ oraz sprzeczności w pliku (❌) — z plików strony, bez zapytań
     try:
         for label, st, w, txt, note in chtw_swiezosc(files.get('chiny-tw')):
             R['swiezosc'].append({'zrodlo': label, 'status': st, 'wiek_min': w, 'data': txt, 'uwaga': note})
@@ -18467,7 +18410,7 @@ def kontrola():
         R['zgodnosc']['chiny-tw'] = {k_: T_ctw[k_] for k_ in ('spojnosc', 'wiersze', 'czesci_bez_odpowiedzi')} if T_ctw else None
     except Exception as e:  # noqa
         R['zgodnosc']['chiny-tw'] = {'blad': str(e)[:120]}
-        R['uwagi'].append(f'Chiny / Tajwan / Hongkong (v400): kontrola przerwana ({str(e)[:80]})')
+        R['uwagi'].append(f'Chiny / Tajwan (v400): kontrola przerwana ({str(e)[:80]})')
     # 3c-v401. interwencje i rezerwy (data/interwencje.json): świeżość pobrania sześciu części i rytm publikacji (ostatni odczyt) osobnymi wierszami (lista SWIEZOSC bez zmian), zgodność rezerw Brazylii z plikiem rezerw (⚠)
     # oraz sprzeczności w pliku (❌) — z plików strony, bez zapytań
     try:
@@ -19671,9 +19614,9 @@ def raport_md(R):
             L.append('- Energia USA, rafinerie, zapasy, import ropy i stopniodni (z pliku strony): ' + (f'? kontrola przerwana ({keu["blad"]})' if keu.get('blad') else
                      ('sprzeczności w pliku: ' + '; '.join(keu['spojnosc'][:3]) + ' ❌ · ' if keu.get('spojnosc') else '')
                      + ' · '.join(f'{o} {zn}' for o, zn in keu.get('wiersze') or []) or '—') + '.')
-        kct = Z.get('chiny-tw')   # v400: Chiny / Tajwan / Hongkong — sprzeczności w pliku, uwagi, rytm sesji; brak pliku = bez linii
+        kct = Z.get('chiny-tw')   # v400: Chiny / Tajwan — sprzeczności w pliku, uwagi, rytm sesji; brak pliku = bez linii
         if kct:
-            L.append('- Chiny, Tajwan, Hongkong: obligacje, Shibor, CSI 300, put/call, krótka sprzedaż (z pliku strony): ' + (f'? kontrola przerwana ({kct["blad"]})' if kct.get('blad') else
+            L.append('- Chiny i Tajwan: obligacje, Shibor, CSI 300, put/call (z pliku strony): ' + (f'? kontrola przerwana ({kct["blad"]})' if kct.get('blad') else
                      ('sprzeczności w pliku: ' + '; '.join(kct['spojnosc'][:3]) + ' ❌ · ' if kct.get('spojnosc') else '')
                      + ' · '.join(f'{o} {zn}' for o, zn in kct.get('wiersze') or []) or '—') + '.')
         kiw = Z.get('interwencje')   # v401: interwencje i rezerwy — sprzeczności w pliku, rezerwy Brazylii a plik rezerw, rytm publikacji; brak pliku = bez linii

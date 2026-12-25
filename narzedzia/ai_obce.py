@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """v601: „Zagranica na giełdach w kilku zdaniach” — krótki tekst PL/EN napisany przez otwarty model AI na serwerze GitHuba (bez opłat, kont, kluczy
-i e-maili) z liczb panelu „Inwestorzy zagraniczni” (data/obce.json strony: Indie, Tajwan, Hongkong, Brazylia, Turcja). Kod zamienia plik na proste
+i e-maili) z liczb panelu „Inwestorzy zagraniczni” (data/obce.json strony: Indie, Tajwan, Brazylia, Turcja; v776: bez Hongkongu). Kod zamienia plik na proste
 fakty, AI tylko układa zdania; te same zabezpieczenia co v599 (narzedzia/ai_dzis.py): każda liczba z faktów i przy swoim kraju, okresie i kierunku (v773), zakaz słów porad, trzy próby,
 potem gotowe zdania z faktów za te odrzucone, inaczej brak tekstu. Wynik: ai/obce.json (strona kopiuje go jako data/ai-obce.json). Zawsze kod 0."""
 import datetime as dt
@@ -14,14 +14,14 @@ import ai_dzis as D   # noqa: E402 — wspólne: model, sprawdzanie liczb i sł�
 
 PLIK = os.path.join('ai', 'obce.json')
 N = 5                 # dni/sesji w sumie
-MAX_WIEK_D = {'in': 10, 'tw': 10, 'hk': 10, 'br': 21, 'tr': 21}   # dni od ostatniego wiersza; starszy rynek pominięty
+MAX_WIEK_D = {'in': 10, 'tw': 10, 'br': 21, 'tr': 21}   # dni od ostatniego wiersza; starszy rynek pominięty
 SYSTEM = ('Piszesz krótki opis dla zwykłych ludzi: co inwestorzy z zagranicy robili ostatnio na giełdach kilku krajów. '
           'ZASADY: używaj WYŁĄCZNIE faktów z sekcji <fakty>; każdą liczbę przepisz dokładnie tak, jak jest w faktach (bez zaokrąglania, bez sumowania '
           'i bez nowych liczb); fakty są gotowe — połącz je w płynny tekst i nie zmieniaj kierunku (kupili to kupili, sprzedali to sprzedali); nie dawaj porad, nie przewiduj przyszłości, '
           'nie pisz „kup” ani „sprzedaj” w trybie rozkazującym; nie podawaj nazw instytucji ani źródeł danych; prosto i spokojnie. '
           'Tekst angielski układaj z sekcji <facts_en> i z nazw z sekcji <nazwy_en>. '
           'Odpowiedz JSON: {"pl": tekst po polsku 3–5 zdań, "en": ten sam tekst po angielsku}.')
-NAZWY_EN = ['Indie = India', 'Tajwan = Taiwan', 'Hongkong = Hong Kong', 'Chiny kontynentalne = mainland China', 'Brazylia = Brazil', 'Turcja = Türkiye',
+NAZWY_EN = ['Indie = India', 'Tajwan = Taiwan', 'Brazylia = Brazil', 'Turcja = Türkiye',
             'akcje = stocks', 'obligacje = bonds', 'obligacje skarbowe = government bonds', 'mln USD = million USD', 'mld USD = billion USD']
 
 
@@ -85,7 +85,7 @@ def fakty(j, now, en=False, znaki=None):
         cz = [c for c in cz if c]
         if cz:
             f.append(pocz + ' ' + (' and ' if en else ' i ').join(cz) + '.')
-    for k in ('in', 'tw', 'hk', 'br', 'tr'):
+    for k in ('in', 'tw', 'br', 'tr'):
         x = j.get(k)
         d = x.get('d') if isinstance(x, dict) else None
         if not (isinstance(d, list) and d and isinstance(d[-1], list)) or x.get('przerwa'):
@@ -102,11 +102,6 @@ def fakty(j, now, en=False, znaki=None):
             s = suma(d, 5)
             if s is not None:
                 dodaj(f'Taiwan, last {N} sessions (to {d_(ost)}): foreign investors' if en else f'Tajwan, {N} ostatnich sesji (do {d_(ost)}): inwestorzy z zagranicy', ruch(s, 'akcje', 'stocks', 1))
-        elif k == 'hk':
-            s = suma(d, 5)
-            if s is not None:
-                dodaj(f'Hong Kong, last {N} sessions (to {d_(ost)}): investors from mainland China' if en else
-                      f'Hongkong, {N} ostatnich sesji (do {d_(ost)}): inwestorzy z Chin kontynentalnych', ruch(s, 'akcje', 'stocks', 1))
         elif k == 'br':
             s = suma(d, 5)   # v710: saldo łączne (finanse i handel); sama część finansowa po skróceniu przez model brzmiała jak całość
             if s is not None:
@@ -119,7 +114,7 @@ def fakty(j, now, en=False, znaki=None):
     return f or None
 
 
-# v773: po czym poznać kraj, gotowe zdania i pełna kontrola
+# v773: po czym poznać kraj, gotowe zdania i pełna kontrola (v776: 'hk' zostaje, żeby odrzucić zdanie o Hongkongu, gdyby model je wymyślił)
 KRAJE = {'in': re.compile(r'\bIndi(?:e|i|ach|om|ami|a|an)\b|\bindyjsk\w*'), 'tw': re.compile(r'\bTajwa\w*|\btajwańsk\w*|\bTaiwan\w*', re.I), 'hk': re.compile(r'\bHong ?Kong\w*|\bhongko\w*', re.I),
          'br': re.compile(r'\bBrazyl\w*|\bBrazil\w*', re.I), 'tr': re.compile(r'\bTurc\w*|\bturec\w*|\bT[üu]rk\w*', re.I)}
 NAZWA_K = {'in': 'Indie', 'tw': 'Tajwan', 'hk': 'Hongkong', 'br': 'Brazylia', 'tr': 'Turcja'}

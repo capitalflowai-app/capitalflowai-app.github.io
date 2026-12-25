@@ -1086,22 +1086,18 @@ test('v66: kafelek kapitalizacji krypto z CoinMarketCap (jak panel CRYPTO), Coin
 });
 
 // v67: HKEX Stock Connect (southbound) — trzeci kafelek, kolumna w tabeli, wiersz regionu Chiny, Źródła
-test('v67: Stock Connect — kafelek, kolumna, wiersz regionu Chiny; brak części HK = bez kolumny', () => {
+test('v67, v776: inwestorzy zagraniczni na giełdach — Indie i Tajwan; dawna część Hongkongu w pliku niczego nie rysuje', () => {
   const a0 = html.indexOf('const ZAG={data:null};'), a1 = html.indexOf('function renderInst(){', a0);
-  const T = (k, o) => k + (o ? JSON.stringify(o) : '');
+  const T = (k, o) => k + (o ? JSON.stringify(o) : ''), ok = [];
   const f = new Function('t', 'gOk', 'renderInst', 'instSign', 'nfmt', 'instRow', 'instFoot', 'engNum', 'engDate', 'escH', html.slice(a0, a1) + '\nreturn {ZAG, zagApply, zagBlock, zagRegion};')(
-    T, () => {}, () => {}, v => v > 0 ? '+' : (v < 0 ? '−' : ''), (v, d) => v.toFixed(d), (a, b, c, d) => `[${a}|${b}|${c}|${d}]`, s => s, v => String(v), s => s, s => String(s));
-  f.zagApply({at: 'x', in: {d: [['2026-09-24', 754.19, 46.98, -0.19, 806.15, 95.7]]}});
-  let b = f.zagBlock(); assert.ok(!b.includes('ob.c.hk') && !b.includes('ob.hk.k'), 'bez części HK — bez kafelka i kolumny');
-  f.zagApply({at: 'x', hk: {d: [['2026-09-23', 1000, 1, 1, 2, 127.5, '2026-09-18'], ['2026-09-24', 2899.77, 32950.11, 30050.34, 2, 369.6, '2026-09-18']]}});
-  b = f.zagBlock();
-  assert.ok(b.includes('[ob.hk.k|+2.9 ob.mld.hkd|') && b.includes('ob.hk.usd{"v":"+370","d":"2026-09-18"}') && b.includes('ob.snh{"n":2,"w":"sessions","v":"+3.9"}'), b.slice(0, 600));
-  assert.ok(b.includes('<th>ob.c.hk</th>') && b.includes('ob.not.hk') && b.includes('[ob.in.k|—||eng.gap]'));
-  const r = f.zagRegion('chn'); assert.ok(r.includes('ob.reg.hk.v') && r.includes('"v":"+2.9"') && r.includes('≈ +370 inst.mln.usd'), r);
-  assert.equal(f.zagRegion('jpn'), '');
-  // v107: bez map srvAt/metaErr
-  const x0 = html.indexOf('const EXTRA55='), x1 = html.indexOf(';\n', x0), dict = v152Eff(JSON.parse(html.slice(x0 + 'const EXTRA55='.length, x1)));
-  for (const l of ['pl', 'en']) for (const k of ['ob.t', 'ob.hk.k', 'ob.not.hk', 'ob.reg.hk.v']) assert.ok(dict[l][k], l + ' ' + k);
+    T, k => ok.push(k), () => {}, v => v > 0 ? '+' : (v < 0 ? '−' : ''), (v, d) => v.toFixed(d), (a, b, c, d) => `[${a}|${b}|${c}|${d}]`, s => s, v => String(v), s => s, s => String(s));
+  const I = {d: [['2026-09-24', 754.19, 46.98, -0.19, 806.15, 95.7]]}, HK = {d: [['2026-09-23', 1000, 1, 1, 2, 127.5, '2026-09-18'], ['2026-09-24', 2899.77, 32950.11, 30050.34, 2, 369.6, '2026-09-18']]};
+  f.zagApply({at: 'x', in: I});
+  const b = f.zagBlock(); assert.ok(b.includes('[ob.in.k|+806 inst.mln.usd|') && b.includes('[ob.tw.k|—||eng.gap]') && !/ob\.(c|not|reg)?\.?hk|ob\.snh/.test(b), b.slice(0, 600));
+  f.zagApply({at: 'x', in: I, hk: HK}); assert.equal(f.zagBlock(), b, 'stary plik z częścią Hongkongu — ten sam blok');
+  assert.ok(f.zagRegion('ind').includes('ob.reg.v')); assert.equal(f.zagRegion('chn'), ''); assert.equal(f.zagRegion('jpn'), '');
+  f.zagApply({at: 'x', hk: HK}); assert.equal(f.ZAG.data, null, 'sam Hongkong = brak danych'); assert.equal(f.zagBlock(), ''); assert.ok(!ok.includes('obce_hk'));
+  for (const l of ['pl', 'en']) { assert.ok(v96src.I18N[l]['ob.t']); for (const k of ['ob.hk.k', 'ob.c.hk', 'ob.not.hk', 'ob.reg.hk', 'ob.reg.hk.v', 'ob.hk.usd', 'ob.snh', 'ob.wyk.hk', 'fo.hkg']) assert.ok(!(k in v96src.I18N[l]), l + ' ' + k); }
 });
 
 // v68: CFTC — dodatkowe rynki (waluty, indeks dolara, 10-latki, S&P 500, MSCI EM); brak rynku = bez wiersza
@@ -1139,7 +1135,7 @@ test('v69: fałszywa sesja nie przesuwa okna; ETF bez daty końca = brak; daty o
   const z0 = html.indexOf('const zagSes='), z1 = html.indexOf('\n', z0), zs = new Function('LANG', html.slice(z0, z1) + '\nreturn zagSes;')('pl');
   assert.deepEqual([1, 2, 4, 5, 12, 20, 22].map(zs), ['sesja', 'sesje', 'sesje', 'sesji', 'sesji', 'sesji', 'sesje']);
   const x0 = html.indexOf('const EXTRA57='), x1 = html.indexOf(';\n', x0), dict = v152Eff(JSON.parse(html.slice(x0 + 'const EXTRA57='.length, x1)));
-  for (const l of ['pl', 'en']) for (const k of ['g.m.regtds', 'g.pf.mom3', 'ob.reg.hk.v']) assert.ok(dict[l][k], l + ' ' + k);   /* v151: g.src.regtds, g.l.regtd, ob.src — usunięte ze słowników (strona ich nie czyta) */
+  for (const l of ['pl', 'en']) for (const k of ['g.m.regtds', 'g.pf.mom3']) assert.ok(dict[l][k], l + ' ' + k);   /* v151: g.src.regtds, g.l.regtd, ob.src — usunięte ze słowników (strona ich nie czyta) */
   assert.equal(dict.pl['g.per.1R'], 'rok (12 miesięcy)');
 });
 
@@ -1289,7 +1285,7 @@ test('v75: przegląd: USA, strefa euro (znak odwrócony), Japonia (100 mln JPY),
   const a0 = html.indexOf('function flowRows(){'), a1 = html.indexOf('function renderInst(){', a0);
   const T = (k, o) => k + (o ? JSON.stringify(o) : '');
   const parts = {
-    hk: {d: Array.from({length: 3}, (_, i) => ['2026-09-2' + (2 + i), 1, 1, 1, 2, 100 + i, 'x'])},
+    in: {d: Array.from({length: 3}, (_, i) => ['2026-09-2' + (2 + i), 1, 1, 1, 100 + i, 2, 'x'])}, hk: {d: [['2026-09-24', 1, 1, 1, 2, 9999, 'x']]},
     tw: {d: [['2026-09-23', 1, 0, 0, 0, null, ''], ['2026-09-24', 1, 0, 0, 0, 50, '']]},
     tr: {d: [['2026-09-18', -316.01]]}};
   const zagPart = k => parts[k] || null;
@@ -1300,19 +1296,19 @@ test('v75: przegląd: USA, strefa euro (znak odwrócony), Japonia (100 mln JPY),
   const f = new Function('t', 'TIC', 'INST', 'SAFE', 'zagPart', 'zagSum', 'zagSes', 'trSum', 'bilCty', 'bopMld', 'etfCls', 'escH', 'gAgeNote', html.slice(a0, a1) + '\nreturn {flowRows, flowOverview};')(
     T, env.TIC, env.INST, env.SAFE, zagPart, zagSum, n => n === 1 ? 'session' : 'sessions', (d, i, n) => -359.51, c => c, v => (v > 0 ? '+' : '') + (v / 1000).toFixed(1), v => v > 0 ? 'pos' : (v < 0 ? 'neg' : ''), s => String(s), d => ' · A' + d);
   const R = f.flowRows(), by = Object.fromEntries(R.map(r => [r.c, r]));
-  assert.deepEqual(R.map(r => r.c), ['USA', 'EA', 'JPN', 'CHN', 'HKG', 'TWN', 'TUR'], 'kolejność; bez źródła — bez wiersza');
+  assert.deepEqual(R.map(r => r.c), ['USA', 'EA', 'JPN', 'CHN', 'IND', 'TWN', 'TUR'], 'kolejność; bez źródła — bez wiersza; v776: bez Hongkongu, nawet gdy plik ma jego część');
   assert.equal(by.USA.v, 75450); assert.equal(by.EA.v, 21794, 'EBC: aktywa − pasywa → znak odwrócony');
   assert.equal(by.JPN.v, -499500, '100 mln JPY → mln JPY'); assert.ok(Math.abs(by.CHN.v + 9630) < 1e-9, 'mld → mln USD');
-  assert.equal(by.HKG.v, 303); assert.equal(by.TWN.v, null, 'brak przeliczenia jednego dnia = brak sumy'); assert.equal(by.TUR.v, -359.51);
-  assert.equal(by.HKG.p, 'fo.s{"n":3,"x":"sessions","d":"2026-09-24"}');
+  assert.equal(by.IND.v, 303); assert.equal(by.TWN.v, null, 'brak przeliczenia jednego dnia = brak sumy'); assert.equal(by.TUR.v, -359.51);
+  assert.equal(by.IND.p, 'fo.s{"n":3,"x":"sessions","d":"2026-09-24"}');
   const h = f.flowOverview();
   assert.ok(h.includes('<span class="cell mono pos">+21.8 fo.u.eur</span>') && h.includes('<span class="cell mono neg">-499.5 fo.u.jpy</span>'), h);
   assert.ok(h.includes('<span class="cell mono ">—</span>'), 'brak = —, bez jednostki');
-  assert.ok(h.includes('<span class="cell mono pos">≈ +0.3 fo.u.usd</span>'), 'przeliczenie: „≈” przed liczbą');
+  assert.ok(h.includes('<span class="cell mono pos">+0.3 fo.u.usd</span>'), 'Indie podają dolary: bez „≈”');
   assert.ok(h.includes('fo.w{"w":"2026-09-06 – 2026-09-12"} · A2026-09-12'), 'okres z wiekiem danych');
   assert.ok(html.includes("html+=typeof flowOverview==='function'?flowOverview():'';"));
   const x0 = html.indexOf('const EXTRA63='), x1 = html.indexOf(';\n', x0), dict = v152Eff(JSON.parse(html.slice(x0 + 'const EXTRA63='.length, x1)));
-  for (const l of ['pl', 'en']) for (const k of ['fo.t', 'fo.sub', 'fo.eur', 'fo.usa', 'fo.jpn', 'fo.chn', 'fo.hkg', 'fo.ind', 'fo.twn', 'fo.bra', 'fo.tur', 'fo.foot', 'fo.u.usdx']) assert.ok(dict[l][k], l + ' ' + k);
+  for (const l of ['pl', 'en']) for (const k of ['fo.t', 'fo.sub', 'fo.eur', 'fo.usa', 'fo.jpn', 'fo.chn', 'fo.ind', 'fo.twn', 'fo.bra', 'fo.tur', 'fo.foot', 'fo.u.usdx']) assert.ok(dict[l][k], l + ' ' + k);
 });
 
 // v76: Eurostat — kraje UE; ranking z 12 miesięcy; Polska zawsze w głównej tabeli; wiersz Polski w przeglądzie
@@ -1543,7 +1539,7 @@ test('v674: Tajlandia: akcje i obligacje — blok, sumy, rok, linia regionu, prz
   for (const l of ['pl', 'en']) for (const k of ['th.split', 'th.hold', 'th.hold.ch', 'th.hold.usd']) assert.ok(!(k in dict[l]) && !(k in fix[l]), 'usunięty: ' + l + ' ' + k);
   assert.deepEqual(Object.keys(n674.pl), Object.keys(n674.en));
   for (const l of ['pl', 'en']) assert.ok(!('g.q.limd' in dict[l]) && dict[l]['g.help.limd'], l);   /* v151: g.q.limd usunięty — strona czyta g.help.limd */
-  assert.ok(dict.pl['g.help.limd'].includes('Hongkong, Tajlandia;') && dict.pl['inst.sub'].includes('Hongkong, Tajlandia, dolary'));   /* v151, v152: teksty skuteczne */
+  assert.ok(dict.pl['g.help.limd'].includes('Indie, Tajwan, Tajlandia;') && dict.pl['inst.sub'].includes('Indie, Tajwan, Tajlandia, dolary'));   /* v151, v152: teksty skuteczne */
 });
 
 // v87: Polska — MF: zmiana stanu SPW u nierezydentów (tylko między istniejącymi miesiącami), tabele typów, regionów i krajów, linia regionu, przegląd
@@ -2266,14 +2262,14 @@ test('v96-global_tables: bloki krajów — flagi w nagłówkach i liniach region
     html.slice(a0, a1) + '\nreturn {ZAG, zagApply, zagBlock, zagRegion, brRegion, trBlock, thRegion, safeApply, safeHtml, kanApply, kanHtml, korApply, korRegion, spwApply, spwHtml, mxApply, mxRegion, flowOverview};')(
     gtT, () => {}, () => {}, v => v > 0 ? '+' : (v < 0 ? '−' : ''), (v, d) => Number(v).toFixed(d), (l, v, e, n) => `[${l}|${v}|${n}]`, s => s, v => String(v), s => s, gtEsc,
     v => v > 0 ? 'pos' : (v < 0 ? 'neg' : ''), v => v == null ? '—' : (v > 0 ? '+' : '') + v, v => String(v), 'pl', { pl: 'pl-PL' }, {}, () => '', null, null, I);
-  f.zagApply({ at: 'x', in: { d: [['2026-09-24', 5, -2, 0, 3]] }, tw: { d: [['2026-09-24', -1000, 0, 0, 0, -30, '2026-09-18']] }, hk: { d: [['2026-09-24', 2000, 0, 0, 0, 60, '2026-09-18']] },
+  f.zagApply({ at: 'x', in: { d: [['2026-09-24', 5, -2, 0, 3]] }, tw: { d: [['2026-09-24', -1000, 0, 0, 0, -30, '2026-09-18']] },
     tr: { d: [['2026-09-19', -10, 4, 0, 0, 0, 0]] }, th: { d: [['2026-09-24', 0, 0, 0, 0, 0, 1000, 0, 32, '2026-09-18']] } });
   const z = f.zagBlock();
-  assert.ok(/<h3 class="mtxt"><span class="icos">.*flagi\/in\.svg.*flagi\/tw\.svg.*flagi\/hk\.svg/.test(z.slice(0, z.indexOf('</h3>'))), 'nagłówek: Indie, Tajwan, Hongkong');
+  assert.ok(/<h3 class="mtxt"><span class="icos">.*flagi\/in\.svg.*flagi\/tw\.svg/.test(z.slice(0, z.indexOf('</h3>'))) && !z.includes('flagi/hk.svg'), 'nagłówek: Indie, Tajwan');
   assert.ok(z.includes('[<span class="icos"><img class="ico sm" src="img/flagi/in.svg"') && z.includes('|<span class="pos">+3.0 inst.mln.usd</span>|'), 'kafelek Indii: flaga, napływ zielony');
   assert.ok(z.includes('<span class="neg">−1.0 ob.mld.twd</span>') && z.includes('<td><span class="cell mono neg">−2.0</span></td>'), 'odpływ czerwony (kafelek i tabela)');
   assert.ok(!z.includes('ob.src'), 'bez źródeł');
-  assert.ok(f.zagRegion('ind').startsWith('<div class="wide"><dt><span class="icos"><img class="ico sm" src="img/flagi/in.svg"') && f.zagRegion('chn').includes(gtFlag('hk')), 'linie regionu z flagami');
+  assert.ok(f.zagRegion('ind').startsWith('<div class="wide"><dt><span class="icos"><img class="ico sm" src="img/flagi/in.svg"') && f.zagRegion('chn') === '', 'linia regionu Indie z flagą');
   assert.ok(f.trBlock().includes(gtFlag('tr')) && f.trBlock().includes('<span class="neg">−10 inst.mln.usd</span>') && !f.trBlock().includes('tr.src'));
   assert.ok(f.thRegion('asean').includes(gtFlag('th')) && f.thRegion('asean').includes('"v":"<span class=\\"neu\\">0</span>"'), 'Tajlandia: zero — v321: żółte');
   f.safeApply({ at: 'x', m: [['2026-08', 1, -2, 3, 1, 2, 0, 0]] });
@@ -2289,7 +2285,7 @@ test('v96-global_tables: bloki krajów — flagi w nagłówkach i liniach region
   assert.ok(sw.includes(gtFlag('pl')) && sw.includes(gtFlag('jp')) && sw.includes(gtFlag('nl')) && sw.includes(gtFlag('eu')) && sw.includes(gtFlag('ca')) && sw.includes('glify/globe.svg'), 'Polska, kraje posiadaczy (nazwy), regiony (UE, Ameryka Płn., glob)');
   assert.ok(sw.includes('<span class="neg">-1000 spw.u</span>') && !sw.includes('spw.src'));
   const fo = f.flowOverview();
-  assert.ok(fo.includes(gtFlag('in')) && fo.includes(gtFlag('tw')) && fo.includes(gtFlag('hk')), 'przegląd: flaga przy każdym kraju');
+  assert.ok(fo.includes(gtFlag('in')) && fo.includes(gtFlag('tw')) && !fo.includes(gtFlag('hk')), 'przegląd: flaga przy każdym kraju');
   // żaden blok tabel GLOBAL nie rysuje zdań o źródłach ani linków do dostawców
   const body = html.slice(html.indexOf('function renderBis(){'), html.indexOf('/* v50 BIS: koniec */')) + html.slice(html.indexOf('function renderTic(){'), html.indexOf('/* v50 (fedimf) początek')) +
     html.slice(html.indexOf('function rezHtml(R){'), html.indexOf('/* v50 koniec (fedimf) */')) + html.slice(html.indexOf('const EER={data:null};'), html.indexOf('/* v37: Twelve Data TYLKO'));
@@ -2303,13 +2299,13 @@ test('v96-global_tables: tytuły i opisy bez nazw dostawców (pl, en); v321: bez
   assert.deepEqual(Object.keys(D.pl).sort(), Object.keys(D.en).sort(), 'te same klucze pl/en');
   // rez.sub zostaje poza listą: „pozycja w MFW” to składnik rezerw (rodzaj aktywa), nie nazwa dostawcy
   const prov = /\b(BIS|MFW|IMF|FRED|EBC|ECB|Eurostat|NSDL|TWSE|HKEX|ThaiBMA|SAFE|FSS|KRX|Banxico|CBRT|Statistics Canada|MOF|TIC|CFTC|TradingView|Twelve Data|INDEVAL|H\.4\.1|Ministerstwo Finansów|Ministry of Finance)\b/;
-  const titles = ['bis2.t', 'bis2.sub', 'tic.t', 'tic.hold.t', 'tic.members', 'rez.t', 'sp.t', 'sp.c.fx', 'eer.reg', 'ob.sub', 'ob.reg', 'ob.reg.hk', 'br.t', 'br.reg', 'tr.t', 'tr.reg', 'th.t', 'th.reg', 'th.sub',
+  const titles = ['bis2.t', 'bis2.sub', 'tic.t', 'tic.hold.t', 'tic.members', 'rez.t', 'sp.t', 'sp.c.fx', 'eer.reg', 'ob.sub', 'ob.reg', 'br.t', 'br.reg', 'tr.t', 'tr.reg', 'th.t', 'th.reg', 'th.sub',
     'cof.t', 'bil.t', 'bil.reg', 'sf.t', 'sf.reg', 'sf.sub', 'ue.t', 'ue.sub', 'kan.t', 'kan.reg', 'kor.t', 'kor.reg', 'kor.sub', 'mx.t', 'mx.reg', 'mx.sub', 'spw.t', 'spw.reg', 'spw.sub', 'fo.t', 'fo.sub',
     'fo.usa', 'fo.can', 'fo.eur', 'fo.jpn', 'fo.pol', 'fo.polspw', 'fo.kor', 'fo.chn', 'fo.ind', 'fo.twn', 'fo.tha', 'fo.mex', 'fo.tur', 'fo.bra', 'fo.bram', 'inst.t', 'inst.sub', 'inst.fred.t', 'inst.fred.sub',
     'inst.fred.walcl', 'inst.fred.tga', 'inst.ecb.t', 'inst.ecb.sub', 'inst.tgb.t', 'inst.bop.t', 'inst.bop.sub', 'inst.mof.t', 'cftc.x.t', 'cftc.rep', 'eng.t.cftc-euro-fx',
     'g.d.td', 'g.d.tdnote', 'g.d.tdnote.srv'];   /* v321: bez tv.* (widgety usunięte, teksty też) */
   for (const l of ['pl', 'en']) for (const k of titles) { assert.ok(D[l][k], l + ' ' + k); assert.ok(!prov.test(D[l][k]), l + ' ' + k + ': ' + D[l][k]); }
-  for (const k of ['ob.tw.usd', 'ob.hk.usd', 'th.usd', 'mx.usd', 'kor.usd']) assert.ok(!/Fed/.test(D.pl[k] + D.en[k]), k + ': kurs bez nazwy dostawcy');
+  for (const k of ['ob.tw.usd', 'th.usd', 'mx.usd', 'kor.usd']) assert.ok(!/Fed/.test(D.pl[k] + D.en[k]), k + ': kurs bez nazwy dostawcy');
   /* v321: widgety TradingView usunięte (decyzja właściciela 10.10) — ich teksty, stopka, zgoda i znaczniki też; w żadnym słowniku nie ma kluczy tv.* */
   for (const l of Object.keys(D)) assert.ok(!Object.keys(D[l]).some(k => k.startsWith('tv.')), l + ': bez tv.*');
   assert.ok(!html.includes('function tvRender(') && !html.includes('function tvPlaceholder(') && !html.includes('data-tv-off'), 'bez kodu widgetów');
@@ -3163,7 +3159,7 @@ test('v96-sources: Metodologia — flaga albo logo przy każdym wierszu tabeli �
   for (const r of trs) assert.ok(r.startsWith('<td><span class="cell"><span class="icos"><') && /<img class="ico sm" src="img\/(flagi|glify|krypto)\//.test(r.slice(0, 200)) && r.includes('</span><span>'), 'ikona: ' + r.slice(0, 120));
   assert.equal(Object.keys(R.JAK_ICO).length, trs.length, 'każdy klucz trafia w wiersz (tekst wiersza = klucz)');
   const row = n => trs.find(r => r.includes('<span>' + n + '</span>')) || '';
-  const need = {'zakupy i sprzedaże inwestorów zagranicznych: Indie, Tajwan, Hongkong': ['flagi/in.svg', 'flagi/tw.svg', 'flagi/hk.svg'], 'nierezydenci w meksykańskich papierach rządowych (zmiana stanu)': ['flagi/mx.svg'],
+  const need = {'zakupy i sprzedaże inwestorów zagranicznych: Indie, Tajwan': ['flagi/in.svg', 'flagi/tw.svg'], 'nierezydenci w meksykańskich papierach rządowych (zmiana stanu)': ['flagi/mx.svg'],
     'nierezydenci w tureckich akcjach i obligacjach': ['flagi/tr.svg'], 'nierezydenci w tajskich obligacjach': ['flagi/th.svg'], 'dolary przez rynek walutowy Brazylii': ['flagi/br.svg'],
     'transakcje w papierach Japonii': ['flagi/jp.svg'], 'papiery USA ↔ zagranica': ['flagi/us.svg', 'glify/globe.svg'], 'bilans płatniczy strefy euro': ['flagi/eu.svg'],
     'nierezydenci w krajowych papierach skarbowych (zmiana stanu)': ['flagi/pl.svg'], 'inwestorzy zagraniczni w Korei: akcje i obligacje': ['flagi/kr.svg'], 'nierezydenci w kanadyjskich papierach': ['flagi/ca.svg'],
@@ -3182,7 +3178,7 @@ test('v96-sources: bez pomocników ikon strona Źródła i Metodologia nie wywra
   const R = v96src.render('pl', false, null, true), out = R.out;
   assert.ok(out.includes('id="zr-clock"') && !out.includes('zr-attr2') && !out.includes('country-flag-icons') && !out.includes('FRED') && !out.includes('class="icos"'));   // v126.2: sama karta stanu, bez sekcji podpisów
   const J = R.txtJakCzytac();
-  assert.ok(J.includes('<tr><td><span class="cell"><span>zakupy i sprzedaże inwestorów zagranicznych: Indie, Tajwan, Hongkong</span></span></td>') && !J.includes('class="icos"'));
+  assert.ok(J.includes('<tr><td><span class="cell"><span>zakupy i sprzedaże inwestorów zagranicznych: Indie, Tajwan</span></span></td>') && !J.includes('class="icos"'));
   assert.ok(v96src.render('pl', true, null, true).out.includes('id="zr-clock"'), 'CRYPTO bez ikon też działa');
 });
 
@@ -4475,11 +4471,11 @@ test('v120 (poprawki po przeglądzie): liczba bez z ≠ brak danych; „strzeli�
   /* 1) liczba dnia jest, z nie ma (mniej niż 40 porównywalnych dni albo same zera w tle — serwer daje wtedy z = null) */
   const g1 = R([row({id: 'SPEM', grp: 'fe_em', iss: 'ssga', sym: 'SPEM', f: 25, cur: 'USD', fu: 25, zf: null, r: 0.3, zp: 0.36, st: 'quiet'}),
     row({id: 'EEM', grp: 'fe_em', iss: 'ishares', sym: 'EEM', f: null, cur: 'USD', zf: null, r: null, zp: null, st: 'nodata'}),
-    row({id: 'hk', sym: 'FXI', f: 1200, cur: 'HKD', fu: 154, zf: null, r: -0.4, zp: null, st: 'short'}),
+    row({id: 'tw', sym: 'EWT', f: 1200, cur: 'TWD', fu: 37, zf: null, r: -0.4, zp: null, st: 'short'}),
     row({id: 'TLT', fam: 'bd', grp: 'fe_ustl', iss: 'ishares', sym: 'TLT', f: -52, cur: 'USD', fu: -52, zf: -0.3, r: -0.2, zp: null, st: 'quiet'})]);
   const spem = card(g1, 'SPEM'); assert.ok(spem.includes('trd.d.r.f.nz{"v":"+25') && !spem.includes('trd.d.r.f.na') && spem.includes('trd.d.r.p.q (+0.30%)'), 'SPEM: przepływ +25 mln USD pokazany, bez porównania — nie „brak danych”: ' + spem);
   assert.ok(card(g1, 'EEM').includes('trd.d.r.f.na') && card(g1, 'EEM').includes('trd.d.r.p.na') && !card(g1, 'EEM').includes('.nz{'), 'EEM: naprawdę brak liczb → „brak danych”');
-  const hk = card(g1, 'hk'); assert.ok(hk.includes('trd.d.r.f.nz{"v":"+1.20 trd.u.b HKD · trd.d.usd') && hk.includes('trd.d.r.p.nz{"p":"−0.40%"}'), 'Hongkong: kwota w HKD i USD, cena — obie bez porównania: ' + hk);
+  const tw = card(g1, 'tw'); assert.ok(tw.includes('trd.d.r.f.nz{"v":"+1.20 trd.u.b TWD · trd.d.usd') && tw.includes('trd.d.r.p.nz{"p":"−0.40%"}'), 'Tajwan: kwota w TWD i USD, cena — obie bez porównania: ' + tw);
   assert.ok(card(g1, 'TLT').includes('trd.d.r.p.nz{"p":"−0.20%"} trd.d.r.p.bd'), 'obligacje: cena bez porównania + zdanie, że cena nie wchodzi do reguły');
   /* 2) serwer decyduje z odchyleń przed zaokrągleniem: 0,996 → reguła „none”, a do pliku idzie 1.0; 1,996 → siła bez punktu za ≥ 2, w pliku 2.0 */
   const g2 = R([row({id: 'IVV', grp: 'fe_us', iss: 'ishares', sym: 'IVV', f: 9.8, cur: 'USD', fu: 9.8, zf: 1.0, r: 0.1, zp: 0.2, rule: 'none', st: 'quiet'}),
@@ -6763,7 +6759,10 @@ test('v127: EXTRA125 — 10 języków w kolejności, 96 kluczy trd.dw2.* (92 Ane
      liczone osobno) zmienione — suma Aneksu A z dawnymi fragmentami odtworzonymi z nowych (zamiana musi trafić) */
   const E346 = {"pl": {"trd.dw2.sub": [["a dla Tajwanu, Hongkongu i Indii — kupno lub sprzedaż inwestorów zagranicznych na tamtejszej giełdzie.", "a dla Tajwanu i Indii — kupno lub sprzedaż inwestorów zagranicznych na tamtejszej giełdzie, a dla Hongkongu — kupno lub sprzedaż akcji z Hongkongu przez inwestorów z Chin kontynentalnych (przez połączenie giełd)."]], "trd.dw2.m.2": [["kupno netto inwestorów zagranicznych na giełdzie Tajwanu i Hongkongu tego samego dnia (sesja w Azji kończy się przed otwarciem w USA) oraz Indii z raportu z poprzedniej sesji (więcej kupna → w górę).", "kupno netto inwestorów zagranicznych na giełdzie Tajwanu tego samego dnia (sesja w Azji kończy się przed otwarciem w USA), kupno netto akcji z Hongkongu przez inwestorów z Chin kontynentalnych (przez połączenie giełd) tego samego dnia oraz kupno netto inwestorów zagranicznych w Indiach z raportu z poprzedniej sesji (więcej kupna → w górę)."]], "trd.dw2.m.5": [["Karta jest aktualna do końca swojej sesji, potem", "Karta jest aktualna do 15 minut po zamknięciu swojej sesji (16:15 w Nowym Jorku, w sesji skróconej 13:15), potem"]], "trd.dw2.ans.qlate": [["liczymy je razem z nieaktualnymi.", "liczymy je osobno od nieaktualnych — jako „po czasie”."]]}, "en": {"trd.dw2.sub": [["and for Taiwan, Hong Kong and India — buying or selling by foreign investors on the local exchange.", "and for Taiwan and India — buying or selling by foreign investors on the local exchange, and for Hong Kong — buying or selling of Hong Kong shares by investors from mainland China (through the exchange link)."]], "trd.dw2.m.2": [["net buying by foreign investors on the Taiwan and Hong Kong exchanges on the same day (the Asian session ends before the US open) and in India from the report of the previous session (more buying → up).", "net buying by foreign investors on the Taiwan exchange on the same day (the Asian session ends before the US open), net buying of Hong Kong shares by investors from mainland China (through the exchange link) on the same day, and net buying by foreign investors in India from the report of the previous session (more buying → up)."]], "trd.dw2.m.5": [["A card is current until the end of its session, then", "A card is current until 15 minutes after its session closes (16:15 New York time, 13:15 on a shortened session), then"]], "trd.dw2.ans.qlate": [["we count them with the outdated ones.", "we count them separately from the outdated ones, as “late”."]]}}, O346 = {pl: {}, en: {}};
   for (const l of ['pl', 'en']) for (const k of Object.keys(E346[l])) { if (V449W.includes(k)) continue; let v = D[l][k]; for (const [a, b] of E346[l][k]) { assert.equal(v.split(b).length, 2, 'v346: ' + l + ' ' + k); v = v.replace(b, a); } O346[l][k] = v; }
-  assert.equal(trdV125.fnv(sub(Object.assign({}, D.pl, O316.pl, O346.pl))) + ':' + trdV125.fnv(sub(Object.assign({}, D.en, O316.en, O346.en))), 'cb09a4dd:b8300d7f', 'pl i en = Aneks A bez kluczy skróconych w v449 i v500 (suma FNV-1a; v316: 2 teksty wersji 1)');
+  /* v776: Hongkong wypadł z opisu linii „o” — suma Aneksu A z dawnym tekstem odtworzonym z nowego */
+  const O776 = {pl: {'trd.dw2.d.o': D.pl['trd.dw2.d.o'].replace('Tajwan, Indie', 'Tajwan, Hongkong, Indie'), 'trd.dw2.b.o': D.pl['trd.dw2.b.o'].replace('2 rynki (Tajwan, Indie)', '3 rynki (Tajwan, Hongkong, Indie)')},
+    en: {'trd.dw2.d.o': D.en['trd.dw2.d.o'].replace('Taiwan, India', 'Taiwan, Hong Kong, India'), 'trd.dw2.b.o': D.en['trd.dw2.b.o'].replace('2 markets (Taiwan, India)', '3 markets (Taiwan, Hong Kong, India)')}};
+  assert.equal(trdV125.fnv(sub(Object.assign({}, D.pl, O316.pl, O346.pl, O776.pl))) + ':' + trdV125.fnv(sub(Object.assign({}, D.en, O316.en, O346.en, O776.en))), 'cb09a4dd:b8300d7f', 'pl i en = Aneks A bez kluczy skróconych w v449 i v500 (suma FNV-1a; v316: 2 teksty wersji 1)');
   assert.equal(D.pl['trd.dw2.ev1'], '{name} {p}% ({k} z {n})');   /* v465 */ assert.equal(D.en['trd.dw2.win'], 'the {s} session, from the open to the close');
   assert.equal(D.pl['trd.dw2.v.edge'], 'przewaga w historii');   /* v465 */
   assert.ok(D.pl['trd.dw2.sub'].includes('Powody to dane znane przed sesją:') && !/\d:\d\d/.test(D.pl['trd.dw2.sub'] + D.pl['trd.dw2.m.1']) && !/pochodz\p{L}* z/u.test(D.pl['trd.dw2.sub'] + D.pl['trd.dw2.m.1']), 'przegląd 2: pl bez „pochodzi z”');
@@ -6805,7 +6804,7 @@ test('v127: świat v2 z prawdziwego pliku 27.09 (niedziela 16:00 UTC, karty na p
     cl: n1(99.3), lo: n1(best.ca[0]), hi: n1(best.ca[1]), x: n1(best.thr), y: n1(best.mde), m: 7});
   assert.ok(s.includes(expBest), 'ans.best');
   assert.ok(expBest.startsWith('Najwyżej wypada: akcje: przepływ do funduszu — 50,6% w 2390 sesjach') && !/Zakres|ok\. \d/.test(expBest), expBest);
-  const expWait = tp('trd.dw2.ans.wait', {s: ds, l: tp('trd.dw2.n.f') + ', ' + tp('trd.dw2.n.oa'), h: hm(540)});
+  const expWait = tp('trd.dw2.ans.wait', {s: ds, l: tp('trd.dw2.n.f') + ', ' + tp('trd.dw2.n.o'), h: hm(540)});
   assert.ok(s.includes(expWait) && expWait.includes('czekamy na: przepływ do funduszu, inwestorzy zagraniczni'), 'ans.wait: ' + expWait);
   assert.ok(!s.includes(tp('trd.dw2.ans.fin', {s: ds, h: hm(540), a: hm(570), b: hm(960)})), 'przed 9:00 NY — jeszcze nie „ustalone”');
   assert.ok(s.includes(tp('trd.dw2.ans.need', {cl: n1(99.3)})), 'ans.need');
@@ -6822,7 +6821,7 @@ test('v127: świat v2 z prawdziwego pliku 27.09 (niedziela 16:00 UTC, karty na p
   const aAll = line(WL, 'w', 'all');
   assert.ok(!s.includes('trd.dw2.b.mde') && !/zwykła sesja|zakres \(95|połowa historii|po stronie kupna:/.test(s), 'v465: bez thr/mde, zwykłej sesji, zakresu 95%, połów i stron');
   assert.ok(!s.includes('ocena dopiero po') && !s.includes('trd.dw2.b.lvd.wait'), 'v465: bez progu punktu kontrolnego');
-  for (const b of WL) { assert.ok(s.includes(tp('trd.dw2.b.name', {f: b.fam === 'w' ? tp('trd.dw2.fam.w') : tp('trd.d.fam.' + b.fam), n: tp('trd.dw2.n.' + (b.rule === 'o' ? 'oa' : b.rule)), d: tp('trd.dw2.d.' + b.rule)})), 'karta linii ' + b.fam + '·' + b.rule);   /* v346 (T10-01): linia „o” — nazwa łączna */
+  for (const b of WL) { assert.ok(s.includes(tp('trd.dw2.b.name', {f: b.fam === 'w' ? tp('trd.dw2.fam.w') : tp('trd.d.fam.' + b.fam), n: tp('trd.dw2.n.' + b.rule), d: tp('trd.dw2.d.' + b.rule)})), 'karta linii ' + b.fam + '·' + b.rule);
     assert.ok(!s.includes('trd.dw2.b.mde'), 'v449: bez progu ' + b.fam + '·' + b.rule); }
   assert.ok(s.includes(tp('trd.dw2.b.short', {d: line(WL, 'eq', 'o').days, need: line(WL, 'eq', 'o').need})), 'eq·o: za mało historii');
   assert.ok(!/w rodzinach|by family/.test(s), 'v465: bez podziału linii „każda karta” na rodziny');
@@ -6870,7 +6869,7 @@ test('v127: po 9:00 w Nowym Jorku (poniedziałek 13:30 UTC) — „karty ustalon
   assert.ok(!/u Ciebie|\d\d:\d\d/.test(tp('trd.dw2.ans.fin', {s: ds, h: hm(S, 540), a: hm(S, 570), b: hm(S, 960)})), 'bez godzin ustalania i okna pomiaru');
   assert.ok(sec(view('pl', FA, {now: '2026-09-28T13:00:00Z'})).includes(tp('trd.dw2.ans.fin', {s: ds, h: hm(S, 540), a: hm(S, 570), b: hm(S, 960)})), 'dokładnie 9:00 NY — już ustalone (cięcie włącznie)');
   const sB = sec(view('pl', FILE, {now: '2026-09-28T12:59:00Z'}));
-  assert.ok(sB.includes(tp('trd.dw2.ans.wait', {s: ds, l: tp('trd.dw2.n.f') + ', ' + tp('trd.dw2.n.oa'), h: hm(S, 540)})), 'minutę przed 9:00 NY — nadal czekamy');
+  assert.ok(sB.includes(tp('trd.dw2.ans.wait', {s: ds, l: tp('trd.dw2.n.f') + ', ' + tp('trd.dw2.n.o'), h: hm(S, 540)})), 'minutę przed 9:00 NY — nadal czekamy');
   const R0 = clone(W2).map(r => Object.assign(r, {pw: []}));
   const sX = sec(view('pl', mk(R0, WL)));
   assert.ok(sX.includes(tp('trd.dw2.ans.fixed', {s: ds, h: hm(S, 540), a: hm(S, 570), b: hm(S, 960)})), 'wszystko dotarło przed 9:00 NY — ans.fixed');
@@ -7072,7 +7071,7 @@ test('v127 (przegląd): „ustalone” tylko o kartach, które trafią do dzienn
     'część kart „late”: ans.fin o pozostałych, ans.qnopx, bez ans.nojr');
   assert.ok(!/\d:\d\d/.test(tp('trd.dw2.why.nopx', {d: dd})) && tp('trd.dw2.why.nopx', {d: dd}).includes('nie dotarły na stronę na czas'));
   /* przed granicą (plik i zegar przed 9:00 NY) — nadal ans.wait */
-  assert.ok(sec(view('pl', FILE)).includes(tp('trd.dw2.ans.wait', {s: ds, l: tp('trd.dw2.n.f') + ', ' + tp('trd.dw2.n.oa'), h: hm(540)})));
+  assert.ok(sec(view('pl', FILE)).includes(tp('trd.dw2.ans.wait', {s: ds, l: tp('trd.dw2.n.f') + ', ' + tp('trd.dw2.n.o'), h: hm(540)})));
   for (const L of ['en']) { const s = sec(view(L, Object.assign(mk(RL, WL), {at: atA}), {now: after})); assert.ok(s && !bad(s) && s.includes(v96src.tFor(L)('trd.dw2.ans.nojr', {s: make(L).trdDay(S)})), L); }
 });
 
@@ -7108,7 +7107,7 @@ test('v127 (przegląd): godziny u czytelnika z dniem i miesiącem, gdy u niego t
     for (const m of [540, 570, 960]) { const d = new Date(ms(m)), other = differ || !(d.getFullYear() === 2026 && d.getMonth() === 8 && d.getDate() === 28);
       assert.match(f.trdHMs(ms(m), S), other ? DHM : HM, label + ': ' + m + ' ' + f.trdHMs(ms(m), S)); }
     assert.ok(s.includes(trdV125.txt(tp('trd.dw2.win', {s: ds, a: f.trdHMs(ms(570), S), b: f.trdHMs(ms(960), S)}))), label + ': okno karty');
-    assert.ok(s.includes(trdV125.txt(tp('trd.dw2.ans.wait', {s: ds, l: tp('trd.dw2.n.f') + ', ' + tp('trd.dw2.n.oa'), h: f.trdHMs(ms(540), S)}))), label + ': granica 9:00');
+    assert.ok(s.includes(trdV125.txt(tp('trd.dw2.ans.wait', {s: ds, l: tp('trd.dw2.n.f') + ', ' + tp('trd.dw2.n.o'), h: f.trdHMs(ms(540), S)}))), label + ': granica 9:00');
     assert.equal(f.trdHMs(NaN, S), '—');
   };
   check('strefa środowiska', false);
@@ -9883,7 +9882,7 @@ const V146_SES = {
   pt: ['pregão', 'pregões', 'pregões', 'pregões', 'pregões'], ru: ['сессия', 'сессии', 'сессий', 'сессия', 'сессии'],
   zh: ['个交易日', '个交易日', '个交易日', '个交易日', '个交易日'], ja: ['営業日', '営業日', '営業日', '営業日', '営業日']};
 /* klucze zdań, do których trafia zagSes (pole w / x) — wszystkie wywołania w kodzie strony */
-const V146_KEYS = ['tha.reg', 'tha.sum', 'ob.sns', 'ob.snh', 'ob.reg.hk.v', 'br.sn', 'br.reg.v', 'th.sum', 'th.sy', 'th.reg.v', 'mx.c.dn', 'mx.d', 'mx.reg.v', 'krd.sn', 'krd.reg.v', 'fo.s', 'trd.n.sp', 'trd.n.sm'];
+const V146_KEYS = ['tha.reg', 'tha.sum', 'ob.sns', 'br.sn', 'br.reg.v', 'th.sum', 'th.sy', 'th.reg.v', 'mx.c.dn', 'mx.d', 'mx.reg.v', 'krd.sn', 'krd.reg.v', 'fo.s', 'trd.n.sp', 'trd.n.sm'];
 
 test('v146: zagSes — „sesja” w 10 językach dla n = 1, 2, 5, 21, 22 (pl i ru z odmianą, zh i ja bez liczby mnogiej); polski bajt w bajt i angielski jak przed v146', () => {
   const I = v143Final(html);
@@ -9916,7 +9915,7 @@ test('v146: każde wywołanie zagSes trafia w zdanie ze słownika z „{n} {sło
   const inTrd = [...code.matchAll(/function trdUnit\(r,n\)\{return r\.sz===1\?t\('trd\.u\.wk'\):r\.sz===7\?t\('trd\.u\.days'\):zagSes\(n\);\}/g)].length;
   assert.equal(def, 1); assert.equal(inTrd, 1, 'trdUnit bez zmian');
   assert.equal(all, inT.length + inTrd, 'wywołanie zagSes poza zdaniem ze słownika: ' + all + ' ≠ ' + (inT.length + inTrd));
-  assert.equal(all, 20, 'liczba wywołań zagSes (19 zdań + trdUnit)');
+  assert.equal(all, 18, 'liczba wywołań zagSes (17 zdań + trdUnit)');
   const used = [...new Set(inT.concat(['trd.n.sp', 'trd.n.sm', 'fo.s']))].sort();
   assert.deepEqual(used, V146_KEYS.slice().sort(), 'klucze zdań z zagSes');
   assert.ok([...code.matchAll(/t\(r\.sg>0\?'trd\.n\.sp':'trd\.n\.sm',\{n:r\.s,x:trdUnit\(r,r\.s\)\}\)/g)].length === 1 && code.includes("t('fo.s',{n,x:trdUnit(r,n),d:trdDay(r.date)})")   /* v293: n = ns (ostatni blok funduszu z innej liczby sesji) albo sz */, 'karty TRENDY: seria i okno przez trdUnit');
@@ -9960,10 +9959,10 @@ test('v146: Metodologia „Jak czytać liczby” — de, es, fr, it, pt, ru, zh,
   const a = 'const TXT_JAK_EN=`', x0 = html.indexOf(a), EN = html.slice(x0 + a.length, html.indexOf('`;', x0));
   assert.equal(fnv(EN), 'f0211ddd', 'TXT_JAK_EN bez zmian (suma sprzed v146)'); assert.equal(EN.length, 571);
   const j0 = html.indexOf('const TXT_JAK_PL=`'), lit = html.slice(j0, html.indexOf('`;', j0) + 2);
-  assert.equal(fnv(lit) + ' ' + lit.length, '402553f4 17916', 'TXT_JAK_PL bez zmian od v146 poza v628 (pozycje: dwa razy w tygodniu), v168 (tabela częstotliwości: „co 10 minut”), v184 (Indie/Tajwan/Hongkong „co godzinę”) i v190 (krypto: zwykła droga — plik serwera)');
+  assert.equal(fnv(lit) + ' ' + lit.length, '7c9a7eef 17904', 'TXT_JAK_PL bez zmian od v146 poza v776 (Indie i Tajwan, bez Hongkongu), v628 (pozycje: dwa razy w tygodniu), v168 (tabela częstotliwości: „co 10 minut”), v184 (Indie/Tajwan/Hongkong „co godzinę”) i v190 (krypto: zwykła droga — plik serwera)');
   const out = {}, I = v143Final(html);
   for (const L of V146_L10) out[L] = v96src.render(L, false, null).txtJakCzytac();
-  assert.equal(fnv(out.pl) + ' ' + out.pl.length, 'ee0285d1 23864', 'pl: Metodologia z ikonami bajt w bajt jak przed v146 poza v628, v168 („co 10 minut” — 2 miejsca), v184 i v190 (komórki tabeli częstotliwości)');
+  assert.equal(fnv(out.pl) + ' ' + out.pl.length, '5e4c86b0 23759', 'pl: Metodologia z ikonami bajt w bajt jak przed v146 poza v776 (Indie i Tajwan, bez Hongkongu), v628, v168 („co 10 minut” — 2 miejsca), v184 i v190 (komórki tabeli częstotliwości)');
   assert.equal(out.en, EN, 'en: bajt w bajt TXT_JAK_EN');
   const tags = s => (s.match(/<[^>]+>/g) || []).join('');
   const enT = v146Txt(EN), enW = enT.toLowerCase().match(/[a-z]+/g), tri = new Set();
@@ -12829,9 +12828,9 @@ test('v183: prawdziwe teksty — świat 1 / 3 / 5 sesji, krypto 1 / 7 dni, „cz
 
 
 /* ---------- v184: Metodologia — tabela częstotliwości zgodna z automatem ---------- */
-test('v184: Metodologia — Indie/Tajwan/Hongkong „automat co godzinę” (od v91), dane krypto „co 5 minut (stablecoiny i obrót wg walut co 15 minut)”; strona zgodnie z kodem (zbieracz — test w test_zbieraj_dane.py)', () => {
+test('v184: Metodologia — Indie/Tajwan „automat co godzinę” (od v91), dane krypto „co 5 minut (stablecoiny i obrót wg walut co 15 minut)”; strona zgodnie z kodem (zbieracz — test w test_zbieraj_dane.py)', () => {
   const j0 = html.indexOf('const TXT_JAK_PL=`'), j = html.slice(j0, html.indexOf('`;', j0));
-  assert.ok(j.includes('<td><span class="cell">zakupy i sprzedaże inwestorów zagranicznych: Indie, Tajwan, Hongkong</span></td><td><span class="cell">codziennie w dni sesji</span></td><td><span class="cell">automat co godzinę; wynik dnia po sesji</span></td>'));
+  assert.ok(j.includes('<td><span class="cell">zakupy i sprzedaże inwestorów zagranicznych: Indie, Tajwan</span></td><td><span class="cell">codziennie w dni sesji</span></td><td><span class="cell">automat co godzinę; wynik dnia po sesji</span></td>'));
   assert.ok(j.includes('<span class="cell">wartość rynku z pliku serwera co ok. 15 minut, stablecoiny co godzinę; obrót wg walut strona pobiera co 15 minut; pełne odświeżenie co pół godziny</span>'), 'v190: zwykła droga (plik serwera), nie zapas');
   assert.ok(!j.includes('automat co 3 godziny; wynik dnia po sesji') && !j.includes('strona odświeża co minutę') && !j.includes('strona sprawdza co 5 minut'), 'bez dawnych opisów');
   const g0 = html.indexOf('function gAuto(on){'), g = html.slice(g0, html.indexOf('\n}', g0));
@@ -13146,7 +13145,7 @@ test('v211: nauka — n ≥ c bez oceny: pełny pasek i „ocena w ciągu kilku 
 
 
 /* ---------- v213: dzienne przepływy zagranicy — małe wykresy słupkowe ---------- */
-test('v213: Indie / Tajwan / Hongkong — wiersz słupków na rynek (mln USD, te same dni co tabela), kolor = kierunek, brak = kreska; od 5 dni; słownik pl', () => {
+test('v213: Indie / Tajwan — wiersz słupków na rynek (mln USD, te same dni co tabela), kolor = kierunek, brak = kreska; od 5 dni; słownik pl', () => {
   const a0 = html.indexOf('const ZAG={data:null};'), a1 = html.indexOf('function renderInst(){', a0);
   const T = (k, o) => k + (o ? JSON.stringify(o) : '');
   const f = new Function('t', 'gOk', 'renderInst', 'instSign', 'nfmt', 'instRow', 'instFoot', 'engNum', 'engDate', 'escH', html.slice(a0, a1) + '\nreturn {ZAG, zagApply, zagBlock, zagWyk};')(
@@ -13160,7 +13159,7 @@ test('v213: Indie / Tajwan / Hongkong — wiersz słupków na rynek (mln USD, te
   assert.ok(k1 > 0 && w0 > k2 && w0 < b.indexOf('<summary>ob.tab'), 'wykres między kafelkami a tabelą');
   const W = b.slice(w0, b.indexOf('<details', w0));
   assert.ok(W.startsWith('<div class="zs-box"><p class="pnote">ob.wyk{"n":6}</p>'), W.slice(0, 120));
-  assert.equal((W.match(/<div class="zs-r">/g) || []).length, 2, 'Indie i Tajwan — Hongkong bez danych bez wiersza');
+  assert.equal((W.match(/<div class="zs-r">/g) || []).length, 2, 'Indie i Tajwan');
   const rin = W.slice(0, W.indexOf('</svg>'));
   assert.equal((rin.match(/class="zs-p"/g) || []).length, 3); assert.equal((rin.match(/class="zs-m"/g) || []).length, 2); assert.equal((rin.match(/class="zs-n"/g) || []).length, 1, '30.09 brak — kreska');
   assert.ok(rin.includes('<title>2026-09-29: +806 inst.mln.usd</title>') && rin.includes('<title>2026-09-30: ob.wyk.brak</title>'), 'podpowiedzi: dzień i wartość (v219: brak słowem)');
@@ -13170,9 +13169,9 @@ test('v213: Indie / Tajwan / Hongkong — wiersz słupków na rynek (mln USD, te
   assert.ok(!/NaN|undefined/.test(W));
   f.zagApply({at: 'x', in: {d: IN.slice(0, 4)}});
   assert.ok(!f.zagBlock().includes('zs-box'), 'mniej niż 5 dni — bez wykresu');
-  assert.equal(f.zagWyk(null, null, null, D, (k, a, c) => ''), '', 'bez rynków — pusto');
+  assert.equal(f.zagWyk(null, null, D, (k, a, c) => ''), '', 'bez rynków — pusto');
   const d0 = html.indexOf('const EXTRA178='), d1 = html.indexOf(';\n', d0), X = JSON.parse(html.slice(d0 + 'const EXTRA178='.length, d1));
-  assert.deepEqual(Object.keys(X), ['pl']); assert.deepEqual(Object.keys(X.pl), ['ob.wyk', 'ob.wyk.in', 'ob.wyk.tw', 'ob.wyk.hk']);
+  assert.deepEqual(Object.keys(X), ['pl']); assert.deepEqual(Object.keys(X.pl), ['ob.wyk', 'ob.wyk.in', 'ob.wyk.tw']);
   assert.ok(html.slice(d1, d1 + 80).includes('for(const l in EXTRA178)if(I18N[l])Object.assign(I18N[l],EXTRA178[l]);'), 'jedna linia for po słowniku');
   const c0 = html.indexOf('/* v213: dzienne przepływy zagranicy — małe wykresy słupkowe (zielony'), css = html.slice(c0, html.indexOf('\n', html.indexOf('@media (max-width:520px){.zs-r', c0)));
   assert.ok(c0 > 0 && !/#[0-9a-fA-F]{3,6}\b/.test(css) && css.includes('var(--gr)') && css.includes('var(--rd)'), 'styl: tylko zmienne motywu');
@@ -13226,7 +13225,7 @@ test('v216: w cieniu — liczba kandydatów i najbliższy postęp; ujawnienie ty
 
 
 /* ---------- v219: słupki przepływów zagranicy — brak, zero, opis dla czytników ekranu, Hongkong (z Chin) ---------- */
-test('v219: słupki — brak = ramka przerywana z „brak danych”, zero szare bez kierunku, wiersz zer „0”; opis „; ” z jednostką; Hongkong (z Chin)', () => {
+test('v219: słupki — brak = ramka przerywana z „brak danych”, zero szare bez kierunku, wiersz zer „0”; opis „; ” z jednostką', () => {
   const a0 = html.indexOf('const ZAG={data:null};'), a1 = html.indexOf('function renderInst(){', a0);
   const T = (k, o) => k + (o ? JSON.stringify(o) : '');
   const f = new Function('t', 'gOk', 'renderInst', 'instSign', 'nfmt', 'instRow', 'instFoot', 'engNum', 'engDate', 'escH', html.slice(a0, a1) + '\nreturn {zagWyk, zagApply, ZAG};')(
@@ -13234,7 +13233,7 @@ test('v219: słupki — brak = ramka przerywana z „brak danych”, zero szare 
   const D = ['2026-09-28', '2026-09-29', '2026-09-30', '2026-10-01', '2026-10-02'];
   const S = {d: [[D[0], 0, 0, 0, 0, 1], [D[1], 0, 0, 0, 12, 1], [D[3], 0, 0, 0, -7, 1], [D[4], 0, 0, 0, 0, 1]]};
   const Z = {d: D.map(d => [d, 0, 0, 0, 0, 0])};
-  const h = f.zagWyk(S, null, Z, D, (k, a, c) => '');
+  const h = f.zagWyk(S, Z, D, (k, a, c) => '');
   const r1 = h.slice(0, h.indexOf('</svg>'));
   assert.equal((r1.match(/class="zs-z"/g) || []).length, 2, 'dwa zera — szare'); assert.equal((r1.match(/class="zs-n"/g) || []).length, 1, 'brak 30.09 — ramka');
   assert.ok(r1.includes('<title>2026-09-30: ob.wyk.brak</title>') && r1.includes('<title>2026-09-28: 0 inst.mln.usd</title>'));
@@ -13244,7 +13243,6 @@ test('v219: słupki — brak = ramka przerywana z „brak danych”, zero szare 
   const d0 = html.indexOf('const EXTRA181='), d1 = html.indexOf(';\n', d0), E = JSON.parse(html.slice(d0 + 'const EXTRA181='.length, d1));
   assert.deepEqual(E, {pl: {'ob.wyk.brak': 'brak danych'}});
   assert.ok(html.slice(d1, d1 + 80).includes('for(const l in EXTRA181)if(I18N[l])Object.assign(I18N[l],EXTRA181[l]);'), 'jedna linia for po słowniku');
-  assert.equal(v96src.tFor('pl')('ob.wyk.hk'), 'Hongkong (z Chin)', 'kapitał z Chin kontynentalnych — jak kafelek i tabela');
   assert.ok(html.includes('.zs-n{fill:none;stroke:var(--dim);') && html.includes('.zs-z{fill:var(--yl)}'), 'styl braku i zera (v321: zero żółte)');
 });
 
@@ -17375,14 +17373,14 @@ test('v314 (audyt G2, G7): TIC — suma 12 mies. z niepełnego składu regionu z
   assert.ok(v314TicRow(v314Tic(D), 'mea')[4].startsWith('<span class="cell mono">—</span>'), 'bez 12 miesięcy — „—” bez dopisku');
 });
 
-test('v314 (audyt G7): dane urzędowe — mld HKD i TWD poniżej 0,05 mld: „+<0,1” ze znakiem, nie „+0,0”', () => {
+test('v314 (audyt G7): dane urzędowe — mld TWD poniżej 0,05 mld: „+<0,1” ze znakiem, nie „+0,0”', () => {
   const a0 = html.indexOf('const ZAG={data:null};'), a1 = html.indexOf('function renderInst(){', a0);
   const f = new Function('t', 'gOk', 'renderInst', 'instSign', 'nfmt', 'instRow', 'instFoot', 'engNum', 'engDate', 'escH', html.slice(a0, a1) + '\nreturn {ZAG, zagApply, zagB, zagBlock};')(
     v314T, () => {}, () => {}, v => v > 0 ? '+' : (v < 0 ? '−' : ''), (v, d) => Number(v).toFixed(d).replace('.', ','), (a, b, c, d) => `[${a}|${b}|${c}|${d}]`, s => s, v => String(v), s => s, v96src.escH);
   assert.deepEqual([f.zagB(14.63), f.zagB(-14.63), f.zagB(49.9), f.zagB(51), f.zagB(-32964.6), f.zagB(0), f.zagB(null)], ['+&lt;0,1', '−&lt;0,1', '+&lt;0,1', '+0,1', '−33,0', '0', '—']);
-  f.zagApply({at: '2026-10-10T06:39:00+00:00', hk: {d: [['2026-09-29', 14.63, 0, 0, 0, 1.88, '2026-09-26'], ['2026-09-30', -1962.0, 0, 0, 0, -252.3, '2026-09-26']]}});
+  f.zagApply({at: '2026-10-10T06:39:00+00:00', tw: {d: [['2026-09-29', 14.63, 0, 0, 0, 0.45, '2026-09-26'], ['2026-09-30', -1962.0, 0, 0, 0, -60.3, '2026-09-26']]}});
   const b = f.zagBlock(), r = b.split('<tr>').find(x => x.includes('2026-09-29')) || '';
-  assert.ok(r.includes('+&lt;0,1') && !r.includes('+0,0'), 'Hongkong 29.09 (+14,63 mln HKD) — „+<0,1”: ' + r);
+  assert.ok(r.includes('+&lt;0,1') && !r.includes('+0,0'), 'Tajwan 29.09 (+14,63 mln TWD) — „+<0,1”: ' + r);
   assert.ok(html.includes("const zagB=v=>v==null?'—':(v===0?'0':(Math.abs(v)<50?instSign(v)+'&lt;'+nfmt(0.1,1):instSign(v)+nfmt(Math.abs(v)/1000,1)));"), 'kod: próg jak bopMld');
 });
 
@@ -22846,7 +22844,7 @@ const v346 = (() => {
 })();
 
 test('v346: słownik EXTRA231 — czysty JSON w 10 językach, te same klucze i pola {x}, prawdziwe tłumaczenia, bez nazw dostawców; klucze użyte w kodzie; poprawione teksty zostały w swoich słownikach (żaden wpis nie jest zasłonięty)', () => {
-  const I = v346.I, i = html.indexOf('{"pl":{"trd.dw2.n.oh"'), a = html.lastIndexOf('const EXTRA', i), name = html.slice(a + 6, i - 1);
+  const I = v346.I, i = html.indexOf('{"pl":{"t346.nl.l"'), a = html.lastIndexOf('const EXTRA', i), name = html.slice(a + 6, i - 1);
   assert.equal(name, 'EXTRA231'); assert.ok(/^EXTRA\d+$/.test(name) && html.split('const ' + name + '=').length === 2, 'słownik raz: ' + name);
   const e = html.indexOf(';\nfor(const l in ' + name + ')if(I18N[l])Object.assign(I18N[l],' + name + '[l]);\n', i), D = JSON.parse(html.slice(i, e));
   assert.deepEqual(Object.keys(D), v346.L10);
@@ -22854,7 +22852,7 @@ test('v346: słownik EXTRA231 — czysty JSON w 10 językach, te same klucze i p
   const prev = html.slice(0, a).split('\n').filter(x => x.length).slice(-2), pl = prev.find(x => /^for\(const l in EXTRA\d+\)if\(I18N\[l\]\)Object\.assign\(I18N\[l\],EXTRA\d+\[l\]\);$/.test(x));
   assert.ok(pl, 'zaraz po linii nakładania innego słownika: ' + prev.join(' / ').slice(0, 160));
   const K = Object.keys(D.pl), ph = s => (s.match(/\{\w+\}/g) || []).sort().join(',');
-  assert.equal(K.length, 23); assert.ok(K.every(k => /^(t346\.|trd\.dw2\.n\.o[ah]$|trd\.d\.r\.hk\.)/.test(k)), 'klucze: ' + K.join(','));
+  assert.equal(K.length, 19); assert.ok(K.every(k => /^t346\./.test(k)), 'klucze: ' + K.join(','));
   for (const l of v346.L10) {
     assert.deepEqual(Object.keys(D[l]), K, 'te same klucze: ' + l);
     for (const k of K) {
@@ -22864,69 +22862,43 @@ test('v346: słownik EXTRA231 — czysty JSON w 10 językach, te same klucze i p
     }
   }
   assert.ok(!/ishares|ssga|twse|hkex|nsdl|thaibma|banxico|cftc|fred|fed h\.10|stock connect|finnhub|twelve|coingecko/i.test(JSON.stringify(D)), 'bez nazw dostawców');
-  /* teksty zmienione w miejscu (10 języków): HK jako „Chiny kontynentalne”, kurs na USD, 16:15, po czasie */
+  /* teksty zmienione w miejscu: kurs na USD, 16:15, po czasie */
   const E = {'trd.f.sub': 'Hongkong', 'trd.dw2.sub': 'Hongkong', 'trd.dw2.m.2': 'Hongkong', 'trd.dw2.m.1': '16:15', 'trd.d.k.emptyst': '{n}', 'trd.d.empty.st': '{n}'};
   for (const k in E) for (const l of v346.L10) assert.equal(html.split('"' + k + '":').length - 1, 2, k + ' raz w każdym języku');
-  assert.ok(I.pl['trd.f.sub'].includes('w Hongkongu — inwestorzy z Chin kontynentalnych') && !/Meksyk|kursach dziennych|średnim kursie/.test(I.pl['trd.f.sub']), 'pl: opis kafli');
+  assert.ok(I.pl['trd.f.sub'].includes('inwestorzy zagraniczni') && !/Hongkong|Meksyk|kursach dziennych|średnim kursie/.test(I.pl['trd.f.sub']), 'pl: opis kafli');
   assert.ok(!/16:15|13:15|15 minut/.test(I.pl['trd.dw2.m.1']) && I.pl['trd.dw2.m.1'].includes('Karta to jeden fundusz ETF notowany w USA'), 'pl: bez godzin zamknięcia');
   for (const l of v346.L10) { assert.ok(!/16:15|13:15/.test(I[l]['trd.dw2.m.1']), l + ': bez 16:15 i 13:15');
     assert.ok(!/\b15 (min|minut|minutes)/.test(I[l]['trd.dw2.m.1']), l + ': bez 15 minut'); }
   /* klucze w kodzie */
-  for (const s of ["'t346.fx.d'", "'t346.fx.1'", "t('t346.k.more'", "'t346.nl.l'", "t('t346.ex.t'", "t('t346.ex.'+g", "t('t346.ex.n.'+k)", "'trd.d.r.hk.in'", "trd.dw2.n.'+(k==='o'?"]) assert.ok(html.includes(s), 'w kodzie: ' + s);
-  assert.deepEqual(v142Bad(html).bad.filter(x => x.startsWith(name + ' ')), [], 'v142: bez kopii angielskiego'); assert.deepEqual(v143Bad(html).filter(x => /t346|trd\.dw2\.n\.o[ah]|trd\.d\.r\.hk/.test(x)), [], 'v143: używane klucze we wszystkich 8 językach');
+  for (const s of ["'t346.fx.d'", "'t346.fx.1'", "t('t346.k.more'", "'t346.nl.l'", "t('t346.ex.t'", "t('t346.ex.'+g", "t('t346.ex.n.'+k)"]) assert.ok(html.includes(s), 'w kodzie: ' + s);
+  assert.deepEqual(v142Bad(html).bad.filter(x => x.startsWith(name + ' ')), [], 'v142: bez kopii angielskiego'); assert.deepEqual(v143Bad(html).filter(x => /t346/.test(x)), [], 'v143: używane klucze we wszystkich 8 językach');
 });
 
-test('v346 T10-01: powód „o” dla Hongkongu (FXI) to inwestorzy z Chin kontynentalnych — na karcie, w zdaniu powodu, w nazwie łącznej i w opisach; Tajwan i Indie dalej „inwestorzy zagraniczni”; 10 języków', () => {
-  const {mk, txt, row, card, L10, FILE, I} = v346;
-  assert.equal(row(FILE, 'FXI').oc, 'HKD'); assert.ok(row(FILE, 'FXI').pw.includes('o') && row(FILE, 'EWT').pw.includes('o'));
-  const NAZ = {pl: 'inwestorzy z Chin kontynentalnych', en: 'investors from mainland China', de: 'Anleger vom chinesischen Festland', es: 'inversores de China continental', fr: 'investisseurs de Chine continentale',
-    it: 'investitori della Cina continentale', pt: 'investidores da China continental', ru: 'инвесторы из материкового Китая', zh: '内地投资者', ja: '中国本土の投資家'};
+test('v776: powód „o” to wszędzie „inwestorzy zagraniczni” (Tajwan, Indie) — na karcie, w zdaniu powodu, w linii, w odpowiedzi na dziś i w „Sile sygnałów”; opisy bez Hongkongu; stary plik z kartą w HKD bez surowych kluczy; pl i en', () => {
+  const {mk, txt, row, card, L10, FILE, I} = v346, NAZ = {pl: 'inwestorzy zagraniczni', en: 'foreign investors'};
+  assert.equal(row(FILE, 'FXI').oc, 'HKD', 'nagranie sprzed v776: karta FXI z powodem w HKD'); assert.ok(row(FILE, 'EWT').pw.includes('o'));
   for (const L of L10) {
-    const f = mk(L), h = f.el.innerHTML, fxi = txt(card(h, 'FXI')), ewt = txt(card(h, 'EWT'));
-    assert.ok(fxi.includes(f.tp('trd.dw2.pw', {l: NAZ[L]})), L + ': FXI czeka na dane — ' + NAZ[L] + ' | ' + fxi.slice(0, 300));
-    assert.ok(ewt.includes(f.tp('trd.dw2.pw', {l: f.tp('trd.dw2.n.o')})) && !ewt.includes(NAZ[L]), L + ': EWT — inwestorzy zagraniczni');
-    assert.equal(f.trdDwN('o', {oc: 'HKD'}), NAZ[L]); assert.equal(f.trdDwN('o', {oc: 'TWD'}), f.tp('trd.dw2.n.o')); assert.equal(f.trdDwN('o', {oc: 'USD'}), f.tp('trd.dw2.n.o'));
-    assert.equal(f.trdDwN('o'), f.tp('trd.dw2.n.oa'), L + ': bez karty — nazwa łączna'); assert.equal(f.trdDwN('p', {oc: 'HKD'}), f.tp('trd.dw2.n.p'), 'inne powody bez zmian');
-    assert.ok(f.tp('trd.dw2.n.oa').length > f.tp('trd.dw2.n.o').length, L + ': nazwa łączna obejmuje Hongkong');
+    const f = mk(L), h = f.el.innerHTML; assert.equal(f.tp('trd.dw2.n.o'), NAZ[L]);
+    for (const s of ['FXI', 'EWT']) assert.ok(txt(card(h, s)).includes(f.tp('trd.dw2.pw', {l: NAZ[L]})), L + ' ' + s);
+    for (const r of [undefined, {oc: 'HKD'}, {oc: 'TWD'}]) assert.equal(f.trdDwN('o', r), NAZ[L]);
+    assert.equal(f.trdDwN('p'), f.tp('trd.dw2.n.p')); assert.ok(!/trd\.(d|dw2)\.[a-z]/.test(txt(h)), L + ': bez surowych kluczy');
+    assert.ok(!/Chin kontynentalnych|mainland China/.test(txt(h).split(txt(f.tp('trd.s.hk'))).join('')), L + ': bez inwestorów z Chin (poza dawnym wierszem przepływów w starym pliku)');
   }
-  /* zdanie powodu na karcie głosującej: Hongkong osobno, Tajwan jak dotąd */
-  const f = mk('pl', D => { const r = row(D, 'FXI'); r.rs = r.rs.map(x => x[0] === 'o' ? ['o', 800, 2.4, 1] : x); r.pw = []; r.dir = 1; r.rule = 'c'; r.N = 1; r.st = 'obs'; r.side = 'buy'; r.str = 1;
-    const w = row(D, 'EWT'); w.rs = w.rs.map(x => x[0] === 'o' ? ['o', 9000, 2.4, 1] : x); w.pw = []; w.dir = 1; w.rule = 'c'; w.N = 1; w.st = 'obs'; w.side = 'buy'; w.str = 1; });
-  const fx = txt(card(f.el.innerHTML, 'FXI')), tw = txt(card(f.el.innerHTML, 'EWT'));
-  assert.ok(/inwestorzy z Chin kontynentalnych: kupowali \S+ więcej niż zwykle \(\+800 mln HKD\)/.test(fx) && !/inwestorzy zagraniczni: kupowali/.test(fx), 'FXI: ' + fx.slice(0, 260));
-  assert.ok(/inwestorzy zagraniczni: kupowali \S+ więcej niż zwykle \(/.test(tw) && !tw.includes('Chin kontynentalnych:'), 'EWT: ' + tw.slice(0, 260));
-  /* odpowiedź na dziś i linia: nazwa łączna */
-  const A = txt(mk('pl').el.innerHTML), oa = 'inwestorzy zagraniczni i z Chin kontynentalnych';
-  assert.ok(A.includes('akcje: ' + oa + ' (kupno netto → w górę · Tajwan, Hongkong, Indie)'), 'linia „o” w tabeli linii');
-  /* opisy: Hongkong nie jest „zagraniczny” w opisie kafli, w opisie sekcji i w metodzie */
-  for (const L of L10) { const t = v96src.tFor(L);
-    for (const k of ['trd.f.sub', 'trd.dw2.sub', 'trd.dw2.m.2']) assert.ok(t(k).length >= 80, L + ' ' + k);
-    assert.ok(/Hong ?Kong|Hongkong|香港|Гонконг/.test(t('trd.f.sub')) && !/Hongkong, Tajwan i Indie|Taiwan, Hong Kong and India/.test(t('trd.dw2.sub')), L + ': opis'); }
-  assert.ok(!/Tajwanu, Hongkongu i Indii/.test(I.pl['trd.dw2.sub']) && !/Tajwanu i Hongkongu/.test(I.pl['trd.dw2.m.2']) && I.pl['trd.dw2.sub'].includes('dla Tajwanu, Indii i Hongkongu — kupno lub sprzedaż inwestorów z zagranicy (w Hongkongu: z Chin kontynentalnych)'), 'pl: opis sekcji i metody');
-  /* panel „Siła sygnałów” (osobny kod, trdSilaW — tam audytor zobaczył błąd): karta FXI „czeka na dane: inwestorzy z Chin kontynentalnych”, karta EWT — „inwestorzy zagraniczni”, w 10 językach */
+  /* zdanie powodu na karcie głosującej — także w starym pliku z kwotą w HKD */
+  const f = mk('pl', D => { for (const [s, v] of [['FXI', 800], ['EWT', 9000]]) { const r = row(D, s); r.rs = r.rs.map(x => x[0] === 'o' ? ['o', v, 2.4, 1] : x); Object.assign(r, {pw: [], dir: 1, rule: 'c', N: 1, st: 'obs', side: 'buy', str: 1}); } });
+  for (const s of ['FXI', 'EWT']) assert.ok(/inwestorzy zagraniczni: kupowali \S+ więcej niż zwykle \(/.test(txt(card(f.el.innerHTML, s))), s + ': ' + txt(card(f.el.innerHTML, s)).slice(0, 260));
+  assert.ok(txt(mk('pl').el.innerHTML).includes('akcje: inwestorzy zagraniczni (kupno netto → w górę · Tajwan, Indie)'), 'linia „o” w tabeli linii');
+  assert.ok(I.pl['trd.dw2.sub'].includes('a dla Tajwanu i Indii — kupno lub sprzedaż inwestorów z zagranicy.') && I.en['trd.dw2.sub'].includes('for Taiwan and India — buying or selling by foreign investors'));
+  for (const L of L10) for (const k of Object.keys(I[L])) if (/^trd\./.test(k) && k !== 'trd.s.hk') assert.ok(!/Hongkong|Hong Kong|Chin kontynentalnych|mainland China/.test(I[L][k]), L + ' ' + k + ': ' + I[L][k]);
+  /* „Siła sygnałów”, weto linii „o” i dane po czasie: ta sama nazwa */
   for (const L of L10) {
-    const g = mk(L), P = v335.txt(v335.make(L, {clk: [Date.parse('2026-09-27T16:00:00Z')]}).trdSilaPanel(v346.clone(FILE), false)), pw = n => v335.txt(g.tp('trd.dw2.pw', {l: n}));
-    assert.ok(P.includes(pw(NAZ[L])), L + ': Siła — FXI czeka na dane: ' + NAZ[L] + ' | ' + P.slice(0, 200));
-    assert.ok(P.includes(pw(g.tp('trd.dw2.n.o'))), L + ': Siła — EWT czeka na dane: ' + g.tp('trd.dw2.n.o'));
-    assert.equal(P.split(pw(NAZ[L])).length - 1, 1, L + ': Siła — Hongkong tylko na jednej karcie (FXI)');
+    const g = mk(L), P = v335.txt(v335.make(L, {clk: [Date.parse('2026-09-27T16:00:00Z')]}).trdSilaPanel(v346.clone(FILE), false)); assert.ok(P.includes(v335.txt(g.tp('trd.dw2.pw', {l: NAZ[L]}))), L + ': Siła');
+    const w = mk(L, D => { const r = row(D, 'EWT'); r.rs = r.rs.map(x => x[0] === 'o' ? ['o', 800, 2.4, 1] : x); Object.assign(r, {st: 'obs', side: 'buy', dir: 1, rule: 'c', N: 1, str: 1, pw: [], vx: [['o', 'sd']]}); }), t = w.tp;
+    const c = txt(card(w.el.innerHTML, 'EWT')), want = txt(t('trd.dw2.v.veto', {l: NAZ[L], r: t('trd.dw2.vx.sd', {l: NAZ[L], f: t('trd.d.fam.eq')})})); assert.ok(c.includes(want), L + ': weto linii „o” | ' + c.slice(0, 300));
+    const p = mk(L, D => { for (const r of D.d) if (r.fam !== 'cr' && Array.isArray(r.rs) && r.live && r.st !== 'late' && r.st !== 'stale') r.lt = ['o']; });
+    const rx = new RegExp(txt(p.tp('trd.dw2.ans.late', {s: 'QQQ', l: NAZ[L]})).trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace('QQQ', '\\S+')); assert.ok(rx.test(txt(p.el.innerHTML)), L + ': zdanie „po czasie”');
   }
-  /* weto linii „o” (linia obejmuje Hongkong, Tajwan i Indie): nazwa łączna — w „Szczegółach” karty FXI */
-  const NAZ_OA = L => v96src.tFor(L)('trd.dw2.n.oa');
-  for (const L of L10) {
-    const g = mk(L, D => { const r = row(D, 'FXI'); r.rs = r.rs.map(x => x[0] === 'o' ? ['o', 800, 2.4, 1] : x); Object.assign(r, {st: 'obs', side: 'buy', dir: 1, rule: 'c', N: 1, str: 1, pw: [], vx: [['o', 'sd']]}); }), t = g.tp, oa = NAZ_OA(L);
-    const c = txt(card(g.el.innerHTML, 'FXI')), want = txt(t('trd.dw2.v.veto', {l: oa, r: t('trd.dw2.vx.sd', {l: oa, f: t('trd.d.fam.eq')})}));
-    assert.ok(c.includes(want), L + ': weto linii „o” — nazwa łączna | ' + c.slice(0, 300));
-    assert.ok(t('trd.dw2.n.oa') !== t('trd.dw2.n.o') && want.includes(oa), L);
-  }
-  /* odpowiedź na dziś: karty, których powód „o” dotarł po 9:00 (lt) — nazwa łączna w zdaniu „Po 9:00 w Nowym Jorku dotarły: …” */
-  for (const L of L10) {
-    const g = mk(L, D => { for (const r of D.d) if (r.fam !== 'cr' && Array.isArray(r.rs) && r.live && r.st !== 'late' && r.st !== 'stale') r.lt = ['o']; }), t = g.tp, oa = NAZ_OA(L);
-    const rx = l => new RegExp(txt(t('trd.dw2.ans.late', {s: 'QQQ', l})).trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace('QQQ', '\\S+')), A = txt(g.el.innerHTML);
-    assert.ok(rx(oa).test(A), L + ': zdanie „po czasie” z nazwą łączną | ' + txt(t('trd.dw2.ans.late', {s: 'QQQ', l: oa})));
-    assert.ok(!rx(t('trd.dw2.n.o')).test(A), L + ': nie samo „inwestorzy zagraniczni”');
-  }
-  /* wersja 1 reguł (karta źródła „hk”): to samo zdanie */
-  assert.ok(html.includes("L.push(t(ob?(r.id==='hk'?(up?'trd.d.r.hk.in':'trd.d.r.hk.out'):(up?'trd.d.r.ob.in':'trd.d.r.ob.out'))"), 'v1: hk osobno');
+  assert.ok(!html.includes("r.id==='hk'") && !html.includes("r.oc==='HKD'"), 'kod bez osobnej gałęzi Hongkongu');
 });
 
 test('v346 T10-02: zero (zmiana liczby jednostek = 0 to pomiar) i informacja bez kierunku — żółty znaczek, nie szary; szary tylko „—” i stany bez oceny', () => {
@@ -25450,7 +25422,7 @@ const st363 = (() => {
     const doc = {addEventListener: () => {}, querySelector: () => null, documentElement: {}, hidden: false};
     const api = new Function('$', 't', 'escH', 'nfmt', 'LOCALE', 'LANG', 'gAgeNote', 'engDate', 'lnAgo', 'srvJSON', 'SRV_GR', 'SRV_LD', 'glyphImg', 'icoWrap', 'sepL', 'localStorage', 'document', 'MutationObserver', 'setInterval', 'Date',
       'coinImg', 'netImg', 'ccyIco',
-      "'use strict';\n" + gx349.code + '\n' + code + '\nreturn {STE, renderSte, steApply, steLoad, steOk, steEmit, steTeth, steCirc, stePc, steEur, steChain, steRows};')(
+      "'use strict';\n" + gx349.code + '\n' + code + '\nreturn {STE, renderSte, steApply, steLoad, steOk, steEmit, steCirc, stePc, steEur, steChain, steRows};')(
       q => els[q] || null, v96src.tFor(L), v96src.escH, F.nfmt, LOC, L, d => ' · wiek(' + d + ')', s => 'D:' + s, s => ' · temu(' + s + ')', srv, SRV_GR, SRV_LD,
       (n, s) => '[g:' + n + ']', i => i ? '<span class="icos">' + i + '</span>' : '', () => ', ', {getItem: k => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = v; }}, doc,
       function () { this.observe = (...a) => obs.push(a); }, (f, ms) => { ivs.push([f, ms]); return ivs.length; }, FD,
@@ -25504,14 +25476,8 @@ test('v363: karta — kafle, pasek skumulowany udziałów z legendą, tabela mon
   /* waluty po rozwinięciu: wartość w USD, liczba monet, nazwa waluty w języku widza */
   assert.ok(h.includes('<details class="etfd" id="ste363-wal"><summary>Stablecoiny w innych walutach: 17 walut, razem 989 mln USD (wartość w USD)</summary>'));
   assert.ok(/<b>EUR<\/b> <small>euro<\/small>.*?868 mln USD · monet: 16/.test(h), 'euro: 868 mln USD, 16 monet');
-  /* raport emitenta USDT */
-  assert.ok(T.some(x => x.label === 'USDT w obiegu' && x.val === '[c:USDT] 184,2 mld USD' && x.sub === 'zobowiązania emitenta' && x.when.startsWith('raport z D:2026-10-12T23:30:03Z') && x.when.includes('temu(2026-10-12T23:30:03Z)')), JSON.stringify(T));
-  assert.ok(T.some(x => x.label === 'Aktywa emitenta' && x.val === '189,7 mld USD')); assert.ok(T.some(x => x.label === 'Kapitał własny emitenta' && x.val === '5,47 mld USD' && x.sub === '3,0% zobowiązań'));
-  assert.ok(h.includes('USDT w obiegu — zmiana według dziennych raportów emitenta (wszystkie sieci): 7 dni <span class="pos">+54,7 mln USD</span> · 30 dni <span class="pos">+360 mln USD</span>'));
-  assert.ok(h.includes('USDT: raport emitenta 184,2 mld USD, lista monet 184,1 mld USD (<span class="pos">+0,1%</span>).'), 'zgodność raportu z listą monet (dwie liczby i różnica)');
-  assert.ok(st363.txt(h).includes('Tron 93,2 mld USD · 50,6%') && st363.txt(h).includes('Ethereum 86,3 mld USD · 46,9%'), 'sieci według emitenta: udział w obiegu');
-  assert.ok(h.includes('wybite 94,2 mld USD · w skarbcu 1,00 mld USD · w kwarantannie 0') && h.includes('<details class="etfd" id="ste363-tn"><summary>Wszystkie sieci (18): wybite, w skarbcu, w kwarantannie</summary>'));
-  assert.ok(/Algorand<\/b> · [^<]*<small class="ste-sm">wybite [^<]*· w skarbcu 0 · w kwarantannie 0/.test(h), 'prawdziwe zero skarbca to „0”, nie „<1 mln”');
+  /* v776: raportu emitenta USDT już nie pokazujemy — nawet gdy stary plik go ma (nagranie z 13.10 go ma) */
+  assert.ok(ST363_F.tether && !/USDT w obiegu|Aktywa emitenta|Kapitał własny emitenta|raport z D:|USDT według sieci|w skarbcu/.test(h), 'bez raportu USDT');
   /* raport emitenta USDC i EURC */
   assert.ok(T.some(x => x.label === 'USDC w obiegu' && x.val === '[c:USDC] 72,7 mld USD' && x.sub === 'sieci: 39' && x.when.startsWith('aktualizacja D:2026-10-13T18:13:01Z')), JSON.stringify(T));
   assert.ok(T.some(x => x.label === 'EURC w obiegu' && x.val === '439 mln EUR' && x.sub === 'sieci: 9'));
@@ -25519,7 +25485,6 @@ test('v363: karta — kafle, pasek skumulowany udziałów z legendą, tabela mon
   assert.ok(h.includes('USDC: raport emitenta 72,7 mld USD, lista monet 73,0 mld USD (<span class="neg">−0,4%</span>).'));
   assert.ok(st363.txt(h).includes('Ethereum 48,2 mld USD · 66,4%') && h.includes('<details class="etfd" id="ste363-cn"><summary>Wszystkie sieci (39)</summary>'));
   const dn = h.slice(h.indexOf('id="ste363-cn"')), dnTxt = st363.txt(dn.slice(0, dn.indexOf('</details>')));
-  assert.ok(!/kwarantann|skarbc|wybite/.test(dnTxt), 'lista sieci USDC bez podziału z karty USDT (dane emitenta USDC go nie mają)');
   assert.ok(dnTxt.includes('Pozostałe sieci (29)') && !dnTxt.includes('Pozostałe monety'), 'reszta listy sieci USDC (39 minus 10 pokazanych) to sieci, nie monety');
   /* uczciwość i zasady strony */
   assert.ok(h.includes('<details class="etfd" id="ste363-not"><summary>Czego te dane nie mówią</summary>') && h.includes('To nie jest porada inwestycyjna'), 'notatki');
@@ -25530,20 +25495,19 @@ test('v363: karta — kafle, pasek skumulowany udziałów z legendą, tabela mon
 test('v363: brak = „—”/ukryta karta (nigdy zero), części niezależne i starzeją się osobno, stary plik chowa kartę, chwilowy błąd nie zasłania wczytanych danych, zdanie o serii bez punktów', () => {
   const C = st363.clone, ok = f => st363.mk('pl', f).els['#c-emit'];
   assert.equal(ok(null).hidden, true); assert.equal(ok({v: 1, at: '2026-10-13T20:20:00+00:00'}).hidden, true, 'plik bez części'); assert.equal(ok({v: 2, at: ST363_F.at, emit: ST363_F.emit}).hidden, true, 'inna wersja');
-  const onlyT = C(ST363_F); delete onlyT.emit; delete onlyT.circle; const el = ok(onlyT); assert.equal(el.hidden, false);
-  assert.ok(!el.innerHTML.includes('Stablecoiny dolarowe razem') && !el.innerHTML.includes('USDC w obiegu') && el.innerHTML.includes('USDT w obiegu'), 'tylko raport USDT');
-  const onlyE = C(ST363_F); delete onlyE.tether; delete onlyE.circle; assert.ok(!ok(onlyE).innerHTML.includes('Raporty samych emitentów') && ok(onlyE).innerHTML.includes('Stablecoiny dolarowe razem'), 'sama lista monet');
-  /* starzenie osobno: lista monet i USDC po 6 h, raport USDT po 120 h (od czasu raportu; v470) */
-  const stL = C(ST363_F); stL.part_at.llama = '2026-10-13T14:00:00+00:00'; const eL = ok(stL).innerHTML; assert.ok(!eL.includes('Stablecoiny dolarowe razem') && eL.includes('USDT w obiegu') && eL.includes('USDC w obiegu'), 'lista monet starsza niż 6 h znika');
-  const stC = C(ST363_F); stC.circle.usdc.upd = '2026-10-13T14:00:00+00:00'; assert.ok(!ok(stC).innerHTML.includes('USDC w obiegu') && ok(stC).innerHTML.includes('USDT w obiegu'), 'raport USDC starszy niż 6 h znika');
-  const stT = C(ST363_F); stT.tether.t = '2026-10-08T20:00:00Z'; assert.ok(!ok(stT).innerHTML.includes('Aktywa emitenta') && ok(stT).innerHTML.includes('USDC w obiegu'), 'raport USDT starszy niż 120 h znika');
-  const all = C(ST363_F); all.part_at.llama = '2026-10-13T01:00:00+00:00'; all.circle.usdc.upd = '2026-10-13T01:00:00Z'; all.tether.t = '2026-10-07T01:00:00Z'; assert.equal(ok(all).hidden, true, 'wszystkie części stare = karta ukryta');
+  const onlyC = C(ST363_F); delete onlyC.emit; const el = ok(onlyC); assert.equal(el.hidden, false); assert.ok(!el.innerHTML.includes('Stablecoiny dolarowe razem') && el.innerHTML.includes('USDC w obiegu'), 'tylko raport USDC');
+  const onlyT = C(ST363_F); delete onlyT.emit; delete onlyT.circle; assert.equal(ok(onlyT).hidden, true, 'v776: sam dawny raport USDT = brak karty');
+  const onlyE = C(ST363_F); delete onlyE.circle; assert.ok(!ok(onlyE).innerHTML.includes('USDC w obiegu') && ok(onlyE).innerHTML.includes('Stablecoiny dolarowe razem'), 'sama lista monet');
+  /* starzenie osobno: lista monet i USDC po 6 h */
+  const stL = C(ST363_F); stL.part_at.llama = '2026-10-13T14:00:00+00:00'; const eL = ok(stL).innerHTML; assert.ok(!eL.includes('Stablecoiny dolarowe razem') && eL.includes('USDC w obiegu'), 'lista monet starsza niż 6 h znika');
+  const stC = C(ST363_F); stC.circle.usdc.upd = '2026-10-13T14:00:00+00:00'; assert.ok(!ok(stC).innerHTML.includes('USDC w obiegu') && ok(stC).innerHTML.includes('Stablecoiny dolarowe razem'), 'raport USDC starszy niż 6 h znika');
+  const all = C(ST363_F); all.part_at.llama = '2026-10-13T01:00:00+00:00'; all.circle.usdc.upd = '2026-10-13T01:00:00Z'; assert.equal(ok(all).hidden, true, 'wszystkie części stare = karta ukryta');
   /* brak zmian w tabeli = „—” bez koloru, zero = „0” żółte */
   const nul = C(ST363_F); nul.emit.rows[1][4] = null; nul.emit.rows[1][5] = null; nul.emit.rows[2][4] = 0; const hn = st363.sp(ok(nul).innerHTML), Rn = st363rows(hn);
   assert.equal(Rn[1].d7, '<span class="na">—</span>'); assert.equal(Rn[1].d30, '<span class="na">—</span>'); assert.equal(Rn[2].d7, '<span class="neu">0 mln USD</span>', 'zero = żółte');
   /* seria własna bez żadnego punktu porównawczego: zdanie od kiedy seria istnieje */
   const nz = C(ST363_F); nz.zm = {usdt: {'7': null, '30': null}, usdc: {'7': null, '30': null}, eurc: {'7': null, '30': null}}; const hz = st363.txt(ok(nz).innerHTML);
-  assert.ok(hz.includes('Zmiany 7 i 30 dni z własnej serii dobowej pojawią się po zebraniu tylu dób (seria od 12 wrz 2026); do tego czasu „—”.'), hz.slice(hz.indexOf('Zmiany 7'), hz.indexOf('Zmiany 7') + 160));
+  assert.ok(hz.includes('Zmiany 7 i 30 dni z własnej serii dobowej pojawią się po zebraniu tylu dób (seria od 6 paź 2026); do tego czasu „—”.'), hz.slice(hz.indexOf('Zmiany 7'), hz.indexOf('Zmiany 7') + 160));
   const nh = C(nz); delete nh.hist; assert.ok(st363.txt(ok(nh).innerHTML).includes('(seria od —)'), 'bez historii: „—”, nie data zero');
   /* chwilowy błąd pobrania nie zasłania wczytanych danych; zły plik nie zastępuje dobrego */
   const K = st363.mk('pl', ST363_F); K.api.steApply(null); assert.equal(K.els['#c-emit'].hidden, false); K.api.steApply({v: 1, at: 'zły'}); assert.equal(K.els['#c-emit'].hidden, false);
@@ -25566,7 +25530,7 @@ test('v363: 10 języków — brak surowych kluczy i napisów-błędów, ten sam 
     for (const k of Object.keys(D.pl)) { assert.equal(ph(D[l][k]), ph(D.pl[k]), l + ' ' + k + ': znaczniki'); assert.ok(String(D[l][k]).length > 0 && !/Tether|Circle|DefiLlama|CoinGecko|CoinMarketCap/i.test(D[l][k]), l + ' ' + k); }
     if (l !== 'pl') assert.notEqual(D[l]['st363.sub'], D.pl['st363.sub'], l + ': prawdziwe tłumaczenie');
     const K = st363.mk(l, ST363_F), h = st363.sp(K.els['#c-emit'].innerHTML);
-    assert.ok(h.includes(D[l]['st363.t']) && h.includes(D[l]['st363.h.rep']) && h.includes(D[l]['st363.h.mech']), l + ': teksty w języku');
+    assert.ok(h.includes(D[l]['st363.t']) && h.includes(D[l]['st363.h.mech']), l + ': teksty w języku');
     assert.ok(!/st363\.|\b(undefined|NaN|null)\b|\{[a-z]\}/.test(h), l + ': ' + (h.match(/st363\.[\w.]+|\b(undefined|NaN)\b|\{[a-z]\}/) || [''])[0]);
     assert.ok(!/DefiLlama|CoinGecko|CoinMarketCap/.test(h), l);
     assert.ok(h.includes('<summary>' + D[l]['st363.nets.cnt'].replace('{n}', '39') + '</summary>') && st363.txt(h).includes(D[l]['st363.rest.n'].replace('{n}', '29')), l + ': podpisy listy sieci USDC');
@@ -27372,7 +27336,7 @@ const usk377 = (() => {
 const usk377tiles = h => [...usk377.sp(h).matchAll(/<div class="etfk"><span>([^<]*)<\/span><b([^>]*)>(.*?)<\/b><small class="mtxt">(.*?)<\/small><\/div>/g)]
   .map(m => ({label: m[1], cls: (m[2].match(/class="([^"]*)"/) || [, ''])[1], val: usk377.txt(m[3].split('<small')[0]), sub: usk377.txt((m[3].match(/<small[^>]*>(.*?)<\/small>/) || [])[1] || ''), when: usk377.txt(m[4])}));
 
-test('v377: rejestr grupy „c” (usdt-skarbiec), ładowanie i odświeżanie co 10 min; plik tylko przez srvJSON w ładowarce; kontener #usk w karcie emitentów pod raportem USDT, przed raportem USDC', () => {
+test('v377: rejestr grupy „c” (usdt-skarbiec), ładowanie i odświeżanie co 10 min; plik tylko przez srvJSON w ładowarce; kontener #usk w karcie emitentów pod listą monet, przed raportem USDC', () => {
   const K = usk377.mk('pl', usk377.file());
   assert.equal(K.SRV_GR['usdt-skarbiec'], 'c'); assert.equal(K.SRV_GR['ceny-krypto'], 'c', 'stary wpis bez zmian');
   assert.equal(K.SRV_LD.c[K.SRV_LD.c.length - 1].name, 'uskLoad'); assert.ok(K.calls.includes('usdt-skarbiec'));
@@ -27381,8 +27345,7 @@ test('v377: rejestr grupy „c” (usdt-skarbiec), ładowanie i odświeżanie co
   assert.ok(html.indexOf("SRV_GR['usdt-skarbiec']='c'") < html.indexOf('\nuskLoad();') && html.indexOf("SRV_GR['usdt-skarbiec']='c'") > html.indexOf('const SRV_GR='), 'rejestr przed pierwszym wywołaniem ładowarki, po deklaracji');
   assert.equal([...html.matchAll(/srvJSON\(\s*(['"`])usdt-skarbiec\1/g)].length, 1, 'plik pobierany w jednym miejscu (ładowarka)');
   assert.equal(html.split('<div id="usk"></div>').length, 2, 'jeden kontener w szablonie karty');
-  const i0 = html.indexOf('(T?steTethBody(D,T,E)+\'<div id="usk"></div>\':\'\')'), i1 = html.indexOf('(C?steCircBody(D,C,E):\'\')', i0);
-  assert.ok(i0 > 0 && i1 > i0, 'kontener bezpośrednio po raporcie USDT, przed raportem USDC');
+  assert.ok(html.includes("+(E?steEmitBody(E,when):'')\n    +'<div id=\"usk\"></div>'+(C?steCircBody(D,C,E):'')"), 'v776: kontener zawsze na karcie — po liście monet, przed raportem USDC');
   const hk = html.indexOf("if(typeof renderUsk==='function'){try{renderUsk();}catch(e){}}"), hj = html.indexOf("open.forEach(([id,o])=>{const x=el.querySelector('#'+id);if(x)x.open=o;});\n  el.hidden=false;\n}\nfunction steApply(", hk);
   assert.ok(hk > 0 && hj > hk && hj - hk < 300, 'renderUsk w renderSte tuż przed przywróceniem otwartych rozwijanych');
   assert.ok(K.els['#usk'].innerHTML.includes('Druk USDT'), 'z plikiem blok wypełniony');
@@ -27465,14 +27428,14 @@ test('v377: jedna sieć bez świeżego odczytu = suma „—” i zdanie o braku
   const O = usk377.mk('pl', usk377.file()); O.els['#usk'].open = ['usk-not']; O.api.renderUsk(); assert.ok(O.els['#usk'].innerHTML.includes('id="usk-not"'));
 });
 
-test('v377: karta emitentów — kontener #usk wstawiony pod raportem USDT i wypełniany po każdym przerysowaniu karty (zmiana języka też); karta ukryta = blok pusty', () => {
-  const kartaSw = () => { const c = usk377.clone(ST363_F); c.at = '2026-10-15T03:30:00+00:00'; c.part_at = {llama: c.at, tether: c.at, circle: c.at}; c.tether.t = '2026-10-14T23:30:00Z'; c.circle.usdc.upd = '2026-10-15T03:20:00Z'; if (c.circle.eurc) c.circle.eurc.upd = '2026-10-15T03:20:00Z'; return c; };
+test('v377, v776: karta emitentów — kontener #usk pod listą monet i wypełniany po każdym przerysowaniu karty (zmiana języka też); karta ukryta = blok pusty', () => {
+  const kartaSw = () => { const c = usk377.clone(ST363_F); c.at = '2026-10-15T03:30:00+00:00'; c.part_at = {llama: c.at, circle: c.at}; c.circle.usdc.upd = '2026-10-15T03:20:00Z'; if (c.circle.eurc) c.circle.eurc.upd = '2026-10-15T03:20:00Z'; return c; };
   const K = usk377.mk('pl', usk377.file(), kartaSw());
   assert.equal(K.els['#c-emit'].hidden, false); const c = usk377.sp(K.els['#c-emit'].innerHTML);
-  assert.equal(c.split('<div id="usk"></div>').length, 2); assert.ok(c.indexOf('USDT według sieci (w obiegu)') < c.indexOf('<div id="usk"></div>') && c.indexOf('<div id="usk"></div>') < c.indexOf('USDC i EURC — raport emitenta'), 'pod raportem USDT, przed raportem USDC');
+  assert.equal(c.split('<div id="usk"></div>').length, 2); assert.ok(c.indexOf('Pozostałe monety') > 0 && c.indexOf('Pozostałe monety') < c.indexOf('<div id="usk"></div>') && c.indexOf('<div id="usk"></div>') < c.indexOf('USDC i EURC — raport emitenta'), 'pod listą monet, przed raportem USDC');
   assert.ok(K.els['#usk'].innerHTML.includes('Druk USDT') && K.els['#usk'].innerHTML.length > 500, 'renderSte wywołuje renderUsk');
   K.els['#usk'].innerHTML = ''; K.api.renderSte(); assert.ok(K.els['#usk'].innerHTML.includes('Druk USDT'), 'ponowne przerysowanie karty (np. zmiana języka) odtwarza blok');
-  const bezT = kartaSw(); delete bezT.tether; const B = usk377.mk('pl', usk377.file(), bezT); assert.ok(!B.els['#c-emit'].innerHTML.includes('id="usk"'), 'bez raportu USDT nie ma kontenera');
+  for (const p of ['emit', 'circle']) { const j = kartaSw(); delete j[p]; assert.ok(usk377.mk('pl', usk377.file(), j).els['#c-emit'].innerHTML.includes('<div id="usk"></div>'), 'druk USDT nie zależy od innych części: bez ' + p); }
   const bezK = usk377.mk('pl', usk377.file(), null); assert.equal(bezK.els['#c-emit'].hidden, true); assert.ok(bezK.els['#usk'].innerHTML.includes('Druk USDT'), 'sam blok działa niezależnie (kontener istnieje tylko w otwartej karcie)');
 });
 
@@ -29927,11 +29890,11 @@ test('v399: kod bloku — jedno pobranie pliku, bez magazynu przeglądarki, bez 
   assert.ok(css.includes('.ix2{--k:var(--or)}') && css.includes('.ix3{--k:var(--tl)}') && css.includes('@media (max-width:620px)') && !/#[0-9a-fA-F]{3,6}\b/.test(css), 'kolory tożsamości z palety strony, układ telefonu');
   assert.ok(css.includes('.su-k>small.pos') && css.includes('var(--gr-tx)') && css.includes('var(--rd-tx)') && css.includes('var(--yl-tx)'), 'zmiany w kolorach znaku: zielony, czerwony, żółty');
 });
-// ===================== v400 (F11Z13): Chiny, Tajwan, Hongkong w GLOBAL (data/chiny-tw.json) =====================
-// Fixtura CT400_FILE: plik chiny-tw.json zbudowany przez zbieracz na nagraniach z 17.10.2026 (krzywa i Shibor, Tajwan, CSI 300 do 16.10.2026; Hongkong: dwa wiersze wpisane na potrzeby testu). Czas przypięty (Date.now), bez zegara.
+// ===================== v400 (F11Z13): Chiny i Tajwan w GLOBAL (data/chiny-tw.json) =====================
+// Fixtura CT400_FILE: plik chiny-tw.json zbudowany przez zbieracz na nagraniach z 17.10.2026 (krzywa i Shibor, Tajwan, CSI 300 do 16.10.2026; część „hk” z pliku sprzed v776 — strona jej nie rysuje). Czas przypięty (Date.now), bez zegara.
 const CT400_FILE = {"v":1,"at":"2026-10-17T12:00:00+00:00","od":"2026-10-17","src":"x","ok":{"cn":true,"sh":true,"tw":true,"hk":true,"csi":true},"part_at":{"cn":"2026-10-17T12:00:00+00:00","sh":"2026-10-17T12:00:00+00:00","tw":"2026-10-17T12:00:00+00:00","csi":"2026-10-17T12:00:00+00:00","hk":"2026-10-16T09:10:00+00:00"},"errs":{},"cn":{"asof":"2026-10-16","now":{"3M":1.1568,"1Y":1.1794,"2Y":1.2529,"3Y":1.2724,"5Y":1.3813,"7Y":1.4702,"10Y":1.6486,"20Y":2.0593,"30Y":2.061},"pasof":"2026-09-16","prev":{"3M":1.1805,"1Y":1.2303,"2Y":1.244,"3Y":1.2516,"5Y":1.4105,"7Y":1.5219,"10Y":1.6855,"20Y":2.1282,"30Y":2.138},"h":[["2026-10-16",1.2529,1.3813,1.6486,2.061]]},"sh":{"asof":"2026-10-16","h":[["2026-09-20",1.365,1.41,1.445,1.424,1.431,1.45,1.47,1.48],["2026-09-21",1.364,1.4063,1.449,1.4234,1.43,1.45,1.47,1.48],["2026-09-22",1.364,1.3893,1.435,1.4233,1.43,1.451,1.471,1.481],["2026-09-23",1.3613,1.384,1.43,1.4253,1.43,1.4501,1.4701,1.4801],["2026-09-24",1.364,1.4,1.418,1.426,1.43,1.45,1.47,1.48],["2026-09-28",1.361,1.3893,1.399,1.4266,1.43,1.45,1.47,1.48],["2026-09-29",1.3451,1.383,1.3839,1.4237,1.43,1.45,1.47,1.48],["2026-09-30",1.362,1.371,1.398,1.421,1.43,1.45,1.47,1.48],["2026-10-08",1.3756,1.39,1.3878,1.42,1.43,1.45,1.47,1.48],["2026-10-09",1.313,1.341,1.363,1.418,1.43,1.45,1.47,1.48],["2026-10-10",1.2933,1.331,1.3513,1.4178,1.43,1.45,1.47,1.48],["2026-10-12",1.296,1.346,1.35,1.414,1.43,1.45,1.469,1.479],["2026-10-13",1.288,1.341,1.35,1.4125,1.43,1.45,1.469,1.478],["2026-10-14",1.269,1.3484,1.353,1.4108,1.43,1.448,1.4649,1.4748],["2026-10-15",1.266,1.346,1.3493,1.4111,1.43,1.4478,1.463,1.474],["2026-10-16",1.264,1.339,1.35,1.409,1.43,1.447,1.4605,1.4705]]},"tw":{"pc":{"asof":"2026-10-16","h":[["2026-09-16",375087,352656,31098,37215],["2026-09-17",204410,190616,58457,76415],["2026-09-18",329902,332047,35415,46401],["2026-09-21",156156,124823,59117,61452],["2026-09-22",244784,241413,76931,88093],["2026-09-23",342337,357206,38859,48680],["2026-09-24",125974,104015,59603,69848],["2026-09-29",291089,322025,47553,63148],["2026-09-30",342714,345481,41366,51342],["2026-10-01",151488,166271,63998,77538],["2026-10-02",298761,335069,41414,51228],["2026-10-05",169815,166886,67328,73226],["2026-10-06",174220,161456,87176,91317],["2026-10-07",299525,316721,50633,61560],["2026-10-08",130442,149694,70195,87550],["2026-10-12",344631,336728,57681,68037],["2026-10-13",204511,230410,77121,111852],["2026-10-14",337868,326539,50695,68105],["2026-10-15",191704,255629,77287,127036],["2026-10-16",396499,446741,55093,81497]]},"in":{"asof":"2026-10-16","g":{"d":[-288727,-214115,132412,346527,-16507,27399],"t":[88186,805024,831958,26934,34526,-4430],"f":[-579265,-1135715,284820,1420535,48197,19739]},"h":[["2026-10-16",-214115,805024,-1135715]]}},"csi":{"asof":"2026-10-16","h":[["2026-08-03",4543.18,-0.98],["2026-08-04",4600.93,1.27],["2026-08-05",4658.15,1.24],["2026-08-06",4651.31,-0.15],["2026-08-07",4694.44,0.93],["2026-08-10",4702.02,0.16],["2026-08-11",4663.79,-0.81],["2026-08-12",4690.92,0.58],["2026-08-13",4663.95,-0.57],["2026-08-14",4665.88,0.04],["2026-08-17",4741.1,1.61],["2026-08-18",4725.81,-0.32],["2026-08-19",4588.7,-2.9],["2026-08-20",4592.75,0.09],["2026-08-21",4618.9,0.57],["2026-08-24",4563.13,-1.21],["2026-08-25",4552.03,-0.24],["2026-08-26",4590.79,0.85],["2026-08-27",4630.28,0.86],["2026-08-28",4609.18,-0.46],["2026-08-31",4625.09,0.35],["2026-09-01",4611.44,-0.3],["2026-09-02",4547.96,-1.38],["2026-09-03",4552.58,0.1],["2026-09-04",4548.05,-0.1],["2026-09-07",4575.02,0.59],["2026-09-08",4558.74,-0.36],["2026-09-09",4572.6,0.3],["2026-09-10",4548.39,-0.53],["2026-09-11",4510.16,-0.84],["2026-09-14",4480.08,-0.67],["2026-09-15",4450.04,-0.67],["2026-09-16",4480.27,0.68],["2026-09-17",4460.16,-0.45],["2026-09-18",4507.39,1.06],["2026-09-21",4539.57,0.71],["2026-09-22",4544.59,0.11],["2026-09-23",4517.28,-0.6],["2026-09-24",4439.14,-1.73],["2026-09-28",4340.76,-2.22],["2026-09-29",4345.21,0.1],["2026-09-30",4357.62,0.29],["2026-10-08",4310.28,-1.09],["2026-10-09",4317.25,0.16],["2026-10-12",4287.98,-0.68],["2026-10-13",4275.68,-0.29],["2026-10-14",4217.68,-1.36],["2026-10-15",4166.01,-1.23],["2026-10-16",4170.61,0.11]]},"hk":{"asof":"2026-10-16","h":[["2026-10-15",29100,4800,221000,790],["2026-10-16",29750,4956,232788,800]],"try":["2026-10-16",1]}};
 const ct400 = (() => {
-  const a0 = html.indexOf('/* ===================== v400 (F11Z13): CHINY, TAJWAN, HONGKONG'), a1 = html.indexOf('/* ---------- koniec bloku Chiny / Tajwan / Hongkong (v400) ---------- */');
+  const a0 = html.indexOf('/* ===================== v400 (F11Z13): CHINY I TAJWAN'), a1 = html.indexOf('/* ---------- koniec bloku Chiny / Tajwan (v400) ---------- */');
   assert.ok(a0 > 0 && a1 > a0, 'blok v400 w stronie');
   const h0 = html.indexOf('const strNum='), h1 = html.indexOf('function strFsi(', h0);
   assert.ok(h0 > 0 && h1 > h0, 'narzędzia panelu stresu');
@@ -29953,7 +29916,7 @@ const ct400 = (() => {
     const doc = {addEventListener: (e, f, c) => hnd.push([e, f, c]), documentElement: {}, hidden: false};
     const T = v96src.tFor(L), EH = v96src.escH;
     const api = new Function('$', 't', 'escH', 'nfmt', 'LOCALE', 'LANG', 'gAgeNote', 'engDate', 'srvJSON', 'glyphImg', 'flagImg', 'icoWrap', 'document', 'MutationObserver', 'setInterval', 'wkBars', 'wkLines', 'wkMs', 'wkDay', 'Date',
-      "'use strict';\n" + helpers + '\n' + code + '\nreturn {CTW, ctwLoad, renderCtw, ctwOk, ctwCn, ctwSh, ctwTw, ctwHk, ctwCsi, ctwBody, ctwUsOf, ctwLab, ctwRows};')(
+      "'use strict';\n" + helpers + '\n' + code + '\nreturn {CTW, ctwLoad, renderCtw, ctwOk, ctwCn, ctwSh, ctwTw, ctwCsi, ctwBody, ctwUsOf, ctwLab, ctwRows};')(
       q => els[q] || null, T, EH, F.nfmt, LOC, L, d => ' · wiek(' + d + ')', s => 'D:' + s, srv, () => '', c => '<f:' + c + '>', i => i, doc,
       function (cb) { this.observe = (tg, o) => mos.push({cb, tg, o}); }, (f, ms) => { ivs.push([f, ms]); return ivs.length; },
       (R, o) => { bars.push({R, o}); return '<bars>'; },
@@ -29966,20 +29929,20 @@ const ct400 = (() => {
   };
   const tiles = h => [...sp(h).matchAll(/<div class="etfk"><span>(?:<span class="icos">.*?<\/span>)?([^<]*)<\/span><b([^>]*)>(.*?)<\/b><small class="mtxt">(.*?)<\/small><\/div>/g)].map(m => ({
     label: m[1], val: txt(m[3].split('<small')[0]), raw: m[3].split('<small')[0], lines: [...m[3].matchAll(/<small class="([a-z]+)">(.*?)<\/small>/g)].map(x => [x[1], txt(x[2])]), when: txt(m[4])}));
-  const files = (j, meta, us) => ({meta: meta === undefined ? {ok: {chtw_cn: true, chtw_sh: true, chtw_tw: true, chtw_hk: 'cached', chtw_csi: true}} : meta, 'chiny-tw': j === undefined ? clone(CT400_FILE) : j, krzywe: us === undefined ? clone(US) : us});
+  const files = (j, meta, us) => ({meta: meta === undefined ? {ok: {chtw_cn: true, chtw_sh: true, chtw_tw: true, chtw_csi: true}} : meta, 'chiny-tw': j === undefined ? clone(CT400_FILE) : j, krzywe: us === undefined ? clone(US) : us});
   const J = () => clone(CT400_FILE);
   return {mk, tiles, files, J, sp, txt, code, helpers, clone, LOC, US};
 })();
 
-test('v400 (F11Z13): Chiny, Tajwan, Hongkong — nagłówek od razu, plik dopiero po rozwinięciu karty, 18 kafli z liczbą, zmianą w kolorach kierunku, datą i wiekiem', () => {
+test('v400 (F11Z13): Chiny i Tajwan — nagłówek od razu, plik dopiero po rozwinięciu karty, 14 kafli z liczbą, zmianą w kolorach kierunku, datą i wiekiem', () => {
   const K = ct400.mk('pl', ct400.files());
   assert.equal(K.els['#g-chinatw'].hidden, false, 'meta zna część — panel widoczny');
-  let h = K.html(); assert.ok(h.includes('<h2>') && h.includes('Chiny, Hongkong i Tajwan: obligacje, indeks i nastroje</h2>') && !h.includes('<details'), 'karta zwijana silnikiem kart, bez własnego bloku');
+  let h = K.html(); assert.ok(h.includes('<h2>') && h.includes('Chiny i Tajwan: obligacje, indeks i nastroje</h2>') && !h.includes('<details'), 'karta zwijana silnikiem kart, bez własnego bloku');
   assert.ok(h.includes('Dane wczytają się po rozwinięciu panelu.') && ct400.tiles(h).length === 0);
   assert.deepEqual(K.calls, ['meta'], 'przy starcie tylko meta — bez pliku Chin'); K.expand();
   assert.deepEqual(K.calls, ['meta', 'chiny-tw', 'krzywe'], 'po rozwinięciu jedno pobranie pliku i krzywej USA (dodatek)'); h = K.html();
   const T = ct400.tiles(h), P = Object.fromEntries(T.map(x => [x.label, x]));
-  assert.equal(T.length, 18, T.map(x => x.label).join('|'));
+  assert.equal(T.length, 14, T.map(x => x.label).join('|')); assert.ok(ct400.J().hk && !/Hongkong|HKD|Krótka sprzedaż|ETP/.test(h), 'v776: plik ma dawną część Hongkongu, karta jej nie pokazuje');
   assert.deepEqual([P['Rentowność 10 lat'].val, P['Rentowność 10 lat'].lines, P['Rentowność 10 lat'].when], ['1,65%', [['neg', '▼ −0,04 wobec miesiąca temu']], 'dzień 16 paź 2026 · wiek(2026-10-16)']);
   assert.deepEqual([P['Rentowność 2 lata'].val, P['Rentowność 2 lata'].lines], ['1,25%', [['pos', '▲ +0,01 wobec miesiąca temu']]]);
   assert.deepEqual([P['Nachylenie: 10 lat minus 2 lata'].val, P['Nachylenie: 10 lat minus 2 lata'].lines], ['0,40 pp', [['neg', '▼ −0,05 wobec miesiąca temu']]]);
@@ -29994,28 +29957,23 @@ test('v400 (F11Z13): Chiny, Tajwan, Hongkong — nagłówek od razu, plik dopier
   assert.deepEqual([P['Put/call: obrót'].val, P['Put/call: obrót'].lines], ['88,8%', [['pos', '▲ +13,8 pp do poprzedniej sesji']]]); assert.equal(P['Put/call: otwarte pozycje'].val, '67,6%');
   assert.deepEqual([P['Zagraniczni inwestorzy'].val, P['Zagraniczni inwestorzy'].lines], ['−1136 mld TWD', [['na', '— mld TWD do poprzedniej sesji'], ['pc', 'długie 285 · krótkie 1421 mld']]], 'brak poprzedniej sesji = „—”, nigdy zero');
   assert.equal(P['Krajowe fundusze'].val, '805 mld TWD'); assert.equal(P['Dealerzy'].val, '−214 mld TWD');
-  assert.deepEqual([P['Krótka sprzedaż: udział w obrocie'].val, P['Krótka sprzedaż: udział w obrocie'].lines], ['14,9%', [['neg', '▼ −0,4 pp do poprzedniej sesji']]]);
-  assert.equal(P['Akcje (bez funduszy ETP)'].val, '12,8%'); assert.equal(P['Fundusze ETP'].val, '2,1%');
-  assert.deepEqual([P['Wartość krótkiej sprzedaży'].val, P['Wartość krótkiej sprzedaży'].lines], ['34,7 mld HKD', [['pos', '▲ +0,8 mld HKD do poprzedniej sesji'], ['pc', 'obrót giełdy 233 mld HKD']]]);
   for (const x of T) { assert.ok(/dzień|Chiny \d/.test(x.when) && /wiek\(2026-10-1\d\)/.test(x.when), x.label + ': data i wiek'); assert.ok(!/NaN|undefined|null/.test(x.val + JSON.stringify(x.lines)), x.label); }
   assert.ok(ct400.txt(h).includes('Dnia 16 paź 2026 rentowność 10-letnich obligacji skarbowych Chin wynosiła 1,65%, a w USA 5,09% (dzień 16 paź 2026) — różnica 3,44 pp, w Chinach niżej.'), 'zdanie z dwiema datami');
   assert.ok(ct400.txt(h).includes('Dnia 16 paź 2026 na każde 100 opcji kupna (call) przypadało 88,8 opcji sprzedaży (put) w obrocie i 67,6 w otwartych pozycjach.') && ct400.txt(h).includes('To miara nastrojów, nie prognoza.'));
-  assert.ok(ct400.txt(h).includes('Dnia 16 paź 2026 krótka sprzedaż stanowiła 14,9% obrotu giełdy w Hongkongu (800 papierów wartościowych).'));
   assert.ok(ct400.txt(h).includes('Obserwacja, nie prognoza. To nie jest porada inwestycyjna ani rekomendacja.') && ct400.txt(h).includes('Plik z D:2026-10-17T12:00:00+00:00'), 'stopka z czasem pliku i zastrzeżeniem');
   K.lines.length = 0; K.api.renderCtw(); const Ls = K.lines;   // jedno czyste rysowanie (wcześniejsze: przed krzywą USA)
-  assert.equal(Ls.length, 5, 'krzywa, Shibor, CSI, put/call i krótka sprzedaż (rentowności od uruchomienia i Hongkong po drugiej sesji — z jedną sesją historii bez wykresu)');
+  assert.equal(Ls.length, 4, 'krzywa, Shibor, CSI i put/call (rentowności od uruchomienia — z jedną sesją historii bez wykresu)');
   assert.deepEqual(Ls[0].L.map(s => [s.cls, s.d.length]), [['s2', 9], ['s1', 9]], 'krzywa dziś i miesiąc temu'); assert.equal(Ls[0].o.dt(0), '3 mies.'); assert.equal(Ls[0].o.fmt(1.6486), '1,65%'); assert.equal(Ls[0].o.zero, false);
   assert.ok(Ls[0].o.aria.includes('16 wrz 2026') && Ls[0].o.aria.includes('16 paź 2026'));
   assert.deepEqual(Ls[1].L.map(s => [s.n, s.cls, s.d.length]), [['na noc', 's1', 16], ['3 mies.', 's2', 16], ['1 rok', 's3', 16]]); assert.equal(Ls[1].L[0].d[15][1], 1.264);
   assert.deepEqual(Ls[2].L.map(s => [s.cls, s.d.length]), [['s1', 49]]); assert.deepEqual(Ls[3].L.map(s => [s.n, s.d.length]), [['obrót', 20], ['otwarte pozycje', 20]]); assert.equal(Ls[3].L[0].d[19][1], 396499 / 446741 * 100);
-  assert.deepEqual(Ls[4].L.map(s => [s.cls, s.d.length]), [['s1', 2]]);
   assert.ok(h.includes('Historia rentowności zbiera się od uruchomienia panelu'), 'jeden dzień historii rentowności = zapowiedź zamiast wykresu');
 });
 
 test('v400: plik z brakami — jedna część, wiersze zepsute odrzucone, „—” zamiast zera, nieobecna krzywa USA, część z ok false nazwana', () => {
-  const only = k => { const j = ct400.J(); for (const p of ['cn', 'sh', 'tw', 'hk', 'csi']) if (p !== k) delete j[p]; return j; };
+  const only = k => { const j = ct400.J(); for (const p of ['cn', 'sh', 'tw', 'csi']) if (p !== k) delete j[p]; return j; };
   let K = ct400.mk('pl', ct400.files(only('csi')), {open: true}); let h = K.html();
-  assert.equal(ct400.tiles(h).length, 3, 'tylko CSI 300'); assert.ok(h.includes('Brak krzywej rentowności Chin.') && h.includes('Brak odczytu Shibor.') && h.includes('Brak odczytu put/call z Tajwanu.') && h.includes('Brak odczytu pozycji inwestorów z Tajwanu.') && h.includes('Plik dnia z Hongkongu pojawia się po zamknięciu sesji'));
+  assert.equal(ct400.tiles(h).length, 3, 'tylko CSI 300'); assert.ok(h.includes('Brak krzywej rentowności Chin.') && h.includes('Brak odczytu Shibor.') && h.includes('Brak odczytu put/call z Tajwanu.') && h.includes('Brak odczytu pozycji inwestorów z Tajwanu.') && !h.includes('Hongkong'));
   K = ct400.mk('pl', ct400.files(only('cn'), undefined, null), {open: true}); h = K.html(); const P = Object.fromEntries(ct400.tiles(h).map(x => [x.label, x]));
   assert.equal(P['Różnica 10 lat: Chiny minus USA'].val, '—', 'bez krzywej USA różnica to „—”'); assert.deepEqual(P['Różnica 10 lat: Chiny minus USA'].lines, [['na', 'brak krzywej USA']]);
   assert.ok(!h.includes('w Chinach niżej') && !/NaN|undefined/.test(h), 'bez USA bez zdania o różnicy');
@@ -30026,21 +29984,16 @@ test('v400: plik z brakami — jedna część, wiersze zepsute odrzucone, „—
   const s = ct400.J(); s.sh.asof = '2026-10-15'; assert.equal(ct400.mk('pl', null).api.ctwSh(s), null, 'dzień części ≠ dzień ostatniego wiersza = odrzucone');
   const t = ct400.J(); t.tw.pc.h[19][2] = 0; assert.equal(ct400.mk('pl', null).api.ctwTw(t).pc, null, 'zero opcji kupna = brak put/call'); assert.ok(ct400.mk('pl', null).api.ctwTw(t).inn, 'pozycje zostają');
   const u = ct400.J(); u.tw.in.g.f = [1, 2, 3]; assert.equal(ct400.mk('pl', null).api.ctwTw(u).inn, null);
-  const v = ct400.J(); v.hk.h = [['2026-10-16', 29750, 4956, 232788, 800], ['2026-10-15', 1e9, 1, 1, 1], ['2026-10-14', 50000, 50000, 100000, 5]]; assert.equal(ct400.mk('pl', null).api.ctwHk(v).h.length, 1, 'wiersz z krótką sprzedażą ponad 60 % obrotu i z obrotem poniżej progu odrzucony');
-  const x = ct400.J(); x.ok.sh = false; x.ok.hk = 'cached'; K = ct400.mk('pl', ct400.files(x), {open: true}); h = ct400.txt(K.html());
-  assert.ok(h.includes('Część danych nie została odświeżona (Shibor) — widać ostatnie poprawne odczyty z ich datą.'), 'część z błędem nazwana, jej dane z datą zostają'); assert.ok(ct400.tiles(K.html()).length === 18);
+  const x = ct400.J(); x.ok.sh = false; x.ok.hk = false; K = ct400.mk('pl', ct400.files(x), {open: true}); h = ct400.txt(K.html());
+  assert.ok(h.includes('Część danych nie została odświeżona (Shibor) — widać ostatnie poprawne odczyty z ich datą.'), 'część z błędem nazwana, jej dane z datą zostają; dawna część Hongkongu nie wchodzi do zdania'); assert.ok(ct400.tiles(K.html()).length === 14);
   for (const zly of [null, undefined, 5, 'x', [], {}, {v: 2, at: '2026-10-17T12:00:00+00:00', csi: ct400.J().csi}, {v: 1, at: 'zły', csi: ct400.J().csi}, {v: 1, at: '2026-10-17T12:00:00+00:00'}, {v: 1, at: '2026-10-17T12:00:00+00:00', csi: {asof: '2026-10-16', h: []}}])
     assert.equal(ct400.mk('pl', null).api.ctwOk(zly), false, JSON.stringify(zly));
-  assert.equal(ct400.mk('pl', null).api.ctwOk(ct400.J()), true);
+  assert.equal(ct400.mk('pl', null).api.ctwOk(ct400.J()), true); assert.equal(ct400.mk('pl', null).api.ctwOk(only('hk')), false, 'v776: sam Hongkong = brak danych');
 });
 
-test('v400: Hongkong i CSI 300 na granicy — jedna sesja bez wykresu i z „—” zamiast zmian, brak pliku dnia z zapowiedzią', () => {
-  const j = ct400.J(); j.hk.h = [['2026-10-16', 29750, 4956, 232788, 800]]; j.csi.h = j.csi.h.slice(-2); const K = ct400.mk('pl', ct400.files(j), {open: true}); const h = K.html(), P = Object.fromEntries(ct400.tiles(h).map(x => [x.label, x]));
-  assert.deepEqual(P['Krótka sprzedaż: udział w obrocie'].lines, [['na', '— pp do poprzedniej sesji']], 'jedna sesja = brak zmiany („—”, nie zero)');
-  assert.ok(ct400.txt(h).includes('Wykres pojawi się po drugiej sesji — historia zbiera się od uruchomienia panelu.'));
+test('v400: CSI 300 na granicy — dwie sesje: „—” zamiast zmian w 5 i 30 sesji', () => {
+  const j = ct400.J(); j.csi.h = j.csi.h.slice(-2); const P = Object.fromEntries(ct400.tiles(ct400.mk('pl', ct400.files(j), {open: true}).html()).map(x => [x.label, x]));
   assert.equal(P['Zmiana w 5 sesji'].val, '—'); assert.deepEqual(P['Zmiana w 5 sesji'].lines, []); assert.equal(P['Zmiana w 30 sesji'].val, '—');
-  assert.equal(K.lines.filter(l => l.o.aria.includes('krótk')).length, 0, 'bez wykresu krótkiej sprzedaży');
-  const z = ct400.J(); delete z.hk; const H0 = ct400.mk('pl', ct400.files(z), {open: true}).html(); assert.ok(ct400.txt(H0).includes('Plik dnia z Hongkongu pojawia się po zamknięciu sesji (po 16:40 czasu Hongkongu) — jeszcze brak odczytu.') && ct400.tiles(H0).length === 14);
 });
 
 test('v400: pobieranie — bez pętli zapytań po błędzie, zwinięcie i rozwinięcie, odświeżanie co 30 min tylko przy rozwiniętej karcie, język przerysowuje kartę', () => {
@@ -30061,26 +30014,26 @@ test('v400: 10 języków — słownik w czystym JSON dopisany raz po linii for n
   assert.ok(html.includes(`const EXTRA${n}=`) && html.includes(`for(const l in EXTRA${n})if(I18N[l])Object.assign(I18N[l],EXTRA${n}[l]);`), 'linia nakładania');
   const L = ['pl', 'en']; assert.deepEqual(Object.keys(D).sort(), L.slice().sort());
   const ph = s => (String(s).match(/\{\w+\}/g) || []).sort().join(); const PROV = /ChinaMoney|CFETS|TAIFEX|HKEX|Hong Kong Exchanges|China Securities Index|csindex|chinamoney|taifex|hkex|Bloomberg|Refinitiv|LSEG/i;
-  const used = new Set([...ct400.code.matchAll(/ct400\.[A-Za-z0-9_.]+/g)].map(x => x[0])); ['cn', 'sh', 'tw', 'hk', 'csi'].forEach(p => used.add('ct400.p.' + p)); used.delete('ct400.p.');
-  const nk = Object.keys(D.pl).length;
+  const used = new Set([...ct400.code.matchAll(/ct400\.[A-Za-z0-9_.]+/g)].map(x => x[0])); ['cn', 'sh', 'tw', 'csi'].forEach(p => used.add('ct400.p.' + p)); used.delete('ct400.p.');
+  const nk = Object.keys(D.pl).length; assert.deepEqual(Object.keys(D.pl).filter(k => !used.has(k)), [], 'v776: żadnego nieużywanego klucza');
   for (const l of L) {
     assert.deepEqual(Object.keys(D[l]).sort(), Object.keys(D.pl).sort(), l + ': komplet kluczy'); assert.equal(Object.keys(D[l]).length, nk);
     for (const u of used) assert.ok(u in D[l], l + ': brak klucza ' + u);
     for (const k of Object.keys(D.pl)) { assert.equal(ph(D[l][k]), ph(D.pl[k]), l + ' ' + k + ': znaczniki'); assert.ok(String(D[l][k]).length > 0 && !PROV.test(D[l][k]), l + ' ' + k); }
-    if (l !== 'pl') for (const k of ['ct400.t', 'ct400.sub', 'ct400.n.cn', 'ct400.n.tf', 'ct400.n.hk', 'ct400.s.cn', 'ct400.s.tw', 'ct400.s.hk', 'ct400.h.cn', 'ct400.k.tf']) assert.notEqual(D[l][k], D.pl[k], l + ' ' + k + ': prawdziwe tłumaczenie');
+    if (l !== 'pl') for (const k of ['ct400.t', 'ct400.sub', 'ct400.n.cn', 'ct400.n.tf', 'ct400.s.cn', 'ct400.s.tw', 'ct400.h.cn', 'ct400.k.tf']) assert.notEqual(D[l][k], D.pl[k], l + ' ' + k + ': prawdziwe tłumaczenie');
     const K = ct400.mk(l, ct400.files(), {open: true}), h = ct400.sp(K.html());
-    assert.ok(h.includes(D[l]['ct400.t']) && h.includes(D[l]['ct400.h.cn']) && h.includes(D[l]['ct400.h.tw']) && h.includes(D[l]['ct400.h.hk']) && h.includes(D[l]['ct400.h.csi']), l + ': teksty w języku');
+    assert.ok(h.includes(D[l]['ct400.t']) && h.includes(D[l]['ct400.h.cn']) && h.includes(D[l]['ct400.h.tw']) && h.includes(D[l]['ct400.h.csi']), l + ': teksty w języku');
     assert.ok(!/ct400\.|\b(undefined|NaN|null)\b|\{[a-z]\}/.test(h), l + ': ' + (h.match(/ct400\.[\w.]+|\b(undefined|NaN)\b|\{[a-z]\}/) || [''])[0]); assert.ok(!PROV.test(h), l);
-    assert.equal(ct400.tiles(K.html()).length, 18, l + ': 18 kafli'); K.lines.length = 0; K.api.renderCtw(); assert.equal(K.lines.length, 5, l + ': 5 wykresów');
+    assert.equal(ct400.tiles(K.html()).length, 14, l + ': 14 kafli'); assert.ok(!/Hongkong|Hong Kong|HKD/.test(h), l + ': bez Hongkongu'); K.lines.length = 0; K.api.renderCtw(); assert.equal(K.lines.length, 4, l + ': 4 wykresy');
   }
-  const E = ct400.mk('en', ct400.files(), {open: true}), he = ct400.txt(E.html()); assert.ok(he.includes('China, Hong Kong and Taiwan: bonds, index and sentiment') && he.includes('10-year yield 1.65%') && he.includes('Foreign investors −1,136 B TWD'), he.slice(0, 300));
+  const E = ct400.mk('en', ct400.files(), {open: true}), he = ct400.txt(E.html()); assert.ok(he.includes('China and Taiwan: bonds, index and sentiment') && he.includes('10-year yield 1.65%') && he.includes('Foreign investors −1,136 B TWD'), he.slice(0, 300));
 });
 
 test('v400: zasady strony i telefon — miejsce sekcji, bez nazw dostawców, bez zapisu w przeglądarce i sieci poza srvJSON, bez widgetów TradingView, notatki i uwaga o inwestycjach, reguły CSS bez stałych szerokości', () => {
   const i1 = html.indexOf('id="g-insider"'), i2 = html.indexOf('<section class="panel pcard" id="g-chinatw" hidden></section>'), i3 = html.indexOf('id="g-dolar"');
   assert.ok(i1 > 0 && i2 > i1 && i3 > i2, 'panel po karcie insiderów, przed kursami dolara (koniec GLOBAL: dolar, inst, ETF bez zmian)'); assert.equal(html.split('id="g-chinatw"').length, 2, 'jedno miejsce sekcji');
   const K = ct400.mk('pl', ct400.files(), {open: true}), h = ct400.sp(K.html()), t = ct400.txt(h);
-  assert.ok(t.includes('Zagraniczni inwestorzy często trzymają krótkie kontrakty jako zabezpieczenie posiadanych akcji, więc sama liczba nie oznacza zakładu na spadek.') && t.includes('Krótka sprzedaż to sprzedaż pożyczonych akcji') && t.includes('Historia pozycji zbiera się od uruchomienia panelu.'), 'ograniczenia nazwane wprost');
+  assert.ok(t.includes('Zagraniczni inwestorzy często trzymają krótkie kontrakty jako zabezpieczenie posiadanych akcji, więc sama liczba nie oznacza zakładu na spadek.') && t.includes('Historia pozycji zbiera się od uruchomienia panelu.'), 'ograniczenia nazwane wprost');
   assert.ok(!/ChinaMoney|CFETS|TAIFEX|HKEX|Hong Kong Exchanges|China Securities|csindex|chinamoney|taifex|hkex/i.test(h), 'bez nazw dostawców'); assert.ok(t.includes('Shibor') && t.includes('CSI 300'), 'nazwy przedmiotu danych (stawka, indeks) zostają');
   const mod = ct400.code; assert.ok(!/localStorage|sessionStorage|tradingview/i.test(mod) && !/\bfetch\(|XMLHttpRequest/.test(mod), 'blok nie czyta sieci ani pamięci przeglądarki sam (tylko przez srvJSON)');
   const c0 = html.indexOf('#g-chinatw .etfkpis{'), css = html.slice(c0, html.indexOf('\n#g-dolar', c0) > 0 ? c0 + 2400 : c0 + 2400);
@@ -37281,20 +37234,6 @@ test('v468: słownik xs468.* — czysty JSON (pl, en), te same pola {x}, klucz u
 });
 
 
-test('v470: raport USDT starzeje się po 120 h (nie 48 h) i pokazuje swój wiek; po 130 h znika, reszta karty zostaje', () => {
-  const C = st363.clone, ok = f => st363.mk('pl', f).els['#c-emit'], at = h => new Date(st363.NOW - h * 3600e3).toISOString().replace('.000Z', 'Z');
-  const s60 = C(ST363_F); s60.tether.t = at(60); s60.tether.asof = at(60).slice(0, 10);
-  const h60 = ok(s60).innerHTML;
-  assert.ok(h60.includes('Aktywa emitenta') && h60.includes('USDT w obiegu'), 'migawka sprzed 60 h: podział na sieci i kapitał zostają');
-  assert.ok(h60.includes('raport z D:' + at(60)) && h60.includes(' · temu(' + at(60) + ')'), 'data i wiek migawki widoczne przy liczbach');
-  const s119 = C(ST363_F); s119.tether.t = at(119); assert.ok(ok(s119).innerHTML.includes('Aktywa emitenta'), '119 h jeszcze widoczne');
-  const s130 = C(ST363_F); s130.tether.t = at(130); const h130 = ok(s130).innerHTML;
-  assert.ok(!h130.includes('Aktywa emitenta') && !h130.includes('raport z D:') && h130.includes('USDC w obiegu'), 'migawka sprzed 130 h: część znika, USDC zostaje');
-  assert.ok(!/<span class="(pos|neg)">0 /.test(h60) && !/\b(undefined|NaN|null)\b|Infinity/.test(h60), 'bez zer z kolorem i napisów-błędów');
-  assert.ok(html.includes('tether:120*3600e3'), 'próg w kodzie strony');
-});
-
-
 test('v472: archiwum — stopka i podpisy bez opisu metody (repozytorium, godzina zapisu, „źródło bazowe”, „Archiwum własne … ·”), pl i en', () => {
   const V = ['pl', 'en'].map(L => v96src.tFor(L));
   for (const [i, L] of ['pl', 'en'].entries()) {
@@ -39109,18 +39048,18 @@ test('v602: Capital Intelligence — „Jakość danych” zniknęła z karty (t
   assert.ok(!pl.CI_ORDER.includes('dq') && pl.CI_ORDER[3] === 'zag', 'kolejność: cykl, zgodność, klasy, zagranica');
   let l = ciRun(pl, { zag: ciZag() });
   assert.equal(l.length, 1); assert.equal(l[0].id, 'zag');
-  assert.deepEqual(l[0].v.R, [{ k: 'hk', s: 1250 }, { k: 'in', s: 500 }, { k: 'br', s: -200 }, { k: 'tw', s: -1500 }], 'suma 5 ostatnich sesji (szósta, najstarsza, nie liczy się), od największego napływu');
+  assert.deepEqual(l[0].v.R, [{ k: 'in', s: 500 }, { k: 'br', s: -200 }, { k: 'tw', s: -1500 }], 'suma 5 ostatnich sesji (szósta, najstarsza, nie liczy się), od największego napływu; v776: dawna część Hongkongu pominięta');
   assert.ok(l[0].tx.startsWith('Suma 5 ostatnich sesji w USD') && l[0].tx.includes('Brazylia — dolary przez rynek walutowy bez handlu towarami, do 2026-12-08.'), l[0].tx);   /* v765: zakres i ostatni dzień Brazylii */
   const h = pl.ciHtml(l), tx = ciTxt(h);
-  for (const w of ['Kapitał z zagranicy · 5 sesji', 'Hongkong (z Chin) +1,3 mld USD', 'Indie +500 mln USD', 'Brazylia −200 mln USD', 'Tajwan −1,5 mld USD']) assert.ok(tx.includes(w), w + '\n' + tx);
+  assert.ok(!/Hongkong/.test(tx), tx); for (const w of ['Kapitał z zagranicy · 5 sesji', 'Indie +500 mln USD', 'Brazylia −200 mln USD', 'Tajwan −1,5 mld USD']) assert.ok(tx.includes(w), w + '\n' + tx);
   assert.ok(h.includes('class="ci-mx ci-zg"') && h.includes('<i aria-hidden="true">▲</i>') && h.includes('<i aria-hidden="true">▼</i>'), 'strzałki kierunku');
   const te = ciTxt(en.ciHtml(ciRun(en, { zag: ciZag() })));
-  for (const w of ['Foreign capital · 5 sessions', 'Hong Kong', '+1.3 B USD', 'India +500 M USD']) assert.ok(te.includes(w), w + '\n' + te);
+  for (const w of ['Foreign capital · 5 sessions', '−1.5 B USD', 'India +500 M USD']) assert.ok(te.includes(w), w + '\n' + te);
   // pominięcia: stary rynek (> 10 dni), dziura w oknie, za mało wierszy, dzień z przyszłości; mniej niż 2 rynki = „brak danych”
   l = ciRun(pl, { zag: ciZag({ br: ciZagD(-40, '2026-11-20'), tw: { d: ciZagD(5).d.map((r, i) => (i === 4 ? [r[0], 1, 0, 0, 1, null] : r)) }, hk: ciZagD(9, '2026-12-08', 4) }) });
   assert.equal(l[0].tx, 'brak danych.', 'został jeden rynek (Indie) = brak danych');
-  l = ciRun(pl, { zag: ciZag({ br: ciZagD(-40, '2026-12-11'), tw: null }) });
-  assert.deepEqual(l[0].v.R.map(r => r.k), ['hk', 'in'], 'dzień z przyszłości i brak rynku pominięte');
+  l = ciRun(pl, { zag: ciZag({ br: ciZagD(-40, '2026-12-11') }) });
+  assert.deepEqual(l[0].v.R.map(r => r.k), ['in', 'tw'], 'dzień z przyszłości pominięty');
   assert.ok(!l[0].tx.includes('Brazylia'), 'bez Brazylii — bez zdania o Brazylii');
   for (const Z of [null, undefined, 'x']) assert.equal(ciRun(pl, { zag: Z }).length, 0, 'brak pliku: punkt pominięty');
   assert.equal(ciRun(pl, { zag: {} })[0].tx, 'brak danych.');
@@ -41125,24 +41064,26 @@ test('v712: karta wielkości rynków — Europa z miesiąca: okres słowami, zmi
 });
 
 // ===================== v713: rynki Azji, Szwajcarii i Australii z danych bieżących =====================
-test('v713: baza mapy i karta — Chiny z Hongkongiem, Indie, Szwajcaria i Australia; zły wiersz odrzucony; bez nowej części bez zmian; pl i en', () => {
-  const r = (d, v, wal, kurs, rok) => ({d, v, wal, kurs, kurs_d: d, usd: Math.round(v / kurs * 10) / 10, rok: rok ? ['2025-12-22', rok] : null});
-  const SW = {asof: '2026-10-16', bl: {}, r: {HK: r('2026-10-16', 40797, 'HKD', 7.83433, 47778), SH: r('2026-10-16', 50008, 'CNY', 6.70645, 53833), SZ: r('2026-10-16', 35918, 'CNY', 6.70645, 42518), IN: r('2026-10-15', 499845.3, 'INR', 92.79467, 471484.3), CH: r('2026-09-30', 2248.5, 'CHF', 0.84019, 1947.7), AU: r('2026-09-30', 3251.1, 'AUD', 1.51267, null)}};
+test('v713, v776: baza mapy i karta — Hongkong z końca miesiąca i Chiny kontynentalne z tabeli, Indie, Szwajcaria i Australia; zły wiersz odrzucony; dawne wiersze Szanghaju i Shenzhen pominięte; bez nowej części bez zmian; pl i en', () => {
+  const r = (d, v, wal, kurs, rok) => ({d, v, wal, kurs, kurs_d: d, usd: Math.round(v / kurs * 10) / 10, rok: rok ? ['2025-09-30', rok] : null});
+  const SW = {asof: '2026-10-16', bl: {}, r: {HK: r('2026-09-30', 45480.4, 'HKD', 7.83433, 49902), SH: r('2026-10-16', 50008, 'CNY', 6.70645, 53833), SZ: r('2026-10-16', 35918, 'CNY', 6.70645, 42518), IN: r('2026-10-15', 499845.3, 'INR', 92.79467, 471484.3), CH: r('2026-09-30', 2248.5, 'CHF', 0.84019, 1947.7), AU: r('2026-09-30', 3251.1, 'AUD', 1.51267, null)}};
   const j = kap420.J(); j.sw = SW; const K = kap420.mk('pl', kap420.files(j)), A = K.api, G = K.GB_, S = SW.r, bez = kap420.mk('pl', kap420.files()); bez.api.kapApply(kap420.J());
   assert.equal(A.kapApply(j), true); const bl = (a, b) => assert.ok(Math.abs(a - b) < 1e-6, a + ' ' + b);
-  bl(G.chn.mcap, S.HK.usd + S.SH.usd + S.SZ.usd + 1554); bl(G.chn.fx.find(f => f[0] === 'HKD')[1], S.HK.usd); bl(G.chn.fx.find(f => f[0] === 'CNY')[1], G.chn.mcap - S.HK.usd);
-  assert.deepEqual(G.chn.kap.parts.map(p => p[1]), ['2025-12-31', '2026-10-16']); assert.deepEqual(G.ind.kap.parts, [[S.IN.usd, '2026-10-15']]); assert.equal(A.kapFull('ind'), true); assert.equal(A.kapFull('chn'), false);
+  bl(G.chn.mcap, S.HK.usd + 15509); bl(G.chn.fx.find(f => f[0] === 'HKD')[1], S.HK.usd); bl(G.chn.fx.find(f => f[0] === 'CNY')[1], 15509);
+  assert.equal(bez.GB_.chn.fx.find(f => f[0] === 'CNY')[1], 15509, 'ta sama liczba dla Chin kontynentalnych co w tabeli'); assert.equal(bez.GB_.chn.mcap, 15509 + 6089);
+  assert.deepEqual(G.chn.kap.parts, [[15509, '2025-12-31'], [S.HK.usd, '2026-09-30']]); assert.deepEqual(G.ind.kap.parts, [[S.IN.usd, '2026-10-15']]); assert.equal(A.kapFull('ind'), true); assert.equal(A.kapFull('chn'), false);
   bl(G.oce.mcap, S.AU.usd + 103); assert.equal(G.eur.kap.n, 8); bl(G.eur.mcap - bez.GB_.eur.mcap, S.CH.usd - 2514); bl(G.eur.w[G.eur.iso.indexOf('CHE')], S.CH.usd); assert.equal(G.usa.mcap, bez.GB_.usa.mcap);
-  assert.ok(kap420.txt(A.kapBaseRow('chn')).includes('Hongkong, Szanghaj i Shenzhen z dnia 16 paź 2026; segment STAR')); assert.ok(kap420.txt(A.kapBaseRow('ind')).includes('15 paź 2026')); assert.ok(kap420.txt(A.kapBaseRow('oce')).includes('Nowa Zelandia nadal'));
+  assert.ok(kap420.txt(A.kapBaseRow('chn')).includes('Hongkong z dnia 30 wrz 2026; Chiny kontynentalne z tabeli z końca 2025 roku.')); assert.ok(kap420.txt(A.kapBaseRow('ind')).includes('15 paź 2026')); assert.ok(kap420.txt(A.kapBaseRow('oce')).includes('Nowa Zelandia nadal'));
+  assert.deepEqual(Object.keys(A.kapSw(j)).sort(), ['AU', 'CH', 'HK', 'IN'], 'dawne wiersze Szanghaju i Shenzhen pominięte');
   for (const L of ['pl', 'en']) {
-    const Q = kap420.mk(L, kap420.files(j)); Q.api.KAP.j = j; const x = kap420.txt(Q.api.kapBody()), B = Q.bars.find(b => b.rows.length === 6 && b.rows.some(q => /Shenzhen/.test(q.l)));
-    assert.ok(B, L); assert.deepEqual(B.rows.map(q => q.l.replace(/<f:[a-z]+>/, '')), L === 'pl' ? ['Szanghaj', 'Indie', 'Shenzhen', 'Hongkong', 'Szwajcaria', 'Australia'] : ['Shanghai', 'India', 'Shenzhen', 'Hong Kong', 'Switzerland', 'Australia']);
-    assert.ok(B.rows[3].vt.includes('class="neg">▼ −14') && B.rows[1].vt.includes('class="pos">▲ +6') && B.rows[5].vt.endsWith('—'), 'zmiana w rok w walucie; bez danych sprzed roku „—”');
-    assert.ok(x.includes(L === 'pl' ? 'Szanghaj bez segmentu STAR.' : 'Shanghai without the STAR segment.')); assert.ok(!/undefined|NaN|kap713|kap420|HKEX|NSE|SNB|ASX/.test(x), x.slice(-600));
+    const Q = kap420.mk(L, kap420.files(j)); Q.api.KAP.j = j; const x = kap420.txt(Q.api.kapBody()), B = Q.bars.find(b => b.rows.length === 4 && b.rows.some(q => /Szwajcaria|Switzerland/.test(q.l)));
+    assert.ok(B, L); assert.deepEqual(B.rows.map(q => q.l.replace(/<f:[a-z]+>/, '')), L === 'pl' ? ['Hongkong', 'Indie', 'Szwajcaria', 'Australia'] : ['Hong Kong', 'India', 'Switzerland', 'Australia']);
+    assert.ok(B.rows[0].vt.includes('class="neg">▼ −8') && B.rows[1].vt.includes('class="pos">▲ +6') && B.rows[3].vt.endsWith('—'), 'zmiana w rok w walucie; bez danych sprzed roku „—”');
+    assert.ok(!/undefined|NaN|kap713|kap420|HKEX|NSE|SNB|ASX|Shenzhen|Szanghaj|Shanghai|STAR/.test(x), x.slice(-600));
   }
-  const zl = kap420.J(); zl.sw = JSON.parse(JSON.stringify(SW)); zl.sw.r.IN.usd = 9e4; zl.sw.r.SH.wal = 'USD'; const Z = kap420.mk('pl', kap420.files(zl)); Z.api.kapApply(zl);
-  assert.deepEqual(Object.keys(Z.api.kapSw(zl)).sort(), ['AU', 'CH', 'HK', 'SZ']); assert.equal(Z.GB_.ind.mcap, 5131); assert.equal(Z.GB_.chn.mcap, 21598, 'bez Szanghaju cały region z tabeli');
-  assert.equal(A.kapSw(kap420.J()), null); assert.ok(!kap420.txt((bez.api.KAP.j = kap420.J(), bez.api.kapBody())).includes('Shenzhen'));
+  const zl = kap420.J(); zl.sw = JSON.parse(JSON.stringify(SW)); zl.sw.r.IN.usd = 9e4; zl.sw.r.HK.wal = 'USD'; const Z = kap420.mk('pl', kap420.files(zl)); Z.api.kapApply(zl);
+  assert.deepEqual(Object.keys(Z.api.kapSw(zl)).sort(), ['AU', 'CH']); assert.equal(Z.GB_.ind.mcap, 5131); assert.equal(Z.GB_.chn.mcap, 21598, 'bez Hongkongu cały region z tabeli');
+  assert.equal(A.kapSw(kap420.J()), null); assert.ok(!kap420.txt((bez.api.KAP.j = kap420.J(), bez.api.kapBody())).includes('Szwajcaria'));
 });
 
 // ===================== v714: Korea i Tajwan =====================

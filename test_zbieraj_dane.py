@@ -237,7 +237,7 @@ class MainFlow(unittest.TestCase):
             zd.main()
         self.assertIn('meta', self.saved)
         # v353: świadoma zmiana — przedrostek Rosja w filtrze błędów meta (zaślepka build_rosja)
-        self.assertEqual([e for e in self.saved['meta']['errors'] if not e.startswith(('instytucje', 'Stres', 'Skarbce spółek', 'Fed', 'Krótka sprzedaż', 'Rynki prognoz i uwaga detalu', 'premie stable', 'poprzedni', 'krypto', 'TIC', 'BIS', 'CFTC', 'surowce', 'szlaki', 'porty', 'metale', 'Rosja', 'Polska rynek', 'Coin Metrics', 'MFW', 'EBC kursy', 'kursy złotego', 'NY Fed portfel Fed', 'EBC bilans Eurosystemu', 'OFR fundusze hedgingowe', 'ETF zapas', 'Emitenci stablecoinów', 'Interwencje i rezerwy', 'Energia USA', 'Chiny/Tajwan/Hongkong', 'Kanada dług i ropa', 'Skarb USA', 'Eksport zbóż USA', 'Polska kapitał', 'Polska dług', 'USDT skarbiec', 'Indie', 'Polska 2', 'Płynność USA', 'EBC TARGET', 'ESMA MiCA', 'obce', 'NSDL', 'TWSE', 'SAFE', 'Eurostat', 'Pogoda i klimat', 'Rynki wschodzące 2', 'Nastroje konsumentów', 'Pozycje instytucji', 'Waluty świata', 'USA pakiet', 'Ropa świata', 'Złoto Wielkiej Brytanii', 'Statistics Canada', 'FSS', 'MF SPW', 'Banxico', 'fundusze', 'BLS', 'OECD', 'Indeksy', 'Nastroje', 'Rynki', 'Wieloryby', 'Ton wiadomości', 'Pieniądz na świecie', 'Dźwignia', 'Premie krypto', 'Sieć Bitcoin', 'Wycena BTC', 'Aukcje', 'Insiderzy', 'Fundusze USA', 'Szwajcaria', 'Azja i Brazylia', 'Ameryka Łacińska', 'Japonia giełda', 'Świat dziennie', 'Dziennik świata', 'Inflacja r/r', 'Koniunktura', 'Niepewność', 'Kalendarz', 'Kontrakty: ', 'Nowcasty', 'DeFi 2', 'Hyperliquid i Aave', 'Wieloryby, plany', 'Europa fundusze', 'Ethereum i L2', 'Gospodarki świata', 'Fundusze ETF w Europie', 'Kapitalizacje rynków', 'Korea dziennie', 'Brazylia giełda', 'Ceny krypto', 'Krypto dziennie', 'Dziennik krypto'))],   # v339 (metale): świadoma zmiana — przedrostek metale (zaślepka build_metale)
+        self.assertEqual([e for e in self.saved['meta']['errors'] if not e.startswith(('instytucje', 'Stres', 'Skarbce spółek', 'Fed', 'Krótka sprzedaż', 'Rynki prognoz i uwaga detalu', 'premie stable', 'poprzedni', 'krypto', 'TIC', 'BIS', 'CFTC', 'surowce', 'szlaki', 'porty', 'metale', 'Rosja', 'Polska rynek', 'Coin Metrics', 'MFW', 'EBC kursy', 'kursy złotego', 'NY Fed portfel Fed', 'EBC bilans Eurosystemu', 'OFR fundusze hedgingowe', 'ETF zapas', 'Emitenci stablecoinów', 'Interwencje i rezerwy', 'Energia USA', 'Chiny/Tajwan', 'Kanada dług i ropa', 'Skarb USA', 'Eksport zbóż USA', 'Polska kapitał', 'Polska dług', 'USDT skarbiec', 'Indie', 'Polska 2', 'Płynność USA', 'EBC TARGET', 'ESMA MiCA', 'obce', 'NSDL', 'TWSE', 'SAFE', 'Eurostat', 'Pogoda i klimat', 'Rynki wschodzące 2', 'Nastroje konsumentów', 'Pozycje instytucji', 'Waluty świata', 'USA pakiet', 'Ropa świata', 'Złoto Wielkiej Brytanii', 'Statistics Canada', 'FSS', 'MF SPW', 'Banxico', 'fundusze', 'BLS', 'OECD', 'Indeksy', 'Nastroje', 'Rynki', 'Wieloryby', 'Ton wiadomości', 'Pieniądz na świecie', 'Dźwignia', 'Premie krypto', 'Sieć Bitcoin', 'Wycena BTC', 'Aukcje', 'Insiderzy', 'Fundusze USA', 'Szwajcaria', 'Azja i Brazylia', 'Ameryka Łacińska', 'Japonia giełda', 'Świat dziennie', 'Dziennik świata', 'Inflacja r/r', 'Koniunktura', 'Niepewność', 'Kalendarz', 'Kontrakty: ', 'Nowcasty', 'DeFi 2', 'Hyperliquid i Aave', 'Wieloryby, plany', 'Europa fundusze', 'Ethereum i L2', 'Gospodarki świata', 'Fundusze ETF w Europie', 'Kapitalizacje rynków', 'Korea dziennie', 'Brazylia giełda', 'Ceny krypto', 'Krypto dziennie', 'Dziennik krypto'))],   # v339 (metale): świadoma zmiana — przedrostek metale (zaślepka build_metale)
                          ['brak SOSOVALUE_KEY', 'brak FINNHUB_KEY', 'brak TWELVEDATA_KEY', 'brak COINMARKETCAP_KEY', 'brak FRED_KEY', 'brak EIA_KEY', 'brak BEA_KEY'])
 
 
@@ -2199,7 +2199,7 @@ class ObceV54(unittest.TestCase):
         self.assertEqual(tw['2026-09-24'][5:], [round(-32964.6 / 31.82, 1), '2026-09-18'])
         self.assertIn('2026-09-24', tw); self.assertIn('2026-09-23', tw)
         self.assertIn('2026-09-22', out['tw']['empty'], 'dzień bez sesji zapamiętany'); self.assertNotIn('2026-09-25', out['tw']['empty'], 'dzisiejszy brak nie jest świętem')
-        self.assertEqual({k: v for k, v in zd.META['ok'].items() if k not in ('obce_hk', 'obce_br', 'obce_tr', 'obce_th')}, {'obce_in': True, 'obce_tw': True})
+        self.assertEqual({k: v for k, v in zd.META['ok'].items() if k not in ('obce_br', 'obce_tr', 'obce_th')}, {'obce_in': True, 'obce_tw': True})
         self.assertFalse(any('KLUCZ' in e for e in zd.META['errors']), 'klucz nigdy w komunikatach')
 
         def boom(url, headers=None, timeout=60):
@@ -2378,40 +2378,6 @@ class TdHistoryV64(unittest.TestCase):
         self.assertIn('outputsize=260', seen[0])
 
 
-class HkexV67(unittest.TestCase):
-    """v67: HKEX Stock Connect southbound — kupno − sprzedaż (SSE + SZSE), mln HKD; 404 w przeszłości = dzień bez sesji."""
-    JS = ('tabData = [{"id":0,"date":"2026-09-24","market":"SSE Northbound","tradingDay":1,"content":[{"table":{"schema":[["Total Turnover","DQB"]],"tr":[{"td":[["113,943.72"]]},{"td":[["999"]]}]}}]},'
-          '{"id":1,"date":"2026-09-24","market":"SSE Southbound","tradingDay":1,"content":[{"table":{"schema":[["Total Turnover","Buy Turnover","Sell Turnover"]],"tr":[{"td":[["41,143.90"]]},{"td":[["22,121.38"]]},{"td":[["19,022.52"]]}]}}]},'
-          '{"id":3,"date":"2026-09-24","market":"SZSE Southbound","tradingDay":1,"content":[{"table":{"schema":[["Total Turnover","Buy Turnover","Sell Turnover"]],"tr":[{"td":[["21,856.55"]]},{"td":[["10,828.73"]]},{"td":[["11,027.82"]]}]}}]}];')
-
-    def setUp(self):
-        zd.META['errors'].clear(); zd.META['ok'].clear(); zd.META['notes'].clear()
-
-    def test_parse_southbound_net_and_no_session(self):
-        self.assertEqual(zd.parse_hkex(self.JS), ['2026-09-24', 2899.77, 32950.11, 30050.34, 2])
-        self.assertIs(zd.parse_hkex(self.JS.replace('"tradingDay":1', '"tradingDay":0')), False, 'v69: dzień bez sesji (święto) = False, nie zero')
-        self.assertIsNone(zd.parse_hkex('<html>404</html>'))
-
-    def test_part_404_marks_holiday_and_converts_hkd(self):
-        def gb(url, headers=None, timeout=60):
-            d = url.split('daily_')[1][:8]
-            if d == '20260924':
-                return self.JS.encode()
-            if d == '20260925':
-                raise zd.urllib.error.HTTPError(url, 404, 'Not Found', {}, None)   # dzisiejszy plik jeszcze nie wyszedł
-            return self.JS.replace('"tradingDay":1', '"tradingDay":0').replace('2026-09-24', d[:4] + '-' + d[4:6] + '-' + d[6:]).encode()   # v69: święto = plik z tradingDay 0
-
-        def gj(url, headers=None):
-            return {'observations': [{'date': '2026-09-18', 'value': '7.8456'}]}
-        with mock.patch.object(zd, 'get_bytes', gb), mock.patch.object(zd, 'get_json', gj), mock.patch.object(zd.time, 'sleep', lambda s: None), \
-                mock.patch.object(zd, '_now_utc', lambda: datetime.datetime(2026, 9, 25, 9, 0, tzinfo=datetime.timezone.utc)):
-            out = zd.hkex_part(None, 'KLUCZ')
-        self.assertEqual(out['d'][-1][:5], ['2026-09-24', 2899.77, 32950.11, 30050.34, 2])
-        self.assertEqual(out['d'][-1][5:], [round(2899.77 / 7.8456, 1), '2026-09-18'])
-        self.assertIn('2026-09-23', out['empty']); self.assertNotIn('2026-09-25', out['empty'], 'dzisiejszy brak nie jest świętem')
-        self.assertFalse(zd.META['errors'])
-
-
 class CftcExtraV68(unittest.TestCase):
     """v68: dodatkowe rynki CFTC (jen, funt, …) z tych samych plików; brak dodatkowego rynku = notatka, nie błąd."""
 
@@ -2431,7 +2397,7 @@ class CftcExtraV68(unittest.TestCase):
 
 
 class CalendarAndHkexV69(unittest.TestCase):
-    """v69: jeden kalendarz sesji dla ETF-ów; 404 HKEX za dzień roboczy z przeszłości = błąd do ponowienia, nie święto."""
+    """v69: jeden kalendarz sesji dla ETF-ów."""
 
     def setUp(self):
         zd.META['errors'].clear(); zd.META['notes'].clear(); zd.META['ok'].clear()
@@ -2442,18 +2408,6 @@ class CalendarAndHkexV69(unittest.TestCase):
         self.assertEqual(zd._align_calendar(q), 1)
         self.assertEqual([r[0] for r in q['TUR']['d']], ['2025-12-24', '2025-12-26'])
         self.assertTrue(any('spoza wspólnego kalendarza' in n for n in zd.META['notes']))
-
-    def test_hkex_past_404_is_a_failure_not_a_holiday(self):
-        def gb(url, headers=None, timeout=60):
-            d = url.split('daily_')[1][:8]
-            if d == '20260924':
-                return HkexV67.JS.encode()
-            raise zd.urllib.error.HTTPError(url, 404, 'Not Found', {}, None)
-        with mock.patch.object(zd, 'get_bytes', gb), mock.patch.object(zd.time, 'sleep', lambda s: None), \
-                mock.patch.object(zd, '_now_utc', lambda: datetime.datetime(2026, 9, 25, 9, 0, tzinfo=datetime.timezone.utc)):
-            out = zd.hkex_part(None, '')
-        self.assertNotIn('2026-09-23', out['empty'], 'brak pliku to nie święto')
-        self.assertTrue(any(e.startswith('HKEX:') and 'HTTP 404' in e for e in zd.META['errors']))
 
 
 class BilansV70(unittest.TestCase):
@@ -2635,33 +2589,10 @@ class SafeChinaVX(unittest.TestCase):
 
 
 class ReviewV73(unittest.TestCase):
-    """v73: święto w Chinach przy otwartym Hongkongu = brak sesji (nie zero); stare serie poza plikiem MFW; kalendarz ETF odporny."""
-
-    @staticmethod
-    def hk_file(day, buy='0.00', sell='0.00', trading=1, broken=False):
-        mk = lambda name: {'id': 0, 'date': day, 'market': name, 'tradingDay': trading, 'content': [{'style': 1, 'table': {
-            'schema': [['Total Turnover', 'Buy Turnover', 'Sell Turnover', 'Total Trade Count']],
-            'tr': [] if broken else [{'td': [[str(float(buy) + float(sell))]]}, {'td': [[buy]]}, {'td': [[sell]]}, {'td': [['0']]}]}}]}
-        north = {'id': 0, 'date': day, 'market': 'SSE Northbound', 'tradingDay': 0, 'content': []}
-        return 'tabData = ' + json.dumps([north, mk('SSE Southbound'), mk('SZSE Southbound')]) + ';'
+    """v73: stare serie poza plikiem MFW; kalendarz ETF odporny."""
 
     def setUp(self):
         zd.META['errors'].clear(); zd.META['ok'].clear(); zd.META['notes'].clear()
-
-    def test_mainland_holiday_is_no_session_and_old_zero_rows_move_to_empty(self):
-        self.assertIs(zd.parse_hkex(self.hk_file('2026-05-05')), False, 'tradingDay 1 z obrotem 0,00 = brak sesji, nie zero')
-        self.assertEqual(zd.parse_hkex(self.hk_file('2026-09-24', '100.5', '50.25')), ['2026-09-24', 100.5, 201.0, 100.5, 2])
-        self.assertIsNone(zd.parse_hkex(self.hk_file('2026-09-24', broken=True)), 'nieczytelna tabela w dniu sesji = nieczytelny plik')
-        prev = {'d': [['2026-09-23', 3448.93, 42794.07, 39345.14, 2, 439.6, '2026-09-18'], ['2026-09-22', 0.0, 0.0, 0.0, 2, 0.0, '2026-09-18']], 'empty': []}
-
-        def gb(url, headers=None, timeout=60):
-            d = url.split('daily_')[1][:8]
-            return self.hk_file(f'{d[:4]}-{d[4:6]}-{d[6:]}').encode()   # każdy dzień: Chiny zamknięte
-        with mock.patch.object(zd, 'get_bytes', gb), mock.patch.object(zd.time, 'sleep', lambda s: None), \
-                mock.patch.object(zd, '_now_utc', lambda: datetime.datetime(2026, 9, 25, 9, 0, tzinfo=datetime.timezone.utc)):
-            out = zd.hkex_part(prev, '')
-        self.assertEqual([r[0] for r in out['d']], ['2026-09-23'], 'dawny wiersz z zerem usunięty')
-        self.assertIn('2026-09-22', out['empty']); self.assertIn('2026-09-24', out['empty'])
 
     def test_bilans_drops_series_that_ended_long_ago(self):
         dims = [('COUNTRY', ['VNM']), ('BOP_ACCOUNTING_ENTRY', ['L_NIL_T']), ('INDICATOR', ['D_F', 'P_F5']), ('UNIT', ['USD']), ('FREQUENCY', ['Q'])]
@@ -3030,7 +2961,7 @@ class TurcjaEvdsV126(unittest.TestCase):
         zd.META['notes'].clear()
         with mock.patch.object(zd, 'evds_get', self.fake([], over={'2026-09-18': {0: '316010000.0000'}})), mock.patch.object(zd, 'get_bytes', self.zip_get(rows=bad)), \
                 mock.patch.object(zd, '_now_utc', lambda: self.NOW), mock.patch.object(zd, 'nsdl_part', mk('in')), mock.patch.object(zd, 'twse_part', mk('tw')), \
-                mock.patch.object(zd, 'hkex_part', mk('hk')), mock.patch.object(zd, 'bcb_part', mk('br')), mock.patch.object(zd, 'tajlandia_part', mk('th')):
+                mock.patch.object(zd, 'bcb_part', mk('br')), mock.patch.object(zd, 'tajlandia_part', mk('th')):
             o = zd.build_obce('', prev, evds_key=self.KEY)
         self.assertIs(o['tr'], prev['tr'], 'obie drogi zawiodły — poprzednia część zostaje'); self.assertIs(o['ok']['tr'], False)
         self.assertEqual(o['errs']['tr'], ['CBRT: skala niezgodna (2026-09-18)'])
@@ -3067,7 +2998,7 @@ class TurcjaEvdsV126(unittest.TestCase):
         def tr(*a):
             seen.append(a)
             return {'at': zd.NOW, 'via': 'evds', 'd': [['2026-09-18', 1.0]]}
-        others = [mock.patch.object(zd, n, mk(n)) for n in ('nsdl_part', 'twse_part', 'hkex_part', 'bcb_part', 'tajlandia_part')]
+        others = [mock.patch.object(zd, n, mk(n)) for n in ('nsdl_part', 'twse_part', 'bcb_part', 'tajlandia_part')]
         for p in others:
             p.start()
         try:
@@ -3238,15 +3169,15 @@ class ReviewV77(unittest.TestCase):
         def boom(prev, key=''):
             raise RuntimeError('HTTP Error 503')
 
-        def hk(prev, key):
-            zd.META['errors'].append('HKEX: 1 dni bez odpowiedzi, np. 2026-09-23: HTTP 404'); return {'d': [['2026-09-24', 1.0]]}
+        def br(prev):
+            zd.META['errors'].append('BCB: 1 dni bez odpowiedzi, np. 2026-09-23: HTTP 404'); return {'d': [['2026-09-18', 1.0]]}
         with mock.patch.object(zd, 'nsdl_part', lambda prev: {'d': [['2026-09-24', 1.0]]}), mock.patch.object(zd, 'twse_part', boom), \
-                mock.patch.object(zd, 'hkex_part', hk), mock.patch.object(zd, 'bcb_part', lambda prev: {'d': [['2026-09-18', 1.0]]}), \
+                mock.patch.object(zd, 'bcb_part', br), \
                 mock.patch.object(zd, 'tcmb_part', lambda prev: {'d': [['2026-09-18', 1.0]]}), \
                 mock.patch.object(zd, 'tajlandia_part', lambda prev, key: {'d': [['2026-09-24', 1.0]]}):
             out = zd.build_obce('', {})
-        self.assertEqual(out['ok'], {'in': True, 'tw': False, 'hk': True, 'br': True, 'tr': True, 'th': True})
-        self.assertEqual(out['errs']['tw'], ['TWSE: HTTP Error 503']); self.assertTrue(out['errs']['hk'][0].startswith('HKEX: 1 dni'))
+        self.assertEqual(out['ok'], {'in': True, 'tw': False, 'br': True, 'tr': True, 'th': True})
+        self.assertEqual(out['errs']['tw'], ['TWSE: HTTP Error 503']); self.assertTrue(out['errs']['br'][0].startswith('BCB: 1 dni'))
         zd.META['errors'].clear(); zd.META['ok'].clear(); saved = {}
         prev = dict(out, at=_iso(30))   # v80: część z błędem ponawiana po 60 min
         offs = [mock.patch.object(zd, f, side_effect=RuntimeError('offline'), create=True)
@@ -3262,8 +3193,8 @@ class ReviewV77(unittest.TestCase):
         finally:
             [p.stop() for p in offs]
         self.assertIs(saved['obce'], prev); self.assertEqual(zd.META['ok']['obce'], 'cached')
-        self.assertIs(zd.META['ok']['obce_tw'], False); self.assertEqual(zd.META['ok']['obce_hk'], 'cached')
-        self.assertIn('TWSE: HTTP Error 503', zd.META['errors']); self.assertTrue(any(e.startswith('HKEX: 1 dni') for e in zd.META['errors']))
+        self.assertIs(zd.META['ok']['obce_tw'], False); self.assertEqual(zd.META['ok']['obce_br'], 'cached')
+        self.assertIn('TWSE: HTTP Error 503', zd.META['errors']); self.assertTrue(any(e.startswith('BCB: 1 dni') for e in zd.META['errors']))
 
 
 class KanadaV78(unittest.TestCase):
@@ -3608,7 +3539,7 @@ class TajlandiaV674(unittest.TestCase):
         self.assertEqual(O['2026-11-19'][1], -4274.0, 'ostateczna liczba zostaje'); self.assertEqual(O['2026-11-23'][1], -33.0, 'nowe dni z nowej tabeli')
         widziane = []
         cz = lambda *a, **k: {'d': []}
-        with mock.patch.object(zd, 'nsdl_part', cz), mock.patch.object(zd, 'twse_part', cz), mock.patch.object(zd, 'hkex_part', cz), mock.patch.object(zd, 'bcb_part', cz), \
+        with mock.patch.object(zd, 'nsdl_part', cz), mock.patch.object(zd, 'twse_part', cz), mock.patch.object(zd, 'bcb_part', cz), \
                 mock.patch.object(zd, 'tcmb_part', cz), mock.patch.object(zd, 'tajlandia_part', lambda p, k: widziane.append(p) or {'d': [], 'at': 'x'}):
             zd.build_obce('', {'ok': {'th': False}, 'th': stare})
         self.assertEqual(widziane, [n], 'przerwa dawnego źródła nie wstrzymuje nowego')
@@ -4703,7 +4634,7 @@ class TrendyDailyV120(unittest.TestCase):
         self.assertEqual(len(zd.TD_RULES), 7); self.assertEqual(len(set(zd.TD_RULES)), 7)
         self.assertEqual({f for f, _ in zd.TD_RULES}, {'eq', 'bd', 'pm'}); self.assertNotIn(('bd', 'p'), zd.TD_RULES); self.assertNotIn(('bd', 'fp'), zd.TD_RULES)
         src = inspect.getsource(zd._td_class) + inspect.getsource(zd._td_z) + inspect.getsource(zd._td_pairs) + inspect.getsource(zd._td_pool)
-        for sym in list(zd.TD_GRP) + list(zd.TD_PX) + ['in_eq', 'tw', 'hk']:
+        for sym in list(zd.TD_GRP) + list(zd.TD_PX) + ['in_eq', 'tw']:
             self.assertNotRegex(src, r"'" + sym + r"'", f'żadnych progów na rynek: {sym}')
         self.assertFalse(set(zd.TD_FAM['bd']) & set(zd.TD_FAM['pm']))
         self.assertTrue(set(zd.TD_FAM['bd']) | set(zd.TD_FAM['pm']) <= set(zd.TD_GRP), 'rodziny tylko z funduszy z TR_FE')
@@ -4712,7 +4643,7 @@ class TrendyDailyV120(unittest.TestCase):
         self.assertEqual(zd.TD_PUB_SYM, {'GLD': 0, 'GLDM': 0}); self.assertTrue(set(zd.TD_PUB_SYM) <= set(zd.TD_GRP), 'wyjątki tylko dla funduszy z listy')
         self.assertEqual({t: zd._td_series_fund({t: self.fund(80, iss=i)}, t)['pub'] for t, i in (('GLD', 'ssga'), ('GLDM', 'ssga'), ('SPY', 'ssga'), ('BIL', 'ssga'), ('IAU', 'ishares'))},
                          {'GLD': 0, 'GLDM': 0, 'SPY': 1, 'BIL': 1, 'IAU': 0}, 'wyjątek pliku przed wydawcą; pozostałe pliki wydawcy bez zmian')
-        self.assertEqual([o[0] for o in zd.TD_OB], ['in_eq', 'tw', 'hk']); self.assertEqual(len(zd.TD_PX), 9)
+        self.assertEqual([o[0] for o in zd.TD_OB], ['in_eq', 'tw']); self.assertEqual(len(zd.TD_PX), 9)
         self.assertNotIn('SPY', zd.TD_PX, 'SPY ma przepływy — nie jest rynkiem tylko z ceną')
 
     def test_rows_nulls_and_states(self):
@@ -6859,7 +6790,7 @@ class TrendyDailyWorldV127(unittest.TestCase):
                           zd.WD_MIN_SHARE), (45, 15, 480, 20, 90, 4, 12, 2, (55, 360), 360, 3, 55, 48, 1020, 40, 7, 0.9))
         self.assertEqual((zd.TD_W_PK, zd.TD_W_PK_COLS[:5]), ('swiat-dziennik-pk.csv', ['since', 'v', 'line', 'kind', 'c']))
         self.assertEqual(zd.TD_W_CSV_COLS, ['date', 'sym', 'n', 'state', 'votes', 'saved_at', 'y', 'v', 'since'])
-        self.assertEqual(zd.TD_W_OB, {'EWT': ('tw', 0), 'FXI': ('hk', 0), 'INDA': ('in', 1)})
+        self.assertEqual(zd.TD_W_OB, {'EWT': ('tw', 0), 'INDA': ('in', 1)})
         # stałe wersji 1 świata bez zmian; pusta pula v1 — nadal 7 linii
         self.assertEqual((zd.TD_V, zd.TD_SINCE, len(zd.TD_RULES)), (1, '2026-09-28', 7))
         self.assertEqual(len(zd._td_pool({})), 7)
@@ -7001,10 +6932,10 @@ class TrendyDailyWorldV127(unittest.TestCase):
         self.assertEqual(s2['in']['o'][j], float(days.index('2026-11-26')))      # Tajwan zamknięty w piątek → czwartek głosuje na piątek w USA
 
     def test_country_row_stored_after_cut_no_vote(self):
-        cal = self.sessions(80); wd = self.make_wd(cal, ['FXI'])
-        wd['ob'] = {'hk': {'d': [[d, float(i), None] for i, d in enumerate(cal)], 'empty': []}}
-        wd['ob']['hk']['d'][50][2] = zd._tdw_cut(cal[50]) + 'Z'
-        s = zd._tdw_series(wd, 'FXI')
+        cal = self.sessions(80); wd = self.make_wd(cal, ['EWT'])
+        wd['ob'] = {'tw': {'d': [[d, float(i), None] for i, d in enumerate(cal)], 'empty': []}}
+        wd['ob']['tw']['d'][50][2] = zd._tdw_cut(cal[50]) + 'Z'
+        s = zd._tdw_series(wd, 'EWT')
         self.assertFalse(s['on']['o'][50]); self.assertTrue(s['on']['o'][49])
 
     # ---------------------------------------------------------------- 4–6: głosy, pary, n_eff
@@ -7305,7 +7236,7 @@ class TrendyDailyWorldV127(unittest.TestCase):
         self.assertEqual((w['v'], w['keep'], w['cut'], w['bf'], w['bledy']), (1, 2520, 540, {'px': True, 'fl': True, 'ob': True}, {}))
         self.assertEqual(sorted(w['px']), sorted(zd.TD_W_SYMS + zd.WD_SU_PX)); self.assertEqual(sorted(w['fl']), sorted(zd.WD_SSGA + zd.WD_ISH))   # v309: + 7 funduszy surowcowych (krok 4b)
         self.assertEqual((w['fl']['SPY']['iss'], w['fl']['EWJ']['iss']), ('ssga', 'ishares'))
-        self.assertEqual((w['ob']['tw']['d'][0][:2], w['ob']['tw']['empty'], w['ob']['hk']['d']), (['2026-09-24', 1.0], ['2026-09-25'], []))
+        self.assertEqual((w['ob']['tw']['d'][0][:2], w['ob']['tw']['empty'], sorted(w['ob'])), (['2026-09-24', 1.0], ['2026-09-25'], ['in', 'tw']))
         self.assertNotRegex(json.dumps(w), r'"(open|close|nav)"', 'wiersze to listy, nie słowniki')
 
     def _zapas_indeksy(self, wd, nowsze=('2026-09-28', '2026-09-29', '2026-09-30')):
@@ -8399,17 +8330,18 @@ class TrendyDailyWorldV127(unittest.TestCase):
 
 
 class ObceV91(unittest.TestCase):
-    """v91: Indie, Tajwan, Hongkong co godzinę; Brazylia, Turcja, ThaiBMA najwyżej co 3 h (bez zapytania, gdy część świeża i bez błędu)."""
+    """v91: Indie i Tajwan co godzinę; Brazylia, Turcja, ThaiBMA najwyżej co 3 h (bez zapytania, gdy część świeża i bez błędu)."""
 
     def test_slow_parts_reused(self):
         called = []
         mk = lambda name: (lambda *a, **k: called.append(name) or {'at': zd.NOW, 'd': [['2026-09-24', 1.0]]})
-        prev = {'ok': {'in': True, 'tw': True, 'hk': True, 'br': True, 'tr': False, 'th': True},
+        prev = {'ok': {'in': True, 'tw': True, 'hk': True, 'br': True, 'tr': False, 'th': True}, 'hk': {'at': _iso(30), 'd': [['2026-09-24', 5.0]]},   # v776: część z dawnego pliku
                 'br': {'at': _iso(30), 'd': [['2026-09-18', 2.0]]}, 'tr': {'at': _iso(30), 'd': []}, 'th': {'at': _iso(200), 'd': []}}
-        with mock.patch.object(zd, 'nsdl_part', mk('in')), mock.patch.object(zd, 'twse_part', mk('tw')), mock.patch.object(zd, 'hkex_part', mk('hk')), \
+        with mock.patch.object(zd, 'nsdl_part', mk('in')), mock.patch.object(zd, 'twse_part', mk('tw')), \
                 mock.patch.object(zd, 'bcb_part', mk('br')), mock.patch.object(zd, 'tcmb_part', mk('tr')), mock.patch.object(zd, 'tajlandia_part', mk('th')):
             out = zd.build_obce('', prev)
-        self.assertEqual(called, ['in', 'tw', 'hk', 'tr', 'th'], 'Brazylia świeża (30 min) — z pamięci; Turcja z błędem i ThaiBMA sprzed 200 min — pobrane')
+        self.assertNotIn('hk', out); self.assertNotIn('hk', out['ok'], 'v776: dawna część Hongkongu znika z pliku'); self.assertNotIn('obce_hk', zd.META['ok'])
+        self.assertEqual(called, ['in', 'tw', 'tr', 'th'], 'Brazylia świeża (30 min) — z pamięci; Turcja z błędem i ThaiBMA sprzed 200 min — pobrane')
         self.assertIs(out['br'], prev['br']); self.assertIs(out['ok']['br'], True); self.assertEqual(zd.META['ok']['obce_br'], 'cached')
 
 
@@ -8577,7 +8509,7 @@ def _wdays(a, b):
 
 class HistoriaV95(unittest.TestCase):
     """v95–v95.2: historia wstecz — Indie z archiwum NSDL (miesiąc przyjęty tylko, gdy suma dni = suma miesiąca; nieudany miesiąc nie blokuje
-    starszych), Tajwan i Hongkong do 26 tygodni (twarde limity czasu, bez stałej granicy po jednym braku pliku, święto TWSE wstecz po dwóch
+    starszych), Tajwan do 26 tygodni (twarde limity czasu, bez stałej granicy po jednym braku pliku, święto TWSE wstecz po dwóch
     odpowiedziach), Brazylia ponad rok; „czy tydzień zapowiadał następny” także dla dziennych przepływów krajów."""
     FORM = ('<form><input type="hidden" name="__VIEWSTATE" id="__VIEWSTATE" value="a&amp;b" />'
             '<input type="hidden" name="__VIEWSTATEGENERATOR" id="__VIEWSTATEGENERATOR" value="G" />'
@@ -8755,33 +8687,6 @@ class HistoriaV95(unittest.TestCase):
         self.assertNotIn('pend', out3)
         self.assertIn('2026-09-24', out3['empty'], 'ostatni dzień: „No Data!” od razu = dzień bez sesji (jak dotąd)')
 
-    def test_hkex_backfill_404_is_retried_later_and_three_in_a_row_stop(self):
-        prev = {'d': [[d, 1.0, 2.0, 1.0, 2] for d in _wdays('2026-09-11', '2026-09-24')], 'empty': []}
-        asked, gone = [], {'2026-09-08'}
-
-        def gb(url, headers=None, timeout=60):
-            d = url.split('daily_')[1][:8]; iso = f'{d[:4]}-{d[4:6]}-{d[6:]}'; asked.append(iso)
-            if iso == '2026-09-25' or iso in gone or iso < '2026-09-01':
-                raise zd.urllib.error.HTTPError(url, 404, 'Not Found', {}, None)
-            return HkexV67.JS.replace('2026-09-24', iso).encode()
-
-        def run(prev, now):
-            a, b, c = self.at(now)
-            with a, b, c, mock.patch.object(zd, 'get_bytes', gb), mock.patch.object(zd, 'get_json', lambda url, headers=None, timeout=30: {'observations': []}):
-                return zd.hkex_part(prev, 'KLUCZ')
-        out = run(prev, '2026-09-25T09:00:00+00:00')
-        days = {r[0] for r in out['d']}
-        self.assertTrue({'2026-09-07', '2026-09-01'} <= days, 'jeden brak pliku nie zatrzymuje starszych dni')
-        self.assertEqual(set(out['nf']), {'2026-09-08', '2026-08-31', '2026-08-28', '2026-08-27'})
-        self.assertNotIn('2026-08-26', asked, '3 braki pliku z rzędu — koniec na ten przebieg')
-        self.assertFalse(zd.META['errors'], 'brak starszego pliku to nie błąd')
-        self.assertTrue(any(n.startswith('HKEX historia wstecz: brak pliku za 4 dni') for n in zd.META['notes']))
-        asked.clear(); out2 = run(out, '2026-09-26T09:00:00+00:00')
-        self.assertEqual(asked, ['2026-09-25', '2026-08-26', '2026-08-25', '2026-08-24'], 'dni bez pliku odłożone na tydzień; dalej wstecz')
-        gone.clear(); asked.clear(); out3 = run(out2, '2026-10-03T10:00:00+00:00')
-        self.assertIn('2026-09-08', asked, 'po tygodniu — ponowna próba')
-        self.assertIn('2026-09-08', {r[0] for r in out3['d']})
-
     def test_backfill_hard_time_budget_and_long_run(self):
         """v95.2–v95.4: budżet liczony razem z najdłuższym możliwym zapytaniem; przebieg dłuższy niż 9 min — bez historii wstecz (z notatką)."""
         prev = {'d': [[d, 1.0, 0, 0, 0] for d in _wdays('2026-09-11', '2026-09-23')], 'empty': []}
@@ -8822,21 +8727,22 @@ class HistoriaV95(unittest.TestCase):
         sign = lambda d: 1 if (datetime.date.fromisoformat(d).isocalendar()[1] // 3) % 2 else -1   # kierunek zmienia się co 3 tygodnie
         ob = {'in': {'d': [[d, 50.0 * sign(d), 10.0, 0, 60.0, 95.0] for d in days]},
               'br': {'d': [[d, -30.0 * sign(d), 0, 0, 0, 0] for d in days]},
-              'tw': {'d': [[d, 900.0 * sign(d), 0, 0, 0] for d in days if d != '2026-06-10'], 'empty': []},
-              'hk': {'d': [[d, 70.0 * sign(d), 0, 0, 2] for d in days if d != '2026-07-01'], 'empty': ['2026-07-01']}}
+              'tw': {'d': [[d, 900.0 * sign(d), 0, 0, 0] for d in days if d not in ('2026-06-10', '2026-07-01')], 'empty': ['2026-07-01']},
+              'hk': {'d': [[d, 70.0 * sign(d), 0, 0, 2] for d in days], 'empty': []}}   # v776: dawna część w pliku nie wchodzi do statystyki
         with mock.patch.object(zd, '_now_utc', lambda: self.T0):
             out = zd.build_trendy({'obce': ob})
             today = datetime.date(2026, 9, 25)
             exp = [zd.trend_persist(*zd._tr_cols(ob['in'], 1), today), zd.trend_persist(*zd._tr_cols(ob['in'], 2), today),
-                   zd.trend_persist(*zd._tr_sessions(ob['tw'], 1), today), zd.trend_persist(*zd._tr_sessions(ob['hk'], 1), today),
+                   zd.trend_persist(*zd._tr_sessions(ob['tw'], 1), today),
                    zd.trend_persist(*zd._tr_cols(ob['br'], 1), today)]
         b = {x['id']: x for x in out['b']}['ob']
         self.assertEqual((b['k'], b['n']), (sum(e[0] for e in exp), sum(e[1] for e in exp)))
-        self.assertTrue(all(e[1] for e in exp), 'każda z 5 serii wnosi przypadki')
+        self.assertTrue(all(e[1] for e in exp), 'każda z 4 serii wnosi przypadki')
         self.assertGreater(b['n'], b['weeks'], 'kilka serii w tym samym tygodniu — niepewność liczona na tygodnie')
         self.assertEqual(b['ci'], list(zd.wilson(b['k'], b['n'], n_eff=b['weeks'])))
-        self.assertLess(exp[2][1], exp[4][1], 'Tajwan: tydzień z brakującą sesją (10.06) nie jest liczony')
-        self.assertEqual(exp[3][1], exp[4][1], 'Hongkong: znany dzień bez sesji (1.07) nie psuje tygodnia')
+        self.assertLess(exp[2][1], exp[3][1], 'Tajwan: tydzień z brakującą sesją (10.06) nie jest liczony')
+        pelny = dict(ob['tw'], empty=['2026-06-10', '2026-07-01'])
+        self.assertEqual(zd.trend_persist(*zd._tr_sessions(pelny, 1), today)[1], exp[3][1], 'znany dzień bez sesji (10.06, 1.07) nie psuje tygodnia')
         self.assertNotIn('ob', {x['id'] for x in zd.build_trendy({'obce': {}})['b']})
 
 import re as re   # v96: test ikon (moduł testów nie importował re)
@@ -22071,7 +21977,7 @@ class RwaLancuchV150(unittest.TestCase):
     # ---------------------------------------------------------------- konfiguracja
     def test_konfiguracja_produkty_adresy_ceny(self):
         P = zd.RWC_PRODUKTY
-        self.assertEqual(sorted(P), ['blackrock-buidl', 'circle-usyc', 'paxos-gold', 'tether-gold'], 'v160: Tether Gold z rezerwą emitenta (jego dane o przejrzystości)')
+        self.assertEqual(sorted(P), ['blackrock-buidl', 'circle-usyc', 'paxos-gold', 'tether-gold'], 'v160: Tether Gold z rezerwą emitenta')
         self.assertEqual([len(P[s]['tokeny']) for s in ('blackrock-buidl', 'paxos-gold', 'circle-usyc', 'tether-gold')], [10, 2, 4, 1])
         hexa, b58 = zd.re.compile(r'^0x[0-9a-f]{40}$'), zd.re.compile(r'^[1-9A-HJ-NP-Za-km-z]{32,44}$')
         for s, p in P.items():
@@ -22351,7 +22257,7 @@ class RwaLancuchV150(unittest.TestCase):
         self.assertIsNone(K.rwc_swiezosc(None))
         Z = K.rwc_porownanie(J, now)
         self.assertEqual(Z['status'], '✅', Z); self.assertIn('w sumach z odczytu własnego: 3 z 4 produktów', Z['opis'])
-        self.assertIn('bez pełnego odczytu (poza sumami): Tether Gold: brak bieżących danych emitenta o rezerwie (wybite, niewydane) ℹ️', Z['opis'], 'v160')
+        self.assertIn('bez pełnego odczytu (poza sumami): Tether Gold: brak bieżącego odczytu rezerwy emitenta (wybite, niewydane) ℹ️', Z['opis'], 'v160')
         J2 = json.loads(json.dumps(J)); J2['onchain']['hs']['circle-usyc'] = [['2026-10-03', 1e9], ['2026-10-04', 2.11e9]]
         J2['hv']['blackrock-buidl'][0] = 2.262e8
         Z = K.rwc_porownanie(J2, now)
@@ -22425,20 +22331,27 @@ class SektoryTop10V155(unittest.TestCase):
             mc = [r[4] for r in out['g'][k]['c']]; self.assertEqual(mc, sorted(mc, reverse=True), k)
 
 
-_TETHER160 = json.dumps({'data': {'xaut': {'currency_iso': 'xaut', 'totaltokens_eth': '827417.63', 'reserve_balance_eth': '118093.970468'}},
-                         'data_formatted': [
-                             {'iso': 'usdt', 'blockChains': [{'name': 'Ethereum', 'totalAuthorized': '88303053982.363963', 'notIssued': '1792558000.916254'}]},
-                             {'id': 1791070203, 'name': 'XAU₮', 'iso': 'xaut', 'total_assets': '827417.63', 'total_liabilities': '827417.63', 'blockChains': [
-                                 {'totalAuthorized': 13361.368876, 'notIssued': 0, 'quarantined': 0.0, 'name': 'BNB Smart Chain'},
-                                 {'totalAuthorized': '827417.63', 'notIssued': '118093.970468', 'quarantined': 0.0, 'name': 'Ethereum'}]}]}).encode()
-# fragment danych o przejrzystości emitenta z 04.10.2026 ok. 11:50 UTC (pola i liczby jak w odpowiedzi; BNB = kopie mostu, poza zobowiązaniami)
 _TETHER160_ADR = '0x68749665ff8d2d112fa859aa293f07a622782f38'
+_XAUT776_SKARB = '0x5754284f345afc66a98fbb0a0afe71e0f007b949'
+
+
+def _xaut776_post(tot=827417630000, skarb=118093970468, calls=None, blad=None, ksztalt=None):
+    """Udawany węzeł Ethereum: podaż XAUT i saldo skarbca emitenta w jednym żądaniu zbiorczym (najmniejsze jednostki, 6 miejsc)."""
+    w = lambda v: None if v is None else v if isinstance(v, str) else '0x' + format(v, '064x')   # noqa: E731
+
+    def post(url, body, timeout=60):
+        if calls is not None:
+            calls.append((url, body, timeout))
+        if blad:
+            raise blad
+        return ksztalt if ksztalt is not None else [{'jsonrpc': '2.0', 'id': 0, 'result': w(tot)}, {'jsonrpc': '2.0', 'id': 1, 'result': w(skarb)}]
+    return post
 
 
 class RwaTetherV160(unittest.TestCase):
-    """v160: Tether Gold w odczycie własnym — w obiegu = totalSupply na Ethereum − rezerwa emitenta (wybite, niewydane) z jego danych o przejrzystości;
-    świeżość z łańcucha (wybite wg emitenta = totalSupply w tym przebiegu), poprzednia rezerwa najwyżej 12 h i tylko zgodna; brak = bez wyceny (nigdy
-    zgadywanie); sumy bez podwójnego liczenia; kontrola dzienna opisuje brak. Bez sieci (atrapy węzła i danych emitenta)."""
+    """v160: Tether Gold w odczycie własnym — w obiegu = totalSupply na Ethereum − rezerwa emitenta (wybite, niewydane), v776: saldo jego skarbca na tym samym łańcuchu;
+    świeżość z łańcucha (podaż w odczycie rezerwy = totalSupply w tym przebiegu), poprzednia rezerwa najwyżej 12 h i tylko zgodna; brak = bez wyceny (nigdy
+    zgadywanie); sumy bez podwójnego liczenia; kontrola dzienna opisuje brak. Bez sieci (atrapy węzła)."""
     NOW = _RWC150_NOW
 
     def setUp(self):
@@ -22448,15 +22361,10 @@ class RwaTetherV160(unittest.TestCase):
         self.enterContext(mock.patch.object(zd, 'get_bytes', side_effect=AssertionError('test nie może pytać sieci')))
         self.enterContext(mock.patch.dict(zd.RWC_PRODUKTY, {k: v for k, v in zd.RWC_PRODUKTY.items() if k not in ('wisdomtree', 'pleasing-gold', 'raac')}, clear=True))   # v161: konfiguracja sprzed WisdomTree (v161 ma własne testy pełnej); v169: i sprzed Pleasing Gold; v173: i RAAC
 
-    def _rez(self, body=_TETHER160, now=None):
+    def _rez(self, blad=None, now=None, **kw):
         calls = []
-
-        def get(url, headers=None, timeout=60):
-            calls.append((url, headers, timeout))
-            if isinstance(body, BaseException):
-                raise body
-            return body
-        return zd.rwc_rezerwy(now or self.NOW, get=get), calls
+        with mock.patch.object(zd.time, 'sleep', lambda s: None):
+            return zd.rwc_rezerwy(now or self.NOW, post=_xaut776_post(calls=calls, blad=blad, **kw)), calls
 
     def _oc(self, rez, prev=None, now=None, **kw):
         now = now or self.NOW
@@ -22467,37 +22375,28 @@ class RwaTetherV160(unittest.TestCase):
         self.assertEqual((p['name'], p['seg'], p['cena'], p['rezerwa']), ('Tether Gold', 'cm', 'zloto', 'tether_xaut'))
         self.assertEqual(p['tokeny'], (('eth', _TETHER160_ADR, 6, 'XAUt', False),), 'tylko Ethereum — kopie mostu poza')
         c = zd.RWC_REZERWY['tether_xaut']
-        self.assertEqual((c['url'], c['iso'], c['siec']), ('https://app.tether.to/transparency.json', 'xaut', 'Ethereum'))
-        self.assertEqual((zd.RWC_REZ_TOL, zd.RWC_REZ_TIMEOUT, zd.RWC_REZ_MAX_B), (0.01, 8, 500_000))
+        self.assertEqual((c['siec'], c['token'], c['skarbiec'], c['dec']), ('eth', _TETHER160_ADR, _XAUT776_SKARB, 6)); self.assertNotIn('url', c, 'v776: bez pliku emitenta')
+        self.assertEqual((zd.RWC_REZ_TOL, zd.RWC_REZ_TIMEOUT), (0.01, 8))
         self.assertIn('Tether Gold: w obiegu = totalSupply', zd.RWC_SRC)
-
-    def test_parse(self):
-        j = json.loads(_TETHER160)
-        self.assertEqual(zd.rwc_rez_parse(j, 'xaut', 'Ethereum'), (827417.63, 118093.970468))
-        self.assertEqual(zd.rwc_rez_parse(j, 'xaut', 'BNB Smart Chain'), (13361.368876, 0.0), 'liczby i napisy')
-        self.assertIsNone(zd.rwc_rez_parse(j, 'xaut', 'Tron'), 'brak sieci'); self.assertIsNone(zd.rwc_rez_parse(j, 'eurt', 'Ethereum'), 'brak waluty')
-        for zle in ({'totalAuthorized': '100', 'notIssued': '101'}, {'totalAuthorized': '100', 'notIssued': '-1'}, {'totalAuthorized': 'x', 'notIssued': '1'},
-                    {'totalAuthorized': 'nan', 'notIssued': '1'}, {'totalAuthorized': 'inf', 'notIssued': '1'}, {'totalAuthorized': '1e14', 'notIssued': '1'},
-                    {'notIssued': '1'}, {'totalAuthorized': True, 'notIssued': 1}, {'totalAuthorized': [5], 'notIssued': 1}, {'totalAuthorized': None, 'notIssued': 0}):
-            self.assertIsNone(zd.rwc_rez_parse({'data_formatted': [{'iso': 'xaut', 'blockChains': [dict(zle, name='Ethereum')]}]}, 'xaut', 'Ethereum'), zle)
-        for zle in (None, [], 'x', {'data_formatted': None}, {'data_formatted': [None, 'x', {'iso': 'xaut', 'blockChains': None}]}):
-            self.assertIsNone(zd.rwc_rez_parse(zle, 'xaut', 'Ethereum'), zle)
 
     def test_zapytanie(self):
         R, calls = self._rez()
         self.assertEqual(R, {'tether_xaut': {'tot': 827417.63, 'v': 118093.970468, 'at': '2026-10-03T21:00:00+00:00'}})
-        self.assertEqual([(u, h, t) for u, h, t in calls], [('https://app.tether.to/transparency.json', {'Accept': 'application/json'}, 8)])
-        for body, frag in ((OSError('HTTP Error 403: Forbidden'), 'OSError: HTTP Error 403'), (b'<html>challenge</html>', 'JSONDecodeError'),
-                           (b'{}', 'brak pól notIssued / totalAuthorized (xaut, Ethereum)'), (b'x' * (zd.RWC_REZ_MAX_B + 1), 'za duża'), ('napis', 'za duża')):
-            R, _ = self._rez(body)
-            self.assertIn(frag, R['tether_xaut']['err']); self.assertEqual(list(R['tether_xaut']), ['err'], 'błąd — bez liczb')
+        self.assertEqual(len(calls), 1, 'podaż i saldo skarbca jednym żądaniem'); u, body, t = calls[0]
+        self.assertEqual((u, t <= 8), (zd.RWC_SIECI['eth'][0], True))
+        self.assertEqual([(x['method'], x['params'][0]['to'], x['params'][0]['data'], x['params'][1]) for x in body],
+                         [('eth_call', _TETHER160_ADR, '0x18160ddd', 'latest'), ('eth_call', _TETHER160_ADR, '0x70a08231' + '0' * 24 + _XAUT776_SKARB[2:], 'latest')])
+        self.assertEqual(self._rez(skarb=0)[0]['tether_xaut']['v'], 0.0, 'pusty skarbiec to zero, nie brak')
+        for kw in ({'blad': OSError('HTTP Error 403: Forbidden')}, {'tot': None}, {'skarb': None}, {'skarb': '0x'}, {'skarb': 'zły'}, {'tot': 100, 'skarb': 101}, {'tot': 10 ** 30}, {'ksztalt': {}}, {'ksztalt': 'x'}, {'ksztalt': []}):
+            R, _ = self._rez(**kw)
+            self.assertTrue(R['tether_xaut']['err'].startswith('łańcuch: '), (kw, R)); self.assertEqual(list(R['tether_xaut']), ['err'], 'błąd — bez liczb')
 
     def test_wycena_z_rezerwa(self):
         R, _ = self._rez()
         oc = self._oc(R)
         T, obieg = oc['p']['tether-gold'], 827417.63 - 118093.970468
         self.assertEqual((T['sup'], T['rez']['ok'], T['rez']['v'], T['rez']['tot'], T['rez']['at']), (827417.63, True, 118093.970468, 827417.63, '2026-10-03T21:00:00+00:00'))
-        self.assertNotIn('k', T['rez']); self.assertIn('notIssued', T['rez']['src'])
+        self.assertNotIn('k', T['rez']); self.assertIn('saldo skarbca emitenta na Ethereum', T['rez']['src'])
         self.assertAlmostEqual(T['obieg'], obieg, places=6)
         self.assertEqual(T['v'], round(obieg * 4139.56, 2)); self.assertTrue(T['full']); self.assertIsNone(T['vp'])
         self.assertTrue(oc['ok']); self.assertEqual(oc['notes'], [])
@@ -22509,10 +22408,10 @@ class RwaTetherV160(unittest.TestCase):
 
     def test_bez_zgodnosci_albo_bez_danych_bez_wyceny(self):
         R, _ = self._rez()
-        oc = self._oc(R, sup={('eth', _TETHER160_ADR): 830000000000})   # nowa emisja na łańcuchu, emitent jeszcze bez niej
+        oc = self._oc(R, sup={('eth', _TETHER160_ADR): 830000000000})   # emisja między dwoma odczytami
         T = oc['p']['tether-gold']
         self.assertEqual((T['rez']['ok'], T['v'], T['obieg'], T['full']), (False, None, None, False)); self.assertFalse(oc['ok'])
-        self.assertIn('Tether Gold: wybite wg emitenta 827417.63 ≠ odczyt łańcucha 830000.00 — dane emitenta nieaktualne, bez wyceny w tym odczycie', oc['notes'])
+        self.assertIn('Tether Gold: podaż przy odczycie rezerwy 827417.63 ≠ 830000.00 w odczycie produktu — bez wyceny w tym odczycie', oc['notes'])
         self.assertNotIn('tether-gold', zd.rwc_uzyj(oc, self.NOW))
         oc = self._oc(R, sup={('eth', _TETHER160_ADR): 100000000000})   # rezerwa większa niż podaż — niemożliwe, bez wyceny
         self.assertEqual((oc['p']['tether-gold']['rez']['ok'], oc['p']['tether-gold']['v']), (False, None))
@@ -22520,7 +22419,7 @@ class RwaTetherV160(unittest.TestCase):
         oc = self._oc(R2)
         T = oc['p']['tether-gold']
         self.assertEqual((T['rez'], T['v'], T['full']), (None, None, False)); self.assertFalse(oc['ok'], 'zapytanie nieudane = odczyt niepełny (kontrola: uwaga)')
-        self.assertTrue(any(n.startswith('Tether Gold: rezerwa emitenta — OSError: HTTP Error 403') for n in oc['notes']), oc['notes'])
+        self.assertTrue(any(n.startswith('Tether Gold: rezerwa emitenta — łańcuch: ') and 'HTTP Error 403' in n for n in oc['notes']), oc['notes'])
         oc = self._oc(None)
         self.assertEqual((oc['p']['tether-gold']['rez'], oc['p']['tether-gold']['v'], oc['ok'], oc['notes']), (None, None, True, []), 'krok rezerw nieuruchomiony')
         oc = self._oc(R, err={('eth', _TETHER160_ADR)})
@@ -22591,8 +22490,8 @@ class RwaTetherV160(unittest.TestCase):
         Rx, _ = self._rez(OSError('HTTP Error 403: Forbidden'), now=now)
         J2 = zd.rwa_build(P, H, t._frozen(), now, oc=self._oc(Rx, now=now))
         Z2 = K.rwc_porownanie(J2, now)
-        self.assertEqual(Z2['status'], '⚠️'); self.assertIn('Tether Gold: brak bieżących danych emitenta o rezerwie (wybite, niewydane)', Z2['opis'])
-        self.assertTrue(any('ostatni odczyt niepełny — Tether Gold: rezerwa emitenta — OSError' in u for u in Z2['uwagi']), Z2['uwagi'])
+        self.assertEqual(Z2['status'], '⚠️'); self.assertIn('Tether Gold: brak bieżącego odczytu rezerwy emitenta (wybite, niewydane)', Z2['opis'])
+        self.assertTrue(any('ostatni odczyt niepełny — Tether Gold: rezerwa emitenta — łańcuch: ' in u for u in Z2['uwagi']), Z2['uwagi'])
 
     def test_krok_glowny_pyta_o_rezerwy(self):
         seen = []
@@ -22696,7 +22595,7 @@ class RwaWisdomTreeV161(unittest.TestCase):
         self.assertEqual(rd['r']['xlm']['sup'], {'WTGX:' + _WTG161_ISS: 2284838.8079854}); self.assertIsNone(rd['r']['xlm']['err'])
         eth = [b for s, k, u, b, t in calls if s == 'eth'][0]
         self.assertEqual(len(eth), 1 + 2 * 6 + 2 + 2, 'Ethereum: blok + 6 tokenów (z WTGXX) × (podaż, miejsca) + 2 wyrocznie + 2 × owner()')
-        oc = zd.rwc_blok(rd, None, self.NOW, rez=zd.rwc_rezerwy(self.NOW, get=lambda u, h, t: _TETHER160))
+        oc = zd.rwc_blok(rd, None, self.NOW, rez=zd.rwc_rezerwy(self.NOW, post=_xaut776_post()))
         W = oc['p']['wisdomtree']
         self.assertEqual((W['n'], W['nr'], W['un'], W['px'], W['full'], W['zakres']), (8, 8, [], 1.0, True, 'WTGXX'))
         self.assertAlmostEqual(W['v'], _WTG161_SUMA, delta=0.01); self.assertAlmostEqual(W['v'] / 1e9, 1.2267, delta=0.0001, msg='ok. 1,23 mld USD (04.10)')
@@ -22735,7 +22634,7 @@ class RwaWisdomTreeV161(unittest.TestCase):
         t = RwaLancuchV150('test_konfiguracja_produkty_adresy_ceny')
         P, H = t._t()._parsed(), t._t()._hid()
         now = datetime.datetime(2026, 10, 4, 19, 40, tzinfo=datetime.timezone.utc)
-        oc, _c, _g = self._oc(now=now, rez=zd.rwc_rezerwy(now, get=lambda u, h, tm: _TETHER160))
+        oc, _c, _g = self._oc(now=now, rez=zd.rwc_rezerwy(now, post=_xaut776_post()))
         fz = t._frozen()
         J0, J1 = zd.rwa_build(P, H, fz, now), zd.rwa_build(P, H, fz, now, oc=oc)
         used = J1['onchain']['used']
@@ -24527,7 +24426,7 @@ class KontrolaTgaV182(unittest.TestCase):
 
 # ===================== v184: METODOLOGIA — TABELA CZĘSTOTLIWOŚCI ZGODNA Z AUTOMATEM =====================
 class MetodologiaRytmV184(unittest.TestCase):
-    """v184: tabela „Jak często zmieniają się dane” na stronie (TXT_JAK_PL) zgodna z rytmem zbieracza: Indie, Tajwan, Hongkong co godzinę
+    """v184: tabela „Jak często zmieniają się dane” na stronie (TXT_JAK_PL) zgodna z rytmem zbieracza: Indie i Tajwan co godzinę
     (od v91, strona pisała „co 3 godziny”), Tajlandia, Brazylia i Turcja co 3 h, Meksyk co 6 h, aukcje co 6 h, ceny ETF co godzinę."""
 
     def test_zgodnosc(self):
@@ -24537,7 +24436,7 @@ class MetodologiaRytmV184(unittest.TestCase):
         j0 = html.index('const TXT_JAK_PL=`'); jak = html[j0:html.index('`;', j0)]
         self.assertIn("if prev_o and fresh(prev_o, 60) and not miss:", src)
         self.assertEqual(zd.OBCE_SLOW, {'br': 180, 'tr': 180, 'th': 180})
-        self.assertIn('Indie, Tajwan, Hongkong</span></td><td><span class="cell">codziennie w dni sesji</span></td><td><span class="cell">automat co godzinę; wynik dnia po sesji', jak)
+        self.assertIn('Indie, Tajwan</span></td><td><span class="cell">codziennie w dni sesji</span></td><td><span class="cell">automat co godzinę; wynik dnia po sesji', jak)
         self.assertIn('pełny dzień po 16:30 w Bangkoku; automat co 3 godziny', jak)
         self.assertIn("if prev_mx and fresh_pelny(prev_mx, 360) and not old_mx:", src); self.assertIn('około półtora tygodnia; automat co 6 godzin', jak)   # v328: bramka Meksyku przez wspólny pomocnik (plik niepełny — 55 min, pełny — nadal 6 h)
         self.assertEqual(zd.AUK_EVERY, 6 * 60); self.assertIn('wyniki po 13:00 czasu Nowego Jorku; automat co 6 godzin', jak)
@@ -29158,7 +29057,7 @@ class PoPrzegladzieV261(unittest.TestCase):
         zd.META['notes'].clear(); zd.bcb_nota({'d': []}); zd.bcb_nota(None); self.assertEqual(zd.META['notes'], [])
         prev = {'at': zd.NOW, 'ok': {'br': True}, 'br': dict(pp, at=zd.NOW)}
         with mock.patch.object(zd, 'nsdl_part', side_effect=RuntimeError('offline')), mock.patch.object(zd, 'twse_part', side_effect=RuntimeError('offline')), \
-                mock.patch.object(zd, 'hkex_part', side_effect=RuntimeError('offline')), mock.patch.object(zd, 'tcmb_part', side_effect=RuntimeError('offline')), \
+                mock.patch.object(zd, 'tcmb_part', side_effect=RuntimeError('offline')), \
                 mock.patch.object(zd, 'tajlandia_part', side_effect=RuntimeError('offline')), \
                 mock.patch.object(zd, 'bcb_part', side_effect=AssertionError('część świeża — bez pobierania')):
             o = zd.build_obce('', prev)
@@ -29326,7 +29225,7 @@ class PoPrzegladzieV263(unittest.TestCase):
     def test_obce_bledy_czesci_z_pamieci(self):
         prev = {'at': zd.NOW, 'ok': {'br': True}, 'br': {'at': zd.NOW, 'd': [['2026-09-25', 1.0]]}, 'errs': {'br': ['BCB: 1 serie bez odpowiedzi, np. 13970: x']}}
         stub = lambda *a, **k: (_ for _ in ()).throw(RuntimeError('offline'))  # noqa: E731
-        with mock.patch.object(zd, 'nsdl_part', stub), mock.patch.object(zd, 'twse_part', stub), mock.patch.object(zd, 'hkex_part', stub), \
+        with mock.patch.object(zd, 'nsdl_part', stub), mock.patch.object(zd, 'twse_part', stub), \
                 mock.patch.object(zd, 'tcmb_part', stub), mock.patch.object(zd, 'tajlandia_part', stub), \
                 mock.patch.object(zd, 'bcb_part', side_effect=AssertionError('część świeża — bez pobierania')):
             o = zd.build_obce('', prev)
@@ -37151,7 +37050,7 @@ class FunduszeSurowcoweV309(unittest.TestCase):
         self.assertEqual(len(wd['px']['GSG']['d']), 139, 'wiersz zastępczy (wolumen N/A) — brak ceny, nigdy 0')
         for t in zd.TD_W_SYMS:
             self.assertEqual(wd['px'][t], p0['px'][t], '44 rynki bez zmian: ' + t)
-        self.assertEqual((wd['cal'], wd['bf'], wd['ready'], wd['bledy'], wd['fl'], wd['ob']), (p0['cal'], p0['bf'], True, {}, p0['fl'], p0['ob']))
+        self.assertEqual((wd['cal'], wd['bf'], wd['ready'], wd['bledy'], wd['fl'], wd['ob']), (p0['cal'], p0['bf'], True, {}, p0['fl'], {k: v for k, v in p0['ob'].items() if k != 'hk'}))
         self.assertEqual((zd.META['errors'], [n for n in zd.META['notes'] if 'surowc' in n]), ([], []))
         self.assertEqual(wd['req'], 7)
         # drugi przebieg — nic do pobrania (seria wstępna zrobiona, ceny dnia aktualne)
@@ -40502,8 +40401,8 @@ class IndeksyArgentynaV329(unittest.TestCase):
     """v329 (pasy Z4 i Z9 planu napraw): ZB08-01 dobowy licznik EODHD tylko z zapytań przyjętych przez dostawcę, HTTP 429 = przerwa do następnego
     przebiegu; ZB08-02 pole 'wst' — ostatnia sesja najpewniej wstępna (Meksyk); ZB08-04 zapas Tiingo: wszystkie fundusze, najstarsza sesja
     najpierw; ZB08-05 wiersze-wypełnienia z szumem zapisu i soboty bez sesji; ZB09-01 umowa dat historii Argentyny (przesunięcie tylko od
-    02.09.2026) i jednorazowa przebudowa zapisanej historii; ZB09-03 seria historii bez czytelnych wierszy = nieudana próba z notatką; Z3-04
-    HKEX: błąd HTTP przy starszym dniu = notatka. Bez sieci i bez zegara: get_json / get_bytes zaślepione, NOW i chwile przypięte."""
+    02.09.2026) i jednorazowa przebudowa zapisanej historii; ZB09-03 seria historii bez czytelnych wierszy = nieudana próba z notatką.
+    Bez sieci i bez zegara: get_json / get_bytes zaślepione, NOW i chwile przypięte."""
     UTC = datetime.timezone.utc
 
     def setUp(self):
@@ -40736,31 +40635,6 @@ class IndeksyArgentynaV329(unittest.TestCase):
             o = zd.build_indeksy({'EODHD_KEY': 'k'}, prev, now=now)
         self.assertEqual([r[0] for r in o['ix']['MXX']['d']], ['2026-06-26', '2026-06-29'], 'sobota Meksyku poza serią przy budowie')
         self.assertEqual(o['ix']['BSESN']['d'], ix['BSESN']['d'], 'niedzielna sesja Indii zostaje (kod przekazany do filtra)')
-
-    # ================================================================ Z3-04
-    JS = ('tabData = [{"id":1,"date":"%s","market":"SSE Southbound","tradingDay":1,"content":[{"table":{"schema":[["Total Turnover","Buy Turnover","Sell Turnover"]],"tr":[{"td":[["3"]]},{"td":[["2"]]},{"td":[["1"]]}]}}]},'
-          '{"id":3,"date":"%s","market":"SZSE Southbound","tradingDay":1,"content":[{"table":{"schema":[["Total Turnover","Buy Turnover","Sell Turnover"]],"tr":[{"td":[["3"]]},{"td":[["2"]]},{"td":[["1"]]}]}}]}];')
-
-    def test_z304_hkex_starszy_dzien_http_to_notatka(self):
-        now = datetime.datetime(2026, 10, 9, 12, 0, tzinfo=self.UTC)
-        prev = {'d': [['2026-10-08', 1.0, 2.0, 1.0, 2, None, None]], 'empty': []}
-        for zly, kod in (('2026-09-25', 503), ('2026-09-25', 500), ('2026-10-09', 503)):
-            zd.META['errors'].clear(); zd.META['notes'].clear()
-
-            def gb(url, headers=None, timeout=60, zly=zly, kod=kod):
-                d = url.split('daily_')[1][:8]; iso = d[:4] + '-' + d[4:6] + '-' + d[6:]
-                if iso == zly:
-                    raise zd.urllib.error.HTTPError(url, kod, 'x', {}, None)
-                return (self.JS % (iso, iso)).encode()
-            with mock.patch.object(zd, 'get_bytes', gb), mock.patch.object(zd.time, 'sleep', lambda s: None), mock.patch.object(zd, '_now_utc', lambda: now), \
-                    mock.patch.object(zd, 'NOW', now.isoformat()):
-                out = zd.hkex_part(prev, '')
-            if zly < '2026-10-01':
-                self.assertEqual(zd.META['errors'], [], f'starszy dzień, HTTP {kod} — nie błąd części')
-                self.assertTrue(any(n.startswith('HKEX historia wstecz') and f'{zly}: HTTP {kod}' in n and 'ponowimy' in n for n in zd.META['notes']), zd.META['notes'])
-                self.assertNotIn(zly, [r[0] for r in out['d']])
-            else:
-                self.assertTrue(any(e.startswith('HKEX:') and f'{zly}: HTTP {kod}' in e for e in zd.META['errors']), 'ostatnie dni — błąd jak dotąd')
 
     # ================================================================ ZB09-01
     AD_KW = {'2026-04-06': 1393, '2026-04-07': 1392.5, '2026-04-08': 1387.5, '2026-04-09': 1381, '2026-04-10': 1370, '2026-04-11': 1370, '2026-04-12': 1370,
@@ -46400,7 +46274,7 @@ class DzwigniaV345(unittest.TestCase):
 
 
 class TrendyKursV346(unittest.TestCase):
-    """v346 (TRENDY_FIX, T10-05): wiersze `f` z przeliczeniem na USD niosą opis kursu — fxk „d” (kursy dzienne: Hongkong, Tajwan, Tajlandia; fxd = dzień kursu
+    """v346 (TRENDY_FIX, T10-05): wiersze `f` z przeliczeniem na USD niosą opis kursu — fxk „d” (kursy dzienne: Tajwan, Tajlandia; fxd = dzień kursu
     ostatniej sesji) albo „1” (jeden kurs na cały okres: Meksyk; fxd = dzień kursu pliku). Pola tylko opisowe: liczby wierszy bez zmian; zły albo brakujący dzień kursu
     i brak ≈ USD — bez pól (nigdy zgadywane). Zegar przypięty."""
     NOW = datetime.datetime(2026, 10, 11, 8, 55, 7, tzinfo=datetime.timezone.utc)
@@ -46418,11 +46292,10 @@ class TrendyKursV346(unittest.TestCase):
         ses = self.weekdays('2026-10-09', 45)
         late = set(ses[-3:])                                    # kursy dzienne dochodzą z opóźnieniem: ostatnie trzy sesje mają kurs sprzed tygodnia
         rd = lambda d: '2026-10-02' if d in late else rate(d)
-        hk = [[d, 100.0 + i, 0, 0, 2, 12.0 if usd else None, rd(d)] for i, d in enumerate(ses)]
         tw = [[d, -50.0, 0, 0, 0, -1.6 if usd else None, rd(d)] for d in ses]
         th = [[d, 10.0, 10.0, 0, 0, 0, 1000000.0, 0.3 if usd else None, 33.0, rd(d)] for d in ses]
         mx = [[d, 1000.0 + i, 5000.0] for i, d in enumerate(ses)]
-        return {'obce': {'hk': {'d': hk}, 'tw': {'d': tw}, 'th': {'d': th}}, 'meksyk': {'d': mx, 'fx': [18.0609, '2026-09-30']}}
+        return {'obce': {'tw': {'d': tw}, 'th': {'d': th}}, 'meksyk': {'d': mx, 'fx': [18.0609, '2026-09-30']}}
 
     def rows(self, S):
         with mock.patch.object(zd, '_now_utc', return_value=self.NOW):
@@ -46430,13 +46303,13 @@ class TrendyKursV346(unittest.TestCase):
 
     def test_opis_kursu_w_wierszach(self):
         by = self.rows(self.S())
-        for k in ('hk', 'tw', 'th'):
+        for k in ('tw', 'th'):
             self.assertEqual((by[k]['fxk'], by[k]['fxd']), ('d', '2026-10-02'), k + ': ostatnia sesja 09.10 przeliczona kursem z 02.10')
             self.assertIn('wu', by[k])
         self.assertEqual((by['mx']['fxk'], by['mx']['fxd']), ('1', '2026-09-30'), 'Meksyk: jeden kurs z pliku meksyk.json na cały okres')
-        self.assertEqual({k for k, r in by.items() if 'fxd' in r}, {'hk', 'tw', 'th', 'mx'}, 'tylko te cztery wiersze; reszta (fundusze, jen) bez nowych pól')
+        self.assertEqual({k for k, r in by.items() if 'fxd' in r}, {'tw', 'th', 'mx'}, 'tylko te trzy wiersze; reszta (fundusze, jen) bez nowych pól')
         self.assertTrue(all(('fxk' in r) == ('fxd' in r) for r in by.values()))
-        for k in ('hk', 'tw', 'th'):
+        for k in ('tw', 'th'):
             r = by[k]
             self.assertEqual(r['date'], '2026-10-09'); self.assertTrue(r['fxd'] <= r['date'], 'kurs nie z przyszłości')
 
@@ -46444,24 +46317,24 @@ class TrendyKursV346(unittest.TestCase):
         a = self.rows(self.S())
         b = self.rows(self.S(rate=lambda d: 'wczoraj'))                                   # zły zapis dnia kursu na wszystkich sesjach poza ostatnimi trzema
         c = self.rows(self.S(rate=lambda d: None))
-        for k in ('hk', 'tw', 'th', 'mx'):
+        for k in ('tw', 'th', 'mx'):
             for r2 in (b, c):
                 self.assertEqual({x: y for x, y in a[k].items() if x not in ('fxd', 'fxk')}, {x: y for x, y in r2[k].items() if x not in ('fxd', 'fxk')}, k + ': stan, kwoty i ≈ USD bez zmian')
-        self.assertEqual(b['hk']['fxd'], '2026-10-02', 'ostatnia sesja ma poprawny dzień kursu')
+        self.assertEqual(b['tw']['fxd'], '2026-10-02', 'ostatnia sesja ma poprawny dzień kursu')
 
     def test_zly_albo_brakujacy_dzien_kursu_bez_pol(self):
         S = self.S()
-        for k, ci in (('hk', 6), ('tw', 6), ('th', 9)):
+        for k, ci in (('tw', 6), ('th', 9)):
             for bad in (None, 'wczoraj', 5, '2026-13-45'):
                 S2 = json.loads(json.dumps(S)); S2['obce'][k]['d'][-1][ci] = bad
                 by = self.rows(S2)
                 self.assertNotIn('fxd', by[k], f'{k}: dzień kursu {bad!r} — bez opisu'); self.assertNotIn('fxk', by[k]); self.assertIn('wu', by[k], 'przeliczenie dalej jest (kurs z innych dni)')
-        S2 = json.loads(json.dumps(S)); S2['obce']['hk']['d'] = [r[:5] for r in S2['obce']['hk']['d']]
-        by = self.rows(S2); self.assertNotIn('fxd', by['hk'], 'wiersz bez kolumny kursu')
+        S2 = json.loads(json.dumps(S)); S2['obce']['tw']['d'] = [r[:5] for r in S2['obce']['tw']['d']]
+        by = self.rows(S2); self.assertNotIn('fxd', by['tw'], 'wiersz bez kolumny kursu')
 
     def test_bez_przeliczenia_bez_opisu(self):
         by = self.rows(self.S(usd=False))
-        for k in ('hk', 'tw', 'th'):
+        for k in ('tw', 'th'):
             self.assertNotIn('wu', by[k]); self.assertNotIn('fxd', by[k], k + ': bez ≈ USD nie ma co opisywać')
         for fx in (None, [], [18.0609], [18.0609, 'wczoraj'], [18.0609, None], 'x'):
             S = self.S(); S['meksyk']['fx'] = fx
@@ -46493,7 +46366,7 @@ class LiczbaZrodelV347(unittest.TestCase):
     ZYWE = ["aukcje", "bea", "bilans", "bis", "bls", "ceny-krypto", "cftc", "cm", "cofer", "coinmarketcap", "dolar", "dzwignia", "dzwignia_bn", "dzwignia_cb", "dzwignia_cde",
             "dzwignia_cz", "dzwignia_dr", "dzwignia_dy", "dzwignia_hl", "dzwignia_kr", "dzwignia_okx", "eer", "eia", "fed", "finnhub", "fred", "fundusze", "ici", "imf",
             "indeksy_etf", "indeksy_ix", "instytucje", "jpx", "kanada", "korea", "krypto", "krypto-dzien", "krypto-top10", "kursy", "lancuch", "lancuch_2", "lng_dz",
-            "lng_skad", "lng_zapasy", "meksyk", "metale_cu", "metale_lme", "metale_sh", "metale_shd", "metale_shw", "nastroj", "obce", "obce_br", "obce_hk", "obce_in",
+            "lng_skad", "lng_zapasy", "meksyk", "metale_cu", "metale_lme", "metale_sh", "metale_shd", "metale_shw", "nastroj", "obce", "obce_br", "obce_in",
             "obce_th", "obce_tr", "obce_tw", "oecd", "pip", "polska_energia", "polska_hurt", "polska_pszenica", "polska_stacje", "polska_zloto", "premie_bn", "premie_cb",
             "premie_fx", "premie_up", "rwa", "rwa-emitenci", "rwa-lancuch", "rynki_buba", "rynki_fx", "rynki_ust", "safe", "snb", "sosovalue", "spw", "stopy", "stres",
             "surowce", "surowce_banki", "surowce_ceny", "surowce_fundusze", "surowce_mies", "surowce_pozycje", "surowce_raporty_ropa", "surowce_raporty_uran",
@@ -46503,7 +46376,7 @@ class LiczbaZrodelV347(unittest.TestCase):
     GENERATORY = {
         "'pieniadz_' + k": {'pieniadz_us', 'pieniadz_ez', 'pieniadz_jp', 'pieniadz_gb', 'pieniadz_fx'}, "'pieniadz_' + k_": {'pieniadz_us', 'pieniadz_ez', 'pieniadz_jp', 'pieniadz_gb', 'pieniadz_fx'},   # v611
         'name': {'tga', 'rrp', 'soma', 'tgb', 'ilm', 'm3', 'bop', 'mof'},
-        "'obce_' + part": {'obce_in', 'obce_tw', 'obce_hk', 'obce_br', 'obce_tr', 'obce_th'}, "'obce_' + p": {'obce_in', 'obce_tw', 'obce_hk', 'obce_br', 'obce_tr', 'obce_th'},
+        "'obce_' + part": {'obce_in', 'obce_tw', 'obce_br', 'obce_tr', 'obce_th'}, "'obce_' + p": {'obce_in', 'obce_tw', 'obce_br', 'obce_tr', 'obce_th'},
         "'krypto.' + name": {'krypto.deriv', 'krypto.defi', 'krypto.fng', 'krypto.mk', 'krypto.stabh', 'krypto.stabc', 'krypto.tvlh'},
         "'surowce' if p == 'markets' else 'surowce_' + p": 'SU', "'polska_' + p": 'PL', "'surowce_raporty_' + p": 'SR', "'szlaki_' + p": 'SZ', "'lng_' + p": 'LNG',
         "'zboza_dzien_' + p": 'ZD', "'metale_' + p": 'MT', "f'rynki_{k}'": 'RYNKI', "f'dzwignia_{k}'": 'LEV', "f'premie_{k}'": 'PR', "'indeksy_' + k": 'IX',
@@ -46598,8 +46471,8 @@ class LiczbaZrodelV347(unittest.TestCase):
         ok = {'instytucje': True, 'tga': True, 'rrp': False, 'soma': False, 'tgb': False, 'ilm': False, 'm3': False, 'bop': False, 'mof': False}
         self.assertEqual(zd.zrodla_meta(ok), {'n': 4, 'ok': 1})      # zbiorcze True znaczy „coś odpowiedziało”
         self.assertEqual(zd.zrodla_meta({'instytucje': 'cached'}), {'n': 4, 'ok': 4})   # z pamięci cały plik jest świeży
-        ok = {'obce': True, 'obce_in': True, 'obce_tw': 'cached', 'obce_hk': False, 'obce_br': True, 'obce_tr': False, 'obce_th': True}
-        self.assertEqual(zd.zrodla_meta(ok), {'n': 6, 'ok': 4})
+        ok = {'obce': True, 'obce_in': True, 'obce_tw': 'cached', 'obce_br': True, 'obce_tr': False, 'obce_th': True}
+        self.assertEqual(zd.zrodla_meta(ok), {'n': 5, 'ok': 4})
 
     def test_wynik_jest_liczbami_calkowitymi_do_json(self):
         r = zd.zrodla_meta({k: True for k in self.ZYWE})
@@ -46642,7 +46515,7 @@ class LiczbaZrodelV347(unittest.TestCase):
         self.assertEqual(zd.ZRODLA_META['wieloryby'], 'wezly-lancuchow')   # Binance, OKX, Bybit, KuCoin, Bitfinex to PRZEDMIOT danych (czyje portfele)
         self.assertEqual(zd.zrodla_meta({'wieloryby': True}), {'n': 1, 'ok': 1})
         self.assertEqual(zd.zrodla_meta({'wieloryby': False}), {'n': 1, 'ok': 0})
-        self.assertEqual(zd.zrodla_meta({'wieloryby': True, 'rwa-lancuch': False}), {'n': 2, 'ok': 1}, 'węzły odpowiedziały w innej części — nie milczą')
+        self.assertEqual(zd.zrodla_meta({'wieloryby': True, 'rwa-lancuch': False}), {'n': 1, 'ok': 1}, 'węzły odpowiedziały w innej części — nie milczą')
         for i in ('bybit',):   # v369: KuCoin jest od v369 także źródłem (własne API pochodnych), jak OKX i Binance wcześniej
             self.assertFalse(any(i in ((v,) if isinstance(v, str) else (v or ())) for v in zd.ZRODLA_META.values()), i)
 
@@ -50876,18 +50749,6 @@ def _v363_llama(zle_cena=True):
     return {'peggedAssets': A}
 
 
-def _v363_tether(delta=0.0, tid=1791847803):
-    u = {'currency_iso': 'usdt', 'id': tid, 'total_assets': '189666639768.5562', 'total_liabilities': str(184199691342.63233 + delta), 'shareholder_eq': '5466948425.92386235'}
-    for s, tot, res, q in (('tron', 94249445255.83038, 1004997274.394453, 0.0), ('eth', '88302633055.702652', '1989161384.804943', 0.0), ('sol', '3839919000.215753', '1015812773.011783', '3698541.306464'),
-                           ('bnb', 0, 0, 0.0), ('omni', '887961971.795665', '775616131.15141356', '32303805.0')):
-        u['totaltokens_' + s], u['reserve_balance_' + s], u['quarantined_' + s] = tot, res, q
-    # reszta obiegu w jednej dodatkowej sieci, żeby suma obiegu = zobowiązania co do grosza
-    rest = 184199691342.63233 - ((94249445255.83038 - 1004997274.394453) + (88302633055.702652 - 1989161384.804943) + (3839919000.215753 - 1015812773.011783 - 3698541.306464)
-                                 + (887961971.795665 - 775616131.15141356 - 32303805.0))
-    u['totaltokens_ton'], u['reserve_balance_ton'], u['quarantined_ton'] = str(rest), '0', 0.0
-    return {'data': {'usdt': u, 'xaut': {'id': tid}}, 'data_formatted': []}
-
-
 def _v363_circle(usdc_extra=0.0, eurc=True, n_ch=3):
     def ch(n, a, up='2026-10-13T18:13:01.881Z'):
         return {'chain': n, 'amount': str(a), 'secondaryMarketBurnedAmount': '0', 'updateDate': up}
@@ -50899,7 +50760,7 @@ def _v363_circle(usdc_extra=0.0, eurc=True, n_ch=3):
 
 
 class StableEmitenciV363(unittest.TestCase):
-    """v363 (F2Z3): kto wypuszcza stablecoiny — udziały z listy monet, raporty emitentów USDT i USDC, własna historia; część po błędzie zostaje z datą, brak ≠ zero."""
+    """v363 (F2Z3): kto wypuszcza stablecoiny — udziały z listy monet, raport emitenta USDC, własna historia; część po błędzie zostaje z datą, brak ≠ zero."""
 
     def setUp(self):
         zd.META['errors'].clear(); zd.META['ok'].clear(); zd.STE_LLAMA.clear()
@@ -50915,10 +50776,10 @@ class StableEmitenciV363(unittest.TestCase):
         def get_json(url, headers=None, timeout=30):
             if calls is not None:
                 calls.append(url)
-            k = 'llama' if 'llama.fi' in url else 'tether' if 'tether.to' in url else 'circle'
+            k = 'llama' if 'llama.fi' in url else 'circle'
             if k in kl:
                 raise kl[k]
-            return {'llama': _v363_llama(), 'tether': _v363_tether(), 'circle': _v363_circle()}[k]
+            return {'llama': _v363_llama(), 'circle': _v363_circle()}[k]
         return get_json
 
     def test_lista_monet_udzialy_zmiany_zabezpieczenie_waluty(self):
@@ -50950,23 +50811,6 @@ class StableEmitenciV363(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, 'za mało'):
             zd.parse_ste_llama({'peggedAssets': [{'symbol': 'A', 'pegType': 'peggedUSD', 'circulating': {'peggedUSD': 5e9}}]})
 
-    def test_raport_tether_sieci_i_zgodnosc(self):
-        T = zd.parse_ste_tether(_v363_tether())
-        self.assertEqual((T['t'], T['asof']), ('2026-10-12T23:30:03Z', '2026-10-12'))
-        self.assertEqual((T['liab'], T['assets'], T['eq']), (184199691343, 189666639769, 5466948426))
-        self.assertEqual([r[0] for r in T['nets'][:3]], ['Tron', 'Ethereum', 'Solana']); self.assertEqual(len(T['nets']), 5, 'sieć z zerem wybitych pominięta')
-        tron = T['nets'][0]; self.assertEqual(tron, ['Tron', round(94249445255.83038), round(1004997274.394453), 0, round(94249445255.83038 - 1004997274.394453)])
-        sol = next(r for r in T['nets'] if r[0] == 'Solana'); self.assertEqual(sol[4], round(3839919000.215753 - 1015812773.011783 - 3698541.306464), 'obieg = wybite − skarbiec − kwarantanna')
-        self.assertLess(abs(sum(r[4] for r in T['nets']) - T['liab']), 5)
-        with self.assertRaisesRegex(RuntimeError, 'różni się'):
-            zd.parse_ste_tether(_v363_tether(delta=4e9))
-        for tid in (None, 12, 4e9):
-            with self.assertRaisesRegex(RuntimeError, 'czas migawki'):
-                zd.parse_ste_tether(_v363_tether(tid=tid))
-        for zly in ({}, {'data': {}}, {'data': {'usdt': 'x'}}):
-            with self.assertRaises(RuntimeError):
-                zd.parse_ste_tether(zly)
-
     def test_raport_circle_sieci_czas_i_zgodnosc(self):
         C = zd.parse_ste_circle(_v363_circle())
         self.assertEqual(set(C), {'usdc', 'eurc'}); U = C['usdc']
@@ -50997,56 +50841,54 @@ class StableEmitenciV363(unittest.TestCase):
         calls = []
         with mock.patch.object(zd, 'get_json', self._get(calls=calls)):
             o = zd.build_stable_emitenci(None)
-        self.assertEqual(o['ok'], {'llama': True, 'tether': True, 'circle': True}); self.assertEqual(set(o['part_at']), {'llama', 'tether', 'circle'})
-        self.assertEqual(len(calls), 3); self.assertTrue({'usdt', 'usdc', 'eurc'} <= set(o['hist'])); self.assertEqual(o['hist']['usdt'], [['2026-10-12', 184199691343]])
-        self.assertEqual(o['hist']['usdc'], [['2026-10-13', o['circle']['usdc']['tot']]]); self.assertEqual(o['zm']['usdt'], {'7': None, '30': None})
+        self.assertEqual(o['ok'], {'llama': True, 'circle': True}); self.assertEqual(set(o['part_at']), {'llama', 'circle'}); self.assertNotIn('tether', o)
+        self.assertEqual(len(calls), 2); self.assertTrue({'usdc', 'eurc'} <= set(o['hist'])); self.assertNotIn('usdt', o['hist'])
+        self.assertEqual(o['hist']['usdc'], [['2026-10-13', o['circle']['usdc']['tot']]]); self.assertEqual(o['zm']['usdc'], {'7': None, '30': None})
         self.assertLess(len(json.dumps(o)), 12000, 'plik mały (kilka KB)')
         # lista monet z tego samego przebiegu (STE_LLAMA) — bez drugiego pobrania
         calls.clear()
         with mock.patch.object(zd, 'get_json', self._get(calls=calls)):
             zd.build_stable_emitenci(None, _v363_llama())
-        self.assertEqual(len(calls), 2); self.assertFalse(any('llama.fi' in c for c in calls))
+        self.assertEqual(len(calls), 1); self.assertFalse(any('llama.fi' in c for c in calls))
         # następne doby: seria rośnie, zmiana 7 dni tylko przy punkcie sprzed dokładnie 7 dni
-        prev = {'v': 1, 'at': '2026-10-13T19:20:00+00:00', 'hist': {'usdt': [['2026-10-05', 184000000000], ['2026-10-12', 184100000000]], 'usdc': [['2026-10-06', 72000000000]]}}
+        prev = {'v': 1, 'at': '2026-10-13T19:20:00+00:00', 'tether': {'liab': 184199691343}, 'part_at': {'tether': '2026-10-13T19:20:00+00:00'}, 'ok': {'tether': True}, 'hist': {'usdt': [['2026-10-05', 184000000000], ['2026-10-12', 184100000000]], 'usdc': [['2026-10-06', 72000000000]]}}
         with mock.patch.object(zd, 'get_json', self._get()):
             o = zd.build_stable_emitenci(prev)
-        self.assertEqual(o['zm']['usdt'], {'7': 184199691343 - 184000000000, '30': None})
+        self.assertFalse({'tether'} & set(o) or {'tether'} & set(o['ok']) or {'tether'} & set(o['part_at']) or 'usdt' in o['hist'] or 'usdt' in o['zm'], 'v776: dawna część znika z pliku przy pierwszej budowie')
         self.assertEqual(o['zm']['usdc']['7'], o['circle']['usdc']['tot'] - 72000000000)
 
     def test_czesc_po_bledzie_zostaje_z_wlasna_data_ale_nie_na_zawsze(self):
-        def prev(godz_tether, godz_circle):
-            return {'v': 1, 'at': (_V363_NOW - datetime.timedelta(hours=1)).isoformat(), 'ok': {}, 'part_at': {'tether': (_V363_NOW - datetime.timedelta(hours=godz_tether)).isoformat(),
-                    'circle': (_V363_NOW - datetime.timedelta(hours=godz_circle)).isoformat(), 'llama': (_V363_NOW - datetime.timedelta(hours=1)).isoformat()},
-                    'tether': {'t': 'stary-tether'}, 'circle': {'usdc': {'tot': 1}}, 'emit': {'total': 1}, 'hist': {'usdt': [['2026-10-12', 1]]}}
-        blad = {'tether': urllib.error.HTTPError('u', 429, 'Too Many', {}, None), 'circle': urllib.error.HTTPError('u', 429, 'Too Many', {}, None)}
+        def prev(godz_circle):
+            return {'v': 1, 'at': (_V363_NOW - datetime.timedelta(hours=1)).isoformat(), 'ok': {}, 'part_at': {'circle': (_V363_NOW - datetime.timedelta(hours=godz_circle)).isoformat(), 'llama': (_V363_NOW - datetime.timedelta(hours=1)).isoformat()},
+                    'circle': {'usdc': {'tot': 1}}, 'emit': {'total': 1}, 'hist': {'usdc': [['2026-10-12', 1]]}}
+        blad = {'circle': urllib.error.HTTPError('u', 429, 'Too Many', {}, None)}
         with mock.patch.object(zd, 'get_json', self._get(kl=blad)):
-            o = zd.build_stable_emitenci(prev(10, 2))
-        self.assertEqual(o['ok'], {'llama': True, 'tether': False, 'circle': False})
-        self.assertEqual(o['tether'], {'t': 'stary-tether'}); self.assertEqual(o['part_at']['tether'], (_V363_NOW - datetime.timedelta(hours=10)).isoformat(), 'własny czas pobrania części')
-        self.assertEqual(o['circle'], {'usdc': {'tot': 1}})
-        self.assertEqual(sorted(e.split(':')[0] for e in zd.META['errors']), ['Emitenci stablecoinów circle', 'Emitenci stablecoinów tether'])
+            o = zd.build_stable_emitenci(prev(2))
+        self.assertEqual(o['ok'], {'llama': True, 'circle': False})
+        self.assertEqual(o['circle'], {'usdc': {'tot': 1}}); self.assertEqual(o['part_at']['circle'], (_V363_NOW - datetime.timedelta(hours=2)).isoformat(), 'własny czas pobrania części')
+        self.assertEqual([e.split(':')[0] for e in zd.META['errors']], ['Emitenci stablecoinów circle'])
         self.assertTrue(all('429' in e for e in zd.META['errors']))
-        self.assertEqual(o['hist']['usdt'], [['2026-10-12', 1]], 'historia nie dostaje punktu z części, która zawiodła')
+        self.assertEqual(o['hist']['usdc'], [['2026-10-12', 1]], 'historia nie dostaje punktu z części, która zawiodła')
         zd.META['errors'].clear()
         with mock.patch.object(zd, 'get_json', self._get(kl=blad)):
-            o = zd.build_stable_emitenci(prev(130, 4))
-        self.assertNotIn('tether', o, 'raport starszy niż 120 h znika (brak, nie stara liczba)'); self.assertNotIn('circle', o, 'raport Circle starszy niż 3 h znika'); self.assertIn('emit', o)
+            o = zd.build_stable_emitenci(prev(4))
+        self.assertNotIn('circle', o, 'raport Circle starszy niż 3 h znika (brak, nie stara liczba)'); self.assertIn('emit', o)
         # wszystko zawiodło = wyjątek (main zostawia poprzedni plik)
-        with mock.patch.object(zd, 'get_json', self._get(kl={k: RuntimeError('offline') for k in ('llama', 'tether', 'circle')})):
+        with mock.patch.object(zd, 'get_json', self._get(kl={k: RuntimeError('offline') for k in ('llama', 'circle')})):
             with self.assertRaisesRegex(RuntimeError, 'żadne źródło'):
-                zd.build_stable_emitenci(prev(1, 1))
+                zd.build_stable_emitenci(prev(1))
         # lista monet zepsuta (za mała podaż) — błąd części, reszta działa
         zd.META['errors'].clear()
         with mock.patch.object(zd, 'get_json', self._get(kl={'llama': ValueError('zły JSON')})):
             o = zd.build_stable_emitenci(None)
-        self.assertEqual(o['ok'], {'llama': False, 'tether': True, 'circle': True}); self.assertNotIn('emit', o)
+        self.assertEqual(o['ok'], {'llama': False, 'circle': True}); self.assertNotIn('emit', o)
 
     def test_czesc_przebiegu_cache_zapamietana_lista_i_awaria(self):
         saved = {}
         zapis = lambda n, o: saved.__setitem__(n, o)   # noqa: E731
         fresh_prev = {'v': 1, 'at': (_V363_NOW - datetime.timedelta(minutes=20)).isoformat(), 'ok': {}}
         stary = {'v': 1, 'at': (_V363_NOW - datetime.timedelta(minutes=70)).isoformat(), 'ok': {}}
-        nowy = {'v': 1, 'at': 'nowy', 'ok': {'llama': True, 'tether': False, 'circle': True}}
+        nowy = {'v': 1, 'at': 'nowy', 'ok': {'llama': True, 'circle': False}}
         ok_build = mock.Mock(return_value=nowy)
 
         def run(prev, build=ok_build, llama=False):
@@ -51056,14 +50898,14 @@ class StableEmitenciV363(unittest.TestCase):
             with mock.patch.object(zd, 'previous', lambda n: prev if n == 'stable-emitenci' else None), mock.patch.object(zd, 'save', zapis), \
                  mock.patch.object(zd, 'fresh', lambda p, m: zd._ix_dt(p['at']) is not None and (_V363_NOW - zd._ix_dt(p['at'])).total_seconds() < m * 60), mock.patch.object(zd, 'build_stable_emitenci', build):
                 return zd.ste_czesc()
-        self.assertEqual(run(fresh_prev), ('cached', 'cached', 'cached')); self.assertIs(saved['stable-emitenci'], fresh_prev); ok_build.assert_not_called()
-        self.assertEqual(run(fresh_prev, llama=True), (True, False, True), 'lista monet z tego przebiegu = plik budowany od nowa (jedna wspólna odpowiedź)'); ok_build.assert_called_once_with(fresh_prev, {'x': 1})
-        self.assertEqual(run(stary), (True, False, True)); ok_build.assert_called_once_with(stary, None)
-        self.assertEqual(run(stary, llama='inny'), (True, False, True)); ok_build.assert_called_once_with(stary, None)   # lista z innego przebiegu nie jest używana
-        self.assertEqual(run(None), (True, False, True)); ok_build.assert_called_once_with(None, None)
+        self.assertEqual(run(fresh_prev), ('cached', 'cached')); self.assertIs(saved['stable-emitenci'], fresh_prev); ok_build.assert_not_called()
+        self.assertEqual(run(fresh_prev, llama=True), (True, False), 'lista monet z tego przebiegu = plik budowany od nowa (jedna wspólna odpowiedź)'); ok_build.assert_called_once_with(fresh_prev, {'x': 1})
+        self.assertEqual(run(stary), (True, False)); ok_build.assert_called_once_with(stary, None)
+        self.assertEqual(run(stary, llama='inny'), (True, False)); ok_build.assert_called_once_with(stary, None)   # lista z innego przebiegu nie jest używana
+        self.assertEqual(run(None), (True, False)); ok_build.assert_called_once_with(None, None)
         zle = mock.Mock(side_effect=RuntimeError('offline'))
-        self.assertEqual(run(stary, build=zle), (False, False, False)); self.assertIs(saved['stable-emitenci'], stary, 'poprzedni plik zostaje'); self.assertTrue(zd.META['errors'][-1].startswith('Emitenci stablecoinów:'))
-        self.assertEqual(run(None, build=zle), (False, False, False)); self.assertNotIn('stable-emitenci', saved, 'bez poprzedniego pliku i bez danych — nic')
+        self.assertEqual(run(stary, build=zle), (False, False)); self.assertIs(saved['stable-emitenci'], stary, 'poprzedni plik zostaje'); self.assertTrue(zd.META['errors'][-1].startswith('Emitenci stablecoinów:'))
+        self.assertEqual(run(None, build=zle), (False, False)); self.assertNotIn('stable-emitenci', saved, 'bez poprzedniego pliku i bez danych — nic')
 
     def test_build_krypto_zostawia_liste_monet_dla_emitentow(self):
         def get_json(url, headers=None, timeout=30):
@@ -51076,14 +50918,14 @@ class StableEmitenciV363(unittest.TestCase):
         self.assertIs(zd.ste_llama_zapamietaj({'a': 1}), zd.STE_LLAMA['j'], 'zwraca odpowiedź bez zmian')
 
     def test_zrodla_emitent_usdc_to_jedno_nowe_zrodlo(self):
-        self.assertEqual((zd.ZRODLA_META['emit_llama'], zd.ZRODLA_META['emit_tether'], zd.ZRODLA_META['emit_circle']), ('defillama', 'tether', 'circle'))
-        self.assertEqual(zd.zrodla_meta({'emit_llama': True, 'emit_tether': True, 'emit_circle': True}), {'n': 3, 'ok': 3})
-        self.assertEqual(zd.zrodla_meta({'krypto.stabc': True, 'rwa': True, 'emit_llama': True, 'emit_tether': 'cached', 'emit_circle': False}), {'n': 3, 'ok': 2}, 'lista monet i RWA to jedno źródło; milczy tylko Circle')
+        self.assertEqual((zd.ZRODLA_META['emit_llama'], zd.ZRODLA_META['emit_circle']), ('defillama', 'circle')); self.assertNotIn('emit_tether', zd.ZRODLA_META)
+        self.assertEqual(zd.zrodla_meta({'emit_llama': True, 'emit_circle': True}), {'n': 2, 'ok': 2})
+        self.assertEqual(zd.zrodla_meta({'krypto.stabc': True, 'rwa': True, 'emit_llama': True, 'emit_circle': False}), {'n': 2, 'ok': 1}, 'lista monet i RWA to jedno źródło; milczy tylko Circle')
 
     def test_main_woła_czesc_miedzy_krypto_a_top10(self):
         with open(zd.__file__, encoding='utf-8') as f:
             s = f.read()
-        i0, i1, i2 = s.index("save('krypto', build_krypto(cg_key, prev_kr))"), s.index("META['ok']['emit_llama'], META['ok']['emit_tether'], META['ok']['emit_circle'] = ste_czesc()"), s.index('# v140: TOP 10 monet w 8 sektorach')
+        i0, i1, i2 = s.index("save('krypto', build_krypto(cg_key, prev_kr))"), s.index("META['ok']['emit_llama'], META['ok']['emit_circle'] = ste_czesc()"), s.index('# v140: TOP 10 monet w 8 sektorach')
         self.assertTrue(i0 < i1 < i2, 'po bloku krypto (lista monet już zapamiętana), przed top 10')
         self.assertEqual(s.count('ste_llama_zapamietaj(get_json('), 1)
 
@@ -51101,44 +50943,39 @@ class KontrolaStableEmitenciV363(unittest.TestCase):
         cls.tmp = tmp
         cls.NOW = datetime.datetime(2026, 10, 13, 20, 20, tzinfo=datetime.timezone.utc)
 
-    def _plik(self, tether_h=6.0, circle_h=0.2, usdc=72.68e9, usdt=184.2e9, llama_usdc=72.97e9, llama_usdt=184.07e9, llama_h=0.3):
+    def _plik(self, circle_h=0.2, usdc=72.68e9, llama_usdc=72.97e9, llama_usdt=184.07e9, llama_h=0.3):
         t = lambda h: (self.NOW - datetime.timedelta(hours=h)).isoformat().replace('+00:00', 'Z')   # noqa: E731
         pa = (self.NOW - datetime.timedelta(hours=llama_h)).isoformat()
         rows = [['USDT', 'Tether', round(llama_usdt), 1, 2, 3, 'f'], ['USDC', 'USD Coin', round(llama_usdc), 1, 2, 3, 'f']]
         tot = sum(r[2] for r in rows) + 3e9
-        nets = [['Tron', round(usdt * .6) + 100, 100, 0, round(usdt * .6)], ['Ethereum', round(usdt * .4), 0, 0, round(usdt * .4)]]
-        return {'v': 1, 'at': pa, 'part_at': {'llama': pa, 'tether': pa, 'circle': pa},
+        return {'v': 1, 'at': pa, 'part_at': {'llama': pa, 'circle': pa},
                 'emit': {'total': round(tot), 'n': 3, 'rows': rows, 'inne': [3e9, 1, 1, 1, 1], 'mech': {'f': [round(tot), 1, 1, 3]}},
-                'tether': {'t': t(tether_h), 'asof': '2026-10-13', 'liab': round(usdt), 'assets': round(usdt * 1.03), 'eq': round(usdt * 1.03) - round(usdt), 'nets': nets},
                 'circle': {'usdc': {'tot': round(usdc), 'upd': t(circle_h), 'n': 2, 'rows': [['ETH', round(usdc * .7)], ['SOL', round(usdc * .3)]]}}}
 
     def test_plik_w_kontroli_wieku_i_progi(self):
         k = self.k
         self.assertIn('stable-emitenci', k.PLIKI); self.assertLess(k.PLIKI.index('stable-emitenci'), k.PLIKI.index('krypto-dzien'), 'przed plikami krypto dziennie')
         self.assertEqual(k.PLIKI[-2:], ['krypto-dzien', 'krypto-dziennik']); self.assertEqual(k.LIMIT_MIN['stable-emitenci'], 3 * 60)
-        self.assertEqual((k.STE_K_TETHER_H, k.STE_K_CIRCLE_H, k.STE_K_ZOLTE, k.STAB_ZOLTE), (30, 2, 1.0, 2.0))
-        self.assertGreater(k.STE_K_ZOLTE, 0.894, 'próg ≥ największa dobowa zmiana USDT z 365 dób (0,89%): raport emitenta bywa o dobę starszy niż lista monet')
+        self.assertEqual((k.STE_K_CIRCLE_H, k.STE_K_ZOLTE, k.STAB_ZOLTE), (2, 1.0, 2.0)); self.assertEqual(list(k.STE_K_ETYKIETA), ['circle'])
 
     def test_wiek_raportow_emitentow(self):
         k = self.k
         o = k.ste_kontrola(self._plik(), None, {}, '2026-10-13', self.NOW)
-        self.assertEqual([r[1] for r in o['rows']], ['✅', '✅']); self.assertEqual(o['uwagi'], []); self.assertEqual(o['rows'][0][2], 360)
-        o = k.ste_kontrola(self._plik(tether_h=97, circle_h=2.5), None, {}, '2026-10-13', self.NOW)
-        self.assertEqual([r[1] for r in o['rows']], ['⚠️', '⚠️']); self.assertEqual(len(o['uwagi']), 2); self.assertTrue(all('najwyżej uwaga' in r[4] for r in o['rows']))
-        j = self._plik(); del j['tether']; del j['circle']
+        self.assertEqual([r[1] for r in o['rows']], ['✅']); self.assertEqual(o['uwagi'], []); self.assertEqual(o['rows'][0][2], 12)
+        o = k.ste_kontrola(self._plik(circle_h=2.5), None, {}, '2026-10-13', self.NOW)
+        self.assertEqual([r[1] for r in o['rows']], ['⚠️']); self.assertEqual(len(o['uwagi']), 1); self.assertTrue(all('najwyżej uwaga' in r[4] for r in o['rows']))
+        j = self._plik(); del j['circle']
         o = k.ste_kontrola(j, None, {}, '2026-10-13', self.NOW)
-        self.assertEqual([r[1] for r in o['rows']], ['?', '?']); self.assertEqual(len(o['uwagi']), 2)
+        self.assertEqual([r[1] for r in o['rows']], ['?']); self.assertEqual(len(o['uwagi']), 1)
         for zly in (None, {}, {'v': 2}, 'x'):
             self.assertEqual(k.ste_kontrola(zly, None, {}, '2026-10-13', self.NOW), {'rows': [], 'uwagi': [], 'wiersze': [], 'spojnosc': []})
 
     def test_spojnosc_w_pliku(self):
         k = self.k
         o = k.ste_kontrola(self._plik(), None, {}, '2026-10-13', self.NOW)
-        self.assertEqual(o['spojnosc'], []); self.assertIn(('spójność pliku (sieci, kapitał, sumy, zabezpieczenie)', '✅'), o['wiersze'])
-        j = self._plik(); j['tether']['nets'][0][4] += 5e9; zle = k.ste_kontrola(j, None, {}, '2026-10-13', self.NOW)
-        self.assertTrue(any('suma obiegu' in z for z in zle['spojnosc'])); self.assertTrue(any('wybite − skarbiec' in z for z in zle['spojnosc']))
-        self.assertTrue(any('stable-emitenci.json' in u for u in zle['uwagi'])); self.assertIn(('spójność pliku (sieci, kapitał, sumy, zabezpieczenie)', '⚠️'), zle['wiersze'])
-        j = self._plik(); j['tether']['eq'] += 9e9; self.assertTrue(any('aktywa − kapitał' in z for z in k.ste_kontrola(j, None, {}, '2026-10-13', self.NOW)['spojnosc']))
+        self.assertEqual(o['spojnosc'], []); self.assertIn(('spójność pliku (sieci, sumy, zabezpieczenie)', '✅'), o['wiersze'])
+        j = self._plik(); j['circle']['usdc']['rows'][0][1] //= 2; zle = k.ste_kontrola(j, None, {}, '2026-10-13', self.NOW)
+        self.assertTrue(any('stable-emitenci.json' in u for u in zle['uwagi'])); self.assertIn(('spójność pliku (sieci, sumy, zabezpieczenie)', '⚠️'), zle['wiersze'])
         j = self._plik(); j['circle']['usdc']['rows'][0][1] //= 2; self.assertTrue(any('Circle USDC' in z for z in k.ste_kontrola(j, None, {}, '2026-10-13', self.NOW)['spojnosc']))
         j = self._plik(); j['emit']['total'] *= 2; self.assertTrue(any('suma monet' in z for z in k.ste_kontrola(j, None, {}, '2026-10-13', self.NOW)['spojnosc']))
         j = self._plik(); j['emit']['mech']['f'][0] //= 2; self.assertTrue(any('zabezpieczenia' in z for z in k.ste_kontrola(j, None, {}, '2026-10-13', self.NOW)['spojnosc']))
@@ -51150,9 +50987,8 @@ class KontrolaStableEmitenciV363(unittest.TestCase):
         rows = {}
         o = k.ste_kontrola(j, cmc, rows, '2026-10-13', self.NOW)
         por = [w for w in o['wiersze'] if 'różnica dziś' in w[0]]
-        self.assertEqual(len(por), 3); self.assertTrue(all(w[1] == 'ℹ️' and 'bez oceny' in w[0] for w in por), por)
-        self.assertEqual(set(rows['2026-10-13']), {'emc', 'usdc', 'usdt'}); self.assertAlmostEqual(rows['2026-10-13']['usdc'], round((72.68e9 - 72.97e9) / 72.97e9 * 100, 3), places=3)
-        self.assertAlmostEqual(rows['2026-10-13']['usdt'], round((184.2e9 - 184.07e9) / 184.07e9 * 100, 3), places=3)
+        self.assertEqual(len(por), 2); self.assertTrue(all(w[1] == 'ℹ️' and 'bez oceny' in w[0] for w in por), por)
+        self.assertEqual(set(rows['2026-10-13']), {'emc', 'usdc'}); self.assertAlmostEqual(rows['2026-10-13']['usdc'], round((72.68e9 - 72.97e9) / 72.97e9 * 100, 3), places=3)
         # 8 dni historii o stałej różnicy: dzisiejsza taka sama = ✅
         hist = {'2026-10-%02d' % d: {'emc': -8.8 + (d % 3) * .02, 'usdc': -0.4 + (d % 2) * .03, 'usdt': 0.07} for d in range(4, 12)}
         rows = dict(hist)
@@ -51171,7 +51007,7 @@ class KontrolaStableEmitenciV363(unittest.TestCase):
         self.assertTrue(any('bez porównania' in w[0] and w[1] == 'ℹ️' for w in o['wiersze'])); self.assertNotIn('emc', rows.get('2026-10-13', {})); self.assertNotIn('usdc', rows.get('2026-10-13', {}))
         rows = {}
         o = k.ste_kontrola(j, None, rows, '2026-10-13', self.NOW)
-        self.assertEqual(set(rows['2026-10-13']), {'usdc', 'usdt'}, 'bez cmc.json: dwa porównania z emitentami')
+        self.assertEqual(set(rows['2026-10-13']), {'usdc'}, 'bez cmc.json: jedno porównanie z emitentem')
 
     def test_historia_csv_zapis_odczyt(self):
         k = self.k
@@ -56744,7 +56580,7 @@ class UsdtSkarbiecV377(unittest.TestCase):
         self.assertEqual(zd.zrodla_meta({'usdt_eth': True, 'usdt_tron': True}), {'n': 2, 'ok': 2}); self.assertEqual(zd.zrodla_meta({'usdt_eth': True, 'usdt_tron': False}), {'n': 2, 'ok': 1})
         with open(zd.__file__, encoding='utf-8') as f:
             s = f.read()
-        i0, i1, i2 = s.index("META['ok']['emit_llama'], META['ok']['emit_tether'], META['ok']['emit_circle'] = ste_czesc()"), s.index("META['ok']['usdt_eth'], META['ok']['usdt_tron'] = usk_czesc()"), s.index('# v140: TOP 10 monet w 8 sektorach')
+        i0, i1, i2 = s.index("META['ok']['emit_llama'], META['ok']['emit_circle'] = ste_czesc()"), s.index("META['ok']['usdt_eth'], META['ok']['usdt_tron'] = usk_czesc()"), s.index('# v140: TOP 10 monet w 8 sektorach')
         self.assertTrue(i0 < i1 < i2, 'zaraz po emitentach stablecoinów, przed top 10'); self.assertEqual(s.count('usk_czesc()'), 2)   # definicja + jedno wywołanie
 
 
@@ -56790,7 +56626,7 @@ class UsdtHistoriaSpójnaV20261123(unittest.TestCase):
 
 
 class KontrolaUsdtSkarbiecV377(unittest.TestCase):
-    """v377: kontrola dzienna — plik w wieku plików, wiek odczytu każdej sieci, spójność w pliku, porównanie z raportem emitenta wyłącznie jako informacja (ℹ️)."""
+    """v377: kontrola dzienna — plik w wieku plików, wiek odczytu każdej sieci, spójność w pliku."""
 
     @classmethod
     def setUpClass(cls):
@@ -56813,9 +56649,6 @@ class KontrolaUsdtSkarbiecV377(unittest.TestCase):
         o['hist']['skarb'] = [['2026-10-15', bal_e + bal_t]]; o['hist']['eth'] = [['2026-10-15', bal_e]]; o['hist']['tron'] = [['2026-10-15', bal_t]]
         return json.loads(json.dumps(o))
 
-    def _ste(self, t='2026-10-14T23:30:00Z', wybite=88302633056, skarb_e=1959761385, skarb_t=1131852227):
-        return {'tether': {'t': t, 'nets': [['Tron', 94248192941, skarb_t, 0, 94248192941 - skarb_t], ['Ethereum', wybite, skarb_e, 0, wybite - skarb_e]]}}
-
     def test_plik_wpiety_w_kontroli_wieku_pliku(self):
         k = self.k
         self.assertEqual(k.PLIKI[-2:], ['krypto-dzien', 'krypto-dziennik']); self.assertIn('usdt-skarbiec', k.PLIKI); self.assertLess(k.PLIKI.index('usdt-skarbiec'), k.PLIKI.index('krypto-dzien'))
@@ -56823,22 +56656,22 @@ class KontrolaUsdtSkarbiecV377(unittest.TestCase):
         self.assertIn('usdt_eth', k.AW_BEZ_BLEDU); self.assertIn('usdt_tron', k.AW_BEZ_BLEDU)
 
     def test_wiek_odczytu_sieci_i_brak_czesci(self):
-        U = self.k.usk_kontrola(self._plik(), None, self.NOW)
+        U = self.k.usk_kontrola(self._plik(), self.NOW)
         self.assertEqual([(r[0], r[1]) for r in U['rows']], [('USDT skarbiec — odczyt sieci Ethereum', '✅'), ('USDT skarbiec — odczyt sieci Tron', '✅')]); self.assertEqual(U['uwagi'], []); self.assertEqual(U['spojnosc'], [])
-        U = self.k.usk_kontrola(self._plik(eth_h=3.2, tron_h=2.9), None, self.NOW)
+        U = self.k.usk_kontrola(self._plik(eth_h=3.2, tron_h=2.9), self.NOW)
         self.assertEqual([r[1] for r in U['rows']], ['⚠️', '✅']); self.assertEqual(len(U['uwagi']), 1); self.assertIn('Ethereum', U['uwagi'][0])
         j = self._plik(); del j['tron']
-        U = self.k.usk_kontrola(j, None, self.NOW)
+        U = self.k.usk_kontrola(j, self.NOW)
         self.assertEqual(U['rows'][1][1], '?'); self.assertTrue(any('brak tej części' in u for u in U['uwagi']))
-        self.assertEqual(self.k.usk_kontrola(None, None, self.NOW), {'rows': [], 'uwagi': [], 'wiersze': [], 'spojnosc': []}); self.assertEqual(self.k.usk_kontrola({'v': 2}, None, self.NOW)['rows'], [])
+        self.assertEqual(self.k.usk_kontrola(None, self.NOW), {'rows': [], 'uwagi': [], 'wiersze': [], 'spojnosc': []}); self.assertEqual(self.k.usk_kontrola({'v': 2}, self.NOW)['rows'], [])
 
     def test_spojnosc_w_pliku_kazda_usterka_osobno(self):
         def zle(zmien, szukaj):
             j = self._plik(); zmien(j)
-            U = self.k.usk_kontrola(j, None, self.NOW)
+            U = self.k.usk_kontrola(j, self.NOW)
             self.assertTrue(any(szukaj in z for z in U['spojnosc']), (szukaj, U['spojnosc'])); self.assertIn(('spójność pliku (saldo, podaż, 30 dób, zdarzenia, historia)', '⚠️'), U['wiersze'])
             self.assertTrue(all(r[1] in ('✅', '⚠️', '?') for r in U['rows']), 'najwyżej ⚠️')
-        self.assertEqual(self.k.usk_kontrola(self._plik(), None, self.NOW)['wiersze'], [('spójność pliku (saldo, podaż, 30 dób, zdarzenia, historia)', '✅')])
+        self.assertEqual(self.k.usk_kontrola(self._plik(), self.NOW)['wiersze'], [('spójność pliku (saldo, podaż, 30 dób, zdarzenia, historia)', '✅')])
         zle(lambda j: j['eth'].update(bal=-1), 'brak salda'); zle(lambda j: j['eth'].update(bal=j['eth']['sup'] + 1), 'większe niż podaż'); zle(lambda j: j['eth'].update(sup=None), 'brak podaży')
         zle(lambda j: j['tron'].update(dni=j['tron']['dni'][1:]), '29 dób zamiast 30')
         zle(lambda j: j['tron']['dni'][5].__setitem__(0, '2026-01-01'), 'nie są kolejnymi')
@@ -56848,25 +56681,11 @@ class KontrolaUsdtSkarbiecV377(unittest.TestCase):
         zle(lambda j: j['eth']['ost'].__setitem__('r', ['2026-12-01T00:00:00Z', 1]), 'z przyszłości'); zle(lambda j: j['eth']['ost'].__setitem__('r', ['zły', 1]), 'zły kształt')
         zle(lambda j: j['hist']['skarb'].__setitem__(0, ['2026-10-15', 5]), 'razem')
 
-    def test_porownanie_z_raportem_emitenta_tylko_informacja(self):
-        U = self.k.usk_kontrola(self._plik(), self._ste(), self.NOW)
-        W = [w for w in U['wiersze'] if w[1] == 'ℹ️']
-        self.assertEqual(len(W), 2); self.assertEqual(U['uwagi'], [])
-        self.assertIn('Ethereum: skarbiec w sieci 2,11 mld, w raporcie emitenta 1,96 mld', W[0][0]); self.assertIn('różnica 150 mln', W[0][0]); self.assertIn('podaż w sieci 88,30 mld a „wybite” w raporcie 88,30 mld (+0,000%', W[0][0])
-        self.assertIn('Tron: skarbiec w sieci 1,17 mld, w raporcie emitenta 1,13 mld', W[1][0]); self.assertIn('różnica 40 mln', W[1][0])
-        # emisja po raporcie wyjaśnia różnicę podaży; duża rozbieżność (zła liczba w raporcie) nadal tylko informacja — nigdy ⚠️ z porównania
-        U = self.k.usk_kontrola(self._plik(), self._ste(wybite=70000000000, t='2026-10-01T00:00:00Z'), self.NOW)
-        self.assertEqual(U['uwagi'], []); self.assertTrue(any('po raporcie była emisja lub umorzenie' in w[0] for w in U['wiersze']))
-        U = self.k.usk_kontrola(self._plik(), self._ste(wybite=70000000000), self.NOW)
-        self.assertTrue(any('bez emisji i umorzeń po raporcie' in w[0] and '+26,1' in w[0] for w in U['wiersze'])); self.assertEqual(U['uwagi'], []); self.assertEqual(U['spojnosc'], [])
-        self.assertEqual([w for w in self.k.usk_kontrola(self._plik(), None, self.NOW)['wiersze'] if w[1] == 'ℹ️'], [], 'bez raportu emitenta — bez porównania')
-        self.assertEqual([w for w in self.k.usk_kontrola(self._plik(), {'tether': {'t': 'zły', 'nets': []}}, self.NOW)['wiersze'] if w[1] == 'ℹ️'], [])
-
     def test_wpiecie_w_kontrole_i_linia_raportu(self):
         base = os.path.dirname(os.path.abspath(__file__))
         with open(os.path.join(base, 'narzedzia', 'kontrola.py'), encoding='utf-8') as f:
             s = f.read()
-        i1, i2, i3, i4 = s.index("U_ = usk_kontrola(files.get('usdt-skarbiec'), files.get('stable-emitenci'))"), s.index('# 3d. v115: zgodność liczb'), s.index("suk_ = Z.get('usdt-skarbiec')"), s.index("sez_ = Z.get('stable-emitenci')")
+        i1, i2, i3, i4 = s.index("U_ = usk_kontrola(files.get('usdt-skarbiec'))"), s.index('# 3d. v115: zgodność liczb'), s.index("suk_ = Z.get('usdt-skarbiec')"), s.index("sez_ = Z.get('stable-emitenci')")
         self.assertTrue(i1 < i2 and i3 < i4, 'blok przed zgodnością liczb 3d, linia raportu osobno')
         self.assertIn("R['zgodnosc']['usdt-skarbiec'] = {'spojnosc': U_['spojnosc'], 'wiersze': U_['wiersze']} if (U_['rows'] or U_['wiersze']) else None", s)
 
@@ -60002,10 +59821,10 @@ class StableSeriaV388(unittest.TestCase):
         kl = kl or {}
 
         def get_json(url, headers=None, timeout=30):
-            k = 'llama' if 'llama.fi' in url else 'tether' if 'tether.to' in url else 'circle'
+            k = 'llama' if 'llama.fi' in url else 'circle'
             if k in kl:
                 raise kl[k]
-            return {'llama': _v363_llama(), 'tether': _v363_tether(), 'circle': _v363_circle()}[k]
+            return {'llama': _v363_llama(), 'circle': _v363_circle()}[k]
         return get_json
 
     def test_punkt_serii_z_listy_monet_i_zmiany_z_dokladnie_tylu_dob(self):
@@ -64291,17 +64110,15 @@ class KontrolaIndieV399(unittest.TestCase):
         self.assertEqual(src.count("sin_ = Z.get('indie')"), 1)
 
 
-# ===================== v400 (F11Z13): Chiny, Tajwan, Hongkong — Chiny: krzywa i Shibor, Tajwan: put/call i pozycje, Hongkong: krótka sprzedaż, CSI 300 (data/chiny-tw.json) =====================
+# ===================== v400 (F11Z13): Chiny i Tajwan — Chiny: krzywa i Shibor, Tajwan: put/call i pozycje, CSI 300 (data/chiny-tw.json) =====================
 # Nagrania odpowiedzi źródeł z 17.10.2026 w zwartej postaci prawdziwych liczb (krzywa: termin i rentowność 45 pierwszych terminów dnia 16.10 i 16.09.2026; Shibor: 16 dni; put/call: 20 sesji; pozycje: 3 wiersze;
-# CSI 300: 49 sesji od 3.08.2026; Hongkong: plik dnia 14.11.2025 skrócony do 12 wierszy spółek i pełnych sum). Odpowiedzi składa pomocnik w układzie prawdziwych odpowiedzi; sieć tylko przez get_bytes_maks (zaślepka), zegar przypięty.
+# CSI 300: 49 sesji od 3.08.2026). Odpowiedzi składa pomocnik w układzie prawdziwych odpowiedzi; sieć tylko przez get_bytes_maks (zaślepka), zegar przypięty.
 _V400_KRZ_NOW = [('0.083', '0.9934'), ('0.25', '1.1568'), ('0.5', '1.1600'), ('0.75', '1.1475'), ('1.0', '1.1794'), ('2.0', '1.2529'), ('3.0', '1.2724'), ('4.0', '1.3269'), ('5.0', '1.3813'), ('6.0', '1.4258'), ('7.0', '1.4702'), ('8.0', '1.5297'), ('9.0', '1.5891'), ('10.0', '1.6486'), ('11.0', '1.7018'), ('12.0', '1.7550'), ('13.0', '1.8081'), ('14.0', '1.8613'), ('15.0', '1.9145'), ('16.0', '1.9435'), ('17.0', '1.9724'), ('18.0', '2.0014'), ('19.0', '2.0303'), ('20.0', '2.0593'), ('21.0', '2.0595'), ('22.0', '2.0596'), ('23.0', '2.0598'), ('24.0', '2.0600'), ('25.0', '2.0602'), ('26.0', '2.0603'), ('27.0', '2.0605'), ('28.0', '2.0607'), ('29.0', '2.0608'), ('30.0', '2.0610'), ('31.0', '2.0668'), ('32.0', '2.0725'), ('33.0', '2.0783'), ('34.0', '2.0840'), ('35.0', '2.0898'), ('36.0', '2.0955'), ('37.0', '2.1013'), ('38.0', '2.1070'), ('39.0', '2.1128'), ('40.0', '2.1185'), ('41.0', '2.1268')]
 _V400_KRZ_PREV = [('0.083', '1.1374'), ('0.25', '1.1805'), ('0.5', '1.2017'), ('0.75', '1.2105'), ('1.0', '1.2303'), ('2.0', '1.2440'), ('3.0', '1.2516'), ('4.0', '1.3311'), ('5.0', '1.4105'), ('6.0', '1.4662'), ('7.0', '1.5219'), ('8.0', '1.5764'), ('9.0', '1.6310'), ('10.0', '1.6855'), ('11.0', '1.7418'), ('12.0', '1.7982'), ('13.0', '1.8545'), ('14.0', '1.9109'), ('15.0', '1.9672'), ('16.0', '1.9994'), ('17.0', '2.0316'), ('18.0', '2.0638'), ('19.0', '2.0960'), ('20.0', '2.1282'), ('21.0', '2.1292'), ('22.0', '2.1302'), ('23.0', '2.1311'), ('24.0', '2.1321'), ('25.0', '2.1331'), ('26.0', '2.1341'), ('27.0', '2.1351'), ('28.0', '2.1360'), ('29.0', '2.1370'), ('30.0', '2.1380'), ('31.0', '2.1444'), ('32.0', '2.1508'), ('33.0', '2.1572'), ('34.0', '2.1636'), ('35.0', '2.1701'), ('36.0', '2.1765'), ('37.0', '2.1829'), ('38.0', '2.1893'), ('39.0', '2.1957'), ('40.0', '2.2021'), ('41.0', '2.2111')]
 _V400_SHIBOR = [('2026-10-16', '1.2640', '1.3390', '1.3500', '1.4090', '1.4300', '1.4470', '1.4605', '1.4705'), ('2026-10-15', '1.2660', '1.3460', '1.3493', '1.4111', '1.4300', '1.4478', '1.4630', '1.4740'), ('2026-10-14', '1.2690', '1.3484', '1.3530', '1.4108', '1.4300', '1.4480', '1.4649', '1.4748'), ('2026-10-13', '1.2880', '1.3410', '1.3500', '1.4125', '1.4300', '1.4500', '1.4690', '1.4780'), ('2026-10-12', '1.2960', '1.3460', '1.3500', '1.4140', '1.4300', '1.4500', '1.4690', '1.4790'), ('2026-10-10', '1.2933', '1.3310', '1.3513', '1.4178', '1.4300', '1.4500', '1.4700', '1.4800'), ('2026-10-09', '1.3130', '1.3410', '1.3630', '1.4180', '1.4300', '1.4500', '1.4700', '1.4800'), ('2026-10-08', '1.3756', '1.3900', '1.3878', '1.4200', '1.4300', '1.4500', '1.4700', '1.4800'), ('2026-09-30', '1.3620', '1.3710', '1.3980', '1.4210', '1.4300', '1.4500', '1.4700', '1.4800'), ('2026-09-29', '1.3451', '1.3830', '1.3839', '1.4237', '1.4300', '1.4500', '1.4700', '1.4800'), ('2026-09-28', '1.3610', '1.3893', '1.3990', '1.4266', '1.4300', '1.4500', '1.4700', '1.4800'), ('2026-09-24', '1.3640', '1.4000', '1.4180', '1.4260', '1.4300', '1.4500', '1.4700', '1.4800'), ('2026-09-23', '1.3613', '1.3840', '1.4300', '1.4253', '1.4300', '1.4501', '1.4701', '1.4801'), ('2026-09-22', '1.3640', '1.3893', '1.4350', '1.4233', '1.4300', '1.4510', '1.4710', '1.4810'), ('2026-09-21', '1.3640', '1.4063', '1.4490', '1.4234', '1.4300', '1.4500', '1.4700', '1.4800'), ('2026-09-20', '1.3650', '1.4100', '1.4450', '1.4240', '1.4310', '1.4500', '1.4700', '1.4800')]
 _V400_PC = [('20261016', '396499', '446741', '88.75', '55093', '81497', '67.60'), ('20261015', '191704', '255629', '74.99', '77287', '127036', '60.84'), ('20261014', '337868', '326539', '103.47', '50695', '68105', '74.44'), ('20261013', '204511', '230410', '88.76', '77121', '111852', '68.95'), ('20261012', '344631', '336728', '102.35', '57681', '68037', '84.78'), ('20261008', '130442', '149694', '87.14', '70195', '87550', '80.18'), ('20261007', '299525', '316721', '94.57', '50633', '61560', '82.25'), ('20261006', '174220', '161456', '107.91', '87176', '91317', '95.47'), ('20261005', '169815', '166886', '101.76', '67328', '73226', '91.95'), ('20261002', '298761', '335069', '89.16', '41414', '51228', '80.84'), ('20261001', '151488', '166271', '91.11', '63998', '77538', '82.54'), ('20260930', '342714', '345481', '99.20', '41366', '51342', '80.57'), ('20260929', '291089', '322025', '90.39', '47553', '63148', '75.30'), ('20260924', '125974', '104015', '121.11', '59603', '69848', '85.33'), ('20260923', '342337', '357206', '95.84', '38859', '48680', '79.83'), ('20260922', '244784', '241413', '101.40', '76931', '88093', '87.33'), ('20260921', '156156', '124823', '125.10', '59117', '61452', '96.20'), ('20260918', '329902', '332047', '99.35', '35415', '46401', '76.32'), ('20260917', '204410', '190616', '107.24', '58457', '76415', '76.50'), ('20260916', '375087', '352656', '106.36', '31098', '37215', '83.56')]
 _V400_INST = '[{"Date":"20261016","Item":"自營商","TradingVolume(Long)":"354667","TradingValue(Long)(Millions)":"161753","TradingVolume(Short)":"327268","TradingValue(Short)(Millions)":"178260","TradingVolume(Net)":"27399","TradingValue(Net)(Millions)":"-16507","OpenInterest(Long)":"226701","ContractValueOfOpenInterest(Long)(Millions)":"132412","OpenInterest(Short)":"515428","ContractValueOfOpenInterest(Short)(Millions)":"346527","OpenInterest(Net)":"-288727","ContractValueOfOpenInterest(Net)(Millions)":"-214115"},\n{"Date":"20261016","Item":"投信","TradingVolume(Long)":"10216","TradingValue(Long)(Millions)":"95359","TradingVolume(Short)":"14646","TradingValue(Short)(Millions)":"60833","TradingVolume(Net)":"-4430","TradingValue(Net)(Millions)":"34526","OpenInterest(Long)":"101989","ContractValueOfOpenInterest(Long)(Millions)":"831958","OpenInterest(Short)":"13803","ContractValueOfOpenInterest(Short)(Millions)":"26934","OpenInterest(Net)":"88186","ContractValueOfOpenInterest(Net)(Millions)":"805024"},\n{"Date":"20261016","Item":"外資及陸資","TradingVolume(Long)":"1044587","TradingValue(Long)(Millions)":"1276701","TradingVolume(Short)":"1024848","TradingValue(Short)(Millions)":"1228504","TradingVolume(Net)":"19739","TradingValue(Net)(Millions)":"48197","OpenInterest(Long)":"301161","ContractValueOfOpenInterest(Long)(Millions)":"284820","OpenInterest(Short)":"880426","ContractValueOfOpenInterest(Short)(Millions)":"1420535","OpenInterest(Net)":"-579265","ContractValueOfOpenInterest(Net)(Millions)":"-1135715"}]'
 _V400_CSI = [('20260803', 4561.82, 4572.59, 4529.19, 4543.18, -45.02, -0.98, 23204258400.0), ('20260804', 4566.94, 4613.69, 4555.25, 4600.93, 57.75, 1.27, 24207361100.0), ('20260805', 4550.19, 4679.86, 4550.19, 4658.15, 57.22, 1.24, 27692191900.0), ('20260806', 4621.8, 4675.65, 4611.07, 4651.31, -6.85, -0.15, 24751073000.0), ('20260807', 4656.1, 4706.73, 4649.58, 4694.44, 43.13, 0.93, 23907202000.0), ('20260810', 4698.82, 4714.46, 4659.47, 4702.02, 7.59, 0.16, 21307599600.0), ('20260811', 4689.45, 4715.88, 4660.47, 4663.79, -38.24, -0.81, 20969909800.0), ('20260812', 4660.47, 4700.43, 4657.69, 4690.92, 27.13, 0.58, 18493914800.0), ('20260813', 4716.97, 4727.23, 4661.88, 4663.95, -26.97, -0.57, 21549961500.0), ('20260814', 4672.98, 4676.71, 4637.13, 4665.88, 1.93, 0.04, 17843069600.0), ('20260817', 4672.28, 4742.4, 4662.72, 4741.1, 75.22, 1.61, 19056928600.0), ('20260818', 4734.07, 4744.01, 4687.53, 4725.81, -15.28, -0.32, 20424551400.0), ('20260819', 4660.06, 4674.38, 4568.07, 4588.7, -137.12, -2.9, 24407009000.0), ('20260820', 4613.3, 4631.13, 4569.23, 4592.75, 4.05, 0.09, 20087418900.0), ('20260821', 4585.44, 4629.0, 4579.26, 4618.9, 26.14, 0.57, 17107589100.0), ('20260824', 4620.95, 4621.39, 4527.49, 4563.13, -55.77, -1.21, 20661687200.0), ('20260825', 4542.24, 4573.38, 4523.02, 4552.03, -11.09, -0.24, 17151016800.0), ('20260826', 4549.43, 4612.04, 4542.84, 4590.79, 38.76, 0.85, 18457816900.0), ('20260827', 4594.48, 4631.35, 4584.99, 4630.28, 39.48, 0.86, 20201725000.0), ('20260828', 4615.84, 4643.34, 4608.46, 4609.18, -21.1, -0.46, 18098949500.0), ('20260831', 4561.99, 4625.09, 4557.35, 4625.09, 15.91, 0.35, 23744764000.0), ('20260901', 4618.73, 4640.08, 4604.77, 4611.44, -13.65, -0.3, 21486958100.0), ('20260902', 4581.51, 4583.27, 4534.39, 4547.96, -63.48, -1.38, 18699188800.0), ('20260903', 4570.91, 4585.99, 4536.92, 4552.58, 4.62, 0.1, 18224406000.0), ('20260904', 4575.32, 4602.2, 4530.76, 4548.05, -4.53, -0.1, 19699742800.0), ('20260907', 4567.89, 4580.7, 4545.41, 4575.02, 26.97, 0.59, 18321847000.0), ('20260908', 4575.99, 4587.73, 4546.31, 4558.74, -16.29, -0.36, 17356669400.0), ('20260909', 4578.51, 4581.9, 4548.36, 4572.6, 13.86, 0.3, 15800443300.0), ('20260910', 4550.19, 4569.83, 4533.66, 4548.39, -24.21, -0.53, 14692255200.0), ('20260911', 4514.3, 4520.17, 4461.57, 4510.16, -38.23, -0.84, 20423002700.0), ('20260914', 4474.95, 4504.49, 4473.27, 4480.08, -30.07, -0.67, 14948841800.0), ('20260915', 4473.81, 4496.96, 4444.63, 4450.04, -30.04, -0.67, 14271809500.0), ('20260916', 4449.88, 4483.36, 4417.6, 4480.27, 30.23, 0.68, 16349452300.0), ('20260917', 4463.62, 4495.83, 4453.92, 4460.16, -20.11, -0.45, 17002564200.0), ('20260918', 4492.32, 4523.09, 4480.59, 4507.39, 47.24, 1.06, 18992416600.0), ('20260921', 4524.34, 4540.55, 4512.15, 4539.57, 32.17, 0.71, 18636154200.0), ('20260922', 4569.87, 4583.38, 4537.04, 4544.59, 5.02, 0.11, 17786387600.0), ('20260923', 4547.61, 4547.69, 4513.45, 4517.28, -27.31, -0.6, 15714382900.0), ('20260924', 4499.86, 4500.2, 4439.14, 4439.14, -78.13, -1.73, 15196578700.0), ('20260928', 4423.82, 4423.82, 4323.57, 4340.76, -98.39, -2.22, 17127737300.0), ('20260929', 4335.81, 4359.3, 4324.53, 4345.21, 4.45, 0.1, 14812946600.0), ('20260930', 4356.8, 4368.61, 4341.88, 4357.62, 12.41, 0.29, 16294962600.0), ('20261008', 4354.93, 4383.57, 4289.79, 4310.28, -47.34, -1.09, 19155271100.0), ('20261009', 4297.25, 4330.74, 4239.74, 4317.25, 6.98, 0.16, 19918741600.0), ('20261012', 4305.91, 4334.29, 4279.71, 4287.98, -29.28, -0.68, 18071733100.0), ('20261013', 4236.95, 4310.33, 4216.86, 4275.68, -12.3, -0.29, 18043410300.0), ('20261014', 4259.33, 4281.46, 4214.01, 4217.68, -58.0, -1.36, 16921977700.0), ('20261015', 4145.95, 4176.09, 4115.07, 4166.01, -51.67, -1.23, 21277632300.0), ('20261016', 4189.26, 4206.89, 4127.94, 4170.61, 4.6, 0.11, 18470516800.0)]
-_V400_HK = "<html>\n<head>\n<meta name='MS.LOCALE' content='EN-US'>\n<title>Hong Kong Exchanges and Clearing Limited</title>\n<meta http-equiv='Content-Type' content='text/html; charset=iso-8859-1'>\n<meta http-equiv='X-UA-Compatible' content='IE=edge,chrome=1'>\n<meta http-equiv='Content-Language' content='en'>\n<link rel='stylesheet' href='/nonCMS/css/smstat_dayquot_noncms.css'>\n<style type='text/css'media='screen'>\n<!--\npre {\npadding: none;\nmargin:  0;\n}\n-->\n</style>\n</head>\n<body class='hkex-popup' bgcolor='#FFFFFF' leftmargin='10' topmargin='10' marginwidth='0' marginheight='0'\nlink='#333333' vlink='#336699' text='#333333'>\n<pre><font size='1'>\n          Short Selling Turnover (Main Board) up to day close today\n          SHORTSELL REPORT   TRADING DATE : 14 NOV 2025 (FRIDAY)\n\n                                          Turnover\n  CODE   NAME OF STOCK               (SH)            ($)\n\n      1  CKH HOLDINGS           1,833,000    100,046,125\n      2  CLP HOLDINGS             613,000     42,108,375\n      3  HK & CHINA GAS         4,763,000     35,377,920\n      4  WHARF HOLDINGS         1,130,000     27,716,300\n      5  HSBC HOLDINGS          3,758,000    426,306,000\n      6  POWER ASSETS             445,500     23,005,150\n      8  PCCW                     409,000      2,466,610\n     10  HANG LUNG GROUP          200,000      3,227,490\n     11  HANG SENG BANK           178,800     27,095,450\n     12  HENDERSON LAND         2,072,000     63,735,380\n     13  HUTCHMED                 565,000     13,510,030\n     14  HYSAN DEV                 78,000      1,402,260\n  ...\n\nTotal No. of all Securities recording Short Selling                        :   800\nTotal No. of Designated Securities (excluding ETP) recording Short Selling :   716\nTotal No. of Designated Securities (ETP only) recording Short Selling      :    84\nTotal No. of all Designated Securities recording Short Selling             :   800\n\n\n(A) Short Selling of Designated Securities (excluding ETP)\n    Short Selling Turnover Total Shares (SH)                  :      1,535,251,570\n    Short Selling Turnover Total Value ($)                    : CNY     44,527,981\n    Short Selling Turnover Total Value ($)                    : HKD 29,749,655,112\n\nTotal market turnover                                         : HKD232,788,089,129\nShort Selling of Designated Securities (excluding ETP) as % total turnover :   13%\n\n\n(B) Short Selling of Designated Securities (ETP only)\n    Short Selling Turnover Total Shares (SH)                  :        465,174,804\n    Short Selling Turnover Total Value ($)                    : CNY      5,822,763\n    Short Selling Turnover Total Value ($)                    : HKD  4,956,245,578\n    Short Selling Turnover Total Value ($)                    : USD        693,786\n\nTotal market turnover                                         : HKD232,788,089,129\nShort Selling of Designated Securities (ETP only) as % total turnover      :    2%\n\n\n(C) Short Selling of all Designated Securities\n    Short Selling Turnover Total Shares (SH)                  :      2,000,426,374\n    Short Selling Turnover Total Value ($)                    : CNY     50,350,744\n    Short Selling Turnover Total Value ($)                    : HKD 34,705,900,690\n    Short Selling Turnover Total Value ($)                    : USD        693,786\n\nTotal market turnover                                         : HKD232,788,089,129\nShort Selling of all Designated Securities as % total turnover             :   15%\n\n\n\n*Total No. of non-Designated Securities recording Short Selling            :     0\n    Short Selling Turnover Total Shares (SH)                  :                  0\n    Short Selling Turnover Total Value ($)                    : HKD              0\n\n*Short selling of non-Designated Securities is allowable only by respective\nliquidity providers and hedging participants for their respective liquidity\nprovision and hedging purpose.\n% Stocks Traded in Non HKD Currency\n\n</font></pre>\n</body>\n</html>\n"
-_V400_HK_PUSTY = '<html>\n<head>\n<meta name=\'MS.LOCALE\' content=\'EN-US\'>\n<meta http-equiv=\'Content-Type\' content=\'text/html; charset=iso-8859-1\'>\n<link rel=\'stylesheet\' href=\'/css/hkex_css.css\' type=\'text/css\'>\n<style type=\'text/css\'media=\'screen\'>\n<!--\npre {\npadding: none;\nmargin:  0;\n}\n-->\n</style>\n</head>\n<body class=\'hkex-popup\' bgcolor=\'#FFFFFF\' leftmargin=\'10\' topmargin=\'10\' marginwidth=\'0\' marginheight=\'0\'\nlink=\'#333333\' vlink=\'#336699\' text=\'#333333\'>\n<pre><font size=\'1\'>\nShort Selling Turnover (Main Board) up to day close today will be available after day close.\n\nFor Short Selling Turnover (Main Board) of half-day trading days on the eves of Christmas, New Year\nand Lunar New Year, please refer to Short Selling Turnover (Main Board) up to morning close today.\n</font></pre>\n<script type="text/javascript"  src="/vZ78ZY3Qm3/Ok/QzPESAOb/GNuN8Nba1p/Sx16b2w0Ag/RDw-/A2JQK2AW?v=a944c8d6-ed70-0c00-6050-389c3d2f1733" defer></script></body>\n</html>\n'
 _V400_NOW = datetime.datetime(2026, 10, 17, 12, 0, tzinfo=datetime.timezone.utc)   # sobota po piątkowej sesji (16.10.2026)
 _V400_DNI = ('2026-10-16', '2026-09-16')
 
@@ -64331,8 +64148,8 @@ def _v400_csi_odp(wiersze=None, kod='200', indeks='000300'):
 
 
 def _v400_swiat(calls, **opc):
-    """Zaślepka get_bytes_maks: adres → nagranie (krzywa: sondy okna i strony dnia; Shibor; Tajwan; CSI; Hongkong). opc: blad={fragment adresu: wyjątek}, krz_now / krz_prev: lista (termin, rentowność) zamiast nagrania,
-    probe_now: dzień najnowszej sesji w sondzie, shibor / pc / inst / csi / hk: własna odpowiedź (bajty)."""
+    """Zaślepka get_bytes_maks: adres → nagranie (krzywa: sondy okna i strony dnia; Shibor; Tajwan; CSI). opc: blad={fragment adresu: wyjątek}, krz_now / krz_prev: lista (termin, rentowność) zamiast nagrania,
+    probe_now: dzień najnowszej sesji w sondzie, shibor / pc / inst / csi: własna odpowiedź (bajty)."""
     import re as _re
     krz = {'2026-10-16': opc.get('krz_now', _V400_KRZ_NOW), '2026-09-16': opc.get('krz_prev', _V400_KRZ_PREV)}
 
@@ -64358,26 +64175,21 @@ def _v400_swiat(calls, **opc):
             return opc.get('inst', _V400_INST.encode())
         if 'index-perf' in url:
             return opc.get('csi', _v400_csi_odp())
-        if 'ASHTMAIN' in url:
-            return opc.get('hk', _V400_HK_PUSTY.encode('latin-1'))
         raise AssertionError('nieoczekiwany adres ' + url)
     return gb
 
 
-def _v400_plik(hk=True):
-    """Plik chiny-tw.json zbudowany przez zbieracz na nagraniach (wszystkie pięć części; Hongkong z nagrania z 14.11.2025 wpisany jako wiersz) — wspólny dla testów zbieracza i kontroli."""
+def _v400_plik():
+    """Plik chiny-tw.json zbudowany przez zbieracz na nagraniach (wszystkie cztery części) — wspólny dla testów zbieracza i kontroli."""
     calls = []
     with mock.patch.object(zd, 'get_bytes_maks', _v400_swiat(calls)), mock.patch.object(zd, 'NOW', _V400_NOW.isoformat()), mock.patch.object(zd, 'CTW_SLEEP', 0), \
             mock.patch.object(zd, 'META', {'errors': [], 'notes': [], 'ok': {}}):
         o = zd.build_chiny_tw(None)
-    if hk:
-        o['hk'] = {'asof': '2026-10-16', 'h': [['2026-10-15', 29100, 4800, 221000, 790], ['2026-10-16', 29750, 4956, 232788, 800]], 'try': ['2026-10-16', 1]}
-        o['ok']['hk'] = True; o['part_at']['hk'] = '2026-10-16T09:10:00+00:00'
     return o
 
 
 class ChinyTwV400(unittest.TestCase):
-    """v400 (F11Z13): Chiny, Tajwan, Hongkong — parsery na nagraniach, bramki, rytm odczytów części, okno Hongkongu, historia dokładana wg dnia, błędy części, limity czasu i rozmiaru, wpięcie w main."""
+    """v400 (F11Z13): Chiny i Tajwan — parsery na nagraniach, bramki, rytm odczytów części, historia dokładana wg dnia, błędy części, limity czasu i rozmiaru, wpięcie w main."""
 
     def setUp(self):
         zd.META['errors'].clear(); zd.META['ok'].clear(); zd.META['notes'].clear()
@@ -64533,55 +64345,6 @@ class ChinyTwV400(unittest.TestCase):
         with mock.patch.object(zd, 'get_bytes_maks', _v400_swiat([], pc=stare)):
             with self.assertRaises(ValueError): zd.ctw_tw(None, _V400_NOW)   # ostatnia sesja 20.09 = 27 dni temu
 
-    # ---------------------------------------------------------------- Hongkong
-    def test_hongkong_plik_dnia_i_bramki(self):
-        import re as _re
-        raw = _V400_HK.encode('latin-1'); dz = datetime.date(2025, 11, 14)
-        self.assertEqual(zd.parse_ctw_hk(raw, dz), ['2025-11-14', 29750, 4956, 232788, 800])
-        self.assertIsNone(zd.parse_ctw_hk(_V400_HK_PUSTY.encode('latin-1'), datetime.date(2026, 10, 16)), '933 B w sondzie to zdanie „będzie dostępny po zamknięciu”, nie dane i nie błąd')
-        self.assertIsNone(zd.parse_ctw_hk(raw, datetime.date(2025, 11, 17)), 'plik z wcześniejszego dnia = jeszcze nie ma pliku tego dnia')
-        for f, co in ((lambda s: s, datetime.date(2025, 11, 13)),                                              # sesja z przyszłości
-                      (lambda s: s.replace('(FRIDAY)', '(SATURDAY)'), dz),                                     # dzień tygodnia ≠ data
-                      (lambda s: s.replace('14 NOV 2025', '31 NOV 2025'), dz),                                # nieistniejąca data
-                      (lambda s: s.replace('(B) Short Selling of Designated Securities (ETP only)', 'zmieniono'), dz),   # brak bloku
-                      (lambda s: s.replace('29,749,655,112', '39,749,655,112'), dz),                          # akcje + ETP ≠ razem
-                      (lambda s: s.replace(':   15%', ':   31%'), dz),                                        # udział ≠ liczbom
-                      (lambda s: s.replace('HKD232,788,089,129', 'HKD999,788,089,129', 1), dz),               # obrót różny w blokach
-                      (lambda s: s.replace('up to day close today', 'up to morning close today'), dz),        # inny tytuł
-                      (lambda s: _re.sub(r'(Total No\. of all Securities recording Short Selling\s*:\s*)800', r'\g<1>9800', s), dz),   # liczba papierów poza zakresem
-                      (lambda s: 'nic', dz)):
-            with self.assertRaises(ValueError, msg=co):
-                zd.parse_ctw_hk(f(_V400_HK).encode('latin-1'), co)
-
-    def test_hongkong_okno_dnia_roboczego(self):
-        U = lambda y, m, d, h, mi: datetime.datetime(y, m, d, h, mi, tzinfo=datetime.timezone.utc)
-        self.assertIsNone(zd.ctw_hk_okno(U(2026, 10, 16, 8, 39)), '16:39 w Hongkongu — przed oknem')
-        self.assertEqual(zd.ctw_hk_okno(U(2026, 10, 16, 8, 40)), datetime.date(2026, 10, 16))
-        self.assertEqual(zd.ctw_hk_okno(U(2026, 10, 16, 15, 55)), datetime.date(2026, 10, 16), '23:55 w Hongkongu — jeszcze w oknie')
-        self.assertIsNone(zd.ctw_hk_okno(U(2026, 10, 16, 15, 56)))
-        self.assertIsNone(zd.ctw_hk_okno(U(2026, 10, 17, 9, 0)), 'sobota'); self.assertIsNone(zd.ctw_hk_okno(U(2026, 10, 18, 9, 0)), 'niedziela')
-        self.assertEqual(zd.ctw_hk_okno(U(2026, 10, 19, 8, 40)), datetime.date(2026, 10, 19))
-        self.assertIsNone(zd.ctw_hk_okno(U(2026, 10, 18, 16, 30)), 'niedziela 16:30 UTC = poniedziałek 00:30 w Hongkongu — przed oknem')
-
-    def test_hongkong_czesc_proby_i_zapis_dnia(self):
-        T = datetime.datetime(2025, 11, 14, 9, 0, tzinfo=datetime.timezone.utc)   # piątek 17:00 w Hongkongu
-        calls = []
-        with mock.patch.object(zd, 'get_bytes_maks', _v400_swiat(calls, hk=_V400_HK_PUSTY.encode('latin-1'))):
-            p = zd.ctw_hk(None, T)
-        self.assertEqual((len(calls), p['h'], p['try']), (1, [], ['2025-11-14', 1]), 'plik jeszcze niegotowy: część bez wiersza z zapisaną próbą (to nie błąd)')
-        calls.clear()
-        with mock.patch.object(zd, 'get_bytes_maks', _v400_swiat(calls, hk=_V400_HK.encode('latin-1'))):
-            p2 = zd.ctw_hk(p, T)
-            self.assertEqual((len(calls), p2['asof'], p2['h'], p2['try']), (1, '2025-11-14', [['2025-11-14', 29750, 4956, 232788, 800]], ['2025-11-14', 2]))
-            p3 = zd.ctw_hk(p2, T + datetime.timedelta(minutes=30))
-            self.assertEqual((len(calls), p3['h']), (1, p2['h']), 'dzień zapisany: zero zapytań')
-        calls.clear()
-        with mock.patch.object(zd, 'get_bytes_maks', _v400_swiat(calls)):
-            zd.ctw_hk(p2, datetime.datetime(2025, 11, 15, 9, 0, tzinfo=datetime.timezone.utc))
-            self.assertEqual(calls, [], 'sobota: zero zapytań')
-            kon = dict(p, **{'try': ['2025-11-14', zd.CTW_HK_PROB]})
-            self.assertEqual(zd.ctw_hk(kon, T), kon); self.assertEqual(calls, [], 'limit prób na dobę')
-
     # ---------------------------------------------------------------- CSI 300
     def test_csi_okno_oczyszczanie_i_bramki(self):
         r = zd.parse_ctw_csi(_v400_csi_odp(), _V400_NOW)
@@ -64648,11 +64411,11 @@ class ChinyTwV400(unittest.TestCase):
                 zd.get_bytes_maks('https://x.test/a', maks=100)
 
     # ---------------------------------------------------------------- plik: budowa
-    def test_budowa_zimny_start_dwanascie_zapytan_okno_hongkongu_zamkniete(self):
+    def test_budowa_zimny_start_dwanascie_zapytan(self):
         o, calls = self._build()
-        self.assertEqual(o['ok'], {'cn': True, 'sh': True, 'tw': True, 'hk': 'cached', 'csi': True}); self.assertEqual(o['errs'], {})
-        self.assertEqual((o['v'], o['at'], o['od']), (1, _V400_NOW.isoformat(), '2026-10-17')); self.assertNotIn('hk', o, 'sobota: brak części Hongkongu, nie pusta część')
-        self.assertEqual(len(calls), 12, 'krzywa 8, Shibor 1, Tajwan 2, CSI 1; Hongkong w sobotę zero')
+        self.assertEqual(o['ok'], {'cn': True, 'sh': True, 'tw': True, 'csi': True}); self.assertEqual(o['errs'], {})
+        self.assertEqual((o['v'], o['at'], o['od']), (1, _V400_NOW.isoformat(), '2026-10-17')); self.assertNotIn('hk', o)
+        self.assertEqual(len(calls), 12, 'krzywa 8, Shibor 1, Tajwan 2, CSI 1')
         self.assertEqual(set(o['part_at']), {'cn', 'sh', 'tw', 'csi'}); self.assertEqual(zd.META['errors'], [])
         self.assertLess(len(json.dumps(o)), 12000, 'plik na starcie jest mały')
         self.assertTrue(all(u.startswith('https://') for u in calls)); self.assertFalse(any('key' in u.lower() or 'token' in u.lower() for u in calls))
@@ -64660,32 +64423,26 @@ class ChinyTwV400(unittest.TestCase):
     def test_budowa_rytm_czesci_i_ponowienie_po_bledzie(self):
         o, _ = self._build()
         o1, c1 = self._build(prev=o, now=_V400_NOW + datetime.timedelta(minutes=40))
-        self.assertEqual((c1, o1['ok']), ([], {'cn': 'cached', 'sh': 'cached', 'tw': 'cached', 'hk': 'cached', 'csi': 'cached'}), 'przed upływem 2 h zero zapytań')
+        self.assertEqual((c1, o1['ok']), ([], {'cn': 'cached', 'sh': 'cached', 'tw': 'cached', 'csi': 'cached'}), 'przed upływem 2 h zero zapytań')
         self.assertEqual(o1['part_at'], o['part_at']); self.assertEqual({k: o1[k] for k in ('cn', 'sh', 'tw', 'csi')}, {k: o[k] for k in ('cn', 'sh', 'tw', 'csi')})
         o2, c2 = self._build(prev=o1, now=_V400_NOW + datetime.timedelta(hours=3))
         self.assertEqual(len(c2), 5, 'po 2 h: sonda krzywej (ten sam dzień), Shibor, dwa zapytania Tajwanu i CSI')
-        self.assertEqual(o2['ok'], {'cn': True, 'sh': True, 'tw': True, 'hk': 'cached', 'csi': True}); self.assertEqual(o2['cn'], o['cn'])
+        self.assertEqual(o2['ok'], {'cn': True, 'sh': True, 'tw': True, 'csi': True}); self.assertEqual(o2['cn'], o['cn'])
         # część z błędem: ponowienie od razu, poprzednie dane z własną chwilą, błąd widoczny w meta
         zle, _ = self._build(prev=o, now=_V400_NOW + datetime.timedelta(hours=3), blad={'ShiborHis': RuntimeError('HTTP Error 403: Forbidden')})
         self.assertEqual((zle['ok']['sh'], zle['ok']['cn']), (False, True)); self.assertIn('403', zle['errs']['sh']); self.assertEqual(zle['sh'], o['sh']); self.assertEqual(zle['part_at']['sh'], o['part_at']['sh'])
-        self.assertTrue(any(e.startswith('Chiny/Tajwan/Hongkong Shibor:') and '403' in e for e in zd.META['errors']))
+        self.assertTrue(any(e.startswith('Chiny/Tajwan Shibor:') and '403' in e for e in zd.META['errors']))
         ponow, c3 = self._build(prev=zle, now=_V400_NOW + datetime.timedelta(hours=3, minutes=40))
         self.assertTrue(ponow['ok']['sh']); self.assertEqual(sum('ShiborHis' in u for u in c3), 1, 'część z błędem ponawiana przy następnej budowie, bez czekania 2 h')
         self.assertEqual(sum('PutCallRatio' in u for u in c3), 0, 'części bez błędu czekają na swój rytm')
 
     def test_budowa_wszystkie_czesci_z_bledem(self):
-        bl = {'chinamoney': RuntimeError('x'), 'taifex': RuntimeError('x'), 'csindex': RuntimeError('x'), 'hkex': RuntimeError('x')}
+        bl = {'chinamoney': RuntimeError('x'), 'taifex': RuntimeError('x'), 'csindex': RuntimeError('x')}
         with self.assertRaises(RuntimeError):
             self._build(blad=bl)
         o, _ = self._build()
         zle, _ = self._build(prev=o, now=_V400_NOW + datetime.timedelta(hours=3), blad=bl)
-        self.assertEqual(zle['ok'], {'cn': False, 'sh': False, 'tw': False, 'hk': 'cached', 'csi': False}); self.assertEqual({k: zle[k] for k in ('cn', 'sh', 'tw', 'csi')}, {k: o[k] for k in ('cn', 'sh', 'tw', 'csi')}, 'poprzednie dane zostają')
-
-    def test_budowa_hongkong_w_oknie_dnia(self):
-        T = datetime.datetime(2025, 11, 14, 9, 0, tzinfo=datetime.timezone.utc)
-        o, calls = self._build(now=T, hk=_V400_HK.encode('latin-1'), blad={'ClsYldCurvHis': RuntimeError('poza zakresem testu'), 'ShiborHis': RuntimeError('x'), 'PutCall': RuntimeError('x'), 'Institutional': RuntimeError('x'), 'index-perf': RuntimeError('x')})
-        self.assertEqual((o['ok']['hk'], o['hk']['h']), (True, [['2025-11-14', 29750, 4956, 232788, 800]])); self.assertEqual(sum('ASHTMAIN' in u for u in calls), 1)
-        self.assertEqual(o['ok']['cn'], False)
+        self.assertEqual(zle['ok'], {'cn': False, 'sh': False, 'tw': False, 'csi': False}); self.assertEqual({k: zle[k] for k in ('cn', 'sh', 'tw', 'csi')}, {k: o[k] for k in ('cn', 'sh', 'tw', 'csi')}, 'poprzednie dane zostają')
 
     def test_rytm_czesci_funkcja_wymagana(self):
         now = _V400_NOW; swiezy = (now - datetime.timedelta(minutes=30)).isoformat(); stary = (now - datetime.timedelta(minutes=121)).isoformat()
@@ -64693,16 +64450,13 @@ class ChinyTwV400(unittest.TestCase):
         self.assertFalse(zd.ctw_wymagana('sh', pk, {'sh': True}, {'sh': swiezy}, now)); self.assertFalse(zd.ctw_wymagana('sh', pk, {'sh': 'cached'}, {'sh': swiezy}, now), '„cached” = poprzedni odczyt był dobry')
         self.assertTrue(zd.ctw_wymagana('sh', pk, {'sh': True}, {'sh': stary}, now)); self.assertTrue(zd.ctw_wymagana('sh', pk, {'sh': False}, {'sh': swiezy}, now), 'część z błędem — od razu, nie po 2 h')
         self.assertTrue(zd.ctw_wymagana('sh', None, {}, {}, now), 'brak części'); self.assertTrue(zd.ctw_wymagana('sh', pk, {'sh': True}, {}, now), 'brak chwili odczytu'); self.assertTrue(zd.ctw_wymagana('sh', pk, {'sh': True}, {'sh': 'zły'}, now))
-        pt = datetime.datetime(2026, 10, 16, 9, 0, tzinfo=datetime.timezone.utc)   # piątek 17:00 w Hongkongu
-        self.assertTrue(zd.ctw_wymagana('hk', None, {}, {}, pt)); self.assertTrue(zd.ctw_wymagana('hk', {'h': [['2026-10-15', 1, 1, 1, 1]]}, {'hk': True}, {}, pt))
-        self.assertFalse(zd.ctw_wymagana('hk', {'h': [['2026-10-16', 1, 1, 1, 1]]}, {'hk': True}, {}, pt), 'dzień zapisany'); self.assertFalse(zd.ctw_wymagana('hk', None, {}, {}, now), 'sobota')
 
     def test_blok_main_cache_przebudowa_i_awaria(self):
         """Blok main() wykonany wprost: młody plik = bez zapytań (cached); część z jawnym błędem = nadal błąd z przyczyną z pliku; stary plik = budowa (stan „cached” części pominiętej zostaje); awaria = poprzedni plik."""
         import inspect, textwrap
         src = inspect.getsource(zd.main)
         blk = textwrap.dedent(src[src.index("    prev_ctw = previous('chiny-tw')"):src.index('    # v400: koniec bloku Chiny / Tajwan / Hongkong')])
-        pk, pk_bez_hk = _v400_plik(), _v400_plik(hk=False)
+        pk = _v400_plik(); nowy = dict(pk, ok=dict(pk['ok'], csi='cached'))
         saved, calls = {}, []
 
         def run(prevs, build=None, fresh_=True):
@@ -64725,30 +64479,29 @@ class ChinyTwV400(unittest.TestCase):
         self.assertEqual(calls, []); self.assertEqual(saved, {'chiny-tw': pk}); self.assertEqual(zd.META['ok'], wszystkie('cached')); self.assertEqual(zd.META['errors'], [])
         pk2 = json.loads(json.dumps(pk)); pk2['ok']['sh'] = False; pk2['errs'] = {'sh': 'HTTP Error 403'}
         run({'chiny-tw': pk2})
-        self.assertEqual(zd.META['ok'], dict(wszystkie('cached'), chtw_sh=False)); self.assertEqual(zd.META['errors'], ['Chiny/Tajwan/Hongkong Shibor: HTTP Error 403'])
-        run({'chiny-tw': pk}, build=pk_bez_hk, fresh_=False)
-        self.assertEqual(calls, ['ctw']); self.assertEqual(zd.META['ok'], dict(wszystkie(True), chtw_hk='cached'), 'część pominięta (okno Hongkongu zamknięte) zostaje „cached”, nie fałszywe False'); self.assertEqual(zd.META['errors'], [])
-        self.assertEqual(saved, {'chiny-tw': pk_bez_hk})
+        self.assertEqual(zd.META['ok'], dict(wszystkie('cached'), chtw_sh=False)); self.assertEqual(zd.META['errors'], ['Chiny/Tajwan Shibor: HTTP Error 403'])
+        run({'chiny-tw': pk}, build=nowy, fresh_=False)
+        self.assertEqual(calls, ['ctw']); self.assertEqual(zd.META['ok'], dict(wszystkie(True), chtw_csi='cached'), 'część pominięta zostaje „cached”, nie fałszywe False'); self.assertEqual(zd.META['errors'], [])
+        self.assertEqual(saved, {'chiny-tw': nowy})
         run({'chiny-tw': pk}, fresh_=False)
-        self.assertEqual(saved, {'chiny-tw': pk}, 'awaria budowniczego: poprzedni plik zostaje'); self.assertEqual(zd.META['ok'], wszystkie(False)); self.assertEqual(zd.META['errors'], ['Chiny/Tajwan/Hongkong: offline'])
+        self.assertEqual(saved, {'chiny-tw': pk}, 'awaria budowniczego: poprzedni plik zostaje'); self.assertEqual(zd.META['ok'], wszystkie(False)); self.assertEqual(zd.META['errors'], ['Chiny/Tajwan: offline'])
         run({}, fresh_=False); self.assertEqual(saved, {}, 'bez poprzedniego pliku i bez budowy nie ma czego zapisać')
         run({'chiny-tw': {'v': 2, 'at': 'x'}}, build=pk, fresh_=True); self.assertEqual(calls, ['ctw'], 'plik innej wersji nie jest „świeży” — przebudowa')
 
     # ---------------------------------------------------------------- wpięcie i zasady
     def test_zrodla_cztery_nowe_i_wpiecie_w_main(self):
-        nowe = {'chtw_cn': 'chinamoney', 'chtw_sh': 'chinamoney', 'chtw_tw': 'taifex', 'chtw_hk': 'hkex', 'chtw_csi': 'csindex'}
+        nowe = {'chtw_cn': 'chinamoney', 'chtw_sh': 'chinamoney', 'chtw_tw': 'taifex', 'chtw_csi': 'csindex'}
         for k, v in nowe.items():
             self.assertEqual(zd.ZRODLA_META[k], v)
-        self.assertEqual(zd.zrodla_meta({k: True for k in nowe}), {'n': 4, 'ok': 4}); self.assertEqual(zd.zrodla_meta({'chtw_sh': False, 'chtw_cn': True}), {'n': 1, 'ok': 1}, 'Shibor i krzywa to to samo źródło — odpowiada, gdy odpowiada jedna z części')
-        self.assertEqual(zd.zrodla_meta({k: 'cached' for k in nowe}), {'n': 4, 'ok': 4})
-        self.assertEqual(zd.ZRODLA_META['obce_hk'], 'hkex', 'HKEX był już źródłem (Stock Connect) — liczba źródeł rośnie o trzy')
+        self.assertEqual(zd.zrodla_meta({k: True for k in nowe}), {'n': 3, 'ok': 3}); self.assertEqual(zd.zrodla_meta({'chtw_sh': False, 'chtw_cn': True}), {'n': 1, 'ok': 1}, 'Shibor i krzywa to to samo źródło — odpowiada, gdy odpowiada jedna z części')
+        self.assertEqual(zd.zrodla_meta({k: 'cached' for k in nowe}), {'n': 3, 'ok': 3})
         with open(zd.__file__, encoding='utf-8') as f:
             s = f.read()
         i0, i1, i2 = s.index("META['ok']['energia_wpsr'] = stan_eu['wpsr']"), s.index("prev_ctw = previous('chiny-tw')"), s.index("prev_pr = previous('prad')")
         self.assertTrue(i0 < i1 < i2, 'zaraz po energii USA, przed prądem i CO2'); self.assertEqual(s.count('build_chiny_tw('), 2)   # definicja + jedno wywołanie
         for k in zd.CTW_PARTS:
             self.assertIn(f"META['ok']['chtw_{k}'] = stan_ctw['{k}']", s)
-        self.assertEqual(zd.CTW_PARTS, ('cn', 'sh', 'tw', 'hk', 'csi')); self.assertEqual(set(nowe), {'chtw_' + k for k in zd.CTW_PARTS})
+        self.assertEqual(zd.CTW_PARTS, ('cn', 'sh', 'tw', 'csi')); self.assertEqual(set(nowe), {'chtw_' + k for k in zd.CTW_PARTS})
 
     def test_zasady_kodu_bez_czasu_systemowego_i_bez_kluczy(self):
         with open(zd.__file__, encoding='utf-8') as f:
@@ -64764,7 +64517,7 @@ class ChinyTwV400(unittest.TestCase):
 
 
 class KontrolaChinyTwV400(unittest.TestCase):
-    """v400 (F11Z13): kontrola dzienna — wiek pobrania i rytm sesji części (progi z testu wsteczne: 16 dni Chiny i Tajwan, 10 dni Hongkong), spójność w pliku (❌ tylko przy sprzeczności), uwagi ⚠ (CSI)."""
+    """v400 (F11Z13): kontrola dzienna — wiek pobrania i rytm sesji części (progi z testu wsteczne: 16 dni), spójność w pliku (❌ tylko przy sprzeczności), uwagi ⚠ (CSI)."""
 
     @classmethod
     def setUpClass(cls):
@@ -64787,27 +64540,26 @@ class KontrolaChinyTwV400(unittest.TestCase):
             self.assertIn('chtw_' + p, k.AW_BEZ_BLEDU)
         self.assertEqual(set(k.CTK_PARTS), set(zd.CTW_PARTS)); self.assertEqual(k.CTK_LAB, tuple(l for l, _ in zd.CTW_LAB)); self.assertEqual(k.CTK_Y, zd.CTW_Y); self.assertEqual(k.CTK_SHIBOR, len(zd.CTW_SHIBOR))
         self.assertLess(k.CTK_K_CN, zd.CTW_CN_STARE); self.assertLess(k.CTK_K_CN, zd.CTW_TW_STARE); self.assertLess(k.CTK_K_CN, zd.CTW_CSI_STARE, 'ostrzeżenie kontroli przed błędem zbieracza')
-        self.assertGreater(k.CTK_K_CN, 13, 'najdłuższa przerwa giełdy Tajwanu 13 dni + doba opóźnienia (test wsteczny bt/bt_progi.py)'); self.assertGreater(k.CTK_K_HK, 6)
+        self.assertGreater(k.CTK_K_CN, 13, 'najdłuższa przerwa giełdy Tajwanu 13 dni + doba opóźnienia (test wsteczny bt/bt_progi.py)')
         self.assertEqual(k.CTK_PROG_MIN, 12 * 60); self.assertGreater(k.CTK_PROG_MIN, 3 * zd.CTW_INT['cn'], 'odczyt co 2 h + przerwy między przebiegami')
 
-    def test_swiezy_plik_dziesiec_wierszy_same_zielone(self):
+    def test_swiezy_plik_dziewiec_wierszy_same_zielone(self):
         r = self.k.chtw_swiezosc(self._plik(), self.NOW)
-        self.assertEqual([x[1] for x in r], ['✅'] * 10, r)
+        self.assertEqual([x[1] for x in r], ['✅'] * 9, r)
         self.assertEqual([x[0] for x in r], ['Chiny: krzywa rentowności (pobranie)', 'Chiny: krzywa rentowności (rytm sesji)', 'Chiny: Shibor (pobranie)', 'Chiny: Shibor (rytm sesji)', 'Tajwan: put/call i pozycje (pobranie)',
-                                              'Tajwan: put/call i pozycje — put/call (rytm sesji)', 'Tajwan: put/call i pozycje — pozycje (rytm sesji)', 'Hongkong: krótka sprzedaż (rytm sesji)', 'Chiny: indeks CSI 300 (pobranie)', 'Chiny: indeks CSI 300 (rytm sesji)'])
+                                              'Tajwan: put/call i pozycje — put/call (rytm sesji)', 'Tajwan: put/call i pozycje — pozycje (rytm sesji)', 'Chiny: indeks CSI 300 (pobranie)', 'Chiny: indeks CSI 300 (rytm sesji)'])
         self.assertEqual(r[1][3], '2026-10-16'); self.assertEqual(self.k.chtw_swiezosc(None, self.NOW), []); self.assertEqual(self.k.chtw_swiezosc({'v': 2}, self.NOW), [])
 
     def test_progi_rytmu_sesji_test_wsteczny(self):
-        """Najdłuższe przerwy: Chiny 11 dni (CSI 300 2021–2026), Tajwan 13 (giełda sty–mar 2021–2026), Hongkong ok. 5 — wiek liczony od końca ostatniego dnia."""
+        """Najdłuższe przerwy: Chiny 11 dni (CSI 300 2021–2026), Tajwan 13 (giełda sty–mar 2021–2026) — wiek liczony od końca ostatniego dnia."""
         def st(czesc, asof, ile=None):
             j = self._plik(); j[czesc]['asof'] = asof
             if czesc == 'tw':
                 j['tw']['pc']['asof'] = asof; j['tw']['in']['asof'] = asof
-            return [x[1] for x in self.k.chtw_swiezosc(j, self.NOW) if 'rytm sesji' in x[0] and {'cn': 'krzywa', 'sh': 'Shibor', 'tw': 'Tajwan', 'hk': 'Hongkong', 'csi': 'CSI'}[czesc] in x[0]]
+            return [x[1] for x in self.k.chtw_swiezosc(j, self.NOW) if 'rytm sesji' in x[0] and {'cn': 'krzywa', 'sh': 'Shibor', 'tw': 'Tajwan', 'csi': 'CSI'}[czesc] in x[0]]
         for c in ('cn', 'sh', 'csi'):
             self.assertEqual(st(c, '2026-10-01'), ['✅'], c + ': 15,5 doby od końca dnia — jeszcze zielone'); self.assertEqual(st(c, '2026-09-30'), ['⚠️'], c + ': 16,5 doby')
         self.assertEqual(st('tw', '2026-10-01'), ['✅', '✅']); self.assertEqual(st('tw', '2026-09-30'), ['⚠️', '⚠️'])
-        self.assertEqual(st('hk', '2026-10-07'), ['✅']); self.assertEqual(st('hk', '2026-10-06'), ['⚠️'])
         j = self._plik(); j['cn']['asof'] = '2026-09-30'
         w = [x for x in self.k.chtw_swiezosc(j, self.NOW) if 'rytm sesji' in x[0] and 'krzywa' in x[0]][0]
         self.assertIn('sprzed 16 d', w[4]); self.assertIn('próg 16 dni', w[4]); self.assertEqual(w[3], '2026-09-30')
@@ -64824,14 +64576,6 @@ class KontrolaChinyTwV400(unittest.TestCase):
         self.assertEqual((w[1], w[2]), ('?', None))
         j = self._plik(); del j['sh']
         self.assertFalse([x for x in self.k.chtw_swiezosc(j, self.NOW) if 'Shibor' in x[0]], 'brak części = brak jej wierszy (nie błąd)')
-
-    def test_hongkong_przed_pierwszym_odczytem(self):
-        j = self._plik(); j['hk'] = {'asof': None, 'h': [], 'try': [None, 0]}; j['od'] = '2026-10-17'
-        w = [x for x in self.k.chtw_swiezosc(j, self.NOW) if 'Hongkong' in x[0]][0]
-        self.assertEqual((w[1], w[3]), ('✅', None)); self.assertIn('jeszcze bez pierwszego odczytu', w[4])
-        j['od'] = '2026-10-01'
-        w = [x for x in self.k.chtw_swiezosc(j, self.NOW) if 'Hongkong' in x[0]][0]
-        self.assertEqual(w[1], '⚠️'); self.assertIn('brak odczytów od 16 dni', w[4])
 
     def test_spojnosc_zdrowy_plik_i_kazda_sprzecznosc(self):
         k = self.k
@@ -64856,9 +64600,6 @@ class KontrolaChinyTwV400(unittest.TestCase):
         psuj(lambda j: j['tw']['in']['g'].pop('d'), 'grupy inwestorów mają zły kształt')
         psuj(lambda j: j['tw']['in']['h'].append(['2026-10-16', 1, 1, 1]), 'tw pozycje: dni nie rosną')
         psuj(lambda j: j['tw'].pop('pc'), 'tw: część bez put/call')
-        psuj(lambda j: j['hk']['h'][-1].__setitem__(1, 200000), 'krótka sprzedaż większa niż 60')
-        psuj(lambda j: j['hk']['h'][-1].__setitem__(4, 9999), 'zła liczba papierów')
-        psuj(lambda j: j['hk']['h'].reverse(), 'hk: dni nie rosną')
         psuj(lambda j: j['csi']['h'][2].__setitem__(1, 100.0), 'csi: zły wiersz')
         psuj(lambda j: j['csi']['h'][2].__setitem__(2, 99.0), 'csi: zły wiersz')
         psuj(lambda j: j.__setitem__('cn', 'x'), 'cn: część nie jest słownikiem')
@@ -64875,12 +64616,12 @@ class KontrolaChinyTwV400(unittest.TestCase):
     def test_kontrola_calosc_none_czesci_bez_odpowiedzi_i_wpiecie_w_raport(self):
         k = self.k
         self.assertIsNone(k.chtw_kontrola({}, self.NOW)); self.assertIsNone(k.chtw_kontrola({'chiny-tw': {'v': 2}}, self.NOW)); self.assertIsNone(k.chtw_kontrola(None))
-        j = self._plik(); j['ok']['sh'] = False; j['ok']['hk'] = 'cached'
+        j = self._plik(); j['ok']['sh'] = False; j['hk'] = 'x'; j['ok']['hk'] = False   # v776: część z dawnego pliku kontroli nie interesuje
         o = k.chtw_kontrola({'chiny-tw': j}, self.NOW)
         self.assertEqual((o['spojnosc'], o['czesci_bez_odpowiedzi'], o['uwagi']), ([], ['sh'], []))
         with open(k.__file__ if hasattr(k, '__file__') else os.path.join(os.path.dirname(os.path.abspath(__file__)), 'narzedzia', 'kontrola.py'), encoding='utf-8') as f:
             s = f.read()
-        i0, i1 = s.index('# 3c-v400. Chiny / Tajwan / Hongkong'), s.index('# 3d. v115: zgodność liczb')
+        i0, i1 = s.index('# 3c-v400. Chiny / Tajwan ('), s.index('# 3d. v115: zgodność liczb')
         self.assertLess(i0, i1); self.assertIn("chtw_swiezosc(files.get('chiny-tw'))", s); self.assertIn("kct = Z.get('chiny-tw')", s); self.assertIn("R['bledy'].append(f'chiny-tw.json: sprzeczność w pliku — {z_}')", s)
 
 
@@ -65630,7 +65371,7 @@ class InterwencjeV401(unittest.TestCase):
         uzyte = set()
         for v in inne.values():
             uzyte.update(v if isinstance(v, (tuple, list)) else ([v] if v else []))
-        self.assertEqual({i for i in M.values() if i not in uzyte}, {'hkma', 'bcra', 'bcb-focus'}, 'nowe źródła: urząd walutowy Hongkongu, bank Argentyny, badanie oczekiwań w Brazylii')
+        self.assertEqual({i for i in M.values() if i not in uzyte}, {'bcra', 'bcb-focus'}, 'nowe źródła (v776: urząd walutowy Hongkongu podaje też wartość giełdy): bank Argentyny, badanie oczekiwań w Brazylii')
         baza = zd.zrodla_meta({'kursy': True})
         wszystko = zd.zrodla_meta(dict({'kursy': True}, **{k: True for k in M}))
         ids_baza = zd.ZRODLA_META['kursy']; ids_baza = set(ids_baza if isinstance(ids_baza, (tuple, list)) else [ids_baza])
@@ -70500,7 +70241,7 @@ class TestV416BcbPrzerwa(unittest.TestCase):
             return bcb(pp) if bcb else orig(pp)
         with mock.patch.object(zd, 'NOW', now or self.T), mock.patch.object(zd, 'get_json', self._gj_html), mock.patch.object(zd, '_bcb_ws_post', self._soap500), \
                 mock.patch.object(zd, 'bcb_part', part), mock.patch.object(zd, 'nsdl_part', lambda p: {'y': 1}), mock.patch.object(zd, 'twse_part', lambda p, k: {'y': 1}), \
-                mock.patch.object(zd, 'hkex_part', lambda p, k: {'y': 1}), mock.patch.object(zd, 'tcmb_part', lambda *a: {'y': 1}), mock.patch.object(zd, 'tajlandia_part', lambda p, k: {'y': 1}):
+                mock.patch.object(zd, 'tcmb_part', lambda *a: {'y': 1}), mock.patch.object(zd, 'tajlandia_part', lambda p, k: {'y': 1}):
             return zd.build_obce('', prev), calls
 
     def test_przyczyna_nazwana_wprost(self):
@@ -71147,7 +70888,7 @@ class KapitalizacjeV420(unittest.TestCase):
         import re as _re
         adresy = _re.findall(r"https?://[^\s'\"]+", blok)
         self.assertTrue(adresy and all(a.startswith('https://') and '@' not in a and 'key=' not in a.lower() for a in adresy), adresy)
-        self.assertEqual({a.split('/')[2] for a in adresy}, {'api.nasdaq.com', 'ec.europa.eu', 'www.jpx.co.jp', 'data-api.ecb.europa.eu', 'www.hkex.com.hk', 'nsearchives.nseindia.com', 'data.snb.ch', 'www.asx.com.au', 'www.fss.or.kr', 'snapshot.bok.or.kr', 'www.twse.com.tw', 'sistemaswebb3-listados.b3.com.br', 'www.banxico.org.mx'}); self.assertNotIn(chr(0x200b), blok)
+        self.assertEqual({a.split('/')[2] for a in adresy}, {'api.nasdaq.com', 'ec.europa.eu', 'www.jpx.co.jp', 'data-api.ecb.europa.eu', 'api.hkma.gov.hk', 'nsearchives.nseindia.com', 'data.snb.ch', 'www.asx.com.au', 'www.fss.or.kr', 'snapshot.bok.or.kr', 'www.twse.com.tw', 'sistemaswebb3-listados.b3.com.br', 'www.banxico.org.mx'}); self.assertNotIn(chr(0x200b), blok)
         self.assertEqual(zd.KAP_PX, 'Kapitalizacje rynków')
 
 
@@ -80665,7 +80406,7 @@ class KontrolaAzjaBrazyliaV460(unittest.TestCase):
         with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'narzedzia', 'kontrola.py'), encoding='utf-8') as fh:
             src = fh.read()
         self.assertEqual(src.count("AZ_ = azk_kontrola(files.get('azja2'))"), 1); self.assertEqual(src.count("saz_ = Z.get('azja2')"), 1)
-        self.assertLess(src.index("AZ_ = azk_kontrola(files.get('azja2'))"), src.index('# 3c-v400. Chiny / Tajwan / Hongkong')); self.assertLess(src.index("saz_ = Z.get('azja2')"), src.index("ssh_ = Z.get('short-eu')"))
+        self.assertLess(src.index("AZ_ = azk_kontrola(files.get('azja2'))"), src.index('# 3c-v400. Chiny / Tajwan (')); self.assertLess(src.index("saz_ = Z.get('azja2')"), src.index("ssh_ = Z.get('short-eu')"))
 
 
 # ===================== v459 (F11Z41): szybkość etap 7 — spis plików danych (narzedzia/manifest.py), krok publikacji, Service Worker, kontrola =====================
@@ -81911,68 +81652,6 @@ class PremieZapasV469(unittest.TestCase):
         self.assertEqual(o['up_src'], 'bithumb'); self.assertEqual(len([u for u in rk.urls if 'korbit' in u]), 1, 'po 429 Korbit wstrzymany do końca przebiegu')
 
 
-class TestV470TetherTolerancja(unittest.TestCase):
-    """v470 (19.10.2026): raport USDT emitenta odświeżany z przerwami (migawka z piątku 23:30 UTC jeszcze w poniedziałek). Zbieracz po błędzie trzyma część do 120 h od MIGAWKI
-    (nie od pobrania), kontrola: do 30 h ✅, 30–96 h ℹ️ bez uwagi, powyżej 96 h ⚠️."""
-
-    def setUp(self):
-        zd.META['errors'].clear(); zd.META['ok'].clear(); zd.STE_LLAMA.clear()
-        self.p = [mock.patch.object(zd, '_now_utc', lambda: _V363_NOW), mock.patch.object(zd, 'NOW', _V363_NOW.isoformat())]
-        [p.start() for p in self.p]
-
-    def tearDown(self):
-        [p.stop() for p in self.p]
-
-    @staticmethod
-    def _t(h):
-        return (_V363_NOW - datetime.timedelta(hours=h)).isoformat().replace('+00:00', 'Z')
-
-    def _prev(self, migawka_h):
-        return {'v': 1, 'at': self._t(1), 'ok': {}, 'part_at': {'tether': self._t(1), 'circle': self._t(1), 'llama': self._t(1)},
-                'tether': {'t': self._t(migawka_h), 'asof': self._t(migawka_h)[:10], 'liab': 1}, 'circle': {'usdc': {'tot': 1}}, 'emit': {'total': 1}, 'hist': {}}
-
-    def _buduj(self, prev):
-        def get_json(url, headers=None, timeout=30):
-            if 'llama.fi' in url:
-                return _v363_llama()
-            raise urllib.error.HTTPError(url, 503, 'Unavailable', {}, None)
-        zd.META['errors'].clear()
-        with mock.patch.object(zd, 'get_json', get_json):
-            return zd.build_stable_emitenci(prev)
-
-    def test_zbieracz_migawka_60_h_zostaje_130_h_znika(self):
-        self.assertEqual(zd.STE_MAX_H['tether'], 120)
-        o = self._buduj(self._prev(60))
-        self.assertFalse(o['ok']['tether']); self.assertEqual(o['tether']['liab'], 1, 'migawka sprzed 60 h zostaje (z własnym czasem t)')
-        self.assertEqual(o['tether']['t'], self._t(60), 'wiek migawki widać w polu t')
-        o = self._buduj(self._prev(130))
-        self.assertNotIn('tether', o, 'migawka sprzed 130 h znika (brak, nie stara liczba)'); self.assertIn('emit', o)
-        # wiek liczony od migawki, nie od pobrania: pobranie godzinę temu, migawka sprzed 130 h
-        p = self._prev(130); self.assertGreater(zd._ix_dt(p['part_at']['tether']), _V363_NOW - datetime.timedelta(hours=2))
-        self.assertNotIn('tether', self._buduj(p))
-        # brak czasu migawki — jak dotąd wiek z czasu pobrania (część zostaje)
-        p = self._prev(10); p['tether']['t'] = 'zepsute'
-        self.assertIn('tether', self._buduj(p))
-
-
-class KontrolaTetherTolerancjaV470(unittest.TestCase):
-    """v470: wiek migawki raportu Tether w kontroli — ✅ do 30 h, ℹ️ 30–96 h bez uwagi, ⚠️ powyżej 96 h; Circle bez zmian (2 h)."""
-    setUpClass = classmethod(KontrolaStableEmitenciV363.setUpClass.__func__)
-    _plik = KontrolaStableEmitenciV363._plik
-
-    def test_wiek_tether_trzy_pasma(self):
-        k = self.k
-        self.assertEqual((k.STE_K_TETHER_H, k.STE_K_TETHER_UW_H, k.STE_K_CIRCLE_H), (30, 96, 2))
-        for h, st, uw in ((29.9, '✅', 0), (31, 'ℹ️', 0), (60, 'ℹ️', 0), (95.9, 'ℹ️', 0), (97, '⚠️', 1), (130, '⚠️', 1)):
-            o = k.ste_kontrola(self._plik(tether_h=h), None, {}, '2026-10-13', self.NOW)
-            self.assertEqual((o['rows'][0][1], len(o['uwagi'])), (st, uw), f'migawka sprzed {h} h')
-            self.assertEqual(o['rows'][1][1], '✅', 'Circle bez zmian')
-        o = k.ste_kontrola(self._plik(tether_h=60), None, {}, '2026-10-13', self.NOW)
-        self.assertTrue(o['rows'][0][4].startswith('raport starszy niż 30 h') and 'po 96 h' in o['rows'][0][4]); self.assertEqual(o['rows'][0][2], 3600)
-        j = self._plik(); del j['tether']
-        self.assertIn('120 h', k.ste_kontrola(j, None, {}, '2026-10-13', self.NOW)['uwagi'][0])
-
-
 class TestV471MeksykOdpornosc(unittest.TestCase):
     """v471 (19.10.2026): Meksyk — krótka niedostępność banku (obie drogi u tego samego banku: 11.10 ok. 4 h, 19.10 ok. 3 h) nie kładzie źródła:
     ponowienie w przebiegu tylko przy przejściowej awarii, a przy dalszym braku odpowiedzi poprzedni plik z datą pobrania do 3 dób (ok 'cached', uwaga)."""
@@ -82192,7 +81871,7 @@ class TestV474BcbOdpornosc(unittest.TestCase):
             wyw.append(1)
             raise zd.BcbPrzerwa('brak dni (13970: test)')
         with mock.patch.object(zd, 'NOW', now), mock.patch.object(zd, 'bcb_part', part), mock.patch.object(zd, 'nsdl_part', lambda p: {'y': 1}), \
-                mock.patch.object(zd, 'twse_part', lambda p, k: {'y': 1}), mock.patch.object(zd, 'hkex_part', lambda p, k: {'y': 1}), \
+                mock.patch.object(zd, 'twse_part', lambda p, k: {'y': 1}), \
                 mock.patch.object(zd, 'tcmb_part', lambda *a: {'y': 1}), mock.patch.object(zd, 'tajlandia_part', lambda p, k: {'y': 1}):
             return zd.build_obce('', prev)
 
@@ -83220,7 +82899,7 @@ class TestV476AzjaSesje(unittest.TestCase):
                 return {'at': 'now', 'asof': '2026-10-19', 'src': nm}
             return f
         with mock.patch.object(zd, 'NOW', now.isoformat()), mock.patch.object(zd, 'META', meta), mock.patch.object(zd, 'nsdl_part', part('in')), mock.patch.object(zd, 'twse_part', part('tw')), \
-                mock.patch.object(zd, 'hkex_part', part('hk')), mock.patch.object(zd, 'bcb_part', part('br')), mock.patch.object(zd, 'tcmb_part', part('tr')), mock.patch.object(zd, 'tajlandia_part', part('th')):
+                mock.patch.object(zd, 'bcb_part', part('br')), mock.patch.object(zd, 'tcmb_part', part('tr')), mock.patch.object(zd, 'tajlandia_part', part('th')):
             return zd.build_obce('k', prev), meta
 
     def test_obce_nsdl_twse_niedostepnosc_przy_mlodych_danych(self):
@@ -85950,7 +85629,7 @@ class TestV518ThaibmaPrzerwa(unittest.TestCase):
         th = mock.Mock(side_effect=th_exc) if th_exc is not None else mock.Mock(return_value={'at': now, 'asof': '2026-12-07', 'd': self.D})
         meta = {'errors': [], 'notes': [], 'ok': {}}
         with mock.patch.object(zd, 'META', meta), mock.patch.object(zd, 'NOW', now), mock.patch.object(zd, 'nsdl_part', czesc), mock.patch.object(zd, 'twse_part', czesc), \
-                mock.patch.object(zd, 'hkex_part', czesc), mock.patch.object(zd, 'bcb_part', czesc), mock.patch.object(zd, 'tcmb_part', czesc), mock.patch.object(zd, 'tajlandia_part', th):
+                mock.patch.object(zd, 'bcb_part', czesc), mock.patch.object(zd, 'tcmb_part', czesc), mock.patch.object(zd, 'tajlandia_part', th):
             out = zd.build_obce('', prev)
         return out, meta, th
 
@@ -90362,7 +90041,7 @@ class AiZagranicaV601(unittest.TestCase):
     J = {'at': '2026-12-16T14:00:00+00:00',
          'in': {'d': [['2026-12-%02d' % d, 100.0, -10.0, 0.0, 90.0, 92.0] for d in (10, 11, 14, 15, 16)]},
          'tw': {'d': [['2026-12-%02d' % d, -3000.0, 0, 0, 0, -95.0, '2026-12-11'] for d in (10, 11, 14, 15, 16)]},
-         'hk': {'d': [['2026-12-%02d' % d, 1.0, 2, 3, 2, None, '2026-12-11'] for d in (9, 10, 11, 14, 15)]},
+         'hk': {'d': [['2026-12-%02d' % d, 1.0, 2, 3, 2, 250.0, '2026-12-11'] for d in (9, 10, 11, 14, 15)]},   # v776: dawna część w pliku
          'br': {'d': [['2026-11-%02d' % d, 300.0] for d in (10, 11, 12, 13, 14)]},
          'tr': {'d': [['2026-12-04', -1214.35, -456.55, -634.55, -61.59]]},
          'th': {'d': [['2026-12-15', 1.0]], 'przerwa': {'kod': 403}}}
@@ -90378,7 +90057,7 @@ class AiZagranicaV601(unittest.TestCase):
         self.assertEqual(f, ['Indie, 5 ostatnich dni (do 16.12): inwestorzy z zagranicy kupili akcje za 500 mln USD i sprzedali obligacje za 50 mln USD.',
                              'Tajwan, 5 ostatnich sesji (do 16.12): inwestorzy z zagranicy sprzedali akcje za około 475 mln USD.',
                              'Turcja, tydzień do 04.12: inwestorzy z zagranicy sprzedali akcje za 457 mln USD i sprzedali obligacje skarbowe za 635 mln USD.'],
-                         'brak liczby w oknie (Hongkong) = rynek pominięty; Brazylia starsza niż 21 dni; Tajlandia w przerwie')
+                         'v776: dawna część Hongkongu pominięta; Brazylia starsza niż 21 dni; Tajlandia w przerwie')
         self.assertIsNone(self._mod().fakty({'in': {'d': []}}, self.NOW))
 
     def test_tekst_z_obcymi_liczbami_odrzucony_i_dobry_zapisany(self):
@@ -94359,17 +94038,15 @@ class KapitalizacjeEuropaMiesV712(unittest.TestCase):
 
 
 class KapitalizacjeSwiatV713(unittest.TestCase):
-    """v713: Hongkong, Szanghaj, Shenzhen, Indie, Szwajcaria, Australia — zapisy i liczby z prawdziwych odpowiedzi z 23.12.2026 (Indie: archiwum złożone w teście z trzech spółek)."""
+    """v713, v776: Hongkong (biuletyn urzędu monetarnego, odpowiedź z 25.12.2026), Indie, Szwajcaria, Australia — zapisy i liczby z prawdziwych odpowiedzi z 23.12.2026 (Indie: archiwum złożone w teście z trzech spółek)."""
     NOW = datetime.datetime(2026, 12, 23, 10, 0, tzinfo=datetime.timezone.utc)
-    HK = {'22/12/2026': (('40,731', '66'), ('49,906', '102'), ('35,885', '33')), '22/12/2025': (('47,706', '72'), ('53,746', '87'), ('42,474', '44'))}
+    HK = {'2026-11': 41464937.295749, '2026-10': 42404763.661833, '2026-09': 45480388.552796, '2025-12': 47392451.397809, '2025-11': 47997906.571833}   # mln HKD
     KURS = {'2026-11-30': (1.7, 0.94425, 7.6, 8.8, 104.0, 1.12386), '2026-12-22': (1.75, 0.93, 7.7, 8.995, 106.543, 1.14815)}   # AUD CHF CNY HKD INR USD za euro
 
-    def hk(self, dzien, zm=lambda s: s):
-        k = self.HK[dzien]
-        return zm(json.dumps({'title': 'Market highlights', 'MaxRefDate': '12/22/2026', 'data': [
-            {'td': [[''], *[[f'{n} <br>Exchange ({dzien}  )'] for n in ('Hong Kong', 'Shanghai  Stock', 'Shenzhen  Stock')]]}, {'td': [[''], ['Main Board', 'GEM'], ['A Share', 'B Share'], ['A Share', 'B Share']]},
-            {'td': [['Total market capitalisation<br>(Bil. dollars)'], *[[f'{w} {x}' for x in v] for w, v in zip(('HKD', 'RMB', 'RMB'), k)]]},
-            {'td': [['Total negotiable <br>capitalisation (Bil. dollars)'], ['n.a.', 'n.a.'], ['RMB 47,985', 'RMB 69'], ['RMB 30,611', 'RMB 33']]}]})).encode()
+    def hk(self, zm=lambda j: None):
+        j = {'header': {'success': True, 'err_code': '0000', 'err_msg': 'No error found'}, 'result': {'datasize': 5, 'records': [
+            {'end_of_month': m, 'hkd_drmkt_outstand_efbn': 1373031, 'hkd_drmkt_outstand_total': None, 'eq_mkt_hs_index': 22902.43, 'eq_mkt_ttl_stock_cap': v, 'eq_mkt_fund_raised': 14360.745394} for m, v in self.HK.items()]}}
+        zm(j); return json.dumps(j).encode()
 
     def ind(self, d, mln=(300e6, 199845.3e3), razem=None, nazwa=None):
         import zipfile
@@ -94396,14 +94073,14 @@ class KapitalizacjeSwiatV713(unittest.TestCase):
 
         def f(url, headers=None, timeout=60, maks=None):
             self.adresy.append(url)
-            for klucz, czesc in (('hkex', 'www.hkex.com.hk'), ('nse', 'nsearchives'), ('snb', 'data.snb.ch'), ('asx', 'www.asx.com.au'), ('ecb', 'data-api.ecb')):
+            for klucz, czesc in (('hkma', 'api.hkma.gov.hk'), ('nse', 'nsearchives'), ('snb', 'data.snb.ch'), ('asx', 'www.asx.com.au'), ('ecb', 'data-api.ecb')):
                 if czesc in url and klucz in zm:
                     x = zm[klucz]
                     if isinstance(x, Exception):
                         raise x
                     return x
-            if 'hkex' in url:
-                return self.hk('22/12/2026' if 'TYYYY=2026' in url else '22/12/2025')
+            if 'hkma' in url:
+                return self.hk()
             if 'nsearchives' in url:
                 for d in (datetime.date(2026, 12, 22), datetime.date(2025, 12, 22)):
                     if f'PR{d:%d%m%y}' in url:
@@ -94418,38 +94095,41 @@ class KapitalizacjeSwiatV713(unittest.TestCase):
         return mock.patch.object(zd, 'get_bytes_maks', f)
 
     def sw(self, pk=None, now=None, **zm):
-        zr = {k: zd.KAP_SW_BUDOWA[k] for k in ('hkex', 'nse', 'snb', 'asx')}   # v714: Korea i Tajwan mają własne testy
+        zr = {k: zd.KAP_SW_BUDOWA[k] for k in ('hkma', 'nse', 'snb', 'asx')}   # v714: Korea i Tajwan mają własne testy
         with self.siec(**zm), mock.patch.object(zd.time, 'sleep'), mock.patch.object(zd, 'KAP_SW_BUDOWA', zr):
             return zd.kap_sw(pk, now or self.NOW, {})
 
-    def test_szesc_rynkow_z_dniem_waluta_i_rokiem_wczesniej(self):
+    def test_cztery_rynki_z_dniem_waluta_i_rokiem_wczesniej(self):
         o = self.sw(); R = o['r']
         self.assertEqual({k: (v['d'], v['v'], v['wal'], v['rok'][1]) for k, v in R.items()}, {
-            'HK': ('2026-12-22', 40797.0, 'HKD', 47778.0), 'SH': ('2026-12-22', 50008.0, 'CNY', 53833.0), 'SZ': ('2026-12-22', 35918.0, 'CNY', 42518.0),
+            'HK': ('2026-11-30', 41464.9, 'HKD', 47997.9),
             'IN': ('2026-12-22', 499845.3, 'INR', 471484.3), 'CH': ('2026-11-30', 2248.5, 'CHF', 1947.7), 'AU': ('2026-11-30', 3251.1, 'AUD', 3233.2)})
         self.assertEqual((o['asof'], o['bl'], R['AU']['rok'][0], R['CH']['kurs_d']), ('2026-12-22', {}, '2025-11-30', '2026-11-30'))
-        self.assertTrue(all(abs(v['usd'] - v['v'] / v['kurs']) < 0.1 for v in R.values())); self.assertAlmostEqual(R['HK']['usd'], 40797 / (8.995 / 1.14815), 0)
-        self.assertEqual(len(self.adresy), 8, 'Hongkong 2, Indie 3 (dziś jeszcze bez pliku), Szwajcaria, Australia, kursy')
+        self.assertTrue(all(abs(v['usd'] - v['v'] / v['kurs']) < 0.1 for v in R.values())); self.assertAlmostEqual(R['HK']['usd'], 41464.9 / (8.8 / 1.12386), 0); self.assertEqual((R['HK']['zr'], R['HK']['rok'][0], R['HK']['kurs_d']), ('hkma', '2025-11-30', '2026-11-30'))
+        self.assertEqual(len(self.adresy), 7, 'Hongkong 1, Indie 3 (dziś jeszcze bez pliku), Szwajcaria, Australia, kursy')
         self.assertEqual(self.sw(o), o); self.assertEqual(len(self.adresy), 4, 'bez nowego dnia: bez pytania o rok temu i o kursy')
 
     def test_jedno_milczace_zrodlo_nie_zabiera_pozostalych(self):
-        o = self.sw(); stary = json.loads(json.dumps(o)); stary['r']['AU'].update(d='2026-10-31'); stary['r']['HK'].update(d='2026-12-21')
+        o = self.sw(); stary = json.loads(json.dumps(o)); stary['r']['AU'].update(d='2026-10-31'); stary['r']['HK'].update(d='2026-10-31')
         n = self.sw(stary, asx=RuntimeError('HTTP Error 503')); self.assertEqual(n['r']['AU'], stary['r']['AU']); self.assertEqual(n['r']['HK'], o['r']['HK']); self.assertEqual(n['bl'], {'asx': 'HTTP Error 503'})
         t = lambda m: (self.NOW - datetime.timedelta(minutes=m)).isoformat()   # noqa: E731
         with mock.patch.object(zd, 'KAP_SW_R', {k: v for k, v in zd.KAP_SW_R.items() if k not in ('KR', 'TW', 'BR', 'MX')}):
             self.assertEqual([zd.kap_wymagana('sw', p, {'sw': True}, {'sw': t(m)}, self.NOW) for p, m in ((n, 59), (n, 61), (o, 61), (o, 361))], [False, True, False, True], 'po awarii źródła ponowny odczyt po godzinie')
-        p = self.sw(None, nse=RuntimeError('x')); self.assertNotIn('IN', p['r']); self.assertEqual(len(p['r']), 5)
+        p = self.sw(None, nse=RuntimeError('x')); self.assertNotIn('IN', p['r']); self.assertEqual(len(p['r']), 3)
         k = self.sw(stary, ecb=RuntimeError('kurs')); self.assertEqual(k['r']['HK'], stary['r']['HK'], 'bez kursu zostaje poprzedni dzień'); self.assertIn('kursy', k['bl'])
         with self.assertRaises(RuntimeError):
             self.sw(None, ecb=RuntimeError('kurs'))
         with self.assertRaises(RuntimeError):
-            self.sw(o, hkex=RuntimeError('a'), nse=RuntimeError('b'), snb=RuntimeError('c'), asx=RuntimeError('d'))
+            self.sw(o, hkma=RuntimeError('a'), nse=RuntimeError('b'), snb=RuntimeError('c'), asx=RuntimeError('d'))
 
     def test_zmieniony_zapis_skok_i_cofniety_dzien_odrzucone(self):
         d = datetime.date(2026, 12, 22)
-        for zm in (lambda s: s.replace('RMB', 'USD'), lambda s: s.replace('Bil.', 'Mil.'), lambda s: s.replace('Shanghai', 'Tokyo'), lambda s: s.replace('40,731', 'n.a.'), lambda s: s.replace('(22/12/2026', '(')):
+        def ust(**kw):
+            return lambda j: [w.update(kw) for w in j['result']['records']]
+        for zm in (lambda j: j['header'].update(success=False), lambda j: j['result'].update(records=None), lambda j: j['result'].update(records=[]), lambda j: j.update(result='x'), ust(eq_mkt_ttl_stock_cap=None), ust(eq_mkt_ttl_stock_cap='41464937'), ust(end_of_month='2026/11')):
             with self.assertRaises(ValueError):
-                zd.kap_sw_hk_parse(self.hk('22/12/2026', zm))
+                zd.kap_sw_hk_parse(self.hk(zm))
+        self.assertEqual(max(zd.kap_sw_hk_parse(self.hk(lambda j: j['result']['records'][0].update(eq_mkt_ttl_stock_cap=None)))), '2026-10', 'miesiąc jeszcze bez liczby pominięty')
         for zly in (self.ind(d, razem=4e14), self.ind(d, nazwa='inny.csv'), self.ind(datetime.date(2026, 12, 21), nazwa='mcap22122026.csv')):
             with self.assertRaises(ValueError):
                 zd.kap_sw_in_parse(zly, d)
@@ -94457,8 +94137,14 @@ class KapitalizacjeSwiatV713(unittest.TestCase):
             zd.kap_sw_ch_parse(self.ch('In CHF millions'))
         with self.assertRaises(ValueError):
             zd.kap_sw_au_parse(self.au('Dom. Equity Mkt cap $m'))
-        o = self.sw(); s = json.loads(json.dumps(o)); s['r']['SZ'].update(v=60000.0, d='2026-12-18'); s['r']['CH'].update(d='2026-12-31')
-        n = self.sw(s); self.assertEqual(n['r']['SZ'], s['r']['SZ']); self.assertEqual(n['r']['CH'], s['r']['CH']); self.assertEqual(sorted(n['bl']), ['hkex', 'snb']); self.assertIn('skok', n['bl']['hkex'])
+        o = self.sw(); s = json.loads(json.dumps(o)); s['r']['HK'].update(v=60000.0, d='2026-10-31'); s['r']['CH'].update(d='2026-12-31')
+        n = self.sw(s); self.assertEqual(n['r']['HK'], s['r']['HK']); self.assertEqual(n['r']['CH'], s['r']['CH']); self.assertEqual(sorted(n['bl']), ['hkma', 'snb']); self.assertIn('skok', n['bl']['hkma'])
+
+    def test_dawny_dzienny_wiersz_gieldy_nie_blokuje_miesiecznego(self):
+        o = self.sw(); s = json.loads(json.dumps(o)); st = {'d': '2026-12-22', 'wal': 'HKD', 'kurs': 7.834, 'kurs_d': '2026-12-22', 'usd': 5207.7, 'v': 40797.0, 'rok': ['2025-12-22', 47778.0]}
+        s['r']['HK'] = st; s['r'].update(SH=dict(st, wal='CNY'), SZ=dict(st, wal='CNY'))
+        self.assertEqual(self.sw(s)['r'], o['r'], 'nowy wiersz urzędu mimo późniejszego dnia dawnego; bez Szanghaju i Shenzhen')
+        self.assertNotIn('HK', self.sw(s, hkma=RuntimeError('HTTP Error 503'))['r'], 'urząd milczy: brak, nie dawna liczba giełdy')
 
     def test_kontrola_spojnosc_i_wiek_kazdego_rynku(self):
         k = zd._kontrola_mod(); j = {'v': 1, 'at': self.NOW.isoformat(), 'od': '2026-10-18', 'ok': {'sw': True}, 'part_at': {'sw': self.NOW.isoformat()}, 'sw': self.sw()}
@@ -94470,7 +94156,7 @@ class KapitalizacjeSwiatV713(unittest.TestCase):
 
     def test_wpiecie_i_zrodla(self):
         self.assertEqual(zd.KAP_PARTS, ('us', 'eu', 'jp', 'sw')); self.assertEqual(set(zd.KAP_BUDOWA), set(zd.KAP_PARTS)); self.assertEqual(set(zd.KAP_LABEL), set(zd.KAP_PARTS)); self.assertEqual(zd.KAP_INT['sw'], 360)
-        self.assertEqual(zd.ZRODLA_META['kap_sw'][:4], ('hkex', 'nse', 'snb', 'asx'))
+        self.assertEqual(zd.ZRODLA_META['kap_sw'][:4], ('hkma', 'nse', 'snb', 'asx'))
 
 
 class KapitalizacjeKoreaTajwanV714(unittest.TestCase):
@@ -94569,7 +94255,7 @@ class KapitalizacjeKoreaTajwanV714(unittest.TestCase):
     def test_plik_sprzed_dolozenia_rynku_czytany_po_godzinie(self):
         r = {k: {} for k in zd.KAP_SW_R}; t = lambda m: {'sw': (self.NOW - datetime.timedelta(minutes=m)).isoformat()}   # noqa: E731
         self.assertEqual([zd.kap_wymagana('sw', {'r': x, 'bl': {}}, {'sw': True}, t(61), self.NOW) for x in (r, {k: {} for k in r if k != 'KR'})], [False, True])
-        self.assertEqual(set(zd.KAP_SW_BUDOWA), {'hkex', 'nse', 'snb', 'asx', 'b3', 'banxico', 'twse', 'fss'}); self.assertEqual(list(zd.KAP_SW_BUDOWA)[-1], 'fss', 'powolny serwer na końcu')
+        self.assertEqual(set(zd.KAP_SW_BUDOWA), {'hkma', 'nse', 'snb', 'asx', 'b3', 'banxico', 'twse', 'fss'}); self.assertEqual(list(zd.KAP_SW_BUDOWA)[-1], 'fss', 'powolny serwer na końcu')
         self.assertTrue({'fss-korea', 'bank-korei', 'twse', 'fred'} <= set(zd.ZRODLA_META['kap_sw']))
 
 
@@ -97326,3 +97012,47 @@ class AiPolskaV771(unittest.TestCase):
         y = open(os.path.join(self.ROOT, '.github', 'workflows', 'raport-ai.yml'), encoding='utf-8').read(); self.assertLess(y.index('run: python3 narzedzia/ai_usa.py'), y.index('run: python3 narzedzia/ai_polska.py'))
         self.assertLess(y.index('run: python3 narzedzia/ai_polska.py'), y.index('- name: Raport AI — darmowy model')); self.assertIn('git add ai/polska.json', y)
         self.assertIn('cp ai/polska.json _site/data/ai-polska.json 2>/dev/null || true', open(os.path.join(self.ROOT, '.github', 'workflows', 'strona.yml'), encoding='utf-8').read())
+
+
+class BezHongkonguITetheraV776(unittest.TestCase):
+    """v776 (decyzja właściciela 25.12.2026): giełda w Hongkongu i emitent Tether zakazują automatów — żadnego zapytania do ich serwerów, dawne części znikają z plików, TRENDY i kontrola działają bez nich."""
+
+    def test_zakazane_adresy_nie_wracaja(self):
+        base = os.path.dirname(os.path.abspath(__file__))
+        for f in ('zbieraj_dane.py', 'index.html', os.path.join('narzedzia', 'kontrola.py')):
+            with open(os.path.join(base, f), encoding='utf-8') as fh:
+                s = fh.read()
+            for adres in ('hkex.com.hk', 'app.tether.to', 'query.sse.com.cn'):
+                self.assertNotIn(adres, s, f)
+
+    def test_dawne_czesci_znikaja_przy_pierwszej_budowie(self):
+        o = _v400_plik(); stary = json.loads(json.dumps(o)); stary['hk'] = {'asof': '2026-10-16', 'h': [['2026-10-16', 29750, 4956, 232788, 800]]}; stary['ok']['hk'] = True; stary['part_at']['hk'] = o['at']
+        with mock.patch.object(zd, 'get_bytes_maks', _v400_swiat([])), mock.patch.object(zd, 'NOW', (_V400_NOW + datetime.timedelta(hours=3)).isoformat()), mock.patch.object(zd, 'CTW_SLEEP', 0), \
+                mock.patch.object(zd, 'AZJA_BRAMKA', False), mock.patch.object(zd, 'META', {'errors': [], 'notes': [], 'ok': {}}):
+            n = zd.build_chiny_tw(stary)
+        self.assertEqual((sorted(n['ok']), sorted(n['part_at']), 'hk' in n), (['cn', 'csi', 'sh', 'tw'], ['cn', 'csi', 'sh', 'tw'], False))
+        wd = {'ob': {'hk': {'d': [['2026-12-24', 5.0, None]], 'empty': []}, 'tw': {'d': [], 'empty': []}, 'in': {'d': [], 'empty': []}}}
+        zd._wd_ob_from_saved(wd, {}, '2026-12-25T21:00:00Z'); self.assertEqual(sorted(wd['ob']), ['in', 'tw'])
+
+    def test_trendy_bez_przeplywow_z_hongkongu(self):
+        self.assertFalse([k for k in (*zd.TR_OB, *zd.TD_OB) if 'hk' in k]); self.assertNotIn('FXI', zd.TD_W_OB); self.assertIn('FXI', zd.TD_W_SYMS, 'fundusz chińskich spółek dalej ma sygnał z ceny i własnego przepływu')
+        dni = _wdays('2026-08-03', '2026-12-23'); czesc = {'d': [[d, 100.0 + i, 0, 0, 2, 12.0, d] for i, d in enumerate(dni)], 'empty': []}
+        with mock.patch.object(zd, '_now_utc', lambda: datetime.datetime(2026, 12, 24, 9, 0, tzinfo=datetime.timezone.utc)):
+            F = {r['id'] for r in zd.build_trendy({'obce': {'hk': czesc, 'tw': czesc}})['f']}
+        self.assertIn('tw', F); self.assertNotIn('hk', F, 'dawna część w pliku nie daje wiersza')
+
+    def test_wynik_nie_zalezy_od_czesci_ktorych_nie_ma(self):
+        for k in ('obce_hk', 'chtw_hk', 'emit_tether'):
+            self.assertNotIn(k, zd.ZRODLA_META)
+        for f in ('parse_hkex', 'hkex_part', 'ctw_hk', 'parse_ste_tether', 'rwc_rez_parse', 'kap_sw_hkex'):
+            self.assertFalse(hasattr(zd, f), f)
+
+    def test_opis_ai_bez_hongkongu(self):
+        """Plik strony może jeszcze mieć dawną część; fakty jej nie biorą, a zdanie o Hongkongu wymyślone przez model odpada."""
+        m = AiZagranicaV601()._mod(); J, now = AiZagranicaV601.J, AiZagranicaV601.NOW
+        for en, kr in ((False, 'Hongkong'), (True, 'Hong Kong')):
+            f = m.fakty(J, now, en=en); self.assertEqual(len(f), 3); self.assertNotIn(kr, ' '.join(f))
+        self.assertNotIn('Hong', ' '.join(m.NAZWY_EN)); f = m.fakty(J, now); D = m.D; E = D.wpisy(f, False, m.KRAJE, m.GORA, m.DOL); zn = {}; m.fakty(J, now, znaki=zn); doz = D.liczby('\n'.join(f))
+        dobry = 'W Indiach inwestorzy z zagranicy kupili w 5 dni akcje za 500 mln USD. Na Tajwanie inwestorzy z zagranicy sprzedali w 5 sesji akcje za około 475 mln USD. W Turcji w tygodniu do 04.12 inwestorzy z zagranicy sprzedali akcje za 457 mln USD.'
+        self.assertIsNone(m.ocena(dobry, E, zn, doz)); self.assertIsNotNone(m.ocena(dobry.replace('Na Tajwanie', 'W Hongkongu'), E, zn, doz), 'liczba Tajwanu przy Hongkongu')
+        self.assertIsNotNone(m.ocena(dobry + ' W Hongkongu inwestorzy z Chin kontynentalnych kupili akcje za 500 mln USD.', E, zn, doz), 'zdanie o Hongkongu z cudzą liczbą')
