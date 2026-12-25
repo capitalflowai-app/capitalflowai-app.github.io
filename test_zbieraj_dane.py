@@ -96052,6 +96052,7 @@ class WygasanieV739(unittest.TestCase):
         j['log'] = [W('BTC', '2026-12-25'), W('ETH', '2026-12-25')]
         self.assertFalse(any('piątku' in u for u in self._k(j, now=(2027, 1, 1, 10, 0))['uwagi']), 'nowy piątek jeszcze nie minął')
         self.assertTrue(any('nie ma piątku 2027-01-01' in u for u in self._k(j, now=(2027, 1, 1, 12, 0))['uwagi']))
+        self.assertFalse(any('piątku' in u for u in self._k(j, now=(2026, 12, 25, 9, 42))['uwagi']), 'v762: piątek sprzed pierwszego zapisu to nie brak')
         j['log'][0]['roz'] = None
         self.assertTrue(any('ceny rozliczenia dla 2026-12-25' in u for u in self._k(j, now=(2026, 12, 27, 12, 0))['uwagi']))
 

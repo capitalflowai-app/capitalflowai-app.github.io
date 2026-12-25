@@ -41991,3 +41991,11 @@ test('v761: kwota przepływu z Brazylii i Korei mieści się przy brzegu mapy, g
 test('v761: podpowiedź pod mapą zostawia miejsce na znacznik odświeżenia', () => {
   assert.ok(html.includes('.gstage .hint{max-width:calc(100% - 350px)}') && html.includes('pointer-events:none;max-width:70%}'), 'tylko mapa GLOBAL');
 });
+test('v762: „Kontrakty” — dni do najbliższego dużego terminu jak w kalendarzu, bliżej niż dwie doby w godzinach', () => {
+  const b0 = html.indexOf('const kwyRz='), b1 = html.indexOf('/* przyszłe terminy opcji monety', b0), src = html.slice(b0, b1);
+  const F = new Function('t', "const kwyD=s=>new Date(s+'T00:00:00Z'),kwyIso=x=>new Date(x).toISOString().slice(0,10);" + src + 'return kwyZaK;')((k, o) => k.replace('kwy.', '') + (o ? ' ' + Object.values(o).join(':') : ''));
+  const T = s => Date.parse(s);
+  assert.equal(F('2027-01-29', T('2026-12-25T11:09:00Z')), 'za.d 35'); assert.equal(F('2027-01-29', T('2026-12-25T07:00:00Z')), 'za.d 35');
+  assert.equal(F('2027-01-01', T('2026-12-30T07:00:00Z')), 'za.d 2'); assert.equal(F('2027-01-01', T('2026-12-30T09:00:00Z')), 'za.1 23'); assert.equal(F('2027-01-01', T('2027-01-01T07:30:00Z')), 'za.m 30');
+  assert.ok(html.includes('escH(kwyZaK(d,now))') && !html.includes('escH(kwyZa(kwyRz(d)-now))'));
+});

@@ -26320,6 +26320,8 @@ const kwyU=v=>v>=9.995e11?t('kwy.bln',{v:nfmt(v/1e12,1)}):v>=9.995e8?t('kwy.mld'
 const kwyP=v=>nfmt(v,v>=1000?0:v>=10?(v%1?1:0):2),kwyPc=v=>{const s=nfmt(Math.abs(v),1);return nSg(v,s)+s+'%';};
 const kwyRz=s=>Date.parse(s+'T08:00:00Z');   /* rozliczenie opcji krypto: 08:00 UTC */
 function kwyZa(ms){const m=Math.max(0,Math.round(ms/6e4)),d=Math.floor(m/1440),h=Math.floor(m%1440/60);return d>=2?t('kwy.za.d',{d}):d===1?t('kwy.za.1',{h}):h?t('kwy.za.h',{h,m:m%60}):t('kwy.za.m',{m});}
+/* v762: od dwóch dób dni jak w kalendarzu (25.12 → 29.01 = 35), tak samo jak w kafelku obok; bliżej — godziny */
+const kwyZaK=(s,now)=>kwyRz(s)-now>=1728e5?kwyZaDni(s,now):kwyZa(kwyRz(s)-now);
 function kwyZaDni(s,now){const n=Math.round((kwyD(s)-kwyD(kwyIso(now)))/864e5);return n<=0?t('kwy.dzis'):n===1?t('kwy.jutro'):t('kwy.za.d',{d:n});}
 /* przyszłe terminy opcji monety z kwotą; termin po rozliczeniu znika sam, także gdy plik jest starszy */
 function kwyO(m,now){const w=KWY.d&&KWY.d.m&&KWY.d.m[m];return w&&Array.isArray(w.r)?w.r.filter(r=>r.c+r.p>0&&kwyRz(r.d)>now):[];}
@@ -26355,7 +26357,7 @@ const kwyDy=(a,...b)=>` data-dy="${escH(`<b>${escH(a)}</b>${b.filter(Boolean).ma
 function kwyKafle(now){const S={};for(const m of KWY_K)for(const r of kwyO(m,now)){const a=S[r.d]||(S[r.d]={c:0,p:0,i:0});a.c+=r.c;a.p+=r.p;a.i+=r.i;}
   let k='',s='';const T=Object.keys(S).sort();
   if(T.length){const v=d=>S[d].c+S[d].p,mx=Math.max(...T.map(v)),B=T.filter(d=>v(d)>=mx*.3).slice(0,4),d=B[0],a=S[d],pc=Math.round(100*a.c/v(d)),g=new Intl.DateTimeFormat(LOCALE[LANG],{hour:'numeric',minute:'2-digit'}).format(new Date(kwyRz(d)));
-    k=`<section class="panel kwy-box"><p class="sub">${escH(t('kwy.k.k'))}</p><div class="kwy-gl">${escH(kwyU(v(d)))} <small>USD</small></div><p class="kwy-w"><b>${escH(kwyDp(d))}, ${escH(t('kwy.godz',{g}))}</b> <span class="sub">· ${escH(kwyZa(kwyRz(d)-now))}</span></p>
+    k=`<section class="panel kwy-box"><p class="sub">${escH(t('kwy.k.k'))}</p><div class="kwy-gl">${escH(kwyU(v(d)))} <small>USD</small></div><p class="kwy-w"><b>${escH(kwyDp(d))}, ${escH(t('kwy.godz',{g}))}</b> <span class="sub">· ${escH(kwyZaK(d,now))}</span></p>
     <p class="sub">${escH(t('kwy.k.o',{v:kwyU(a.i)}))}</p><div class="kwy-pas" role="img" aria-label="${escH(t('kwy.k.c',{p:pc})+', '+t('kwy.k.p',{p:100-pc}))}"><i style="background:var(--bl);flex:${pc}"></i><i style="background:var(--or);flex:${100-pc}"></i></div>
     <div class="kwy-leg"><span><i style="background:var(--bl)"></i>${escH(t('kwy.k.c',{p:pc}))}</span><span><i style="background:var(--or)"></i>${escH(t('kwy.k.p',{p:100-pc}))}</span></div>
     ${B.length>1?`<div class="kwy-n">${B.slice(1).map(x=>`<span>${escH(kwyDt(x))}</span><span class="kwy-b" style="width:${(100*v(x)/mx).toFixed(1)}%"></span><span class="kwy-r">${escH(kwyU(v(x)))} USD</span>`).join('')}</div>`:''}</section>`;}

@@ -16149,7 +16149,7 @@ def wyg_kontrola(files, now=None):
         chw = now - dt.timedelta(hours=11)
         pt = (chw.date() - dt.timedelta(days=(chw.weekday() - 4) % 7)).isoformat()
         jest = {r.get('m') for r in L if r.get('d') == pt}
-        brak = [m for m in ('BTC', 'ETH') if m not in jest]
+        brak = [m for m in ('BTC', 'ETH') if m not in jest] if pt >= min(str(r.get('d')) for r in L) else []   # v762: piątek sprzed pierwszego zapisu to nie brak
         if brak:
             uwagi.append(f'wygasanie.json: w zapisie nie ma piątku {pt} ({", ".join(brak)})')
         bc = sorted({r['d'] for r in L if r.get('roz') is None and r.get('d') and (now.date() - dt.date.fromisoformat(r['d'])).days >= 2})
