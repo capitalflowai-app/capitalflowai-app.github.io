@@ -12140,6 +12140,11 @@ def europa_fundusze_spojnosc(j):
                 o = _ef_k_seria(zle, f'hh {g} {it}', (poz or {}).get(it) if isinstance(poz, dict) else None, _ef_k_kw, EF_K_ZAKRES_HH)
                 if o is not None and o != last:
                     zle.append(f'hh: ostatni kwartał {g}/{it} ({o}) ≠ asof ({last})')
+        osz = (kr.get('PL') or {}).get('F4') if isinstance(kr.get('PL'), dict) else None   # v755: obligacje oszczędnościowe (Polska) — dodatek, sprawdzany, gdy jest
+        if osz is not None:
+            o = _ef_k_seria(zle, 'hh PL F4', osz, _ef_k_kw, EF_K_ZAKRES_HH)
+            if o is not None and o != last:
+                zle.append(f'hh: ostatni kwartał PL/F4 ({o}) ≠ asof ({last})')
     for k, P_ in (('ivf', P), ('hh', H)):
         if P_ is not None and not isinstance(P_, dict):
             zle.append(f'{k}: część nie jest słownikiem')

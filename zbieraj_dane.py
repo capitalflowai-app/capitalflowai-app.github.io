@@ -46285,6 +46285,7 @@ EF_IVF_WIEK_MAX = 130             # dni od końca ostatniego miesiąca — stars
 EF_HH_URL = ('https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/nasq_10_f_tr?format=JSON&lang=EN&sector=S14_S15&finpos=ASS&na_item={it}&unit=MIO_EUR&'
              + '&'.join('geo=' + g for g in ('PL', 'DE', 'FR', 'IT', 'ES', 'NL', 'EA21')) + '&sinceTimePeriod={od}')
 EF_HH_POZ = ('F2', 'F3', 'F51', 'F52', 'F6')      # depozyty, obligacje, akcje, fundusze, ubezpieczenia i emerytury
+EF_HH_OSZ = 'F4'                  # v755: tylko Polska — obligacje oszczędnościowe Skarbu Państwa są w rachunkach finansowych zapisane jako pożyczki (F4), bo ich zbywalność jest ograniczona; dodatek, bez niego część jest pełna
 EF_HH_GEO = ('PL', 'DE', 'FR', 'IT', 'ES', 'NL', 'EA21')
 EF_HH_WYMAGANE = ('PL', 'DE')
 EF_HH_ZAKRES = 1_000_000.0        # mln EUR — kwartalna transakcja poza ±1 bln = błąd skali (największa w danych od 2023: 0,19 bln, strefa euro)
@@ -46481,6 +46482,22 @@ def ef_hh_zloz(P, dzis):
     return {'asof': last, 'unit': 'mln EUR', 'poz': list(EF_HH_POZ), 'kraje': kraje, 'bez_kraju': bez}
 
 
+def ef_hh_osz(c, rows, prev):
+    """v755: dopisuje do Polski serię obligacji oszczędnościowych i pożyczek (F4), gdy jest pełna: ten sam ostatni kwartał, ≥ EF_HH_MIN kwartałów, bez luk, w zakresie. rows = None albo zła seria → seria z poprzedniej
+    części, jeśli dotyczy tego samego kwartału; inaczej bez tej pozycji (strona pokazuje pięć jak dla innych krajów). Zwraca True, gdy użyto świeżej serii."""
+    def dobra(r):
+        return (isinstance(r, list) and len(r) >= EF_HH_MIN and r[-1][0] == c['asof'] and all(ef_kw(b[0]) - ef_kw(a[0]) == 1 for a, b in zip(r, r[1:])) and all(abs(x[1]) <= EF_HH_ZAKRES for x in r))
+    stara = _dict(_dict(_dict(prev).get('kraje')).get('PL')).get(EF_HH_OSZ)
+    for i, r in enumerate((rows, stara)):
+        try:
+            if dobra(r):
+                c['kraje']['PL'][EF_HH_OSZ] = r[-EF_HH_N:]
+                return i == 0
+        except (TypeError, IndexError, KeyError):
+            continue
+    return False
+
+
 def ef_czesc(k, prev, dzis):
     """Jedna część pliku → słownik części. Błąd = wyjątek (część zostaje z poprzedniego pliku). Źródło z ostatnim okresem wcześniejszym niż w poprzednim pliku = poprzednia część bez zmian (notatka)."""
     if k == 'ivf':
@@ -46491,6 +46508,13 @@ def ef_czesc(k, prev, dzis):
         for it in EF_HH_POZ:
             P[it] = ef_hh_parse(json.loads(ef_http(EF_HH_URL.format(it=it, od=od)).decode('utf-8-sig')), it)
         c = ef_hh_zloz(P, dzis)
+        osz, pow_ = None, 'seria niepełna'
+        try:
+            osz = ef_hh_parse(json.loads(ef_http(EF_HH_URL.format(it=EF_HH_OSZ, od=od)).decode('utf-8-sig')), EF_HH_OSZ).get('PL')
+        except Exception as e:  # noqa — dodatek: błąd tej pozycji nie zatrzymuje całej części
+            pow_ = str(e)[:100]
+        if not ef_hh_osz(c, osz, prev):
+            META['notes'].append(mask(f'{EF_PX} {EF_LABEL[k]}: obligacje oszczędnościowe (Polska) — {pow_}')[:200])
     if isinstance(prev, dict) and isinstance(prev.get('asof'), str) and prev['asof'] > c['asof']:
         META['notes'].append(f'{EF_PX} {EF_LABEL[k]}: źródło pokazuje {c["asof"]}, a poprzedni plik ma {prev["asof"]} — zostaje poprzednia część')
         return prev

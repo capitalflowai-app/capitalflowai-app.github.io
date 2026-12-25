@@ -27856,6 +27856,15 @@ test('v381 (F11Z2): Europa — brak części = „—” i komunikat, część z
   const KL = ef381.mk('pl', ef381.files(), {open: true}); const lm = KL.mos.filter(m => m.tg !== KL.els['#g-eufund']); assert.ok(lm.length >= 1, 'obserwator języka'); const before = KL.calls.length; lm.forEach(m => m.cb()); assert.equal(KL.calls.length, before, 'zmiana języka bez nowego pobrania');
 });
 
+test('v755: oszczędności Polaków — obligacje oszczędnościowe (zapisane jako pożyczki) jako osobna pozycja; inne kraje i brak serii bez zmian', () => {
+  const j = ef381.J(), q = j.hh.kraje.PL.F2.map(r => r[0]); j.hh.kraje.PL.F4 = q.map((d, i) => [d, 1000 + i * 20]); j.hh.kraje.DE.F4 = q.map(d => [d, 5]);
+  const K = ef381.mk('pl', ef381.files(j)); K.expand(); const nm = ['Depozyty i gotówka', 'Obligacje oszczędnościowe i pożyczki', 'Pozostałe obligacje', 'Akcje i udziały', 'Fundusze inwestycyjne', 'Ubezpieczenia i emerytury'];
+  const T = ef381.tiles(K.html()).slice(3); assert.deepEqual(T.map(x => x.label), nm); assert.equal(T[1].val, '+1,2 mld EUR'); assert.deepEqual(T[1].lines.map(x => x[1]), ['▲ +20 mln EUR wobec poprzedniego kwartału', '4 kwartały razem: +4,8 mld EUR']);
+  assert.ok(K.html().includes('największy odpływ: Pozostałe obligacje (−400 mln EUR).'));
+  const ch = K.cols[K.cols.length - 1]; assert.deepEqual(ch.o.ser.map(s => s.n), nm); assert.deepEqual(ch.o.ser.map(s => s.cls), ['efz1', 'efz6', 'efz2', 'efz3', 'efz4', 'efz5'], 'kolory pozostałych pozycji bez zmian'); assert.deepEqual(ch.X[11].vs, [12000, 1220, -400, 1600, 2372.1, 4677.4]); assert.ok(ch.X[11].tip.includes('Obligacje oszczędnościowe i pożyczki: +1,2 mld EUR'));
+  K.click('DE'); assert.deepEqual(ef381.tiles(K.html()).slice(3).map(x => x.label), ['Depozyty i gotówka', 'Obligacje', 'Akcje i udziały', 'Fundusze inwestycyjne', 'Ubezpieczenia i emerytury'], 'Niemcy: pięć pozycji');
+  j.hh.kraje.PL.F4.pop(); const B = ef381.mk('en', ef381.files(j)); B.expand(); assert.deepEqual(ef381.tiles(B.html()).slice(3).map(x => x.label), ['Deposits and cash', 'Bonds', 'Shares and other equity', 'Investment funds', 'Insurance and pensions'], 'seria bez ostatniego kwartału = bez tej pozycji');
+});
 test('v381 (F11Z2): Europa — słownik w czystym JSON w 10 językach, bez nazw dostawców; karta po nowcastach; CSS ograniczony do karty (zmienne motywu, telefon 390 px bez przewijania w bok)', () => {
   const LANGS = ['pl', 'en'];
   const mm = [...html.matchAll(/\/\* v381 \(F11Z2\)[^\n]*\*\/\nconst (EXTRA\d+)=(\{[^\n]*\});\n/g)]; assert.equal(mm.length, 1, 'jeden słownik v381 w jednej linii');
@@ -30206,7 +30215,7 @@ test('v401 (F11Z14): Interwencje i rezerwy — wykresy: lata Japonii (kolumny sk
   assert.deepEqual(jd.R.slice(0, 3).map(r => [r.l, r.vt, r.cls]), [['6 maj 2026 · sprzedaż USD', '4,68 bln ¥', 's1'], ['4 maj 2026 · sprzedaż USD', '780 mld ¥', 's1'], ['30 kwi 2026 · sprzedaż USD', '6,28 bln ¥', 's1']], 'od najnowszego dnia z pliku');
   assert.equal(jd.R.length, 6); assert.deepEqual(jd.o.lw, '46%');
   assert.deepEqual(hk.R.slice(0, 2).map(r => [r.l, r.vt, r.v]), [['15 sie 2025', '−3,4', -3.376], ['14 sie 2025', '−7,1', -7.065]], 'minus = skup HK$'); assert.equal(hk.R.length, 8); assert.ok(hk.R[0].tip.includes('skup HK$ za dolary'));
-  assert.deepEqual(ca.R.map(r => [r.l, r.vt]), [['Dolary USA', '63,4'], ['Inne waluty', '31,8'], ['Złoto', '0,0'], ['Prawa ciągnienia (SDR)', '23,7'], ['Pozycja rezerwowa w funduszu walutowym', '4,1']]); assert.deepEqual(ca.o.ser.map(s => s.n), ['ostatni odczyt', 'rok wcześniej']);
+  assert.deepEqual(ca.R.map(r => [r.l, r.vt]), [['Dolary USA', '63,4'], ['Inne waluty', '31,8'], ['Złoto', '0,0'], ['Prawa ciągnienia (SDR)', '23,7'], ['Pozycja rezerwowa w funduszu walutowym', '4,1'], ['Pozostałe', '2,2']], 'v755: składniki razem z pozostałymi dają całość'); assert.deepEqual(ca.o.ser.map(s => s.n), ['ostatni odczyt', 'rok wcześniej']);
   assert.deepEqual(ca.R[0].vs.map(v => Math.round(v * 1000) / 1000), [63.408, 69.083], 'ostatni odczyt i odczyt sprzed roku (29.09.2025) w mld USD'); assert.deepEqual(ca.R[2].vs, [0, 0]);
   const [hl, al, bl, cl] = K.lines; assert.ok(hl.o.aria.startsWith('Saldo zbiorcze banków') && hl.L[0].d.length === 80 && al.L[0].d.length === 120 && bl.L[0].d.length === 120 && cl.L[0].d.length === 60 && [hl, al, bl, cl].every(l => l.L[0].cls === 'iw-a' && l.o.zero === false));
   assert.equal(al.L[0].d[119][1], 49.723, 'rezerwy w mld USD'); assert.equal(hl.L[0].d[79][1], 54.103);
@@ -31273,7 +31282,7 @@ test('v410 (F11Z19): Kanada — nagłówek od razu, plik dopiero po rozwinięciu
   assert.ok(tx.includes(`Dnia ${pdate(a[0])} (obligacje 5 lat) konta zagraniczne dostały ${fmt(a[6], 1)}% przydziału, kanadyjskie ${fmt(100 - a[6], 1)}%. Średnia z ostatnich 10 aukcji: ${fmt(avg(l10, 6), 1)}% dla kont zagranicznych.`), 'zdanie o aukcji');
   assert.ok(tx.includes(`Dnia ${pdate(c0[0])} stawka CORRA wyniosła ${fmt(c0[1], 2)}%.`));
   const pa = (b0[1] / b52[1] - 1) * 100, pg = (b0[2] / b52[2] - 1) * 100;
-  assert.ok(tx.includes(`aktywa Banku Kanady były o ${fmt(Math.abs(pa), 1)}% ${pa >= 0 ? 'więcej' : 'mniej'} niż w dniu ${pdate(b52[0])}, a jego papiery rządowe o ${fmt(Math.abs(pg), 1)}% ${pg >= 0 ? 'więcej' : 'mniej'}.`), 'zdanie o zmianie bilansu w ciągu roku');
+  assert.ok(tx.includes(`aktywa Banku Kanady były o ${fmt(Math.abs(pa), 1)}% ${pa >= 0 ? 'większe' : 'mniejsze'} niż w dniu ${pdate(b52[0])}, a jego papiery rządowe o ${fmt(Math.abs(pg), 1)}% ${pg >= 0 ? 'większe' : 'mniejsze'}.`), 'zdanie o zmianie bilansu w ciągu roku');
   assert.ok(tx.includes('miesiącu czerwiec 2026 rurociągiem Keystone płynęło średnio'), 'zdanie o ropociągach z nazwą miesiąca');
   assert.ok(tx.includes('Dane miesięczne (średnia dobowa w danym miesiącu), publikowane z opóźnieniem około dwóch miesięcy') && tx.includes('To nie jest porada inwestycyjna'), 'opóźnienie danych o ropie i zastrzeżenie');
   assert.ok(tx.includes('Plik z D:2026-10-17T12:00:00+00:00'), 'stopka z czasem pliku');
@@ -31376,7 +31385,7 @@ test('v410: zmiany „wobec 4 tygodni” i „wobec roku” liczone dokładnie p
   assert.deepEqual([P['Aktywa razem'].val, L('Aktywa razem')], ['359,0 mld CAD', ['▲ +4,0 mld CAD wobec 4 tygodni temu', '▲ +52,0 mld CAD wobec roku temu']]);
   assert.deepEqual(L('Papiery rządowe'), ['▲ +8,0 mld CAD wobec 4 tygodni temu', '▲ +104,0 mld CAD wobec roku temu']); assert.deepEqual(L('Rezerwy banków'), ['▲ +2,0 mld CAD wobec 4 tygodni temu', '▲ +26,0 mld CAD wobec roku temu']);
   const tx = kd410.txt(kd410.mk('pl', kd410.files(j), {open: true}).html());
-  assert.ok(tx.includes(`aktywa Banku Kanady były o ${fmt((359000 / 307000 - 1) * 100, 1)}% więcej niż w dniu ${pdate(day(7))}, a jego papiery rządowe o ${fmt((268000 / 164000 - 1) * 100, 1)}% więcej.`), 'zdanie o roku: wiersz sprzed 52 tygodni');
+  assert.ok(tx.includes(`aktywa Banku Kanady były o ${fmt((359000 / 307000 - 1) * 100, 1)}% większe niż w dniu ${pdate(day(7))}, a jego papiery rządowe o ${fmt((268000 / 164000 - 1) * 100, 1)}% większe.`), 'zdanie o roku: wiersz sprzed 52 tygodni');
   const k = kd410.J(); k.rp.k = k.rp.k.map((x, i) => [x[0], 400 + 10 * i, 1000]); k.rp.t = k.rp.t.map((x, i) => [x[0], 100 + 4 * i, 50, 30, 400 + 2 * i]);   // 48 miesięcy: przepływ Keystone rośnie o 10, Trans Mountain (razem) o 4 na miesiąc
   const Q = Object.fromEntries(kd410.tiles(kd410.mk('pl', kd410.files(k), {open: true}).html()).map(x => [x.label, x]));
   assert.deepEqual([Q['Keystone: przepływ'].val, Q['Keystone: przepływ'].lines[0][1]], ['870 tys. baryłek na dobę', '▲ +10 tys. baryłek na dobę do poprzedniego miesiąca'], 'miesiąc do poprzedniego miesiąca (jeden krok)');

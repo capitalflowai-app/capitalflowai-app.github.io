@@ -58038,13 +58038,15 @@ class EuropaFunduszeV381(unittest.TestCase):
         do = blad.get('do', (2026, 8)); dq = blad.get('dq', (2026, 2))
         o[zd.EF_IVF_URL_EURO] = self.csv(self.seria_euro(do=do)).encode(); o[zd.EF_IVF_URL_KRAJE] = self.csv(self.seria_kraje(do=do)).encode()
         kw = self.kwartaly(do=dq)
-        for pi, it in enumerate(zd.EF_HH_POZ):
+        for pi, it in enumerate(zd.EF_HH_POZ + (zd.EF_HH_OSZ,)):
             w = {g: {q: float(qi + gi + pi) for qi, q in enumerate(kw)} for gi, g in enumerate(self.GEO)}
             o[zd.EF_HH_URL.format(it=it, od='2023-Q1')] = json.dumps(self.jstat(it, self.GEO, kw, w)).encode()
         if blad.get('ivf'):
             o[zd.EF_IVF_URL_EURO] = blad['ivf']
         if blad.get('hh'):
             o[zd.EF_HH_URL.format(it='F52', od='2023-Q1')] = blad['hh']
+        if blad.get('osz') is not None:
+            o[zd.EF_HH_URL.format(it='F4', od='2023-Q1')] = blad['osz']
         return o
 
     def build(self, prev=None, **blad):
@@ -58064,12 +58066,32 @@ class EuropaFunduszeV381(unittest.TestCase):
     def test_plik_komplet_pol_siedem_zapytan_i_brak_nazw_dostawcow(self):
         o = self.build()
         self.assertEqual(sorted(o), ['at', 'errs', 'hh', 'ivf', 'ok', 'part_at', 'src', 'v']); self.assertEqual((o['v'], o['at'], o['ok'], o['errs']), (1, self.NOW, {'ivf': True, 'hh': True}, {}))
-        self.assertEqual(o['part_at'], {'ivf': self.NOW, 'hh': self.NOW}); self.assertEqual(len(self.wywolania), 7, 'dwa zapytania o fundusze i pięć o gospodarstwa domowe (po jednym na pozycję)')
-        self.assertEqual(len(set(self.wywolania)), 7); self.assertTrue(all(u.startswith(('https://data-api.ecb.europa.eu/', 'https://ec.europa.eu/eurostat/')) for u in self.wywolania))
+        self.assertEqual(o['part_at'], {'ivf': self.NOW, 'hh': self.NOW}); self.assertEqual(len(self.wywolania), 8, 'dwa zapytania o fundusze i sześć o gospodarstwa domowe (po jednym na pozycję; szósta: obligacje oszczędnościowe)')
+        self.assertEqual(len(set(self.wywolania)), 8); self.assertTrue(all(u.startswith(('https://data-api.ecb.europa.eu/', 'https://ec.europa.eu/eurostat/')) for u in self.wywolania))
         self.assertTrue(all('geo=EA21' in u and 'sinceTimePeriod=2023-Q1' in u for u in self.wywolania if 'eurostat' in u), 'siedem krajów w jednym zapytaniu na pozycję; okno od trzech lat wstecz')
         self.assertEqual(o['ivf']['asof'], '2026-08'); self.assertEqual(o['hh']['asof'], '2026-Q2')
         self.assertLess(len(json.dumps(o)), 60000, 'plik niewielki')
         self.assertIsNone(_ef_re.search(r'(?i)eurostat|ecb|european central', json.dumps({k: o[k] for k in ('ivf', 'hh')})), 'w danych strony nie ma nazw dostawców')
+
+    def test_v755_obligacje_oszczednosciowe_tylko_polska(self):
+        o = self.build(); H = o['hh']; f4 = H['kraje']['PL']['F4']
+        self.assertEqual((f4[-1][0], len(f4)), (H['asof'], len(H['kraje']['PL']['F2']))); self.assertNotEqual(f4, H['kraje']['PL']['F3'])
+        self.assertEqual([g for g, k in H['kraje'].items() if 'F4' in k], ['PL'], 'tylko Polska'); self.assertEqual(tuple(H['poz']), zd.EF_HH_POZ, 'pozycje wymagane bez zmian')
+        self.assertEqual(zd._kontrola_mod().europa_fundusze_spojnosc(o), [])
+        zla = json.loads(json.dumps(o)); zla['hh']['kraje']['PL']['F4'].pop()
+        self.assertTrue(any('PL/F4' in x for x in zd._kontrola_mod().europa_fundusze_spojnosc(zla)))
+
+    def test_v755_blad_dodatku_nie_zatrzymuje_czesci(self):
+        for zly in (RuntimeError('HTTP 503'), b'{}', b'nie json'):
+            with mock.patch.dict(zd.META, {'notes': [], 'errors': []}):
+                o = self.build(osz=zly); self.assertEqual((o['ok']['hh'], o['errs'], zd.META['errors']), (True, {}, [])); self.assertNotIn('F4', o['hh']['kraje']['PL'])
+                self.assertTrue(any('obligacje oszczędnościowe' in n for n in zd.META['notes']))
+                self.assertEqual(zd._kontrola_mod().europa_fundusze_spojnosc(o), [], 'brak dodatku to nie błąd')
+        prev = json.loads(json.dumps(self.build()))
+        with mock.patch.dict(zd.META, {'notes': [], 'errors': []}):
+            self.assertEqual(self.build(prev, osz=RuntimeError('x'))['hh']['kraje']['PL']['F4'], prev['hh']['kraje']['PL']['F4'], 'ten sam kwartał: zostaje ostatnia seria')
+            prev['hh']['kraje']['PL']['F4'].pop()
+            self.assertNotIn('F4', self.build(prev, osz=RuntimeError('x'))['hh']['kraje']['PL'], 'seria ze starszego kwartału nie wraca')
 
     def test_czesc_z_bledem_zostaje_z_ostatnimi_danymi_i_wlasna_chwila(self):
         prev = json.loads(json.dumps(self.build())); prev['at'] = '2026-10-15T06:00:00+00:00'; prev['part_at'] = {'ivf': '2026-10-15T06:00:00+00:00', 'hh': '2026-10-15T06:00:00+00:00'}
