@@ -42165,3 +42165,26 @@ test('v769: „Pieniądz i dług USA w kilku zdaniach” — w języku strony, n
   for (const x of [[], {}, {...A, v: 2}, {...A, at: 'x'}, {...A, pl: ''}, {...A, pl: 7}, {...A, pl: 'a'.repeat(1201)}, {...A, at: new Date(Date.now() - 37 * 3600e3).toISOString()}, {...A, at: new Date(Date.now() + 2 * 3600e3).toISOString()}]) { K.puAiApply(x); assert.equal(K.puAi(), '', JSON.stringify(x).slice(0, 60)); }
   assert.ok(html.includes("srvJSON('ai-usa').then(j=>{puAiApply(j);})") && html.includes("(typeof puAi==='function'?puAi():'')+lqBlock('rez')"));
 });
+
+// ===================== v774: JEDEN ZAPIS KWOT I SŁUPKI TEJ SAMEJ DŁUGOŚCI =====================
+test('v774: kwoty z instMld / engMln / engBld mają zapis całej strony — po polsku cztery cyfry bez odstępu, po angielsku przecinek', () => {
+  const a = html.indexOf('/* v165 (przegląd 04.10): instMld'), b = html.indexOf('\nfunction engPairs(rec){', a), NB = '\u00a0';
+  const W = L => { const F = v147Fns(L, false); return new Function('LANG', 'instMld', 'engMln', 'engBld', html.slice(a, b) + '\nreturn {instMld, engMln, engBld};')(L, F.instMld, F.engMln, F.engBld); };
+  const p = W('pl'), e = W('en');
+  assert.deepEqual([1315700, -2060808, 999950, 12345600, 1234567890, 315700].map(v => p.instMld(v)), ['1315,7', '−2060,8', '1000,0', '12' + NB + '345,6', '1' + NB + '234' + NB + '567,9', '315,7']);
+  assert.deepEqual([1315700, -2060808, 12345600].map(v => e.instMld(v)), ['1,315.7', '−2,060.8', '12,345.6']);
+  assert.deepEqual(['1754400000', '-1754400000', '382049612345.67', '5'].map(v => p.engMln(v)), ['+1754,4', '−1754,4', '+382' + NB + '049,6', '+<0,1']);
+  assert.deepEqual(['1754400000', '382049612345.67'].map(v => e.engMln(v)), ['+1,754.4', '+382,049.6']);
+  assert.deepEqual([p.engBld(45133), p.engBld(25838, true), p.engBld(451330), e.engBld(45133), p.engBld(1.5)], ['4513,3', '+2583,8', '45' + NB + '133,0', '4,513.3', null]);
+  /* ten sam zapis co Intl na reszcie strony */
+  const I = {pl: new Intl.NumberFormat('pl-PL', {minimumFractionDigits: 1, maximumFractionDigits: 1}), en: new Intl.NumberFormat('en-US', {minimumFractionDigits: 1, maximumFractionDigits: 1})};
+  for (const v of [1000, 9326, 12418, 104250, 7286000]) { assert.equal(p.instMld(v * 1000), I.pl.format(v)); assert.equal(e.instMld(v * 1000), I.en.format(v)); }
+});
+test('v774: słupki w jednej grupie mają wspólną kolumnę z liczbą, więc tory są tej samej długości', () => {
+  const css = html.slice(html.indexOf('/* v774: wspólna szerokość'), html.indexOf('/* v774: wspólna szerokość') + 700);
+  assert.ok(css.includes('@supports (grid-template-columns:subgrid){@media (min-width:621px){.lq-bars{display:grid;grid-template-columns:minmax(110px,1.1fr) 1fr auto;'), 'kolumny ma cała grupa');
+  assert.ok(css.includes('.lq-bars>.secrow{grid-template-columns:subgrid}') && css.includes('.lq-bars>*{grid-column:1/-1}'), 'wiersz bierze kolumny grupy'); assert.ok(css.includes('.trd-fr .secrow .sval{min-width:13ch;text-align:right}'));
+  assert.ok(css.includes('.iip-bars{grid-template-columns:minmax(118px,1.3fr) minmax(0,1.7fr) auto;column-gap:8px}.iip-bars>li{grid-column:1/-1;grid-template-columns:subgrid}'), 'to samo w liście krajów');
+  assert.ok(html.indexOf('/* v774: wspólna szerokość') > html.indexOf('.iip-bars li{display:grid;'), 'po regule listy krajów');
+  assert.ok(html.indexOf('/* v774: wspólna szerokość') > html.indexOf('.secrow{display:grid;grid-template-columns:minmax(110px,1.1fr) 1fr auto;'), 'po regule, którą zmienia');
+});
