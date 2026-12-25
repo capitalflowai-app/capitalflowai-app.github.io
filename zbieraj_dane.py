@@ -8893,9 +8893,12 @@ def _tr_sessions(part, *idx):
     return (cal,) + tuple([b.get(c) for c in cal] for b in by)
 
 
-def _cftc_roll(ds):
-    """Raport CFTC w tygodniu wygasania kontraktów kwartalnych (±7 dni od 3. środy marca, czerwca, września, grudnia)."""
+def _cftc_roll(ds, k=None):
+    """Raport CFTC blisko wygasania kontraktów kwartalnych (±7 dni od 3. środy marca, czerwca, września, grudnia).
+    v765: bitcoin i ether na CME wygasają w ostatni piątek miesiąca, nie w okolicach 3. środy — dla nich ±7 dni od tego dnia (także na początku następnego miesiąca)."""
     d = _d(ds)
+    if d and k in ('btc', 'eth'):
+        return any(abs((d - wyg_cme_btc(y, m)).days) <= 7 for y, m in {(d.year, d.month), ((d - datetime.timedelta(days=7)).year, (d - datetime.timedelta(days=7)).month)} if m in (3, 6, 9, 12))
     if not d or d.month not in (3, 6, 9, 12):
         return False
     first = datetime.date(d.year, d.month, 1)
@@ -11790,7 +11793,7 @@ def _tr_flows(S):
                 wd, wv = _tr_weeks(ds, lv, n=len(ds) + 4)
                 ch = [wv[i] - wv[i - 1] if _isnum(wv[i]) and _isnum(wv[i - 1]) else None for i in range(1, len(wv))]
                 r = _tr_row('cf_' + k, 'pos', 'pos', 1, wd[1:], ch, weekly_days=14, cur='CT')
-                if r and _cftc_roll(r['date']):
+                if r and _cftc_roll(r['date'], k):
                     r['roll'] = True; r['x'] = False       # rolowanie kontraktów kwartalnych zawyża zmiany — bez „wyjątkowo”
                 out.append(r)
         su = S.get('surowce') if isinstance(S.get('surowce'), dict) else {}   # v92: surowce — fundusze zarządzające (managed money)

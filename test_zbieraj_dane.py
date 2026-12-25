@@ -9233,6 +9233,17 @@ class PodejrzaneDniV750(unittest.TestCase):
         self.assertIsNotNone(a['sum30']['net'])
 
 
+class WygasanieRaportCftcV765(unittest.TestCase):
+    """v765: dopisek o wygasaniu kontraktów — bitcoin i ether w ostatni piątek kwartału (24.12.2026), pozostałe w okolicy trzeciej środy."""
+
+    def test_rynki(self):
+        for k in ('btc', 'eth'):
+            self.assertFalse(zd._cftc_roll('2026-12-14', k), 'dziesięć dni przed 24.12'); self.assertTrue(zd._cftc_roll('2026-12-21', k)); self.assertTrue(zd._cftc_roll('2026-12-28', k))
+            self.assertFalse(zd._cftc_roll('2026-11-24', k), 'miesiąc spoza kwartału'); self.assertFalse(zd._cftc_roll('2027-01-05', k)); self.assertFalse(zd._cftc_roll('zła data', k))
+        self.assertTrue(zd._cftc_roll('2026-12-21', 'spx')); self.assertTrue(zd._cftc_roll('2026-12-15', 'eur')); self.assertFalse(zd._cftc_roll('2026-12-28', 'spx')); self.assertFalse(zd._cftc_roll('2026-11-24', 'eur'))
+        self.assertTrue(zd._cftc_roll('2026-10-01', 'btc'), 'początek następnego miesiąca: 25.09 + 6 dni')
+
+
 if __name__ == '__main__':
     unittest.main()
 
@@ -90305,8 +90316,8 @@ class AiOpisyV652(unittest.TestCase):
         self.assertIsNone(k('W Indiach zagranica kupiła akcje za 500 mln USD, a obligacje sprzedała za 50 mln USD.')); self.assertEqual(k('W Turcji zagranica kupiła akcje za 457 mln USD.'), 'kierunek przy 457: odwrotny')
         self.assertIsNone(k('In India foreign investors bought 500 million USD of stocks; Türkiye saw 635 million USD leave.')); self.assertEqual(k('Foreign investors sold 500 million USD of stocks.'), 'kierunek przy 500: odwrotny')
         B = {'br': {'d': [['2026-12-%02d' % d, -500.0, 0.0, 500.0, 120.0, -380.0] for d in (7, 8, 9, 10, 11)]}, 'in': {'d': [['2026-12-%02d' % d, 0.0, 0.0] for d in (9, 10, 11, 14, 15)]}}
-        self.assertEqual(m.fakty(B, now), ['Brazylia, 5 ostatnich dni (do 11.12): przez rynek walutowy wypłynęło z kraju 1,9 mld USD.'], 'zero nie jest ani kupnem, ani sprzedażą')
-        self.assertEqual(m.fakty(B, now, en=True), ['Brazil, last 5 days (to 11 December): through the currency market 1.9 billion USD flowed out of the country.'])
+        self.assertEqual(m.fakty(B, now), ['Brazylia, 5 ostatnich dni (do 11.12): przez rynek walutowy, razem z handlem, wypłynęło z kraju 1,9 mld USD.'], 'zero nie jest ani kupnem, ani sprzedażą')
+        self.assertEqual(m.fakty(B, now, en=True), ['Brazil, last 5 days (to 11 December): through the currency market, trade included, 1.9 billion USD flowed out of the country.'])
 
 
 class AiDzisEnV600(unittest.TestCase):
@@ -94190,8 +94201,8 @@ class AiBrazyliaRazemV710(unittest.TestCase):
         D = [['2026-12-07', -22.24, 2318.91, 2341.14, 191.84, 169.61], ['2026-12-08', 546.19, 2748.02, 2201.83, 145.59, 691.78], ['2026-12-09', -182.2, 2489.42, 2671.63, -294.42, -476.62],
              ['2026-12-10', -746.17, 2783.68, 3529.85, 267.21, -478.96], ['2026-12-11', -1455.05, 2603.48, 4058.53, 34.42, -1420.63]]
         now = datetime.datetime(2026, 12, 23, 6, 0, tzinfo=datetime.timezone.utc)
-        self.assertEqual(m.fakty({'br': {'d': D}}, now), ['Brazylia, 5 ostatnich dni (do 11.12): przez rynek walutowy wypłynęło z kraju 1,5 mld USD.'])
-        self.assertEqual(m.fakty({'br': {'d': D}}, now, en=True), ['Brazil, last 5 days (to 11 December): through the currency market 1.5 billion USD flowed out of the country.'])
+        self.assertEqual(m.fakty({'br': {'d': D}}, now), ['Brazylia, 5 ostatnich dni (do 11.12): przez rynek walutowy, razem z handlem, wypłynęło z kraju 1,5 mld USD.'])
+        self.assertEqual(m.fakty({'br': {'d': D}}, now, en=True), ['Brazil, last 5 days (to 11 December): through the currency market, trade included, 1.5 billion USD flowed out of the country.'])
         self.assertEqual(zd._kontrola_mod().stopy_terminy(now)['RS'], ['2027-01-12', '2027-02-11', '2027-03-11'], 'plan banku Serbii na 2027')
         self.assertIsNone(m.fakty({'br': {'d': [w[:5] for w in D]}}, now), 'bez kolumny „razem” — bez zdania, nie z części')
 

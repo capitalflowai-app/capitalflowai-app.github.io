@@ -12813,11 +12813,11 @@ test('v183: słownik EXTRA172 — czysty JSON, tylko po polsku, linia nakładani
 test('v183: prawdziwe teksty — świat 1 / 3 / 5 sesji, krypto 1 / 7 dni, „czeka/czekają”, portfele, pełne bloki; wywołania w kodzie przez tN (z zapasem dla piaskownic)', () => {
   const pl = Object.assign({}, v183Dict('EXTRA158').pl, v183Dict('EXTRA99').pl, v183Dict('EXTRA119').pl, v183Dict('EXTRA172').pl);
   const f = v183tN({pl, en: {}}, 'pl');
-  assert.equal(f('tig.sub.w', 1, {n: 1, a: '05.10', b: '05.10'}), 'ostatnia sesja (05.10) · sprawdzane na zamknięciu sesji · 50% = rzut monetą');
-  assert.equal(f('tig.sub.w', 3, {n: 3, a: '05.10', b: '07.10'}), 'ostatnie 3 sesje (05.10–07.10) · sprawdzane na zamknięciu sesji · 50% = rzut monetą');
-  assert.equal(f('tig.sub.w', 5, {n: 5, a: '05.10', b: '09.10'}), 'ostatnie 5 sesji (05.10–09.10) · sprawdzane na zamknięciu sesji · 50% = rzut monetą');
-  assert.equal(f('tig.sub.c', 1, {n: 1, a: '04.10', b: '04.10'}), 'ostatni dzień (04.10) · sprawdzane po dobie · 50% = rzut monetą');
-  assert.equal(f('tig.sub.c', 7, {n: 7, a: '28.09', b: '04.10'}), 'ostatnie 7 dni (28.09–04.10) · sprawdzane po dobie · 50% = rzut monetą');
+  assert.equal(f('tig.sub.w', 1, {n: 1, a: '05.10', b: '05.10'}), 'ostatnia sesja z sygnałem (05.10) · sprawdzane na zamknięciu sesji · 50% = rzut monetą');
+  assert.equal(f('tig.sub.w', 3, {n: 3, a: '05.10', b: '07.10'}), 'ostatnie 3 sesje z sygnałem (05.10–07.10) · sprawdzane na zamknięciu sesji · 50% = rzut monetą');
+  assert.equal(f('tig.sub.w', 5, {n: 5, a: '05.10', b: '09.10'}), 'ostatnie 5 sesji z sygnałem (05.10–09.10) · sprawdzane na zamknięciu sesji · 50% = rzut monetą');
+  assert.equal(f('tig.sub.c', 1, {n: 1, a: '04.10', b: '04.10'}), 'ostatni dzień z sygnałem (04.10) · sprawdzane po dobie · 50% = rzut monetą');
+  assert.equal(f('tig.sub.c', 7, {n: 7, a: '28.09', b: '04.10'}), 'ostatnie 7 dni z sygnałem (28.09–04.10) · sprawdzane po dobie · 50% = rzut monetą');
   assert.deepEqual([1, 3, 19].map(n => f('tig.wait', n, {n})), ['+ 1 czeka na wynik', '+ 3 czekają na wynik', '+ 19 czeka na wynik']);
   assert.deepEqual([1, 4, 9].map(n => f('wh.wal', n, {n, d: '2022-11'})), ['1 portfel · lista giełdy z 2022-11', '4 portfele · lista giełdy z 2022-11', '9 portfeli · lista giełdy z 2022-11']);
   assert.deepEqual([1, 2, 7].map(n => f('ln.k.mp.vb', n, {v: '1,2', n})), ['1,2 mln vB ≈ 1 pełny blok', '1,2 mln vB ≈ 2 pełne bloki', '1,2 mln vB ≈ 7 pełnych bloków']);
@@ -25678,10 +25678,10 @@ test('v365: wypłaty z budżetu UE — kafle (razem od 2021 i procent planu, od 
   assert.ok(T.ytd.includes('+11,84 mld EUR') && T.ytd.includes('przyrost w 2026 r.') && T.ytd.includes(dd), T.ytd);
   assert.ok(T.d30.includes('+857 mln EUR') && T.d30.includes('przyrost z własnej historii') && T.d30.includes('wobec stanu z ' + su295.day('pl', '2026-09-13')), T.d30 + '| 24656,9 − 23800 = 856,9');
   assert.ok(T.left.includes('56,81 mld EUR') && T.left.includes('z planu 81,47 mld EUR'), T.left);
-  assert.ok(su295.txt(u).includes('Z budżetu UE wypłacono Polsce od 2021 r. 24,66 mld EUR (30% planu); w 2026 r. do dziś: 11,84 mld EUR.'));
+  assert.ok(su295.txt(u).includes('Z budżetu UE wypłacono Polsce od 2021 r. 24,66 mld EUR (30% planu); w 2026 r. (do 13 paź): 11,84 mld EUR.'));
   /* kolumny: lata 2022–2025 i rok bieżący do dziś (niepełny = przygaszony); wartości roczne to różnice kolejnych stanów skumulowanych */
   const c0 = u.indexOf('Wypłaty rok po roku'), c1 = u.indexOf('Na co: wypłaty według funduszu'), cols = u.slice(c0, c1);
-  assert.ok(cols.includes('mld EUR w roku (rok bieżący do dziś, przygaszony)') && (cols.match(/<rect class="wk-b lvl"/g) || []).length === 4 && (cols.match(/<rect class="wk-b lvl pt"/g) || []).length === 1, 'cztery lata pełne i jeden przygaszony');
+  assert.ok(cols.includes('mld EUR w roku (ostatni rok do dnia danych, przygaszony)') && (cols.match(/<rect class="wk-b lvl"/g) || []).length === 4 && (cols.match(/<rect class="wk-b lvl pt"/g) || []).length === 1, 'cztery lata pełne i jeden przygaszony');
   const tips = [...cols.matchAll(/class="wk-hit"[^>]*data-t="([^"]*)"/g)].map(m => m[1]);
   assert.deepEqual(tips, ['2022: 1,15 mld EUR', '2023: 819 mln EUR', '2024: 3,24 mld EUR', '2025: 7,61 mld EUR', '2026 · do ' + su295.day('pl', '2026-10-13') + ': 11,84 mld EUR']);
   /* fundusze */
@@ -29276,7 +29276,7 @@ test('v395 (F11Z9): Energia USA — wykresy: wykorzystanie mocy wg regionu, impo
   assert.deepEqual(lh.L[0].d[59], [Date.parse('2026-10-15T12:00:00Z'), 4]); assert.deepEqual(lh.L[1].d[59], [Date.parse('2026-10-15T12:00:00Z'), 8]); assert.deepEqual(lc.L[0].d[59], [Date.parse('2026-10-15T12:00:00Z'), 4]); assert.deepEqual(lc.L[1].d[59], [Date.parse('2026-10-15T12:00:00Z'), 2]);
   assert.ok(h.includes('Stopniodnie ogrzewania, 60 dni') && h.includes('Stopniodnie chłodzenia, 60 dni') && h.includes('Zapas benzyny wg regionu'));
   assert.ok(h.includes('W tygodniu do 9 paź 2026 rafinerie przerabiały 16,6 mln baryłek ropy dziennie i pracowały na 93,5% mocy (rok wcześniej 85,7%). Najwięcej przerabia wybrzeże Zatoki Meksykańskiej: 9,41 mln baryłek dziennie przy 96,3% mocy.'));
-  assert.ok(h.includes('Benzynę wytwarzają rafinerie (1280 tys. b/d) oraz mieszalnie, które łączą komponenty i etanol w gotowe paliwo (8108 tys. b/d, czyli 86% produkcji).'), 'udział mieszalni 8108/9388');
+  assert.ok(h.includes('Benzynę wytwarzają rafinerie (1280 tys. b/d) oraz mieszalnie, które łączą komponenty i etanol w gotowe paliwo (8108 tys. b/d, czyli 88% produkcji).'), 'v765: udział mieszalni w produkcji z kafla, 8108/9232');
   assert.ok(h.includes('Największy dostawca ropy do USA to Kanada: 63% importu w 2025 roku, a w ostatnich 4 tygodniach 3580 tys. b/d.'));
   assert.ok(h.includes('Zapas oleju napędowego i opałowego na Wschodnim Wybrzeżu (tu zużywa się go najwięcej zimą) wynosi 21,5 mln bbl (−22% wobec roku temu), w tym w Nowej Anglii 2,49 mln bbl (−41%).'));
   assert.ok(h.includes('Łączne dostawy paliw na rynek USA: średnio 21,1 mln b/d w ostatnich 4 tygodniach wobec 20,7 mln rok wcześniej (+2,0%).'));
@@ -30220,7 +30220,7 @@ test('v401 (F11Z14): Interwencje i rezerwy — karta oczekiwań: osiem kafli, cz
   assert.ok(T[0].when.includes('9 paź 2026') && T[0].when.includes('wiek(2026-10-09)'));
   assert.equal(K.lines.filter(l => l.L.length === 2).length >= 4, true, 'cztery wykresy po dwie serie (rok bieżący i następny)'); const L = K.lines.filter(l => l.L.length === 2).slice(-4);
   assert.deepEqual(L[0].L.map(s => s.n), ['2026', '2027']); assert.deepEqual(L[0].L.map(s => s.cls), ['iw-a', 'iw-b']); assert.equal(L[0].L[0].d.length, 10);
-  assert.ok(h.includes('Rynek oczekuje na 2026 r.: stopa Selic 13,25% na koniec roku, inflacja IPCA 5,22%, wzrost PKB 1,85%, kurs 5,15 R$ za 1 USD (mediana prognoz 144 instytucji, badanie z 9 paź 2026).'));
+  assert.ok(h.includes('Rynek oczekuje na 2026 r.: stopa Selic 13,25% na koniec roku, inflacja IPCA 5,22%, wzrost PKB 1,85%, kurs 5,15 R$ za 1 USD (mediana prognoz 107–144 instytucji, badanie z 9 paź 2026).'));
   assert.ok(h.includes('nie dane urzędowe o gospodarce') && h.includes('porada inwestycyjna'));
 });
 
@@ -31270,7 +31270,7 @@ test('v410 (F11Z19): Kanada — nagłówek od razu, plik dopiero po rozwinięciu
   assert.ok(tx.includes(`Dnia ${pdate(c0[0])} stawka CORRA wyniosła ${fmt(c0[1], 2)}%.`));
   const pa = (b0[1] / b52[1] - 1) * 100, pg = (b0[2] / b52[2] - 1) * 100;
   assert.ok(tx.includes(`aktywa Banku Kanady były o ${fmt(Math.abs(pa), 1)}% ${pa >= 0 ? 'większe' : 'mniejsze'} niż w dniu ${pdate(b52[0])}, a jego papiery rządowe o ${fmt(Math.abs(pg), 1)}% ${pg >= 0 ? 'większe' : 'mniejsze'}.`), 'zdanie o zmianie bilansu w ciągu roku');
-  assert.ok(tx.includes('miesiącu czerwiec 2026 rurociągiem Keystone płynęło średnio'), 'zdanie o ropociągach z nazwą miesiąca');
+  assert.ok(tx.includes('Rurociągiem Keystone płynęło średnio') && tx.includes(' — dane za czerwiec 2026.'), 'zdanie o ropociągach z nazwą miesiąca');
   assert.ok(tx.includes('Dane miesięczne (średnia dobowa w danym miesiącu), publikowane z opóźnieniem około dwóch miesięcy') && tx.includes('To nie jest porada inwestycyjna'), 'opóźnienie danych o ropie i zastrzeżenie');
   assert.ok(tx.includes('Plik z D:2026-10-17T12:00:00+00:00'), 'stopka z czasem pliku');
   assert.ok(h.includes('<details class="etfd"><summary>Ostatnie aukcje (tabela)</summary>') && (h.match(/<tr><td>/g) || []).length === 10, 'tabela 10 ostatnich aukcji w rozwijanym bloku');
@@ -34797,7 +34797,7 @@ test('v447 (F11Z35): waluty wobec dolara — cztery kafle z liczbami fixtury (be
   assert.equal(T.length, 4, T.map(x => x.label).join('|'));
   assert.deepEqual(T.map(x => x.label), ['Waluty w zestawieniu', 'Zyskały wobec dolara (miesiąc)', 'Typowa zmiana (mediana, miesiąc)', 'Największy ruch (miesiąc)']);
   assert.equal(T[0].val, '128'); assert.deepEqual(T[0].lines, [['pc', 'oprócz 29 głównych, które są w innych kartach']]);
-  assert.equal(T[1].val, '52 z 128'); assert.deepEqual(T[1].lines, [['pc', '64 straciło, 12 bez zmian'], ['pc', vs]]);
+  assert.equal(T[1].val, '52 z 128'); assert.deepEqual(T[1].lines, [['pc', 'straciło: 64, bez zmian: 12'], ['pc', vs]]);
   assert.equal(T[2].val, '0,00%'); assert.ok(T[2].valHtml.includes('<span class="neu">0,00%</span>'), 'mediana −0,005% pokazana jako 0,00% — żółte, nie czerwone'); assert.deepEqual(T[2].lines, [['pc', vs]]);
   assert.equal(T[3].val, 'IRR'); assert.deepEqual(T[3].lines, [['neg', '−22,16%'], ['pc', 'Waluta IRR · ' + vs]]);
   assert.ok(T.every(x => x.when === 'dane z 18 paź 2026 · wiek(2026-10-18)'), 'data danych i wiek przy każdej liczbie: ' + T.map(x => x.when).join('|'));
@@ -39110,7 +39110,7 @@ test('v602: Capital Intelligence — „Jakość danych” zniknęła z karty (t
   let l = ciRun(pl, { zag: ciZag() });
   assert.equal(l.length, 1); assert.equal(l[0].id, 'zag');
   assert.deepEqual(l[0].v.R, [{ k: 'hk', s: 1250 }, { k: 'in', s: 500 }, { k: 'br', s: -200 }, { k: 'tw', s: -1500 }], 'suma 5 ostatnich sesji (szósta, najstarsza, nie liczy się), od największego napływu');
-  assert.ok(l[0].tx.startsWith('Suma 5 ostatnich sesji w USD') && l[0].tx.includes('Brazylia'), l[0].tx);
+  assert.ok(l[0].tx.startsWith('Suma 5 ostatnich sesji w USD') && l[0].tx.includes('Brazylia — dolary przez rynek walutowy bez handlu towarami, do 2026-12-08.'), l[0].tx);   /* v765: zakres i ostatni dzień Brazylii */
   const h = pl.ciHtml(l), tx = ciTxt(h);
   for (const w of ['Kapitał z zagranicy · 5 sesji', 'Hongkong (z Chin) +1,3 mld USD', 'Indie +500 mln USD', 'Brazylia −200 mln USD', 'Tajwan −1,5 mld USD']) assert.ok(tx.includes(w), w + '\n' + tx);
   assert.ok(h.includes('class="ci-mx ci-zg"') && h.includes('<i aria-hidden="true">▲</i>') && h.includes('<i aria-hidden="true">▼</i>'), 'strzałki kierunku');
@@ -42015,4 +42015,40 @@ test('v764: loga monet — właściwe pliki PNG (kwadrat 50 px, do 12 kB), nowe 
   assert.ok(html.includes("'wpłat':'wpłaty',transakcji:'transakcje',"));
   const I = v96src.I18N; assert.equal(I.en['cmc.stab'], 'Stablecoins: market cap'); assert.equal(I.en['cmc.defi'], 'DeFi tokens: market cap'); assert.equal(I.en['f1z3.mo'], 'monthly');
   assert.ok(!/ostatnich/.test(I.pl['cftc.hist']) && !/last/.test(I.en['cftc.hist'])); assert.ok(!/7 dni/.test(I.pl['l2.n5']) && !/7-day/.test(I.en['l2.n5']));
+});
+/* ===================== v765: przegląd zakładki GLOBAL i TRENDÓW ===================== */
+test('v765: mapa — zdanie o linii kraju nazywa kraj, nie region (Tajwan ≠ Chiny); Brazylia to rynek walutowy, nie zakupy zagranicy; bez podwójnej kropki; PL i EN', () => {
+  const a = html.indexOf('const GFL={q:0'), b = html.indexOf('/* ===================== v560: koniec zmierzonych przepływów');
+  for (const L of ['pl', 'en']) {
+    const t = v96src.tFor(L), KR = { TWN: L === 'pl' ? 'Tajwan' : 'Taiwan', BRA: L === 'pl' ? 'Brazylia' : 'Brazil' };
+    const f = new Function('t', 'escH', 'gfmt', 'bilCty', 'LANG', 'LOCALE', 'biEdgeRow', 'gFlFl', 'fgShort', html.slice(a, b).replace(/const gFlFl=/, 'const gFlFl_=') + '\nreturn {gFlDetail,gFlK,gFlNm};')(t, s => String(s), v => v + ' mld', c => KR[c] || c, L, { pl: 'pl-PL', en: 'en-GB' }, () => '', () => '', d => String(d));
+    const h = f.gFlDetail({ src: 'obcy', f: 'obcy', t: 'chn', c: 'TWN', a: 0.76, d0: '2026-12-24', d1: '2026-12-24' });
+    assert.ok(h.includes(L === 'pl' ? 'Kierunek: Zagranica → Tajwan.' : 'Direction: Abroad → Taiwan.') && !/Chiny|China/.test(h), h);
+    const g = f.gFlDetail({ src: 'obcy', f: 'lat', t: 'obcy', c: 'BRA', a: 0.24, d0: '2026-12-18', d1: '2026-12-18' });
+    assert.ok(g.includes(t('fl.k.fx')) && !g.includes(t('fl.k.obcy')) && g.includes(L === 'pl' ? 'Kierunek: Brazylia → Zagranica.' : 'Direction: Brazil → Abroad.'), g);
+    const e = f.gFlDetail({ src: 'bis', f: 'eur', t: 'asean', a: 5, d0: '2026-04-01', d1: '2026-06-30' }); assert.ok(!e.includes('..'), e);
+    assert.equal(f.gFlK({ src: 'obcy', c: 'IND' }), 'obcy'); assert.equal(f.gFlK({ src: 'etf', c: 'BRA' }), 'etf');
+  }
+});
+test('v765: przełom roku — „od początku roku” porównuje tylko indeksy z jednego roku (roku większości)', () => {
+  const src = html.slice(html.indexOf('const M=items.filter(x=>typeof x.m1'), html.indexOf("const tile=(label,x,key)=>", html.indexOf('const M=items.filter(x=>typeof x.m1')));
+  const Y = items => new Function('items', 'ixSort', src + '\nreturn Y;')(items, (I, k) => I.slice().sort((p, q) => q[k] - p[k])).map(x => x.n);
+  const x = (n, ytd, date) => ({ n, ytd, date, m1: 1 });
+  assert.deepEqual(Y([x('WIG20', 30.1, '2026-12-30'), x('DAX', 12, '2026-12-30'), x('SENSEX', 0.4, '2027-01-01')]), ['WIG20', 'DAX'], '1.01: tylko Indie mają nowy rok');
+  assert.deepEqual(Y([x('WIG20', 30.1, '2026-12-30'), x('IDX', 0.4, '2027-01-04'), x('SENSEX', -0.2, '2027-01-04')]), ['IDX', 'SENSEX'], '4.01: większość w nowym roku');
+  assert.deepEqual(Y([x('WIG20', 30.1, '2026-12-30'), x('IDX', 0.4, '2027-01-04')]), ['IDX'], 'remis: nowszy rok'); assert.deepEqual(Y([]), []);
+});
+test('v765: ikony platyny i palladu, teksty zgodne z danymi (wierzyciele, prognozy, sprzedaż eksportowa, półrocza EN, trafienia z dni z sygnałem)', () => {
+  assert.ok(html.includes("['cftc','platinum','platinum',[]],['cftc','palladium','palladium',[]]") && html.includes("['SPPP_pt','platinum',0],['SPPP_pd','palladium',0]"));
+  const I = v96src.I18N; assert.ok(/ponad cztery kwartały od najnowszych/.test(I.pl['iip431.not']) && /more than four quarters older/.test(I.en['iip431.not']));
+  assert.ok(!/stabilnych/.test(I.pl['trd.dc2.b.e']) && !/stable/.test(I.en['trd.dc2.b.e']) && /okolice kwartalnego/.test(I.pl['trd.n.roll']));
+  for (const k of ['tig.sub.c', 'tig.sub.w', 'odm.tig.sub.c.one', 'odm.tig.sub.w.one']) assert.ok(/z sygnałem/.test(I.pl[k]) && /with a signal/.test(I.en[k]), k);
+  assert.ok(!/\{z\}|\{n\}/.test(I.pl['ux392.cn.s0']) && html.includes("t(pust?'ux392.cn.s':'ux392.cn.s0',{") && I.en['eng.p.half'] === 'H{h} {y}');
+});
+test('v765: brak liczby na kafelku rentowności to „—”, nie „—%”; tabela walut rezerw od największego udziału, „inne” na końcu', () => {
+  assert.ok(html.includes("const unit=(has&&k.u==='u.pp0')?'%'"));
+  const a0 = html.indexOf('const COF={data:null};'), a1 = html.indexOf('function renderInst(){', a0);
+  const f = new Function('t', 'gOk', 'renderInst', 'instSign', 'nfmt', 'escH', 'engDate', 'instFoot', html.slice(a0, a1) + '\nreturn {COF, cofApply, cofHtml};')(k => k, () => {}, () => {}, () => '', (v, d) => v.toFixed(d), s => String(s), s => String(s), s => String(s));
+  const r = sh => ({ sh, d1: 0, d4: 0, v: 1, dv4: 0 }); f.cofApply({ at: 'x', asof: 'q', order: ['USD', 'CNY', 'CAD', 'OTHC'], rows: { USD: r(56), CNY: r(2.06), CAD: r(2.51), OTHC: r(6) } });
+  const h = f.cofHtml(f.COF.data), p = ['>USD<', '>CAD<', '>CNY<', '>cof.oth<'].map(w => h.indexOf(w)); assert.ok(p.every((v, i) => v > 0 && (!i || v > p[i - 1])), p.join());
 });

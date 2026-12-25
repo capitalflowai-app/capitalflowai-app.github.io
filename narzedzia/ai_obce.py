@@ -110,7 +110,7 @@ def fakty(j, now, en=False, znaki=None):
         elif k == 'br':
             s = suma(d, 5)   # v710: saldo łączne (finanse i handel); sama część finansowa po skróceniu przez model brzmiała jak całość
             if s is not None:
-                dodaj(f'Brazil, last {N} days (to {d_(ost)}): through the currency market' if en else f'Brazylia, {N} ostatnich dni (do {d_(ost)}): przez rynek walutowy', plyn(s))
+                dodaj(f'Brazil, last {N} days (to {d_(ost)}): through the currency market, trade included,' if en else f'Brazylia, {N} ostatnich dni (do {d_(ost)}): przez rynek walutowy, razem z handlem,', plyn(s))
         elif k == 'tr':
             r = d[-1]
             if len(r) > 3 and all(isinstance(r[i], (int, float)) and not isinstance(r[i], bool) for i in (1, 2, 3)):
