@@ -3,7 +3,7 @@
 z liczb karty banków centralnych: data/stopy.json i data/inflacja.json. Kod zamienia pliki na proste fakty o Polsce, USA i strefie euro, AI tylko układa zdania.
 Kontrole ostrzejsze niż w innych tekstach, bo te same wielkości ma kilka krajów: każda liczba musi pasować do kraju ORAZ do tematu (stopa / inflacja), każde słowo
 kierunku do prawdziwej zmiany, miesiąc do faktów; porównania między krajami, oceny i zdania bez liczby odpadają. Liczby banków i terminów decyzji tu nie ma — podaje je „W skrócie” tuż pod tym tekstem.
-Trzy próby, inaczej brak tekstu. Wynik: ai/stopy.json (strona kopiuje go jako data/ai-stopy.json). Zawsze kod 0."""
+Trzy próby, potem gotowe zdania z faktów za te odrzucone (v773), inaczej brak tekstu. Wynik: ai/stopy.json (strona kopiuje go jako data/ai-stopy.json). Zawsze kod 0."""
 import datetime as dt
 import json
 import os
@@ -102,9 +102,9 @@ def popraw(t, en=False):
     return re.sub(r'\b([Ss])topa inflacji\b', lambda m: 'Inflacja' if m[1] == 'S' else 'inflacja', t)
 
 
-def ocena(t, K, en=False):
+def ocena(t, K, en=False, min_zn=40):
     """Powód odrzucenia tekstu modelu albo None."""
-    if not isinstance(t, str) or not 40 <= len(t.strip()) <= MAX_ZN:
+    if not isinstance(t, str) or not min_zn <= len(t.strip()) <= MAX_ZN:
         return 'zła długość'
     if D.ZAKAZ.search(t):
         return 'słowo porady'
@@ -114,6 +114,9 @@ def ocena(t, K, en=False):
     for zd in re.split(r'(?<=[.!?])\s+(?=[A-ZĄĆĘŁŃÓŚŹŻ])', t.strip()):
         if not re.search(r'\d', zd) and not RX_BEZ_ZM.search(zd):
             return f'zdanie bez liczby: „{zd[:60]}”'
+    obcy = next((t[a:b].strip() for a, b, o in D.okresy(t, en) if o not in (('r', 1), ('m', 12))), None)
+    if obcy:   # v773: jedyny okres w faktach to rok
+        return f'okres spoza faktów: {obcy}'
     lata = {x['m'][:4] for x in K.values()} | {str(int(x['m'][:4]) - 1) for x in K.values()}
     dobre = {y.lower() for f in fakty(K, en) for y in RX_MIES[int(en)].findall(f)}
     zle = [y for y in RX_MIES[int(en)].findall(t) if y.lower() not in dobre]
@@ -123,6 +126,7 @@ def ocena(t, K, en=False):
                    + [(m.start(), 'l', None, m) for m in RX_LICZBA.finditer(t)] + [(m.start(), 'z', 1, m) for m in GORA.finditer(t)] + [(m.start(), 'z', -1, m) for m in DOL.finditer(t)],
                    key=lambda x: x[0])
     kraj = temat = None
+    gr = [0] + [m.end() for m in re.finditer(r'(?<=[.!?])\s+(?=[A-ZĄĆĘŁŃÓŚŹŻ])', t)] + [len(t) + 1]   # granice zdań
     byly, pop = set(), 0   # byly: (kraj, pole) podane w tekście; pop: koniec poprzedniej liczby
     for p, co, w, m in zdarz:
         if co == 'k':
@@ -146,6 +150,12 @@ def ocena(t, K, en=False):
             pola = [y for y in (('d',) if pkt else ('s',) if temat == 's' else ('i', 'p')) if abs(abs(x[y]) - v) < 1e-6]
             if not pola:
                 return f'liczba {m[1]} nie pasuje: {KRAJE[kraj][0]}, {"stopa" if temat == "s" else "inflacja"}'
+            if pola[0] == 's' and re.search(r'\b(?:o|by)\s+(?:około\s+|about\s+)?$', t[:p]) or pola[0] == 'd' and re.search(r'\b(?:wynosi\w*|jest|to|is|was|at|equals)\s+$', t[:p]):
+                return f'stopa i jej zmiana zamienione: {m[0].strip()}'   # v773
+            if pola[0] == 'd':
+                zd = t[max(y for y in gr if y <= p):min(y for y in gr if y > p)]
+                if not D.okresy(zd, en):
+                    return f'zmiana bez okresu: „{zd[:60]}”'
             if temat == 'i' and x['i'] != x['p']:
                 przed = re.split(r'[.!?;]\s', t[pop:p])[-1]   # tekst od poprzedniej liczby, tylko z tego zdania
                 dawna = bool(RX_ROK.search(przed) or RX_ROK.match(t[m.end():].lstrip()) or re.search(r'\b(?:z|ze|from)\s+$', przed))
@@ -157,6 +167,23 @@ def ocena(t, K, en=False):
     return f'pominięte: {KRAJE[brak[0]][0]}' if brak else None
 
 
+GDZIE = {'PL': ('W Polsce', 'In Poland'), 'US': ('W USA', 'In the United States'), 'XM': ('W strefie euro', 'In the euro area')}
+
+
+def gotowe(K, en=False):
+    """v773: linie faktów → [(kraj, dwa zwykłe zdania)]: „W Polsce stopa procentowa banku centralnego wynosi 3,75% i w ciągu roku spadła o 0,25 pkt proc. Inflacja wyniosła …”."""
+    out = []
+    for k, x in zip(K, fakty(K, en)):
+        a, b, c = x.split(': ', 1)[1].split('; ')
+        out.append((k, (f'{GDZIE[k][1]}, {a}, and {b}. ' if en else f'{GDZIE[k][0]} {a} i {b.rstrip(".")}. ') + c[0].upper() + c[1:]))
+    return out
+
+
+def klucze(zd, poprz=()):
+    """v773: zdanie → kraje, o których mówi; bez nazwy kraju — te same co w poprzednim zdaniu."""
+    return tuple(dict.fromkeys(m.lastgroup.upper() for m in RX_KRAJ.finditer(zd))) or poprz
+
+
 def main(root='.', now=None, get=D.get_json, ask=D.post, log=print, site=D.SITE):
     now = now or dt.datetime.now(dt.timezone.utc)
     try:
@@ -164,7 +191,7 @@ def main(root='.', now=None, get=D.get_json, ask=D.post, log=print, site=D.SITE)
         K = dane(st, inf, now)
         if len(K) < 2:
             log('ai stopy: za mało świeżych danych (potrzebne co najmniej 2 z 3 krajów) — bez tekstu'); return 0
-        tekst_f, tekst_en, uwaga = '\n'.join(fakty(K)), '\n'.join(fakty(K, True)), ''
+        tekst_f, tekst_en, uwaga, kand = '\n'.join(fakty(K)), '\n'.join(fakty(K, True)), '', []
         for proba in range(1, D.PROBY + 1):
             odp = ask({'model': D.MODEL, 'max_tokens': 900, 'temperature': 0.0 if proba == 2 else 0.2,
                        'response_format': {'type': 'json_object', 'schema': D.SCHEMAT},
@@ -177,14 +204,16 @@ def main(root='.', now=None, get=D.get_json, ask=D.post, log=print, site=D.SITE)
                 log(f'ai stopy: próba {proba} — odpowiedź nie jest JSON'); continue
             w = {k: popraw(w.get(k), k == 'en') for k in ('pl', 'en')} if isinstance(w, dict) else {}
             zle = [f'{k}: {p}' for k in ('pl', 'en') for p in [ocena(w.get(k), K, k == 'en')] if p]
+            kand.append(w)
             if zle:
                 uwaga = f'\n<uwaga>Poprzedni tekst odrzucony ({"; ".join(zle)}). Popraw to i napisz od nowa.</uwaga>'
                 log(f'ai stopy: próba {proba} odrzucona — {"; ".join(zle)}'); continue
-            os.makedirs(os.path.join(root, 'ai'), exist_ok=True)
-            with open(os.path.join(root, PLIK), 'w', encoding='utf-8') as fh:
-                json.dump({'v': 1, 'at': now.isoformat(timespec='seconds'), 'pl': w['pl'].strip(), 'en': w['en'].strip(), 'model': D.MODEL}, fh, ensure_ascii=False)
-            log(f'ai stopy: zapisano {PLIK} (próba {proba}; kraje: {", ".join(K)})'); return 0
-        log('ai stopy: wszystkie próby odrzucone — bez nowego tekstu (strona ukryje stary po 36 h)')
+            D.zapisz_tekst(root, PLIK, now, w); log(f'ai stopy: zapisano {PLIK} (próba {proba}; kraje: {", ".join(K)})'); return 0
+        zla = lambda en: lambda t, k: ocena(t, {x: K[x] for x in k if x in K}, en, 1)   # noqa: E731
+        w, opis = D.naprawa(kand, lambda en: gotowe(K, en), lambda en: klucze, zla, lambda t, en: ocena(t, K, en))
+        if w:
+            D.zapisz_tekst(root, PLIK, now, w); log(f'ai stopy: zapisano {PLIK} — brakujące zdania z faktów ({opis})'); return 0
+        log(f'ai stopy: wszystkie próby odrzucone — bez nowego tekstu (strona ukryje stary po 36 h); {opis}')
     except Exception as e:   # noqa: BLE001 — nic tu nie psuje przebiegu
         log(f'ai stopy: błąd ({type(e).__name__}: {str(e)[:160]}) — bez tekstu')
     return 0

@@ -2,8 +2,8 @@
 """v682: „Krypto w kilku zdaniach” — krótki tekst PL/EN napisany przez otwarty model AI na serwerze GitHuba (bez opłat, kont, kluczy i e-maili)
 z liczb zakładki CRYPTO: ceny bitcoina i etheru (data/ceny-krypto.json), przepływy funduszy ETF (data/etf.json), wartość stablecoinów i nastrój
 inwestorów (data/krypto.json). Kod zamienia pliki na proste fakty, AI tylko układa zdania; te same zabezpieczenia co v599/v601
-(narzedzia/ai_dzis.py): każda liczba z faktów, kierunek przy każdej liczbie, zakaz słów porad, każdy temat z faktów w tekście, trzy próby,
-inaczej brak tekstu. Wynik: ai/krypto.json (strona kopiuje go jako data/ai-krypto.json). Zawsze kod 0."""
+(narzedzia/ai_dzis.py): każda liczba z faktów i przy swojej monecie, okresie i kierunku (v773), zakaz słów porad, każdy temat z faktów w tekście, trzy próby,
+potem gotowe zdania z faktów za te odrzucone, inaczej brak tekstu. Wynik: ai/krypto.json (strona kopiuje go jako data/ai-krypto.json). Zawsze kod 0."""
 import datetime as dt
 import json
 import os
@@ -197,9 +197,38 @@ def gotowka(gx, dzis, en=False):
     return f'Gotówka na trzech dużych giełdach (USDT i USDC, {O.dm(d)}): {O.kw(r["m"])}; w 30 dni {zm(r["z30"])}, w 90 dni {zm(r["z90"])}.'
 
 
-def sprawdz(tekst, dozwolone):
+# v773: po czym poznać monetę i gotowe zdania z faktów
+MONETY = {'btc': re.compile(r'\bbitcoin\w*|\bBTC\b', re.I), 'eth': re.compile(r'\bether\w*|\beter(?!n)\w*|\bETH\b', re.I), 'stab': re.compile(r'\bstablecoin\w*|\bcyfrow\w+ dolar\w*|\bdigital dollars?\b', re.I)}
+
+
+def gotowe(F, en=False):
+    """Linie faktów → [(numer linii, gotowe zdanie)]: „Bitcoin, 7 ostatnich dni (do 24.12): cena wzrosła o 9,7%.” → „W ciągu 7 ostatnich dni (do 24 grudnia) cena bitcoina wzrosła o 9,7%.”."""
+    out = []
+    for i, x in enumerate(F or []):
+        m = D.RX_FAKT.fullmatch(x)
+        o = D.okres_faktu(m[2], en) if m else None
+        if not o:
+            out.append((i, x)); continue
+        n, t = m[1], m[3]
+        if n.startswith('Stablecoin'):
+            t = t.replace('their total value', 'the total value of stablecoins (digital dollars)').replace('ich łączna wartość', 'łączna wartość stablecoinów, czyli cyfrowych dolarów,')
+        elif en:
+            t = t.replace('the price', f'the price of {n.lower()}').replace('the funds', n[0].lower() + n[1:], 1).replace('; last ', ', and over the last ').replace(' sessions: ', ' sessions, ')
+        elif n.startswith('Fundusze ETF'):
+            f, a, b = 'funduszy' + n[8:], *(t.split('; ', 1) + [''])[:2]
+            t = (f'do {f} ' if a.startswith('napłyn') else f'z {f} ') + a
+            if b:
+                o2, b = b.split(': ', 1)
+                t += f', a {D.okres_faktu(o2).lower()} {b.replace(" ", " do nich " if b.startswith("napłyn") else " z nich ", 1)}'
+        else:
+            t = t.replace('cena', f'cena {n.lower()}' + ('a' if n == 'Bitcoin' else 'u'), 1)
+        out.append((i, f'{o} {t}'))
+    return out
+
+
+def sprawdz(tekst, dozwolone, min_zn=40):
     """Jak ai_dzis.sprawdz, ale do MAX_ZN znaków (więcej tematów niż w „Dziś”). Powód odrzucenia albo None."""
-    if not isinstance(tekst, str) or not 40 <= len(tekst.strip()) <= MAX_ZN:
+    if not isinstance(tekst, str) or not min_zn <= len(tekst.strip()) <= MAX_ZN:
         return 'zła długość'
     if D.ZAKAZ.search(tekst):
         return 'słowo porady'
@@ -216,33 +245,12 @@ def pominiety(tekst, tm):
     return f'pominięty temat: {NAZWY_T[b[0]]}' if b else None
 
 
-def uzupelnij(w, tm, f, fe):
-    """v683: model we wszystkich próbach pominął temat z faktów, a poza tym tekst był dobry — dopisujemy linie faktów tego tematu (te same liczby,
-    kierunki i okresy co w faktach). f / fe — fakty po polsku / angielsku. → {'pl', 'en'} albo None, gdy brak linii dla pominiętego tematu."""
-    out = {}
-    for k, F in (('pl', f), ('en', fe)):
-        t = str(w.get(k) or '').strip()
-        for x in [x for x in tm if not any(s in t.lower() for s in TEMATY[x])]:
-            cz = [y for y in (F or []) if isinstance(y, str) and y.startswith(PREF[x])]
-            if not cz:
-                return None
-            t += ('' if t.endswith(('.', '!', '?')) else '.') + ' ' + ' '.join(cz)
-        out[k] = t
-    return out
-
-
-def ocena(t, dozw, zn, tm):
+def ocena(t, dozw, zn, tm, E=None, en=False, min_zn=40):
     """v686: wszystkie kontrole tekstu modelu. Powód odrzucenia albo None. O nastroju model nie pisze (nie dostaje tych liczb) — zdanie dopisuje kod."""
-    p = sprawdz(t, dozw)
+    p = sprawdz(t, dozw, min_zn)
     if not p and any(s in t.lower() for s in TEMATY['fng']):
         p = 'nastrój inwestorów opisuje program, nie model'
-    return p or D.strony(t, zn, GORA, DOL) or przyimek(t) or pominiety(t, tm)
-
-
-def _zapisz(root, now, w):
-    os.makedirs(os.path.join(root, 'ai'), exist_ok=True)
-    with open(os.path.join(root, PLIK), 'w', encoding='utf-8') as fh:
-        json.dump({'v': 1, 'at': now.isoformat(timespec='seconds'), 'pl': w['pl'].strip(), 'en': w['en'].strip(), 'model': D.MODEL}, fh, ensure_ascii=False)
+    return p or (D.zgodnosc(t, E, en, MONETY, GORA, DOL) if E is not None else None) or D.strony(t, zn, GORA, DOL) or przyimek(t) or pominiety(t, tm)
 
 
 def main(root='.', now=None, get=D.get_json, ask=D.post, log=print, site=D.SITE):
@@ -262,7 +270,7 @@ def main(root='.', now=None, get=D.get_json, ask=D.post, log=print, site=D.SITE)
         f = fakty(pliki, now, znaki=zn, tematy=tm)
         if not f or len(f) < 3:
             log('ai krypto: za mało świeżych danych (potrzebne co najmniej 3 fakty) — bez tekstu'); return 0
-        fe, kand = fakty(pliki, now, en=True) or [], None
+        fe, kand = fakty(pliki, now, en=True) or [], []
         nas = {k: ' '.join(x for x in F if x.startswith(PREF['fng'])) for k, F in (('pl', f), ('en', fe))}   # v686: gotowe zdanie o nastroju
         nas = {k: (gotowka(gx, now.date(), k == 'en') + ' ' + nas[k]).strip() for k in nas}   # v697: przed nim gotówka na giełdach
         f, fe, tm = [x for x in f if not x.startswith(PREF['fng'])], [x for x in fe if not x.startswith(PREF['fng'])], [x for x in tm if x != 'fng']
@@ -271,6 +279,9 @@ def main(root='.', now=None, get=D.get_json, ask=D.post, log=print, site=D.SITE)
         dozw = D.liczby(tekst_f) | D.liczby(tekst_en)
         for dd, mm in re.findall(r'\b(\d{2})\.(\d{2})\b', tekst_f):
             dozw |= {dd.lstrip('0'), mm.lstrip('0')}
+        FF = {False: f, True: fe}
+        E = {en: D.wpisy(FF[en], en, MONETY, GORA, DOL) for en in FF}
+        pelna = lambda t, en: ocena(t, dozw, zn, tm, E[en], en)   # noqa: E731
         for proba in range(1, D.PROBY + 1):
             odp = ask({'model': D.MODEL, 'max_tokens': 900, 'temperature': 0.0 if proba == 2 else 0.2,
                        'response_format': {'type': 'json_object', 'schema': D.SCHEMAT},
@@ -282,20 +293,18 @@ def main(root='.', now=None, get=D.get_json, ask=D.post, log=print, site=D.SITE)
             except ValueError:
                 log(f'ai krypto: próba {proba} — odpowiedź nie jest JSON'); continue
             w = {k: popraw_przyimek(D.popraw(w.get(k), k), k) for k in ('pl', 'en')} if isinstance(w, dict) else {}
-            w = {k: D.z_okresem(v, fe if k == 'en' else f, k == 'en', lambda t: ocena(t, dozw, zn, [])) for k, v in w.items()}   # v701: okres przy każdej zmianie
-            zle = [f'{k}: {p}' for k in ('pl', 'en') for p in [ocena(w.get(k), dozw, zn, tm)] if p]
-            if zle and all('pominięty temat' in x for x in zle):
-                kand = w   # v683: dobry poza pominiętym tematem — zapas, gdy żadna próba nie przejdzie
+            w = {k: D.z_okresem(v, FF[k == 'en'], k == 'en', lambda t: ocena(t, dozw, zn, [], E[k == 'en'], k == 'en')) for k, v in w.items()}   # v701: okres przy każdej zmianie
+            zle = [f'{k}: {p}' for k in ('pl', 'en') for p in [pelna(w.get(k), k == 'en')] if p]
+            kand.append(w)
             if zle:
                 uwaga = f'\n<uwaga>Poprzedni tekst odrzucony ({"; ".join(zle)}). Popraw to i napisz od nowa.</uwaga>'
                 log(f'ai krypto: próba {proba} odrzucona — {"; ".join(zle)}'); continue
-            _zapisz(root, now, razem(w))
+            D.zapisz_tekst(root, PLIK, now, razem(w))
             log(f'ai krypto: zapisano {PLIK} (próba {proba}; {len(f)} faktów; gotówka na giełdach: {"jest" if gotowka(gx, now.date()) else "brak"})'); return 0
-        w = uzupelnij(kand, tm, f, fe) if kand else None
-        if w and not any(ocena(w[k], dozw, zn, tm) for k in ('pl', 'en')):
-            _zapisz(root, now, razem(w))
-            log(f'ai krypto: zapisano {PLIK} (model pominął temat — dopisany z faktów)'); return 0
-        log('ai krypto: wszystkie próby odrzucone — bez nowego tekstu (strona ukryje stary po 36 h)')
+        w, opis = D.naprawa(kand, lambda en: gotowe(FF[en], en), lambda en: D.klucze_linii(E[en], MONETY), lambda en: lambda t, _k: ocena(t, dozw, zn, [], E[en], en, 1), pelna)
+        if w:
+            D.zapisz_tekst(root, PLIK, now, razem(w)); log(f'ai krypto: zapisano {PLIK} — brakujące zdania z faktów ({opis})'); return 0
+        log(f'ai krypto: wszystkie próby odrzucone — bez nowego tekstu (strona ukryje stary po 36 h); {opis}')
     except Exception as e:   # noqa: BLE001
         log(f'ai krypto: błąd ({type(e).__name__}: {str(e)[:160]}) — bez tekstu')
     return 0

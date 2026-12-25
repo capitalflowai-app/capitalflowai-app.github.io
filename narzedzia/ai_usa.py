@@ -3,7 +3,7 @@
 „dane urzędowe”: rezerwy banków w Fed (data/rezerwy-fed.json), obligacje u głównych dealerów (data/dealerzy.json), kto kupuje dług na aukcjach (data/aukcje-kto.json) i zakupy
 zagranicy w kwartale (data/usa-kto.json). Kod zamienia pliki na proste fakty, AI tylko układa zdania. Kontrola jest ostra, bo podobnych kwot jest kilka: każda liczba musi pasować
 do tematu zdania ORAZ do swojego słowa (tydzień / rok, fundusze / zagranica, akcje / dług), każde słowo kierunku do prawdziwej zmiany; oceny, przyczyny i zdania bez liczby odpadają.
-Trzy próby, inaczej brak tekstu. Wynik: ai/usa.json (strona kopiuje go jako data/ai-usa.json). Zawsze kod 0."""
+Trzy próby, potem gotowe zdania z faktów za te odrzucone (v773), inaczej brak tekstu. Wynik: ai/usa.json (strona kopiuje go jako data/ai-usa.json). Zawsze kod 0."""
 import datetime as dt
 import json
 import os
@@ -16,7 +16,7 @@ import ai_dzis as D   # noqa: E402 — wspólne: model, zakaz słów porad, zapy
 PLIK = os.path.join('ai', 'usa.json')
 MAX_ZN = 900          # znaków tekstu modelu (strona pokazuje do 1200)
 MAX_DNI = {'r': 16, 'd': 23, 'a': 60, 'k': 180}   # wiek danych (dni), po którym temat wypada z tekstu
-TEMAT = {'r': re.compile(r'\brezerw|\breserve', re.I), 'd': re.compile(r'\bdealer', re.I), 'a': re.compile(r'\baukcj|\bauction', re.I), 'k': re.compile(r'\bkwarta|\bquarter', re.I)}
+TEMAT = {'r': re.compile(r'\brezerw|\breserve|\bbank\w* centraln|\bcentral bank', re.I), 'd': re.compile(r'\bdealer', re.I), 'a': re.compile(r'\baukcj|\bauction', re.I), 'k': re.compile(r'\bkwarta|\bquarter', re.I)}
 TYDZ = re.compile(r'\btydzie[nń]|\btygod|\bweek', re.I)
 ROK = re.compile(r'\brok(?:u|iem)?\b|\broczn|\byear', re.I)
 T4 = re.compile(r'\b(?:4|czterech|cztery|four)[\s-]+(?:tygod|week)', re.I)
@@ -135,9 +135,13 @@ def dane(P, now):
     return F
 
 
-def ocena(t, F, en=False):
-    """Powód odrzucenia tekstu modelu albo None."""
-    if not isinstance(t, str) or not 80 <= len(t.strip()) <= MAX_ZN:
+OBCE = {'r': (AKC, DLU, ZAG), 'd': (AKC, ZAG), 'a': (AKC,), 'k': (FUN,)}   # v773: słowa, których w zdaniu o tym temacie być nie może („dealerzy trzymają akcje”, „w kwartale fundusze kupiły”)
+
+
+def ocena(t, F, en=False, tematy=None, stany=('r', 'd'), min_zn=80, obce=None):
+    """Powód odrzucenia tekstu modelu albo None. v773: tematy, stany (tematy, w których stan nie może mieć słowa kierunku) i obce (temat → zakazane słowa) — także dla innych tekstów z tą samą kontrolą."""
+    obce, tematy = (OBCE if tematy is None else obce or {}), tematy or TEMAT
+    if not isinstance(t, str) or not min_zn <= len(t.strip()) <= MAX_ZN:
         return 'zła długość'
     m = D.ZAKAZ.search(t) or OCENA.search(t)
     if m:
@@ -150,98 +154,124 @@ def ocena(t, F, en=False):
             return f'{co} spoza faktów: {zle[0]}'
     T = {k: L for k, _p, _e, L in F}
     luzne = {k: set(re.findall(r'\d+', re.sub(RX_LICZBA_JEDN, ' ', (e if en else p)))) for k, p, e, _L in F}   # dni, lata i „4 tygodnie” z faktu
-    temat, byly = None, set()
+    temat, byly, kto = None, set(), False
     for zd in re.split(r'(?<=[.!?])\s+(?=[A-ZĄĆĘŁŃÓŚŹŻ])', t.strip()):
-        W = [k for k, rx in TEMAT.items() if rx.search(zd)]
+        W = [k for k, rx in tematy.items() if rx.search(zd)]
         if len(W) > 1:
             return f'dwa tematy w jednym zdaniu: „{zd[:60]}”'
         temat = W[0] if W else temat
         if temat not in T:
             return f'zdanie bez tematu z faktów: „{zd[:60]}”'
+        m = next((m for rx in obce.get(temat, ()) for m in [rx.search(zd)] if m), None)
+        if m:
+            return f'słowo „{m[0]}” w zdaniu o innym temacie: „{zd[:60]}”'
         if not re.search(r'\d', zd):
             return f'zdanie bez liczby: „{zd[:60]}”'
+        kto = kto or temat == 'k' and bool(ZAG.search(zd))
         M = list(RX_LICZBA.finditer(zd))
         Z = [x for x in M if x[2]]
+        slowa = D.slowa(zd, GORA, DOL)
+        wz = sorted((m.start(), m.end(), n) for n, y in enumerate(T[temat]) if y[3] is not None for m in y[3].finditer(zd))   # v773: „tydzień” / „rok”, „akcje” / „dług” w zdaniu
         for x in M:
             if not x[2] and x[1] not in luzne[temat]:
                 return f'liczba bez jednostki albo spoza faktów: {x[1]}'
         for i, x in enumerate(Z):
             v, j = float(x[1].replace(',', '.')), JEDN[x[2].lower()]
-            przed = zd[Z[i - 1].end() if i else 0:x.start()]
-            po = zd[x.end():Z[i + 1].start() if i + 1 < len(Z) else len(zd)]
             pas = [n for n, y in enumerate(T[temat]) if abs(y[0] - v) < 1e-9 and y[1] == j]
             if not pas:
                 return f'liczba spoza faktów tego tematu: {x[0]}'
-            kier = [1 if g else -1 for _s, g in sorted([(g.start(), True) for g in GORA.finditer(przed)] + [(g.start(), False) for g in DOL.finditer(przed)])]
-            powod = None
+            powod, a, b = None, x.start(), x.end()
             for n in pas:
-                _v, _j, znak, wz = T[temat][n]
-                if wz is not None:
-                    inne = [y[3] for q, y in enumerate(T[temat]) if q != n and y[3] is not None]
-                    gdzie = przed if any(w.search(przed) for w in [wz] + inne) else po
-                    if not wz.search(gdzie) or any(w.search(gdzie) for w in inne):
-                        powod = f'liczba przy złym słowie: {x[0]}'; continue
-                if znak is not None and (not kier and not any(g for g in _kier_zd(zd[:x.start()])) or (kier or _kier_zd(zd[:x.start()]))[-1] != znak):
+                znak = T[temat][n][2]
+                if T[temat][n][3] is not None and set(D.kolejno(wz, [y.span() for y in Z], i) or D.przy(zd, wz, a, b, en)) != {n}:
+                    powod = f'liczba przy złym słowie: {x[0]}'; continue
+                s = D.slowo(zd, slowa, a, b)
+                if znak is not None and (not s or s[1] != znak):
                     powod = f'zły albo brak kierunku przy {x[0]}'; continue
-                if znak is None and kier and temat in ('r', 'd'):
+                if znak is None and temat in stany and (any((Z[i - 1].end() if i else 0) <= y[0] < a for y in slowa) or D.TUZ_PO.match(zd, b)):
                     powod = f'kierunek przy stanie: {x[0]}'; continue
                 powod = None; byly.add((temat, n)); break
             if powod:
                 return powod
+    if obce is OBCE and 'k' in T and not kto and any(k == 'k' for k, _n in byly):
+        return 'zakupy w kwartale bez słowa, kto kupował'
     brak = [k for k in T for n in range(len(T[k])) if (k, n) not in byly]
-    return f'pominięte liczby tematu: {TEMAT[brak[0]].pattern.split("|")[int(en)]}' if brak else None
-
-
-def _kier_zd(s):
-    return [z for _p, z in sorted([(g.start(), 1) for g in GORA.finditer(s)] + [(g.start(), -1) for g in DOL.finditer(s)])]
+    return f'pominięte liczby tematu: {next(" ".join((e if en else p).split()[:4]).rstrip(",(:") for k, p, e, _L in F if k == brak[0])}' if brak else None
 
 
 def popraw(t, en=False):
-    """Pewna poprawka zapisu: po angielsku kropka dziesiętna."""
-    return re.sub(r'(?<=\d),(?=\d{1,2}(?:%| trillion| billion))', '.', t) if en and isinstance(t, str) else t
+    """Pewne poprawki zapisu: po angielsku kropka dziesiętna i „US” zamiast „U.S.” w środku zdania (kropka udawałaby koniec zdania)."""
+    if not en or not isinstance(t, str):
+        return t
+    return re.sub(r'(?<=\d),(?=\d{1,2}(?:%| trillion| billion))', '.', re.sub(r'\bU\.S\.(?=\s+(?:[a-z]|Treasur))', 'US', t))
 
 
-def main(root='.', now=None, get=D.get_json, ask=D.post, log=print, site=D.SITE):
+def gotowe(x, en=False):
+    """v773: linia faktów → zwykłe zdanie: „Rezerwy banków, czyli … (stan na 16 grudnia): 2,92 bln USD; …” → „Rezerwy banków, czyli …, to 2,92 bln USD (stan na 16 grudnia); …”."""
+    x = re.sub(r' \((stan na|as of) ([^)]+)\): ([^;]+);', r', amount to \3 (\1 \2);' if en else r', to \3 (\1 \2);', x)
+    return re.sub(r'^US Treasury auctions \(([^)]+)\): ', r'At US Treasury auctions (\1), ', x) if en else re.sub(r'^Aukcje obligacji skarbowych USA \(([^)]+)\): ', r'Na aukcjach obligacji skarbowych USA (\1) ', x)
+
+
+def klucze(F, tematy):
+    """v773: zdanie → tematy, o których mówi: po słowie, bez niego po liczbach, a na końcu te same co w poprzednim zdaniu."""
+    def k(zd, poprz=()):
+        N = {(v, j) for _a, _b, v, j in D.kwoty(zd)}
+        return tuple(x for x, rx in tematy.items() if rx.search(zd)) or tuple(x for x, _p, _e, L in F if N and N <= {y[:2] for y in L}) or poprz
+    return k
+
+
+def pisz(nazwa, plik, pliki, dane_f, ocena_f, system, root, now, get, ask, log, site, razem, tematy=None):
+    """Wspólna droga tekstu AI: pliki strony → fakty → najwyżej D.PROBY prób → zapis; za tematy odrzucone we wszystkich próbach gotowe zdania z faktów. Każdy błąd = brak tekstu, kod 0."""
     now = now or dt.datetime.now(dt.timezone.utc)
     try:
         P = {}
-        for n in ('rezerwy-fed', 'dealerzy', 'aukcje-kto', 'usa-kto'):
+        for n in pliki:
             try:
                 P[n] = get(f'{site}/data/{n}.json')
             except Exception as e:   # noqa: BLE001 — brak jednego pliku = tekst bez tego tematu
-                log(f'ai usa: {n} — brak pliku ({type(e).__name__})')
-        F = dane(P, now)
+                log(f'{nazwa}: {n} — brak pliku ({type(e).__name__})')
+        F = dane_f(P, now)
         if len(F) < 2:
-            log('ai usa: za mało świeżych danych (potrzebne co najmniej 2 z 4 tematów) — bez tekstu'); return 0
-        tekst_f, tekst_en, uwaga = '\n'.join('- ' + x[1] for x in F), '\n'.join('- ' + x[2] for x in F), ''
+            log(f'{nazwa}: za mało świeżych danych (potrzebne co najmniej 2 z {razem} tematów) — bez tekstu'); return 0
+        tekst_f, tekst_en, uwaga, kand = '\n'.join('- ' + x[1] for x in F), '\n'.join('- ' + x[2] for x in F), '', []
         for proba in range(1, D.PROBY + 1):
             odp = ask({'model': D.MODEL, 'max_tokens': 900, 'temperature': 0.0 if proba == 2 else 0.2,
                        'response_format': {'type': 'json_object', 'schema': D.SCHEMAT},
-                       'messages': [{'role': 'system', 'content': SYSTEM},
+                       'messages': [{'role': 'system', 'content': system},
                                     {'role': 'user', 'content': f'/no_think\n<fakty>\n{tekst_f}\n</fakty>\n<facts_en>\n{tekst_en}\n</facts_en>{uwaga}'}]})
             tresc = re.sub(r'<think>.*?</think>', '', str(((odp.get('choices') or [{}])[0].get('message') or {}).get('content') or ''), flags=re.S).strip()
             try:
                 w = json.loads(tresc)
             except ValueError:
-                log(f'ai usa: próba {proba} — odpowiedź nie jest JSON'); continue
+                log(f'{nazwa}: próba {proba} — odpowiedź nie jest JSON'); continue
             w = {k: popraw(w.get(k), k == 'en') for k in ('pl', 'en')} if isinstance(w, dict) else {}
-            zle = [f'{k}: {p}' for k in ('pl', 'en') for p in [ocena(w.get(k), F, k == 'en')] if p]
+            zle = [f'{k}: {p}' for k in ('pl', 'en') for p in [ocena_f(w.get(k), F, k == 'en')] if p]
+            kand.append(w)
             if zle:
                 uwaga = f'\n<uwaga>Poprzedni tekst odrzucony ({"; ".join(zle)}). Popraw to i napisz od nowa.</uwaga>'
-                log(f'ai usa: próba {proba} odrzucona — {"; ".join(zle)}'); continue
-            os.makedirs(os.path.join(root, 'ai'), exist_ok=True)
-            with open(os.path.join(root, PLIK), 'w', encoding='utf-8') as fh:
-                json.dump({'v': 1, 'at': now.isoformat(timespec='seconds'), 'pl': w['pl'].strip(), 'en': w['en'].strip(), 'model': D.MODEL}, fh, ensure_ascii=False)
-            log(f'ai usa: zapisano {PLIK} (próba {proba}; tematy: {len(F)})'); return 0
-        log('ai usa: wszystkie próby odrzucone — bez nowego tekstu (strona ukryje stary po 36 h)')
+                log(f'{nazwa}: próba {proba} odrzucona — {"; ".join(zle)}'); continue
+            D.zapisz_tekst(root, plik, now, w); log(f'{nazwa}: zapisano {plik} (próba {proba}; tematy: {len(F)})'); return 0
+        w, opis = D.naprawa(kand, lambda en: [(x[0], gotowe(x[2] if en else x[1], en)) for x in F], lambda en: klucze(F, tematy or TEMAT),
+                            lambda en: lambda t, k: ocena_f(t, [x for x in F if x[0] in k], en, min_zn=1), lambda t, en: ocena_f(t, F, en))
+        if w:
+            D.zapisz_tekst(root, plik, now, w); log(f'{nazwa}: zapisano {plik} — brakujące zdania z faktów ({opis})'); return 0
+        log(f'{nazwa}: wszystkie próby odrzucone — bez nowego tekstu (strona ukryje stary po 36 h); {opis}')
     except Exception as e:   # noqa: BLE001 — nic tu nie psuje przebiegu
-        log(f'ai usa: błąd ({type(e).__name__}: {str(e)[:160]}) — bez tekstu')
+        log(f'{nazwa}: błąd ({type(e).__name__}: {str(e)[:160]}) — bez tekstu')
     return 0
 
 
-if __name__ == '__main__':
-    def _log(x):
+def main(root='.', now=None, get=D.get_json, ask=D.post, log=print, site=D.SITE):
+    return pisz('ai usa', PLIK, ('rezerwy-fed', 'dealerzy', 'aukcje-kto', 'usa-kto'), dane, ocena, SYSTEM, root, now, get, ask, log, site, 4)
+
+
+def log_actions(tytul):
+    def f(x):
         print(x)
         if os.environ.get('GITHUB_ACTIONS') == 'true':
-            print('::notice title=AI USA::' + re.sub(r'[\r\n%]+', ' ', str(x))[:400])
-    raise SystemExit(main(log=_log))
+            print(f'::notice title={tytul}::' + re.sub(r'[\r\n%]+', ' ', str(x))[:400])
+    return f
+
+
+if __name__ == '__main__':
+    raise SystemExit(main(log=log_actions('AI USA')))

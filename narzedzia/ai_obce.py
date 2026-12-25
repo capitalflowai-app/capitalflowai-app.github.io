@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """v601: „Zagranica na giełdach w kilku zdaniach” — krótki tekst PL/EN napisany przez otwarty model AI na serwerze GitHuba (bez opłat, kont, kluczy
 i e-maili) z liczb panelu „Inwestorzy zagraniczni” (data/obce.json strony: Indie, Tajwan, Hongkong, Brazylia, Turcja). Kod zamienia plik na proste
-fakty, AI tylko układa zdania; te same zabezpieczenia co v599 (narzedzia/ai_dzis.py): każda liczba z faktów, zakaz słów porad, dwie próby, inaczej
-brak tekstu. Wynik: ai/obce.json (strona kopiuje go jako data/ai-obce.json). Zawsze kod 0."""
+fakty, AI tylko układa zdania; te same zabezpieczenia co v599 (narzedzia/ai_dzis.py): każda liczba z faktów i przy swoim kraju, okresie i kierunku (v773), zakaz słów porad, trzy próby,
+potem gotowe zdania z faktów za te odrzucone, inaczej brak tekstu. Wynik: ai/obce.json (strona kopiuje go jako data/ai-obce.json). Zawsze kod 0."""
 import datetime as dt
 import json
 import os
@@ -25,8 +25,8 @@ NAZWY_EN = ['Indie = India', 'Tajwan = Taiwan', 'Hongkong = Hong Kong', 'Chiny k
             'akcje = stocks', 'obligacje = bonds', 'obligacje skarbowe = government bonds', 'mln USD = million USD', 'mld USD = billion USD']
 
 
-GORA = re.compile(r'kupi|kupow|napłyn|wpłyn|przypłyn|przyby|\+(?=\d)|\bbought\b|\bbuy|\bpurchas|\binflow|\bflowed in|\bcame in|\bentered|\bnet buyers', re.I)
-DOL = re.compile(r'sprzeda|wypłyn|odpłyn|wycof|uby(?:ł|w)|(?<![\w\d])[−-](?=\d)|\bsold\b|\bsell|\boutflow|\bflowed out|\bwithdr|\bleav|\bleft\b|\bout of\b|\bnet sellers', re.I)
+GORA = re.compile(r'kupi|kupow|napłyn|wpłyn|przypłyn|przyby|trafi[łl]|wpłac|\+(?=\d)|\bbought\b|\bbuy|\bpurchas|\binflow|\bflow(?:ed|s|ing)? in|\bcame in|\bentered|\bnet buyers|\breceiv|\battract', re.I)
+DOL = re.compile(r'sprzeda|wypłyn|odpłyn|wycof|wypłac|uby(?:ł|w)|(?<![\w\d])[−-](?=\d)|\bsold\b|\bsell|\boutflow|\bflow(?:ed|s|ing)? out|\bwithdr|\bleav|\bleft\b|\bout of\b|\bnet sellers', re.I)
 
 
 def kw(v, en=False):
@@ -119,6 +119,49 @@ def fakty(j, now, en=False, znaki=None):
     return f or None
 
 
+# v773: po czym poznać kraj, gotowe zdania i pełna kontrola
+KRAJE = {'in': re.compile(r'\bIndi(?:e|i|ach|om|ami|a|an)\b|\bindyjsk\w*'), 'tw': re.compile(r'\bTajwa\w*|\btajwańsk\w*|\bTaiwan\w*', re.I), 'hk': re.compile(r'\bHong ?Kong\w*|\bhongko\w*', re.I),
+         'br': re.compile(r'\bBrazyl\w*|\bBrazil\w*', re.I), 'tr': re.compile(r'\bTurc\w*|\bturec\w*|\bT[üu]rk\w*', re.I)}
+NAZWA_K = {'in': 'Indie', 'tw': 'Tajwan', 'hk': 'Hongkong', 'br': 'Brazylia', 'tr': 'Turcja'}
+GDZIE = {'Indie': 'w Indiach', 'Tajwan': 'na Tajwanie', 'Hongkong': 'w Hongkongu', 'Brazylia': 'w Brazylii', 'Turcja': 'w Turcji'}
+RX_INWEST = re.compile(r'\binwestor|\binvestor|\bforeigners\b', re.I)
+RX_CHINY = re.compile(r'\bChin\b|\bChińcz|\bchińsc|\bChina\b|\bChinese\b|\bmainland\b', re.I)
+
+
+def gotowe(F, en=False):
+    """Linie faktów → [(numer linii, gotowe zdanie)]: „Indie, 5 ostatnich dni (do 24.12): inwestorzy …” → „W ciągu 5 ostatnich dni (do 24 grudnia) w Indiach inwestorzy …”."""
+    out = []
+    for i, x in enumerate(F or []):
+        m = D.RX_FAKT.fullmatch(x)
+        o = D.okres_faktu(m[2], en) if m else None
+        t = re.sub(r'\b(kupili|sprzedali|bought|sold) (.+?) (i|and) \1 ', r'\1 \2 \3 ', m[3]) if m else ''   # „kupili akcje … i kupili obligacje” → jeden czasownik
+        out.append((i, f'{o} in {m[1]}, {t}' if o and en else f'{o} {GDZIE[m[1]]} {t}' if o and m[1] in GDZIE else x))
+    return out
+
+
+def ocena(t, E, zn, dozw, en=False, min_zn=40, komplet=True):
+    """v773: wszystkie kontrole tekstu modelu; komplet = każdy kraj z faktów ma swoją liczbę. Powód albo None."""
+    p = D.sprawdz(t, dozw, min_zn) or D.zgodnosc(t, E, en, KRAJE, GORA, DOL, True) or D.strony(t, zn, GORA, DOL)
+    if p:
+        return p
+    byly = set()
+    for zd in D.zdania(t):
+        N, M, I, C = D.kwoty(zd), D.nazwy(zd, KRAJE), [m.span() for m in RX_INWEST.finditer(zd)], [m.span() for m in RX_CHINY.finditer(zd)]
+        kr = {k for _a, _b, k in M}
+        for a, b, v, j in N:
+            e = next((e for e in E if abs(e['v'] - v) < 1e-9 and e['j'] == j and (e['kto'] in kr or not kr)), None)
+            if not e:
+                continue
+            byly.add(e['kto'])
+            kto, chiny = D.w_czesci(zd, I, a, b, en), D.w_czesci(zd, C, a, b, en)
+            if e['kto'] == 'br' and (kto or D.w_czesci(zd, [m.span() for rx in D.RX_PAPIER.values() for m in rx.finditer(zd)], a, b, en)):
+                return f'przepływ przez rynek walutowy opisany jako zakupy inwestorów: {zd[a:b]} w zdaniu „{zd[:110]}”'
+            if e['kto'] == 'hk' and not C or e['kto'] != 'hk' and chiny:
+                return f'zły inwestor (Chiny / zagranica): {zd[a:b]} w zdaniu „{zd[:110]}”'
+    brak = [e['kto'] for e in E if e['kto'] not in byly] if komplet else []
+    return f'pominięty kraj: {NAZWA_K[brak[0]]}' if brak else None
+
+
 def main(root='.', now=None, get=D.get_json, ask=D.post, log=print, site=D.SITE):
     now = now or dt.datetime.now(dt.timezone.utc)
     try:
@@ -132,7 +175,9 @@ def main(root='.', now=None, get=D.get_json, ask=D.post, log=print, site=D.SITE)
         for dd, mm in re.findall(r'\b(\d{2})\.(\d{2})\b', tekst_f):
             dozw |= {dd.lstrip('0'), mm.lstrip('0')}
         dozw |= {str(N)}
-        ocena = lambda t: D.sprawdz(t, dozw) or D.strony(t, zn, GORA, DOL)   # noqa: E731
+        FF, kand = {False: f, True: fe}, []
+        E = {en: D.wpisy(FF[en], en, KRAJE, GORA, DOL) for en in FF}
+        pelna = lambda t, en: ocena(t, E[en], zn, dozw, en)   # noqa: E731
         for proba in range(1, D.PROBY + 1):
             odp = ask({'model': D.MODEL, 'max_tokens': 900, 'temperature': 0.0 if proba == 2 else 0.2,
                        'response_format': {'type': 'json_object', 'schema': D.SCHEMAT},
@@ -144,16 +189,17 @@ def main(root='.', now=None, get=D.get_json, ask=D.post, log=print, site=D.SITE)
             except ValueError:
                 log(f'ai zagranica: próba {proba} — odpowiedź nie jest JSON'); continue
             w = {k: D.popraw(w.get(k), k) for k in ('pl', 'en')} if isinstance(w, dict) else {}
-            w = {k: D.z_okresem(v, fe if k == 'en' else f, k == 'en', ocena) for k, v in w.items()}   # v701: okres przy każdym kraju
-            zle = [f'{k}: {p}' for k in ('pl', 'en') for p in [ocena(w.get(k))] if p]
+            w = {k: D.z_okresem(v, FF[k == 'en'], k == 'en', lambda t: pelna(t, k == 'en')) for k, v in w.items()}   # v701: okres przy każdym kraju
+            zle = [f'{k}: {p}' for k in ('pl', 'en') for p in [pelna(w.get(k), k == 'en')] if p]
+            kand.append(w)
             if zle:
                 uwaga = f'\n<uwaga>Poprzedni tekst odrzucony ({"; ".join(zle)}). Popraw to i napisz od nowa.</uwaga>'   # v652
                 log(f'ai zagranica: próba {proba} odrzucona — {"; ".join(zle)}'); continue
-            os.makedirs(os.path.join(root, 'ai'), exist_ok=True)
-            with open(os.path.join(root, PLIK), 'w', encoding='utf-8') as fh:
-                json.dump({'v': 1, 'at': now.isoformat(timespec='seconds'), 'pl': w['pl'].strip(), 'en': w['en'].strip(), 'model': D.MODEL}, fh, ensure_ascii=False)
-            log(f'ai zagranica: zapisano {PLIK} (próba {proba}; {len(f)} rynków)'); return 0
-        log('ai zagranica: wszystkie próby odrzucone — bez nowego tekstu (strona ukryje stary po 36 h)')
+            D.zapisz_tekst(root, PLIK, now, w); log(f'ai zagranica: zapisano {PLIK} (próba {proba}; {len(f)} rynków)'); return 0
+        w, opis = D.naprawa(kand, lambda en: gotowe(FF[en], en), lambda en: D.klucze_linii(E[en], KRAJE), lambda en: lambda t, _k: ocena(t, E[en], zn, dozw, en, 1, False), pelna)
+        if w:
+            D.zapisz_tekst(root, PLIK, now, w); log(f'ai zagranica: zapisano {PLIK} — brakujące zdania z faktów ({opis})'); return 0
+        log(f'ai zagranica: wszystkie próby odrzucone — bez nowego tekstu (strona ukryje stary po 36 h); {opis}')
     except Exception as e:   # noqa: BLE001
         log(f'ai zagranica: błąd ({type(e).__name__}: {str(e)[:160]}) — bez tekstu')
     return 0

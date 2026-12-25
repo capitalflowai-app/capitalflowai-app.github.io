@@ -90192,8 +90192,8 @@ class AiDzisV599(unittest.TestCase):
         with open(os.path.join(t, 'index.html'), 'w', encoding='utf-8') as fh:
             fh.write('x "kal372.e.eu_stopy":"Decyzja EBC o stopach procentowych" "kal372.e.eu_stopy":"ECB interest-rate decision"')
         odp = iter([{'pl': 'Akcje spadły o 7% w tydzień, to bardzo dużo jak na ostatnie lata.', 'en': 'Stocks fell 5.6% over 5 sessions this week.'},
-                    {'pl': 'Akcje na świecie spadły o 5,6% w tydzień. Bitcoin stracił 25,9% w miesiąc. 17 grudnia o 14:15 EBC ogłosi decyzję o stopach.',
-                     'en': 'World stocks fell 5,6% over the past week. Bitcoin lost 25.9% in a month. On December 17 at 14:15 the ECB decides on rates.'}])
+                    {'pl': 'Akcje na świecie spadły o 5,6% w tydzień. Bitcoin stracił 25,9% w 3 tygodnie. 17 grudnia o 14:15 EBC ogłosi decyzję o stopach.',
+                     'en': 'World stocks fell 5,6% over the past week. Bitcoin lost 25.9% in 3 weeks. On December 17 at 14:15 the ECB decides on rates.'}])
         wyslane, logi = [], []
 
         def ask(c):
@@ -90229,7 +90229,7 @@ class AiOpisyV652(unittest.TestCase):
                 'krypto': {'i': {'s': 'Y', 'k': 'fg', 'z': 'EF', 'h': 21, 'p': -20.7, 'x': 3.2}, 't': {'s': 'G', 'k': 'mv', 'h': 1, 'p': 0.4, 'x': 0.2}},
                 'zloto': {'i': {'s': 'G', 'k': 'mv', 'h': 5, 'p': -2.0, 'x': 2.4}, 't': {'s': 'Y', 'k': 'ho', 'h': 1, 'p': -1.5, 'x': 2.0}}},
          'a2': {'cal': []}, 'a3': {'rec': {'a': {'zloto': {'now': {'p': -32.6, 'pk': '2026-01-29'}}}}}}
-    PL = ('Akcje na świecie spadły w ostatnim tygodniu o 1,9%, ale w ostatnich 3 sesjach wzrosły o 2,1%. Bitcoin spadł w ostatnim miesiącu o 20,7%. '
+    PL = ('Akcje na świecie spadły w ostatnim tygodniu o 1,9%, ale w ostatnich 3 sesjach wzrosły o 2,1%. Bitcoin spadł w ostatnich 3 tygodniach o 20,7%. '
           'Złoto spadło w ostatniej sesji o 1,5% i jest 32,6% poniżej najwyższej ceny z dnia 29.01.2026.')
 
     def _m(self, n):
@@ -90280,9 +90280,9 @@ class AiOpisyV652(unittest.TestCase):
         import shutil
         import tempfile
         m = self._m('ai_dzis'); t = tempfile.mkdtemp(); self.addCleanup(shutil.rmtree, t, True); open(os.path.join(t, 'index.html'), 'w').close()
-        EN = 'Global stocks fell 1.9% over the past week, but rose 2.1% over the last 3 sessions. Bitcoin fell 20.7% over the past month. Gold fell 1.5% in the last session.'
+        EN = 'Global stocks fell 1.9% over the past week, but rose 2.1% over the last 3 sessions. Bitcoin fell 20.7% over the past 3 weeks. Gold fell 1.5% in the last session.'
         L, W = [], []
-        for odp, ile, log in (([{'pl': self.PL.replace('spadły', 'wzrosły', 1), 'en': EN}, {'pl': self.PL, 'en': EN.replace('Bitcoin', 'Crypto')}, {'pl': self.PL, 'en': EN}], 3, ['kierunek przy 1,9: odwrotny', 'en: pominięty rynek: Bitcoin', 'zapisano']),
+        for odp, ile, log in (([{'pl': self.PL.replace('spadły', 'wzrosły', 1), 'en': EN}, {'pl': self.PL, 'en': EN.replace(' Bitcoin fell 20.7% over the past 3 weeks.', '')}, {'pl': self.PL, 'en': EN}], 3, ['odwrotny kierunek: 1,9%', 'en: pominięty rynek: Bitcoin', 'zapisano']),
                               ([{'pl': 'x', 'en': 'y'}] * 3, 3, ['zła długość', 'zła długość', 'zła długość', 'wszystkie próby odrzucone'])):
             q = iter(odp); L.clear(); W.clear(); f = os.path.join(t, 'ai', 'dzis.json')
             if os.path.exists(f):
@@ -90301,25 +90301,24 @@ class AiOpisyV652(unittest.TestCase):
         PL = 'Akcje na świecie spadły w ostatnim tygodniu o 1,9%, ale w ostatnich 3 sesjach wzrosły o 2,1%. Złoto spadło w ostatniej sesji o 1,5%.'
         EN = 'Global stocks fell 1.9% over the past week, but rose 2.1% over the last 3 sessions. Gold fell 1.5% in the last session.'
         f, fe = m.fakty(self.J, self.NOW, {}), m.fakty(self.J, self.NOW, {}, en=True)
-        w = m.uzupelnij({'pl': PL, 'en': EN}, self.J, f, fe)
-        self.assertEqual(w['pl'], PL + ' Bitcoin: spadek o 20,7% w ostatnich 3 tygodniach i wzrost o 0,4% w ostatniej pełnej dobie (spokojnie).')
-        self.assertEqual(w['en'], EN + ' Bitcoin: down 20.7% over the past 3 weeks and up 0.4% in the last full day (calm).')
-        zn = {}; m.fakty(self.J, self.NOW, {}, znaki=zn); d = m.liczby('\n'.join(f))
-        self.assertEqual([m.sprawdz(w[k], d) or m.kierunek(w[k], zn) or m.brak_rynku(w[k], self.J) for k in ('pl', 'en')], [None, None], 'dopisek przechodzi te same kontrole')
-        self.assertEqual(m.uzupelnij({'pl': PL, 'en': EN}, self.J, [x for x in f if not x.startswith('Bitcoin')], fe), None, 'bez linii faktów rynku — nic nie dopisujemy')
+        self.assertEqual(m.gotowe(f)[1], ('krypto', 'Bitcoin spadł o 20,7% w ostatnich 3 tygodniach, ale wzrósł o 0,4% w ostatniej pełnej dobie (spokojnie).'))
+        self.assertEqual(m.gotowe(fe, True)[1], ('krypto', 'Bitcoin fell 20.7% over the past 3 weeks, but rose 0.4% in the last full day (calm).'))
+        self.assertEqual([k for k, _x in m.gotowe([x for x in f if not x.startswith('Bitcoin')])], ['swiat', 'nastroj', 'zloto', 'kal'], 'bez linii faktów rynku — nic nie dopisujemy')
         self.assertEqual(m.brakujace('Złoto i akcje.', self.J), ['krypto']); self.assertEqual(m.brakujace('nic', self.J), ['swiat', 'krypto', 'zloto'])
-        L = []
-        for odp, log, zapis in (([{'pl': PL, 'en': EN}] * 3, ['pominięty rynek: Bitcoin'] * 3 + ['pominięty rynek (Bitcoin) dopisany'], True),
-                                ([{'pl': PL.replace('1,9', '7,7'), 'en': EN}] * 3, ['liczby spoza danych'] * 3 + ['wszystkie próby odrzucone'], False),
-                                ([{'pl': PL.replace('1,9', '7,7'), 'en': EN}, {'pl': PL, 'en': EN}, {'pl': 'x', 'en': 'y'}], ['liczby spoza', 'pominięty rynek', 'zła długość', 'dopisany'], True)):
+        L, Z = [], [{'pl': PL.replace('1,9', '7,7'), 'en': EN}]
+        for odp, log, ile in (([{'pl': PL, 'en': EN}] * 3, ['pominięty rynek: Bitcoin'] * 3 + ['brakujące zdania z faktów'], 'pl: model opisał 2 z 4 faktów; en: model opisał 2 z 4 faktów'),
+                              (Z * 3, ['liczby spoza danych'] * 3 + ['brakujące zdania z faktów'], 'pl: model opisał 1 z 4 faktów; en: model opisał 2 z 4 faktów'),
+                              (Z + [{'pl': PL, 'en': EN}, {'pl': 'x', 'en': 'y'}], ['liczby spoza', 'pominięty rynek', 'zła długość', 'brakujące zdania z faktów'], 'pl: model opisał 2 z 4'),
+                              ([{'pl': PL.replace('1,9', '7,7').replace('1,5', '5,1'), 'en': EN}] * 3, ['liczby spoza danych'] * 3 + ['wszystkie próby odrzucone'], None)):
             q = iter(odp); L.clear(); p = os.path.join(t, 'ai', 'dzis.json')
             if os.path.exists(p):
                 os.replace(p, p + '.stary')
             self.assertEqual(m.main(root=t, now=self.NOW, get=lambda u: self.J, ask=lambda c: {'choices': [{'message': {'content': json.dumps(next(q))}}]}, log=L.append), 0)
             self.assertEqual(len(L), len(log), L); [self.assertIn(b, a) for a, b in zip(L, log)]
-            self.assertEqual(os.path.exists(p), zapis)
-            if zapis:
-                z = json.load(open(p, encoding='utf-8')); self.assertIn('Bitcoin: spadek o 20,7%', z['pl']); self.assertEqual(z['day'], '2026-12-18')
+            self.assertEqual(os.path.exists(p), bool(ile), 'żadnego zdania modelu = bez tekstu')
+            if ile:
+                v = json.load(open(p, encoding='utf-8')); self.assertIn(ile, L[-1]); self.assertEqual(v['day'], '2026-12-18'); self.assertNotIn('7,7', v['pl'])
+                self.assertIn('Akcje na świecie spadły', v['pl']); self.assertIn('Bitcoin spadł o 20,7% w ostatnich 3 tygodniach, ale wzrósł', v['pl']); self.assertIn('Bitcoin fell 20.7% over the past 3 weeks', v['en'])
 
     def test_zagranica_kierunek_i_angielski(self):
         m = self._m('ai_obce'); J = AiZagranicaV601.J; now = AiZagranicaV601.NOW; zn = {}; m.fakty(J, now, znaki=zn)
@@ -90389,8 +90388,8 @@ class AiZagranicaV601(unittest.TestCase):
             self.assertIn('<nazwy_en>', c['messages'][1]['content'])
             return {'choices': [{'message': {'content': _j.dumps(odp.pop(0))}}]}
         odp[:] = [{'pl': 'Indie: akcje +700 mln USD w 5 dni, a w Turcji zagranica sprzedała akcje za 457 mln USD.', 'en': 'India: stocks +700 million USD.'},
-                  {'pl': 'W Indiach zagranica kupiła akcje za 500 mln USD w 5 dni, a z Turcji wypłynęło 635 mln USD w tygodniu do 04.12.',
-                   'en': 'In India foreign investors bought 500 million USD of stocks in 5 days; Türkiye saw 635 million USD leave in the week to 04.12.'}]
+                  {'pl': 'W Indiach zagranica kupiła akcje za 500 mln USD w 5 dni. Na Tajwanie w 5 sesji sprzedała akcje za około 475 mln USD. W Turcji zagranica sprzedała obligacje za 635 mln USD w tygodniu do 04.12.',
+                   'en': 'In India foreign investors bought 500 million USD of stocks in 5 days. In Taiwan, they sold about 475 million USD of stocks in 5 sessions. In Türkiye, foreigners sold 635 million USD of bonds in the week to 04.12.'}]
         d = tempfile.mkdtemp(); L = []
         self.assertEqual(m.main(root=d, now=self.NOW, get=lambda u: self.J, ask=ask, log=L.append), 0)
         self.assertIn('próba 1 odrzucona', L[0]); self.assertIn('liczby spoza danych: 700', L[0])
@@ -93112,10 +93111,10 @@ class AiKryptoV682(unittest.TestCase):
                              'pelne': {'do': '2026-12-21', 'cur': 279076667504, 'd': {'7': -1983219220}}},
                     'fng': {'d': [['2026-12-15', 5, 'Extreme Fear'], ['2026-12-22', 12, 'Extreme Fear']]}}}
     DOBRY = {'pl': 'Bitcoin w ostatnich 7 dniach potaniał: jego cena spadła o 1,5%, a cena etheru wzrosła o 7,4%. Z funduszy ETF na bitcoina '
-                   'w 5 ostatnich sesjach wypłynęło 826 mln USD, a w 22 sesjach wypłynęło 5,2 mld USD; do funduszy na ether napłynęło 121 mln USD. '
+                   'w 5 ostatnich sesjach wypłynęło 826 mln USD, a w 22 sesjach wypłynęło 5,2 mld USD; do funduszy na ether w 5 sesjach napłynęło 121 mln USD. '
                    'W ciągu 7 dni łączna wartość stablecoinów spadła o 2,0 mld USD do 279,1 mld USD.',
              'en': 'Over the last 7 days the price of bitcoin fell 1.5%, while ether rose 7.4%. Bitcoin ETFs saw 826 million USD flow out of the funds '
-                   'in the last 5 sessions and 5.2 billion USD flowed out of the funds over 22 sessions; 121 million USD flowed into ether ETFs. '
+                   'in the last 5 sessions and 5.2 billion USD flowed out of the funds over 22 sessions; over 5 sessions, 121 million USD flowed into ether ETFs. '
                    'Over 7 days, the total value of stablecoins fell by 2.0 billion USD to 279.1 billion USD.'}
     NAS = {'pl': ' Wskaźnik nastroju inwestorów w krypto (22.12): 12 punktów na 100 — skrajny strach; tydzień wcześniej 5 punktów.',   # v686: dopisuje kod
            'en': ' Crypto investor mood index (22 December): 12 points out of 100 — extreme fear; a week earlier 5 points.'}
@@ -93211,8 +93210,8 @@ class AiKryptoTematV683(unittest.TestCase):
     def test_pominiety_temat_dopisany_z_faktow(self):
         import json as _j, tempfile
         m = self._mod()
-        pl = self.B.DOBRY['pl'].replace(', a cena etheru wzrosła o 7,4%', '').replace('; do funduszy na ether napłynęło 121 mln USD', '')
-        en = self.B.DOBRY['en'].replace(', while ether rose 7.4%', '').replace('; 121 million USD flowed into ether ETFs', '')
+        pl = self.B.DOBRY['pl'].replace(', a cena etheru wzrosła o 7,4%', '').replace('; do funduszy na ether w 5 sesjach napłynęło 121 mln USD', '')
+        en = self.B.DOBRY['en'].replace(', while ether rose 7.4%', '').replace('; over 5 sessions, 121 million USD flowed into ether ETFs', '')
         odp = [{'pl': pl, 'en': en} for _ in range(3)]
         def ask(c):
             return {'choices': [{'message': {'content': _j.dumps(odp.pop(0))}}]}
@@ -93220,10 +93219,17 @@ class AiKryptoTematV683(unittest.TestCase):
             return {'ceny-krypto': self.B.P['ceny'], 'etf': self.B.P['etf'], 'krypto': self.B.P['krypto']}[u.rsplit('/', 1)[1][:-5]]
         d = tempfile.mkdtemp(); L = []
         self.assertEqual(m.main(root=d, now=self.B.NOW, get=get, ask=ask, log=L.append), 0)
-        self.assertEqual(sum('pominięty temat: cena etheru' in x for x in L), 3); self.assertIn('dopisany z faktów', L[-1])
+        self.assertEqual(sum('pominięty temat: cena etheru' in x for x in L), 3); self.assertIn('brakujące zdania z faktów (pl: model opisał 3 z 5 faktów; en: model opisał 3 z 5 faktów)', L[-1])
         w = _j.load(open(os.path.join(d, 'ai', 'krypto.json'), encoding='utf-8'))
-        self.assertEqual(w['pl'], self.B.z_dniem(pl) + ' Ether, 7 ostatnich dni (do 21.12): cena wzrosła o 7,4%.' + self.B.NAS['pl'])
-        self.assertEqual(w['en'], self.B.z_dniem(en) + ' Ether, last 7 days (to 21 December): the price rose 7.4%.' + self.B.NAS['en'])
+        # v773: gotowe zdania stoją w kolejności faktów — cena etheru przed funduszami, fundusze na ether po funduszach na bitcoina
+        def wst(t, *p):   # każde gotowe zdanie tuż po zdaniu, które kończy się podanym tekstem
+            for a, b in p:
+                self.assertEqual(t.count(a), 1, a); t = t.replace(a, a + ' ' + b)
+            return t
+        self.assertEqual(w['pl'], wst(self.B.z_dniem(pl), ('spadła o 1,5%.', 'W ciągu 7 ostatnich dni (do 21 grudnia) cena etheru wzrosła o 7,4%.'),
+                                      ('5,2 mld USD.', 'W ciągu 5 ostatnich sesji (do 21 grudnia) do funduszy ETF na ether napłynęło 121 mln USD.')) + self.B.NAS['pl'])
+        self.assertEqual(w['en'], wst(self.B.z_dniem(en), ('fell 1.5%.', 'Over the last 7 days (to 21 December), the price of ether rose 7.4%.'),
+                                      ('over 22 sessions.', 'Over the last 5 sessions (to 21 December), 121 million USD flowed into ether ETFs.')) + self.B.NAS['en'])
 
     def test_zla_liczba_nie_jest_zapasem(self):
         import tempfile, json as _j
@@ -93300,9 +93306,9 @@ class AiKierunekBezLiczbyV686(unittest.TestCase):
         self.assertIsNone(m.D.bez_liczby('Cena wzrosła o 7,4%.', {'7.4': 0}), 'liczba w dwóch kierunkach — nie sprawdzamy')
 
     def test_wszystkie_trzy_teksty_maja_te_kontrole(self):
-        for n, ile in (('ai_dzis.py', 3), ('ai_obce.py', 1), ('ai_krypto.py', 1)):
-            t = open(os.path.join(self.ROOT, 'narzedzia', n), encoding='utf-8').read()
-            self.assertEqual(t.count('strony(w.get(k), zn') + t.count('D.strony(t, zn'), ile, n)
+        for n in ('ai_dzis.py', 'ai_obce.py', 'ai_krypto.py'):
+            t = open(os.path.join(self.ROOT, 'narzedzia', n), encoding='utf-8').read(); oc = t.split('\ndef ocena(')[1].split('\ndef ')[0]
+            self.assertEqual((t.count('strony(t, zn'), oc.count('strony(t, zn'), oc.count('zgodnosc(t, E, en')), (1, 1, 1), n); self.assertIn('naprawa(kand', t)
             self.assertNotIn('or kierunek(w', t); self.assertNotIn('D.kierunek(', t)
 
     def test_nastroj_z_tekstu_modelu_odrzucony_a_zdanie_dopisuje_kod(self):
@@ -93834,7 +93840,8 @@ class AiOkresV701(unittest.TestCase):
 
     def test_kontrola_ma_ostatnie_slowo(self):
         m = self._m('ai_dzis'); t = 'Na Tajwanie inwestorzy z zagranicy kupili akcje za około 1,4 mld USD.'
-        self.assertEqual(m.z_okresem(t, self.F, False, lambda x: 'zła długość'), t); self.assertIn('5 ostatnich sesji', m.z_okresem(t, self.F, False, lambda x: None))
+        self.assertEqual(m.z_okresem(t, self.F, False, lambda x: x != t and 'zła długość'), t); self.assertIn('5 ostatnich sesji', m.z_okresem(t, self.F, False, lambda x: None))
+        self.assertIn('5 ostatnich sesji', m.z_okresem(t, self.F, False, lambda x: 'pominięty kraj'), 'v773: tekst i tak odrzucony dostaje okres — jego zdanie może zostać')
         self.assertIsNone(m.z_okresem(None, self.F, False, lambda x: None)); self.assertIsNone(m.okres_faktu('kiedyś'))
 
     def test_oba_skrypty_zapisuja_tekst_z_okresem(self):
@@ -95498,7 +95505,7 @@ class AiStopyV730(unittest.TestCase):
           'W strefie euro stopa wynosi 2,75% i w ciągu roku wzrosła o 0,75 pkt proc. Inflacja to 3,7%, rok wcześniej było to 2,1%.')
     EN = ('In Poland, the central bank interest rate is 3.75%, and over the year it fell by 0.25 percentage points. Inflation was 3.1% (November 2026), compared with 2.5% a year earlier. '
           'In the United States, the interest rate is 4.125%, and it rose by 0.5 percentage points over the year. Inflation in the US was 3.7%, up from 2.7% a year earlier. '
-          'In the euro area, the rate is 2.75%, and it rose by 0.75 percentage points. Inflation was 3.7% in November 2026, compared with 2.1% a year earlier.')
+          'In the euro area, the rate is 2.75%, and it rose by 0.75 percentage points over the year. Inflation was 3.7% in November 2026, compared with 2.1% a year earlier.')
 
     def m(self):
         import importlib.util
@@ -96631,7 +96638,7 @@ class DataOkresuAiV756(unittest.TestCase):
 
     def test_kontrola_ma_ostatnie_slowo(self):
         m = self._m(); t = 'W ciągu 5 ostatnich sesji wypłynęło 351 mln USD.'
-        self.assertIn('(do 23 grudnia)', m.z_okresem(t, self.F, False, lambda x: None)); self.assertEqual(m.z_okresem(t, self.F, False, lambda x: 'zła długość'), t)
+        self.assertIn('(do 23 grudnia)', m.z_okresem(t, self.F, False, lambda x: None)); self.assertEqual(m.z_okresem(t, self.F, False, lambda x: x != t and 'zła długość'), t)
         w = m.z_okresem('Z funduszy wypłynęło 351 mln USD.', self.F, False, lambda x: None); self.assertEqual(w.count('(do 23 grudnia)'), 1, 'okres dopisany razem z dniem — bez drugiej daty')
 
 
@@ -97085,3 +97092,181 @@ class SwietaPolskaV772(unittest.TestCase):
         r = w('2026-12-23', 2026, 12, 25, 17, 25); self.assertEqual(r[1], 'ℹ️'); self.assertIn('święto w Polsce', r[4])
         self.assertEqual(w('2026-12-22', 2026, 12, 25, 17, 25)[1], '⚠️', 'brak dnia sprzed święta to dalej uwaga')
         self.assertEqual(w('2026-12-23', 2026, 12, 29, 17, 0)[1], '⚠️', 'po świętach brak nowego dnia to uwaga')
+
+
+# ===================== v773: TEKSTY AI — LICZBA PRZY SWOJEJ JEDNOSTCE, NAZWIE, OKRESIE, DNIU I KIERUNKU; ZA ZŁE ZDANIE GOTOWE ZDANIE Z FAKTÓW =====================
+class AiZgodnoscV773(unittest.TestCase):
+    """25.12.2026: dobry tekst krypto odpadł trzy razy („20 mln napłynęło, a 3,2 mld wypłynęło” = „odwrotny kierunek”), a siedem podłożonych pomyłek („20 mld” zamiast „20 mln”, zamienione monety, okresy, jednostki)
+    przeszło kontrolę. Liczby niżej to fakty z tego dnia; bez sieci, zegar przypięty."""
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    FK = (['Bitcoin, 7 ostatnich dni (do 24.12): cena wzrosła o 9,7%.', 'Ether, 7 ostatnich dni (do 24.12): cena wzrosła o 8,6%.',
+           'Fundusze ETF na bitcoina, 5 ostatnich sesji (do 24.12): napłynęło 20 mln USD; 22 ostatnie sesje: wypłynęło 3,2 mld USD.', 'Fundusze ETF na ether, 5 ostatnich sesji (do 24.12): napłynęło 60 mln USD.',
+           'Stablecoiny (cyfrowe dolary), 7 ostatnich dni (do 24.12): ich łączna wartość spadła o 1,6 mld USD do 278,3 mld USD.'],
+          ['Bitcoin, last 7 days (to 24 December): the price rose 9.7%.', 'Ether, last 7 days (to 24 December): the price rose 8.6%.',
+           'Bitcoin ETFs, last 5 sessions (to 24 December): 20 million USD flowed into the funds; last 22 sessions: 3.2 billion USD flowed out of the funds.', 'Ether ETFs, last 5 sessions (to 24 December): 60 million USD flowed into the funds.',
+           'Stablecoins (digital dollars), last 7 days (to 24 December): their total value fell by 1.6 billion USD to 278.3 billion USD.'])
+    FO = (['Indie, 5 ostatnich dni (do 24.12): inwestorzy z zagranicy kupili akcje za 457 mln USD i kupili obligacje za 357 mln USD.', 'Tajwan, 5 ostatnich sesji (do 24.12): inwestorzy z zagranicy kupili akcje za około 2,8 mld USD.',
+           'Hongkong, 5 ostatnich sesji (do 24.12): inwestorzy z Chin kontynentalnych sprzedali akcje za około 1,8 mld USD.', 'Brazylia, 5 ostatnich dni (do 18.12): przez rynek walutowy, razem z handlem, wypłynęło z kraju 2,8 mld USD.',
+           'Turcja, tydzień do 18.12: inwestorzy z zagranicy kupili akcje za 68 mln USD i sprzedali obligacje skarbowe za 16 mln USD.'],
+          ['India, last 5 days (to 24 December): foreign investors bought 457 million USD of stocks and bought 357 million USD of bonds.', 'Taiwan, last 5 sessions (to 24 December): foreign investors bought about 2.8 billion USD of stocks.',
+           'Hong Kong, last 5 sessions (to 24 December): investors from mainland China sold about 1.8 billion USD of stocks.', 'Brazil, last 5 days (to 18 December): through the currency market, trade included, 2.8 billion USD flowed out of the country.',
+           'Türkiye, week to 18 December: foreign investors bought 68 million USD of stocks and sold 16 million USD of government bonds.'])
+    FD = (['Akcje na świecie: wzrost o 1,7% w ostatnim tygodniu.', 'Akcje na świecie: wzrost o 1,0% w ostatnich 3 sesjach.', 'Akcje na świecie: 12,5% poniżej najwyższej ceny z dnia 04.09.2026.', 'Bitcoin: wzrost o 4,5% w ostatnich 5 dniach.',
+           'Wśród inwestorów w krypto panuje skrajny strach.', 'Bitcoin: wzrost o 9,2% w ostatnich 3 dniach (ruch większy niż zwykle).', 'Złoto: spadek o 2,8% w ostatnim tygodniu.', 'Złoto: spadek o 2,8% w ostatnich 3 sesjach.',
+           'Złoto: 33,0% poniżej najwyższej ceny z dnia 29.01.2026.', 'W kalendarzu: 28.12 o 14:30 (czas polski) — PKB USA.', 'W kalendarzu: 29.12 o 16:00 (czas polski) — Nastroje konsumentów w USA.'],
+          ['Global stocks: up 1.7% over the past week.', 'Global stocks: up 1.0% over the last 3 sessions.', 'Global stocks: 12.5% below the highest price of 4 September 2026.', 'Bitcoin: up 4.5% over the last 5 days.', 'Crypto investors are in extreme fear.',
+           'Bitcoin: up 9.2% over the last 3 days (a bigger move than usual).', 'Gold: down 2.8% over the past week.', 'Gold: down 2.8% over the last 3 sessions.', 'Gold: 33.0% below the highest price of 29 January 2026.',
+           'In the calendar: 28 December at 14:30 (Polish time) — US GDP.', 'In the calendar: 29 December at 16:00 (Polish time) — US consumer confidence.'])
+    TK = ('W ciągu 7 dni do 24 grudnia cena bitcoina wzrosła o 9,7%, a cena eteru wzrosła o 8,6%. W ciągu 5 ostatnich sesji do funduszy ETF na bitcoina napłynęło 20 mln USD, a w ciągu 22 sesji wypłynęło 3,2 mld USD. '
+          'W ciągu 5 ostatnich sesji do funduszy ETF na eter napłynęło 60 mln USD. W ciągu 7 ostatnich dni wartość stablecoinów spadła o 1,6 mld USD do 278,3 mld USD.',
+          'Over the last 7 days to 24 December, the price of bitcoin rose 9.7%, and the price of ether rose 8.6%. Over the last 5 sessions, 20 million USD flowed into bitcoin ETFs, while over the last 22 sessions, 3.2 billion USD flowed '
+          'out of the funds. Over the last 5 sessions, 60 million USD flowed into ether ETFs. Over the last 7 days, the value of stablecoins fell by 1.6 billion USD to 278.3 billion USD.')
+    TO = ('W ostatnich pięciu dniach do 24 grudnia inwestorzy z zagranicy kupili w Indiach akcje za 457 mln USD i obligacje za 357 mln USD. W ciągu 5 ostatnich sesji (do 24 grudnia) na Tajwanie kupili akcje za około 2,8 mld USD. '
+          'W tym samym czasie w Hongkongu inwestorzy z Chin kontynentalnych sprzedali akcje za około 1,8 mld USD. W Brazylii w ciągu pięciu dni do 18 grudnia z kraju wypłynęło przez rynek walutowy i handel 2,8 mld USD. '
+          'W tygodniu do 18 grudnia w Turcji inwestorzy z zagranicy kupili akcje za 68 mln USD i sprzedali obligacje skarbowe za 16 mln USD.',
+          'In the last five days to 24 December, foreign investors bought 457 million USD of stocks and 357 million USD of bonds in India. Over the last 5 sessions (to 24 December), in Taiwan, foreign investors bought about 2.8 billion USD '
+          'of stocks. Over the same period, in Hong Kong, investors from mainland China sold about 1.8 billion USD of stocks. In Brazil, during the last five days to 18 December, 2.8 billion USD flowed out of the country through the currency '
+          'market and trade. In the week to 18 December, in Türkiye, foreign investors bought 68 million USD of stocks and sold 16 million USD of government bonds.')
+    TD = ('Akcje na świecie wzrosły o 1,7% w ostatnim tygodniu i o 1,0% w ostatnich 3 sesjach. Obecnie są 12,5% poniżej najwyższej ceny z dnia 04.09.2026. Bitcoin wzrósł o 4,5% w ostatnich 5 dniach i o 9,2% w ostatnich 3 dniach, co było '
+          'większym ruchem niż zwykle. Wśród inwestorów w krypto panuje skrajny strach. Złoto spadło o 2,8% w ostatnim tygodniu i w ostatnich 3 sesjach, a jego cena jest o 33,0% poniżej najwyższej ceny z dnia 29.01.2026. '
+          'W kalendarzu są 28.12 o 14:30 PKB USA, a 29.12 o 16:00 nastroje konsumentów w USA.',
+          'Global stocks rose 1.7% over the past week and 1.0% over the last 3 sessions. They are currently 12.5% below the highest price of 4 September 2026. Bitcoin rose 4.5% over the last 5 days and 9.2% over the last 3 days, which was a '
+          'bigger move than usual. Crypto investors are in extreme fear. Gold fell 2.8% over the past week and over the last 3 sessions, and its price is 33.0% below the highest price of 29 January 2026. '
+          'In the calendar, US GDP is due on 28 December at 14:30, and US consumer confidence on 29 December at 16:00.')
+
+    def _m(self, n):
+        import importlib.util
+        import sys as _s
+        d = os.path.join(self.ROOT, 'narzedzia'); _s.path.insert(0, d); self.addCleanup(_s.path.remove, d)
+        s = importlib.util.spec_from_file_location('v773_' + n, os.path.join(d, n + '.py')); m = importlib.util.module_from_spec(s); s.loader.exec_module(m); return m
+
+    @staticmethod
+    def _znaki(E):
+        """Liczba → kierunek, w tym samym zapisie, w jakim dają go skrypty."""
+        zn = {}
+        for e in E:
+            k = (f"{e['v']:.0f}" if e['j'] == 'M' else f"{e['v']:.1f}").lstrip('0')
+            if e['znak']:
+                zn[k] = e['znak'] if zn.get(k, e['znak']) == e['znak'] else 0
+        return zn
+
+    def _kontrole(self):
+        """[(nazwa, teksty PL/EN, kontrola(tekst, en), gotowe zdania(en))] dla „Krypto”, „Zagranica” i „Dziś”."""
+        k, o, d = self._m('ai_krypto'), self._m('ai_obce'), self._m('ai_dzis'); D = k.D; dni = {str(x) for x in range(1, 32)}
+        lb = lambda F: D.liczby('\n'.join(F[0] + F[1])) | dni   # noqa: E731
+        Ek = [D.wpisy(self.FK[i], bool(i), k.MONETY, k.GORA, k.DOL) for i in (0, 1)]; Eo = [D.wpisy(self.FO[i], bool(i), o.KRAJE, o.GORA, o.DOL) for i in (0, 1)]; Ed = [d.wpisy(self.FD[i], bool(i)) for i in (0, 1)]
+        return [('krypto', self.TK, lambda t, en: k.ocena(t, lb(self.FK), self._znaki(Ek[en]), ['btc', 'eth', 'etf', 'stab'], Ek[en], en), lambda en: k.gotowe(self.FK[en], en)),
+                ('obce', self.TO, lambda t, en: o.ocena(t, Eo[en], self._znaki(Eo[en]), lb(self.FO), en), lambda en: o.gotowe(self.FO[en], en)),
+                ('dzis', self.TD, lambda t, en: d.ocena(t, self.FD[en], Ed[en], self._znaki(Ed[en]), lb(self.FD), en), lambda en: d.gotowe(self.FD[en], en))]
+
+    def test_dobre_teksty_i_gotowe_zdania_przechodza(self):
+        for n, T, k, g in self._kontrole():
+            for en in (False, True):
+                self.assertIsNone(k(T[en], en), (n, en)); self.assertIsNone(k(' '.join(x for _k, x in g(en) if x), en), (n, en, 'same gotowe zdania'))
+
+    def test_podlozone_pomylki_odpadaja(self):
+        P = {'krypto': [(0, '20 mln', '20 mld', 'zła jednostka'), (0, '3,2 mld', '3,2 mln', 'zła jednostka'), (0, '9,7%, a cena eteru wzrosła o 8,6%', '8,6%, a cena eteru wzrosła o 9,7%', 'przy złej nazwie'), (0, 'ciągu 22 sesji', 'ciągu 5 sesji', 'zły okres'),
+                        (0, 'na eter napłynęło 60 mln', 'na bitcoina napłynęło 60 mln', 'przy złej nazwie'), (0, '278,3 mld', '278,3 mln', 'zła jednostka'), (0, '7 dni do 24', '22 dni do 24', 'zły okres'), (0, 'sesji wypłynęło', 'sesji napłynęło', 'kierunek'),
+                        (0, 'do 24 grudnia', 'do 23 grudnia', 'zły dzień'), (0, 'do 278,3 mld', 'o 278,3 mld', 'stan pomylony'), (1, '20 million', '20 billion', 'zła jednostka'), (1, 'bitcoin rose 9.7%, and the price of ether rose 8.6%', 'ether rose 9.7%, and the price of bitcoin rose 8.6%', 'przy złej nazwie'),
+                        (1, 'last 22 sessions', 'last 22 days', 'zły okres'), (1, 'flowed into ether ETFs', 'flowed out of ether ETFs', 'kierunek'), (1, 'to 24 December', 'to 22 December', 'zły dzień'), (1, 'stablecoins fell', 'stablecoins rose', 'kierunek')],
+             'obce': [(0, 'akcje za 457 mln USD i obligacje za 357', 'akcje za 357 mln USD i obligacje za 457', 'akcje i obligacje'), (0, 'na Tajwanie kupili', 'w Turcji kupili', 'przy złej nazwie'), (0, 'z Chin kontynentalnych', 'z zagranicy', 'zły inwestor'), (0, 'sprzedali akcje za około 1,8', 'kupili akcje za około 1,8', 'kierunek'),
+                      (0, 'dni do 18 grudnia z kraju', 'dni do 24 grudnia z kraju', 'zły dzień'), (0, 'z kraju wypłynęło przez rynek walutowy i handel', 'inwestorzy z zagranicy sprzedali akcje za', 'rynek walutowy'), (0, ' W tygodniu do 18 grudnia w Turcji inwestorzy z zagranicy kupili akcje za 68 mln USD i sprzedali obligacje skarbowe za 16 mln USD.', '', 'pominięty kraj: Turcja'),
+                      (1, '2.8 billion USD of stocks', '2.8 million USD of stocks', 'zła jednostka'), (1, 'in Taiwan', 'in India', 'przy złej nazwie'), (1, 'investors from mainland China', 'foreign investors', 'zły inwestor'), (1, 'In the week to 18', 'In the month to 18', 'zły okres'), (1, 'sold 16 million', 'bought 16 million', 'kierunek')],
+             'dzis': [(0, '1,7% w ostatnim tygodniu i o 1,0%', '1,0% w ostatnim tygodniu i o 1,7%', 'zły okres'), (0, 'Bitcoin wzrósł o 4,5%', 'Złoto wzrosło o 4,5%', 'przy złej nazwie'), (0, 'Obecnie są 12,5% poniżej najwyższej ceny z dnia 04.09.2026.', 'Obecnie spadły o 12,5%.', 'odległością'), (0, 'dnia 04.09.2026', 'dnia 29.01.2026', 'zły dzień'),
+                      (0, 'tygodniu i w ostatnich 3 sesjach, a jego', 'tygodniu i w ostatnim miesiącu, a jego', 'okres bez swojej liczby'), (0, 'skrajny strach', 'chciwość', 'nastrój spoza faktów'), (0, '28.12 o 14:30', '28.12 o 16:00', 'zły termin'), (0, '28.12 o 14:30', '28.12 o 15:30', 'godzina nie z tego dnia'), (0, 'są 28.12 o 14:30 PKB USA, a 29.12 o 16:00', 'są 29.12 o 16:00 PKB USA, a 28.12 o 14:30', 'zły termin'),
+                      (0, 'Obecnie są 12,5% poniżej najwyższej ceny z dnia 04.09.2026.', '12,5% poniżej najwyższej ceny z dnia 04.09.2026.', 'bez podmiotu'), (1, 'Gold fell', 'Gold rose', 'kierunek'), (1, 'over the last 5 days', 'over the past month', 'zły okres'), (1, 'extreme fear', 'extreme greed', 'nastrój spoza faktów'),
+                      (1, 'on 28 December at 14:30', 'on 29 December at 14:30', 'godzina nie z tego dnia'), (1, 'of 29 January 2026', 'of 4 September 2026', 'zły dzień')]}
+        for n, T, k, _g in self._kontrole():
+            for en, a, b, powod in P[n]:
+                self.assertEqual(T[en].count(a), 1, (n, a)); self.assertIn(powod, str(k(T[en].replace(a, b), bool(en))), (n, a, b))
+
+    def test_kazda_zamiana_dwoch_liczb_odpada(self):
+        import itertools
+        import re
+        ile = 0
+        for n, T, k, _g in self._kontrole():
+            for en in (False, True):
+                L = [(m.start(), m.end(), m[0]) for m in re.finditer(r'\d+(?:[.,]\d+)?(?:%| (?:mln|mld|million|billion))', T[en])]
+                for (a, b, x), (c, d, y) in itertools.combinations(L, 2):
+                    if x != y:
+                        ile += 1; self.assertIsNotNone(k(T[en][:a] + y + T[en][b:c] + x + T[en][d:], en), (n, x, y))
+        self.assertGreater(ile, 100)
+
+    def test_te_same_fakty_innymi_slowami(self):
+        m = self._m('ai_krypto'); E = {en: m.D.wpisy(self.FK[en], en, m.MONETY, m.GORA, m.DOL) for en in (False, True)}
+        for t in ('In the last 5 sessions (to 24 December), 20 million USD flowed into Bitcoin ETFs, but in the last 22 sessions, 3.2 billion USD flowed out.', 'Bitcoin ETFs saw 20 million USD flow into the funds over the last 5 sessions, but 3.2 billion USD flowed out over the last 22 sessions.',
+                  'Bitcoin ETFs received 20 million USD over the last 5 sessions, while 3.2 billion USD flowed out over the last 22 sessions.', '20 million USD flowed into Bitcoin ETFs over the last 5 sessions, and 3.2 billion USD flowed out of the funds over the last 22 sessions.',
+                  'Do funduszy ETF na bitcoina napłynęło 20 mln USD w ciągu 5 sesji, ale 3,2 mld USD wypłynęło w ciągu 22 sesji.', 'Over the past week, bitcoin rose 9.7% and ether 8.6%.', 'Bitcoin i ether wzrosły w ciągu tygodnia o 9,7% i 8,6%.'):
+            en = 'w ciągu' not in t; self.assertIsNone(m.D.zgodnosc(t, E[en], en, m.MONETY, m.GORA, m.DOL), t)
+        self.assertIn('kierunek', m.D.zgodnosc('Over the last 5 sessions 20 million USD flowed into Bitcoin ETFs and 3.2 billion USD flowed into them over the last 22 sessions.', E[True], True, m.MONETY, m.GORA, m.DOL))
+
+    def test_okresy_i_daty(self):
+        D = self._m('ai_dzis'); o = lambda t, en=False: [x[2] for x in D.okresy(t, en)]   # noqa: E731
+        self.assertEqual(o('W ciągu pięciu ostatnich sesji, w 22 sesjach, w ostatnim tygodniu, w ostatnich 3 tygodniach, w ostatnim miesiącu, w ostatniej pełnej dobie i w ciągu roku.'), [('s', 5), ('s', 22), ('d', 7), ('d', 21), ('m', 1), ('d', 1), ('r', 1)])
+        self.assertEqual(o('over the last five trading days, the past week, last session, over 3 weeks and a year earlier', True), [('s', 5), ('d', 7), ('s', 1), ('d', 21), ('r', 1)])
+        self.assertEqual(o('W III kwartale 2026 roku, w tym samym tygodniu'), [])
+        self.assertEqual([x[2] for x in D.daty('do 24 grudnia, z dnia 04.09.2026 i 18.12; 12.5% i 11.12 mld')], [(24, 12), (4, 9), (18, 12)]); self.assertEqual([x[2] for x in D.daty('to 24 December and December 17', True)], [(24, 12), (17, 12)])
+        self.assertEqual([(v, j) for _a, _b, v, j in D.kwoty('za 457 i 357 mln USD oraz 12,5% z 2,92 bln')], [(457.0, 'M'), (357.0, 'M'), (12.5, '%'), (2.92, 'T')])
+
+    def test_termin_nalezy_do_swojego_wydarzenia(self):
+        w = self._m('ai_dzis').wydarzenia
+        for t in ('W kalendarzu są 28.12 o 14:30 PKB USA, a 29.12 o 16:00 nastroje konsumentów w USA.', 'PKB USA poznamy 28 grudnia o 14:30, a nastroje konsumentów w USA 29 grudnia o 16:00.', 'Nastroje konsumentów w USA poznamy 29.12, a wcześniej, 28.12 o 14:30, PKB USA.',
+                  'W tym tygodniu ważne będą PKB USA i nastroje konsumentów w USA.', 'PKB USA o 14:30.', 'Złoto spadło o 2,8%.'):
+            self.assertIsNone(w(t, self.FD[0]), t)
+        for t in ('PKB USA poznamy 29 grudnia o 16:00, a nastroje konsumentów w USA 28 grudnia o 14:30.', 'W kalendarzu są 29.12 PKB USA, a 28.12 nastroje konsumentów w USA.', 'PKB USA o 16:00.', '28.12 o 14:30 nastroje konsumentów w USA.'):
+            self.assertIn('zły termin wydarzenia', str(w(t, self.FD[0])), t)
+        self.assertIn('zły termin', str(w('US GDP is due on 29 December at 16:00, and US consumer confidence on 28 December at 14:30.', self.FD[1], True)))
+        F = self.FD[0][-2:-1] + ['W kalendarzu: 28.12 o 16:00 (czas polski) — Sprzedaż domów w USA.']   # jeden dzień, dwie godziny
+        self.assertIsNone(w('28 grudnia o 14:30 PKB USA, a o 16:00 sprzedaż domów w USA.', F)); self.assertIn('zły termin', str(w('28 grudnia o 16:00 PKB USA, a o 14:30 sprzedaż domów w USA.', F)))
+
+    def _main(self, n, P, odp, now):
+        import shutil
+        import tempfile
+        m = self._m(n); t = tempfile.mkdtemp(); self.addCleanup(shutil.rmtree, t, True); open(os.path.join(t, 'index.html'), 'w').close(); L, q = [], iter(odp)
+        get = lambda u: P[u.split('/data/')[1][:-5]] if isinstance(P, dict) and not P.get('at') else P   # noqa: E731
+        self.assertEqual(m.main(root=t, now=now, get=get, ask=lambda c: {'choices': [{'message': {'content': json.dumps(next(q))}}]}, log=L.append), 0)
+        p = os.path.join(t, m.PLIK); return L, json.load(open(p, encoding='utf-8')) if os.path.exists(p) else None
+
+    def test_krypto_zapas(self):
+        d = lambda n: (datetime.date(2026, 12, 24) - datetime.timedelta(days=n)).isoformat()   # noqa: E731
+        P = {'ceny-krypto': {'q': {'BTC': {'d': [[d(7), 100.0], [d(0), 109.7]]}, 'ETH': {'d': [[d(7), 100.0], [d(0), 108.6]]}}}, 'etf': {'assets': {'btc': {'asof': d(0), 'w': 20.1, 'm': -3200.4, 'm_n': 22}, 'eth': {'asof': d(0), 'w': 60.2, 'm': 1.0, 'm_n': 22}}},
+             'krypto': {'stabh': {'pelne': {'do': d(0), 'cur': 278300000000, 'd': {'7': -1600000000}}}}, 'gieldy': {}}
+        now = datetime.datetime(2026, 12, 25, 17, 0, tzinfo=datetime.timezone.utc); pl, en = self.TK
+        L, w = self._main('ai_krypto', P, [{'pl': pl, 'en': en}], now); self.assertEqual(len(L), 1); self.assertIn('(próba 1;', L[0]); self.assertIn('napłynęło 20 mln USD, a w ciągu 22 sesji wypłynęło 3,2 mld USD', w['pl'])
+        L, w = self._main('ai_krypto', P, [{'pl': pl.replace('20 mln', '20 mld'), 'en': en}] * 3, now); self.assertEqual(len(L), 4); self.assertIn('zła jednostka: 20 mld', L[0]); self.assertIn('pl: model opisał 4 z 5 faktów; en: cały tekst modelu', L[3])
+        self.assertIn('W ciągu 5 ostatnich sesji (do 24 grudnia) do funduszy ETF na bitcoina napłynęło 20 mln USD, a w ciągu 22 ostatnich sesji wypłynęło z nich 3,2 mld USD.', w['pl']); self.assertNotIn('20 mld', w['pl']); self.assertIn('cena eteru wzrosła o 8,6%', w['pl'])
+        L, w = self._main('ai_krypto', P, [{'pl': pl, 'en': 'Bitcoin rose 8.6%. Ether rose 9.7% in the last 7 days, and that is all there is to say.'}] * 3, now); self.assertIsNone(w, 'po angielsku nie zostało żadne dobre zdanie modelu'); self.assertIn('wszystkie próby odrzucone', L[-1]); self.assertEqual(len(L), 4)
+
+    def test_zapas_nie_gubi_czasu_poprzedniego_zdania(self):
+        o = self._m('ai_obce'); D = o.D; E = D.wpisy(self.FO[0], False, o.KRAJE, o.GORA, o.DOL); kl = D.klucze_linii(E, o.KRAJE); zla = lambda t, _k: o.ocena(t, E, self._znaki(E), D.liczby(t), False, 1, False)   # noqa: E731
+        t, ile = D.zloz(self.TO[0].replace('na Tajwanie kupili akcje za około 2,8 mld', 'na Tajwanie kupili akcje za około 2,8 mln'), o.gotowe(self.FO[0]), kl, zla); self.assertEqual(ile, 3)
+        self.assertNotIn('W tym samym czasie', t, 'zdanie wcześniej wypadło, więc nie wiadomo, o jaki czas chodzi'); self.assertIn('W ciągu 5 ostatnich sesji (do 24 grudnia) w Hongkongu inwestorzy z Chin kontynentalnych sprzedali', t)
+        self.assertEqual(D.zloz(self.TO[0], o.gotowe(self.FO[0]), kl, zla), (self.TO[0], 5), 'dobry tekst zostaje bez zmian')
+
+    def test_usa(self):
+        m = self._m('ai_usa'); F = m.dane(AiUsaV769.P, AiUsaV769.NOW)
+        PL = ('Banki mają 2,92 bln USD na kontach w banku centralnym USA. W ciągu tygodnia rezerwy spadły o 123,4 mld USD, a w ciągu roku o 14,2 mld USD. Główni dealerzy trzymają obligacje skarbowe za 474,9 mld USD, czyli o 22,0 mld USD więcej niż 4 tygodnie temu i o 19,5 mld USD '
+              'więcej niż rok temu. Na aukcjach obligacji fundusze inwestycyjne wzięły 71,6% papierów, a zagranica 13,4%. W III kwartale 2026 zagranica kupiła netto akcje USA za 193,8 mld USD i dług skarbowy za 180,5 mld USD.')
+        EN = m.popraw('Banks hold 2.92 trillion USD in reserves at the U.S. central bank. Reserves fell by 123.4 billion USD over the week and by 14.2 billion USD over the year. Primary dealers hold 474.9 billion USD of U.S. Treasuries, up 22.0 billion USD over 4 weeks and up 19.5 billion USD '
+                      'over the year. At Treasury auctions, investment funds took 71.6% of the bonds sold, and foreign buyers 13.4%. In the third quarter of 2026, foreign investors bought net US stocks worth 193.8 billion USD and net US Treasuries worth 180.5 billion USD.', True)
+        self.assertIsNone(m.ocena(PL, F), '25.12.2026 takie zdania odpadały: „tydzień” i „rok” stoją po liczbie, „więcej” to też kierunek'); self.assertIsNone(m.ocena(EN, F, True)); self.assertNotIn('U.S.', EN)
+        for t, en, a, b, powod in ((PL, 0, '22,0 mld USD więcej', '22,0 mld USD mniej', 'kierunku'), (PL, 0, 'W III kwartale 2026 zagranica', 'W III kwartale 2026 fundusze inwestycyjne', 'innym temacie'), (PL, 0, 'trzymają obligacje skarbowe', 'trzymają akcje', 'innym temacie'), (PL, 0, '2026 zagranica kupiła', '2026 kupiono i kupiła', 'kto kupował'),
+                                   (EN, 1, 'over the week and by 14.2 billion USD over the year', 'over the year and by 14.2 billion USD over the week', 'złym słowie'), (EN, 1, 'up 22.0 billion', 'up 22.0 trillion', 'spoza faktów'), (EN, 1, 'billion USD of US Treasuries', 'billion USD of US stocks', 'innym temacie')):
+            self.assertEqual(t.count(a), 1, a); self.assertIn(powod, str(m.ocena(t.replace(a, b), F, bool(en))), b)
+        for en in (False, True):
+            self.assertIsNone(m.ocena(' '.join(m.gotowe(x[1 + en], en) for x in F), F, en), 'same gotowe zdania')
+        self.assertIn('na kontach w banku centralnym USA, to 2,92 bln USD (stan na 16 grudnia); w ciągu tygodnia spadły', m.gotowe(F[0][1])); self.assertTrue(m.gotowe(F[2][2], True).startswith('At US Treasury auctions (September–November), investment funds'))
+        L, w = self._main('ai_usa', AiUsaV769.P, [{'pl': PL.replace('rezerwy spadły', 'rezerwy wzrosły'), 'en': EN}] * 3, AiUsaV769.NOW); self.assertEqual(len(L), 4); self.assertIn('pl: model opisał 3 z 4 faktów; en: cały tekst modelu', L[-1])
+        self.assertTrue(w['pl'].startswith('Rezerwy banków, czyli dolary banków')); self.assertIn('czyli o 22,0 mld USD więcej niż 4 tygodnie temu', w['pl']); self.assertEqual(w['en'], EN)
+
+    def test_stopy(self):
+        A = AiStopyV730; m = self._m('ai_stopy'); K = m.dane(A.ST, A.INF, A.NOW)
+        for t, en, a, b, powod in ((A.PL, 0, 'wynosi 3,75%, a w ciągu roku spadła o 0,25 pkt proc.', 'wynosi 0,25 pkt proc., a w ciągu roku spadła o 3,75%.', 'zamienione'), (A.PL, 0, 'W Polsce stopa procentowa banku centralnego wynosi 3,75%, a w ciągu roku', 'W Polsce stopa procentowa banku centralnego wynosi 3,75%, a w ciągu miesiąca', 'okres spoza faktów'),
+                                   (A.EN, 1, ' percentage points over the year. Inflation was 3.7% in November', ' percentage points. Inflation was 3.7% in November', 'zmiana bez okresu')):
+            self.assertEqual(t.count(a), 1, a); self.assertIn(powod, str(m.ocena(t.replace(a, b), K, bool(en))), b)
+        self.assertEqual(m.gotowe(K)[0], ('PL', 'W Polsce stopa procentowa banku centralnego wynosi 3,75% i w ciągu roku spadła o 0,25 pkt proc. Inflacja wyniosła 3,1% (listopad 2026), a rok wcześniej 2,5%.'))
+        for K2 in (K, {'PL': {'s': 4.0, 'd': 0.0, 'i': 3.1, 'p': 3.1, 'm': '2026-11'}}):
+            for en in (False, True):
+                self.assertIsNone(m.ocena(' '.join(x for _k, x in m.gotowe(K2, en)), K2, en), 'same gotowe zdania')
+        L, w = self._main('ai_stopy', {'stopy': A.ST, 'inflacja': A.INF}, [{'pl': A.PL.replace('tam 3,1%', 'tam 2,1%'), 'en': A.EN}] * 3, A.NOW); self.assertIn('pl: model opisał 2 z 3 faktów; en: cały tekst modelu', L[-1])
+        self.assertTrue(w['pl'].startswith(m.gotowe(K)[0][1] + ' W USA stopa procentowa wynosi 4,125%')); self.assertEqual(w['en'], A.EN)
