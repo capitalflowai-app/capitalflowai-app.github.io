@@ -31246,10 +31246,10 @@ test('v410 (F11Z19): Kanada — nagłówek od razu, plik dopiero po rozwinięciu
   const au = F.au.h, n = au.length, a = au[n - 1], pv = au.slice(n - 11, n - 1), l10 = au.slice(-10), p10 = au.slice(-20, -10), when = d => `dzień ${pdate(d)} · wiek(${d})`;
   let x = P['Zagranica w ostatniej aukcji'];
   assert.deepEqual([x.val, x.lines[0], x.when], [fmt(a[6], 1) + '%', dl(a[6] - avg(pv, 6), 1, 'pp wobec 10 poprzednich'), when(a[0])]);
-  assert.deepEqual(x.lines[1], ['pc', `obligacje ${a[1]} lat · ${fmt(a[2] / 1000, 1)} mld CAD`], 'termin i kwota ostatniej aukcji');
+  assert.deepEqual(x.lines[1], ['pc', `obligacje ${a[1]}-letnie · ${fmt(a[2] / 1000, 1)} mld CAD`], 'termin i kwota ostatniej aukcji');
   x = P['Zagranica: średnia z 10 aukcji']; assert.equal(x.val, fmt(avg(l10, 6), 1) + '%'); assert.deepEqual(x.lines[0], dl(avg(l10, 6) - avg(p10, 6), 1, 'pp wobec 10 wcześniejszych'));
   assert.deepEqual(x.lines[1], ['pc', `średnia z aukcji od ${pdate(l10[0][0])} do ${pdate(a[0])}`]);
-  x = P['Pokrycie ostatniej aukcji']; assert.deepEqual([x.val, x.lines], [fmt(a[4], 2) + '×', [dl(a[4] - avg(pv, 4), 2, '× wobec 10 poprzednich')]]);
+  x = P['Pokrycie ostatniej aukcji']; assert.deepEqual([x.val, x.lines], [fmt(a[4], 2) + '×', [dl(a[4] - avg(pv, 4), 2, '× wobec 10 poprzednich').map(q => q.replace(' ×', '×'))]]);
   x = P['Tail ostatniej aukcji']; assert.deepEqual([x.val, x.lines], [fmt(a[5], 2) + ' pb', [dl(a[5] - avg(pv, 5), 2, 'pb wobec 10 poprzednich')]]);
   assert.equal(a[0], '2026-10-15'); assert.equal(a[6], 69.13, 'ostatnia aukcja 5-letnich: rekordowy udział zagranicy (z nagrania)');
   // --- posiadacze długu
@@ -31281,7 +31281,7 @@ test('v410 (F11Z19): Kanada — nagłówek od razu, plik dopiero po rozwinięciu
   assert.equal(k0[0], '2026-06'); assert.ok(tot(t0) / t0[4] < 1.01 && k0[1] / k0[2] < 1.01);
   for (const y of T) { assert.ok(/^(dzień|miesiąc) /.test(y.when) && /wiek\(2026-\d\d(-\d\d)?\)/.test(y.when), y.label + ': data i wiek'); assert.ok(!/NaN|undefined|null|Infinity/.test(y.val + JSON.stringify(y.lines)), y.label); }
   const tx = kd410.txt(h);
-  assert.ok(tx.includes(`Dnia ${pdate(a[0])} (obligacje 5 lat) konta zagraniczne dostały ${fmt(a[6], 1)}% przydziału, kanadyjskie ${fmt(100 - a[6], 1)}%. Średnia z ostatnich 10 aukcji: ${fmt(avg(l10, 6), 1)}% dla kont zagranicznych.`), 'zdanie o aukcji');
+  assert.ok(tx.includes(`Dnia ${pdate(a[0])} (obligacje 5-letnie) konta zagraniczne dostały ${fmt(a[6], 1)}% przydziału, kanadyjskie ${fmt(100 - a[6], 1)}%. Średnia z ostatnich 10 aukcji: ${fmt(avg(l10, 6), 1)}% dla kont zagranicznych.`), 'zdanie o aukcji');
   assert.ok(tx.includes(`Dnia ${pdate(c0[0])} stawka CORRA wyniosła ${fmt(c0[1], 2)}%.`));
   const pa = (b0[1] / b52[1] - 1) * 100, pg = (b0[2] / b52[2] - 1) * 100;
   assert.ok(tx.includes(`aktywa Banku Kanady były o ${fmt(Math.abs(pa), 1)}% ${pa >= 0 ? 'większe' : 'mniejsze'} niż w dniu ${pdate(b52[0])}, a jego papiery rządowe o ${fmt(Math.abs(pg), 1)}% ${pg >= 0 ? 'większe' : 'mniejsze'}.`), 'zdanie o zmianie bilansu w ciągu roku');
@@ -41938,4 +41938,20 @@ test('v757: start od CRYPTO albo TRENDÓW — dane GLOBAL wczytują się w tle r
     A.tm[0][0](); assert.equal(A.log.join(), 'init,rys,dane'); A.log.cb(); assert.equal(A.log.join(), 'init,rys,dane,rys,strona'); A.X('global'); assert.equal(A.log.join(), 'init,rys,dane,rys,strona,rozmiar,rys', 'wejście w GLOBAL: bez drugiego wczytania'); A.X('crypto'); assert.equal(A.tm.length, 1); }
   const B = mk(); B.X('crypto'); B.X('trendy'); B.X('global'); assert.equal(B.log.join(), 'init,rys,dane'); B.tm.forEach(x => x[0]()); assert.equal(B.log.join(), 'init,rys,dane', 'czytelnik zdążył wejść w GLOBAL: jedno wczytanie');
   const C = mk(); C.X('global'); C.X('crypto'); assert.equal(C.tm.length, 0, 'zwykły start: bez zmian');
+});
+test('v758: następca WIBOR-u to POLSTR, angielskie teksty (cudzysłowy, jednostki, godziny), mnożnik bez odstępu, ceny metali bez zbędnych zer', () => {
+  const I = v96src.I18N;
+  for (const l of ['pl', 'en']) { const s = I[l]['p2v380.not.w']; assert.ok(/POLSTR/.test(s) && !/WIRON[^;.]*(następca|successor)/.test(s), l + ': ' + s); }
+  assert.ok(I.pl['p2v380.not.w'].includes('na następcę WIBOR wybrano POLSTR') && I.en['p2v380.not.w'].includes('POLSTR has been chosen as the successor to WIBOR'));
+  for (const k of Object.keys(I.en)) assert.ok(typeof I.en[k] !== 'string' || !/(^|[\s(])"[^"<>=]{1,60}"/.test(I.en[k].replace(/<[^>]*>/g, '')), k + ': proste cudzysłowy: ' + I.en[k]);
+  const line = a => { const i = html.indexOf(a); assert.ok(i > 0, a); return html.slice(i, html.indexOf('\n', i)); };
+  const hm = l => new Function('LANG', line('const prdHM=') + '\nreturn prdHM;')(l);
+  assert.deepEqual([0, 3, 48, 71, 95, 96].map(hm('pl')), ['00:00', '00:45', '12:00', '17:45', '23:45', '24:00']);
+  assert.deepEqual([0, 3, 48, 71, 95, 96].map(hm('en')), ['12:00 AM', '12:45 AM', '12:00 PM', '05:45 PM', '11:45 PM', '12:00 AM']);
+  const sd = new Function('strNum', 'nfmt', line('function strDelta(') + '\nreturn strDelta;')(v => typeof v === 'number' && isFinite(v), (v, d) => v.toFixed(d));
+  assert.equal(sd(-0.24, 2, '× wobec 10').txt, '▼ −0.24× wobec 10'); assert.equal(sd(1.5, 1, 'pp').txt, '▲ +1.5 pp'); assert.equal(sd(0, 1).txt, '• 0.0');
+  const mt = line("function mtTile(m){") && html.slice(html.indexOf('function mtTile(m){'), html.indexOf('\n}', html.indexOf('function mtTile(m){')) > 0 ? html.indexOf('function mt', html.indexOf('function mtTile(m){') + 12) : undefined);
+  assert.ok(mt.includes('suFmt(e.c,e.c%1?2:0)') && mt.includes('suFmt(e.m3,e.m3%1?2:0)'));
+  const K = kd410.txt(kd410.mk('en', kd410.files(), {open: true}).html()), P = kd410.txt(kd410.mk('pl', kd410.files(), {open: true}).html());
+  assert.ok(/\d+-year bonds · /.test(K) && /\(\d+-year bonds\) foreign accounts/.test(K), K.slice(0, 600)); assert.ok(/obligacje \d+-letnie · /.test(P) && /\(obligacje \d+-letnie\) konta/.test(P), P.slice(0, 600));
 });
