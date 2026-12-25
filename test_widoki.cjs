@@ -41978,3 +41978,16 @@ test('v760: emisja długu USA poniżej zera ma wyjaśnienie, dodatnia nie; popra
   assert.ok(!/reported errors/.test(E['etf.meta.errs2']) && /some other sources/.test(E['etf.meta.errs2']));
   assert.ok(/ostatni dzień$/.test(P['usl382.k.vol']) && /latest day$/.test(E['usl382.k.vol'])); assert.ok(/automatyczne pobieranie/.test(P['pn.not3']) && /automated downloads/.test(E['pn.not3']));
 });
+test('v761: kwota przepływu z Brazylii i Korei mieści się przy brzegu mapy, gdy zwykłe miejsca są zajęte; nie zasłania innych podpisów', () => {
+  const i = html.indexOf('function gFlLabels('), src = html.slice(i, html.indexOf('\n}', i) + 2);
+  const rys = (N, far, r) => {
+    const T = [], g = new Proxy({}, {get: (o, k) => k === 'measureText' ? s => ({width: String(s).length * 6}) : k in o ? o[k] : (...a) => { if (k === 'fillText') T.push(a); }, set: (o, k, v) => { o[k] = v; return true; }});
+    new Function('GEDGE', 'GREG', 'GLAY', 'gLabOv', 'gst', 'FF', 'gfmt', 'gFlCty', 'qpt', 'PAL', src + '\nreturn gFlLabels;')([{id: 'a', ev: 'meas', t: 'obcy', a: 1, c: 'X', _arc: {far}}], [{id: 'n'}], {N: {n: {...N, _sr: 20}}, crypto: {x: 400, y: 20, r: 5}}, () => [], {}, 'x', () => '236 mln', () => 'Brazylia', () => [0, 0], {rd: '1,1,1', gr: '2,2,2', dark: 1})(g, {r: r, c: []}, 850, 640, 12);
+    return T;
+  };
+  const br = rys({x: 40, y: 400}, [-20, 404], [['Ameryka Łacińska +0,20%', 110, 432, 'f']]); assert.equal(br.length, 1, 'Brazylia przy lewym brzegu'); assert.ok(br[0][1] > 40 && Math.abs(br[0][2] - 432) > 14, JSON.stringify(br));
+  const kr = rys({x: 810, y: 230}, [850, 277], [['Chiny +0,66%', 760, 275, 'f'], ['Tajwan 763 mln', 745, 322, 'f']]); assert.equal(kr.length, 1, 'Korea przy prawym brzegu'); assert.ok(kr[0][1] < 850 && kr[0][2] > 285 && kr[0][2] < 312, JSON.stringify(kr));
+});
+test('v761: podpowiedź pod mapą zostawia miejsce na znacznik odświeżenia', () => {
+  assert.ok(html.includes('.gstage .hint{max-width:calc(100% - 350px)}') && html.includes('pointer-events:none;max-width:70%}'), 'tylko mapa GLOBAL');
+});

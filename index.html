@@ -263,6 +263,7 @@ body.cfull{overflow:hidden}
 #gz-full[aria-pressed="true"] .ic-close{display:block}
 /* pełny ekran mapy: scena przykrywa całe okno, panel szczegółów pływa nad mapą */
 .gstage.full,.gstage:fullscreen{position:fixed;inset:0;z-index:50;height:auto!important;border-radius:0;background:var(--bg)}
+.gstage .hint{max-width:calc(100% - 350px)}   /* v761: obok .refresh — dłuższy tekst przechodzi do drugiego wiersza */
 .gstage.full .hint{bottom:14px}
 .gstage.full #g-why{position:absolute;left:12px;bottom:44px;z-index:3;width:min(440px,calc(100% - 24px));max-height:56%;overflow:auto;margin:0;
   background:var(--panel);backdrop-filter:blur(12px);border:1px solid var(--line-2);box-shadow:0 18px 44px rgba(0,0,0,.45)}
@@ -8011,7 +8012,7 @@ function gFlDraw(g2,e,i,amax,time,neon){
   g2.beginPath();g2.moveTo(t1[0]+vx*3,t1[1]+vy*3);g2.lineTo(t1[0]-vx*ar*1.7-vy*ar,t1[1]-vy*ar*1.7+vx*ar);g2.lineTo(t1[0]-vx*ar*1.7+vy*ar,t1[1]-vy*ar*1.7-vx*ar);g2.closePath();
   g2.fillStyle=`rgba(${col},.95)`;g2.fill();g2.restore();
 }
-/* kwoty na największych liniach — tylko tam, gdzie nie zasłonią podpisów regionów i kół */
+/* kwoty na największych liniach — tylko tam, gdzie nie zasłonią podpisów regionów i kół; v761: przy brzegu mapy więcej miejsc do wyboru (Brazylia i Korea ginęły na ekranie 1440) */
 function gFlLabels(g2,LB,W,H,fz){
   const E=GEDGE.filter(e=>e.ev==='meas'&&e._arc);if(!E.length)return;
   const T=[...GREG.map(r=>{const n=GLAY.N[r.id];return [n.x-n._sr,n.y-n._sr,n.x+n._sr,n.y+n._sr];}),...gLabOv()],CN=GLAY.crypto;T.push([CN.x-CN.r,CN.y-CN.r,CN.x+CN.r,CN.y+CN.r]);
@@ -8019,7 +8020,7 @@ function gFlLabels(g2,LB,W,H,fz){
   const on=e=>[gst.sel,gst.hover].some(o=>o&&o.type==='edge'&&o.id===e.id),f='700 '+Math.max(10,fz-1)+'px '+FF;
   E.slice().sort((x,y)=>on(y)-on(x)).slice(0,W<560?4:9).forEach(e=>{
     const s=gfmt(e.a),s2=e.c?gFlCty(e)+' '+s:s;g2.font=f;const w=g2.measureText(s2).width/2+6,h=fz/2+4,{p0,p1,c,far}=e._arc;
-    for(const u of far?[[0,h+4],[w+6,0],[-w-6,0],[w+6,h+4],[-w-6,h+4],[w+8,-h-6],[-w-8,-h-6],[0,3*h]]:[.5,.4,.6,.3,.7]){const q=far?[far[0]+u[0],far[1]+u[1]]:qpt(p0,c,p1,u),x=Math.max(w+2,Math.min(W-w-2,q[0])),y=q[1],b=[x-w,y-h,x+w,y+h];
+    for(const u of far?[[0,h+4],[w+6,0],[-w-6,0],[w+6,h+4],[-w-6,h+4],[w+8,-h-6],[-w-8,-h-6],[0,3*h],[0,2*h],[0,-3*h],[0,4*h],[0,5*h],[0,-5*h],[0,7*h]]:[.5,.4,.6,.3,.7]){const q=far?[far[0]+u[0],far[1]+u[1]]:qpt(p0,c,p1,u),x=Math.max(w+2,Math.min(W-w-2,q[0])),y=q[1],b=[x-w,y-h,x+w,y+h];
       if(b[1]<2||b[3]>H-2||T.some(z=>Math.min(b[2],z[2])>Math.max(b[0],z[0])&&Math.min(b[3],z[3])>Math.max(b[1],z[1])))continue;
       T.push(b);const col=e.t==='obcy'?PAL.rd:PAL.gr;g2.save();g2.fillStyle=PAL.dark?'rgba(8,10,14,.82)':'rgba(255,255,255,.9)';g2.beginPath();if(g2.roundRect)g2.roundRect(b[0],b[1],2*w,2*h,h);else g2.rect(b[0],b[1],2*w,2*h);g2.fill();
       g2.lineWidth=1;g2.strokeStyle=`rgba(${col},.5)`;g2.stroke();g2.textAlign='center';g2.textBaseline='middle';g2.fillStyle=`rgb(${col})`;g2.fillText(s2,x,y+.5);g2.restore();break;}
