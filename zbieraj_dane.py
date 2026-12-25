@@ -272,7 +272,7 @@ def zrodla_cisze(saved):
         oks = (saved.get('etf-zapas') or {}).get('ok_snap')
         if isinstance(oks, dict) and oks:
             bw = [oks.get(t) for t in ('BITB', 'ETHW', 'BSOL', 'XRP') if t in oks]
-            out['etf_zapas_snap'] = ({'bitwise'} if bw and all(v is False for v in bw) else set()) | ({'ark-invest'} if oks.get('ARKB') is False else set())
+            out['etf_zapas_snap'] = ({'bitwise'} if bw and all(v is False for v in bw) else set())
     except Exception:  # noqa
         pass
     return out
@@ -39612,6 +39612,7 @@ ETFZ_SNAP = (('btc', 'BITB', 'bw', 'https://bitbetf.com/', 'BITCOIN'),
              ('eth', 'ETHW', 'bw', 'https://ethwetf.com/', 'ETHEREUM'),
              ('sol', 'BSOL', 'bw', 'https://bsoletf.com/', 'SOLANA'),
              ('xrp', 'XRP', 'bw', 'https://bitxrpetf.com/', 'XRP'))   # moneta, symbol funduszu, rodzaj danych, adres, nazwa składnika w danych funduszu
+ETFZ_SNAP_WYL = frozenset({'ARKB'})   # v768: serwer plików tego funduszu zabrania automatom (robots.txt sprawdzone 25.12.2026) — nie pytamy; plik i tak stał od 15.12
 ETFZ_SNAP_BAZA = {'sol': 'BSOL', 'xrp': 'XRP'}   # monety bez pliku z historią: ten fundusz jest podstawą (dla BTC i ETH podstawą zostają IBIT i ETHA)
 ETFZ_SNAP_WIERSZE = 45     # tyle ostatnich odczytów (dni danych) na fundusz
 ETFZ_SNAP_MAKS = 2_000_000  # B — większa odpowiedź = nie ta strona (typowo 0,2–0,3 MB)
@@ -39888,10 +39889,10 @@ def etfz_snap_zbierz(prev_snap, cele):
     """Odczyt funduszy z migawek `cele` (symbole) → (stan {symbol: {coin, hist, at, [blok], [pct, pct_asof]}}, {symbol: ok}). Stan funduszy spoza `cele` i historia zawiedzionych
     zostają z poprzedniego pliku (własne 'at'); błąd funduszu → META['errors'], nie psuje pozostałych. HTTP 403/429 = odmowa emitenta: znacznik 'blok', bez obchodzenia i bez ponawiania
     przez ETFZ_ODSW_MIN min."""
-    snap = {t: dict(v) for t, v in (prev_snap if isinstance(prev_snap, dict) else {}).items() if isinstance(v, dict)}
+    snap = {t: dict(v) for t, v in (prev_snap if isinstance(prev_snap, dict) else {}).items() if isinstance(v, dict) and t not in ETFZ_SNAP_WYL}
     ok = {}
     for coin, tick, rodzaj, url, nazwa in ETFZ_SNAP:
-        if tick not in cele:
+        if tick not in cele or tick in ETFZ_SNAP_WYL:
             continue
         e = snap.get(tick) if isinstance(snap.get(tick), dict) and snap[tick].get('coin') == coin else {}
         e = {'coin': coin, **{k: v for k, v in e.items() if k in ('hist', 'at', 'blok', 'pct', 'pct_asof')}}
@@ -40043,7 +40044,8 @@ def etf_zapas_czesc(etf=None):
         return False
 
 
-ZRODLA_META.update({'etf_zapas_snap': ('bitwise', 'ark-invest')})   # v475: dwa nowe źródła na liczniku (strona „Dane z N źródeł”): wydawca czterech funduszy z migawek i wydawca ARKB
+ZRODLA_META.update({'etf_zapas_snap': ('bitwise',)})   # v768: bez wydawcy ARKB (patrz ETFZ_SNAP_WYL)
+#   # v475: dwa nowe źródła na liczniku (strona „Dane z N źródeł”): wydawca czterech funduszy z migawek i wydawca ARKB
 
 
 # ===================== v361 (F3Z2): POLSKA NA RYNKU DZIENNIE — data/polska-rynek.json (GLOBAL, blok „Polska: giełda, obligacje i fundusze”) =====================
@@ -60469,7 +60471,7 @@ KL_RE_URL_H = 'https://www.pegelonline.wsv.de/webservices/rest-api/v2/stations/K
 KL_RE_URL_C = 'https://www.pegelonline.wsv.de/webservices/rest-api/v2/stations/KAUB/W.json?includeCurrentMeasurement=true&includeCharacteristicValues=true'
 KL_MS_URL_Q = 'https://waterservices.usgs.gov/nwis/dv/?format=json&sites=07010000&parameterCd=00060,00065&period=P62D'
 KL_MS_URL_S = 'https://waterservices.usgs.gov/nwis/stat/?format=rdb&sites=07010000&statReportType=daily&statTypeCd=all&parameterCd=00060'
-KL_TM_URL = 'https://climatereanalyzer.org/clim/t2_daily/json/era5_world_t2_day.json'
+KL_TM_URL = 'https://sites.ecmwf.int/data/climatepulse/data/series/era5_daily_series_2t_global.csv'   # v768: plik u źródła (unijna służba klimatyczna); dotychczasowy pośrednik zabrania automatom (robots.txt)
 KL_PO_URL = ('https://api.open-meteo.com/v1/forecast?latitude=41.6,40.1,40.9&longitude=-93.6,-88.2,-98.3&daily=precipitation_sum,temperature_2m_max'
              '&past_days=7&forecast_days=7&timezone=UTC')
 KL_MAX_B = {'en': 200_000, 'su': 400_000, 're': 800_000, 'ms': 400_000, 'tm': 2_000_000, 'po': 100_000}
@@ -60723,6 +60725,32 @@ def kl_ms_czesc(dv, rdb, teraz):
 
 
 # ---------------------------------------------------------------- tm: temperatura świata
+def kl_tm_serie(tekst):
+    """Plik CSV unijnej służby klimatycznej (średnia dobowa świata od 1940 r.: date,2t,clim_91-20,ano_91-20,status; opis w wierszach z „#”) → lista serii dla kl_tm_czesc: lata po 366 miejsc
+    (miejsce k = k-ty dzień roku) i norma 1991–2020. Tylko doby ze statusem FINAL (wstępne jeszcze się zmieniają). Odchylenie z pliku musi zgadzać się z różnicą — inaczej to inna kolumna albo inna norma."""
+    w = [r for r in csv.reader(io.StringIO(tekst)) if r and not r[0].lstrip().startswith('#')]
+    if not w or [x.strip() for x in w[0]] != ['date', '2t', 'clim_91-20', 'ano_91-20', 'status'] or '1991-2020' not in tekst[:3000]:
+        raise RuntimeError('temperatura świata: nieznany układ pliku')
+    lata, norma, zle = {}, [None] * 366, 0
+    for r in w[1:]:
+        if len(r) != 5 or r[4].strip() != 'FINAL':
+            continue
+        try:
+            d, v, n, a = datetime.date.fromisoformat(r[0]), float(r[1]), float(r[2]), float(r[3])
+        except ValueError:
+            zle += 1
+            continue
+        if not abs(v - n - a) <= 0.0025:
+            zle += 1
+            continue
+        k = d.timetuple().tm_yday - 1
+        lata.setdefault(d.year, [None] * 366)[k] = v
+        norma[k] = n   # najnowszy rok na końcu pliku = jego norma dla tego dnia
+    if zle > 5:
+        raise RuntimeError(f'temperatura świata: {zle} nieczytelnych albo niezgodnych wierszy')
+    return [{'name': str(y), 'data': x} for y, x in sorted(lata.items())] + [{'name': KL_TM_KLIM, 'data': norma}]
+
+
 def kl_tm_czesc(j, teraz):
     """Odpowiedź (lista serii: lata 1940… i średnie wielolecia) → część 'tm' {date, v, clim, a, rk, a30, y1, hist}: v = temperatura ostatniej doby (°C), clim = norma 1991–2020 dla tej doby, a = v − clim, rk = [miejsce doby
     wśród lat (1 = najcieplejsza), liczba lat], a30 = średnie odchylenie z 30 ostatnich dób, y1 = [dzień, temperatura] tej samej doby roku przed rokiem, hist = [[dzień, temperatura, norma]] z KL_TM_N dób. Ostatnia doba starsza niż KL_TM_MAX_DNI = błąd."""
@@ -60823,7 +60851,7 @@ def kl_job(n, prev_part, teraz):
         dv = json.loads(kl_pobierz(KL_MS_URL_Q, KL_MAX_B['ms']).decode('utf-8'))
         o = kl_ms_czesc(dv, kl_pobierz(KL_MS_URL_S, KL_MAX_B['ms']).decode('utf-8'), teraz)
     elif n == 'tm':
-        o = kl_tm_czesc(json.loads(kl_pobierz(KL_TM_URL, KL_MAX_B['tm']).decode('utf-8')), teraz)
+        o = kl_tm_czesc(kl_tm_serie(kl_pobierz(KL_TM_URL, KL_MAX_B['tm']).decode('utf-8')), teraz)
     else:
         o = kl_po_czesc(json.loads(kl_pobierz(KL_PO_URL, KL_MAX_B['po']).decode('utf-8')), teraz)
     o = dict(o)
@@ -60893,7 +60921,7 @@ def kl_czesc():
         return tuple(False for _ in KL_PARTS)
 
 
-ZRODLA_META.update({'kli_en': 'noaa-cpc', 'kli_su': 'usdm', 'kli_re': 'pegelonline', 'kli_ms': 'usgs', 'kli_tm': 'climate-reanalyzer', 'kli_po': 'open-meteo'})   # v458: agencja pogody i klimatu USA już liczona (energia_pogoda); cztery nowe źródła + model pogody = +5
+ZRODLA_META.update({'kli_en': 'noaa-cpc', 'kli_su': 'usdm', 'kli_re': 'pegelonline', 'kli_ms': 'usgs', 'kli_tm': 'copernicus-c3s', 'kli_po': 'open-meteo'})   # v458: agencja pogody i klimatu USA już liczona (energia_pogoda); cztery nowe źródła + model pogody = +5
 
 
 # ===================== v611 (polecenie właściciela 17.12.2026: „więcej informacji, które mają wpływ na przepływ kapitału”): PIENIĄDZ NA ŚWIECIE — M2 (data/pieniadz.json) =====================

@@ -9787,6 +9787,7 @@ MC_K_PLIK_DNI = 45
 MC_K_ZLE_PCT = 10.0   # % wierszy z datą spoza okna obowiązywania MiCA (w nagraniu 11.10.2026: 5 z 370 = 1,4%)
 ARK_URL = 'https://assets.ark-funds.com/fund-documents/funds-etf-csv/ARK_21SHARES_BITCOIN_ETF_ARKB_HOLDINGS.csv'
 ARK_CSV = 'ark-arkb.csv'
+ARK_WOLNO = False   # v768: serwer plików wydawcy zabrania automatom (robots.txt sprawdzone 25.12.2026) — kontrola nie pyta; True dopiero, gdy zakaz zniknie
 ARK_KOL = ['date', 'btc', 'usd', 'site_flow_musd', 'read_at']   # pusta komórka = brak (nigdy 0)
 ARK_DNI = 60
 ARK_OKNO = 5
@@ -18846,7 +18847,8 @@ def kontrola():
         R['uwagi'].append(f'ETF u źródła (pliki emitenta): kontrola przerwana ({str(e)[:80]})')
     # 3e'. v355: druga, niezależna kontrola przepływów ETF bitcoina — plik emitenta ARKB (1 zapytanie, bez ponawiania; najwyżej ⚠️; bez nowej liczby na stronie)
     try:
-        Z['arkb'] = arkb_kontrola(files, R)
+        if ARK_WOLNO:
+            Z['arkb'] = arkb_kontrola(files, R)
     except Exception as e:  # noqa
         Z['arkb'] = {'status': '?', 'blad': str(e)[:120]}
         R['uwagi'].append(f'ARKB (druga kontrola przepływów ETF bitcoina): kontrola przerwana ({str(e)[:80]})')

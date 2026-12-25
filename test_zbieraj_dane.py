@@ -79470,6 +79470,15 @@ def _v458_era5(zle=None, lata=87):
     return out
 
 
+def _v458_era5_csv():
+    """v768: te same liczby w postaci pliku CSV wydawcy (doby po kolei, status FINAL)."""
+    L = _v458_era5(); n = [s for s in L if s['name'] == '1991-2020'][0]['data']; w = ['# reference period 1991-2020', 'date,2t,clim_91-20,ano_91-20,status']
+    for s in L:
+        if s['name'].isdigit():
+            w += [f"{datetime.date(int(s['name']), 1, 1) + datetime.timedelta(days=i)},{x:.3f},{n[i]:.3f},{x - n[i]:.3f},FINAL" for i, x in enumerate(s['data']) if x is not None]
+    return '\n'.join(w) + '\n'
+
+
 def _v458_om(zle=None):
     """Odpowiedź modelu pogody: trzy punkty, 14 dób 12.10–25.10.2026 (dziś = ósma). Opad: punkt p: 1 mm w dobach przed dzisiejszą, 0 w dziś, (p+1) mm w następnych; temperatura: 20 + p + indeks doby."""
     dni = [(datetime.date(2026, 10, 12) + datetime.timedelta(days=k)).isoformat() for k in range(14)]
@@ -79665,7 +79674,7 @@ class KlimatV458(unittest.TestCase):
             elif url == zd.KL_MS_URL_S:
                 n, b = 'ms', _v458_rdb().encode()
             elif url == zd.KL_TM_URL:
-                n, b = 'tm', json.dumps(_v458_era5()).encode()
+                n, b = 'tm', _v458_era5_csv().encode()
             elif url == zd.KL_PO_URL:
                 n, b = 'po', json.dumps(_v458_om()).encode()
             else:
@@ -79721,7 +79730,7 @@ class KlimatV458(unittest.TestCase):
         import inspect
         src = inspect.getsource(zd.main)
         self.assertEqual(src.count("META['ok']['kli_en'], META['ok']['kli_su'], META['ok']['kli_re'], META['ok']['kli_ms'], META['ok']['kli_tm'], META['ok']['kli_po'] = kl_czesc()"), 1)
-        self.assertEqual(tuple(zd.ZRODLA_META[k] for k in ('kli_en', 'kli_su', 'kli_re', 'kli_ms', 'kli_tm', 'kli_po')), ('noaa-cpc', 'usdm', 'pegelonline', 'usgs', 'climate-reanalyzer', 'open-meteo'))
+        self.assertEqual(tuple(zd.ZRODLA_META[k] for k in ('kli_en', 'kli_su', 'kli_re', 'kli_ms', 'kli_tm', 'kli_po')), ('noaa-cpc', 'usdm', 'pegelonline', 'usgs', 'copernicus-c3s', 'open-meteo'))
         baza = {'ceny-krypto': True, 'rrp': True, 'energia_pogoda': True}; n0 = zd.zrodla_meta(baza)
         n1 = zd.zrodla_meta(dict(baza, kli_en=True, kli_su=True, kli_re='cached', kli_ms=True, kli_tm=True, kli_po=True))
         self.assertEqual((n1['n'] - n0['n'], n1['ok'] - n0['ok']), (5, 5), 'pięć nowych źródeł; agencja pogody i klimatu USA już liczona (energia_pogoda)')
@@ -79774,7 +79783,7 @@ class KontrolaKlimatV458(unittest.TestCase):
                 if url == zd.KL_MS_URL_S:
                     return _v458_rdb().encode()
                 if url == zd.KL_TM_URL:
-                    return json.dumps(_v458_era5()).encode()
+                    return _v458_era5_csv().encode()
                 return json.dumps(_v458_om()).encode()
             with mock.patch.object(zd, 'kl_pobierz', f):
                 pl, _st = zd.build_klimat(None)
@@ -82631,7 +82640,7 @@ class EtfSnapV475(unittest.TestCase):
 
     def setUp(self):
         zd.META['errors'].clear(); zd.META['ok'].clear(); zd.META['notes'].clear()
-        self.p = [mock.patch.object(zd, '_now_utc', lambda: _V475_NOW), mock.patch.object(zd.time, 'sleep', lambda s: None), mock.patch.object(zd, 'NOW', _V475_NOW.isoformat()),
+        self.p = [mock.patch.object(zd, 'ETFZ_SNAP_WYL', frozenset()), mock.patch.object(zd, '_now_utc', lambda: _V475_NOW), mock.patch.object(zd.time, 'sleep', lambda s: None), mock.patch.object(zd, 'NOW', _V475_NOW.isoformat()),
                   mock.patch.object(zd, 'SECRETS', []), mock.patch.object(zd, 'SECRETS_ZLE', [])]   # inne testy zostawiają klucze w SECRETS (maska zmieniłaby komunikaty)
         [p.start() for p in self.p]
 
@@ -82978,14 +82987,14 @@ class EtfSnapV475(unittest.TestCase):
         res, saved = self._czesc(stary); self.assertEqual(res, 'cached'); self.assertNotIn('etf_zapas_snap', zd.META['ok'])
 
     def test_zrodla_i_cisza(self):
-        self.assertEqual(zd.ZRODLA_META['etf_zapas'], 'ishares'); self.assertEqual(zd.ZRODLA_META['etf_zapas_snap'], ('bitwise', 'ark-invest'), 'dwa nowe źródła na liczniku')
+        self.assertEqual(zd.ZRODLA_META['etf_zapas'], 'ishares'); self.assertEqual(zd.ZRODLA_META['etf_zapas_snap'], ('bitwise',), 'v768: bez wydawcy ARKB')
         n0 = zd.zrodla_meta({'etf_zapas': True})['n']; n1 = zd.zrodla_meta({'etf_zapas': True, 'etf_zapas_snap': True})
-        self.assertEqual((n1['n'], n1['ok']), (n0 + 2, n0 + 2))
+        self.assertEqual((n1['n'], n1['ok']), (n0 + 1, n0 + 1))
         saved = {'etf-zapas': {'ok_snap': {'BITB': False, 'ETHW': False, 'BSOL': False, 'XRP': False, 'ARKB': True}}}
         self.assertEqual(zd.zrodla_cisze(saved)['etf_zapas_snap'], {'bitwise'}, 'wszystkie fundusze jednego wydawcy zawiodły = źródło milczy')
-        self.assertEqual(zd.zrodla_cisze({'etf-zapas': {'ok_snap': {'BITB': True, 'ETHW': False, 'BSOL': False, 'XRP': False, 'ARKB': False}}})['etf_zapas_snap'], {'ark-invest'})
+        self.assertEqual(zd.zrodla_cisze({'etf-zapas': {'ok_snap': {'BITB': True, 'ETHW': False, 'BSOL': False, 'XRP': False, 'ARKB': False}}})['etf_zapas_snap'], set())
         self.assertNotIn('etf_zapas_snap', zd.zrodla_cisze({})); self.assertNotIn('etf_zapas_snap', zd.zrodla_cisze({'etf-zapas': {'ok': {}}}))
-        r = zd.zrodla_meta({'etf_zapas_snap': False}, saved=saved); self.assertEqual((r['n'], r['ok']), (2, 1), 'milczy tylko wydawca, który zawiódł')
+        r = zd.zrodla_meta({'etf_zapas_snap': False}, saved=saved); self.assertEqual((r['n'], r['ok']), (1, 0), 'milczy wydawca, który zawiódł')
 
     def test_zrodlo_w_main_i_fundusze_to_publiczne_adresy_bez_kluczy(self):
         src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'zbieraj_dane.py'), encoding='utf-8').read()
@@ -96936,3 +96945,47 @@ class JaponiaKtoV767(unittest.TestCase):
         zly = json.loads(json.dumps(j)); del zly['d'][5]
         self.assertTrue(any('kwartały' in z for z in k.pieniadz_usa_kontrola({'usa-kto': zly}, datetime.datetime(2026, 12, 25, 14, 0, tzinfo=T))['spojnosc']))
         self.assertIn('usa-kto', k.PLIKI); self.assertIn('usa_kto', k.AW_BEZ_BLEDU)
+
+
+class ZasadyWydawcowV768(unittest.TestCase):
+    """v768: źródła tylko tam, gdzie wydawca pozwala automatom — temperatura świata prosto od unijnej służby klimatycznej, plik funduszu ARKB bez pobierania."""
+    T = '2026-12-25T14:00:00+00:00'
+
+    @staticmethod
+    def plik(dni=None, zm=None):
+        w = ['# Description: daily global mean 2m air temperature', '#  the 1991-2020 reference period.', 'date,2t,clim_91-20,ano_91-20,status']
+        d, kon = datetime.date(1940, 1, 1), datetime.date(2026, 12, 22)
+        while d <= kon:
+            n = 12.0 + (d.timetuple().tm_yday % 7) / 10
+            v = n + (d.year - 1983) / 100
+            r = [d.isoformat(), f'{v:.3f}', f'{n:.3f}', f'{v - n:.3f}', 'PRELIMINARY' if d == kon else 'FINAL']
+            w.append(','.join(zm(d, r) if zm else r)); d += datetime.timedelta(1)
+        return '\n'.join(w) + '\n'
+
+    def test_temperatura_z_pliku(self):
+        o = zd.kl_tm_czesc(zd.kl_tm_serie(self.plik()), self.T)
+        self.assertEqual((o['date'], o['a'], o['a30'], o['rk'], o['y1'][0]), ('2026-12-21', 0.43, 0.43, [1, 87], '2025-12-21'), 'doba wstępna (22.12) pominięta')
+        self.assertEqual((len(o['hist']), o['hist'][-1][0], round(o['v'] - o['clim'], 2)), (365, '2026-12-21', 0.43))
+
+    def test_temperatura_straznicy(self):
+        with self.assertRaisesRegex(RuntimeError, 'nieznany układ'):
+            zd.kl_tm_serie(self.plik().replace('date,2t,clim_91-20', 'date,clim_91-20,2t'))
+        with self.assertRaisesRegex(RuntimeError, 'nieznany układ'):
+            zd.kl_tm_serie(self.plik().replace('1991-2020', '1981-2010'))
+        with self.assertRaisesRegex(RuntimeError, 'niezgodnych wierszy'):
+            zd.kl_tm_serie(self.plik(zm=lambda d, r: r[:3] + ['9.000'] + r[4:] if d.year == 2026 else r))
+        with self.assertRaisesRegex(RuntimeError, 'zbyt stara'):
+            zd.kl_tm_czesc(zd.kl_tm_serie(self.plik(zm=lambda d, r: r[:4] + ['PRELIMINARY'] if d >= datetime.date(2026, 11, 1) else r)), self.T)
+        with self.assertRaisesRegex(RuntimeError, 'nieznany układ'):
+            zd.kl_tm_serie('<html>Forbidden</html>')
+
+    def test_adresy_z_zakazem_nie_sa_pytane(self):
+        self.assertTrue(zd.KL_TM_URL.startswith('https://sites.ecmwf.int/')); self.assertEqual(zd.ZRODLA_META['kli_tm'], 'copernicus-c3s')
+        zap = []
+        with mock.patch.object(zd, 'etfz_snap_pobierz', side_effect=lambda rodzaj, url, nazwa: zap.append(url) or ('2026-12-24', 10.0, 1e6)), mock.patch.dict(zd.META, {'ok': {}, 'errors': [], 'notes': []}):
+            snap, ok = zd.etfz_snap_zbierz({'ARKB': {'coin': 'btc', 'at': 'a', 'hist': [['2026-12-15', 1.0, 1.0]]}}, [t for _c, t, *_r in zd.ETFZ_SNAP])
+        self.assertEqual((sorted(ok), sorted(snap)), (['BITB', 'BSOL', 'ETHW', 'XRP'],) * 2); self.assertFalse([u for u in zap if 'ark-funds' in u])
+        self.assertEqual(zd.ZRODLA_META['etf_zapas_snap'], ('bitwise',))
+        k = zd._kontrola_mod(); self.assertIs(k.ARK_WOLNO, False)
+        src = open(k.__file__, encoding='utf-8').read(); i = src.index("Z['arkb'] = arkb_kontrola(files, R)"); self.assertIn('if ARK_WOLNO:', src[i - 120:i])
+        kod = open(zd.__file__, encoding='utf-8').read(); self.assertNotIn("'https://climatereanalyzer.org", kod)
