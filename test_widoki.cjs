@@ -41575,7 +41575,7 @@ const V739 = (() => {
   const zrob = (dane, lang = 'pl', now = '2026-12-24T13:00:00Z') => { const E = {}, el = q => E[q] || (E[q] = {q, clientWidth: 1000, textContent: '', innerHTML: '', hidden: false});
     const T = (k, v) => { let s = D[lang][k] || ({'tab.crypto': 'Crypto', 'nav.expiry': 'X'})[k] || k; for (const x in v || {}) s = s.split('{' + x + '}').join(v[x]); return s; };
     class Zegar extends Date { constructor(...x) { if (x.length) super(...x); else super(now); } static now() { return Date.parse(now); } }
-    const F = new Function('$', 'wfSet', 't', 'escH', 'nfmt', 'nSg', 'LANG', 'LOCALE', 'Date', 'srvJSON', 'wfIco', 'glyphImg', 'tkIco', 'WF_M', `const page='expiry',innerWidth=1200,innerHeight=800;${src.replace("(function(){if(typeof document==='undefined'||", "(function(){return;if(")};return {KWY,KWY_M,kwyU,kwyZa,kwyZaDni,kwyO,kwyS,kwyKafle,kwyKal,kwyRynek,kwyLog,kwyStat,kwyPc};`)(
+    const F = new Function('$', 'wfSet', 't', 'escH', 'nfmt', 'nSg', 'LANG', 'LOCALE', 'Date', 'srvJSON', 'wfIco', 'glyphImg', 'tkIco', 'WF_M', `const page='expiry',innerWidth=1200,innerHeight=800;${src.replace("(function(){if(typeof document==='undefined'||", "(function(){return;if(")};return {KWY,KWY_M,kwyU,kwyZa,kwyZaDni,kwyO,kwyS,kwyKafle,kwyKal,kwyRynek,kwyLog,kwyStat,kwyPc,kwyMiesc,kwyKrok};`)(
       el, (q, h) => { el(q).innerHTML = h; }, T, x => String(x).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'), (v, d = 0) => (+v).toFixed(d).replace('.', lang === 'pl' ? ',' : '.'), v => v > 0 ? '+' : v < 0 ? '−' : '', lang, {pl: 'pl-PL', en: 'en-US'}, Zegar, () => Promise.resolve(null), () => '', () => '', x => x, {});
     F.KWY.d = dane; return {F, E, now: Date.parse(now), txt: q => el(q).innerHTML.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ')}; };
   const r = (d, c, p, K) => ({d, c, p, f: 0, i: (c + p) / 10, mp: 50000, K: K || [[40000, c / 2, p / 2], [50000, c / 2, p / 2]]}), okno = (m, u, m0, u0) => ({n: 80, m, u, n0: 250, m0, u0, pm: .5, pu: .5});
@@ -41591,6 +41591,24 @@ test('v739: rozliczony termin znika sam o 08:00 UTC, także gdy plik jest starsz
   assert.deepEqual([13.1e9, 999.7e6, 52e6, 9.97e6, 7.6e6, 1.3e12, 28.2e9].map(X.F.kwyU), ['13,1 mld', '1,0 mld', '52 mln', '10 mln', '7,6 mln', '1,3 bln', '28,2 mld']);
   assert.deepEqual([19 * 36e5 + 6e5, 26 * 36e5, 50 * 36e5, 9e5].map(X.F.kwyZa), ['za 19 godz. 10 min', 'za 1 dzień i 2 godz.', 'za 2 dni', 'za 15 min']);
   assert.deepEqual(['2026-12-24', '2026-12-25', '2027-01-15'].map(s => X.F.kwyZaDni(s, X.now)), ['dziś', 'jutro', 'za 22 dni']);
+});
+test('v751: podpisy pod wykresami w „Kontraktach” nie nachodzą na siebie przy żadnej szerokości, wybrany termin ma kwotę i datę', () => {
+  const mies = h => [...h.matchAll(/<text x="([-\d.]+)" y="([-\d.]+)" text-anchor="middle"[^>]*>([^<]*)<\/text>/g)].map(m => ({x: +m[1], y: +m[2], s: m[3], p: m[3].length * 2.65}));
+  const D = V739.dane(), dni = ['2026-12-26', '2026-12-27', '2027-01-01', '2027-01-08', '2027-01-15', '2027-01-29', '2027-02-26', '2027-03-26', '2027-06-25', '2027-09-24'], w = [222e6, 118e6, 971e6, 348e6, 115e6, 79e8, 17e8, 76e8, 20e8, 21e8];
+  const K = Array.from({length: 60}, (_, i) => [28000 + i * 1000, 1e6 * (1 + i % 7), 1e6 * (1 + i % 5)]);
+  D.m.BTC.r = dni.map((d, i) => V739.r(d, w[i] * .6, w[i] * .4, K));
+  for (const lang of ['pl', 'en']) for (const W of [320, 361, 470, 640, 900, 1400]) {
+    const X = V739.zrob(D, lang); X.F.KWY.m = 'BTC'; X.F.KWY.t = null; for (const q of ['#kwy-a', '#kwy-b']) X.E[q] = {q, clientWidth: W, textContent: '', innerHTML: '', hidden: false};
+    X.F.kwyRynek(X.now);
+    for (const q of ['#kwy-a', '#kwy-b']) { const T = mies(X.E[q].innerHTML); assert.ok(T.length >= 4, [lang, W, q, T.length].join());
+      T.forEach((a, i) => T.slice(i + 1).forEach(b => assert.ok(Math.abs(a.y - b.y) >= 10 || Math.abs(a.x - b.x) >= a.p + b.p, [lang, W, q, a.s, b.s].join(' ')))); }
+    const on = X.E['#kwy-a'].innerHTML.split('<g ').find(g => g.includes('aria-pressed="true"')); assert.equal(mies(on).length >= 2, true, 'wybrany termin bez podpisu ' + W);
+    if (W >= 361) assert.equal((X.E['#kwy-a'].innerHTML.match(/class="t" style="font-size:11px"/g) || []).length >= 9, true, 'terminy mają kwoty ' + W); }
+  const {kwyKrok, kwyMiesc} = V739.zrob(D).F; assert.deepEqual([kwyKrok(44000, 9), kwyKrok(44000, 5), kwyKrok(.6, 6), kwyKrok(100, 4), kwyKrok(100, 10)], [5000, 10000, .1, 25, 10]);
+  const L = [[10, 60, 'abcdef', 1], [30, 60, 'abcdef', 5], [90, 60, 'abcdef', 2], [30, 100, 'abcdef', 0]];
+  assert.deepEqual([...kwyMiesc(L, 0).keys()].sort(), [1, 2, 3]); assert.deepEqual([...kwyMiesc(L, 20)].sort(), [[0, 48], [1, 60], [2, 60], [3, 100]]);
+  assert.equal(kwyMiesc([[10, 12, 'abcdef', 1], [12, 12, 'abcdef', 5]], 20).has(0), false, 'nie wychodzi ponad wykres');
+  assert.equal(kwyMiesc([[10, 70, 'abcdef', 1], [12, 60, 'abcdef', 5]], 20).has(0), false, 'za daleko od słupka — tylko w dymku');
 });
 test('v739: kafle — największy bliski termin krypto z kwotą i podziałem, wspólny termin giełd, kwartalny niżej', () => {
   const X = V739.zrob(V739.dane()); X.F.kwyKafle(X.now); const s = X.txt('#kwy-kaf');
