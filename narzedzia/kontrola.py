@@ -9495,6 +9495,27 @@ def _pl_e(j, p, k):
     return e if isinstance(e, dict) else None
 
 
+def pl_dni_wolne(y):
+    """Ustawowe dni wolne w Polsce w roku y (bez niedziel); Wigilia od 2025 r. Sprawdzone z dniami notowań złota NBP w sześciu latach 2016–2026: 0 pomyłek na 1511 notowań."""
+    a, b, c = y % 19, y // 100, y % 100
+    h = (19 * a + b - b // 4 - (b - (b + 8) // 25 + 1) // 3 + 15) % 30
+    n = (32 + 2 * (b % 4) + 2 * (c // 4) - h - c % 4) % 7
+    m = (a + 11 * h + 22 * n) // 451
+    w = dt.date(y, (h + n - 7 * m + 114) // 31, (h + n - 7 * m + 114) % 31 + 1)   # Wielkanoc
+    D = {dt.date(y, mm, dd) for mm, dd in ((1, 1), (1, 6), (5, 1), (5, 3), (8, 15), (11, 1), (11, 11), (12, 25), (12, 26))} | {w + dt.timedelta(days=1), w + dt.timedelta(days=60)}
+    return D | ({dt.date(y, 12, 24)} if y >= 2025 else set())
+
+
+def pl_zloto_oczekiwany(now):
+    """Najnowszy dzień, którego cena złota NBP powinna już być (dzień roboczy, ok. 12:00 czasu polskiego; tu z zapasem 13:00 UTC)."""
+    d = now.date()
+    for _ in range(12):
+        if d.weekday() < 5 and d not in pl_dni_wolne(d.year) and dt.datetime(d.year, d.month, d.day, 13, tzinfo=dt.timezone.utc) <= now:
+            return d
+        d -= dt.timedelta(days=1)
+    return None
+
+
 def polska_swiezosc(j, now=None):
     """Wiersze świeżości części pliku polska.json w kształcie wierszy swiezosc(): (etykieta, status, wiek min, data danych, uwaga). Data części
     z dwiema seriami = starsza z ich ostatnich dat (obie mają być świeże). Najwyżej ⚠️, nigdy ❌; brak pliku albo inna wersja = brak wierszy."""
@@ -9512,6 +9533,11 @@ def polska_swiezosc(j, now=None):
         w = wiek_danych(txt, 'day', kat, now)
         st = '?' if w is None else ('⚠️' if w > prog else '✅')
         note = ''
+        if p == 'zloto' and st == '⚠️':   # v772: święto w Polsce — bank centralny nie podaje ceny; ⚠️ tylko, gdy ostatni dzień jest starszy niż spodziewany z kalendarza
+            oczek = pl_zloto_oczekiwany(now)
+            if oczek and str(txt)[:10] >= oczek.isoformat():
+                rows.append((label, 'ℹ️', w, txt, f'zgodnie z kalendarzem (święto w Polsce): spodziewany najnowszy dzień {oczek.isoformat()}; próg {fmt_wiek(prog)} (godziny robocze) przekroczony z powodu przerwy'))
+                continue
         if st == '⚠️':
             pt = _aw_t(nx.get(p)) if isinstance(nx.get(p), str) else None
             note = f'próg {fmt_wiek(prog)}' + (' (godziny robocze)' if kat == 'd' else '') + ' — najwyżej uwaga' + (

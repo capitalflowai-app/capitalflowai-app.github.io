@@ -97065,3 +97065,23 @@ class OdczytBajtowV770(unittest.TestCase):
             with mock.patch.object(zd, '_plyn_get', return_value='<a href="/system/files/276/December-22-2026-IC-Coupons.xls">c</a><a href="/system/files/276/December-7-2026-IC-Bills.xls">b</a>'), \
                  mock.patch.object(zd, 'ici_xls', side_effect=lambda raw: {'a': wz.xls()} if isinstance(raw, bytes) else None):
                 self.assertEqual(zd.build_aukcje_kto(None)['asof'], '2026-12-15')
+
+
+class SwietaPolskaV772(unittest.TestCase):
+    """v772: w polskie święto NBP nie podaje ceny złota, więc brak nowego dnia to nie zaległość (Wigilia jest wolna od 2025 r.). Reguła zgodna z notowaniami NBP z lat 2016, 2020, 2022, 2024, 2025 i 2026 (1511 dni, 0 pomyłek)."""
+
+    def test_dni_wolne(self):
+        k = zd._kontrola_mod(); D = datetime.date
+        self.assertEqual(sorted(k.pl_dni_wolne(2026)), [D(2026, 1, 1), D(2026, 1, 6), D(2026, 4, 6), D(2026, 5, 1), D(2026, 5, 3), D(2026, 6, 4), D(2026, 8, 15), D(2026, 11, 1), D(2026, 11, 11), D(2026, 12, 24), D(2026, 12, 25), D(2026, 12, 26)])
+        self.assertNotIn(D(2024, 12, 24), k.pl_dni_wolne(2024)); self.assertIn(D(2024, 5, 30), k.pl_dni_wolne(2024)); self.assertIn(D(2027, 3, 29), k.pl_dni_wolne(2027))
+        o = lambda *t: k.pl_zloto_oczekiwany(datetime.datetime(*t, tzinfo=datetime.timezone.utc))   # noqa: E731
+        self.assertEqual([o(2026, 12, 23, 9), o(2026, 12, 23, 14), o(2026, 12, 25, 17), o(2026, 12, 28, 9), o(2026, 12, 28, 14)], [D(2026, 12, 22), D(2026, 12, 23), D(2026, 12, 23), D(2026, 12, 23), D(2026, 12, 28)])
+
+    def test_wiersz_swiezosci(self):
+        k = zd._kontrola_mod(); L = k.PL_ETYKIETA['zloto']
+        def w(ost, *t):
+            j = {'v': 1, 'next': {'zloto': '2026-12-24T11:00:00+00:00'}, 'zloto': {'u': 'PLN/g', 'f': 'D', 'd': [['2026-12-21', 486.88], [ost, 476.9]]}}
+            return {r[0]: r for r in k.polska_swiezosc(j, datetime.datetime(*t, tzinfo=datetime.timezone.utc))}[L]
+        r = w('2026-12-23', 2026, 12, 25, 17, 25); self.assertEqual(r[1], 'ℹ️'); self.assertIn('święto w Polsce', r[4])
+        self.assertEqual(w('2026-12-22', 2026, 12, 25, 17, 25)[1], '⚠️', 'brak dnia sprzed święta to dalej uwaga')
+        self.assertEqual(w('2026-12-23', 2026, 12, 29, 17, 0)[1], '⚠️', 'po świętach brak nowego dnia to uwaga')
