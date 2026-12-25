@@ -42112,3 +42112,45 @@ test('v766: rozwinięcie karty aukcji — obserwator klasy tylko pobiera plik; r
     pend.splice(0).forEach(f => f()); assert.equal(n, 1, 'jedno rysowanie po przyjściu pliku'); assert.equal(pend.length, 0); assert.deepEqual(K.errs, []);
   }
 });
+/* ===================== v767: Japonia — kto inwestuje za granicą ===================== */
+test('v767: Japonia według inwestorów — sumy 12 miesięcy, największy kupujący i sprzedający, „pozostali” = razem minus grupy, brak danych to komunikat', () => {
+  const i0 = html.indexOf('/* ===================== v357 (zwiad 3): PŁYNNOŚĆ DOLARA'), i1 = html.indexOf('/* v767: koniec */', i0); assert.ok(i0 > 0 && i1 > i0);
+  const f0 = html.indexOf('const NF={};'), f1 = html.indexOf('\n', html.indexOf('const k=LANG+d;', f0)), e0 = html.indexOf('const engNum='), c0 = html.indexOf('function mcMon(');
+  const d = Array.from({length: 36}, (_, i) => [new Date(Date.UTC(2023, 11 + i, 1)).toISOString().slice(0, 7), [1000, 9000, -8000, 50, 0, i === 35 ? -500 : 100], [-4000, -1000, 7000, 300, -200, -12000]]);
+  const PLIK = {v: 1, at: '2026-12-25T14:00:00+00:00', asof: '2026-11-30', d};
+  const mk = (L, p) => { const errs = [], F = new Function('LANG', 'LOCALE', html.slice(f0, f1) + '\n' + html.slice(e0, html.indexOf('\n', e0)) + '\nreturn {nfmt, engNum};')(L, lq357.LOC);
+    const api = new Function('t', 'escH', 'nfmt', 'engNum', 'engDate', 'instFoot', 'gtI', 'srvJSON', 'renderInst', 'zmOpen', '$', 'LANG', 'LOCALE', 'document', 'console', 'MutationObserver',
+      "'use strict';\n" + html.slice(i0, i1) + '\n' + html.slice(c0, html.indexOf('\n', c0)) + '\nreturn {LQ, lqBlock, jkSum, jkKw};')(v96src.tFor(L), v96src.escH, F.nfmt, F.engNum, s => 'D:' + s, x => x, (k, a) => '[' + a + ']',
+      n => ({then(f) { f(n === 'japonia-kto' ? p : null); return this; }}), () => {}, () => false, () => null, L, lq357.LOC, {addEventListener() {}}, {error: m => errs.push(String(m))}, function () { this.observe = () => {}; });
+    return {api, errs}; };
+  const K = mk('pl', PLIK), surowe = K.api.lqBlock('jk'), h = lq357.txt(surowe); assert.deepEqual(K.errs, []);
+  assert.ok(h.includes('Najwięcej kupują Fundusze inwestycyjne +9600 mld JPY') || h.includes('Najwięcej kupują Fundusze inwestycyjne +9 600 mld JPY'), h);
+  assert.ok(/Najwięcej sprzedają Banki −14 340 mld JPY/.test(h), h);   /* 12 × (−12 000) + 11 × 100 − 500 = −143 400 (100 mln) */
+  assert.ok(/Fundusze inwestycyjne \+900 \+10 800 −100 −1200/.test(h) && /Banki −50 \+60 −1200 −14 400/.test(h), h);
+  assert.equal(K.api.jkSum(d, 35, 1, 1, 6), 1000 - 9000 + 8000 - 50 - 0 + 500); assert.equal(K.api.jkSum(d, 5, 12, 1, 0), null);
+  assert.ok(h.indexOf('Pozostali') > h.indexOf('Ubezpieczyciele na życie') && h.indexOf('Razem') > h.indexOf('Pozostali'), 'kolejność: grupy, pozostali, razem');
+  assert.ok(/<span class="neu">0<\/span>/.test(surowe) && K.api.jkKw(null).includes('—'));
+  const e = lq357.txt(mk('en', PLIK).api.lqBlock('jk')); assert.ok(/Biggest buyers Investment funds/.test(e) && !/[ąęółśżźć]/.test(e), e);
+  for (const z of [null, {...PLIK, asof: '2026-12-31'}, {...PLIK, d: d.map((r, i) => i === 3 ? [r[0], r[1].slice(0, 5), r[2]] : r)}]) { const q = lq357.txt(mk('pl', z).api.lqBlock('jk')); assert.ok(q.includes('Dane chwilowo niedostępne') && !/mld JPY/.test(q), q); }
+  assert.ok(html.includes("html+=typeof lqBlock==='function'?lqBlock('jk'):'';"));
+});
+test('v767: kto kupuje akcje i obligacje w USA — kwartał, 4 kwartały i 4 poprzednie; „pozostali” domykają sumę; spółki to kafelek, nie kupujący', () => {
+  const i0 = html.indexOf('/* ===================== v357 (zwiad 3): PŁYNNOŚĆ DOLARA'), i1 = html.indexOf('/* v767: koniec */', i0);
+  const f0 = html.indexOf('const NF={};'), f1 = html.indexOf('\n', html.indexOf('const k=LANG+d;', f0)), e0 = html.indexOf('const engNum='), q0 = html.indexOf('function usaQ(');
+  const kon = ['03-31', '06-30', '09-30', '12-31'], d = Array.from({length: 11}, (_, i) => [(2024 + Math.floor(i / 4)) + '-' + kon[i % 4], [300000, 80000, 310000, -250000, 190000, -10000, -40000, i === 10 ? -137000 : 60000], [700000, 180000, 200000, 70000, 0, 60000, 20000, 15000, 55000]]);
+  const PLIK = {v: 1, at: '2026-12-25T14:00:00+00:00', asof: '2026-09-30', ak: ['razem', 'hh', 'etf', 'fundusze', 'zagranica', 'emerytalne', 'hedge', 'firmy'], ob: ['razem', 'zagranica', 'pieniezne', 'fed', 'hh', 'etf', 'fundusze', 'hedge', 'banki'], d};
+  const mk = (L, p) => { const errs = [], T = v96src.tFor(L), F = new Function('LANG', 'LOCALE', html.slice(f0, f1) + '\n' + html.slice(e0, html.indexOf('\n', e0)) + '\nreturn {nfmt, engNum};')(L, lq357.LOC);
+    const api = new Function('t', 'escH', 'nfmt', 'engNum', 'engDate', 'instFoot', 'gtI', 'srvJSON', 'renderInst', 'zmOpen', '$', 'LANG', 'LOCALE', 'document', 'console', 'MutationObserver',
+      "'use strict';\n" + html.slice(i0, i1) + '\n' + html.slice(q0, html.indexOf('\n', q0)) + '\nreturn {LQ, lqBlock};')(T, v96src.escH, F.nfmt, F.engNum, s => 'D:' + s, x => x, (k, a) => '[' + a + ']',
+      n => ({then(f) { f(n === 'usa-kto' ? p : null); return this; }}), () => {}, () => false, () => null, L, lq357.LOC, {addEventListener() {}}, {error: m => errs.push(String(m))}, function () { this.observe = () => {}; });
+    return {api, errs}; };
+  const K = mk('pl', PLIK), h = lq357.txt(K.api.lqBlock('uk')); assert.deepEqual(K.errs, []);
+  assert.ok(/ETF-y \+310 \+1240 \+1240 Gospodarstwa domowe \+80 \+320 \+320 Zagranica \+190 \+760 \+760|ETF-y \+310 \+1240 \+1240 Zagranica \+190 \+760 \+760 Gospodarstwa domowe \+80 \+320 \+320/.test(h), h);
+  assert.ok(/Pozostali \+20 \+80 \+80 Razem \+300 \+1200 \+1200/.test(h), h);   /* 300 − (80 + 310 − 250 + 190 − 10 − 40) = 20; spółki nie wchodzą do sumy kupujących */
+  assert.ok(/Pozostali \+100 \+400 \+400 Razem \+700 \+2800 \+2800/.test(h), h);
+  assert.ok(/Spółki niefinansowe: emisja minus skup akcji −137 mld USD Q3 2026 · 4 kwartały: \+43 mld USD/.test(h), h); assert.equal(h.split('Spółki niefinansowe').length, 2, 'tylko kafelek');
+  const e = lq357.txt(mk('en', PLIK).api.lqBlock('uk')); assert.ok(/US: who buys equities and bonds/.test(e) && /Hedge funds/.test(e) && !/[ąęółśżźć]/.test(e), e);
+  const krotki = lq357.txt(mk('pl', {...PLIK, d: d.slice(-8)}).api.lqBlock('uk')); assert.ok(/ETF-y \+310 \+1240 \+1240/.test(krotki), krotki);
+  for (const z of [null, {...PLIK, asof: '2026-06-30'}, {...PLIK, ak: PLIK.ak.slice().reverse()}, {...PLIK, d: d.slice(-7)}]) { const q = lq357.txt(mk('pl', z).api.lqBlock('uk')); assert.ok(q.includes('Dane chwilowo niedostępne') && !/mld USD/.test(q), q); }
+  assert.ok(html.includes("html+=typeof lqBlock==='function'?lqBlock('uk'):'';"));
+});

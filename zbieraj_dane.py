@@ -38266,6 +38266,8 @@ def main():
     META['ok']['eurosystem'] = plyn_czesc('eurosystem', 'EBC bilans Eurosystemu (pozycje)', lambda p: build_eurosystem(p), EU_DUE, EU_PRZED, EU_PO)
     META['ok']['hedge'] = plyn_czesc('hedge', 'OFR fundusze hedgingowe', lambda p: build_hedge(p), HF_DUE, HF_PRZED, HF_PO)
     pieniadz_usa(fred_key)   # v766: rezerwy banków w Fed, główni dealerzy, kto kupuje na aukcjach
+    japonia_kto()   # v767: Japonia — kto inwestuje za granicą
+    usa_kto(fred_key)   # v767: USA — kto kupuje akcje i obligacje
     # v355 (zwiad 2): salda TARGET krajów strefy euro (EBC, miesięcznie): najwyżej raz na dobę; awaria albo bramka (suma sald ≠ 0) = poprzedni plik i błąd
     prev_tg = previous('target')
     if prev_tg and fresh(prev_tg, TG_EVERY):
@@ -39387,6 +39389,122 @@ def pieniadz_usa(fred_key):
 
 
 ZRODLA_META.update({'rezerwy_fed': 'fred', 'dealerzy': 'ny-fed', 'aukcje_kto': 'skarb-usa'})   # te same trzy instytucje co dotąd — liczba źródeł bez zmian
+
+
+# ===================== v767: JAPONIA — KTO WYSYŁA KAPITAŁ ZA GRANICĘ (data/japonia-kto.json) =====================
+# Ministerstwo Finansów Japonii, miesięcznie (ok. 8. dnia miesiąca, 8:50 czasu Tokio): zakupy netto zagranicznych papierów według rodzaju inwestora — akcje i fundusze (monthb2) oraz
+# obligacje długoterminowe (monthb3), od I 2005, 100 mln JPY, kodowanie CP932. Trzy strażniki przed złą kolumną: tytuł i jednostka pliku, angielskie nazwy kolumn, sumy grup
+# (w 263 miesiącach: razem = sektor publiczny + banki + inni ±1; inne instytucje finansowe = pięć części ±2 od 2014 r.). Wiersz przyszłego miesiąca istnieje z „-” = brak, nie zero.
+JK_URL = 'https://www.mof.go.jp/policy/international_policy/reference/itn_transactions_in_securities/{f}.csv'
+JK_PLIKI = (('ak', 'monthb2', 'equity and investment fund shares'), ('ob', 'monthb3', 'long-term debt securities'))
+JK_KOL = ((3, 'a+b+c'), (6, 'public sector'), (15, 'deposit-taking'), (24, 'other sectors'), (27, 'other financial'), (30, 'trust accounts'), (39, 'financial instruments firms'), (42, 'life insurance'),
+          (45, 'non-life'), (48, 'investment trust management'))
+JK_GRUPY = (('fundusze', 48), ('powiernicze', 30), ('maklerzy', 39), ('ubezp', 42), ('banki', 15))   # reszta („pozostali”) = razem minus te grupy
+JK_MIES = {m: i for i, m in enumerate(('Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'), 1)}
+JK_N, JK_MIN = 133, 60                      # miesięcy w pliku (10 lat sum dwunastomiesięcznych) i najmniej
+JK_MAX = 3e5                                # 100 mln JPY na miesiąc — większa liczba = zła skala (od 2005 r. największy miesiąc: 73 370, obligacje, VIII 2024)
+JK_DUE, JK_PRZED, JK_PO = (38, 0, 0), 24 * 60, 6 * 60
+
+
+def _jk_liczba(x):
+    s = str(x or '').strip().replace(',', '').replace('−', '-')
+    return float(s) if re.fullmatch(r'-?\d+(\.\d+)?', s) else None
+
+
+def parse_japonia_kto(raw, tytul):
+    """Plik CSV ministerstwa → {'RRRR-MM': [razem, fundusze, powiernicze, maklerzy, ubezp, banki]} w 100 mln JPY; miesiąc z brakiem którejś liczby = brak miesiąca."""
+    R = list(csv.reader(io.StringIO(raw.decode('cp932'))))
+    if len(R) < 40 or tytul not in R[1][0].lower() or not any('100 mil' in x for r in R[2:4] for x in r):
+        raise RuntimeError(f'nieznany plik: „{(R[1][0] if len(R) > 1 and R[1] else "")[:80]}” albo inna jednostka')
+    nagl = lambda c: ' '.join(r[c] for r in R[4:9] if len(r) > c).lower()   # noqa: E731
+    for c, w in JK_KOL:
+        if w not in nagl(c) or R[10][c + 2].strip() != 'Net':
+            raise RuntimeError(f'nieznany układ: kolumna {c + 1} to „{nagl(c)[-50:]}”, a nie „{w}”')
+    out, rok = {}, None
+    for r in R[11:]:
+        if len(r) < 51:
+            continue
+        if re.fullmatch(r'\d{4}', r[0].strip()):
+            rok = int(r[0])
+        m = JK_MIES.get(r[2].strip()[:3])
+        if not (rok and m):
+            continue
+        v = {c: _jk_liczba(r[c + 2]) for c, _ in JK_KOL}
+        if any(v[c] is None for c in (3, 15, 24, 27, 30, 39, 42, 48)):
+            continue
+        k = f'{rok}-{m:02d}'
+        if k in out:
+            raise RuntimeError(f'miesiąc {k} dwa razy')
+        if any(abs(x) > JK_MAX for x in v.values() if x is not None):
+            raise RuntimeError(f'{k}: liczba poza zakresem')
+        if abs(v[3] - (v[6] or 0) - v[15] - v[24]) > 3 or (rok >= 2014 and abs(v[27] - v[30] - v[39] - v[42] - (v[45] or 0) - v[48]) > 4):
+            raise RuntimeError(f'{k}: sumy grup się nie zgadzają')
+        out[k] = [round(v[3])] + [round(v[c]) for _, c in JK_GRUPY]
+    return out
+
+
+def build_japonia_kto(prev=None):
+    """data/japonia-kto.json: d = [[RRRR-MM, [akcje: razem i grupy], [obligacje: razem i grupy]]], bez luk, najnowszy na końcu."""
+    S = {}
+    for k, f, tyt in JK_PLIKI:
+        st, raw = get_bytes(JK_URL.format(f=f), timeout=60)
+        S[k] = parse_japonia_kto(raw, tyt); time.sleep(1.0)
+    d = [[m, S['ak'][m], S['ob'][m]] for m in sorted(set(S['ak']) & set(S['ob']))][-JK_N:]
+    if len(d) < JK_MIN:
+        raise RuntimeError(f'tylko {len(d)} wspólnych miesięcy (min. {JK_MIN})')
+    nr = [int(r[0][:4]) * 12 + int(r[0][5:]) for r in d]
+    if nr != list(range(nr[0], nr[0] + len(nr))):
+        raise RuntimeError('luka w miesiącach')
+    y, m = int(d[-1][0][:4]), int(d[-1][0][5:])
+    asof = (datetime.date(y + m // 12, m % 12 + 1, 1) - datetime.timedelta(1)).isoformat()
+    return _v766_nowszy('Japonia wg inwestorów', prev, {'v': 1, 'at': NOW, 'src': 'Ministry of Finance, Japan — International Transactions in Securities (by type of investor)', 'unit': '100 mln JPY', 'asof': asof,
+                                                       'url': 'https://www.mof.go.jp/english/policy/international_policy/reference/itn_transactions_in_securities/index.htm', 'cols': ['total'] + [g for g, _ in JK_GRUPY], 'd': d})
+
+
+def japonia_kto():
+    """v767: jedna część przebiegu → META['ok']['japonia_kto']."""
+    META['ok']['japonia_kto'] = plyn_czesc('japonia-kto', 'Japonia: kto inwestuje za granicą', lambda p: build_japonia_kto(p), JK_DUE, JK_PRZED, JK_PO)
+
+
+# ===================== v767: KTO KUPUJE AKCJE I OBLIGACJE SKARBOWE W USA (data/usa-kto.json) =====================
+# Rachunki finansowe USA (Z.1, Rezerwa Federalna, przez FRED): transakcje netto w kwartale według kupującego, mln USD, bez wyrównania sezonowego (serie FU = kwartał; serii w skali roku
+# tu nie używamy). „Pozostali” = razem minus pokazane grupy (strona). Znaczenie serii sprawdzone 25.12.2026 w tabelach F51.1 (akcje) i F3.2 (dług skarbowy) wydawcy: fundusze hedgingowe są tam osobno, „firmy” to spółki niefinansowe, akcje obejmują udziały ETF-ów.
+# Wydania ok. 70–75 dni po kwartale (III kw. 2026: 10.12.2026).
+UK_AK = (('hh', ('153064105',)), ('etf', ('563064100',)), ('fundusze', ('653064100',)), ('zagranica', ('263064105',)), ('emerytalne', ('573064105', '343064105', '223064145')), ('hedge', ('623064105',)), ('firmy', ('103164103',)))
+UK_OB = (('zagranica', ('263061105',)), ('pieniezne', ('633061105',)), ('fed', ('713061103',)), ('hh', ('153061105',)), ('etf', ('563061103',)), ('fundusze', ('653061105',)), ('hedge', ('623061103',)), ('banki', ('763061100',)))
+UK_RAZEM = ('893064105', '313161105')       # razem kupione akcje; razem wyemitowany dług skarbowy
+UK_N, UK_MIN, UK_MAX = 48, 20, 6e6          # kwartałów w pliku (12 lat) i najmniej; mln USD na kwartał (od 2008 r. największa liczba 2 751 mld — II kw. 2020)
+UK_DUE, UK_PRZED, UK_PO = (160, 17, 0), 3 * 24 * 60, 6 * 60
+
+
+def build_usa_kto(key, prev=None):
+    """data/usa-kto.json: d = [[koniec kwartału, [akcje: razem, grupy], [dług skarbowy: razem, grupy]]] w mln USD — tylko kwartały z kompletem serii, bez luk."""
+    if not key:
+        raise RuntimeError('brak klucza FRED')
+    def seria(k):
+        time.sleep(FRED_SLEEP)
+        return su_fred_parse(get_json(f'{FRED}?series_id=BOGZ1FU{k}Q&api_key={key}&file_type=json&sort_order=desc&limit={UK_N}'))
+    S = [[[seria(k) for k in ks] for ks in ((r,),) + tuple(v for _, v in G)] for r, G in zip(UK_RAZEM, (UK_AK, UK_OB))]
+    dni = sorted(set.intersection(*[set(s) for X in S for g in X for s in g]))
+    if len(dni) < UK_MIN:
+        raise RuntimeError(f'tylko {len(dni)} wspólnych kwartałów (min. {UK_MIN})')
+    nr = [int(x[:4]) * 4 + (int(x[5:7]) - 1) // 3 for x in dni]
+    if nr != list(range(nr[0], nr[0] + len(nr))) or any(x[5:] not in ('01-01', '04-01', '07-01', '10-01') for x in dni):
+        raise RuntimeError('luka w kwartałach albo inny dzień początku')
+    kon = lambda x: x[:5] + {'01': '03-31', '04': '06-30', '07': '09-30', '10': '12-31'}[x[5:7]]   # noqa: E731
+    d = [[kon(x)] + [[round(sum(s[x] for s in g)) for g in X] for X in S] for x in dni]
+    if any(abs(v) > UK_MAX for r in d for g in r[1:] for v in g):
+        raise RuntimeError('liczba poza zakresem — inna jednostka?')
+    return _v766_nowszy('Kto kupuje w USA', prev, {'v': 1, 'at': NOW, 'src': FRED_CITE + ' — Z.1 Financial Accounts', 'api_note': FRED_API_NOTE, 'url': 'https://www.federalreserve.gov/releases/z1/', 'unit': 'mln USD', 'asof': d[-1][0],
+                                                   'ak': ['razem'] + [g for g, _ in UK_AK], 'ob': ['razem'] + [g for g, _ in UK_OB], 'd': d})
+
+
+def usa_kto(fred_key):
+    """v767: jedna część przebiegu → META['ok']['usa_kto']."""
+    META['ok']['usa_kto'] = plyn_czesc('usa-kto', 'USA: kto kupuje akcje i obligacje', lambda p: build_usa_kto(fred_key, p), UK_DUE, UK_PRZED, UK_PO)
+
+
+ZRODLA_META.update({'japonia_kto': 'mof-japonii', 'usa_kto': 'fred'})   # te same instytucje co dotąd — liczba źródeł bez zmian
 
 
 # ===================== v360 (ETF_ZAPAS): zapas dziennych przepływów ETF krypto z plików emitenta + wstrzymanie po blokadzie 403 =====================
