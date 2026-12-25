@@ -287,12 +287,50 @@ def dopisz_okres(tekst, F, en=False):
     return ''.join(cz)
 
 
+# v756: okres bez dnia końca („W ciągu 5 ostatnich sesji wypłynęło …”) — dzień dopisuje program z faktów (obok w tabeli bywa już nowsza sesja)
+RX_OKR = {False: re.compile(r'\b(?:(\d+) ostatni(?:ch|e)|ostatni(?:ch|e) (\d+)) (dni|sesj)\w*', re.I), True: re.compile(r'\blast (\d+) (day|session)s\b', re.I)}
+RX_DO = {False: re.compile(r'\(do (\d{2})\.(0[1-9]|1[0-2])\)'), True: re.compile(r'\(to (\d{1,2} [A-Z][a-z]+)\)')}
+MA_DZIEN = {False: re.compile(r'\b\d{1,2} (?:' + '|'.join(MIES_PL_D) + r')\b|\b\d{2}\.\d{2}\b', re.I),
+            True: re.compile(r'\b\d{1,2} (?:' + '|'.join(MIES_EN) + r')\b|\b(?:' + '|'.join(MIES_EN) + r') \d{1,2}\b')}
+
+
+def dopisz_date(tekst, F, en=False):
+    """„W ciągu 5 ostatnich sesji wypłynęło 351 mln USD” → „W ciągu 5 ostatnich sesji (do 23 grudnia) wypłynęło …”: dzień z linii faktów o tym samym okresie i tej samej
+    liczbie. Raz na ciąg zdań o tym samym okresie; zdanie z dniem, bez okresu albo pasujące do dwóch różnych dni = bez zmian."""
+    klucz = lambda o: tuple(x.lower() for x in o.groups() if x)   # noqa: E731 — (liczba, „dni” / „sesj”)
+    L = []
+    for x in F or []:
+        m = RX_FAKT.fullmatch(str(x).strip()); d = RX_DO[en].search(m[2]) if m else None
+        if not d:
+            continue
+        dz = d[1] if en else f'{int(d[1])} {MIES_PL_D[int(d[2]) - 1]}'
+        for o, w in [(m[2], m[3].split('; ', 1)[0])] + [tuple(y.split(': ', 1)) for y in m[3].split('; ', 1)[1:] if ': ' in y]:
+            r = RX_OKR[en].search(o)
+            if r:
+                L.append((klucz(r), dz, liczby(w)))
+    cz, poprz = re.split(r'(?<=[.!?])(\s+)(?=[A-ZĄĆĘŁŃÓŚŹŻ])', str(tekst)), None
+    for i in range(0, len(cz), 2):
+        zd = cz[i]; r = RX_OKR[en].search(zd)
+        dni = {x[1] for x in L if x[0] == klucz(r) and x[2] & liczby(zd)} if r else set()
+        if len(dni) != 1:
+            poprz = None
+            continue
+        ten = (klucz(r), *dni)
+        if ten != poprz and not MA_DZIEN[en].search(zd):
+            cz[i] = f'{zd[:r.end()]} ({"to" if en else "do"} {ten[1]}){zd[r.end():]}'
+        poprz = ten
+    return ''.join(cz)
+
+
 def z_okresem(tekst, F, en, kontrola):
-    """dopisz_okres, ale tylko gdy wynik przechodzi te same kontrole co tekst (kontrola(t) → powód albo None); inaczej tekst bez zmian."""
+    """dopisz_okres i dopisz_date, ale tylko gdy wynik przechodzi te same kontrole co tekst (kontrola(t) → powód albo None); inaczej tekst bez zmian."""
     if not isinstance(tekst, str):
         return tekst
-    t = dopisz_okres(tekst, F, en)
-    return t if t != tekst and not kontrola(t) else tekst
+    for krok in (dopisz_okres, dopisz_date):
+        t = krok(tekst, F, en)
+        if t != tekst and not kontrola(t):
+            tekst = t
+    return tekst
 
 
 def sprawdz(tekst, dozwolone):

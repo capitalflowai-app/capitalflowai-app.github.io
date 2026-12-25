@@ -93094,6 +93094,13 @@ class AiKryptoV682(unittest.TestCase):
     NAS = {'pl': ' Wskaźnik nastroju inwestorów w krypto (22.12): 12 punktów na 100 — skrajny strach; tydzień wcześniej 5 punktów.',   # v686: dopisuje kod
            'en': ' Crypto investor mood index (22 December): 12 points out of 100 — extreme fear; a week earlier 5 points.'}
 
+    @staticmethod
+    def z_dniem(t):
+        """v756: dzień końca okresu dopisuje program."""
+        for a, b in (('ostatnich 7 dniach', ' (do 21 grudnia)'), ('5 ostatnich sesjach', ' (do 21 grudnia)'), ('last 7 days', ' (to 21 December)'), ('last 5 sessions', ' (to 21 December)')):
+            t = t.replace(a, a + b)
+        return t
+
     def _mod(self):
         import importlib.util, sys as _s
         _s.path.insert(0, os.path.join(self.ROOT, 'narzedzia'))
@@ -93138,7 +93145,7 @@ class AiKryptoV682(unittest.TestCase):
         self.assertIn('próba 1 odrzucona', L[0]); self.assertIn('liczby spoza danych: 3', L[0])
         self.assertIn('próba 2 odrzucona', L[1]); self.assertIn('pominięty temat: stablecoiny', L[1])
         w = _j.load(open(os.path.join(d, 'ai', 'krypto.json'), encoding='utf-8'))
-        self.assertEqual((w['v'], w['model'], w['pl'], w['en']), (1, 'Qwen3-8B', self.DOBRY['pl'] + self.NAS['pl'], self.DOBRY['en'] + self.NAS['en']))
+        self.assertEqual((w['v'], w['model'], w['pl'], w['en']), (1, 'Qwen3-8B', self.z_dniem(self.DOBRY['pl']) + self.NAS['pl'], self.z_dniem(self.DOBRY['en']) + self.NAS['en']))
         L = []; self.assertEqual(m.main(root=tempfile.mkdtemp(), now=self.NOW, get=lambda u: {}, ask=ask, log=L.append), 0)
         self.assertIn('za mało świeżych danych', L[-1])
 
@@ -93189,8 +93196,8 @@ class AiKryptoTematV683(unittest.TestCase):
         self.assertEqual(m.main(root=d, now=self.B.NOW, get=get, ask=ask, log=L.append), 0)
         self.assertEqual(sum('pominięty temat: cena etheru' in x for x in L), 3); self.assertIn('dopisany z faktów', L[-1])
         w = _j.load(open(os.path.join(d, 'ai', 'krypto.json'), encoding='utf-8'))
-        self.assertEqual(w['pl'], pl + ' Ether, 7 ostatnich dni (do 21.12): cena wzrosła o 7,4%.' + self.B.NAS['pl'])
-        self.assertEqual(w['en'], en + ' Ether, last 7 days (to 21 December): the price rose 7.4%.' + self.B.NAS['en'])
+        self.assertEqual(w['pl'], self.B.z_dniem(pl) + ' Ether, 7 ostatnich dni (do 21.12): cena wzrosła o 7,4%.' + self.B.NAS['pl'])
+        self.assertEqual(w['en'], self.B.z_dniem(en) + ' Ether, last 7 days (to 21 December): the price rose 7.4%.' + self.B.NAS['en'])
 
     def test_zla_liczba_nie_jest_zapasem(self):
         import tempfile, json as _j
@@ -93285,7 +93292,7 @@ class AiKierunekBezLiczbyV686(unittest.TestCase):
         self.assertIn('próba 1 odrzucona', L[0]); self.assertIn('próba 2 odrzucona', L[1]); self.assertIn('nastrój inwestorów opisuje program', L[1])
         self.assertNotIn('nastroju', c0[0].lower(), 'model nie dostaje liczb o nastroju')
         w = _j.load(open(os.path.join(d, 'ai', 'krypto.json'), encoding='utf-8'))
-        self.assertEqual((w['pl'], w['en']), tuple(self.B.DOBRY[k] + self.B.NAS[k] for k in ('pl', 'en')))
+        self.assertEqual((w['pl'], w['en']), tuple(self.B.z_dniem(self.B.DOBRY[k]) + self.B.NAS[k] for k in ('pl', 'en')))
 
     def test_odmiana_punktow_i_dlugosc(self):
         m = self.B._mod(self)
@@ -93657,7 +93664,7 @@ class AiGotowkaV697(unittest.TestCase):
         def get(u): return {'ceny-krypto': self.B.P['ceny'], 'etf': self.B.P['etf'], 'krypto': self.B.P['krypto'], 'gieldy': self.GX}[u.rsplit('/', 1)[1][:-5]]
         d, L = tempfile.mkdtemp(), []; m.main(root=d, now=self.B.NOW, get=get, ask=ask, log=L.append)
         w = _j.load(open(os.path.join(d, 'ai', 'krypto.json'), encoding='utf-8')); self.assertIn('gotówka na giełdach: jest', L[-1])
-        self.assertEqual((w['pl'], w['en']), (self.B.DOBRY['pl'] + ' ' + self.PL + self.B.NAS['pl'], self.B.DOBRY['en'] + ' ' + self.EN + self.B.NAS['en'])); self.assertNotIn('52,6', c0[0], 'model nie dostaje tych liczb')
+        self.assertEqual((w['pl'], w['en']), (self.B.z_dniem(self.B.DOBRY['pl']) + ' ' + self.PL + self.B.NAS['pl'], self.B.z_dniem(self.B.DOBRY['en']) + ' ' + self.EN + self.B.NAS['en'])); self.assertNotIn('52,6', c0[0], 'model nie dostaje tych liczb')
         self.assertLess(m.MAX_ZN + max(len(self.PL), len(self.EN)) + max(len(x) for x in self.B.NAS.values()) + 40, 1200, 'całość mieści się w limicie strony')
 
 
@@ -96559,3 +96566,43 @@ class SkokiPokrycieV754(unittest.TestCase):
         self.assertEqual(m.sprawdz(lambda f: P(W), ['ucits-przeplywy'])['w'], []); self.assertEqual(m.sprawdz_usterki(lambda f: P(W), ['ucits-przeplywy']), [])
         self.assertEqual([r['p'] for r in m.sprawdz(lambda f: P(W), ['inny'])['w']], ['inny/seria/g/ew/rows[2]'], 'reguła dotyczy tylko tego pliku')
         W[-1][1] = 5000.0; self.assertEqual([r['p'] for r in m.sprawdz(lambda f: P(W), ['ucits-przeplywy'])['w']], ['ucits-przeplywy/seria/g/ew/rows[1]'], 'kwota dalej pilnowana')
+
+
+# ===================== v756: OPIS AI — OKRES BEZ DNIA KOŃCA („5 ostatnich sesji” bez daty obok nowszej liczby w tabeli) =====================
+class DataOkresuAiV756(unittest.TestCase):
+    """24.12.2026: „W ciągu 5 ostatnich sesji wypłynęło 351 mln USD …” (fakty do 23.12) obok tabeli z +20 mln USD (do 24.12). Dzień końca okresu dopisuje program."""
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    F = ['Bitcoin, 7 ostatnich dni (do 23.12): cena wzrosła o 6,9%.',
+         'Fundusze ETF na bitcoina, 5 ostatnich sesji (do 23.12): wypłynęło 351 mln USD; 22 ostatnie sesje: wypłynęło 4,0 mld USD.',
+         'Fundusze ETF na ether, 5 ostatnich sesji (do 23.12): napłynęło 73 mln USD.']
+    FE = ['Bitcoin, last 7 days (to 23 December): the price rose 6.9%.',
+          'Bitcoin ETFs, last 5 sessions (to 23 December): 351 million USD flowed out of the funds; last 22 sessions: 4.0 billion USD flowed out of the funds.',
+          'Ether ETFs, last 5 sessions (to 23 December): 73 million USD flowed into the funds.']
+
+    def _m(self):
+        import importlib.util
+        sp = importlib.util.spec_from_file_location('v756_ai_dzis', os.path.join(self.ROOT, 'narzedzia', 'ai_dzis.py')); m = importlib.util.module_from_spec(sp); sp.loader.exec_module(m)
+        return m
+
+    def test_dopisuje_dzien_raz_na_ciag_zdan(self):
+        d = self._m().dopisz_date
+        self.assertEqual(d('Cena bitcoina wzrosła o 6,9% w ciągu 7 dni do 23 grudnia. W ciągu 5 ostatnich sesji wypłynęło 351 mln USD z funduszy ETF na bitcoina, a w ciągu 22 sesji '
+                           'wypłynęło 4,0 mld USD. W ciągu 5 ostatnich sesji napłynęło 73 mln USD do funduszy ETF na eter.', self.F),
+                         'Cena bitcoina wzrosła o 6,9% w ciągu 7 dni do 23 grudnia. W ciągu 5 ostatnich sesji (do 23 grudnia) wypłynęło 351 mln USD z funduszy ETF na bitcoina, a w ciągu 22 sesji '
+                         'wypłynęło 4,0 mld USD. W ciągu 5 ostatnich sesji napłynęło 73 mln USD do funduszy ETF na eter.')
+        self.assertEqual(d('Over the last 5 sessions, 351 million USD flowed out of bitcoin ETFs. Over the last 5 sessions, 73 million USD flowed into ether ETFs.', self.FE, True),
+                         'Over the last 5 sessions (to 23 December), 351 million USD flowed out of bitcoin ETFs. Over the last 5 sessions, 73 million USD flowed into ether ETFs.')
+        self.assertEqual(d('W ostatnich 5 sesjach napłynęło 73 mln USD.', self.F), 'W ostatnich 5 sesjach (do 23 grudnia) napłynęło 73 mln USD.')
+        self.assertEqual(d('W ciągu 22 ostatnich sesji wypłynęło 4,0 mld USD.', self.F), 'W ciągu 22 ostatnich sesji (do 23 grudnia) wypłynęło 4,0 mld USD.')
+
+    def test_nie_zgaduje(self):
+        d = self._m().dopisz_date
+        F2 = self.F[1:2] + ['Fundusze ETF na ether, 5 ostatnich sesji (do 22.12): napłynęło 351 mln USD.']
+        for t, F in (('W ciągu 5 ostatnich sesji (do 23 grudnia) wypłynęło 351 mln USD.', self.F), ('W ciągu 5 ostatnich sesji wypłynęło 999 mln USD.', self.F),
+                     ('Wypłynęło 351 mln USD.', self.F), ('W ciągu 5 ostatnich sesji 351 mln USD.', F2), ('W ciągu 7 ostatnich sesji 351 mln USD.', self.F), ('', self.F), ('W ciągu 5 ostatnich sesji 351 mln USD.', None)):
+            self.assertEqual(d(t, F), t)
+
+    def test_kontrola_ma_ostatnie_slowo(self):
+        m = self._m(); t = 'W ciągu 5 ostatnich sesji wypłynęło 351 mln USD.'
+        self.assertIn('(do 23 grudnia)', m.z_okresem(t, self.F, False, lambda x: None)); self.assertEqual(m.z_okresem(t, self.F, False, lambda x: 'zła długość'), t)
+        w = m.z_okresem('Z funduszy wypłynęło 351 mln USD.', self.F, False, lambda x: None); self.assertEqual(w.count('(do 23 grudnia)'), 1, 'okres dopisany razem z dniem — bez drugiej daty')

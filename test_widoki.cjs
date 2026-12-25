@@ -8092,6 +8092,8 @@ test('v132: wycena — panel z nagranego pliku: 4 kafle z dniem i wiekiem, stref
   assert.ok(out.includes('<span>wy.k.nupl</span><b>0.37<small>wy.zone{"z":"wy.z.nupl.2"}</small>') && out.includes('<small>wy.k.nupl.p{"p":"37"}</small>'), 'NUPL 0,365589 → 0,37 — optymizm / niepokój, 37% to niezrealizowany zysk netto');
   const n36 = wy132.clone(wy132.FILE); n36.cm.last.nupl = 0.364973; const o36 = wy132.run(n36).el.innerHTML;
   assert.ok(o36.includes('<b>0.36<small>') && o36.includes('wy.k.nupl.p{"p":"36"}') && !o36.includes('"p":"37"'), 'przegląd v132 (2): NUPL 0,364973 (02.10 na żywo) — 0,36 / 36%, jedno zaokrąglenie');
+  const n00 = wy132.clone(wy132.FILE); n00.cm.last.mvrv = 0.9953; n00.cm.last.nupl = -0.0047; const o00 = wy132.run(n00).el.innerHTML;   /* v756: 24.12 na żywo „1,00”, „0,00” i „0%” obok „poniżej średniej ceny zakupu” */
+  assert.ok(o00.includes('<span>wy.k.mvrv</span><b>0.995<small>') && /<b>[−-]0\.005<small>wy\.zone/.test(o00) && o00.includes('wy.k.nupl.l{"p":"0.5"}'), 'przy samej granicy trzy miejsca po przecinku');
   assert.ok(/<span>wy\.k\.sopr<\/span><b>1\.002<small>wy\.k\.sopr\.day\{"d":"[^"]+","v":"1\.0019"\}<\/small><small>wy\.k\.sopr\.p\{"p":"<span class=\\"pos\\">\+0\.2%<\/span>"\}<\/small><small>wy\.k\.sopr\.late\{"n":"7"\}<\/small><\/b>/.test(out), 'SOPR: średnia 7 dni, dzień według źródła, z zyskiem, 7 dni opóźnienia');   /* v322 (pkt 5): zysk sprzedających w kolorze znaku */
   assert.equal((out.match(/<small class="mtxt">wy\.asof\{"d":"[^"]+"\} · age\(2026-09-26\)<\/small>/g) || []).length, 3, 'trzy kafle z dniem danych 26.09 i wiekiem');
   assert.equal((out.match(/<small class="mtxt">wy\.asof\{"d":"[^"]+"\} · age\(2026-09-20\)<\/small>/g) || []).length, 1, 'SOPR z dniem 20.09 i wiekiem');
@@ -36101,7 +36103,7 @@ test('v456 (F11Z38): dług na akcjach w USA — cztery kafle (saldo ze zmianą m
   const K = nkg456.mk('pl', nkg456.files(), {open: true}), h = nkg456.blk(K.html(), nkg456.H[2]), T = nkg456.tiles(h), w = 'dane za wrzesień 2026 · wiek(2026-09)';
   assert.equal(T.length, 4); assert.deepEqual(T.map(x => x.label), ['Dług na akcjach', 'Rekord', 'Na tle 5 lat', 'Wolne środki klientów']); assert.ok(T.every(x => x.when === w));
   assert.equal(T[0].val, nkg456.fmt(L[1] / 1e6, 2) + ' bln USD'); assert.equal(T[0].val, '1,48 bln USD'); assert.deepEqual(T[0].lines, [nkg456.dir(nkg456.pc(L[1], B[1]), 1, ' % m/m'), nkg456.dir(nkg456.pc(L[1], Y[1]), 1, ' % r/r')]);
-  assert.deepEqual(T[0].lines.map(x => x[0]), ['pos', 'pos']); assert.equal(T[1].val, '1,50 bln USD'); assert.deepEqual(T[1].lines, [['pc', 'najwyżej w czerwiec 2026'], ['pc', 'obecnie ' + Math.round(L[1] / P.mx[0] * 100) + '% rekordu']]);
+  assert.deepEqual(T[0].lines.map(x => x[0]), ['pos', 'pos']); assert.equal(T[1].val, '1,50 bln USD'); assert.deepEqual(T[1].lines, [['pc', 'najwyżej: czerwiec 2026'], ['pc', 'obecnie ' + Math.round(L[1] / P.mx[0] * 100) + '% rekordu']]);
   assert.equal(T[2].val, Math.round(P.p5) + '%'); assert.deepEqual(T[2].lines, [['pc', 'miesięcy z ostatnich 5 lat miało niższe saldo']]);
   assert.equal(T[3].val, nkg456.fmt(L[2] / 1e6, 2) + ' bln USD'); assert.deepEqual(T[3].lines, [nkg456.dir(nkg456.pc(L[2], B[2]), 1, ' % m/m'), nkg456.dir(nkg456.pc(L[2], Y[2]), 1, ' % r/r')]);
   const ch = K.lines.filter(l => /dług na akcjach i wolne środki/.test(l.o.aria)); assert.equal(ch.length, 1); assert.deepEqual(ch[0].L.map(s => s.d.length), [61, 61]); assert.deepEqual(ch[0].L.map(s => s.n), ['Dług na akcjach', 'Wolne środki klientów']);
@@ -36825,7 +36827,7 @@ test('v460 (F11Z42): Brazylia — saldo dnia funduszy akcji, mieszanych i dłuż
   [['ac', 0], ['mm', 1], ['rf', 2]].forEach(([k, n]) => {
     const i = IDX[k], v = a[i], d = az460.dec(v);
     assert.equal(T[n].val, az460.sg(v, d, u)); assert.ok(T[n].valHtml.includes(`class="${az460.cls(v, d)}"`));
-    assert.deepEqual(T[n].lines, [['pc', `5 sesji: ${az460.fmt(s5(i), az460.dec(s5(i)))} ${u}`], ['pc', `${az460.fmt(v / L.c[k][2] * 100, 2)}% aktywów funduszy`]]);
+    assert.deepEqual(T[n].lines, [['pc', `5 sesji: ${az460.fmt(s5(i), az460.dec(s5(i)))} ${u}`], ['pc', `${Math.round(v / L.c[k][2] * 1e4) > 0 ? '+' : ''}${az460.fmt(v / L.c[k][2] * 100, 2)}% aktywów funduszy`]]);
   });
   const all = a[1] + a[2] + a[3] + a[4], all5 = s5(1) + s5(2) + s5(3) + s5(4); assert.equal(T[3].val, az460.sg(all, az460.dec(all), u)); assert.deepEqual(T[3].lines, [['pc', `5 sesji: ${az460.fmt(all5, az460.dec(all5))} ${u}`]]);
   assert.equal(a[0], '2026-10-14', 'ostatni kompletny dzień z nagrań (15.10 miał 93% funduszy — pominięty)'); assert.equal(T[2].val, '+27,4 mld BRL'); assert.ok(T[2].valHtml.includes('class="pos"'), 'fixtura: fundusze dłużne dostały w ostatnim kompletnym dniu napływ netto — zielony');
@@ -41824,8 +41826,10 @@ test('v745: odmiana po liczbie — „43 sesje”, „12 372 kontrakty”; po pr
   const p = dt744('pl');
   for (const [a, b] of [['Udział krótkiej sprzedaży: 43 sesji', 'Udział krótkiej sprzedaży: 43 sesje'], ['12\u202f372 kontraktów', '12\u202f372 kontrakty'], ['−7953 kontraktów', '−7953 kontrakty'], ['fundusze netto −205 852 kontraktów = −11,0% z 1 866 252 otwartych pozycji', 'fundusze netto −205 852 kontrakty = −11,0% z 1 866 252 otwartych pozycji'],
     ['tys. BTC: 63 dób', 'tys. BTC: 63 doby'], ['bitcoin +3% — 63 wspólnych dni', 'bitcoin +3% — 63 wspólnych dni'], ['Aktywa Banku Kanady: 104 ostatnich tygodni', 'Aktywa Banku Kanady: 104 ostatnie tygodnie'], ['749 424 uncji trojańskich', '749 424 uncje trojańskie'], ['złota, 24 miesięcy', 'złota, 24 miesiące'], ['(52 tygodni)', '(52 tygodnie)'], ['wykres, 262 pozycji', 'wykres, 262 pozycje']]) assert.equal(p(a), b === 'bitcoin +3% — 63 wspólnych dni' ? 'bitcoin +3% — 63 wspólne dni' : b);
-  for (const s of ['w ciągu 22 sesji', 'z 22 sesji', 'ostatnie 22 sesji', '12 sesji', '113 dób', '1 312 kontraktów', '5 sesji', '25 tygodni', 'suma 4 kwartałów', 'średnia z 3 miesięcy', '4 kwartałówka']) assert.equal(p(s), s, s);
+  for (const s of ['w ciągu 22 sesji', 'z 22 sesji', '12 sesji', '113 dób', '1 312 kontraktów', '5 sesji', '25 tygodni', 'suma 4 kwartałów', 'średnia z 3 miesięcy', '4 kwartałówka']) assert.equal(p(s), s, s);
   assert.equal(dt744('en')('43 sesji'), '43 sesji');
+  /* v756 */ for (const [a, b] of [['za 253 bloków, ok. 27 gru', 'za 253 bloki, ok. 27 gru'], ['ostatnie 22 sesji', 'ostatnie 22 sesje'], ['Ostatnie 23 sesji w mln', 'Ostatnie 23 sesje w mln'], ['24 giełd z danymi', '24 giełdy z danymi'], ['Rynek akcji: 32 krajów Europy', 'Rynek akcji: 32 kraje Europy'], ['(674 papierów wartościowych)', '(674 papiery wartościowe)'], ['co 3 miesięcy', 'co 3 miesiące']]) assert.equal(p(a), b);
+  for (const s of ['za 255 bloków', 'z 423 spółek', 'spoza 22 krajów', '5,3 kontraktów', 'dla 23 giełd', 'daleko 22 sesji', '112 krajów']) assert.equal(p(s), s, s);
 });
 test('v745: podziałki osi mają tyle miejsc po przecinku, ile trzeba; RWA bez kolumny samych kresek; likwidacje z liczbą giełd', () => {
   const ax = v157.run(v157.KIT, v157.ENV(), 'wkAx');
