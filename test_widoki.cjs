@@ -21854,7 +21854,7 @@ test('v341 (F5Z3): zboża dziennie — pięć bloków po bloku Polski i przed sz
   /* miejsce w kodzie: funkcje przed renderSu (w bloku panelu), wywołanie po bloku Polski i przed szlakami, słuchacz i zegar za startem panelu, przed słuchaczem raportów */
   const r0 = html.indexOf('function renderSu(){'), z0 = html.indexOf('/* ===================== v341 (F5Z3): ZBOŻA DZIENNIE');
   assert.ok(z0 > html.indexOf('/* ===================== v295g: SUROWCE') && z0 > html.indexOf('/* ===================== v320: SUROWCE — RAPORTY MIESIĘCZNE') && z0 < r0, 'funkcje bloków w bloku panelu surowców, przed renderSu');
-  assert.ok(/\+su3D\(\)\+\(typeof polJest==='function'&&polJest\(\)\?'':plD\(\)\+(?:\(typeof \w+==='function'\?\w+\(\):''\)\+)*''\)\+(?:\(typeof \w+==='function'\?\w+\(\):''\)\+)*zdBlks\(\)\+\n    (?:\(typeof \w+==='function'\?\w+\(\):''\)\+)*szBlk\(\)\+`<p class="pfoot">/.test(html), 'po bloku Polski, przed szlakami i stopką');
+  assert.ok(/\+su3D\(\)\+\(typeof polJest==='function'&&polJest\(\)\?'':plD\(\)\+(?:\(typeof \w+==='function'\?\w+\(\):''\)\+)*''\)\+(?:\(typeof \w+==='function'\?\w+\(\):''\)\+)*zdBlks\(\)\+\n    (?:(?:\(blkGosc\('[\w-]+'\)\?'':)?\(typeof \w+==='function'\?\w+\(\):''\)\)?\+)*szBlk\(\)\+`<p class="pfoot">/.test(html), 'po bloku Polski, przed szlakami i stopką');
   const l0 = html.indexOf("document.addEventListener('click',e=>{const tg=e.target;if(tg&&tg.closest&&tg.closest('#g-surowce details#su-b-zd>summary,#g-surowce details#su-b-zf>summary,#g-surowce details#su-b-zy>summary,#g-surowce details#su-b-zu>summary,#g-surowce details#su-b-zn>summary'))zdLoad();});");
   assert.ok(l0 > html.indexOf('\nsuLoad();suAuto();try{new MutationObserver') && l0 < html.indexOf('/* v321 (decyzja właściciela 10.10.2026): kafelki GLOBAL') && l0 < html.indexOf('/* v320: raporty miesięczne o surowcach — plik data/surowce-raporty.json dopiero') && l0 < html.indexOf('/* ===================== v98: USA — energia'), 'słuchacz za startem panelu, przed kodem kafelków v321 i słuchaczem raportów (poza ich wycinkami)');
   assert.ok(!su295.blk.includes('zdLoad(1)') && !su295.blk.includes('su-b-zd>summary') && !zd341.code.includes('addEventListener(') && !zd341.code.includes('setInterval(') && !zd341.code.includes('setTimeout'), 'kod bloków bez słuchaczy i zegarów — liczba słuchaczy i zegarów panelu bez zmian');
@@ -28367,7 +28367,7 @@ test('v384: strona — słownik v384 jest ostatnim, czysty JSON z jedną linią 
   const mm = [...html.matchAll(/^const EXTRA(\d+)=(\{.*\});\nfor\(const l in EXTRA\1\)if\(I18N\[l\]\)Object\.assign\(I18N\[l\],EXTRA\1\[l\]\);$/gm)], mine = mm.filter(m => m[2].includes('"bs2.t"'));
   assert.equal(mine.length, 1); assert.ok(+mm[mm.length - 1][1] >= +mine[0][1], 'słownik v384 liczony jako kolejny po najwyższym; kolejne słowniki mają wyższe numery');
   const D = JSON.parse(mine[0][2]); assert.deepEqual(Object.keys(D).sort(), [...L10_384].sort()); assert.equal(Object.keys(D.pl).length, 108); assert.ok(Object.keys(D.pl).every(k => k.startsWith('bs2.')));
-  assert.equal(html.split("(typeof bs2D==='function'?bs2D():'')").length, 2, 'hook raz'); assert.ok(/\(typeof bs2D==='function'\?bs2D\(\):''\)(\+\(typeof \w+==='function'\?\w+\(\):''\))*\+szBlk\(\)\+/.test(html), 'hook po bs2D (i kolejnych blokach), przed sektorami');
+  assert.equal(html.split("(typeof bs2D==='function'?bs2D():'')").length, 2, 'hook raz'); assert.ok(/\(blkGosc\('g-em2'\)\?'':\(typeof bs2D==='function'\?bs2D\(\):''\)\)\+\(blkGosc\('g-azja2'\)\?'':\(typeof inxD==='function'\?inxD\(\):''\)\)\+szBlk\(\)\+/.test(html), 'hook po bs2D (i kolejnych blokach), przed sektorami');
   assert.ok(html.indexOf('/* v384 (F11Z5): BIS — kredyt, obsługa długu') > html.indexOf('/* v371 (F3Z1): koniec */') && html.indexOf('/* v384 (F11Z5): koniec */') < html.indexOf('\nsuLoad();suAuto();'), 'moduł w zakresie panelu surowców (cięcie testów)');
   assert.equal((bs2t.code.match(/srvJSON\('bis2'\)/g) || []).length, 1, 'jedno miejsce pobrania');
   assert.ok(!/suLoad\(\)[^\n]*bis2|SRV_LD[^\n]*bis2|SRV_GR\['bis2'\]/.test(html), 'plik nie jest w ładowarce startowej — tylko po rozwinięciu');
@@ -42400,4 +42400,28 @@ test('v791: oznaki recesji w USA — kafle, zdania z trafieniami i fałszywymi a
   const e = mk('en', {'oznaki-recesji': D}), en = e.txt(); assert.deepEqual(e.errs, []); assert.ok(/US: is a recession coming\? .*\+0\.68 pp no warning/.test(en) && /Neither of the two signs/.test(en) && !/[ąęółśżźć]|undefined|\{\w+\}/.test(en), en);
   for (const z of [{}, {u: {od: '1948-01', v: u.slice(0, 50)}}, {d: ['2026-12-23', null]}, {tab: tab.slice(3)}, {u: {od: '1948-01', v: [...u, null]}}, {sk: null}]) assert.ok(/Dane chwilowo niedostępne/.test(mk('pl', Object.keys(z).length ? {'oznaki-recesji': {...D, ...z}} : {}).txt()), JSON.stringify(z).slice(0, 60));
   assert.ok(html.includes('<rect class="wk-vb" x="${wkF2(a)}" y="0" width="${wkF2(b-a)}" height="100"/>') && /\.wk-vb\{fill:/.test(html), 'pasy recesji na wykresie');
+});
+
+
+/* ===================== v792: bloki w swoich kartach ===================== */
+test('v792: „Rynki wschodzące i świat” w karcie rynków wschodzących, „Indie” w karcie Azji — raz, z tym samym wyglądem; otwarty blok zostaje otwarty; bez karty zostają w surowcach', () => {
+  const kawalek = (a, b) => { const i = html.indexOf(a), j = html.indexOf(b, i); assert.ok(i > 0 && j > i, a); return html.slice(i, j); };
+  for (const [fn, body, X, slow, blok, id] of [['renderEm2', 'emBody', 'EM2', 'em457', 'bs2D', 'su-b-bs2'], ['renderAzm', 'azmBody', 'AZM', 'az460', 'inxD', 'su-b-inx']]) {
+    const g = fn === 'renderEm2' ? 'emGosc' : 'azmGosc', src = kawalek(`function ${g}(){`, `/* pobranie pliku: jedno naraz`);
+    const ob = {}, el = {hidden: true, _h: '', open: new Set(), set innerHTML(v) { this._h = v; this.open = new Set(); }, get innerHTML() { return this._h; },
+      querySelectorAll() { return [...this.open].map(i => ({id: i})); }, querySelector(q) { const i = q.slice(1), T = this; return this._h.includes(`id="${i}"`) ? {set open(v) { if (v) T.open.add(i); }} : null; }};
+    let otwarta = false; const pob = [];
+    const f = new Function('$', 't', X, blok, 'engDate', 'icoWrap', 'azmFl', fn === 'renderEm2' ? 'emLoad' : 'azmLoad', `${X === 'EM2' ? 'EM2_PARTS' : 'AZM_PARTS'}`, 'emObj', 'azmObj', ...['emZa', 'emIn', 'emIl', 'emWb', 'emZaHtml', 'emInHtml', 'emIlHtml', 'emWbHtml', 'azmJp', 'azmKr', 'azmCn', 'azmBr', 'azmJpHtml', 'azmKrHtml', 'azmCnHtml', 'azmBrHtml'],
+      `'use strict';${src}\nreturn {${fn}, ${body}};`)(() => el, k => k, ob, () => `<details id="${id}"></details>`, x => x, x => x, () => '', () => pob.push(1), [], () => true, () => true, ...Array(16).fill(() => ''));
+    Object.assign(ob, {on: true, j: null, x: false}); f[fn](); assert.equal(el.innerHTML.split(`id="${id}"`).length, 2, fn + ': blok jest, zanim wczyta się plik karty');
+    ob.x = true; f[fn](); assert.ok(el.innerHTML.includes(slow + '.err') && el.innerHTML.includes(`id="${id}"`), fn + ': błąd pliku karty nie chowa bloku');
+    Object.assign(ob, {j: {at: '2026-12-26T08:00:00+00:00', ok: {}}, x: false}); f[fn](); assert.equal(el.innerHTML.split(`id="${id}"`).length, 2, fn); assert.ok(el.innerHTML.indexOf(`id="${id}"`) < el.innerHTML.indexOf('class="pfoot"'), fn + ': przed stopką');
+    assert.deepEqual([...el.open], []); el.open.add(id); f[fn](); assert.deepEqual([...el.open], [id], fn + ': otwarty blok zostaje otwarty');
+    assert.deepEqual([otwarta, pob.length], [false, 0], 'zwinięta karta niczego nie pobiera');
+  }
+  const load = (nazwa, blok, karta, rys) => { const src = kawalek(`function ${nazwa}(){`, '\n/* rozwinięcie bloku'); const R = [], S = {l: false, j: null, x: false, t: 0, e: 0};
+    for (const jest of [true, false]) { R.push([]); new Function(blok, 'srvJSON', blok === 'BS2' ? 'bs2Ok' : 'inxOk', 'renderSu', rys, 'blkGosc', `'use strict';${src}\n${nazwa}();`)({...S}, () => ({then(f) { f({}); return this; }}), () => true, () => R[R.length - 1].push('su'), () => R[R.length - 1].push(karta), id => jest && id === karta); }
+    return R; };
+  assert.deepEqual(load('bs2Load', 'BS2', 'g-em2', 'renderEm2'), [['g-em2'], ['su']]); assert.deepEqual(load('inxLoad', 'INX', 'g-azja2', 'renderAzm'), [['g-azja2'], ['su']], 'po pobraniu rysuje się karta, w której stoi blok');
+  const css = kawalek('/* v792: te same style bloków', '\n#g-surowce'); assert.ok(css.includes(':is(#su-b-bs2,#su-b-inx).su-pl>summary{') && css.includes(':is(#su-b-bs2,#su-b-inx).su-bs2 .wk-ch .bs1{') && css.includes(':is(#su-b-bs2,#su-b-inx).su-inx .wk-ch .ix1{') && css.includes(':is(#su-b-bs2,#su-b-inx) .wk-ch .pos{') && !css.includes('#g-'), 'style tylko dla samych bloków');
 });
