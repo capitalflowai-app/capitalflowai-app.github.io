@@ -1,4 +1,4 @@
-{"v": 1, "at": "2026-12-26T01:14:51+00:00",
+{"v": 1, "at": "2026-12-26T01:35:50+00:00",
 "p": {
 "aukcje/last/*/accepted_bln": {"w": 100},
 "aukcje/last/*/btc": {"w": 100},
@@ -1485,7 +1485,7 @@
 "surowce/st/*/at": {"w": 100},
 "surowce/st/*/baza": {"w": 4},
 "surowce/st/*/cfg": {"w": 8},
-"surowce/st/*/err": {"w": 14},
+"surowce/st/*/err": {"w": 16},
 "surowce/st/*/kontrola": {"w": 4},
 "surowce/st/*/pelne": {"w": 4},
 "surowce/st/*/pub": {"w": 4},
