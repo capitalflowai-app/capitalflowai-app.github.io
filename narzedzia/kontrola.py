@@ -10270,16 +10270,16 @@ def plynnosc_kontrola(soma, eu, hf, inst=None, now=None):
 # Trzy pliki zbieracza czytane z plików strony (bez zapytań): (1) wiek dnia danych: rezerwy — środa, wydanie w czwartek 8 dni później (próg 11 dni), dealerzy — środa, wydanie po ok. 15 dniach
 # od poprzedniej środy (19 dni), aukcje — wydania ok. 7. i 22. dnia miesiąca (32 dni); (2) spójność: dni rosnące, liczby w granicach, rekord dealerów nie mniejszy od ostatniej wartości,
 # suma grup kupujących = razem; (3) zgodność z osobnym plikiem tego samego urzędu (aukcje.json — wyniki aukcji): ta sama kwota emisji. Najwyżej ⚠️; brak pliku zgłasza pętla PLIKI.
-for _n_ in ('rezerwy-fed', 'dealerzy', 'aukcje-kto', 'japonia-kto', 'usa-kto', 'emisje-usa', 'emisje-ue', 'emisje-gb', 'norwegia', 'dlug-panstw', 'mieszkania', 'mieszkania-chiny', 'wycena-gield', 'oznaki-recesji', 'handel-swiatowy', 'upadlosci', 'zyski-firm', 'zyski-usa', 'place'):   # v767: + Japonia i kupujący w USA
+for _n_ in ('rezerwy-fed', 'dealerzy', 'aukcje-kto', 'japonia-kto', 'usa-kto', 'emisje-usa', 'emisje-ue', 'emisje-gb', 'norwegia', 'dlug-panstw', 'mieszkania', 'mieszkania-chiny', 'wycena-gield', 'oznaki-recesji', 'handel-swiatowy', 'upadlosci', 'zyski-firm', 'zyski-usa', 'place', 'gpw'):   # v767: + Japonia i kupujący w USA
     PLIKI.insert(PLIKI.index('krypto-dzien'), _n_)   # przed plikami krypto dziennie (test: PLIKI[-2:] bez zmian)
     LIMIT_MIN[_n_] = 48 * 60
-AW_BEZ_BLEDU.update({k_: 'pieniądz i dług USA — część z błędem zostaje z datą (v766); wiek danych w wierszu świeżości' for k_ in ('rezerwy_fed', 'dealerzy', 'aukcje_kto', 'japonia_kto', 'usa_kto', 'emisje_usa', 'emisje_ue', 'emisje_gb', 'norwegia', 'dlug_panstw', 'mieszkania', 'mieszkania_chiny', 'wycena_gield', 'oznaki_recesji', 'handel_swiatowy', 'upadlosci', 'zyski_firm', 'zyski_usa', 'place')})
+AW_BEZ_BLEDU.update({k_: 'pieniądz i dług USA — część z błędem zostaje z datą (v766); wiek danych w wierszu świeżości' for k_ in ('rezerwy_fed', 'dealerzy', 'aukcje_kto', 'japonia_kto', 'usa_kto', 'emisje_usa', 'emisje_ue', 'emisje_gb', 'norwegia', 'dlug_panstw', 'mieszkania', 'mieszkania_chiny', 'wycena_gield', 'oznaki_recesji', 'handel_swiatowy', 'upadlosci', 'zyski_firm', 'zyski_usa', 'place', 'gpw_ix', 'gpw_ak')})
 PUK_ETYKIETA = {'rezerwy-fed': 'USA: rezerwy banków w Fed (tygodniowo, stan na środę)', 'dealerzy': 'USA: obligacje u głównych dealerów (tygodniowo)', 'aukcje-kto': 'USA: kto kupuje na aukcjach (dwa razy w miesiącu)',
                 'japonia-kto': 'Japonia: kto inwestuje za granicą (miesięcznie)', 'usa-kto': 'USA: kto kupuje akcje i obligacje (kwartalnie)',
                 'emisje-usa': 'USA: nowe akcje i obligacje firm (miesięcznie)', 'emisje-ue': 'Strefa euro i kraje UE: nowe akcje i obligacje firm (miesięcznie)',
                 'emisje-gb': 'Wielka Brytania: nowe akcje i obligacje firm (miesięcznie)', 'norwegia': 'Norwegia: zakupy państwowego funduszu (kwartalnie)',
-                'dlug-panstw': 'Dług państw (dwa razy w roku)', 'mieszkania': 'Ceny mieszkań (kwartalnie)', 'mieszkania-chiny': 'Ceny mieszkań w Chinach (miesięcznie)', 'wycena-gield': 'Wycena giełd (kwartalnie)', 'oznaki-recesji': 'USA: oznaki recesji (miesięcznie)', 'handel-swiatowy': 'Handel światowy (miesięcznie)', 'upadlosci': 'Upadłości firm w Europie (kwartalnie)', 'zyski-firm': 'Zyski firm w Europie (kwartalnie)', 'zyski-usa': 'Zyski firm w USA (kwartalnie)', 'place': 'Płace a inflacja (kwartalnie)'}
-PUK_DNI = {'rezerwy-fed': 11, 'dealerzy': 19, 'aukcje-kto': 32, 'japonia-kto': 48, 'usa-kto': 178, 'emisje-usa': 70, 'emisje-ue': 70, 'emisje-gb': 70, 'norwegia': 170, 'dlug-panstw': 230, 'mieszkania': 200, 'mieszkania-chiny': 56, 'wycena-gield': 178, 'oznaki-recesji': 45, 'handel-swiatowy': 95, 'upadlosci': 160, 'zyski-firm': 215, 'zyski-usa': 178, 'place': 188}   # Japonia: miesiąc danych wychodzi ok. 8. dnia następnego miesiąca; USA: kwartał wychodzi ok. 71 dni po końcu, więc przed następnym ma ok. 163 dni
+                'dlug-panstw': 'Dług państw (dwa razy w roku)', 'mieszkania': 'Ceny mieszkań (kwartalnie)', 'mieszkania-chiny': 'Ceny mieszkań w Chinach (miesięcznie)', 'wycena-gield': 'Wycena giełd (kwartalnie)', 'oznaki-recesji': 'USA: oznaki recesji (miesięcznie)', 'handel-swiatowy': 'Handel światowy (miesięcznie)', 'upadlosci': 'Upadłości firm w Europie (kwartalnie)', 'zyski-firm': 'Zyski firm w Europie (kwartalnie)', 'zyski-usa': 'Zyski firm w USA (kwartalnie)', 'place': 'Płace a inflacja (kwartalnie)', 'gpw': 'Polska: indeksy i notowania giełdy (dziennie)'}
+PUK_DNI = {'rezerwy-fed': 11, 'dealerzy': 19, 'aukcje-kto': 32, 'japonia-kto': 48, 'usa-kto': 178, 'emisje-usa': 70, 'emisje-ue': 70, 'emisje-gb': 70, 'norwegia': 170, 'dlug-panstw': 230, 'mieszkania': 200, 'mieszkania-chiny': 56, 'wycena-gield': 178, 'oznaki-recesji': 45, 'handel-swiatowy': 95, 'upadlosci': 160, 'zyski-firm': 215, 'zyski-usa': 178, 'place': 188, 'gpw': 7}   # Japonia: miesiąc danych wychodzi ok. 8. dnia następnego miesiąca; USA: kwartał wychodzi ok. 71 dni po końcu, więc przed następnym ma ok. 163 dni
 PUK_SUMA_MLN = 5.0      # mln: osiem grup zaokrąglonych do miliona wobec sumy
 PUK_ZGODA_MLN = 60.0    # mln: kwota tej samej emisji w dwóch plikach (w 10 emisjach z XI–XII 2026 największa różnica 4)
 
@@ -10320,6 +10320,25 @@ def pieniadz_usa_kontrola(files, now=None):
             w_ = wiek_danych(W[-1][0], 'day', 'k', now) if W else None
             if w_ is None or w_ > PUK_DNI[n] * 1440:
                 out['uwagi'].append(f'{lab}: wpłaty do funduszu z {W[-1][0] if W else "?"}')
+            continue
+        if n == 'gpw':   # v800: każda część i każdy indeks z własną datą; zmiany liczone od nowa z kursów niemożliwe (plik ma tylko wynik), więc: komplet, granice, sumy i skład
+            ix_, ak_ = (x if isinstance(x, dict) else {} for x in (j.get('ix'), j.get('ak')))
+            S_ = ix_.get('s') if isinstance(ix_.get('s'), dict) else {}
+            R_ = ak_.get('r') if isinstance(ak_.get('r'), list) else []
+            star = [k_ for k_, w_ in S_.items() if (wiek_danych(str(w_.get('a')), 'day', 'k', now) or 1e9) > PUK_DNI[n] * 1440]
+            if star or (wiek_danych(str(ak_.get('asof')), 'day', 'k', now) or 1e9) > PUK_DNI[n] * 1440:
+                out['uwagi'].append(f'{lab}: starsze niż {PUK_DNI[n]} dni — notowania z {ak_.get("asof") or "?"}, indeksy: {", ".join(star[:4]) or "świeże"}')
+            if len(S_) < 35 or any(_pl_k_num(w_.get('v')) is None or w_['v'] <= 0 or not isinstance(w_.get('z'), list) or len(w_['z']) != 3 or any(x is not None and (_pl_k_num(x) is None or not -99 < x < 900) for x in w_['z']) for w_ in S_.values()):
+                zle.append(f'{lab}: indeksów {len(S_)} z 39 albo liczba poza granicami')
+            if len(R_) < 300 or any(not isinstance(r, list) or len(r) not in (5, 6) or _pl_k_num(r[2]) is None or r[2] <= 0 or _pl_k_num(r[4]) is None or r[4] < 0 for r in R_):
+                zle.append(f'{lab}: spółek {len(R_)} (min. 300) albo zły kształt wiersza')
+            elif abs(sum(r[4] for r in R_) - (ak_.get('ob') or 0)) > max(5.0, (ak_.get('ob') or 0) * 0.001) or ak_.get('n') != [sum(1 for r in R_ if r[3] is not None and r[3] > 0), sum(1 for r in R_ if r[3] is not None and r[3] < 0), sum(1 for r in R_ if r[3] == 0), sum(1 for r in R_ if r[3] is None)]:
+                zle.append(f'{lab}: obrót albo liczba spółek w górę i w dół nie wynika z tabeli')
+            sk_, zn_ = ak_.get('sk') if isinstance(ak_.get('sk'), dict) else {}, {r[0] for r in R_ if isinstance(r, list) and r}
+            for k_, ile_ in (('WIG20', 20), ('mWIG40', 40), ('sWIG80', 80)):
+                w_ = (sk_.get(k_) or {}).get('r') or []
+                if abs(len(w_) - ile_) > 2 or abs(sum(x[1] for x in w_) - 100) > 0.5 or len({x[0] for x in w_} - zn_) > 2:
+                    zle.append(f'{lab}: skład {k_} ma {len(w_)} spółek, udziały inne niż 100% albo spółki spoza tabeli')
             continue
         if n == 'place':   # v799: realna zmiana ma wynikać z płac i cen (zaokrąglenia ±0,2 pkt)
             kr_ = j.get('k') if isinstance(j.get('k'), dict) else {}

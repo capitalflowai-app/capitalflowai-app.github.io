@@ -38097,6 +38097,7 @@ def main():
     upadlosci()   # v797: upadłości i nowe firmy w Europie
     zyski_firm()   # v798: zyski firm w Europie i USA
     place()   # v799: płace a inflacja
+    gpw()   # v800: giełda w Warszawie — indeksy i notowania spółek
     emisje()   # v782: nowe akcje i obligacje firm — USA, strefa euro i kraje UE
     # v355 (zwiad 2): salda TARGET krajów strefy euro (EBC, miesięcznie): najwyżej raz na dobę; awaria albo bramka (suma sald ≠ 0) = poprzedni plik i błąd
     prev_tg = previous('target')
@@ -39894,6 +39895,200 @@ def place():
 
 
 ZRODLA_META.update({'place': ('eurostat', 'bls')})   # te same instytucje co dotąd — liczba źródeł bez zmian
+
+
+# ===================== v800: GIEŁDA W WARSZAWIE — branże, wszystkie indeksy i notowania spółek (data/gpw.json) =====================
+# Decyzja właściciela z 26.12.2026: pokazywać wszystkie notowania i indeksy już teraz. Dwie części, każda z własną datą; awaria = poprzednia część z jej dniem, nigdy zero.
+#  ix — zamknięcia 39 indeksów (14 branż, 25 pozostałych; pięć głównych jest w polska-rynek.json): ten sam kanał wykresów co PLR_GPW_URL, po GPQ_GRUPA indeksów na zapytanie i najwyżej
+#       GPQ_NA_PRZEBIEG zapytania na przebieg (15 naraz serwer odrzuca). W pliku: ostatnie zamknięcie, zmiana w sesji, w miesiącu (21 sesji) i w roku oraz zamknięcia tygodni do małego wykresu.
+#  ak — tabela notowań wszystkich spółek po sesji. Tabela NIE podaje dnia, więc: czytana tylko poza godzinami sesji, a dzień jest pewny dopiero, gdy wartość WIG z tabeli indeksów równa się
+#       zamknięciu WIG z ostatniego dnia w polska-rynek.json. Skład WIG20, mWIG40 i sWIG80 (udział w indeksie) — jeden na przebieg, odświeżany co tydzień.
+GPQ_IX = tuple((n, 'PL999999' + i, 'b') for n, i in (('WIG-BANKI', '9904'), ('WIG-BUDOW', '9896'), ('WIG-CHEMIA', '9847'), ('WIG-ENERG', '9516'), ('WIG-GORNIC', '9466'), ('WIG-GRY', '8385'), ('WIG-INFO', '9771'),
+                                                      ('WIG-LEKI', '9250'), ('WIG-MEDIA', '9755'), ('WIG-MOTO', '9243'), ('WIG-NRCHOM', '9706'), ('WIG-ODZIEZ', '9268'), ('WIG-PALIWA', '9722'), ('WIG-SPOZYW', '9888'))) \
+    + tuple((n, 'PL999999' + i, 'x') for n, i in (('WIG30', '9375'), ('WIG140', '8377'), ('WIGdiv', '9482'), ('WIGdivplus', '6439'), ('WIG20TR', '9425'), ('WIG30TR', '9367'), ('mWIG40TR', '9078'), ('sWIG80TR', '9060'),
+                                                   ('WIGtechTR', '8583'), ('WIG.GAMES5', '8971'), ('WIGind', '6488'), ('WIGmed', '6496'), ('WIG.MS-BAS', '8989'), ('WIG.MS-ECM', '6470'), ('WIG.MS-FIN', '9003'),
+                                                   ('WIG-Poland', '9599'), ('WIG-Ukrain', '9458'), ('WIG-CEE', '9433'), ('CEEplus', '8948'), ('NCIndex', '9565'), ('NCFIndex', '6330'),
+                                                   ('WIG20TRlev', '6546'), ('WIG20TRsht', '6553'), ('mWIG40TRlv', '6504'), ('mWIG40TRsh', '6512')))
+GPQ_GRUPA, GPQ_NA_PRZEBIEG, GPQ_PONOW = 4, 2, 55      # indeksów w zapytaniu, zapytań na przebieg, minut do ponowienia
+GPQ_MIN, GPQ_SKOK, GPQ_TYG = 200, 0.25, 53             # najmniej sesji w odpowiedzi (400 dni ≈ 274), największa zmiana dzienna, tygodni w pliku
+GPQ_TAB = 'https://gpwbenchmark.pl/ajaxindex.php?action=GPWIndexes&start=showTable&tab=indexes&lang=PL'
+GPQ_AK = 'https://www.gpw.pl/ajaxindex.php?action=GPWQuotations&start=showTable&tab=all&lang=PL&type=&full=1&format=html'
+GPQ_SKL = 'https://gpwbenchmark.pl/ajaxindex.php?action=GPWIndexes&start=ajaxPortfolio&format=html&lang=PL&isin={i}'
+GPQ_SKLAD = (('WIG20', 'PL9999999987', 20), ('mWIG40', 'PL9999999912', 40), ('sWIG80', 'PL9999999979', 80))
+GPQ_AK_MIN, GPQ_AK_NAGL = 300, ('Nazwa', 'ISIN', 'Skrót', 'Waluta', 'Kurs odn.', 'Kurs ost. trans. / zamk.', 'Zm.do k.odn. (%)', 'Wart. obr. - skumul. (tys.)')   # 26.12.2026: 369 spółek
+GPQ_AK_KOL = (2, 3, 4, 5, 7, 12, 14, 24)               # kolumny tych nagłówków (nagłówek ma scalone oferty, więc numery sprawdza bramka: ISIN, waluta, suma obrotów)
+
+
+def _gpq_liczba(s):
+    """'157 630,48' / '-0,30' / '-' → liczba albo None."""
+    s = re.sub(r'[\s\u00a0]', '', str(s)).replace(',', '.').replace('−', '-')
+    return float(s) if re.fullmatch(r'[-+]?\d+(\.\d+)?', s) else None
+
+
+def _gpq_wiersze(htm):
+    """Tabela HTML → listy tekstów komórek (z ISIN odnośnika jako ostatnim polem, gdy jest)."""
+    cz = lambda x: re.sub(r'\s+', ' ', _html.unescape(re.sub(r'<[^>]+>', ' ', x))).strip()   # noqa: E731
+    return [([cz(c) for c in re.findall(r'<td.*?</td>', r, re.S)], (re.search(r'isin=(\w{12})', r) or [None, None])[1]) for r in re.findall(r'<tr.*?</tr>', str(htm), re.S)]
+
+
+def _gpq_poza_sesja(t):
+    """Czy na pewno nie trwa sesja (dni robocze 6:30–16:45 UTC = może trwać)."""
+    return t.weekday() >= 5 or not (6, 30) <= (t.hour, t.minute) < PLR_DUE
+
+
+def gpq_indeks(d):
+    """[[dzień, zamknięcie], …] → {'a': dzień, 'v': zamknięcie, 'z': [sesja, miesiąc, rok] w %, 't': [poniedziałek pierwszego tygodnia, [zamknięcia tygodni albo None]]}."""
+    if len(d) < GPQ_MIN:
+        raise RuntimeError(f'sesji {len(d)} (min. {GPQ_MIN})')
+    if any(not a[0] < b[0] or abs(b[1] / a[1] - 1) > GPQ_SKOK for a, b in zip(d, d[1:])):
+        raise RuntimeError('dni nie rosną albo skok w jeden dzień')
+    a, v = d[-1]
+    rok = [r for r in d if r[0] <= (_plr_dzien(a) - datetime.timedelta(days=365)).isoformat()]
+    pc = lambda x: None if x is None else round((v / x - 1) * 100, 2) + 0.0   # noqa: E731
+    W = {}
+    for dz, x in d:
+        t = _plr_dzien(dz)
+        W[t - datetime.timedelta(days=t.weekday())] = x
+    p1 = max(W)
+    T = [p1 - datetime.timedelta(days=7 * i) for i in range(GPQ_TYG - 1, -1, -1)]
+    T = T[next(i for i, t in enumerate(T) if t in W):]
+    return {'a': a, 'v': v, 'z': [pc(d[-2][1]), pc(d[-22][1]), pc(rok[-1][1] if rok and (_plr_dzien(a) - _plr_dzien(rok[-1][0])).days <= 372 else None)], 't': [T[0].isoformat(), [W.get(t) for t in T]]}
+
+
+def gpq_czesc_ix(prev, dzien, now_t):
+    """→ (część, stan, błąd). Tylko indeksy bez zamknięcia z dnia `dzien`; nieudane i spóźnione ponawiane najwcześniej po GPQ_PONOW min."""
+    S = dict(prev.get('s') or {}) if isinstance(prev, dict) else {}
+    P = dict(prev.get('p') or {}) if isinstance(prev, dict) else {}
+    wolno = lambda n: _plr_dt(P.get(n)) is None or (now_t - _plr_dt(P[n])).total_seconds() >= GPQ_PONOW * 60   # noqa: E731
+    B = [x for x in GPQ_IX if str((S.get(x[0]) or {}).get('a') or '') < dzien and wolno(x[0])][:GPQ_GRUPA * GPQ_NA_PRZEBIEG]
+    if not B:
+        return prev, 'cached', None
+    zle, od = [], (now_t.date() - datetime.timedelta(days=PLR_GPW_DNI)).isoformat()
+    for k in range(0, len(B), GPQ_GRUPA):
+        g = B[k:k + GPQ_GRUPA]
+        P.update({n: NOW for n, _i, _g in g})
+        try:
+            if k:
+                time.sleep(2)
+            j = json.loads((lambda s: s[s.find('['):])(_plr_get(PLR_GPW_URL + urllib.parse.quote(json.dumps([{'isin': i, 'mode': 'RANGE', 'from': od, 'to': now_t.date().isoformat()} for _n, i, _g in g], separators=(',', ':')), safe=''), 30)))
+        except Exception as e:   # noqa
+            zle.append(f'{g[0][0]}…: {str(e)[:60]}')
+            break
+        D = {x.get('isin'): x.get('data') for x in j if isinstance(x, dict)} if isinstance(j, list) else {}
+        for n, i, _g in g:
+            m = {}
+            for r in D.get(i) if isinstance(D.get(i), list) else []:
+                if isinstance(r, dict) and _plr_liczba(r.get('t')) and _plr_liczba(r.get('c')) and r['c'] > 0:
+                    m[(datetime.datetime.fromtimestamp(r['t'], datetime.timezone.utc) + datetime.timedelta(hours=3)).date().isoformat()] = round(float(r['c']), 2)
+            try:
+                w = gpq_indeks([[d, m[d]] for d in sorted(m) if d <= dzien])   # dzień po ostatnim pewnym zamknięciu = sesja w toku
+                if w['a'] >= str((S.get(n) or {}).get('a') or ''):
+                    S[n] = w
+            except (RuntimeError, IndexError) as e:
+                zle.append(f'{n}: {e}')
+    kres = (_plr_dzien(dzien) - datetime.timedelta(days=30)).isoformat()   # indeks, który od miesiąca nie ma nowych zamknięć, znika z pliku (błąd zostaje w meta)
+    S = {n: S[n] for n, _i, _g in GPQ_IX if n in S and S[n]['a'] >= kres}
+    if not S:
+        return None, False, '; '.join(zle)[:160] or 'brak indeksów'
+    return {'at': NOW, 'asof': max(w['a'] for w in S.values()), 's': S, 'p': {n: t for n, t in P.items() if str((S.get(n) or {}).get('a') or '') < dzien}}, not zle, '; '.join(zle)[:160] or None
+
+
+def gpq_akcje(htm):
+    """Tabela notowań → ([[skrót, nazwa, kurs, zmiana % albo None, obrót tys. zł]] od największego obrotu, {ISIN: skrót}, suma obrotów tys. zł)."""
+    nag = [re.sub(r'\s+', ' ', _html.unescape(re.sub(r'<[^>]+>', ' ', x))).strip() for x in re.findall(r'<th.*?</th>', str(htm), re.S)]
+    if any(n not in nag for n in GPQ_AK_NAGL):
+        raise RuntimeError('notowania: inne nagłówki tabeli')
+    R, IS, razem = [], {}, None
+    for c, _i in _gpq_wiersze(htm):
+        if 'Razem' in c:
+            razem = _gpq_liczba(c[-2])   # …, 'Razem', wolumen, obrót (tys.), ''
+            continue
+        if len(c) != 26:
+            continue
+        nz, isin, sk, wal, odn, kurs, zm, ob = (c[i] for i in GPQ_AK_KOL)
+        odn, kurs, zm, ob = map(_gpq_liczba, (odn, kurs, zm, ob))
+        if not re.fullmatch(r'[A-Z]{2}[A-Z0-9]{10}', isin) or not sk or not re.fullmatch(r'[A-Z]{3}', wal) or (kurs or odn or 0) <= 0 or (ob or 0) < 0:
+            raise RuntimeError(f'notowania: zły wiersz „{nz[:20]}”')
+        if kurs is not None and odn and (zm is None or abs((kurs / odn - 1) * 100 - zm) > 0.02 + 0.01 / odn):
+            raise RuntimeError(f'notowania: zmiana kursu „{nz[:20]}” nie wynika z kursów')
+        R.append([sk, re.sub(r'\s*/\s*\w+$', '', nz), kurs if kurs is not None else odn, zm if kurs is not None else None, round(ob or 0, 2), *([wal] if wal != 'PLN' else [])])   # szóste pole tylko przy innej walucie niż złoty
+        IS[isin] = sk
+    if len(R) < GPQ_AK_MIN or len({r[0] for r in R}) != len(R):
+        raise RuntimeError(f'notowania: {len(R)} spółek (min. {GPQ_AK_MIN}) albo powtórzone skróty')
+    if sum(1 for r in R if r[3] is not None) < len(R) * 0.7:
+        raise RuntimeError('notowania: większość spółek bez kursu — tabela wyczyszczona przed sesją')
+    if not razem or abs(sum(r[4] for r in R) - razem) > max(5.0, razem * 0.001):
+        raise RuntimeError('notowania: suma obrotów spółek nie zgadza się z sumą tabeli')
+    return sorted(R, key=lambda r: (-r[4], r[0])), IS, razem
+
+
+def gpq_sklad(htm, ile, IS):
+    """Tabela portfela indeksu → [[skrót, udział %]] od największego; komplet spółek i suma udziałów 100%."""
+    W = [[IS.get(c[1]), _gpq_liczba(c[4])] for c, _i in _gpq_wiersze(htm) if len(c) >= 5 and re.fullmatch(r'[A-Z]{2}[A-Z0-9]{10}', c[1])]
+    if abs(len(W) - ile) > 2 or any(a is None or b is None or b <= 0 for a, b in W) or abs(sum(b for _a, b in W) - 100) > 0.5:
+        raise RuntimeError(f'skład indeksu: {len(W)} spółek z {ile} albo udziały nie dają 100%')
+    return sorted(W, key=lambda x: -x[1])
+
+
+def gpq_czesc_ak(prev, dzien, wig, now_t):
+    """→ (część, stan, błąd)."""
+    prev = prev if isinstance(prev, dict) else {}
+    pr = _plr_dt(prev.get('proba'))
+    nowa = str(prev.get('asof') or '') < dzien
+    sk = {k: v for k, v in (prev.get('sk') or {}).items()}
+    stary = [x for x in GPQ_SKLAD if _plr_dt((sk.get(x[0]) or {}).get('at')) is None or (now_t - _plr_dt(sk[x[0]]['at'])).days >= 7]
+    if not _gpq_poza_sesja(now_t) or not (nowa or stary) or (pr is not None and (now_t - pr).total_seconds() < GPQ_PONOW * 60):
+        return prev or None, 'cached', None
+    try:
+        W = [(c, i) for c, i in _gpq_wiersze(_plr_get(GPQ_TAB, 20)) if len(c) > 8 and i]
+        T = {i: _gpq_liczba(c[8]) for c, i in W}
+        if T.get('PL9999999995') is None or abs(T['PL9999999995'] - wig) > 0.011:
+            raise RuntimeError('notowania: WIG z tabeli inny niż zamknięcie dnia — dzień tabeli niepewny')
+        ob_wig = next((_gpq_liczba(c[-1]) for c, i in W if i == 'PL9999999995'), None)
+        R, IS, razem = gpq_akcje(_plr_get(GPQ_AK, 30))
+        if not ob_wig or not ob_wig * 0.95 <= razem <= ob_wig * 2:   # 23.12.2026: 1652 wobec 1571 mln zł — obie tabele z tej samej sesji
+            raise RuntimeError('notowania: obrót spółek nie pasuje do obrotu WIG — tabele z różnych sesji')
+    except Exception as e:   # noqa
+        return {**prev, 'proba': NOW}, False, str(e)[:160]
+    zle = None
+    if stary:
+        n, i, ile = stary[0]
+        try:
+            sk[n] = {'at': NOW, 'r': gpq_sklad(_plr_get(GPQ_SKL.format(i=i), 20), ile, IS)}
+        except Exception as e:   # noqa
+            zle = f'{n}: {str(e)[:120]}'
+    return {'at': NOW, 'asof': dzien, 'ob': razem, 'n': [sum(1 for r in R if r[3] is not None and r[3] > 0), sum(1 for r in R if r[3] is not None and r[3] < 0), sum(1 for r in R if r[3] == 0), sum(1 for r in R if r[3] is None)],
+            'r': R, 'sk': sk, **({'proba': NOW} if zle else {})}, not zle, zle
+
+
+def gpw():
+    """v800: dwie części przebiegu → META['ok']['gpw_ix'], META['ok']['gpw_ak']; dzień i zamknięcie WIG z pliku polska-rynek."""
+    prev = previous('gpw') or {}
+    try:
+        d, wig = (SAVED.get('polska-rynek') or _prev_cache('polska-rynek') or previous('polska-rynek') or {})['gpw']['idx']['WIG']['d'][-1]
+        if _plr_dzien(d) is None or not _plr_liczba(wig):
+            raise ValueError('zły wiersz')
+    except (KeyError, TypeError, IndexError, ValueError) as e:
+        META['errors'].append(f'Giełda w Warszawie: brak dnia WIG ({str(e)[:40]})')
+        META['ok']['gpw_ix'] = META['ok']['gpw_ak'] = False
+        if prev:
+            save('gpw', prev)
+        return
+    now_t, W, OK = datetime.datetime.fromisoformat(NOW), {}, {}
+    for k, fn in (('ix', lambda: gpq_czesc_ix(prev.get('ix'), d, now_t)), ('ak', lambda: gpq_czesc_ak(prev.get('ak'), d, wig, now_t))):
+        try:
+            W[k], OK[k], err = fn()
+        except Exception as e:   # noqa
+            W[k], OK[k], err = prev.get(k), False, str(e)[:160]
+        if err:
+            META['errors'].append(mask(f'Giełda w Warszawie ({k}): {err}')[:200])
+    META['ok']['gpw_ix'] = OK['ix']
+    META['ok']['gpw_ak'] = OK['ak']
+    if W['ix'] or W['ak']:
+        save('gpw', {'v': 1, 'at': NOW, 'asof': max(str(x.get('asof') or '') for x in W.values() if x), 'src': 'GPW w Warszawie, GPW Benchmark (dane opóźnione)', 'url': 'https://www.gpw.pl/akcje', 'ok': OK, 'ix': W['ix'], 'ak': W['ak']})
+
+
+ZRODLA_META.update({'gpw_ix': 'gpw', 'gpw_ak': 'gpw'})   # ta sama giełda co w v361 — liczba źródeł bez zmian
 
 
 # ===================== v782: NOWE AKCJE I OBLIGACJE FIRM (data/emisje-usa.json, data/emisje-ue.json) =====================
