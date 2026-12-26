@@ -849,14 +849,15 @@ test('v54: inwestorzy zagraniczni: wczytanie, sumy okien, blok, wiersz regionu I
   assert.equal(f.zagM(-270.67), '−271'); assert.equal(f.zagM(5.17), '+5.2'); assert.equal(f.zagM(null), '—'); assert.equal(f.zagB(-32964.6), '−33.0');
   f.zagApply({at: 'x', in: {d: []}}); assert.equal(f.ZAG.data, null, 'plik bez dni odrzucony');
   f.zagApply({at: '2026-09-25T00:00:00+00:00', in: {d: [['2026-09-23', -270.67, -24.91, null, -290.42, 95.8], ['2026-09-24', 754.19, 46.98, -0.19, 806.15, 95.7]]},
-             tw: {d: [['2026-09-24', -32964.6, -12823.3, 1338.4, -44449.4, -1036, '2026-09-18']]}});
+             tw: {tp: {d: [['2026-09-24', -32964.6, -12823.3, 1338.4, -44449.4, -1036, '2026-09-18']]}}});
   assert.deepEqual(oks, ['obce_in', 'obce_tw']);
   const b = f.zagBlock();
   assert.ok(b.includes('[ob.in.k|+806 inst.mln.usd|') && b.includes('ob.in.split3{"e":"+754","d":"+47","r":"+5.0"}') && b.includes('ob.sn{"n":2,"v":"+516"}'), 'Indie: kafelek, podział, suma z dostępnych dni (2) z ich liczbą');
   assert.ok(b.includes('[ob.tw.k|−33.0 ob.mld.twd|') && b.includes('ob.tw.usd{"v":"−1036","d":"2026-09-18"}'));
   assert.ok(b.includes('<td><span class="cell mono">2026-09-23</span></td>') && (b.match(/<tr>/g) || []).length >= 3, 'tabela: dzień bez sesji na Tajwanie = —');
   assert.ok(f.zagRegion('ind').includes('ob.reg.v') && f.zagRegion('chn') === '', 'wiersz tylko dla Indii');
-  f.zagApply({at: 'x', tw: {d: [['2026-09-24', 1, 1, 1, 1, null, null]]}});
+  assert.ok(!b.includes('ob.s5s') && !b.includes('ob.sns') && !b.includes('ob.c.tw'), 'v801: jedna sesja drugiej giełdy — bez sum i bez kolumn');
+  f.zagApply({at: 'x', tw: {tp: {d: [['2026-09-24', 1, 1, 1, 1, null, null]]}}});
   assert.ok(f.zagBlock().includes('[ob.in.k|—||eng.gap]') && !f.zagBlock().includes('ob.tw.usd'), 'brak części Indii = brak, bez przeliczenia bez kursu');
   for (const [r, w] of [[[100, 40, 0, 140.02], 'ob.in.split{'], [[100, null, 0, 140], 'ob.in.split{'], [[-876.74, -72.33, 1.47, -820.25], '"r":"+129"'], [[100, 40, 0, 130], '"r":"−10"']]) {   /* v778: reszta tylko, gdy jest i da się policzyć */
     f.zagApply({at: 'x', in: {d: [['2026-09-24', ...r, 95.7]]}}); assert.ok(f.zagBlock().includes(w), w + ' ' + f.zagBlock().slice(0, 500));
@@ -1289,7 +1290,7 @@ test('v75: przegląd: USA, strefa euro (znak odwrócony), Japonia (100 mln JPY),
   const T = (k, o) => k + (o ? JSON.stringify(o) : '');
   const parts = {
     in: {d: Array.from({length: 3}, (_, i) => ['2026-09-2' + (2 + i), 1, 1, 1, 100 + i, 2, 'x'])}, hk: {d: [['2026-09-24', 1, 1, 1, 2, 9999, 'x']]},
-    tw: {d: [['2026-09-23', 1, 0, 0, 0, null, ''], ['2026-09-24', 1, 0, 0, 0, 50, '']]},
+    tp: {d: [['2026-09-23', 1, 0, 0, 0, null, ''], ['2026-09-24', 1, 0, 0, 0, 50, '']]},   /* v801: druga giełda Tajwanu */
     tr: {d: [['2026-09-18', -316.01]]}};
   const zagPart = k => parts[k] || null;
   const zagSum = (d, i, n) => { let s = 0; for (const r of d.slice(-n)) { if (typeof r[i] !== 'number') return null; s += r[i]; } return s; };
@@ -2265,7 +2266,7 @@ test('v96-global_tables: bloki krajów — flagi w nagłówkach i liniach region
     html.slice(a0, a1) + '\nreturn {ZAG, zagApply, zagBlock, zagRegion, brRegion, trBlock, thRegion, safeApply, safeHtml, kanApply, kanHtml, korApply, korRegion, spwApply, spwHtml, mxApply, mxRegion, flowOverview};')(
     gtT, () => {}, () => {}, v => v > 0 ? '+' : (v < 0 ? '−' : ''), (v, d) => Number(v).toFixed(d), (l, v, e, n) => `[${l}|${v}|${n}]`, s => s, v => String(v), s => s, gtEsc,
     v => v > 0 ? 'pos' : (v < 0 ? 'neg' : ''), v => v == null ? '—' : (v > 0 ? '+' : '') + v, v => String(v), 'pl', { pl: 'pl-PL' }, {}, () => '', null, null, I);
-  f.zagApply({ at: 'x', in: { d: [['2026-09-24', 5, -2, 0, 3]] }, tw: { d: [['2026-09-24', -1000, 0, 0, 0, -30, '2026-09-18']] },
+  f.zagApply({ at: 'x', in: { d: [['2026-09-24', 5, -2, 0, 3]] }, tw: { tp: { d: [['2026-09-24', -1000, 0, 0, 0, -30, '2026-09-18']] } },
     tr: { d: [['2026-09-19', -10, 4, 0, 0, 0, 0]] }, th: { d: [['2026-09-24', 0, 0, 0, 0, 0, 1000, 0, 32, '2026-09-18']] } });
   const z = f.zagBlock();
   assert.ok(/<h3 class="mtxt"><span class="icos">.*flagi\/in\.svg.*flagi\/tw\.svg/.test(z.slice(0, z.indexOf('</h3>'))) && !z.includes('flagi/hk.svg'), 'nagłówek: Indie, Tajwan');
@@ -2366,7 +2367,7 @@ test('v96-global_tables: flagi po przeglądzie — puste kafelki i nagłówki ta
     html.slice(a0, a1) + '\nreturn {ZAG, zagApply, zagBlock};')(
     gtT, () => {}, () => {}, v => v > 0 ? '+' : (v < 0 ? '−' : ''), (v, d) => Number(v).toFixed(d), (l, v, e, n) => `[${l}|${v}|${n}]`, s => s, v => String(v), s => s, gtEsc,
     v => v > 0 ? 'pos' : (v < 0 ? 'neg' : ''), v => String(v), v => String(v), 'pl', { pl: 'pl-PL' }, {}, () => '', null, null, I);
-  f.zagApply({ at: 'x', tw: { d: [['2026-09-24', 0.04, 0, 0, 0, -30, '2026-09-18']] }, hk: { d: [] }, br: { d: [['2026-09-24', 1, 1, 0, 0, 1]] } });
+  f.zagApply({ at: 'x', tw: { tp: { d: ['2026-09-18', '2026-09-21', '2026-09-22', '2026-09-23', '2026-09-24'].map(d => [d, 0.04, 0, 0, 0, -30, '2026-09-18']) } }, hk: { d: [] }, br: { d: [['2026-09-24', 1, 1, 0, 0, 1]] } });
   const z = f.zagBlock();
   assert.ok(z.includes('[<span class="icos"><img class="ico sm" src="img/flagi/in.svg"') && z.includes('ob.in.k|—|eng.gap]'), 'pusty kafelek Indii z flagą');
   assert.ok(z.includes('<th><span class="icos"><img class="ico sm" src="img/flagi/in.svg"') && z.includes('ob.c.ineq</th>') && z.includes('<th><span class="icos"><img class="ico sm" src="img/flagi/tw.svg"') && z.includes('ob.c.twusd</th>'), 'nagłówki tabeli z flagami');
@@ -6763,8 +6764,8 @@ test('v127: EXTRA125 — 10 języków w kolejności, 96 kluczy trd.dw2.* (92 Ane
   const E346 = {"pl": {"trd.dw2.sub": [["a dla Tajwanu, Hongkongu i Indii — kupno lub sprzedaż inwestorów zagranicznych na tamtejszej giełdzie.", "a dla Tajwanu i Indii — kupno lub sprzedaż inwestorów zagranicznych na tamtejszej giełdzie, a dla Hongkongu — kupno lub sprzedaż akcji z Hongkongu przez inwestorów z Chin kontynentalnych (przez połączenie giełd)."]], "trd.dw2.m.2": [["kupno netto inwestorów zagranicznych na giełdzie Tajwanu i Hongkongu tego samego dnia (sesja w Azji kończy się przed otwarciem w USA) oraz Indii z raportu z poprzedniej sesji (więcej kupna → w górę).", "kupno netto inwestorów zagranicznych na giełdzie Tajwanu tego samego dnia (sesja w Azji kończy się przed otwarciem w USA), kupno netto akcji z Hongkongu przez inwestorów z Chin kontynentalnych (przez połączenie giełd) tego samego dnia oraz kupno netto inwestorów zagranicznych w Indiach z raportu z poprzedniej sesji (więcej kupna → w górę)."]], "trd.dw2.m.5": [["Karta jest aktualna do końca swojej sesji, potem", "Karta jest aktualna do 15 minut po zamknięciu swojej sesji (16:15 w Nowym Jorku, w sesji skróconej 13:15), potem"]], "trd.dw2.ans.qlate": [["liczymy je razem z nieaktualnymi.", "liczymy je osobno od nieaktualnych — jako „po czasie”."]]}, "en": {"trd.dw2.sub": [["and for Taiwan, Hong Kong and India — buying or selling by foreign investors on the local exchange.", "and for Taiwan and India — buying or selling by foreign investors on the local exchange, and for Hong Kong — buying or selling of Hong Kong shares by investors from mainland China (through the exchange link)."]], "trd.dw2.m.2": [["net buying by foreign investors on the Taiwan and Hong Kong exchanges on the same day (the Asian session ends before the US open) and in India from the report of the previous session (more buying → up).", "net buying by foreign investors on the Taiwan exchange on the same day (the Asian session ends before the US open), net buying of Hong Kong shares by investors from mainland China (through the exchange link) on the same day, and net buying by foreign investors in India from the report of the previous session (more buying → up)."]], "trd.dw2.m.5": [["A card is current until the end of its session, then", "A card is current until 15 minutes after its session closes (16:15 New York time, 13:15 on a shortened session), then"]], "trd.dw2.ans.qlate": [["we count them with the outdated ones.", "we count them separately from the outdated ones, as “late”."]]}}, O346 = {pl: {}, en: {}};
   for (const l of ['pl', 'en']) for (const k of Object.keys(E346[l])) { if (V449W.includes(k)) continue; let v = D[l][k]; for (const [a, b] of E346[l][k]) { assert.equal(v.split(b).length, 2, 'v346: ' + l + ' ' + k); v = v.replace(b, a); } O346[l][k] = v; }
   /* v776: Hongkong wypadł z opisu linii „o” — suma Aneksu A z dawnym tekstem odtworzonym z nowego */
-  const O776 = {pl: {'trd.dw2.d.o': D.pl['trd.dw2.d.o'].replace('Tajwan, Indie', 'Tajwan, Hongkong, Indie'), 'trd.dw2.b.o': D.pl['trd.dw2.b.o'].replace('2 rynki (Tajwan, Indie)', '3 rynki (Tajwan, Hongkong, Indie)')},
-    en: {'trd.dw2.d.o': D.en['trd.dw2.d.o'].replace('Taiwan, India', 'Taiwan, Hong Kong, India'), 'trd.dw2.b.o': D.en['trd.dw2.b.o'].replace('2 markets (Taiwan, India)', '3 markets (Taiwan, Hong Kong, India)')}};
+  const O776 = {pl: {'trd.dw2.d.o': D.pl['trd.dw2.d.o'].replace('· Indie', '· Tajwan, Hongkong, Indie'), 'trd.dw2.b.o': D.pl['trd.dw2.b.o'].replace('1 rynek (Indie)', '3 rynki (Tajwan, Hongkong, Indie)')},
+    en: {'trd.dw2.d.o': D.en['trd.dw2.d.o'].replace('· India', '· Taiwan, Hong Kong, India'), 'trd.dw2.b.o': D.en['trd.dw2.b.o'].replace('1 market (India)', '3 markets (Taiwan, Hong Kong, India)')}};
   assert.equal(trdV125.fnv(sub(Object.assign({}, D.pl, O316.pl, O346.pl, O776.pl))) + ':' + trdV125.fnv(sub(Object.assign({}, D.en, O316.en, O346.en, O776.en))), 'cb09a4dd:b8300d7f', 'pl i en = Aneks A bez kluczy skróconych w v449 i v500 (suma FNV-1a; v316: 2 teksty wersji 1)');
   assert.equal(D.pl['trd.dw2.ev1'], '{name} {p}% ({k} z {n})');   /* v465 */ assert.equal(D.en['trd.dw2.win'], 'the {s} session, from the open to the close');
   assert.equal(D.pl['trd.dw2.v.edge'], 'przewaga w historii');   /* v465 */
@@ -13156,7 +13157,7 @@ test('v213: Indie / Tajwan — wiersz słupków na rynek (mln USD, te same dni c
   const D = ['2026-09-28', '2026-09-29', '2026-09-30', '2026-10-01', '2026-10-02', '2026-10-05'];
   const IN = [-270.7, 806.2, null, 120, -45, 300].map((v, i) => [D[i], 0, 0, 0, v, 95]);
   const TW = [[D[0], -32964.6, 0, 0, 0, -1036, D[0]], [D[1], 1000, 0, 0, 0, 31.5, D[1]], [D[3], 500, 0, 0, 0, 15.7, D[3]], [D[4], -100, 0, 0, 0, -3.1, D[4]], [D[5], 2000, 0, 0, 0, 62.9, D[5]]];
-  f.zagApply({at: '2026-10-06T00:00:00+00:00', in: {d: IN}, tw: {d: TW}});
+  f.zagApply({at: '2026-10-06T00:00:00+00:00', in: {d: IN}, tw: {tp: {d: TW}}});
   const b = f.zagBlock(), w0 = b.indexOf('<div class="zs-box">');
   const k1 = b.indexOf('<div class="etfkpis">'), k2 = b.indexOf('</div>', k1);
   assert.ok(k1 > 0 && w0 > k2 && w0 < b.indexOf('<summary>ob.tab'), 'wykres między kafelkami a tabelą');
@@ -17374,8 +17375,8 @@ test('v314 (audyt G7): dane urzędowe — mld TWD poniżej 0,05 mld: „+<0,1”
   const f = new Function('t', 'gOk', 'renderInst', 'instSign', 'nfmt', 'instRow', 'instFoot', 'engNum', 'engDate', 'escH', html.slice(a0, a1) + '\nreturn {ZAG, zagApply, zagB, zagBlock};')(
     v314T, () => {}, () => {}, v => v > 0 ? '+' : (v < 0 ? '−' : ''), (v, d) => Number(v).toFixed(d).replace('.', ','), (a, b, c, d) => `[${a}|${b}|${c}|${d}]`, s => s, v => String(v), s => s, v96src.escH);
   assert.deepEqual([f.zagB(14.63), f.zagB(-14.63), f.zagB(49.9), f.zagB(51), f.zagB(-32964.6), f.zagB(0), f.zagB(null)], ['+&lt;0,1', '−&lt;0,1', '+&lt;0,1', '+0,1', '−33,0', '0', '—']);
-  f.zagApply({at: '2026-10-10T06:39:00+00:00', tw: {d: [['2026-09-29', 14.63, 0, 0, 0, 0.45, '2026-09-26'], ['2026-09-30', -1962.0, 0, 0, 0, -60.3, '2026-09-26']]}});
-  const b = f.zagBlock(), r = b.split('<tr>').find(x => x.includes('2026-09-29')) || '';
+  f.zagApply({at: '2026-10-10T06:39:00+00:00', tw: {tp: {d: [...['2026-09-24', '2026-09-25', '2026-09-28'].map(d => [d, 5, 0, 0, 0, 0.1, '2026-09-18']), ['2026-09-29', 14.63, 0, 0, 0, 0.45, '2026-09-26'], ['2026-09-30', -1962.0, 0, 0, 0, -60.3, '2026-09-26']]}}});
+  const b = f.zagBlock(), r = b.split('<tr>').slice(1).find(x => x.includes('2026-09-29')) || '';   /* v801: od 5 sesji nad tabelą jest też wykres */
   assert.ok(r.includes('+&lt;0,1') && !r.includes('+0,0'), 'Tajwan 29.09 (+14,63 mln TWD) — „+<0,1”: ' + r);
   assert.ok(html.includes("const zagB=v=>v==null?'—':(v===0?'0':(Math.abs(v)<50?instSign(v)+'&lt;'+nfmt(0.1,1):instSign(v)+nfmt(Math.abs(v)/1000,1)));"), 'kod: próg jak bopMld');
 });
@@ -22870,7 +22871,7 @@ test('v346: słownik EXTRA231 — czysty JSON w 10 językach, te same klucze i p
   assert.deepEqual(v142Bad(html).bad.filter(x => x.startsWith(name + ' ')), [], 'v142: bez kopii angielskiego'); assert.deepEqual(v143Bad(html).filter(x => /t346/.test(x)), [], 'v143: używane klucze we wszystkich 8 językach');
 });
 
-test('v776: powód „o” to wszędzie „inwestorzy zagraniczni” (Tajwan, Indie) — na karcie, w zdaniu powodu, w linii, w odpowiedzi na dziś i w „Sile sygnałów”; opisy bez Hongkongu; stary plik z kartą w HKD bez surowych kluczy; pl i en', () => {
+test('v776: powód „o” to wszędzie „inwestorzy zagraniczni” (v801: tylko Indie) — na karcie, w zdaniu powodu, w linii, w odpowiedzi na dziś i w „Sile sygnałów”; opisy bez Hongkongu; stary plik z kartą w HKD bez surowych kluczy; pl i en', () => {
   const {mk, txt, row, card, L10, FILE, I} = v346, NAZ = {pl: 'inwestorzy zagraniczni', en: 'foreign investors'};
   assert.equal(row(FILE, 'FXI').oc, 'HKD', 'nagranie sprzed v776: karta FXI z powodem w HKD'); assert.ok(row(FILE, 'EWT').pw.includes('o'));
   for (const L of L10) {
@@ -22883,8 +22884,8 @@ test('v776: powód „o” to wszędzie „inwestorzy zagraniczni” (Tajwan, In
   /* zdanie powodu na karcie głosującej — także w starym pliku z kwotą w HKD */
   const f = mk('pl', D => { for (const [s, v] of [['FXI', 800], ['EWT', 9000]]) { const r = row(D, s); r.rs = r.rs.map(x => x[0] === 'o' ? ['o', v, 2.4, 1] : x); Object.assign(r, {pw: [], dir: 1, rule: 'c', N: 1, st: 'obs', side: 'buy', str: 1}); } });
   for (const s of ['FXI', 'EWT']) assert.ok(/inwestorzy zagraniczni: kupowali \S+ więcej niż zwykle \(/.test(txt(card(f.el.innerHTML, s))), s + ': ' + txt(card(f.el.innerHTML, s)).slice(0, 260));
-  assert.ok(txt(mk('pl').el.innerHTML).includes('akcje: inwestorzy zagraniczni (kupno netto → w górę · Tajwan, Indie)'), 'linia „o” w tabeli linii');
-  assert.ok(I.pl['trd.dw2.sub'].includes('a dla Tajwanu i Indii — kupno lub sprzedaż inwestorów z zagranicy.') && I.en['trd.dw2.sub'].includes('for Taiwan and India — buying or selling by foreign investors'));
+  assert.ok(txt(mk('pl').el.innerHTML).includes('akcje: inwestorzy zagraniczni (kupno netto → w górę · Indie)'), 'linia „o” w tabeli linii');
+  assert.ok(I.pl['trd.dw2.sub'].includes('a dla Indii — kupno lub sprzedaż inwestorów z zagranicy.') && I.en['trd.dw2.sub'].includes('for India — buying or selling by foreign investors') && !/Tajwan|Taiwan/.test(['trd.dw2.sub', 'trd.dw2.m.1', 'trd.dw2.d.o', 'trd.dw2.b.o', 'trd.b.ob'].map(k => I.pl[k] + I.en[k]).join()));
   for (const L of L10) for (const k of Object.keys(I[L])) if (/^trd\./.test(k) && k !== 'trd.s.hk') assert.ok(!/Hongkong|Hong Kong|Chin kontynentalnych|mainland China/.test(I[L][k]), L + ' ' + k + ': ' + I[L][k]);
   /* „Siła sygnałów”, weto linii „o” i dane po czasie: ta sama nazwa */
   for (const L of L10) {
@@ -38971,25 +38972,25 @@ test('v540: Capital Intelligence — klasy aktywów: najmocniejsza i najsłabsza
 
 // v602: wiersze jak w obce.json: [dzień, saldo finansowe Brazylii (kol. 1), …, Indie razem (kol. 4), Tajwan/Hongkong ≈ USD (kol. 5)]
 const ciZagD = (v, last, n) => { const L0 = Date.parse((last || '2026-12-08') + 'T12:00:00Z'), k = n || 6; return { d: Array.from({ length: k }, (_, i) => [new Date(L0 - (k - 1 - i) * 864e5).toISOString().slice(0, 10), v, 0, 0, v, v]) }; };
-const ciZag = (o) => Object.assign({ in: ciZagD(100), tw: ciZagD(-300), hk: ciZagD(250), br: ciZagD(-40) }, o || {});
+const ciZag = (o) => Object.assign({ in: ciZagD(100), kr: ciZagD(-300), hk: ciZagD(250), br: ciZagD(-40) }, o || {});
 test('v602: Capital Intelligence — „Jakość danych” zniknęła z karty (to samo pokazuje „Pokrycie danych” w prawej kolumnie); w jej miejscu kapitał z zagranicy za 5 sesji: suma, kolejność, pominięcia, PL i EN', () => {
   const pl = ciLoad('pl'), en = ciLoad('en');
   for (const m of [ciMeta(), ciMeta({ at: '2026-12-09T08:40:00Z' }), null]) assert.equal(ciRun(pl, { meta: m }).length, 0, 'meta nie daje już punktu karty');
   assert.ok(!pl.CI_ORDER.includes('dq') && pl.CI_ORDER[3] === 'zag', 'kolejność: cykl, zgodność, klasy, zagranica');
   let l = ciRun(pl, { zag: ciZag() });
   assert.equal(l.length, 1); assert.equal(l[0].id, 'zag');
-  assert.deepEqual(l[0].v.R, [{ k: 'in', s: 500 }, { k: 'br', s: -200 }, { k: 'tw', s: -1500 }], 'suma 5 ostatnich sesji (szósta, najstarsza, nie liczy się), od największego napływu; v776: dawna część Hongkongu pominięta');
+  assert.deepEqual(l[0].v.R, [{ k: 'in', s: 500 }, { k: 'br', s: -200 }, { k: 'kr', s: -1500 }], 'suma 5 ostatnich sesji (szósta, najstarsza, nie liczy się), od największego napływu; v776: dawna część Hongkongu pominięta');
   assert.ok(l[0].tx.startsWith('Suma 5 ostatnich sesji w USD') && l[0].tx.includes('Brazylia — dolary przez rynek walutowy bez handlu towarami, do 2026-12-08.'), l[0].tx);   /* v765: zakres i ostatni dzień Brazylii */
   const h = pl.ciHtml(l), tx = ciTxt(h);
-  assert.ok(!/Hongkong/.test(tx), tx); for (const w of ['Kapitał z zagranicy · 5 sesji', 'Indie +500 mln USD', 'Brazylia −200 mln USD', 'Tajwan −1,5 mld USD']) assert.ok(tx.includes(w), w + '\n' + tx);
+  assert.ok(!/Hongkong/.test(tx), tx); for (const w of ['Kapitał z zagranicy · 5 sesji', 'Indie +500 mln USD', 'Brazylia −200 mln USD', 'Korea Płd. −1,5 mld USD']) assert.ok(tx.includes(w), w + '\n' + tx);
   assert.ok(h.includes('class="ci-mx ci-zg"') && h.includes('<i aria-hidden="true">▲</i>') && h.includes('<i aria-hidden="true">▼</i>'), 'strzałki kierunku');
   const te = ciTxt(en.ciHtml(ciRun(en, { zag: ciZag() })));
-  for (const w of ['Foreign capital · 5 sessions', '−1.5 B USD', 'India +500 M USD']) assert.ok(te.includes(w), w + '\n' + te);
+  for (const w of ['Foreign capital · 5 sessions', 'South Korea −1.5 B USD', 'India +500 M USD']) assert.ok(te.includes(w), w + '\n' + te);
   // pominięcia: stary rynek (> 10 dni), dziura w oknie, za mało wierszy, dzień z przyszłości; mniej niż 2 rynki = „brak danych”
-  l = ciRun(pl, { zag: ciZag({ br: ciZagD(-40, '2026-11-20'), tw: { d: ciZagD(5).d.map((r, i) => (i === 4 ? [r[0], 1, 0, 0, 1, null] : r)) }, hk: ciZagD(9, '2026-12-08', 4) }) });
+  l = ciRun(pl, { zag: ciZag({ br: ciZagD(-40, '2026-11-20'), kr: { d: ciZagD(5).d.map((r, i) => (i === 4 ? [r[0], 1, 0, 0, null, 1] : r)) }, hk: ciZagD(9, '2026-12-08', 4) }) });
   assert.equal(l[0].tx, 'brak danych.', 'został jeden rynek (Indie) = brak danych');
   l = ciRun(pl, { zag: ciZag({ br: ciZagD(-40, '2026-12-11') }) });
-  assert.deepEqual(l[0].v.R.map(r => r.k), ['in', 'tw'], 'dzień z przyszłości pominięty');
+  assert.deepEqual(l[0].v.R.map(r => r.k), ['in', 'kr'], 'dzień z przyszłości pominięty');
   assert.ok(!l[0].tx.includes('Brazylia'), 'bez Brazylii — bez zdania o Brazylii');
   for (const Z of [null, undefined, 'x']) assert.equal(ciRun(pl, { zag: Z }).length, 0, 'brak pliku: punkt pominięty');
   assert.equal(ciRun(pl, { zag: {} })[0].tx, 'brak danych.');
@@ -39903,7 +39904,7 @@ test('v557: Capital Intelligence — kafle: pasek udziału (cykl), trzy liczniki
   // równe klasy (brak różnic) i dane nieaktualne: zwarty kafel bez wykresu
   const eq = pl.ciBuild({ mxa: ciMx([['gold', 1], ['btc', 1]]), meta }, CI_NOW); assert.equal(eq[0].v, null);
   assert.ok(pl.ciHtml(eq).includes('tl-nc'), 'bez wartości: kafel zwarty');
-  const old = pl.ciBuild({ zag: ciZag({ in: ciZagD(1, '2026-11-01'), tw: null, hk: null, br: null }) }, CI_NOW); assert.equal(old[0].v, undefined, 'v602: nieaktualna zagranica = brak danych');
+  const old = pl.ciBuild({ zag: ciZag({ in: ciZagD(1, '2026-11-01'), kr: null, hk: null, br: null }) }, CI_NOW); assert.equal(old[0].v, undefined, 'v602: nieaktualna zagranica = brak danych');
   assert.ok(!/NaN|undefined|\[object/.test(h + pl.ciHtml(old)), 'bez NaN');
   assert.equal(pl.ciHtml([]), '', 'bez wyników: pusto');
 });
@@ -42496,4 +42497,28 @@ test('v800: giełda w Warszawie — zdanie o sesji, słupki branż, listy spół
   const E = run('en', D), y = su295.txt(su295.sp(E.el.innerHTML)), ey = E.otworz('gpq-ix') + E.otworz('gpq-inne'); assert.ok(/stocks up 208, down 118, unchanged 39\. Share turnover: 1\.65 B PLN/.test(y) && y.includes('Strongest sector over the past month: IT (+19.6%)') && /WIG-LEKI Pharma/.test(ey) && /100 K PLN/.test(ey) && !/gpq800\.|undefined|NaN|[ąęśżźć]/.test(ey + y.slice(y.indexOf('stocks up'), y.indexOf('Who trades'))), ey);
   for (const z of [null, {...D, v: 2}, {...D, asof: 'wczoraj'}, {v: 1, asof: D.asof, ix: null, ak: null}]) { const N = run('pl', z), q = su295.sp(N.el.innerHTML); assert.ok(!q.includes('class="gpq"') && q.includes('Duże, średnie i małe spółki'), 'zły plik nie psuje reszty bloku'); N.toggle(true); assert.equal(N.calls.filter(c => c === 'gpw').length, 1, 'po błędzie najwcześniej po minucie'); }
   const A = su295.sp(run('pl', {...D, ix: null}).el.innerHTML); assert.ok(A.includes('Największy obrót') && !A.includes('Branże na giełdzie') && !A.includes('gpq-ix"')); const B = su295.sp(run('pl', {...D, ak: null}).el.innerHTML); assert.ok(B.includes('Branże na giełdzie') && !/Sesja 13|Największy obrót|gpq-inne/.test(B));
+});
+
+test('v801: Tajwan z otwartych danych — udział zagranicy na głównej giełdzie, zmiana z dniem początku, lista branż; za mało branż = nic; kafel z Koreą; pl i en', () => {
+  const a0 = html.indexOf('const ZAG={data:null};'), a1 = html.indexOf('function renderInst(){', a0), H = v96src.I18N;
+  const zbuduj = (L, ci) => { const T = (k, o) => { let s = H[L][k]; if (s === undefined) s = k; if (o) for (const x in o) s = s.split('{' + x + '}').join(String(o[x])); return s; }, nf = (v, d) => v.toFixed(d).replace('.', L === 'pl' ? ',' : '.');
+    return new Function('t', 'gOk', 'renderInst', 'instSign', 'nfmt', 'instRow', 'instFoot', 'engNum', 'engDate', 'escH', 'strDay', 'dmH', 'dmBar', 'LANG', 'ciRender', html.slice(a0, a1) + '\nreturn {ZAG, zagApply, zagBlock, twuDane, twuDet, twuRow};')(
+      T, () => {}, () => {}, v => v > 0 ? '+' : (v < 0 ? '−' : ''), nf, (a, b, c, d) => `[${a}|${b}|${c}|${d}]`, s => s, v => String(v), s => s, s => String(s), d => 'D' + d, x => `<h4>${x}</h4>`,
+      (r, o) => `<ul data-l="${o.tone || ''}">` + r.map(x => `<li>${x.l}=${x.vt}(${x.tip})</li>`).join('') + '</ul>', L, ci); };
+  const KL = ['sem', 'kom', 'opt', 'sie', 'pod', 'dys', 'inf', 'ele', 'fin', 'tra', 'sta', 'pla', 'che', 'bio', 'cem', 'spo', 'tek', 'mas', 'kab', 'szk', 'pap', 'gum', 'aut', 'bud', 'tur', 'han', 'ene', 'zie', 'chm', 'spr', 'dom', 'inn'];
+  const R = Object.fromEntries(KL.map((k, i) => [k, [10, 1000, k === 'sem' ? 500 : 100 + i]])), w = (d, x) => [d, 32000, 3900 + x, Object.fromEntries(KL.map((k, i) => [k, (k === 'sem' ? 50 : 10 + i / 10) - (x < 0 && k === 'fin' ? 1 : 0) + (x < 0 && k === 'tra' ? .5 : 0)]))];
+  const f3 = R.sem[2] + KL.slice(1).reduce((a, k) => a + R[k][2], 0), h7 = ['2026-12-16', '2026-12-17', '2026-12-18', '2026-12-21', '2026-12-22', '2026-12-23'].map(d => w(d, -64)).concat([['2026-12-24', 32000, f3, w('', 0)[3]]]);
+  const plik = h => ({at: '2026-12-26T00:00:00+00:00', in: {d: [['2026-12-24', 1, 1, 0, 2, 90]]}, tw: {tb: {asof: '2026-12-24', r: R, h}, tp: {d: [['2026-12-24', 6369.7, -5730.7, 351.1, 990.1, 199.7, '2026-12-18']]}}});
+  let ci = 0; const p = zbuduj('pl', () => { ci++; }); p.zagApply(plik(h7)); assert.equal(ci, 1);
+  const b = p.zagBlock(), u = p.twuDane(); assert.ok(Math.abs(u.p - f3 / 320) < 1e-9 && u.k[0][0] === 'sem' && u.k.length === 32);
+  assert.ok(b.indexOf('udział zagranicy w akcjach spółek (główna giełda)') < b.indexOf('Tajwan, druga giełda (Taipei Exchange)') && b.includes('|' + (f3 / 320).toFixed(1).replace('.', ',') + '%||'), b.slice(0, 900));
+  assert.ok(b.includes('od D2026-12-23: +') && b.includes('od D2026-12-16: +') && b.includes('najwięcej: półprzewodniki 50,0%'), 'zmiana zawsze z dniem, od którego jest liczona');
+  assert.ok(b.includes('Tajwan: udział zagranicy według branż (32)') && b.includes('Zmiana udziału zagranicy od D2026-12-16') && b.includes('<li>banki i ubezpieczenia=+1,00(') && b.includes('<li>żegluga i transport=−0,50(') && b.includes('<li>stal=0('), 'spadek i wzrost, bez zmiany = 0');
+  assert.ok(b.includes('Liczba spółek: 10; ') === false && b.includes('półprzewodniki: 50,0%. Liczba spółek: 10, zagranica ma 0,5 z 1,0 mld akcji.'));
+  assert.ok(!b.includes('Tajwan, druga giełda: mld TWD') && !/undefined|NaN|tw801\./.test(b));
+  p.zagApply(plik(h7.slice(-1))); const c = p.zagBlock(); assert.ok(!c.includes('od D2026') && !c.includes('Zmiana udziału') && c.includes('według branż (32)'), 'pierwszy dzień: sam udział');
+  const zly = plik(h7); for (const k of KL.slice(0, 13)) zly.tw.tb.r[k] = [1, 0, 0]; p.zagApply(zly); assert.equal(p.twuDane(), null); assert.ok(!p.zagBlock().includes('ob-twu')); for (const x of [null, 5, {}, {asof: 'x', r: 1, h: []}]) { p.zagApply({...plik(h7), tw: {tb: x}}); assert.equal(p.twuRow((k, a, y) => y || ''), ''); }
+  for (const k of KL) for (const L of ['pl', 'en']) assert.ok(H[L]['tw801.b.' + k], L + ' ' + k);
+  const e = zbuduj('en', () => {}); for (const [i, k] of KL.entries()) R[k] = [10, 1000, k === 'sem' ? 500 : 100 + i]; e.zagApply(plik(h7)); const eb = e.zagBlock(); assert.ok(eb.includes('Taiwan — foreign ownership of company shares (main exchange)') && eb.includes('since D2026-12-23: +') && eb.includes('highest: semiconductors 50.0%') && !/[ąćęłńóśźż]/i.test(eb), eb.slice(0, 700));
+  assert.ok(/zag:typeof ZAG==='object'&&ZAG&&ZAG\.data\?\{\.\.\.ZAG\.data,kr:typeof KRD/.test(html), 'kafel „Kapitał z zagranicy” dostaje Koreę z jej własnego pliku');
 });

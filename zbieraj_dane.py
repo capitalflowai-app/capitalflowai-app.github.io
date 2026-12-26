@@ -167,7 +167,7 @@ ZRODLA_META = {
     'kanada': 'statcan', 'korea': 'fss-korea', 'spw': 'mf-polska', 'meksyk': 'banxico', 'safe': 'safe-chiny', 'jpx': 'jpx',
     'dolar': 'dolarapi',
     'rosja': ('eurostat', 'bis', 'imf'), 'rosja_ue': 'eurostat', 'rosja_bis': 'bis', 'rosja_imts': 'imf', 'rosja_rez': 'imf', 'rosja_bank': 'cbr',   # v353: Rosja z otwartych źródeł międzynarodowych (te same trzy źródła co dotąd — liczba źródeł nie rośnie)
-    'obce': ('nsdl', 'twse', 'bcb', 'tcmb', 'tajlandia'), 'obce_in': 'nsdl', 'obce_tw': 'twse', 'obce_br': 'bcb',
+    'obce': ('nsdl', 'twse', 'tpex', 'bcb', 'tcmb', 'tajlandia'), 'obce_in': 'nsdl', 'obce_tw': ('twse', 'tpex'), 'obce_br': 'bcb',
     'obce_tr': 'tcmb', 'obce_th': 'tajlandia',
     # --- fundusze i indeksy ---
     'fundusze': ('ssga', 'ishares'), 'swiat-dzien': ('nasdaq', 'ssga', 'ishares'),
@@ -4068,29 +4068,16 @@ def build_kursy_pln(prev, now_t=None, pobierz=None):
     return {'v': 1, 'at': t, 'dl': t, 'proba': t, 'unit': 'zł za jednostkę waluty, średnia miesiąca', **d}, None, True
 
 
-# v54: ZMIERZONE dzienne przepływy inwestorów zagranicznych — Indie (NSDL, FPI) i Tajwan (TWSE), bez klucza
+# v54: ZMIERZONE dzienne przepływy inwestorów zagranicznych — Indie (NSDL, FPI) i Tajwan (v801: otwarte dane urzędowe), bez klucza
 import html as _html   # biblioteka standardowa: encje w tabeli HTML NSDL
 NSDL_URL = 'https://www.fpi.nsdl.co.in/web/Reports/Monthly.aspx'
-TWSE_URL = 'https://www.twse.com.tw/rwd/en/fund/BFI82U?type=day&dayDate={d}&response=json'
-TWSE_SLEEP = 2.0          # TWSE blokuje szybkie serie zapytań (ok. 3 na 5 s)
-OBCE_EMPTY_DAYS = 400    # v89: tyle dni pamiętamy dni bez sesji Tajwanu (kalendarz sesji dla TRENDÓW)
-TWSE_MAX = 30             # najwyżej tyle dni na jeden przebieg (pierwszy przebieg: ok. 25 dni sesyjnych)
-TW_BACK_DAYS = 182        # v95: Tajwan — brakujące starsze dni uzupełniane wstecz do ok. 26 tygodni
 TW_FX_OBS = 200           # v95: tyle ostatnich kursów FRED (ok. 9 miesięcy) — przeliczenie na USD także dni uzupełnionych wstecz
 NSDL_ARCH = 'https://www.fpi.nsdl.co.in/web/Reports/Archive.aspx'   # v95: archiwum NSDL — pełne miesiące wstecz (formularz, bez klucza)
 NSDL_ARCH_MONTHS = 12     # v95: tyle pełnych miesięcy wstecz
 NSDL_ARCH_MAX = 3         # v95: najwyżej tyle miesięcy archiwum na jeden przebieg
-TW_BACK_MAX = 12          # v95.1: najwyżej tyle starszych dni na źródło na przebieg (przebieg co godzinę ma już ok. 11 z 15 min limitu)
-BACK_BUDGET = 40          # v95.1: sekund na uzupełnianie wstecz jednego źródła w przebiegu — potem przerwa do następnego przebiegu
-TW_BACK_TIMEOUT = 10      # v95.2: limit jednego zapytania wstecz (TWSE); budżet liczony razem z nim — twardy limit czasu
 NSDL_BACK_BUDGET = 60     # v95.2: archiwum NSDL — sekund na przebieg; jeden miesiąc = formularz (15 s) + wynik (30 s)
 BACK_LATE = 600           # v96: przebieg dłuższy niż 10 min przed krokiem krajów — bez historii wstecz (kraje liczone po ok. 9 min; zapas do 15 min)
 _BACK_LATE_NOTE = [False]
-TW_PEND_H = 12            # v95.2: starszy dzień „No Data!” (TWSE) = święto dopiero przy drugiej takiej odpowiedzi po ≥ 12 h
-TW_REFRESH_D = 3          # v197: TWSE poprawia liczby sesji po pierwszej publikacji (06.10: 5 ostatnich sesji różnych od obecnych danych giełdy, do
-                          # 1,2 mld TWD w przepływie zagranicy 30.09) — dni z ostatnich 3 dni kalendarzowych pobierane ponownie…
-TW_REFRESH_H = 3          # v197: …najwyżej co 3 godz. (pole chk: czas ostatniego udanego odczytu dnia)
-TW_REFRESH_NEW = 14       # v198: dzień bez chk (nigdy nie czytany ponownie — wstępne liczby sprzed v197) do 14 dni: jeden ponowny odczyt
 _RUN_T0 = [None]          # v95.2: początek przebiegu (main)
 _CZAS = []                # v185: (plik, sekundy od startu przebiegu) przy każdym zapisie
 CZAS_UWAGA_S = 18 * 60    # v185: przebieg dłuższy = notatka w meta (limit zadania w Actions: 25 min)
@@ -4259,59 +4246,6 @@ def parse_nsdl_html(text, totals=None):
     return out
 
 
-def parse_twse(j):
-    """TWSE BFI82U (jeden dzień) → [data, zagraniczni, fundusze krajowe (SITC), dealerzy, razem] w mln TWD; brak sesji → None."""
-    if not isinstance(j, dict) or j.get('stat') != 'OK' or not isinstance(j.get('data'), list):
-        return None
-    ds = str(j.get('date') or '')
-    if not re.match(r'^\d{8}$', ds):
-        return None
-    fx = it = dl = tot = None
-    for row in j['data']:
-        if not isinstance(row, list) or len(row) < 4:
-            continue
-        name, v = str(row[0]).strip().lower(), _num(row[3])
-        if v is None:
-            continue
-        if name.startswith('foreign'):
-            fx = (fx or 0.0) + v          # inwestorzy zagraniczni (z Chin kontynentalnych) + zagraniczni dealerzy
-        elif name.startswith('securities investment trust'):
-            it = v
-        elif name.startswith('dealers'):
-            dl = (dl or 0.0) + v
-        elif name.startswith('total'):
-            tot = v
-    if fx is None:
-        return None
-    m = lambda v: None if v is None else round(v / 1e6, 1)
-    return [f'{ds[:4]}-{ds[4:6]}-{ds[6:]}', m(fx), m(it), m(dl), m(tot)]
-
-
-def tw_dates(have, empty, now_tpe, first):
-    """Dni robocze do pobrania z TWSE: brakujące w pliku, bez znanych dni bez sesji; dziś dopiero po 16:00 czasu Tajpej."""
-    today = now_tpe.date(); out = []
-    for i in range(35 if first else 10, -1, -1):
-        d = today - datetime.timedelta(days=i)
-        iso = d.isoformat()
-        if d.weekday() >= 5 or iso in have or iso in empty or (d == today and now_tpe.hour < 16):
-            continue
-        out.append(iso)
-    return out
-
-
-def tw_back(have, empty, now_loc, skip=()):
-    """v95: starsze dni robocze do uzupełnienia wstecz — od najnowszego, do TW_BACK_DAYS dni; bez dni znanych, bez dni bez sesji
-    i bez dni z `skip` (już w kolejce albo odłożone na później)."""
-    today = now_loc.date(); out = []
-    for i in range(1, TW_BACK_DAYS + 1):
-        d = today - datetime.timedelta(days=i)
-        iso = d.isoformat()
-        if d.weekday() >= 5 or iso in have or iso in empty or iso in skip:
-            continue
-        out.append(iso)
-    return out
-
-
 def _back_ok(t0, budget, cost):
     """v95.2: czy zmieści się jeszcze jedno zapytanie wstecz: czas od t0 + najdłuższy możliwy czas zapytania ≤ budżet,
     a cały przebieg nie trwa już dłużej niż BACK_LATE."""
@@ -4330,11 +4264,6 @@ def _age_h(ts):
         return (datetime.datetime.fromisoformat(NOW) - datetime.datetime.fromisoformat(ts)).total_seconds() / 3600
     except (TypeError, ValueError):
         return None
-
-
-def _twse_nodata(j):
-    """v95: TWSE „No Data!” = dzień bez sesji; inna odpowiedź bez danych to błąd (ponowimy), nie święto."""
-    return isinstance(j, dict) and str(j.get('stat') or '').strip().lower().startswith('no data')
 
 
 def twd_rates(key):
@@ -4433,90 +4362,6 @@ def nsdl_part(prev_in):
     d = [m[k] for k in sorted(m)][-OBCE_KEEP:]
     return {'at': NOW, 'src': 'NSDL — Daily Trends in FPI Investments', 'url': NSDL_URL, 'unit': 'mln USD (przeliczenie NSDL)',
             'cols': ['data raportu', 'akcje', 'dług', 'hybrydy', 'razem', 'INR za USD'], 'asof': d[-1][0], 'arch': sorted(arch), **({'afail': afail} if afail else {}), 'd': d}
-
-
-def twse_part(prev_tw, key):
-    prev_tw = prev_tw if isinstance(prev_tw, dict) else {}
-    have = {k: list(v) for k, v in _rows(prev_tw).items()}   # kopie — poprzedni plik nie jest zmieniany w miejscu
-    now_tpe = _now_utc() + datetime.timedelta(hours=8)
-    lim = (now_tpe.date() - datetime.timedelta(days=OBCE_EMPTY_DAYS)).isoformat()
-    empty = {x for x in prev_tw.get('empty', []) if isinstance(x, str) and x >= lim}
-    fails, bfails = [], []
-    pend = {k: v for k, v in (prev_tw.get('pend') or {}).items() if isinstance(k, str) and k >= lim and _age_h(v) is not None}
-    recent = tw_dates(set(have), empty, now_tpe, first=not have)[-TWSE_MAX:]
-    # v197: ponowny odczyt ostatnich sesji — giełda poprawia liczby po pierwszej publikacji (dotąd dzień „w pliku” = nigdy więcej)
-    chk = {k: v for k, v in (prev_tw.get('chk') or {}).items() if isinstance(k, str) and isinstance(v, str) and k in have}
-    rtry = {k: v for k, v in (prev_tw.get('rtry') or {}).items() if isinstance(k, str) and isinstance(v, str) and k in have}   # v203: czas nieudanej próby
-    ref = [k for k in sorted(have) if k not in recent and _d(k) and 0 <= (now_tpe.date() - _d(k)).days <= (TW_REFRESH_D if k in chk else TW_REFRESH_NEW)
-           and (_age_h(chk.get(k)) is None or _age_h(chk[k]) >= TW_REFRESH_H)
-           and (_age_h(rtry.get(k)) is None or _age_h(rtry[k]) >= TW_REFRESH_H)]   # v198: dzień bez chk do 14 dni — raz; v203: po błędzie — za 3 godz.
-    rfails, zm = [], []
-    wait = {k for k, v in pend.items() if _age_h(v) < TW_PEND_H}
-    back = tw_back(set(have), empty, now_tpe, skip=set(recent) | wait)[:min(TW_BACK_MAX, max(0, TWSE_MAX - len(recent)))]   # v95: historia wstecz
-    t0 = time.monotonic()
-    for iso in recent + ref + back:
-        old = iso in back
-        again = iso in ref                               # v197: ponowny odczyt dnia, który już jest w pliku
-        bad = bfails if old else (rfails if again else fails)
-        if (old or again) and not _back_ok(t0, BACK_BUDGET, TWSE_SLEEP + TW_BACK_TIMEOUT):
-            break                                        # ostatnie dni zawsze; ponowny odczyt (v203) i starsze — tylko w budżecie czasu (v95.1–v95.2)
-        time.sleep(TWSE_SLEEP)
-        try:
-            u = TWSE_URL.format(d=iso.replace('-', ''))
-            j = get_json(u, timeout=TW_BACK_TIMEOUT) if (old or again) else get_json(u)
-            r = parse_twse(j)
-        except Exception as e:
-            bad.append(f'{iso}: {e}')
-            if again:
-                rtry[iso] = NOW                          # v203: następna próba za TW_REFRESH_H, nie co przebieg
-            continue
-        if again and (r is None or r[0] != iso):         # v197: „No Data!” albo inna data przy ponownym odczycie — poprzednie liczby, dzień NIE „bez sesji”
-            rfails.append(f"{iso}: {str(j.get('stat'))[:60] if isinstance(j, dict) else 'nieczytelna odpowiedź'}"); rtry[iso] = NOW; continue
-        if r is None:
-            if iso < now_tpe.date().isoformat():
-                if _twse_nodata(j) and (not old or iso in pend):
-                    empty.add(iso); pend.pop(iso, None)   # dzień bez sesji (święto) — nie pytamy ponownie
-                elif _twse_nodata(j):
-                    pend[iso] = NOW     # v95.2: starszy dzień — święto dopiero po drugiej takiej odpowiedzi (≥ 12 h), nie po jednej awarii
-                else:
-                    bad.append(f"{iso}: {str(j.get('stat'))[:60] if isinstance(j, dict) else 'nieczytelna odpowiedź'}")   # v95: nie święto — ponowimy
-            continue
-        if again and have[r[0]][:5] != r[:5]:
-            zm.append(iso)
-        have[r[0]] = r[:5]; pend.pop(iso, None); chk[r[0]] = NOW; rtry.pop(r[0], None)
-    if not have:
-        raise RuntimeError('brak dni' + (f' ({fails[0]})' if fails else ''))
-    if zm:
-        META['notes'].append('TWSE: poprawione liczby sesji przy ponownym odczycie — ' + ', '.join(zm))
-    if rfails:
-        META['notes'].append(mask(f'TWSE ponowny odczyt: {len(rfails)} dni bez odpowiedzi, np. {rfails[0]} — zostają poprzednie liczby'))
-    if fails:
-        META['errors'].append(mask(f'TWSE: {len(fails)} dni bez odpowiedzi, np. {fails[0]}'))
-    if bfails:
-        META['notes'].append(mask(f'TWSE historia wstecz: {len(bfails)} dni bez odpowiedzi, np. {bfails[0]} — ponowimy'))
-    d = [have[k] for k in sorted(have)][-OBCE_KEEP:]
-    rates = {}
-    if key:
-        try:
-            rates = twd_rates(key)
-        except Exception as e:
-            META['errors'].append(mask(f'TWSE kurs FRED DEXTAUS: {e}'))
-    old = _rows(prev_tw)
-    for r in d:
-        rd, rt = _rate_for(rates, r[0])
-        if rt and r[1] is not None:
-            r[5:] = [round(r[1] / rt, 1), rd]
-        elif r[0] in old and len(old[r[0]]) >= 7 and old[r[0]][1] == r[1]:
-            r[5:] = old[r[0]][5:7]          # bez nowego kursu zostaje poprzednie przeliczenie (v197: tylko przy tej samej liczbie zagranicy)
-        else:
-            r[5:] = [None, None]
-    keep = {r[0] for r in d}
-    chk = {k: v for k, v in chk.items() if k in keep and _d(k) and (now_tpe.date() - _d(k)).days <= TW_REFRESH_NEW + 1}   # v198: dłużej niż okno „raz”
-    rtry = {k: v for k, v in rtry.items() if k in keep and _d(k) and (now_tpe.date() - _d(k)).days <= TW_REFRESH_NEW + 1}
-    return {'at': NOW, 'src': 'TWSE — Trading Value of Foreign & Other Investors (BFI82U)', **({'chk': chk} if chk else {}), **({'rtry': rtry} if rtry else {}),
-            'url': 'https://www.twse.com.tw/en/trading/foreign/bfi82u.html', 'unit': 'mln TWD; ≈ mln USD kursem Fed H.10 (FRED DEXTAUS)',
-            'cols': ['data', 'zagraniczni', 'fundusze krajowe', 'dealerzy', 'razem', '≈ mln USD (zagraniczni)', 'data kursu'],
-            'asof': d[-1][0], 'empty': sorted(empty), **({'pend': pend} if pend else {}), 'd': d}
 
 
 # v776: bez giełdy w Hongkongu — jej regulamin zakazuje automatów i pokazywania danych, także za darmo (decyzja właściciela 25.12.2026)
@@ -5502,7 +5347,7 @@ def tajlandia_part(prev_th, key):
             'ak': {'cols': TH_AK_COLS, 'asof': A[-1][0], 'd': A}}
 
 
-OBCE_SLOW = {'br': 180, 'tr': 180, 'th': 180}   # v91: min — Brazylia i Turcja publikują raz w tygodniu, Tajlandia raz dziennie po sesji (umiar)
+OBCE_SLOW = {'br': 180, 'tr': 180, 'th': 180, 'tw': 120}   # v91: min — Tajwan (v801) dwa razy na dobę po sesji i nad ranem, Brazylia i Turcja publikują raz w tygodniu, Tajlandia raz dziennie po sesji (umiar)
 
 
 def tcmb_expected_friday(now_utc):
@@ -5535,13 +5380,154 @@ def evds_note(pp, evds_key):
         META['notes'].append(mask(f"CBRT EVDS (odświeżenie {str(pp.get('at') or '—')[:16].replace('T', ' ')} UTC): {pp['evds_err']} — Turcja z pliku ZIP banku"))
 
 
+# v801: Tajwan — wyłącznie otwarte dane urzędowe (licencja otwartych danych rządu Tajwanu, z podaniem źródła). Dzienna suma zakupów zagranicy na giełdzie głównej jest tylko na stronie giełdy, której regulamin
+# zabrania automatów, a w otwartych danych jej nie ma — dlatego dwie inne miary: (tp) druga giełda, Taipei Exchange — zakupy netto zagranicy w ostatniej sesji (usługa podaje jeden dzień, historia rośnie u nas od
+# 24.12.2026); (tb) giełda główna — ile akcji spółek ma zagranica, według branż, stan po sesji. Dawny szereg `tw.d` znika, więc wszystko, co go czytało (TRENDY: fundusz EWT, mapa przepływów, tydzień, opis AI),
+# zostaje bez danych Tajwanu: druga giełda to inny, mniejszy rynek i nie zastępuje głównego.
+TWP_URL = 'https://www.tpex.org.tw/openapi/v1/tpex_3insti_summary'
+TWB_URL = 'https://openapi.twse.com.tw/v1/'
+TWP_MAX = 150000              # mln TWD — większe saldo jednej sesji na drugiej giełdzie = zła jednostka (24.12.2026: 6370)
+TWB_SESJE = 66                # tyle sesji historii udziału zagranicy (ok. 3 miesiące)
+TWB_KEEP_SES = 130            # tyle ostatnich dni sesji pamiętamy (kalendarz: dzień sesji bez odczytu to luka, dzień bez sesji — nie)
+TWB_BRANZE = {'水泥工業': 'cem', '食品工業': 'spo', '塑膠工業': 'pla', '紡織纖維': 'tek', '電機機械': 'mas', '電器電纜': 'kab', '化學工業': 'che', '生技醫療業': 'bio', '玻璃陶瓷': 'szk', '造紙工業': 'pap', '鋼鐵工業': 'sta',
+              '橡膠工業': 'gum', '汽車工業': 'aut', '半導體業': 'sem', '電腦及週邊設備業': 'kom', '光電業': 'opt', '通信網路業': 'sie', '電子零組件業': 'pod', '電子通路業': 'dys', '資訊服務業': 'inf', '其他電子業': 'ele',
+              '建材營造': 'bud', '航運業': 'tra', '觀光餐旅': 'tur', '金融保險': 'fin', '貿易百貨': 'han', '油電燃氣業': 'ene', '綠能環保': 'zie', '數位雲端': 'chm', '運動休閒': 'spr', '居家生活': 'dom', '其他': 'inn'}
+TWB_POZA = ('ETF', '存託憑證')   # fundusze i kwity depozytowe — nie spółki krajowe
+TWB_RAZEM = {'電子工業': ('sem', 'kom', 'opt', 'sie', 'pod', 'dys', 'inf', 'ele'), '化學生技醫療': ('che', 'bio')}   # wiersze zbiorcze: ta sama liczba drugi raz — tylko do sprawdzenia sum
+
+
+def twp_dzien(x):
+    """Data w zapisie tajwańskim '1151224' → '2026-12-24'; inny zapis = None."""
+    m = re.fullmatch(r'(\d{3})(\d{2})(\d{2})', str(x or '').strip())
+    try:
+        return datetime.date(int(m[1]) + 1911, int(m[2]), int(m[3])).isoformat() if m else None
+    except ValueError:
+        return None
+
+
+def twp_parse(j):
+    """Druga giełda, jedna sesja → [dzień, zagranica, fundusze krajowe, dealerzy, razem] w mln TWD. Salda muszą wynikać z kupna i sprzedaży, a suma grup zgadzać się z wierszem „razem”."""
+    if not isinstance(j, list) or not j or not all(isinstance(r, dict) for r in j):
+        raise RuntimeError('Taipei Exchange: nieznany układ danych')
+    W = {str(r.get('Investor') or '').strip().rstrip('*'): r for r in j}; dni = {twp_dzien(r.get('Date')) for r in j}
+    if len(dni) != 1 or None in dni:
+        raise RuntimeError('Taipei Exchange: nieczytelna data')
+    v = []
+    for n in ('外資及陸資合計', '投信', '自營商合計', '三大法人合計'):
+        k, s, b = (_num((W.get(n) or {}).get(x)) for x in ('PurchaseAmount', 'SaleAmount', 'Net'))
+        if None in (k, s, b) or abs(k - s - b) > 1:
+            raise RuntimeError(f'Taipei Exchange: saldo „{n}” nie wynika z kupna i sprzedaży')
+        v.append(b / 1e6)
+    if abs(sum(v[:3]) - v[3]) > 0.01 or max(map(abs, v)) > TWP_MAX:
+        raise RuntimeError('Taipei Exchange: suma grup nie zgadza się z wierszem razem')
+    return [dni.pop(), *(round(x, 1) + 0.0 for x in v)]
+
+
+def twp_buduj(pp, key, ses=()):
+    """(tp) historia sesji drugiej giełdy; sesja bez odczytu między znanymi dniami = wiersz z brakami (sumy ją widzą), dzień bez sesji — bez wiersza."""
+    pp = pp if isinstance(pp, dict) else {}
+    have = {k: list(v) for k, v in _rows(pp).items() if len(v) == 7}; r = twp_parse(get_json(TWP_URL)); dzis = (_now_utc() + datetime.timedelta(hours=8)).date().isoformat()
+    if r[0] > dzis:
+        raise RuntimeError(f'Taipei Exchange: sesja z przyszłości ({r[0]})')
+    ses = sorted(x for x in ses or () if isinstance(x, str) and _d(x)); byl = have.get(r[0])
+    have[r[0]] = r + (byl[5:] if byl and byl[1] == r[1] else [None, None])
+    d0, d1 = _d(min(have)), _d(max(have))
+    for i in range(1, (d1 - d0).days):
+        x = d0 + datetime.timedelta(days=i); iso = x.isoformat()
+        if (iso in ses) if ses and ses[0] <= iso <= ses[-1] else azja_sesja('tw', x):
+            have.setdefault(iso, [iso] + [None] * 6)
+        elif iso in have and have[iso][1] is None:
+            del have[iso]                                # kalendarz sesji doszedł później: tego dnia giełda nie działała
+    d = [have[k] for k in sorted(have)][-OBCE_KEEP:]
+    if key:
+        try:
+            K = twd_rates(key)
+            for x in d:
+                rd, rt = _rate_for(K, x[0])
+                if rt and x[1] is not None:
+                    x[5:] = [round(x[1] / rt, 1) + 0.0, rd]
+        except Exception as e:
+            META['errors'].append(mask(f'Tajwan kurs FRED DEXTAUS: {e}'))
+    return {'at': NOW, 'src': 'Taipei Exchange (TPEx) — OpenAPI, tpex_3insti_summary; data.gov.tw 11743', 'url': 'https://data.gov.tw/dataset/11743', 'unit': 'mln TWD; ≈ mln USD kursem Fed H.10 (FRED DEXTAUS)',
+            'cols': ['data', 'zagraniczni', 'fundusze krajowe', 'dealerzy', 'razem', '≈ mln USD (zagraniczni)', 'data kursu'], 'asof': d[-1][0], 'd': d}
+
+
+def twb_parse(j):
+    """Giełda główna: akcje według branż → ({kod: [spółki, akcje mln, u zagranicy mln]}, nieznane branże). Udział musi wynikać z liczby akcji, a wiersze zbiorcze zgadzać się z sumą branż."""
+    if not isinstance(j, list) or len(j) < 25 or not all(isinstance(r, dict) for r in j):
+        raise RuntimeError('Tajwan, udział zagranicy: nieznany układ danych')
+    B, Z, nowe = {}, {}, []
+    for r in j:
+        n = str(r.get('IndustryCat') or '').strip(); s, f, p, k = (_num(r.get(x)) for x in ('ShareNumber', 'ForeignMainlandAreaShare', 'Percentage', 'Numbers'))
+        if n in TWB_POZA:
+            continue
+        if None in (s, f, p, k) or not 0 <= f <= s or s <= 0 or abs(f / s * 100 - p) > 0.011:
+            raise RuntimeError(f'Tajwan, udział zagranicy: „{n}” — udział nie wynika z liczby akcji')
+        if n in TWB_RAZEM:
+            Z[n] = (s, f)
+        elif n in TWB_BRANZE:
+            B[TWB_BRANZE[n]] = [int(k), s, f]
+        else:
+            nowe.append(n)
+    for n, (s, f) in Z.items():
+        if any(abs(sum(B[k][i] for k in TWB_RAZEM[n] if k in B) - v) > 1 for i, v in ((1, s), (2, f))):
+            raise RuntimeError(f'Tajwan, udział zagranicy: suma branż nie zgadza się z wierszem „{n}”')
+    if len(B) < 28 or not {'sem', 'fin'} <= set(B):
+        raise RuntimeError(f'Tajwan, udział zagranicy: tylko {len(B)} branż')
+    return {k: [v[0], round(v[1] / 1e6, 1), round(v[2] / 1e6, 1)] for k, v in B.items()}, nowe
+
+
+def twb_buduj(pb):
+    """(tb) udział zagranicy w akcjach spółek giełdy głównej, stan po ostatniej sesji. Plik nie ma daty: dzień = ostatnia sesja z dziennika obrotów tej samej usługi (oba pliki powstają razem, nad ranem w Tajpej);
+    ta sama treść przy nowej sesji = plik jeszcze nieodświeżony, więc dnia nie dopisujemy."""
+    pb = pb if isinstance(pb, dict) else {}
+    F = get_json(TWB_URL + 'exchangeReport/FMTQIK'); dni = sorted({twp_dzien(r.get('Date')) for r in F if isinstance(r, dict)} - {None}) if isinstance(F, list) else []
+    dzis = (_now_utc() + datetime.timedelta(hours=8)).date().isoformat()
+    if not dni or dni[-1] > dzis:
+        raise RuntimeError('Tajwan, dziennik obrotów: brak dni sesji')
+    ses = sorted({x for x in pb.get('ses') or [] if isinstance(x, str) and _d(x)} | set(dni))[-TWB_KEEP_SES:]
+    if pb.get('asof') == dni[-1] and isinstance(pb.get('r'), dict):
+        return {**pb, 'at': NOW, 'ses': ses}
+    r, nowe = twb_parse(get_json(TWB_URL + 'fund/MI_QFIIS_cat'))
+    if nowe:
+        META['notes'].append('Tajwan, udział zagranicy: nieznana branża (pominięta) — ' + ', '.join(nowe)[:120])
+    if pb.get('r') == r:
+        return {**pb, 'at': NOW, 'ses': ses}
+    h = [x for x in pb.get('h') or [] if isinstance(x, list) and len(x) == 4 and isinstance(x[0], str) and x[0] < dni[-1]]
+    h.append([dni[-1], round(sum(v[1] for v in r.values()), 1), round(sum(v[2] for v in r.values()), 1), {k: round(v[2] / v[1] * 100, 3) for k, v in r.items()}])
+    return {'at': NOW, 'src': 'Taiwan Stock Exchange — OpenAPI, MI_QFIIS_cat i FMTQIK; data.gov.tw 11655', 'url': 'https://data.gov.tw/dataset/11655', 'unit': 'mln akcji; %', 'cols': ['spółki', 'akcje', 'u zagranicy'],
+            'asof': dni[-1], 'ses': ses, 'r': r, 'h': h[-TWB_SESJE:]}
+
+
+def tajwan_part(prev_tw, key):
+    """Obie miary niezależnie: awaria jednej zostawia jej poprzednią wersję (z datą); błąd całej części dopiero, gdy nie odpowiada żadna."""
+    prev_tw = prev_tw if isinstance(prev_tw, dict) else {}
+    out, bl = {}, []
+    for k, fn in (('tb', lambda: twb_buduj(prev_tw.get('tb'))), ('tp', lambda: twp_buduj(prev_tw.get('tp'), key, (out.get('tb') or {}).get('ses')))):
+        pp = prev_tw.get(k)
+        try:
+            out[k] = fn()
+        except Exception as e:
+            bl.append((k, e))
+            if isinstance(pp, dict):
+                out[k] = pp
+    if len(bl) == 2:
+        raise bl[1][1]
+    for k, e in bl:
+        mlode = azja_dostepnosc(e) and azja_wiek_ok('tw', (prev_tw.get(k) or {}).get('asof'), _ix_dt(NOW))
+        META['notes' if mlode else 'errors'].append(mask(f'Tajwan ({"druga giełda" if k == "tp" else "udział zagranicy"}): {e}')[:200])
+    return {'at': NOW, 'asof': min(x['asof'] for x in out.values()), **out}
+
+
 def build_obce(key, prev=None, evds_key=''):
     """data/obce.json — każda część osobno: awaria jednej zostawia jej poprzednią wersję (brak nie jest zerem)."""
     prev = prev if isinstance(prev, dict) else {}
     if th_stare_zrodlo(prev.get('th')):
         prev = {**prev, 'th': th_przelicz(prev['th'])}   # v674: jedna miara w całej historii; przerwa dawnego źródła nie wstrzymuje nowego
+    if 'd' in (prev.get('tw') or {}):
+        prev = {k: v for k, v in prev.items() if k != 'tw'}   # v801: dawny szereg ze strony giełdy — nie przechodzi dalej
     out = {'at': NOW, 'ok': {}, 'errs': {}}   # v77: stan i błędy części — widoczne także przy przebiegach z pamięci
-    for part, fn in (('in', lambda: nsdl_part(prev.get('in'))), ('tw', lambda: twse_part(prev.get('tw'), key)),
+    for part, fn in (('in', lambda: nsdl_part(prev.get('in'))), ('tw', lambda: tajwan_part(prev.get('tw'), key)),
                      ('br', lambda: bcb_part(prev.get('br'))),   # v71: Brazylia — rynek walutowy (BCB)
                      ('tr', lambda: tcmb_part(prev.get('tr'), evds_key) if evds_key else tcmb_part(prev.get('tr'))),   # v74: Turcja — nierezydenci w papierach (CBRT); v126: z kluczem przez API EVDS
                      ('th', lambda: tajlandia_part(prev.get('th'), key))):   # v674: Tajlandia — zagranica w akcjach i obligacjach
@@ -5579,9 +5565,9 @@ def build_obce(key, prev=None, evds_key=''):
                 continue
             if part in ('in', 'tw') and AZJA_BRAMKA and isinstance(pp, dict) and azja_dostepnosc(e) and azja_wiek_ok('in' if part == 'in' else 'tw', pp.get('asof'), _ix_dt(NOW)):   # v476: źródło nie odpowiada, dane młode
                 out[part] = pp; META['ok']['obce_' + part] = 'cached'; out['ok'][part] = True
-                META['notes'].append(mask(azja_nota({'in': 'NSDL', 'tw': 'TWSE'}[part], pp.get('asof'), _ix_dt(NOW), 'in' if part == 'in' else 'tw', e))[:200])
+                META['notes'].append(mask(azja_nota({'in': 'NSDL', 'tw': 'Tajwan'}[part], pp.get('asof'), _ix_dt(NOW), 'in' if part == 'in' else 'tw', e))[:200])
                 continue
-            META['errors'].append(mask(f"{ {'in': 'NSDL', 'tw': 'TWSE', 'br': 'BCB', 'tr': 'CBRT', 'th': 'Tajlandia'}[part] }: {e}")); META['ok']['obce_' + part] = False
+            META['errors'].append(mask(f"{ {'in': 'NSDL', 'tw': 'Tajwan', 'br': 'BCB', 'tr': 'CBRT', 'th': 'Tajlandia'}[part] }: {e}")); META['ok']['obce_' + part] = False
             if isinstance(prev.get(part), dict):
                 out[part] = prev[part]
         out['ok'][part] = META['ok']['obce_' + part]
@@ -8481,7 +8467,7 @@ TD_W_END = 975                    # 16:15 NY — karta aktualna do tej chwili (j
 TD_W_END_HALF = 795               # … 13:15 NY w sesji skróconej
 TD_W_IN = (('p', 1), ('f', 1), ('o', 1))                           # ruch ceny, przepływ do funduszu, zagraniczni — kierunki z v1 (dalszy ciąg)
 TD_W_VOTE = {'eq': ('p', 'f', 'o'), 'bd': ('f',), 'pm': ('p', 'f')}   # obligacje: cena bez głosu (wypłata odsetek obniża cenę)
-TD_W_OB = {'EWT': ('tw', 0), 'INDA': ('in', 1)}     # część pliku obce; 0 = dzień lokalny L głosuje na pierwszą sesję NYSE ≥ L
+TD_W_OB = {'INDA': ('in', 1)}     # część pliku obce; 0 = dzień lokalny L głosuje na pierwszą sesję NYSE ≥ L (v801: bez Tajwanu — dziennej sumy giełdy głównej nie ma w otwartych danych)
                                                                      # (Azja kończy przed otwarciem USA), 1 = raport z datą L na pierwszą sesję > L
 TD_W_NOOUT = ('BIL', 'SHY')       # bez karty: mediana |zamknięcie − otwarcie| < 5 pb ceny (1,1 i 2,4 pb; następny AGG 10,4 pb) — wynik byłby szumem notowań
 TD_W_SYMS = tuple(s for s in tuple(TD_GRP) + tuple(TD_PX) if s not in TD_W_NOOUT)   # 35 funduszy (kolejność TR_FE) + 9 rynków tylko z ceną = 44
@@ -10928,7 +10914,7 @@ WD_SU_PX = ('GSG', 'CMDY', 'COMT', 'DBC', 'USO', 'CPER', 'DBA')   # v309: fundus
 WD_SU_FL = FUND_ISH_SU                                            # v309: NAV i jednostki (część fl) dla linii su.cm.f — z części 'su' pliku fundusze
 WD_SRC = ('ceny: otwarcie i zamknięcie sesji w USA (Nasdaq, bez klucza; v520: przy blokadzie Nasdaq — zapas z planów dostawców cen); '
           'przepływy: pliki wydawców (State Street, iShares); '
-          'zagraniczni: TWSE, NSDL (z pliku obce)')
+          'zagraniczni: NSDL (z pliku obce)')
 _WD_TERMIN = [None]
 _WD_SENT = []                           # v127 (przegląd): zapytania naprawdę wysłane w tym przebiegu (pole req) …
 _WD_CUT = [False]                       # … i czy któreś zapytanie trafiło na koniec czasu budowniczego (uwaga w meta, bez przerwy i bez błędu)
@@ -11204,8 +11190,12 @@ def _wd_su_fl_from_saved(wd, fundusze, iso):
 
 def _wd_ob_from_saved(wd, obce, iso):
     wd['ob'].pop('hk', None)   # v776
+    if not (((obce or {}).get('tw') or {}).get('d') if isinstance(obce, dict) else None):
+        wd['ob'].pop('tw', None)   # v801: bez dawnego szeregu ze strony giełdy
     for part in ('tw', 'in'):
         src = ((obce or {}).get(part) or {}) if isinstance(obce, dict) else {}
+        if part == 'tw' and not src.get('d'):
+            continue
         P = wd['ob'].setdefault(part, {'d': [], 'empty': []})
         if isinstance(src.get('empty'), list):
             P['empty'] = [x for x in src['empty'] if isinstance(x, str)]
@@ -37624,7 +37614,7 @@ def main():
         SECRETS.append(evds_key)
     else:
         META['notes'].append('brak EVDS_KEY — Turcja tylko z pliku ZIP banku (ostatnie tygodnie, bez pełnej historii od 2020)')
-    # OBCE — zmierzone dzienne przepływy inwestorów zagranicznych (NSDL Indie, TWSE Tajwan): najwyżej co 3 h
+    # OBCE — zmierzone dzienne przepływy inwestorów zagranicznych (NSDL Indie, otwarte dane Tajwanu): najwyżej co 3 h
     prev_o = previous('obce')
     pok = _dict((prev_o or {}).get('ok'))   # v331 (ZB10-04): zły typ pola = {}; v80: brak oczekiwanej części = pobierz od nowa; część z błędem — ponów po 60 min
     miss = [p for p in ('in', 'tw', 'br', 'tr', 'th') if prev_o and p not in prev_o and pok.get(p) is not False]

@@ -13591,6 +13591,37 @@ IN_K_TOL = 6        # kontraktów — zaokrąglenia giełdy w sumach grup (z 31 
 TAJ674_ZGODA = 50.0   # mln THB: suma dni od stycznia wobec sumy rocznej ze źródła (21.12.2026: różnica 0,03)
 
 
+TW801_WIEK = 14   # dni — najdłuższa przerwa w sesjach Tajwanu od 2016 r. to 13 dni (Nowy Rok księżycowy)
+
+
+def tw801_uwagi(j, dzis=None):
+    """v801: Tajwan (obce.json → tw): druga giełda (tp) i udział zagranicy na głównej (tb) — obecne, nie za stare, sumy i zakresy zgodne."""
+    if not isinstance(j, dict):
+        return []
+    tw, out = j.get('tw') if isinstance(j.get('tw'), dict) else {}, []
+    dzis = dzis or dt.datetime.now(dt.timezone.utc).date()
+    lb = lambda v: isinstance(v, (int, float)) and not isinstance(v, bool)   # noqa: E731
+    for k, n in (('tp', 'druga giełda'), ('tb', 'udział zagranicy')):
+        P = tw.get(k)
+        if not isinstance(P, dict) or not isinstance(P.get('asof'), str):
+            out.append(f'Tajwan, {n}: brak danych w pliku strony')
+            continue
+        w = (dzis - dt.date.fromisoformat(P['asof'])).days
+        if w > TW801_WIEK or w < 0:
+            out.append(f'Tajwan, {n}: ostatnia sesja {P["asof"]} ({w} dni temu)')
+    d = [r for r in ((tw.get('tp') or {}).get('d') or []) if isinstance(r, list) and len(r) >= 5 and lb(r[1])]
+    zle = [r[0] for r in d if not all(map(lb, r[1:5])) or abs(r[1] + r[2] + r[3] - r[4]) > 0.3]
+    if zle:
+        out.append(f'Tajwan, druga giełda: suma grup nie zgadza się z „razem” ({zle[-1]})')
+    r = (tw.get('tb') or {}).get('r')
+    if isinstance(r, dict):
+        W = [v for v in r.values() if isinstance(v, list) and len(v) == 3 and all(map(lb, v)) and 0 <= v[2] <= v[1] and v[1] > 0]
+        p = sum(v[2] for v in W) / sum(v[1] for v in W) * 100 if W else 0
+        if len(W) != len(r) or len(W) < 28 or not 10 <= p <= 60:
+            out.append(f'Tajwan, udział zagranicy: {len(W)} dobrych branż z {len(r)}, razem {p:.1f}% — sprawdzić')
+    return out
+
+
 def taj674_uwagi(j):
     """v674: Tajlandia (obce.json → th): suma dni akcji od początku roku = suma roczna ze źródła; obligacje nie starsze od akcji o więcej niż 4 dni."""
     th = j.get('th') if isinstance(j, dict) else None
@@ -18299,6 +18330,11 @@ def kontrola():
         R['uwagi'] += taj674_uwagi(files.get('obce'))
     except Exception as e:  # noqa: BLE001
         R['uwagi'].append(f'Tajlandia (v674): kontrola przerwana ({str(e)[:80]})')
+    # 3c-v801. Tajwan: obie miary obecne, świeże i spójne — z plików strony, bez zapytań; najwyżej ⚠️
+    try:
+        R['uwagi'] += tw801_uwagi(files.get('obce'))
+    except Exception as e:  # noqa: BLE001
+        R['uwagi'].append(f'Tajwan (v801): kontrola przerwana ({str(e)[:80]})')
     # 3c-v399. Indie (data/indie.json): wiek sprawdzenia części i ostatniej sesji, spójność w pliku (wycena, pozycje, dostawy, historia) — z plików strony, bez zapytań; najwyżej ⚠️
     try:
         IN_ = indie_kontrola(files.get('indie'))

@@ -305,12 +305,38 @@ def t_zloto(site, lang):
     return {'asof': d[:10], 'tekst': tekst, 'tab': tab}
 
 
+TWN2 = ('Tajwan (druga giełda)', 'Taiwan (second exchange)')   # v801: dzienne zakupy zagranicy są w otwartych danych tylko dla drugiej giełdy
+
+
+def _tw_druga(o):
+    """Druga giełda Tajwanu → [[dzień, ≈ mln USD]] z końca historii bez luk: sesja bez odczytu urywa szereg (suma „20 sesji” nie może jej przeskoczyć)."""
+    d = ((o.get('tw') or {}).get('tp') or {}).get('d') or []
+    s = []
+    for r in reversed(d):
+        if not (isinstance(r, list) and len(r) > 5 and _num(r[5])):
+            break
+        s.append([r[0], r[5]])
+    return s[::-1]
+
+
+def _tw_wiersze(o, lang, kw):
+    """Tajwan w tabelce: ostatnia sesja drugiej giełdy (do 20 sesji historii) i udział zagranicy w akcjach giełdy głównej."""
+    pl, s, w = lang == 'pl', _tw_druga(o), []
+    if 0 < len(s) < 20:
+        w.append((f'{TWN2[0 if pl else 1]} — {"sesja" if pl else "session"} {dzien(s[-1][0], lang)}', kw(s[-1][1])))
+    h = ((o.get('tw') or {}).get('tb') or {}).get('h') or []
+    if h and isinstance(h[-1], list) and len(h[-1]) > 2 and _num(h[-1][1]) and _num(h[-1][2]) and h[-1][1] > 0:
+        p = fmt(h[-1][2] / h[-1][1] * 100, lang, 1)
+        w.append((f'Tajwan, główna giełda — akcje w rękach zagranicy, {dzien(h[-1][0], lang)}', p + '%') if pl else (f'Taiwan, main exchange — shares held by foreigners, {dzien(h[-1][0], lang)}', p + '%'))
+    return w
+
+
 def t_zagranica(site, lang):
     """Zakupy netto akcji przez zagranicę: Indie, Tajwan, Korea — ostatnia sesja i 20 sesji; Brazylia — bieżący miesiąc (rynek podaje tylko sumę miesiąca)."""
     pl = lang == 'pl'
     o, k, b = _j(site, 'obce') or {}, _j(site, 'korea-dzien') or {}, _j(site, 'brazylia-akcje') or {}
     R = []
-    for nz, s in ((('Indie', 'India'), _ser((o.get('in') or {}).get('d'), 1)), (('Tajwan', 'Taiwan'), _ser((o.get('tw') or {}).get('d'), 5)), (('Korea Południowa', 'South Korea'), _ser(k.get('d'), 4))):
+    for nz, s in ((('Indie', 'India'), _ser((o.get('in') or {}).get('d'), 1)), (TWN2, _tw_druga(o)), (('Korea Południowa', 'South Korea'), _ser(k.get('d'), 4))):
         if len(s) >= 20:
             R.append((nz[0 if pl else 1], s[-1][0], s[-1][1], sum(v for _, v in s[-20:])))
     if len(R) < 2:
@@ -325,6 +351,7 @@ def t_zagranica(site, lang):
     tab = []
     for nz, d, v1, v20 in R:
         tab += [(f'{nz} — {"sesja" if pl else "session"} {dzien(d, lang)}', kw(v1)), (f'{nz} — {"20 sesji" if pl else "20 sessions"}', kw(v20))]
+    tab += _tw_wiersze(o, lang, kw)
     m = _ser(b.get('m'), 5)
     if m:
         tab.append((f'{"Brazylia" if pl else "Brazil"} — {miesiac(m[-1][0], lang)}', kw(m[-1][1])))
@@ -579,7 +606,7 @@ def _hist(site, slug, lang):
                 {'n': 'Ostatnie 12 miesięcy' if pl else 'Last 12 months', 'k': [ms, 'Stan na koniec miesiąca' if pl else 'End of month'], 'r': [[d, f(v)] for d, v in reversed(s[-12:])]})
     if slug == 'zagraniczni-inwestorzy-rynki-wschodzace':
         o = _j(site, 'obce') or {}
-        R = [(nz[0 if pl else 1], _ser(x, k)) for nz, x, k in ((('Indie', 'India'), (o.get('in') or {}).get('d'), 1), (('Tajwan', 'Taiwan'), (o.get('tw') or {}).get('d'), 5),
+        R = [(nz[0 if pl else 1], _ser(x, k)) for nz, x, k in ((('Indie', 'India'), (o.get('in') or {}).get('d'), 1), (TWN2, _tw_druga(o), 1),
                                                                (('Korea Południowa', 'South Korea'), (_j(site, 'korea-dzien') or {}).get('d'), 4))]
         R = [(n, s) for n, s in R if len(s) >= 20]
         D = sorted({d for _, s in R for d, _ in s[-10:]}, reverse=True)[:10]
