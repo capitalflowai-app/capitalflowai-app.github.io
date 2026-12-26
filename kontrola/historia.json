@@ -638,14 +638,14 @@
 }
 },
 {
-"at": "2026-12-26T13:24:26+00:00",
+"at": "2026-12-26T13:28:55+00:00",
 "bledy_zbieracza": 0,
 "uwagi": 16,
 "bledy": 0,
 "przegl": "ok",
 "zakl": {
 "widok": {
-"global": 1.9,
+"global": 2.2,
 "crypto": 0.6,
 "trendy": 0.1
 },
