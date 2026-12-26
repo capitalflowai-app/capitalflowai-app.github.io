@@ -70741,7 +70741,7 @@ class KapitalizacjeV420(unittest.TestCase):
         import re as _re
         adresy = _re.findall(r"https?://[^\s'\"]+", blok)
         self.assertTrue(adresy and all(a.startswith('https://') and '@' not in a and 'key=' not in a.lower() for a in adresy), adresy)
-        self.assertEqual({a.split('/')[2] for a in adresy}, {'api.nasdaq.com', 'ec.europa.eu', 'www.jpx.co.jp', 'data-api.ecb.europa.eu', 'api.hkma.gov.hk', 'nsearchives.nseindia.com', 'data.snb.ch', 'www.asx.com.au', 'www.fss.or.kr', 'snapshot.bok.or.kr', 'www.twse.com.tw', 'sistemaswebb3-listados.b3.com.br', 'www.banxico.org.mx'}); self.assertNotIn(chr(0x200b), blok)
+        self.assertEqual({a.split('/')[2] for a in adresy}, {'api.nasdaq.com', 'ec.europa.eu', 'www.jpx.co.jp', 'data-api.ecb.europa.eu', 'api.hkma.gov.hk', 'nsearchives.nseindia.com', 'data.snb.ch', 'www.fss.or.kr', 'snapshot.bok.or.kr', 'openapi.twse.com.tw', 'sistemaswebb3-listados.b3.com.br', 'www.banxico.org.mx'}); self.assertNotIn(chr(0x200b), blok)
         self.assertEqual(zd.KAP_PX, 'Kapitalizacje rynków')
 
 
@@ -93743,18 +93743,12 @@ class KapitalizacjeSwiatV713(unittest.TestCase):
         return json.dumps({'timeseries': [{'header': [], 'metadata': {'key': 'EPB@SNB.capmovshare{BEP}', 'frequency': 'P1M', 'scale': '', 'unit': jedn},
                                            'values': [{'date': '2025-11', 'value': 1947.73197809}, {'date': '2026-10', 'value': 2250.1946}, {'date': '2026-11', 'value': 2248.4707}]}]}).encode()
 
-    def au(self, nagl='Total end of month market cap ($m)'):
-        t = lambda rok, w: (f'<div data-x="{{&#34;dc:title&#34;:&#34;{rok}&#34;}}"><table><tr><th>Month</th><th>All Ords price index</th><th>S&amp;P/ASX 200 price index</th><th><b>{nagl}</b></th></tr>'   # noqa: E731
-                            + ''.join(f'<tr><td>{m}</td><td>9039.7</td><td>8929.0</td><td> {v} </td></tr>' for m, v in w) + '</table></div>')
-        return (t(2026, [('November', '$3,251,090'), ('October', '$3,300,000')]) + t(2025, [('December', '$3,282,379'), ('November', '$3,233,200')])
-                + '<div data-x="{&#34;dc:title&#34;:&#34;2026&#34;}"><table><tr><th>Month</th><th>Total*</th></tr><tr><td>November</td><td>1,887</td></tr></table></div>').encode()
-
     def siec(self, **zm):
         self.adresy = []
 
         def f(url, headers=None, timeout=60, maks=None):
             self.adresy.append(url)
-            for klucz, czesc in (('hkma', 'api.hkma.gov.hk'), ('nse', 'nsearchives'), ('snb', 'data.snb.ch'), ('asx', 'www.asx.com.au'), ('ecb', 'data-api.ecb')):
+            for klucz, czesc in (('hkma', 'api.hkma.gov.hk'), ('nse', 'nsearchives'), ('snb', 'data.snb.ch'), ('ecb', 'data-api.ecb')):
                 if czesc in url and klucz in zm:
                     x = zm[klucz]
                     if isinstance(x, Exception):
@@ -93769,14 +93763,12 @@ class KapitalizacjeSwiatV713(unittest.TestCase):
                 raise urllib.error.HTTPError(url, 404, 'Not Found', None, None)
             if 'snb.ch' in url:
                 return self.ch()
-            if 'asx.com' in url:
-                return self.au()
             return ('KEY,FREQ,CURRENCY,CURRENCY_DENOM,EXR_TYPE,EXR_SUFFIX,TIME_PERIOD,OBS_VALUE\n' + ''.join(
                 f'x,D,{c},EUR,SP00,A,{d},{v}\n' for d, w in self.KURS.items() for c, v in zip(('AUD', 'CHF', 'CNY', 'HKD', 'INR', 'USD'), w))).encode()
         return mock.patch.object(zd, 'get_bytes_maks', f)
 
     def sw(self, pk=None, now=None, **zm):
-        zr = {k: zd.KAP_SW_BUDOWA[k] for k in ('hkma', 'nse', 'snb', 'asx')}   # v714: Korea i Tajwan mają własne testy
+        zr = {k: zd.KAP_SW_BUDOWA[k] for k in ('hkma', 'nse', 'snb')}   # v714: Korea i Tajwan mają własne testy
         with self.siec(**zm), mock.patch.object(zd.time, 'sleep'), mock.patch.object(zd, 'KAP_SW_BUDOWA', zr):
             return zd.kap_sw(pk, now or self.NOW, {})
 
@@ -93784,24 +93776,24 @@ class KapitalizacjeSwiatV713(unittest.TestCase):
         o = self.sw(); R = o['r']
         self.assertEqual({k: (v['d'], v['v'], v['wal'], v['rok'][1]) for k, v in R.items()}, {
             'HK': ('2026-11-30', 41464.9, 'HKD', 47997.9),
-            'IN': ('2026-12-22', 499845.3, 'INR', 471484.3), 'CH': ('2026-11-30', 2248.5, 'CHF', 1947.7), 'AU': ('2026-11-30', 3251.1, 'AUD', 3233.2)})
-        self.assertEqual((o['asof'], o['bl'], R['AU']['rok'][0], R['CH']['kurs_d']), ('2026-12-22', {}, '2025-11-30', '2026-11-30'))
+            'IN': ('2026-12-22', 499845.3, 'INR', 471484.3), 'CH': ('2026-11-30', 2248.5, 'CHF', 1947.7)})
+        self.assertEqual((o['asof'], o['bl'], R['CH']['rok'][0], R['CH']['kurs_d']), ('2026-12-22', {}, '2025-11-30', '2026-11-30'))
         self.assertTrue(all(abs(v['usd'] - v['v'] / v['kurs']) < 0.1 for v in R.values())); self.assertAlmostEqual(R['HK']['usd'], 41464.9 / (8.8 / 1.12386), 0); self.assertEqual((R['HK']['zr'], R['HK']['rok'][0], R['HK']['kurs_d']), ('hkma', '2025-11-30', '2026-11-30'))
-        self.assertEqual(len(self.adresy), 7, 'Hongkong 1, Indie 3 (dziś jeszcze bez pliku), Szwajcaria, Australia, kursy')
-        self.assertEqual(self.sw(o), o); self.assertEqual(len(self.adresy), 4, 'bez nowego dnia: bez pytania o rok temu i o kursy')
+        self.assertEqual(len(self.adresy), 6, 'Hongkong 1, Indie 3 (dziś jeszcze bez pliku), Szwajcaria, kursy')
+        self.assertEqual(self.sw(o), o); self.assertEqual(len(self.adresy), 3, 'bez nowego dnia: bez pytania o rok temu i o kursy')
 
     def test_jedno_milczace_zrodlo_nie_zabiera_pozostalych(self):
-        o = self.sw(); stary = json.loads(json.dumps(o)); stary['r']['AU'].update(d='2026-10-31'); stary['r']['HK'].update(d='2026-10-31')
-        n = self.sw(stary, asx=RuntimeError('HTTP Error 503')); self.assertEqual(n['r']['AU'], stary['r']['AU']); self.assertEqual(n['r']['HK'], o['r']['HK']); self.assertEqual(n['bl'], {'asx': 'HTTP Error 503'})
+        o = self.sw(); stary = json.loads(json.dumps(o)); stary['r']['CH'].update(d='2026-10-31'); stary['r']['HK'].update(d='2026-10-31')
+        n = self.sw(stary, snb=RuntimeError('HTTP Error 503')); self.assertEqual(n['r']['CH'], stary['r']['CH']); self.assertEqual(n['r']['HK'], o['r']['HK']); self.assertEqual(n['bl'], {'snb': 'HTTP Error 503'})
         t = lambda m: (self.NOW - datetime.timedelta(minutes=m)).isoformat()   # noqa: E731
         with mock.patch.object(zd, 'KAP_SW_R', {k: v for k, v in zd.KAP_SW_R.items() if k not in ('CN', 'KR', 'TW', 'BR', 'MX')}):
             self.assertEqual([zd.kap_wymagana('sw', p, {'sw': True}, {'sw': t(m)}, self.NOW) for p, m in ((n, 59), (n, 61), (o, 61), (o, 361))], [False, True, False, True], 'po awarii źródła ponowny odczyt po godzinie')
-        p = self.sw(None, nse=RuntimeError('x')); self.assertNotIn('IN', p['r']); self.assertEqual(len(p['r']), 3)
+        p = self.sw(None, nse=RuntimeError('x')); self.assertNotIn('IN', p['r']); self.assertEqual(len(p['r']), 2)
         k = self.sw(stary, ecb=RuntimeError('kurs')); self.assertEqual(k['r']['HK'], stary['r']['HK'], 'bez kursu zostaje poprzedni dzień'); self.assertIn('kursy', k['bl'])
         with self.assertRaises(RuntimeError):
             self.sw(None, ecb=RuntimeError('kurs'))
         with self.assertRaises(RuntimeError):
-            self.sw(o, hkma=RuntimeError('a'), nse=RuntimeError('b'), snb=RuntimeError('c'), asx=RuntimeError('d'))
+            self.sw(o, hkma=RuntimeError('a'), nse=RuntimeError('b'), snb=RuntimeError('c'))
 
     def test_zmieniony_zapis_skok_i_cofniety_dzien_odrzucone(self):
         d = datetime.date(2026, 12, 22)
@@ -93816,8 +93808,6 @@ class KapitalizacjeSwiatV713(unittest.TestCase):
                 zd.kap_sw_in_parse(zly, d)
         with self.assertRaises(ValueError):
             zd.kap_sw_ch_parse(self.ch('In CHF millions'))
-        with self.assertRaises(ValueError):
-            zd.kap_sw_au_parse(self.au('Dom. Equity Mkt cap $m'))
         o = self.sw(); s = json.loads(json.dumps(o)); s['r']['HK'].update(v=60000.0, d='2026-10-31'); s['r']['CH'].update(d='2026-12-31')
         n = self.sw(s); self.assertEqual(n['r']['HK'], s['r']['HK']); self.assertEqual(n['r']['CH'], s['r']['CH']); self.assertEqual(sorted(n['bl']), ['hkma', 'snb']); self.assertIn('skok', n['bl']['hkma'])
 
@@ -93830,14 +93820,15 @@ class KapitalizacjeSwiatV713(unittest.TestCase):
     def test_kontrola_spojnosc_i_wiek_kazdego_rynku(self):
         k = zd._kontrola_mod(); j = {'v': 1, 'at': self.NOW.isoformat(), 'od': '2026-10-18', 'ok': {'sw': True}, 'part_at': {'sw': self.NOW.isoformat()}, 'sw': self.sw()}
         j['sw']['r'].update({g: {'d': '2026-11-30', 'v': v, 'wal': w, 'kurs': x, 'kurs_d': '2026-11-30', 'usd': u, 'rok': None} for g, v, w, x, u in (('KR', 4741176.5, 'KRW', 1330.88856, 3562.4), ('TW', 134720.7, 'TWD', 32.92, 4092.4), ('BR', 4699.6, 'BRL', 5.6635, 829.8), ('MX', 11935.3, 'MXN', 18.0, 663.1), ('CN', 93278.0, 'CNY', 6.6791, 13965.7))}); j['sw']['r']['BR'].update(d='2026-12-22'); j['sw']['r']['CN'].update(d='2026-12-22')
+        j['sw']['r']['TW'].update(d='2026-12-22')   # v795: ostatnia sesja
         rynki = lambda now: [u for u in k.kapk_uwagi(j, now)['uwagi'] if 'rynki' in u]   # noqa: E731
         self.assertEqual((k.kapk_spojnosc(j), rynki(self.NOW)), ([], [])); self.assertEqual(set(k.KPK_SW), set(zd.KAP_SW_R)); self.assertTrue(all(k.KPK_SW[g][0] == zd.KAP_SW_R[g][0] for g in k.KPK_SW))
-        j['sw']['r']['AU']['d'] = '2026-09-30'; del j['sw']['r']['IN']; u = rynki(self.NOW); self.assertEqual(len(u), 1); self.assertIn('IN (brak), AU (2026-09-30)', u[0])
+        j['sw']['r']['CH']['d'] = '2026-09-30'; del j['sw']['r']['IN']; u = rynki(self.NOW); self.assertEqual(len(u), 1); self.assertIn('IN (brak), CH (2026-09-30)', u[0])
         j['sw']['r']['HK']['usd'] = 9999.0; self.assertEqual(len(k.kapk_spojnosc(j)), 1)
 
     def test_wpiecie_i_zrodla(self):
         self.assertEqual(zd.KAP_PARTS, ('us', 'eu', 'jp', 'sw')); self.assertEqual(set(zd.KAP_BUDOWA), set(zd.KAP_PARTS)); self.assertEqual(set(zd.KAP_LABEL), set(zd.KAP_PARTS)); self.assertEqual(zd.KAP_INT['sw'], 360)
-        self.assertEqual(zd.ZRODLA_META['kap_sw'][:4], ('hkma', 'nse', 'snb', 'asx'))
+        self.assertEqual(zd.ZRODLA_META['kap_sw'][:4], ('hkma', 'nse', 'snb', 'fss-korea'))
 
 
 class KapitalizacjeKoreaTajwanV714(unittest.TestCase):
@@ -93845,7 +93836,11 @@ class KapitalizacjeKoreaTajwanV714(unittest.TestCase):
     NOW = datetime.datetime(2026, 12, 23, 11, 0, tzinfo=datetime.timezone.utc)
     ZD = {'2026-11': 'amounted to KRW1,692.6 trillion in November, representing 33.0% of total market capitalization', '2025-11': 'came in at KRW1,192.8 trillion in November, representing 29.6% of total market capitalization'}
     UDZ = (('2025-11-27', '31.8'), ('2025-11-28', '31.7'), ('2025-12-01', '31.6'), ('2026-11-27', '35.9'), ('2026-11-30', '35.7'), ('2026-12-01', '35.6'), ('2026-12-22', '34.9'))
-    TW = {'2026': [('115年  1月', 104523056.1), ('   10月', 148025756.00392), ('   11月', 134720670.82337)], '2025': [(' 113年 12月', 74e6), ('114年  1月', 75e6), ('   11月', 89945400.0)]}
+    def tw(self, dzien='1151224', akcje=None, kursy=None):
+        """v795: dwa pliki otwartych danych — 1000 spółek po 124,63 mld TWD, kwit na obcą spółkę (91…) i fundusz, których się nie liczy."""
+        A = [{'公司代號': str(1101 + i), zd.KAP_SW_TW_AKCJE: '1246300000'} for i in range(1000)] + [{'公司代號': '9103', zd.KAP_SW_TW_AKCJE: '9000000000'}]
+        K = [{'Date': dzien, 'Code': str(1101 + i), 'ClosingPrice': '100.00'} for i in range(1000)] + [{'Date': dzien, 'Code': c, 'ClosingPrice': '50.00'} for c in ('9103', '0050')]
+        return json.dumps(akcje(A) if akcje else A).encode(), json.dumps(kursy(K) if kursy else K).encode()
 
     def lista(self, *mies):
         return ''.join(f'<td><a href="/eng/bbs/B0000211/view.do?nttId={ym}&amp;menuNo=400010" class="x"> Foreign Investors&#39; Stock and Bond Investment, {zd.KAP_SW_MIES[int(ym[5:]) - 1]} {ym[:4]} </a></td>' for ym in mies).encode()
@@ -93860,19 +93855,9 @@ class KapitalizacjeKoreaTajwanV714(unittest.TestCase):
             z.writestr('xl/worksheets/sheet1.xml', '<worksheet><sheetData>' + ''.join(f'<row r="{i}">{k(i, r)}</row>' for i, r in enumerate(w, 1)) + '</sheetData></worksheet>')
         return b.getvalue()
 
-    def tw(self, wiersze, jedn='單位: 百萬元、百萬股  Unit: NTD Million,Million Shares'):
-        """Zip z „arkuszem”: test podstawia za czytnik .xls odczyt tych samych komórek z JSON."""
-        import zipfile
-        b, A = io.BytesIO(), [[5, 4, jedn], [8, 5, '總市值'], [10, 5, 'Market'], [11, 5, 'Capitali-'], [11, 0, '         月 '], [12, 0, ' 114(2025)'], [12, 5, 1.0]]
-        for i, (n, v) in enumerate(wiersze, 13):
-            A += [[i, 0, n], [i, 5, v]]
-        with zipfile.ZipFile(b, 'w') as z:
-            z.writestr('01202611.xls', json.dumps(A + [[40, 0, ' 115年(1-11)月'], [40, 5, 9.0]]))
-        return b.getvalue()
-
-    def sw(self, pk=None, now=None, twd={'2026-11-30': 32.92, '2026-12-18': 33.14}, **zm):
+    def sw(self, pk=None, now=None, twd={'2026-11-30': 32.92, '2026-12-18': 33.14}, tw=None, **zm):
         self.adresy = []
-        brak = {'fss.or.kr/eng/bbs/B0000211/list': 'lista', 'view.do': 'kom', 'snapshot.bok': 'udz', '202612_C': 'tw12', '202611_C': 'tw11', '202511_C': 'twr', 'data-api.ecb': 'ecb'}
+        brak = {'fss.or.kr/eng/bbs/B0000211/list': 'lista', 'view.do': 'kom', 'snapshot.bok': 'udz', 't187ap03_L': 'tw_a', 'STOCK_DAY_ALL': 'tw_k', 'data-api.ecb': 'ecb'}
 
         def f(url, headers=None, timeout=60, maks=None):
             self.adresy.append(url)
@@ -93887,23 +93872,22 @@ class KapitalizacjeKoreaTajwanV714(unittest.TestCase):
                 return f'<div>net buyers of bonds. The cumulative holdings\n of listed stocks {self.ZD[re.search("nttId=([0-9-]+)", url).group(1)]}.</div>'.encode()
             if 'snapshot.bok' in url:
                 return self.udzial()
-            if '202611_C' in url or '202511_C' in url:
-                return self.tw(self.TW['2026' if '202611' in url else '2025'])
             if 'twse.com' in url:
-                return b'<html>page not found</html>'
+                self.assertTrue(url.startswith('https://openapi.twse.com.tw/v1/'), 'tylko otwarte dane')
+                return (tw or self.tw('1151222'))['t187ap03_L' not in url]
             return b'KEY,FREQ,CURRENCY,CURRENCY_DENOM,EXR_TYPE,EXR_SUFFIX,TIME_PERIOD,OBS_VALUE\nx,D,KRW,EUR,SP00,A,2026-11-30,1495.73\nx,D,USD,EUR,SP00,A,2026-11-30,1.12386\n'
         self.fred = mock.Mock(side_effect=lambda *a: dict(twd))
         with mock.patch.object(zd, 'get_bytes_maks', f), mock.patch.object(zd.time, 'sleep'), mock.patch.object(zd, 'fred_rates', self.fred), \
-                mock.patch.object(zd, 'KAP_SW_BUDOWA', {k: zd.KAP_SW_BUDOWA[k] for k in ('twse', 'fss')}), mock.patch.object(zd, 'ici_xls', lambda raw: {'Form1': {(r, k): v for r, k, v in json.loads(raw)}}):
+                mock.patch.object(zd, 'KAP_SW_BUDOWA', {k: zd.KAP_SW_BUDOWA[k] for k in ('twse', 'fss')}):
             return zd.kap_sw(pk, now or self.NOW, {})
 
     def test_dwa_rynki_z_koncem_miesiaca_kursem_i_rokiem_wczesniej(self):
         o = self.sw(); K, T = o['r']['KR'], o['r']['TW']
         self.assertEqual((K['d'], K['v'], K['wal'], K['rok'], K['kurs_d']), ('2026-11-30', 4741176.5, 'KRW', ['2025-11-28', 3762776.0], '2026-11-30'))
-        self.assertEqual((T['d'], T['v'], T['wal'], T['rok'], T['kurs'], T['usd']), ('2026-11-30', 134720.7, 'TWD', ['2025-11-30', 89945.4], 32.92, 4092.4))
-        self.assertAlmostEqual(K['usd'], 4741176.5 / (1495.73 / 1.12386), 0); self.assertEqual((o['bl'], o['asof']), ({}, '2026-11-30'))
+        self.assertEqual((T['d'], T['v'], T['wal'], T['rok'], T['kurs'], T['usd']), ('2026-12-22', 124630.0, 'TWD', None, 33.14, 3760.7)); self.assertEqual((T['zr'], T['h'], T['kurs_d']), ('otwarte', [['2026-12-22', 124630.0]], '2026-12-18'))
+        self.assertAlmostEqual(K['usd'], 4741176.5 / (1495.73 / 1.12386), 0); self.assertEqual((o['bl'], o['asof']), ({}, '2026-12-22'))
         self.assertEqual(len(self.adresy), 8, 'Tajwan 2, Korea: dwie listy, dwa komunikaty, udziały; kurs')
-        self.assertEqual(self.sw(o), o); self.assertEqual((len(self.adresy), self.fred.call_count), (2, 0), 'bez nowego miesiąca: lista z Korei i zestawienie Tajwanu')
+        self.assertEqual(self.sw(o), o); self.assertEqual(len(self.adresy), 3, 'bez nowego dnia: lista z Korei i dwa pliki Tajwanu')
 
     def test_zapis_komunikatu_i_udzialu(self):
         kom = lambda s: zd.kap_sw_kr_komunikat(f'<p>The cumulative holdings of listed stocks {s}ization.</p>'.encode(), '2026-08')   # noqa: E731
@@ -93919,14 +93903,22 @@ class KapitalizacjeKoreaTajwanV714(unittest.TestCase):
         for w in (self.UDZ[:5], self.UDZ[:3] + (('2026-11-13', '35.5'), ('2026-12-01', '35.6')), self.UDZ[:4] + (('2026-11-30', '25.0'), ('2026-12-01', '25.0'))):   # miesiąc bez końca, urwany, niezgodny z komunikatem
             n = self.sw(None, udz=self.udzial(w)); self.assertEqual((sorted(n['r']), sorted(n['bl'])), (['TW'], ['fss']))
 
-    def test_tajwan_poprzedni_miesiac_zmieniony_uklad_i_brak_kursu(self):
-        p = self.sw(None, tw11=urllib.error.HTTPError('u', 404, 'Not Found', None, None)); self.assertIn('twse', p['bl']); self.assertEqual(sorted(p['r']), ['KR'])
-        g = self.sw(None, tw12=self.tw(self.TW['2026'] + [('   12月', 140e6)]), twd={'2026-12-31': 33.0}, now=datetime.datetime(2027, 1, 12, 9, 0, tzinfo=datetime.timezone.utc))
-        self.assertEqual((g['r']['TW']['d'], g['r']['TW']['v'], g['r']['TW']['rok']), ('2026-12-31', 140000.0, None), 'bez zestawienia sprzed roku sama wartość')
-        o = self.sw()
-        for zly in (self.tw(self.TW['2026'], jedn='Unit: NTD Thousand'), self.tw(self.TW['2026'][:2]), b'PK zepsuty'):
-            n = self.sw(o, tw11=zly); self.assertEqual((n['r']['TW'], sorted(n['bl'])), (o['r']['TW'], ['twse']))
+    def test_tajwan_z_otwartych_danych(self):
+        o = self.sw(); T_ = o['r']['TW']
+        usun = lambda n: (lambda X: X[n:])   # noqa: E731
+        for zly in (self.tw(akcje=usun(300)), self.tw('1151222', kursy=usun(60)), self.tw('1151222', kursy=lambda K: K + [dict(K[0], Date='1151221')]), self.tw('20261222'), (b'<html>', b'[]'),
+                    self.tw('1151222', akcje=lambda A: [dict(A[0], **{zd.KAP_SW_TW_AKCJE: ''})] + A[1:]), self.tw('1151228')):
+            n = self.sw(o, tw=zly); self.assertEqual((n['r']['TW'], sorted(n['bl'])), (T_, ['twse']))
+        self.assertAlmostEqual(self.sw(None, tw=self.tw('1151222', kursy=usun(10)))['r']['TW']['v'], 123383.7, 1, 'spółki bez obrotu tego dnia nie blokują sumy')
+        s = json.loads(json.dumps(o)); s['r']['TW']['h'] = [['2025-12-15', 90000.0], ['2025-12-20', 91000.0], ['2025-12-24', 92000.0]]
+        self.assertEqual(self.sw(s)['r']['TW']['rok'], ['2025-12-20', 91000.0], 'ostatnia sesja nie później niż rok temu')
+        s['r']['TW'] = {'d': '2026-11-30', 'v': 134720.7, 'wal': 'TWD', 'rok': ['2025-11-30', 89945.4], 'kurs': 32.92, 'kurs_d': '2026-11-30', 'usd': 4092.4}; s['r']['AU'] = dict(s['r']['TW'], wal='AUD')
+        self.assertEqual(self.sw(s)['r']['TW'], T_); self.assertEqual(sorted(self.sw(s, tw=(b'x', b'x'))['r']), ['KR'], 'dawny wiersz z zestawienia giełdy i wiersz Australii znikają')
         b = self.sw(None, twd={'2026-11-02': 32.0}); self.assertEqual(sorted(b['r']), ['KR']); self.assertIn('kursy', b['bl'])
+        for n in ('zbieraj_dane.py', 'narzedzia/kontrola.py', 'index.html'):
+            with open(n, encoding='utf-8') as f:
+                t = f.read()
+            self.assertNotIn('www.asx.com.au', t, n); self.assertNotIn('C02001', t, n)
 
     def test_duzy_ruch_miesiaca_przechodzi_a_blad_odczytu_nie(self):
         o = self.sw(); s = json.loads(json.dumps(o)); s['r']['KR'].update(d='2026-10-30', v=round(4741176.5 / 1.281, 1))
@@ -93936,7 +93928,7 @@ class KapitalizacjeKoreaTajwanV714(unittest.TestCase):
     def test_plik_sprzed_dolozenia_rynku_czytany_po_godzinie(self):
         r = {k: {} for k in zd.KAP_SW_R}; t = lambda m: {'sw': (self.NOW - datetime.timedelta(minutes=m)).isoformat()}   # noqa: E731
         self.assertEqual([zd.kap_wymagana('sw', {'r': x, 'bl': {}}, {'sw': True}, t(61), self.NOW) for x in (r, {k: {} for k in r if k != 'KR'})], [False, True])
-        self.assertEqual(set(zd.KAP_SW_BUDOWA), {'hkma', 'cn', 'nse', 'snb', 'asx', 'b3', 'banxico', 'twse', 'fss'}); self.assertEqual(list(zd.KAP_SW_BUDOWA)[-1], 'fss', 'powolny serwer na końcu')
+        self.assertEqual(set(zd.KAP_SW_BUDOWA), {'hkma', 'cn', 'nse', 'snb', 'b3', 'banxico', 'twse', 'fss'}); self.assertEqual(list(zd.KAP_SW_BUDOWA)[-1], 'fss', 'powolny serwer na końcu')
         self.assertTrue({'fss-korea', 'bank-korei', 'twse', 'fred'} <= set(zd.ZRODLA_META['kap_sw']))
 
 

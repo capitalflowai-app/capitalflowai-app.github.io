@@ -40996,33 +40996,33 @@ test('v712: karta wielkości rynków — Europa z miesiąca: okres słowami, zmi
 // ===================== v713: rynki Azji, Szwajcarii i Australii z danych bieżących =====================
 test('v713, v776, v777: baza mapy i karta — Hongkong z końca miesiąca, Chiny kontynentalne z tabeli albo z bieżącego szacunku, Indie, Szwajcaria i Australia; zły wiersz odrzucony; dawne wiersze Szanghaju i Shenzhen pominięte; bez nowej części bez zmian; pl i en', () => {
   const r = (d, v, wal, kurs, rok) => ({d, v, wal, kurs, kurs_d: d, usd: Math.round(v / kurs * 10) / 10, rok: rok ? ['2025-09-30', rok] : null});
-  const SW = {asof: '2026-10-16', bl: {}, r: {HK: r('2026-09-30', 45480.4, 'HKD', 7.83433, 49902), SH: r('2026-10-16', 50008, 'CNY', 6.70645, 53833), SZ: r('2026-10-16', 35918, 'CNY', 6.70645, 42518), IN: r('2026-10-15', 499845.3, 'INR', 92.79467, 471484.3), CH: r('2026-09-30', 2248.5, 'CHF', 0.84019, 1947.7), AU: r('2026-09-30', 3251.1, 'AUD', 1.51267, null)}};
+  const SW = {asof: '2026-10-16', bl: {}, r: {HK: r('2026-09-30', 45480.4, 'HKD', 7.83433, 49902), SH: r('2026-10-16', 50008, 'CNY', 6.70645, 53833), SZ: r('2026-10-16', 35918, 'CNY', 6.70645, 42518), IN: r('2026-10-15', 499845.3, 'INR', 92.79467, 471484.3), CH: r('2026-09-30', 2248.5, 'CHF', 0.84019, 1947.7), AU: r('2026-09-30', 3251.1, 'AUD', 1.51267, null)}};   // v795: wiersz Australii ze starego pliku jest pomijany
   const j = kap420.J(); j.sw = SW; const K = kap420.mk('pl', kap420.files(j)), A = K.api, G = K.GB_, S = SW.r, bez = kap420.mk('pl', kap420.files()); bez.api.kapApply(kap420.J());
   assert.equal(A.kapApply(j), true); const bl = (a, b) => assert.ok(Math.abs(a - b) < 1e-6, a + ' ' + b);
   bl(G.chn.mcap, S.HK.usd + 15509); bl(G.chn.fx.find(f => f[0] === 'HKD')[1], S.HK.usd); bl(G.chn.fx.find(f => f[0] === 'CNY')[1], 15509);
   assert.equal(bez.GB_.chn.fx.find(f => f[0] === 'CNY')[1], 15509, 'ta sama liczba dla Chin kontynentalnych co w tabeli'); assert.equal(bez.GB_.chn.mcap, 15509 + 6089);
   assert.deepEqual(G.chn.kap.parts, [[15509, '2025-12-31'], [S.HK.usd, '2026-09-30']]); assert.deepEqual(G.ind.kap.parts, [[S.IN.usd, '2026-10-15']]); assert.equal(A.kapFull('ind'), true); assert.equal(A.kapFull('chn'), false);
-  bl(G.oce.mcap, S.AU.usd + 103); assert.equal(G.eur.kap.n, 8); bl(G.eur.mcap - bez.GB_.eur.mcap, S.CH.usd - 2514); bl(G.eur.w[G.eur.iso.indexOf('CHE')], S.CH.usd); assert.equal(G.usa.mcap, bez.GB_.usa.mcap);
-  assert.ok(kap420.txt(A.kapBaseRow('chn')).includes('Hongkong z dnia 30 wrz 2026; Chiny kontynentalne z tabeli z końca 2025 roku.')); assert.ok(kap420.txt(A.kapBaseRow('ind')).includes('15 paź 2026')); assert.ok(kap420.txt(A.kapBaseRow('oce')).includes('Nowa Zelandia nadal'));
-  assert.deepEqual(Object.keys(A.kapSw(j)).sort(), ['AU', 'CH', 'HK', 'IN'], 'dawne wiersze Szanghaju i Shenzhen pominięte');
+  assert.equal(G.oce.mcap, bez.GB_.oce.mcap, 'v795: Australia z tabeli podstawowej'); assert.equal(G.eur.kap.n, 8); bl(G.eur.mcap - bez.GB_.eur.mcap, S.CH.usd - 2514); bl(G.eur.w[G.eur.iso.indexOf('CHE')], S.CH.usd); assert.equal(G.usa.mcap, bez.GB_.usa.mcap);
+  assert.ok(kap420.txt(A.kapBaseRow('chn')).includes('Hongkong z dnia 30 wrz 2026; Chiny kontynentalne z tabeli z końca 2025 roku.')); assert.ok(kap420.txt(A.kapBaseRow('ind')).includes('15 paź 2026')); assert.equal(A.kapBaseRow('oce'), '', 'v795: Australia i Oceania z tabeli podstawowej');
+  assert.deepEqual(Object.keys(A.kapSw(j)).sort(), ['CH', 'HK', 'IN'], 'dawne wiersze Szanghaju, Shenzhen i Australii pominięte');
   /* v777: wiersz „Chiny” (szacunek na ostatnią sesję) zastępuje stałą z tabeli; cały region z danych bieżących, każda część z własnym dniem */
   const jc = JSON.parse(JSON.stringify(j)); jc.sw.r.CN = {...r('2026-10-16', 100550.2, 'CNY', 6.70645, 105000), zr: 'szacunek'}; const C = jc.sw.r.CN;
   for (const L of ['pl', 'en']) {
     const Q = kap420.mk(L, kap420.files(jc)), g = Q.GB_.chn; assert.equal(Q.api.kapApply(jc), true); bl(g.mcap, S.HK.usd + C.usd); bl(g.fx.find(f => f[0] === 'CNY')[1], C.usd); bl(g.fx.find(f => f[0] === 'HKD')[1], S.HK.usd);
     assert.deepEqual(g.kap.parts, [[S.HK.usd, '2026-09-30'], [C.usd, '2026-10-16']]); assert.equal(Q.api.kapFull('chn'), true, 'bez wiersza o tabeli');
     const w = kap420.txt(Q.api.kapBaseRow('chn')); assert.ok(L === 'pl' ? w.includes('Hongkong z dnia 30 wrz 2026; Chiny kontynentalne z dnia 16 paź 2026 (szacunek).') : /Hong Kong as of .*2026; mainland China as of .*2026 \(estimate\)\./.test(w), w);
-    Q.api.KAP.j = jc; const x = kap420.txt(Q.api.kapBody()), B = Q.bars.find(b => b.rows.length === 5 && b.rows.some(q => /Szwajcaria|Switzerland/.test(q.l))); assert.ok(B, L);
+    Q.api.KAP.j = jc; const x = kap420.txt(Q.api.kapBody()), B = Q.bars.find(b => b.rows.length === 4 && b.rows.some(q => /Szwajcaria|Switzerland/.test(q.l))); assert.ok(B, L);
     assert.equal(B.rows[0].l, '<f:cn>' + (L === 'pl' ? 'Chiny (szacunek)' : 'China (estimate)')); assert.ok(B.rows[0].vt.includes('class="neg">▼ −4')); assert.ok(!/undefined|NaN|kap713|kap420|Shenzhen|Szanghaj|Shanghai/.test(x));
     Q.api.kapApply(j); bl(Q.GB_.chn.fx.find(f => f[0] === 'CNY')[1], 15509); assert.equal(Q.GB_.chn.kap.cn, undefined, 'plik bez wiersza Chin: z powrotem tabela'); Q.api.kapApply({...jc, sw: {...jc.sw, r: {CN: C}}}); assert.equal(Q.GB_.chn.mcap, 21598, 'bez Hongkongu cały region z tabeli');
   }
   for (const L of ['pl', 'en']) {
-    const Q = kap420.mk(L, kap420.files(j)); Q.api.KAP.j = j; const x = kap420.txt(Q.api.kapBody()), B = Q.bars.find(b => b.rows.length === 4 && b.rows.some(q => /Szwajcaria|Switzerland/.test(q.l)));
-    assert.ok(B, L); assert.deepEqual(B.rows.map(q => q.l.replace(/<f:[a-z]+>/, '')), L === 'pl' ? ['Hongkong', 'Indie', 'Szwajcaria', 'Australia'] : ['Hong Kong', 'India', 'Switzerland', 'Australia']);
-    assert.ok(B.rows[0].vt.includes('class="neg">▼ −8') && B.rows[1].vt.includes('class="pos">▲ +6') && B.rows[3].vt.endsWith('—'), 'zmiana w rok w walucie; bez danych sprzed roku „—”');
+    const Q = kap420.mk(L, kap420.files(j)); Q.api.KAP.j = j; const x = kap420.txt(Q.api.kapBody()), B = Q.bars.find(b => b.rows.length === 3 && b.rows.some(q => /Szwajcaria|Switzerland/.test(q.l)));
+    assert.ok(B, L); assert.deepEqual(B.rows.map(q => q.l.replace(/<f:[a-z]+>/, '')), L === 'pl' ? ['Hongkong', 'Indie', 'Szwajcaria'] : ['Hong Kong', 'India', 'Switzerland']);
+    assert.ok(B.rows[0].vt.includes('class="neg">▼ −8') && B.rows[1].vt.includes('class="pos">▲ +6') && B.rows[2].vt.includes('class="pos">▲ +15'), 'zmiana w rok w walucie');
     assert.ok(!/undefined|NaN|kap713|kap420|HKEX|NSE|SNB|ASX|Shenzhen|Szanghaj|Shanghai|STAR/.test(x), x.slice(-600));
   }
   const zl = kap420.J(); zl.sw = JSON.parse(JSON.stringify(SW)); zl.sw.r.IN.usd = 9e4; zl.sw.r.HK.wal = 'USD'; const Z = kap420.mk('pl', kap420.files(zl)); Z.api.kapApply(zl);
-  assert.deepEqual(Object.keys(Z.api.kapSw(zl)).sort(), ['AU', 'CH']); assert.equal(Z.GB_.ind.mcap, 5131); assert.equal(Z.GB_.chn.mcap, 21598, 'bez Hongkongu cały region z tabeli');
+  assert.deepEqual(Object.keys(Z.api.kapSw(zl)).sort(), ['CH']); assert.equal(Z.GB_.ind.mcap, 5131); assert.equal(Z.GB_.chn.mcap, 21598, 'bez Hongkongu cały region z tabeli');
   assert.equal(A.kapSw(kap420.J()), null); assert.ok(!kap420.txt((bez.api.KAP.j = kap420.J(), bez.api.kapBody())).includes('Szwajcaria'));
 });
 
@@ -41057,7 +41057,7 @@ test('v725: Brazylia i Meksyk w bazie mapy i w karcie; reszta regionu z tabeli; 
     const Q = kap420.mk(L, kap420.files(j)); Q.api.KAP.j = j; Q.api.kapApply(j); const x = kap420.txt(Q.api.kapBody()), B = Q.bars.find(b => b.rows.length === 2 && b.rows.some(q => /Meksyk|Mexico/.test(q.l))); assert.ok(B, L);
     assert.deepEqual(B.rows.map(q => q.l.replace(/<f:[a-z]+>/, '')), L === 'pl' ? ['Brazylia', 'Meksyk'] : ['Brazil', 'Mexico']); assert.ok(B.rows[0].l.includes('br') && B.rows[1].l.includes('mx'), 'flagi'); assert.ok(B.rows[0].vt.endsWith('—') && B.rows[1].vt.includes('class="pos">▲ +9'));
     assert.ok(x.includes(L === 'pl' ? 'Bez wartości sprzed roku: Brazylia.' : 'No value from a year ago: Brazil.'));
-    assert.ok(!/undefined|NaN|kap4|kap7|\{[a-z]\}|B3|BCB|Banxico/.test(x + kap420.txt(Q.api.kapBaseRow('lat')))); assert.ok(x.includes(L === 'pl' ? 'Azja, Szwajcaria, Australia, Brazylia i Meksyk' : 'Asia, Switzerland, Australia, Brazil and Mexico'));
+    assert.ok(!/undefined|NaN|kap4|kap7|\{[a-z]\}|B3|BCB|Banxico/.test(x + kap420.txt(Q.api.kapBaseRow('lat')))); assert.ok(x.includes(L === 'pl' ? 'Azja, Szwajcaria, Brazylia i Meksyk' : 'Asia, Switzerland, Brazil and Mexico'));
   }
   const s = kap420.J(); s.sw = {asof: '2026-10-15', bl: {}, r: {BR: j.sw.r.BR}}; const Z = kap420.mk('pl', kap420.files(s)); Z.api.kapApply(s); assert.equal(Z.GB_.lat.mcap, 1992); assert.equal(Z.GB_.lat.kap, null);
 });
@@ -42351,4 +42351,14 @@ test('v792: „Rynki wschodzące i świat” w karcie rynków wschodzących, „
     return R; };
   assert.deepEqual(load('bs2Load', 'BS2', 'g-em2', 'renderEm2'), [['g-em2'], ['su']]); assert.deepEqual(load('inxLoad', 'INX', 'g-azja2', 'renderAzm'), [['g-azja2'], ['su']], 'po pobraniu rysuje się karta, w której stoi blok');
   const css = kawalek('/* v792: te same style bloków', '\n#g-surowce'); assert.ok(css.includes(':is(#su-b-bs2,#su-b-inx).su-pl>summary{') && css.includes(':is(#su-b-bs2,#su-b-inx).su-bs2 .wk-ch .bs1{') && css.includes(':is(#su-b-bs2,#su-b-inx).su-inx .wk-ch .ix1{') && css.includes(':is(#su-b-bs2,#su-b-inx) .wk-ch .pos{') && !css.includes('#g-'), 'style tylko dla samych bloków');
+});
+
+test('v795: pasek o opóźnionych danych — zmiana języka od razu zmienia jego tekst', () => {
+  const a = html.indexOf('function srvStale(){'), b = html.indexOf('\n}', a), c = html.indexOf('function applyLang(){'), d = html.indexOf('srvStale();', c);
+  assert.ok(a > 0 && b > a && c > 0 && d > c && d - c < 160, 'zmiana języka odświeża pasek na początku');
+  const el = {hidden: true, textContent: ''}, NOW = Date.parse('2026-12-26T09:00:00Z'), S = {pl: 'Dane sprzed ponad {n} min', en: 'Data over {n} min old'};
+  const mk = new Function('document', 'GLIVE', 'Date', 'S', 'let LANG="pl";const t=(k,p)=>S[LANG].replace("{n}",p.n);' + html.slice(a, b + 2) + '\nreturn l=>{LANG=l;srvStale();};');
+  const go = mk({getElementById: () => el}, {meta: {at: '2026-12-26T07:15:00Z'}}, {now: () => NOW, parse: Date.parse}, S);
+  go('pl'); assert.equal(el.textContent, 'Dane sprzed ponad 100 min'); assert.equal(el.hidden, false);
+  go('en'); assert.equal(el.textContent, 'Data over 100 min old');
 });
