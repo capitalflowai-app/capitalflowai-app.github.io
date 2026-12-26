@@ -42342,3 +42342,35 @@ test('v789: dług państw i ceny mieszkań — kafle, zdania, wykresy krajów i 
   assert.deepEqual(['CN', 'HK', 'MO', 'PL'].map(c => new Saf.DisplayNames(['pl-PL'], {type: 'region'}).of(c)), ['Chiny', 'Hongkong', 'Makau', 'inny'], 'jedna nazwa kraju w Safari, Chrome i Firefoksie'); assert.deepEqual(['CN', 'HK', 'MO'].map(c => new Saf.DisplayNames(['en-US'], {type: 'region'}).of(c)), ['China', 'Hong Kong', 'Macao']);
   assert.ok(html.includes(':root[data-theme="light"] img[src*="img/flagi/"]{outline:1px solid '), 'jasny motyw: flaga z białą częścią ma brzeg');
 });
+
+
+/* ===================== v790: czy giełdy są drogie ===================== */
+test('v790: czy giełdy są drogie — giełda wobec PKB w tej samej walucie, udział akcji od 1951 r., Hongkong poza wykresem; brak liczby to „—”, zły plik to komunikat, bez obietnic „co będzie potem”', () => {
+  const i0 = html.indexOf('/* ===================== v357 (zwiad 3): PŁYNNOŚĆ DOLARA'), i1 = html.indexOf('/* v790: koniec */', i0), g0 = html.indexOf("const GP={d:null},GP_KAF="), g1 = html.indexOf('function gpZdania(', g0); assert.ok(i0 > 0 && i1 > i0 && g0 > 0 && g1 > g0);
+  const f0 = html.indexOf('const NF={};'), f1 = html.indexOf('\n', html.indexOf('const k=LANG+d;', f0)), e0 = html.indexOf('const engNum='), k0 = html.indexOf('function kalPer('), n0 = html.indexOf('const rrNum='), r0 = html.indexOf('function instRow(');
+  const s0 = html.indexOf('function strDay('), s1 = html.indexOf('\n', html.indexOf('function strTile(', s0)), p0 = html.indexOf('const kapWhen='), p1 = html.indexOf('\n', html.indexOf('const kapFl=', p0)); assert.ok(s0 > 0 && s1 > s0 && p0 > 0 && p1 > p0);
+  const NZ = Object.create(Intl); NZ.DisplayNames = Intl.DisplayNames; new Function('Intl', V741_DN)(NZ);
+  const mk = (L, P, zw) => { const errs = [], B = [], C = [], F = new Function('LANG', 'LOCALE', html.slice(f0, f1) + '\n' + html.slice(e0, html.indexOf('\n', e0)) + '\nreturn {nfmt, engNum};')(L, lq357.LOC);
+    const api = new Function('t', 'escH', 'nfmt', 'engNum', 'engDate', 'instFoot', 'rrI', 'srvJSON', 'renderInst', 'renderKap', 'zmOpen', 'kapOpen', '$', 'LANG', 'LOCALE', 'document', 'console', 'MutationObserver', 'wkBars', 'wkLines', 'wkMs', 'kalLoc', 'gAgeNote', 'flagImg', 'strNum', 'Intl',
+      "'use strict';\n" + html.slice(n0, html.indexOf('\n', html.indexOf('const rrMi=', n0))) + '\n' + html.slice(r0, html.indexOf('\n}', r0) + 2) + '\n' + html.slice(k0, html.indexOf('/* ---------- pasek 14 dni', k0)) + '\n' + html.slice(g0, g1) + '\n' + html.slice(s0, s1) + '\n' + html.slice(p0, p1) + '\n' + html.slice(i0, i1) + '\nreturn {wycBlock, wycLoad, wycPkb, wycKraje};')(v96src.tFor(L), v96src.escH, F.nfmt, F.engNum,
+      s => 'D:' + s, x => x, () => (k, a, c) => c, n => { C.push(n); return {then(f) { f(P[n] || null); return this; }}; }, () => {}, () => {}, () => false, () => !zw, () => ({}), L, lq357.LOC, {addEventListener() {}}, {error: m => errs.push(String(m))}, function () { this.observe = () => {}; },
+      (R, o) => { B.push({R, o}); return '<i>[bars]</i>'; }, (X, o) => { B.push({X, o}); return '<i>linie</i>'; }, d => Date.parse(String(d).slice(0, 10) + 'T12:00:00Z'), () => lq357.LOC[L], () => '', c => '[' + c + ']', x => typeof x === 'number' && isFinite(x), NZ);
+    return {errs, B, C, api, txt: (...a) => { api.wycLoad(); return lq357.txt(api.wycBlock(...a)); }}; };
+  const kw = Array.from({length: 300}, (_, i) => { const q = 1951 * 4 + 3 + i; return Math.floor(q / 4) + ['-03-31', '-06-30', '-09-30', '-12-31'][q % 4]; }), u = kw.map((d, i) => [d, i === 298 ? 48.9 : i === 299 ? 48.6 : i === 295 ? 45.3 : 24]);
+  const G = Object.fromEntries(['US', 'JP', 'DE', 'FR', 'IT', 'NL', 'ES', 'SE', 'PL', 'HK', 'CN', 'CH'].map(k => [k, [[2025, 1000], [2026, 1000]]])); G.US = [[2024, 29000], [2025, 30000], [2026, 32000], [2027, 34000]];
+  const D = {v: 1, at: '2026-12-26T08:00:00+00:00', asof: '2026-09-30', u, g: G};
+  const U = {mld: 64000, asof: '2026-12-31'}, J = {jpy: 1.9, asof: '2026-12-25'}, E = {k: Object.fromEntries(['DE', 'FR', 'IT', 'NL', 'ES', 'SE', 'PL'].map((k, i) => [k, {d: '2026-11-30', eur: 600 + i * 100, usd: 1}]))}, S = {HK: {d: '2026-11-30', v: 11762}, CN: {d: '2026-12-25', v: 630}, CH: {d: '2026-11-30', v: 2490}};
+  E.k.PL.eur = 280;
+  const R = mk('pl', {'wycena-gield': D}), h = R.txt(U, E, J, S); assert.deepEqual(R.errs, []); assert.deepEqual(R.C, ['wycena-gield']);
+  assert.ok(Math.abs(R.api.wycPkb(G, 'US', '2025-12-31') - 30000) < 1e-9 && Math.abs(R.api.wycPkb(G, 'US', '2026-12-31') - 32000) < 1e-9 && Math.abs(R.api.wycPkb(G, 'US', '2027-01-01') - 32000 - 2000 / 365) < 1e-6, 'PKB bez skoku 1 stycznia'); assert.equal(R.api.wycPkb(G, 'US', '2024-06-30'), null); assert.equal(R.api.wycPkb(G, 'XX', '2026-06-30'), null);
+  assert.ok(/Czy giełdy są drogie\? .*USA: giełda wobec PKB ?200% 2\. miejsce wśród 11 rynków .*Polska: giełda wobec PKB ?28% 11\. miejsce wśród 11 rynków .*Akcje w majątku Amerykanów ?48,6% ▲ \+3,3 pkt proc\. w rok .*Rekord od 1951 roku ?48,9% średnio 24,2%/.test(h), h);
+  assert.ok(/wyceniane są giełdy: Szwajcaria 249%, USA 200%, Japonia 190%\. Najniżej: Polska 28%, Niemcy 60%, Chiny \(szacunek\) 63%\./.test(h), h); assert.ok(/trzymają w akcjach, także przez fundusze, 48,6% majątku finansowego \([^)]*2026\)\. Od 1951 roku więcej było tylko raz\./.test(h), h);
+  assert.ok(/Hongkong \(1 ?176%\) jest poza wykresem/.test(h) && /Sam poziom nie mówi, co giełda zrobi w najbliższym roku\./.test(h) && !/undefined|NaN|\{\w+\}|10 lat/.test(h), h);
+  assert.deepEqual([R.B.length, R.B[0].R.length, R.B[0].R[0].vt, R.B[0].R.some(r => /Hongkong/.test(r.l)), R.B[1].X[0].d.length, R.B[1].o.dx(Date.UTC(1951, 11, 31))], [2, 11, '249%', false, 300, '1951']);
+  const ile = v => { const x = mk('pl', {'wycena-gield': {...D, u: u.map((r, i) => i === 299 ? [r[0], v] : r)}}).txt(U, E, J, S); return x; }; assert.ok(/To najwięcej od 1951 roku\./.test(ile(49.5))); assert.ok(/Od 1951 roku więcej było 2 razy na 300 kwartałów\./.test(ile(45)));
+  const bez = mk('pl', {'wycena-gield': {...D, g: undefined}}).txt(U, E, J, S); assert.ok(/USA: giełda wobec PKB ?—/.test(bez) && /48,6%/.test(bez) && !/Najwyżej wobec|Hongkong|undefined|NaN/.test(bez), bez);
+  const samo = mk('pl', {'wycena-gield': D}).txt(null, null, null, null); assert.ok(/USA: giełda wobec PKB ?—/.test(samo) && !/undefined|NaN/.test(samo), samo);
+  const e = mk('en', {'wycena-gield': D}), en = e.txt(U, E, J, S); assert.deepEqual(e.errs, []); assert.ok(/Are stock markets expensive\? .*US: stock market vs GDP ?200% No\. 2 of 11 markets .*48\.6%/.test(en) && !/[ąęółśżźć]|undefined|\{\w+\}|10 years/.test(en), en);
+  for (const zle of [{}, {'wycena-gield': {...D, asof: '2026-06-30'}}, {'wycena-gield': {...D, u: u.slice(20)}}, {'wycena-gield': {...D, u: u.map((r, i) => i === 5 ? [r[0], 0.24] : r)}}]) assert.ok(/Dane chwilowo niedostępne/.test(mk('pl', zle).txt(U, E, J, S)));
+  assert.ok(html.includes("(typeof wycBlock==='function'?wycBlock(U,E,P,kapSw(J)):'')+kapRegBlock(U,E,P)") && html.includes("kapLoad();if(typeof wycLoad==='function')wycLoad();"));
+});

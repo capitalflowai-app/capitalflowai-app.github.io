@@ -38218,6 +38218,7 @@ def main():
     pieniadz_usa(fred_key)   # v766: rezerwy banków w Fed, główni dealerzy, kto kupuje na aukcjach
     japonia_kto()   # v767: Japonia — kto inwestuje za granicą
     usa_kto(fred_key)   # v767: USA — kto kupuje akcje i obligacje
+    wycena_gield(fred_key)   # v790: czy giełdy są drogie
     emisje()   # v782: nowe akcje i obligacje firm — USA, strefa euro i kraje UE
     # v355 (zwiad 2): salda TARGET krajów strefy euro (EBC, miesięcznie): najwyżej raz na dobę; awaria albo bramka (suma sald ≠ 0) = poprzedni plik i błąd
     prev_tg = previous('target')
@@ -39458,6 +39459,112 @@ def usa_kto(fred_key):
 
 
 ZRODLA_META.update({'japonia_kto': 'mof-japonii', 'usa_kto': 'fred'})   # te same instytucje co dotąd — liczba źródeł bez zmian
+
+
+# ===================== v790: CZY GIEŁDY SĄ DROGIE (data/wycena-gield.json) =====================
+# u — ile majątku finansowego Amerykanie (gospodarstwa domowe i organizacje niekomercyjne) trzymają w akcjach, także przez fundusze: koniec kwartału, rachunki finansowe Fed (Z.1) od IV kw. 1951.
+# g — roczny PKB w walucie kraju (MFW); strona dzieli przez niego bieżącą wartość giełdy z data/kapitalizacje.json. W dolarach wynik różnił się do 10% (Brazylia, Meksyk: kurs średni roku wobec kursu
+#     z dnia). Wartość giełdy w Szwecji i w Polsce przychodzi w euro, więc ich PKB też jest w euro (kurs z data/waluty.json). zg — zgodność PKB z urzędem statystycznym UE.
+# Świadomie BEZ wyników „co giełda robiła potem” (sprawdzone 26.12.2026): wolny indeks OECD nie obejmuje spółek z Nasdaq i dla lat 2016–2026 dawał +8,5% rocznie, a S&P 500 +13,5%;
+# S&P 500 z portalu EBC to dane firmy trzeciej, których regulamin EBC nie pozwala używać bez zgody. Na obu indeksach związek udziału z następnym rokiem był znikomy (−0,21 i −0,14).
+WYC_ISO = dict(p.split(':') for p in 'USA:US DEU:DE FRA:FR ITA:IT NLD:NL ESP:ES SWE:SE POL:PL JPN:JP HKG:HK CHN:CN IND:IN CHE:CH AUS:AU KOR:KR TWN:TW BRA:BR MEX:MX'.split())
+WYC_WAL = {'SE': 'SEK', 'PL': 'PLN'}                                         # kraje spoza strefy euro, których wartość giełdy jest w euro
+WYC_KURS = {'SEK': (7.0, 16.0), 'PLN': (3.0, 7.0)}
+WYC_PKB = 'https://api.imf.org/external/sdmx/3.0/data/dataflow/IMF.RES/WEO/+/{k}.NGDP.A?lastNObservations=9&dimensionAtObservation=TIME_PERIOD'
+WYC_UE = ('https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/nama_10_gdp?format=JSON&lang=en&unit=CP_MNAC&na_item=B1GQ&lastTimePeriod=2'
+          + ''.join(f'&geo={k}' for k in ('DE', 'FR', 'IT', 'NL', 'ES', 'SE', 'PL')))
+WYC_OD, WYC_MIN, WYC_ZAKRES, WYC_SKOK = '1951-10-01', 299, (5.0, 75.0), 12.0  # pierwszy kwartał; najmniej kwartałów (26.12.2026: 300); udział w % i największa zmiana w kwartał (od 1951 r. najwyżej 6,1 pkt, I kw. 2020)
+WYC_PRZED = 24 * 60                                                         # raz na dobę (kurs złotego i korony), po terminie wydania co 6 h jak „Kto kupuje w USA” (UK_DUE, UK_PO)
+
+
+def parse_wyc_udzial(j):
+    """FRED → [[koniec kwartału, % majątku finansowego w akcjach]] bez luk od IV kw. 1951."""
+    S = {d: v for d, v in su_fred_parse(j).items() if d >= WYC_OD}
+    dni = sorted(S)
+    nr = [int(x[:4]) * 4 + (int(x[5:7]) - 1) // 3 for x in dni]
+    if len(dni) < WYC_MIN or dni[0] != WYC_OD or nr != list(range(nr[0], nr[0] + len(nr))) or any(x[5:] not in ('01-01', '04-01', '07-01', '10-01') for x in dni):
+        raise RuntimeError(f'udział akcji: {len(dni)} kwartałów, luka albo inny początek')
+    V = [S[x] for x in dni]
+    if any(not WYC_ZAKRES[0] <= v <= WYC_ZAKRES[1] for v in V) or any(abs(b - a) > WYC_SKOK for a, b in zip(V, V[1:])):
+        raise RuntimeError('udział akcji poza zakresem — inna jednostka?')
+    return [[x[:5] + {'01': '03-31', '04': '06-30', '07': '09-30', '10': '12-31'}[x[5:7]], round(S[x], 1)] for x in dni]
+
+
+def _wyc_kurs():
+    """Korona szwedzka i złoty za euro z pliku walut tego samego przebiegu (jednostek za dolara: waluta ÷ euro) → {waluta: [dzień, kurs]}; brak albo kurs poza zakresem = bez wpisu."""
+    w = SAVED.get('waluty') or _prev_cache('waluty') or previous('waluty')
+    f = w.get('fx') if isinstance(w, dict) else None
+    R = {r[0]: r for r in (f.get('wiersze') if isinstance(f, dict) else None) or [] if isinstance(r, list) and len(r) > 2 and isinstance(r[1], (int, float)) and r[1] > 0}
+    o = {}
+    for k, (lo, hi) in WYC_KURS.items():
+        if k in R and 'EUR' in R and lo <= R[k][1] / R['EUR'][1] <= hi:
+            o[k] = [min(str(R[k][2])[:10], str(R['EUR'][2])[:10]), round(R[k][1] / R['EUR'][1], 4)]
+    return o
+
+
+def parse_wyc_pkb(j):
+    """MFW: PKB w cenach bieżących, waluta kraju → {kraj: {rok: mld}} — tylko lata od dwóch wstecz do następnego, komplet i bez skoków."""
+    y, G = int(NOW[:4]), {}
+    for (c3, i, f), w in parse_imf_sdmx(j, lambda x: x if re.fullmatch(r'(19|20)\d\d', str(x)) else None).items():
+        L = {int(r): v / 1e9 for r, v in w if y - 2 <= int(r) <= y + 1}
+        if c3 in WYC_ISO and i == 'NGDP' and f == 'A' and len(L) == 4 and all(v > 0 for v in L.values()) and all(.7 < L[r + 1] / L[r] < 1.6 for r in range(y - 2, y + 1)):
+            G[WYC_ISO[c3]] = L
+    if len(G) < 15 or 'US' not in G or 'PL' not in G:
+        raise RuntimeError(f'PKB: tylko {len(G)} krajów z kompletem lat')
+    return G
+
+
+def wyc_zgodnosc(G, j):
+    """PKB z MFW wobec urzędu statystycznego UE w walucie kraju, ostatni pełny rok → [krajów, mediana różnicy w %, największa, kraj, rok] albo None."""
+    vals, ids, _fl = parse_jsonstat(j)
+    P = []
+    for k, v in vals.items():
+        r = dict(zip(ids, k))
+        if (r.get('unit'), r.get('na_item')) == ('CP_MNAC', 'B1GQ') and r.get('time') == str(int(NOW[:4]) - 1) and r.get('geo') in G and v:
+            P.append((round(abs(G[r['geo']][int(r['time'])] / (v / 1000) - 1) * 100, 1), r['geo'], r['time']))
+    P.sort()
+    return [len(P), P[len(P) // 2][0], P[-1][0], P[-1][1], P[-1][2]] if P else None
+
+
+def build_wycena_gield(key, prev=None):
+    """data/wycena-gield.json: udział akcji (u) jest konieczny; PKB (g) ma własną datę (part_at) i po błędzie zostaje z poprzedniego pliku."""
+    if not key:
+        raise RuntimeError('brak klucza FRED')
+    p = prev if isinstance(prev, dict) else {}
+    time.sleep(FRED_SLEEP)
+    U = parse_wyc_udzial(get_json(f'{FRED}?series_id=BOGZ1FL153064486Q&api_key={key}&file_type=json&observation_start={WYC_OD}&limit=1000'))
+    out = {'v': 1, 'at': NOW, 'src': FRED_CITE + ' — Z.1 Financial Accounts; '
+           'International Monetary Fund, World Economic Outlook database (https://data.imf.org/en/datasets/IMF.RES:WEO)', 'api_note': FRED_API_NOTE, 'url': 'https://www.federalreserve.gov/releases/z1/',
+           'asof': U[-1][0], 'u': U, 'part_at': dict(p['part_at']) if isinstance(p.get('part_at'), dict) else {}}
+
+    def pkb():
+        G, K = parse_wyc_pkb(get_json(WYC_PKB.format(k='+'.join(WYC_ISO)), timeout=60)), _wyc_kurs()
+        zg = p.get('zg')
+        try:
+            zg = wyc_zgodnosc(G, get_json(WYC_UE, timeout=60)) or zg
+        except Exception as e:  # noqa — druga para oczu nie wstrzymuje danych
+            META['notes'].append(mask(f'Wycena giełd: porównanie PKB z urzędem statystycznym UE: {e}')[:200])
+        for a, w in WYC_WAL.items():
+            if a in G and w in K:
+                G[a] = {r: v / K[w][1] for r, v in G[a].items()}
+            else:
+                G.pop(a, None)          # bez kursu nie ma czego porównać z wartością w euro
+        return {'g': {a: [[r, round(v, 1)] for r, v in sorted(L.items())] for a, L in sorted(G.items())}, 'fx': K, 'zg': zg}
+    try:
+        out.update(pkb())
+        out['part_at']['g'] = NOW
+    except Exception as e:  # noqa — bez PKB zostaje udział akcji, a PKB z poprzedniego pliku
+        META['errors'].append(mask(f'Wycena giełd (PKB): {e}')[:200])
+        out.update({k: p[k] for k in ('g', 'fx', 'zg') if k in p})
+    return _v766_nowszy('Wycena giełd', prev, out)
+
+
+def wycena_gield(fred_key):
+    """v790: jedna część przebiegu → META['ok']['wycena_gield']."""
+    META['ok']['wycena_gield'] = plyn_czesc('wycena-gield', 'Wycena giełd', lambda p: build_wycena_gield(fred_key, p), UK_DUE, WYC_PRZED, UK_PO)
+
+
+ZRODLA_META.update({'wycena_gield': ('fred', 'imf', 'eurostat')})   # te same instytucje co dotąd — liczba źródeł bez zmian
 
 
 # ===================== v782: NOWE AKCJE I OBLIGACJE FIRM (data/emisje-usa.json, data/emisje-ue.json) =====================

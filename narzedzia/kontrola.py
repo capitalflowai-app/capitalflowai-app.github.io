@@ -10283,16 +10283,16 @@ def plynnosc_kontrola(soma, eu, hf, inst=None, now=None):
 # Trzy pliki zbieracza czytane z plików strony (bez zapytań): (1) wiek dnia danych: rezerwy — środa, wydanie w czwartek 8 dni później (próg 11 dni), dealerzy — środa, wydanie po ok. 15 dniach
 # od poprzedniej środy (19 dni), aukcje — wydania ok. 7. i 22. dnia miesiąca (32 dni); (2) spójność: dni rosnące, liczby w granicach, rekord dealerów nie mniejszy od ostatniej wartości,
 # suma grup kupujących = razem; (3) zgodność z osobnym plikiem tego samego urzędu (aukcje.json — wyniki aukcji): ta sama kwota emisji. Najwyżej ⚠️; brak pliku zgłasza pętla PLIKI.
-for _n_ in ('rezerwy-fed', 'dealerzy', 'aukcje-kto', 'japonia-kto', 'usa-kto', 'emisje-usa', 'emisje-ue', 'emisje-gb', 'norwegia', 'dlug-panstw', 'mieszkania', 'mieszkania-chiny'):   # v767: + Japonia i kupujący w USA
+for _n_ in ('rezerwy-fed', 'dealerzy', 'aukcje-kto', 'japonia-kto', 'usa-kto', 'emisje-usa', 'emisje-ue', 'emisje-gb', 'norwegia', 'dlug-panstw', 'mieszkania', 'mieszkania-chiny', 'wycena-gield'):   # v767: + Japonia i kupujący w USA
     PLIKI.insert(PLIKI.index('krypto-dzien'), _n_)   # przed plikami krypto dziennie (test: PLIKI[-2:] bez zmian)
     LIMIT_MIN[_n_] = 48 * 60
-AW_BEZ_BLEDU.update({k_: 'pieniądz i dług USA — część z błędem zostaje z datą (v766); wiek danych w wierszu świeżości' for k_ in ('rezerwy_fed', 'dealerzy', 'aukcje_kto', 'japonia_kto', 'usa_kto', 'emisje_usa', 'emisje_ue', 'emisje_gb', 'norwegia', 'dlug_panstw', 'mieszkania', 'mieszkania_chiny')})
+AW_BEZ_BLEDU.update({k_: 'pieniądz i dług USA — część z błędem zostaje z datą (v766); wiek danych w wierszu świeżości' for k_ in ('rezerwy_fed', 'dealerzy', 'aukcje_kto', 'japonia_kto', 'usa_kto', 'emisje_usa', 'emisje_ue', 'emisje_gb', 'norwegia', 'dlug_panstw', 'mieszkania', 'mieszkania_chiny', 'wycena_gield')})
 PUK_ETYKIETA = {'rezerwy-fed': 'USA: rezerwy banków w Fed (tygodniowo, stan na środę)', 'dealerzy': 'USA: obligacje u głównych dealerów (tygodniowo)', 'aukcje-kto': 'USA: kto kupuje na aukcjach (dwa razy w miesiącu)',
                 'japonia-kto': 'Japonia: kto inwestuje za granicą (miesięcznie)', 'usa-kto': 'USA: kto kupuje akcje i obligacje (kwartalnie)',
                 'emisje-usa': 'USA: nowe akcje i obligacje firm (miesięcznie)', 'emisje-ue': 'Strefa euro i kraje UE: nowe akcje i obligacje firm (miesięcznie)',
                 'emisje-gb': 'Wielka Brytania: nowe akcje i obligacje firm (miesięcznie)', 'norwegia': 'Norwegia: zakupy państwowego funduszu (kwartalnie)',
-                'dlug-panstw': 'Dług państw (dwa razy w roku)', 'mieszkania': 'Ceny mieszkań (kwartalnie)', 'mieszkania-chiny': 'Ceny mieszkań w Chinach (miesięcznie)'}
-PUK_DNI = {'rezerwy-fed': 11, 'dealerzy': 19, 'aukcje-kto': 32, 'japonia-kto': 48, 'usa-kto': 178, 'emisje-usa': 70, 'emisje-ue': 70, 'emisje-gb': 70, 'norwegia': 170, 'dlug-panstw': 230, 'mieszkania': 200, 'mieszkania-chiny': 56}   # Japonia: miesiąc danych wychodzi ok. 8. dnia następnego miesiąca; USA: kwartał wychodzi ok. 71 dni po końcu, więc przed następnym ma ok. 163 dni
+                'dlug-panstw': 'Dług państw (dwa razy w roku)', 'mieszkania': 'Ceny mieszkań (kwartalnie)', 'mieszkania-chiny': 'Ceny mieszkań w Chinach (miesięcznie)', 'wycena-gield': 'Wycena giełd (kwartalnie)'}
+PUK_DNI = {'rezerwy-fed': 11, 'dealerzy': 19, 'aukcje-kto': 32, 'japonia-kto': 48, 'usa-kto': 178, 'emisje-usa': 70, 'emisje-ue': 70, 'emisje-gb': 70, 'norwegia': 170, 'dlug-panstw': 230, 'mieszkania': 200, 'mieszkania-chiny': 56, 'wycena-gield': 178}   # Japonia: miesiąc danych wychodzi ok. 8. dnia następnego miesiąca; USA: kwartał wychodzi ok. 71 dni po końcu, więc przed następnym ma ok. 163 dni
 PUK_SUMA_MLN = 5.0      # mln: osiem grup zaokrąglonych do miliona wobec sumy
 PUK_ZGODA_MLN = 60.0    # mln: kwota tej samej emisji w dwóch plikach (w 10 emisjach z XI–XII 2026 największa różnica 4)
 
@@ -10333,6 +10333,22 @@ def pieniadz_usa_kontrola(files, now=None):
             w_ = wiek_danych(W[-1][0], 'day', 'k', now) if W else None
             if w_ is None or w_ > PUK_DNI[n] * 1440:
                 out['uwagi'].append(f'{lab}: wpłaty do funduszu z {W[-1][0] if W else "?"}')
+            continue
+        if n == 'wycena-gield':   # v790: ten sam rytm co „Kto kupuje w USA” (kwartał wychodzi ok. 71 dni po końcu, przed następnym ma ok. 163 dni; próg 178)
+            U = j.get('u') if isinstance(j.get('u'), list) else []
+            m = [int(r[0][:4]) * 4 + int(r[0][5:7]) // 3 for r in U if isinstance(r, list) and len(r) == 2 and _pl_k_dzien(r[0]) and _pl_k_num(r[1]) is not None and 5 <= r[1] <= 75]
+            if len(m) < 299 or len(m) != len(U) or m != list(range(m[0], m[0] + len(m))) or U[-1][0] != j.get('asof'):
+                zle.append(f'{lab}: kwartały z luką, nieczytelne albo inne niż dzień danych')
+            G = j.get('g') if isinstance(j.get('g'), dict) else {}
+            if sum(isinstance(L_, list) and {now.year - 1, now.year} <= {r[0] for r in L_ if isinstance(r, list) and len(r) == 2 and _pl_k_num(r[1])} for L_ in G.values()) < 17:
+                out['uwagi'].append(f'{lab}: PKB — za mało krajów z bieżącym i poprzednim rokiem ({len(G)})')
+            z_ = j.get('zg') if isinstance(j.get('zg'), list) and len(j['zg']) == 5 else None
+            ok_ = bool(z_) and z_[0] >= 6 and z_[1] <= 0.5 and z_[2] <= 2.0      # 26.12.2026: 7 krajów, mediana 0,1%, największa różnica 0,3% (Włochy)
+            out['wiersze'].append((f'PKB zgodny z urzędem statystycznym UE ({z_[0] if z_ else 0} krajów)', '✅' if ok_ else '⚠️'))
+            if not ok_:
+                out['uwagi'].append(f'{lab}: ' + (f'PKB inny niż w urzędzie statystycznym UE: mediana {z_[1]}%, największa różnica {z_[2]}% ({z_[3]}, {z_[4]} r.), krajów {z_[0]}' if z_ else 'brak porównania PKB z urzędem statystycznym UE'))
+            if (wiek_danych((j.get('part_at') or {}).get('g'), 'ts', 'k', now) or 0) > 10 * 1440:
+                out['uwagi'].append(f'{lab}: PKB nie odświeżył się od ponad 10 dni')
             continue
         if n == 'dlug-panstw':   # v789: wydania w kwietniu i październiku (dane ok. 14 dni starsze) — przed następnym mają do ok. 205 dni (próg 230)
             K = j.get('k') if isinstance(j.get('k'), dict) else {}
