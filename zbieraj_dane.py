@@ -38088,6 +38088,7 @@ def main():
     zyski_firm()   # v798: zyski firm w Europie i USA
     place()   # v799: płace a inflacja
     gpw()   # v800: giełda w Warszawie — indeksy i notowania spółek
+    oszczednosci(fred_key)   # v805: oszczędności, inwestycje firm i pozwolenia na budowę
     emisje()   # v782: nowe akcje i obligacje firm — USA, strefa euro i kraje UE
     # v355 (zwiad 2): salda TARGET krajów strefy euro (EBC, miesięcznie): najwyżej raz na dobę; awaria albo bramka (suma sald ≠ 0) = poprzedni plik i błąd
     prev_tg = previous('target')
@@ -40079,6 +40080,136 @@ def gpw():
 
 
 ZRODLA_META.update({'gpw_ix': 'gpw', 'gpw_ak': 'gpw'})   # ta sama giełda co w v361 — liczba źródeł bez zmian
+
+
+# ===================== v805: OSZCZĘDNOŚCI I INWESTYCJE FIRM (data/oszczednosci.json), POZWOLENIA NA BUDOWĘ MIESZKAŃ (data/pozwolenia.json) =====================
+# (1) Urząd statystyczny UE, nasq_10_ki (kwartały, wyrównane sezonowo): jaką część dochodu odkładają gospodarstwa (SRG_S14_S15, brutto) i jaką część wartości dodanej inwestują firmy (IRG_S11).
+#     USA: PSAVERT (BEA, co miesiąc) — miara netto, inna niż unijna, więc osobno i tylko wobec własnej historii. Sprawdzone 26.12.2026: II kw. 2026 Unia 13,87%, Polska 10,09%, Niemcy 18,99%.
+# (2) sts_cobp_m: liczba mieszkań w wydanych pozwoleniach (2021 = 100, wyrównane sezonowo); Polski w tym zestawieniu nie ma. Miesiące skaczą, więc liczona jest średnia z trzech miesięcy.
+#     USA: PERMIT (Census, tys. mieszkań w tempie rocznym), średnia 2021 r. = 100.
+# Awaria USA = poprzedni odczyt USA z własnym miesiącem i błąd w meta; awaria Unii = poprzedni plik (plyn_czesc). Brak miesiąca = brak punktu, nigdy zero.
+OSC_URL = PLA_BAZA + 'nasq_10_ki?format=JSON&lang=EN&unit=PC&s_adj=SCA&na_item={}&sector={}&sinceTimePeriod=2010-Q1'
+OSC_POZ = (('s', 'SRG_S14_S15', 'S14_S15', -40, 60), ('i', 'IRG_S11', 'S11', 0, 150))
+OSC_WYM, OSC_MIN, OSC_STARE = ('EU', 'PL', 'DE'), 14, 2     # 26.12.2026: 18 i 19 krajów z Unią
+OSC_PRZED, OSC_PO = 24 * 60, 12 * 60                         # Unia: rytm jak zyski firm (ZYS_DUE); przed terminem raz na dobę — dla miesięcznej liczby z USA
+PBU_URL = PLA_BAZA + 'sts_cobp_m?format=JSON&lang=EN&indic_bt=BPRM_DW&cpa2_1=CPA_F41001_X_410014&s_adj=SCA&unit=I21&sinceTimePeriod=2015-01'
+PBU_WYM, PBU_MIN, PBU_STARE = ('EU', 'DE', 'FR'), 11, 3      # 26.12.2026: 15 z Unią; o ile miesięcy kraj może być za Unią
+PBU_DUE = (125, 10, 0)                                       # Unia: ok. 100 dni po miesiącu, więc następny miesiąc po ok. 130 dniach
+OSC_US = {'PSAVERT': (-10.0, 50.0), 'PERMIT': (200.0, 5000.0)}
+
+
+def osc_mies(s):
+    """„2026-08” albo „2026-08-01” → numer miesiąca; inny zapis = None."""
+    m = re.fullmatch(r'((?:19|20)\d\d)-(0[1-9]|1[0-2])(?:-01)?', str(s))
+    return int(m.group(1)) * 12 + int(m.group(2)) - 1 if m else None
+
+
+def osc_mc(n):
+    return f'{n // 12}-{n % 12 + 1:02d}'
+
+
+def osc_fred(sid, key, od):
+    """Miesięczna seria USA od miesiąca `od` → {numer miesiąca: liczba}; luka poza końcem jest dozwolona (brak miesiąca = brak klucza)."""
+    if not key:
+        raise RuntimeError('brak klucza FRED')
+    R = fr2_rows(get_json(f'{FRED}?series_id={sid}&api_key={key}&file_type=json&observation_start={od}-01', timeout=45), sid, *OSC_US[sid])
+    X = {osc_mies(d): v for d, v in R}
+    if None in X or osc_mies(od) not in X:
+        raise RuntimeError(f'{sid}: inny początek albo dzień inny niż pierwszy miesiąca')
+    return X
+
+
+def osc_usa(lab, prev, f):
+    """Część USA: nowa albo poprzednia (z własnym miesiącem); awaria tylko w meta."""
+    st = (prev or {}).get('us') if isinstance(prev, dict) else None
+    try:
+        us = f()
+        if isinstance(st, dict) and str(st.get('m')) > us['m']:
+            raise RuntimeError(f'źródło pokazuje {us["m"]}, a poprzedni odczyt ma {st["m"]}')
+        return us
+    except Exception as e:  # noqa
+        META['errors'].append(mask(f'{lab}: {e}')[:200])
+        return st if isinstance(st, dict) else None
+
+
+def osc_us_osz(key):
+    X = osc_fred('PSAVERT', key, '2010-01'); a, b = min(X), max(X)
+    return {'m': osc_mc(b), 'od': osc_mc(a), 'v': [round(X[n], 1) + 0.0 if n in X else None for n in range(a, b + 1)]}
+
+
+def build_oszczednosci(key, prev=None):
+    out, KR = {}, {}
+    for i, (k, poz, sek, lo, hi) in enumerate(OSC_POZ):
+        if i:
+            time.sleep(1)
+        T = {g: {zys_q(q): v for q, v in X.items()} for g, X in pla_tab(get_json(OSC_URL.format(poz, sek), timeout=60), lo, hi).items()}
+        E = T.get('EU') or {}
+        if not E or None in E or min(E) != zys_q('2010-Q1') or len(E) != max(E) - min(E) + 1:
+            raise RuntimeError(f'{poz}: Unia Europejska — luki albo inny początek')
+        KR[k] = T
+    n0, n1 = zys_q('2010-Q1'), min(max(KR[k]['EU']) for k in KR)     # wspólny ostatni kwartał obu miar Unii
+    for k, T in KR.items():
+        W = {}
+        for g, X in sorted(T.items()):
+            n = max(x for x in X if x <= n1) if any(x <= n1 for x in X) else None
+            if n is not None and n1 - n <= OSC_STARE and n - 4 in X:
+                W[g] = [zys_kw(n), round(X[n], 1) + 0.0, round(X[n - 4], 1) + 0.0]
+        brak = [g for g in OSC_WYM if g not in W]
+        if brak or len(W) < OSC_MIN:
+            raise RuntimeError(f'{k}: krajów {len(W)}, brak: {", ".join(brak) or "—"}')
+        out['k' + k] = W
+        out[k] = {g: [round(T[g][n], 1) + 0.0 if n in T[g] else None for n in range(n0, n1 + 1)] for g in OSC_WYM}
+    return _v766_nowszy('Oszczędności', prev, {'v': 1, 'at': NOW, 'src': 'Eurostat (nasq_10_ki); U.S. Bureau of Economic Analysis (personal saving rate)', 'url': 'https://ec.europa.eu/eurostat/databrowser/view/nasq_10_ki',
+                                               'asof': zys_asof(n1), 'od': zys_kw(n0), **out, 'us': osc_usa('Oszczędności, USA', prev, lambda: osc_us_osz(key))})
+
+
+def pbu_sr(X, n):
+    """Średnia z trzech miesięcy do miesiąca n albo None, gdy któregoś brakuje."""
+    V = [X.get(n - i) for i in range(3)]
+    return sum(V) / 3 if None not in V else None
+
+
+def pbu_wiersz(X, n):
+    """[miesiąc, zmiana rok do roku %, zmiana wobec średniej 2021 r. %] ze średnich trzymiesięcznych; brak porównania = None."""
+    a, b, B = pbu_sr(X, n), pbu_sr(X, n - 12), [X.get(2021 * 12 + i) for i in range(12)]
+    if a is None or not b or None in B or not sum(B):
+        return None
+    return [osc_mc(n), round((a / b - 1) * 100, 1) + 0.0, round((a / (sum(B) / 12) - 1) * 100, 1) + 0.0]
+
+
+def pbu_us(key):
+    X = osc_fred('PERMIT', key, '2015-01'); n = max(X); w = pbu_wiersz(X, n)
+    if w is None:
+        raise RuntimeError('PERMIT: brak trzech ostatnich miesięcy albo porównania')
+    b = sum(X[2021 * 12 + i] for i in range(12)) / 12
+    return {'m': w[0], 'w': w, 't': round(pbu_sr(X, n)), 'v': [round(s / b * 100, 1) if (s := pbu_sr(X, i)) is not None else None for i in range(2015 * 12 + 2, n + 1)]}
+
+
+def build_pozwolenia(key, prev=None):
+    T = {g: {osc_mies(m): v for m, v in X.items()} for g, X in pla_tab(get_json(PBU_URL, timeout=60), 0, 3000).items()}
+    E = T.get('EU') or {}
+    if not E or None in E or min(E) != osc_mies('2015-01') or len(E) != max(E) - min(E) + 1:
+        raise RuntimeError('Unia Europejska: luki albo inny początek')
+    n1, K = max(E), {}
+    for g, X in sorted(T.items()):
+        w = pbu_wiersz(X, max(X)) if n1 - max(X) <= PBU_STARE else None
+        if w:
+            K[g] = w
+    brak = [g for g in PBU_WYM if g not in K]
+    if brak or len(K) < PBU_MIN:
+        raise RuntimeError(f'krajów {len(K)}, brak: {", ".join(brak) or "—"}')
+    ciag = {g: [round(s, 1) if (s := pbu_sr(T[g], n)) is not None else None for n in range(2015 * 12 + 2, max(T[g]) + 1)] for g in PBU_WYM}
+    return _v766_nowszy('Pozwolenia na budowę', prev, {'v': 1, 'at': NOW, 'src': 'Eurostat (sts_cobp_m); U.S. Census Bureau (building permits)', 'url': 'https://ec.europa.eu/eurostat/databrowser/view/sts_cobp_m',
+                                                       'asof': (datetime.date((n1 + 1) // 12, (n1 + 1) % 12 + 1, 1) - datetime.timedelta(days=1)).isoformat(), 'od': '2015-03', 's': ciag, 'k': K, 'us': osc_usa('Pozwolenia na budowę, USA', prev, lambda: pbu_us(key))})
+
+
+def oszczednosci(key=''):
+    """v805: dwie części przebiegu → META['ok']['oszczednosci'], META['ok']['pozwolenia']."""
+    META['ok']['oszczednosci'] = plyn_czesc('oszczednosci', 'Oszczędności i inwestycje firm', lambda prev: build_oszczednosci(key, prev), ZYS_DUE, OSC_PRZED, OSC_PO)
+    META['ok']['pozwolenia'] = plyn_czesc('pozwolenia', 'Pozwolenia na budowę', lambda prev: build_pozwolenia(key, prev), PBU_DUE, OSC_PRZED, OSC_PO)
+
+
+ZRODLA_META.update({'oszczednosci': ('eurostat', 'bea'), 'pozwolenia': ('eurostat', 'census')})   # te same instytucje co dotąd — liczba źródeł bez zmian
 
 
 # ===================== v782: NOWE AKCJE I OBLIGACJE FIRM (data/emisje-usa.json, data/emisje-ue.json) =====================
