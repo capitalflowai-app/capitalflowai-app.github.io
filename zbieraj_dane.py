@@ -39559,13 +39559,49 @@ def build_emisje_ue(prev=None):
     return _v766_nowszy('Nowe emisje w UE', prev, {'v': 1, 'at': NOW, 'src': 'European Central Bank — Securities issues statistics (CSEC)', 'url': 'https://data.ecb.europa.eu/data/datasets/CSEC', 'unit': 'mln EUR, netto', 'asof': _em_koniec(M[-1]), 'm': M, 'k': K})
 
 
+# v785: (3) Wielka Brytania — bank centralny, „Capital issuance” (raz w miesiącu, ok. 27 dni po jego końcu): spółki niefinansowe, emisje minus skup i spłaty, mln GBP — ta sama miara co w (2).
+EMG_URL = 'https://www.bankofengland.co.uk/boeapps/database/_iadb-fromshowcolumns.asp?csv.x=yes&Datefrom={od}&Dateto=now&SeriesCodes=CPMB29L,CPMZ5ZC&CSVF=TN&UsingCodes=Y'
+EMG_SER = (('CPMB29L', 'ak'), ('CPMZ5ZC', 'ob'))
+EMG_DUE, EMG_PRZED, EMG_PO = (56, 0, 0), 24 * 60, 6 * 60
+
+
+def parse_emisje_gb(raw):
+    """CSV bazy Banku Anglii („31 Oct 2026,-1125,-3077”) → {'ak': {'RRRR-MM': mln GBP}, 'ob': {…}}; pusta liczba = brak miesiąca, nigdy zero."""
+    w = [r for r in csv.reader(io.StringIO(raw.decode('utf-8-sig'))) if r]
+    if not w or [x.strip() for x in w[0]] != ['DATE', *(k for k, _ in EMG_SER)]:
+        raise RuntimeError('nieznany układ odpowiedzi: inny nagłówek')
+    out = {p: {} for _, p in EMG_SER}
+    for r in w[1:]:
+        a = re.fullmatch(r'\d\d ([A-Z][a-z]{2}) (20\d\d)', r[0].strip())
+        if not a or a[1] not in JK_MIES or len(r) != len(EMG_SER) + 1:
+            raise RuntimeError(f'nieznany wiersz: „{",".join(r)[:40]}”')
+        for (_, p), v in zip(EMG_SER, r[1:]):
+            if re.fullmatch(r'-?\d+(\.\d+)?', v.strip()):
+                if abs(float(v)) > EME_MAX:
+                    raise RuntimeError(f'{r[0]}: liczba poza zakresem')
+                out[p][f'{a[2]}-{JK_MIES[a[1]]:02d}'] = float(v)
+    return out
+
+
+def build_emisje_gb(prev=None):
+    """data/emisje-gb.json: jak emisje-ue, jeden obszar (GB), mln GBP; komplet miesięcy bez luk."""
+    od = _imf_month_add(NOW[:7], -EME_N - 3)
+    S = parse_emisje_gb(get_bytes(EMG_URL.format(od='01/' + next(k for k, n in JK_MIES.items() if n == int(od[5:7])) + '/' + od[:4]), timeout=60))
+    M = sorted(set(S['ak']) & set(S['ob']))[-EME_N:]
+    if len(M) < EME_MIN or _em_nr(M[-1]) - _em_nr(M[0]) != len(M) - 1:
+        raise RuntimeError(f'{len(M)} miesięcy (min. {EME_MIN}) albo luka')
+    return _v766_nowszy('Nowe emisje w Wielkiej Brytanii', prev, {'v': 1, 'at': NOW, 'src': 'Bank of England — Capital issuance by UK residents (CPMB29L, CPMZ5ZC)', 'url': 'https://www.bankofengland.co.uk/statistics/details/capital-issuance',
+                                                                 'unit': 'mln GBP, netto', 'asof': _em_koniec(M[-1]), 'm': M, 'k': {'GB': {p: [round(S[p][m]) for m in M] for _, p in EMG_SER}}})
+
+
 def emisje():
-    """v782: dwie części przebiegu → META['ok']['emisje_usa'] i META['ok']['emisje_ue']."""
+    """v782: części przebiegu → META['ok']['emisje_usa'], META['ok']['emisje_ue'] i (v785) META['ok']['emisje_gb']."""
     META['ok']['emisje_usa'] = plyn_czesc('emisje-usa', 'USA: nowe akcje i obligacje firm', build_emisje_usa, EMU_DUE, EMU_PRZED, EMU_PO)
     META['ok']['emisje_ue'] = plyn_czesc('emisje-ue', 'Strefa euro: nowe akcje i obligacje firm', build_emisje_ue, EME_DUE, EME_PRZED, EME_PO)
+    META['ok']['emisje_gb'] = plyn_czesc('emisje-gb', 'Wielka Brytania: nowe akcje i obligacje firm', build_emisje_gb, EMG_DUE, EMG_PRZED, EMG_PO)
 
 
-ZRODLA_META.update({'emisje_usa': 'fed-board', 'emisje_ue': 'ecb'})   # v782: te same instytucje co dotąd — liczba źródeł bez zmian
+ZRODLA_META.update({'emisje_usa': 'fed-board', 'emisje_ue': 'ecb', 'emisje_gb': 'bank-anglii'})   # v782: te same instytucje co dotąd — liczba źródeł bez zmian
 
 
 # ===================== v360 (ETF_ZAPAS): zapas dziennych przepływów ETF krypto z plików emitenta + wstrzymanie po blokadzie 403 =====================

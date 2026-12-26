@@ -42243,3 +42243,20 @@ test('v782: żadna funkcja strony nie ma dwóch definicji — druga po cichu zas
   const ile = new Map(); for (const w of html.split('\n')) { const x = /^(?:async )?function (\w+)\s*\(/.exec(w); if (x) ile.set(x[1], (ile.get(x[1]) || 0) + 1); }
   assert.ok(ile.size > 1500, String(ile.size)); assert.deepEqual([...ile].filter(([, n]) => n > 1), []);
 });
+/* ===================== v785: Wielka Brytania — nowe akcje i obligacje firm (netto, mln GBP) ===================== */
+test('v785: nowe emisje w Wielkiej Brytanii — ostatni miesiąc i suma 12 miesięcy ze znakiem, brak albo luka to komunikat', () => {
+  const i0 = html.indexOf('/* ===================== v357 (zwiad 3): PŁYNNOŚĆ DOLARA'), i1 = html.indexOf('/* v785: koniec */', i0); assert.ok(i0 > 0 && i1 > i0);
+  const f0 = html.indexOf('const NF={};'), f1 = html.indexOf('\n', html.indexOf('const k=LANG+d;', f0)), e0 = html.indexOf('const engNum='), c0 = html.indexOf('function mcMon(');
+  const mk = (L, P) => { const errs = [], F = new Function('LANG', 'LOCALE', html.slice(f0, f1) + '\n' + html.slice(e0, html.indexOf('\n', e0)) + '\nreturn {nfmt, engNum};')(L, lq357.LOC);
+    const api = new Function('t', 'escH', 'nfmt', 'engNum', 'engDate', 'instFoot', 'gtI', 'srvJSON', 'renderInst', 'zmOpen', '$', 'LANG', 'LOCALE', 'document', 'console', 'MutationObserver',
+      "'use strict';\n" + html.slice(i0, i1) + '\n' + html.slice(c0, html.indexOf('\n', c0)) + '\nreturn {lqBlock};')(v96src.tFor(L), v96src.escH, F.nfmt, F.engNum, s => 'D:' + s, x => x, (k, a) => '[' + a + ']',
+      n => ({then(f) { f(P[n] || null); return this; }}), () => {}, () => false, () => null, L, lq357.LOC, {addEventListener() {}}, {error: m => errs.push(String(m))}, function () { this.observe = () => {}; });
+    return {errs, txt: k => lq357.txt(api.lqBlock(k))}; };
+  const m = Array.from({length: 37}, (_, i) => new Date(Date.UTC(2023, 9 + i, 1)).toISOString().slice(0, 7)), G = {v: 1, at: '2026-12-26T14:00:00+00:00', asof: '2026-10-31', m, k: {GB: {ak: m.map((_, i) => i === 36 ? -1125 : -1500), ob: m.map(() => 40)}}};
+  const K = mk('pl', {'emisje-gb': G}), h = K.txt('eg'); assert.deepEqual(K.errs, []);
+  assert.ok(/\[gb\] ?Wielka Brytania: nowe akcje i obligacje firm .*Akcje −1,1 mld GBP paź 2026 · suma 12 miesięcy: −17,6 mld GBP Obligacje 0,0 mld GBP paź 2026 · suma 12 miesięcy: \+0,5 mld GBP/.test(h), h);
+  assert.ok(/Akcje, suma 12 miesięcy .*2024-09: −18,0 mld GBP 2026-10: −17,6 mld GBP/.test(h), h);
+  const e = mk('en', {'emisje-gb': G}).txt('eg'); assert.ok(/UK: new company shares and bonds .*Shares −1\.1 B GBP Oct 2026 · 12-month total: −17\.6 B GBP/.test(e) && !/[ąęółśżźć]/.test(e), e);
+  for (const z of [null, {...G, asof: '2026-11-30'}, {...G, m: m.slice(1)}, {...G, k: {GB: {ak: G.k.GB.ak, ob: m.map((_, i) => i ? 1 : null)}}}, {...G, k: {}}]) assert.ok(/Dane chwilowo niedostępne/.test(mk('pl', {'emisje-gb': z}).txt('eg')));
+  assert.ok(html.includes("lqBlock==='function'?lqBlock('eg'):'';"));
+});
