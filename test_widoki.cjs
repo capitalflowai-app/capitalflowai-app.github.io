@@ -42230,12 +42230,13 @@ test('v782: nowe emisje — ostatni miesiąc obok średniej z roku, kraje wedłu
   assert.ok(/Akcje razem 37,1 7,3 16,4 12,7 spółki niefinansowe 31,5 5,5 10,0 7,9/.test(h) && /Obligacje razem 176,7 295,0 201,8 164,5/.test(h), h);
   assert.ok(/Nowe akcje co miesiąc · najwięcej: sie 2026, 38,1 mld USD/.test(h) && /Nowe obligacje co miesiąc · najwięcej: wrz 2026, 295,0 mld USD/.test(h), h);
   assert.ok(/Akcje: strefa euro \+2,0 mld EUR lis 2026 · suma 12 miesięcy: \+24,0 mld EUR Obligacje: strefa euro −1,0 mld EUR lis 2026 · suma 12 miesięcy: −12,0 mld EUR/.test(g), g);
-  assert.ok(/Najwięcej nowych akcji Francja \+30,0 mld EUR · suma 12 miesięcy Najwięcej wycofanych akcji Niemcy −3,6 mld EUR/.test(g), g);
-  assert.ok(/Strefa euro \+2,0 \+24,0 −1,0 −12,0 Francja \+2,5 \+30,0 0,0 0,0 Polska \+0,1 \+0,8 0,0 \+0,1 Niemcy −0,3 −3,6 0,0 \+0,5 Szwecja — — 0,0 \+0,1/.test(g), g);   /* bez kompletu 12 miesięcy kraj na końcu, z kreską */
+  assert.ok(/Najwięcej nowych akcji \[FR\]Francja \+30,0 mld EUR · suma 12 miesięcy Najwięcej wycofanych akcji \[DE\]Niemcy −3,6 mld EUR/.test(g), g);
+  assert.ok(/\[eu\] ?Strefa euro \+2,0 \+24,0 −1,0 −12,0 \[FR\]Francja \+2,5 \+30,0 0,0 0,0 \[PL\]Polska \+0,1 \+0,8 0,0 \+0,1 \[DE\]Niemcy −0,3 −3,6 0,0 \+0,5 \[SE\]Szwecja — — 0,0 \+0,1/.test(g), g);   /* bez kompletu 12 miesięcy kraj na końcu, z kreską */
   assert.ok(/class="neu">0,0</.test(K.api.emKw(40)) && /class="neg">−0,1</.test(K.api.emKw(-60)) && K.api.emKw(null).includes('—')); assert.equal(K.api.emSuma(E.k.DE.ak, 10), null); assert.equal(K.api.emSuma(E.k.SE.ak, 36), null);
-  const A = mk('en', {'emisje-usa': U, 'emisje-ue': E}), e = A.txt('em') + A.txt('ee'); assert.ok(/New shares 37\.1 B USD Oct 2026 · monthly average 2025: 16\.4 B USD/.test(e) && /Most new shares France \+30\.0 B EUR · 12-month total/.test(e) && /New shares by month · highest: Aug 2026, 38\.1 B USD/.test(e) && !/[ąęółśżźć]/.test(e), e);
+  const A = mk('en', {'emisje-usa': U, 'emisje-ue': E}), e = A.txt('em') + A.txt('ee'); assert.ok(/New shares 37\.1 B USD Oct 2026 · monthly average 2025: 16\.4 B USD/.test(e) && /Most new shares \[FR\]France \+30\.0 B EUR · 12-month total/.test(e) && /New shares by month · highest: Aug 2026, 38\.1 B USD/.test(e) && !/[ąęółśżźć]/.test(e), e);
   for (const z of [null, {...U, asof: '2026-11-30'}, {...U, d: U.d.filter((_, i) => i !== 1)}, {...U, d: U.d.map(r => r.slice(0, 6))}]) assert.ok(/Dane chwilowo niedostępne/.test(mk('pl', {'emisje-usa': z}).txt('em')));
   for (const z of [null, {...E, m: m.slice(1)}, {...E, k: {...E.k, U2: E.k.SE}}, {...E, k: {DE: E.k.DE}}]) assert.ok(/Dane chwilowo niedostępne/.test(mk('pl', {'emisje-ue': z}).txt('ee')));
+  assert.ok(/<details class="etfd" id="lq-ee-kraje"><summary>Według kraju \(mld EUR\)<\/summary>/.test(K.api.lqBlock('ee')), 'v784: tabela krajów po kliknięciu');
   assert.ok(html.includes("lqBlock==='function'?lqBlock('em'):'';") && html.includes("lqBlock==='function'?lqBlock('ee'):'';"));
 });
 test('v782: żadna funkcja strony nie ma dwóch definicji — druga po cichu zastępuje pierwszą (nowy blok USA nie wyświetlał się, bo jego funkcja nazywała się jak funkcja karty emitentów)', () => {

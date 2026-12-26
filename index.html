@@ -16106,19 +16106,21 @@ function emBlock(){
 }
 LQ_FN.em=emBlock;
 const emKw=v=>{if(!lqNum(v))return lqSpan('na','—');const r=Math.round(v/100)/10;return lqSpan(r===0?'neu':r>0?'pos':'neg',(r>0?'+':r<0?'−':'')+nfmt(Math.abs(r),1));};   /* mln → mld, znak i kolor z pokazanej liczby */
-function emKraj(c){try{const n=new Intl.DisplayNames([LOCALE[LANG]||'en'],{type:'region'}).of(c);if(n&&n!==c)return escH(n);}catch(e){}return escH(c);}
+const emiFl=c=>{try{return typeof gtI==='function'?gtI('f',c):'';}catch(e){return '';}};
+function emKraj(c){let n='';try{n=new Intl.DisplayNames([LOCALE[LANG]||'en'],{type:'region'}).of(c)||'';}catch(e){}return emiFl(c)+escH(n||c);}   /* v784: flaga jak w sąsiednich tabelach */
 const emSuma=(a,z)=>{const s=z<11?[]:a.slice(z-11,z+1);return s.length===12&&s.every(lqNum)?s.reduce((x,v)=>x+v,0):null;};   /* 12 miesięcy bez braków albo nic */
 function eeBlock(){
   const flag=lqFlag('eu'),st=lqState('ee',t('ee782.t'),flag);if(st)return st;
   lqLoad('ee',lqRr);
   const J=LQ.ee.j,M=J.m,e=M.length-1,mc=mcMon(M[e]),u=' '+t('inst.mld.eur'),r12=t('ee782.m12');
   const w=(n,x)=>({n,a:x.ak[e],a12:emSuma(x.ak,e),o:x.ob[e],o12:emSuma(x.ob,e)}),S=x=>lqNum(x.a12)?x.a12:-1e12;
-  const W=Object.keys(J.k).filter(c=>c!=='U2').map(c=>w(emKraj(c),J.k[c])).sort((p,q)=>S(q)-S(p)),E=w('<b>'+t('ee782.ea')+'</b>',J.k.U2),Z=W.filter(x=>lqNum(x.a12)),mx=Z[0],mn=Z[Z.length-1];
+  const W=Object.keys(J.k).filter(c=>c!=='U2').map(c=>w(emKraj(c),J.k[c])).sort((p,q)=>S(q)-S(p)),E=w(emiFl('eu')+'<b>'+t('ee782.ea')+'</b>',J.k.U2),Z=W.filter(x=>lqNum(x.a12)),mx=Z[0],mn=Z[Z.length-1];
   const kaf=(l,a,b)=>lqTile(t(l),emKw(a)+u,'',t('ee782.k.n',{m:escH(mc),v:emKw(b)})),kr=(l,x)=>lqTile(t(l),x.n,'',emKw(x.a12)+u+' · '+t('ee782.w12'));
   const sp=(l,a)=>{const s=lqSpark(M.map((m,i)=>[m+'-01',emSuma(a,i)]).filter(r=>r[1]!==null),1,v=>(Math.round(v/100)>0?'+':Math.round(v/100)<0?'−':'')+nfmt(Math.abs(v)/1000,1)+u);return s?`<p class="pnote"><b>${t(l)}</b></p>${s.replace(/(\d{4}-\d{2})-01: /g,'$1: ')}`:'';};
   return lqHead(flag,t('ee782.t'),t('ee782.sub'))+`<div class="etfkpis">`+kaf('ee782.k.ak',E.a,E.a12)+kaf('ee782.k.ob',E.o,E.o12)+(mx&&mx.a12>0?kr('ee782.k.max',mx):'')+(mn&&mn.a12<0?kr('ee782.k.min',mn):'')+`</div>`
-    +`<p class="pnote"><b>${t('ee782.h.tab')}</b></p>`+lqTab([t('ee782.c.kraj'),t('ee782.c.ak',{o:escH(mc)}),t('ee782.c.ak',{o:r12}),t('ee782.c.ob',{o:escH(mc)}),t('ee782.c.ob',{o:r12})],[E,...W].map(x=>[x.n,emKw(x.a),emKw(x.a12),emKw(x.o),emKw(x.o12)]))
-    +sp('ee782.h.ak',J.k.U2.ak)+sp('ee782.h.ob',J.k.U2.ob)+`<p class="pnote">${t('inst.asof')} ${lqFoot(J.asof)} · ${t('inst.file',{t:engDate(J.at)})}</p>`;
+    +sp('ee782.h.ak',J.k.U2.ak)+sp('ee782.h.ob',J.k.U2.ob)
+    +lqDet('lq-ee-kraje',t('ee782.h.tab'),lqTab([t('ee782.c.kraj'),t('ee782.c.ak',{o:escH(mc)}),t('ee782.c.ak',{o:r12}),t('ee782.c.ob',{o:escH(mc)}),t('ee782.c.ob',{o:r12})],[E,...W].map(x=>[x.n,emKw(x.a),emKw(x.a12),emKw(x.o),emKw(x.o12)])))   /* v784: 20 wierszy po kliknięciu, najważniejsze w kafelkach */
+    +`<p class="pnote">${t('inst.asof')} ${lqFoot(J.asof)} · ${t('inst.file',{t:engDate(J.at)})}</p>`;
 }
 LQ_FN.ee=eeBlock;
 /* v782: koniec */
