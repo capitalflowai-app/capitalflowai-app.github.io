@@ -62,9 +62,9 @@
 "ost": "2026-12-25T23:23:17+00:00"
 },
 "Prąd w Europie: miks produkcji Niemiec, Polski i Francji co na kraj : dane z — dane pobrane dawniej niż : DE — najwyżej uwaga limit zapytań źródła: jedno na przebieg": {
-"n": 10,
+"n": 11,
 "od": "2026-12-26T06:32:14+00:00",
-"ost": "2026-12-26T13:28:55+00:00"
+"ost": "2026-12-26T13:42:21+00:00"
 },
 "Prąd w Europie: miks produkcji Niemiec, Polski i Francji co na kraj : dane z — dane pobrane dawniej niż : DE, FR, PL — najwyżej uwaga limit zapytań źródła: jedno na przebieg": {
 "n": 16,
@@ -97,14 +97,24 @@
 "ost": "2026-12-24T07:14:01+00:00"
 },
 "Sektory krypto krypto-top json : brak logo: prometeus": {
-"n": 1,
+"n": 2,
 "od": "2026-12-26T13:28:55+00:00",
-"ost": "2026-12-26T13:28:55+00:00"
+"ost": "2026-12-26T13:42:21+00:00"
 },
 "TARGET: salda krajów strefy euro EBC, miesięcznie : dane z — miesiąc danych starszy niż od końca — źródło spóźnia się z publikacją zwykle ok. ; najwyżej uwaga": {
 "n": 72,
 "od": "2026-12-21T00:25:11+00:00",
 "ost": "2026-12-26T01:35:50+00:00"
+},
+"Tajwan, druga giełda: brak danych w pliku strony": {
+"n": 1,
+"od": "2026-12-26T13:42:21+00:00",
+"ost": "2026-12-26T13:42:21+00:00"
+},
+"Tajwan, udział zagranicy: brak danych w pliku strony": {
+"n": 1,
+"od": "2026-12-26T13:42:21+00:00",
+"ost": "2026-12-26T13:42:21+00:00"
 },
 "Waluty świata waluty.json : fx: waluty: w zestawieniu jest pominięta pozycja dolar, kruszec, prawa specjalne": {
 "n": 6,
@@ -122,14 +132,14 @@
 "ost": "2026-12-24T17:45:53+00:00"
 },
 "bis json: części bez odpowiedzi: ids, lbs": {
-"n": 36,
+"n": 37,
 "od": "2026-12-24T06:04:57+00:00",
-"ost": "2026-12-26T13:28:55+00:00"
+"ost": "2026-12-26T13:42:21+00:00"
 },
 "bis.json sprzed limit": {
-"n": 31,
+"n": 32,
 "od": "2026-12-24T16:50:26+00:00",
-"ost": "2026-12-26T13:28:55+00:00"
+"ost": "2026-12-26T13:42:21+00:00"
 },
 "błąd zbieracza: BIS kursy efektywne: HTTP Error Service Unavailable": {
 "n": 8,
@@ -162,9 +172,9 @@
 "ost": "2026-12-25T09:42:10+00:00"
 },
 "błąd zbieracza: Polska dług oferta obligacji : <urlopen error timed out>": {
-"n": 1,
+"n": 2,
 "od": "2026-12-26T01:14:51+00:00",
-"ost": "2026-12-26T01:14:51+00:00"
+"ost": "2026-12-26T13:42:21+00:00"
 },
 "błąd zbieracza: Polska dług struktura posiadaczy : <urlopen error [Errno ] Network is unreachable>": {
 "n": 2,
@@ -222,14 +232,14 @@
 "ost": "2026-12-25T07:17:01+00:00"
 },
 "część automatu „bis” nie działa od , nieudanych przebiegów z rzędu: — automat nie naprawił tego sam; jeśli trwa dłużej niż : uruchom naprawę np. Claude z plikiem kontrola/ostatnia.md albo poproś osobę techniczną zadanie: „napraw część bis”": {
-"n": 31,
+"n": 32,
 "od": "2026-12-24T16:50:26+00:00",
-"ost": "2026-12-26T13:28:55+00:00"
+"ost": "2026-12-26T13:42:21+00:00"
 },
 "część automatu „spw” nie działa od , nieudanych przebiegów z rzędu: — automat nie naprawił tego sam; jeśli trwa dłużej niż : uruchom naprawę np. Claude z plikiem kontrola/ostatnia.md albo poproś osobę techniczną zadanie: „napraw część spw”": {
-"n": 30,
+"n": 31,
 "od": "2026-12-24T17:39:34+00:00",
-"ost": "2026-12-26T13:28:55+00:00"
+"ost": "2026-12-26T13:42:21+00:00"
 },
 "dealerzy.json: HTTP brak pliku": {
 "n": 1,
@@ -261,11 +271,6 @@
 "od": "2026-12-26T00:59:25+00:00",
 "ost": "2026-12-26T00:59:25+00:00"
 },
-"gospodarki.json: HTTP brak pliku": {
-"n": 1,
-"od": "2026-12-23T13:30:44+00:00",
-"ost": "2026-12-23T13:30:44+00:00"
-},
 "insider.json: brak roboczych — urząd nie miał wtedy indeksu; zbieracz sprawdza je dziennie i uzupełni, gdy się pojawią": {
 "n": 3,
 "od": "2026-12-23T14:08:22+00:00",
@@ -275,6 +280,11 @@
 "n": 2,
 "od": "2026-12-25T17:25:34+00:00",
 "ost": "2026-12-25T17:55:41+00:00"
+},
+"kapitalizacja krypto: różnica źródeł dziś wobec normy — odchylenie od mediany pkt proc. progi / ; CoinMarketCap wobec CoinGecko też odstaje: norma": {
+"n": 1,
+"od": "2026-12-26T13:42:21+00:00",
+"ost": "2026-12-26T13:42:21+00:00"
 },
 "kapitalizacje.json: sprzeczność w pliku — Rynek 'AU': zły kształt, , waluta albo liczba poza zakresem": {
 "n": 4,
@@ -351,15 +361,10 @@
 "od": "2026-12-26T08:02:58+00:00",
 "ost": "2026-12-26T08:02:58+00:00"
 },
-"odczyty.json: HTTP brak pliku": {
-"n": 1,
-"od": "2026-12-23T13:30:44+00:00",
-"ost": "2026-12-23T13:30:44+00:00"
-},
 "pieniądz i dług USA v : Polska: indeksy i notowania giełdy dziennie : indeksów z albo liczba poza granicami": {
-"n": 1,
+"n": 2,
 "od": "2026-12-26T13:28:55+00:00",
-"ost": "2026-12-26T13:28:55+00:00"
+"ost": "2026-12-26T13:42:21+00:00"
 },
 "pieniądz i dług USA v : Polska: indeksy i notowania giełdy dziennie : skład mWIG ma spółek, udziały inne niż albo spółki spoza tabeli": {
 "n": 1,
@@ -367,9 +372,9 @@
 "ost": "2026-12-26T13:28:55+00:00"
 },
 "pieniądz i dług USA v : Polska: indeksy i notowania giełdy dziennie : skład sWIG ma spółek, udziały inne niż albo spółki spoza tabeli": {
-"n": 1,
+"n": 2,
 "od": "2026-12-26T13:28:55+00:00",
-"ost": "2026-12-26T13:28:55+00:00"
+"ost": "2026-12-26T13:42:21+00:00"
 },
 "place.json: HTTP brak pliku": {
 "n": 1,
@@ -382,9 +387,9 @@
 "ost": "2026-12-23T15:49:16+00:00"
 },
 "pojedyncze kraje albo pozycje w tyle za resztą pliku — sprawdzić u wydawcy: inflacja/c/AE reszta zwykle ; surowce/banki/kr/KG reszta zwykle ; ue/rows/HR reszta zwykle ; bis cbta/rows/ID reszta zwykle ; inflacja/c/KW reszta zwykle ; surowce/": {
-"n": 45,
+"n": 46,
 "od": "2026-12-23T17:45:37+00:00",
-"ost": "2026-12-26T13:28:55+00:00"
+"ost": "2026-12-26T13:42:21+00:00"
 },
 "polska-dlug.json: części bez odpowiedzi: det, of, pos": {
 "n": 10,
@@ -427,14 +432,14 @@
 "ost": "2026-12-24T16:50:26+00:00"
 },
 "spw.json sprzed limit": {
-"n": 31,
+"n": 32,
 "od": "2026-12-24T16:50:26+00:00",
-"ost": "2026-12-26T13:28:55+00:00"
+"ost": "2026-12-26T13:42:21+00:00"
 },
 "surowce json: ostatnia transakcja miedź sprzed próg ; rynek kontraktu cichy": {
-"n": 5,
+"n": 6,
 "od": "2026-12-26T11:38:11+00:00",
-"ost": "2026-12-26T13:28:55+00:00"
+"ost": "2026-12-26T13:42:21+00:00"
 },
 "surowce.ceny.brent.q: ostatni , choć plik jest świeży — sprawdzić, czy wydawca nie przeniósł danych": {
 "n": 1,
@@ -452,9 +457,9 @@
 "ost": "2026-12-26T08:02:58+00:00"
 },
 "surowce: ropa i gaz dziennie strona dzienna T API co tydzień : dane z — próg godziny robocze — najwyżej uwaga; spodziewana publikacja": {
-"n": 67,
+"n": 68,
 "od": "2026-12-21T15:31:47+00:00",
-"ost": "2026-12-26T13:28:55+00:00"
+"ost": "2026-12-26T13:42:21+00:00"
 },
 "swiat-dzien.ob.hk.empty: ostatni , choć plik jest świeży — sprawdzić, czy wydawca nie przeniósł danych": {
 "n": 1,
@@ -477,9 +482,9 @@
 "ost": "2026-12-26T05:35:45+00:00"
 },
 "tokenizowane aktywa dane emitentów : xStocks — pominięte tokeny bez dowodu rezerw mogą być warte do USD wartości produktu : emitent może nie publikować dowodu dla tokenów w obiegu; produkt dalej w sumach tylko uwaga": {
-"n": 105,
+"n": 106,
 "od": "2026-12-18T12:19:06+00:00",
-"ost": "2026-12-26T13:28:55+00:00"
+"ost": "2026-12-26T13:42:21+00:00"
 },
 "tokenizowane aktywa: ostatnie pobranie wartości produktów spoza głównej listy przerwane — z poprzedniego : ponowienie po , , potem co ; tylko uwaga": {
 "n": 1,
@@ -537,9 +542,9 @@
 "ost": "2026-12-25T09:42:10+00:00"
 },
 "źródła bez odpowiedzi w ostatnim przebiegu: polska _knf, polska_dlug_det, polska_dlug_of, polska_dlug_pos, rosja_bis": {
-"n": 20,
+"n": 21,
 "od": "2026-12-25T12:02:27+00:00",
-"ost": "2026-12-26T13:28:55+00:00"
+"ost": "2026-12-26T13:42:21+00:00"
 },
 "źródła bez odpowiedzi w ostatnim przebiegu: polska _knf, polska_dlug_det, polska_dlug_pos, prad_mx, prad_str, rosja_bis": {
 "n": 1,
@@ -552,9 +557,9 @@
 "ost": "2026-12-24T21:21:18+00:00"
 },
 "źródła odpowiadają, ale nie przybywa danych : interwencje/ca/s stoi ostatnia data , zwykle co": {
-"n": 33,
+"n": 34,
 "od": "2026-12-24T01:30:38+00:00",
-"ost": "2026-12-26T13:28:55+00:00"
+"ost": "2026-12-26T13:42:21+00:00"
 },
 "źródła odpowiadają, ale nie przybywa danych : stopy/wprost/BR zniknęło z pliku ostatnia data ; stopy/wprost/CA zniknęło z pliku ostatnia data ; stopy/wprost/CH zniknęło z pliku ostatnia data ; stopy/wprost/GB zniknęło z pliku ostatnia data ": {
 "n": 4,
