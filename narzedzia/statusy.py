@@ -77,13 +77,6 @@ def _pozycje_raport(j):   # najstarsza z trzech części tego samego raportu (za
     return _tekst(min(a), 'day') if a else None
 
 
-def _pozycje_ice(sub):
-    def f(j):
-        v = [e['asof'] for e in (_g(j, 'pozycje', sub) or {}).values() if isinstance(e, dict) and isinstance(e.get('asof'), str)] if isinstance(_g(j, 'pozycje', sub), dict) else []
-        return _tekst(max(v), 'day') if v else None
-    return f
-
-
 def _dolar(j):   # najnowsza z części Argentyny, Wenezueli i Boliwii — jak kontrola
     pa = _g(j, 'part_at')
     v = max((pa[k] for k in ('ar', 've', 'bo') if isinstance(pa.get(k), str)), default=None) if isinstance(pa, dict) else None
@@ -98,8 +91,6 @@ RYTMY2 = (
     ('su_zapasy', 'surowce', _seria('zapasy', 'us_crude'), 'w', 13 * _DZ, ('surowce_zapasy',), None),
     ('su_mies', 'surowce', _sciezka('mies', 'asof', rodzaj='month'), 'm', 45 * _DZ, ('surowce_mies',), None),
     ('su_pozycje', 'surowce', _pozycje_raport, 'w', 13 * _DZ, ('surowce_pozycje',), None),
-    ('su_ice', 'surowce', _pozycje_ice('ice'), 'w', 14 * _DZ, ('surowce_pozycje',), None),
-    ('su_murban', 'surowce', _pozycje_ice('iceab'), 'w', 14 * _DZ, ('surowce_pozycje',), None),
     ('su_fundusze', 'surowce', _sciezka('fundusze', 'f', 'GLD', 'asof'), 'd', 36 * 60, ('surowce_fundusze',), None),
     ('sz_cies', 'szlaki', _sciezka('cies', 'asof'), 'w', 10 * _DZ, ('szlaki_cies',), None),
     ('sz_presja', 'szlaki', _sciezka('presja', 'asof', rodzaj='month'), 'm', 45 * _DZ, ('szlaki_presja',), None),

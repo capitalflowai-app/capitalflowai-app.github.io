@@ -1837,7 +1837,7 @@ def rozdziel_alarmy(bledy, uwagi):
 UW_CHWILA_H = 24   # h — v671: krótszą przerwę części automat naprawia sam (ta sama doba co komunikat na stronie, v670)
 UW_ZR = 'źródła bez odpowiedzi w ostatnim przebiegu: '
 UW_RYTM = re.compile(r'^źródła odpowiadają, ale nie przybywa danych \(\d+\): (.*)$', re.S)
-UW_RYTM_WIERSZ = {'surowce/pozycje/iceab': 'ropa Murban'}   # szereg z własnym wierszem świeżości
+UW_RYTM_WIERSZ = {}   # szereg z własnym wierszem świeżości
 
 
 def _uw_tekst(s):
@@ -6441,12 +6441,9 @@ def surowce_kontrola(j, R):
 # Fundusze złota — ten sam plik i próg co wiersz „złoto dziennie” (36 h robocze). ❌ / BŁĄD wyłącznie przy sprzeczności wewnątrz pliku:
 # suma pozycji grup ≠ open interest, netto lub udział niezgodne z pozycjami, tony ≠ uncje ÷ 32 150,7466 (±0,01 t), daty nie rosną, zero zamiast braku.
 SU3_ETYKIETA = {'pozycje': 'surowce: pozycje funduszy — USA, 30 rynków + fundusze indeksowe + indeks (publ. w środę i w piątek)',
-                'pozycje_ice': 'surowce: pozycje funduszy — Londyn (stan na wtorek, publ. w piątek)',
-                'pozycje_iceab': 'surowce: pozycje producentów — ropa Murban, Abu Zabi (stan na wtorek, publ. w piątek)',   # v421
                 'fundusze': 'surowce: złoto w funduszach (tony; po sesji w USA)',
                 'banki': 'surowce: złoto banków centralnych (miesięcznie; każdy kraj ze swoim miesiącem)'}
-SU3_CISZA_DNI = 60   # v671: tyle co su3Mur w index.html — starszy raport strona chowa sama
-SU3_PROG = {'pozycje': ('w', 13 * 24 * 60), 'pozycje_ice': ('w', 14 * 24 * 60), 'pozycje_iceab': ('w', 14 * 24 * 60), 'fundusze': ('d', 36 * 60)}
+SU3_PROG = {'pozycje': ('w', 13 * 24 * 60), 'fundusze': ('d', 36 * 60)}
 SU3_BANKI_STARE = 120   # dni od końca miesiąca danych — kraj z danymi starszymi wymieniony w uwadze wiersza banków (bez ⚠️)
 SU3_OZ_T = 32150.7466   # uncji trojańskich w tonie metrycznej
 SU3_CENA_PROG = 0.05    # % — v631: cena złota z GLDM ÷ cena złota z GLD − 1 (dwa niezależne pliki, różne opłaty): 2023 – 12.2026 najwyżej 0,018%
@@ -6482,15 +6479,6 @@ def surowce_swiezosc3(j, now=None):
         a = [max(e['asof'] for e in cz(sub).values() if isinstance(e, dict) and isinstance(e.get('asof'), str))
              for sub in ('cftc', 'cit', 'tff') if any(isinstance(e, dict) and isinstance(e.get('asof'), str) for e in cz(sub).values())]
         wiersz('pozycje', min(a) if a else None, 'day', 'pozycje')   # najstarsza z trzech części tego samego raportu CFTC — zalegająca część widać
-        ice = [e['asof'] for e in cz('ice').values() if isinstance(e, dict) and isinstance(e.get('asof'), str)]
-        wiersz('pozycje_ice', max(ice) if ice else None, 'day', None)
-        # v421 (F11Z24): Murban — plik tej samej giełdy, ta sama godzina publikacji (pt 17:34 UTC) i 41 tygodni bez luki w 2026 (wtorek → piątek: najwyższy wiek
-        # przed nową publikacją 10 d 18 h) — próg 14 dni jak Londyn (test wsteczny modelu: 0% ⚠️); wiersz tylko gdy plik ma tę część (plik sprzed v421 — bez wiersza)
-        if isinstance(P.get('iceab'), dict):
-            ab = [e['asof'] for e in cz('iceab').values() if isinstance(e, dict) and isinstance(e.get('asof'), str)]
-            wiersz('pozycje_iceab', max(ab) if ab else None, 'day', None)
-            if rows[-1][1] == '⚠️' and (rows[-1][2] or 0) > SU3_CISZA_DNI * 1440:   # v671
-                rows[-1] = rows[-1][:1] + ('ℹ️',) + rows[-1][2:4] + (f'giełda nie wydała nowego raportu od ponad {SU3_CISZA_DNI} dni — strona ukryła ten blok i pokaże go sama z nowym raportem',)
     F = j.get('fundusze') if isinstance(j.get('fundusze'), dict) else None
     if F is not None:
         g = F['f'].get('GLD') if isinstance(F.get('f'), dict) else None
@@ -6522,7 +6510,7 @@ def surowce_spojnosc3(j):
     if not isinstance(j, dict):
         return zle
     P = j.get('pozycje') if isinstance(j.get('pozycje'), dict) else {}
-    glowna = {'cftc': 'mm', 'ice': 'mm', 'iceab': 'prod', 'cit': 'cit', 'tff': 'asset_mgr'}   # v421: Murban — producenci i handlowcy
+    glowna = {'cftc': 'mm', 'cit': 'cit', 'tff': 'asset_mgr'}
     for sub, gk in glowna.items():
         for k, e in ((P.get(sub) or {}).items() if isinstance(P.get(sub), dict) else ()):
             if not isinstance(e, dict):
@@ -6694,8 +6682,7 @@ def surowce_porownania3(j):
     P = j.get('pozycje') if isinstance(j.get('pozycje'), dict) else None
     if P is not None:
         cz = []
-        for sub, nazwa in (('cftc', 'USA'), ('ice', 'Londyn'), ('cit', 'fundusze indeksowe'), ('tff', 'indeks')) + (
-                (('iceab', 'Abu Zabi'),) if isinstance(P.get('iceab'), dict) else ()):   # v421: Murban tylko w pliku z tą częścią
+        for sub, nazwa in (('cftc', 'USA'), ('cit', 'fundusze indeksowe'), ('tff', 'indeks')):
             x = P.get(sub) if isinstance(P.get(sub), dict) else {}
             kept = [k for k, e in x.items() if isinstance(e, dict) and e.get('kept')]
             cz.append(f'{nazwa} {len(x) - len(kept)}' + (f' (+{len(kept)} z poprzedniego raportu)' if kept else ''))

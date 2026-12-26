@@ -189,7 +189,7 @@ ZRODLA_META = {
     'rwa-emitenci': ('spiko', 'securitize', 'hastra', 'openeden', 'matrixdock', 'centrifuge', 'ondo', 'backed'),
     # --- surowce, Polska, szlaki, gaz, zboża, metale ---
     'surowce': 'cftc', 'surowce_ceny': ('eia', 'twelvedata', 'sprott', 'acer', 'ssga', 'fmp'), 'surowce_zapasy': 'eia',
-    'surowce_mies': ('fao', 'imf', 'bank-swiatowy'), 'surowce_pozycje': ('cftc', 'ice'), 'surowce_fundusze': ('sprott', 'ssga'),
+    'surowce_mies': ('fao', 'imf', 'bank-swiatowy'), 'surowce_pozycje': 'cftc', 'surowce_fundusze': ('sprott', 'ssga'),
     'surowce_banki': ('imf', 'safe-chiny'),
     'polska_zloto': 'nbp', 'polska_hurt': 'orlen', 'polska_energia': 'tge', 'polska_stacje': 'komisja-europejska', 'polska_pszenica': 'komisja-europejska',
     'surowce_raporty': ('eia', 'usda', 'cameco'), 'surowce_raporty_ropa': 'eia', 'surowce_raporty_zboza': 'usda', 'surowce_raporty_uran': 'cameco',
@@ -8423,9 +8423,9 @@ TR_PX_SYMS = ('SPY', 'EWC', 'ILF', 'VGK', 'KSA', 'TUR', 'EIS', 'EZA', 'INDA', 'M
 TR_CFTC = ('usd', 'eur', 'jpy', 'spx', 'msciem', 'btc', 'eth')   # fundusze lewarowane; bez obligacji 10L (transakcja na bazie)
 TR_CS = ('gold', 'silver', 'copper', 'wti')   # v295: wiersze cs_* (fundusze zarządzające CFTC) — stała, nie CFTCD_MARKETS: rozszerzenie CFTC
                                               # w dziale SUROWCE nie zmienia TRENDÓW po cichu (nowe wiersze tylko świadomie, tutaj)
-TR_CS_POZ = (('brent', 'ice'), ('ng', 'cftc'), ('corn', 'cftc'), ('wheat', 'cftc'), ('soy', 'cftc'), ('platinum', 'cftc'))   # v303: + 6 wierszy cs_*
-            # świadomie (etap 7 działu SUROWCE): netto funduszy zarządzających z części „pozycje” pliku surowców (rynek, podczęść: ICE — ropa
-            # Brent; CFTC — gaz ziemny, kukurydza, pszenica, soja, platyna); ta sama reguła tygodniowa; TR_CS (część „markets”, v92) bez zmian
+TR_CS_POZ = (('ng', 'cftc'), ('corn', 'cftc'), ('wheat', 'cftc'), ('soy', 'cftc'), ('platinum', 'cftc'))   # v303: + wiersze cs_* (v794: bez ropy Brent)
+            # świadomie (etap 7 działu SUROWCE): netto funduszy zarządzających z części „pozycje” pliku surowców (rynek, podczęść:
+            # CFTC — gaz ziemny, kukurydza, pszenica, soja, platyna); ta sama reguła tygodniowa; TR_CS (część „markets”, v92) bez zmian
 TR_OB = (('in', 1), ('in', 2), ('tw', 1), ('br', 1))   # v95: Indie (akcje, dług), Tajwan, Brazylia; v776: bez Hongkongu
 TR_FE = (('fe_us', ('SPY', 'IVV')), ('fe_tech', ('XLK',)), ('fe_fin', ('XLF',)), ('fe_energy', ('XLE',)), ('fe_health', ('XLV',)),
          ('fe_indu', ('XLI',)), ('fe_cdisc', ('XLY',)), ('fe_cstap', ('XLP',)), ('fe_util', ('XLU',)),
@@ -12060,7 +12060,7 @@ SUT_ZW_CR = 3     # doby: pierwsza doba krypto, w której wejście mogło głoso
 # publikacja wejścia z datą d (stanu albo dnia): (dni po d, minuty po północy, strefa); w tygodniu ze świętem (dzień bez sesji NYSE między
 # d a dniem publikacji) — ostrożnie dzień roboczy później. Zamknięcie dnia: 16:00 NY; LBMA PM: 15:00 UTC (15:00 w Londynie zimą, 14:00 UTC
 # latem — górna granica); pliki wydawców funduszy: 23:59 NY; CFTC i ICE (stan na wtorek): piątek 15:30 NY; EIA WPSR (stan na piątek): środa 10:30 NY
-SUT_PUB = {'close': (0, 960, 'ny'), 'lbma': (0, 900, 'utc'), 'ishares': (0, 1439, 'ny'), 'cftc': (3, 930, 'ny'), 'ice': (3, 930, 'ny'),
+SUT_PUB = {'close': (0, 960, 'ny'), 'lbma': (0, 900, 'utc'), 'ishares': (0, 1439, 'ny'), 'cftc': (3, 930, 'ny'),
            'wpsr': (5, 630, 'ny')}
 SUT_KIND = {'px': ('close',), 'fl': ('ishares',), 'cuau': ('close', 'lbma'), 'au': ('lbma',)}   # wejście linii → rodzaje publikacji
 SUT_CSV = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'archiwum', 'surowce-dziennik.csv')   # kopia dzienna (narzedzia/archiwum.py)
@@ -15107,14 +15107,14 @@ SU_POBIERZ = {'eia': _su_eia, 'eia_dz': _su_eia_dz, 'acer': _su_acer, 'gld': _su
 # Tony = uncje ÷ 32 150,7466 (uncja trojańska = 31,1034768 g). Brak = null, nigdy 0. Ciężkie pliki (CFTC roczny 1,9 MB):
 # odpowiedź źródła-lidera z tego samego przebiegu (źródła-naśladowcy SU_ZA) albo własne pobranie tylko na start, po błędzie i gdy lider ma
 # nowsze dane. Kody źródeł (z) — pełne nazwy wyłącznie na stronie „Źródła”: gld (wyliczenie z plików GLD i GLDM), ish (wyliczenie z pliku funduszy strony),
-# sprott, imf, safe; pozycje — z kodem w nazwie części (cftc, ice, cit, tff).
+# sprott, imf, safe; pozycje — z kodem w nazwie części (cftc, cit, tff).
 SU_OZ_T = 32150.7466
 SU_E3_ZR = (('sprott_t', 'fundusze'), ('gldm', 'fundusze'), ('gld_t', 'fundusze'), ('imf_il', 'banki'), ('irfcl', 'banki'), ('safe_zl', 'banki'),
-            ('cit', 'pozycje'), ('tff', 'pozycje'), ('ice', 'pozycje'), ('iceab', 'pozycje'), ('cftcd', 'pozycje'))   # lekkie najpierw; naśladowcy po liderach
+            ('cit', 'pozycje'), ('tff', 'pozycje'), ('cftcd', 'pozycje'))   # lekkie najpierw; naśladowcy po liderach
 SU_ZR = SU_ZR + SU_E3_ZR
 SU_CIEZKIE = SU_CIEZKIE | frozenset(('cftcd',))   # ciężkie tylko przy własnym pobraniu — lider (też ciężki) w długim przebiegu i tak czeka
-SU_LIMIT_S.update({'sprott_t': 20, 'gldm': 1, 'gld_t': 1, 'imf_il': 30, 'irfcl': 20, 'safe_zl': 20, 'cit': 20, 'tff': 30, 'ice': 30, 'iceab': 30, 'cftcd': 60})
-SU_ZAPYTANIA.update({'safe_zl': 2, 'cit': 2, 'tff': 2, 'ice': 3, 'iceab': 2, 'cftcd': 2})   # strona + plik; tydzień + rok (rok tylko przy krótkiej historii)
+SU_LIMIT_S.update({'sprott_t': 20, 'gldm': 1, 'gld_t': 1, 'imf_il': 30, 'irfcl': 20, 'safe_zl': 20, 'cit': 20, 'tff': 30, 'cftcd': 60})
+SU_ZAPYTANIA.update({'safe_zl': 2, 'cit': 2, 'tff': 2, 'cftcd': 2})   # strona + plik; tydzień + rok (rok tylko przy krótkiej historii)
 SU_ZA = {'cftcd': 'cftc', 'sprott_t': 'sprott'}   # naśladowca → lider (ta sama odpowiedź w tym samym przebiegu)
 SU_ZA_PONOW = {'cftcd': 360, 'sprott_t': 60}        # min — po błędzie naśladowcy ponowienie własnym pobraniem
 SU_RAW = frozenset(('cftc', 'sprott'))                     # odpowiedzi liderów zachowywane w pamięci przebiegu (ctx['raw'])
@@ -15127,20 +15127,11 @@ SU_POZ_CFTC = (   # id, kod rynku CFTC (disaggregated, futures only), grupa: en 
     ('soy_meal', '026603', 'ag'), ('rice', '039601', 'ag'), ('cotton', '033661', 'ag'), ('coffee', '083731', 'ag'), ('cocoa', '073732', 'ag'),
     ('sugar', '080732', 'ag'), ('cattle', '057642', 'ag'), ('feeder', '061641', 'ag'), ('hogs', '054642', 'ag'), ('canola', '135731', 'ag'),
     ('urea', '251607', 'fe'))   # 30 rynków (wszystkie w raporcie 29.09.2026); brak rynku w raporcie = notatka, poprzedni stan najwyżej 35 dni
+# v794: bez giełdy ICE (Londyn, Abu Zabi) — jej warunki zabraniają pobierania programem i pokazywania danych innym bez pisemnej zgody
 SU_POZ_CIT = ('wheat', 'wheat_hrw', 'corn', 'soy', 'soy_oil', 'soy_meal', 'cotton', 'hogs', 'cattle', 'feeder', 'cocoa', 'sugar', 'coffee')   # kody z SU_POZ_CFTC
-SU_POZ_ICE = (('brent', 'B', 'en'), ('gasoil', 'G', 'en'), ('dubai', 'Dubai_1st', 'en'), ('cocoa_l', 'Cocoa', 'ag'), ('robusta', 'RC', 'ag'),
-              ('wsugar', 'W', 'ag'), ('feed_wheat', 'Wheat', 'ag'))   # klucz: CFTC_Commodity_Code (kod rynku w pliku pusty), wiersze „FutOnly”
 SU_POZ_TFF = (('bcom', '221602'),)   # BBG COMMODITY (CBOT) — kontrakty na indeks surowców; plik TFF (FinFutWk.txt, jak data/cftc.json)
 SU_CIT_WEEK_URL = 'https://www.cftc.gov/dea/newcot/deacit.txt'
 SU_CIT_YEAR_URL = 'https://www.cftc.gov/files/dea/history/dea_cit_txt_{}.zip'
-SU_ICE_URL = 'https://www.ice.com/publicdocs/cot_report/automated/COTHist{}.csv'   # v573: adres z listy plików wydawcy (13.12.2026)
-SU_ICE_STARY = 'https://www.ice.com/publicdocs/futures/COTHist{}.csv'   # lata zamknięte; plik 2026 stoi tu od 06.11.2026, choć dalej odpowiada
-SU_ICE_STOI = 14        # dni bez nowego raportu (tygodniowego), po których pytamy też drugi adres
-# v421 (F11Z24): ropa Murban — osobny raport tej samej giełdy (ICE Futures Abu Dhabi): ten sam układ pliku i godzina publikacji co Londyn
-# (Last-Modified pt 16.10.2026: 17:34:53 UTC, Londyn 17:34:15), klucz CFTC_Commodity_Code 'ADM', wiersze „FutOnly”; grupy funduszy i banków są
-# w tym raporcie puste albo znikome — prawie wszystko mają producenci i handlowcy (prod), więc grupa główna wpisu to 'prod' (saldo netto producentów)
-SU_POZ_AB = (('murban', 'ADM', 'en'),)
-SU_AB_URL = 'https://www.ice.com/publicdocs/abu_dhabi/IFADCOTHist{}.csv'
 SU_CIT_COLS = ('Market_and_Exchange_Names', 'As_of_Date_In_Form_YYMMDD', 'As_of_Date_In_Form_YYYY-MM-DD', 'CFTC_Contract_Market_Code',
                'CFTC_Market_Code', 'CFTC_Region_Code', 'CFTC_Commodity_Code', 'Open_Interest_All', 'NComm_Positions_Long_All_NoCIT',
                'NComm_Positions_Short_All_NoCIT', 'NComm_Postions_Spread_All_NoCIT', 'Comm_Positions_Long_All_NoCIT',
@@ -15153,8 +15144,6 @@ SU_CIT_G = (('nc', 'NComm_Positions_Long_All_NoCIT', 'NComm_Positions_Short_All_
             ('nonrept', 'NonRept_Positions_Long_All', 'NonRept_Positions_Short_All', None))
 SU_CIT_TOL = 5          # kontraktów — CIT: pozycje grup „bez funduszy indeksowych” są wyliczane i zaokrąglane przez CFTC; plik roczny 2026:
                         # 354 z 507 wierszy różni się od open interest o 1–2 kontrakty (maks. 2) — dokładna równość odrzucałaby większość raportów
-SU_ICE_G = tuple((g, re.sub(r'_+', '_', lo), re.sub(r'_+', '_', sh), re.sub(r'_+', '_', sp) if sp else None) for g, lo, sh, sp in CFTCD_GROUPS)
-SU_ICE_PUB = (17, 45)   # UTC — piątek: plik ICE (Last-Modified pt 02.10.2026 17:44 UTC); CFTC — 19:30 UTC (15:30 czasu Nowego Jorku)
 SU_POZ_DNI = 14         # dni — najnowszy raport w pliku najwyżej tyle przed spodziewanym: okno co 30 min; dłuższa przerwa w pracy urzędu — co 12 h
 # ---- fundusze ----
 SU_FU = (   # id, metal, jednostka strony, kod źródła, jednostka ilości w źródle (oz — uncje trojańskie, lb — funty U3O8, t — tony)
@@ -15198,7 +15187,7 @@ SU_SAFE_ZL_PAGE = 'https://www.safe.gov.cn/en/2021/0203/2045.html'   # „Offici
 SU_BANKI_T = (0.5, 20000)    # t — straż skali (atrybut SCALE MFW): odpowiedź odrzucona, gdy spoza zakresu jest więcej niż co piąty kraj (USA 8133 t, CZ 86 t);
                              # v338: pojedynczy kraj spoza zakresu (np. 0 t) jest pomijany z notatką — przy 55 krajach nie odrzuca pozostałych
 SU_SAFE_WAN = (3000, 30000)  # 万盎司 (10 tys. uncji) — złoto Chin w pliku SAFE (I–VIII 2026: 7419–7673); spoza zakresu = plik odrzucony
-SU_MIEKKIE = {'safe_zl': 'imf_il', 'irfcl': 'imf_il', 'iceab': 'ice'}   # v421: + Murban (uzupełnia Londyn). v301: źródło uzupełniające → główne źródło tej samej części. Błąd uzupełniającego, gdy główne udało się
+SU_MIEKKIE = {'safe_zl': 'imf_il', 'irfcl': 'imf_il'}   # v301: źródło uzupełniające → główne źródło tej samej części. Błąd uzupełniającego, gdy główne udało się
                                      # w tym przebiegu albo część ma wcześniejsze dane = notatka, nie błąd części (SAFE dodaje Chinom 1–2 miesiące
                                      # przed MFW; przegląd v298: SAFE niesprawdzony z serwerów GitHuba — przy blokadzie co godzinę błąd w META
                                      # i ok.banki = False, choć Chiny mają dobre dane z MFW)
@@ -15210,18 +15199,6 @@ def _su_ma_dane(prev, part, v2=True):
     e = prev.get(part) if v2 and isinstance(prev, dict) and isinstance(prev.get(part), dict) else {}
     sub = e.get({'banki': 'kr', 'fundusze': 'f', 'pozycje': 'cftc'}.get(part, ''))   # v421: pozycje — wpisy USA (cftc)
     return isinstance(sub, dict) and any(isinstance(x, dict) for x in sub.values())
-
-
-def _su_wtorek_po(now, h, m):
-    """Wtorek (stan pozycji) raportu tygodniowego publikowanego w piątek o h:m UTC, który według kalendarza już wyszedł.
-    v325 (zb07-05): h:m to godzina UTC przy czasie letnim w USA (CFTC 19:30 UTC = 15:30 w Nowym Jorku); przy czasie zimowym w USA
-    termin o godzinę później (CFTC 20:30 UTC) — publikacja w stałej godzinie czasu Nowego Jorku."""
-    for back in range(8):
-        d = (now - datetime.timedelta(days=back)).date()
-        if d.weekday() == 4 and (datetime.datetime(d.year, d.month, d.day, h, m, tzinfo=datetime.timezone.utc)
-                                 - datetime.timedelta(hours=_tdw_off(d) + 4)) <= now:
-            return (d - datetime.timedelta(days=3)).isoformat()
-    return ''
 
 
 def _su_due3(src, z, now, S):
@@ -15242,8 +15219,8 @@ def _su_due3(src, z, now, S):
         if z.get('err'):
             return tr >= SU_ZA_PONOW[src]
         return str((st.get(lider) or {}).get('asof') or '') > asof and tr >= 60
-    if src in ('cit', 'tff', 'ice', 'iceab'):
-        exp = _su_wtorek_po(now, *SU_ICE_PUB) if src in ('ice', 'iceab') else _su_cftc_wtorek(now)   # v628: CIT i TFF — kalendarz CFTC
+    if src in ('cit', 'tff'):
+        exp = _su_cftc_wtorek(now)   # v628: CIT i TFF — kalendarz CFTC
         if first:
             return tr >= 60
         if exp and asof < exp and _cftc_iso(asof) and (datetime.date.fromisoformat(exp) - _cftc_iso(asof)).days <= SU_POZ_DNI:
@@ -15325,45 +15302,6 @@ def _su_cot_ok(oi, g, groups, tol=0):
     tl = [oi] + [x['long'] for x in g.values()] + [x['short'] for x in g.values()] + [g[gk]['spread'] for gk, _, _, sp in groups if sp]
     return (None not in tl and abs(sum(x['long'] + (x['spread'] or 0) for x in g.values()) - oi) <= tol
             and abs(sum(x['short'] + (x['spread'] or 0) for x in g.values()) - oi) <= tol)
-
-
-def parse_ice_cot(text, poz=None):
-    """ICE Futures Europe — Commitments of Traders (CSV z BOM, układ jak CFTC disaggregated) → ({kod towaru: {dzień: rekord}}, [złe wiersze]).
-    Tylko wiersze „FutOnly” (bez opcji); klucz CFTC_Commodity_Code (kod rynku w pliku pusty); nazwy kolumn z pojedynczym „_” (CFTC ma
-    „Swap__”); data z kolumny MM/DD/YYYY bez zer wiodących (np. 7/28/2026), sprawdzana z kolumną RRMMDD; rekord jak w parse_cftcd; wiersz,
-    w którym grupy nie sumują się do open interest, trafia do złych (pomijany — brak, nie zero)."""
-    rows = list(csv.reader(io.StringIO(text.lstrip('\ufeff'))))
-    if not rows:
-        raise RuntimeError('pusty plik')
-    I = {re.sub(r'_+', '_', n.strip()): i for i, n in enumerate(rows[0])}
-    need = ['Market_and_Exchange_Names', 'As_of_Date_Form_MM/DD/YYYY', 'CFTC_Commodity_Code', 'Open_Interest_All', 'FutOnly_or_Combined']
-    need += [c for _, lo, sh, sp in SU_ICE_G for c in (lo, sh, sp) if c]
-    miss = [n for n in need if n not in I]
-    if miss:
-        raise RuntimeError('brak kolumn ' + ', '.join(miss)[:160])
-    want = {c for _, c, _ in (poz or SU_POZ_ICE)}   # v421: poz — lista rynków innego pliku tego układu (Murban); domyślnie Londyn
-    out, bad = {}, []
-    for r in rows[1:]:
-        if len(r) != len(rows[0]) or r[I['FutOnly_or_Combined']].strip() != 'FutOnly':
-            continue
-        code = r[I['CFTC_Commodity_Code']].strip()
-        if code not in want:
-            continue
-        m = re.fullmatch(r'(\d{1,2})/(\d{1,2})/(\d{4})', r[I['As_of_Date_Form_MM/DD/YYYY']].strip())
-        try:
-            day = datetime.date(int(m.group(3)), int(m.group(1)), int(m.group(2))).isoformat() if m else None
-        except ValueError:
-            day = None
-        yy = r[I['As_of_Date_In_Form_YYMMDD']].strip() if 'As_of_Date_In_Form_YYMMDD' in I else ''
-        if not day or (yy and yy != day[2:].replace('-', '')):
-            bad.append(f'{code} {r[I["As_of_Date_Form_MM/DD/YYYY"]].strip()} (data)'); continue
-        v = lambda n: _cftc_int(r[I[n]])   # noqa: E731
-        oi = v('Open_Interest_All')
-        g = _su_cot_grupy(v, SU_ICE_G)
-        if not _su_cot_ok(oi, g, SU_ICE_G):
-            bad.append(f'{code} {day}'); continue
-        out.setdefault(code, {})[day] = {'name': r[I['Market_and_Exchange_Names']].strip(), 'date': day, 'oi': oi, 'g': g}
-    return out, bad
 
 
 def parse_cit(text, header=None):
@@ -15655,73 +15593,6 @@ def _su_poz_cftcd(ctx):
     return _su_poz_zapisz(ctx, 'cftc', pairs, rows, prev_sub, 'mm', nazwa='USA (30 rynków)')
 
 
-def _su_poz_ice_plik(ctx, src, url, poz, glowna, nazwa, stary=None):
-    """Pozycje — ICE Futures Europe (plik roczny CSV ok. 0,3 MB); rok poprzedni tylko przy krótkiej historii (start, styczeń–kwiecień) albo
-    gdy pliku bieżącego roku jeszcze nie ma (HTTP 404 albo plik bez wierszy rynków) — v301: wtedy tylko w styczniu albo bez wpisów z bieżącego
-    roku; w innym miesiącu to błąd części (wpisy zostają z datą), nie dane sprzed roku."""
-    pairs = [(k, c, {'g': g}) for k, c, g in poz]
-    prev_sub, now = _su_poz_prev(ctx, src), ctx['now']
-    rows, bad = {}, []
-
-    def plik(adres, y):
-        t = _su_get(ctx, src, adres.format(y)).decode('utf-8-sig', 'replace')
-        return parse_ice_cot(t, poz) if t.strip('\ufeff \t\r\n') else ({}, [])   # v301: plik bez treści — jak plik bez wierszy (nie wyjątek)
-
-    def rok(y, nadpisz=True):
-        p, brak = ({}, []), None
-        try:
-            p = plik(url, y)
-        except urllib.error.HTTPError as e:
-            if e.code != 404 or not stary:
-                raise
-            brak = e
-        _su_poz_dodaj(rows, bad, p, nadpisz)
-        ost = max((d for dni in p[0].values() for d in dni), default='')
-        kon = min(now.date(), datetime.date(y, 12, 31))
-        if stary and not (y == now.year and now.month == 1) and ost < (kon - datetime.timedelta(days=SU_ICE_STOI)).isoformat():
-            try:   # v573: nowy adres bez pliku albo z danymi, które stoją — drugi adres tylko uzupełnia brakujące tygodnie
-                p2 = plik(stary, y)
-                _su_poz_dodaj(rows, bad, p2, False)
-                ost = max([ost] + [d for dni in p2[0].values() for d in dni])
-                brak = None
-            except Exception as e:
-                ctx['uwagi'].append(f'pozycje {src}: drugi adres pliku {y}: {e}')
-        if brak:
-            raise brak
-        return bool(ost)
-    nie = None   # v301: (opis błędu, notatka) — plik bieżącego roku bez wierszy rynków (przed pierwszym raportem roku) jak HTTP 404
-    try:
-        if not rok(now.year):
-            nie = (f'plik {now.year} bez wierszy rynków', f'plik {now.year} bez wierszy rynków — rok poprzedni (w pierwszych dniach stycznia to normalne)')
-    except urllib.error.HTTPError as e:
-        if e.code != 404:
-            raise
-        nie = (f'brak pliku {now.year} (HTTP 404)', f'brak pliku {now.year} (HTTP 404 — w pierwszych dniach stycznia to normalne)')
-    if nie and now.month != 1 and any(isinstance(e, dict) and str(e.get('asof') or '')[:5] == f'{now.year}-' for e in prev_sub.values()):
-        # v301 (przegląd): rok poprzedni tylko w styczniu albo bez wpisów z bieżącego roku (start, długa przerwa). W innym miesiącu brak pliku
-        # albo plik bez wierszy (np. w piątek w chwili podmiany pliku ok. 17:44 UTC, gdy automat pyta co 30 min) to błąd części — wpisy zostają
-        # z datą, bez zapytania o rok poprzedni; dawniej dane sprzed roku zastępowały świeższe (09.10.2026: Londyn „stan na 29 wrz 2025”)
-        raise RuntimeError(f'{nie[0]} — poza styczniem bez roku poprzedniego (wpisy z {now.year} zostają z datą)')
-    if nie:
-        ctx['uwagi'].append(f'pozycje {src}: ' + nie[1])
-    if nie or (now.month <= 4 and _su_poz_rok(ctx, src, rows, prev_sub, pairs)):
-        rok(now.year - 1, nadpisz=False)
-    if bad:
-        ctx['uwagi'].append(f'pozycje {src}: suma pozycji ≠ open interest albo zła data (wiersz pominięty) — ' + ', '.join(bad[-5:]))
-    return _su_poz_zapisz(ctx, src, pairs, rows, prev_sub, glowna, nazwa=nazwa)
-
-
-def _su_poz_ice(ctx):
-    """Pozycje — ICE Futures Europe (Londyn): plik roczny COTHist{rok}.csv; logika w _su_poz_ice_plik (v421: wspólna z Murbanem)."""
-    return _su_poz_ice_plik(ctx, 'ice', SU_ICE_URL, SU_POZ_ICE, 'mm', 'Londyn', SU_ICE_STARY)
-
-
-def _su_poz_iceab(ctx):
-    """v421 (F11Z24): pozycje — ICE Futures Abu Dhabi (ropa Murban): IFADCOTHist{rok}.csv, ten sam układ i rok poprzedni jak w Londynie; grupa
-    główna 'prod' (producenci i handlowcy). Źródło uzupełniające (SU_MIEKKIE): jego błąd nie psuje części pozycje."""
-    return _su_poz_ice_plik(ctx, 'iceab', SU_AB_URL, SU_POZ_AB, 'prod', 'Abu Zabi')
-
-
 
 
 def _su_poz_cit(ctx):
@@ -16003,7 +15874,7 @@ def _su_bk_irfcl(ctx):
     return max(max(r) for r in dobre.values())
 
 
-SU_POBIERZ.update({'cftcd': _su_poz_cftcd, 'ice': _su_poz_ice, 'iceab': _su_poz_iceab, 'cit': _su_poz_cit, 'tff': _su_poz_tff, 'gld_t': _su_fu_gld, 'gldm': _su_fu_gldm,
+SU_POBIERZ.update({'cftcd': _su_poz_cftcd, 'cit': _su_poz_cit, 'tff': _su_poz_tff, 'gld_t': _su_fu_gld, 'gldm': _su_fu_gldm,
                    'sprott_t': _su_fu_sprott, 'imf_il': _su_bk_imf, 'irfcl': _su_bk_irfcl, 'safe_zl': _su_bk_safe})
 
 
@@ -16037,7 +15908,7 @@ def _su_etap3(ctx, prev):
     # pozycje
     pp = prev.get('pozycje') if isinstance(prev.get('pozycje'), dict) else {}
     poz = {'unit': 'kontrakty', 'asof': {}}
-    for sub, ids in (('cftc', [k for k, _, _ in SU_POZ_CFTC]), ('ice', [k for k, _, _ in SU_POZ_ICE]), ('iceab', [k for k, _, _ in SU_POZ_AB]), ('cit', list(SU_POZ_CIT)),
+    for sub, ids in (('cftc', [k for k, _, _ in SU_POZ_CFTC]), ('cit', list(SU_POZ_CIT)),
                      ('tff', [k for k, _ in SU_POZ_TFF])):
         src = ctx['poz'].get(sub)
         if src is None:   # podczęść bez pobrania w tym przebiegu — poprzednie wpisy (z ich datami)
@@ -16143,6 +16014,8 @@ def build_surowce(prev=None, prev_hist=None, keys=None, now=None, fetch=None, bu
     prev = prev if isinstance(prev, dict) else {}
     v2 = prev.get('v') == SU_V
     st = json.loads(json.dumps(prev.get('st'))) if v2 and isinstance(prev.get('st'), dict) else {}
+    for zr in ('ice', 'iceab'):   # v794: źródła usunięte — bez starego stanu pobierania
+        st.pop(zr, None)
     H = _su_hist_load(prev_hist, prev)
     _su_hist3(H, prev)   # v298: historia etapu 3 z poprzedniego pliku, gdy brak surowce-hist.json
     P = {}
@@ -16204,7 +16077,7 @@ def build_surowce(prev=None, prev_hist=None, keys=None, now=None, fetch=None, bu
     for src, part, msg in miekkie:   # v301: błąd SAFE — gdy MFW (imf_il) udał się w tym przebiegu albo część ma wcześniejsze dane: notatka (Chiny
         # zostają z danymi MFW albo poprzednimi z datą), nie błąd części; bez żadnych danych części — błąd jak dotąd
         if SU_MIEKKIE[src] in udane or _su_ma_dane(prev, part, v2):
-            ctx['uwagi'].append(f'{msg} — notatka, nie błąd części {part} (dane z {SU_MIEKKIE[src]} albo wcześniejsze zostają; ponowienie ' + ('w oknie publikacji w piątek' if src == 'iceab' else 'po ≥ 6 h') + ')')
+            ctx['uwagi'].append(f'{msg} — notatka, nie błąd części {part} (dane z {SU_MIEKKIE[src]} albo wcześniejsze zostają; ponowienie po ≥ 6 h)')
         else:
             proby[part] += 1
             zle.setdefault(part, []).append(msg)
@@ -57106,7 +56979,7 @@ WYG_REGULY = (   # (rynek, 'f' kontrakt terminowy — ostatni dzień handlu | 'o
     ('UST10', 'f', _WYG_Q, lambda y, m: wyg_kon_mies(y, m, 8, 'us')))
 WYG_KON = {'SPX': ('cftc', 'spx'), 'CME': ('cftc', 'btc'), 'EUR': ('cftc', 'eur'), 'DXY': ('cftc', 'usd'), 'UST10': ('cftc', 'ust10'), 'GLD': ('su', 'cftc', 'gold'), 'SLV': ('su', 'cftc', 'silver'),
            'MIEDZ': ('su', 'cftc', 'copper'), 'USO': ('su', 'cftc', 'wti'), 'GAZUS': ('su', 'cftc', 'ng'), 'PSZEN': ('su', 'cftc', 'wheat'), 'KUKUR': ('su', 'cftc', 'corn'), 'SOJA': ('su', 'cftc', 'soy'),
-           'KAWA': ('su', 'cftc', 'coffee'), 'CUKIER': ('su', 'cftc', 'sugar'), 'KAKAO': ('su', 'cftc', 'cocoa'), 'BRENT': ('su', 'ice', 'brent')}
+           'KAWA': ('su', 'cftc', 'coffee'), 'CUKIER': ('su', 'cftc', 'sugar'), 'KAKAO': ('su', 'cftc', 'cocoa')}   # v794: ropa Brent bez liczby otwartych kontraktów
 
 
 def wyg_daty(dzis):

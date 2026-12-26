@@ -9014,6 +9014,7 @@ class TestV671(unittest.TestCase):
 
     def test_uwagi_z_raportu_21_12(self):
         k, now = self.k, datetime.datetime(2026, 12, 21, 0, 25, tzinfo=datetime.timezone.utc)
+        self.enterContext(mock.patch.dict(k.UW_RYTM_WIERSZ, {'surowce/pozycje/iceab': 'ropa Murban'}))   # v794: na stronie już bez Murbana — sprawdzany sam sposób łączenia uwag
         th = 'część automatu „obce_th” nie działa od 21.11.2026, 13:24 (29 dni 11 godz., nieudanych przebiegów z rzędu: 3169) — automat nie naprawił tego sam'
         mur = 'surowce: pozycje producentów — ropa Murban, Abu Zabi (stan na wtorek, publ. w piątek): dane z 2026-10-27'
         U = [th, 'źródła bez odpowiedzi w ostatnim przebiegu: obce_th, polska2_knf, surowce_ceny', 'obce.json: części bez odpowiedzi: th', 'polska-2.json: części bez odpowiedzi: knf',
@@ -33292,8 +33293,7 @@ class ZlotoKryptoV297c(unittest.TestCase):
 
 # ===================== v298: SUROWCE — etap 3: pozycje, fundusze, banki (data/surowce.json i kontrola) =====================
 # Nagrania (przycięte, bez sieci): CFTC disaggregated — raport 29.09.2026 (30 rynków; pierwsze 23 kolumny pliku tygodniowego) i 22.09 (złoto,
-# kukurydza, gaz — z pliku rocznego); ICE Futures Europe COTHist2026.csv (7 rynków z 22 i 29.09, wiersz z datą 7/28/2026 i wiersz z opcjami;
-# tylko kolumny czytane przez parser); CFTC CIT — deacit.txt (13 rynków, 19 kolumn) i annualci.txt (22.09: pszenica SRW, kukurydza); CFTC TFF
+# kukurydza, gaz — z pliku rocznego); CFTC CIT — deacit.txt (13 rynków, 19 kolumn) i annualci.txt (22.09: pszenica SRW, kukurydza); CFTC TFF
 # 221602 — wiersz pliku tygodniowego (29.09) i rocznego (22.09); archiwa GLD i GLDM (uncje i wartość aktywów 29.09–06.10.2026); MFW IL
 # (RGV_REVS, pobrane 08.10.2026: Polska, Chiny, Rosja, Niemcy); SAFE (plik z 07.09.2026); plik funduszy strony (IAU 02–06.10). Zegar przypięty.
 _E3_W29 = '''WTI-PHYSICAL - NEW YORK MERCANTILE EXCHANGE,260929,2026-09-29,067651,NYME,01,067,1878576,615887,296348,113558,575715,144192,209028,129436,302987,152323,122452,260751,1798726,1831881,79850,46695
@@ -33330,24 +33330,6 @@ UREA (GRANULAR) FOB US GULF - CHICAGO BOARD OF TRADE,260929,2026-09-29,251607,CB
 _E3_Y22 = '''CORN - CHICAGO BOARD OF TRADE,260922,2026-09-22,002602,CBT,00,002,1854505,315323,1088806,334882,36210,39769,471466,67369,265480,193825,62121,102871,1723616,1662626,130889,191879
 NAT GAS NYME - NEW YORK MERCANTILE EXCHANGE,260922,2026-09-22,023651,NYME,01,023,1837146,239910,263630,248325,21081,117599,266563,332110,653249,39799,190782,215326,1780771,1793777,56375,43369
 GOLD - COMMODITY EXCHANGE INC.,260922,2026-09-22,088691,CMX,01,088,412800,17719,44496,14626,250752,25113,135699,8310,32876,118283,19819,16047,360363,397413,52437,15387
-'''
-_E3_ICE = '''Market_and_Exchange_Names,As_of_Date_In_Form_YYMMDD,As_of_Date_Form_MM/DD/YYYY,CFTC_Contract_Market_Code,CFTC_Commodity_Code,Open_Interest_All,Prod_Merc_Positions_Long_All,Prod_Merc_Positions_Short_All,Swap_Positions_Long_All,Swap_Positions_Short_All,Swap_Positions_Spread_All,M_Money_Positions_Long_All,M_Money_Positions_Short_All,M_Money_Positions_Spread_All,Other_Rept_Positions_Long_All,Other_Rept_Positions_Short_All,Other_Rept_Positions_Spread_All,NonRept_Positions_Long_All,NonRept_Positions_Short_All,FutOnly_or_Combined
-ICE Brent Crude Futures - ICE Futures Europe,260728,7/28/2026,,B,2660884,918548,1245989,401932,57902,198767,331984,127459,188030,159697,407538,382492,79434,52707,FutOnly
-ICE Gasoil Futures - ICE Futures Europe,260922,09/22/2026,,G,779959,198641,300180,265111,16802,33072,103170,17006,50583,6210,253219,85602,37570,23495,FutOnly
-ICE Brent Crude Futures - ICE Futures Europe,260922,09/22/2026,,B,2704463,929414,1252866,393175,78609,189785,331905,103184,255394,150683,374609,386979,67128,63037,FutOnly
-ICE White Sugar Futures - ICE Futures Europe,260922,09/22/2026,,W,152142,22916,95130,19846,14083,3946,64734,6922,19622,8328,3010,6002,6748,3427,FutOnly
-ICE Cocoa Futures - ICE Futures Europe,260922,09/22/2026,,Cocoa,222300,115293,138641,41032,26303,9889,11984,13588,15972,10900,785,13623,3607,3499,FutOnly
-ICE Robusta Coffee Futures - ICE Futures Europe,260922,09/22/2026,,RC,100086,32528,34553,7771,9983,1683,23166,21220,15149,7271,4016,5770,6748,7712,FutOnly
-ICE Wheat Futures - ICE Futures Europe,260922,09/22/2026,,Wheat,8634,6336,7689,307,544,0,492,0,0,0,0,0,1499,401,FutOnly
-ICE Dubai 1st Line Futures,260922,09/22/2026,,Dubai_1st,896776,319269,541863,31839,91289,35750,14317,35395,55045,348973,40007,67974,23609,29453,FutOnly
-ICE Gasoil Futures - ICE Futures Europe,260929,09/29/2026,,G,749721,193932,289330,261010,15634,37045,93584,24239,50616,11405,239763,67945,34184,25149,FutOnly
-ICE Brent Crude Futures - ICE Futures Europe,260929,09/29/2026,,B,2578636,902012,1242289,386885,85509,186020,311738,116275,219823,169934,338771,335336,66888,54613,FutOnly
-ICE Brent Crude Futures and Options - ICE Futures Europe,260929,09/29/2026,,B,3371549,971490,1355219,421727,102672,438342,322525,118223,386176,171850,326691,584564,74875,59662,Combined
-ICE White Sugar Futures - ICE Futures Europe,260929,09/29/2026,,W,154622,23100,94646,19484,13468,4105,63039,8859,21385,9190,2150,6429,7890,3580,FutOnly
-ICE Cocoa Futures - ICE Futures Europe,260929,09/29/2026,,Cocoa,219368,110595,135126,40915,25634,9924,12092,14128,17222,11015,660,12389,5216,4285,FutOnly
-ICE Robusta Coffee Futures - ICE Futures Europe,260929,09/29/2026,,RC,98734,31229,34819,9078,10852,1812,24379,23928,12969,8133,1671,4130,7004,8553,FutOnly
-ICE Wheat Futures - ICE Futures Europe,260929,09/29/2026,,Wheat,8703,6435,7987,246,519,0,508,0,0,0,0,0,1514,197,FutOnly
-ICE Dubai 1st Line Futures,260929,09/29/2026,,Dubai_1st,889021,333046,523572,34465,104197,37598,17006,28870,47258,324868,48397,69601,25179,29528,FutOnly
 '''
 _E3_CITW = '''WHEAT-SRW - CHICAGO BOARD OF TRADE,260929,2026-09-29,001602,CBT,00,001,573356,57170,117749,212231,130379,154782,535095,538948,38261,34408,135315,54186
 WHEAT-HRW - CHICAGO BOARD OF TRADE,260929,2026-09-29,001612,CBT,00,001,334886,51183,58013,109855,55437,130311,312709,311345,22177,23541,96233,13166
@@ -33436,8 +33418,7 @@ class SurowceEtap3V298(unittest.TestCase):
              zd.SU_CIT_WEEK_URL: lambda: _E3_CITW.encode(), zd.SU_CIT_YEAR_URL.format(2026): lambda: cls.zip_txt('annualci.txt', _E3_CITY),
              zd.CFTC_WEEK_URL: lambda: (_E3_TFFW + '\n').encode(),
              zd.CFTC_YEAR_URL.format(2026): lambda: cls.zip_txt('FinFutYY.txt', ','.join(zd.CFTC_COLS) + '\n' + _E3_TFFY + '\n'),
-             zd.SU_ICE_URL.format(2026): lambda: ('\ufeff' + _E3_ICE).encode(),
-             zd.SU_AB_URL.format(2026): lambda: ('\ufeff' + _E3_AB).encode()}   # v421: Murban
+             }
         f = T.get(url)
         return f() if f else None
 
@@ -33502,38 +33483,6 @@ class SurowceEtap3V298(unittest.TestCase):
         ctx4 = self.ctx(raw=f3, prev=prev, now=datetime.datetime(2026, 10, 30, 12, 0, tzinfo=datetime.timezone.utc))
         zd._su_poz_cftcd(ctx4)
         self.assertNotIn('cobalt', ctx4['poz']['cftc'], 'stan sprzed ponad 35 dni — bez wpisu (brak, nie zero)')
-
-    def test_pozycje_ice_bom_daty_bez_zer_i_klucz_towaru(self):
-        p, bad = zd.parse_ice_cot('\ufeff' + _E3_ICE)
-        self.assertEqual(sorted(p), sorted(c for _, c, _ in zd.SU_POZ_ICE)); self.assertEqual(bad, [])
-        self.assertIn('2026-07-28', p['B'], 'data 7/28/2026 (bez zera wiodącego) — parsowana, nie porównywana jako tekst')
-        self.assertEqual(p['B']['2026-09-29']['oi'], 2578636, 'wiersz „Futures and Options” pominięty — tylko futures (jak CFTC)')
-        zly = _E3_ICE.replace(',260929,09/29/2026,,Cocoa,219368,', ',260929,09/29/2026,,Cocoa,219369,').replace(',260922,09/22/2026,,G,', ',260923,09/22/2026,,G,')
-        p2, bad2 = zd.parse_ice_cot(zly)
-        self.assertEqual(sorted(bad2), ['Cocoa 2026-09-29', 'G 09/22/2026 (data)']); self.assertNotIn('2026-09-29', p2['Cocoa'])
-        self.assertRaises(RuntimeError, zd.parse_ice_cot, _E3_ICE.replace('M_Money_Positions_Long_All', 'MM_Long'))
-        files = {zd.SU_ICE_URL.format(2026): ('\ufeff' + _E3_ICE).encode()}
-        ctx = self.ctx(fetch=self.siec_z(files))
-        self.assertEqual(zd._su_poz_ice(ctx), '2026-09-29')
-        b = ctx['poz']['ice']['brent']
-        self.assertEqual((b['net'], b['pct'], b['d1'], b['g'], b['code']), (311738 - 116275, 7.6, (311738 - 116275) - (331905 - 103184), 'en', 'B'))
-        self.assertEqual(b['h']['d'], ['2026-07-28', '2026-09-22', '2026-09-29'], 'okno 90 dni')
-        self.assertEqual(sorted(ctx['poz']['ice']), sorted(k for k, _, _ in zd.SU_POZ_ICE))
-        # styczeń: plik nowego roku jeszcze nie istnieje (404) — rok poprzedni, z notatką
-        seen = []
-        ctx2 = self.ctx(now=datetime.datetime(2027, 1, 8, 20, 0, tzinfo=datetime.timezone.utc), fetch=self.siec_z(files, seen, fail=('404:',)))
-        ctx2['fetch'] = self.siec_z(files, seen, fail=('COTHist2027',))
-        f404 = ctx2['fetch']
-
-        def fetch404(url, timeout, headers=None):
-            if '2027' in url:
-                seen.append(url)
-                raise zd.urllib.error.HTTPError(url, 404, 'Not Found', {}, __import__('io').BytesIO(b''))
-            return f404(url, timeout, headers)
-        ctx2['fetch'] = fetch404
-        self.assertEqual(zd._su_poz_ice(ctx2), '2026-09-29')
-        self.assertEqual(seen, [zd.SU_ICE_URL.format(2027), zd.SU_ICE_URL.format(2026), zd.SU_ICE_STARY.format(2026)], 'styczeń: pliku 2027 jeszcze nie ma (404) — rok 2026')
-        self.assertTrue(any('brak pliku 2027' in x for x in ctx2['uwagi']))
 
     def test_pozycje_cit_i_indeks_tff(self):
         F = {u: SurowceEtap3V298.siec3(u) for u in (zd.SU_CIT_WEEK_URL, zd.SU_CIT_YEAR_URL.format(2026), zd.CFTC_WEEK_URL, zd.CFTC_YEAR_URL.format(2026))}
@@ -33670,7 +33619,6 @@ class SurowceEtap3V298(unittest.TestCase):
         self.assertFalse(due('cit', c, T(2026, 10, 9, 19, 50), {}))
         self.assertFalse(due('tff', dict(c, asof='2026-10-06'), T(2026, 10, 9, 20, 4), {}), 'nowy wtorek jest — stop')
         i = {'at': '2026-10-09T10:00:00+00:00', 'try': '2026-10-09T10:00:00+00:00', 'asof': '2026-09-29'}
-        self.assertTrue(due('ice', i, T(2026, 10, 9, 17, 50), {}), 'ICE: plik od 17:45 UTC')
         self.assertFalse(due('cit', i, T(2026, 10, 9, 17, 50), {}), 'CFTC jeszcze nie (19:30), ostatnie pobranie < 12 h temu')
         p = {'at': '2026-10-23T09:00:00+00:00', 'try': '2026-10-23T20:00:00+00:00', 'asof': '2026-09-29'}
         self.assertFalse(due('cit', p, T(2026, 10, 23, 20, 40), {}), 'przerwa w pracy urzędu (brak 3 raportów) — co 12 h, nie co 30 min')
@@ -33708,7 +33656,7 @@ class SurowceEtap3V298(unittest.TestCase):
         self.assertEqual(sorted(out['markets']), ['copper', 'gold', 'silver', 'wti'])
         P = out['pozycje']
         self.assertEqual((sorted(P['cftc']), P['unit']), (['copper', 'gold', 'silver', 'wti'], 'kontrakty'))
-        self.assertEqual({s: P['asof'][s] for s in ('cftc', 'ice', 'cit', 'tff')}, dict.fromkeys(('cftc', 'ice', 'cit', 'tff'), '2026-09-29'), 'daty części (v421: bez przypinania listy części)')
+        self.assertEqual(P['asof'], dict.fromkeys(('cftc', 'cit', 'tff'), '2026-09-29'), 'daty części')
         self.assertEqual(P['cftc']['gold']['net'], out['markets']['gold']['groups']['mm']['net'], 'ta sama liczba w obu częściach')
         self.assertTrue(any('pozycje USA (30 rynków): brak rynku w raporcie' in x for x in zd.META['notes']), 'nagranie v295: 4 rynki — reszta notatką, nie zero')
         F = out['fundusze']['f']
@@ -33725,14 +33673,14 @@ class SurowceEtap3V298(unittest.TestCase):
         self.assertEqual({p: out2['ok'][p] for p in ('pozycje', 'fundusze', 'banki')}, {'pozycje': 'cached', 'fundusze': 'cached', 'banki': 'cached'})
         self.assertEqual(json.dumps([out2['pozycje'], out2['fundusze'], out2['banki']]), json.dumps([out['pozycje'], out['fundusze'], out['banki']]))
         self.assertEqual((out2['at'], json.dumps(h2)), (out['at'], json.dumps(h)), 'plik bez zmian, gdy nic nowego')
-        # piątek po publikacji: plik ICE z błędem — poprzednie dane z datą, część z ok False i krótkim błędem
-        f3, _ = SurowceV295().siec(fail=('ice.com',))
-        t3 = datetime.datetime(2026, 10, 9, 18, 0, tzinfo=datetime.timezone.utc)
+        # piątek po publikacji: plik CIT z błędem — poprzednie dane z datą, część z ok False i krótkim błędem
+        f3, _ = SurowceV295().siec(fail=('deacit',))
+        t3 = datetime.datetime(2026, 10, 9, 20, 0, tzinfo=datetime.timezone.utc)
         zd.META['errors'].clear()
         out3, h3, zm3 = zd.build_surowce(out2, h2, {}, now=t3, fetch=f3, fund=fund)
-        self.assertNotIn('ice', zm3); self.assertIs(out3['ok']['pozycje'], False); self.assertIn('ice: HTTP Error 503', out3['err']['pozycje'])
-        self.assertEqual(out3['pozycje']['ice'], out['pozycje']['ice']); self.assertIn('ice: HTTP Error 503', out3['st']['ice']['err'])
-        self.assertTrue(any(e.startswith('surowce ice: HTTP Error 503') for e in zd.META['errors']))
+        self.assertNotIn('cit', zm3); self.assertIs(out3['ok']['pozycje'], False); self.assertIn('cit: HTTP Error 503', out3['err']['pozycje'])
+        self.assertEqual(out3['pozycje']['cit'], out['pozycje']['cit']); self.assertIn('cit: HTTP Error 503', out3['st']['cit']['err'])
+        self.assertTrue(any(e.startswith('surowce cit: HTTP Error 503') for e in zd.META['errors']))
         # utracony surowce-hist.json — fundusze i banki odtworzone z poprzedniego pliku (bez nowych pobrań)
         out4, h4, zm4 = zd.build_surowce(out, None, {}, now=self.NOW + datetime.timedelta(minutes=10), fetch=fetch, fund=None)
         self.assertEqual(zm4, set())
@@ -33781,14 +33729,13 @@ class SurowceEtap3V298(unittest.TestCase):
         out, _, _ = zd.build_surowce(None, None, {}, now=self.NOW, fetch=fetch, fund={'f': {'IAU': {'h': self.IAU}, **SurowceV295.FUND_ZL}})
         rows = {r[0]: r for r in k.surowce_swiezosc3(out, self.NOW + datetime.timedelta(hours=1))}
         E = k.SU3_ETYKIETA
-        self.assertEqual([rows[E[x]][1] for x in ('pozycje', 'pozycje_ice', 'fundusze', 'banki')], ['✅', '✅', '✅', 'ℹ️'])
+        self.assertEqual([rows[E[x]][1] for x in ('pozycje', 'fundusze', 'banki')], ['✅', '✅', 'ℹ️'])
         self.assertIn('RU 2025-11', rows[E['banki']][4]); self.assertEqual(rows[E['banki']][3], '2026-08')
         self.assertEqual((k.surowce_swiezosc3({'v': 2, 'ceny': {}}), k.surowce_swiezosc3(None)), ([], []), 'plik bez części etapu 3 — bez wierszy')
-        # progi z testu wstecznego: CFTC 13 dni — poniedziałek przed publikacją przesuniętą przez święto (16.11.2026) bez uwagi; ICE 14 dni
-        j = {'v': 2, 'asof': '2026-11-03', 'pozycje': {'cftc': {'gold': {'asof': '2026-11-03'}}, 'ice': {'brent': {'asof': '2026-11-03'}}}}
+        # progi z testu wstecznego: CFTC 13 dni — poniedziałek przed publikacją przesuniętą przez święto (16.11.2026) bez uwagi
+        j = {'v': 2, 'asof': '2026-11-03', 'pozycje': {'cftc': {'gold': {'asof': '2026-11-03'}}}}
         st = lambda t, x: {r[0]: r[1] for r in k.surowce_swiezosc3(j, datetime.datetime(*t, tzinfo=U))}[E[x]]   # noqa: E731
-        self.assertEqual([st((2026, 11, 16, 6, 20), 'pozycje'), st((2026, 11, 17, 6, 20), 'pozycje'), st((2026, 11, 17, 6, 20), 'pozycje_ice'),
-                          st((2026, 11, 18, 6, 20), 'pozycje_ice')], ['✅', '⚠️', '✅', '⚠️'])
+        self.assertEqual([st((2026, 11, 16, 6, 20), 'pozycje'), st((2026, 11, 17, 6, 20), 'pozycje')], ['✅', '⚠️'])
         self.assertEqual(k.SU_PROG['markets'], ('w', 13 * 24 * 60), 'v298: część markets — ten sam kalendarz CFTC, 13 dni')
         mk = {r[0]: r[1] for r in k.surowce_swiezosc(j, datetime.datetime(2026, 11, 16, 6, 20, tzinfo=U))}[k.SU_ETYKIETA['markets']]
         self.assertEqual(mk, '✅', 'poniedziałek 16.11 rano (publikacja po Dniu Weteranów) — dawniej ⚠️')
@@ -33798,12 +33745,11 @@ class SurowceEtap3V298(unittest.TestCase):
         zly['pozycje']['cit']['corn']['pos']['nc'][0] += 2
         self.assertEqual(k.surowce_spojnosc3(zly), [], 'CIT: różnica 2 kontraktów — zaokrąglenia CFTC (tolerancja)')
         zly['pozycje']['cit']['corn']['pos']['nc'][0] += 10
-        zly['pozycje']['ice']['brent']['net'] += 1
         zly['fundusze']['f']['GLD']['d'][-1][1] += 0.5
         zly['banki']['kr']['PL']['d'][-1][1] = 0
         zly['pozycje']['tff']['bcom']['h']['oi'].pop()
         Z = k.surowce_spojnosc3(zly)
-        for x in ('pozycje.cit.corn: suma pozycji', 'pozycje.ice.brent: netto', 'fundusze.GLD: ', 'banki.PL: wartość 0', 'banki.PL: 0 t ≠ uncje', 'pozycje.tff.bcom: historia'):
+        for x in ('pozycje.cit.corn: suma pozycji', 'fundusze.GLD: ', 'banki.PL: wartość 0', 'banki.PL: 0 t ≠ uncje', 'pozycje.tff.bcom: historia'):
             self.assertTrue(any(z.startswith(x) for z in Z), (x, Z))
         R = {'bledy': [], 'uwagi': []}
         k.surowce_kontrola(zly, R)
@@ -33818,7 +33764,7 @@ class SurowceEtap3V298(unittest.TestCase):
         P2 = k.surowce_porownania3({'v': 2, 'fundusze': {'f': {'GLD': {'asof': '2026-10-06'}, 'IAU': {'asof': '2026-09-30'}}}})
         self.assertEqual(P2['wiersze'], [('fundusze: IAU z 2026-09-30, GLD z 2026-10-06 — suma złota w funduszach czeka na IAU (6 dni)', 'ℹ️')])
         z = k.surowce_kontrola(out, {'bledy': [], 'uwagi': []})
-        self.assertTrue(any(o.startswith('pozycje: rynków z bieżącego raportu — USA 4, Londyn 7, fundusze indeksowe 13, indeks 1') for o, _ in z['wiersze']), z['wiersze'])
+        self.assertTrue(any(o.startswith('pozycje: rynków z bieżącego raportu — USA 4, fundusze indeksowe 13, indeks 1') for o, _ in z['wiersze']), z['wiersze'])
         self.assertTrue({'surowce_pozycje', 'surowce_fundusze', 'surowce_banki'} <= set(k.AW_BEZ_BLEDU))
 
 
@@ -34338,7 +34284,7 @@ class SurowcePoprawkiV301(unittest.TestCase):
         self.assertFalse(due('safe_zl', z, later, {}), 'poza dniami 5–20, po błędzie — też najwcześniej po 6 h')
         self.assertTrue(due('safe_zl', dict(z, **{'try': '2026-10-25T03:00:00+00:00'}), later, {}))
         self.assertTrue(due('safe_zl', {k: v for k, v in z.items() if k != 'err'} | {'try': '2026-10-25T08:00:00+00:00'}, later, {}), 'bez błędu — jak dotąd')
-        self.assertEqual((zd.SU_SAFE_PONOW, zd.SU_MIEKKIE), (360, {'safe_zl': 'imf_il', 'irfcl': 'imf_il', 'iceab': 'ice'}))   # v338: + druga tabela MFW (Rosja, Polska)
+        self.assertEqual((zd.SU_SAFE_PONOW, zd.SU_MIEKKIE), (360, {'safe_zl': 'imf_il', 'irfcl': 'imf_il'}))   # v338: + druga tabela MFW (Rosja, Polska)
 
     def test_safe_blad_bez_bledu_czesci_banki(self):
         fetch, calls = SurowceV295().siec(fail=('safe.gov.cn',))
@@ -34408,26 +34354,6 @@ class SurowcePoprawkiV301(unittest.TestCase):
         self.assertEqual((zd.SU_FU_SKOK, zd.SU_FU_SKOK_FU), (0.2, {'COP': 1.0, 'SPUT': 0.5}))
 
     # (6) ICE: plik bieżącego roku bez wierszy — jak 404 (rok poprzedni)
-    def test_ice_pusty_plik_biezacego_roku_jak_404(self):
-        E, U = SurowceEtap3V298(), datetime.timezone.utc
-        rok26 = ('\ufeff' + _E3_ICE).encode()
-        days = [(datetime.date(2026, 6, 30) + datetime.timedelta(days=7 * i)).isoformat() for i in range(14)]   # 13 tygodni do 29.09 — pełna historia
-        prev = {'pozycje': {'ice': {k: {'asof': days[-1], 'h': {'d': days, 'oi': [1000] * 14, 'net': [100] * 14}} for k, _, _ in zd.SU_POZ_ICE}}}
-        now = datetime.datetime(2027, 1, 2, 20, 0, tzinfo=U)
-        for pusty in (b'', '\ufeff'.encode(), ('\ufeff' + _E3_ICE.split('\n')[0] + '\n').encode()):
-            seen = []
-            files = {zd.SU_ICE_URL.format(2027): pusty, zd.SU_ICE_URL.format(2026): rok26}
-            ctx = E.ctx(now=now, prev=prev, fetch=E.siec_z(files, seen))
-            self.assertEqual(zd._su_poz_ice(ctx), '2026-09-29', pusty[:20])
-            self.assertEqual(seen, [zd.SU_ICE_URL.format(2027), zd.SU_ICE_URL.format(2026), zd.SU_ICE_STARY.format(2026)], 'plik 2027 bez wierszy — rok 2026; v573: nagranie kończy się 29.09, więc także drugi adres')
-            self.assertTrue(any('plik 2027 bez wierszy rynków' in x for x in ctx['uwagi']), ctx['uwagi'])
-            self.assertEqual(sorted(ctx['poz']['ice']), sorted(k for k, _, _ in zd.SU_POZ_ICE))
-        # plik z wierszami — bez roku poprzedniego (pełna historia); zmieniony układ kolumn to nie pusty plik — błąd jak dotąd
-        seen = []
-        ctx = E.ctx(now=datetime.datetime(2026, 10, 9, 20, 0, tzinfo=U), prev=prev, fetch=E.siec_z({zd.SU_ICE_URL.format(2026): rok26}, seen))
-        self.assertEqual((zd._su_poz_ice(ctx), seen), ('2026-09-29', [zd.SU_ICE_URL.format(2026)]))
-        zly = {zd.SU_ICE_URL.format(2027): _E3_ICE.replace('M_Money_Positions_Long_All', 'MM_Long').encode()}
-        self.assertRaisesRegex(RuntimeError, 'brak kolumn', zd._su_poz_ice, E.ctx(now=now, prev=prev, fetch=E.siec_z(zly)))
 
     # (6) przegląd v301: poza styczniem plik bieżącego roku pusty, z samym nagłówkiem albo 404 — błąd części bez zapytania o rok poprzedni
     @staticmethod
@@ -34439,102 +34365,18 @@ class SurowcePoprawkiV301(unittest.TestCase):
             return files[url]
         return fetch
 
-    def test_ice_poza_styczniem_bez_roku_poprzedniego(self):
-        E, U = SurowceEtap3V298(), datetime.timezone.utc
-        days = [(datetime.date(2026, 6, 30) + datetime.timedelta(days=7 * i)).isoformat() for i in range(14)]
-        prev = {'pozycje': {'ice': {k: {'asof': days[-1], 'h': {'d': days, 'oi': [1000] * 14, 'net': [100] * 14}} for k, _, _ in zd.SU_POZ_ICE}}}
-        now = datetime.datetime(2026, 10, 9, 18, 0, tzinfo=U)   # piątek w oknie podmiany pliku (ok. 17:44 UTC; automat pyta co 30 min od 17:45)
-        rok = ('\ufeff' + _E3_ICE).encode()   # plik „roku poprzedniego” z wierszami — gdyby był pobrany, zastąpiłby wpisy
-        head = ('\ufeff' + _E3_ICE.split('\n')[0] + '\n').encode()
-        for plik, opis in ((b'', 'plik 2026 bez wierszy rynków'), ('\ufeff'.encode(), 'plik 2026 bez wierszy rynków'), (head, 'plik 2026 bez wierszy rynków'),
-                           (None, 'brak pliku 2026 (HTTP 404)')):
-            seen, files = [], {zd.SU_ICE_URL.format(2025): rok}
-            if plik is not None:
-                files[zd.SU_ICE_URL.format(2026)] = plik
-            ctx = E.ctx(now=now, prev=prev, fetch=self.siec_404(files, seen))
-            with self.assertRaises(RuntimeError) as cm:
-                zd._su_poz_ice(ctx)
-            self.assertTrue(str(cm.exception).startswith(opis + ' — poza styczniem bez roku poprzedniego (wpisy z 2026 zostają z datą)'), cm.exception)
-            self.assertEqual(seen, [zd.SU_ICE_URL.format(2026), zd.SU_ICE_STARY.format(2026)], 'bez zapytania o rok 2025')
-            self.assertNotIn('ice', ctx['poz'], 'wpisy z 29.09.2026 zostają (poprzednie)')
-        # w styczniu — rok poprzedni jak dotąd; poza styczniem bez wpisów z bieżącego roku (start, długa przerwa) — też
-        for n, pv in ((datetime.datetime(2027, 1, 8, 20, 0, tzinfo=U), prev), (now, {}),
-                      (now, {'pozycje': {'ice': {k: {'asof': '2025-12-30'} for k, _, _ in zd.SU_POZ_ICE}}})):
-            seen = []
-            ctx = E.ctx(now=n, prev=pv, fetch=self.siec_404({zd.SU_ICE_URL.format(n.year - 1): rok, zd.SU_ICE_URL.format(n.year): head}, seen))
-            self.assertEqual(zd._su_poz_ice(ctx), '2026-09-29')
-            self.assertEqual([u for u in seen if '/automated/' in u], [zd.SU_ICE_URL.format(n.year), zd.SU_ICE_URL.format(n.year - 1)])
-            self.assertTrue(any(f'plik {n.year} bez wierszy rynków — rok poprzedni' in x for x in ctx['uwagi']), ctx['uwagi'])
-
-    def test_ice_poza_styczniem_w_przebiegu_wpisy_bez_zmian(self):
-        fetch, calls = SurowceV295().siec()
-        out, h, _ = zd.build_surowce(None, None, {}, now=self.NOW, fetch=fetch, fund=self.FUND)
-        self.assertEqual((out['pozycje']['asof']['ice'], out['ok']['pozycje']), ('2026-09-29', True))
-        head = ('\ufeff' + _E3_ICE.split('\n')[0] + '\n').encode()
-
-        def f2(url, timeout, headers=None):
-            if url == zd.SU_ICE_URL.format(2026):
-                calls.append((url, timeout, headers))
-                return head
-            return fetch(url, timeout, headers)
-        calls.clear()
-        out2, _, zm2 = zd.build_surowce(out, h, {}, now=datetime.datetime(2026, 10, 9, 18, 0, tzinfo=datetime.timezone.utc), fetch=f2, fund=self.FUND)
-        u = [c for c, _, _ in calls]
-        self.assertIn(zd.SU_ICE_URL.format(2026), u, 'piątek po publikacji — ICE należny')
-        self.assertNotIn(zd.SU_ICE_URL.format(2025), u, 'bez pliku roku poprzedniego')
-        self.assertNotIn('ice', zm2)
-        self.assertIs(out2['ok']['pozycje'], False)
-        self.assertIn('ice: plik 2026 bez wierszy rynków — poza styczniem bez roku poprzedniego', out2['err']['pozycje'])
-        self.assertEqual(out2['pozycje']['ice'], out['pozycje']['ice'], 'wpisy z 29.09.2026 bez zmian')
-        self.assertEqual((out2['pozycje']['asof']['ice'], out2['st']['ice']['asof']), ('2026-09-29', '2026-09-29'), 'data źródła bez zmian (ponowienie w oknie)')
-
     # (13) przegląd v301: dane rynku starsze niż jego poprzedni wpis nie zastępują go
-    def test_pozycje_dane_starsze_niz_poprzedni_wpis(self):
-        E, U = SurowceEtap3V298(), datetime.timezone.utc
-        rok26 = ('\ufeff' + _E3_ICE).encode()
-        ost = {c: max(d) for c, d in zd.parse_ice_cot('\ufeff' + _E3_ICE)[0].items()}
-        self.assertEqual(set(ost.values()), {'2026-09-29'})
-        nowsze = {'code': 'B', 'asof': '2026-10-06', 'net': 1, 'oi': 10, 'pct': 10.0, 'h': {'d': ['2026-10-06'], 'oi': [10], 'net': [1]}}
-        prev = {'pozycje': {'ice': {k: ({'asof': '2026-09-22'} if k != 'brent' else nowsze) for k, _, _ in zd.SU_POZ_ICE}}}
-        ctx = E.ctx(now=datetime.datetime(2026, 10, 9, 20, 0, tzinfo=U), prev=prev, fetch=E.siec_z({zd.SU_ICE_URL.format(2026): rok26}))
-        self.assertEqual(zd._su_poz_ice(ctx), '2026-09-29')
-        I = ctx['poz']['ice']
-        self.assertEqual(I['brent'], dict(nowsze, kept=True), 'wpis z 06.10 zostaje (dane z pliku: 29.09)')
-        self.assertTrue(all(e['asof'] == '2026-09-29' and not e.get('kept') for k, e in I.items() if k != 'brent'))
-        self.assertTrue(any('dane starsze niż poprzedni wpis (zostaje poprzedni) — brent' in x for x in ctx['uwagi']), ctx['uwagi'])
-        self.assertFalse(any('brak rynku w raporcie' in x for x in ctx['uwagi']))
-        # poprzedni wpis starszy niż CFTC_KEEP_DAYS — bez wpisu (brak, nie zero), nie dane jeszcze starsze
-        ctx2 = E.ctx(now=datetime.datetime(2026, 11, 20, 20, 0, tzinfo=U), prev=prev, fetch=E.siec_z({zd.SU_ICE_URL.format(2026): rok26}))
-        zd._su_poz_ice(ctx2)
-        self.assertNotIn('brent', ctx2['poz']['ice'])
-        # styczeń: plik 2027 jeszcze pusty, a wpisy są już z 2027 — rok 2026 pobrany, ale starszy: wpisy bez zmian, błąd części
-        p27 = {'pozycje': {'ice': {k: {'asof': '2027-01-13'} for k, _, _ in zd.SU_POZ_ICE}}}
-        seen = []
-        head = ('\ufeff' + _E3_ICE.split('\n')[0] + '\n').encode()
-        ctx3 = E.ctx(now=datetime.datetime(2027, 1, 22, 18, 0, tzinfo=U), prev=p27,
-                     fetch=E.siec_z({zd.SU_ICE_URL.format(2027): head, zd.SU_ICE_URL.format(2026): rok26}, seen))
-        self.assertRaisesRegex(RuntimeError, 'dane starsze niż poprzednie wpisy', zd._su_poz_ice, ctx3)
-        self.assertEqual(seen, [zd.SU_ICE_URL.format(2027), zd.SU_ICE_URL.format(2026), zd.SU_ICE_STARY.format(2026)])
-        self.assertNotIn('ice', ctx3['poz'])
-        # ta sama straż w pozostałych podczęściach (wspólny zapis): CFTC — złoto z wpisem nowszym niż pliki
-        E2 = SurowceEtap3V298()
-        files = E2.cftcd_files()
-        pz = {'pozycje': {'cftc': {'gold': {'code': '088691', 'asof': '2026-10-06', 'net': 5, 'oi': 50, 'pct': 10.0}}}}
-        ctx4 = E2.ctx(raw=dict(files), prev=pz, fetch=E2.siec_z(files))
-        self.assertEqual(zd._su_poz_cftcd(ctx4), '2026-09-29')
-        self.assertEqual((ctx4['poz']['cftc']['gold']['asof'], ctx4['poz']['cftc']['gold']['kept']), ('2026-10-06', True))
-        self.assertEqual(ctx4['poz']['cftc']['corn']['asof'], '2026-09-29')
 
     # (7) kontrola świeżości — podczęść pozycji albo wpis GLD, które nie są słownikami, nie wywracają kontroli
     def test_kontrola_swiezosc3_odporna_na_zepsute_czesci(self):
         k = SurowceV295._kontrola()
         E = k.SU3_ETYKIETA
-        j = {'v': 2, 'pozycje': {'cftc': ['zepsute'], 'ice': 'tekst', 'cit': {'corn': {'asof': '2026-09-29'}}, 'tff': None},
+        j = {'v': 2, 'pozycje': {'cftc': ['zepsute'], 'cit': {'corn': {'asof': '2026-09-29'}}, 'tff': None},
              'fundusze': {'f': {'GLD': ['x']}}, 'banki': {'kr': []}}
         rows = {r[0]: r for r in k.surowce_swiezosc3(j, self.NOW)}
         self.assertEqual((rows[E['pozycje']][1], rows[E['pozycje']][3]), ('✅', '2026-09-29'), 'część z danymi liczona dalej')
-        self.assertEqual([rows[E[x]][1] for x in ('pozycje_ice', 'fundusze', 'banki')], ['?', '?', '?'], 'zepsuta część = brak danych')
-        for zly in ({'v': 2, 'pozycje': {'cftc': 'x', 'cit': [1], 'tff': 7, 'ice': [{'asof': '2026-09-29'}]}},
+        self.assertEqual([rows[E[x]][1] for x in ('fundusze', 'banki')], ['?', '?'], 'zepsuta część = brak danych')
+        for zly in ({'v': 2, 'pozycje': {'cftc': 'x', 'cit': [1], 'tff': 7}},
                     {'v': 2, 'fundusze': {'f': ['GLD']}}, {'v': 2, 'fundusze': {'f': {'GLD': 'x'}}}, {'v': 2, 'pozycje': {}}):
             k.surowce_swiezosc3(zly, self.NOW)   # bez wyjątku (pętla świeżości kontroli nie jest w try)
 
@@ -34821,7 +34663,7 @@ class TrendySurowceV303(unittest.TestCase):
         self.assertFalse(set(zd.SUT_CM_PX) & set(zd.TD_W_SYMS) or set(zd.SUT_CM_PX) & set(zd.TD_GRP), 'fundusze surowcowe poza TR_FE i TD_W_SYMS')
         self.assertFalse(set(zd.SUT_CM_PX) & set(zd.FUND_ISH + zd.FUND_SSGA), 'ten krok nie zbiera funduszy surowcowych (FUND_ISH bez zmian)')
         self.assertEqual(zd.TR_CS, ('gold', 'silver', 'copper', 'wti'), 'TR_CS (część markets) bez zmian')
-        self.assertEqual(zd.TR_CS_POZ, (('brent', 'ice'), ('ng', 'cftc'), ('corn', 'cftc'), ('wheat', 'cftc'), ('soy', 'cftc'), ('platinum', 'cftc')))
+        self.assertEqual(zd.TR_CS_POZ, (('ng', 'cftc'), ('corn', 'cftc'), ('wheat', 'cftc'), ('soy', 'cftc'), ('platinum', 'cftc')))
         # blok „w cieniu” SUROWCE — lista zamknięta, kierunki i progi z góry, własny Bonferroni
         self.assertEqual([(n, f, i, d, z) for n, f, i, d, z in zd.TD_SH_SU],
                          [('cm.p', 'w', 'px', 1, 1.0), ('cm.f', 'w', 'fl', 1, 1.0), ('eq.cu', 'w', 'cuau', 1, 1.0), ('cr.au', 'cr', 'au', 1, 2.0)])
@@ -34848,7 +34690,7 @@ class TrendySurowceV303(unittest.TestCase):
             out = zd.build_trendy({'surowce': su})
             old = zd.build_trendy({'surowce': dict(su, pozycje={})})
             cs = [r for r in out['f'] if r['id'].startswith('cs_')]
-            self.assertEqual([r['id'] for r in cs], ['cs_gold', 'cs_silver', 'cs_copper', 'cs_wti', 'cs_brent', 'cs_ng', 'cs_corn', 'cs_wheat', 'cs_soy', 'cs_platinum'])
+            self.assertEqual([r['id'] for r in cs], ['cs_gold', 'cs_silver', 'cs_copper', 'cs_wti', 'cs_ng', 'cs_corn', 'cs_wheat', 'cs_soy', 'cs_platinum'])
             self.assertEqual(json.dumps(cs[:4]), json.dumps([r for r in old['f'] if r['id'].startswith('cs_')]), 'stare 4 wiersze bajt w bajt')
             self.assertNotIn('su', out, 'bez danych bloku „w cieniu” — bez pola su (klucze pliku jak dotąd)')
             for k, sub in zd.TR_CS_POZ:
@@ -34859,14 +34701,12 @@ class TrendySurowceV303(unittest.TestCase):
                 got = next(r for r in cs if r['id'] == 'cs_' + k)
                 self.assertEqual(got, ref, 'ta sama reguła tygodniowa: ' + k)
                 self.assertEqual((got['g'], got['m'], got['cur'], got['date'], got['last']), ('pos', 'pos', 'CT', days[-1], h['net'][-1] - h['net'][-2]))
-            bn, bi = su['pozycje']['cftc']['brent_ny']['h']['net'], su['pozycje']['ice']['brent']['h']['net']
-            self.assertEqual(next(r for r in cs if r['id'] == 'cs_brent')['last'], bi[-1] - bi[-2]); self.assertNotEqual(bi[-1] - bi[-2], bn[-1] - bn[-2], 'Brent z ICE, nie z CFTC')
-            bez = json.loads(json.dumps(su)); del bez['pozycje']['ice']; bez['pozycje']['cftc']['corn']['h']['net'] = bez['pozycje']['cftc']['corn']['h']['net'][:-1]
+            bez = json.loads(json.dumps(su)); bez['pozycje']['cftc']['corn']['h']['net'] = bez['pozycje']['cftc']['corn']['h']['net'][:-1]
             ids = [r['id'] for r in zd.build_trendy({'surowce': bez})['f'] if r['id'].startswith('cs_')]
             self.assertEqual(ids, ['cs_gold', 'cs_silver', 'cs_copper', 'cs_wti', 'cs_ng', 'cs_wheat', 'cs_soy', 'cs_platinum'], 'brak części — brak wiersza, nie zero')
         with mock.patch.object(zd, '_now_utc', return_value=self.t('2026-10-20T12:00:00')):
             r = {x['id']: x for x in zd.build_trendy({'surowce': su})['f']}
-        self.assertEqual((r['cs_ng']['st'], r['cs_brent']['st'], r['cs_ng']['x']), ('stale', 'stale', False), 'raport starszy niż 14 dni — „za stare”, bez oceny')
+        self.assertEqual((r['cs_ng']['st'], r['cs_ng']['x']), ('stale', False), 'raport starszy niż 14 dni — „za stare”, bez oceny')
 
     def test_glify_nowych_wierszy(self):
         import xml.dom.minidom
@@ -34882,7 +34722,6 @@ class TrendySurowceV303(unittest.TestCase):
         P, SP = zd._sut_pub, zd._sut_sesja_pub
         self.assertEqual((P('cftc', '2026-09-29'), SP('cftc', '2026-09-29')), ('2026-10-02T19:30:00', '2026-10-05'),
                          'CFTC: stan na wtorek, publikacja w piątek 15:30 NY — głos najwcześniej w poniedziałek (piątkowa karta jest o 9:00)')
-        self.assertEqual((P('ice', '2026-09-29'), SP('ice', '2026-09-29')), ('2026-10-02T19:30:00', '2026-10-05'))
         self.assertEqual((P('cftc', '2027-03-23'), SP('cftc', '2027-03-23')), ('2027-03-29T19:30:00', '2027-03-30'), 'Wielki Piątek — poniedziałek')
         self.assertEqual((P('cftc', '2026-11-24'), SP('cftc', '2026-11-24')), ('2026-11-30T20:30:00', '2026-12-01'), 'Święto Dziękczynienia (czas zimowy)')
         self.assertEqual((P('wpsr', '2026-10-02'), SP('wpsr', '2026-10-02')), ('2026-10-07T14:30:00', '2026-10-08'),
@@ -39774,10 +39613,6 @@ class StopySurowceV325(unittest.TestCase):
                               (dt(2026, 11, 6, 19, 45, tzinfo=U), '2026-10-27', False), (dt(2026, 11, 6, 20, 45, tzinfo=U), '2026-10-27', True)):
             z = {'at': (now - datetime.timedelta(hours=2)).isoformat(), 'try': (now - datetime.timedelta(hours=2)).isoformat(), 'asof': ma}
             self.assertIs(zd._su_due('cftc', z, now, {'st': {}, 'markets_asof': ma, 'udane': set()}), want, (now, ma))
-        self.assertEqual(zd._su_wtorek_po(dt(2026, 11, 6, 19, 45, tzinfo=U), 19, 30), '2026-10-27', 'CIT/TFF zimą też po 20:30 UTC')
-        self.assertEqual(zd._su_wtorek_po(dt(2026, 11, 6, 20, 31, tzinfo=U), 19, 30), '2026-11-03')
-        self.assertEqual(zd._su_wtorek_po(dt(2026, 10, 9, 19, 31, tzinfo=U), 19, 30), '2026-10-06', 'lato bez zmian')
-        self.assertEqual(zd._su_wtorek_po(dt(2026, 10, 9, 17, 46, tzinfo=U), 17, 45), '2026-10-06')
         z = {'at': dt(2026, 11, 6, 17, 45, tzinfo=U).isoformat(), 'try': dt(2026, 11, 6, 17, 45, tzinfo=U).isoformat(), 'asof': '2026-10-27'}
         self.assertFalse(zd._su_due('tff', z, dt(2026, 11, 6, 19, 45, tzinfo=U), {'st': {}}), 'TFF zimą 19:45 UTC — raport jeszcze nie wyszedł')
         self.assertTrue(zd._su_due('tff', z, dt(2026, 11, 6, 20, 45, tzinfo=U), {'st': {}}))
@@ -46535,7 +46370,7 @@ class LiczbaZrodelV347(unittest.TestCase):
         self.assertEqual(zd.zrodla_meta({'surowce_ceny': True}), {'n': 6, 'ok': 6})
         self.assertEqual(zd.zrodla_meta({'surowce_ceny': False, 'twelvedata': True, 'surowce_fundusze': True}), {'n': 6, 'ok': 5},
                          'twelvedata, sprott i ssga potwierdzone w innych częściach; z trzech niepotwierdzonych (acer, eia, fmp) milczy jedno')
-        self.assertEqual(zd.zrodla_meta({'surowce_ceny': False, 'twelvedata': True, 'surowce_fundusze': True, 'eia': True, 'surowce_pozycje': True}), {'n': 8, 'ok': 7})
+        self.assertEqual(zd.zrodla_meta({'surowce_ceny': False, 'twelvedata': True, 'surowce_fundusze': True, 'eia': True, 'surowce_pozycje': True}), {'n': 7, 'ok': 6})
         # część z jednym źródłem i ok False: źródło milczy (nic nie łagodzi)
         self.assertEqual(zd.zrodla_meta({'eia': False}), {'n': 1, 'ok': 0})
 
@@ -71037,152 +70872,6 @@ class KontrolaKapitalizacjeV420(unittest.TestCase):
 # ---------------------------------------------------------------- v421 (F11Z24): ropa Murban — raport pozycji giełdy w Abu Zabi
 # Nagranie: IFADCOTHist2026.csv (sprawdzone 18.10.2026: 41 tygodni od 6.01 do 13.10, wiersze „FutOnly”, kod ADM, układ jak COTHist); wiersze 8.09–29.09
 # bez zmian, kolumny skrócone do potrzebnych parserowi. Pierwszy wiersz „Combined” — pomijany jak w Londynie.
-_E3_AB = _E3_ICE.split('\n')[0] + '''
-ICE Murban Futures - ICE Futures Abu Dhabi,260908,9/8/2026,,ADM,2561,2233,2494,0,0,0,0,0,0,0,0,0,328,67,FutOnly
-ICE Murban Futures - ICE Futures Abu Dhabi,260915,9/15/2026,,ADM,2657,2436,2567,0,0,0,0,0,0,0,0,0,221,90,FutOnly
-ICE Murban Futures - ICE Futures Abu Dhabi,260922,9/22/2026,,ADM,3161,2770,3090,0,0,0,0,0,0,0,0,0,391,71,FutOnly
-ICE Murban Futures and Options - ICE Futures Abu Dhabi,260929,9/29/2026,,ADM,9999,5000,5000,0,0,0,0,0,0,0,0,0,4999,4999,Combined
-ICE Murban Futures - ICE Futures Abu Dhabi,260929,9/29/2026,,ADM,3584,3394,3529,0,0,0,0,0,0,0,0,0,190,55,FutOnly
-'''
-
-
-class TestV421Murban(unittest.TestCase):
-    """v421 (F11Z24): Murban jako podczęść pozycje.iceab (źródło iceab, uzupełniające wobec Londynu): parser tego samego układu pliku, wpis z grupą
-    producentów i handlowców, bramka publikacji jak Londyn, błąd = notatka, kontrola (świeżość 14 dni, spójność sum, wiersz informacyjny)."""
-    NOW = SurowceEtap3V298.NOW
-    FUND = {'f': {'IAU': {'h': SurowceEtap3V298.IAU}, **SurowceV295.FUND_ZL}}
-
-    def test_parser_ten_sam_uklad_inny_rynek(self):
-        o, bad = zd.parse_ice_cot('\ufeff' + _E3_AB, zd.SU_POZ_AB)
-        self.assertEqual((bad, sorted(o)), ([], ['ADM']))
-        self.assertEqual(sorted(o['ADM']), ['2026-09-08', '2026-09-15', '2026-09-22', '2026-09-29'], 'wiersz „Combined” pominięty')
-        r = o['ADM']['2026-09-29']
-        self.assertEqual((r['oi'], r['g']['prod']['long'], r['g']['prod']['short'], r['g']['prod']['net']), (3584, 3394, 3529, -135))
-        self.assertEqual((r['g']['nonrept']['net'], r['g']['mm']['net']), (135, 0), 'małe pozycje po drugiej stronie; fundusze — pusta grupa')
-        # domyślna lista rynków (Londyn) nie zawiera Murbana i odwrotnie — pliki się nie mieszają
-        self.assertEqual(zd.parse_ice_cot('\ufeff' + _E3_AB), ({}, []))
-        self.assertNotIn('B', zd.parse_ice_cot('\ufeff' + _E3_ICE, zd.SU_POZ_AB)[0])
-        # suma grup ≠ open interest — wiersz do złych, nie do danych
-        zly = _E3_AB.replace('260922,9/22/2026,,ADM,3161,', '260922,9/22/2026,,ADM,3000,')
-        o2, bad2 = zd.parse_ice_cot(zly, zd.SU_POZ_AB)
-        self.assertEqual((bad2, '2026-09-22' in o2['ADM']), (['ADM 2026-09-22'], False))
-
-    def test_wpis_producentow_i_historia(self):
-        E = SurowceEtap3V298()
-        seen = []
-        ctx = E.ctx(now=self.NOW, fetch=E.siec_z({zd.SU_AB_URL.format(2026): ('\ufeff' + _E3_AB).encode()}, seen))
-        self.assertEqual(zd._su_poz_iceab(ctx), '2026-09-29')
-        self.assertEqual(seen, [zd.SU_AB_URL.format(2026)], 'jeden plik; rok poprzedni tylko w styczniu–kwietniu przy krótkiej historii')
-        e = ctx['poz']['iceab']['murban']
-        self.assertEqual((e['code'], e['asof'], e['oi'], e['net'], e['pct'], e['g']), ('ADM', '2026-09-29', 3584, -135, -3.8, 'en'))
-        self.assertEqual((e['d1'], e['d1p']), (185, 6.4), 'zmiana wobec raportu sprzed 7 dni: z −320 (−10,1%) na −135 (−3,8%)')
-        self.assertEqual(e['pos']['prod'], [3394, 3529, None])
-        self.assertEqual(e['h']['d'], ['2026-09-08', '2026-09-15', '2026-09-22', '2026-09-29'])
-        self.assertEqual((e['h']['oi'], e['h']['net']), ([2561, 2657, 3161, 3584], [-261, -131, -320, -135]))
-        # rok bieżący zależy od daty przebiegu (adres z rokiem), a wpis dostaje swoją nazwę w „Abu Zabi” w notatkach
-        pusty = ('\ufeff' + _E3_AB.replace('ADM', 'XXX')).encode()   # plik bez wierszy rynku — jak w Londynie: rok poprzedni, potem „żaden rynek nie ma danych”
-        ctx2 = E.ctx(now=self.NOW, fetch=E.siec_z({zd.SU_AB_URL.format(2026): pusty, zd.SU_AB_URL.format(2025): pusty}))
-        self.assertRaisesRegex(RuntimeError, 'żaden rynek nie ma danych', zd._su_poz_iceab, ctx2)
-        self.assertEqual(zd.SU_AB_URL.format(2025), 'https://www.ice.com/publicdocs/abu_dhabi/IFADCOTHist2025.csv')
-
-    def test_londyn_bez_zmiany_zachowania(self):
-        E = SurowceEtap3V298()
-        ctx = E.ctx(now=self.NOW, fetch=E.siec_z({zd.SU_ICE_URL.format(2026): ('\ufeff' + _E3_ICE).encode()}))
-        self.assertEqual(zd._su_poz_ice(ctx), '2026-09-29')
-        self.assertEqual(sorted(ctx['poz']['ice']), sorted(k for k, _, _ in zd.SU_POZ_ICE))
-        self.assertNotIn('iceab', ctx['poz'])
-        self.assertEqual((zd.SU_POBIERZ['ice'].__name__, zd.SU_POBIERZ['iceab'].__name__), ('_su_poz_ice', '_su_poz_iceab'))
-        self.assertTrue(zd.SU_ICE_STARY.startswith('https://www.ice.com/publicdocs/futures/') and zd.SU_ICE_URL != zd.SU_ICE_STARY and zd.SU_AB_URL.startswith('https://www.ice.com/publicdocs/abu_dhabi/'))
-
-    def test_bramka_jak_londyn(self):
-        U = datetime.timezone.utc
-        for h, m, tr, asof in ((18, 0, (17, 20), '2026-10-06'), (18, 0, (17, 50), '2026-10-06'), (10, 0, (9, 0), '2026-10-06'), (18, 0, (17, 20), '2026-10-13'),
-                               (18, 0, (17, 20), '2026-08-04')):
-            now = datetime.datetime(2026, 10, 16, h, m, tzinfo=U)
-            z = {'at': datetime.datetime(2026, 10, 16, *tr, tzinfo=U).isoformat(), 'try': datetime.datetime(2026, 10, 16, *tr, tzinfo=U).isoformat(), 'asof': asof}
-            self.assertEqual(zd._su_due3('iceab', dict(z), now, {'st': {}}), zd._su_due3('ice', dict(z), now, {'st': {}}), (h, tr, asof))
-        now = datetime.datetime(2026, 10, 16, 18, 0, tzinfo=U)
-        z = {'at': '2026-10-09T18:00:00+00:00', 'try': '2026-10-16T17:20:00+00:00', 'asof': '2026-10-06'}
-        self.assertTrue(zd._su_due3('iceab', z, now, {'st': {}}), 'piątek po publikacji, brakuje raportu z 13.10, ostatnia próba 40 min temu — należne')
-        z['try'] = '2026-10-16T17:50:00+00:00'
-        self.assertFalse(zd._su_due3('iceab', z, now, {'st': {}}), '10 min po próbie — jeszcze nie')
-        self.assertTrue(zd._su_due3('iceab', {}, now, {'st': {}}), 'nigdy nie pobrane — należne')
-        self.assertIn(('iceab', 'pozycje'), zd.SU_ZR)
-        self.assertLess(zd.SU_ZR.index(('ice', 'pozycje')), zd.SU_ZR.index(('iceab', 'pozycje')), 'Londyn przed Murbanem — źródło uzupełniające po głównym')
-        self.assertEqual((zd.SU_LIMIT_S['iceab'], zd.SU_ZAPYTANIA['iceab']), (30, 2))
-
-    def test_w_przebiegu_dane_i_blad_jako_notatka(self):
-        fetch, calls = SurowceV295().siec()
-        out, h, zm = zd.build_surowce(None, None, {}, now=self.NOW, fetch=fetch, fund=self.FUND)
-        self.assertIs(out['ok']['pozycje'], True)
-        self.assertEqual((out['pozycje']['asof']['iceab'], sorted(out['pozycje']['iceab'])), ('2026-09-29', ['murban']))
-        self.assertEqual(out['pozycje']['iceab']['murban']['pct'], -3.8)
-        self.assertEqual(out['pozycje']['asof']['ice'], '2026-09-29', 'Londyn bez zmian')
-        # Murban niedostępny (HTTP 503), Londyn udany w tym przebiegu — notatka, część pozycje dalej OK, wpisów Murbana brak (nie zero)
-        zd.META['notes'].clear(); zd.META['errors'].clear()
-
-        def f2(url, timeout, headers=None):
-            if 'IFADCOT' in url:
-                raise zd.urllib.error.HTTPError(url, 503, 'x', {}, __import__('io').BytesIO(b''))
-            return fetch(url, timeout, headers)
-        o2, _, zm2 = zd.build_surowce(None, None, {}, now=self.NOW, fetch=f2, fund=self.FUND)
-        self.assertIs(o2['ok']['pozycje'], True)
-        self.assertNotIn('pozycje', o2.get('err') or {})
-        self.assertIn('iceab: HTTP Error 503', o2['st']['iceab']['err'])
-        self.assertTrue(any('iceab' in x and 'notatka' in x and 'ponowienie w oknie publikacji w piątek' in x for x in zd.META['notes']), zd.META['notes'])
-        self.assertFalse(any('iceab' in x for x in zd.META['errors']), zd.META['errors'])
-        self.assertEqual(o2['pozycje']['iceab'], {}, 'brak danych Murbana — pusta podczęść, nie zero')
-        self.assertEqual(sorted(o2['pozycje']['ice']), sorted(k for k, _, _ in zd.SU_POZ_ICE))
-        # poprzedni plik z danymi Murbana: błąd źródła zostawia wpis z jego datą (zachowanie wspólne podczęści: najwyżej CFTC_KEEP_DAYS dni)
-        zd.META['notes'].clear()
-        o3, _, _ = zd.build_surowce(out, h, {}, now=self.NOW + datetime.timedelta(hours=7), fetch=f2, fund=self.FUND)
-        self.assertEqual(o3['pozycje']['iceab'], out['pozycje']['iceab'], 'wpis z 29.09 zostaje z datą')
-        # ta sama zasada dla części bez żadnych danych: Londyn też nie udał się i brak poprzedniego pliku — błąd części jak dotąd
-        zd.META['notes'].clear(); zd.META['errors'].clear()
-
-        def f4(url, timeout, headers=None):
-            if 'COTHist' in url or 'IFADCOT' in url:
-                raise zd.urllib.error.HTTPError(url, 503, 'x', {}, __import__('io').BytesIO(b''))
-            return fetch(url, timeout, headers)
-        o4, _, _ = zd.build_surowce(None, None, {}, now=self.NOW, fetch=f4, fund=self.FUND)
-        self.assertIs(o4['ok']['pozycje'], False, 'Londyn (źródło główne) bez danych i bez poprzedniego pliku — błąd części jak dotąd')
-        self.assertTrue('ice: ' in o4['err']['pozycje'] and 'iceab: ' in o4['err']['pozycje'], o4['err'])
-        self.assertIn('gold', o4['pozycje']['cftc'], 'USA — dane zostają')
-        self.assertTrue(zd._su_ma_dane(out, 'pozycje') and not zd._su_ma_dane({'v': 2, 'pozycje': {'cftc': {}}}, 'pozycje'))
-        zd.META['notes'].clear(); zd.META['errors'].clear()
-
-    def test_kontrola_swiezosc_spojnosc_wiersz_informacyjny(self):
-        k = SurowceV295._kontrola()
-        U = datetime.timezone.utc
-        fetch, _ = SurowceV295().siec()
-        out, _, _ = zd.build_surowce(None, None, {}, now=self.NOW, fetch=fetch, fund={'f': {'IAU': {'h': SurowceEtap3V298.IAU}}})
-        E = k.SU3_ETYKIETA
-        self.assertEqual(k.SU3_PROG['pozycje_iceab'], k.SU3_PROG['pozycje_ice'], 'ta sama godzina publikacji i kalendarz co Londyn')
-        rows = {r[0]: r for r in k.surowce_swiezosc3(out, self.NOW + datetime.timedelta(hours=1))}
-        self.assertEqual((rows[E['pozycje_iceab']][1], rows[E['pozycje_iceab']][3]), ('✅', '2026-09-29'))
-        self.assertNotIn('Murban', E['pozycje_ice']); self.assertIn('Murban', E['pozycje_iceab'])
-        # progi: 14 dni jak Londyn — we wtorek 13.10 po raporcie z 29.09 (wiek 14 d 6 h rano) ⚠️ dopiero po przekroczeniu
-        j = {'v': 2, 'asof': '2026-09-29', 'pozycje': {'cftc': {'gold': {'asof': '2026-09-29'}}, 'iceab': {'murban': {'asof': '2026-09-29'}}}}
-        st = lambda t: {r[0]: r[1] for r in k.surowce_swiezosc3(j, datetime.datetime(*t, tzinfo=U))}[E['pozycje_iceab']]   # noqa: E731
-        self.assertEqual([st((2026, 10, 13, 6, 20)), st((2026, 10, 14, 6, 20))], ['✅', '⚠️'])
-        # plik sprzed v421 (bez podczęści) — bez wiersza; podczęść pusta — „?”, nie zero
-        j0 = {'v': 2, 'asof': '2026-09-29', 'pozycje': {'cftc': {'gold': {'asof': '2026-09-29'}}, 'ice': {'brent': {'asof': '2026-09-29'}}}}
-        self.assertNotIn(E['pozycje_iceab'], {r[0] for r in k.surowce_swiezosc3(j0, self.NOW)})
-        j1 = json.loads(json.dumps(j0)); j1['pozycje']['iceab'] = {}
-        self.assertEqual({r[0]: r[1] for r in k.surowce_swiezosc3(j1, self.NOW)}[E['pozycje_iceab']], '?')
-        # spójność: producenci i handlowcy jako grupa główna — netto ≠ long − short albo suma ≠ open interest to ❌
-        self.assertEqual(k.surowce_spojnosc3(out), [])
-        zly = json.loads(json.dumps(out))
-        zly['pozycje']['iceab']['murban']['net'] += 1
-        zly['pozycje']['iceab']['murban']['pos']['nonrept'][0] += 5
-        Z = k.surowce_spojnosc3(zly)
-        for x in ('pozycje.iceab.murban: netto', 'pozycje.iceab.murban: suma pozycji'):
-            self.assertTrue(any(z.startswith(x) for z in Z), (x, Z))
-        # wiersz informacyjny „rynków z bieżącego raportu”
-        W = dict(k.surowce_porownania3(out)['wiersze'])
-        self.assertTrue(any(o.startswith('pozycje: rynków z bieżącego raportu — ') and o.endswith('Abu Zabi 1') for o in W), list(W))
-        W0 = dict(k.surowce_porownania3(j0)['wiersze'])
-        self.assertTrue(all('Abu Zabi' not in o for o in W0), 'plik sprzed v421 — bez Abu Zabi')
 
 
 # ===================== v422 (F11Z25): skarbce spółek (BTC, ETH) i nowe wnioski o fundusze krypto w kolejce urzędu — data/krypto-firmy.json =====================
@@ -86862,12 +86551,12 @@ class TestV526StatusyDalsze(unittest.TestCase):
     def test_progi_to_stale_kontroli(self):
         k, S = self._kontrola(), self.S
         r = {x[0]: x for x in S.RYTMY2}
-        self.assertEqual(len(S.RYTMY2), 42)
-        self.assertEqual(len({x[0] for x in S.RYTMY + S.RYTMY2}), 13 + 42, 'id bez powtórzeń')
+        self.assertEqual(len(S.RYTMY2), 40)
+        self.assertEqual(len({x[0] for x in S.RYTMY + S.RYTMY2}), 13 + 40, 'id bez powtórzeń')
         sp = lambda i: (r[i][3], r[i][4])
         for i, kl in (('ceny', 'su_ceny'), ('zloto', 'su_zloto'), ('zapasy', 'su_zapasy'), ('mies', 'su_mies')):
             self.assertEqual(sp(kl), k.SU_PROG[i], kl)
-        for i, kl in (('pozycje', 'su_pozycje'), ('pozycje_ice', 'su_ice'), ('pozycje_iceab', 'su_murban'), ('fundusze', 'su_fundusze')):
+        for i, kl in (('pozycje', 'su_pozycje'), ('fundusze', 'su_fundusze')):
             self.assertEqual(sp(kl), k.SU3_PROG[i], kl)
         for i in ('cies', 'presja', 'bcpi'):
             self.assertEqual(sp('sz_' + i), k.SZ_K_PROG[i])
@@ -86895,7 +86584,7 @@ class TestV526StatusyDalsze(unittest.TestCase):
             'surowce': {'v': 2, 'ceny': {'brent': d('2026-12-07'), 'wti': d('2026-12-04'), 'gold': d('2026-12-07')}, 'zapasy': {'us_crude': d('2026-11-27')},
                         'mies': {'asof': '2026-11'}, 'next': {},
                         'pozycje': {'cftc': {'a': {'asof': '2026-12-01'}}, 'cit': {'a': {'asof': '2026-12-01'}}, 'tff': {'a': {'asof': '2026-11-24'}},
-                                    'ice': {'a': {'asof': '2026-11-03'}}, 'iceab': {'a': {'asof': '2026-10-27'}}},
+                                    },
                         'fundusze': {'f': {'GLD': {'asof': '2026-12-07'}}}},
             'szlaki': {'v': 1, 'cies': {'asof': '2026-12-06'}, 'presja': {'asof': '2026-11'}, 'bcpi': {'asof': '2026-12-02'}, 'next': {}},
             'porty': {'v': 1, 'sw': {'asof': '2026-12-04'}, 'pt': {'asof': '2026-12-04', 'p': {}}, 'next': {}},
@@ -86928,7 +86617,7 @@ class TestV526StatusyDalsze(unittest.TestCase):
             kw[row[0]] = row
         kw[k.FED_ETYKIETA] = k.fed_swiezosc(F['fed'], now); kw[k.DL_ETYKIETA] = k.dolar_swiezosc(F['dolar'], now)
         eti = {'su_ceny': k.SU_ETYKIETA['ceny'], 'su_zloto': k.SU_ETYKIETA['zloto'], 'su_zapasy': k.SU_ETYKIETA['zapasy'], 'su_mies': k.SU_ETYKIETA['mies'],
-               'su_pozycje': k.SU3_ETYKIETA['pozycje'], 'su_ice': k.SU3_ETYKIETA['pozycje_ice'], 'su_murban': k.SU3_ETYKIETA['pozycje_iceab'],
+               'su_pozycje': k.SU3_ETYKIETA['pozycje'], 
                'su_fundusze': k.SU3_ETYKIETA['fundusze'], 'fed': k.FED_ETYKIETA, 'dolar': k.DL_ETYKIETA}
         for p in ('cies', 'presja', 'bcpi'):
             eti['sz_' + p] = k.SZ_K_ETYKIETA[p]
@@ -86955,7 +86644,7 @@ class TestV526StatusyDalsze(unittest.TestCase):
             # kontrola ocenia najwyżej ⚠️ (zastój źródła to nie awaria strony); status danych jest szczery: ⚠️ do 2 okien = DELAYED, dalej STALE
             oczek = 'CURRENT' if row[1] == '✅' else ('DELAYED' if row[2] <= 2 * r[4] else 'STALE')
             self.assertEqual(res['s'], oczek, (r[0], row)); spr += 1
-        self.assertEqual(spr, 37)
+        self.assertEqual(spr, 35)
         kr = {'v': 1, 'c': {c: {'asof': '2026-12-08'} for c in ('us', 'de', 'jp')}}
         kr['c']['ea'] = {'asof': '2026-12-07'}; kr['c']['ca'] = {'asof': '2026-12-07'}
         rows = {x[0]: x for x in k.krzywe_kontrola(kr, None, now)['rows']}
@@ -86991,7 +86680,7 @@ class TestV526StatusyDalsze(unittest.TestCase):
         self.assertNotIn('szlaki', wywolane, 'plik zapisany w przebiegu — bez pamięci')
         st2 = S.statusy_meta({}, {}, now)
         self.assertEqual({v['s'] for v in st2.values()}, {'UNAVAILABLE'}, 'bez pliku i bez pamięci — brak, nie nieaktualne')
-        self.assertEqual(len(st2), 13 + 42 + len(S.RYTMY3))
+        self.assertEqual(len(st2), 13 + 40 + len(S.RYTMY3))
         st3 = S.statusy_meta({}, {}, now, lambda n: (_ for _ in ()).throw(OSError('x')))
         self.assertEqual({v['s'] for v in st3.values()}, {'UNAVAILABLE'}, 'błąd pamięci nie zatrzymuje')
         txt = json.dumps(S.statusy_meta(F, {}, now)).lower()
@@ -88752,38 +88441,6 @@ sys.exit(naprawa_nagranie.main({d!r}, {os.path.join(d, 'w.json')!r}, {tuple(plik
 
 
 # ===================== v573: POZYCJE W LONDYNIE — PLIK PRZENIESIONY POD NOWY ADRES, STARY STOI =====================
-class LondynAdresV573(unittest.TestCase):
-    NOW = datetime.datetime(2026, 12, 13, 12, 0, tzinfo=datetime.timezone.utc)
-    DNI = [(datetime.date(2026, 8, 4) + datetime.timedelta(days=7 * i)).isoformat() for i in range(14)]
-
-    def plik(self, prz=0):
-        """Nagranie z datami przesuniętymi o `prz` dni (kolumna RRMMDD)."""
-        def prz_daty(m):
-            d = datetime.datetime.strptime(m[1], '%y%m%d') + datetime.timedelta(days=prz)
-            return f',{d:%y%m%d},{d:%m/%d/%Y},'
-        return ('\ufeff' + re.sub(r',(26\d{4}),\d+/\d+/2026,', prz_daty, _E3_ICE)).encode()
-
-    def uruchom(self, files, now=None, prev=None):
-        seen = []
-        ctx = SurowceEtap3V298().ctx(now=now or self.NOW, prev=prev if prev is not None else {'pozycje': {'ice': {k: {'asof': self.DNI[-1], 'h': {'d': self.DNI, 'oi': [1000] * 14, 'net': [100] * 14}} for k, _, _ in zd.SU_POZ_ICE}}},
-                                   fetch=SurowcePoprawkiV301.siec_404(files, seen))
-        return zd._su_poz_ice(ctx), seen, ctx
-
-    def test_nowy_adres_pierwszy_i_wystarcza(self):
-        N, S = zd.SU_ICE_URL.format(2026), zd.SU_ICE_STARY.format(2026)
-        self.assertEqual(self.uruchom({N: self.plik(70), S: self.plik(35)})[:2], ('2026-12-08', [N]), 'świeży plik spod nowego adresu — bez drugiego zapytania')
-
-    def test_ktorykolwiek_adres_stoi(self):
-        N, S = zd.SU_ICE_URL.format(2026), zd.SU_ICE_STARY.format(2026)
-        a, seen, ctx = self.uruchom({N: self.plik(35), S: self.plik(70)})
-        self.assertEqual((a, seen), ('2026-12-08', [N, S]), 'gdy wydawca wróci do starego adresu, dane dalej płyną'); self.assertIn('2026-11-03', ctx['poz']['ice']['brent']['h']['d'])
-        self.assertEqual(self.uruchom({S: self.plik(70)})[:2], ('2026-12-08', [N, S]), 'nowego pliku nie ma (404)')
-        a, seen, ctx = self.uruchom({N: self.plik(35)}); self.assertEqual((a, seen), ('2026-11-03', [N, S])); self.assertTrue(any('drugi adres pliku 2026' in x for x in ctx['uwagi']))
-
-    def test_styczen_rok_zamkniety_spod_drugiego_adresu(self):
-        now = datetime.datetime(2027, 1, 2, 20, 0, tzinfo=datetime.timezone.utc); S = zd.SU_ICE_STARY.format(2026)
-        self.assertEqual(self.uruchom({S: self.plik(91)}, now)[:2], ('2026-12-29', [zd.SU_ICE_URL.format(2027), zd.SU_ICE_URL.format(2026), S]))
-        with self.assertRaisesRegex(RuntimeError, 'brak pliku 2026'): self.uruchom({})
 
 
 # ===================== v680: WYDAWCA PRZENIÓSŁ PLIK — NOWY ADRES Z JEGO STRONY (S3 DLA WSZYSTKICH ŹRÓDEŁ PLIKOWYCH) =====================
@@ -97902,3 +97559,23 @@ class OchronaStronyV793(unittest.TestCase):
         k, m = self.modul('kontrola'), self.modul('csp'); n = m.zmien(self.strona('<script>a()</script>'))
         for h, ile, opis in ((n, 0, 'tylko własne skrypty'), (self.strona('<script>a()</script>'), 1, 'strona dopuszcza każdy wpisany skrypt'), (n.replace('a()', 'b()'), 1, 'skróty niezgodne'), ('', 1, 'nie do sprawdzenia')):
             R = {'strona': {}, 'uwagi': []}; k.csp_kontrola(h.encode(), R); self.assertEqual(len(R['uwagi']), ile, opis); self.assertIn(opis, R['strona']['ochrona'])
+
+
+class BezGieldyIceV794(unittest.TestCase):
+    """v794 (26.12.2026): warunki giełdy ICE zabraniają pobierania programem i pokazywania danych innym — zbieracz jej nie pyta, a dawne wpisy znikają z pliku."""
+
+    def test_zbieracz_nie_pyta_i_usuwa_dawne_wpisy(self):
+        for n in ('zbieraj_dane.py', 'narzedzia/kontrola.py', 'narzedzia/statusy.py', 'index.html'):
+            t = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), n), encoding='utf-8').read()
+            self.assertNotIn('www.ice.com', t, n)
+        self.assertFalse({'ice', 'iceab'} & {s for s, _ in zd.SU_ZR} | {'ice', 'iceab'} & set(zd.SU_POBIERZ))
+        fetch, _ = SurowceV295().siec()
+        now = SurowceEtap3V298.NOW
+        fund = {'f': {'IAU': {'h': SurowceEtap3V298.IAU}, **SurowceV295.FUND_ZL}}
+        out, h, _ = zd.build_surowce(None, None, {}, now=now, fetch=fetch, fund=fund)
+        self.assertEqual(sorted(out['pozycje']), ['asof', 'cftc', 'cit', 'tff', 'unit'])
+        stary = json.loads(json.dumps(out)); stary['pozycje']['ice'] = {'brent': {'asof': '2026-09-22'}}; stary['pozycje']['iceab'] = {'murban': {'asof': '2026-09-22'}}
+        stary['pozycje']['asof'].update(ice='2026-09-22', iceab='2026-09-22'); stary['st'].update(ice={'err': 'x'}, iceab={'err': 'x'})
+        o2, _, _ = zd.build_surowce(stary, h, {}, now=now + datetime.timedelta(minutes=10), fetch=fetch, fund=fund)
+        self.assertEqual((sorted(o2['pozycje']), sorted(o2['pozycje']['asof'])), (['asof', 'cftc', 'cit', 'tff', 'unit'], ['cftc', 'cit', 'tff']))
+        self.assertFalse({'ice', 'iceab'} & set(o2['st']), 'stan pobierania bez dawnych źródeł')
