@@ -10283,15 +10283,15 @@ def plynnosc_kontrola(soma, eu, hf, inst=None, now=None):
 # Trzy pliki zbieracza czytane z plików strony (bez zapytań): (1) wiek dnia danych: rezerwy — środa, wydanie w czwartek 8 dni później (próg 11 dni), dealerzy — środa, wydanie po ok. 15 dniach
 # od poprzedniej środy (19 dni), aukcje — wydania ok. 7. i 22. dnia miesiąca (32 dni); (2) spójność: dni rosnące, liczby w granicach, rekord dealerów nie mniejszy od ostatniej wartości,
 # suma grup kupujących = razem; (3) zgodność z osobnym plikiem tego samego urzędu (aukcje.json — wyniki aukcji): ta sama kwota emisji. Najwyżej ⚠️; brak pliku zgłasza pętla PLIKI.
-for _n_ in ('rezerwy-fed', 'dealerzy', 'aukcje-kto', 'japonia-kto', 'usa-kto', 'emisje-usa', 'emisje-ue', 'emisje-gb'):   # v767: + Japonia i kupujący w USA
+for _n_ in ('rezerwy-fed', 'dealerzy', 'aukcje-kto', 'japonia-kto', 'usa-kto', 'emisje-usa', 'emisje-ue', 'emisje-gb', 'norwegia'):   # v767: + Japonia i kupujący w USA
     PLIKI.insert(PLIKI.index('krypto-dzien'), _n_)   # przed plikami krypto dziennie (test: PLIKI[-2:] bez zmian)
     LIMIT_MIN[_n_] = 48 * 60
-AW_BEZ_BLEDU.update({k_: 'pieniądz i dług USA — część z błędem zostaje z datą (v766); wiek danych w wierszu świeżości' for k_ in ('rezerwy_fed', 'dealerzy', 'aukcje_kto', 'japonia_kto', 'usa_kto', 'emisje_usa', 'emisje_ue', 'emisje_gb')})
+AW_BEZ_BLEDU.update({k_: 'pieniądz i dług USA — część z błędem zostaje z datą (v766); wiek danych w wierszu świeżości' for k_ in ('rezerwy_fed', 'dealerzy', 'aukcje_kto', 'japonia_kto', 'usa_kto', 'emisje_usa', 'emisje_ue', 'emisje_gb', 'norwegia')})
 PUK_ETYKIETA = {'rezerwy-fed': 'USA: rezerwy banków w Fed (tygodniowo, stan na środę)', 'dealerzy': 'USA: obligacje u głównych dealerów (tygodniowo)', 'aukcje-kto': 'USA: kto kupuje na aukcjach (dwa razy w miesiącu)',
                 'japonia-kto': 'Japonia: kto inwestuje za granicą (miesięcznie)', 'usa-kto': 'USA: kto kupuje akcje i obligacje (kwartalnie)',
                 'emisje-usa': 'USA: nowe akcje i obligacje firm (miesięcznie)', 'emisje-ue': 'Strefa euro i kraje UE: nowe akcje i obligacje firm (miesięcznie)',
-                'emisje-gb': 'Wielka Brytania: nowe akcje i obligacje firm (miesięcznie)'}
-PUK_DNI = {'rezerwy-fed': 11, 'dealerzy': 19, 'aukcje-kto': 32, 'japonia-kto': 48, 'usa-kto': 178, 'emisje-usa': 70, 'emisje-ue': 70, 'emisje-gb': 70}   # Japonia: miesiąc danych wychodzi ok. 8. dnia następnego miesiąca; USA: kwartał wychodzi ok. 71 dni po końcu, więc przed następnym ma ok. 163 dni
+                'emisje-gb': 'Wielka Brytania: nowe akcje i obligacje firm (miesięcznie)', 'norwegia': 'Norwegia: zakupy państwowego funduszu (kwartalnie)'}
+PUK_DNI = {'rezerwy-fed': 11, 'dealerzy': 19, 'aukcje-kto': 32, 'japonia-kto': 48, 'usa-kto': 178, 'emisje-usa': 70, 'emisje-ue': 70, 'emisje-gb': 70, 'norwegia': 170}   # Japonia: miesiąc danych wychodzi ok. 8. dnia następnego miesiąca; USA: kwartał wychodzi ok. 71 dni po końcu, więc przed następnym ma ok. 163 dni
 PUK_SUMA_MLN = 5.0      # mln: osiem grup zaokrąglonych do miliona wobec sumy
 PUK_ZGODA_MLN = 60.0    # mln: kwota tej samej emisji w dwóch plikach (w 10 emisjach z XI–XII 2026 największa różnica 4)
 
@@ -10323,6 +10323,15 @@ def pieniadz_usa_kontrola(files, now=None):
             m = [int(r[0][:4]) * 4 + int(r[0][5:7]) // 3 for r in D if isinstance(r, list) and len(r) == 3 and _pl_k_dzien(r[0]) and all(isinstance(g, list) and len(g) == len(j.get(k_) or []) and all(_pl_k_num(x) is not None for x in g) for k_, g in zip(('ak', 'ob'), r[1:]))]
             if not m or len(m) != len(D) or m != list(range(m[0], m[0] + len(m))) or D[-1][0] != j.get('asof'):
                 zle.append(f'{lab}: kwartały z luką, nieczytelne albo inne niż dzień danych')
+            continue
+        if n == 'norwegia':   # v787: kwartał wychodzi ok. 64 dni po końcu, więc przed następnym wydaniem ma do 158 dni (próg 170); wpłaty (osobna tabela) — ten sam próg
+            D, W = (x if isinstance(x, list) else [] for x in (j.get('d'), j.get('w')))
+            m = [int(r[0][:4]) * 4 + int(r[0][5:7]) // 3 for r in D if isinstance(r, list) and len(r) == 5 and _pl_k_dzien(r[0]) and all(_pl_k_num(x) is not None for x in r[1:]) and min(r[2], r[4]) > 0]
+            if not m or len(m) != len(D) or m != list(range(m[0], m[0] + len(m))) or D[-1][0] != j.get('asof'):
+                zle.append(f'{lab}: kwartały z luką, nieczytelne albo inne niż dzień danych')
+            w_ = wiek_danych(W[-1][0], 'day', 'k', now) if W else None
+            if w_ is None or w_ > PUK_DNI[n] * 1440:
+                out['uwagi'].append(f'{lab}: wpłaty do funduszu z {W[-1][0] if W else "?"}')
             continue
         if n in ('emisje-usa', 'emisje-ue', 'emisje-gb'):   # v782: miesiące po kolei, w USA także sumy grup; ostatni miesiąc = dzień danych
             D = j.get('d') if isinstance(j.get('d'), list) else []

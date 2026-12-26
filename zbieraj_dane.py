@@ -39596,14 +39596,115 @@ def build_emisje_gb(prev=None):
                                                                  'unit': 'mln GBP, netto', 'asof': _em_koniec(M[-1]), 'm': M, 'k': {'GB': {p: [round(S[p][m]) for m in M] for _, p in EMG_SER}}})
 
 
+# ===================== v787: NORWEGIA — CO KUPUJE PAŃSTWOWY FUNDUSZ MAJĄTKOWY (data/norwegia.json) =====================
+# Państwo norweskie wobec zagranicy (rachunki finansowe urzędu statystycznego, tabela 10706, raz na kwartał, ok. 64 dni po jego końcu; licencja CC BY 4.0): akcje notowane i papiery dłużne,
+# transakcje netto i stan, mln NOK. Prawie całość to fundusz (30.09.2026: akcje 16 095 mld u państwa wobec 15 875 mld w samym funduszu). Strażnik: zmiana stanu = transakcje + inne zmiany
+# (44 kwartały od 2015 r. bez odstępstwa). Wpłaty z ropy i gazu: tabela przelewów banku centralnego (przelew do funduszu ma tam minus; 2025 r.: 326,8 mld). Wpłaty z rachunku budżetu
+# (tabela 03730) się nie nadają: w IV kwartale zawierają rozliczenie roku. Kurs USD z ostatniego dnia kwartału — ten sam bank. Awaria wpłat albo kursu = poprzednia wartość albo brak, nigdy zero.
+NOG_URL = ('https://data.ssb.no/api/pxwebapi/v2/tables/10706/data?lang=en&outputFormat=json-stat2&valuecodes%5BSektor%5D=S131&valuecodes%5BMotsektor%5D=S2&valuecodes%5BFinanspost%5D=F511,F30'
+           '&valuecodes%5BContentsCode%5D=Transak,Beholdning,Omvurder&valuecodes%5BTid%5D=top({n})')
+NOG_WPL = 'https://www.norges-bank.no/en/topics/liquidity-and-markets/Foreign-exchange-purchases-for-GPFG/'
+NOG_USD = 'https://data.norges-bank.no/api/data/EXR/B.USD.NOK.SP?format=csv&startPeriod={od}&endPeriod={do}&locale=en'
+NOG_N, NOG_MIN, NOG_MAX = 44, 20, 2e6        # kwartałów w pliku i najmniej; mln NOK: największa transakcja od 2015 r. 366 754 (IV kw. 2021)
+NOG_DUE, NOG_PRZED, NOG_PO = (155, 7, 0), 24 * 60, 6 * 60
+
+
+def _nog_kon(rok, kw):
+    return f'{rok}-' + ('03-31', '06-30', '09-30', '12-31')[int(kw) - 1]
+
+
+def _nog_luka(dni):
+    n = [int(x[:4]) * 4 + int(x[5:7]) // 3 for x in dni]
+    return n != list(range(n[0], n[0] + len(n))) if n else True
+
+
+def parse_norwegia(j):
+    """Odpowiedź JSON-stat → [[koniec kwartału, akcje: transakcje, stan, papiery dłużne: transakcje, stan]] w mln NOK; tylko pełne kwartały, bez luk."""
+    vals, ids, _fl = parse_jsonstat(j)
+    if set(ids) != {'Sektor', 'Finanspost', 'Motsektor', 'ContentsCode', 'Tid'}:
+        raise RuntimeError(f'nieznany układ odpowiedzi: {ids}')
+    V = {}
+    for k, v in vals.items():
+        r = dict(zip(ids, k))
+        if (r['Sektor'], r['Motsektor']) != ('S131', 'S2'):
+            raise RuntimeError('inny sektor niż państwo wobec zagranicy')
+        V.setdefault(r['Tid'], {})[r['Finanspost'], r['ContentsCode']] = v
+    P = [(f, c) for f in ('F511', 'F30') for c in ('Transak', 'Beholdning', 'Omvurder')]
+    d, pop = [], None
+    for q in sorted(V):
+        m, x = re.fullmatch(r'(20\d\d)K([1-4])', q), V[q]
+        if not m or any(p not in x for p in P):
+            continue
+        for f in ('F511', 'F30'):
+            if abs(x[f, 'Transak']) > NOG_MAX or not 0 < x[f, 'Beholdning'] < 50 * NOG_MAX:
+                raise RuntimeError(f'{q}: liczba poza zakresem — inna jednostka?')
+            if pop and pop[0] == _nog_nr(q) - 1 and abs(x[f, 'Beholdning'] - pop[1][f, 'Beholdning'] - x[f, 'Transak'] - x[f, 'Omvurder']) > 3:
+                raise RuntimeError(f'{q}: zmiana stanu inna niż suma transakcji i innych zmian')
+        pop = (_nog_nr(q), x)
+        d.append([_nog_kon(m[1], m[2])] + [round(x[f, c]) for f in ('F511', 'F30') for c in ('Transak', 'Beholdning')])
+    if len(d) < NOG_MIN or _nog_luka([r[0] for r in d]):
+        raise RuntimeError(f'{len(d)} pełnych kwartałów (min. {NOG_MIN}) albo luka')
+    return d
+
+
+def _nog_nr(q):
+    return int(q[:4]) * 4 + int(q[5])
+
+
+def parse_norwegia_wplaty(txt):
+    """Tabela przelewów portfela buforowego → [[koniec kwartału, wpłata do funduszu w mln NOK]] rosnąco (znak odwrócony), bez luk."""
+    kom = lambda c: re.sub(r'\s+', ' ', _html.unescape(re.sub(r'<[^>]+>', ' ', c))).strip()   # noqa: E731
+    for tab in re.findall(r'<table.*?</table>', txt, re.S | re.I):
+        W = [[kom(c) for c in re.findall(r'<t[hd]\b[^>]*>(.*?)</t[hd]>', r, re.S | re.I)] for r in re.findall(r'<tr.*?</tr>', tab, re.S | re.I)]
+        kol = next((i for i, c in enumerate(W[0] if W else []) if c.startswith('Transfers') and 'GPFG' in c), None)
+        if kol is None:
+            continue
+        out = {}
+        for r in W[1:]:
+            m = re.fullmatch(r'(20\d\d) ?Q([1-4])', r[0]) if r else None
+            v = re.fullmatch(r'([-−–]?)(\d{1,7})', r[kol].replace(' ', '')) if m and len(r) == len(W[0]) else None
+            if m and v and float(v[2]) <= NOG_MAX:
+                out[_nog_kon(m[1], m[2])] = int(v[2]) * (1 if v[1] else -1) if int(v[2]) else 0
+        w = [[k, out[k]] for k in sorted(out)][-NOG_N:]
+        if len(w) < NOG_MIN or _nog_luka([r[0] for r in w]) or w[-1][0] > NOW[:10]:
+            raise RuntimeError(f'{len(w)} kwartałów (min. {NOG_MIN}), luka albo dzień z przyszłości')
+        return w
+    raise RuntimeError('brak tabeli z kolumną „Transfers GPFG”')
+
+
+def build_norwegia(prev=None):
+    """data/norwegia.json: d — akcje i papiery dłużne, w — wpłaty do funduszu, usd — [dzień, NOK za 1 USD] z końca ostatniego kwartału."""
+    p = prev if isinstance(prev, dict) else {}
+    d = parse_norwegia(get_json(NOG_URL.format(n=NOG_N)))
+    out = {'v': 1, 'at': NOW, 'src': 'Statistics Norway (SSB), table 10706 Financial accounts, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), selected items; Norges Bank — petroleum buffer portfolio, exchange rates',
+           'url': 'https://www.ssb.no/en/statbank/table/10706/', 'unit': 'mln NOK', 'asof': d[-1][0], 'd': d, 'w': p.get('w'), 'usd': p.get('usd')}
+    try:
+        out['w'] = parse_norwegia_wplaty(get_bytes(NOG_WPL, timeout=60).decode('utf-8', 'replace'))
+    except Exception as e:  # noqa: BLE001 — wpłaty to dodatek: zostają poprzednie z własnymi datami
+        META['errors'].append(mask(f'Norwegia: wpłaty do funduszu: {e}')[:200])
+    if (out['usd'] or [None])[0] != d[-1][0]:
+        out['usd'] = None
+        try:
+            od = (datetime.date.fromisoformat(d[-1][0]) - datetime.timedelta(days=7)).isoformat()
+            R = list(csv.DictReader(io.StringIO(get_bytes(NOG_USD.format(od=od, do=d[-1][0]), timeout=60).decode('utf-8-sig')), delimiter=';'))
+            k = float(max(R, key=lambda r: r['TIME_PERIOD'])['OBS_VALUE'])
+            if not 4 < k < 25:
+                raise RuntimeError(f'kurs {k} poza zakresem')
+            out['usd'] = [d[-1][0], k]
+        except Exception as e:  # noqa: BLE001 — bez kursu strona pokazuje same korony
+            META['errors'].append(mask(f'Norwegia: kurs dolara: {type(e).__name__}: {e}')[:200])
+    return _v766_nowszy('Norwegia', prev, {k: v for k, v in out.items() if v is not None})
+
+
 def emisje():
     """v782: części przebiegu → META['ok']['emisje_usa'], META['ok']['emisje_ue'] i (v785) META['ok']['emisje_gb']."""
     META['ok']['emisje_usa'] = plyn_czesc('emisje-usa', 'USA: nowe akcje i obligacje firm', build_emisje_usa, EMU_DUE, EMU_PRZED, EMU_PO)
     META['ok']['emisje_ue'] = plyn_czesc('emisje-ue', 'Strefa euro: nowe akcje i obligacje firm', build_emisje_ue, EME_DUE, EME_PRZED, EME_PO)
     META['ok']['emisje_gb'] = plyn_czesc('emisje-gb', 'Wielka Brytania: nowe akcje i obligacje firm', build_emisje_gb, EMG_DUE, EMG_PRZED, EMG_PO)
+    META['ok']['norwegia'] = plyn_czesc('norwegia', 'Norwegia: zakupy państwowego funduszu', build_norwegia, NOG_DUE, NOG_PRZED, NOG_PO)   # v787
 
 
-ZRODLA_META.update({'emisje_usa': 'fed-board', 'emisje_ue': 'ecb', 'emisje_gb': 'bank-anglii'})   # v782: te same instytucje co dotąd — liczba źródeł bez zmian
+ZRODLA_META.update({'emisje_usa': 'fed-board', 'emisje_ue': 'ecb', 'emisje_gb': 'bank-anglii', 'norwegia': ('ssb', 'norges-bank')})   # v782: te same instytucje co dotąd — liczba źródeł bez zmian
 
 
 # ===================== v360 (ETF_ZAPAS): zapas dziennych przepływów ETF krypto z plików emitenta + wstrzymanie po blokadzie 403 =====================

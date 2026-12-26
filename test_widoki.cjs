@@ -42260,3 +42260,24 @@ test('v785: nowe emisje w Wielkiej Brytanii — ostatni miesiąc i suma 12 miesi
   for (const z of [null, {...G, asof: '2026-11-30'}, {...G, m: m.slice(1)}, {...G, k: {GB: {ak: G.k.GB.ak, ob: m.map((_, i) => i ? 1 : null)}}}, {...G, k: {}}]) assert.ok(/Dane chwilowo niedostępne/.test(mk('pl', {'emisje-gb': z}).txt('eg')));
   assert.ok(html.includes("lqBlock==='function'?lqBlock('eg'):'';"));
 });
+/* ===================== v787: Norwegia — co kupuje państwowy fundusz majątkowy (kwartalnie, mln NOK) ===================== */
+test('v787: Norwegia — ostatni kwartał, suma 4 kwartałów, wartość w koronach i dolarach; brak wpłat albo kursu nie psuje bloku, luka to komunikat', () => {
+  const i0 = html.indexOf('/* ===================== v357 (zwiad 3): PŁYNNOŚĆ DOLARA'), i1 = html.indexOf('/* v787: koniec */', i0); assert.ok(i0 > 0 && i1 > i0);
+  const f0 = html.indexOf('const NF={};'), f1 = html.indexOf('\n', html.indexOf('const k=LANG+d;', f0)), e0 = html.indexOf('const engNum='), c0 = html.indexOf('function mcMon('), q0 = html.indexOf('function usaQ(');
+  const mk = (L, P) => { const errs = [], F = new Function('LANG', 'LOCALE', html.slice(f0, f1) + '\n' + html.slice(e0, html.indexOf('\n', e0)) + '\nreturn {nfmt, engNum};')(L, lq357.LOC);
+    const api = new Function('t', 'escH', 'nfmt', 'engNum', 'engDate', 'instFoot', 'gtI', 'srvJSON', 'renderInst', 'zmOpen', '$', 'LANG', 'LOCALE', 'document', 'console', 'MutationObserver',
+      "'use strict';\n" + html.slice(i0, i1) + '\n' + html.slice(c0, html.indexOf('\n', c0)) + '\n' + html.slice(q0, html.indexOf('\n', q0)) + '\nreturn {lqBlock};')(v96src.tFor(L), v96src.escH, F.nfmt, F.engNum, s => 'D:' + s, x => x, (k, a) => '[' + a + ']',
+      n => ({then(f) { f(P[n] || null); return this; }}), () => {}, () => false, () => null, L, lq357.LOC, {addEventListener() {}}, {error: m => errs.push(String(m))}, function () { this.observe = () => {}; });
+    return {errs, h: k => api.lqBlock(k), txt: k => lq357.txt(api.lqBlock(k))}; };
+  const K = ['03-31', '06-30', '09-30', '12-31'], q = Array.from({length: 43}, (_, i) => (2016 + Math.floor(i / 4)) + '-' + K[i % 4]);
+  const G = {v: 1, at: '2026-12-26T14:00:00+00:00', asof: '2026-09-30', d: q.map((x, i) => [x, i === 42 ? -15899 : 3000, 16094702, i === 42 ? 292296 : 200000, 6006822]), w: q.map((x, i) => [x, i === 42 ? 82009 : i === 41 ? 0 : 79000]), usd: ['2026-09-30', 9.6006]};
+  const R = mk('pl', {norwegia: G}), h = R.txt('nog'); assert.deepEqual(R.errs, []);
+  assert.ok(/\[no\] ?Norwegia: co kupuje państwowy fundusz majątkowy .*Akcje zagraniczne −15,9 mld NOK Q3 2026 · 4 kwartały: −6,9 mld NOK Obligacje zagraniczne \+292,3 mld NOK Q3 2026 · 4 kwartały: \+892,3 mld NOK/.test(h), h);
+  assert.ok(/Wpłaty z ropy i gazu \+82,0 mld NOK Q3 2026 · 4 kwartały: \+240,0 mld NOK Wartość akcji i obligacji 22\s102 mld NOK 2026-09-30 · ok\. 2302 mld USD/.test(h), h);
+  assert.ok(/Q3 2026 −15,9 \+292,3 \+82,0 16\s095 6007 Q2 2026 \+3,0 \+200,0 0,0 /.test(h), h); assert.ok(/<span class="neu">0,0<\/span>/.test(R.h('nog')), 'zero żółte');
+  assert.ok(/Akcje, suma 4 kwartałów .*Q4 2016: \+12,0 mld NOK Q3 2026: −6,9 mld NOK/.test(h), h);
+  const e = mk('en', {norwegia: G}).txt('nog'); assert.ok(/Norway: what the sovereign wealth fund buys .*Foreign shares −15\.9 B NOK Q3 2026 · 4 quarters: −6\.9 B NOK/.test(e) && /22,102 B NOK 2026-09-30 · about 2,302 B USD/.test(e) && !/[ąęółśżźć]/.test(e), e);
+  const b = mk('pl', {norwegia: {...G, w: undefined, usd: undefined}}), bt = b.txt('nog'); assert.deepEqual(b.errs, []); assert.ok(!/Wpłaty z ropy/.test(bt) && !/USD/.test(bt) && /Q3 2026 −15,9 \+292,3 — 16/.test(bt), bt);
+  for (const z of [null, {...G, asof: '2026-12-31'}, {...G, d: G.d.filter((_, i) => i !== 40)}, {...G, d: G.d.map((r, i) => i === 40 ? [r[0], null, r[2], r[3], r[4]] : r)}]) assert.ok(/Dane chwilowo niedostępne/.test(mk('pl', {norwegia: z}).txt('nog')));
+  assert.ok(html.includes("lqBlock==='function'?lqBlock('nog'):'';"));
+});

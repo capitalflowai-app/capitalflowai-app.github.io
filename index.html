@@ -4876,6 +4876,9 @@ for(const l in EXTRA421)if(I18N[l])Object.assign(I18N[l],EXTRA421[l]);
 /* v785: nowe akcje i obligacje firm — Wielka Brytania */
 const EXTRA422={"pl":{"eg785.t":"Wielka Brytania: nowe akcje i obligacje firm","eg785.u":"mld GBP","eg785.k.ak":"Akcje","eg785.k.ob":"Obligacje","eg785.k.n":"{m} · suma 12 miesięcy: {v} mld GBP","eg785.h.ak":"Akcje, suma 12 miesięcy","eg785.h.ob":"Obligacje, suma 12 miesięcy"},"en":{"eg785.t":"UK: new company shares and bonds","eg785.u":"B GBP","eg785.k.ak":"Shares","eg785.k.ob":"Bonds","eg785.k.n":"{m} · 12-month total: {v} B GBP","eg785.h.ak":"Shares, 12-month total","eg785.h.ob":"Bonds, 12-month total"}};
 for(const l in EXTRA422)if(I18N[l])Object.assign(I18N[l],EXTRA422[l]);
+/* v787: Norwegia — zakupy państwowego funduszu majątkowego */
+const EXTRA423={"pl":{"nog787.t":"Norwegia: co kupuje państwowy fundusz majątkowy","nog787.sub":"Norwegia lokuje pieniądze z ropy i gazu w akcjach i obligacjach na całym świecie. Plus: kupiła więcej, niż sprzedała. Minus: sprzedała więcej, niż kupiła.","nog787.u":"mld NOK","nog787.k.ak":"Akcje zagraniczne","nog787.k.ob":"Obligacje zagraniczne","nog787.k.wpl":"Wpłaty z ropy i gazu","nog787.k.maj":"Wartość akcji i obligacji","nog787.k.n":"{q} · 4 kwartały: {v} mld NOK","nog787.k.usd":"ok. {v} mld USD","nog787.h.tab":"Ostatnie kwartały (mld NOK)","nog787.c.kw":"Kwartał","nog787.c.ak":"Akcje","nog787.c.ob":"Obligacje","nog787.c.wpl":"Wpłaty","nog787.c.akw":"Wartość akcji","nog787.c.obw":"Wartość obligacji","nog787.h.ak":"Akcje, suma 4 kwartałów","nog787.h.ob":"Obligacje, suma 4 kwartałów","nog787.note":"Razem z niewielką częścią majątku państwa poza funduszem"},"en":{"nog787.t":"Norway: what the sovereign wealth fund buys","nog787.sub":"Norway invests its oil and gas money in shares and bonds around the world. Plus: it bought more than it sold. Minus: it sold more than it bought.","nog787.u":"B NOK","nog787.k.ak":"Foreign shares","nog787.k.ob":"Foreign bonds","nog787.k.wpl":"Oil and gas money paid in","nog787.k.maj":"Value of shares and bonds","nog787.k.n":"{q} · 4 quarters: {v} B NOK","nog787.k.usd":"about {v} B USD","nog787.h.tab":"Recent quarters (B NOK)","nog787.c.kw":"Quarter","nog787.c.ak":"Shares","nog787.c.ob":"Bonds","nog787.c.wpl":"Paid in","nog787.c.akw":"Share value","nog787.c.obw":"Bond value","nog787.h.ak":"Shares, 4-quarter total","nog787.h.ob":"Bonds, 4-quarter total","nog787.note":"Includes a small part of state assets held outside the fund"}};
+for(const l in EXTRA423)if(I18N[l])Object.assign(I18N[l],EXTRA423[l]);
 
 /* v151: ze słowników usunięto klucze, których kod strony nie czyta (150 kluczy: dawne podpisy źródeł i teksty bez użycia); lista i strażnik: testy v151 w test_widoki.cjs */
 /* v152: ze słowników usunięto wpisy zasłonięte (tekst, który później nakładany słownik zastępuje w tym samym języku — widz go nigdy nie widział); kolejność nakładania = kolejność linii for(…); strażnik: testy v152 w test_widoki.cjs */
@@ -7484,6 +7487,7 @@ function renderInst(){
     html+=`<details class="etfd"><summary>${t('inst.mof.tab')}</summary><div class="list-wrap"><table class="etft"><thead><tr><th>${t('inst.c.week')}</th><th>${I('f','jp','sm')}${t('inst.mof.a.eq.s')}</th><th>${I('f','jp','sm')}${t('inst.mof.a.lt.s')}</th><th>${I('f','jp','sm')}${t('inst.mof.l.eq.s')}</th><th>${I('f','jp','sm')}${t('inst.mof.l.lt.s')}</th><th>${I('f','jp','sm')}${t('a293g.mof.l.st.s')}</th><th>${I('f','jp','sm')}${t('a293g.mof.l.tot.s')}</th></tr></thead><tbody>${rows.map(x=>`<tr><td><span class="cell mono">${escH(x.from)} – ${escH(x.to)}</span></td><td><span class="cell mono">${jpy((x.assets||{}).equity_net,1)}</span></td><td><span class="cell mono">${jpy((x.assets||{}).ltdebt_net,1)}</span></td><td><span class="cell mono">${jpy((x.liabilities||{}).equity_net)}</span></td><td><span class="cell mono">${jpy((x.liabilities||{}).ltdebt_net)}</span></td><td><span class="cell mono">${jpy((x.liabilities||{}).stdebt_net)}</span></td><td><span class="cell mono">${jpy((x.liabilities||{}).total_net)}</span></td></tr>`).join('')}</tbody></table></div><p class="pnote">${t('inst.mof.unit')}</p></details>`;
     html+=`<p class="pnote">${t('inst.asof')} ${instFoot(w.to)}</p>`;
   }
+  html+=typeof lqBlock==='function'?lqBlock('nog'):'';   /* v787: Norwegia — zakupy państwowego funduszu */
   html+=typeof lqBlock==='function'?lqBlock('jk'):'';   /* v767: Japonia — kto inwestuje za granicą */
   html+=typeof jpxHtml==='function'?jpxHtml():'';   /* v137: C2. Japonia — kto kupuje i sprzedaje akcje na giełdzie (plik data/jpx.json) */
   html+=`<details class="etfd"><summary>${t('eng.notsays')}</summary><p class="pnote">${t('inst.not1')}</p><p class="pnote">${t('inst.not2')}</p><p class="pnote">${t('inst.not3')}</p></details>`;
@@ -15827,6 +15831,7 @@ function lqOk(k,j){
   if(k==='em')return emiOk(j);   /* v782 */
   if(k==='ee')return eeOk(j);
   if(k==='eg')return egOk(j);   /* v785 */
+  if(k==='nog')return nogOk(j);   /* v787 */
   if(k==='rez'||k==='deal')return Array.isArray(j.d)&&j.d.length>=8&&puOk(k,j)&&j.d[j.d.length-1][0]===j.asof;   /* v766 */
   if(k==='soma')return Array.isArray(j.d)&&j.d.length>=8&&j.d.every(r=>lqRow(r,7))&&j.d[j.d.length-1][0]===j.asof&&Array.isArray(j.peak)&&lqDay(j.peak[0])&&lqNum(j.peak[1]);
   if(k==='ebc')return !!(j.k&&typeof j.k==='object'&&Array.isArray(j.k.total)&&j.k.total.length>=8&&j.k.total.every(r=>lqRow(r,2))&&j.k.total[j.k.total.length-1][0]===j.asof);
@@ -16143,6 +16148,27 @@ function egBlock(){
 }
 LQ_FN.eg=egBlock;
 /* v785: koniec */
+/* ---- v787: Norwegia — co kupuje państwowy fundusz majątkowy (data/norwegia.json, kwartalnie, mln NOK): d = [[koniec kwartału, akcje: kupno minus sprzedaż, wartość, obligacje: kupno minus sprzedaż, wartość]],
+   w = [[koniec kwartału, wpłata z ropy i gazu]] (bywa o kwartał świeższa), usd = [dzień, NOK za 1 USD] ---- */
+LQ.nog={j:null,busy:false,at:0,err:false,cb:[]};LQ_FILE.nog='norwegia';
+const nogNr=d=>/-(03-31|06-30|09-30|12-31)$/.test(d)?+d.slice(0,4)*4+ +d.slice(5,7)/3:NaN;
+const nogCiag=S=>S.every((r,i)=>i?nogNr(r[0])-nogNr(S[i-1][0])===1:nogNr(r[0])>0);
+function nogOk(j){return Array.isArray(j.d)&&j.d.length>=8&&j.d.every(r=>lqRow(r,5))&&nogCiag(j.d)&&j.d[j.d.length-1][0]===j.asof;}
+function nogBlock(){
+  const flag=emiFl('no'),st=lqState('nog',t('nog787.t'),flag);if(st)return st;
+  lqLoad('nog',lqRr);
+  const J=LQ.nog.j,D=J.d,W=Array.isArray(J.w)&&J.w.length>3&&J.w.every(r=>lqRow(r,2))&&nogCiag(J.w)?J.w:[],WP=Object.fromEntries(W),L=D[D.length-1],u=' '+t('nog787.u');
+  const kw=d=>usaQ(d.slice(0,4)+'-Q'+(+d.slice(5,7)/3)),s4=(S,i,z)=>z<3?null:S.slice(z-3,z+1).reduce((a,r)=>a+r[i],0),mld=v=>nfmt(v/1000,0);
+  const kaf=(l,S,i)=>{const z=S.length-1;return lqTile(t(l),emKw(S[z][i])+u,'',t('nog787.k.n',{q:kw(S[z][0]),v:emKw(s4(S,i,z))}));};
+  const fx=Array.isArray(J.usd)&&J.usd[0]===J.asof&&lqNum(J.usd[1])&&J.usd[1]>0?J.usd[1]:null;
+  const sp=(l,i)=>{const s=lqSpark(D.map((r,z)=>[r[0],s4(D,i,z)]).filter(r=>r[1]!==null),1,v=>(Math.round(v/100)>0?'+':Math.round(v/100)<0?'−':'')+nfmt(Math.abs(v)/1000,1)+u);return s?`<p class="pnote"><b>${t(l)}</b></p>${s.replace(/(\d{4}-\d\d-\d\d): /g,(_,d)=>kw(d)+': ')}`:'';};
+  return lqHead(flag,t('nog787.t'),t('nog787.sub'))+`<div class="etfkpis">`+kaf('nog787.k.ak',D,1)+kaf('nog787.k.ob',D,3)+(W.length?kaf('nog787.k.wpl',W,1):'')
+    +lqTile(t('nog787.k.maj'),mld(L[2]+L[4])+u,'',lqFoot(J.asof)+(fx?' · '+t('nog787.k.usd',{v:mld((L[2]+L[4])/fx)}):''))+`</div>`
+    +`<p class="pnote"><b>${t('nog787.h.tab')}</b></p>`+lqTab(['kw','ak','ob','wpl','akw','obw'].map(k=>t('nog787.c.'+k)),D.slice(-8).reverse().map(r=>[kw(r[0]),emKw(r[1]),emKw(r[3]),emKw(WP[r[0]]),mld(r[2]),mld(r[4])]))
+    +sp('nog787.h.ak',1)+sp('nog787.h.ob',3)+`<p class="pnote">${t('nog787.note')} · ${t('inst.asof')} ${lqFoot(J.asof)} · ${t('inst.file',{t:engDate(J.at)})}</p>`;
+}
+LQ_FN.nog=nogBlock;
+/* v787: koniec */
 /* v769: tekst AI „Pieniądz i dług USA w kilku zdaniach” (data/ai-usa.json, pisze go automat raport-ai.yml z rezerw, dealerów, aukcji i zakupów zagranicy); brak, zły albo starszy niż 36 h = brak akapitu */
 LQ.aiu=null;
 function puAi(now){const a=LQ.aiu;if(!a||typeof a!=='object'||a.v!==1)return '';const x=LANG==='en'?a.en:a.pl,ts=Date.parse(a.at),n=typeof now==='number'?now:Date.now();
