@@ -4,9 +4,14 @@
   "commit": "d165f34e0ef19fca86d185b77e2606921a04459e",
   "at": "2026-12-26T09:59:24+00:00"
  },
- "kandydat": {
-  "odcisk": "5536ad6aff9bd93b",
-  "commit": "af9f5749b3d649b944d6b1893b235b8c52bf3bc3",
-  "strona_at": "2026-12-26T13:50:07+00:00"
- }
+ "cofniecia": [
+  {
+   "at": "2026-12-26T14:15:12+00:00",
+   "zla": "add67c75d59779c8",
+   "zly_commit": "ae0525c34e88",
+   "powod": "strona w przeglądarce nie działa: GLOBAL: rysowanie wykresów (1, w 5 panelach) (narysowanych wykresów 1, zwykle co najmniej 40 — dane mogły się nie wczytać)",
+   "dobra": "9d664b2824d3dbad",
+   "wynik": "testy poprzedniej wersji nie przeszły (test_zbieraj_dane.py)"
+  }
+ ]
 }
