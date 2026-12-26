@@ -98065,3 +98065,25 @@ class PolprzewodnikiV807(unittest.TestCase):
         self.assertEqual([K(t)['rows'][0][1] for t in ('2027-01-20', '2027-01-26')], ['✅', '⚠️']); self.assertIn('brak liczb USA', ' '.join(K(us=None)['uwagi'])); self.assertIn('liczby USA z 2026-08', ' '.join(K(us={'m': '2026-08'})['uwagi']))
         for zm, s in (({'f': J['f'][:5]}, 'brak branży albo firmy'), ({'g': {**J['g'], 'kom': [1.0, None, 2.0]}}, 'brak branży'), ({'h': []}, 'historia'), ({'h': J['h'] * 2}, 'historia'), ({'f': [['2330', 'TSMC', 99.0, 1.0, 1.0], *J['f'][1:]]}, 'więcej niż ich branża')):
             with self.subTest(s): self.assertTrue(any(s in x for x in K(**zm)['spojnosc']), K(**zm)['spojnosc'])
+
+
+class RwaXstocksSwietaV808(unittest.TestCase):
+    """v808: 26.12.2026 (sobota po dniu bez sesji) emitent nie wyceniał 425 tokenów; odczyt padał na limicie liczby (300), choć pamięć miała ich ceny z ostatniej sesji.
+    W dzień wolny do limitu liczą się tylko tokeny bez ceny także w pamięci (najwyżej RWE_XS_WK_DNI dni); w dzień sesji limit bez zmian."""
+    AT, NOW, _L, _P, _odczyt, setUp = RwaXstocksOdpornoscV398.AT, RwaXstocksOdpornoscV398.NOW, RwaXstocksOdpornoscV398._L, RwaXstocksBezCenyV442._P, RwaXstocksOdpornoscV398._odczyt, RwaXstocksOdpornoscV398.setUp
+
+    def _x(self, n, dzien, bez=0):
+        L = self._L(60, sh=1000); P = self._P(n)
+        rd, _ = self._odczyt(L + P, trujace={p['symbol'] for p in P}, prev_pm={p['symbol']: [20.0, dzien] for p in P[bez:]})
+        return rd['r']['xstocks']
+
+    def test_dzien_wolny(self):
+        n = zd.RWE_XS_NP_MAX + 125; self.assertTrue(zd._rwe_xs_wolny(self.NOW)); d = lambda i: (self.NOW.date() - datetime.timedelta(days=i)).isoformat()   # noqa: E731
+        x = self._x(n, d(1)); self.assertNotIn('err', x, x); self.assertAlmostEqual(x['v'], 1000 * 100 * sum(range(1, 61)) + n * 20.0, places=0); self.assertIn('wk', x, 'wartość wstępna, oznaczona')
+        x = self._x(n, d(1), bez=5); self.assertNotIn('err', x, x); self.assertEqual(x['nc']['n'], 5, 'pięć tokenów bez żadnej ceny zostaje jawnie poza sumą')
+        for i, bez in ((zd.RWE_XS_WK_DNI + 1, 0), (1, zd.RWE_XS_NP_MAX + 1)):
+            with self.subTest(i): self.assertRegex(self._x(n, d(i), bez)['err'], f'tokenów bez ceny {n if i > 1 else bez} .*więcej niż {zd.RWE_XS_NP_MAX}')
+
+    def test_dzien_sesji(self):
+        self.NOW = datetime.datetime(2026, 10, 19, 15, 0, tzinfo=datetime.timezone.utc); self.assertFalse(zd._rwe_xs_wolny(self.NOW))
+        self.assertRegex(self._x(zd.RWE_XS_NP_MAX + 1, '2026-10-17')['err'], f'tokenów bez ceny {zd.RWE_XS_NP_MAX + 1} ')

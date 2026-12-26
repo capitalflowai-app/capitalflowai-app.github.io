@@ -30388,8 +30388,9 @@ class _XsCeny:
             self.wall += self.clock() - t
         if self.stop and self.ok == 0:
             raise ValueError(f'ceny: {self.bl} zapytań bez odpowiedzi ({str(self.blad)[:100]})')
-        if len(self.np) > RWE_XS_NP_MAX:
-            raise ValueError(f'tokenów bez ceny {len(self.np)} (np. {sorted(self.np)[0]}) — więcej niż {RWE_XS_NP_MAX}')
+        bez = self.np if self.pm is None else {s for s in self.np if self.pm.cena_wk(s) is None}   # v808: dzień wolny — token z ceną ostatniej sesji w pamięci nie jest brakiem (26.12.2026: 425 bez ceny, prawie wszystkie w pamięci)
+        if len(bez) > RWE_XS_NP_MAX:
+            raise ValueError(f'tokenów bez ceny {len(bez)} (np. {sorted(bez)[0]}) — więcej niż {RWE_XS_NP_MAX}')
         if self.krok is not None:
             self.krok[0] = 'przetwarzanie'
 
