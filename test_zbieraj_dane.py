@@ -97240,12 +97240,12 @@ class MilczacySerwerV780(unittest.TestCase):
         self.assertEqual(c.timeout, 60)
 
     def test_wszystkie_zapytania_ida_ta_droga(self):
-        import http.client, socket, urllib.request
+        import urllib.request
         stary = urllib.request._opener; self.addCleanup(urllib.request.install_opener, stary); zd.krotkie_laczenie(); limity = []
 
         def nie_odpowiada(adres, limit=None, *a, **k):
             limity.append(limit); raise TimeoutError('timed out')
-        with mock.patch.object(socket, 'create_connection', nie_odpowiada):
+        with mock.patch.object(zd, '_polacz_adresy', nie_odpowiada):
             for u in ('https://przyklad.pl/a', 'http://przyklad.pl/b'):
                 for limit in (60, 9):
                     with self.assertRaises(urllib.error.URLError): zd.get_bytes(u, timeout=limit)
@@ -97253,3 +97253,62 @@ class MilczacySerwerV780(unittest.TestCase):
         self.assertEqual((sum(isinstance(h, urllib.request.HTTPSHandler) for h in H), sum(isinstance(h, urllib.request.HTTPHandler) for h in H)), (1, 1)); self.assertTrue(any(isinstance(h, urllib.request.HTTPRedirectHandler) for h in H))
         with open(zd.__file__, encoding='utf-8') as f: kod = f.read()
         self.assertIn("if __name__ == '__main__':\n    krotkie_laczenie()", kod, 'zbieracz włącza to na starcie')
+
+
+class MilczacyAdresV781(unittest.TestCase):
+    """v781: serwer z kilkoma adresami, z których część milczy (26.12.2026: 2 z 8 adresów eksploratora sieci Bitcoin → 200 s zamiast 3 s): jeden wspólny limit czasu,
+    a następne zapytania zaczynają od adresu, który przyjął połączenie."""
+    CEL = ('przyklad.pl', 443)
+
+    def siec(self, adresy, milcza=(), brak=()):
+        """Udawana sieć z własnym zegarem: `milcza` — cisza do końca limitu, `brak` — odmowa od razu; zwraca zegar i listę prób (adres, limit)."""
+        zegar, proby = [1000.0], []
+
+        class Gniazdo:
+            def __init__(self, *a): self.t, self.zamkniete = None, False
+
+            def settimeout(self, t): self.t = t
+
+            def close(self): self.zamkniete = True
+
+            def connect(self, adres):
+                proby.append((adres[0], round(self.t, 2)))
+                if adres[0] in brak: raise OSError(101, 'Network is unreachable')
+                if adres[0] in milcza: zegar[0] += self.t; raise TimeoutError('timed out')
+                zegar[0] += 0.1
+        for p in (mock.patch.object(zd._gniazda, 'getaddrinfo', lambda h, p, *a: [(2, 1, 6, '', (x, p)) for x in adresy]), mock.patch.object(zd._gniazda, 'socket', Gniazdo),
+                  mock.patch.object(zd.time, 'monotonic', lambda: zegar[0]), mock.patch.dict(zd._ADR_DOBRY, clear=True)):
+            p.start(); self.addCleanup(p.stop)
+        return zegar, proby
+
+    def test_dwa_z_osmiu_milcza(self):
+        zegar, proby = self.siec('abcdefgh', milcza='ab'); s = zd._polacz_adresy(self.CEL, 15)
+        self.assertEqual(proby, [('a', 5.0), ('b', 3.33), ('c', 2.22)]); self.assertEqual(s.t, 15); self.assertAlmostEqual(zegar[0] - 1000, 8.43, 2)
+        for _ in range(7): zd._polacz_adresy(self.CEL, 15)
+        self.assertEqual({x[0] for x in proby[3:]}, {'c'}); self.assertLess(zegar[0] - 1000, 10)   # osiem zapytań: było 8 × 30 s
+
+    def test_wszystkie_milcza_to_jeden_limit(self):
+        for adresy, limit in (('abcdefgh', 15), ('abcdefgh', 6), ('ab', 15), ('a', 15), ('a', 8)):
+            zegar, proby = self.siec(adresy, milcza=adresy)
+            with self.assertRaises(TimeoutError): zd._polacz_adresy(self.CEL, limit)
+            self.assertEqual(''.join(x[0] for x in proby), adresy); self.assertAlmostEqual(zegar[0] - 1000, limit, 0); self.assertFalse(zd._ADR_DOBRY)
+
+    def test_dobry_adres_moze_zamilknac(self):
+        milcza = {'a'}; zegar, proby = self.siec('abc', milcza=milcza); zd._polacz_adresy(self.CEL, 15); milcza.add('b'); milcza.discard('a'); proby.clear()
+        zd._polacz_adresy(self.CEL, 15); self.assertEqual([x[0] for x in proby], ['b', 'a']); self.assertEqual(zd._ADR_DOBRY[self.CEL][0], 'a')
+
+    def test_blad_mowi_o_milczeniu(self):
+        self.siec(['4', '6'], milcza=['4'], brak=['6'])
+        with self.assertRaises(TimeoutError): zd._polacz_adresy(self.CEL, 15)
+        self.siec(['4', '6'], brak=['4', '6'])
+        with self.assertRaisesRegex(OSError, 'unreachable'): zd._polacz_adresy(self.CEL, 15)
+        self.siec([])
+        with self.assertRaisesRegex(OSError, 'bez adresu'): zd._polacz_adresy(self.CEL, 15)
+
+    def test_bez_limitu_i_droga_zapytan(self):
+        import http.client
+        with mock.patch.object(zd._gniazda, 'create_connection', return_value='gniazdo') as g: self.assertEqual(zd._polacz_adresy(self.CEL, None), 'gniazdo')
+        g.assert_called_once_with(self.CEL, None, None)
+        zegar, proby = self.siec('abc', milcza='a'); kontekst = mock.MagicMock(); c = zd._polacz_krotko(http.client.HTTPSConnection)('przyklad.pl', timeout=60, context=kontekst)
+        with mock.patch.object(zd._gniazda.socket, 'setsockopt', mock.MagicMock(), create=True): c.connect()
+        self.assertEqual(proby, [('a', 5.0), ('b', 5.0)]); self.assertEqual(kontekst.wrap_socket.call_args[1]['server_hostname'], 'przyklad.pl'); c.sock.settimeout.assert_called_once_with(60)

@@ -407,12 +407,43 @@ def _otworz_url(url, headers=None, timeout=30):
 
 
 # ---------- v780: milczący serwer (strona ministerstwa finansów od 23.12.2026 nie przyjmuje połączeń z maszyn GitHuba — każdy przebieg czekał na nią minutę) ----------
-POLACZ_S = 15   # s — najdłużej na zestawienie połączenia z jednym adresem serwera; na odpowiedź nadal cały limit czasu zapytania
+import socket as _gniazda   # v781: biblioteka standardowa
+POLACZ_S = 15   # s — najdłużej na zestawienie połączenia z serwerem (v781: razem ze wszystkimi jego adresami); na odpowiedź nadal cały limit czasu zapytania
+_ADR_DOBRY = {}   # v781: (serwer, port) → adres, który przyjął połączenie w tym przebiegu; następne zapytania zaczynają od niego
+
+
+def _polacz_adresy(cel, limit=None, zrodlo=None):
+    """v781: jak socket.create_connection, ale serwer z kilkoma adresami dostaje jeden wspólny limit: milczący adres zabiera najwyżej jedną trzecią czasu, który został.
+    26.12.2026 dwa z ośmiu adresów eksploratora sieci Bitcoin milczały i każde zapytanie czekało 2 × 15 s (część „lancuch” 200 s zamiast 3 s)."""
+    if not isinstance(limit, (int, float)):
+        return _gniazda.create_connection(cel, limit, zrodlo)
+    lista = sorted(_gniazda.getaddrinfo(*cel, 0, _gniazda.SOCK_STREAM), key=lambda r: r[4] != _ADR_DOBRY.get(cel))
+    koniec, bledy = time.monotonic() + limit, []
+    for i, (rodzina, typ, proto, _, adres) in enumerate(lista):
+        s = None
+        try:
+            s = _gniazda.socket(rodzina, typ, proto)
+            s.settimeout(max(koniec - time.monotonic(), 0.3) / min(3, len(lista) - i))
+            if zrodlo:
+                s.bind(zrodlo)
+            s.connect(adres)
+            s.settimeout(limit)
+            _ADR_DOBRY[cel] = adres
+            return s
+        except OSError as e:
+            bledy.append(e)
+            if s is not None:
+                s.close()
+    raise next((e for e in bledy if isinstance(e, TimeoutError)), bledy[0] if bledy else OSError('serwer bez adresu'))   # limit czasu mówi więcej niż „sieć nieosiągalna” przy adresie IPv6
 
 
 def _polacz_krotko(klasa):
     """Klasa połączenia (HTTP albo HTTPS), która na samo zestawienie czeka najwyżej POLACZ_S; krótszy limit zapytania i brak limitu — bez zmian."""
     class Krotko(klasa):
+        def __init__(self, *a, **k):
+            super().__init__(*a, **k)
+            self._create_connection = _polacz_adresy   # v781
+
         def connect(self):
             t = self.timeout
             if not isinstance(t, (int, float)) or t <= POLACZ_S:
