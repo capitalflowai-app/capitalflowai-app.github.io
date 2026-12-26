@@ -42249,7 +42249,7 @@ test('v789: dług państw i ceny mieszkań — kafle, zdania, wykresy krajów i 
   const bez = mk('pl', {mieszkania: M}).txt('mie'); assert.ok(/Chiny — brak/i.test(bez) && !/stats\.gov\.cn/.test(bez) && !/Chiny \(/.test(bez), bez);
   const e = mk('en', {'dlug-panstw': D, mieszkania: M, 'mieszkania-chiny': C}), en = e.txt('dlp') + e.txt('mie'); assert.deepEqual(e.errs, []); assert.ok(/Public debt and budget balance .*Poland 66\.6% 2026 · a year earlier 59\.7%/.test(en) && /House prices around the world/.test(en) && !/[ąęółśżźć]|undefined|\{\w+\}/.test(en), en);
   for (const [k, zle] of [['dlp', {'dlug-panstw': {...D, rok: '2026'}}], ['dlp', {'dlug-panstw': {...D, k: {...K, PL: [1, null, 2, 3, 4]}}}], ['dlp', {}], ['mie', {mieszkania: {...M, k: {...MK, US: {q: '2026', n: 1}}}}], ['mie', {mieszkania: {...M, v: 2}}]]) assert.ok(/Dane chwilowo niedostępne/.test(mk('pl', zle).txt(k)), k);
-  assert.ok(html.includes("?lqBlock('dlp')+lqBlock('mie')+lqBlock('rec')+lqBlock('han')+lqBlock('upa')+lqBlock('zys')+lqBlock('pla')+lqBlock('wdp')+lqBlock('osc')+lqBlock('pbu'):'';"));
+  assert.ok(html.includes("?lqBlock('dlp')+lqBlock('mie')+lqBlock('rec')+lqBlock('han')+lqBlock('upa')+lqBlock('zys')+lqBlock('ppw')+lqBlock('pla')+lqBlock('wdp')+lqBlock('osc')+lqBlock('pbu'):'';"));
   const Saf = {DisplayNames: class { of(c) { return {CN: 'Chiny kontynentalne', HK: 'SRA Hongkong (Chiny)', MO: 'SRA Makau (Chiny)'}[c] || 'inny'; } }}; new Function('Intl', V741_DN)(Saf);
   assert.deepEqual(['CN', 'HK', 'MO', 'PL'].map(c => new Saf.DisplayNames(['pl-PL'], {type: 'region'}).of(c)), ['Chiny', 'Hongkong', 'Makau', 'inny'], 'jedna nazwa kraju w Safari, Chrome i Firefoksie'); assert.deepEqual(['CN', 'HK', 'MO'].map(c => new Saf.DisplayNames(['en-US'], {type: 'region'}).of(c)), ['China', 'Hong Kong', 'Macao']);
   assert.ok(html.includes(':root[data-theme="light"] img[src*="img/flagi/"]{outline:1px solid '), 'jasny motyw: flaga z białą częścią ma brzeg');
@@ -42631,7 +42631,7 @@ test('v803: kontrola strony i strażnik wersji otwierają każdą zakładkę str
 
 /* ===================== v805: oszczędności i inwestycje; pozwolenia na budowę ===================== */
 function v805Mk(L, P) {
-  const i0 = html.indexOf('/* ===================== v357 (zwiad 3): PŁYNNOŚĆ DOLARA'), i1 = html.indexOf('/* v806: koniec */', i0), g0 = html.indexOf("const GP={d:null},GP_KAF="), g1 = html.indexOf('function gpZdania(', g0); assert.ok(i0 > 0 && i1 > i0 && g0 > 0 && g1 > g0);
+  const i0 = html.indexOf('/* ===================== v357 (zwiad 3): PŁYNNOŚĆ DOLARA'), i1 = html.indexOf('/* v807: koniec */', i0), g0 = html.indexOf("const GP={d:null},GP_KAF="), g1 = html.indexOf('function gpZdania(', g0); assert.ok(i0 > 0 && i1 > i0 && g0 > 0 && g1 > g0);
   const f0 = html.indexOf('const NF={};'), f1 = html.indexOf('\n', html.indexOf('const k=LANG+d;', f0)), e0 = html.indexOf('const engNum='), k0 = html.indexOf('function kalPer('), n0 = html.indexOf('const rrNum='), r0 = html.indexOf('function instRow(');
   const errs = [], B = [], F = new Function('LANG', 'LOCALE', html.slice(f0, f1) + '\n' + html.slice(e0, html.indexOf('\n', e0)) + '\nreturn {nfmt, engNum};')(L, lq357.LOC);
   const api = new Function('t', 'escH', 'nfmt', 'engNum', 'engDate', 'instFoot', 'rrI', 'srvJSON', 'renderInst', 'zmOpen', '$', 'LANG', 'LOCALE', 'document', 'console', 'MutationObserver', 'wkBars', 'wkLines', 'kalLoc', 'suMon',
@@ -42687,4 +42687,20 @@ test('v806: wydajność i koszt pracy — kafle, zdania ze wzrostem i spadkiem, 
   const b = v805Mk('pl', {wydajnosc: {...D, us: null}}), y = b.txt('wdp'); assert.deepEqual(b.errs, []); assert.ok(/\[US\]Wydajność: USA ?— /.test(y) && !/USA \(/.test(y) && b.B[0].X.length === 3, y);
   const en = v805Mk('en', {wydajnosc: D}).txt('wdp'); assert.ok(/Poland \(Q3 2026\): an hour of work produces 4\.5% more than a year earlier\. Since 2010: up 57\.8%\./.test(en) && !/[ąęśżźć]|undefined|\{\w+\}/.test(en), en);
   for (const z of [null, {w: {EU: D.w.EU}}, {k: {...D.k, DE: D.k.DE.slice(1)}}, {kw: {EU: D.kw.EU}}, {kk: {...D.kk, PL: ['2026-Q3', null, 1]}}, {us: {m: '2026-Q2'}}]) assert.ok(/Dane chwilowo niedostępne/.test(v805Mk('pl', z ? {wydajnosc: {...D, ...z}} : {}).txt('wdp')), JSON.stringify(z)?.slice(0, 80));
+});
+
+
+/* ===================== v807: półprzewodniki ===================== */
+const v807Dane = () => ({v: 1, at: '2026-12-26T18:30:00+00:00', asof: '2026-11-30', m: '2026-11', n: 1090, g: {sem: [990.6, 68.7, 46.3], kom: [1766.1, 69.2, 60.3], mon: [1357.1, 47.7, 40.2], cze: [324.7, 0, -1.2]},
+  f: [['2330', 'TSMC', 561.9, 63.5, 45.3], ['2454', 'MediaTek', 71.5, 52.5, 9.4], ['3711', 'ASE', 95, 61.6, 35.1], ['2303', 'UMC', 24.9, -17.5, -16.4], ['2408', 'Nanya', 47.3, 365.4, 558], ['2344', 'Winbond', 30.5, 253.7, 201.8], ['2317', 'Foxconn', 1260.8, 49.3, 41.4], ['2382', 'Quanta', 370.2, 91.9, 99.1]],
+  h: [['2026-11', 990.6, 68.7, 1766.1, 69.2]], us: {m: '2026-10', od: '2010-01', r: -2.4, v: Array.from({length: 202}, (_, i) => 80 + i / 5)}});
+test('v807: półprzewodniki — kafle, zdania, firmy i branże od najszybszej, historia od czterech miesięcy, USA z własnym miesiącem; bez USA i zły plik', () => {
+  const D = v807Dane(), R = v805Mk('pl', {polprzewodniki: D}), x = R.txt('ppw'); assert.deepEqual(R.errs, []);
+  assert.ok(/\[TW\]Układy scalone ?▲\+68,7% ?rok do roku m11 2026 \[TW\]Komputery i serwery ?▲\+69,2% ?rok do roku m11 2026 \[TW\]TSMC ?▲\+63,5% ?rok do roku m11 2026 \[US\]Produkcja układów w USA ?▼−2,4% ?rok do roku m10 2026/.test(x), x);
+  assert.ok(/Producenci układów scalonych z Tajwanu \(m11 2026\): przychód 990,6 mld TWD, o 68,7% więcej niż rok wcześniej\. Od stycznia: \+46,3%\./.test(x) && /USA \(m10 2026\): układów scalonych i części elektronicznych powstaje o 2,4% mniej niż rok wcześniej\./.test(x) && /najszybciej rosną: Nanya \+365,4%, Winbond \+253,7%, Quanta \+91,9%\. Najwolniej: UMC −17,5%\./.test(x) && !/undefined|NaN|\{\w+\}/.test(x), x);
+  assert.equal(R.B.length, 3); const [f, b, u] = R.B; assert.deepEqual([f.X.length, lq357.txt(f.X[0].l), f.X[7].tip, b.X.map(o => o.v)], [8, 'Nanya 47,3 mld TWD', 'UMC, m11 2026: 24,9 mld TWD, rok do roku −17,5%, od stycznia −16,4%', [69.2, 68.7, 47.7, 0]]); assert.deepEqual([u.X[0].d.length, u.o.dt(u.X[0].d[201][0]), u.o.zero], [202, 'm10 2026', false]);
+  const h4 = v805Mk('pl', {polprzewodniki: {...D, h: ['2026-08', '2026-09', '2026-10', '2026-11'].map((m, i) => [m, 900 + i, 60 + i, 1500, 50 + i])}}); h4.txt('ppw'); assert.deepEqual([h4.B.length, h4.B[0].X.map(s => s.d.map(p => p[1])), h4.B[0].o.dt(h4.B[0].X[0].d[0][0])], [4, [[60, 61, 62, 63], [50, 51, 52, 53]], 'm08 2026']);
+  const o = v805Mk('pl', {polprzewodniki: {...D, us: null}}), y = o.txt('ppw'); assert.deepEqual(o.errs, []); assert.ok(/Produkcja układów w USA ?— /.test(y) && !/USA \(/.test(y) && o.B.length === 2, y);
+  const en = v805Mk('en', {polprzewodniki: D}).txt('ppw'); assert.ok(/Taiwan’s chip makers \(m11 2026\): revenue of 990\.6 B TWD, 68\.7% more than a year earlier\. Since January: \+46\.3%\./.test(en) && !/[ąęśżźć]|undefined|\{\w+\}/.test(en), en);
+  for (const z of [null, {m: '2026'}, {g: {sem: D.g.sem}}, {f: D.f.slice(0, 3)}, {f: D.f.slice(1).concat([['1', 'X', 1, 1, 1]])}, {h: []}, {us: {m: '2026-10'}}]) assert.ok(/Dane chwilowo niedostępne/.test(v805Mk('pl', z ? {polprzewodniki: {...D, ...z}} : {}).txt('ppw')), JSON.stringify(z)?.slice(0, 80));
 });

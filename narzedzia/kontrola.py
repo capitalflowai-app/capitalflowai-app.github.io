@@ -10270,16 +10270,16 @@ def plynnosc_kontrola(soma, eu, hf, inst=None, now=None):
 # Trzy pliki zbieracza czytane z plików strony (bez zapytań): (1) wiek dnia danych: rezerwy — środa, wydanie w czwartek 8 dni później (próg 11 dni), dealerzy — środa, wydanie po ok. 15 dniach
 # od poprzedniej środy (19 dni), aukcje — wydania ok. 7. i 22. dnia miesiąca (32 dni); (2) spójność: dni rosnące, liczby w granicach, rekord dealerów nie mniejszy od ostatniej wartości,
 # suma grup kupujących = razem; (3) zgodność z osobnym plikiem tego samego urzędu (aukcje.json — wyniki aukcji): ta sama kwota emisji. Najwyżej ⚠️; brak pliku zgłasza pętla PLIKI.
-for _n_ in ('rezerwy-fed', 'dealerzy', 'aukcje-kto', 'japonia-kto', 'usa-kto', 'emisje-usa', 'emisje-ue', 'emisje-gb', 'norwegia', 'dlug-panstw', 'mieszkania', 'mieszkania-chiny', 'wycena-gield', 'oznaki-recesji', 'handel-swiatowy', 'upadlosci', 'zyski-firm', 'zyski-usa', 'place', 'gpw', 'oszczednosci', 'pozwolenia', 'wydajnosc'):   # v767: + Japonia i kupujący w USA
+for _n_ in ('rezerwy-fed', 'dealerzy', 'aukcje-kto', 'japonia-kto', 'usa-kto', 'emisje-usa', 'emisje-ue', 'emisje-gb', 'norwegia', 'dlug-panstw', 'mieszkania', 'mieszkania-chiny', 'wycena-gield', 'oznaki-recesji', 'handel-swiatowy', 'upadlosci', 'zyski-firm', 'zyski-usa', 'place', 'gpw', 'oszczednosci', 'pozwolenia', 'wydajnosc', 'polprzewodniki'):   # v767: + Japonia i kupujący w USA
     PLIKI.insert(PLIKI.index('krypto-dzien'), _n_)   # przed plikami krypto dziennie (test: PLIKI[-2:] bez zmian)
     LIMIT_MIN[_n_] = 48 * 60
-AW_BEZ_BLEDU.update({k_: 'pieniądz i dług USA — część z błędem zostaje z datą (v766); wiek danych w wierszu świeżości' for k_ in ('rezerwy_fed', 'dealerzy', 'aukcje_kto', 'japonia_kto', 'usa_kto', 'emisje_usa', 'emisje_ue', 'emisje_gb', 'norwegia', 'dlug_panstw', 'mieszkania', 'mieszkania_chiny', 'wycena_gield', 'oznaki_recesji', 'handel_swiatowy', 'upadlosci', 'zyski_firm', 'zyski_usa', 'place', 'gpw_ix', 'gpw_ak', 'oszczednosci', 'pozwolenia', 'wydajnosc')})
+AW_BEZ_BLEDU.update({k_: 'pieniądz i dług USA — część z błędem zostaje z datą (v766); wiek danych w wierszu świeżości' for k_ in ('rezerwy_fed', 'dealerzy', 'aukcje_kto', 'japonia_kto', 'usa_kto', 'emisje_usa', 'emisje_ue', 'emisje_gb', 'norwegia', 'dlug_panstw', 'mieszkania', 'mieszkania_chiny', 'wycena_gield', 'oznaki_recesji', 'handel_swiatowy', 'upadlosci', 'zyski_firm', 'zyski_usa', 'place', 'gpw_ix', 'gpw_ak', 'oszczednosci', 'pozwolenia', 'wydajnosc', 'polprzewodniki')})
 PUK_ETYKIETA = {'rezerwy-fed': 'USA: rezerwy banków w Fed (tygodniowo, stan na środę)', 'dealerzy': 'USA: obligacje u głównych dealerów (tygodniowo)', 'aukcje-kto': 'USA: kto kupuje na aukcjach (dwa razy w miesiącu)',
                 'japonia-kto': 'Japonia: kto inwestuje za granicą (miesięcznie)', 'usa-kto': 'USA: kto kupuje akcje i obligacje (kwartalnie)',
                 'emisje-usa': 'USA: nowe akcje i obligacje firm (miesięcznie)', 'emisje-ue': 'Strefa euro i kraje UE: nowe akcje i obligacje firm (miesięcznie)',
                 'emisje-gb': 'Wielka Brytania: nowe akcje i obligacje firm (miesięcznie)', 'norwegia': 'Norwegia: zakupy państwowego funduszu (kwartalnie)',
-                'dlug-panstw': 'Dług państw (dwa razy w roku)', 'mieszkania': 'Ceny mieszkań (kwartalnie)', 'mieszkania-chiny': 'Ceny mieszkań w Chinach (miesięcznie)', 'wycena-gield': 'Wycena giełd (kwartalnie)', 'oznaki-recesji': 'USA: oznaki recesji (miesięcznie)', 'handel-swiatowy': 'Handel światowy (miesięcznie)', 'upadlosci': 'Upadłości firm w Europie (kwartalnie)', 'zyski-firm': 'Zyski firm w Europie (kwartalnie)', 'zyski-usa': 'Zyski firm w USA (kwartalnie)', 'place': 'Płace a inflacja (kwartalnie)', 'gpw': 'Polska: indeksy i notowania giełdy (dziennie)', 'oszczednosci': 'Oszczędności i inwestycje firm (kwartalnie)', 'pozwolenia': 'Pozwolenia na budowę (miesięcznie)', 'wydajnosc': 'Wydajność i koszt pracy (kwartalnie)'}
-PUK_DNI = {'rezerwy-fed': 11, 'dealerzy': 19, 'aukcje-kto': 32, 'japonia-kto': 48, 'usa-kto': 178, 'emisje-usa': 70, 'emisje-ue': 70, 'emisje-gb': 70, 'norwegia': 170, 'dlug-panstw': 230, 'mieszkania': 200, 'mieszkania-chiny': 56, 'wycena-gield': 178, 'oznaki-recesji': 45, 'handel-swiatowy': 95, 'upadlosci': 160, 'zyski-firm': 215, 'zyski-usa': 178, 'place': 188, 'gpw': 7, 'oszczednosci': 215, 'pozwolenia': 165, 'wydajnosc': 188}   # Japonia: miesiąc danych wychodzi ok. 8. dnia następnego miesiąca; USA: kwartał wychodzi ok. 71 dni po końcu, więc przed następnym ma ok. 163 dni
+                'dlug-panstw': 'Dług państw (dwa razy w roku)', 'mieszkania': 'Ceny mieszkań (kwartalnie)', 'mieszkania-chiny': 'Ceny mieszkań w Chinach (miesięcznie)', 'wycena-gield': 'Wycena giełd (kwartalnie)', 'oznaki-recesji': 'USA: oznaki recesji (miesięcznie)', 'handel-swiatowy': 'Handel światowy (miesięcznie)', 'upadlosci': 'Upadłości firm w Europie (kwartalnie)', 'zyski-firm': 'Zyski firm w Europie (kwartalnie)', 'zyski-usa': 'Zyski firm w USA (kwartalnie)', 'place': 'Płace a inflacja (kwartalnie)', 'gpw': 'Polska: indeksy i notowania giełdy (dziennie)', 'oszczednosci': 'Oszczędności i inwestycje firm (kwartalnie)', 'pozwolenia': 'Pozwolenia na budowę (miesięcznie)', 'wydajnosc': 'Wydajność i koszt pracy (kwartalnie)', 'polprzewodniki': 'Półprzewodniki (miesięcznie)'}
+PUK_DNI = {'rezerwy-fed': 11, 'dealerzy': 19, 'aukcje-kto': 32, 'japonia-kto': 48, 'usa-kto': 178, 'emisje-usa': 70, 'emisje-ue': 70, 'emisje-gb': 70, 'norwegia': 170, 'dlug-panstw': 230, 'mieszkania': 200, 'mieszkania-chiny': 56, 'wycena-gield': 178, 'oznaki-recesji': 45, 'handel-swiatowy': 95, 'upadlosci': 160, 'zyski-firm': 215, 'zyski-usa': 178, 'place': 188, 'gpw': 7, 'oszczednosci': 215, 'pozwolenia': 165, 'wydajnosc': 188, 'polprzewodniki': 54}   # Japonia: miesiąc danych wychodzi ok. 8. dnia następnego miesiąca; USA: kwartał wychodzi ok. 71 dni po końcu, więc przed następnym ma ok. 163 dni
 PUK_US_DNI = 75         # v805: dni od końca miesiąca liczb USA (oszczędności wychodzą po ok. 30 dniach, pozwolenia po ok. 18; następny miesiąc = najwyżej ok. 62)
 PUK_US_KW = 150         # v806: dni od końca kwartału liczb USA (wychodzą po ok. 40 dniach; następny kwartał = najwyżej ok. 135)
 PUK_SUMA_MLN = 5.0      # mln: osiem grup zaokrąglonych do miliona wobec sumy
@@ -10341,6 +10341,22 @@ def pieniadz_usa_kontrola(files, now=None):
                 w_ = (sk_.get(k_) or {}).get('r') or []
                 if abs(len(w_) - ile_) > 2 or abs(sum(x[1] for x in w_) - 100) > 0.5 or len({x[0] for x in w_} - zn_) > 2:
                     zle.append(f'{lab}: skład {k_} ma {len(w_)} spółek, udziały inne niż 100% albo spółki spoza tabeli')
+            continue
+        if n == 'polprzewodniki':   # v807: komplet branż i firm, granice, historia z bieżącym miesiącem; USA mają własny miesiąc
+            G_, F_, H_ = j.get('g') if isinstance(j.get('g'), dict) else {}, j.get('f') if isinstance(j.get('f'), list) else [], j.get('h') if isinstance(j.get('h'), list) else []
+            W_ = [G_.get(k) for k in ('sem', 'kom', 'mon', 'cze')] + [r[2:] if isinstance(r, list) and len(r) == 5 else None for r in F_]
+            if len(F_) != 11 or any(not (isinstance(r, list) and len(r) == 3 and all(_pl_k_num(x) is not None for x in r) and r[0] > 0 and -100 < r[1] < 2000 and -100 < r[2] < 2000) for r in W_):
+                zle.append(f'{lab}: brak branży albo firmy, albo liczba spoza granic')
+            elif str(j.get('m')) != str(j.get('asof'))[:7] or not H_ or H_[-1] != [j.get('m'), G_['sem'][0], G_['sem'][1], G_['kom'][0], G_['kom'][1]] or [r[0] for r in H_] != sorted({r[0] for r in H_}):
+                zle.append(f'{lab}: historia nie kończy się bieżącym miesiącem')
+            elif sum(r[2] for r in F_ if r[0] in ('2330', '2454', '3711', '2303', '2408', '2344')) > G_['sem'][0] * 1.001:
+                zle.append(f'{lab}: firmy mają razem więcej niż ich branża')
+            us_ = j.get('us') if isinstance(j.get('us'), dict) else {}
+            mu_ = re.fullmatch(r'(\d{4})-(\d{2})', str(us_.get('m')))
+            if not mu_:
+                out['uwagi'].append(f'{lab}: brak liczb USA')
+            elif (now.date() - dt.date(int(mu_.group(1)) + int(mu_.group(2)) // 12, int(mu_.group(2)) % 12 + 1, 1)).days > PUK_US_DNI:
+                out['uwagi'].append(f'{lab}: liczby USA z {us_["m"]}')
             continue
         if n == 'wydajnosc':   # v806: komplet krajów, granice, zgodność tabeli z szeregami Unii i Polski; USA mają własny kwartał
             for tk_, sk_, il_ in (('kw', 'w', 20), ('kk', 'k', 20)):

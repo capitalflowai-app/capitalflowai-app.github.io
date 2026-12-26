@@ -38090,6 +38090,7 @@ def main():
     gpw()   # v800: giełda w Warszawie — indeksy i notowania spółek
     oszczednosci(fred_key)   # v805: oszczędności, inwestycje firm i pozwolenia na budowę
     wydajnosc(fred_key)   # v806: wydajność i koszt pracy
+    polprzewodniki(fred_key)   # v807: przychody spółek z Tajwanu i produkcja układów w USA
     emisje()   # v782: nowe akcje i obligacje firm — USA, strefa euro i kraje UE
     # v355 (zwiad 2): salda TARGET krajów strefy euro (EBC, miesięcznie): najwyżej raz na dobę; awaria albo bramka (suma sald ≠ 0) = poprzedni plik i błąd
     prev_tg = previous('target')
@@ -40304,6 +40305,95 @@ def wydajnosc(key=''):
 
 
 ZRODLA_META.update({'wydajnosc': ('eurostat', 'bls')})   # te same instytucje co dotąd — liczba źródeł bez zmian
+
+
+# ===================== v807: PÓŁPRZEWODNIKI (data/polprzewodniki.json) =====================
+# Giełda tajwańska, otwarte dane rządu Tajwanu (data.gov.tw/dataset/18420 = opendata/t187ap05_L): miesięczny przychód każdej spółki giełdowej w tys. TWD, z miesiącem sprzed roku i sumą od stycznia. Spółki podają go do 10. dnia miesiąca.
+# Plik zawsze ma tylko jeden miesiąc, więc historia zbiera się od listopada 2026 (`h`). Na początku miesiąca bywa niepełny: wtedy zostaje poprzedni plik — to „jeszcze nie ma”, nie awaria.
+# Sprawdzone 26.12.2026 (XI 2026): układy scalone 990,6 mld TWD, +68,7% rok do roku; TSMC 561,9 mld, +63,5% (tyle samo podaje sama giełda w gotowej zmianie).
+# USA: IPG3344S (Fed, produkcja układów scalonych i części elektronicznych, wyrównana sezonowo) — własny miesiąc, awaria = poprzedni odczyt (osc_usa).
+PPW_URL = TWB_URL + 'opendata/t187ap05_L'
+PPW_POLA = ('資料年月', '公司代號', '公司名稱', '產業別', '營業收入-當月營收', '營業收入-去年當月營收', '累計營業收入-當月累計營收', '累計營業收入-去年累計營收', '營業收入-去年同月增減(%)')
+PPW_BR = {'sem': ('半導體業', 90), 'kom': ('電腦及週邊設備業', 60), 'mon': ('其他電子業', 42), 'cze': ('電子零組件業', 98)}   # część: (branża na giełdzie, ile spółek co najmniej); 26.12.2026: 96, 65, 47, 104
+PPW_SP = {'2330': ('台積電', 'TSMC'), '2454': ('聯發科', 'MediaTek'), '3711': ('日月光投控', 'ASE'), '2303': ('聯電', 'UMC'), '2408': ('南亞科', 'Nanya'), '2344': ('華邦電', 'Winbond'),
+          '2317': ('鴻海', 'Foxconn'), '2382': ('廣達', 'Quanta'), '3231': ('緯創', 'Wistron'), '6669': ('緯穎', 'Wiwynn'), '2308': ('台達電', 'Delta')}
+PPW_MIN, PPW_ZGODNE, PPW_HIST = 1040, 0.99, 60               # spółek razem (26.12.2026: 1090); jaka część wierszy musi zgadzać się z gotową zmianą giełdy; miesięcy historii
+PPW_DUE = (41, 10, 0)                                        # następny miesiąc: ok. 10. dnia po jego końcu
+OSC_US['IPG3344S'] = (1.0, 3000.0)
+
+
+class PpwNiepelny(RuntimeError):
+    """Nowy miesiąc jeszcze niekompletny."""
+
+
+def ppw_tw(J):
+    """Wiersze giełdy → (numer miesiąca, liczba spółek, {część: [mld TWD, rok do roku %, od stycznia rok do roku %]}, [[symbol, nazwa, mld TWD, rok do roku %, od stycznia %]])."""
+    if not isinstance(J, list) or not J or any(not isinstance(r, dict) or any(p not in r for p in PPW_POLA) for r in J):
+        raise RuntimeError('Tajwan: inny układ pliku przychodów')
+    liczba = lambda s: float(s) if re.fullmatch(r'-?\d+(?:\.\d+)?', str(s).strip()) else None   # noqa: E731
+    mies = sorted({str(r[PPW_POLA[0]]).strip() for r in J})
+    m = re.fullmatch(r'(\d{3})(0[1-9]|1[0-2])', mies[-1])
+    if not m:
+        raise RuntimeError(f'Tajwan: nieczytelny miesiąc {mies[-1][:12]}')
+    n, W, zg, wsz = (int(m.group(1)) + 1911) * 12 + int(m.group(2)) - 1, {}, 0, 0
+    for r in J:
+        a, b, c, d, z = (liczba(r[p]) for p in PPW_POLA[4:])
+        if str(r[PPW_POLA[0]]).strip() != mies[-1] or None in (a, b, c, d):
+            continue
+        W[str(r[PPW_POLA[1]]).strip()] = (str(r[PPW_POLA[3]]).strip(), a, b, c, d, str(r[PPW_POLA[2]]).strip())
+        if b > 0 and z is not None:
+            wsz += 1; zg += abs((a / b - 1) * 100 - z) <= 0.02 * max(1.0, abs(z) / 100)
+    ile = {k: sum(w[0] == br for w in W.values()) for k, (br, _n) in PPW_BR.items()}
+    if len(W) < PPW_MIN or any(ile[k] < PPW_BR[k][1] for k in ile) or any(s not in W for s in PPW_SP):
+        raise PpwNiepelny(f'Tajwan, {osc_mc(n)}: spółek {len(W)}, części {ile}')
+    if zg < PPW_ZGODNE * wsz:
+        raise RuntimeError(f'Tajwan: tylko {zg} z {wsz} spółek zgadza się z gotową zmianą giełdy')
+    if obce := [s for s, (nz, _x) in PPW_SP.items() if W[s][5] != nz]:
+        raise RuntimeError(f'Tajwan: pod symbolem {obce[0]} jest inna spółka')
+
+    def wiersz(X):
+        a, b, c, d = (sum(x[i] for x in X) for i in range(1, 5))
+        if min(a, b, c, d) <= 0:
+            raise RuntimeError('Tajwan: przychód nie jest dodatni')
+        return [round(a / 1e6, 1), round((a / b - 1) * 100, 1) + 0.0, round((c / d - 1) * 100, 1) + 0.0]
+    G = {k: wiersz([w for w in W.values() if w[0] == br]) for k, (br, _n) in PPW_BR.items()}
+    if any(abs(g[1]) > 400 for g in G.values()):
+        raise RuntimeError(f'Tajwan: niewiarygodna zmiana branży {G}')
+    return n, len(W), G, [[s, nz] + wiersz([W[s]]) for s, (_c, nz) in PPW_SP.items()]
+
+
+def ppw_us(key):
+    X = osc_fred('IPG3344S', key, '2009-01'); n = max(X)
+    if n - 12 not in X or n - 1 not in X:
+        raise RuntimeError('IPG3344S: brak miesiąca do porównania')
+    b = [X.get(2017 * 12 + i) for i in range(12)]
+    if None in b:
+        raise RuntimeError('IPG3344S: brak 2017 roku')
+    return {'m': osc_mc(n), 'od': '2010-01', 'r': round((X[n] / X[n - 12] - 1) * 100, 1) + 0.0, 'v': [round(X[i] / (sum(b) / 12) * 100, 1) if i in X else None for i in range(2010 * 12, n + 1)]}
+
+
+def build_polprzewodniki(key, prev=None):
+    st = prev if isinstance(prev, dict) and prev.get('v') == 1 else None
+    us = osc_usa('Półprzewodniki, USA', st, lambda: ppw_us(key))
+    try:
+        n, ile, G, S = ppw_tw(get_json(PPW_URL, timeout=60))
+    except PpwNiepelny as e:
+        if not st:
+            raise
+        META['notes'].append(f'Półprzewodniki: {e} — zostaje {st.get("m")}'[:200])
+        return {**st, 'us': us, 'proba': NOW}
+    m, H = osc_mc(n), {r[0]: r for r in (st or {}).get('h') or [] if isinstance(r, list) and len(r) == 5 and osc_mies(r[0]) is not None}
+    H[m] = [m, G['sem'][0], G['sem'][1], G['kom'][0], G['kom'][1]]
+    return _v766_nowszy('Półprzewodniki', st, {'v': 1, 'at': NOW, 'src': 'Taiwan Stock Exchange, Government Open Data (t187ap05_L); Board of Governors of the Federal Reserve System (G.17, IPG3344S)', 'url': 'https://data.gov.tw/dataset/18420',
+                                               'asof': (datetime.date((n + 1) // 12, (n + 1) % 12 + 1, 1) - datetime.timedelta(days=1)).isoformat(), 'm': m, 'n': ile, 'g': G, 'f': S, 'h': [H[x] for x in sorted(H)][-PPW_HIST:], 'us': us})
+
+
+def polprzewodniki(key=''):
+    """v807: część przebiegu → META['ok']['polprzewodniki']."""
+    META['ok']['polprzewodniki'] = plyn_czesc('polprzewodniki', 'Półprzewodniki', lambda prev: build_polprzewodniki(key, prev), PPW_DUE, OSC_PRZED, OSC_PO)
+
+
+ZRODLA_META.update({'polprzewodniki': ('twse', 'fed-board')})   # te same instytucje co dotąd — liczba źródeł bez zmian
 
 
 # ===================== v782: NOWE AKCJE I OBLIGACJE FIRM (data/emisje-usa.json, data/emisje-ue.json) =====================
