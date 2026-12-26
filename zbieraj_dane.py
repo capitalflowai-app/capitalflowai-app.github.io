@@ -38089,6 +38089,7 @@ def main():
     place()   # v799: płace a inflacja
     gpw()   # v800: giełda w Warszawie — indeksy i notowania spółek
     oszczednosci(fred_key)   # v805: oszczędności, inwestycje firm i pozwolenia na budowę
+    wydajnosc(fred_key)   # v806: wydajność i koszt pracy
     emisje()   # v782: nowe akcje i obligacje firm — USA, strefa euro i kraje UE
     # v355 (zwiad 2): salda TARGET krajów strefy euro (EBC, miesięcznie): najwyżej raz na dobę; awaria albo bramka (suma sald ≠ 0) = poprzedni plik i błąd
     prev_tg = previous('target')
@@ -40210,6 +40211,99 @@ def oszczednosci(key=''):
 
 
 ZRODLA_META.update({'oszczednosci': ('eurostat', 'bea'), 'pozwolenia': ('eurostat', 'census')})   # te same instytucje co dotąd — liczba źródeł bez zmian
+
+
+# ===================== v806: WYDAJNOŚĆ I KOSZT PRACY (data/wydajnosc.json) =====================
+# Urząd statystyczny UE, namq_10_lp_ulc (kwartały, wyrównane sezonowo, 2020 = 100): RLPR_HW — produkcja na godzinę pracy po odjęciu inflacji; NULC_HW — koszt pracy na jednostkę produkcji.
+# Zmiany liczone z indeksu nieokrąglonego. Sprawdzone 26.12.2026: III kw. 2026 Polska +4,5% i 2,4%, Unia +1,1% i 2,4% (tyle samo podaje urząd w gotowej zmianie rok do roku).
+# USA: OPHNFB i ULCNFB (Biuro Statystyki Pracy, sektor pozarolniczy firm) — ta sama miara, własny kwartał; awaria USA = poprzedni odczyt USA (osc_usa).
+WDP_URL = PLA_BAZA + 'namq_10_lp_ulc?format=JSON&lang=EN&unit=I20&s_adj=SCA&na_item={}&sinceTimePeriod=2010-Q1'
+WDP_POZ, WDP_US = (('w', 'RLPR_HW'), ('k', 'NULC_HW')), (('w', 'OPHNFB'), ('k', 'ULCNFB'))
+WDP_GR, WDP_WYM, WDP_MIN, WDP_STARE = (20.0, 600.0), ('EU', 'PL', 'DE'), 20, 2     # 26.12.2026: 29 krajów z Unią
+WDP_DUE = (175, 10, 0)                                       # Unia: ok. 80 dni po końcu kwartału, więc następny kwartał po ok. 172 dniach
+WDP_ZM = 60.0                                                # %: większa zmiana roczna indeksu = zmiana podstawy albo jednostki, nie gospodarka
+
+
+def wdp_rr(X, n):
+    """Zmiana rok do roku w % (bez zaokrąglenia) albo None; skok ponad WDP_ZM = wyjątek."""
+    a, b = X.get(n), X.get(n - 4)
+    if a is None or not b:
+        return None
+    z = (a / b - 1) * 100
+    if abs(z) > WDP_ZM:
+        raise RuntimeError(f'{zys_kw(n)}: zmiana roczna {z:.0f}% — inna podstawa indeksu')
+    return z
+
+
+def wdp_baza(X):
+    """Średnia czterech kwartałów 2010 r. albo None."""
+    V = [X.get(2010 * 4 + i) for i in range(4)]
+    return sum(V) / 4 if None not in V else None
+
+
+def wdp_wiersz(k, X, n):
+    """w: [kwartał, rok do roku, od 2010 r.]; k: [kwartał, rok do roku, rok do roku przed rokiem]; brak składnika = None."""
+    a, b = wdp_rr(X, n), wdp_baza(X) if k == 'w' else wdp_rr(X, n - 4)
+    if a is None or b is None:
+        return None
+    return [zys_kw(n), round(a, 1) + 0.0, round((X[n] / b - 1) * 100 if k == 'w' else b, 1) + 0.0]
+
+
+def wdp_ciag(k, X, n):
+    """w: poziom od I kw. 2010 (2010 = 100); k: zmiana rok do roku od I kw. 2011. Brak kwartału = null."""
+    if k == 'w':
+        b = wdp_baza(X)
+        return [round(X[i] / b * 100, 1) if i in X else None for i in range(2010 * 4, n + 1)]
+    return [round(z, 1) + 0.0 if (z := wdp_rr(X, i)) is not None else None for i in range(2011 * 4, n + 1)]
+
+
+def wdp_us(key):
+    if not key:
+        raise RuntimeError('brak klucza FRED')
+    S = {}
+    for k, sid in WDP_US:
+        R = fr2_rows(get_json(f'{FRED}?series_id={sid}&api_key={key}&file_type=json&observation_start=2010-01-01', timeout=45), sid, *WDP_GR)
+        S[k] = {int(d[:4]) * 4 + (int(d[5:7]) - 1) // 3: v for d, v in R if d[5:] in ('01-01', '04-01', '07-01', '10-01')}
+        if len(S[k]) != len(R) or not R or min(S[k]) != 2010 * 4:
+            raise RuntimeError(f'{sid}: inny początek albo dzień inny niż pierwszy dzień kwartału')
+    n = min(max(X) for X in S.values()); W = {k: wdp_wiersz(k, X, n) for k, X in S.items()}
+    if None in W.values():
+        raise RuntimeError('USA: brak kwartału do porównania')
+    return {'m': zys_kw(n), 'w': W['w'], 'k': W['k'], 'sw': wdp_ciag('w', S['w'], n), 'sk': wdp_ciag('k', S['k'], n)}
+
+
+def build_wydajnosc(key, prev=None):
+    KR = {}
+    for i, (k, poz) in enumerate(WDP_POZ):
+        if i:
+            time.sleep(1)
+        T = {g: {zys_q(q): v for q, v in X.items()} for g, X in pla_tab(get_json(WDP_URL.format(poz), timeout=60), *WDP_GR).items()}
+        E = T.get('EU') or {}
+        if not E or None in E or min(E) != 2010 * 4 or len(E) != max(E) - min(E) + 1:
+            raise RuntimeError(f'{poz}: Unia Europejska — luki albo inny początek')
+        KR[k] = T
+    n1, out = min(max(KR[k]['EU']) for k in KR), {}
+    for k, T in KR.items():
+        W = {}
+        for g, X in sorted(T.items()):
+            n = max((x for x in X if x <= n1), default=0)
+            w = wdp_wiersz(k, X, n) if n1 - n <= WDP_STARE else None
+            if w:
+                W[g] = w
+        brak = [g for g in WDP_WYM if g not in W]
+        if brak or len(W) < WDP_MIN:
+            raise RuntimeError(f'{k}: krajów {len(W)}, brak: {", ".join(brak) or "—"}')
+        out['k' + k], out[k] = W, {g: wdp_ciag(k, T[g], n1) for g in WDP_WYM}
+    return _v766_nowszy('Wydajność pracy', prev, {'v': 1, 'at': NOW, 'src': 'Eurostat (namq_10_lp_ulc); U.S. Bureau of Labor Statistics (nonfarm business productivity and costs)',
+                                                  'url': 'https://ec.europa.eu/eurostat/databrowser/view/namq_10_lp_ulc', 'asof': zys_asof(n1), 'od': '2010-Q1', **out, 'us': osc_usa('Wydajność pracy, USA', prev, lambda: wdp_us(key))})
+
+
+def wydajnosc(key=''):
+    """v806: część przebiegu → META['ok']['wydajnosc']."""
+    META['ok']['wydajnosc'] = plyn_czesc('wydajnosc', 'Wydajność i koszt pracy', lambda prev: build_wydajnosc(key, prev), WDP_DUE, OSC_PRZED, OSC_PO)
+
+
+ZRODLA_META.update({'wydajnosc': ('eurostat', 'bls')})   # te same instytucje co dotąd — liczba źródeł bez zmian
 
 
 # ===================== v782: NOWE AKCJE I OBLIGACJE FIRM (data/emisje-usa.json, data/emisje-ue.json) =====================
