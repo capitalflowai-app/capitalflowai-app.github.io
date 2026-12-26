@@ -17667,6 +17667,19 @@ def klk_kontrola(j, now=None):
     return out
 
 
+def csp_kontrola(body, R):
+    """v793: żywa strona ma dopuszczać tylko własne skrypty (skróty w zasadach zgodne ze skryptami). Dawne zasady = uwaga; skróty niezgodne = część strony nie działa, też uwaga (błąd zgłosi sprawdzian w przeglądarce)."""
+    import importlib.util
+    try:
+        sp = importlib.util.spec_from_file_location('_csp_strony', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'csp.py')); m = importlib.util.module_from_spec(sp); sp.loader.exec_module(m)
+        b = m.bledy((body if isinstance(body, bytes) else b'').decode('utf-8'))
+    except Exception as e:  # noqa
+        b = f'nie do sprawdzenia: {str(e)[:120]}'
+    R['strona']['ochrona'] = b or 'tylko własne skrypty'
+    if b:
+        R['uwagi'].append(f'ochrona strony przed cudzym kodem: {b}')
+
+
 def slownik_en_kontrola(body, R, pobierz=None):
     """v659: gdy opublikowana strona ma angielski słownik w osobnym pliku (slownik-en.js?v=…), plik musi się pobierać i mieć treść; inaczej uwaga (angielska wersja pokazuje polskie teksty).
     Strona bez tego pliku (podział przy publikacji odmówił) działa w całości — bez uwagi, tylko wpis."""
@@ -17696,6 +17709,7 @@ def kontrola():
         ok = st == 200 and len(body) > 1_000_000 and b'const EXTRA' in body
         R['strona'] = {'http': st, 'bajty': len(body), 'ms': ms, 'ok': ok}
         slownik_en_kontrola(body, R)
+        csp_kontrola(body, R)   # v793
         if not ok:
             R['bledy'].append(f'strona główna: HTTP {st}, {len(body)} B')
     except Exception as e:  # noqa

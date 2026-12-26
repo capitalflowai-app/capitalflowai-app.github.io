@@ -97862,3 +97862,43 @@ class OznakiRecesjiV791(unittest.TestCase):
         self.assertEqual(([x[1] for x in K(T(2027, 1, 8))['rows']], [x[1] for x in K(T(2027, 1, 20))['rows']]), (['✅'], ['⚠️']), 'próg 45 dni')
         self.assertTrue(any('starsze niż 7 dni' in u for u in K(d=['2026-12-11', 0.5])['uwagi'])); self.assertTrue(any('urzędu pracy' in u for u in K(zg=[34, 0.4])['uwagi'])); self.assertTrue(any('brak porównania' in u for u in K(zg=None)['uwagi']))
         self.assertTrue(any('lista recesji' in x for x in K(tab=j['tab'][:5])['spojnosc'])); self.assertTrue(any('„u”' in x for x in K(u={'od': '1948-01', 'v': [None] * 5 + j['u']['v'][5:]})['spojnosc'])); self.assertTrue(K(c=None)['spojnosc'])
+
+
+class OchronaStronyV793(unittest.TestCase):
+    """v793: opublikowana strona uruchamia tylko własne skrypty — skróty liczone z gotowego pliku; w razie wątpliwości strona zostaje, jak była."""
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    CSP = "default-src 'self'; script-src 'self' 'unsafe-inline'; img-src 'self' data:"
+
+    def modul(self, n):
+        sp = importlib.util.spec_from_file_location('v793_' + n, os.path.join(self.ROOT, 'narzedzia', n + '.py')); m = importlib.util.module_from_spec(sp); sp.loader.exec_module(m); return m
+
+    def strona(self, *s, csp=None):
+        return '<!DOCTYPE html><html><head><meta http-equiv="Content-Security-Policy" content="' + (csp or self.CSP) + '"><!-- <script>stary()</script> --><script type="application/ld+json">{"a":1}</script>' + ''.join(s) + '</head><body><p>ą</p></body></html>'
+
+    def test_skroty(self):
+        import base64, hashlib
+        m = self.modul('csp'); a, b = "\nconst x='<b>&amp;ł</b>';\n", 'y(1<2&&3>2)'; q = lambda t: "'sha256-" + base64.b64encode(hashlib.sha256(t.encode()).digest()).decode() + "'"   # noqa: E731
+        h = self.strona('<script id="z">' + a + '</script>', '<script async src="count.js"></script>', '<script>' + b + '</script>', '<script>' + b + '</script>'); n = m.zmien(h)
+        self.assertIn("script-src 'self' " + q(a) + ' ' + q(b) + ';', n); self.assertNotIn("'unsafe-inline'", n); self.assertEqual((m.bledy(n), m.bledy(h)), ('', 'strona dopuszcza każdy wpisany skrypt'))
+        self.assertEqual(n.replace(' ' + q(a) + ' ' + q(b), " 'unsafe-inline'"), h, 'poza zasadami strona bez zmian'); self.assertIn('1 skryptów zablokowanych', m.bledy(n.replace('y(1<2', 'y(1<3')))
+
+    def test_odmowa_i_plik(self):
+        m = self.modul('csp')
+        for h in (self.strona('<script>a()</script><p onclick="b()">x</p>'), self.strona('<script>a()'), self.strona('<script>a()</script>', csp="default-src 'self'"), self.strona(), '<html><script>a()</script></html>', self.strona('<script>a()\r\n</script>'), self.strona('<script>x="<!--"</script>')):
+            with self.subTest(h[-60:]), self.assertRaises(ValueError): m.zmien(h)
+        d = tempfile.mkdtemp(); self.addCleanup(shutil.rmtree, d, True); p = os.path.join(d, 'index.html'); W = lambda t: open(p, 'w', encoding='utf-8').write(t)   # noqa: E731
+        with contextlib.redirect_stdout(io.StringIO()):
+            W(self.strona('<script>a()</script>')); self.assertEqual([m.main(['sprawdz', p]), m.main(['zapisz', p]), m.main(['sprawdz', p]), m.main(['zapisz', p])], [1, 0, 0, 1]); t = open(p, encoding='utf-8').read()
+            W(t.replace('a()', 'b()')); self.assertEqual(m.main(['sprawdz', p]), 3, 'zmiana strony po policzeniu skrótów = nie publikować'); self.assertEqual((m.main(['zapisz', os.path.join(d, 'brak')]), m.main([])), (1, 2)); self.assertEqual(os.listdir(d), ['index.html'])
+
+    def test_prawdziwa_strona_i_publikacja(self):
+        m = self.modul('csp'); h = open(os.path.join(self.ROOT, 'index.html'), encoding='utf-8').read(); n = m.zmien(h); self.assertEqual(m.bledy(n), ''); self.assertGreaterEqual(len(m.skroty(h)), 4)
+        self.assertIn("img-src 'self' data: blob: https://capitalflowai.goatcounter.com;", h, 'obrazki tylko własne (i licznik odwiedzin) — cudzy adres nie wyniesie danych z przeglądarki')
+        w = open(os.path.join(self.ROOT, '.github', 'workflows', 'strona.yml'), encoding='utf-8').read(); k = w[w.index('- name: Złóż stronę'):w.index('- name: Straż kluczy')]
+        i = [k.index(x) for x in ('narzedzia/bez_komentarzy.py _site/index.html', 'if python3 narzedzia/slownik_en.py _site; then', 'if python3 narzedzia/csp.py zapisz _site/index.html; then', '::warning title=ochrona strony::', 'W=$(sha256sum _site/index.html', 'python3 narzedzia/strony_seo.py _site', 'python3 narzedzia/csp.py sprawdz _site/index.html || [ $? -ne 3 ]')]
+        self.assertEqual(i, sorted(i), 'po ostatniej zmianie strony, przed skrótem wydania; na końcu sprawdzian — niezgodne skróty przerywają publikację')
+
+    def test_kontrola(self):
+        k, m = self.modul('kontrola'), self.modul('csp'); n = m.zmien(self.strona('<script>a()</script>'))
+        for h, ile, opis in ((n, 0, 'tylko własne skrypty'), (self.strona('<script>a()</script>'), 1, 'strona dopuszcza każdy wpisany skrypt'), (n.replace('a()', 'b()'), 1, 'skróty niezgodne'), ('', 1, 'nie do sprawdzenia')):
+            R = {'strona': {}, 'uwagi': []}; k.csp_kontrola(h.encode(), R); self.assertEqual(len(R['uwagi']), ile, opis); self.assertIn(opis, R['strona']['ochrona'])

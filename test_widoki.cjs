@@ -23219,16 +23219,16 @@ test('v348: skrypt licznika — jeden, z naszej strony (count.js), async, z dok�
   assert.ok(!/<script\b[^>]*>[^<]*document\.cookie/.test(pre), 'żadnego dostępu do ciasteczek w nagłówku');
 });
 
-test('v348: polityka bezpieczeństwa — adres licznika tylko w connect-src (sendBeacon); skrypty nadal tylko własne; zapas obrazkiem dozwolony przez https:', () => {
+test('v348: polityka bezpieczeństwa — adres licznika tylko w connect-src (sendBeacon) i jako obrazek-zapas; skrypty i obrazki tylko własne', () => {
   const connect = v348.dir('connect-src');
   assert.equal(connect.filter(x => x === v348.HOST).length, 1, 'adres licznika raz w connect-src');
   assert.ok(connect.includes("'self'") && connect.includes('https://finnhub.io') && connect.includes('https://api.coingecko.com'), 'dotychczasowe adresy zostają');
   assert.ok(!connect.some(x => x === '*' || x === 'https:' || x === 'https://*'), 'bez znaków wieloznacznych');
-  for (const d of v348.csp.split(';').map(s => s.trim().split(/\s+/)[0]).filter(Boolean)) if (d !== 'connect-src') assert.ok(!v348.dir(d).some(x => /goatcounter/i.test(x)), 'adres licznika poza connect-src: ' + d);
+  for (const d of v348.csp.split(';').map(s => s.trim().split(/\s+/)[0]).filter(Boolean)) if (d !== 'connect-src' && d !== 'img-src') assert.ok(!v348.dir(d).some(x => /goatcounter/i.test(x)), 'adres licznika poza connect-src: ' + d);
   assert.deepEqual(v348.dir('script-src'), ["'self'", "'unsafe-inline'"], 'skrypty tylko własne (count.js leży na naszej stronie)');
   assert.deepEqual(v348.dir('frame-src'), ["'none'"]); assert.deepEqual(v348.dir('default-src'), ["'self'"]);
   const img = v348.dir('img-src');
-  assert.ok(img.includes('https:') || img.includes(v348.HOST), 'obrazek-zapas count.js (img.src = adres zliczania) dozwolony');
+  assert.deepEqual(img, ["'self'", 'data:', 'blob:', v348.HOST], 'v793: obrazki tylko własne i obrazek-zapas count.js — żaden inny adres');
 });
 
 test('v348: wizyty techniczne — bramka w <head> wyłącza zliczanie dla przeglądarki sterowanej automatem, Chrome bez okna (kontrola dzienna), Lighthouse i adresów .local / [::1]; zwykły czytelnik jest liczony', () => {

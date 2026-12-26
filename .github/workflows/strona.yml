@@ -114,6 +114,12 @@ jobs:
           else
             echo "::warning title=angielski słownik::podział nie przeszedł — opublikowana pełna strona (cięższa, działa jak dotąd)"
           fi
+          # v793: przeglądarka uruchamia tylko nasze skrypty (skróty policzone z gotowej strony zamiast zgody na każdy wpisany skrypt); odmowa = dawne zasady, strona działa jak dotąd
+          if python3 narzedzia/csp.py zapisz _site/index.html; then
+            echo "v793: zasady ze skrótami skryptów"
+          else
+            echo "::warning title=ochrona strony::skróty skryptów nie powstały — opublikowana strona z dawnymi zasadami (działa jak dotąd)"
+          fi
           cp -r fonts _site/fonts                      # czcionki z tej samej strony (v34) — bez tego zmienia się wygląd
           cp -r img _site/img                          # v96: flagi i loga (SVG z tej samej strony) — bez nich strona bez ikon
           test -f _site/img/flagi/pl.svg                # brak ikon = przerwij publikację
@@ -149,6 +155,7 @@ jobs:
           # błąd = ostrzeżenie, zostaje prosta mapa strony z repozytorium (zapis mapy w całości albo wcale)
           python3 narzedzia/strony_seo.py _site || echo "::warning title=strony tematyczne::nie powstały — zostaje prosta mapa strony"
           test -f _site/sitemap.xml
+          python3 narzedzia/csp.py sprawdz _site/index.html || [ $? -ne 3 ]   # v793: skróty niezgodne z gotową stroną = przerwij publikację (na żywo zostaje poprzednia)
           touch _site/.nojekyll
           ls -la _site _site/data
       - name: Straż kluczy — wartość żadnego sekretu nie może być w plikach strony (znalezisko = publikacja przerwana)
