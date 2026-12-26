@@ -1,4 +1,4 @@
-{"v": 1, "at": "2026-12-26T00:59:25+00:00",
+{"v": 1, "at": "2026-12-26T01:14:51+00:00",
 "p": {
 "aukcje/last/*/accepted_bln": {"w": 100},
 "aukcje/last/*/btc": {"w": 100},
@@ -429,6 +429,8 @@
 "eer/rows/*/d": {"w": 100},
 "eer/rows/*/m": {"w": 100},
 "eer/rows/*/v": {"w": 100},
+"emisje-ue/k/*/ak": {"w": 100},
+"emisje-ue/k/*/ob": {"w": 100},
 "energia/s/*/d": {"w": 100},
 "energia/s/*/freq": {"w": 100},
 "energia/s/*/id": {"w": 100},
@@ -1938,6 +1940,7 @@
 "dzis/q/*": {"w": 14},
 "dzwignia/*": {"w": 17},
 "eer/rows/*": {"w": 27},
+"emisje-ue/k/*": {"w": 20},
 "energia/s/*": {"w": 5},
 "etf-zapas/snap/*": {"w": 5, "nie": "2026-12-25"},
 "etf/*": {"w": 6},
