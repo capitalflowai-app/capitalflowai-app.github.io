@@ -38211,6 +38211,7 @@ def main():
     pieniadz_usa(fred_key)   # v766: rezerwy banków w Fed, główni dealerzy, kto kupuje na aukcjach
     japonia_kto()   # v767: Japonia — kto inwestuje za granicą
     usa_kto(fred_key)   # v767: USA — kto kupuje akcje i obligacje
+    emisje()   # v782: nowe akcje i obligacje firm — USA, strefa euro i kraje UE
     # v355 (zwiad 2): salda TARGET krajów strefy euro (EBC, miesięcznie): najwyżej raz na dobę; awaria albo bramka (suma sald ≠ 0) = poprzedni plik i błąd
     prev_tg = previous('target')
     if prev_tg and fresh(prev_tg, TG_EVERY):
@@ -39448,6 +39449,116 @@ def usa_kto(fred_key):
 
 
 ZRODLA_META.update({'japonia_kto': 'mof-japonii', 'usa_kto': 'fred'})   # te same instytucje co dotąd — liczba źródeł bez zmian
+
+
+# ===================== v782: NOWE AKCJE I OBLIGACJE FIRM (data/emisje-usa.json, data/emisje-ue.json) =====================
+# (1) USA — Rada Gubernatorów Fed, tabela 1.46 „New Security Issues, U.S. Corporations” (raz w miesiącu, dane sprzed ok. 4 tygodni): ile firmy zebrały ze sprzedaży nowych papierów,
+#     brutto (bez skupu i spłat), mln USD. Strona pokazuje trzy pełne lata i osiem ostatnich miesięcy, więc starsze miesiące zostają w naszym pliku. Strażnicy: tytuł, jednostka, numery i nazwy
+#     wierszy, sumy grup. Sprawdzone 26.12.2026: X 2026 — akcje 37 064, obligacje 176 673.
+# (2) Strefa euro i kraje UE — EBC, statystyka emisji papierów (CSEC, raz w miesiącu): spółki niefinansowe, emisje minus skup i spłaty, mln EUR: akcje notowane i obligacje. Pełne pobranie trwa
+#     do pół minuty, więc codziennie pytamy tylko o ostatni miesiąc strefy euro. „U2” = strefa euro w aktualnym składzie („I9” kończy się na grudniu 2025). Nie mieszać z (1): tam brutto, tu netto.
+EMU_URL = 'https://www.federalreserve.gov/data/corpsecure/current.htm'
+EMU_WIERSZE = ((8, 'stocks'), (9, 'nonfinancial'), (10, 'financial'), (2, 'bonds'), (6, 'nonfinancial'), (7, 'financial'))   # kolejność w pliku: numer wiersza tabeli i początek nazwy
+EMU_N, EMU_MAX = 61, 1.5e6                  # miesięcy w pliku; mln USD na miesiąc (największy rok 2025: 217 000 średnio)
+EMU_DUE, EMU_PRZED, EMU_PO = (56, 0, 0), 24 * 60, 6 * 60
+EME_URL = 'https://data-api.ecb.europa.eu/service/data/CSEC/M.N.{g}.W0.S11.S1.N.L.F.{f}._Z.EUR._T.M.V.N._T?{q}&format=csvdata&detail=dataonly'
+EME_PAP = (('ak', 'F511._Z'), ('ob', 'F3.T'))
+EME_KRAJE = ('U2', 'AT', 'BE', 'BG', 'CZ', 'DE', 'DK', 'ES', 'FI', 'FR', 'GR', 'HU', 'IE', 'IT', 'LU', 'NL', 'PL', 'PT', 'RO', 'SE')
+EME_N, EME_MIN, EME_MAX = 37, 25, 4e5       # miesięcy w pliku i najmniej; mln EUR na miesiąc
+EME_DUE, EME_PRZED, EME_PO = (38, 0, 0), 24 * 60, 12 * 60
+
+
+def _em_koniec(m):
+    """'RRRR-MM' → ostatni dzień miesiąca."""
+    y, k = int(m[:4]), int(m[5:7])
+    return (datetime.date(y + k // 12, k % 12 + 1, 1) - datetime.timedelta(1)).isoformat()
+
+
+def _em_nr(m):
+    return int(m[:4]) * 12 + int(m[5:7])
+
+
+def parse_emisje_usa(raw):
+    """Strona Fed → (lata, miesiące): {okres: [akcje, niefinansowe, finansowe, obligacje, niefinansowe, finansowe]} w mln USD; okres z brakiem liczby („n.a.”) = brak okresu."""
+    s = raw.decode('utf-8', 'replace')
+    m = re.search(r'<table[^>]*title="New Security Issues, U\.S\. Corporations[^"]*".*?</table>', s, re.S)
+    if not m or 'Millions of dollars' not in s:
+        raise RuntimeError('nieznana strona: brak tabeli emisji albo inna jednostka')
+    W = [[re.sub(r'\s+', ' ', _html.unescape(re.sub(r'<[^>]+>', ' ', re.sub(r'<a\b.*?</a>', '', c, flags=re.S)))).strip() for c in re.findall(r'<t[hd]\b[^>]*>(.*?)</t[hd]>', r, re.S)]
+         for r in re.findall(r'<tr[^>]*>(.*?)</tr>', m[0], re.S)]
+    okr = []
+    for x in (W[0][1:] if W else []):
+        a = re.fullmatch(r'(?:([A-Z][a-z]{2}) )?(20\d\d)', x)
+        if not a or (a[1] and a[1] not in JK_MIES):
+            raise RuntimeError(f'nieznany okres w nagłówku: „{x[:30]}”')
+        okr.append(f'{a[2]}-{JK_MIES[a[1]]:02d}' if a[1] else a[2])
+    R = {int(w[0]): w for w in W[1:] if len(w) == len(okr) + 2 and w[0].isdigit()}
+    for n, nazwa in EMU_WIERSZE:
+        if n not in R or not R[n][1].lower().startswith(nazwa):
+            raise RuntimeError(f'nieznany układ: wiersz {n} to nie „{nazwa}”')
+    lata, mies = {}, {}
+    for i, o in enumerate(okr):
+        v = [_jk_liczba(R[n][i + 2]) for n, _ in EMU_WIERSZE]
+        if any(x is None for x in v):
+            continue
+        if any(not 0 <= x <= EMU_MAX * (12 if len(o) == 4 else 1) for x in v) or abs(v[0] - v[1] - v[2]) > 3 or abs(v[3] - v[4] - v[5]) > 3:
+            raise RuntimeError(f'{o}: liczba poza zakresem albo sumy grup się nie zgadzają')
+        (lata if len(o) == 4 else mies)[o] = [round(x) for x in v]
+    if not lata or len(mies) < 2:
+        raise RuntimeError('brak lat albo miesięcy w tabeli')
+    return lata, mies
+
+
+def build_emisje_usa(prev=None):
+    """data/emisje-usa.json: d = [[RRRR-MM, sześć liczb]] bez luk (najnowszy na końcu), y = [[RRRR, sześć liczb]] — pełne lata z tabeli."""
+    lata, mies = parse_emisje_usa(get_bytes(EMU_URL, timeout=60))
+    for r in ((prev or {}).get('d') or []) if isinstance(prev, dict) else []:
+        if isinstance(r, list) and len(r) == 7:
+            mies.setdefault(r[0], r[1:])   # miesiące, których strona już nie pokazuje; liczby poprawione przez wydawcę mają pierwszeństwo
+    M = sorted(mies)
+    i = max([k for k in range(1, len(M)) if _em_nr(M[k]) - _em_nr(M[k - 1]) != 1], default=0)   # luka = tylko ciąg po luce
+    d = [[m, *mies[m]] for m in M[i:]][-EMU_N:]
+    return _v766_nowszy('Nowe emisje w USA', prev, {'v': 1, 'at': NOW, 'src': 'Board of Governors of the Federal Reserve System — New Security Issues, U.S. Corporations (Table 1.46); data: Securities Data Company and the Board of Governors', 'url': EMU_URL, 'unit': 'mln USD, brutto',
+                                                   'asof': _em_koniec(d[-1][0]), 'cols': ['akcje', 'akcje_niefin', 'akcje_fin', 'obligacje', 'obligacje_niefin', 'obligacje_fin'], 'd': d, 'y': [[r, *lata[r]] for r in sorted(lata)]})
+
+
+def parse_emisje_ue(raw):
+    """Odpowiedź EBC (CSV) → {kraj: {'RRRR-MM': mln EUR}}; pusta liczba = brak miesiąca, nigdy zero."""
+    out = {}
+    for r in csv.DictReader(io.StringIO(raw.decode('utf-8'))):
+        k, m, v = str(r.get('KEY') or '').split('.'), str(r.get('TIME_PERIOD') or ''), str(r.get('OBS_VALUE') or '')
+        if len(k) < 11 or k[0] != 'CSEC' or not re.fullmatch(r'20\d\d-\d\d', m):
+            raise RuntimeError('nieznany układ odpowiedzi EBC')
+        if not re.fullmatch(r'-?\d+(\.\d+)?([eE]-?\d+)?', v):
+            continue
+        if abs(float(v)) > EME_MAX:
+            raise RuntimeError(f'{k[3]} {m}: liczba poza zakresem')
+        out.setdefault(k[3], {})[m] = float(v)
+    return out
+
+
+def build_emisje_ue(prev=None):
+    """data/emisje-ue.json: m = miesiące bez luk, k = {kraj: {'ak': […], 'ob': […]}} w mln EUR (brak = null); strefa euro (U2) musi mieć komplet."""
+    pytaj = lambda g, f, q: parse_emisje_ue(get_bytes(EME_URL.format(g=g, f=f, q=q), timeout=90))   # noqa: E731
+    if isinstance(prev, dict) and prev.get('v') == 1 and prev.get('m') and prev['m'][-1] >= max(pytaj('U2', EME_PAP[0][1], 'lastNObservations=1').get('U2') or ['']):
+        return {**prev, 'at': NOW, 'proba': None}
+    S = {k: pytaj('+'.join(EME_KRAJE), f, 'startPeriod=' + _imf_month_add(NOW[:7], -EME_N - 3)) for k, f in EME_PAP}
+    M = sorted(set(S['ak'].get('U2') or {}) & set(S['ob'].get('U2') or {}))[-EME_N:]
+    if len(M) < EME_MIN or _em_nr(M[-1]) - _em_nr(M[0]) != len(M) - 1:
+        raise RuntimeError(f'strefa euro: {len(M)} miesięcy (min. {EME_MIN}) albo luka')
+    K = {g: {k: [None if S[k][g].get(m) is None else round(S[k][g][m]) for m in M] for k, _ in EME_PAP} for g in EME_KRAJE if g in S['ak'] and g in S['ob']}
+    if len(K) < 12:
+        raise RuntimeError(f'tylko {len(K)} obszarów z danymi')
+    return _v766_nowszy('Nowe emisje w UE', prev, {'v': 1, 'at': NOW, 'src': 'European Central Bank — Securities issues statistics (CSEC)', 'url': 'https://data.ecb.europa.eu/data/datasets/CSEC', 'unit': 'mln EUR, netto', 'asof': _em_koniec(M[-1]), 'm': M, 'k': K})
+
+
+def emisje():
+    """v782: dwie części przebiegu → META['ok']['emisje_usa'] i META['ok']['emisje_ue']."""
+    META['ok']['emisje_usa'] = plyn_czesc('emisje-usa', 'USA: nowe akcje i obligacje firm', build_emisje_usa, EMU_DUE, EMU_PRZED, EMU_PO)
+    META['ok']['emisje_ue'] = plyn_czesc('emisje-ue', 'Strefa euro: nowe akcje i obligacje firm', build_emisje_ue, EME_DUE, EME_PRZED, EME_PO)
+
+
+ZRODLA_META.update({'emisje_usa': 'fed-board', 'emisje_ue': 'ecb'})   # v782: te same instytucje co dotąd — liczba źródeł bez zmian
 
 
 # ===================== v360 (ETF_ZAPAS): zapas dziennych przepływów ETF krypto z plików emitenta + wstrzymanie po blokadzie 403 =====================

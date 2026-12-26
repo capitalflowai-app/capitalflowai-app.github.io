@@ -42212,3 +42212,33 @@ test('v771: kafel stopy — inflacja dochodzi także wtedy, gdy jej plik wczyta 
     assert.ok(mk(L, {data: null}, {f: null}).polNbp().includes('—'));
   }
 });
+/* ===================== v782: nowe akcje i obligacje firm — USA (brutto) oraz strefa euro i kraje UE (netto) ===================== */
+test('v782: nowe emisje — ostatni miesiąc obok średniej z roku, kraje według 12 miesięcy, znak i kolor z pokazanej liczby, brak danych to komunikat', () => {
+  const i0 = html.indexOf('/* ===================== v357 (zwiad 3): PŁYNNOŚĆ DOLARA'), i1 = html.indexOf('/* v782: koniec */', i0); assert.ok(i0 > 0 && i1 > i0);
+  const f0 = html.indexOf('const NF={};'), f1 = html.indexOf('\n', html.indexOf('const k=LANG+d;', f0)), e0 = html.indexOf('const engNum='), c0 = html.indexOf('function mcMon(');
+  const mk = (L, P) => { const errs = [], F = new Function('LANG', 'LOCALE', html.slice(f0, f1) + '\n' + html.slice(e0, html.indexOf('\n', e0)) + '\nreturn {nfmt, engNum};')(L, lq357.LOC);
+    const api = new Function('t', 'escH', 'nfmt', 'engNum', 'engDate', 'instFoot', 'gtI', 'srvJSON', 'renderInst', 'zmOpen', '$', 'LANG', 'LOCALE', 'document', 'console', 'MutationObserver',
+      "'use strict';\n" + html.slice(i0, i1) + '\n' + html.slice(c0, html.indexOf('\n', c0)) + '\nreturn {LQ, lqBlock, emKw, emSuma};')(v96src.tFor(L), v96src.escH, F.nfmt, F.engNum, s => 'D:' + s, x => x, (k, a) => '[' + a + ']',
+      n => ({then(f) { f(P[n] || null); return this; }}), () => {}, () => false, () => null, L, lq357.LOC, {addEventListener() {}}, {error: m => errs.push(String(m))}, function () { this.observe = () => {}; });
+    return {api, errs, txt: k => lq357.txt(api.lqBlock(k))}; };
+  const at = '2026-12-26T14:00:00+00:00', U = {v: 1, at, asof: '2026-10-31', y: [['2024', 152169, 94573, 57596, 1974404, 851212, 1123192], ['2025', 197048, 119771, 77277, 2422062, 1029881, 1392181]],
+    d: [['2026-08', 38108, 26377, 11730, 239327, 114207, 125120], ['2026-09', 7290, 5476, 1814, 294970, 130246, 164724], ['2026-10', 37064, 31476, 5588, 176673, 73717, 102956]]};
+  const m = Array.from({length: 37}, (_, i) => new Date(Date.UTC(2023, 10 + i, 1)).toISOString().slice(0, 7)), c = (a, b) => ({ak: m.map(() => a), ob: m.map(() => b)});
+  const E = {v: 1, at, asof: '2026-11-30', m, k: {U2: c(2000, -1000), DE: c(-300, 40), FR: c(2500, 0), PL: c(70, 10), SE: {ak: m.map((_, i) => i === 36 ? null : 900), ob: m.map(() => 5)}}};
+  const K = mk('pl', {'emisje-usa': U, 'emisje-ue': E}), h = K.txt('em'), g = K.txt('ee'); assert.deepEqual(K.errs, []);
+  assert.ok(/Nowe akcje 37,1 mld USD paź 2026 · miesięczna średnia 2025: 16,4 mld USD Nowe obligacje 176,7 mld USD/.test(h), h);
+  assert.ok(/Akcje razem 37,1 7,3 16,4 12,7 spółki niefinansowe 31,5 5,5 10,0 7,9/.test(h) && /Obligacje razem 176,7 295,0 201,8 164,5/.test(h), h);
+  assert.ok(/Nowe akcje co miesiąc · najwięcej: sie 2026, 38,1 mld USD/.test(h) && /Nowe obligacje co miesiąc · najwięcej: wrz 2026, 295,0 mld USD/.test(h), h);
+  assert.ok(/Akcje: strefa euro \+2,0 mld EUR lis 2026 · suma 12 miesięcy: \+24,0 mld EUR Obligacje: strefa euro −1,0 mld EUR lis 2026 · suma 12 miesięcy: −12,0 mld EUR/.test(g), g);
+  assert.ok(/Najwięcej nowych akcji Francja \+30,0 mld EUR · suma 12 miesięcy Najwięcej wycofanych akcji Niemcy −3,6 mld EUR/.test(g), g);
+  assert.ok(/Strefa euro \+2,0 \+24,0 −1,0 −12,0 Francja \+2,5 \+30,0 0,0 0,0 Polska \+0,1 \+0,8 0,0 \+0,1 Niemcy −0,3 −3,6 0,0 \+0,5 Szwecja — — 0,0 \+0,1/.test(g), g);   /* bez kompletu 12 miesięcy kraj na końcu, z kreską */
+  assert.ok(/class="neu">0,0</.test(K.api.emKw(40)) && /class="neg">−0,1</.test(K.api.emKw(-60)) && K.api.emKw(null).includes('—')); assert.equal(K.api.emSuma(E.k.DE.ak, 10), null); assert.equal(K.api.emSuma(E.k.SE.ak, 36), null);
+  const A = mk('en', {'emisje-usa': U, 'emisje-ue': E}), e = A.txt('em') + A.txt('ee'); assert.ok(/New shares 37\.1 B USD Oct 2026 · monthly average 2025: 16\.4 B USD/.test(e) && /Most new shares France \+30\.0 B EUR · 12-month total/.test(e) && /New shares by month · highest: Aug 2026, 38\.1 B USD/.test(e) && !/[ąęółśżźć]/.test(e), e);
+  for (const z of [null, {...U, asof: '2026-11-30'}, {...U, d: U.d.filter((_, i) => i !== 1)}, {...U, d: U.d.map(r => r.slice(0, 6))}]) assert.ok(/Dane chwilowo niedostępne/.test(mk('pl', {'emisje-usa': z}).txt('em')));
+  for (const z of [null, {...E, m: m.slice(1)}, {...E, k: {...E.k, U2: E.k.SE}}, {...E, k: {DE: E.k.DE}}]) assert.ok(/Dane chwilowo niedostępne/.test(mk('pl', {'emisje-ue': z}).txt('ee')));
+  assert.ok(html.includes("lqBlock==='function'?lqBlock('em'):'';") && html.includes("lqBlock==='function'?lqBlock('ee'):'';"));
+});
+test('v782: żadna funkcja strony nie ma dwóch definicji — druga po cichu zastępuje pierwszą (nowy blok USA nie wyświetlał się, bo jego funkcja nazywała się jak funkcja karty emitentów)', () => {
+  const ile = new Map(); for (const w of html.split('\n')) { const x = /^(?:async )?function (\w+)\s*\(/.exec(w); if (x) ile.set(x[1], (ile.get(x[1]) || 0) + 1); }
+  assert.ok(ile.size > 1500, String(ile.size)); assert.deepEqual([...ile].filter(([, n]) => n > 1), []);
+});

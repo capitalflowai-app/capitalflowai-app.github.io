@@ -10277,13 +10277,14 @@ def plynnosc_kontrola(soma, eu, hf, inst=None, now=None):
 # Trzy pliki zbieracza czytane z plików strony (bez zapytań): (1) wiek dnia danych: rezerwy — środa, wydanie w czwartek 8 dni później (próg 11 dni), dealerzy — środa, wydanie po ok. 15 dniach
 # od poprzedniej środy (19 dni), aukcje — wydania ok. 7. i 22. dnia miesiąca (32 dni); (2) spójność: dni rosnące, liczby w granicach, rekord dealerów nie mniejszy od ostatniej wartości,
 # suma grup kupujących = razem; (3) zgodność z osobnym plikiem tego samego urzędu (aukcje.json — wyniki aukcji): ta sama kwota emisji. Najwyżej ⚠️; brak pliku zgłasza pętla PLIKI.
-for _n_ in ('rezerwy-fed', 'dealerzy', 'aukcje-kto', 'japonia-kto', 'usa-kto'):   # v767: + Japonia i kupujący w USA
+for _n_ in ('rezerwy-fed', 'dealerzy', 'aukcje-kto', 'japonia-kto', 'usa-kto', 'emisje-usa', 'emisje-ue'):   # v767: + Japonia i kupujący w USA
     PLIKI.insert(PLIKI.index('krypto-dzien'), _n_)   # przed plikami krypto dziennie (test: PLIKI[-2:] bez zmian)
     LIMIT_MIN[_n_] = 48 * 60
-AW_BEZ_BLEDU.update({k_: 'pieniądz i dług USA — część z błędem zostaje z datą (v766); wiek danych w wierszu świeżości' for k_ in ('rezerwy_fed', 'dealerzy', 'aukcje_kto', 'japonia_kto', 'usa_kto')})
+AW_BEZ_BLEDU.update({k_: 'pieniądz i dług USA — część z błędem zostaje z datą (v766); wiek danych w wierszu świeżości' for k_ in ('rezerwy_fed', 'dealerzy', 'aukcje_kto', 'japonia_kto', 'usa_kto', 'emisje_usa', 'emisje_ue')})
 PUK_ETYKIETA = {'rezerwy-fed': 'USA: rezerwy banków w Fed (tygodniowo, stan na środę)', 'dealerzy': 'USA: obligacje u głównych dealerów (tygodniowo)', 'aukcje-kto': 'USA: kto kupuje na aukcjach (dwa razy w miesiącu)',
-                'japonia-kto': 'Japonia: kto inwestuje za granicą (miesięcznie)', 'usa-kto': 'USA: kto kupuje akcje i obligacje (kwartalnie)'}
-PUK_DNI = {'rezerwy-fed': 11, 'dealerzy': 19, 'aukcje-kto': 32, 'japonia-kto': 48, 'usa-kto': 178}   # Japonia: miesiąc danych wychodzi ok. 8. dnia następnego miesiąca; USA: kwartał wychodzi ok. 71 dni po końcu, więc przed następnym ma ok. 163 dni
+                'japonia-kto': 'Japonia: kto inwestuje za granicą (miesięcznie)', 'usa-kto': 'USA: kto kupuje akcje i obligacje (kwartalnie)',
+                'emisje-usa': 'USA: nowe akcje i obligacje firm (miesięcznie)', 'emisje-ue': 'Strefa euro i kraje UE: nowe akcje i obligacje firm (miesięcznie)'}
+PUK_DNI = {'rezerwy-fed': 11, 'dealerzy': 19, 'aukcje-kto': 32, 'japonia-kto': 48, 'usa-kto': 178, 'emisje-usa': 70, 'emisje-ue': 70}   # Japonia: miesiąc danych wychodzi ok. 8. dnia następnego miesiąca; USA: kwartał wychodzi ok. 71 dni po końcu, więc przed następnym ma ok. 163 dni
 PUK_SUMA_MLN = 5.0      # mln: osiem grup zaokrąglonych do miliona wobec sumy
 PUK_ZGODA_MLN = 60.0    # mln: kwota tej samej emisji w dwóch plikach (w 10 emisjach z XI–XII 2026 największa różnica 4)
 
@@ -10315,6 +10316,14 @@ def pieniadz_usa_kontrola(files, now=None):
             m = [int(r[0][:4]) * 4 + int(r[0][5:7]) // 3 for r in D if isinstance(r, list) and len(r) == 3 and _pl_k_dzien(r[0]) and all(isinstance(g, list) and len(g) == len(j.get(k_) or []) and all(_pl_k_num(x) is not None for x in g) for k_, g in zip(('ak', 'ob'), r[1:]))]
             if not m or len(m) != len(D) or m != list(range(m[0], m[0] + len(m))) or D[-1][0] != j.get('asof'):
                 zle.append(f'{lab}: kwartały z luką, nieczytelne albo inne niż dzień danych')
+            continue
+        if n in ('emisje-usa', 'emisje-ue'):   # v782: miesiące po kolei, w USA także sumy grup; ostatni miesiąc = dzień danych
+            D = j.get('d') if isinstance(j.get('d'), list) else []
+            M = [r[0] for r in D if isinstance(r, list) and len(r) == 7 and all(_pl_k_num(x) is not None for x in r[1:]) and abs(r[1] - r[2] - r[3]) <= 3 and abs(r[4] - r[5] - r[6]) <= 3] if n == 'emisje-usa' else j.get('m') or []
+            m = [int(x[:4]) * 12 + int(x[5:7]) for x in M if re.fullmatch(r'\d{4}-\d{2}', str(x))]
+            ile = len(D) if n == 'emisje-usa' else len(((j.get('k') or {}).get('U2') or {}).get('ak') or [])
+            if not m or len(m) != ile or m != list(range(m[0], m[0] + len(m))) or M[-1] != str(j.get('asof'))[:7]:
+                zle.append(f'{lab}: miesiące z luką, nieczytelne albo inne niż dzień danych')
             continue
         if n != 'aukcje-kto':
             D = j.get('d') if isinstance(j.get('d'), list) else []
