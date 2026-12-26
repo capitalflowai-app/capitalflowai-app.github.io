@@ -26522,6 +26522,12 @@ def pr_fixing_utc(day):
     return datetime.datetime(day.year, day.month, day.day, 12 if summer else 13, 10, tzinfo=datetime.timezone.utc)
 
 
+def pr_ecb_wolne(d):
+    """v783: stałe dni bez kursu EBC (system TARGET zamknięty): 1.01, Wielki Piątek, Poniedziałek Wielkanocny, 1.05, 25 i 26.12 — nie ma o co pytać."""
+    w = wyg_wielkanoc(d.year)
+    return (d.month, d.day) in ((1, 1), (5, 1), (12, 25), (12, 26)) or d in (w - datetime.timedelta(days=2), w + datetime.timedelta(days=1))
+
+
 def _pr_ecb_csv(url, cnt):
     """Zapytanie CSV do EBC: odstęp ECB_SLEEP od poprzedniego zapytania do EBC (wspólny z resztą zbieracza), limit i koniec budżetu jak
     w pr_get (_pr_send: przekroczenie czasu uciętego przez budżet = PrBudget, nie awaria)."""
@@ -26740,7 +26746,8 @@ def _pr_hist_kr(rows, nod, rates, now, cnt, notes, tries=None):
     have = {r[0] for r in rows}
     cands = [d for d in (today - datetime.timedelta(days=i) for i in range(PR_KEEP_KR + 1))
              if d >= first and d.weekday() < 5 and d.isoformat() not in have and d.isoformat() not in nod]
-    batch = cands[:PR_BACK_KR * 2]            # ok. 3 tygodnie dni roboczych: starczy na PR_BACK_KR dni z kursem mimo świąt
+    nod.update(d.isoformat() for d in cands[:PR_BACK_KR * 2] if pr_ecb_wolne(d))   # v783: święto znane z góry — bez pytania
+    batch = [d for d in cands if not pr_ecb_wolne(d)][:PR_BACK_KR * 2]            # ok. 3 tygodnie dni roboczych: starczy na PR_BACK_KR dni z kursem mimo świąt
     R = dict(rates)
     try:
         need = [d for d in batch if d.isoformat() not in R and d <= today - datetime.timedelta(days=1)]

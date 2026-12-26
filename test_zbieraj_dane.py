@@ -16124,13 +16124,13 @@ class PremieKoreaV129(unittest.TestCase):
             self.assertGreaterEqual(min(b - a for a, b in zip(ts, ts[1:])), gap - 1e-9, f'{host}: odstęp między zapytaniami')
 
     def test_history_holiday_range_404(self):
-        prev = self.prev_full(h_kr=self.kr_full(skip=('2025-12-25', '2025-12-26')))
-        eb = self.ebc(skip=('2025-12-25', '2025-12-26'))
+        prev = self.prev_full(h_kr=self.kr_full(skip=('2025-12-29', '2025-12-30')))
+        eb = self.ebc(skip=('2025-12-29', '2025-12-30'))
         rk = self.rk()
         out = self.bp(rk, eb, prev)
-        self.assertEqual(len(eb.urls), 2); self.assertEqual(out['nod'], ['2025-12-25', '2025-12-26'], 'HTTP 404 dla zakresu samych świąt = dni bez kursu')
+        self.assertEqual(len(eb.urls), 2); self.assertEqual(out['nod'], ['2025-12-29', '2025-12-30'], 'HTTP 404 dla całego zakresu = dni bez kursu')
         self.assertEqual(len(rk.urls), 9, 'bez zapytań giełd o święta'); self.assertEqual(out['bledy'], {})
-        eb2 = self.ebc(skip=('2025-12-25', '2025-12-26'))
+        eb2 = self.ebc(skip=('2025-12-29', '2025-12-30'))
         self.bp(self.rk(), eb2, out, now=self.NOW + datetime.timedelta(minutes=70))
         self.assertEqual(len(eb2.urls), 1, 'następny przebieg — tylko kurs na żywo')
         import urllib.error as _ue
@@ -16146,7 +16146,7 @@ class PremieKoreaV129(unittest.TestCase):
         """v128.1: awaria samej historii Korei — pierwszy raz notatka (ponowienie w następnym przebiegu), ten sam błąd w kolejnym przebiegu =
         błąd zbieracza; bledy w pliku w obu przypadkach; odczyt na żywo z błędem od razu w błędach."""
         import urllib.error as _ue
-        prev = self.prev_full(h_kr=self.kr_full(skip=('2025-12-25', '2025-12-26')))
+        prev = self.prev_full(h_kr=self.kr_full(skip=('2025-12-29', '2025-12-30')))
 
         def ebc_err(url, headers=None, timeout=60):
             if 'startPeriod' in url:
@@ -16162,7 +16162,7 @@ class PremieKoreaV129(unittest.TestCase):
         self.assertEqual(len(zd.META['errors']), 1, 'ta sama awaria drugi raz z rzędu = błąd'); self.assertIn('historia Korei', zd.META['errors'][0])
         self.assertFalse(any('ponowienie w następnym przebiegu' in n for n in zd.META['notes']))
         zd.META['errors'].clear(); zd.META['notes'].clear()
-        out3 = self.bp(self.rk(), self.ebc(skip=('2025-12-25', '2025-12-26')), out2, now=self.NOW + datetime.timedelta(minutes=40))
+        out3 = self.bp(self.rk(), self.ebc(skip=('2025-12-29', '2025-12-30')), out2, now=self.NOW + datetime.timedelta(minutes=40))
         self.assertNotIn('h_kr', out3['bledy']); self.assertEqual(zd.META['errors'], [], 'po naprawie — bez błędu')
 
     def test_budget_late_and_deadline(self):
@@ -97386,3 +97386,23 @@ class NoweEmisjeV782(unittest.TestCase):
         for zepsuj in (lambda f: f['emisje-usa']['d'].pop(1), lambda f: f['emisje-usa']['d'][0].__setitem__(1, 700), lambda f: f['emisje-ue']['m'].pop(5), lambda f: f['emisje-ue'].update(asof='2026-12-31')):
             f = json.loads(json.dumps(F)); zepsuj(f); self.assertEqual(len([z for z in k.pieniadz_usa_kontrola(f, T(2026, 12, 27))['spojnosc'] if 'miesiące' in z]), 1)
         for n in ('emisje-usa', 'emisje-ue'): self.assertIn(n, k.PLIKI); self.assertIn(n.replace('-', '_'), k.AW_BEZ_BLEDU)
+
+
+class SwietaEbcV783(unittest.TestCase):
+    """v783: w stałe święta banku centralnego nie ma kursu, więc historia premii Korei o nie nie pyta (26.12.2026: na pytanie o 25.12 serwer nie odpowiadał ponad 40 s, w każdym przebiegu)."""
+
+    def test_stale_dni_bez_kursu(self):
+        dni = [datetime.date(2025, 12, 20) + datetime.timedelta(days=i) for i in range(400)]
+        self.assertEqual([d.isoformat() for d in dni if zd.pr_ecb_wolne(d) and d.weekday() < 5],
+                         ['2025-12-25', '2025-12-26', '2026-01-01', '2026-04-03', '2026-04-06', '2026-05-01', '2026-12-25', '2027-01-01'], 'te same dni, które bank sam potwierdził brakiem kursu (plik z 26.12.2026)')
+
+    def test_swieto_bez_zapytania(self):
+        T = PremieKoreaV129('test_history_holiday_range_404'); T.setUp(); self.addCleanup(T.doCleanups)
+        pyt = []
+
+        def ebc(url, headers=None, timeout=60):
+            pyt.append(url)
+            if 'startPeriod' in url: raise TimeoutError('The read operation timed out')
+            return T.ebc()(url)
+        out = T.bp(T.rk(), ebc, T.prev_full(h_kr=T.kr_full(skip=('2025-12-25', '2025-12-26'))))
+        self.assertEqual((len(pyt), out['nod'], out['bledy']), (1, ['2025-12-25', '2025-12-26'], {}), 'jedno pytanie o kurs na żywo, święta zapamiętane bez pytania')
