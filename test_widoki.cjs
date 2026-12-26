@@ -42281,3 +42281,22 @@ test('v787: Norwegia — ostatni kwartał, suma 4 kwartałów, wartość w koron
   for (const z of [null, {...G, asof: '2026-12-31'}, {...G, d: G.d.filter((_, i) => i !== 40)}, {...G, d: G.d.map((r, i) => i === 40 ? [r[0], null, r[2], r[3], r[4]] : r)}]) assert.ok(/Dane chwilowo niedostępne/.test(mk('pl', {norwegia: z}).txt('nog')));
   assert.ok(html.includes("lqBlock==='function'?lqBlock('nog'):'';"));
 });
+/* ===================== v788: spis treści długiej karty z danymi urzędowymi ===================== */
+test('v788: spis treści karty #inst — pozycja na każdy blok z gotowego HTML, kliknięcie przenosi do bloku i z powrotem, krótka karta bez spisu', () => {
+  const i0 = html.indexOf('const INS_MIN='), i1 = html.indexOf('/* v788: koniec */', i0); assert.ok(i0 > 0 && i1 > i0);
+  const mk = L => { const skok = [], cel = {}; const api = new Function('t', 'document', 'st', html.slice(i0, i1) + '\nreturn {instSpis, insClick};')(v96src.tFor(L),
+    {addEventListener() {}, querySelector: q => cel[q] || null}, {anim: false}); return {...api, skok, cel}; };
+  const blok = n => `<h3 class="mtxt"${n === 8 ? ' id="inst-jpx"' : ''}><span class="icos">F${n}</span><b>Blok "${n}" <small>x</small></b></h3><p>treść ${n}</p>`, dl = Array.from({length: 9}, (_, i) => blok(i)).join('') + '<h3 class="mtxt">bez tytułu</h3>';
+  const A = mk('pl'), s = A.instSpis(dl), nav = s.slice(0, s.indexOf('</nav>'));
+  assert.ok(/^<nav class="ins-s" data-ins="s" tabindex="-1" aria-label="Spis treści"><b>Spis treści<\/b>/.test(s), s.slice(0, 200));
+  const poz = [...nav.matchAll(/<button type="button" data-insk="(\d+)" title="([^"]*)">(.*?)<span class="ins-n">([^<]*)<\/span><\/button>/g)].map(m => [m[1], m[3], m[4]]);
+  const nag = [...s.matchAll(/<h3 class="mtxt"(?: id="inst-jpx")? data-ins="(\d+)" tabindex="-1"><span class="icos">(F\d)<\/span>/g)].map(m => [m[1], m[2]]);
+  assert.equal(poz.length, 9); assert.deepEqual(poz.map(p => [p[0], p[1].replace(/<[^>]*>/g, '')]), nag); assert.equal(poz[3][2], 'Blok &quot;3&quot; x');
+  assert.equal((s.match(/data-insk="s"/g) || []).length, 9, 'przy każdym bloku powrót do spisu'); assert.ok(s.includes('<h3 class="mtxt">bez tytułu</h3>') && s.includes('<p>treść 8</p>'));
+  const kr = Array.from({length: 7}, (_, i) => blok(i)).join(''); assert.equal(A.instSpis(kr), kr);
+  assert.ok(/aria-label="Contents"><b>Contents<\/b>/.test(mk('en').instSpis(dl)) && /title="Back to contents"/.test(mk('en').instSpis(dl)));
+  const klik = k => A.insClick({target: {closest: q => q === '[data-insk]' ? {getAttribute: () => k} : null}});
+  for (const k of ['4', 's']) A.cel['#inst [data-ins="' + k + '"]'] = {scrollIntoView: o => A.skok.push(k + o.block + o.behavior), focus: () => A.skok.push('f' + k)};
+  klik('4'); klik('s'); klik('77'); A.insClick({target: {closest: () => null}}); A.insClick(null); assert.deepEqual(A.skok, ['4startinstant', 'f4', 'sstartinstant', 'fs']);
+  const r = html.slice(html.indexOf('function renderInst(){'), i0); assert.ok(r.includes('const nagl=html.length;') && r.includes("el.innerHTML=typeof instSpis==='function'?html.slice(0,nagl)+instSpis(html.slice(nagl)):html;"));
+});

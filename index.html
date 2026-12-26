@@ -1470,6 +1470,17 @@ textarea.kt-f{min-height:110px;resize:vertical}
 #inst .spw-v{text-align:right;font-variant-numeric:tabular-nums;font-size:12px;white-space:nowrap}
 #inst .spw-v small{margin-left:6px;font-size:11px;color:var(--dim)}#inst .spw-v small.pos{color:var(--gr-tx)}#inst .spw-v small.neg{color:var(--rd-tx)}#inst .spw-v small.neu{color:var(--yl-tx)}
 @media (max-width:520px){#inst .spw-r{grid-template-columns:minmax(0,104px) minmax(0,1fr) 88px;gap:6px;font-size:12px}}
+/* v788: spis treści długiej karty z danymi urzędowymi */
+#inst .ins-s{margin:12px 0 16px;padding:12px 14px;background:var(--panel-2);border:1px solid var(--line-2);border-radius:12px}
+#inst .ins-s>b{display:block;margin:0 0 6px;font-size:12.5px;color:var(--mut)}
+#inst .ins-s>div{columns:3 300px;column-gap:20px}
+#inst .ins-s button{display:flex;align-items:center;gap:6px;width:100%;min-height:28px;padding:2px 0;border:0;background:none;color:var(--tx);font-size:12.5px;text-align:left;cursor:pointer;break-inside:avoid}
+#inst .ins-s .icos{flex:none;margin:0}
+#inst .ins-n{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#inst .ins-s button:hover .ins-n{text-decoration:underline}
+#inst .ins-u{margin-left:8px;padding:0 7px;min-height:20px;border:1px solid var(--line-2);border-radius:999px;background:none;color:var(--mut);font-size:11px;line-height:18px;cursor:pointer}
+#inst .ins-u:hover{color:var(--tx)}
+#inst [data-ins]{scroll-margin-top:14px;outline-offset:3px}
 /* v366 (F2Z2): stopy realne (sortowanie tabeli stóp, wykres stóp realnych) i nastroje gospodarki — tylko zmienne motywu */
 #inst .etft td .cell .dn-i{white-space:nowrap}#inst .sr-sk-t{margin:10px 0 4px}#inst .sr-sk{margin:0 0 12px;padding-left:18px;line-height:1.5;color:var(--tx)}#inst .sr-sk li{margin:3px 0}
 #inst .sr-sort{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:8px 0 2px}
@@ -4879,6 +4890,9 @@ for(const l in EXTRA422)if(I18N[l])Object.assign(I18N[l],EXTRA422[l]);
 /* v787: Norwegia — zakupy państwowego funduszu majątkowego */
 const EXTRA423={"pl":{"nog787.t":"Norwegia: co kupuje państwowy fundusz majątkowy","nog787.sub":"Norwegia lokuje pieniądze z ropy i gazu w akcjach i obligacjach na całym świecie. Plus: kupiła więcej, niż sprzedała. Minus: sprzedała więcej, niż kupiła.","nog787.u":"mld NOK","nog787.k.ak":"Akcje zagraniczne","nog787.k.ob":"Obligacje zagraniczne","nog787.k.wpl":"Wpłaty z ropy i gazu","nog787.k.maj":"Wartość akcji i obligacji","nog787.k.n":"{q} · 4 kwartały: {v} mld NOK","nog787.k.usd":"ok. {v} mld USD","nog787.h.tab":"Ostatnie kwartały (mld NOK)","nog787.c.kw":"Kwartał","nog787.c.ak":"Akcje","nog787.c.ob":"Obligacje","nog787.c.wpl":"Wpłaty","nog787.c.akw":"Wartość akcji","nog787.c.obw":"Wartość obligacji","nog787.h.ak":"Akcje, suma 4 kwartałów","nog787.h.ob":"Obligacje, suma 4 kwartałów","nog787.note":"Razem z niewielką częścią majątku państwa poza funduszem"},"en":{"nog787.t":"Norway: what the sovereign wealth fund buys","nog787.sub":"Norway invests its oil and gas money in shares and bonds around the world. Plus: it bought more than it sold. Minus: it sold more than it bought.","nog787.u":"B NOK","nog787.k.ak":"Foreign shares","nog787.k.ob":"Foreign bonds","nog787.k.wpl":"Oil and gas money paid in","nog787.k.maj":"Value of shares and bonds","nog787.k.n":"{q} · 4 quarters: {v} B NOK","nog787.k.usd":"about {v} B USD","nog787.h.tab":"Recent quarters (B NOK)","nog787.c.kw":"Quarter","nog787.c.ak":"Shares","nog787.c.ob":"Bonds","nog787.c.wpl":"Paid in","nog787.c.akw":"Share value","nog787.c.obw":"Bond value","nog787.h.ak":"Shares, 4-quarter total","nog787.h.ob":"Bonds, 4-quarter total","nog787.note":"Includes a small part of state assets held outside the fund"}};
 for(const l in EXTRA423)if(I18N[l])Object.assign(I18N[l],EXTRA423[l]);
+/* v788: spis treści długiej karty */
+const EXTRA424={"pl":{"is788.t":"Spis treści","is788.up":"Do spisu treści"},"en":{"is788.t":"Contents","is788.up":"Back to contents"}};
+for(const l in EXTRA424)if(I18N[l])Object.assign(I18N[l],EXTRA424[l]);
 
 /* v151: ze słowników usunięto klucze, których kod strony nie czyta (150 kluczy: dawne podpisy źródeł i teksty bez użycia); lista i strażnik: testy v151 w test_widoki.cjs */
 /* v152: ze słowników usunięto wpisy zasłonięte (tekst, który później nakładany słownik zastępuje w tym samym języku — widz go nigdy nie widział); kolejność nakładania = kolejność linii for(…); strażnik: testy v152 w test_widoki.cjs */
@@ -7357,6 +7371,7 @@ function renderInst(){
     eV=(v,u)=>iN(v)?engNum(v)+' '+t(u):'—',xV=(v,u)=>iN(v)?t('inst.exact',{v:engNum(v)+' '+t(u)}):'',sM=v=>{const s=instMld(Math.abs(v));return instSign(v,s)+s;},
     sN=(v,d)=>{const s=nfmt(Math.abs(v),d);return instSign(v,s)+s;},sE=v=>{const s=engNum(Math.abs(v));return instSign(v,s)+s;};
   let html=`<div class="etfh"><div><h2>${I('g','globe')}${t('inst.t')}</h2><p class="pnote">${t('inst.sub')}</p></div><div class="etfb"><span class="live on"><i></i>${t('inst.file',{t:at})}</span></div></div>`;
+  const nagl=html.length;   /* v788: nagłówek karty; pod nim spis treści */
   html+=typeof flowOverview==='function'?flowOverview():'';   /* v75: przegląd zmierzonych przepływów na samym początku */
   html+=spBlock();   /* v52: stopy banków centralnych na początku — główny motor krótkoterminowych przepływów */
   html+=typeof gpBlock==='function'?gpBlock():'';   /* v720: wzrost PKB i bezrobocie krajów */
@@ -7492,8 +7507,24 @@ function renderInst(){
   html+=typeof jpxHtml==='function'?jpxHtml():'';   /* v137: C2. Japonia — kto kupuje i sprzedaje akcje na giełdzie (plik data/jpx.json) */
   html+=`<details class="etfd"><summary>${t('eng.notsays')}</summary><p class="pnote">${t('inst.not1')}</p><p class="pnote">${t('inst.not2')}</p><p class="pnote">${t('inst.not3')}</p></details>`;
   html+=`<p class="pfoot">${t('inst.file',{t:at})} · ${t('eng.disclaimer')}</p>`;   /* v473: bez zdania o sposobie odświeżania — zostaje data pliku */
-  el.innerHTML=html;el.hidden=false;
+  el.innerHTML=typeof instSpis==='function'?html.slice(0,nagl)+instSpis(html.slice(nagl)):html;el.hidden=false;
 }
+/* ===================== v788: SPIS TREŚCI karty z danymi urzędowymi (#inst) =====================
+   Karta ma ponad 40 bloków (ok. 30 ekranów), więc na górze jest lista tematów: kliknięcie przenosi do bloku, strzałka przy nagłówku bloku — z powrotem do listy. Lista powstaje
+   z nagłówków gotowego HTML (flaga i tytuł), dlatego nowy blok trafia do niej sam, a bloku bez danych w niej nie ma. Mniej niż INS_MIN bloków = karta bez spisu.
+   Skok jest natychmiastowy: płynne przewijanie przez ok. 30 ekranów potrafiło nie dojechać do celu. */
+const INS_MIN=8;
+function instSpis(h){const L=[],up=t('is788.up');
+  const x=h.replace(/<h3 class="mtxt"([^>]*)>([\s\S]*?)<\/h3>/g,(m,a,w)=>{const b=/<b>([\s\S]*?)<\/b>/.exec(w);if(!b)return m;
+    L.push({ik:w.slice(0,b.index),n:b[1].replace(/<[^>]*>/g,'').replace(/"/g,'&quot;').trim()});
+    return `<h3 class="mtxt"${a} data-ins="${L.length-1}" tabindex="-1">${w}<button type="button" class="ins-u" data-insk="s" title="${up}" aria-label="${up}">↑</button></h3>`;});
+  return L.length<INS_MIN?h:`<nav class="ins-s" data-ins="s" tabindex="-1" aria-label="${t('is788.t')}"><b>${t('is788.t')}</b><div>${
+    L.map((o,i)=>`<button type="button" data-insk="${i}" title="${o.n}">${o.ik}<span class="ins-n">${o.n}</span></button>`).join('')}</div></nav>`+x;}
+function insClick(e){const b=e&&e.target&&e.target.closest?e.target.closest('[data-insk]'):null;if(!b)return;
+  const c=document.querySelector('#inst [data-ins="'+b.getAttribute('data-insk')+'"]');if(!c)return;
+  c.scrollIntoView({behavior:'instant',block:'start'});try{c.focus({preventScroll:true});}catch(x){}}
+try{document.addEventListener('click',insClick);}catch(e){}
+/* v788: koniec */
 /* v96-gt: ikony w tabelach GLOBAL — początek. Flagi krajów i regionów, waluty, glify, loga monet przez funkcje v96.
    W funkcjach zawsze: const I=typeof gtI==='function'?gtI:(k,a,c)=>k==='w'?c:''; — testy uruchamiają wycinki kodu bez tych funkcji;
    wtedy nie ma ikon ani kolorów, a wynik jest taki jak przed v96 (nigdy błąd).
