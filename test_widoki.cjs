@@ -42264,7 +42264,7 @@ test('v789: dług państw i ceny mieszkań — kafle, zdania, wykresy krajów i 
   const bez = mk('pl', {mieszkania: M}).txt('mie'); assert.ok(/Chiny — brak/i.test(bez) && !/stats\.gov\.cn/.test(bez) && !/Chiny \(/.test(bez), bez);
   const e = mk('en', {'dlug-panstw': D, mieszkania: M, 'mieszkania-chiny': C}), en = e.txt('dlp') + e.txt('mie'); assert.deepEqual(e.errs, []); assert.ok(/Public debt and budget balance .*Poland 66\.6% 2026 · a year earlier 59\.7%/.test(en) && /House prices around the world/.test(en) && !/[ąęółśżźć]|undefined|\{\w+\}/.test(en), en);
   for (const [k, zle] of [['dlp', {'dlug-panstw': {...D, rok: '2026'}}], ['dlp', {'dlug-panstw': {...D, k: {...K, PL: [1, null, 2, 3, 4]}}}], ['dlp', {}], ['mie', {mieszkania: {...M, k: {...MK, US: {q: '2026', n: 1}}}}], ['mie', {mieszkania: {...M, v: 2}}]]) assert.ok(/Dane chwilowo niedostępne/.test(mk('pl', zle).txt(k)), k);
-  assert.ok(html.includes("?lqBlock('dlp')+lqBlock('mie')+lqBlock('rec'):'';"));
+  assert.ok(html.includes("?lqBlock('dlp')+lqBlock('mie')+lqBlock('rec')+lqBlock('han'):'';"));
   const Saf = {DisplayNames: class { of(c) { return {CN: 'Chiny kontynentalne', HK: 'SRA Hongkong (Chiny)', MO: 'SRA Makau (Chiny)'}[c] || 'inny'; } }}; new Function('Intl', V741_DN)(Saf);
   assert.deepEqual(['CN', 'HK', 'MO', 'PL'].map(c => new Saf.DisplayNames(['pl-PL'], {type: 'region'}).of(c)), ['Chiny', 'Hongkong', 'Makau', 'inny'], 'jedna nazwa kraju w Safari, Chrome i Firefoksie'); assert.deepEqual(['CN', 'HK', 'MO'].map(c => new Saf.DisplayNames(['en-US'], {type: 'region'}).of(c)), ['China', 'Hong Kong', 'Macao']);
   assert.ok(html.includes(':root[data-theme="light"] img[src*="img/flagi/"]{outline:1px solid '), 'jasny motyw: flaga z białą częścią ma brzeg');
@@ -42361,4 +42361,32 @@ test('v795: pasek o opóźnionych danych — zmiana języka od razu zmienia jego
   const go = mk({getElementById: () => el}, {meta: {at: '2026-12-26T07:15:00Z'}}, {now: () => NOW, parse: Date.parse}, S);
   go('pl'); assert.equal(el.textContent, 'Dane sprzed ponad 100 min'); assert.equal(el.hidden, false);
   go('en'); assert.equal(el.textContent, 'Data over 100 min old');
+});
+
+
+/* ===================== v796: handel światowy ===================== */
+test('v796: handel światowy — kafle, regiony z największym wzrostem i spadkiem, załamania handlu, wykresy; spadek, brak rekordu i zły plik', () => {
+  const i0 = html.indexOf('/* ===================== v357 (zwiad 3): PŁYNNOŚĆ DOLARA'), i1 = html.indexOf('/* v796: koniec */', i0), g0 = html.indexOf("const GP={d:null},GP_KAF="), g1 = html.indexOf('function gpZdania(', g0); assert.ok(i0 > 0 && i1 > i0 && g0 > 0 && g1 > g0);
+  const f0 = html.indexOf('const NF={};'), f1 = html.indexOf('\n', html.indexOf('const k=LANG+d;', f0)), e0 = html.indexOf('const engNum='), k0 = html.indexOf('function kalPer('), n0 = html.indexOf('const rrNum='), r0 = html.indexOf('function instRow(');
+  const mk = (L, P) => { const errs = [], B = [], F = new Function('LANG', 'LOCALE', html.slice(f0, f1) + '\n' + html.slice(e0, html.indexOf('\n', e0)) + '\nreturn {nfmt, engNum};')(L, lq357.LOC);
+    const api = new Function('t', 'escH', 'nfmt', 'engNum', 'engDate', 'instFoot', 'rrI', 'srvJSON', 'renderInst', 'zmOpen', '$', 'LANG', 'LOCALE', 'document', 'console', 'MutationObserver', 'wkBars', 'wkLines', 'kalLoc',
+      "'use strict';\n" + html.slice(n0, html.indexOf('\n', html.indexOf('const rrMi=', n0))) + '\n' + html.slice(r0, html.indexOf('\n}', r0) + 2) + '\n' + html.slice(k0, html.indexOf('/* ---------- pasek 14 dni', k0)) + '\n' + html.slice(g0, g1) + '\n' + html.slice(i0, i1) + '\nreturn {lqBlock, LQ};')(v96src.tFor(L), v96src.escH, F.nfmt, F.engNum,
+      s => 'D:' + s, x => x, () => (k, a, c) => k === 'w' ? (a > 0 ? '▲' : a < 0 ? '▼' : '●') + c : '[' + a + ']', n => ({then(f) { f(P[n] || null); return this; }}), () => {}, () => false, () => null, L, lq357.LOC, {addEventListener() {}}, {error: m => errs.push(String(m))}, function () { this.observe = () => {}; },
+      (X, o) => { B.push({X, o}); return '<i>słupki</i>'; }, (X, o) => { B.push({X, o}); return '<i>linie</i>'; }, () => lq357.LOC[L]);
+    return {errs, B, api, txt: () => lq357.txt(api.lqBlock('han'))}; };
+  const h = Array.from({length: 322}, (_, i) => 50 + i * 0.2), reg = {e6: [-1.2, 0.6, -0.5], us: [1.4, 23.1, 1.7], gb: [6.5, 2.6, 1.9], jp: [3.8, 3.6, 2.1], a3: [27.1, 19.5, 13], r2: [2.9, 4.1, 1.1], cn: [14.4, 5.3, 5.2], a5: [24.2, 17.4, 6], t1: [-7.9, 1.2, -0.2], l1: [12.7, 13.1, 0.8], f3: [5.1, -15.4, -9.6]};
+  const D = {v: 1, at: '2026-12-26T13:00:00+00:00', asof: '2026-10-31', od: '2000-01', h, c: h, p: h, k: {h: [2, 3.2, 10.9], c: [0.4, 2.2, 13.4], p: [0, 1.2, 2.8]}, h3: 8.4, sp: [['2008-07', '2009-03', -20.4, '2012-03'], ['2018-10', '2020-04', -19.6, '2021-03']], zg: 0.06, reg};
+  const R = mk('pl', {'handel-swiatowy': D}), x = R.txt(); assert.deepEqual(R.errs, []);
+  assert.ok(/Handel światowy .*Handel towarami \(ilość\) ?▲\+10,9% rok do roku, październik 2026 ostatnie 3 mies\. do poprzednich 3: \+3,2% Ceny towarów w handlu, w dolarach ?▲\+13,4% .*Produkcja przemysłowa świata ?▲\+2,8% .*\+1,2% Handel wobec rekordu ?rekord najwięcej od 2000 roku/.test(x), x);
+  assert.ok(/przepłynęło o 8,4% więcej towarów niż rok wcześniej\. Eksport – największy wzrost: bogata Azja bez Japonii \+27,1%, rozwijająca się Azja bez Chin \+24,2%, Chiny \+14,4%\. Największy spadek: Europa Wschodnia i WNP −7,9%, strefa euro −1,2%\. Import – największy wzrost: USA \+23,1%, bogata Azja bez Japonii \+19,5%, rozwijająca się Azja bez Chin \+17,4%\. Największy spadek: Afryka i Bliski Wschód −15,4%\. Od 2000 roku handel załamał się 2 razy: o 20,4% \(dołek: marzec 2009\), o 19,6% \(dołek: kwiecień 2020\)\./.test(x), x);
+  assert.ok(!/undefined|NaN|\{\w+\}/.test(x), x); assert.equal(R.B.length, 3); const [l, e, p] = R.B;
+  assert.deepEqual([l.X.length, l.X[0].d.length, l.o.dt(l.X[0].d[321][0]), l.o.dx(l.X[0].d[0][0]), l.o.zero], [2, 322, 'październik 2026', '2000', false]);
+  assert.deepEqual([e.X.length, e.X[0].vs, lq357.txt(e.X[0].l), e.X[10].vt, e.X[10].tip], [11, [27.1, 19.5], '[globe]bogata Azja bez Japonii', '−7,9% / +1,2%', 'Europa Wschodnia i WNP: eksport −7,9%, import +1,2%']); assert.deepEqual([p.X[0].v, p.X[10].v, p.X[10].vt], [13, -9.6, '−9,6%']);
+  assert.deepEqual(l.X.map(s => s.cls), ['dm-n', 'dm-r']); for (const c of ['dm-n', 'dm-r']) assert.ok(new RegExp('#inst \\.wk-ch \\.' + c + '\\{--k:').test(html), 'kolor linii: ' + c);   // obie linie muszą mieć własny kolor w tej karcie
+  const st = z => { const r = mk('pl', {'handel-swiatowy': {...D, ...z}}), s = r.txt(); assert.deepEqual(r.errs, []); return s; };
+  assert.ok(/o 3,1% mniej towarów/.test(st({h3: -3.1}))); assert.ok(/tyle samo towarów/.test(st({h3: 0}))); assert.ok(!/załamał się/.test(st({sp: D.sp.slice(1)})));
+  assert.ok(/Handel wobec rekordu ?▼−4,4% rekord: październik 2025/.test(st({h: h.map((v, i) => i === 309 ? 119.5 : v)})), st({h: h.map((v, i) => i === 309 ? 119.5 : v)}));
+  const ros = st({reg: Object.fromEntries(Object.keys(reg).map(k => [k, [1, 0, 1]]))}); assert.ok(!/Największy spadek|Import –/.test(ros) && /Eksport – największy wzrost: /.test(ros), ros);
+  const en = mk('en', {'handel-swiatowy': D}), y = en.txt(); assert.deepEqual(en.errs, []); assert.ok(/World trade .*\+10\.9% year on year, October 2026/.test(y) && /8\.4% more goods moved between countries/.test(y) && /slumped 2 times: by 20\.4% \(low: March 2009\)/.test(y) && !/[ąęółśżźć]|undefined|\{\w+\}/.test(y.replace(/słupki/g, '')), y);
+  for (const z of [null, {h: h.slice(5)}, {k: {...D.k, c: [1, null, 2]}}, {reg: {...reg, cn: undefined}}, {od: 'x'}, {sp: null}, {h3: null}]) assert.ok(/Dane chwilowo niedostępne/.test(mk('pl', z ? {'handel-swiatowy': {...D, ...z}} : {}).txt()), JSON.stringify(z).slice(0, 60));
 });

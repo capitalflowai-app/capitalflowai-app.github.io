@@ -2316,17 +2316,6 @@ def _su_soc_date(raw):
     return f"r={len(j)} newest={_su_max([str(r.get('date') or '')[:10] for r in j if isinstance(r, dict)])}"
 
 
-def _su_ice(raw):
-    t = raw.decode("utf-8-sig", "replace")
-    R = [r for r in _su_csv.reader(t.splitlines()) if r]
-    h = R[0] if R else []
-    di = next((i for i, c in enumerate(h) if c.strip().startswith("As_of_Date_Form")), None)
-    ds = [_su_date(r[di]) for r in R[1:] if di is not None and di < len(r)]
-    if di is None:
-        ds = [_su_date(f"{a}/{b}/{c}") for a, b, c in _su_re.findall(r"(?<!\d)(\d{2})/(\d{2})/(20\d\d)(?!\d)", t)]
-    return f"rows={max(0, len(R) - 1)} newest={_su_max([d for d in ds if d])} mkts={len({r[0] for r in R[1:]})} cols={len(h)}"
-
-
 def _su_fao(raw):
     ms = _su_re.findall(r"(?m)^\"?((?:19|20)\d\d-\d\d)", raw.decode("utf-8-sig", "replace"))
     return f"rows={len(ms)} newest={max(ms) if ms else '-'}"
@@ -2393,7 +2382,6 @@ def g_su_rolne():
     for i, (lab, url, fn) in enumerate((
             ("cftc_deacit_txt", "https://www.cftc.gov/dea/newcot/deacit.txt", _su_cot),
             ("cftc_socrata_72hh_filter", soc, _su_soc_cftc),
-            ("ice_cothist2026_csv", "https://www.ice.com/publicdocs/futures/COTHist2026.csv", _su_ice),
             ("fao_food_price_indices_csv", "https://www.fao.org/media/docs/worldfoodsituationlibraries/wfs-library/food_price_indices_data.csv",
              _su_fao),
             ("boc_valet_bcpi_weekly", "https://www.bankofcanada.ca/valet/observations/group/BCPI_WEEKLY/json?recent=5", _su_valet),
@@ -2626,8 +2614,6 @@ def g_pz_rolne():
         ("pz-rolne", "R_ams_3195_pdf_range", "https://www.ams.usda.gov/mnreports/ams_3195.pdf", _pz_h("0-1023"), _pz_pdf),
         ("pz-rolne", "R_cdr_nawozy_lista", "https://www.cdr.gov.pl/ekonomika-i-organizacja/rynek-nawozow-mineralnych", _pz_h(),
          _pz_count(r'Tabela_9[^"]*\.xlsx')),
-        ("pz-rolne", "R_ice_coffee_xls_range",
-         f"https://www.ice.com/publicdocs/futures_us_reports/coffee/coffee_cert_stock_{_last_weekday(1):%Y%m%d}.xls", _pz_h("0-1023"), _pz_ole),
     ]
     time.sleep(0.4)
     _pz_seq(items)
@@ -2978,8 +2964,6 @@ F11_ADRESY = (
     ("usa-plyn", "F11Z26_www_federalreserve_gov_3", "https://www.federalreserve.gov/releases/cp/data/FRB_CP_xml.zip", "0-65535", "zip"),
     ("fundusze", "F11Z23_api_nasdaq_com", "https://api.nasdaq.com/api/screener/stocks?tableonly=true&limit=25&offset=0&download=true", "", "json"),
     ("fundusze", "F11Z18_www_ishares_com", "https://www.ishares.com/varnish-api/blk-product-screener-server/api/v1/product-screener/product-data?country=gb&language=en&siteName=ishares-uk&userType=individual", "0-65535", "json"),
-    ("fundusze", "F11Z24_www_ice_com", "https://www.ice.com/publicdocs/abu_dhabi/IFADCOTHist2026.csv", "0-65535", "csv"),
-    ("fundusze", "F11Z24_www_ice_com_2", "https://www.ice.com/marketdata/reports/234", "", "html"),
     ("fundusze", "F11Z35_api_frankfurter_dev", "https://api.frankfurter.dev/v2/rates?base=USD", "", "json"),
     ("fundusze", "F11Z35_www_cftc_gov", "https://www.cftc.gov/dea/newcot/FinFutWk.txt", "", "csv"),
     ("eu-pl", "F11Z1_gpwbenchmark_pl", "https://gpwbenchmark.pl/dane-opoznione", "", "html"),

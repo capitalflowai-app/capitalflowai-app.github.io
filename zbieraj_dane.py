@@ -38093,6 +38093,7 @@ def main():
     usa_kto(fred_key)   # v767: USA — kto kupuje akcje i obligacje
     wycena_gield(fred_key)   # v790: czy giełdy są drogie
     oznaki_recesji(fred_key)   # v791: czy w USA zbliża się recesja
+    handel_swiatowy()   # v796: handel towarami i przemysł świata
     emisje()   # v782: nowe akcje i obligacje firm — USA, strefa euro i kraje UE
     # v355 (zwiad 2): salda TARGET krajów strefy euro (EBC, miesięcznie): najwyżej raz na dobę; awaria albo bramka (suma sald ≠ 0) = poprzedni plik i błąd
     prev_tg = previous('target')
@@ -39533,6 +39534,104 @@ def oznaki_recesji(fred_key):
 
 
 ZRODLA_META.update({'oznaki_recesji': 'fred'})   # ta sama instytucja co dotąd — liczba źródeł bez zmian
+
+
+# ===================== v796: HANDEL ŚWIATOWY (data/handel-swiatowy.json) =====================
+# Holenderskie Biuro Analiz Polityki Gospodarczej (CPB), World Trade Monitor: miesięcznie, ok. 25. dnia, za miesiąc sprzed dwóch miesięcy. Warunki: kopiowanie i używanie liczb bezpłatne, z podaniem źródła (pole src).
+# Ze strony „latest” bierzemy odnośnik do skoroszytu; ten sam odnośnik co ostatnio = nic nowego, bez pobierania. Arkusze: trade_out (handel towarami) i inpro_out (przemysł); wiersz z „2000m01” = miesiące, kolumna C = stałe kody
+# szeregów: tgz_w1_qnmi_sn = handel świata (ilość, bez wahań sezonowych, 2021 = 100), tgz_w1_pdmi_sn = ceny w USD, xgz_/mgz_<region>_qnmi_sn = eksport/import (ilość), ipz_<region>_qnmi_sp = przemysł (wagi produkcji).
+# Sprawdzone 26.12.2026 z komunikatem wydawcy za X 2026: handel +2,0% m/m, +3,2% (3 mies. do poprzednich 3), +10,9% r/r; przemysł 0,0 / +1,2 / +2,8; ceny +0,4% m/m i +13,4% r/r. Suma regionów (wagi z 2021 r.) wobec świata: od 2000 r. najwyżej 0,53%.
+HSW_STR, HSW_WWW = 'https://www.cpb.nl/en/worldtrademonitor/latest', 'https://www.cpb.nl'
+HSW_REG = ('e6', 'us', 'gb', 'jp', 'a3', 'r2', 'cn', 'a5', 't1', 'l1', 'f3')   # strefa euro, USA, W. Brytania, Japonia, bogata Azja bez Japonii, inne rozwinięte, Chiny, reszta rozwijającej się Azji, Europa Wschodnia i WNP, Ameryka Łacińska, Afryka i Bliski Wschód
+HSW_SUMA, HSW_SPADEK, HSW_V = 1.5, 10.0, 1                          # dopuszczalna różnica sumy regionów od świata w %; od jakiego spadku (w %) od szczytu pokazujemy kryzys; układ pliku
+HSW_DUE, HSW_PRZED, HSW_PO = (53, 11, 5), 24 * 60, 2 * 60           # październik 2026 wyszedł 24.12.2026 o 12:00 w Hadze, listopad 25.01.2027
+
+
+def hsw_odnosnik(strona):
+    """Strona wydawcy → pełny adres skoroszytu (dokładnie jeden, z tego samego serwisu)."""
+    U = sorted(set(re.findall(r'href="(?:https://www\.cpb\.nl)?(/system/files/[\w./%-]*world-trade-monitor[\w.%-]*\.xlsx)"', strona, re.I)))
+    if len(U) != 1 or '..' in U[0]:
+        raise RuntimeError(f'na stronie wydawcy {len(U)} skoroszytów zamiast jednego')
+    return HSW_WWW + U[0]
+
+
+def hsw_arkusz(raw, nazwa, kody):
+    """Arkusz → ([RRRR-MM], {kod: [liczby co miesiąc]}, {kod: waga}); luka, brak szeregu albo liczba poza zakresem = błąd."""
+    W = _xlsx_rows(raw, nazwa)
+    g = next((r for _n, r in sorted(W.items()) if r.get(6) == '2000m01'), None)
+    if not g:
+        raise RuntimeError(f'{nazwa}: brak wiersza z miesiącami od 2000m01')
+    M = [g.get(k, '') for k in range(6, max(g) + 1)]
+    if len(M) < 320 or any(m != f'{2000 + i // 12}m{i % 12 + 1:02d}' for i, m in enumerate(M)):
+        raise RuntimeError(f'{nazwa}: miesiące nie idą po kolei')
+    S, wagi = {}, {}
+    for r in W.values():
+        k = r.get(3)
+        if k in kody:
+            v = [_num(r.get(6 + i)) for i in range(len(M))]
+            if k in S or any(x is None or not 10 <= x <= 1000 for x in v):
+                raise RuntimeError(f'{k}: szereg podwójny, z luką albo poza zakresem')
+            S[k], wagi[k] = v, _num(r.get(4))
+    if len(S) != len(kody):
+        raise RuntimeError(f'{nazwa}: brak szeregów {", ".join(sorted(set(kody) - set(S)))[:90]}')
+    return [m.replace('m', '-') for m in M], S, wagi
+
+
+def hsw_spadki(M, v):
+    """Spadki handlu od szczytu o co najmniej HSW_SPADEK % → [[miesiąc szczytu, miesiąc dołka, zmiana w %, miesiąc powrotu do szczytu albo null]]."""
+    E, s, d = [], 0, 0
+    for i in range(1, len(v) + 1):
+        if i == len(v) or v[i] >= v[s]:
+            z = (v[d] / v[s] - 1) * 100
+            if z <= -HSW_SPADEK:
+                E.append([M[s], M[d], round(z, 1), M[i] if i < len(v) else None])
+            s = d = i
+        elif v[i] < v[d]:
+            d = i
+    return E
+
+
+def build_handel_swiatowy(prev=None):
+    url = hsw_odnosnik(_plyn_get(HSW_STR))
+    p = prev if isinstance(prev, dict) else {}
+    if p.get('plik') == url and p.get('v') == HSW_V:
+        return {**p, 'at': NOW, 'proba': None}                       # wydawca nie ma jeszcze nowego miesiąca
+    raw = get_bytes(url)
+    if not 50_000 < len(raw) < PLYN_MAX_BAJTOW:
+        raise RuntimeError(f'skoroszyt ma {len(raw)} B — to nie ten plik')
+    wart = {f'{a}gz_{r}_qnmi_sn' for a in 'xm' for r in HSW_REG + ('w1',)} | {'tgz_w1_qnmi_sn', 'tgz_w1_pdmi_sn'}
+    M, T, wagi = hsw_arkusz(raw, 'trade_out', wart)
+    M2, I, _w = hsw_arkusz(raw, 'inpro_out', {f'ipz_{r}_qnmi_sp' for r in HSW_REG + ('w1',)})
+    if M != M2 or M[-1] >= NOW[:7]:
+        raise RuntimeError(f'miesiące: handel do {M[-1]}, przemysł do {M2[-1]}')
+    zg = 0.0
+    for a in 'xm':                                                   # regiony ważone wartością z 2021 r. muszą dać świat
+        w = [wagi[f'{a}gz_{r}_qnmi_sn'] for r in HSW_REG]
+        if any(x is None or x <= 0 for x in w):
+            raise RuntimeError('brak wag regionów')
+        for i, sw in enumerate(T[f'{a}gz_w1_qnmi_sn']):
+            r_ = abs(sum(x * T[f'{a}gz_{r}_qnmi_sn'][i] for x, r in zip(w, HSW_REG)) / sum(w) / sw - 1) * 100
+            if r_ > HSW_SUMA:
+                raise RuntimeError(f'{M[i]}: suma regionów różni się od świata o {r_:.1f}%')
+            zg = max(zg, r_) if i >= len(M) - 24 else zg
+    kw = lambda v: round((sum(v[-3:]) / sum(v[-15:-12]) - 1) * 100, 1) + 0.0   # noqa: E731 — ostatnie 3 miesiące do tych samych 3 miesięcy rok wcześniej
+    zm = lambda v: [round(x, 1) + 0.0 for x in ((v[-1] / v[-2] - 1) * 100, (sum(v[-3:]) / sum(v[-6:-3]) - 1) * 100, (v[-1] / v[-13] - 1) * 100)]   # noqa: E731 — do poprzedniego miesiąca; 3 mies. do poprzednich 3; rok do roku
+    H, C, P = T['tgz_w1_qnmi_sn'], T['tgz_w1_pdmi_sn'], I['ipz_w1_qnmi_sp']
+    r, m = int(M[-1][:4]), int(M[-1][5:])
+    asof = (datetime.date(r + m // 12, m % 12 + 1, 1) - datetime.timedelta(days=1)).isoformat()
+    okr = lambda v: [round(x, 2) for x in v]   # noqa: E731
+    return _v766_nowszy('Handel światowy', prev, {
+        'v': HSW_V, 'at': NOW, 'src': 'CPB Netherlands Bureau for Economic Policy Analysis — World Trade Monitor', 'url': HSW_STR, 'plik': url, 'asof': asof, 'od': M[0],
+        'h': okr(H), 'c': okr(C), 'p': okr(P), 'k': {'h': zm(H), 'c': zm(C), 'p': zm(P)}, 'h3': kw(H), 'sp': hsw_spadki(M, H), 'zg': round(zg, 2),
+        'reg': {k: [kw(T[f'xgz_{k}_qnmi_sn']), kw(T[f'mgz_{k}_qnmi_sn']), kw(I[f'ipz_{k}_qnmi_sp'])] for k in HSW_REG}})
+
+
+def handel_swiatowy():
+    """v796: jedna część przebiegu → META['ok']['handel_swiatowy']."""
+    META['ok']['handel_swiatowy'] = plyn_czesc('handel-swiatowy', 'Handel światowy', build_handel_swiatowy, HSW_DUE, HSW_PRZED, HSW_PO)
+
+
+ZRODLA_META.update({'handel_swiatowy': 'cpb'})
 
 
 # ===================== v782: NOWE AKCJE I OBLIGACJE FIRM (data/emisje-usa.json, data/emisje-ue.json) =====================
