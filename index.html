@@ -2630,6 +2630,9 @@ textarea.kt-f{min-height:110px;resize:vertical}
 .wk-gl{stroke:var(--dim);stroke-width:1.2;stroke-dasharray:3 3}
 .wk-hit{fill:transparent}
 .wk-hit.wk-on{fill:var(--sel)}
+/* v791: pionowe pasy recesji na wykresach liniowych */
+.wk-vb{fill:var(--mut);opacity:.24}
+#lq357-rec .etft{min-width:400px;width:100%}
 .wk-zn.z-xf{fill:rgba(var(--rd-rgb),.11)}.wk-zn.z-f{fill:rgba(var(--or-rgb),.10)}.wk-zn.z-n{fill:rgba(var(--yl-rgb),.10)}.wk-zn.z-g{fill:rgba(var(--gr-rgb),.09)}.wk-zn.z-xg{fill:rgba(var(--gr-rgb),.16)}
 .wk-l{fill:none;stroke:var(--k,var(--bl));stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
 .wk-pt{stroke:var(--k,var(--bl));stroke-width:6;stroke-linecap:round}
@@ -4905,6 +4908,9 @@ for(const l in EXTRA425)if(I18N[l])Object.assign(I18N[l],EXTRA425[l]);
 /* v790: czy giełdy są drogie */
 const EXTRA426={"pl":{"wy790.t":"Czy giełdy są drogie?","wy790.k.g":"{c}: giełda wobec PKB","wy790.k.m":"{n}. miejsce wśród {k} rynków","wy790.k.u":"Akcje w majątku Amerykanów","wy790.k.d":"pkt proc. w rok","wy790.k.r":"Rekord od 1951 roku","wy790.k.s":"średnio {v}","wy790.s.g":"Najwyżej wobec gospodarki swojego kraju wyceniane są giełdy: {h}. Najniżej: {l}.","wy790.s.u":"Amerykanie trzymają w akcjach, także przez fundusze, {v} majątku finansowego ({q}).","wy790.s.u0":"To najwięcej od 1951 roku.","wy790.s.u1":"Od 1951 roku więcej było tylko raz.","wy790.s.un":"Od 1951 roku więcej było {n} razy na {k} kwartałów.","wy790.det":"Porównanie krajów i historia","wy790.h.g":"Wartość giełdy wobec rocznego PKB","wy790.h.u":"Akcje w majątku finansowym Amerykanów od 1951 roku","wy790.l.u":"udział akcji","wy790.tip.g":"{c}: {v} PKB, wartość giełdy z {d}","wy790.n.g":"Duża giełda wobec PKB nie zawsze jest droga: w Szwajcarii, na Tajwanie i w Holandii notowane są firmy, które zarabiają na całym świecie.","wy790.n.hk":"Hongkong ({v}) jest poza wykresem, bo notowane są tam głównie firmy z Chin.","wy790.n.p":"Sam poziom nie mówi, co giełda zrobi w najbliższym roku. Dane o Amerykanach obejmują też organizacje niekomercyjne.","wy790.ft":"Udział akcji: {q}"},"en":{"wy790.t":"Are stock markets expensive?","wy790.k.g":"{c}: stock market vs GDP","wy790.k.m":"No. {n} of {k} markets","wy790.k.u":"Stocks in Americans’ wealth","wy790.k.d":"pp over a year","wy790.k.r":"Record since 1951","wy790.k.s":"average {v}","wy790.s.g":"Valued highest relative to their own economy: {h}. Lowest: {l}.","wy790.s.u":"Americans hold {v} of their financial assets in stocks, including through funds ({q}).","wy790.s.u0":"That is the most since 1951.","wy790.s.u1":"Since 1951 it has been higher only once.","wy790.s.un":"Since 1951 it has been higher {n} times in {k} quarters.","wy790.det":"Country comparison and history","wy790.h.g":"Stock market value relative to annual GDP","wy790.h.u":"Stocks in Americans’ financial assets since 1951","wy790.l.u":"share of stocks","wy790.tip.g":"{c}: {v} of GDP, market value from {d}","wy790.n.g":"A market that is large relative to GDP is not always expensive: Switzerland, Taiwan and the Netherlands list companies that earn money all over the world.","wy790.n.hk":"Hong Kong ({v}) is left out of the chart because mostly Chinese companies are listed there.","wy790.n.p":"The level alone does not say what the market will do over the next year. The figures for Americans also include nonprofit organisations.","wy790.ft":"Share of stocks: {q}"}};
 for(const l in EXTRA426)if(I18N[l])Object.assign(I18N[l],EXTRA426[l]);
+/* v791: oznaki recesji w USA */
+const EXTRA427={"pl":{"rc791.t":"USA: czy zbliża się recesja?","rc791.sub":"Dwie oznaki, które w przeszłości pojawiały się przed recesją albo niedługo po jej początku.","rc791.k.c":"Obligacje 10-letnie minus bony 3-miesięczne","rc791.k.b":"Bezrobocie powyżej najniższego poziomu z ostatniego roku","rc791.k.u":"Stopa bezrobocia","rc791.k.r":"Ostatnia recesja","rc791.k.rt":"Recesja trwa od","rc791.pp":"{v} pkt proc.","rc791.nie":"nie ostrzega","rc791.tak":"ostrzega","rc791.pr.c":"ostrzeżenie: poniżej zera","rc791.pr.b":"ostrzeżenie: od {v}","rc791.rok":"rok wcześniej {v}","rc791.dl":"trwała {n} mies.","rc791.s.0":"Dziś nie ostrzega żadna z dwóch oznak.","rc791.s.c":"Dziś ostrzega jedna z dwóch oznak: obligacje 10-letnie dają mniej niż bony 3-miesięczne.","rc791.s.b":"Dziś ostrzega jedna z dwóch oznak: bezrobocie wyraźnie wzrosło.","rc791.s.2":"Dziś ostrzegają obie oznaki.","rc791.s.ec":"Obligacje 10-letnie dawały mniej niż bony 3-miesięczne w {n} okresach od 1953 roku. Po {t} z nich przyszła recesja, {o}–{d} mies. po pierwszym ostrzeżeniu.","rc791.s.eb":"Bezrobocie dało znak przy {t} z {n} recesji od 1948 roku, przeciętnie {m} mies. po początku recesji.","rc791.s.f":"Fałszywe alarmy: {f}.","rc791.s.x":"Bez ostrzeżenia z obligacji przyszły recesje, które zaczęły się w latach: {l}.","rc791.det":"Historia i wszystkie recesje","rc791.h.c":"Obligacje 10-letnie minus bony 3-miesięczne od 1953 roku (punkty procentowe)","rc791.h.u":"Stopa bezrobocia od 1948 roku","rc791.pas":"Szare pasy to recesje.","rc791.h.t":"Recesje w USA od 1948 roku (znak względem początku recesji)","rc791.t.r":"Recesja","rc791.t.d":"Trwała","rc791.t.c":"Znak z obligacji","rc791.t.b":"Znak z bezrobocia","rc791.c.m":"{n} mies.","rc791.c.w":"{n} mies. przed","rc791.c.p":"{n} mies. po","rc791.c.0":"na początku","rc791.c.nie":"brak znaku","rc791.c.bd":"brak danych","rc791.c.tr":"trwa","rc791.n":"Historia bezrobocia zawiera późniejsze korekty, więc na bieżąco znak mógł wypaść w innym miesiącu. Recesji było niewiele, więc to wskazówka, a nie prognoza."},"en":{"rc791.t":"US: is a recession coming?","rc791.sub":"Two signs that in the past appeared before a recession or soon after it began.","rc791.k.c":"10-year bonds minus 3-month bills","rc791.k.b":"Unemployment above its lowest level of the past year","rc791.k.u":"Unemployment rate","rc791.k.r":"Last recession","rc791.k.rt":"In recession since","rc791.pp":"{v} pp","rc791.nie":"no warning","rc791.tak":"warning","rc791.pr.c":"warning: below zero","rc791.pr.b":"warning: from {v}","rc791.rok":"a year earlier {v}","rc791.dl":"lasted {n} mo.","rc791.s.0":"Neither of the two signs is warning today.","rc791.s.c":"One of the two signs is warning today: 10-year bonds yield less than 3-month bills.","rc791.s.b":"One of the two signs is warning today: unemployment has risen clearly.","rc791.s.2":"Both signs are warning today.","rc791.s.ec":"10-year bonds yielded less than 3-month bills in {n} periods since 1953. A recession followed {t} of them, {o}–{d} months after the first warning.","rc791.s.eb":"Unemployment gave a sign in {t} of {n} recessions since 1948, typically {m} months after the recession began.","rc791.s.f":"False alarms: {f}.","rc791.s.x":"Bonds gave no warning of the recessions that began in: {l}.","rc791.det":"History and all recessions","rc791.h.c":"10-year bonds minus 3-month bills since 1953 (percentage points)","rc791.h.u":"Unemployment rate since 1948","rc791.pas":"Grey bands are recessions.","rc791.h.t":"US recessions since 1948 (sign relative to the start)","rc791.t.r":"Recession","rc791.t.d":"Lasted","rc791.t.c":"Sign from bonds","rc791.t.b":"Sign from unemployment","rc791.c.m":"{n} mo.","rc791.c.w":"{n} mo. before","rc791.c.p":"{n} mo. after","rc791.c.0":"at the start","rc791.c.nie":"no sign","rc791.c.bd":"no data","rc791.c.tr":"ongoing","rc791.n":"The unemployment history includes later revisions, so at the time the sign may have come in a different month. There have been few recessions, so this is a hint, not a forecast."}};
+for(const l in EXTRA427)if(I18N[l])Object.assign(I18N[l],EXTRA427[l]);
 
 /* v151: ze słowników usunięto klucze, których kod strony nie czyta (150 kluczy: dawne podpisy źródeł i teksty bez użycia); lista i strażnik: testy v151 w test_widoki.cjs */
 /* v152: ze słowników usunięto wpisy zasłonięte (tekst, który później nakładany słownik zastępuje w tym samym języku — widz go nigdy nie widział); kolejność nakładania = kolejność linii for(…); strażnik: testy v152 w test_widoki.cjs */
@@ -7387,7 +7393,7 @@ function renderInst(){
   html+=typeof flowOverview==='function'?flowOverview():'';   /* v75: przegląd zmierzonych przepływów na samym początku */
   html+=spBlock();   /* v52: stopy banków centralnych na początku — główny motor krótkoterminowych przepływów */
   html+=typeof gpBlock==='function'?gpBlock():'';   /* v720: wzrost PKB i bezrobocie krajów */
-  html+=typeof lqBlock==='function'?lqBlock('dlp')+lqBlock('mie'):'';   /* v789: dług państw i ceny mieszkań */
+  html+=typeof lqBlock==='function'?lqBlock('dlp')+lqBlock('mie')+lqBlock('rec'):'';   /* v789: dług państw i ceny mieszkań */
   html+=typeof nsBlock==='function'?nsBlock():'';   /* v366 (F2Z2): nastroje gospodarki — zaufanie konsumentów i firm (Polska w kaflach) */
   html+=zagBlock();   /* v54: zmierzone dzienne przepływy inwestorów zagranicznych (Indie, Tajwan) */
   html+=(typeof bzaHtml==='function'&&typeof BZA!=='undefined')?bzaHtml(BZA.data):'';   /* v583 */
@@ -15880,6 +15886,7 @@ function lqOk(k,j){
   if(k==='mie')return mieOk(j);
   if(k==='mcn')return mcnOk(j);
   if(k==='wyc')return wycOk(j);   /* v790 */
+  if(k==='rec')return recOk(j);   /* v791 */
   if(k==='rez'||k==='deal')return Array.isArray(j.d)&&j.d.length>=8&&puOk(k,j)&&j.d[j.d.length-1][0]===j.asof;   /* v766 */
   if(k==='soma')return Array.isArray(j.d)&&j.d.length>=8&&j.d.every(r=>lqRow(r,7))&&j.d[j.d.length-1][0]===j.asof&&Array.isArray(j.peak)&&lqDay(j.peak[0])&&lqNum(j.peak[1]);
   if(k==='ebc')return !!(j.k&&typeof j.k==='object'&&Array.isArray(j.k.total)&&j.k.total.length>=8&&j.k.total.every(r=>lqRow(r,2))&&j.k.total[j.k.total.length-1][0]===j.asof);
@@ -16314,6 +16321,37 @@ function wycBlock(U,E,J,S){
   return h+`<div class="etfkpis k4">${tiles}</div>`+dmUl(li)+lqDet('lq357-wyc',t('wy790.det'),w1+w2+`<p class="pnote">${nt}</p>`)+`<p class="pnote">${t('wy790.ft',{q})} · ${t('inst.file',{t:engDate(D.at)})}</p>`;
 }
 /* v790: koniec */
+/* ---- v791: oznaki recesji w USA (karta danych urzędowych, pod cenami mieszkań). data/oznaki-recesji.json: u i c = {od: RRRR-MM, v: [liczba co miesiąc, null = nie badano]} — stopa bezrobocia oraz obligacje
+   10-letnie minus bony 3-miesięczne; d = [dzień, ta sama różnica z ostatniego dnia]; w = [miesiąc, bezrobocie powyżej dołka z ostatniego roku]; prog; tab = [[szczyt, dołek, o ile mies. wcześniej ostrzegły
+   obligacje albo null, o ile później bezrobocie albo null]]; trwa; sk, sb = podsumowania obu oznak. ---- */
+LQ.rec={j:null,busy:false,at:0,err:false,cb:[]};LQ_FILE.rec='oznaki-recesji';
+const recM=s=>typeof s==='string'&&/^\d{4}-(0[1-9]|1[0-2])$/.test(s),recNr=s=>+s.slice(0,4)*12+ +s.slice(5)-1;
+const recC=(o,n)=>dmOb(o)&&recM(o.od)&&Array.isArray(o.v)&&o.v.length>=n&&o.v.every(x=>x===null||lqNum(x))&&lqNum(o.v[o.v.length-1]);
+const recOk=j=>recC(j.u,900)&&recC(j.c,850)&&Array.isArray(j.d)&&lqDay(j.d[0])&&lqNum(j.d[1])&&Array.isArray(j.w)&&recM(j.w[0])&&lqNum(j.w[1])&&lqNum(j.prog)&&Array.isArray(j.tab)&&j.tab.length>10&&
+  j.tab.every(r=>Array.isArray(r)&&r.length===4&&recM(r[0])&&recM(r[1])&&(r[2]===null||lqNum(r[2]))&&(r[3]===null||lqNum(r[3])))&&[j.sk,j.sb].every(s=>dmOb(s)&&lqNum(s.n)&&lqNum(s.t)&&Array.isArray(s.f));
+/* średnie kwartalne z miesięcy (300 punktów zamiast 900): [[środek kwartału, liczba]] */
+function recKw(o){const Q=new Map(),n0=recNr(o.od);o.v.forEach((v,i)=>{if(v===null)return;const q=Math.floor((n0+i)/3),a=Q.get(q)||[0,0];a[0]+=v;a[1]++;Q.set(q,a);});
+  return [...Q].map(([q,a])=>[Date.UTC(Math.floor(q/4),q%4*3+1,15),a[0]/a[1]]);}
+function recBlock(){
+  const I=rrI(),st=lqState('rec',t('rc791.t'),I('f','US','sm'));if(st)return st;
+  lqLoad('rec',lqRr);
+  const J=LQ.rec.j,U=J.u.v,pp=(v,s)=>{const x=Math.sign(v)*Math.round(Math.abs(v)*100+1e-7)/100;return t('rc791.pp',{v:(s&&x>0?'+':x<0?'−':'')+nfmt(Math.abs(x),2)});},per=m=>escH(gpPer(m)),zc=J.d[1]<0,zb=J.w[1]>=J.prog,L=[];
+  const z=J.tab[J.tab.length-1],lat=(a,b)=>a.slice(0,4)===b.slice(0,4)?a.slice(0,4):a.slice(0,4)+'–'+b.slice(0,4),um=(()=>{const k=recNr(J.u.od)+U.length-1;return Math.floor(k/12)+'-'+String(k%12+1).padStart(2,'0');})(),stan=x=>t(x?'rc791.tak':'rc791.nie');
+  const kaf=instRow(t('rc791.k.c'),I('w',J.d[1],pp(J.d[1],1)),'',stan(zc)+' · '+t('rc791.pr.c')+'<br>'+lqFoot(J.d[0]))+instRow(t('rc791.k.b'),pp(J.w[1]),'',stan(zb)+' · '+t('rc791.pr.b',{v:nfmt(J.prog,2)})+'<br>'+per(J.w[0]))
+    +instRow(t('rc791.k.u'),gpP(U[U.length-1]),'',per(um)+(lqNum(U[U.length-13])?'<br>'+t('rc791.rok',{v:gpP(U[U.length-13])}):''))
+    +(J.trwa===true?instRow(t('rc791.k.rt'),per(z[0]),'',''):instRow(t('rc791.k.r'),lat(z[0],z[1]),'',per(z[0])+' – '+per(z[1])+'<br>'+t('rc791.dl',{n:recNr(z[1])-recNr(z[0])})));
+  const fa=s=>s.f.length?' '+t('rc791.s.f',{f:s.f.join(', ')}):'',c0=recNr(J.c.od),X=J.tab.filter(r=>r[2]===null&&recNr(r[0])>=c0).map(r=>r[0].slice(0,4));
+  L.push(t(zc&&zb?'rc791.s.2':zc?'rc791.s.c':zb?'rc791.s.b':'rc791.s.0'));L.push(t('rc791.s.ec',{n:J.sk.n,t:J.sk.t,o:J.sk.od,d:J.sk.do})+fa(J.sk)+(X.length?' '+t('rc791.s.x',{l:X.join(', ')}):''));L.push(t('rc791.s.eb',{n:J.sb.n,t:J.sb.t,m:J.sb.m})+fa(J.sb));
+  const ms=m=>Date.UTC(+m.slice(0,4),+m.slice(5)-1,15),vb=J.tab.map(r=>[ms(r[0]),ms(r[1])]),dt=x=>{const d=new Date(x);return gpPer(d.getUTCFullYear()+'-Q'+(Math.floor(d.getUTCMonth()/3)+1));},dx=x=>String(new Date(x).getUTCFullYear());
+  const lin=(o,h,f,zero)=>dmH(t(h))+wkLines([{n:t(h),cls:'s1',d:recKw(o)}],{aria:t(h),fmt:f,dt,dx,zero,vb});
+  const zn=(v,b)=>v===null?t('rc791.c.nie'):v===0?t('rc791.c.0'):t((v>0)===b?'rc791.c.w':'rc791.c.p',{n:Math.abs(v)});
+  const kr=m=>escH(new Date(ms(m)).toLocaleDateString(kalLoc(),{month:'short',year:'numeric',timeZone:'UTC'}));   /* krótkie miesiące — tabela mieści się w karcie */
+  const tab=lqTab(['rc791.t.r','rc791.t.d','rc791.t.c','rc791.t.b'].map(k=>t(k)),J.tab.slice().reverse().map((r,i)=>{const tr=J.trwa===true&&i===0;return [kr(r[0])+' – '+(tr?t('rc791.c.tr'):kr(r[1])),t('rc791.c.m',{n:recNr(r[1])-recNr(r[0])}),recNr(r[0])<c0?t('rc791.c.bd'):zn(r[2],true),zn(r[3],false)];}));
+  return lqHead(I('f','US','sm'),t('rc791.t'),t('rc791.sub'))+`<div class="etfkpis">${kaf}</div>`+dmUl(L)+lqDet('lq357-rec',t('rc791.det'),lin(J.c,'rc791.h.c',v=>pp(v,1),true)+lin(J.u,'rc791.h.u',gpP,true)+`<p class="pnote">${t('rc791.pas')}</p>`+dmH(t('rc791.h.t'))+tab+`<p class="pnote">${t('rc791.n')}</p>`)
+    +`<p class="pnote">${t('inst.file',{t:engDate(J.at)})}</p>`;
+}
+LQ_FN.rec=recBlock;
+/* v791: koniec */
 /* v769: tekst AI „Pieniądz i dług USA w kilku zdaniach” (data/ai-usa.json, pisze go automat raport-ai.yml z rezerw, dealerów, aukcji i zakupów zagranicy); brak, zły albo starszy niż 36 h = brak akapitu */
 LQ.aiu=null;
 function puAi(now){const a=LQ.aiu;if(!a||typeof a!=='object'||a.v!==1)return '';const x=LANG==='en'?a.en:a.pl,ts=Date.parse(a.at),n=typeof now==='number'?now:Date.now();
@@ -25402,6 +25440,7 @@ function wkLines(L,o){
   const xs=[...new Set(L.flatMap(l=>l.d.filter(okp).map(p=>p[0])))].sort((a,b)=>a-b),x0=xs[0],x1=xs[xs.length-1];
   const X=ms=>x1===x0?500:(ms-x0)/(x1-x0)*1000,N=o.dom?wkNice(o.dom[0],o.dom[1],o.nt||4):wkNice(...wkDom(pts.map(p=>p[1]).concat(RF.map(r=>r.v)),o.zero!==false),4),Y=v=>(N.hi-v)/(N.hi-N.lo)*100;
   let g=(o.zones||[]).map(z=>{const a=Math.max(N.lo,z.a),b=Math.min(N.hi,z.b);return b>a?`<rect class="wk-zn ${z.cls}" x="0" y="${wkF2(Y(b))}" width="1000" height="${wkF2(Y(a)-Y(b))}"/>`:'';}).join('');
+  g+=(o.vb||[]).map(z=>{const a=X(Math.max(x0,z[0])),b=X(Math.min(x1,z[1]));return b>a?`<rect class="wk-vb" x="${wkF2(a)}" y="0" width="${wkF2(b-a)}" height="100"/>`:'';}).join('');   /* v791: pionowe pasy, np. recesje */
   g+=N.ticks.map(v=>`<line class="${v===0&&N.lo<0?'wk-z':'wk-g'}" x1="0" x2="1000" y1="${wkF2(Y(v))}" y2="${wkF2(Y(v))}" vector-effect="non-scaling-stroke"/>`).join('');
   g+=RF.filter(r=>r.v>=N.lo&&r.v<=N.hi).map(r=>`<line class="wk-rf ${r.cls||'tg'}" x1="0" x2="1000" y1="${wkF2(Y(r.v))}" y2="${wkF2(Y(r.v))}" vector-effect="non-scaling-stroke"/>`).join('');
   L.forEach(l=>wkSegs(l.d).forEach(s=>{

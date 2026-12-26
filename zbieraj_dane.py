@@ -38219,6 +38219,7 @@ def main():
     japonia_kto()   # v767: Japonia — kto inwestuje za granicą
     usa_kto(fred_key)   # v767: USA — kto kupuje akcje i obligacje
     wycena_gield(fred_key)   # v790: czy giełdy są drogie
+    oznaki_recesji(fred_key)   # v791: czy w USA zbliża się recesja
     emisje()   # v782: nowe akcje i obligacje firm — USA, strefa euro i kraje UE
     # v355 (zwiad 2): salda TARGET krajów strefy euro (EBC, miesięcznie): najwyżej raz na dobę; awaria albo bramka (suma sald ≠ 0) = poprzedni plik i błąd
     prev_tg = previous('target')
@@ -39565,6 +39566,100 @@ def wycena_gield(fred_key):
 
 
 ZRODLA_META.update({'wycena_gield': ('fred', 'imf', 'eurostat')})   # te same instytucje co dotąd — liczba źródeł bez zmian
+
+
+# ===================== v791: OZNAKI RECESJI W USA (data/oznaki-recesji.json) =====================
+# Dwie oznaki liczone z danych urzędowych (przez FRED): 1) rentowność obligacji 10-letnich minus bonów 3-miesięcznych, średnia miesiąca (Fed, H.15, od IV 1953); poniżej zera = ostrzeżenie; 2) o ile średnia
+# stopa bezrobocia z 3 miesięcy przewyższa najniższą taką średnią z ostatniego roku (Biuro Statystyki Pracy, od 1948); od 0,5 pkt = ostrzeżenie. Daty recesji: USREC (NBER), miesiąc po szczycie … miesiąc dołka.
+# Sprawdzone 26.12.2026 na całej historii: krzywa odwróciła się 9 razy, po 7 przyszła recesja (po 5–16 miesiącach), fałszywe alarmy 1966 i 2022, bez ostrzeżenia 1953, 1957, 1960 i 1990. Bezrobocie dało znak
+# przy każdej z 12 recesji (przeciętnie 3 miesiące po początku), fałszywe alarmy 2003 i 2024. Bezrobocie jest w wersji po późniejszych korektach — na bieżąco próg bywał przekraczany w innym miesiącu.
+REC_SER = {'u': ('UNRATE', '1948-01-01', 1.0, 30.0), 'd': ('GS10', '1953-04-01', 0.1, 25.0), 'b': ('TB3MS', '1953-04-01', -0.5, 25.0), 'r': ('USREC', '1948-01-01', 0.0, 1.0)}
+REC_DNI = {'d': 'DGS10', 'b': 'DTB3'}                              # te same rentowności z ostatniego dnia
+REC_PROG_U, REC_PRZERWA, REC_OKNO = 0.5, 6, 24                      # próg bezrobocia w pkt proc.; krótsza przerwa = to samo ostrzeżenie; ile miesięcy po ostrzeżeniu czekamy na recesję
+REC_DUE, REC_PRZED, REC_PO = (34, 13, 45), 12 * 60, 3 * 60          # bezrobocie wychodzi 1.–8. dnia miesiąca o 8:30 w Nowym Jorku; rentowności co dzień → pytanie co pół doby
+
+
+def rec_mies(j, co):
+    """FRED (miesięcznie) → {numer miesiąca: liczba}; poza zakresem albo za krótka historia = błąd."""
+    _s, od, lo, hi = REC_SER[co]
+    S = {int(d[:4]) * 12 + int(d[5:7]) - 1: v for d, v in su_fred_parse(j).items() if d >= od and d[8:] == '01'}
+    if len(S) < 870 or min(S) != int(od[:4]) * 12 + int(od[5:7]) - 1 or any(not lo <= v <= hi for v in S.values()):
+        raise RuntimeError(f'{_s}: {len(S)} miesięcy, inny początek albo liczby poza zakresem')
+    brak = max(S) - min(S) + 1 - len(S)
+    if brak > (2 if co == 'u' else 0):                               # październik 2025: urząd pracy nie badał bezrobocia (rząd USA nie pracował)
+        raise RuntimeError(f'{_s}: brakuje {brak} miesięcy')
+    return S
+
+
+def rec_odcinki(M):
+    """Rosnąca lista numerów miesięcy → [[pierwszy, ostatni]]; przerwa do REC_PRZERWA miesięcy nie dzieli odcinka."""
+    E = []
+    for k in M:
+        if E and k - E[-1][1] <= REC_PRZERWA:
+            E[-1][1] = k
+        else:
+            E.append([k, k])
+    return E
+
+
+def rec_licz(U, C, R):
+    """Numery miesięcy → w (wzrost bezrobocia w pkt proc.: {miesiąc: liczba}), tab = [[szczyt, dołek, o ile miesięcy wcześniej ostrzegła krzywa albo null, o ile później bezrobocie albo null]], k, b = podsumowania."""
+    s3 = {k: sum(U[k - i] for i in range(3)) / 3 for k in U if all(k - i in U for i in range(3))}
+    W = {k: round(s3[k] - min(s3[k - i] for i in range(13) if k - i in s3), 2) for k in s3 if sum(k - i in s3 for i in range(1, 13)) >= 9}
+    m1 = sorted(k for k in R if R[k] == 1)
+    P = [(a - 1, next(k for k in range(a, max(m1) + 1) if k + 1 not in m1)) for a in m1 if a - 1 not in m1]   # szczyt = miesiąc przed pierwszym miesiącem recesji
+    if not 11 <= len(P) <= 16 or len(W) < 850:
+        raise RuntimeError(f'recesje: {len(P)}, miesięcy ze wzrostem bezrobocia: {len(W)}')
+    Ek, Eb = rec_odcinki(sorted(k for k in C if C[k] < 0)), rec_odcinki(sorted(k for k in W if W[k] >= REC_PROG_U))
+    kraj = {a: next((p for p, _q in P if a - 1 <= p <= b + REC_OKNO), None) for a, b in Ek}
+    bez = {a: next((p for p, q in P if p - REC_PRZERWA <= a <= q + 3), None) for a, _b in Eb}
+    ok = [max(p - a, 0) for a, p in kraj.items() if p is not None]
+    fk = [a for a, b in Ek if kraj[a] is None and max(C) >= b + REC_OKNO]
+    tab = [[p, q, next((max(p - a, 0) for a, x in kraj.items() if x == p), None), next((a - p for a, x in bez.items() if x == p), None)] for p, q in P]
+    lag = sorted(t[3] for t in tab if t[3] is not None)
+    if not ok or not lag:
+        raise RuntimeError('żadna recesja nie ma ostrzeżenia — zły odczyt')
+    return W, tab, {'n': len(ok) + len(fk), 't': len(ok), 'od': min(ok), 'do': max(ok), 'f': [a // 12 for a in fk]}, \
+        {'n': len(P), 't': len(lag), 'm': lag[len(lag) // 2], 'f': [a // 12 for a, _b in Eb if bez[a] is None and max(W) >= a + 12]}
+
+
+def build_oznaki_recesji(key, prev=None):
+    if not key:
+        raise RuntimeError('brak klucza FRED')
+
+    def pyt(s, reszta):
+        time.sleep(FRED_SLEEP)
+        return get_json(f'{FRED}?series_id={s}&api_key={key}&file_type=json&{reszta}')
+    S = {co: rec_mies(pyt(s, f'observation_start={od}&limit=2000'), co) for co, (s, od, _lo, _hi) in REC_SER.items()}
+    C = {k: round(v - S['b'][k], 2) for k, v in S['d'].items() if k in S['b']}
+    W, tab, sk, sb = rec_licz(S['u'], C, S['r'])
+    D = {co: su_fred_parse(pyt(s, 'sort_order=desc&limit=15')) for co, s in REC_DNI.items()}
+    wsp = sorted(set(D['d']) & set(D['b']))
+    if not wsp or abs(D['d'][wsp[-1]] - D['b'][wsp[-1]] - C[max(C)]) > 3:
+        raise RuntimeError('brak rentowności z ostatnich dni albo inne niż miesięczne')
+    mc = lambda k: f'{k // 12}-{k % 12 + 1:02d}'   # noqa: E731
+    ciag = lambda X: {'od': mc(min(X)), 'v': [X.get(k) for k in range(min(X), max(X) + 1)]}   # noqa: E731 — null = miesiąc bez badania
+    k = max(S['u'])
+    asof = (datetime.date((k + 1) // 12, (k + 1) % 12 + 1, 1) - datetime.timedelta(days=1)).isoformat()
+    p = prev if isinstance(prev, dict) else {}
+    zg, m = p.get('zg'), SAVED.get('usa-makro') or _prev_cache('usa-makro') or previous('usa-makro')
+    try:                                                            # druga para oczu: to samo bezrobocie prosto z urzędu pracy
+        B = {r[0]: r[1] for r in m['s']['unemp']['d'] if isinstance(r[1], (int, float))}
+        w = [abs(S['u'][x] - B[mc(x)]) for x in S['u'] if mc(x) in B]
+        zg = [len(w), round(max(w), 1)] if w else zg
+    except Exception:  # noqa — brak drugiego pliku nie wstrzymuje danych
+        pass
+    return _v766_nowszy('Oznaki recesji', prev, {'v': 1, 'at': NOW, 'src': FRED_CITE + ' — U.S. Bureau of Labor Statistics (UNRATE); Board of Governors of the Federal Reserve System (GS10, TB3MS, DGS10, DTB3); NBER (USREC)',
+                                                 'api_note': FRED_API_NOTE, 'url': 'https://fred.stlouisfed.org/series/UNRATE', 'asof': asof, 'u': ciag(S['u']), 'c': ciag(C), 'w': [mc(max(W)), W[max(W)]],
+                                                 'd': [wsp[-1], round(D['d'][wsp[-1]] - D['b'][wsp[-1]], 2)], 'prog': REC_PROG_U, 'tab': [[mc(a), mc(b), x, y] for a, b, x, y in tab], 'trwa': S['r'][max(S['r'])] == 1, 'sk': sk, 'sb': sb, 'zg': zg})
+
+
+def oznaki_recesji(fred_key):
+    """v791: jedna część przebiegu → META['ok']['oznaki_recesji']."""
+    META['ok']['oznaki_recesji'] = plyn_czesc('oznaki-recesji', 'Oznaki recesji w USA', lambda p: build_oznaki_recesji(fred_key, p), REC_DUE, REC_PRZED, REC_PO)
+
+
+ZRODLA_META.update({'oznaki_recesji': 'fred'})   # ta sama instytucja co dotąd — liczba źródeł bez zmian
 
 
 # ===================== v782: NOWE AKCJE I OBLIGACJE FIRM (data/emisje-usa.json, data/emisje-ue.json) =====================
