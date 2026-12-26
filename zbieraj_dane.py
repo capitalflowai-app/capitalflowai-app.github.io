@@ -38095,6 +38095,7 @@ def main():
     oznaki_recesji(fred_key)   # v791: czy w USA zbliża się recesja
     handel_swiatowy()   # v796: handel towarami i przemysł świata
     upadlosci()   # v797: upadłości i nowe firmy w Europie
+    zyski_firm()   # v798: zyski firm w Europie i USA
     emisje()   # v782: nowe akcje i obligacje firm — USA, strefa euro i kraje UE
     # v355 (zwiad 2): salda TARGET krajów strefy euro (EBC, miesięcznie): najwyżej raz na dobę; awaria albo bramka (suma sald ≠ 0) = poprzedni plik i błąd
     prev_tg = previous('target')
@@ -39703,6 +39704,115 @@ def upadlosci():
 
 
 ZRODLA_META.update({'upadlosci': 'eurostat'})   # ta sama instytucja co dotąd — liczba źródeł bez zmian
+
+
+# ===================== v798: ZYSKI FIRM W EUROPIE I USA (data/zyski-firm.json, data/zyski-usa.json) =====================
+# Zysk operacyjny brutto firm niefinansowych (przed amortyzacją, odsetkami i podatkiem dochodowym) i jego udział w wartości, którą firmy wytworzyły. Liczby surowe w cenach bieżących, zawsze suma 4 kwartałów — bez sezonowości.
+# Europa: urząd statystyczny UE, nasq_10_nf_tr (sektor S11, B2A3G i B1G, waluta kraju — w euro zmieniałby je kurs; 26.12.2026 Węgry −2,1% w forintach, +3,1% w euro). USA: Fed, Financial Accounts Z.1, tablica S.11.1.i.q
+# (te same pojęcia: nadwyżka operacyjna netto + zużycie kapitału trwałego) — paczka 8 MB, dlatego pytanie raz na 2 tygodnie, a po spodziewanym wydaniu co pół doby.
+ZYS_UE_URL = ('https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/nasq_10_nf_tr?format=JSON&lang=EN&sector=S11&na_item=B2A3G&na_item=B1G&direct=PAID&s_adj=NSA&unit=CP_MNAC'
+              '&sinceTimePeriod=1999-Q1')
+ZYS_KR = {g: g for g in 'AT BE BG CY CZ DE DK EE ES FI FR HR HU IE IT LT LU LV MT NL PL PT RO SE SI SK'.split()} | {'EL': 'GR', 'EU27_2020': 'EU'}
+ZYS_WYM, ZYS_MIN, ZYS_STARE = ('EU', 'PL', 'DE'), 14, 2   # bez tych plik nie powstaje; najmniej krajów (26.12.2026: 20 z Unią); o ile kwartałów kraj może się spóźnić
+ZYS_US_URL, ZYS_US_CSV, ZYS_US_MAKS = 'https://www.federalreserve.gov/releases/z1/current/z1_csv_files.zip', 'csv/S11_1_i_q.csv', 30_000_000
+ZYS_US_KOL = {'w': 'FU106902501.Q', 'k': 'FU106300003.Q', 'n': 'FU106902605.Q', 'p': 'FU106025005.Q', 't': 'FU106240101.Q', 'z': 'FU106402101.Q'}   # wartość dodana brutto, amortyzacja, wartość netto, płace, podatki od produkcji, nadwyżka netto
+ZYS_DUE, ZYS_PRZED, ZYS_PO = (190, 10, 0), 5 * 24 * 60, 12 * 60           # Unia: ok. 100 dni po końcu następnego kwartału
+ZYU_DUE, ZYU_PRZED, ZYU_PO = (160, 17, 0), 14 * 24 * 60, 12 * 60          # USA: ok. 10. dnia marca, czerwca, września i grudnia
+
+
+def zys_q(s):
+    """„1999-Q1” albo „1952:Q4” → numer kwartału; inny zapis = None."""
+    m = re.fullmatch(r'((?:19|20)\d\d)[-:]Q([1-4])', str(s))
+    return int(m.group(1)) * 4 + int(m.group(2)) - 1 if m else None
+
+
+def zys_licz(Z, W):
+    """{kwartał: zysk}, {kwartał: wartość dodana} → {kwartał: (zysk 4 kwartałów % rok do roku albo None, udział w %)} — tylko kwartały z pełnymi czterema."""
+    s4 = lambda X, n: sum(X[n - i] for i in range(4)) if all(n - i in X for i in range(4)) else None   # noqa: E731
+    out = {}
+    for n in Z:
+        z, w, p = s4(Z, n), s4(W, n), s4(Z, n - 4)
+        if z is not None and w:
+            out[n] = ((z / p - 1) * 100 if p and p > 0 else None, z / w * 100)
+    return out
+
+
+def zys_ciag(R, i, n0, n1):
+    return [round(R[n][i], 1) + 0.0 if n in R and R[n][i] is not None else None for n in range(n0, n1 + 1)]
+
+
+def zys_kw(n):
+    return f'{n // 4}-Q{n % 4 + 1}'
+
+
+def zys_asof(n):
+    """Numer kwartału → jego ostatni dzień."""
+    return (datetime.date((n + 1) // 4, (n + 1) % 4 * 3 + 1, 1) - datetime.timedelta(days=1)).isoformat()
+
+
+def build_zyski_firm(prev=None):
+    V, ids, _st = parse_jsonstat(get_json(ZYS_UE_URL, timeout=90))
+    ip, ig, it = (ids.index(x) for x in ('na_item', 'geo', 'time'))
+    T = {}
+    for k, v in V.items():
+        g, n = ZYS_KR.get(k[ig]), zys_q(k[it])
+        if g is None or v is None:
+            continue
+        if n is None or k[ip] not in ('B2A3G', 'B1G') or not v > 0:
+            raise RuntimeError(f'{k[ig]} {k[it]} {k[ip]}: {v} — inny układ')
+        T.setdefault(g, {}).setdefault(k[ip], {})[n] = v
+    R = {g: zys_licz(X.get('B2A3G', {}), X.get('B1G', {})) for g, X in T.items()}
+    E = R.get('EU') or {}
+    if not E or min(E) != zys_q('1999-Q4') or len(E) != max(E) - min(E) + 1:
+        raise RuntimeError('Unia Europejska: luki albo inny początek')
+    n0, n1, K = min(E), max(E), {}
+    for g in sorted(R):
+        q = max(R[g], default=None)
+        if q is None or n1 - q > ZYS_STARE or R[g][q][0] is None or q - 4 not in R[g]:
+            continue
+        r, u, u0 = R[g][q][0], R[g][q][1], R[g][q - 4][1]
+        if not (10 <= u <= 90 and -70 <= r <= 200 and abs(u - u0) <= 15):
+            raise RuntimeError(f'{g}: zysk {r:.1f}% rok do roku, udział {u:.1f}% — poza zakresem')
+        K[g] = [zys_kw(q), round(r, 1) + 0.0, round(u, 1), round(u0, 1)]
+    brak = [g for g in ZYS_WYM if g not in K]
+    if brak or len(K) < ZYS_MIN:
+        raise RuntimeError(f'krajów {len(K)}, brak: {", ".join(brak) or "—"}')
+    return _v766_nowszy('Zyski firm', prev, {'v': 1, 'at': NOW, 'src': 'Eurostat (nasq_10_nf_tr)', 'url': 'https://ec.europa.eu/eurostat/databrowser/view/nasq_10_nf_tr', 'asof': zys_asof(n1), 'od': zys_kw(n0),
+                                              'u': zys_ciag(E, 1, n0, n1), 'r': zys_ciag(E, 0, n0, n1), 'l': {g: zys_ciag(R[g], 1, n0, n1) for g in ('PL', 'DE')}, 'k': K})
+
+
+def build_zyski_usa(prev=None):
+    with zipfile.ZipFile(io.BytesIO(get_bytes_maks(ZYS_US_URL, None, 180, ZYS_US_MAKS))) as z:
+        if z.getinfo(ZYS_US_CSV).file_size > 5_000_000:
+            raise RuntimeError('tablica S.11.1 za duża — inny plik')
+        W = list(csv.reader(io.StringIO(z.read(ZYS_US_CSV).decode('latin-1'))))
+    kol = {k: W[0].index(c) for k, c in ZYS_US_KOL.items()}
+    D = {}
+    for r in W[1:]:
+        n = zys_q(r[0]) if r else None
+        if n is None or len(r) != len(W[0]):
+            raise RuntimeError(f'S.11.1: nieczytelny wiersz „{(r or [""])[0][:12]}”')
+        if n < zys_q('1952-Q1') or any(r[i] in ('ND', '') for i in kol.values()):   # do 1951 r. plik ma tylko liczby roczne
+            continue
+        x = {k: float(r[i]) for k, i in kol.items()}
+        if abs(x['w'] - x['k'] - x['n']) > 5 or abs(x['n'] - x['p'] - x['t'] - x['z']) > 5:   # rachunek ma się domykać (mln USD)
+            raise RuntimeError(f'S.11.1 {r[0]}: składniki nie dają sumy')
+        D[n] = x
+    R = zys_licz({n: x['k'] + x['z'] for n, x in D.items()}, {n: x['w'] for n, x in D.items()})
+    n0, n1 = min(R, default=0), max(R, default=0)
+    if n0 != zys_q('1952-Q4') or len(R) != n1 - n0 + 1 or not all(20 <= u <= 50 and (r is None or -25 <= r <= 45) for r, u in R.values()):
+        raise RuntimeError('S.11.1: luki, inny początek albo liczby poza zakresem')
+    return _v766_nowszy('Zyski firm USA', prev, {'v': 1, 'at': NOW, 'src': 'Board of Governors of the Federal Reserve System — Financial Accounts of the United States (Z.1), S.11.1.i.q', 'url': 'https://www.federalreserve.gov/releases/z1/',
+                                                  'asof': zys_asof(n1), 'od': zys_kw(n0), 'u': zys_ciag(R, 1, n0, n1), 'r': zys_ciag(R, 0, n0, n1)})
+
+
+def zyski_firm():
+    """v798: dwie części przebiegu (Europa, USA) → META['ok']['zyski_firm'], META['ok']['zyski_usa']."""
+    META['ok']['zyski_firm'] = plyn_czesc('zyski-firm', 'Zyski firm w Europie', build_zyski_firm, ZYS_DUE, ZYS_PRZED, ZYS_PO)
+    META['ok']['zyski_usa'] = plyn_czesc('zyski-usa', 'Zyski firm w USA', build_zyski_usa, ZYU_DUE, ZYU_PRZED, ZYU_PO)
+
+
+ZRODLA_META.update({'zyski_firm': 'eurostat', 'zyski_usa': 'fed-board'})   # te same instytucje co dotąd — liczba źródeł bez zmian
 
 
 # ===================== v782: NOWE AKCJE I OBLIGACJE FIRM (data/emisje-usa.json, data/emisje-ue.json) =====================
