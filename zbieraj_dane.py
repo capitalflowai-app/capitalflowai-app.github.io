@@ -38094,6 +38094,7 @@ def main():
     wycena_gield(fred_key)   # v790: czy giełdy są drogie
     oznaki_recesji(fred_key)   # v791: czy w USA zbliża się recesja
     handel_swiatowy()   # v796: handel towarami i przemysł świata
+    upadlosci()   # v797: upadłości i nowe firmy w Europie
     emisje()   # v782: nowe akcje i obligacje firm — USA, strefa euro i kraje UE
     # v355 (zwiad 2): salda TARGET krajów strefy euro (EBC, miesięcznie): najwyżej raz na dobę; awaria albo bramka (suma sald ≠ 0) = poprzedni plik i błąd
     prev_tg = previous('target')
@@ -39632,6 +39633,76 @@ def handel_swiatowy():
 
 
 ZRODLA_META.update({'handel_swiatowy': 'cpb'})
+
+
+# ===================== v797: UPADŁOŚCI I NOWE FIRMY W EUROPIE (data/upadlosci.json) =====================
+# Urząd statystyczny UE, zbiór sts_rb_q (kwartalnie; pierwsze liczby ok. 45 dni po kwartale, potem dochodzą spóźnione kraje i korekty): wskaźniki 2021 = 100 bez wahań sezonowych od 2015 r. (wykresy, poziom wobec lat 2015–2019)
+# oraz zmiany rok do roku podawane przez sam urząd (z danych surowych). Cała gospodarka firm bez administracji (B-S_X_O_S94). Sprawdzone 26.12.2026: moje przeliczenie zmian z danych surowych = liczby urzędu (najwyżej 0,05 pkt, 70 szeregów).
+# Kraje liczą upadłości różnie, więc porównujemy zmiany, nie poziomy. Pominięte: najmniejsze kraje (kilka firm robi setki procent) i spoza UE poza Norwegią; Irlandia nie podaje upadłości.
+UPA_BAZA = 'https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/sts_rb_q?format=JSON&lang=EN&indic_bt=BKRT&indic_bt=REG&nace_r2=B-S_X_O_S94'
+UPA_URL = (UPA_BAZA + '&s_adj=SCA&unit=I21&sinceTimePeriod=2015-Q1', UPA_BAZA + '&s_adj=NSA&unit=PCH_SM&lastTimePeriod=6')
+UPA_KR = {g: g for g in 'AT BE BG CZ DE DK EE ES FI FR HR HU IT LT LV NL NO PL PT RO SE SI SK'.split()} | {'EL': 'GR', 'EU27_2020': 'EU'}
+UPA_WYM, UPA_LIN, UPA_MIN, UPA_STARE = ('EU', 'PL', 'DE', 'FR'), ('PL', 'DE', 'FR'), 18, 2   # bez tych krajów plik nie powstaje; linie na wykresie; najmniej krajów; o ile kwartałów kraj może się spóźnić
+UPA_DUE, UPA_PRZED, UPA_PO = (135, 10, 0), 3 * 24 * 60, 12 * 60
+
+
+def upa_kw(q):
+    """„2026-Q3” → numer kwartału; inny zapis = None."""
+    m = re.fullmatch(r'(20\d\d)-Q([1-4])', str(q))
+    return int(m.group(1)) * 4 + int(m.group(2)) - 1 if m else None
+
+
+def upa_tabela(j, lo, hi):
+    """JSON urzędu → {(wskaźnik, kraj): {numer kwartału: liczba}}; liczba poza zakresem albo zły kwartał = błąd."""
+    V, ids, _st = parse_jsonstat(j)
+    iw, ig, it = (ids.index(x) for x in ('indic_bt', 'geo', 'time'))
+    T = {}
+    for k, v in V.items():
+        n, g = upa_kw(k[it]), UPA_KR.get(k[ig])
+        if g is None or v is None:
+            continue
+        if n is None or not lo <= v <= hi:
+            raise RuntimeError(f'{k[ig]} {k[it]}: {v} poza zakresem')
+        T.setdefault((k[iw], g), {})[n] = v
+    return T
+
+
+def build_upadlosci(prev=None):
+    I = upa_tabela(get_json(UPA_URL[0], timeout=60), 0, 5000)
+    time.sleep(1)
+    R = upa_tabela(get_json(UPA_URL[1], timeout=60), -100, 2000)
+    E = I.get(('BKRT', 'EU')) or {}
+    if not E or min(E) != upa_kw('2015-Q1') or len(E) != max(E) - min(E) + 1 or set(E) - set(I.get(('REG', 'EU')) or {}):
+        raise RuntimeError('Unia Europejska: luki albo inny początek')
+    n0, n1 = min(E), max(E)
+    kw = lambda n: f'{n // 4}-Q{n % 4 + 1}'   # noqa: E731
+    K = {}
+    for g in sorted(set(UPA_KR.values())):
+        U, r, n = I.get(('BKRT', g)) or {}, R.get(('BKRT', g)) or {}, R.get(('REG', g)) or {}
+        wsp = sorted(set(U) & set(r))
+        if not wsp or n1 - wsp[-1] > UPA_STARE:
+            continue
+        q = wsp[-1]
+        b = [U[x] for x in range(n0, n0 + 20) if x in U]             # 2015–2019, przed pandemią
+        K[g] = [kw(q), round(r[q], 1), round(n[q], 1) if q in n else None, round((U[q] / (sum(b) / 20) - 1) * 100, 1) + 0.0 if len(b) == 20 and sum(b) > 0 else None]
+        x = U.get(q - 4)
+        if g in UPA_WYM and x and abs((U[q] / x - 1) * 100 - r[q]) > 12:   # 26.12.2026: różnica między danymi bez wahań sezonowych a surowymi do kilku pkt
+            raise RuntimeError(f'{g}: zmiana rok do roku nie zgadza się między dwoma szeregami')
+    brak = [g for g in UPA_WYM if g not in K]
+    if brak or len(K) < UPA_MIN or K['EU'][0] != kw(n1):
+        raise RuntimeError(f'krajów {len(K)}, brak: {", ".join(brak) or "—"}, Unia z {K.get("EU", ["?"])[0]}')
+    ciag = lambda s, g: [round(I[(s, g)][x], 1) if x in I[(s, g)] else None for x in range(n0, n1 + 1)]   # noqa: E731
+    asof = (datetime.date((n1 + 1) // 4, (n1 + 1) % 4 * 3 + 1, 1) - datetime.timedelta(days=1)).isoformat()
+    return _v766_nowszy('Upadłości', prev, {'v': 1, 'at': NOW, 'src': 'Eurostat (sts_rb_q)', 'url': 'https://ec.europa.eu/eurostat/databrowser/view/sts_rb_q', 'asof': asof, 'od': kw(n0),
+                                             'u': ciag('BKRT', 'EU'), 'n': ciag('REG', 'EU'), 'l': {g: ciag('BKRT', g) for g in UPA_LIN}, 'k': K})
+
+
+def upadlosci():
+    """v797: jedna część przebiegu → META['ok']['upadlosci']."""
+    META['ok']['upadlosci'] = plyn_czesc('upadlosci', 'Upadłości firm w Europie', build_upadlosci, UPA_DUE, UPA_PRZED, UPA_PO)
+
+
+ZRODLA_META.update({'upadlosci': 'eurostat'})   # ta sama instytucja co dotąd — liczba źródeł bez zmian
 
 
 # ===================== v782: NOWE AKCJE I OBLIGACJE FIRM (data/emisje-usa.json, data/emisje-ue.json) =====================
