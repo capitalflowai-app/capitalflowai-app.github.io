@@ -48598,9 +48598,9 @@ class ZwiadWdrozV355(unittest.TestCase):
         R = k.target_kontrola(j, None, now)
         self.assertEqual([r[1] for r in R['rows']], ['✅']); self.assertEqual(R['rows'][0][3], '2026-08'); self.assertEqual(R['uwagi'], []); self.assertEqual(R['spojnosc'], [])
         self.assertEqual(R['rows'][0][2], 42 * 1440 + 6 * 60 + 20, 'wiek od końca miesiąca danych (1.09.2026 00:00)')
-        # miesiąc starszy niż 50 dni od końca = ⚠️ (nigdy ❌)
+        # miesiąc starszy niż 75 dni od końca = ⚠️ (nigdy ❌)
         R2 = k.target_kontrola(j, None, datetime.datetime(2026, 10, 20, 6, 0, tzinfo=self.U)); self.assertEqual(R2['rows'][0][1], '✅')
-        R3 = k.target_kontrola(j, None, datetime.datetime(2026, 11, 1, 6, 0, tzinfo=self.U)); self.assertEqual(R3['rows'][0][1], '⚠️'); self.assertTrue(R3['uwagi'])
+        R3 = k.target_kontrola(j, None, datetime.datetime(2026, 11, 16, 6, 0, tzinfo=self.U)); self.assertEqual(R3['rows'][0][1], '⚠️'); self.assertTrue(R3['uwagi'])
         R4 = k.target_kontrola(j, None, datetime.datetime(2027, 6, 1, tzinfo=self.U)); self.assertEqual(R4['rows'][0][1], '⚠️', 'bez ❌ nawet po wielu miesiącach')
         # suma ≠ 0 i miesiące bez porządku
         j2 = json.loads(json.dumps(j)); j2['k']['DE'][-1][1] += 500.0
@@ -72060,7 +72060,7 @@ class KontrolaFedDdpV423(unittest.TestCase):
             self.assertIn('fedddp_' + p, k.AW_BEZ_BLEDU)
         self.assertEqual(k.FDK_PARTS, zd.FDD_PARTS); self.assertEqual(k.FDK_ODSTEP, zd.FDD_INT)
         self.assertEqual(k.FDK_H8, tuple(zd.FDD_H8_ZAKRES[x] for x, _ in zd.FDD_H8), 'te same zakresy wiarygodności w zbieraczu i w kontroli'); self.assertEqual(k.FDK_CPW, tuple(zd.FDD_CPW_ZAKRES[x] for x, _ in zd.FDD_CPW))
-        self.assertGreater(k.FDK_K['h8'], 9, 'wiek środy w dniu publikacji (piątek) to 9 dni'); self.assertLess(k.FDK_K['h8'], zd.FDD_STARE['h8']); self.assertEqual(k.FDK_K['cp'], k.FDK_K['h8'])
+        self.assertGreater(k.FDK_K['h8'], 9, 'wiek środy w dniu publikacji (piątek) to 9 dni'); self.assertLess(k.FDK_K['h8'], zd.FDD_STARE['h8']); self.assertEqual((k.FDK_K['cp'], k.FDK_K['h8']), (16, 20))
         self.assertGreater(k.FDK_K['cpr'], 7 + 1, 'najdłuższa przerwa dni z obiema stawkami: 7 dni (test wsteczny)'); self.assertLess(k.FDK_K['cpr'], zd.FDD_STARE['cpr'])
         for p in ('so', 'sl'):
             self.assertGreater(k.FDK_K[p], 92, 'cykl kwartalny do 92 dni'); self.assertLess(k.FDK_K[p], zd.FDD_STARE['prep_q'])
@@ -72080,14 +72080,14 @@ class KontrolaFedDdpV423(unittest.TestCase):
         def st(czesc, pole, asof, wzor):
             j = self._plik(); j[czesc][pole] = asof
             return [x[1] for x in self.k.fedddp_swiezosc(j, self.NOW) if wzor in x[0]]
-        self.assertEqual(st('h8', 'asof', '2026-10-02', 'banki komercyjne w USA (tygodniowo) (rytm'), ['✅'], '15,5 doby od końca dnia'); self.assertEqual(st('h8', 'asof', '2026-10-01', 'banki komercyjne w USA (tygodniowo) (rytm'), ['⚠️'], '16,5 doby')
+        self.assertEqual(st('h8', 'asof', '2026-09-28', 'banki komercyjne w USA (tygodniowo) (rytm'), ['✅'], '19,5 doby od końca dnia'); self.assertEqual(st('h8', 'asof', '2026-09-27', 'banki komercyjne w USA (tygodniowo) (rytm'), ['⚠️'], '20,5 doby')
         self.assertEqual(st('cp', 'asof', '2026-10-02', 'papiery komercyjne (rytm danych'), ['✅']); self.assertEqual(st('cp', 'asof', '2026-10-01', 'papiery komercyjne (rytm danych'), ['⚠️'])
         self.assertEqual(st('cp', 'rasof', '2026-10-07', 'rytm stawek'), ['✅'], '10,5 doby'); self.assertEqual(st('cp', 'rasof', '2026-10-06', 'rytm stawek'), ['⚠️'], '11,5 doby')
         for c, w in (('so', 'dealerów (fundusze hedgingowe) (rytm'), ('sl', 'kredytowa banków (rytm')):
             self.assertEqual(st(c, 'pub', '2026-07-05', w), ['✅'], c + ': 104,5 doby od wydania'); self.assertEqual(st(c, 'pub', '2026-07-04', w), ['⚠️'], c + ': 105,5 doby')
         j = self._plik(); j['h8']['asof'] = '2026-09-01'
         w = [x for x in self.k.fedddp_swiezosc(j, self.NOW) if 'tygodniowo) (rytm' in x[0]][0]
-        self.assertIn('2026-09-01', w[4]); self.assertIn('16 dni', w[4]); self.assertEqual(w[3], '2026-09-01')
+        self.assertIn('2026-09-01', w[4]); self.assertIn('20 dni', w[4]); self.assertEqual(w[3], '2026-09-01')
         j = self._plik(); j['so']['pub'] = None
         self.assertFalse([x for x in self.k.fedddp_swiezosc(j, self.NOW) if 'dealerów' in x[0] and 'rytm' in x[0]], 'ankieta bez daty wydania — brak wiersza rytmu (zbieracz i tak jej nie przyjmie)')
 
@@ -97440,3 +97440,71 @@ class EmisjeGbV785(unittest.TestCase):
         R = k.pieniadz_usa_kontrola(F, T(2026, 12, 27)); self.assertEqual(([x[1] for x in R['rows']], R['uwagi'], R['spojnosc']), (['✅'], [], [])); self.assertEqual(k.pieniadz_usa_kontrola(F, T(2027, 1, 20))['rows'][0][1], '⚠️')
         F['emisje-gb']['m'].pop(5); self.assertEqual(len([z for z in k.pieniadz_usa_kontrola(F, T(2026, 12, 27))['spojnosc'] if 'miesiące' in z]), 1)
         self.assertIn('emisje-gb', k.PLIKI); self.assertIn('emisje_gb', k.AW_BEZ_BLEDU); self.assertEqual(zd.ZRODLA_META['emisje_gb'], 'bank-anglii')
+
+
+class TestyRazV786(unittest.TestCase):
+    """v786: odświeżenie danych nie powtarza testów kodu, który już je przeszedł i działa na żywo. Testy biegną po każdym wysłaniu kodu, przy każdej nowej wersji
+    i cztery razy na dobę; wątpliwość (brak pliku, zepsuty stan, błąd) = testy biegną."""
+    ROOT = os.path.dirname(os.path.abspath(__file__)); U = datetime.timezone.utc
+    setUp, zapisz = TestyZegarV585.setUp, TestyZegarV585.zapisz
+
+    def modul(self):
+        import importlib.util, sys
+        with mock.patch.object(sys, 'path', list(sys.path)):
+            s = importlib.util.spec_from_file_location('v786_pomin', os.path.join(self.ROOT, 'narzedzia', 'testy_pomin.py')); m = importlib.util.module_from_spec(s); s.loader.exec_module(m)
+        return m
+
+    def stan(self, **k):
+        self.zapisz({'kontrola/wersje.json': json.dumps(k)})
+
+    def test_kiedy_pomija(self):
+        M = self.modul(); T = datetime.datetime(2026, 12, 26, 5, 14, tzinfo=self.U); p = lambda z='schedule', t=T: M.pomin(z, t, self.r)
+        self.assertFalse(p(), 'brak zapisanej wersji'); w = M.wersje.odcisk('HEAD', self.r); self.stan(dobra={'odcisk': w})
+        self.assertEqual([p('schedule'), p('workflow_dispatch'), p('push'), p('pull_request'), p('')], [True, True, False, False, False])
+        doba = [T.replace(hour=h, minute=m) for h in range(24) for m in range(7, 60, 10)]; bieg = [t for t in doba if not p(t=t)]
+        self.assertEqual(sorted({t.hour for t in bieg}), [4, 10, 16, 22]); self.assertEqual(len(bieg), 8, 'cztery sprawdziany na dobę, w każdym oknie dwa przebiegi')
+        self.zapisz({'ai/dzis.json': '{"t": 1}', 'kontrola/ostatnia.md': 'raport', 'data/a.json': '{}'}); self.assertTrue(p(), 'teksty AI i raporty to nie kod')
+        self.zapisz({'zbieraj_dane.py': 'a=2\n'}); self.assertFalse(p(), 'nowy kod')
+        w = M.wersje.odcisk('HEAD', self.r); self.stan(dobra={'odcisk': 'x'}, kandydat={'odcisk': w, 'dane_at': 'x'}); self.assertFalse(p(), 'strona tej wersji nie przeszła sprawdzenia')
+        self.stan(dobra={'odcisk': 'x'}, kandydat={'odcisk': w, 'strona_at': '2026-12-26T05:00:00+00:00'}); self.assertTrue(p(), 'na żywo jest tylko wersja po testach')
+        self.zapisz({'kontrola/wersje.json': '{zepsuty'}); self.assertFalse(p())
+
+    def test_przeplyw(self):
+        import subprocess, tempfile
+        with open(os.path.join(self.ROOT, '.github', 'workflows', 'strona.yml'), encoding='utf-8') as f: y = f.read()
+        kroki = re.findall(r'(?m)^      - name: ([^\n]+)\n((?:        [^\n]*\n)+)', y); nazwy = [n for n, _ in kroki]
+        pyta = [i for i, n in enumerate(nazwy) if n.startswith('Czy ten kod już przeszedł testy')]; testy = [i for i, n in enumerate(nazwy) if n.startswith(('Testy', 'Test '))]
+        self.assertEqual((len(pyta), len(testy)), (1, 3)); self.assertLess(pyta[0], testy[0])
+        for i, (n, b) in enumerate(kroki): self.assertEqual("if: env.TESTY_POMIN != '1'" in b, i in testy, n)
+        polecenie = re.sub(r'(?m)^ {10}', '', re.search(r'run: \|\n((?:          [^\n]*\n)+)', kroki[pyta[0]][1])[1])
+        for kod, chce in ((0, 'TESTY_POMIN=1\n'), (1, ''), (2, '')):
+            with tempfile.TemporaryDirectory() as k:
+                with open(os.path.join(k, 'python3'), 'w', encoding='utf-8') as f: f.write(f'#!/bin/bash\n[ "$*" = "narzedzia/testy_pomin.py schedule" ] && exit {kod}\nexit 9\n')
+                os.chmod(os.path.join(k, 'python3'), 0o755); e = os.path.join(k, 'env'); open(e, 'w').close()
+                r = subprocess.run(['/bin/bash', '-e', '-c', polecenie], env={'PATH': k + ':/usr/bin:/bin', 'GITHUB_ENV': e, 'GITHUB_EVENT_NAME': 'schedule'}, capture_output=True, text=True, timeout=30)
+                with open(e, encoding='utf-8') as f: self.assertEqual((r.returncode, f.read()), (0, chce), r.stderr)
+
+    def test_pamiec_wyniku(self):
+        zd_, N = zd.testy_zegar_meta, '2026-12-26T10:12:00+00:00'; k = self._kontrola()
+        self.assertEqual(zd_({'TESTY_POMIN': '1'}, {'testy_zegar': 'Testy zbieracza (kod 1)'}), 'Testy zbieracza (kod 1)', 'wynik sprawdzianu zostaje do następnego')
+        self.assertIsNone(zd_({}, {'testy_zegar': 'Testy zbieracza (kod 1)'}), 'nowy sprawdzian przeszedł'); self.assertIsNone(zd_({'TESTY_POMIN': '1'}, None))
+        self.assertEqual([zd.testy_at_meta(e, p, N) for e, p in (({}, {'testy_at': 'x'}), ({'TESTY_POMIN': '1'}, {'testy_at': '2026-12-26T04:12:00+00:00'}), ({'TESTY_POMIN': '1'}, {}))], [N, '2026-12-26T04:12:00+00:00', None])
+        T = datetime.datetime(2026, 12, 28, 6, 20, tzinfo=self.U); u = lambda at: k.testy_zegar_uwagi({'testy_at': at}, T)
+        self.assertEqual([len(u(x)) for x in ('2026-12-28T04:12:00+00:00', '2026-12-26T10:12:00+00:00', '2026-12-26T04:12:00+00:00', None, 'zepsuta')], [0, 0, 1, 0, 0]); self.assertIn('2 d 2 h', u('2026-12-26T04:12:00+00:00')[0])
+
+    def _kontrola(self):
+        import importlib.util
+        s = importlib.util.spec_from_file_location('v786_kontrola', os.path.join(self.ROOT, 'narzedzia', 'kontrola.py')); k = importlib.util.module_from_spec(s); s.loader.exec_module(k); return k
+
+    def test_progi_przed_publikacja(self):
+        """Próg nie może minąć przed zwykłą chwilą następnej publikacji (daty wydań od 1996 r. i raporty kontroli od września 2026)."""
+        k = self._kontrola(); T = lambda *a: datetime.datetime(*a, tzinfo=self.U)
+        tg = {'v': 1, 'asof': '2026-08', 'k': {'DE': [['2026-08', 1.0]]}}; st = lambda t: k.target_kontrola(tg, None, t)['rows'][0][1]
+        self.assertEqual([st(T(2026, 11, 5, 19, 4)), st(T(2026, 11, 14, 23)), st(T(2026, 11, 15, 1))], ['✅', '✅', '⚠️'], 'wrzesień ukazał się 5.11.2026, 66 dni po końcu sierpnia')
+        f = {'v': 1, 'h8': {'asof': '2026-12-09'}, 'cp': {'asof': '2026-12-09'}}; w = lambda t: {x[0]: x[1] for x in k.fedddp_swiezosc(f, t) if '(rytm danych)' in x[0]}
+        a = w(T(2026, 12, 29, 9, 20)); self.assertEqual(a['Fed: banki komercyjne w USA (tygodniowo) (rytm danych)'], '✅', 'święto w piątek: publikacja w poniedziałek, 19 dni po środzie')
+        self.assertEqual(a['Fed: papiery komercyjne (rytm danych)'], '⚠️', 'papiery ukazują się dzień po środzie — próg bez zmian'); self.assertEqual(w(T(2026, 12, 30, 1))['Fed: banki komercyjne w USA (tygodniowo) (rytm danych)'], '⚠️')
+        b = lambda dzien, t: [x[1] for x in k.swiezosc({'fred': {'series': {'WALCL': {'asof': dzien}}}}, t) if x[0] == 'FRED tygodniowe (WALCL)']
+        self.assertEqual([b('2026-12-16', T(2026, 12, 28, 23)), b('2026-12-16', T(2026, 12, 29, 1)), b('2026-11-18', T(2026, 11, 28, 1)), b('2026-11-18', T(2026, 11, 27, 22))], [['✅'], ['⚠️'], ['⚠️'], ['✅']], 'dłużej tylko w tygodniu Bożego Narodzenia')
+        r = next(x for x in k.ST.RYTMY if x[0] == 'fred_w'); s = lambda dzien, t: k.ST.status_rytmu(r, {'fred': {'series': {'WALCL': {'asof': dzien}}}}, {}, t)['s']
+        self.assertEqual([s('2026-12-16', T(2026, 12, 28, 23)), s('2026-11-18', T(2026, 11, 28, 1))], ['CURRENT', 'DELAYED'])

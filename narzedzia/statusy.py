@@ -265,6 +265,12 @@ def status_danych(wiek, okno, nieudane=False, niepoprawne=False, live_min=None):
     return 'CURRENT' if wiek <= okno else 'DELAYED'
 
 
+def okno_swieta(idr, okno, txt):
+    """v786: tygodniowy bilans Fed (środa) ukazuje się w czwartek, a po święcie w piątek (wiek do 8,9 doby). W tygodniu Bożego Narodzenia dopiero w poniedziałek (29.12.2014,
+    28.12.2020, 29.12.2025; 1591 dat wydań od 1996 r.) — okno dłuższe o 3 doby tylko dla środy 16–18 grudnia."""
+    return okno + 3 * _DZ if idr == 'fred_w' and str(txt)[5:10] in ('12-16', '12-17', '12-18') else okno
+
+
 def status_rytmu(r, files, ok, now):
     """Wiersz RYTMY → {'s': status, 'w': wiek w min albo None, 'd': data danych albo None}; ok = META['ok'] tego przebiegu."""
     dd = data_rytmu(r, files)
@@ -273,7 +279,7 @@ def status_rytmu(r, files, ok, now):
     txt, kind = dd
     w = wiek_danych(txt, kind, r[3], now)
     nieudane = any((ok or {}).get(k) is False for k in r[5])
-    return {'s': status_danych(w, r[4], nieudane, _z_przyszlosci(txt, kind, now), r[6]), 'w': w, 'd': str(txt)[:25]}
+    return {'s': status_danych(w, okno_swieta(r[0], r[4], txt), nieudane, _z_przyszlosci(txt, kind, now), r[6]), 'w': w, 'd': str(txt)[:25]}
 
 
 def statusy_meta(files, ok, now, zapas=None):

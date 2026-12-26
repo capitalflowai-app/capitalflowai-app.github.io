@@ -26,10 +26,16 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
+      - name: Czy ten kod już przeszedł testy i działa na żywo (v786)
+        run: |
+          # Dane odświeżają się co ok. 10 min, a kod zmienia się rzadko: testy biegną po każdym wysłaniu kodu, przy każdej nowej wersji i cztery razy na dobę (narzedzia/testy_pomin.py).
+          # Brak skryptu albo błąd = testy biegną jak dotąd.
+          if python3 narzedzia/testy_pomin.py "$GITHUB_EVENT_NAME"; then echo "TESTY_POMIN=1" >> "$GITHUB_ENV"; fi
       - name: Testy pauzy po 429 i harmonogramu kontroli (bez sieci)
         run: |
           rc=0; PYTHONPATH=narzedzia/bez_sieci PYTHONDONTWRITEBYTECODE=1 python3 -m unittest -v test_soso_backoff.py test_kontrola_harmonogram.py || rc=$?
           python3 narzedzia/wersje.py --zegar "$rc" "Testy pauzy i harmonogramu"   # v585: padłe przy sprawdzonej wersji kodu = data albo środowisko — dane dalej, ostrzeżenie; nowy kod blokowany
+        if: env.TESTY_POMIN != '1'
       - name: Testy zbieracza (brak nie jest zerem, zakres dat, pamięć podręczna) — awaria blokuje publikację
         run: |
           # v122: sieć zablokowana — próba połączenia w teście = kod 3, publikacja staje
@@ -38,11 +44,13 @@ jobs:
           echo "::notice title=Testy naraz::nie przeszły — rozstrzyga kolejny przebieg"
           rc=0; PYTHONPATH=narzedzia/bez_sieci PYTHONDONTWRITEBYTECODE=1 python3 -m unittest -v test_zbieraj_dane.py || rc=$?
           python3 narzedzia/wersje.py --zegar "$rc" "Testy zbieracza"   # v585: padłe przy sprawdzonej wersji kodu = data albo środowisko — dane dalej, ostrzeżenie; nowy kod blokowany
+        if: env.TESTY_POMIN != '1'
       - name: Test bramki strony dla plików widoków silnika (bez przeglądarki) — awaria blokuje publikację
         run: |
           if [ "$(cat "$RUNNER_TEMP/widoki.rc" 2>/dev/null)" = 0 ]; then tail -n 9 "$RUNNER_TEMP/widoki.log"; exit 0; fi   # v779: przeszły w poprzednim kroku, obok testów zbieracza
           rc=0; node --test test_widoki.cjs || rc=$?
           python3 narzedzia/wersje.py --zegar "$rc" "Test bramki strony"   # v585: padłe przy sprawdzonej wersji kodu = data albo środowisko — dane dalej, ostrzeżenie; nowy kod blokowany
+        if: env.TESTY_POMIN != '1'
       - name: Przywróć pamięć zbieracza (ostatnie pliki danych; przeżywa awarię publikacji strony)
         uses: actions/cache/restore@v6   # v289c: brak pamięci (np. inna wersja wpisu) = poprzednie pliki ze strony (previous() bierze nowszy) — bez utraty danych
         with:

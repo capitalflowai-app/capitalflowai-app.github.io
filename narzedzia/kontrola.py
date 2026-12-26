@@ -2149,6 +2149,7 @@ def swiezosc(files, now=None):
                 txt, kind = j['series'][sid]['asof'], 'day'
             except Exception:
                 rows.append((label, '?', None, None, f'brak serii {sid}')); continue
+            prog = prog if kat == 'd' else ST.okno_swieta('fred_w', prog, txt)   # v786
         else:
             dd = data_danych(name, j)
             if not dd:
@@ -5004,8 +5005,13 @@ def pary_uwagi(meta):
     return out
 
 
-def testy_zegar_uwagi(meta):
-    """v585: testy automatu padają przy sprawdzonej wersji kodu (meta.json: testy_zegar) — dane odświeżane dalej, ale test trzeba naprawić."""
+def testy_zegar_uwagi(meta, now=None):
+    """v585: testy automatu padają przy sprawdzonej wersji kodu (meta.json: testy_zegar) — dane odświeżane dalej, ale test trzeba naprawić. v786: testy biegną cztery razy
+    na dobę — uwaga, gdy ostatni sprawdzian (testy_at) jest starszy niż dwie doby."""
+    if isinstance(meta, dict) and meta.get('testy_at'):
+        w_ = wiek_danych(str(meta['testy_at']), 'ts', 'h', now)
+        if w_ is not None and w_ > 48 * 60:
+            return [f'testy automatu nie biegły od {fmt_wiek(w_)} (powinny cztery razy na dobę) — sprawdzić krok „Czy ten kod już przeszedł testy” w przepływie „Strona i dane”'] + testy_zegar_uwagi({k: v for k, v in meta.items() if k != 'testy_at'})
     v = meta.get('testy_zegar') if isinstance(meta, dict) else None
     if not (isinstance(v, str) and v.strip()):
         return []
@@ -9782,8 +9788,8 @@ def zk_kontrola(j, R, now=None):
 # ---------------------------------------------------------------- kontrola ----------------------------------------------------------------
 # ---------------------------------------------------------------- v355 (zwiad 2): TARGET krajów strefy euro, rejestry MiCA, druga kontrola ETF ARKB ----------------------------------------------------------------
 # (1) data/target.json (EBC, miesięcznie): miesiąc danych nie starszy niż TG_K_OKRES_DNI dni od końca miesiąca (publikacja ok. 31 dni po końcu miesiąca: dane
-#     za sierpień 2026 — Last-Modified 1.10.2026; kolejne wydania wypadają więc ok. 1. dnia drugiego miesiąca po miesiącu danych; ponad 50 dni = źródło spóźnione
-#     o 19 dni — bez dłuższego testu wstecznego, bo w nagraniach jest jedno wydanie); suma sald wszystkich krajów, EBC i banków spoza strefy = 0 (w danych
+#     za sierpień 2026 — Last-Modified 1.10.2026; kolejne wydania wypadają więc w pierwszych czterech dniach roboczych drugiego miesiąca po miesiącu danych (1.10, 5.11, 1.12.2026), a do
+#     tej chwili najnowszy miesiąc ma do 67 dni (kalendarz 2020–2035) + doba na odczyt; ponad 75 dni = źródło spóźnione o ok. tydzień); suma sald wszystkich krajów, EBC i banków spoza strefy = 0 (w danych
 #     2026-08: −0,00001 mln EUR; uwaga dopiero od TG_K_SUMA mln EUR); ten sam miesiąc i kraj w data/instytucje.json (panel „dane urzędowe”, 9 krajów, to samo
 #     źródło, inne zapytanie) — różnica ponad TG_K_ZGODNE mln EUR = uwaga. Najwyżej ⚠️, nigdy ❌ ani BŁĄD.
 # (2) data/mica.json (rejestry MiCA): wiek pliku wykazu (nagłówek Last-Modified) nie większy niż MC_K_PLIK_DNI dni (w nagraniach 11.10.2026: plik z 7.10, najnowsze
@@ -9804,7 +9810,7 @@ LIMIT_MIN['etf-zapas'] = 12 * 60   # odświeżany co 6 h (co godzinę, gdy źró
 AW_BEZ_BLEDU.update({'target': 'TARGET (EBC) — część z błędem zostaje z datą (v355); wiek danych w wierszu świeżości',
                      'mica': 'rejestry MiCA — część z błędem zostaje z datą (v355); wiek danych w wierszach świeżości'})
 TG_K_ETYKIETA = 'TARGET: salda krajów strefy euro (EBC, miesięcznie)'
-TG_K_OKRES_DNI = 50
+TG_K_OKRES_DNI = 75   # v786: było 50 — mniej niż zwykła przerwa, więc uwaga wracała co miesiąc na ok. 11 dni
 TG_K_SUMA = 50.0      # mln EUR — uwaga, gdy suma sald różni się od zera o więcej (w danych 0,00001; bramka zbieracza 1000)
 TG_K_ZGODNE = 0.5     # mln EUR — dwa pliki tego samego źródła (zaokrąglenie do 2 miejsc: różnica 0)
 MC_K_ETYKIETA = {'casp': 'Rejestry MiCA: wykaz firm z licencją CASP (plik zmieniany nieregularnie)',
@@ -9848,7 +9854,7 @@ def target_kontrola(j, inst=None, now=None):
         return out
     w = wiek_danych(asof, 'month', 'm', now)
     st = '⚠️' if (w is not None and w > TG_K_OKRES_DNI * 1440) else '✅'
-    note = '' if st == '✅' else f'miesiąc danych starszy niż {TG_K_OKRES_DNI} dni od końca — źródło spóźnia się z publikacją (zwykle ok. 31 dni); najwyżej uwaga'
+    note = '' if st == '✅' else f'miesiąc danych starszy niż {TG_K_OKRES_DNI} dni od końca — źródło spóźnia się z publikacją (nowy miesiąc zwykle w ciągu 67 dni); najwyżej uwaga'
     out['rows'].append((TG_K_ETYKIETA, st, w, asof, note))
     if st == '⚠️':
         out['uwagi'].append(f'{TG_K_ETYKIETA}: dane z {asof} — {fmt_wiek(w)} temu ({note})')
@@ -15233,7 +15239,7 @@ def kf_k_kontrola(j, krypto=None, now=None):
 # sl {asof, pub, h [[kwartał, 8 liczb]]}, ok / part_at / errs, od. Kontrola czyta pliki ze strony (bez zapytań do sieci).
 # RYTM PUBLIKACJI i progi (test wsteczny — ws53/v423-fed-ddp/bt/bt_progi.py na nagraniach z 18.10.2026: H.8 i papiery komercyjne tygodniowo od 2020 r. — 353 z 353 odstępów po 7 dni, wszystkie środy; stawki dzienne 30 dni AA i A2/P2 —
 # 395 dni z obiema stawkami od 2025 r., najdłuższa przerwa 7 dni (stawka AA bywa niedostępna kilka dni z rzędu); ankiety: 60 z 60 odstępów kwartałów dealerów i 106 z 106 ankiety kredytowej od 2000 r. po 90–92 dni): dane tygodniowe — publikacja
-# w piątek za środę (wiek środy w dniu publikacji 9 dni) → ⚠ po 16 dniach od końca dnia danych (jeden opuszczony tydzień + zapas); stawki dzienne — ⚠ po 11 dniach (7 dni najdłuższej przerwy + 1 dzień opóźnienia + 3 zapasu);
+# w piątek za środę (wiek środy w dniu publikacji 9 dni) → ⚠ papiery po 16 dniach od końca dnia danych; banki po 20 (v786: było 16 — następna publikacja wypada zwykle po 15,9 doby, a po święcie w piątek dopiero w poniedziałek, po 18,9; 1590 dat wydań od 1996 r., od 2010 r. ani jednej dłuższej przerwy); stawki dzienne — ⚠ po 11 dniach (7 dni najdłuższej przerwy + 1 dzień opóźnienia + 3 zapasu);
 # ankiety kwartalne — wiek WYDANIA (nagłówek pliku), nie etykiety kwartału (etykieta wyprzedza wydanie o 6–60 dni) → ⚠ po 105 dniach (cykl 92 dni + zapas). Pobranie części (part_at): ⚠ przy wieku > 4 × odstęp odczytu (min. 12 h).
 # (1) wiersze świeżości (najwyżej ⚠️): pobranie i rytm danych każdej części; (2) ❌ wyłącznie przy sprzeczności wewnątrz pliku: zły dzień, dni nie rosną, liczba poza zakresem wiarygodności (te same co w zbieraczu),
 #     kredyt bankowy ≠ papiery + kredyty, składniki kredytów większe od kredytów, papiery komercyjne razem ≠ suma rodzajów, liczność ankiety poza 5–40, kwartał inny niż koniec kwartału; (3) TYLKO UWAGA ⚠: część z ok False.
@@ -15244,7 +15250,7 @@ AW_BEZ_BLEDU.update({'fedddp_' + p_: 'Fed (banki, papiery komercyjne, ankiety) �
 FDK_PARTS = ('h8', 'cp', 'so', 'sl')
 FDK_ETYKIETA = {'h8': 'Fed: banki komercyjne w USA (tygodniowo)', 'cp': 'Fed: papiery komercyjne', 'so': 'Fed: ankieta dealerów (fundusze hedgingowe)', 'sl': 'Fed: ankieta kredytowa banków'}
 FDK_ODSTEP = {'h8': 720, 'cp': 720, 'so': 1440, 'sl': 1440}   # min — odstęp odczytu części w zbieraczu
-FDK_K = {'h8': 16, 'cp': 16, 'cpr': 11, 'so': 105, 'sl': 105}   # doby — wiek ostatniego dnia danych (h8, cp, cpr) albo dnia wydania ankiety (so, sl)
+FDK_K = {'h8': 20, 'cp': 16, 'cpr': 11, 'so': 105, 'sl': 105}   # doby — wiek ostatniego dnia danych (h8, cp, cpr) albo dnia wydania ankiety (so, sl)
 FDK_H8 = ((5000, 60000), (3000, 40000), (500, 15000), (2000, 30000), (500, 8000), (500, 8000), (300, 5000), (50, 6000), (3000, 40000), (100, 8000), (100, 8000), (100, 8000))
 FDK_CPW = ((300, 4000), (30, 1500), (100, 2500), (50, 2500))
 

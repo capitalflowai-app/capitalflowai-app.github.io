@@ -38660,7 +38660,9 @@ def main():
             META['kontrola'] = _kj
     except Exception:  # noqa
         META.pop('kontrola', None)
-    _tz = testy_zegar_meta(os.environ)   # v585: testy padłe przy sprawdzonej wersji kodu — do kontroli
+    _tz, _ta = testy_zegar_meta(os.environ, pm), testy_at_meta(os.environ, pm, NOW)   # v585: testy padłe przy sprawdzonej wersji kodu — do kontroli; v786: chwila ostatniego sprawdzianu
+    if _ta:
+        META['testy_at'] = _ta
     if _tz:
         META['testy_zegar'] = _tz
     META['nyse'] = _nyse_session_meta(_now_utc())
@@ -62237,10 +62239,17 @@ def bza_czesc(key):
         return False
 
 
-def testy_zegar_meta(env):
-    """v585: kroki testów, które padły przy sprawdzonej wersji kodu (zmienna TESTY_ZEGAR z narzedzia/wersje.py --zegar) → pole meta.json dla kontroli; brak = None."""
-    v = str((env or {}).get('TESTY_ZEGAR') or '').strip()
+def testy_zegar_meta(env, prev=None):
+    """v585: kroki testów, które padły przy sprawdzonej wersji kodu (zmienna TESTY_ZEGAR z narzedzia/wersje.py --zegar) → pole meta.json dla kontroli; brak = None.
+    v786: przebieg bez testów (TESTY_POMIN=1) przepisuje wynik ostatniego sprawdzianu z poprzedniego meta.json."""
+    pomin = str((env or {}).get('TESTY_POMIN') or '') == '1'
+    v = str((((prev or {}).get('testy_zegar') if pomin else (env or {}).get('TESTY_ZEGAR'))) or '').strip()
     return v[:300] or None
+
+
+def testy_at_meta(env, prev, now):
+    """v786: chwila ostatniego przebiegu, w którym biegły testy kodu; pominięte = z poprzedniego meta.json."""
+    return (prev or {}).get('testy_at') if str((env or {}).get('TESTY_POMIN') or '') == '1' else now
 
 
 if __name__ == '__main__':
