@@ -42616,3 +42616,14 @@ test('v802: adres widoku — każda strona z menu ma własny adres; „wstecz”
   const I = v96src.I18N; for (const L of ['pl', 'en']) for (const x of ['nav.charts', 'nav.expiry', 'nav.flows', 'nav.assets', 'nav.sectors', 'nav.sources', 'nav.method', 'nav.settings', 'tab.crypto', 'tab.trendy']) assert.ok(I[L][x], L + ' ' + x);
   assert.match(html, /\nkwyStart\(\);[^\n]*\nadwStart\(\);/, 'na końcu startu');
 });
+
+test('v803: kontrola strony i strażnik wersji otwierają każdą zakładkę strony Global — lista z menu, więc nowa wchodzi sama', () => {
+  const K = /const GD_T=(\{[\s\S]*?\});/.exec(html); assert.ok(K, 'spis zakładek w stronie');
+  const klucze = Object.keys(new Function('return ' + K[1])()), i = html.indexOf('id="nav-gd"'); assert.ok(i > 0, 'menu zakładek');
+  const menu = [...html.slice(i, html.indexOf('</nav>', i)).matchAll(/<button[^>]*data-gd-go="([^"]+)"/g)].map(m => m[1]);
+  assert.deepEqual(menu, klucze, 'każda zakładka ma przycisk, którego szuka kontrola');
+  if (typeof fs.existsSync !== 'function') return;   /* pod jsc atrapa fs oddaje tylko index.html */
+  const src = fs.readFileSync(path.join(__dirname, 'narzedzia', 'kontrola_zakladki.js'), 'utf8');
+  for (const s of ["'#nav-gd [data-gd-go]'", "getAttribute('aria-current') !== 'page'", "blad(w, 'żadnej karty')", "getElementById('tab-global'); if (g) g.click()"]) assert.ok(src.includes(s), s);
+  assert.ok(src.indexOf('await podzakladki(nazwa)') > src.indexOf('KZ.tab[id].wykresy_po ='), 'wykresy zakładek dolicza się do strony głównej');
+});

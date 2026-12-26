@@ -6,7 +6,7 @@ Cofnięcie tylko w trzech przypadkach:
   1. nowa wersja jest na żywo, a strona w przeglądarce nie działa (dwa przebiegi), podczas gdy poprzednia wersja na TYCH SAMYCH danych działa;
   2. przebieg „Strona i dane” pada na testach, zbieraniu albo składaniu BUDOWA_PROG razy z rzędu dla tej wersji (strona stoi, dane się nie odświeżają);
   3. po nowej wersji naraz przestało działać co najmniej MASOWO_CZESCI części danych, każda co najmniej MASOWO_N razy z rzędu.
-Przed wysłaniem przywrócona wersja przechodzi wszystkie testy; czerwone = nic nie wysłane i czerwony przebieg (e-mail od GitHuba). Nowszy kod wysłany
+Przed wysłaniem przywrócona wersja przechodzi wszystkie testy; czerwone = nic nie wysłane i uwaga kontroli (v803: bez e-maili). Nowszy kod wysłany
 w międzyczasie = rezygnacja. Plików .github automat nie zmienia (nie ma do nich prawa). Wyłącznik: zmienna repozytorium WERSJE_OFF=1.
 Token przebiegu (GH_TOKEN) tylko w nagłówku; testy dostają środowisko bez niego. Python 3.12, biblioteka standardowa."""
 import datetime as dt
@@ -163,7 +163,8 @@ def przywroc(commit, cwd='.'):
 
 def testy(cwd='.'):
     """Wszystkie testy jak w „Strona i dane”; środowisko bez tokenów. Zwraca '' albo nazwę pierwszego nieudanego zestawu."""
-    env = {k: v for k, v in os.environ.items() if 'TOKEN' not in k and 'KEY' not in k}
+    # v803: bez adresu strony i pamięci zbieracza — z SITE_URL testy sięgały do sieci (kod 3) i żadna wersja nie dała się przywrócić (26.12.2026)
+    env = {k: v for k, v in os.environ.items() if 'TOKEN' not in k and 'KEY' not in k and k not in ('SITE_URL', 'CACHE_DIR')}
     env.update(PYTHONPATH='narzedzia/bez_sieci', PYTHONDONTWRITEBYTECODE='1')
     for t in TESTY:
         p = subprocess.run(t, cwd=cwd, env=env, capture_output=True, text=True)
@@ -243,12 +244,20 @@ class Swiat:
         return sprawdz_strone(self.site, stara_html)
 
     def zgloszenie(self, tytul, tresc):
-        self._api('/issues', {'title': tytul, 'body': tresc})
+        """v803: bez zgłoszeń w repozytorium (GitHub wysyła o nich e-mail; właściciel nie chce e-maili od automatu) — wpis w dzienniku przebiegu i uwaga kontroli."""
+        print(f'::warning title={tytul}::' + ' · '.join(x.strip() for x in tresc.splitlines() if x.strip()))
 
 
-def cofnij(stan, wersja, powod, now, swiat, cwd='.', testy_fn=testy):
-    """Przywrócenie ostatniej dobrej wersji. Kod wyjścia: 0 = przywrócona albo jest już nowsza; 1 = potrzebny człowiek."""
-    d, teraz = stan.get('dobra'), now.isoformat(timespec='seconds')
+def cele(stan, wersja):
+    """v803: wersje, do których można wrócić, od najnowszej: poprzednia (przeszła testy i działała w przeglądarce, ale krócej niż OBSERWACJA_MIN,
+    bo weszła następna) i ostatnia dobra. Bez „poprzedniej” seria wydań w odstępach krótszych niż godzina cofała się o wszystkie naraz."""
+    return [x for x in (stan.get('poprzednia'), stan.get('dobra')) if x and x.get('odcisk') != wersja]
+
+
+def cofnij(stan, wersja, powod, now, swiat, cwd='.', testy_fn=testy, cel=None):
+    """Przywrócenie wersji `cel` (bez niej: najnowszej z cele()). Kod wyjścia zawsze 0: wynik jest w kontrola/wersje.json i w uwagach kontroli
+    (v803: czerwony przebieg = e-mail od GitHuba, a tych właściciel nie chce)."""
+    d, teraz = cel or next(iter(cele(stan, wersja)), None), now.isoformat(timespec='seconds')
     head = _git('rev-parse', 'HEAD', cwd=cwd).strip()
     wpis = {'at': teraz, 'zla': wersja, 'zly_commit': head[:12], 'powod': powod[:400]}
     print(f'wersje: nowa wersja nie działa — {powod}')
@@ -268,6 +277,7 @@ def cofnij(stan, wersja, powod, now, swiat, cwd='.', testy_fn=testy):
         print('wersje: w międzyczasie wysłano nowszy kod — bez cofania')
         return 0
     stan.pop('kandydat', None)
+    stan.pop('poprzednia', None)
     stan['cofniecia'] = ([*(stan.get('cofniecia') or []), wpis])[-20:]
     zapisz(stan, f'Wersje strony {teraz[:16]}', cwd)
     print(f'wersje: {wpis["wynik"]}')
@@ -277,7 +287,7 @@ def cofnij(stan, wersja, powod, now, swiat, cwd='.', testy_fn=testy):
                          f'Powód: {powod[:800]}\n\nZła wersja: {head[:12]}\nDobra wersja: {(d or {}).get("commit", "brak")[:12]}\nWynik: {wpis["wynik"]}')
     except Exception as e:  # noqa: BLE001 — zgłoszenie jest dodatkiem
         print(f'wersje: zgłoszenia nie utworzono ({type(e).__name__})')
-    return 0 if ok else 1
+    return 0
 
 
 def pilnuj(now, swiat, cwd='.', testy_fn=testy, historia_fn=None):
@@ -296,6 +306,9 @@ def pilnuj(now, swiat, cwd='.', testy_fn=testy, historia_fn=None):
     if k.get('odcisk') != w:
         k = {}
     if not k.get('strona_at'):
+        p = stan.get('kandydat') or {}   # v803: wersja, którą zastępuje nowa, zanim minęła godzina obserwacji
+        if p.get('strona_at') and p.get('odcisk') != w and not masowa_awaria(swiat.awarie(), p['strona_at']):
+            stan['poprzednia'] = {'odcisk': p['odcisk'], 'commit': p['commit'], 'at': p['strona_at']}
         zywa = swiat.wydanie()
         if not zywa or odcisk(zywa, cwd) != w:
             n = nieudane_budowy(swiat.przebiegi(), w, lambda s: odcisk(s, cwd) if s else None, swiat.krok)
@@ -307,6 +320,7 @@ def pilnuj(now, swiat, cwd='.', testy_fn=testy, historia_fn=None):
                     and not masowa_awaria(swiat.awarie(), p['strona_at'])):
                 stan['dobra'] = {'odcisk': p['odcisk'], 'commit': p['commit'], 'at': teraz}
                 stan.pop('kandydat')
+                stan.pop('poprzednia', None)
                 zapisz(stan, f'Wersje strony {teraz[:16]}', cwd)
                 print('wersje: wersja na żywo zapisana jako dobra')
             return 0
@@ -319,10 +333,9 @@ def pilnuj(now, swiat, cwd='.', testy_fn=testy, historia_fn=None):
             print('wersje: nie udało się otworzyć przeglądarki — sprawdzi następny przebieg')
             return 0
         if zle:
-            d = stan.get('dobra')
-            stare = swiat.strona(_git('show', f'{d["commit"]}:index.html', cwd=cwd)) if d else None
-            if d and stare == []:
-                return cofnij(stan, w, 'strona w przeglądarce nie działa: ' + '; '.join(zle[:4]), now, swiat, cwd, testy_fn)
+            for d in cele(stan, w):   # najbliższa wersja, która na tych samych danych działa
+                if swiat.strona(_git('show', f'{d["commit"]}:index.html', cwd=cwd)) == []:
+                    return cofnij(stan, w, 'strona w przeglądarce nie działa: ' + '; '.join(zle[:4]), now, swiat, cwd, testy_fn, d)
             print('wersje: błędy strony: ' + '; '.join(zle[:4]) + ' — poprzednia wersja na tych samych danych też zawodzi albo jej nie ma; bez cofania')
             stan['kandydat'] = {'odcisk': w, 'commit': commit, 'dane_at': teraz}
             zapisz(stan, f'Wersje strony {teraz[:16]}', cwd)
@@ -339,6 +352,7 @@ def pilnuj(now, swiat, cwd='.', testy_fn=testy, historia_fn=None):
         return 0
     stan['dobra'] = {'odcisk': w, 'commit': k['commit'], 'at': teraz}
     stan.pop('kandydat', None)
+    stan.pop('poprzednia', None)
     zapisz(stan, f'Wersje strony {teraz[:16]}', cwd)
     print('wersje: nowa wersja zapisana jako dobra')
     return 0

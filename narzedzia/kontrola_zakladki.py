@@ -35,7 +35,7 @@ PROGRAMY = ('google-chrome', 'google-chrome-stable', 'chromium', 'chromium-brows
             '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome')
 OKNO = '390,844'                  # ekran telefonu
 BUDZET_MS = 900000                # czas wirtualny przeglądarki (skrypt kontroli czeka w czasie wirtualnym; sieć go wstrzymuje)
-CZAS_PODSTAWOWY_S = 150           # najdłużej tyle czeka przebieg podstawowy (wszystkie przełączniki i bloki)
+CZAS_PODSTAWOWY_S = 210           # najdłużej tyle czeka przebieg podstawowy (wszystkie przełączniki i bloki)
 CZAS_WYKRESY_S = 100              # v672: osobny przebieg zakładki „Wykresy” (30 rynków, 5 przedziałów; świece ze źródeł zewnętrznych; próba: 47 s)
 CZAS_RESZTA_S = 90                # v672: tyle przebieg „Wykresów” zostawia na resztę kontroli
 CZAS_SCENARIUSZ_S = 100           # i tyle przebieg z podmienionym plikiem (bez rozwijania bloków)
@@ -47,7 +47,7 @@ KOMENTARZ_PROGOW = ('v440: czas pierwszego widoku liczony zegarem kontroli (od �
                     '(pole zakl_czas) — próg do zaostrzenia po tygodniu pomiarów')
 MIN_WYKRESY = {'global': 40, 'crypto': 8, 'trendy': 16}   # najmniej wykresów zakładki po rozwinięciu bloków (pomiar 18.10.2026 na żywej stronie: 119 / 21 / 48; próg ok. 1/3)
 ZANIK_UDZIAL = 0.5                # przebieg z podmienionym plikiem: mniej niż tyle wykresów zakładki co w podstawowym = ⚠️ (chyba że plik jest rdzeniem zakładki)
-MAKS_KROKOW_SCENARIUSZ = 250
+MAKS_KROKOW_SCENARIUSZ = 500   # v803: z zakładkami Global ok. 225 kroków
 
 # Scenariusze z podmienionym plikiem: (id, plik, zmiana, zakładki, opis). Plik = nazwa w data/ bez .json. „rdzen” — plik zasilający większość zakładki
 # (utrata jej wykresów jest oczekiwana — liczą się wyłącznie błędy JavaScriptu i napisy-błędy).

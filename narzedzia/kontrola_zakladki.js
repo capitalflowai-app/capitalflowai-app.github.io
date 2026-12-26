@@ -12,7 +12,7 @@
   var KSZ = 'path,polyline,polygon,rect,circle,ellipse,line';
   var ZAKL = [['global', 'GLOBAL'], ['crypto', 'CRYPTO'], ['trendy', 'TRENDY']];
   var MAKS = CFG.maks || 500;
-  var kroki = 0;
+  var kroki = 0, PRZED = '';   /* v803: PRZED = nazwa zakładki strony Global przed nazwą sprawdzanego elementu */
 
   function skr(s, n) { s = String(s == null ? '' : s); return s.length > n ? s.slice(0, n - 1) + '…' : s; }
   window.addEventListener('error', function (e) {
@@ -71,6 +71,9 @@
     root.querySelectorAll('canvas').forEach(function (c) { if (vis(c) && c.width > 50 && c.height > 30 && plotno(c)) n++; });
     return n;
   }
+  function paski(root) {   /* v803: kafle z samymi paskami (jeden pasek = osobny mały svg z 1–2 kształtami) */
+    return Array.prototype.filter.call(root.querySelectorAll('svg'), function (s) { return vis(s) && s.getBoundingClientRect().width >= 60 && s.querySelector(KSZ); }).length;
+  }
   function panele(root) {   /* widoczne panele z treścią */
     var n = 0;
     root.querySelectorAll('.panel').forEach(function (p) { if (vis(p) && (p.innerText || '').trim().length > 20) n++; });
@@ -103,7 +106,7 @@
   }
   async function krok(zak, typ, nazwa, fn) {
     if (kroki++ >= MAKS) return;
-    var e0 = KZ.err.length, w = { z: zak, t: typ, n: skr(nazwa, 90), s: 'ok', u: [] };
+    var e0 = KZ.err.length, w = { z: zak, t: typ, n: skr(PRZED + nazwa, 90), s: 'ok', u: [] };
     try { await fn(w); } catch (x) { w.s = 'blad'; w.u.push('wyjątek: ' + skr(x && x.message ? x.message : x, 100)); }
     if (KZ.err.length > e0) { w.s = 'blad'; w.u.push('błąd JavaScriptu: ' + skr(KZ.err.slice(e0).join(' | '), 200)); }
     if (CFG.diag) { var sk = document.querySelector('section[id=global],section[id=crypto],section[id=trendy]'); w.k = [wykresy(document.getElementById('global')), wykresy(document.getElementById('crypto')), wykresy(document.getElementById('trendy'))]; }
@@ -242,7 +245,7 @@
           } else if (st === E.pocz) ostrz(w, 'stan przycisku się nie zmienił');
           var pan2 = panelDla(by), po = wykresy(pan2 && pan2.isConnected ? pan2 : document.getElementById(id));
           if (G.typowa && przed > 0 && po === 0 && !E.wk) blad(w, 'wykresy zniknęły (było ' + przed + ', jest 0)');
-          if (E.wk) { var wg = document.getElementById('wk-' + id) || document.getElementById(id); if (!vis(wg) || wykresy(wg) === 0) blad(w, 'widok „Wykresy” bez ani jednego wykresu'); }
+          if (E.wk) { var wg = document.getElementById('wk-' + id) || document.getElementById(id); if (!vis(wg) || wykresy(wg) + paski(wg) === 0) blad(w, 'widok „Wykresy” bez ani jednego wykresu'); }
           var a = artefakty(panelDla(by).isConnected ? panelDla(by) : document.getElementById(id)); if (a.length) blad(w, 'napis-błąd w tekście: ' + a[0]);
         });
       }
@@ -305,18 +308,48 @@
     var sw = await przelacz(id, nazwa);
     var op = opisTab(id);
     KZ.tab[id] = { nazwa: nazwa, przelaczenie: sw.ok, uwagi: sw.u, widok_v: sw.widok_v, widok_brak: !!sw.widok_brak, wykresy: op.wykresy, panele: op.panele, artefakty: op.artefakty, tekst: op.tekst, poza: poza(id) };
-    var e0 = KZ.ele.length;
     if (KZ.tryb === 'pelny' || KZ.tryb === 'dane') {
-      var fb = wTab(id, '.zw-fb[aria-expanded="false"]').filter(vis);   /* przycisk „Widok” odsłania przełącznik Karty/Wykresy */
-      for (var f = 0; f < fb.length; f++) { fb[f].click(); await czekaj(300); }
-      await przelaczniki(id, nazwa);
-      for (var f2 = 0; f2 < fb.length; f2++) { var fx = document.getElementById(fb[f2].id); if (fx && fx.getAttribute('aria-expanded') === 'true') { fx.click(); await czekaj(300); } }
-      await rozwijane(id, nazwa);
-      var op2 = opisTab(id), sw2 = 0, bl = 0;
-      KZ.ele.slice(e0).forEach(function (x) { if (typeof x.wk === 'number') { sw2 += x.wk; if (x.wk > 0) bl++; } });
-      /* wykresy zakładki = widoczne poza zwijanymi blokami + wykresy każdego bloku w stanie rozwiniętym */
-      KZ.tab[id].wykresy_po = KZ.tab[id].poza + sw2; KZ.tab[id].bloki_z_wykresem = bl; KZ.tab[id].panele_po = op2.panele; KZ.tab[id].artefakty_po = op2.artefakty;
+      var W = await wnetrze(id, nazwa), op2 = opisTab(id);
+      KZ.tab[id].wykresy_po = KZ.tab[id].poza + W.wykresy; KZ.tab[id].bloki_z_wykresem = W.bloki; KZ.tab[id].panele_po = op2.panele; KZ.tab[id].artefakty_po = op2.artefakty;
+      if (id === 'global') await podzakladki(nazwa);
     }
+  }
+  async function wnetrze(id, nazwa) {   /* przełączniki i rozwijane bloki tego, co widać; wykresy = suma wykresów każdego bloku w stanie rozwiniętym */
+    var e0 = KZ.ele.length, fb = wTab(id, '.zw-fb[aria-expanded="false"]').filter(vis);   /* przycisk „Widok” odsłania przełącznik Karty/Wykresy */
+    for (var f = 0; f < fb.length; f++) { fb[f].click(); await czekaj(300); }
+    await przelaczniki(id, nazwa);
+    for (var f2 = 0; f2 < fb.length; f2++) { var fx = document.getElementById(fb[f2].id); if (fx && fx.getAttribute('aria-expanded') === 'true') { fx.click(); await czekaj(300); } }
+    await rozwijane(id, nazwa);
+    var n = 0, bl = 0;
+    KZ.ele.slice(e0).forEach(function (x) { if (typeof x.wk === 'number') { n += x.wk; if (x.wk > 0) bl++; } });
+    return { wykresy: n, bloki: bl };
+  }
+  /* v803: strona Global ma zakładki w lewym menu (v802). Każda musi się otworzyć i pokazać co najmniej jedną kartę; wykresy, bloki i napisy-błędy
+     dolicza się do GLOBAL. Lista z menu strony, więc nowa zakładka wchodzi do kontroli sama; dawna strona bez menu = nic do zrobienia. */
+  async function podzakladki(nazwa) {
+    var T = KZ.tab.global, sek = document.getElementById('global');
+    var L = Array.prototype.map.call(document.querySelectorAll('#nav-gd [data-gd-go]'), function (b) { return [b.getAttribute('data-gd-go'), skr((b.textContent || '').replace(/\s+/g, ' ').trim(), 30)]; });
+    T.zakl = [];
+    for (var i = 0; i < L.length; i++) {
+      var o = { k: L[i][0], nazwa: L[i][1], karty: 0, wykresy: 0 }, q = '#nav-gd [data-gd-go="' + L[i][0] + '"]';
+      T.zakl.push(o);
+      await krok(nazwa, 'zakładka', 'Zakładka „' + o.nazwa + '”', async function (w) {
+        var b = document.querySelector(q); if (!b) { blad(w, 'przycisk zniknął'); return; }
+        b.click(); await osiadz('global');
+        if (b.getAttribute('aria-current') !== 'page') blad(w, 'zakładka nie jest zaznaczona');
+        o.karty = Array.prototype.filter.call(sek.querySelectorAll('.pcard'), vis).length;
+        if (!o.karty) blad(w, 'żadnej karty');
+        var a = artefakty(sek); if (a.length) blad(w, 'napis-błąd w tekście: ' + a[0]);
+      });
+      if (!o.karty) continue;
+      o.wykresy = poza('global');
+      PRZED = o.nazwa + ': ';
+      var W = await wnetrze('global', nazwa);
+      PRZED = '';
+      o.wykresy += W.wykresy; T.wykresy_po += o.wykresy; T.bloki_z_wykresem += W.bloki;
+      artefakty(sek).forEach(function (x) { if (T.artefakty_po.indexOf(x) < 0 && T.artefakty_po.length < 12) T.artefakty_po.push(o.nazwa + ': ' + x); });
+    }
+    if (L.length) { var g = document.getElementById('tab-global'); if (g) g.click(); await osiadz('global'); }
   }
 
   /* v672: zakładka „Wykresy” — każdy rynek i każdy przedział po kolei. Świece przychodzą z zewnątrz, więc brak świec z uczciwym komunikatem to nie usterka;

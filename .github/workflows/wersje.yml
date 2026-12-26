@@ -24,7 +24,6 @@ jobs:
     permissions:
       contents: write     # kontrola/wersje.json i powrót do poprzedniej wersji
       actions: read       # wyniki budów strony
-      issues: write       # zgłoszenie = e-mail do właściciela
     steps:
       - uses: actions/checkout@v7
         with:

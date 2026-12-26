@@ -73596,6 +73596,16 @@ class TestV440KontrolaZakladek(unittest.TestCase):
         js = open(os.path.join(self.here, 'narzedzia', 'kontrola_zakladki.js'), encoding='utf-8').read()
         self.assertLess(js.index('KZ.rys = rysowania()'), js.index('await zakladka(ZAKL[i][0]'), 'liczone przed pierwszym kliknięciem kontroli')
 
+    def test_v803_zakladki_global_w_kontroli(self):
+        # v802: karty strony Global są w zakładkach menu „Świat”; bez ich otwarcia kontrola widziała 1 wykres i strażnik chciał cofnąć dobrą wersję
+        js = open(os.path.join(self.here, 'narzedzia', 'kontrola_zakladki.js'), encoding='utf-8').read()
+        self.assertIn("if (id === 'global') await podzakladki(nazwa);", js); self.assertIn("'#nav-gd [data-gd-go]'", js)
+        kz, w = self.kz, self.wynik_ok()
+        def ocena(s, u): return [x for x in kz.oceny_podstawowe({**w, 'ele': [{'z': 'GLOBAL', 't': 'zakładka', 'n': 'Zakładka „Akcje”', 's': s, 'u': u}]}, {}) if 'Akcje' in x['n']][0]
+        self.assertEqual((ocena('ok', [])['p'], ocena('blad', ['żadnej karty'])['p'], ocena('blad', ['x'])['t']), ('✅', '❌', 'zakładka'), 'pusta zakładka liczy się także dla strażnika wersji')
+        self.assertIn('- ❌ Zakładka „Akcje” — żadnej karty', kz.zakladki_wiersze({'stan': 'ok', 'oceny': [ocena('blad', ['żadnej karty'])]}))
+        self.assertGreaterEqual(kz.MAKS_KROKOW_SCENARIUSZ, 500); self.assertGreaterEqual(kz.CZAS_PODSTAWOWY_S, 200)
+
     def test_oceny_podstawowe_problemy(self):
         kz = self.kz
         w = self.wynik_ok()
@@ -87892,7 +87902,7 @@ class WersjeV571(unittest.TestCase):
 
     def test_czerwone_testy_i_nowszy_kod(self):
         self.ustal_dobra(); z = self.zla()
-        self.assertEqual(self.pilnuj(self.swiat(z, nowa=['x']), 100, testy='test_widoki.cjs'), 1); self.assertEqual(self.serwer('index.html'), 'zla'); self.assertIn('nie udało', self.zgl[0][0])
+        self.assertEqual(self.pilnuj(self.swiat(z, nowa=['x']), 100, testy='test_widoki.cjs'), 0, 'v803: bez czerwonego przebiegu'); self.assertEqual(self.serwer('index.html'), 'zla'); self.assertIn('nie udało', self.zgl[0][0])
         self.assertEqual(self.pilnuj(self.swiat(z, nowa=['x']), 200), 0, 'bez czerwonego przebiegu co 10 minut'); self.assertEqual(self.testy_n, 1)
         r2 = os.path.join(self.tmp, 'r2'); self.W._git('clone', '-q', self.srv, r2)
         W, s = self.W, self.swiat(z, nowa=['x'])
@@ -87904,7 +87914,49 @@ class WersjeV571(unittest.TestCase):
 
     def test_bez_dobrej_wersji(self):
         z = self.zla(); r = [{'head_sha': z, 'conclusion': 'failure', 'status': 'completed', 'id': 1}] * 3
-        self.assertEqual(self.pilnuj(self.swiat(None, przebiegi=r)), 1); self.assertEqual(self.serwer('index.html'), 'zla'); self.assertEqual(self.pilnuj(self.swiat(None, przebiegi=r), 10), 0)
+        self.assertEqual(self.pilnuj(self.swiat(None, przebiegi=r)), 0); self.assertIn('nie ma', self.stan()['cofniecia'][-1]['wynik']); self.assertEqual(self.serwer('index.html'), 'zla'); self.assertEqual(self.pilnuj(self.swiat(None, przebiegi=r), 10), 0)
+
+    def test_v803_testy_bez_adresu_strony(self):
+        import subprocess
+        # 26.12.2026: SITE_URL kroku przepływu wchodził do testów przywracanej wersji → próba połączenia (kod 3) → powrót niemożliwy przy zdrowym kodzie
+        kod = "import os,sys; sys.exit(3 if any(os.environ.get(k) for k in ('SITE_URL','CACHE_DIR','GH_TOKEN','X_KEY')) or os.environ.get('PYTHONPATH')!='narzedzia/bez_sieci' else 0)"
+        zle = {'SITE_URL': 'https://x', 'CACHE_DIR': '/x', 'GH_TOKEN': 'a', 'X_KEY': 'b'}
+        with mock.patch.dict(os.environ, zle), mock.patch.object(self.W, 'TESTY', (('python3', '-c', kod),)):
+            self.assertEqual(self.W.testy(self.tmp), '')
+            self.assertEqual(subprocess.run(['python3', '-c', kod], env={**os.environ, 'PYTHONPATH': 'narzedzia/bez_sieci'}).returncode, 3, 'dowód: bez czyszczenia kod 3')
+        with mock.patch.object(self.W, 'TESTY', (('python3', '-c', 'import sys; sys.exit(1)'),)):
+            self.assertEqual(self.W.testy(self.tmp), 'import sys; sys.exit(1)')
+
+    def _seria(self, dziala, awarie=None):
+        """Dobra → „druga” (na żywo 10 min) → „zla”; `dziala` = treści index.html, które w przeglądarce działają."""
+        self.ustal_dobra(); b = self.commit({'index.html': 'druga'}); self.pilnuj(self.swiat(b), 100); self.assertEqual(self.stan()['kandydat']['commit'], b)
+        z = self.commit({'index.html': 'zla'}); s = self.swiat(z, awarie=awarie); s.strona = lambda h=None: [] if h in dziala else ['GLOBAL: x']
+        self.assertEqual(self.pilnuj(s, 110), 0)
+        return b, z, s
+
+    def test_v803_powrot_do_najblizszej_dzialajacej(self):
+        b, z, s = self._seria({'dobra', 'druga'})
+        self.assertEqual(self.serwer('index.html'), 'druga', 'jedno wydanie wstecz, nie wszystkie od ostatniej godziny obserwacji')
+        st = self.stan(); self.assertEqual((st['cofniecia'][-1]['wynik'], st['cofniecia'][-1]['dobra']), ('przywrócona', self.W.odcisk(b, self.r))); self.assertNotIn('poprzednia', st)
+        n = self.W._git('rev-parse', 'HEAD', cwd=self.r).strip(); self.pilnuj(self.swiat(n), 120); self.pilnuj(self.swiat(n), 181)
+        self.assertEqual(self.stan()['dobra']['odcisk'], self.W.odcisk(b, self.r), 'przywrócona po godzinie zostaje dobrą')
+
+    def test_v803_poprzednia_tez_zepsuta(self):
+        self._seria({'dobra'}); self.assertEqual(self.serwer('index.html'), 'dobra')
+
+    def test_v803_wina_danych_i_masowa_awaria_poprzedniej(self):
+        self._seria(set()); self.assertEqual(self.serwer('index.html'), 'zla', 'żadna wersja nie działa = dane, nie kod')
+        self.assertIn('poprzednia', self.stan()); self.pilnuj(self.swiat(self.W._git('rev-parse', 'HEAD', cwd=self.r).strip()), 175); self.assertIn('poprzednia', self.stan())
+        self.pilnuj(self.swiat(None), 240); self.assertNotIn('poprzednia', self.stan(), 'nowa dobra wersja zamyka sprawę')
+
+    def test_v803_poprzednia_z_masowa_awaria_danych_odpada(self):
+        aw = {'c%d' % i: {'od': (self.T + datetime.timedelta(minutes=101)).isoformat(), 'n': 5} for i in range(40)}
+        self._seria({'dobra', 'druga'}, awarie=aw); self.assertEqual(self.serwer('index.html'), 'dobra')
+
+    def test_v803_bez_emaili(self):
+        s = self.W.Swiat('https://x', 't')
+        with mock.patch.object(s, '_api', side_effect=AssertionError('zgłoszenie w repozytorium = e-mail od GitHuba')): s.zgloszenie('a', 'b\n\nc')
+        self.assertNotIn('issues:', self._czytaj(self.ROOT, '.github', 'workflows', 'wersje.yml'))
 
     def test_main_bez_sieci_i_wylacznik(self):
         self.assertEqual(self.W.main({'WERSJE_OFF': '1'}), 0)
