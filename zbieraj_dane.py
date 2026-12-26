@@ -39696,15 +39696,312 @@ def build_norwegia(prev=None):
     return _v766_nowszy('Norwegia', prev, {k: v for k, v in out.items() if v is not None})
 
 
+# ===================== v789: DŁUG PAŃSTW (data/dlug-panstw.json) I CENY MIESZKAŃ (data/mieszkania.json, data/mieszkania-chiny.json) =====================
+# Dług i saldo budżetu całego sektora rządowego w % PKB: baza prognoz gospodarczych MFW, dwa wydania w roku (kwiecień i październik), od 2007 r. do pięciu lat naprzód. Sprawdzone 26.12.2026
+# z urzędem statystycznym UE (28 krajów, 2025 r.): mediana różnicy 0,2 pkt, największa 2,7 (Cypr). Singapur pominięty: emituje dług na inwestycje państwowych funduszy, więc 166% PKB nie mówi
+# o zadłużeniu. Udział zagranicy = dług wobec zagranicy ÷ cały dług z TEGO SAMEGO źródła i okresu: UE i Norwegia — urząd statystyczny UE (rok), reszta — Bank Światowy (kwartał; mianownik bez
+# rezerw emerytalnych i należności handlowych, jak w definicji UE). 16 krajów jest w obu źródłach (koniec 2025 r.): mediana różnicy 0,8 pkt, więcej niż 4 — Bułgaria, Irlandia, Łotwa, Litwa.
+DLP_ISO = dict(p.split(':') for p in ('USA:US POL:PL G163:XM CHN:CN JPN:JP DEU:DE GBR:GB FRA:FR ITA:IT ESP:ES CAN:CA AUS:AU KOR:KR IND:IN BRA:BR MEX:MX IDN:ID TUR:TR SAU:SA ZAF:ZA ARG:AR RUS:RU '
+                                      'AUT:AT BEL:BE BGR:BG CZE:CZ DNK:DK EST:EE FIN:FI GRC:GR HRV:HR HUN:HU IRL:IE LTU:LT LUX:LU LVA:LV NLD:NL PRT:PT ROU:RO SVK:SK SVN:SI SWE:SE NOR:NO CHE:CH '
+                                      'ISR:IL NZL:NZ CHL:CL COL:CO PER:PE THA:TH MYS:MY PHL:PH VNM:VN TWN:TW HKG:HK ARE:AE EGY:EG NGA:NG PAK:PK KAZ:KZ UKR:UA').split())
+DLP_URL = 'https://api.imf.org/external/sdmx/3.0/data/dataflow/IMF.RES/WEO/+/{k}.GGXWDG_NGDP+GGXCNL_NGDP.A?lastNObservations=25&dimensionAtObservation=TIME_PERIOD'
+DLP_UE = ('https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/gov_10dd_ggd?format=JSON&lang=en&unit=PC_GDP&na_item=GD&sector=S13&maturity=TOTAL&sector2=S1_S2&sector2=S2'
+          '&lastTimePeriod=2')
+DLP_BS = 'https://api.worldbank.org/v2/sources/20/country/{k}/series/{s}/time/{t}?format=json&per_page=2000'
+DLP_BS_KR = ('USA', 'GBR', 'JPN', 'CAN', 'AUS', 'CHE', 'BRA', 'MEX', 'ZAF', 'IDN', 'PER')
+DLP_BS_Z, DLP_BS_C = 'DP.DOD.DECX.CR.GG.Z1', ('DP.DOD.DLD2A.CR.GG.Z1', 'DP.DOD.DLD2.CR.GG.Z1', 'DP.DOD.DLD1.CR.GG.Z1')   # wobec zagranicy; cały dług: definicja UE, potem najbliższa dostępna
+DLP_KAF, DLP_WYM = ('PL', 'US', 'XM', 'CN'), ('PL', 'US', 'XM', 'CN', 'JP', 'DE', 'GB', 'FR', 'IT')   # kraje z historią (kafle, wykres) i kraje, bez których plik nie powstaje
+DLP_OD, DLP_MIN, DLP_D, DLP_S, DLP_SKOK = 2007, 50, (0.0, 400.0), (-60.0, 60.0), 10.0   # od roku; najmniej krajów; zakresy % PKB; mediana różnicy wobec poprzedniego wydania, od której to inna seria
+DLP_DUE, DLP_PRZED, DLP_PO = (196, 14, 0), 7 * 24 * 60, 12 * 60        # wydanie z danymi z 30.09 → następne ok. 14.04
+MIE_URL = 'https://sdmx.oecd.org/public/rest/data/OECD.ECO.MPD,DSD_AN_HOUSE_PRICES@DF_HOUSE_PRICES,1.0/.Q.HPI+RHP+HPI_YDH_AVG.?startPeriod=2000-Q1&format=csvfile'
+MIE_ISO = dict(p.split(':') for p in ('EA:XM POL:PL USA:US DEU:DE GBR:GB FRA:FR ITA:IT ESP:ES JPN:JP CAN:CA AUS:AU KOR:KR IND:IN BRA:BR MEX:MX IDN:ID TUR:TR SAU:SA ZAF:ZA RUS:RU AUT:AT BEL:BE BGR:BG '
+                                      'CZE:CZ DNK:DK EST:EE FIN:FI GRC:GR HRV:HR HUN:HU IRL:IE LTU:LT LUX:LU LVA:LV NLD:NL PRT:PT ROU:RO SVK:SK SVN:SI SWE:SE NOR:NO CHE:CH ISL:IS ISR:IL NZL:NZ CHL:CL COL:CO').split())
+# Chiny celowo spoza tej bazy: pokazuje tam wzrost i ani jednego spadku w latach 2022–2025, a urząd statystyczny Chin podaje spadki w 70 miastach — bierzemy jego komunikat (niżej)
+MIE_JEDN = {'HPI': 'IX', 'RHP': 'IX', 'HPI_YDH_AVG': 'PT_AVG_L_TERM'}
+MIE_KAF, MIE_MIN, MIE_STARE = ('PL', 'US', 'XM'), 35, {'q': 3, 'd': 4}      # kraj spóźniony o więcej kwartałów niż 3 wypada (ceny wobec dochodów: 4)
+MIE_RR, MIE_NOWY = (-50.0, 250.0), 5                                        # % rok do roku (od 2014 r.: od −18 do 181, Turcja); dzień danych pliku = koniec najnowszego kwartału, który ma co najmniej 5 krajów
+MIE_DUE, MIE_PRZED, MIE_PO = (150, 0, 0), 24 * 60, 12 * 60
+MIE_UE = 'https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/prc_hpi_q?format=JSON&lang=en&unit=RCH_A&purchase=TOTAL&lastTimePeriod=3'   # druga para oczu: ceny rok do roku z urzędu statystycznego UE
+MCN_LISTA = 'https://www.stats.gov.cn/sj/zxfb/'                              # komunikaty po chińsku: ok. 15.–20. dnia miesiąca (po angielsku tydzień później, a za luty nawet po pięciu tygodniach)
+MCN_LINK = re.compile(r'<a[^>]+href="\./(20\d{4}/t(20\d{6})_\d+\.html)"[^>]*>(.*?)</a>', re.S | re.I)
+MCN_TAB = re.compile(r'表(?:1|一)[:：]?(20\d\d)年(\d{1,2})月份?70个大中城市新建商品住宅|表(?:2|二)[:：]?(20\d\d)年(\d{1,2})月份?70个大中城市二手住宅')
+MCN_N, MCN_RAZEM = 61, 70                                                   # miesięcy w pliku; miast w tabeli
+MCN_DUE, MCN_PRZED, MCN_PO = (44, 2, 0), 3 * 24 * 60, 6 * 60              # komunikat wychodzi 13–23 dni po końcu miesiąca (09:30 w Pekinie)
+# historia z komunikatów IX 2023 – XI 2026 (39 miesięcy odczytanych tym samym kodem 26.12.2026; 24 z nich porównane z angielskim wydaniem — bez różnic)
+MCN_START = (('2023-09-30', -0.6, -3.2, -0.3, -0.48, 15, 4), ('2023-10-31', -0.6, -3.4, -0.38, -0.58, 11, 2), ('2023-11-30', -0.7, -3.7, -0.37, -0.79, 9, 0), ('2023-12-31', -0.9, -4.1, -0.45, -0.79, 7, 0),
+             ('2024-01-31', -1.2, -4.4, -0.37, -0.68, 11, 2), ('2024-02-29', -1.9, -5.1, -0.36, -0.62, 8, 2), ('2024-03-31', -2.7, -5.9, -0.34, -0.53, 11, 1), ('2024-04-30', -3.5, -6.8, -0.58, -0.94, 6, 1),
+             ('2024-05-31', -4.3, -7.5, -0.71, -1.0, 2, 0), ('2024-06-30', -4.9, -7.9, -0.67, -0.85, 4, 4), ('2024-07-31', -5.3, -8.2, -0.65, -0.8, 2, 1), ('2024-08-31', -5.7, -8.6, -0.73, -0.95, 2, 1),
+             ('2024-09-30', -6.1, -9.0, -0.71, -0.93, 3, 0), ('2024-10-31', -6.2, -8.9, -0.51, -0.48, 7, 8), ('2024-11-30', -6.1, -8.5, -0.2, -0.35, 17, 10), ('2024-12-31', -5.7, -8.1, -0.08, -0.31, 23, 9),
+             ('2025-01-31', -5.4, -7.8, -0.07, -0.34, 24, 7), ('2025-02-28', -5.2, -7.5, -0.14, -0.34, 18, 3), ('2025-03-31', -5.0, -7.3, -0.08, -0.23, 24, 10), ('2025-04-30', -4.5, -6.8, -0.12, -0.41, 22, 5),
+             ('2025-05-31', -4.1, -6.3, -0.22, -0.5, 13, 3), ('2025-06-30', -3.7, -6.1, -0.27, -0.61, 14, 1), ('2025-07-31', -3.4, -5.9, -0.31, -0.55, 6, 1), ('2025-08-31', -3.0, -5.5, -0.3, -0.58, 9, 1),
+             ('2025-09-30', -2.7, -5.2, -0.41, -0.64, 5, 0), ('2025-10-31', -2.6, -5.4, -0.45, -0.66, 6, 0), ('2025-11-30', -2.8, -5.7, -0.39, -0.66, 8, 0), ('2025-12-31', -3.0, -6.1, -0.37, -0.7, 6, 0),
+             ('2026-01-31', -3.3, -6.2, -0.37, -0.54, 5, 2), ('2026-02-28', -3.5, -6.3, -0.28, -0.43, 10, 2), ('2026-03-31', -3.6, -6.3, -0.21, -0.24, 14, 13), ('2026-04-30', -3.7, -6.2, -0.19, -0.23, 14, 12),
+             ('2026-05-31', -3.6, -5.9, -0.2, -0.26, 16, 10), ('2026-06-30', -3.5, -5.6, -0.15, -0.32, 20, 9), ('2026-07-31', -3.4, -5.4, -0.18, -0.29, 17, 5), ('2026-08-31', -3.3, -5.1, -0.17, -0.31, 15, 3),
+             ('2026-09-30', -3.0, -4.8, -0.14, -0.26, 17, 9), ('2026-10-31', -2.7, -4.4, -0.15, -0.24, 14, 7), ('2026-11-30', -2.5, -4.0, -0.16, -0.29, 13, 4))
+
+
+def _dlp_txt(c):
+    return re.sub(r'\s+', ' ', _html.unescape(re.sub(r'<[^>]+>', ' ', c))).strip()
+
+
+def _dlp_wydanie(j):
+    """Dzień ostatniej zmiany w bazie (atrybut serii, „9/24/2026”) — dzień danych wydania."""
+    try:
+        i = [a.get('id') for a in j['data']['structures'][0]['attributes']['series']].index('COUNTRY_UPDATE_DATE')
+        m = [re.fullmatch(r'(\d{1,2})/(\d{1,2})/(20\d\d)', str(s['attributes'][i])) for s in j['data']['dataSets'][0]['series'].values() if len(s.get('attributes') or []) > i]
+    except (KeyError, IndexError, TypeError, ValueError, AttributeError) as e:
+        raise RuntimeError(f'brak dnia wydania ({type(e).__name__})')
+    dni = [d for d in (f'{x[3]}-{int(x[1]):02d}-{int(x[2]):02d}' for x in m if x) if d <= NOW[:10]]
+    if not dni:
+        raise RuntimeError('brak dnia wydania')
+    return max(dni)
+
+
+def parse_dlug_ue(j):
+    """Urząd statystyczny UE → ({kraj: [rok, udział zagranicy w %]}, {(kraj, rok): cały dług w % PKB})."""
+    vals, ids, _fl = parse_jsonstat(j)
+    if set(ids) != {'freq', 'na_item', 'sector2', 'sector', 'maturity', 'unit', 'geo', 'time'}:
+        raise RuntimeError(f'nieznany układ odpowiedzi: {ids}')
+    V, caly, out = {}, {}, {}
+    for k, v in vals.items():
+        r = dict(zip(ids, k))
+        a = {'EL': 'GR'}.get(r['geo'], r['geo'])
+        if (r['freq'], r['na_item'], r['sector'], r['maturity'], r['unit']) == ('A', 'GD', 'S13', 'TOTAL', 'PC_GDP') and re.fullmatch(r'20\d\d', r['time']) and a in DLP_ISO.values():
+            V.setdefault((a, r['time']), {})[r['sector2']] = v
+    for (a, y), x in sorted(V.items()):
+        c, z = x.get('S1_S2'), x.get('S2')
+        if c is not None:
+            caly[a, y] = c
+        if c and z is not None and 0 <= z <= c:
+            out[a] = [y, round(z / c * 100, 1)]          # rosnąco po latach — zostaje ostatni rok z kompletem
+    if len(out) < 20:
+        raise RuntimeError(f'za mało krajów ({len(out)})')
+    return out, caly
+
+
+def parse_dlug_bs(j):
+    """Bank Światowy → {kraj: ['RRRR-Qn', udział zagranicy w %]} — ostatni kwartał z oboma liczbami."""
+    R = (j.get('source') or {}).get('data') if isinstance(j, dict) else None
+    if not isinstance(R, list) or str(j.get('pages')) != '1':
+        raise RuntimeError('zły kształt odpowiedzi')
+    V, out = {}, {}
+    for r in R:
+        x = {v.get('concept'): v.get('id') for v in r.get('variable') or []}
+        m, v = re.fullmatch(r'YR(20\d\d)Q([1-4])', str(x.get('Time'))), r.get('value')
+        if m and x.get('Country') in DLP_BS_KR and isinstance(v, (int, float)) and not isinstance(v, bool):
+            V.setdefault((DLP_ISO[x['Country']], f'{m[1]}-Q{m[2]}'), {})[x.get('Series')] = float(v)
+    for (a, q), x in sorted(V.items()):
+        z, c = x.get(DLP_BS_Z), next((x[s] for s in DLP_BS_C if x.get(s)), None)
+        if z is not None and c and 0 <= z <= c:
+            out[a] = [q, round(z / c * 100, 1)]
+    if len(out) < 6:
+        raise RuntimeError(f'za mało krajów ({len(out)})')
+    return out
+
+
+def build_dlug_panstw(prev=None):
+    """data/dlug-panstw.json: rok (bieżący rok wydania), do (ostatni rok prognozy), k = {kraj: [dług rok wcześniej, dług, dług na koniec prognozy, saldo rok wcześniej, saldo]} w % PKB,
+    h = {kraj z kafla: [[rok, dług]]}, z = {kraj: [okres, udział zagranicy w długu w %]}, zg = zgodność z urzędem UE [krajów, mediana, największa różnica, kraj, rok]."""
+    p = prev if isinstance(prev, dict) else {}
+    j = get_json(DLP_URL.format(k='+'.join(DLP_ISO)), timeout=60)
+    S = parse_imf_sdmx(j, lambda x: x if re.fullmatch(r'(19|20)\d\d', str(x)) else None)
+    asof, D, B = _dlp_wydanie(j), {}, {}
+    for (c3, i, f), w in S.items():
+        if c3 in DLP_ISO and f == 'A' and i in ('GGXWDG_NGDP', 'GGXCNL_NGDP'):
+            O, (lo, hi) = (D, DLP_D) if i == 'GGXWDG_NGDP' else (B, DLP_S)
+            O[DLP_ISO[c3]] = {int(y): round(v, 1) for y, v in w if lo <= v <= hi}
+    kon = [max(m) for m in D.values() if m]
+    do = max(set(kon), key=kon.count) if kon else 0          # ostatni rok, który ma najwięcej krajów; prognoza sięga pięciu lat naprzód
+    rok = do - 5
+    if not int(NOW[:4]) - 1 <= rok <= int(NOW[:4]):
+        raise RuntimeError(f'prognoza do {do} r. — inny układ wydania')
+    K = {a: [D[a].get(rok - 1), D[a][rok], D[a].get(do), B.get(a, {}).get(rok - 1), B.get(a, {}).get(rok)] for a in DLP_ISO.values() if rok in D.get(a, {})}
+    brak = [a for a in DLP_WYM if None in K.get(a, [None])]
+    if len(K) < DLP_MIN or brak:
+        raise RuntimeError(f'{len(K)} krajów (min. {DLP_MIN}), bez kompletu: {", ".join(brak) or "—"}')
+    pk = p.get('k') if p.get('rok') == rok and isinstance(p.get('k'), dict) else {}
+    zm = sorted(abs(K[a][1] - pk[a][1]) for a in K if isinstance(pk.get(a), list) and len(pk[a]) == 5 and isinstance(pk[a][1], (int, float)))
+    if zm and zm[len(zm) // 2] > DLP_SKOK:
+        raise RuntimeError(f'mediana zmiany wobec poprzedniego pliku {zm[len(zm) // 2]} pkt — inna seria?')
+    out = {'v': 1, 'at': NOW, 'src': 'International Monetary Fund, World Economic Outlook database (https://data.imf.org/en/datasets/IMF.RES:WEO); share held by non-residents calculated from: Eurostat, gov_10dd_ggd; '
+           'World Bank, Quarterly Public Sector Debt, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)', 'unit': '% PKB', 'asof': asof, 'rok': rok, 'do': do, 'k': K,
+           'h': {a: [[y, D[a][y]] for y in range(DLP_OD, do + 1) if y in D[a]] for a in DLP_KAF}, 'z': dict(p.get('z')) if isinstance(p.get('z'), dict) else {}, 'zg': p.get('zg')}
+    try:
+        ue, caly = parse_dlug_ue(get_json(DLP_UE, timeout=60))
+        out['z'].update(ue)
+        por = sorted((round(abs(D[a][int(y)] - v), 1), a, y) for (a, y), v in caly.items() if int(y) == rok - 1 and int(y) in D.get(a, {}))
+        if por:
+            out['zg'] = [len(por), por[len(por) // 2][0], por[-1][0], por[-1][1], rok - 1]
+    except Exception as e:  # noqa: BLE001 — udział zagranicy to dodatek: zostają poprzednie liczby z własnym okresem
+        META['errors'].append(mask(f'Dług państw: udział zagranicy (UE): {e}')[:200])
+    try:
+        q = int(NOW[:4]) * 4 + (int(NOW[5:7]) - 1) // 3
+        t = ';'.join(f'YR{n // 4}Q{n % 4 + 1}' for n in range(q - 6, q + 1))
+        out['z'].update(parse_dlug_bs(get_json(DLP_BS.format(k=';'.join(DLP_BS_KR), s=';'.join((DLP_BS_Z,) + DLP_BS_C), t=t), timeout=60)))
+    except Exception as e:  # noqa: BLE001
+        META['errors'].append(mask(f'Dług państw: udział zagranicy (świat): {e}')[:200])
+    return _v766_nowszy('Dług państw', prev, {k: v for k, v in out.items() if v is not None})
+
+
+def _mie_n(q):
+    return int(q[:4]) * 4 + int(q[6]) - 1
+
+
+def _mie_q(n):
+    return f'{n // 4}-Q{n % 4 + 1}'
+
+
+def _mie_kon(q):
+    return f'{q[:4]}-' + ('03-31', '06-30', '09-30', '12-31')[int(q[6]) - 1]
+
+
+def parse_mieszkania(raw):
+    """CSV z OECD → {(kraj, miara): {numer kwartału: liczba}}; inny układ albo jednostka = wyjątek, puste pole = brak."""
+    r, S = csv.DictReader(io.StringIO(raw.decode('utf-8-sig'))), {}
+    if not {'REF_AREA', 'FREQ', 'MEASURE', 'UNIT_MEASURE', 'TIME_PERIOD', 'OBS_VALUE'} <= set(r.fieldnames or ()):
+        raise RuntimeError('inny układ odpowiedzi')
+    for w in r:
+        a, m = MIE_ISO.get(w['REF_AREA']), w['MEASURE']
+        if not a or w['FREQ'] != 'Q' or m not in MIE_JEDN or not re.fullmatch(r'20\d\d-Q[1-4]', w['TIME_PERIOD']) or not w['OBS_VALUE'].strip():
+            continue
+        if w['UNIT_MEASURE'] != MIE_JEDN[m]:
+            raise RuntimeError(f'{w["REF_AREA"]} {m}: inna jednostka ({w["UNIT_MEASURE"]})')
+        v = float(w['OBS_VALUE'])
+        if v == v and v > 0:
+            S.setdefault((a, m), {})[_mie_n(w['TIME_PERIOD'])] = v
+    if not S:
+        raise RuntimeError('pusta odpowiedź')
+    return S
+
+
+def build_mieszkania(prev=None):
+    """data/mieszkania.json: k = {kraj: {q: kwartał, n: ceny rok do roku w %, p: to samo kwartał wcześniej, r: po odjęciu inflacji, s: [kwartał szczytu cen realnych od 2000 r., % od szczytu],
+    d: [kwartał, % ponad wieloletnią średnią relacji cen do dochodów]}}, h = {kraj z kafla: [[kwartał, ceny realne]]} (indeks 2015 = 100), zg = zgodność z urzędem UE
+    [porównań, mediana różnicy, największa różnica, kraj, kwartał]."""
+    S = parse_mieszkania(get_bytes(MIE_URL, timeout=90))
+    rr = lambda D, n: round((D[n] / D[n - 4] - 1) * 100, 1) if n in D and n - 4 in D else None   # noqa: E731
+    ost = {a: max(D) for (a, m), D in S.items() if m == 'HPI'}
+    teraz = _mie_n(f'{NOW[:4]}-Q{(int(NOW[5:7]) + 2) // 3}')
+    L = sorted((n for n in ost.values() if n < teraz), reverse=True)
+    if len(L) < MIE_MIN:
+        raise RuntimeError(f'{len(L)} krajów (min. {MIE_MIN})')
+    now_q, K = L[MIE_NOWY - 1], {}
+    for a, n in ost.items():
+        H, R, Y = S[a, 'HPI'], S.get((a, 'RHP')) or {}, S.get((a, 'HPI_YDH_AVG')) or {}
+        v = rr(H, n)
+        if v is None or n >= teraz or L[0] - n > MIE_STARE['q']:
+            continue
+        if not MIE_RR[0] <= v <= MIE_RR[1]:
+            raise RuntimeError(f'{a} {_mie_q(n)}: zmiana {v}% poza zakresem')
+        o = {'q': _mie_q(n), 'n': v, 'p': rr(H, n - 1), 'r': rr(R, n)}
+        if n in R:
+            sz = max(R, key=lambda x: (R[x], x))
+            o['s'] = [_mie_q(sz), round((R[n] / R[sz] - 1) * 100, 1)]
+        if Y and L[0] - max(Y) <= MIE_STARE['d']:
+            o['d'] = [_mie_q(max(Y)), round(Y[max(Y)] - 100, 1)]
+        K[a] = {k: x for k, x in o.items() if x is not None}
+    brak = [a for a in MIE_KAF if a not in K or 'r' not in K[a]]
+    if len(K) < MIE_MIN or brak:
+        raise RuntimeError(f'{len(K)} krajów (min. {MIE_MIN}), bez kompletu: {", ".join(brak) or "—"}')
+    out = {'v': 1, 'at': NOW, 'src': 'OECD, Analytical house prices indicators, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), changes and distances from the peak calculated by this site',
+           'url': 'https://data-explorer.oecd.org/', 'unit': '%', 'asof': _mie_kon(_mie_q(now_q)), 'k': dict(sorted(K.items())),
+           'h': {a: [[_mie_q(n), round(v, 1)] for n, v in sorted(S[a, 'RHP'].items())] for a in MIE_KAF}}
+    try:          # porównanie z urzędem statystycznym UE: te same kraje i kwartały, ceny rok do roku
+        vals, ids, _fl = parse_jsonstat(get_json(MIE_UE, timeout=60))
+        por = []
+        for k, v in vals.items():
+            r = dict(zip(ids, k))
+            a, q = {'EL': 'GR', 'UK': 'GB', 'EA': 'XM'}.get(r.get('geo'), r.get('geo')), str(r.get('time'))
+            x = rr(S.get((a, 'HPI')) or {}, _mie_n(q)) if re.fullmatch(r'20\d\d-Q[1-4]', q) else None
+            if x is not None:
+                por.append((round(abs(x - v), 1), a, q))
+        por.sort()
+        if por:
+            out['zg'] = [len(por), por[len(por) // 2][0], por[-1][0], por[-1][1], por[-1][2]]
+    except Exception as e:  # noqa: BLE001 — samo porównanie: liczby strony są już gotowe
+        META['errors'].append(mask(f'Ceny mieszkań: porównanie z UE: {e}')[:200])
+    return _v766_nowszy('Ceny mieszkań', prev, out)
+
+
+def _mcn_sr(V, m):
+    """Średnia zwykła liczb z jednym miejscem po przecinku, zaokrąglona do m miejsc (połówka od zera — liczone na liczbach całkowitych, bez błędu zmiennoprzecinkowego)."""
+    n, r = sum(round(v * 10) for v in V), len(V)
+    k = (abs(n) * 10 ** m * 2 + r * 10) // (r * 20)
+    return (k if n > 0 else -k) / 10 ** m
+
+
+def parse_mieszkania_chiny(txt):
+    """Komunikat o cenach w 70 miastach → [koniec miesiąca, nowe r/r, używane r/r, nowe m/m, używane m/m, miast z wyższą ceną nowych niż miesiąc wcześniej, to samo — używane]; średnia zwykła z 70 miast.
+    Tabela 1 = nowe, tabela 2 = używane (dalsze: podział na metraże; strona ma cały zestaw dwa razy — bierzemy pierwszy). W styczniu tabele nie mają kolumny ze średnią od początku roku."""
+    wyn, okr, od = [], [], 0
+    for x in re.finditer(r'<table.*?</table>', txt, re.S | re.I):
+        nad, od = re.sub(r'\s+', '', _dlp_txt(txt[od:x.start()]))[-300:], x.end()
+        m = list(MCN_TAB.finditer(nad))
+        if not m or bool(m[-1][1]) != (not wyn):          # najpierw tabela 1, potem 2
+            continue
+        W = [[re.sub(r'\s+', '', _dlp_txt(c)) for c in re.findall(r'<t[hd]\b[^>]*>(.*?)</t[hd]>', r, re.S | re.I)] for r in re.findall(r'<tr.*?</tr>', x[0], re.S | re.I)]
+        P = [i for i, c in enumerate(W[0]) if c == '城市'] if W else []
+        if len(P) != 2 or any(W[0][i + 1:i + 3] != ['环比', '同比'] for i in P):
+            raise RuntimeError(f'tabela {len(wyn) + 1}: inne kolumny')
+        M = {}
+        for w in W[1:]:
+            for i in P:
+                if len(w) >= i + 3 and all(re.fullmatch(r'\d{2,3}(\.\d)?', c) for c in w[i + 1:i + 3]) and w[i]:
+                    M[w[i]] = (round(float(w[i + 1]) - 100, 1), round(float(w[i + 2]) - 100, 1))
+        if len(M) != MCN_RAZEM or any(abs(a) > 10 or abs(b) > 40 for a, b in M.values()):
+            raise RuntimeError(f'tabela {len(wyn) + 1}: {len(M)} miast albo liczby poza zakresem')
+        okr.append((int(m[-1][1] or m[-1][3]), int(m[-1][2] or m[-1][4])))
+        wyn.append((_mcn_sr([b for _a, b in M.values()], 1), _mcn_sr([a for a, _b in M.values()], 2), sum(a > 0 for a, _b in M.values())))
+        if len(wyn) == 2:
+            break
+    if len(wyn) != 2 or okr[0] != okr[1] or not 1 <= okr[0][1] <= 12:
+        raise RuntimeError(f'{len(wyn)} z 2 tabel z cenami, miesiące: {okr}')
+    y, k = okr[0]
+    kon = (datetime.date(y + k // 12, k % 12 + 1, 1) - datetime.timedelta(days=1)).isoformat()
+    if kon > NOW[:10]:
+        raise RuntimeError(f'miesiąc z przyszłości ({kon})')
+    return [kon] + [wyn[i][n] for n in range(3) for i in (0, 1)]
+
+
+def build_mieszkania_chiny(prev=None):
+    """data/mieszkania-chiny.json: d = [[koniec miesiąca, nowe r/r, używane r/r, nowe m/m, używane m/m, miast w górę: nowe, używane]] — nowe miesiące dochodzą z kolejnych komunikatów."""
+    p = prev if isinstance(prev, dict) else {}
+    d = {r[0]: r for r in [list(x) for x in MCN_START] + (p.get('d') or []) if isinstance(r, list) and len(r) == 7}
+    L = {}
+    try:
+        for s in ('', 'index_1.html'):                    # pierwsza strona listy ma ok. dwóch tygodni komunikatów
+            for h, dz, t in MCN_LINK.findall(get_bytes(MCN_LISTA + s, timeout=60).decode('utf-8', 'replace')):
+                if '70个大中城市' in re.sub(r'\s+', '', _dlp_txt(t)):
+                    L[(datetime.date(int(dz[:4]), int(dz[4:6]), 1) - datetime.timedelta(days=1)).isoformat()] = MCN_LISTA + h   # komunikat wychodzi w następnym miesiącu
+            if L:
+                break
+        for kon in sorted((k for k in L if k not in d), reverse=True)[:2]:
+            r = parse_mieszkania_chiny(get_bytes(L[kon], timeout=120).decode('utf-8', 'replace'))
+            d[r[0]] = r
+    except Exception as e:  # noqa: BLE001
+        if p.get('d') or not d:
+            raise
+        META['errors'].append(mask(f'Ceny mieszkań w Chinach: {e}')[:200])   # pierwsze uruchomienie bez odpowiedzi: zostaje historia z kodu, a następne pytanie idzie w rytmie części, nie co 10 minut
+    if not d:
+        raise RuntimeError('brak komunikatu o cenach w 70 miastach')
+    D = [d[k] for k in sorted(d)][-MCN_N:]
+    return {'v': 1, 'at': NOW, 'src': 'Quoted from the website of the National Bureau of Statistics of China (www.stats.gov.cn), sales price indices of residential buildings in 70 medium and large-sized cities; '
+            'simple average of 70 cities calculated by this site', 'url': MCN_LISTA, 'unit': '%', 'asof': D[-1][0], 'd': D}
+
+
 def emisje():
     """v782: części przebiegu → META['ok']['emisje_usa'], META['ok']['emisje_ue'] i (v785) META['ok']['emisje_gb']."""
     META['ok']['emisje_usa'] = plyn_czesc('emisje-usa', 'USA: nowe akcje i obligacje firm', build_emisje_usa, EMU_DUE, EMU_PRZED, EMU_PO)
     META['ok']['emisje_ue'] = plyn_czesc('emisje-ue', 'Strefa euro: nowe akcje i obligacje firm', build_emisje_ue, EME_DUE, EME_PRZED, EME_PO)
     META['ok']['emisje_gb'] = plyn_czesc('emisje-gb', 'Wielka Brytania: nowe akcje i obligacje firm', build_emisje_gb, EMG_DUE, EMG_PRZED, EMG_PO)
     META['ok']['norwegia'] = plyn_czesc('norwegia', 'Norwegia: zakupy państwowego funduszu', build_norwegia, NOG_DUE, NOG_PRZED, NOG_PO)   # v787
+    META['ok']['dlug_panstw'] = plyn_czesc('dlug-panstw', 'Dług państw', build_dlug_panstw, DLP_DUE, DLP_PRZED, DLP_PO)   # v789
+    META['ok']['mieszkania'] = plyn_czesc('mieszkania', 'Ceny mieszkań', build_mieszkania, MIE_DUE, MIE_PRZED, MIE_PO)
+    META['ok']['mieszkania_chiny'] = plyn_czesc('mieszkania-chiny', 'Ceny mieszkań w Chinach', build_mieszkania_chiny, MCN_DUE, MCN_PRZED, MCN_PO)
 
 
-ZRODLA_META.update({'emisje_usa': 'fed-board', 'emisje_ue': 'ecb', 'emisje_gb': 'bank-anglii', 'norwegia': ('ssb', 'norges-bank')})   # v782: te same instytucje co dotąd — liczba źródeł bez zmian
+ZRODLA_META.update({'emisje_usa': 'fed-board', 'emisje_ue': 'ecb', 'emisje_gb': 'bank-anglii', 'norwegia': ('ssb', 'norges-bank'),
+                    'dlug_panstw': ('imf', 'eurostat', 'bank-swiatowy'), 'mieszkania': ('oecd', 'eurostat'), 'mieszkania_chiny': 'nbs-chiny'})   # v782: te same instytucje co dotąd — liczba źródeł bez zmian
 
 
 # ===================== v360 (ETF_ZAPAS): zapas dziennych przepływów ETF krypto z plików emitenta + wstrzymanie po blokadzie 403 =====================

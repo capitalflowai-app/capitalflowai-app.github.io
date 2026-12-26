@@ -1470,6 +1470,10 @@ textarea.kt-f{min-height:110px;resize:vertical}
 #inst .spw-v{text-align:right;font-variant-numeric:tabular-nums;font-size:12px;white-space:nowrap}
 #inst .spw-v small{margin-left:6px;font-size:11px;color:var(--dim)}#inst .spw-v small.pos{color:var(--gr-tx)}#inst .spw-v small.neg{color:var(--rd-tx)}#inst .spw-v small.neu{color:var(--yl-tx)}
 @media (max-width:520px){#inst .spw-r{grid-template-columns:minmax(0,104px) minmax(0,1fr) 88px;gap:6px;font-size:12px}}
+/* v789: dług państw i ceny mieszkań — stałe kolory krajów (linie) i serii (ceny, po odjęciu inflacji) */
+#inst .wk-ch .dm-pl,#inst .wk-ch .dm-n{--k:var(--bl)}#inst .wk-ch .dm-us,#inst .wk-ch .dm-r{--k:var(--or)}#inst .wk-ch .dm-xm{--k:var(--tl)}#inst .wk-ch .dm-cn{--k:var(--yl)}
+/* v789: jasny motyw — cienki brzeg flag, bo biała część (Polska, Japonia, Finlandia) zlewała się z tłem */
+:root[data-theme="light"] img[src*="img/flagi/"]{outline:1px solid rgba(0,0,0,.16);outline-offset:-1px}
 /* v788: spis treści długiej karty z danymi urzędowymi */
 #inst .ins-s{margin:12px 0 16px;padding:12px 14px;background:var(--panel-2);border:1px solid var(--line-2);border-radius:12px}
 #inst .ins-s>b{display:block;margin:0 0 6px;font-size:12.5px;color:var(--mut)}
@@ -3777,8 +3781,8 @@ const LOCALE={pl:'pl-PL',en:'en-US'};
 /* v668: data dla czytelnika — po angielsku miesiąc słowem (zapis 2/1/2018 w Europie czyta się odwrotnie), po polsku jak dotąd */
 const datMc=()=>LANG==='en'?'short':'2-digit',datMn=()=>LANG==='en'?'short':'numeric',datDs=()=>LANG==='en'?'medium':'short';
 /* v741: nazwy walut, których przeglądarka jeszcze nie zna (nowe kody), i krajów po polsku — jedno miejsce dla wszystkich kart korzystających z Intl.DisplayNames */
-const DN741={pl:{region:{CI:'Wybrzeże Kości Słoniowej'},currency:{SLE:'leone sierraleoński',ZWG:'ZiG (Zimbabwe)',GGP:'funt Guernsey',IMP:'funt Wyspy Man',JEP:'funt Jersey',XCG:'gulden karaibski'}},
-  en:{region:{},currency:{SLE:'Sierra Leonean Leone',ZWG:'Zimbabwe Gold (ZiG)',GGP:'Guernsey Pound',IMP:'Isle of Man Pound',JEP:'Jersey Pound',XCG:'Caribbean Guilder'}}};
+const DN741={pl:{region:{CI:'Wybrzeże Kości Słoniowej',CN:'Chiny',HK:'Hongkong',MO:'Makau'},currency:{SLE:'leone sierraleoński',ZWG:'ZiG (Zimbabwe)',GGP:'funt Guernsey',IMP:'funt Wyspy Man',JEP:'funt Jersey',XCG:'gulden karaibski'}},
+  en:{region:{CN:'China',HK:'Hong Kong',MO:'Macao'},currency:{SLE:'Sierra Leonean Leone',ZWG:'Zimbabwe Gold (ZiG)',GGP:'Guernsey Pound',IMP:'Isle of Man Pound',JEP:'Jersey Pound',XCG:'Caribbean Guilder'}}};
 try{const D0=Intl.DisplayNames;Intl.DisplayNames=class extends D0{constructor(l,o){super(l,o);const j=DN741[String(Array.isArray(l)?l[0]:l||'').slice(0,2).toLowerCase()];this.u741=j&&o&&j[o.type]||{};}of(c){return Object.prototype.hasOwnProperty.call(this.u741,c)?this.u741[c]:super.of(c);}};}catch(e){}
 const I18N={
 pl:{'tab.global':'Global','tab.crypto':'Crypto','nav.s1':'Rynki','nav.s2':'Analiza','nav.s3':'Projekt','nav.overview':'Przegląd','nav.flows':'Przepływy','nav.assets':'Aktywa','nav.sectors':'Sektory','nav.sources':'Źródła','nav.method':'Metodologia','upd':'Ostatnia aktualizacja','upd.v':'—','lang':'Język','theme':'Motyw','theme.system':'Systemowy','theme.light':'Jasny','theme.dark':'Ciemny','theme.custom':'Niestandardowy','theme.color':'Kolor tła','theme.image':'Obraz tła…','theme.removeImage':'Usuń obraz','theme.pattern':'Widoczność znaków w tle','bg':'Znaki w tle','bg.off':'Wył.','bg.soft':'Subtelne','bg.strong':'Wyraźne','anim':'Animacja','help':'Jak czytać ten widok','h1':'Co dzieje się w krypto?','badge':'Makieta','sub':'Dane przykładowe · zmiany względem poprzedniego okresu','p.24H':'24H','p.7D':'7D','p.30D':'30D','p.1R':'1R','per.24H':'24 godziny','per.7D':'7 dni','per.30D':'30 dni','per.1R':'12 miesięcy','prev.24H':'24 godzin','prev.7D':'7 dni','prev.30D':'30 dni','prev.1R':'12 miesięcy','d.vs':'względem poprzednich {p}','kpi.mcap':'Rynek krypto','kpi.dom':'Dominacja BTC','kpi.stab':'Podaż stablecoinów','u.t':'bln USD','u.b':'mld USD','u.m':'mln USD','u.pp':'pp','view.list':'LISTA','label':'Etykieta','label.none':'Tylko nazwa','cam':'Kamera','cam.iso':'Izometria','cam.top':'Z góry','cam.side':'Z boku','rot':'Obrót','size':'Rozmiar','size.s':'Mały','size.m':'Średni','size.l':'Duży','hint':'Przeciągnij: obrót · kółko lub szczypnięcie: zoom · prawy przycisk lub Shift: przesuwanie','zoom.in':'Przybliż','zoom.out':'Oddal','zoom.reset':'Resetuj kamerę','chips':'Elementy:','leg.in':'napływ','leg.out':'odpływ','leg.measured':'pomiar','leg.proxy':'szacunek','leg.unc':'niepewne','leg.current':'Ruch na liniach pokazuje kierunek, nie szybkość kapitału.','howto.2':'Linie to przepływy między nimi. „Prąd” płynie w stronę strzałki, a grubość linii oznacza kwotę.','why':'Dlaczego to widzisz?','d.value':'Wartość','d.unit':'Jednostka','d.unitEdge':'wartość transferu','d.period':'Okres','d.evidence':'Rodzaj dowodu','d.limits':'Ograniczenia','d.plain':'Prostymi słowami','d.close':'Zamknij szczegóły','ev.direct':'Przepływ bezpośredni','ev.onchain':'Transfer on-chain','ev.proxy':'Szacunek pośredni','ev.unc':'Niepewne','evd.direct':'Bezpośrednio udokumentowane przepływy kapitału on-chain.','evd.onchain':'Zaobserwowane transfery między adresami lub protokołami.','evd.proxy':'Wnioski statystyczne na podstawie wzorców i korelacji.','evd.unc':'Niska pewność ze względu na ograniczone dane lub sprzeczne sygnały.','rail':'Kapitał w krypto','rail.sect':'Aktywność sektorów','rail.sectAria':'{n}: obrót z 24 h to {v} kapitalizacji','list.asset':'Aktywo / sektor','list.dir':'Kierunek','list.ev':'Rodzaj dowodu','n.btc':'BTC','n.eth':'ETH','n.stab':'Stablecoiny','n.defi':'DeFi','n.l12':'L1/L2','n.ai':'AI','n.rwa':'RWA','n.depin':'DePIN','n.gaming':'Gaming','n.meme':'Memecoiny','lim.direct':'Nie obejmuje transakcji OTC ani przepływów wewnątrz portfeli własnych giełd.','lim.onchain':'Transfery między własnymi adresami jednego podmiotu mogą zawyżać wolumen; część aktywności jest widoczna z opóźnieniem.','lim.proxy':'Wniosek statystyczny: nie wiadomo dokładnie, skąd kapitał pochodzi; silna zależność od kilku tokenów.','lim.unc':'Niepełne dane: część emitentów nie publikuje sald.','esrc.direct':'Transfery {a} → {b} na oznaczonych adresach giełd.','esrc.onchain':'Transfery {a} → {b} obserwowane on-chain między adresami protokołów.','esrc.proxy':'Przepływ {a} → {b} szacowany z wolumenu mostów i płynności.','esrc.unc':'Przepływ {a} → {b} z niepełnych danych emitentów.','elim.direct':'Wpłata na giełdę nie musi oznaczać sprzedaży, a wypłata nie zawsze oznacza nowy kapitał.','elim.onchain':'Ruch przez mosty i depozyty pochodne bywa liczony podwójnie.','elim.proxy':'Wniosek statystyczny, nie bezpośredni pomiar.','elim.unc':'Niepełne dane: część emitentów nie publikuje sald.'},
@@ -4893,6 +4897,9 @@ for(const l in EXTRA423)if(I18N[l])Object.assign(I18N[l],EXTRA423[l]);
 /* v788: spis treści długiej karty */
 const EXTRA424={"pl":{"is788.t":"Spis treści","is788.up":"Do spisu treści"},"en":{"is788.t":"Contents","is788.up":"Back to contents"}};
 for(const l in EXTRA424)if(I18N[l])Object.assign(I18N[l],EXTRA424[l]);
+/* v789: dług państw i ceny mieszkań */
+const EXTRA425={"pl":{"dl789.t":"Dług państw i saldo budżetu","dl789.sub":"Cały dług publiczny w procentach rocznego PKB kraju. Saldo budżetu z minusem to deficyt, czyli kwota, którą państwo w ciągu roku musi dodatkowo pożyczyć.","dl789.k.1":"{y} r. · rok wcześniej {b}","dl789.k.2":"budżet {s} · prognoza na {d} r.: {v}","dl789.s.n":"Najbardziej zadłużone w {y} r. (% PKB): {h}. Najmniej: {l}.","dl789.s.p":"Do {d} r. dług ma wzrosnąć w {n} z {k} krajów, najmocniej: {h} (punkty procentowe). Najmocniej spaść ma: {l}.","dl789.s.s":"Największy deficyt budżetu w {y} r. (% PKB): {h}.","dl789.s.w":"Największa nadwyżka: {l}.","dl789.s.z":"Część długu w rękach zagranicy: {l}.","dl789.h.h":"Dług w procentach PKB od 2007 r., z prognozą do {d} r.","dl789.h.d":"Dług w {y} r. (% PKB); kreska to prognoza na {d} r.","dl789.h.s":"Saldo budżetu w {y} r. (% PKB)","dl789.h.z":"Część długu w rękach zagranicy (%)","dl789.kon":"koniec {y} r.","dl789.tip.d":"{c}: {v} PKB w {y} r., rok wcześniej {b}, prognoza na {d} r. {f}","dl789.tip.s":"{c}: {v} PKB w {y} r., rok wcześniej {b}","dl789.tip.z":"{c}: {v} długu ma zagranica ({p})","dl789.note":"Liczby za {y} r. to szacunek, późniejsze lata to prognoza. Udział zagranicy: kraje UE i Norwegia na koniec roku, pozostałe z ostatniego kwartału. Brak kraju oznacza brak danych, nie zero.","dl789.wyd":"Następne prognozy w kwietniu albo w październiku, te są z {d}","mi789.t":"Ceny mieszkań na świecie","mi789.sub":"O ile ceny zmieniły się w ciągu roku i ile z tego zostaje po odjęciu inflacji.","mi789.k.1":"{q} · po odjęciu inflacji {r}","mi789.k.2":"kwartał wcześniej {p}","mi789.k.c":"{m} · nowe mieszkania, 70 miast","mi789.k.u":"używane {v}","mi789.s.n":"W ciągu roku ceny wzrosły w {n} z {k} krajów, a po odjęciu inflacji w {r}.","mi789.s.x":"Po odjęciu inflacji najmocniej wzrosły: {h}. Najmocniej spadły: {l}.","mi789.s.s":"Najdalej od szczytu po odjęciu inflacji (w nawiasie kwartał szczytu): {l}.","mi789.s.d":"Ceny wobec dochodów najbardziej powyżej wieloletniej średniej kraju: {h}. Najbardziej poniżej: {l}.","mi789.s.c":"Chiny ({m}): w ciągu miesiąca nowe mieszkania {v}, używane {w}; ceny wzrosły odpowiednio w {a} i {b} z 70 miast.","mi789.h.h":"Ceny po odjęciu inflacji (2015 r. = 100)","mi789.h.r":"Ceny rok do roku ({q})","mi789.h.d":"Ceny wobec dochodów: odchylenie od wieloletniej średniej kraju ({q})","mi789.h.c":"Chiny: ceny rok do roku, średnia z 70 miast","mi789.l.c1":"nowe mieszkania","mi789.l.c2":"używane","mi789.cn":"Dane o Chinach: strona chińskiego urzędu statystycznego, www.stats.gov.cn","mi789.l.n":"ceny","mi789.l.r":"po odjęciu inflacji","mi789.tip.r":"{c} ({q}): ceny {v}, po odjęciu inflacji {r}","mi789.tip.d":"{c} ({q}): {v} wobec wieloletniej średniej","mi789.note":"Kraj, który podał inny kwartał niż większość, ma go przy nazwie. Chiny są osobno: ich dane wychodzą co miesiąc. Brak kraju oznacza brak danych, nie zero."},"en":{"dl789.t":"Public debt and budget balance","dl789.sub":"Total public debt as a percentage of the country’s annual GDP. A negative budget balance is a deficit: the extra amount the government has to borrow in a year.","dl789.k.1":"{y} · a year earlier {b}","dl789.k.2":"budget {s} · forecast for {d}: {v}","dl789.s.n":"Most indebted in {y} (% of GDP): {h}. Least: {l}.","dl789.s.p":"By {d} debt is expected to rise in {n} of {k} countries, most in: {h} (percentage points). The largest falls: {l}.","dl789.s.s":"Largest budget deficit in {y} (% of GDP): {h}.","dl789.s.w":"Largest surplus: {l}.","dl789.s.z":"Share of debt held by foreigners: {l}.","dl789.h.h":"Debt as a percentage of GDP since 2007, with the forecast to {d}","dl789.h.d":"Debt in {y} (% of GDP); the tick is the forecast for {d}","dl789.h.s":"Budget balance in {y} (% of GDP)","dl789.h.z":"Share of debt held by foreigners (%)","dl789.kon":"end of {y}","dl789.tip.d":"{c}: {v} of GDP in {y}, a year earlier {b}, forecast for {d} {f}","dl789.tip.s":"{c}: {v} of GDP in {y}, a year earlier {b}","dl789.tip.z":"{c}: {v} of debt is held by foreigners ({p})","dl789.note":"The figures for {y} are estimates, later years are forecasts. Foreign share: EU countries and Norway at year-end, the others from the latest quarter. A missing country means no data, not zero.","dl789.wyd":"Next forecasts in April or October, these are from {d}","mi789.t":"House prices around the world","mi789.sub":"How much prices changed over a year and how much of it is left after inflation.","mi789.k.1":"{q} · after inflation {r}","mi789.k.2":"a quarter earlier {p}","mi789.k.c":"{m} · new homes, 70 cities","mi789.k.u":"existing homes {v}","mi789.s.n":"Over a year prices rose in {n} of {k} countries, and after inflation in {r}.","mi789.s.x":"After inflation the largest gains: {h}. The largest falls: {l}.","mi789.s.s":"Furthest below their peak after inflation (quarter of the peak in brackets): {l}.","mi789.s.d":"Prices relative to incomes furthest above the country’s long-run average: {h}. Furthest below: {l}.","mi789.s.c":"China ({m}): over the month new homes {v}, existing homes {w}; prices rose in {a} and {b} of 70 cities respectively.","mi789.h.h":"Prices after inflation (2015 = 100)","mi789.h.r":"Prices, year on year ({q})","mi789.h.d":"Prices relative to incomes: deviation from the country’s long-run average ({q})","mi789.h.c":"China: prices year on year, average of 70 cities","mi789.l.c1":"new homes","mi789.l.c2":"existing homes","mi789.cn":"Data on China: website of China’s statistics office, www.stats.gov.cn","mi789.l.n":"prices","mi789.l.r":"after inflation","mi789.tip.r":"{c} ({q}): prices {v}, after inflation {r}","mi789.tip.d":"{c} ({q}): {v} versus the long-run average","mi789.note":"A country that reported a different quarter than most has it next to its name. China is shown separately: its data come out every month. A missing country means no data, not zero."}};
+for(const l in EXTRA425)if(I18N[l])Object.assign(I18N[l],EXTRA425[l]);
 
 /* v151: ze słowników usunięto klucze, których kod strony nie czyta (150 kluczy: dawne podpisy źródeł i teksty bez użycia); lista i strażnik: testy v151 w test_widoki.cjs */
 /* v152: ze słowników usunięto wpisy zasłonięte (tekst, który później nakładany słownik zastępuje w tym samym języku — widz go nigdy nie widział); kolejność nakładania = kolejność linii for(…); strażnik: testy v152 w test_widoki.cjs */
@@ -7375,6 +7382,7 @@ function renderInst(){
   html+=typeof flowOverview==='function'?flowOverview():'';   /* v75: przegląd zmierzonych przepływów na samym początku */
   html+=spBlock();   /* v52: stopy banków centralnych na początku — główny motor krótkoterminowych przepływów */
   html+=typeof gpBlock==='function'?gpBlock():'';   /* v720: wzrost PKB i bezrobocie krajów */
+  html+=typeof lqBlock==='function'?lqBlock('dlp')+lqBlock('mie'):'';   /* v789: dług państw i ceny mieszkań */
   html+=typeof nsBlock==='function'?nsBlock():'';   /* v366 (F2Z2): nastroje gospodarki — zaufanie konsumentów i firm (Polska w kaflach) */
   html+=zagBlock();   /* v54: zmierzone dzienne przepływy inwestorów zagranicznych (Indie, Tajwan) */
   html+=(typeof bzaHtml==='function'&&typeof BZA!=='undefined')?bzaHtml(BZA.data):'';   /* v583 */
@@ -13582,7 +13590,7 @@ document.addEventListener('click',e=>{const a=e.target&&e.target.closest?e.targe
 /* v321 (decyzja właściciela 10.10.2026): liczby ze znakiem w podpisach (small) paneli z danymi urzędowymi, TIC i BIS — w kolorze kierunku: „+” zielony,
    „−” czerwony, zero po zaokrągleniu żółte (np. „12 mies.: +1 754,4”, „≈ −2370 mln USD”, „(+4,4%)”); dawniej w kolorze podpisu. Po każdym rysowaniu panelu
    (obserwator zmian jego dzieci); tekst już w kolorze (pos / neg / neu) i liczby bez znaku (poziomy, stany) — bez zmian. */
-const SG_NUM=/(^|[\s(≈:;,])([+−]\s?\d+(?:[\u00a0\u202f ]\d{3}(?!\d))*(?:[.,]\d+)?)/g;
+const SG_NUM=/(^|[\s(≈:;,])([+−]\s?\d+(?:[\u00a0\u202f ]\d{3}(?!\d))*(?:[.,]\d+)?%?)/g;
 function gSgSmall(root){
   if(!root||typeof root.querySelectorAll!=='function'||typeof document==='undefined'||typeof document.createTreeWalker!=='function')return;
   root.querySelectorAll('small').forEach(sm=>{if(sm.closest('.pos,.neg,.neu'))return;const W=document.createTreeWalker(sm,4),L=[];let n;
@@ -15863,6 +15871,9 @@ function lqOk(k,j){
   if(k==='ee')return eeOk(j);
   if(k==='eg')return egOk(j);   /* v785 */
   if(k==='nog')return nogOk(j);   /* v787 */
+  if(k==='dlp')return dlpOk(j);   /* v789 */
+  if(k==='mie')return mieOk(j);
+  if(k==='mcn')return mcnOk(j);
   if(k==='rez'||k==='deal')return Array.isArray(j.d)&&j.d.length>=8&&puOk(k,j)&&j.d[j.d.length-1][0]===j.asof;   /* v766 */
   if(k==='soma')return Array.isArray(j.d)&&j.d.length>=8&&j.d.every(r=>lqRow(r,7))&&j.d[j.d.length-1][0]===j.asof&&Array.isArray(j.peak)&&lqDay(j.peak[0])&&lqNum(j.peak[1]);
   if(k==='ebc')return !!(j.k&&typeof j.k==='object'&&Array.isArray(j.k.total)&&j.k.total.length>=8&&j.k.total.every(r=>lqRow(r,2))&&j.k.total[j.k.total.length-1][0]===j.asof);
@@ -16200,6 +16211,73 @@ function nogBlock(){
 }
 LQ_FN.nog=nogBlock;
 /* v787: koniec */
+/* ---- v789: dług państw i ceny mieszkań (GLOBAL › instytucje, pod gospodarkami świata). data/dlug-panstw.json: k = {kraj: [dług rok wcześniej, dług, dług na koniec prognozy, saldo budżetu rok wcześniej,
+   saldo]} w % PKB, rok, do, h = historia czterech kafli, z = {kraj: [okres, część długu u zagranicy w %]}. data/mieszkania.json: k = {kraj: {q, n: rok do roku, p: kwartał wcześniej, r: po odjęciu inflacji,
+   s: [kwartał szczytu, % od szczytu], d: [kwartał, % ponad średnią relację do dochodów]}}, h = ceny realne. data/mieszkania-chiny.json: d = [[koniec miesiąca, nowe r/r, używane r/r, nowe m/m, używane m/m,
+   miast w górę: nowe, używane]]. Strefa euro jest na wykresach, ale nie liczy się jako kraj; brak liczby = „—” albo brak wiersza, nigdy zero. ---- */
+for(const k of ['dlp','mie','mcn'])LQ[k]={j:null,busy:false,at:0,err:false,cb:[]};
+Object.assign(LQ_FILE,{dlp:'dlug-panstw',mie:'mieszkania',mcn:'mieszkania-chiny'});
+const dmOb=x=>!!x&&typeof x==='object'&&!Array.isArray(x);
+const dlpOk=j=>dmOb(j.k)&&Number.isInteger(j.rok)&&Number.isInteger(j.do)&&j.do>j.rok&&!!j.k.US&&!!j.k.PL&&Object.keys(j.k).length>=10&&Object.values(j.k).every(r=>Array.isArray(r)&&r.length===5&&lqNum(r[1]));
+const mieOk=j=>dmOb(j.k)&&!!j.k.US&&!!j.k.PL&&Object.keys(j.k).length>=10&&Object.values(j.k).every(o=>dmOb(o)&&gpQ(o.q)!==null&&lqNum(o.n));
+const mcnOk=j=>Array.isArray(j.d)&&j.d.length>0&&j.d.every(r=>lqRow(r,7))&&j.d[j.d.length-1][0]===j.asof;
+const dmKr=(K,f)=>Object.keys(K).filter(a=>a!=='XM').map(a=>({a,v:f(K[a])})).filter(o=>lqNum(o.v));   /* kraje z liczbą (bez strefy euro) */
+const dmTop=(X,n,s)=>X.slice().sort((p,q)=>s*(q.v-p.v)||(p.a<q.a?-1:1)).slice(0,n);
+const dmL=(X,f)=>X.map(o=>escH(gpNm(o.a))+' '+f(o.v,o.a)).join(', ');
+const dmPP=v=>{const x=gpR(v);return (x>0?'+':x<0?'−':'')+nfmt(Math.abs(x),1);};
+const dmUl=L=>L.length?`<p class="sr-sk-t"><b>${t('sr702.t')}</b></p><ul class="sr-sk">${L.map(x=>`<li>${x}</li>`).join('')}</ul>`:'';
+const dmLab=(I,a,x)=>I('f',a,'sm')+(a==='PL'||a==='XM'?`<b>${escH(gpNm(a))}</b>`:escH(gpNm(a)))+(x?` <small class="mtxt">${escH(x)}</small>`:'');
+const dmBar=(rows,o)=>`<div class="in-ch">${wkBars(rows,o)}</div>`;   /* na szerokim ekranie dwie kolumny, jak lista inflacji */
+const dmH=x=>`<h4 class="mtxt">${x}</h4>`,DM_KL={PL:'dm-pl',US:'dm-us',XM:'dm-xm',CN:'dm-cn'};
+/* linie krajów z kafli: H = {kraj: [[okres, liczba]]}, ms(okres) — chwila, op(ms) — podpis */
+function dmLin(H,ms,op,fmt,aria){const L=GP_KAF.filter(a=>dmOb(H)&&Array.isArray(H[a])&&H[a].length>5).map(a=>({n:escH(gpNm(a)),cls:DM_KL[a],d:H[a].filter(r=>Array.isArray(r)&&lqNum(r[1])).map(r=>[ms(r[0]),r[1]])}));
+  return L.length?wkLines(L,{aria,fmt,dt:op,dx:op,zero:false}):'';}
+function dlpBlock(){
+  const I=rrI(),st=lqState('dlp',t('dl789.t'),I('g','globe'));if(st)return st;
+  lqLoad('dlp',lqRr);
+  const J=LQ.dlp.j,K=J.k,y=J.rok,d=J.do,n=v=>lqNum(v)?gpP(v):'—',s=v=>lqNum(v)?gpS(v):'—',zn=v=>I('w',gpR(v),gpS(v)),L=[];
+  const kaf=a=>{const r=K[a],lab=I('f',a,'sm')+escH(gpNm(a));return r?instRow(lab,n(r[1]),'',t('dl789.k.1',{y,b:n(r[0])})+'<br>'+t('dl789.k.2',{s:s(r[4]),d,v:n(r[2])})):instRow(lab,'—','',t('eng.gap'));};
+  const A=dmKr(K,r=>r[1]),P=dmKr(K,r=>lqNum(r[2])?gpR(r[2])-gpR(r[1]):null),B=dmKr(K,r=>r[4]),W=B.filter(o=>gpR(o.v)>0),up=P.filter(o=>gpR(o.v)>0),dn=P.filter(o=>gpR(o.v)<0);
+  const Z=Object.fromEntries(Object.entries(dmOb(J.z)?J.z:{}).filter(([,r])=>Array.isArray(r)&&lqNum(r[1])));
+  L.push(t('dl789.s.n',{y,h:dmL(dmTop(A,4,1),gpP),l:dmL(dmTop(A,3,-1),gpP)}));
+  if(up.length&&dn.length)L.push(t('dl789.s.p',{d,n:up.length,k:P.length,h:dmL(dmTop(up,4,1),dmPP),l:dmL(dmTop(dn,3,-1),dmPP)}));
+  if(B.length>9)L.push(t('dl789.s.s',{y,h:dmL(dmTop(B,4,-1),zn)})+(W.length?' '+t('dl789.s.w',{l:dmL(dmTop(W,3,1),zn)}):''));
+  const zk=['US','PL','DE','JP'].filter(a=>Z[a]).map(a=>({a,v:Z[a][1]}));if(zk.length>1)L.push(t('dl789.s.z',{l:dmL(zk,gpP)}));
+  const po=f=>Object.keys(K).filter(a=>lqNum(f(a))).sort((p,q)=>f(q)-f(p)||(p<q?-1:1));
+  const w1=dmBar(po(a=>K[a][1]).map(a=>({l:dmLab(I,a),v:gpR(K[a][1]),mk:lqNum(K[a][2])?gpR(K[a][2]):null,vt:escH(gpP(K[a][1])),tip:t('dl789.tip.d',{c:gpNm(a),v:n(K[a][1]),y,b:n(K[a][0]),d,f:n(K[a][2])})})),{aria:t('dl789.h.d',{y,d}),lw:'40%',tone:'lvl'});
+  const w2=dmBar(po(a=>K[a][4]).map(a=>({l:dmLab(I,a),v:gpR(K[a][4]),vt:escH(gpS(K[a][4])),tip:t('dl789.tip.s',{c:gpNm(a),v:s(K[a][4]),y,b:s(K[a][3])})})),{aria:t('dl789.h.s',{y}),lw:'40%'});
+  const zp=a=>/^\d{4}$/.test(Z[a][0])?t('dl789.kon',{y:Z[a][0]}):gpPer(Z[a][0]),w3=dmBar(Object.keys(Z).sort((p,q)=>Z[q][1]-Z[p][1]||(p<q?-1:1)).map(a=>({l:dmLab(I,a),v:gpR(Z[a][1]),vt:escH(gpP(Z[a][1])),tip:t('dl789.tip.z',{c:gpNm(a),v:gpP(Z[a][1]),p:zp(a)})})),{aria:t('dl789.h.z'),lw:'40%',tone:'lvl'});
+  const rk=ms=>String(new Date(ms).getUTCFullYear()),w4=dmLin(J.h,r=>Date.UTC(r,0,1),rk,gpP,t('dl789.h.h',{d}));
+  return lqHead(I('g','globe'),t('dl789.t'),t('dl789.sub'))+`<div class="etfkpis gp720">${GP_KAF.map(kaf).join('')}</div>`+dmUl(L)
+    +lqDet('lq357-dlp',t('gp720.cmp'),(w4?dmH(t('dl789.h.h',{d}))+w4:'')+dmH(t('dl789.h.d',{y,d}))+w1+dmH(t('dl789.h.s',{y}))+w2+(Object.keys(Z).length>2?dmH(t('dl789.h.z'))+w3:'')+`<p class="pnote">${t('dl789.note',{y})}</p>`)
+    +`<p class="pnote">${t('dl789.wyd',{d:lqFoot(J.asof)})} · ${t('inst.file',{t:engDate(J.at)})}</p>`;
+}
+LQ_FN.dlp=dlpBlock;
+function mieBlock(){
+  const I=rrI(),st=lqState('mie',t('mi789.t'),I('g','globe'));if(st)return st;
+  lqLoad('mie',lqRr);lqLoad('mcn',lqRr);
+  const J=LQ.mie.j,K=J.k,C=LQ.mcn.j,c=C?C.d[C.d.length-1]:null,s=v=>lqNum(v)?gpS(v):'—',zn=v=>lqNum(v)?I('w',gpR(v),gpS(v)):'—',L=[];
+  const zm=v=>I('w',v,(v>0?'+':v<0?'−':'')+nfmt(Math.abs(v),2)+'%');   /* miesięczne zmiany są małe — dwa miejsca */
+  const kaf=a=>{const o=K[a],lab=I('f',a,'sm')+escH(gpNm(a));
+    if(a==='CN')return c?instRow(lab,zn(c[1]),'',t('mi789.k.c',{m:escH(gpPer(c[0].slice(0,7)))})+'<br>'+t('mi789.k.u',{v:s(c[2])})):instRow(lab,'—','',t('eng.gap'));
+    return o?instRow(lab,zn(o.n),'',t('mi789.k.1',{q:escH(gpPer(o.q)),r:s(o.r)})+(lqNum(o.p)?'<br>'+t('mi789.k.2',{p:s(o.p)}):'')):instRow(lab,'—','',t('eng.gap'));};
+  const N=dmKr(K,o=>o.n),R=dmKr(K,o=>o.r),S=dmKr(K,o=>Array.isArray(o.s)&&gpQ(o.s[0])!==null?o.s[1]:null).filter(o=>gpR(o.v)<0),D=dmKr(K,o=>Array.isArray(o.d)?o.d[1]:null),hi=D.filter(o=>gpR(o.v)>0),lo=D.filter(o=>gpR(o.v)<0);
+  if(R.length>9){L.push(t('mi789.s.n',{n:N.filter(o=>gpR(o.v)>0).length,k:N.length,r:R.filter(o=>gpR(o.v)>0).length}));L.push(t('mi789.s.x',{h:dmL(dmTop(R,4,1),zn),l:dmL(dmTop(R,4,-1),zn)}));}
+  if(S.length>3)L.push(t('mi789.s.s',{l:dmL(dmTop(S,4,-1),(v,a)=>gpS(v)+' ('+escH(gpPer(K[a].s[0]))+')')}));
+  if(hi.length>2&&lo.length>2)L.push(t('mi789.s.d',{h:dmL(dmTop(hi,3,1),gpS),l:dmL(dmTop(lo,3,-1),gpS)}));
+  if(c)L.push(t('mi789.s.c',{m:escH(gpPer(c[0].slice(0,7))),v:zm(c[3]),w:zm(c[4]),a:c[5],b:c[6]}));
+  const cz=Q=>{const n={};Q.forEach(q=>{n[q]=(n[q]||0)+1;});return Object.keys(n).sort((p,q)=>n[q]-n[p]||gpQ(q)-gpQ(p))[0]||'';};
+  const kr=f=>Object.keys(K).filter(a=>lqNum(f(a))).sort((p,q)=>f(q)-f(p)||(p<q?-1:1)),A1=kr(a=>K[a].r),m1=cz(A1.map(a=>K[a].q)),A2=kr(a=>Array.isArray(K[a].d)?K[a].d[1]:null),m2=cz(A2.map(a=>K[a].d[0]));
+  const w1=dmBar(A1.map(a=>({l:dmLab(I,a,K[a].q!==m1?gpPer(K[a].q):''),vs:[gpR(K[a].n),gpR(K[a].r)],vt:escH(gpS(K[a].n)+' / '+gpS(K[a].r)),tip:t('mi789.tip.r',{c:gpNm(a),q:gpPer(K[a].q),v:s(K[a].n),r:s(K[a].r)})})),{ser:[{n:t('mi789.l.n'),cls:'dm-n'},{n:t('mi789.l.r'),cls:'dm-r'}],aria:t('mi789.h.r',{q:gpPer(m1)}),lw:'34%'});
+  const w2=dmBar(A2.map(a=>({l:dmLab(I,a,K[a].d[0]!==m2?gpPer(K[a].d[0]):''),v:gpR(K[a].d[1]),vt:escH(gpS(K[a].d[1])),tip:t('mi789.tip.d',{c:gpNm(a),q:gpPer(K[a].d[0]),v:s(K[a].d[1])})})),{aria:t('mi789.h.d',{q:gpPer(m2)}),lw:'40%',tone:'lvl'});
+  const kw=ms=>{const x=new Date(ms);return gpPer(x.getUTCFullYear()+'-Q'+(x.getUTCMonth()/3+1));},w3=dmLin(J.h,q=>{const n=gpQ(q);return n===null?NaN:Date.UTC(Math.floor(n/4),n%4*3,1);},kw,v=>nfmt(v,1),t('mi789.h.h'));
+  const cm=ms=>gpPer(new Date(ms).toISOString().slice(0,7)),w4=c&&C.d.length>5?wkLines([[1,'mi789.l.c1','dm-n'],[2,'mi789.l.c2','dm-r']].map(([i,k,cls])=>({n:t(k),cls,d:C.d.map(r=>[Date.parse(r[0]+'T00:00:00Z'),r[i]])})),{aria:t('mi789.h.c'),fmt:gpS,dt:cm,dx:cm}):'';
+  return lqHead(I('g','globe'),t('mi789.t'),t('mi789.sub'))+`<div class="etfkpis gp720">${GP_KAF.map(kaf).join('')}</div>`+dmUl(L)
+    +lqDet('lq357-mie',t('gp720.cmp'),(w3?dmH(t('mi789.h.h'))+w3:'')+dmH(t('mi789.h.r',{q:escH(gpPer(m1))}))+w1+(A2.length>2?dmH(t('mi789.h.d',{q:escH(gpPer(m2))}))+w2:'')+(w4?dmH(t('mi789.h.c'))+w4:'')+`<p class="pnote">${t('mi789.note')}</p>`)
+    +`<p class="pnote">${c?t('mi789.cn')+' · ':''}${t('inst.file',{t:engDate(J.at)})}</p>`;
+}
+LQ_FN.mie=mieBlock;
+/* v789: koniec */
 /* v769: tekst AI „Pieniądz i dług USA w kilku zdaniach” (data/ai-usa.json, pisze go automat raport-ai.yml z rezerw, dealerów, aukcji i zakupów zagranicy); brak, zły albo starszy niż 36 h = brak akapitu */
 LQ.aiu=null;
 function puAi(now){const a=LQ.aiu;if(!a||typeof a!=='object'||a.v!==1)return '';const x=LANG==='en'?a.en:a.pl,ts=Date.parse(a.at),n=typeof now==='number'?now:Date.now();
