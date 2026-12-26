@@ -38096,6 +38096,7 @@ def main():
     handel_swiatowy()   # v796: handel towarami i przemysł świata
     upadlosci()   # v797: upadłości i nowe firmy w Europie
     zyski_firm()   # v798: zyski firm w Europie i USA
+    place()   # v799: płace a inflacja
     emisje()   # v782: nowe akcje i obligacje firm — USA, strefa euro i kraje UE
     # v355 (zwiad 2): salda TARGET krajów strefy euro (EBC, miesięcznie): najwyżej raz na dobę; awaria albo bramka (suma sald ≠ 0) = poprzedni plik i błąd
     prev_tg = previous('target')
@@ -39813,6 +39814,86 @@ def zyski_firm():
 
 
 ZRODLA_META.update({'zyski_firm': 'eurostat', 'zyski_usa': 'fed-board'})   # te same instytucje co dotąd — liczba źródeł bez zmian
+
+
+# ===================== v799: PŁACE A INFLACJA (data/place.json) =====================
+# Płace za godzinę rok do roku (urząd statystyczny UE, lc_lci_r2_q: same płace bez składek pracodawcy, cała gospodarka, bez wpływu liczby dni roboczych) obok wzrostu cen (HICP, średnia z trzech miesięcy kwartału) i zmiana
+# realna = (1 + płace) / (1 + ceny) − 1. USA: płaca godzinowa i ceny z pliku usa-makro (średnie kwartalne). Sprawdzone 26.12.2026: Polska 6,3% (urząd krajowy: przeciętna płaca +6,2%).
+PLA_BAZA = 'https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/'
+PLA_URL = (PLA_BAZA + 'lc_lci_r2_q?format=JSON&lang=EN&lcstruct=D11&nace_r2=B-S&s_adj=CA&unit=PCH_SM&sinceTimePeriod=2010-Q1', PLA_BAZA + 'prc_hicp_minr?format=JSON&lang=EN&coicop18=TOTAL&unit=RCH_A&sinceTimePeriod=2010-01')
+PLA_KR = {g: g for g in 'AT BE BG CY CZ DE DK EE ES FI FR HR HU IE IS IT LT LU LV MT NL NO PL PT RO SE SI SK'.split()} | {'EL': 'GR', 'EU27_2020': 'EU'}
+PLA_WYM, PLA_MIN, PLA_STARE = ('EU', 'PL', 'DE'), 20, 2      # bez tych plik nie powstaje; najmniej krajów (26.12.2026: 29 z Unią); o ile kwartałów kraj może się spóźnić (Belgia stoi od II kw. 2025 — sama wypada)
+PLA_DUE, PLA_PRZED, PLA_PO = (165, 10, 0), 3 * 24 * 60, 12 * 60   # ok. 77 dni po kwartale
+
+
+def pla_tab(j, lo, hi):
+    """JSON urzędu (jeden wymiar poza krajem i czasem) → {kraj: {okres: %}}."""
+    V, ids, _st = parse_jsonstat(j)
+    ig, it, T = ids.index('geo'), ids.index('time'), {}
+    if any(len({k[i] for k in V}) != 1 for i in range(len(ids)) if i not in (ig, it)):
+        raise RuntimeError('odpowiedź ma więcej niż jeden szereg na kraj')
+    for k, v in V.items():
+        g = PLA_KR.get(k[ig])
+        if g is None or v is None:
+            continue
+        if not lo <= v <= hi:
+            raise RuntimeError(f'{k[ig]} {k[it]}: {v}% poza zakresem')
+        T.setdefault(g, {})[k[it]] = v
+    return T
+
+
+def pla_wiersz(w, p):
+    """płace %, ceny % → [płace, ceny, realnie] do pokazania (realnie z liczb nieokrąglonych)."""
+    return [round(w, 1) + 0.0, round(p, 1) + 0.0, round(((1 + w / 100) / (1 + p / 100) - 1) * 100, 1) + 0.0]
+
+
+def pla_usa(m):
+    """Plik usa-makro → [kwartał, płace, ceny, realnie] za ostatni pełny kwartał obu szeregów; brak = None."""
+    try:
+        S = {k: {r[0]: r[1] for r in m['s'][k]['d'] if isinstance(r[1], (int, float)) and r[1] > 0} for k in ('ahe', 'cpi')}
+    except (KeyError, TypeError, IndexError):
+        return None
+    mc = lambda n: [f'{n // 4}-{n % 4 * 3 + i:02d}' for i in (1, 2, 3)]   # noqa: E731
+    ost = zys_q(zys_kw(int(NOW[:4]) * 4 + (int(NOW[5:7]) - 1) // 3))
+    for n in range(ost, ost - 4, -1):
+        P = {k: [(S[k][a], S[k][b]) for a, b in zip(mc(n), mc(n - 4)) if b in S[k]] if all(a in S[k] for a in mc(n)) else [] for k in S}   # te same miesiące w obu latach: cen za X 2025 urząd nie podał
+        if all(len(X) >= 2 for X in P.values()):
+            w, p = ((sum(a for a, _b in P[k]) / sum(b for _a, b in P[k]) - 1) * 100 for k in ('ahe', 'cpi'))
+            return [zys_kw(n), *pla_wiersz(w, p)] if -5 <= w <= 20 and -5 <= p <= 20 else None
+    return None
+
+
+def build_place(prev=None):
+    W = pla_tab(get_json(PLA_URL[0], timeout=60), -40, 80)
+    time.sleep(1)
+    C = pla_tab(get_json(PLA_URL[1], timeout=90), -10, 80)
+    R = {}
+    for g, X in W.items():
+        for q, w in X.items():
+            n = zys_q(q)
+            m = [C.get(g, {}).get(f'{n // 4}-{n % 4 * 3 + i:02d}') for i in (1, 2, 3)] if n is not None else [None]
+            if None not in m:
+                R.setdefault(g, {})[n] = (w, sum(m) / 3)
+    E = R.get('EU') or {}
+    if not E or min(E) != zys_q('2010-Q1') or len(E) != max(E) - min(E) + 1:
+        raise RuntimeError('Unia Europejska: luki albo inny początek')
+    n0, n1 = min(E), max(E)
+    K = {g: [zys_kw(max(X)), *pla_wiersz(*X[max(X)])] for g, X in sorted(R.items()) if n1 - max(X) <= PLA_STARE}
+    brak = [g for g in PLA_WYM if g not in K]
+    if brak or len(K) < PLA_MIN:
+        raise RuntimeError(f'krajów {len(K)}, brak: {", ".join(brak) or "—"}')
+    us = pla_usa(SAVED.get('usa-makro') or _prev_cache('usa-makro') or previous('usa-makro')) or (prev or {}).get('us')
+    ciag = lambda g, i: [pla_wiersz(*R[g][n])[i] if n in R[g] else None for n in range(n0, n1 + 1)]   # noqa: E731
+    return _v766_nowszy('Płace', prev, {'v': 1, 'at': NOW, 'src': 'Eurostat (lc_lci_r2_q, prc_hicp_minr); U.S. Bureau of Labor Statistics', 'url': 'https://ec.europa.eu/eurostat/databrowser/view/lc_lci_r2_q', 'asof': zys_asof(n1), 'od': zys_kw(n0),
+                                         'w': ciag('EU', 0), 'c': ciag('EU', 1), 'r': {g: ciag(g, 2) for g in PLA_WYM}, 'k': K, 'us': us})
+
+
+def place():
+    """v799: jedna część przebiegu → META['ok']['place']."""
+    META['ok']['place'] = plyn_czesc('place', 'Płace a inflacja', build_place, PLA_DUE, PLA_PRZED, PLA_PO)
+
+
+ZRODLA_META.update({'place': ('eurostat', 'bls')})   # te same instytucje co dotąd — liczba źródeł bez zmian
 
 
 # ===================== v782: NOWE AKCJE I OBLIGACJE FIRM (data/emisje-usa.json, data/emisje-ue.json) =====================
