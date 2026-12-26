@@ -117,14 +117,14 @@
 "ost": "2026-12-24T17:45:53+00:00"
 },
 "bis json: części bez odpowiedzi: ids, lbs": {
-"n": 24,
+"n": 25,
 "od": "2026-12-24T06:04:57+00:00",
-"ost": "2026-12-26T01:14:51+00:00"
+"ost": "2026-12-26T05:24:57+00:00"
 },
 "bis.json sprzed limit": {
-"n": 19,
+"n": 20,
 "od": "2026-12-24T16:50:26+00:00",
-"ost": "2026-12-26T01:35:50+00:00"
+"ost": "2026-12-26T05:24:57+00:00"
 },
 "błąd zbieracza: BIS kursy efektywne: HTTP Error Service Unavailable": {
 "n": 8,
@@ -191,6 +191,11 @@
 "od": "2026-12-25T17:08:33+00:00",
 "ost": "2026-12-25T17:55:41+00:00"
 },
+"błąd zbieracza: Tokenizowane aktywa — dane emitentów: xStocks: ValueError: krok przetwarzanie: tokenów bez dowodu rezerw np. TBLLx najwyżej USD + reszta listy": {
+"n": 1,
+"od": "2026-12-26T05:24:57+00:00",
+"ost": "2026-12-26T05:24:57+00:00"
+},
 "błąd zbieracza: USA pakiet: tp: wydawca podał stronę zamiast pliku": {
 "n": 1,
 "od": "2026-12-24T07:57:12+00:00",
@@ -217,14 +222,14 @@
 "ost": "2026-12-25T07:17:01+00:00"
 },
 "część automatu „bis” nie działa od , nieudanych przebiegów z rzędu: — automat nie naprawił tego sam; jeśli trwa dłużej niż : uruchom naprawę np. Claude z plikiem kontrola/ostatnia.md albo poproś osobę techniczną zadanie: „napraw część bis”": {
-"n": 19,
+"n": 20,
 "od": "2026-12-24T16:50:26+00:00",
-"ost": "2026-12-26T01:35:50+00:00"
+"ost": "2026-12-26T05:24:57+00:00"
 },
 "część automatu „spw” nie działa od , nieudanych przebiegów z rzędu: — automat nie naprawił tego sam; jeśli trwa dłużej niż : uruchom naprawę np. Claude z plikiem kontrola/ostatnia.md albo poproś osobę techniczną zadanie: „napraw część spw”": {
-"n": 18,
+"n": 19,
 "od": "2026-12-24T17:39:34+00:00",
-"ost": "2026-12-26T01:35:50+00:00"
+"ost": "2026-12-26T05:24:57+00:00"
 },
 "dealerzy.json: HTTP brak pliku": {
 "n": 1,
@@ -327,9 +332,9 @@
 "ost": "2026-12-23T15:49:16+00:00"
 },
 "pojedyncze kraje albo pozycje w tyle za resztą pliku — sprawdzić u wydawcy: inflacja/c/AE reszta zwykle ; surowce/banki/kr/KG reszta zwykle ; ue/rows/HR reszta zwykle ; bis cbta/rows/ID reszta zwykle ; inflacja/c/KW reszta zwykle ; surowce/": {
-"n": 33,
+"n": 34,
 "od": "2026-12-23T17:45:37+00:00",
-"ost": "2026-12-26T01:35:50+00:00"
+"ost": "2026-12-26T05:24:57+00:00"
 },
 "polska-dlug.json: części bez odpowiedzi: det, of, pos": {
 "n": 10,
@@ -387,9 +392,9 @@
 "ost": "2026-12-24T16:50:26+00:00"
 },
 "spw.json sprzed limit": {
-"n": 19,
+"n": 20,
 "od": "2026-12-24T16:50:26+00:00",
-"ost": "2026-12-26T01:35:50+00:00"
+"ost": "2026-12-26T05:24:57+00:00"
 },
 "stopy banków centralnych: stara data stopy na stronie IN z MA z — sprawdzić decyzję w banku i dopisać ją do STOPY_POTW w kontroli": {
 "n": 1,
@@ -402,19 +407,19 @@
 "ost": "2026-12-24T15:36:35+00:00"
 },
 "surowce.pozycje.iceab.murban. : ostatni , choć plik jest świeży — sprawdzić, czy wydawca nie przeniósł danych": {
-"n": 20,
+"n": 21,
 "od": "2026-12-24T15:36:35+00:00",
-"ost": "2026-12-26T01:35:50+00:00"
+"ost": "2026-12-26T05:24:57+00:00"
 },
 "surowce: pozycje producentów — ropa Murban, Abu Zabi stan na wtorek, publ. w piątek : dane z — próg — najwyżej uwaga": {
-"n": 97,
+"n": 98,
 "od": "2026-12-18T12:19:06+00:00",
-"ost": "2026-12-26T01:35:50+00:00"
+"ost": "2026-12-26T05:24:57+00:00"
 },
 "surowce: ropa i gaz dziennie strona dzienna T API co tydzień : dane z — próg godziny robocze — najwyżej uwaga; spodziewana publikacja": {
-"n": 55,
+"n": 56,
 "od": "2026-12-21T15:31:47+00:00",
-"ost": "2026-12-26T01:35:50+00:00"
+"ost": "2026-12-26T05:24:57+00:00"
 },
 "swiat-dzien.ob.hk.empty: ostatni , choć plik jest świeży — sprawdzić, czy wydawca nie przeniósł danych": {
 "n": 1,
@@ -431,10 +436,15 @@
 "od": "2026-12-25T17:08:33+00:00",
 "ost": "2026-12-25T17:55:41+00:00"
 },
+"tokenizowane aktywa dane emitentów : ostatni odczyt niepełny — Ondo Global Markets: wykres emitenta stoi od — w sumach liczba z nagłówka jego strony zmieniona po ; xStocks: ValueError: krok przetwarzanie: tokenów bez dowodu rezerw np. TBLLx": {
+"n": 1,
+"od": "2026-12-26T05:24:57+00:00",
+"ost": "2026-12-26T05:24:57+00:00"
+},
 "tokenizowane aktywa dane emitentów : xStocks — pominięte tokeny bez dowodu rezerw mogą być warte do USD wartości produktu : emitent może nie publikować dowodu dla tokenów w obiegu; produkt dalej w sumach tylko uwaga": {
-"n": 93,
+"n": 94,
 "od": "2026-12-18T12:19:06+00:00",
-"ost": "2026-12-26T01:35:50+00:00"
+"ost": "2026-12-26T05:24:57+00:00"
 },
 "tokenizowane aktywa: ostatnie pobranie wartości produktów spoza głównej listy przerwane — z poprzedniego : ponowienie po , , potem co ; tylko uwaga": {
 "n": 1,
@@ -482,9 +492,9 @@
 "ost": "2026-12-25T09:42:10+00:00"
 },
 "źródła bez odpowiedzi w ostatnim przebiegu: polska _knf, polska_dlug_det, polska_dlug_of, polska_dlug_pos, rosja_bis": {
-"n": 8,
+"n": 9,
 "od": "2026-12-25T12:02:27+00:00",
-"ost": "2026-12-26T01:14:51+00:00"
+"ost": "2026-12-26T05:24:57+00:00"
 },
 "źródła bez odpowiedzi w ostatnim przebiegu: polska _knf, polska_dlug_det, polska_dlug_pos, prad_mx, prad_str, rosja_bis": {
 "n": 1,
@@ -497,9 +507,9 @@
 "ost": "2026-12-24T21:21:18+00:00"
 },
 "źródła odpowiadają, ale nie przybywa danych : interwencje/ca/s stoi ostatnia data , zwykle co": {
-"n": 26,
+"n": 27,
 "od": "2026-12-24T01:30:38+00:00",
-"ost": "2026-12-26T01:35:50+00:00"
+"ost": "2026-12-26T05:24:57+00:00"
 },
 "źródła odpowiadają, ale nie przybywa danych : stopy/wprost/BR zniknęło z pliku ostatnia data ; stopy/wprost/CA zniknęło z pliku ostatnia data ; stopy/wprost/CH zniknęło z pliku ostatnia data ; stopy/wprost/GB zniknęło z pliku ostatnia data ": {
 "n": 4,
