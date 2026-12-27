@@ -32,9 +32,9 @@
 "ost": "2026-12-26T01:35:50+00:00"
 },
 "Interwencje i rezerwy: oczekiwania w Brazylii rytm publikacji : dane z — ostatni odczyt sprzed próg z testu wstecznego rytmu publikacji": {
-"n": 7,
+"n": 8,
 "od": "2026-12-27T00:52:53+00:00",
-"ost": "2026-12-27T11:18:00+00:00"
+"ost": "2026-12-27T13:38:17+00:00"
 },
 "Kapitalizacje: stare albo brakujące rynki: CN brak": {
 "n": 2,
@@ -47,14 +47,14 @@
 "ost": "2026-12-26T12:42:20+00:00"
 },
 "Nowa wersja strony nie działa i nie udało się wrócić do poprzedniej testy poprzedniej wersji nie przeszły test_zbieraj_dane.py : strona w przeglądarce nie działa: GLOBAL: rysowanie wykresów w panelach narysowanych wykresów zwykle co najmnie": {
-"n": 14,
+"n": 15,
 "od": "2026-12-26T16:52:11+00:00",
-"ost": "2026-12-27T11:18:00+00:00"
+"ost": "2026-12-27T13:38:17+00:00"
 },
 "Polska: pszenica tydzień do niedzieli, publ. w czwartek : dane z — próg — najwyżej uwaga; spodziewana publikacja — zaległa święto albo przerwa źródła?": {
-"n": 7,
+"n": 8,
 "od": "2026-12-27T00:52:53+00:00",
-"ost": "2026-12-27T11:18:00+00:00"
+"ost": "2026-12-27T13:38:17+00:00"
 },
 "Polska: złoto w zł/g robocze w Polsce : dane z — próg godziny robocze — najwyżej uwaga; spodziewana publikacja — zaległa święto albo przerwa źródła?": {
 "n": 4,
@@ -147,9 +147,9 @@
 "ost": "2026-12-27T11:18:00+00:00"
 },
 "bis.json sprzed limit": {
-"n": 46,
+"n": 47,
 "od": "2026-12-24T16:50:26+00:00",
-"ost": "2026-12-27T11:18:00+00:00"
+"ost": "2026-12-27T13:38:17+00:00"
 },
 "błąd zbieracza: Chiny/Tajwan/Hongkong: 'hk'": {
 "n": 1,
@@ -162,14 +162,19 @@
 "ost": "2026-12-24T21:21:18+00:00"
 },
 "błąd zbieracza: Polska depozyty i kredyty banków : <urlopen error timed out>": {
-"n": 6,
+"n": 7,
 "od": "2026-12-20T12:59:14+00:00",
-"ost": "2026-12-25T21:23:15+00:00"
+"ost": "2026-12-27T13:38:17+00:00"
 },
 "błąd zbieracza: Polska dług obligacje detaliczne : <urlopen error [Errno ] Network is unreachable>": {
 "n": 2,
 "od": "2026-12-24T07:14:01+00:00",
 "ost": "2026-12-25T21:23:15+00:00"
+},
+"błąd zbieracza: Polska dług obligacje detaliczne : <urlopen error timed out>": {
+"n": 1,
+"od": "2026-12-27T13:38:17+00:00",
+"ost": "2026-12-27T13:38:17+00:00"
 },
 "błąd zbieracza: Polska dług oferta obligacji : <urlopen error [Errno ] Network is unreachable>": {
 "n": 3,
@@ -185,6 +190,11 @@
 "n": 2,
 "od": "2026-12-24T07:14:01+00:00",
 "ost": "2026-12-25T21:23:15+00:00"
+},
+"błąd zbieracza: Polska dług struktura posiadaczy : <urlopen error timed out>": {
+"n": 1,
+"od": "2026-12-27T13:38:17+00:00",
+"ost": "2026-12-27T13:38:17+00:00"
 },
 "błąd zbieracza: Premie krypto: historia Korei: The read operation timed out": {
 "n": 1,
@@ -252,14 +262,14 @@
 "ost": "2026-12-25T07:17:01+00:00"
 },
 "część automatu „bis” nie działa od , nieudanych przebiegów z rzędu: — automat nie naprawił tego sam; jeśli trwa dłużej niż : uruchom naprawę np. Claude z plikiem kontrola/ostatnia.md albo poproś osobę techniczną zadanie: „napraw część bis”": {
-"n": 46,
+"n": 47,
 "od": "2026-12-24T16:50:26+00:00",
-"ost": "2026-12-27T11:18:00+00:00"
+"ost": "2026-12-27T13:38:17+00:00"
 },
 "część automatu „spw” nie działa od , nieudanych przebiegów z rzędu: — automat nie naprawił tego sam; jeśli trwa dłużej niż : uruchom naprawę np. Claude z plikiem kontrola/ostatnia.md albo poproś osobę techniczną zadanie: „napraw część spw”": {
-"n": 45,
+"n": 46,
 "od": "2026-12-24T17:39:34+00:00",
-"ost": "2026-12-27T11:18:00+00:00"
+"ost": "2026-12-27T13:38:17+00:00"
 },
 "dealerzy.json: HTTP brak pliku": {
 "n": 1,
@@ -292,9 +302,9 @@
 "ost": "2026-12-25T17:55:41+00:00"
 },
 "kapitalizacja krypto: różnica źródeł dziś wobec normy — odchylenie od mediany pkt proc. progi / ; CoinMarketCap wobec CoinGecko też odstaje: norma": {
-"n": 1,
+"n": 2,
 "od": "2026-12-26T13:42:21+00:00",
-"ost": "2026-12-26T13:42:21+00:00"
+"ost": "2026-12-27T13:38:17+00:00"
 },
 "kapitalizacje.json: sprzeczność w pliku — Rynek 'AU': zły kształt, , waluta albo liczba poza zakresem": {
 "n": 4,
@@ -315,11 +325,6 @@
 "n": 1,
 "od": "2026-12-26T16:52:11+00:00",
 "ost": "2026-12-26T16:52:11+00:00"
-},
-"kontrola zakładek KALENDARZ: przełączenie zakładki — brak przycisku albo strony": {
-"n": 1,
-"od": "2026-12-24T12:44:11+00:00",
-"ost": "2026-12-24T12:44:11+00:00"
 },
 "mieszkania-chiny.json: HTTP brak pliku": {
 "n": 1,
@@ -387,9 +392,9 @@
 "ost": "2026-12-26T12:42:20+00:00"
 },
 "pojedyncze kraje albo pozycje w tyle za resztą pliku — sprawdzić u wydawcy: inflacja/c/AE reszta zwykle ; surowce/banki/kr/KG reszta zwykle ; ue/rows/HR reszta zwykle ; bis cbta/rows/ID reszta zwykle ; inflacja/c/KW reszta zwykle ; surowce/": {
-"n": 60,
+"n": 61,
 "od": "2026-12-23T17:45:37+00:00",
-"ost": "2026-12-27T11:18:00+00:00"
+"ost": "2026-12-27T13:38:17+00:00"
 },
 "polprzewodniki.json: HTTP brak pliku": {
 "n": 1,
@@ -447,9 +452,9 @@
 "ost": "2026-12-27T08:11:15+00:00"
 },
 "spw.json sprzed limit": {
-"n": 46,
+"n": 47,
 "od": "2026-12-24T16:50:26+00:00",
-"ost": "2026-12-27T11:18:00+00:00"
+"ost": "2026-12-27T13:38:17+00:00"
 },
 "stres.pc.brak: ostatni , choć plik jest świeży — sprawdzić, czy wydawca nie przeniósł danych": {
 "n": 1,
@@ -482,9 +487,9 @@
 "ost": "2026-12-26T08:02:58+00:00"
 },
 "surowce: ropa i gaz dziennie strona dzienna T API co tydzień : dane z — próg godziny robocze — najwyżej uwaga; spodziewana publikacja": {
-"n": 82,
+"n": 83,
 "od": "2026-12-21T15:31:47+00:00",
-"ost": "2026-12-27T11:18:00+00:00"
+"ost": "2026-12-27T13:38:17+00:00"
 },
 "swiat-dzien.ob.hk.empty: ostatni , choć plik jest świeży — sprawdzić, czy wydawca nie przeniósł danych": {
 "n": 1,
@@ -531,10 +536,15 @@
 "od": "2026-12-26T05:24:57+00:00",
 "ost": "2026-12-26T05:35:45+00:00"
 },
+"tokenizowane aktywa dane emitentów : po już nie liczone wg emitenta: Ondo Global Markets — odczyt nieudany, stan za stary albo źródło v znów podaje bieżącą wartość tylko uwaga": {
+"n": 1,
+"od": "2026-12-27T13:38:17+00:00",
+"ost": "2026-12-27T13:38:17+00:00"
+},
 "tokenizowane aktywa dane emitentów : xStocks — pominięte tokeny bez dowodu rezerw mogą być warte do USD wartości produktu : emitent może nie publikować dowodu dla tokenów w obiegu; produkt dalej w sumach tylko uwaga": {
-"n": 120,
+"n": 121,
 "od": "2026-12-18T12:19:06+00:00",
-"ost": "2026-12-27T11:18:00+00:00"
+"ost": "2026-12-27T13:38:17+00:00"
 },
 "tokenizowane aktywa: ostatnie pobranie wartości produktów spoza głównej listy przerwane — z poprzedniego : ponowienie po , , potem co ; tylko uwaga": {
 "n": 1,
@@ -561,11 +571,6 @@
 "od": "2026-12-26T19:29:30+00:00",
 "ost": "2026-12-26T19:29:30+00:00"
 },
-"wygasanie.json: HTTP brak pliku": {
-"n": 1,
-"od": "2026-12-24T12:44:11+00:00",
-"ost": "2026-12-24T12:44:11+00:00"
-},
 "wygasanie.json: w zapisie nie ma piątku BTC, ETH": {
 "n": 1,
 "od": "2026-12-25T09:42:10+00:00",
@@ -582,9 +587,9 @@
 "ost": "2026-12-26T12:32:36+00:00"
 },
 "źródła bez odpowiedzi w ostatnim przebiegu: bis _ids, bis _lbs, polska _knf, polska_dlug_det, polska_dlug_of, polska_dlug_pos, rosja_bis": {
-"n": 5,
+"n": 6,
 "od": "2026-12-25T17:08:33+00:00",
-"ost": "2026-12-26T16:52:11+00:00"
+"ost": "2026-12-27T13:38:17+00:00"
 },
 "źródła bez odpowiedzi w ostatnim przebiegu: bis _ids, bis _lbs, polska _knf, polska_dlug_det, polska_dlug_pos, prad_mx, prad_pf, prad_str, rosja_bis": {
 "n": 1,
@@ -622,9 +627,9 @@
 "ost": "2026-12-24T21:21:18+00:00"
 },
 "źródła odpowiadają, ale nie przybywa danych : etf-zapas/snap/ARKB zniknęło z pliku ostatnia data ; interwencje/ca/s stoi ostatnia data , zwykle co": {
-"n": 7,
+"n": 8,
 "od": "2026-12-27T00:52:53+00:00",
-"ost": "2026-12-27T11:18:00+00:00"
+"ost": "2026-12-27T13:38:17+00:00"
 },
 "źródła odpowiadają, ale nie przybywa danych : interwencje/ca/s stoi ostatnia data , zwykle co": {
 "n": 41,
