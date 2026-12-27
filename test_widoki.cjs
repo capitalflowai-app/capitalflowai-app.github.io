@@ -42250,7 +42250,7 @@ test('v789: dług państw i ceny mieszkań — kafle, zdania, wykresy krajów i 
   const bez = mk('pl', {mieszkania: M}).txt('mie'); assert.ok(/Chiny — brak/i.test(bez) && !/stats\.gov\.cn/.test(bez) && !/Chiny \(/.test(bez), bez);
   const e = mk('en', {'dlug-panstw': D, mieszkania: M, 'mieszkania-chiny': C}), en = e.txt('dlp') + e.txt('mie'); assert.deepEqual(e.errs, []); assert.ok(/Public debt and budget balance .*Poland 66\.6% 2026 · a year earlier 59\.7%/.test(en) && /House prices around the world/.test(en) && !/[ąęółśżźć]|undefined|\{\w+\}/.test(en), en);
   for (const [k, zle] of [['dlp', {'dlug-panstw': {...D, rok: '2026'}}], ['dlp', {'dlug-panstw': {...D, k: {...K, PL: [1, null, 2, 3, 4]}}}], ['dlp', {}], ['mie', {mieszkania: {...M, k: {...MK, US: {q: '2026', n: 1}}}}], ['mie', {mieszkania: {...M, v: 2}}]]) assert.ok(/Dane chwilowo niedostępne/.test(mk('pl', zle).txt(k)), k);
-  assert.ok(html.includes("?lqBlock('dlp')+lqBlock('mie')+lqBlock('rec')+lqBlock('han')+lqBlock('upa')+lqBlock('zys')+lqBlock('ppw')+lqBlock('sdt')+lqBlock('pla')+lqBlock('wdp')+lqBlock('osc')+lqBlock('pbu'):'';"));
+  assert.ok(html.includes("?lqBlock('dlp')+lqBlock('mie')+lqBlock('rec')+lqBlock('han')+lqBlock('upa')+lqBlock('zys')+lqBlock('ppw')+lqBlock('kil')+lqBlock('sdt')+lqBlock('pla')+lqBlock('wdp')+lqBlock('osc')+lqBlock('pbu'):'';"));
   const Saf = {DisplayNames: class { of(c) { return {CN: 'Chiny kontynentalne', HK: 'SRA Hongkong (Chiny)', MO: 'SRA Makau (Chiny)'}[c] || 'inny'; } }}; new Function('Intl', V741_DN)(Saf);
   assert.deepEqual(['CN', 'HK', 'MO', 'PL'].map(c => new Saf.DisplayNames(['pl-PL'], {type: 'region'}).of(c)), ['Chiny', 'Hongkong', 'Makau', 'inny'], 'jedna nazwa kraju w Safari, Chrome i Firefoksie'); assert.deepEqual(['CN', 'HK', 'MO'].map(c => new Saf.DisplayNames(['en-US'], {type: 'region'}).of(c)), ['China', 'Hong Kong', 'Macao']);
   assert.ok(html.includes(':root[data-theme="light"] img[src*="img/flagi/"]{outline:1px solid '), 'jasny motyw: flaga z białą częścią ma brzeg');
@@ -42632,7 +42632,7 @@ test('v803: kontrola strony i strażnik wersji otwierają każdą zakładkę str
 
 /* ===================== v805: oszczędności i inwestycje; pozwolenia na budowę ===================== */
 function v805Mk(L, P) {
-  const i0 = html.indexOf('/* ===================== v357 (zwiad 3): PŁYNNOŚĆ DOLARA'), i1 = html.indexOf('/* v811: koniec */', i0), g0 = html.indexOf("const GP={d:null},GP_KAF="), g1 = html.indexOf('function gpZdania(', g0); assert.ok(i0 > 0 && i1 > i0 && g0 > 0 && g1 > g0);
+  const i0 = html.indexOf('/* ===================== v357 (zwiad 3): PŁYNNOŚĆ DOLARA'), i1 = html.indexOf('/* v812: koniec */', i0), g0 = html.indexOf("const GP={d:null},GP_KAF="), g1 = html.indexOf('function gpZdania(', g0); assert.ok(i0 > 0 && i1 > i0 && g0 > 0 && g1 > g0);
   const f0 = html.indexOf('const NF={};'), f1 = html.indexOf('\n', html.indexOf('const k=LANG+d;', f0)), e0 = html.indexOf('const engNum='), k0 = html.indexOf('function kalPer('), n0 = html.indexOf('const rrNum='), r0 = html.indexOf('function instRow(');
   const errs = [], B = [], F = new Function('LANG', 'LOCALE', html.slice(f0, f1) + '\n' + html.slice(e0, html.indexOf('\n', e0)) + '\nreturn {nfmt, engNum};')(L, lq357.LOC);
   const api = new Function('t', 'escH', 'nfmt', 'engNum', 'engDate', 'instFoot', 'rrI', 'srvJSON', 'renderInst', 'zmOpen', '$', 'LANG', 'LOCALE', 'document', 'console', 'MutationObserver', 'wkBars', 'wkLines', 'kalLoc', 'suMon',
@@ -42740,4 +42740,26 @@ test('v811: płace i wolne miejsca pracy — cztery kafle, liczba miejsc w tysi�
   const y = zr({}, 'en')[0]; assert.ok(/Wages and job vacancies .*Poland \(Q3 2026\): 94 thousand vacancies, or 0\.8% of all jobs\. A year earlier: 0\.8%\./.test(y) && !/[ąęśżźć]|undefined|\{\w+\}/.test(y), y);
   const bu = zr({m: {...m, us: null}}); assert.ok(/Najwięcej wolnych miejsc/.test(bu[0]) && !/7,1 mln/.test(bu[0]) && bu[1].length === 5, bu[0]);
   for (const z of [null, undefined, {}, {...m, od: 'x'}, {...m, s: {EU: S(1)}}, {...m, k: {...m.k, PL: ['2026-Q3', null, 1, 1]}}, {...m, k: {EU: m.k.EU}}, {...m, us: {m: '2026-10'}}]) { const [w, C] = zr({m: z}); assert.ok(/Polska \(Q3 2026\): płace \+6,3%/.test(w) && !/Rok wcześniej:|Wolne miejsca pracy \[/.test(w) && C.length === 3, JSON.stringify(z) + w); }
+});
+
+
+/* ===================== v812: kredyty i lokaty ===================== */
+const v812Dane = () => {
+  const r = (n, a, b) => Array.from({length: n}, (_, i) => i < n - 1 ? a : b), KR = 'AT BE CY CZ EE ES FI GR HR IE IT LT LU LV NL PT SI SK'.split(' ');
+  return {'kredyty-lokaty': {v: 1, at: '2026-12-27T08:20:00+00:00', asof: '2026-10-31', od: '2010-01', d: {XM: r(202, 3, 3.69), PL: [...r(91, null, null), ...r(111, 5, 6.01)], DE: r(202, 3, 4.26)}, l: {XM: r(202, 1, 2.47), PL: r(202, 3, 2.98), DE: r(202, 1, 2.54)},
+    w: {f: r(202, -2.6, 4.49), h: r(202, 2, 3.06)}, g: {...Object.fromEntries(KR.map(a => [a, ['2026-10', 5, 5]])), XM: ['2026-10', 4.5, 3.1], PL: ['2026-10', 8.7, 8.1], DE: ['2026-10', 0, -1.8], FR: ['2026-10', 4.3, 1.4]},
+    k: {...Object.fromEntries(KR.map(a => [a, ['2026-10', 3.5, 3.5, 2, 2, 3, 4]])), XM: ['2026-10', 3.69, 3.3, 2.47, 1.77, 4, 3.81], PL: ['2026-10', 6.01, 6.49, 2.98, 3.56, 3.7, 5.66], DE: ['2026-09', 4.26, 3.71, 2.54, 1.8, 2.9, 3.73], FR: ['2026-10', 3.23, null, 2.76, 1.95, null, null], HU: ['2026-10', 6.81, 8.04, 4.33, 4.98, 2.4, 7.23], MT: ['2026-10', 1.85, 2, 1.7, 1.7, 3, null]}}};
+};
+test('v812: kredyty i lokaty — dwa rzędy kafli, lokata po odjęciu inflacji, zdania, trzy wykresy i tabela krajów; braki i zły plik', () => {
+  const D = v812Dane(), F = D['kredyty-lokaty'], R = v805Mk('pl', D), x = R.txt('kil'); assert.deepEqual(R.errs, []);
+  assert.ok(/Nowy kredyt na dom \[PL\]Polska ?6,01% ?w skali roku, m10 2026 rok wcześniej 6,49% \[XM\]Strefa euro ?3,69% .*\[FR\]Francja ?3,23% ?w skali roku, m10 2026 Nowa lokata do roku \[PL\]Polska ?2,98% ?w skali roku, m10 2026 po odjęciu inflacji −0,7% rok wcześniej 3,56%/.test(x), x);
+  assert.ok(/Polska \(m10 2026\): nowy kredyt na dom kosztuje średnio 6,01% rocznie, nowa lokata daje 2,98%\. Ceny rosną o 3,7% rocznie, więc pieniądze na lokacie tracą 0,7%\. Strefa euro \(m10 2026\): .* tracą 1,5%\./.test(x) && /Polska \(m10 2026\): kredyty dla firm rosną o 8,7%, dla gospodarstw domowych rosną o 8,1% rok do roku\./.test(x), x);
+  assert.ok(/Najtańszy kredyt na dom: Malta 1,85%, Francja 3,23%, .*Najdroższy: Węgry 6,81%, Polska 6,01%, Niemcy 4,26%\. Po odjęciu inflacji lokata daje najwięcej: Węgry \+1,9%, Niemcy −0,3%, Polska −0,7%\. Najmniej: Malta −1,3%/.test(x), x);
+  assert.ok(/Strefa euro 3,69% 3,81% 2,47% −1,5% 4,5% 3,1% ?\[HU\]Węgry 6,81% 7,23% 4,33% \+1,9% — — ?\[PL\] ?Polska 6,01% 5,66% 2,98% −0,7% 8,7% 8,1% ?\[DE\]Niemcy m09 2026 4,26% 3,73% 2,54% −0,3% 0,0% −1,8%/.test(x) && /\[FR\]Francja 3,23% — 2,76% — 4,3% 1,4%/.test(x), x);
+  assert.ok(!/undefined|NaN|null|\{\w+\}/.test(x), x); assert.equal(R.B.length, 3); const [a, , c] = R.B;
+  assert.deepEqual([a.X.map(s => [s.cls, s.d.length]), a.o.dt(a.X[0].d[201][0]), a.o.dt(a.X[1].d[0][0]), a.o.fmt(3.7), c.X.map(s => [s.n, s.d[201][1]])], [[['dm-xm', 202], ['dm-pl', 111], ['dm-cn', 202]], 'm10 2026', 'm08 2017', '3,70%', [['Firmy', 4.49], ['Gospodarstwa domowe', 3.06]]], 'brak miesiąca nie jest zerem');
+  const zm = (z, l = 'pl') => { const r = v805Mk(l, {'kredyty-lokaty': {...F, ...z}}), s = r.txt('kil'); assert.deepEqual(r.errs, []); return s; };
+  const {FR, ...bez} = F.k, y = zm({k: {...bez, PL: ['2026-10', 6.01, 6.49, 3.7, 3.56, 3.7, 5.66]}}); assert.ok(/\[FR\]Francja ?— /.test(y) && /pieniądze na lokacie zachowują wartość\./.test(y) && !/−0,0|\+0,0/.test(y), y);
+  const en = zm({}, 'en'); assert.ok(/Loans and deposits .*Poland \(m10 2026\): a new home loan costs 6\.01% a year on average, a new deposit pays 2\.98%\. Prices rise by 3\.7% a year, so money on deposit loses 0\.7%\./.test(en) && !/[ąęśżźć]|undefined|\{\w+\}/.test(en), en);
+  for (const z of [null, {od: 'x'}, {d: {XM: F.d.XM}}, {w: {f: F.w.f}}, {k: {...F.k, PL: ['2026-10', null, 1, 1, 1, 1, 1]}}, {k: {XM: F.k.XM}}, {g: {...F.g, PL: ['2026-10', 1]}}]) assert.ok(/Dane chwilowo niedostępne/.test(v805Mk('pl', z ? {'kredyty-lokaty': {...F, ...z}} : {}).txt('kil')), JSON.stringify(z));
 });

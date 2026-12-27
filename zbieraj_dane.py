@@ -38134,6 +38134,7 @@ def main():
     wydajnosc(fred_key)   # v806: wydajność i koszt pracy
     polprzewodniki(fred_key)   # v807: przychody spółek z Tajwanu i produkcja układów w USA
     sprzedaz_detaliczna(fred_key)   # v810: sprzedaż detaliczna w Europie i w USA
+    kredyty_lokaty()   # v812: oprocentowanie kredytów i lokat w Europie, wzrost kredytów
     emisje()   # v782: nowe akcje i obligacje firm — USA, strefa euro i kraje UE
     # v355 (zwiad 2): salda TARGET krajów strefy euro (EBC, miesięcznie): najwyżej raz na dobę; awaria albo bramka (suma sald ≠ 0) = poprzedni plik i błąd
     prev_tg = previous('target')
@@ -40495,6 +40496,87 @@ def sprzedaz_detaliczna(key=''):
 
 
 ZRODLA_META.update({'sprzedaz_detaliczna': ('eurostat', 'census', 'bls')})   # te same instytucje co dotąd — liczba źródeł bez zmian
+
+
+# ===================== v812: KREDYTY I LOKATY (data/kredyty-lokaty.json) =====================
+# Bank centralny strefy euro zbiera to samo badanie z całej Unii. MIR: średnie oprocentowanie nowych umów w miesiącu w walucie kraju — kredyt na dom (A2C.A), lokata gospodarstw do roku (L22.F),
+# kredyt dla firm (A2A.A). BSI: kredyty banków dla firm (2240) i gospodarstw domowych (2250) w kraju, zmiana rok do roku; strefa euro = szereg oczyszczony z komunikatów banku (U2.Y).
+# Inflacja tego samego miesiąca (HICP), żeby policzyć, co zostaje z lokaty. Sprawdzone 27.12.2026: X 2026 Polska kredyt 6,01%, lokata 2,98%; strefa euro 3,69% i 2,47%.
+KIL_BAZA = 'https://data-api.ecb.europa.eu/service/data/'
+KIL_MIR = KIL_BAZA + 'MIR/M..B.{}.R.A.{}..N?startPeriod={}&format=csvdata&detail=dataonly'
+KIL_BSI = (KIL_BAZA + 'BSI/M..N.A.A20T.A.I.U6.2240+2250.Z01.A?startPeriod={}-01&format=csvdata&detail=dataonly', KIL_BAZA + 'BSI/M.U2.Y.U.A20T.A.I.U2.2240+2250.Z01.A?startPeriod=2010-01&format=csvdata&detail=dataonly')
+KIL_OPR = (('A2C.A', '2250', 0.0, 30.0), ('L22.F', '2250', -2.0, 30.0), ('A2A.A', '2240', 0.0, 30.0))   # od 2010 r. najmniej i najwięcej: 0,73 i 11,26; -0,59 i 13,48; 0,58 i 15,68
+KIL_WZR = (-60.0, 120.0)                                     # od X 2024: -19,8 i 22,1
+KIL_WYM, KIL_MIN, KIL_STARE = ('XM', 'PL', 'DE'), 20, 2      # 27.12.2026: 26 krajów i strefa euro; o ile miesięcy kraj może być za strefą euro
+KIL_DUE, KIL_PO = (62, 9, 0), 3 * 60                         # nowy miesiąc oprocentowania ok. 32 dni po miesiącu (październik: 2 XII); przed terminem raz na dobę — kredyty wychodzą tydzień wcześniej
+
+
+def kil_csv(txt, pole, lo, hi):
+    """CSV banku → {(kraj, wartość pola `pole`): {miesiąc: liczba}}; ta sama seria w kilku walutach (MIR) = waluta kraju przed euro (Bułgaria do 2025 r. w lewach, od 2026 r. w euro)."""
+    rd, T = csv.DictReader(io.StringIO(txt)), {}
+    if not {'REF_AREA', 'CURRENCY_TRANS', 'TIME_PERIOD', 'OBS_VALUE', pole} <= set(rd.fieldnames or ()):
+        raise RuntimeError('nieznany układ odpowiedzi banku')
+    for r in rd:
+        g, n, v = {'U2': 'XM'}.get(r['REF_AREA'], r['REF_AREA']), osc_mies(r['TIME_PERIOD']), _num(r['OBS_VALUE'])
+        if n is None or v is None or v != v or g != 'XM' and g not in PLA_KR.values():
+            continue
+        if not lo <= v <= hi:
+            raise RuntimeError(f'{g} {r["TIME_PERIOD"]}: {v}% poza zakresem')
+        X = T.setdefault((g, r[pole]), {})
+        if n not in X or r['CURRENCY_TRANS'] != 'EUR':
+            X[n] = v
+    return T
+
+
+def kil_ciag(X, n):
+    """Szereg od stycznia 2010 do miesiąca n; brak miesiąca = None."""
+    return [round(X[i], 2) + 0.0 if i in X else None for i in range(2010 * 12, n + 1)]
+
+
+def build_kredyty_lokaty(prev=None):
+    rok, O = int(NOW[:4]) - 2, []
+    for i, (poz, kto, lo, hi) in enumerate(KIL_OPR):
+        if i:
+            time.sleep(1)
+        O.append({g: X for (g, _), X in kil_csv(_plyn_get(KIL_MIR.format(poz, kto, '2010-01' if i < 2 else f'{rok}-01')), 'BS_COUNT_SECTOR', lo, hi).items()})
+    W = {}
+    for u in KIL_BSI[::-1]:                                  # najpierw strefa euro oczyszczona, potem kraje (bez zwykłego szeregu strefy)
+        time.sleep(1)
+        W = {**kil_csv(_plyn_get(u.format(rok)), 'BS_COUNT_SECTOR', *KIL_WZR), **W}
+    C = {g: {osc_mies(m): v for m, v in X.items()} for g, X in pla_tab(get_json(PLA_URL[1].replace('2010-01', f'{rok + 1}-01'), timeout=60), -20.0, 100.0).items()}
+    C['XM'] = {osc_mies(m): v for m, v in infl_ea_parse(get_json(INFL_EA_URL))}
+    D, L, F = O
+    wsp = lambda *X: max(set.intersection(*(set(x) for x in X)), default=None)   # noqa: E731 — ostatni wspólny miesiąc
+    n1, n0 = wsp(D.get('XM', {}), L.get('XM', {})), 2010 * 12
+    if n1 is None or any(i not in X['XM'] for X in (D, L) for i in range(n0, n1 + 1)):
+        raise RuntimeError('strefa euro: luki albo inny początek')
+    dw = lambda X, n: None if n not in X else round(X[n], 2) + 0.0   # noqa: E731
+    K, M = {}, {}
+    for g in sorted(set(D) & set(L)):
+        n = wsp(D[g], L[g])
+        if n is None or n1 - n > KIL_STARE:
+            continue
+        M[g], K[g] = n, [osc_mc(n), dw(D[g], n), dw(D[g], n - 12), dw(L[g], n), dw(L[g], n - 12), dw(C.get(g, {}), n), dw(F.get(g, {}), n)]
+    G = {}
+    for g in sorted({g for g, _ in W}):
+        f, h = W.get((g, '2240'), {}), W.get((g, '2250'), {})
+        n = wsp(f, h)
+        if n is not None and n1 - n <= KIL_STARE:
+            G[g] = [osc_mc(n), round(f[n], 1) + 0.0, round(h[n], 1) + 0.0]
+    brak = [g for g in KIL_WYM if g not in K or g not in G]
+    if brak or min(len(K), len(G)) < KIL_MIN:
+        raise RuntimeError(f'krajów {len(K)} i {len(G)}, brak: {", ".join(brak) or "—"}')
+    return _v766_nowszy('Kredyty i lokaty', prev, {'v': 1, 'at': NOW, 'src': 'European Central Bank (MIR, BSI); Eurostat (prc_hicp_minr)', 'url': 'https://data.ecb.europa.eu/data/datasets/MIR',
+                                                   'asof': (datetime.date((n1 + 1) // 12, (n1 + 1) % 12 + 1, 1) - datetime.timedelta(days=1)).isoformat(), 'od': '2010-01', 'd': {g: kil_ciag(D[g], M[g]) for g in KIL_WYM},
+                                                   'l': {g: kil_ciag(L[g], M[g]) for g in KIL_WYM}, 'w': {k: kil_ciag(W[('XM', s)], osc_mies(G['XM'][0])) for k, s in (('f', '2240'), ('h', '2250'))}, 'k': K, 'g': G})
+
+
+def kredyty_lokaty():
+    """v812: część przebiegu → META['ok']['kredyty_lokaty']."""
+    META['ok']['kredyty_lokaty'] = plyn_czesc('kredyty-lokaty', 'Kredyty i lokaty', build_kredyty_lokaty, KIL_DUE, OSC_PRZED, KIL_PO)
+
+
+ZRODLA_META.update({'kredyty_lokaty': ('ecb', 'eurostat')})   # te same instytucje co dotąd — liczba źródeł bez zmian
 
 
 # ===================== v811: WOLNE MIEJSCA PRACY (pole „m” w data/place.json) =====================
