@@ -1,4 +1,4 @@
-{"v": 1, "at": "2026-12-27T08:39:37+00:00",
+{"v": 1, "at": "2026-12-27T10:00:47+00:00",
 "p": {
 "aukcje/last/*/accepted_bln": {"w": 100},
 "aukcje/last/*/btc": {"w": 100},
@@ -1247,7 +1247,7 @@
 "prad/str/z/*/at": {"w": 100},
 "prad/str/z/*/d": {"w": 0},
 "prad/str/z/*/lic": {"w": 100},
-"prad/str/z/*/src": {"w": 100},
+"prad/str/z/*/src": {"w": 100, "od": "2026-12-27T10:00:47+00:00"},
 "prad/str/z/*/u": {"w": 100},
 "rezerwy/countries/*/asof": {"w": 100},
 "rezerwy/countries/*/bank_od": {"w": 19},
