@@ -245,7 +245,7 @@
           } else if (st === E.pocz) ostrz(w, 'stan przycisku się nie zmienił');
           var pan2 = panelDla(by), po = wykresy(pan2 && pan2.isConnected ? pan2 : document.getElementById(id));
           if (G.typowa && przed > 0 && po === 0 && !E.wk) blad(w, 'wykresy zniknęły (było ' + przed + ', jest 0)');
-          if (E.wk) { var wg = document.getElementById('wk-' + id) || document.getElementById(id); if (!vis(wg) || wykresy(wg) + paski(wg) === 0) blad(w, 'widok „Wykresy” bez ani jednego wykresu'); }
+          if (E.wk) { var wg = document.getElementById('wk-' + id) || document.getElementById(id); if (!vis(wg) || wykresy(wg) + paski(wg) === 0) { if (vis(wg) && Array.prototype.some.call(wg.querySelectorAll('.wk-na'), vis)) ostrz(w, 'widok „Wykresy”: same kafle „brak danych”'); else blad(w, 'widok „Wykresy” bez ani jednego wykresu'); } }
           var a = artefakty(panelDla(by).isConnected ? panelDla(by) : document.getElementById(id)); if (a.length) blad(w, 'napis-błąd w tekście: ' + a[0]);
         });
       }
@@ -311,7 +311,7 @@
     if (KZ.tryb === 'pelny' || KZ.tryb === 'dane') {
       var W = await wnetrze(id, nazwa), op2 = opisTab(id);
       KZ.tab[id].wykresy_po = KZ.tab[id].poza + W.wykresy; KZ.tab[id].bloki_z_wykresem = W.bloki; KZ.tab[id].panele_po = op2.panele; KZ.tab[id].artefakty_po = op2.artefakty;
-      if (id === 'global') await podzakladki(nazwa);
+      if (MENU[id]) await podzakladki(id, nazwa);
     }
   }
   async function wnetrze(id, nazwa) {   /* przełączniki i rozwijane bloki tego, co widać; wykresy = suma wykresów każdego bloku w stanie rozwiniętym */
@@ -324,32 +324,33 @@
     KZ.ele.slice(e0).forEach(function (x) { if (typeof x.wk === 'number') { n += x.wk; if (x.wk > 0) bl++; } });
     return { wykresy: n, bloki: bl };
   }
-  /* v803: strona Global ma zakładki w lewym menu (v802). Każda musi się otworzyć i pokazać co najmniej jedną kartę; wykresy, bloki i napisy-błędy
-     dolicza się do GLOBAL. Lista z menu strony, więc nowa zakładka wchodzi do kontroli sama; dawna strona bez menu = nic do zrobienia. */
-  async function podzakladki(nazwa) {
-    var T = KZ.tab.global, sek = document.getElementById('global');
-    var L = Array.prototype.map.call(document.querySelectorAll('#nav-gd [data-gd-go]'), function (b) { return [b.getAttribute('data-gd-go'), skr((b.textContent || '').replace(/\s+/g, ' ').trim(), 30)]; });
+  /* v803: strona Global (v814: i Crypto) ma zakładki w lewym menu. Każda musi się otworzyć i pokazać co najmniej jedną kartę; wykresy, bloki i napisy-błędy
+     dolicza się do swojej strony. Lista z menu strony, więc nowa zakładka wchodzi do kontroli sama; dawna strona bez menu = nic do zrobienia. */
+  var MENU = { global: '#nav-gd', crypto: '#nav-cd' };   /* v814: strona Crypto ma takie same zakładki */
+  async function podzakladki(id, nazwa) {
+    var T = KZ.tab[id], sek = document.getElementById(id);
+    var L = Array.prototype.map.call(document.querySelectorAll(MENU[id] + ' [data-gd-go]'), function (b) { return [b.getAttribute('data-gd-go'), skr((b.textContent || '').replace(/\s+/g, ' ').trim(), 30)]; });
     T.zakl = [];
     for (var i = 0; i < L.length; i++) {
-      var o = { k: L[i][0], nazwa: L[i][1], karty: 0, wykresy: 0 }, q = '#nav-gd [data-gd-go="' + L[i][0] + '"]';
+      var o = { k: L[i][0], nazwa: L[i][1], karty: 0, wykresy: 0 }, q = MENU[id] + ' [data-gd-go="' + L[i][0] + '"]';
       T.zakl.push(o);
       await krok(nazwa, 'zakładka', 'Zakładka „' + o.nazwa + '”', async function (w) {
         var b = document.querySelector(q); if (!b) { blad(w, 'przycisk zniknął'); return; }
-        b.click(); await osiadz('global');
+        b.click(); await osiadz(id);
         if (b.getAttribute('aria-current') !== 'page') blad(w, 'zakładka nie jest zaznaczona');
         o.karty = Array.prototype.filter.call(sek.querySelectorAll('.pcard'), vis).length;
         if (!o.karty) blad(w, 'żadnej karty');
         var a = artefakty(sek); if (a.length) blad(w, 'napis-błąd w tekście: ' + a[0]);
       });
       if (!o.karty) continue;
-      o.wykresy = poza('global');
+      o.wykresy = poza(id);
       PRZED = o.nazwa + ': ';
-      var W = await wnetrze('global', nazwa);
+      var W = await wnetrze(id, nazwa);
       PRZED = '';
       o.wykresy += W.wykresy; T.wykresy_po += o.wykresy; T.bloki_z_wykresem += W.bloki;
       artefakty(sek).forEach(function (x) { if (T.artefakty_po.indexOf(x) < 0 && T.artefakty_po.length < 12) T.artefakty_po.push(o.nazwa + ': ' + x); });
     }
-    if (L.length) { var g = document.getElementById('tab-global'); if (g) g.click(); await osiadz('global'); }
+    if (L.length) { var g = document.getElementById('tab-' + id); if (g) g.click(); await osiadz(id); }
   }
 
   /* v672: zakładka „Wykresy” — każdy rynek i każdy przedział po kolei. Świece przychodzą z zewnątrz, więc brak świec z uczciwym komunikatem to nie usterka;

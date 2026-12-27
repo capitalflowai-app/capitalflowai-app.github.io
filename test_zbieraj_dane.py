@@ -18923,7 +18923,7 @@ class IciV134(unittest.TestCase):
         self.assertNotIn("R['bledy'].append(f'{label}", kz[kz.index('ici_swiezosc('):kz.index('ici_swiezosc(') + 600], 'świeżość funduszy nigdy nie jest błędem')
         h = open(os.path.join(self.ROOT, 'index.html'), encoding='utf-8').read()
         self.assertEqual(h.count('<section class="panel pcard" id="g-fund" hidden></section>'), 1); self.assertIn("srvJSON('ici')", h); self.assertIn('const EXTRA143=', h)
-        self.assertTrue(h.index('id="g-usa"') < h.index('id="g-fund"') < h.index('id="g-indeksy"') < h.index('id="inst"') < h.index('id="g-etf"') and 'id="tv-markets"' not in h)   # v321: bez widgetów TradingView; na dole GLOBAL panel krypto (g-etf)
+        self.assertTrue(h.index('id="g-usa"') < h.index('id="g-fund"') < h.index('id="g-indeksy"') < h.index('id="inst"') and 'id="tv-markets"' not in h)   # v321: bez widgetów TradingView; v814: panel krypto (g-etf) na stronie Crypto
         wf = open(os.path.join(self.ROOT, '.github', 'workflows', 'strona.yml'), encoding='utf-8').read()
         self.assertNotIn('ICI', wf, 'żadnego sekretu — źródło publiczne')
         sy = open(os.path.join(self.ROOT, '.github', 'workflows', 'sondy.yml'), encoding='utf-8').read()
@@ -73603,9 +73603,9 @@ class TestV440KontrolaZakladek(unittest.TestCase):
         self.assertLess(js.index('KZ.rys = rysowania()'), js.index('await zakladka(ZAKL[i][0]'), 'liczone przed pierwszym kliknięciem kontroli')
 
     def test_v803_zakladki_global_w_kontroli(self):
-        # v802: karty strony Global są w zakładkach menu „Świat”; bez ich otwarcia kontrola widziała 1 wykres i strażnik chciał cofnąć dobrą wersję
+        # v802: karty strony Global (v814: i Crypto) są w zakładkach lewego menu; bez ich otwarcia kontrola widziała 1 wykres i strażnik chciał cofnąć dobrą wersję
         js = open(os.path.join(self.here, 'narzedzia', 'kontrola_zakladki.js'), encoding='utf-8').read()
-        self.assertIn("if (id === 'global') await podzakladki(nazwa);", js); self.assertIn("'#nav-gd [data-gd-go]'", js)
+        self.assertIn("if (MENU[id]) await podzakladki(id, nazwa);", js); self.assertIn("MENU = { global: '#nav-gd', crypto: '#nav-cd' }", js); self.assertLess(js.index('same kafle „brak danych”'), js.index('bez ani jednego wykresu'), 'v814: brak danych w jedynym kaflu to uwaga, nie błąd')
         kz, w = self.kz, self.wynik_ok()
         def ocena(s, u): return [x for x in kz.oceny_podstawowe({**w, 'ele': [{'z': 'GLOBAL', 't': 'zakładka', 'n': 'Zakładka „Akcje”', 's': s, 'u': u}]}, {}) if 'Akcje' in x['n']][0]
         self.assertEqual((ocena('ok', [])['p'], ocena('blad', ['żadnej karty'])['p'], ocena('blad', ['x'])['t']), ('✅', '❌', 'zakładka'), 'pusta zakładka liczy się także dla strażnika wersji')
