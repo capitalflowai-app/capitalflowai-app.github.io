@@ -2583,6 +2583,25 @@ textarea.kt-f{min-height:110px;resize:vertical}
 .tsg-t{margin:4px 0 0;font-size:10.5px;line-height:1.35;color:var(--dim)}
 .tig-ld{margin-top:14px}.tig-ld>summary{font-weight:600}.tig-ld>.tig-l{margin-top:8px}
 @media (max-width:620px){.tsg-l{grid-template-columns:minmax(0,1fr)}.tsg-k{grid-template-columns:84px minmax(0,1fr);gap:10px;padding:9px 10px 9px 8px}.tsg-svg{width:84px}.tsg-n{font-size:22px}}
+/* v823: szukaj — okienko z polem i listą wyników; przycisk tylko w układzie komputerowym */
+#szk-b{display:none}
+@media (min-width:901px){#szk-b{display:grid}}
+#szk{place-items:start center;padding-top:11vh}
+.szk-o{width:min(640px,100%);max-height:72vh;display:flex;flex-direction:column;background:var(--panel-2);border:1px solid var(--line-2);border-radius:14px;box-shadow:0 24px 60px rgba(0,0,0,.45);overflow:hidden}
+.szk-p{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line);color:var(--mut)}
+.szk-p svg{flex:none}
+#szk-q{flex:1;min-width:0;border:0;outline:0;background:transparent;color:var(--tx);font:inherit;font-size:17px;-webkit-appearance:none;appearance:none}
+#szk-q::-webkit-search-cancel-button{display:none}
+#szk-q::placeholder{color:var(--mut)}
+#szk-l{list-style:none;margin:0;padding:6px;overflow-y:auto;scrollbar-width:thin}
+#szk-l:empty{display:none}
+#szk-l li{display:flex;align-items:baseline;gap:14px;padding:9px 12px;border-radius:9px;cursor:pointer}
+#szk-l li[aria-selected="true"]{background:color-mix(in srgb,var(--bl) 20%,transparent)}
+#szk-l b{flex:1;min-width:0;font-weight:600;font-size:14.5px;color:var(--tx);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#szk-l span{flex:none;font-size:12px;color:var(--mut)}
+#szk-n{margin:0;padding:10px 18px 12px;font-size:12.5px;color:var(--mut);border-top:1px solid var(--line)}
+#szk-l:empty+#szk-n{border-top:0}
+.panel.szk-f{outline:2px solid var(--bl);outline-offset:2px}
 /* v816: TRENDY na komputerze jako pulpit — od najważniejszych wskaźników do pytań: temperatura rynku, sygnały z wynikami i historia, opis dnia i zmiany z kalendarzem,
    na dole pytania i narzędzia. Karta w pulpicie (.trp-k) pokazuje najważniejsze; „Więcej” otwiera ją na środku ekranu z całą treścią (.trp-on).
    Do 900 px szerokości układ jak dotąd (karty w całości, jedna pod drugą). */
@@ -3765,6 +3784,7 @@ window.addEventListener('load',function(){setTimeout(function(){tr(function(){S.
       </div><!-- v602: pasek notowań w nagłówku (w miejscu zakładek), na każdej zakładce -->
       <div class="tools" id="top-tools">
         <span class="clock" id="clock" aria-live="off"></span>
+        <button class="icon-btn" id="szk-b" type="button" data-i18n-aria="sk823.b" aria-haspopup="dialog"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5 21 21"/></svg></button>
         <button class="icon-btn" id="lang-sw" type="button" data-to="en"><img src="img/flagi/pl.svg" alt="" width="20" height="20"></button>
         <button class="icon-btn" id="help" data-i18n-aria="help"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-.7.4-1.1.9-1.1 1.8M12 17v.5"/></svg></button>
       </div>
@@ -4045,6 +4065,7 @@ window.addEventListener('load',function(){setTimeout(function(){tr(function(){S.
     </div>
   </div>
 </div>
+<div class="modal" id="szk" role="dialog" aria-modal="true" data-i18n-aria="sk823.b" hidden><div class="szk-o"><div class="szk-p"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5 21 21"/></svg><input id="szk-q" type="search" role="combobox" aria-expanded="false" aria-autocomplete="list" aria-controls="szk-l" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="60" data-i18n-aria="sk823.b"></div><ul id="szk-l" role="listbox" data-i18n-aria="sk823.b"></ul><p id="szk-n" aria-live="polite"></p></div></div><!-- v823: szukaj -->
 <div class="modal" id="t-help-modal" hidden>
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="th-t">
     <div class="sheet-top">
@@ -5273,6 +5294,9 @@ for(const l in EXTRA449)if(I18N[l])Object.assign(I18N[l],EXTRA449[l]);
 /* v822: odsetki od długu w Unii */
 const EXTRA450={"pl":{"od822.t":"Odsetki od długu w Unii","od822.sub":"Jaką część swoich wpływów państwa oddają na odsetki od długu. Sumy z 12 miesięcy, ostatni kwartał: {q}.","od822.mld":"mld EUR","od822.s.pl":"Polska zapłaciła w 12 miesięcy {a} odsetek. To {u} wpływów państwa, a rok wcześniej było to {b}.","od822.s.ex":"Od 2010 roku najmniej było {l} ({lq}), a najwięcej {h} ({hq}).","od822.s.eu":"Średnia Unii to {u}. Najwięcej: {h}. Najmniej: {l}.","od822.s.w":"Od roku najbardziej wzrosło: {c} (z {a} do {b}).","od822.s.m":"Najbardziej spadło: {c} (z {a} do {b}).","od822.det":"Wykres od 2010 roku i wszystkie kraje","od822.h.h":"Odsetki jako część wpływów państwa, 12 miesięcy","od822.h.k":"Odsetki jako część wpływów państwa: {q}","od822.n":"Liczymy całe państwo: rząd, samorządy i ubezpieczenia społeczne. Karta o USA dotyczy samego rządu federalnego, więc tych liczb nie należy wprost porównywać.","od822.brak":"Brak świeżych danych: {l}."},"en":{"od822.t":"EU Debt Interest","od822.sub":"How much of their revenue governments spend on debt interest. 12-month totals, latest quarter: {q}.","od822.mld":"B EUR","od822.s.pl":"Poland paid {a} in interest over 12 months. That is {u} of government revenue, compared with {b} a year earlier.","od822.s.ex":"Since 2010 the lowest was {l} ({lq}) and the highest {h} ({hq}).","od822.s.eu":"The EU average is {u}. Highest: {h}. Lowest: {l}.","od822.s.w":"Biggest rise over the year: {c} (from {a} to {b}).","od822.s.m":"Biggest fall: {c} (from {a} to {b}).","od822.det":"Chart since 2010 and all countries","od822.h.h":"Interest as a share of government revenue, 12 months","od822.h.k":"Interest as a share of government revenue: {q}","od822.n":"This covers the whole public sector: central and local government and social insurance. The US card covers the federal government only, so the figures are not directly comparable.","od822.brak":"No recent data: {l}."}};
 for(const l in EXTRA450)if(I18N[l])Object.assign(I18N[l],EXTRA450[l]);
+/* v823: szukaj */
+const EXTRA451={"pl":{"sk823.b":"Szukaj","sk823.p":"Szukaj karty, zakładki albo wykresu","sk823.h":"Wpisz na przykład: inflacja, złoto, Węgry albo WIG20.","sk823.k":"Strzałki wybierają, Enter otwiera, Esc zamyka.","sk823.0":"Nic nie znaleziono. Spróbuj innego słowa."},"en":{"sk823.b":"Search","sk823.p":"Search for a card, tab or chart","sk823.h":"Try: inflation, gold, Hungary or WIG20.","sk823.k":"Arrows to select, Enter to open, Esc to close.","sk823.0":"Nothing found. Try another word."}};
+for(const l in EXTRA451)if(I18N[l])Object.assign(I18N[l],EXTRA451[l]);
 
 /* v151: ze słowników usunięto klucze, których kod strony nie czyta (150 kluczy: dawne podpisy źródeł i teksty bez użycia); lista i strażnik: testy v151 w test_widoki.cjs */
 /* v152: ze słowników usunięto wpisy zasłonięte (tekst, który później nakładany słownik zastępuje w tym samym języku — widz go nigdy nie widział); kolejność nakładania = kolejność linii for(…); strażnik: testy v152 w test_widoki.cjs */
@@ -26441,6 +26465,57 @@ document.addEventListener('focusin',e=>{   /* klawisz Tab krąży po otwartej ka
   if(!TRP.on||!e.target||document.querySelector('.modal:not([hidden])'))return;const c=$('#'+TRP.on),b=c?c.querySelector(':scope>.trp-b'):null;if(c&&c.contains&&!c.contains(e.target)&&b)b.focus({preventScroll:true});});
 trpRys();
 /* v816: koniec pulpitu TRENDÓW */
+/* ===================== v823: SZUKAJ =====================
+   Lupa na górnym pasku (także klawisz „/” albo ⌘K / Ctrl+K): jedno pole, które otwiera kartę, zakładkę albo wykres. Spis powstaje z tego, co jest na stronie — nazwy, opisy i treść kart w języku
+   czytelnika — więc nowa karta trafia do niego sama. Bez polskich znaków i z końcówką („wegry”, „obligacji”) też znajduje. Nic nie wysyła i niczego nie zapisuje poza rozwinięciem otwartej karty. */
+const SZK={w:[],i:-1,zr:null,c:new Map()},SZK_MAX=9;
+function szkN(s){return String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ł/g,'l').replace(/[^a-z0-9]+/g,' ').trim();}
+/* trafienie jednego słowa: 3 = początek wyrazu, 2 = w środku wyrazu (od 3 liter), 1 = ten sam rdzeń bez końcówki (od 5 liter), 0 = brak */
+function szkT(w,s){const x=' '+s;if(x.includes(' '+w))return 3;if(w.length>2&&x.includes(w))return 2;return w.length>4&&x.includes(' '+w.slice(0,w.length>7?-3:w.length>5?-2:-1))?1:0;}
+/* ocena pozycji {n: nazwa, s: opis, b: treść, x: skrót}: każde słowo musi gdzieś trafić; nazwa waży najwięcej, treść najmniej; 0 = nie pasuje */
+function szkO(W,o){let r=0;for(const w of W){const a=szkT(w,o.n),b=a?0:szkT(w,o.s||''),c=a||b?0:szkT(w,o.b||'');if(!(a||b||c))return 0;r+=a?[0,22,30,45][a]:b?[0,7,9,14][b]:[0,1,2,4][c];if(o.x===w)r+=70;}
+  const q=W.join(' ');return r+(o.n===q?40:o.n.startsWith(q)?15:0)+(o.r==='z'?3:0);}
+function szkSpis(){
+  const S=[],d=(r,id,n,p,s,b,x)=>{if(n)S.push({r,id,t:n,p,n:szkN(n),s:szkN(s),b:b||'',x:x||''});};
+  for(const k of ['global','crypto','trendy'])d('z',k,t('tab.'+k),'','');
+  for(const m in GD_M)for(const k of GD_M[m].K)d('z',k,t('gd.'+k),t('tab.'+m),t('gd.s.'+k));
+  for(const k of ADW_S)d('z',k,t('nav.'+k),'','');
+  for(const c of zwCards()){const h=zwHead(c),a=h&&h.querySelector('h2');if(c.hidden||!a)continue;const m=c.closest('#crypto')?'crypto':'global',k=gdK(c.id),tx=c.textContent||'';let z=SZK.c.get(c.id);
+    if(!z||z.tx!==tx)SZK.c.set(c.id,z={tx,b:szkN(tx)});
+    const p=h.querySelector('p');d('k',c.id,zwTytul(a),t('tab.'+m)+(k?' › '+t('gd.'+k):''),p&&p.textContent,z.b);}
+  if(typeof WF_M==='object')for(const m in WF_M){const n=wfN(m);d('w',m,n,t('nav.charts'),n===m?'':m,'',szkN(m));}
+  return S;}
+function szkSzukaj(q){const W=szkN(q).split(' ').filter(Boolean);if(W.join('').length<2)return null;
+  return szkSpis().map((o,i)=>({o,i,v:szkO(W,o)})).filter(x=>x.v>0).sort((a,b)=>b.v-a.v||a.i-b.i).slice(0,SZK_MAX).map(x=>x.o);}
+function szkRys(){const q=$('#szk-q'),l=$('#szk-l'),n=$('#szk-n'),R=szkSzukaj(q.value);SZK.w=R||[];SZK.i=SZK.w.length?0:-1;
+  l.innerHTML=SZK.w.map((o,i)=>`<li id="szk-${i}" role="option" data-szk="${i}" aria-selected="${i===0}"><b>${escH(o.t)}</b><span>${escH(o.p)}</span></li>`).join('');l.scrollTop=0;
+  q.setAttribute('aria-expanded',SZK.w.length?'true':'false');szkAkt();n.textContent=t(!R?'sk823.h':R.length?'sk823.k':'sk823.0');}
+function szkAkt(){const q=$('#szk-q');if(SZK.i<0)q.removeAttribute('aria-activedescendant');else q.setAttribute('aria-activedescendant','szk-'+SZK.i);
+  $$('#szk-l li').forEach((e,i)=>{e.setAttribute('aria-selected',i===SZK.i?'true':'false');if(i===SZK.i&&e.scrollIntoView)e.scrollIntoView({block:'nearest'});});}
+function szkOtw(){const w=$('#szk'),q=$('#szk-q');if(!w||!w.hidden||document.querySelector('.modal:not([hidden])'))return;
+  if(typeof srvOpen==='function')srvOpen('c');   /* karty Crypto rysują się po pobraniu — szukanie ma je znać także z innej strony */
+  SZK.zr=document.activeElement;w.hidden=false;document.body.style.overflow='hidden';q.value='';q.placeholder=t('sk823.p');szkRys();q.focus();}
+function szkZam(fokus){const w=$('#szk');if(!w||w.hidden)return;w.hidden=true;document.body.style.overflow='';SZK.w=[];SZK.i=-1;SZK.c.clear();$('#szk-l').innerHTML='';
+  const z=SZK.zr;SZK.zr=null;if(fokus&&z&&z.isConnected&&z.focus)z.focus({preventScroll:true});}
+function szkIdz(o){if(!o)return;szkZam(false);
+  if(o.r==='w'){wfWyb(o.id);return;}
+  if(o.r==='z'){if(ADW_S.includes(o.id))setPage(o.id);else if(gdM(o.id))gdSet(o.id);else if(o.id==='trendy'){page='overview';setMode('trendy');window.scrollTo({top:0,behavior:'auto'});}else gdSet('',o.id);return;}
+  const c=document.getElementById(o.id);if(!c)return;gdSet(gdK(o.id)||'',c.closest('#crypto')?'crypto':'global');zwSet(c,true);
+  let n=0,y=null;const go=()=>{if(y!==null&&Math.abs(window.scrollY-y)>4||n++>8)return;c.scrollIntoView({block:'start'});y=window.scrollY;setTimeout(go,200);};go();   /* sąsiednie karty jeszcze się rysują — poprawiaj miejsce, dopóki czytelnik sam nie przewinie */
+  c.classList.add('szk-f');setTimeout(()=>c.classList.remove('szk-f'),1800);}
+{const b=$('#szk-b'),w=$('#szk');if(b&&w){
+  b.addEventListener('click',szkOtw);
+  $('#szk-q').addEventListener('input',szkRys);
+  w.addEventListener('pointerdown',e=>{if(e.target===w)szkZam(true);});
+  w.addEventListener('click',e=>{const l=e.target&&e.target.closest?e.target.closest('[data-szk]'):null;if(l)szkIdz(SZK.w[+l.getAttribute('data-szk')]);});
+  w.addEventListener('keydown',e=>{const n=SZK.w.length;
+    if(e.key==='Escape'){e.preventDefault();e.stopPropagation();szkZam(true);}
+    else if(e.key==='Tab')e.preventDefault();   /* jedyny element do wpisywania — fokus zostaje w okienku */
+    else if((e.key==='ArrowDown'||e.key==='ArrowUp')&&n){e.preventDefault();SZK.i=(SZK.i+(e.key==='ArrowDown'?1:n-1))%n;szkAkt();}
+    else if(e.key==='Enter'&&!e.isComposing){e.preventDefault();szkIdz(SZK.w[SZK.i]);}});
+  document.addEventListener('keydown',e=>{const a=e.target,pole=a&&(/^(input|textarea|select)$/i.test(a.tagName||'')||a.isContentEditable);
+    if((e.metaKey||e.ctrlKey)&&!e.altKey&&!e.shiftKey&&String(e.key).toLowerCase()==='k'||e.key==='/'&&!pole&&!e.metaKey&&!e.ctrlKey&&!e.altKey){if(!b.offsetParent)return;e.preventDefault();szkOtw();}});}}
+/* v823: koniec szukania */
 /* ===================== v157: WIDOK „WYKRESY” — PROSTE WYKRESY Z DANYCH KART (GLOBAL i CRYPTO) =====================
    Właściciel 04.10: „wszystkie dane jak dotąd, ale też OPCJA pokazania ich na diagramach (jak na obrazku), z przezroczystym tłem; co się da —
    prostymi wykresami, co prościej pokazać jak teraz — zostaje; diagramy TYLKO jako dodatkowa opcja; zwijanie kart zostaje”.

@@ -16912,7 +16912,7 @@ test('v308: otwarcie — setMode (CRYPTO, TRENDY; przed rysowaniem), zamiar na z
   assert.ok(sm.includes("['global','crypto','trendy'].forEach(k=>$('#tab-'+k).setAttribute('aria-selected',m===k));"), 'linia zakładek bez zmian (test v89)');
   assert.ok(html.includes("['#tab-crypto','#tab-trendy'].forEach(s=>{const b=$(s);if(b)['pointerenter','pointerdown','focus'].forEach(ev=>b.addEventListener(ev,()=>srvOpen('c'),{passive:true}));});"), 'zamiar');
   assert.ok(html.indexOf("['#tab-crypto','#tab-trendy'].forEach(") < html.indexOf("$('#tab-global').addEventListener('click',()=>setMode('global'));\n$('#tab-crypto').addEventListener('click',()=>setMode('crypto'));\n$('#tab-trendy').addEventListener('click',()=>setMode('trendy'));\ntry{"), 'kliknięcia zakładek bez zmian, zaraz pod zamiarem');
-  assert.equal(html.split('srvOpen(').length - 1, 3, 'srvOpen: deklaracja, setMode, zamiar — nigdzie indziej');
+  assert.equal(html.split('srvOpen(').length - 1, 4, 'srvOpen: deklaracja, setMode, zamiar i szukanie (v823) — nigdzie indziej');
   assert.ok(html.includes("\nif(srvJSON.g.o.c)loadAll(afterLive);renderStatus();") && !html.includes('\nloadAll(afterLive);renderStatus();'), 'start: dane na żywo tylko przy ?pelna=1');
   const L = [...html.matchAll(/loadAll\(/g)].map(m => html.slice(m.index - 40, m.index + 40));
   assert.equal(L.length, 6, 'wywołania loadAll: ' + L.join(' | '));
@@ -43062,4 +43062,53 @@ test('v822: odsetki od długu w Unii — kafle, zdania, wykres od 2010 r. i wszy
   const s = zm({k: Object.fromEntries([...Object.entries(F.k), ['DK', ['2026-Q2', 1, 1, 500]]].map(([g, r]) => [g, [r[0], r[1], r[1], r[3]]]))}); assert.ok(!s.includes('najbardziej wzrosło') && !s.includes('Najbardziej spadło') && !s.includes('Brak świeżych'), s);
   const en = zm({}, 'en'); assert.ok(en.includes('Poland paid 24.5 B EUR in interest over 12 months. That is 5.8% of government revenue, compared with 5.6% a year earlier.') && !/[ąęśżźć]|undefined|\{\w+\}/.test(en), en);
   for (const z of [null, {kw: '2026-Q1'}, {od: 'x'}, {h: {PL: F.h.PL}}, {k: {PL: F.k.PL}}, {k: {...F.k, NO: F.k.PL}}, {k: {...F.k, FR: ['2026-Q2', 1, 1]}}, {h: {...F.h, IT: F.h.IT.slice(1)}}]) assert.ok(/Dane chwilowo niedostępne/.test(v805Mk('pl', z ? {'odsetki-ue': {...F, ...z}} : {}).txt('odu')), JSON.stringify(z).slice(0, 80));
+});
+
+
+/* ===================== v823: szukaj ===================== */
+const v823Src = () => { const a = html.indexOf('/* ===================== v823: SZUKAJ'), b = html.indexOf('/* v823: koniec szukania */'); assert.ok(a > html.indexOf('/* v816: koniec pulpitu TRENDÓW */') && b > a); return html.slice(a, b); };
+/* karty: [id, rynek, zakładka, nagłówek, opis, treść, ukryta] */
+const V823K = [['g-krzywe', 'global', 'bonds', 'Krzywe rentowności obligacji', 'Ile płacą rządy', 'USA Węgry 6,5%', false], ['i-odu', 'global', 'bonds', 'Odsetki od długu w Unii', 'Jaką część wpływów', 'Węgry 8,8% Łotwa', false],
+  ['i-cos', 'global', '', 'Złoto w handlu', 'Eksport złota', 'tony', false], ['c-sezon', 'crypto', 'market', 'Cykl i <sezonowość>', 'Bitcoin po halvingach', 'halving 2024', false], ['i-puste', 'global', 'bonds', 'Ukryta karta o złocie', '', 'złoto', true]];
+const v823Mk = (L, K = V823K) => {
+  const E = {}, LI = {}, log = [], doc = { body: { id: 'body', style: {} } }, okno = { modal: null, waski: false };
+  const mk = (id, x = {}) => { const e = { id, attrs: {}, cls: new Set(), li: {}, hidden: false, isConnected: true, value: '', textContent: '', html: '', style: {}, classList: { add: c => e.cls.add(c), remove: c => e.cls.delete(c) },
+    get innerHTML() { return e.html; }, set innerHTML(v) { e.html = v; }, setAttribute: (k, v) => { e.attrs[k] = String(v); }, removeAttribute: k => { delete e.attrs[k]; }, getAttribute: k => (k in e.attrs ? e.attrs[k] : null),
+    addEventListener: (k, f) => { e.li[k] = f; }, focus: () => { doc.activeElement = e; }, scrollIntoView: () => log.push('przewiń ' + id), get offsetParent() { return okno.waski ? null : {}; }, ...x }; if (id) E[id] = e; return e; };
+  for (const id of ['szk-b', 'szk', 'szk-q', 'szk-l', 'szk-n']) mk(id); E.szk.hidden = true;
+  const C = K.map(([id, m, , n, s, b, u]) => mk(id, { hidden: u, h2: n, sub: s, textContent: `${n} ${s} ${b}`, closest: q => (q === '#' + m ? {} : null) }));
+  Object.assign(doc, { activeElement: doc.body, addEventListener: (k, f) => { LI[k] = f; }, getElementById: id => E[id] || null, querySelector: s => { assert.equal(s, '.modal:not([hidden])'); return okno.modal || (E.szk.hidden ? null : E.szk); } });
+  const lista = () => [...E['szk-l'].html.matchAll(/<li id="szk-(\d+)"[^>]*><b>([\s\S]*?)<\/b><span>([\s\S]*?)<\/span>/g)].map(m => [m[2], m[3]]), wier = () => lista().map((_, i) => ({ setAttribute: (k, v) => { if (v === 'true') okno.zazn = i; } }));
+  const sr = { document: doc, window: { scrollY: 0, scrollTo: () => log.push('góra') }, $: s => E[s.slice(1)] || null, $$: () => wier(), t: v96src.tFor(L), escH: v96src.escH, zwCards: () => C, zwHead: c => ({ querySelector: q => (q === 'h2' ? { textContent: c.h2 } : c.sub ? { textContent: c.sub } : null) }), zwTytul: h => h.textContent,
+    gdK: id => (K.find(k => k[0] === id) || [])[2] || '', gdM: k => (k === 'bonds' ? 'global' : k === 'market' ? 'crypto' : ''), GD_M: { global: { K: ['bonds'] }, crypto: { K: ['market'] } }, ADW_S: ['charts', 'settings'], srvOpen: g => log.push('grupa ' + g),
+    WF_M: { BTC: {}, SPX: {}, GOLD: {} }, wfN: m => ({ BTC: 'Bitcoin', SPX: 'S&P 500', GOLD: L === 'pl' ? 'Złoto' : 'Gold' })[m], wfWyb: m => log.push('wykres ' + m), setPage: k => log.push('strona ' + k), gdSet: (k, m) => log.push('zakładka ' + (k || '—') + (m ? ' ' + m : '')), setMode: m => log.push('tryb ' + m), zwSet: (c, o) => log.push('rozwiń ' + c.id + ' ' + o), setTimeout: f => { okno.po = f; } };
+  const f = new Function(...Object.keys(sr), "let page='charts';\n" + v823Src() + '\nreturn {SZK,szkN,szkT,szkSzukaj,szkOtw,szkZam};')(...Object.values(sr));
+  const kl = (key, x = {}) => { let n = 0; const e = { key, preventDefault: () => { n++; }, stopPropagation: () => {}, target: E['szk-q'], ...x }; (E.szk.hidden ? LI : E.szk.li).keydown(e); return n; };
+  return { ...f, E, LI, log, doc, okno, kl, lista, pisz: q => { E['szk-q'].value = q; E['szk-q'].li.input(); return lista(); } };
+};
+test('v823: szukaj — nazwa przed opisem i treścią, bez polskich znaków i z końcówką, każde słowo musi trafić; ukryta karta nie wychodzi, tekst bezpieczny', () => {
+  const D = v823Mk('pl'); D.szkOtw(); assert.deepEqual([D.E.szk.hidden, D.doc.activeElement.id, D.doc.body.style.overflow, D.E['szk-q'].placeholder, D.E['szk-n'].textContent, D.log], [false, 'szk-q', 'hidden', 'Szukaj karty, zakładki albo wykresu', 'Wpisz na przykład: inflacja, złoto, Węgry albo WIG20.', ['grupa c']]);
+  assert.equal(D.szkN('  Złoto — Łódź, ŻÓŁĆ! '), 'zloto lodz zolc'); assert.deepEqual(['zl', 'oto', 'zlota', 'zlo', 'xy', 'ot'].map(w => D.szkT(w, 'moje zloto')), [3, 2, 1, 3, 0, 0]);
+  assert.deepEqual(D.pisz('zloto'), [['Złoto', 'Wykresy'], ['Złoto w handlu', 'Global']]); assert.equal(D.E['szk-n'].textContent, 'Strzałki wybierają, Enter otwiera, Esc zamyka.');
+  assert.deepEqual(D.pisz('WĘGRY').map(x => x[0]), ['Krzywe rentowności obligacji', 'Odsetki od długu w Unii'], 'kraj z treści karty'); assert.deepEqual(D.pisz('węgry odsetki').map(x => x[0]), ['Odsetki od długu w Unii'], 'oba słowa'); assert.deepEqual(D.pisz('odsetkami')[0], ['Odsetki od długu w Unii', 'Global › Obligacje']);
+  assert.deepEqual(D.pisz('obligacje')[0], ['Obligacje', 'Global'], 'cała nazwa zakładki przed kartą'); assert.deepEqual(D.pisz('spx'), [['S&amp;P 500', 'Wykresy']]); assert.deepEqual(D.pisz('halving')[0], ['Cykl i &lt;sezonowość&gt;', 'Crypto › Rynek']); assert.deepEqual(D.pisz('ustawienia'), [['Ustawienia', '']]);
+  assert.deepEqual(D.pisz('qqqq'), []); assert.deepEqual([D.E['szk-n'].textContent, D.E['szk-q'].attrs['aria-expanded'], 'aria-activedescendant' in D.E['szk-q'].attrs], ['Nic nie znaleziono. Spróbuj innego słowa.', 'false', false]); assert.deepEqual([D.pisz('z'), D.pisz('  —  '), D.E['szk-n'].textContent.slice(0, 6)], [[], [], 'Wpisz ']);
+  const W = v823Mk('pl', Array.from({ length: 30 }, (_, i) => ['i-k' + i, 'global', 'bonds', 'Karta ' + i, '', '', false])); W.szkOtw(); assert.equal(W.pisz('karta').length, 9);
+  const en = v823Mk('en'); en.szkOtw(); assert.deepEqual(en.pisz('gold')[0], ['Gold', 'Charts']); assert.ok(!/[ąęółśżźćń]/i.test(en.E['szk-n'].textContent + en.E['szk-q'].placeholder)); en.pisz('zzzz'); assert.equal(en.E['szk-n'].textContent, 'Nothing found. Try another word.');
+});
+test('v823: szukaj — klawisze, otwieranie karty, zakładki i wykresu, zamykanie z powrotem do przycisku; „/” nie przeszkadza w pisaniu', () => {
+  const D = v823Mk('pl'), { E, SZK, okno } = D, L = () => D.log.splice(0); E['szk-b'].focus(); E['szk-b'].li.click(); D.pisz('wegry'); assert.deepEqual([SZK.i, okno.zazn, E['szk-q'].attrs['aria-activedescendant']], [0, 0, 'szk-0']);
+  assert.equal(D.kl('ArrowUp'), 1); assert.deepEqual([SZK.i, okno.zazn], [1, 1], 'w górę z pierwszego = ostatni'); D.kl('ArrowDown'); assert.equal(SZK.i, 0); D.kl('ArrowDown'); assert.equal(D.kl('Tab'), 1, 'fokus zostaje w okienku'); assert.equal(D.kl('Enter', { isComposing: true }), 0); L();
+  assert.equal(D.kl('Enter'), 1); assert.deepEqual([L(), E.szk.hidden, D.doc.body.style.overflow, E['i-odu'].cls.has('szk-f')], [['zakładka bonds global', 'rozwiń i-odu true', 'przewiń i-odu'], true, '', true]); okno.po(); assert.ok(!E['i-odu'].cls.has('szk-f'), 'ramka znika');
+  const idz = (q, i) => { D.szkOtw(); D.pisz(q); L(); E.szk.li.click({ target: { closest: s => (s === '[data-szk]' ? { getAttribute: () => String(i) } : null) } }); return L(); };
+  assert.deepEqual([idz('halving', 0), idz('spx', 0), idz('obligacje', 0), idz('ustawienia', 0), idz('trendy', 0), idz('crypto', 0), idz('zloto w handlu', 0)], [['zakładka market crypto', 'rozwiń c-sezon true', 'przewiń c-sezon'], ['wykres SPX'], ['zakładka bonds'], ['strona settings'], ['tryb trendy', 'góra'], ['zakładka — crypto'], ['zakładka — global', 'rozwiń i-cos true', 'przewiń i-cos']]);
+  E['szk-b'].focus(); assert.equal(D.kl('/', { target: { tagName: 'BUTTON' } }), 1); assert.equal(E.szk.hidden, false); D.pisz('zloto'); assert.equal(D.kl('Escape'), 1); assert.deepEqual([E.szk.hidden, D.doc.activeElement.id, E['szk-l'].html, SZK.w.length], [true, 'szk-b', '', 0]);
+  for (const x of [{ target: { tagName: 'INPUT' } }, { target: { tagName: 'textarea' } }, { target: { tagName: 'DIV', isContentEditable: true } }, { target: { tagName: 'DIV' }, ctrlKey: true }]) assert.equal(D.kl('/', x), 0); assert.equal(E.szk.hidden, true);
+  assert.equal(D.kl('k', { target: { tagName: 'INPUT' }, metaKey: true }), 1); assert.equal(E.szk.hidden, false); E.szk.li.pointerdown({ target: {} }); assert.equal(E.szk.hidden, false); E.szk.li.pointerdown({ target: E.szk }); assert.equal(E.szk.hidden, true);
+  assert.equal(D.kl('k', { target: { tagName: 'DIV' } }), 0, 'sama litera k nic nie robi'); okno.modal = {}; D.szkOtw(); assert.equal(E.szk.hidden, true, 'otwarte okno pomocy'); okno.modal = null; okno.waski = true; assert.equal(D.kl('/', { target: { tagName: 'DIV' } }), 0, 'telefon: bez zmian');
+});
+test('v823: szukaj — przycisk tylko na komputerze, obok języka; okienko w stronie, słownik kompletny', () => {
+  const g = html.slice(html.indexOf('<div class="top-row">'), html.indexOf('id="help" data-i18n-aria="help"')); assert.ok(g.includes('id="szk-b"') && g.indexOf('id="szk-b"') < g.indexOf('id="lang-sw"')); assert.ok(html.includes('\n#szk-b{display:none}\n@media (min-width:901px){#szk-b{display:grid}}\n'));
+  assert.equal((html.match(/id="szk(-[blnq])?"/g) || []).length, 5); assert.ok(/<div class="modal" id="szk" role="dialog" aria-modal="true" data-i18n-aria="sk823\.b" hidden>/.test(html));
+  const X = JSON.parse(/const EXTRA451=(\{.*\});\n/.exec(html)[1]); assert.deepEqual(Object.keys(X), ['pl', 'en']); assert.deepEqual(Object.keys(X.pl), Object.keys(X.en));
 });

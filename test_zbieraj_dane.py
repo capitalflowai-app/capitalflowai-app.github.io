@@ -98770,3 +98770,42 @@ class OdsetkiUniiV822(unittest.TestCase):
         R = K(); self.assertEqual(([x[1] for x in R['rows']], R['uwagi'], R['spojnosc']), (['✅'], [], [])); self.assertEqual(([x[1] for x in K('2027-01-28')['rows']], [x[1] for x in K('2027-02-20')['rows']]), (['✅'], ['⚠️'])); X = J['k']
         for zm, s in (({'k': {g: r for g, r in X.items() if g != 'PL'}}, 'niepełna'), ({'k': {**X, 'FR': ['2026-Q1', 5.0, 5.0, 20]}}, 'niepełna'), ({'h': {**J['h'], 'PL': J['h']['PL'][1:]}}, 'historia'), ({'h': {**J['h'], 'DE': J['h']['DE'][:-1] + [9.9]}}, 'historia'), ({'k': {**X, 'EU': ['2026-Q2', 5.0, 5.0, 900]}}, 'razem'), ({'kw': None}, 'niepełna')):
             with self.subTest(s): self.assertTrue(any(s in x for x in K(**zm)['spojnosc']), K(**zm)['spojnosc'])
+
+
+class TestV823SwietaTokeny(unittest.TestCase):
+    """v823: 25–27.12.2026 (święto i weekend) liczba Ondo Global Markets stała ponad 96 h i produkt wypadł z sum, a karta podawała „ostatnio znaną wartość” z października."""
+    S = 'ondo-global-markets'
+    T = staticmethod(lambda s: datetime.datetime.fromisoformat(s + ':00+00:00'))
+
+    def blok(self, kiedy, zmiana='2026-12-23T13:27:26+00:00', hl=1529497971.0):
+        now = self.T(kiedy); pv = {'p': {self.S: {'name': 'Ondo Global Markets', 'kind': 'ondo_gm', 'v': 1439274356.65, 'as_of': '2026-12-16T00:00:00+00:00', 'read': (now - datetime.timedelta(hours=1)).isoformat(),
+                                                  'err': None, 'hl': hl, 'hl_t': [hl, zmiana, (now - datetime.timedelta(hours=1)).isoformat()], 'vb': 1439274356.65}}}
+        s = '"gmTvl":%s,"gmTvlHistory":[{"x":"$D2026-12-15T00:00:00.000Z","y":1439000000},{"x":"$D2026-12-16T00:00:00.000Z","y":1439274356.65}]' % hl
+        try: r = zd.rwe_ondo_gm_parse(s, now.isoformat())
+        except zd.RweBezNowych as e: r = {'err': f'ValueError: {e}', 'bn': dict(e.bn)}
+        with mock.patch.dict(zd.RWE_PRODUKTY, {self.S: zd.RWE_PRODUKTY[self.S]}, clear=True):
+            return zd.rwe_blok({'at': now.isoformat(), 'r': {self.S: r}}, pv, now)
+
+    def test_limit_ze_swietami(self):
+        c = zd.RWE_PRODUKTY[self.S]; g = lambda a, b, c=c: zd.rwe_limit_min(c, a, self.T(b)) / 60   # noqa: E731
+        self.assertEqual(g('2026-12-23T13:27:26+00:00', '2026-12-24T10:00'), 96, 'święto jeszcze przed nami'); self.assertEqual(g('2026-12-23T13:27:26+00:00', '2026-12-25T00:10'), 120)
+        self.assertEqual(g('2026-12-23T13:27:26+00:00', '2026-12-28T10:00'), 120); self.assertEqual(g('2026-12-25T01:00:00+00:00', '2026-12-28T10:00'), 96, 'zmiana już w święto — bez dodatku')
+        self.assertEqual(g('2026-12-23T13:27:26+00:00', '2027-01-04T10:00'), 144, 'dwa święta'); self.assertEqual([g(x, '2026-12-28T10:00') for x in (None, 'x', '')], [96] * 3)
+        self.assertEqual(g('2026-12-23T13:27:26+00:00', '2026-12-28T10:00', zd.RWE_PRODUKTY['ondo-yield-assets']), 36, 'tylko produkty z polem swieta'); self.assertEqual([s for s, x in zd.RWE_PRODUKTY.items() if x.get('swieta')], [self.S])
+
+    def test_produkt_zostaje_w_sumach_przez_swieta(self):
+        for kiedy, w in (('2026-12-27T14:34', True), ('2026-12-28T13:20', True), ('2026-12-28T13:40', False)):
+            b = self.blok(kiedy); o = b['p'][self.S]
+            with self.subTest(kiedy): self.assertEqual((o['full'], self.S in zd.rwe_uzyj(b, self.T(kiedy))), (w, w)); self.assertEqual(o['v'], 1529497971.0 if w else 1439274356.65)
+        o = self.blok('2027-01-10T14:00', '2027-01-06T13:27:26+00:00')['p'][self.S]; self.assertFalse(o.get('zr'), 'zwykły tydzień: dalej 96 h')
+        self.assertTrue(any('poza sumami' in n for n in self.blok('2026-12-28T13:40')['notes']))
+
+    def test_ostatnio_znana_wartosc_wg_emitenta(self):
+        r = [965790144.95, '2026-09-27', 0, 10, '2026-10-05']; f = lambda em, day='2026-12-28', r=r: zd.rwe_ostatnia(em, self.S, day, list(r)); b = self.blok('2026-12-28T13:40')   # noqa: E731
+        self.assertEqual(f(b), [1529497971.0, '2026-12-23', 0, 10, '2026-12-23'], 'nagłówek nowszy od punktu wykresu'); o = b['p'][self.S]
+        self.assertEqual(f({'p': {self.S: {**o, 'hl_t': [1529497971.0, None, 'x']}}})[0::4], [1439274356.65, '2026-12-16'], 'nagłówek bez daty — punkt wykresu')
+        self.assertEqual(f({'p': {self.S: {**o, 'hl_t': [3e9, '2026-12-23T13:27:26+00:00', 'x']}}})[0], 1439274356.65, 'nagłówek poza pasmem')
+        for zly in (None, {}, {'off': True, 'p': b['p']}, {'p': None}, {'p': {self.S: 'x'}}, {'p': {self.S: {'v': None, 'as_of': None}}}, {'p': {self.S: {'v': 5e12, 'as_of': '2026-12-20T00:00:00+00:00'}}}, {'p': {self.S: {'v': 7e8, 'as_of': '2026-10-04T00:00:00+00:00'}}}):
+            self.assertEqual(f(zly), r, str(zly)[:60])
+        self.assertEqual(f(b, '2026-12-15'), r, 'stan z przyszłości się nie liczy')
+        zr = open(zd.__file__, encoding='utf-8').read(); self.assertEqual(zr.count("stale.append((s, rwe_ostatnia(em, s, day, r), 'g'))"), 1); self.assertEqual(zr.count("c['max_h'] * 60"), 0)

@@ -28851,7 +28851,7 @@ def rwa_build(parsed, hidden_vals, prev=None, now=None, hidden_ok=True, gold=Non
             rows[s]['via'] = 'e'
             em_used.append(s)
         elif r and r[4]:
-            stale.append((s, r, 'g'))
+            stale.append((s, rwe_ostatnia(em, s, day, r), 'g'))         # v823: nowsza wartość wg emitenta z jej dniem
         elif r and first(r):
             wait.append((s, r))
         elif r and frozen(s, r):
@@ -29827,7 +29827,7 @@ RWE_PRODUKTY = {   # produkt źródła v133 → nazwa, rodzaj odczytu, limit wie
     'matrixdock-xaum': {'name': 'Matrixdock XAUm', 'kind': 'xaum', 'max_h': 12},   # stan = nasz odczyt (dane bez daty); cena złota — reguła 36 h
     'centrifuge-protocol': {'name': 'Centrifuge Protocol', 'kind': 'cfg', 'max_h': 504, 'zakres': 'cfg'},   # v175: 8 dni; v629: 21 dni — liczba tokenów jest bieżąca, starsza bywa tylko cena (12–22.11.2026: 16 dni, wartość między wycenami ±2%); data wyceny na stronie
     'ondo-yield-assets': {'name': 'Ondo Yield Assets', 'kind': 'ondo_ya', 'max_h': 36},   # v170: strona emitenta (USDY + OUSG), budowana co ok. 5 min
-    'ondo-global-markets': {'name': 'Ondo Global Markets', 'kind': 'ondo_gm', 'max_h': 96, 'zakres': 'gm'},   # v629: było 60 h (nagłówek bez zmian do 3 dni, 05–07.12.2026)   # v170: punkt dzienny (stan = dzień, 00:00 UTC)
+    'ondo-global-markets': {'name': 'Ondo Global Markets', 'kind': 'ondo_gm', 'max_h': 96, 'swieta': True, 'zakres': 'gm'},   # v629: było 60 h (nagłówek bez zmian do 3 dni, 05–07.12.2026)   # v170: punkt dzienny (stan = dzień, 00:00 UTC)
     'xstocks': {'name': 'xStocks', 'kind': 'xs', 'max_h': 96, 'zakres': 'xs'},     # v468: było 36 h (weekend 18–19.10.2026: 91 nieudanych przebiegów z rzędu, xStocks wypadał z sum). v170: dowód rezerw co ok. 30 min
 }
 RWE_SRC = ('Dane emitentów (publiczne, bez klucza): public-api.spiko.io (klasy funduszy Spiko: totalAssets w walucie klasy; kurs dzienny z pliku '
@@ -31085,6 +31085,30 @@ RWE_GM_PUNKT_H = 60       # h — punkt wykresu nie starszy: liczy się punkt; s
 RWE_GM_NAGL_RAZY = 1.2    # nagłówek najwyżej tyle razy większy albo mniejszy od ostatnio przyjętej wartości (21.11–16.12.2026: najwyżej 1,08)
 
 
+def rwe_limit_min(c, as_of, now):
+    """v823: ile minut może mieć stan emitenta — max_h, a dla produktu z polem `swieta` (wycena w dni sesji w USA) jeszcze doba za każde święto giełdy po dniu stanu, najwyżej do dziś.
+    25–27.12.2026: nagłówek bez zmian od 23.12 13:27 (święto i weekend), po 96 h produkt (1,53 mld USD) wypadł z sum, a suma pozornie spadła o 6%."""
+    a, b = (_rwe_iso(as_of) or '')[:10], now.date().isoformat()
+    return (c['max_h'] + (24 * sum(1 for d in TD_NYSE_CLOSED if a < d <= b) if c.get('swieta') and a else 0)) * 60
+
+
+def rwe_ostatnia(em, s, day, r):
+    """v823: ostatnio znana wartość produktu poza sumami — zapis hv `r` ([USD, od, 1/0, odczyty, brak od]), a gdy emitent podał wartość w dniu późniejszym niż „brak od”: ta wartość
+    z dniem jej stanu. Kandydaci: wartość emitenta (v, as_of) i liczba z nagłówka jego strony (hl_t, najwyżej RWE_GM_NAGL_RAZY razy inna). Zapis hv zostaje bez zmian."""
+    P = em.get('p') if isinstance(em, dict) and not em.get('off') else None
+    o = P.get(s) if isinstance(P, dict) else None
+    if not isinstance(o, dict):
+        return r
+    L, v, t = [(o.get('v'), o.get('as_of'))], rwa_num(o.get('v')), o.get('hl_t')
+    if isinstance(t, list) and len(t) == 3 and v and rwa_num(t[0]) and 1 / RWE_GM_NAGL_RAZY <= t[0] / v <= RWE_GM_NAGL_RAZY:
+        L.append((t[0], t[1]))
+    for x, at in L:
+        d = (_rwe_iso(at) or '')[:10] if isinstance(at, str) else ''
+        if rwa_num(x) and x <= RWA_MAX_USD and r[4] < d <= day:
+            r = [round(x, 2), d, r[2], r[3], d]
+    return r
+
+
 def rwe_gm_punkt(pv):
     """Poprzedni zapis z wartością z nagłówka → ten sam zapis z ostatnim punktem wykresu (porównania z nowym punktem dotyczą wykresu)."""
     p = pv.get('pkt') if isinstance(pv, dict) else None
@@ -31112,7 +31136,7 @@ def rwe_gm_zywy(punkt, t, baza, now):
     RWE_GM_NAGL_RAZY wobec ostatnio przyjętej wartości. → (liczba, stan) albo None."""
     if not isinstance(punkt, dict) or rwa_num(punkt.get('v')) is None or not t or t[1] is None or _rwc_age_min(punkt.get('as_of'), now) <= RWE_GM_PUNKT_H * 60:
         return None
-    if _rwc_age_min(t[1], now) > RWE_PRODUKTY['ondo-global-markets']['max_h'] * 60 or _rwe_iso(t[1]) <= _rwe_iso(punkt['as_of']):
+    if _rwc_age_min(t[1], now) > rwe_limit_min(RWE_PRODUKTY['ondo-global-markets'], t[1], now) or _rwe_iso(t[1]) <= _rwe_iso(punkt['as_of']):
         return None
     b = rwa_num(baza) or punkt['v']
     return (t[0], t[1]) if 1 / RWE_GM_NAGL_RAZY <= t[0] / b <= RWE_GM_NAGL_RAZY else None
@@ -31204,8 +31228,8 @@ def rwe_blok(rd, prev_em=None, now=None, oc=None, ref=None):
             o['zakres'] = c['zakres']
         o['vb'] = o['v'] if o['v'] is not None else (round(vb_prev, 2) if vb_prev else None)   # v175: ostatnia przyjęta wartość (pasmo rozsądku)
         o['full'] = slug in rwe_uzyj({'p': {slug: o}}, now)
-        if o['v'] is not None and not o['full'] and _rwc_age_min(o['as_of'], now) > c['max_h'] * 60:
-            notes.append(f"{nm}: stan emitenta {o['as_of']} starszy niż {c['max_h']} h — poza sumami")
+        if o['v'] is not None and not o['full'] and _rwc_age_min(o['as_of'], now) > rwe_limit_min(c, o['as_of'], now):
+            notes.append(f"{nm}: stan emitenta {o['as_of']} starszy niż {rwe_limit_min(c, o['as_of'], now) // 60} h — poza sumami")
         P[slug] = o
     return {'v': 1, 'at': rd['at'], 'ok': bool(ok), 'src': RWE_SRC, 'p': P, 'run': {'req': rd.get('req', 0), 's': rd.get('s', 0)}, 'notes': notes[:RWE_NOTES]}
 
@@ -31222,7 +31246,7 @@ def rwe_uzyj(em, now=None):
         if not c or not isinstance(o, dict) or o.get('kind') != c['kind']:
             continue
         v = rwa_num(o.get('v'))
-        if v is None or v > RWA_MAX_USD or _rwc_age_min(o.get('as_of'), now) > c['max_h'] * 60:
+        if v is None or v > RWA_MAX_USD or _rwc_age_min(o.get('as_of'), now) > rwe_limit_min(c, o.get('as_of'), now):
             continue
         if c['kind'] == 'xaum' and not rwc_cena_ok('zloto', o.get('px'), o.get('px_at'), now):
             continue
