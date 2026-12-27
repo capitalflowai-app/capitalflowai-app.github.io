@@ -30123,6 +30123,8 @@ RWE_XS_CENY_W = 10         # v398: zapytania o ceny równolegle (8 równolegle n
 RWE_XS_CENY_TMO = 10       # v398: s — jedno zapytanie o ceny; zdrowa paczka 25 tokenów odpowiada w ok. 0,5 s (500 tokenów w ok. 3 s), a serwer emitenta kończy wycenę tokenu bez ceny błędem dopiero po ok. 21 s —
                            #       wolniejsza odpowiedź uznajemy za błąd paczki i dzielimy ją (inaczej każdy poziom dzielenia kosztowałby 21 s: 17.10.2026 ok. 20 takich tokenów = ponad 2 minuty)
 RWE_XS_CENY_BUDZET = 150   # v398: s na wszystkie wyceny jednego odczytu (lista główna i dopełnienie); po nim zapytań już nie wysyłamy (tokeny niesprawdzone = granica wartości)
+RWE_XS_CENY_OKNO = (100, 62)   # v809: najwyżej tyle zapytań o ceny na tyle sekund (serwer emitenta: 120 na minutę, dalej HTTP 429 — 26.12.2026: 240 odpowiedzi na 748 zapytań, 27.12: 120 na 1168)
+RWE_XS_POD_MAX = 60        # v809: dłuższa lista tokenów „bez ceny” z poprzedniego odczytu nie idzie pojedynczo, tylko paczkami na końcu (300 pojedynczych zapytań zużywało cały limit)
 RWE_XS_CENY_ABORT = 8      # v398: tyle pierwszych zapytań o ceny wszystkie z błędem = serwer nie działa, koniec bez dzielenia paczek
 RWE_XS_LISTA_TMO = 45      # v442: było 25 (19.10.2026 ok. 31 s trzy razy z rzędu; 18.10: 2 s — TimeoutError, bo limit 25 s). v398: s — lista tokenów bez cen (zwykle 2–7 s, ok. 100 KB)
 RWE_XS_NP_MAX = 300        # v442: było 60 (17–18.10.2026: 10 → 60 → 100 tokenów bez ceny w weekend zatrzymywało cały odczyt, choć wartość takich tokenów ogranicza próg RWE_XS_OGON_PROC % sumy,
@@ -30313,10 +30315,12 @@ class _XsCeny:
     z błędem trafia do `np` (bez ceny). Tokeny z poprzedniego odczytu oznaczone jako bez ceny (`podejrzani`) idą od razu pojedynczo (bez psucia paczek). Budżet czasu
     RWE_XS_CENY_BUDZET s na wszystkie wyceny odczytu (po nim zapytań już nie wysyłamy: `nie`); gdy pierwsze RWE_XS_CENY_ABORT zapytań wszystkie z błędem — koniec."""
 
-    def __init__(self, ceny, clock=None, w=None, podejrzani=(), budzet=None, rozmiary=None, dg=None, krok=None, pm=None):
-        self.ceny, self.clock, self.pm = ceny, clock or time.monotonic, pm
+    def __init__(self, ceny, clock=None, w=None, podejrzani=(), budzet=None, rozmiary=None, dg=None, krok=None, pm=None, sleep=None):
+        self.ceny, self.clock, self.pm, self.sleep = ceny, clock or time.monotonic, pm, sleep or time.sleep
+        self.limit, self.uz, self.tw = False, 0, None   # v809: limit — serwer odmówił (HTTP 429); uz, tw — zapytania w bieżącej minucie i jej początek
         self.w = max(1, int(w or RWE_XS_CENY_W))
         self.pod = {s for s in podejrzani if isinstance(s, str) and _RWE_XS_SYM.match(s)}
+        self.pod, self.pod_d = (self.pod, set()) if len(self.pod) <= RWE_XS_POD_MAX else (set(), self.pod)   # v809: za długa lista = paczkami na końcu
         self.budzet = RWE_XS_CENY_BUDZET if budzet is None else budzet
         self.rozm = tuple(rozmiary or RWE_XS_CENY_ROZMIARY)
         self.dg, self.krok = dg, krok
@@ -30326,7 +30330,7 @@ class _XsCeny:
 
     def _przebieg(self, zad):
         def jedno(z):
-            if self.stop or self.clock() - self.t0 >= self.budzet:
+            if self.stop or self.limit or self.clock() - self.t0 >= self.budzet:
                 with self.lock:
                     self.nie.update(z)
                 return z, None
@@ -30338,6 +30342,10 @@ class _XsCeny:
                 err = f'{brak[0]} bez ceny w odpowiedzi' if brak else None
             except Exception as e:  # noqa — błąd paczki (sieć, czas, serwer emitenta) = podział na mniejsze
                 err = f'{type(e).__name__}: {e}'
+                if getattr(e, 'code', None) == 429:   # v809: serwer prosi o przerwę — nic więcej nie pytamy; tokeny niesprawdzone, a nie „bez ceny”
+                    with self.lock:
+                        self.limit = True
+                        self.nie.update(z)
             dt = self.clock() - t
             with self.lock:
                 k = self.kroki.setdefault(len(z), [0, 0, 0.0])
@@ -30357,6 +30365,31 @@ class _XsCeny:
         with _rwa_cf.ThreadPoolExecutor(max(1, min(self.w, len(zad)))) as ex:
             return [z for z, err in ex.map(jedno, zad) if err is not None]
 
+    def _w_oknach(self, zad):
+        """v809: zapytania z `zad` najwyżej po RWE_XS_CENY_OKNO[0] na RWE_XS_CENY_OKNO[1] s; przerwa, która nie mieści się w budżecie czasu = reszta niesprawdzona."""
+        zle, (ile, okno) = [], RWE_XS_CENY_OKNO
+        while zad:
+            if self.tw is None or self.clock() - self.tw >= okno:
+                self.tw, self.uz = self.clock(), 0
+            if self.uz >= ile and not (self.stop or self.limit):
+                self.nie.update(s for z in zad for s in z if self._z_pamieci(s))   # dzień wolny: na kolejną minutę czekamy tylko dla tokenów bez ceny w pamięci
+                zad = [q for q in ([s for s in z if not self._z_pamieci(s)] for z in zad) if q]
+                if not zad:
+                    break
+                czekaj = max(0.0, okno - (self.clock() - self.tw))
+                if self.clock() - self.t0 + czekaj >= self.budzet:
+                    self.nie.update(s for z in zad for s in z)
+                    break
+                self.sleep(czekaj)
+                self.tw, self.uz = self.clock(), 0
+            czesc, zad = zad[:ile - self.uz] if self.uz < ile else zad, zad[ile - self.uz:] if self.uz < ile else []
+            self.uz += len(czesc)
+            zle += self._przebieg(czesc)
+        return zle
+
+    def _z_pamieci(self, s):   # v809: dzień wolny — cena ostatniej sesji w pamięci, więc dopytywanie zbędne
+        return self.pm is not None and self.pm.cena_wk(s) is not None
+
     def wycen(self, S):
         """Wycenia symbole `S` (bez już wycenionych i oznaczonych jako bez ceny); wynik w `m` i `np`. Systemowy brak odpowiedzi (nic nie wyceniono) = ValueError."""
         S = list(dict.fromkeys(s for s in S if s not in self.m and s not in self.np))
@@ -30370,15 +30403,18 @@ class _XsCeny:
         if self.t0 is None:
             self.t0 = t
         r0 = self.rozm[0]
-        zwykle = [s for s in S if s not in self.pod]
-        zad = [[s] for s in S if s in self.pod] + [zwykle[i:i + r0] for i in range(0, len(zwykle), r0)]
+        zwykle, dlugie = [s for s in S if s not in self.pod and s not in self.pod_d], [s for s in S if s in self.pod_d]
+        self.np.update(s for s in S if s in self.pod and self._z_pamieci(s))
+        zad = [[s] for s in S if s in self.pod and s not in self.np] + [q[i:i + r0] for q in (zwykle, dlugie) for i in range(0, len(q), r0)]
         poz = 0
         try:
             while zad:
-                zle = self._przebieg(zad)
+                zle = [] if self.stop or self.limit else self._w_oknach(zad)
                 poz += 1
                 zad = []
                 for z in zle:
+                    if z[0] in self.nie:   # v809: odmowa 429 — token niesprawdzony, nie „bez ceny”
+                        continue
                     if len(z) == 1:
                         self.np.add(z[0])
                         continue
@@ -30386,7 +30422,7 @@ class _XsCeny:
                     zad += [z[i:i + r] for i in range(0, len(z), r)]
         finally:
             self.wall += self.clock() - t
-        if self.stop and self.ok == 0:
+        if (self.stop or self.limit) and self.ok == 0 and 2 * sum(1 for s in S if s not in self.m and not self._z_pamieci(s)) > len(S):   # v809: dzień wolny — większość z ceną ostatniej sesji: odczyt idzie dalej
             raise ValueError(f'ceny: {self.bl} zapytań bez odpowiedzi ({str(self.blad)[:100]})')
         bez = self.np if self.pm is None else {s for s in self.np if self.pm.cena_wk(s) is None}   # v808: dzień wolny — token z ceną ostatniej sesji w pamięci nie jest brakiem (26.12.2026: 425 bez ceny, prawie wszystkie w pamięci)
         if len(bez) > RWE_XS_NP_MAX:
@@ -30589,6 +30625,7 @@ def _rwe_xs_licz(j, fx, obieg=None, extra=(), pm=None, wstrz=None):
     PS = []
     NC = []   # v398: (symbol, akcje w rezerwie) tokenów z rezerwą, których ceny nie dało się odczytać (znacznik '_np')
     WK = []   # v468: dzień wolny od sesji — tokeny z rezerwą bez ceny, wycenione ostatnią ceną z pamięci: (wartość USD, stan dowodu, dzień ceny)
+    OST, PW = [], []   # v809: PW — ceny akcji (USD) z pamięci w dzień wolny, do granicy ceny tokenów bez ceny; OST — (wartość, symbol) tokenów z odpowiedzi głównej w jej kolejności, także z ceną z pamięci — ostatnie 50 wyznacza granicę reszty listy
     V, VS, cur, used_fx, B, vd = [], [], {}, False, [], 0   # v385: VS — symbole tokenów równolegle do V (diagnostyka granicy reszty); v311: B — tokeny z dowodem rezerw null: (symbol do opisu, węzeł)
     for ix, n in enumerate(N):
         if not isinstance(n, dict):
@@ -30610,6 +30647,9 @@ def _rwe_xs_licz(j, fx, obieg=None, extra=(), pm=None, wstrz=None):
             d_ = _rwe_iso(por.get('at')) if e_ is not None else None
             if e_ is not None and d_ is not None:
                 WK.append((sh * e_[0], d_, e_[1]))
+                PW.append(e_[0])
+                if ix < nd:
+                    OST.append((sh * e_[0], sym))
                 continue
             NC.append((sym, sh))
             continue
@@ -30633,6 +30673,7 @@ def _rwe_xs_licz(j, fx, obieg=None, extra=(), pm=None, wstrz=None):
         if pm is not None and pm.sledzi(str(n.get('symbol'))):   # v398 (przegląd): pamięć ceny tokenu, któremu wycena bywa błędna
             pm.zapisz(str(n.get('symbol')), x / sh)
         if ix < nd:
+            OST.append((x, sym))
             vd = len(V)   # v364: tokeny z głównej odpowiedzi (od największych) — z nich ostatnie 50 wyznacza granicę reszty
         cur[c] = cur.get(c, 0.0) + x
     if pm is not None and pm.top:   # v468: ceny największych tokenów do pamięci (także gdy odczyt odpadnie niżej) — w dzień wolny token bez ceny ma wtedy ostatnią cenę zamknięcia
@@ -30654,7 +30695,7 @@ def _rwe_xs_licz(j, fx, obieg=None, extra=(), pm=None, wstrz=None):
         # = błąd bez względu na ostatni token (dawna reguła ostatniego tokenu zależała od przypadku).
         if tn is None:
             raise ValueError('tokeny z rezerwą także poza stroną 0? — pełna strona bez liczby wszystkich tokenów')
-        ost = list(zip((x for x, _d in V[:vd]), VS[:vd]))[-RWE_XS_OGON_K:]
+        ost = OST[-RWE_XS_OGON_K:]
         if not ost:
             raise ValueError('lista dłuższa niż strona, a na stronie brak tokenów z rezerwą — reszty nie da się ograniczyć')
         # v385: mediana, nie największy — kolejność listy wg „aum” emitenta, więc na końcu strony bywa token o dużych rezerwach i zerowym „aum”
@@ -30690,7 +30731,7 @@ def _rwe_xs_licz(j, fx, obieg=None, extra=(), pm=None, wstrz=None):
 
     def cap():   # v398: granica ceny akcji z percentyla cen wycenionych tokenów — tylko gdy brakuje pamięci ceny tokenu (liczona raz)
         if kap[0] is None:
-            kap[0] = _rwe_xs_cap(PS)
+            kap[0] = _rwe_xs_cap(PS + PW)
         return kap[0]
     if pm is not None:   # v398 (przegląd): pamięć cen — każdy token bez dowodu rezerw, któremu emitent poda cenę (odczyt może jeszcze odpaść niżej: pamięć zostaje)
         for s_, n_ in B:
@@ -30808,7 +30849,7 @@ def rwe_xs_czytaj(post, fx, tmo, get=None, sleep=None, clock=None, podejrzani=()
     pm = _XsPm(pm_prev, dzis, podejrzani, wk=wolny, top=RWE_XS_PM_TOP)
     dg, krok = _XsDiag(), ['lista']
     st = _XsCeny(lambda S: post(RWE_XS, {'operationName': 'Reserves', 'query': RWE_XS_Q, 'variables': rwe_xs_var_ceny(S)}, timeout=RWE_XS_CENY_TMO),
-                 clock=clock, podejrzani=podejrzani, dg=dg, krok=krok, pm=pm)
+                 clock=clock, podejrzani=podejrzani, dg=dg, krok=krok, pm=pm, sleep=sleep)
 
     def zapytanie(nazwa, zmienne, tm, proby):
         krok[0] = nazwa
@@ -30845,7 +30886,7 @@ def rwe_xs_czytaj(post, fx, tmo, get=None, sleep=None, clock=None, podejrzani=()
         krok[0] = 'ceny'
         r = rwe_xs_parse(j, fx, obieg=obieg, dop=lambda: zapytanie('dopełnienie', rwe_xs_var_dop(), RWE_XS_DOP_TMO, 1), ceny=st, wstrz=wstrz)
     except Exception as e:  # noqa — opis kroku i czasów do pliku i do opisu błędu
-        raise RweXsBlad(e, krok[0], dg.tekst(st), st.np if st.kroki and not st.stop else None, pm.wynik() or None) from None
+        raise RweXsBlad(e, krok[0], dg.tekst(st), st.np if st.kroki and not st.stop and not st.limit else None, pm.wynik() or None) from None
     r['dg'] = dg.tekst(st)
     if st.np:
         r['np'] = sorted(st.np)

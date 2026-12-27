@@ -98087,3 +98087,71 @@ class RwaXstocksSwietaV808(unittest.TestCase):
     def test_dzien_sesji(self):
         self.NOW = datetime.datetime(2026, 10, 19, 15, 0, tzinfo=datetime.timezone.utc); self.assertFalse(zd._rwe_xs_wolny(self.NOW))
         self.assertRegex(self._x(zd.RWE_XS_NP_MAX + 1, '2026-10-17')['err'], f'tokenów bez ceny {zd.RWE_XS_NP_MAX + 1} ')
+
+
+class RwaXstocksLimitV809(unittest.TestCase):
+    """v809: 27.12.2026 — serwer emitenta przyjmuje 120 zapytań na minutę (26.12: odpowiedzi 240 z 748, 27.12: 120 z 1168), a 300 tokenów z listy „bez ceny” było pytanych pojedynczo:
+    reszta zapytań z HTTP 429, więc następna lista „bez ceny” znów pełna (błąd sam się podtrzymywał). Teraz najwyżej RWE_XS_CENY_OKNO zapytań na minutę, po 429 koniec pytania,
+    a w dzień wolny token z ceną ostatniej sesji w pamięci nie jest dopytywany pojedynczo."""
+    AT, NOW, _L, _P, _odczyt, setUp = RwaXstocksOdpornoscV398.AT, RwaXstocksOdpornoscV398.NOW, RwaXstocksOdpornoscV398._L, RwaXstocksBezCenyV442._P, RwaXstocksOdpornoscV398._odczyt, RwaXstocksOdpornoscV398.setUp
+
+    def _pm(self, L, wk=True):
+        return zd._XsPm({n['symbol']: [20.0, '2026-10-16'] for n in L}, '2026-10-17', wk=wk)
+
+    def test_najwyzej_okno_zapytan_na_minute(self):
+        L, zap, t, spal = self._L(600), [], [0.0], []
+        zle = {n['symbol'] for n in L[25::25]}   # w 23 z 24 paczek jeden token bez wyceny: 24 + 115 + 115 zapytań
+
+        def spij(s):
+            spal.append((len(zap), round(s))); t[0] += s
+        st = zd._XsCeny(_xs398_wyceny(L, zle, zap), clock=lambda: t[0], w=1, budzet=1e9, sleep=spij)
+        st.wycen([n['symbol'] for n in L])
+        self.assertEqual((len(zap), st.np, len(st.m)), (254, zle, 577)); self.assertEqual(spal, [(100, 62), (200, 62)], 'po każdej setce przerwa do końca minuty'); self.assertEqual(zd.RWE_XS_CENY_OKNO, (100, 62))
+        zap.clear(); spal.clear(); t[0] = 0.0
+        st = zd._XsCeny(_xs398_wyceny(L, zle, zap), clock=lambda: t[0], w=1, budzet=50, sleep=spij); st.wycen([n['symbol'] for n in L])
+        self.assertEqual((len(zap), spal), (100, []), 'przerwa dłuższa niż budżet — bez czekania i bez dalszych zapytań'); self.assertEqual(len(st.m) + len(st.np) + len(st.nie), 600)
+
+    def test_po_429_koniec_pytania_i_zaden_token_nie_trafia_na_liste_bez_ceny(self):
+        L, zap = self._L(200), []; ceny0 = _xs398_wyceny(L, set(), zap)
+
+        def ceny(S):
+            if len(zap) >= 3:
+                zap.append(S); raise urllib.error.HTTPError('u', 429, 'Too Many Requests', None, None)
+            return ceny0(S)
+        st = zd._XsCeny(ceny, w=1); st.wycen([n['symbol'] for n in L])
+        self.assertEqual((len(zap), len(st.m), st.np, len(st.nie), st.limit), (4, 75, set(), 125, True))
+        st = zd._XsCeny(lambda S: (_ for _ in ()).throw(urllib.error.HTTPError('u', 429, 'Too Many Requests', None, None)), w=1)
+        with self.assertRaisesRegex(ValueError, 'ceny: 1 zapytań bez odpowiedzi .*429'):
+            st.wycen([n['symbol'] for n in L])
+
+    def test_dluga_lista_bez_ceny_nie_jest_pytana_pojedynczo(self):
+        L, zap = self._L(200), []; pod = [n['symbol'] for n in L[:zd.RWE_XS_POD_MAX + 1]]
+        st = zd._XsCeny(_xs398_wyceny(L, set(), zap), w=1, podejrzani=pod); st.wycen([n['symbol'] for n in L])
+        self.assertEqual([len(z) for z in zap], [25] * 5 + [14, 25, 25, 11]); self.assertEqual((st.np, len(st.m)), (set(), 200), 'fałszywa lista znika sama'); self.assertTrue(set(zap[-1]) <= set(pod), 'podejrzani w osobnych paczkach na końcu')
+
+    def test_dzien_wolny_z_pamiecia_nie_czeka_na_kolejna_minute(self):
+        L, zap = self._L(200), []; zle = {n['symbol'] for n in L}
+        st = zd._XsCeny(_xs398_wyceny(L, zle, zap), w=1, pm=self._pm(L)); st.wycen([n['symbol'] for n in L])
+        self.assertEqual(([len(z) for z in zap], st.np), ([25] * 8, set()), 'serwer bez cen w dzień wolny: osiem paczek, bez pojedynczych pytań i bez wyjątku')
+        zap.clear(); st = zd._XsCeny(_xs398_wyceny(L, {'U003x'}, zap), w=1, podejrzani=['U003x'], pm=self._pm(L)); st.wycen([n['symbol'] for n in L])
+        self.assertEqual(([len(z) for z in zap], st.np), ([25] * 7 + [24], {'U003x'}), 'znany token bez ceny: cena z pamięci, zapytanie zbędne, zostaje na liście')
+        zap.clear(); st = zd._XsCeny(_xs398_wyceny(L, {'U003x'}, zap), w=1, pm=self._pm(L, wk=False)); st.wycen([n['symbol'] for n in L])
+        self.assertEqual((len(zap), st.np), (18, {'U003x'}), 'dzień sesji: dzielenie jak dotąd'); zap.clear()
+        D = self._L(600); S = [n['symbol'] for n in D]; zd_ = set(S[25::25])
+        for bez, czekania in ((set(), 0), ({S[30]}, 1)):   # token bez ceny i bez pamięci: tylko dla niego jedna przerwa do następnej minuty
+            czek = []; zap.clear(); st = zd._XsCeny(_xs398_wyceny(D, zd_ | bez, zap), clock=lambda: 0.0, w=1, pm=self._pm([n for n in D if n['symbol'] not in bez]), sleep=czek.append); st.wycen(S)
+            self.assertEqual((len(zap), czek), (100 + czekania, [62.0] * czekania)); self.assertTrue(bez <= st.np); self.assertTrue(all(s in st.m or st._z_pamieci(s) or s in bez for s in S))
+        zap.clear()
+        with self.assertRaisesRegex(ValueError, 'ceny: 8 zapytań bez odpowiedzi'):
+            zd._XsCeny(_xs398_wyceny(L, zle, zap), w=1, pm=self._pm(L, wk=False)).wycen([n['symbol'] for n in L])
+
+    def test_caly_odczyt_w_dzien_wolny_bez_cen_i_reszta_listy_z_wartosci_z_pamieci(self):
+        L = self._L(120, sh=1000); L[0]['proofOfReserves']['sharesHeld'][0]['quantity'] = '1'; d = (self.NOW.date() - datetime.timedelta(days=1)).isoformat(); pm = {n['symbol']: [50.0 * (i + 1), d] for i, n in enumerate(L)}; pm.pop('U000x')
+        rd, zap = self._odczyt(L, trujace={n['symbol'] for n in L}, prev_pm=pm); x = rd['r']['xstocks']
+        self.assertNotIn('err', x, x); self.assertEqual((x['v'], x['n'], x['wk']['n'], len(zap)), (1000 * 50.0 * sum(range(2, 121)), 119, 119, 9), 'lista i osiem zapytań o ceny: serwer bez cen, wszystko z pamięci')
+        self.assertEqual((x['nc']['n'], x['nc']['sym']), (1, ['U000x']), 'token bez ceny i bez pamięci: jawnie poza sumą, granica z cen pozostałych')
+        j = _rwe170_xs([dict(n, _np=True) for n in L]); j['data']['tokens']['page'] = {'totalPages': 2, 'totalNodes': 120}; m = zd._XsPm(pm, self.NOW.date().isoformat(), wk=True)
+        self.assertNotIn('ogon', zd._rwe_xs_licz(j, None, pm=m)); j['data']['tokens']['page']['totalNodes'] = 1000
+        with self.assertRaises(ValueError) as c:
+            zd._rwe_xs_licz(j, None, pm=m)
+        self.assertTrue(getattr(c.exception, 'ogon', False), 'reszta listy policzona także z tokenów z ceną z pamięci — program sięga po dopełnienie'); self.assertIn('med=4,775,000', str(c.exception))

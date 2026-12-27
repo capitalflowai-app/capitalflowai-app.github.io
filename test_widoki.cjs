@@ -3559,7 +3559,8 @@ test('v104-dzwignia: panel — kafelki z kolorami wg kierunku, brak = „—” 
   assert.ok(tab.indexOf('>BTC<') < tab.indexOf('>ETH<') && tab.indexOf('>ETH<') < tab.indexOf('>HYPE<') && tab.indexOf('>HYPE<') < tab.indexOf('>SOL<'), 'tabela Hyperliquid w kolejności otwartych pozycji');
   assert.ok(tab.includes('<td><span class="cell mono na">—</span></td>') && tab.includes('<span class="cell mono neu">0.0%</span>') && !tab.includes('cell mono pos">0.0%') && tab.includes('lev.tab.sub{n=234}'), 'SOL bez finansowania — „—”; zmiana 0,0 % żółta');   /* v322 (pkt 5): zero żółte (neu) */
   assert.ok(h.includes('lev.opt.tot{v=351283,c=BTC,u=29.48,pc=0.52} · ' + asof + '</p>') && h.includes('<span class="cell mono">33.8%</span>'), 'opcje wg terminu: razem, ≈ USD, put/call, data części, udział terminu');
-  assert.ok(!h.includes('·wiek(2026-12-25)') && !h.includes('·wiek(2026-10-30)'), 'termin wygaśnięcia nie dostaje „wieku danych”');
+  const term = h.slice(h.indexOf('lev-opt'), h.indexOf('</table>', h.indexOf('lev-opt')));   // v809: tylko tabela terminów — 27.12.2026 dzień pliku Binance (przedwczoraj) wypadł w dniu wygaśnięcia 25.12
+  assert.ok(term.includes('33.8%') && !term.includes('·wiek(2026-12-25)') && !term.includes('·wiek(2026-10-30)'), 'termin wygaśnięcia nie dostaje „wieku danych”');
   assert.ok(h.includes('<summary>eng.notsays</summary><p class="pnote">lev.not1</p>') && h.includes('lev.not6</p></details><p class="pfoot">inst.file{t=D:' + lev104.now + '} · eng.disclaimer</p>'), '„Czego te dane nie mówią” i stopka');
   assert.ok(!/CoinGlass|Coinglass|Coin Metrics|Etherscan|EODHD|Tiingo|CryptoPanic|Alpha Vantage|Massive/.test(h), 'bez nazw dostawców');
   assert.ok((h.match(/class="etfk"/g) || []).length === 18, '18 kafelków: 4 razem (v109), 4 Hyperliquid, 6 Binance, 4 Deribit; jest ' + (h.match(/class="etfk"/g) || []).length);
