@@ -38133,6 +38133,7 @@ def main():
     oszczednosci(fred_key)   # v805: oszczędności, inwestycje firm i pozwolenia na budowę
     wydajnosc(fred_key)   # v806: wydajność i koszt pracy
     polprzewodniki(fred_key)   # v807: przychody spółek z Tajwanu i produkcja układów w USA
+    sprzedaz_detaliczna(fred_key)   # v810: sprzedaż detaliczna w Europie i w USA
     emisje()   # v782: nowe akcje i obligacje firm — USA, strefa euro i kraje UE
     # v355 (zwiad 2): salda TARGET krajów strefy euro (EBC, miesięcznie): najwyżej raz na dobę; awaria albo bramka (suma sald ≠ 0) = poprzedni plik i błąd
     prev_tg = previous('target')
@@ -40436,6 +40437,64 @@ def polprzewodniki(key=''):
 
 
 ZRODLA_META.update({'polprzewodniki': ('twse', 'fed-board')})   # te same instytucje co dotąd — liczba źródeł bez zmian
+
+
+# ===================== v810: SPRZEDAŻ DETALICZNA (data/sprzedaz-detaliczna.json) =====================
+# Urząd statystyczny UE, sts_trtu_m, handel detaliczny bez samochodów (G47), ilość sprzedanych towarów, czyli po odjęciu inflacji: gotowa zmiana rok do roku (CA) i miesiąc do miesiąca (SCA) oraz indeks SCA od 2015 r.
+# Kraje podają wcześniej niż Unia (Polska listopad już 23 XII), więc każdy wiersz ma własny miesiąc. Sprawdzone 27.12.2026: Unia X 2026 +0,7%, Polska XI 2026 +3,8%.
+# USA: RRSFS (sprzedaż Biura Spisu Ludności podzielona przez ceny Biura Statystyki Pracy, mln USD z lat 1982–84, razem z samochodami i restauracjami); awaria USA = poprzedni odczyt USA (osc_usa).
+SDT_URL = PLA_BAZA + 'sts_trtu_m?format=JSON&lang=EN&indic_bt=VOL_SLS&nace_r2=G47&s_adj={}&unit={}&sinceTimePeriod={}-01'
+SDT_POZ = (('SCA', 'I21', 2015, 20.0, 600.0), ('CA', 'PCH_SM', None, -85.0, 200.0), ('SCA', 'PCH_PRE', None, -75.0, 150.0))   # od 2015 r. najmniej i najwięcej: 59 i 288, -81 i 56, -61 i 45
+SDT_WYM, SDT_MIN, SDT_STARE = ('EU', 'PL', 'DE'), 20, 2      # 27.12.2026: 29 krajów z Unią; o ile miesięcy kraj może być za Unią
+SDT_DUE, SDT_PO = (66, 10, 0), 3 * 60                        # Unia: ok. 37 dni po miesiącu, więc następny miesiąc po ok. 67 dniach; przed terminem raz na dobę — dla krajów i USA
+OSC_US['RRSFS'] = (120000.0, 500000.0)                       # X 2026: 221 711
+
+
+def sdt_wiersz(X, n, rr, mm):
+    """[miesiąc, rok do roku %, miesiąc do miesiąca %, zmiana wobec średniej 2019 r. % albo None]."""
+    B = [X.get(2019 * 12 + i) for i in range(12)]
+    return [osc_mc(n), round(rr, 1) + 0.0, round(mm, 1) + 0.0, None if None in B or not sum(B) else round((X[n] / (sum(B) / 12) - 1) * 100, 1) + 0.0]
+
+
+def sdt_ciag(X, n):
+    """Szereg od stycznia 2015 do miesiąca n, średnia 2019 r. = 100; brak miesiąca = None."""
+    b = sum(X[2019 * 12 + i] for i in range(12)) / 12
+    return [round(X[i] / b * 100, 1) if i in X else None for i in range(2015 * 12, n + 1)]
+
+
+def sdt_us(key):
+    X = osc_fred('RRSFS', key, '2015-01'); n = max(X)
+    if not all(n - i in X for i in (1, 12)) or any(2019 * 12 + i not in X for i in range(12)):
+        raise RuntimeError('RRSFS: brak miesiąca do porównania')
+    return {'m': osc_mc(n), 'w': sdt_wiersz(X, n, (X[n] / X[n - 12] - 1) * 100, (X[n] / X[n - 1] - 1) * 100), 'v': sdt_ciag(X, n)}
+
+
+def build_sprzedaz_detaliczna(key, prev=None):
+    C = []
+    for i, (kor, jed, od, lo, hi) in enumerate(SDT_POZ):
+        if i:
+            time.sleep(1)
+        C.append({g: {osc_mies(m): v for m, v in X.items()} for g, X in pla_tab(get_json(SDT_URL.format(kor, jed, od or int(NOW[:4]) - 1), timeout=60), lo, hi).items()})
+    X, R, M = C
+    wsp = lambda g: max(set(X.get(g, {})) & set(R.get(g, {})) & set(M.get(g, {})), default=None)   # noqa: E731 — ostatni miesiąc, który jest we wszystkich trzech miarach
+    E, n1 = X.get('EU') or {}, wsp('EU')
+    if n1 is None or None in E or min(E) != osc_mies('2015-01') or len(E) != max(E) - min(E) + 1:
+        raise RuntimeError('Unia Europejska: luki albo inny początek')
+    K = {g: sdt_wiersz(X[g], n, R[g][n], M[g][n]) for g in sorted(X) if (n := wsp(g)) is not None and n1 - n <= SDT_STARE}
+    brak = [g for g in SDT_WYM if g not in K or K[g][3] is None]
+    if brak or len(K) < SDT_MIN:
+        raise RuntimeError(f'krajów {len(K)}, brak: {", ".join(brak) or "—"}')
+    return _v766_nowszy('Sprzedaż detaliczna', prev, {'v': 1, 'at': NOW, 'src': 'Eurostat (sts_trtu_m); U.S. Census Bureau, U.S. Bureau of Labor Statistics (real retail and food services sales)', 'url': 'https://ec.europa.eu/eurostat/databrowser/view/sts_trtu_m',
+                                                      'asof': (datetime.date((n1 + 1) // 12, (n1 + 1) % 12 + 1, 1) - datetime.timedelta(days=1)).isoformat(), 'od': '2015-01', 's': {g: sdt_ciag(X[g], osc_mies(K[g][0])) for g in SDT_WYM}, 'k': K,
+                                                      'us': osc_usa('Sprzedaż detaliczna, USA', prev, lambda: sdt_us(key))})
+
+
+def sprzedaz_detaliczna(key=''):
+    """v810: część przebiegu → META['ok']['sprzedaz_detaliczna']."""
+    META['ok']['sprzedaz_detaliczna'] = plyn_czesc('sprzedaz-detaliczna', 'Sprzedaż detaliczna', lambda prev: build_sprzedaz_detaliczna(key, prev), SDT_DUE, OSC_PRZED, SDT_PO)
+
+
+ZRODLA_META.update({'sprzedaz_detaliczna': ('eurostat', 'census', 'bls')})   # te same instytucje co dotąd — liczba źródeł bez zmian
 
 
 # ===================== v782: NOWE AKCJE I OBLIGACJE FIRM (data/emisje-usa.json, data/emisje-ue.json) =====================

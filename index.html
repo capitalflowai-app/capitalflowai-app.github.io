@@ -4970,6 +4970,9 @@ for(const l in EXTRA437)if(I18N[l])Object.assign(I18N[l],EXTRA437[l]);
 /* v807: półprzewodniki */
 const EXTRA438={"pl":{"pp807.t":"Półprzewodniki","pp807.sub":"Tajwan produkuje większość najnowocześniejszych układów scalonych. Tamtejsze spółki podają przychód co miesiąc, więc popyt widać wcześniej niż w wynikach kwartalnych.","pp807.mld":"mld TWD","pp807.k.sem":"Układy scalone","pp807.k.kom":"Komputery i serwery","pp807.k.tsmc":"TSMC","pp807.k.us":"Produkcja układów w USA","pp807.rr":"rok do roku","pp807.w":"o {v} więcej niż","pp807.m":"o {v} mniej niż","pp807.0":"tyle samo co","pp807.s.sem":"Producenci układów scalonych z Tajwanu ({m}): przychód {a}, {r} rok wcześniej.","pp807.s.kom":"Producenci komputerów i serwerów z Tajwanu ({m}): przychód {a}, {r} rok wcześniej.","pp807.s.tsmc":"TSMC, największy producent układów na zamówienie ({m}): przychód {a}, {r} rok wcześniej.","pp807.s.od":"Od stycznia: {r}.","pp807.s.us":"USA ({m}): układów scalonych i części elektronicznych powstaje {r} rok wcześniej.","pp807.s.f":"Z największych firm najszybciej rosną: {l}. Najwolniej: {n}.","pp807.det":"Firmy, branże i historia","pp807.h.f":"Przychód największych firm, zmiana rok do roku ({m})","pp807.h.b":"Przychód całych branż, zmiana rok do roku ({m})","pp807.h.h":"Przychód spółek z Tajwanu, zmiana rok do roku","pp807.h.us":"USA: produkcja układów scalonych i części elektronicznych, 2017 = 100","pp807.tip":"{n}, {m}: {a}, rok do roku {r}, od stycznia {o}","pp807.b.sem":"Układy scalone","pp807.b.kom":"Komputery i serwery","pp807.b.mon":"Montaż elektroniki","pp807.b.cze":"Części elektroniczne","pp807.n":"{n} spółek giełdowych Tajwanu; kwoty w dolarach tajwańskich (TWD)."},"en":{"pp807.t":"Semiconductors","pp807.sub":"Taiwan makes most of the world’s most advanced chips. Companies there report revenue every month, so demand shows up before quarterly results.","pp807.mld":"B TWD","pp807.k.sem":"Chips","pp807.k.kom":"Computers and servers","pp807.k.tsmc":"TSMC","pp807.k.us":"US chip production","pp807.rr":"year on year","pp807.w":"{v} more than","pp807.m":"{v} less than","pp807.0":"the same as","pp807.s.sem":"Taiwan’s chip makers ({m}): revenue of {a}, {r} a year earlier.","pp807.s.kom":"Taiwan’s computer and server makers ({m}): revenue of {a}, {r} a year earlier.","pp807.s.tsmc":"TSMC, the largest contract chip maker ({m}): revenue of {a}, {r} a year earlier.","pp807.s.od":"Since January: {r}.","pp807.s.us":"United States ({m}): makers of chips and electronic components produce {r} a year earlier.","pp807.s.f":"Fastest growing among the largest companies: {l}. Slowest: {n}.","pp807.det":"Companies, industries and history","pp807.h.f":"Revenue of the largest companies, year-on-year change ({m})","pp807.h.b":"Revenue of whole industries, year-on-year change ({m})","pp807.h.h":"Revenue of Taiwanese companies, year-on-year change","pp807.h.us":"United States: output of chips and electronic components, 2017 = 100","pp807.tip":"{n}, {m}: {a}, year on year {r}, since January {o}","pp807.b.sem":"Chips","pp807.b.kom":"Computers and servers","pp807.b.mon":"Electronics assembly","pp807.b.cze":"Electronic components","pp807.n":"{n} listed Taiwanese companies; amounts in Taiwan dollars (TWD)."}};
 for(const l in EXTRA438)if(I18N[l])Object.assign(I18N[l],EXTRA438[l]);
+/* v810: sprzedaż detaliczna */
+const EXTRA439={"pl":{"sd810.t":"Sprzedaż detaliczna","sd810.sub":"Ile towarów kupują ludzie, po odjęciu inflacji. Rosnąca sprzedaż to większe przychody firm, spadek to wczesny sygnał słabszej gospodarki.","sd810.k":"rok do roku, {m}","sd810.mm":"miesiąc do miesiąca {v}","sd810.s":"{c} ({m}): ludzie kupują {r} rok wcześniej.","sd810.s.od":"Od 2019 roku: {z}.","sd810.s.n":"Sprzedaż rośnie w {n} z {k} krajów Europy.","sd810.s.h":"Najszybciej: {l}.","sd810.s.l":"Najmocniej spada: {l}.","sd810.det":"Historia od 2015 roku i porównanie krajów","sd810.h.s":"Sprzedaż po odjęciu inflacji, średnia z 2019 roku = 100","sd810.h.k":"Sprzedaż po odjęciu inflacji, zmiana rok do roku ({m})","sd810.n":"W Europie bez samochodów i restauracji, w USA razem z nimi."},"en":{"sd810.t":"Retail sales","sd810.sub":"How much people buy, after inflation. Rising sales mean higher company revenue; a fall is an early sign of a weaker economy.","sd810.k":"year on year, {m}","sd810.mm":"month on month {v}","sd810.s":"{c} ({m}): people buy {r} a year earlier.","sd810.s.od":"Since 2019: {z}.","sd810.s.n":"Sales are rising in {n} of {k} European countries.","sd810.s.h":"Fastest: {l}.","sd810.s.l":"Steepest falls: {l}.","sd810.det":"History since 2015 and country comparison","sd810.h.s":"Sales after inflation, 2019 average = 100","sd810.h.k":"Sales after inflation, year-on-year change ({m})","sd810.n":"In Europe excluding cars and restaurants, in the US including them."}};
+for(const l in EXTRA439)if(I18N[l])Object.assign(I18N[l],EXTRA439[l]);
 
 /* v151: ze słowników usunięto klucze, których kod strony nie czyta (150 kluczy: dawne podpisy źródeł i teksty bez użycia); lista i strażnik: testy v151 w test_widoki.cjs */
 /* v152: ze słowników usunięto wpisy zasłonięte (tekst, który później nakładany słownik zastępuje w tym samym języku — widz go nigdy nie widział); kolejność nakładania = kolejność linii for(…); strażnik: testy v152 w test_widoki.cjs */
@@ -7469,7 +7472,7 @@ function renderInst(){
   html+=typeof flowOverview==='function'?flowOverview():'';   /* v75: przegląd zmierzonych przepływów na samym początku */
   html+=spBlock();   /* v52: stopy banków centralnych na początku — główny motor krótkoterminowych przepływów */
   html+=typeof gpBlock==='function'?gpBlock():'';   /* v720: wzrost PKB i bezrobocie krajów */
-  html+=typeof lqBlock==='function'?lqBlock('dlp')+lqBlock('mie')+lqBlock('rec')+lqBlock('han')+lqBlock('upa')+lqBlock('zys')+lqBlock('ppw')+lqBlock('pla')+lqBlock('wdp')+lqBlock('osc')+lqBlock('pbu'):'';   /* v789: dług państw i ceny mieszkań */
+  html+=typeof lqBlock==='function'?lqBlock('dlp')+lqBlock('mie')+lqBlock('rec')+lqBlock('han')+lqBlock('upa')+lqBlock('zys')+lqBlock('ppw')+lqBlock('sdt')+lqBlock('pla')+lqBlock('wdp')+lqBlock('osc')+lqBlock('pbu'):'';   /* v789: dług państw i ceny mieszkań */
   html+=typeof nsBlock==='function'?nsBlock():'';   /* v366 (F2Z2): nastroje gospodarki — zaufanie konsumentów i firm (Polska w kaflach) */
   html+=zagBlock();   /* v54: zmierzone dzienne przepływy inwestorów zagranicznych (Indie, Tajwan) */
   html+=(typeof bzaHtml==='function'&&typeof BZA!=='undefined')?bzaHtml(BZA.data):'';   /* v583 */
@@ -13750,13 +13753,13 @@ const GD_T={
   currencies:['g-waluty','g-dolar','g-interwencje','i-rw','i-cof','eng-cftc-euro-fx','i-br','i-sf'],
   commodities:['g-surowce','g-sur247','g-ropa','g-energiausa','g-zlotouk','g-usaeksport','g-klimat'],
   'central-banks':['g-fed','i-sp','i-re','i-usd','i-pu','g-usl','i-fred','i-soma','i-rez','g-fedddp','g-m2','i-ebc','i-ecb','i-tgb','g-snb'],
-  economy:['g-kalendarz','i-gp','g-nowcasty','i-wi','i-in','i-ns','i-pla','i-wdp','i-osc','i-rec','g-usa','g-uspak','i-han','i-upa','i-mie','i-pbu','g-nkg','g-focusbr','g-em2'],
+  economy:['g-kalendarz','i-gp','g-nowcasty','i-wi','i-in','i-ns','i-sdt','i-pla','i-wdp','i-osc','i-rec','g-usa','g-uspak','i-han','i-upa','i-mie','i-pbu','g-nkg','g-focusbr','g-em2'],
   capital:['i-fo','tic','eng-tic-flows','eng-tic-countries','i-bil','i-iip','eng-wdi-destinations','eng-imf-portfolio-pairs','bis','i-ob','g-azja2','i-krd','i-kor','i-jpx','i-mof','i-jk','i-th','i-bza','i-mx','i-tr','i-kan','i-ue','i-bop','inst'],
   funds:['g-fund','i-hf','i-nog','g-eufund','g-ucits','g-etf'],
   poland:['g-polska','i-spw'],
   data:['g-q','g-archiwum']};
 const GD_K=Object.keys(GD_T),GD_RESZTA='data';
-const GD_I={fo:'fo.t',sp:'sp.t',wi:'wi419.t',re:'sr366.t','in':'in728.t',gp:'gp720.t',dlp:'dl789.t',mie:'mi789.t',rec:'rc791.t',han:'hs796.t',upa:'up797.t',zys:'zy798.t',pla:'pi799.t',osc:'os805.t',pbu:'pb805.t',wdp:'wd806.t',ppw:'pp807.t',ns:'ns366.t',ob:'ob.t',bza:'bza.t',
+const GD_I={fo:'fo.t',sp:'sp.t',wi:'wi419.t',re:'sr366.t','in':'in728.t',gp:'gp720.t',dlp:'dl789.t',mie:'mi789.t',rec:'rc791.t',han:'hs796.t',upa:'up797.t',zys:'zy798.t',pla:'pi799.t',osc:'os805.t',pbu:'pb805.t',wdp:'wd806.t',ppw:'pp807.t',sdt:'sd810.t',ns:'ns366.t',ob:'ob.t',bza:'bza.t',
   br:'br.t',mx:'mx.t',tr:'tr.t',th:'th.t',sf:'sf.t',kan:'kan.t',krd:'krd.t',kor:'kor.t',spw:'spw.t',ue:'ue.t',bil:'bil.t',iip:'iip431.t',usd:'inst.usd.t',soma:'lq357.soma.t',pu:'pu769.t',rez:'pu766.r.t',deal:'pu766.d.t',
   fred:'inst.fred.t',uk:'uk767.t',em:'em782.t',hf:'lq357.hf.t',tgb:'inst.tgb.t',ecb:'inst.ecb.t',ebc:'lq357.ebc.t',ee:'ee782.t',eg:'eg785.t',bop:'inst.bop.t',rw:'rez.t',cof:'cof.t',mof:'inst.mof.t',nog:'nog787.t',jk:'jk767.t',jpx:'jpx.t'};
 var GD='';   /* wybrana zakładka; '' = strona główna Global */
@@ -16047,6 +16050,7 @@ function lqOk(k,j){
   if(k==='osc')return oscOk(j);if(k==='pbu')return pbuOk(j);   /* v805 */
   if(k==='wdp')return wdpOk(j);   /* v806 */
   if(k==='ppw')return ppwOk(j);   /* v807 */
+  if(k==='sdt')return sdtOk(j);   /* v810 */
   if(k==='rez'||k==='deal')return Array.isArray(j.d)&&j.d.length>=8&&puOk(k,j)&&j.d[j.d.length-1][0]===j.asof;   /* v766 */
   if(k==='soma')return Array.isArray(j.d)&&j.d.length>=8&&j.d.every(r=>lqRow(r,7))&&j.d[j.d.length-1][0]===j.asof&&Array.isArray(j.peak)&&lqDay(j.peak[0])&&lqNum(j.peak[1]);
   if(k==='ebc')return !!(j.k&&typeof j.k==='object'&&Array.isArray(j.k.total)&&j.k.total.length>=8&&j.k.total.every(r=>lqRow(r,2))&&j.k.total[j.k.total.length-1][0]===j.asof);
@@ -16728,6 +16732,28 @@ function ppwBlock(){
 }
 LQ_FN.ppw=ppwBlock;
 /* v807: koniec */
+/* ---- v810: sprzedaż detaliczna (zakładka Gospodarka). data/sprzedaz-detaliczna.json: s.{EU,PL,DE} = sprzedaż po odjęciu inflacji co miesiąc od I 2015 (średnia 2019 r. = 100); k.{kraj} = [miesiąc, rok do roku %, miesiąc do miesiąca %, wobec 2019 r. % albo null];
+   us = {m, w: wiersz jak k, v: szereg jak s} albo null. ---- */
+LQ.sdt={j:null,busy:false,at:0,err:false,cb:[]};LQ_FILE.sdt='sprzedaz-detaliczna';
+const sdtW=r=>Array.isArray(r)&&r.length===4&&oscMi(r[0])!==null&&lqNum(r[1])&&lqNum(r[2])&&(r[3]===null||lqNum(r[3])),
+  sdtOk=j=>oscMi(j.od)!==null&&dmOb(j.s)&&['EU','PL','DE'].every(a=>oscLn(j.s[a],100))&&oscKr(j.k,['EU','PL','DE'],20,sdtW)&&(j.us===null||dmOb(j.us)&&sdtW(j.us.w)&&oscLn(j.us.v,100));
+function sdtBlock(){
+  const I=rrI(),st=lqState('sdt',t('sd810.t'),I('g','globe'));if(st)return st;
+  lqLoad('sdt',lqRr);
+  const J=LQ.sdt.j,K={...J.k},L=[],us=J.us,fl=a=>I('f',a==='EU'?'XM':a,'sm'),nm=a=>a==='US'?t('wd806.us'):oscNm(a),m=r=>escH(suMon(r[0]));if(us)K.US=us.w;
+  const kaf=a=>K[a]?instRow(fl(a)+escH(nm(a)),I('w',gpR(K[a][1]),gpS(K[a][1])),'',t('sd810.k',{m:m(K[a])})+'<br>'+t('sd810.mm',{v:gpS(K[a][2])})):instRow(fl(a)+escH(nm(a)),'—','',t('eng.gap'));
+  const zm=(v,k)=>{const x=gpR(v);return t(k+(x>0?'.w':x<0?'.m':'.0'),{v:gpP(Math.abs(x))});};
+  for(const a of ['PL','EU','DE','US'])if(K[a])L.push(t('sd810.s',{c:escH(nm(a)),m:m(K[a]),r:zm(K[a][1],'wd806.r')})+(K[a][3]===null?'':' '+t('sd810.s.od',{z:zm(K[a][3],'wd806.z')})));
+  const R=Object.keys(J.k).filter(a=>a!=='EU').map(a=>({a,v:gpR(K[a][1])})),hi=R.filter(o=>o.v>0),lo=R.filter(o=>o.v<0),lis=(X,s)=>dmTop(X,3,s).map(o=>escH(oscNm(o.a))+' '+gpS(o.v)).join(', ');
+  L.push(t('sd810.s.n',{n:hi.length,k:R.length})+(hi.length?' '+t('sd810.s.h',{l:lis(hi,1)}):'')+(lo.length?' '+t('sd810.s.l',{l:lis(lo,-1)}):''));
+  const n0=oscMi(J.od),ms=i=>Date.UTC(Math.floor((n0+i)/12),(n0+i)%12,15),mt=x=>suMon(new Date(x).toISOString().slice(0,7)),h=t('sd810.h.k',{m:m(K.EU)});
+  return lqHead(I('g','globe'),t('sd810.t'),t('sd810.sub'))+`<div class="etfkpis">${['PL','EU','DE','US'].map(kaf).join('')}</div>`+dmUl(L)
+    +lqDet('lq357-sdt',t('sd810.det'),dmH(t('sd810.h.s'))+oscLin([['EU','dm-xm'],['PL','dm-pl'],['DE','dm-cn'],...(us?[['US','dm-us']]:[])].map(([a,c])=>[escH(nm(a)),c,a==='US'?us.v:J.s[a]]),'sd810.h.s',ms,mt,v=>nfmt(v,0),false)
+      +dmH(h)+oscBar(K,r=>gpR(r[1]),r=>gpS(r[1]),h,fl,x=>suMon(x))+`<p class="pnote">${t('sd810.n')}</p>`)
+    +`<p class="pnote">${t('inst.file',{t:engDate(J.at)})}</p>`;
+}
+LQ_FN.sdt=sdtBlock;
+/* v810: koniec */
 /* v769: tekst AI „Pieniądz i dług USA w kilku zdaniach” (data/ai-usa.json, pisze go automat raport-ai.yml z rezerw, dealerów, aukcji i zakupów zagranicy); brak, zły albo starszy niż 36 h = brak akapitu */
 LQ.aiu=null;
 function puAi(now){const a=LQ.aiu;if(!a||typeof a!=='object'||a.v!==1)return '';const x=LANG==='en'?a.en:a.pl,ts=Date.parse(a.at),n=typeof now==='number'?now:Date.now();
