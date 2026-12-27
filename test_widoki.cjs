@@ -43122,3 +43122,11 @@ test('v824: różnica kursów dolara nie znika przez święta — święto kraju
   assert.equal(F('2026-12-27T15:30:00Z', 've'), false); for (const sw of [undefined, null, 'x', [], [5]]) { X.DL.data = { ar: { sw } }; assert.equal(F('2026-12-27T15:30:00Z'), false, String(sw)); }
   X.DL.data = null; assert.equal(F('2026-12-27T15:00:00Z'), true); assert.equal(F('2026-12-27T15:30:00Z'), false);
 });
+
+test('v825: indeks, którego dostawca nie podaje od miesięcy (co najmniej 10 pustych odpowiedzi, żadnej ceny), nie zajmuje wiersza kreskami; krótsza przerwa dalej widoczna, dane wracają same', () => {
+  const src = html.slice(html.indexOf('const IX_BRAK_N='), html.indexOf("/* kolejność: z wartością (malejąco), potem z zamknięciem"));
+  const f = new Function('IX_META', 'ixDerive', src + '\nreturn ixItems;')({ JTOPI: ['za', 'JSE Top 40'], N225: ['jp', 'Nikkei 225'] }, d => (Array.isArray(d) && d.length ? { date: d[0][0], close: d[0][1] } : null));
+  const N = { d: [['2026-12-25', 50000]] }, z = r => f({ ix: { N225: N, JTOPI: r } }).map(x => x.sym + ':' + x.why).sort().join(' ');
+  assert.equal(z({ bad_at: '2026-12-26T21:51:35+00:00', bad_n: 16, bad: 'pusto' }), 'N225:'); assert.equal(z({ bad_at: '2026-10-03T16:05:00+00:00', bad_n: 9 }), 'JTOPI:bad N225:');
+  assert.equal(z(undefined), 'JTOPI:none N225:'); assert.equal(z({ bad_n: 16 }), 'JTOPI:none N225:'); assert.equal(z({ bad_at: 'x', bad_n: 16, d: [['2026-12-24', 1]] }), 'JTOPI: N225:', 'ostatnia znana cena zostaje z datą');
+});

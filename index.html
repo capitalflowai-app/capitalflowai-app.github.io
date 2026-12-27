@@ -25874,11 +25874,15 @@ function ixPct(v){if(typeof v!=='number'||!isFinite(v))return '<span class="cell
 const IX_DN={};
 function ixCty(cc){const C=String(cc||'').toUpperCase();try{const k=LOCALE[LANG]||'en';const dn=IX_DN[k]||(IX_DN[k]=new Intl.DisplayNames([k],{type:'region'}));const n=dn.of(C);if(n&&n!==C)return n;}catch(e){}return C;}
 function ixDay(d){const ms=Date.parse(String(d||'').slice(0,10)+'T12:00:00Z');return isFinite(ms)?new Date(ms).toLocaleDateString(LOCALE[LANG]||'pl-PL',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}):escH(d);}
-/* każdy indeks z listy dostaje wiersz, gdy część ix już istnieje: bez serii = „—” z powodem (jeszcze nie pobrany / kod odrzucony), nigdy zero i nigdy „znika” */
+/* każdy indeks z listy dostaje wiersz, gdy część ix już istnieje: bez serii = „—” z powodem (jeszcze nie pobrany / kod odrzucony), nigdy zero.
+   v825: wyjątek — kod, który dostawca oddaje pusty co najmniej IX_BRAK_N razy z rzędu (przerwy 1, 2, 4, potem 7 dni, czyli ok. 7 tygodni) i bez żadnej
+   ceny, nie zajmuje wiersza samymi kreskami; wraca sam z pierwszą ceną */
+const IX_BRAK_N=10;
 function ixItems(D){
   const S=D&&D.ix&&typeof D.ix==='object'?D.ix:{},out=[];
   if(!Object.keys(S).length)return out;
   for(const sym in IX_META){const rec=S[sym],R=rec&&typeof rec==='object'?rec:null,v=R?ixDerive(R.d):null;
+    if(!v&&R&&typeof R.bad_at==='string'&&R.bad_n>=IX_BRAK_N)continue;
     out.push(Object.assign({sym,cc:IX_META[sym][0],name:IX_META[sym][1],wst:R&&typeof R.wst==='string'?R.wst:'',why:v?'':(R&&typeof R.bad_at==='string'?'bad':'none'),bad_at:R&&typeof R.bad_at==='string'?R.bad_at:'',bad_od:R&&typeof R.bad_od==='string'?R.bad_od:''},v||{date:null,close:null,d1:null,w1:null,m1:null,ytd:null,n:0}));}
   return out;
 }
