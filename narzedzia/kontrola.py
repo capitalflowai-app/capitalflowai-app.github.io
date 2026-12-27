@@ -10270,16 +10270,16 @@ def plynnosc_kontrola(soma, eu, hf, inst=None, now=None):
 # Trzy pliki zbieracza czytane z plików strony (bez zapytań): (1) wiek dnia danych: rezerwy — środa, wydanie w czwartek 8 dni później (próg 11 dni), dealerzy — środa, wydanie po ok. 15 dniach
 # od poprzedniej środy (19 dni), aukcje — wydania ok. 7. i 22. dnia miesiąca (32 dni); (2) spójność: dni rosnące, liczby w granicach, rekord dealerów nie mniejszy od ostatniej wartości,
 # suma grup kupujących = razem; (3) zgodność z osobnym plikiem tego samego urzędu (aukcje.json — wyniki aukcji): ta sama kwota emisji. Najwyżej ⚠️; brak pliku zgłasza pętla PLIKI.
-for _n_ in ('rezerwy-fed', 'dealerzy', 'aukcje-kto', 'japonia-kto', 'usa-kto', 'emisje-usa', 'emisje-ue', 'emisje-gb', 'norwegia', 'dlug-panstw', 'mieszkania', 'mieszkania-chiny', 'wycena-gield', 'oznaki-recesji', 'handel-swiatowy', 'upadlosci', 'zyski-firm', 'zyski-usa', 'place', 'gpw', 'oszczednosci', 'pozwolenia', 'wydajnosc', 'polprzewodniki', 'sprzedaz-detaliczna', 'kredyty-lokaty', 'rachunek-biezacy', 'ankieta-bankow'):   # v767: + Japonia i kupujący w USA
+for _n_ in ('rezerwy-fed', 'dealerzy', 'aukcje-kto', 'japonia-kto', 'usa-kto', 'emisje-usa', 'emisje-ue', 'emisje-gb', 'norwegia', 'dlug-panstw', 'mieszkania', 'mieszkania-chiny', 'wycena-gield', 'oznaki-recesji', 'handel-swiatowy', 'upadlosci', 'zyski-firm', 'zyski-usa', 'place', 'gpw', 'oszczednosci', 'pozwolenia', 'wydajnosc', 'polprzewodniki', 'sprzedaz-detaliczna', 'kredyty-lokaty', 'rachunek-biezacy', 'ankieta-bankow', 'przemysl', 'sezon', 'centra-danych', 'budzet-usa', 'odsetki-ue'):   # v767: + Japonia i kupujący w USA
     PLIKI.insert(PLIKI.index('krypto-dzien'), _n_)   # przed plikami krypto dziennie (test: PLIKI[-2:] bez zmian)
     LIMIT_MIN[_n_] = 48 * 60
-AW_BEZ_BLEDU.update({k_: 'pieniądz i dług USA — część z błędem zostaje z datą (v766); wiek danych w wierszu świeżości' for k_ in ('rezerwy_fed', 'dealerzy', 'aukcje_kto', 'japonia_kto', 'usa_kto', 'emisje_usa', 'emisje_ue', 'emisje_gb', 'norwegia', 'dlug_panstw', 'mieszkania', 'mieszkania_chiny', 'wycena_gield', 'oznaki_recesji', 'handel_swiatowy', 'upadlosci', 'zyski_firm', 'zyski_usa', 'place', 'gpw_ix', 'gpw_ak', 'oszczednosci', 'pozwolenia', 'wydajnosc', 'polprzewodniki', 'sprzedaz_detaliczna', 'kredyty_lokaty', 'rachunek_biezacy', 'ankieta_bankow')})
+AW_BEZ_BLEDU.update({k_: 'pieniądz i dług USA — część z błędem zostaje z datą (v766); wiek danych w wierszu świeżości' for k_ in ('rezerwy_fed', 'dealerzy', 'aukcje_kto', 'japonia_kto', 'usa_kto', 'emisje_usa', 'emisje_ue', 'emisje_gb', 'norwegia', 'dlug_panstw', 'mieszkania', 'mieszkania_chiny', 'wycena_gield', 'oznaki_recesji', 'handel_swiatowy', 'upadlosci', 'zyski_firm', 'zyski_usa', 'place', 'gpw_ix', 'gpw_ak', 'oszczednosci', 'pozwolenia', 'wydajnosc', 'polprzewodniki', 'sprzedaz_detaliczna', 'kredyty_lokaty', 'rachunek_biezacy', 'ankieta_bankow', 'przemysl', 'sezon', 'centra_danych', 'budzet_usa', 'odsetki_ue')})
 PUK_ETYKIETA = {'rezerwy-fed': 'USA: rezerwy banków w Fed (tygodniowo, stan na środę)', 'dealerzy': 'USA: obligacje u głównych dealerów (tygodniowo)', 'aukcje-kto': 'USA: kto kupuje na aukcjach (dwa razy w miesiącu)',
                 'japonia-kto': 'Japonia: kto inwestuje za granicą (miesięcznie)', 'usa-kto': 'USA: kto kupuje akcje i obligacje (kwartalnie)',
                 'emisje-usa': 'USA: nowe akcje i obligacje firm (miesięcznie)', 'emisje-ue': 'Strefa euro i kraje UE: nowe akcje i obligacje firm (miesięcznie)',
                 'emisje-gb': 'Wielka Brytania: nowe akcje i obligacje firm (miesięcznie)', 'norwegia': 'Norwegia: zakupy państwowego funduszu (kwartalnie)',
-                'dlug-panstw': 'Dług państw (dwa razy w roku)', 'mieszkania': 'Ceny mieszkań (kwartalnie)', 'mieszkania-chiny': 'Ceny mieszkań w Chinach (miesięcznie)', 'wycena-gield': 'Wycena giełd (kwartalnie)', 'oznaki-recesji': 'USA: oznaki recesji (miesięcznie)', 'handel-swiatowy': 'Handel światowy (miesięcznie)', 'upadlosci': 'Upadłości firm w Europie (kwartalnie)', 'zyski-firm': 'Zyski firm w Europie (kwartalnie)', 'zyski-usa': 'Zyski firm w USA (kwartalnie)', 'place': 'Płace a inflacja (kwartalnie)', 'gpw': 'Polska: indeksy i notowania giełdy (dziennie)', 'oszczednosci': 'Oszczędności i inwestycje firm (kwartalnie)', 'pozwolenia': 'Pozwolenia na budowę (miesięcznie)', 'wydajnosc': 'Wydajność i koszt pracy (kwartalnie)', 'polprzewodniki': 'Półprzewodniki (miesięcznie)', 'sprzedaz-detaliczna': 'Sprzedaż detaliczna (miesięcznie)', 'kredyty-lokaty': 'Kredyty i lokaty (miesięcznie)', 'rachunek-biezacy': 'Rachunek bieżący krajów (dwa razy w roku)', 'ankieta-bankow': 'Ankieta banków (kwartalnie)'}
-PUK_DNI = {'rezerwy-fed': 11, 'dealerzy': 19, 'aukcje-kto': 32, 'japonia-kto': 48, 'usa-kto': 178, 'emisje-usa': 70, 'emisje-ue': 70, 'emisje-gb': 70, 'norwegia': 170, 'dlug-panstw': 230, 'mieszkania': 200, 'mieszkania-chiny': 56, 'wycena-gield': 178, 'oznaki-recesji': 45, 'handel-swiatowy': 95, 'upadlosci': 160, 'zyski-firm': 215, 'zyski-usa': 178, 'place': 188, 'gpw': 7, 'oszczednosci': 215, 'pozwolenia': 165, 'wydajnosc': 188, 'polprzewodniki': 54, 'sprzedaz-detaliczna': 80, 'kredyty-lokaty': 80, 'rachunek-biezacy': 230, 'ankieta-bankow': 135}
+                'dlug-panstw': 'Dług państw (dwa razy w roku)', 'mieszkania': 'Ceny mieszkań (kwartalnie)', 'mieszkania-chiny': 'Ceny mieszkań w Chinach (miesięcznie)', 'wycena-gield': 'Wycena giełd (kwartalnie)', 'oznaki-recesji': 'USA: oznaki recesji (miesięcznie)', 'handel-swiatowy': 'Handel światowy (miesięcznie)', 'upadlosci': 'Upadłości firm w Europie (kwartalnie)', 'zyski-firm': 'Zyski firm w Europie (kwartalnie)', 'zyski-usa': 'Zyski firm w USA (kwartalnie)', 'place': 'Płace a inflacja (kwartalnie)', 'gpw': 'Polska: indeksy i notowania giełdy (dziennie)', 'oszczednosci': 'Oszczędności i inwestycje firm (kwartalnie)', 'pozwolenia': 'Pozwolenia na budowę (miesięcznie)', 'wydajnosc': 'Wydajność i koszt pracy (kwartalnie)', 'polprzewodniki': 'Półprzewodniki (miesięcznie)', 'sprzedaz-detaliczna': 'Sprzedaż detaliczna (miesięcznie)', 'kredyty-lokaty': 'Kredyty i lokaty (miesięcznie)', 'rachunek-biezacy': 'Rachunek bieżący krajów (dwa razy w roku)', 'ankieta-bankow': 'Ankieta banków (kwartalnie)', 'przemysl': 'Przemysł: produkcja i ceny (miesięcznie)', 'sezon': 'Cykl i sezonowość bitcoina (codziennie)', 'centra-danych': 'Centra danych w USA (miesięcznie)', 'budzet-usa': 'Budżet USA i odsetki (miesięcznie)', 'odsetki-ue': 'Odsetki od długu w Unii (kwartalnie)'}
+PUK_DNI = {'rezerwy-fed': 11, 'dealerzy': 19, 'aukcje-kto': 32, 'japonia-kto': 48, 'usa-kto': 178, 'emisje-usa': 70, 'emisje-ue': 70, 'emisje-gb': 70, 'norwegia': 170, 'dlug-panstw': 230, 'mieszkania': 200, 'mieszkania-chiny': 56, 'wycena-gield': 178, 'oznaki-recesji': 45, 'handel-swiatowy': 95, 'upadlosci': 160, 'zyski-firm': 215, 'zyski-usa': 178, 'place': 188, 'gpw': 7, 'oszczednosci': 215, 'pozwolenia': 165, 'wydajnosc': 188, 'polprzewodniki': 54, 'sprzedaz-detaliczna': 80, 'kredyty-lokaty': 80, 'rachunek-biezacy': 230, 'ankieta-bankow': 135, 'przemysl': 90, 'sezon': 5, 'centra-danych': 78, 'budzet-usa': 58, 'odsetki-ue': 222}
 RBI_ZG = (1.0, 6.0)   # v813: rachunek bieżący krajów UE wobec urzędu statystycznego, pkt PKB: mediana i największa różnica
 KIL_EURO = frozenset('AT BE BG CY DE EE ES FI FR GR HR IE IT LT LU LV MT NL PT SI SK'.split())   # v812: kraje strefy euro (Bułgaria od 2026 r.)   # Japonia: miesiąc danych wychodzi ok. 8. dnia następnego miesiąca; USA: kwartał wychodzi ok. 71 dni po końcu, więc przed następnym ma ok. 163 dni
 PUK_US_DNI = 75         # v805: dni od końca miesiąca liczb USA (oszczędności wychodzą po ok. 30 dniach, pozwolenia po ok. 18; następny miesiąc = najwyżej ok. 62)
@@ -10343,6 +10343,93 @@ def pieniadz_usa_kontrola(files, now=None):
                 w_ = (sk_.get(k_) or {}).get('r') or []
                 if abs(len(w_) - ile_) > 2 or abs(sum(x[1] for x in w_) - 100) > 0.5 or len({x[0] for x in w_} - zn_) > 2:
                     zle.append(f'{lab}: skład {k_} ma {len(w_)} spółek, udziały inne niż 100% albo spółki spoza tabeli')
+            continue
+        if n == 'odsetki-ue':   # v822: historia bez luki i kończy się tym samym co tabela; kraje razem dają Unię
+            K_, H_ = j.get('k') if isinstance(j.get('k'), dict) else {}, j.get('h') if isinstance(j.get('h'), dict) else {}
+            q_ = [re.fullmatch(r'(20\d\d)-Q([1-4])', str(j.get(x_))) for x_ in ('od', 'kw')]
+            w_ = {g_: r for g_, r in K_.items() if isinstance(r, list) and len(r) == 4 and r[0] == j.get('kw') and all(_pl_k_num(x) is not None for x in r[1:])}
+            ile_ = int(q_[1].group(1)) * 4 + int(q_[1].group(2)) - int(q_[0].group(1)) * 4 - int(q_[0].group(2)) + 1 if all(q_) else -1
+            if len(w_) != len(K_) or len(w_) < 20 or 'EU' not in w_ or 'PL' not in w_:
+                zle.append(f'{lab}: tabela krajów niepełna ({len(w_)} z {len(K_)})')
+            elif any(not isinstance(H_.get(g_), list) or len(H_[g_]) != ile_ or H_[g_][-1] != w_[g_][1] for g_ in ('EU', 'PL', 'DE', 'IT') if g_ in w_):
+                zle.append(f'{lab}: historia nie zgadza się z tabelą')
+            elif not 0.9 <= (s_ := sum(r[3] for g_, r in w_.items() if g_ != 'EU')) / max(w_['EU'][3], 1) <= 1.02:
+                zle.append(f'{lab}: kraje razem {s_} mln EUR, Unia {w_["EU"][3]}')
+            continue
+        if n == 'budzet-usa':   # v821: komplet miesięcy, działy zgodne z szeregami (odsetki, wojsko), odsetki poniżej wpływów; oprocentowanie ma własny wiek
+            S_, D_, r_ = j.get('s') if isinstance(j.get('s'), dict) else {}, j.get('d') if isinstance(j.get('d'), list) else [], j.get('r') if isinstance(j.get('r'), dict) else {}
+            l_ = {len(S_[k_]) if isinstance(S_.get(k_), list) else 0 for k_ in 'iwocz'}
+            if len(l_) != 1 or min(l_) < 120 or any(_pl_k_num(v) is None for k_ in 'iwocz' for v in S_[k_]) or str(j.get('m')) != str(j.get('asof'))[:7]:
+                zle.append(f'{lab}: szereg krótki, z luką albo inny miesiąc')
+            else:
+                s_ = lambda k_, p_=0: sum(S_[k_][len(S_[k_]) - 12 - p_:len(S_[k_]) - p_])   # noqa: E731
+                d_ = {r[0]: r for r in D_ if isinstance(r, list) and len(r) == 3 and all(_pl_k_num(x) is not None for x in r)}
+                if len(d_) != 7 or any(abs(d_[c_][1 + i_] - s_(k_, 12 * i_)) > 10 for c_, k_ in ((320, 'i'), (140, 'z')) for i_ in (0, 1) if c_ in d_) or sum(r[1] for r in d_.values()) > s_('o'):
+                    zle.append(f'{lab}: działy nie zgadzają się z szeregami')
+                elif not 0.03 <= s_('i') / s_('w') <= 0.6:
+                    zle.append(f'{lab}: odsetki to {s_("i") / s_("w"):.0%} wpływów')
+            q_ = re.fullmatch(r'(\d{4})-(\d{2})', str(r_.get('m')))
+            if not q_:
+                out['uwagi'].append(f'{lab}: brak oprocentowania długu')
+            elif (now.date() - dt.date(int(q_.group(1)) + int(q_.group(2)) // 12, int(q_.group(2)) % 12 + 1, 1)).days > 50:
+                out['uwagi'].append(f'{lab}: oprocentowanie długu z {r_["m"]}')
+            continue
+        if n == 'centra-danych':   # v820: komplet miesięcy, tabela zgodna z szeregami, centra danych mieszczą się w całości; kwartał sprzętu ma własny wiek
+            S_, K_, us_ = (j.get(x) if isinstance(j.get(x), dict) else {} for x in ('s', 'k', 'us'))
+            l_ = {len(S_[k_]) if isinstance(S_.get(k_), list) else 0 for k_ in 'dbefn'}
+            if len(l_) != 1 or min(l_) < 150 or any((_pl_k_num(v) or 0) <= 0 for k_ in 'dbefn' for v in S_[k_]):
+                zle.append(f'{lab}: szereg krótki albo z luką')
+            elif any(not isinstance(K_.get(k_), list) or len(K_[k_]) != 2 or K_[k_][0] != S_[k_][-1] or _pl_k_num(K_[k_][1]) is None or abs((S_[k_][-1] / S_[k_][-13] - 1) * 100 - K_[k_][1]) > 0.06 for k_ in 'dbefn') or str(j.get('m')) != str(j.get('asof'))[:7]:
+                zle.append(f'{lab}: kafle nie zgadzają się z szeregami')
+            elif S_['d'][-1] + S_['b'][-1] + S_['e'][-1] + S_['f'][-1] > S_['n'][-1]:
+                zle.append(f'{lab}: części większe niż całość')
+            q_ = re.fullmatch(r'(\d{4})-Q([1-4])', str(us_.get('m')))
+            if not q_:
+                out['uwagi'].append(f'{lab}: brak sprzętu i oprogramowania')
+            elif (now.date() - dt.date(int(q_.group(1)) + int(q_.group(2)) // 4, int(q_.group(2)) % 4 * 3 + 1, 1)).days > 135:   # kwartał wychodzi ok. 30 dni po swoim końcu, więc najstarszy ma ok. 122 dni
+                out['uwagi'].append(f'{lab}: sprzęt i oprogramowanie z {us_["m"]}')
+            continue
+        if n == 'sezon':   # v819: dzień cyklu zgodny z datą cen, ten sam dzień i wykres mówią to samo, komplet miesięcy; przypomnienie o następnym halvingu
+            c_, m_, d_ = j.get('c') if isinstance(j.get('c'), list) else [], j.get('m') if isinstance(j.get('m'), dict) else {}, str(j.get('asof'))[:10]
+            try:
+                dni_ = (dt.date.fromisoformat(d_) - dt.date.fromisoformat(c_[-1]['d'])).days
+                blad_ = 'dzień cyklu nie zgadza się z datą' if dni_ != j.get('n') else 'cykli mniej niż cztery' if len(c_) < 4 else ''
+                s_, k_ = c_[-1]['s'], j['krok']
+                if not blad_ and not 0 <= (_pl_k_num(j.get('los')) if _pl_k_num(j.get('los')) is not None else -1) <= 1:
+                    blad_ = 'brak oceny przypadku'
+                if not blad_ and (len(s_) != dni_ // k_ + 1 or abs(s_[0] - 1) > 1e-6 or not s_[-1] / 2 <= c_[-1]['t'] <= s_[-1] * 2 or max(x for x in s_ if x) > c_[-1]['x'] * 1.0001):
+                    blad_ = 'wykres cyklu nie zgadza się z kaflami'
+                for a_ in ('btc', 'eth'):
+                    r_ = m_[a_]
+                    if not blad_ and (any(_pl_k_num(v) is None for y, V in r_.items() if min(r_) < y < d_[:4] for v in V) or any(_pl_k_num(v) is None for v in r_[d_[:4]][:int(d_[5:7])]) or any(v is not None and not -90 <= v <= 900 for V in r_.values() for v in V)):
+                        blad_ = f'{a_}: brak miesiąca albo zmiana spoza granic'
+            except (KeyError, IndexError, TypeError, ValueError):
+                dni_, blad_ = 0, 'zły kształt pliku'
+            if blad_:
+                zle.append(f'{lab}: {blad_}')
+            elif dni_ > 1380:
+                out['uwagi'].append(f'{lab}: {dni_} dni od halvingu — dopisać dzień następnego halvingu (blok 1 050 000) do SEZ_HALV')
+            continue
+        if n == 'przemysl':   # v818: komplet krajów w obu tabelach, granice, zgodność tabel z szeregami Unii (dwie różne poprawki sezonowe: od 2016 r. najwyżej 0,76 pkt różnicy), wiek cen; USA mają własne miesiące
+            s_ = lambda k, g='EU': (j.get(k) or {}).get(g) if isinstance(j.get(k), dict) else None   # noqa: E731
+            P_, C_, p_, c_ = (j.get('kp') if isinstance(j.get('kp'), dict) else {}), (j.get('kc') if isinstance(j.get('kc'), dict) else {}), s_('p'), s_('c')
+            if any(len(K_) < 20 or any(not (isinstance(r, list) and len(r) == d_ and all(_pl_k_num(x) is not None and -80 <= x <= 400 for x in r[1:1 + i_])) for r in K_.values()) for K_, d_, i_ in ((P_, 4, 2), (C_, 3, 1))):
+                zle.append(f'{lab}: krajów {len(P_)} i {len(C_)} albo wiersz spoza granic')
+            elif any(not isinstance(x, list) or len(x) < 100 or any(_pl_k_num(v) is None for v in x[-13:]) for x in (p_, c_)) or 'EU' not in P_ or 'EU' not in C_:
+                zle.append(f'{lab}: szereg Unii krótki albo z luką')
+            elif abs((p_[-1] / p_[-13] - 1) * 100 - P_['EU'][1]) > 1.5 or abs(p_[-1] - 100 - (P_['EU'][3] or 0)) > 0.11 or abs(c_[-1] - C_['EU'][1]) > 0.01 or str(P_['EU'][0]) != str(j.get('asof'))[:7]:
+                zle.append(f'{lab}: tabela krajów nie zgadza się z szeregiem Unii')
+            else:
+                y_, m_ = int(str(C_['EU'][0])[:4]), int(str(C_['EU'][0])[5:7])
+                if (now.date() - dt.date(y_ + m_ // 12, m_ % 12 + 1, 1)).days > 80:   # ceny Unii wychodzą ok. 35 dni po miesiącu, więc najstarsze mają ok. 66 dni
+                    out['uwagi'].append(f'{lab}: ceny producentów Unii z {C_["EU"][0]}')
+            for k_, co_ in (('us', 'produkcji'), ('uc', 'cen')):
+                us_ = j.get(k_) if isinstance(j.get(k_), dict) else {}
+                mu_ = re.fullmatch(r'(\d{4})-(\d{2})', str(us_.get('m')))
+                if not mu_:
+                    out['uwagi'].append(f'{lab}: brak {co_} USA')
+                elif (now.date() - dt.date(int(mu_.group(1)) + int(mu_.group(2)) // 12, int(mu_.group(2)) % 12 + 1, 1)).days > PUK_US_DNI:
+                    out['uwagi'].append(f'{lab}: liczby {co_} USA z {us_["m"]}')
             continue
         if n == 'ankieta-bankow':   # v815: komplet krajów, granice, strefa euro zgodna z szeregiem i między swoimi krajami, Polska z tego samego kwartału, próba na historii bez utraty kwartałów
             K_, H_, T_ = j.get('k') if isinstance(j.get('k'), dict) else {}, j.get('h') if isinstance(j.get('h'), list) else [], (j.get('t') or {}).get('f') if isinstance(j.get('t'), dict) else None

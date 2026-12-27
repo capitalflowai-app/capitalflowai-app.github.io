@@ -38142,6 +38142,11 @@ def main():
     kredyty_lokaty()   # v812: oprocentowanie kredytów i lokat w Europie, wzrost kredytów
     rachunek_biezacy()   # v813: nadwyżki i deficyty krajów w wymianie ze światem
     ankieta_bankow()   # v815: czy banki dają kredyt łatwiej, czy trudniej
+    przemysl(fred_key)   # v818: produkcja przemysłu i ceny producentów w Europie i w USA
+    sezon()   # v819: cykl bitcoina po halvingach i zmiany w każdym miesiącu
+    centra_danych(fred_key)   # v820: budowa centrów danych oraz sprzęt i oprogramowanie w USA
+    budzet_usa()   # v821: budżet USA i odsetki od długu
+    odsetki_ue()   # v822: odsetki od długu jako część wpływów państw Unii
     emisje()   # v782: nowe akcje i obligacje firm — USA, strefa euro i kraje UE
     # v355 (zwiad 2): salda TARGET krajów strefy euro (EBC, miesięcznie): najwyżej raz na dobę; awaria albo bramka (suma sald ≠ 0) = poprzedni plik i błąd
     prev_tg = previous('target')
@@ -41363,6 +41368,397 @@ def ankieta_bankow():
 
 
 ZRODLA_META.update({'ankieta_bankow': ('ecb', 'nbp', 'fed-board')})   # te same instytucje co dotąd — liczba źródeł bez zmian
+
+
+# ===================== v818: PRZEMYSŁ — PRODUKCJA I CENY PRODUCENTÓW (data/przemysl.json) =====================
+# Urząd statystyczny UE. Produkcja (sts_inpr_m, B-D, ilość): indeks SCA od 2015 r., gotowa zmiana rok do roku (CA, po korekcie o dni robocze) i miesiąc do miesiąca (SCA) — te same miary co w sprzedaży detalicznej (sdt_wiersz, sdt_ciag).
+# Ceny producentów (sts_inppd_m, B-E36, rynek krajowy, bez korekty sezonowej): zmiana rok do roku, ogółem i bez energii. Kraje podają wcześniej niż Unia, więc każdy wiersz ma własny miesiąc.
+# Sprawdzone 27.12.2026: Unia X 2026 produkcja +0,5%, ceny +12,7%; Polska X 2026 +1,0% i +9,9%. USA: INDPRO (Fed) i PPIFID (Biuro Statystyki Pracy, XI 2026 +5,7%, zgodne z WPUFD4 w API biura); każda awaria USA = poprzedni odczyt (osc_usa).
+FAB_URL = PLA_BAZA + 'sts_inpr_m?format=JSON&lang=EN&indic_bt=PRD&nace_r2=B-D&s_adj={}&unit={}&sinceTimePeriod={}-01'
+FAB_POZ = (('SCA', 'I21', 2015, 15.0, 600.0), ('CA', 'PCH_SM', None, -80.0, 250.0), ('SCA', 'PCH_PRE', None, -70.0, 200.0))
+FAB_CEN = PLA_BAZA + 'sts_inppd_m?format=JSON&lang=EN&indic_bt=PRC_PRR_DOM&nace_r2={}&s_adj=NSA&unit=PCH_SM&sinceTimePeriod={}-01'
+FAB_CEN_GR = (-70.0, 400.0)
+FAB_WYM, FAB_MIN, FAB_STARE = ('EU', 'PL', 'DE'), 20, 2
+FAB_DUE, FAB_PRZED, FAB_PO = (74, 10, 0), 12 * 60, 3 * 60    # produkcja Unii: ok. 45 dni po miesiącu, następny miesiąc po ok. 76 dniach; ceny wychodzą wcześniej (ok. 35 dni), stąd pytanie co 12 godzin
+OSC_US.update({'INDPRO': (60.0, 200.0), 'PPIFID': (90.0, 400.0)})   # XI 2026: PPIFID 159,2
+
+
+def fab_ceny(T, B, n1):
+    """{kraj: [miesiąc, ceny rok do roku %, bez energii % albo None]}: ostatni miesiąc kraju, najwyżej FAB_STARE za Unią; „bez energii” tylko z tego samego miesiąca."""
+    K = {}
+    for g, X in sorted(T.items()):
+        n = max(X)
+        if n1 - n <= FAB_STARE:
+            b = B.get(g, {}).get(n)
+            K[g] = [osc_mc(n), round(X[n], 1) + 0.0, None if b is None else round(b, 1) + 0.0]
+    return K
+
+
+def fab_us_prod(key):
+    X = osc_fred('INDPRO', key, '2015-01'); n = max(X)
+    if not all(n - i in X for i in (1, 12)) or any(2019 * 12 + i not in X for i in range(12)):
+        raise RuntimeError('INDPRO: brak miesiąca do porównania')
+    return {'m': osc_mc(n), 'w': sdt_wiersz(X, n, (X[n] / X[n - 12] - 1) * 100, (X[n] / X[n - 1] - 1) * 100), 'v': sdt_ciag(X, n)}
+
+
+def fab_us_ceny(key):
+    X = osc_fred('PPIFID', key, '2014-01'); n = max(X)
+    if n - 12 not in X:
+        raise RuntimeError('PPIFID: brak miesiąca do porównania')
+    V = [round((X[i] / X[i - 12] - 1) * 100, 1) + 0.0 if i in X and i - 12 in X else None for i in range(2015 * 12, n + 1)]
+    return {'m': osc_mc(n), 'w': [osc_mc(n), V[-1], None], 'v': V}
+
+
+def build_przemysl(key, prev=None):
+    C, rok = [], int(NOW[:4]) - 1
+    mies = lambda j, lo, hi: {g: {osc_mies(m): v for m, v in X.items()} for g, X in pla_tab(j, lo, hi).items()}   # noqa: E731
+    for i, (kor, jed, od, lo, hi) in enumerate(FAB_POZ):
+        if i:
+            time.sleep(1)
+        C.append(mies(get_json(FAB_URL.format(kor, jed, od or rok), timeout=60), lo, hi))
+    for nace, od in (('B-E36', 2015), ('B_C_X_MIG_NRG', rok)):
+        time.sleep(1)
+        C.append(mies(get_json(FAB_CEN.format(nace, od), timeout=60), *FAB_CEN_GR))
+    X, R, M, T, B = C
+    wsp = lambda g: max(set(X.get(g, {})) & set(R.get(g, {})) & set(M.get(g, {})), default=None)   # noqa: E731 — ostatni miesiąc, który jest we wszystkich trzech miarach
+    n1 = wsp('EU')
+    for co, E in (('produkcja', X.get('EU') or {}), ('ceny', T.get('EU') or {})):
+        if n1 is None or not E or None in E or min(E) != osc_mies('2015-01') or len(E) != max(E) - min(E) + 1:
+            raise RuntimeError(f'Unia Europejska, {co}: luki albo inny początek')
+    P = {g: sdt_wiersz(X[g], n, R[g][n], M[g][n]) for g in sorted(X) if (n := wsp(g)) is not None and n1 - n <= FAB_STARE}
+    K = fab_ceny(T, B, max(T['EU']))
+    for co, W in (('produkcja', P), ('ceny', K)):
+        brak = [g for g in FAB_WYM if g not in W or (co == 'produkcja' and W[g][3] is None)]
+        if brak or len(W) < FAB_MIN:
+            raise RuntimeError(f'{co}: krajów {len(W)}, brak: {", ".join(brak) or "—"}')
+    st = prev if isinstance(prev, dict) else {}
+    return _v766_nowszy('Przemysł', prev, {'v': 1, 'at': NOW, 'src': 'Eurostat (sts_inpr_m, sts_inppd_m); Board of Governors of the Federal Reserve System (G.17), U.S. Bureau of Labor Statistics (PPI)', 'url': 'https://ec.europa.eu/eurostat/databrowser/view/sts_inpr_m',
+                                           'asof': (datetime.date((n1 + 1) // 12, (n1 + 1) % 12 + 1, 1) - datetime.timedelta(days=1)).isoformat(), 'od': '2015-01', 'p': {g: sdt_ciag(X[g], osc_mies(P[g][0])) for g in FAB_WYM}, 'kp': P,
+                                           'c': {g: [round(T[g][i], 1) + 0.0 if i in T[g] else None for i in range(2015 * 12, osc_mies(K[g][0]) + 1)] for g in FAB_WYM}, 'kc': K,
+                                           'us': osc_usa('Przemysł, produkcja USA', st, lambda: fab_us_prod(key)), 'uc': osc_usa('Przemysł, ceny USA', {'us': st.get('uc')}, lambda: fab_us_ceny(key))})
+
+
+def przemysl(key=''):
+    """v818: część przebiegu → META['ok']['przemysl']."""
+    META['ok']['przemysl'] = plyn_czesc('przemysl', 'Przemysł', lambda prev: build_przemysl(key, prev), FAB_DUE, FAB_PRZED, FAB_PO)
+
+
+ZRODLA_META.update({'przemysl': ('eurostat', 'fed-board', 'bls')})   # te same instytucje co dotąd — liczba źródeł bez zmian
+
+
+# ===================== v819: CYKL I SEZONOWOŚĆ (data/sezon.json) =====================
+# Ceny dzienne bitcoina i etheru z tego samego źródła co wycena (Coin Metrics Community, CC BY-NC 4.0), jedno zapytanie na dobę. Dwie rzeczy, bez żadnej prognozy:
+#  (1) cykl: cena bitcoina po każdym halvingu podzielona przez cenę z dnia halvingu — co 10 dni, ten sam dzień wcześniejszych cykli i najwyższa cena w dwa lata po halvingu (we wszystkich czterech cyklach szczyt między 371. a 546. dniem);
+#  (2) sezonowość: zmiana ceny w każdym miesiącu od 2013 r. (ether od 2016 r.), z ostatniego dnia miesiąca do ostatniego dnia następnego; ostatni miesiąc może trwać (asof w środku miesiąca). `los` mówi, czy różnice między miesiącami są większe niż z przypadku.
+# Druga para oczu w tym samym przebiegu: ostatni dzień 36 miesięcy porównany z cenami giełdy z pliku krypto-dzien (sprawdzone 27.12.2026: różnica najwyżej 0,43%).
+import random as _sez_rnd   # biblioteka standardowa: próba przypadku z ustalonym ziarnem (wynik powtarzalny)
+SEZ_URL = CM_API + 'timeseries/asset-metrics?assets=btc,eth&metrics=PriceUSD&frequency=1d&start_time=2012-11-01&page_size=10000&paging_from=start'
+SEZ_HALV = ('2012-11-28', '2016-07-09', '2020-05-11', '2024-04-20')   # bloki 210 000, 420 000, 630 000 i 840 000; następny (1 050 000) dopiero w 2028 r. — wtedy dopisać dzień
+SEZ_OD = {'btc': 2013, 'eth': 2016}
+SEZ_KROK, SEZ_SZCZYT, SEZ_CYKL = 10, 730, 1460
+SEZ_ROZN = 5.0                                             # o ile % cena ostatniego dnia miesiąca może się różnić od ceny giełdy
+SEZ_ATTR = 'Source: Coin Metrics Community Network Data (https://coinmetrics.io), licensed under CC BY-NC 4.0 (https://creativecommons.org/licenses/by-nc/4.0/). Monthly changes and multiples of the halving-day price computed by CapitalFlowAI. Coin Metrics does not endorse this site.'
+SEZ_DUE, SEZ_PRZED, SEZ_PO = (2, 2, 30), 24 * 60, 3 * 60   # dzień D jest gotowy w dobie D+1 ok. 1:00–4:30 UTC
+
+
+def sez_ceny(strony=4):
+    """→ {aktywo: {dzień: cena USD}} do wczoraj włącznie; luka dłuższa niż 2 dni, cena spoza granic albo urwane strony = wyjątek."""
+    url, out = SEZ_URL, {'btc': {}, 'eth': {}}
+    for _ in range(strony):
+        time.sleep(CM_PAGE_SLEEP)
+        j = get_json(url, timeout=60)
+        for r in (j.get('data') if isinstance(j, dict) else None) or []:
+            a, d, v = r.get('asset'), str(r.get('time'))[:10], _num(r.get('PriceUSD'))
+            if a in out and _cm_day(d) and d < NOW[:10] and v is not None:
+                if not 0.2 <= v <= 1e7:
+                    raise RuntimeError(f'{a} {d}: cena {v} poza zakresem')
+                out[a][d] = v
+        url = j.get('next_page_url') if isinstance(j, dict) else None
+        if not url:
+            break
+        if not str(url).startswith(CM_API):
+            raise RuntimeError('następna strona pod innym adresem')
+    else:
+        raise RuntimeError('za dużo stron')
+    for a, X in out.items():
+        D = [datetime.date.fromisoformat(d) for d in sorted(X)]
+        if len(D) < 2000 or any((q - p).days > 2 for p, q in zip(D, D[1:])):
+            raise RuntimeError(f'{a}: dni {len(D)} albo luka w cenach')
+    return out
+
+
+def sez_miesiace(X, od):
+    """{rok: [12 zmian w % albo None]}: ostatni dzień miesiąca wobec ostatniego dnia poprzedniego."""
+    K = {}
+    for d in sorted(X):
+        K[osc_mies(d[:7])] = X[d]
+    return {str(r): [round((K[n] / K[n - 1] - 1) * 100, 1) + 0.0 if (n := r * 12 + i) in K and n - 1 in K else None for i in range(12)] for r in range(od, max(K) // 12 + 1)}
+
+
+def sez_cykle(X):
+    """→ (dni od ostatniego halvingu, [{d, p, t, x, xd, s}]): t = cena tego samego dnia cyklu, x i xd = szczyt w dwa lata po halvingu, s = co 10 dni; wszystko jako krotność ceny z dnia halvingu."""
+    H, last = [datetime.date.fromisoformat(d) for d in SEZ_HALV], datetime.date.fromisoformat(max(X))
+    n, C = (last - H[-1]).days, []
+    for i, h in enumerate(H):
+        kon = min(last, H[i + 1] if i + 1 < len(H) else last)
+        w = {k: X[d] for k in range(min(SEZ_CYKL, (kon - h).days) + 1) if (d := (h + datetime.timedelta(days=k)).isoformat()) in X}
+        if 0 not in w:
+            raise RuntimeError(f'brak ceny z dnia halvingu {h}')
+        x, xd = max((v, -k) for k, v in w.items() if k <= SEZ_SZCZYT)
+        C.append({'d': h.isoformat(), 'p': round(w[0], 2), 't': round(w[n] / w[0], 4) if n in w else None, 'x': round(x / w[0], 4), 'xd': -xd, 's': [round(w[k] / w[0], 4) if k in w else None for k in range(0, max(w) + 1, SEZ_KROK)]})
+    return n, C
+
+
+def sez_los(M, asof, prob=2000):
+    """Jak często (0–1) losowe przestawienie tych samych zmian daje co najmniej tak duży rozstęp udziału wzrostów między miesiącami; trwający miesiąc pominięty. 27.12.2026: bitcoin 0,85, ether 0,71 — czyli zwykły przypadek."""
+    trwa = asof[:7] if (datetime.date.fromisoformat(asof) + datetime.timedelta(days=1)).isoformat()[:7] == asof[:7] else ''
+    R = [(i, v > 0) for r in sorted(M) for i, v in enumerate(M[r]) if v is not None and f'{r}-{i + 1:02d}' != trwa]
+    n, V, los = [sum(1 for i, _ in R if i == k) for k in range(12)], [v for _, v in R], _sez_rnd.Random(819)
+
+    def rozstep(V):
+        u = [0] * 12
+        for (i, _), v in zip(R, V):
+            u[i] += v
+        w = [a / b for a, b in zip(u, n) if b]
+        return max(w) - min(w)
+    o, ile = rozstep(V), 0
+    for _ in range(prob):
+        los.shuffle(V); ile += rozstep(V) >= o - 1e-9
+    return round(ile / prob, 3)
+
+
+def sez_zgodne(X, kd):
+    """Ostatnie dni miesięcy wobec cen giełdy (krypto-dzien): → największa różnica w % albo None, gdy nie ma czego porównać."""
+    mx = None
+    for a, s in (('btc', 'BTC'), ('eth', 'ETH')):
+        G = {r[0]: r[1] for r in (((kd or {}).get('q') or {}).get(s) or {}).get('d') or [] if isinstance(r, list) and len(r) > 1 and _isnum(r[1]) and r[1] > 0}
+        for d in G:
+            if d in X[a] and (datetime.date.fromisoformat(d) + datetime.timedelta(days=1)).day == 1:
+                mx = max(mx or 0.0, abs(X[a][d] / G[d] - 1) * 100)
+    return mx
+
+
+def build_sezon(prev=None):
+    X = sez_ceny()
+    r = sez_zgodne(X, SAVED.get('krypto-dzien') or previous('krypto-dzien'))
+    if r is not None and r > SEZ_ROZN:
+        raise RuntimeError(f'ceny różnią się od giełdy o {r:.1f}%')
+    n, C = sez_cykle(X['btc']); asof, M = min(max(X['btc']), max(X['eth'])), {a: sez_miesiace(X[a], SEZ_OD[a]) for a in ('btc', 'eth')}
+    return _v766_nowszy('Cykl i sezonowość', prev, {'v': 1, 'at': NOW, 'src': 'Coin Metrics Community Network Data (PriceUSD)', 'url': 'https://docs.coinmetrics.io/api/v4/', 'license': 'CC BY-NC 4.0', 'attribution': SEZ_ATTR,
+                                                    'asof': asof, 'n': n, 'krok': SEZ_KROK, 'c': C, 'm': M, 'los': sez_los(M['btc'], asof)})
+
+
+def sezon():
+    """v819: część przebiegu → META['ok']['sezon']."""
+    META['ok']['sezon'] = plyn_czesc('sezon', 'Cykl i sezonowość', build_sezon, SEZ_DUE, SEZ_PRZED, SEZ_PO)
+
+
+ZRODLA_META.update({'sezon': 'coinmetrics'})   # ta sama instytucja co dotąd — liczba źródeł bez zmian
+
+
+# ===================== v820: CENTRA DANYCH I TECHNOLOGIE W USA (data/centra-danych.json) =====================
+# (1) co miesiąc: prywatne budowy w USA (Biuro Spisu Ludności, plik .xlsx z całą historią od 1993 r.), mln USD w skali roku, po wyrównaniu sezonowym, w cenach bieżących: centra danych, zwykłe biura, energia elektryczna, fabryki elektroniki
+#     i całość bez mieszkań. Budynki z instalacjami, bez serwerów. Kolumny po nazwie, nie po numerze; suma biur musi się zgadzać (od 2014 r. najwyżej 1,1% różnicy). Dwa ostatnie miesiące są wstępne i bywają poprawiane.
+#     Sprawdzone 27.12.2026 (X 2026): centra danych 105,2 mld USD, +93,9% rok do roku — tyle samo podał urząd i prasa.
+# (2) co kwartał (`us`): wydatki firm na sprzęt informatyczny i oprogramowanie (Biuro Analiz Ekonomicznych, przez FRED) i ich udział w PKB od 1995 r. III kw. 2026: 1779,7 mld USD, +24,8%. Awaria tej części = poprzedni odczyt (osc_usa).
+CDA_URL = 'https://www.census.gov/construction/c30/xlsx/privsatime.xlsx'
+CDA_KOL = {'n': 'Nonresidential', 'b': 'General', 'd': 'Data center', 'e': 'Electric', 'f': 'Computer/electronic/electrical'}
+CDA_BIURA = ('Office', 'General', 'Data center', 'Financial')
+CDA_GR = {'n': (1e5, 5e6), 'b': (5e3, 5e5), 'd': (5e2, 3e6), 'e': (1e4, 2e6), 'f': (3e2, 1e6)}   # mln USD
+CDA_OD, CDA_SKOK, CDA_ROZN = 2014 * 12, 0.75, 0.03          # od 2014 r. największa zmiana w miesiącu: 71% (fabryki elektroniki, VII 2015, z małej kwoty)
+CDA_DUE, CDA_PRZED, CDA_PO = (62, 15, 0), 24 * 60, 3 * 60   # miesiąc wychodzi pierwszego dnia roboczego, dwa miesiące później, o 10:00 czasu wschodniego
+OSC_US.update({'A679RC1Q027SBEA': (100.0, 20000.0), 'GDP': (5000.0, 200000.0)})
+CDA_MIES = {m: i for i, m in enumerate('Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split())}
+
+
+def cda_plik(b):
+    """Plik urzędu → {część: {numer miesiąca: mln USD}} od 2014 r.; inny układ, luka, suma biur się nie zgadza albo skok = wyjątek."""
+    R = _xlsx_rows(b, 'Private SA')
+    czysty = lambda s: re.sub(r'\s*/\s*', '/', re.sub(r'\s+', ' ', str(s).replace('_x000D_', ' '))).strip()   # noqa: E731
+    G = next(({czysty(v): k for k, v in reversed(list(r.items()))} for r in R.values() if czysty(r.get(1)) == 'Date'), None)
+    if not G or any(n not in G for n in (*CDA_KOL.values(), *CDA_BIURA)):
+        raise RuntimeError('inny układ kolumn w pliku budów')
+    X, B = {k: {} for k in CDA_KOL}, []
+    for r in R.values():
+        m = re.fullmatch(r'([A-Z][a-z]{2})-(\d\d)[a-z]?', czysty(r.get(1)))
+        if not m or m.group(1) not in CDA_MIES:
+            continue
+        n = (2000 + int(m.group(2)) - (100 if int(m.group(2)) > 80 else 0)) * 12 + CDA_MIES[m.group(1)]
+        if n < CDA_OD:
+            continue
+        for k, nz in CDA_KOL.items():
+            v = _num(r.get(G[nz]))
+            if v is None or not CDA_GR[k][0] <= v <= CDA_GR[k][1]:
+                raise RuntimeError(f'{nz}, {osc_mc(n)}: {v} poza zakresem')
+            X[k][n] = v
+        o, *cz = (_num(r.get(G[nz])) for nz in CDA_BIURA)
+        B.append(None in (o, *cz) or abs(sum(cz) / o - 1) > CDA_ROZN)
+    M = sorted(X['d'])
+    if len(M) < 150 or M[0] != CDA_OD or M[-1] - M[0] != len(M) - 1 or any(B):
+        raise RuntimeError(f'miesięcy {len(M)}, zła suma biur {sum(B)}')
+    if zle := [k for k, x in X.items() if abs(x[M[-1]] / x[M[-2]] - 1) > CDA_SKOK]:
+        raise RuntimeError(f'niewiarygodny skok: {zle}')
+    return X
+
+
+def cda_us(key):
+    """Kwartał, mld USD w skali roku, zmiana rok do roku %, udział w PKB % od 1995 r."""
+    I = osc_fred('A679RC1Q027SBEA', key, '1995-01')
+    time.sleep(1)
+    P = osc_fred('GDP', key, '1995-01'); K = sorted(set(I) & set(P)); n = K[-1]
+    if any(b - a != 3 for a, b in zip(K, K[1:])) or len(K) < 100:
+        raise RuntimeError(f'kwartałów {len(K)} albo luka')
+    v = [round(I[k] / P[k] * 100, 2) for k in K]
+    if not all(1.5 <= x <= 20 for x in v):
+        raise RuntimeError(f'udział w PKB poza zakresem: {min(v)}–{max(v)}')
+    return {'m': zys_kw(n // 3), 'a': round(I[n], 1), 'r': round((I[n] / I[n - 12] - 1) * 100, 1) + 0.0, 'od': zys_kw(K[0] // 3), 'v': v}
+
+
+def build_centra_danych(key, prev=None):
+    st = prev if isinstance(prev, dict) and prev.get('v') == 1 else None
+    X = cda_plik(get_bytes(CDA_URL, timeout=60)); n = max(X['d'])
+    return _v766_nowszy('Centra danych', st, {'v': 1, 'at': NOW, 'src': 'U.S. Census Bureau (Construction Spending, private, SAAR); U.S. Bureau of Economic Analysis (A679RC, GDP) via FRED', 'url': CDA_URL,
+                                              'asof': (datetime.date((n + 1) // 12, (n + 1) % 12 + 1, 1) - datetime.timedelta(days=1)).isoformat(), 'm': osc_mc(n), 'od': osc_mc(CDA_OD), 's': {k: [round(x[i]) for i in sorted(x)] for k, x in X.items()},
+                                              'k': {k: [round(x[n]), round((x[n] / x[n - 12] - 1) * 100, 1) + 0.0] for k, x in X.items()}, 'us': osc_usa('Sprzęt i oprogramowanie, USA', st, lambda: cda_us(key))})
+
+
+def centra_danych(key=''):
+    """v820: część przebiegu → META['ok']['centra_danych']."""
+    META['ok']['centra_danych'] = plyn_czesc('centra-danych', 'Centra danych', lambda prev: build_centra_danych(key, prev), CDA_DUE, CDA_PRZED, CDA_PO)
+
+
+ZRODLA_META.update({'centra_danych': ('census', 'bea')})   # te same instytucje co dotąd — liczba źródeł bez zmian
+
+
+# ===================== v821: BUDŻET USA I ODSETKI (data/budzet-usa.json) =====================
+# Skarb USA, otwarte dane bez klucza: (1) miesięczne sprawozdanie, tabela 9 (wpływy i wydatki według działów, od III 2015, mln USD, kasowo) — wychodzi ok. 8. dnia roboczego następnego miesiąca o 14:00 czasu wschodniego;
+#  (2) średnie oprocentowanie całego długu, co miesiąc od 2001 r. (`r`, własny miesiąc; awaria = poprzedni odczyt). Suma działów musi dać sumę z tabeli (od 2015 r. co do dolara).
+# Sprawdzone 27.12.2026 (XI 2026): wpływy 357,1, wydatki 539,7, deficyt 182,6 mld USD jak w komunikacie Skarbu; 12 miesięcy: odsetki netto 1083 mld USD, czyli 20,1% wpływów.
+BDU_BAZA = 'https://api.fiscaldata.treasury.gov/services/api/fiscal_service/'
+BDU_URL = BDU_BAZA + 'v1/accounting/mts/mts_table_9?fields=record_date,classification_desc,current_month_rcpt_outly_amt,line_code_nbr&sort=record_date&page[size]=10000'
+# Uwaga: sortować wolno tylko po polach z listy „fields” — inaczej 404 (sprawdzone 27.12.2026).
+BDU_PRO = BDU_BAZA + 'v2/accounting/od/avg_interest_rates?fields=record_date,security_desc,avg_interest_rate_amt&filter=security_desc:eq:Total%20Interest-bearing%20Debt&sort=record_date&page[size]=1000'
+BDU_NAZ = {120: 'Total', 340: 'Total', 320: 'Net Interest', 100: 'Customs Duties', 140: 'National Defense', 240: 'Health', 250: 'Medicare', 260: 'Income Security', 270: 'Social Security', 280: 'Veterans Benefits and Services'}
+BDU_SZ = {'i': 320, 'w': 120, 'o': 340, 'c': 100, 'z': 140}  # szeregi: odsetki netto, wpływy, wydatki, cła, wojsko
+BDU_DZ = (270, 250, 240, 320, 140, 260, 280)                 # działy wydatków pokazane osobno, reszta razem
+BDU_WPL, BDU_WYD = (20, 30, 50, 60, 70, 80, 90, 100, 110), (*range(140, 301, 10), 320, 330)
+BDU_GR = {'i': (-5e4, 5e5), 'w': (5e4, 3e6), 'o': (1e5, 3e6), 'c': (-2e5, 2e5), 'z': (1e4, 5e5)}   # mln USD w miesiącu; od 2015 r. odsetki netto bywały na minusie (najmniej -17,0 mld), cła przy zwrotach też (-25,6 mld)
+BDU_DUE, BDU_PRZED, BDU_PO = (42, 19, 30), 24 * 60, 3 * 60
+
+
+def bdu_ciag(P, etykieta, ile):
+    """{numer miesiąca: …} bez luki i dość długi, inaczej wyjątek → lista miesięcy."""
+    M = sorted(P)
+    if len(M) < ile or None in M or M[-1] - M[0] != len(M) - 1:
+        raise RuntimeError(f'{etykieta}: miesięcy {len(M)} albo luka')
+    return M
+
+
+def bdu_tabela(J):
+    """→ {numer miesiąca: {kod działu: mln USD}} po sprawdzeniu nazw i sum."""
+    T, N = {}, {}
+    if ((J.get('meta') or {}).get('total-count') or 0) > len(J.get('data') or []):
+        raise RuntimeError('budżet USA: niepełna odpowiedź')
+    for r in J.get('data') or []:
+        n, k, v = osc_mies(str(r.get('record_date'))[:7]), int(_num(r.get('line_code_nbr')) or 0), _num(r.get('current_month_rcpt_outly_amt'))
+        T.setdefault(n, {})[k] = None if v is None else v / 1e6; N.setdefault(k, set()).add(str(r.get('classification_desc')).strip())
+    if zle := [k for k, nz in BDU_NAZ.items() if N.get(k) != {nz}]:
+        raise RuntimeError(f'budżet USA: inne nazwy działów {zle}')
+    for n, r in T.items():
+        for cz, s in ((BDU_WPL, 120), (BDU_WYD, 340)):
+            if any(r.get(k) is None for k in (*cz, s)) or abs(sum(r[k] for k in cz) - r[s]) > 1:
+                raise RuntimeError(f'budżet USA, {n and osc_mc(n)}: działy nie dają sumy')
+        for k, (lo, hi) in BDU_GR.items():
+            if not lo <= r[BDU_SZ[k]] <= hi:
+                raise RuntimeError(f'budżet USA, {osc_mc(n)}: {k} = {r[BDU_SZ[k]]:.0f} poza zakresem')
+    return T
+
+
+def bdu_oproc(prev):
+    """Średnie oprocentowanie długu: nowe albo poprzednie."""
+    st = (prev or {}).get('r') if isinstance(prev, dict) else None
+    try:
+        X = {osc_mies(str(r.get('record_date'))[:7]): _num(r.get('avg_interest_rate_amt')) for r in get_json(BDU_PRO, timeout=60).get('data') or [] if r.get('security_desc') == 'Total Interest-bearing Debt'}
+        M = bdu_ciag(X, 'oprocentowanie długu', 250)
+        if any(X[n] is None or not 0.3 <= X[n] <= 15 for n in M) or any(abs(X[n] - X[n - 1]) > 1 for n in M[1:]):   # od 2001 r. największa zmiana w miesiącu: 0,21 pkt
+            raise RuntimeError('oprocentowanie długu poza zakresem')
+        if isinstance(st, dict) and str(st.get('m')) > osc_mc(M[-1]):
+            raise RuntimeError('oprocentowanie długu: starsza odpowiedź')
+        return {'m': osc_mc(M[-1]), 'od': osc_mc(M[0]), 'v': [round(X[n], 3) for n in M]}
+    except Exception as e:  # noqa
+        META['errors'].append(mask(f'Budżet USA: {e}')[:200])
+        return st if isinstance(st, dict) else None
+
+
+def build_budzet_usa(prev=None):
+    T = bdu_tabela(get_json(BDU_URL, timeout=90)); M = bdu_ciag(T, 'budżet USA', 120); n = M[-1]
+    s12 = lambda k, b: sum(T[b - i][k] for i in range(12))   # noqa: E731
+    return _v766_nowszy('Budżet USA', prev, {'v': 1, 'at': NOW, 'src': 'U.S. Department of the Treasury, Fiscal Data (Monthly Treasury Statement, table 9; Average Interest Rates)', 'url': 'https://fiscaldata.treasury.gov/datasets/monthly-treasury-statement/',
+                                             'asof': (datetime.date((n + 1) // 12, (n + 1) % 12 + 1, 1) - datetime.timedelta(days=1)).isoformat(), 'm': osc_mc(n), 'od': osc_mc(M[0]), 's': {k: [round(T[i][c]) for i in M] for k, c in BDU_SZ.items()},
+                                             'd': [[c, round(s12(c, n)), round(s12(c, n - 12))] for c in BDU_DZ], 'r': bdu_oproc(prev)})
+
+
+def budzet_usa():
+    """v821: część przebiegu → META['ok']['budzet_usa']."""
+    META['ok']['budzet_usa'] = plyn_czesc('budzet-usa', 'Budżet USA', build_budzet_usa, BDU_DUE, BDU_PRZED, BDU_PO)
+
+
+ZRODLA_META.update({'budzet_usa': 'skarb-usa'})   # ta sama instytucja co dotąd — liczba źródeł bez zmian
+
+
+# ===================== v822: ODSETKI OD DŁUGU W UNII (data/odsetki-ue.json) =====================
+# Urząd statystyczny UE, kwartalne rachunki sektora publicznego (gov_10q_ggnfa, S13, mln EUR, bez korekty sezonowej): odsetki zapłacone (D41PAY) i wszystkie wpływy (TR); liczymy sumy czterech kwartałów, więc sezonowość znika.
+# Sprawdzone 27.12.2026 (II kw. 2026): Polska 24,5 mld EUR = 5,8% wpływów, Unia 4,2%, Węgry 8,8%, Włochy 8,2%, Niemcy 2,4%. Dania nie podaje świeżych liczb i wypada sama.
+ODU_URL = PLA_BAZA + 'gov_10q_ggnfa?format=JSON&lang=EN&s_adj=NSA&unit=MIO_EUR&sector=S13&na_item=D41PAY&na_item=TR&sinceTimePeriod=2010-Q1'
+ODU_KR = {k: g for k, g in PLA_KR.items() if g not in ('IS', 'NO')}   # sama Unia
+ODU_WYM, ODU_H, ODU_MIN, ODU_GR = ('EU', 'PL', 'DE', 'IT', 'FR', 'ES'), ('EU', 'PL', 'DE', 'IT'), 20, (0.0, 45.0)   # od 2010 r. największy udział w Unii: 17,2% (Grecja 2011)
+ODU_DUE, ODU_PRZED, ODU_PO = (201, 10, 0), 3 * 24 * 60, 12 * 60   # ok. 21. dnia: I, IV, VII i X
+
+
+def odu_udzial(O, W, n):
+    """Odsetki jako % wpływów w czterech kwartałach do n: (udział, odsetki mln EUR) albo None, gdy brakuje kwartału."""
+    a, b = [O.get(n - i) for i in range(4)], [W.get(n - i) for i in range(4)]
+    if None in a or None in b or sum(b) <= 0:
+        return None
+    u = sum(a) / sum(b) * 100
+    if not ODU_GR[0] <= u <= ODU_GR[1]:
+        raise RuntimeError(f'odsetki w Unii, {zys_kw(n)}: {u:.1f}% wpływów')
+    return u, sum(a)
+
+
+def build_odsetki_ue(prev=None):
+    V, ids, _st = parse_jsonstat(get_json(ODU_URL, timeout=60))
+    ip, ig, it = (ids.index(x) for x in ('na_item', 'geo', 'time'))
+    T = {}
+    for k, v in V.items():
+        n, g = zys_q(k[it]), ODU_KR.get(k[ig])
+        if g and v is not None and n is not None:
+            T.setdefault(g, {}).setdefault(k[ip], {})[n] = float(v)
+    O, W = ({g: T[g].get(p) or {} for g in T} for p in ('D41PAY', 'TR'))
+    n = max(set(O.get('EU') or {}) & set(W.get('EU') or {}), default=None)
+    if n is None:
+        raise RuntimeError('odsetki w Unii: brak sumy Unii')
+    od, K = 2010 * 4 + 3, {}
+    for g in sorted(T):
+        a, b = odu_udzial(O[g], W[g], n), odu_udzial(O[g], W[g], n - 4)
+        if a and b:
+            K[g] = [zys_kw(n), round(a[0], 1), round(b[0], 1), round(a[1])]
+    H = {g: [odu_udzial(O.get(g, {}), W.get(g, {}), i) for i in range(od, n + 1)] for g in ODU_H}
+    brak, s = [g for g in ODU_WYM if g not in K] + [f'historia {g}' for g in ODU_H if None in H[g]], sum(r[3] for g, r in K.items() if g != 'EU')
+    if brak or len(K) < ODU_MIN:
+        raise RuntimeError(f'odsetki w Unii: krajów {len(K)}, brak: {", ".join(brak) or "—"}')
+    if not 0.9 <= s / K['EU'][3] <= 1.02:
+        raise RuntimeError(f'odsetki w Unii: kraje razem {s:.0f}, Unia {K["EU"][3]} mln EUR')
+    return _v766_nowszy('Odsetki w Unii', prev, {'v': 1, 'at': NOW, 'src': 'Eurostat (gov_10q_ggnfa)', 'url': 'https://ec.europa.eu/eurostat/databrowser/view/gov_10q_ggnfa', 'asof': zys_asof(n), 'kw': zys_kw(n), 'od': zys_kw(od),
+                                                 'k': K, 'h': {g: [round(x[0], 1) for x in H[g]] for g in ODU_H}})
+
+
+def odsetki_ue():
+    """v822: część przebiegu → META['ok']['odsetki_ue']."""
+    META['ok']['odsetki_ue'] = plyn_czesc('odsetki-ue', 'Odsetki w Unii', build_odsetki_ue, ODU_DUE, ODU_PRZED, ODU_PO)
+
+
+ZRODLA_META.update({'odsetki_ue': 'eurostat'})   # ta sama instytucja co dotąd — liczba źródeł bez zmian
 
 
 # ===================== v360 (ETF_ZAPAS): zapas dziennych przepływów ETF krypto z plików emitenta + wstrzymanie po blokadzie 403 =====================

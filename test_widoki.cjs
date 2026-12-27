@@ -42250,7 +42250,7 @@ test('v789: dług państw i ceny mieszkań — kafle, zdania, wykresy krajów i 
   const bez = mk('pl', {mieszkania: M}).txt('mie'); assert.ok(/Chiny — brak/i.test(bez) && !/stats\.gov\.cn/.test(bez) && !/Chiny \(/.test(bez), bez);
   const e = mk('en', {'dlug-panstw': D, mieszkania: M, 'mieszkania-chiny': C}), en = e.txt('dlp') + e.txt('mie'); assert.deepEqual(e.errs, []); assert.ok(/Public debt and budget balance .*Poland 66\.6% 2026 · a year earlier 59\.7%/.test(en) && /House prices around the world/.test(en) && !/[ąęółśżźć]|undefined|\{\w+\}/.test(en), en);
   for (const [k, zle] of [['dlp', {'dlug-panstw': {...D, rok: '2026'}}], ['dlp', {'dlug-panstw': {...D, k: {...K, PL: [1, null, 2, 3, 4]}}}], ['dlp', {}], ['mie', {mieszkania: {...M, k: {...MK, US: {q: '2026', n: 1}}}}], ['mie', {mieszkania: {...M, v: 2}}]]) assert.ok(/Dane chwilowo niedostępne/.test(mk('pl', zle).txt(k)), k);
-  assert.ok(html.includes("?lqBlock('dlp')+lqBlock('mie')+lqBlock('rec')+lqBlock('han')+lqBlock('upa')+lqBlock('zys')+lqBlock('ppw')+lqBlock('rbi')+lqBlock('abk')+lqBlock('kil')+lqBlock('sdt')+lqBlock('pla')+lqBlock('wdp')+lqBlock('osc')+lqBlock('pbu'):'';"));
+  assert.ok(html.includes("?lqBlock('dlp')+lqBlock('mie')+lqBlock('rec')+lqBlock('han')+lqBlock('upa')+lqBlock('zys')+lqBlock('ppw')+lqBlock('cda')+lqBlock('bdu')+lqBlock('odu')+lqBlock('rbi')+lqBlock('abk')+lqBlock('kil')+lqBlock('sdt')+lqBlock('fab')+lqBlock('pla')+lqBlock('wdp')+lqBlock('osc')+lqBlock('pbu'):'';"));
   const Saf = {DisplayNames: class { of(c) { return {CN: 'Chiny kontynentalne', HK: 'SRA Hongkong (Chiny)', MO: 'SRA Makau (Chiny)'}[c] || 'inny'; } }}; new Function('Intl', V741_DN)(Saf);
   assert.deepEqual(['CN', 'HK', 'MO', 'PL'].map(c => new Saf.DisplayNames(['pl-PL'], {type: 'region'}).of(c)), ['Chiny', 'Hongkong', 'Makau', 'inny'], 'jedna nazwa kraju w Safari, Chrome i Firefoksie'); assert.deepEqual(['CN', 'HK', 'MO'].map(c => new Saf.DisplayNames(['en-US'], {type: 'region'}).of(c)), ['China', 'Hong Kong', 'Macao']);
   assert.ok(html.includes(':root[data-theme="light"] img[src*="img/flagi/"]{outline:1px solid '), 'jasny motyw: flaga z białą częścią ma brzeg');
@@ -42638,7 +42638,7 @@ test('v803: kontrola strony i strażnik wersji otwierają każdą zakładkę str
 
 /* ===================== v805: oszczędności i inwestycje; pozwolenia na budowę ===================== */
 function v805Mk(L, P) {
-  const i0 = html.indexOf('/* ===================== v357 (zwiad 3): PŁYNNOŚĆ DOLARA'), i1 = html.indexOf('/* v815: koniec */', i0), g0 = html.indexOf("const GP={d:null},GP_KAF="), g1 = html.indexOf('function gpZdania(', g0); assert.ok(i0 > 0 && i1 > i0 && g0 > 0 && g1 > g0);
+  const i0 = html.indexOf('/* ===================== v357 (zwiad 3): PŁYNNOŚĆ DOLARA'), i1 = html.indexOf('/* v822: koniec */', i0), g0 = html.indexOf("const GP={d:null},GP_KAF="), g1 = html.indexOf('function gpZdania(', g0); assert.ok(i0 > 0 && i1 > i0 && g0 > 0 && g1 > g0);
   const f0 = html.indexOf('const NF={};'), f1 = html.indexOf('\n', html.indexOf('const k=LANG+d;', f0)), e0 = html.indexOf('const engNum='), k0 = html.indexOf('function kalPer('), n0 = html.indexOf('const rrNum='), r0 = html.indexOf('function instRow(');
   const errs = [], B = [], F = new Function('LANG', 'LOCALE', html.slice(f0, f1) + '\n' + html.slice(e0, html.indexOf('\n', e0)) + '\nreturn {nfmt, engNum};')(L, lq357.LOC);
   const api = new Function('t', 'escH', 'nfmt', 'engNum', 'engDate', 'instFoot', 'rrI', 'srvJSON', 'renderInst', 'zmOpen', '$', 'LANG', 'LOCALE', 'document', 'console', 'MutationObserver', 'wkBars', 'wkLines', 'kalLoc', 'suMon',
@@ -42740,7 +42740,7 @@ test('v811: płace i wolne miejsca pracy — cztery kafle, liczba miejsc w tysi�
   const m = {q: '2026-Q3', od: '2010-Q1', s: {EU: S(1.9), PL: [null, ...Array(66).fill(0.8)], DE: S(2.3)}, k: {...kr(a => ['2026-Q3', a === 'NL' ? 4 : 1.5, 1.6, 30000]), EU: ['2026-Q3', 1.9, 2, null], PL: ['2026-Q3', 0.8, 0.8, 94289], DE: ['2026-Q3', 2.3, 2.4, 945041], RO: ['2026-Q1', 0.5, null, 26851]}, us: {m: '2026-10', w: ['2026-10', 4.3, 4.5, 7114000], s: S(4.2)}};
   const D = {v: 1, at: '2026-12-27T08:20:00+00:00', asof: '2026-09-30', od: '2010-Q1', w: S(3.6), c: S(3.3), r: {EU: S(0.3), PL: S(2.7), DE: S(0.7)}, k, us: null, m}, zr = (z, L = 'pl') => { const R = v805Mk(L, {place: {...D, ...z}}), x = R.txt('pla'); assert.deepEqual(R.errs, []); return [x, R.B]; };
   const [x, B] = zr({});
-  assert.ok(/Płace i wolne miejsca pracy .* Płace \[PL\]Polska ?▲\+2,7% .*Wolne miejsca pracy \[PL\]Polska ?0,8% ?wszystkich miejsc pracy, Q3 2026 rok wcześniej 0,8% \[XM\]Unia Europejska ?1,9% ?wszystkich miejsc pracy, Q3 2026 rok wcześniej 2,0% \[DE\]Niemcy ?2,3% .*\[US\]Stany Zjednoczone ?4,3% ?wszystkich miejsc pracy, m10 2026 rok wcześniej 4,5%/.test(x), x);
+  assert.ok(/Płace i wolne miejsca pracy .* Płace \[PL\]Polska ?▲\+2,7% .*Wolne miejsca pracy \[PL\]Polska ?0,8% ?wszystkich miejsc pracy, Q3 2026 rok wcześniej 0,8% \[XM\]Unia Europejska ?1,9% ?wszystkich miejsc pracy, Q3 2026 rok wcześniej 2,0% \[DE\]Niemcy ?2,3% .*\[US\]USA ?4,3% ?wszystkich miejsc pracy, m10 2026 rok wcześniej 4,5%/.test(x), x);
   assert.ok(/Polska \(Q3 2026\): 94 tys\. wolnych miejsc pracy, czyli 0,8% wszystkich miejsc\. Rok wcześniej: 0,8%\. Unia Europejska \(Q3 2026\): wolne jest 1,9% wszystkich miejsc pracy\. Rok wcześniej: 2,0%\. USA \(m10 2026\): 7,1 mln wolnych miejsc pracy, czyli 4,3% wszystkich miejsc\. Rok wcześniej: 4,5%\. Najwięcej wolnych miejsc: Holandia 4,0%, Niemcy 2,3%, .*Najmniej: Rumunia 0,5%, Polska 0,8%/.test(x), x);
   assert.ok(!/undefined|NaN|null|\{\w+\}/.test(x), x); assert.equal(B.length, 5); const a = B.find(b => b.X.length === 4 && b.X[0].d && b.X[3].cls === 'dm-us'), b = B.find(q => q.o.tone === 'lvl');
   assert.deepEqual([a.X.map(s => s.d.length), a.o.dt(a.X[3].d[66][0]), b.X.length], [[67, 66, 67, 67], 'Q3 2026', 23]); assert.ok(/Rumunia Q1 2026/.test(b.X.map(r => lq357.txt(r.l)).join('|')));
@@ -42930,4 +42930,136 @@ test('v817: kontrola na ekranie komputera zna nazwy, których używa strona', ()
   const w = L => F(L, g).nachodza(sek(L));
   assert.equal(w([a, b, stara, pas]), '', 'karty obok siebie, zwinięte i przypięte do okna się nie liczą'); assert.equal(w([a, b, c]), 'A ↔ C (500×10 px)');
   assert.equal(w([el('D', 0, 40, 300, 90)]), 'nagłówek strony ↔ D (300×20 px)'); const d = el('całość', 0, 70, 900, 500, { dzieci: [a, b] }); assert.deepEqual(F([], g).karty(sek([d, a, b])).map(x => x.n), ['A', 'B'], 'liczą się karty, nie ich ramy');
+});
+
+
+/* ===================== v818: przemysł — produkcja i ceny producentów ===================== */
+const v818Dane = () => {
+  const r = (n, a, b) => Array.from({length: n}, (_, i) => i < n - 1 ? a : b), kr = w => Object.fromEntries('AT BE CZ DK ES FI FR HU NL PT SE SI SK LT LV EE BG'.split(' ').map(a => [a, w]));
+  return {przemysl: {v: 1, at: '2026-12-27T13:00:00+00:00', asof: '2026-10-31', od: '2015-01', p: {EU: r(142, 100, 101.6), PL: r(142, 100, 131.2), DE: r(142, 100, 85.1)},
+    kp: {...kr(['2026-10', 1, 0.2, 5]), EU: ['2026-10', 0.5, 0, 1.6], PL: ['2026-10', 1, -1.4, 31.2], DE: ['2026-10', -2.8, -3.2, -14.9], IE: ['2026-10', -1.5, 11.5, null], HU: ['2026-10', 12.3, 2.8, 6.1]},
+    c: {EU: r(142, 2, 12.7), PL: r(142, 2, 9.9), DE: r(143, 2, 8.5)}, kc: {...kr(['2026-10', 7, 3]), EU: ['2026-10', 12.7, 3.8], PL: ['2026-10', 9.9, 2.3], DE: ['2026-11', 8.5, 3.6], IE: ['2026-11', 36.4, 3.6], LU: ['2026-11', -0.2, null]},
+    us: {m: '2026-11', w: ['2026-11', 1.8, -0.1, 1], v: [...r(129, 100, 101), null, ...r(13, 101, 101)]}, uc: {m: '2026-11', w: ['2026-11', 5.7, null], v: r(143, 2, 5.7)}}};
+};
+test('v818: przemysł — dwa rzędy kafli (produkcja i ceny), zdania z cenami bez energii, dwa wykresy linii i dwa słupków; bez USA i zły plik', () => {
+  const D = v818Dane(), F = D.przemysl, R = v805Mk('pl', D), x = R.txt('fab'); assert.deepEqual(R.errs, []);
+  assert.ok(/Produkcja ?\[PL\]Polska ?▲\+1,0% ?rok do roku, m10 2026 miesiąc do miesiąca −1,4% \[XM\]Unia Europejska ?▲\+0,5% ?.*\[DE\]Niemcy ?▼−2,8% .*\[US\]USA ?▲\+1,8% ?rok do roku, m11 2026/.test(x), x);
+  assert.ok(/Ceny producentów ?\[PL\]Polska ?9,9% ?rok do roku, m10 2026 bez energii 2,3% \[XM\]Unia Europejska ?12,7% ?.*bez energii 3,8% \[DE\]Niemcy ?8,5% ?rok do roku, m11 2026 bez energii 3,6% \[US\]USA ?5,7% ?rok do roku, m11 2026 (?!bez)/.test(x), x);
+  assert.ok(x.includes('Polska (m10 2026): fabryki produkują o 1,0% więcej niż rok wcześniej. Od 2019 roku: wzrost o 31,2%. Ceny producentów są wyższe o 9,9% niż rok wcześniej, a bez energii wyższe o 2,3%.'), x);
+  assert.ok(x.includes('Niemcy (m10 2026): fabryki produkują o 2,8% mniej niż rok wcześniej. Od 2019 roku: spadek o 14,9%. Ceny producentów (m11 2026) są wyższe o 8,5% niż rok wcześniej, a bez energii wyższe o 3,6%.') && x.includes('USA (m11 2026): fabryki produkują o 1,8% więcej niż rok wcześniej. Od 2019 roku: wzrost o 1,0%. Ceny producentów są wyższe o 5,7% niż rok wcześniej.'), 'inny miesiąc cen jest podany; ' + x);
+  assert.ok(/Produkcja rośnie w 18 z 20 krajów Europy\. Najszybciej: Węgry \+12,3%, .*Najmocniej spada: Niemcy −2,8%, Irlandia −1,5%\./.test(x) && /najwyższa: Irlandia 36,4%, Polska 9,9%, Niemcy 8,5%\. Najniższa: Luksemburg −0,2%/.test(x), x);
+  assert.ok(!/undefined|NaN|null|\{\w+\}/.test(x), x); assert.equal(R.B.length, 4); const [a, b, c, d] = R.B; assert.deepEqual([a.X.map(s => [s.cls, s.d.length]), a.o.zero, b.X.map(s => s.d.length), b.o.zero], [[['dm-xm', 142], ['dm-pl', 142], ['dm-cn', 142], ['dm-us', 142]], false, [142, 142, 143, 143], true], 'brak miesiąca nie jest zerem');
+  assert.deepEqual([c.X.length, c.o.tone, d.X.length, d.o.tone], [22, '', 23, 'lvl'], 'wzrost cen nie jest dobrą wiadomością, więc bez zielonego');
+  const zm = (z, l = 'pl') => { const r = v805Mk(l, {przemysl: {...F, ...z}}), s = r.txt('fab'); assert.deepEqual(r.errs, []); return [s, r.B]; };
+  const [y, B] = zm({us: null}); assert.ok(/USA: Ceny producentów \(m11 2026\) są wyższe o 5,7%/.test(y) && /\[US\]USA ?— /.test(y) && B[0].X.length === 3 && B[1].X.length === 4, y);
+  const [w] = zm({us: null, uc: null}); assert.ok(!/USA[ :(]*(m11|Ceny)/.test(w), w);
+  const z0 = zm({kc: {...F.kc, PL: ['2026-10', 0.04, -0.3]}, kp: {...F.kp, PL: ['2026-10', 0, 0, null]}})[0]; assert.ok(z0.includes('Polska (m10 2026): fabryki produkują tyle samo co rok wcześniej. Ceny producentów są takie same jak rok wcześniej, a bez energii niższe o 0,3%.'), z0);
+  const en = zm({}, 'en')[0]; assert.ok(/Industry .*Poland \(m10 2026\): factories produce 1\.0% more than a year earlier\. Since 2019: up 31\.2%\. Producer prices are 9\.9% higher than a year earlier, and 2\.3% higher excluding energy\./.test(en) && !/[ąęśżźć]|undefined|\{\w+\}/.test(en), en);
+  for (const z of [null, {od: 'x'}, {p: {EU: F.p.EU}}, {c: {EU: F.c.EU}}, {kp: {...F.kp, PL: ['2026-10', null, 1, 1]}}, {kc: {EU: F.kc.EU}}, {kc: {...F.kc, PL: ['2026-10', 1]}}, {us: {m: '2026-11'}}, {uc: {m: '2026-11'}}]) assert.ok(/Dane chwilowo niedostępne/.test(v805Mk('pl', z ? {przemysl: {...F, ...z}} : {}).txt('fab')), JSON.stringify(z));
+});
+
+
+/* ===================== v819: cykl i sezonowość (CRYPTO) ===================== */
+const v819 = (() => {
+  const i0 = html.indexOf('/* ===================== v819: CYKL I SEZONOWOŚĆ'), i1 = html.indexOf('/* v819: koniec */', i0); assert.ok(i0 > 0 && i1 > i0, 'blok v819 w stronie'); const B = html.slice(i0, i1);
+  const l0 = html.indexOf('const LOCALE='), LOC = new Function(html.slice(l0, html.indexOf('\n', l0)) + '\nreturn LOCALE;')();
+  const lata = (od, f) => Object.fromEntries(Array.from({length: 2027 - od}, (_, k) => [String(od + k), Array.from({length: 12}, (_, i) => f(od + k, i))]));
+  const plik = z => ({v: 1, at: '2026-12-27T03:30:00+00:00', asof: '2026-12-26', n: 980, krok: 10, los: 0.847,
+    c: [['2012-11-28', 12.33, 22.8954, 92.034, 371], ['2016-07-09', 651.94, 6.1199, 30.1262, 525], ['2020-05-11', 8591.65, 2.4652, 7.8613, 546], ['2024-04-20', 64907.99, 0.759, 1.9231, 534]].map(([d, p, t, x, xd]) => ({d, p, t, x, xd, s: [1, null, x, t]})),
+    m: {btc: lata(2013, (y, i) => y === 2026 && i === 11 ? -17.3 : i === 1 ? 12 : i === 8 ? -6 : (y + i) % 2 ? 4 : -4), eth: lata(2016, (y, i) => y === 2016 && i === 0 ? null : 25)}, ...z});
+  const mk = (L, j, now) => {
+    const NOW = Date.parse(now || '2026-12-27T12:00:00Z'), el = {innerHTML: '', hidden: true, querySelectorAll: () => [], querySelector: () => null}, W = [], G = {}, LD = {c: []}, iv = [];
+    class FD extends Date { constructor(...a) { if (a.length === 0) super(NOW); else super(...a); } static now() { return NOW; } }
+    const nf = (v, d) => { const s = Number(v).toFixed(d === undefined ? 0 : d); return L === 'pl' ? s.replace('.', ',') : s; };
+    new Function('$', 't', 'nfmt', 'escH', 'LOCALE', 'LANG', 'coinImg', 'icoWrap', 'instRow', 'dmUl', 'wkLines', 'srvJSON', 'SRV_GR', 'SRV_LD', 'document', 'MutationObserver', 'setInterval', 'Date', B)(
+      q => q === '#c-sezon' ? el : null, v96src.tFor(L), nf, v96src.escH, LOC, L, s => '[' + s + ']', x => x, (a, b, c, d) => `<div>${a} | ${b} | ${d}</div>`, X => X.map(x => `<li>${x}</li>`).join(''), (X, o) => { W.push({X, o}); return '<svg/>'; },
+      n => ({then: f => f(n === 'sezon' ? j : null)}), G, LD, {hidden: false, documentElement: {}}, function () { this.observe = () => {}; }, (f, ms) => iv.push(ms), FD);
+    return {el, W, G, LD, iv, txt: lq357.txt(el.innerHTML), h: el.innerHTML};
+  };
+  return {plik, mk, lata};
+})();
+test('v819: cykl i sezonowość — kafle, zdania, wykres czterech cykli i tabele miesięcy; trwający miesiąc nie wchodzi do statystyki; zły i stary plik', () => {
+  const R = v819.mk('pl', v819.plik()), x = R.txt; assert.equal(R.el.hidden, false); assert.deepEqual([R.G.sezon, R.LD.c.length], ['c', 1]);
+  assert.ok(x.includes('Dni od halvingu | 980 | ostatni halving: 20 kwietnia 2024') && x.includes('Cena wobec dnia halvingu | −24% | tego dnia w poprzednich cyklach: +2190%, +512%, +147%') && /Najwyższa cena cyklu \| ×1,9 \| 534 dni po halvingu ?w poprzednich cyklach: ×92, ×30, ×7,9/.test(x) && x.includes('Grudzień 2026 dotąd | −17% | wcześniej wzrost w 6 z 13 lat'), x);
+  assert.ok(x.includes('Od halvingu (20 kwietnia 2024) minęło 980 dni. Bitcoin kosztuje o 24% mniej niż wtedy. Tego samego dnia poprzednich cykli: +2190% (2012), +512% (2016), +147% (2020).') && x.includes('Każdy kolejny szczyt był słabszy, licząc od ceny z dnia halvingu: ×92 (2012), ×30 (2016), ×7,9 (2020), ×1,9 (2024). Szczyt przychodził od 371 do 546 dni po halvingu.'), x);
+  assert.ok(/Grudzień: bitcoin rósł w 6 z 13 lat, typowa zmiana −4%\. Styczeń: bitcoin rósł w 7 z 14 lat, typowa zmiana 0%\. ?Najczęściej rósł w miesiącach: luty \(14\/14\), .*Najrzadziej: wrzesień \(0\/14\)/.test(x), x);
+  assert.ok(x.includes('To nie jest sygnał: równie duże różnice między miesiącami wychodzą z samego przypadku w 85 na 100 prób.') && v819.mk('pl', v819.plik({los: 0.012})).txt.includes('rzadko wychodzą z przypadku (1 na 100 prób)'), x);
+  assert.ok(!/undefined|NaN|null|\{\w+\}|-0/.test(x), x);
+  const {X, o} = R.W[0]; assert.deepEqual([X.map(l => [l.n, l.cls, l.d.length]), X[3].d[0], o.dom, o.fmt(Math.log10(0.759)), o.fy(2), o.fy(-1), o.dt(980)], [[['2012', 'dm-xm', 3], ['2016', 'dm-n', 3], ['2020', 'dm-cn', 3], ['2024', 'dm-r', 3]], [0, 0], [-1, 2], '×0,76', '×100', '×0,1', 'dzień 980 po halvingu'], 'brak ceny nie jest punktem');
+  assert.ok(R.h.includes('<td class="dn s2 now">−17</td>') && (R.h.match(/ now"/g) || []).length === 4 && R.h.includes('<th scope="row">2016</th><td class="">—</td>') && x.includes('Wzrosty') && x.includes('6/13'), 'trwający miesiąc i trwający rok zaznaczone w obu tabelach, brak = kreska');
+  assert.ok(/<th scope="row">2016<\/th><td class="">—<\/td>.*?<td class="">—<\/td><\/tr>/.test(R.h), 'rok bez kompletu miesięcy nie ma wyniku całego roku');
+  const gr = v819.mk('pl', v819.plik({asof: '2026-12-31', n: 985}), '2027-01-01T09:00:00Z').txt; assert.ok(gr.includes('Grudzień 2026 | −17% | wcześniej wzrost w 6 z 14 lat') && gr.includes('Styczeń: bitcoin rósł'), 'skończony miesiąc bez „dotąd”; ' + gr);
+  const P = v819.plik(), rosn = v819.mk('pl', {...P, c: P.c.map((c, i) => i === 3 ? {...c, x: 9, t: 1.004} : c)}).txt; assert.ok(rosn.includes('Szczyty cykli, licząc od ceny z dnia halvingu: ×92') && !rosn.includes('Każdy kolejny') && rosn.includes('Bitcoin kosztuje tyle samo co wtedy.'), rosn);
+  const dl = v819.mk('pl', {...P, c: P.c.map((c, i) => i === 0 ? {...c, t: null} : c)}).txt; assert.ok(dl.includes('poprzednich cyklach: +512%, +147%') && !/2190/.test(dl), 'krótszy cykl bez tego dnia: bez liczby');
+  const en = v819.mk('en', P).txt; assert.ok(/980 days have passed since the halving \(April 20, 2024\)\. Bitcoin costs 24% less than it did then\./.test(en) && en.includes('December: bitcoin rose in 6 of 13 years, typical change −4%.') && !/[ąęśżźć]|undefined|\{\w+\}/.test(en), en);
+  for (const z of [null, {v: 2}, {n: -1}, {los: null}, {los: 7}, {asof: 'x'}, {c: P.c.slice(0, 1)}, {c: [...P.c.slice(0, 3), {...P.c[3], t: null}]}, {c: [...P.c.slice(0, 3), {...P.c[3], s: [1, 0]}]}, {m: {btc: P.m.btc}}, {m: {...P.m, eth: {...P.m.eth, 2020: [1]}}}]) assert.equal(v819.mk('pl', z && v819.plik(z)).el.hidden, true, JSON.stringify(z));
+  assert.equal(v819.mk('pl', P, '2027-01-06T12:00:00Z').el.hidden, true, 'dane starsze niż 10 dni: karta znika zamiast podawać zły dzień cyklu');
+});
+
+
+/* ===================== v820: centra danych i technologie w USA ===================== */
+const v820Dane = () => {
+  const N = 154, r = f => Array.from({length: N}, (_, i) => f(i));
+  return {'centra-danych': {v: 1, at: '2026-12-27T13:00:00+00:00', asof: '2026-10-31', m: '2026-10', od: '2014-01',
+    s: {d: r(i => i === N - 1 ? 105186 : i === N - 13 ? 54260 : i > N - 5 ? 80000 : i >= N - 13 ? 60000 : 30000), b: r(i => i < N - 1 ? 51000 : 45895), e: r(i => i < N - 1 ? 128700 : 149390), f: r(i => i === 125 ? 126353 : i < N - 1 ? 84387 : 51906), n: r(i => i < N - 1 ? 776782 : 800505)},
+    k: {d: [105186, 93.9], b: [45895, -10.1], e: [149390, 16.1], f: [51906, -38.5], n: [800505, 3.1]},
+    us: {m: '2026-Q3', a: 1779.7, r: 24.8, od: '1995-Q1', v: Array.from({length: 127}, (_, i) => i === 23 ? 4.7 : i === 126 ? 5.6 : 3.5)}}};
+};
+test('v820: centra danych i technologie — kafle, zdania z biurami, resztą budów i boomem internetowym, dwa wykresy; bez części kwartalnej i zły plik', () => {
+  const D = v820Dane(), F = D['centra-danych'], R = v805Mk('pl', D), x = R.txt('cda'); assert.deepEqual(R.errs, []);
+  assert.ok(/Budowa centrów danych ?105 mld USD ?▲\+93,9% ?rok do roku ?m10 2026 ?Budowa dla energetyki ?149 mld USD ?▲\+16,1% .*Budowa fabryk elektroniki ?51,9 mld USD ?▼−38,5% .*Komputery i oprogramowanie ?1780 mld USD ?▲\+24,8% ?rok do roku ?(Q3 2026|3 kw|III kw)/.test(x), x);
+  assert.ok(x.includes('Na budowę centrów danych idzie 105 mld USD w skali roku (m10 2026), o 93,9% więcej niż rok wcześniej. To 13,1% wszystkich prywatnych budów poza mieszkaniami.') && x.includes('To 2,3 razy tyle co budowa zwykłych biur (45,9 mld USD). Centra danych są większe bez przerwy od miesiąca: m10 2025.'), x);
+  assert.ok(x.includes('Pozostałe prywatne budowy poza mieszkaniami, bez centrów danych: o 3,8% mniej niż rok wcześniej.') && x.includes('Fabryki elektroniki, w tym układów scalonych: 51,9 mld USD, o 38,5% mniej niż rok wcześniej. To 58,9% poniżej szczytu (m06 2024). Elektrownie i sieci: 149 mld USD, o 16,1% więcej niż rok wcześniej.') && !/8106|8003/.test(x), x);
+  assert.ok(/firmy wydają na komputery i oprogramowanie 1780 mld USD w skali roku, o 24,8% więcej niż rok wcześniej\. To 5,6% PKB\. W szczycie boomu internetowego \([^)]*2000[^)]*\) było to 4,7% PKB\./.test(x) && !/undefined|NaN|null|\{\w+\}/.test(x), x);
+  const [a, b] = R.B; assert.deepEqual([R.B.length, a.X.map(s => [s.cls, s.d.length]), a.X[0].d[153][1], b.X.map(s => s.d.length), b.o.dt(b.X[0].d[126][0])], [2, [['dm-us', 154], ['dm-n', 154], ['dm-xm', 154], ['dm-cn', 154]], 105.186, [127], b.o.dt(Date.UTC(2026, 7, 15))]);
+  const zm = (z, l = 'pl') => { const r = v805Mk(l, {'centra-danych': {...F, ...z}}), s = r.txt('cda'); assert.deepEqual(r.errs, []); return [s, r.B]; };
+  const [y, B] = zm({us: null}); assert.ok(/Komputery i oprogramowanie ?—/.test(y) && !y.includes('PKB.') && B.length === 1, y);
+  assert.ok(!zm({s: {...F.s, b: F.s.b.map(() => 200000)}, k: {...F.k, b: [200000, 0]}})[0].includes('zwykłych biur ('), 'gdy biura są większe, zdania o wyprzedzeniu nie ma');
+  assert.ok(zm({s: {...F.s, b: F.s.b.map(() => 20000)}, k: {...F.k, b: [20000, 0]}})[0].includes('To 5,3 razy tyle co budowa zwykłych biur (20,0 mld USD). Pozostałe'), 'większe przez cały czas: bez miesiąca');
+  assert.ok(!zm({s: {...F.s, f: F.s.f.map((v, i) => i === 153 ? 130000 : v)}, k: {...F.k, f: [130000, 54]}})[0].includes('poniżej szczytu'), 'na szczycie nie ma „poniżej szczytu”');
+  const en = zm({}, 'en')[0]; assert.ok(/Data center construction runs at 105 B USD a year \(m10 2026\), 93\.9% more than a year earlier\. That is 13\.1% of all private construction other than housing\./.test(en) && en.includes('of GDP. At the peak of the dot-com boom') && !/[ąęśżźć]|undefined|\{\w+\}/.test(en), en);
+  for (const z of [null, {od: 'x'}, {m: '2026-09'}, {s: {d: F.s.d}}, {s: {...F.s, d: F.s.d.map((v, i) => i === 9 ? null : v)}}, {k: {...F.k, d: [105186]}}, {us: {m: '2026-Q3'}}, {us: {...F.us, v: F.us.v.slice(1)}}]) assert.ok(/Dane chwilowo niedostępne/.test(v805Mk('pl', z ? {'centra-danych': {...F, ...z}} : {}).txt('cda')), JSON.stringify(z));
+});
+
+
+/* ===================== v821: budżet USA i odsetki ===================== */
+const v821Dane = () => {
+  const N = 141, r = (a, b) => Array.from({length: N}, (_, i) => i >= N - 12 ? b : a);
+  return {'budzet-usa': {v: 1, at: '2026-12-27T13:00:00+00:00', asof: '2026-11-30', m: '2026-11', od: '2015-03', s: {i: r(80000, 90000), w: r(440000, 450000), o: r(580000, 625000), c: r(20000, 12500), z: r(75000, 84000)},
+    d: [[270, 1600000, 1500000], [250, 1100000, 1000000], [240, 1000000, 980000], [320, 1080000, 960000], [140, 1008000, 900000], [260, 700000, 690000], [280, 400000, 380000]],
+    r: {m: '2026-11', od: '2001-01', v: Array.from({length: 311}, (_, i) => i === 250 ? 1.556 : i === 310 ? 3.627 : 3.35)}}};
+};
+test('v821: budżet USA i odsetki — kafle z sumą 12 miesięcy, zdania, dwa wykresy i podział wydatków; nadwyżka, bez oprocentowania, zły plik', () => {
+  const D = v821Dane(), F = D['budzet-usa'], R = v805Mk('pl', D), x = R.txt('bdu'); assert.deepEqual(R.errs, []);
+  assert.ok(/Odsetki od długu ?1080 mld USD ?rok wcześniej: 960 mld USD ?Odsetki jako część wpływów ?20,0% ?rok wcześniej: 18,2% ?Deficyt ?2100 mld USD ?rok wcześniej: 1680 mld USD ?Średnie oprocentowanie długu ?3,63% ?m11 2026 ?rok wcześniej: 3,35%/.test(x), x);
+  assert.ok(x.includes('W 12 miesięcy (do: m11 2026) rząd USA zapłacił 1080 mld USD odsetek, o 12,5% więcej niż rok wcześniej. To 20,0% jego wpływów. To najwięcej, odkąd mamy dane (m02 2016).') && x.includes('Odsetki kosztują więcej niż wojsko (1008 mld USD).'), x);
+  assert.ok(x.includes('Rząd wydał o 2100 mld USD więcej, niż zebrał. Pożyczył więc 28,0% tego, co wydał. Cła dały 150 mld USD, a rok wcześniej 240 mld USD. Średnie oprocentowanie całego długu to 3,63%. Najniższe od 2001 roku: 1,56% (m11 2021).') && !/undefined|NaN|null|\{\w+\}/.test(x), x);
+  const [a, b, c] = R.B; assert.deepEqual([R.B.length, a.X[0].d.length, b.X[0].d.length, c.X.length, c.o.tone], [3, 130, 311, 8, 'lvl']); assert.ok(Math.abs(c.X.reduce((s, o) => s + o.v, 0) - 7500) < 1e-6 && Math.abs(c.X[7].v - 612) < 1e-6, 'działy z „Resztą” dają całe wydatki');
+  const zm = (z, l = 'pl') => { const r = v805Mk(l, {'budzet-usa': {...F, ...z}}), s = r.txt('bdu'); assert.deepEqual(r.errs, []); return [s, r.B]; };
+  const [y, B] = zm({r: null}); assert.ok(/Średnie oprocentowanie długu ?—/.test(y) && !y.includes('całego długu') && B.length === 2, y);
+  const nad = zm({s: {...F.s, o: F.s.o.map(() => 400000)}})[0]; assert.ok(/Nadwyżka ?600 mld USD/.test(nad) && !nad.includes('Rząd wydał o') && !nad.includes('Deficyt'), nad);
+  const sp = zm({s: {...F.s, i: F.s.i.map((v, i) => i >= 129 ? 40000 : v)}})[0]; assert.ok(sp.includes('o 50,0% mniej niż rok wcześniej. To 8,9% jego wpływów. Najniżej było 8,9% (m11 2026).') && sp.includes('Odsetki kosztują mniej niż wojsko'), sp);
+  const en = zm({}, 'en')[0]; assert.ok(en.includes('Over 12 months (to m11 2026) the US government paid 1,080 B USD in interest, 12.5% more than a year earlier. That is 20.0% of its revenue.') && !/[ąęśżźć]|undefined|\{\w+\}/.test(en), en);
+  for (const z of [null, {od: 'x'}, {m: '2026-10'}, {s: {i: F.s.i}}, {d: F.d.slice(1)}, {d: F.d.map(r => r.slice(0, 2))}, {r: {m: '2026-11'}}, {r: {...F.r, v: F.r.v.slice(1)}}]) assert.ok(/Dane chwilowo niedostępne/.test(v805Mk('pl', z ? {'budzet-usa': {...F, ...z}} : {}).txt('bdu')), JSON.stringify(z).slice(0, 80));
+});
+
+
+/* ===================== v822: odsetki od długu w Unii ===================== */
+const v822Dane = () => {
+  const k = {}, W = {EU: [4.2, 4.1, 378518], PL: [5.8, 5.6, 24534], DE: [2.4, 2.3, 51852], IT: [8.2, 8.2, 90976], FR: [4.6, 4.1, 72780], ES: [5.7, 5.8, 42661], HU: [8.8, 10.4, 8794], RO: [8.6, 7.6, 11769], LU: [0.8, 0.7, 378], EE: [1.1, 1.2, 210], SE: [1.2, 1.3, 3707]};
+  for (const a of 'AT BE BG CY CZ FI GR HR IE LT LV MT NL PT SI SK'.split(' ')) W[a] = [3, 3, 1000];
+  for (const a in W) k[a] = ['2026-Q2', ...W[a]];
+  const h = (u, m) => Array.from({length: 63}, (_, i) => i === 62 ? u : i === 45 ? m : i === 10 ? 6.9 : 5);
+  return {'odsetki-ue': {v: 1, at: '2026-12-27T13:00:00+00:00', asof: '2026-06-30', kw: '2026-Q2', od: '2010-Q4', k, h: {EU: h(4.2, 2.9), PL: h(5.8, 2.6), DE: h(2.4, 1.2), IT: h(8.2, 7.1)}}};
+};
+test('v822: odsetki od długu w Unii — kafle, zdania, wykres od 2010 r. i wszystkie kraje; kraj bez danych nazwany, zły plik = brak danych', () => {
+  const D = v822Dane(), F = D['odsetki-ue'], R = v805Mk('pl', D), x = R.txt('odu'); assert.deepEqual(R.errs, []);
+  assert.ok(/Polska ?5,8% ?rok wcześniej: 5,6% ?24,5 mld EUR.*Unia Europejska ?4,2% ?rok wcześniej: 4,1% ?379 mld EUR.*Niemcy ?2,4%.*Włochy ?8,2%/.test(x), x);
+  assert.ok(x.includes('Polska zapłaciła w 12 miesięcy 24,5 mld EUR odsetek. To 5,8% wpływów państwa, a rok wcześniej było to 5,6%. Od 2010 roku najmniej było 2,6% (Q1 2022), a najwięcej 6,9% (Q2 2013).'), x);
+  assert.ok(x.includes('Średnia Unii to 4,2%. Najwięcej: Węgry 8,8%, Rumunia 8,6%, Włochy 8,2%. Najmniej: Luksemburg 0,8%, Estonia 1,1%, Szwecja 1,2%.') && x.includes('Od roku najbardziej wzrosło: Rumunia (z 7,6% do 8,6%). Najbardziej spadło: Węgry (z 10,4% do 8,8%).') && x.includes('Brak świeżych danych: Dania.') && !/undefined|NaN|null|\{\w+\}/.test(x), x);
+  const [a, b] = R.B; assert.deepEqual([R.B.length, a.X.length, a.X[0].d.length, b.X.length, b.o.tone], [2, 4, 63, 27, 'lvl']);
+  const zm = (z, l = 'pl') => { const r = v805Mk(l, {'odsetki-ue': {...F, ...z}}), s = r.txt('odu'); assert.deepEqual(r.errs, []); return s; };
+  const s = zm({k: Object.fromEntries([...Object.entries(F.k), ['DK', ['2026-Q2', 1, 1, 500]]].map(([g, r]) => [g, [r[0], r[1], r[1], r[3]]]))}); assert.ok(!s.includes('najbardziej wzrosło') && !s.includes('Najbardziej spadło') && !s.includes('Brak świeżych'), s);
+  const en = zm({}, 'en'); assert.ok(en.includes('Poland paid 24.5 B EUR in interest over 12 months. That is 5.8% of government revenue, compared with 5.6% a year earlier.') && !/[ąęśżźć]|undefined|\{\w+\}/.test(en), en);
+  for (const z of [null, {kw: '2026-Q1'}, {od: 'x'}, {h: {PL: F.h.PL}}, {k: {PL: F.k.PL}}, {k: {...F.k, NO: F.k.PL}}, {k: {...F.k, FR: ['2026-Q2', 1, 1]}}, {h: {...F.h, IT: F.h.IT.slice(1)}}]) assert.ok(/Dane chwilowo niedostępne/.test(v805Mk('pl', z ? {'odsetki-ue': {...F, ...z}} : {}).txt('odu')), JSON.stringify(z).slice(0, 80));
 });
