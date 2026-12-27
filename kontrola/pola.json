@@ -1,4 +1,4 @@
-{"v": 1, "at": "2026-12-27T17:23:34+00:00",
+{"v": 1, "at": "2026-12-27T18:08:16+00:00",
 "p": {
 "aukcje/last/*/accepted_bln": {"w": 100},
 "aukcje/last/*/btc": {"w": 100},
@@ -2111,7 +2111,7 @@
 "krypto-top10/g/*": {"w": 8},
 "krzywe/c/*": {"w": 12},
 "krzywe/jp_rows/*": {"w": 28},
-"likwidacje/m/*": {"w": 5},
+"likwidacje/m/*": {"w": 6},
 "metale/lme/m/*": {"w": 6},
 "metale/sh/m/*": {"w": 6},
 "metale/shd/m/*": {"w": 6},
@@ -2180,7 +2180,7 @@
 "usa-makro/s/*": {"w": 5},
 "usdt-skarbiec/*": {"w": 6},
 "wieloryby-btc/*": {"w": 6},
-"wieloryby-plany-stan/lik/m/*": {"w": 5},
+"wieloryby-plany-stan/lik/m/*": {"w": 6},
 "wieloryby-plany/monety/*": {"w": 20},
 "wieloryby/gieldy/*": {"w": 5},
 "wieloryby/salda/*": {"w": 5},
