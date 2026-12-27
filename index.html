@@ -2583,6 +2583,236 @@ textarea.kt-f{min-height:110px;resize:vertical}
 .tsg-t{margin:4px 0 0;font-size:10.5px;line-height:1.35;color:var(--dim)}
 .tig-ld{margin-top:14px}.tig-ld>summary{font-weight:600}.tig-ld>.tig-l{margin-top:8px}
 @media (max-width:620px){.tsg-l{grid-template-columns:minmax(0,1fr)}.tsg-k{grid-template-columns:84px minmax(0,1fr);gap:10px;padding:9px 10px 9px 8px}.tsg-svg{width:84px}.tsg-n{font-size:22px}}
+/* v816: TRENDY na komputerze jako pulpit — od najważniejszych wskaźników do pytań: temperatura rynku, sygnały z wynikami i historia, opis dnia i zmiany z kalendarzem,
+   na dole pytania i narzędzia. Karta w pulpicie (.trp-k) pokazuje najważniejsze; „Więcej” otwiera ją na środku ekranu z całą treścią (.trp-on).
+   Do 900 px szerokości układ jak dotąd (karty w całości, jedna pod drugą). */
+.trp-b,.trp-dol,.trp-tlo{display:none}
+.trp-sz{display:contents}
+.trd-col>#trendy{scroll-margin-top:9999px}   /* adres #trendy = góra strony, nie jej środek */
+@media (min-width:761px) and (max-width:900px){.trd-col{grid-column:1;grid-row:3}.trd-col>.global{padding:14px}}   /* strona ma tu już jedną kolumnę: nagłówek nachodził na „Dziś” */
+@media (min-width:901px){
+  .trp{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));grid-template-rows:auto auto 1fr auto auto auto;gap:12px 14px;padding:4px 20px 4px;min-height:calc(100vh - 92px)}
+  .trp>#dzis,.trp #dz-cards{display:contents}
+  .trp .dz-head{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}   /* nagłówek „Dziś” dla czytników ekranu */
+  .trp #dz-cards>p{grid-column:1/-1;grid-row:1;margin-top:10px}
+  .trp #dz-ai{grid-column:1/8;grid-row:4}
+  .trp #dz-a1{grid-column:1/-1;grid-row:2}
+  .trp>#trendy{grid-column:1/10;grid-row:3;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:auto 1fr;gap:8px 14px;padding:0;border:0}
+  .trp #dz-a3{grid-column:10/-1;grid-row:3}
+  .trp #dz-a2{grid-column:8/-1;grid-row:4}
+  .trp:not(:has(#dz-ai)) #dz-a2{grid-column:1/-1}
+  .trp #dz-tyg,.trp>#dzis>.dz-all,.trp #dz-moje:not(.trp-on),.trp .trp-sz:not(.trp-on){display:none}
+  .trp .dz-disc{grid-column:1/-1;grid-row:6;margin:0;font-size:12px}
+  .trp:not([hidden])~.srcfoot{position:relative;justify-self:end;margin-top:-28px;padding-bottom:0}   /* jeden wiersz z zastrzeżeniem pulpitu */
+  /* karta w pulpicie */
+  .trp .trp-k:not(.trp-on){position:relative;padding:12px 16px;min-width:0;overflow:hidden}
+  .trp .trp-k:not(.trp-on)>h2,.trp .trp-k:not(.trp-on)>.tig-h>h2{margin:0;padding-right:62px;font-size:16px;line-height:1.3}
+  .trp .trp-b{display:inline-flex;align-items:center;justify-content:center;position:absolute;top:8px;right:8px;z-index:2;min-height:28px;padding:2px 8px;border:0;border-radius:8px;background:none;color:var(--bl);font-size:12.5px;font-weight:600;line-height:1.2;cursor:pointer}
+  .trp .trp-b:hover{background:var(--sel)}
+  .trp .trp-k:not(.trp-on)>:is(.dz-sub,.dz-more,.pfoot,.tig-ld,.tsg-lg,#trd-sila-jak){display:none}
+  .trp .trp-k:not(.trp-on) .dz-q{font-size:13px;line-height:1.4}
+  .trp .trp-k:not(.trp-on) .dz-colh{margin:0 0 4px;padding:0;border:0;font-size:12.5px;color:var(--mut)}
+  /* opis dnia */
+  .trp #dz-ai{display:flex;flex-direction:column;padding:10px 16px}
+  .trp #dz-ai h2{font-size:16px;line-height:1.3}
+  .trp #dz-ai .dz-sub{order:3;margin:auto 0 0;padding-top:3px;font-size:10.5px;line-height:1.3}
+  .trp #dz-ai>.dz-ai{margin:3px 0 0;font-size:13.5px;line-height:1.45}
+  /* temperatura rynku: cztery kafle w rzędzie */
+  .trp #dz-a1:not(.trp-on){padding:0;border:0;background:none;-webkit-backdrop-filter:none;backdrop-filter:none;overflow:visible}
+  .trp #dz-a1:not(.trp-on)>.trp-b{top:-3px;right:0}
+  .trp #dz-a1:not(.trp-on)>h2{display:inline-block;margin-bottom:6px;padding-right:10px}
+  .trp #dz-a1:not(.trp-on)>.dz-sub{display:inline;margin:0;font-size:12.5px}
+  .trp #dz-a1:not(.trp-on) .dz-tiles{grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+  .trp #dz-a1:not(.trp-on) .dz-tile{position:relative;padding:10px 12px;border-radius:14px}
+  .trp #dz-a1:not(.trp-on) .dz-rh{flex-wrap:nowrap}
+  .trp #dz-a1:not(.trp-on) .dz-rh b{font-size:15.5px;white-space:nowrap}
+  .trp #dz-a1:not(.trp-on) .dz-gs{margin:7px 0 0;gap:8px}
+  .trp #dz-a1:not(.trp-on) .dz-g{display:grid;grid-template-columns:52px minmax(0,1fr);grid-template-rows:auto auto 1fr auto;gap:1px 7px;align-items:start;padding:6px 8px 7px;text-align:left;background:rgba(127,127,127,.12)}
+  .trp #dz-a1:not(.trp-on) .dz-gt{grid-column:1/-1;margin-bottom:3px;font-size:11.5px;white-space:nowrap}
+  .trp #dz-a1:not(.trp-on) .sg-svg{grid-column:1;grid-row:2/4;max-width:none;margin:0}
+  .trp #dz-a1:not(.trp-on) .sg-svg{overflow:visible}
+  .trp #dz-a1:not(.trp-on) .sg-tx{font-size:38px;transform:translateY(9px)}
+  .trp #dz-a1:not(.trp-on) .dz-g .sg-st{justify-content:flex-start;font-size:12.5px;line-height:1.2;white-space:nowrap}
+  .trp #dz-a1:not(.trp-on) .dz-g .dz-big{display:contents}
+  .trp #dz-a1:not(.trp-on) .dz-g .dz-big .tl-d{grid-column:2;font-size:14px;line-height:1.3}
+  .trp #dz-a1:not(.trp-on) .dz-g .dz-big .tl-d.nt{font-size:11px;line-height:1.2;letter-spacing:-.02em}
+  .trp #dz-a1:not(.trp-on) .dz-g .dz-big>small{grid-column:1/-1;margin-top:3px;font-size:10.5px;line-height:1.2;white-space:nowrap}
+  .trp #dz-a1:not(.trp-on) :is(.dz-rs,.sg-st .fg-dot,.dz-spl){display:none}
+  .trp #dz-a1:not(.trp-on) .dz-rb p{margin-top:6px;font-size:12.5px;line-height:1.4;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+  .trp #dz-a1:not(.trp-on) .dz-spw{position:absolute;top:12px;right:12px;width:66px;margin:0;padding:0}   /* wykres miesiąca obok nazwy rynku */
+  .trp #dz-a1:not(.trp-on) .dz-spw .tl-ch{height:28px}
+  .trp #dz-a1:not(.trp-on) .dz-tile:not(.dz-nc) .dz-rh{padding-right:72px}
+  .trp #dz-a1:not(.trp-on) .dz-sym{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  /* sygnały: wzrosty po lewej, spadki po prawej; reszta po kliknięciu */
+  .trp>#trendy>.head-row{grid-column:1/-1;align-items:center;flex-wrap:nowrap;gap:12px}
+  .trp>#trendy>.head-row h1{font-size:18px;line-height:1.25;letter-spacing:0}
+  .trp>#trendy>.head-row .gsub,.trp>#trendy>.head-row .live.on{display:none}
+  .trp>#trendy>.head-row .trd-seg{flex:none}
+  .trp #trd-sila{grid-column:1/3}
+  .trp>#trendy:not(:has(#trd-sila))>:not(.head-row){grid-column:1/-1}
+  .trp #trd-sila:not(.trp-on){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto auto 1fr auto auto auto;gap:0 14px;align-content:start}
+  .trp #trd-sila:not(.trp-on)>h2{grid-column:1/-1}
+  .trp #trd-sila:not(.trp-on)>.tsg-gh{margin:8px 0 6px;font-size:13px}
+  .trp #trd-sila:not(.trp-on)>.tsg-gh.up{grid-area:2/1}
+  .trp #trd-sila:not(.trp-on)>.tsg-gh.up+*{grid-area:3/1;margin:0}
+  .trp #trd-sila:not(.trp-on)>.tsg-gh.dn{grid-area:2/2}
+  .trp #trd-sila:not(.trp-on)>.tsg-gh.dn+*{grid-area:3/2;margin:0}
+  .trp #trd-sila:not(.trp-on)>:is(.tsg-gh.mid,#trd-sila-mid){grid-area:4/1;margin:6px 0 0;padding:0;border:0}
+  .trp #trd-sila:not(.trp-on)>:is(.tsg-gh.na,#trd-sila-na){grid-area:4/2;margin:6px 0 0;padding:0;border:0}
+  .trp #trd-sila:not(.trp-on)>:is(.tsg-gh.mid,.tsg-gh.na)+.tsg-l,.trp #trd-sila:not(.trp-on) .tsg-d>.tsg-l{display:none}
+  .trp #trd-sila:not(.trp-on)>h2+.pnote{display:none}
+  .trp #trd-sila:not(.trp-on)>h2+.pnote+.pnote{grid-area:6/1/auto/-1;margin:2px 0 0;font-size:11px}
+  .trp #trd-sila:not(.trp-on)>.tsg-ed{grid-area:5/1/auto/-1;margin:6px 0 0;font-size:11.5px}
+  .trp #trd-sila:not(.trp-on) .tsg-l{grid-template-columns:minmax(0,1fr);gap:6px;align-content:start}
+  .trp #trd-sila:not(.trp-on) .tsg-k{grid-template-columns:60px minmax(0,1fr);gap:10px;padding:7px 10px 7px 8px}
+  .trp #trd-sila:not(.trp-on) .tsg-svg{width:54px}
+  .trp #trd-sila:not(.trp-on) .tsg-n{margin-top:1px;font-size:18px}
+  .trp #trd-sila:not(.trp-on) .tsg-z{margin-top:2px}
+  .trp #trd-sila:not(.trp-on) .tsg-bar{margin:5px 0 4px}
+  .trp #trd-sila:not(.trp-on) .tsg-nm{font-size:13px;line-height:1.25}
+  .trp #trd-sila:not(.trp-on) .tsg-t{display:none}
+  .trp #trd-sila:not(.trp-on) .tsg-w{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+  .trp #trd-sila:not(.trp-on) .tsg-l:has(>.tsg-k:nth-child(3)) :is(.tsg-w,.tsg-svg){display:none}   /* trzy i więcej sygnałów po jednej stronie: niższe karty */
+  .trp #trd-sila:not(.trp-on) .tsg-l>.tsg-k.up:nth-child(n+4),.trp #trd-sila:not(.trp-on) .tsg-l>.tsg-k.dn:nth-last-child(n+4){display:none}   /* trzy najsilniejsze z każdej strony (spadki: najsilniejszy na dole) */
+  /* wyniki */
+  .trp #trd-ig:not(.trp-on)>.tig-h>h2{padding-right:44px;font-size:14px;line-height:1.5;letter-spacing:-.02em}
+  .trp #trd-ig:not(.trp-on) .tig-h .pnote{margin:3px 0 0;font-size:11.5px}
+  .trp #trd-ig:not(.trp-on) .tig-g{grid-template-columns:minmax(0,1fr);gap:8px;margin-top:8px}
+  .trp #trd-ig:not(.trp-on) .tig-k{flex-direction:row;align-items:baseline;justify-content:space-between;padding:5px 12px}
+  .trp #trd-ig:not(.trp-on) .tig-kv{font-size:17px}
+  .trp #trd-ig:not(.trp-on) .tig-k:has(.tig-kp)>:is(.tig-kp,.tig-kw){display:none}
+  .trp #trd-ig:not(.trp-on) .tig-d{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+  .trp #trd-ig:not(.trp-on) .tig-dn{min-width:0}
+  .trp #trd-ig:not(.trp-on) .tig-dn svg{width:62px;height:62px}
+  .trp #trd-ig:not(.trp-on) .tig-dn figcaption{font-size:11px;line-height:1.25}
+  .trp #trd-ig:not(.trp-on) .tig-dn small,.trp #trd-ig:not(.trp-on) .tig-b>:is(.pnote,.tig-lg,h3){display:none}
+  .trp #trd-ig:not(.trp-on) .tig-bs{height:96px;margin-inline:auto}
+  /* historia: po jednej sytuacji z każdej strony */
+  .trp #dz-a3:not(.trp-on) .dz-2c{grid-template-columns:minmax(0,1fr);gap:8px;margin-top:6px}
+  .trp #dz-a3:not(.trp-on) .dz-sit{padding:7px 10px;margin-bottom:0}
+  .trp #dz-a3:not(.trp-on) .dz-sit h3{margin:0 0 3px;font-size:13px}
+  .trp #dz-a3:not(.trp-on) :is(.dz-sit small,.dz-sit~.dz-sit,.dz-sit:has(.dz-rl)){display:none}
+  .trp #dz-a3:not(.trp-on) .dz-ht{min-width:0;font-size:12px}
+  .trp #dz-a3:not(.trp-on) .dz-ht thead th{font-size:11.5px}
+  .trp #dz-a3:not(.trp-on) .dz-ht :is(th,td){padding-block:3px}
+  .trp #dz-a3:not(.trp-on) .dz-ht tbody th{white-space:nowrap}
+  /* zmiany i kalendarz: jeden wiersz, trzy kolumny */
+  .trp #dz-a2:not(.trp-on){padding:10px 16px}
+  .trp #dz-a2:not(.trp-on)>.trp-b{top:6px}
+  .trp #dz-a2:not(.trp-on)>.dz-2c{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.25fr);grid-template-rows:auto 1fr;gap:0 16px;margin-top:5px}
+  .trp #dz-a2:not(.trp-on) .dz-col{display:contents}
+  .trp #dz-a2:not(.trp-on) .dz-col-i>*{grid-area:2/1}
+  .trp #dz-a2:not(.trp-on) .dz-col-t>*{grid-area:2/2}
+  .trp #dz-a2:not(.trp-on) .dz-col-i>.dz-colh{grid-area:1/1}
+  .trp #dz-a2:not(.trp-on) .dz-col-t>.dz-colh{grid-area:1/2}
+  .trp #dz-a2:not(.trp-on) .dz-col-t>.dz-h3{grid-area:1/3;margin:0 0 4px;font-size:12.5px;color:var(--mut)}
+  .trp #dz-a2:not(.trp-on) .dz-col-t>.dz-h3+*{grid-area:2/3}
+  .trp:has(#dz-a2 :is(.dz-ch,.dz-cal)) #dz-ai{grid-column:1/6}   /* dzień z wydarzeniami: szersza karta zmian */
+  .trp:has(#dz-ai) #dz-a2:has(.dz-ch,.dz-cal){grid-column:6/-1}
+  .trp #dz-a2:not(.trp-on) :is(.dz-ch,.dz-cal){gap:4px;align-content:start}
+  .trp #dz-a2:not(.trp-on) .dz-ch li{padding:0 0 0 9px;border-radius:0;border-left:3px solid var(--bl);background:none;font-size:13px;line-height:1.35}
+  .trp #dz-a2:not(.trp-on) .dz-ch .dz-mine{margin:1px 0 0;font-size:11.5px}
+  .trp #dz-a2:not(.trp-on) .dz-cal li{gap:6px;font-size:13px;line-height:1.35}
+  .trp #dz-a2:not(.trp-on) .dz-cal :is(.dz-cd,.dz-ct){flex:none;min-width:0;width:auto;font-size:12px}
+  .trp #dz-a2:not(.trp-on) .dz-cal .dz-cd{width:34px}
+  .trp #dz-a2:not(.trp-on) .dz-cal li>span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .trp #dz-a2:not(.trp-on) .dz-2c :is(.dz-colh,.dz-h3){font-size:11.5px;letter-spacing:-.01em}
+  /* pytania i narzędzia */
+  .trp .trp-dol{display:flex;flex-wrap:wrap;gap:8px;grid-column:1/-1;grid-row:5}
+  .trp-dol>:is(a,button){flex:1 1 auto;display:inline-flex;align-items:center;justify-content:center;min-height:38px;padding:4px 9px;border:1px solid var(--line-2);border-radius:10px;background:var(--panel);color:var(--tx);font-size:12.5px;font-weight:600;line-height:1.25;text-align:center;text-decoration:none;cursor:pointer}
+  .trp-dol>:is(a,button):hover{border-color:var(--bl);color:var(--bl)}
+  /* karta otwarta na środku ekranu */
+  .trp:has(.trp-on)>.trp-tlo{display:block;position:fixed;inset:0;z-index:69;background:rgba(3,7,15,.66);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+  .trp .trp-on{display:block;position:fixed;z-index:70;inset:0;margin:auto;width:min(1080px,calc(100vw - 64px));height:fit-content;max-height:calc(100vh - 48px);overflow:auto;overscroll-behavior:contain;padding:20px 24px;border:1px solid var(--line-2);border-radius:14px;background:var(--panel-2);box-shadow:0 24px 60px rgba(0,0,0,.42)}
+  .trp .trp-on>.trp-b{position:sticky;top:0;right:0;float:right;z-index:3;width:36px;height:36px;margin:-4px -6px 0 10px;border:1px solid var(--line-2);background:var(--panel-2);color:var(--tx);font-size:20px}
+  .trp .trp-sz.trp-on>.panel{margin-top:14px}
+  body:has(.trp .trp-on){overflow:hidden}
+  body:has(.trp .trp-on) .totop{display:none}
+}
+/* okno 901–1239 px: dwie kolumny kafli, karty na całą szerokość */
+@media (min-width:901px) and (max-width:1239px){
+  .trp #dz-a1:not(.trp-on) .dz-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .trp #dz-a1:not(.trp-on)>.dz-sub{display:block;padding-right:62px}
+  .trp>#trendy,.trp #dz-a3,.trp:has(#dz-a1) #dz-ai,.trp:has(#dz-a1) #dz-a2,.trp:has(#dz-a2 :is(.dz-ch,.dz-cal)) #dz-ai,.trp:has(#dz-ai) #dz-a2:has(.dz-ch,.dz-cal),.trp #trd-sila,.trp #trd-ig{grid-column:1/-1}
+  .trp{grid-template-rows:auto}
+  .trp>#trendy{grid-row:3;grid-template-rows:auto}
+  .trp #dz-a3{grid-row:4}
+  .trp #dz-ai{grid-row:5}
+  .trp #dz-a2{grid-row:6}
+  .trp .trp-dol{grid-row:7}
+  .trp .dz-disc{grid-row:8}
+  .trp #trd-ig:not(.trp-on) .tig-g,.trp #dz-a3:not(.trp-on) .dz-2c{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 16px}
+  .trp #trd-ig:not(.trp-on) .tig-k{grid-column:1/-1}
+}
+/* 1240–1479 px: cztery wąskie kafle */
+@media (min-width:1240px) and (max-width:1479px){
+  .trp #dz-a1:not(.trp-on) .dz-tiles{gap:12px}
+  .trp #dz-a1:not(.trp-on) .dz-tile{padding-inline:9px}
+  .trp #dz-a1:not(.trp-on) .dz-gs{gap:6px}
+  .trp #dz-a1:not(.trp-on) .dz-spw{display:none}
+  .trp #dz-a1:not(.trp-on) .dz-tile:not(.dz-nc) .dz-rh{padding-right:0}
+  .trp #dz-a1:not(.trp-on) .dz-g{grid-template-columns:38px minmax(0,1fr);column-gap:5px;padding-inline:6px}
+  .trp #dz-a1:not(.trp-on) .dz-gt{font-size:10.5px;letter-spacing:-.02em}
+  .trp #dz-a1:not(.trp-on) .dz-g .sg-st{font-size:11px;letter-spacing:-.02em}
+  .trp #dz-a1:not(.trp-on) .dz-g .dz-big .tl-d{font-size:12.5px;white-space:nowrap}
+  .trp #dz-a1:not(.trp-on) .dz-g .dz-big .tl-d.nt{font-size:10px;white-space:normal}
+  .trp #dz-a1:not(.trp-on) .dz-g .dz-big>small{font-size:9.5px;letter-spacing:-.02em}
+  .trp #trd-sila:not(.trp-on)>h2{font-size:14.5px;letter-spacing:-.01em}
+  .trp #trd-ig:not(.trp-on)>.tig-h>h2{font-size:12.5px}
+  .trp #trd-ig:not(.trp-on) .tig-dn svg{width:54px;height:54px}
+  .trp #dz-a3:not(.trp-on),.trp #trd-ig:not(.trp-on){padding-inline:11px}
+  .trp #dz-a3:not(.trp-on) .dz-sit{padding-inline:8px}
+  .trp #dz-a3:not(.trp-on) :is(.dz-ht,.dz-ht thead th){font-size:11px}
+  .trp #dz-a3:not(.trp-on) .dz-ht :is(th,td){padding-inline:2px}
+  .trp .trp-dol{gap:6px}
+  .trp .trp-dol>:is(a,button){padding-inline:5px;font-size:11.5px;letter-spacing:-.01em}
+}
+/* wyższe okno: większe wskaźniki i więcej treści od razu */
+@media (min-width:1480px) and (min-height:880px){
+  .trp #dz-a1:not(.trp-on) .dz-g{grid-template-columns:72px minmax(0,1fr);padding:9px 10px 10px}
+  .trp #dz-a1:not(.trp-on) .dz-gt{font-size:12.5px}
+  .trp #dz-a1:not(.trp-on) .sg-tx{font-size:32px;transform:translateY(4px)}
+  .trp #dz-a1:not(.trp-on) .dz-g .sg-st{margin-top:4px;font-size:14px}
+  .trp #dz-a1:not(.trp-on) .dz-g .dz-big .tl-d:not(.nt){font-size:17px}
+  .trp #dz-a1:not(.trp-on) .dz-g .dz-big>small{font-size:11.5px}
+  .trp #trd-sila:not(.trp-on) .tsg-k{grid-template-columns:86px minmax(0,1fr);gap:14px;padding:12px 14px 12px 10px}
+  .trp #trd-sila:not(.trp-on) .tsg-svg{width:82px}
+  .trp #trd-sila:not(.trp-on) .tsg-n{font-size:24px}
+  .trp #trd-sila:not(.trp-on) .tsg-t{display:block}
+  .trp #trd-ig:not(.trp-on) .tig-dn svg{width:78px;height:78px}
+  .trp #trd-ig:not(.trp-on) .tig-bs{height:116px}
+  .trp #dz-ai>.dz-ai{font-size:15px}
+}
+/* niższe okno: mniej wierszy w kartach, nic nie znika z „Więcej” */
+@media (min-width:901px) and (max-height:879px){
+  .trp{gap:9px 14px;padding-top:3px}
+  .trp #dz-a1:not(.trp-on) .dz-rb{display:none}
+  .trp #trd-ig:not(.trp-on) :is(.tig-h .pnote,.tig-k:has(.tig-kp)){display:none}
+}
+@media (min-width:901px) and (max-height:859px){
+  .trp{gap:6px 14px;padding-top:0}
+  .trp .trp-k:not(.trp-on):not(#dz-a1),.trp #dz-ai{padding-block:7px}
+  .trp .trp-k:not(.trp-on):not(#dz-a1)>.trp-b{top:3px}
+  .trp #dz-a1:not(.trp-on)>h2{margin-bottom:4px}
+  .trp #dz-a1:not(.trp-on) .dz-tile{padding-block:7px}
+  .trp #dz-a1:not(.trp-on) .dz-gs{margin-top:5px}
+  .trp #dz-a1:not(.trp-on) .dz-g{padding-block:4px 5px}
+  .trp>#trendy{row-gap:5px}
+  .trp #trd-sila:not(.trp-on)>.tsg-gh{margin-block:5px 4px}
+  .trp #trd-sila:not(.trp-on) .tsg-l:has(>.tsg-k:nth-child(2)) .tsg-w{-webkit-line-clamp:1}
+  .trp #trd-sila:not(.trp-on) .tsg-l:has(>.tsg-k:nth-child(2)){gap:5px}
+  .trp #trd-sila:not(.trp-on) .tsg-l:has(>.tsg-k:nth-child(2)) .tsg-svg,.trp #trd-sila:not(.trp-on) .tsg-l:has(>.tsg-k:nth-child(3)) .tsg-z{display:none}
+  .trp #trd-sila:not(.trp-on) .tsg-l:has(>.tsg-k:nth-child(2)) .tsg-k{align-items:center;padding-block:4px}
+  .trp #trd-sila:not(.trp-on) .tsg-l:has(>.tsg-k:nth-child(2)) .tsg-bar{margin:3px 0 2px}
+  .trp #trd-sila:not(.trp-on) .tsg-l:has(>.tsg-k:nth-child(2)) .tsg-nm>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .trp #trd-ig:not(.trp-on) .tig-bs{height:80px}
+  .trp #dz-a3:not(.trp-on) .dz-2c{gap:5px;margin-top:3px}
+  .trp #dz-ai>.dz-ai{margin-top:2px;line-height:1.4}
+  .trp:has(#dz-a2 :is(.dz-ch,.dz-cal)) #dz-ai>.dz-ai{font-size:13px;line-height:1.35}
+  .trp #dz-a2:not(.trp-on)>.dz-2c{margin-top:2px}
+  .trp #dz-a2:not(.trp-on) .dz-q,.trp #dz-a2:not(.trp-on) :is(.dz-ch,.dz-cal) li{font-size:12.5px;line-height:1.35}
+  .trp .trp-dol>:is(a,button){min-height:30px}
+}
 /* v157: widok „Wykresy” — przełącznik nad kartami, siatka półprzezroczystych kafli z prostymi wykresami; kolory tylko ze zmiennych motywu */
 .wk-sel{display:inline-flex;align-items:center;gap:8px;margin-left:auto}
 .wk-lab{color:var(--mut);font-size:12.5px}
@@ -5011,6 +5241,9 @@ for(const l in EXTRA443)if(I18N[l])Object.assign(I18N[l],EXTRA443[l]);
 /* v815: dostępność kredytu */
 const EXTRA444={"pl":{"ab815.t":"Dostępność kredytu","ab815.sub":"Czy banki dają kredyt łatwiej, czy trudniej, i czy chętnych przybywa. Tak odpowiadają same banki, raz na kwartał. Procent to przewaga jednej odpowiedzi nad drugą.","ab815.h.f":"Kredyt dla firmy","ab815.h.h":"Kredyt na dom","ab815.w.p":"Trudniej","ab815.w.m":"Łatwiej","ab815.w.0":"Bez zmian","ab815.p":"przewaga {v} banków, {q}","ab815.r":"kwartał wcześniej: {v}","ab815.e":"plan na {q}: {v}","ab815.k.p":"trudniej ({v})","ab815.k.m":"łatwiej ({v})","ab815.k.0":"bez zmian","ab815.d.p":"rośnie ({v})","ab815.d.m":"spada ({v})","ab815.d.0":"bez zmian","ab815.s":"{c} ({q}): kredyt dla firmy {f}, na dom {h}, konsumpcyjny {k}.","ab815.s.d":"Popyt na kredyt dla firm {f}, na dom {h}, na konsumpcyjny {k}.","ab815.s.us":"{c} ({q}): kredyt dla firmy {f}, karty kredytowe {k}. Popyt firm {d}.","ab815.s.c":"W strefie euro banki utrudniają kredyt firmom w każdym kwartale od {q}.","ab815.s.t":"Co było dalej w strefie euro od 2004 roku: gdy przewaga „trudniej” dla firm sięgała 10% lub więcej, kredyty firm rok później rosły wolniej w {a} z {b} kwartałów. Przy mniejszej przewadze: w {c} z {d}. Teraz: {v}.","ab815.s.h":"Najbardziej utrudniły kredyt firmom banki w krajach: {l}.","ab815.s.l":"Najbardziej ułatwiły: {l}.","ab815.det":"Historia od 2002 roku i porównanie krajów","ab815.c.s":"Strefa euro: powyżej zera kredyt trudniejszy, poniżej łatwiejszy","ab815.c.d":"Strefa euro: powyżej zera popyt na kredyt rośnie, poniżej spada","ab815.c.t":"Wszystkie kraje ({q})","ab815.f":"Firmy","ab815.g":"Kredyt na dom","ab815.c":"Kredyt konsumpcyjny","ab815.th.k":"Kraj","ab815.th.f":"Kredyt dla firmy","ab815.th.g":"Na dom","ab815.th.c":"Konsumpcyjny","ab815.th.pf":"Popyt firm","ab815.th.pg":"Popyt na dom","ab815.th.pc":"Popyt konsumpcyjny","ab815.n":"W małych krajach odpowiada tylko kilka banków, więc wynik mocno skacze. Polska: średnia dla dużych i małych firm. USA: duże i średnie firmy oraz karty kredytowe."},"en":{"ab815.t":"Credit availability","ab815.sub":"Are banks making credit easier or harder to get, and is demand growing? This is what the banks themselves say, once a quarter. The percentage is the lead of one answer over the other.","ab815.h.f":"Loan for a company","ab815.h.h":"Home loan","ab815.w.p":"Harder","ab815.w.m":"Easier","ab815.w.0":"No change","ab815.p":"lead of {v} of banks, {q}","ab815.r":"a quarter earlier: {v}","ab815.e":"plan for {q}: {v}","ab815.k.p":"harder ({v})","ab815.k.m":"easier ({v})","ab815.k.0":"no change","ab815.d.p":"rising ({v})","ab815.d.m":"falling ({v})","ab815.d.0":"no change","ab815.s":"{c} ({q}): company loans {f}, home loans {h}, consumer loans {k}.","ab815.s.d":"Demand: company loans {f}, home loans {h}, consumer loans {k}.","ab815.s.us":"{c} ({q}): company loans {f}, credit cards {k}. Company demand {d}.","ab815.s.c":"In the euro area banks have made company credit harder to get in every quarter since {q}.","ab815.s.t":"What came next in the euro area since 2004: when “harder” for companies led by 10% or more, company loans grew more slowly a year later in {a} of {b} quarters. With a smaller lead: in {c} of {d}. Now: {v}.","ab815.s.h":"Banks made company credit hardest to get in: {l}.","ab815.s.l":"They eased it most in: {l}.","ab815.det":"History since 2002 and country comparison","ab815.c.s":"Euro area: above zero credit is harder to get, below zero easier","ab815.c.d":"Euro area: above zero demand for credit is rising, below zero falling","ab815.c.t":"All countries ({q})","ab815.f":"Companies","ab815.g":"Home loan","ab815.c":"Consumer loan","ab815.th.k":"Country","ab815.th.f":"Company loan","ab815.th.g":"Home","ab815.th.c":"Consumer","ab815.th.pf":"Company demand","ab815.th.pg":"Home demand","ab815.th.pc":"Consumer demand","ab815.n":"In small countries only a few banks answer, so the result jumps around. Poland: average for large and small companies. US: large and mid-sized companies and credit cards."}};
 for(const l in EXTRA444)if(I18N[l])Object.assign(I18N[l],EXTRA444[l]);
+/* v816: pulpit TRENDÓW */
+const EXTRA445={"pl":{"tp816.nav":"Pytania i narzędzia","tp816.mj":"Mój portfel","tp816.lis":"10 pytań przed zakupem","tp816.reg":"Odkładanie co miesiąc","tp816.kalk":"Ile zostaje po podatku","tp816.obl":"Obligacje skarbowe","tp816.inf":"Kalkulator inflacji","tp816.sz":"Wszystkie sygnały","tp816.gl":"Rynki świata"},"en":{"tp816.nav":"Questions and tools","tp816.mj":"My portfolio","tp816.lis":"10 questions before you invest","tp816.reg":"Investing every month","tp816.kalk":"What is left after tax","tp816.obl":"Polish treasury bonds","tp816.inf":"Inflation calculator","tp816.sz":"All signals","tp816.gl":"World markets"}};
+for(const l in EXTRA445)if(I18N[l])Object.assign(I18N[l],EXTRA445[l]);
 
 /* v151: ze słowników usunięto klucze, których kod strony nie czyta (150 kluczy: dawne podpisy źródeł i teksty bez użycia); lista i strażnik: testy v151 w test_widoki.cjs */
 /* v152: ze słowników usunięto wpisy zasłonięte (tekst, który później nakładany słownik zastępuje w tym samym języku — widz go nigdy nie widział); kolejność nakładania = kolejność linii for(…); strażnik: testy v152 w test_widoki.cjs */
@@ -13144,6 +13377,7 @@ function renderTrendy(){
       foot;
   }
   if(typeof trdIgWrap==='function')trdIgWrap(w,D,cr);   /* v158: infografika na górze, cała dotychczasowa treść pod „Szczegóły” (atrapy testów — bez zmian) */
+  if(typeof trpRys==='function')trpRys();   /* v816 */
   TRD.key=trdKey(D);TRD.shown=v;
   (TRD.open[v]||[]).forEach(id=>{const d=w.querySelector('#'+id);if(d)d.open=true;});
 }
@@ -13660,6 +13894,7 @@ function applyVis(){
   $('#rail').hidden=!(ov&&st.mode==='crypto');
   {const gr=$('#g-rail');if(gr)gr.hidden=!(ov&&st.mode==='global');}   /* v350: prawa kolumna GLOBAL */
   {const dc=$('#trd-col');if(dc)dc.hidden=!(ov&&st.mode==='trendy');}   /* v552: „Dziś” jest w środku TRENDÓW (dawniej osobna zakładka, v548) */
+  if(typeof trpZam==='function'&&typeof TRP==='object'&&TRP&&TRP.on&&!(ov&&st.mode==='trendy'))trpZam();   /* v816: karta na środku ekranu znika razem z zakładką */
   $('#global').hidden=!(ov&&st.mode==='global');
   $('#trendy').hidden=!(ov&&st.mode==='trendy');
   PAGES.forEach(k=>{const el=$('#page-'+k);if(el)el.hidden=page!==k;});
@@ -25777,6 +26012,7 @@ function dzRender(){
   const tw=$('#dz-tyg');if(tw)tw.setAttribute('href',t('tyg.u'));   /* v654: strona tygodnia w języku strony */
   if(DZ.j===null&&!DZ.fail&&DZ.l){el.innerHTML=`<p class="dz-q">${escH(t('dz.load'))}</p>`;return;}
   el.innerHTML=dzHtml(DZ.j,Date.now());
+  if(typeof trpRys==='function')trpRys();   /* v816 */
   try{if(typeof performance==='object'&&performance.mark&&!DZ.mk){DZ.mk=true;performance.mark('dz-cards');}}catch(e){}
 }
 function dzLoad(){
@@ -25923,6 +26159,7 @@ function mjRender(){
   const el=typeof MJ==='object'&&MJ?$('#mj-body'):null;if(!el)return;
   if(!MJ.loaded)mjLoad();
   el.innerHTML=mjHtml();
+  if(typeof trpRys==='function')trpRys();   /* v816 */
 }
 /* v657: nowe dane dnia → przeliczone fakty (pola wpisywania zostają nietknięte) */
 function mjOstRef(){const f=typeof MJ==='object'&&MJ&&MJ.loaded?$('#mj-facts'):null;if(f)f.innerHTML=mjFactsHtml();}
@@ -25943,6 +26180,56 @@ document.addEventListener('change',mjChange);
 mjRender();
 if(typeof dzRender==='function')dzRender();   /* v550: karty „Dziś” znają już portfel */
 /* v550: koniec „Moje” */
+/* ===================== v816: TRENDY jako pulpit (polecenie właściciela 27.12.2026) =====================
+   Te same informacje co dotąd, ułożone od najważniejszych wskaźników do pytań, bez przewijania na ekranie komputera. Układ robi styl (.trp, od 901 px);
+   ten blok dokłada tylko: przycisk „Więcej” przy karcie (cała karta na środku ekranu), wiersz pytań i narzędzi na dole oraz zamykanie (×, tło, Esc).
+   Węższe okna: przyciski i wiersz ukryte, karty w całości jedna pod drugą — jak przed zmianą. Wołane po każdym narysowaniu „Dziś” i TRENDÓW. */
+var TRP={on:null,zr:null,k:['dz-a1','dz-a2','dz-a3','dz-moje','trd-sila','trd-ig','trp-sz']};
+function trpSzer(){try{return window.matchMedia('(min-width:901px)').matches;}catch(e){return false;}}
+function trpStan(c,on){
+  const b=c.querySelector(':scope>.trp-b'),h=c.querySelector('h2,summary'),n=c.id==='trp-sz'?t('tig.more'):h?h.textContent.trim():'';
+  c.classList.toggle('trp-on',on);
+  if(on){c.setAttribute('role','dialog');c.setAttribute('aria-modal','true');if(!c.hasAttribute('aria-labelledby'))c.setAttribute('aria-label',n);}
+  else{c.removeAttribute('role');c.removeAttribute('aria-modal');c.removeAttribute('aria-label');}
+  if(b){b.setAttribute('aria-expanded',on?'true':'false');b.textContent=on?'×':t('dz.more');b.setAttribute('aria-label',on?t('help.close'):t('dz.more')+': '+n);}
+  const d=c.querySelector(c.id==='trp-sz'?'#trd-wiecej':'.dz-more');if(d)d.open=on;   /* cała treść karty od razu widoczna */
+}
+function trpRys(){
+  const w=typeof TRP==='object'&&TRP?$('#trd-col'):null;if(!w||!w.classList)return;
+  w.classList.add('trp');
+  const d=$('#trd-wiecej');   /* „Szczegóły: wszystkie sygnały” i bloki pod nimi — jedna wspólna karta */
+  if(d&&d.parentNode&&d.parentNode.id==='trendy'){const s=document.createElement('div');s.id='trp-sz';s.className='trp-sz';d.parentNode.insertBefore(s,d);for(let n=d;n;){const x=n.nextSibling;s.appendChild(n);n=x;}}
+  for(const id of TRP.k){const c=$('#'+id);if(!c)continue;
+    if(id!=='trp-sz')c.classList.add('trp-k');
+    if(!c.querySelector(':scope>.trp-b'))c.insertAdjacentHTML('afterbegin',`<button type="button" class="trp-b" data-trp="${id}"></button>`);
+    trpStan(c,TRP.on===id);}
+  if(TRP.on){const c=$('#'+TRP.on),b=c?c.querySelector(':scope>.trp-b'):null;if(!c)TRP.on=null;else if(b&&b.focus&&document.activeElement===document.body)b.focus({preventScroll:true});}   /* narysowana od nowa pod ręką czytelnika: zostaje otwarta */
+  const a=(k,u)=>`<a href="${escH(t(u))}">${escH(t(k))}</a>`,b=(k,id)=>`<button type="button" data-trp="${id}" aria-haspopup="dialog">${escH(t(k))}</button>`,n=$('#trp-dol');
+  const h=b('tp816.sz','trp-sz')+a('tyg.t','tyg.u')+b('tp816.mj','dz-moje')+a('tp816.lis','mj.lis.u')+a('tp816.reg','mj.reg.u')+a('tp816.kalk','mj.kalk.u')+a('tp816.obl','mj.obl.u')+a('tp816.inf','mj.inf.u')+`<a href="#global" data-dz-go="global">${escH(t('tp816.gl'))}</a>`;
+  if(n){n.innerHTML=h;n.setAttribute('aria-label',t('tp816.nav'));}
+  else w.insertAdjacentHTML('beforeend',`<nav class="trp-dol" id="trp-dol" aria-label="${escH(t('tp816.nav'))}">${h}</nav><div class="trp-tlo" data-trp-x="1"></div>`);
+}
+function trpOtw(id){
+  const c=TRP.k.includes(id)?$('#'+id):null;if(!c||!trpSzer())return;
+  if(TRP.on&&TRP.on!==id){const p=$('#'+TRP.on);if(p)trpStan(p,false);}else if(!TRP.on)TRP.zr=document.activeElement;
+  TRP.on=id;trpStan(c,true);c.scrollTop=0;
+  const b=c.querySelector(':scope>.trp-b');if(b&&b.focus)b.focus({preventScroll:true});
+}
+function trpZam(){
+  if(!TRP.on)return;const c=$('#'+TRP.on),z=TRP.zr;TRP.on=TRP.zr=null;
+  if(c){trpStan(c,false);const b=z&&z.isConnected&&z!==document.body?z:c.querySelector(':scope>.trp-b');if(b&&b.focus)b.focus({preventScroll:true});}
+}
+document.addEventListener('click',e=>{
+  const q=s=>e.target&&e.target.closest?e.target.closest(s):null;if(!q('#trd-col'))return;
+  const b=q('[data-trp]');if(b){const id=b.getAttribute('data-trp');if(TRP.on===id&&b.classList.contains('trp-b'))trpZam();else trpOtw(id);return;}
+  if(q('[data-trp-x]')){trpZam();return;}
+  const s=q('summary'),c=s?s.closest('.trp-k'):null;if(c&&TRP.on!==c.id)trpOtw(c.id);   /* rozwinięcie w małej karcie = cała karta */
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&TRP.on&&!document.querySelector('.modal:not([hidden])')){e.preventDefault();trpZam();}});
+document.addEventListener('focusin',e=>{   /* klawisz Tab krąży po otwartej karcie, nie po stronie pod spodem */
+  if(!TRP.on||!e.target||document.querySelector('.modal:not([hidden])'))return;const c=$('#'+TRP.on),b=c?c.querySelector(':scope>.trp-b'):null;if(c&&c.contains&&!c.contains(e.target)&&b)b.focus({preventScroll:true});});
+trpRys();
+/* v816: koniec pulpitu TRENDÓW */
 /* ===================== v157: WIDOK „WYKRESY” — PROSTE WYKRESY Z DANYCH KART (GLOBAL i CRYPTO) =====================
    Właściciel 04.10: „wszystkie dane jak dotąd, ale też OPCJA pokazania ich na diagramach (jak na obrazku), z przezroczystym tłem; co się da —
    prostymi wykresami, co prościej pokazać jak teraz — zostaje; diagramy TYLKO jako dodatkowa opcja; zwijanie kart zostaje”.

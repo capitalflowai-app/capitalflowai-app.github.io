@@ -42852,3 +42852,69 @@ test('v815: dostępność kredytu — kafle, zdania, próba na historii, dwa wyk
   const en = zm({}, 'en'); assert.ok(/Credit availability .*Poland \(Q3 2026\): company loans easier \(13%\), home loans harder \(39%\), consumer loans harder \(65%\)\. Demand: company loans rising \(61%\), home loans falling \(21%\), consumer loans rising \(19%\)\..*in 19 of 22 quarters.*Now: harder \(9%\)\./.test(en) && !/[ąęśżźć]|undefined|\{\w+\}/.test(en), en);
   for (const z of [null, {od: 'x'}, {t: null}, {k: {...F.k, XM: US}}, {k: {...F.k, DE: PL.slice(1)}}, {k: {XM: F.k.XM, DE: F.k.DE, FR: F.k.FR}}, {k: {...F.k, AT: ['2026-Q4', ...Array(15).fill(120)]}}, {h: F.h.slice(1)}, {h: F.h.map((s, i) => i ? s : s.slice(1))}, {h: F.h.map(s => [...s.slice(0, 95), null])}]) assert.ok(/Dane chwilowo niedostępne/.test(v805Mk('pl', z ? {'ankieta-bankow': {...F, ...z}} : {}).txt('abk')), JSON.stringify(z).slice(0, 80));
 });
+
+/* ===================== v816: TRENDY na komputerze jako pulpit — od najważniejszych wskaźników do pytań, karta otwierana na środku ekranu ===================== */
+const v816A = '/* ===================== v816: TRENDY jako pulpit', v816Z = '/* v816: koniec pulpitu TRENDÓW */';
+const v816Src = () => { const a = html.indexOf(v816A), b = html.indexOf(v816Z); assert.ok(a > html.indexOf('/* v550: koniec „Moje” */') && b > a); return html.slice(a, b); };
+const v816Css = () => { const a = html.indexOf('/* v816: TRENDY na komputerze jako pulpit'), b = html.indexOf('/* v157: widok „Wykresy” — przełącznik nad kartami'); assert.ok(a > 0 && b > a); return html.slice(a, b); };
+const v816Mk = (L, o = {}) => {
+  const E = {}, LI = {}, okno = { szer: true, modal: null }, doc = { activeElement: null, body: { id: 'body' } };
+  const mk = (id, x = {}) => {
+    const e = { id, attrs: {}, cls: new Set(), kids: [], parentNode: null, isConnected: true, scrollTop: 7, textContent: '', innerHTML: '', btn: null, det: null, h: null,
+      classList: { add: c => e.cls.add(c), toggle: (c, on) => { on ? e.cls.add(c) : e.cls.delete(c); }, contains: c => e.cls.has(c) },
+      setAttribute: (k, v) => { e.attrs[k] = String(v); }, removeAttribute: k => { delete e.attrs[k]; }, hasAttribute: k => k in e.attrs, getAttribute: k => (k in e.attrs ? e.attrs[k] : null),
+      focus: () => { doc.activeElement = e; }, get nextSibling() { const p = e.parentNode; return p ? p.kids[p.kids.indexOf(e) + 1] || null : null; },
+      appendChild: n => { if (n.parentNode) n.parentNode.kids.splice(n.parentNode.kids.indexOf(n), 1); n.parentNode = e; e.kids.push(n); }, insertBefore: (n, d) => { n.parentNode = e; e.kids.splice(e.kids.indexOf(d), 0, n); if (n.id) E[n.id] = n; },
+      querySelector: s => s === ':scope>.trp-b' ? e.btn : s === 'h2,summary' ? e.h : s === '.dz-more' ? e.det : s === '#trd-wiecej' ? e.kids.find(k => k.id === 'trd-wiecej') || null : null,
+      insertAdjacentHTML: (w, h) => {
+        if (id === 'trd-col') { assert.equal(w, 'beforeend'); const n = mk('trp-dol'); n.innerHTML = h; n.attrs['aria-label'] = /<nav[^>]*aria-label="([^"]+)"/.exec(h)[1]; return; }
+        assert.equal(w, 'afterbegin'); assert.ok(!e.btn, 'jeden przycisk na karcie'); const b = mk(''); b.cls.add('trp-b'); b.attrs['data-trp'] = /data-trp="([\w-]+)"/.exec(h)[1]; e.btn = b; },
+      ...x };
+    if (id) E[id] = e; return e; };
+  mk('trd-col'); const T = mk('trendy'); T.id = 'trendy';
+  for (const id of ['dz-a1', 'dz-a2', 'dz-a3', 'dz-moje', 'trd-sila', 'trd-ig']) mk(id, { h: { textContent: ' Karta ' + id + ' ' }, det: id.startsWith('dz-') ? { open: false } : null });
+  for (const id of ['trd-sila', 'trd-ig', 'trd-wiecej', 'trd-ng', 'trd-fw']) T.appendChild(E[id] || mk(id)); E['trd-wiecej'].open = false;
+  Object.assign(doc, { createElement: () => mk(''), addEventListener: (k, f) => { LI[k] = f; }, querySelector: s => (s === '.modal:not([hidden])' ? okno.modal : null) }); doc.activeElement = doc.body;
+  const f = new Function('document', 'window', '$', 't', 'escH', v816Src() + '\nreturn {TRP,trpRys,trpOtw,trpZam};')(doc, { matchMedia: q => { assert.equal(q, '(min-width:901px)'); return { matches: okno.szer }; } }, s => E[s.slice(1)] || null, v96src.tFor(L), v96src.escH);
+  const klik = m => LI.click({ target: { closest: s => (s === '#trd-col' ? E['trd-col'] : m[s] || null) } }), esc = () => { let n = 0; LI.keydown({ key: 'Escape', preventDefault: () => { n++; } }); return n; };
+  return { ...f, E, T, doc, okno, klik, esc, mk, LI, otwarte: () => Object.values(E).filter(e => e.cls.has('trp-on')).map(e => e.id) };
+};
+test('v816: pulpit TRENDÓW — każda karta ma jeden przycisk „Więcej”, szczegóły są w jednej wspólnej karcie, a na dole pytania i narzędzia w stałej kolejności', () => {
+  for (const [L, wiecej, n0] of [['pl', 'Więcej', 'Pytania i narzędzia'], ['en', 'More', 'Questions and tools']]) {
+    const D = v816Mk(L), t = v96src.tFor(L), { E } = D; assert.ok(E['trd-col'].cls.has('trp')); D.trpRys(); D.trpRys();
+    assert.deepEqual(D.T.kids.map(k => k.id), ['trd-sila', 'trd-ig', 'trp-sz']); assert.deepEqual(E['trp-sz'].kids.map(k => k.id), ['trd-wiecej', 'trd-ng', 'trd-fw'], 'kolejność bloków bez zmian');
+    assert.deepEqual(D.TRP.k, ['dz-a1', 'dz-a2', 'dz-a3', 'dz-moje', 'trd-sila', 'trd-ig', 'trp-sz']);
+    for (const id of D.TRP.k) { const b = E[id].btn; assert.ok(b, id); assert.equal(b.attrs['data-trp'], id); assert.equal(b.textContent, wiecej); assert.equal(b.attrs['aria-expanded'], 'false'); assert.equal(E[id].cls.has('trp-k'), id !== 'trp-sz', id); assert.ok(b.attrs['aria-label'].startsWith(wiecej + ': ') && b.attrs['aria-label'].length > wiecej.length + 4, b.attrs['aria-label']); }
+    const h = E['trp-dol'].innerHTML; assert.equal(E['trp-dol'].attrs['aria-label'], n0);
+    const w = [...h.matchAll(/<(a|button)[^>]*?(?:href|data-trp)="([^"]+)"[^>]*>([^<]+)<\/\1>/g)].map(m => [m[2], m[3]]);
+    assert.deepEqual(w, [['trp-sz', t('tp816.sz')], [t('tyg.u'), t('tyg.t')], ['dz-moje', t('tp816.mj')], [t('mj.lis.u'), t('tp816.lis')], [t('mj.reg.u'), t('tp816.reg')], [t('mj.kalk.u'), t('tp816.kalk')], [t('mj.obl.u'), t('tp816.obl')], [t('mj.inf.u'), t('tp816.inf')], ['#global', t('tp816.gl')]]);
+    assert.ok(w.every(x => x[0] && x[1] && x[1].length <= 30 && !/^(tp816|mj|tyg)\./.test(x.join('')))); if (L === 'en') assert.ok(!/[ąęółśżźćń]/i.test(h), h);
+  }
+  const m = /const EXTRA445=(\{.*\});\n/.exec(html), X = JSON.parse(m[1]); assert.deepEqual(Object.keys(X), ['pl', 'en']); assert.deepEqual(Object.keys(X.pl), Object.keys(X.en));
+});
+test('v816: karta na środku ekranu — otwarcie z całą treścią, jedna naraz, zamknięcie ×, tłem i Esc z powrotem do przycisku; w wąskim oknie nic się nie otwiera', () => {
+  const D = v816Mk('pl'), { E, TRP } = D, dol = D.mk('chip'), b = id => E[id].btn, kl = x => D.klik({ '[data-trp]': x });
+  dol.attrs['data-trp'] = 'dz-moje'; b('dz-a1').focus(); kl(b('dz-a1'));
+  assert.deepEqual(D.otwarte(), ['dz-a1']); assert.deepEqual([E['dz-a1'].attrs.role, E['dz-a1'].attrs['aria-modal'], E['dz-a1'].attrs['aria-label']], ['dialog', 'true', 'Karta dz-a1']); assert.equal(E['dz-a1'].det.open, true, 'rozwinięcie karty od razu otwarte'); assert.equal(E['dz-a1'].scrollTop, 0);
+  assert.deepEqual([b('dz-a1').textContent, b('dz-a1').attrs['aria-label'], b('dz-a1').attrs['aria-expanded']], ['×', 'Zamknij', 'true']); assert.equal(D.doc.activeElement, b('dz-a1'));
+  D.trpOtw('trd-ig'); assert.deepEqual(D.otwarte(), ['trd-ig'], 'jedna karta naraz'); assert.equal(E['dz-a1'].det.open, false); assert.ok(!('role' in E['dz-a1'].attrs));
+  D.trpRys(); assert.deepEqual(D.otwarte(), ['trd-ig'], 'odświeżenie danych nie zamyka karty'); assert.equal(D.esc(), 1); assert.deepEqual(D.otwarte(), []); assert.equal(D.doc.activeElement, b('dz-a1'), 'fokus wraca tam, skąd czytelnik zaczął'); assert.equal(TRP.on, null); assert.equal(D.esc(), 0, 'Esc bez otwartej karty niczego nie blokuje');
+  dol.focus(); kl(dol); assert.deepEqual(D.otwarte(), ['dz-moje']); D.klik({ '[data-trp-x]': {} }); assert.deepEqual(D.otwarte(), []); assert.equal(D.doc.activeElement, dol);
+  kl(b('trp-sz')); assert.equal(E['trd-wiecej'].open, true); D.okno.modal = {}; assert.equal(D.esc(), 0, 'okno pomocy zamyka się pierwsze'); assert.deepEqual(D.otwarte(), ['trp-sz']); D.okno.modal = null; kl(b('trp-sz')); assert.deepEqual(D.otwarte(), []); assert.equal(E['trd-wiecej'].open, false);
+  D.klik({ summary: { closest: () => E['trd-sila'] } }); assert.deepEqual(D.otwarte(), ['trd-sila'], 'rozwinięcie w małej karcie otwiera całą'); D.klik({ summary: { closest: () => E['trd-sila'] } }); assert.deepEqual(D.otwarte(), ['trd-sila']); D.trpZam();
+  D.trpOtw('trd-ig'); const st = E['trd-ig']; delete E['trd-ig']; D.trpRys(); assert.equal(TRP.on, null, 'karta zniknęła z danych'); E['trd-ig'] = st; st.cls.delete('trp-on');
+  D.trpOtw('dz-a2'); E['dz-a2'].contains = x => x === E['dz-a2'].btn; D.LI.focusin({ target: dol }); assert.equal(D.doc.activeElement, b('dz-a2'), 'Tab nie wychodzi pod kartę'); D.trpZam(); dol.focus(); D.LI.focusin({ target: dol }); assert.equal(D.doc.activeElement, dol);
+  D.trpOtw('nie-ma'); D.trpOtw('trd-col'); assert.deepEqual(D.otwarte(), []); D.okno.szer = false; kl(b('dz-a1')); assert.deepEqual(D.otwarte(), [], 'telefon: układ jak dotąd');
+});
+test('v816: układ — wskaźniki u góry, potem sygnały, opis dnia i zmiany, pytania na dole; wszystko tylko od 901 px, zastrzeżenia zawsze widoczne; spięcie z resztą strony', () => {
+  const c = v816Css(), i = c.indexOf('@media (min-width:901px){'), przed = c.slice(0, i), po = c.slice(i); assert.ok(i > 0);
+  assert.ok(przed.includes('.trp-b,.trp-dol,.trp-tlo{display:none}') && przed.includes('.trp-sz{display:contents}'), 'na telefonie nic nowego nie widać'); assert.ok(!/\.trp[ {>:]/.test(przed.replace(/\/\*[\s\S]*?\*\//g, '')), 'układ pulpitu tylko w szerokim oknie');
+  assert.ok(przed.includes('@media (min-width:761px) and (max-width:900px){.trd-col{grid-column:1;grid-row:3}'), 'okno 761–900 px: nagłówek nie nachodzi na treść');
+  const rz = (s, n) => assert.ok(new RegExp(s.replace(/[.#>()]/g, '\\$&') + '\\{grid-column:[^;}]+;grid-row:' + n + '[;}]').test(po) || new RegExp(s.replace(/[.#>()]/g, '\\$&') + '\\{[^}]*grid-row:' + n + '[;}]').test(po), s + ' w wierszu ' + n);
+  rz('.trp #dz-a1', 2); rz('.trp>#trendy', 3); rz('.trp #dz-a3', 3); rz('.trp #dz-ai', 4); rz('.trp #dz-a2', 4); rz('.trp .trp-dol', 5); rz('.trp .dz-disc', 6);
+  const uk = [...po.matchAll(/([^{}]+)\{display:none\}/g)].map(m => m[1]).join('\n'); assert.ok(uk.length > 100); for (const x of ['.tsg-ed', '.dz-disc', '#dz-ai', '#dz-a1:not(.trp-on) .dz-g ']) assert.ok(!uk.includes(x), 'nie wolno ukryć: ' + x);
+  for (const x of uk.split(/\n|,(?![^(]*\))/).map(s => s.replace(/\/\*[\s\S]*?\*\//g, '').trim()).filter(s => /trp-k|#dz-a\d|#trd-/.test(s))) assert.ok(x.includes(':not(.trp-on)'), 'ukryte tylko w małej karcie: ' + x);
+  assert.equal((html.match(/if\(typeof trpRys==='function'\)trpRys\(\);/g) || []).length, 3, 'po „Dziś”, „Moje” i TRENDACH');
+  const v = html.slice(html.indexOf('function applyVis('), html.indexOf("$('#global').hidden=!(ov&&st.mode==='global');")); assert.ok(v.includes("TRP.on&&!(ov&&st.mode==='trendy'))trpZam();"), 'wyjście z zakładki zamyka kartę');
+  assert.ok(!/fetch\(|srvJSON|localStorage|onclick=/.test(v816Src()), 'pulpit niczego nie pobiera ani nie zapisuje');
+});
