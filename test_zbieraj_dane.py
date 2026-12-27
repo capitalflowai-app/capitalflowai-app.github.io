@@ -73578,6 +73578,32 @@ class TestV440KontrolaZakladek(unittest.TestCase):
         for q in ('id="nav-charts"', 'id="page-charts"', 'data-wf="', 'data-wfi="', 'id="wf-iv"', 'id="wf-msg"', 'id="wf-cv"'):
             self.assertIn(q, h, 'zmiana nazwy na stronie wymaga zmiany kontroli')
 
+    def test_v817_komputer(self):
+        kz = self.kz
+        T = {'nazwa': 'KOMPUTER', 'okno': [1512, 750], 'strony': 25, 'karty': 173, 'otwarte': 135, 'wiecej': 7, 'wysokosc': 1, 'uwagi': []}
+        W = lambda ele=(), err=(), **k: {'koniec': True, 'err': list(err), 'ele': [{'z': 'KOMPUTER', 't': t, 'n': n, 's': s, 'u': [u]} for t, n, s, u in ele], 'tab': {'komputer': {**T, **k}}}   # noqa: E731
+        o = kz.oceny_komputer(W()); self.assertEqual([x['p'] for x in o], ['✅'] * 5); self.assertIn('kart po otwarciu: 135', o[1]['n']); self.assertEqual(o[3]['u'], '1 ekranu')
+        o = kz.oceny_komputer(W([('układ', 'GLOBAL', 'blad', 'karty nachodzą na siebie: a ↔ b'), ('karta', 'Trendy › Więcej: Moje', 'ostrz', 'treść wystaje'), ('układ', 'CRYPTO', 'ok', '')]))
+        self.assertEqual([(x['p'], x['n']) for x in o if x['p'] != '✅'], [('❌', 'GLOBAL'), ('⚠️', 'Trendy › Więcej: Moje')])
+        for w, p in ((1.35, '✅'), (1.36, '⚠️')):
+            self.assertEqual({x['t']: x['p'] for x in kz.oceny_komputer(W(wysokosc=w))}['wysokość'], p)
+        self.assertEqual(kz.oceny_komputer(W(err=['TypeError: x']))[-1]['p'], '❌'); self.assertEqual(kz.oceny_komputer(W(uwagi=['widoczna też sekcja CRYPTO']))[0]['p'], '❌')
+        for zle in ({'tab': {}}, W(strony=0, uwagi=['okno za wąskie: 390 px'])):
+            self.assertEqual([x['p'] for x in kz.oceny_komputer(zle)], ['ℹ️'], 'bez pomiaru nie ma ani błędu, ani zielonego znaku')
+        tr, cz, L = [], {}, [W(err=['x']), W()]
+        o = kz.zakladka_komputer(lambda zr, sc, tryb, l, port=0, prog=None: (tr.append((tryb, l)), {'stan': 'ok', 'czas_s': 50.0, 'wynik': L.pop(0)})[1], None, None, cz)
+        self.assertEqual((tr, cz), ([('komputer', kz.CZAS_KOMPUTER_S)] * 2, {'komputer_s': 100.0})); self.assertNotIn('❌', {x['p'] for x in o}, 'błąd jednorazowy — tylko informacja')
+        R = '\n'.join(kz.zakladki_wiersze({'stan': 'ok', 'oceny': kz.oceny_komputer(W()), 'wynik_podstawowy': {}})); self.assertIn('### KOMPUTER', R); self.assertIn('wysokość strony Trendy — 1 ekranu', R)
+
+        args = []
+
+        def popen(a, **k):
+            args.append([x for x in a if x.startswith('--window-size')][0]); raise OSError('próba')
+        with mock.patch.object(kz.subprocess, 'Popen', popen):
+            for tryb in ('pelny', 'wykresy', 'komputer'):
+                kz.przebieg(kz.Zrodlo('http://127.0.0.1:9', lambda s: (404, '', b'')), None, tryb, 1, prog='brak')
+        self.assertEqual(args, ['--window-size=390,844'] * 2 + ['--window-size=1512,837'], 'telefon bez zmian, komputer w szerokim oknie')
+
     def test_v739_kalendarz(self):
         kz = self.kz
         T = {'nazwa': 'KONTRAKTY', 'przelaczenie': True, 'uwagi': [], 'artefakty': [], 'widoki': 45, 'puste': [], 'brak': ''}
@@ -73686,7 +73712,7 @@ class TestV440KontrolaZakladek(unittest.TestCase):
         Z = kz.kontrola_zakladek('https://example.invalid', przebieg_fn=pr, scenariusze=kz.SCENARIUSZE[:2])
         self.assertEqual(Z['stan'], 'ok'); self.assertEqual(len(Z['scenariusze']), 2)
         self.assertEqual(kz.zakladki_uwagi(Z), [])
-        self.assertEqual(wyw[:2], [(None, 'pelny'), (None, 'wykresy')]); self.assertEqual(len(wyw), 4, 'bez problemu nie ma przebiegu potwierdzającego (v672: + osobny przebieg „Wykresów”)')
+        self.assertEqual(wyw[:3], [(None, 'pelny'), (None, 'wykresy'), (None, 'komputer')]); self.assertEqual(len(wyw), 5, 'bez problemu nie ma przebiegu potwierdzającego (osobne przebiegi: „Wykresy” v672, komputer v817)')
         txt = '\n'.join(kz.zakladki_wiersze(Z))
         self.assertIn('## Kontrola zakładek GLOBAL, CRYPTO i TRENDY', txt)
         self.assertIn('### GLOBAL', txt); self.assertIn('### CRYPTO', txt); self.assertIn('### TRENDY', txt)
@@ -73708,7 +73734,7 @@ class TestV440KontrolaZakladek(unittest.TestCase):
         w = self.wynik_ok(); w['ele'][0]['s'] = 'ostrz'; w['ele'][0]['u'] = ['przycisk nie został zaznaczony']
         pr, wyw = self.przebieg_udawany(w)
         Z = kz.kontrola_zakladek('https://example.invalid', przebieg_fn=pr, scenariusze=[])
-        self.assertEqual(wyw, [(None, 'pelny'), (None, 'pelny'), (None, 'wykresy')], 'drugi przebieg potwierdzający')
+        self.assertEqual(wyw, [(None, 'pelny'), (None, 'pelny'), (None, 'wykresy'), (None, 'komputer')], 'drugi przebieg potwierdzający')
         self.assertTrue(Z['potwierdzenie'])
         self.assertTrue(any('Okres › 1M' in x for x in kz.zakladki_uwagi(Z)))
 

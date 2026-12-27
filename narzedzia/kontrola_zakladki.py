@@ -34,9 +34,12 @@ UA = 'CapitalFlowAI-kontrola/1.0'
 PROGRAMY = ('google-chrome', 'google-chrome-stable', 'chromium', 'chromium-browser',
             '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome')
 OKNO = '390,844'                  # ekran telefonu
+OKNO_KOMPUTER = '1512,837'        # v817: ekran laptopa (strona widzi mniej: część wysokości zajmuje pasek przeglądarki)
 BUDZET_MS = 900000                # czas wirtualny przeglądarki (skrypt kontroli czeka w czasie wirtualnym; sieć go wstrzymuje)
 CZAS_PODSTAWOWY_S = 210           # najdłużej tyle czeka przebieg podstawowy (wszystkie przełączniki i bloki)
 CZAS_WYKRESY_S = 100              # v672: osobny przebieg zakładki „Wykresy” (30 rynków, 5 przedziałów; świece ze źródeł zewnętrznych; próba: 47 s)
+CZAS_KOMPUTER_S = 120             # v817: osobny przebieg w szerokim oknie
+PROG_WYSOKOSC = 1.35              # v817: strona Trendy wyższa niż tyle ekranów = ⚠️ (zwykle 1,0; dzień z największą liczbą wydarzeń i sygnałów 1,1)
 CZAS_RESZTA_S = 90                # v672: tyle przebieg „Wykresów” zostawia na resztę kontroli
 CZAS_SCENARIUSZ_S = 100           # i tyle przebieg z podmienionym plikiem (bez rozwijania bloków)
 RWN = 2                           # tyle przebiegów z podmienionym plikiem naraz (maszyna GitHub: 2 rdzenie)
@@ -284,7 +287,7 @@ def przebieg(zrodlo, sc, tryb, czas_s, port=0, prog=None, spij=time.sleep, zegar
         with tempfile.TemporaryDirectory(prefix='kontrola-zakl-') as tmp:
             args = [prog, '--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check', '--disable-extensions',
                     '--disable-dev-shm-usage', '--mute-audio', f'--user-data-dir={os.path.join(tmp, "profil")}', '--enable-logging=stderr', '--v=0',
-                    f'--virtual-time-budget={BUDZET_MS}', f'--window-size={OKNO}', '--dump-dom',
+                    f'--virtual-time-budget={BUDZET_MS}', f'--window-size={OKNO_KOMPUTER if tryb == "komputer" else OKNO}', '--dump-dom',
                     f'http://127.0.0.1:{port}/?nc={int(time.time())}&sw=off']
             if sys.platform.startswith('linux'):
                 args.insert(1, '--no-sandbox')   # maszyny GitHub (ubuntu) nie dają piaskownicy jądra; otwieramy tylko lokalną kopię własnej strony
@@ -410,21 +413,52 @@ def oceny_kalendarz(w):
     return out
 
 
+def oceny_komputer(w):
+    """v817: przebieg w oknie komputera → oceny: układ każdej strony i zakładki, karty „Więcej” w TRENDACH, wysokość strony Trendy."""
+    T = (w.get('tab') or {}).get('komputer')
+    if not isinstance(T, dict) or not T.get('strony'):
+        u = '; '.join((T or {}).get('uwagi') or []) if isinstance(T, dict) else ''
+        return [_ocena('KOMPUTER', 'ℹ️', 'ekran komputera', 'zakładka', u or 'skrypt nie zmierzył strony')]
+    ele, uw = w.get('ele') or [], T.get('uwagi') or []
+    out = [_ocena('KOMPUTER', '❌' if uw else '✅', 'otwarcie strony Trendy', 'zakładka', '; '.join(uw))]
+    for typ, nazwa in (('układ', f'układ stron i zakładek ({T["strony"]}), kart po otwarciu: {T.get("otwarte") or 0}'), ('karta', f'przyciski „Więcej” w Trendach ({T.get("wiecej") or 0})')):
+        zle = [e for e in ele if e.get('t') == typ and e.get('s') != 'ok']
+        if not zle:
+            out.append(_ocena('KOMPUTER', '✅', nazwa, typ))
+        for e in zle[:6]:
+            out.append(_ocena('KOMPUTER', IKONA.get(e.get('s'), '⚠️'), e.get('n', '?'), typ, '; '.join(e.get('u') or [])))
+    h = T.get('wysokosc') or 0
+    out.append(_ocena('KOMPUTER', '⚠️' if h > PROG_WYSOKOSC else '✅', 'wysokość strony Trendy', 'wysokość', f'{h:g} ekranu'.replace('.', ',')))
+    err = w.get('err') or []
+    out.append(_ocena('KOMPUTER', '❌' if err else '✅', f'błędy JavaScriptu ({len(err)})', 'js', err[0] if err else ''))
+    return out
+
+
 def zakladka_wykresy(pr, zr, termin_zostalo, czas, port=0, prog=None):
-    """v672: osobny przebieg (własny limit czasu — jego kłopot nie psuje oceny trzech zakładek); ⚠️/❌ tylko po potwierdzeniu drugim przebiegiem."""
+    """v672: osobny przebieg zakładek „Wykresy” i „Kontrakty”."""
+    return _osobny(pr, zr, termin_zostalo, czas, port, prog, 'wykresy', 'WYKRESY', CZAS_WYKRESY_S, lambda w: oceny_wykresy(w) + oceny_kalendarz(w))
+
+
+def zakladka_komputer(pr, zr, termin_zostalo, czas, port=0, prog=None):
+    """v817: osobny przebieg w oknie komputera."""
+    return _osobny(pr, zr, termin_zostalo, czas, port, prog, 'komputer', 'KOMPUTER', CZAS_KOMPUTER_S, oceny_komputer)
+
+
+def _osobny(pr, zr, termin_zostalo, czas, port, prog, tryb, nazwa, limit, ocen):
+    """Osobny przebieg (własny limit czasu — jego kłopot nie psuje oceny trzech zakładek); ⚠️/❌ tylko po potwierdzeniu drugim przebiegiem."""
     def zostalo():
         z = termin_zostalo() if termin_zostalo else None
         return None if z is None else z - CZAS_RESZTA_S
     o = None
     for _ in (1, 2):
-        l = _lim(zostalo, CZAS_WYKRESY_S, 40)
-        p = pr(zr, None, 'wykresy', l, port=port, prog=prog) if l is not None else {'stan': 'brak_czasu', 'brak': 'za mało czasu do końca kontroli'}
-        czas['wykresy_s'] = round((czas.get('wykresy_s') or 0) + (p.get('czas_s') or 0), 1)
+        l = _lim(zostalo, limit, 40)
+        p = pr(zr, None, tryb, l, port=port, prog=prog) if l is not None else {'stan': 'brak_czasu', 'brak': 'za mało czasu do końca kontroli'}
+        czas[tryb + '_s'] = round((czas.get(tryb + '_s') or 0) + (p.get('czas_s') or 0), 1)
         if p.get('stan') != 'ok':
             if o is None:
-                return [_ocena('WYKRESY', 'ℹ️', 'zakładka', 'zakładka', f'nie sprawdzono ({p.get("brak") or p.get("stan")})')]
+                return [_ocena(nazwa, 'ℹ️', 'zakładka', 'zakładka', f'nie sprawdzono ({p.get("brak") or p.get("stan")})')]
             return [dict(x, p='ℹ️', u=((x['u'] + ' ') if x['u'] else '') + '(niepotwierdzone)') if x['p'] in ('⚠️', '❌') else x for x in o]
-        n = oceny_wykresy(p['wynik']) + oceny_kalendarz(p['wynik'])
+        n = ocen(p['wynik'])
         if o is not None:
             return potwierdz(o, n)
         o = n
@@ -546,6 +580,7 @@ def kontrola_zakladek(site, termin_zostalo=None, pobierz=None, prog=None, scenar
         else:
             Z['oceny'] = o1
         Z['oceny'] = Z['oceny'] + zakladka_wykresy(pr, zr, termin_zostalo, Z['czas'], port, prog)   # v672
+        Z['oceny'] = Z['oceny'] + zakladka_komputer(pr, zr, termin_zostalo, Z['czas'], port, prog)   # v817
         lista = list(scenariusze if scenariusze is not None else SCENARIUSZE)
 
         def jeden(sc):
@@ -606,7 +641,7 @@ def _grupuj(oceny, p):
 
 def zakladki_wiersze(Z):
     """Sekcja raportu (lista wierszy Markdown)."""
-    L = ['', '## Kontrola zakładek GLOBAL, CRYPTO i TRENDY (przeglądarka bez okna, ekran telefonu 390 px)', '']
+    L = ['', '## Kontrola zakładek GLOBAL, CRYPTO i TRENDY (przeglądarka bez okna, ekran telefonu 390 px i komputera)', '']
     if not isinstance(Z, dict):
         return L + ['- nie sprawdzono (brak wyniku) ℹ️.']
     if Z.get('stan') != 'ok':
@@ -617,7 +652,7 @@ def zakladki_wiersze(Z):
              f'potem to samo przy {len(Z.get("scenariusze") or [])} podmienionych plikach danych (kopia strony, żywa strona bez zmian). '
              f'Kroków: {w.get("kroki", "—")}; czas: {str(c.get("razem_s", "—")).replace(".", ",")} s'
              + ('; potwierdzone drugim przebiegiem' if Z.get('potwierdzenie') else '') + '.')
-    for tn in [z[1] for z in ZAKL_NAZWY] + ['WYKRESY', 'KONTRAKTY', 'wszystkie']:
+    for tn in [z[1] for z in ZAKL_NAZWY] + ['WYKRESY', 'KONTRAKTY', 'KOMPUTER', 'wszystkie']:
         ocz = [x for x in Z.get('oceny') or [] if x['z'] == tn]
         if not ocz:
             continue

@@ -432,10 +432,90 @@
     }
   }
 
+  /* v817: ekran komputera (osobny przebieg w szerokim oknie). Układ stron jest tam inny niż w telefonie: pulpit TRENDÓW od 901 px, karty obok siebie.
+     Na każdej stronie i zakładce: nic nie wystaje w bok, karty nie nachodzą na siebie, każda karta po otwarciu mieści swoją treść;
+     w TRENDACH każde „Więcej” otwiera kartę w całości na ekranie, a × ją zamyka. */
+  function widac(e) { return vis(e) && (!e.checkVisibility || e.checkVisibility()); }   /* treść zwiniętych szczegółów ma wymiary, choć jej nie widać */
+  function karty(sek) {   /* widoczne karty, które nie zawierają innych kart */
+    var L = Array.prototype.filter.call(sek.querySelectorAll('.pcard,.panel,.trp-k,.trp-dol'), widac);
+    return L.filter(function (a) { return !L.some(function (b) { return a !== b && a.contains(b); }); });
+  }
+  function nachodza(sek) {   /* pierwsza para kart, które na siebie nachodzą (albo nagłówek strony na kartę) */
+    var L = karty(sek).filter(function (e) { return !/^(fixed|sticky)$/.test(getComputedStyle(e).position); }), R;
+    window.scrollTo(0, 0);
+    R = L.map(function (e) { return e.getBoundingClientRect(); });
+    var g = document.querySelector('header.top'); if (vis(g)) { L.unshift(g); R.unshift(g.getBoundingClientRect()); }
+    for (var i = 0; i < L.length; i++) for (var j = i + 1; j < L.length; j++) {
+      var w = Math.min(R[i].right, R[j].right) - Math.max(R[i].left, R[j].left), h = Math.min(R[i].bottom, R[j].bottom) - Math.max(R[i].top, R[j].top);
+      if (w > 6 && h > 6 && !L[i].contains(L[j]) && !L[j].contains(L[i])) return (i || L[i] !== g ? tytul(L[i]) : 'nagłówek strony') + ' ↔ ' + tytul(L[j]) + ' (' + Math.round(w) + '×' + Math.round(h) + ' px)';
+    }
+    return '';
+  }
+  function wystaje(c) {   /* pierwszy element, którego widoczna część wychodzi za prawy brzeg karty; treść przewijana w bok się nie liczy */
+    var pr = c.getBoundingClientRect().right + 2, E = c.getElementsByTagName('*');
+    for (var i = 0; i < E.length; i++) {
+      var e = E[i], r = e.getBoundingClientRect(); if (r.right <= pr || !r.width || !r.height || e.ownerSVGElement) continue;
+      for (var p = e.parentElement, ok = false; p && p !== c && !ok; p = p.parentElement) if (getComputedStyle(p).overflowX !== 'visible') ok = true;
+      var s = getComputedStyle(e); if (!ok && s.visibility !== 'hidden' && s.position !== 'absolute' && s.position !== 'fixed') return tekst(e, 30) + ' (o ' + Math.round(r.right - pr + 2) + ' px)';
+    }
+    return '';
+  }
+  async function ukladStrony(o, zak, nazwa, sek) {
+    await krok('KOMPUTER', 'układ', nazwa, async function (w) {
+      o.strony++;
+      var n = karty(sek).length; if (!n) { blad(w, 'żadnej karty'); return; }
+      o.karty += n;
+      var sz = document.documentElement.scrollWidth - window.innerWidth; if (sz > 2) blad(w, 'strona szersza niż ekran o ' + sz + ' px');
+      var a = nachodza(sek); if (a) blad(w, 'karty nachodzą na siebie: ' + a);
+    });
+    var L = Array.prototype.filter.call(sek.querySelectorAll('.zw-t[aria-expanded="false"]'), vis).map(function (e) { return tozsamosc(e, '.zw-t', zak); });
+    for (var i = 0; i < L.length; i++) {
+      var e0 = odnajdz(L[i], zak), n0 = e0 ? tytul(panelDla(e0)) : '?';
+      await krok('KOMPUTER', 'układ', nazwa + ': ' + n0, async function (w) {
+        var e = odnajdz(L[i], zak); if (!e) return;   /* zniknięcie przycisku ocenia przebieg podstawowy */
+        e.click(); await czekaj(200); o.otwarte++;
+        var c = panelDla(odnajdz(L[i], zak) || e), x = c.isConnected ? wystaje(c) : ''; if (x) ostrz(w, 'treść wystaje za kartę: ' + x);
+        e = odnajdz(L[i], zak); if (e && e.getAttribute('aria-expanded') === 'true') { e.click(); await czekaj(60); }
+      });
+    }
+  }
+  async function zakladkaKomputer() {
+    var o = KZ.tab.komputer = { nazwa: 'KOMPUTER', okno: [window.innerWidth, window.innerHeight], strony: 0, karty: 0, otwarte: 0, wiecej: 0, wysokosc: 0, uwagi: [] };
+    if (window.innerWidth < 901) { o.uwagi.push('okno za wąskie: ' + window.innerWidth + ' px'); return; }
+    var sw = await przelacz('trendy', 'TRENDY'), sek = document.getElementById('trd-col'); if (!sek) { o.uwagi.push('brak strony Trendy'); return; }
+    if (!sw.ok) o.uwagi = o.uwagi.concat(sw.u);
+    o.wysokosc = Math.round(document.documentElement.scrollHeight / window.innerHeight * 100) / 100;   /* 1 = bez przewijania */
+    await ukladStrony(o, 'trendy', 'Trendy', sek);
+    var B = [];
+    sek.querySelectorAll('[data-trp]').forEach(function (b) { var k = b.getAttribute('data-trp'); if (vis(b) && B.indexOf(k) < 0) B.push(k); });
+    for (var i = 0; i < B.length; i++) await (function (k) {
+      return krok('KOMPUTER', 'karta', 'Trendy › Więcej: ' + tytul(document.getElementById(k)), async function (w) {
+        var b = sek.querySelector('[data-trp="' + k + '"]'), W = window.innerWidth, H = window.innerHeight; if (!b) { blad(w, 'przycisk zniknął'); return; }
+        b.click(); await czekaj(300); o.wiecej++;
+        var c = document.getElementById(k), r = c ? c.getBoundingClientRect() : null;
+        if (!c || !c.classList.contains('trp-on') || !vis(c)) { blad(w, 'karta się nie otworzyła'); return; }
+        if (r.left < -1 || r.top < -1 || r.right > W + 1 || r.bottom > H + 1) blad(w, 'otwarta karta nie mieści się na ekranie');
+        if ((c.innerText || '').trim().length < 20) blad(w, 'otwarta karta jest pusta');
+        var x = wystaje(c), a = artefakty(c); if (x) ostrz(w, 'treść wystaje za kartę: ' + x); if (a.length) blad(w, 'napis-błąd w tekście: ' + a[0]);
+        var z = c.querySelector(':scope>.trp-b'); if (z) z.click(); await czekaj(150);
+        if (sek.querySelector('.trp-on')) blad(w, 'karta się nie zamknęła');
+      });
+    })(B[i]);
+    for (var s = 0; s < 2; s++) {
+      var id = ZAKL[s][0], nz = ZAKL[s][1], el = document.getElementById(id); await przelacz(id, nz); await ukladStrony(o, id, nz, el);
+      var K = Array.prototype.map.call(document.querySelectorAll(MENU[id] + ' [data-gd-go]'), function (b) { return [b.getAttribute('data-gd-go'), tekst(b, 30)]; });
+      for (var j = 0; j < K.length; j++) {
+        var g = document.querySelector(MENU[id] + ' [data-gd-go="' + K[j][0] + '"]'); if (!g) continue;   /* menu ocenia przebieg podstawowy */
+        g.click(); await osiadz(id); await ukladStrony(o, id, nz + ' › ' + K[j][1], el);
+      }
+    }
+  }
+
   async function glowne() {
     try {
       sig('start');
       if (KZ.tryb === 'wykresy') { await zakladkaKalendarz(); await zakladkaWykresy(); await koniec(); return; }   /* v672: osobny przebieg — powolne źródło świec nie przerwie pomiaru trzech zakładek */
+      if (KZ.tryb === 'komputer') { await zakladkaKomputer(); await koniec(); return; }   /* v817 */
       /* pierwszy widok GLOBAL (od v548 zakładką domyślną jest „Dziś” — wchodzimy w GLOBAL jak czytelnik) */
       try { var tg = document.getElementById('tab-global'); if (tg && tg.getAttribute('aria-selected') !== 'true') tg.click(); } catch (e) { /* bez przycisku — jak dotąd */ }
       var v = await pierwszyWidok('global', 30000);

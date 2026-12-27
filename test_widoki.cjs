@@ -42918,3 +42918,16 @@ test('v816: układ — wskaźniki u góry, potem sygnały, opis dnia i zmiany, p
   const v = html.slice(html.indexOf('function applyVis('), html.indexOf("$('#global').hidden=!(ov&&st.mode==='global');")); assert.ok(v.includes("TRP.on&&!(ov&&st.mode==='trendy'))trpZam();"), 'wyjście z zakładki zamyka kartę');
   assert.ok(!/fetch\(|srvJSON|localStorage|onclick=/.test(v816Src()), 'pulpit niczego nie pobiera ani nie zapisuje');
 });
+
+/* ===================== v817: codzienna kontrola na ekranie komputera ===================== */
+test('v817: kontrola na ekranie komputera zna nazwy, których używa strona', () => {
+  for (const s of ['id="trd-col"', 'data-trp="', "classList.toggle('trp-on',on)", 'class="trp-b"', '<header class="top">', '.trp-dol', "b.className='zw-t'"]) assert.ok(html.includes(s), 'zmiana nazwy na stronie wymaga zmiany kontroli: ' + s);
+  if (typeof fs.existsSync !== 'function') return;   /* pod jsc atrapa fs oddaje tylko index.html */
+  const src = fs.readFileSync(path.join(__dirname, 'narzedzia', 'kontrola_zakladki.js'), 'utf8'), i = src.indexOf('  function widac(e)'), j = src.indexOf('  async function ukladStrony('); assert.ok(i > 0 && j > i);
+  const el = (n, l, t, w, h, o = {}) => ({ n, position: 'static', ...o, contains(x) { return x === this || (o.dzieci || []).includes(x); }, checkVisibility: () => !o.ukryta, getBoundingClientRect: () => ({ left: l, top: t, right: l + w, bottom: t + h, width: w, height: h }) });
+  const F = (L, gora) => new Function('vis', 'tytul', 'getComputedStyle', 'window', 'document', 'tekst', src.slice(i, j) + '\nreturn { karty, nachodza };')(e => !!e, e => e.n, e => e, { scrollTo() {} }, { querySelector: () => gora }, e => e.n), sek = L => ({ querySelectorAll: () => L });
+  const g = el('góra', 0, 0, 1500, 60), a = el('A', 0, 70, 500, 100), b = el('B', 510, 70, 500, 100), c = el('C', 0, 160, 500, 100), stara = el('zwinięta', 0, 80, 500, 100, { ukryta: true }), pas = el('pasek', 0, 0, 900, 900, { position: 'fixed' });
+  const w = L => F(L, g).nachodza(sek(L));
+  assert.equal(w([a, b, stara, pas]), '', 'karty obok siebie, zwinięte i przypięte do okna się nie liczą'); assert.equal(w([a, b, c]), 'A ↔ C (500×10 px)');
+  assert.equal(w([el('D', 0, 40, 300, 90)]), 'nagłówek strony ↔ D (300×20 px)'); const d = el('całość', 0, 70, 900, 500, { dzieci: [a, b] }); assert.deepEqual(F([], g).karty(sek([d, a, b])).map(x => x.n), ['A', 'B'], 'liczą się karty, nie ich ramy');
+});
