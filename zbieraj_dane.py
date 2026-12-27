@@ -38135,6 +38135,7 @@ def main():
     polprzewodniki(fred_key)   # v807: przychody spółek z Tajwanu i produkcja układów w USA
     sprzedaz_detaliczna(fred_key)   # v810: sprzedaż detaliczna w Europie i w USA
     kredyty_lokaty()   # v812: oprocentowanie kredytów i lokat w Europie, wzrost kredytów
+    rachunek_biezacy()   # v813: nadwyżki i deficyty krajów w wymianie ze światem
     emisje()   # v782: nowe akcje i obligacje firm — USA, strefa euro i kraje UE
     # v355 (zwiad 2): salda TARGET krajów strefy euro (EBC, miesięcznie): najwyżej raz na dobę; awaria albo bramka (suma sald ≠ 0) = poprzedni plik i błąd
     prev_tg = previous('target')
@@ -41174,6 +41175,60 @@ def emisje():
 
 ZRODLA_META.update({'emisje_usa': 'fed-board', 'emisje_ue': 'ecb', 'emisje_gb': 'bank-anglii', 'norwegia': ('ssb', 'norges-bank'),
                     'dlug_panstw': ('imf', 'eurostat', 'bank-swiatowy'), 'mieszkania': ('oecd', 'eurostat'), 'mieszkania_chiny': 'nbs-chiny'})   # v782: te same instytucje co dotąd — liczba źródeł bez zmian
+
+
+# ===================== v813: RACHUNEK BIEŻĄCY KRAJÓW (data/rachunek-biezacy.json) =====================
+# Saldo wymiany ze światem (towary, usługi, dochody, przekazy) w USD i w % PKB: baza prognoz funduszu walutowego, wydania w kwietniu i październiku (jak dług państw, v789). Nadwyżka = kraj wysyła kapitał za granicę,
+# deficyt = musi go ściągać. Zgodność ostatniego pełnego roku z urzędem statystycznym UE (tipsbp20). Sprawdzone 27.12.2026: Polska 2024 r. +0,3% PKB, 2025 r. -1,0%.
+RBI_URL = DLP_URL.replace('GGXWDG_NGDP+GGXCNL_NGDP', 'BCA+BCA_NGDPD')
+RBI_UE = PLA_BAZA + 'tipsbp20?format=JSON&lang=EN&unit=PC_GDP&partner=WRL_REST&sinceTimePeriod={}'
+RBI_ISO = DLP_ISO | dict(p.split(':') for p in 'SGP:SG QAT:QA KWT:KW IRQ:IQ DZA:DZ AZE:AZ'.split())
+RBI_LIN, RBI_WYM = ('US', 'CN', 'XM', 'JP'), ('PL', 'US', 'XM', 'CN', 'JP', 'DE', 'GB', 'KR')   # kraje z historią; kraje, bez których plik nie powstaje
+RBI_OD, RBI_MIN, RBI_USD, RBI_PKB, RBI_SKOK = 2007, 55, (-4000.0, 4000.0), (-80.0, 80.0), 3.0   # od roku; najmniej krajów (27.12.2026: 68); mld USD; % PKB; mediana różnicy wobec poprzedniego wydania w pkt
+
+
+def build_rachunek_biezacy(prev=None):
+    """rok = bieżący rok wydania (prognoza), do = ostatni rok prognozy, k = {kraj: [mld USD rok wcześniej, w tym roku, na koniec prognozy, % PKB rok wcześniej, w tym roku, na koniec prognozy]}, h = {kraj z wykresu: [[rok, mld USD]]},
+    zg = zgodność z urzędem UE [krajów, mediana, największa różnica w pkt, kraj, rok]."""
+    p = prev if isinstance(prev, dict) else {}
+    j = get_json(RBI_URL.format(k='+'.join(RBI_ISO)), timeout=60)
+    asof, D, P = _dlp_wydanie(j), {}, {}
+    for (c3, i, f), w in parse_imf_sdmx(j, lambda x: x if re.fullmatch(r'(19|20)\d\d', str(x)) else None).items():
+        if c3 in RBI_ISO and f == 'A' and i in ('BCA', 'BCA_NGDPD'):
+            O, (lo, hi), m = (D, RBI_USD, 1e9) if i == 'BCA' else (P, RBI_PKB, 1.0)
+            O[RBI_ISO[c3]] = {int(y): round(v / m, 1) + 0.0 for y, v in w if lo <= v / m <= hi}
+    kon = [max(m) for m in D.values() if m]
+    do = max(set(kon), key=kon.count) if kon else 0
+    rok = do - 5                                             # prognoza sięga pięciu lat naprzód
+    if not int(NOW[:4]) - 1 <= rok <= int(NOW[:4]):
+        raise RuntimeError(f'prognoza do {do} r. — inny układ wydania')
+    K = {a: [D[a].get(rok - 1), D[a][rok], D[a].get(do), P[a].get(rok - 1), P[a][rok], P[a].get(do)] for a in RBI_ISO.values() if rok in D.get(a, {}) and rok in P.get(a, {})}
+    brak = [a for a in RBI_WYM if None in K.get(a, [None])]
+    if len(K) < RBI_MIN or brak:
+        raise RuntimeError(f'{len(K)} krajów (min. {RBI_MIN}), bez kompletu: {", ".join(brak) or "—"}')
+    if zle := [a for a, r in K.items() if r[1] * r[4] < 0 and min(abs(r[1]), abs(r[4])) > 0.5]:
+        raise RuntimeError(f'znak kwoty inny niż znak % PKB: {", ".join(zle[:5])}')
+    pk = p.get('k') if p.get('rok') == rok and isinstance(p.get('k'), dict) else {}
+    zm = sorted(abs(K[a][4] - pk[a][4]) for a in K if isinstance(pk.get(a), list) and len(pk[a]) == 6 and isinstance(pk[a][4], (int, float)))
+    if zm and zm[len(zm) // 2] > RBI_SKOK:
+        raise RuntimeError(f'mediana zmiany wobec poprzedniego pliku {zm[len(zm) // 2]} pkt — inna seria?')
+    zg = p.get('zg')
+    try:
+        U = pla_tab(get_json(RBI_UE.format(rok - 1), timeout=60), *RBI_PKB)
+        r_ = sorted((round(abs(U[a][str(rok - 1)] - K[a][3]), 1), a) for a in K if K[a][3] is not None and str(rok - 1) in U.get(a, {}))
+        zg = [len(r_), r_[len(r_) // 2][0], r_[-1][0], r_[-1][1], rok - 1] if r_ else zg
+    except Exception as e:  # noqa — porównanie jest dodatkiem: bez niego zostaje poprzednie
+        META['notes'].append(mask(f'Rachunek bieżący, porównanie z urzędem UE: {e}')[:200])
+    return _v766_nowszy('Rachunek bieżący', prev, {'v': 1, 'at': NOW, 'src': 'International Monetary Fund, World Economic Outlook database (https://data.imf.org/en/datasets/IMF.RES:WEO); check: Eurostat (tipsbp20)', 'unit': 'mld USD; % PKB',
+                                                  'asof': asof, 'rok': rok, 'do': do, 'k': K, 'h': {a: [[y, D[a][y]] for y in range(RBI_OD, do + 1) if y in D[a]] for a in RBI_LIN}, 'zg': zg})
+
+
+def rachunek_biezacy():
+    """v813: część przebiegu → META['ok']['rachunek_biezacy']."""
+    META['ok']['rachunek_biezacy'] = plyn_czesc('rachunek-biezacy', 'Rachunek bieżący krajów', build_rachunek_biezacy, DLP_DUE, DLP_PRZED, DLP_PO)
+
+
+ZRODLA_META.update({'rachunek_biezacy': ('imf', 'eurostat')})   # te same instytucje co dotąd — liczba źródeł bez zmian
 
 
 # ===================== v360 (ETF_ZAPAS): zapas dziennych przepływów ETF krypto z plików emitenta + wstrzymanie po blokadzie 403 =====================

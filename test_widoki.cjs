@@ -42250,7 +42250,7 @@ test('v789: dług państw i ceny mieszkań — kafle, zdania, wykresy krajów i 
   const bez = mk('pl', {mieszkania: M}).txt('mie'); assert.ok(/Chiny — brak/i.test(bez) && !/stats\.gov\.cn/.test(bez) && !/Chiny \(/.test(bez), bez);
   const e = mk('en', {'dlug-panstw': D, mieszkania: M, 'mieszkania-chiny': C}), en = e.txt('dlp') + e.txt('mie'); assert.deepEqual(e.errs, []); assert.ok(/Public debt and budget balance .*Poland 66\.6% 2026 · a year earlier 59\.7%/.test(en) && /House prices around the world/.test(en) && !/[ąęółśżźć]|undefined|\{\w+\}/.test(en), en);
   for (const [k, zle] of [['dlp', {'dlug-panstw': {...D, rok: '2026'}}], ['dlp', {'dlug-panstw': {...D, k: {...K, PL: [1, null, 2, 3, 4]}}}], ['dlp', {}], ['mie', {mieszkania: {...M, k: {...MK, US: {q: '2026', n: 1}}}}], ['mie', {mieszkania: {...M, v: 2}}]]) assert.ok(/Dane chwilowo niedostępne/.test(mk('pl', zle).txt(k)), k);
-  assert.ok(html.includes("?lqBlock('dlp')+lqBlock('mie')+lqBlock('rec')+lqBlock('han')+lqBlock('upa')+lqBlock('zys')+lqBlock('ppw')+lqBlock('kil')+lqBlock('sdt')+lqBlock('pla')+lqBlock('wdp')+lqBlock('osc')+lqBlock('pbu'):'';"));
+  assert.ok(html.includes("?lqBlock('dlp')+lqBlock('mie')+lqBlock('rec')+lqBlock('han')+lqBlock('upa')+lqBlock('zys')+lqBlock('ppw')+lqBlock('rbi')+lqBlock('kil')+lqBlock('sdt')+lqBlock('pla')+lqBlock('wdp')+lqBlock('osc')+lqBlock('pbu'):'';"));
   const Saf = {DisplayNames: class { of(c) { return {CN: 'Chiny kontynentalne', HK: 'SRA Hongkong (Chiny)', MO: 'SRA Makau (Chiny)'}[c] || 'inny'; } }}; new Function('Intl', V741_DN)(Saf);
   assert.deepEqual(['CN', 'HK', 'MO', 'PL'].map(c => new Saf.DisplayNames(['pl-PL'], {type: 'region'}).of(c)), ['Chiny', 'Hongkong', 'Makau', 'inny'], 'jedna nazwa kraju w Safari, Chrome i Firefoksie'); assert.deepEqual(['CN', 'HK', 'MO'].map(c => new Saf.DisplayNames(['en-US'], {type: 'region'}).of(c)), ['China', 'Hong Kong', 'Macao']);
   assert.ok(html.includes(':root[data-theme="light"] img[src*="img/flagi/"]{outline:1px solid '), 'jasny motyw: flaga z białą częścią ma brzeg');
@@ -42632,11 +42632,12 @@ test('v803: kontrola strony i strażnik wersji otwierają każdą zakładkę str
 
 /* ===================== v805: oszczędności i inwestycje; pozwolenia na budowę ===================== */
 function v805Mk(L, P) {
-  const i0 = html.indexOf('/* ===================== v357 (zwiad 3): PŁYNNOŚĆ DOLARA'), i1 = html.indexOf('/* v812: koniec */', i0), g0 = html.indexOf("const GP={d:null},GP_KAF="), g1 = html.indexOf('function gpZdania(', g0); assert.ok(i0 > 0 && i1 > i0 && g0 > 0 && g1 > g0);
+  const i0 = html.indexOf('/* ===================== v357 (zwiad 3): PŁYNNOŚĆ DOLARA'), i1 = html.indexOf('/* v813: koniec */', i0), g0 = html.indexOf("const GP={d:null},GP_KAF="), g1 = html.indexOf('function gpZdania(', g0); assert.ok(i0 > 0 && i1 > i0 && g0 > 0 && g1 > g0);
   const f0 = html.indexOf('const NF={};'), f1 = html.indexOf('\n', html.indexOf('const k=LANG+d;', f0)), e0 = html.indexOf('const engNum='), k0 = html.indexOf('function kalPer('), n0 = html.indexOf('const rrNum='), r0 = html.indexOf('function instRow(');
   const errs = [], B = [], F = new Function('LANG', 'LOCALE', html.slice(f0, f1) + '\n' + html.slice(e0, html.indexOf('\n', e0)) + '\nreturn {nfmt, engNum};')(L, lq357.LOC);
   const api = new Function('t', 'escH', 'nfmt', 'engNum', 'engDate', 'instFoot', 'rrI', 'srvJSON', 'renderInst', 'zmOpen', '$', 'LANG', 'LOCALE', 'document', 'console', 'MutationObserver', 'wkBars', 'wkLines', 'kalLoc', 'suMon',
-    "'use strict';\n" + html.slice(n0, html.indexOf('\n', html.indexOf('const rrMi=', n0))) + '\n' + html.slice(r0, html.indexOf('\n}', r0) + 2) + '\n' + html.slice(k0, html.indexOf('/* ---------- pasek 14 dni', k0)) + '\n' + html.slice(g0, g1) + '\n' + html.slice(i0, i1) + '\nreturn {lqBlock, LQ};')(v96src.tFor(L), v96src.escH, F.nfmt, F.engNum,
+    "'use strict';\n" + html.slice(n0, html.indexOf('\n', html.indexOf('const rrMi=', n0))) + '\n' + html.slice(r0, html.indexOf('\n}', r0) + 2) + '\n' + html.slice(k0, html.indexOf('/* ---------- pasek 14 dni', k0)) + '\n' + html.slice(g0, g1) + '\n' + html.slice(html.indexOf('const gfmt='), html.indexOf('const gpct='))
+     + '\n' + html.slice(i0, i1) + '\nreturn {lqBlock, LQ};')(v96src.tFor(L), v96src.escH, F.nfmt, F.engNum,
     s => 'D:' + s, x => x, () => (k, a, c) => k === 'w' ? (a > 0 ? '▲' : a < 0 ? '▼' : '●') + c : '[' + a + ']', n => ({then(f) { f(P[n] || null); return this; }}), () => {}, () => false, () => null, L, lq357.LOC, {addEventListener() {}}, {error: m => errs.push(String(m))}, function () { this.observe = () => {}; },
     (X, o) => { B.push({X, o}); return '<i>słupki</i>'; }, (X, o) => { B.push({X, o}); return '<i>linie</i>'; }, () => lq357.LOC[L], m => 'm' + m.slice(5) + ' ' + m.slice(0, 4));
   return {errs, B, api, txt: k => lq357.txt(api.lqBlock(k))};
@@ -42762,4 +42763,25 @@ test('v812: kredyty i lokaty — dwa rzędy kafli, lokata po odjęciu inflacji, 
   const {FR, ...bez} = F.k, y = zm({k: {...bez, PL: ['2026-10', 6.01, 6.49, 3.7, 3.56, 3.7, 5.66]}}); assert.ok(/\[FR\]Francja ?— /.test(y) && /pieniądze na lokacie zachowują wartość\./.test(y) && !/−0,0|\+0,0/.test(y), y);
   const en = zm({}, 'en'); assert.ok(/Loans and deposits .*Poland \(m10 2026\): a new home loan costs 6\.01% a year on average, a new deposit pays 2\.98%\. Prices rise by 3\.7% a year, so money on deposit loses 0\.7%\./.test(en) && !/[ąęśżźć]|undefined|\{\w+\}/.test(en), en);
   for (const z of [null, {od: 'x'}, {d: {XM: F.d.XM}}, {w: {f: F.w.f}}, {k: {...F.k, PL: ['2026-10', null, 1, 1, 1, 1, 1]}}, {k: {XM: F.k.XM}}, {g: {...F.g, PL: ['2026-10', 1]}}]) assert.ok(/Dane chwilowo niedostępne/.test(v805Mk('pl', z ? {'kredyty-lokaty': {...F, ...z}} : {}).txt('kil')), JSON.stringify(z));
+});
+/* ===================== v813: rachunek bieżący krajów ===================== */
+const v813Dane = () => {
+  const h = (a, b) => Array.from({length: 25}, (_, i) => [2007 + i, i < 24 ? a : b]), KR = 'AT BE BG CA CH CL CO CZ DE DK EE EG ES FI FR GB GR HR HU ID IE IN IT KR'.split(' ');
+  return {'rachunek-biezacy': {v: 1, at: '2026-12-27T08:30:00+00:00', asof: '2026-09-30', rok: 2026, do: 2031, zg: [25, 0, 4.1, 'LU', 2025], h: {US: h(-720, -1384.6), CN: h(350, 991.3), XM: h(-80, 373.6), JP: h(210, 210.7)},
+    k: {...Object.fromEntries(KR.map((a, i) => [a, [5, 5 + i / 10, 6, 1, 1, 1]])), US: [-1177.1, -1262.6, -1384.6, -3.8, -3.9, -3.5], PL: [-9.9, -21.7, -16.6, -1, -1.9, -1.1], XM: [305.4, 234.1, 373.6, 1.7, 1.2, 1.7], CN: [724.4, 863.2, 991.3, 3.7, 4, 3.5], JP: [216.6, 199.4, 210.7, 4.9, 4.6, 4.2],
+      TW: [184.4, 224.7, 270.2, 20, 22, 19.8], UA: [-34.2, -24, null, -16, -11, null], PK: [null, 0, null, null, 0, null]}}};
+};
+test('v813: rachunek bieżący krajów — kafle, zdania, historia z prognozą, dwa porównania krajów; braki i zły plik', () => {
+  const D = v813Dane(), F = D['rachunek-biezacy'], R = v805Mk('pl', D), bs = s => s.replace(/[▲▼●]/g, ''), x = bs(R.txt('rbi')); assert.deepEqual(R.errs, []);
+  assert.ok(/\[PL\] ?Polska ?−22 mld USD ?−1,9% PKB, prognoza na 2026 ?rok wcześniej −9,9 mld USD ?\[US\] ?\S.*?−1,26 bln USD ?−3,9% PKB, prognoza na 2026 ?rok wcześniej −1,18 bln USD ?\[XM\] ?Strefa euro ?\+234 mld USD .*?\[CN\] ?Chiny ?\+863 mld USD/.test(x), x);
+  assert.ok(/2026 rok, najwięcej kapitału wysyłają w świat: Chiny \+863 mld USD, Tajwan \+225 mld USD, Japonia \+199 mld USD, .* Najwięcej ściągają ze świata: [^,]+ −1,26 bln USD, Ukraina −24 mld USD, Polska −22 mld USD\./.test(x) && !/wysyłają w świat:[^.]*Strefa euro/.test(x), x);
+  assert.ok(/Na USA przypada 97% wszystkich deficytów z tej listy\./.test(x) && /Polska: −22 mld USD, czyli −1,9% PKB\. Rok wcześniej: −1,0%\./.test(x), x);
+  assert.ok(/Najmocniej w górę wobec 2025 roku: Chiny \+139 mld USD, Tajwan \+40 mld USD, Ukraina \+10 mld USD\. Najmocniej w dół: [^,]+ −86 mld USD, Japonia −17 mld USD, Polska −12 mld USD\./.test(x) && /największa nadwyżka: Tajwan \+22,0%, Japonia \+4,6%, Chiny \+4,0%\. Największy deficyt: Ukraina −11,0%, [^,]+ −3,9%, Polska −1,9%\./.test(x), x);
+  assert.ok(/prognozy w kwietniu albo w październiku/.test(x) && !/undefined|NaN|null|\{\w+\}|000 bln/.test(x), x); assert.equal(R.B.length, 3); const [a, b, c] = R.B, n = Object.keys(F.k).length;
+  assert.deepEqual([a.X.map(s => [s.cls, s.d.length, s.d[24][1]]), a.o.dt(a.X[0].d[24][0]), b.X.length, c.X.length, b.X[0].v, c.X[0].v], [[['dm-us', 25, -1384.6], ['dm-cn', 25, 991.3], ['dm-xm', 25, 373.6], ['dm-n', 25, 210.7]], '2031', n, n, 863.2, 22]);
+  assert.ok(/Pakistan: 0 .*Rok wcześniej —\. Prognoza na 2031: —\./.test(b.X.find(r => /PK/.test(r.l)).tip), 'brak nie jest zerem');
+  const zm = (z, l = 'pl') => { const r = v805Mk(l, {'rachunek-biezacy': {...F, ...z}}), s = bs(r.txt('rbi')); assert.deepEqual(r.errs, []); return s; };
+  const y = zm({k: {...F.k, US: [-10, 12, 5, -1, 1, 1]}}); assert.ok(!/Na USA przypada/.test(y), 'USA z nadwyżką — bez zdania o deficytach');
+  const en = zm({}, 'en'); assert.ok(/Current account by country .*2026, most capital sent abroad: China \+863 B USD.*The US accounts for 97% of all deficits.*Poland: −22 B USD, or −1\.9% of GDP\. A year earlier: −1\.0%\./.test(en) && !/[ąęśżźć]|undefined|\{\w+\}/.test(en), en);
+  const {PL, ...bez} = F.k; for (const z of [null, {rok: 'x'}, {do: 2026}, {k: bez}, {k: {US: F.k.US, PL, CN: F.k.CN, XM: F.k.XM}}, {k: {...F.k, DE: [1, null, 1, 1, 1, 1]}}, {h: {US: F.h.US}}, {h: {...F.h, JP: [[2007, null]]}}]) assert.ok(/Dane chwilowo niedostępne/.test(v805Mk('pl', z ? {'rachunek-biezacy': {...F, ...z}} : {}).txt('rbi')), JSON.stringify(z));
 });
