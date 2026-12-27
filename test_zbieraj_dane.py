@@ -63254,8 +63254,12 @@ class RwaXstocksOdpornoscV398(unittest.TestCase):
         o1 = zd.rwe_blok(rd1, None, self.NOW)['p']['xstocks']
         rd2, zap = self._odczyt(N, trujace={'WBDx'}, prev_pm=o1['pm'], obieg=3809)   # emitent przestaje wyceniać WBDx
         x2 = rd2['r']['xstocks']
+        self.assertNotIn('err', x2, x2); self.assertEqual((x2['np'], x2['bez']['bw'], x2['bez']['max_usd']), (['WBDx'], 1, round(7619 * 25.0)), 'v826: sobota — cena ostatniej sesji, bez mnożnika')
+        self.assertNotIn('bc', x2['bez']); self.assertEqual(x2['pm']['WBDx'], [25.0, '2026-10-17'])
+        sob, self.NOW = self.NOW, datetime.datetime(2026, 10, 20, 15, 0, tzinfo=datetime.timezone.utc)   # wtorek, dzień sesji: granica 3 × ostatnia cena jak dotąd
+        x2 = self._odczyt(N, trujace={'WBDx'}, prev_pm=o1['pm'], obieg=3809)[0]['r']['xstocks']
         self.assertNotIn('err', x2, x2); self.assertEqual((x2['np'], x2['bez']['bc'], x2['bez']['bm'], x2['bez']['max_usd']), (['WBDx'], 1, 1, round(7619 * 75.0)))
-        self.assertEqual(x2['pm']['WBDx'], [25.0, '2026-10-17'])
+        self.assertEqual(x2['pm']['WBDx'], [25.0, '2026-10-17']); self.NOW = sob
         rd3, _z = self._odczyt(N, trujace={'WBDx'}, obieg=3809)   # bez pamięci cen ten sam odczyt odpada (granica z percentyla), a opis błędu wskazuje token
         x3 = rd3['r']['xstocks']
         self.assertIn('err', x3); self.assertIn('największy WBDx', x3['err']); self.assertIn('bez pamięci', x3['err']); self.assertLessEqual(len(x3['err']), zd.RWE_ERR_MAX)
@@ -98846,3 +98850,36 @@ class TestV824SwietaKursyDolara(unittest.TestCase):
         self.assertEqual(o, {'ar': {'sw': D['ar']['sw']}, 've': None, 'bo': {'a': 1, 'sw': ['2026-12-25', '2027-01-01']}})
         zd.dl_swieta_plik(o, self.T('2026-09-27T20:00')); self.assertEqual(o, {'ar': {}, 've': None, 'bo': {'a': 1}}, 'bez świąt w pobliżu pole znika')
         zr = open(zd.__file__, encoding='utf-8').read(); self.assertEqual(zr.count("    dl_swieta_plik(out, now)\n    notes = list(dict.fromkeys(notes))"), 1)
+
+
+class TestV826XstocksBezDowoduWeekend(unittest.TestCase):
+    """v826 (27.12.2026, niedziela): emitent odrzucał zapytania o ceny, tokeny z rezerwą dostały ostatnią cenę sesji z pamięci, a 14 tokenów BEZ dowodu rezerw liczyło się z granicą
+    3 × ta sama cena i wpadało do limitu 0,5% dla szacunków — odczyt odpadał dwa razy z rzędu. W dzień wolny token bez dowodu z ceną ostatniej sesji liczy się jak token z ceną."""
+    FX = {'d': '2026-12-24', 'rates': {}}
+    N = [_rwe170_xn(f'B{i}x', 1000000, 10000, 'USD', '2026-12-27T12:00:00Z') for i in range(3)] + [_rwe170_xn(f'S{i}x', 1, 38900, 'USD', '2026-12-27T12:00:00Z') for i in range(60)] + \
+        [{'symbol': 'MSTUx', 'proofOfReserves': None, '_np': True}]
+    TOT = 3 * 100000000 + 60 * 389
+
+    def _licz(self, wk, dzien='2026-12-26', q=50000.0):
+        pm = zd._XsPm({'MSTUx': [10.0, dzien]}, '2026-12-27', wk=wk)
+        return zd._rwe_xs_licz(_rwe170_xs(self.N), self.FX, lambda S: {s: q for s in S}, pm=pm)
+
+    def test_dzien_wolny_cena_ostatniej_sesji_bez_potrojnego_zapasu(self):
+        r = self._licz(True)
+        self.assertAlmostEqual(r['v'], self.TOT, places=2, msg='granica nie wchodzi do sumy')
+        self.assertEqual(r['bez'], {'n': 1, 'max_usd': 1000010, 'obieg': 50000.0, 'sym': ['MSTUx'], 'bw': 1}, '(2 × 50 000 + 1) × 10 USD, bez mnożnika 3')
+        r = self._licz(True, q=200000.0)   # 4 mln USD > 0,5% z 300 mln, ale to cena sesji, nie szacunek
+        self.assertEqual(r['bez']['max_usd'], 4000010)
+
+    def test_dzien_sesji_i_stara_cena_bez_zmian(self):
+        r = self._licz(False, q=20000.0)
+        self.assertEqual(r['bez'], {'n': 1, 'max_usd': 1200030, 'obieg': 20000.0, 'sym': ['MSTUx'], 'bc': 1, 'bm': 1}, 'dzień sesji: granica 3 × ostatnia cena')
+        for a in (dict(wk=False), dict(wk=True, dzien='2026-12-22')):   # sesja albo cena sprzed 5 dni = szacunek z limitem 0,5%
+            with self.assertRaises(ValueError) as c:
+                self._licz(**a)
+            self.assertIn('— ponad 0.5% sumy; największy MSTUx 3,000,030 USD, cena akcji najwyżej 3 × ostatnia znana', str(c.exception))
+
+    def test_brak_wiekszosci_dalej_blad(self):
+        with self.assertRaises(ValueError) as c:
+            self._licz(True, q=16000000.0)
+        self.assertIn('brakuje większości wartości', str(c.exception))

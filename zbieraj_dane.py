@@ -30820,12 +30820,22 @@ def _rwe_xs_bez(B, R, obieg, tot, ogon, cap=None, dod=0.0, pm=None):
     O = obieg(S)
     O = O if isinstance(O, dict) else {}
     gb = ob = gbn = 0.0   # v503: gbn — część granicy z tokenów bez ceny (szacunek z percentyla albo pamięci cen)
+    bw = 0   # v826: tokeny z ceną ostatniej sesji z pamięci (dzień wolny)
     bc = bm = 0   # v398: tokeny bez ceny (bc) i z nich z granicą ceny z pamięci (bm); mx — największa granica pojedynczego tokenu (granica, symbol, z pamięci? albo None)
     mx = (0.0, None, None)
     for (s, n), x in zip(B, S):
         q = _rwc_rez_num(O.get(x))
         if q is None or q < 0:
             raise ValueError(f'{s}: dowód rezerw nieznany, liczba tokenów w obiegu też — wartości nie da się ograniczyć')
+        w = pm.cena_wk(x) if n.get('_np') is True and pm is not None else None
+        if w is not None:   # v826: dzień wolny — cena ostatniej sesji z pamięci to cena, nie szacunek (tak samo liczą się tokeny z rezerwą): bez mnożnika RWE_XS_PM_RAZY i poza limitem RWE_XS_OGON_PROC; 27.12.2026 14 takich tokenów odrzucało cały odczyt
+            g = (RWE_XS_OGON_ZAPAS * q + 1) * w[0]
+            gb += g
+            ob += q
+            bw += 1
+            if g > mx[0]:
+                mx = (g, s, None)
+            continue
         if n.get('_np') is True and cap is not None:   # v398: bez ceny — górna granica ceny akcji w USD: z pamięci cen albo z percentyla
             g1 = pm.granica(x) if pm is not None else None
             g = (RWE_XS_OGON_ZAPAS * q + 1) * (g1 if g1 is not None else cap())
@@ -30862,7 +30872,7 @@ def _rwe_xs_bez(B, R, obieg, tot, ogon, cap=None, dod=0.0, pm=None):
     if nz > RWE_XS_BEZ_WIEKSZ / 100 * (tot + nz):
         raise ValueError(f'tokenów bez dowodu rezerw {len(B)} (np. {s0}) najwyżej {gb:,.0f} USD' + (f' + reszta listy {og:,.0f}' if og else '')
                          + f' — brakuje większości wartości (ponad {RWE_XS_BEZ_WIEKSZ:g}% całości)')
-    return {'n': len(B), 'max_usd': round(gb), 'obieg': round(ob, 4), 'sym': [s for s, _n in B[:RWE_XS_BEZ_SYM]], **({'bc': bc, 'bm': bm} if bc else {})}
+    return {'n': len(B), 'max_usd': round(gb), 'obieg': round(ob, 4), 'sym': [s for s, _n in B[:RWE_XS_BEZ_SYM]], **({'bc': bc, 'bm': bm} if bc else {}), **({'bw': bw} if bw else {})}
 
 
 def rwe_xs_czytaj(post, fx, tmo, get=None, sleep=None, clock=None, podejrzani=(), czas_na=None, pm_prev=None, dzis=None, wolny=False):
