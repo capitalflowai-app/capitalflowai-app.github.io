@@ -1,4 +1,4 @@
-{"v": 1, "at": "2026-12-27T15:15:47+00:00",
+{"v": 1, "at": "2026-12-27T17:23:34+00:00",
 "p": {
 "aukcje/last/*/accepted_bln": {"w": 100},
 "aukcje/last/*/btc": {"w": 100},
@@ -1198,7 +1198,7 @@
 "polska-rynek/*/nowi": {"w": 0},
 "polska-rynek/*/p": {"w": 20},
 "polska-rynek/*/plik": {"w": 20},
-"polska-rynek/*/proba": {"w": 18},
+"polska-rynek/*/proba": {"w": 20},
 "polska-rynek/*/razem": {"w": 20},
 "polska-rynek/*/top": {"w": 20},
 "polska/st/*/asof": {"w": 100},
