@@ -4319,6 +4319,10 @@ def dolar_luki(dl, now=None):
             st = [x[2] for x in (q.get('usdt'), q.get('oficial')) if _dl_kurs(x)]
             need = 2
         ts = [_dl_od(x, cc) for x in st]
+        prog = DL_LUKA_DNI
+        if ts and None not in ts and isinstance(P.get('sw'), list):   # v824: święta kraju z pliku — doba za każde po dniu najstarszego kursu
+            od, do = ((x + dt.timedelta(hours=DL_TZ_K[cc])).date().isoformat() for x in (min(ts) - dt.timedelta(seconds=1), now))
+            prog += sum(1 for s in P['sw'] if isinstance(s, str) and od < s <= do)
         dni = (now - min(ts)).total_seconds() / 86400 if ts and None not in ts else None
         wiek = round(dni, 1) if dni is not None else None
         num = isinstance(g, (int, float)) and not isinstance(g, bool)
@@ -4326,8 +4330,8 @@ def dolar_luki(dl, now=None):
             K = {'status': '⚠️', 'wiek_dni': wiek, 'uwaga': 'główna luka bez wartości (na stronie „—”)'}
         elif len(ts) < need or None in ts:
             K = {'status': '⚠️', 'wiek_dni': wiek, 'uwaga': 'brak daty któregoś kursu głównej luki'}
-        elif dni > DL_LUKA_DNI:
-            K = {'status': '⚠️', 'wiek_dni': wiek, 'uwaga': f'najstarszy kurs głównej luki sprzed {wiek:.1f} dni (próg {DL_LUKA_DNI})'}
+        elif dni > prog:
+            K = {'status': '⚠️', 'wiek_dni': wiek, 'uwaga': f'najstarszy kurs głównej luki sprzed {wiek:.1f} dni (próg {prog})'}
         else:
             K = {'status': '✅', 'wiek_dni': wiek}
         out[cc] = K

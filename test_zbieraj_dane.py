@@ -98809,3 +98809,40 @@ class TestV823SwietaTokeny(unittest.TestCase):
             self.assertEqual(f(zly), r, str(zly)[:60])
         self.assertEqual(f(b, '2026-12-15'), r, 'stan z przyszłości się nie liczy')
         zr = open(zd.__file__, encoding='utf-8').read(); self.assertEqual(zr.count("stale.append((s, rwe_ostatnia(em, s, day, r), 'g'))"), 1); self.assertEqual(zr.count("c['max_h'] * 60"), 0)
+
+
+class TestV824SwietaKursyDolara(unittest.TestCase):
+    """v824: kurs hurtowy Argentyny z 23.12.2026 po czterech dniach świąt gubił różnicę kursów („—”); święto kraju w dzień roboczy wydłuża limit 4 dni o dobę."""
+    T = staticmethod(lambda s: datetime.datetime.fromisoformat(s + ':00+00:00'))
+
+    def test_swieta_kraju(self):
+        d = datetime.date; f = zd.dl_swieta
+        self.assertEqual(f('ar', d(2026, 12, 23), d(2027, 1, 4)), ['2026-12-24', '2026-12-25', '2026-12-31', '2027-01-01'])
+        self.assertEqual(f('ar', d(2027, 2, 1), d(2027, 4, 5)), ['2027-02-08', '2027-02-09', '2027-03-24', '2027-03-25', '2027-03-26', '2027-04-02'], 'karnawał, 24.03, Wielki Czwartek i Piątek')
+        # dni robocze 2026 bez nowego kursu w zapisanej historii (poza poniedziałkami przenoszonymi: te mieszczą się w 4 dniach)
+        self.assertEqual(f('ar', d(2025, 12, 1), d(2026, 8, 1)), ['2025-12-08', '2025-12-24', '2025-12-25', '2025-12-31', '2026-01-01', '2026-02-16', '2026-02-17', '2026-03-24', '2026-04-02',
+                                                                  '2026-04-03', '2026-05-01', '2026-05-25', '2026-07-09'])
+        self.assertEqual(f('bo', d(2027, 1, 1), d(2027, 6, 30)), ['2027-01-22', '2027-02-08', '2027-02-09', '2027-03-26', '2027-05-27', '2027-06-21'])
+        self.assertEqual((f('ve', d(2026, 1, 1), d(2027, 1, 1)), f('ar', d(2026, 12, 25), d(2026, 12, 25))), ([], []))
+
+    def test_limit_wieku(self):
+        T, u, q = self.T, zd.dl_usable, [1620, 1629, '2026-12-23T15:24:00Z']
+        self.assertEqual([u(q, T(x), 'ar') for x in ('2026-12-27T15:30', '2026-12-28T12:00', '2026-12-29T15:20', '2026-12-29T15:30')], [True, True, True, False], 'Boże Narodzenie: 4 doby + 2 święta')
+        self.assertFalse(u(q, T('2026-12-27T15:30'), 've')); z = [1620, 1629, '2026-11-12T15:24:00Z']
+        self.assertEqual([u(z, T(x), 'ar') for x in ('2026-11-16T15:20', '2026-11-16T15:30')], [True, False], 'zwykły tydzień: dalej 4 doby')
+        self.assertEqual([u([1, 2, '2027-03-23T18:00:00Z'], T(x), 'ar') for x in ('2027-03-29T14:00', '2027-03-30T17:59', '2027-03-30T18:01')], [True, True, False], 'Wielkanoc 2027')
+        self.assertEqual([u([1, 2, '2027-02-05T00:00:00Z'], T(x), 'bo') for x in ('2027-02-10T12:00', '2027-02-12T05:00')], [True, False], '„sama data”: święto nazajutrz się liczy')
+        g = zd.dl_ar_gaps({'mayorista': q, 'contadoconliqui': [1748.8, 1751.3, '2026-12-27T15:04:00Z']}, T('2026-12-27T17:34'))
+        self.assertEqual(g['contadoconliqui'], 7.51)
+
+    def test_plik_i_kontrola(self):
+        k, D = zd._kontrola_mod(), {'ar': {'q': {'mayorista': [1620, 1629, '2026-12-23T15:24:00Z'], 'contadoconliqui': [1748.8, 1751.3, '2026-12-27T15:04:00Z']}, 'gap': {'contadoconliqui': 7.51},
+                                           'sw': ['2026-12-24', '2026-12-25', '2026-12-31', '2027-01-01']}}
+        w = lambda x, D=D: k.dolar_luki(D, self.T(x))[0]['ar']   # noqa: E731
+        self.assertEqual([w(x)['status'] for x in ('2026-12-28T12:00', '2026-12-29T15:20', '2026-12-29T15:30')], ['✅', '✅', '⚠️']); self.assertIn('(próg 6)', w('2026-12-29T15:30')['uwaga'])
+        for zly in (None, 'x', [None, 5]):
+            self.assertEqual(w('2026-12-28T12:00', {'ar': {**D['ar'], 'sw': zly}})['status'], '⚠️', 'bez listy świąt: 4 doby')
+        o = {'ar': {'sw': ['x']}, 've': None, 'bo': {'a': 1}}; zd.dl_swieta_plik(o, self.T('2026-12-27T17:34'))
+        self.assertEqual(o, {'ar': {'sw': D['ar']['sw']}, 've': None, 'bo': {'a': 1, 'sw': ['2026-12-25', '2027-01-01']}})
+        zd.dl_swieta_plik(o, self.T('2026-09-27T20:00')); self.assertEqual(o, {'ar': {}, 've': None, 'bo': {'a': 1}}, 'bez świąt w pobliżu pole znika')
+        zr = open(zd.__file__, encoding='utf-8').read(); self.assertEqual(zr.count("    dl_swieta_plik(out, now)\n    notes = list(dict.fromkeys(notes))"), 1)

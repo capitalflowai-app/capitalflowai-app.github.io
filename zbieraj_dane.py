@@ -26986,10 +26986,37 @@ def dl_qtime(q, cc):
     return t
 
 
+# v824: święta z dniami bez kursu urzędowego: ({(miesiąc, dzień)}, (dni od Niedzieli Wielkanocnej)). Argentyna potwierdzona historią kursu hurtowego
+# 11.2025–12.2026; poniedziałki przenoszone (17.06, 17.08, 12.10, 20.11) mieszczą się w 4 dobach. Wenezuela: kurs banku ma datę obowiązywania naprzód.
+DL_SWIETA = {'ar': ({(1, 1), (3, 24), (4, 2), (5, 1), (5, 25), (6, 20), (7, 9), (12, 8), (12, 24), (12, 25), (12, 31)}, (-48, -47, -3, -2)),
+             'bo': ({(1, 1), (1, 22), (5, 1), (6, 21), (8, 6), (11, 2), (12, 25)}, (-48, -47, -2, 60))}
+
+
+def dl_swieta(cc, a, b):
+    """Święta kraju cc wypadające od poniedziałku do piątku, po dniu a do dnia b włącznie (rosnąco, RRRR-MM-DD)."""
+    st, wz = DL_SWIETA.get(cc, ((), ()))
+    dni = (a + datetime.timedelta(days=i) for i in range(1, (b - a).days + 1))
+    return [d.isoformat() for d in dni if d.weekday() < 5 and ((d.month, d.day) in st or (d - wyg_wielkanoc(d.year)).days in wz)]
+
+
+def dl_swieta_plik(out, now):
+    """Pole „sw” kraju (święta od 14 dni wstecz do 7 dni naprzód) dla strony i kontroli — jeden kalendarz; bez świąt pola nie ma."""
+    for cc in DL_SWIETA:
+        if isinstance(out.get(cc), dict):
+            out[cc].pop('sw', None)
+            s = dl_swieta(cc, now.date() - datetime.timedelta(days=14), now.date() + datetime.timedelta(days=7))
+            if s:
+                out[cc]['sw'] = s
+
+
 def dl_usable(q, now, cc):
-    """Kurs daje lukę tylko, gdy jest młodszy niż DL_STALE_D dni (weekend i 3-dniowe święta przechodzą); kurs „sama data” od końca dnia."""
+    """Kurs daje lukę tylko, gdy jest młodszy niż DL_STALE_D dni (weekend i 3-dniowe święta przechodzą) + doba za każde święto kraju w dzień roboczy
+    po dniu kursu (v824); kurs „sama data” od końca dnia."""
     t = dl_qtime(q, cc)
-    return t is not None and now - t < datetime.timedelta(days=DL_STALE_D)
+    if t is None:
+        return False
+    dz = lambda x: datetime.date.fromisoformat(dl_local_day(x, cc))   # noqa: E731
+    return now - t < datetime.timedelta(days=DL_STALE_D + len(dl_swieta(cc, dz(t - datetime.timedelta(seconds=1)), dz(now))))
 
 
 def dl_ar_gaps(q, now):
@@ -27398,6 +27425,7 @@ def build_dolar(prev=None, now=None, fetch=None, budget=None):
         notes.append(f'Boliwia: {(str(e) or type(e).__name__)[:80]}'); out['ok']['bo'] = False
         bo = dl_stale_part('bo', bo, now)
     out['bo'] = bo or None
+    dl_swieta_plik(out, now)
     notes = list(dict.fromkeys(notes))
     if not any(out['ok'].get(k) is True for k in DL_PARTS):
         raise RuntimeError('; '.join(notes[-3:])[:300] or 'brak danych')

@@ -20369,11 +20369,14 @@ function dlOlder(a,b){const x=dlMs(a),y=dlMs(b);if(x===null)return y===null?null
 function dlQtime(q,cc){if(!q)return null;const tz=DL_TZ[cc]||0;
   if(q.length>=4&&dlDateOk(q[3]))return Date.parse(q[3]+'T00:00:00Z')+864e5-tz*36e5;
   const s=String(q[2]||''),ms=dlMs(s);if(ms===null)return null;return /T00:00:00(?:\.0+)?(?:Z|\+00:00)$/.test(s)?ms+864e5-tz*36e5:ms;}
+/* v824: limit wieku kursu w dniach: DL_STALE + doba za każde święto kraju z pliku (sw) po dniu kursu do chwili n */
+function dlDni(q,n,cc){const P=DL.data&&DL.data[cc],S=P&&Array.isArray(P.sw)?P.sw:[],m=dlQtime(q,cc);if(!S.length||m===null)return DL_STALE;
+  const L=x=>new Date(x+(DL_TZ[cc]||0)*36e5).toISOString().slice(0,10),a=L(m-1),b=L(n);return DL_STALE+S.filter(d=>dlDateOk(d)&&d>a&&d<=b).length;}
 /* kurs był za stary w chwili odczytu części (part_at) — luki z niego nie liczymy */
-function dlOld(q,at,cc){const x=dlQtime(q,cc),y=dlMs(at);return x===null||y===null||y-x>=DL_STALE*864e5;}
+function dlOld(q,at,cc){const x=dlQtime(q,cc),y=dlMs(at);return x===null||y===null||y-x>=dlDni(q,y,cc)*864e5;}
 /* wszystkie kursy luki młodsze niż DL_STALE dni WOBEC TERAZ — inaczej luka z pliku nie jest pokazywana (kraj bez nowych kursów nie może
    wisieć ze starą luką jako główna liczba; pozostałe kraje odświeżają plik, więc reguła ukrycia po 7 dniach go nie złapie) */
-function dlFreshNow(qs,cc){const n=Date.now();return qs.every(q=>{const m=dlQtime(q,cc);return m!==null&&n-m<DL_STALE*864e5;});}
+function dlFreshNow(qs,cc){const n=Date.now();return qs.every(q=>{const m=dlQtime(q,cc);return m!==null&&n-m<dlDni(q,n,cc)*864e5;});}
 /* historia kraju: wiersze z poprawną datą, nie-liczba → null; rosnąco */
 function dlRows(P,n){const H=P&&Array.isArray(P.d)?P.d:[];return H.filter(r=>Array.isArray(r)&&dlDateOk(r[0])).map(r=>{const o=[r[0]];for(let i=1;i<n;i++)o.push(dlNum(r[i])&&r[i]>0?r[i]:null);return o;}).sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0);}
 /* indeks kolumny z pola cols pliku (zapas: znany układ) */

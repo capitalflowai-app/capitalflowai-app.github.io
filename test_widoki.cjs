@@ -43112,3 +43112,13 @@ test('v823: szukaj — przycisk tylko na komputerze, obok języka; okienko w str
   assert.equal((html.match(/id="szk(-[blnq])?"/g) || []).length, 5); assert.ok(/<div class="modal" id="szk" role="dialog" aria-modal="true" data-i18n-aria="sk823\.b" hidden>/.test(html));
   const X = JSON.parse(/const EXTRA451=(\{.*\});\n/.exec(html)[1]); assert.deepEqual(Object.keys(X), ['pl', 'en']); assert.deepEqual(Object.keys(X.pl), Object.keys(X.en));
 });
+
+test('v824: różnica kursów dolara nie znika przez święta — święto kraju z pliku wydłuża limit 4 dni o dobę, bez listy zostaje 4 dni', () => {
+  const clk = { ms: 0 }, X = dl136.mk({ clock: clk }), q = [1620, 1629, '2026-12-23T15:24:00Z'], c = [1748.8, 1751.3, '2026-12-27T15:04:00Z'];
+  const F = (s, cc = 'ar', k = q) => { clk.ms = Date.parse(s); return X.dlFreshNow([c, k].slice(k === q ? 0 : 1), cc); };
+  X.DL.data = { ar: { sw: ['2026-12-24', '2026-12-25', '2026-12-31', '2027-01-01'] }, bo: { sw: ['2027-02-08', '2027-02-09'] }, ve: {} };
+  assert.deepEqual(['2026-12-27T15:30:00Z', '2026-12-28T12:00:00Z', '2026-12-29T15:20:00Z', '2026-12-29T15:30:00Z'].map(s => F(s)), [true, true, true, false]);
+  assert.deepEqual(['2027-02-10T12:00:00Z', '2027-02-12T05:00:00Z'].map(s => F(s, 'bo', [1, 2, '2027-02-05T00:00:00Z'])), [true, false]);
+  assert.equal(F('2026-12-27T15:30:00Z', 've'), false); for (const sw of [undefined, null, 'x', [], [5]]) { X.DL.data = { ar: { sw } }; assert.equal(F('2026-12-27T15:30:00Z'), false, String(sw)); }
+  X.DL.data = null; assert.equal(F('2026-12-27T15:00:00Z'), true); assert.equal(F('2026-12-27T15:30:00Z'), false);
+});
