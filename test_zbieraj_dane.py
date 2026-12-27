@@ -62,6 +62,7 @@ _V807_PPW, zd.polprzewodniki = zd.polprzewodniki, lambda key="": None   # v807: 
 _V810_SDT, zd.sprzedaz_detaliczna = zd.sprzedaz_detaliczna, lambda key="": None   # v810: jak wyżej
 _V812_KIL, zd.kredyty_lokaty = zd.kredyty_lokaty, lambda: None   # v812: jak wyżej
 _V813_RBI, zd.rachunek_biezacy = zd.rachunek_biezacy, lambda: None   # v813: jak wyżej
+_V815_ABK, zd.ankieta_bankow = zd.ankieta_bankow, lambda: None   # v815: jak wyżej
 
 
 def _wh_listy_wbudowane_testy(modul):
@@ -25408,7 +25409,7 @@ class PoPrzegladzieV211(unittest.TestCase):
         md = self.k.raport_md({'at': t(0.2), 'wynik': 'OK', 'meta': {}, 'awarie': Z, 'uwagi': [], 'bledy': []})
         self.assertIn('jpx od 02.10.2026, 02:00 (4 dni 4 godz., nieudanych przebiegów: 500) ℹ️ (Japonia — tydzień czeka na publikację giełdy)', md)
         # v353: świadoma zmiana — części rosja* też bez czerwieni z serii awarii
-        self.assertEqual({x for x in set(self.k.AW_BEZ_BLEDU) if not x.startswith('premie_st_') and x not in ('rezerwy_fed', 'dealerzy', 'aukcje_kto', 'japonia_kto', 'usa_kto', 'emisje_usa', 'emisje_ue', 'emisje_gb', 'norwegia', 'dlug_panstw', 'mieszkania', 'mieszkania_chiny', 'wycena_gield', 'oznaki_recesji', 'handel_swiatowy', 'upadlosci', 'zyski_firm', 'zyski_usa', 'place', 'gpw_ix', 'gpw_ak', 'oszczednosci', 'pozwolenia', 'wydajnosc', 'polprzewodniki', 'sprzedaz_detaliczna', 'kredyty_lokaty', 'rachunek_biezacy') and not x.startswith('az2_') and not x.startswith('korea_dz') and not x.startswith('brazylia_ak') and not x.startswith('kli_') and not x.startswith('em2_') and not x.startswith('nkg_') and not x.startswith('sec_') and not x.startswith('waluty_') and not x.startswith('usp_') and not x.startswith('ropa_') and not x.startswith('zloto_uk') and not x.startswith('short_') and not x.startswith('nastr_') and not x.startswith('skarbce_') and not x.startswith('polska2_') and not x.startswith('polska_dlug_') and not x.startswith('polska_kapital_') and not x.startswith('prad') and not x.startswith('porty_') and not x.startswith('kalendarz') and not x.startswith('interw_') and not x.startswith('chtw_') and not x.startswith('kandlug_') and not x.startswith('fedddp_') and not x.startswith('kap_') and not x.startswith('energia_') and not x.startswith('bis2_') and not x.startswith('skarb_') and not x.startswith('usda_') and not x.startswith('plusa_') and not x.startswith('usdt_') and not x.startswith('ucits_') and not x.startswith('eth_') and not x.startswith('indie_') and not x.startswith('dzwignia2_') and not x.startswith('defi2_') and not x.startswith('hlaave_') and not x.startswith('wplany_') and not x.startswith('nowcasty') and not x.startswith('europa_fundusze')} - {'rosja', 'rosja_ue', 'rosja_bis', 'rosja_imts', 'rosja_rez', 'rosja_bank'} - {'surowce_raporty_ropa', 'surowce_raporty_zboza', 'surowce_raporty_uran'} - {'polska_zloto', 'polska_hurt', 'polska_energia', 'polska_stacje', 'polska_pszenica'} - {'szlaki_cies', 'szlaki_presja', 'szlaki_bcpi'} - {'metale_lme', 'metale_sh', 'metale_shd', 'metale_shw', 'metale_cu'} - {'lng_dz', 'lng_skad', 'lng_zapasy'} - {'zboza_dzien_goi', 'zboza_dzien_fracht', 'zboza_dzien_fao', 'zboza_dzien_ue', 'zboza_dzien_nawozy'} - {'gieldy', 'dex', 'dex_oi'} - {'target', 'mica'} - {'soma_sklad', 'eurosystem', 'hedge'} - {'polska_rynek_gpw', 'polska_rynek_krzywa', 'polska_rynek_fundusze', 'polska_rynek_czlonkowie'} - {'krzywe_us', 'krzywe_de', 'krzywe_jp', 'krzywe_ea', 'krzywe_ca'} - {'inflacja', 'koniunktura', 'gospodarki'} - {'niepewnosc_ciss', 'niepewnosc_epu', 'niepewnosc_gpr'}, {'ici', 'jpx', 'wycena_bg', 'surowce_ceny', 'surowce_zapasy', 'surowce_mies', 'surowce_pozycje',   # v339 (metale): świadoma zmiana — części metale_* też bez czerwieni z serii awarii   # v341 (F5Z3): świadoma zmiana — części zboza_dzien_* też bez czerwieni z serii awarii
+        self.assertEqual({x for x in set(self.k.AW_BEZ_BLEDU) if not x.startswith('premie_st_') and x not in ('rezerwy_fed', 'dealerzy', 'aukcje_kto', 'japonia_kto', 'usa_kto', 'emisje_usa', 'emisje_ue', 'emisje_gb', 'norwegia', 'dlug_panstw', 'mieszkania', 'mieszkania_chiny', 'wycena_gield', 'oznaki_recesji', 'handel_swiatowy', 'upadlosci', 'zyski_firm', 'zyski_usa', 'place', 'gpw_ix', 'gpw_ak', 'oszczednosci', 'pozwolenia', 'wydajnosc', 'polprzewodniki', 'sprzedaz_detaliczna', 'kredyty_lokaty', 'rachunek_biezacy', 'ankieta_bankow') and not x.startswith('az2_') and not x.startswith('korea_dz') and not x.startswith('brazylia_ak') and not x.startswith('kli_') and not x.startswith('em2_') and not x.startswith('nkg_') and not x.startswith('sec_') and not x.startswith('waluty_') and not x.startswith('usp_') and not x.startswith('ropa_') and not x.startswith('zloto_uk') and not x.startswith('short_') and not x.startswith('nastr_') and not x.startswith('skarbce_') and not x.startswith('polska2_') and not x.startswith('polska_dlug_') and not x.startswith('polska_kapital_') and not x.startswith('prad') and not x.startswith('porty_') and not x.startswith('kalendarz') and not x.startswith('interw_') and not x.startswith('chtw_') and not x.startswith('kandlug_') and not x.startswith('fedddp_') and not x.startswith('kap_') and not x.startswith('energia_') and not x.startswith('bis2_') and not x.startswith('skarb_') and not x.startswith('usda_') and not x.startswith('plusa_') and not x.startswith('usdt_') and not x.startswith('ucits_') and not x.startswith('eth_') and not x.startswith('indie_') and not x.startswith('dzwignia2_') and not x.startswith('defi2_') and not x.startswith('hlaave_') and not x.startswith('wplany_') and not x.startswith('nowcasty') and not x.startswith('europa_fundusze')} - {'rosja', 'rosja_ue', 'rosja_bis', 'rosja_imts', 'rosja_rez', 'rosja_bank'} - {'surowce_raporty_ropa', 'surowce_raporty_zboza', 'surowce_raporty_uran'} - {'polska_zloto', 'polska_hurt', 'polska_energia', 'polska_stacje', 'polska_pszenica'} - {'szlaki_cies', 'szlaki_presja', 'szlaki_bcpi'} - {'metale_lme', 'metale_sh', 'metale_shd', 'metale_shw', 'metale_cu'} - {'lng_dz', 'lng_skad', 'lng_zapasy'} - {'zboza_dzien_goi', 'zboza_dzien_fracht', 'zboza_dzien_fao', 'zboza_dzien_ue', 'zboza_dzien_nawozy'} - {'gieldy', 'dex', 'dex_oi'} - {'target', 'mica'} - {'soma_sklad', 'eurosystem', 'hedge'} - {'polska_rynek_gpw', 'polska_rynek_krzywa', 'polska_rynek_fundusze', 'polska_rynek_czlonkowie'} - {'krzywe_us', 'krzywe_de', 'krzywe_jp', 'krzywe_ea', 'krzywe_ca'} - {'inflacja', 'koniunktura', 'gospodarki'} - {'niepewnosc_ciss', 'niepewnosc_epu', 'niepewnosc_gpr'}, {'ici', 'jpx', 'wycena_bg', 'surowce_ceny', 'surowce_zapasy', 'surowce_mies', 'surowce_pozycje',   # v339 (metale): świadoma zmiana — części metale_* też bez czerwieni z serii awarii   # v341 (F5Z3): świadoma zmiana — części zboza_dzien_* też bez czerwieni z serii awarii
                                                     'surowce_fundusze', 'surowce_banki'}, 'v215: snb — zwykła ocena; v295: + surowce; v298: + etap 3')   # v320: świadomie odjęte części raportów miesięcznych surowców (surowce_raporty_*) — też bez czerwieni z serii awarii
 
     def test_czas_do_ostatniego_przebiegu_i_pamiec_od(self):
@@ -25503,7 +25504,7 @@ class PoPrzegladzieV215(unittest.TestCase):
         self.assertEqual(len(Z['bledy']), 1); self.assertIn('„snb”', Z['bledy'][0]); self.assertEqual(Z['uwagi'], [])
         self.assertEqual(sorted(x['czesc'] for x in Z['trwa'] if x['bez']), ['ici', 'jpx', 'wycena_bg'])
         # v353: świadoma zmiana — części rosja* też bez czerwieni z serii awarii
-        self.assertEqual({x for x in set(k.AW_BEZ_BLEDU) if not x.startswith('premie_st_') and x not in ('rezerwy_fed', 'dealerzy', 'aukcje_kto', 'japonia_kto', 'usa_kto', 'emisje_usa', 'emisje_ue', 'emisje_gb', 'norwegia', 'dlug_panstw', 'mieszkania', 'mieszkania_chiny', 'wycena_gield', 'oznaki_recesji', 'handel_swiatowy', 'upadlosci', 'zyski_firm', 'zyski_usa', 'place', 'gpw_ix', 'gpw_ak', 'oszczednosci', 'pozwolenia', 'wydajnosc', 'polprzewodniki', 'sprzedaz_detaliczna', 'kredyty_lokaty', 'rachunek_biezacy') and not x.startswith('az2_') and not x.startswith('korea_dz') and not x.startswith('brazylia_ak') and not x.startswith('kli_') and not x.startswith('em2_') and not x.startswith('nkg_') and not x.startswith('sec_') and not x.startswith('waluty_') and not x.startswith('usp_') and not x.startswith('ropa_') and not x.startswith('zloto_uk') and not x.startswith('short_') and not x.startswith('nastr_') and not x.startswith('skarbce_') and not x.startswith('polska2_') and not x.startswith('polska_dlug_') and not x.startswith('polska_kapital_') and not x.startswith('prad') and not x.startswith('porty_') and not x.startswith('kalendarz') and not x.startswith('interw_') and not x.startswith('chtw_') and not x.startswith('kandlug_') and not x.startswith('fedddp_') and not x.startswith('kap_') and not x.startswith('energia_') and not x.startswith('bis2_') and not x.startswith('skarb_') and not x.startswith('usda_') and not x.startswith('plusa_') and not x.startswith('usdt_') and not x.startswith('ucits_') and not x.startswith('eth_') and not x.startswith('indie_') and not x.startswith('dzwignia2_') and not x.startswith('defi2_') and not x.startswith('hlaave_') and not x.startswith('wplany_') and not x.startswith('nowcasty') and not x.startswith('europa_fundusze')} - {'rosja', 'rosja_ue', 'rosja_bis', 'rosja_imts', 'rosja_rez', 'rosja_bank'} - {'surowce_raporty_ropa', 'surowce_raporty_zboza', 'surowce_raporty_uran'} - {'polska_zloto', 'polska_hurt', 'polska_energia', 'polska_stacje', 'polska_pszenica'} - {'szlaki_cies', 'szlaki_presja', 'szlaki_bcpi'} - {'metale_lme', 'metale_sh', 'metale_shd', 'metale_shw', 'metale_cu'} - {'lng_dz', 'lng_skad', 'lng_zapasy'} - {'zboza_dzien_goi', 'zboza_dzien_fracht', 'zboza_dzien_fao', 'zboza_dzien_ue', 'zboza_dzien_nawozy'} - {'gieldy', 'dex', 'dex_oi'} - {'target', 'mica'} - {'soma_sklad', 'eurosystem', 'hedge'} - {'polska_rynek_gpw', 'polska_rynek_krzywa', 'polska_rynek_fundusze', 'polska_rynek_czlonkowie'} - {'krzywe_us', 'krzywe_de', 'krzywe_jp', 'krzywe_ea', 'krzywe_ca'} - {'inflacja', 'koniunktura', 'gospodarki'} - {'niepewnosc_ciss', 'niepewnosc_epu', 'niepewnosc_gpr'}, {'ici', 'jpx', 'wycena_bg', 'surowce_ceny', 'surowce_zapasy', 'surowce_mies', 'surowce_pozycje',   # v339 (metale): świadoma zmiana — części metale_* też bez czerwieni z serii awarii   # v341 (F5Z3): świadoma zmiana — części zboza_dzien_* też bez czerwieni z serii awarii
+        self.assertEqual({x for x in set(k.AW_BEZ_BLEDU) if not x.startswith('premie_st_') and x not in ('rezerwy_fed', 'dealerzy', 'aukcje_kto', 'japonia_kto', 'usa_kto', 'emisje_usa', 'emisje_ue', 'emisje_gb', 'norwegia', 'dlug_panstw', 'mieszkania', 'mieszkania_chiny', 'wycena_gield', 'oznaki_recesji', 'handel_swiatowy', 'upadlosci', 'zyski_firm', 'zyski_usa', 'place', 'gpw_ix', 'gpw_ak', 'oszczednosci', 'pozwolenia', 'wydajnosc', 'polprzewodniki', 'sprzedaz_detaliczna', 'kredyty_lokaty', 'rachunek_biezacy', 'ankieta_bankow') and not x.startswith('az2_') and not x.startswith('korea_dz') and not x.startswith('brazylia_ak') and not x.startswith('kli_') and not x.startswith('em2_') and not x.startswith('nkg_') and not x.startswith('sec_') and not x.startswith('waluty_') and not x.startswith('usp_') and not x.startswith('ropa_') and not x.startswith('zloto_uk') and not x.startswith('short_') and not x.startswith('nastr_') and not x.startswith('skarbce_') and not x.startswith('polska2_') and not x.startswith('polska_dlug_') and not x.startswith('polska_kapital_') and not x.startswith('prad') and not x.startswith('porty_') and not x.startswith('kalendarz') and not x.startswith('interw_') and not x.startswith('chtw_') and not x.startswith('kandlug_') and not x.startswith('fedddp_') and not x.startswith('kap_') and not x.startswith('energia_') and not x.startswith('bis2_') and not x.startswith('skarb_') and not x.startswith('usda_') and not x.startswith('plusa_') and not x.startswith('usdt_') and not x.startswith('ucits_') and not x.startswith('eth_') and not x.startswith('indie_') and not x.startswith('dzwignia2_') and not x.startswith('defi2_') and not x.startswith('hlaave_') and not x.startswith('wplany_') and not x.startswith('nowcasty') and not x.startswith('europa_fundusze')} - {'rosja', 'rosja_ue', 'rosja_bis', 'rosja_imts', 'rosja_rez', 'rosja_bank'} - {'surowce_raporty_ropa', 'surowce_raporty_zboza', 'surowce_raporty_uran'} - {'polska_zloto', 'polska_hurt', 'polska_energia', 'polska_stacje', 'polska_pszenica'} - {'szlaki_cies', 'szlaki_presja', 'szlaki_bcpi'} - {'metale_lme', 'metale_sh', 'metale_shd', 'metale_shw', 'metale_cu'} - {'lng_dz', 'lng_skad', 'lng_zapasy'} - {'zboza_dzien_goi', 'zboza_dzien_fracht', 'zboza_dzien_fao', 'zboza_dzien_ue', 'zboza_dzien_nawozy'} - {'gieldy', 'dex', 'dex_oi'} - {'target', 'mica'} - {'soma_sklad', 'eurosystem', 'hedge'} - {'polska_rynek_gpw', 'polska_rynek_krzywa', 'polska_rynek_fundusze', 'polska_rynek_czlonkowie'} - {'krzywe_us', 'krzywe_de', 'krzywe_jp', 'krzywe_ea', 'krzywe_ca'} - {'inflacja', 'koniunktura', 'gospodarki'} - {'niepewnosc_ciss', 'niepewnosc_epu', 'niepewnosc_gpr'}, {'ici', 'jpx', 'wycena_bg', 'surowce_ceny', 'surowce_zapasy', 'surowce_mies', 'surowce_pozycje',   # v339 (metale): świadoma zmiana — części metale_* też bez czerwieni z serii awarii   # v341 (F5Z3): świadoma zmiana — części zboza_dzien_* też bez czerwieni z serii awarii
                                                'surowce_fundusze', 'surowce_banki'})   # v295: + części surowców; v298: + etap 3; v320: świadomie odjęte części raportów miesięcznych (surowce_raporty_*)
         self.assertIn('z założenia bez czerwieni', k.AW_BEZ_BLEDU['ici'])
 
@@ -98361,3 +98362,113 @@ class RachunekBiezacyV813(unittest.TestCase):
         for zm, s in (({'k': {'US': J['k']['US']}}, 'niepełne'), ({'rok': 2024}, 'niepełne'), ({'k': {**J['k'], 'PL': [1, None, 1, 1, 1, 1]}}, 'niepełne'), ({'h': {**J['h'], 'US': J['h']['US'][1:]}}, 'z luką'), ({'h': {**J['h'], 'JP': [[y, 1.0] for y in range(2007, 2032)]}}, 'niezgodna z tabelą')):
             with self.subTest(s): self.assertTrue(any(s in x for x in K(**zm)['spojnosc']), K(**zm)['spojnosc'])
         for z_ in (None, [25, 1.4, 3.0, 'LU', 2025], [25, 0.0, 6.5, 'LU', 2025], [12, 0.0, 1.0, 'LU', 2025]): self.assertIn('urzęd', ' '.join(K(zg=z_)['uwagi']), z_)
+
+
+class AnkietaBankowV815(unittest.TestCase):
+    """v815: ankieta banków (strefa euro, Polska z PDF, USA z pliku przebiegu); próbki w układzie prawdziwych odpowiedzi, bez sieci."""
+    NOW = '2026-12-27T09:00:00+00:00'
+    KR = 'AT BE CY DE EE ES FI FR GR HR IE IT LT LU LV NL PT SI'.split()
+    SEK, POLE = ('O,E,Z', 'Z,H,H', 'Z,H,C'), ('B3,ST,S', 'F3,ST,S', 'B3,ZZ,D', 'F3,ZZ,D')
+
+    def setUp(self):
+        DlugMieszkaniaV789.setUp(self)
+        p = mock.patch.object(zd.time, 'sleep'); p.start(); self.addCleanup(p.stop)
+
+    def bls(self, kraje, od, do, f):
+        W = ['KEY,FREQ,REF_AREA,BANK_SELECTION,BLS_ITEM,BLS_COUNT,BLS_COUNT_DETAIL,TIME_HORIZON,EFFECT_DOMAIN,MARKET_ROLE,BLS_AGG_METHOD,TIME_PERIOD,OBS_VALUE']
+        for g in kraje:
+            for i in range(12):
+                for n in range(od, do + 1):
+                    v = f(g, i, n)
+                    if v is not None: W.append(f'k,Q,{g},ALL,{self.SEK[i % 3]},{self.POLE[i // 3]},X,{zd.zys_kw(n)},{v}')
+        return '\n'.join([*W, f'k,Q,{kraje[0]},ALL,CP,E,Z,B3,ST,S,X,2026-Q4,999'])   # inne pytanie ankiety: pomijane
+
+    def bsi(self):
+        W = ['KEY,FREQ,REF_AREA,CURRENCY_TRANS,BS_COUNT_SECTOR,TIME_PERIOD,OBS_VALUE']
+        return '\n'.join(W + [f'k,M,U2,Z01,{s},{zd.osc_mc(m)},{(m % 24) / 10}' for s in ('2240', '2250') for m in range(2004 * 12, 2026 * 12 + 10)])
+
+    def pdf(self, W, rz='IV', rok=2026, razem=False, zm=lambda F: F):
+        """Cztery wykresy po sześć liczb (układ ABK_POLE w druku: plus = łatwiej); razem=False: dwie strony po dwa wykresy, True: jedna strona."""
+        S = [[] for _ in range(1 if razem else 2)]
+        for k, V in enumerate(W):
+            X, Y, st = 340 * (k % 2) + 10, (625 if k < 2 else 378) if razem else 124 + (k % 2) * 2, S[0 if razem else k // 2]
+            st += [(X, Y, '0%'), (X - 4, Y + 50, '40%')]
+            for i, v in enumerate(V):
+                x, y = X + 35 + 48 * i, Y + (abs(v) + 8) * (1 if v >= 0 else -1)
+                st += [(x, y, f'{abs(v):.1f}%'.replace('.', ','))] + ([(x - 3, y, '-')] if v < 0 else [])
+            st += [(X + 35 + 48 * 4 - 2, Y - 72, 'mieszka-'), (X + 35 + 48 * 5 + 2, Y - 80, 'cyjne')]
+        S = zm([[(5, 800, f'{rz} kwarta\x1e {rok} r.')], *S, [(10, 100, '0%'), (60, 120, '77,7%')]])
+        return b'%PDF-1.6\r' + b''.join(b'stream\r\n' + zd._mt_zlib.compress(('BT ' + ' '.join(f'1 0 0 1 {x} {y} Tm ({s}) Tj' for x, y, s in st) + ' ET').encode('latin-1')) + b'\r\nendstream\r' for st in S)
+
+    WYK = [[18.3, 12.9, 8.4, 12.9, -39.1, -64.9], [19.1, 17.4, 12.8, 4.4, -2.0, -5.2], [59.1, 70.1, 61.7, 51.2, -20.7, 18.5], [47.8, 61.6, 30.9, 12.9, -33.3, 36.0]]
+    PL = [-13.1, 39.1, 64.9, -13.4, 2.0, 5.2, 60.5, -20.7, 18.5, 38.3, -33.3, 36.0]
+    FED = {'sl': {'h': [['2026-09-30', 0.0, 1.8, 6.7, -11.3, -5.7, -10.4, 16.1, 2.2], ['2026-12-31', 1.7, 5.1, 4.0, 8.8, 6.0, -8.5, -11.7, 10.2]]}}
+
+    def g(self, xm=lambda i, n: 12.0 if n % 8 == 0 else 5.0 + i, kr=lambda g, i, n: 10.0 - i, nbp=None, do=8107, fed=FED):
+        self.url, self.nbp = [], []
+
+        def tekst(url, *a, **k):
+            self.url.append(url)
+            return self.bsi() if '/BSI/' in url else self.bls(['U2'], 8012, do, lambda g, i, n: xm(i, n)) if '.U2.' in url else self.bls(self.KR, do - 1, do, kr)
+
+        def plik(url, **k):
+            m = re.search(r'ASRK_(\w+)_(\d+)_Publikacja_PL\.pdf$', url); self.nbp.append(m.groups())
+            if nbp: return nbp(*m.groups())
+            if m.group(2) != '2026': raise zd.urllib.error.HTTPError(url, 404, 'x', {}, None)
+            i = zd.ABK_RZ.index(m.group(1)); return self.pdf([[v + 3 - i for v in V] if i < 3 else V for V in self.WYK], m.group(1), 2026, i == 3)
+        return mock.patch.multiple(zd, _plyn_get=tekst, get_bytes_maks=plik, previous=lambda n: None, _prev_cache=lambda n: fed if n == 'fed-ddp' else None)
+
+    def test_odczyt(self):
+        self.assertEqual(zd.zys_q('2026-Q4'), 8107)
+        with self.g(kr=lambda g, i, n: None if g == 'SI' and n == 8107 and i == 2 else 10.0 - i): j = zd.build_ankieta_bankow()
+        self.assertEqual((j['asof'], j['od'], [len(x) for x in j['h']], sorted(j['k']), list(j['pl'])), ('2026-09-30', '2003-Q1', [96] * 6, sorted([g for g in self.KR if g != 'SI'] + ['XM', 'PL', 'US']), ['2026-Q1', '2026-Q2', '2026-Q3', '2026-Q4']), 'kraj bez kompletu odpowiedzi wypada')
+        self.assertEqual(j['k']['DE'], ['2026-Q4', 10.0, 9.0, 8.0, 10.0, 9.0, 8.0, 7.0, 6.0, 5.0, 4.0, 3.0, 2.0, 1.0, 0.0, -1.0])
+        self.assertEqual((j['k']['PL'], j['pl']['2026-Q4']), (['2026-Q4', *self.PL[:3], -14.1, 38.1, 63.9, *self.PL[3:]], self.PL), 'w Polsce plus znaczy łatwiej — kryteria odwrócone, popyt nie')
+        self.assertEqual(j['k']['US'], ['2026-Q4', 1.7, None, 4.0, 0.0, None, 6.7, None, None, None, -11.7, None, 10.2, None, None, None])
+        self.assertEqual([len(self.url), 'startPeriod=2003-Q1' in self.url[0], 'lastNObservations=2' in self.url[1]], [3, True, True]); self.assertNotIn('-0.0', json.dumps(j))
+        with self.g(): j2 = zd.build_ankieta_bankow({**j, 'at': 'x'})
+        self.assertEqual((self.nbp, j2['pl']), ([], j['pl']), 'wydania już zapisane nie są pobierane drugi raz')
+
+    def test_proba_na_historii(self):
+        m = lambda n: (n - 1) // 4 * 12 + (n - 1) % 4 * 3 + 2   # noqa: E731
+        G = {i: 5.0 for i in range(m(8020), m(8060) + 1)}; G.update({m(8024): 4.0, m(8034): 6.0})
+        self.assertEqual(zd.abk_test({8020: 10.0, 8030: 9.9, 8031: 40.0, 8059: 50.0, 7000: 90.0}, G), [2, 1, 1, 0], 'próg 10% liczy się jako „dużo”; bez liczby rok później kwartał nie wchodzi')
+        self.assertEqual((m(8107), zd.osc_mc(m(8107))), (24320, '2026-09'))
+
+    def test_polska(self):
+        for razem in (False, True): self.assertEqual(zd.abk_nbp(self.pdf(self.WYK, razem=razem), 'IV', 2026), self.PL)
+        def bez_minusa(S): return [[f for f in st if f[2] != '-'] for st in S]   # noqa: E704
+        for kw, a, s in ((dict(rz='III'), ('IV', 2026), 'nie to wydanie'), (dict(rok=2025), ('IV', 2026), 'nie to wydanie'), (dict(zm=bez_minusa), ('IV', 2026), 'znak liczby'), (dict(zm=lambda S: [[f for f in st if f[2] != '18,5%'] for st in S]), ('IV', 2026), 'inny układ'),
+                         (dict(zm=lambda S: S[:2]), ('IV', 2026), 'wykresów 2'), (dict(zm=lambda S: [[(x + (60 if s == 'cyjne' else 0), y, s) for x, y, s in st] for st in S]), ('IV', 2026), 'inny układ')):
+            with self.subTest(s), self.assertRaisesRegex(RuntimeError, s): zd.abk_nbp(self.pdf(self.WYK, **kw), *a)
+        P = {'2026-Q3': [1.0] * 12}
+        def czterysta(*a): raise zd.urllib.error.HTTPError('u', 404, 'x', {}, None)   # noqa: E704
+        with self.g(nbp=czterysta): self.assertEqual(zd.abk_polska(P, 8107), P)
+        self.assertEqual(self.nbp, [('IV', '2026')]); self.assertFalse(zd.META['notes'], 'brak nowego wydania to nie kłopot')
+        with self.g(nbp=lambda rz, rok: self.pdf(self.WYK, 'I', 2020)): self.assertEqual(zd.abk_polska(P, 8107), P)
+        self.assertTrue(any('nie to wydanie' in x for x in zd.META['notes']))
+        with self.g(nbp=lambda rz, rok: self.pdf(self.WYK, rz, int(rok))): self.assertEqual(list(zd.abk_polska({'2026-Q3': self.PL}, 8107)), ['2026-Q3'], 'te same liczby dwa razy = nie wierzymy')
+        with self.g(nbp=lambda rz, rok: b'%PDF'): j = zd.build_ankieta_bankow({'pl': {'2025-Q4': self.PL}})
+        self.assertNotIn('PL', j['k'], 'za stara ankieta nie trafia do tabeli, reszta działa')
+
+    def test_straznicy(self):
+        for kw, s in ((dict(xm=lambda i, n: None if n == 8050 and i == 7 else 5.0), 'luki'), (dict(do=8090), 'luki'), (dict(xm=lambda i, n: 101.0), 'poza zakresem'), (dict(kr=lambda g, i, n: 5.0 if g in 'AT DE FR' else None), 'krajów 4')):
+            with self.subTest(s), self.g(**kw), self.assertRaisesRegex(RuntimeError, s): zd.build_ankieta_bankow()
+        with self.assertRaisesRegex(RuntimeError, 'nieznany układ'): zd.abk_csv('a,b\n1,2')
+        with self.g(fed=None): self.assertNotIn('US', zd.build_ankieta_bankow()['k'])
+        with self.g(): self.assertEqual(zd.build_ankieta_bankow({'asof': '2026-12-31', 'k': 1})['asof'], '2026-12-31', 'starsza odpowiedź nie cofa pliku')
+
+    def test_przebieg_i_kontrola(self):
+        zap = {}
+        with mock.patch.multiple(zd, previous=lambda n: {'asof': '2026-06-30', 'at': '2026-07-28T00:00:00+00:00', 'd': [n]}, save=lambda n, o: zap.__setitem__(n, o), build_ankieta_bankow=mock.Mock(side_effect=RuntimeError('503'))): _V815_ABK()
+        self.assertEqual((zd.META['ok'], zap['ankieta-bankow']['d'], zd.ZRODLA_META['ankieta_bankow']), ({'ankieta_bankow': False}, ['ankieta-bankow'], ('ecb', 'nbp', 'fed-board'))); self.assertIn('    ankieta_bankow()', open(zd.__file__, encoding='utf-8').read())
+        k, n = zd._kontrola_mod(), 'ankieta-bankow'; T = lambda s: datetime.datetime.fromisoformat(s + 'T06:00:00+00:00')   # noqa: E731
+        with self.g(kr=lambda g, i, n: 20.0 if g == 'FR' else 0.0): J = zd.build_ankieta_bankow()
+        self.assertIn(n, k.PLIKI); self.assertIn('ankieta_bankow', k.AW_BEZ_BLEDU); K = lambda dz='2026-12-28', **zm: k.pieniadz_usa_kontrola({n: {**J, **zm}}, T(dz))   # noqa: E731
+        R = K(); self.assertEqual(([x[1] for x in R['rows']], R['uwagi'], R['spojnosc']), (['✅'], [], [])); self.assertEqual(([x[1] for x in K('2027-02-10')['rows']], [x[1] for x in K('2027-02-15')['rows']]), (['✅'], ['⚠️']))
+        A = J['k']
+        for zm, s in (({'k': {'XM': A['XM']}}, 'krajów 1'), ({'k': {**A, 'DE': ['2026-Q4', *[101.0] * 15]}}, 'spoza granic'), ({'h': J['h'][:5]}, 'z luką'), ({'h': [[*x[:-1], 1.0] for x in J['h']]}, 'niezgodna z tabelą'),
+                      ({'k': {g: r for g, r in A.items() if g != 'FR'}}, 'poza swoimi krajami'), ({'t': {'f': [1, 1, 2, 1]}}, 'próba na historii')):
+            with self.subTest(s): self.assertTrue(any(s in x for x in K(**zm)['spojnosc']), K(**zm)['spojnosc'])
+        S = {'k': {**{g: r for g, r in A.items() if g != 'US'}, 'PL': ['2026-Q3', *A['PL'][1:]]}}
+        self.assertEqual((K('2026-11-20', **S)['uwagi'], len(K('2026-12-05', **S)['uwagi'])), ([], 2), 'Polska i USA mają kilka tygodni na dogonienie strefy euro')

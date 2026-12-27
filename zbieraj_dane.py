@@ -33584,10 +33584,10 @@ def _mt_pdf_unesc(s):
     return bytes(out)
 
 
-def mt_pdf_tekst(dane):
-    """Tekst prostego PDF (tylko biblioteka standardowa): strumienie FlateDecode (rozpakowanie z limitem MT_PDF_MAX_B łącznie) i operatory tekstu
-    Tj / TJ / ' / " / Td / TD / Tm / T* — bez map znaków (wystarcza dla raportu o miedzi; czytnik zwiadu armii 10.10.2026). Wiersze = fragmenty
-    o tej samej pozycji pionowej w jednym strumieniu, od lewej do prawej. Nic z pliku nie jest wykonywane."""
+def mt_pdf_frag(dane):
+    """→ [(strumień, y, x, tekst)]. Tekst prostego PDF (tylko biblioteka standardowa): strumienie FlateDecode (rozpakowanie z limitem MT_PDF_MAX_B łącznie) i operatory tekstu
+    Tj / TJ / ' / " / Td / TD / Tm / T* — bez map znaków (wystarcza dla raportu o miedzi; czytnik zwiadu armii 10.10.2026). Nic z pliku
+    nie jest wykonywane."""
     frag, nr, razem = [], 0, 0
     for m in re.finditer(rb'stream\r?\n(.*?)\r?\nendstream', dane, re.S):
         try:
@@ -33635,8 +33635,13 @@ def mt_pdf_tekst(dane):
                 src = arr if arr is not None else stos
                 frag.append((nr, round(ly, 1), lx, ''.join(v for v in src if isinstance(v, str))))
             stos, arr = [], None
+    return frag
+
+
+def mt_pdf_tekst(dane):
+    """Wiersze tekstu prostego PDF: fragmenty o tej samej pozycji pionowej w jednym strumieniu, od lewej do prawej."""
     wiersze = {}
-    for p, yy, xx, s in frag:
+    for p, yy, xx, s in mt_pdf_frag(dane):
         wiersze.setdefault((p, yy), []).append((xx, s))
     return [''.join(s for _, s in sorted(wiersze[k], key=lambda a: a[0])) for k in sorted(wiersze, key=lambda k: (k[0], -k[1]))]
 
@@ -38136,6 +38141,7 @@ def main():
     sprzedaz_detaliczna(fred_key)   # v810: sprzedaż detaliczna w Europie i w USA
     kredyty_lokaty()   # v812: oprocentowanie kredytów i lokat w Europie, wzrost kredytów
     rachunek_biezacy()   # v813: nadwyżki i deficyty krajów w wymianie ze światem
+    ankieta_bankow()   # v815: czy banki dają kredyt łatwiej, czy trudniej
     emisje()   # v782: nowe akcje i obligacje firm — USA, strefa euro i kraje UE
     # v355 (zwiad 2): salda TARGET krajów strefy euro (EBC, miesięcznie): najwyżej raz na dobę; awaria albo bramka (suma sald ≠ 0) = poprzedni plik i błąd
     prev_tg = previous('target')
@@ -41229,6 +41235,134 @@ def rachunek_biezacy():
 
 
 ZRODLA_META.update({'rachunek_biezacy': ('imf', 'eurostat')})   # te same instytucje co dotąd — liczba źródeł bez zmian
+
+
+# ===================== v815: ANKIETA BANKÓW (data/ankieta-bankow.json) =====================
+# Raz na kwartał banki centralne pytają banki, czy o kredyt jest trudniej i czy chętnych przybywa. Liczba = odsetek banków „trudniej” minus „łatwiej” (popyt: „rośnie” minus „spada”) za miniony kwartał i plan na następny.
+# Strefa euro i 18 krajów: bank strefy euro (BLS; strefa ważona, kraje bez wag). Polska: wykresy z ankiety banku krajowego (PDF; tam plus znaczy łatwiej, więc kryteria odwracamy; firmy = średnia czterech słupków).
+# USA: plik fed-ddp tego przebiegu. Sprawdzone 27.12.2026 z komunikatem z 27.10.2026: firmy 9%, dom 0%, konsumpcja 14%, popyt firm -6%, plan dla firm 7%.
+ABK_URL = KIL_BAZA + 'BLS/Q.{}.ALL.O+Z.E+H.Z+H+C.B3+F3.ST+ZZ.S+D.{}?{}&format=csvdata&detail=dataonly'
+ABK_BSI = KIL_BAZA + 'BSI/M.U2.Y.U.A20T.A.I.U2.2240+2250.Z01.A?startPeriod=2003-01&format=csvdata&detail=dataonly'
+ABK_NBP, ABK_RZ, ABK_NBP_MAX = 'https://static.nbp.pl/dane/rynek-kredytowy/ASRK_{}_{}_Publikacja_PL.pdf', ('I', 'II', 'III', 'IV'), 9_000_000
+ABK_SEK = {('O', 'E', 'Z'): 0, ('Z', 'H', 'H'): 1, ('Z', 'H', 'C'): 2}                       # firmy, dom, konsumpcja
+ABK_POLE = {('ST', 'S', 'B3'): 0, ('ST', 'S', 'F3'): 3, ('ZZ', 'D', 'B3'): 6, ('ZZ', 'D', 'F3'): 9}   # kryteria, plan kryteriów, popyt, plan popytu
+ABK_OD, ABK_MIN, ABK_PROG = 2003 * 4, 15, 10.0               # historia od I 2003; krajów najmniej (27.12.2026: 18); próg „dużo banków utrudnia”
+ABK_DUE = (111, 9, 0)                                        # nowa ankieta ok. 112–119 dni po końcu opisanego kwartału; przed terminem raz na dobę (Polska i USA bywają później niż strefa euro)
+
+
+def abk_csv(txt):
+    """CSV banku → {(kraj, pole 0–11): {kwartał ankiety: liczba}}."""
+    rd, T = csv.DictReader(io.StringIO(txt)), {}
+    if not {'REF_AREA', 'BLS_ITEM', 'BLS_COUNT', 'BLS_COUNT_DETAIL', 'TIME_HORIZON', 'EFFECT_DOMAIN', 'MARKET_ROLE', 'TIME_PERIOD', 'OBS_VALUE'} <= set(rd.fieldnames or ()):
+        raise RuntimeError('nieznany układ odpowiedzi banku')
+    for r in rd:
+        s, p = ABK_SEK.get((r['BLS_ITEM'], r['BLS_COUNT'], r['BLS_COUNT_DETAIL'])), ABK_POLE.get((r['EFFECT_DOMAIN'], r['MARKET_ROLE'], r['TIME_HORIZON']))
+        g, n, v = {'U2': 'XM'}.get(r['REF_AREA'], r['REF_AREA']), zys_q(r['TIME_PERIOD']), _num(r['OBS_VALUE'])
+        if s is None or p is None or n is None or v is None or v != v or g != 'XM' and g not in PLA_KR.values():
+            continue
+        if abs(v) > 100:
+            raise RuntimeError(f'{g} {r["TIME_PERIOD"]}: {v}% poza zakresem')
+        T.setdefault((g, p + s), {})[n] = v
+    return T
+
+
+def abk_nbp(dane, rz, rok):
+    """PDF ankiety → 12 liczb w układzie ABK_POLE. Cztery wykresy podsumowania (kryteria i popyt; miniony kwartał i plan) po sześć słupków: cztery dla firm, dom, konsumpcja. Wykres = oś z napisem „0%”;
+    słupki od lewej do prawej; minus to osobny znak przed liczbą i musi zgadzać się z położeniem pod osią."""
+    F, K = {}, []
+    for p, y, x, s in mt_pdf_frag(dane):
+        F.setdefault(p, []).append((y, x, s.strip()))
+    if not any(re.fullmatch(rf'{rz} kwarta.{{0,3}} {rok} r\.', s, re.S) for X in F.values() for _, _, s in X):
+        raise RuntimeError('to nie to wydanie')
+    for p in sorted(F):
+        O = [(y, x) for y, x, s in F[p] if s == '0%']
+        O = sorted(O, key=lambda o: (-max(b for b, _ in O if abs(b - o[0]) < 50), o[1]))   # noqa: B023 — rzędami od góry, w rzędzie od lewej
+        if len(K) >= 4 or not O or sum(s.startswith('mieszka-') for _, _, s in F[p]) != len(O):
+            continue
+        os_ = lambda y, x: min((o for o in O if o[1] < x), key=lambda o: (abs(o[0] - y) > min(abs(b - y) for b, _ in O) + 50, -o[1]), default=None)   # noqa: B023,E731 — właściwy rząd, potem najbliższa oś z lewej
+        for o in O:
+            S = sorted((x, y, float(s.lstrip('-').rstrip('% ').replace(',', '.')), s.startswith('-') or any(z == '-' and abs(b - y) < 1 and 0 < x - a <= 8 for b, a, z in F[p])) for y, x, s in F[p] if re.fullmatch(r'-?\d{1,3},\d ?%', s) and os_(y, x) == o)
+            N = [[x for y, x, s in F[p] if s.startswith(n) and os_(y, x) == o] for n in ('mieszka-', 'cyjne')]
+            if len(S) != 6 or any(len(n) != 1 or abs(n[0] - S[i][0]) > 20 for n, i in zip(N, (4, 5))):
+                raise RuntimeError('inny układ wykresów')
+            if any(v > 100 or v >= 1 and (y < o[0]) != m for _, y, v, m in S):
+                raise RuntimeError('znak liczby nie zgadza się z wykresem')
+            V = [-v if m else v for _, _, v, m in S]
+            K.append([sum(V[:4]) / 4, V[4], V[5]])
+    if len(K) != 4:
+        raise RuntimeError(f'wykresów {len(K)} zamiast 4')
+    return [round(-v if i < 2 else v, 1) + 0.0 for i, X in enumerate(K) for v in X]
+
+
+def abk_polska(P, n1):
+    """Wydania zapisane wcześniej i nowe, które już wyszły; brak wydania (404) to „jeszcze nie ma”, inny kłopot = uwaga i zostają poprzednie."""
+    P = {zys_q(q): v for q, v in (P or {}).items() if zys_q(q) is not None and isinstance(v, list) and len(v) == 12}
+    teraz = int(NOW[:4]) * 4 + (int(NOW[5:7]) - 1) // 3
+    for n in range(max(max(P, default=0) + 1, n1 - 3), teraz + 1):
+        try:
+            v = abk_nbp(get_bytes_maks(ABK_NBP.format(ABK_RZ[n % 4], n // 4), timeout=90, maks=ABK_NBP_MAX), ABK_RZ[n % 4], n // 4)
+            if v == P.get(n - 1):
+                raise RuntimeError('te same liczby co kwartał wcześniej')
+            P[n] = v
+        except Exception as e:
+            if getattr(e, 'code', None) != 404:
+                META['notes'].append(mask(f'Ankieta banków, Polska {zys_kw(n)}: {e}')[:200])
+            break
+        time.sleep(1)
+    return {zys_kw(n): P[n] for n in sorted(P)[-40:]}
+
+
+def abk_test(S, G):
+    """Kwartały z przewagą „trudniej” co najmniej ABK_PROG i pozostałe → [ile, w ilu kredyt rok później rósł wolniej, ile, w ilu]."""
+    W = [0, 0, 0, 0]
+    for n, v in S.items():
+        m = (n - 1) // 4 * 12 + (n - 1) % 4 * 3 + 2          # ostatni miesiąc opisanego kwartału
+        if m in G and m + 12 in G:
+            i = 0 if v >= ABK_PROG else 2
+            W[i] += 1
+            W[i + 1] += G[m + 12] < G[m]
+    return W
+
+
+def build_ankieta_bankow(prev=None):
+    E = abk_csv(_plyn_get(ABK_URL.format('U2', 'WFNET', 'startPeriod=2003-Q1')))
+    time.sleep(1)
+    C = abk_csv(_plyn_get(ABK_URL.format('', 'FNET', 'lastNObservations=2')))
+    time.sleep(1)
+    G = {s: X for (_, s), X in kil_csv(_plyn_get(ABK_BSI), 'BS_COUNT_SECTOR', *KIL_WZR).items()}
+    n1 = max(E.get(('XM', 0), {}), default=0)
+    if any(n not in E.get(('XM', i), {}) for i in range(12) for n in ((n1, n1 - 1) if i // 3 % 2 else range(ABK_OD, n1 + 1))) or n1 - ABK_OD < 90:
+        raise RuntimeError('strefa euro: luki albo inny początek')
+    dw = lambda v: None if v is None else round(v, 1) + 0.0   # noqa: E731
+    T, K = {**C, **{k: X for k, X in E.items() if k[0] == 'XM'}}, {}
+    for g in sorted({g for g, _ in T}):
+        X = [T.get((g, i), {}) for i in range(12)]
+        if all(n1 in x for x in X):                          # kraj bez najnowszej ankiety albo bez kompletu odpowiedzi wypada
+            K[g] = [zys_kw(n1), *(dw(x[n1]) for x in X[:3]), *(dw(x.get(n1 - 1)) for x in X[:3]), *(dw(x[n1]) for x in X[3:])]
+    if len(K) < ABK_MIN or not {'XM', 'DE', 'FR'} <= set(K):
+        raise RuntimeError(f'krajów {len(K)}: {" ".join(K)}')
+    P = abk_polska((prev or {}).get('pl'), n1)
+    if P:
+        n = max(zys_q(q) for q in P)
+        if n1 - n <= 2:
+            K['PL'] = [zys_kw(n), *P[zys_kw(n)][:3], *(P.get(zys_kw(n - 1)) or [None] * 3)[:3], *P[zys_kw(n)][3:]]
+    U = ((SAVED.get('fed-ddp') or _prev_cache('fed-ddp') or previous('fed-ddp') or {}).get('sl') or {}).get('h') or []
+    if len(U) > 1 and all(isinstance(r, list) and len(r) >= 9 for r in U[-2:]):
+        n = int(U[-1][0][:4]) * 4 + (int(U[-1][0][5:7]) - 1) // 3
+        if 0 <= n1 - n <= 2 or n == n1 + 1:
+            K['US'] = [zys_kw(n), U[-1][1], None, U[-1][3], U[-2][1], None, U[-2][3], None, None, None, U[-1][7], None, U[-1][8], None, None, None]
+    return _v766_nowszy('Ankieta banków', prev, {
+        'v': 1, 'at': NOW, 'src': 'European Central Bank (BLS, BSI); Narodowy Bank Polski (ankieta do przewodniczących komitetów kredytowych); Federal Reserve Board (SLOOS)', 'url': 'https://data.ecb.europa.eu/data/datasets/BLS',
+        'asof': zys_asof(n1 - 1), 'od': zys_kw(ABK_OD), 'h': [[dw(E[('XM', i)][n]) for n in range(ABK_OD, n1 + 1)] for i in (0, 1, 2, 6, 7, 8)],
+        't': {'f': abk_test(E[('XM', 0)], G.get('2240', {})), 'h': abk_test(E[('XM', 1)], G.get('2250', {}))}, 'k': K, 'pl': P})
+
+
+def ankieta_bankow():
+    """v815: część przebiegu → META['ok']['ankieta_bankow']."""
+    META['ok']['ankieta_bankow'] = plyn_czesc('ankieta-bankow', 'Ankieta banków', build_ankieta_bankow, ABK_DUE, OSC_PRZED, OSC_PO)
+
+
+ZRODLA_META.update({'ankieta_bankow': ('ecb', 'nbp', 'fed-board')})   # te same instytucje co dotąd — liczba źródeł bez zmian
 
 
 # ===================== v360 (ETF_ZAPAS): zapas dziennych przepływów ETF krypto z plików emitenta + wstrzymanie po blokadzie 403 =====================

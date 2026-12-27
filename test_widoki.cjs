@@ -42250,7 +42250,7 @@ test('v789: dług państw i ceny mieszkań — kafle, zdania, wykresy krajów i 
   const bez = mk('pl', {mieszkania: M}).txt('mie'); assert.ok(/Chiny — brak/i.test(bez) && !/stats\.gov\.cn/.test(bez) && !/Chiny \(/.test(bez), bez);
   const e = mk('en', {'dlug-panstw': D, mieszkania: M, 'mieszkania-chiny': C}), en = e.txt('dlp') + e.txt('mie'); assert.deepEqual(e.errs, []); assert.ok(/Public debt and budget balance .*Poland 66\.6% 2026 · a year earlier 59\.7%/.test(en) && /House prices around the world/.test(en) && !/[ąęółśżźć]|undefined|\{\w+\}/.test(en), en);
   for (const [k, zle] of [['dlp', {'dlug-panstw': {...D, rok: '2026'}}], ['dlp', {'dlug-panstw': {...D, k: {...K, PL: [1, null, 2, 3, 4]}}}], ['dlp', {}], ['mie', {mieszkania: {...M, k: {...MK, US: {q: '2026', n: 1}}}}], ['mie', {mieszkania: {...M, v: 2}}]]) assert.ok(/Dane chwilowo niedostępne/.test(mk('pl', zle).txt(k)), k);
-  assert.ok(html.includes("?lqBlock('dlp')+lqBlock('mie')+lqBlock('rec')+lqBlock('han')+lqBlock('upa')+lqBlock('zys')+lqBlock('ppw')+lqBlock('rbi')+lqBlock('kil')+lqBlock('sdt')+lqBlock('pla')+lqBlock('wdp')+lqBlock('osc')+lqBlock('pbu'):'';"));
+  assert.ok(html.includes("?lqBlock('dlp')+lqBlock('mie')+lqBlock('rec')+lqBlock('han')+lqBlock('upa')+lqBlock('zys')+lqBlock('ppw')+lqBlock('rbi')+lqBlock('abk')+lqBlock('kil')+lqBlock('sdt')+lqBlock('pla')+lqBlock('wdp')+lqBlock('osc')+lqBlock('pbu'):'';"));
   const Saf = {DisplayNames: class { of(c) { return {CN: 'Chiny kontynentalne', HK: 'SRA Hongkong (Chiny)', MO: 'SRA Makau (Chiny)'}[c] || 'inny'; } }}; new Function('Intl', V741_DN)(Saf);
   assert.deepEqual(['CN', 'HK', 'MO', 'PL'].map(c => new Saf.DisplayNames(['pl-PL'], {type: 'region'}).of(c)), ['Chiny', 'Hongkong', 'Makau', 'inny'], 'jedna nazwa kraju w Safari, Chrome i Firefoksie'); assert.deepEqual(['CN', 'HK', 'MO'].map(c => new Saf.DisplayNames(['en-US'], {type: 'region'}).of(c)), ['China', 'Hong Kong', 'Macao']);
   assert.ok(html.includes(':root[data-theme="light"] img[src*="img/flagi/"]{outline:1px solid '), 'jasny motyw: flaga z białą częścią ma brzeg');
@@ -42638,7 +42638,7 @@ test('v803: kontrola strony i strażnik wersji otwierają każdą zakładkę str
 
 /* ===================== v805: oszczędności i inwestycje; pozwolenia na budowę ===================== */
 function v805Mk(L, P) {
-  const i0 = html.indexOf('/* ===================== v357 (zwiad 3): PŁYNNOŚĆ DOLARA'), i1 = html.indexOf('/* v813: koniec */', i0), g0 = html.indexOf("const GP={d:null},GP_KAF="), g1 = html.indexOf('function gpZdania(', g0); assert.ok(i0 > 0 && i1 > i0 && g0 > 0 && g1 > g0);
+  const i0 = html.indexOf('/* ===================== v357 (zwiad 3): PŁYNNOŚĆ DOLARA'), i1 = html.indexOf('/* v815: koniec */', i0), g0 = html.indexOf("const GP={d:null},GP_KAF="), g1 = html.indexOf('function gpZdania(', g0); assert.ok(i0 > 0 && i1 > i0 && g0 > 0 && g1 > g0);
   const f0 = html.indexOf('const NF={};'), f1 = html.indexOf('\n', html.indexOf('const k=LANG+d;', f0)), e0 = html.indexOf('const engNum='), k0 = html.indexOf('function kalPer('), n0 = html.indexOf('const rrNum='), r0 = html.indexOf('function instRow(');
   const errs = [], B = [], F = new Function('LANG', 'LOCALE', html.slice(f0, f1) + '\n' + html.slice(e0, html.indexOf('\n', e0)) + '\nreturn {nfmt, engNum};')(L, lq357.LOC);
   const api = new Function('t', 'escH', 'nfmt', 'engNum', 'engDate', 'instFoot', 'rrI', 'srvJSON', 'renderInst', 'zmOpen', '$', 'LANG', 'LOCALE', 'document', 'console', 'MutationObserver', 'wkBars', 'wkLines', 'kalLoc', 'suMon',
@@ -42824,4 +42824,31 @@ test('v814: spięcie z resztą strony — scena nie rysuje się w tle zakładki,
   const a = html.indexOf('function railShow(){'), b = html.indexOf('\nfunction renderRail(){', a); const W = [], w = { hidden: false, getBoundingClientRect: () => ({ top: 2000 }), scrollIntoView: () => W.push('przewiń') };
   assert.equal(new Function('$', 'window', 'st', 'gdDla', html.slice(a, b) + '\nreturn railShow;')(() => w, { innerHeight: 900 }, {}, x => W.push(x === w ? 'główna' : '?'))(), true); assert.deepEqual(W, ['główna', 'przewiń'], 'najpierw strona główna Crypto, potem szczegóły');
   for (const L of ['pl', 'en']) for (const [k, v] of Object.entries(v96src.I18N[L])) if (typeof v === 'string') assert.ok(!/kafelk\w+ u góry zakładki|tiles? at the top of the tab|Zakładka „Fundusze” pokazuje napływy|The “Funds” tab shows inflows/.test(v), L + ' ' + k + ': opis wskazuje dawne miejsce');
+});
+
+/* ===================== v815: dostępność kredytu (ankieta banków) ===================== */
+const v815Dane = () => {
+  const KR = 'AT BE CY EE ES FI GR HR IE IT LT LU LV NL PT SI'.split(' '), w = (...x) => ['2026-Q4', ...x], h = (...k) => [...Array.from({length: 96 - k.length}, (_, i) => (i % 9) - 4), ...k];
+  return {'ankieta-bankow': {v: 1, at: '2026-12-27T09:00:00+00:00', asof: '2026-09-30', od: '2003-Q1', t: {f: [22, 19, 65, 12], h: [26, 21, 61, 18]},
+    h: [h(-1.4, 4.2, 6.6, 10.1, 7.3, 8.6), h(8.8, -0.3), h(12.3, 14), h(2.6, -6.4), h(-15.3, -26.9), h(-2.1, -2.4)],
+    k: {...Object.fromEntries(KR.map(a => [a, w(...Array(15).fill(0))])), XM: w(8.6, -0.3, 14, 7.3, 8.8, 12.3, 7.2, 10.2, 16.3, -6.4, -26.9, -2.4, -1.3, -35.6, -14), DE: w(6.5, -3.7, 0, 9.7, 7.4, 10.7, 3.2, 0, 3.6, -6.5, -37, -3.6, 16.1, -37, -21.4),
+      FR: w(27.3, 0, 38.5, 18.2, 12.5, 30.8, 18.2, 25, 38.5, -18.2, -25, -7.7, -18.2, -87.5, -23.1), IT: w(-11.1, 0, 27.3, -11.1, 0, 9.1, 11.1, 11.1, 27.3, -11.1, 0, 0, 0, 0, 0), PL: w(-13.1, 39.1, 64.9, -27.2, -4.4, -1.8, -13.4, 2, 5.2, 60.5, -20.7, 18.5, 38.3, -33.3, 36),
+      US: w(1.7, null, 4, 0, null, 6.7, null, null, null, -11.7, null, 10.2, null, null, null)}}};
+};
+test('v815: dostępność kredytu — kafle, zdania, próba na historii, dwa wykresy i tabela; braki i zły plik', () => {
+  const D = v815Dane(), F = D['ankieta-bankow'], R = v805Mk('pl', D), x = R.txt('abk'); assert.deepEqual(R.errs, []);
+  assert.ok(/Kredyt dla firmy ?\[PL\] ?Polska ?▲ ?Łatwiej ?przewaga 13% banków, Q3 2026 ?kwartał wcześniej: łatwiej \(27%\) ?plan na Q4 2026: łatwiej \(13%\) ?\[XM\] ?Strefa euro ?▼ ?Trudniej ?przewaga 9% banków, Q3 2026 ?kwartał wcześniej: trudniej \(7%\) ?plan na Q4 2026: trudniej \(7%\)/.test(x), x);
+  assert.ok(/\[US\] ?\S.*?▼ ?Trudniej ?przewaga 2% banków, Q3 2026 ?kwartał wcześniej: bez zmian ?Kredyt na dom ?\[PL\] ?Polska ?▼ ?Trudniej ?przewaga 39% banków, Q3 2026/.test(x), x);
+  assert.ok(/\[XM\] ?Strefa euro ?● ?Bez zmian ?Q3 2026 ?kwartał wcześniej: trudniej \(9%\)/.test(x), 'poniżej pół procent = bez zmian');
+  assert.ok(/Polska \(Q3 2026\): kredyt dla firmy łatwiej \(13%\), na dom trudniej \(39%\), konsumpcyjny trudniej \(65%\)\. Popyt na kredyt dla firm rośnie \(61%\), na dom spada \(21%\), na konsumpcyjny rośnie \(19%\)\./.test(x), x);
+  assert.ok(/\(Q3 2026\): kredyt dla firmy trudniej \(2%\), karty kredytowe trudniej \(4%\)\. Popyt firm spada \(12%\)\./.test(x) && /utrudniają kredyt firmom w każdym kwartale od Q3 2025\./.test(x), x);
+  assert.ok(/rosły wolniej w 19 z 22 kwartałów\. Przy mniejszej przewadze: w 12 z 65\. Teraz: trudniej \(9%\)\./.test(x) && /Najbardziej utrudniły kredyt firmom banki w krajach: Francja 27%, Niemcy 7%, [^,.]+ 2%\. ?Najbardziej ułatwiły: Polska 13%, Włochy 11%\./.test(x), x);
+  assert.ok(!/undefined|NaN|null|\{\w+\}/.test(x), x); assert.equal(R.B.length, 2); const [a, b] = R.B;
+  assert.deepEqual([a.X.map(s => [s.cls, s.d.length, s.d[95][1]]), a.o.dt(a.X[0].d[0][0]), a.o.dt(a.X[0].d[95][0]), a.o.fmt(-6.4), b.X.map(s => s.d[95][1])], [[['dm-n', 96, 8.6], ['dm-r', 96, -0.3], ['dm-cn', 96, 14]], 'Q4 2002', 'Q3 2026', '−6%', [-6.4, -26.9, -2.4]]);
+  assert.ok(/Wszystkie kraje \(Q3 2026\).*\[XM\] ?Strefa euro ?trudniej \(9%\) ?bez zmian ?trudniej \(14%\) ?spada \(6%\) ?spada \(27%\) ?spada \(2%\) ?\[FR\] ?Francja .*\[US\] ?\S.*? trudniej \(2%\) ?— ?trudniej \(4%\)/.test(x), x);
+  const zm = (z, l = 'pl') => { const r = v805Mk(l, {'ankieta-bankow': {...F, ...z}}), s = r.txt('abk'); assert.deepEqual(r.errs, []); return s; }, {PL, US, ...bez} = F.k;
+  const y = zm({k: bez, h: F.h.map((s, i) => i ? s : [...s.slice(0, 95), -3]), t: {f: [3, 3, 65, 12]}}); assert.ok(/Polska ?— ?/.test(y) && !/Polska \(|w każdym kwartale od|rosły wolniej|undefined/.test(y), y);
+  assert.ok(/\[PL\] ?Polska Q2 2026 ?łatwiej/.test(zm({k: {...F.k, PL: ['2026-Q3', ...PL.slice(1)]}})), 'starsza ankieta ma w tabeli swój kwartał');
+  const en = zm({}, 'en'); assert.ok(/Credit availability .*Poland \(Q3 2026\): company loans easier \(13%\), home loans harder \(39%\), consumer loans harder \(65%\)\. Demand: company loans rising \(61%\), home loans falling \(21%\), consumer loans rising \(19%\)\..*in 19 of 22 quarters.*Now: harder \(9%\)\./.test(en) && !/[ąęśżźć]|undefined|\{\w+\}/.test(en), en);
+  for (const z of [null, {od: 'x'}, {t: null}, {k: {...F.k, XM: US}}, {k: {...F.k, DE: PL.slice(1)}}, {k: {XM: F.k.XM, DE: F.k.DE, FR: F.k.FR}}, {k: {...F.k, AT: ['2026-Q4', ...Array(15).fill(120)]}}, {h: F.h.slice(1)}, {h: F.h.map((s, i) => i ? s : s.slice(1))}, {h: F.h.map(s => [...s.slice(0, 95), null])}]) assert.ok(/Dane chwilowo niedostępne/.test(v805Mk('pl', z ? {'ankieta-bankow': {...F, ...z}} : {}).txt('abk')), JSON.stringify(z).slice(0, 80));
 });
