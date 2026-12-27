@@ -638,23 +638,23 @@
 }
 },
 {
-"at": "2026-12-27T08:30:32+00:00",
+"at": "2026-12-27T08:39:37+00:00",
 "bledy_zbieracza": 0,
-"uwagi": 15,
+"uwagi": 16,
 "bledy": 0,
 "przegl": "ok",
 "zakl": {
 "widok": {
-"global": 1.4,
-"crypto": 0.6,
+"global": 1.6,
+"crypto": 0.5,
 "trendy": 0.1
 },
 "wykresy": {
-"global": 245,
+"global": 248,
 "crypto": 44,
 "trendy": 48
 },
-"kroki": 226,
+"kroki": 225,
 "bledy": 0,
 "ostrz": 0
 }
