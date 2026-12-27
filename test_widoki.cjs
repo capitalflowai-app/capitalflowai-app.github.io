@@ -42447,7 +42447,7 @@ test('v799: płace a inflacja — kafle realne, zdania dla Polski, Unii i USA, s
   for (const a of ['AT', 'CZ', 'DK', 'EE', 'FI', 'FR', 'GR', 'HR', 'IE', 'LT', 'LV', 'NL', 'NO']) k[a] = ['2026-Q3', 4, 3.5, 0.5];
   const D = {v: 1, at: '2026-12-26T13:00:00+00:00', asof: '2026-09-30', od: '2010-Q1', w: S(0, 3.6), c: S(0, 3.3), r: {EU: S(60, 0.3), PL: [...S(50, 2.7).slice(0, 65), null, 2.7], DE: S(0, 0.7)}, k, us: ['2026-Q3', 3.2, 3.5, -0.3]};
   const R = mk('pl', {place: D}), x = R.txt(); assert.deepEqual(R.errs, []);
-  assert.ok(/Płace a inflacja .*\[PL\]Polska ?▲\+2,7% po odjęciu inflacji, rok do roku, Q3 2026 wzrost płac 6,3%, wzrost cen 3,5% \[XM\]Unia Europejska ?▲\+0,3% .*\[DE\]Niemcy ?▲\+0,7% .*\[US\](?:USA|Stany Zjednoczone) ?▼−0,3% .*wzrost płac 3,2%, wzrost cen 3,5%/.test(x), x);
+  assert.ok(/Płace i wolne miejsca pracy .*\[PL\]Polska ?▲\+2,7% po odjęciu inflacji, rok do roku, Q3 2026 wzrost płac 6,3%, wzrost cen 3,5% \[XM\]Unia Europejska ?▲\+0,3% .*\[DE\]Niemcy ?▲\+0,7% .*\[US\](?:USA|Stany Zjednoczone) ?▼−0,3% .*wzrost płac 3,2%, wzrost cen 3,5%/.test(x), x);
   assert.ok(/Polska \(Q3 2026\): płace \+6,3%, ceny \+3,5%\. Za godzinę pracy można kupić o 2,7% więcej niż rok wcześniej\. Unia Europejska \(Q3 2026\): płace \+3,6%, ceny \+3,3%\. Za godzinę pracy można kupić o 0,3% więcej niż rok wcześniej\. Płace rosną tam szybciej niż ceny nieprzerwanie od Q1 2025\. USA \(Q3 2026\): .*o 0,3% mniej niż rok wcześniej\. Płace rosną szybciej niż ceny w 17 z 20 krajów Europy\. Najwięcej realnie przybywa: Węgry \+6,2%, Bułgaria \+5,0%, Polska \+2,7%\. Najwięcej realnie ubywa: Rumunia −2,1%, Hiszpania −1,1%\./.test(x), x);
   assert.ok(!/undefined|NaN|\{\w+\}/.test(x), x); assert.equal(R.B.length, 3); const [a, b, c] = R.B;
   assert.deepEqual([a.X.map(s => s.cls), a.X[0].d.length, a.o.dt(a.X[0].d[66][0]), b.X.map(s => [s.cls, s.d.length])], [['dm-n', 'dm-r'], 67, 'Q3 2026', [['dm-xm', 67], ['dm-pl', 66], ['dm-us', 67]]], 'brak kwartału nie jest zerem');
@@ -42455,7 +42455,7 @@ test('v799: płace a inflacja — kafle realne, zdania dla Polski, Unii i USA, s
   const st = z => { const r = mk('pl', {place: {...D, ...z}}), s = r.txt(); assert.deepEqual(r.errs, []); return s; };
   const bez = st({us: null}); assert.ok(/\[US\](?:USA|Stany Zjednoczone) ?— /.test(bez) && !/USA \(/.test(bez), bez); const m = st({k: {...k, EU: ['2026-Q3', 3, 4, -1]}, r: {...D.r, EU: [...S(60, 0.3).slice(0, 60), ...Array(7).fill(-1)]}}); assert.ok(/o 1,0% mniej niż rok wcześniej\./.test(m) && !/Ceny rosną tam szybciej/.test(m), 'cała historia ujemna = bez zdania „od”: ' + m);
   assert.ok(/Ceny rosną tam szybciej niż płace nieprzerwanie od Q4 2025\./.test(st({r: {...D.r, EU: [...S(0, 0.3).slice(0, 63), -1, -1, -1, -1]}}))); assert.ok(/kupić tyle samo co rok wcześniej/.test(st({us: ['2026-Q3', 3, 3, 0]})));
-  const en = mk('en', {place: D}), y = en.txt(); assert.deepEqual(en.errs, []); assert.ok(/Wages versus inflation .*An hour of work buys 2\.7% more than a year earlier\..*without a break since Q1 2025/.test(y) && !/[ąęśżźć]|undefined|\{\w+\}/.test(y), y);
+  const en = mk('en', {place: D}), y = en.txt(); assert.deepEqual(en.errs, []); assert.ok(/Wages and job vacancies .*An hour of work buys 2\.7% more than a year earlier\..*without a break since Q1 2025/.test(y) && !/[ąęśżźć]|undefined|\{\w+\}/.test(y), y);
   for (const z of [null, {w: D.w.slice(9)}, {od: '2010'}, {r: {EU: D.r.EU}}, {k: {...k, EU: undefined}}, {k: {...k, IT: ['2026-Q2', null, 1, 1]}}, {us: ['2026-Q3', 1]}]) assert.ok(/Dane chwilowo niedostępne/.test(mk('pl', z ? {place: {...D, ...z}} : {}).txt()), JSON.stringify(z).slice(0, 60));
 });
 
@@ -42632,7 +42632,7 @@ test('v803: kontrola strony i strażnik wersji otwierają każdą zakładkę str
 
 /* ===================== v805: oszczędności i inwestycje; pozwolenia na budowę ===================== */
 function v805Mk(L, P) {
-  const i0 = html.indexOf('/* ===================== v357 (zwiad 3): PŁYNNOŚĆ DOLARA'), i1 = html.indexOf('/* v810: koniec */', i0), g0 = html.indexOf("const GP={d:null},GP_KAF="), g1 = html.indexOf('function gpZdania(', g0); assert.ok(i0 > 0 && i1 > i0 && g0 > 0 && g1 > g0);
+  const i0 = html.indexOf('/* ===================== v357 (zwiad 3): PŁYNNOŚĆ DOLARA'), i1 = html.indexOf('/* v811: koniec */', i0), g0 = html.indexOf("const GP={d:null},GP_KAF="), g1 = html.indexOf('function gpZdania(', g0); assert.ok(i0 > 0 && i1 > i0 && g0 > 0 && g1 > g0);
   const f0 = html.indexOf('const NF={};'), f1 = html.indexOf('\n', html.indexOf('const k=LANG+d;', f0)), e0 = html.indexOf('const engNum='), k0 = html.indexOf('function kalPer('), n0 = html.indexOf('const rrNum='), r0 = html.indexOf('function instRow(');
   const errs = [], B = [], F = new Function('LANG', 'LOCALE', html.slice(f0, f1) + '\n' + html.slice(e0, html.indexOf('\n', e0)) + '\nreturn {nfmt, engNum};')(L, lq357.LOC);
   const api = new Function('t', 'escH', 'nfmt', 'engNum', 'engDate', 'instFoot', 'rrI', 'srvJSON', 'renderInst', 'zmOpen', '$', 'LANG', 'LOCALE', 'document', 'console', 'MutationObserver', 'wkBars', 'wkLines', 'kalLoc', 'suMon',
@@ -42724,4 +42724,20 @@ test('v810: sprzedaż detaliczna — kafle z rokiem i miesiącem, zdania z poró
   const z0 = zm({k: {...F.k, PL: ['2026-11', 0.04, 0, null]}})[0]; assert.ok(/Polska \(m11 2026\): ludzie kupują tyle samo co rok wcześniej\. Unia/.test(z0), z0);
   const en = zm({}, 'en')[0]; assert.ok(/Retail sales .*Poland \(m11 2026\): people buy 3\.8% more than a year earlier\. Since 2019: up 28\.3%\./.test(en) && !/[ąęśżźć]|undefined|\{\w+\}/.test(en), en);
   for (const z of [null, {od: 'x'}, {s: {EU: F.s.EU}}, {k: {...F.k, PL: ['2026-11', null, 1, 1]}}, {k: {EU: F.k.EU}}, {us: {m: '2026-11'}}]) assert.ok(/Dane chwilowo niedostępne/.test(v805Mk('pl', z ? {'sprzedaz-detaliczna': {...F, ...z}} : {}).txt('sdt')), JSON.stringify(z));
+});
+
+
+/* ===================== v811: wolne miejsca pracy ===================== */
+test('v811: płace i wolne miejsca pracy — cztery kafle, liczba miejsc w tysiącach i milionach, porównanie z rokiem wcześniej, dwa wykresy; brak albo zła część = same płace', () => {
+  const S = v => Array(67).fill(v), kr = f => Object.fromEntries('AT BE CZ DK ES FI FR HU IE NL PT SE SI SK LT LV EE BG'.split(' ').map(a => [a, f(a)])), k = {...kr(() => ['2026-Q3', 4, 3.5, 0.5]), EU: ['2026-Q3', 3.6, 3.3, 0.3], PL: ['2026-Q3', 6.3, 3.5, 2.7], DE: ['2026-Q3', 3.7, 3, 0.7]};
+  const m = {q: '2026-Q3', od: '2010-Q1', s: {EU: S(1.9), PL: [null, ...Array(66).fill(0.8)], DE: S(2.3)}, k: {...kr(a => ['2026-Q3', a === 'NL' ? 4 : 1.5, 1.6, 30000]), EU: ['2026-Q3', 1.9, 2, null], PL: ['2026-Q3', 0.8, 0.8, 94289], DE: ['2026-Q3', 2.3, 2.4, 945041], RO: ['2026-Q1', 0.5, null, 26851]}, us: {m: '2026-10', w: ['2026-10', 4.3, 4.5, 7114000], s: S(4.2)}};
+  const D = {v: 1, at: '2026-12-27T08:20:00+00:00', asof: '2026-09-30', od: '2010-Q1', w: S(3.6), c: S(3.3), r: {EU: S(0.3), PL: S(2.7), DE: S(0.7)}, k, us: null, m}, zr = (z, L = 'pl') => { const R = v805Mk(L, {place: {...D, ...z}}), x = R.txt('pla'); assert.deepEqual(R.errs, []); return [x, R.B]; };
+  const [x, B] = zr({});
+  assert.ok(/Płace i wolne miejsca pracy .* Płace \[PL\]Polska ?▲\+2,7% .*Wolne miejsca pracy \[PL\]Polska ?0,8% ?wszystkich miejsc pracy, Q3 2026 rok wcześniej 0,8% \[XM\]Unia Europejska ?1,9% ?wszystkich miejsc pracy, Q3 2026 rok wcześniej 2,0% \[DE\]Niemcy ?2,3% .*\[US\]Stany Zjednoczone ?4,3% ?wszystkich miejsc pracy, m10 2026 rok wcześniej 4,5%/.test(x), x);
+  assert.ok(/Polska \(Q3 2026\): 94 tys\. wolnych miejsc pracy, czyli 0,8% wszystkich miejsc\. Rok wcześniej: 0,8%\. Unia Europejska \(Q3 2026\): wolne jest 1,9% wszystkich miejsc pracy\. Rok wcześniej: 2,0%\. USA \(m10 2026\): 7,1 mln wolnych miejsc pracy, czyli 4,3% wszystkich miejsc\. Rok wcześniej: 4,5%\. Najwięcej wolnych miejsc: Holandia 4,0%, Niemcy 2,3%, .*Najmniej: Rumunia 0,5%, Polska 0,8%/.test(x), x);
+  assert.ok(!/undefined|NaN|null|\{\w+\}/.test(x), x); assert.equal(B.length, 5); const a = B.find(b => b.X.length === 4 && b.X[0].d && b.X[3].cls === 'dm-us'), b = B.find(q => q.o.tone === 'lvl');
+  assert.deepEqual([a.X.map(s => s.d.length), a.o.dt(a.X[3].d[66][0]), b.X.length], [[67, 66, 67, 67], 'Q3 2026', 23]); assert.ok(/Rumunia Q1 2026/.test(b.X.map(r => lq357.txt(r.l)).join('|')));
+  const y = zr({}, 'en')[0]; assert.ok(/Wages and job vacancies .*Poland \(Q3 2026\): 94 thousand vacancies, or 0\.8% of all jobs\. A year earlier: 0\.8%\./.test(y) && !/[ąęśżźć]|undefined|\{\w+\}/.test(y), y);
+  const bu = zr({m: {...m, us: null}}); assert.ok(/Najwięcej wolnych miejsc/.test(bu[0]) && !/7,1 mln/.test(bu[0]) && bu[1].length === 5, bu[0]);
+  for (const z of [null, undefined, {}, {...m, od: 'x'}, {...m, s: {EU: S(1)}}, {...m, k: {...m.k, PL: ['2026-Q3', null, 1, 1]}}, {...m, k: {EU: m.k.EU}}, {...m, us: {m: '2026-10'}}]) { const [w, C] = zr({m: z}); assert.ok(/Polska \(Q3 2026\): płace \+6,3%/.test(w) && !/Rok wcześniej:|Wolne miejsca pracy \[/.test(w) && C.length === 3, JSON.stringify(z) + w); }
 });

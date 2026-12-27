@@ -10421,6 +10421,19 @@ def pieniadz_usa_kontrola(files, now=None):
                 v_ = j.get(k_) if isinstance(j.get(k_), list) else []
                 if j.get('od') != '2010-Q1' or len(v_) < 60 or any(_pl_k_num(x) is None or not -10 <= x <= 30 for x in v_):
                     zle.append(f'{lab}: szereg Unii „{k_}” ma inny początek, luki albo liczby poza zakresem')
+            m_ = j.get('m') if isinstance(j.get('m'), dict) else None   # v811: wolne miejsca pracy
+            if m_ is None:
+                out['uwagi'].append(f'{lab}: brak wolnych miejsc pracy')
+            else:
+                mk_, ms_ = m_.get('k') if isinstance(m_.get('k'), dict) else {}, (m_.get('s') or {}).get('EU') if isinstance(m_.get('s'), dict) else None
+                if len(mk_) < 20 or any(not (isinstance(r, list) and len(r) == 4 and _pl_k_num(r[1]) is not None and 0 <= r[1] <= 20) for r in mk_.values()):
+                    zle.append(f'{lab}: wolne miejsca pracy — krajów {len(mk_)} albo wiersz spoza granic')
+                elif not isinstance(ms_, list) or len(ms_) < 60 or 'EU' not in mk_ or ms_[-1] != mk_['EU'][1] or ms_[-5] != mk_['EU'][2]:
+                    zle.append(f'{lab}: wolne miejsca pracy — tabela nie zgadza się z szeregiem Unii')
+                elif str(m_.get('q')) < f"{str(j.get('asof'))[:4]}-Q{(int(str(j.get('asof'))[5:7]) + 2) // 3 if str(j.get('asof'))[5:7].isdigit() else 9}":
+                    out['uwagi'].append(f'{lab}: wolne miejsca pracy z {m_.get("q")}, starsze niż płace')
+                if not isinstance(m_.get('us'), dict):
+                    out['uwagi'].append(f'{lab}: wolne miejsca pracy — brak liczb USA')
             continue
         if n in ('zyski-firm', 'zyski-usa'):   # v798: udział zysków zmienia się powoli (największy skok kwartalny w historii: Unia 0,8, USA 1,2 pkt)
             u_, r_ = (j.get(x) if isinstance(j.get(x), list) else [] for x in ('u', 'r'))

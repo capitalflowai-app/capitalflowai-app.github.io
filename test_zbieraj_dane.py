@@ -54,7 +54,7 @@ _V791_RECESJA, zd.oznaki_recesji = zd.oznaki_recesji, lambda key: None   # v791:
 _V796_HANDEL, zd.handel_swiatowy = zd.handel_swiatowy, lambda: None   # v796: jak wyżej
 _V797_UPADLOSCI, zd.upadlosci = zd.upadlosci, lambda: None   # v797: jak wyżej
 _V798_ZYSKI, zd.zyski_firm = zd.zyski_firm, lambda: None   # v798: jak wyżej
-_V799_PLACE, zd.place = zd.place, lambda: None   # v799: jak wyżej
+_V799_PLACE, zd.place = zd.place, lambda key="": None   # v799: jak wyżej
 _V800_GPW, zd.gpw = zd.gpw, lambda: None   # v800: jak wyżej
 _V805_OSC, zd.oszczednosci = zd.oszczednosci, lambda key="": None   # v805: jak wyżej
 _V806_WDP, zd.wydajnosc = zd.wydajnosc, lambda key="": None   # v806: jak wyżej
@@ -97634,11 +97634,11 @@ class PlaceV799(unittest.TestCase):
     def test_przebieg_i_kontrola(self):
         zap = {}
         with mock.patch.multiple(zd, previous=lambda n: {'asof': '2026-06-30', 'at': '2026-11-01T00:00:00+00:00', 'd': [n]}, save=lambda n, o: zap.__setitem__(n, o), build_place=mock.Mock(side_effect=RuntimeError('503'))): _V799_PLACE()
-        self.assertEqual((zd.META['ok'], zap['place']['d'], zd.ZRODLA_META['place']), ({'place': False}, ['place'], ('eurostat', 'bls'))); self.assertIn('    place()', open(zd.__file__, encoding='utf-8').read())
+        self.assertEqual((zd.META['ok'], zap['place']['d'], zd.ZRODLA_META['place']), ({'place': False}, ['place'], ('eurostat', 'bls'))); self.assertIn('    place(fred_key)', open(zd.__file__, encoding='utf-8').read())
         k = zd._kontrola_mod(); T = lambda s: datetime.datetime.fromisoformat(s + 'T06:00:00+00:00')   # noqa: E731
         j = self.zbuduj(); self.assertIn('place', k.PLIKI); self.assertIn('place', k.AW_BEZ_BLEDU)
         K = lambda t='2026-12-27', **zm: k.pieniadz_usa_kontrola({'place': {**j, **zm}}, T(t))   # noqa: E731
-        R = K(); self.assertEqual(([x[1] for x in R['rows']], R['uwagi'], R['spojnosc']), (['✅'], [], [])); self.assertEqual(([x[1] for x in K('2027-03-25')['rows']], [x[1] for x in K('2027-04-20')['rows']]), (['✅'], ['⚠️']), 'próg 188 dni')
+        R = K(); self.assertEqual(([x[1] for x in R['rows']], [u for u in R['uwagi'] if 'wolnych miejsc' not in u], R['spojnosc']), (['✅'], [], [])); self.assertEqual(([x[1] for x in K('2027-03-25')['rows']], [x[1] for x in K('2027-04-20')['rows']]), (['✅'], ['⚠️']), 'próg 188 dni')
         for zm, s in (({'k': {**j['k'], 'PL': ['2026-Q3', 6.3, 3.5, 1.7]}}, 'nie wynika'), ({'us': ['2026-Q3', 4.0, None, 1.0]}, 'zły kształt'), ({'c': j['c'][9:]}, '„c”')):
             with self.subTest(s): self.assertTrue(any(s in x for x in K(**zm)['spojnosc']))
         self.assertEqual(K(us=None)['spojnosc'], [])
@@ -98206,3 +98206,48 @@ class SprzedazDetalicznaV810(unittest.TestCase):
         """Alarm z 27.12.2026: „stres.pc.brak: ostatni dzień 2026-11-26” — to lista świąt giełdy, a nie ciąg, który stanął."""
         kn = zd._kontrola_mod(); now = datetime.datetime(2026, 12, 27, 8, 33, tzinfo=datetime.timezone.utc); dni = [(datetime.date(2026, 11, 20) - datetime.timedelta(days=i)).isoformat() for i in range(40)]
         self.assertEqual(kn.stoi_kontrola({'stres': {'pc': {'brak': dni}}}, now), []); self.assertEqual(len(kn.stoi_kontrola({'stres': {'pc': {'d': dni}}}, now)), 1)
+
+
+class WolneMiejscaV811(unittest.TestCase):
+    """v811: wolne miejsca pracy w pliku płac (pole „m”); próbki w układzie JSON-stat urzędu i serii USA, bez sieci."""
+    NOW, KW, js, fred, GEO = '2026-12-27T08:20:00+00:00', PlaceV799.KW, staticmethod(OszczednosciV805.js), staticmethod(OszczednosciV805.fred), [*OszczednosciV805.GEO, 'IE', 'LT', 'LV', 'EE', 'HR', 'SI']
+    setUp = OszczednosciV805.setUp
+
+    def g(self, fp=lambda g, q: 2.0, fn=lambda g, q: 50000, fu=lambda m: '4.2', fl=lambda m: '7114', us='2026-10'):
+        self.url = []
+
+        def g(url, *a, **k):
+            self.url.append(url)
+            if 'JTSJOR' in url: return self.fred('2010-01', us, fu)
+            if 'JTSJOL' in url: return self.fred('2010-01', us, fl)
+            return self.js(self.GEO, self.KW, fp) if 'indic_em=JVR&' in url else self.js(self.GEO, self.KW[60:], lambda g, q: None if g == 'EU27_2020' else fn(g, q))
+        return mock.patch.object(zd, 'get_json', side_effect=g)
+
+    def test_odczyt(self):
+        fp = lambda g, q: {'PL': 0.8, 'EU27_2020': 1.9 if q > '2025-Q3' else 2.0, 'IT': None if q > '2025-Q4' else 1.4, 'PT': None if q > '2026-Q1' else 1.6, 'HR': 1.4 if q > '2026-Q2' else None}.get(g, 2.3)   # noqa: E731
+        with self.g(fp=fp, fn=lambda g, q: 94289 if g == 'PL' else 945041, fu=lambda m: '.' if m == '2025-10' else '4.0' if m == '2026-07' else '4.3'):
+            m = zd.build_wolne_miejsca('TAJNY805')
+        self.assertEqual((m['q'], m['od'], m['k']['EU'], m['k']['PL'], m['k']['DE'][3], m['k']['PT'], m['k']['HR']), ('2026-Q3', '2010-Q1', ['2026-Q3', 1.9, 2.0, None], ['2026-Q3', 0.8, 0.8, 94289], 945041, ['2026-Q1', 1.6, 1.6, 945041], ['2026-Q3', 1.4, None, 945041]), 'Unia bez liczby miejsc; brak roku wcześniej nie jest zerem')
+        self.assertEqual(({'IT', 'EL', 'RS', 'EA21'} & set(m['k']), len(m['s']['EU']), m['s']['EU'][-1]), (set(), 67, 1.9), 'Włochy stoją trzy kwartały')
+        self.assertEqual((m['us']['m'], m['us']['w'], len(m['us']['s']), m['us']['s'][-1], m['us']['s'][63]), ('2026-10', ['2026-10', 4.3, None, 7114000], 67, 4.2, None), 'średnia tylko z pełnego kwartału'); self.assertNotIn('TAJNY805', json.dumps([m, zd.META]))
+
+    def test_awaria_nie_zatrzymuje_plac(self):
+        st = {'asof': '2026-06-30', 'm': {'q': '2026-Q2', 'k': {}, 'us': {'m': '2026-09', 'w': ['2026-09', 4.1, 4.4, 7000000], 's': [4.0] * 66}}}
+        for kw, s in ((dict(fp=lambda g, q: None if g == 'EU27_2020' and q == '2018-Q1' else 2.0), 'luki'), (dict(fp=lambda g, q: None if g == 'PL' else 2.0), 'brak: PL'), (dict(fp=lambda g, q: 21.0), 'poza zakresem')):
+            with self.subTest(s), self.g(**kw):
+                zd.META['errors'].clear(); j = zd.wmp_dodaj({'v': 1, 'w': [1]}, 'TAJNY805', st); self.assertEqual((j['w'], j['m']), ([1], st['m'])); self.assertRegex(zd.META['errors'][0], 'Wolne miejsca pracy.*' + s)
+        with self.g(): zd.META['errors'].clear(); self.assertIsNotNone(zd.wmp_dodaj({}, 'K', None)['m']); self.assertEqual(zd.wmp_dodaj({}, 'K', {'m': {'q': '2026-Q4', 'x': 1}})['m'], {'q': '2026-Q4', 'x': 1}, 'starszy odczyt nie zastępuje nowszego')
+        for kw, s in ((dict(fu=lambda m: '99'), 'poza zakresem'), (dict(fl=lambda m: '.' if m == '2026-10' else '7000'), 'JTSJOL'), (dict(us='2026-08'), 'poprzedni odczyt ma 2026-09')):
+            with self.subTest(s), self.g(**kw):
+                zd.META['errors'].clear(); m = zd.wmp_dodaj({}, 'K', st)['m']; self.assertEqual((m['q'], m['us']), ('2026-Q3', st['m']['us'])); self.assertRegex(' '.join(zd.META['errors']), s)
+
+    def test_przebieg_i_kontrola(self):
+        zap, zr = {}, open(zd.__file__, encoding='utf-8').read()
+        with self.g(), mock.patch.multiple(zd, previous=lambda n: None, save=lambda n, o: zap.__setitem__(n, o), build_place=lambda prev: {'asof': '2026-09-30', 'w': [1]}): _V799_PLACE('K')
+        self.assertEqual((zd.META['ok'], zap['place']['w'], zap['place']['m']['q']), ({'place': True}, [1], '2026-Q3')); self.assertIn('    place(fred_key)', zr)
+        k = zd._kontrola_mod(); T = datetime.datetime.fromisoformat('2026-12-27T06:00:00+00:00'); W = {'v': 1, 'at': self.NOW, 'asof': '2026-09-30', 'od': '2010-Q1', 'w': [3.0] * 67, 'c': [3.0] * 67, 'us': None, 'k': {g: ['2026-Q3', 3.0, 3.0, 0.0] for g in 'EU PL DE FR ES NL BE AT CZ HU SE FI PT RO IE LT LV EE HR SI'.split()}}
+        with self.g(): m = zd.build_wolne_miejsca('K')
+        K = lambda **zm: k.pieniadz_usa_kontrola({'place': {**W, 'm': {**m, **zm} if zm != {'m': None} else None}}, T)   # noqa: E731
+        self.assertEqual((K()['uwagi'], K()['spojnosc']), ([], [])); self.assertIn('brak wolnych miejsc pracy', ' '.join(K(m=None)['uwagi'])); self.assertIn('starsze niż płace', ' '.join(K(q='2026-Q2')['uwagi'])); self.assertIn('brak liczb USA', ' '.join(K(us=None)['uwagi']))
+        for zm, s in (({'k': {**m['k'], 'EU': ['2026-Q3', 5.0, 2.0, None]}}, 'nie zgadza się'), ({'k': {'EU': m['k']['EU']}}, 'krajów 1'), ({'k': {**m['k'], 'DE': ['2026-Q3', None, 1, 1]}}, 'spoza granic'), ({'s': {'EU': [2.0] * 9}}, 'nie zgadza się')):
+            with self.subTest(s): self.assertTrue(any(s in x for x in K(**zm)['spojnosc']), K(**zm)['spojnosc'])

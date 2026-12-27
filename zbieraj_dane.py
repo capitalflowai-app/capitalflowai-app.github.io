@@ -38128,7 +38128,7 @@ def main():
     handel_swiatowy()   # v796: handel towarami i przemysł świata
     upadlosci()   # v797: upadłości i nowe firmy w Europie
     zyski_firm()   # v798: zyski firm w Europie i USA
-    place()   # v799: płace a inflacja
+    place(fred_key)   # v799: płace a inflacja; v811: wolne miejsca pracy
     gpw()   # v800: giełda w Warszawie — indeksy i notowania spółek
     oszczednosci(fred_key)   # v805: oszczędności, inwestycje firm i pozwolenia na budowę
     wydajnosc(fred_key)   # v806: wydajność i koszt pracy
@@ -39860,7 +39860,7 @@ PLA_BAZA = 'https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/
 PLA_URL = (PLA_BAZA + 'lc_lci_r2_q?format=JSON&lang=EN&lcstruct=D11&nace_r2=B-S&s_adj=CA&unit=PCH_SM&sinceTimePeriod=2010-Q1', PLA_BAZA + 'prc_hicp_minr?format=JSON&lang=EN&coicop18=TOTAL&unit=RCH_A&sinceTimePeriod=2010-01')
 PLA_KR = {g: g for g in 'AT BE BG CY CZ DE DK EE ES FI FR HR HU IE IS IT LT LU LV MT NL NO PL PT RO SE SI SK'.split()} | {'EL': 'GR', 'EU27_2020': 'EU'}
 PLA_WYM, PLA_MIN, PLA_STARE = ('EU', 'PL', 'DE'), 20, 2      # bez tych plik nie powstaje; najmniej krajów (26.12.2026: 29 z Unią); o ile kwartałów kraj może się spóźnić (Belgia stoi od II kw. 2025 — sama wypada)
-PLA_DUE, PLA_PRZED, PLA_PO = (165, 10, 0), 3 * 24 * 60, 12 * 60   # ok. 77 dni po kwartale
+PLA_DUE, PLA_PO = (165, 10, 0), 12 * 60   # ok. 77 dni po kwartale
 
 
 def pla_tab(j, lo, hi):
@@ -39925,9 +39925,9 @@ def build_place(prev=None):
                                          'w': ciag('EU', 0), 'c': ciag('EU', 1), 'r': {g: ciag(g, 2) for g in PLA_WYM}, 'k': K, 'us': us})
 
 
-def place():
-    """v799: jedna część przebiegu → META['ok']['place']."""
-    META['ok']['place'] = plyn_czesc('place', 'Płace a inflacja', build_place, PLA_DUE, PLA_PRZED, PLA_PO)
+def place(key=''):
+    """v799: jedna część przebiegu → META['ok']['place']; v811: + wolne miejsca pracy (pole „m”)."""
+    META['ok']['place'] = plyn_czesc('place', 'Płace a inflacja', lambda prev: wmp_dodaj(build_place(prev), key, prev), PLA_DUE, WMP_PRZED, PLA_PO)
 
 
 ZRODLA_META.update({'place': ('eurostat', 'bls')})   # te same instytucje co dotąd — liczba źródeł bez zmian
@@ -40495,6 +40495,59 @@ def sprzedaz_detaliczna(key=''):
 
 
 ZRODLA_META.update({'sprzedaz_detaliczna': ('eurostat', 'census', 'bls')})   # te same instytucje co dotąd — liczba źródeł bez zmian
+
+
+# ===================== v811: WOLNE MIEJSCA PRACY (pole „m” w data/place.json) =====================
+# Urząd statystyczny UE, jvs_q_r21 (cała gospodarka B–T, firmy każdej wielkości, bez wyrównania sezonowego — stąd porównanie z tym samym kwartałem rok wcześniej): JVR — udział wolnych miejsc we wszystkich miejscach pracy (%),
+# JOBVAC — ich liczba (Unii urząd nie podaje). Wychodzi tego samego tygodnia co płace. Sprawdzone 27.12.2026, III kw. 2026: Unia 1,9%, Polska 0,8% i 94 289.
+# USA: JTSJOR (ta sama miara) i JTSJOL (tysiące), Biuro Statystyki Pracy, co miesiąc; do wykresu średnia pełnego kwartału. Awaria tej części nie zatrzymuje płac: zostaje poprzednie „m” ze swoim kwartałem.
+WMP_URL = PLA_BAZA + 'jvs_q_r21?format=JSON&lang=EN&nace_r2_1=B-T&sizeclas=TOTAL&s_adj=NSA&indic_em={}&sinceTimePeriod={}-Q1'
+WMP_WYM, WMP_MIN, WMP_STARE = ('EU', 'PL', 'DE'), 20, 2      # 27.12.2026: 29 krajów z Unią
+WMP_PRZED = 24 * 60                                          # przed terminem raz na dobę — dla miesięcznych liczb z USA
+OSC_US.update({'JTSJOR': (0.5, 15.0), 'JTSJOL': (1000.0, 30000.0)})
+
+
+def wmp_us(key):
+    P = osc_fred('JTSJOR', key, '2010-01')
+    time.sleep(1)
+    N, m = osc_fred('JTSJOL', key, '2010-01'), max(P)
+    if m not in N:
+        raise RuntimeError(f'JTSJOL: brak miesiąca {osc_mc(m)}')
+    kw = lambda q: [P.get(q * 3 + i) for i in range(3)]   # noqa: E731
+    return {'m': osc_mc(m), 'w': [osc_mc(m), round(P[m], 1), round(P[m - 12], 1) if m - 12 in P else None, round(N[m] * 1000)],
+            's': [round(sum(V) / 3, 2) if None not in (V := kw(q)) else None for q in range(2010 * 4, (m + 1) // 3)]}
+
+
+def build_wolne_miejsca(key, prev=None):
+    X = {g: {zys_q(q): v for q, v in S.items()} for g, S in pla_tab(get_json(WMP_URL.format('JVR', 2010), timeout=60), 0, 20).items()}
+    time.sleep(1)
+    N = {g: {zys_q(q): v for q, v in S.items()} for g, S in pla_tab(get_json(WMP_URL.format('JOBVAC', int(NOW[:4]) - 1), timeout=60), 0, 10_000_000).items()}
+    E = X.get('EU') or {}
+    if not E or None in E or min(E) != zys_q('2010-Q1') or len(E) != max(E) - min(E) + 1:
+        raise RuntimeError('Unia Europejska: luki albo inny początek')
+    n0, n1, K = min(E), max(E), {}
+    for g, S in sorted(X.items()):
+        n = max(S)
+        if n1 - n <= WMP_STARE:
+            K[g] = [zys_kw(n), round(S[n], 1) + 0.0, round(S[n - 4], 1) + 0.0 if n - 4 in S else None, round(N[g][n]) if n in N.get(g, {}) else None]
+    brak = [g for g in WMP_WYM if g not in K]
+    if brak or len(K) < WMP_MIN:
+        raise RuntimeError(f'krajów {len(K)}, brak: {", ".join(brak) or "—"}')
+    if isinstance(prev, dict) and str(prev.get('q')) > zys_kw(n1):
+        raise RuntimeError(f'źródło pokazuje {zys_kw(n1)}, a poprzedni odczyt ma {prev["q"]}')
+    return {'q': zys_kw(n1), 'od': zys_kw(n0), 's': {g: [round(X[g][n], 1) + 0.0 if n in X[g] else None for n in range(n0, max(X[g]) + 1)] for g in WMP_WYM}, 'k': K, 'us': osc_usa('Wolne miejsca pracy, USA', prev, lambda: wmp_us(key))}
+
+
+def wmp_dodaj(j, key, prev=None):
+    """Plik płac + część „m”; błąd = poprzednie „m” (z własnym kwartałem) i wpis w meta."""
+    st = (prev or {}).get('m') if isinstance(prev, dict) else None
+    st = st if isinstance(st, dict) else None
+    try:
+        m = build_wolne_miejsca(key, st)
+    except Exception as e:  # noqa
+        META['errors'].append(mask(f'Wolne miejsca pracy: {e}')[:200])
+        m = st
+    return {**j, 'm': m}
 
 
 # ===================== v782: NOWE AKCJE I OBLIGACJE FIRM (data/emisje-usa.json, data/emisje-ue.json) =====================
