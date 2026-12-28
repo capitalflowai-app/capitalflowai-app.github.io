@@ -42483,14 +42483,10 @@ def _plr_get(url, timeout=45):
     return body
 
 
-def _plr_nast_sesja(asof):
-    """Spodziewane zamknięcie następnej sesji po dniu danych: najbliższy dzień roboczy po asof, PLR_DUE UTC (datetime ze strefą UTC) albo None."""
-    d = _plr_dzien(asof)
-    if d is None:
-        return None
-    d += datetime.timedelta(days=1)
-    while d.weekday() >= 5:
-        d += datetime.timedelta(days=1)
+def _plr_koniec_sesji(now_t):
+    """v835: chwila (PLR_DUE UTC) ostatniej zamkniętej sesji. Rytm pytań liczy się od niej, nie od pierwszego dnia roboczego po dniu danych — tamten bywa świętem
+    (28.12.2026: po 23.12 liczyło się od Wigilii, więc od razu obowiązywał odstęp 3 godzin i sesja czekała na zapytanie do wieczora)."""
+    d = _plr_ostatnia_sesja(now_t)
     return datetime.datetime(d.year, d.month, d.day, PLR_DUE[0], PLR_DUE[1], tzinfo=datetime.timezone.utc)
 
 
@@ -42581,7 +42577,7 @@ def plr_czesc_gpw(prev, now_t):
     """→ (część, stan, błąd). stan True = zbudowana, 'cached' = poprzednia wystarcza. Brak nowego dnia w odpowiedzi = poprzednia część z nową chwilą (at)."""
     if isinstance(prev, dict) and prev.get('idx'):
         a_ = _plr_dzien(prev.get('asof'))
-        if a_ is not None and (a_ >= _plr_ostatnia_sesja(now_t) or not _plr_pytac(prev, now_t, _plr_nast_sesja(prev['asof']))):
+        if a_ is not None and (a_ >= _plr_ostatnia_sesja(now_t) or not _plr_pytac(prev, now_t, _plr_koniec_sesji(now_t))):
             return prev, 'cached', None   # dzień danych jest najnowszą zamkniętą sesją albo odstęp rytmu jeszcze nie minął
     stare = {n: [list(r) for r in prev['idx'][n]['d']] for n, _ in PLR_GPW_ISIN
              if isinstance(prev, dict) and isinstance(prev.get('idx'), dict) and isinstance(prev['idx'].get(n), dict) and isinstance(prev['idx'][n].get('d'), list)}

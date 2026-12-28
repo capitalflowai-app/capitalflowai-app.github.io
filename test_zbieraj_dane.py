@@ -49290,6 +49290,23 @@ class PolskaRynekV361(unittest.TestCase):
         with mock.patch.object(zd, 'get', self.gpw_get(ostatni='2026-10-09')):
             self.assertEqual(zd.plr_czesc_gpw(c, T(2026, 10, 12, 21, 0))[2], None)
 
+    def test_gpw_rytm_po_swietach_v835(self):
+        # dane z 23.12.2026, w Wigilię i Boże Narodzenie bez sesji: w poniedziałek 28.12 po zamknięciu pytamy co 55 min, jak w zwykły dzień
+        with mock.patch.object(zd, 'get', self.gpw_get()):
+            prev, _, _ = zd.plr_czesc_gpw(None, datetime.datetime(2026, 10, 10, 10, 0, tzinfo=self.U))
+        prev.update(asof='2026-12-23', at='2026-12-28T16:24:20+00:00')
+        T = lambda *a: datetime.datetime(*a, tzinfo=self.U)
+        pyta = lambda t: not (prev['asof'] >= zd._plr_ostatnia_sesja(t).isoformat() or not zd._plr_pytac(prev, t, zd._plr_koniec_sesji(t)))
+        self.assertEqual([pyta(T(2026, 12, 28, *g)) for g in ((17, 10), (17, 25), (19, 0))], [False, True, True])
+        nie = mock.Mock(side_effect=AssertionError('zapytanie'))
+        with mock.patch.object(zd, 'get', nie):
+            self.assertEqual(zd.plr_czesc_gpw(prev, T(2026, 12, 28, 17, 10))[1], 'cached')
+            with self.assertRaises(AssertionError):
+                zd.plr_czesc_gpw(prev, T(2026, 12, 28, 17, 54))   # tu do v834 było „cached”
+        prev['at'] = '2026-12-28T18:00:00+00:00'
+        with mock.patch.object(zd, 'get', nie):
+            self.assertEqual(zd.plr_czesc_gpw(prev, T(2026, 12, 28, 20, 30))[1], 'cached', 'po 3 godzinach od zamknięcia znów co 3 godziny')
+
     def test_gpw_nie_zapisuje_trwajacej_sesji(self):
         # poniedziałek 12:00 UTC: źródło zwraca już wiersz „dzisiaj” (sesja trwa) — nie zapisujemy go
         with mock.patch.object(zd, 'get', self.gpw_get(ostatni='2026-10-12')):
