@@ -1,47 +1,43 @@
-<!-- raport-ai:2026-12-25 -->
-# Raport tygodniowy AI — 25.12.2026
+<!-- raport-ai:2026-12-28 -->
+# Raport tygodniowy AI — 28.12.2026
 
 ## Podsumowanie  
-Są drobne uwagi. Błędy kontroli: 0, uwagi: 19. Nie odpowiada teraz 14 z 319 części danych, reszta działa.
+Są drobne uwagi. Błędy kontroli: 0, uwagi: 21. Nie odpowiada teraz 10 z 335 części danych, reszta działa.
 
 _Policzone z kontroli, nie przez AI._
 
 ## Co działa  
-- Automat przeprowadził 88 przebiegów w ciągu 24 godzin.  
+- Automat wykonuje codzienne przebiegi.  
 - Strona główna działa poprawnie.  
-- Strażnik harmonogramów działa zgodnie z planem.  
-- Wszystkie pliki danych mają wiek poniżej 24 godzin.  
+- Wiele części automatycznych działa bez problemów.  
+- Przebiegi z harmonogramem są zgodne z planem.  
+- Pliki danych są aktualne, z wyjątkiem kilku źródeł.  
 
 ## Co się psuje  
-- **polska2_knf** — bez odpowiedzi od 18.12 17:05 UTC (6,7 dnia); automat ponawia sam.
-- **bis** — bez odpowiedzi od 23.12 15:41 UTC (41,8 godz.); automat ponawia sam.
-- **rosja_bis** — bez odpowiedzi od 23.12 16:49 UTC (40,7 godz.); automat ponawia sam.
-- **spw** — bez odpowiedzi od 23.12 16:49 UTC (40,7 godz.); automat ponawia sam.
-- **prad_mx** — bez odpowiedzi od 23.12 23:06 UTC (34,4 godz.); automat ponawia sam.
-- **bis2_ids** — bez odpowiedzi od 24.12 00:35 UTC (32,9 godz.); automat ponawia sam.
-- **bis2_lbs** — bez odpowiedzi od 24.12 00:35 UTC (32,9 godz.); automat ponawia sam.
-- **polska_dlug_det** — bez odpowiedzi od 24.12 00:35 UTC (32,9 godz.); automat ponawia sam.
-- **polska_dlug_pos** — bez odpowiedzi od 24.12 00:35 UTC (32,9 godz.); automat ponawia sam.
-- **polska_dlug_of** — bez odpowiedzi od 24.12 08:05 UTC (25,4 godz.); automat ponawia sam.
-- **surowce_zapasy** — bez odpowiedzi od 24.12 19:07 UTC (14,4 godz.); automat ponawia sam.
-- **polska_pszenica** — bez odpowiedzi od 25.12 03:25 UTC (6,1 godz.); automat ponawia sam.
-- **zboza_dzien_ue** — bez odpowiedzi od 25.12 04:21 UTC (5,2 godz.); automat ponawia sam.
-- **surowce_ceny** — bez odpowiedzi od 25.12 09:30 UTC (0,0 godz.); automat ponawia sam.
+- **polska2_knf** — bez odpowiedzi od 18.12 17:05 UTC (9,8 dnia); automat ponawia sam.
+- **bis** — bez odpowiedzi od 23.12 15:41 UTC (4,8 dnia); automat ponawia sam.
+- **rosja_bis** — bez odpowiedzi od 23.12 16:49 UTC (4,8 dnia); automat ponawia sam.
+- **bis2_ids** — bez odpowiedzi od 24.12 00:35 UTC (4,5 dnia); automat ponawia sam.
+- **bis2_lbs** — bez odpowiedzi od 24.12 00:35 UTC (4,5 dnia); automat ponawia sam.
+- **polska_dlug_of** — bez odpowiedzi od 24.12 08:05 UTC (4,2 dnia); automat ponawia sam.
+- **metale_cu** — bez odpowiedzi od 25.12 17:22 UTC (2,8 dnia); automat ponawia sam.
+- **surowce_zapasy** — bez odpowiedzi od 27.12 18:53 UTC (16,9 godz.); automat ponawia sam.
+- **chtw_csi** — bez odpowiedzi od 28.12 11:20 UTC (0,5 godz.); automat ponawia sam.
+- **surowce_ceny** — bez odpowiedzi od 28.12 11:30 UTC (0,3 godz.); automat ponawia sam.
 
-_Lista z kontroli (kontrola 25.12 09:42 UTC), nie z AI. Części naprawione nie są tu wymieniane._
+_Lista z kontroli (kontrola 28.12 12:01 UTC), nie z AI. Części naprawione nie są tu wymieniane._
 
 ## Co zrobić  
-1. Uruchom naprawę części „bis” — automat nie naprawił tego sam.  
-2. Uruchom naprawę części „spw” — automat nie naprawił tego sam.  
-3. Sprawdź dostępność źródeł: polska2_knf, polska_dlug_det, polska_dlug_of, polska_dlug_pos, prad_mx, rosja_bis.  
-4. Sprawdź, czy wydawca danych nie przeniósł danych (np. surowce.pozycje.iceab.murban.h.d).  
-5. Sprawdź, czy dane z „stopy/wprost” są aktualne.  
-6. Sprawdź, czy dane z „prąd w Europie” są aktualne.
+1. Sprawdź, czy źródła danych (np. bis, polska2_knf) są dostępne — automat nie naprawi tego sam, trzeba czekać na wydawcę danych.  
+2. Sprawdź, czy dane z surowców (np. surowce_zapasy) są aktualne — automat nie naprawi tego sam, trzeba czekać na wydawcę danych.  
+3. Sprawdź, czy źródła danych (np. chtw_csi, surowce_ceny) są dostępne — automat nie naprawi tego sam, trzeba czekać na wydawcę danych.  
+4. Sprawdź, czy źródła danych (np. polska_dlug_of) są dostępne — automat nie naprawi tego sam, trzeba czekać na wydawcę danych.  
+5. Sprawdź, czy źródła danych (np. bis2_ids, bis2_lbs) są dostępne — automat nie naprawi tego sam, trzeba czekać na wydawcę danych.
 
 ## Czego nie wiadomo  
-- Dlaczego część „bis” i „spw” nie działa.  
-- Dlaczego niektóre źródła danych nie odpowiadają.  
-- Dlaczego niektóre dane z „stopy/wprost” i „prąd w Europie” są starsze niż 8 godzin.
+- Nie wiadomo, dlaczego niektóre źródła danych nie odpowiadają.  
+- Nie wiadomo, dlaczego dane z niektórych źródeł są starsze niż przewidywane.  
+- Nie wiadomo, dlaczego niektóre pliki danych (np. etf-zapas, obce/hk/d) zniknęły z pliku.
 
 ## Co psuje się najczęściej (60 dni)
 Policzone przez automat, nie przez AI.
@@ -49,15 +45,15 @@ Policzone przez automat, nie przez AI.
 | część | razem bez odpowiedzi | ile razy | najdłużej | trwa teraz |
 |---|---|---|---|---|
 | obce_th | 30,0 dnia | 1 | 30,0 dnia | nie |
-| polska2_knf | 7,6 dnia | 2 | 6,3 dnia | tak |
-| surowce_ceny | 2,2 dnia | 27 | 11,7 godz. | nie |
-| szlaki_cies | 2,1 dnia | 3 | 27,6 godz. | nie |
-| porty_pt | 2,1 dnia | 2 | 26,4 godz. | nie |
-| nastr_alt | 2,0 dnia | 11 | 10,7 godz. | nie |
-| bea | 45,4 godz. | 3 | 41,3 godz. | nie |
-| prad_str | 43,4 godz. | 7 | 25,5 godz. | tak |
-| porty_sw | 34,4 godz. | 3 | 26,4 godz. | nie |
-| bis | 33,4 godz. | 1 | 33,4 godz. | tak |
+| polska2_knf | 10,9 dnia | 2 | 9,6 dnia | tak |
+| bis | 4,7 dnia | 1 | 4,7 dnia | tak |
+| rosja_bis | 4,6 dnia | 1 | 4,6 dnia | tak |
+| spw | 4,6 dnia | 1 | 4,6 dnia | nie |
+| bis2_ids | 4,3 dnia | 1 | 4,3 dnia | tak |
+| bis2_lbs | 4,3 dnia | 1 | 4,3 dnia | tak |
+| polska_dlug_det | 4,3 dnia | 1 | 4,3 dnia | tak |
+| polska_dlug_pos | 4,3 dnia | 1 | 4,3 dnia | tak |
+| surowce_zapasy | 4,0 dnia | 9 | 24,2 godz. | tak |
 
 ---
-_Raport przygotowany automatycznie przez AI (Qwen3-8B, model otwarty na serwerze GitHuba — bez opłat) na podstawie plików kontroli z 2026-12-25; tokeny: wejście 4665, wyjście 703. AI może się mylić — liczby sprawdzisz w kontrola/ostatnia.md._
+_Raport przygotowany automatycznie przez AI (Qwen3-8B, model otwarty na serwerze GitHuba — bez opłat) na podstawie plików kontroli z 2026-12-28; tokeny: wejście 4613, wyjście 846. AI może się mylić — liczby sprawdzisz w kontrola/ostatnia.md._
