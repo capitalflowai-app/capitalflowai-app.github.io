@@ -1,27 +1,5 @@
 [
 {
-"at": "2026-12-26T12:19:36+00:00",
-"bledy_zbieracza": 0,
-"uwagi": 14,
-"bledy": 0,
-"przegl": "ok",
-"zakl": {
-"widok": {
-"global": 1.7,
-"crypto": 0.3,
-"trendy": 0.1
-},
-"wykresy": {
-"global": 207,
-"crypto": 43,
-"trendy": 48
-},
-"kroki": 146,
-"bledy": 0,
-"ostrz": 0
-}
-},
-{
 "at": "2026-12-26T12:32:36+00:00",
 "bledy_zbieracza": 0,
 "uwagi": 16,
@@ -647,6 +625,28 @@
 "widok": {
 "global": 1.1,
 "crypto": 0.3,
+"trendy": 0.1
+},
+"wykresy": {
+"global": 253,
+"crypto": 51,
+"trendy": 48
+},
+"kroki": 259,
+"bledy": 0,
+"ostrz": 0
+}
+},
+{
+"at": "2026-12-28T16:57:47+00:00",
+"bledy_zbieracza": 0,
+"uwagi": 20,
+"bledy": 0,
+"przegl": "ok",
+"zakl": {
+"widok": {
+"global": 1.4,
+"crypto": 0.7,
 "trendy": 0.1
 },
 "wykresy": {
