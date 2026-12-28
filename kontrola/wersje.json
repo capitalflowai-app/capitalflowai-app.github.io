@@ -1,8 +1,8 @@
 {
  "dobra": {
-  "odcisk": "12f9374554dd74a2",
-  "commit": "15d151e034c9cd58141ccefcd2faa19cb8784938",
-  "at": "2026-12-28T11:53:29+00:00"
+  "odcisk": "4414df25a30a8d63",
+  "commit": "9c31b9b833baf04042e2d93899b85ed4f470e95b",
+  "at": "2026-12-28T13:09:54+00:00"
  },
  "cofniecia": [
   {
@@ -13,10 +13,5 @@
    "dobra": "9d664b2824d3dbad",
    "wynik": "testy poprzedniej wersji nie przeszły (test_zbieraj_dane.py)"
   }
- ],
- "kandydat": {
-  "odcisk": "4414df25a30a8d63",
-  "commit": "9c31b9b833baf04042e2d93899b85ed4f470e95b",
-  "strona_at": "2026-12-28T12:04:35+00:00"
- }
+ ]
 }
