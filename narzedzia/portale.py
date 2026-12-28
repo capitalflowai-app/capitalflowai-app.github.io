@@ -147,10 +147,12 @@ def buffer(portal, k, tekst, ob):
     """Publikuje od razu. Zwraca (id, link albo '')."""
     if len(ob) != 2:
         raise Blad('post musi miec dwie grafiki')
-    w = {'channelId': k['id'], 'schedulingType': 'automatic', 'mode': 'shareNow', 'text': tekst, 'assets': [{'image': {'id': _wgraj(k, p)}} for p in ob]}
+    w = {'channelId': k['id'], 'schedulingType': 'automatic', 'mode': 'shareNow', 'needsApproval': False, 'text': tekst, 'assets': [{'image': {'id': _wgraj(k, p)}} for p in ob]}
     if portal == 'instagram':
         w['metadata'] = {'instagram': {'type': 'post', 'shouldShareToFeed': True}}
     r = _gql('mutation($i:CreatePostInput!){createPost(input:$i){__typename ... on PostActionSuccess{post{id status externalLink}} ... on MutationError{message}}}', {'i': w})['createPost']
+    if r['__typename'] in ('UnexpectedError', 'RestProxyError'):  # Buffer sam nie wie, co sie stalo: nastepny przebieg poszuka tego posta
+        raise Niepewne(f'{portal}: Buffer: {r["__typename"]}')
     if 'post' not in r:
         raise Blad(f'{portal}: Buffer nie przyjal posta: {r["__typename"]} {str(r.get("message"))[:160]}')
     return r['post']['id'], r['post'].get('externalLink') or ''
