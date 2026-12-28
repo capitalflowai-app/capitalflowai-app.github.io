@@ -24,7 +24,7 @@ def data(dane):
 
 
 def _dlugi(n, x, inne, ile):
-    en, pl = sens.SENS[n]
+    en, pl = x.get('sens') or sens.SENS[n]
     return (f'🇬🇧 {x["en"]}\n💡 {en}\n\n🇵🇱 {x["pl"]}\n💡 {pl}\n\n📅 {x["dane"]}\n{STRONA}\n{NIE_PORADA}\n\n{inne}\n{" ".join(sens.HASZ[n][:ile])}')
 
 

@@ -75,10 +75,14 @@ def telegram(tekst, ob, cicho=True):
 
 
 # --- Buffer: Instagram i X ---
+licznik = [0]  # ile zapytan poszlo do Buffera, social.py zapisuje to w stanie
+
+
 def _gql(zapytanie, zmienne=None):
     k = klucz('BUFFER_KEY')
     if not k:
         raise Blad('brak klucza Buffera')
+    licznik[0] += 1
     kod, t = _http('https://api.buffer.com', json.dumps({'query': zapytanie, 'variables': zmienne or {}}).encode(), {'Content-Type': 'application/json', 'Authorization': f'Bearer {k}'})
     if kod == 429:
         raise Blad('Buffer: za duzo zapytan, trzeba poczekac')
@@ -99,10 +103,24 @@ def _gql(zapytanie, zmienne=None):
     return o['data']
 
 
+_mig = []  # konta i ostatnie posty pobrane raz na uruchomienie: darmowy plan daje 1000 zapytan na kanal w 30 dni
+
+
+def _migawka():
+    if not _mig:
+        w = []
+        for o in _gql('query{account{organizations{id}}}')['account']['organizations']:
+            d = _gql('query($o:OrganizationId!){channels(input:{organizationId:$o}){id name service type isDisconnected isLocked isQueuePaused} '
+                     'posts(first:60,input:{organizationId:$o,filter:{status:[sent,scheduled,sending,error]},sort:[{field:createdAt,direction:desc}]}){edges{node{id channelId status text dueAt sentAt createdAt externalLink error{message}}}}}', {'o': o['id']})
+            w.append((o['id'], d['channels'], [e['node'] for e in d['posts']['edges']]))
+        _mig.append(w)
+    return _mig[0]
+
+
 def kanal(portal):
     """Konto projektu w Bufferze. Inne konta sa pomijane, takze gdyby ktos je tam dodal."""
-    for o in _gql('query{account{organizations{id}}}')['account']['organizations']:
-        for c in _gql('query($o:OrganizationId!){channels(input:{organizationId:$o}){id name service type isDisconnected isLocked isQueuePaused}}', {'o': o['id']})['channels']:
+    for org, kanaly, _ in _migawka():
+        for c in kanaly:
             if c['service'] == USLUGI[portal] and c['name'].lstrip('@').lower() == NAZWA:
                 if c['isDisconnected']:
                     raise Blad(f'{portal}: Buffer stracil polaczenie z kontem, trzeba je polaczyc na nowo')
@@ -110,14 +128,13 @@ def kanal(portal):
                     raise Blad(f'{portal}: konto jest zablokowane w Bufferze')
                 if portal == 'instagram' and c['type'] == 'profile':
                     raise Blad('instagram: konto prywatne nie pozwala publikowac samoczynnie, trzeba przelaczyc je na firmowe lub tworcy')
-                return {'org': o['id'], 'id': c['id']}
+                return {'org': org, 'id': c['id']}
     raise Blad(f'{portal}: w Bufferze nie ma konta @{NAZWA}')
 
 
 def ostatnie(k):
     """Ostatnie i zaplanowane posty konta: do liczenia i zeby niczego nie powtorzyc."""
-    d = _gql('query($o:OrganizationId!,$c:[ChannelId!]){posts(first:40,input:{organizationId:$o,filter:{channelIds:$c,status:[sent,scheduled,sending,error]},sort:[{field:createdAt,direction:desc}]}){edges{node{id status text dueAt sentAt createdAt externalLink error{message}}}}}', {'o': k['org'], 'c': [k['id']]})
-    return [e['node'] for e in d['posts']['edges']]
+    return [x for org, _, posty in _migawka() if org == k['org'] for x in posty if x['channelId'] == k['id']]
 
 
 def _wgraj(k, p):
@@ -158,7 +175,7 @@ def buffer(portal, k, tekst, ob):
     return r['post']['id'], r['post'].get('externalLink') or ''
 
 
-def poczekaj(portal, id_, czasy=(15, 25, 40, 60)):
+def poczekaj(portal, id_, czasy=(30, 45, 65)):
     """Czeka, az Buffer opublikuje post. Zwraca link albo '' (jeszcze trwa)."""
     for c in czasy:
         time.sleep(c)

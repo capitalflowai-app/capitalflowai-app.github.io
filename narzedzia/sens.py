@@ -26,6 +26,23 @@ SENS = {
     'btc-likwidacje': ('With borrowed money, even a small move against you can wipe out the whole position.', 'Gdy gra się na kredyt, nawet mały ruch ceny w złą stronę może wyzerować całą pozycję.'),
     'btc-zakres': ('A broken range shows what happened, not what comes next. In our tests such signals were no better than guessing.', 'Wyjście z zakresu mówi, co się stało, a nie co będzie. W naszych testach takie sygnały nie były lepsze niż zgadywanie.'),
     'kalendarz': ('Prices can jump at these hours. If you know the date, the move is less of a surprise.', 'W tych godzinach ceny potrafią skoczyć. Kto zna datę, tego taki ruch rzadziej zaskoczy.'),
+    'ropa': ('Dearer oil raises the price of fuel and transport, and with time also of food and other goods.', 'Droższa ropa podnosi ceny paliwa i transportu, a z czasem także jedzenia i innych towarów.'),
+    'zaklady-surowce': ('When almost everyone bets the same way, one surprise can turn the price sharply.', 'Gdy prawie wszyscy stawiają na to samo, jedna niespodzianka może gwałtownie odwrócić cenę.'),
+    'zaklady-waluty': ('Big funds are often wrong too. Their bets show the mood, not the future.', 'Duże fundusze też często się mylą. Ich zakłady pokazują nastrój, a nie przyszłość.'),
+    'indeks-dolara': ('A strong dollar makes fuel, electronics and trips dearer for people who earn in other currencies.', 'Silny dolar oznacza droższe paliwo, elektronikę i wyjazdy dla osób zarabiających w innych walutach.'),
+    'fed-bilans': ('When the Fed buys assets, more money reaches the markets. When it cuts them, money gets scarcer.', 'Gdy Fed kupuje aktywa, na rynki trafia więcej pieniędzy. Gdy je zmniejsza, pieniędzy jest mniej.'),
+    'stable': ('More stablecoins usually mean more cash ready to buy crypto. Fewer mean money is leaving.', 'Więcej stablecoinów to zwykle więcej gotówki na zakup krypto. Mniej oznacza, że pieniądze odpływają.'),
+    'firmy-btc': ('Such a stock is partly a bet on bitcoin: when the coin falls, the stock often falls even more.', 'Akcje takiej firmy to częściowo zakład o bitcoina: gdy on tanieje, one często tanieją jeszcze mocniej.'),
+    'kredyty': ('Over 25 years even one percentage point makes a loan much more expensive.', 'Przez 25 lat nawet jeden punkt procentowy mocno podnosi koszt całego kredytu.'),
+    'lokaty': ('If a deposit pays less than inflation, the amount grows, but it buys less and less.', 'Gdy lokata daje mniej niż inflacja, kwota rośnie, ale można za nią kupić coraz mniej.'),
+    'mieszkania': ('Home prices do not always rise. When they grow more slowly than other prices, a home also loses real value.', 'Ceny mieszkań nie zawsze rosną. Gdy rosną wolniej niż inne ceny, mieszkanie też realnie traci na wartości.'),
+    'bezrobocie': ('Low unemployment makes a raise easier to get. When it grows, people spend less and companies earn less.', 'Przy niskim bezrobociu łatwiej o podwyżkę. Gdy rośnie, ludzie wydają mniej, a firmy mniej zarabiają.'),
+    'pkb': ('In a growing economy companies usually earn more and work is easier to find. Stocks can still fall.', 'Gdy gospodarka rośnie, firmy zwykle zarabiają więcej i łatwiej o pracę. Akcje i tak mogą spadać.'),
+    'dlug-panstw': ('The bigger the debt, the more tax money goes on interest and the less on everything else.', 'Im większy dług, tym więcej podatków idzie na odsetki, a mniej na wszystko inne.'),
+    'oszczednosci': ('Savings give you time: you do not have to sell anything or borrow at the worst moment.', 'Oszczędności dają czas: nie trzeba niczego sprzedawać ani pożyczać w najgorszym momencie.'),
+    'place': ('A raise smaller than inflation means you can really buy less than a year ago.', 'Podwyżka niższa niż inflacja oznacza, że naprawdę można kupić mniej niż rok temu.'),
+    'kraj': ('Compare the interest rate with inflation. When prices rise faster, money in the bank loses value.', 'Porównaj stopę procentową z inflacją. Gdy ceny rosną szybciej, pieniądze w banku tracą na wartości.'),
+    'slowko': ('Knowing the words makes it harder to fall for empty promises.', 'Kto zna te słowa, ten trudniej nabiera się na puste obietnice.'),
     'kanaly': ('Free, short and in pictures. Real numbers with a date, no promises of profit.', 'Za darmo, krótko i w obrazkach. Prawdziwe liczby z datą, bez obietnic zysku.'),
 }
 
@@ -50,6 +67,23 @@ HASZ = {
     'btc-likwidacje': 'Bitcoin Kryptowaluty BTC Trading Crypto',
     'btc-zakres': 'Bitcoin Kryptowaluty BTC Trading Crypto',
     'kalendarz': 'EconomicCalendar Giełda Fed Investing Finanse',
+    'ropa': 'Oil Ropa Energy Paliwo Economy',
+    'zaklady-surowce': 'Gold Złoto Commodities Surowce Investing',
+    'zaklady-waluty': 'Forex Waluty Trading HedgeFunds Dollar',
+    'indeks-dolara': 'Dollar Dolar Forex Waluty Economy',
+    'fed-bilans': 'Fed Gospodarka CentralBanks Finanse Economy',
+    'stable': 'Stablecoins Kryptowaluty Crypto USDT USDC',
+    'firmy-btc': 'Bitcoin Kryptowaluty BTC Stocks Giełda',
+    'kredyty': 'Mortgage KredytHipoteczny InterestRates Mieszkanie Finanse',
+    'lokaty': 'Savings Lokata Inflation Oszczędzanie Finanse',
+    'mieszkania': 'RealEstate Nieruchomości Housing Mieszkanie Economy',
+    'bezrobocie': 'Jobs Praca Economy Gospodarka Unemployment',
+    'pkb': 'Economy Gospodarka GDP PKB Finance',
+    'dlug-panstw': 'PublicDebt Gospodarka Economy Obligacje Finanse',
+    'oszczednosci': 'Savings Oszczędzanie MoneyTips Finanse Economy',
+    'place': 'Wages Zarobki Inflation Praca Economy',
+    'kraj': 'Economy Gospodarka Inflation Finanse Investing',
+    'slowko': 'FinancialLiteracy EdukacjaFinansowa Investing Finanse MoneyTips',
     'kanaly': 'Investing Inwestowanie Finance Finanse Crypto',
     'wiadomosci': 'News Gospodarka Economy Finanse Investing',
 }
@@ -57,10 +91,11 @@ HASZ = {k: ['#' + x for x in v.split()] for k, v in HASZ.items()}
 assert all(len(v) == 5 for v in HASZ.values())
 
 
-def ramka(temat, jezyk):
-    """Pasek „co to znaczy dla Twoich pieniedzy" na grafike."""
+def ramka(temat, jezyk, tresc=None):
+    """Pasek „co to znaczy dla Twoich pieniedzy" na grafike. tresc: zdanie dla tej jednej karty zamiast stalego."""
     i = jezyk == 'pl'
-    return f'<div class="sens"><b>{NAGL[i]}</b>{SENS[temat][i]}</div>' if temat in SENS else ''
+    t = tresc or (SENS[temat][i] if temat in SENS else '')
+    return f'<div class="sens"><b>{NAGL[i]}</b>{t}</div>' if t else ''
 
 
 STYL = """

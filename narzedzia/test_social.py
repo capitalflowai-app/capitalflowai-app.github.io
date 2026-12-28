@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Test automatu bez internetu i bez wysylania: udawane portale, udawany czas, losowe awarie. Uzycie: test_social.py [ile symulacji]"""
+"""Test automatu bez internetu i bez wysylania: udawane portale, udawany czas, losowe awarie. Uzycie: test_social.py [ile symulacji] [od ktorej]"""
 import collections, datetime as dt, json, os, pathlib, random, sys, tempfile, types
 
 os.environ['SOCIAL_BEZ_GITA'] = '1'
@@ -8,7 +8,13 @@ os.environ['TELEGRAM_KEY'] = os.environ['BUFFER_KEY'] = 'proba'
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import portale as P, social as S, uklad
 
-GRUPY = ['rynki', 'rynki', 'usa', 'usa', 'krypto', 'krypto', 'gospodarka', 'gospodarka', 'kanaly']
+# tyle tematow i taki rytm nowych danych jak w tematy.py: codzienne, tygodniowe i miesieczne
+RYTM = [(g, h) for h, w in ((24, ['akcje', 'waluty', 'obligacje', 'krypto', 'krypto', 'krypto', 'krypto', 'krypto', 'surowce', 'krypto', 'krypto']), (48, ['gospodarka', 'nauka']),
+                            (168, ['przeplywy', 'przeplywy', 'przeplywy', 'surowce', 'waluty', 'waluty', 'obligacje', 'kalendarz']), (720, ['stopy', 'stopy', 'stopy', 'stopy', 'waluty', 'gospodarka', 'gospodarka', 'przeplywy', 'obligacje']),
+                            (2200, ['gospodarka', 'gospodarka', 'gospodarka', 'obligacje', 'waluty'])) for g in w] + [('kanaly', 330)]
+
+
+STAN_KONCOWY = {}
 
 
 class Padl(BaseException):
@@ -34,6 +40,7 @@ def symulacja(ziarno, dni=14, awarie=True):
                 raise Padl
             if psuj(.03):
                 return False
+            S.policz(s)
             zdalny['stan'] = json.dumps(s)
             if psuj(.02):
                 raise Padl
@@ -52,6 +59,7 @@ def symulacja(ziarno, dni=14, awarie=True):
             return f'https://t.me/x/{len(wyslane["telegram"])}'
 
         def bufor(p, k, tekst, ob):
+            P.licznik[0] += 1
             assert len(ob) == 2 and all(o.exists() for o in ob)
             if psuj(.05):
                 raise P.Blad('odmowa')
@@ -67,6 +75,7 @@ def symulacja(ziarno, dni=14, awarie=True):
             return i, ''
 
         def czekaj(p, i, czasy=()):
+            P.licznik[0] += r.choice([1, 1, 2, 3]) if awarie else 1
             if psuj(.1):
                 return ''
             if buf[i]['status'] == 'error':
@@ -74,6 +83,7 @@ def symulacja(ziarno, dni=14, awarie=True):
             return buf[i]['externalLink']
 
         def kanal(p):
+            P.licznik[0] += 2
             if psuj(.03):
                 raise P.Blad('brak polaczenia')
             return {'org': 'o', 'id': p}
@@ -90,8 +100,8 @@ def symulacja(ziarno, dni=14, awarie=True):
                     for q in ('.png', '-pl.png'):
                         plik.with_name(plik.name + q).write_bytes(b'x')
                 return [n, o], {'n': n, 'o': o}
-            return {'f': f, 'godz': co_ile, 'grupa': g}
-        T = {('kanaly' if g == 'kanaly' else f't{i}'): tem('kanaly' if g == 'kanaly' else f't{i}', g, 330 if g == 'kanaly' else [20, 20, 24, 24, 44, 68, 200, 400][i]) for i, g in enumerate(GRUPY)}
+            return {'f': f, 'godz': min(co_ile, 140) if g != 'kanaly' else co_ile, 'grupa': g}
+        T = {n: tem(n, g, h) for i, (g, h) in enumerate(RYTM) for n in ['kanaly' if g == 'kanaly' else f't{i}']}
         tekst = lambda n, x: f'{x["n"]}/{x["o"]} {uklad.NIE_PORADA}'
         sys.modules['tematy'] = types.SimpleNamespace(TEMATY=T)
         S.sys.modules['uklad'] = types.SimpleNamespace(PORTALE={p: tekst for p in S.PLAN}, NIE_PORADA=uklad.NIE_PORADA)
@@ -120,6 +130,8 @@ def symulacja(ziarno, dni=14, awarie=True):
                 except Padl:
                     pass
             zegar[0] += dt.timedelta(minutes=r.choice([10, 15, 20, 45]) if awarie else 15)
+        STAN_KONCOWY.clear()
+        STAN_KONCOWY.update(json.loads(zdalny['stan']))
     return wyslane
 
 
@@ -139,16 +151,23 @@ def sprawdz(w, opis, awarie):
             assert all((b - a).total_seconds() >= S.PLAN[p]['temat'] * 3600 - 1 for a, b in zip(k, k[1:])), (opis, p, n, 'temat wrocil za wczesnie')
     if not awarie:
         d = {p: len(x) for p, x in w.items()}
-        assert d['instagram'] >= 14 and d['x'] >= 28 and d['telegram'] >= 40, (opis, 'za malo postow', d)
+        assert d['instagram'] >= 35 and d['x'] >= 70 and d['telegram'] >= 90, (opis, 'za malo postow', d)
 
 
 if __name__ == '__main__':
-    N = int(sys.argv[1]) if sys.argv[1:] else 40
+    N, od = int(sys.argv[1]) if sys.argv[1:] else 40, int(sys.argv[2]) if sys.argv[2:] else 1
     w = symulacja(0, awarie=False)
     sprawdz(w, 'bez awarii', False)
     print('bez awarii, 14 dni:', {p: len(x) for p, x in w.items()})
+    b = STAN_KONCOWY['buffer']
+    print('zapytania do Buffera na dobe:', round(sum(b.values()) / len(b)), 'najwiecej', max(b.values()))
+    assert sum(b.values()) / len(b) * 30 < S.BUFOR['stop'], 'za duzo zapytan'
+    # konczy sie darmowy limit: polowa postow, potem nic; Telegram bez zmian
+    dzis = str(S.teraz().date())
+    lim = lambda n, d=0: [S.limit(p, {'buffer': {'2026-01-01': n, dzis: d}}) for p in ('telegram', 'x', 'instagram')]
+    assert (lim(0), lim(1700), lim(1900), lim(0, 450)) == ([10, 6, 3], [10, 3, 2], [10, 0, 0], [10, 0, 0]), 'zly limit'
     s = collections.Counter()
-    for z in range(1, N + 1):
+    for z in range(od, od + N):
         w = symulacja(z)
         sprawdz(w, f'ziarno {z}', True)
         s.update({p: len(x) for p, x in w.items()})

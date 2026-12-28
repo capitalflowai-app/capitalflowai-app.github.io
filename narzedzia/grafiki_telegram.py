@@ -34,12 +34,12 @@ def flaga(k):
     return f'file://{p}'
 
 
-def karta(jezyk, data, tytul, opis, srodek, zrodlo='', flagi=(), temat=''):
+def karta(jezyk, data, tytul, opis, srodek, zrodlo='', flagi=(), temat='', sens_=None):
     n = len(tytul)
     px = 70 if n <= 44 else 62 if n <= 64 else 54 if n <= 90 else 47
     fg = '<div class="fg">' + ''.join(f'<img src="{flaga(k)}">' for k in flagi) + '</div>' if flagi else ''
     return (f'<!doctype html><html lang="{jezyk}"><meta charset="utf-8"><style>{CSS}</style><body><div class="top"><div class="logo">CapitalFlow<b>AI</b></div><div class="pill">{esc(data)}</div></div>{fg}'
-            f'<h1 style="font-size:{px}px">{esc(tytul)}</h1>' + (f'<div class="sub">{esc(opis)}</div>' if opis else '') + f'<div class="ch">{srodek}</div>' + sens.ramka(temat, jezyk) + (f'<div class="src">{esc(zrodlo)}</div>' if zrodlo else '') +
+            f'<h1 style="font-size:{px}px">{esc(tytul)}</h1>' + (f'<div class="sub">{esc(opis)}</div>' if opis else '') + f'<div class="ch">{srodek}</div>' + sens.ramka(temat, jezyk, sens_) + (f'<div class="src">{esc(zrodlo)}</div>' if zrodlo else '') +
             f'<div class="foot"><b>capitalflowai-app.github.io</b><span>{"Not investment advice" if jezyk == "en" else "To nie porada inwestycyjna"}</span></div><div class="kan">{sens.KANALY}</div></body></html>')
 
 
@@ -70,6 +70,16 @@ def tabela(naglowki, w):
 def lista(w):
     """w: [(kiedy, flaga, co)]"""
     return ''.join(f'<div class="r" style="grid-template-columns:225px 42px 1fr"><span class="g" style="white-space:nowrap">{esc(a)}</span><img class="fl" src="{flaga(f)}"><span style="line-height:1.2">{esc(b)}</span></div>' for a, f, b in w)
+
+
+def fakty(w):
+    """w: [(co, liczba, kiedy)]: kafelki w dwoch kolumnach"""
+    return '<div style="display:grid;grid-template-columns:1fr 1fr;gap:18px">' + ''.join(f'<div style="border:2px solid #2c2c2e;border-radius:24px;padding:11px 26px 13px"><div style="font-size:29px;color:#c7c7cc;line-height:1.2">{esc(a)}</div><div style="font-size:58px;font-weight:700;letter-spacing:-2px;line-height:1.14">{esc(b)}</div><div style="font-size:24px;color:#8e8e93">{esc(k)}</div></div>' for a, b, k in w) + '</div>'
+
+
+def duza(liczba, podpis):
+    """Jedna wielka liczba z podpisem."""
+    return f'<div><div style="font-size:{170 if len(liczba) <= 7 else 130 if len(liczba) <= 11 else 104}px;font-weight:700;letter-spacing:-5px;line-height:1.05;color:{BL};white-space:nowrap">{esc(liczba)}</div><div style="font-size:42px;line-height:1.3;color:#c7c7cc;margin-top:22px">{esc(podpis)}</div></div>'
 
 
 def _os(lo, hi):

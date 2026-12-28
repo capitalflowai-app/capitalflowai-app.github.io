@@ -468,10 +468,429 @@ def kalendarz(plik):
         f'Next date for your calendar: {WYD[k][1]}, {ke(t)}, {t:%H:%M} Polish time.| Prices can jump then.', f'Najbliższa ważna data: {WYD[k][2][0].lower() + WYD[k][2][1:] if WYD[k][2].split()[0] not in ("Polska:", "Japonia:", "Wielka") else WYD[k][2]}, {kp(t)}, {t:%H:%M}.| Ceny mogą wtedy skoczyć.')
 
 
+# --- surowce i wielkie fundusze ---
+def _wykres(plik, d, dz, ten, tpl, sen, spl, fen, fpl, zr=''):
+    """Linia z danych [[data, wartosc]]."""
+    a, b, v = D(d[0][0]), D(d[len(d) // 2][0]), [q[1] for q in d]
+    rok = a.year != dz.year and (dz - a).days > 300
+    x, y = (lambda q: f'{ME[q.month-1]} {q.year}' if rok else ke(q)), (lambda q: f'{MP[q.month-1]} {q.year}' if rok else kp(q))
+    dwie(plik, (de(dz), ten, sen, g.linia(v, fen, (x(a), x(b), ke(dz))), zr and 'Data: ' + zr), (dp(dz), tpl, spl, g.linia(v, fpl, (y(a), y(b), kp(dz))), zr and 'Dane: ' + zr))
+
+
+def _dawniej(d, dz, dni):
+    """Wartosc sprzed podanej liczby dni (ostatnia znana tego dnia)."""
+    w = [v for q, v in d if D(q) <= dz - dt.timedelta(days=dni)]
+    if not w or None in (w[-1], d[-1][1]):
+        raise ValueError('za krotka historia')
+    return w[-1]
+
+
+@temat('ropa', 44, 'surowce')
+def ropa(plik):
+    s = J('energia')['s']
+    d, w = s['brent']['d'], s['wti']['d']
+    dz = swieze(D(d[-1][0]), 10)
+    n, r = d[-1][1], _dawniej(d, dz, 30)
+    z = (n / r - 1) * 100
+    if plik:
+        _wykres(plik, d, dz, 'What a barrel of oil costs', 'Ile kosztuje baryłka ropy', 'Brent crude, the price most of the world looks at, US dollars.', 'Ropa Brent, na którą patrzy większość świata, w dolarach.',
+                lambda q, k=False: f'${q:.2f}' if k else f'{q:.0f}', lambda q, k=False: f'{p(q, 2)} USD' if k else p(q, 0), 'EIA')
+    return [d[-1]], tekst(f'Brent oil costs ${n:.2f} a barrel, {zn(z)}{e(z)}% in a month. US oil (WTI): ${w[-1][1]:.2f}.', f'Ropa Brent kosztuje {p(n, 2)} USD za baryłkę, {zn(z)}{p(z)}% przez miesiąc. Ropa z USA (WTI): {p(w[-1][1], 2)} USD.', f'EIA, {dd(dz)}',
+        f'Brent oil: ${n:.2f} a barrel, {zn(z)}{e(z)}% in a month.| Dearer oil means dearer fuel and transport.', f'Ropa Brent: {p(n, 2)} $ za baryłkę, {zn(z)}{p(z)}% w miesiąc.| Droższa ropa to droższe paliwo i transport.')
+
+
+def _zaklady(plik, w, dz, ten, tpl, xen, xpl, ken, kpl):
+    """w: [(flaga, en, pl, pozycja netto jako % wszystkich otwartych kontraktow)]"""
+    w.sort(key=lambda q: -q[3])
+    a, z = w[0], w[-1]
+    if len(w) < 4 or any(abs(q[3]) > 90 for q in w):
+        raise ValueError('niepelne albo dziwne dane')
+    if plik:
+        dwie(plik, (de(dz), ten, 'Bets on a rise minus bets on a fall, as % of all open contracts. Below zero: more bets on a fall.', g.slupki([(q[0], q[1], q[3], f'{zn(q[3])}{e(q[3])}%') for q in w]), 'Data: CFTC'),
+             (dp(dz), tpl, 'Zakłady na wzrost minus zakłady na spadek, jako % wszystkich kontraktów. Poniżej zera: więcej gra na spadek.', g.slupki([(q[0], q[2], q[3], f'{zn(q[3])}{p(q[3])}%') for q in w]), 'Dane: CFTC'))
+    return [str(dz)], tekst(f'{xen} Highest: {a[1]}, {zn(a[3])}{e(a[3])}% of open contracts. Lowest: {z[1]}, {zn(z[3])}{e(z[3])}%.', f'{xpl} Najwyżej: {a[2]}, {zn(a[3])}{p(a[3])}% otwartych kontraktów. Najniżej: {z[2]}, {zn(z[3])}{p(z[3])}%.', f'CFTC, {dd(dz)}',
+        f'{ken} Highest: {a[1]} {zn(a[3])}{e(a[3])}%, lowest: {z[1]} {zn(z[3])}{e(z[3])}%.', f'{kpl} Najwyżej: {a[2]} {zn(a[3])}{p(a[3])}%, najniżej: {z[2]} {zn(z[3])}{p(z[3])}%.')
+
+
+@temat('zaklady-surowce', 68, 'surowce')
+def zaklady_surowce(plik):
+    s = J('surowce')
+    dz, m = swieze(D(s['asof']), 12), s['markets']
+    N = {'gold': ('Gold', 'Złoto'), 'silver': ('Silver', 'Srebro'), 'copper': ('Copper', 'Miedź'), 'wti': ('US oil', 'Ropa z USA')}
+    return _zaklady(plik, [(None, *N[k], m[k]['groups']['mm']['net'] / m[k]['oi'] * 100) for k in N if m[k]['asof'] == s['asof']], dz, 'What big funds bet on: metals and oil', 'Na co stawiają duże fundusze: metale i ropa',
+                    'Net bets of big funds on metals and oil.', 'Zakłady dużych funduszy: metale i ropa.', 'Net bets of big funds.', 'Zakłady dużych funduszy.')
+
+
+@temat('zaklady-waluty', 68, 'waluty')
+def zaklady_waluty(plik):
+    s = J('cftc')
+    dz, m = swieze(D(s['asof']), 12), s['markets']
+    N = {'eur': ('eu', 'Euro', 'Euro'), 'jpy': ('jp', 'Japanese yen', 'Jen japoński'), 'gbp': ('gb', 'British pound', 'Funt brytyjski'), 'chf': ('ch', 'Swiss franc', 'Frank szwajcarski'), 'cad': ('ca', 'Canadian dollar', 'Dolar kanadyjski'),
+         'aud': ('au', 'Australian dollar', 'Dolar australijski'), 'mxn': ('mx', 'Mexican peso', 'Peso meksykańskie'), 'brl': ('br', 'Brazilian real', 'Real brazylijski')}
+    return _zaklady(plik, [(*N[k], m[k]['groups']['lev_funds']['net'] / m[k]['oi'] * 100) for k in N if m[k]['asof'] == s['asof']], dz, 'Which currencies hedge funds bet on', 'Na jakie waluty stawiają fundusze hedgingowe',
+                    'Net bets of hedge funds against the dollar.', 'Zakłady funduszy hedgingowych wobec dolara.', 'Hedge funds’ net bets.', 'Zakłady funduszy.')
+
+
+@temat('indeks-dolara', 68, 'waluty')
+def indeks_dolara(plik):
+    d = J('fred')['series']['DTWEXBGS']['d']
+    dz = swieze(D(d[-1][0]), 13)
+    n, r = d[-1][1], _dawniej(d, dz, 60)
+    z = (n / r - 1) * 100
+    if plik:
+        _wykres(plik, d, dz, 'How strong is the dollar?', 'Jak silny jest dolar?', 'The Fed’s index against the currencies of 26 trading partners. Higher means a stronger dollar.', 'Indeks Fed wobec walut 26 partnerów handlowych USA. Wyżej znaczy: silniejszy dolar.',
+                lambda q, k=False: f'{q:.1f}' if k else f'{q:.0f}', lambda q, k=False: p(q) if k else p(q, 0), 'Federal Reserve')
+    return [d[-1]], tekst(f'The dollar has {"gained" if z > 0 else "lost"} {e(z)}% against a basket of 26 currencies in 60 days. The index stands at {n:.1f}.', f'Przez 60 dni dolar {"zyskał" if z > 0 else "stracił"} {p(z)}% wobec koszyka 26 walut. Indeks: {p(n)}.', f'Federal Reserve, {dd(dz)}',
+        f'The dollar {"gained" if z > 0 else "lost"} {e(z)}% against 26 currencies in 60 days.| It moves prices of imports and fuel.', f'Dolar {"zyskał" if z > 0 else "stracił"} {p(z)}% wobec 26 walut przez 60 dni.| To zmienia ceny importu i paliwa.')
+
+
+@temat('fed-bilans', 68, 'obligacje')
+def fed_bilans(plik):
+    d = [[a, b / 1e6] for a, b in J('fred')['series']['WALCL']['d']]
+    dz = swieze(D(d[-1][0]), 17)
+    n, z = d[-1][1], (d[-1][1] - _dawniej(d, dz, 364)) * 1000
+    if plik:
+        _wykres(plik, d, dz, 'How much the US central bank owns', 'Ile aktywów ma bank centralny USA', 'Fed assets, mostly US government debt, trillions of dollars.', 'Aktywa Fed, głównie dług rządu USA, biliony dolarów.',
+                lambda q, k=False: f'${q:.2f}T' if k else f'{q:.2f}', lambda q, k=False: f'{p(q, 2)} bln USD' if k else p(q, 2), 'Federal Reserve')
+    return [d[-1][0]], tekst(f'The Fed, the US central bank, owns assets worth ${n:.2f} trillion. In a year: {zn(z, 0)}${e(z, 0)}B.', f'Fed, bank centralny USA, ma aktywa warte {p(n, 2)} bln USD. Przez rok: {zn(z, 0)}{p(z, 0)} mld USD.', f'Federal Reserve, {dd(dz)}',
+        f'The Fed owns ${n:.2f} trillion of assets, {zn(z, 0)}${e(z, 0)}B in a year.| When it buys, markets get more money.', f'Fed ma aktywa za {p(n, 2)} bln $, {zn(z, 0)}{p(z, 0)} mld $ w rok.| Gdy kupuje, na rynki trafia więcej pieniędzy.')
+
+
+# --- krypto: stablecoiny i firmy ---
+@temat('stable', 44, 'krypto')
+def stable(plik):
+    s = J('stable-emitenci')
+    d = [[a, b / 1e9] for a, b in s['hist']['tot']]
+    dz = swieze(D(d[-1][0]), 3)
+    n, z, r = d[-1][1], d[-1][1] - _dawniej(d, dz, 30), s['emit']['rows']
+    u = sum(q[2] for q in r if q[0] in ('USDT', 'USDC')) / s['emit']['total'] * 100
+    if not 50 < u < 100:
+        raise ValueError('dziwny udzial')
+    if plik:
+        _wykres(plik, d, dz, 'Digital dollars: how many are there?', 'Cyfrowe dolary: ile ich jest?', 'Stablecoins, coins meant to keep a fixed price, usually $1. Total value, $ billion.', 'Stablecoiny, czyli monety o stałej cenie, zwykle 1 dolar. Łączna wartość, mld USD.',
+                lambda q, k=False: f'${q:.1f}B' if k else f'{q:.0f}', lambda q, k=False: f'{p(q)} mld USD' if k else p(q, 0), 'DefiLlama')
+    return [d[-1][0]], tekst(f'Stablecoins are worth ${n:.1f}B in total, {zn(z)}${e(z)}B in 30 days. USDT and USDC make up {u:.0f}% of them.', f'Stablecoiny są warte razem {p(n)} mld USD, {zn(z)}{p(z)} mld przez 30 dni. USDT i USDC to {u:.0f}% tej kwoty.', f'DefiLlama, {dd(dz)}',
+        f'Stablecoins: ${n:.1f}B in total, {zn(z)}${e(z)}B in 30 days.| It is cash waiting inside crypto.', f'Stablecoiny: razem {p(n)} mld $, {zn(z)}{p(z)} mld przez 30 dni.| To gotówka czekająca w krypto.')
+
+
+@temat('firmy-btc', 68, 'krypto')
+def firmy_btc(plik):
+    b = J('krypto-firmy')['btc']
+    dz, w = swieze(D(b['dzien']), 4), [(None, *[q[0] if len(q[0]) <= 19 else ' '.join(q[0].split()[:2])[:19]] * 2, q[3]) for q in b['top'][:8]]
+    a = w[0]
+    u = a[3] / b['total'] * 100
+    if len(w) < 6 or not 0 < u < 100:
+        raise ValueError('niepelne dane')
+    if plik:
+        dwie(plik, (de(dz), 'Which companies hold the most bitcoin?', 'Listed companies, number of BTC they report.', g.slupki([(None, q[1], q[3], e(q[3], 0)) for q in w], g.BL), 'Data: CoinGecko'),
+             (dp(dz), 'Które firmy mają najwięcej bitcoinów?', 'Spółki z giełdy, liczba BTC, którą same podają.', g.slupki([(None, q[1], q[3], p(q[3], 0)) for q in w], g.BL), 'Dane: CoinGecko'))
+    return [round(b['total'], -3), b['n']], tekst(f'{b["n"]} listed companies hold {e(b["total"], 0)} BTC. {a[1]} alone has {e(a[3], 0)}, which is {u:.0f}% of that.', f'{b["n"]} spółek z giełdy ma {p(b["total"], 0)} BTC. Sama firma {a[1]} ma {p(a[3], 0)}, czyli {u:.0f}% tej liczby.', f'CoinGecko, {dd(dz)}',
+        f'{b["n"]} listed companies hold {e(b["total"], 0)} BTC. {a[1]} alone: {u:.0f}% of it.| Such stocks often move with bitcoin.', f'{b["n"]} spółek ma {p(b["total"], 0)} BTC. Sama {a[1]}: {u:.0f}% tego.| Takie akcje często chodzą za bitcoinem.')
+
+
+# --- pieniadze w domu ---
+DOM = [('XM', 'eu', 'Euro area', 'Strefa euro'), ('PL', 'pl', 'Poland', 'Polska'), ('DE', 'de', 'Germany', 'Niemcy'), ('FR', 'fr', 'France', 'Francja'), ('ES', 'es', 'Spain', 'Hiszpania'), ('IT', 'it', 'Italy', 'Włochy'),
+       ('NL', 'nl', 'Netherlands', 'Holandia'), ('CZ', 'cz', 'Czechia', 'Czechy'), ('HU', 'hu', 'Hungary', 'Węgry'), ('RO', 'ro', 'Romania', 'Rumunia'), ('SE', 'se', 'Sweden', 'Szwecja')]
+
+
+def _mies(t, dni):
+    """'2026-10' -> (rok, miesiac), z kontrola, czy nie za stary."""
+    r, m = map(int, t.split('-'))
+    swieze(dt.date(r, m, 28), dni)
+    return r, m
+
+
+def _domowe(dni=80):
+    k = J('kredyty-lokaty')['k']
+    r, m = _mies(k['XM'][0], dni)
+    w = [(f, en, pl, k[c]) for c, f, en, pl in DOM if c in k and k[c][0] == k['XM'][0] and None not in k[c][1:6]]
+    if len(w) < 7 or w[1][0] != 'pl':
+        raise ValueError('za malo krajow')
+    return w, r, m
+
+
+@temat('kredyty', 140, 'stopy')
+def kredyty(plik):
+    w, r, m = _domowe()
+    eu, po = w[0][3], w[1][3]
+    s = sorted(w, key=lambda q: -q[3][1])
+    if plik:
+        dwie(plik, (f'{MEP[m-1]} {r}', 'What a new home loan costs', 'Average yearly rate on new home loans in local currency.', g.slupki([(q[0], q[1], q[3][1], f'{q[3][1]:.2f}%') for q in s], g.BL), 'Data: European Central Bank'),
+             (f'{MPP[m-1]} {r}', 'Ile kosztuje nowy kredyt na dom', 'Średnie oprocentowanie nowych kredytów na dom w skali roku, w walucie kraju.', g.slupki([(q[0], q[2], q[3][1], f'{p(q[3][1], 2)}%') for q in s], g.BL), 'Dane: Europejski Bank Centralny'))
+    return [r, m, po[1]], tekst(f'A new home loan costs on average {po[1]:.2f}% a year in Poland and {eu[1]:.2f}% in the euro area. A year earlier: {po[2]:.2f}% and {eu[2]:.2f}%.',
+        f'Nowy kredyt na dom kosztuje średnio {p(po[1], 2)}% rocznie w Polsce i {p(eu[1], 2)}% w strefie euro. Rok wcześniej: {p(po[2], 2)}% i {p(eu[2], 2)}%.', f'EBC, {m:02d}.{r}',
+        f'New home loans: Poland {po[1]:.2f}%, euro area {eu[1]:.2f}% a year.| Over 25 years even 1 point changes a lot.', f'Nowe kredyty na dom: Polska {p(po[1], 2)}%, strefa euro {p(eu[1], 2)}%.| Przez 25 lat nawet 1 punkt zmienia wiele.')
+
+
+@temat('lokaty', 140, 'stopy')
+def lokaty(plik):
+    w, r, m = _domowe()
+    s = sorted(((q[0], q[1], q[2], q[3][3] - q[3][5], q[3]) for q in w), key=lambda q: -q[3])
+    po = next(q for q in s if q[0] == 'pl')
+    ile = sum(q[3] < 0 for q in s)
+    if plik:
+        dwie(plik, (f'{MEP[m-1]} {r}', 'What is left of a deposit after inflation', 'Average rate on new deposits up to a year, minus inflation, percentage points, before tax.', g.slupki([(q[0], q[1], q[3], f'{zn(q[3])}{e(q[3])}') for q in s]), 'Data: European Central Bank, Eurostat'),
+             (f'{MPP[m-1]} {r}', 'Co zostaje z lokaty po inflacji', 'Średnie oprocentowanie nowych lokat do roku minus inflacja, w punktach procentowych, przed podatkiem.', g.slupki([(q[0], q[2], q[3], f'{zn(q[3])}{p(q[3])}') for q in s]), 'Dane: Europejski Bank Centralny, Eurostat'))
+    return [r, m, round(po[3], 2)], tekst(f'New deposits in Poland pay {po[4][3]:.2f}% a year on average, while prices rise {e(po[4][5])}%. Deposits lose to inflation in {ile} of {len(s)} places shown.',
+        f'Nowe lokaty w Polsce dają średnio {p(po[4][3], 2)}% rocznie, a ceny rosną o {p(po[4][5])}%. Lokaty przegrywają z inflacją w {ile} z {len(s)} pokazanych miejsc.', f'EBC, Eurostat, {m:02d}.{r}',
+        f'Deposits in Poland pay {po[4][3]:.2f}%, prices rise {e(po[4][5])}%.| What counts is what stays after inflation.', f'Lokaty w Polsce dają {p(po[4][3], 2)}%, a ceny rosną o {p(po[4][5])}%.| Liczy się to, co zostaje po inflacji.')
+
+
+GOSP = [('US', 'us', 'United States', 'USA'), ('XM', 'eu', 'Euro area', 'Strefa euro'), ('PL', 'pl', 'Poland', 'Polska'), ('DE', 'de', 'Germany', 'Niemcy'), ('GB', 'gb', 'United Kingdom', 'Wielka Brytania'), ('FR', 'fr', 'France', 'Francja'),
+        ('ES', 'es', 'Spain', 'Hiszpania'), ('IT', 'it', 'Italy', 'Włochy'), ('JP', 'jp', 'Japan', 'Japonia'), ('CA', 'ca', 'Canada', 'Kanada')]
+
+
+def _kw(t):
+    """'2026-Q3' -> (numer do porownan, 'Q3 2026', '3. kwartal 2026')"""
+    r, q = int(t[:4]), int(t[-1])
+    return r * 4 + q, f'Q{q} {r}', f'{q}. kwartał {r}'
+
+
+def _kw_swiezy(t, dni):
+    r, q = int(t[:4]), int(t[-1])
+    return swieze(dt.date(r, q * 3, 28), dni)
+
+
+@temat('mieszkania', 140, 'gospodarka')
+def mieszkania(plik):
+    k = J('mieszkania')['k']
+    w = [(f, en, pl, k[c]['n'], k[c]['q']) for c, f, en, pl in GOSP + [('AU', 'au', 'Australia', 'Australia')] if c in k]
+    q0, q1 = min(q[4] for q in w), max(q[4] for q in w)
+    _kw_swiezy(q0, 215)
+    if len(w) < 9 or _kw(q1)[0] - _kw(q0)[0] > 1:
+        raise ValueError('kraje z roznych okresow')
+    w.sort(key=lambda q: -q[3])
+    a, z, po = w[0], w[-1], next(q for q in w if q[0] == 'pl')
+    okr = (_kw(q1)[1], _kw(q1)[2]) if q0 == q1 else (f'{_kw(q0)[1][:2]} or {_kw(q1)[1]}', f'{q0[-1]}. lub {_kw(q1)[2]}')
+    if plik:
+        dwie(plik, (_kw(q1)[1], 'Home prices in a year', f'Change compared with a year earlier, {okr[0]}, latest data for each country.', g.slupki([(q[0], q[1], q[3], f'{zn(q[3])}{e(q[3])}%') for q in w]), 'Data: OECD, CC BY 4.0'),
+             (_kw(q1)[1], 'Ceny mieszkań przez rok', f'Zmiana w porównaniu z rokiem wcześniej, {okr[1]}, najnowsze dane każdego kraju.', g.slupki([(q[0], q[2], q[3], f'{zn(q[3])}{p(q[3])}%') for q in w]), 'Dane: OECD, CC BY 4.0'))
+    return [[q[0], q[3]] for q in w], tekst(f'Home prices in a year. Fastest: {a[1]}, {zn(a[3])}{e(a[3])}%. Slowest: {z[1]}, {zn(z[3])}{e(z[3])}%. Poland: {zn(po[3])}{e(po[3])}%.',
+        f'Ceny mieszkań przez rok. Najszybciej: {a[2]}, {zn(a[3])}{p(a[3])}%. Najwolniej: {z[2]}, {zn(z[3])}{p(z[3])}%. Polska: {zn(po[3])}{p(po[3])}%.', f'OECD, CC BY 4.0, {_kw(q1)[1]}',
+        f'Home prices in a year: {a[1]} {zn(a[3])}{e(a[3])}%, {z[1]} {zn(z[3])}{e(z[3])}%.| They do not always rise.', f'Ceny mieszkań w rok: {a[2]} {zn(a[3])}{p(a[3])}%, {z[2]} {zn(z[3])}{p(z[3])}%.| Nie zawsze rosną.')
+
+
+@temat('bezrobocie', 140, 'gospodarka')
+def bezrobocie(plik):
+    b = J('gospodarki')['bezr']
+    os_ = max(b[c][-1][0] for c, *_ in GOSP if c in b)
+    r, m = _mies(os_, 75)
+    n = lambda t: int(t[:4]) * 12 + int(t[5:7])
+    w = sorted(((f, en, pl, b[c][-1][1]) for c, f, en, pl in GOSP if c in b and n(os_) - n(b[c][-1][0]) <= 3), key=lambda q: q[3])
+    q = {x[0]: x[3] for x in w}
+    if len(w) < 8 or 'pl' not in q or 'us' not in q:
+        raise ValueError('za malo krajow')
+    if plik:
+        dwie(plik, (f'{MEP[m-1]} {r}', 'How many people look for work', 'Unemployment rate, latest month available for each country.', g.slupki([(x[0], x[1], x[3], f'{e(x[3])}%') for x in w], g.BL), 'Data: OECD, Eurostat'),
+             (f'{MPP[m-1]} {r}', 'Ile osób szuka pracy', 'Stopa bezrobocia, ostatni dostępny miesiąc w każdym kraju.', g.slupki([(x[0], x[2], x[3], f'{p(x[3])}%') for x in w], g.BL), 'Dane: OECD, Eurostat'))
+    a, z = w[0], w[-1]
+    return [[x[0], round(x[3], 1)] for x in w], tekst(f'Unemployment: US {e(q["us"])}%, Poland {e(q["pl"])}%. Lowest here: {a[1]}, {e(a[3])}%. Highest: {z[1]}, {e(z[3])}%.', f'Bezrobocie: USA {p(q["us"])}%, Polska {p(q["pl"])}%. Najniższe z pokazanych: {a[2]}, {p(a[3])}%. Najwyższe: {z[2]}, {p(z[3])}%.', f'OECD, Eurostat, {m:02d}.{r}',
+        f'Unemployment: US {e(q["us"])}%, Poland {e(q["pl"])}%, {z[1]} {e(z[3])}%.| When it is low, wages usually rise faster.', f'Bezrobocie: USA {p(q["us"])}%, Polska {p(q["pl"])}%, {z[2]} {p(z[3])}%.| Gdy jest niskie, płace zwykle rosną szybciej.')
+
+
+@temat('pkb', 140, 'gospodarka')
+def pkb(plik):
+    b = J('gospodarki')['pkb']
+    os_ = max(b[c]['y'][-1][0] for c, *_ in GOSP if c in b)
+    _kw_swiezy(os_, 130)
+    w = sorted(((f, en, pl, b[c]['y'][-1][1]) for c, f, en, pl in GOSP + [('CN', 'cn', 'China', 'Chiny')] if c in b and b[c]['y'][-1][0] == os_), key=lambda q: -q[3])
+    q = {x[0]: x[3] for x in w}
+    if len(w) < 8 or 'pl' not in q or 'us' not in q:
+        raise ValueError('za malo krajow')
+    if plik:
+        dwie(plik, (_kw(os_)[1], 'How fast economies grow', 'GDP, the value of everything a country makes, compared with a year earlier.', g.slupki([(x[0], x[1], x[3], f'{zn(x[3])}{e(x[3])}%') for x in w]), 'Data: OECD, Eurostat'),
+             (_kw(os_)[1], 'Jak szybko rosną gospodarki', 'PKB, czyli wartość wszystkiego, co kraj wytwarza, w porównaniu z rokiem wcześniej.', g.slupki([(x[0], x[2], x[3], f'{zn(x[3])}{p(x[3])}%') for x in w]), 'Dane: OECD, Eurostat'))
+    a, z = w[0], w[-1]
+    return [os_, len(w)], tekst(f'Economies in a year. Fastest here: {a[1]}, {zn(a[3])}{e(a[3])}%. Slowest: {z[1]}, {zn(z[3])}{e(z[3])}%. US {zn(q["us"])}{e(q["us"])}%, Poland {zn(q["pl"])}{e(q["pl"])}%.',
+        f'Gospodarki przez rok. Najszybciej: {a[2]}, {zn(a[3])}{p(a[3])}%. Najwolniej: {z[2]}, {zn(z[3])}{p(z[3])}%. USA {zn(q["us"])}{p(q["us"])}%, Polska {zn(q["pl"])}{p(q["pl"])}%.', f'OECD, Eurostat, {_kw(os_)[1]}',
+        f'Growth in a year: US {zn(q["us"])}{e(q["us"])}%, Poland {zn(q["pl"])}{e(q["pl"])}%, {z[1]} {zn(z[3])}{e(z[3])}%.| Growth helps jobs and profits.', f'Wzrost przez rok: USA {zn(q["us"])}{p(q["us"])}%, Polska {zn(q["pl"])}{p(q["pl"])}%, {z[2]} {zn(z[3])}{p(z[3])}%.| Wzrost pomaga płacom i zyskom.')
+
+
+@temat('dlug-panstw', 140, 'obligacje')
+def dlug_panstw(plik):
+    s = J('dlug-panstw')
+    k, r, dz = s['k'], s['rok'], swieze(D(s['asof']), 230)
+    w = sorted(((f, en, pl, k[c][1]) for c, f, en, pl in GOSP + [('CN', 'cn', 'China', 'Chiny')] if c in k), key=lambda q: -q[3])
+    if len(w) < 9 or r != dz.year:
+        raise ValueError('niezgodny rok')
+    q = {x[0]: x[3] for x in w}
+    if plik:
+        dwie(plik, (str(r), 'How much governments owe', f'Public debt as % of a year’s economic output, IMF estimate for {r}.', g.slupki([(x[0], x[1], x[3], f'{e(x[3], 0)}%') for x in w], g.BL), 'Data: IMF'),
+             (str(r), 'Ile dłużne są państwa', f'Dług publiczny jako % rocznego PKB, szacunek MFW na {r} rok.', g.slupki([(x[0], x[2], x[3], f'{p(x[3], 0)}%') for x in w], g.BL), 'Dane: MFW'))
+    return [str(dz), q['us']], tekst(f'Public debt in {r}, IMF estimate: US {e(q["us"], 0)}% of yearly output, Poland {e(q["pl"], 0)}%, Germany {e(q["de"], 0)}%. Highest here: {w[0][1]}, {e(w[0][3], 0)}%.',
+        f'Dług publiczny w {r} roku, szacunek MFW: USA {p(q["us"], 0)}% PKB, Polska {p(q["pl"], 0)}%, Niemcy {p(q["de"], 0)}%. Najwyższy z pokazanych: {w[0][2]}, {p(w[0][3], 0)}%.', f'IMF, {dz:%m.%Y}',
+        f'Public debt, % of GDP: US {e(q["us"], 0)}, Poland {e(q["pl"], 0)}, Germany {e(q["de"], 0)}.| More debt means more tax spent on interest.', f'Dług państwa, % PKB: USA {p(q["us"], 0)}, Polska {p(q["pl"], 0)}, Niemcy {p(q["de"], 0)}.| Większy dług to więcej podatków na odsetki.')
+
+
+@temat('oszczednosci', 140, 'gospodarka')
+def oszczednosci(plik):
+    k = J('oszczednosci')['ks']
+    os_ = k['EU'][0]
+    _kw_swiezy(os_, 215)
+    N = [('EU', 'eu', 'European Union', 'Unia Europejska'), *[x for x in DOM if x[0] != 'XM'], ('PT', 'pt', 'Portugal', 'Portugalia')]
+    w = sorted(((f, en, pl, k[c][1]) for c, f, en, pl in N if c in k and k[c][0] == os_), key=lambda q: -q[3])
+    q = {x[0]: x[3] for x in w}
+    if len(w) < 8 or 'pl' not in q:
+        raise ValueError('za malo krajow')
+    a = w[0]
+    if plik:
+        dwie(plik, (_kw(os_)[1], 'Who saves the most in Europe?', 'What part of their income households put aside.', g.slupki([(x[0], x[1], x[3], f'{MIN if x[3] < 0 else ""}{e(x[3])}%') for x in w], g.BL), 'Data: Eurostat'),
+             (_kw(os_)[1], 'Kto w Europie oszczędza najwięcej?', 'Jaką część dochodu odkładają gospodarstwa domowe.', g.slupki([(x[0], x[2], x[3], f'{MIN if x[3] < 0 else ""}{p(x[3])}%') for x in w], g.BL), 'Dane: Eurostat'))
+    return [os_, q['pl']], tekst(f'Households in Poland put aside {e(q["pl"])}% of their income, in the whole EU {e(q["eu"])}%. The most here: {a[1]}, {e(a[3])}%.', f'Polacy odkładają {p(q["pl"])}% dochodu, a cała Unia średnio {p(q["eu"])}%. Najwięcej z pokazanych: {a[2]}, {p(a[3])}%.', f'Eurostat, {_kw(os_)[1]}',
+        f'Share of income saved: Poland {e(q["pl"])}%, EU {e(q["eu"])}%, {a[1]} {e(a[3])}%.| Savings give you time in a crisis.', f'Ile dochodu odkładają: Polska {p(q["pl"])}%, UE {p(q["eu"])}%, {a[2]} {p(a[3])}%.| Oszczędności dają czas w kryzysie.')
+
+
+@temat('place', 140, 'gospodarka')
+def place(plik):
+    s = J('place')
+    k, os_ = s['k'], s['k']['EU'][0]
+    _kw_swiezy(os_, 130 + 60)
+    N = [('EU', 'eu', 'European Union', 'Unia Europejska'), *[x for x in DOM if x[0] != 'XM']]
+    w = [(f, en, pl, k[c][3], k[c]) for c, f, en, pl in N if c in k and k[c][0] == os_ and None not in k[c]]
+    if s['us'][0] == os_:
+        w.append(('us', 'United States', 'USA', s['us'][3], s['us']))
+    w.sort(key=lambda q: -q[3])
+    po = next(q for q in w if q[0] == 'pl')
+    if len(w) < 8:
+        raise ValueError('za malo krajow')
+    ile = sum(q[3] < 0 for q in w)
+    if plik:
+        dwie(plik, (_kw(os_)[1], 'Do wages keep up with prices?', 'Wage growth in a year minus price growth, percentage points.', g.slupki([(q[0], q[1], q[3], f'{zn(q[3])}{e(q[3])}') for q in w]), 'Data: Eurostat, US BLS'),
+             (_kw(os_)[1], 'Czy płace nadążają za cenami?', 'Wzrost płac przez rok minus wzrost cen, w punktach procentowych.', g.slupki([(q[0], q[2], q[3], f'{zn(q[3])}{p(q[3])}') for q in w]), 'Dane: Eurostat, BLS (USA)'))
+    return [os_, po[3]], tekst(f'Wages in Poland rose {e(po[4][1])}% in a year and prices {e(po[4][2])}%. In {ile} of {len(w)} places shown prices rose faster than wages.', f'Płace w Polsce wzrosły przez rok o {p(po[4][1])}%, a ceny o {p(po[4][2])}%. W {ile} z {len(w)} pokazanych miejsc ceny rosły szybciej niż płace.', f'Eurostat, BLS, {_kw(os_)[1]}',
+        f'Poland in a year: wages {zn(po[4][1])}{e(po[4][1])}%, prices {zn(po[4][2])}{e(po[4][2])}%.| A raise below inflation is really a cut.', f'Polska przez rok: płace {zn(po[4][1])}{p(po[4][1])}%, ceny {zn(po[4][2])}{p(po[4][2])}%.| Podwyżka niższa niż inflacja to w praktyce obniżka.')
+
+
+# --- karty na zmiane: co dwa dni inny kraj i inne slowo ---
+def _kolej(n):
+    return TERAZ.astimezone(zoneinfo.ZoneInfo('Europe/Warsaw')).date().toordinal() // 2 % n
+
+
+KRAJ = [('US', 'us', 'United States', 'USA'), ('PL', 'pl', 'Poland', 'Polska'), ('DE', 'de', 'Germany', 'Niemcy'), ('JP', 'jp', 'Japan', 'Japonia'), ('GB', 'gb', 'United Kingdom', 'Wielka Brytania'), ('FR', 'fr', 'France', 'Francja'),
+        ('CH', 'ch', 'Switzerland', 'Szwajcaria'), ('TR', 'tr', 'Türkiye', 'Turcja'), ('IT', 'it', 'Italy', 'Włochy'), ('KR', 'kr', 'South Korea', 'Korea Płd.'), ('CZ', 'cz', 'Czechia', 'Czechy'), ('ES', 'es', 'Spain', 'Hiszpania'),
+        ('CA', 'ca', 'Canada', 'Kanada'), ('AU', 'au', 'Australia', 'Australia'), ('SE', 'se', 'Sweden', 'Szwecja'), ('NO', 'no', 'Norway', 'Norwegia'), ('MX', 'mx', 'Mexico', 'Meksyk')]
+
+
+@temat('kraj', 44, 'gospodarka')
+def kraj(plik):
+    c, fl, en, pl = KRAJ[_kolej(len(KRAJ))]
+    s, i, go, dl, mi = J('stopy'), J('inflacja')['c'][c], J('gospodarki'), J('dlug-panstw'), J('mieszkania')['k'][c]
+    dz, st = swieze(D(s['asof']), 7), s['rows']['XM' if c in ('DE', 'FR', 'IT', 'ES') else c]['rate']
+    (bm, b), (gk, gv) = go['bezr'][c][-1], go['pkb'][c]['y'][-1]
+    im, bmm = _mies(i['m'], 100), _mies(bm, 160)
+    _kw_swiezy(gk, 190), _kw_swiezy(mi['q'], 215)
+    ze = lambda v, f, z=False: (zn(v) if z else MIN if round(v, 1) < 0 else '') + f(v) + '%'
+    sf = lambda f: (f'{st:g}' if f is e else f'{st:g}'.replace('.', ',')) + '%'
+    W = [(('Interest rate', 'Stopa procentowa'), (sf(e), sf(p)), (ke(dz), kp(dz))), (('Inflation', 'Inflacja'), (ze(i['v'], e), ze(i['v'], p)), (f'{MEP[im[1]-1]} {im[0]}', f'{MPP[im[1]-1]} {im[0]}')),
+         (('Unemployment', 'Bezrobocie'), (ze(b, e), ze(b, p)), (f'{MEP[bmm[1]-1]} {bmm[0]}', f'{MPP[bmm[1]-1]} {bmm[0]}')), (('Economy in a year', 'Gospodarka przez rok'), (ze(gv, e, True), ze(gv, p, True)), _kw(gk)[1:]),
+         (('Home prices in a year', 'Ceny mieszkań przez rok'), (ze(mi['n'], e, True), ze(mi['n'], p, True)), _kw(mi['q'])[1:]), (('Public debt, % of GDP', 'Dług państwa, % PKB'), (f'{e(dl["k"][c][1], 0)}%', f'{p(dl["k"][c][1], 0)}%'), (f'{dl["rok"]}, IMF estimate', f'{dl["rok"]}, szacunek MFW'))]
+    if plik:
+        f = lambda j: g.fakty([(a[j], v[j], k[j]) for a, v, k in W])
+        g.zapisz(g.karta('en', de(dz), f'{en} in 6 numbers', '', f(0), 'Data: BIS, IMF, OECD (CC BY 4.0), Eurostat', (fl,), plik.name), g.karta('pl', dp(dz), f'{pl} w 6 liczbach', '', f(1), 'Dane: BIS, MFW, OECD (CC BY 4.0), Eurostat', (fl,), plik.name), plik)
+    v = {a[0]: x for a, x, _ in W}
+    return [c, [x[1] for x in W]], tekst(f'{en} in 6 numbers. Interest rate {v["Interest rate"][0]}, inflation {v["Inflation"][0]}, unemployment {v["Unemployment"][0]}.', f'{pl} w 6 liczbach. Stopa procentowa {v["Interest rate"][1]}, inflacja {v["Inflation"][1]}, bezrobocie {v["Unemployment"][1]}.', f'BIS, IMF, OECD (CC BY 4.0), Eurostat, {dd(dz)}',
+        f'{en}: interest rate {v["Interest rate"][0]}, inflation {v["Inflation"][0]}, unemployment {v["Unemployment"][0]}.', f'{pl}: stopa {v["Interest rate"][1]}, inflacja {v["Inflation"][1]}, bezrobocie {v["Unemployment"][1]}.')
+
+
+def _slowa():
+    """Slowa z zywa liczba: (nazwa en, pl), (co to jest en, pl), (liczba en, pl), (podpis liczby en, pl), (sens en, pl), data albo (rok, miesiac), zrodlo, (koncowka na X en, pl). Kazde liczone dopiero wtedy, gdy przychodzi jego kolej."""
+    def rentownosc():
+        d, v = J('rynki')['ust'][-1][:2]
+        return ('Bond yield', 'Rentowność obligacji'), ('What you earn in a year by lending money to a government.', 'Ile zarabia się w rok, pożyczając pieniądze państwu.'), (f'{v:.2f}%', f'{p(v, 2)}%'), ('a year: US government bonds, 10 years', 'rocznie: 10-letnie obligacje rządu USA'), \
+            ('When the yield goes up, the price of older bonds goes down, and loans usually get dearer.', 'Gdy rentowność rośnie, starsze obligacje tanieją, a kredyty zwykle drożeją.'), swieze(D(d), 6), '', (f'US, 10 years: {v:.2f}%.', f'USA, 10 lat: {p(v, 2)}%.')
+
+    def realna():
+        k = J('kredyty-lokaty')['k']['PL']
+        r, m = _mies(k[0], 80)
+        v = k[3] - k[5]
+        return ('Real interest rate', 'Realne oprocentowanie'), ('Interest minus inflation: how much more you can really buy.', 'Odsetki minus inflacja: o ile więcej naprawdę można kupić.'), (f'{zn(v)}{e(v)}%', f'{zn(v)}{p(v)}%'), \
+            (f'Poland: deposits pay {k[3]:.2f}%, prices rise {e(k[5])}%', f'Polska: lokaty dają {p(k[3], 2)}%, ceny rosną o {p(k[5])}%'), ('Below zero, your savings grow in number but shrink in what they can buy.', 'Poniżej zera oszczędności rosną na papierze, ale można za nie kupić coraz mniej.'), (r, m), 'ECB, Eurostat', (f'Poland: {zn(v)}{e(v)}%.', f'Polska: {zn(v)}{p(v)}%.')
+
+    def etf():
+        b = J('etf')['assets']['btc']
+        dz, v = swieze(D(b['asof']), 5), b['m'] / 1000
+        return ('ETF', 'ETF'), ('A fund you buy on the stock exchange like a share. It holds many assets or follows one price.', 'Fundusz kupowany na giełdzie jak akcja. Trzyma wiele aktywów albo śledzi jedną cenę.'), (f'{zn(v)}${e(v)}B', f'{zn(v)}{p(v)} mld USD'), \
+            (f'US bitcoin ETFs: money in or out over {b["m_n"]} sessions', f'ETF-y na bitcoina w USA: bilans wpłat z {b["m_n"]} sesji'), ('One purchase can spread money over many companies. The fund can still lose value.', 'Jeden zakup może rozłożyć pieniądze na wiele firm. Fundusz nadal może tracić na wartości.'), dz, '', ('It can still lose value.', 'Nadal może tracić na wartości.')
+
+    def stablecoin():
+        a, b = J('stable-emitenci')['hist']['tot'][-1]
+        return ('Stablecoin', 'Stablecoin'), ('A digital coin meant to always cost the same, usually one dollar.', 'Cyfrowa moneta, która ma zawsze kosztować tyle samo, zwykle jednego dolara.'), (f'${b/1e9:.0f}B', f'{b/1e9:.0f} mld USD'), ('the value of all stablecoins', 'tyle są warte wszystkie stablecoiny'), \
+            ('The fixed price is a promise of the issuer, not a bank guarantee. Some stablecoins have collapsed.', 'Stała cena to obietnica emitenta, a nie gwarancja banku. Zdarzały się stablecoiny, które upadły.'), swieze(D(a), 3), 'DefiLlama', (f'Together: ${b/1e9:.0f}B.', f'Razem: {b/1e9:.0f} mld $.')
+
+    def dlug_pkb():
+        s = J('dlug-panstw')
+        v = s['k']['US'][1]
+        return ('Debt to GDP', 'Dług do PKB'), ('A country’s debt compared with everything it makes in a year.', 'Dług państwa w porównaniu z tym, co kraj wytwarza przez rok.'), (f'{e(v, 0)}%', f'{p(v, 0)}%'), (f'US public debt, IMF estimate for {s["rok"]}', f'dług publiczny USA, szacunek MFW na {s["rok"]} rok'), \
+            ('The bigger the debt, the more tax money goes on interest.', 'Im większy dług, tym więcej pieniędzy z podatków idzie na odsetki.'), swieze(D(s['asof']), 230), 'IMF', (f'US: {e(v, 0)}%.', f'USA: {p(v, 0)}%.')
+
+    def fundusz_pieniezny():
+        d, v = J('ici')['mm']['w'][-1][:2]
+        return ('Money market fund', 'Fundusz pieniężny'), ('A place to park cash: it lends for a very short time and pays interest.', 'Miejsce na gotówkę: pożycza ją na bardzo krótko i wypłaca odsetki.'), (f'${v/1e6:.2f}T', f'{p(v/1e6, 2)} bln USD'), ('waits in such funds in the US', 'tyle czeka w takich funduszach w USA'), \
+            ('Low risk, low profit. When inflation is higher than the interest, the money still loses value.', 'Małe ryzyko, mały zysk. Gdy inflacja jest wyższa niż odsetki, pieniądze i tak tracą na wartości.'), swieze(D(d), 16), 'ICI', (f'${v/1e6:.2f}T waits there in the US.', f'W USA czeka tam {p(v/1e6, 2)} bln $.')
+
+    def dzwignia():
+        return ('Leverage', 'Dźwignia'), ('Playing with borrowed money. Profits grow, and losses grow just as fast.', 'Gra za pożyczone pieniądze. Zyski rosną szybciej, ale straty tak samo.'), ('−10%', '−10%'), ('is all it takes to lose everything at 10x leverage', 'tyle spadku wystarczy, by przy dźwigni 10x stracić całą wpłatę'), \
+            ('The higher the leverage, the smaller the move that takes all your money.', 'Im wyższa dźwignia, tym mniejszy ruch ceny zabiera wszystkie pieniądze.'), TERAZ.date(), '', ('At 10x, a 10% fall takes it all.', 'Przy 10x spadek o 10% zabiera wszystko.')
+
+    def regula72():
+        c = J('inflacja')['c']['PL']
+        r, m = _mies(c['m'], 100)
+        if not 1 < c['v'] < 20:
+            raise ValueError('regula 72 tu nie pasuje')
+        n = round(72 / c['v'])
+        return ('Rule of 72', 'Reguła 72'), ('Divide 72 by the yearly growth in %. You get the years it takes to double.', 'Podziel 72 przez roczny wzrost w %. Wynik to liczba lat, po których coś się podwoi.'), (f'{n} years', f'{n} {"lata" if n % 10 in (2, 3, 4) and n not in (12, 13, 14) else "lat"}'), \
+            (f'for prices to double at {e(c["v"])}% inflation, the latest figure for Poland', f'tyle trwa podwojenie cen przy inflacji {p(c["v"])}%, jaka jest teraz w Polsce'), ('Even low inflation halves the value of cash kept in a drawer, only slowly.', 'Nawet niska inflacja z czasem zmniejsza o połowę wartość gotówki trzymanej w szufladzie.'), (r, m), '', (f'At {e(c["v"])}% inflation prices double in {n} years.', f'Przy inflacji {p(c["v"])}% ceny podwoją się w {n} {"lata" if n % 10 in (2, 3, 4) and n not in (12, 13, 14) else "lat"}.')
+
+    def dywersyfikacja():
+        ix = J('indeksy')['ix']
+        w = []
+        for k, (_, en, pl) in IX.items():
+            d = ix.get(k, {}).get('d') or []
+            if len(d) > 30 and TERAZ.date() - D(d[-1][0]) <= dt.timedelta(days=6):
+                w.append(((d[-1][1] / _dawniej([q[:2] for q in d], D(d[-1][0]), 30) - 1) * 100, en, pl, D(d[-1][0])))
+        a, z = max(w), min(w)
+        if len(w) < 8 or a[0] - z[0] > 60:
+            raise ValueError('za malo gield')
+        r = a[0] - z[0]
+        return ('Diversification', 'Dywersyfikacja'), ('Not putting all your money in one place.', 'Nie trzymać wszystkich pieniędzy w jednym miejscu.'), (f'{r:.0f} points', f'{r:.0f} pkt proc.'), \
+            (f'between the best and the worst market in 30 days: {a[1]} {zn(a[0])}{e(a[0])}%, {z[1]} {zn(z[0])}{e(z[0])}%', f'różnicy między najlepszą i najgorszą giełdą przez 30 dni: {a[2]} {zn(a[0])}{p(a[0])}%, {z[2]} {zn(z[0])}{p(z[0])}%'), \
+            ('Nobody knows which market will be next to fall. Spread money loses less on one mistake.', 'Nikt nie wie, która giełda spadnie jako następna. Rozłożone pieniądze mniej tracą na jednym błędzie.'), max(q[3] for q in w), '', (f'In 30 days markets differed by {r:.0f} points.', f'W 30 dni giełdy różniły się o {r:.0f} pkt proc.')
+
+    def rezerwy_walutowe():
+        c = J('rezerwy')['countries']['CHN']
+        r, m = _mies(c['asof'], 75)
+        return ('Currency reserves', 'Rezerwy walutowe'), ('A central bank’s savings: dollars, euros and gold for hard times.', 'Oszczędności banku centralnego: dolary, euro i złoto na trudne czasy.'), (f'${e(c["total"], 0)}B', f'{p(c["total"], 0)} mld USD'), ('held by China', 'tyle mają Chiny'), \
+            ('Big reserves help stop a currency from crashing, and so protect savings held in it.', 'Duże rezerwy pomagają zatrzymać załamanie waluty, a więc chronią oszczędności w tej walucie.'), (r, m), 'IMF', (f'China: ${e(c["total"], 0)}B.', f'Chiny: {p(c["total"], 0)} mld $.')
+
+    def bank_centralny():
+        s = J('stopy')
+        v = s['rows']['PL']['rate']
+        return ('Interest rate', 'Stopa procentowa'), ('The price of money set by a central bank. Loans and deposits follow it.', 'Cena pieniądza, którą ustala bank centralny. Podążają za nią kredyty i lokaty.'), (f'{v:g}%', f'{v:g}%'.replace('.', ',')), ('is the main rate in Poland now', 'wynosi teraz główna stopa w Polsce'), \
+            ('When it falls, loan payments usually get smaller and deposits pay less.', 'Gdy spada, raty zwykle maleją, a lokaty dają mniej.'), swieze(D(s['asof']), 7), 'BIS', (f'Poland: {v:g}%.', f'Polska: {v:g}%.'.replace('%.', '%').replace('.', ',') + '.')
+
+    return [rentownosc, etf, dzwignia, realna, stablecoin, bank_centralny, regula72, dlug_pkb, dywersyfikacja, fundusz_pieniezny, rezerwy_walutowe]
+
+
+@temat('slowko', 44, 'nauka')
+def slowko(plik):
+    L = _slowa()
+    n, co, li, pod, se, dz, zr, kx = L[_kolej(len(L))]()
+    mies = isinstance(dz, tuple)
+    den, dpl = (f'{MEP[dz[1]-1]} {dz[0]}', f'{MPP[dz[1]-1]} {dz[0]}') if mies else (de(dz), dp(dz))
+    if plik:
+        k = lambda j, d: g.karta(('en', 'pl')[j], d, n[j], co[j], g.duza(li[j], pod[j]), zr and ('Data: ', 'Dane: ')[j] + zr, (), plik.name, se[j])
+        g.zapisz(k(0, den), k(1, dpl), plik)
+    maly = lambda t: t[0].lower() + t[1:]
+    kr = [re.split(r'[.:] ', maly(x))[0].rstrip('.') + '.' for x in co]
+    pr = (f'Example: {li[0]} ({pod[0]}).', f'Przykład: {li[1]} ({pod[1]}).') if n[0] != 'Leverage' else kx
+    x = tekst(f'{n[0]}: {maly(co[0])} {pr[0]}', f'{n[1]}: {maly(co[1])} {pr[1]}', (zr + ', ' if zr else '') + (f'{dz[1]:02d}.{dz[0]}' if mies else dd(dz)), f'{n[0]}: {kr[0]}| {kx[0]}', f'{n[1]}: {kr[1]}| {kx[1]}')
+    return [n[0], li[1]], {**x, 'sens': se}
+
+
 # --- portale polecaja sie nawzajem ---
 @temat('kanaly', 330, 'kanaly')
 def kanaly(plik):
-    en, pl = (('Instagram', 'One chart a day, explained simply'), ('X', 'Short facts, a few times a day'), ('Telegram', 'Everything first, plus world news')), (('Instagram', 'Jeden wykres dziennie, prosto wyjaśniony'), ('X', 'Krótkie fakty, kilka razy dziennie'), ('Telegram', 'Wszystko najwcześniej i wiadomości ze świata'))
+    en, pl = (('Instagram', 'A few charts a day, explained simply'), ('X', 'Short facts all day long'), ('Telegram', 'Everything first, plus world news')), (('Instagram', 'Kilka wykresów dziennie, prosto wyjaśnionych'), ('X', 'Krótkie fakty przez cały dzień'), ('Telegram', 'Wszystko najwcześniej i wiadomości ze świata'))
     dz = TERAZ.astimezone(zoneinfo.ZoneInfo('Europe/Warsaw')).date()
     r = lambda w: ''.join(f'<div style="border:2px solid #2c2c2e;border-radius:26px;padding:26px 34px"><div style="font-size:42px;font-weight:700">{g.esc(a)} <span style="color:#0A84FF">@capitalflowia</span></div><div style="font-size:32px;color:#c7c7cc;margin-top:8px">{g.esc(b)}</div></div>' for a, b in w)
     if plik:

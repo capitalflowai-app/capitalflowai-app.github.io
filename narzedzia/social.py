@@ -21,9 +21,11 @@ STAN, LOG, STOP, KOL, PROBA = KAT / 'stan/stan.json', KAT / 'stan/dziennik.log',
 PL = zoneinfo.ZoneInfo('Europe/Warsaw')
 # okna: w kazdym najwyzej jeden post z danych (godziny polskie); przerwa: najmniej godzin miedzy postami; temat: najmniej godzin, zanim temat wroci na ten portal
 PLAN = {'telegram': {'okna': [(h, h + 1) for h in range(8, 23)], 'dzien': 10, 'przerwa': .8, 'temat': 20, 'klucz': 'TELEGRAM_KEY'},
-        'x': {'okna': [(9, 13), (13, 17.5), (17.5, 22)], 'dzien': 3, 'przerwa': 2.5, 'temat': 68, 'klucz': 'BUFFER_KEY'},
-        'instagram': {'okna': [(17, 22)], 'dzien': 1, 'przerwa': 12, 'temat': 140, 'klucz': 'BUFFER_KEY'}}
-NOWINY = {'x': {'dzien': 2, 'godz': (8, 22)}, 'instagram': {'dzien': 1, 'godz': (10, 16)}}  # na Telegram wiadomosci wysyla od razu Mac
+        'x': {'okna': [(8, 10.5), (10.5, 13), (13, 15.5), (15.5, 18), (18, 20.25), (20.25, 22.5)], 'dzien': 6, 'przerwa': 1.75, 'temat': 68, 'klucz': 'BUFFER_KEY'},
+        'instagram': {'okna': [(8, 12), (12, 16.5), (16.5, 22)], 'dzien': 3, 'przerwa': 3.5, 'temat': 140, 'klucz': 'BUFFER_KEY'}}
+NOWINY = {'x': {'dzien': 3, 'godz': (8, 22)}, 'instagram': {'dzien': 1, 'godz': (10, 16)}}  # na Telegram wiadomosci wysyla od razu Mac
+# darmowy Buffer: 600 zapytan na dobe i 1000 na kanal w 30 dni (dwa kanaly = 2000). Jeden post to okolo 4 zapytania. Blisko limitu postow jest mniej, zeby nigdy nie stanac.
+BUFOR = {'doba': 450, 'oszczednie': 1650, 'stop': 1900}
 PROB = 5
 
 
@@ -74,6 +76,7 @@ def stoi(p):
 
 def zapisz(s, opis):
     """Zapisuje stan i wysyla go do repozytorium. False = repozytorium nie przyjelo, wtedy niczego nie wysylamy."""
+    policz(s)
     STAN.parent.mkdir(parents=True, exist_ok=True)
     t = STAN.with_suffix('.tmp')
     t.write_text(json.dumps(s, ensure_ascii=False, indent=1) + '\n', encoding='utf8')
@@ -99,6 +102,24 @@ def zapisz(s, opis):
 
 
 # --- kiedy ---
+def limit(p, s):
+    """Ile postow z danych na dobe. Dla Buffera mniej, gdy konczy sie darmowy limit zapytan."""
+    if p == 'telegram':
+        return PLAN[p]['dzien']
+    b, dzis = s.get('buffer') or {}, str(teraz().date())
+    razem = sum(b.values())
+    return 0 if razem >= BUFOR['stop'] or b.get(dzis, 0) >= BUFOR['doba'] else (PLAN[p]['dzien'] + 1) // 2 if razem >= BUFOR['oszczednie'] else PLAN[p]['dzien']
+
+
+def policz(s):
+    """Dopisuje zapytania do Buffera i zostawia ostatnie 30 dni."""
+    if P.licznik[0]:
+        b, dzis = s.setdefault('buffer', {}), str(teraz().date())
+        b[dzis] = b.get(dzis, 0) + P.licznik[0]
+        s['buffer'] = {d: n for d, n in b.items() if d > str(teraz().date() - dt.timedelta(days=30))}
+        P.licznik[0] = 0
+
+
 def okno(p, t):
     g = t.hour + t.minute / 60
     return next((o for o in PLAN[p]['okna'] if o[0] <= g < o[1]), None)
@@ -115,13 +136,13 @@ def mozna(p, s, zajete=()):
     if not o or q.get('pauza', '') > teraz().isoformat():
         return False
     cz = [lok(x['kiedy']) for x in q['posty'] if not x.get('nowina')] + list(zajete)
-    return (not any(w_oknie(o, x, t.date()) for x in cz) and sum(x.date() == t.date() for x in cz) < PLAN[p]['dzien']
+    return (not any(w_oknie(o, x, t.date()) for x in cz) and sum(x.date() == t.date() for x in cz) < limit(p, s)
             and all(abs((t - x).total_seconds()) > PLAN[p]['przerwa'] * 3600 for x in cz))
 
 
 def nowina_dla(p, s):
     """Najnowsza wiadomosc ze swiata, ktorej ten portal jeszcze nie mial."""
-    if p not in NOWINY or s['portale'][p].get('pauza', '') > teraz().isoformat():
+    if p not in NOWINY or not limit(p, s) or s['portale'][p].get('pauza', '') > teraz().isoformat():
         return
     t, q = teraz().astimezone(PL), s['portale'][p]
     if not NOWINY[p]['godz'][0] <= t.hour < NOWINY[p]['godz'][1] or sum(bool(x.get('nowina')) and lok(x['kiedy']).date() == t.date() for x in q['posty']) >= NOWINY[p]['dzien']:
@@ -246,6 +267,7 @@ def kandydaci(p, s, T):
 
 def przebieg(naprawde):
     s, kl = czytaj(), klucze()
+    P._mig.clear()
     if naprawde and os.environ.get('GITHUB_ACTIONS') and s['klucze'].get('jest') != kl:  # Mac po tym poznaje, ze serwer przejal prace
         s['klucze'] = {'jest': kl, 'od': teraz().isoformat()}
         loguj(f'klucze: Telegram {"jest" if kl["telegram"] else "brak"}, Buffer {"jest" if kl["buffer"] else "brak"}')
