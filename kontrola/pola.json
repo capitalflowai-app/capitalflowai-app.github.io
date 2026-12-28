@@ -1,4 +1,4 @@
-{"v": 1, "at": "2026-12-28T16:57:47+00:00",
+{"v": 1, "at": "2026-12-28T19:47:35+00:00",
 "p": {
 "aukcje/last/*/accepted_bln": {"w": 100},
 "aukcje/last/*/btc": {"w": 100},
@@ -1823,7 +1823,7 @@
 "tygodnie/t/*/m/etf_btc": {"w": 94},
 "tygodnie/t/*/m/etf_eth": {"w": 94},
 "tygodnie/t/*/m/eth": {"w": 100},
-"tygodnie/t/*/m/fng": {"w": 29},
+"tygodnie/t/*/m/fng": {"w": 33},
 "tygodnie/t/*/m/in": {"w": 100},
 "tygodnie/t/*/m/kr": {"w": 100},
 "tygodnie/t/*/m/sp": {"w": 100},
@@ -1909,7 +1909,7 @@
 "wieloryby/transfery/*/blk": {"w": 100},
 "wieloryby/transfery/*/dir": {"w": 100},
 "wieloryby/transfery/*/exch": {"w": 100},
-"wieloryby/transfery/*/li": {"w": 95},
+"wieloryby/transfery/*/li": {"w": 97},
 "wieloryby/transfery/*/t": {"w": 100},
 "wieloryby/transfery/*/token": {"w": 100},
 "wieloryby/transfery/*/tx": {"w": 100},
