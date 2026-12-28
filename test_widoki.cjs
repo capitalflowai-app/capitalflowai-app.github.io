@@ -40834,7 +40834,7 @@ test('v669: kiedy odświeżać — co 10 s, zaraz po zamknięciu świecy, po bł
 test('v669: pasek notowań otwiera właściwy wykres; rynek bez świec tylko na dniu i tygodniu', () => {
   const M = V669.zrob(), ids = [...html.slice(html.indexOf('const TK_IXO='), html.indexOf('const TK_IXO=') + 600).matchAll(/'(GSPC|IXIC|DJI|GDAXI|FTSE|N225|HSI|SSEC|WIG20)'/g)].map(m => m[1]);
   assert.ok(new Set(ids).size >= 9);
-  for (const [a, b] of [['SPX', 'SPX'], ['DAX', 'GDAXI'], ['UKX', 'FTSE'], ['XAU', 'GOLD'], ['US10Y', 'US10'], ['BTC', 'BTC'], ['DXY', ''], ['VGK', ''], ['constructor', '']]) assert.equal(M.wfTk(a), b, a);
+  for (const [a, b] of [['SPX', 'SPX'], ['DAX', 'GDAXI'], ['UKX', 'FTSE'], ['XAU', 'GOLD'], ['US10Y', 'US10'], ['BTC', 'BTC'], ['DXY', 'DXY'], ['VGK', ''], ['constructor', '']]) assert.equal(M.wfTk(a), b, a);
   for (const m of Object.values(M.WF_TK)) assert.ok(M.WF_M[m], m);
   assert.deepEqual(M.WF_IK.filter(i => M.wfMa('GDAXI', i)), ['1d', '1w']); assert.deepEqual(M.WF_IK.filter(i => M.wfMa('SPX', i)), M.WF_IK);
   for (const [m, x] of Object.entries(M.WF_M)) { assert.ok(x.b || x.h || x.x || x.r || x.u, m); assert.ok(x.g === 'c' || x.n || x.k, m); }
@@ -43251,4 +43251,14 @@ test('v828: rząd Crypto — każda zakładka poza archiwum, teksty w obu język
   G.kafle('defi'); assert.deepEqual(G.zapyt, ['defi2', 'hl-aave']); assert.equal(G.glob.innerHTML, '', 'Global nietknięty'); const rz = G.el.innerHTML; G.api.strona('overview', 'trendy'); G.api.rys(); assert.equal(G.el.innerHTML, rz); G.api.strona('overview', 'crypto');
   const Z = v828Strona('pl', { df2Fees: () => { throw new Error('x'); } }); assert.deepEqual(Z.kafle('defi'), []); assert.ok(Z.err.length > 0 && Z.kafle('whales').length > 1, 'błąd jednej zakładki nie rusza innych');
   for (const e of [G.el, G.glob]) e.L.click({ target: { closest: () => ({ getAttribute: () => 'c-aave' }) } }); assert.deepEqual(G.gd, ['c-aave', 'c-aave']);
+});
+
+test('v830: DXY w „Wykresach” — z pliku kursów, dzień i tydzień, ostatnia liczba ta sama co na pasku', async () => {
+  const d = [], t0 = Date.UTC(2024, 0, 1); for (let i = 0; i < 700; i++) { const x = new Date(t0 + i * 864e5); if (x.getUTCDay() % 6) d.push([x.toISOString().slice(0, 10), 100 + Math.sin(i / 20) * 5]); }
+  const pyt = [], M = V669.zrob({ srv: k => { pyt.push(k); return Promise.resolve({ dxy: d }); } });
+  assert.equal(M.wfTk('DXY'), 'DXY'); assert.deepEqual(M.WF_IK.filter(i => M.wfMa('DXY', i)), ['1d', '1w']); assert.equal(M.wfDec('DXY', 106.2), 2);
+  assert.equal(await M.wfPob('DXY', '1d'), true); assert.deepEqual(pyt, ['rynki']);
+  const X = M.WF.d['DXY|1d']; assert.equal(X.z, 'p'); assert.equal(X.S[X.S.length - 1][4], d[d.length - 1][1]); assert.equal(X.S.length, d.length);
+  assert.equal(await M.wfPob('DXY', '1w'), true); assert.ok(M.WF.d['DXY|1w'].S.length >= 95);
+  for (const L of ['pl', 'en']) assert.ok(html.includes({ pl: '"wf.dxy":"Dolar (DXY)"', en: '"wf.dxy":"Dollar (DXY)"' }[L]));
 });

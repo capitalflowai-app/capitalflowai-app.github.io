@@ -10750,6 +10750,29 @@ def _kr_k_dzien(s):
         return None
 
 
+def dxy_uwagi(ry):
+    """v830: wykres indeksu dolara (rynki.json: dxy) kończy się na dniu ostatnich kursów, ma tę samą liczbę co pasek i nie ma dziur (najdłuższa przerwa od 1999 r. = 5 dni). Najwyżej uwaga."""
+    S = [r for r in (ry.get('dxy') if isinstance(ry, dict) and isinstance(ry.get('dxy'), list) else []) if isinstance(r, list) and len(r) == 2]
+    fx = ry.get('fx') if S and isinstance(ry.get('fx'), dict) else {}
+    N = fx.get('now') if isinstance(fx.get('now'), dict) else {}
+    if not S or not N.get('date'):
+        return []
+    if S[-1][0] != N['date']:
+        return [f"wykres indeksu dolara kończy się na {S[-1][0]}, a kursy są z {N['date']}"]
+    out, x = [], 50.14348112
+    try:
+        for c, w in (('EUR', .576), ('JPY', .136), ('GBP', .119), ('CAD', .091), ('SEK', .042), ('CHF', .036)):
+            x *= float(N['rates'][c]) ** w
+        if abs(x - S[-1][1]) > 0.02:
+            out.append(f'wykres indeksu dolara: {S[-1][1]:.2f}, a z kursów wychodzi {x:.2f}')
+        D = [dt.date.fromisoformat(r[0]) for r in S[-60:]]
+        if any((b - a).days > 5 for a, b in zip(D, D[1:])):
+            out.append('wykres indeksu dolara ma dziurę dłuższą niż 5 dni')
+    except (KeyError, TypeError, ValueError):
+        out.append('wykres indeksu dolara: nieczytelne kursy albo dni')
+    return out
+
+
 def krzywe_kontrola(kr, ry=None, now=None):
     """Plik data/krzywe.json (+ rynki.json) → {'rows': [(etykieta, status, wiek min, dzień, uwaga)], 'uwagi': [...], 'wiersze': [(opis, znak)], 'spojnosc': [...]}; brak pliku albo inna
     wersja = brak wierszy (wiek pliku i brak pliku zgłasza pętla PLIKI). Najwyżej ⚠."""
@@ -18580,7 +18603,7 @@ def kontrola():
         T_ = krzywe_kontrola(files.get('krzywe'), files.get('rynki'))
         for label, st, w, txt, note in T_['rows']:
             R['swiezosc'].append({'zrodlo': label, 'status': st, 'wiek_min': w, 'data': txt, 'uwaga': note})
-        R['uwagi'] += T_['uwagi']
+        R['uwagi'] += T_['uwagi'] + dxy_uwagi(files.get('rynki'))   # v830
         R['zgodnosc']['krzywe'] = {'spojnosc': T_['spojnosc'], 'wiersze': T_['wiersze']} if (T_['rows'] or T_['wiersze']) else None
     except Exception as e:  # noqa
         R['zgodnosc']['krzywe'] = {'blad': str(e)[:120]}

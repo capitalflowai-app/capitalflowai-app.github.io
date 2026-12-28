@@ -163,7 +163,7 @@ ZRODLA_META = {
     'tga': 'skarb-usa', 'rrp': 'ny-fed', 'soma': 'ny-fed', 'tgb': 'ecb', 'ilm': 'ecb', 'm3': 'ecb', 'bop': 'ecb', 'mof': 'mof-japonii',
     # --- banki centralne, MFW, BIS, OECD, Eurostat ---
     'bis': 'bis', 'stopy': 'bis', 'eer': 'bis', 'imf': 'imf', 'cofer': 'imf', 'bilans': 'imf', 'pip': 'imf', 'oecd': 'oecd',
-    'kursy': 'ecb', 'kursy_pln': 'ecb', 'rynki_fx': 'ecb', 'rynki_buba': 'bundesbank', 'snb': 'snb', 'ue': 'eurostat',
+    'kursy': 'ecb', 'kursy_pln': 'ecb', 'rynki_fx': 'ecb', 'rynki_buba': 'bundesbank', 'rynki_dxy': 'ecb', 'snb': 'snb', 'ue': 'eurostat',
     'kanada': 'statcan', 'korea': 'fss-korea', 'spw': 'mf-polska', 'meksyk': 'banxico', 'safe': 'safe-chiny', 'jpx': 'jpx',
     'dolar': 'dolarapi',
     'rosja': ('eurostat', 'bis', 'imf'), 'rosja_ue': 'eurostat', 'rosja_bis': 'bis', 'rosja_imts': 'imf', 'rosja_rez': 'imf', 'rosja_bank': 'cbr',   # v353: Rosja z otwartych źródeł międzynarodowych (te same trzy źródła co dotąd — liczba źródeł nie rośnie)
@@ -17633,7 +17633,7 @@ UST_DNI = 400        # v331 (zb07-06): rentowność USA — wiersze nie starsze 
 FX_ECB_URL = ('https://data-api.ecb.europa.eu/service/data/EXR/D..EUR.SP00.A?startPeriod={od}&endPeriod={do}&format=csvdata')   # v255: zapas —
 #   kursy referencyjne prosto z EBC (pośrednik je tylko przekazuje); 06.10.2026: 29 walut, okno 11 dni ok. 45 KB, 0,6 s
 FX_ECB_OKNO = 10     # v255: dni wstecz od daty — ostatni fixing ≤ data (weekendy, święta TARGET)
-RYNKI_PX = {'fx': 'Frankfurter', 'ust': 'Skarb USA 10L', 'buba': 'Bundesbank 10L'}   # początek komunikatu błędu (strona Źródła)
+RYNKI_PX = {'fx': 'Frankfurter', 'ust': 'Skarb USA 10L', 'buba': 'Bundesbank 10L', 'dxy': 'Indeks dolara'}   # początek komunikatu błędu (strona Źródła)
 
 
 def months_back(d, n):
@@ -17739,6 +17739,50 @@ def fx_z_ecb(today, pobierz=None):
     return r
 
 
+# v830: indeks dolara dzień po dniu do zakładki „Wykresy” (świece giełdy na ten rynek wycofano w lutym 2026). Ten sam wzór i te same kursy referencyjne co liczba DXY na pasku (gDxy).
+# Sprawdzone 28.12.2026 na 7165 fixingach od 1999 r.: największa dobowa zmiana 3,82% (19.12.2008), najdłuższa przerwa 5 dni; szczyt IX 2022 = 114,5.
+DXY_WAGI = (('EUR', .576), ('JPY', .136), ('GBP', .119), ('CAD', .091), ('SEK', .042), ('CHF', .036))
+DXY_STALA = 50.14348112
+DXY_N, DXY_MIN, DXY_DNI = 780, 700, 1130       # notowań w pliku (3 lata), najmniej do przyjęcia, dni pobierane przy pełnym odczycie
+DXY_ZAKRES, DXY_SKOK = (50, 200), .06
+DXY_URL = 'https://data-api.ecb.europa.eu/service/data/EXR/D.USD+JPY+GBP+CAD+SEK+CHF.EUR.SP00.A?startPeriod={od}&endPeriod={do}&format=csvdata&detail=dataonly'
+
+
+def dxy_poziom(rates):
+    """Kursy za 1 USD → poziom indeksu; brak którejkolwiek z sześciu walut = None."""
+    x = DXY_STALA
+    for c, w in DXY_WAGI:
+        v = rates.get(c) if isinstance(rates, dict) else None
+        if not _isnum(v) or v <= 0:
+            return None
+        x *= v ** w
+    return round(x, 4)
+
+
+def dxy_seria(prev, fx, today, pobierz=None):
+    """[[dzień, poziom], …] rosnąco. Zwykle dokłada ostatni fixing z kursów tego przebiegu (bez zapytania); pusta seria albo luka przed poprzednim fixingiem = pełny odczyt z EBC."""
+    P = {}
+    for k in ('1D', 'now'):
+        o = _dict(_dict(fx).get(k))
+        x = dxy_poziom(o.get('rates'))
+        if x is None or not _d(str(o.get('date') or '')):
+            raise ValueError(f'kursy {k}: brak jednej z sześciu walut')
+        P[k] = (o['date'], x)
+    M = {r[0]: r[1] for r in (prev if isinstance(prev, list) else []) if isinstance(r, list) and len(r) == 2 and isinstance(r[0], str) and _d(r[0]) and _isnum(r[1])}
+    if len(M) < DXY_MIN or P['1D'][0] not in M:
+        url = DXY_URL.format(od=(today - datetime.timedelta(days=DXY_DNI)).isoformat(), do=today.isoformat())
+        W = fx_ecb_csv(pobierz(url) if pobierz else get(url, timeout=60)[1])
+        S = {d: dxy_poziom((fx_ecb_dzien({d: v}, d) or {}).get('rates')) for d, v in W.items()}
+        M = {d: x for d, x in S.items() if x is not None}
+        if len(M) < DXY_MIN:
+            raise ValueError(f'za krótka historia kursów ({len(M)} dni)')
+    M.update(P.values())
+    L = [[d, M[d]] for d in sorted(M)][-DXY_N:]
+    if not all(DXY_ZAKRES[0] < x < DXY_ZAKRES[1] for _, x in L) or any(abs(b[1] / a[1] - 1) > DXY_SKOK for a, b in zip(L, L[1:])):
+        raise ValueError('poziom poza zakresem albo skok ponad 6% w dobę')
+    return L
+
+
 def rynki_fx_nota(r):
     """v258 (przegląd v255): kursy z zapasu EBC — notatka w meta z przyczyną (pośrednik nie odpowiadał), w każdym przebiegu, także z pamięci;
     inaczej awaria pośrednika mogłaby trwać niezauważona (zapas działa, błędu brak)."""
@@ -17816,13 +17860,13 @@ def build_rynki(prev=None, today=None):
     def buba():
         return buba_parse(get_json(BUBA_URL.format(f=months_back(today, 13).isoformat()), timeout=60))
 
-    part('fx', fx); part('ust', ust); part('buba', buba)
+    part('fx', fx); part('ust', ust); part('buba', buba); part('dxy', lambda: dxy_seria(prev.get('dxy'), out.get('fx'), today))
     if not out['ok'].get('fx') and 'fx' in out and prev.get('fx_src'):   # v258: poprzednie kursy zostają razem z ich pochodzeniem
         out['fx_src'] = prev['fx_src']
         if prev.get('fx_err'):
             out['fx_err'] = prev['fx_err']
     rynki_fx_nota(out)
-    if not any(out['ok'].values()):
+    if not any(out['ok'][k] for k in ('fx', 'ust', 'buba')):   # v830: indeks dolara liczy się z kursów, sam nie jest źródłem
         raise RuntimeError('żadna część nie odpowiedziała')
     return out
 

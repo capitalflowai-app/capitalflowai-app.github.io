@@ -9172,9 +9172,9 @@ class RynkiV101(unittest.TestCase):
         def gt(url, headers=None, timeout=30):
             calls.append(url)
             return 200, self.XML
-        with mock.patch.object(zd, 'get_json', side_effect=gj), mock.patch.object(zd, 'get', side_effect=gt):
+        with mock.patch.object(zd, 'dxy_seria', return_value=[['2026-09-25', 98.0]]), mock.patch.object(zd, 'get_json', side_effect=gj), mock.patch.object(zd, 'get', side_effect=gt):
             o = zd.build_rynki(None, today=datetime.date(2026, 9, 26))
-        self.assertEqual(o['ok'], {'fx': True, 'ust': True, 'buba': True})
+        self.assertEqual(o['ok'], {'fx': True, 'ust': True, 'buba': True, 'dxy': True})
         self.assertEqual(sorted(o['fx']), ['1D', '1M', '1Q', '1R', '1T', 'now'])
         self.assertEqual(sum(c.endswith('/par-yield-curve-rates-2025.xml') for c in calls), 1, 'poprzedni rok pobrany, gdy go brak')
         self.assertIn('https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/par-yield-curve-rates-2026.xml', calls)
@@ -41334,7 +41334,7 @@ class OdpornoscPrzebieguV331(unittest.TestCase):
 
     # ---------------------------------------------------------------- zb07-04
     def test_main_rynki_czesc_z_bledem_nie_wymusza_przebudowy(self):
-        ok = {'fx': True, 'ust': True, 'buba': False}
+        ok = {'fx': True, 'ust': True, 'buba': False, 'dxy': True}
         for wiek, zapytan in ((10, 0), (30, 0), (59, 0), (61, 1)):
             prev = {'rynki': {'at': _iso(wiek), 'ok': dict(ok), 'errs': {'buba': 'awaria X'}, 'fx': {}, 'ust': [], 'part_at': {}}}
             nowy = {'at': zd.NOW, 'ok': dict(ok)}
@@ -41351,7 +41351,7 @@ class OdpornoscPrzebieguV331(unittest.TestCase):
                 self.assertIs(saved['rynki'], nowy)
 
     def test_main_rynki_zdrowy_plik_zero_zapytan_a_zepsuty_wpis_przebudowa(self):
-        for ok, zapytan in (({'fx': True, 'ust': True, 'buba': True}, 0), ({'fx': True, 'ust': True}, 1), ({'fx': True, 'ust': True, 'buba': 0}, 1), ('x', 1), (None, 1)):
+        for ok, zapytan in (({'fx': True, 'ust': True, 'buba': True, 'dxy': True}, 0), ({'fx': True, 'ust': True, 'buba': True}, 1), ({'fx': True, 'ust': True}, 1), ({'fx': True, 'ust': True, 'buba': 0}, 1), ('x', 1), (None, 1)):
             prev = {'rynki': {'at': _iso(5), 'ok': ok, 'fx': {}, 'ust': []}}
             b = mock.Mock(return_value={'at': zd.NOW, 'ok': {'fx': True, 'ust': True, 'buba': True}})
             with self.subTest(ok=ok), mock.patch.object(zd, 'build_rynki', b):
@@ -41359,7 +41359,7 @@ class OdpornoscPrzebieguV331(unittest.TestCase):
             self.assertEqual(b.call_count, zapytan)
 
     def test_main_rynki_czas_ponowienia_jest_parametrem(self):
-        prev = {'rynki': {'at': _iso(40), 'ok': {'fx': True, 'ust': False, 'buba': True}}}
+        prev = {'rynki': {'at': _iso(40), 'ok': {'fx': True, 'ust': False, 'buba': True, 'dxy': True}}}
         for retry, zapytan in ((30, 1), (45, 0)):
             b = mock.Mock(return_value={'at': zd.NOW, 'ok': {'fx': True, 'ust': True, 'buba': True}})
             with self.subTest(retry=retry), mock.patch.object(zd, 'RYNKI_RETRY', retry), mock.patch.object(zd, 'build_rynki', b):
@@ -41376,12 +41376,12 @@ class OdpornoscPrzebieguV331(unittest.TestCase):
                 return RynkiV101.BUBA
             d = url.split('/v1/')[1].split('?')[0]
             return dict(RynkiV101.FX, date=RynkiV101.FX['date'] if d == 'latest' else min(d, RynkiV101.FX['date']))
-        with mock.patch.object(zd, 'get_json', gj), mock.patch.object(zd, 'get', lambda url, headers=None, timeout=30: (200, RynkiV101.XML)):
+        with mock.patch.object(zd, 'dxy_seria', return_value=[['2026-09-25', 98.0]]), mock.patch.object(zd, 'get_json', gj), mock.patch.object(zd, 'get', lambda url, headers=None, timeout=30: (200, RynkiV101.XML)):
             o = zd.build_rynki(None, today=datetime.date(2026, 9, 26))
             self.assertNotIn('errs', o, 'zdrowy plik bez nowego pola')
             bank[0] = True
             o = zd.build_rynki(None, today=datetime.date(2026, 9, 26))
-        self.assertEqual(o['ok'], {'fx': True, 'ust': True, 'buba': False}); self.assertEqual(list(o['errs']), ['buba']); self.assertIn('awaria Bundesbanku', o['errs']['buba'])
+        self.assertEqual(o['ok'], {'fx': True, 'ust': True, 'buba': False, 'dxy': True}); self.assertEqual(list(o['errs']), ['buba']); self.assertIn('awaria Bundesbanku', o['errs']['buba'])
 
     # ---------------------------------------------------------------- zb07-06
     @staticmethod
@@ -98948,3 +98948,65 @@ class OpcjePelnaDobaV829(unittest.TestCase):
                 zd.df2_opt(j)
             with self.assertRaisesRegex(ValueError, 'pełna doba totalLastFullDay nie pasuje'):
                 zd.df2_opt(self._j(totalLastFullDay=70000000))
+
+
+class WykresDxyV830(unittest.TestCase):
+    """v830: indeks dolara dzień po dniu w rynki.json. Kursy z 23 i 24.12.2026 (EBC)."""
+    R24 = {'EUR': 0.93502, 'JPY': 160.0, 'GBP': 0.78278, 'CAD': 1.4364, 'SEK': 10.2, 'CHF': 0.8648}
+    DZIS = datetime.date(2026, 12, 28)
+
+    def _fx(self, d1='2026-12-23', d0='2026-12-24', **zm):
+        return {'1D': {'date': d1, 'rates': dict(self.R24)}, 'now': {'date': d0, 'rates': {**self.R24, **zm}}}
+
+    def _csv(self, n=800, bez=()):
+        W, d = ['KEY,FREQ,CURRENCY,CURRENCY_DENOM,EXR_TYPE,EXR_SUFFIX,TIME_PERIOD,OBS_VALUE'], datetime.date(2026, 12, 24)
+        while n:
+            if d.weekday() < 5:
+                n -= 1
+                for c, v in {'USD': 1.0695, 'JPY': 171.1, 'GBP': 0.8372, 'CAD': 1.5362, 'SEK': 10.909, 'CHF': 0.9249}.items():
+                    if (d.isoformat(), c) not in bez:
+                        W.append(f'EXR.D.{c}.EUR.SP00.A,D,{c},EUR,SP00,A,{d},{v}')
+            d -= datetime.timedelta(days=1)
+        return '\n'.join(W)
+
+    def test_wzor_i_brak_waluty(self):
+        self.assertAlmostEqual(zd.dxy_poziom({c: 1.0 for c in self.R24}), 50.1435, places=4)
+        self.assertAlmostEqual(sum(w for _, w in zd.DXY_WAGI), 1.0, places=9)
+        self.assertIsNone(zd.dxy_poziom({**self.R24, 'SEK': None})); self.assertIsNone(zd.dxy_poziom({**self.R24, 'CHF': 0})); self.assertIsNone(zd.dxy_poziom(None))
+        h = open('index.html', encoding='utf-8').read()
+        self.assertIn('const DXYW=[' + ','.join(f"['{c}',{w:g}]".replace('0.', '.') for c, w in zd.DXY_WAGI) + '];', h, 'te same wagi co pasek'); self.assertIn(f'{zd.DXY_STALA}*Math.exp', h)
+
+    def test_pelny_odczyt_potem_dopisywanie_bez_zapytan(self):
+        U = []
+        L = zd.dxy_seria(None, self._fx(), self.DZIS, lambda u: U.append(u) or self._csv(bez={('2026-10-07', 'SEK')}))
+        self.assertEqual(len(U), 1); self.assertEqual(len(L), zd.DXY_N); self.assertEqual(L[-1], ['2026-12-24', zd.dxy_poziom(self.R24)])
+        self.assertNotIn('2026-10-07', [r[0] for r in L], 'dzień bez jednej waluty = brak punktu, nie zła liczba'); self.assertEqual(L, sorted(L))
+        bez = mock.Mock(side_effect=AssertionError('bez zapytania'))
+        L2 = zd.dxy_seria(L, self._fx('2026-12-24', '2026-12-28', EUR=0.94), self.DZIS, bez)
+        self.assertEqual((L2[-2][0], L2[-1][0], len(L2)), ('2026-12-24', '2026-12-28', zd.DXY_N)); self.assertGreater(L2[-1][1], L2[-2][1], 'słabsze euro = wyższy indeks')
+        self.assertEqual(zd.dxy_seria(L2, self._fx('2026-12-24', '2026-12-28', EUR=0.94), self.DZIS, bez), L2, 'ten sam fixing drugi raz — bez zmian')
+
+    def test_luka_pobiera_calosc_a_bledy_zostawiaja_poprzednia(self):
+        L = zd.dxy_seria(None, self._fx(), self.DZIS, lambda u: self._csv())
+        n = []
+        zd.dxy_seria(L[:-5], self._fx(), self.DZIS, lambda u: n.append(1) or self._csv()); self.assertEqual(n, [1], 'brak poprzedniego fixingu w serii = pełny odczyt')
+        for a, rx in (((None, self._fx(), self.DZIS, lambda u: self._csv(100)), 'za krótka historia'), ((L, {}, self.DZIS), 'brak jednej z sześciu'), ((L, self._fx(EUR=1.2), self.DZIS), 'skok')):
+            with self.assertRaisesRegex(ValueError, rx):
+                zd.dxy_seria(*a)
+
+    def test_build_rynki_i_awaria_wszystkich_zrodel(self):
+        self.addCleanup(zd.META['errors'].clear)
+        L = zd.dxy_seria(None, self._fx(), self.DZIS, lambda u: self._csv())
+        prev = {'at': '2026-12-28T08:00:00+00:00', 'fx': self._fx(), 'dxy': L, 'part_at': {'dxy': 'x'}}
+        with mock.patch.object(zd, 'get_json', side_effect=RuntimeError('offline')), mock.patch.object(zd, 'get', side_effect=RuntimeError('offline')):
+            with self.assertRaisesRegex(RuntimeError, 'żadna część'):
+                zd.build_rynki(prev, today=self.DZIS)   # seria liczona z poprzednich kursów nie udaje świeżego pliku
+        self.assertIn('rynki_dxy', zd.ZRODLA_META)
+
+    def test_kontrola(self):
+        k = zd._kontrola_mod()
+        L = zd.dxy_seria(None, self._fx(), self.DZIS, lambda u: self._csv())
+        self.assertEqual(k.dxy_uwagi({'fx': self._fx(), 'dxy': L}), []); self.assertEqual(k.dxy_uwagi({'fx': self._fx()}), []); self.assertEqual(k.dxy_uwagi(None), [])
+        self.assertIn('kończy się na 2026-12-23', k.dxy_uwagi({'fx': self._fx(), 'dxy': L[:-1]})[0])
+        self.assertIn('z kursów wychodzi', k.dxy_uwagi({'fx': self._fx(), 'dxy': L[:-1] + [['2026-12-24', 90.0]]})[0])
+        self.assertIn('dziurę', k.dxy_uwagi({'fx': self._fx(), 'dxy': L[:-9] + L[-2:]})[0])
