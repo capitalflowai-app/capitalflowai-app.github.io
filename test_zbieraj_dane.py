@@ -98919,3 +98919,32 @@ class KontrolaSwietaUsaV828(unittest.TestCase):
         k = zd._kontrola_mod(); w = lambda d, t: [x[1] for x in k.pieniadz_usa_kontrola({'rezerwy-fed': {'v': 1, 'asof': d}}, t)['rows']]   # noqa: E731
         T = lambda *a: datetime.datetime(*a, tzinfo=self.U)   # noqa: E731
         self.assertEqual([w('2026-12-16', T(2026, 12, 28, 7, 30)), w('2026-12-16', T(2026, 12, 31, 7, 30)), w('2026-11-18', T(2026, 11, 30, 7, 30))], [['✅'], ['⚠️'], ['⚠️']])
+
+
+class OpcjePelnaDobaV829(unittest.TestCase):
+    """v829: obrót opcjami w DeFi bierze ostatnią pełną dobę (jak opłaty), a nie ruchome 24 godziny. Liczby z odpowiedzi z 28.12.2026."""
+    DNI = (156941739, 180678659, 161008570, 122470420, 134279825, 183786854, 218122254, 91223794, 64565784)   # 19–27.12.2026
+
+    def _j(self, **zm):
+        k = datetime.date(2026, 12, 27); w = [100000000] * 40 + list(self.DNI)
+        j = {'totalDataChart': [[int(datetime.datetime(*(k - datetime.timedelta(days=len(w) - 1 - i)).timetuple()[:3], tzinfo=datetime.timezone.utc).timestamp()), v] for i, v in enumerate(w)],
+             'total24h': 75075871, 'total48hto24h': 91223794, 'total7d': 975457501, 'total14dto7d': 1108197251, 'total30d': 4627455718, 'total60dto30d': 4823982552, 'totalLastFullDay': 64565784,
+             'protocols': [{'name': 'Derive V3 Options', 'total24h': 48842213, 'totalLastFullDay': 48842213, 'total30d': 3619204910}, {'name': 'Aevo Options', 'total24h': 10400095, 'totalLastFullDay': None, 'total30d': 86505042}]}
+        return {**j, **zm}
+
+    def test_pelna_doba_mimo_spoznionego_protokolu(self):
+        with mock.patch.object(zd, 'NOW', '2026-12-28T08:54:00+00:00'):
+            o = zd.df2_opt(self._j())
+            self.assertEqual((o['dzien'], o['o24'], o['o7'], o['o30']), ('2026-12-27', 64565784, 975457501, 4627455718))
+            self.assertEqual(o['top'], [['Derive V3 Options', 48842213, 3619204910], ['Aevo Options', None, 86505042]], 'protokół bez tej doby = brak liczby, nie wczorajsza')
+            bez = self._j(); del bez['totalLastFullDay']
+            with self.assertRaisesRegex(ValueError, 'doba total24h nie pasuje'):
+                zd.df2_opt(bez)   # dawny układ odpowiedzi: dawna reguła
+
+    def test_doba_niedomknieta_czeka_a_niezgodna_to_blad(self):
+        with mock.patch.object(zd, 'NOW', '2026-12-28T08:54:00+00:00'):
+            j = self._j(total24h=200000000)
+            with self.assertRaises(zd.DF2Czeka):
+                zd.df2_opt(j)
+            with self.assertRaisesRegex(ValueError, 'pełna doba totalLastFullDay nie pasuje'):
+                zd.df2_opt(self._j(totalLastFullDay=70000000))

@@ -54312,17 +54312,22 @@ def df2_hacks(j, teraz=None):
 def df2_opt(j):
     """/overview/options (wartość nominalna) → część 'opt': {dzien, o24, o7, o7p, o30, o30p, top: [[nazwa, doba, 30 dób]], t}."""
     W = df2_wykres(j)
-    dzien, i = df2_doba(j, W, df2_dzis())
+    # v829: pełna doba tak jak opłaty (v514) — total24h dolicza protokoły, które nie podały jeszcze tej doby (28.12.2026: 75,1 mln wobec 64,6 mln na wykresie), i nie pasuje do żadnego dnia
+    pole = 'totalLastFullDay' if 'totalLastFullDay' in j else 'total24h'
+    dzien, i = _df2_pelna_doba(j, W, df2_dzis()) if pole == 'totalLastFullDay' else df2_doba(j, W, df2_dzis())
     g = lambda k: df2_num(j.get(k), 0)  # noqa: E731
-    o24, o7, o7p, o30, o30p = g('total24h'), g('total7d'), g('total14dto7d'), g('total30d'), g('total60dto30d')
+    o24, o7, o7p, o30, o30p = g(pole), g('total7d'), g('total14dto7d'), g('total30d'), g('total60dto30d')
     if o24 is None or o30 is None or o30 < o24 or o24 > 1e12:
         raise ValueError('sumy opcji poza przedziałem')
+    t24 = g('total24h')
+    if pole == 'totalLastFullDay' and t24 and o24 < DF2_DOJRZALA * t24:   # doba niedomknięta u źródła: zostaje poprzednia
+        raise DF2Czeka(f'doba {dzien} jeszcze niepełna u źródła ({o24 / 1e6:.1f} mln USD wobec {t24 / 1e6:.1f} mln z ostatnich 24 h)')
     wier = []
     for p in df2_wiersze(j):
         a30 = df2_num(p.get('total30d'), 0)
         nm = re.sub(r'[\x00-\x1f]', '', str(p.get('name') or '')).strip()[:40]
         if a30 and nm:
-            a24 = df2_num(p.get('total24h'), 0)
+            a24 = df2_num(p.get(pole), 0)
             wier.append([nm, round(a24) if a24 is not None else None, round(a30)])
     wier.sort(key=lambda r: -r[2])
     if not wier:
