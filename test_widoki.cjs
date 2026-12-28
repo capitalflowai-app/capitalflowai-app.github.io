@@ -3103,11 +3103,12 @@ const v96src = (() => {
   return {escH, H, I18N, tFor, render};
 })();
 
-test('v96-sources: jedna stopka pod stronami z danymi — tylko przycisk „Źródła” (v126.2: bez podpisu „Data by CoinGecko”), nic więcej', () => {
+test('v96-sources: jedna stopka pod stronami z danymi — przycisk „Źródła” (v126.2: bez podpisu „Data by CoinGecko”) i od v833 konta CapitalFlowAI z kodami QR', () => {
   const f0 = html.indexOf('<footer class="srcfoot" id="srcfoot">'), f1 = html.indexOf('</footer>', f0), foot = html.slice(f0, f1);
   assert.ok(f0 > 0 && f1 > f0 && html.indexOf('<footer') === f0 && html.indexOf('<footer', f0 + 5) < 0, 'dokładnie jedna stopka');
   assert.ok(foot.includes('<button type="button" class="srcfoot-a" data-go="sources">') && foot.includes('<span data-i18n="foot.src"></span>'));
-  assert.ok(!foot.includes('<a ') && !foot.includes('srcfoot-sep') && !/coingecko|Data by/i.test(foot) && !html.includes('srcfoot-cg') && !html.includes('.srcfoot-sep{'), 'v126.2: bez linku, separatora i podpisu dostawcy');
+  assert.deepEqual([...foot.matchAll(/<a [^>]*href="([^"]*)"/g)].map(m => m[1]), ['https://www.instagram.com/capitalflowia/', 'https://x.com/Capitalflowia'], 'linki tylko do naszych kont');
+  assert.ok(!foot.includes('srcfoot-sep') && !/coingecko|Data by/i.test(foot) && !html.includes('srcfoot-cg') && !html.includes('.srcfoot-sep{'), 'v126.2: bez separatora i podpisu dostawcy');
   for (const w of ['SoSoValue', 'DefiLlama', 'CoinMarketCap', 'CoinPaprika', 'Coin Metrics', 'OECD', 'BIS', 'Finnhub', 'Twelve Data', 'TradingView']) assert.ok(!foot.includes(w), 'stopka bez: ' + w);
   // stopka jest ostatnim dzieckiem .app, po przeglądzie (GLOBAL, CRYPTO, TRENDY), po stronach i ustawieniach — CSS ukrywa ją na Ustawieniach, na stronie Źródła i w Metodologii
   for (const id of ['id="crypto"', 'id="rail"', 'id="settings"', 'id="page-sources"', 'id="page-method"', 'id="global"', 'id="trendy"']) assert.ok(html.indexOf(id) > 0 && html.indexOf(id) < f0, id);
@@ -6620,14 +6621,14 @@ test('v126.2-zrodla: słowniki — wartość skuteczna KAŻDEGO klucza w każdym
   assert.ok(E.pl['zr2.legal'].includes('organizacji międzynarodowych, regulatorów rynku, giełd, serwisów zbierających dane rynkowe') && E.en['zr2.legal'].includes('market-data aggregators'), 'zdanie o źródłach pełne (kategorie, bez nazw)');
 });
 
-test('v126.2-zrodla: znaczniki strony poza skryptem (tekst, title / aria-label / alt / placeholder, tytuł i opisy meta) bez nazw źródeł; stopka = sam przycisk „Źródła”', () => {
+test('v126.2-zrodla: znaczniki strony poza skryptem (tekst, title / aria-label / alt / placeholder, tytuł i opisy meta) bez nazw źródeł; stopka z przyciskiem „Źródła”', () => {
   const S = G126.segs([{k: 'html', v: G126.MARK, id: 'znaczniki'}]), bad = [];
   for (const [s, w] of S) { const h = G126_NAMES.check(s, 'pl'); if (h.length) bad.push(w + ': ' + h[0]); }
   for (const m of G126.MARK.matchAll(/<meta\s+(?:name|property)="(description|og:title|og:description|twitter:title|twitter:description)"\s+content="([^"]*)"/g)) { const h = G126_NAMES.check(m[2], 'pl'); if (h.length) bad.push('meta ' + m[1] + ': ' + h[0]); }
   const ti = /<title>([^<]*)<\/title>/.exec(G126.MARK); if (ti && G126_NAMES.check(ti[1], 'pl').length) bad.push('title: ' + ti[1]);
   assert.deepEqual(bad, [], 'nazwy w znacznikach');
   const f0 = html.indexOf('<footer class="srcfoot" id="srcfoot">'), foot = html.slice(f0, html.indexOf('</footer>', f0));
-  assert.ok(f0 > 0 && !foot.includes('<a ') && foot.includes('data-go="sources"'), 'stopka: tylko przycisk „Źródła”');
+  assert.ok(f0 > 0 && foot.split('<a ').length === 3 && foot.includes('data-go="sources"'), 'stopka: przycisk „Źródła” i dwa linki do naszych kont (v833)');
 });
 
 test('v126.2-zrodla: filtr GT_PROV — zdania z plików silnika (po polsku) z nazwą dostawcy albo wydawcy nie trafiają na stronę', () => {
@@ -43261,4 +43262,56 @@ test('v830: DXY w „Wykresach” — z pliku kursów, dzień i tydzień, ostatn
   const X = M.WF.d['DXY|1d']; assert.equal(X.z, 'p'); assert.equal(X.S[X.S.length - 1][4], d[d.length - 1][1]); assert.equal(X.S.length, d.length);
   assert.equal(await M.wfPob('DXY', '1w'), true); assert.ok(M.WF.d['DXY|1w'].S.length >= 95);
   for (const L of ['pl', 'en']) assert.ok(html.includes({ pl: '"wf.dxy":"Dolar (DXY)"', en: '"wf.dxy":"Dollar (DXY)"' }[L]));
+});
+
+// v833: odczyt kodu QR w wersji 3 (29 × 29 pól) z rysunku „Mx yhNv1h-Nz” z marginesem 4 pól: narożniki, format (poziom i maska), dane bajtowe → tekst
+function v833Qr(d) {
+  const W = 37, M = Array.from({length: W}, () => Array(W).fill(0));
+  for (const m of d.matchAll(/M(\d+) (\d+)h(\d+)v1h-\d+z/g)) for (let i = 0; i < +m[3]; i++) M[+m[2]][+m[1] + i] = 1;
+  for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) if (Math.min(x, y) < 4 || Math.max(x, y) > 32) assert.equal(M[y][x], 0, 'biały margines');
+  const N = 29, q = (y, x) => M[y + 4][x + 4];
+  for (const [y, x] of [[0, 0], [0, 22], [22, 0]]) for (let i = 0; i < 7; i++) for (let j = 0; j < 7; j++) { const r = Math.max(Math.abs(i - 3), Math.abs(j - 3)); assert.equal(q(y + i, x + j), r === 2 ? 0 : 1, 'narożnik'); }
+  let f = 0; for (const x of [0, 1, 2, 3, 4]) f = f << 1 | q(8, x);
+  f ^= 0b10101; const ec = f >> 3, mask = f & 7;
+  const mk = [(y, x) => (y + x) % 2, y => y % 2, (y, x) => x % 3, (y, x) => (y + x) % 3, (y, x) => ((y >> 1) + Math.floor(x / 3)) % 2, (y, x) => y * x % 2 + y * x % 3, (y, x) => (y * x % 2 + y * x % 3) % 2, (y, x) => ((y + x) % 2 + y * x % 3) % 2][mask];
+  const stale = (y, x) => y < 9 && x < 9 || y < 9 && x > N - 9 || y > N - 9 && x < 9 || y === 6 || x === 6 || Math.abs(y - 22) < 3 && Math.abs(x - 22) < 3;
+  const B = []; let gora = true;
+  for (let c = N - 1; c > 0; c -= 2) { if (c === 6) c--; for (let i = 0; i < N; i++) { const y = gora ? N - 1 - i : i; for (const x of [c, c - 1]) if (!stale(y, x)) B.push(q(y, x) ^ (mk(y, x) === 0 ? 1 : 0)); } gora = !gora; }
+  const K = []; for (let i = 0; i + 8 <= B.length; i += 8) K.push(parseInt(B.slice(i, i + 8).join(''), 2));
+  const [bl, n] = {1: [1, 55], 0: [1, 44], 3: [2, 17], 2: [2, 13]}[ec], D = [];   // poziom L, M, Q, H: bloki × bajty danych
+  for (let b = 0; b < bl; b++) for (let i = 0; i < n; i++) D.push(K[i * bl + b]);
+  const s = D.map(v => v.toString(2).padStart(8, '0')).join(''), ile = parseInt(s.slice(4, 12), 2); assert.equal(s.slice(0, 4), '0100', 'zapis bajtowy');
+  let o = ''; for (let i = 0; i < ile; i++) o += String.fromCharCode(parseInt(s.slice(12 + i * 8, 20 + i * 8), 2)); return o;
+}
+
+test('v833: stopka — linki do naszych kont w nowej karcie, kody QR tylko po kliknięciu, czarne na białym, bez niczego z obcych stron', () => {
+  const f0 = html.indexOf('<footer class="srcfoot" id="srcfoot">'), foot = html.slice(f0, html.indexOf('</footer>', f0)), D = v96src.I18N;
+  for (const [u, k, n] of [['https://www.instagram.com/capitalflowia/', 'soc.ig', 'Instagram'], ['https://x.com/Capitalflowia', 'soc.x', 'X']]) {
+    const a = new RegExp('<a class="srcfoot-a" href="' + u.replace(/[.]/g, '\\.') + '" target="_blank" rel="noopener noreferrer" data-i18n-aria="' + k + '"><svg [^>]*aria-hidden="true">.*?</svg>' + n + '</a>').exec(foot);
+    assert.ok(a, n); for (const l of ['pl', 'en']) assert.ok(D[l][k].startsWith(n + ':'), 'nazwa dla czytnika zaczyna się od widocznego tekstu');
+  }
+  assert.ok(!/<(img|script|iframe|link)\b/.test(foot) && !/ on[a-z]+=/.test(foot) && foot.split('http').length === 3, 'nic wczytywanego z zewnątrz');
+  assert.ok(/<button type="button" class="srcfoot-a" id="soc-b" aria-expanded="false" aria-controls="soc-qr">/.test(foot) && /<div class="soc-qr" id="soc-qr" role="group" data-i18n-aria="soc\.qr" hidden>/.test(foot), 'na początku schowane');
+  assert.deepEqual([D.pl['soc.qr'], D.en['soc.qr']], ['Kody QR', 'QR codes']);
+  const Q = [...foot.matchAll(/<figure><svg viewBox="0 0 37 37" shape-rendering="crispEdges" role="img" data-i18n-aria="(soc\.qr\.\w+)"><path fill="#fff" d="M0 0h37v37H0z"\/><path fill="#000" d="([^"]+)"\/><\/svg><figcaption>(\w+)<\/figcaption><\/figure>/g)];
+  assert.deepEqual(Q.map(q => [q[1], q[3]]), [['soc.qr.ig', 'Instagram'], ['soc.qr.x', 'X']]);
+  // pola kodu z rysunku: trzy narożniki, biały margines 4 pól i — w pasku formatu i danych — dokładnie nasz adres
+  for (const [q, u] of [[Q[0], 'https://www.instagram.com/capitalflowia/'], [Q[1], 'https://x.com/Capitalflowia']]) assert.equal(v833Qr(q[2]), u);
+  assert.ok(html.includes('@media (max-width:1280px){.trp:not([hidden])~.srcfoot{margin-top:0;'), 'węższe okno: stopka TRENDÓW we własnym wierszu');
+  assert.ok(html.includes('.soc-qr svg{display:block;width:148px;height:148px;') && html.includes('background:#fff}'), '148 px = 4 px na pole');
+});
+
+test('v833: przycisk „Kody QR” pokazuje i chowa, Escape i kliknięcie obok chowają', () => {
+  const a = html.indexOf('/* v833: kody QR w stopce'), b = html.indexOf('/* v153: strzałka „Na górę”', a); assert.ok(a > 0 && b > a);
+  const p = {hidden: true}, A = {}, S = {}; let fok = 0;
+  const g = {setAttribute: (k, v) => { A[k] = v; }, focus: () => { fok++; }};
+  new Function('$', 'document', html.slice(a, b))(q => q === '#soc-qr' ? p : q === '#soc-b' ? g : null, {addEventListener: (n, f) => { S[n] = f; }});
+  const klik = w => S.click({target: {closest: q => w.includes(q) ? {} : null}});
+  klik(['#soc-b']); assert.deepEqual([p.hidden, A['aria-expanded']], [false, 'true']);
+  klik(['#soc-qr']); assert.equal(p.hidden, false, 'kliknięcie w kod niczego nie chowa');
+  klik(['#soc-b']); assert.deepEqual([p.hidden, A['aria-expanded']], [true, 'false']);
+  klik([]); assert.equal(p.hidden, true, 'kliknięcie obok nie otwiera');
+  klik(['#soc-b']); klik([]); assert.equal(p.hidden, true);
+  klik(['#soc-b']); S.keydown({key: 'a'}); assert.equal(p.hidden, false); S.keydown({key: 'Escape'}); assert.deepEqual([p.hidden, fok], [true, 1]);
+  S.keydown({key: 'Escape'}); assert.equal(fok, 1);
 });
