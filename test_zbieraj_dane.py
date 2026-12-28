@@ -63994,6 +63994,20 @@ class ChinyTwV400(unittest.TestCase):
         with mock.patch.object(zd, 'get_bytes_maks', _v400_swiat([])):
             with self.assertRaises(ValueError): zd.ctw_csi(None, _V400_NOW + datetime.timedelta(days=30))   # ostatnia sesja sprzed 31 dni
 
+    def test_v832_starsza_odpowiedz_nie_cofa_daty(self):
+        """v832: 28.12.2026 wydawca CSI 300 oddał na chwilę listę bez dwóch ostatnich sesji — kafelek pokazywał kurs z 25.12 z datą 24.12."""
+        with mock.patch.object(zd, 'get_bytes_maks', _v400_swiat([])):
+            c, s, t, k = (f(None, _V400_NOW) for f in (zd.ctw_csi, zd.ctw_sh, zd.ctw_tw, zd.ctw_cn))
+        with mock.patch.object(zd, 'get_bytes_maks', _v400_swiat([], csi=_v400_csi_odp(list(_V400_CSI)[:-2]), shibor=_v400_shibor_odp(sorted(_V400_SHIBOR, key=lambda r: str(r[0]))[:-1]),
+                                                                 pc=_v400_pc_odp(sorted(_V400_PC, key=lambda r: str(r[0]))[:-1]))):
+            c2, s2, t2 = zd.ctw_csi(c, _V400_NOW), zd.ctw_sh(s, _V400_NOW), zd.ctw_tw(t, _V400_NOW)
+        for a, b in ((c, c2), (s, s2), (t['pc'], t2['pc'])):
+            self.assertEqual((b['asof'], b['h']), (a['asof'], a['h'])); self.assertEqual(b['asof'], b['h'][-1][0])
+        nast = {'asof': '2026-10-19', 'g': t['in']['g'], 'h': t['in']['h'] + [['2026-10-19', 1, 2, 3]]}
+        with mock.patch.object(zd, 'get_bytes_maks', _v400_swiat([])):
+            self.assertEqual(zd.ctw_tw(dict(t, **{'in': nast}), _V400_NOW)['in'], nast, 'pozycje nie cofają się o sesję')
+            nk = dict(k, asof='2026-10-17'); self.assertIs(zd.ctw_cn(nk, _V400_NOW), nk, 'krzywa nie cofa się o dzień')
+
     # ---------------------------------------------------------------- zapytania: limity
     def test_zapytanie_gzip_limit_rozmiaru_i_budzet_czasu(self):
         import gzip, time

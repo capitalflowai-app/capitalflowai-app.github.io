@@ -52096,7 +52096,7 @@ def ctw_cn(pk, now):
     if (dzis - L).days > CTW_CN_STARE:
         raise ValueError(f'krzywa Chin: ostatni dzień {L} sprzed {(dzis - L).days} dni (źródło stoi)')
     pk = pk if isinstance(pk, dict) else {}
-    if pk.get('asof') == L.isoformat() and isinstance(pk.get('now'), dict) and set(pk['now']) == {l for l, _ in CTW_LAB}:
+    if str(pk.get('asof') or '') >= L.isoformat() and isinstance(pk.get('now'), dict) and set(pk['now']) == {l for l, _ in CTW_LAB}:
         return pk
     now_c = ctw_cm_doba(L, dzis)
     pas, prev_c = None, None
@@ -52135,7 +52135,8 @@ def ctw_sh(pk, now):
     if (dzis - L).days > CTW_CN_STARE:
         raise ValueError(f'Shibor: ostatni dzień {L} sprzed {(dzis - L).days} dni (źródło stoi)')
     pk = pk if isinstance(pk, dict) else {}
-    return {'asof': L.isoformat(), 'h': ctw_scal(pk.get('h'), nowe)}
+    h = ctw_scal(pk.get('h'), nowe)   # v832: wydawca bywa na chwilę do tyłu (CSI 300, 28.12.2026: lista bez dwóch ostatnich sesji) — data = ostatni wiersz historii, nie odpowiedzi
+    return {'asof': h[-1][0], 'h': h}
 
 
 # ---------------------------------------------------------------- tw: Tajwan ----------------------------------------------------------------
@@ -52230,8 +52231,12 @@ def ctw_tw(pk, now):
         raise ValueError(f'Tajwan: ostatnia sesja {min(L, di)} sprzed {(dzis - min(L, di)).days} dni (źródło stoi)')
     pi = pk.get('in') if isinstance(pk.get('in'), dict) else {}
     ph = pk.get('pc') if isinstance(pk.get('pc'), dict) else {}
-    return {'pc': {'asof': L.isoformat(), 'h': ctw_scal(ph.get('h'), pc)},
-            'in': {'asof': di.isoformat(), 'g': g, 'h': ctw_scal(pi.get('h'), [[di.isoformat(), g['d'][1], g['t'][1], g['f'][1]]])}}
+    hp = ctw_scal(ph.get('h'), pc)
+    if isinstance(pi.get('g'), dict) and set(pi['g']) == set(g) and str(pi.get('asof') or '') > di.isoformat():
+        nin = pi   # v832: starsza odpowiedź nie cofa pozycji
+    else:
+        nin = {'asof': di.isoformat(), 'g': g, 'h': ctw_scal(pi.get('h'), [[di.isoformat(), g['d'][1], g['t'][1], g['f'][1]]])}
+    return {'pc': {'asof': hp[-1][0], 'h': hp}, 'in': nin}
 
 
 
@@ -52289,7 +52294,8 @@ def ctw_csi(pk, now):
     if (dzis - L).days > CTW_CSI_STARE:
         raise ValueError(f'CSI 300: ostatnia sesja {L} sprzed {(dzis - L).days} dni (źródło stoi)')
     pk = pk if isinstance(pk, dict) else {}
-    return {'asof': L.isoformat(), 'h': ctw_scal(pk.get('h'), nowe)}
+    h = ctw_scal(pk.get('h'), nowe)   # v832: wydawca bywa na chwilę do tyłu (CSI 300, 28.12.2026: lista bez dwóch ostatnich sesji) — data = ostatni wiersz historii, nie odpowiedzi
+    return {'asof': h[-1][0], 'h': h}
 
 
 # ---------------------------------------------------------------- budowa pliku ----------------------------------------------------------------
