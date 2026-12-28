@@ -99049,3 +99049,29 @@ class WykresDxyV830(unittest.TestCase):
         self.assertIn('kończy się na 2026-12-23', k.dxy_uwagi({'fx': self._fx(), 'dxy': L[:-1]})[0])
         self.assertIn('z kursów wychodzi', k.dxy_uwagi({'fx': self._fx(), 'dxy': L[:-1] + [['2026-12-24', 90.0]]})[0])
         self.assertIn('dziurę', k.dxy_uwagi({'fx': self._fx(), 'dxy': L[:-9] + L[-2:]})[0])
+
+
+class AiOdmianaKrajowV834(unittest.TestCase):
+    """v834: model napisał „W Brazylia w ostatnich pięciu dniach…” (28.12.2026) — nazwa kraju w mianowniku po „w”, „do”, „z” poprawiana sama."""
+
+    def setUp(self):
+        sys_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'narzedzia')
+        spec = importlib.util.spec_from_file_location('ai_dzis_v834', os.path.join(sys_path, 'ai_dzis.py'))
+        self.D = importlib.util.module_from_spec(spec); spec.loader.exec_module(self.D)
+
+    def test_mianownik_po_przyimku(self):
+        for a, b in (('W Brazylia w ostatnich pięciu dniach do 18 grudnia 2,8 mld USD wypłynęło z kraju.', 'W Brazylii w ostatnich pięciu dniach do 18 grudnia 2,8 mld USD wypłynęło z kraju.'),
+                     ('Kapitał płynął do Turcja i z Polska.', 'Kapitał płynął do Turcji i z Polski.'), ('W Tajwan kupili akcje.', 'Na Tajwanie kupili akcje.'), ('w Indie', 'w Indiach'),
+                     ('W Strefa euro stopa wynosi 2,75%.', 'W strefie euro stopa wynosi 2,75%.'), ('z Tajwan', 'z Tajwanu')):
+            self.assertEqual(self.D.popraw(a, 'pl'), b)
+
+    def test_dobry_tekst_bez_zmian(self):
+        for x in ('W Brazylii i w Turcji, a także w Indiach i na Tajwanie.', 'Brazylia i Turcja: 5 ostatnich dni.', 'Napłynęło na Tajwan 2 mld USD.', 'Polska dostała 15,9 mld euro.', 'Inwestorzy z Indii, z Polski i do strefy euro.'):
+            self.assertEqual(self.D.popraw(x, 'pl'), x)
+        self.assertEqual(self.D.popraw('In Brazil, do Brazylia', 'en'), 'In Brazil, do Brazylia')
+
+    def test_wszystkie_teksty(self):
+        for n in ('stopy', 'usa'):   # ai_polska korzysta z ai_usa
+            spec = importlib.util.spec_from_file_location(f'ai_{n}_v834', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'narzedzia', f'ai_{n}.py'))
+            m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+            self.assertEqual(m.popraw('W Polska rośnie, w Strefa euro spada.'), 'W Polsce rośnie, w strefie euro spada.'); self.assertIsNone(m.popraw(None))

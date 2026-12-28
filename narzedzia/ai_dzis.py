@@ -147,15 +147,25 @@ BTC_CZAS = {'spadły': 'spadł', 'wzrosły': 'wzrósł', 'urosły': 'urósł', '
 RX_BTC = re.compile(r'\b([Bb])itcoiny((?: [^\s,.;]+){0,5}?) (' + '|'.join(BTC_CZAS) + r')\b')
 RX_BTC_ALE = re.compile(r'(\b[Bb]itcoin [^.;!?]*?, (?:ale|lecz|jednak)(?: (?!akcje|obligacje|ceny|kryptowaluty|indeksy|fundusze)[^\s,.;]+){0,6}?) (' + '|'.join(BTC_CZAS) + r')\b')
 
+# v834: nazwa kraju w mianowniku po „w”, „do”, „z” (28.12.2026: „W Brazylia w ostatnich pięciu dniach…”) → (miejscownik, dopełniacz)
+KRAJ_ODM = {'Brazylia': ('Brazylii', 'Brazylii'), 'Turcja': ('Turcji', 'Turcji'), 'Polska': ('Polsce', 'Polski'), 'Indie': ('Indiach', 'Indii'), 'Tajwan': ('Tajwanie', 'Tajwanu'),
+            'strefa euro': ('strefie euro', 'strefy euro'), 'Strefa euro': ('strefie euro', 'strefy euro')}
+RX_KRAJ_M = re.compile(r'\b([Ww]|[Dd]o|[Zz]) (' + '|'.join(KRAJ_ODM) + r')\b')
+
+
+def odmien(t):
+    return RX_KRAJ_M.sub(lambda m: f'{m[1]} {KRAJ_ODM[m[2]][m[1] not in "Ww"]}', t)
+
 
 def popraw(tekst, jz):
-    """v652: drobne, pewne poprawki zapisu. EN: „1,9%” → „1.9%”, „18.12” → „18 December”; PL: „w ostatnich pięciu dni” → „dniach”, v658: „w Tajwanie” → „na Tajwanie”, v662: „bitcoiny spadły” → „bitcoin spadł”, v777: „w 22 poprzednich sesjach” → „ostatnich”."""
+    """v652: drobne, pewne poprawki zapisu. EN: „1,9%” → „1.9%”, „18.12” → „18 December”; PL: „w ostatnich pięciu dni” → „dniach”, v658: „w Tajwanie” → „na Tajwanie”, v662: „bitcoiny spadły” → „bitcoin spadł”, v777: „w 22 poprzednich sesjach” → „ostatnich”, v834: „W Brazylia” → „W Brazylii”."""
     if not isinstance(tekst, str):
         return tekst
     if jz == 'en':
         tekst = RX_POPRZ[True].sub(lambda m: 'Last' if m[1] == 'P' else 'last', re.sub(r'(?<=\d),(?=\d(?!\d))', '.', tekst))
         return re.sub(r'(?<![\d.,])(\d{2})\.(0[1-9]|1[0-2])(?![\d%]|[.,]\d)', lambda m: f'{int(m[1])} {MIES_EN[int(m[2]) - 1]}' if 1 <= int(m[1]) <= 31 else m[0], tekst)
     tekst = RX_POPRZ[False].sub(lambda m: ('O' if m[1] == 'P' else 'o') + 'statni' + m[2], tekst)
+    tekst = odmien(tekst)   # przed „w Tajwanie” → „na Tajwanie”
     tekst = re.sub(r'\b([Ww]) Tajwanie\b', lambda m: ('Na' if m[1] == 'W' else 'na') + ' Tajwanie', tekst)
     tekst = re.sub(r'\b([Ww]) ostatnich (\w+) dni\b', r'\1 ostatnich \2 dniach', tekst)
     tekst = re.sub(r'\b([Ww]) tych samych dni\b', r'\1 tych samych dniach', tekst)

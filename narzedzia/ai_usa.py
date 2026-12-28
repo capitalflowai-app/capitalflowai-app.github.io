@@ -202,7 +202,7 @@ def ocena(t, F, en=False, tematy=None, stany=('r', 'd'), min_zn=80, obce=None):
 def popraw(t, en=False):
     """Pewne poprawki zapisu: po angielsku kropka dziesiętna i „US” zamiast „U.S.” w środku zdania (kropka udawałaby koniec zdania)."""
     if not en or not isinstance(t, str):
-        return t
+        return D.odmien(t) if isinstance(t, str) else t   # v834
     return re.sub(r'(?<=\d),(?=\d{1,2}(?:%| trillion| billion))', '.', re.sub(r'\bU\.S\.(?=\s+(?:[a-z]|Treasur))', 'US', t))
 
 

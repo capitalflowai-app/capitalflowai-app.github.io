@@ -99,7 +99,7 @@ def popraw(t, en=False):
     if en:
         t = re.sub(r'\binflation rate\b', 'inflation', t)
         return re.sub(r'(?<=\d),(?=\d{1,3}(?:%| percentage| pp))', '.', t)
-    return re.sub(r'\b([Ss])topa inflacji\b', lambda m: 'Inflacja' if m[1] == 'S' else 'inflacja', t)
+    return re.sub(r'\b([Ss])topa inflacji\b', lambda m: 'Inflacja' if m[1] == 'S' else 'inflacja', D.odmien(t))   # v834
 
 
 def ocena(t, K, en=False, min_zn=40):
