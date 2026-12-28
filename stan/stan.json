@@ -1,0 +1,140 @@
+{
+ "portale": {
+  "telegram": {
+   "tematy": {
+    "stopy": {
+     "kiedy": "2026-12-28T17:54:00+00:00",
+     "odcisk": "acad85623cdd02f03dfd",
+     "grupa": "stopy",
+     "link": "https://t.me/capitalflowia/8"
+    },
+    "rezerwy": {
+     "kiedy": "2026-12-28T17:54:00+00:00",
+     "odcisk": "d10270fb1603578577e8",
+     "grupa": "waluty",
+     "link": "https://t.me/capitalflowia/15"
+    },
+    "kalendarz": {
+     "kiedy": "2026-12-28T17:55:00+00:00",
+     "odcisk": "47275f54f366c3ecf693",
+     "grupa": "kalendarz",
+     "link": "https://t.me/capitalflowia/30"
+    },
+    "zagranica-usa": {
+     "kiedy": "2026-12-28T17:54:00+00:00",
+     "odcisk": "3d24a2e318af551e3c2d",
+     "grupa": "przeplywy",
+     "link": "https://t.me/capitalflowia/11"
+    },
+    "gotowka": {
+     "kiedy": "2026-12-28T17:54:00+00:00",
+     "odcisk": "35b321d04b892c0a750e",
+     "grupa": "przeplywy",
+     "link": "https://t.me/capitalflowia/7"
+    },
+    "etf-krypto": {
+     "kiedy": "2026-12-28T17:55:00+00:00",
+     "odcisk": "005551d525660e589321",
+     "grupa": "krypto",
+     "link": "https://t.me/capitalflowia/20"
+    },
+    "rezerwy-walut": {
+     "kiedy": "2026-12-28T17:53:00+00:00",
+     "odcisk": "1e21186c6fe98dc9551e",
+     "grupa": "waluty",
+     "link": "https://t.me/capitalflowia/2"
+    },
+    "dlug-usa": {
+     "kiedy": "2026-12-28T17:54:00+00:00",
+     "odcisk": "b028183e2f56dc0944ea",
+     "grupa": "obligacje",
+     "link": "https://t.me/capitalflowia/12"
+    },
+    "etf-btc": {
+     "kiedy": "2026-12-28T17:54:00+00:00",
+     "odcisk": "005551d525660e589321",
+     "grupa": "krypto",
+     "link": "https://t.me/capitalflowia/18"
+    },
+    "btc-zakres": {
+     "kiedy": "2026-12-28T17:55:00+00:00",
+     "odcisk": "",
+     "grupa": "krypto",
+     "link": "https://t.me/capitalflowia/21"
+    },
+    "btc-strefy": {
+     "kiedy": "2026-12-28T17:55:00+00:00",
+     "odcisk": "",
+     "grupa": "krypto",
+     "link": "https://t.me/capitalflowia/24"
+    },
+    "btc-likwidacje": {
+     "kiedy": "2026-12-28T17:55:00+00:00",
+     "odcisk": "",
+     "grupa": "krypto",
+     "link": "https://t.me/capitalflowia/27"
+    },
+    "gieldy": {
+     "kiedy": "2026-12-28T18:45:51.427494+00:00",
+     "odcisk": "7e38e6506d18cf9ec7f7",
+     "grupa": "akcje",
+     "link": "https://t.me/capitalflowia/33"
+    },
+    "waluty": {
+     "kiedy": "2026-12-28T19:07:12.134351+00:00",
+     "odcisk": "d157b2ac90a76e2000e1",
+     "grupa": "waluty",
+     "link": "https://t.me/capitalflowia/35"
+    }
+   },
+   "posty": [
+    {
+     "kiedy": "2026-12-28T18:45:51.427494+00:00",
+     "co": "gieldy",
+     "link": "https://t.me/capitalflowia/33"
+    },
+    {
+     "kiedy": "2026-12-28T19:07:12.134351+00:00",
+     "co": "waluty",
+     "link": "https://t.me/capitalflowia/35"
+    }
+   ]
+  },
+  "x": {
+   "tematy": {
+    "gotowka": {
+     "kiedy": "2026-12-28T17:00:00+00:00",
+     "odcisk": "35b321d04b892c0a750e",
+     "grupa": "przeplywy",
+     "link": "opublikowany"
+    },
+    "zagranica-usa": {
+     "kiedy": "2026-12-29T16:00:00+00:00",
+     "odcisk": "3d24a2e318af551e3c2d",
+     "grupa": "przeplywy",
+     "link": "zaplanowany w Bufferze"
+    }
+   },
+   "posty": []
+  },
+  "instagram": {
+   "tematy": {
+    "rezerwy-walut": {
+     "kiedy": "2026-12-28T17:00:00+00:00",
+     "odcisk": "1e21186c6fe98dc9551e",
+     "grupa": "waluty",
+     "link": "opublikowany"
+    },
+    "dlug-usa": {
+     "kiedy": "2026-12-29T16:00:00+00:00",
+     "odcisk": "b028183e2f56dc0944ea",
+     "grupa": "obligacje",
+     "link": "zaplanowany w Bufferze"
+    }
+   },
+   "posty": []
+  }
+ },
+ "bledy": {},
+ "klucze": {}
+}

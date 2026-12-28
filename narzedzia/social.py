@@ -1,0 +1,391 @@
+#!/usr/bin/env python3
+"""Automat Telegrama, X i Instagrama. Dziala na serwerze GitHuba, wiec zaden komputer nie musi byc wlaczony.
+
+Uzycie:
+  social.py pora        wypisuje „tak", gdy ktorys portal moze teraz dostac post (szybkie, bez internetu)
+  social.py podglad     jeden przebieg bez wysylania
+  social.py wyslij      jeden przebieg naprawde: najwyzej jeden post na kazdy portal
+  social.py sprawdz     czy klucze dzialaja (niczego nie wysyla)
+Plik PROBA w galezi: nastepny przebieg narysuje podane tematy (pusty = wszystkie) do stan/proba, niczego nie wysle i usunie ten plik.
+
+Zasady: post tylko z dwiema grafikami i tylko przy nowych danych. Przed wyslaniem zapisuje zamiar w repozytorium, wiec po awarii nigdy nie wysle
+drugi raz tego samego. Blad jednego portalu albo tematu nie zatrzymuje reszty. Wylacznik: plik STOP (pusty = wszystko, albo nazwy portali).
+Ten sam skrypt moze zastapic serwer na Macu: oba korzystaja z tego samego zapisu w repozytorium, wiec sie nie dubluja.
+"""
+import datetime as dt, hashlib, json, os, pathlib, re, subprocess, sys, tempfile, time, traceback, zoneinfo
+
+import portale as P
+
+KAT = pathlib.Path(__file__).resolve().parent.parent
+STAN, LOG, STOP, KOL, PROBA = KAT / 'stan/stan.json', KAT / 'stan/dziennik.log', KAT / 'STOP', KAT / 'kolejka', KAT / 'PROBA'
+PL = zoneinfo.ZoneInfo('Europe/Warsaw')
+# okna: w kazdym najwyzej jeden post z danych (godziny polskie); przerwa: najmniej godzin miedzy postami; temat: najmniej godzin, zanim temat wroci na ten portal
+PLAN = {'telegram': {'okna': [(h, h + 1) for h in range(8, 23)], 'dzien': 10, 'przerwa': .8, 'temat': 20, 'klucz': 'TELEGRAM_KEY'},
+        'x': {'okna': [(9, 13), (13, 17.5), (17.5, 22)], 'dzien': 3, 'przerwa': 2.5, 'temat': 68, 'klucz': 'BUFFER_KEY'},
+        'instagram': {'okna': [(17, 22)], 'dzien': 1, 'przerwa': 12, 'temat': 140, 'klucz': 'BUFFER_KEY'}}
+NOWINY = {'x': {'dzien': 2, 'godz': (8, 22)}, 'instagram': {'dzien': 1, 'godz': (10, 16)}}  # na Telegram wiadomosci wysyla od razu Mac
+PROB = 5
+
+
+def teraz():
+    return dt.datetime.now(dt.timezone.utc)
+
+
+def lok(iso):
+    return dt.datetime.fromisoformat(iso.replace('Z', '+00:00')).astimezone(PL)
+
+
+def godz_od(iso):
+    return (teraz() - dt.datetime.fromisoformat(iso.replace('Z', '+00:00'))).total_seconds() / 3600
+
+
+def odcisk(d):
+    return hashlib.sha256(json.dumps(d, ensure_ascii=False, sort_keys=True, default=str).encode()).hexdigest()[:20]
+
+
+# --- stan w repozytorium ---
+def czytaj():
+    s = json.loads(STAN.read_text(encoding='utf8')) if STAN.exists() else {}
+    for p in PLAN:
+        q = s.setdefault('portale', {}).setdefault(p, {})
+        q.setdefault('tematy', {}), q.setdefault('posty', [])
+    s.setdefault('bledy', {}), s.setdefault('klucze', {})
+    return s
+
+
+def loguj(t):
+    LOG.parent.mkdir(parents=True, exist_ok=True)
+    s = LOG.read_text(encoding='utf8').splitlines()[-400:] if LOG.exists() else []
+    LOG.write_text('\n'.join(s + [f'{teraz().astimezone(PL):%Y-%m-%d %H:%M} {t}']) + '\n', encoding='utf8')
+    print(t, flush=True)
+
+
+def _git(*a):
+    return subprocess.run(['git', '-C', str(KAT), *a], capture_output=True, text=True, timeout=90)
+
+
+def stoi(p):
+    """Czy portal jest wylaczony plikiem STOP."""
+    if not STOP.exists():
+        return False
+    w = STOP.read_text(encoding='utf8').split()
+    return not w or p in w
+
+
+def zapisz(s, opis):
+    """Zapisuje stan i wysyla go do repozytorium. False = repozytorium nie przyjelo, wtedy niczego nie wysylamy."""
+    STAN.parent.mkdir(parents=True, exist_ok=True)
+    t = STAN.with_suffix('.tmp')
+    t.write_text(json.dumps(s, ensure_ascii=False, indent=1) + '\n', encoding='utf8')
+    t.replace(STAN)
+    if os.environ.get('SOCIAL_BEZ_GITA'):
+        return True
+    _git('add', '-A', 'stan', 'kolejka')
+    if _git('diff', '--cached', '--quiet').returncode == 0:
+        return True
+    _git('commit', '-q', '-m', f'{opis} [skip ci]')
+    for _ in range(4):
+        if _git('push', '-q', 'origin', 'HEAD:social').returncode == 0:
+            return True
+        if _git('fetch', '-q', 'origin', 'social').returncode:
+            time.sleep(5)
+            continue
+        # inny komputer zapisal w tym czasie stan: ustepujemy, bo mogl wyslac to samo. Nowe wiadomosci w kolejce nie przeszkadzaja.
+        if any(f.startswith('stan/') for f in _git('diff', '--name-only', 'HEAD...origin/social').stdout.split()) or _git('rebase', '-q', 'origin/social').returncode:
+            _git('rebase', '--abort')
+            break
+    print('UWAGA: repozytorium nie przyjelo stanu', flush=True)
+    return False
+
+
+# --- kiedy ---
+def okno(p, t):
+    g = t.hour + t.minute / 60
+    return next((o for o in PLAN[p]['okna'] if o[0] <= g < o[1]), None)
+
+
+def w_oknie(o, t, dzis):
+    return t.date() == dzis and o[0] <= t.hour + t.minute / 60 < o[1]
+
+
+def mozna(p, s, zajete=()):
+    """Czy portal moze teraz dostac post z danych. zajete: czasy postow znanych Bufferowi (takze zaplanowanych)."""
+    q, t = s['portale'][p], teraz().astimezone(PL)
+    o = okno(p, t)
+    if not o or q.get('pauza', '') > teraz().isoformat():
+        return False
+    cz = [lok(x['kiedy']) for x in q['posty'] if not x.get('nowina')] + list(zajete)
+    return (not any(w_oknie(o, x, t.date()) for x in cz) and sum(x.date() == t.date() for x in cz) < PLAN[p]['dzien']
+            and all(abs((t - x).total_seconds()) > PLAN[p]['przerwa'] * 3600 for x in cz))
+
+
+def nowina_dla(p, s):
+    """Najnowsza wiadomosc ze swiata, ktorej ten portal jeszcze nie mial."""
+    if p not in NOWINY or s['portale'][p].get('pauza', '') > teraz().isoformat():
+        return
+    t, q = teraz().astimezone(PL), s['portale'][p]
+    if not NOWINY[p]['godz'][0] <= t.hour < NOWINY[p]['godz'][1] or sum(bool(x.get('nowina')) and lok(x['kiedy']).date() == t.date() for x in q['posty']) >= NOWINY[p]['dzien']:
+        return
+    if any(godz_od(x['kiedy']) < 1.5 for x in q['posty']):
+        return
+    for f in sorted(KOL.glob('*.json'), reverse=True):
+        try:
+            d = json.loads(f.read_text(encoding='utf8'))
+            if godz_od(d['czas']) < 20 and f.stem not in {x['co'] for x in q['posty']} and not s['bledy'].get(f'{f.stem}/{p}'):
+                return f.stem, d
+        except (ValueError, KeyError):
+            continue
+
+
+def klucze():
+    return {'telegram': bool(P.klucz('TELEGRAM_KEY')), 'buffer': bool(P.klucz('BUFFER_KEY'))}
+
+
+def pora():
+    s = czytaj()
+    if PROBA.exists() or s.get('trwa') or os.environ.get('GITHUB_ACTIONS') and s['klucze'].get('jest') != klucze():
+        return True
+    return any(P.klucz(PLAN[p]['klucz']) and not stoi(p) and (s['portale'][p].get('zamiar') or mozna(p, s) or nowina_dla(p, s)) for p in PLAN)
+
+
+# --- jeden przebieg ---
+def wpis(s, p, z, link):
+    q = s['portale'][p]
+    q['posty'] = (q['posty'] + [{'kiedy': teraz().isoformat(), 'co': z['co'], 'link': link, **({'nowina': 1} if z.get('nowina') else {})}])[-80:]
+    if not z.get('nowina'):
+        q['tematy'][z['co']] = {'kiedy': teraz().isoformat(), 'odcisk': z['odcisk'], 'grupa': z['grupa'], 'link': link}
+    q.pop('pauza', None), q.pop('blad', None)
+
+
+def pauza(s, p, powod):
+    b = s['portale'][p].get('blad') or {'ile': 0, 'od': teraz().isoformat()}
+    ile = b['ile'] + 1
+    s['portale'][p]['blad'] = {'ile': ile, 'od': b['od'], 'co': powod[:220], 'kiedy': teraz().isoformat()}
+    s['portale'][p]['pauza'] = (teraz() + dt.timedelta(hours=min(12, 1.5 * 2 ** (ile - 1)))).isoformat()
+
+
+def dokoncz(s, p):
+    """Poprzedni przebieg przerwal sie w trakcie wysylania: sprawdz, co sie stalo, zanim cokolwiek wyslesz."""
+    z = s['portale'][p].get('zamiar')
+    if not z:
+        return True
+    if p == 'telegram':  # Telegram nie pozwala sprawdzic, wiec lepiej opuscic post niz go powtorzyc
+        wpis(s, p, z, 'niepewne')
+        loguj(f'{p}: nie wiadomo, czy {z["co"]} doszedl, nie powtarzam')
+    else:
+        try:
+            jest = next((x for x in P.ostatnie(P.kanal(p)) if x['text'].strip() == z['tekst'].strip() and x['status'] != 'error'), None)
+        except (P.Blad, P.Niepewne) as e:
+            loguj(f'{p}: nie moge sprawdzic poprzedniego posta ({e}), czekam')
+            return False
+        if jest:
+            wpis(s, p, z, jest.get('externalLink') or 'opublikowany')
+        loguj(f'{p}: poprzedni post {z["co"]} {"jednak doszedl" if jest else "nie doszedl, moge probowac znowu"}')
+    s['portale'][p].pop('zamiar')
+    return zapisz(s, 'social: sprawdzony poprzedni post')
+
+
+def trwajace(s):
+    """Posty, ktore Buffer przyjal, ale jeszcze nie potwierdzil publikacji."""
+    for id_, z in list((s.get('trwa') or {}).items()):
+        try:
+            x = P.stan_posta(id_)
+        except (P.Blad, P.Niepewne):
+            continue
+        if x['status'] == 'sent':
+            for y in s['portale'][z['portal']]['posty']:
+                if y['link'] == id_:
+                    y['link'] = x.get('externalLink') or 'opublikowany'
+            s['trwa'].pop(id_)
+        elif x['status'] == 'error' or godz_od(z['kiedy']) > 6:
+            q = s['portale'][z['portal']]
+            q['posty'] = [y for y in q['posty'] if y['link'] != id_]
+            q['tematy'] = {n: v for n, v in q['tematy'].items() if v.get('link') != id_}
+            s['trwa'].pop(id_)
+            pauza(s, z['portal'], f'portal odrzucil post: {str((x.get("error") or {}).get("message"))}')
+            loguj(f'{z["portal"]}: NIE OPUBLIKOWANO {z["co"]}: {str((x.get("error") or {}).get("message"))[:160]}')
+    if not s.get('trwa'):
+        s.pop('trwa', None)
+
+
+def wyslij(s, p, z, tekst, ob, k):
+    q = s['portale'][p]
+    q['zamiar'] = {'tekst': tekst, 'kiedy': teraz().isoformat(), **z}
+    if not zapisz(s, f'social: zaraz wysylam {z["co"]} ({p})'):
+        q.pop('zamiar')
+        return loguj(f'{p}: repozytorium nie dziala, nic nie wysylam')
+    try:
+        if p == 'telegram':
+            link = P.telegram(tekst, ob)
+        else:
+            id_, link = P.buffer(p, k, tekst, ob)
+            link = link or P.poczekaj(p, id_)
+            if not link:
+                link = id_
+                s.setdefault('trwa', {})[id_] = {'portal': p, 'co': z['co'], 'kiedy': teraz().isoformat()}
+    except P.Blad as e:
+        q.pop('zamiar')
+        pauza(s, p, str(e))
+        loguj(f'{p}: NIE WYSLANO {z["co"]}: {e}')
+    except P.Niepewne as e:  # zamiar zostaje, sprawdzi go nastepny przebieg
+        loguj(f'{p}: niepewne {z["co"]}: {e}')
+    else:
+        q.pop('zamiar')
+        wpis(s, p, z, link)
+        loguj(f'{p}: WYSLANO {z["co"]}: {link}')
+    zapisz(s, f'social: {z["co"]} ({p})')
+
+
+def kandydaci(p, s, T):
+    q = s['portale'][p]
+    ost = max(q['tematy'].values(), key=lambda v: v['kiedy'], default={}).get('grupa')
+    w = [n for n, t in T.items() if (n not in q['tematy'] or godz_od(q['tematy'][n]['kiedy']) >= max(t['godz'], PLAN[p]['temat'])) and (n not in s['bledy'] or godz_od(s['bledy'][n]['kiedy']) >= 6)]
+    # raz na dwa tygodnie post o pozostalych kanalach, potem inna grupa niz ostatnio, potem to, czego najdawniej nie bylo
+    return sorted(w, key=lambda n: (n != 'kanaly', T[n]['grupa'] == ost, q['tematy'].get(n, {}).get('kiedy', '')))
+
+
+def przebieg(naprawde):
+    s, kl = czytaj(), klucze()
+    if naprawde and os.environ.get('GITHUB_ACTIONS') and s['klucze'].get('jest') != kl:  # Mac po tym poznaje, ze serwer przejal prace
+        s['klucze'] = {'jest': kl, 'od': teraz().isoformat()}
+        loguj(f'klucze: Telegram {"jest" if kl["telegram"] else "brak"}, Buffer {"jest" if kl["buffer"] else "brak"}')
+        zapisz(s, 'social: klucze')
+    if naprawde and s.get('trwa') and kl['buffer']:
+        trwajace(s)
+        zapisz(s, 'social: potwierdzone posty')
+    import nowina, tematy, uklad
+    gotowe = {}
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as kat:
+        kat = pathlib.Path(kat) if naprawde else KAT / 'podglad'
+        for p in PLAN:
+            if stoi(p) or naprawde and not (P.klucz(PLAN[p]['klucz']) and dokoncz(s, p)):
+                continue
+            k, zajete = None, []
+            n = nowina_dla(p, s)
+            if not n and not mozna(p, s):
+                continue
+            try:
+                if naprawde and p != 'telegram':
+                    k = P.kanal(p)
+                    swoje = {x['link'] for x in s['portale'][p]['posty']}  # te juz policzone, dochodza posty dodane w Bufferze recznie
+                    zajete = [lok(x['sentAt'] or x['dueAt'] or x['createdAt']) for x in P.ostatnie(k) if x['status'] != 'error' and x['id'] not in swoje and (x.get('externalLink') or '-') not in swoje]
+            except (P.Blad, P.Niepewne) as e:
+                pauza(s, p, str(e))
+                loguj(f'{p}: {e}')
+                zapisz(s, f'social: {p} nie odpowiada')
+                continue
+            if n:
+                nr, d = n
+                try:
+                    plik = kat / nr
+                    if nr not in gotowe:
+                        nowina.karty(d, plik)
+                        gotowe[nr] = 1
+                    t = nowina.tekst(d, p)
+                except Exception as e:
+                    s['bledy'][f'{nr}/{p}'] = {'ile': 1, 'od': teraz().isoformat(), 'kiedy': teraz().isoformat(), 'co': f'{type(e).__name__}: {e}'[:200]}
+                    loguj(f'{p}: pominieta wiadomosc {nr}: {e}'[:240])
+                    zapisz(s, 'social: pominieta wiadomosc')
+                    continue
+                ob = [plik.with_name(f'{nr}.png'), plik.with_name(f'{nr}-pl.png')]
+                if naprawde:
+                    wyslij(s, p, {'co': nr, 'nowina': 1}, t, ob, k)
+                else:
+                    print(f'--- {p}: wiadomosc {nr}\n{t}')
+                continue
+            if not mozna(p, s, zajete):
+                continue
+            prob, byl = 0, False
+            for n in kandydaci(p, s, tematy.TEMATY):
+                if prob >= PROB:
+                    break
+                stary = s['portale'][p]['tematy'].get(n, {}).get('odcisk')
+                try:
+                    if n not in gotowe:
+                        o, _ = tematy.TEMATY[n]['f'](None)
+                        if o is not None and odcisk(o) == stary:
+                            continue
+                        prob += 1
+                        o, x = tematy.TEMATY[n]['f'](kat / n)
+                        gotowe[n] = (odcisk(o), x)
+                        s['bledy'].pop(n, None)
+                    o, x = gotowe[n]
+                    if o == stary:
+                        continue
+                    t = uklad.PORTALE[p](n, x)
+                    ob = [kat / f'{n}.png', kat / f'{n}-pl.png']
+                    if not all(q.exists() for q in ob) or uklad.NIE_PORADA not in t or re.search(r'\bnan\b|None|\|', t):
+                        raise ValueError('brak grafiki albo zly tekst')
+                except Exception as e:
+                    b = s['bledy'].get(n, {'ile': 0, 'od': teraz().isoformat()})
+                    s['bledy'][n] = {'ile': b['ile'] + 1, 'od': b['od'], 'kiedy': teraz().isoformat(), 'co': f'{type(e).__name__}: {e}'[:200]}
+                    loguj(f'pominiety {n}: {e}'[:240])
+                    if str(e).startswith('nie pobrano') and prob:
+                        prob += 1
+                    continue
+                byl = True
+                if naprawde:
+                    wyslij(s, p, {'co': n, 'odcisk': o, 'grupa': tematy.TEMATY[n]['grupa']}, t, ob, k)
+                else:
+                    print(f'--- {p}: {n}, grafiki {ob[0]}\n{t}\n')
+                break
+            if naprawde and not byl:  # nic nowego: nie sprawdzaj co kilka minut
+                s['portale'][p]['pauza'] = (teraz() + dt.timedelta(minutes=50 if p == 'telegram' else 100)).isoformat()
+                zapisz(s, f'social: {p} bez nowych danych')
+    if naprawde:
+        for f in KOL.glob('*.json'):  # wiadomosci starsze niz 3 dni nie sa juz potrzebne
+            if f.name[:10] < str(teraz().date() - dt.timedelta(days=3)):
+                f.unlink()
+        s['bledy'] = {n: b for n, b in s['bledy'].items() if '/' not in n or godz_od(b['kiedy']) < 72}
+        zapisz(s, 'social: porzadek')
+
+
+def proba():
+    w = PROBA.read_text(encoding='utf8').split()
+    PROBA.unlink()
+    c = KAT / 'stan/proba'
+    c.mkdir(parents=True, exist_ok=True)
+    r = subprocess.run([sys.executable, str(KAT / 'narzedzia/tematy.py'), str(c), *w], capture_output=True, text=True, timeout=900)
+    (c / 'wynik.txt').write_text(f'{teraz():%Y-%m-%d %H:%M} UTC\n{r.stdout}{r.stderr[-1500:]}', encoding='utf8')
+    print(r.stdout)
+    _git('add', '-A', 'PROBA')
+    zapisz(czytaj(), 'social: proba rysowania')
+
+
+def sprawdz():
+    zle = 0
+    try:
+        u = P._tg('getChatMember', {'chat_id': P.KANAL_TG, 'user_id': str(P._tg('getMe')['id'])})
+        print('telegram:', 'OK' if u.get('can_post_messages') else 'bot nie moze pisac na kanale')
+    except (P.Blad, P.Niepewne) as e:
+        zle += 1
+        print('telegram: NIE,', e)
+    for p in P.USLUGI:
+        try:
+            k = P.kanal(p)
+            print(f'{p}: OK, postow w Bufferze: {len(P.ostatnie(k))}')
+        except (P.Blad, P.Niepewne) as e:
+            zle += 1
+            print(f'{p}: NIE,', e)
+    return zle
+
+
+if __name__ == '__main__':
+    a = sys.argv[1:]
+    try:
+        if a == ['pora']:
+            print('tak' if pora() else 'nie')
+        elif a in (['podglad'], ['wyslij']):
+            if PROBA.exists() and a == ['wyslij']:
+                proba()
+            przebieg(a == ['wyslij'])
+        elif a == ['sprawdz']:
+            sys.exit(1 if sprawdz() else 0)
+        else:
+            sys.exit(__doc__)
+    except SystemExit:
+        raise
+    except Exception as x:
+        traceback.print_exc()
+        loguj(f'BLAD: {type(x).__name__}: {x}'[:240])
+        sys.exit(1)
