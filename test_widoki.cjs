@@ -2576,7 +2576,7 @@ test('v96-crypto: panele krypto bez nazw dostawców i linków; logo giełdy, DeF
   const rail = body('function renderRail(){', '\nconst SEC_IDS=');
   assert.ok(rail.includes('<span class="ep">${cGrpW(n.id,\'sm\')}${n.nm}</span>'), 'szyna: logo elementu i nazwa razem (v544: wiersz = element sceny jak na stronie Przepływy)');   /* v322 (pkt 5): strzałka w kolorze grupy (napływy zielone, odpływy czerwone; dawniej szara) */
   const sec = body('function renderSectors(){', '\nfunction renderGauge(');
-  assert.ok(!sec.includes('hsl(') && sec.includes("cGrpW(id,'sm')"), 'sektory: logo, poziom aktywności bez czerwieni');
+  assert.ok(!sec.includes('hsl(') && sec.includes("cGrpW(d.id,'sm')"), 'sektory: logo, pasek obrotu bez czerwieni (kolor ma tylko zmiana ceny, v836)');
   const bal = body('function cBal(){', '\nfunction renderEtf(');
   assert.ok(bal.includes("flagImg('us','sm')+glyphImg('etf','sm')") && bal.includes("ic('USDT','USDC')") && !bal.includes('s30>=0'), 'bilans: logo przy liniach, zero nie zielone (v322: żółte)');   /* v322 (pkt 5) */
   const top = body('function renderTop10(id){', '\nconst liveWhen=');
@@ -7714,48 +7714,54 @@ test('v138: słownik EXTRA135 — 10 języków, te same klucze i miejsca na wart
   assert.ok(/szacunkowa/.test(D.pl['exch.tip']) && /estimate/.test(D.en['exch.tip']) && !/reszta bilansu|pomiar sald|balance remainder|measurement/.test(D.pl['exch.tip'] + D.en['exch.tip']), 'v464: jedno proste zdanie — szacunek, bez opisu metody');
 });
 
-test('v138: panel „Aktywność sektorów” — memecoiny jak pozostałe sektory; brak danych = „—” bez paska, nigdy liczba zastępcza; podpowiedź z datą', () => {
+/* v836: panel od nowa — wspólny zestaw do testów: kod kafelka sektorów z atrapą danych */
+const v836Sek = (o = {}) => {
   const s0 = html.indexOf('const SEC_IDS='), s1 = html.indexOf('\nfunction renderGauge(', s0);
   assert.ok(s0 > 0 && s1 > s0 && html.split('const SEC_IDS=').length === 2 && html.split('function renderSectors(){').length === 2, 'jedna definicja panelu');
-  const el = {innerHTML: ''}, st = {period: '24H'}, LIVE = {st: 'ok', C: {}};
-  const SEC_SYM = {defi: ['AAVE'], ai: ['TAO'], rwa: ['ONDO'], l12: ['SOL'], gaming: ['IMX'], meme: ['DOGE', 'PEPE']};
-  const tt = (k, v) => k + (v ? JSON.stringify(v) : '');
-  const F = new Function('$', 'st', 'LIVE', 'isLive', 'SEC_SYM', 'nName', 'cGrpW', 't', 'escH', 'liveWhen', 'nfmt', html.slice(s0, s1) + '\nreturn {SEC_IDS, secAct, renderSectors};')(
-    q => (q === '#sectors' ? el : null), st, LIVE, () => LIVE.st === 'ok', SEC_SYM, id => 'n.' + id, (id, c) => `<i data-g="${id}|${c}"></i>`, tt, v96src.escH, () => '27.09.2026, 23:25', (v, d) => v.toFixed(d));
-  assert.deepEqual(F.SEC_IDS, ['defi', 'ai', 'rwa', 'l12', 'gaming', 'meme'], 'memecoiny na końcu, reszta bez zmian');
-  const rows = () => el.innerHTML.split('<div class="sec-row"').slice(1), on = r => (r.match(/<i class="on"/g) || []).length;
-  // na żywo, dane wszystkich koszyków: memecoiny liczone jak inne (obrót 24 h / kapitalizacja, 1 punkt ≈ 4%)
-  Object.assign(LIVE.C, {AAVE: {vol: 1e8, mcap: 5e9}, TAO: {vol: 4e8, mcap: 4e9}, ONDO: {vol: 1e8, mcap: 2e9}, SOL: {vol: 4e9, mcap: 8e10}, IMX: {vol: 5e7, mcap: 1e9},
-    DOGE: {vol: 2e9, mcap: 2e10}, PEPE: {vol: 1e9, mcap: 5e9}});
+  const el = {innerHTML: ''}, st = {period: '24H'}, LIVE = {st: 'ok', C: {}}, Z = {kr: null};
+  const SEC_SYM = {defi: ['AAVE'], ai: ['TAO'], rwa: ['ONDO'], l12: ['SOL'], gaming: ['IMX'], meme: ['DOGE', 'PEPE'], depin: ['HNT']};
+  const tt = o.t || ((k, v) => k + (v ? JSON.stringify(v) : '')), F = {};   // F.f[id][okres] = zmiana ceny sektora w %
+  const X = new Function('$', 'st', 'LIVE', 'isLive', 'SEC_SYM', 'nName', 'cGrpW', 't', 'escH', 'liveWhen', 'nfmt', 'secFlow', 'DATA', 'iconURL', 'gfmt', 'fPct', 'cCoins', 'krData',
+    html.slice(s0, s1) + '\nreturn {SEC_IDS, SA_PER, SA_MIN, secAct, saDane, saMapa, saTabela, saWniosek, saZwykle, renderSectors};')(
+    q => (q === '#sectors' ? el : null), st, LIVE, () => LIVE.st === 'ok', SEC_SYM, id => 'n.' + id, (id, c) => `<i data-g="${id}|${c}"></i>`, tt, v96src.escH, () => '27.09.2026, 23:25', (v, d) => v.toFixed(d),
+    (id, per) => (F[id] && per in F[id] ? [1, F[id][per]] : null), {'24H': {}, '7D': {}, '30D': {}, '1R': {}}, id => 'ikona-' + id, v => v.toFixed(1) + ' mld', v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(1) + '%', L => `<i data-c="${L[0]}"></i>`, () => Z.kr);
+  const c = (vol, mcap, p) => ({vol, mcap, pct: {'24H': p, '7D': p, '30D': p, '1R': p}});
+  Object.assign(LIVE.C, {AAVE: c(1e8, 5e9, -4), TAO: c(4e8, 4e9, 2), ONDO: c(1e8, 2e9, 0), SOL: c(4e9, 8e10, 1), IMX: c(5e7, 1e9, -2), DOGE: c(2e9, 2e10, 3), PEPE: c(1e9, 5e9, -1), HNT: c(3e7, 1e9, -6)});
+  Object.assign(F, {defi: {'24H': -4, '7D': 2}, ai: {'24H': 2, '7D': 1}, rwa: {'24H': 0, '7D': 0}, l12: {'24H': 1, '7D': 3}, gaming: {'24H': -2, '7D': -9}, meme: {'24H': 1.8, '7D': 5}, depin: {'24H': -6, '7D': -1}});
+  return {...X, el, st, LIVE, F, Z, s0, s1, rows: () => el.innerHTML.split('<div class="sec-row"').slice(1).map(r => r.slice(0, r.indexOf('</div>')))};
+};
+test('v138: panel „Aktywność sektorów” — memecoiny jak pozostałe sektory; brak danych = „—” bez paska, nigdy liczba zastępcza; podpowiedź z datą', () => {
+  const F = v836Sek(), {el, LIVE, rows, s1} = F, id = r => /data-g="(\w+)\|sm"/.exec(r)[1], szer = r => +/<i style="width:([\d.]+)%">/.exec(r)[1];
+  assert.deepEqual(F.SEC_IDS, ['defi', 'ai', 'rwa', 'l12', 'gaming', 'meme', 'depin'], 'v836: + DePIN — te same sektory co na mapie');
+  // na żywo, dane wszystkich koszyków: memecoiny liczone jak inne (obrót 24 h / kapitalizacja); v836: od największego ruchu, obok zmiana ceny
   F.renderSectors();
-  let R = rows(), m = R[5];
-  assert.equal(R.length, 6, 'sześć wierszy');
+  let R = rows(), m = R[0];
+  assert.deepEqual(R.map(id), ['meme', 'ai', 'rwa', 'l12', 'gaming', 'depin', 'defi'], 'od największego ruchu');
   assert.ok(Math.abs(F.secAct('meme') - .12) < 1e-9, '(2+1) mld / (20+5) mld = 12%');
-  assert.ok(m.includes('data-g="meme|sm"') && m.includes('n.meme') && m.includes('<span>12.0%</span>') && on(m) === 10, 'memecoiny: logo, nazwa, procent; najaktywniejszy sektor ma pełny pasek');
-  assert.ok(m.startsWith(' title="') && m.includes('"><span><i data-g="meme|sm"></i><span class="snm">n.meme</span></span><div class="segs"'), 'nazwa we własnym elemencie (wielokropek), po ikonie');
-  assert.ok(m.includes('title="sect.tip{&quot;n&quot;:&quot;n.meme&quot;,&quot;v&quot;:&quot;12.0%&quot;,&quot;t&quot;:&quot;27.09.2026, 23:25&quot;}"'), 'podpowiedź z datą danych');
-  assert.ok(m.includes('aria-label="rail.sectAria{"n":"n.meme","v":"12.0%"}"'), 'opis dla czytnika jak w innych sektorach');
-  assert.ok(R[0].includes('data-g="defi|sm"') && R[0].includes('<span>2.0%</span>') && on(R[0]) === 2, 'DeFi: 2%, pasek 2 z 10 wobec najaktywniejszego');
-  // na żywo bez danych koszyka: „—”, pusty pasek — nie liczba przykładowa (dawniej SECT_SAMPLE po cichu)
-  delete LIVE.C.DOGE; delete LIVE.C.PEPE; delete LIVE.C.TAO;
-  F.renderSectors(); R = rows();
-  for (const r of [R[1], R[5]]) {
-    assert.ok(r.includes('<span>—</span>') && on(r) === 0 && !r.includes('%</span>'), 'brak = „—”, bez paska');
-    assert.ok(r.includes('eng.gap') && !r.includes('rail.sectAria'), 'podpowiedź i opis: brak danych');
+  assert.ok(m.includes('n.meme') && m.includes('<span class="sa-a">12.0%</span>') && szer(m) === 100 && m.includes('<span class="sa-z pos">+1.8%</span>'), 'memecoiny: nazwa, procent, pełny pasek, zmiana ceny');
+  assert.ok(m.includes('<span><i data-g="meme|sm"></i><span class="snm">n.meme</span></span><span class="sa-b" role="img"'), 'nazwa we własnym elemencie (wielokropek), po ikonie');
+  assert.ok(/^ title="[^"]*12\.0%[^"]*\+1\.8% \(per\.24H\)[^"]* · 27\.09\.2026, 23:25"/.test(m), 'podpowiedź: obrót, zmiana ceny, okres i data danych');
+  assert.ok(R[6].includes('<span class="sa-a">2.0%</span>') && szer(R[6]) === 16.7 && R[6].includes('sa-z neg">−4.0%') && R[2].includes('sa-z eq">0.0%'), 'pasek wobec najaktywniejszego; spadek czerwony, zero żółte');
+  // na żywo bez danych koszyka: „—”, pusty pasek, na końcu listy — nie liczba przykładowa (dawniej SECT_SAMPLE po cichu)
+  delete LIVE.C.DOGE; delete LIVE.C.PEPE; delete LIVE.C.TAO; delete F.F.meme; delete F.F.ai;
+  F.renderSectors(); R = rows(); assert.deepEqual(R.slice(5).map(id).sort(), ['ai', 'meme'], 'bez danych — na końcu');
+  for (const r of R.slice(5)) {
+    assert.ok(r.includes('<span class="sa-a">—</span>') && r.includes('<span class="sa-z na">—</span>') && szer(r) === 0 && !/\d%</.test(r), 'brak = „—”, bez paska');
+    assert.ok(r.includes('eng.gap') && !r.includes('sa836.m.i'), 'podpowiedź i opis: brak danych');
   }
-  assert.ok(R[0].includes('<span>2.0%</span>') && html.includes("<p class=\"sect-u\">${t('sect745.u')}</p>"), 'DeFi zostaje; pod panelem opis liczby');
-  // v745: bez połączenia — „—” we wszystkich wierszach, nigdy wartości przykładowe
-  LIVE.st = 'err'; F.renderSectors(); R = rows();
-  for (const r of R) assert.ok(r.includes('<span>—</span>') && on(r) === 0 && r.includes('eng.gap'), 'bez połączenia: brak');
-  assert.ok(!html.includes('SECT_SAMPLE'));
+  assert.ok(html.includes("<p class=\"sect-u\">${t('sect745.u')}</p>"), 'pod panelem opis liczby');
+  // v745: bez połączenia — „—” we wszystkich wierszach, nigdy wartości przykładowe; bez wniosku i mapy
+  LIVE.st = 'err'; F.renderSectors(); R = rows(); assert.equal(R.length, 7);
+  for (const r of R) assert.ok(r.includes('<span class="sa-a">—</span>') && szer(r) === 0 && r.includes('eng.gap'), 'bez połączenia: brak');
+  assert.ok(!html.includes('SECT_SAMPLE') && !el.innerHTML.includes('class="sa-c"') && !el.innerHTML.includes('<svg'));
   const sec = html.slice(html.indexOf('function renderSectors(){'), s1);
-  assert.ok(!sec.includes('hsl(') && sec.includes("cGrpW(id,'sm')"), 'panel: logo przez cGrpW, bez własnych kolorów');
-  // CSS: kolumna nazw 96 px w panelu, nazwa z wielokropkiem; liczba po prawej („.sec-row span:last-child”) nie przejmuje wyglądu nazwy
+  assert.ok(!sec.includes('hsl(') && sec.includes("cGrpW(d.id,'sm')"), 'panel: logo przez cGrpW, bez własnych kolorów');
+  // CSS: kolumna nazw 92 px w panelu, nazwa z wielokropkiem; liczba po prawej („.sec-row span:last-child”) nie przejmuje wyglądu nazwy
   const css = html.slice(html.indexOf('<style>'), html.indexOf('</style>'));
-  const colM = css.match(/\n#sectors \.sec-row\{grid-template-columns:(\d+)px 1fr 40px\}\n/), fsM = css.match(/\n\.sec-row\{display:grid;grid-template-columns:88px 1fr 34px;[^}]*font-size:([\d.]+)px/);
+  const colM = css.match(/\n#sectors \.sec-row\{grid-template-columns:(\d+)px minmax\(24px,1fr\) 44px 52px\}/), fsM = css.match(/\n\.sec-row\{display:grid;grid-template-columns:88px 1fr 34px;[^}]*font-size:([\d.]+)px/);
   const icM = css.match(/\n\.ico\.sm\{width:(\d+)px;/), mgM = css.match(/\n#sectors \.sec-row \.icos\{margin-right:(\d+)px\}\n/);
   assert.ok(colM && fsM && icM && mgM && css.indexOf(colM[0]) > css.indexOf(fsM[0]) && css.indexOf(colM[0]) > css.indexOf(mgM[0]), 'reguła kolumny po bazowej (88 px) i po regule ikon panelu');
-  assert.equal(+colM[1], 96, 'kolumna nazw 96 px');
+  assert.equal(+colM[1], 92, 'kolumna nazw 92 px');
   assert.ok(css.includes('\n#sectors .sec-row .snm{min-width:0;overflow:hidden;text-overflow:ellipsis;text-align:left;color:inherit;font-weight:inherit}\n'), 'nazwa: wielokropek, wygląd jak dotąd (bez pogrubienia i wyrównania liczby)');
   assert.ok(css.includes('\n#sectors .sec-row>span:first-child{display:flex;align-items:center;min-width:0;white-space:nowrap;overflow:hidden;'), 'komórka nazwy: jedna linia (bazowa reguła bez zmian)');
   // nazwy z samych znaków pełnej szerokości (zh, ja) mają szerokość znaną bez czcionki: znaki × rozmiar czcionki + ikona + odstęp ≤ kolumna — w każdym języku
@@ -8679,7 +8685,7 @@ test('v140: strona — przyciski „Top 10” i pełny ekran obok przybliż / od
     assert.equal(html.split(s).length, 2, 'styl: ' + s);
   assert.ok(!/--c10-/.test(html), 'kolory grup w skrypcie (T10_COL), nie w zmiennych CSS');
   const X = [['const homeBase=()=>{const a=CW/CH;return 41*Math.max(1,1.3/a)*(CW<560?1.05:1);};', 'dawna kamera startowa bez zmian (homeBase)'],
-    ["const homeDist=()=>homeBase()*(typeof t10Fit==='function'?t10Fit():1);", 'kamera startowa obejmuje grupy'],
+    ["const homeDist=()=>homeBase()*(typeof t10Fit==='function'?t10Fit():1)*(CH<470&&CW>2*CH?.88:1);", 'kamera startowa obejmuje grupy'],
     ["if(!mirror&&typeof t10Items==='function')t10Items(items);items.sort((a,b)=>b.z-a.z);items.forEach(i=>i.fn());", 'grupy w sortowaniu głębokości sceny (bez odbicia)'],
     ["drawScene(false,time);drawLabels();if(typeof t10After==='function')t10After();", 'podpisy grup po etykietach modelu'],
     ["  const m=pickModel(x,y),c=typeof t10Pick==='function'?t10Pick(x,y):null;\n  return c&&(!m||c.z<m.z)?null:(m?{type:m.type,id:m.id}:null);\n}\nfunction pickModel(x,y){", 'pick: moneta tylko bliżej kamery niż element modelu'],
@@ -10773,7 +10779,7 @@ test('v149: trd.n.fxm — miesiąc średniego kursu: pl MM.RRRR, en „Aug 2026�
 test('v149: separatory składane w kodzie — ja „：” i „、”, fr wąska twarda spacja przed „:”, pl / en / de / es / it / pt / ru / zh bez zmian; każde miejsce przez sepK / sepL (z typeof); TIC w atrapie strony', () => {
   const a = html.indexOf('/* v149: separatory składane w kodzie'), b = html.indexOf('const NF={};', a);
   const F = L => new Function('LANG', html.slice(a, b) + '\nreturn {sepK, sepL};')(L);
-  assert.equal(html.split("typeof sepK==='function'?sepK():': '").length - 1, 35, 'etykiety składane w kodzie: 35 miejsc (v745: panel sektorów składa raz zamiast trzech razy) (v157: podpowiedzi wykresów — wkK; v230: „7 dni” przy nowej liście portfeli; v321: +3 — karta wskaźnika fgCard ×2 i kafel gRenderKpi, pokrycie gCovCard i sgCovC zamiast fgBlock i paska v156; v337: +1 — pipSep paneli PIP i bilansu)');   /* v337 (F2Z4): świadoma zmiana 36 → 37 — jedna funkcja pipSep (z typeof) dla dwóch nowych paneli */
+  assert.equal(html.split("typeof sepK==='function'?sepK():': '").length - 1, 36, 'etykiety składane w kodzie: 36 miejsc (v836: +1 — kafelek ETF na stronie Crypto) (v745: panel sektorów składa raz zamiast trzech razy) (v157: podpowiedzi wykresów — wkK; v230: „7 dni” przy nowej liście portfeli; v321: +3 — karta wskaźnika fgCard ×2 i kafel gRenderKpi, pokrycie gCovCard i sgCovC zamiast fgBlock i paska v156; v337: +1 — pipSep paneli PIP i bilansu)');   /* v337 (F2Z4): świadoma zmiana 36 → 37 — jedna funkcja pipSep (z typeof) dla dwóch nowych paneli */
   assert.ok(html.split("typeof sepL==='function'?sepL():', '").length - 1 >= 30, 'listy składane w kodzie: 30 miejsc');   /* v323: +1 — panel „Siła sygnałów” (trdSilaSep) */
   for (const s of ["${t('wh.d7')}: ${", "${t('eng.oi')}: ${cftcN", "t('trd.d.fam.'+b.fam)+': '", "escH(engCty(r0.issuer,r0.issuer_name))}: ${", "l:miss.map(k=>t('trd.dc2.n.'+k)).join(', ')", "t('bis2.not3b',{r:nrep.join(', ')})"])
     assert.ok(!html.includes(s), 'dawny separator: ' + s);
@@ -43314,4 +43320,78 @@ test('v833: przycisk „Kody QR” pokazuje i chowa, Escape i kliknięcie obok c
   klik(['#soc-b']); klik([]); assert.equal(p.hidden, true);
   klik(['#soc-b']); S.keydown({key: 'a'}); assert.equal(p.hidden, false); S.keydown({key: 'Escape'}); assert.deepEqual([p.hidden, fok], [true, 1]);
   S.keydown({key: 'Escape'}); assert.equal(fok, 1);
+});
+
+/* ===================== v836: strona główna Crypto bez przewijania, „Aktywność sektorów” z mapą i tabelą ===================== */
+test('v836: sektory — wniosek, mapa (podpisy nie zachodzą na siebie), tabela i „ile razy więcej handlu niż zwykle”', () => {
+  const F = v836Sek(), D = F.saDane('24H'), S = F.saWniosek(D, '24H');
+  assert.ok(S.includes('sa836.top') && /n\.meme/.test(S) && /sa836\.up\{.*n\.ai.*\+2\.0%/.test(S) && /sa836\.dn\{.*n\.depin.*−6\.0%/.test(S), S);
+  for (const k in F.F) F.F[k]['24H'] = -Math.abs(F.F[k]['24H'] || 1); assert.ok(F.saWniosek(F.saDane('24H'), '24H').includes('sa836.up0'), 'gdy wszystko spada, nie ma „najmocniej rośnie”');
+  // mapa: każdy sektor raz; podpisy nie nakładają się i mieszczą się w rysunku — także przy sektorach obok siebie
+  const G = v836Sek(), ciasno = [['defi', -4.5, .041, 8.4e9], ['ai', -2.6, .045, 9.5e9], ['rwa', -2.5, .045, 6e9], ['l12', -3.2, .029, 9e10], ['gaming', -3.4, .054, 7.8e8], ['meme', -4, .038, 1.2e10], ['depin', -5.8, .034, 3e9]];
+  const M = L => G.saMapa(L.map(([id, p, a, m]) => ({id, n: id === 'meme' ? 'Memecoiny' : id, a, m, p: {'24H': p}})), '24H');
+  for (const L of [ciasno, ciasno.map(([i, p, a, m]) => [i, -p, a, m]), ciasno.map(([i, p, a, m], k) => [i, k - 3, a, m])]) {
+    const h = M(L), N = [...h.matchAll(/<text class="sa-n" x="([\d.]+)" y="([\d.]+)" text-anchor="(\w+)">([^<]+)</g)].map(m => { const w = m[4].length * 6.9, x = +m[1] - (m[3] === 'middle' ? w / 2 : m[3] === 'end' ? w : 0); return [x, +m[2] - 11, x + w, +m[2] + 3, m[4]]; });
+    assert.equal(N.length, 7); assert.equal((h.match(/<circle /g) || []).length, 7); assert.ok(!/NaN|undefined|Infinity/.test(h), h);
+    for (const a of N) { assert.ok(a[0] >= 0 && a[2] <= 1000, 'podpis w rysunku: ' + a[4]); for (const b of N) if (a !== b) assert.ok(a[2] <= b[0] || b[2] <= a[0] || a[3] <= b[1] || b[3] <= a[1], a[4] + ' ↔ ' + b[4]); }
+  }
+  assert.ok(!M(ciasno).includes('sa836.ax.p') && M(ciasno.map(([i, p, a, m]) => [i, -p, a, m])).includes('sa836.ax.p'), 'opis strony tylko tam, gdzie się mieści');
+  assert.equal(M(ciasno.slice(0, 2)), '', 'mniej niż trzy sektory — bez mapy');
+  // tabela: cztery okresy, najmocniejsza i najsłabsza moneta tylko przy co najmniej dwóch monetach
+  const h = G.saTabela(G.saDane('24H'), '24H'); assert.equal((h.match(/<tr>/g) || []).length, 8); assert.equal((h.match(/<th>/g) || []).length, 10);
+  assert.ok(/n\.meme<\/b>.*?<td>12\.0%<\/td><td>3\.0 mld<\/td><td>25\.0 mld<\/td><td class="sa-h pos" style="background:rgba\(var\(--gr-rgb\),0\.23\)">\+1\.8%.*?data-c="DOGE".*?\+3\.0%.*?data-c="PEPE".*?−1\.0%/.test(h), h);
+  assert.ok(/n\.defi<\/b>.*?<td>—<\/td><td>—<\/td><\/tr>/.test(h) && /n\.rwa<\/b>.*?<td class="sa-h eq">0\.0%/.test(h) && !/undefined|NaN/.test(h), h);
+  // „wobec zwykłego dnia”: dopiero od SA_MIN wcześniejszych dni, środkowa wartość bez dzisiejszego odczytu, stary zapis pominięty
+  const dz = n => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10), H = (n, od = 0) => ({sekt: {s: ['meme', 'ai'], h: Array.from({length: n}, (_, i) => [dz(n - 1 - i + od), i === n - 1 ? [.12, null] : [i % 2 ? .05 : .07, .04]])}});
+  G.Z.kr = H(14); assert.equal(G.saZwykle(), null, '13 wcześniejszych dni to za mało'); assert.ok(!G.saTabela(G.saDane('24H'), '24H').includes('sa836.c.x'));
+  G.Z.kr = H(15); let z = G.saZwykle(); assert.equal(z.n, 14); assert.ok(Math.abs(z.x.meme - 2) < 1e-9 && !('ai' in z.x), JSON.stringify(z)); assert.ok(/n\.meme<\/b>.*?<td>12\.0%<\/td><td>2\.0×<\/td>/.test(G.saTabela(G.saDane('24H'), '24H')));
+  G.Z.kr = H(40); z = G.saZwykle(); assert.equal(z.n, 30, 'najwyżej 30 dni'); G.Z.kr = H(40, 3); assert.equal(G.saZwykle(), null, 'zapis sprzed trzech dni to nie dziś');
+  for (const x of [null, {}, {sekt: null}, {sekt: {s: 'x', h: []}}, {sekt: {s: ['meme'], h: [null, 5]}}]) { G.Z.kr = x; assert.equal(G.saZwykle(), null); }
+});
+test('v836: strona główna Crypto — kafelki pod mapą, po prawej tylko „Strach i chciwość” i „Pokrycie danych”; na wąskim ekranie wracają w dawnej kolejności', () => {
+  const a = html.indexOf('/* ===================== v836: STRONA GŁÓWNA CRYPTO'), b = html.indexOf('/* v836: koniec strony głównej Crypto */'); assert.ok(a > html.indexOf('/* v816: koniec pulpitu TRENDÓW */') && b > a); const src = html.slice(a, b);
+  const E = {}, LI = {}, mm = {matches: true, f: null}, doc = {activeElement: null, body: {id: 'body'}, documentElement: {}, querySelector: () => null, querySelectorAll: () => []};
+  const mk = (id, cls = '', kids = []) => { const e = {id, cls: new Set(cls.split(' ').filter(Boolean)), at: {}, children: [], childNodes: [], parentNode: null, isConnected: true, textContent: '', scrollTop: 5, h: null, det: null,
+    classList: {contains: c => e.cls.has(c), toggle: (c, on) => { on ? e.cls.add(c) : e.cls.delete(c); }}, set className(v) { e.cls = new Set(v.split(' ')); },
+    setAttribute: (k, v) => { e.at[k] = String(v); }, removeAttribute: k => { delete e.at[k]; }, getAttribute: k => (k in e.at ? e.at[k] : null), focus: () => { doc.activeElement = e; },
+    set innerHTML(v) { const x = mk('', 'crp-b'); x.at['data-crp'] = /data-crp="([\w-]+)"/.exec(v)[1]; e.appendChild(x); }, insertAdjacentHTML: (w, v) => { assert.ok(v.includes('data-crp-x')); e.appendChild(mk('', 'crp-tlo')); },
+    insertBefore: (n, d) => { if (n.parentNode) n.parentNode.children.splice(n.parentNode.children.indexOf(n), 1); n.parentNode = e; const i = d ? e.children.indexOf(d) : -1; i < 0 ? e.children.push(n) : e.children.splice(i, 0, n); }, appendChild: n => e.insertBefore(n, null),
+    querySelector: s => { const m = /^\[data-crp-k="([\w-]+)"\]$/.exec(s); if (m) return e.children.find(c => c.at['data-crp-k'] === m[1]) || null; if (s === ':scope>.crp-b' || s === '.crp-tlo') return e.children.find(c => c.cls.has(s.replace(':scope>', '').slice(1))) || null;
+      if (s === 'h2') { const c = e.children.find(x => x.h); return c ? c.h : null; } if (s === '.sa-more') { const c = e.children.find(x => x.det); return c ? c.det : null; } return null; }};
+    kids.forEach(k => e.appendChild(k)); if (id) E[id] = e; return e; };
+  const K = ['crp-kap', 'c-etf', 'c-wplany', 'c-bal', 'crp-sek'], tyt = id => ({childNodes: [{textContent: ' Tytuł ' + id + ' '}, {textContent: 'na bieżąco', matches: s => s.includes('.live')}], setAttribute() {}});
+  const app = mk('app'), crypto = mk('crypto', '', [mk('map', 'map-panel'), mk('c-ai'), mk('why'), mk('cd-h')]), gauge = mk('', 'panel gauge'), rail = mk('rail', 'rail', [...K.map(k => mk(k)), gauge, mk('c-fg')]), crp = mk('crp', 'crp');
+  for (const k of [...K, 'c-ai']) E[k].h = tyt(k); E['crp-sek'].det = {open: false}; [crypto, rail, crp].forEach(x => app.appendChild(x));
+  doc.createElement = () => mk(''); doc.addEventListener = (k, f) => { LI[k] = f; };
+  const st = {mode: 'crypto', period: '24H'}, S = {page: 'overview', GD: ''}, kolej = () => rail.children.map(c => c.id || 'gauge');
+  const X = new Function('document', 'window', '$', 't', 'st', 'S', 'gdM', 'gdUkryj', 'MutationObserver', src.replace(/page==='overview'/, "S.page==='overview'").replace('gdM(GD)', 'gdM(S.GD)') + '\nreturn {CRP,crpStan,crpOtw,crpZam,crpMiejsce};')(
+    doc, {matchMedia: q => { assert.equal(q, '(min-width:1241px)'); return {get matches() { return mm.matches; }, addEventListener: (k, f) => { mm.f = f; }}; }}, s => E[s.slice(1)] || null, v96src.tFor('pl'), st, S, g => (g === 'exchanges' ? 'crypto' : g ? 'global' : ''), () => {}, function () { return {observe() {}}; });
+  const ramka = k => crp.children.find(c => c.at['data-crp-k'] === k), gdzie = k => ramka(k).children.includes(E[k]);
+  assert.deepEqual(kolej(), ['gauge', 'c-fg'], 'po prawej zostają dwa kafelki'); assert.ok([...K, 'c-ai'].every(gdzie) && app.cls.has('crp-on'));
+  assert.equal(ramka('c-etf').children[0].at['aria-label'], 'Więcej: Tytuł c-etf', 'opis przycisku bez znaczka świeżości');
+  const klik = m => LI.click({target: {closest: s => (s in m ? m[s] : null)}}), otw = () => crp.children.filter(c => c.cls.has('crp-o')).map(c => c.at['data-crp-k']), bt = k => ramka(k).children[0];
+  bt('c-bal').focus(); klik({'#crp': crp, '[data-crp]': bt('c-bal')}); assert.deepEqual(otw(), ['c-bal']); assert.deepEqual([ramka('c-bal').at.role, ramka('c-bal').at['aria-label'], bt('c-bal').textContent, bt('c-bal').at['aria-expanded']], ['dialog', 'Tytuł c-bal', '×', 'true']);
+  X.crpOtw('crp-sek'); assert.deepEqual(otw(), ['crp-sek'], 'jedna karta naraz'); assert.equal(E['crp-sek'].det.open, true, 'mapa i tabela od razu widoczne');
+  klik({'#crp': crp, '[data-crp-x]': {}}); assert.deepEqual(otw(), []); assert.equal(E['crp-sek'].det.open, false); assert.equal(doc.activeElement, bt('c-bal'), 'powrót tam, skąd otwarto');
+  X.crpOtw('c-ai'); let n = 0; LI.keydown({key: 'Escape', preventDefault: () => { n++; }}); assert.deepEqual([otw(), n], [[], 1]); LI.keydown({key: 'Escape', preventDefault: () => { n++; }}); assert.equal(n, 1);
+  X.crpOtw('c-etf'); S.GD = 'exchanges'; X.crpStan(); assert.ok(!app.cls.has('crp-on') && !otw().length, 'zakładka Giełdy: bez pulpitu, karta zamknięta'); S.GD = 'us'; X.crpStan(); assert.ok(app.cls.has('crp-on'), 'zakładka Global nie zmienia Crypto');
+  st.mode = 'global'; X.crpStan(); assert.ok(!app.cls.has('crp-on')); st.mode = 'crypto';
+  mm.matches = false; mm.f(); assert.deepEqual(kolej(), [...K, 'gauge', 'c-fg'], 'wąski ekran: dawna kolejność'); assert.deepEqual(crypto.children.map(c => c.id), ['map', 'c-ai', 'why', 'cd-h']); X.crpOtw('c-etf'); assert.deepEqual(otw(), []);
+  mm.matches = true; mm.f(); mm.f(); assert.deepEqual(kolej(), ['gauge', 'c-fg']); assert.equal(crp.children.length, 7, 'ramki i tło tylko raz');
+  // strona: kolejność w kodzie jak dotąd, reguły tylko dla komputera, układ przeliczany przed rozmiarem mapy
+  const r0 = html.indexOf('<aside class="rail" id="rail">'), P = [...K.map(k => `id="${k}"`), 'class="panel gauge"', 'id="c-fg"', '</aside>', 'id="crp"'].map(s => html.indexOf(s, r0)); assert.ok(P.every((p, i) => p > (i ? P[i - 1] : r0)), 'kolejność kafelków: ' + P);
+  const v = html.slice(html.indexOf('function applyVis(')), i1 = v.indexOf('crpStan();'), i2 = v.indexOf('resize()'); assert.ok(i1 > 0 && i2 > i1, 'najpierw układ, potem rozmiar mapy');
+  const css = html.slice(html.indexOf('/* v836: STRONA GŁÓWNA CRYPTO'), html.indexOf('/* v816: TRENDY na komputerze jako pulpit')); assert.ok(/^[^{]*\n\.crp\{display:none\}\n\.crp-b,\.crp-tlo\{display:none\}\n@media \(min-width:1241px\)\{/.test(css), 'poza komputerem pulpitu nie widać');
+  assert.ok(!/fetch\(|srvJSON|localStorage|onclick=/.test(src), 'układ niczego nie pobiera ani nie zapisuje');
+});
+test('v836: „Kapitał w krypto” — brak wzrostów własnym zdaniem, bez danych „brak danych”; kafelek ETF ma datę danych; kontrola zna nazwy ze strony', () => {
+  const rr = s2v334.cut('function renderRail(){', '\nconst SEC_IDS='), run = (D, live) => { const box = {'#rows-in': {}, '#rows-out': {}, '#rows-ex': {}, '#grp-ex': {}};
+    new Function('st', '$', '$$', 'cGrpW', 'nName', 'nfmt', 't', 'select', 'railShow', 'isLive', 'DATA', 'NODES', 'pgToneU', 'pgFmt', 'pgSign', rr + '\nrenderRail();')({sel: null, period: '24H'}, q => box[q], () => [], () => '', id => id, String, k => k, () => {}, () => false, () => live, {'24H': D}, Object.keys(D).map(id => ({id})), v => (v > 0 ? 'pos' : v < 0 ? 'neg' : ''), v => String(v), () => '');
+    return [box['#rows-in'].innerHTML, box['#rows-out'].innerHTML]; };
+  let [i, o] = run({btc: [-5, 0], eth: [-2, 0]}, true); assert.equal(i, '<p class="rail-none">crp.none</p>'); assert.ok(o.includes('data-n="btc"'));
+  [i, o] = run({}, false); assert.deepEqual([i, o], ['<p class="rail-none">eng.gap</p>', ''], 'bez danych — nie „brak wzrostów”');
+  assert.equal(v96src.tFor('pl')('crp.none'), 'Brak wzrostów wartości w tym okresie.'); assert.ok(html.includes("<p class=\"etf-d\">${t('etf.k.cum')}") && html.includes("<small>${t('fg.upd',{d:"));
+  for (const s of ['id="crp"', "setAttribute('data-crp-k',id)", 'class="crp-b" data-crp="${id}"', "classList.toggle('crp-o',on)"]) assert.ok(html.includes(s), 'zmiana nazwy na stronie wymaga zmiany kontroli: ' + s);
+  if (typeof fs.existsSync !== 'function') return;
+  const k = fs.readFileSync(path.join(__dirname, 'narzedzia', 'kontrola_zakladki.js'), 'utf8'); for (const s of ["'data-crp', 'crp-o', 'crp-b'", "'data-trp', 'trp-on', 'trp-b'", "getElementById('crp')", 'o.wysokosc_crypto = ']) assert.ok(k.includes(s), s);
 });

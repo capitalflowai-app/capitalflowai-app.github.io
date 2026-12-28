@@ -2421,7 +2421,7 @@ def build_tic(prev=None):
 
 
 def parse_mk(pages):
-    """CoinGecko /coins/markets (strony po 250): [[SYMBOL, kapitalizacja, zm.24h, 7d, 30d, 1y]] — pierwszy (większy) symbol
+    """CoinGecko /coins/markets (strony po 250): [[SYMBOL, kapitalizacja, zm.24h, 7d, 30d, 1y, obrót 24 h (v836)]] — pierwszy (większy) symbol
     wygrywa; brak liczby = None (nigdy 0)."""
     rows, seen, last, bpx = [], set(), '', None
     for page in pages:
@@ -2438,12 +2438,45 @@ def parse_mk(pages):
             if sy == 'BTC' and bpx is None:
                 bpx = num('current_price')   # v293c (CR-10): cena BTC z tej samej odpowiedzi — strona przelicza otwarte pozycje (w BTC) na ≈ USD
             rows.append([sy, num('market_cap'), num('price_change_percentage_24h_in_currency'), num('price_change_percentage_7d_in_currency'),
-                         num('price_change_percentage_30d_in_currency'), num('price_change_percentage_1y_in_currency')])
+                         num('price_change_percentage_30d_in_currency'), num('price_change_percentage_1y_in_currency'), num('total_volume')])
             last = max(last, str(c.get('last_updated') or ''))
     if not rows:
         raise RuntimeError('markets: brak monet')
-    return {'src': 'CoinGecko — coins/markets', 'asof': last[:19], 'cols': ['sym', 'mcap', 'p24h', 'p7d', 'p30d', 'p1y'], 'rows': rows,
+    return {'src': 'CoinGecko — coins/markets', 'asof': last[:19], 'cols': ['sym', 'mcap', 'p24h', 'p7d', 'p30d', 'p1y', 'vol'], 'rows': rows,
             'btc_px': bpx if bpx is not None and bpx > 0 else None}
+
+
+# v836: AKTYWNOŚĆ SEKTORÓW — obrót z 24 h podzielony przez wartość monet w siedmiu koszykach strony (BASKET w index.html; zgodności pilnuje test), jeden odczyt na dobę
+# (ostatni danego dnia). Strona porównuje dzisiejszy odczyt ze środkową wartością z poprzednich dni: „ile razy więcej handlu niż zwykle”.
+KRS_KOSZE = {
+    'defi': ('AAVE', 'PENDLE', 'ENA', 'LDO', 'UNI', 'CRV', 'JUP', 'SKY', 'RAY', 'COMP'),
+    'l12': ('SOL', 'SUI', 'ARB', 'GRAM', 'OP', 'AVAX', 'SEI', 'APT', 'POL', 'STRK'),
+    'ai': ('TAO', 'FET', 'RENDER', 'NEAR', 'AKT', 'GRT', 'VIRTUAL', 'WLD', 'VVV', 'ICP'),
+    'rwa': ('ONDO', 'SYRUP', 'PAXG', 'XAUT', 'XDC', 'RSR', 'ONYC', 'CFG', 'POLYX', 'PLUME'),
+    'gaming': ('IMX', 'GALA', 'AXS', 'SAND', 'MANA', 'APE', 'BEAM', 'SUPER', 'GOMINING', 'RON'),
+    'meme': ('DOGE', 'PEPE', 'WIF', 'BONK', 'SHIB', 'FLOKI', 'PENGU', 'TRUMP', 'SPX', 'FARTCOIN'),
+    'depin': ('HNT', 'GRASS', 'FIL', 'AR', 'AKT', 'IOTA', 'THETA', 'ATH', 'GEOD', 'PEAQ')}
+KRS_DNI = 60   # dni historii w pliku
+KRS_MIN = 5    # monet z obrotem i wartością; mniej = brak liczby sektora tego dnia
+
+
+def krs_sektory(mk, prev=None):
+    """{'s': [sektory], 'h': [[dzień, [obrót/wartość albo None, …]], …] rosnąco} z wierszy rynku (parse_mk) i poprzedniego pliku; bez rynku — sama poprzednia historia."""
+    S, H = list(KRS_KOSZE), {}
+    old = prev.get('sekt') if isinstance(prev, dict) and isinstance(prev.get('sekt'), dict) else {}
+    for r in (old.get('h') if old.get('s') == S and isinstance(old.get('h'), list) else []):
+        if isinstance(r, list) and len(r) == 2 and isinstance(r[0], str) and re.match(r'^\d{4}-\d{2}-\d{2}$', r[0]) and isinstance(r[1], list) and len(r[1]) == len(S):
+            H[r[0]] = r[1]
+    dzien = str(mk.get('asof') or '')[:10] if isinstance(mk, dict) else ''
+    if re.match(r'^\d{4}-\d{2}-\d{2}$', dzien):
+        W = {r[0]: r for r in mk.get('rows') or [] if len(r) > 6 and _isnum(r[1]) and r[1] > 0 and _isnum(r[6]) and r[6] >= 0}
+        A = []
+        for s in S:
+            P = [W[k] for k in KRS_KOSZE[s] if k in W]
+            A.append(round(sum(r[6] for r in P) / sum(r[1] for r in P), 5) if len(P) >= KRS_MIN else None)
+        if any(a is not None for a in A):
+            H[dzien] = A
+    return {'s': S, 'h': [[d, H[d]] for d in sorted(H)[-KRS_DNI:]]}
 
 
 def parse_stabc(j, top=14):
@@ -6919,6 +6952,9 @@ def build_krypto(cg_key, prev=None):
                 _czesc_z_zapasem(out, prev, name, max_h=KR_ZAPAS_MAX_H)   # v276: poprzednia wersja z własną datą danych (v281: najwyżej 3 h)
     if not udane:
         raise RuntimeError('żadne źródło rynku krypto nie odpowiedziało')
+    sekt = krs_sektory(out.get('mk'), prev)   # v836: historia aktywności sektorów (przeżywa przerwę źródła)
+    if sekt['h']:
+        out['sekt'] = sekt
     return out
 
 

@@ -1204,7 +1204,7 @@ td .cell .logo-img{width:34px;height:34px}
 /* v138: kolumna nazw panelu „Aktywność sektorów” 88 → 96 px — najdłuższa nazwa (ja „ミームコイン”: 6 znaków pełnej szerokości × 12,5 px + ikona 14 px
    + odstęp 5 px = 94 px) mieści się w każdym z 10 języków; nazwa we własnym elemencie (span.snm), żeby przy szerszej czcionce kończyła się wielokropkiem,
    a nie ucięciem w pół znaku (pełna nazwa w podpowiedzi wiersza). Reguła „.sec-row span:last-child” (liczba po prawej) nie dotyczy nazwy. */
-#sectors .sec-row{grid-template-columns:96px 1fr 40px}
+#sectors .sec-row{grid-template-columns:92px minmax(24px,1fr) 44px 52px}   /* v836: + zmiana ceny sektora */
 #sectors .sect-u{margin:6px 0 0;font-size:11.5px;line-height:1.35;color:var(--dim)}
 #sectors .sec-row .snm{min-width:0;overflow:hidden;text-overflow:ellipsis;text-align:left;color:inherit;font-weight:inherit}
 #c-bal .pnote>.icos{margin-right:5px}
@@ -2619,6 +2619,137 @@ textarea.kt-f{min-height:110px;resize:vertical}
 #szk-n{margin:0;padding:10px 18px 12px;font-size:12.5px;color:var(--mut);border-top:1px solid var(--line)}
 #szk-l:empty+#szk-n{border-top:0}
 .panel.szk-f{outline:2px solid var(--bl);outline-offset:2px}
+/* v836: AKTYWNOŚĆ SEKTORÓW — pasek obrotu, zmiana ceny, wniosek; „Więcej”: mapa i tabela */
+#sectors .sa-b{display:block;height:9px;border-radius:3px;background:var(--line);overflow:hidden}
+#sectors .sa-b i{display:block;height:100%;border-radius:3px;background:linear-gradient(90deg,rgba(var(--bl-rgb),.45),var(--bl))}
+#sectors .sec-row .sa-a{text-align:right;color:var(--tx);font-weight:600;font-variant-numeric:tabular-nums}
+#sectors .sec-row .sa-z{text-align:right;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+#sectors .pos{color:var(--gr-tx)}#sectors .neg{color:var(--rd-tx)}#sectors .eq,#sectors .sec-row .sa-z.eq{color:var(--yl-tx)}#sectors .na,#sectors .sec-row .sa-z.na{color:var(--dim)}
+#sectors .sec-row .sa-z.pos{color:var(--gr-tx)}#sectors .sec-row .sa-z.neg{color:var(--rd-tx)}
+#sectors .sa-c{margin:8px 0 0;font-size:12px;line-height:1.4;color:var(--mut)}#sectors .sa-c b{color:var(--tx);font-weight:600}
+.sa-g1{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:10px 0 4px}.sa-g1 h3{margin:0;font-size:13px}
+.sa-m{display:block;width:100%;height:auto;margin:6px 0 0}
+.sa-m .sa-l{fill:rgba(var(--rd-rgb),.06)}.sa-m .sa-p{fill:rgba(var(--gr-rgb),.06)}
+.sa-m .sa-g{stroke:var(--line);stroke-width:1}.sa-m .sa-0{stroke:var(--line-2);stroke-width:1.5}
+.sa-m .sa-t{fill:var(--mut);font-size:12px}
+.sa-m .sa-k circle{fill:rgba(var(--yl-rgb),.2);stroke:var(--yl);stroke-width:1.5}.sa-m .sa-k.pos circle{fill:rgba(var(--gr-rgb),.2);stroke:var(--gr)}.sa-m .sa-k.neg circle{fill:rgba(var(--rd-rgb),.2);stroke:var(--rd)}
+.sa-m .sa-n{fill:var(--tx);font-size:12.5px;font-weight:600;paint-order:stroke;stroke:var(--panel-2);stroke-width:3px}
+.etft.sa-tb{font-size:12.5px}.etft.sa-tb td,.etft.sa-tb th{white-space:nowrap;font-variant-numeric:tabular-nums;padding:5px 7px;text-align:right}.etft.sa-tb td .cell{padding:0;gap:6px}.etft.sa-tb td b{font-weight:600}.etft.sa-tb .ico{width:18px;height:18px}.etft.sa-tb :is(td,th):is(:first-child,:nth-last-child(-n+2)){text-align:left}.sa-tb .sa-h{font-weight:600}
+/* v836: STRONA GŁÓWNA CRYPTO na komputerze — mapa 3D wypełnia wolną wysokość, pod nią kafelki, po prawej „Strach i chciwość” i „Pokrycie danych” */
+.crp{display:none}
+.crp-b,.crp-tlo{display:none}
+@media (min-width:1241px){
+  .crp-on{grid-template-rows:auto minmax(340px,1fr) auto auto auto}
+  .crp-on>#crypto{scroll-margin-top:9999px}
+  .crp-on>.center{position:relative;padding:14px 14px 0 20px;gap:0}
+  .crp-on>.center>.map-panel{position:relative;flex:1 1 0;min-height:0}
+  .crp-on #stage-wrap{position:absolute;inset:0}
+  .crp-on #stage-wrap>.stage3d{height:100%}
+  .crp-on .map-panel>.list-wrap{position:absolute;inset:44px 0 0;overflow:auto}
+  .crp-on .map-panel .chips{display:none}
+  .crp-on>.center>.head-row{position:absolute;left:32px;top:24px;z-index:3;align-items:center;justify-content:flex-start;gap:10px}
+  .crp-on>.center>.head-row .sub{margin:0}
+  .crp-on .map-panel .t100-leg{top:54px}
+  .crp-on>.center>.tk-more{position:absolute;right:26px;bottom:8px;z-index:3}
+  .crp-on>.center>.tk-more>summary{padding:4px 10px;border:1px solid var(--line-2);background:var(--panel-2);font-size:12px}
+  .crp-on>.center>.tk-more[open]>summary{margin:0}
+  .crp-on>.center>.tk-more>.kpis{position:absolute;right:0;bottom:36px;width:min(820px,calc(100vw - 640px));grid-template-columns:repeat(3,minmax(0,1fr));padding:12px;border:1px solid var(--line-2);border-radius:12px;background:var(--bg);box-shadow:0 18px 44px rgba(0,0,0,.45)}
+  .crp-on>.center>#why{position:absolute;left:32px;bottom:12px;z-index:4;width:min(440px,calc(100% - 60px));max-height:calc(100% - 80px);overflow:auto;margin:0;background:var(--bg);border-color:var(--line-2);box-shadow:0 18px 44px rgba(0,0,0,.45)}
+  .crp-on>.center>#why .detail{margin-bottom:0}
+  .crp-on>.rail{position:static;align-self:stretch;padding:14px 20px 0 0;gap:12px}
+  .rail>#c-fg{order:-1}
+  .crp-on>.rail>#c-fg{flex:1 1 auto}
+  .crp-on>.rail>.gauge{flex:0 0 auto}
+  .crp-on>.rail>.panel{padding:10px 14px}
+  .crp-on>.rail>.panel>h2{margin-bottom:4px}
+  @media (max-height:860px){
+    .crp-on>.rail>#c-fg .pnote,.crp-on>.rail>#c-fg .sg-h em,.crp-on>.rail>.gauge p{display:none}
+    .crp-on>.rail>#c-fg .sg-hs{margin-top:2px}
+  }
+  .crp-on>.crp{grid-column:2/-1;grid-row:3;display:grid;grid-template-columns:1.01fr .97fr 1fr 1.23fr 1.35fr;gap:12px;padding:12px 20px 0;min-width:0}
+  .crp-k{position:relative;min-width:0}
+  .crp-k:has(>section[hidden]){display:none}
+  .crp-k[data-crp-k="crp-kap"]{grid-column:1}.crp-k[data-crp-k="c-etf"]{grid-column:2}.crp-k[data-crp-k="c-wplany"]{grid-column:3}.crp-k[data-crp-k="c-bal"]{grid-column:4}.crp-k[data-crp-k="crp-sek"]{grid-column:5}
+  .crp-k[data-crp-k]:not([data-crp-k="c-ai"]){grid-row:1}
+  .crp-on>.crp:has(>.crp-k>#c-wplany[hidden]){grid-template-columns:1.01fr .97fr 0 1.23fr 1.35fr}
+  .crp-k>section{height:100%}
+  .crp-b{display:inline-flex;align-items:center;justify-content:center;position:absolute;top:6px;right:6px;z-index:2;min-height:26px;padding:2px 8px;border:0;border-radius:8px;background:none;color:var(--bl);font-size:12px;font-weight:600;line-height:1.2;cursor:pointer}
+  .crp-b:hover{background:var(--sel)}
+  .crp-k:not(.crp-o){height:208px}
+  .crp-k:not(.crp-o)>section{overflow:hidden;padding:9px 12px}
+  .crp-k:not(.crp-o)>section>h2{display:block;margin:0 0 5px;padding-right:56px;font-size:14px;line-height:1.25}
+  .crp-k:not(.crp-o)>section>h2 .mini-i{display:none}
+  .crp-k:not(.crp-o)>section>h2>span:first-child{white-space:normal}
+  .crp-k:not(.crp-o) .grp{margin:0;padding:0;border:0;background:none}
+  .crp-k:not(.crp-o) .grp h3{display:none}
+  .crp-k:not(.crp-o) .grp .rail-none{margin:0 0 2px;font-size:11.5px;line-height:1.3}
+  .crp-k:not(.crp-o) .grp .row{padding:1px 0;min-height:19px;font-size:12px;line-height:1.3}
+  .crp-k:not(.crp-o) .grp .chev{display:none}
+  .crp-k:not(.crp-o) .grp .row{grid-template-columns:1fr auto}
+  .crp-k:not(.crp-o) .grp.out{border-top:1px solid var(--line);border-radius:0;margin-top:3px;padding-top:3px}
+  .crp-k:not(.crp-o) .grp.ex{display:none}
+  .crp-k:not(.crp-o)>#c-etf>h2 .live,.crp-k:not(.crp-o)>#c-etf .etfz{display:none}
+  .crp-k:not(.crp-o)>#c-etf{display:flex;flex-direction:column}
+  .crp-k:not(.crp-o)>#c-etf .etfr{order:2;grid-template-columns:52px minmax(0,1fr) minmax(0,1fr);padding:3px 0;font-size:12px}
+  .crp-k:not(.crp-o)>#c-etf .etfr>:nth-child(4){display:none}
+  .crp-k:not(.crp-o)>#c-etf .etfr-h{order:1;padding:0;font-size:10.5px}
+  .crp-k:not(.crp-o)>#c-etf .etfr-h+.etfr{border-top:0}
+  .crp-k:not(.crp-o)>#c-etf>.pnote{display:none}
+  .crp-k:not(.crp-o)>#c-wplany>:is(.pnote,.wpl-c,.pfoot),.crp-k:not(.crp-o)>#c-wplany :is(.wpl-sv,.wpl-cz){display:none}
+  .crp-k:not(.crp-o)>#c-wplany>h2 .live{display:none}
+  .crp-k:not(.crp-o)>#c-wplany .wpl-v{margin:4px 0 2px;padding:5px 9px;font-size:12.5px}
+  .crp-k:not(.crp-o)>#c-wplany .wpl-s{margin-top:8px}
+  .crp-k:not(.crp-o)>#c-wplany .wpl-sh{font-size:11.5px;white-space:nowrap}
+  .crp-k:not(.crp-o)>#c-bal>h2+.pnote,.crp-k:not(.crp-o)>#c-bal :is(br,small){display:none}
+  .crp-k:not(.crp-o)>#c-bal>.pnote{display:flex;align-items:center;gap:0;margin:0!important;padding:3px 0;border-top:1px solid var(--line);font-size:11.5px;line-height:1.3}
+  .crp-k:not(.crp-o)>#c-bal>h2+.pnote+.pnote{border-top:0}
+  .crp-k:not(.crp-o)>#c-bal>.pnote>.icos{flex:none}
+  .crp-k:not(.crp-o)>#c-bal>.pnote>b{margin-left:auto;padding-left:8px;flex:none;max-width:47%;text-align:right}
+  .crp-k:not(.crp-o)>#crp-sek .sect-u,.crp-k:not(.crp-o)>#crp-sek .sa-more{display:none}
+  .crp-k:not(.crp-o)>#crp-sek .sec-row{padding:0;min-height:18.5px;font-size:12px;line-height:1.2}
+  .crp-k:not(.crp-o)>#crp-sek .sa-c{margin-top:5px;font-size:11.5px;line-height:1.35}
+  .crp-k[data-crp-k="c-ai"]{grid-column:1/-1}
+  .crp-k[data-crp-k="c-ai"]:not(.crp-o){height:auto}
+  .crp-k:not(.crp-o)>#c-ai{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:16px;align-items:center;padding:8px 70px 8px 12px}
+  .crp-k:not(.crp-o)>#c-ai>h2{margin:0;padding:0}
+  .crp-k:not(.crp-o)>#c-ai>.dz-sub{display:none}
+  .crp-k:not(.crp-o)>#c-ai>.dz-ai{margin:0;font-size:12.5px;line-height:1.4;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+  .crp-on>.srcfoot{padding-top:2px;padding-bottom:4px}
+  .crp-k:not(.crp-o)>section>h2[data-okres]::after{content:" · " attr(data-okres);color:var(--mut);font-weight:500}
+  .crp-k:not(.crp-o)>#crp-kap[data-okres]::after{content:attr(data-okres);position:absolute;left:12px;bottom:8px;color:var(--dim);font-size:11.5px}
+  .etf-d{display:none}
+  .crp-k:not(.crp-o) .etf-d{order:3;display:block;margin:auto 0 0;font-size:11.5px;line-height:1.4;color:var(--mut)}
+  .crp-k:not(.crp-o) .etf-d small{display:block;font-size:inherit;color:var(--dim)}
+  .crp-k.crp-o{position:fixed;z-index:70;inset:0;margin:auto;width:min(560px,calc(100vw - 64px));height:fit-content;max-height:calc(100vh - 48px);overflow:auto;border-radius:14px;background:var(--bg);box-shadow:0 24px 70px rgba(0,0,0,.55)}
+  .crp-k.crp-o>section{height:auto;padding:18px 20px}
+  .crp-k.crp-o>section>h2{display:flex;align-items:center;gap:8px;margin:0 0 10px;padding-right:44px;font-size:18px}
+  .crp-k.crp-o>.crp-b{position:sticky;float:right;top:8px;right:8px;margin:8px 8px 0 0;width:32px;height:32px;padding:0;border:1px solid var(--line-2);background:var(--panel-2);color:var(--tx);font-size:18px}
+  .crp-k.crp-o[data-crp-k="crp-sek"]{width:min(1040px,calc(100vw - 64px))}
+  .crp-k.crp-o[data-crp-k="c-ai"]{width:min(760px,calc(100vw - 64px))}
+  .crp-o .sa-r,.crp-o .sa-more>summary{display:none}
+  .crp-k.crp-o~.crp-tlo{display:block;position:fixed;inset:0;z-index:69;background:rgba(0,0,0,.5)}
+  @media (max-height:760px){
+    .crp-on{grid-template-rows:auto minmax(300px,1fr) auto auto auto}
+    .crp-on>.center,.crp-on>.rail{padding-top:10px}
+    .crp-on>.rail{gap:10px}.crp-on>.rail>.panel{padding:7px 14px}
+    .crp-on>.crp{padding-top:10px}
+  }
+  @media (max-width:1480px){.crp-k:not(.crp-o)>#c-bal>.pnote>.icos{display:none}}
+  @media (max-width:1420px){
+    .crp-on>.crp{grid-template-columns:1fr 1fr 1fr 1.16fr 1.26fr;gap:10px;padding:10px 20px 0}
+    .crp-on>.crp:has(>.crp-k>#c-wplany[hidden]){grid-template-columns:1fr 1fr 0 1.16fr 1.26fr}
+    .crp-k:not(.crp-o):not([data-crp-k="c-ai"]){height:232px}
+    .crp-k:not(.crp-o)>section{padding:8px 10px}
+    .crp-k:not(.crp-o)>section>h2{padding-right:48px;font-size:13px}
+    .crp-k:not(.crp-o)>.crp-b{padding:2px 6px;font-size:11.5px}
+    .crp-k:not(.crp-o) .grp .row{font-size:11.5px}
+    .crp-k:not(.crp-o)>#c-etf .etfr{grid-template-columns:42px minmax(0,1fr) minmax(0,1fr);gap:4px;font-size:11px;letter-spacing:-.03em}
+    .crp-k:not(.crp-o)>#c-wplany .wpl-v{padding:4px 7px;font-size:11.5px;white-space:nowrap}
+    .crp-k:not(.crp-o)>#c-wplany .wpl-sh{font-size:11px;letter-spacing:-.01em;white-space:normal}
+    .crp-k:not(.crp-o)>#c-bal>.pnote{font-size:11px}
+    .crp-k:not(.crp-o)>#crp-sek .sec-row{grid-template-columns:82px minmax(12px,1fr) 34px 42px;gap:6px;min-height:17.5px;font-size:11.5px}
+  }
+}
 /* v816: TRENDY na komputerze jako pulpit — od najważniejszych wskaźników do pytań: temperatura rynku, sygnały z wynikami i historia, opis dnia i zmiany z kalendarzem,
    na dole pytania i narzędzia. Karta w pulpicie (.trp-k) pokazuje najważniejsze; „Więcej” otwiera ją na środku ekranu z całą treścią (.trp-on).
    Do 900 px szerokości układ jak dotąd (karty w całości, jedna pod drugą). */
@@ -3887,7 +4018,7 @@ window.addEventListener('load',function(){setTimeout(function(){tr(function(){S.
   </main>
 
   <aside class="rail" id="rail">
-    <section class="panel">
+    <section class="panel" id="crp-kap">
       <h2 data-i18n="rail"></h2>
       <div class="grp in"><h3 data-i18n-title="w405.rail.est">▲ <span data-i18n="rail.in"></span></h3><div id="rows-in"></div></div>
       <div class="grp out"><h3 data-i18n-title="w405.rail.est">▼ <span data-i18n="rail.out"></span></h3><div id="rows-out"></div></div>
@@ -3896,10 +4027,11 @@ window.addEventListener('load',function(){setTimeout(function(){tr(function(){S.
     <section class="panel etf-rail" id="c-etf"></section>
     <section class="panel etf-rail" id="c-wplany" hidden></section>   <!-- v648: wieloryby — co zrobiły, planują i mają -->
     <section class="panel etf-rail" id="c-bal" hidden></section>
-    <section class="panel"><h2><span data-i18n="rail.sect"></span><button class="mini-i" id="sect-i" data-i18n-aria="help">i</button></h2><div id="sectors"></div></section>
+    <section class="panel" id="crp-sek"><h2><span data-i18n="rail.sect"></span><button class="mini-i" id="sect-i" data-i18n-aria="help">i</button></h2><div id="sectors"></div></section>
     <section class="panel gauge"><h2 data-i18n="rail.rel"></h2><div id="gauge"></div></section>
     <section class="panel fg" id="c-fg" hidden></section>
   </aside>
+  <section class="crp" id="crp" data-i18n-aria="crp.aria"></section><!-- v836: na komputerze tu trafiają kafelki z prawej kolumny Crypto (crpMiejsce) -->
 
   <section class="settings" id="settings" hidden>
     <h1 data-i18n="nav.settings"></h1>
@@ -5334,6 +5466,9 @@ for(const l in EXTRA453)if(I18N[l])Object.assign(I18N[l],EXTRA453[l]);
 /* v833: konta CapitalFlowAI i kody QR w stopce */
 const EXTRA454={"pl":{"soc.ig":"Instagram: konto CapitalFlowAI (nowa karta)","soc.x":"X: konto CapitalFlowAI (nowa karta)","soc.qr":"Kody QR","soc.qr.ig":"Kod QR do konta CapitalFlowAI na Instagramie","soc.qr.x":"Kod QR do konta CapitalFlowAI na X"},"en":{"soc.ig":"Instagram: the CapitalFlowAI account (new tab)","soc.x":"X: the CapitalFlowAI account (new tab)","soc.qr":"QR codes","soc.qr.ig":"QR code for the CapitalFlowAI account on Instagram","soc.qr.x":"QR code for the CapitalFlowAI account on X"}};
 for(const l in EXTRA454)if(I18N[l])Object.assign(I18N[l],EXTRA454[l]);
+/* v836: strona główna Crypto i „Aktywność sektorów” */
+const EXTRA455={"pl":{"crp.aria":"Crypto: najważniejsze informacje pod mapą","crp.none":"Brak wzrostów wartości w tym okresie.","sa836.top":"Największy ruch: {a}","sa836.up":"najmocniej rośnie {b}","sa836.up0":"żaden sektor nie rośnie","sa836.dn":"najmocniej spada {c}","sa836.c.s":"Sektor","sa836.c.a":"Obrót / wartość","sa836.c.v":"Obrót 24 h","sa836.c.m":"Wartość","sa836.c.x":"Wobec zwykłego dnia","sa836.c.xt":"Obrót / wartość dziś w porównaniu ze środkową wartością z ostatnich {n} dni","sa836.c.b":"Najmocniejsza moneta","sa836.c.w":"Najsłabsza moneta","sa836.m":"Mapa sektorów: handel i zmiana ceny ({p})","sa836.m0":"Handel i zmiana ceny ({p})","sa836.m.a":"Mapa sektorów, {p}. {l}","sa836.m.i":"{n}: obrót {v} wartości, cena {c}","sa836.ax.l":"← cena spada","sa836.ax.p":"cena rośnie →","sa836.ax.y":"więcej handlu ↑","sa836.m.n":"Im wyżej, tym więcej handlu. Po prawej cena rośnie, po lewej spada. Duże koło = większa wartość sektora.","sa836.per":"Okres zmiany ceny","sa836.okres":"Zmiana: {p}","sa836.when":"Dane: {t}."},"en":{"crp.aria":"Crypto: key information below the map","crp.none":"No rises in value in this period.","sa836.top":"Most active: {a}","sa836.up":"strongest: {b}","sa836.up0":"no sector is rising","sa836.dn":"weakest: {c}","sa836.c.s":"Sector","sa836.c.a":"Volume / value","sa836.c.v":"24h volume","sa836.c.m":"Value","sa836.c.x":"Vs a usual day","sa836.c.xt":"Volume / value today compared with the median of the last {n} days","sa836.c.b":"Strongest coin","sa836.c.w":"Weakest coin","sa836.m":"Sector map: trading and price change ({p})","sa836.m0":"Trading and price change ({p})","sa836.m.a":"Sector map, {p}. {l}","sa836.m.i":"{n}: volume {v} of value, price {c}","sa836.ax.l":"← price falling","sa836.ax.p":"price rising →","sa836.ax.y":"more trading ↑","sa836.m.n":"Higher means more trading. Right: price is rising, left: falling. A bigger circle means a more valuable sector.","sa836.per":"Price change period","sa836.okres":"Change: {p}","sa836.when":"As of {t}."}};
+for(const l in EXTRA455)if(I18N[l])Object.assign(I18N[l],EXTRA455[l]);
 
 /* v151: ze słowników usunięto klucze, których kod strony nie czyta (150 kluczy: dawne podpisy źródeł i teksty bez użycia); lista i strażnik: testy v151 w test_widoki.cjs */
 /* v152: ze słowników usunięto wpisy zasłonięte (tekst, który później nakładany słownik zastępuje w tym samym języku — widz go nigdy nie widział); kolejność nakładania = kolejność linii for(…); strażnik: testy v152 w test_widoki.cjs */
@@ -5582,7 +5717,7 @@ function lvSrv(keep){
   const nz=v=>(typeof v==='number'&&isFinite(v))?v:null,m={};
   R.forEach((r,i)=>{if(!Array.isArray(r)||typeof r[0]!=='string')return;const sy=r[0].toUpperCase();
     if(!want.has(sy)||m[sy]||!(typeof r[1]==='number'&&isFinite(r[1])&&r[1]>0))return;
-    m[sy]={name:sy,rank:i+1,mcap:r[1],vol:null,pct:{'24H':nz(r[2]),'7D':nz(r[3]),'30D':nz(r[4]),'1R':nz(r[5])},at};});
+    m[sy]={name:sy,rank:i+1,mcap:r[1],vol:nz(r[6])===null||r[6]<0?null:r[6],pct:{'24H':nz(r[2]),'7D':nz(r[3]),'30D':nz(r[4]),'1R':nz(r[5])},at};});
   const got=Object.keys(m).length;if(got<12)return false;
   LIVE.C=m;LIVE.cover=got/want.size;LIVE.at=at;LIVE.src='srv';LIVE.G=null;LIVE.okTvl=false;LIVE.okStab=false;LIVE.tvl=null;LIVE.stab=null;LIVE.stabD=null;
   if(typeof krMerge==='function')krMerge();   /* stablecoiny: zmierzona zmiana podaży z historii serwera (krStabh) */
@@ -5825,7 +5960,7 @@ const FY=-7.6;
 const cam={yaw:.78,pitch:.36,dist:41,tx:0,ty:.3,tz:0,fov:40*Math.PI/180};
 const PRE={iso:{yaw:.78,pitch:.36},top:{yaw:0,pitch:1.45},side:{yaw:0,pitch:.06}};
 const homeBase=()=>{const a=CW/CH;return 41*Math.max(1,1.3/a)*(CW<560?1.05:1);};
-const homeDist=()=>homeBase()*(typeof t10Fit==='function'?t10Fit():1);   /* v140: grupy top 10 na zewnętrznym kręgu — kamera startowa obejmuje całość */
+const homeDist=()=>homeBase()*(typeof t10Fit==='function'?t10Fit():1)*(CH<470&&CW>2*CH?.88:1);   /* v140: grupy top 10 na zewnętrznym kręgu — kamera startowa obejmuje całość */
 const HOME=()=>({yaw:.78,pitch:.36,dist:homeDist(),tx:0,ty:.3,tz:0});
 
 const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]];
@@ -6405,7 +6540,7 @@ function txt(s,x,y,font,fill){g.font=font;g.textAlign='center';g.textBaseline='a
 const lab=(v,p,id)=>{const r=st.label==='val'||id==='exch'||typeof p!=='number'||!isFinite(p)?v:Math.round(p*10)/10;return (r>0?'▲ ':r<0?'▼ ':'• ')+(st.label==='val'?compact(v):id==='exch'?t('c315.pct.x'):fPct(p));};   /* v315 (CR7-01): „Giełdy” — „reszta” zamiast procentu; v345 (C-06): strzałka z pokazanego, zaokrąglonego procentu (przy kwocie — z jej znaku, „+<1 mln” ma plus) */
 const FF='"Sora","Instrument Sans",system-ui,"PingFang SC","Hiragino Sans","Noto Sans CJK SC",sans-serif';
 function drawLabels(){
-  const D=DATA[st.period],small=CW<520,f1='600 '+(small?12:13.5)+'px '+FF,f2='600 '+(small?11:12)+'px '+FF;
+  const D=DATA[st.period],small=CW<520||CH<470,f1='600 '+(small?12:13.5)+'px '+FF,f2='600 '+(small?11:12)+'px '+FF;
   const L=[];
   NODES.forEach(n=>{
     if(n._cx===undefined)return;
@@ -11799,7 +11934,7 @@ function renderEtf(){
       ${ETF_SYMS.map(s=>{const a0=D.assets[s];if(!a0)return '';const a=a0.stale?Object.assign({},a0,{d1:null,w:null,m:null}):a0;return `<div class="etfr"><span>${cCoins([a.sym],'sm')}<b>${escH(a.sym)}</b></span><span class="mono ${etfCz(a.d1)}">${etfMr(a.d1)}</span><span class="mono ${etfCz(a.m)}">${etfMr(a.m)}</span><span class="mono">${a.share!=null?etfP(a.share,1):'—'}</span></div>`;}).join('')}
       <div class="etfr etfr-h"><span>USD</span><span>${t('etf.c.day')}</span><span>${t('etf.c.m')}</span><span>${t('etf.c.share.s')}</span></div>
       ${typeof etfZapHtml==='function'?etfZapHtml(D,true):''}
-      <p class="pnote" style="margin:8px 0 0">${t('etf.k.cum')}${typeof sepK==='function'?sepK():': '}<b class="${etfCz(T.cum)}">${etfM(T.cum)}</b> · ${t('etf.k.aum')}${typeof sepK==='function'?sepK():': '}<b>${etfA(T.aum)}</b></p>`;
+      <p class="pnote" style="margin:8px 0 0">${t('etf.k.cum')}${typeof sepK==='function'?sepK():': '}<b class="${etfCz(T.cum)}">${etfM(T.cum)}</b> · ${t('etf.k.aum')}${typeof sepK==='function'?sepK():': '}<b>${etfA(T.aum)}</b></p><p class="etf-d">${t('etf.k.cum')}${typeof sepK==='function'?sepK():': '}<b class="${etfCz(T.cum)}">${etfM(T.cum)}</b><small>${t('fg.upd',{d:(typeof dayLoc==='function'?dayLoc:escH)(String(D.asof||''))})}</small></p>`;
   }
 }
 const CGST={ok:false,err:''};
@@ -12415,8 +12550,8 @@ function renderRail(){
   const row=(n,k,c,sg)=>`<button class="row" data-n="${n.id}" aria-pressed="${sel(n.id)}"><span><span class="ep">${cGrpW(n.id,'sm')}${n.nm}</span></span><span class="amt ${k} ${c}">${sg}${pgFmt(n.v,n.u)}</span><span class="chev" aria-hidden="true">›</span></button>`;
   const mk=k=>N.filter(n=>pgToneU(n.v,n.u)===(k==='in'?'pos':'neg')).sort((a,b)=>k==='in'?b.v-a.v:a.v-b.v).slice(0,5).map(n=>row(n,k,k==='in'?'pos':'neg',k==='in'?'+':'−')).join('');
   const ri=mk('in'),ro=mk('out');
-  $('#rows-in').innerHTML=ri||`<p class="rail-none">${t('rail.none')}</p>`;
-  $('#rows-out').innerHTML=ro||`<p class="rail-none">${t('v345.rail.noneOut')}</p>`;
+  $('#rows-in').innerHTML=ri||`<p class="rail-none">${t(isLive()?'crp.none':'eng.gap')}</p>`;
+  $('#rows-out').innerHTML=ro||(isLive()?`<p class="rail-none">${t('v345.rail.noneOut')}</p>`:'');
   const gx=$('#grp-ex'),rx=$('#rows-ex');
   if(rx){const tn=X?pgToneU(X.v,X.u)||'eq':'';rx.innerHTML=X?row(X,'ex',tn,pgSign(tn)):'';}
   if(gx)gx.hidden=!X;
@@ -12424,26 +12559,75 @@ function renderRail(){
 }
 /* v544: elementy sceny CRYPTO z bieżącego okresu - jak gałąź kryptowalutowa pgNodes (strona Przepływy); bez danych na żywo pusta lista, nigdy liczby przykładowe */
 function railNodes(){if(!isLive())return [];const D=DATA[st.period];return NODES.map(n=>({id:n.id,nm:nName(n.id),v:D[n.id][0],p:D[n.id][1],u:'u.m'}));}
-const SEC_IDS=['defi','ai','rwa','l12','gaming','meme'];   /* v138: memecoiny jak pozostałe sektory */
-/* v745: aktywność = obrót dobowy do kapitalizacji koszyka (ułamek). Dawna ocena 1–10 miała sztywną skalę (4% = 1 punkt), więc zwykłego dnia wszystkie sektory miały 1/10. */
+const SEC_IDS=['defi','ai','rwa','l12','gaming','meme','depin'];   // v836: + DePIN (jak na mapie 3D)
 function secAct(id){
   if(!isLive())return null;
   const syms=SEC_SYM[id];let v=0,m=0;
-  syms.forEach(s=>{const c=LIVE.C[s];if(!c||typeof c.vol!=='number'||!isFinite(c.vol))return;v+=c.vol;m+=c.mcap;});   /* v164: bez obrotu (plik serwera) — brak, nigdy zero */
+  syms.forEach(s=>{const c=LIVE.C[s];if(!c||typeof c.vol!=='number'||!isFinite(c.vol))return;v+=c.vol;m+=c.mcap;});
   return m>0?v/m:null;
 }
+/* v836: „Aktywność sektorów” — kafelek: sektory od najbardziej handlowanego, zmiana ceny w wybranym okresie i jedno zdanie wniosku;
+   „Więcej”: mapa (handel × zmiana ceny, wielkość = wartość sektora) i tabela z czterema okresami. Brak danych = „—”, nigdy liczba zastępcza. */
+const SA_PER=['24H','7D','30D','1R'],SA_SKALA={'24H':6,'7D':15,'30D':35,'1R':90};
+const saNum=v=>typeof v==='number'&&isFinite(v);
+function saDane(per){
+  return SEC_IDS.map(id=>{const S=SEC_SYM[id].map(s=>({s,c:isLive()&&LIVE.C?LIVE.C[s]:null})).filter(x=>x.c),p={};
+    SA_PER.forEach(k=>{const f=isLive()?secFlow(id,k):null;p[k]=f&&saNum(f[1])?f[1]:null;});
+    const vol=S.filter(x=>saNum(x.c.vol)),K=S.filter(x=>x.c.pct&&saNum(x.c.pct[per])&&x.c.pct[per]>-99.9).sort((a,b)=>b.c.pct[per]-a.c.pct[per]);
+    return {id,n:nName(id),a:secAct(id),p,v:vol.length?vol.reduce((a,x)=>a+x.c.vol,0):null,m:S.length?S.reduce((a,x)=>a+(saNum(x.c.mcap)?x.c.mcap:0),0)||null:null,
+      b:K.length>1?K[0]:null,w:K.length>1?K[K.length-1]:null};});
+}
+/* ile razy więcej handlu niż zwykle: dzisiejszy odczyt serwera wobec środkowej wartości z zapisanych dni (to samo źródło po obu stronach); mniej niż SA_MIN dni = brak kolumny */
+const SA_MIN=14;
+function saZwykle(){
+  const K=typeof krData==='function'?krData():null,S=K&&K.sekt&&typeof K.sekt==='object'?K.sekt:null,H=S&&Array.isArray(S.s)&&Array.isArray(S.h)?S.h.filter(r=>Array.isArray(r)&&typeof r[0]==='string'&&Array.isArray(r[1])):[];
+  if(H.length<=SA_MIN||Date.now()-Date.parse(H[H.length-1][0]+'T00:00:00Z')>2*864e5)return null;
+  const o={n:0,x:{}};S.s.forEach((id,i)=>{const L=H[H.length-1][1][i],V=H.slice(0,-1).slice(-30).map(r=>r[1][i]).filter(v=>saNum(v)&&v>0).sort((a,b)=>a-b),n=V.length;if(!saNum(L)||n<SA_MIN)return;
+    o.x[id]=L/(n%2?V[(n-1)/2]:(V[n/2-1]+V[n/2])/2);o.n=Math.max(o.n,n);});
+  return o.n?o:null;
+}
+const saTon=v=>{const s=saNum(v)?fPct(v):'';return !/[1-9]/.test(s)?(s?'eq':'na'):v>0?'pos':'neg';};
+const saPr=a=>a===null?'—':nfmt(a*100,1)+'%';
+function saWniosek(D,per){
+  const A=D.filter(d=>d.a!==null).sort((x,y)=>y.a-x.a),C=D.filter(d=>d.p[per]!==null).sort((x,y)=>y.p[per]-x.p[per]),L=[],f=d=>`<b>${escH(d.n)}</b> <span class="${saTon(d.p[per])}">${fPct(d.p[per])}</span>`;
+  if(A.length>1)L.push(t('sa836.top',{a:`<b>${escH(A[0].n)}</b>`}));
+  if(C.length>1){L.push(saTon(C[0].p[per])==='pos'?t('sa836.up',{b:f(C[0])}):t('sa836.up0'));const z=C[C.length-1];if(saTon(z.p[per])==='neg')L.push(t('sa836.dn',{c:f(z)}));}
+  return L.length?`<p class="sa-c">${L.join(' · ')}</p>`:'';
+}
+function saMapa(D,per){
+  const R=D.filter(d=>d.a!==null&&d.p[per]!==null&&d.m);if(R.length<3)return '';
+  const W=1000,H=270,g=22,b=26,X=R.map(d=>d.p[per]),Y=R.map(d=>d.a),mm=Math.max(...R.map(d=>d.m));
+  let x1=Math.min(0,...X),x2=Math.max(0,...X),k=Math.max(2,x2-x1)*.1;x1-=k;x2+=k;
+  let y1=Math.min(...Y),y2=Math.max(...Y);k=Math.max(.004,y2-y1)*.28;y1=Math.max(0,y1-k);y2+=k;
+  const px=v=>(v-x1)/(x2-x1)*W,py=v=>H-b-(v-y1)/(y2-y1)*(H-g-b),x0=px(0);
+  const P=R.map(d=>({d,x:px(d.p[per]),y:py(d.a),q:Math.max(12,30*Math.sqrt(d.m/mm)),t:d.n+' '+fPct(d.p[per])})).sort((x,y)=>y.q-x.q);
+  P.forEach(o=>{o.x=Math.min(W-o.q-2,Math.max(o.q+2,o.x));o.y=Math.min(H-b-o.q-2,Math.max(g+o.q+2,o.y));});
+  // podpis: nad kołem, pod nim, z prawej albo z lewej — tam, gdzie najmniej zasłania inne koła i podpisy
+  const Z=P.map(o=>[o.x-o.q,o.y-o.q,o.x+o.q,o.y+o.q]),na=(a,c)=>Math.max(0,Math.min(a[2],c[2])-Math.max(a[0],c[0]))*Math.max(0,Math.min(a[3],c[3])-Math.max(a[1],c[1]));
+  P.forEach((o,i)=>{const w=o.t.length*6.9+6,m=[[o.x,o.y-o.q-6,'middle'],[o.x,o.y+o.q+15,'middle'],[o.x+o.q+6,o.y+4,'start'],[o.x-o.q-6,o.y+4,'end']].map(([x,y,k],n)=>{const l=k==='middle'?x-w/2:k==='start'?x:x-w,r=[l,y-12,l+w,y+4];
+      return {x,y,k,r,z:Z.reduce((s,c,j)=>s+(j===i?0:na(r,c)),0)+n*.5+(l<0||l+w>W||r[1]<g||r[3]>H-b?1e5:0)};}).sort((a,c)=>a.z-c.z)[0];o.l=m;Z.push(m.r);});
+  const opis=d=>t('sa836.m.i',{n:d.n,v:saPr(d.a),c:fPct(d.p[per])}),F=v=>v.toFixed(1);
+  return `<svg class="sa-m" viewBox="0 0 ${W} ${H}" role="img" aria-label="${escH(t('sa836.m.a',{p:t('per.'+per),l:R.map(opis).join('; ')}))}"><rect class="sa-l" x="0" y="${g}" width="${F(x0)}" height="${H-g-b}"/><rect class="sa-p" x="${F(x0)}" y="${g}" width="${F(W-x0)}" height="${H-g-b}"/>`
+    +[.25,.5,.75].map(k=>`<line class="sa-g" x1="0" x2="${W}" y1="${F(g+k*(H-g-b))}" y2="${F(g+k*(H-g-b))}"/>`).join('')+`<line class="sa-0" x1="${F(x0)}" x2="${F(x0)}" y1="${g}" y2="${H-b}"/>`
+    +`<text class="sa-t" x="0" y="13">${escH(t('sa836.ax.y'))}</text>`+(x0>150?`<text class="sa-t" x="${F(x0-8)}" y="${H-9}" text-anchor="end">${escH(t('sa836.ax.l'))}</text>`:'')+(W-x0>150?`<text class="sa-t" x="${F(x0+8)}" y="${H-9}">${escH(t('sa836.ax.p'))}</text>`:'')
+    +P.map(o=>`<g class="sa-k ${saTon(o.d.p[per])}"><title>${escH(opis(o.d))}</title><circle cx="${F(o.x)}" cy="${F(o.y)}" r="${F(o.q)}"/><image href="${iconURL(o.d.id,24)}" x="${F(o.x-9)}" y="${F(o.y-9)}" width="18" height="18"/></g>`).join('')
+    +P.map(o=>`<text class="sa-n" x="${F(o.l.x)}" y="${F(o.l.y)}" text-anchor="${o.l.k}">${escH(o.t)}</text>`).join('')+'</svg>';
+}
+function saTabela(D,per){
+  const pole=(v,k)=>{const o=saTon(v),s=o==='pos'||o==='neg'?(.08+.5*Math.min(1,Math.abs(v)/SA_SKALA[k])).toFixed(2):0;return `<td class="sa-h ${o}"${s?` style="background:rgba(var(--${o==='pos'?'gr':'rd'}-rgb),${s})"`:''}>${saNum(v)?fPct(v):'—'}</td>`;};
+  const mon=x=>x?`<span class="cell">${cCoins([x.s],'sm')}<b>${escH(x.s)}</b> <span class="${saTon(x.c.pct[per])}">${fPct(x.c.pct[per])}</span></span>`:'—';
+  const Z=saZwykle();
+  return `<div class="list-wrap"><table class="etft sa-tb"><thead><tr><th>${t('sa836.c.s')}</th><th>${t('sa836.c.a')}</th>${Z?`<th title="${escH(t('sa836.c.xt',{n:Z.n}))}">${t('sa836.c.x')}</th>`:''}<th>${t('sa836.c.v')}</th><th>${t('sa836.c.m')}</th>${SA_PER.map(k=>`<th>${t('p.'+k)}</th>`).join('')}<th>${t('sa836.c.b')}</th><th>${t('sa836.c.w')}</th></tr></thead><tbody>`
+    +D.map(d=>`<tr><td><span class="cell">${cGrpW(d.id,'sm')}<b>${escH(d.n)}</b></span></td><td>${saPr(d.a)}</td>${Z?`<td>${saNum(Z.x[d.id])?nfmt(Z.x[d.id],1)+'×':'—'}</td>`:''}<td>${d.v===null?'—':gfmt(d.v/1e9)}</td><td>${d.m===null?'—':gfmt(d.m/1e9)}</td>${SA_PER.map(k=>pole(d.p[k],k)).join('')}<td>${mon(d.b)}</td><td>${mon(d.w)}</td></tr>`).join('')+'</tbody></table></div>';
+}
 function renderSectors(){
-  /* v138: memecoiny w panelu (SEC_IDS). Brak liczby = „—” i pusty pasek, nigdy liczba zastępcza (v745: także bez połączenia — dawniej wartości przykładowe).
-     v745: liczba = procent, pasek = porównanie z najaktywniejszym sektorem (10 kresek). Podpowiedź wiersza zaczyna się nazwą sektora, więc pełna nazwa jest
-     widoczna także wtedy, gdy w wąskiej kolumnie skończy się wielokropkiem (span.snm, CSS v138). */
-  const when=isLive()?liveWhen():'',V=SEC_IDS.map(secAct),mx=Math.max(0,...V.map(v=>v||0)),sep=typeof sepK==='function'?sepK():': ';
-  $('#sectors').innerHTML=SEC_IDS.map((id,i)=>{
-    const a=V[i],n=nName(id),na=a===null,p=na?'—':nfmt(a*100,1)+'%',v=na||!(mx>0)?0:Math.max(1,Math.round(a/mx*10));
-    const seg=Array.from({length:10},(_,j)=>{
-      const on=j<v;   /* v96: aktywność to poziom, nie kierunek — jeden kolor (niebieski), bez czerwieni kojarzonej ze spadkiem */
-      return `<i class="${on?'on':''}" style="${on?`--sc:rgba(var(--bl-rgb),${(.35+.065*j).toFixed(3)})`:''}"></i>`;}).join('');
-    const tip=na?n+sep+t('eng.gap'):t('sect.tip',{n,v:p,t:when});
-    return `<div class="sec-row" title="${escH(tip)}"><span>${cGrpW(id,'sm')}<span class="snm">${n}</span></span><div class="segs" role="img" aria-label="${na?escH(n+sep+t('eng.gap')):t('rail.sectAria',{n,v:p})}">${seg}</div><span>${p}</span></div>`;}).join('')+`<p class="sect-u">${t('sect745.u')}</p>`;
+  const el=$('#sectors'),per=st.period,when=isLive()?liveWhen():'',D=saDane(per).sort((x,y)=>(y.a===null?-1:y.a)-(x.a===null?-1:x.a)),mx=Math.max(0,...D.map(d=>d.a||0)),sep=typeof sepK==='function'?sepK():': ';
+  const o=typeof el.querySelector==='function'?el.querySelector('.sa-more'):null,otw=!!(o&&o.open),pn=t('per.'+per);
+  const R=D.map(d=>{const na=d.a===null,p=saPr(d.a),c=d.p[per],w=na||!(mx>0)?0:Math.max(3,d.a/mx*100),op=na?d.n+sep+t('eng.gap'):t('sa836.m.i',{n:d.n,v:p,c:c===null?'—':fPct(c)+' ('+pn+')'});
+    return `<div class="sec-row" title="${escH(op+(when?' · '+when:''))}"><span>${cGrpW(d.id,'sm')}<span class="snm">${escH(d.n)}</span></span><span class="sa-b" role="img" aria-label="${escH(op)}"><i style="width:${w.toFixed(1)}%"></i></span><span class="sa-a">${p}</span><span class="sa-z ${saTon(c)}">${c===null?'—':fPct(c)}</span></div>`;}).join('');
+  const seg=`<div class="seg sa-seg" role="group" aria-label="${escH(t('sa836.per'))}">${SA_PER.map(k=>`<button type="button" data-sa-per="${k}" aria-pressed="${k===per}"${typeof DATA==='object'&&DATA&&!DATA[k]?' disabled':''}>${t('p.'+k)}</button>`).join('')}</div>`;
+  const M=isLive()?saMapa(D,per):'';
+  el.innerHTML=`<div class="sa-r">${R}</div>${isLive()?saWniosek(D,per):''}<p class="sect-u">${t('sect745.u')}</p><details class="etfd sa-more"${otw?' open':''}><summary>${t('dz.more')}</summary><div class="sa-g1"><h3 class="mtxt"><b>${t(M?'sa836.m':'sa836.m0',{p:pn})}</b></h3>${seg}</div>${M?`${M}<p class="pnote">${t('sa836.m.n')}</p>`:''}${saTabela(D,per)}<p class="pfoot">${when?t('sa836.when',{t:when})+' ':''}${t('eng.disclaimer')}</p></details>`;
 }
 function renderGauge(){
   const P=(deg,r)=>[100+r*Math.cos(deg*Math.PI/180),100-r*Math.sin(deg*Math.PI/180)];
@@ -13993,6 +14177,7 @@ function applyVis(){
   $('#nav-settings').setAttribute('aria-current',page==='settings'?'page':'false');
   PAGES.forEach(k=>{const b=$('#nav-'+k);if(b)b.setAttribute('aria-current',page===k?'page':'false');});
   if(typeof gdWidok==='function')gdWidok();   /* v802: zakładki Global, v814: i Crypto */
+  if(typeof crpStan==='function')crpStan();   /* v836: układ strony głównej Crypto; przed resize() mapy */
   try{const sd=$('#side'),ac=sd&&sd.querySelector('.nav [aria-current="page"]');if(ac&&sd.scrollWidth>sd.clientWidth+2)sd.scrollLeft+=ac.getBoundingClientRect().left-sd.getBoundingClientRect().left-(sd.clientWidth-ac.offsetWidth)/2;}catch(e){}   /* v433: poziomy pasek (telefon) — aktywna pozycja na środku, linia zawsze widoczna */
   if(ov&&st.mode==='crypto'){resize();dirty=true;}
   if(ov&&st.mode==='global'){gResize();gDirty();}
@@ -26478,7 +26663,7 @@ function dzLoad(){
   srvJSON('dzis-hist').then(j=>{DZ.l=false;if(dzOk(j)){const n=!DZ.j||DZ.j.at!==j.at;DZ.j=j;DZ.fail=false;if(n&&typeof mjOstRef==='function')mjOstRef();}else if(!DZ.j)DZ.fail=true;dzRender();}).catch(()=>{DZ.l=false;DZ.fail=true;dzRender();});
   srvJSON('ai-dzis').then(j=>{if(j&&typeof j==='object'){DZ.ai=j;dzRender();}}).catch(()=>{});   /* v599: tekst AI (brak pliku = brak karty) */
 }
-function dzStart(){try{let q=((/[?&]t=([^&#]*)/.exec(location.search||'')||[])[1]||'');try{q=decodeURIComponent(q);}catch(e){}q=q.toLowerCase();const h=location.hash.slice(1);if(/^[a-z0-9-]{1,40}$/.test(h)){const el=document.getElementById(h);if(el&&el.closest){if(el.closest('#dzis')){DZ.go=true;return 'trendy';}if(el.closest('#global'))return 'global';if(el.closest('#crypto')||el.closest('#rail'))return 'crypto';if(el.closest('#trendy'))return 'trendy';}}if(q==='dzis'||q==='dziś'||q==='today'){DZ.go=true;return 'trendy';}}catch(e){}return 'global';}   /* v552: start = GLOBAL; stare odnośniki do „Dziś” (#dzis, #id karty, ?t=dzis) otwierają TRENDY przewinięte do tego bloku */
+function dzStart(){try{let q=((/[?&]t=([^&#]*)/.exec(location.search||'')||[])[1]||'');try{q=decodeURIComponent(q);}catch(e){}q=q.toLowerCase();const h=location.hash.slice(1);if(/^[a-z0-9-]{1,40}$/.test(h)){const el=document.getElementById(h);if(el&&el.closest){if(el.closest('#dzis')){DZ.go=true;return 'trendy';}if(el.closest('#global'))return 'global';if(el.closest('#crypto')||el.closest('#rail')||el.closest('#crp'))return 'crypto';if(el.closest('#trendy'))return 'trendy';}}if(q==='dzis'||q==='dziś'||q==='today'){DZ.go=true;return 'trendy';}}catch(e){}return 'global';}   /* v552: start = GLOBAL; stare odnośniki do „Dziś” (#dzis, #id karty, ?t=dzis) otwierają TRENDY przewinięte do tego bloku */
 document.addEventListener('click',e=>{
   const g=e.target&&e.target.closest?e.target.closest('[data-dz-go]'):null;
   if(g){e.preventDefault();if(page!=='overview')setPage('overview');setMode('global');window.scrollTo({top:0,behavior:'auto'});}
@@ -26688,6 +26873,64 @@ document.addEventListener('focusin',e=>{   /* klawisz Tab krąży po otwartej ka
   if(!TRP.on||!e.target||document.querySelector('.modal:not([hidden])'))return;const c=$('#'+TRP.on),b=c?c.querySelector(':scope>.trp-b'):null;if(c&&c.contains&&!c.contains(e.target)&&b)b.focus({preventScroll:true});});
 trpRys();
 /* v816: koniec pulpitu TRENDÓW */
+/* ===================== v836: STRONA GŁÓWNA CRYPTO bez przewijania (polecenie właściciela 28.12.2026) =====================
+   Na komputerze (od 1241 px) kafelki z prawej kolumny leżą pod mapą 3D; po prawej zostają „Strach i chciwość” i „Pokrycie danych”.
+   Kafelek pokazuje najważniejsze liczby, „Więcej” otwiera całą treść na środku ekranu (×, Esc albo klik obok zamyka).
+   Kafelki rysują się same w swoich sekcjach — tu tylko zmieniają miejsce, więc przycisk jest w ramce wokół sekcji, nie w niej.
+   Na węższym ekranie wracają do kolumny w dawnej kolejności. */
+var CRP={on:null,zr:null,k:['crp-kap','c-etf','c-wplany','c-bal','crp-sek'],ai:'c-ai'};
+function crpSzer(){try{return window.matchMedia('(min-width:1241px)').matches;}catch(e){return false;}}
+function crpGl(){return page==='overview'&&st.mode==='crypto'&&gdM(GD)!=='crypto';}
+function crpStan(){
+  const p=typeof CRP==='object'&&CRP?$('#crp'):null,a=p?p.parentNode:null;if(!a||!a.classList)return;
+  a.classList.toggle('crp-on',crpGl());if(CRP.on&&!crpGl())crpZam();
+}
+function crpRamka(id){return CRP.k.includes(id)||id===CRP.ai?$('#crp').querySelector('[data-crp-k="'+id+'"]'):null;}
+function crpOznacz(k,on){
+  const id=k.getAttribute('data-crp-k'),b=k.querySelector(':scope>.crp-b'),h=k.querySelector('h2'),n=h?[...h.childNodes].filter(x=>!(x.matches&&x.matches('.live,.mini-i,button'))).map(x=>x.textContent).join(' ').replace(/\s+/g,' ').trim():'';
+  k.classList.toggle('crp-o',on);
+  if(on){k.setAttribute('role','dialog');k.setAttribute('aria-modal','true');k.setAttribute('aria-label',n);}else['role','aria-modal','aria-label'].forEach(x=>k.removeAttribute(x));
+  if(b){b.setAttribute('aria-expanded',on?'true':'false');b.textContent=on?'×':t('dz.more');b.setAttribute('aria-label',on?t('help.close'):t('dz.more')+(n?': '+n:''));}
+  if(id==='crp-sek'){const d=k.querySelector('.sa-more');if(d)d.open=on;}
+}
+function crpMiejsce(w){
+  const p=$('#crp'),r=$('#rail'),c=$('#crypto');if(!p||!r||!c)return;
+  if(w){
+    for(const id of CRP.k.concat(CRP.ai)){const s=$('#'+id);if(!s)continue;let k=crpRamka(id);
+      if(!k){k=document.createElement('div');k.className='crp-k';k.setAttribute('data-crp-k',id);k.innerHTML=`<button type="button" class="crp-b" data-crp="${id}" aria-haspopup="dialog"></button>`;p.appendChild(k);}
+      if(s.parentNode!==k)k.appendChild(s);crpOznacz(k,CRP.on===id);}
+    if(!p.querySelector('.crp-tlo'))p.insertAdjacentHTML('beforeend','<div class="crp-tlo" data-crp-x="1"></div>');
+  }else{
+    crpZam();const g=[...r.children].find(x=>x.classList.contains('gauge'))||null;
+    for(const id of CRP.k){const s=$('#'+id);if(s&&s.parentNode!==r)r.insertBefore(s,g);}
+    const s=$('#'+CRP.ai),y=$('#why'),z=y&&y.parentNode===c?y:$('#cd-h');if(s&&s.parentNode!==c)c.insertBefore(s,z&&z.parentNode===c?z:null);
+  }
+}
+function crpOtw(id){
+  const k=crpSzer()?crpRamka(id):null;if(!k)return;
+  if(CRP.on&&CRP.on!==id){const o=crpRamka(CRP.on);if(o)crpOznacz(o,false);}else if(!CRP.on)CRP.zr=document.activeElement;
+  CRP.on=id;crpOznacz(k,true);k.scrollTop=0;const b=k.querySelector(':scope>.crp-b');if(b&&b.focus)b.focus({preventScroll:true});
+}
+function crpZam(){
+  if(!CRP.on)return;const k=crpRamka(CRP.on),z=CRP.zr;CRP.on=CRP.zr=null;if(!k)return;
+  crpOznacz(k,false);const b=z&&z.isConnected&&z!==document.body?z:k.querySelector(':scope>.crp-b');if(b&&b.focus)b.focus({preventScroll:true});
+}
+function crpOkres(){const k=$('#crp-kap'),h=$('#crp-sek>h2');if(k)k.setAttribute('data-okres',t('sa836.okres',{p:t('per.'+st.period)}));if(h)h.setAttribute('data-okres',t('p.'+st.period));}   // jakiego okresu dotyczą zmiany
+(function(){
+  if(typeof $!=='function'||typeof window==='undefined'||typeof window.matchMedia!=='function'||!$('#crp'))return;
+  const mq=window.matchMedia('(min-width:1241px)'),go=()=>{try{crpMiejsce(mq.matches);crpStan();if(typeof gdUkryj==='function')gdUkryj('crypto');}catch(e){}};
+  go();if(typeof mq.addEventListener==='function')mq.addEventListener('change',go);else if(typeof mq.addListener==='function')mq.addListener(go);
+  document.addEventListener('click',e=>{const q=s=>e.target&&e.target.closest?e.target.closest(s):null,s=q('[data-sa-per]');
+    if(s){const n=s.getAttribute('data-sa-per'),b=$('#seg-period button[data-v="'+n+'"]');if(b&&!b.disabled)b.click();const f=$('#sectors [data-sa-per="'+n+'"]');if(f)f.focus({preventScroll:true});return;}
+    if(!q('#crp'))return;const b=q('[data-crp]');if(b){const id=b.getAttribute('data-crp');if(CRP.on===id)crpZam();else crpOtw(id);return;}
+    if(q('[data-crp-x]')){crpZam();return;}
+    if(CRP.on&&q('#crp-kap .row'))crpZam();});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&CRP.on&&!document.querySelector('.modal:not([hidden])')){e.preventDefault();crpZam();}});
+  document.addEventListener('focusin',e=>{if(!CRP.on||!e.target||document.querySelector('.modal:not([hidden])'))return;const k=crpRamka(CRP.on),b=k?k.querySelector(':scope>.crp-b'):null;if(k&&b&&!k.contains(e.target))b.focus({preventScroll:true});});
+  crpOkres();try{new MutationObserver(crpOkres).observe($('#seg-period'),{attributes:true,subtree:true,attributeFilter:['aria-pressed']});
+    new MutationObserver(()=>{crpOkres();document.querySelectorAll('#crp>.crp-k').forEach(k=>crpOznacz(k,k.classList.contains('crp-o')));}).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});}catch(e){}
+})();
+/* v836: koniec strony głównej Crypto */
 /* ===================== v823: SZUKAJ =====================
    Lupa na górnym pasku (także klawisz „/” albo ⌘K / Ctrl+K): jedno pole, które otwiera kartę, zakładkę albo wykres. Spis powstaje z tego, co jest na stronie — nazwy, opisy i treść kart w języku
    czytelnika — więc nowa karta trafia do niego sama. Bez polskich znaków i z końcówką („wegry”, „obligacji”) też znajduje. Nic nie wysyła i niczego nie zapisuje poza rozwinięciem otwartej karty. */
@@ -27276,7 +27519,7 @@ function wkPing(id){const want={};(WK_SRC[id]||[]).forEach(([tab,tid])=>{(want[t
    i fokus; mapa / scena — samo przewinięcie */
 function wkGo(id){
   const el=typeof id==='string'&&/^[a-z0-9-]{1,40}$/.test(id)?$('#'+id):null;if(!el)return false;
-  const tab=!el.closest?'':el.closest('#global')?'global':(el.closest('#crypto')||el.closest('#rail'))?'crypto':'';
+  const tab=!el.closest?'':el.closest('#global')?'global':(el.closest('#crypto')||el.closest('#rail')||el.closest('#crp'))?'crypto':'';
   if(page!=='overview')setPage('overview');
   if(tab&&st.mode!==tab)setMode(tab);
   const card=el.closest?el.closest('section.pcard'):null;

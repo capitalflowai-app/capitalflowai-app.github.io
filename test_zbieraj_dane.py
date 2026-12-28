@@ -1061,7 +1061,7 @@ class KryptoV49(unittest.TestCase):
               {'symbol': 'btc', 'market_cap': 1, 'price_change_percentage_30d_in_currency': 99},
               {'symbol': 'usdt', 'market_cap': 1.8e11, 'price_change_percentage_1y_in_currency': None}]
         m = zd.parse_mk([p1, []])
-        self.assertEqual(m['rows'][0], ['BTC', 1.69e12, -0.07, 10.2, 6.5954, -25.7682])
+        self.assertEqual(m['rows'][0], ['BTC', 1.69e12, -0.07, 10.2, 6.5954, -25.7682, None])
         self.assertEqual(len(m['rows']), 2); self.assertIsNone(m['rows'][1][5]); self.assertEqual(m['asof'], '2026-09-24T20:35:20')
         with self.assertRaises(RuntimeError):
             zd.parse_mk([{'error': 'x'}])
@@ -31078,7 +31078,7 @@ class KryptoCenaBtcV293c(unittest.TestCase):
         self.assertIsNone(zd.parse_mk([[{'symbol': 'eth', 'market_cap': 3e11, 'current_price': 2600.0}]])['btc_px'])
         self.assertIsNone(zd.parse_mk([[{'symbol': 'btc', 'market_cap': 1e12, 'current_price': 0}]])['btc_px'], 'zero = brak')
         self.assertIsNone(zd.parse_mk([[{'symbol': 'btc', 'market_cap': 1e12, 'current_price': True}]])['btc_px'])
-        self.assertEqual(zd.parse_mk([p])['rows'][0], ['BTC', 1.67e12, None, None, None, None], 'wiersze bez zmian')
+        self.assertEqual(zd.parse_mk([p])['rows'][0], ['BTC', 1.67e12, None, None, None, None, None], 'wiersze bez zmian (v836: + obrót)')
 
 
 class ArchiwumGodzinaV293c(unittest.TestCase):
@@ -99107,3 +99107,49 @@ class AiOdmianaKrajowV834(unittest.TestCase):
             spec = importlib.util.spec_from_file_location(f'ai_{n}_v834', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'narzedzia', f'ai_{n}.py'))
             m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
             self.assertEqual(m.popraw('W Polska rośnie, w Strefa euro spada.'), 'W Polsce rośnie, w strefie euro spada.'); self.assertIsNone(m.popraw(None))
+
+
+class AktywnoscSektorowV836(unittest.TestCase):
+    """v836: krypto.sekt — obrót / wartość siedmiu koszyków strony, jeden odczyt na dobę."""
+
+    @staticmethod
+    def _mk(dzien, k=0.05, bez=()):
+        R = [[s, 1000.0, 0, 0, 0, 0, 1000.0 * k] for s in dict.fromkeys(x for v in zd.KRS_KOSZE.values() for x in v) if s not in bez]
+        return {'asof': dzien + 'T12:00:00', 'rows': R}
+
+    def test_koszyki_jak_na_stronie(self):
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'index.html'), encoding='utf-8') as f:
+            h = f.read()
+        i = h.index('const BASKET={'); blok = h[i:h.index('};', i)]
+        self.assertEqual({k: tuple(re.findall(r"'([^']+)'", v)) for k, v in re.findall(r'(\w+):\[([^\]]*)\]', blok)}, zd.KRS_KOSZE, 'zmiana koszyka na stronie wymaga zmiany w zbieraczu')
+
+    def test_jeden_odczyt_na_dobe(self):
+        S = list(zd.KRS_KOSZE); a = zd.krs_sektory(self._mk('2026-12-28'))
+        self.assertEqual(a, {'s': S, 'h': [['2026-12-28', [0.05] * 7]]})
+        b = zd.krs_sektory(self._mk('2026-12-28', 0.08), {'sekt': a}); self.assertEqual(b['h'], [['2026-12-28', [0.08] * 7]], 'ostatni odczyt dnia')
+        c = zd.krs_sektory(self._mk('2026-12-29'), {'sekt': b}); self.assertEqual([x[0] for x in c['h']], ['2026-12-28', '2026-12-29'])
+        self.assertEqual(zd.krs_sektory(None, {'sekt': c}), c, 'przerwa źródła nie kasuje historii')
+        d = {'s': S, 'h': [[(datetime.date(2026, 1, 1) + datetime.timedelta(days=i)).isoformat(), [0.01] * 7] for i in range(90)]}
+        e = zd.krs_sektory(self._mk('2026-12-29'), {'sekt': d})['h']; self.assertEqual((len(e), e[-1][0], e[0][0]), (zd.KRS_DNI, '2026-12-29', d['h'][31][0]))
+
+    def test_braki(self):
+        bez = zd.KRS_KOSZE['gaming'][:6]; r = dict(zip(zd.KRS_KOSZE, zd.krs_sektory(self._mk('2026-12-28', bez=bez))['h'][0][1]))
+        self.assertIsNone(r['gaming'], 'cztery monety to za mało'); self.assertEqual(r['defi'], 0.05)
+        m = self._mk('2026-12-28')
+        for x in m['rows']:
+            x[6] = None
+        self.assertEqual(zd.krs_sektory(m)['h'], [], 'bez obrotu nie ma zera')
+        for zle in ({'sekt': None}, {'sekt': {'s': ['x'], 'h': [['2026-12-27', [1]]]}}, {'sekt': {'s': list(zd.KRS_KOSZE), 'h': [None, ['x', []], ['2026-12-27', [1]]]}}, 'x'):
+            self.assertEqual(len(zd.krs_sektory(self._mk('2026-12-28'), zle)['h']), 1)
+        self.assertEqual(zd.krs_sektory({'asof': None, 'rows': []})['h'], [])
+
+    def test_obrot_w_wierszu(self):
+        m = zd.parse_mk([[{'symbol': 'btc', 'market_cap': 1e12, 'total_volume': 3e10}, {'symbol': 'eth', 'market_cap': 3e11}]])
+        self.assertEqual((m['cols'][-1], m['rows'][0][6], m['rows'][1][6]), ('vol', 3e10, None))
+
+    def test_wysokosc_strony_crypto_w_kontroli(self):
+        spec = importlib.util.spec_from_file_location('kz_v836', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'narzedzia', 'kontrola_zakladki.py'))
+        kz = importlib.util.module_from_spec(spec); spec.loader.exec_module(kz)
+        for h, p in ((1, '✅'), (1.36, '⚠️')):
+            o = kz.oceny_komputer({'tab': {'komputer': {'strony': 27, 'wysokosc': 1, 'wysokosc_crypto': h, 'uwagi': []}}})
+            self.assertEqual({x['n']: x['p'] for x in o}['wysokość strony Crypto'], p)

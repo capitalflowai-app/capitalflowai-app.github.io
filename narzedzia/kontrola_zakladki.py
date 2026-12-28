@@ -414,21 +414,22 @@ def oceny_kalendarz(w):
 
 
 def oceny_komputer(w):
-    """v817: przebieg w oknie komputera → oceny: układ każdej strony i zakładki, karty „Więcej” w TRENDACH, wysokość strony Trendy."""
+    """v817: przebieg w oknie komputera → oceny: układ każdej strony i zakładki, karty „Więcej” w TRENDACH i na stronie głównej Crypto (v836), wysokość obu stron."""
     T = (w.get('tab') or {}).get('komputer')
     if not isinstance(T, dict) or not T.get('strony'):
         u = '; '.join((T or {}).get('uwagi') or []) if isinstance(T, dict) else ''
         return [_ocena('KOMPUTER', 'ℹ️', 'ekran komputera', 'zakładka', u or 'skrypt nie zmierzył strony')]
     ele, uw = w.get('ele') or [], T.get('uwagi') or []
     out = [_ocena('KOMPUTER', '❌' if uw else '✅', 'otwarcie strony Trendy', 'zakładka', '; '.join(uw))]
-    for typ, nazwa in (('układ', f'układ stron i zakładek ({T["strony"]}), kart po otwarciu: {T.get("otwarte") or 0}'), ('karta', f'przyciski „Więcej” w Trendach ({T.get("wiecej") or 0})')):
+    for typ, nazwa in (('układ', f'układ stron i zakładek ({T["strony"]}), kart po otwarciu: {T.get("otwarte") or 0}'), ('karta', f'przyciski „Więcej” w Trendach i Crypto ({T.get("wiecej") or 0})')):
         zle = [e for e in ele if e.get('t') == typ and e.get('s') != 'ok']
         if not zle:
             out.append(_ocena('KOMPUTER', '✅', nazwa, typ))
         for e in zle[:6]:
             out.append(_ocena('KOMPUTER', IKONA.get(e.get('s'), '⚠️'), e.get('n', '?'), typ, '; '.join(e.get('u') or [])))
-    h = T.get('wysokosc') or 0
-    out.append(_ocena('KOMPUTER', '⚠️' if h > PROG_WYSOKOSC else '✅', 'wysokość strony Trendy', 'wysokość', f'{h:g} ekranu'.replace('.', ',')))
+    for n, h in (('Trendy', T.get('wysokosc') or 0), ('Crypto', T.get('wysokosc_crypto'))):
+        if h is not None:
+            out.append(_ocena('KOMPUTER', '⚠️' if h > PROG_WYSOKOSC else '✅', f'wysokość strony {n}', 'wysokość', f'{h:g} ekranu'.replace('.', ',')))
     err = w.get('err') or []
     out.append(_ocena('KOMPUTER', '❌' if err else '✅', f'błędy JavaScriptu ({len(err)})', 'js', err[0] if err else ''))
     return out

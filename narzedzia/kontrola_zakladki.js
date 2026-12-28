@@ -479,6 +479,25 @@
       });
     }
   }
+  /* każde „Więcej” na pulpicie: karta otwiera się w całości na ekranie, ma treść, nic z niej nie wystaje, a × ją zamyka (v817 Trendy, v836 Crypto) */
+  async function kartyWiecej(o, sek, nazwa, atr, jest, przyc, karta) {
+    var B = [];
+    sek.querySelectorAll('[' + atr + ']').forEach(function (b) { var k = b.getAttribute(atr); if (vis(b) && B.indexOf(k) < 0) B.push(k); });
+    if (!B.length) o.uwagi.push(nazwa + ': żadnego przycisku „Więcej”');
+    for (var i = 0; i < B.length; i++) await (function (k) {
+      return krok('KOMPUTER', 'karta', nazwa + ' › Więcej: ' + tytul(karta(k)), async function (w) {
+        var b = sek.querySelector('[' + atr + '="' + k + '"]'), W = window.innerWidth, H = window.innerHeight; if (!b) { blad(w, 'przycisk zniknął'); return; }
+        b.click(); await czekaj(300); o.wiecej++;
+        var c = karta(k), r = c ? c.getBoundingClientRect() : null;
+        if (!c || !c.classList.contains(jest) || !vis(c)) { blad(w, 'karta się nie otworzyła'); return; }
+        if (r.left < -1 || r.top < -1 || r.right > W + 1 || r.bottom > H + 1) blad(w, 'otwarta karta nie mieści się na ekranie');
+        if ((c.innerText || '').trim().length < 20) blad(w, 'otwarta karta jest pusta');
+        var x = wystaje(c), a = artefakty(c); if (x) ostrz(w, 'treść wystaje za kartę: ' + x); if (a.length) blad(w, 'napis-błąd w tekście: ' + a[0]);
+        var z = c.querySelector(':scope>.' + przyc); if (z) z.click(); await czekaj(150);
+        if (sek.querySelector('.' + jest)) blad(w, 'karta się nie zamknęła');
+      });
+    })(B[i]);
+  }
   async function zakladkaKomputer() {
     var o = KZ.tab.komputer = { nazwa: 'KOMPUTER', okno: [window.innerWidth, window.innerHeight], strony: 0, karty: 0, otwarte: 0, wiecej: 0, wysokosc: 0, uwagi: [] };
     if (window.innerWidth < 901) { o.uwagi.push('okno za wąskie: ' + window.innerWidth + ' px'); return; }
@@ -486,23 +505,15 @@
     if (!sw.ok) o.uwagi = o.uwagi.concat(sw.u);
     o.wysokosc = Math.round(document.documentElement.scrollHeight / window.innerHeight * 100) / 100;   /* 1 = bez przewijania */
     await ukladStrony(o, 'trendy', 'Trendy', sek);
-    var B = [];
-    sek.querySelectorAll('[data-trp]').forEach(function (b) { var k = b.getAttribute('data-trp'); if (vis(b) && B.indexOf(k) < 0) B.push(k); });
-    for (var i = 0; i < B.length; i++) await (function (k) {
-      return krok('KOMPUTER', 'karta', 'Trendy › Więcej: ' + tytul(document.getElementById(k)), async function (w) {
-        var b = sek.querySelector('[data-trp="' + k + '"]'), W = window.innerWidth, H = window.innerHeight; if (!b) { blad(w, 'przycisk zniknął'); return; }
-        b.click(); await czekaj(300); o.wiecej++;
-        var c = document.getElementById(k), r = c ? c.getBoundingClientRect() : null;
-        if (!c || !c.classList.contains('trp-on') || !vis(c)) { blad(w, 'karta się nie otworzyła'); return; }
-        if (r.left < -1 || r.top < -1 || r.right > W + 1 || r.bottom > H + 1) blad(w, 'otwarta karta nie mieści się na ekranie');
-        if ((c.innerText || '').trim().length < 20) blad(w, 'otwarta karta jest pusta');
-        var x = wystaje(c), a = artefakty(c); if (x) ostrz(w, 'treść wystaje za kartę: ' + x); if (a.length) blad(w, 'napis-błąd w tekście: ' + a[0]);
-        var z = c.querySelector(':scope>.trp-b'); if (z) z.click(); await czekaj(150);
-        if (sek.querySelector('.trp-on')) blad(w, 'karta się nie zamknęła');
-      });
-    })(B[i]);
+    await kartyWiecej(o, sek, 'Trendy', 'data-trp', 'trp-on', 'trp-b', function (k) { return document.getElementById(k); });
     for (var s = 0; s < 2; s++) {
       var id = ZAKL[s][0], nz = ZAKL[s][1], el = document.getElementById(id); await przelacz(id, nz); await ukladStrony(o, id, nz, el);
+      var crp = id === 'crypto' ? document.getElementById('crp') : null;
+      if (crp) {   /* v836: kafelki pod mapą 3D; strona główna Crypto ma się mieścić bez przewijania */
+        o.wysokosc_crypto = Math.round(document.documentElement.scrollHeight / window.innerHeight * 100) / 100;
+        await ukladStrony(o, 'crypto', nz + ' › pod mapą', crp);
+        await kartyWiecej(o, crp, nz, 'data-crp', 'crp-o', 'crp-b', function (k) { return crp.querySelector('[data-crp-k="' + k + '"]'); });
+      }
       var K = Array.prototype.map.call(document.querySelectorAll(MENU[id] + ' [data-gd-go]'), function (b) { return [b.getAttribute('data-gd-go'), tekst(b, 30)]; });
       for (var j = 0; j < K.length; j++) {
         var g = document.querySelector(MENU[id] + ' [data-gd-go="' + K[j][0] + '"]'); if (!g) continue;   /* menu ocenia przebieg podstawowy */
