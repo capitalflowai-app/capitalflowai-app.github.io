@@ -24328,7 +24328,7 @@ class KontrolaTgaV182(unittest.TestCase):
         self.assertEqual(self._st('2026-10-05', D(2026, 10, 7, 23, 30, tzinfo=tz))[1], '✅', 'publikacja z opóźnieniem do 3,5 h — w normie')
         r = self._st('2026-10-05', D(2026, 10, 8, 1, 0, tzinfo=tz))
         self.assertEqual(r[1], '⚠️', 'w czwartek o 01:00 UTC brak wtorku — zestawienie naprawdę się spóźnia'); self.assertIn('próg 2 d 0 h (godziny robocze)', r[4])
-        self.assertEqual(self._st('2026-10-08', D(2026, 10, 13, 19, 0, tzinfo=tz))[1], '⚠️', 'święto federalne USA (12.10): informacja, nie błąd')
+        self.assertEqual(self._st('2026-10-08', D(2026, 10, 13, 19, 0, tzinfo=tz))[1], '✅', 'święto federalne USA (12.10): doba więcej (v828)')
         self.assertEqual(self._st('2026-10-01', D(2026, 10, 8, 12, 0, tzinfo=tz))[1], '❌', 'tydzień bez danych: ponad 2× progu')
 
 
@@ -98883,3 +98883,39 @@ class TestV826XstocksBezDowoduWeekend(unittest.TestCase):
         with self.assertRaises(ValueError) as c:
             self._licz(True, q=16000000.0)
         self.assertIn('brakuje większości wartości', str(c.exception))
+
+
+class KontrolaSwietaUsaV828(unittest.TestCase):
+    """v828: kontrola nie zgłasza opóźnień wywołanych świętem w USA ani plików, o które zbieracz celowo pyta rzadziej."""
+    U = datetime.timezone.utc
+
+    def test_dni_wolne_z_regul(self):
+        k = zd._kontrola_mod(); od = datetime.date(2026, 1, 1)
+        dni = lambda g, n: [x.isoformat() for x in (od + datetime.timedelta(days=i) for i in range(n)) if x.weekday() < 5 and k.ST.us_wolne(x, g)]   # noqa: E731
+        self.assertEqual(tuple(dni(True, 1096)), zd.TD_NYSE_CLOSED, 'reguła = potwierdzony kalendarz giełdy 2026–2028')
+        self.assertEqual(dni(False, 365), ['2026-01-01', '2026-01-19', '2026-02-16', '2026-05-25', '2026-06-19', '2026-09-07', '2026-10-12', '2026-11-11', '2026-11-26', '2026-12-25'], 'Skarb i Fed: święto w sobotę bez wolnego piątku')
+
+    def test_swieto_wydluza_okno_dzienne(self):
+        k = zd._kontrola_mod(); T = lambda *a: datetime.datetime(*a, tzinfo=self.U)   # noqa: E731
+        def st(dzien, t, plik='instytucje'):
+            f = {'instytucje': {'tga': {'asof': dzien}}} if plik == 'instytucje' else {'fred': {'series': {'RRPONTSYD': {'asof': dzien}}}}
+            r = next(x for x in k.ST.RYTMY if x[1] == plik and x[3] == 'd')
+            return [next(x[1] for x in k.swiezosc(f, t) if x[0] == k.SW_ETYKIETY[r[0]]), k.ST.status_rytmu(r, f, {}, t)['s']]
+        self.assertEqual(st('2026-12-23', T(2026, 12, 28, 21, 50)), ['✅', 'CURRENT'], 'Boże Narodzenie w piątek: dzień 24.12 wychodzi w poniedziałek wieczorem')
+        self.assertEqual(st('2026-12-23', T(2026, 12, 29, 1)), ['⚠️', 'DELAYED'], 'dłuższa przerwa to już opóźnienie')
+        self.assertEqual(st('2026-12-09', T(2026, 12, 14, 1)), ['⚠️', 'DELAYED'], 'zwykły tydzień: próg bez zmian')
+        self.assertEqual(st('2026-12-24', T(2026, 12, 29, 7, 30), 'fred'), ['✅', 'CURRENT']); self.assertEqual(st('2026-12-15', T(2026, 12, 18, 7, 30), 'fred'), ['⚠️', 'DELAYED'])
+        self.assertEqual([k.ST.okno_swieta('etf', 2160, x) for x in ('2026-04-02', '2026-10-09', '2026-12-24', 'zły dzień')], [3600, 2160, 3600, 2160], 'Wielki Piątek liczy się na giełdzie, Dzień Kolumba nie')
+        self.assertEqual(k.ST.okno_swieta('surowce', 100, '2026-12-24'), 100)
+
+    def test_limit_pliku_zna_rytm_zbieracza(self):
+        k = zd._kontrola_mod()
+        with open(zd.__file__, encoding='utf-8') as f:
+            p = {n: getattr(zd, s) for n, s in re.findall(r"plyn_czesc\('([\w-]+)',[^\n]*, \w+, (\w+), \w+\)", f.read())}
+        self.assertGreater(len(p), 25); self.assertGreater(p['zyski-usa'], 48 * 60)
+        self.assertEqual([n for n, m in p.items() if k.LIMIT_MIN[n] < m + 12 * 60], [], 'limit wieku pliku krótszy niż odstęp zapytań = fałszywy alarm')
+
+    def test_rezerwy_fed_po_swietach(self):
+        k = zd._kontrola_mod(); w = lambda d, t: [x[1] for x in k.pieniadz_usa_kontrola({'rezerwy-fed': {'v': 1, 'asof': d}}, t)['rows']]   # noqa: E731
+        T = lambda *a: datetime.datetime(*a, tzinfo=self.U)   # noqa: E731
+        self.assertEqual([w('2026-12-16', T(2026, 12, 28, 7, 30)), w('2026-12-16', T(2026, 12, 31, 7, 30)), w('2026-11-18', T(2026, 11, 30, 7, 30))], [['✅'], ['⚠️'], ['⚠️']])

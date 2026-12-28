@@ -256,9 +256,45 @@ def status_danych(wiek, okno, nieudane=False, niepoprawne=False, live_min=None):
     return 'CURRENT' if wiek <= okno else 'DELAYED'
 
 
+def us_wolne(d, gielda=False):
+    """v828: czy dzień roboczy d jest w USA wolny — święta banku centralnego (Fed i Skarb) albo (gielda=True) dni bez sesji w Nowym Jorku. Liczone z reguł, bez listy do dopisywania co rok."""
+    nty = lambda m, dz, n: next(x for x in (dt.date(d.year, m, 1 + 7 * (n - 1) + i) for i in range(7)) if x.weekday() == dz)   # noqa: E731 — n-ty dzień tygodnia miesiąca
+    if d in (nty(1, 0, 3), nty(2, 0, 3), nty(9, 0, 1), nty(11, 3, 4)) or (d.month == 5 and d.weekday() == 0 and d.day > 24):
+        return True
+    for m, dz in ((1, 1), (6, 19), (7, 4), (12, 25)) + (() if gielda else ((11, 11),)):
+        for r in (d.year, d.year + 1):   # niedziela → poniedziałek po; sobota → piątek przed tylko na giełdzie (bez Nowego Roku)
+            s = dt.date(r, m, dz)
+            if d == s + dt.timedelta(days={5: -1 if gielda and m > 1 else 0, 6: 1}.get(s.weekday(), 0)):
+                return True
+    if not gielda:
+        return d == nty(10, 0, 2)
+    a, b, c = d.year % 19, d.year // 100, d.year % 100   # Wielki Piątek: giełda zamknięta, urzędy pracują
+    h = (19 * a + b - b // 4 - (b - (b + 8) // 25 + 1) // 3 + 15) % 30
+    q = (32 + 2 * (b % 4) + 2 * (c // 4) - h - c % 4) % 7
+    m = (a + 11 * h + 22 * q) // 451
+    return d == dt.date(d.year, (h + q - 7 * m + 114) // 31, (h + q - 7 * m + 114) % 31 + 1) - dt.timedelta(days=2)
+
+
+US_KROKI = {'tga': (2, False), 'fred_d': (1, False), 'etf': (1, True)}   # ile dni pracy mija do następnej publikacji (gotówka Skarbu: następnego dnia pracy wieczorem); czy liczy się kalendarz giełdy
+
+
 def okno_swieta(idr, okno, txt):
     """v786: tygodniowy bilans Fed (środa) ukazuje się w czwartek, a po święcie w piątek (wiek do 8,9 doby). W tygodniu Bożego Narodzenia dopiero w poniedziałek (29.12.2014,
-    28.12.2020, 29.12.2025; 1591 dat wydań od 1996 r.) — okno dłuższe o 3 doby tylko dla środy 16–18 grudnia."""
+    28.12.2020, 29.12.2025; 1591 dat wydań od 1996 r.) — okno dłuższe o 3 doby tylko dla środy 16–18 grudnia.
+    v828: dane dzienne z USA — doba więcej za każde święto przed spodziewaną publikacją (gotówka Skarbu, 1172 dni od IV 2022: 98 fałszywych opóźnień → 0)."""
+    if idr in US_KROKI:
+        try:
+            d, (kroki, gielda) = dt.date.fromisoformat(str(txt)[:10]), US_KROKI[idr]
+        except ValueError:
+            return okno
+        while kroki:
+            d += dt.timedelta(days=1)
+            if d.weekday() < 5:
+                if us_wolne(d, gielda):
+                    okno += _DZ
+                else:
+                    kroki -= 1
+        return okno
     return okno + 3 * _DZ if idr == 'fred_w' and str(txt)[5:10] in ('12-16', '12-17', '12-18') else okno
 
 

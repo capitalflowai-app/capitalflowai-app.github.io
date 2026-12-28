@@ -43175,7 +43175,7 @@ test('v804: rząd liczb — każda zakładka poza archiwum, karty istnieją, bra
   const { GD_T, GD_K } = v802Stale(), G = v804Strona('pl'), w = GD_K.flatMap(k => GD_T[k]);
   assert.deepEqual(Object.keys(G.api.NJL_K), GD_K.filter(k => k !== 'data'), 'nowa zakładka dostaje swoje liczby'); assert.ok(Object.keys(G.api.NJL_F).every(k => GD_K.includes(k)));
   for (const k of Object.keys(G.api.NJL_K)) for (const r of G.kafle(k)) assert.ok(w.includes(r[0]), k + ': karta ' + r[0]);
-  assert.match(html, /<div class="panel gd-h" id="gd-h"><h1 id="gd-t"><\/h1><p id="gd-s"><\/p><div class="njl" id="gd-njl" role="group" data-i18n-aria="njl\.aria" hidden><\/div><\/div>/); assert.ok(html.includes("if(z&&m==='global'&&typeof njlWejdz==='function')njlWejdz();"));
+  assert.match(html, /<div class="panel gd-h" id="gd-h"><h1 id="gd-t"><\/h1><p id="gd-s"><\/p><div class="njl" id="gd-njl" role="group" data-i18n-aria="njl\.aria" hidden><\/div><\/div>/); assert.ok(html.includes("if(z&&typeof njlWejdz==='function')njlWejdz();"));
   const uz = new Set([...v804Kod().matchAll(/'(njl\.[\w.]+)'/g)].map(m => m[1]).filter(k => !k.endsWith('.'))); for (const L of ['pl', 'en']) for (const k of uz) assert.ok(v96src.I18N[L][k], L + ' ' + k);
   assert.ok(G.kafle('currencies').length > 1); const rz = G.el.innerHTML; G.api.strona('sources', 'global'); G.api.rys(); assert.equal(G.el.innerHTML, rz, 'na innej stronie rząd czeka bez zmian (po powrocie jest od razu)');
   const P = v804Strona('pl', { pliki: { waluty: undefined, krzywe: { c: 5 }, 'polska-rynek': [] } }); assert.deepEqual(P.kafle('currencies'), []); assert.deepEqual(P.kafle('bonds'), []); assert.equal(P.kafle('poland').length, 2);
@@ -43188,4 +43188,67 @@ test('v804: karta walut zaczyna się od głównych walut — osiem od razu, resz
   const h = wlt447.part(wlt447.mk('pl', wlt447.files(), {open: true}).html(), 'fx'), i = h.indexOf('Główne waluty'), j = h.indexOf('id="wl-gl"'), k = h.indexOf('etfkpis'); assert.ok(i > 0 && j > i && k > j, 'przed kaflami');
   const kod = s => [...s.matchAll(/<div class="wl-r"><span class="wl-n">[\s\S]*?<b>([A-Z]{3})<\/b>/g)].map(m => m[1]), A = kod(h.slice(i, j)), B = kod(h.slice(j, k)), G = wlt447.J().fx.glowne;
   assert.deepEqual(A, ['EUR', 'GBP', 'JPY', 'CHF', 'CNY', 'PLN', 'CAD', 'AUD']); assert.deepEqual([...A, ...B].sort(), G.slice().sort(), 'wszystkie główne'); assert.deepEqual(B, B.slice().sort()); assert.ok(h.includes('Pozostałe główne waluty (' + B.length + ')'));
+});
+
+/* ---------- v828: najważniejsze liczby na górze każdej zakładki Crypto ---------- */
+const v828Kod = () => { const a = html.indexOf('/* ===================== v828: NAJWAŻNIEJSZE LICZBY ZAKŁADEK CRYPTO'), b = html.indexOf('/* v828: koniec liczb zakładek Crypto */', a); assert.ok(a > 0 && b > a, 'moduł liczb Crypto'); return html.slice(a, b); };
+const v828Kafle = el => el.hidden ? [] : [...el.innerHTML.matchAll(/<button type="button" class="njl-k" data-njl-go="([^"]+)">([\s\S]*?)<\/button>/g)].map(m => [m[1], ...m[2].replace(/&nbsp;/g, '').split(/<\/span><b>|<\/b><span class="njl-s">|<\/span><small>(?=[^<]*<\/small>$)/).map(x => x.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim())]);
+/* zakładki, których danych nie ma w nagraniu całej strony: funkcje kart zastąpione prostymi, liczy się wybór pól, znak i granice wieku */
+function v828Strona(L, zm = {}) {
+  const t = v96src.tFor(L), num = v => typeof v === 'number' && isFinite(v), f = (v, d = 0) => { const s = v.toFixed(d); return L === 'pl' ? s.replace('.', ',') : s; }, zn = (v, s) => /[1-9]/.test(s) ? (v > 0 ? '+' : v < 0 ? '−' : '') : '', sg = v => zn(v, String(v)) + Math.abs(v), ton = v => v > 0 ? 'pos' : v < 0 ? 'neg' : 'neu', teraz = Date.parse('2026-12-28T08:00:00Z');
+  const el = { hidden: true, innerHTML: '', L: {}, addEventListener(e, g) { el.L[e] = g; } }, glob = { hidden: true, innerHTML: '', L: {}, addEventListener(e, g) { glob.L[e] = g; } }, G = { zapyt: [], err: [], gd: [], el, glob, obs: null };
+  const hl = { t: 'h1', rank: { suma: 382, gr: [[1], [2], [4], [2000, 0], [300, 0], [29, 0]], okna: { week: { np: 77, nl: 23 } } } };
+  const env = {
+    t, LANG: L, nfmt: f, nSg: zn, escH: x => String(x).replace(/&/g, '&amp;').replace(/</g, '&lt;'), suDay: d => 'D' + d, engDate: d => 'E' + d, gxNum: num, gxMag: v => 'M' + v, gxSig: sg, gxTone: ton, gfmt: v => v + ' mld',
+    CMC: { data: null }, SEZ: { d: { asof: '2026-12-27', n: 981, c: [{ t: 9 }, { t: 0.76 }] } }, SEZ_OLD: 5 * 864e5, sezP: p => sg(Math.round(p)) + '%', PRM: { data: { now: { kr: { w: [0, '2026-12-28T07:28'], p: 0.97 } } } }, prmCoin: B => B, prmAge: () => 1, PRM_DEAD: 6, prmToneN: ton, prmPct: v => sg(v) + '%',
+    nasAlt: () => ({ v: 41, asof: 'dzis', s: [['tydz', 53], ['dzis', 41]] }), gxDm: () => 'tydz', nasPart: () => ({ t: 'p' }), nasDays: c => c === 'btc' ? [{ end: 'k', p50: 48443, p10: 46378, p90: 49858 }] : [], nasWd: d => 'W' + d, nasArt: id => id === 'bitcoin' ? { a7: 80, a90: 100, asof: 'w' } : null,
+    CM: { data: {} }, cmA: () => null, GX: { cex: { cex: { src_at: 's', razem: { bal: 187, n_bal: 78, in7: -777 } } }, dex: { dex: { s24: 60, s48: 100, day: 'dd' } } }, GX_OLD: 9, gxAge: () => 1, gxCexOk: () => true, gxDexHas: () => true, gxDexOld: () => false,
+    WB: { data: { salda: { OKX: { btc: 100, pelne: true, t: '2026-12-28T07:00' }, Bybit: { btc: 50, pelne: true, t: '2026-12-28T06:00' } } } }, whNum: num, wbBtc: v => v + ' BTC', WH: { data: { salda: { Kraken: { usd: 3, t: 'k' }, Binance: { usd: 22, t: 'b' } }, gieldy: { Binance: { n: 9 } } } }, whAmt: (v, s) => v + ' ' + s,
+    HLA: { d: {} }, hlaHl: () => hl, hlaPoz: () => ({ Z: { long: 24, short: 76, t: 'z' } }), hlaP: v => Math.round(v) + '%', hlaSigned: sg, hlaSum: v => num(v) && v >= 0, hlaPc: v => v + '%', hlaAave: () => ({ A: { t: 'a', suma: 200, poz: 82, n: 19, sieci: 17, stab: { USDC: [1, 3.57, 4.64] } } }),
+    KR: { data: { stabc: { total: [281e9, 0, 106, 0], rows: [1], asof: 'st' } } }, STE: { d: { at: 'x', part_at: { llama: 'l' } } }, steEmit: () => ({ rows: [['USDT', 0, 169, 0, -672], ['USDC', 0, 69, 0, 0]], wal: { total: 1.5, n: 24 } }), steRows: r => r, steN: v => v, USK: { d: {} }, uskCh: (D, c) => ({ t: 'u' + c }), uskDays: () => [{ i: 5, r: 20 }, { i: 5, r: 0 }],
+    DF2: { d: {} }, df2Fees: () => ({ f24: 47, f7: 400, f7p: 500, dzien: 'fd' }), df2Hacks: () => ({ w90: [156, 6800, 3] }), df2At: () => 'ha', df2Usd: v => v + ' USD', KF: { d: {} }, kfFirm: n => n === 'btc' ? { total: 1280, usd: 64, t: 'kf' } : null, kfAmt: (v, s) => v + ' ' + s, ETF: { data: null },
+    MC: { d: { at: '2026-12-28T06:00:00Z', casp: { n: 434, plik_at: 'mp' } } }, MC_OLD: 864e5, mcPart: () => true, mcKr: () => [1, 2, 3], glyphImg: g => `<i g="${g}">`, coinImg: g => `<i c="${g}">`, gtI: (k, a) => `<i f="${a}">`, icoWrap: x => x,
+    gdDla: c => G.gd.push(c.id), zwSet: () => {}, srvJSON: n => { G.zapyt.push(n); return { then: g => g({}) }; }, $: s => s === '#cd-njl' ? el : s === '#gd-njl' ? glob : null, Date: class extends Date { static now() { return teraz; } },
+    document: { hidden: false, documentElement: {}, getElementById: id => ({ id, classList: { contains: () => false }, scrollIntoView() {} }) }, setInterval: () => 0, MutationObserver: function (g) { G.obs = g; this.observe = () => {}; }, console: { error: (...a) => G.err.push(a.map(String).join(' ')) }, ...zm };
+  G.api = new Function(...Object.keys(env), `var GD='',page='overview',st={mode:'crypto'};${v804Kod()}\nreturn {wejdz(k){GD=k;njlWejdz();},rys(){njlRys();},strona(p,m){page=p;st.mode=m;},NJK_K,NJK_F,NJL_K};`)(...Object.values(env));
+  G.kafle = k => { G.api.wejdz(k); return v828Kafle(el); };
+  return G;
+}
+test('v828: cała strona na nagranych danych — każda zakładka Crypto zaczyna się od liczb, które stoją też w jej kartach', () => {
+  const { CD_T } = v802Stale(), W = {};
+  for (const L of ['pl', 'en']) { const R = G126.run(L); W[L] = {};
+    for (const k of Object.keys(CD_T)) { R.act('zakładka ' + k, () => R.api.setMode('crypto', k)); const K = W[L][k] = v828Kafle(R.el('cd-njl'));
+      assert.ok(K.length !== 1 && K.length <= 5, k); for (const r of K) { assert.ok(CD_T[k].includes(r[0]), k + ': karta ' + r[0]); assert.ok(r[1] && r[2] && r[4], k + ': nazwa, liczba i data ' + r); } }
+    assert.deepEqual(R.ERR, [], L); assert.equal(R.el('gd-njl').hidden, true, 'rząd Global śpi'); assert.ok(!/njk\.|njl\.|undefined|NaN|null/.test(JSON.stringify(W[L])));
+    const lb = r => r[2].replace(/ sat\/vB| EH\/s| USD$/, ''); for (const k of ['leverage', 'networks', 'tokenization']) for (const r of W[L][k]) { const h = R.el(r[0]).innerHTML.replace(/<[^>]+>/g, '').replace(/\s+/g, ' '); assert.ok(h.includes(lb(r)), `${L} ${k}: karta ${r[0]} pokazuje tę samą liczbę ${r[2]}`); } }
+  assert.ok(!/[ąćęłńóśźżĄĆĘŁŃÓŚŹŻ]/.test(JSON.stringify(W.en)), 'po angielsku bez polskich słów'); for (const k in W.pl) assert.equal(W.en[k].length, W.pl[k].length, k);
+  const x = (k, n) => W.pl[k].map(r => r.slice(1, n || 4));
+  assert.deepEqual(x('market'), [['Kapitalizacja rynku', '2,91 bln USD', '▲ +0,89% w 24 godz.'], ['Dominacja BTC', '58,6%', ''], ['Wolumen 24h', '62 mld USD', '']]);
+  assert.deepEqual(x('exchanges'), [['BTC: giełdy, ostatnia doba', '−5945 BTC', 'odpływ z giełd'], ['ETH: giełdy, ostatnia doba', '+47 592 ETH', 'napływ na giełdy']]);
+  assert.deepEqual(x('leverage'), [['Otwarte pozycje BTC, duże giełdy', '25,96 mld USD', '▲ +0,3% w 24 godz.'], ['Otwarte pozycje ETH, duże giełdy', '17,26 mld USD', '▲ +1,2% w 24 godz.'], ['Finansowanie BTC (rok)', '+7,7%', 'płacą grający na wzrost']]);
+  assert.deepEqual(x('institutions'), [['Fundusze ETF na krypto, ostatnia sesja', '+331 mln USD', '5 sesji: +3,34 mld USD'], ['Aktywa funduszy ETF na krypto', '129,9 mld USD', 'BTC: 6,36% wszystkich monet']]);
+  assert.deepEqual(x('networks'), [['Opłata za przelew BTC', '1,00 sat/vB', '≈ 141 sat za typowy przelew'], ['Moc sieci Bitcoin', '941 EH/s', ''], ['Cena BTC wobec ceny zakupu (MVRV)', '1,58', 'rok: 1,10–2,29'], ['Średnia cena zakupu BTC', '53 536 USD', 'cena rynkowa 84 387 USD']]);
+  assert.equal(x('tokenization').length, 5); assert.deepEqual(x('tokenization')[4], ['PAXG — premia do ceny złota', '+0,05%', 'token droższy od złota']); assert.deepEqual(W.pl['crypto-data'], []);
+});
+test('v828: pozostałe zakładki Crypto — właściwe pola, znak i opis; za stare albo niepełne dane = bez kafla', () => {
+  const G = v828Strona('pl'), x = (g, k) => g.kafle(k).map(r => r.slice(0, 4).concat(r[4]));
+  assert.deepEqual(x(G, 'market'), [['c-sezon', 'Bitcoin od ostatniego halvingu', '−24%', 'dni od halvingu: 981', 'D2026-12-27'], ['c-premie', 'Bitcoin: Korea wobec USA', '+0.97%', 'w Korei drożej', 'E2026-12-28T07:28:00Z']]);
+  assert.deepEqual(x(G, 'crypto-sentiment'), [['c-nastroje', 'Indeks sezonu altcoinów', '41 / 100', '▼ −12 pkt w tydzień', 'Ddzis'], ['c-nastroje', 'Bitcoin: prognoza rynku na Wk', '48443 USD', '80% szans: 46378–49858', 'Ep'], ['c-nastroje', 'Bitcoin: odsłony hasła na dobę', '80', '▼ −20,0% wobec średniej z 90 dni', 'Dw']]);
+  assert.deepEqual(x(G, 'exchanges'), [['c-gieldy', 'Saldo giełd razem', 'M187', 'liczba giełd: 78', 'Es'], ['c-gieldy', 'Przepływ netto, 7 dni', '−777', 'odpływ z giełd', 'Es'], ['c-dex', 'Obrót na giełdach DEX, doba', 'M60', '▼ −40,0% w dzień', 'Ddd']]);
+  assert.deepEqual(x(G, 'whales'), [['c-wieloryby-btc', 'Bitcoiny w portfelach giełd', '150 BTC', 'OKX, Bybit', 'E2026-12-28T06:00'], ['c-wieloryby', 'Binance: portfele na Ethereum', '22 USD', 'liczba portfeli: 9', 'Eb'], ['c-hl', 'Hyperliquid: wartość kont', 'M382', 'kont powyżej 1 mln: 2329', 'Eh1'], ['c-hl', 'Hyperliquid: konta na plusie w tygodniu', '77%', 'na minusie: 23', 'Eh1'], ['c-hl', 'Największe konta: long minus short', '−52', 'long to 24% wszystkich pozycji', 'Ez']], 'data = najstarszy odczyt; największa giełda');
+  assert.deepEqual(x(G, 'stablecoins'), [['eng-defillama-stablecoins', 'Podaż razem (wszystkie sieci)', '281 mld', '+106 w 7 dni', 'Dst'], ['c-emit', 'USDT', 'M169', '−672 w 7 dni', 'El'], ['c-emit', 'USDC', 'M69', '0 w 7 dni', 'El'], ['c-emit', 'Stablecoiny w innych walutach', 'M1.5', 'liczba walut: 24', 'El'], ['c-emit', 'USDT: emisje minus umorzenia, 30 dni', '−10', 'wycofano więcej, niż wydano', 'Eueth']]);
+  assert.deepEqual(x(G, 'defi'), [['c-defi2', 'Opłaty zapłacone w DeFi, 7 dni', '400 USD', '▼ −20,0% wobec poprzednich 7 dni', 'Dfd'], ['c-defi2', 'Skradzione, 90 dób', '6800 USD', 'zdarzeń: 156', 'Eha'], ['c-aave', 'Pożyczki Aave: wpłacone', 'M200', 'rynków: 19 · sieci: 17', 'Ea'], ['c-aave', 'Pożyczki Aave: pożyczone', 'M82', 'wykorzystanie 41%', 'Ea'], ['c-aave', 'Koszt pożyczki w USDC', '4.64%', 'za wpłatę: 3.57%', 'Ea']]);
+  assert.deepEqual(x(G, 'institutions'), [['c-skarbce', 'Posiadanie spółek, BTC', '1280 BTC', 'wartość M64', 'Ekf'], ['c-mica', 'Firmy krypto z licencją w Europie', '434', 'w 3 krajach', 'Emp']]);
+  const S = v828Strona('pl', { prmAge: () => 7, SEZ: { d: { asof: '2026-12-20', n: 1, c: [{ t: 2 }] } }, gxAge: () => 10, gxDexOld: () => true, WB: { data: { salda: { OKX: { btc: 1, pelne: true, t: 'a' }, Bybit: { btc: 2, pelne: false, t: 'b' } } } }, MC: { d: { at: '2026-12-26T00:00:00Z', casp: { n: 1 } } } });
+  assert.deepEqual(S.kafle('market'), [], 'stare premie i halving'); assert.deepEqual(S.kafle('exchanges'), []); assert.deepEqual(S.kafle('institutions'), [], 'jeden kafel to nie rząd'); assert.equal(S.kafle('whales')[0][0], 'c-wieloryby', 'niepełne portfele = bez sumy');
+  const E = v828Strona('en'); for (const k of ['market', 'crypto-sentiment', 'exchanges', 'whales', 'stablecoins', 'defi', 'institutions']) { const K = E.kafle(k); assert.ok(K.length >= 2, k); assert.ok(!/njk\.|njl\.|undefined|NaN|[ąćęłńóśźżĄĆĘŁŃÓŚŹŻ]/.test(JSON.stringify(K)), k + JSON.stringify(K)); }
+});
+test('v828: rząd Crypto — każda zakładka poza archiwum, teksty w obu językach, własne miejsce, wspólna obsługa kliknięcia', () => {
+  const { CD_K } = v802Stale(), G = v828Strona('pl');
+  assert.deepEqual(Object.keys(G.api.NJK_K), CD_K.filter(k => k !== 'crypto-data'), 'nowa zakładka dostaje swoje liczby'); assert.deepEqual(Object.keys(G.api.NJK_F), Object.keys(G.api.NJK_K)); assert.ok(!Object.keys(G.api.NJK_K).some(k => k in G.api.NJL_K), 'klucze Global i Crypto się nie mieszają');
+  const uz = new Set([...v828Kod().matchAll(/'(njk\.[\w.]+)'/g)].map(m => m[1]).filter(k => !k.endsWith('.'))); assert.ok(uz.size > 40); for (const L of ['pl', 'en']) for (const k of uz) assert.ok(v96src.I18N[L][k], L + ' ' + k);
+  assert.match(html, /<p id="cd-s"><\/p><div class="njl" id="cd-njl" role="group" data-i18n-aria="njl\.aria" hidden><\/div><\/div>/);
+  G.kafle('defi'); assert.deepEqual(G.zapyt, ['defi2', 'hl-aave']); assert.equal(G.glob.innerHTML, '', 'Global nietknięty'); const rz = G.el.innerHTML; G.api.strona('overview', 'trendy'); G.api.rys(); assert.equal(G.el.innerHTML, rz); G.api.strona('overview', 'crypto');
+  const Z = v828Strona('pl', { df2Fees: () => { throw new Error('x'); } }); assert.deepEqual(Z.kafle('defi'), []); assert.ok(Z.err.length > 0 && Z.kafle('whales').length > 1, 'błąd jednej zakładki nie rusza innych');
+  for (const e of [G.el, G.glob]) e.L.click({ target: { closest: () => ({ getAttribute: () => 'c-aave' }) } }); assert.deepEqual(G.gd, ['c-aave', 'c-aave']);
 });

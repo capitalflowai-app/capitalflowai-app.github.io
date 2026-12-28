@@ -2149,12 +2149,12 @@ def swiezosc(files, now=None):
                 txt, kind = j['series'][sid]['asof'], 'day'
             except Exception:
                 rows.append((label, '?', None, None, f'brak serii {sid}')); continue
-            prog = prog if kat == 'd' else ST.okno_swieta('fred_w', prog, txt)   # v786
         else:
             dd = data_danych(name, j)
             if not dd:
                 rows.append((label, '?', None, None, 'brak daty danych w pliku')); continue
             txt, kind = dd
+        prog = ST.okno_swieta({('fred', 'w'): 'fred_w', ('fred', 'd'): 'fred_d', ('instytucje', 'd'): 'tga', ('etf', 'd'): 'etf'}.get((name, kat)), prog, txt)   # v786, v828: święta w USA
         w = wiek_danych(txt, kind, kat, now)
         st = ocena(w, prog)
         note = '' if st == '✅' else (f'próg {fmt_wiek(prog)}' + (' (godziny robocze)' if kat == 'd' else '') + (', ponad 2× progu' if st == '❌' else ''))
@@ -10277,6 +10277,8 @@ def plynnosc_kontrola(soma, eu, hf, inst=None, now=None):
 for _n_ in ('rezerwy-fed', 'dealerzy', 'aukcje-kto', 'japonia-kto', 'usa-kto', 'emisje-usa', 'emisje-ue', 'emisje-gb', 'norwegia', 'dlug-panstw', 'mieszkania', 'mieszkania-chiny', 'wycena-gield', 'oznaki-recesji', 'handel-swiatowy', 'upadlosci', 'zyski-firm', 'zyski-usa', 'place', 'gpw', 'oszczednosci', 'pozwolenia', 'wydajnosc', 'polprzewodniki', 'sprzedaz-detaliczna', 'kredyty-lokaty', 'rachunek-biezacy', 'ankieta-bankow', 'przemysl', 'sezon', 'centra-danych', 'budzet-usa', 'odsetki-ue'):   # v767: + Japonia i kupujący w USA
     PLIKI.insert(PLIKI.index('krypto-dzien'), _n_)   # przed plikami krypto dziennie (test: PLIKI[-2:] bez zmian)
     LIMIT_MIN[_n_] = 48 * 60
+# v828: pliki, o które zbieracz pyta rzadziej niż raz na dobę (wydania kwartalne i półroczne) — limit = odstęp zapytań + doba; test porównuje z rytmem zbieracza
+LIMIT_MIN.update({n_: (h_ + 24) * 60 for n_, h_ in {'usa-kto': 72, 'upadlosci': 72, 'mieszkania-chiny': 72, 'odsetki-ue': 72, 'zyski-firm': 120, 'dlug-panstw': 168, 'rachunek-biezacy': 168, 'zyski-usa': 336}.items()})
 AW_BEZ_BLEDU.update({k_: 'pieniądz i dług USA — część z błędem zostaje z datą (v766); wiek danych w wierszu świeżości' for k_ in ('rezerwy_fed', 'dealerzy', 'aukcje_kto', 'japonia_kto', 'usa_kto', 'emisje_usa', 'emisje_ue', 'emisje_gb', 'norwegia', 'dlug_panstw', 'mieszkania', 'mieszkania_chiny', 'wycena_gield', 'oznaki_recesji', 'handel_swiatowy', 'upadlosci', 'zyski_firm', 'zyski_usa', 'place', 'gpw_ix', 'gpw_ak', 'oszczednosci', 'pozwolenia', 'wydajnosc', 'polprzewodniki', 'sprzedaz_detaliczna', 'kredyty_lokaty', 'rachunek_biezacy', 'ankieta_bankow', 'przemysl', 'sezon', 'centra_danych', 'budzet_usa', 'odsetki_ue')})
 PUK_ETYKIETA = {'rezerwy-fed': 'USA: rezerwy banków w Fed (tygodniowo, stan na środę)', 'dealerzy': 'USA: obligacje u głównych dealerów (tygodniowo)', 'aukcje-kto': 'USA: kto kupuje na aukcjach (dwa razy w miesiącu)',
                 'japonia-kto': 'Japonia: kto inwestuje za granicą (miesięcznie)', 'usa-kto': 'USA: kto kupuje akcje i obligacje (kwartalnie)',
@@ -10304,7 +10306,7 @@ def pieniadz_usa_kontrola(files, now=None):
         jest += 1
         d = _pl_k_dzien(j.get('asof'))
         w = wiek_danych(d, 'day', 'k', now) if d else None
-        st = '?' if w is None else '⚠️' if w > PUK_DNI[n] * 1440 else '✅'
+        st = '?' if w is None else '⚠️' if w > ST.okno_swieta('fred_w' if n == 'rezerwy-fed' else n, PUK_DNI[n] * 1440, d) else '✅'
         out['rows'].append((lab, st, w, d, '' if st == '✅' else f'dzień danych starszy niż {PUK_DNI[n]} dni albo go brak — źródło spóźnia się z publikacją albo plik przestał się odświeżać'))
         if st != '✅':
             out['uwagi'].append(f'{lab}: dane z {d or "?"}')

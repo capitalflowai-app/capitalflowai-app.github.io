@@ -3842,7 +3842,7 @@ window.addEventListener('load',function(){setTimeout(function(){tr(function(){S.
       <h2 data-i18n="why"></h2>
       <div class="detail" id="detail" aria-live="polite"></div>
     </section>
-    <div class="panel gd-h" id="cd-h"><h1 id="cd-t"></h1><p id="cd-s"></p></div><!-- v814: nagłówek zakładki; wszystko od tego miejsca jest w zakładkach (CD_T), nic na stronie głównej Crypto -->
+    <div class="panel gd-h" id="cd-h"><h1 id="cd-t"></h1><p id="cd-s"></p><div class="njl" id="cd-njl" role="group" data-i18n-aria="njl.aria" hidden></div></div><!-- v814: nagłówek zakładki; wszystko od tego miejsca jest w zakładkach (CD_T), nic na stronie głównej Crypto -->
     <div class="zw-bar" data-zw="crypto"><button type="button" class="zw-fb" id="zw-fb-crypto" aria-expanded="false" aria-controls="zw-rest-crypto" data-i18n="wk.view"></button><span class="zw-rest" id="zw-rest-crypto" hidden><span class="zw-hint" data-i18n="zw.hint"></span><span class="wk-hint" data-i18n="wk.hint"></span><span class="wk-sel" role="group" data-i18n-aria="wk.view"><span class="wk-lab" data-i18n="wk.view"></span><span class="wk-seg"><button type="button" class="wk-v" data-wk-v="karty" aria-pressed="true" data-i18n="wk.cards"></button><button type="button" class="wk-v" data-wk-v="wykresy" aria-pressed="false" data-i18n="wk.charts"></button></span></span><span class="zw-bs"><button type="button" class="zw-a" data-zw-all="1" data-i18n="zw.all"></button><button type="button" class="zw-a" data-zw-all="0" data-i18n="zw.none"></button></span></span></div><!-- v154: sekcje do wyboru -->
     <div class="wk-dash" id="wk-crypto" hidden></div><!-- v157: widok „Wykresy” — kafle z wykresami -->
 <section class="panel pcard" id="eng-coinmetrics-exchange-flows" hidden></section>
@@ -5308,6 +5308,9 @@ for(const l in EXTRA450)if(I18N[l])Object.assign(I18N[l],EXTRA450[l]);
 /* v823: szukaj */
 const EXTRA451={"pl":{"sk823.b":"Szukaj","sk823.p":"Szukaj karty, zakładki albo wykresu","sk823.h":"Wpisz na przykład: inflacja, złoto, Węgry albo WIG20.","sk823.k":"Strzałki wybierają, Enter otwiera, Esc zamyka.","sk823.0":"Nic nie znaleziono. Spróbuj innego słowa."},"en":{"sk823.b":"Search","sk823.p":"Search for a card, tab or chart","sk823.h":"Try: inflation, gold, Hungary or WIG20.","sk823.k":"Arrows to select, Enter to open, Esc to close.","sk823.0":"Nothing found. Try another word."}};
 for(const l in EXTRA451)if(I18N[l])Object.assign(I18N[l],EXTRA451[l]);
+/* v828: najważniejsze liczby zakładek Crypto */
+const EXTRA452={"pl":{"njk.h24":"w 24 godz.","njk.d7":"w 7 dni","njk.d30":"w 30 dni","njk.t7":"wobec poprzednich 7 dni","njk.w90":"wobec średniej z 90 dni","njk.pkt":"pkt","njk.wp":"napływ na giełdy","njk.wy":"odpływ z giełd","njk.war":"wartość {v}","njk.hal":"Bitcoin od ostatniego halvingu","njk.hal.s":"dni od halvingu: {n}","njk.kr":"Bitcoin: Korea wobec USA","njk.kr.pos":"w Korei drożej","njk.kr.neg":"w Korei taniej","njk.kr.neu":"ta sama cena","njk.pm":"{c}: prognoza rynku na {d}","njk.pm.s":"80% szans: {a}–{b}","njk.wiki":"{c}: odsłony hasła na dobę","njk.cm":"{c}: giełdy, ostatnia doba","njk.gn":"liczba giełd: {n}","njk.dex":"Obrót na giełdach DEX, doba","njk.wb":"Bitcoiny w portfelach giełd","njk.wh":"{g}: portfele na Ethereum","njk.wh.s":"liczba portfeli: {n}","njk.hl":"Hyperliquid: wartość kont","njk.hl.w":"Hyperliquid: konta na plusie w tygodniu","njk.hl.n":"Największe konta: long minus short","njk.fn.pos":"płacą grający na wzrost","njk.fn.neg":"płacą grający na spadek","njk.oi":"Kontrakty w DeFi: otwarte pozycje","njk.wal":"liczba walut: {n}","njk.usk":"USDT: emisje minus umorzenia, 30 dni","njk.usk.w":"przybyło nowych monet","njk.usk.u":"wycofano więcej, niż wydano","njk.av":"Pożyczki Aave: wpłacone","njk.av.b":"Pożyczki Aave: pożyczone","njk.av.s":"Koszt pożyczki w USDC","njk.av.d":"za wpłatę: {d}","njk.rw.all":"Tokenizowane aktywa razem","njk.rw.tb":"Obligacje i fundusze","njk.rw.eq":"Akcje","njk.rw.cm":"Złoto i surowce","njk.px.pos":"token droższy od złota","njk.px.neg":"token tańszy od złota","njk.px.neu":"cena jak złota","njk.etf":"Fundusze ETF na krypto, ostatnia sesja","njk.etf.w":"5 sesji: {v}","njk.etf.a":"Aktywa funduszy ETF na krypto","njk.etf.s":"BTC: {p} wszystkich monet","njk.mica":"Firmy krypto z licencją w Europie","njk.fee":"Opłata za przelew BTC","njk.fee.s":"≈ {s} sat za typowy przelew","njk.hr":"Moc sieci Bitcoin","njk.ew":"ETH: wejścia minus wyjścia ze stakingu","njk.ew.pos":"więcej czeka na wejście","njk.ew.neg":"więcej czeka na wyjście","njk.ew.neu":"po równo","njk.mv":"Cena BTC wobec ceny zakupu (MVRV)","njk.rp":"Średnia cena zakupu BTC","njk.rp.s":"cena rynkowa {p} USD","njk.fn":"Finansowanie BTC (rok)","njk.f7":"Opłaty zapłacone w DeFi, 7 dni"},"en":{"njk.h24":"in 24 h","njk.d7":"in 7 days","njk.d30":"in 30 days","njk.t7":"vs the previous 7 days","njk.w90":"vs the 90-day average","njk.pkt":"pts","njk.wp":"inflow to exchanges","njk.wy":"outflow from exchanges","njk.war":"worth {v}","njk.hal":"Bitcoin since the last halving","njk.hal.s":"days since the halving: {n}","njk.kr":"Bitcoin: Korea vs the US","njk.kr.pos":"more expensive in Korea","njk.kr.neg":"cheaper in Korea","njk.kr.neu":"the same price","njk.pm":"{c}: market forecast for {d}","njk.pm.s":"80% chance: {a}–{b}","njk.wiki":"{c}: article views per day","njk.cm":"{c}: exchanges, last day","njk.gn":"number of exchanges: {n}","njk.dex":"Trading on DEXs, one day","njk.wb":"Bitcoin in exchange wallets","njk.wh":"{g}: wallets on Ethereum","njk.wh.s":"number of wallets: {n}","njk.hl":"Hyperliquid: account value","njk.hl.w":"Hyperliquid: accounts in profit this week","njk.hl.n":"Largest accounts: long minus short","njk.fn.pos":"paid by those betting on a rise","njk.fn.neg":"paid by those betting on a fall","njk.oi":"DeFi contracts: open interest","njk.wal":"number of currencies: {n}","njk.usk":"USDT: issued minus redeemed, 30 days","njk.usk.w":"new coins were added","njk.usk.u":"more redeemed than issued","njk.av":"Aave lending: deposits","njk.av.b":"Aave lending: borrowed","njk.av.s":"Cost of borrowing USDC","njk.av.d":"for a deposit: {d}","njk.rw.all":"Tokenised assets in total","njk.rw.tb":"Bonds and funds","njk.rw.eq":"Stocks","njk.rw.cm":"Gold and commodities","njk.px.pos":"token costs more than gold","njk.px.neg":"token costs less than gold","njk.px.neu":"same price as gold","njk.etf":"Crypto ETFs, last session","njk.etf.w":"5 sessions: {v}","njk.etf.a":"Crypto ETF assets","njk.etf.s":"BTC: {p} of all coins","njk.mica":"Crypto firms licensed in Europe","njk.fee":"BTC transfer fee","njk.fee.s":"≈ {s} sat for a typical transfer","njk.hr":"Bitcoin network hashrate","njk.ew":"ETH: staking entries minus exits","njk.ew.pos":"more is waiting to enter","njk.ew.neg":"more is waiting to exit","njk.ew.neu":"balanced","njk.mv":"BTC price vs purchase price (MVRV)","njk.rp":"Average BTC purchase price","njk.rp.s":"market price {p} USD","njk.fn":"BTC funding (per year)","njk.f7":"Fees paid in DeFi, 7 days"}};
+for(const l in EXTRA452)if(I18N[l])Object.assign(I18N[l],EXTRA452[l]);
 
 /* v151: ze słowników usunięto klucze, których kod strony nie czyta (150 kluczy: dawne podpisy źródeł i teksty bez użycia); lista i strażnik: testy v151 w test_widoki.cjs */
 /* v152: ze słowników usunięto wpisy zasłonięte (tekst, który później nakładany słownik zastępuje w tym samym języku — widz go nigdy nie widział); kolejność nakładania = kolejność linii for(…); strażnik: testy v152 w test_widoki.cjs */
@@ -14140,7 +14143,7 @@ function gdWidok(){for(const m in GD_M){const M=GD_M[m],g=$('#'+m);if(!g)continu
   if(g.getAttribute('data-gd')===z)continue;
   gdUkryj(m);
   if(z)[['-t','gd.'],['-s','gd.s.']].forEach(([s,p])=>{const e=$('#'+M.p+s);if(e){e.setAttribute('data-i18n',p+z);e.textContent=t(p+z);}});
-  if(z&&m==='global'&&typeof njlWejdz==='function')njlWejdz();
+  if(z&&typeof njlWejdz==='function')njlWejdz();
   const n2=wkL(m).length,b=$('.zw-bar[data-zw="'+m+'"]');if(b)b.toggleAttribute('data-bez',!n2);
   if(WK.v[m]==='wykresy')wkApply(m);}
   const kw=$('#nav-expiry'),p=$(GD_M[st.mode]?GD_M[st.mode].kw:'#nav-charts');if(kw&&p&&p.nextElementSibling!==kw)p.after(kw);   /* v814: „Kontrakty” w menu otwartego rynku, w Trendach obok „Wykresów” */
@@ -14231,18 +14234,105 @@ const NJL_K={
   capital:njlCap,
   funds:()=>['dom','wld','bd'].map(njlFn).concat(njlMm()),
   poland:()=>[njlWig(),njlPl10('njl.y10'),njlSp('PL','g-polska'),njlCpi('PL'),njlFx('PLN',0)]};
-function njlHtml(k){let L=[];try{L=(NJL_K[k]?NJL_K[k]():[]).filter(Boolean).slice(0,NJL_MAX);}catch(e){console.error('najważniejsze liczby: '+k,e);}
+/* ===================== v828: NAJWAŻNIEJSZE LICZBY ZAKŁADEK CRYPTO =====================
+   Ten sam rząd co w Global. Liczby biorą się z danych już wczytanych przez karty (te same pola, te same granice wieku), więc kafel i karta zawsze mówią to samo;
+   dane za stare dla karty = nie ma też kafla. Pliki z NJK_F tylko przyspieszają pierwsze pokazanie rzędu (wspólna pamięć strony). */
+const NJK_F={market:['cmc','sezon','premie'],'crypto-sentiment':['nastroje'],exchanges:['cm','gieldy','dex'],whales:['wieloryby-btc','wieloryby','hl-aave'],leverage:['dzwignia','dex'],stablecoins:['krypto','stable-emitenci','usdt-skarbiec'],
+  defi:['defi2','hl-aave'],tokenization:['rwa','zloto-krypto'],institutions:['etf','krypto-firmy','mica'],networks:['lancuch','eth-lancuch','wycena']};
+const njkT=(tn,h)=>tn?`<span class="${tn}">${h}</span>`:h,njkS=(k,o)=>escH(t(k,o));   /* liczba w kolorze jak w karcie; zwykły opis */
+/* zmiana w USD: strzałka, znak i kolor z pokazanej kwoty */
+function njkU(v,co){if(!gxNum(v))return '';const c=gxTone(v);return `<span class="tl-d ${c==='pos'?'up':c==='neg'?'dn':'zero'}">${gxSig(v,true)}</span> ${escH(co)}`;}
+function njkCmc(){const D=CMC.data;if(!D)return [];const d=engDate(D.asof||D.at),h=t('njk.h24'),ok=njlN(D.btc_dom);
+  return [njlN(D.total_mcap)&&njlK('$BTC',t('cmc.mcap'),gfmt(D.total_mcap/1e9),njlZ(D.mcap_chg24_pct,2,'%',true,h),d,'cmc'),
+    ok&&njlK('$BTC',t('cmc.btc'),nfmt(D.btc_dom,1)+'%',njlN(D.btc_dom_y)?njlZ(D.btc_dom-D.btc_dom_y,1,' '+t('plr361.u.pp'),false,h):'',d,'cmc'),
+    njlN(D.total_vol24)&&njlK('*chart',t('cmc.vol'),gfmt(D.total_vol24/1e9),njlZ(D.vol_chg24_pct,1,'%',true,h),d,'cmc')];}
+function njkHal(){const D=SEZ.d,O=D?D.c[D.c.length-1]:null;if(!O||!njlN(O.t)||Date.now()-Date.parse(D.asof+'T00:00:00Z')>SEZ_OLD)return null;const p=(O.t-1)*100,r=Math.round(p);
+  return njlK('$BTC',t('njk.hal'),njkT(r>0?'pos':r<0?'neg':'neu',sezP(p)),njkS('njk.hal.s',{n:nfmt(D.n,0)}),suDay(D.asof),'c-sezon');}
+function njkKr(){const N=njlO(njlO(PRM.data).now),o=prmCoin(N.kr,'btc'),a=o?prmAge(o.w[1]):null;if(!o||a===null||a>PRM_DEAD)return null;const c=prmToneN(o.p);
+  return njlK('kr',t('njk.kr'),njkT(c,prmPct(o.p)),njkS('njk.kr.'+c),engDate(o.w[1]+':00Z'),'c-premie');}
+function njkAlt(){const P=nasAlt();if(!P)return null;const b=P.s.find(x=>x[0]===gxDm(P.asof,-7));
+  return njlK('*gauge',t('nas454.a.k'),nfmt(P.v,0)+'<small> / 100</small>',b?njlZ(P.v-b[1],0,' '+t('njk.pkt'),true,t('njl.t')):'',suDay(P.asof),'c-nastroje');}
+function njkPm(c){const P=nasPart('pm'),E=nasDays(c)[0];if(!P||!E||!gxNum(E.p50))return null;
+  return njlK('$'+c.toUpperCase(),t('njk.pm',{c:t('nas454.c.'+c),d:nasWd(E.end)}),nfmt(E.p50,0)+'<small> USD</small>',gxNum(E.p10)&&gxNum(E.p90)?njkS('njk.pm.s',{a:nfmt(E.p10,0),b:nfmt(E.p90,0)}):'',engDate(P.t),'c-nastroje');}
+function njkWiki(id,s){const r=nasArt(id);if(!r)return null;
+  return njlK('$'+s,t('njk.wiki',{c:t('nas454.w.'+id)}),nfmt(r.a7,0),njlZ((r.a7/r.a90-1)*100,1,'%',true,t('njk.w90')),suDay(r.asof),'c-nastroje');}
+function njkCm(a,s){const A=cmA(CM.data,a),v=A?njlO(A.last).net:null;if(!njlN(v))return null;
+  return njlK('$'+s,t('njk.cm',{c:s}),njkT(v>0?'pos':v<0?'neg':'neu',cmCoin(v,s,true)),njkS(v>0?'njk.wp':v<0?'njk.wy':'njl.cap.z'),suDay(A.asof),'eng-coinmetrics-exchange-flows');}
+function njkCex(){const c=GX.cex&&gxCexOk(GX.cex)?GX.cex.cex:null;if(!c||gxAge(c.src_at)>GX_OLD)return [];const Z=c.razem,d=engDate(c.src_at);
+  return [gxNum(Z.bal)&&Z.bal>0&&njlK('*globe',t('gx349.c.k.bal'),gxMag(Z.bal),njkS('njk.gn',{n:nfmt(Z.n_bal,0)}),d,'c-gieldy'),
+    gxNum(Z.in7)&&njlK('*globe',t('gx349.c.k.f7'),njkT(gxTone(Z.in7),gxSig(Z.in7)),njkS(Z.in7>0?'njk.wp':Z.in7<0?'njk.wy':'njl.cap.z'),d,'c-gieldy')];}
+function njkDex(){const d=gxDexHas(GX.dex)&&!gxDexOld(GX.dex.dex)?GX.dex.dex:null;if(!d)return null;
+  return njlK('*chart',t('njk.dex'),gxMag(d.s24),gxNum(d.s48)&&d.s48>0?njlZ((d.s24/d.s48-1)*100,1,'%',true,t('njl.d')):'',suDay(d.day),'c-dex');}
+function njkWb(){const D=WB.data,S=D?Object.keys(njlO(D.salda)).map(g=>[g,njlO(D.salda[g])]):[];if(S.length<2||!S.every(([,s])=>whNum(s.btc)&&s.pelne))return null;
+  return njlK('$BTC',t('njk.wb'),wbBtc(S.reduce((a,[,s])=>a+s.btc,0)),escH(S.map(([g])=>g).join(', ')),engDate(S.map(([,s])=>s.t).sort()[0]),'c-wieloryby-btc');}
+function njkWh(){const D=WH.data,S=Object.keys(njlO(njlO(D).salda)).map(g=>[g,njlO(D.salda[g])]).filter(([,s])=>whNum(s.usd)).sort((a,b)=>b[1].usd-a[1].usd)[0];if(!S)return null;const n=njlO(njlO(D.gieldy)[S[0]]).n;
+  return njlK('$ETH',t('njk.wh',{g:escH(S[0])}),whAmt(S[1].usd,'USD'),whNum(n)?njkS('njk.wh.s',{n:nfmt(n,0)}):'',engDate(S[1].t),'c-wieloryby');}
+function njkHl(){const P=HLA.d?hlaHl():null;if(!P)return [];const R=P.rank,W=R.okna.week,n=W.np+W.nl,Q=hlaPoz(P),d=engDate(P.upd||P.t),L=[njlK('*globe',t('njk.hl'),gxMag(R.suma),njkS('hl.s.big',{n:nfmt(R.gr[3][0]+R.gr[4][0]+R.gr[5][0],0)}),d,'c-hl')];
+  if(n>0)L.push(njlK('*globe',t('njk.hl.w'),hlaP(W.np/n*100),njkS('hl.s.win',{n:nfmt(W.nl,0)}),d,'c-hl'));
+  if(Q){const Z=Q.Z,s=Z.long+Z.short;if(s>0)L.push(njlK('*globe',t('njk.hl.n'),hlaSigned(Z.long-Z.short),njkS('hl.s.longp',{p:hlaP(Z.long/s*100)}),engDate(Z.t),'c-hl'));}
+  return L;}
+function njkLev(){const Z=levPart('cz');if(!Z||!levObj(Z.c))return [];const L=[],oi=c=>{const o=levCzM(Z,c,'oi');if(o&&levNum(o.usd))L.push(njlK('$'+c,t('lev.k.oicz',{c}),nfmt(o.usd/1e9,2)+' '+t('lev.u.mld'),levNum(o.d1)?njlZ(o.d1,1,'%',true,t('njk.h24')):'',engDate(o.t),'c-dzwignia'));};
+  oi('BTC');oi('ETH');const q=levCzM(Z,'BTC','lq'),A=levLive('BTC').filter(r=>r.oi_usd!==null&&r.f_y!==null),w=A.reduce((a,r)=>a+r.oi_usd,0);   /* finansowanie: ta sama średnia ważona co pierwszy kafel karty */
+  if(q&&levNum(q.l)&&levNum(q.s))L.push(njlK('$BTC',t('lev.k.lq',{c:'BTC'}),njkT(levLqTone(q.l,q.s),levMlnT(q.l+q.s)+' '+t('lev.u.mln')),njkS('lev.lq.sub',{l:levMlnT(q.l),s:levMlnT(q.s)}),engDate(q.t),'c-dzwignia'));
+  if(w>0){const y=A.reduce((a,r)=>a+r.f_y*r.oi_usd,0)/w,c=levTone(y,1);L.push(njlK('$BTC',t('njk.fn'),njkT(c,fPct(y,1)),c==='pos'||c==='neg'?njkS('njk.fn.'+c):'',engDate(A.map(r=>r.at).sort()[0]),'c-dzwignia'));}
+  return L;}
+function njkOi(){const j=GX.dex;if(!gxOiHas(j)||gxAge(j.oi.src_at)>GX_OLD)return null;const o=j.oi;return njlK('*chart',t('njk.oi'),gxMag(o.on),gxNum(o.chg)?njlZ(o.chg,1,'%',true,t('njk.h24')):'',engDate(o.src_at),'c-kontrakty');}
+function njkSt(){const S=njlO(njlO(KR.data).stabc),T=Array.isArray(S.total)&&Array.isArray(S.rows)&&S.rows.length?S.total:null,E=STE.d?steEmit(STE.d):null,L=[],o7=t('njk.d7');
+  if(T&&njlN(T[0]))L.push(njlK('$USDT',t('stc.k.tot'),gfmt(T[0]/1e9),njkU(T[2],o7),suDay(S.asof),'eng-defillama-stablecoins'));
+  if(E){const d=engDate(njlO(STE.d.part_at).llama||STE.d.at),R=steRows(E.rows),w=njlO(E.wal);for(const s of ['USDT','USDC']){const r=R.find(x=>x[0]===s);if(r)L.push(njlK('$'+s,s,gxMag(r[2]),njkU(steN(r[4]),o7),d,'c-emit'));}
+    if(gxNum(w.total)&&w.total>0)L.push(njlK('*globe',t('st363.k.wal'),gxMag(w.total),gxNum(w.n)?njkS('njk.wal',{n:nfmt(w.n,0)}):'',d,'c-emit'));}
+  const D=USK.d,A=D?uskCh(D,'eth'):null,B=D?uskCh(D,'tron'):null,Y=A&&B?uskDays(A,B):null;
+  if(Y){const v=Y.reduce((a,x)=>a+x.i-x.r,0);L.push(njlK('$USDT',t('njk.usk'),njkT(gxTone(v),gxSig(v)),njkS(gxTone(v)==='neu'?'njl.cap.z':v>0?'njk.usk.w':'njk.usk.u'),engDate([A.t,B.t].sort()[0]),'c-emit'));}
+  return L;}
+function njkDefi(){const F=DF2.d?df2Fees():null,H=DF2.d?df2Hacks():null,Q=HLA.d?hlaAave():null,L=[];
+  if(F&&gxNum(F.f7)&&F.f7>0)L.push(njlK('*chart',t('njk.f7'),df2Usd(F.f7),gxNum(F.f7p)&&F.f7p>0?njlZ((F.f7/F.f7p-1)*100,1,'%',true,t('njk.t7')):'',suDay(F.dzien),'c-defi2'));
+  if(H&&H.w90[1]>0)L.push(njlK('*gauge',t('df2.k.h90'),df2Usd(H.w90[1]),njkS('df2.s.cnt',{n:nfmt(H.w90[0],0)}),engDate(df2At('hacks')),'c-defi2'));
+  if(Q){const A=Q.A,d=engDate(A.t),u=njlO(A.stab).USDC;L.push(njlK('*coin',t('njk.av'),gxMag(A.suma),njkS('aave.s.rynki',{n:nfmt(A.n,0),m:nfmt(A.sieci,0)}),d,'c-aave'));
+    if(A.poz>0)L.push(njlK('*coin',t('njk.av.b'),gxMag(A.poz),njkS('aave.s.wyk',{p:hlaP(A.poz/A.suma*100)}),d,'c-aave'));
+    if(Array.isArray(u)&&hlaSum(u[1])&&hlaSum(u[2]))L.push(njlK('$USDC',t('njk.av.s'),hlaPc(u[2]),njkS('njk.av.d',{d:hlaPc(u[1])}),d,'c-aave'));}
+  return L;}
+function njkRwa(){const D=RW.data;if(!D)return [];return [['all','*globe'],['tb','*etf'],['eq','*chart'],['cm','*gold']].map(([k,ik])=>{const s=njlO(D.seg[k]);if(rwPos(s.v)===null)return null;
+  return njlK(ik,t('njk.rw.'+k),rwUsd(s.v),rwNum(s.c7)?njlZ(s.c7,1,'%',true,t('njl.t')):'',engDate(D.at),'c-rwa');});}
+function njkPaxg(){const D=ZK.data,P=njlO(njlO(njlO(D).tok).PAXG);if(!zkPremOk(P,Date.now()))return null;const c=zkCls(P.prem,2);
+  return njlK('*gold',t('su295c.p.paxg'),njkT(c,zkPct(P.prem,2)),njkS('njk.px.'+c),engDate(P.prem_at),'c-surowce');}
+function njkEtf(){const D=ETF.data;if(!D||!D.assets)return [];const T=etfTotals(D),b=njlO(D.assets.btc),d=suDay(b.asof);
+  return [njlN(T.d1)&&njlK('us',t('njk.etf'),njkT(etfCls(T.d1)||'neu',etfM(T.d1)),njlN(T.w)?njkS('njk.etf.w',{v:etfM(T.w)}):'',d,'g-etf'),
+    njlN(T.aum)&&njlK('us',t('njk.etf.a'),etfA(T.aum),njlN(b.share)?njkS('njk.etf.s',{p:etfP(b.share,2)}):'',d,'g-etf')];}
+function njkKf(n,s){const P=KF.d?kfFirm(n):null;return P?njlK('$'+s,t('kf422.k.tot',{c:s}),kfAmt(P.total,s),njkS('njk.war',{v:gxMag(P.usd)}),engDate(P.t),'c-skarbce'):null;}
+function njkMica(){const D=MC.d,C=D&&Date.now()-Date.parse(D.at)<MC_OLD&&mcPart(D,'casp')?D.casp:null;return C?njlK('XM',t('njk.mica'),nfmt(C.n,0),njkS('mc355.k.cty',{n:nfmt(mcKr(C).length,0)}),typeof C.plik_at==='string'?engDate(C.plik_at):'','c-mica'):null;}
+function njkLn(){const D=LN.data,F=lnPart(D,'fees'),H=lnPart(D,'hashrate'),L=[];if(F&&lnNum(F.fast)&&F.fast>0)L.push(njlK('$BTC',t('njk.fee'),lnFee(F.fast,F.prec)+'<small> sat/vB</small>',njkS('njk.fee.s',{s:nfmt(Math.round(F.fast*LN_TX_VB),0)}),engDate(F.at),'c-lancuch'));
+  if(H&&lnNum(H.current)&&H.current>0){const a=H.cur_at===undefined?H.at:H.cur_at,m=Date.parse(typeof a==='string'?a:''),c=lnChg30(H.hist),g=lnDayLag(H.day,H.at);
+    if(isFinite(m)&&Date.now()-m<=LN_MAXAGE)L.push(njlK('$BTC',t('njk.hr'),lnEh(H.current)+'<small> EH/s</small>',c&&g!=null&&g<=LN_DMAX?njlZ(c.p,1,'%',true,t('njk.d30')):'',engDate(a),'c-lancuch'));}
+  return L;}
+function njkEw(){const P=ewPart('wal'),i=njlO(njlO(P).wej).eth,o=njlO(njlO(P).wyj).eth;if(!P||!ewNum(i)||!ewNum(o)||i<0||o<0)return null;const v=i-o,c=ewTone(v,0);
+  return njlK('$ETH',t('njk.ew'),njkT(c,ewSAmt(v)),njkS('njk.ew.'+c),engDate(P.t),'c-eth');}
+function njkWy(){const D=WY.data,C=D&&wyObj(D.cm)?D.cm:null,g=C?wyLag(C.asof):null;if(!C||g===null||g>WY_CM_MAX)return [];const l=njlO(C.last),m=wyPos(l.mvrv),r=wyPos(l.rp),p=wyPos(l.price),d=suDay(C.asof),x=a=>Array.isArray(a)?wyPos(a[1]):null,a=x(l.lo365),b=x(l.hi365);
+  return [m!==null&&njlK('$BTC',t('njk.mv'),nfmt(m,Math.abs(m-1)<.005?3:2),a!==null&&b!==null?njkS('wy.k.mvrv.y',{lo:nfmt(a,2),hi:nfmt(b,2)}):'',d,'c-wycena'),r!==null&&njlK('$BTC',t('njk.rp'),nfmt(r,0)+'<small> USD</small>',p!==null?njkS('njk.rp.s',{p:nfmt(p,0)}):'',d,'c-wycena')];}
+const NJK_K={
+  market:()=>[...njkCmc(),njkHal(),njkKr()],
+  'crypto-sentiment':()=>[njkAlt(),njkPm('btc'),njkPm('eth'),njkWiki('bitcoin','BTC'),njkWiki('ethereum','ETH')],
+  exchanges:()=>[njkCm('btc','BTC'),njkCm('eth','ETH'),...njkCex(),njkDex()],
+  whales:()=>[njkWb(),njkWh(),...njkHl()],
+  leverage:()=>[...njkLev(),njkOi()],
+  stablecoins:njkSt,
+  defi:njkDefi,
+  tokenization:()=>[...njkRwa(),njkPaxg()],
+  institutions:()=>[...njkEtf(),njkKf('btc','BTC'),njkKf('eth','ETH'),njkMica()],
+  networks:()=>[...njkLn(),njkEw(),...njkWy()]};
+/* v828: koniec liczb zakładek Crypto */
+function njlHtml(k){let L=[];const f=NJL_K[k]||NJK_K[k];try{L=(f?f():[]).filter(Boolean).slice(0,NJL_MAX);}catch(e){console.error('najważniejsze liczby: '+k,e);}
   if(L.length<2)return '';
-  return L.map(x=>{const ik=x.ik[0]==='*'?glyphImg(x.ik.slice(1),'sm'):gtI('f',x.ik);
-    return `<button type="button" class="njl-k" data-njl-go="${x.go}"><span class="njl-l">${x.ik[0]==='*'?icoWrap(ik):ik}<span>${x.l}</span></span><b>${x.v}</b><span class="njl-s">${x.s||'&nbsp;'}</span><small>${x.d||''}</small></button>`;}).join('');}
-function njlRys(){const el=$('#gd-njl');if(!el)return;if(page!=='overview'||st.mode!=='global')return;const h=GD?njlHtml(GD):'';if(el.njlH===h)return;el.njlH=h;el.innerHTML=h;el.hidden=!h;}
+  return L.map(x=>{const g=x.ik[0],ik=g==='*'?glyphImg(x.ik.slice(1),'sm'):g==='$'?coinImg(x.ik.slice(1),'sm'):gtI('f',x.ik);
+    return `<button type="button" class="njl-k" data-njl-go="${x.go}"><span class="njl-l">${g==='*'||g==='$'?icoWrap(ik):ik}<span>${x.l}</span></span><b>${x.v}</b><span class="njl-s">${x.s||'&nbsp;'}</span><small>${x.d||''}</small></button>`;}).join('');}
+const NJL_EL={global:'#gd-njl',crypto:'#cd-njl'};
+function njlRys(){const el=page==='overview'&&NJL_EL[st.mode]?$(NJL_EL[st.mode]):null;if(!el)return;const h=GD?njlHtml(GD):'';if(el.njlH===h)return;el.njlH=h;el.innerHTML=h;el.hidden=!h;}
 /* wejście do zakładki: od razu to, co już wczytane, potem brakujące pliki */
-function njlWejdz(){njlRys();const k=GD;(NJL_F[k]||[]).forEach(f=>srvJSON(f).then(j=>{if(j&&typeof j==='object')NJL.j[f]=j;if(GD===k)njlRys();},()=>{}));}
-(function(){const el=$('#gd-njl');if(!el||typeof el.addEventListener!=='function')return;
-  el.addEventListener('click',e=>{const b=e.target&&e.target.closest?e.target.closest('[data-njl-go]'):null,c=b?document.getElementById(b.getAttribute('data-njl-go')):null;if(!c)return;
+function njlWejdz(){njlRys();const k=GD;(NJL_F[k]||NJK_F[k]||[]).forEach(f=>srvJSON(f).then(j=>{if(j&&typeof j==='object')NJL.j[f]=j;if(GD===k)njlRys();},()=>{}));}
+(function(){const E=Object.keys(NJL_EL).map(m=>$(NJL_EL[m])).filter(x=>x&&typeof x.addEventListener==='function');if(!E.length)return;
+  for(const el of E)el.addEventListener('click',e=>{const b=e.target&&e.target.closest?e.target.closest('[data-njl-go]'):null,c=b?document.getElementById(b.getAttribute('data-njl-go')):null;if(!c)return;
     gdDla(c);if(c.classList.contains('pcard'))zwSet(c,true);c.scrollIntoView({block:'start'});});
   setInterval(()=>{if(!document.hidden&&GD)njlRys();},3000);setInterval(()=>{if(!document.hidden&&GD)njlWejdz();},5*60*1000);
-  try{new MutationObserver(()=>{el.njlH=null;njlRys();}).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});}catch(e){}})();
+  try{new MutationObserver(()=>{E.forEach(x=>{x.njlH=null;});njlRys();}).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});}catch(e){}})();
 /* v804: koniec najważniejszych liczb */
 /* ===================== v802: ADRES WIDOKU =====================
    Każda strona z menu i każda zakładka Global i Crypto (v814) ma własny adres: #equities, #crypto, #charts… (strona główna Global — adres bez #). Odświeżenie zostaje na otwartej stronie, „wstecz” i „dalej”
