@@ -85,6 +85,12 @@
      "odcisk": "d157b2ac90a76e2000e1",
      "grupa": "waluty",
      "link": "https://t.me/capitalflowia/35"
+    },
+    "kanaly": {
+     "kiedy": "2026-12-28T20:07:12.729347+00:00",
+     "odcisk": "624ca4fd567c9411ddf7",
+     "grupa": "kanaly",
+     "link": "https://t.me/capitalflowia/38"
     }
    },
    "posty": [
@@ -97,15 +103,13 @@
      "kiedy": "2026-12-28T19:07:12.134351+00:00",
      "co": "waluty",
      "link": "https://t.me/capitalflowia/35"
+    },
+    {
+     "kiedy": "2026-12-28T20:07:12.729304+00:00",
+     "co": "kanaly",
+     "link": "https://t.me/capitalflowia/38"
     }
-   ],
-   "zamiar": {
-    "tekst": "🇬🇧 CapitalFlowAI shows where the world’s money goes. Find us on Instagram, X and Telegram.\n💡 Free, short and in pictures. Real numbers with a date, no promises of profit.\n\n🇵🇱 CapitalFlowAI pokazuje, dokąd płyną pieniądze na świecie. Jesteśmy na Instagramie, X i Telegramie.\n💡 Za darmo, krótko i w obrazkach. Prawdziwe liczby z datą, bez obietnic zysku.\n\n📅 28.12.2026\ncapitalflowai-app.github.io\nNot investment advice · To nie porada inwestycyjna\n\n📲 instagram.com/capitalflowia · x.com/capitalflowia\n#Investing #Inwestowanie #Finance #Finanse #Crypto",
-    "kiedy": "2026-12-28T20:07:07.788999+00:00",
-    "co": "kanaly",
-    "odcisk": "624ca4fd567c9411ddf7",
-    "grupa": "kanaly"
-   }
+   ]
   },
   "x": {
    "tematy": {
