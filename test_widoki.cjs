@@ -34684,7 +34684,7 @@ test('v447 (F11Z35): waluty wobec dolara — cztery kafle z liczbami fixtury (be
   const K = wlt447.mk('pl', wlt447.files(), {open: true}), h = wlt447.part(K.html(), 'fx'), T = wlt447.tiles(h), vs = 'wobec ' + pdate(fx.ref['1M']);
   assert.equal(T.length, 4, T.map(x => x.label).join('|'));
   assert.deepEqual(T.map(x => x.label), ['Waluty w zestawieniu', 'Zyskały wobec dolara (miesiąc)', 'Typowa zmiana (mediana, miesiąc)', 'Największy ruch (miesiąc)']);
-  assert.equal(T[0].val, '128'); assert.deepEqual(T[0].lines, [['pc', 'oprócz 29 głównych, które są w innych kartach']]);
+  assert.equal(T[0].val, '128'); assert.deepEqual(T[0].lines, [['pc', 'oprócz 29 głównych z tabeli powyżej']]);
   assert.equal(T[1].val, '52 z 128'); assert.deepEqual(T[1].lines, [['pc', 'straciło: 64, bez zmian: 12'], ['pc', vs]]);
   assert.equal(T[2].val, '0,00%'); assert.ok(T[2].valHtml.includes('<span class="neu">0,00%</span>'), 'mediana −0,005% pokazana jako 0,00% — żółte, nie czerwone'); assert.deepEqual(T[2].lines, [['pc', vs]]);
   assert.equal(T[3].val, 'IRR'); assert.deepEqual(T[3].lines, [['neg', '−22,16%'], ['pc', 'Waluta IRR · ' + vs]]);
@@ -34719,7 +34719,7 @@ test('v447 (F11Z35): rankingi — 8 największych wzrostów i 8 spadków miesią
 
 test('v447 (F11Z35): tabela wszystkich walut — wiersz na walutę spoza głównych, kod i nazwa, kurs, cztery zmiany w kolorach kierunku, brak = „—”, data; etykiety kolumn dla telefonu', () => {
   const F = wlt447.J(), {fx} = F, main = new Set(fx.glowne), ex = fx.wiersze.filter(r => !main.has(r[0])), {pdate, fmt} = wlt447;
-  const K = wlt447.mk('pl', wlt447.files(), {open: true}), h = wlt447.part(K.html(), 'fx'), R = wlt447.rows(h);
+  const K = wlt447.mk('pl', wlt447.files(), {open: true}), h = wlt447.part(K.html(), 'fx'), R = wlt447.rows(h.slice(h.indexOf('id="wl-all"')));
   assert.equal(R.length, 128); assert.deepEqual(R.map(r => r.code), ex.map(r => r[0]).sort(), 'jedna pozycja na walutę, alfabetycznie, bez głównych');
   const i = h.indexOf('<details class="etfd" id="wl-all">'); assert.ok(i > 0 && wlt447.txt(h.slice(i)).includes('Wszystkie waluty z zestawienia (128)'), 'tabela w rozwijanej sekcji'); assert.ok(wlt447.sp(h).includes('<div class="wl-r wl-hd">'), 'nagłówek tabeli (ukrywany na telefonie)');
   const g = k => R.find(r => r.code === k), cell = (r, n) => r.cells[n];
@@ -34795,7 +34795,7 @@ test('v447 (F11Z35): obrona przed złym plikiem — część starsza niż 4 doby
   const y2 = wlt447.J(); y2.yuan.hist = y2.yuan.hist.map(r => [r[0], -1, r[2]]); assert.ok(!wlt447.mk('pl', wlt447.files(y2), {open: true}).html().includes('Juan: kurs centralny'));
   const g1 = wlt447.J(); g1.gilty.hist = g1.gilty.hist.map(r => r.slice(0, 9)); assert.ok(!wlt447.mk('pl', wlt447.files(g1), {open: true}).html().includes('Wielka Brytania: koszt'));
   // wiersze z błędem pomijane, reszta zostaje; waluta z samymi brakami zmian — „—”
-  const w = wlt447.J(); w.fx.wiersze[40] = ['AB', 1, '2026-10-18', null, null, null, null]; w.fx.wiersze[41][1] = 'x'; w.fx.wiersze[42][3] = 'y'; const R = wlt447.rows(wlt447.part(wlt447.mk('pl', wlt447.files(w), {open: true}).html(), 'fx')); assert.equal(R.length, 128 - (w.fx.wiersze.slice(40, 43).filter(r => !w.fx.glowne.includes(r[0])).length), 'trzy złe wiersze pominięte');
+  const w = wlt447.J(); w.fx.wiersze[40] = ['AB', 1, '2026-10-18', null, null, null, null]; w.fx.wiersze[41][1] = 'x'; w.fx.wiersze[42][3] = 'y'; const R = wlt447.rows(wlt447.part(wlt447.mk('pl', wlt447.files(w), {open: true}).html(), 'fx').split('id="wl-all"')[1]); assert.equal(R.length, 128 - (w.fx.wiersze.slice(40, 43).filter(r => !w.fx.glowne.includes(r[0])).length), 'trzy złe wiersze pominięte');
   // niespójna lista „głównych” albo jej brak: nic nie jest ukrywane po cichu poza wymienionymi; brak listy = wszystkie waluty w zestawieniu
   const nm = wlt447.J(); delete nm.fx.glowne; assert.equal(wlt447.tiles(wlt447.part(wlt447.mk('pl', wlt447.files(nm), {open: true}).html(), 'fx'))[0].val, '157');
   // XSS: kod i nazwa waluty zabezpieczone
@@ -34812,7 +34812,7 @@ test('v447 (F11Z35): tłumaczenia — karta w 10 językach (w trybie tylko pl i 
   const nazwy = /Frankfurter|CFETS|Bank of England|Bank Anglii|bankofengland|api\.frankfurter|PBoC|People.s Bank/i;
   for (const L of LS) {
     const K = wlt447.mk(L, wlt447.files(), {open: true}), h = K.html(), t = wlt447.txt(h);
-    assert.ok(!/wl447\./.test(h), L + ': surowy klucz'); assert.ok(!nazwy.test(t), L + ': nazwa dostawcy'); assert.ok(wlt447.tiles(h).length === 14 && wlt447.rows(h).length === 128, L + ': 14 kafli i 128 wierszy'); assert.ok(t.length > 4000, L);
+    assert.ok(!/wl447\./.test(h), L + ': surowy klucz'); assert.ok(!nazwy.test(t), L + ': nazwa dostawcy'); assert.ok(wlt447.tiles(h).length === 14 && wlt447.rows(h).length === 157, L + ': 14 kafli i 157 wierszy (29 głównych walut)'); assert.ok(t.length > 4000, L);
     assert.ok(!/NaN|undefined|Infinity/.test(t), L); assert.ok(K.lines.length === 2 && K.lines.every(l => l.o.aria && !/wl447|\{/.test(l.o.aria)), L + ': dwa wykresy z opisem');
   }
   const en = wlt447.txt(wlt447.mk('en', wlt447.files(), {open: true}).html()); assert.ok(en.includes('World currencies and the cost of money') && en.includes('6.7220') && en.includes('4.98%') && en.includes('Currencies against the dollar'));
@@ -43129,4 +43129,63 @@ test('v825: indeks, którego dostawca nie podaje od miesięcy (co najmniej 10 pu
   const N = { d: [['2026-12-25', 50000]] }, z = r => f({ ix: { N225: N, JTOPI: r } }).map(x => x.sym + ':' + x.why).sort().join(' ');
   assert.equal(z({ bad_at: '2026-12-26T21:51:35+00:00', bad_n: 16, bad: 'pusto' }), 'N225:'); assert.equal(z({ bad_at: '2026-10-03T16:05:00+00:00', bad_n: 9 }), 'JTOPI:bad N225:');
   assert.equal(z(undefined), 'JTOPI:none N225:'); assert.equal(z({ bad_n: 16 }), 'JTOPI:none N225:'); assert.equal(z({ bad_at: 'x', bad_n: 16, d: [['2026-12-24', 1]] }), 'JTOPI: N225:', 'ostatnia znana cena zostaje z datą');
+});
+
+/* ---------- v804: najważniejsze liczby na górze każdej zakładki Global; główne waluty w karcie walut ---------- */
+const v804Kod = () => { const a = html.indexOf('/* ===================== v804: NAJWAŻNIEJSZE LICZBY ZAKŁADKI'), b = html.indexOf('/* v804: koniec najważniejszych liczb */', a); assert.ok(a > 0 && b > a, 'moduł liczb'); return html.slice(a, b); };
+function v804Strona(L, zm = {}) {
+  const t = v96src.tFor(L), f = (v, d = 0) => { const s = v.toFixed(d); return L === 'pl' ? s.replace('.', ',') : s; }, zn = (v, s) => /[1-9]/.test(s) ? (v > 0 ? '+' : v < 0 ? '−' : '') : '';
+  const el = { hidden: true, innerHTML: '', L: {}, addEventListener(e, g) { el.L[e] = g; } }, G = { zapyt: [], gd: [], zw: [], scroll: [], karty: {}, err: [], el, obs: null, pliki: {} };
+  const wal = { fx: { wiersze: [['EUR', 0.8, '2026-12-26', -0.18, 1, 1, 1], ['JPY', 160, '2026-12-26', -0.2, 1, 1, 1], ['PLN', 4, '2026-12-26', 0, 1, 1, 1], ['GBP', 0, '2026-12-26', 1, 1, 1, 1], ['CNY', 6.6872, '2026-12-26', null, 1, 1, 1]] } };
+  const kr = { c: { us: { asof: '2026-12-24', now: { '2Y': 4.85, '10Y': 5.04 }, prev: { '2Y': 4.63, '10Y': 4.91 } }, de: { asof: '2026-12-23', now: { '10Y': 3.3 }, prev: { '10Y': 3.3 } }, jp: { asof: '2026-12-24', now: {}, prev: {} } } };
+  const pr = { krzywa: { k: { '2026-11-20': { cm: [1, 1, 6.14] }, '2026-12-23': { cm: [1, 1, 6.06] }, zly: { cm: [1, 1, 9] }, '2026-12-24': { cm: null } } }, gpw: { idx: { WIG20: { d: [['2026-12-22', 4000], ['2026-12-23', 4100]] } } } };
+  G.pliki = { waluty: wal, krzywe: kr, 'polska-rynek': pr, zmiennosc: { s: { vix: { v: 15.68, d1: -1.67, date: '2026-12-23' } } }, niepewnosc: { epu: { ma30: 451.05, p: 93.9, date: '2026-12-25' }, gpr: { ma30: 148.04, p: null, date: '2026-12-21' } }, kapitalizacje: { ok: 1 }, ...zm.pliki };
+  const dt = d => 'D' + d, env = {
+    t, LANG: L, nfmt: f, nSg: zn, escH: x => String(x).replace(/&/g, '&amp;').replace(/</g, '&lt;'), suDay: dt, suMon: m => 'M' + m, gpNm: a => 'N' + a, gpPer: p => 'P' + p, kapUs: j => j.ok ? { mld: 75909.4, asof: '2026-12-24' } : null, plrBack: V => V.length > 1 ? V[0] : null,
+    IX: { data: { ix: { GSPC: { d: 1 }, GDAXI: { d: 2 }, N225: { d: 3 } } } }, IX_META: { GSPC: ['us', 'S&P 500'], GDAXI: ['de', 'DAX'], N225: ['jp', 'Nikkei 225'], WIG20: ['pl', 'WIG20'] }, ixDerive: d => d === 3 ? null : { close: 7000 + d, d1: d === 1 ? 0.71 : 0, date: '2026-12-24' },
+    suKpi: id => id === 'ttf' ? { v: null } : { v: 87.99, d: id === 'brent' ? -0.31 : null, unit: 'USD za baryłkę', fresh: '2026-12-24' }, suFmt: v => f(v, 2),
+    SP: { data: { rows: { US: { rate: 4.125, date: '2026-12-23', last: ['2026-12', 0.25] }, PL: { rate: 3.75, date: '2026-12-26', last: null } } } }, dnNast: (D, a) => a === 'US' ? { d: '2027-01-27' } : null, dnTxt: d => 'd' + d, spPct: v => f(v, v * 1000 % 10 ? 3 : 2), spPP: v => zn(v, f(Math.abs(v), 2)) + f(Math.abs(v), 2),
+    RL: { i: { c: { US: { m: '2026-11', v: 3.677, s: [['2025-11', 2.735], ['2026-11', 3.677]] }, PL: { m: '2026-11', v: -0.4, s: [] }, XM: { m: 'x', v: 1 } } } }, RRF: {}, GP: { d: { bezr: { US: [['2025-11', 4.5], ['2026-11', 4]] }, pkb: { US: { y: [['2025-Q3', 2.601], ['2026-Q3', 2.283]] } } } },
+    STR: { data: { pc: { total: 0.61, date: '2026-12-24' }, fsi: { value: -2.26, date: '2026-12-23' } } }, FND: { data: { lt: { cols: ['total', 'eq', 'dom', 'wld', 'hyb', 'bd'], w: [['2026-12-16', 1, 2, -3600, 0, 5, 13300]] }, mm: { week: '2026-12-23', cols: ['tot', 'gov'], w: [['2026-12-16', 8067564, 1], ['2026-12-23', 8081018, 1]], d1w: [13454, 1], d1w_od: zm.mmOd || '2026-12-16' } } },
+    flowRows: () => zm.flow || [{ c: 'USA', v: -29100, u: 'fo.u.usd', d: '2099-10', p: 'paź' }, { c: 'IND', v: 4500, u: 'fo.u.usdx', d: '2099-12-24', p: '20 sesji' }, { c: 'KOR', v: 1, u: 'fo.u.usd', d: '2020-01', p: 'stare' }, { c: 'JPN', v: null, u: 'fo.u.jpy', d: '2099-12-01', p: 'brak' }],
+    gtTone: v => v > 0 ? 'pos' : v < 0 ? 'neg' : 'neu', bilCty: c => 'K' + c, bopMld: v => zn(v, f(Math.abs(v) / 1000, 1)) + f(Math.abs(v) / 1000, 1), etfCls: v => v > 0 ? 'pos' : v < 0 ? 'neg' : '', glyphImg: g => `<i g="${g}">`, gtI: (k, a) => `<i f="${a}">`, icoWrap: x => x,
+    gdDla: c => G.gd.push(c.id), zwSet: (c, o) => G.zw.push([c.id, o]), srvJSON: n => { G.zapyt.push(n); return { then: g => { const x = G.pliki[n]; if (zm.pozniej) (G.czeka = G.czeka || []).push(() => g(x)); else g(x === undefined ? null : x); } }; },
+    $: s => s === '#gd-njl' ? el : null, document: { hidden: false, documentElement: {}, getElementById: id => G.karty[id] || null }, setInterval: () => 0, MutationObserver: function (g) { G.obs = g; this.observe = () => {}; }, console: { error: (...a) => G.err.push(a.map(String).join(' ')) }, ...zm.env };
+  G.api = new Function(...Object.keys(env), `var GD='',page='overview',st={mode:'global'};${v804Kod()}\nreturn {wejdz(k){GD=k;njlWejdz();},rys(){njlRys();},strona(p,m){page=p;st.mode=m;},NJL_K,NJL_F,njlHtml};`)(...Object.values(env));
+  G.kafle = k => { G.api.wejdz(k); return el.hidden ? [] : [...el.innerHTML.matchAll(/<button type="button" class="njl-k" data-njl-go="([^"]+)">([\s\S]*?)<\/button>/g)].map(m => [m[1], ...m[2].replace(/&nbsp;/g, '').split(/<\/span><b>|<\/b><span class="njl-s">|<\/span><small>(?=[^<]*<\/small>$)/).map(x => x.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim())]); };
+  return G;
+}
+test('v804: każda zakładka z danymi zaczyna się od najważniejszych liczb — liczba, zmiana, data i karta, z której pochodzi', () => {
+  const G = v804Strona('pl');
+  assert.deepEqual(G.kafle('sentiment'), [['g-zmiennosc', 'Zmienność USA (VIX)', '15,68', '▼ −1,67 w dzień', 'D2026-12-23'], ['g-stres', 'Opcje put/call w USA', '0,61', 'przewaga opcji na wzrost', 'D2026-12-24'], ['g-stres', 'Stres finansowy', '−2,26', 'poniżej przeciętnej', 'D2026-12-23'], ['g-niepewnosc', 'Niepewność polityki USA', '451', 'wyżej niż w 94% dni', 'D2026-12-25'], ['g-niepewnosc', 'Ryzyko geopolityczne', '148', '', 'D2026-12-21']]);
+  assert.deepEqual(G.kafle('equities'), [['g-indeksy', 'S&P 500', '7001,00', '▲ +0,71% w dzień', 'D2026-12-24'], ['g-indeksy', 'DAX', '7002,00', '• 0,00% w dzień', 'D2026-12-24'], ['g-kapital', 'Wartość giełd w USA', '75,9 bln USD', 'wszystkie spółki razem', 'D2026-12-24']], 'indeks bez odczytu = bez kafla');
+  assert.deepEqual(G.kafle('bonds').map(r => r.slice(1)), [['USA: 10 lat', '5,04%', '▲ +0,13 pp w miesiąc', 'D2026-12-24'], ['NDE: 10 lat', '3,30%', '• 0,00 pp w miesiąc', 'D2026-12-23'], ['NPL: 10 lat', '6,06%', '▼ −0,08 pp w miesiąc', 'D2026-12-23'], ['USA: 10 lat minus 2 lata', '0,19 pp', '▼ −0,09 pp w miesiąc', 'D2026-12-24']]);
+  assert.deepEqual(G.kafle('currencies').map(r => r.slice(1, 4)), [['EUR/USD', '1,2500', '▼ −0,18% w tydzień'], ['USD/JPY', '160,00', '▲ +0,20% w tydzień'], ['USD/CNY', '6,6872', ''], ['USD/PLN', '4,0000', '• 0,00% w tydzień']], 'waluta słabnie wobec dolara = para USD/… rośnie; kurs 0 = brak');
+  assert.deepEqual(G.kafle('commodities').map(r => r.slice(1, 4)), [['Złoto', '87,99 USD za baryłkę', ''], ['Srebro', '87,99 USD za baryłkę', ''], ['Miedź', '87,99 USD za baryłkę', ''], ['Ropa Brent', '87,99 USD za baryłkę', '▼ −0,31% w dzień']]);
+  assert.deepEqual(G.kafle('central-banks'), [['i-sp', 'USA (Fed)', '4,125%', '+0,25 pp (M2026-12)', 'decyzja d2027-01-27'], ['i-sp', 'Polska (NBP)', '3,75%', '', 'D2026-12-26']]);
+  assert.deepEqual(G.kafle('economy'), [['i-wi', 'Inflacja: USA', '3,7%', 'rok temu 2,7%', 'M2026-11'], ['i-wi', 'Inflacja: NPL', '−0,4%', '', 'M2026-11'], ['i-gp', 'Bezrobocie: USA', '4,0%', 'rok temu 4,5%', 'M2026-11'], ['i-gp', 'Wzrost PKB: USA', '+2,3%', 'rok temu +2,6%', 'P2026-Q3']]);
+  assert.deepEqual(G.kafle('capital'), [['i-fo', 'KUSA', '−29,1 mld USD', 'odpływ netto', 'paź'], ['i-fo', 'KIND', '+4,5 mld USD', 'napływ netto', '20 sesji']], 'odczyt sprzed lat i brak liczby = bez kafla');
+  assert.deepEqual(G.kafle('funds'), [['g-fund', 'Fundusze akcji USA', '−3,6 mld USD', 'wypłaty netto', 'tydzień do D2026-12-16'], ['g-fund', 'Fundusze akcji spoza USA', '0,0 mld USD', 'bez zmian', 'tydzień do D2026-12-16'], ['g-fund', 'Fundusze obligacji', '+13,3 mld USD', 'wpłaty netto', 'tydzień do D2026-12-16'], ['g-fund', 'Fundusze pieniężne w USA', '8,1 bln USD', '▲ +13,5 mld USD w tydzień', 'D2026-12-23']]);
+  assert.equal(v804Strona('pl', { mmOd: '2026-12-09' }).kafle('funds')[3][3], '', 'odczyt sprzed 14 dni to nie zmiana tygodniowa');
+  assert.deepEqual(G.kafle('poland').map(r => r.slice(0, 3)), [['g-polska', 'WIG20', '4100,00'], ['g-polska', 'Obligacje 10 lat', '6,06%'], ['g-polska', 'Polska (NBP)', '3,75%'], ['i-wi', 'Inflacja: NPL', '−0,4%'], ['g-waluty', 'USD/PLN', '4,0000']]);
+  assert.deepEqual(G.kafle('data'), []); assert.deepEqual(G.err, []);
+  const E = v804Strona('en'); for (const k of Object.keys(E.api.NJL_K)) { const K = E.kafle(k); assert.ok(K.length >= 2, k); assert.ok(!/njl\.|undefined|NaN|[ąćęłńóśźżĄĆĘŁŃÓŚŹŻ]/.test(JSON.stringify(K).replace(/baryłkę|paź/g, '')), k + JSON.stringify(K)); }
+});
+test('v804: rząd liczb — każda zakładka poza archiwum, karty istnieją, brak danych i błąd nie psują strony, kliknięcie otwiera kartę', () => {
+  const { GD_T, GD_K } = v802Stale(), G = v804Strona('pl'), w = GD_K.flatMap(k => GD_T[k]);
+  assert.deepEqual(Object.keys(G.api.NJL_K), GD_K.filter(k => k !== 'data'), 'nowa zakładka dostaje swoje liczby'); assert.ok(Object.keys(G.api.NJL_F).every(k => GD_K.includes(k)));
+  for (const k of Object.keys(G.api.NJL_K)) for (const r of G.kafle(k)) assert.ok(w.includes(r[0]), k + ': karta ' + r[0]);
+  assert.match(html, /<div class="panel gd-h" id="gd-h"><h1 id="gd-t"><\/h1><p id="gd-s"><\/p><div class="njl" id="gd-njl" role="group" data-i18n-aria="njl\.aria" hidden><\/div><\/div>/); assert.ok(html.includes("if(z&&m==='global'&&typeof njlWejdz==='function')njlWejdz();"));
+  const uz = new Set([...v804Kod().matchAll(/'(njl\.[\w.]+)'/g)].map(m => m[1]).filter(k => !k.endsWith('.'))); for (const L of ['pl', 'en']) for (const k of uz) assert.ok(v96src.I18N[L][k], L + ' ' + k);
+  assert.ok(G.kafle('currencies').length > 1); const rz = G.el.innerHTML; G.api.strona('sources', 'global'); G.api.rys(); assert.equal(G.el.innerHTML, rz, 'na innej stronie rząd czeka bez zmian (po powrocie jest od razu)');
+  const P = v804Strona('pl', { pliki: { waluty: undefined, krzywe: { c: 5 }, 'polska-rynek': [] } }); assert.deepEqual(P.kafle('currencies'), []); assert.deepEqual(P.kafle('bonds'), []); assert.equal(P.kafle('poland').length, 2);
+  const Z = v804Strona('pl', { env: { flowRows: () => { throw new Error('x'); } } }); assert.deepEqual(Z.kafle('capital'), []); assert.equal(Z.err.length > 0, true); assert.ok(Z.kafle('economy').length > 1, 'błąd jednej zakładki nie rusza innych');
+  const J = v804Strona('pl', { pozniej: true }); J.api.wejdz('currencies'); assert.ok(J.el.hidden); J.api.wejdz('equities'); const przed = J.el.innerHTML; J.czeka[0](); assert.equal(J.el.innerHTML, przed, 'spóźniony plik innej zakładki nie podmienia rzędu'); J.api.wejdz('currencies'); assert.ok(J.el.innerHTML.includes('EUR/USD'), 'plik już wczytany = liczby od razu');
+  const c = { id: 'g-waluty', classList: { contains: k => k === 'pcard' }, scrollIntoView: () => G.scroll.push(1) }; G.karty['g-waluty'] = c;
+  G.el.L.click({ target: { closest: () => ({ getAttribute: () => 'g-waluty' }) } }); assert.deepEqual([G.gd, G.zw, G.scroll], [['g-waluty'], [['g-waluty', true]], [1]]); G.el.L.click({ target: { closest: () => null } }); assert.equal(G.gd.length, 1);
+});
+test('v804: karta walut zaczyna się od głównych walut — osiem od razu, reszta po rozwinięciu, żadna nie ginie', () => {
+  const h = wlt447.part(wlt447.mk('pl', wlt447.files(), {open: true}).html(), 'fx'), i = h.indexOf('Główne waluty'), j = h.indexOf('id="wl-gl"'), k = h.indexOf('etfkpis'); assert.ok(i > 0 && j > i && k > j, 'przed kaflami');
+  const kod = s => [...s.matchAll(/<div class="wl-r"><span class="wl-n">[\s\S]*?<b>([A-Z]{3})<\/b>/g)].map(m => m[1]), A = kod(h.slice(i, j)), B = kod(h.slice(j, k)), G = wlt447.J().fx.glowne;
+  assert.deepEqual(A, ['EUR', 'GBP', 'JPY', 'CHF', 'CNY', 'PLN', 'CAD', 'AUD']); assert.deepEqual([...A, ...B].sort(), G.slice().sort(), 'wszystkie główne'); assert.deepEqual(B, B.slice().sort()); assert.ok(h.includes('Pozostałe główne waluty (' + B.length + ')'));
 });
