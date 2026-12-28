@@ -136,5 +136,11 @@
   }
  },
  "bledy": {},
- "klucze": {}
+ "klucze": {
+  "jest": {
+   "telegram": false,
+   "buffer": false
+  },
+  "od": "2026-12-28T19:50:22.142657+00:00"
+ }
 }
