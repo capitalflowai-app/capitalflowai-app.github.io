@@ -1,0 +1,56 @@
+name: Social media (Instagram, X, Telegram)
+
+# v837: publikuje grafiki z danych strony na kanałach projektu. Skrypty i zapis wysłanych postów są w gałęzi „social” (narzedzia/social.py: zasady i limity).
+# Zwykle budzi je budzik.py po przebiegu „Strona i dane”; gdy nie pora na post, zadanie kończy się po kilku sekundach. Bez klucza portal jest pomijany.
+# Zawsze zielone: błędy trafiają do zapisu w gałęzi „social”, bez e-maili. Wyłącznik: zmienna repozytorium SOCIAL_OFF=1 albo plik STOP w gałęzi.
+on:
+  schedule:
+    - cron: '19,49 6-20 * * *'   # zapas, gdy budzik nie zadziała (godziny UTC)
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: social
+  cancel-in-progress: false
+
+jobs:
+  publikuj:
+    if: ${{ vars.SOCIAL_OFF != '1' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    continue-on-error: true
+    permissions:
+      contents: write     # zapis wysłanych postów w gałęzi social
+    env:
+      TZ: Europe/Warsaw
+      SOCIAL_STRONA: ${{ github.workspace }}/strona
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: social
+          path: social
+      - name: Czy pora na post
+        id: pora
+        env:
+          TELEGRAM_KEY: ${{ secrets.TELEGRAM_KEY }}
+          BUFFER_KEY: ${{ secrets.BUFFER_KEY }}
+        run: echo "teraz=$(python3 social/narzedzia/social.py pora)" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        if: steps.pora.outputs.teraz == 'tak'
+        with:
+          ref: main
+          path: strona
+          persist-credentials: false
+          sparse-checkout: |
+            fonts
+            img/flagi
+      - name: Wyślij
+        if: steps.pora.outputs.teraz == 'tak'
+        env:
+          TELEGRAM_KEY: ${{ secrets.TELEGRAM_KEY }}
+          BUFFER_KEY: ${{ secrets.BUFFER_KEY }}
+        run: |
+          git -C social config user.name 'CapitalFlowAI social'
+          git -C social config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          python3 social/narzedzia/social.py wyslij

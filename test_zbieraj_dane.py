@@ -47831,7 +47831,7 @@ class StraznikV354(unittest.TestCase):
         # wyłączony przez GitHub, brakujący, strażnik milczy 17 dni, nieudany, stary commit
         W2 = [self.wf('strona.yml', 'disabled_inactivity'), self.wf('zegar.yml'), self.wf('kontrola.yml'), self.wf('straznik.yml'), self.wf('wh_listy.yml'), self.wf('wh_listy_pdf.yml')]   # v478
         S2 = k.straznik_ocena(W2, [run(17, 'failure')], '2026-08-01T00:00:00Z', N)
-        self.assertEqual(S2['czynne'], 5); self.assertEqual(S2['brak'], ['archiwum.yml', 'raport-ai.yml', 'wersje.yml', 'naprawa-ai.yml'])   # v478: + wh_listy_pdf.yml; v571: + wersje.yml
+        self.assertEqual(S2['czynne'], 5); self.assertEqual(S2['brak'], ['archiwum.yml', 'raport-ai.yml', 'wersje.yml', 'naprawa-ai.yml', 'social.yml'])   # v478: + wh_listy_pdf.yml; v571: + wersje.yml
         txt = ' | '.join(S2['uwagi'])
         for fr in ('strona.yml (disabled_inactivity)', 'brak w repozytorium przepływów: archiwum.yml', 'nie działał od 17 dni', 'wynikiem „failure”', 'sprzed 73 dni'):
             self.assertIn(fr, txt)
@@ -88479,6 +88479,21 @@ class BudzikAiV678(unittest.TestCase):
         self.assertNotIn('${{ inputs', y, 'wartość wejścia nigdy w poleceniu powłoki')
 
 
+# ===================== v837: ZADANIE SOCIAL MEDIA (.github/workflows/social.yml, skrypty w gałęzi „social”) =====================
+class SocialV837(unittest.TestCase):
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+
+    def test_przeplyw(self):
+        with open(os.path.join(self.ROOT, '.github', 'workflows', 'social.yml'), encoding='utf-8') as f:
+            y = f.read()
+        self.assertEqual(sorted(set(re.findall(r'secrets\.(\w+)', y))), ['BUFFER_KEY', 'TELEGRAM_KEY'], 'tylko klucze kanałów')
+        self.assertIn('\npermissions: {}\n', y); self.assertEqual(re.findall(r'^      (\w+): (?:write|read)\b', y, re.M), ['contents'], 'nic ponad zapis stanu')
+        self.assertIn('group: social\n  cancel-in-progress: false', y, 'jeden przebieg naraz, bez przerywania w połowie wysyłania')
+        self.assertIn('    continue-on-error: true\n', y, 'awaria portalu nie wysyła e-maila'); self.assertIn("vars.SOCIAL_OFF != '1'", y, 'wyłącznik')
+        self.assertNotIn('pull_request', y, 'klucze nigdy dla cudzego kodu')
+        krok = y[y.index("          ref: main\n"):]; self.assertIn('persist-credentials: false', krok); self.assertNotIn('push', y, 'zadanie samo nie zapisuje niczego w main')
+
+
 # ===================== v574: BUDZIK STRAŻNIKA WERSJI I NAPRAW AI (narzedzia/budzik.py) =====================
 class BudzikV574(unittest.TestCase):
     ROOT = os.path.dirname(os.path.abspath(__file__))
@@ -88508,11 +88523,11 @@ class BudzikV574(unittest.TestCase):
                 raise OSError('TAJNY')
             return [self.r(400)]
         with mock.patch.object(Z, 'przebiegi_wf', runs), mock.patch.object(Z, 'uruchom', lambda wf, t: poszly.append(wf) or 204), mock.patch('sys.stdout', out):
-            self.assertEqual(self.budzik.main({'GH_TOKEN': 'TAJNY'}, self.NOW), 0); self.assertEqual(poszly, ['naprawa-ai.yml']); self.assertNotIn('TAJNY', out.getvalue())
-            self.assertEqual([self.budzik.main(e, self.NOW) for e in ({}, {'GH_TOKEN': 'x', 'BUDZIK_OFF': '1'})], [0, 0]); self.assertEqual(len(poszly), 1)
+            self.assertEqual(self.budzik.main({'GH_TOKEN': 'TAJNY'}, self.NOW), 0); self.assertEqual(poszly, ['naprawa-ai.yml', 'social.yml']); self.assertNotIn('TAJNY', out.getvalue())
+            self.assertEqual([self.budzik.main(e, self.NOW) for e in ({}, {'GH_TOKEN': 'x', 'BUDZIK_OFF': '1'})], [0, 0]); self.assertEqual(len(poszly), 2)
         with mock.patch.object(Z, 'przebiegi_wf', lambda *a: []), mock.patch.object(Z, 'uruchom', lambda wf, t: poszly.append(wf) or 204), mock.patch('sys.stdout', out):
             self.budzik.main({'GH_TOKEN': 'x'}, self.NOW)
-        self.assertEqual(poszly[1:], ['wersje.yml', 'naprawa-ai.yml'])
+        self.assertEqual(poszly[2:], ['wersje.yml', 'naprawa-ai.yml', 'social.yml'])
 
     def test_przeplyw(self):
         W = lambda n: open(os.path.join(self.ROOT, '.github', 'workflows', n), encoding='utf-8').read()  # noqa: E731
