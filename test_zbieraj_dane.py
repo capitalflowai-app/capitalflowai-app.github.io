@@ -91000,6 +91000,13 @@ class TestV630PustePola(unittest.TestCase):
             self.assertEqual(len(o[3]), 1); self.assertIn('surowce/poz/cftc/*: d1 — dane ma 0% wpisów, zwykle 100% (od 2026-12-16)', o[3][0])
             self.assertEqual((o[4], o[5]), ([], []), 'liczby wróciły'); self.assertEqual(st['p']['surowce/poz/cftc/*/d1'], {'w': 100, 'mx': 48})
 
+    def test_podpis_zrodla_to_nie_liczba(self):
+        """v831: podpis źródła zapasowego znika, gdy wraca główne — bez uwagi, także ze starą pamięcią; liczby obok dalej pilnowane."""
+        z, b = self.plik(src='zapas'), self.plik(); P = self.P
+        o, st = self.ciag([(z, self.AT(26)), (b, self.AT(27)), (b, self.AT(29))]); self.assertEqual(o, [[]] * 3); self.assertNotIn('surowce/poz/cftc/*/src', st['p'])
+        stara = {'v': 1, 'at': self.AT(27), 'p': {'surowce/poz/cftc/*/src': {'w': 100, 'od': self.AT(27)}, 'surowce/poz/cftc/*/d1': {'w': 100, 'od': self.AT(27)}}, 'g': {}}
+        L, s = P.porownaj(P.teraz({'surowce': self.plik(d1=None)}.get, ['surowce']), stara, self.AT(29)); self.assertEqual([x['p'] for x in L], ['surowce/poz/cftc/*/d1']); self.assertNotIn('surowce/poz/cftc/*/src', s['p'])
+
     def test_przerwa_ktora_mija_sama_uczy_dluzszego_czekania(self):
         p, z = self.plik(d1=None), self.plik()
         o, _ = self.ciag([(z, self.AT(1)), (p, self.AT(5)), (p, self.AT(6, 11)), (z, self.AT(7)), (p, self.AT(12)), (p, self.AT(14)), (p, self.AT(15, 7))])
@@ -91232,6 +91239,24 @@ class TestV636Obligacje(unittest.TestCase):
         for h, co in (('<html></html>', 'brak miesiąca'), (self.html(m='grudnia 2026'), 'brak miesiąca'), (self.html().replace('Oferta sprzedaży', 'Cennik'), 'Oferta sprzedaży'), (self.html(m='styczeń 2027'), 'miesiąc wykupu')):
             with self.assertRaisesRegex(RuntimeError, co):
                 zd.pd_oferta_zloz(h)
+
+    def styczen(self):
+        kod = lambda k: zd._pd_ml(zd._pd_mi('2027-01') + zd.PD_OF_MIES[k])   # noqa: E731
+        sty = {k: (kod(k)[5:] + kod(k)[2:4], v[1]) for k, v in self.D.items()}
+        return self.html(m='styczeń 2027', **dict(sty, EDO=(sty['EDO'][0], sty['EDO'][1].replace('5,35%', '5,10%')), ROD=(sty['ROD'][0], sty['ROD'][1].replace('5,60%', '5,30%'))))
+
+    def test_dwie_oferty_na_stronie(self):
+        """v831: 23–28.12.2026 pod ofertą na grudzień stała już oferta na styczeń — ostatni rodzaj grudnia zabierał tekst stycznia i odczyt padał co miesiąc przez kilka dni."""
+        g, s = self.html().split('<h3>Na czym polega')[0], self.styczen()
+        for str_, co in ((g + s, 'styczeń pod grudniem'), (s.split('<h3>Na czym polega')[0] + self.html(), 'styczeń nad grudniem'), ('<a>Oferta na grudzień 2026</a>' + g + s, 'tytuł powtórzony w menu')):
+            for mies, asof, edo, rod in (('2026-12', '2026-12', 5.35, 5.6), ('2027-01', '2027-01', 5.1, 5.3), ('2027-02', '2027-01', 5.1, 5.3), (None, '2026-12', 5.35, 5.6)):
+                o = zd.pd_oferta_zloz(str_, mies); P = {p['k']: p['r1'] for p in o['poz']}
+                self.assertEqual((o['asof'], P['EDO'], P['ROD'], len(P)), (asof, edo, rod, 8), (co, mies))
+        self.assertEqual(zd.pd_oferta_zloz(s, '2026-12')['asof'], '2027-01', 'sama następna oferta — jest z własnym miesiącem')
+        self.n = 0
+        a = self.buduj(None, '2026-12-28T12:00:00+00:00', g + s); self.assertEqual((a['ok']['of'], a['of']['asof'], list(a['of']['h'])), (True, '2026-12', ['2026-12']))
+        b = self.buduj(a, '2027-01-01T08:00:00+00:00', g + s); self.assertEqual((b['of']['asof'], {m: r['ROD'] for m, r in b['of']['h'].items()}), ('2027-01', {'2026-12': 5.6, '2027-01': 5.3}), 'pierwszego dnia miesiąca nowa oferta, choć stara jeszcze stoi obok')
+        self.assertEqual(zd.META['errors'], [])
 
     def test_nowy_rodzaj_to_notatka(self):
         o = zd.pd_oferta_zloz(self.html(KOS=('1231', 'stałe. Wynosi 4,90% w skali roku.')))

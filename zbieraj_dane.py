@@ -46098,18 +46098,22 @@ def _pd_pr(s):
     return float(s.replace(',', '.'))
 
 
-def pd_oferta_zloz(page):
-    """Strona „Bieżąca oferta” → {'asof': 'RRRR-MM', 'poz': [{k, mc, r1, b, mz}]}; r1 — % w skali roku w pierwszym okresie, b — 'ref' / 'cpi' / None (stałe), mz — marża w pkt proc."""
+def pd_oferta_zloz(page, mies=None):
+    """Strona „Bieżąca oferta” (mies — bieżący miesiąc RRRR-MM) → {'asof': 'RRRR-MM', 'poz': [{k, mc, r1, b, mz}]}; r1 — % w skali roku w pierwszym okresie, b — 'ref' / 'cpi' / None (stałe), mz — marża w pkt proc."""
     t = re.sub(r'<(script|style)\b.*?</\1>', ' ', page, flags=re.S | re.I)
     t = re.sub(r'\s+', ' ', _html.unescape(re.sub(r'<[^>]+>', ' ', t)).replace('\u200b', '').replace('\xa0', ' '))
-    g = re.search(r'Oferta na (\w+) (20\d\d)', t)
-    if not g or g.group(1).lower() not in PD_OF_MC:
+    # v831: w ostatnich dniach miesiąca wydawca dokłada pod bieżącą ofertą następną („Oferta na styczeń 2027 r.”) — każda czytana osobno, na stronę idzie oferta bieżącego miesiąca
+    N, of = [m for m in re.finditer(r'Oferta na (\w+) (20\d\d)', t) if m.group(1).lower() in PD_OF_MC], {}
+    if not N:
         raise RuntimeError('brak miesiąca oferty na stronie')
-    asof = f'{g.group(2)}-{PD_OF_MC.index(g.group(1).lower()) + 1:02d}'
-    i = t.find('Oferta sprzedaży', g.end())
-    if i < 0:
+    for n, g in enumerate(N):
+        c = t[g.end():N[n + 1].start() if n + 1 < len(N) else len(t)]
+        if 'Oferta sprzedaży' in c:
+            of.setdefault(f'{g.group(2)}-{PD_OF_MC.index(g.group(1).lower()) + 1:02d}', c[c.find('Oferta sprzedaży'):])
+    if not of:
         raise RuntimeError('brak części „Oferta sprzedaży”')
-    s, pierwsze = t[i:], {}
+    asof = max((m for m in of if mies and m <= mies), default=min(of))
+    s, pierwsze = of[asof], {}
     k = s.find('Na czym polega zamiana')
     s = s[:k] if k > 0 else s
     for x in re.finditer(r'\b([A-Z]{3}) ?(\d{2})(\d{2})\b', s):
@@ -46146,7 +46150,7 @@ def pd_oferta_czesc(prev, prev_at, proba, now_t):
     mam = isinstance(prev, dict) and bool(prev.get('asof'))
     if not pd_pora(prev_at, proba, now_t):
         return (prev, 'cached', None, False) if mam else (None, False, 'ponowienie dopiero po przerwie po błędzie', False)
-    nowa = pd_oferta_zloz(pd_get(PD_OF_PAGE, 60, PD_MAX_STRONA)[0].decode('utf-8', 'replace'))
+    nowa = pd_oferta_zloz(pd_get(PD_OF_PAGE, 60, PD_MAX_STRONA)[0].decode('utf-8', 'replace'), now_t.strftime('%Y-%m'))
     if mam and nowa['asof'] < prev['asof']:
         META['notes'].append(f'Polska dług (oferta): strona pokazuje {nowa["asof"]}, a poprzednio był {prev["asof"]} — zostaje poprzednia')
         return prev, 'cached', None, True
