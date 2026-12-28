@@ -17,9 +17,9 @@
 "ost": "2026-12-28T01:13:51+00:00"
 },
 "Eksport zbóż USA rytm publikacji tygodniowej : dane z — ostatni tydzień sprawozdawczy zakończony sprzed zbiór ładuje się w tygodniu, w czwartek; zwykle najwyżej — źródło spóźnione": {
-"n": 3,
+"n": 4,
 "od": "2026-12-28T01:13:51+00:00",
-"ost": "2026-12-28T08:55:58+00:00"
+"ost": "2026-12-28T12:01:21+00:00"
 },
 "FRED tygodniowe WALCL : dane z — próg": {
 "n": 3,
@@ -32,9 +32,9 @@
 "ost": "2026-12-26T01:35:50+00:00"
 },
 "Interwencje i rezerwy: oczekiwania w Brazylii rytm publikacji : dane z — ostatni odczyt sprzed próg z testu wstecznego rytmu publikacji": {
-"n": 17,
+"n": 18,
 "od": "2026-12-27T00:52:53+00:00",
-"ost": "2026-12-28T08:55:58+00:00"
+"ost": "2026-12-28T12:01:21+00:00"
 },
 "Kapitalizacje: stare albo brakujące rynki: CN brak": {
 "n": 2,
@@ -47,24 +47,19 @@
 "ost": "2026-12-26T12:42:20+00:00"
 },
 "Nowa wersja strony nie działa i nie udało się wrócić do poprzedniej testy poprzedniej wersji nie przeszły test_zbieraj_dane.py : strona w przeglądarce nie działa: GLOBAL: rysowanie wykresów w panelach narysowanych wykresów zwykle co najmnie": {
-"n": 24,
+"n": 25,
 "od": "2026-12-26T16:52:11+00:00",
-"ost": "2026-12-28T08:55:58+00:00"
+"ost": "2026-12-28T12:01:21+00:00"
 },
 "Polska: pszenica tydzień do niedzieli, publ. w czwartek : dane z — próg — najwyżej uwaga; spodziewana publikacja — zaległa święto albo przerwa źródła?": {
-"n": 17,
+"n": 18,
 "od": "2026-12-27T00:52:53+00:00",
-"ost": "2026-12-28T08:55:58+00:00"
+"ost": "2026-12-28T12:01:21+00:00"
 },
 "Polska: złoto w zł/g robocze w Polsce : dane z — próg godziny robocze — najwyżej uwaga; spodziewana publikacja — zaległa święto albo przerwa źródła?": {
 "n": 4,
 "od": "2026-12-25T12:02:27+00:00",
 "ost": "2026-12-25T17:25:34+00:00"
-},
-"Prąd w Europie: ceny w strefach dziś i jutro : dane z — dzisiejszą dobę ma z stref próg — najwyżej uwaga limit zapytań źródła: jedna strefa na przebieg": {
-"n": 3,
-"od": "2026-12-25T01:22:50+00:00",
-"ost": "2026-12-25T09:42:10+00:00"
 },
 "Prąd w Europie: ceny w strefach dziś i jutro : dane z — jutrzejszą dobę ma z stref po UTC próg — najwyżej uwaga limit zapytań źródła: jedna strefa na przebieg": {
 "n": 6,
@@ -75,11 +70,6 @@
 "n": 19,
 "od": "2026-12-26T06:32:14+00:00",
 "ost": "2026-12-27T00:52:53+00:00"
-},
-"Prąd w Europie: miks produkcji Niemiec, Polski i Francji co na kraj : dane z — dane pobrane dawniej niż : DE, FR, PL — najwyżej uwaga limit zapytań źródła: jedno na przebieg": {
-"n": 16,
-"od": "2026-12-24T07:14:01+00:00",
-"ost": "2026-12-25T09:42:10+00:00"
 },
 "Prąd w Polsce RCE €/MWh a strefa Polska €/MWh — różnica próg ; różne miary RDN, średnie arytmetyczne ; kurs orientacyjny z ceny CO z ; rozbieżność do sprawdzenia, sama nie dowodzi błędu danych": {
 "n": 7,
@@ -102,9 +92,9 @@
 "ost": "2026-12-26T13:42:21+00:00"
 },
 "Stres i niepewność: ryzyko geopolityczne GPR : dane z — próg roboczych — źródło spóźnia się albo część przestała się odświeżać; najwyżej uwaga": {
-"n": 3,
+"n": 4,
 "od": "2026-12-28T01:13:51+00:00",
-"ost": "2026-12-28T08:55:58+00:00"
+"ost": "2026-12-28T12:01:21+00:00"
 },
 "TARGET: salda krajów strefy euro EBC, miesięcznie : dane z — miesiąc danych starszy niż od końca — źródło spóźnia się z publikacją zwykle ok. ; najwyżej uwaga": {
 "n": 72,
@@ -132,9 +122,9 @@
 "ost": "2026-12-28T07:32:31+00:00"
 },
 "Waluty świata — gilty i inflacja oczekiwana danych : — danych starszy niż zwykle — źródło nie dopisuje notowań albo zbieracz czyta stary plik; najwyżej uwaga": {
-"n": 3,
+"n": 4,
 "od": "2026-12-28T01:13:51+00:00",
-"ost": "2026-12-28T08:55:58+00:00"
+"ost": "2026-12-28T12:01:21+00:00"
 },
 "ankieta-bankow.json: HTTP brak pliku": {
 "n": 1,
@@ -152,19 +142,24 @@
 "ost": "2026-12-27T22:39:40+00:00"
 },
 "bis json: części bez odpowiedzi: ids, lbs": {
-"n": 56,
+"n": 57,
 "od": "2026-12-24T06:04:57+00:00",
-"ost": "2026-12-28T08:55:58+00:00"
+"ost": "2026-12-28T12:01:21+00:00"
 },
 "bis.json sprzed limit": {
-"n": 56,
+"n": 57,
 "od": "2026-12-24T16:50:26+00:00",
-"ost": "2026-12-28T08:55:58+00:00"
+"ost": "2026-12-28T12:01:21+00:00"
 },
 "błąd zbieracza: Azja i Brazylia: Shenzhen <urlopen error _ssl.c: The handshake operation timed out>": {
 "n": 1,
 "od": "2026-12-27T17:23:34+00:00",
 "ost": "2026-12-27T17:23:34+00:00"
+},
+"błąd zbieracza: Chiny/Tajwan indeks CSI CSI zamknięcie nie zgadza się ze zmianą w wierszu": {
+"n": 1,
+"od": "2026-12-28T12:01:21+00:00",
+"ost": "2026-12-28T12:01:21+00:00"
 },
 "błąd zbieracza: Chiny/Tajwan/Hongkong: 'hk'": {
 "n": 1,
@@ -191,15 +186,15 @@
 "od": "2026-12-27T13:38:17+00:00",
 "ost": "2026-12-27T13:38:17+00:00"
 },
-"błąd zbieracza: Polska dług oferta obligacji : <urlopen error [Errno ] Network is unreachable>": {
-"n": 3,
-"od": "2026-12-24T17:39:34+00:00",
-"ost": "2026-12-25T09:42:10+00:00"
-},
 "błąd zbieracza: Polska dług oferta obligacji : <urlopen error timed out>": {
 "n": 5,
 "od": "2026-12-26T01:14:51+00:00",
 "ost": "2026-12-27T17:23:34+00:00"
+},
+"błąd zbieracza: Polska dług oferta obligacji : ROD: nie odczytano oprocentowania albo marży": {
+"n": 1,
+"od": "2026-12-28T12:01:21+00:00",
+"ost": "2026-12-28T12:01:21+00:00"
 },
 "błąd zbieracza: Polska dług struktura posiadaczy : <urlopen error [Errno ] Network is unreachable>": {
 "n": 2,
@@ -272,9 +267,9 @@
 "ost": "2026-12-27T11:18:00+00:00"
 },
 "część automatu „bis” nie działa od , nieudanych przebiegów z rzędu: — automat nie naprawił tego sam; jeśli trwa dłużej niż : uruchom naprawę np. Claude z plikiem kontrola/ostatnia.md albo poproś osobę techniczną zadanie: „napraw część bis”": {
-"n": 56,
+"n": 57,
 "od": "2026-12-24T16:50:26+00:00",
-"ost": "2026-12-28T08:55:58+00:00"
+"ost": "2026-12-28T12:01:21+00:00"
 },
 "część automatu „spw” nie działa od , nieudanych przebiegów z rzędu: — automat nie naprawił tego sam; jeśli trwa dłużej niż : uruchom naprawę np. Claude z plikiem kontrola/ostatnia.md albo poproś osobę techniczną zadanie: „napraw część spw”": {
 "n": 53,
@@ -412,9 +407,14 @@
 "ost": "2026-12-26T12:42:20+00:00"
 },
 "pojedyncze kraje albo pozycje w tyle za resztą pliku — sprawdzić u wydawcy: inflacja/c/AE reszta zwykle ; surowce/banki/kr/KG reszta zwykle ; ue/rows/HR reszta zwykle ; bis cbta/rows/ID reszta zwykle ; inflacja/c/KW reszta zwykle ; surowce/": {
-"n": 70,
+"n": 71,
 "od": "2026-12-23T17:45:37+00:00",
-"ost": "2026-12-28T08:55:58+00:00"
+"ost": "2026-12-28T12:01:21+00:00"
+},
+"pola, które nagle opustoszały — plik jest świeży, ale brakuje części liczb zmiana u wydawcy albo błąd odczytu : prad/str/z/*: src — dane ma wpisów, zwykle od": {
+"n": 1,
+"od": "2026-12-28T12:01:21+00:00",
+"ost": "2026-12-28T12:01:21+00:00"
 },
 "polprzewodniki.json: HTTP brak pliku": {
 "n": 1,
@@ -425,11 +425,6 @@
 "n": 1,
 "od": "2026-12-26T19:17:35+00:00",
 "ost": "2026-12-26T19:17:35+00:00"
-},
-"prad.json: części bez odpowiedzi: miks": {
-"n": 1,
-"od": "2026-12-25T09:42:10+00:00",
-"ost": "2026-12-25T09:42:10+00:00"
 },
 "rachunek-biezacy.json: HTTP brak pliku": {
 "n": 1,
@@ -481,6 +476,21 @@
 "od": "2026-12-21T15:31:47+00:00",
 "ost": "2026-12-28T08:55:58+00:00"
 },
+"surowce: ropa i gaz dziennie strona dzienna T API co tydzień : dane z — próg godziny robocze — najwyżej uwaga; spodziewana publikacja — zaległa święto albo przerwa w pracy urzędu?": {
+"n": 1,
+"od": "2026-12-28T12:01:21+00:00",
+"ost": "2026-12-28T12:01:21+00:00"
+},
+"surowce: złoto dziennie LBMA PM wyliczona : dane z — próg godziny robocze — najwyżej uwaga": {
+"n": 1,
+"od": "2026-12-28T12:01:21+00:00",
+"ost": "2026-12-28T12:01:21+00:00"
+},
+"surowce: złoto w funduszach tony; po sesji w USA : dane z — próg godziny robocze — najwyżej uwaga; spodziewana publikacja": {
+"n": 1,
+"od": "2026-12-28T12:01:21+00:00",
+"ost": "2026-12-28T12:01:21+00:00"
+},
 "testy automatu padają przy sprawdzonej wersji kodu: Test bramki strony kod — przyczyną jest data albo środowisko; dane są odświeżane dalej, test do naprawy uruchom naprawę, np. Claude, z plikiem kontrola/ostatnia.md": {
 "n": 1,
 "od": "2026-12-27T07:33:47+00:00",
@@ -527,9 +537,9 @@
 "ost": "2026-12-27T15:15:47+00:00"
 },
 "tokenizowane aktywa dane emitentów : xStocks — pominięte tokeny bez dowodu rezerw mogą być warte do USD wartości produktu : emitent może nie publikować dowodu dla tokenów w obiegu; produkt dalej w sumach tylko uwaga": {
-"n": 130,
+"n": 131,
 "od": "2026-12-18T12:19:06+00:00",
-"ost": "2026-12-28T08:55:58+00:00"
+"ost": "2026-12-28T12:01:21+00:00"
 },
 "tokenizowane aktywa: zmiana produktów z listy — własna vs źródło różnica pkt proc., próg ; źródło liczy od punktu godzinowego sprzed , my od dziennego zapisu z chwili pobrania — sprawdzić, czy różnica się utrzymuje": {
 "n": 3,
@@ -551,11 +561,6 @@
 "od": "2026-12-26T19:29:30+00:00",
 "ost": "2026-12-26T19:29:30+00:00"
 },
-"wygasanie.json: w zapisie nie ma piątku BTC, ETH": {
-"n": 1,
-"od": "2026-12-25T09:42:10+00:00",
-"ost": "2026-12-25T09:42:10+00:00"
-},
 "zbieracz zgłasza błędy w kolejnych dniach kontroli BIS: HTTP Error Service Unavailable; BIS kredyt i dług należności banków : HTTP Error Service Unavailable — strona i publikacja działają; jeśli trwa dłużej niż : uruchom naprawę np. Claude ": {
 "n": 1,
 "od": "2026-12-28T07:32:31+00:00",
@@ -566,15 +571,20 @@
 "od": "2026-12-28T08:55:58+00:00",
 "ost": "2026-12-28T08:55:58+00:00"
 },
+"zbieracz zgłasza błędy w kolejnych dniach kontroli BIS: HTTP Error Service Unavailable; Polska dług oferta obligacji : ROD: nie odczytano oprocentowania albo marży — strona i publikacja działają; jeśli trwa dłużej niż : uruchom naprawę np. ": {
+"n": 1,
+"od": "2026-12-28T12:01:21+00:00",
+"ost": "2026-12-28T12:01:21+00:00"
+},
 "zbieracz zgłasza błędy w kolejnych dniach kontroli BIS: HTTP Error Service Unavailable; surowce eia: HTTP Error Forbidden — strona i publikacja działają; jeśli trwa dłużej niż : uruchom naprawę np. Claude z plikiem kontrola/ostatnia.md albo": {
 "n": 1,
 "od": "2026-12-28T01:13:51+00:00",
 "ost": "2026-12-28T01:13:51+00:00"
 },
 "zboża i rzepak w UE: ceny tygodniowe czwartek, tydzień do niedzieli : dane z — próg — najwyżej uwaga; spodziewana publikacja — zaległa przerwa u źródła?": {
-"n": 3,
+"n": 4,
 "od": "2026-12-28T01:13:51+00:00",
-"ost": "2026-12-28T08:55:58+00:00"
+"ost": "2026-12-28T12:01:21+00:00"
 },
 "zgodność cen BTC/ETH: brak odczytu limit czasu całej kontroli s": {
 "n": 1,
@@ -606,25 +616,20 @@
 "od": "2026-12-27T11:18:00+00:00",
 "ost": "2026-12-27T11:18:00+00:00"
 },
-"źródła bez odpowiedzi w ostatnim przebiegu: polska _knf, polska_dlug_det, polska_dlug_of, polska_dlug_pos, prad_mx, rosja_bis": {
-"n": 1,
-"od": "2026-12-25T09:42:10+00:00",
-"ost": "2026-12-25T09:42:10+00:00"
-},
 "źródła bez odpowiedzi w ostatnim przebiegu: polska _knf, polska_dlug_det, polska_dlug_of, polska_dlug_pos, rosja_bis": {
 "n": 37,
 "od": "2026-12-25T12:02:27+00:00",
 "ost": "2026-12-28T01:13:51+00:00"
 },
 "źródła bez odpowiedzi w ostatnim przebiegu: polska _knf, polska_dlug_of, rosja_bis": {
-"n": 1,
+"n": 2,
 "od": "2026-12-28T08:55:58+00:00",
-"ost": "2026-12-28T08:55:58+00:00"
+"ost": "2026-12-28T12:01:21+00:00"
 },
 "źródła odpowiadają, ale nie przybywa danych : chiny-tw/hk/ zniknęło z pliku ostatnia data ; etf-zapas/snap/ARKB zniknęło z pliku ostatnia data ; obce/hk/ zniknęło z pliku ostatnia data ; obce/hk/empty zniknęło z pliku ostatnia data ; obce/t": {
-"n": 3,
+"n": 4,
 "od": "2026-12-28T01:13:51+00:00",
-"ost": "2026-12-28T08:55:58+00:00"
+"ost": "2026-12-28T12:01:21+00:00"
 },
 "źródła odpowiadają, ale nie przybywa danych : etf-zapas/snap/ARKB zniknęło z pliku ostatnia data ; interwencje/ca/s stoi ostatnia data , zwykle co": {
 "n": 14,
