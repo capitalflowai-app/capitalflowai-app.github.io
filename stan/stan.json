@@ -349,7 +349,14 @@
      "nowina": 1,
      "pilne": 1
     }
-   ]
+   ],
+   "zamiar": {
+    "tekst": "🇬🇧 10 of 10 currencies lost value against the dollar since Nov 27. Euro: −2.6%, Polish zloty: −2.0%.\n💡 When your currency weakens, fuel, imports and trips cost more, and the dollars you hold are worth more.\n\n🇵🇱 Od 27 lis do dolara straciło 10 z 10 walut. Euro: −2,6%, złoty: −2,0%.\n💡 Gdy Twoja waluta słabnie, drożeją paliwo, import i wyjazdy, a posiadane dolary są warte więcej.\n\n📅 28.12.2026\nhttps://capitalflowai-app.github.io\nNot investment advice · To nie porada inwestycyjna\n\n📲 https://instagram.com/capitalflowia · https://x.com/capitalflowia · https://t.me/capitalflowia\n#Forex #Waluty #Dollar #Złoty #Finance",
+    "kiedy": "2026-12-29T14:14:24.854842+00:00",
+    "co": "waluty",
+    "odcisk": "d157b2ac90a76e2000e1",
+    "grupa": "waluty"
+   }
   }
  },
  "bledy": {
@@ -393,7 +400,7 @@
   "od": "2026-12-29T08:18:37.430177+00:00"
  },
  "buffer": {
-  "2026-12-29": 39
+  "2026-12-29": 41
  },
  "trwa": {
   "6b33a74c915474806ac1b541": {
