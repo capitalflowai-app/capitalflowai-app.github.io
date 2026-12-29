@@ -18,13 +18,22 @@ def karty(d, plik):
 
 
 def karty_zrzut(d, plik):
+    for wys in (500, 440, 390):  # gdy tekst jest dluzszy, wykres robi sie troche mniejszy
+        try:
+            return _karty_zrzut(d, plik, wys)
+        except ValueError as e:
+            blad = e
+    raise blad
+
+
+def _karty_zrzut(d, plik, wys):
     dz, (w, h) = dt.date.fromisoformat(d['data']), d['wymiar']
-    k = min(936 / w, 500 / h)
+    k = min(936 / w, wys / h)
     ob = f'<img src="{d["obraz"]}" style="display:block;margin:0 auto;width:{w*k:.0f}px;height:{h*k:.0f}px;border-radius:14px">'
     r = []
     for j, f in (('en', t.de), ('pl', t.dp)):
-        lin = ''.join(f'<div style="display:grid;grid-template-columns:40px 1fr;font-size:31px;line-height:1.3"><span style="color:{c}">{z}</span><span>{g.esc(x)}</span></div>' for z, c, x in zip('▲▼', (g.GR, g.RD), d[j]['punkty']))
-        r.append(g.karta(j, f(dz), d[j]['tytul'], d[j]['opis'], ob + f'<div style="display:grid;gap:12px">{lin}</div>', 'Charts by TradingView. ' + ('A description, not a forecast.', 'To opis, a nie prognoza.')[j == 'pl'], sens_=g.esc(d[j]['dlaczego'])))
+        lin = ''.join(f'<div style="display:grid;grid-template-columns:40px 1fr;font-size:29px;line-height:1.28"><span style="color:{c}">{z}</span><span>{g.esc(x)}</span></div>' for z, c, x in zip('▲▼', (g.GR, g.RD), d[j]['punkty']))
+        r.append(g.karta(j, f(dz), d[j]['tytul'], d[j]['opis'], ob + f'<div style="display:grid;gap:12px;margin-top:18px">{lin}</div>', 'Charts by TradingView. ' + ('A description, not a forecast.', 'To opis, a nie prognoza.')[j == 'pl'], sens_=g.esc(d[j]['dlaczego'])))
     g.zapisz(*r, plik)
 
 
