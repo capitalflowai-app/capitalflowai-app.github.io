@@ -204,7 +204,13 @@
   },
   "discord": {
    "tematy": {},
-   "posty": []
+   "posty": [],
+   "zamiar": {
+    "tekst": "🇬🇧 Stock markets in Taiwan, South Korea and Japan went up on Tuesday, even though US shares had slipped the day before.\n\n🇵🇱 Giełdy na Tajwanie, w Korei Południowej i Japonii poszły we wtorek w górę, choć dzień wcześniej akcje w USA lekko spadły.\n\n📅 ABC News, Al Jazeera, 29.12.2026\nhttps://capitalflowai-app.github.io\nNot investment advice · To nie porada inwestycyjna\n\n📲 https://instagram.com/capitalflowia · https://x.com/capitalflowia · https://t.me/capitalflowia\n#Stocks #Giełda #Asia #Nikkei #Kospi",
+    "kiedy": "2026-12-29T08:18:46.669699+00:00",
+    "co": "2026-12-29-0744-asian-stocks-rise-after-a-weaker-day-in-",
+    "nowina": 1
+   }
   }
  },
  "bledy": {},
