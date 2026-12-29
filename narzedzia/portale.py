@@ -1,6 +1,8 @@
 """Wysylanie na Telegram (Bot API), Discord (webhook) oraz Instagram i X (darmowe API Buffera). Klucze tylko ze zmiennych srodowiska, nigdy w bledach ani w logu."""
 import base64, json, os, pathlib, re, ssl, time, urllib.error, urllib.request, uuid
 
+import uklad
+
 NAZWA = 'capitalflowia'
 KANAL_TG = '@' + NAZWA
 USLUGI = {'x': 'twitter', 'instagram': 'instagram'}
@@ -70,7 +72,7 @@ def telegram(tekst, ob, cicho=True):
     if len(tekst.encode('utf-16-le')) // 2 > 1024:
         raise Blad('tekst jest za dlugi na podpis pod grafika')
     m = [{'type': 'photo', 'media': f'attach://f{i}'} for i in range(2)]
-    m[0]['caption'] = tekst
+    m[0].update(caption=uklad.html_telegram(tekst), parse_mode='HTML')
     w = _tg('sendMediaGroup', {'chat_id': KANAL_TG, 'media': m, 'disable_notification': cicho}, [(f'f{i}', o) for i, o in enumerate(ob)])
     return f'https://t.me/{NAZWA}/{w[0]["message_id"]}'
 

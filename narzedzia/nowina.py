@@ -48,7 +48,7 @@ def tekst(d, portal):
         raise ValueError('tekst na X jest za dlugi')
     if d.get('obraz'):
         a, b = (f'{d[j]["tekst"]}\n🔼 {d[j]["punkty"][0]}\n🔽 {d[j]["punkty"][1]}' for j in ('en', 'pl'))
-        s = f'🇬🇧 {a}\n\n🇵🇱 {b}\n\n📅 Charts by TradingView, {dz}, {d["czas_wykresu"]}\n{uklad.STRONA}\n{uklad.NIE_PORADA}\n\n{sens.INNE[portal]}\n{" ".join(h[:5])}'
+        s = f'🇬🇧 {a}\n\n🇵🇱 {b}\n\n' + uklad.koniec(portal, f'Charts by TradingView, {dz}, {d["czas_wykresu"]}', h[:5])
         return uklad.linki_discord(s) if portal == 'discord' else s
-    s = f'🇬🇧 {d["en"]["tekst"]}\n\n🇵🇱 {d["pl"]["tekst"]}\n\n📅 {", ".join(d["nazwy"])}, {dz}\n{uklad.STRONA}\n{uklad.NIE_PORADA}\n\n{sens.INNE[portal]}\n{" ".join(h[:5])}'
+    s = f'🇬🇧 {d["en"]["tekst"]}\n\n🇵🇱 {d["pl"]["tekst"]}\n\n' + uklad.koniec(portal, f'{", ".join(d["nazwy"])}, {dz}', h[:5])
     return uklad.linki_discord(s) if portal == 'discord' else s

@@ -1,5 +1,5 @@
 """Uklada gotowy post na kazdy portal: krotki fakt, co znaczy dla pieniedzy, data, hashtagi i polecenie pozostalych kanalow."""
-import re
+import html, re
 
 import sens
 
@@ -23,13 +23,40 @@ def data(dane):
     return m[0]
 
 
-def _dlugi(n, x, inne, ile):
+def koniec(portal, dane, hasz):
+    if portal == 'telegram':  # krotko: adresy sa schowane pod nazwami
+        return f'📅 {dane}\n{NIE_PORADA}\n\n{" ".join(hasz)}\n\n{sens.INNE[portal]}'
+    return f'📅 {dane}\n{STRONA}\n{NIE_PORADA}\n\n{sens.INNE[portal]}\n{" ".join(hasz)}'
+
+
+def _dlugi(n, x, portal, ile):
     en, pl = x.get('sens') or sens.SENS[n]
-    return (f'🇬🇧 {x["en"]}\n💡 {en}\n\n🇵🇱 {x["pl"]}\n💡 {pl}\n\n📅 {x["dane"]}\n{STRONA}\n{NIE_PORADA}\n\n{inne}\n{" ".join(sens.HASZ[n][:ile])}')
+    return f'🇬🇧 {x["en"]}\n💡 {en}\n\n🇵🇱 {x["pl"]}\n💡 {pl}\n\n{koniec(portal, x["dane"], sens.HASZ[n][:ile])}'
 
 
 def telegram(n, x):
-    return _dlugi(n, x, sens.INNE['telegram'], 5)
+    return _dlugi(n, x, 'telegram', 5)
+
+
+LINKI = {'CapitalFlowAI': 'https://' + STRONA, 'Instagram': 'https://www.instagram.com/capitalflowia/', 'X': 'https://x.com/capitalflowia', 'Discord': 'https://' + sens.DISCORD}
+
+
+def _pierwsze(w):
+    """Dzieli wiersz po pierwszym zdaniu. Skroty (r., mld., U.S.) nie koncza zdania."""
+    for m in re.finditer(r'[.!?](?=\s+[^a-ząćęłńóśźż\s])', w):
+        if not re.search(r'(?:\b(?:\w|mld|mln|tys|proc|np|vs|godz|St|No|Inc))\.$', w[:m.end()]):
+            return w[:m.end()], w[m.end():]
+    return w, ''
+
+
+def html_telegram(t):
+    """Wyglad na Telegramie: pierwsze zdanie pogrubione, zastrzezenie pochylone, nazwy na koncu sa linkami. Widoczny tekst zostaje bez zmian."""
+    st = sens.INNE['telegram']
+    t, ma = (t[:-len(st)], True) if t.endswith(st) else (t, False)
+    t = html.escape(t, quote=False).replace(NIE_PORADA, f'<i>{NIE_PORADA}</i>')
+    t = re.sub(r'(\A🇬🇧 |\n\n🇵🇱 )(.+)', lambda m: '{}<b>{}</b>{}'.format(m[1], *_pierwsze(m[2])), t)
+    link = lambda m: f'<a href="{LINKI[m[0]]}">{m[0]}</a>'
+    return t + (re.sub('|'.join(LINKI), link, st) if ma else '')
 
 
 def linki_discord(t):
@@ -39,11 +66,11 @@ def linki_discord(t):
 
 
 def discord(n, x):
-    return linki_discord(_dlugi(n, x, sens.INNE['discord'], 5))
+    return linki_discord(_dlugi(n, x, 'discord', 5))
 
 
 def instagram(n, x):
-    return _dlugi(n, x, sens.INNE['instagram'], 5)
+    return _dlugi(n, x, 'instagram', 5)
 
 
 def x(n, x):

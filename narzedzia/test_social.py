@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Test automatu bez internetu i bez wysylania: udawane portale, udawany czas, losowe awarie. Uzycie: test_social.py [ile symulacji] [od ktorej]"""
-import collections, datetime as dt, json, os, pathlib, random, re, sys, tempfile, types
+import collections, datetime as dt, html, json, os, pathlib, random, re, sys, tempfile, types
 
 os.environ['SOCIAL_BEZ_GITA'] = '1'
 os.environ['GITHUB_ACTIONS'] = '1'
@@ -223,7 +223,12 @@ if __name__ == '__main__':
         y = r['rozsun'](w, 498)
         assert y[0] >= w[0][1] - .01 and y[-1] <= 498 - w[-1][2] + .01 and all(b - a >= p[2] + q[1] - .01 for a, b, p, q in zip(y, y[1:], w, w[1:])), (w, y)
     # portale polecaja sie nawzajem, a zaproszenie na Discord liczy sie na X jako link
-    assert uklad.waga_x('discord.gg/Tf5AcJsfjF') == 23 and all('discord.gg/' in sens.INNE[p] for p in ('telegram', 'instagram')) and 'discord.gg/' not in sens.INNE['discord']
+    assert uklad.waga_x('discord.gg/Tf5AcJsfjF') == 23 and 'discord.gg/' in sens.INNE['instagram'] and 'discord.gg/' not in sens.INNE['discord']
+    # Telegram: pogrubione pierwsze zdanie, nazwy jako linki, widoczny tekst bez zmian, znaki specjalne osloniete
+    t = '🇬🇧 S&P 500 fell <1% in 2026. X rose 2.5%.\n💡 Why.\n\n🇵🇱 S&P 500 spadł o 3 mld. Wzrósł X.\n💡 Co.\n\n' + uklad.koniec('telegram', '29.12.2026', ['#Gold'])
+    h = uklad.html_telegram(t)
+    assert html.unescape(re.sub(r'<[^>]+>', '', h)) == t, h
+    assert '<b>S&amp;P 500 fell &lt;1% in 2026.</b> X rose' in h and '<b>S&amp;P 500 spadł o 3 mld. Wzrósł X.</b>' in h and h.count('<a href="https://') == 4 and f'<a href="https://{sens.DISCORD}">Discord</a>' in h, h
     s = collections.Counter()
     for z in range(od, od + N):
         w = symulacja(z)

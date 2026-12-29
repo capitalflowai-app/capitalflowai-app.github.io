@@ -12,7 +12,7 @@ DZIALY = {'krypto': ('Crypto', 'Krypto'), 'akcje': ('Stocks', 'Giełdy'), 'przep
           'stopy': ('Economy', 'Gospodarka'), 'gospodarka': ('Economy', 'Gospodarka'), 'kalendarz': ('Economy', 'Gospodarka'), 'nauka': ('Learn', 'Nauka'), 'kanaly': ('Learn', 'Nauka'), 'nowina': ('News', 'Wiadomości')}
 KANALY = f'Instagram · X · Telegram: @capitalflowia · {DISCORD}'
 # polecenie pozostalych kanalow na koncu posta (na X nie ma na to miejsca, tam robi to temat „kanaly”)
-INNE = {'telegram': f'📲 instagram.com/capitalflowia · x.com/capitalflowia · {DISCORD}',
+INNE = {'telegram': '🌐 CapitalFlowAI\nInstagram | X | Discord',  # nazwy zamienia w linki uklad.html_telegram (Peter, 29.12.2026)
         'instagram': f'📲 X + Telegram: @capitalflowia · Discord: {DISCORD}',
         'discord': '📲 instagram.com/capitalflowia · x.com/capitalflowia · t.me/capitalflowia'}
 
