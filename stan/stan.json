@@ -231,6 +231,12 @@
      "odcisk": "a2ccbecac7b98768d416",
      "grupa": "kanaly",
      "link": "https://www.instagram.com/p/DhhjWQBlvFL/"
+    },
+    "gieldy": {
+     "kiedy": "2026-12-29T11:06:57.381061+00:00",
+     "odcisk": "26da5f89435c143ec930",
+     "grupa": "akcje",
+     "link": "6b3394476683054c81e548e4"
     }
    },
    "posty": [
@@ -244,6 +250,11 @@
      "co": "2026-12-29-0744-asian-stocks-rise-after-a-weaker-day-in-",
      "link": "https://www.instagram.com/p/DhhvstLFdru/",
      "nowina": 1
+    },
+    {
+     "kiedy": "2026-12-29T11:06:57.381057+00:00",
+     "co": "gieldy",
+     "link": "6b3394476683054c81e548e4"
     }
    ],
    "relacje": {
@@ -253,13 +264,6 @@
     ],
     "czeka": [],
     "zle": 0
-   },
-   "zamiar": {
-    "tekst": "🇬🇧 World stock markets since Dec 22. Strongest: Poland (WIG20) +2.3%. Weakest: China −1.1%.\n💡 If all your money is in one market, its bad week is your bad week too.\n\n🇵🇱 Giełdy świata od 22 gru. Najmocniejsza: Polska (WIG20) +2,3%. Najsłabsza: Chiny −1,1%.\n💡 Gdy wszystkie pieniądze są na jednej giełdzie, jej zły tydzień jest też Twoim złym tygodniem.\n\n📅 29.12.2026\ncapitalflowai-app.github.io\nNot investment advice · To nie porada inwestycyjna\n\n📲 X + Telegram: @capitalflowia · Discord: discord.gg/Tf5AcJsfjF\n#StockMarket #Giełda #Investing #Inwestowanie #Stocks",
-    "kiedy": "2026-12-29T11:06:45.040118+00:00",
-    "co": "gieldy",
-    "odcisk": "26da5f89435c143ec930",
-    "grupa": "akcje"
    }
   },
   "discord": {
@@ -296,6 +300,13 @@
   "od": "2026-12-29T08:18:37.430177+00:00"
  },
  "buffer": {
-  "2026-12-29": 24
+  "2026-12-29": 25
+ },
+ "trwa": {
+  "6b3394476683054c81e548e4": {
+   "portal": "instagram",
+   "co": "gieldy",
+   "kiedy": "2026-12-29T11:06:57.381036+00:00"
+  }
  }
 }
