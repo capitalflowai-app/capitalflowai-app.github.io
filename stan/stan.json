@@ -175,16 +175,21 @@
      "odcisk": "b028183e2f56dc0944ea",
      "grupa": "obligacje",
      "link": "zaplanowany w Bufferze"
+    },
+    "kanaly": {
+     "kiedy": "2026-12-29T07:35:04.303223+00:00",
+     "odcisk": "a2ccbecac7b98768d416",
+     "grupa": "kanaly",
+     "link": "https://www.instagram.com/p/DhhjWQBlvFL/"
     }
    },
-   "posty": [],
-   "zamiar": {
-    "tekst": "🇬🇧 CapitalFlowAI shows where the world’s money goes. Find us on Instagram, X and Telegram.\n💡 Free, short and in pictures. Real numbers with a date, no promises of profit.\n\n🇵🇱 CapitalFlowAI pokazuje, dokąd płyną pieniądze na świecie. Jesteśmy na Instagramie, X i Telegramie.\n💡 Za darmo, krótko i w obrazkach. Prawdziwe liczby z datą, bez obietnic zysku.\n\n📅 29.12.2026\ncapitalflowai-app.github.io\nNot investment advice · To nie porada inwestycyjna\n\n📲 X + Telegram: @capitalflowia\n#Investing #Inwestowanie #Finance #Finanse #Crypto",
-    "kiedy": "2026-12-29T07:34:21.741452+00:00",
-    "co": "kanaly",
-    "odcisk": "a2ccbecac7b98768d416",
-    "grupa": "kanaly"
-   }
+   "posty": [
+    {
+     "kiedy": "2026-12-29T07:35:04.303207+00:00",
+     "co": "kanaly",
+     "link": "https://www.instagram.com/p/DhhjWQBlvFL/"
+    }
+   ]
   }
  },
  "bledy": {},
@@ -196,6 +201,6 @@
   "od": "2026-12-29T07:34:04.514099+00:00"
  },
  "buffer": {
-  "2026-12-29": 3
+  "2026-12-29": 5
  }
 }
