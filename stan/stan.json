@@ -278,6 +278,12 @@
      "odcisk": "a2ccbecac7b98768d416",
      "grupa": "kanaly",
      "link": "https://discord.com/channels/1447949591860482151/1448260251617984542/1587390531753742356"
+    },
+    "gieldy": {
+     "kiedy": "2026-12-29T11:07:25.376455+00:00",
+     "odcisk": "26da5f89435c143ec930",
+     "grupa": "akcje",
+     "link": "https://discord.com/channels/1447949591860482151/1448260251617984542/1587426810986242238"
     }
    },
    "posty": [
@@ -291,15 +297,13 @@
      "kiedy": "2026-12-29T08:43:16.169947+00:00",
      "co": "kanaly",
      "link": "https://discord.com/channels/1447949591860482151/1448260251617984542/1587390531753742356"
+    },
+    {
+     "kiedy": "2026-12-29T11:07:25.376435+00:00",
+     "co": "gieldy",
+     "link": "https://discord.com/channels/1447949591860482151/1448260251617984542/1587426810986242238"
     }
-   ],
-   "zamiar": {
-    "tekst": "🇬🇧 World stock markets since Dec 22. Strongest: Poland (WIG20) +2.3%. Weakest: China −1.1%.\n💡 If all your money is in one market, its bad week is your bad week too.\n\n🇵🇱 Giełdy świata od 22 gru. Najmocniejsza: Polska (WIG20) +2,3%. Najsłabsza: Chiny −1,1%.\n💡 Gdy wszystkie pieniądze są na jednej giełdzie, jej zły tydzień jest też Twoim złym tygodniem.\n\n📅 29.12.2026\nhttps://capitalflowai-app.github.io\nNot investment advice · To nie porada inwestycyjna\n\n📲 https://instagram.com/capitalflowia · https://x.com/capitalflowia · https://t.me/capitalflowia\n#StockMarket #Giełda #Investing #Inwestowanie #Stocks",
-    "kiedy": "2026-12-29T11:07:23.118588+00:00",
-    "co": "gieldy",
-    "odcisk": "26da5f89435c143ec930",
-    "grupa": "akcje"
-   }
+   ]
   }
  },
  "bledy": {},
