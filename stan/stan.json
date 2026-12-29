@@ -171,9 +171,9 @@
  "bledy": {},
  "klucze": {
   "jest": {
-   "telegram": false,
-   "buffer": false
+   "telegram": true,
+   "buffer": true
   },
-  "od": "2026-12-28T19:50:22.142657+00:00"
+  "od": "2026-12-29T07:34:04.514099+00:00"
  }
 }
