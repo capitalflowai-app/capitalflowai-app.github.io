@@ -115,6 +115,12 @@
      "odcisk": "624ca4fd567c9411ddf7",
      "grupa": "krypto",
      "link": "https://t.me/capitalflowia/50"
+    },
+    "regiony": {
+     "kiedy": "2026-12-29T10:22:41.910723+00:00",
+     "odcisk": "8e4edc13fa78fd04aa7e",
+     "grupa": "przeplywy",
+     "link": "https://t.me/capitalflowia/52"
     }
    },
    "posty": [
@@ -152,15 +158,13 @@
      "kiedy": "2026-12-29T09:22:08.902838+00:00",
      "co": "strach",
      "link": "https://t.me/capitalflowia/50"
+    },
+    {
+     "kiedy": "2026-12-29T10:22:41.910707+00:00",
+     "co": "regiony",
+     "link": "https://t.me/capitalflowia/52"
     }
-   ],
-   "zamiar": {
-    "tekst": "🇬🇧 Selected stock funds, from Dec 21 to Dec 28. Most money in: India, +$72M. Most money out: Latin America, −$166M.\n💡 When money leaves a region, its stocks and currency often come under pressure.\n\n🇵🇱 Wybrane fundusze akcji, od 21 gru do 28 gru. Największy napływ: Indie, +72 mln USD. Największy odpływ: Ameryka Łacińska, −166 mln USD.\n💡 Gdy pieniądze odpływają z regionu, jego akcje i waluta często są pod presją.\n\n📅 28.12.2026\ncapitalflowai-app.github.io\nNot investment advice · To nie porada inwestycyjna\n\n📲 instagram.com/capitalflowia · x.com/capitalflowia · discord.gg/Tf5AcJsfjF\n#ETF #Inwestowanie #Investing #Giełda #StockMarket",
-    "kiedy": "2026-12-29T10:22:39.278186+00:00",
-    "co": "regiony",
-    "odcisk": "8e4edc13fa78fd04aa7e",
-    "grupa": "przeplywy"
-   }
+   ]
   },
   "x": {
    "tematy": {
