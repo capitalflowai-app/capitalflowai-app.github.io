@@ -146,16 +146,21 @@
      "odcisk": "3d24a2e318af551e3c2d",
      "grupa": "przeplywy",
      "link": "zaplanowany w Bufferze"
+    },
+    "kanaly": {
+     "kiedy": "2026-12-29T07:34:20.499085+00:00",
+     "odcisk": "a2ccbecac7b98768d416",
+     "grupa": "kanaly",
+     "link": "https://twitter.com/Capitalflowia/status/2137814457317212309"
     }
    },
-   "posty": [],
-   "zamiar": {
-    "tekst": "🇬🇧 Where does the world’s money go? See it in pictures. Also on Instagram and Telegram: @capitalflowia\n🇵🇱 Dokąd płyną pieniądze? Zobacz w obrazkach. Też na Instagramie i Telegramie: @capitalflowia\n\n29.12.2026 · Not investment advice · To nie porada inwestycyjna\n#Investing",
-    "kiedy": "2026-12-29T07:34:16.779510+00:00",
-    "co": "kanaly",
-    "odcisk": "a2ccbecac7b98768d416",
-    "grupa": "kanaly"
-   }
+   "posty": [
+    {
+     "kiedy": "2026-12-29T07:34:20.499066+00:00",
+     "co": "kanaly",
+     "link": "https://twitter.com/Capitalflowia/status/2137814457317212309"
+    }
+   ]
   },
   "instagram": {
    "tematy": {
@@ -184,6 +189,6 @@
   "od": "2026-12-29T07:34:04.514099+00:00"
  },
  "buffer": {
-  "2026-12-29": 2
+  "2026-12-29": 3
  }
 }
