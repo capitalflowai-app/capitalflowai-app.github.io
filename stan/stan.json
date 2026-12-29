@@ -187,7 +187,7 @@
      "link": "https://t.me/capitalflowia/58"
     }
    ],
-   "pauza": "2026-12-29T16:39:36.985690+00:00"
+   "pauza": "2026-12-29T17:40:36.561913+00:00"
   },
   "x": {
    "tematy": {
@@ -449,6 +449,36 @@
    "ile": 1,
    "od": "2026-12-29T15:49:36.985486+00:00",
    "kiedy": "2026-12-29T15:49:36.985497+00:00",
+   "co": "ValueError: brak grafiki albo zly tekst"
+  },
+  "place": {
+   "ile": 1,
+   "od": "2026-12-29T16:50:28.324406+00:00",
+   "kiedy": "2026-12-29T16:50:28.324417+00:00",
+   "co": "ValueError: brak grafiki albo zly tekst"
+  },
+  "kraj": {
+   "ile": 1,
+   "od": "2026-12-29T16:50:30.493042+00:00",
+   "kiedy": "2026-12-29T16:50:30.493054+00:00",
+   "co": "ValueError: brak grafiki albo zly tekst"
+  },
+  "slowko": {
+   "ile": 1,
+   "od": "2026-12-29T16:50:32.349906+00:00",
+   "kiedy": "2026-12-29T16:50:32.349918+00:00",
+   "co": "ValueError: brak grafiki albo zly tekst"
+  },
+  "etf-krypto": {
+   "ile": 1,
+   "od": "2026-12-29T16:50:34.587222+00:00",
+   "kiedy": "2026-12-29T16:50:34.587240+00:00",
+   "co": "ValueError: brak grafiki albo zly tekst"
+  },
+  "zaklady-surowce": {
+   "ile": 1,
+   "od": "2026-12-29T16:50:36.561430+00:00",
+   "kiedy": "2026-12-29T16:50:36.561442+00:00",
    "co": "ValueError: brak grafiki albo zly tekst"
   }
  },
