@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
-"""Automat Telegrama, X i Instagrama. Dziala na serwerze GitHuba, wiec zaden komputer nie musi byc wlaczony.
+"""Automat Telegrama, X, Instagrama i Discorda. Dziala na serwerze GitHuba, wiec zaden komputer nie musi byc wlaczony.
 
 Uzycie:
   social.py pora        wypisuje „tak", gdy ktorys portal moze teraz dostac post (szybkie, bez internetu)
   social.py podglad     jeden przebieg bez wysylania
   social.py wyslij      jeden przebieg naprawde: najwyzej jeden post na kazdy portal
   social.py sprawdz     czy klucze dzialaja (niczego nie wysyla)
-Plik PROBA w galezi: nastepny przebieg narysuje podane tematy (pusty = wszystkie) do stan/proba, niczego nie wysle i usunie ten plik.
+Plik PROBA w galezi: nastepny przebieg narysuje podane tematy (pusty = wszystkie, „klucze” = tylko sprawdzenie kluczy) do stan/proba, niczego nie wysle i usunie ten plik.
+Plik ZGODA w galezi: „discord” = Discord publikuje sam; „discord temat” = zgoda na jeden post z tego tematu albo wiadomosc z kolejki. Bez zgody Discord milczy.
 
 Zasady: post tylko z dwiema grafikami i tylko przy nowych danych. Przed wyslaniem zapisuje zamiar w repozytorium, wiec po awarii nigdy nie wysle
 drugi raz tego samego. Blad jednego portalu albo tematu nie zatrzymuje reszty. Wylacznik: plik STOP (pusty = wszystko, albo nazwy portali).
@@ -17,13 +18,15 @@ import datetime as dt, hashlib, json, os, pathlib, re, subprocess, sys, tempfile
 import portale as P
 
 KAT = pathlib.Path(__file__).resolve().parent.parent
-STAN, LOG, STOP, KOL, PROBA = KAT / 'stan/stan.json', KAT / 'stan/dziennik.log', KAT / 'STOP', KAT / 'kolejka', KAT / 'PROBA'
+STAN, LOG, STOP, KOL, PROBA, ZGODA = KAT / 'stan/stan.json', KAT / 'stan/dziennik.log', KAT / 'STOP', KAT / 'kolejka', KAT / 'PROBA', KAT / 'ZGODA'
 PL = zoneinfo.ZoneInfo('Europe/Warsaw')
 # okna: w kazdym najwyzej jeden post z danych (godziny polskie); przerwa: najmniej godzin miedzy postami; temat: najmniej godzin, zanim temat wroci na ten portal
 PLAN = {'telegram': {'okna': [(h, h + 1) for h in range(8, 23)], 'dzien': 10, 'przerwa': .8, 'temat': 20, 'klucz': 'TELEGRAM_KEY'},
         'x': {'okna': [(8, 10.5), (10.5, 13), (13, 15.5), (15.5, 18), (18, 20.25), (20.25, 22.5)], 'dzien': 6, 'przerwa': 1.75, 'temat': 68, 'klucz': 'BUFFER_KEY'},
-        'instagram': {'okna': [(8, 12), (12, 16.5), (16.5, 22)], 'dzien': 3, 'przerwa': 3.5, 'temat': 140, 'klucz': 'BUFFER_KEY'}}
-NOWINY = {'x': {'dzien': 3, 'godz': (8, 22)}, 'instagram': {'dzien': 1, 'godz': (10, 16)}}  # na Telegram wiadomosci wysyla od razu Mac
+        'instagram': {'okna': [(8, 12), (12, 16.5), (16.5, 22)], 'dzien': 3, 'przerwa': 3.5, 'temat': 140, 'klucz': 'BUFFER_KEY'},
+        'discord': {'okna': [(8.5, 12), (12, 15), (15, 18), (18, 21.5)], 'dzien': 4, 'przerwa': 2, 'temat': 68, 'klucz': 'DISCORD_KEY'}}
+ZA_ZGODA = ('discord',)  # te portale czekaja na plik ZGODA
+NOWINY = {'x': {'dzien': 3, 'godz': (8, 22)}, 'instagram': {'dzien': 1, 'godz': (10, 16)}, 'discord': {'dzien': 2, 'godz': (8, 21)}}  # na Telegram wiadomosci wysyla od razu Mac
 # darmowy Buffer: 600 zapytan na dobe i 1000 na kanal w 30 dni (dwa kanaly = 2000). Jeden post to okolo 4 zapytania. Blisko limitu postow jest mniej, zeby nigdy nie stanac.
 BUFOR = {'doba': 450, 'oszczednie': 1650, 'stop': 1900}
 PROB = 5
@@ -74,6 +77,23 @@ def stoi(p):
     return not w or p in w
 
 
+def zgoda(p):
+    """None = portal publikuje sam, inaczej zbior tematow, na ktore Peter juz sie zgodzil."""
+    if p not in ZA_ZGODA:
+        return None
+    w = [x.split() for x in ZGODA.read_text(encoding='utf8').splitlines()] if ZGODA.exists() else []
+    return None if [p] in w else {x[1] for x in w if len(x) == 2 and x[0] == p}
+
+
+def zuzyj_zgode(p, co):
+    """Zgoda na jeden post dziala raz. Znika przed wyslaniem, razem z zapisem zamiaru. Zwraca, czy byla taka zgoda."""
+    byla = bool(zgoda(p))
+    if byla:
+        w = [x for x in ZGODA.read_text(encoding='utf8').splitlines() if x.split() != [p, co]]
+        ZGODA.write_text('\n'.join(w) + '\n', encoding='utf8') if any(x.strip() for x in w) else ZGODA.unlink()
+    return byla
+
+
 def zapisz(s, opis):
     """Zapisuje stan i wysyla go do repozytorium. False = repozytorium nie przyjelo, wtedy niczego nie wysylamy."""
     policz(s)
@@ -84,6 +104,8 @@ def zapisz(s, opis):
     if os.environ.get('SOCIAL_BEZ_GITA'):
         return True
     _git('add', '-A', 'stan', 'kolejka')
+    if ZGODA.exists() or _git('ls-files', 'ZGODA').stdout:
+        _git('add', '-A', 'ZGODA')
     if _git('diff', '--cached', '--quiet').returncode == 0:
         return True
     _git('commit', '-q', '-m', f'{opis} [skip ci]')
@@ -104,7 +126,7 @@ def zapisz(s, opis):
 # --- kiedy ---
 def limit(p, s):
     """Ile postow z danych na dobe. Dla Buffera mniej, gdy konczy sie darmowy limit zapytan."""
-    if p == 'telegram':
+    if p not in P.USLUGI:
         return PLAN[p]['dzien']
     b, dzis = s.get('buffer') or {}, str(teraz().date())
     razem = sum(b.values())
@@ -133,7 +155,7 @@ def mozna(p, s, zajete=()):
     """Czy portal moze teraz dostac post z danych. zajete: czasy postow znanych Bufferowi (takze zaplanowanych)."""
     q, t = s['portale'][p], teraz().astimezone(PL)
     o = okno(p, t)
-    if not o or q.get('pauza', '') > teraz().isoformat():
+    if not o or q.get('pauza', '') > teraz().isoformat() or zgoda(p) == set():
         return False
     cz = [lok(x['kiedy']) for x in q['posty'] if not x.get('nowina')] + list(zajete)
     return (not any(w_oknie(o, x, t.date()) for x in cz) and sum(x.date() == t.date() for x in cz) < limit(p, s)
@@ -149,7 +171,10 @@ def nowina_dla(p, s):
         return
     if any(godz_od(x['kiedy']) < 1.5 for x in q['posty']):
         return
+    ok = zgoda(p)
     for f in sorted(KOL.glob('*.json'), reverse=True):
+        if ok is not None and f.stem not in ok:
+            continue
         try:
             d = json.loads(f.read_text(encoding='utf8'))
             if godz_od(d['czas']) < 20 and f.stem not in {x['co'] for x in q['posty']} and not s['bledy'].get(f'{f.stem}/{p}'):
@@ -159,7 +184,7 @@ def nowina_dla(p, s):
 
 
 def klucze():
-    return {'telegram': bool(P.klucz('TELEGRAM_KEY')), 'buffer': bool(P.klucz('BUFFER_KEY'))}
+    return {'telegram': bool(P.klucz('TELEGRAM_KEY')), 'buffer': bool(P.klucz('BUFFER_KEY')), 'discord': bool(P.klucz('DISCORD_KEY'))}
 
 
 def pora():
@@ -190,7 +215,7 @@ def dokoncz(s, p):
     z = s['portale'][p].get('zamiar')
     if not z:
         return True
-    if p == 'telegram':  # Telegram nie pozwala sprawdzic, wiec lepiej opuscic post niz go powtorzyc
+    if p not in P.USLUGI:  # Telegram i Discord nie pozwalaja sprawdzic, wiec lepiej opuscic post niz go powtorzyc
         wpis(s, p, z, 'niepewne')
         loguj(f'{p}: nie wiadomo, czy {z["co"]} doszedl, nie powtarzam')
     else:
@@ -232,12 +257,15 @@ def trwajace(s):
 def wyslij(s, p, z, tekst, ob, k):
     q = s['portale'][p]
     q['zamiar'] = {'tekst': tekst, 'kiedy': teraz().isoformat(), **z}
+    na_raz = zuzyj_zgode(p, z['co'])
     if not zapisz(s, f'social: zaraz wysylam {z["co"]} ({p})'):
         q.pop('zamiar')
         return loguj(f'{p}: repozytorium nie dziala, nic nie wysylam')
     try:
         if p == 'telegram':
             link = P.telegram(tekst, ob)
+        elif p == 'discord':
+            link = P.discord(tekst, ob)
         else:
             id_, link = P.buffer(p, k, tekst, ob)
             link = link or P.poczekaj(p, id_)
@@ -246,6 +274,8 @@ def wyslij(s, p, z, tekst, ob, k):
                 s.setdefault('trwa', {})[id_] = {'portal': p, 'co': z['co'], 'kiedy': teraz().isoformat()}
     except P.Blad as e:
         q.pop('zamiar')
+        if na_raz:  # na pewno nie wyslano, wiec zgoda nadal obowiazuje
+            ZGODA.write_text((ZGODA.read_text(encoding='utf8') if ZGODA.exists() else '') + f'{p} {z["co"]}\n', encoding='utf8')
         pauza(s, p, str(e))
         loguj(f'{p}: NIE WYSLANO {z["co"]}: {e}')
     except P.Niepewne as e:  # zamiar zostaje, sprawdzi go nastepny przebieg
@@ -258,7 +288,9 @@ def wyslij(s, p, z, tekst, ob, k):
 
 
 def kandydaci(p, s, T):
-    q = s['portale'][p]
+    q, ok = s['portale'][p], zgoda(p)
+    if ok is not None:
+        T = {n: t for n, t in T.items() if n in ok}
     ost = max(q['tematy'].values(), key=lambda v: v['kiedy'], default={}).get('grupa')
     w = [n for n, t in T.items() if (n not in q['tematy'] or godz_od(q['tematy'][n]['kiedy']) >= max(t['godz'], PLAN[p]['temat'])) and (n not in s['bledy'] or godz_od(s['bledy'][n]['kiedy']) >= 6)]
     # raz na dwa tygodnie post o pozostalych kanalach, potem inna grupa niz ostatnio, potem to, czego najdawniej nie bylo
@@ -270,7 +302,7 @@ def przebieg(naprawde):
     P._mig.clear()
     if naprawde and os.environ.get('GITHUB_ACTIONS') and s['klucze'].get('jest') != kl:  # Mac po tym poznaje, ze serwer przejal prace
         s['klucze'] = {'jest': kl, 'od': teraz().isoformat()}
-        loguj(f'klucze: Telegram {"jest" if kl["telegram"] else "brak"}, Buffer {"jest" if kl["buffer"] else "brak"}')
+        loguj(f'klucze: Telegram {"jest" if kl["telegram"] else "brak"}, Buffer {"jest" if kl["buffer"] else "brak"}, Discord {"jest" if kl["discord"] else "brak"}')
         zapisz(s, 'social: klucze')
     if naprawde and s.get('trwa') and kl['buffer']:
         trwajace(s)
@@ -287,7 +319,7 @@ def przebieg(naprawde):
             if not n and not mozna(p, s):
                 continue
             try:
-                if naprawde and p != 'telegram':
+                if naprawde and p in P.USLUGI:
                     k = P.kanal(p)
                     swoje = {x['link'] for x in s['portale'][p]['posty']}  # te juz policzone, dochodza posty dodane w Bufferze recznie
                     zajete = [lok(x['sentAt'] or x['dueAt'] or x['createdAt']) for x in P.ostatnie(k) if x['status'] != 'error' and x['id'] not in swoje and (x.get('externalLink') or '-') not in swoje]
@@ -352,7 +384,7 @@ def przebieg(naprawde):
                     print(f'--- {p}: {n}, grafiki {ob[0]}\n{t}\n')
                 break
             if naprawde and not byl:  # nic nowego: nie sprawdzaj co kilka minut
-                s['portale'][p]['pauza'] = (teraz() + dt.timedelta(minutes=50 if p == 'telegram' else 100)).isoformat()
+                s['portale'][p]['pauza'] = (teraz() + dt.timedelta(minutes=100 if p in P.USLUGI else 50)).isoformat()
                 zapisz(s, f'social: {p} bez nowych danych')
     if naprawde:
         for f in KOL.glob('*.json'):  # wiadomosci starsze niz 3 dni nie sa juz potrzebne
@@ -367,7 +399,8 @@ def proba():
     PROBA.unlink()
     c = KAT / 'stan/proba'
     c.mkdir(parents=True, exist_ok=True)
-    r = subprocess.run([sys.executable, str(KAT / 'narzedzia/tematy.py'), str(c), *w], capture_output=True, text=True, timeout=900)
+    a = [str(KAT / 'narzedzia/social.py'), 'sprawdz'] if w == ['klucze'] else [str(KAT / 'narzedzia/tematy.py'), str(c), *w]
+    r = subprocess.run([sys.executable, *a], capture_output=True, text=True, timeout=900)
     (c / 'wynik.txt').write_text(f'{teraz():%Y-%m-%d %H:%M} UTC\n{r.stdout}{r.stderr[-1500:]}', encoding='utf8')
     print(r.stdout)
     _git('add', '-A', 'PROBA')
@@ -389,6 +422,11 @@ def sprawdz():
         except (P.Blad, P.Niepewne) as e:
             zle += 1
             print(f'{p}: NIE,', e)
+    try:
+        print(f'discord: OK, webhook „{P.discord_nazwa()}”')
+    except (P.Blad, P.Niepewne) as e:
+        zle += 1
+        print('discord: NIE,', e)
     return zle
 
 

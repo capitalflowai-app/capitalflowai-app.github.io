@@ -1,5 +1,5 @@
-"""Wysylanie na Telegram (Bot API) i na Instagram oraz X (darmowe API Buffera). Klucze tylko ze zmiennych srodowiska, nigdy w bledach ani w logu."""
-import base64, json, os, pathlib, ssl, time, urllib.error, urllib.request, uuid
+"""Wysylanie na Telegram (Bot API), Discord (webhook) oraz Instagram i X (darmowe API Buffera). Klucze tylko ze zmiennych srodowiska, nigdy w bledach ani w logu."""
+import base64, json, os, pathlib, re, ssl, time, urllib.error, urllib.request, uuid
 
 NAZWA = 'capitalflowia'
 KANAL_TG = '@' + NAZWA
@@ -35,22 +35,23 @@ def _http(url, dane=None, nagl=None, czas=60):
         raise Niepewne(f'urwane polaczenie ({type(e).__name__})') from None
 
 
+def _formularz(pola, pliki):
+    """Pola i grafiki jako multipart. Zwraca (tresc, naglowki)."""
+    g, d = uuid.uuid4().hex, b''
+    for a, v in pola.items():
+        v = v if isinstance(v, str) else json.dumps(v, ensure_ascii=False)
+        d += f'--{g}\r\nContent-Disposition: form-data; name="{a}"\r\n\r\n{v}\r\n'.encode()
+    for a, p in pliki:
+        d += f'--{g}\r\nContent-Disposition: form-data; name="{a}"; filename="{p.name}"\r\nContent-Type: image/png\r\n\r\n'.encode() + p.read_bytes() + b'\r\n'
+    return d + f'--{g}--\r\n'.encode(), {'Content-Type': 'multipart/form-data; boundary=' + g}
+
+
 # --- Telegram ---
 def _tg(metoda, pola=None, pliki=()):
     k = klucz('TELEGRAM_KEY')
     if not k:
         raise Blad('brak klucza Telegrama')
-    d, n = None, {}
-    if pola is not None:
-        g = uuid.uuid4().hex
-        d = b''
-        for a, v in pola.items():
-            v = v if isinstance(v, str) else json.dumps(v, ensure_ascii=False)
-            d += f'--{g}\r\nContent-Disposition: form-data; name="{a}"\r\n\r\n{v}\r\n'.encode()
-        for a, p in pliki:
-            d += f'--{g}\r\nContent-Disposition: form-data; name="{a}"; filename="{p.name}"\r\nContent-Type: image/png\r\n\r\n'.encode() + p.read_bytes() + b'\r\n'
-        d += f'--{g}--\r\n'.encode()
-        n['Content-Type'] = 'multipart/form-data; boundary=' + g
+    d, n = _formularz(pola, pliki) if pola is not None else (None, {})
     kod, t = _http(f'https://api.telegram.org/bot{k}/{metoda}', d, n)
     try:
         o = json.loads(t)
@@ -72,6 +73,47 @@ def telegram(tekst, ob, cicho=True):
     m[0]['caption'] = tekst
     w = _tg('sendMediaGroup', {'chat_id': KANAL_TG, 'media': m, 'disable_notification': cicho}, [(f'f{i}', o) for i, o in enumerate(ob)])
     return f'https://t.me/{NAZWA}/{w[0]["message_id"]}'
+
+
+# --- Discord: webhook jednego kanalu na serwerze projektu ---
+WEBHOOK = r'https://(?:(?:ptb|canary)\.)?discord(?:app)?\.com/api/webhooks/\d+/[A-Za-z0-9_-]{30,}'
+
+
+def _dc(dod='', pola=None, pliki=()):
+    k = klucz('DISCORD_KEY')
+    if not k:
+        raise Blad('brak klucza Discorda')
+    if not re.fullmatch(WEBHOOK, k):
+        raise Blad('DISCORD_KEY to nie jest adres webhooka')
+    d, n = _formularz(pola, pliki) if pola is not None else (None, {})
+    kod, t = _http(k + dod, d, {'User-Agent': 'DiscordBot (https://docs.discord.com, 1.0)', **n})
+    try:
+        o = json.loads(t)
+    except ValueError:
+        o = {}
+    if kod >= 500:
+        raise Niepewne(f'Discord odpowiedzial {kod}')
+    if kod != 200 or not isinstance(o, dict) or not o.get('id'):
+        raise Blad(f'Discord odmowil: {kod} {str(o.get("message") if isinstance(o, dict) else "")[:120]}'.strip())
+    return o
+
+
+def discord_nazwa():
+    """Nazwa webhooka: sprawdza klucz, niczego nie wysyla."""
+    return str(_dc().get('name'))[:60]
+
+
+def discord(tekst, ob):
+    if len(ob) != 2:
+        raise Blad('post musi miec dwie grafiki')
+    if len(tekst.encode('utf-16-le')) // 2 > 2000:
+        raise Blad('tekst jest za dlugi na Discord')
+    # allowed_mentions: post nigdy nikogo nie oznaczy; flags 4: bez podgladu linkow pod tekstem
+    w = _dc('?wait=true', {'payload_json': {'content': tekst, 'allowed_mentions': {'parse': []}, 'flags': 4}}, [(f'files[{i}]', o) for i, o in enumerate(ob)])
+    try:
+        return f'https://discord.com/channels/{_dc()["guild_id"]}/{w["channel_id"]}/{w["id"]}'
+    except (Blad, Niepewne, KeyError):  # post juz jest, brakuje tylko linku
+        return 'opublikowany'
 
 
 # --- Buffer: Instagram i X ---

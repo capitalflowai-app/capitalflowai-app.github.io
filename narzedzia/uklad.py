@@ -32,6 +32,16 @@ def telegram(n, x):
     return _dlugi(n, x, '📲 instagram.com/capitalflowia · x.com/capitalflowia', 5)
 
 
+def linki_discord(t):
+    """Na Discordzie link dziala tylko z https:// na poczatku, a znaki formatowania trzeba oslonic."""
+    t = re.sub(r'([*_~`|\\])', r'\\\1', t)
+    return re.sub(r'(?<![\w/.])((?:[a-z0-9-]+\.)+(?:io|com|me)(?:/[a-z0-9]+)?)', r'https://\1', t)
+
+
+def discord(n, x):
+    return linki_discord(_dlugi(n, x, '📲 instagram.com/capitalflowia · x.com/capitalflowia · t.me/capitalflowia', 5))
+
+
 def instagram(n, x):
     return _dlugi(n, x, '📲 X + Telegram: @capitalflowia', 5)
 
@@ -47,4 +57,4 @@ def x(n, x):
     raise ValueError(f'tekst na X jest za dlugi: {waga_x(t)}')
 
 
-PORTALE = {'telegram': telegram, 'x': x, 'instagram': instagram}
+PORTALE = {'telegram': telegram, 'x': x, 'instagram': instagram, 'discord': discord}

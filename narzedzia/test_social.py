@@ -4,7 +4,7 @@ import collections, datetime as dt, json, os, pathlib, random, sys, tempfile, ty
 
 os.environ['SOCIAL_BEZ_GITA'] = '1'
 os.environ['GITHUB_ACTIONS'] = '1'
-os.environ['TELEGRAM_KEY'] = os.environ['BUFFER_KEY'] = 'proba'
+os.environ['TELEGRAM_KEY'] = os.environ['BUFFER_KEY'] = os.environ['DISCORD_KEY'] = 'proba'
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import portale as P, social as S, uklad
 
@@ -21,7 +21,7 @@ class Padl(BaseException):
     """Serwer zgasl w polowie pracy."""
 
 
-def symulacja(ziarno, dni=14, awarie=True):
+def symulacja(ziarno, dni=14, awarie=True, zgoda='discord\n'):
     r = random.Random(ziarno)
     zegar = [dt.datetime(2027, 1, 4, 0, 3, tzinfo=dt.timezone.utc)]
     wyslane = collections.defaultdict(list)  # portal -> [(czas, tekst)] naprawde opublikowane
@@ -31,7 +31,10 @@ def symulacja(ziarno, dni=14, awarie=True):
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as t:
         t = pathlib.Path(t)
         (t / 'kolejka').mkdir(), (t / 'stan').mkdir()
-        S.KAT, S.STAN, S.LOG, S.STOP, S.KOL, S.PROBA = t, t / 'stan/stan.json', t / 'stan/dziennik.log', t / 'STOP', t / 'kolejka', t / 'PROBA'
+        S.KAT, S.STAN, S.LOG, S.STOP, S.KOL, S.PROBA, S.ZGODA = t, t / 'stan/stan.json', t / 'stan/dziennik.log', t / 'STOP', t / 'kolejka', t / 'PROBA', t / 'ZGODA'
+        if zgoda:
+            S.ZGODA.write_text(zgoda)
+        zdalny['zgoda'] = zgoda
         S.teraz = lambda: zegar[0]
         S.print = lambda *a, **k: None
 
@@ -42,6 +45,7 @@ def symulacja(ziarno, dni=14, awarie=True):
                 return False
             S.policz(s)
             zdalny['stan'] = json.dumps(s)
+            zdalny['zgoda'] = S.ZGODA.read_text() if S.ZGODA.exists() else ''
             if psuj(.02):
                 raise Padl
             return True
@@ -57,6 +61,17 @@ def symulacja(ziarno, dni=14, awarie=True):
             if psuj(.02):
                 raise Padl
             return f'https://t.me/x/{len(wyslane["telegram"])}'
+
+        def dc(tekst, ob):
+            assert len(ob) == 2 and all(o.exists() for o in ob)
+            if psuj(.05):
+                raise P.Blad('odmowa')
+            wyslane['discord'].append((zegar[0], tekst))
+            if psuj(.04):
+                raise P.Niepewne('urwane')
+            if psuj(.02):
+                raise Padl
+            return f'https://discord.com/channels/1/2/{len(wyslane["discord"])}'
 
         def bufor(p, k, tekst, ob):
             P.licznik[0] += 1
@@ -87,7 +102,7 @@ def symulacja(ziarno, dni=14, awarie=True):
             if psuj(.03):
                 raise P.Blad('brak polaczenia')
             return {'org': 'o', 'id': p}
-        P.telegram, P.buffer, P.poczekaj, P.kanal = tg, bufor, czekaj, kanal
+        P.telegram, P.discord, P.buffer, P.poczekaj, P.kanal = tg, dc, bufor, czekaj, kanal
         P.ostatnie = lambda k: [x for x in buf.values() if x['portal'] == k['id']][::-1][:40]
         P.stan_posta = lambda i: buf[i]
 
@@ -124,6 +139,7 @@ def symulacja(ziarno, dni=14, awarie=True):
                 S.STAN.write_text(zdalny['stan'])
             elif S.STAN.exists():
                 S.STAN.unlink()
+            S.ZGODA.write_text(zdalny['zgoda']) if zdalny['zgoda'] else S.ZGODA.unlink(missing_ok=True)
             if S.pora():
                 try:
                     S.przebieg(True)
@@ -151,7 +167,7 @@ def sprawdz(w, opis, awarie):
             assert all((b - a).total_seconds() >= S.PLAN[p]['temat'] * 3600 - 1 for a, b in zip(k, k[1:])), (opis, p, n, 'temat wrocil za wczesnie')
     if not awarie:
         d = {p: len(x) for p, x in w.items()}
-        assert d['instagram'] >= 35 and d['x'] >= 70 and d['telegram'] >= 90, (opis, 'za malo postow', d)
+        assert d['instagram'] >= 35 and d['x'] >= 70 and d['telegram'] >= 90 and d['discord'] >= 45, (opis, 'za malo postow', d)
 
 
 if __name__ == '__main__':
@@ -166,6 +182,16 @@ if __name__ == '__main__':
     dzis = str(S.teraz().date())
     lim = lambda n, d=0: [S.limit(p, {'buffer': {'2026-01-01': n, dzis: d}}) for p in ('telegram', 'x', 'instagram')]
     assert (lim(0), lim(1700), lim(1900), lim(0, 450)) == ([10, 6, 3], [10, 3, 2], [10, 0, 0], [10, 0, 0]), 'zly limit'
+    # Discord: bez zgody milczy, zgoda na jeden post dziala raz, takze przy awariach
+    w = symulacja(0, 4, False, '')
+    assert not w.get('discord') and len(w['telegram']) > 20, 'Discord bez zgody'
+    for z in range(od, od + 4):
+        w = symulacja(z, 6, True, 'discord t3\ndiscord t20\n')
+        d = [t.split('/')[0] for _, t in w.get('discord', [])]
+        assert len(d) == len(set(d)) and set(d) <= {'t3', 't20'}, ('zgoda na jeden post', d)
+    assert set(t.split('/')[0] for _, t in symulacja(0, 6, False, 'discord t3\ndiscord t20\n')['discord']) == {'t3', 't20'}
+    # tekst na Discord: linki z https://, bez przypadkowego formatowania
+    assert uklad.linki_discord('a_b *c* capitalflowai-app.github.io\n📲 x.com/capitalflowia · Crypto.com') == 'a\\_b \\*c\\* https://capitalflowai-app.github.io\n📲 https://x.com/capitalflowia · Crypto.com'
     s = collections.Counter()
     for z in range(od, od + N):
         w = symulacja(z)
