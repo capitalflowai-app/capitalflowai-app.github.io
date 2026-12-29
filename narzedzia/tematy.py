@@ -7,7 +7,7 @@ Kazdy temat zwraca: odcisk danych (nowy odcisk = nowy post), teksty i grafiki. B
 import datetime as dt, json, pathlib, re, subprocess, sys, tempfile, time, zoneinfo
 
 import grafiki_telegram as g
-import sens, uklad
+import formacje, sens, uklad
 
 TU = pathlib.Path(__file__).resolve().parent
 URL = 'https://capitalflowai-app.github.io/data/'
@@ -431,6 +431,21 @@ def btc_likwidacje(plik):
         f'Big bitcoin traders on one exchange, Hyperliquid. The largest group of bets on a rise would be wiped out at ${A:.0f}–{A+K:.0f}k, of bets on a fall at ${B:.0f}–{B+K:.0f}k.',
         f'Duzi gracze na bitcoinie, jedna giełda: Hyperliquid. Najwięcej pozycji na wzrost przepadłoby przy {A:.0f}–{A+K:.0f} tys. USD, a na spadek przy {B:.0f}–{B+K:.0f} tys. USD.', f'Hyperliquid, {cz:%d.%m.%Y, %H:%M} UTC',
         f'Bitcoin on Hyperliquid: big bets on a rise are hit hardest at ${A:.0f}–{A+K:.0f}k, on a fall at ${B:.0f}–{B+K:.0f}k.', f'Bitcoin na Hyperliquid: gra na wzrost przepada najmocniej przy {A:.0f}–{A+K:.0f} tys. $, na spadek przy {B:.0f}–{B+K:.0f} tys. $.')
+
+
+@temat('btc-wykres', 44, 'krypto')
+def btc_wykres(plik):
+    return formacje.temat('BTC', plik)
+
+
+@temat('eth-wykres', 44, 'krypto')
+def eth_wykres(plik):
+    return formacje.temat('ETH', plik)
+
+
+@temat('sol-wykres', 68, 'krypto')
+def sol_wykres(plik):
+    return formacje.temat('SOL', plik)
 
 
 @temat('btc-zakres', 336, 'krypto')

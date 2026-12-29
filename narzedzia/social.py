@@ -27,6 +27,7 @@ PLAN = {'telegram': {'okna': [(h, h + 1) for h in range(8, 23)], 'dzien': 10, 'p
         'discord': {'okna': [(8.5, 12), (12, 15), (15, 18), (18, 21.5)], 'dzien': 4, 'przerwa': 2, 'temat': 68, 'klucz': 'DISCORD_KEY'}}
 ZA_ZGODA = ('discord',)  # te portale czekaja na plik ZGODA
 NOWINY = {'x': {'dzien': 3, 'godz': (8, 22)}, 'instagram': {'dzien': 1, 'godz': (10, 16)}, 'discord': {'dzien': 2, 'godz': (8, 21)}}  # na Telegram wiadomosci wysyla od razu Mac
+PILNE = {'dzien': 6, 'godz': (7, 23), 'wiek': 6}  # zrzuty wykresow od Petera: ida od razu, poza rytmem i limitem wiadomosci
 # darmowy Buffer: 600 zapytan na dobe i 1000 na kanal w 30 dni (dwa kanaly = 2000). Jeden post to okolo 3 zapytania, relacja 1. Blisko limitu postow jest mniej, zeby nigdy nie stanac.
 BUFOR = {'doba': 450, 'oszczednie': 1650, 'stop': 1900}
 PROB = 5
@@ -173,21 +174,20 @@ def nowina_dla(p, s):
     if p not in NOWINY or not limit(p, s) or s['portale'][p].get('pauza', '') > teraz().isoformat():
         return
     t, q = teraz().astimezone(PL), s['portale'][p]
-    if not NOWINY[p]['godz'][0] <= t.hour < NOWINY[p]['godz'][1] or sum(bool(x.get('nowina')) and lok(x['kiedy']).date() == t.date() for x in q['posty']) >= NOWINY[p]['dzien']:
-        return
-    if any(godz_od(x['kiedy']) < 1.5 for x in q['posty']):
-        return
+    dzis = [x for x in q['posty'] if x.get('nowina') and lok(x['kiedy']).date() == t.date()]
+    zwykle = NOWINY[p]['godz'][0] <= t.hour < NOWINY[p]['godz'][1] and sum(not x.get('pilne') for x in dzis) < NOWINY[p]['dzien'] and not any(godz_od(x['kiedy']) < 1.5 for x in q['posty'])
+    pilne = PILNE['godz'][0] <= t.hour < PILNE['godz'][1] and sum(bool(x.get('pilne')) for x in dzis) < PILNE['dzien']
     ok, w = zgoda(p), []
     for f in sorted(KOL.glob('*.json'), reverse=True):
         if ok is not None and f.stem not in ok:
             continue
         try:
             d = json.loads(f.read_text(encoding='utf8'))
-            if godz_od(d['czas']) < 20 and f.stem not in {x['co'] for x in q['posty']} and not s['bledy'].get(f'{f.stem}/{p}'):
+            if (pilne and godz_od(d['czas']) < PILNE['wiek'] if d.get('pilne') else zwykle and godz_od(d['czas']) < 20) and f.stem not in {x['co'] for x in q['posty']} and not s['bledy'].get(f'{f.stem}/{p}'):
                 w.append((f.stem, d))
         except (ValueError, KeyError):
             continue
-    return next((x for x in w if x[1].get('wszyscy')), w[0] if w else None)  # najwazniejsza przed najnowsza
+    return min(w, key=lambda x: (not x[1].get('pilne'), not x[1].get('wszyscy')), default=None)  # zrzut Petera, potem najwazniejsza, potem najnowsza
 
 
 def klucze():
@@ -204,7 +204,7 @@ def pora():
 # --- jeden przebieg ---
 def wpis(s, p, z, link):
     q = s['portale'][p]
-    q['posty'] = (q['posty'] + [{'kiedy': teraz().isoformat(), 'co': z['co'], 'link': link, **({'nowina': 1} if z.get('nowina') else {})}])[-80:]
+    q['posty'] = (q['posty'] + [{'kiedy': teraz().isoformat(), 'co': z['co'], 'link': link, **{y: 1 for y in ('nowina', 'pilne') if z.get(y)}}])[-80:]
     if not z.get('nowina'):
         q['tematy'][z['co']] = {'kiedy': teraz().isoformat(), 'odcisk': z['odcisk'], 'grupa': z['grupa'], 'link': link}
     q.pop('pauza', None), q.pop('blad', None)
@@ -400,8 +400,8 @@ def przebieg(naprawde):
                 ob = [plik.with_name(f'{nr}.png'), plik.with_name(f'{nr}-pl.png')]
                 if naprawde:
                     wsz = p == 'discord' and bool(d.get('wszyscy') or {h.lower() for h in d.get('hasztagi') or []} & sens.KRYPTO)
-                    if wyslij(s, p, {'co': nr, 'nowina': 1, **({'wszyscy': 1} if wsz else {})}, t, ob, k) and p == 'instagram':
-                        relacje(s, k, nr, ob, sens.DZIALY['nowina'])
+                    if wyslij(s, p, {'co': nr, 'nowina': 1, **({'wszyscy': 1} if wsz else {}), **({'pilne': 1} if d.get('pilne') else {})}, t, ob, k) and p == 'instagram':
+                        relacje(s, k, nr, ob, sens.DZIALY.get(d.get('dzial'), sens.DZIALY['nowina']))
                 else:
                     print(f'--- {p}: wiadomosc {nr}\n{t}')
                 continue

@@ -142,7 +142,7 @@ def symulacja(ziarno, dni=14, awarie=True, zgoda='discord\n'):
                 continue
             if zegar[0].hour in (7, 16) and zegar[0].minute < 20:
                 nr += 1
-                (t / f'kolejka/{zegar[0]:%Y-%m-%d-%H}-w{nr}.json').write_text(json.dumps({'czas': zegar[0].isoformat(), 'tytul': f'w{nr}', 'wszyscy': nr % 5 == 0}))
+                (t / f'kolejka/{zegar[0]:%Y-%m-%d-%H}-w{nr}.json').write_text(json.dumps({'czas': zegar[0].isoformat(), 'tytul': f'w{nr}', 'wszyscy': nr % 5 == 0, 'pilne': nr % 3 == 0}))
             if zdalny['stan'] is not None:
                 S.STAN.write_text(zdalny['stan'])
             elif S.STAN.exists():
@@ -159,6 +159,11 @@ def symulacja(ziarno, dni=14, awarie=True, zgoda='discord\n'):
     posty = collections.Counter(x['text'].split('/')[0].split()[0] for x in buf.values() if x['portal'] == 'instagram' and not x['text'].startswith(S.RELACJA))
     for t_, n in collections.Counter(RELACJE).items():
         assert n <= 2 * posty[re.sub(r'.*-', '', t_.split(' · ')[1])], ('relacja bez posta', t_, n)
+    if not awarie:  # zrzut Petera (pilne) idzie na kazdy portal przy najblizszym przebiegu
+        for p in ('x', 'instagram', 'discord'):
+            w_ = {t.split()[0]: c for c, t in wyslane.get(p, []) if t[0] == 'w'}
+            for q in range(3, nr, 3):
+                assert p == 'discord' and not zgoda.strip() or 'discord t' in zgoda or f'w{q}' in w_ and w_[f'w{q}'].minute <= 20, ('zrzut nie wyszedl od razu', p, q)
     grupy = {n: t['grupa'] for n, t in T.items()}
     for n, w in OZNACZONE:  # @everyone: zawsze krypto i najwazniejsze wiadomosci, nigdy reszta
         assert w == (int(n[1:]) % 5 == 0 if n[0] == 'w' else grupy[n] == 'krypto'), ('oznaczenie', n, w)
