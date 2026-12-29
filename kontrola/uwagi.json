@@ -12,9 +12,9 @@
 "ost": "2026-12-28T01:13:51+00:00"
 },
 "Eksport zbóż USA rytm publikacji tygodniowej : dane z — ostatni tydzień sprawozdawczy zakończony sprzed zbiór ładuje się w tygodniu, w czwartek; zwykle najwyżej — źródło spóźnione": {
-"n": 11,
+"n": 12,
 "od": "2026-12-28T01:13:51+00:00",
-"ost": "2026-12-29T07:34:44+00:00"
+"ost": "2026-12-29T12:38:55+00:00"
 },
 "Interwencje i rezerwy: oczekiwania w Brazylii rytm publikacji : dane z — ostatni odczyt sprzed próg z testu wstecznego rytmu publikacji": {
 "n": 22,
@@ -27,14 +27,14 @@
 "ost": "2026-12-26T12:42:20+00:00"
 },
 "Nowa wersja strony nie działa i nie udało się wrócić do poprzedniej testy poprzedniej wersji nie przeszły test_zbieraj_dane.py : strona w przeglądarce nie działa: GLOBAL: rysowanie wykresów w panelach narysowanych wykresów zwykle co najmnie": {
-"n": 32,
+"n": 33,
 "od": "2026-12-26T16:52:11+00:00",
-"ost": "2026-12-29T07:34:44+00:00"
+"ost": "2026-12-29T12:38:55+00:00"
 },
 "Polska: ceny hurtowe paliw obowiązywania wt–sob : dane z — próg godziny robocze — najwyżej uwaga; spodziewana publikacja — zaległa święto albo przerwa źródła?": {
-"n": 3,
+"n": 4,
 "od": "2026-12-29T00:41:02+00:00",
-"ost": "2026-12-29T07:34:44+00:00"
+"ost": "2026-12-29T12:38:55+00:00"
 },
 "Polska: indeksy i notowania giełdy dziennie : starsze niż — notowania z indeksy: WIG-BANKI, WIG-BUDOW, WIG-CHEMIA, WIG-ENERG": {
 "n": 3,
@@ -42,14 +42,14 @@
 "ost": "2026-12-28T21:30:44+00:00"
 },
 "Polska: pszenica tydzień do niedzieli, publ. w czwartek : dane z — próg — najwyżej uwaga; spodziewana publikacja — zaległa święto albo przerwa źródła?": {
-"n": 25,
+"n": 26,
 "od": "2026-12-27T00:52:53+00:00",
-"ost": "2026-12-29T07:34:44+00:00"
+"ost": "2026-12-29T12:38:55+00:00"
 },
 "Prąd w Europie: miks produkcji Niemiec, Polski i Francji co na kraj : dane z — dane pobrane dawniej niż : DE — najwyżej uwaga limit zapytań źródła: jedno na przebieg": {
-"n": 20,
+"n": 21,
 "od": "2026-12-26T06:32:14+00:00",
-"ost": "2026-12-29T07:34:44+00:00"
+"ost": "2026-12-29T12:38:55+00:00"
 },
 "Płace a inflacja kwartalnie : brak wolnych miejsc pracy": {
 "n": 4,
@@ -92,9 +92,9 @@
 "ost": "2026-12-28T07:32:31+00:00"
 },
 "Waluty świata — gilty i inflacja oczekiwana danych : — danych starszy niż zwykle — źródło nie dopisuje notowań albo zbieracz czyta stary plik; najwyżej uwaga": {
-"n": 11,
+"n": 12,
 "od": "2026-12-28T01:13:51+00:00",
-"ost": "2026-12-29T07:34:44+00:00"
+"ost": "2026-12-29T12:38:55+00:00"
 },
 "ankieta-bankow.json: HTTP brak pliku": {
 "n": 1,
@@ -107,14 +107,14 @@
 "ost": "2026-12-27T22:39:40+00:00"
 },
 "bis json: części bez odpowiedzi: ids, lbs": {
-"n": 64,
+"n": 65,
 "od": "2026-12-24T06:04:57+00:00",
-"ost": "2026-12-29T07:34:44+00:00"
+"ost": "2026-12-29T12:38:55+00:00"
 },
 "bis.json sprzed limit": {
-"n": 64,
+"n": 65,
 "od": "2026-12-24T16:50:26+00:00",
-"ost": "2026-12-29T07:34:44+00:00"
+"ost": "2026-12-29T12:38:55+00:00"
 },
 "błąd zbieracza: Azja i Brazylia: Shenzhen <urlopen error _ssl.c: The handshake operation timed out>": {
 "n": 1,
@@ -196,15 +196,30 @@
 "od": "2026-12-27T18:08:16+00:00",
 "ost": "2026-12-29T00:41:02+00:00"
 },
+"błąd zbieracza: porty pt: błąd warstwy: Unable to perform query. Too many requests. — limit darmowego planu: zwykle mija sam automat ponawia ; jeśli trwa dłużej niż : uruchom naprawę np. Claude z plikiem kontrola/ostatnia.md albo poproś oso": {
+"n": 1,
+"od": "2026-12-29T12:38:55+00:00",
+"ost": "2026-12-29T12:38:55+00:00"
+},
+"błąd zbieracza: porty sw: błąd warstwy: Unable to perform query. Too many requests. — limit darmowego planu: zwykle mija sam automat ponawia ; jeśli trwa dłużej niż : uruchom naprawę np. Claude z plikiem kontrola/ostatnia.md albo poproś oso": {
+"n": 1,
+"od": "2026-12-29T12:38:55+00:00",
+"ost": "2026-12-29T12:38:55+00:00"
+},
 "błąd zbieracza: surowce Polska agri: The read operation timed out": {
 "n": 2,
 "od": "2026-12-26T16:52:11+00:00",
 "ost": "2026-12-27T11:18:00+00:00"
 },
+"błąd zbieracza: szlaki pw: błąd warstwy: Unable to perform query. Too many requests. — limit darmowego planu: zwykle mija sam automat ponawia ; jeśli trwa dłużej niż : uruchom naprawę np. Claude z plikiem kontrola/ostatnia.md albo poproś os": {
+"n": 1,
+"od": "2026-12-29T12:38:55+00:00",
+"ost": "2026-12-29T12:38:55+00:00"
+},
 "część automatu „bis” nie działa od , nieudanych przebiegów z rzędu: — automat nie naprawił tego sam; jeśli trwa dłużej niż : uruchom naprawę np. Claude z plikiem kontrola/ostatnia.md albo poproś osobę techniczną zadanie: „napraw część bis”": {
-"n": 64,
+"n": 65,
 "od": "2026-12-24T16:50:26+00:00",
-"ost": "2026-12-29T07:34:44+00:00"
+"ost": "2026-12-29T12:38:55+00:00"
 },
 "część automatu „spw” nie działa od , nieudanych przebiegów z rzędu: — automat nie naprawił tego sam; jeśli trwa dłużej niż : uruchom naprawę np. Claude z plikiem kontrola/ostatnia.md albo poproś osobę techniczną zadanie: „napraw część spw”": {
 "n": 53,
@@ -247,9 +262,9 @@
 "ost": "2026-12-27T18:08:16+00:00"
 },
 "metale: miedź w Szanghaju — raport tygodniowy z t vs raport giełdy z t tolerancja w nagraniach z równe — sprawdzić": {
-"n": 1,
+"n": 2,
 "od": "2026-12-29T07:34:44+00:00",
-"ost": "2026-12-29T07:34:44+00:00"
+"ost": "2026-12-29T12:38:55+00:00"
 },
 "mieszkania-chiny.json sprzed limit": {
 "n": 1,
@@ -257,19 +272,14 @@
 "ost": "2026-12-28T07:32:31+00:00"
 },
 "nagły skok liczby ; sprawdzone szeregi: — zła jednostka, podział albo wypłata funduszu, zmiana u wydawcy albo prawdziwy ruch: interwencje/hk/s[ ] → × największej wcześniejszej zmiany": {
-"n": 7,
+"n": 8,
 "od": "2026-12-28T16:57:47+00:00",
-"ost": "2026-12-29T07:34:44+00:00"
+"ost": "2026-12-29T12:38:55+00:00"
 },
 "nie udało się odczytać listy przebiegów Actions: limit czasu całej kontroli s": {
 "n": 1,
 "od": "2026-12-28T01:13:51+00:00",
 "ost": "2026-12-28T01:13:51+00:00"
-},
-"ochrona strony przed cudzym kodem: strona dopuszcza każdy wpisany skrypt": {
-"n": 1,
-"od": "2026-12-26T08:02:58+00:00",
-"ost": "2026-12-26T08:02:58+00:00"
 },
 "oszczednosci.json: HTTP brak pliku": {
 "n": 1,
@@ -297,9 +307,9 @@
 "ost": "2026-12-26T12:42:20+00:00"
 },
 "pojedyncze kraje albo pozycje w tyle za resztą pliku — sprawdzić u wydawcy: inflacja/c/AE reszta zwykle ; surowce/banki/kr/KG reszta zwykle ; ue/rows/HR reszta zwykle ; bis cbta/rows/ID reszta zwykle ; inflacja/c/KW reszta zwykle ; surowce/": {
-"n": 78,
+"n": 79,
 "od": "2026-12-23T17:45:37+00:00",
-"ost": "2026-12-29T07:34:44+00:00"
+"ost": "2026-12-29T12:38:55+00:00"
 },
 "pola, które nagle opustoszały — plik jest świeży, ale brakuje części liczb zmiana u wydawcy albo błąd odczytu : obce/br/ser/*: n, od, ost — dane ma wpisów, zwykle od": {
 "n": 6,
@@ -315,6 +325,11 @@
 "n": 1,
 "od": "2026-12-26T19:44:57+00:00",
 "ost": "2026-12-26T19:44:57+00:00"
+},
+"porty.json: części bez odpowiedzi: pt, sw": {
+"n": 1,
+"od": "2026-12-29T12:38:55+00:00",
+"ost": "2026-12-29T12:38:55+00:00"
 },
 "pozwolenia.json: HTTP brak pliku": {
 "n": 1,
@@ -351,20 +366,10 @@
 "od": "2026-12-26T11:38:11+00:00",
 "ost": "2026-12-26T22:32:00+00:00"
 },
-"surowce.pozycje.iceab.murban. : ostatni , choć plik jest świeży — sprawdzić, czy wydawca nie przeniósł danych": {
-"n": 26,
-"od": "2026-12-24T15:36:35+00:00",
-"ost": "2026-12-26T08:02:58+00:00"
-},
-"surowce: pozycje producentów — ropa Murban, Abu Zabi stan na wtorek, publ. w piątek : dane z — próg — najwyżej uwaga": {
-"n": 103,
-"od": "2026-12-18T12:19:06+00:00",
-"ost": "2026-12-26T08:02:58+00:00"
-},
 "surowce: ropa i gaz dziennie strona dzienna T API co tydzień : dane z — próg godziny robocze — najwyżej uwaga; spodziewana publikacja": {
-"n": 99,
+"n": 100,
 "od": "2026-12-21T15:31:47+00:00",
-"ost": "2026-12-29T07:34:44+00:00"
+"ost": "2026-12-29T12:38:55+00:00"
 },
 "surowce: ropa i gaz dziennie strona dzienna T API co tydzień : dane z — próg godziny robocze — najwyżej uwaga; spodziewana publikacja — zaległa święto albo przerwa w pracy urzędu?": {
 "n": 1,
@@ -380,6 +385,11 @@
 "n": 5,
 "od": "2026-12-28T12:01:21+00:00",
 "ost": "2026-12-28T21:30:44+00:00"
+},
+"szlaki.json: części bez odpowiedzi: cies": {
+"n": 1,
+"od": "2026-12-29T12:38:55+00:00",
+"ost": "2026-12-29T12:38:55+00:00"
 },
 "testy automatu padają przy sprawdzonej wersji kodu: Test bramki strony kod — przyczyną jest data albo środowisko; dane są odświeżane dalej, test do naprawy uruchom naprawę, np. Claude, z plikiem kontrola/ostatnia.md": {
 "n": 1,
@@ -422,9 +432,9 @@
 "ost": "2026-12-28T16:57:47+00:00"
 },
 "tokenizowane aktywa dane emitentów : xStocks — pominięte tokeny bez dowodu rezerw mogą być warte do USD wartości produktu : emitent może nie publikować dowodu dla tokenów w obiegu; produkt dalej w sumach tylko uwaga": {
-"n": 138,
+"n": 139,
 "od": "2026-12-18T12:19:06+00:00",
-"ost": "2026-12-29T07:34:44+00:00"
+"ost": "2026-12-29T12:38:55+00:00"
 },
 "tokenizowane aktywa: produkty spoza głównej listy z jakąkolwiek wartością — tylko próg — źródło przestało podawać ich wartości; ostatnio znane są w grupie „bez bieżącej wyceny”, sumy spadną tylko uwaga": {
 "n": 1,
@@ -472,24 +482,14 @@
 "ost": "2026-12-28T01:13:51+00:00"
 },
 "zboża i rzepak w UE: ceny tygodniowe czwartek, tydzień do niedzieli : dane z — próg — najwyżej uwaga; spodziewana publikacja — zaległa przerwa u źródła?": {
-"n": 11,
+"n": 12,
 "od": "2026-12-28T01:13:51+00:00",
-"ost": "2026-12-29T07:34:44+00:00"
+"ost": "2026-12-29T12:38:55+00:00"
 },
 "zgodność cen BTC/ETH: brak odczytu limit czasu całej kontroli s": {
 "n": 1,
 "od": "2026-12-28T01:13:51+00:00",
 "ost": "2026-12-28T01:13:51+00:00"
-},
-"zyski-firm.json: HTTP brak pliku": {
-"n": 1,
-"od": "2026-12-26T12:32:36+00:00",
-"ost": "2026-12-26T12:32:36+00:00"
-},
-"zyski-usa.json: HTTP brak pliku": {
-"n": 1,
-"od": "2026-12-26T12:32:36+00:00",
-"ost": "2026-12-26T12:32:36+00:00"
 },
 "źródła bez odpowiedzi w ostatnim przebiegu: bis _ids, bis _lbs, polska _knf, polska_dlug_det, polska_dlug_of, polska_dlug_pos, rosja_bis": {
 "n": 9,
@@ -526,10 +526,15 @@
 "od": "2026-12-28T16:57:47+00:00",
 "ost": "2026-12-29T07:34:44+00:00"
 },
+"źródła bez odpowiedzi w ostatnim przebiegu: rosja_bis": {
+"n": 1,
+"od": "2026-12-29T12:38:55+00:00",
+"ost": "2026-12-29T12:38:55+00:00"
+},
 "źródła odpowiadają, ale nie przybywa danych : chiny-tw/hk/ zniknęło z pliku ostatnia data ; etf-zapas/snap/ARKB zniknęło z pliku ostatnia data ; obce/hk/ zniknęło z pliku ostatnia data ; obce/hk/empty zniknęło z pliku ostatnia data ; obce/t": {
-"n": 11,
+"n": 12,
 "od": "2026-12-28T01:13:51+00:00",
-"ost": "2026-12-29T07:34:44+00:00"
+"ost": "2026-12-29T12:38:55+00:00"
 },
 "źródła odpowiadają, ale nie przybywa danych : etf-zapas/snap/ARKB zniknęło z pliku ostatnia data ; interwencje/ca/s stoi ostatnia data , zwykle co": {
 "n": 14,
