@@ -33474,7 +33474,7 @@ MT_KX_URL = 'https://www.shfe.com.cn/data/tradedata/future/dailydata/kx{d}.dat'
 MT_SD_URL = 'https://www.shfe.com.cn/data/tradedata/future/stockdata/dailystock_{d}/ZH/all.html'
 MT_SW_URL = 'https://www.shfe.com.cn/data/tradedata/future/stockdata/weeklystock_{d}/ZH/all.html'
 MT_CO_URL = 'https://www.cochilco.cl/web/informe-semanal-del-cobre/'
-MT_CO_PARSER = 3   # wersja rozpoznawania zapasów, do pojedynczego wznowienia
+MT_CO_PARSER = 4   # wersja rozpoznawania zapasów, do pojedynczego wznowienia
 MT_CO_RETRY_ERR = 'co: raport o miedzi: brak wiersza tabeli zapasów (comex, lme, razem, shfe)'
 MT_CO_PDF = re.compile(r'href="(https://www\.cochilco\.cl/web/download/\d+/\d{4}/\d+/informe-del-mercado-internacional-del-cobre[\w-]*\.pdf)"')
 MT_LIMIT_S = {'wm': 20, 'wmh': 20, 'kx': 25, 'sd': 25, 'sw': 30, 'co': 45}     # s — limit jednego zapytania (sondy 10.10.2026: 0,1–1,5 s; 2–4 s; 2,2 s; 3,9 s; 3,6–7,4 s)
@@ -33807,15 +33807,57 @@ def _mt_co_z_opisu(linie):
     return {k: int(v.replace('.', '')) for k, v in zip(('comex', 'lme', 'shfe', 'razem'), (*gieldy[0], razem[0]))}
 
 
+def _mt_co_z_sumy(linie, asof, znane):
+    """v838: tabela zapasów wstawiona jako obrazek (raport z 24.12.2026). Suma z ramki „Inventarios en bolsas” i zapasy Londynu oraz Szanghaju z naszych
+    źródeł dziennych (znane = {'lme': {dzień: t}, 'shfe': {dzień: t}}) dają Nowy Jork = suma − Londyn − Szanghaj. Wynik tylko wtedy, gdy udziały trzech giełd
+    podane w opisie zgadzają się co do zaokrąglenia i pasuje dokładnie jeden z dwóch ostatnich tygodni Szanghaju; inaczej {} (brak odczytu, nie szacunek)."""
+    if not asof or not isinstance(znane, dict):
+        return {}
+    # między tytułem ramki a kwotą bywa wiersz sąsiedniej kolumny
+    R = [m for i, w in enumerate(linie) if w.startswith('Inventarios en bolsas') for m in (re.match(r'(\d{1,3}(?:\.\d{3})+) t\b', x) for x in linie[i + 1:i + 4]) if m]
+    P = [i for i, w in enumerate(linie) if w.startswith('INVENTARIOS EN BOLSAS DE METALES')]
+    if len(R) != 1 or len(P) != 1:
+        return {}
+    razem, opis, U = int(R[0].group(1).replace('.', '')), ' '.join(linie[P[0] + 1:P[0] + 40]), {}
+    for k, n in (('comex', 'Nueva York'), ('lme', 'Londres'), ('shfe', 'Shanghái')):
+        u = re.findall(n + r'(?: [a-záéíóúñ]+){1,4} (\d{1,2}(?:,\d)?)%', opis)
+        if len(u) != 1:
+            return {}
+        U[k] = float(u[0].replace(',', '.'))
+    if abs(sum(U.values()) - 100) > 0.25:
+        return {}
+    D0 = (datetime.date.fromisoformat(asof) - datetime.timedelta(days=14)).isoformat()
+    L, S = ([(d, v) for d, v in sorted((znane.get(k) or {}).items()) if D0 <= d <= asof and _isnum(v) and v > 0] for k in ('lme', 'shfe'))
+    if not L or L[-1][0] != asof:   # zapas w Londynie dokładnie z dnia raportu
+        return {}
+    W = []
+    for _, s in S[-2:]:
+        o = {'lme': int(L[-1][1]), 'comex': razem - int(L[-1][1]) - int(s), 'shfe': int(s), 'razem': razem}
+        if all(abs(100 * o[k] / razem - U[k]) <= 0.0501 for k in U) and o not in W:
+            W.append(o)
+    return W[0] if len(W) == 1 else {}
+
+
+def _mt_co_znane(ctx):
+    """Zapasy miedzi z naszych źródeł: Londyn (dziennie) i Szanghaj (tygodniowo) — ten przebieg i poprzedni plik."""
+    o = {'lme': {}, 'shfe': {}}
+    for X in (ctx.get('prev'), ctx.get('parts')):
+        for k, part, pole, n in (('lme', 'lme', 'd', 3), ('shfe', 'shw', 'd', 1)):
+            c = _dict(_dict(_dict(_dict(X).get(part)).get('m')).get('cu')).get(pole)
+            o[k].update({r[0]: r[n] for r in c or [] if isinstance(r, list) and len(r) > n and isinstance(r[0], str) and _isnum(r[n])})
+    return o
+
+
 # v647: wiersz tabeli z 18.12.2026 — pięć kolumn z odstępami; minus bywa nieobecny w tekście PDF, więc zmian nie odczytujemy, tylko stan (pierwsza liczba)
 _MT_CO_WIERSZ = re.compile(r'(BML-Londres|COMEX-EE\.UU\.?|SHFE-Shangh[aá]i|TOTAL ?GLOBAL) (\d{1,3}(?:\.\d{3})*) [+−-]?\d{1,3}(?:\.\d{3})* [+−-]?\d+(?:,\d+)?% [+−-]?\d+(?:,\d+)?%')
 
 
-def parse_mt_co(dane):
+def parse_mt_co(dane, znane=None):
     """Tygodniowy raport o miedzi (PDF) → {'asof': dzień raportu, 'lme', 'comex', 'shfe', 'razem'} (t). Dzień z nagłówka „Reporte al <dzień
     tygodnia> DD de <miesiąc> de RRRR”; wiersze tabeli zapasów „BML-Londres / COMEX-EE.UU / SHFE-Shanghai / TOTAL GLOBAL” (liczby z kropką
     tysięcy). Rozpoznaje także tabelę „INVENTARIOS POR BOLSA DE METALES” z kolumną „Stock TM” lub „Stock actual, t” i etykietami
-    „LME · Londres / COMEX · EE.UU. / SHFE · Shanghái / TOTAL”. Jeśli brak czytelnej tabeli, dopuszcza pełny opis zapasów w tonach.
+    „LME · Londres / COMEX · EE.UU. / SHFE · Shanghái / TOTAL”. Jeśli brak czytelnej tabeli, dopuszcza pełny opis zapasów w tonach,
+    a na końcu (v838) sumę z ramki razem z naszymi zapasami Londynu i Szanghaju (znane), potwierdzoną udziałami z opisu.
     Brak dnia, wiersza albo suma ≠ razem (± 3 t) = ValueError."""
     tx = mt_pdf_tekst(dane)
     asof = None
@@ -33858,7 +33900,7 @@ def parse_mt_co(dane):
                 if m and m.group(1) == 'TOTAL':
                     break
         if not out:
-            out = _mt_co_z_opisu(linie)
+            out = _mt_co_z_opisu(linie) or _mt_co_z_sumy(linie, asof, znane)
     if not asof:
         raise ValueError('raport o miedzi: brak dnia raportu')
     if set(out) != {'lme', 'comex', 'shfe', 'razem'}:
@@ -33930,7 +33972,7 @@ def mt_due(src, z, now):
     """Czy pobrać źródło w tym przebiegu: pierwsze pobranie — co godzinę do skutku; spodziewany dzień jeszcze nie przyszedł — w oknie co
     MT_CZESTO min, po oknie co MT_ZALEGLE min; dane aktualne — co MT_RZADKO min (i nie częściej niż co godzinę po próbie)."""
     # Jedna próba po naprawie rozpoznanego układu PDF; nie obejmuje błędów dostawcy.
-    if src == 'co' and z.get('parser') in (None, 1, 2) and z.get('err') == MT_CO_RETRY_ERR:
+    if src == 'co' and z.get('parser') in (None, 1, 2, 3) and z.get('err') == MT_CO_RETRY_ERR:
         return True
     at, tr = _su_min(now, z.get('at')), _su_min(now, z.get('try'))
     if at == float('inf'):
@@ -34159,7 +34201,7 @@ def _mt_pobierz_co(ctx, z):
     if u == z.get('url') and isinstance(ctx['prev'].get('cu'), dict):
         return None
     _, p = _mt_get(ctx, 'co', u)
-    o = parse_mt_co(p)
+    o = parse_mt_co(p, _mt_co_znane(ctx))
     z['url'] = u
     return o
 

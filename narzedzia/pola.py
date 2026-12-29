@@ -15,6 +15,7 @@ PO_NORMA_D = 45    # dni — po tylu dniach niski poziom staje się nową normą
 PO_NIEMA_D = 30    # dni — pole niewidziane dłużej wypada z pamięci
 PO_POMIN = ('meta',)   # dziennik przebiegu: listy awarii i błędów z natury się zmieniają
 PO_BEZ = ('src',)      # v831: podpis źródła przy wpisie to nie liczba — znika, gdy po źródle zapasowym wraca główne (prąd 27.12.2026)
+PO_LICZNIK = ('n', 'od', 'ost')   # v838: licznik nieudanych prób obok „ok” (obce/br/ser) — znika, gdy źródło wraca, więc jego brak to dobra wiadomość
 _DATA = re.compile(r'^\d{4}(-\d{2}(-\d{2})?|-?Q\d|-W\d{2})?$')
 
 
@@ -90,6 +91,12 @@ def _krok(w, u, at, nowy_dzien, lb):
     return r, None
 
 
+def _licznik(k, X):
+    """Czy pole jest licznikiem awarii: n / od / ost w grupie, która ma też pola „ok” i „ost”."""
+    g, f = k.rsplit('/', 1)
+    return f in PO_LICZNIK and g + '/ok' in X and g + '/ost' in X
+
+
 def porownaj(t, stan, at):
     """Nowy odczyt i pamięć → (lista {'p', 'bylo', 'jest', 'od', 'g': czy liczba wpisów}, nowa pamięć). Pierwszy odczyt albo zły plik pamięci = tylko zapis."""
     dobry = isinstance(stan, dict) and stan.get('v') == 1 and isinstance(stan.get('at'), str) and all(isinstance(stan.get(k), dict) for k in ('p', 'g'))
@@ -98,8 +105,9 @@ def porownaj(t, stan, at):
     for c, lb in (('p', False), ('g', True)):
         S = stan[c] if dobry else {}
         M = {}
-        for k in sorted(set(S) | set(t[c])):
-            if c == 'p' and k.rsplit('/', 1)[-1] in PO_BEZ:
+        X = set(S) | set(t[c])
+        for k in sorted(X):
+            if c == 'p' and (k.rsplit('/', 1)[-1] in PO_BEZ or _licznik(k, X)):
                 continue
             w = S.get(k)
             if not (isinstance(w, dict) and isinstance(w.get('w'), (int, float)) and all(isinstance(w.get(x, ''), str) for x in ('od', 'nie'))):

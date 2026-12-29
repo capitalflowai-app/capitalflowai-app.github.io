@@ -9061,6 +9061,45 @@ class WygasanieRaportCftcV765(unittest.TestCase):
         self.assertTrue(zd._cftc_roll('2026-10-01', 'btc'), 'początek następnego miesiąca: 25.09 + 6 dni')
 
 
+class MiedzTabelaObrazekV838(unittest.TestCase):
+    """v838: raport o miedzi z 24.12.2026 ma tabelę zapasów wstawioną jako obrazek — suma i udziały z tekstu + nasze zapasy Londynu i Szanghaju."""
+    TX = ['Reporte al jueves 24 de diciembre de 2026 ', 'Mercado del Cobre ', 'Inventarios en bolsas Petróleo de EE. UU. (WTI) ', 'En Estados Unidos, la inflación del gasto en ',
+          '1.125.163 t 80,62 US$/barril ', 'INVENTARIOS POR BOLSA DE METALES ', 'toneladas para el corte comparable de 2025. ', 'INVENTARIOS EN BOLSAS DE METALES VARIABLES A SEGUIR ',
+          'Londres compensó casi toda la baja en Nueva ', 'York, mientras Shanghái seguía mostrando el ', 'mismo dato semanal. Los saldos muestran ',
+          'cambio del total: Nueva York reúne el 65,3% ', 'de las existencias, Londres el 31,2% y ', 'Shanghái solo el 3,5%. Así, el aumento ']
+    ZN = {'lme': {'2026-12-23': 349800, '2026-12-24': 351200, '2026-12-28': 1}, 'shfe': {'2026-12-11': 40060, '2026-12-18': 39506, '2026-12-25': 19493}}
+
+    def czytaj(self, tx=None, zn=None):
+        with mock.patch.object(zd, 'mt_pdf_tekst', return_value=tx or self.TX):
+            return zd.parse_mt_co(b'', self.ZN if zn is None else zn)
+
+    def test_nowy_jork_z_sumy(self):
+        self.assertEqual(self.czytaj(), {'lme': 351200, 'comex': 734457, 'shfe': 39506, 'razem': 1125163, 'asof': '2026-12-24'}, 'liczby jak na obrazku w raporcie')
+
+    def test_bez_pewnosci_brak_odczytu(self):
+        zam = lambda a, b: [w.replace(a, b) for w in self.TX]
+        for tx, zn in ((zam('65,3%', '64,3%'), None), (zam('31,2%', '31,1%'), None), (zam('Londres el 31,2%', 'Londres 351.200 t'), None), (zam('1.125.163 t', '1.125.163 libras'), None),
+                       (zam('1.125.163', '1.135.163'), None), (None, {}), (None, {'lme': {'2026-12-23': 349800}, 'shfe': self.ZN['shfe']}),
+                       (None, {'lme': self.ZN['lme'], 'shfe': {'2026-12-25': 19493}}), (None, {'lme': self.ZN['lme'], 'shfe': {'2026-12-11': 39510, '2026-12-18': 39506}})):
+            with self.subTest(tx=tx is None, zn=zn), self.assertRaisesRegex(ValueError, 'brak wiersza tabeli'):
+                self.czytaj(tx, zn)
+
+    def test_zapasy_z_naszych_zrodel(self):
+        ctx = {'prev': {'lme': {'m': {'cu': {'d': [['2026-12-23', 1.0, 2.0, 349800], ['2026-12-24', 1.0, 2.0, None], 'x']}}}, 'shw': {'m': {'cu': {'d': [['2026-12-18', 39506]]}}}},
+               'parts': {'lme': {'m': {'cu': {'d': [['2026-12-24', 1.0, 2.0, 351200]]}}}, 'shw': None}}
+        self.assertEqual(zd._mt_co_znane(ctx), {'lme': {'2026-12-23': 349800, '2026-12-24': 351200}, 'shfe': {'2026-12-18': 39506}})
+        self.assertEqual(zd._mt_co_znane({}), {'lme': {}, 'shfe': {}})
+
+    def test_licznik_awarii_to_nie_dane(self):
+        spec = importlib.util.spec_from_file_location('pola_v838', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'narzedzia', 'pola.py'))
+        p = importlib.util.module_from_spec(spec); spec.loader.exec_module(p)
+        A = lambda e: {'f': ['x'], 'p': {'x' + k: v for k, v in e.items()}, 'g': {}, 'w': ['x/s/*', 'x/d/*']}
+        _, s = p.porownaj(A({'/s/*/ok': 100, '/s/*/n': 100, '/s/*/od': 100, '/s/*/ost': 100, '/d/*/n': 100, '/d/*/od': 100}), None, '2026-12-27T10:00:00+00:00')
+        for t in ('2026-12-27T15:00:00+00:00', '2026-12-29T15:00:00+00:00'):
+            L, s = p.porownaj(A({'/s/*/ok': 100}), s, t)
+        self.assertEqual([x['p'] for x in L], ['x/d/*/n', 'x/d/*/od'], 'zwykłe pola n i od nadal są pilnowane')
+
+
 if __name__ == '__main__':
     unittest.main()
 
@@ -84855,6 +84894,7 @@ class MetaleCochilcoUklad20261120(unittest.TestCase):
         self.assertTrue(zd.mt_due('co', z, now))
         self.assertTrue(zd.mt_due('co', dict(z, parser=1), now))
         self.assertTrue(zd.mt_due('co', dict(z, parser=2), now))
+        self.assertTrue(zd.mt_due('co', dict(z, parser=3), now))   # v838
         for zmiana in ({'parser': zd.MT_CO_PARSER}, {'err': 'co: HTTP 429'}, {'err': 'co: raport o miedzi: suma giełd ≠ razem'},
                        {'err': 'co: raport o miedzi: brak wiersza tabeli zapasów (comex)'}):
             with self.subTest(zmiana=zmiana):
