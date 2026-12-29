@@ -187,7 +187,7 @@
      "link": "https://t.me/capitalflowia/58"
     }
    ],
-   "pauza": "2026-12-29T15:28:25.411140+00:00"
+   "pauza": "2026-12-29T16:39:36.985690+00:00"
   },
   "x": {
    "tematy": {
@@ -422,6 +422,36 @@
    "ile": 1,
    "od": "2026-12-29T14:38:25.410870+00:00",
    "kiedy": "2026-12-29T14:38:25.410881+00:00",
+   "co": "ValueError: brak grafiki albo zly tekst"
+  },
+  "mieszkania": {
+   "ile": 1,
+   "od": "2026-12-29T15:49:31.884345+00:00",
+   "kiedy": "2026-12-29T15:49:31.884358+00:00",
+   "co": "ValueError: brak grafiki albo zly tekst"
+  },
+  "bezrobocie": {
+   "ile": 1,
+   "od": "2026-12-29T15:49:33.156295+00:00",
+   "kiedy": "2026-12-29T15:49:33.156312+00:00",
+   "co": "ValueError: brak grafiki albo zly tekst"
+  },
+  "pkb": {
+   "ile": 1,
+   "od": "2026-12-29T15:49:34.332873+00:00",
+   "kiedy": "2026-12-29T15:49:34.332888+00:00",
+   "co": "ValueError: brak grafiki albo zly tekst"
+  },
+  "dlug-panstw": {
+   "ile": 1,
+   "od": "2026-12-29T15:49:35.649136+00:00",
+   "kiedy": "2026-12-29T15:49:35.649148+00:00",
+   "co": "ValueError: brak grafiki albo zly tekst"
+  },
+  "oszczednosci": {
+   "ile": 1,
+   "od": "2026-12-29T15:49:36.985486+00:00",
+   "kiedy": "2026-12-29T15:49:36.985497+00:00",
    "co": "ValueError: brak grafiki albo zly tekst"
   }
  },
