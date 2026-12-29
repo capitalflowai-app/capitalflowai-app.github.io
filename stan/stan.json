@@ -265,7 +265,7 @@
      "kiedy": "2026-12-29T11:06:57.381061+00:00",
      "odcisk": "26da5f89435c143ec930",
      "grupa": "akcje",
-     "link": "6b3394476683054c81e548e4"
+     "link": "https://www.instagram.com/p/Dhh8f8IHJPg/"
     }
    },
    "posty": [
@@ -283,7 +283,7 @@
     {
      "kiedy": "2026-12-29T11:06:57.381057+00:00",
      "co": "gieldy",
-     "link": "6b3394476683054c81e548e4"
+     "link": "https://www.instagram.com/p/Dhh8f8IHJPg/"
     }
    ],
    "relacje": {
@@ -293,11 +293,15 @@
      "6b3394539a64ce964d92f237",
      "6b33945fb7d19f5a76e968ec"
     ],
-    "czeka": [
-     "6b3394539a64ce964d92f237",
-     "6b33945fb7d19f5a76e968ec"
-    ],
+    "czeka": [],
     "zle": 0
+   },
+   "zamiar": {
+    "tekst": "🇬🇧 Gold trades near $3,592, close to the lower line of a triangle and below both averages.\n🔼 Back above both averages (about $3,611): many read it as buyers returning.\n🔽 Below the lower line (about $3,584): many read it as sellers taking over.\n\n🇵🇱 Złoto kosztuje około 3 592 $, blisko dolnej linii trójkąta i poniżej obu średnich.\n🔼 Powrót nad obie średnie (około 3 611 $): wielu czyta to jako powrót kupujących.\n🔽 Zejście pod dolną linię (około 3 584 $): wielu czyta to jako przewagę sprzedających.\n\n📅 Charts by TradingView, 29.12.2026, 12:33\ncapitalflowai-app.github.io\nNot investment advice · To nie porada inwestycyjna\n\n📲 X + Telegram: @capitalflowia · Discord: discord.gg/Tf5AcJsfjF\n#Gold #Złoto #XAUUSD #Trading #Investing",
+    "kiedy": "2026-12-29T12:27:54.324436+00:00",
+    "co": "2026-12-29-1218-zrzut-gold-squeezed-into-a-triangle",
+    "nowina": 1,
+    "pilne": 1
    }
   },
   "discord": {
@@ -346,12 +350,5 @@
  },
  "buffer": {
   "2026-12-29": 30
- },
- "trwa": {
-  "6b3394476683054c81e548e4": {
-   "portal": "instagram",
-   "co": "gieldy",
-   "kiedy": "2026-12-29T11:06:57.381036+00:00"
-  }
  }
 }
