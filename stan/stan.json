@@ -109,6 +109,12 @@
      "odcisk": "1860953de13f03887deb",
      "grupa": "przeplywy",
      "link": "https://t.me/capitalflowia/48"
+    },
+    "strach": {
+     "kiedy": "2026-12-29T09:22:08.902856+00:00",
+     "odcisk": "624ca4fd567c9411ddf7",
+     "grupa": "krypto",
+     "link": "https://t.me/capitalflowia/50"
     }
    },
    "posty": [
@@ -141,15 +147,13 @@
      "kiedy": "2026-12-29T08:18:43.698972+00:00",
      "co": "sektory",
      "link": "https://t.me/capitalflowia/48"
+    },
+    {
+     "kiedy": "2026-12-29T09:22:08.902838+00:00",
+     "co": "strach",
+     "link": "https://t.me/capitalflowia/50"
     }
-   ],
-   "zamiar": {
-    "tekst": "🇬🇧 The crypto mood index is at 13 out of 100. A month ago: 10. The lower the number, the more fear.\n💡 Many people buy when everyone is greedy and sell in a panic. That is how money is often lost.\n\n🇵🇱 Wskaźnik nastroju w krypto: 13 na 100. Miesiąc temu: 10. Im niżej, tym więcej strachu.\n💡 Wielu ludzi kupuje, gdy wszyscy są chciwi, a sprzedaje w panice. Tak często traci się pieniądze.\n\n📅 Alternative.me, 28.12.2026\ncapitalflowai-app.github.io\nNot investment advice · To nie porada inwestycyjna\n\n📲 instagram.com/capitalflowia · x.com/capitalflowia · discord.gg/Tf5AcJsfjF\n#Crypto #Kryptowaluty #Bitcoin #FearAndGreed #Investing",
-    "kiedy": "2026-12-29T09:22:06.408325+00:00",
-    "co": "strach",
-    "odcisk": "624ca4fd567c9411ddf7",
-    "grupa": "krypto"
-   }
+   ]
   },
   "x": {
    "tematy": {
