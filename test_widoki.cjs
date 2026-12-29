@@ -3107,7 +3107,7 @@ test('v96-sources: jedna stopka pod stronami z danymi — przycisk „Źródła�
   const f0 = html.indexOf('<footer class="srcfoot" id="srcfoot">'), f1 = html.indexOf('</footer>', f0), foot = html.slice(f0, f1);
   assert.ok(f0 > 0 && f1 > f0 && html.indexOf('<footer') === f0 && html.indexOf('<footer', f0 + 5) < 0, 'dokładnie jedna stopka');
   assert.ok(foot.includes('<button type="button" class="srcfoot-a" data-go="sources">') && foot.includes('<span data-i18n="foot.src"></span>'));
-  assert.deepEqual([...foot.matchAll(/<a [^>]*href="([^"]*)"/g)].map(m => m[1]), ['https://www.instagram.com/capitalflowia/', 'https://x.com/Capitalflowia'], 'linki tylko do naszych kont');
+  assert.deepEqual([...foot.matchAll(/<a [^>]*href="([^"]*)"/g)].map(m => m[1]), ['https://www.instagram.com/capitalflowia/', 'https://x.com/Capitalflowia', 'https://t.me/capitalflowia', 'https://discord.gg/Tf5AcJsfjF'], 'linki tylko do naszych kont');
   assert.ok(!foot.includes('srcfoot-sep') && !/coingecko|Data by/i.test(foot) && !html.includes('srcfoot-cg') && !html.includes('.srcfoot-sep{'), 'v126.2: bez separatora i podpisu dostawcy');
   for (const w of ['SoSoValue', 'DefiLlama', 'CoinMarketCap', 'CoinPaprika', 'Coin Metrics', 'OECD', 'BIS', 'Finnhub', 'Twelve Data', 'TradingView']) assert.ok(!foot.includes(w), 'stopka bez: ' + w);
   // stopka jest ostatnim dzieckiem .app, po przeglądzie (GLOBAL, CRYPTO, TRENDY), po stronach i ustawieniach — CSS ukrywa ją na Ustawieniach, na stronie Źródła i w Metodologii
@@ -6628,7 +6628,7 @@ test('v126.2-zrodla: znaczniki strony poza skryptem (tekst, title / aria-label /
   const ti = /<title>([^<]*)<\/title>/.exec(G126.MARK); if (ti && G126_NAMES.check(ti[1], 'pl').length) bad.push('title: ' + ti[1]);
   assert.deepEqual(bad, [], 'nazwy w znacznikach');
   const f0 = html.indexOf('<footer class="srcfoot" id="srcfoot">'), foot = html.slice(f0, html.indexOf('</footer>', f0));
-  assert.ok(f0 > 0 && foot.split('<a ').length === 3 && foot.includes('data-go="sources"'), 'stopka: przycisk „Źródła” i dwa linki do naszych kont (v833)');
+  assert.ok(f0 > 0 && foot.split('<a ').length === 5 && foot.includes('data-go="sources"'), 'stopka: przycisk „Źródła” i cztery linki do naszych kont (v833, v840)');
 });
 
 test('v126.2-zrodla: filtr GT_PROV — zdania z plików silnika (po polsku) z nazwą dostawcy albo wydawcy nie trafiają na stronę', () => {
@@ -43292,17 +43292,17 @@ function v833Qr(d) {
 
 test('v833: stopka — linki do naszych kont w nowej karcie, kody QR tylko po kliknięciu, czarne na białym, bez niczego z obcych stron', () => {
   const f0 = html.indexOf('<footer class="srcfoot" id="srcfoot">'), foot = html.slice(f0, html.indexOf('</footer>', f0)), D = v96src.I18N;
-  for (const [u, k, n] of [['https://www.instagram.com/capitalflowia/', 'soc.ig', 'Instagram'], ['https://x.com/Capitalflowia', 'soc.x', 'X']]) {
+  for (const [u, k, n] of [['https://www.instagram.com/capitalflowia/', 'soc.ig', 'Instagram'], ['https://x.com/Capitalflowia', 'soc.x', 'X'], ['https://t.me/capitalflowia', 'soc.tg', 'Telegram'], ['https://discord.gg/Tf5AcJsfjF', 'soc.dc', 'Discord']]) {
     const a = new RegExp('<a class="srcfoot-a" href="' + u.replace(/[.]/g, '\\.') + '" target="_blank" rel="noopener noreferrer" data-i18n-aria="' + k + '"><svg [^>]*aria-hidden="true">.*?</svg>' + n + '</a>').exec(foot);
     assert.ok(a, n); for (const l of ['pl', 'en']) assert.ok(D[l][k].startsWith(n + ':'), 'nazwa dla czytnika zaczyna się od widocznego tekstu');
   }
-  assert.ok(!/<(img|script|iframe|link)\b/.test(foot) && !/ on[a-z]+=/.test(foot) && foot.split('http').length === 3, 'nic wczytywanego z zewnątrz');
+  assert.ok(!/<(img|script|iframe|link)\b/.test(foot) && !/ on[a-z]+=/.test(foot) && foot.split('http').length === 5, 'nic wczytywanego z zewnątrz');
   assert.ok(/<button type="button" class="srcfoot-a" id="soc-b" aria-expanded="false" aria-controls="soc-qr">/.test(foot) && /<div class="soc-qr" id="soc-qr" role="group" data-i18n-aria="soc\.qr" hidden>/.test(foot), 'na początku schowane');
   assert.deepEqual([D.pl['soc.qr'], D.en['soc.qr']], ['Kody QR', 'QR codes']);
   const Q = [...foot.matchAll(/<figure><svg viewBox="0 0 37 37" shape-rendering="crispEdges" role="img" data-i18n-aria="(soc\.qr\.\w+)"><path fill="#fff" d="M0 0h37v37H0z"\/><path fill="#000" d="([^"]+)"\/><\/svg><figcaption>(\w+)<\/figcaption><\/figure>/g)];
-  assert.deepEqual(Q.map(q => [q[1], q[3]]), [['soc.qr.ig', 'Instagram'], ['soc.qr.x', 'X']]);
+  assert.deepEqual(Q.map(q => [q[1], q[3]]), [['soc.qr.ig', 'Instagram'], ['soc.qr.x', 'X'], ['soc.qr.tg', 'Telegram'], ['soc.qr.dc', 'Discord']]);
   // pola kodu z rysunku: trzy narożniki, biały margines 4 pól i — w pasku formatu i danych — dokładnie nasz adres
-  for (const [q, u] of [[Q[0], 'https://www.instagram.com/capitalflowia/'], [Q[1], 'https://x.com/Capitalflowia']]) assert.equal(v833Qr(q[2]), u);
+  for (const [q, u] of [[Q[0], 'https://www.instagram.com/capitalflowia/'], [Q[1], 'https://x.com/Capitalflowia'], [Q[2], 'https://t.me/capitalflowia'], [Q[3], 'https://discord.gg/Tf5AcJsfjF']]) assert.equal(v833Qr(q[2]), u);
   assert.ok(html.includes('@media (max-width:1280px){.trp:not([hidden])~.srcfoot{margin-top:0;'), 'węższe okno: stopka TRENDÓW we własnym wierszu');
   assert.ok(html.includes('.soc-qr svg{display:block;width:148px;height:148px;') && html.includes('background:#fff}'), '148 px = 4 px na pole');
 });
@@ -43394,4 +43394,13 @@ test('v836: „Kapitał w krypto” — brak wzrostów własnym zdaniem, bez dan
   for (const s of ['id="crp"', "setAttribute('data-crp-k',id)", 'class="crp-b" data-crp="${id}"', "classList.toggle('crp-o',on)"]) assert.ok(html.includes(s), 'zmiana nazwy na stronie wymaga zmiany kontroli: ' + s);
   if (typeof fs.existsSync !== 'function') return;
   const k = fs.readFileSync(path.join(__dirname, 'narzedzia', 'kontrola_zakladki.js'), 'utf8'); for (const s of ["'data-crp', 'crp-o', 'crp-b'", "'data-trp', 'trp-on', 'trp-b'", "getElementById('crp')", 'o.wysokosc_crypto = ']) assert.ok(k.includes(s), s);
+});
+
+test('v840: stopka z czterema kontami — zastrzeżenie TRENDÓW od lewej, okienko z kodami nieprzezroczyste, teksty PL i EN', () => {
+  assert.ok(html.includes('.trp .dz-disc{grid-column:1/-1;grid-row:6;margin:0;font-size:12px;text-align:left}'), 'wyśrodkowane nachodziłoby na stopkę');
+  assert.ok(/\.soc-qr\{[^}]*background:linear-gradient\(var\(--panel-2\),var\(--panel-2\)\),var\(--bg\)/.test(html), 'treść strony nie prześwituje między kodami');
+  const D = v96src.I18N;
+  for (const l of ['pl', 'en']) for (const [k, n] of [['tg', 'Telegram'], ['dc', 'Discord']]) assert.ok(D[l]['soc.' + k].startsWith(n + ':') && D[l]['soc.qr.' + k].includes(n), l + ' ' + n);
+  assert.ok(html.includes('.dz-cal .dz-cd:lang(en){width:56px}'), 'angielskie „tomorrow” nie nachodzi na godzinę');
+  assert.notEqual(D.pl['soc.tg'], D.en['soc.tg']); assert.notEqual(D.pl['soc.dc'], D.en['soc.dc']);
 });
