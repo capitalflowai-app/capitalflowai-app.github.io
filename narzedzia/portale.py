@@ -77,6 +77,7 @@ def telegram(tekst, ob, cicho=True):
 
 # --- Discord: webhook jednego kanalu na serwerze projektu ---
 WEBHOOK = r'https://(?:(?:ptb|canary)\.)?discord(?:app)?\.com/api/webhooks/\d+/[A-Za-z0-9_-]{30,}'
+LOGO = 'https://raw.githubusercontent.com/capitalflowai-app/capitalflowai-app.github.io/social/narzedzia/logo.png'  # zdjecie przy poscie
 
 
 def _dc(dod='', pola=None, pliki=()):
@@ -109,7 +110,7 @@ def discord(tekst, ob):
     if len(tekst.encode('utf-16-le')) // 2 > 2000:
         raise Blad('tekst jest za dlugi na Discord')
     # allowed_mentions: post nigdy nikogo nie oznaczy; flags 4: bez podgladu linkow pod tekstem
-    w = _dc('?wait=true', {'payload_json': {'content': tekst, 'allowed_mentions': {'parse': []}, 'flags': 4}}, [(f'files[{i}]', o) for i, o in enumerate(ob)])
+    w = _dc('?wait=true', {'payload_json': {'content': tekst, 'avatar_url': LOGO, 'allowed_mentions': {'parse': []}, 'flags': 4}}, [(f'files[{i}]', o) for i, o in enumerate(ob)])
     try:
         return f'https://discord.com/channels/{_dc()["guild_id"]}/{w["channel_id"]}/{w["id"]}'
     except (Blad, Niepewne, KeyError):  # post juz jest, brakuje tylko linku
