@@ -4,6 +4,12 @@ SENS to wyjasnienie, nigdy porada, prognoza ani obietnica zysku. HASZ: najwyzej 
 """
 NAGL = ('What it means for your money', 'Co to znaczy dla Twoich pieniędzy')
 DISCORD = 'discord.gg/Tf5AcJsfjF'  # stale zaproszenie na serwer projektu (Peter, 29.12.2026)
+# na Discordzie te posty oznaczaja wszystkich (@everyone): cala grupa „krypto” i te tematy; wiadomosci: krypto albo pole „wszyscy” (decyzja Petera, 29.12.2026)
+WSZYSCY = {'stopy', 'inflacja', 'zaklady-waluty', 'zaklady-surowce'}
+KRYPTO = {'bitcoin', 'btc', 'crypto', 'krypto', 'kryptowaluty', 'ethereum', 'eth', 'stablecoin', 'stablecoins', 'altcoins'}
+# dzial w rogu relacji na Instagramie: po nim Peter odklada relacje do wyroznionych
+DZIALY = {'krypto': ('Crypto', 'Krypto'), 'akcje': ('Stocks', 'Giełdy'), 'przeplywy': ('Stocks', 'Giełdy'), 'waluty': ('Markets', 'Rynki'), 'obligacje': ('Markets', 'Rynki'), 'surowce': ('Markets', 'Rynki'),
+          'stopy': ('Economy', 'Gospodarka'), 'gospodarka': ('Economy', 'Gospodarka'), 'kalendarz': ('Economy', 'Gospodarka'), 'nauka': ('Learn', 'Nauka'), 'kanaly': ('Learn', 'Nauka'), 'nowina': ('News', 'Wiadomości')}
 KANALY = f'Instagram · X · Telegram: @capitalflowia · {DISCORD}'
 # polecenie pozostalych kanalow na koncu posta (na X nie ma na to miejsca, tam robi to temat „kanaly”)
 INNE = {'telegram': f'📲 instagram.com/capitalflowia · x.com/capitalflowia · {DISCORD}',

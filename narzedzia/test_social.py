@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Test automatu bez internetu i bez wysylania: udawane portale, udawany czas, losowe awarie. Uzycie: test_social.py [ile symulacji] [od ktorej]"""
-import collections, datetime as dt, json, os, pathlib, random, sys, tempfile, types
+import collections, datetime as dt, json, os, pathlib, random, re, sys, tempfile, types
 
 os.environ['SOCIAL_BEZ_GITA'] = '1'
 os.environ['GITHUB_ACTIONS'] = '1'
@@ -17,12 +17,16 @@ RYTM = [(g, h) for h, w in ((24, ['akcje', 'waluty', 'obligacje', 'krypto', 'kry
 STAN_KONCOWY = {}
 
 
+RELACJE, OZNACZONE = [], []  # relacje i posty z Discorda: (tekst, czy @everyone)
+
+
 class Padl(BaseException):
     """Serwer zgasl w polowie pracy."""
 
 
 def symulacja(ziarno, dni=14, awarie=True, zgoda='discord\n'):
     r = random.Random(ziarno)
+    RELACJE.clear(), OZNACZONE.clear()
     zegar = [dt.datetime(2027, 1, 4, 0, 3, tzinfo=dt.timezone.utc)]
     wyslane = collections.defaultdict(list)  # portal -> [(czas, tekst)] naprawde opublikowane
     buf = {}
@@ -62,26 +66,30 @@ def symulacja(ziarno, dni=14, awarie=True, zgoda='discord\n'):
                 raise Padl
             return f'https://t.me/x/{len(wyslane["telegram"])}'
 
-        def dc(tekst, ob):
+        def dc(tekst, ob, wszyscy=False):
             assert len(ob) == 2 and all(o.exists() for o in ob)
             if psuj(.05):
                 raise P.Blad('odmowa')
             wyslane['discord'].append((zegar[0], tekst))
+            OZNACZONE.append((tekst.split('/')[0].split()[0], wszyscy))
             if psuj(.04):
                 raise P.Niepewne('urwane')
             if psuj(.02):
                 raise Padl
             return f'https://discord.com/channels/1/2/{len(wyslane["discord"])}'
 
-        def bufor(p, k, tekst, ob):
+        def bufor(p, k, tekst, ob, rodzaj='post'):
             P.licznik[0] += 1
-            assert len(ob) == 2 and all(o.exists() for o in ob)
+            assert len(ob) == (1 if rodzaj == 'story' else 2) and all(o.exists() for o in ob)
             if psuj(.05):
                 raise P.Blad('odmowa')
             i = f'id{len(buf)}'
             z = 'error' if psuj(.05) else 'sent'
             buf[i] = {'id': i, 'portal': p, 'text': tekst + ' ', 'status': z, 'sentAt': zegar[0].isoformat(), 'dueAt': None, 'createdAt': zegar[0].isoformat(), 'externalLink': f'https://{p}/{i}', 'error': {'message': 'x'} if z == 'error' else None}
-            if z == 'sent':
+            if rodzaj == 'story':
+                assert p == 'instagram'
+                RELACJE.append(tekst)
+            elif z == 'sent':
                 wyslane[p].append((zegar[0], tekst))
             if psuj(.04):
                 raise P.Niepewne('urwane')
@@ -89,22 +97,21 @@ def symulacja(ziarno, dni=14, awarie=True, zgoda='discord\n'):
                 raise Padl
             return i, ''
 
-        def czekaj(p, i, czasy=()):
-            P.licznik[0] += r.choice([1, 1, 2, 3]) if awarie else 1
-            if psuj(.1):
-                return ''
-            if buf[i]['status'] == 'error':
-                raise P.Blad('portal odrzucil')
-            return buf[i]['externalLink']
+        def stan_posta(i):
+            P.licznik[0] += 1
+            if psuj(.05):
+                raise P.Niepewne('urwane')
+            return buf[i]
 
         def kanal(p):
-            P.licznik[0] += 2
+            if not P._mig:  # jak naprawde: dwa zapytania raz na przebieg
+                P.licznik[0] += 2
+                P._mig.append([])
             if psuj(.03):
                 raise P.Blad('brak polaczenia')
             return {'org': 'o', 'id': p}
-        P.telegram, P.discord, P.buffer, P.poczekaj, P.kanal = tg, dc, bufor, czekaj, kanal
-        P.ostatnie = lambda k: [x for x in buf.values() if x['portal'] == k['id']][::-1][:40]
-        P.stan_posta = lambda i: buf[i]
+        P.telegram, P.discord, P.buffer, P.stan_posta, P.kanal = tg, dc, bufor, stan_posta, kanal
+        P.ostatnie = lambda k: [x for x in list(buf.values())[::-1][:60] if x['portal'] == k['id']]
 
         def tem(n, g, co_ile):
             def f(plik):
@@ -124,6 +131,7 @@ def symulacja(ziarno, dni=14, awarie=True, zgoda='discord\n'):
         def karty(d, plik):
             for q in ('.png', '-pl.png'):
                 plik.with_name(plik.name + q).write_bytes(b'x')
+        sys.modules['relacja'] = types.SimpleNamespace(rysuj=lambda o, dzial: o)
         sys.modules['nowina'] = types.SimpleNamespace(karty=karty, tekst=lambda d, p: f'{d["tytul"]} {uklad.NIE_PORADA}')
         koniec = zegar[0] + dt.timedelta(days=dni)
         przerwa_od = zegar[0] + dt.timedelta(days=5)
@@ -134,7 +142,7 @@ def symulacja(ziarno, dni=14, awarie=True, zgoda='discord\n'):
                 continue
             if zegar[0].hour in (7, 16) and zegar[0].minute < 20:
                 nr += 1
-                (t / f'kolejka/{zegar[0]:%Y-%m-%d-%H}-w{nr}.json').write_text(json.dumps({'czas': zegar[0].isoformat(), 'tytul': f'w{nr}'}))
+                (t / f'kolejka/{zegar[0]:%Y-%m-%d-%H}-w{nr}.json').write_text(json.dumps({'czas': zegar[0].isoformat(), 'tytul': f'w{nr}', 'wszyscy': nr % 5 == 0}))
             if zdalny['stan'] is not None:
                 S.STAN.write_text(zdalny['stan'])
             elif S.STAN.exists():
@@ -148,6 +156,12 @@ def symulacja(ziarno, dni=14, awarie=True, zgoda='discord\n'):
             zegar[0] += dt.timedelta(minutes=r.choice([10, 15, 20, 45]) if awarie else 15)
         STAN_KONCOWY.clear()
         STAN_KONCOWY.update(json.loads(zdalny['stan']))
+    posty = collections.Counter(x['text'].split('/')[0].split()[0] for x in buf.values() if x['portal'] == 'instagram' and not x['text'].startswith(S.RELACJA))
+    for t_, n in collections.Counter(RELACJE).items():
+        assert n <= 2 * posty[re.sub(r'.*-', '', t_.split(' · ')[1])], ('relacja bez posta', t_, n)
+    grupy = {n: t['grupa'] for n, t in T.items()}
+    for n, w in OZNACZONE:  # @everyone: zawsze krypto i najwazniejsze wiadomosci, nigdy reszta
+        assert w == (int(n[1:]) % 5 == 0 if n[0] == 'w' else grupy[n] == 'krypto'), ('oznaczenie', n, w)
     return wyslane
 
 
@@ -176,8 +190,10 @@ if __name__ == '__main__':
     sprawdz(w, 'bez awarii', False)
     print('bez awarii, 14 dni:', {p: len(x) for p, x in w.items()})
     b = STAN_KONCOWY['buffer']
+    print('relacje:', len(RELACJE), 'posty na Discordzie z @everyone:', sum(w for _, w in OZNACZONE), 'z', len(OZNACZONE))
+    assert len(RELACJE) == 2 * len(w['instagram']) and not any(z for z in (STAN_KONCOWY.get('trwa') or {}).values() if S.godz_od(z['kiedy']) > 5), 'relacje albo niepotwierdzone posty'
     print('zapytania do Buffera na dobe:', round(sum(b.values()) / len(b)), 'najwiecej', max(b.values()))
-    assert sum(b.values()) / len(b) * 30 < S.BUFOR['stop'], 'za duzo zapytan'
+    assert sum(b.values()) / len(b) * 30 < S.BUFOR['oszczednie'], 'za duzo zapytan'
     # konczy sie darmowy limit: polowa postow, potem nic; Telegram bez zmian
     dzis = str(S.teraz().date())
     lim = lambda n, d=0: [S.limit(p, {'buffer': {'2026-01-01': n, dzis: d}}) for p in ('telegram', 'x', 'instagram')]

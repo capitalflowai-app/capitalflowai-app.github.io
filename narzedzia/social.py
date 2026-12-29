@@ -10,7 +10,7 @@ Plik PROBA w galezi: nastepny przebieg narysuje podane tematy (pusty = wszystkie
 Plik ZGODA w galezi: „discord” = Discord publikuje sam; „discord temat” = zgoda na jeden post z tego tematu albo wiadomosc z kolejki. Bez zgody Discord milczy.
 
 Zasady: post tylko z dwiema grafikami i tylko przy nowych danych. Przed wyslaniem zapisuje zamiar w repozytorium, wiec po awarii nigdy nie wysle
-drugi raz tego samego. Blad jednego portalu albo tematu nie zatrzymuje reszty. Wylacznik: plik STOP (pusty = wszystko, albo nazwy portali).
+drugi raz tego samego. Blad jednego portalu albo tematu nie zatrzymuje reszty. Wylacznik: plik STOP (pusty = wszystko, albo nazwy portali; „relacje” = tylko relacje na Instagramie).
 Ten sam skrypt moze zastapic serwer na Macu: oba korzystaja z tego samego zapisu w repozytorium, wiec sie nie dubluja.
 """
 import datetime as dt, hashlib, json, os, pathlib, re, subprocess, sys, tempfile, time, traceback, zoneinfo
@@ -27,9 +27,10 @@ PLAN = {'telegram': {'okna': [(h, h + 1) for h in range(8, 23)], 'dzien': 10, 'p
         'discord': {'okna': [(8.5, 12), (12, 15), (15, 18), (18, 21.5)], 'dzien': 4, 'przerwa': 2, 'temat': 68, 'klucz': 'DISCORD_KEY'}}
 ZA_ZGODA = ('discord',)  # te portale czekaja na plik ZGODA
 NOWINY = {'x': {'dzien': 3, 'godz': (8, 22)}, 'instagram': {'dzien': 1, 'godz': (10, 16)}, 'discord': {'dzien': 2, 'godz': (8, 21)}}  # na Telegram wiadomosci wysyla od razu Mac
-# darmowy Buffer: 600 zapytan na dobe i 1000 na kanal w 30 dni (dwa kanaly = 2000). Jeden post to okolo 4 zapytania. Blisko limitu postow jest mniej, zeby nigdy nie stanac.
+# darmowy Buffer: 600 zapytan na dobe i 1000 na kanal w 30 dni (dwa kanaly = 2000). Jeden post to okolo 3 zapytania, relacja 1. Blisko limitu postow jest mniej, zeby nigdy nie stanac.
 BUFOR = {'doba': 450, 'oszczednie': 1650, 'stop': 1900}
 PROB = 5
+RELACJA = 'CapitalFlowAI story'  # po tym tekscie poznajemy relacje wsrod postow w Bufferze (na Instagramie go nie widac)
 
 
 def teraz():
@@ -67,6 +68,11 @@ def loguj(t):
 
 def _git(*a):
     return subprocess.run(['git', '-C', str(KAT), *a], capture_output=True, text=True, timeout=90)
+
+
+def swieze(z):
+    """Post przyjety przez Buffera czeka na potwierdzenie do nastepnego pobrania postow. Po 3 godzinach pytamy o niego osobno."""
+    return godz_od(z['kiedy']) < 3
 
 
 def stoi(p):
@@ -171,16 +177,17 @@ def nowina_dla(p, s):
         return
     if any(godz_od(x['kiedy']) < 1.5 for x in q['posty']):
         return
-    ok = zgoda(p)
+    ok, w = zgoda(p), []
     for f in sorted(KOL.glob('*.json'), reverse=True):
         if ok is not None and f.stem not in ok:
             continue
         try:
             d = json.loads(f.read_text(encoding='utf8'))
             if godz_od(d['czas']) < 20 and f.stem not in {x['co'] for x in q['posty']} and not s['bledy'].get(f'{f.stem}/{p}'):
-                return f.stem, d
+                w.append((f.stem, d))
         except (ValueError, KeyError):
             continue
+    return next((x for x in w if x[1].get('wszyscy')), w[0] if w else None)  # najwazniejsza przed najnowsza
 
 
 def klucze():
@@ -189,7 +196,7 @@ def klucze():
 
 def pora():
     s = czytaj()
-    if PROBA.exists() or s.get('trwa') or os.environ.get('GITHUB_ACTIONS') and s['klucze'].get('jest') != klucze():
+    if PROBA.exists() or any(not swieze(z) for z in (s.get('trwa') or {}).values()) or os.environ.get('GITHUB_ACTIONS') and s['klucze'].get('jest') != klucze():
         return True
     return any(P.klucz(PLAN[p]['klucz']) and not stoi(p) and (s['portale'][p].get('zamiar') or mozna(p, s) or nowina_dla(p, s)) for p in PLAN)
 
@@ -231,17 +238,23 @@ def dokoncz(s, p):
     return zapisz(s, 'social: sprawdzony poprzedni post')
 
 
-def trwajace(s):
-    """Posty, ktore Buffer przyjal, ale jeszcze nie potwierdzil publikacji."""
+def trwajace(s, p, znane):
+    """Posty, ktore Buffer przyjal, ale jeszcze nie potwierdzil publikacji. znane: posty pobrane przed chwila, wiec bez dodatkowych zapytan."""
     for id_, z in list((s.get('trwa') or {}).items()):
+        if z['portal'] != p:
+            continue
         try:
-            x = P.stan_posta(id_)
+            x = next((x for x in znane if x['id'] == id_), None) or P.stan_posta(id_)
         except (P.Blad, P.Niepewne):
             continue
         if x['status'] == 'sent':
             for y in s['portale'][z['portal']]['posty']:
                 if y['link'] == id_:
                     y['link'] = x.get('externalLink') or 'opublikowany'
+            for v in s['portale'][p]['tematy'].values():
+                if v.get('link') == id_:
+                    v['link'] = x.get('externalLink') or 'opublikowany'
+            loguj(f'{p}: OPUBLIKOWANO {z["co"]}: {x.get("externalLink")}')
             s['trwa'].pop(id_)
         elif x['status'] == 'error' or godz_od(z['kiedy']) > 6:
             q = s['portale'][z['portal']]
@@ -252,6 +265,40 @@ def trwajace(s):
             loguj(f'{z["portal"]}: NIE OPUBLIKOWANO {z["co"]}: {str((x.get("error") or {}).get("message"))[:160]}')
     if not s.get('trwa'):
         s.pop('trwa', None)
+
+
+def relacje(s, k, co, ob, dzial):
+    """Po poscie na Instagramie te same grafiki ida jako dwie relacje. Relacja nigdy nie jest powtarzana, a jej blad niczego nie zatrzymuje."""
+    import relacja
+    r = s['portale']['instagram'].setdefault('relacje', {'id': [], 'czeka': [], 'zle': 0})
+    if stoi('relacje') or r.get('pauza', '') > teraz().isoformat() or sum((s.get('buffer') or {}).values()) >= BUFOR['oszczednie']:
+        return
+    try:
+        for o, nazwa in zip(ob, dzial):
+            id_, _ = P.buffer('instagram', k, f'{RELACJA} · {co}', [relacja.rysuj(o, nazwa)], 'story')
+            r['id'], r['czeka'] = (r['id'] + [id_])[-40:], (r['czeka'] + [id_])[-10:]
+        loguj(f'instagram: relacje {co}')
+    except Exception as e:
+        zla_relacja(r, f'{co}: {e}')
+    zapisz(s, f'social: relacje {co}')
+
+
+def zla_relacja(r, powod):
+    r['zle'] += 1
+    if r['zle'] >= 3:  # cos jest nie tak na stale: odpoczynek, zeby nie marnowac limitu
+        r['pauza'], r['zle'] = (teraz() + dt.timedelta(days=3)).isoformat(), 0
+    loguj(f'instagram: relacja nie wyszla: {powod}'[:240])
+
+
+def sprawdz_relacje(s, znane):
+    r = s['portale']['instagram'].get('relacje') or {'czeka': []}
+    for x in znane:
+        if x['id'] in r['czeka'] and x['status'] in ('sent', 'error'):
+            r['czeka'].remove(x['id'])
+            if x['status'] == 'sent':
+                r['zle'] = 0
+            else:
+                zla_relacja(r, str((x.get('error') or {}).get('message')))
 
 
 def wyslij(s, p, z, tekst, ob, k):
@@ -265,10 +312,11 @@ def wyslij(s, p, z, tekst, ob, k):
         if p == 'telegram':
             link = P.telegram(tekst, ob)
         elif p == 'discord':
-            link = P.discord(tekst, ob)
+            link = P.discord(tekst, ob, bool(z.get('wszyscy')))
+            while P.uwagi:
+                loguj(P.uwagi.pop())
         else:
             id_, link = P.buffer(p, k, tekst, ob)
-            link = link or P.poczekaj(p, id_)
             if not link:
                 link = id_
                 s.setdefault('trwa', {})[id_] = {'portal': p, 'co': z['co'], 'kiedy': teraz().isoformat()}
@@ -283,7 +331,9 @@ def wyslij(s, p, z, tekst, ob, k):
     else:
         q.pop('zamiar')
         wpis(s, p, z, link)
-        loguj(f'{p}: WYSLANO {z["co"]}: {link}')
+        loguj(f'{p}: {"PRZYJETE" if link in (s.get("trwa") or {}) else "WYSLANO"} {z["co"]}: {link}')
+        zapisz(s, f'social: {z["co"]} ({p})')
+        return True
     zapisz(s, f'social: {z["co"]} ({p})')
 
 
@@ -304,10 +354,10 @@ def przebieg(naprawde):
         s['klucze'] = {'jest': kl, 'od': teraz().isoformat()}
         loguj(f'klucze: Telegram {"jest" if kl["telegram"] else "brak"}, Buffer {"jest" if kl["buffer"] else "brak"}, Discord {"jest" if kl["discord"] else "brak"}')
         zapisz(s, 'social: klucze')
-    if naprawde and s.get('trwa') and kl['buffer']:
-        trwajace(s)
+    for p in {z['portal'] for z in (s.get('trwa') or {}).values() if not swieze(z)} if naprawde and kl['buffer'] else ():
+        trwajace(s, p, [])
         zapisz(s, 'social: potwierdzone posty')
-    import nowina, tematy, uklad
+    import nowina, sens, tematy, uklad
     gotowe = {}
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as kat:
         kat = pathlib.Path(kat) if naprawde else KAT / 'podglad'
@@ -321,8 +371,14 @@ def przebieg(naprawde):
             try:
                 if naprawde and p in P.USLUGI:
                     k = P.kanal(p)
-                    swoje = {x['link'] for x in s['portale'][p]['posty']}  # te juz policzone, dochodza posty dodane w Bufferze recznie
-                    zajete = [lok(x['sentAt'] or x['dueAt'] or x['createdAt']) for x in P.ostatnie(k) if x['status'] != 'error' and x['id'] not in swoje and (x.get('externalLink') or '-') not in swoje]
+                    trwajace(s, p, P.ostatnie(k))
+                    if p == 'instagram':
+                        sprawdz_relacje(s, P.ostatnie(k))
+                    if s['portale'][p].get('pauza', '') > teraz().isoformat():  # poprzedni post jednak odrzucony
+                        zapisz(s, f'social: {p} odrzucil post')
+                        continue
+                    swoje = {x['link'] for x in s['portale'][p]['posty']} | set((s['portale'][p].get('relacje') or {}).get('id', []))  # te juz policzone, dochodza posty dodane w Bufferze recznie
+                    zajete = [lok(x['sentAt'] or x['dueAt'] or x['createdAt']) for x in P.ostatnie(k) if x['status'] != 'error' and not x['text'].startswith(RELACJA) and x['id'] not in swoje and (x.get('externalLink') or '-') not in swoje]
             except (P.Blad, P.Niepewne) as e:
                 pauza(s, p, str(e))
                 loguj(f'{p}: {e}')
@@ -343,7 +399,9 @@ def przebieg(naprawde):
                     continue
                 ob = [plik.with_name(f'{nr}.png'), plik.with_name(f'{nr}-pl.png')]
                 if naprawde:
-                    wyslij(s, p, {'co': nr, 'nowina': 1}, t, ob, k)
+                    wsz = p == 'discord' and bool(d.get('wszyscy') or {h.lower() for h in d.get('hasztagi') or []} & sens.KRYPTO)
+                    if wyslij(s, p, {'co': nr, 'nowina': 1, **({'wszyscy': 1} if wsz else {})}, t, ob, k) and p == 'instagram':
+                        relacje(s, k, nr, ob, sens.DZIALY['nowina'])
                 else:
                     print(f'--- {p}: wiadomosc {nr}\n{t}')
                 continue
@@ -379,7 +437,10 @@ def przebieg(naprawde):
                     continue
                 byl = True
                 if naprawde:
-                    wyslij(s, p, {'co': n, 'odcisk': o, 'grupa': tematy.TEMATY[n]['grupa']}, t, ob, k)
+                    gr = tematy.TEMATY[n]['grupa']
+                    wsz = p == 'discord' and (gr == 'krypto' or n in sens.WSZYSCY)
+                    if wyslij(s, p, {'co': n, 'odcisk': o, 'grupa': gr, **({'wszyscy': 1} if wsz else {})}, t, ob, k) and p == 'instagram':
+                        relacje(s, k, n, ob, sens.DZIALY.get(gr, sens.DZIALY['gospodarka']))
                 else:
                     print(f'--- {p}: {n}, grafiki {ob[0]}\n{t}\n')
                 break

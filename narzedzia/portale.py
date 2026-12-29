@@ -104,13 +104,20 @@ def discord_nazwa():
     return str(_dc().get('name'))[:60]
 
 
-def discord(tekst, ob):
+uwagi = []  # drobne klopoty, ktore nie zatrzymuja posta; social.py wpisuje je do dziennika
+
+
+def discord(tekst, ob, wszyscy=False):
+    """wszyscy: post oznacza caly serwer (@everyone), inaczej zadne oznaczenie nie zadziala."""
+    tekst = '@everyone\n' * bool(wszyscy) + tekst
     if len(ob) != 2:
         raise Blad('post musi miec dwie grafiki')
     if len(tekst.encode('utf-16-le')) // 2 > 2000:
         raise Blad('tekst jest za dlugi na Discord')
-    # allowed_mentions: post nigdy nikogo nie oznaczy; flags 4: bez podgladu linkow pod tekstem
-    w = _dc('?wait=true', {'payload_json': {'content': tekst, 'avatar_url': LOGO, 'allowed_mentions': {'parse': []}, 'flags': 4}}, [(f'files[{i}]', o) for i, o in enumerate(ob)])
+    # flags 4: bez podgladu linkow pod tekstem
+    w = _dc('?wait=true', {'payload_json': {'content': tekst, 'avatar_url': LOGO, 'allowed_mentions': {'parse': ['everyone'] if wszyscy else []}, 'flags': 4}}, [(f'files[{i}]', o) for i, o in enumerate(ob)])
+    if wszyscy and not w.get('mention_everyone'):
+        uwagi.append('discord: post jest, ale serwer nie pozwolil oznaczyc wszystkich')
     try:
         return f'https://discord.com/channels/{_dc()["guild_id"]}/{w["channel_id"]}/{w["id"]}'
     except (Blad, Niepewne, KeyError):  # post juz jest, brakuje tylko linku
@@ -203,31 +210,16 @@ def stan_posta(id_):
     return _gql('query($i:PostInput!){post(input:$i){id status externalLink error{message}}}', {'i': {'id': id_}})['post']
 
 
-def buffer(portal, k, tekst, ob):
-    """Publikuje od razu. Zwraca (id, link albo '')."""
-    if len(ob) != 2:
-        raise Blad('post musi miec dwie grafiki')
+def buffer(portal, k, tekst, ob, rodzaj='post'):
+    """Publikuje od razu. Zwraca (id, link albo ''). rodzaj „story”: relacja na Instagramie, jedna grafika 1080x1920."""
+    if len(ob) != (1 if rodzaj == 'story' else 2):
+        raise Blad('post musi miec dwie grafiki, a relacja jedna')
     w = {'channelId': k['id'], 'schedulingType': 'automatic', 'mode': 'shareNow', 'needsApproval': False, 'text': tekst, 'assets': [{'image': {'id': _wgraj(k, p)}} for p in ob]}
     if portal == 'instagram':
-        w['metadata'] = {'instagram': {'type': 'post', 'shouldShareToFeed': True}}
+        w['metadata'] = {'instagram': {'type': rodzaj, 'shouldShareToFeed': rodzaj == 'post'}}
     r = _gql('mutation($i:CreatePostInput!){createPost(input:$i){__typename ... on PostActionSuccess{post{id status externalLink}} ... on MutationError{message}}}', {'i': w})['createPost']
     if r['__typename'] in ('UnexpectedError', 'RestProxyError'):  # Buffer sam nie wie, co sie stalo: nastepny przebieg poszuka tego posta
         raise Niepewne(f'{portal}: Buffer: {r["__typename"]}')
     if 'post' not in r:
         raise Blad(f'{portal}: Buffer nie przyjal posta: {r["__typename"]} {str(r.get("message"))[:160]}')
     return r['post']['id'], r['post'].get('externalLink') or ''
-
-
-def poczekaj(portal, id_, czasy=(30, 45, 65)):
-    """Czeka, az Buffer opublikuje post. Zwraca link albo '' (jeszcze trwa)."""
-    for c in czasy:
-        time.sleep(c)
-        try:
-            p = stan_posta(id_)
-        except (Blad, Niepewne):
-            continue
-        if p['status'] == 'sent':
-            return p.get('externalLink') or 'opublikowany'
-        if p['status'] == 'error':
-            raise Blad(f'{portal}: portal odrzucil post: {str((p.get("error") or {}).get("message"))[:160]}')
-    return ''
