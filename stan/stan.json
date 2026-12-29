@@ -323,6 +323,12 @@
      "odcisk": "26da5f89435c143ec930",
      "grupa": "akcje",
      "link": "https://discord.com/channels/1447949591860482151/1448260251617984542/1587426810986242238"
+    },
+    "waluty": {
+     "kiedy": "2026-12-29T14:14:28.109210+00:00",
+     "odcisk": "d157b2ac90a76e2000e1",
+     "grupa": "waluty",
+     "link": "https://discord.com/channels/1447949591860482151/1448260251617984542/1587473881415950377"
     }
    },
    "posty": [
@@ -348,15 +354,13 @@
      "link": "https://discord.com/channels/1447949591860482151/1448260251617984542/1587447214983094468",
      "nowina": 1,
      "pilne": 1
+    },
+    {
+     "kiedy": "2026-12-29T14:14:28.109189+00:00",
+     "co": "waluty",
+     "link": "https://discord.com/channels/1447949591860482151/1448260251617984542/1587473881415950377"
     }
-   ],
-   "zamiar": {
-    "tekst": "🇬🇧 10 of 10 currencies lost value against the dollar since Nov 27. Euro: −2.6%, Polish zloty: −2.0%.\n💡 When your currency weakens, fuel, imports and trips cost more, and the dollars you hold are worth more.\n\n🇵🇱 Od 27 lis do dolara straciło 10 z 10 walut. Euro: −2,6%, złoty: −2,0%.\n💡 Gdy Twoja waluta słabnie, drożeją paliwo, import i wyjazdy, a posiadane dolary są warte więcej.\n\n📅 28.12.2026\nhttps://capitalflowai-app.github.io\nNot investment advice · To nie porada inwestycyjna\n\n📲 https://instagram.com/capitalflowia · https://x.com/capitalflowia · https://t.me/capitalflowia\n#Forex #Waluty #Dollar #Złoty #Finance",
-    "kiedy": "2026-12-29T14:14:24.854842+00:00",
-    "co": "waluty",
-    "odcisk": "d157b2ac90a76e2000e1",
-    "grupa": "waluty"
-   }
+   ]
   }
  },
  "bledy": {
