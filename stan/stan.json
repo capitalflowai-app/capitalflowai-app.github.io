@@ -187,7 +187,7 @@
      "link": "https://t.me/capitalflowia/58"
     }
    ],
-   "pauza": "2026-12-29T14:22:12.819611+00:00"
+   "pauza": "2026-12-29T15:28:25.411140+00:00"
   },
   "x": {
    "tematy": {
@@ -392,6 +392,36 @@
    "ile": 1,
    "od": "2026-12-29T13:32:12.819176+00:00",
    "kiedy": "2026-12-29T13:32:12.819193+00:00",
+   "co": "ValueError: brak grafiki albo zly tekst"
+  },
+  "fed-bilans": {
+   "ile": 1,
+   "od": "2026-12-29T14:38:18.524121+00:00",
+   "kiedy": "2026-12-29T14:38:18.524139+00:00",
+   "co": "ValueError: brak grafiki albo zly tekst"
+  },
+  "stable": {
+   "ile": 1,
+   "od": "2026-12-29T14:38:20.201563+00:00",
+   "kiedy": "2026-12-29T14:38:20.201577+00:00",
+   "co": "ValueError: brak grafiki albo zly tekst"
+  },
+  "firmy-btc": {
+   "ile": 1,
+   "od": "2026-12-29T14:38:21.897604+00:00",
+   "kiedy": "2026-12-29T14:38:21.897618+00:00",
+   "co": "ValueError: brak grafiki albo zly tekst"
+  },
+  "kredyty": {
+   "ile": 1,
+   "od": "2026-12-29T14:38:23.689642+00:00",
+   "kiedy": "2026-12-29T14:38:23.689654+00:00",
+   "co": "ValueError: brak grafiki albo zly tekst"
+  },
+  "lokaty": {
+   "ile": 1,
+   "od": "2026-12-29T14:38:25.410870+00:00",
+   "kiedy": "2026-12-29T14:38:25.410881+00:00",
    "co": "ValueError: brak grafiki albo zly tekst"
   }
  },
