@@ -187,7 +187,7 @@
      "link": "https://t.me/capitalflowia/58"
     }
    ],
-   "pauza": "2026-12-29T19:43:47.457452+00:00"
+   "pauza": "2026-12-29T20:42:48.477496+00:00"
   },
   "x": {
    "tematy": {
@@ -372,36 +372,6 @@
   }
  },
  "bledy": {
-  "btc-wykres": {
-   "ile": 1,
-   "od": "2026-12-29T13:32:05.593984+00:00",
-   "kiedy": "2026-12-29T13:32:05.593994+00:00",
-   "co": "ValueError: brak grafiki albo zly tekst"
-  },
-  "eth-wykres": {
-   "ile": 1,
-   "od": "2026-12-29T13:32:07.228190+00:00",
-   "kiedy": "2026-12-29T13:32:07.228201+00:00",
-   "co": "ValueError: brak grafiki albo zly tekst"
-  },
-  "sol-wykres": {
-   "ile": 1,
-   "od": "2026-12-29T13:32:09.016437+00:00",
-   "kiedy": "2026-12-29T13:32:09.016445+00:00",
-   "co": "ValueError: brak grafiki albo zly tekst"
-  },
-  "zaklady-waluty": {
-   "ile": 1,
-   "od": "2026-12-29T13:32:10.937105+00:00",
-   "kiedy": "2026-12-29T13:32:10.937118+00:00",
-   "co": "ValueError: brak grafiki albo zly tekst"
-  },
-  "indeks-dolara": {
-   "ile": 1,
-   "od": "2026-12-29T13:32:12.819176+00:00",
-   "kiedy": "2026-12-29T13:32:12.819193+00:00",
-   "co": "ValueError: brak grafiki albo zly tekst"
-  },
   "fed-bilans": {
    "ile": 1,
    "od": "2026-12-29T14:38:18.524121+00:00",
@@ -490,6 +460,36 @@
    "ile": 1,
    "od": "2026-12-29T16:50:36.561430+00:00",
    "kiedy": "2026-12-29T16:50:36.561442+00:00",
+   "co": "ValueError: brak grafiki albo zly tekst"
+  },
+  "btc-wykres": {
+   "ile": 1,
+   "od": "2026-12-29T19:52:42.470505+00:00",
+   "kiedy": "2026-12-29T19:52:42.470518+00:00",
+   "co": "ValueError: brak grafiki albo zly tekst"
+  },
+  "eth-wykres": {
+   "ile": 1,
+   "od": "2026-12-29T19:52:44.035271+00:00",
+   "kiedy": "2026-12-29T19:52:44.035281+00:00",
+   "co": "ValueError: brak grafiki albo zly tekst"
+  },
+  "sol-wykres": {
+   "ile": 1,
+   "od": "2026-12-29T19:52:45.442562+00:00",
+   "kiedy": "2026-12-29T19:52:45.442574+00:00",
+   "co": "ValueError: brak grafiki albo zly tekst"
+  },
+  "zaklady-waluty": {
+   "ile": 1,
+   "od": "2026-12-29T19:52:47.035682+00:00",
+   "kiedy": "2026-12-29T19:52:47.035692+00:00",
+   "co": "ValueError: brak grafiki albo zly tekst"
+  },
+  "indeks-dolara": {
+   "ile": 1,
+   "od": "2026-12-29T19:52:48.477131+00:00",
+   "kiedy": "2026-12-29T19:52:48.477144+00:00",
    "co": "ValueError: brak grafiki albo zly tekst"
   }
  },
