@@ -357,7 +357,14 @@
      "co": "waluty",
      "link": "https://discord.com/channels/1447949591860482151/1448260251617984542/1587473881415950377"
     }
-   ]
+   ],
+   "zamiar": {
+    "tekst": "🇬🇧 The US pays 5.04% a year to borrow for 10 years. A year ago it was 4.18%.\n💡 This number moves loan prices worldwide. When it rises, borrowing costs more and stocks often struggle.\n\n🇵🇱 USA płacą 5,04% rocznie za dług na 10 lat. Rok temu było 4,18%.\n💡 Ta liczba wpływa na cenę kredytów na świecie. Gdy rośnie, kredyty drożeją, a akcjom bywa trudniej.\n\n📅 28.12.2026\nhttps://capitalflowai-app.github.io\nNot investment advice · To nie porada inwestycyjna\n\n📲 https://instagram.com/capitalflowia · https://x.com/capitalflowia · https://t.me/capitalflowia\n#Bonds #Obligacje #Investing #Finanse #Economy",
+    "kiedy": "2026-12-29T17:09:53.950096+00:00",
+    "co": "obligacje",
+    "odcisk": "45606c20fb65da9a591a",
+    "grupa": "obligacje"
+   }
   }
  },
  "bledy": {
@@ -491,6 +498,6 @@
   "od": "2026-12-29T08:18:37.430177+00:00"
  },
  "buffer": {
-  "2026-12-29": 58
+  "2026-12-29": 60
  }
 }
