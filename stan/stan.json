@@ -186,7 +186,8 @@
      "co": "ropa",
      "link": "https://t.me/capitalflowia/58"
     }
-   ]
+   ],
+   "pauza": "2026-12-29T14:22:12.819611+00:00"
   },
   "x": {
    "tematy": {
@@ -351,7 +352,38 @@
    ]
   }
  },
- "bledy": {},
+ "bledy": {
+  "btc-wykres": {
+   "ile": 1,
+   "od": "2026-12-29T13:32:05.593984+00:00",
+   "kiedy": "2026-12-29T13:32:05.593994+00:00",
+   "co": "ValueError: brak grafiki albo zly tekst"
+  },
+  "eth-wykres": {
+   "ile": 1,
+   "od": "2026-12-29T13:32:07.228190+00:00",
+   "kiedy": "2026-12-29T13:32:07.228201+00:00",
+   "co": "ValueError: brak grafiki albo zly tekst"
+  },
+  "sol-wykres": {
+   "ile": 1,
+   "od": "2026-12-29T13:32:09.016437+00:00",
+   "kiedy": "2026-12-29T13:32:09.016445+00:00",
+   "co": "ValueError: brak grafiki albo zly tekst"
+  },
+  "zaklady-waluty": {
+   "ile": 1,
+   "od": "2026-12-29T13:32:10.937105+00:00",
+   "kiedy": "2026-12-29T13:32:10.937118+00:00",
+   "co": "ValueError: brak grafiki albo zly tekst"
+  },
+  "indeks-dolara": {
+   "ile": 1,
+   "od": "2026-12-29T13:32:12.819176+00:00",
+   "kiedy": "2026-12-29T13:32:12.819193+00:00",
+   "co": "ValueError: brak grafiki albo zly tekst"
+  }
+ },
  "klucze": {
   "jest": {
    "telegram": true,
