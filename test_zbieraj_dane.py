@@ -47966,9 +47966,24 @@ class StraznikV354(unittest.TestCase):
         czesc = t.split('## 3.', 1)[1].split('## 4.', 1)[0]
         wszystkie = ' '.join(self.rd('.github', 'workflows', os.path.basename(p)) for p in glob.glob(os.path.join(self.root, '.github', 'workflows', '*.yml')))
         nazwy = set(re.findall(r'`([A-Z][A-Z0-9]*(?:_[A-Z0-9]+)*)`', czesc))
-        self.assertGreaterEqual(len(nazwy), 25)
+        self.assertGreaterEqual(len(nazwy), 9)   # v841: bez nazw kluczy danych, bo zdradzają dostawców
         for n in nazwy:
             self.assertIn(n, wszystkie, n)
+
+    def test_opisy_bez_nazw_dostawcow(self):
+        # v841: opisy w publicznym repozytorium nie mówią, skąd są dane; nazwy bierzemy z adresów pobierania i nazw sekretów, żeby nie wypisywać ich tutaj
+        import glob
+        import re
+        h = self.rd('index.html'); csp = re.search(r'connect-src([^;"]*)', h).group(1)
+        n = {max(a.split('.')[:-1], key=len) for a in re.findall(r'https://([a-z0-9.-]+)', csp)}
+        for p in glob.glob(os.path.join(self.root, '.github', 'workflows', '*.yml')):
+            n |= {x.lower().replace('_', '') for x in re.findall(r'secrets\.([A-Z]+(?:_[A-Z]+)*?)_(?:KEY|TOKEN)\b', self.rd('.github', 'workflows', os.path.basename(p)))}
+        n -= {'capitalflowai', 'goatcounter', 'google', 'docs', 'github', 'telegram', 'buffer', 'discord', 'home', 'data-api'}
+        self.assertGreaterEqual(len(n), 15, sorted(n))
+        for f in (('README.md',), ('UTRZYMANIE_DANYCH.md',), ('docs', 'ODTWORZENIE.md')):
+            t = self.rd(*f).lower()
+            self.assertEqual([x for x in sorted(n) if re.search(r'(?<![a-z])' + re.escape(x) + ('' if len(x) > 5 else r'(?![a-z])'), t)], [], f)
+            self.assertEqual([a for a in re.findall(r'https?://([a-z0-9.-]+)', t) if not a.startswith('capitalflowai-app.github.io') and a != 'github.com'], [], f)
 
 
 # ===================== v355 ZWIAD_WDROZ: salda TARGET krajów euro, rejestry MiCA, druga kontrola ARKB =====================

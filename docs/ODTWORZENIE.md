@@ -18,9 +18,9 @@ Dokument dla każdego, także dla osoby, która nie programuje. Stan na 13.10.20
 | `zegar.yml` | Zegar zapasowy | minuty 13, 33, 53 każdej godziny i na końcu każdego przebiegu strony | gdy harmonogram `strona.yml` stoi (zdarza się, GitHub nie uruchamia wszystkich terminów), uruchamia go ręcznie; uruchamia też kontrolę i archiwum, jeśli ich harmonogram nie ruszył; odblokowuje przebieg zawieszony w stanie „waiting” |
 | `kontrola.yml` | Kontrola strony | codziennie 06:20, 11:20, 16:20 i 21:20 | sprawdza stronę, wiek plików danych, zgodność liczb z drugim źródłem, przebiegi i stan przepływów; wynik w `kontrola/ostatnia.md`; zegar zapasowy pilnuje każdego terminu po 70 min zapasu i uruchamia najwyżej jeden aktualny raport |
 | `archiwum.yml` | Archiwum własne | codziennie 01:20 | dopisuje dzienne wiersze do `archiwum/*.csv` (commit `[skip ci]`) |
-| `wh_listy.yml` | Listy portfeli giełd | codziennie 05:47 | odświeża listę portfeli OKX z miesięcznego pliku giełdy (`konfig/wh_listy.json`, stan w `konfig/wh_listy_stan.json`, commit `[skip ci]`); listę przyjmuje tylko po kontrolach, a kontrola ostrzega, gdy odświeżenie zawodzi dłużej niż 7 dni |
+| `wh_listy.yml` | Listy portfeli giełd | codziennie 05:47 | odświeża listę portfeli jednej z giełd z jej miesięcznego pliku (`konfig/wh_listy.json`, stan w `konfig/wh_listy_stan.json`, commit `[skip ci]`); listę przyjmuje tylko po kontrolach, a kontrola ostrzega, gdy odświeżenie zawodzi dłużej niż 7 dni |
 | `straznik.yml` | Strażnik harmonogramów | poniedziałek 04:41 | gdy w repozytorium nie było commitu od ponad 30 dni, robi malutki commit aktywności (`kontrola/straznik.json`) — to główna ochrona przed wyłączeniem harmonogramów; próbuje też włączyć przepływy wyłączone przez GitHub |
-| `wh_listy_pdf.yml` | Listy portfeli giełd z PDF | codziennie 05:31 | czyta nowe raporty dowodu rezerw giełd (Bybit, KuCoin) i zapisuje listy portfeli w osobnym pliku `konfig/wh_listy_pdf.json` (stan w `konfig/wh_listy_pdf_stan.json`, commit `[skip ci]`); nowa lista tylko po twardych warunkach (test odtworzenia obecnej listy z jej PDF, data nowsza, liczba w przedziale, bez duplikatów, ≥ 90% starych adresów) — przy porażce zostaje dotychczasowa, a powód widać w kontroli; wyłącznik: zmienna repozytorium `WH_AUTO_OFF=1` |
+| `wh_listy_pdf.yml` | Listy portfeli giełd z PDF | codziennie 05:31 | czyta nowe raporty dowodu rezerw giełd i zapisuje listy portfeli w osobnym pliku `konfig/wh_listy_pdf.json` (stan w `konfig/wh_listy_pdf_stan.json`, commit `[skip ci]`); nowa lista tylko po twardych warunkach (test odtworzenia obecnej listy z jej PDF, data nowsza, liczba w przedziale, bez duplikatów, ≥ 90% starych adresów) — przy porażce zostaje dotychczasowa, a powód widać w kontroli; wyłącznik: zmienna repozytorium `WH_AUTO_OFF=1` |
 | `sondy.yml`, `sondy_v128.yml` | Sondy źródeł | tylko ręcznie | jednorazowe sprawdzenia nowych źródeł; nie są potrzebne do działania strony |
 
 Wszystkie przepływy używają przypiętego systemu `ubuntu-24.04` i zatwierdzonych wersji akcji — zmiana tylko świadomie, po teście.
@@ -32,14 +32,11 @@ Kolejne przebiegi nie nakładają się (`concurrency`), a nieudany przebieg kont
 Ustawia się je w GitHub: Settings → Secrets and variables → Actions. Brak sekretu nie zatrzymuje automatu — dane z tego źródła są wtedy oznaczone
 „brak” w zakładce Źródła (nigdy zerem). Wartość sekretu można w każdej chwili wymienić (np. po wygaśnięciu klucza) — nazwa zostaje ta sama.
 
-- Klucze danych: `SOSOVALUE_KEY`, `COINGECKO_KEY`, `FINNHUB_KEY`, `TWELVEDATA_KEY`, `COINMARKETCAP_KEY`, `FRED_KEY`, `EIA_KEY`, `BLS_KEY`, `BEA_KEY`,
-  `CENSUS_KEY`, `COINALYZE_KEY`, `BANXICO_TOKEN`, `EVDS_KEY`; z drugą dopuszczalną nazwą: `EODHD` albo `EODHD_KEY`, `MASSIVEPOLYGON` albo `MASSIVE_KEY`,
-  `TIINGO` albo `TIINGO_KEY`, `FINANCIALMODELINGPREP` albo `FMP_KEY`, `ALPHAVANTAGE` albo `ALPHAVANTAGE_KEY`, `ETHERSCAN` albo `ETHERSCAN_KEY`,
-  `CRYPTOPANIC` albo `CRYPTOPANIC_KEY`.
-- `SEC_CONTACT` — adres kontaktowy do nagłówka zapytań do urzędowego serwisu spółek giełdowych USA (wymóg tego serwisu); wartość nigdy nie trafia na stronę.
+- Klucze danych: ich nazwy i miejsca, w których się je zakłada, ma właściciel w spisie poza repozytorium.
+- `SEC_CONTACT` — adres kontaktowy do nagłówka zapytań do jednego z urzędowych serwisów (jego wymóg); wartość nigdy nie trafia na stronę.
 - `GITHUB_TOKEN` — tymczasowy token każdego przebiegu, nadawany przez GitHub (nie trzeba go tworzyć); każdy przepływ ma tylko uprawnienia, których potrzebuje.
 - Zmienne (Variables) — wyłączniki awaryjne, wpisuje się `1`: `ZEGAR_OFF` (cały zegar zapasowy), `ZEGAR_DZIENNE_OFF` (tylko zadania dzienne zegara),
-  `STRAZNIK_OFF` (strażnik), `STRAZNIK_RECZNIE` (strażnik włącza także przepływy wyłączone ręcznie), `KALSHI_OFF`, `WYCENA_BG_OFF`, `RWA_OFF`, `RWA_CHAIN_OFF`,
+  `STRAZNIK_OFF` (strażnik), `STRAZNIK_RECZNIE` (strażnik włącza także przepływy wyłączone ręcznie), `WYCENA_BG_OFF`, `RWA_OFF`, `RWA_CHAIN_OFF`,
   `RWA_EM_OFF` (wyłączają pojedyncze źródła). Pusta zmienna = działa normalnie.
 - Straż kluczy: przed każdą publikacją `narzedzia/straz_kluczy.py` sprawdza, czy wartość któregokolwiek sekretu nie znalazła się w plikach strony; znalezisko przerywa publikację.
 
@@ -49,7 +46,7 @@ Ustawia się je w GitHub: Settings → Secrets and variables → Actions. Brak s
   Nie leżą w repozytorium (są w `.gitignore`); ich ostatni stan trzyma pamięć Actions (`pamiec-danych`, przeżywa nieudaną publikację) oraz opublikowana strona.
   Zbieracz przy każdym przebiegu bierze nowszy z dwóch: z pamięci Actions albo z opublikowanej strony — dlatego chwilowa awaria źródła lub pamięci nie kasuje danych.
 - Archiwum własne: `archiwum/*.csv` i `archiwum/indeks.json` w repozytorium (zapis co dzień 01:20), tylko dane z domeny publicznej, otwartych licencji i nasze obliczenia.
-  Zawiera m.in. salda portfeli giełd, podaż stablecoinów, płynność Fed, przepływy TIC, pozycje CFTC, rentowności oraz dzienniki sygnałów (krypto, świat, surowce).
+  Zawiera m.in. salda portfeli giełd, podaż stablecoinów, płynność, przepływy, pozycje na kontraktach, rentowności oraz dzienniki sygnałów (krypto, świat, surowce).
 - Kontrola: `kontrola/ostatnia.md` (czytelny raport po polsku: werdykt, świeżość źródeł, zgodność liczb, stan przepływów i strażnika), `ostatnia.json`, `historia.json`, `zgodnosc.csv`.
 - Reguły sygnałów zarejestrowane z góry (przed wynikami) — katalog `docs/`: pliki `REGULY_*_PL.md` i ich sumy kontrolne `.sha256`. Suma SHA-256 dokumentu surowców jest też
   wpisana w kodzie zbieracza; test sprawdza, że dokument się nie zmienił. Sprawdzenie ręczne: `cd docs && shasum -a 256 -c REGULY_SUROWCE_2026-10-08_PL.md.sha256`.
