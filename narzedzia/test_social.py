@@ -192,6 +192,15 @@ if __name__ == '__main__':
     assert set(t.split('/')[0] for _, t in symulacja(0, 6, False, 'discord t3\ndiscord t20\n')['discord']) == {'t3', 't20'}
     # tekst na Discord: linki z https://, bez przypadkowego formatowania
     assert uklad.linki_discord('a_b *c* capitalflowai-app.github.io\n📲 x.com/capitalflowia · Crypto.com') == 'a\\_b \\*c\\* https://capitalflowai-app.github.io\n📲 https://x.com/capitalflowia · Crypto.com'
+    # etykiety cen na wykresie: kolejnosc jak na osi, bez nachodzenia, w kadrze
+    r = {}
+    k = (pathlib.Path(__file__).resolve().parent / 'wykres_krypto.py').read_text(encoding='utf8')
+    exec(k[k.index('def rozsun('):k.index('def swiece(')], r)
+    los = random.Random(od)
+    for _ in range(3000):
+        w = sorted([(los.uniform(0, 480), 24, 34, 1) for _ in range(los.randint(0, 6))] + [(los.uniform(0, 480), 27, 27, 3)])
+        y = r['rozsun'](w, 498)
+        assert y[0] >= w[0][1] - .01 and y[-1] <= 498 - w[-1][2] + .01 and all(b - a >= p[2] + q[1] - .01 for a, b, p, q in zip(y, y[1:], w, w[1:])), (w, y)
     # portale polecaja sie nawzajem, a zaproszenie na Discord liczy sie na X jako link
     assert uklad.waga_x('discord.gg/Tf5AcJsfjF') == 23 and all('discord.gg/' in sens.INNE[p] for p in ('telegram', 'instagram')) and 'discord.gg/' not in sens.INNE['discord']
     s = collections.Counter()

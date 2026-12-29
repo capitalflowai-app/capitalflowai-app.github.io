@@ -18,6 +18,17 @@ D = lambda v: f'${v:,.0f}'; M = lambda v: f'${v/1e6:,.0f}M' if v >= 1e6 else '<$
 teraz = U(o['czas'] * 1000); PILL = dm(o['czas'] * 1000) + teraz.strftime(', %Y'); CZAS = PILL + teraz.strftime(', %H:%M UTC')
 GR, RD, BL, YE = '#30D158', '#FF453A', '#0A84FF', '#FFD60A'
 W, H, LF, RT = 936, 540, 98, 148
+def rozsun(w, dol, gora=0):
+    """Etykiety obok wykresu: kolejnosc jak na osi ceny, bez nachodzenia, jak najblizej swoich miejsc. w: [(srodek, ile w gore, ile w dol, waga)] od gory."""
+    o = [0]
+    for (_, _, d, _), (_, g, _, _) in zip(w, w[1:]): o.append(o[-1] + d + g)
+    b = []  # grupy [srednia, waga, ile]: gdy kolejna wchodzi na poprzednia, lacza sie
+    for (y, _, _, m), p in zip(w, o):
+        b.append([y - p, m, 1])
+        while len(b) > 1 and b[-2][0] > b[-1][0]:
+            y2, m2, n2 = b.pop(); y1, m1, n1 = b.pop(); b.append([(y1 * m1 + y2 * m2) / (m1 + m2), m1 + m2, n1 + n2])
+    r = [y for y, _, n in b for _ in range(n)]
+    return [max(gora + w[0][1], min(dol - w[-1][2] - o[-1], y)) + p for y, p in zip(r, o)]
 def swiece(v, i0, lo, hi, strefy, linie=None, os=(), datyOs=()):
     S = v['S']; n = len(S); st = (W - LF - RT) / (n - i0); X = lambda i: LF + (i - i0 + .5) * st; Y = lambda p: 12 + (math.log(hi) - math.log(p)) / (math.log(hi) - math.log(lo)) * (H - 60); s = ''
     for p in os: s += f'<line x1="{LF}" x2="{W-RT}" y1="{Y(p):.1f}" y2="{Y(p):.1f}" stroke="#2c2c2e" stroke-width="2"/><text x="{LF-12}" y="{Y(p)+8:.1f}" text-anchor="end">${p//1000}k</text>'
@@ -30,11 +41,10 @@ def swiece(v, i0, lo, hi, strefy, linie=None, os=(), datyOs=()):
         f, i1 = linie
         for q in 'UL':
             L = f[q]; g = lambda i: math.exp(L['p'] + L['m'] * (i - L['i'])); s += f'<line x1="{X(f["a"]):.1f}" y1="{Y(g(f["a"])):.1f}" x2="{X(i1):.1f}" y2="{Y(g(i1)):.1f}" stroke="{BL}" stroke-width="5" stroke-linecap="round"/>'
-    y = [Y(z['p']) for z in strefy]
-    for z, q in zip(strefy, y): s += f'<text class="v" x="{W}" y="{q+2:.1f}" text-anchor="end">{D(z["p"])}</text><text x="{W}" y="{q+27:.1f}" text-anchor="end" style="font-size:21px">{z["n"]} tools</text>'
-    c = v['c']; yc = Y(c)
+    c = v['c']; yc = Y(c); et = sorted([(Y(z['p']), 24, 34, 1, z) for z in strefy] + [(yc, 27, 27, 3, None)], key=lambda e: e[0])
+    y = rozsun([e[:4] for e in et], H - 42); yt = next(q for e, q in zip(et, y) if e[4] is None)
+    for z, q in ((e[4], q) for e, q in zip(et, y) if e[4]): s += f'<text class="v" x="{W}" y="{q+2:.1f}" text-anchor="end">{D(z["p"])}</text><text x="{W}" y="{q+27:.1f}" text-anchor="end" style="font-size:21px">{z["n"]} tools</text>'
     s += f'<line x1="{LF}" x2="{W-RT+8}" y1="{yc:.1f}" y2="{yc:.1f}" stroke="#f5f5f7" stroke-width="2" stroke-dasharray="3 7"/>'
-    wol = lambda t: all(t + 22 < q - 32 or t - 22 > q + 36 for q in y); yt = min((t for t in range(22, H - 60) if wol(t)), key=lambda t: abs(t - yc))
     s += f'<rect x="{W-132}" y="{yt-22:.1f}" width="132" height="44" rx="8" fill="#f5f5f7"/><text x="{W-66}" y="{yt+9:.1f}" text-anchor="middle" style="fill:#000;font-weight:700;font-size:26px">{D(c)}</text>'
     for i, a in datyOs: s += f'<text x="{X(i):.1f}" y="{H-8}" text-anchor="{a}">{dm(S[i][0])}</text>'
     return s, X, Y
