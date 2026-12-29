@@ -171,7 +171,13 @@
      "co": "kanaly",
      "link": "https://twitter.com/Capitalflowia/status/2137814457317212309"
     }
-   ]
+   ],
+   "zamiar": {
+    "tekst": "🇬🇧 Asian stocks rise after a weaker day in the US\n🇵🇱 Giełdy w Azji rosną po słabszym dniu w USA\n\n29.12.2026 · Not investment advice · To nie porada inwestycyjna\n#Stocks #Giełda",
+    "kiedy": "2026-12-29T09:04:45.739023+00:00",
+    "co": "2026-12-29-0744-asian-stocks-rise-after-a-weaker-day-in-",
+    "nowina": 1
+   }
   },
   "instagram": {
    "tematy": {
@@ -236,6 +242,6 @@
   "od": "2026-12-29T08:18:37.430177+00:00"
  },
  "buffer": {
-  "2026-12-29": 5
+  "2026-12-29": 7
  }
 }
