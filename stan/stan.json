@@ -190,15 +190,20 @@
      "link": "https://www.instagram.com/p/DhhjWQBlvFL/"
     }
    ]
+  },
+  "discord": {
+   "tematy": {},
+   "posty": []
   }
  },
  "bledy": {},
  "klucze": {
   "jest": {
    "telegram": true,
-   "buffer": true
+   "buffer": true,
+   "discord": false
   },
-  "od": "2026-12-29T07:34:04.514099+00:00"
+  "od": "2026-12-29T07:54:57.251614+00:00"
  },
  "buffer": {
   "2026-12-29": 5
