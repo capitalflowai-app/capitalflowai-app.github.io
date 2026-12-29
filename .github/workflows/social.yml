@@ -2,6 +2,7 @@ name: Social media (Instagram, X, Telegram)
 
 # v837: publikuje grafiki z danych strony na kanałach projektu. Skrypty i zapis wysłanych postów są w gałęzi „social” (narzedzia/social.py: zasady i limity).
 # Zwykle budzi je budzik.py po przebiegu „Strona i dane”; gdy nie pora na post, zadanie kończy się po kilku sekundach. Bez klucza portal jest pomijany.
+# v839: także serwer Discord projektu (klucz to adres webhooka jednego kanału).
 # Zawsze zielone: błędy trafiają do zapisu w gałęzi „social”, bez e-maili. Wyłącznik: zmienna repozytorium SOCIAL_OFF=1 albo plik STOP w gałęzi.
 on:
   schedule:
@@ -35,6 +36,7 @@ jobs:
         env:
           TELEGRAM_KEY: ${{ secrets.TELEGRAM_KEY }}
           BUFFER_KEY: ${{ secrets.BUFFER_KEY }}
+          DISCORD_KEY: ${{ secrets.DISCORD_KEY }}
         run: echo "teraz=$(python3 social/narzedzia/social.py pora)" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v7
         if: steps.pora.outputs.teraz == 'tak'
@@ -50,6 +52,7 @@ jobs:
         env:
           TELEGRAM_KEY: ${{ secrets.TELEGRAM_KEY }}
           BUFFER_KEY: ${{ secrets.BUFFER_KEY }}
+          DISCORD_KEY: ${{ secrets.DISCORD_KEY }}
         run: |
           git -C social config user.name 'CapitalFlowAI social'
           git -C social config user.email '41898282+github-actions[bot]@users.noreply.github.com'

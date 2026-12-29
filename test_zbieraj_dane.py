@@ -88526,7 +88526,7 @@ class SocialV837(unittest.TestCase):
     def test_przeplyw(self):
         with open(os.path.join(self.ROOT, '.github', 'workflows', 'social.yml'), encoding='utf-8') as f:
             y = f.read()
-        self.assertEqual(sorted(set(re.findall(r'secrets\.(\w+)', y))), ['BUFFER_KEY', 'TELEGRAM_KEY'], 'tylko klucze kanałów')
+        self.assertEqual(sorted(set(re.findall(r'secrets\.(\w+)', y))), ['BUFFER_KEY', 'DISCORD_KEY', 'TELEGRAM_KEY'], 'tylko klucze kanałów')
         self.assertIn('\npermissions: {}\n', y); self.assertEqual(re.findall(r'^      (\w+): (?:write|read)\b', y, re.M), ['contents'], 'nic ponad zapis stanu')
         self.assertIn('group: social\n  cancel-in-progress: false', y, 'jeden przebieg naraz, bez przerywania w połowie wysyłania')
         self.assertIn('    continue-on-error: true\n', y, 'awaria portalu nie wysyła e-maila'); self.assertIn("vars.SOCIAL_OFF != '1'", y, 'wyłącznik')
