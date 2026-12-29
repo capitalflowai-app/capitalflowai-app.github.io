@@ -1,4 +1,4 @@
-{"v": 1, "at": "2026-12-29T14:05:44+00:00",
+{"v": 1, "at": "2026-12-29T15:13:51+00:00",
 "p": {
 "aukcje/last/*/accepted_bln": {"w": 100},
 "aukcje/last/*/btc": {"w": 100},
@@ -623,7 +623,7 @@
 "gieldy/cex/rows/*/name": {"w": 100},
 "gieldy/cex/rows/*/oi": {"w": 18},
 "gieldy/cex/rows/*/slug": {"w": 91},
-"gieldy/cex/rows/*/spot": {"w": 67},
+"gieldy/cex/rows/*/spot": {"w": 69},
 "gospodarki/*/*/q": {"w": 100},
 "gospodarki/*/*/y": {"w": 100},
 "gospodarki/*/AT": {"w": 20},
