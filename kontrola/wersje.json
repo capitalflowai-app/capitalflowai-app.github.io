@@ -15,8 +15,13 @@
   }
  ],
  "kandydat": {
+  "odcisk": "a08a84f3737e6361",
+  "commit": "0bf5a13fbcc1e0aaae741a01be6fcec300ffc45a",
+  "strona_at": "2026-12-29T08:08:58+00:00"
+ },
+ "poprzednia": {
   "odcisk": "06250b3b56268c21",
   "commit": "9fdfeea49a78228db94d6b94a520cb503ebc6e74",
-  "strona_at": "2026-12-29T07:10:56+00:00"
+  "at": "2026-12-29T07:10:56+00:00"
  }
 }
