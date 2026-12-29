@@ -90108,9 +90108,52 @@ class TestV612StronySeo(unittest.TestCase):
         head = h[:h.index('</head>')]
         ld = head[head.index('<script type="application/ld+json">') + 35:]; ld = json.loads(ld[:ld.index('</script>')])
         self.assertEqual(ld['@type'], 'WebSite'); self.assertEqual(ld['url'], 'https://capitalflowai-app.github.io/')
-        self.assertEqual(h.count('<noscript>'), 1); self.assertIn('href="/pl/przeplywy-etf-bitcoin/"', h)
+        self.assertEqual(h.count('<noscript>'), 0, 'v842: opis jest zwykłym tekstem'); self.assertIn('href="/pl/przeplywy-etf-bitcoin/"', h)
         sw = open(os.path.join(self.ROOT, 'sw.js'), encoding='utf-8').read()
         self.assertNotIn("'pl/", sw, 'strony tematyczne idą prosto z sieci (Service Worker ich nie przechwytuje)')
+
+
+class TestV842BezJavaScriptu(TestV612StronySeo):
+    """v842: strona główna bez JavaScriptu ma opis, datę danych i bieżące liczby (PL i EN); kontrola dzienna zgłasza ich brak."""
+    test_mapa_strony = test_wpiecie_w_strone_i_wydanie = None
+
+    def _glowna(self, dane=None):
+        d = self._site(dane if dane is not None else dict(self.DANE, meta={'at': '2026-12-18T22:50:11+00:00'}))
+        with open(os.path.join(self.ROOT, 'index.html'), encoding='utf-8') as f, open(os.path.join(d, 'index.html'), 'w', encoding='utf-8') as g:
+            g.write(f.read())
+        return d
+
+    @staticmethod
+    def _tekst(h):
+        import re
+        t = re.sub(r'<(script|style|noscript)\b.*?</\1>|<!--.*?-->', ' ', h[h.index('<body'):], flags=re.S)
+        return ' '.join(re.sub(r'<[^>]+>', ' ', t).split())
+
+    def test_opis_data_i_liczby(self):
+        d = self._glowna(); self._mod().zbuduj(d, '2026-12-18'); h = self._czytaj(d, 'index.html'); t = self._tekst(h)
+        self.assertTrue(t.startswith('CapitalFlowAI — gdzie płynie kapitał? Bezpłatna strona'), 'opis jest pierwszym tekstem strony')
+        self.assertIn('Dane odświeżone: 18 grudnia 2026, 23:50 czasu polskiego.', t); self.assertIn('Data refreshed: December 18, 2026, 23:50 Polish time.', t)
+        self.assertIn('10 na 100 — skrajny strach', t); self.assertIn('10 out of 100 — extreme fear', t); self.assertIn('To opis danych, nie porada inwestycyjna.', t)
+        self.assertNotIn('Bybit', t[:t.index('Co jest na stronie')], 'bez wyliczania giełd'); self.assertGreater(len(t.split()), 450)
+        o = open(os.path.join(self.ROOT, 'index.html'), encoding='utf-8').read()
+        self.assertEqual(o[:o.index('id="bez-js"')], h[:h.index('id="bez-js"')]); self.assertEqual(o[o.index('Co jest na stronie'):o.index('id="bj-czas-en"')], h[h.index('Co jest na stronie'):h.index('id="bj-czas-en"')])
+
+    def test_bez_danych_i_bez_miejsca(self):
+        d = self._glowna({}); m = self._mod(); m.zbuduj(d, '2026-12-18'); t = self._tekst(self._czytaj(d, 'index.html'))
+        self.assertIn('Dane odświeżone: 18 grudnia 2026, 01:00', t); self.assertIn('Pieniądz na świecie (M2)', t); self.assertNotIn(' 0 ', t[:t.index('Co jest na stronie')])
+        with open(os.path.join(d, 'index.html'), 'w', encoding='utf-8') as f:
+            f.write('<body>bez opisu</body>')
+        m.zbuduj(d, '2026-12-18'); self.assertEqual(self._czytaj(d, 'index.html'), '<body>bez opisu</body>', 'zapis w całości albo wcale'); self.assertFalse(os.path.exists(os.path.join(d, 'index.html.tmp')))
+
+    def test_kontrola_dzienna(self):
+        import datetime, importlib.util
+        sp = importlib.util.spec_from_file_location('kontrola_v842', os.path.join(self.ROOT, 'narzedzia', 'kontrola.py')); k = importlib.util.module_from_spec(sp); sp.loader.exec_module(k)
+        d = self._glowna(); self._mod().zbuduj(d, '2026-12-18'); h = self._czytaj(d, 'index.html'); T = lambda g: datetime.datetime(2026, 12, 18, 22, 50, tzinfo=datetime.timezone.utc) + datetime.timedelta(hours=g)
+        o = open(os.path.join(self.ROOT, 'index.html'), encoding='utf-8').read()
+        import re
+        pusta = re.sub(r'<div id="bez-js">.*?</div>\n</div>', '<noscript><p>opis</p></noscript>', o, flags=re.S)
+        for tresc, g, opis in ((h, 1, None), (h, 7, 'sprzed 7 godz.'), (o, 1, 'nie ma daty'), (pusta, 1, 'prawie pusta'), ('', 1, 'prawie pusta')):
+            R = {'strona': {}, 'uwagi': []}; k.bez_js_kontrola(tresc.encode(), R, T(g)); self.assertEqual(len(R['uwagi']), 1 if opis else 0, opis); self.assertIn(opis or 'opis i data', R['strona']['bez_js'])
 
 
 class TestV613IndexNow(unittest.TestCase):

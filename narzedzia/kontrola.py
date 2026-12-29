@@ -18007,6 +18007,24 @@ def csp_kontrola(body, R):
         R['uwagi'].append(f'ochrona strony przed cudzym kodem: {b}')
 
 
+def bez_js_kontrola(body, R, teraz=None):
+    """v842: programy bez JavaScriptu (część AI, podglądy linków) mają widzieć na stronie głównej opis, datę i liczby. Brak opisu, mało tekstu albo data starsza niż 6 godzin = uwaga."""
+    h = (body if isinstance(body, bytes) else b'').decode('utf-8', 'replace')
+    t = re.sub(r'<(script|style|noscript)\b.*?</\1>|<!--.*?-->', ' ', h[max(0, h.find('<body')):], flags=re.S)
+    slow = len(re.sub(r'<[^>]+>', ' ', t).split()); d = re.search(r'id="bj-czas-pl">[^<]*<time datetime="(\d{4}-\d\d-\d\dT\d\d:\d\d)Z"', t); b = None
+    if 'id="bez-js"' not in t or slow < 300:
+        b = f'strona główna prawie pusta bez JavaScriptu ({slow} słów)'
+    elif not d:
+        b = 'opis bez JavaScriptu nie ma daty danych ani liczb'
+    else:
+        w = ((teraz or NOW) - dt.datetime.fromisoformat(d[1] + '+00:00')).total_seconds() / 3600
+        if w > 6:
+            b = f'opis bez JavaScriptu ma datę sprzed {w:.0f} godz.'
+    R['strona']['bez_js'] = b or f'opis i data ({slow} słów)'
+    if b:
+        R['uwagi'].append(b)
+
+
 def slownik_en_kontrola(body, R, pobierz=None):
     """v659: gdy opublikowana strona ma angielski słownik w osobnym pliku (slownik-en.js?v=…), plik musi się pobierać i mieć treść; inaczej uwaga (angielska wersja pokazuje polskie teksty).
     Strona bez tego pliku (podział przy publikacji odmówił) działa w całości — bez uwagi, tylko wpis."""
@@ -18037,6 +18055,7 @@ def kontrola():
         R['strona'] = {'http': st, 'bajty': len(body), 'ms': ms, 'ok': ok}
         slownik_en_kontrola(body, R)
         csp_kontrola(body, R)   # v793
+        bez_js_kontrola(body, R)   # v842
         if not ok:
             R['bledy'].append(f'strona główna: HTTP {st}, {len(body)} B')
     except Exception as e:  # noqa

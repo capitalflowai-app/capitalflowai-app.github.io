@@ -6,7 +6,7 @@ liczbami i datą, tabelka, odnośnik do pełnej karty w aplikacji, dane struktur
 Do tego strony zbiorcze /pl/ i /en/ oraz pełna mapa strony (sitemap.xml) z datami zmian.
 Zasady jak na stronie: bez nazw dostawców danych, bez porad („kup” / „sprzedaj”), brak liczby = „—” albo zdanie „dane chwilowo niedostępne” (nigdy zero).
 Błąd tematu = strona bez liczb (adres zostaje — stałe adresy są ważne dla wyszukiwarek). Użycie: strony_seo.py <katalog_wydania> [dzień RRRR-MM-DD]."""
-import datetime, html, json, os, sys
+import datetime, html, json, os, re, sys
 
 BASE = 'https://capitalflowai-app.github.io'
 JEZ = ('pl', 'en')
@@ -1453,6 +1453,42 @@ def narzedzia_odnosniki(site, N):
                 f.write(h.replace(NARZ_ZNAK, ''.join(f'<li><a href="{B[lang]}">{E(X[lang]["h"])}</a></li>' for B, X, _ in N if B is not A)))
 
 
+def glowna_bez_js(site):
+    """v842: strona główna dla programów bez JavaScriptu: do opisu w index.html (#bez-js) wpisuje czas danych i po jednym zdaniu z bieżącą liczbą na temat. Zwraca liczbę zdań z liczbami.
+    Temat bez danych = sam odnośnik; brak miejsca na wpis = wyjątek i zostaje opis stały z repozytorium (zapis w całości albo wcale)."""
+    p = os.path.join(site, 'index.html')
+    with open(p, encoding='utf-8') as f:
+        h = f.read()
+    try:
+        at = datetime.datetime.fromisoformat((_j(site, 'meta') or {}).get('at')).astimezone(datetime.timezone.utc).replace(tzinfo=None)
+    except (TypeError, ValueError):
+        at = TERAZ
+    pl, ile = _czas_pl(at), 0
+    for lang in JEZ:
+        W = []
+        for slug, f, _, opisy in TEMATY:
+            try:
+                zd = f(site, lang)['tekst'][0]; ile += 1
+                if slug == 'wieloryby-bitcoin':   # bez wyliczania giełd: samo „ile razem”
+                    zd = re.sub(r'^.*?(?:Razem|Together they) ', {'pl': 'Największe portfele giełd razem ', 'en': 'The largest exchange wallets together '}[lang], zd)
+                n1 = opisy[lang][1]
+                zd = E(zd[len(n1):] if zd.startswith(n1 + ' (') else ': ' + zd)   # bez powtarzania tytułu
+            except Exception:
+                zd = ''
+            W.append(f'<li><a href="{adres(slug, lang)}">{E(opisy[lang][1])}</a>{zd}</li>')
+        g = f'{pl.hour:02d}:{pl.minute:02d}'
+        czas = (f'Dane odświeżone: <time datetime="{at.isoformat(timespec="minutes")}Z">{dzien(pl.date(), lang)}, {g}</time> czasu polskiego.' if lang == 'pl'
+                else f'Data refreshed: <time datetime="{at.isoformat(timespec="minutes")}Z">{dzien(pl.date(), lang)}, {g}</time> Polish time.')
+        for wz, nowe in ((rf'(<p id="bj-czas-{lang}">).*?(</p>)', czas), (rf'(<ul id="bj-l-{lang}">).*?(</ul>)', ''.join(W))):
+            h, n = re.subn(wz, lambda m, t=nowe: m[1] + t + m[2], h, flags=re.S)
+            if n != 1:
+                raise ValueError(f'{n} miejsc na opis bez JavaScriptu ({lang})')
+    with open(p + '.tmp', 'w', encoding='utf-8') as f:
+        f.write(h)
+    os.replace(p + '.tmp', p)
+    return ile
+
+
 SPRAWDZONE = ('pieniadz-na-swiecie-m2', 'inflacja-na-swiecie', 'kapital-do-polski', 'kalendarz-ekonomiczny')   # v742: liczby miesięczne albo terminy — przy tytule dzień sprawdzenia; miesiąc danych jest w tekście
 
 
@@ -1542,6 +1578,11 @@ def zbuduj(site, dzis=None):
                  '<title>Nie ma takiej strony · Page not found | CapitalFlowAI</title><style>' + CSS + '</style></head><body><main><h1>Nie ma takiej strony · Page not found</h1>'
                  '<p><a href="/">CapitalFlowAI — strona główna</a> · <a href="/?lang=en">home page (English)</a></p>'
                  '<p><a href="/pl/">Tematy</a> · <a href="/en/">Topics</a></p></main></body></html>\n')
+    if os.path.isfile(os.path.join(site, 'index.html')):
+        try:
+            print(f'v842: opis strony głównej bez JavaScriptu ({glowna_bez_js(site)} zdań z liczbami)')
+        except Exception as e:
+            print(f'::warning title=opis bez JavaScriptu::zostaje opis stały — {e}')
     return z_liczbami
 
 

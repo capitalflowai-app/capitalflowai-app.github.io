@@ -43404,3 +43404,14 @@ test('v840: stopka z czterema kontami — zastrzeżenie TRENDÓW od lewej, okien
   assert.ok(html.includes('.dz-cal .dz-cd:lang(en){width:56px}'), 'angielskie „tomorrow” nie nachodzi na godzinę');
   assert.notEqual(D.pl['soc.tg'], D.en['soc.tg']); assert.notEqual(D.pl['soc.dc'], D.en['soc.dc']);
 });
+
+test('v842: strona główna bez JavaScriptu nie jest pusta — zwykły opis PL i EN na początku, schowany, gdy JavaScript działa', () => {
+  const b = html.slice(html.indexOf('<body')), i = b.indexOf('<div id="bez-js">'), o = b.slice(i, b.indexOf('\n</div>\n</div>', i));
+  assert.ok(i > 0 && !b.slice(b.indexOf('>') + 1, i).replace(/<!--[^]*?-->/g, '').trim() && !html.includes('<noscript'), 'pierwszy element strony, nie w noscript');
+  const t = o.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+  for (const s of ['gdzie płynie kapitał?', 'nie porada inwestycyjna', 'Skontaktuj się', 'where is capital flowing?', 'not investment advice', 'TOP 10 i TOP 100', '⟲ przywraca widok', '▲ to wzrost, ▼ to spadek']) assert.ok(t.includes(s), s);
+  for (const l of ['pl', 'en']) assert.ok(o.includes('<p id="bj-czas-' + l + '">') && o.includes('<ul id="bj-l-' + l + '">'), 'miejsce na datę i liczby: ' + l);
+  assert.ok(t.split(' ').length > 300 && !/<(script|img|iframe)|https?:|style=| on[a-z]+=/.test(o));
+  const k = html.indexOf("document.documentElement.classList.add('js')"); assert.ok(k > 0 && k < html.indexOf('<style>'), 'klasa .js przed arkuszem — bez mignięcia opisu');
+  assert.ok(html.includes('.js #bez-js{display:none}'));
+});
