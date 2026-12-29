@@ -97,6 +97,12 @@
      "odcisk": "1e5294fde975e1bc5e58",
      "grupa": "obligacje",
      "link": "https://t.me/capitalflowia/40"
+    },
+    "inflacja": {
+     "kiedy": "2026-12-29T07:07:15.963738+00:00",
+     "odcisk": "d1c1331f14684481da88",
+     "grupa": "stopy",
+     "link": "https://t.me/capitalflowia/42"
     }
    },
    "posty": [
@@ -119,15 +125,13 @@
      "kiedy": "2026-12-28T21:07:30.677994+00:00",
      "co": "obligacje",
      "link": "https://t.me/capitalflowia/40"
+    },
+    {
+     "kiedy": "2026-12-29T07:07:15.963690+00:00",
+     "co": "inflacja",
+     "link": "https://t.me/capitalflowia/42"
     }
-   ],
-   "zamiar": {
-    "tekst": "🇬🇧 Prices in November compared with a year earlier. US: 3.7%, Euro area: 3.7%, Poland: 3.1%.\n💡 Savings that grow more slowly than prices buy less every year.\n\n🇵🇱 Ceny, listopad 2026, w porównaniu z tym samym miesiącem rok wcześniej. USA: 3,7%, strefa euro: 3,7%, Polska: 3,1%.\n💡 Oszczędności, które rosną wolniej niż ceny, co roku kupują mniej.\n\n📅 11.2026\ncapitalflowai-app.github.io\nNot investment advice · To nie porada inwestycyjna\n\n📲 instagram.com/capitalflowia · x.com/capitalflowia\n#Inflation #Inflacja #Savings #Oszczędzanie #Economy",
-    "kiedy": "2026-12-29T07:07:11.799044+00:00",
-    "co": "inflacja",
-    "odcisk": "d1c1331f14684481da88",
-    "grupa": "stopy"
-   }
+   ]
   },
   "x": {
    "tematy": {
