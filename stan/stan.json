@@ -103,6 +103,12 @@
      "odcisk": "d1c1331f14684481da88",
      "grupa": "stopy",
      "link": "https://t.me/capitalflowia/42"
+    },
+    "sektory": {
+     "kiedy": "2026-12-29T08:18:43.698985+00:00",
+     "odcisk": "1860953de13f03887deb",
+     "grupa": "przeplywy",
+     "link": "https://t.me/capitalflowia/48"
     }
    },
    "posty": [
@@ -130,15 +136,13 @@
      "kiedy": "2026-12-29T07:07:15.963690+00:00",
      "co": "inflacja",
      "link": "https://t.me/capitalflowia/42"
+    },
+    {
+     "kiedy": "2026-12-29T08:18:43.698972+00:00",
+     "co": "sektory",
+     "link": "https://t.me/capitalflowia/48"
     }
-   ],
-   "zamiar": {
-    "tekst": "🇬🇧 US sector funds, from Dec 18 to Dec 24. Most money in: Health care, +$887M. Most money out: Finance, −$1,558M.\n💡 This shows where investors put money now. It does not promise that prices there will rise.\n\n🇵🇱 Fundusze sektorów w USA, od 18 gru do 24 gru. Największy napływ: Ochrona zdrowia, +887 mln USD. Największy odpływ: Finanse, −1 558 mln USD.\n💡 Widać, gdzie inwestorzy wpłacają pieniądze teraz. To nie obietnica, że ceny tam wzrosną.\n\n📅 24.12.2026\ncapitalflowai-app.github.io\nNot investment advice · To nie porada inwestycyjna\n\n📲 instagram.com/capitalflowia · x.com/capitalflowia · discord.gg/Tf5AcJsfjF\n#WallStreet #Giełda #ETF #Investing #Inwestowanie",
-    "kiedy": "2026-12-29T08:18:41.464484+00:00",
-    "co": "sektory",
-    "odcisk": "1860953de13f03887deb",
-    "grupa": "przeplywy"
-   }
+   ]
   },
   "x": {
    "tematy": {
