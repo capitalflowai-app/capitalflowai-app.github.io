@@ -6,7 +6,7 @@ os.environ['SOCIAL_BEZ_GITA'] = '1'
 os.environ['GITHUB_ACTIONS'] = '1'
 os.environ['TELEGRAM_KEY'] = os.environ['BUFFER_KEY'] = os.environ['DISCORD_KEY'] = 'proba'
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-import portale as P, social as S, uklad
+import portale as P, sens, social as S, uklad
 
 # tyle tematow i taki rytm nowych danych jak w tematy.py: codzienne, tygodniowe i miesieczne
 RYTM = [(g, h) for h, w in ((24, ['akcje', 'waluty', 'obligacje', 'krypto', 'krypto', 'krypto', 'krypto', 'krypto', 'surowce', 'krypto', 'krypto']), (48, ['gospodarka', 'nauka']),
@@ -192,6 +192,8 @@ if __name__ == '__main__':
     assert set(t.split('/')[0] for _, t in symulacja(0, 6, False, 'discord t3\ndiscord t20\n')['discord']) == {'t3', 't20'}
     # tekst na Discord: linki z https://, bez przypadkowego formatowania
     assert uklad.linki_discord('a_b *c* capitalflowai-app.github.io\n📲 x.com/capitalflowia · Crypto.com') == 'a\\_b \\*c\\* https://capitalflowai-app.github.io\n📲 https://x.com/capitalflowia · Crypto.com'
+    # portale polecaja sie nawzajem, a zaproszenie na Discord liczy sie na X jako link
+    assert uklad.waga_x('discord.gg/Tf5AcJsfjF') == 23 and all('discord.gg/' in sens.INNE[p] for p in ('telegram', 'instagram')) and 'discord.gg/' not in sens.INNE['discord']
     s = collections.Counter()
     for z in range(od, od + N):
         w = symulacja(z)

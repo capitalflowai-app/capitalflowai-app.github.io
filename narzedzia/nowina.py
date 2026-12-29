@@ -21,6 +21,5 @@ def tekst(d, portal):
             if uklad.waga_x(s) <= uklad.LIMIT_X:
                 return s
         raise ValueError('tekst na X jest za dlugi')
-    inne = '📲 X + Telegram: @capitalflowia' if portal == 'instagram' else '📲 instagram.com/capitalflowia · x.com/capitalflowia' + (' · t.me/capitalflowia' if portal == 'discord' else '')
-    s = f'🇬🇧 {d["en"]["tekst"]}\n\n🇵🇱 {d["pl"]["tekst"]}\n\n📅 {", ".join(d["nazwy"])}, {dz}\n{uklad.STRONA}\n{uklad.NIE_PORADA}\n\n{inne}\n{" ".join(h[:5])}'
+    s = f'🇬🇧 {d["en"]["tekst"]}\n\n🇵🇱 {d["pl"]["tekst"]}\n\n📅 {", ".join(d["nazwy"])}, {dz}\n{uklad.STRONA}\n{uklad.NIE_PORADA}\n\n{sens.INNE[portal]}\n{" ".join(h[:5])}'
     return uklad.linki_discord(s) if portal == 'discord' else s

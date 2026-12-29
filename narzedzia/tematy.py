@@ -7,7 +7,7 @@ Kazdy temat zwraca: odcisk danych (nowy odcisk = nowy post), teksty i grafiki. B
 import datetime as dt, json, pathlib, re, subprocess, sys, tempfile, time, zoneinfo
 
 import grafiki_telegram as g
-import uklad
+import sens, uklad
 
 TU = pathlib.Path(__file__).resolve().parent
 URL = 'https://capitalflowai-app.github.io/data/'
@@ -890,14 +890,14 @@ def slowko(plik):
 # --- portale polecaja sie nawzajem ---
 @temat('kanaly', 330, 'kanaly')
 def kanaly(plik):
-    en, pl = (('Instagram', 'A few charts a day, explained simply'), ('X', 'Short facts all day long'), ('Telegram', 'Everything first, plus world news')), (('Instagram', 'Kilka wykresów dziennie, prosto wyjaśnionych'), ('X', 'Krótkie fakty przez cały dzień'), ('Telegram', 'Wszystko najwcześniej i wiadomości ze świata'))
+    en, pl = (('Instagram', 'A few charts a day, explained simply'), ('X', 'Short facts all day long'), ('Telegram', 'Everything first, plus world news'), ('Discord', 'A Polish community where you can talk')), (('Instagram', 'Kilka wykresów dziennie, prosto wyjaśnionych'), ('X', 'Krótkie fakty przez cały dzień'), ('Telegram', 'Wszystko najwcześniej i wiadomości ze świata'), ('Discord', 'Polska społeczność, w której można porozmawiać'))
     dz = TERAZ.astimezone(zoneinfo.ZoneInfo('Europe/Warsaw')).date()
-    r = lambda w: ''.join(f'<div style="border:2px solid #2c2c2e;border-radius:26px;padding:26px 34px"><div style="font-size:42px;font-weight:700">{g.esc(a)} <span style="color:#0A84FF">@capitalflowia</span></div><div style="font-size:32px;color:#c7c7cc;margin-top:8px">{g.esc(b)}</div></div>' for a, b in w)
+    r = lambda w: ''.join(f'<div style="border:2px solid #2c2c2e;border-radius:24px;padding:15px 32px"><div style="font-size:39px;font-weight:700">{g.esc(a)} <span style="color:#0A84FF">{sens.DISCORD if a == "Discord" else "@capitalflowia"}</span></div><div style="font-size:30px;color:#c7c7cc;margin-top:4px">{g.esc(b)}</div></div>' for a, b in w)
     if plik:
-        dwie(plik, (de(dz), 'Where money goes, in pictures', 'Follow the channel you like best. The name is the same everywhere.', r(en)),
-             (dp(dz), 'Dokąd płyną pieniądze, w obrazkach', 'Obserwuj tam, gdzie Ci wygodnie. Nazwa jest wszędzie ta sama.', r(pl)))
-    return [str(dz)], tekst('CapitalFlowAI shows where the world’s money goes. Find us on Instagram, X and Telegram.', 'CapitalFlowAI pokazuje, dokąd płyną pieniądze na świecie. Jesteśmy na Instagramie, X i Telegramie.', dd(dz),
-        'Where does the world’s money go? See it in pictures.| Also on Instagram and Telegram: @capitalflowia', 'Dokąd płyną pieniądze? Zobacz w obrazkach.| Też na Instagramie i Telegramie: @capitalflowia')
+        dwie(plik, (de(dz), 'Where money goes, in pictures', 'Pick the place you like best.', r(en)),
+             (dp(dz), 'Dokąd płyną pieniądze, w obrazkach', 'Wybierz miejsce, które Ci pasuje.', r(pl)))
+    return [str(dz)], tekst('CapitalFlowAI shows where the world’s money goes. Find us on Instagram, X, Telegram and Discord.', 'CapitalFlowAI pokazuje, dokąd płyną pieniądze na świecie. Jesteśmy na Instagramie, X, Telegramie i Discordzie.', dd(dz),
+        'Where does the world’s money go? See it in pictures.| Also: Instagram, Telegram, Discord', 'Dokąd płyną pieniądze? Zobacz w obrazkach.| Też: Instagram, Telegram, ' + sens.DISCORD)
 
 
 if __name__ == '__main__':

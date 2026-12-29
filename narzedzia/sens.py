@@ -3,7 +3,12 @@
 SENS to wyjasnienie, nigdy porada, prognoza ani obietnica zysku. HASZ: najwyzej 5 (limit Instagrama), na X ida pierwsze dwa.
 """
 NAGL = ('What it means for your money', 'Co to znaczy dla Twoich pieniędzy')
-KANALY = 'Instagram · X · Telegram: @capitalflowia'
+DISCORD = 'discord.gg/Tf5AcJsfjF'  # stale zaproszenie na serwer projektu (Peter, 29.12.2026)
+KANALY = f'Instagram · X · Telegram: @capitalflowia · {DISCORD}'
+# polecenie pozostalych kanalow na koncu posta (na X nie ma na to miejsca, tam robi to temat „kanaly”)
+INNE = {'telegram': f'📲 instagram.com/capitalflowia · x.com/capitalflowia · {DISCORD}',
+        'instagram': f'📲 X + Telegram: @capitalflowia · Discord: {DISCORD}',
+        'discord': '📲 instagram.com/capitalflowia · x.com/capitalflowia · t.me/capitalflowia'}
 
 SENS = {
     'gieldy': ('If all your money is in one market, its bad week is your bad week too.', 'Gdy wszystkie pieniądze są na jednej giełdzie, jej zły tydzień jest też Twoim złym tygodniem.'),

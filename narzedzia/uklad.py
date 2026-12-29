@@ -10,8 +10,8 @@ LIMIT_X = 280
 
 def waga_x(t):
     """Dlugosc wedlug X: link to 23, emoji i czesc znakow licza sie podwojnie."""
-    n = len(re.findall(r'(?:https?://)?(?:[a-z0-9-]+\.)+(?:io|com|me)\b(?:/\S*)?', t))
-    t = re.sub(r'(?:https?://)?(?:[a-z0-9-]+\.)+(?:io|com|me)\b(?:/\S*)?', '', t)
+    n = len(re.findall(r'(?:https?://)?(?:[a-z0-9-]+\.)+(?:io|com|me|gg)\b(?:/\S*)?', t))
+    t = re.sub(r'(?:https?://)?(?:[a-z0-9-]+\.)+(?:io|com|me|gg)\b(?:/\S*)?', '', t)
     t = re.sub(r'[\U0001F1E6-\U0001F1FF]{2}', '\U0001F600', t)  # flaga to jedno emoji
     return 23 * n + sum(1 if ord(c) <= 4351 or 8192 <= ord(c) <= 8205 or 8208 <= ord(c) <= 8223 or 8242 <= ord(c) <= 8247 else 2 for c in t)
 
@@ -29,7 +29,7 @@ def _dlugi(n, x, inne, ile):
 
 
 def telegram(n, x):
-    return _dlugi(n, x, '📲 instagram.com/capitalflowia · x.com/capitalflowia', 5)
+    return _dlugi(n, x, sens.INNE['telegram'], 5)
 
 
 def linki_discord(t):
@@ -39,11 +39,11 @@ def linki_discord(t):
 
 
 def discord(n, x):
-    return linki_discord(_dlugi(n, x, '📲 instagram.com/capitalflowia · x.com/capitalflowia · t.me/capitalflowia', 5))
+    return linki_discord(_dlugi(n, x, sens.INNE['discord'], 5))
 
 
 def instagram(n, x):
-    return _dlugi(n, x, '📲 X + Telegram: @capitalflowia', 5)
+    return _dlugi(n, x, sens.INNE['instagram'], 5)
 
 
 def x(n, x):
