@@ -1,4 +1,4 @@
-{"v": 1, "at": "2026-12-29T17:40:45+00:00",
+{"v": 1, "at": "2026-12-29T18:50:39+00:00",
 "p": {
 "aukcje/last/*/accepted_bln": {"w": 100},
 "aukcje/last/*/btc": {"w": 100},
@@ -2049,7 +2049,7 @@
 "zboza-dzien/goi/s/*/st/y1": {"w": 100},
 "zboza-dzien/st/*/asof": {"w": 100},
 "zboza-dzien/st/*/at": {"w": 100},
-"zboza-dzien/st/*/err": {"w": 16},
+"zboza-dzien/st/*/err": {"w": 20},
 "zboza-dzien/st/*/lm": {"w": 20},
 "zboza-dzien/st/*/lm_k": {"w": 20},
 "zboza-dzien/st/*/lm_n": {"w": 20},
