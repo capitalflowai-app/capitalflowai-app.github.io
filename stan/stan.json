@@ -232,7 +232,14 @@
      "co": "gieldy",
      "link": "https://twitter.com/Capitalflowia/status/2137867906960552155"
     }
-   ]
+   ],
+   "zamiar": {
+    "tekst": "🇬🇧 Gold squeezed into a triangle\n🇵🇱 Złoto ściśnięte w trójkącie\n\n29.12.2026 · Not investment advice · To nie porada inwestycyjna\n#Gold #Złoto",
+    "kiedy": "2026-12-29T12:27:49.234342+00:00",
+    "co": "2026-12-29-1218-zrzut-gold-squeezed-into-a-triangle",
+    "nowina": 1,
+    "pilne": 1
+   }
   },
   "instagram": {
    "tematy": {
@@ -338,7 +345,7 @@
   "od": "2026-12-29T08:18:37.430177+00:00"
  },
  "buffer": {
-  "2026-12-29": 27
+  "2026-12-29": 29
  },
  "trwa": {
   "6b3394476683054c81e548e4": {
