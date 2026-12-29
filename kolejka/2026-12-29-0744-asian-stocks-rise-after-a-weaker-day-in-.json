@@ -1,0 +1,40 @@
+{
+ "czas": "2026-12-29T07:44:12.501459+00:00",
+ "flagi": [
+  "tw",
+  "kr",
+  "jp"
+ ],
+ "en": {
+  "tytul": "Asian stocks rise after a weaker day in the US",
+  "punkty": [
+   "On 29 December Taiwan's main index gained 2.4%, South Korea's 1.9% and Japan's 1.4%.",
+   "A day earlier the US Nasdaq index, full of tech companies, lost 0.4%.",
+   "US shares dipped after the American strikes on Cuba."
+  ],
+  "dlaczego": "Many global stock funds hold Asian shares too, so moves there can change the value of people's savings. One day does not make a trend.",
+  "tekst": "Stock markets in Taiwan, South Korea and Japan went up on Tuesday, even though US shares had slipped the day before."
+ },
+ "pl": {
+  "tytul": "Giełdy w Azji rosną po słabszym dniu w USA",
+  "punkty": [
+   "29 grudnia główny indeks Tajwanu zyskał 2,4%, Korei Południowej 1,9%, a Japonii 1,4%.",
+   "Dzień wcześniej amerykański Nasdaq, pełen spółek technologicznych, stracił 0,4%.",
+   "Akcje w USA lekko spadły po amerykańskich atakach na Kubę."
+  ],
+  "dlaczego": "Wiele światowych funduszy ma też akcje z Azji, więc ruchy na tych giełdach mogą zmieniać wartość oszczędności. Jeden dzień to jeszcze nie trend.",
+  "tekst": "Giełdy na Tajwanie, w Korei Południowej i Japonii poszły we wtorek w górę, choć dzień wcześniej akcje w USA lekko spadły."
+ },
+ "hasztagi": [
+  "Stocks",
+  "Giełda",
+  "Asia",
+  "Nikkei",
+  "Kospi"
+ ],
+ "nazwy": [
+  "ABC News",
+  "Al Jazeera"
+ ],
+ "data": "2026-12-29"
+}
