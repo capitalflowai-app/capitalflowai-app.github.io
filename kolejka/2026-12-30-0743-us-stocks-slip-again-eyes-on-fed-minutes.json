@@ -1,0 +1,40 @@
+{
+ "czas": "2026-12-30T07:43:30.466375+00:00",
+ "flagi": [
+  "us"
+ ],
+ "en": {
+  "tytul": "US stocks slip again, eyes on Fed minutes",
+  "punkty": [
+   "Shares on Wall Street closed lower on Tuesday, December 29, for the second day in a row.",
+   "On Wednesday the Fed, the US central bank, publishes notes from its December meeting.",
+   "At that meeting it raised rates and signalled that more increases are possible next year."
+  ],
+  "dlaczego": "Higher US rates can make loans more expensive and savings pay more. They can also weigh on stock prices and support the dollar.",
+  "tekst": "US stocks fell for a second day. Investors are waiting for the Fed minutes: notes that show how the central bank sees interest rates."
+ },
+ "pl": {
+  "tytul": "Akcje w USA znów w dół, rynek czeka na Fed",
+  "punkty": [
+   "Giełda w Nowym Jorku spadła we wtorek 29 grudnia, drugi dzień z rzędu.",
+   "W środę Fed, czyli bank centralny USA, publikuje zapis grudniowego posiedzenia.",
+   "Podniósł wtedy stopy i dał znać, że w przyszłym roku możliwe są kolejne podwyżki."
+  ],
+  "dlaczego": "Wyższe stopy w USA mogą oznaczać droższe kredyty i lepiej płatne oszczędności. Mogą też ciążyć cenom akcji i wspierać dolara.",
+  "tekst": "Akcje w USA spadły drugi dzień z rzędu. Inwestorzy czekają na protokół Fed: zapis, który pokazuje, jak bank centralny patrzy na stopy procentowe."
+ },
+ "hasztagi": [
+  "Fed",
+  "StopyProcentowe",
+  "InterestRates",
+  "WallStreet",
+  "Giełda"
+ ],
+ "nazwy": [
+  "ABC News",
+  "Bankier.pl",
+  "CBS News"
+ ],
+ "data": "2026-12-30",
+ "wszyscy": false
+}
