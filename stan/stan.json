@@ -341,6 +341,12 @@
      "kiedy": "2026-12-30T07:12:51.793536+00:00",
      "co": "waluty",
      "link": "https://www.instagram.com/p/DhkFqTeFeLG/"
+    },
+    {
+     "kiedy": "2026-12-30T09:12:57.581883+00:00",
+     "co": "2026-12-30-0743-us-stocks-slip-again-eyes-on-fed-minutes",
+     "link": "6b34cb0f929979eff7b2d519",
+     "nowina": 1
     }
    ],
    "relacje": {
@@ -356,12 +362,6 @@
     ],
     "czeka": [],
     "zle": 0
-   },
-   "zamiar": {
-    "tekst": "🇬🇧 US stocks fell for a second day. Investors are waiting for the Fed minutes: notes that show how the central bank sees interest rates.\n\n🇵🇱 Akcje w USA spadły drugi dzień z rzędu. Inwestorzy czekają na protokół Fed: zapis, który pokazuje, jak bank centralny patrzy na stopy procentowe.\n\n📅 30.12.2026\ncapitalflowai-app.github.io\nNot investment advice · To nie porada inwestycyjna\n\n📲 X + Telegram: @capitalflowia · Discord: discord.gg/Tf5AcJsfjF\n#Fed #StopyProcentowe #InterestRates #WallStreet #Giełda",
-    "kiedy": "2026-12-30T09:12:44.351583+00:00",
-    "co": "2026-12-30-0743-us-stocks-slip-again-eyes-on-fed-minutes",
-    "nowina": 1
    }
   },
   "discord": {
@@ -450,6 +450,13 @@
  },
  "buffer": {
   "2026-12-29": 84,
-  "2026-12-30": 11
+  "2026-12-30": 12
+ },
+ "trwa": {
+  "6b34cb0f929979eff7b2d519": {
+   "portal": "instagram",
+   "co": "2026-12-30-0743-us-stocks-slip-again-eyes-on-fed-minutes",
+   "kiedy": "2026-12-30T09:12:57.581863+00:00"
+  }
  }
 }
