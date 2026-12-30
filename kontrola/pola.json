@@ -1,4 +1,4 @@
-{"v": 1, "at": "2026-12-30T17:31:34+00:00",
+{"v": 1, "at": "2026-12-30T18:27:36+00:00",
 "p": {
 "aukcje/last/*/accepted_bln": {"w": 100},
 "aukcje/last/*/btc": {"w": 100},
@@ -561,7 +561,7 @@
 "fundusze-przeplywy/mapa/r/*/1D": {"w": 100},
 "fundusze-przeplywy/mapa/r/*/1M": {"w": 100},
 "fundusze-przeplywy/mapa/r/*/1T": {"w": 100},
-"fundusze-przeplywy/mapa/z/*/1D": {"w": 59},
+"fundusze-przeplywy/mapa/z/*/1D": {"w": 60},
 "fundusze-przeplywy/mapa/z/*/1M": {"w": 100},
 "fundusze-przeplywy/mapa/z/*/1T": {"w": 100},
 "fundusze-przeplywy/mapa/z/*/r": {"w": 100},
