@@ -90349,19 +90349,19 @@ class TestV846WiadomosciNaStronie(unittest.TestCase):
             self.assertIn('zdanie bez treści', b(en=x))
         self.assertIn('zdanie bez treści', b(pl='Trump rozmawiał o Iranie. Nie podano szczegółów, ale spotkanie się odbyło.'))
         p = self.w.po_polsku; self.assertEqual(p('Trzy tankery trafione w cieśninie Hormuz'), 'Trzy tankowce trafione w cieśninie Ormuz'); self.assertEqual(p('Tankerów było pięć przed publikacją minut Fed'), 'Tankowców było pięć przed publikacją zapisu dyskusji Fed')
-        self.assertEqual(p('Pięć minut później fedrowano'), 'Pięć minut później fedrowano')
+        self.assertEqual(p('Pięć minut później fedrowano'), 'Pięć minut później fedrowano'); self.assertEqual(p('Drony w Kubie. W Kubie spokój'), 'Drony na Kubie. Na Kubie spokój')
 
     def test_v847_wydanie_podmienia_brakujace_zdjecie(self):
         import tempfile
         t = datetime.datetime.now(datetime.timezone.utc); i = lambda h: (t - datetime.timedelta(hours=h)).strftime('%Y-%m-%dT%H:%MZ')
-        w = {'temat': 'konflikt', 't0': i(3), 't1': i(1), 'foto': 'nie-ma-takiego', 'en_tytul': 'x', 'pl_tytul': 'x', 'klucz': ['a']}
+        w = {'temat': 'konflikt', 't0': i(3), 't1': i(1), 'foto': 'nie-ma-takiego', 'en_tytul': 'x', 'pl_tytul': 'Drony w Kubie', 'klucz': ['a']}
         s = [(int(t.timestamp()) - 900 * n, 100.0 + n % 3) for n in range(400, -1, -1)]
         with tempfile.TemporaryDirectory() as k:
             p = os.path.join(k, 'a.json'); self.w.zapisz(p, {'at': i(1), 'w': [w, dict(w, temat='nieznany')]}); stary = self.w.analiza
             with mock.patch.object(self.w, 'analiza', lambda W, now: stary(W, now, wez=lambda *a: s, log=lambda *a: None)):
                 self.w.main(['reakcje', p])
             j = self.w.wczytaj(p)
-        self.assertEqual([x['foto'] for x in j['w']], ['okret']); self.assertNotIn('klucz', j['w'][0]); self.assertTrue(j['w'][0]['r'])
+        self.assertEqual([x['foto'] for x in j['w']], ['okret']); self.assertEqual(j['w'][0]['pl_tytul'], 'Drony na Kubie'); self.assertNotIn('klucz', j['w'][0]); self.assertTrue(j['w'][0]['r'])
 
     def test_nazwy_wynikajace_z_tytulow(self):
         D = {'pl_tytul': 'Koreańskie służby o kradzieży', 'pl': 'Służby z Seulu podały, że hakerzy z Północy ukradli kryptowaluty.', 'en_tytul': 'Crypto theft blamed on hackers', 'en': 'Officials in South Korea say hackers from North Korea stole crypto.'}

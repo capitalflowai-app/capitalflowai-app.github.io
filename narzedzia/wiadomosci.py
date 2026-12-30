@@ -163,7 +163,7 @@ LICZBA = re.compile(r'\d+(?:[.,]\d+)*')
 SYSTEM = ('Jesteś redaktorem serwisu o rynkach. Dostajesz tytuły artykułów różnych redakcji o jednym zdarzeniu. Napisz krótką wiadomość własnymi słowami, prostym językiem, dla zwykłych ludzi. '
           'ZASADY: używaj WYŁĄCZNIE faktów z tytułów i nie dodawaj niczego od siebie (żadnych przyczyn, dat, liczb, funkcji ani miejsc, których nie ma w tytułach); każdą liczbę przepisz dokładnie; '
           'gdy tytuły się różnią, pisz tylko to, co jest w co najmniej dwóch; gdy ktoś coś twierdzi, napisz, kto to twierdzi; bez ocen, opinii politycznych, prognoz i porad; nie wymieniaj nazw gazet, telewizji ani agencji; '
-          'funkcję osoby podaj tylko wtedy, gdy jest w tytułach (nigdy „były”, jeśli tytuły tak nie mówią); nie tłumacz, co coś może oznaczać, i nie pisz, czego nie podano; gdy tytuły mówią mało, wystarczy jedno zdanie; nie kopiuj żadnego tytułu: zacznij od czegoś innego niż tytuły i użyj innych czasowników. Poprawna, naturalna polszczyzna; nazwiska i nazwy krajów odmieniaj po polsku (tanker = tankowiec, Hormuz = Ormuz, Fed minutes = zapis dyskusji z posiedzenia Fed, mixed shares = giełdy bez wspólnego kierunku). '
+          'funkcję osoby podaj tylko wtedy, gdy jest w tytułach (nigdy „były”, jeśli tytuły tak nie mówią); nie tłumacz, co coś może oznaczać, i nie pisz, czego nie podano; gdy tytuły mówią mało, wystarczy jedno zdanie; nie kopiuj żadnego tytułu: zacznij od czegoś innego niż tytuły i użyj innych czasowników. Poprawna, naturalna polszczyzna; nazwiska i nazwy krajów odmieniaj po polsku (tanker = tankowiec, Hormuz = Ormuz, Fed minutes = zapis dyskusji z posiedzenia Fed, mixed shares = giełdy bez wspólnego kierunku; piszemy „na Kubie”, „na Kubę”, „w Ukrainie”, „do Ukrainy”). '
           'Po angielsku pisz krótkimi, pełnymi zdaniami z podmiotem i czasownikiem, bez doklejania „, with …”. '
           'Odpowiedz JSON: {"pl_tytul": zwięzły tytuł po polsku do 80 znaków, "pl": 1–2 zdania po polsku do 260 znaków, "en_tytul": zwięzły tytuł po angielsku do 80 znaków, "en": te same 1–2 zdania po angielsku}. '
           'Przykład dobrej odpowiedzi o zupełnie innym zdarzeniu (nie używaj jego treści): {"pl_tytul": "Huta wstrzymuje produkcję po pożarze", "pl": "Właściciel huty zatrzymał piece po nocnym pożarze. Nikt nie ucierpiał.", '
@@ -172,7 +172,7 @@ SYSTEM = ('Jesteś redaktorem serwisu o rynkach. Dostajesz tytuły artykułów r
 PUSTE = re.compile(r'\bnie (?:podano|ujawniono|są znane)\b|\bbrak (?:dalszych |innych |dodatkowych )?(?:informacji|szczegółów)\b|\bno (?:further |other |additional |specific )?(?:details|information)\b|\bnot (?:been )?(?:provided|disclosed|specified|released)\b|\bremains? unclear\b', re.I)
 BYLY = re.compile(r'\bformer\b|\bex-|\bby(?:ły|łego|łemu|łym|ła|łej|łą|li|łych)\s+(?:wice)?(?:prezyden|premier|szef|minist|dyrek|sekret|dorad|przewodnicz|gubern|prezes|sędzi)\w*', re.I)
 KALKI = tuple((re.compile(r'\b' + a + r'\b', re.I), b) for a, b in (
-    ('hormuz', 'Ormuz'), ('tanker', 'tankowiec'), ('tankera', 'tankowca'), ('tankerowi', 'tankowcowi'), ('tankerem', 'tankowcem'), ('tankerze', 'tankowcu'), ('tankery', 'tankowce'), ('tankerów', 'tankowców'), ('tankerom', 'tankowcom'),
+    ('w kubie', 'na Kubie'), ('hormuz', 'Ormuz'), ('tanker', 'tankowiec'), ('tankera', 'tankowca'), ('tankerowi', 'tankowcowi'), ('tankerem', 'tankowcem'), ('tankerze', 'tankowcu'), ('tankery', 'tankowce'), ('tankerów', 'tankowców'), ('tankerom', 'tankowcom'),
     ('tankerami', 'tankowcami'), ('tankerach', 'tankowcach'), ('minuty (?:z posiedzenia )?fed', 'zapis dyskusji Fed'), ('minut (?:z posiedzenia )?fed', 'zapisu dyskusji Fed'), ('minutami (?:z posiedzenia )?fed', 'zapisem dyskusji Fed'), ('minutach (?:z posiedzenia )?fed', 'zapisie dyskusji Fed')))
 
 
@@ -578,6 +578,8 @@ def main(a):
         d = wczytaj(a[1])
         if d.get('w'):
             W = [w for w in d['w'] if w.get('temat') in TEM and czas(w.get('t1')) and (now - czas(w['t1'])).total_seconds() < ZYCIE_H * 3600]; zdjecia(W)
+            for w in W:   # v848: poprawki językowe także w tekstach już zapisanych
+                w.update({k: po_polsku(w[k]) for k in ('pl_tytul', 'pl') if isinstance(w.get(k), str)})
             dob = analiza(W, now)
             if dob:
                 zapisz(a[1], dict(nazwy(W), at=d['at'], ceny=iso(now), doba=dob, w=[{k: v for k, v in w.items() if k != 'klucz'} for w in W])); print(f'reakcje: {len(W)} wiadomości, {len(dob)} rynków')
