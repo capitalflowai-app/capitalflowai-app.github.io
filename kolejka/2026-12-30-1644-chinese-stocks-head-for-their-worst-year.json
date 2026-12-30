@@ -1,0 +1,37 @@
+{
+ "czas": "2026-12-30T16:44:15.824973+00:00",
+ "flagi": [
+  "cn",
+  "kr",
+  "tw"
+ ],
+ "en": {
+  "tytul": "Chinese stocks head for their worst year since the pandemic",
+  "punkty": [
+   "Share prices in China are clearly lower than at the start of the year.",
+   "South Korea and Taiwan went the other way: their markets made strong gains.",
+   "The year is not over yet, so the final result can still change a little."
+  ],
+  "dlaczego": "Funds that invest in “Asia” or “emerging markets” often hold all three countries. How much of each they hold can decide between a gain and a loss.",
+  "tekst": "One region, two very different years: stocks in China fell, while South Korea and Taiwan gained."
+ },
+ "pl": {
+  "tytul": "Akcje w Chinach: zanosi się na najgorszy rok od pandemii",
+  "punkty": [
+   "Ceny akcji w Chinach są wyraźnie niższe niż na początku roku.",
+   "W Korei Południowej i na Tajwanie było odwrotnie: tamtejsze giełdy mocno zyskały.",
+   "Rok jeszcze trwa, więc końcowy wynik może się trochę zmienić."
+  ],
+  "dlaczego": "Fundusze „Azja” lub „rynki wschodzące” często mają akcje z tych trzech krajów. To, ile mają z każdego, może decydować o zysku lub stracie.",
+  "tekst": "Jeden region, dwa zupełnie różne lata: akcje w Chinach spadły, a w Korei Południowej i na Tajwanie zyskały."
+ },
+ "hasztagi": [
+  "China",
+  "Chiny",
+  "Stocks",
+  "Giełda",
+  "Asia"
+ ],
+ "data": "2026-12-30",
+ "wszyscy": false
+}
