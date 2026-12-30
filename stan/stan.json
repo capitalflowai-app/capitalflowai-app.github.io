@@ -187,7 +187,14 @@
      "link": "https://t.me/capitalflowia/58"
     }
    ],
-   "pauza": "2026-12-30T08:02:31.795317+00:00"
+   "pauza": "2026-12-30T08:02:31.795317+00:00",
+   "zamiar": {
+    "tekst": "🇬🇧 Bitcoin on the 4-hour chart: rising wedge. Price $48,592, the pattern lines are now at $47,893 and $51,533.\n💡 Many read a close above $51,533 as strength and below $47,893 as weakness. In our tests such patterns were right 49 times out of 100, like a coin toss.\n\n🇵🇱 Bitcoin na wykresie 4-godzinnym: klin zwyżkujący. Cena 48 592 $, linie formacji są teraz przy 47 893 $ i 51 533 $.\n💡 Zamknięcie nad 51 533 $ wielu czyta jako siłę, pod 47 893 $ jako słabość. W naszych testach takie formacje miały rację 49 razy na 100, czyli jak rzut monetą.\n\n📅 Binance Vision, CC BY-NC-SA 4.0, 30.12.2026, 08:14 UTC\nNot investment advice · To nie porada inwestycyjna\n\n#Bitcoin #Kryptowaluty #BTC #Trading #Crypto\n\n🌐 CapitalFlowAI\nInstagram | X | Discord",
+    "kiedy": "2026-12-30T08:14:06.513710+00:00",
+    "co": "btc-wykres",
+    "odcisk": "9634622601d94c9ff0ef",
+    "grupa": "krypto"
+   }
   },
   "x": {
    "tematy": {
@@ -409,128 +416,7 @@
    ]
   }
  },
- "bledy": {
-  "place": {
-   "ile": 1,
-   "od": "2026-12-29T16:50:28.324406+00:00",
-   "kiedy": "2026-12-29T16:50:28.324417+00:00",
-   "co": "ValueError: brak grafiki albo zly tekst"
-  },
-  "kraj": {
-   "ile": 1,
-   "od": "2026-12-29T16:50:30.493042+00:00",
-   "kiedy": "2026-12-29T16:50:30.493054+00:00",
-   "co": "ValueError: brak grafiki albo zly tekst"
-  },
-  "slowko": {
-   "ile": 1,
-   "od": "2026-12-29T16:50:32.349906+00:00",
-   "kiedy": "2026-12-29T16:50:32.349918+00:00",
-   "co": "ValueError: brak grafiki albo zly tekst"
-  },
-  "etf-krypto": {
-   "ile": 1,
-   "od": "2026-12-29T16:50:34.587222+00:00",
-   "kiedy": "2026-12-29T16:50:34.587240+00:00",
-   "co": "ValueError: brak grafiki albo zly tekst"
-  },
-  "zaklady-surowce": {
-   "ile": 1,
-   "od": "2026-12-29T16:50:36.561430+00:00",
-   "kiedy": "2026-12-29T16:50:36.561442+00:00",
-   "co": "ValueError: brak grafiki albo zly tekst"
-  },
-  "fed-bilans": {
-   "ile": 1,
-   "od": "2026-12-29T20:53:13.732316+00:00",
-   "kiedy": "2026-12-29T20:53:13.732329+00:00",
-   "co": "ValueError: brak grafiki albo zly tekst"
-  },
-  "stable": {
-   "ile": 1,
-   "od": "2026-12-29T20:53:14.950799+00:00",
-   "kiedy": "2026-12-29T20:53:14.950815+00:00",
-   "co": "ValueError: brak grafiki albo zly tekst"
-  },
-  "firmy-btc": {
-   "ile": 1,
-   "od": "2026-12-29T20:53:16.210281+00:00",
-   "kiedy": "2026-12-29T20:53:16.210296+00:00",
-   "co": "ValueError: brak grafiki albo zly tekst"
-  },
-  "kredyty": {
-   "ile": 1,
-   "od": "2026-12-29T20:53:17.555390+00:00",
-   "kiedy": "2026-12-29T20:53:17.555401+00:00",
-   "co": "ValueError: brak grafiki albo zly tekst"
-  },
-  "lokaty": {
-   "ile": 1,
-   "od": "2026-12-29T20:53:18.792844+00:00",
-   "kiedy": "2026-12-29T20:53:18.792854+00:00",
-   "co": "ValueError: brak grafiki albo zly tekst"
-  },
-  "mieszkania": {
-   "ile": 1,
-   "od": "2026-12-29T21:51:07.658777+00:00",
-   "kiedy": "2026-12-29T21:51:07.658791+00:00",
-   "co": "ValueError: brak grafiki albo zly tekst"
-  },
-  "bezrobocie": {
-   "ile": 1,
-   "od": "2026-12-29T21:51:08.883822+00:00",
-   "kiedy": "2026-12-29T21:51:08.883840+00:00",
-   "co": "ValueError: brak grafiki albo zly tekst"
-  },
-  "pkb": {
-   "ile": 1,
-   "od": "2026-12-29T21:51:10.071211+00:00",
-   "kiedy": "2026-12-29T21:51:10.071223+00:00",
-   "co": "ValueError: brak grafiki albo zly tekst"
-  },
-  "dlug-panstw": {
-   "ile": 1,
-   "od": "2026-12-29T21:51:11.311794+00:00",
-   "kiedy": "2026-12-29T21:51:11.311902+00:00",
-   "co": "ValueError: brak grafiki albo zly tekst"
-  },
-  "oszczednosci": {
-   "ile": 1,
-   "od": "2026-12-29T21:51:12.616994+00:00",
-   "kiedy": "2026-12-29T21:51:12.617010+00:00",
-   "co": "ValueError: brak grafiki albo zly tekst"
-  },
-  "btc-wykres": {
-   "ile": 1,
-   "od": "2026-12-30T07:12:26.480999+00:00",
-   "kiedy": "2026-12-30T07:12:26.481011+00:00",
-   "co": "ValueError: brak grafiki albo zly tekst"
-  },
-  "eth-wykres": {
-   "ile": 1,
-   "od": "2026-12-30T07:12:27.763403+00:00",
-   "kiedy": "2026-12-30T07:12:27.763421+00:00",
-   "co": "ValueError: brak grafiki albo zly tekst"
-  },
-  "sol-wykres": {
-   "ile": 1,
-   "od": "2026-12-30T07:12:29.074252+00:00",
-   "kiedy": "2026-12-30T07:12:29.074265+00:00",
-   "co": "ValueError: brak grafiki albo zly tekst"
-  },
-  "zaklady-waluty": {
-   "ile": 1,
-   "od": "2026-12-30T07:12:30.529612+00:00",
-   "kiedy": "2026-12-30T07:12:30.529623+00:00",
-   "co": "ValueError: brak grafiki albo zly tekst"
-  },
-  "indeks-dolara": {
-   "ile": 1,
-   "od": "2026-12-30T07:12:31.795063+00:00",
-   "kiedy": "2026-12-30T07:12:31.795077+00:00",
-   "co": "ValueError: brak grafiki albo zly tekst"
-  }
- },
+ "bledy": {},
  "klucze": {
   "jest": {
    "telegram": true,
