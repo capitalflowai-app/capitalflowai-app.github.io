@@ -15,13 +15,13 @@
   }
  ],
  "kandydat": {
-  "odcisk": "07e47a3edc86ba89",
-  "commit": "0b4abff4fd4ea4401423520c16e6a3eb984f8a56",
-  "strona_at": "2026-12-30T09:38:30+00:00"
+  "odcisk": "61ba7f0f3074bc80",
+  "commit": "440758a45f9523bba8f57d1be845ad956bf177f5",
+  "strona_at": "2026-12-30T10:19:21+00:00"
  },
  "poprzednia": {
-  "odcisk": "3ebb268eb48fa238",
-  "commit": "ea72ba07bef026b627c60d8487e719ed7e3b0911",
-  "at": "2026-12-30T08:55:22+00:00"
+  "odcisk": "07e47a3edc86ba89",
+  "commit": "0b4abff4fd4ea4401423520c16e6a3eb984f8a56",
+  "at": "2026-12-30T09:38:30+00:00"
  }
 }
