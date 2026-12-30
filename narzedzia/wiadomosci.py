@@ -163,7 +163,7 @@ LICZBA = re.compile(r'\d+(?:[.,]\d+)*')
 SYSTEM = ('Jesteś redaktorem serwisu o rynkach. Dostajesz tytuły artykułów różnych redakcji o jednym zdarzeniu. Napisz krótką wiadomość własnymi słowami, prostym językiem, dla zwykłych ludzi. '
           'ZASADY: używaj WYŁĄCZNIE faktów z tytułów i nie dodawaj niczego od siebie (żadnych przyczyn, dat, liczb, funkcji ani miejsc, których nie ma w tytułach); każdą liczbę przepisz dokładnie; '
           'gdy tytuły się różnią, pisz tylko to, co jest w co najmniej dwóch; gdy ktoś coś twierdzi, napisz, kto to twierdzi; bez ocen, opinii politycznych, prognoz i porad; nie wymieniaj nazw gazet, telewizji ani agencji; '
-          'funkcję osoby podaj tylko wtedy, gdy jest w tytułach (nigdy „były”, jeśli tytuły tak nie mówią); nie tłumacz, co coś może oznaczać, i nie pisz, czego nie podano; gdy tytuły mówią mało, wystarczy jedno zdanie; nie kopiuj żadnego tytułu: zacznij od czegoś innego niż tytuły i użyj innych czasowników. Poprawna, naturalna polszczyzna; nazwiska i nazwy krajów odmieniaj po polsku (tanker = tankowiec, Hormuz = Ormuz, Fed minutes = zapis dyskusji z posiedzenia Fed, mixed shares = giełdy bez wspólnego kierunku; piszemy „na Kubie”, „na Kubę”, „w Ukrainie”, „do Ukrainy”). '
+          'funkcję osoby podaj tylko wtedy, gdy jest w tytułach (nigdy „były”, jeśli tytuły tak nie mówią); nie tłumacz, co coś może oznaczać, i nie pisz, czego nie podano; gdy tytuły mówią mało, wystarczy jedno zdanie; nie kopiuj żadnego tytułu: zacznij od czegoś innego niż tytuły i użyj innych czasowników. Poprawna, naturalna polszczyzna; nazwiska i nazwy krajów odmieniaj po polsku (tanker = tankowiec, Hormuz = Ormuz, Fed minutes = zapis dyskusji z posiedzenia Fed, mixed shares = giełdy bez wspólnego kierunku, tech stocks = spółki technologiczne, travel stocks = spółki turystyczne; piszemy „na Kubie”, „na Kubę”, „w Ukrainie”, „do Ukrainy”). '
           'Po angielsku pisz krótkimi, pełnymi zdaniami z podmiotem i czasownikiem, bez doklejania „, with …”. '
           'Odpowiedz JSON: {"pl_tytul": zwięzły tytuł po polsku do 80 znaków, "pl": 1–2 zdania po polsku do 260 znaków, "en_tytul": zwięzły tytuł po angielsku do 80 znaków, "en": te same 1–2 zdania po angielsku}. '
           'Przykład dobrej odpowiedzi o zupełnie innym zdarzeniu (nie używaj jego treści): {"pl_tytul": "Huta wstrzymuje produkcję po pożarze", "pl": "Właściciel huty zatrzymał piece po nocnym pożarze. Nikt nie ucierpiał.", '
@@ -320,6 +320,8 @@ def zdarzenia(G, now):
         M = [m for m in g['m'] if not ODRZUC.search(m[2])]
         if len(M) < max(MIN_REDAKCJI, len(g['m']) / 2):
             continue
+        if cenowa(temat([m[2] for m in M]), [m[2] for m in M]):   # v850: ruch cen tylko ze świeżych doniesień
+            M = [m for m in M if (now - m[0]).total_seconds() <= CENA_H * 3600]
         dom = {m[1] for m in M}; rozne = {}
         for m in M:
             rozne.setdefault(re.sub(r'\W+', ' ', m[2]).lower().strip()[:70], m)
@@ -352,9 +354,32 @@ def to_samo(a, b):
     return g[0] is not None and g[0] == g[1]
 
 
+
+# v850: wiadomość o samym ruchu cen („ropa drożeje”) starzeje się w kilka godzin; wydarzenia (atak, decyzja) żyją dalej ZYCIE_H
+CENOWE = frozenset(('ropa', 'gaz', 'zloto', 'krypto', 'dolar', 'azja', 'indie', 'gieldy', 'oblig'))
+ODWROTNE = frozenset(('dolar', 'oblig'))   # mocny dolar = tańsze euro, wyższa rentowność = tańsza obligacja: kierunku z tytułu nie da się porównać wprost
+CENA_H, CENA_ZYCIE_H = 10, 12
+
+
+def cenowa(temat, tytuly):
+    """Czy to wiadomość o samym ruchu cen: temat rynkowy i co najmniej połowa tytułów mówi o wzroście albo spadku."""
+    return temat in CENOWE and sum(bool(GORA.search(t) or DOL.search(t)) for t in tytuly) >= max(1, len(tytuly) / 2)
+
+
+def aktualna(w, now):
+    """Czy wiadomość można jeszcze pokazać: ruch cen nie starszy niż CENA_ZYCIE_H i zgodny z tym, co rynek zrobił od tamtej chwili."""
+    t = str(w.get('en_tytul') or '')
+    if not cenowa(w.get('temat'), [t]):
+        return True
+    if (now - czas(w['t0'])).total_seconds() > CENA_ZYCIE_H * 3600:
+        return False
+    r, g, d = (w.get('r') or {}).get(TEM[w['temat']][4][0]), bool(GORA.search(t)), bool(DOL.search(t))
+    return not (r and r['sila'] and g != d and w['temat'] not in ODWROTNE and (r['zm'] > 0) != g)
+
+
 def plan(R, stare, now):
     """Tytuły + zapisane wiadomości → (wiadomości dalej żywe, zdarzenia do napisania). Znane zdarzenie dostaje nowszy czas i liczbę redakcji, tekst zostaje."""
-    zyw = [dict(w) for w in stare if isinstance(w, dict) and w.get('v') == WER_TEKSTU and w.get('temat') in TEM and czas(w.get('t0')) and czas(w.get('t1')) and isinstance(w.get('klucz'), list) and (now - czas(w['t1'])).total_seconds() < ZYCIE_H * 3600]
+    zyw = [dict(w) for w in stare if isinstance(w, dict) and w.get('v') == WER_TEKSTU and w.get('temat') in TEM and czas(w.get('t0')) and czas(w.get('t1')) and isinstance(w.get('klucz'), list) and (now - czas(w['t1'])).total_seconds() < ZYCIE_H * 3600 and aktualna(dict(w, r={}), now)]
     razem = []
     for w in sorted(zyw, key=lambda w: (-w['red'], w['t0'])):   # v846: dwie zapisane wiadomości o tym samym → jedna, ta z większą liczbą redakcji
         x = next((x for x in razem if to_samo(x, w)), None)
@@ -580,7 +605,7 @@ def main(a):
             W = [w for w in d['w'] if w.get('temat') in TEM and czas(w.get('t1')) and (now - czas(w['t1'])).total_seconds() < ZYCIE_H * 3600]; zdjecia(W)
             for w in W:   # v848: poprawki językowe także w tekstach już zapisanych
                 w.update({k: po_polsku(w[k]) for k in ('pl_tytul', 'pl') if isinstance(w.get(k), str)})
-            dob = analiza(W, now)
+            dob = analiza(W, now); W = [w for w in W if aktualna(w, now)]   # v850
             if dob:
                 zapisz(a[1], dict(nazwy(W), at=d['at'], ceny=iso(now), doba=dob, w=[{k: v for k, v in w.items() if k != 'klucz'} for w in W])); print(f'reakcje: {len(W)} wiadomości, {len(dob)} rynków')
     else:

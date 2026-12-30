@@ -90340,6 +90340,18 @@ class TestV846WiadomosciNaStronie(unittest.TestCase):
     def test_zdjecie_ktorego_juz_nie_ma(self):
         W = [{'temat': 'konflikt', 'foto': 'stare', 'en_tytul': 'x'}, {'temat': 'konflikt', 'foto': 'bialy-dom', 'en_tytul': 'x'}]; self.w.zdjecia(W); self.assertEqual([x['foto'] for x in W], ['okret', 'bialy-dom'])
 
+    def test_v850_ruch_cen_szybko_sie_starzeje(self):
+        n = datetime.datetime(2026, 12, 30, 11, 0, tzinfo=datetime.timezone.utc); i = lambda h: (n - datetime.timedelta(hours=h)).strftime('%Y-%m-%dT%H:%MZ')
+        w = lambda t, e, h, k='ropa', zm=0, s=0: {'temat': t, 'en_tytul': e, 't0': i(h), 'r': {k: {'zm': zm, 'sila': s}}}; A = lambda *a, **b: self.w.aktualna(w(*a, **b), n)
+        self.assertFalse(A('ropa', 'Oil prices rise as tanker attacks fuel concerns', 3, zm=-4.03, s=2), 'tytuł mówi co innego niż cena'); self.assertTrue(A('ropa', 'Oil prices rise as tanker attacks fuel concerns', 3, zm=1.2, s=1))
+        self.assertTrue(A('ropa', 'Oil prices rise as tanker attacks fuel concerns', 3, zm=-.1, s=0), 'zwykłe wahanie to nie sprzeczność'); self.assertFalse(A('ropa', 'Oil prices rise', 13, zm=1.2, s=1), 'stary ruch cen')
+        self.assertFalse(A('gieldy', 'Wall Street drops as tech stocks decline', 5, k='spx', zm=.9, s=1)); self.assertTrue(A('gieldy', 'Judge says Trump likely violates Constitution', 30, k='spx', zm=.9, s=1))
+        self.assertTrue(A('gaz', 'Qatari LNG carrier damaged by unidentified objects', 30, k='gaz', zm=-3, s=2)); self.assertTrue(A('ormuz', 'Houthis claim attacks, tensions rise', 30, zm=-3, s=2), 'wydarzenie zostaje')
+        self.assertTrue(A('dolar', 'Dollar gains before Fed minutes', 3, k='eur', zm=-.6, s=2), 'mocny dolar = tańsze euro'); self.assertTrue(A('azja', 'Asian shares mixed ahead of Fed minutes', 20, k='nikkei', zm=1, s=1))
+        T = ['Oil prices rise on tanker attack fears', 'Crude oil gains after Hormuz tanker attack', 'Oil climbs as tanker attack fuels fears', 'Oil prices jump on tanker attack', 'Crude prices rise, tanker attack in focus', 'Oil rises after tanker attack', 'Oil prices gain on attack fears']
+        G = lambda h: [z['temat'] for z in self.w.zdarzenia([{'rdzen': frozenset(('oil', 'tanker', 'attack')), 'c': self.w.collections.Counter({'oil': 7, 'tanker': 7, 'attack': 7}), 'm': [(n - datetime.timedelta(hours=h), f'gazeta{k}.com', t, self.w.slowa(t)) for k, t in enumerate(T)]}], n)]
+        self.assertEqual(G(20), [], 'ruch cen sprzed doby nie jest już wiadomością'); self.assertEqual(G(4), ['ropa'])
+
     def test_v847_zasady_pisania(self):
         D = {'pl_tytul': 'Trump rozmawia o Iranie', 'pl': 'Prezydent USA rozmawiał z doradcą w sprawie Iranu i cieśniny.', 'en_tytul': 'Trump holds talks about Iran', 'en': 'President Trump held talks about Iran and the strait.'}
         T = ['Trump meets adviser on Iran strait', 'Iran: Trump talks to adviser', 'Trump and the strait']; b = lambda **k: self.w.blad_tekstu(dict(D, **k), T)
