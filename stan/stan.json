@@ -181,6 +181,12 @@
      "odcisk": "8749d38609430a6a710b",
      "grupa": "krypto",
      "link": "https://t.me/capitalflowia/76"
+    },
+    "kredyty": {
+     "kiedy": "2026-12-30T16:17:18.847838+00:00",
+     "odcisk": "4f200def78454b8e9d02",
+     "grupa": "stopy",
+     "link": "https://t.me/capitalflowia/78"
     }
    },
    "posty": [
@@ -273,15 +279,13 @@
      "kiedy": "2026-12-30T15:27:58.799890+00:00",
      "co": "stable",
      "link": "https://t.me/capitalflowia/76"
+    },
+    {
+     "kiedy": "2026-12-30T16:17:18.847819+00:00",
+     "co": "kredyty",
+     "link": "https://t.me/capitalflowia/78"
     }
-   ],
-   "zamiar": {
-    "tekst": "🇬🇧 A new home loan costs on average 6.01% a year in Poland and 3.69% in the euro area. A year earlier: 6.49% and 3.30%.\n💡 Over 25 years even one percentage point makes a loan much more expensive.\n\n🇵🇱 Nowy kredyt na dom kosztuje średnio 6,01% rocznie w Polsce i 3,69% w strefie euro. Rok wcześniej: 6,49% i 3,30%.\n💡 Przez 25 lat nawet jeden punkt procentowy mocno podnosi koszt całego kredytu.\n\n📅 10.2026\nNot investment advice · To nie porada inwestycyjna\n\n#Mortgage #KredytHipoteczny #InterestRates #Mieszkanie #Finanse\n\n🌐 CapitalFlowAI\nInstagram | X | Discord",
-    "kiedy": "2026-12-30T16:17:15.726857+00:00",
-    "co": "kredyty",
-    "odcisk": "4f200def78454b8e9d02",
-    "grupa": "stopy"
-   }
+   ]
   },
   "x": {
    "tematy": {
