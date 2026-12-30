@@ -916,6 +916,7 @@ def kanaly(plik):
 
 
 if __name__ == '__main__':
+    import social  # ten sam bezpiecznik tekstu co przy wysylaniu
     cel = pathlib.Path(sys.argv[1]).resolve()
     zle = 0
     for n in sys.argv[2:] or TEMATY:
@@ -923,6 +924,8 @@ if __name__ == '__main__':
         try:
             _, x = TEMATY[n]['f'](cel / n)
             w = {k: f(n, x) for k, f in uklad.PORTALE.items()}
+            if zle_ := [f'{k}: {b}' for k, t in w.items() if (b := social.zly_tekst(k, t))]:
+                raise ValueError('; '.join(zle_))
             (cel / f'{n}.txt').write_text('\n\n'.join(f'=== {k} ===\n{v}' for k, v in w.items()) + '\n', encoding='utf8')
             print(f'OK {n}: X {uklad.waga_x(w["x"])} z 280, {time.time()-t0:.0f} s', flush=True)
         except Exception as x:

@@ -7,6 +7,9 @@ os.environ['GITHUB_ACTIONS'] = '1'
 os.environ['TELEGRAM_KEY'] = os.environ['BUFFER_KEY'] = os.environ['DISCORD_KEY'] = 'proba'
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import portale as P, sens, social as S, uklad
+import nowina as _nowina
+
+PRAWDZIWE = {'uklad': uklad, 'nowina': _nowina}  # symulacja podstawia wlasne, a uklady sprawdzamy na prawdziwych
 
 # tyle tematow i taki rytm nowych danych jak w tematy.py: codzienne, tygodniowe i miesieczne
 RYTM = [(g, h) for h, w in ((24, ['akcje', 'waluty', 'obligacje', 'krypto', 'krypto', 'krypto', 'krypto', 'krypto', 'surowce', 'krypto', 'krypto']), (48, ['gospodarka', 'nauka']),
@@ -85,7 +88,7 @@ def symulacja(ziarno, dni=14, awarie=True, zgoda='discord\n'):
                 raise P.Blad('odmowa')
             i = f'id{len(buf)}'
             z = 'error' if psuj(.05) else 'sent'
-            buf[i] = {'id': i, 'portal': p, 'text': tekst + ' ', 'status': z, 'sentAt': zegar[0].isoformat(), 'dueAt': None, 'createdAt': zegar[0].isoformat(), 'externalLink': f'https://{p}/{i}', 'error': {'message': 'x'} if z == 'error' else None}
+            buf[i] = {'id': i, 'portal': p, 'text': tekst + ' ', 'status': z, 'sentAt': zegar[0].isoformat(), 'dueAt': None, 'createdAt': zegar[0].isoformat(), 'externalLink': f'https://x.com/123/status/{i}' if p == 'x' else f'https://{p}/{i}/', 'error': {'message': 'x'} if z == 'error' else None}
             if rodzaj == 'story':
                 assert p == 'instagram'
                 RELACJE.append(tekst)
@@ -95,7 +98,7 @@ def symulacja(ziarno, dni=14, awarie=True, zgoda='discord\n'):
                 raise P.Niepewne('urwane')
             if psuj(.02):
                 raise Padl
-            return i, ''
+            return i, f'https://twitter.com/Nazwa/status/{i}' if p == 'x' and z == 'sent' else ''  # jak naprawde: na X adres zmienia sie po chwili
 
         def stan_posta(i):
             P.licznik[0] += 1
@@ -124,9 +127,10 @@ def symulacja(ziarno, dni=14, awarie=True, zgoda='discord\n'):
                 return [n, o], {'n': n, 'o': o}
             return {'f': f, 'godz': min(co_ile, 140) if g != 'kanaly' else co_ile, 'grupa': g}
         T = {n: tem(n, g, h) for i, (g, h) in enumerate(RYTM) for n in ['kanaly' if g == 'kanaly' else f't{i}']}
-        tekst = lambda n, x: f'{x["n"]}/{x["o"]} {uklad.NIE_PORADA}'
+        # stopka jak naprawde, a temat t7 ma na Telegramie zepsuty tekst: tam nie moze wyjsc, a pozostalym portalom nie moze przeszkadzac
+        tekst = lambda p: lambda n, x: f'{x["n"]}/{x["o"]} {"None" if (p, n) == ("telegram", "t7") else ""}{uklad.NIE_PORADA}\n{sens.INNE.get(p, "")}'
         sys.modules['tematy'] = types.SimpleNamespace(TEMATY=T)
-        S.sys.modules['uklad'] = types.SimpleNamespace(PORTALE={p: tekst for p in S.PLAN}, NIE_PORADA=uklad.NIE_PORADA)
+        S.sys.modules['uklad'] = types.SimpleNamespace(PORTALE={p: tekst(p) for p in S.PLAN}, NIE_PORADA=uklad.NIE_PORADA)
 
         def karty(d, plik):
             for q in ('.png', '-pl.png'):
@@ -186,7 +190,9 @@ def sprawdz(w, opis, awarie):
             assert all((b - a).total_seconds() >= S.PLAN[p]['temat'] * 3600 - 1 for a, b in zip(k, k[1:])), (opis, p, n, 'temat wrocil za wczesnie')
     if not awarie:
         d = {p: len(x) for p, x in w.items()}
-        assert d['instagram'] >= 35 and d['x'] >= 70 and d['telegram'] >= 90 and d['discord'] >= 45, (opis, 'za malo postow', d)
+        assert d['instagram'] >= 60 and d['x'] >= 115 and d['telegram'] >= 130 and d['discord'] >= 70, (opis, 'za malo postow', d)
+        ma = {p: {t.split('/')[0] for _, t in x} for p, x in w.items()}
+        assert 't7' not in ma['telegram'] and 't7' in ma['x'], (opis, 'zly tekst na jednym portalu')
 
 
 if __name__ == '__main__':
@@ -199,6 +205,19 @@ if __name__ == '__main__':
     assert len(RELACJE) == 2 * len(w['instagram']) and not any(z for z in (STAN_KONCOWY.get('trwa') or {}).values() if S.godz_od(z['kiedy']) > 5), 'relacje albo niepotwierdzone posty'
     print('zapytania do Buffera na dobe:', round(sum(b.values()) / len(b)), 'najwiecej', max(b.values()))
     assert sum(b.values()) / len(b) * 30 < S.BUFOR['oszczednie'], 'za duzo zapytan'
+    # kazdy prawdziwy uklad przechodzi przez bezpiecznik tekstu, a zepsuty nie (29.12.2026 stopka z „|” uciszyla Telegram)
+    X = {'en': 'A costs 5.', 'pl': 'A kosztuje 5.', 'dane': '29.12.2026', 'xen': 'A 5.| B', 'xpl': 'A 5.| B', 'sens': ('Why.', 'Czemu.')}
+    N_ = {'data': '2026-12-29', 'nazwy': ['A', 'B'], 'hasztagi': ['Gold', 'Zloto', 'C'], 'en': {'tytul': 'T', 'tekst': 'A.'}, 'pl': {'tytul': 'T', 'tekst': 'A.'}}
+    for p in S.PLAN:
+        assert not S.zly_tekst(p, PRAWDZIWE['uklad'].PORTALE[p]('ropa', X)) and not S.zly_tekst(p, PRAWDZIWE['nowina'].tekst(N_, p)), p
+        assert S.zly_tekst(p, PRAWDZIWE['uklad'].PORTALE[p]('ropa', {**X, 'en': 'None', 'xen': 'nan'})) and S.zly_tekst(p, 'bez zastrzezenia'), p
+    # alarm, gdy portal milczy w swoich godzinach; noc sie nie liczy
+    st = lambda h: {'portale': {p: {'posty': [{'kiedy': h, 'co': 'a', 'link': 'a'}]} for p in S.PLAN}, 'bledy': {}}
+    zeg, S.teraz = S.teraz, lambda: dt.datetime(2026, 12, 30, 7, 51, tzinfo=dt.timezone.utc)
+    with tempfile.TemporaryDirectory() as t_:
+        S.STOP, S.ZGODA = pathlib.Path(t_) / 'STOP', pathlib.Path(t_) / 'ZGODA'
+        assert any(x.startswith('telegram: od 29.12 13:27') for x in S.cisza(st('2026-12-29T12:27:00+00:00'))) and not S.cisza(st('2026-12-29T21:30:00+00:00')), 'alarm o ciszy'
+    S.teraz = zeg
     # konczy sie darmowy limit: polowa postow, potem nic; Telegram bez zmian
     dzis = str(S.teraz().date())
     lim = lambda n, d=0: [S.limit(p, {'buffer': {'2026-01-01': n, dzis: d}}) for p in ('telegram', 'x', 'instagram')]

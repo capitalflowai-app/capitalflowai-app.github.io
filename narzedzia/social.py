@@ -31,6 +31,7 @@ PILNE = {'dzien': 6, 'godz': (7, 23), 'wiek': 6}  # zrzuty wykresow od Petera: i
 # darmowy Buffer: 600 zapytan na dobe i 1000 na kanal w 30 dni (dwa kanaly = 2000). Jeden post to okolo 3 zapytania, relacja 1. Blisko limitu postow jest mniej, zeby nigdy nie stanac.
 BUFOR = {'doba': 450, 'oszczednie': 1650, 'stop': 1900}
 PROB = 5
+CISZA = {'telegram': 4, 'x': 6, 'instagram': 10, 'discord': 8}  # po tylu godzinach bez posta (liczone tylko w porze publikacji) jest alarm
 RELACJA = 'CapitalFlowAI story'  # po tym tekscie poznajemy relacje wsrod postow w Bufferze (na Instagramie go nie widac)
 
 
@@ -57,6 +58,7 @@ def czytaj():
         q = s.setdefault('portale', {}).setdefault(p, {})
         q.setdefault('tematy', {}), q.setdefault('posty', [])
     s.setdefault('bledy', {}), s.setdefault('klucze', {})
+    s['bledy'] = {n: b for n, b in s['bledy'].items() if not b['co'].endswith('brak grafiki albo zly tekst')}  # falszywe wpisy z 29-30.12.2026
     return s
 
 
@@ -131,6 +133,11 @@ def zapisz(s, opis):
 
 
 # --- kiedy ---
+def numer(link):
+    """Ostatnia czesc adresu, czyli numer posta. Buffer podaje najpierw twitter.com/<nazwa>/status/<nr>, a po chwili x.com/<konto>/status/<nr>."""
+    return link.split('?')[0].rstrip('/').rsplit('/', 1)[-1]
+
+
 def limit(p, s):
     """Ile postow z danych na dobe. Dla Buffera mniej, gdy konczy sie darmowy limit zapytan."""
     if p not in P.USLUGI:
@@ -337,12 +344,40 @@ def wyslij(s, p, z, tekst, ob, k):
     zapisz(s, f'social: {z["co"]} ({p})')
 
 
+def cisza(s):
+    """Alarmy: portal milczy w swoich godzinach albo wiele tematow naraz jest odrzucanych. Czyta to serwer (dziennik) i Mac (powiadomienie)."""
+    w, t = [], teraz().astimezone(PL)
+    for p in PLAN:
+        q = s['portale'].get(p) or {}
+        if stoi(p) or zgoda(p) == set() or not q.get('posty') or not limit(p, s):
+            continue
+        a, b, c, g = PLAN[p]['okna'][0][0], PLAN[p]['okna'][-1][1], lok(q['posty'][-1]['kiedy']), 0
+        while c < t and g < 200:
+            g += .25 * (a <= c.hour + c.minute / 60 < b)
+            c += dt.timedelta(minutes=15)
+        if g > CISZA[p] * (1 if limit(p, s) == PLAN[p]['dzien'] else 2):
+            w.append(f'{p}: od {lok(q["posty"][-1]["kiedy"]):%d.%m %H:%M} nie bylo posta, a powinien')
+    zle = [n for n, b in s['bledy'].items() if godz_od(b['kiedy']) < 8]
+    if len(zle) >= 5:
+        w.append(f'automat nie dziala od niedawna poprawnie: {len(zle)} tematow odrzuconych, np. {zle[-1]}: {s["bledy"][zle[-1]]["co"]}')
+    return w
+
+
+def zly_tekst(p, t):
+    """Co jest nie tak z gotowym tekstem ('' = dobry). Stopka z nazwami kanalow jest stala, wiec jej znaki „|” sa w porzadku."""
+    import sens, uklad
+    if uklad.NIE_PORADA not in t:
+        return 'zly tekst: brak zastrzezenia'
+    m = re.search(r'\bnan\b|None|\|', t.replace(sens.INNE.get(p) or '\0', ''))
+    return f'zly tekst: „{m[0]}”' if m else ''
+
+
 def kandydaci(p, s, T):
     q, ok = s['portale'][p], zgoda(p)
     if ok is not None:
         T = {n: t for n, t in T.items() if n in ok}
     ost = max(q['tematy'].values(), key=lambda v: v['kiedy'], default={}).get('grupa')
-    w = [n for n, t in T.items() if (n not in q['tematy'] or godz_od(q['tematy'][n]['kiedy']) >= max(t['godz'], PLAN[p]['temat'])) and (n not in s['bledy'] or godz_od(s['bledy'][n]['kiedy']) >= 6)]
+    w = [n for n, t in T.items() if (n not in q['tematy'] or godz_od(q['tematy'][n]['kiedy']) >= max(t['godz'], PLAN[p]['temat'])) and all(b not in s['bledy'] or godz_od(s['bledy'][b]['kiedy']) >= 6 for b in (n, f'{n}/{p}'))]
     # raz na dwa tygodnie post o pozostalych kanalach, potem inna grupa niz ostatnio, potem to, czego najdawniej nie bylo
     return sorted(w, key=lambda n: (n != 'kanaly', T[n]['grupa'] == ost, q['tematy'].get(n, {}).get('kiedy', '')))
 
@@ -377,8 +412,8 @@ def przebieg(naprawde):
                     if s['portale'][p].get('pauza', '') > teraz().isoformat():  # poprzedni post jednak odrzucony
                         zapisz(s, f'social: {p} odrzucil post')
                         continue
-                    swoje = {x['link'] for x in s['portale'][p]['posty']} | set((s['portale'][p].get('relacje') or {}).get('id', []))  # te juz policzone, dochodza posty dodane w Bufferze recznie
-                    zajete = [lok(x['sentAt'] or x['dueAt'] or x['createdAt']) for x in P.ostatnie(k) if x['status'] != 'error' and not x['text'].startswith(RELACJA) and x['id'] not in swoje and (x.get('externalLink') or '-') not in swoje]
+                    swoje = {numer(x['link']) for x in s['portale'][p]['posty']} | set((s['portale'][p].get('relacje') or {}).get('id', []))  # te juz policzone, dochodza posty dodane w Bufferze recznie
+                    zajete = [lok(x['sentAt'] or x['dueAt'] or x['createdAt']) for x in P.ostatnie(k) if x['status'] != 'error' and not x['text'].startswith(RELACJA) and x['id'] not in swoje and numer(x.get('externalLink') or '-') not in swoje]
             except (P.Blad, P.Niepewne) as e:
                 pauza(s, p, str(e))
                 loguj(f'{p}: {e}')
@@ -426,8 +461,12 @@ def przebieg(naprawde):
                         continue
                     t = uklad.PORTALE[p](n, x)
                     ob = [kat / f'{n}.png', kat / f'{n}-pl.png']
-                    if not all(q.exists() for q in ob) or uklad.NIE_PORADA not in t or re.search(r'\bnan\b|None|\|', t):
-                        raise ValueError('brak grafiki albo zly tekst')
+                    if not all(q.exists() for q in ob):
+                        raise ValueError('brak grafiki')
+                    if co := zly_tekst(p, t):
+                        s['bledy'][f'{n}/{p}'] = {'ile': 1, 'od': teraz().isoformat(), 'kiedy': teraz().isoformat(), 'co': co}
+                        loguj(f'{p}: pominiety {n}: {co}')
+                        continue
                 except Exception as e:
                     b = s['bledy'].get(n, {'ile': 0, 'od': teraz().isoformat()})
                     s['bledy'][n] = {'ile': b['ile'] + 1, 'od': b['od'], 'kiedy': teraz().isoformat(), 'co': f'{type(e).__name__}: {e}'[:200]}
@@ -452,6 +491,11 @@ def przebieg(naprawde):
             if f.name[:10] < str(teraz().date() - dt.timedelta(days=3)):
                 f.unlink()
         s['bledy'] = {n: b for n, b in s['bledy'].items() if '/' not in n or godz_od(b['kiedy']) < 72}
+        al = cisza(s)
+        if al != s.get('alarm', []):  # do dziennika tylko zmiany
+            for x in al:
+                loguj('ALARM ' + x)
+            s['alarm'] = al
         zapisz(s, 'social: porzadek')
 
 
