@@ -35,7 +35,7 @@ MAX_NOWYCH = 8       # nowych tekstów na przebieg
 MAX_RAZEM = 24
 MIN_REDAKCJI = 3     # różnych redakcji i różnych tytułów
 PROBY = 3
-WER_TEKSTU = 2       # po zmianie zasad pisania podnieść o 1: stare teksty napiszą się od nowa
+WER_TEKSTU = 3       # po zmianie zasad pisania podnieść o 1: stare teksty napiszą się od nowa
 PISZ_S = 30 * 60       # po tylu sekundach pisania reszta zdarzeń czeka na następny przebieg
 UTC = dt.timezone.utc
 
@@ -163,13 +163,28 @@ LICZBA = re.compile(r'\d+(?:[.,]\d+)*')
 SYSTEM = ('Jesteś redaktorem serwisu o rynkach. Dostajesz tytuły artykułów różnych redakcji o jednym zdarzeniu. Napisz krótką wiadomość własnymi słowami, prostym językiem, dla zwykłych ludzi. '
           'ZASADY: używaj WYŁĄCZNIE faktów z tytułów i nie dodawaj niczego od siebie (żadnych przyczyn, dat, liczb, funkcji ani miejsc, których nie ma w tytułach); każdą liczbę przepisz dokładnie; '
           'gdy tytuły się różnią, pisz tylko to, co jest w co najmniej dwóch; gdy ktoś coś twierdzi, napisz, kto to twierdzi; bez ocen, opinii politycznych, prognoz i porad; nie wymieniaj nazw gazet, telewizji ani agencji; '
-          'nie kopiuj żadnego tytułu: zacznij od czegoś innego niż tytuły i użyj innych czasowników. Poprawna, naturalna polszczyzna; nazwiska i nazwy krajów odmieniaj po polsku. '
+          'funkcję osoby podaj tylko wtedy, gdy jest w tytułach (nigdy „były”, jeśli tytuły tak nie mówią); nie tłumacz, co coś może oznaczać, i nie pisz, czego nie podano; gdy tytuły mówią mało, wystarczy jedno zdanie; nie kopiuj żadnego tytułu: zacznij od czegoś innego niż tytuły i użyj innych czasowników. Poprawna, naturalna polszczyzna; nazwiska i nazwy krajów odmieniaj po polsku (tanker = tankowiec, Hormuz = Ormuz, Fed minutes = zapis dyskusji z posiedzenia Fed, mixed shares = giełdy bez wspólnego kierunku). '
           'Po angielsku pisz krótkimi, pełnymi zdaniami z podmiotem i czasownikiem, bez doklejania „, with …”. '
-          'Odpowiedz JSON: {"pl_tytul": tytuł po polsku do 90 znaków, "pl": 1–2 zdania po polsku do 260 znaków, "en_tytul": tytuł po angielsku do 90 znaków, "en": te same 1–2 zdania po angielsku}. '
+          'Odpowiedz JSON: {"pl_tytul": zwięzły tytuł po polsku do 80 znaków, "pl": 1–2 zdania po polsku do 260 znaków, "en_tytul": zwięzły tytuł po angielsku do 80 znaków, "en": te same 1–2 zdania po angielsku}. '
           'Przykład dobrej odpowiedzi o zupełnie innym zdarzeniu (nie używaj jego treści): {"pl_tytul": "Huta wstrzymuje produkcję po pożarze", "pl": "Właściciel huty zatrzymał piece po nocnym pożarze. Nikt nie ucierpiał.", '
           '"en_tytul": "Steelworks halts output after a fire", "en": "The owner of the steelworks has shut its furnaces after an overnight fire. Nobody was hurt."}')
+# v847: zdania bez treści, funkcje „były/była”, których nie ma w tytułach, i kalki z angielskiego
+PUSTE = re.compile(r'\bnie (?:podano|ujawniono|są znane)\b|\bbrak (?:dalszych |innych |dodatkowych )?(?:informacji|szczegółów)\b|\bno (?:further |other |additional |specific )?(?:details|information)\b|\bnot (?:been )?(?:provided|disclosed|specified|released)\b|\bremains? unclear\b', re.I)
+BYLY = re.compile(r'\bformer\b|\bex-|\bby(?:ły|łego|łemu|łym|ła|łej|łą|li|łych)\s+(?:wice)?(?:prezyden|premier|szef|minist|dyrek|sekret|dorad|przewodnicz|gubern|prezes|sędzi)\w*', re.I)
+KALKI = tuple((re.compile(r'\b' + a + r'\b', re.I), b) for a, b in (
+    ('hormuz', 'Ormuz'), ('tanker', 'tankowiec'), ('tankera', 'tankowca'), ('tankerowi', 'tankowcowi'), ('tankerem', 'tankowcem'), ('tankerze', 'tankowcu'), ('tankery', 'tankowce'), ('tankerów', 'tankowców'), ('tankerom', 'tankowcom'),
+    ('tankerami', 'tankowcami'), ('tankerach', 'tankowcach'), ('minuty (?:z posiedzenia )?fed', 'zapis dyskusji Fed'), ('minut (?:z posiedzenia )?fed', 'zapisu dyskusji Fed'), ('minutami (?:z posiedzenia )?fed', 'zapisem dyskusji Fed'), ('minutach (?:z posiedzenia )?fed', 'zapisie dyskusji Fed')))
+
+
+def po_polsku(t):
+    """Kalki z angielskiego → polskie słowa w tej samej formie; wielka litera na początku zostaje."""
+    for r, b in KALKI:
+        t = r.sub(lambda m: b[0].upper() + b[1:] if m[0][0].isupper() else b, t)
+    return t
+
+
 SPRAWDZ = ('Jesteś kontrolerem faktów. Porównaj wiadomość z tytułami artykułów. Odpowiedz JSON: {"zgodne": true albo false, "powod": krótko}. '
-           'false, gdy wiadomość zawiera fakt, liczbę, osobę, przyczynę albo miejsce, których nie ma w tytułach, gdy zmienia sens (np. wzrost na spadek, groźbę na czyn), gdy wersja polska i angielska mówią co innego albo gdy któreś zdanie jest niegramatyczne lub niezrozumiałe.')
+           'false, gdy wiadomość zawiera fakt, liczbę, osobę, przyczynę albo miejsce, których nie ma w tytułach, gdy dodaje własne wyjaśnienie albo ocenę, gdy podaje inną funkcję osoby niż tytuły, gdy zmienia sens (np. wzrost na spadek, groźbę na czyn), gdy wersja polska i angielska mówią co innego albo gdy któreś zdanie jest niegramatyczne lub niezrozumiałe.')
 SCH_T = {'type': 'object', 'properties': {k: {'type': 'string'} for k in ('pl_tytul', 'pl', 'en_tytul', 'en')}, 'required': ['pl_tytul', 'pl', 'en_tytul', 'en']}
 SCH_S = {'type': 'object', 'properties': {'zgodne': {'type': 'boolean'}, 'powod': {'type': 'string'}}, 'required': ['zgodne', 'powod']}
 
@@ -383,12 +398,18 @@ def blad_tekstu(w, tytuly):
         return 'brak pola'
     pl, en, zr = w['pl_tytul'] + ' ' + w['pl'], w['en_tytul'] + ' ' + w['en'], ' | '.join(tytuly)
     for k in SCH_T['required']:
-        lo, hi = (12, 110) if 'tytul' in k else (30, 340)
+        lo, hi = (12, 100) if 'tytul' in k else (30, 340)
         if not lo <= len(w[k]) <= hi:
             return f'zła długość: „{k}” ma {len(w[k])} znaków, a powinno mieć od {lo} do {hi - 20}'
     m = ZAKAZ.search(pl + ' ' + en)
     if m:
         return f'niedozwolone słowo „{m[0]}”'
+    m = PUSTE.search(pl + ' ' + en)
+    if m and not PUSTE.search(zr):
+        return f'zdanie bez treści („{m[0]}”): usuń je, jedno zdanie wystarczy'
+    m = BYLY.search(pl + ' ' + en)
+    if m and not re.search(r'\bformer\b|\bex-', zr, re.I):
+        return f'„{m[0]}” — tytuły tak nie mówią'
     if re.search(r'[\u0400-\u04ff\u3040-\u30ff\u4e00-\u9fff]', pl + en) or len(re.findall(r'[ąćęłńóśźż]', pl.lower())) < 2 or re.search(r'[ąćęłńśźż]', en):
         return 'zły język'
     dozw = liczby(zr) | {SLOWNIE[s] for s in re.findall(r'[a-z]+', zr.lower()) if s in SLOWNIE}
@@ -435,6 +456,7 @@ def napisz(z, ask=_ask, log=print):
         try:
             w = _model(SYSTEM, fakty + (f'\n\nPoprzednia próba odrzucona: {powod}. Popraw to.' if powod else ''), SCH_T, .2 + .2 * i, ask, 600)
             w = {k: re.sub(r'\s+', ' ', str(w.get(k, ''))).strip().rstrip('.' if 'tytul' in k else '') for k in SCH_T['required']}
+            w.update({k: po_polsku(w[k]) for k in ('pl_tytul', 'pl')})
             powod = blad_tekstu(w, z['tytuly'])
             if not powod:
                 k = _model(SPRAWDZ, fakty + '\n\nWiadomość:\n' + json.dumps(w, ensure_ascii=False), SCH_S, 0, ask, 160)
@@ -555,7 +577,7 @@ def main(a):
     elif len(a) == 2 and a[0] == 'reakcje':
         d = wczytaj(a[1])
         if d.get('w'):
-            W = [w for w in d['w'] if czas(w.get('t1')) and (now - czas(w['t1'])).total_seconds() < ZYCIE_H * 3600]
+            W = [w for w in d['w'] if w.get('temat') in TEM and czas(w.get('t1')) and (now - czas(w['t1'])).total_seconds() < ZYCIE_H * 3600]; zdjecia(W)
             dob = analiza(W, now)
             if dob:
                 zapisz(a[1], dict(nazwy(W), at=d['at'], ceny=iso(now), doba=dob, w=[{k: v for k, v in w.items() if k != 'klucz'} for w in W])); print(f'reakcje: {len(W)} wiadomości, {len(dob)} rynków')

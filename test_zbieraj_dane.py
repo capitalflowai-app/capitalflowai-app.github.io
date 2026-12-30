@@ -90340,6 +90340,29 @@ class TestV846WiadomosciNaStronie(unittest.TestCase):
     def test_zdjecie_ktorego_juz_nie_ma(self):
         W = [{'temat': 'konflikt', 'foto': 'stare', 'en_tytul': 'x'}, {'temat': 'konflikt', 'foto': 'bialy-dom', 'en_tytul': 'x'}]; self.w.zdjecia(W); self.assertEqual([x['foto'] for x in W], ['okret', 'bialy-dom'])
 
+    def test_v847_zasady_pisania(self):
+        D = {'pl_tytul': 'Trump rozmawia o Iranie', 'pl': 'Prezydent USA rozmawiał z doradcą w sprawie Iranu i cieśniny.', 'en_tytul': 'Trump holds talks about Iran', 'en': 'President Trump held talks about Iran and the strait.'}
+        T = ['Trump meets adviser on Iran strait', 'Iran: Trump talks to adviser', 'Trump and the strait']; b = lambda **k: self.w.blad_tekstu(dict(D, **k), T)
+        self.assertIsNone(b()); self.assertIn('former', b(en='Former President Trump held talks about Iran.').lower()); self.assertIn('były prezydent', b(pl='Były prezydent USA rozmawiał o Iranie, jak podał Biały Dom.').lower())
+        self.assertIsNone(self.w.blad_tekstu(dict(D, en='Former President Trump held talks about Iran.'), T + ['Former president Trump on Iran'])); self.assertIsNone(b(pl='Rozmowy o Iranie były długie, a doradca prezydenta mówił o cieśninie.'))
+        for x in ('No details on the talks about Iran were provided.', 'The outcome of the talks on Iran remains unclear.'):
+            self.assertIn('zdanie bez treści', b(en=x))
+        self.assertIn('zdanie bez treści', b(pl='Trump rozmawiał o Iranie. Nie podano szczegółów, ale spotkanie się odbyło.'))
+        p = self.w.po_polsku; self.assertEqual(p('Trzy tankery trafione w cieśninie Hormuz'), 'Trzy tankowce trafione w cieśninie Ormuz'); self.assertEqual(p('Tankerów było pięć przed publikacją minut Fed'), 'Tankowców było pięć przed publikacją zapisu dyskusji Fed')
+        self.assertEqual(p('Pięć minut później fedrowano'), 'Pięć minut później fedrowano')
+
+    def test_v847_wydanie_podmienia_brakujace_zdjecie(self):
+        import tempfile
+        t = datetime.datetime.now(datetime.timezone.utc); i = lambda h: (t - datetime.timedelta(hours=h)).strftime('%Y-%m-%dT%H:%MZ')
+        w = {'temat': 'konflikt', 't0': i(3), 't1': i(1), 'foto': 'nie-ma-takiego', 'en_tytul': 'x', 'pl_tytul': 'x', 'klucz': ['a']}
+        s = [(int(t.timestamp()) - 900 * n, 100.0 + n % 3) for n in range(400, -1, -1)]
+        with tempfile.TemporaryDirectory() as k:
+            p = os.path.join(k, 'a.json'); self.w.zapisz(p, {'at': i(1), 'w': [w, dict(w, temat='nieznany')]}); stary = self.w.analiza
+            with mock.patch.object(self.w, 'analiza', lambda W, now: stary(W, now, wez=lambda *a: s, log=lambda *a: None)):
+                self.w.main(['reakcje', p])
+            j = self.w.wczytaj(p)
+        self.assertEqual([x['foto'] for x in j['w']], ['okret']); self.assertNotIn('klucz', j['w'][0]); self.assertTrue(j['w'][0]['r'])
+
     def test_nazwy_wynikajace_z_tytulow(self):
         D = {'pl_tytul': 'Koreańskie służby o kradzieży', 'pl': 'Służby z Seulu podały, że hakerzy z Północy ukradli kryptowaluty.', 'en_tytul': 'Crypto theft blamed on hackers', 'en': 'Officials in South Korea say hackers from North Korea stole crypto.'}
         T = ['Seoul: Pyongyang stole crypto', 'Hackers of Pyongyang took crypto, says Seoul', 'Crypto theft by Pyongyang']

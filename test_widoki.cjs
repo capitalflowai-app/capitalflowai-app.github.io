@@ -43450,3 +43450,10 @@ test('v846: sekcja ostatnia na stronie głównej Global, style ze zmiennych moty
   for (const x of ['container-type:inline-size', 'repeat(6,minmax(0,1fr))', '@container (max-width:600px){#g-wiad .wia-s{grid-template-columns:minmax(0,1fr)}', 'color:var(--gr-tx)', 'color:var(--rd-tx)', 'overflow-wrap:anywhere']) assert.ok(css.includes(x), x);
   assert.ok(!/onclick=|onerror=|https?:/.test(V846.kod), 'bez obcych adresów i skryptów w znacznikach'); assert.ok(!/kup|sprzeda|buy|sell/i.test(Object.keys(v96src.I18N.pl).filter(k => k.startsWith('wia.')).map(k => v96src.I18N.pl[k] + v96src.I18N.en[k]).join(' ')));
 });
+
+test('v847: główne zdanie o rynku tematu, nie o najsilniejszym obok; zdjęcie, którego nie ma, znika razem z ramką', () => {
+  const M = V846.zrob('pl'), w = v846Plik().w[0], r = (zm, sila, s) => ({ zm, sila, s, h: 24, lin: [0, zm / 2, zm] });
+  const m = R => M.wiaBuild(v846Plik({ w: [{ ...w, r: R }] }), V846NOW, 'pl').w[0].m;
+  assert.equal(m({ ropa: r(-2.32, 1, 1.1), zloto: r(-1.57, 1, 1.9) }).k, 'ropa'); assert.equal(m({ ropa: r(-0.1, 0, .1), zloto: r(-1.57, 1, 1.9) }).k, 'zloto'); assert.equal(m({ ropa: r(-0.1, 0, .1) }), null);
+  assert.ok(V846.kod.includes("el.addEventListener('error',e=>") && V846.kod.includes("classList.add('wia-bf')") && html.includes('#g-wiad .wia-bf img{display:none}'));
+});
