@@ -353,6 +353,12 @@
      "odcisk": "d1c1331f14684481da88",
      "grupa": "stopy",
      "link": "https://twitter.com/Capitalflowia/status/2138324914335625588"
+    },
+    "sektory": {
+     "kiedy": "2026-12-30T19:28:03.020640+00:00",
+     "odcisk": "0590911628dde40afcfb",
+     "grupa": "przeplywy",
+     "link": "https://twitter.com/Capitalflowia/status/2138356452079120817"
     }
    },
    "posty": [
@@ -415,15 +421,13 @@
      "kiedy": "2026-12-30T17:22:42.872618+00:00",
      "co": "inflacja",
      "link": "https://twitter.com/Capitalflowia/status/2138324914335625588"
+    },
+    {
+     "kiedy": "2026-12-30T19:28:03.020624+00:00",
+     "co": "sektory",
+     "link": "https://twitter.com/Capitalflowia/status/2138356452079120817"
     }
-   ],
-   "zamiar": {
-    "tekst": "🇬🇧 Wall Street, 5 sessions. Most money in: Technology (+$751M). Out: Finance (−$953M).\n🇵🇱 Wall Street, 5 sesji. Najwięcej wpłynęło: Technologia (+751 mln $). Odpłynęło: Finanse (−953 mln $).\n\n29.12.2026 · Not investment advice · To nie porada inwestycyjna\n#WallStreet #Giełda",
-    "kiedy": "2026-12-30T19:27:57.941653+00:00",
-    "co": "sektory",
-    "odcisk": "0590911628dde40afcfb",
-    "grupa": "przeplywy"
-   }
+   ]
   },
   "instagram": {
    "tematy": {
@@ -671,6 +675,6 @@
  },
  "buffer": {
   "2026-12-29": 84,
-  "2026-12-30": 43
+  "2026-12-30": 44
  }
 }
