@@ -2,6 +2,7 @@
 
 SENS to wyjasnienie, nigdy porada, prognoza ani obietnica zysku. HASZ: najwyzej 5 (limit Instagrama), na X ida pierwsze dwa.
 """
+import re
 NAGL = ('What it means for your money', 'Co to znaczy dla Twoich pieniędzy')
 DISCORD = 'discord.gg/Tf5AcJsfjF'  # stale zaproszenie na serwer projektu (Peter, 29.12.2026)
 # na Discordzie te posty oznaczaja wszystkich (@everyone): cala grupa „krypto” i te tematy; wiadomosci: krypto albo pole „wszyscy” (decyzja Petera, 29.12.2026)
@@ -116,3 +117,15 @@ STYL = """
 .sens{border-left:6px solid #0A84FF;padding:2px 0 2px 26px;font-size:31px;line-height:1.3;color:#f5f5f7;margin-bottom:22px;font-weight:500}.sens b{display:block;color:#0A84FF;font-size:25px;margin-bottom:4px;font-weight:600}
 .kan{font-size:25px;color:#a1a1a6;margin-top:12px;font-weight:500}
 """
+
+
+# Nazw zrodel nie pokazujemy (Peter, 30.12.2026). Wyjatek: drobny podpis na grafice tam, gdzie kaze licencja albo gdzie warunkow nie udalo sie sprawdzic.
+PODPIS = ('Binance Vision', 'CC BY', 'Alternative.me', 'European Central Bank', 'Europejski Bank Centralny', 'ECB', 'Eurostat', 'OECD', 'BIS', 'IMF', 'MFW', 'CoinGecko', 'ICI', 'TradingView')
+
+
+def podpis(t):
+    """Podpis pod grafika bez nazw zrodel, ktore nie musza tam byc. Reszta zdania (np. „US: middle of the range”) zostaje."""
+    def f(m):
+        z = [x for x in m[2].split(', ') if any(w in x for w in PODPIS)]
+        return f'{m[1]}: {", ".join(z)}{m[3]}' if z else ''
+    return re.sub(r'\b(Data|Dane|Prices|Sources|Źródła): (.+?)(\. |\.?$)', f, t).strip()

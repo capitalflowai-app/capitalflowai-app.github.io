@@ -8,12 +8,12 @@ import grafiki_telegram as g, sens, tematy as t, uklad
 
 
 def karty(d, plik):
-    """d: tresc z wiadomosc.py plus "nazwy" (zrodla) i "data" (RRRR-MM-DD)."""
+    """d: tresc z wiadomosc.py plus "data" (RRRR-MM-DD). Nazw zrodel nie pokazujemy (Peter, 30.12.2026)."""
     if d.get('obraz'):
         return karty_zrzut(d, plik)
-    dz, naz = dt.date.fromisoformat(d['data']), ', '.join(d['nazwy'])
-    k = [g.karta(j, f(dz), d[j]['tytul'], '', g.punkty(d[j]['punkty'], h, d[j]['dlaczego']), s + naz, d.get('flagi') or ()) for j, f, h, s in
-         (('en', t.de, sens.NAGL[0], 'Sources: '), ('pl', t.dp, sens.NAGL[1], 'Źródła: '))]
+    dz = dt.date.fromisoformat(d['data'])
+    k = [g.karta(j, f(dz), d[j]['tytul'], '', g.punkty(d[j]['punkty'], h, d[j]['dlaczego']), '', d.get('flagi') or ()) for j, f, h in
+         (('en', t.de, sens.NAGL[0]), ('pl', t.dp, sens.NAGL[1]))]
     g.zapisz(*k, plik)
 
 
@@ -48,7 +48,7 @@ def tekst(d, portal):
         raise ValueError('tekst na X jest za dlugi')
     if d.get('obraz'):
         a, b = (f'{d[j]["tekst"]}\n🔼 {d[j]["punkty"][0]}\n🔽 {d[j]["punkty"][1]}' for j in ('en', 'pl'))
-        s = f'🇬🇧 {a}\n\n🇵🇱 {b}\n\n' + uklad.koniec(portal, f'Charts by TradingView, {dz}, {d["czas_wykresu"]}', h[:5])
+        s = f'🇬🇧 {a}\n\n🇵🇱 {b}\n\n' + uklad.koniec(portal, f'{dz}, {d["czas_wykresu"]}', h[:5])
         return uklad.linki_discord(s) if portal == 'discord' else s
-    s = f'🇬🇧 {d["en"]["tekst"]}\n\n🇵🇱 {d["pl"]["tekst"]}\n\n' + uklad.koniec(portal, f'{", ".join(d["nazwy"])}, {dz}', h[:5])
+    s = f'🇬🇧 {d["en"]["tekst"]}\n\n🇵🇱 {d["pl"]["tekst"]}\n\n' + uklad.koniec(portal, dz, h[:5])
     return uklad.linki_discord(s) if portal == 'discord' else s

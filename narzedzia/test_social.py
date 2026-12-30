@@ -9,7 +9,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import portale as P, sens, social as S, uklad
 import nowina as _nowina
 
-PRAWDZIWE = {'uklad': uklad, 'nowina': _nowina}  # symulacja podstawia wlasne, a uklady sprawdzamy na prawdziwych
+PRAWDZIWE = {'uklad': uklad, 'nowina': _nowina, 'sens': sens}  # symulacja podstawia wlasne, a uklady sprawdzamy na prawdziwych
 
 # tyle tematow i taki rytm nowych danych jak w tematy.py: codzienne, tygodniowe i miesieczne
 RYTM = [(g, h) for h, w in ((24, ['akcje', 'waluty', 'obligacje', 'krypto', 'krypto', 'krypto', 'krypto', 'krypto', 'surowce', 'krypto', 'krypto']), (48, ['gospodarka', 'nauka']),
@@ -130,7 +130,7 @@ def symulacja(ziarno, dni=14, awarie=True, zgoda='discord\n'):
         # stopka jak naprawde, a temat t7 ma na Telegramie zepsuty tekst: tam nie moze wyjsc, a pozostalym portalom nie moze przeszkadzac
         tekst = lambda p: lambda n, x: f'{x["n"]}/{x["o"]} {"None" if (p, n) == ("telegram", "t7") else ""}{uklad.NIE_PORADA}\n{sens.INNE.get(p, "")}'
         sys.modules['tematy'] = types.SimpleNamespace(TEMATY=T)
-        S.sys.modules['uklad'] = types.SimpleNamespace(PORTALE={p: tekst(p) for p in S.PLAN}, NIE_PORADA=uklad.NIE_PORADA)
+        S.sys.modules['uklad'] = types.SimpleNamespace(PORTALE={p: tekst(p) for p in S.PLAN}, NIE_PORADA=uklad.NIE_PORADA, sam_czas=uklad.sam_czas)
 
         def karty(d, plik):
             for q in ('.png', '-pl.png'):
@@ -206,11 +206,18 @@ if __name__ == '__main__':
     print('zapytania do Buffera na dobe:', round(sum(b.values()) / len(b)), 'najwiecej', max(b.values()))
     assert sum(b.values()) / len(b) * 30 < S.BUFOR['oszczednie'], 'za duzo zapytan'
     # kazdy prawdziwy uklad przechodzi przez bezpiecznik tekstu, a zepsuty nie (29.12.2026 stopka z „|” uciszyla Telegram)
-    X = {'en': 'A costs 5.', 'pl': 'A kosztuje 5.', 'dane': '29.12.2026', 'xen': 'A 5.| B', 'xpl': 'A 5.| B', 'sens': ('Why.', 'Czemu.')}
-    N_ = {'data': '2026-12-29', 'nazwy': ['A', 'B'], 'hasztagi': ['Gold', 'Zloto', 'C'], 'en': {'tytul': 'T', 'tekst': 'A.'}, 'pl': {'tytul': 'T', 'tekst': 'A.'}}
+    X = {'en': 'A costs 5.', 'pl': 'A kosztuje 5.', 'dane': 'TajneBiuro, CC BY 4.0, 29.12.2026, 08:14 UTC', 'xen': 'A 5.| B', 'xpl': 'A 5.| B', 'sens': ('Why.', 'Czemu.')}
+    N_ = {'data': '2026-12-29', 'nazwy': ['TajnyPortal'], 'hasztagi': ['Gold', 'Zloto', 'C'], 'en': {'tytul': 'T', 'tekst': 'A.'}, 'pl': {'tytul': 'T', 'tekst': 'A.'}}
     for p in S.PLAN:
         assert not S.zly_tekst(p, PRAWDZIWE['uklad'].PORTALE[p]('ropa', X)) and not S.zly_tekst(p, PRAWDZIWE['nowina'].tekst(N_, p)), p
         assert S.zly_tekst(p, PRAWDZIWE['uklad'].PORTALE[p]('ropa', {**X, 'en': 'None', 'xen': 'nan'})) and S.zly_tekst(p, 'bez zastrzezenia'), p
+    # zadnych nazw zrodel w tekstach; na grafice tylko podpis, ktorego wymaga licencja (Peter, 30.12.2026)
+    for p in S.PLAN:
+        for t_ in (PRAWDZIWE['uklad'].PORTALE[p]('ropa', X), PRAWDZIWE['nowina'].tekst(N_, p), PRAWDZIWE['nowina'].tekst({**N_, 'obraz': 'x', 'czas_wykresu': '12:30', **{j: {**N_[j], 'punkty': ['a', 'b']} for j in ('en', 'pl')}}, p)):
+            assert not re.search(r'Tajn|CC BY|TradingView|Data:|Dane:|Sources|Źród', t_), (p, t_)
+    assert S.zly_tekst('telegram', PRAWDZIWE['uklad'].PORTALE['telegram']('ropa', X).replace('📅 ', '📅 TajneBiuro, ')), 'bezpiecznik zrodel'
+    pod = PRAWDZIWE['sens'].podpis
+    assert [pod(q) for q in ('Data: EIA', 'Dane: Eurostat, BLS (USA)', 'Data: BIS. US: middle.', 'Price at 1.12.2026, 08:14 UTC. Data: Binance Vision, CC BY-NC-SA 4.0', 'Data: CFTC. Note.', '')] == ['', 'Dane: Eurostat', 'Data: BIS. US: middle.', 'Price at 1.12.2026, 08:14 UTC. Data: Binance Vision, CC BY-NC-SA 4.0', 'Note.', ''], 'podpis'
     # alarm, gdy portal milczy w swoich godzinach; noc sie nie liczy
     st = lambda h: {'portale': {p: {'posty': [{'kiedy': h, 'co': 'a', 'link': 'a'}]} for p in S.PLAN}, 'bledy': {}}
     zeg, S.teraz = S.teraz, lambda: dt.datetime(2026, 12, 30, 7, 51, tzinfo=dt.timezone.utc)

@@ -368,6 +368,9 @@ def zly_tekst(p, t):
     import sens, uklad
     if uklad.NIE_PORADA not in t:
         return 'zly tekst: brak zastrzezenia'
+    if d := re.search(r'📅 (.*)', t):
+        if d[1] != uklad.sam_czas(d[1]):
+            return f'zly tekst: obok daty jest „{d[1]}”'
     m = re.search(r'\bnan\b|None|\|', t.replace(sens.INNE.get(p) or '\0', ''))
     return f'zly tekst: „{m[0]}”' if m else ''
 

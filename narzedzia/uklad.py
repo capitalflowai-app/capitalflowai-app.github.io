@@ -23,7 +23,16 @@ def data(dane):
     return m[0]
 
 
+def sam_czas(dane):
+    """Z opisu danych zostaje tylko data (czasem z godzina). Nazw zrodel nie pokazujemy (Peter, 30.12.2026)."""
+    m = re.search(r'\d\d\.\d\d\.\d{4}(?:, \d\d:\d\d(?: UTC)?)?|\d\d\.\d{4}|Q\d \d{4}', dane)
+    if not m:
+        raise ValueError('tekst bez daty')
+    return m[0]
+
+
 def koniec(portal, dane, hasz):
+    dane = sam_czas(dane)
     if portal == 'telegram':  # krotko: adresy sa schowane pod nazwami
         return f'📅 {dane}\n{NIE_PORADA}\n\n{" ".join(hasz)}\n\n{sens.INNE[portal]}'
     return f'📅 {dane}\n{STRONA}\n{NIE_PORADA}\n\n{sens.INNE[portal]}\n{" ".join(hasz)}'

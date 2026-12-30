@@ -35,6 +35,7 @@ def flaga(k):
 
 
 def karta(jezyk, data, tytul, opis, srodek, zrodlo='', flagi=(), temat='', sens_=None):
+    zrodlo = sens.podpis(zrodlo)
     n = len(tytul)
     px = 70 if n <= 44 else 62 if n <= 64 else 54 if n <= 90 else 47
     fg = '<div class="fg">' + ''.join(f'<img src="{flaga(k)}">' for k in flagi) + '</div>' if flagi else ''

@@ -428,9 +428,9 @@ def btc_likwidacje(plik):
         raise ValueError('za malo pozycji')
     A, B, K = x['nl'][0] // 1000, x['ns'][0] // 1000, x['kr'] // 1000
     return [round(M(x['al']), -1), round(M(x['sh']), -1), A, B], tekst(
-        f'Big bitcoin traders on one exchange, Hyperliquid. The largest group of bets on a rise would be wiped out at ${A:.0f}–{A+K:.0f}k, of bets on a fall at ${B:.0f}–{B+K:.0f}k.',
-        f'Duzi gracze na bitcoinie, jedna giełda: Hyperliquid. Najwięcej pozycji na wzrost przepadłoby przy {A:.0f}–{A+K:.0f} tys. USD, a na spadek przy {B:.0f}–{B+K:.0f} tys. USD.', f'Hyperliquid, {cz:%d.%m.%Y, %H:%M} UTC',
-        f'Bitcoin on Hyperliquid: big bets on a rise are hit hardest at ${A:.0f}–{A+K:.0f}k, on a fall at ${B:.0f}–{B+K:.0f}k.', f'Bitcoin na Hyperliquid: gra na wzrost przepada najmocniej przy {A:.0f}–{A+K:.0f} tys. $, na spadek przy {B:.0f}–{B+K:.0f} tys. $.')
+        f'Big bitcoin traders on one exchange. The largest group of bets on a rise would be wiped out at ${A:.0f}–{A+K:.0f}k, of bets on a fall at ${B:.0f}–{B+K:.0f}k.',
+        f'Duzi gracze na bitcoinie, dane z jednej giełdy. Najwięcej pozycji na wzrost przepadłoby przy {A:.0f}–{A+K:.0f} tys. USD, a na spadek przy {B:.0f}–{B+K:.0f} tys. USD.', f'{cz:%d.%m.%Y, %H:%M} UTC',
+        f'Bitcoin, one exchange: big bets on a rise are hit hardest at ${A:.0f}–{A+K:.0f}k, on a fall at ${B:.0f}–{B+K:.0f}k.', f'Bitcoin, jedna giełda: gra na wzrost przepada najmocniej przy {A:.0f}–{A+K:.0f} tys. $, na spadek przy {B:.0f}–{B+K:.0f} tys. $.')
 
 
 @temat('btc-wykres', 44, 'krypto')
@@ -730,10 +730,10 @@ def dlug_panstw(plik):
         raise ValueError('niezgodny rok')
     q = {x[0]: x[3] for x in w}
     if plik:
-        dwie(plik, (str(r), 'How much governments owe', f'Public debt as % of a year’s economic output, IMF estimate for {r}.', g.slupki([(x[0], x[1], x[3], f'{e(x[3], 0)}%') for x in w], g.BL), 'Data: IMF'),
-             (str(r), 'Ile dłużne są państwa', f'Dług publiczny jako % rocznego PKB, szacunek MFW na {r} rok.', g.slupki([(x[0], x[2], x[3], f'{p(x[3], 0)}%') for x in w], g.BL), 'Dane: MFW'))
-    return [str(dz), q['us']], tekst(f'Public debt in {r}, IMF estimate: US {e(q["us"], 0)}% of yearly output, Poland {e(q["pl"], 0)}%, Germany {e(q["de"], 0)}%. Highest here: {w[0][1]}, {e(w[0][3], 0)}%.',
-        f'Dług publiczny w {r} roku, szacunek MFW: USA {p(q["us"], 0)}% PKB, Polska {p(q["pl"], 0)}%, Niemcy {p(q["de"], 0)}%. Najwyższy z pokazanych: {w[0][2]}, {p(w[0][3], 0)}%.', f'IMF, {dz:%m.%Y}',
+        dwie(plik, (str(r), 'How much governments owe', f'Public debt as % of a year’s economic output, estimate for {r}.', g.slupki([(x[0], x[1], x[3], f'{e(x[3], 0)}%') for x in w], g.BL), 'Data: IMF'),
+             (str(r), 'Ile dłużne są państwa', f'Dług publiczny jako % rocznego PKB, szacunek na {r} rok.', g.slupki([(x[0], x[2], x[3], f'{p(x[3], 0)}%') for x in w], g.BL), 'Dane: MFW'))
+    return [str(dz), q['us']], tekst(f'Public debt in {r}, estimate: US {e(q["us"], 0)}% of yearly output, Poland {e(q["pl"], 0)}%, Germany {e(q["de"], 0)}%. Highest here: {w[0][1]}, {e(w[0][3], 0)}%.',
+        f'Dług publiczny w {r} roku, szacunek: USA {p(q["us"], 0)}% PKB, Polska {p(q["pl"], 0)}%, Niemcy {p(q["de"], 0)}%. Najwyższy z pokazanych: {w[0][2]}, {p(w[0][3], 0)}%.', f'IMF, {dz:%m.%Y}',
         f'Public debt, % of GDP: US {e(q["us"], 0)}, Poland {e(q["pl"], 0)}, Germany {e(q["de"], 0)}.| More debt means more tax spent on interest.', f'Dług państwa, % PKB: USA {p(q["us"], 0)}, Polska {p(q["pl"], 0)}, Niemcy {p(q["de"], 0)}.| Większy dług to więcej podatków na odsetki.')
 
 
@@ -798,7 +798,7 @@ def kraj(plik):
     sf = lambda f: (f'{st:g}' if f is e else f'{st:g}'.replace('.', ',')) + '%'
     W = [(('Interest rate', 'Stopa procentowa'), (sf(e), sf(p)), (ke(dz), kp(dz))), (('Inflation', 'Inflacja'), (ze(i['v'], e), ze(i['v'], p)), (f'{MEP[im[1]-1]} {im[0]}', f'{MPP[im[1]-1]} {im[0]}')),
          (('Unemployment', 'Bezrobocie'), (ze(b, e), ze(b, p)), (f'{MEP[bmm[1]-1]} {bmm[0]}', f'{MPP[bmm[1]-1]} {bmm[0]}')), (('Economy in a year', 'Gospodarka przez rok'), (ze(gv, e, True), ze(gv, p, True)), _kw(gk)[1:]),
-         (('Home prices in a year', 'Ceny mieszkań przez rok'), (ze(mi['n'], e, True), ze(mi['n'], p, True)), _kw(mi['q'])[1:]), (('Public debt, % of GDP', 'Dług państwa, % PKB'), (f'{e(dl["k"][c][1], 0)}%', f'{p(dl["k"][c][1], 0)}%'), (f'{dl["rok"]}, IMF estimate', f'{dl["rok"]}, szacunek MFW'))]
+         (('Home prices in a year', 'Ceny mieszkań przez rok'), (ze(mi['n'], e, True), ze(mi['n'], p, True)), _kw(mi['q'])[1:]), (('Public debt, % of GDP', 'Dług państwa, % PKB'), (f'{e(dl["k"][c][1], 0)}%', f'{p(dl["k"][c][1], 0)}%'), (f'{dl["rok"]}, estimate', f'{dl["rok"]}, szacunek'))]
     if plik:
         f = lambda j: g.fakty([(a[j], v[j], k[j]) for a, v, k in W])
         g.zapisz(g.karta('en', de(dz), f'{en} in 6 numbers', '', f(0), 'Data: BIS, IMF, OECD (CC BY 4.0), Eurostat', (fl,), plik.name), g.karta('pl', dp(dz), f'{pl} w 6 liczbach', '', f(1), 'Dane: BIS, MFW, OECD (CC BY 4.0), Eurostat', (fl,), plik.name), plik)
@@ -835,7 +835,7 @@ def _slowa():
     def dlug_pkb():
         s = J('dlug-panstw')
         v = s['k']['US'][1]
-        return ('Debt to GDP', 'Dług do PKB'), ('A country’s debt compared with everything it makes in a year.', 'Dług państwa w porównaniu z tym, co kraj wytwarza przez rok.'), (f'{e(v, 0)}%', f'{p(v, 0)}%'), (f'US public debt, IMF estimate for {s["rok"]}', f'dług publiczny USA, szacunek MFW na {s["rok"]} rok'), \
+        return ('Debt to GDP', 'Dług do PKB'), ('A country’s debt compared with everything it makes in a year.', 'Dług państwa w porównaniu z tym, co kraj wytwarza przez rok.'), (f'{e(v, 0)}%', f'{p(v, 0)}%'), (f'US public debt, estimate for {s["rok"]}', f'dług publiczny USA, szacunek na {s["rok"]} rok'), \
             ('The bigger the debt, the more tax money goes on interest.', 'Im większy dług, tym więcej pieniędzy z podatków idzie na odsetki.'), swieze(D(s['asof']), 230), 'IMF', (f'US: {e(v, 0)}%.', f'USA: {p(v, 0)}%.')
 
     def fundusz_pieniezny():

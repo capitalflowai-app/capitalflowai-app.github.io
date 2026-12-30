@@ -15,7 +15,7 @@ SL = {'Not investment advice': 'To nie porada inwestycyjna', 'Which currencies c
  '$ billion': 'mld USD', '1 year': '1 rok', 'Japan': 'Japonia', 'United Kingdom': 'Wielka Brytania', 'China': 'Chiny', 'Belgium': 'Belgia', 'Cayman Islands': 'Kajmany', 'Luxembourg': 'Luksemburg', 'Canada': 'Kanada', 'Ireland': 'Irlandia', 'France': 'Francja', 'Switzerland': 'Szwajcaria',
  'US bitcoin ETFs:': 'ETF-y na bitcoina w USA:', 'Bitcoin broke below its 2026 range': 'Bitcoin wypadł dołem z zakresu z 2026 roku', 'Bitcoin broke above its 2026 range': 'Bitcoin wybił się górą z zakresu z 2026 roku', 'Range': 'Zakres',
  'Zone where tools agree': 'Strefa zgodności narzędzi', 'Price': 'Cena', 'Bitcoin: where the chart tools agree': 'Bitcoin: gdzie narzędzia są zgodne', '4-hour candles. Several tools point to the same prices.': 'Świece 4-godzinne. Kilka narzędzi wskazuje te same ceny.',
- 'Where big bitcoin traders get liquidated': 'Likwidacje dużych graczy na bitcoinie', 'The largest traders on Hyperliquid, by liquidation price.': 'Najwięksi gracze na Hyperliquid według ceny likwidacji.', 'CapitalFlow': 'CapitalFlow', 'AI': 'AI', 'capitalflowai-app.github.io': 'capitalflowai-app.github.io'}
+ 'Where big bitcoin traders get liquidated': 'Likwidacje dużych graczy na bitcoinie', 'The largest traders on one exchange, by liquidation price.': 'Najwięksi gracze na jednej giełdzie według ceny likwidacji.', 'CapitalFlow': 'CapitalFlow', 'AI': 'AI', 'capitalflowai-app.github.io': 'capitalflowai-app.github.io'}
 SL |= {sens.NAGL[0]: sens.NAGL[1], sens.KANALY: sens.KANALY, **dict(sens.SENS.values())}
 DM = r'([A-Z][a-z]{2}) (\d+)'; CZ = r'([A-Z][a-z]{2}) (\d+), (\d{4}), (\d\d:\d\d UTC)'; cz = lambda a, b, c, d: f'{b}.{MN[a]:02d}.{c}, {d}'
 R = [(r'Q(\d) (\d{4})', lambda m: f'{["I","II","III","IV"][int(m[1])-1]} kwartał {m[2]}'), (r'([A-Z][a-z]+) (\d{4})', lambda m: f'{MP[m[1]]} {m[2]}'), (DM + r', (\d{4})', lambda m: f'{m[2]} {MD[m[1]]} {m[3]}'), (DM, lambda m: f'{m[2]} {MK[m[1]]}'),
@@ -27,7 +27,7 @@ R = [(r'Q(\d) (\d{4})', lambda m: f'{["I","II","III","IV"][int(m[1])-1]} kwarta�
  (r'Daily candles\. The range lasted from ' + DM + ' to ' + DM + r'\.', lambda m: f'Świece dzienne. Zakres trwał od {m[2]} {MD[m[1]]} do {m[4]} {MD[m[3]]}.'), (DM + r': closed at \$([\d,]+)', lambda m: f'{m[2]} {MK[m[1]]}: zamknięcie {n(m[3])} $'),
  (r'(\d+) tools', lambda m: narz(m[1])), (r'\$(\d+)k', r'\1 tys.'), (r'\$(\d+–\d+)k', r'\1 tys.'), (r'(<|&lt;)?\$([\d,]+)M', lambda m: f'{m[1] or ""}{n(m[2])} mln $'), (r'(?:now )?\$([\d,]+)', lambda m: f'{n(m[1])} $'),
  (r'Shorts: \$([\d,]+)M', lambda m: f'Shorty (na spadek): {n(m[1])} mln $'), (r'Longs: \$([\d,]+)M', lambda m: f'Longi (na wzrost): {n(m[1])} mln $'),
- (r'Price at ' + CZ + r'\. Prices: (.+)', lambda m: f'Cena z {cz(*m.groups()[:4])}. Dane: {m[5]}'), (r'Positions at ' + CZ + r'\. Data: Hyperliquid, one exchange, not the whole market\.', lambda m: f'Pozycje z {cz(*m.groups()[:4])}. Dane: Hyperliquid, jedna giełda, nie cały rynek.'),
+ (r'Price at ' + CZ + r'\. Prices: (.+)', lambda m: f'Cena z {cz(*m.groups()[:4])}. Dane: {m[5]}'), (r'Positions at ' + CZ + r'\. One exchange, not the whole market\.', lambda m: f'Pozycje z {cz(*m.groups()[:4])}. Jedna giełda, nie cały rynek.'),
  (r'[+−]?[\d,]*\d(?:\.\d+)?%?', lambda m: n(m[0]))]
 def tl(m):
     x = m[1]
