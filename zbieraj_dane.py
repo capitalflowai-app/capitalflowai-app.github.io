@@ -3873,9 +3873,16 @@ STOPY_WPROST = True
 STOPY_WPROST_N = 20          # ostatnich dni banku w pliku
 STOPY_WPROST_SKOK = 3.0      # pkt proc. (v704: przy wysokich stopach jedna czwarta stopy — Turcja)
 STOPY_WPROST_LUZ = 21        # dni — baza może wpisać zmianę do tylu dni później niż bank; wtedy liczy się bank (v705: było 5, ale Kuwejt podniósł stopę 10.12.2026, a baza 15.12 miała jeszcze starą)
-STOPY_WER = 738              # v705: numer zestawu banków i zasad — plik z innym numerem jest liczony od razu, bez czekania 6 h
+STOPY_WER = 845              # v705: numer zestawu banków i zasad — plik z innym numerem jest liczony od razu, bez czekania 6 h
 STOPY_WPROST_LUKA = 21       # v704: dni — seria banku zaczynająca się najwyżej tyle po ostatnim dniu bazy (Meksyk: 3 dni robocze) wchodzi, gdy pierwsza stopa = stopa bazy
 STOPY_WPROST_BUDZET = 60     # s na wszystkie banki w przebiegu
+# v845: 30.12.2026 Bank Izraela przez kilka godzin podawał u siebie 1,5% zamiast 3,25% (bez posiedzenia), a strona to zapamiętała. Zmiana u banku poza terminem decyzji (STOPY_TERMINY) albo większa
+# niż 1 pkt i jedna dziesiąta stopy wchodzi dopiero, gdy bank podaje ją jeszcze po dobie; gdy się z niej wycofa, znika bez śladu. Test wsteczny (37 banków, 1673 zmiany od 2010 roku): tak dużych
+# jest 56, z tego 37 w Turcji i Rosji.
+STOPY_CZEKA_OD = '2026-12-24'   # od tego dnia lista terminów jest pełna
+STOPY_CZEKA_H = 24
+STOPY_CZEKA_DUZA = 1.0
+STOPY_CZEKA_DNI = 10            # nowa stopa obowiązuje najwyżej tyle dni po decyzji (strefa euro i Szwecja: około tygodnia)
 _KONTROLA_MOD = [None]
 
 
@@ -3914,7 +3921,36 @@ def stopy_wprost_pobierz(k, teraz):
     return out, bledy
 
 
-def stopy_wprost(daily, prev, teraz, pobierz=None):
+def stopy_potwierdzone(k, a, P, baza, ostatnia, czeka, teraz, od=''):
+    """v845: dni banku bez zmian, którym jeszcze nie wolno ufać → (dni, [[dzień, stopa, kiedy pierwszy raz, 1 = potwierdzona], …]). ostatnia = stopa ze świeżego odczytu banku (None = bank nie odpowiedział)."""
+    d0, v0 = baza
+    T = [datetime.date.fromisoformat(x) for x in k.STOPY_TERMINY.get(a) or ()]
+    stare = [x for x in (czeka if isinstance(czeka, list) else []) if isinstance(x, list) and len(x) == 4 and k._dzien(x[0]) and _isnum(x[1]) and isinstance(x[2], str)]
+    out, zap, ost = [], [], None
+    for d, v in P:
+        ost = (v0 if d > d0 else v) if ost is None else ost
+        if abs(v - ost) >= k.STOPY_PROG and d >= STOPY_CZEKA_OD and d > od and not (d <= d0 and abs(v - v0) < k.STOPY_PROG):
+            n = [(datetime.date.fromisoformat(d) - t).days for t in T]
+            poza = bool(n) and n[-1] <= STOPY_CZEKA_DNI and not any(-1 <= x <= STOPY_CZEKA_DNI for x in n)
+            if poza or abs(v - ost) > max(STOPY_CZEKA_DUZA, abs(ost) / 10):
+                w = next((x for x in stare if abs(x[1] - v) < k.STOPY_PROG), None)
+                jest = ostatnia is not None and abs(ostatnia - v) < k.STOPY_PROG
+                if not (w and w[3]):
+                    if not jest and (ostatnia is not None or not w):
+                        continue      # bank już tej stopy nie podaje
+                    w = w or [d, v, teraz.isoformat(timespec='minutes'), 0]
+                    if jest and (teraz - _ix_dt(w[2])).total_seconds() >= STOPY_CZEKA_H * 3600:
+                        w = w[:3] + [1]
+                if w not in zap:
+                    zap.append(w)
+                if not w[3]:
+                    continue
+                d = min(d, max(w[0], out[-1][0] if out else w[0]))
+        out.append([d, v]); ost = v
+    return out, zap
+
+
+def stopy_wprost(daily, prev, teraz, pobierz=None, czeka=None):
     """Dopisuje do serii dziennych bazy (daily, w miejscu) dni późniejsze wprost z banków; → {kraj: ostatnie dni banku} do pliku (pole 'wprost')."""
     k = _kontrola_mod()
     nowe, bledy = (pobierz or stopy_wprost_pobierz)(k, teraz)
@@ -3935,6 +3971,15 @@ def stopy_wprost(daily, prev, teraz, pobierz=None):
         if pt and od <= pt[0] <= dz:   # v705: decyzja z komunikatu banku — tylko dni sprzed danych czytanych automatem
             X = [[(datetime.date.fromisoformat(pt[0]) - datetime.timedelta(days=1)).isoformat(), float(pt[1])], [pt[0], float(pt[2])]]
             P = [r for r in X if not P or r[0] < P[0][0]] + P
+        if not P:
+            continue
+        sw = czyste(nowe.get(a))
+        P, cz = stopy_potwierdzone(k, a, P, (d0, v0), sw[-1][1] if sw else None, (prev.get('czeka') if isinstance(prev, dict) and isinstance(prev.get('czeka'), dict) else {}).get(a), teraz, pt[0] if pt and od <= pt[0] <= dz else '')   # v845
+        if cz and czeka is not None:
+            czeka[a] = cz
+        for x in cz:
+            if not x[3]:
+                META['notes'].append(f'stopy wprost z banków — {a}: zmiana na {x[1]:g}% ({x[0]}) poza terminem decyzji albo bardzo duża, czeka na potwierdzenie')
         if not P:
             continue
         wmocy = [r[1] for r in P if r[0] <= od][-1:] + [r[1] for r in P if od < r[0] <= d0]   # stopy banku obowiązujące od (d0 − LUZ) do d0
@@ -3966,10 +4011,10 @@ def build_stopy(prev=None):
     = ok['m'] / ok['r'] False i błąd w META, main() ponawia po STOPY_PONOW min. Awaria zapytania dziennego — wyjątek (poprzedni plik)."""
     keys = '+'.join(CBPOL_AREAS)
     daily = parse_cbpol_csv(bis_csv(CBPOL_BASE + f'D.{keys}?lastNObservations=15&format=csv', timeout=90))
-    wprost = {}
+    wprost, czeka = {}, {}
     if STOPY_WPROST:   # v565
         try:
-            wprost = stopy_wprost(daily, prev, _ix_dt(NOW))
+            wprost = stopy_wprost(daily, prev, _ix_dt(NOW), czeka=czeka)
         except Exception as e:  # noqa — nakładka nigdy nie psuje bazy
             META['notes'].append(mask(f'stopy wprost z banków: {e}')[:200])
     ok = {'m': True, 'r': True}
@@ -4001,7 +4046,7 @@ def build_stopy(prev=None):
             r['d12'] = p.get('d12') if same and d12_od_rocznicy else None
     return {'at': NOW, 'src': 'BIS — Central bank policy rates (WS_CBPOL)', 'url': 'https://data.bis.org/topics/CBPOL', 'unit': '% rocznie',
             'asof': max(r['date'] for r in rows.values()), 'order': [a for a in CBPOL_AREAS if a in rows], 'rows': rows, 'ok': ok, 'wer': STOPY_WER, 'nast': {a: L for a, L in _kontrola_mod().stopy_terminy(_ix_dt(NOW)).items() if a in rows},
-            **({'wprost': wprost} if wprost else {})}   # v708: nast = najbliższe terminy decyzji
+            **({'wprost': wprost} if wprost else {}), **({'czeka': czeka} if czeka else {})}   # v708: nast = najbliższe terminy decyzji
 
 
 # EBC — średnie miesięczne kursy referencyjne (EXR), bez klucza: kurs z tych samych miesięcy co średni indeks OECD na mapie

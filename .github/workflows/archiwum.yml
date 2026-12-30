@@ -42,7 +42,7 @@ jobs:
           git add archiwum
           if git diff --cached --quiet; then echo "bez zmian"; else
             git commit -q -m "Archiwum własne $(date -u +%Y-%m-%d) [skip ci]"
-            git push -q origin HEAD:main || (git pull -q --rebase -X theirs origin main && git push -q origin HEAD:main)   # pliki archiwum z tego przebiegu wygrywają przy konflikcie
+            ok=; for i in 1 2 3 4 5; do if git push -q origin HEAD:main; then ok=1; break; fi; git pull -q --rebase --autostash -X theirs origin main || git rebase --abort || true; sleep $((i * 3)); done; test -n "$ok"   # pliki archiwum z tego przebiegu wygrywają przy konflikcie
           fi
       - name: Wynik
         if: steps.archiwum.outcome == 'failure'

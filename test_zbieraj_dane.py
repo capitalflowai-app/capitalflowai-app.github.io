@@ -93507,6 +93507,60 @@ class StopyWiecejV704(unittest.TestCase):
         self.assertTrue(any('Bank Indonezji na stronie 6% vs BI 6,25%' in u for u in self.k.stopy_uwagi(self.k.stopy_porownanie(P, F, self.T), self.T)))
 
 
+class StopaBezPotwierdzeniaV845(unittest.TestCase):
+    """v845: 30.12.2026 bank podał przez kilka godzin 1,5% zamiast 3,25%, bez posiedzenia. Taka zmiana czeka dobę, a wycofana znika."""
+    B = {'IL': [['2026-11-27', 3.25], ['2026-11-30', 3.25]]}
+
+    def setUp(self):
+        zd.META['errors'].clear(); zd.META['notes'].clear(); self.k = zd._kontrola_mod()
+
+    def licz(self, T, bank, prev=None, baza=None, a='IL'):
+        d = {x: [list(r) for r in s] for x, s in (baza or self.B).items()}; cz = {}
+        w = zd.stopy_wprost(d, prev, datetime.datetime.fromisoformat(T + ':00+00:00'), pobierz=lambda k, t: ({a: bank} if bank else {}, []), czeka=cz)
+        return d[a][-1], {'wprost': w, 'czeka': cz}
+
+    def test_falszywy_wpis_z_pliku_znika(self):
+        ost, p = self.licz('2026-12-30T09:00', [['2026-12-30', 3.25]], {'wprost': {'IL': [['2026-11-23', 3.25], ['2026-12-29', 1.5]]}})
+        self.assertEqual(ost, ['2026-12-30', 3.25]); self.assertEqual(p, {'wprost': {'IL': [['2026-11-23', 3.25], ['2026-12-30', 3.25]]}, 'czeka': {}}); self.assertEqual(zd.META['notes'], [])
+
+    def test_chwilowa_pomylka_banku_nie_wchodzi(self):
+        p = {'wprost': {'IL': [['2026-11-23', 3.25]]}}
+        ost, p = self.licz('2026-12-30T03:00', [['2026-12-29', 1.5]], p)
+        self.assertEqual(ost, ['2026-12-30', 3.25]); self.assertEqual(p['czeka'], {'IL': [['2026-12-29', 1.5, '2026-12-30T03:00+00:00', 0]]}); self.assertTrue(any('czeka na potwierdzenie' in x for x in zd.META['notes']))
+        ost, q = self.licz('2026-12-30T09:00', None, p)
+        self.assertEqual((ost, q['czeka']), (['2026-11-30', 3.25], {}), 'bank milczy: zostaje poprzednia stopa')
+        ost, p = self.licz('2026-12-30T09:00', [['2026-12-30', 3.25]], p)
+        self.assertEqual((ost, p['czeka']), (['2026-12-30', 3.25], {})); self.assertEqual(p['wprost']['IL'], [['2026-11-23', 3.25], ['2026-12-30', 3.25]])
+
+    def test_prawdziwa_nagla_decyzja_wchodzi_po_dobie(self):
+        ost, p = self.licz('2026-12-30T03:00', [['2026-12-29', 1.5]], {'wprost': {'IL': [['2026-11-23', 3.25]]}})
+        ost, p = self.licz('2026-12-30T20:00', [['2026-12-30', 1.5]], p); self.assertEqual(ost, ['2026-12-30', 3.25])
+        ost, p = self.licz('2026-12-31T04:00', [['2026-12-31', 1.5]], p)
+        self.assertEqual(ost, ['2026-12-31', 1.5]); self.assertEqual(p['wprost']['IL'], [['2026-11-23', 3.25], ['2026-12-29', 1.5]], 'dzień pierwszego odczytu, nie dzień potwierdzenia')
+        ost, p = self.licz('2027-01-06T04:00', [['2027-01-04', 1.25]], p)
+        self.assertEqual(ost, ['2027-01-06', 1.25]); self.assertEqual(p['wprost']['IL'], [['2026-11-23', 3.25], ['2026-12-29', 1.5], ['2027-01-04', 1.25]], 'potwierdzona zostaje, zwykła w terminie wchodzi od razu')
+
+    def test_zwykla_decyzja_w_terminie_od_razu(self):
+        p = {'wprost': {'IL': [['2026-11-23', 3.25]]}}
+        self.assertEqual(self.licz('2027-01-04T15:00', [['2027-01-04', 3.0]], p)[0], ['2027-01-04', 3.0])
+        self.assertEqual(self.licz('2027-01-04T15:00', [['2027-01-04', 1.5]], p)[0], ['2027-01-04', 3.25], 'w terminie, ale o 1,75 pkt: czeka')
+        B = {'SE': [['2027-02-01', 2.0]]}; self.assertEqual(self.licz('2027-02-10T15:00', [['2027-02-09', 2.0], ['2027-02-10', 2.25]], None, B, 'SE')[0], ['2027-02-10', 2.25], 'obowiązuje tydzień po decyzji')
+        B = {'KR': [['2027-05-20', 3.25]]}; self.assertEqual(self.licz('2027-05-28T15:00', [['2027-05-27', 3.5]], None, B, 'KR')[0], ['2027-05-28', 3.5], 'lista terminów wyczerpana: pilnuje tylko wielkość')
+        B = {'TR': [['2027-01-18', 36.0]]}; self.assertEqual(self.licz('2027-01-22T15:00', [['2027-01-22', 33.0]], None, B, 'TR')[0], ['2027-01-22', 33.0])
+        B = {'US': [['2027-02-10', 4.125]]}; self.assertEqual(self.licz('2027-02-19T15:00', [['2027-02-10', 4.125], ['2027-02-18', 3.875]], None, B, 'US')[0], ['2027-02-10', 4.125], 'poza terminem nawet mała czeka')
+
+    def test_baza_potwierdza_zmiane(self):
+        B = {'IL': [['2026-12-29', 1.5], ['2026-12-30', 1.5]]}
+        self.assertEqual(self.licz('2026-12-31T04:00', [['2026-12-29', 1.5]], {'wprost': {'IL': [['2026-11-23', 3.25]]}}, B)[0], ['2026-12-31', 1.5])
+        for zle in (None, 7, {'IL': 'x'}, {'IL': [[1, 2, 3, 4], 'x', ['2026-12-29', None, 'a', 0]]}):
+            self.assertEqual(self.licz('2026-12-30T03:00', [['2026-12-29', 1.5]], {'wprost': {'IL': [['2026-11-23', 3.25]]}, 'czeka': zle})[0], ['2026-12-30', 3.25])
+
+    def test_zapis_w_repozytorium_ponawiany(self):
+        for f in ('archiwum', 'kontrola', 'straznik', 'wh_listy', 'wh_listy_pdf'):
+            t = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '.github', 'workflows', f + '.yml'), encoding='utf-8').read()
+            self.assertIn('for i in 1 2 3 4 5; do if git push -q origin HEAD:main; then ok=1; break; fi; git pull -q --rebase --autostash -X theirs origin main', t, f); self.assertIn('test -n "$ok"', t, f)
+
+
 class StopyPotwierdzoneV705(unittest.TestCase):
     """v705: decyzje z komunikatów banków, których automat nie czyta; baza spóźniona po zmianie; przypomnienia kontroli; plik starszego zestawu liczony od razu."""
     T = datetime.datetime(2026, 12, 23, 12, tzinfo=datetime.timezone.utc)

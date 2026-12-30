@@ -69,7 +69,7 @@ jobs:
           if [ -f kontrola/etf-emitent.csv ]; then git add kontrola/etf-emitent.csv; fi   # v130: zapis przepływów IBIT i ETHA ze strony (porównanie z plikami emitenta)
           if git diff --cached --quiet; then echo "bez zmian"; else
             git commit -q -m "Kontrola strony $(date -u +%Y-%m-%d\ %H:%M) UTC [skip ci]"
-            git push -q origin HEAD:main || (git pull -q --rebase -X theirs origin main && git push -q origin HEAD:main)   # v118.1: pliki wynikowe z tego przebiegu wygrywają przy konflikcie (26.09: przebieg po pushu zderzył się z poprzednim)
+            ok=; for i in 1 2 3 4 5; do if git push -q origin HEAD:main; then ok=1; break; fi; git pull -q --rebase --autostash -X theirs origin main || git rebase --abort || true; sleep $((i * 3)); done; test -n "$ok"   # v118.1: pliki wynikowe z tego przebiegu wygrywają przy konflikcie (26.09: przebieg po pushu zderzył się z poprzednim)
           fi
       - name: Wynik
         if: steps.kontrola.outcome == 'failure'
