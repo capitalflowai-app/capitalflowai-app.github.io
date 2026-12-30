@@ -187,6 +187,12 @@
      "odcisk": "4f200def78454b8e9d02",
      "grupa": "stopy",
      "link": "https://t.me/capitalflowia/78"
+    },
+    "firmy-btc": {
+     "kiedy": "2026-12-30T17:22:34.024186+00:00",
+     "odcisk": "0aee80f0d238c1e9b169",
+     "grupa": "krypto",
+     "link": "https://t.me/capitalflowia/82"
     }
    },
    "posty": [
@@ -284,15 +290,13 @@
      "kiedy": "2026-12-30T16:17:18.847819+00:00",
      "co": "kredyty",
      "link": "https://t.me/capitalflowia/78"
+    },
+    {
+     "kiedy": "2026-12-30T17:22:34.024167+00:00",
+     "co": "firmy-btc",
+     "link": "https://t.me/capitalflowia/82"
     }
-   ],
-   "zamiar": {
-    "tekst": "🇬🇧 172 listed companies hold 1,283,317 BTC. Strategy alone has 855,000, which is 67% of that.\n💡 Such a stock is partly a bet on bitcoin: when the coin falls, the stock often falls even more.\n\n🇵🇱 172 spółek z giełdy ma 1 283 317 BTC. Sama firma Strategy ma 855 000, czyli 67% tej liczby.\n💡 Akcje takiej firmy to częściowo zakład o bitcoina: gdy on tanieje, one często tanieją jeszcze mocniej.\n\n📅 30.12.2026\nNot investment advice · To nie porada inwestycyjna\n\n#Bitcoin #Kryptowaluty #BTC #Stocks #Giełda\n\n🌐 CapitalFlowAI\nInstagram | X | Discord",
-    "kiedy": "2026-12-30T17:22:31.243600+00:00",
-    "co": "firmy-btc",
-    "odcisk": "0aee80f0d238c1e9b169",
-    "grupa": "krypto"
-   }
+   ]
   },
   "x": {
    "tematy": {
