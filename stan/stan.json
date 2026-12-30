@@ -145,6 +145,12 @@
      "odcisk": "712806182b3d06dc3427",
      "grupa": "surowce",
      "link": "https://t.me/capitalflowia/64"
+    },
+    "eth-wykres": {
+     "kiedy": "2026-12-30T10:11:51.894486+00:00",
+     "odcisk": "31cb516ccb212c684177",
+     "grupa": "krypto",
+     "link": "https://t.me/capitalflowia/66"
     }
    },
    "posty": [
@@ -207,15 +213,13 @@
      "kiedy": "2026-12-30T09:12:40.969959+00:00",
      "co": "zaklady-surowce",
      "link": "https://t.me/capitalflowia/64"
+    },
+    {
+     "kiedy": "2026-12-30T10:11:51.894469+00:00",
+     "co": "eth-wykres",
+     "link": "https://t.me/capitalflowia/66"
     }
-   ],
-   "zamiar": {
-    "tekst": "🇬🇧 Ethereum is at $1,574: above the average of 50 candles ($1,549) and below the average of 200 ($1,583), 4-hour chart.\n💡 An average shows what people paid lately. Above it, recent buyers are in profit, below it at a loss. Not a forecast.\n\n🇵🇱 Ethereum kosztuje 1 574 $. Cena jest powyżej średniej z 50 świec (1 549 $) i poniżej średniej z 200 (1 583 $), wykres 4-godzinny.\n💡 Średnia pokazuje, ile ostatnio płacono. Cena nad średnią to kupujący na plusie, pod średnią na minusie. To opis, a nie prognoza.\n\n📅 30.12.2026, 10:11 UTC\nNot investment advice · To nie porada inwestycyjna\n\n#Ethereum #Kryptowaluty #ETH #Trading #Crypto\n\n🌐 CapitalFlowAI\nInstagram | X | Discord",
-    "kiedy": "2026-12-30T10:11:49.134712+00:00",
-    "co": "eth-wykres",
-    "odcisk": "31cb516ccb212c684177",
-    "grupa": "krypto"
-   }
+   ]
   },
   "x": {
    "tematy": {
