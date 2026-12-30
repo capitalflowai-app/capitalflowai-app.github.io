@@ -347,6 +347,12 @@
      "odcisk": "d10270fb1603578577e8",
      "grupa": "waluty",
      "link": "https://twitter.com/Capitalflowia/status/2138286363896082533"
+    },
+    "inflacja": {
+     "kiedy": "2026-12-30T17:22:42.872636+00:00",
+     "odcisk": "d1c1331f14684481da88",
+     "grupa": "stopy",
+     "link": "https://twitter.com/Capitalflowia/status/2138324914335625588"
     }
    },
    "posty": [
@@ -404,15 +410,13 @@
      "co": "2026-12-30-1644-chinese-stocks-head-for-their-worst-year",
      "link": "https://twitter.com/Capitalflowia/status/2138319483177431276",
      "nowina": 1
+    },
+    {
+     "kiedy": "2026-12-30T17:22:42.872618+00:00",
+     "co": "inflacja",
+     "link": "https://twitter.com/Capitalflowia/status/2138324914335625588"
     }
-   ],
-   "zamiar": {
-    "tekst": "🇬🇧 Inflation. US: 3.7%, Euro area: 3.7%, Poland: 3.1%. Savings that earn less than this lose value.\n🇵🇱 Inflacja. USA: 3,7%, strefa euro: 3,7%, Polska: 3,1%. Oszczędności, które dają mniej, tracą na wartości.\n\n11.2026 · Not investment advice · To nie porada inwestycyjna\n#Inflation",
-    "kiedy": "2026-12-30T17:22:38.111248+00:00",
-    "co": "inflacja",
-    "odcisk": "d1c1331f14684481da88",
-    "grupa": "stopy"
-   }
+   ]
   },
   "instagram": {
    "tematy": {
@@ -649,7 +653,7 @@
  },
  "buffer": {
   "2026-12-29": 84,
-  "2026-12-30": 39
+  "2026-12-30": 40
  },
  "trwa": {
   "6b35281a6fcef7f14c0a1e9d": {
