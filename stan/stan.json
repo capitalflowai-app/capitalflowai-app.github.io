@@ -344,6 +344,12 @@
      "odcisk": "56bee7d82a287b11b20d",
      "grupa": "waluty",
      "link": "https://www.instagram.com/p/DhkFqTeFeLG/"
+    },
+    "obligacje": {
+     "kiedy": "2026-12-30T11:14:38.076371+00:00",
+     "odcisk": "7fb3449dc52c1a08c34f",
+     "grupa": "obligacje",
+     "link": "6b34e7930ddb17bb3ecfaf14"
     }
    },
    "posty": [
@@ -380,6 +386,11 @@
      "co": "2026-12-30-0743-us-stocks-slip-again-eyes-on-fed-minutes",
      "link": "https://www.instagram.com/p/DhkTaDeET3y/",
      "nowina": 1
+    },
+    {
+     "kiedy": "2026-12-30T11:14:38.076364+00:00",
+     "co": "obligacje",
+     "link": "6b34e7930ddb17bb3ecfaf14"
     }
    ],
    "relacje": {
@@ -397,13 +408,6 @@
     ],
     "czeka": [],
     "zle": 0
-   },
-   "zamiar": {
-    "tekst": "🇬🇧 The US pays 5.07% a year to borrow for 10 years. A year ago it was 4.15%.\n💡 This number moves loan prices worldwide. When it rises, borrowing costs more and stocks often struggle.\n\n🇵🇱 USA płacą 5,07% rocznie za dług na 10 lat. Rok temu było 4,15%.\n💡 Ta liczba wpływa na cenę kredytów na świecie. Gdy rośnie, kredyty drożeją, a akcjom bywa trudniej.\n\n📅 29.12.2026\ncapitalflowai-app.github.io\nNot investment advice · To nie porada inwestycyjna\n\n📲 X + Telegram: @capitalflowia · Discord: discord.gg/Tf5AcJsfjF\n#Bonds #Obligacje #Investing #Finanse #Economy",
-    "kiedy": "2026-12-30T11:14:24.797901+00:00",
-    "co": "obligacje",
-    "odcisk": "7fb3449dc52c1a08c34f",
-    "grupa": "obligacje"
    }
   },
   "discord": {
@@ -498,6 +502,13 @@
  },
  "buffer": {
   "2026-12-29": 84,
-  "2026-12-30": 19
+  "2026-12-30": 20
+ },
+ "trwa": {
+  "6b34e7930ddb17bb3ecfaf14": {
+   "portal": "instagram",
+   "co": "obligacje",
+   "kiedy": "2026-12-30T11:14:38.076345+00:00"
+  }
  }
 }
