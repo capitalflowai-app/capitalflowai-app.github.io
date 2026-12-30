@@ -13,5 +13,10 @@
    "dobra": "9d664b2824d3dbad",
    "wynik": "testy poprzedniej wersji nie przeszły (test_zbieraj_dane.py)"
   }
- ]
+ ],
+ "kandydat": {
+  "odcisk": "f998072e5081da50",
+  "commit": "734d2a9a9e1a8da232008097508cfceae8713375",
+  "strona_at": "2026-12-30T11:39:30+00:00"
+ }
 }
