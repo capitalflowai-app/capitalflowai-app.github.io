@@ -157,6 +157,12 @@
      "odcisk": "712806182b3d06dc3427",
      "grupa": "waluty",
      "link": "https://t.me/capitalflowia/68"
+    },
+    "sol-wykres": {
+     "kiedy": "2026-12-30T12:18:12.210645+00:00",
+     "odcisk": "e5d999041a898b1a8221",
+     "grupa": "krypto",
+     "link": "https://t.me/capitalflowia/70"
     }
    },
    "posty": [
@@ -229,15 +235,13 @@
      "kiedy": "2026-12-30T11:14:20.726287+00:00",
      "co": "zaklady-waluty",
      "link": "https://t.me/capitalflowia/68"
+    },
+    {
+     "kiedy": "2026-12-30T12:18:12.210628+00:00",
+     "co": "sol-wykres",
+     "link": "https://t.me/capitalflowia/70"
     }
-   ],
-   "zamiar": {
-    "tekst": "🇬🇧 Solana on the 4-hour chart: triangle. Price $60.31, the pattern lines are now at $54.13 and $60.43.\n💡 Many read a close above $60.43 as strength and below $54.13 as weakness. In our tests such patterns were right 49 times out of 100, like a coin toss.\n\n🇵🇱 Solana na wykresie 4-godzinnym: trójkąt. Cena 60,31 $, linie formacji są teraz przy 54,13 $ i 60,43 $.\n💡 Zamknięcie nad 60,43 $ wielu czyta jako siłę, pod 54,13 $ jako słabość. W naszych testach takie formacje miały rację 49 razy na 100, czyli jak rzut monetą.\n\n📅 30.12.2026, 12:18 UTC\nNot investment advice · To nie porada inwestycyjna\n\n#Solana #Kryptowaluty #SOL #Trading #Crypto\n\n🌐 CapitalFlowAI\nInstagram | X | Discord",
-    "kiedy": "2026-12-30T12:18:09.838126+00:00",
-    "co": "sol-wykres",
-    "odcisk": "e5d999041a898b1a8221",
-    "grupa": "krypto"
-   }
+   ]
   },
   "x": {
    "tematy": {
