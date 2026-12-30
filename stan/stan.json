@@ -214,6 +214,12 @@
      "odcisk": "26da5f89435c143ec930",
      "grupa": "akcje",
      "link": "https://twitter.com/Capitalflowia/status/2137867906960552155"
+    },
+    "waluty": {
+     "kiedy": "2026-12-30T07:12:38.119899+00:00",
+     "odcisk": "56bee7d82a287b11b20d",
+     "grupa": "waluty",
+     "link": "https://twitter.com/Capitalflowia/status/2138171383129522515"
     }
    },
    "posty": [
@@ -239,15 +245,13 @@
      "link": "https://twitter.com/Capitalflowia/status/2137888330238861420",
      "nowina": 1,
      "pilne": 1
+    },
+    {
+     "kiedy": "2026-12-30T07:12:38.119877+00:00",
+     "co": "waluty",
+     "link": "https://twitter.com/Capitalflowia/status/2138171383129522515"
     }
-   ],
-   "zamiar": {
-    "tekst": "🇬🇧 A month against the dollar: euro −2.7%, zloty −2.0%. A weak currency makes imports dearer.\n🇵🇱 Miesiąc wobec dolara: euro −2,7%, złoty −2,0%. Słaba waluta to droższy import.\n\n29.12.2026 · Not investment advice · To nie porada inwestycyjna\n#Forex #Waluty",
-    "kiedy": "2026-12-30T07:12:34.567906+00:00",
-    "co": "waluty",
-    "odcisk": "56bee7d82a287b11b20d",
-    "grupa": "waluty"
-   }
+   ]
   },
   "instagram": {
    "tematy": {
@@ -510,6 +514,6 @@
  },
  "buffer": {
   "2026-12-29": 84,
-  "2026-12-30": 2
+  "2026-12-30": 3
  }
 }
