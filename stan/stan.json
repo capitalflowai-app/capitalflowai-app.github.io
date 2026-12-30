@@ -261,7 +261,13 @@
      "co": "waluty",
      "link": "https://twitter.com/Capitalflowia/status/2138171383129522515"
     }
-   ]
+   ],
+   "zamiar": {
+    "tekst": "🇬🇧 US stocks slip again, eyes on Fed minutes\n🇵🇱 Akcje w USA znów w dół, rynek czeka na Fed\n\n30.12.2026 · Not investment advice · To nie porada inwestycyjna\n#Fed #StopyProcentowe",
+    "kiedy": "2026-12-30T08:47:18.467121+00:00",
+    "co": "2026-12-30-0743-us-stocks-slip-again-eyes-on-fed-minutes",
+    "nowina": 1
+   }
   },
   "instagram": {
    "tematy": {
@@ -430,7 +436,7 @@
  },
  "buffer": {
   "2026-12-29": 84,
-  "2026-12-30": 6
+  "2026-12-30": 8
  },
  "trwa": {
   "6b34aee9ea7c68aecbfff6e0": {
