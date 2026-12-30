@@ -241,6 +241,12 @@
      "odcisk": "56bee7d82a287b11b20d",
      "grupa": "waluty",
      "link": "https://twitter.com/Capitalflowia/status/2138171383129522515"
+    },
+    "obligacje": {
+     "kiedy": "2026-12-30T09:31:10.385184+00:00",
+     "odcisk": "7fb3449dc52c1a08c34f",
+     "grupa": "obligacje",
+     "link": "https://twitter.com/Capitalflowia/status/2138206246985482513"
     }
    },
    "posty": [
@@ -277,15 +283,13 @@
      "co": "2026-12-30-0743-us-stocks-slip-again-eyes-on-fed-minutes",
      "link": "https://twitter.com/Capitalflowia/status/2138195224371372371",
      "nowina": 1
+    },
+    {
+     "kiedy": "2026-12-30T09:31:10.385164+00:00",
+     "co": "obligacje",
+     "link": "https://twitter.com/Capitalflowia/status/2138206246985482513"
     }
-   ],
-   "zamiar": {
-    "tekst": "🇬🇧 US 10-year borrowing cost: 5.07%, a year ago 4.15%. It moves loan prices worldwide.\n🇵🇱 Koszt 10-letniego długu USA: 5,07%, rok temu 4,15%. Wpływa na kredyty na całym świecie.\n\n29.12.2026 · Not investment advice · To nie porada inwestycyjna\n#Bonds #Obligacje",
-    "kiedy": "2026-12-30T09:31:06.232509+00:00",
-    "co": "obligacje",
-    "odcisk": "7fb3449dc52c1a08c34f",
-    "grupa": "obligacje"
-   }
+   ]
   },
   "instagram": {
    "tematy": {
@@ -468,7 +472,7 @@
  },
  "buffer": {
   "2026-12-29": 84,
-  "2026-12-30": 16
+  "2026-12-30": 17
  },
  "trwa": {
   "6b34cb0f929979eff7b2d519": {
