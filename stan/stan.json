@@ -460,7 +460,7 @@
      "kiedy": "2026-12-30T15:49:56.735701+00:00",
      "odcisk": "acad85623cdd02f03dfd",
      "grupa": "stopy",
-     "link": "6b35281a6fcef7f14c0a1e9d"
+     "link": "https://www.instagram.com/p/DhlA1XnlDw7/"
     }
    },
    "posty": [
@@ -506,7 +506,7 @@
     {
      "kiedy": "2026-12-30T15:49:56.735694+00:00",
      "co": "stopy",
-     "link": "6b35281a6fcef7f14c0a1e9d"
+     "link": "https://www.instagram.com/p/DhlA1XnlDw7/"
     }
    ],
    "relacje": {
@@ -664,13 +664,6 @@
  },
  "buffer": {
   "2026-12-29": 84,
-  "2026-12-30": 40
- },
- "trwa": {
-  "6b35281a6fcef7f14c0a1e9d": {
-   "portal": "instagram",
-   "co": "stopy",
-   "kiedy": "2026-12-30T15:49:56.735675+00:00"
-  }
+  "2026-12-30": 41
  }
 }
