@@ -378,7 +378,7 @@
     {
      "kiedy": "2026-12-30T09:12:57.581883+00:00",
      "co": "2026-12-30-0743-us-stocks-slip-again-eyes-on-fed-minutes",
-     "link": "6b34cb0f929979eff7b2d519",
+     "link": "https://www.instagram.com/p/DhkTaDeET3y/",
      "nowina": 1
     }
    ],
@@ -395,11 +395,15 @@
      "6b34cb1c816c717eb7902d20",
      "6b34cb27816c717eb7902e22"
     ],
-    "czeka": [
-     "6b34cb1c816c717eb7902d20",
-     "6b34cb27816c717eb7902e22"
-    ],
+    "czeka": [],
     "zle": 0
+   },
+   "zamiar": {
+    "tekst": "🇬🇧 The US pays 5.07% a year to borrow for 10 years. A year ago it was 4.15%.\n💡 This number moves loan prices worldwide. When it rises, borrowing costs more and stocks often struggle.\n\n🇵🇱 USA płacą 5,07% rocznie za dług na 10 lat. Rok temu było 4,15%.\n💡 Ta liczba wpływa na cenę kredytów na świecie. Gdy rośnie, kredyty drożeją, a akcjom bywa trudniej.\n\n📅 29.12.2026\ncapitalflowai-app.github.io\nNot investment advice · To nie porada inwestycyjna\n\n📲 X + Telegram: @capitalflowia · Discord: discord.gg/Tf5AcJsfjF\n#Bonds #Obligacje #Investing #Finanse #Economy",
+    "kiedy": "2026-12-30T11:14:24.797901+00:00",
+    "co": "obligacje",
+    "odcisk": "7fb3449dc52c1a08c34f",
+    "grupa": "obligacje"
    }
   },
   "discord": {
@@ -494,13 +498,6 @@
  },
  "buffer": {
   "2026-12-29": 84,
-  "2026-12-30": 17
- },
- "trwa": {
-  "6b34cb0f929979eff7b2d519": {
-   "portal": "instagram",
-   "co": "2026-12-30-0743-us-stocks-slip-again-eyes-on-fed-minutes",
-   "kiedy": "2026-12-30T09:12:57.581863+00:00"
-  }
+  "2026-12-30": 19
  }
 }
