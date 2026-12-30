@@ -308,6 +308,12 @@
      "odcisk": "acad85623cdd02f03dfd",
      "grupa": "stopy",
      "link": "https://twitter.com/Capitalflowia/status/2138248314822750492"
+    },
+    "rezerwy": {
+     "kiedy": "2026-12-30T14:49:32.495947+00:00",
+     "odcisk": "d10270fb1603578577e8",
+     "grupa": "waluty",
+     "link": "https://twitter.com/Capitalflowia/status/2138286363896082533"
     }
    },
    "posty": [
@@ -354,15 +360,13 @@
      "kiedy": "2026-12-30T12:18:20.086728+00:00",
      "co": "stopy",
      "link": "https://twitter.com/Capitalflowia/status/2138248314822750492"
+    },
+    {
+     "kiedy": "2026-12-30T14:49:32.495928+00:00",
+     "co": "rezerwy",
+     "link": "https://twitter.com/Capitalflowia/status/2138286363896082533"
     }
-   ],
-   "zamiar": {
-    "tekst": "🇬🇧 Biggest reserves here: China, $3,738B. Biggest change in a year: Japan. They protect a currency.\n🇵🇱 Największe rezerwy: Chiny, 3 738 mld $. Największa zmiana w rok: Japonia. Chronią walutę.\n\n11.2026 · Not investment advice · To nie porada inwestycyjna\n#CentralBanks #Gospodarka",
-    "kiedy": "2026-12-30T14:49:27.495919+00:00",
-    "co": "rezerwy",
-    "odcisk": "d10270fb1603578577e8",
-    "grupa": "waluty"
-   }
+   ]
   },
   "instagram": {
    "tematy": {
@@ -580,6 +584,6 @@
  },
  "buffer": {
   "2026-12-29": 84,
-  "2026-12-30": 28
+  "2026-12-30": 29
  }
 }
