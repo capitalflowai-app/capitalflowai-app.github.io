@@ -19,6 +19,7 @@ import os
 import re
 import sys
 import time
+import urllib.error
 import urllib.request
 import zipfile
 
@@ -26,7 +27,7 @@ PLIK = os.path.join('ai', 'wiadomosci.json')
 PAMIEC = os.path.join('.wiadomosci-pamiec', 'tytuly.json')   # tylko pamięć podręczna GitHuba, nigdy w repozytorium ani na stronie
 BAZA = 'https://storage.googleapis.com/data.gdeltproject.org/gdeltv2/'
 CENY = 'https://api.hyperliquid.xyz/info'
-URL = 'http://127.0.0.1:8080/v1/chat/completions'
+URL = 'http://127.0.0.1:8080/completion'   # v844: zwykłe dopisywanie tekstu; szablon rozmowy zapisany w pliku modelu serwer odrzucał (każde zapytanie = błąd)
 UA = {'User-Agent': 'CapitalFlowAI-collector/1.0 (public data, non-profit project)'}
 OKNO_H = 24          # tyle godzin tytułów bierze każdy przebieg; pobiera tylko brakujące pliki (reszta z pamięci podręcznej GitHuba)
 ZYCIE_H = 36         # wiadomość starsza znika
@@ -375,14 +376,18 @@ def blad_tekstu(w, tytuly):
     return None
 
 
-def _model(tresc, schemat, temp, ask, max_t):
-    j = ask({'max_tokens': max_t, 'temperature': temp, 'response_format': {'type': 'json_object', 'schema': schemat}, 'chat_template_kwargs': {'enable_thinking': False},
-             'messages': tresc})
-    return json.loads(j['choices'][0]['message']['content'])
+def _model(system, tresc, schemat, temp, ask, max_t):
+    cz = lambda s: s.replace('<|', '< |')   # cudzy tytuł nie może udawać końca wiadomości   # noqa: E731
+    j = ask({'prompt': f'<|im_start|>system\n{cz(system)}<|im_end|>\n<|im_start|>user\n{cz(tresc)}<|im_end|>\n<|im_start|>assistant\n', 'n_predict': max_t, 'temperature': temp, 'json_schema': schemat,
+             'stop': ['<|im_end|>'], 'cache_prompt': True})
+    return json.loads(j['content'])
 
 
 def _ask(d):
-    return json.loads(_pobierz(URL, json.dumps(d).encode(), 400))
+    try:
+        return json.loads(_pobierz(URL, json.dumps(d).encode(), 400))
+    except urllib.error.HTTPError as e:
+        raise RuntimeError(f'model {e.code}: ' + re.sub(r'\s+', ' ', e.read().decode('utf-8', 'replace'))[:200]) from None
 
 
 def napisz(z, ask=_ask, log=print):
@@ -390,16 +395,16 @@ def napisz(z, ask=_ask, log=print):
     fakty = 'Tytuły artykułów:\n' + '\n'.join('- ' + t for t in z['tytuly']); powod = ''
     for i in range(PROBY):
         try:
-            w = _model([{'role': 'system', 'content': SYSTEM}, {'role': 'user', 'content': fakty + (f'\n\nPoprzednia próba odrzucona: {powod}. Popraw to.' if powod else '')}], SCH_T, .2 + .2 * i, ask, 600)
+            w = _model(SYSTEM, fakty + (f'\n\nPoprzednia próba odrzucona: {powod}. Popraw to.' if powod else ''), SCH_T, .2 + .2 * i, ask, 600)
             w = {k: re.sub(r'\s+', ' ', str(w.get(k, ''))).strip().rstrip('.' if 'tytul' in k else '') for k in SCH_T['required']}
             powod = blad_tekstu(w, z['tytuly'])
             if not powod:
-                k = _model([{'role': 'system', 'content': SPRAWDZ}, {'role': 'user', 'content': fakty + '\n\nWiadomość:\n' + json.dumps(w, ensure_ascii=False)}], SCH_S, 0, ask, 160)
+                k = _model(SPRAWDZ, fakty + '\n\nWiadomość:\n' + json.dumps(w, ensure_ascii=False), SCH_S, 0, ask, 160)
                 if k.get('zgodne') is True:
                     return w
                 powod = 'kontroler: ' + str(k.get('powod', ''))[:160]
         except Exception as e:  # noqa — zły JSON albo przerwa modelu = następna próba
-            powod = f'{type(e).__name__}'
+            powod = f'{type(e).__name__}: {str(e)[:160]}'
         log(f'  próba {i + 1}: {powod}')
     return None
 
@@ -502,7 +507,7 @@ def main(a):
                 nap += 1
                 W.append(dict({k: z[k] for k in ('temat', 't0', 't1', 'red', 'klucz')}, id=hashlib.sha256((z['t0'] + ' '.join(z['klucz'])).encode()).hexdigest()[:10], **t)); print('  OK:', t['pl_tytul'])
             else:
-                zle.append([z['temat'], (log or ['?'])[-1][:120]])
+                zle.append([z['temat'], (log or ['?'])[-1][:240]])
         zapisz(PLIK, gotowe(W, analiza(W, now), now, {'nowe': nap, 'odrzucone': zle, 's': round(time.time() - start)}))
     elif len(a) == 2 and a[0] == 'reakcje':
         d = wczytaj(a[1])
