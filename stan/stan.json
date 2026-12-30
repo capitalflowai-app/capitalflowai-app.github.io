@@ -576,6 +576,12 @@
      "odcisk": "d1c1331f14684481da88",
      "grupa": "stopy",
      "link": "https://discord.com/channels/1447949591860482151/1448260251617984542/1587837689955352616"
+    },
+    "sektory": {
+     "kiedy": "2026-12-30T17:22:49.414260+00:00",
+     "odcisk": "0590911628dde40afcfb",
+     "grupa": "przeplywy",
+     "link": "https://discord.com/channels/1447949591860482151/1448260251617984542/1587883671078174932"
     }
    },
    "posty": [
@@ -638,15 +644,13 @@
      "co": "2026-12-30-1644-chinese-stocks-head-for-their-worst-year",
      "link": "https://discord.com/channels/1447949591860482151/1448260251617984542/1587878248891682939",
      "nowina": 1
+    },
+    {
+     "kiedy": "2026-12-30T17:22:49.414244+00:00",
+     "co": "sektory",
+     "link": "https://discord.com/channels/1447949591860482151/1448260251617984542/1587883671078174932"
     }
-   ],
-   "zamiar": {
-    "tekst": "🇬🇧 US sector funds, from Dec 22 to Dec 29. Most money in: Technology, +$751M. Most money out: Finance, −$953M.\n💡 This shows where investors put money now. It does not promise that prices there will rise.\n\n🇵🇱 Fundusze sektorów w USA, od 22 gru do 29 gru. Największy napływ: Technologia, +751 mln USD. Największy odpływ: Finanse, −953 mln USD.\n💡 Widać, gdzie inwestorzy wpłacają pieniądze teraz. To nie obietnica, że ceny tam wzrosną.\n\n📅 29.12.2026\nhttps://capitalflowai-app.github.io\nNot investment advice · To nie porada inwestycyjna\n\n📲 https://instagram.com/capitalflowia · https://x.com/capitalflowia · https://t.me/capitalflowia\n#WallStreet #Giełda #ETF #Investing #Inwestowanie",
-    "kiedy": "2026-12-30T17:22:46.300313+00:00",
-    "co": "sektory",
-    "odcisk": "0590911628dde40afcfb",
-    "grupa": "przeplywy"
-   }
+   ]
   }
  },
  "bledy": {},
