@@ -388,7 +388,13 @@
      "co": "rezerwy",
      "link": "https://twitter.com/Capitalflowia/status/2138286363896082533"
     }
-   ]
+   ],
+   "zamiar": {
+    "tekst": "🇬🇧 Chinese stocks head for their worst year since the pandemic\n🇵🇱 Akcje w Chinach: zanosi się na najgorszy rok od pandemii\n\n30.12.2026 · Not investment advice · To nie porada inwestycyjna\n#China #Chiny",
+    "kiedy": "2026-12-30T17:00:46.270859+00:00",
+    "co": "2026-12-30-1644-chinese-stocks-head-for-their-worst-year",
+    "nowina": 1
+   }
   },
   "instagram": {
    "tematy": {
@@ -619,7 +625,7 @@
  },
  "buffer": {
   "2026-12-29": 84,
-  "2026-12-30": 34
+  "2026-12-30": 36
  },
  "trwa": {
   "6b35281a6fcef7f14c0a1e9d": {
