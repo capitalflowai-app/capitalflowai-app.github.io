@@ -90292,7 +90292,7 @@ class TestV843Wiadomosci(unittest.TestCase):
     def test_zadanie_na_serwerze(self):
         with open(os.path.join(self.ROOT, '.github', 'workflows', 'wiadomosci.yml'), encoding='utf-8') as f:
             y = f.read()
-        self.assertNotIn('secrets.', y); self.assertNotIn('ANTHROPIC', y); self.assertIn('[skip ci]', y); self.assertEqual(y.count('sha256sum -c -'), 2); self.assertNotIn('issues: write', y)
+        self.assertNotIn('secrets.', y); self.assertNotIn('ANTHROPIC', y); self.assertIn('[skip ci]', y); self.assertEqual(y.count('sha256sum -c -'), 3); self.assertNotIn('issues: write', y)
         with open(os.path.join(self.ROOT, '.github', 'workflows', 'strona.yml'), encoding='utf-8') as f:
             s = f.read()
         self.assertIn('cp ai/wiadomosci.json _site/data/ai-wiad.json 2>/dev/null || true', s); self.assertIn('wiadomosci.py reakcje _site/data/ai-wiad.json || true', s)
@@ -90336,6 +90336,8 @@ class TestV846WiadomosciNaStronie(unittest.TestCase):
     def test_zdjecie_z_miejsca(self):
         W = [{'temat': 'konflikt', 'en_tytul': t} for t in ('Cuba accuses US of naval blockade', 'Cuba tensions grow', 'Oil tanker hit near Iran', 'Iran warns shippers', 'Markets calm', 'Russia halts gas exports')]
         self.w.zdjecia(W); self.assertEqual([x['foto'] for x in W], ['hawana', 'okret', 'tankowiec', 'teheran', 'bialy-dom', 'moskwa'], 'to samo miejsce drugi raz: zdjęcie tematu')
+        W = [{'temat': 'konflikt', 'en_tytul': 'Cuba tensions grow'} for _ in range(9)]; self.w.zdjecia(W); F = [x['foto'] for x in W if x['foto']]
+        self.assertEqual(len(F), len(set(F)), 'v851: żadne zdjęcie nie pokazuje się dwa razy'); self.assertIsNone(W[-1]['foto'], 'gdy zdjęć zabraknie, karta jest bez zdjęcia')
 
     def test_zdjecie_ktorego_juz_nie_ma(self):
         W = [{'temat': 'konflikt', 'foto': 'stare', 'en_tytul': 'x'}, {'temat': 'konflikt', 'foto': 'bialy-dom', 'en_tytul': 'x'}]; self.w.zdjecia(W); self.assertEqual([x['foto'] for x in W], ['okret', 'bialy-dom'])
@@ -90414,6 +90416,216 @@ class TestV846WiadomosciNaStronie(unittest.TestCase):
         self.assertEqual(h.count('id="g-wiad"'), 1); self.assertIn("srvJSON('ai-wiad').then(j=>{wiaApply(j);})", h)
         with open(os.path.join(self.ROOT, 'narzedzia', 'kontrola.py'), encoding='utf-8') as f:
             self.assertIn('        wiad_kontrola(body, R)', f.read())
+
+
+class TestV851WlasneZdjecia(unittest.TestCase):
+    """v851: każda wiadomość ma własne zdjęcie, które pokazuje to, o czym jest (polecenie właściciela 30.12.2026) — tylko domena publiczna i CC0, bez powtórek, wszystko samo."""
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    NOW = datetime.datetime(2026, 12, 30, 8, 0, tzinfo=datetime.timezone.utc)
+
+    @classmethod
+    def setUpClass(cls):
+        import importlib.util
+        import sys
+        sys.path.insert(0, os.path.join(cls.ROOT, 'narzedzia'))
+        s = importlib.util.spec_from_file_location('v851_kontrola', os.path.join(cls.ROOT, 'narzedzia', 'kontrola.py')); cls.k = importlib.util.module_from_spec(s); s.loader.exec_module(cls.k)
+        import wiad_foto
+        import wiadomosci
+        cls.w, cls.f = wiadomosci, wiad_foto
+
+    W = {'temat': 'konflikt', 'id': '0123456789', 'en_tytul': 'Kim Jong Un criticizes US strikes on Cuba', 'en': 'North Korean leader Kim Jong Un condemned the strikes.'}
+
+    def _p(self, n=1, t='File:Havana harbour.jpg', w=3000, h=2000, mime='image/jpeg', **m):
+        e = dict({'License': 'cc0', 'LicenseShortName': 'CC0', 'AttributionRequired': 'false', 'DateTimeOriginal': '2019-05-04 10:00', 'Artist': 'Jan Kowalski', 'Categories': 'Havana'}, **m)
+        return {'pageid': n, 'index': n, 'title': t, 'imageinfo': [{'mime': mime, 'width': w, 'height': h, 'thumburl': f'{self.f.PLIKI[0]}{n}/330px-a.jpg?utm=1', 'extmetadata': {k: {'value': v} for k, v in e.items() if v is not None}}]}
+
+    def test_tylko_wolne_zdjecia(self):
+        d = lambda **k: self.f.dobry(self._p(**k))   # noqa: E731
+        self.assertEqual((d()['n'], d()['l']), (1, 'cc0')); self.assertEqual(d(License='pd', LicenseShortName='Public domain', Categories='PD US Navy|Ships')['l'], 'pd'); self.assertTrue(d(License='pd', LicenseShortName='Public domain', Credit='Own work'))
+        self.assertEqual(d(Copyrighted='True', Categories='CC-Zero|Images from Unsplash|Riyadh', DateTimeOriginal='2017-04-21')['l'], 'cc0', 'przy CC0 archiwum zawsze wpisuje „Copyrighted: True”')
+        for x in (dict(License='cc-by-sa-4.0', LicenseShortName='CC BY-SA 4.0'), dict(License='cc-by-4.0', LicenseShortName='CC BY 4.0'), dict(AttributionRequired='true'), dict(License='pd', LicenseShortName='Public domain', Categories='PD US Navy', Copyrighted='True'), dict(Categories='Images from Unsplash', DateTimeOriginal='2019-05-04'), dict(Categories='Images from Pixabay', DateTimeOriginal='2020'), dict(License=None, LicenseShortName=None), dict(License='gfdl', LicenseShortName='GFDL'),
+                  dict(License='pd', LicenseShortName='Public domain'), dict(License='pd', Categories='PD US no notice|Postcards of Florida'), dict(License='pd', Categories='PD VOA', Credit='https://www.voanews.com/a/1.html'), dict(ImageDescription='Troops in Sanaa. REUTERS/John'), dict(Artist='Unknown author'),
+                  dict(License='pd', Categories='PD text|Screenshots of Truth Social', Credit='Own work')):
+            self.assertIsNone(d(**x), f'zdjęcie wymagające podpisu albo bez jasnej licencji: {x}')
+
+    def test_zdjecia_nadajace_sie_na_strone(self):
+        d = lambda **k: self.f.dobry(self._p(**k))   # noqa: E731
+        for x in (dict(t='File:Map of Cuba.png'), dict(t='File:Flag of Iran.jpg'), dict(t='File:Dead soldiers in Kyiv.jpg'), dict(t='File:Oil painting of Havana.jpg'), dict(w=900), dict(w=2000, h=2400), dict(w=5000, h=900), dict(mime='image/svg+xml'),
+                  dict(DateTimeOriginal='1962-10-22'), dict(Categories='AI-generated images|Havana'), dict(t='File:Car bomb in Iraq.jpg'), dict(Categories='Explosions in Kyiv')):
+            self.assertIsNone(d(**x), str(x))
+        x = d(t='File:Kim Jong Un in Hanoi.jpg', Restrictions='personality', Categories='PD US Government|Kim Jong-un in 2019|Files with no license'); self.assertEqual((x['o'], x['u'], x['c']), (1, '1/330px-a.jpg', 'Kim Jong Un in Hanoi | Kim Jong-un in 2019'))
+
+    def test_jeden_zepsuty_plik_nie_psuje_paczki(self):
+        def get(u, przerwa=0, klucz=''):
+            if 'iiurlwidth' in u:
+                return b'{"error": {"code": "urlparamnormal"}}'
+            p = self._p(7); i = p['imageinfo'][0]; del i['thumburl']; i['url'] = 'https://upload.example/wikipedia/commons/a/ab/Havana_harbour.jpg?x=1'; return json.dumps({'query': {'pages': [p]}}).encode()
+        W, zb = self.f.opisz([7], get); self.assertEqual((W[7]['u'], zb), ('a/ab/Havana_harbour.jpg/330px-Havana_harbour.jpg', {7}))
+        with self.assertRaises(RuntimeError):
+            self.f.opisz([7], lambda u, przerwa=0, klucz='': b'{"error": {"code": "maxlag"}}')
+
+    def test_hasla(self):
+        f = self.f; self.assertEqual(f.czyste('Strait of Hormuz: "tanker"'), 'Strait of Hormuz tanker'); self.assertIsNone(f.czyste('market crisis')); self.assertIsNone(f.czyste('a very long phrase with too many words')); self.assertIsNone(f.czyste('价格'))
+        o, h, t = f.hasla(self.W); self.assertEqual(h, ['Kim Jong Un', 'Havana', 'Cuba']); self.assertIn('aircraft carrier', t)
+        self.assertEqual(f.hasla_z_tytulu({'en_tytul': 'Israel warned Trump on Iranian drones in Cuba targeting Mar-a-Lago, US intel unverified'})[0], 'Mar-a-Lago'); self.assertEqual(f.hasla_z_tytulu({'en_tytul': 'Gold prices near one-month low ahead of Fed minutes release'})[:4], ['gold bar', 'gold bullion', 'gold mine', 'Federal Reserve']); self.assertIn('Supreme Court', f.hasla_z_tytulu({'en_tytul': 'US judge blocks Coinbase'}))
+        self.assertEqual(f.hasla_z_tytulu({'en_tytul': "Experts question justification for Trump's Cuba strikes"}), ['Donald Trump', 'Havana', 'Cuba'], 'dopełniacz nie skleja dwóch nazw')
+        self.assertTrue(all(f.czyste(x) == x for x in f.MIEJSCA.values()))
+        ask = lambda d: {'content': json.dumps({'opis': 'Kim Jong Un at a podium', 'frazy': ['Kim Jong Un', 'Pyongyang skyline', 'crisis', 'Pyongyang skyline']})}   # noqa: E731
+        o, h, t = f.hasla(self.W, ask); self.assertEqual((o, h[:2]), ('Kim Jong Un at a podium', ['Kim Jong Un', 'Pyongyang skyline'])); self.assertEqual(len(h), len(set(h))); self.assertNotIn('crisis', h)
+
+        def pada(d):
+            raise OSError('brak modelu')
+        self.assertEqual(f.hasla(self.W, pada, lambda *a: None)[1][0], 'Kim Jong Un')
+        for t in self.w.TEM:
+            self.assertGreaterEqual(len(f.TEMAT_H[t]), 4, t); self.assertTrue(all(f.czyste(x) == x for x in f.TEMAT_H[t]), t)
+
+    def _oko(self):
+        """Atrapa modelu obrazu: tekst = [1, 0, 0], rzeczy niechciane = [0, 1, 0]; zdjęcia mają wektory podane w teście."""
+        class O:
+            nie, osoby, ladne, brzydkie, wesole, powazne = [[0.0, 1.0, 0.0]], [[0.0, 0.0, 0.3]], [0.0] * 3, [0.0] * 3, [0.0, 0.0, -0.2], [0.0] * 3
+
+            def tekst(self, T):
+                return [[1.0, 0.0, 0.0] for _ in T]
+
+            def obraz(self, X):
+                return [[0.3, 0.0, 0.95] for _ in X]
+
+            def podobne(self, V, T):
+                return [[sum(a * b for a, b in zip(v, t)) for t in T] for v in V]
+        return O()
+
+    def _wyb(self, wyn, uzyte=(), pokazane=(), ile=None, F=('Havana',), **k):
+        X = [dict({'n': n, 'c': f'Pier {n} in Havana | Harbours', 'r': 2026, 'o': 0, 'u': 'x', 's': 2000, 'l': 'pd', 'v': v}, **k) for n, v in wyn.items()]
+        return [x['n'] for x in self.f.wybierz(self.W, ('opis', list(F), ['navy ship']), X, self._oko(), set(uzyte), list(pokazane), ile, 2026)]
+
+    def test_wybor_i_brak_powtorek(self):
+        W = {1: [.15, .01, -.98], 2: [.30, .02, -.95], 3: [.28, .20, -.93], 4: [.29, .60, -.7], 5: [.01, 0, -1]}
+        self.assertEqual(self._wyb(W), [2, 3, 1], 'najlepsze pierwsze; mapa (4) i obraz, który nie potwierdza opisu (5), odpadają'); self.assertEqual(self._wyb(W, uzyte={2}), [3, 1], 'raz użyte zdjęcie nie wraca')
+        self.assertEqual(self._wyb({2: W[2], 1: W[1]}, pokazane=[[.30, 0.02, -.95]]), [], 'zdjęcie prawie takie samo jak już pokazane odpada'); self.assertEqual(self._wyb({}), [])
+        self.assertEqual(self._wyb({2: W[2]}, c='New Teaching Labs | Supreme Court'), [], 'obraz podobny, ale opis pliku nie nazywa tematu')
+        self.assertEqual(self._wyb({2: W[2]}, c='US Navy ships at anchor'), [2], 'hasło tematu też wystarcza')
+
+    def test_ludzie_na_zdjeciach(self):
+        v = {2: [.20, .02, .97]}; self.assertEqual(self._wyb(v), [], 'spotkanie albo portret przy haśle, które nie jest osobą'); self.assertEqual(self._wyb({2: [.30, .02, -.95]}, o=1), [], 'rozpoznawalna osoba, o której wiadomość nie mówi')
+        self.assertEqual(self._wyb(v, F=('Kim Jong Un',), o=1, c='Kim Jong-un in Hanoi | People'), [2], 'osoba z wiadomości'); self.assertEqual(self._wyb(v, F=('Xi Jinping',), c='Xi Jinping in Hanoi'), [], 'osoba spoza wiadomości')
+        X = {1: [.30, .02, -.95], 2: [.29, .20, -.93]}; F = ('Havana', 'Kim Jong Un')
+        self.assertEqual(self.f.wybierz(self.W, ('opis', list(F), []), [dict(n=n, c=c, r=2026, o=0, u='x', s=2000, l='pd', v=X[n]) for n, c in ((1, 'Kim Jong Un'), (2, 'Pier in Havana'))], self._oko(), set(), [], {'Kim Jong Un': 3}, 2026)[0]['n'], 2, 'ta sama osoba nie wraca w kółko')
+
+    def test_progi_podobienstwa(self):
+        v = {2: [.03, .0, .5]}; self.assertEqual(self._wyb(v, F=('Kim Jong Un',), o=1, c='Kim Jong Un in Hanoi | People'), [2], 'osoba nazwana w tytule wiadomości i w podpisie zdjęcia: model obrazu nie musi jej znać')
+        self.assertEqual(self._wyb({2: [.03, .0, -.9]}), [], 'miejsce albo rzecz musi być widać'); self.assertEqual(self._wyb({2: [.05, .0, -.9]}), [2]); self.assertEqual(self._wyb({2: [.07, .0, -.9]}, F=(), c='US Navy ships'), [], 'rzecz: wyższy próg')
+        self.assertEqual(self._wyb({2: [.30, .0, -.9]}, c='Secretary Kerry in Havana'), [], 'dawny polityk, o którym wiadomość nie mówi')
+        o = self._oko(); o.tekst = lambda T: [[-1.0 if x == 'opis' else 1.0, 0.0, 0.0] for x in T]
+        self.assertEqual(self.f.wybierz(self.W, ('opis', ['Havana'], []), [dict(n=1, c='Havana flowers', r=2026, o=0, u='x', s=2000, l='pd', v=[.3, 0, -.9])], o, set(), []), [], 'obraz sprzeczny z opisem wiadomości')
+
+    def test_spis(self):
+        f = self.f; self.assertEqual(f.klucze('Oil tankers in the Red Sea'), ['oil', 'tanker', 'red', 'sea']); self.assertEqual(f.klucze('United States Treasury building'), ['treasury']); self.assertEqual(f.klucze('United States'), ['united', 'state']); self.assertEqual(f.do_spisu('Kyiv street at dawn (Unsplash aB3_x).jpg'), 'Kyiv street at dawn')
+        self.assertEqual([f.do_spisu(x) for x in ('P20261213DT-0618 (55716712840).jpg', 'Map of Havana harbour.jpg', 'Oil tanker.pdf', 'DSC 0001.jpg')], [None] * 4)
+        S = {1: 'Havana harbour with ships', 2: 'Havana old town street', 3: 'Kim Jong Un and Donald Trump in Hanoi', 4: 'Kim Jong Un discusses strikes', 5: 'Kim Dae-jung speaks', 6: 'Navy ships at sea', 7: 'Navy ships at sea', 8: 'Navy ships at sea'}
+        self.assertEqual(f.w_spisie([self.W], {self.W['id']: ('o', ['Kim Jong Un', 'Havana'], ['navy ship'])}, S)[self.W['id']], [4, 3, 2, 1, 8, 7], 'więcej słów z wiadomości najpierw, potem najnowsze; z jednej serii dwa')
+        import tempfile
+        with tempfile.TemporaryDirectory() as k:
+            p = os.path.join(k, 'spis.gz'); self.assertEqual(f.wczytaj_spis(p), {}); f.zapisz_spis(p, S); self.assertEqual(f.wczytaj_spis(p), S)
+
+    def test_spis_miejsca_i_dawni_politycy(self):
+        f = self.f; w = dict(self.W, en_tytul='Russia strikes Kyiv with missiles'); H = {w['id']: ('a city', ['Kyiv', 'gold bar'], [])}
+        S = {1: 'Kyiv city, Ukraine', 9: 'Assistant Secretary visits the missile defense office of a university in Kyiv', 10: 'Secretary Blinken walks in Kyiv', 11: 'Kyiv street', 12: 'IMG 77 · gold bar', 13: 'A long story of one gold bar found by somebody near the old road'}
+        self.assertEqual(f.w_spisie([w], H, S)[w['id']], [1, 11, 9, 12, 13], 'najpierw zdjęcia samego miasta, bez dawnych urzędników, których wiadomość nie nazywa')
+        self.assertIn(10, f.w_spisie([dict(w, en_tytul='Blinken visits Kyiv')], H, S)[w['id']]); self.assertEqual([f.rzecz(x) for x in ('gold bar', 'Kyiv', 'Donald Trump', 'Federal Reserve')], [True, True, False, False])
+        self.assertEqual(f.hasla_z_tytulu({'en_tytul': 'Houthis claim attacks on Saudi energy facilities and airport'}), ['Red Sea', 'Riyadh', 'Saudi Arabia'])
+
+    def test_spis_rosnie(self):
+        Q = []
+
+        def get(u, przerwa=0, klucz=''):
+            Q.append(u); d = '2026-12-29T10:00:00Z' if 'DOE' in u and 'cmcontinue' not in u else '2026-12-01T10:00:00Z'; b = 100
+            return json.dumps({'continue': {'cmcontinue': 'x'}, 'query': {'categorymembers': [{'pageid': b + i, 'title': t, 'timestamp': d} for i, t in enumerate(('File:Oil storage tanks.jpg', 'File:Map of oil tanks.jpg', 'File:Known oil tanks.jpg'))]}}).encode()
+        Z = self.f.ZBIORY; D = {z: '2026-12-29' for z in Z}; D['PD US DOE'] = '2026-12-20'; S = {}
+        with mock.patch.object(self.f, 'NA_DZIEN', 2), mock.patch.object(self.f, 'NA_DZIEN_R', 0):
+            self.assertEqual(self.f.odswiez(S, D, {102}, self.NOW.date(), lambda *a: None, get), 2)
+        self.assertEqual((sorted(S), S[100], D['PD US DOE'], D[Z[0]], D[Z[3 if Z[3] != 'PD US DOE' else 4]], len(Q)), ([100], 'Oil storage tanks', '2026-12-30', '2026-12-30', '2026-12-29', 3), 'pierwszy zbiór i najdawniej oglądany, tylko nowości'); self.assertIn('PD+US+DOE', Q[-1])
+        self.assertEqual(len(Z), len(set(Z)))
+
+        def pada(*a, **k):
+            raise OSError('brak sieci')
+        self.assertEqual((self.f.odswiez(S, D, set(), self.NOW.date(), lambda *a: None, pada), len(S)), (0, 1))
+
+    def test_przeglad_dzialow_rzeczy(self):
+        def get(u, przerwa=0, klucz=''):
+            d = 'gcmcontinue' in u; return json.dumps(dict({'query': {'pages': [self._p(1 + 10 * d, t='File:DSC 1.jpg'), self._p(2 + 10 * d, t='File:Map of wells.jpg'), self._p(3 + 10 * d, License='cc-by-4.0', LicenseShortName='CC BY 4.0')]}}, **({} if d else {'continue': {'gcmcontinue': 'x'}}))).encode()
+        S = {}; self.assertEqual(self.f.z_dzialu('Nodding donkey pumps', 'pumpjack oil well', S, {11}, get), 1); self.assertEqual(S, {1: 'DSC 1 · pumpjack oil well'})
+        S, D = {}, {z: '2026-12-30' for z in list(self.f.ZBIORY) + list(self.f.RZECZY)}; D['Oil wells'] = '2026-12-01'
+        with mock.patch.object(self.f, 'ZBIORY', self.f.ZBIORY[:1]), mock.patch.object(self.f, 'NA_DZIEN_R', 1):
+            self.f.odswiez(S, D, set(), self.NOW.date(), lambda *a: None, get)
+        self.assertEqual((D['Oil wells'], S[11]), ('2026-12-30', 'DSC 1 · oil well'))
+        T = set(self.f.slowa(' '.join(self.f.RZECZY.values()))); self.assertFalse([h for h in self.f.TEMAT_H['ropa'] + self.f.TEMAT_H['krypto'] + self.f.TEMAT_H['zloto'][:3] if not set(self.f.klucze(h)) <= T], 'hasła tematów mają skąd brać zdjęcia')
+
+    def test_dzialy_z_encyklopedii(self):
+        Q = []
+
+        def get(u, przerwa=0, klucz=''):
+            Q.append((u, przerwa, klucz)); p = dict(self.f.urllib.parse.parse_qsl(u.split('?')[1]))
+            if 'wikidata' in u:
+                return json.dumps({'entities': {'Q1': {'sitelinks': {'commonswiki': {'title': 'Category:Kim Jong-un'}}}}}).encode()
+            if 'iwlinks' in p['prop']:
+                return json.dumps({'query': {'redirects': [{'from': 'Pumpjack', 'to': 'Pump jack'}], 'pages': [{'title': 'Kim Jong Un', 'pageprops': {'wikibase_item': 'Q1'}}, {'title': 'Pump jack', 'iwlinks': [{'title': 'Category:Nodding_donkey_pumps'}]}]}}).encode()
+            return json.dumps({'query': {'pages': [{'title': t, 'categoryinfo': {'files': 5 if t[9:] in ('Kim Jong-un', 'Kim Jong-un in 2026', 'Nodding donkey pumps', 'Oil refineries') else 0}} for t in p['titles'].split('|')]}}).encode()
+        self.assertEqual(self.f.dzialy_hasel(['Kim Jong Un', 'pumpjack', 'oil refinery', 'nonsense'], self.NOW.date(), get), {'Kim Jong Un': ['Kim Jong-un in 2026', 'Kim Jong-un'], 'pumpjack': ['Nodding donkey pumps'], 'oil refinery': ['Oil refineries'], 'nonsense': []})
+        self.assertLessEqual(len(Q), 4); self.assertTrue(all(p >= 6 and k == 'api' for _, p, k in Q), 'zasada archiwum: najwyżej 10 pytań na minutę')
+
+    def test_ogladanie_zdjec(self):
+        get = lambda u, przerwa=0, klucz='': json.dumps({'query': {'pages': [self._p(n, t=f'File:Harbour view {n} of {"abcdefgh"[n]}.jpg' if n < 5 else f'File:Speech at the summit ({n}).jpg') for n in range(1, 8)]}}).encode() if 'api.php' in u else u.encode()   # noqa: E731
+        P = self.f.pliki('Havana', get); self.assertEqual([x['n'] for x in P], [1, 2, 3, 4, 5, 6], 'z jednej serii ujęć najwyżej dwa'); W, zb = self.f.opisz([1, 2], get); self.assertEqual((sorted(W), sorted(zb)), ([1, 2, 3, 4, 5, 6, 7],) * 2)
+        X, zn = [], {2}
+        with mock.patch.object(self.f, 'otworz', lambda b: b), mock.patch.object(self.f, 'ekran', lambda x: b'/3/' in x), mock.patch.object(self.f, 'szare', lambda x: False):
+            self.assertEqual(self.f.obejrzyj(P + P[:1], X, zn, self._oko(), 9e9, lambda *a: None, get), 4); self.assertEqual(self.f.obejrzyj(list(W.values()), X, zn, self._oko(), 0, lambda *a: None, get), 0, 'po czasie nic nie pobieramy')
+        self.assertEqual([x['n'] for x in X], [1, 4, 5, 6], 'bez znanych (2) i zrzutów ekranu (3)'); self.assertEqual(zn, {1, 2, 3, 4, 5, 6}); self.assertEqual(X[0]['v'], [0.3, 0.0, 0.95])
+
+    def test_opis_pliku_nazywa_temat(self):
+        g = self.f.zgodny; self.assertTrue(g('Kim Jong Un', 'Kim Jong-un in Hanoi 2019')); self.assertTrue(g('oil tanker', 'Oil tankers at anchor')); self.assertFalse(g('Kim Jong Un', 'Kim Dae-jung')); self.assertFalse(g('', 'x'))
+
+    def test_pamiec_i_sprzatanie(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as k:
+            for n in ('a-0123456789', 'a-1111111111', 'a-2222222222'):
+                open(os.path.join(k, n + '.webp'), 'wb').close()
+            open(os.path.join(k, 'uzyte.json'), 'wb').close()
+            W = [dict(self.W, foto='a-0123456789'), dict(self.W, id='aaaaaaaaaa', foto='okret'), dict(self.W, id='bbbbbbbbbb', foto='a-bbbbbbbbbb'), dict(self.W, id='cccccccccc', foto='okret', fp=3)]
+            self.assertEqual([w['id'] for w in self.f.brakuje(W, k)], ['aaaaaaaaaa', 'bbbbbbbbbb'], 'bez własnego pliku = do zrobienia; po 3 próbach zostaje zdjęcie tematu')
+            open(os.path.join(k, 'a-aaaaaaaaaa.webp'), 'wb').close(); w = [dict(x) for x in W]; self.assertEqual((self.f.przyjmij(w, k), self.f.przyjmij(w, k)), (1, 0), 'zdjęcie z przerwanego przebiegu nie ginie')
+            self.assertEqual([x['id'] for x in self.f.brakuje(w, k)], ['bbbbbbbbbb']); self.assertEqual(w[1]['foto'], 'a-aaaaaaaaaa'); os.remove(os.path.join(k, 'a-aaaaaaaaaa.webp'))
+            self.f.posprzataj(k, [{'n': 1, 'd': '2026-12-20', 'f': 'a-1111111111'}, {'n': 2, 'd': '2026-12-29', 'f': 'a-2222222222'}], W, self.NOW.date())
+            self.assertEqual(sorted(os.listdir(k)), ['a-0123456789.webp', 'a-2222222222.webp', 'uzyte.json'])
+
+    def test_wlasne_zdjecie_zostaje_na_stronie(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as k:
+            open(os.path.join(k, 'a-0123456789.webp'), 'wb').close(); W = lambda: [dict(self.W, foto='a-0123456789'), dict(self.W, foto='a-ffffffffff'), dict(self.W, foto='a-0123456789')]   # noqa: E731
+            w = W(); self.w.zdjecia(w, k); F = [x['foto'] for x in w]; self.assertEqual(F[0], 'a-0123456789'); self.assertNotIn('a-ffffffffff', F, 'pliku nie ma: zdjęcie tematu'); self.assertEqual(len(set(F)), 3)
+            w = W()[:2]; self.w.zdjecia(w); self.assertEqual([x['foto'] for x in w], ['a-0123456789', 'a-ffffffffff'], 'przy pisaniu katalog zdjęć nie jest znany')
+        with open(os.path.join(self.ROOT, 'index.html'), encoding='utf-8') as f:
+            self.assertIn("/^[a-z][a-z0-9-]{1,30}$/.test(x.foto||'')?x.foto:null", f.read(), 'strona przyjmuje nazwy własnych zdjęć i kartę bez zdjęcia')
+
+    def test_kontrola_dzienna(self):
+        w = lambda i, **k: dict({'temat': 'ormuz', 't0': '2026-12-30T04:00Z', 't1': '2026-12-30T06:00Z', 'pl_tytul': 'Tytuł', 'pl': 'Treść', 'en_tytul': 'Title', 'en': 'Text', 'foto': f'a-{i:010d}', 'r': {'ropa': {}}}, **k)   # noqa: E731
+
+        def spr(W, brak=()):
+            def get(u):
+                if u.endswith('.webp'):
+                    return (404, b'', 1) if any(b in u for b in brak) else (200, b'RIFF0000WEBP', 1)
+                return 200, json.dumps({'at': '2026-12-30T07:20Z', 'w': W}).encode(), 1
+            R = {'strona': {}, 'uwagi': []}; self.k.wiad_kontrola(b'<section id="g-wiad">', R, get, self.NOW); return ' | '.join(R['uwagi'])
+        self.assertEqual(spr([w(1), w(2), w(3)]), ''); self.assertIn('1 zdjęć pokazanych drugi raz', spr([w(1), w(1), w(3)])); self.assertIn('brak zdjęć: a-0000000002', spr([w(1), w(2)], ['a-0000000002']))
+        self.assertIn('tylko 1 z 3 wiadomości ma własne zdjęcie', spr([w(1), w(2, foto='tankowiec'), w(3, foto='okret')]))
+
+    def test_zadania_na_serwerze(self):
+        with open(os.path.join(self.ROOT, '.github', 'workflows', 'wiadomosci.yml'), encoding='utf-8') as f:
+            y = f.read()
+        self.assertIn('refs/heads/wiad-foto', y); self.assertIn('elif [ "$rc" != 2 ]; then exit 1', y, 'awaria sieci nie może skasować pamięci użytych zdjęć'); self.assertNotIn('TOKENIZER_SHA', y); self.assertEqual(y.count('onnxruntime=='), 1)
+        self.assertLess(y.index('Zapisz zdjęcia'), y.index('Zapisz w repozytorium'), 'najpierw zdjęcia, potem plik, który o nich mówi')
+        with open(os.path.join(self.ROOT, '.github', 'workflows', 'strona.yml'), encoding='utf-8') as f:
+            s = f.read()
+        self.assertLess(s.index("--wildcards 'a-*.webp'"), s.index('wiadomosci.py reakcje _site/data/ai-wiad.json')); self.assertLess(s.index('cp -r img _site/img'), s.index("--wildcards 'a-*.webp'"))
 
 
 class TestV613IndexNow(unittest.TestCase):

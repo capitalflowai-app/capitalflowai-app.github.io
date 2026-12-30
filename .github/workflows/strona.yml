@@ -142,6 +142,8 @@ jobs:
           cp ai/narzedzia-at.json _site/data/narzedzia-at.json 2>/dev/null || true   # v731: dawna trafność i codzienny sprawdzian narzędzi z „Wykresów”
           cp ai/dzis.json _site/data/ai-dzis.json 2>/dev/null || true   # v599: tekst AI „Dziś” (zapisuje go automat raport-ai.yml); brak pliku = brak karty
           cp ai/wiadomosci.json _site/data/ai-wiad.json 2>/dev/null || true   # v843: „Wiadomości, które ruszają rynki” (pisze je automat wiadomosci.yml); reakcja cen liczona przy każdym wydaniu
+          # v851: własne zdjęcia wiadomości z gałęzi wiad-foto (tylko pliki a-….webp); brak gałęzi albo pliku = niepowtarzalne zdjęcie tematu
+          if timeout 60 git fetch -q --depth 1 origin wiad-foto; then git archive FETCH_HEAD | tar -x -C _site/img/wiad --wildcards 'a-*.webp' || echo "::warning title=zdjęcia wiadomości::nie rozpakowano"; fi
           if [ -f _site/data/ai-wiad.json ]; then timeout 60 python3 narzedzia/wiadomosci.py reakcje _site/data/ai-wiad.json || true; fi
           cp data/widoki/*.json _site/data/widoki/ 2>/dev/null || true   # widoki silnika (v35), gdy już będą
           # v459 (F11Z41): spis plików wydania (skrót SHA-256 i rozmiar każdego pliku) — strona pobiera ponownie tylko zmienione i odświeża je od razu; spis powstaje z plików już

@@ -557,12 +557,18 @@ def zapisz(p, d):
     os.replace(p + '.tmp', p)
 
 
-def zdjecia(W):
-    """Każda wiadomość dostaje zdjęcie tematu; sąsiednie wiadomości nie powtarzają zdjęcia, gdy temat ma kilka."""
-    sa = {f for t in TEMATY for f in t[5]} | {f for _, f in FOTO_M}; uz = collections.Counter(w.get('foto') for w in W if w.get('foto') in sa)
+FOTO_WL = re.compile(r'a-[0-9a-f]{10}')   # v851: własne zdjęcie wiadomości (dobiera je narzedzia/wiad_foto.py, leży w gałęzi wiad-foto)
+
+
+def zdjecia(W, kat=None):
+    """v851: własne zdjęcie wiadomości zostaje (z `kat`: tylko gdy plik naprawdę jest); dopóki go nie ma, wchodzi zdjęcie tematu, ale żadne zdjęcie nie pokazuje się dwa razy — gdy zabraknie, karta jest bez zdjęcia."""
+    sa = {f for t in TEMATY for f in t[5]} | {f for _, f in FOTO_M}; uz = set()
     for w in W:
-        if w.get('foto') not in sa:
-            f = min([f for r, f in FOTO_M if r.search(w.get('en_tytul') or '')] + list(TEM[w['temat']][5]), key=lambda x: uz[x]); w['foto'] = f; uz[f] += 1
+        f = str(w.get('foto') or ''); jest = f in sa or bool(FOTO_WL.fullmatch(f)) and (kat is None or os.path.isfile(os.path.join(kat, f + '.webp')))
+        w['foto'] = f if jest and f not in uz else None; uz.add(w['foto'])
+    for w in W:
+        if not w['foto']:
+            w['foto'] = next((f for f in [f for r, f in FOTO_M if r.search(w.get('en_tytul') or '')] + list(TEM[w['temat']][5]) if f not in uz), None); uz.add(w['foto'])
 
 
 def nazwy(W):
@@ -602,12 +608,12 @@ def main(a):
     elif len(a) == 2 and a[0] == 'reakcje':
         d = wczytaj(a[1])
         if d.get('w'):
-            W = [w for w in d['w'] if w.get('temat') in TEM and czas(w.get('t1')) and (now - czas(w['t1'])).total_seconds() < ZYCIE_H * 3600]; zdjecia(W)
+            W = [w for w in d['w'] if w.get('temat') in TEM and czas(w.get('t1')) and (now - czas(w['t1'])).total_seconds() < ZYCIE_H * 3600]; zdjecia(W, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(a[1]))), 'img', 'wiad'))
             for w in W:   # v848: poprawki językowe także w tekstach już zapisanych
                 w.update({k: po_polsku(w[k]) for k in ('pl_tytul', 'pl') if isinstance(w.get(k), str)})
             dob = analiza(W, now); W = [w for w in W if aktualna(w, now)]   # v850
             if dob:
-                zapisz(a[1], dict(nazwy(W), at=d['at'], ceny=iso(now), doba=dob, w=[{k: v for k, v in w.items() if k != 'klucz'} for w in W])); print(f'reakcje: {len(W)} wiadomości, {len(dob)} rynków')
+                zapisz(a[1], dict(nazwy(W), at=d['at'], ceny=iso(now), doba=dob, w=[{k: v for k, v in w.items() if k not in ('klucz', 'fp')} for w in W])); print(f'reakcje: {len(W)} wiadomości, {len(dob)} rynków')
     else:
         print(__doc__)
 

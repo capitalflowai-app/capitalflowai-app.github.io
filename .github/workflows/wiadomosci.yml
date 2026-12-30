@@ -9,7 +9,7 @@ on:
     - cron: '13 * * * *'   # zapas; zwykle budzi je budzik.py po przebiegu „Strona i dane”
   push:
     branches: [main]
-    paths: ['.github/workflows/wiadomosci.yml', 'narzedzia/wiadomosci.py']
+    paths: ['.github/workflows/wiadomosci.yml', 'narzedzia/wiadomosci.py', 'narzedzia/wiad_foto.py']
   workflow_dispatch:
 
 permissions: {}
@@ -41,9 +41,19 @@ jobs:
         id: plan
         run: python3 narzedzia/wiadomosci.py plan "$RUNNER_TEMP/plan.json"
         timeout-minutes: 12
+      - name: Zdjęcia z poprzednich przebiegów (gałąź wiad-foto; brak gałęzi = zaczynamy od zera)
+        id: foto
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          echo "koniec=$(( $(date +%s) + 44 * 60 ))" >> "$GITHUB_OUTPUT"
+          mkdir -p "$RUNNER_TEMP/foto"
+          rc=0; git ls-remote --exit-code origin refs/heads/wiad-foto > /dev/null || rc=$?   # 2 = gałęzi jeszcze nie ma; inny błąd = nie ruszamy zdjęć, żeby nie zgubić pamięci użytych
+          if [ "$rc" = 0 ]; then git fetch -q --depth 1 origin wiad-foto; git archive FETCH_HEAD | tar -x -C "$RUNNER_TEMP/foto"; elif [ "$rc" != 2 ]; then exit 1; fi
+          python3 narzedzia/wiad_foto.py ile ai/wiadomosci.json "$RUNNER_TEMP/foto"
       - name: Model z pamięci podręcznej GitHuba (żeby nie pobierać go co godzinę)
         id: model
-        if: steps.plan.outputs.nowe != '' && steps.plan.outputs.nowe != '0'
+        if: (steps.plan.outputs.nowe != '' && steps.plan.outputs.nowe != '0') || (steps.foto.outputs.ile != '' && steps.foto.outputs.ile != '0')
         uses: actions/cache/restore@v6
         continue-on-error: true
         with:
@@ -51,7 +61,7 @@ jobs:
           key: model-c16841621efe93c7
       - name: Darmowy model AI (bez kont, kluczy i opłat; pliki przypięte sumą SHA-256)
         id: serwer
-        if: steps.plan.outputs.nowe != '' && steps.plan.outputs.nowe != '0'
+        if: (steps.plan.outputs.nowe != '' && steps.plan.outputs.nowe != '0') || (steps.foto.outputs.ile != '' && steps.foto.outputs.ile != '0')
         continue-on-error: true
         timeout-minutes: 15
         env:
@@ -80,7 +90,51 @@ jobs:
           key: model-c16841621efe93c7
       - name: Autor, kontroler i analityk — teksty i reakcja cen
         run: python3 narzedzia/wiadomosci.py pisz "$RUNNER_TEMP/plan.json"
-        timeout-minutes: 42
+        timeout-minutes: 34
+      # v851: każda wiadomość dostaje własne zdjęcie, które pokazuje to, o czym jest. Zdjęcia tylko z domeny publicznej i CC0; wybiera je mały otwarty model obrazu.
+      # Błąd na dowolnym kroku = zostaje niepowtarzalne zdjęcie tematu, a następny przebieg próbuje jeszcze raz.
+      - name: Ile wiadomości nie ma jeszcze własnego zdjęcia
+        id: brak
+        if: steps.foto.outcome == 'success'
+        continue-on-error: true
+        run: python3 narzedzia/wiad_foto.py ile ai/wiadomosci.json "$RUNNER_TEMP/foto"
+      - name: Model obrazu z pamięci podręcznej GitHuba
+        if: steps.brak.outputs.ile != '' && steps.brak.outputs.ile != '0'
+        id: oko
+        uses: actions/cache@v6
+        continue-on-error: true
+        with:
+          path: ${{ runner.temp }}/oko
+          key: oko-ef14a954f3d57e18
+      - name: Fotoedytor — własne zdjęcie do każdej wiadomości
+        if: steps.brak.outputs.ile != '' && steps.brak.outputs.ile != '0'
+        continue-on-error: true
+        timeout-minutes: 18
+        env:
+          FOTO_MODEL: ${{ runner.temp }}/oko
+          FOTO_KONIEC: ${{ steps.foto.outputs.koniec }}   # zapas na zapis tekstów przed końcem zadania
+          OKO_URL: https://huggingface.co/Xenova/siglip-base-patch16-224/resolve/4649052661e53c7000355844105f8a1792088239
+        run: |
+          set -euo pipefail
+          python3 -m pip install -q --disable-pip-version-check --no-input 'onnxruntime==1.32.0' 'tokenizers==1.0.1' 'pillow==13.0.0' 'numpy==2.6.0'
+          mkdir -p "$FOTO_MODEL"
+          (cd "$FOTO_MODEL"
+           [ -s tekst.onnx ] || curl -fsSL --retry 3 -o tekst.onnx "$OKO_URL/onnx/text_model_quantized.onnx"
+           [ -s obraz.onnx ] || curl -fsSL --retry 3 -o obraz.onnx "$OKO_URL/onnx/vision_model_quantized.onnx"
+           [ -s tokenizer.json ] || curl -fsSL --retry 3 -o tokenizer.json "$OKO_URL/tokenizer.json"
+           printf '%s\n' 'ad0329b1f35acc66d8953ff2559ce358da8eb0a7011794cf951523d63a4dbce2  tekst.onnx' 'ef14a954f3d57e1806666432bd9785004c1dc27100aa260eee0cb0f10a5de058  obraz.onnx' '4a17c975210be5ab4c36b47d8dae4eefb866dbfb1e676e394aad85dc30a3ae08  tokenizer.json' | sha256sum -c -)
+          python3 -u narzedzia/wiad_foto.py dobierz ai/wiadomosci.json "$RUNNER_TEMP/foto"
+      - name: Zapisz zdjęcia (jeden zapis na gałęzi, bez historii — repozytorium nie rośnie)
+        if: steps.brak.outputs.ile != '' && steps.brak.outputs.ile != '0'
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          git config user.name 'wiadomosci'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          cd "$RUNNER_TEMP/foto"; export GIT_DIR="$GITHUB_WORKSPACE/.git" GIT_WORK_TREE="$RUNNER_TEMP/foto" GIT_INDEX_FILE="$RUNNER_TEMP/foto.index"
+          git add -A; C=$(git commit-tree "$(git write-tree)" -m "Zdjęcia wiadomości $(date -u +%Y-%m-%dT%H:%M) [skip ci]")
+          for i in 1 2 3; do git push -q -f origin "$C:refs/heads/wiad-foto" && exit 0; sleep 3; done
+          echo "::warning title=zdjęcia wiadomości::zdjęcia niezapisane — wiadomości zostają ze zdjęciem tematu"
       - name: Zapisz w repozytorium
         continue-on-error: true
         run: |

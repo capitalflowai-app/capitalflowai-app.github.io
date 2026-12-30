@@ -18072,9 +18072,22 @@ def wiad_kontrola(body, R, pobierz=None, teraz=None):
         if len(bez) > len(W) / 2:
             U.append(f'{len(bez)} z {len(W)} wiadomości bez reakcji cen')
         kat = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'img', 'wiad')
-        foto = sorted({str(w.get('foto')) for w in W if not os.path.exists(os.path.join(kat, f'{w.get("foto")}.webp'))})
+        F = [str(w['foto']) for w in W if w.get('foto')]; wl = [f for f in F if wia.FOTO_WL.fullmatch(f)]
+
+        def na_stronie(f):   # v851: własne zdjęcie leży na stronie, zdjęcie tematu w repozytorium
+            if not wia.FOTO_WL.fullmatch(f):
+                return os.path.exists(os.path.join(kat, f'{f}.webp'))
+            try:
+                s2, b2, _ = (pobierz or get)(f'{SITE}/img/wiad/{f}.webp'); return s2 == 200 and b2[:4] == b'RIFF'
+            except Exception:  # noqa
+                return False
+        foto = sorted({f for f in F if not na_stronie(f)})
         if foto:
             U.append('brak zdjęć: ' + ', '.join(foto)[:120])
+        if len(set(F)) < len(F):
+            U.append(f'{len(F) - len(set(F))} zdjęć pokazanych drugi raz')
+        if len(W) > 2 and len(wl) < len(W) * 0.7 and min(wiek(w['t0']) for w in W) > 3:
+            U.append(f'tylko {len(wl)} z {len(W)} wiadomości ma własne zdjęcie (gałąź wiad-foto, krok „Fotoedytor”)')
         R['strona']['wiadomosci'] = f'{len(W)} wiadomości, plik sprzed {h:.1f} h'
     except Exception as e:  # noqa
         U.append(f'plik nieczytelny ({type(e).__name__}: {str(e)[:80]})')
