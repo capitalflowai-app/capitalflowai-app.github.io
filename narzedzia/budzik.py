@@ -20,7 +20,7 @@ import urllib.request
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import zegar   # noqa: E402
 
-ZADANIA = (('wersje.yml', 8), ('naprawa-ai.yml', 345), ('social.yml', 14))   # minuty od startu poprzedniego przebiegu
+ZADANIA = (('wersje.yml', 8), ('naprawa-ai.yml', 345), ('social.yml', 14), ('wiadomosci.yml', 55))   # minuty od startu poprzedniego przebiegu
 TRWA_H = 3   # przebieg „w toku” dłużej niż tyle godzin = zgubiony, nie blokuje
 SITE = 'https://capitalflowai-app.github.io'
 AI_WF = 'raport-ai.yml'

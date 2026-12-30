@@ -307,6 +307,8 @@ def metale_porownania(j, files):
         SW = ((((j.get('shw') or {}).get('m') or {}).get('cu') or {}).get('d') or []) if isinstance(j.get('shw'), dict) else []
         tc = _mt_k_tydz(C['asof'])
         x = [r for r in SW if isinstance(r, list) and len(r) == 2 and _mt_k_tydz(r[0]) == tc and _mt_k_num(r[1])]
+        if x and x[-1][0] > C['asof']:   # v843: raport sprzed piątkowego stanu giełdy powtarza poprzedni tydzień (24.12.2026: 39 506 t = stan z 18.12) — porównuj z ostatnim znanym w dniu raportu
+            x = [r for r in SW if isinstance(r, list) and len(r) == 2 and r[0] <= C['asof'] and _mt_k_num(r[1])][-1:]
         if x:
             ok = tol(C['shfe'], x[-1][1])
             W.append((f'miedź w Szanghaju (tydzień {C["asof"]}): raport tygodniowy vs raport giełdy', '✅' if ok else '⚠️'))
@@ -3740,7 +3742,7 @@ def github_ostrz_odczyt(hdr, getf=None):
     return {'sprawdzone': nwf, 'znalezione': ostrzezenia_github(ann), 'bledne': bledne}
 
 
-STRAZNIK_WF = ('strona.yml', 'zegar.yml', 'kontrola.yml', 'archiwum.yml', 'straznik.yml', 'raport-ai.yml', 'wh_listy.yml', 'wh_listy_pdf.yml', 'wersje.yml', 'naprawa-ai.yml', 'social.yml')   # v478: + listy portfeli; v354: przepływy z harmonogramem (jak ZAPLANOWANE w narzedzia/straznik.py; test pilnuje zgodności)
+STRAZNIK_WF = ('strona.yml', 'zegar.yml', 'kontrola.yml', 'archiwum.yml', 'straznik.yml', 'raport-ai.yml', 'wh_listy.yml', 'wh_listy_pdf.yml', 'wersje.yml', 'naprawa-ai.yml', 'social.yml', 'wiadomosci.yml')   # v478: + listy portfeli; v354: przepływy z harmonogramem (jak ZAPLANOWANE w narzedzia/straznik.py; test pilnuje zgodności)
 STRAZNIK_PRZEBIEG_DNI = 16   # v354: strażnik działa raz w tygodniu — 2 tygodnie + 2 dni zapasu: jeden pominięty poniedziałek nie jest alarmem (zapas do 60 dni jest ogromny)
 STRAZNIK_COMMIT_DNI = 45     # v354: strażnik robi commit aktywności po 30 dniach bez commitu; 45 = nie zadziałał (GitHub wyłącza harmonogramy po 60)
 

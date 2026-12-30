@@ -91,7 +91,7 @@ def usterki(s):
     return out
 
 
-SK_BEZ_USTEREK = ('klimat/po/',)   # v675: opady dzień po dniu — jeden deszczowy dzień między suchymi to pogoda, nie błąd zapisu
+SK_BEZ_USTEREK = ('klimat/po/', 'interwencje/hk/s')   # v675: opady dzień po dniu — jeden deszczowy dzień między suchymi to pogoda, nie błąd zapisu; v843: saldo banków w Hongkongu rośnie na jedną noc, gdy pożyczają w urzędzie walutowym (28.12.2026: 54 208 → 89 516 → 54 208, zgodnie z tabelą urzędu)
 
 SK_BEZ_SKOKOW = re.compile(r'^ucits-przeplywy/seria/g/\w+/rows\[[23]\]$')   # v754: kolumny opisujące odczyt (część wartości grupy z danymi, liczba funduszy), nie rynek: rano, zanim podadzą wszyscy wydawcy, zawsze niższe
 

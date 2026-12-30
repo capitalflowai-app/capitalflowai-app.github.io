@@ -14,7 +14,7 @@ PO_OPADA = 2       # punkty na dobę — tak wolno maleje zapamiętany poziom po
 PO_NORMA_D = 45    # dni — po tylu dniach niski poziom staje się nową normą
 PO_NIEMA_D = 30    # dni — pole niewidziane dłużej wypada z pamięci
 PO_POMIN = ('meta',)   # dziennik przebiegu: listy awarii i błędów z natury się zmieniają
-PO_BEZ = ('src',)      # v831: podpis źródła przy wpisie to nie liczba — znika, gdy po źródle zapasowym wraca główne (prąd 27.12.2026)
+PO_BEZ = ('src', 'brak')      # v831: podpis źródła przy wpisie to nie liczba — znika, gdy po źródle zapasowym wraca główne (prąd 27.12.2026); v843: „brak” = nasz licznik „sesja jeszcze nie przyszła” (indeksy), więc znika, gdy dane przyszły
 PO_LICZNIK = ('n', 'od', 'ost')   # v838: licznik nieudanych prób obok „ok” (obce/br/ser) — znika, gdy źródło wraca, więc jego brak to dobra wiadomość
 _DATA = re.compile(r'^\d{4}(-\d{2}(-\d{2})?|-?Q\d|-W\d{2})?$')
 

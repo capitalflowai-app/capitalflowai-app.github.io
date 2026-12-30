@@ -1,0 +1,93 @@
+name: Wiadomości rynkowe
+
+# v843: samodzielna redakcja „Wiadomości, które ruszają rynki” (pomysł właściciela 30.12.2026). Co godzinę: zbieracz i redaktor wybierają zdarzenia, darmowy model AI
+# na serwerze GitHuba pisze krótkie teksty po polsku i angielsku, kod i kontroler sprawdzają fakty, analityk liczy reakcję cen (narzedzia/wiadomosci.py).
+# Wynik: ai/wiadomosci.json (commit z [skip ci]); strona bierze go przy najbliższym wydaniu. Model startuje tylko, gdy jest o czym pisać. Bez opłat, kont, kluczy i e-maili.
+# Zawsze zielone: brak źródła albo modelu = zostaje poprzedni plik. Wyłącznik: zmienna repozytorium WIADOMOSCI_OFF=1.
+on:
+  schedule:
+    - cron: '13 * * * *'   # zapas; zwykle budzi je budzik.py po przebiegu „Strona i dane”
+  push:
+    branches: [main]
+    paths: ['.github/workflows/wiadomosci.yml', 'narzedzia/wiadomosci.py']
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: wiadomosci
+  cancel-in-progress: false
+
+jobs:
+  redakcja:
+    if: ${{ vars.WIADOMOSCI_OFF != '1' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    permissions:
+      contents: write          # zapis ai/wiadomosci.json
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - name: Tytuły z ostatniej doby (pamięć podręczna — pobieramy tylko nowe pliki)
+        uses: actions/cache@v6
+        continue-on-error: true
+        with:
+          path: .wiadomosci-pamiec
+          key: wiadomosci-${{ github.run_id }}
+          restore-keys: wiadomosci-
+      - name: Zbieracz i redaktor — wybór zdarzeń
+        id: plan
+        run: python3 narzedzia/wiadomosci.py plan "$RUNNER_TEMP/plan.json"
+        timeout-minutes: 12
+      - name: Model z pamięci podręcznej GitHuba (żeby nie pobierać go co godzinę)
+        id: model
+        if: steps.plan.outputs.nowe != '' && steps.plan.outputs.nowe != '0'
+        uses: actions/cache/restore@v6
+        continue-on-error: true
+        with:
+          path: ${{ runner.temp }}/ai/model.gguf
+          key: model-c16841621efe93c7
+      - name: Darmowy model AI (bez kont, kluczy i opłat; pliki przypięte sumą SHA-256)
+        id: serwer
+        if: steps.plan.outputs.nowe != '' && steps.plan.outputs.nowe != '0'
+        continue-on-error: true
+        timeout-minutes: 15
+        env:
+          LLAMA_URL: https://github.com/ggml-org/llama.cpp/releases/download/b13369/llama-b13369-bin-ubuntu-x64.tar.gz
+          LLAMA_SHA: 41db4c6ce54d4faa5971d081afb678a43fd4fc9900172a7e1fef52da0c5ba9b9
+          MODEL_URL: https://huggingface.co/speakleash/Bielik-11B-v3.0-Instruct-GGUF/resolve/main/Bielik-11B-v3.0-Instruct.Q4_K_M.gguf
+          MODEL_SHA: c16841621efe93c7c8ebf1b374709a96276f3741e649f83ed90131a7b5ad23a8
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/ai" && cd "$RUNNER_TEMP/ai"
+          curl -fsSL --retry 3 -o llama.tgz "$LLAMA_URL"
+          echo "$LLAMA_SHA  llama.tgz" | sha256sum -c -
+          tar -xzf llama.tgz
+          if [ ! -s model.gguf ]; then curl -fsSL --retry 3 -o model.gguf "$MODEL_URL"; fi
+          echo "$MODEL_SHA  model.gguf" | sha256sum -c -
+          SRV=$(find . -name llama-server -type f | head -1); D=$(cd "$(dirname "$SRV")" && pwd)
+          LD_LIBRARY_PATH="$D" nohup "$D/llama-server" -m model.gguf -c 6144 -np 1 -t "$(nproc)" --host 127.0.0.1 --port 8080 --jinja > serwer.log 2>&1 &
+          for i in $(seq 1 150); do if curl -fs http://127.0.0.1:8080/health > /dev/null; then echo "model gotowy"; exit 0; fi; sleep 2; done
+          tail -20 serwer.log; exit 1
+      - name: Zachowaj model na następne przebiegi
+        if: steps.serwer.outcome == 'success' && steps.model.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        continue-on-error: true
+        with:
+          path: ${{ runner.temp }}/ai/model.gguf
+          key: model-c16841621efe93c7
+      - name: Autor, kontroler i analityk — teksty i reakcja cen
+        run: python3 narzedzia/wiadomosci.py pisz "$RUNNER_TEMP/plan.json"
+        timeout-minutes: 42
+      - name: Zapisz w repozytorium
+        continue-on-error: true
+        run: |
+          git config user.name 'wiadomosci'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          if [ -f ai/wiadomosci.json ]; then git add ai/wiadomosci.json; fi
+          if git diff --cached --quiet; then echo "bez zmian"; else
+            git commit -q -m "Wiadomości rynkowe $(date -u +%Y-%m-%dT%H:%M) [skip ci]"
+            for i in 1 2 3; do git push -q origin HEAD:main && break; git pull -q --rebase -X theirs origin main || break; sleep 3; done
+          fi

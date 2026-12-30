@@ -36563,6 +36563,7 @@ def parse_gieldy(j):
     L = j.get('cexs') if isinstance(j, dict) else None
     if not isinstance(L, list):
         raise ValueError('brak listy giełd (nieznany kształt odpowiedzi)')
+    pole = 'cleanAssetsTvl' if any(isinstance(c, dict) and 'cleanAssetsTvl' in c for c in L) else 'currentTvl'   # v843: od 29.12.2026 saldo jest pod nową nazwą (78 giełd: mediana nowe/ostatnie 1,006)
     rows, seen = [], set()
     for c in L:
         if not isinstance(c, dict) or not isinstance(c.get('name'), str):
@@ -36571,7 +36572,7 @@ def parse_gieldy(j):
         if not nm or nm in seen:
             continue
         seen.add(nm)
-        b = _gx_num(c.get('cleanAssetsTvl'))
+        b = _gx_num(c.get(pole))
         b = b if b is not None and b > 0 else None
         r = {'name': nm, 'slug': c['slug'] if isinstance(c.get('slug'), str) and GX_SLUG.match(c['slug']) else None, 'bal': _gx_usd(b)}
         for k, f in (('in24', 'inflows_24h'), ('in7', 'inflows_1w'), ('in30', 'inflows_1m')):

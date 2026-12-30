@@ -47870,7 +47870,7 @@ class StraznikV354(unittest.TestCase):
         # wyłączony przez GitHub, brakujący, strażnik milczy 17 dni, nieudany, stary commit
         W2 = [self.wf('strona.yml', 'disabled_inactivity'), self.wf('zegar.yml'), self.wf('kontrola.yml'), self.wf('straznik.yml'), self.wf('wh_listy.yml'), self.wf('wh_listy_pdf.yml')]   # v478
         S2 = k.straznik_ocena(W2, [run(17, 'failure')], '2026-08-01T00:00:00Z', N)
-        self.assertEqual(S2['czynne'], 5); self.assertEqual(S2['brak'], ['archiwum.yml', 'raport-ai.yml', 'wersje.yml', 'naprawa-ai.yml', 'social.yml'])   # v478: + wh_listy_pdf.yml; v571: + wersje.yml
+        self.assertEqual(S2['czynne'], 5); self.assertEqual(S2['brak'], ['archiwum.yml', 'raport-ai.yml', 'wersje.yml', 'naprawa-ai.yml', 'social.yml', 'wiadomosci.yml'])   # v478: + wh_listy_pdf.yml; v571: + wersje.yml
         txt = ' | '.join(S2['uwagi'])
         for fr in ('strona.yml (disabled_inactivity)', 'brak w repozytorium przepływów: archiwum.yml', 'nie działał od 17 dni', 'wynikiem „failure”', 'sprzed 73 dni'):
             self.assertIn(fr, txt)
@@ -88578,11 +88578,11 @@ class BudzikV574(unittest.TestCase):
                 raise OSError('TAJNY')
             return [self.r(400)]
         with mock.patch.object(Z, 'przebiegi_wf', runs), mock.patch.object(Z, 'uruchom', lambda wf, t: poszly.append(wf) or 204), mock.patch('sys.stdout', out):
-            self.assertEqual(self.budzik.main({'GH_TOKEN': 'TAJNY'}, self.NOW), 0); self.assertEqual(poszly, ['naprawa-ai.yml', 'social.yml']); self.assertNotIn('TAJNY', out.getvalue())
-            self.assertEqual([self.budzik.main(e, self.NOW) for e in ({}, {'GH_TOKEN': 'x', 'BUDZIK_OFF': '1'})], [0, 0]); self.assertEqual(len(poszly), 2)
+            self.assertEqual(self.budzik.main({'GH_TOKEN': 'TAJNY'}, self.NOW), 0); self.assertEqual(poszly, ['naprawa-ai.yml', 'social.yml', 'wiadomosci.yml']); self.assertNotIn('TAJNY', out.getvalue())
+            self.assertEqual([self.budzik.main(e, self.NOW) for e in ({}, {'GH_TOKEN': 'x', 'BUDZIK_OFF': '1'})], [0, 0]); self.assertEqual(len(poszly), 3)
         with mock.patch.object(Z, 'przebiegi_wf', lambda *a: []), mock.patch.object(Z, 'uruchom', lambda wf, t: poszly.append(wf) or 204), mock.patch('sys.stdout', out):
             self.budzik.main({'GH_TOKEN': 'x'}, self.NOW)
-        self.assertEqual(poszly[2:], ['wersje.yml', 'naprawa-ai.yml', 'social.yml'])
+        self.assertEqual(poszly[3:], ['wersje.yml', 'naprawa-ai.yml', 'social.yml', 'wiadomosci.yml'])
 
     def test_przeplyw(self):
         W = lambda n: open(os.path.join(self.ROOT, '.github', 'workflows', n), encoding='utf-8').read()  # noqa: E731
@@ -90154,6 +90154,159 @@ class TestV842BezJavaScriptu(TestV612StronySeo):
         pusta = re.sub(r'<div id="bez-js">.*?</div>\n</div>', '<noscript><p>opis</p></noscript>', o, flags=re.S)
         for tresc, g, opis in ((h, 1, None), (h, 7, 'sprzed 7 godz.'), (o, 1, 'nie ma daty'), (pusta, 1, 'prawie pusta'), ('', 1, 'prawie pusta')):
             R = {'strona': {}, 'uwagi': []}; k.bez_js_kontrola(tresc.encode(), R, T(g)); self.assertEqual(len(R['uwagi']), 1 if opis else 0, opis); self.assertIn(opis or 'opis i data', R['strona']['bez_js'])
+
+
+# ===================== v843: WIADOMOŚCI RYNKOWE (narzedzia/wiadomosci.py) + UWAGI KONTROLI Z 30.12.2026 =====================
+class TestV843Wiadomosci(unittest.TestCase):
+    """Samodzielna redakcja: wybór zdarzeń, kontrola tekstów z modelu, reakcja cen; do tego salda giełd pod nową nazwą pola i trzy fałszywe alarmy kontroli."""
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    NOW = datetime.datetime(2026, 12, 30, 8, 0, tzinfo=datetime.timezone.utc)
+
+    @classmethod
+    def setUpClass(cls):
+        import importlib.util
+        def mod(n):
+            s = importlib.util.spec_from_file_location('v843_' + n, os.path.join(cls.ROOT, 'narzedzia', n + '.py')); m = importlib.util.module_from_spec(s); s.loader.exec_module(m); return m
+        cls.w, cls.pola, cls.skoki, cls.kontrola = mod('wiadomosci'), mod('pola'), mod('skoki'), mod('kontrola')
+
+    TYT = ['Tanker hit by projectile in Strait of Hormuz, maritime agency says', 'Oil tanker struck by unknown projectile in Strait of Hormuz', 'Strait of Hormuz: tanker hit by projectile, crew safe']
+
+    def wpisy(self, tytuly, minuty=0, dom=None):
+        t = self.NOW - datetime.timedelta(minutes=120 - minuty)
+        return [(t + datetime.timedelta(minutes=15 * i), (dom or 'redakcja%d.example') % i if '%' in (dom or 'redakcja%d.example') else dom, s) for i, s in enumerate(tytuly)]
+
+    def test_wiersze_pliku(self):
+        import io, zipfile
+        def plik(L):
+            b = io.BytesIO()
+            with zipfile.ZipFile(b, 'w') as z:
+                z.writestr('x.csv', '\n'.join('\t'.join(['', '', '', d] + [''] * 22 + [f'<PAGE_TITLE>{t}</PAGE_TITLE>']) for d, t in L))
+            return b.getvalue()
+        R = self.w.wiersze(plik([('a.example', 'Arab News | Tanker hit by projectile in Strait of Hormuz &amp; more'), ('b.example', 'Dollar hits 22-month high - Daily Post'), ('c.example', 'krótki'), ('d.example', '日本語のタイトルだけがここにありますよねえええええええ')]), self.NOW)
+        self.assertEqual([x[2] for x in R], ['Tanker hit by projectile in Strait of Hormuz & more', 'Dollar hits 22-month high'])
+        with mock.patch.object(self.w, 'POMIN', frozenset([self.w.skrot('a.example')])):
+            self.assertEqual(len(self.w.wiersze(plik([('a.example', 'Tanker hit by projectile in Strait of Hormuz')]), self.NOW)), 0)
+
+    def test_zbieracz_pamiec_i_braki(self):
+        proby = []
+        def zly(u):
+            proby.append(u); raise OSError('brak')
+        with self.assertRaises(RuntimeError):
+            self.w.zbierz(self.NOW, pobierz=zly, okno_h=2)
+        self.assertEqual(len(proby), 8); self.assertTrue(all(u.startswith('https://') for u in proby))
+        pam = {self.w.iso(self.NOW - datetime.timedelta(minutes=15 * i)): [['a.example', 'Tytuł numer %d' % i]] for i in range(1, 9)}; pam['2026-12-01T00:00Z'] = [['x', 'stary']]
+        proby.clear(); R = self.w.zbierz(self.NOW, pobierz=zly, okno_h=2, pamiec=pam)
+        self.assertEqual((len(R), len(proby), len(pam)), (8, 0, 8)); self.assertNotIn('2026-12-01T00:00Z', pam)
+
+    def test_wybor_zdarzen(self):
+        with mock.patch.object(self.w, 'MOCNE', frozenset([self.w.skrot('redakcja0.example')])):
+            szum = [(self.NOW - datetime.timedelta(hours=1), f's{i}.example', f'Local story number{i} about garden{i} flowers{i} village{i}') for i in range(40)]
+            Z = self.w.zdarzenia(self.w.grupuj(self.wpisy(self.TYT) + szum), self.NOW)
+            self.assertEqual([(z['temat'], z['red'], len(z['tytuly'])) for z in Z], [('ormuz', 3, 3)])
+            self.assertEqual(Z[0]['t0'], '2026-12-30T06:00Z')
+            # jedna redakcja trzy razy, ten sam tytuł trzy razy, sport i porady — nic
+            self.assertEqual(self.w.zdarzenia(self.w.grupuj(self.wpisy(self.TYT, dom='jedna.example') + szum), self.NOW), [])
+            self.assertEqual(self.w.zdarzenia(self.w.grupuj(self.wpisy([self.TYT[0]] * 4) + szum), self.NOW), [])
+            self.assertEqual(self.w.zdarzenia(self.w.grupuj(self.wpisy(['Warriors trade deal: NBA stock market of players rises again', 'NBA trade deal: Warriors stock market of players rises', 'Warriors NBA trade deal and stock market of players']) + szum), self.NOW), [])
+        self.assertEqual(self.w.zdarzenia(self.w.grupuj(self.wpisy(self.TYT) + szum), self.NOW), [])   # bez mocnej redakcji trzy to za mało
+
+    def test_tematy(self):
+        t = self.w.temat
+        self.assertEqual(t(['Truth Social posts fed first to Wall Street, says judge'] * 3), 'gieldy')   # „fed” jako czasownik to nie bank centralny
+        self.assertEqual(t(['Fed minutes show officials split over rates'] * 3), 'fed')
+        self.assertEqual(t(['North Korea stole $7 billion in crypto'] * 3), 'hack')
+        self.assertEqual(t(['Crude oil prices ease, Sensex rebounds in early trade'] * 3), 'indie')
+        self.assertIsNone(t(['Mayor opens new library'] * 3))
+        for x in self.w.TEMATY:
+            self.assertEqual(len(x), 9, x[0]); self.assertTrue(set(x[4]) <= set(self.w.RYNKI) and x[5], x[0])
+            self.assertTrue(30 < len(x[7]) < 260 and 30 < len(x[8]) < 260, x[0]); self.assertIsNone(self.w.ZAKAZ.search(x[7] + ' ' + x[8]), x[0])
+        self.assertEqual(len({x[0] for x in self.w.TEMATY}), len(self.w.TEMATY))
+
+    def test_plan_bez_powtorek(self):
+        with mock.patch.object(self.w, 'MOCNE', frozenset([self.w.skrot('redakcja0.example')])):
+            szum = [(self.NOW - datetime.timedelta(hours=1), f's{i}.example', f'Local story number{i} about garden{i} flowers{i} village{i}') for i in range(40)]
+            R = self.wpisy(self.TYT) + szum; z, n = self.w.plan(R, [], self.NOW); self.assertEqual((len(z), len(n)), (0, 1))
+            stara = dict({k: n[0][k] for k in ('temat', 't0', 't1', 'red', 'klucz')}, pl='x', red=2, t1='2026-12-30T06:00Z')
+            z, n = self.w.plan(R, [stara], self.NOW); self.assertEqual((len(z), len(n), z[0]['red'], z[0]['t1'], z[0]['pl']), (1, 0, 3, '2026-12-30T06:30Z', 'x'))
+            z, _ = self.w.plan(szum, [dict(stara, t1='2026-12-28T06:00Z'), 'śmieć', {'temat': 'nieznany'}, dict(stara, klucz=None)], self.NOW); self.assertEqual(z, [])
+        a = {'temat': 'konflikt', 't0': '2026-12-30T00:00Z', 'klucz': ['cuba', 'council', 'security']}
+        self.assertTrue(self.w.to_samo(a, dict(a, klucz=['spar', 'cuba', 'diplomat'], t0='2026-12-30T01:00Z')))
+        self.assertFalse(self.w.to_samo(a, dict(a, klucz=['taiwan', 'strait', 'drill'])))
+
+    DOBRY = {'pl_tytul': 'Pocisk trafił tankowiec w cieśninie Ormuz', 'pl': 'Tankowiec płynący przez cieśninę Ormuz został trafiony pociskiem nieznanego pochodzenia. Załodze nic się nie stało.',
+             'en_tytul': 'Projectile strikes a tanker near Hormuz', 'en': 'A tanker sailing through Hormuz was hit by a projectile of unknown origin. The crew is safe.'}
+
+    def test_kontrola_tekstu(self):
+        b = lambda **k: self.w.blad_tekstu(dict(self.DOBRY, **k), self.TYT)
+        self.assertIsNone(b())
+        self.assertIn('liczba spoza', b(pl=self.DOBRY['pl'] + ' Zginęło 12 osób.', en=self.DOBRY['en'] + ' 12 people died.'))
+        self.assertIn('nazwa spoza', b(en='A tanker sailing through Hormuz was hit, said Iran and its navy commander.'))
+        self.assertIn('niedozwolone', b(pl='Warto kupić ropę, bo tankowiec został trafiony w cieśninie Ormuz.'))
+        self.assertIn('niedozwolone', b(en='Reuters says a tanker was hit by a projectile near Hormuz.'))
+        self.assertEqual(b(en='Oil tanker struck by unknown projectile in Strait of Hormuz, reports say.'), 'przepisany tytuł')
+        self.assertEqual(b(pl=''), 'brak pola'); self.assertEqual(b(pl='A tanker was hit by a projectile near Hormuz today.', pl_tytul='Tanker hit near Hormuz'), 'zły język')
+        self.assertEqual(self.w.blad_tekstu({'pl_tytul': 'Dolar najsłabszy od miesięcy', 'pl': 'Dolar spadł do najniższego poziomu od 22 miesięcy, piszą redakcje.', 'en_tytul': 'Dollar at its weakest in months', 'en': 'The dollar dropped to its lowest in 22 months, media say.'},
+                                            ['Dollar hits 22-month high', 'Dollar climbs to 22-month high', 'Dollar rises to highest in 22 months']), 'odwrotny kierunek')
+        self.assertIsNone(self.w.blad_tekstu(dict(self.DOBRY, pl='W 2026 roku skradziono 7 mld dolarów w kryptowalutach, podał Seul.', en='Some $7 billion in crypto was stolen in 2026, Seoul says.', pl_tytul='Rekordowa kradzież kryptowalut', en_tytul='Record theft of crypto'),
+                                             ['North Korea stole record $7 billion in cryptocurrency in 2026: Seoul'] * 3))
+
+    def test_autor_i_kontroler(self):
+        z = {'temat': 'ormuz', 'tytuly': self.TYT}
+        def ask(odp):
+            I = iter(odp); return lambda d: {'choices': [{'message': {'content': next(I)}}]}
+        D, OK, ZLE = json.dumps(self.DOBRY), '{"zgodne": true, "powod": ""}', '{"zgodne": false, "powod": "zmyślone"}'; cicho = lambda *a: None
+        self.assertEqual(self.w.napisz(z, ask([D, OK]), cicho), self.DOBRY)
+        self.assertEqual(self.w.napisz(z, ask(['to nie json', D, ZLE, D, OK]), cicho), self.DOBRY)
+        self.assertIsNone(self.w.napisz(z, ask([D, ZLE] * 3), cicho)); self.assertIsNone(self.w.napisz(z, ask([json.dumps(dict(self.DOBRY, en=self.DOBRY['en'] + ' 99 died.'))] * 3), cicho))
+
+    def test_reakcja_cen(self):
+        k = int(self.NOW.timestamp()); S = [(k - 900 * i, 100.0 + (.05 if i % 2 else 0)) for i in range(400, -1, -1)]; t0 = self.NOW - datetime.timedelta(hours=4)
+        r = self.w.reakcja(S, t0, self.NOW); self.assertEqual(r['sila'], 0); self.assertLess(abs(r['zm']), .1)
+        skok = [(t, c * (1.03 if t > k - 3600 * 3 else 1)) for t, c in S]; r = self.w.reakcja(skok, t0, self.NOW)
+        self.assertEqual(r['sila'], 2); self.assertAlmostEqual(r['zm'], 3, delta=.1); self.assertEqual((r['lin'][0], r['lin'][-1], r['do']), (0.0, r['zm'], '2026-12-30T08:00Z')); self.assertLessEqual(len(r['lin']), 34)
+        stary = self.w.reakcja(skok, self.NOW - datetime.timedelta(hours=40), self.NOW); self.assertEqual(stary['do'], self.w.iso(self.NOW - datetime.timedelta(hours=16)))   # zamrożone po dobie
+        self.assertIsNone(self.w.reakcja([x for x in S if not k - 7 * 3600 < x[0] < k - 4 * 3600], t0, self.NOW))   # brak ceny sprzed zdarzenia = brak, nie zero
+        self.assertIsNone(self.w.reakcja(S, self.NOW, self.NOW))
+        with self.assertRaises(ValueError):
+            self.w.swiece('btc', self.NOW, lambda *a: json.dumps([{'t': (k - 86400 - 900 * i) * 1000, 'c': '5'} for i in range(200, 0, -1)]).encode())   # stare świece
+
+    def test_analiza_i_wynik(self):
+        k = int(self.NOW.timestamp()); S = [(k - 900 * i, 100.0 + i % 3) for i in range(400, -1, -1)]
+        def wez(kto, now):
+            if kto == 'zloto':
+                raise OSError('przerwa')
+            return S
+        W = [{'temat': 'ormuz', 't0': '2026-12-30T04:00Z', 't1': '2026-12-30T05:00Z'}, {'temat': 'ormuz', 't0': '2026-12-30T03:00Z', 't1': '2026-12-30T05:00Z'}]
+        dob = self.w.analiza(W, self.NOW, wez, lambda *a: None); self.assertEqual(set(W[0]['r']), {'ropa', 'spx'}); self.assertNotIn('zloto', dob); self.assertIn('btc', dob)
+        d = self.w.gotowe(W + [{'temat': 'nieznany', 't0': 'x'}], dob, self.NOW, {}); self.assertEqual(len(d['w']), 2); self.assertNotEqual(d['w'][0]['foto'], d['w'][1]['foto'])
+
+    def test_bez_nazw_redakcji(self):
+        """Zasada właściciela: nazw źródeł nie ma w kodzie ani w wyniku."""
+        for p in ('narzedzia/wiadomosci.py', '.github/workflows/wiadomosci.yml'):
+            with open(os.path.join(self.ROOT, *p.split('/')), encoding='utf-8') as f:
+                s = f.read()
+            self.assertIsNone(re.search(r'nytimes|theguardian|aljazeera|washingtonpost|economictimes|cointelegraph|sputnik|russia today', s, re.I), p)
+        self.assertGreater(len(self.w.MOCNE), 60); self.assertGreater(len(self.w.POMIN), 30); self.assertFalse(self.w.MOCNE & self.w.POMIN)
+
+    def test_zadanie_na_serwerze(self):
+        with open(os.path.join(self.ROOT, '.github', 'workflows', 'wiadomosci.yml'), encoding='utf-8') as f:
+            y = f.read()
+        self.assertNotIn('secrets.', y); self.assertNotIn('ANTHROPIC', y); self.assertIn('[skip ci]', y); self.assertEqual(y.count('sha256sum -c -'), 2); self.assertNotIn('issues: write', y)
+        with open(os.path.join(self.ROOT, '.github', 'workflows', 'strona.yml'), encoding='utf-8') as f:
+            s = f.read()
+        self.assertIn('cp ai/wiadomosci.json _site/data/ai-wiad.json 2>/dev/null || true', s); self.assertIn('wiadomosci.py reakcje _site/data/ai-wiad.json || true', s)
+
+    def test_uwagi_kontroli_30_12(self):
+        p = lambda c: {x['name']: x['bal'] for x in zd.parse_gieldy({'cexs': c})}
+        self.assertEqual(p([{'name': 'A', 'cleanAssetsTvl': 5e9, 'currentTvl': 9e9}, {'name': 'B', 'currentTvl': 7e9}]), {'A': 5e9, 'B': None})
+        self.assertEqual(p([{'name': 'A', 'currentTvl': 9e9}, {'name': 'B'}]), {'A': 9e9, 'B': None})
+        self.assertIn('brak', self.pola.PO_BEZ); self.assertTrue('interwencje/hk/s/1'.startswith(self.skoki.SK_BEZ_USTEREK))
+        def miedz(shfe):
+            j = {'cu': {'asof': '2026-12-24', 'shfe': shfe}, 'shw': {'m': {'cu': {'d': [['2026-12-18', 39506], ['2026-12-25', 19493]]}}}}
+            return [u for u in self.kontrola.metale_porownania(j, {'metale': j})['uwagi'] if 'Szanghaju' in u]
+        self.assertEqual(miedz(39506), []); self.assertEqual(len(miedz(30000)), 1)
+
+
 
 
 class TestV613IndexNow(unittest.TestCase):
