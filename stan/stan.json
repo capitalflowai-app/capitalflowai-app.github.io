@@ -382,7 +382,7 @@
      "kiedy": "2026-12-30T11:14:38.076371+00:00",
      "odcisk": "7fb3449dc52c1a08c34f",
      "grupa": "obligacje",
-     "link": "6b34e7930ddb17bb3ecfaf14"
+     "link": "https://www.instagram.com/p/DhkhiKxkdRx/"
     }
    },
    "posty": [
@@ -423,7 +423,7 @@
     {
      "kiedy": "2026-12-30T11:14:38.076364+00:00",
      "co": "obligacje",
-     "link": "6b34e7930ddb17bb3ecfaf14"
+     "link": "https://www.instagram.com/p/DhkhiKxkdRx/"
     }
    ],
    "relacje": {
@@ -551,13 +551,6 @@
  },
  "buffer": {
   "2026-12-29": 84,
-  "2026-12-30": 25
- },
- "trwa": {
-  "6b34e7930ddb17bb3ecfaf14": {
-   "portal": "instagram",
-   "co": "obligacje",
-   "kiedy": "2026-12-30T11:14:38.076345+00:00"
-  }
+  "2026-12-30": 26
  }
 }
