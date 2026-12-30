@@ -474,11 +474,15 @@
      "6b34e7a01ce30ac4b7d937ac",
      "6b34e7ac0ddb17bb3ecfb9e2"
     ],
-    "czeka": [
-     "6b34e7a01ce30ac4b7d937ac",
-     "6b34e7ac0ddb17bb3ecfb9e2"
-    ],
+    "czeka": [],
     "zle": 0
+   },
+   "zamiar": {
+    "tekst": "🇬🇧 Interest rates: US 4.125%, Poland 3.75%. In 12 months rates went up at 5 of these 10 central banks and down at 3.\n💡 High rates: deposits pay more, loans cost more. Low rates: the other way round.\n\n🇵🇱 Stopy procentowe: USA 4,125%, Polska 3,75%. Przez 12 miesięcy wzrosły w 5 z 10 pokazanych miejsc, a spadły w 3.\n💡 Wysokie stopy: lokaty dają więcej, a kredyty kosztują więcej. Niskie stopy: odwrotnie.\n\n📅 30.12.2026\ncapitalflowai-app.github.io\nNot investment advice · To nie porada inwestycyjna\n\n📲 X + Telegram: @capitalflowia · Discord: discord.gg/Tf5AcJsfjF\n#InterestRates #StopyProcentowe #CentralBanks #Kredyt #Economy",
+    "kiedy": "2026-12-30T15:49:43.796287+00:00",
+    "co": "stopy",
+    "odcisk": "acad85623cdd02f03dfd",
+    "grupa": "stopy"
    }
   },
   "discord": {
@@ -595,6 +599,6 @@
  },
  "buffer": {
   "2026-12-29": 84,
-  "2026-12-30": 29
+  "2026-12-30": 31
  }
 }
