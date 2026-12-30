@@ -322,7 +322,14 @@
      "co": "obligacje",
      "link": "https://twitter.com/Capitalflowia/status/2138206246985482513"
     }
-   ]
+   ],
+   "zamiar": {
+    "tekst": "🇬🇧 Interest rates: US 4.125%, Poland 3.75%. High rates mean better deposits and dearer loans.\n🇵🇱 Stopy: USA 4,125%, Polska 3,75%. Wysokie to lepsze lokaty i droższe kredyty.\n\n30.12.2026 · Not investment advice · To nie porada inwestycyjna\n#InterestRates #StopyProcentowe",
+    "kiedy": "2026-12-30T12:18:15.574929+00:00",
+    "co": "stopy",
+    "odcisk": "acad85623cdd02f03dfd",
+    "grupa": "stopy"
+   }
   },
   "instagram": {
    "tematy": {
@@ -529,7 +536,7 @@
  },
  "buffer": {
   "2026-12-29": 84,
-  "2026-12-30": 22
+  "2026-12-30": 24
  },
  "trwa": {
   "6b34e7930ddb17bb3ecfaf14": {
