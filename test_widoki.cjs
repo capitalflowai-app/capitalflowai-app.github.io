@@ -43448,7 +43448,8 @@ test('v846: stare, złe i obce wpisy — wiadomość po 36 h znika, stary albo z
 test('v846: sekcja ostatnia na stronie głównej Global, style ze zmiennych motywu, siatka zwija się do jednej kolumny', () => {
   assert.ok(html.indexOf('id="g-wiad"') > html.indexOf('id="g-cyk"') && html.indexOf('id="g-wiad"') < html.indexOf('id="gd-h"')); const a = html.indexOf('#g-wiad{padding'), css = html.slice(a, a + 5200);
   for (const x of ['container-type:inline-size', 'repeat(6,minmax(0,1fr))', '@container (max-width:600px){#g-wiad .wia-s{grid-template-columns:minmax(0,1fr)}', 'color:var(--gr-tx)', 'color:var(--rd-tx)', 'overflow-wrap:anywhere']) assert.ok(css.includes(x), x);
-  assert.ok(!/onclick=|onerror=|https?:/.test(V846.kod), 'bez obcych adresów i skryptów w znacznikach'); assert.ok(!/kup|sprzeda|buy|sell/i.test(Object.keys(v96src.I18N.pl).filter(k => k.startsWith('wia.')).map(k => v96src.I18N.pl[k] + v96src.I18N.en[k]).join(' ')));
+  assert.equal(V846.kod.split('https://www.gdeltproject.org/').length, 2, 'v849: jeden podpis wymagany licencją'); assert.ok(html.includes('#g-wiad .wia-zr{font-size:8px;'));
+  assert.ok(!/onclick=|onerror=|https?:/.test(V846.kod.replace('https://www.gdeltproject.org/', '')), 'bez obcych adresów i skryptów w znacznikach'); assert.ok(!/kup|sprzeda|buy|sell/i.test(Object.keys(v96src.I18N.pl).filter(k => k.startsWith('wia.')).map(k => v96src.I18N.pl[k] + v96src.I18N.en[k]).join(' ')));
 });
 
 test('v847: główne zdanie o rynku tematu, nie o najsilniejszym obok; zdjęcie, którego nie ma, znika razem z ramką', () => {
