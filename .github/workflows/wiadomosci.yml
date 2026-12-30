@@ -68,7 +68,7 @@ jobs:
           if [ ! -s model.gguf ]; then curl -fsSL --retry 3 -o model.gguf "$MODEL_URL"; fi
           echo "$MODEL_SHA  model.gguf" | sha256sum -c -
           SRV=$(find . -name llama-server -type f | head -1); D=$(cd "$(dirname "$SRV")" && pwd)
-          LD_LIBRARY_PATH="$D" nohup "$D/llama-server" -m model.gguf -c 6144 -np 1 -t "$(nproc)" --host 127.0.0.1 --port 8080 --jinja > serwer.log 2>&1 &
+          LD_LIBRARY_PATH="$D" nohup "$D/llama-server" -m model.gguf -c 12288 -np 2 -t "$(nproc)" --host 127.0.0.1 --port 8080 --jinja > serwer.log 2>&1 &
           for i in $(seq 1 150); do if curl -fs http://127.0.0.1:8080/health > /dev/null; then echo "model gotowy"; exit 0; fi; sleep 2; done
           tail -20 serwer.log; exit 1
       - name: Zachowaj model na następne przebiegi

@@ -18046,6 +18046,41 @@ def slownik_en_kontrola(body, R, pobierz=None):
         R['uwagi'].append(f'angielska wersja strony: słownik nie pobiera się ({opis}) — zamiast angielskich tekstów widać polskie')
 
 
+WIAD_H, WIAD_CISZA_H = 4, 24   # v846: plik wiadomości powstaje co godzinę (4 h = trzy nieudane przebiegi z rzędu); doba bez nowej wiadomości ze świata = psuje się wybór, nie świat
+
+
+def wiad_kontrola(body, R, pobierz=None, teraz=None):
+    """v846: „Wiadomości, które ruszają rynki” — plik świeży, są nowe wiadomości, teksty w obu językach bez słów zakazanych, reakcja cen policzona, zdjęcia istnieją. Strona bez sekcji = bez sprawdzania."""
+    if b'id="g-wiad"' not in (body if isinstance(body, bytes) else b''):
+        return
+    teraz = teraz or NOW; U = []
+    wiek = lambda s: (teraz - dt.datetime.fromisoformat(str(s).replace('Z', '+00:00'))).total_seconds() / 3600   # noqa: E731
+    try:
+        import wiadomosci as wia
+        st, b, _ = (pobierz or get)(f'{SITE}/data/ai-wiad.json')
+        j = json.loads(b); W = [w for w in j['w'] if wiek(w['t1']) < wia.ZYCIE_H]; h = wiek(j['at'])
+        if h > WIAD_H:
+            U.append(f'plik sprzed {h:.0f} h (zadanie wiadomosci.yml działa co godzinę)')
+        if not W:
+            U.append('brak wiadomości — sekcja na stronie jest ukryta')
+        elif min(wiek(w['t0']) for w in W) > WIAD_CISZA_H:
+            U.append(f'od {min(wiek(w["t0"]) for w in W):.0f} h żadnej nowej wiadomości')
+        zle = [w for w in W if not all(isinstance(w.get(k), str) and w[k].strip() for k in ('pl_tytul', 'pl', 'en_tytul', 'en')) or wia.ZAKAZ.search(' '.join(str(w.get(k)) for k in ('pl_tytul', 'pl', 'en_tytul', 'en')))]
+        if zle:
+            U.append(f'{len(zle)} z {len(W)} tekstów bez jednego języka albo z niedozwolonym słowem')
+        bez = [w for w in W if not w.get('r') and wiek(w['t0']) > 2]
+        if len(bez) > len(W) / 2:
+            U.append(f'{len(bez)} z {len(W)} wiadomości bez reakcji cen')
+        kat = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'img', 'wiad')
+        foto = sorted({str(w.get('foto')) for w in W if not os.path.exists(os.path.join(kat, f'{w.get("foto")}.webp'))})
+        if foto:
+            U.append('brak zdjęć: ' + ', '.join(foto)[:120])
+        R['strona']['wiadomosci'] = f'{len(W)} wiadomości, plik sprzed {h:.1f} h'
+    except Exception as e:  # noqa
+        U.append(f'plik nieczytelny ({type(e).__name__}: {str(e)[:80]})')
+    R['uwagi'].extend('wiadomości na stronie Global: ' + u for u in U)
+
+
 def kontrola():
     R = {'at': NOW.isoformat(), 'strona': {}, 'meta': {}, 'pliki': {}, 'actions': {}, 'swiezosc': [], 'zgodnosc': {}, 'uwagi': [], 'bledy': []}
     _R_BIEZACY[0] = R; termin_start()   # v327 (KON-04): wspólny termin całej kontroli; R widoczny dla raportu częściowego
@@ -18058,6 +18093,7 @@ def kontrola():
         slownik_en_kontrola(body, R)
         csp_kontrola(body, R)   # v793
         bez_js_kontrola(body, R)   # v842
+        wiad_kontrola(body, R)   # v846
         if not ok:
             R['bledy'].append(f'strona główna: HTTP {st}, {len(body)} B')
     except Exception as e:  # noqa

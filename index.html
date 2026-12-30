@@ -2755,6 +2755,28 @@ textarea.kt-f{min-height:110px;resize:vertical}
 #bez-js{max-width:760px;margin:24px auto;padding:0 18px;color:var(--tx);font:16px/1.55 system-ui,sans-serif}
 #bez-js a{color:var(--bl)}
 .js #bez-js{display:none}
+/* v846: „Wiadomości, które ruszają rynki” (GLOBAL, dół strony głównej) — pierwsza wiadomość duża, reszta w siatce; kolory ruchu ze zmiennych motywu */
+#g-wiad{padding:18px 20px;min-width:0;container-type:inline-size}#g-wiad .wia-h{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:6px 16px}#g-wiad h2{margin:0 0 4px;font-size:18px}
+#g-wiad .wia-sub{margin:0;color:var(--mut);font-size:13px;line-height:1.45}#g-wiad .wia-at{color:var(--mut);font-size:12px;white-space:nowrap}
+#g-wiad .wia-p{margin:12px 0 0;padding:12px 14px;border:1px solid var(--line);border-radius:12px;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;font-size:13px}#g-wiad .wia-p>p{flex:1 1 100%;margin:0;line-height:1.45;overflow-wrap:anywhere}
+#g-wiad .wia-cs{display:flex;flex-wrap:wrap;gap:6px;min-width:0}#g-wiad .wia-c{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border:1px solid var(--line);border-radius:999px;font-size:12px;line-height:1.4;color:var(--mut);font-variant-numeric:tabular-nums;white-space:nowrap}
+#g-wiad .wia-c i{font-style:normal;font-size:9px}#g-wiad .wia-c b{font-weight:600;color:var(--tx)}#g-wiad .wia-c.wia-u b,#g-wiad .wia-c.wia-u i,#g-wiad .wia-w.wia-u{color:var(--gr-tx)}#g-wiad .wia-c.wia-z b,#g-wiad .wia-c.wia-z i,#g-wiad .wia-w.wia-z{color:var(--rd-tx)}
+#g-wiad .wia-s{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px;margin-top:14px}#g-wiad .wia-k:not(.wia-g){grid-column:span 2}#g-wiad .wia-k{display:flex;flex-direction:column;min-width:0;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--panel-2)}
+#g-wiad .wia-f{position:relative;aspect-ratio:16/9;background:var(--line);overflow:hidden}#g-wiad .wia-f img{display:block;width:100%;height:100%;object-fit:cover}
+#g-wiad .wia-t{position:absolute;left:10px;bottom:10px;padding:3px 10px;border-radius:999px;background:rgba(0,0,0,.72);color:white;font-size:11px;font-weight:600;line-height:1.5}
+#g-wiad .wia-b{display:flex;flex-direction:column;flex:1;gap:7px;padding:12px 14px 14px;min-width:0}#g-wiad .wia-m{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 10px;color:var(--mut);font-size:12px}
+#g-wiad .wia-k h3{margin:0;font-size:15px;font-weight:600;line-height:1.35;overflow-wrap:anywhere}#g-wiad .wia-b>p{margin:0;color:var(--mut);font-size:13px;line-height:1.5;overflow-wrap:anywhere}
+#g-wiad .wia-r{display:flex;flex-direction:column;gap:7px;margin-top:auto;padding-top:9px;border-top:1px solid var(--line)}#g-wiad .wia-w{font-size:13px;font-weight:600;line-height:1.4;color:var(--mut)}
+#g-wiad .wia-l{display:block;width:100%;height:28px}#g-wiad .wia-l polyline{fill:none;stroke:var(--mut);stroke-width:1.6;vector-effect:non-scaling-stroke}#g-wiad .wia-l.wia-u polyline{stroke:var(--gr)}#g-wiad .wia-l.wia-z polyline{stroke:var(--rd)}#g-wiad .wia-l line{stroke:var(--line-2);stroke-dasharray:3 3;vector-effect:non-scaling-stroke}
+#g-wiad .wia-d summary{cursor:pointer;color:var(--bl);font-size:13px}#g-wiad .wia-d p{margin:6px 0 0;font-size:13px;line-height:1.5;color:var(--mut)}
+#g-wiad .wia-g{grid-column:1/-1;flex-direction:row}#g-wiad .wia-g .wia-f{flex:0 0 46%;aspect-ratio:auto;min-height:250px}#g-wiad .wia-g .wia-f img{position:absolute;inset:0}#g-wiad .wia-g h3{font-size:20px;line-height:1.3}#g-wiad .wia-g .wia-b{padding:16px 18px}#g-wiad .wia-g .wia-b>p{font-size:14px}
+#g-wiad .wia-wi{display:block;margin:14px auto 0;padding:8px 18px;border:1px solid var(--line-2);border-radius:999px;background:none;color:var(--tx);font:inherit;font-size:13px;cursor:pointer}#g-wiad .wia-wi:hover{border-color:var(--bl)}#g-wiad .wia-n{margin:12px 0 0;color:var(--mut);font-size:12px;line-height:1.5}
+/* ostatni rząd zawsze pełny: dwie karty po połowie albo jedna na całą szerokość */
+@container (min-width:861px){#g-wiad .wia-k:last-child:nth-child(3n),#g-wiad .wia-k:nth-last-child(2):nth-child(3n+2){grid-column:span 3}#g-wiad .wia-k:last-child:nth-child(3n+2){grid-column:1/-1;flex-direction:row}#g-wiad .wia-k:last-child:nth-child(3n+2) .wia-f{flex:0 0 36%;aspect-ratio:auto;min-height:190px}#g-wiad .wia-k:last-child:nth-child(3n+2) .wia-f img{position:absolute;inset:0}}
+@container (max-width:860px){#g-wiad .wia-s{grid-template-columns:repeat(2,minmax(0,1fr))}#g-wiad .wia-k:not(.wia-g){grid-column:span 1}}
+@container (min-width:601px) and (max-width:860px){#g-wiad .wia-k:last-child:nth-child(2n){grid-column:1/-1;flex-direction:row}#g-wiad .wia-k:last-child:nth-child(2n) .wia-f{flex:0 0 36%;aspect-ratio:auto;min-height:190px}#g-wiad .wia-k:last-child:nth-child(2n) .wia-f img{position:absolute;inset:0}}
+@container (max-width:600px){#g-wiad .wia-s{grid-template-columns:minmax(0,1fr)}#g-wiad .wia-k:not(.wia-g){grid-column:auto}#g-wiad .wia-g{flex-direction:column}#g-wiad .wia-g .wia-f{flex:none;aspect-ratio:16/9;min-height:0}#g-wiad .wia-g h3{font-size:17px}#g-wiad .wia-g .wia-b{padding:12px 14px 14px}}
+@media (max-width:620px){#g-wiad{padding:14px 16px}}
 /* v816: TRENDY na komputerze jako pulpit — od najważniejszych wskaźników do pytań: temperatura rynku, sygnały z wynikami i historia, opis dnia i zmiany z kalendarzem,
    na dole pytania i narzędzia. Karta w pulpicie (.trp-k) pokazuje najważniejsze; „Więcej” otwiera ją na środku ekranu z całą treścią (.trp-on).
    Do 900 px szerokości układ jak dotąd (karty w całości, jedna pod drugą). */
@@ -4138,7 +4160,7 @@ window.addEventListener('load',function(){setTimeout(function(){tr(function(){S.
       <div class="detail" id="g-detail" aria-live="polite"></div>
     </section>
     <section class="panel sg-pair" id="g-sg" hidden></section><!-- v321: telefon (≤ 900 px) — „Pokrycie danych GLOBAL” i „Strach i chciwość GLOBAL” zaraz pod mapą; szerzej — w lewej kolumnie -->
-    <section class="panel kmi" id="g-kmi" hidden></section><section class="panel pd" id="g-zm" data-i18n-aria="zm.t" hidden></section><section class="panel pd mxa" id="g-mxa" data-i18n-aria="mxa.t" hidden></section><section class="panel pd zgz" id="g-zgz" data-i18n-aria="zgz.t" hidden></section><section class="panel pd cyk" id="g-cyk" data-i18n-aria="cyk.t" hidden></section><!-- v534: Cykl rynku — pod zgodnością --><!-- v532: Zgodność rynków — pod macierzą --><!-- v531: Macierz klas aktywów — pod „Co się zmieniło” --><!-- v529: Co się zmieniło — tylko zmiany ponad jawne progi --><!-- v414: mały kalendarz makro pod parą wskaźników (do 1240 px; od 1241 px — w prawej kolumnie #g-rail) -->
+    <section class="panel kmi" id="g-kmi" hidden></section><section class="panel pd" id="g-zm" data-i18n-aria="zm.t" hidden></section><section class="panel pd mxa" id="g-mxa" data-i18n-aria="mxa.t" hidden></section><section class="panel pd zgz" id="g-zgz" data-i18n-aria="zgz.t" hidden></section><section class="panel pd cyk" id="g-cyk" data-i18n-aria="cyk.t" hidden></section><section class="panel wia" id="g-wiad" data-i18n-aria="wia.t" hidden></section><!-- v534: Cykl rynku — pod zgodnością --><!-- v846: wiadomości, które ruszają rynki — ostatnie na stronie głównej Global --><!-- v532: Zgodność rynków — pod macierzą --><!-- v531: Macierz klas aktywów — pod „Co się zmieniło” --><!-- v529: Co się zmieniło — tylko zmiany ponad jawne progi --><!-- v414: mały kalendarz makro pod parą wskaźników (do 1240 px; od 1241 px — w prawej kolumnie #g-rail) -->
     <div class="panel gd-h" id="gd-h"><h1 id="gd-t"></h1><p id="gd-s"></p><div class="njl" id="gd-njl" role="group" data-i18n-aria="njl.aria" hidden></div></div><!-- v802: nagłówek zakładki; wszystko od tego miejsca jest w zakładkach (GD_T), nic na stronie głównej Global -->
     <div class="zw-bar" data-zw="global"><button type="button" class="zw-fb" id="zw-fb-global" aria-expanded="false" aria-controls="zw-rest-global" data-i18n="wk.view"></button><span class="zw-rest" id="zw-rest-global" hidden><span class="zw-hint" data-i18n="zw.hint"></span><span class="wk-hint" data-i18n="wk.hint"></span><span class="wk-sel" role="group" data-i18n-aria="wk.view"><span class="wk-lab" data-i18n="wk.view"></span><span class="wk-seg"><button type="button" class="wk-v" data-wk-v="karty" aria-pressed="true" data-i18n="wk.cards"></button><button type="button" class="wk-v" data-wk-v="wykresy" aria-pressed="false" data-i18n="wk.charts"></button></span></span><span class="zw-bs"><button type="button" class="zw-a" data-zw-all="1" data-i18n="zw.all"></button><button type="button" class="zw-a" data-zw-all="0" data-i18n="zw.none"></button></span></span></div><!-- v154: sekcje do wyboru -->
     <div class="wk-dash" id="wk-global" hidden></div><!-- v157: widok „Wykresy” — kafle z wykresami -->
@@ -5505,6 +5527,9 @@ for(const l in EXTRA455)if(I18N[l])Object.assign(I18N[l],EXTRA455[l]);
 /* v840: Telegram i Discord w stopce */
 const EXTRA456={"pl":{"soc.tg":"Telegram: nasz kanał (nowa karta)","soc.dc":"Discord: nasz serwer (nowa karta)","soc.qr.tg":"Kod QR do naszego kanału na Telegramie","soc.qr.dc":"Kod QR do naszego serwera na Discordzie"},"en":{"soc.tg":"Telegram: our channel (new tab)","soc.dc":"Discord: our server (new tab)","soc.qr.tg":"QR code for our Telegram channel","soc.qr.dc":"QR code for our Discord server"}};
 for(const l in EXTRA456)if(I18N[l])Object.assign(I18N[l],EXTRA456[l]);
+/* v846: wiadomości na stronie Global */
+const EXTRA457={"pl":{"wia.t":"Wiadomości, które ruszają rynki","wia.sub":"Najważniejsze wydarzenia ze świata i to, co po nich zrobiły ceny. Nowe co godzinę.","wia.at":"Odświeżono {w}","wia.doba":"Ostatnia doba","wia.top":"Najsilniejszy ruch po wiadomości „{t}”: {w}","wia.top0":"Po ostatnich wiadomościach ceny poruszają się tak jak w zwykły dzień.","wia.red":"Redakcje: {n}","wia.r.up":"{n}: wzrost o {v}{h}","wia.r.dn":"{n}: spadek o {v}{h}","wia.r.nic":"Bez wyraźnej reakcji cen{h}","wia.r.brak":"Reakcja cen: czekamy na notowania","wia.h":" w ciągu {h} godz.","wia.s0":"Ruch w granicach zwykłych wahań","wia.s1":"Ruch wyraźnie większy niż zwykle","wia.s2":"Ruch dużo większy niż zwykle","wia.dl":"Dlaczego to ważne","wia.wiecej":"Pokaż więcej ({n})","wia.nota":"Teksty pisze sztuczna inteligencja na podstawie doniesień wielu redakcji. Zdjęcia są ilustracją tematu, nie relacją z miejsca. Zmiana ceny od pierwszych doniesień nie dowodzi, że wywołała ją ta wiadomość. To nie porada inwestycyjna."},"en":{"wia.t":"News that moves markets","wia.sub":"Key world events and what prices did afterwards. New every hour.","wia.at":"Refreshed {w}","wia.doba":"Last 24 hours","wia.top":"Strongest move after the story “{t}”: {w}","wia.top0":"After the latest news, prices are moving as on an ordinary day.","wia.red":"Newsrooms: {n}","wia.r.up":"{n}: up {v}{h}","wia.r.dn":"{n}: down {v}{h}","wia.r.nic":"No clear price reaction{h}","wia.r.brak":"Price reaction: waiting for quotes","wia.h":" within {h} h","wia.s0":"Move within the usual range","wia.s1":"Move clearly larger than usual","wia.s2":"Move much larger than usual","wia.dl":"Why it matters","wia.wiecej":"Show more ({n})","wia.nota":"Texts are written by artificial intelligence from reports by many newsrooms. Photos illustrate the topic and do not show the event itself. A price change since the first reports does not prove that this story caused it. Not investment advice."}};
+for(const l in EXTRA457)if(I18N[l])Object.assign(I18N[l],EXTRA457[l]);
 
 /* v151: ze słowników usunięto klucze, których kod strony nie czyta (150 kluczy: dawne podpisy źródeł i teksty bez użycia); lista i strażnik: testy v151 w test_widoki.cjs */
 /* v152: ze słowników usunięto wpisy zasłonięte (tekst, który później nakładany słownik zastępuje w tym samym języku — widz go nigdy nie widział); kolejność nakładania = kolejność linii for(…); strażnik: testy v152 w test_widoki.cjs */
@@ -8379,6 +8404,7 @@ function gLoad(cb){
     srvJSON('stopy').then(j=>{spApply(j);}).catch(()=>{spApply(null);}),   /* v52: stopy banków centralnych (BIS, co 6 h) */
     srvJSON('obce').then(j=>{zagApply(j);}).catch(()=>{zagApply(null);}),   /* v54: inwestorzy zagraniczni — Indie, Tajwan */
     srvJSON('ai-obce').then(j=>{zagAiApply(j);}).catch(()=>{}),   /* v601: tekst AI do panelu */
+    srvJSON('ai-wiad').then(j=>{wiaApply(j);}).catch(()=>{}),   /* v846: wiadomości, które ruszają rynki */
     srvJSON('ai-stopy').then(j=>{spAiApply(j);}).catch(()=>{}),   /* v730: tekst AI do karty banków centralnych */
     srvJSON('ai-usa').then(j=>{puAiApply(j);}).catch(()=>{}),   /* v769: tekst AI o pieniądzu i długu USA */
     srvJSON('ai-polska').then(j=>{polAiApply(j);}).catch(()=>{}),   /* v771: tekst AI o Polsce */
@@ -15510,6 +15536,68 @@ function prmLoad(){srvJSON('premie').then(prmApply);}
 function prmAuto(){if(PRM.timer)return;PRM.timer=setInterval(()=>{if(!document.hidden)prmLoad();},10*60*1000);}   /* plik co 20 min — strona pyta co 10 min (wiek kafli też się odświeża) */
 document.addEventListener('click',e=>{const b=e.target&&e.target.closest?e.target.closest('button[data-prm-per]'):null;if(!b)return;const p=+b.dataset.prmPer;if(!PRM.ok.includes(p)||p===PRM.per)return;PRM.per=p;try{localStorage.setItem('cfai.prm.per',String(p));}catch(_){}renderPrm();const f=document.querySelector('button[data-prm-per][aria-pressed="true"]');if(f)f.focus();});
 prmLoad();prmAuto();try{new MutationObserver(()=>renderPrm()).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});}catch(e){}   /* v128: premie cenowe krypto; zmiana języka = nowe etykiety */
+/* ===================== v846: „Wiadomości, które ruszają rynki” na dole strony głównej Global (pomysł właściciela z 30.12.2026) =====================
+   Plik data/ai-wiad.json pisze co godzinę automat wiadomosci.yml (narzedzia/wiadomosci.py): teksty PL i EN sprawdzone z doniesień wielu redakcji, zdjęcie tematu z naszego zbioru (img/wiad) i reakcja cen
+   liczona przez kod. Wiadomość starsza niż 36 h znika; plik starszy niż 24 h = cała sekcja ukryta. Zmiana ceny to opis tego, co było po wiadomości — nie dowód przyczyny i nie porada. */
+const WIA={j:null,n:0,o:new Set()},WIA_ZYJE=36*3600e3,WIA_PLIK=24*3600e3,WIA_ILE=7;
+const wiaTx=(x,m)=>typeof x==='string'&&x.trim()&&x.length<=m?x.trim():null,wiaNr=x=>typeof x==='number'&&isFinite(x);
+function wiaR(r){   /* reakcja jednego rynku albo null (brak ceny = brak, nigdy zero) */
+  if(!r||typeof r!=='object'||!wiaNr(r.zm)||![0,1,2].includes(r.sila)||Math.abs(r.zm)>60)return null;
+  return {zm:r.zm,sila:r.sila,s:wiaNr(r.s)?r.s:r.sila,h:wiaNr(r.h)?r.h:null,lin:Array.isArray(r.lin)&&r.lin.length>2&&r.lin.length<60&&r.lin.every(wiaNr)?r.lin:null};
+}
+function wiaBuild(j,now,L){
+  if(!j||typeof j!=='object'||!Array.isArray(j.w))return null;
+  const at=Date.parse(j.at);if(!isFinite(at)||now-at>WIA_PLIK||at-now>3600e3)return null;
+  const i=L==='en'?1:0,RY=j.ryn&&typeof j.ryn==='object'?j.ryn:{},TE=j.tem&&typeof j.tem==='object'?j.tem:{},nz=k=>Object.prototype.hasOwnProperty.call(RY,k)&&Array.isArray(RY[k])?wiaTx(RY[k][i],60):null,w=[];
+  for(const x of j.w){
+    if(!x||typeof x!=='object')continue;const t0=Date.parse(x.t0),t1=Date.parse(x.t1),T=Object.prototype.hasOwnProperty.call(TE,x.temat)&&Array.isArray(TE[x.temat])?TE[x.temat]:null;
+    const ty=wiaTx(L==='en'?x.en_tytul:x.pl_tytul,120),tx=wiaTx(L==='en'?x.en:x.pl,360);if(!T||!ty||!tx||!isFinite(t0)||!isFinite(t1)||now-t1>WIA_ZYJE||t0-now>3600e3)continue;
+    const r=[];for(const k in (x.r&&typeof x.r==='object'?x.r:{})){const v=wiaR(x.r[k]),n=nz(k);if(v&&n)r.push(Object.assign({k,n},v));}
+    w.push({id:String(x.id||x.t0),t0,ty,tx,tem:wiaTx(T[i],60)||'',cz:wiaTx(T[2+i],300),red:wiaNr(x.red)&&x.red>=3?Math.round(x.red):null,foto:/^[a-z][a-z0-9-]{1,30}$/.test(x.foto||'')?x.foto:null,r,m:r.filter(v=>v.sila>0).sort((a,b)=>b.s-a.s)[0]||null});
+  }
+  if(!w.length)return null;w.sort((a,b)=>b.t0-a.t0);
+  const d=[];for(const k of ['spx','ropa','zloto','eur','btc']){const v=wiaR(j.doba&&j.doba[k]),n=nz(k);if(v&&n)d.push(Object.assign({k,n},v));}
+  return {at,ceny:Date.parse(j.ceny)||at,w,d,top:w.filter(x=>x.m).sort((a,b)=>b.m.s-a.m.s)[0]||null};
+}
+const wiaPc=v=>(v>0?'+':v<0?'−':'')+Math.abs(v).toLocaleString(typeof LANG!=='undefined'&&LANG==='en'?'en-GB':'pl-PL',{minimumFractionDigits:2,maximumFractionDigits:2})+'%';
+function wiaTemu(ms){const m=Math.max(1,Math.round(ms/60000)),f=(n,u)=>new Intl.RelativeTimeFormat(typeof LANG!=='undefined'?LANG:'pl',{numeric:'always',style:'short'}).format(-n,u);return m<60?f(m,'minute'):m<36*60?f(Math.round(m/60),'hour'):f(Math.round(m/1440),'day');}
+const wiaKl=r=>r.sila===0?'wia-0':r.zm>0?'wia-u':'wia-z',wiaIk=r=>r.sila===0?'•':r.zm>0?'▲':'▼';
+const wiaCh=r=>`<span class="wia-c ${wiaKl(r)}" title="${escH(t('wia.s'+r.sila))}"><i aria-hidden="true">${wiaIk(r)}</i>${escH(r.n)} <b>${wiaPc(r.zm)}</b></span>`;
+function wiaLin(r){   /* mały wykres: cena od chwili przed wiadomością; przerywana linia = poziom wyjściowy */
+  if(!r||!r.lin)return '';const a=Math.min(0,...r.lin),b=Math.max(0,...r.lin),k=(b-a)||1,n=r.lin.length-1,y=v=>(26-(v-a)/k*24).toFixed(1);
+  return `<svg class="wia-l ${wiaKl(r)}" viewBox="0 0 120 28" preserveAspectRatio="none" aria-hidden="true"><line x1="0" x2="120" y1="${y(0)}" y2="${y(0)}"/><polyline points="${r.lin.map((v,i)=>(i/n*120).toFixed(1)+','+y(v)).join(' ')}"/></svg>`;
+}
+function wiaWn(x){   /* jedno zdanie: co zrobił rynek od pierwszych doniesień */
+  const h=(x.m||x.r[0]||{}).h,g=h===null||h===undefined?'':t('wia.h',{h:Math.max(1,Math.round(h))});
+  if(!x.r.length)return t('wia.r.brak');if(!x.m)return t('wia.r.nic',{h:g});
+  return t(x.m.zm>0?'wia.r.up':'wia.r.dn',{n:x.m.n,v:wiaPc(Math.abs(x.m.zm)).replace('+',''),h:g});
+}
+function wiaKarta(x,now,duza){
+  const li=wiaLin(x.m||x.r[0]);
+  return `<article class="wia-k${duza?' wia-g':''}">${x.foto?`<div class="wia-f"><img src="img/wiad/${x.foto}.webp" width="640" height="360" alt="" loading="lazy" decoding="async"><span class="wia-t">${escH(x.tem)}</span></div>`:''}`
+    +`<div class="wia-b"><div class="wia-m"><time datetime="${new Date(x.t0).toISOString()}">${escH(wiaTemu(now-x.t0))}</time>${x.red?`<span>${escH(t('wia.red',{n:x.red}))}</span>`:''}</div><h3>${escH(x.ty)}</h3><p>${escH(x.tx)}</p>`
+    +`<div class="wia-r"><div class="wia-w ${x.m?wiaKl(x.m):'wia-0'}">${escH(wiaWn(x))}</div>${li}${x.r.length?`<div class="wia-cs">${x.r.map(wiaCh).join('')}</div>`:''}</div>`
+    +(x.cz?`<details class="wia-d" data-wia="${escH(x.id)}"${WIA.o.has(x.id)?' open':''}><summary>${escH(t('wia.dl'))}</summary><p>${escH(x.cz)}</p></details>`:'')+`</div></article>`;
+}
+function wiaHtml(B,now,ile){
+  const T=B.top,W=B.w.slice(0,ile),wi=B.w.length-W.length;
+  return `<div class="wia-h"><div><h2>${escH(t('wia.t'))}</h2><p class="wia-sub">${escH(t('wia.sub'))}</p></div><span class="wia-at">${escH(t('wia.at',{w:wiaTemu(now-B.at)}))}</span></div>`
+    +(B.d.length?`<div class="wia-p"><b>${escH(t('wia.doba'))}</b><div class="wia-cs">${B.d.map(wiaCh).join('')}</div>${T?`<p>${escH(t('wia.top',{w:wiaWn(T),t:T.ty}))}</p>`:`<p>${escH(t('wia.top0'))}</p>`}</div>`:'')
+    +`<div class="wia-s">${W.map((x,i)=>wiaKarta(x,now,i===0)).join('')}</div>`
+    +(wi>0?`<button type="button" class="wia-wi" data-wia-wi="1">${escH(t('wia.wiecej',{n:wi}))}</button>`:'')+`<p class="wia-n">${escH(t('wia.nota'))}</p>`;
+}
+function wiaRender(){
+  const el=document.getElementById('g-wiad');if(!el)return;let B=null,now=Date.now();try{B=wiaBuild(WIA.j,now,typeof LANG!=='undefined'?LANG:'pl');}catch(e){B=null;}
+  const sz=el.parentElement?el.parentElement.clientWidth:0;   /* wąsko mieszczą się mniej liczne rzędy: 7 kart (3 w rzędzie), 5 (2 w rzędzie), 4 (telefon) */
+  el.innerHTML=B?wiaHtml(B,now,WIA.n||(sz>0&&sz<600?4:sz>0&&sz<860?5:WIA_ILE)):'';el.hidden=!B;
+}
+function wiaApply(j){if(j&&typeof j==='object')WIA.j=j;wiaRender();}
+{const el=document.getElementById('g-wiad');if(el){
+  el.addEventListener('click',e=>{const b=e.target&&e.target.closest?e.target.closest('[data-wia-wi]'):null;if(!b)return;WIA.n=99;wiaRender();});
+  el.addEventListener('toggle',e=>{const d=e.target,k=d&&d.getAttribute?d.getAttribute('data-wia'):null;if(k)WIA.o[d.open?'add':'delete'](k);},true);
+  try{new MutationObserver(()=>wiaRender()).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});}catch(e){}
+}}
+/* v846: koniec wiadomości */
 /* v682: „Krypto w kilku zdaniach” — tekst AI z pliku data/ai-krypto.json (pisze go automat raport-ai.yml z liczb tej zakładki; każdą liczbę sprawdził); brak, zły albo starszy niż 36 h = brak karty */
 const KRAI={a:null};
 function krAi(a,now){if(!a||typeof a!=='object'||a.v!==1)return '';const x=(typeof LANG!=='undefined'&&LANG==='en')?a.en:a.pl,ts=Date.parse(a.at),n=typeof now==='number'?now:Date.now();

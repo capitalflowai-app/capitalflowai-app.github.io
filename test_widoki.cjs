@@ -42533,7 +42533,7 @@ test('v802: każda karta strony Global ma swoje miejsce — na głównej zostaje
   const C = v802Dzieci(), { GD_T, GD_K, GD_I, GD_RESZTA } = v802Stale(), w = GD_K.flatMap(k => GD_T[k]);
   assert.equal(new Set(w).size, w.length, 'karta tylko w jednej zakładce');
   const p = C.indexOf('gd-h'), glowna = C.slice(0, p).filter(x => !w.includes(x)); assert.ok(p > 0);
-  assert.deepEqual(glowna, ['.vh', '.panel map-panel', 'g-tl', 'g-tk-more', 'g-pd', 'g-ci', 'g-why', 'g-sg', 'g-kmi'], 'strona główna: mapa, rynki, przegląd dnia, Capital Intelligence (dalej panele szczegółów mapy i telefonu)');
+  assert.deepEqual(glowna, ['.vh', '.panel map-panel', 'g-tl', 'g-tk-more', 'g-pd', 'g-ci', 'g-why', 'g-sg', 'g-kmi', 'g-wiad'], 'strona główna: mapa, rynki, przegląd dnia, Capital Intelligence (dalej panele szczegółów mapy i telefonu)');
   assert.deepEqual(C.slice(p).filter(x => !w.includes(x)), ['gd-h', '.zw-bar', 'wk-global'], 'nowa karta musi dostać zakładkę w GD_T');
   assert.deepEqual(w.filter(x => !C.includes(x) && !/^i-/.test(x)), [], 'karta z GD_T jest na stronie');
   assert.deepEqual(w.filter(x => /^i-/.test(x)).map(x => x.slice(2)).sort(), Object.keys(GD_I).sort(), 'każdy blok danych urzędowych ma zakładkę'); assert.ok(GD_K.includes(GD_RESZTA) && w.includes('inst'));
@@ -42568,7 +42568,7 @@ function v802Strona() {
 }
 test('v802: przełączanie zakładek — widać tylko karty wybranej, w ustalonej kolejności; menu, nagłówek i powrót na główną; skok do karty otwiera jej zakładkę; nieznana karta nie ginie', () => {
   const S = v802Strona(), { f, E } = S; f.setMode('global');
-  assert.deepEqual(S.widac().filter(x => x[0] !== '.'), ['g-tl', 'g-tk-more', 'g-pd', 'g-ci', 'g-why', 'g-sg', 'g-kmi'], 'główna'); assert.equal(E['nav-gd'].hidden, false);
+  assert.deepEqual(S.widac().filter(x => x[0] !== '.'), ['g-tl', 'g-tk-more', 'g-pd', 'g-ci', 'g-why', 'g-sg', 'g-kmi', 'g-wiad'], 'główna'); assert.equal(E['nav-gd'].hidden, false);
   for (const k of Object.keys(f.GD_T)) {
     S.L.click({ target: E['gd-' + k] }); assert.equal(f.gd(), '', 'klik w element bez data-gd-go — nic'); E['gd-' + k].attrs['data-gd-go'] = k; S.L.click({ target: E['gd-' + k] }); assert.equal(f.gd(), k);
     assert.deepEqual(S.widac().sort(), ['gd-h', '.zw-bar', 'wk-global', ...f.GD_T[k], ...(k === 'data' ? ['g-nowa'] : [])].sort(), k);
@@ -43414,4 +43414,39 @@ test('v842: strona główna bez JavaScriptu nie jest pusta — zwykły opis PL i
   assert.ok(t.split(' ').length > 300 && !/<(script|img|iframe)|https?:|style=| on[a-z]+=/.test(o));
   const k = html.indexOf("document.documentElement.classList.add('js')"); assert.ok(k > 0 && k < html.indexOf('<style>'), 'klasa .js przed arkuszem — bez mignięcia opisu');
   assert.ok(html.includes('.js #bez-js{display:none}'));
+});
+/* ---------- v846: „Wiadomości, które ruszają rynki” na dole strony Global ---------- */
+const V846 = (() => { const a = html.indexOf('/* ===================== v846: „Wiadomości, które ruszają rynki”'), b = html.indexOf('/* v846: koniec wiadomości */', a), kod = html.slice(a, b);
+  const zrob = L => new Function('LANG', 't', 'escH', 'document', 'MutationObserver', kod.slice(0, kod.lastIndexOf("{const el=document.getElementById('g-wiad')")) + '\nreturn {WIA,wiaBuild,wiaHtml,wiaRender,wiaApply,wiaTemu,wiaPc,wiaWn};')
+    (L, (k, p) => { let s = v96src.I18N[L][k]; assert.ok(s, 'brak tekstu ' + k); for (const x in p || {}) s = s.replace('{' + x + '}', p[x]); return s; }, s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])), { getElementById: () => V846.el }, null);
+  return { a, b, kod, zrob, el: { innerHTML: '', hidden: true } }; })();
+const v846Plik = (k = {}) => { const w = (i, h, x) => ({ id: 'w' + i, temat: 'ormuz', t0: new Date(V846NOW - h * 3600e3).toISOString(), t1: new Date(V846NOW - h * 3600e3 + 6e5).toISOString(), red: 5, foto: 'tankowiec', pl_tytul: 'Tytuł ' + i, pl: 'Treść ' + i, en_tytul: 'Title ' + i, en: 'Text ' + i,
+    r: { ropa: { zm: -0.96, s: 1.4, sila: 1, h: 7.5, lin: [0, -.4, -.96] }, zloto: { zm: .2, s: .4, sila: 0, h: 7.5, lin: [0, .1, .2] } }, ...x });
+  return { at: new Date(V846NOW - 12 * 60e3).toISOString(), tem: { ormuz: ['Bliski Wschód', 'Middle East', 'Dlaczego PL.', 'Why EN.'] }, ryn: { ropa: ['Ropa Brent', 'Brent oil'], zloto: ['Złoto', 'Gold'], spx: ['Akcje USA', 'US stocks'] },
+    doba: { spx: { zm: .33, s: .5, sila: 0 }, ropa: { zm: -2.1, s: 2.2, sila: 2 } }, w: [w(1, 3), w(2, 1), w(3, 9, { r: { ropa: { zm: 3.2, s: 2.6, sila: 2, h: 9, lin: [0, 2, 3.2] } } })], ...k }; };
+const V846NOW = Date.UTC(2026, 11, 30, 8, 0);
+test('v846: wiadomości — kolejność od najnowszej, reakcja z liczb, zdanie po polsku i po angielsku, brak danych nigdy jako zero', () => {
+  for (const L of ['pl', 'en']) {
+    const M = V846.zrob(L), B = M.wiaBuild(v846Plik(), V846NOW, L); assert.deepEqual(B.w.map(x => x.id), ['w2', 'w1', 'w3']); assert.equal(B.top.id, 'w3'); assert.deepEqual(B.d.map(x => x.k), ['spx', 'ropa']);
+    const h = M.wiaHtml(B, V846NOW, 7); assert.ok(h.includes(L === 'pl' ? 'Ropa Brent: spadek o 0,96% w ciągu 8 godz.' : 'Brent oil: down 0.96% within 8 h'), h.slice(0, 900));
+    assert.ok(h.includes(L === 'pl' ? 'Najsilniejszy ruch po wiadomości „Tytuł 3”: Ropa Brent: wzrost o 3,20%' : 'Strongest move after the story “Title 3”: Brent oil: up 3.20%'));
+    assert.ok(h.includes(L === 'pl' ? 'Redakcje: 5' : 'Newsrooms: 5') && h.includes(L === 'pl' ? 'Dlaczego PL.' : 'Why EN.') && h.includes('src="img/wiad/tankowiec.webp"') && !/undefined|NaN|\{\w+\}|null/.test(h));
+    assert.equal((h.match(/<article/g) || []).length, 3); assert.equal((h.match(/class="wia-k wia-g"/g) || []).length, 1); assert.ok(!h.includes('data-wia-wi'));
+    const K = M.wiaHtml(B, V846NOW, 2); assert.ok(K.includes('data-wia-wi="1"') && K.includes('(1)'), 'pokaż więcej');
+    const P = M.wiaBuild(v846Plik({ w: [{ ...v846Plik().w[0], r: {} }], doba: {} }), V846NOW, L), g = M.wiaHtml(P, V846NOW, 7); assert.equal(P.top, null); assert.ok(g.includes(v96src.I18N[L]['wia.r.brak']) && !/0[.,]00%/.test(g));
+    const C = M.wiaBuild(v846Plik({ w: [{ ...v846Plik().w[0], r: { zloto: v846Plik().w[0].r.zloto } }] }), V846NOW, L); assert.ok(M.wiaHtml(C, V846NOW, 7).includes(L === 'pl' ? 'Bez wyraźnej reakcji cen w ciągu 8 godz.' : 'No clear price reaction within 8 h'));
+  }
+});
+test('v846: stare, złe i obce wpisy — wiadomość po 36 h znika, stary albo zepsuty plik ukrywa sekcję, tekst z pliku nie wstrzyknie kodu', () => {
+  const M = V846.zrob('pl'), b = k => M.wiaBuild(v846Plik(k), V846NOW, 'pl'), w = v846Plik().w[0], d = h => new Date(V846NOW - h * 3600e3).toISOString();
+  assert.equal(b({ at: d(25) }), null); assert.equal(b({ at: 'x' }), null); assert.equal(b({ at: d(-2) }), null); assert.equal(b({ w: [] }), null); assert.equal(M.wiaBuild(null, V846NOW, 'pl'), null); assert.equal(b({ w: [null, 5, { ...w, t1: d(37), t0: d(40) }, { ...w, pl: '' }, { ...w, temat: 'constructor' }, { ...w, t0: 'x' }] }), null);
+  const z = b({ w: [{ ...w, foto: '../x', pl_tytul: '<img src=x>', r: { ropa: { zm: '1', sila: 1 }, zloto: { zm: 99, sila: 2 }, obcy: { zm: 1, sila: 1 } } }] }), h = M.wiaHtml(z, V846NOW, 7);
+  assert.deepEqual(z.w[0].r, []); assert.equal(z.w[0].foto, null); assert.ok(h.includes('&lt;img src=x&gt;') && !h.includes('../x') && !h.includes('<img src=x'));
+  V846.el.hidden = false; M.wiaApply({ at: 'zły' }); assert.equal(V846.el.hidden, true); assert.equal(V846.el.innerHTML, ''); M.wiaApply({ ...v846Plik(), at: new Date().toISOString(), w: v846Plik().w.map(x => ({ ...x, t0: new Date(Date.now() - 36e5).toISOString(), t1: new Date().toISOString() })) }); assert.equal(V846.el.hidden, false); assert.ok(V846.el.innerHTML.includes('wia-s'));
+  M.wiaApply(null); assert.equal(V846.el.hidden, false, 'nieudane pobranie nie kasuje pokazanych wiadomości');
+});
+test('v846: sekcja ostatnia na stronie głównej Global, style ze zmiennych motywu, siatka zwija się do jednej kolumny', () => {
+  assert.ok(html.indexOf('id="g-wiad"') > html.indexOf('id="g-cyk"') && html.indexOf('id="g-wiad"') < html.indexOf('id="gd-h"')); const a = html.indexOf('#g-wiad{padding'), css = html.slice(a, a + 5200);
+  for (const x of ['container-type:inline-size', 'repeat(6,minmax(0,1fr))', '@container (max-width:600px){#g-wiad .wia-s{grid-template-columns:minmax(0,1fr)}', 'color:var(--gr-tx)', 'color:var(--rd-tx)', 'overflow-wrap:anywhere']) assert.ok(css.includes(x), x);
+  assert.ok(!/onclick=|onerror=|https?:/.test(V846.kod), 'bez obcych adresów i skryptów w znacznikach'); assert.ok(!/kup|sprzeda|buy|sell/i.test(Object.keys(v96src.I18N.pl).filter(k => k.startsWith('wia.')).map(k => v96src.I18N.pl[k] + v96src.I18N.en[k]).join(' ')));
 });

@@ -35,6 +35,7 @@ MAX_NOWYCH = 8       # nowych tekstów na przebieg
 MAX_RAZEM = 24
 MIN_REDAKCJI = 3     # różnych redakcji i różnych tytułów
 PROBY = 3
+WER_TEKSTU = 2       # po zmianie zasad pisania podnieść o 1: stare teksty napiszą się od nowa
 PISZ_S = 30 * 60       # po tylu sekundach pisania reszta zdarzeń czeka na następny przebieg
 UTC = dt.timezone.utc
 
@@ -53,10 +54,10 @@ TEMATY = [
     ('fed', 'Fed i stopy w USA', 'Fed and US rates', r'(?-i:\bFed\b)|federal reserve|\bfomc\b|\bpowell\b|\bwarsh\b|\bhassett\b', ('spx', 'oblig', 'zloto', 'eur'), ('fed', 'fed-2'), 1.5,
      'Od decyzji Fed zależy cena pieniądza na całym świecie. Wyższe stopy przyciągają kapitał do dolara i obligacji, niższe pomagają akcjom, złotu i krypto.',
      'Fed decisions set the price of money worldwide. Higher rates pull capital into the dollar and bonds; lower rates help stocks, gold and crypto.'),
-    ('hack', 'Bezpieczeństwo krypto', 'Crypto security', r'(?=.*(?:crypto|bitcoin|ethereum|blockchain|defi|token))(?=.*(?:hack|stole|steal|theft|exploit|breach|scam|fraud|launder))', ('btc', 'eth'), ('krypto', 'bitcoin-2'), 1.1,
+    ('hack', 'Bezpieczeństwo krypto', 'Crypto security', r'(?=.*(?:crypto|bitcoin|ethereum|blockchain|defi|token))(?=.*(?:hack|stole|steal|theft|exploit|breach|scam|fraud|launder))', ('btc', 'eth'), ('bitcoin-2', 'bitcoin'), 1.1,
      'Duże kradzieże podważają zaufanie do giełd i protokołów. Część kapitału przenosi się wtedy do bezpieczniejszych miejsc, a urzędy zaostrzają przepisy.',
      'Large thefts hurt trust in exchanges and protocols. Some capital then moves to safer places and regulators tighten the rules.'),
-    ('krypto', 'Kryptowaluty', 'Crypto', r'\bbitcoin|\bcrypto|\bethereum|\bether\b|stablecoin|\bbtc\b|\btoken(?:s|ized|ization)\b|\bcoinbase\b|\bbinance\b', ('btc', 'eth'), ('bitcoin', 'krypto', 'bitcoin-2'), 1.2,
+    ('krypto', 'Kryptowaluty', 'Crypto', r'\bbitcoin|\bcrypto|\bethereum|\bether\b|stablecoin|\bbtc\b|\btoken(?:s|ized|ization)\b|\bcoinbase\b|\bbinance\b', ('btc', 'eth'), ('bitcoin', 'bitcoin-2'), 1.2,
      'Krypto szybko reaguje na przepisy, przejęcia i napływy do funduszy. To rynek mniejszy od giełd, więc te same pieniądze poruszają go mocniej.',
      'Crypto reacts quickly to regulation, takeovers and fund flows. It is smaller than stock markets, so the same money moves it more.'),
     ('cla', 'Cła i handel', 'Tariffs and trade', r'\btariffs?\b|trade (?:war|deal|talks|pact|agreement|truce)|export (?:ban|curb|control)s?|import dut(?:y|ies)|rare earths?', ('spx', 'miedz', 'eur'), ('kontenery', 'kontenery-2'), 1.3,
@@ -86,7 +87,7 @@ TEMATY = [
     ('dane-usa', 'Gospodarka USA', 'US economy', r'jobless claims|nonfarm|payrolls|\bus (?:economy|gdp|inflation|jobs|consumer|unemployment)|consumer (?:confidence|sentiment|prices)|\bcpi\b|\bpce\b|government shutdown|debt ceiling|us (?:debt|deficit)', ('spx', 'oblig', 'eur'), ('kongres', 'sklep', 'nowy-jork'), 1.2,
      'Dane z największej gospodarki świata zmieniają oczekiwania co do stóp Fed. Dlatego poruszają naraz akcje, obligacje i dolara.',
      'Data from the world’s largest economy change expectations for Fed rates. That is why they move stocks, bonds and the dollar at once.'),
-    ('oblig', 'Obligacje', 'Bonds', r'\btreasur(?:y|ies) (?:yield|bond|market|auction)|bond (?:yield|market|sell|rally|auction)|\byields? (?:rise|fall|jump|climb|drop|hit)|credit rating|\bmoody.s\b|\bfitch\b', ('oblig', 'spx', 'zloto'), ('skarb-usa', 'gielda-ekran'), 1.1,
+    ('oblig', 'Obligacje', 'Bonds', r'\btreasur(?:y|ies) (?:yield|bond|market|auction)|bond (?:yield|market|sell|rally|auction)|\byields? (?:rise|fall|jump|climb|drop|hit)|credit rating|\bmoody.s\b|\bfitch\b', ('oblig', 'spx', 'zloto'), ('gielda-ekran', 'dolary-2'), 1.1,
      'Rentowność obligacji to cena, po której pożyczają państwa. Gdy rośnie, bezpieczny papier konkuruje z akcjami i ściąga do siebie kapitał.',
      'Bond yields are the price at which governments borrow. When they rise, safe paper competes with stocks and draws capital in.'),
     ('dolar', 'Waluty', 'Currencies', r'\bdollar (?:index|perched|hit|rise|fall|slip|stead|edge|gain|climb|near|drop|high|low|strength|weak)|\bforex\b|currency (?:market|intervention)|\brupee\b|\byuan\b|\brenminbi\b|\bwon\b.*\bdollar\b|\beuro (?:rise|fall|hit|slip|gain|drop)', ('eur', 'jpy', 'zloto'), ('dolary', 'euro', 'dolary-2'), 1.1,
@@ -104,7 +105,7 @@ TEMATY = [
     ('gieldy', 'Giełdy', 'Stock markets', r'wall street|\bs&p ?500\b|\bs&amp;p|\bnasdaq\b|\bdow (?:jones|and|slip|fall|rise|jump|drop|gain|clos)|\bus stocks?\b|stock market|stocks (?:rise|fall|slip|slide|gain|drop|jump|end|close|open|stumble|rally|mixed|edge)', ('spx', 'ndx', 'btc'), ('wall-street', 'gielda-ekran', 'wall-street-2', 'nowy-jork'), 1.2,
      'Giełda w USA to ponad połowa wartości światowych akcji. Jej kierunek ustawia nastrój inwestorów także w Europie, Azji i na krypto.',
      'US stocks make up more than half of the world’s equity value. Their direction sets the mood in Europe, Asia and crypto too.'),
-    ('chiny', 'Gospodarka Chin', 'Chinese economy', r'(?=.*\bchin(?:a|ese)\b)(?=.*\b(?:econom|gdp|pmi|factory|export|import|stimulus|property|yuan|pboc|manufactur|trade|consum))|\bpboc\b|people.s bank of china', ('miedz', 'ropa', 'ndx'), ('pekin', 'fabryka', 'juan'), 1.1,
+    ('chiny', 'Gospodarka Chin', 'Chinese economy', r'(?=.*\bchin(?:a|ese)\b)(?=.*\b(?:econom|gdp|pmi|factory|export|import|stimulus|property|yuan|pboc|manufactur|trade|consum))|\bpboc\b|people.s bank of china', ('miedz', 'ropa', 'ndx'), ('pekin', 'szanghaj', 'fabryka'), 1.1,
      'Chiny kupują ponad połowę niektórych metali świata. Gdy ich gospodarka przyspiesza, drożeją surowce; gdy zwalnia, tanieją.',
      'China buys more than half of some of the world’s metals. When its economy speeds up commodities rise; when it slows they fall.'),
     ('europa', 'Gospodarka Europy', 'European economy', r'\beurozone\b|euro area|(?:german|french|italian|spanish|european|eu) (?:econom|gdp|inflation|industr|budget|stock|share|debt)|\bstoxx\b|\bdax\b', ('eur', 'spx'), ('bruksela', 'berlin', 'paryz'), 1.0,
@@ -116,13 +117,22 @@ TEMATY = [
     ('ukraina', 'Wojna w Ukrainie', 'War in Ukraine', r'\bukrain|\bkyiv\b|\bkremlin\b|\bputin\b|\bzelensk', ('ropa', 'gaz', 'zloto'), ('kijow', 'moskwa'), 1.0,
      'Wojna wpływa na ceny ropy, gazu i zbóż oraz na wydatki obronne Europy. Rynek reaguje na każdą zmianę szans na rozejm.',
      'The war affects oil, gas and grain prices and Europe’s defence spending. Markets react to every shift in the odds of a truce.'),
-    ('konflikt', 'Napięcia na świecie', 'Global tensions', r'\b(?:military|missile|air|us|u\.s\.) strikes?\b|\binvasion\b|\bceasefire\b|\bnaval blockade\b|\bblockade\b|\btaiwan\b|\bsecurity council\b|war powers|\bairstrikes?\b', ('zloto', 'ropa', 'spx'), ('okret', 'onz', 'bialy-dom'), 1.0,
+    ('konflikt', 'Napięcia na świecie', 'Global tensions', r'\b(?:military|missile|air|us|u\.s\.) strikes?\b|\binvasion\b|\bceasefire\b|\bnaval blockade\b|\bblockade\b|\btaiwan\b|\bsecurity council\b|war powers|\bairstrikes?\b', ('zloto', 'ropa', 'spx'), ('okret', 'bialy-dom'), 1.0,
      'Gdy rośnie ryzyko konfliktu, kapitał ucieka od ryzyka: zyskują zwykle złoto, dolar i ropa, a tracą akcje. Często tylko na krótko.',
      'When the risk of conflict rises, capital avoids risk: gold, the dollar and oil tend to gain and stocks lose. Often only briefly.'),
     ('spolki', 'Wielkie firmy', 'Big companies', r'(?=.*\$ ?\d+(?:\.\d+)? ?(?:billion|bn|b\b|trillion))(?=.*(?:merger|acqui|takeover|buyout|\bipo\b|stake|\bdeal\b|invest))', ('spx', 'ndx'), ('nowy-jork', 'gielda-ekran'), 0.9,
      'Przejęcia i wielkie inwestycje pokazują, gdzie firmy widzą przyszłe zyski. Za takimi pieniędzmi często idzie reszta kapitału.',
      'Takeovers and large investments show where companies expect future profits. The rest of capital often follows such money.')]
 TEM = {t[0]: t for t in TEMATY}
+# Zdjęcie z miejsca albo rzeczy z angielskiego tytułu; kolejność = ważność. Bez trafienia: zdjęcia tematu.
+FOTO_M = [(re.compile(w, re.I), f) for w, f in (
+    (r'\btankers?\b', 'tankowiec'), (r'supreme court', 'sad-najwyzszy'), (r'aircraft carrier|\bnavy\b|\bwarships?\b', 'okret'), (r'refiner(?:y|ies)', 'rafineria'), (r'nuclear (?:plant|power|reactor)', 'atom'),
+    (r'wind (?:farm|power|turbine)', 'wiatraki'), (r'\b(?:wheat|corn|grains?|soybeans?|crops?)\b', 'pole'), (r'\b(?:car ?makers?|auto ?makers?|car sales|electric (?:cars?|vehicles?)|tesla)\b', 'samochody'),
+    (r'\b(?:home (?:sales|prices)|housing|mortgages?)\b', 'domy'), (r'\b(?:drug ?makers?|pharma\w*)\b', 'leki'), (r'\bcuban?s?\b|havana', 'hawana'), (r'venezuela|caracas', 'caracas'), (r'\bturk(?:ey|ish)\b|istanbul', 'stambul'),
+    (r'\bukrain|\bkyiv\b', 'kijow'), (r'\brussian?s?\b|kremlin|moscow', 'moskwa'), (r'\biran|tehran', 'teheran'), (r'\bdubai\b|\buae\b|emirates|abu dhabi', 'dubaj'), (r'\bmexic', 'meksyk'), (r'\bcanad', 'ottawa'),
+    (r'\baustralia', 'sydney'), (r'\bpoland\b|\bpolish\b|\bzloty\b', 'warszawa'), (r'\bswiss\b|switzerland', 'zurych'), (r'south korea|\bseoul\b|\bkospi\b', 'seul'), (r'\bjapan|\bnikkei\b|\btokyo\b', 'tokio'),
+    (r'\bindian?\b', 'bombaj'), (r'hong kong|hang seng', 'hongkong'), (r'\bshanghai\b', 'szanghaj'), (r'\bchin(?:a|ese)\b|beijing', 'pekin'), (r'\bfrance\b|\bfrench\b', 'paryz'), (r'\bgerman', 'berlin'),
+    (r'\bbritain\b|\bbritish\b|\buk\b', 'londyn'), (r'\bcongress\b|\bsenate\b', 'kongres'), (r'white house|\btrump\b', 'bialy-dom'))]
 WZ = [(t[0], re.compile(t[3], re.I)) for t in TEMATY]
 TEM_WZ = dict(WZ)
 OGOLNE = frozenset('us usa trump american president government world market stock price official minister country state national international report global china'.split())
@@ -153,10 +163,13 @@ LICZBA = re.compile(r'\d+(?:[.,]\d+)*')
 SYSTEM = ('Jesteś redaktorem serwisu o rynkach. Dostajesz tytuły artykułów różnych redakcji o jednym zdarzeniu. Napisz krótką wiadomość własnymi słowami, prostym językiem, dla zwykłych ludzi. '
           'ZASADY: używaj WYŁĄCZNIE faktów z tytułów i nie dodawaj niczego od siebie (żadnych przyczyn, dat, liczb, funkcji ani miejsc, których nie ma w tytułach); każdą liczbę przepisz dokładnie; '
           'gdy tytuły się różnią, pisz tylko to, co jest w co najmniej dwóch; gdy ktoś coś twierdzi, napisz, kto to twierdzi; bez ocen, opinii politycznych, prognoz i porad; nie wymieniaj nazw gazet, telewizji ani agencji; '
-          'nie kopiuj żadnego tytułu, ułóż własne zdanie. Poprawna, naturalna polszczyzna; nazwiska i nazwy krajów odmieniaj po polsku. '
-          'Odpowiedz JSON: {"pl_tytul": tytuł po polsku do 90 znaków, "pl": 1–2 zdania po polsku do 260 znaków, "en_tytul": tytuł po angielsku do 90 znaków, "en": te same 1–2 zdania po angielsku}.')
+          'nie kopiuj żadnego tytułu: zacznij od czegoś innego niż tytuły i użyj innych czasowników. Poprawna, naturalna polszczyzna; nazwiska i nazwy krajów odmieniaj po polsku. '
+          'Po angielsku pisz krótkimi, pełnymi zdaniami z podmiotem i czasownikiem, bez doklejania „, with …”. '
+          'Odpowiedz JSON: {"pl_tytul": tytuł po polsku do 90 znaków, "pl": 1–2 zdania po polsku do 260 znaków, "en_tytul": tytuł po angielsku do 90 znaków, "en": te same 1–2 zdania po angielsku}. '
+          'Przykład dobrej odpowiedzi o zupełnie innym zdarzeniu (nie używaj jego treści): {"pl_tytul": "Huta wstrzymuje produkcję po pożarze", "pl": "Właściciel huty zatrzymał piece po nocnym pożarze. Nikt nie ucierpiał.", '
+          '"en_tytul": "Steelworks halts output after a fire", "en": "The owner of the steelworks has shut its furnaces after an overnight fire. Nobody was hurt."}')
 SPRAWDZ = ('Jesteś kontrolerem faktów. Porównaj wiadomość z tytułami artykułów. Odpowiedz JSON: {"zgodne": true albo false, "powod": krótko}. '
-           'false, gdy wiadomość zawiera fakt, liczbę, osobę, przyczynę albo miejsce, których nie ma w tytułach, gdy zmienia sens (np. wzrost na spadek, groźbę na czyn), gdy wersja polska i angielska mówią co innego albo gdy polszczyzna jest niezrozumiała.')
+           'false, gdy wiadomość zawiera fakt, liczbę, osobę, przyczynę albo miejsce, których nie ma w tytułach, gdy zmienia sens (np. wzrost na spadek, groźbę na czyn), gdy wersja polska i angielska mówią co innego albo gdy któreś zdanie jest niegramatyczne lub niezrozumiałe.')
 SCH_T = {'type': 'object', 'properties': {k: {'type': 'string'} for k in ('pl_tytul', 'pl', 'en_tytul', 'en')}, 'required': ['pl_tytul', 'pl', 'en_tytul', 'en']}
 SCH_S = {'type': 'object', 'properties': {'zgodne': {'type': 'boolean'}, 'powod': {'type': 'string'}}, 'required': ['zgodne', 'powod']}
 
@@ -313,17 +326,28 @@ def to_samo(a, b):
     x, y = set(a['klucz']), set(b['klucz'])
     if len(x & y) >= 3 and len(x & y) / max(1, min(len(x), len(y))) >= .5:
         return True
-    if a['temat'] != b['temat'] or abs((czas(a['t0']) - czas(b['t0'])).total_seconds()) >= 6 * 3600:
+    h = abs((czas(a['t0']) - czas(b['t0'])).total_seconds()) / 3600
+    if a['temat'] != b['temat'] or h >= 12:
         return False
-    if a['temat'] in ('konflikt', 'ukraina', 'sankcje') and (x & y & KRAJE or a['temat'] == 'ukraina'):
+    if a['temat'] in ('konflikt', 'ukraina', 'sankcje') and (x & y & KRAJE or a['temat'] == 'ukraina'):   # v846: ten sam spór w ciągu 12 godzin to jedna wiadomość
         return True
+    if h >= 6:
+        return False
     g = [next((w for w in k['klucz'] if w not in OGOLNE), None) for k in (a, b)]
     return g[0] is not None and g[0] == g[1]
 
 
 def plan(R, stare, now):
     """Tytuły + zapisane wiadomości → (wiadomości dalej żywe, zdarzenia do napisania). Znane zdarzenie dostaje nowszy czas i liczbę redakcji, tekst zostaje."""
-    zyw = [dict(w) for w in stare if isinstance(w, dict) and w.get('temat') in TEM and czas(w.get('t0')) and czas(w.get('t1')) and isinstance(w.get('klucz'), list) and (now - czas(w['t1'])).total_seconds() < ZYCIE_H * 3600]
+    zyw = [dict(w) for w in stare if isinstance(w, dict) and w.get('v') == WER_TEKSTU and w.get('temat') in TEM and czas(w.get('t0')) and czas(w.get('t1')) and isinstance(w.get('klucz'), list) and (now - czas(w['t1'])).total_seconds() < ZYCIE_H * 3600]
+    razem = []
+    for w in sorted(zyw, key=lambda w: (-w['red'], w['t0'])):   # v846: dwie zapisane wiadomości o tym samym → jedna, ta z większą liczbą redakcji
+        x = next((x for x in razem if to_samo(x, w)), None)
+        if x:
+            x['t1'] = max(x['t1'], w['t1'])
+        else:
+            razem.append(w)
+    zyw = razem
     nowe, na_temat = [], collections.Counter(w['temat'] for w in zyw if (now - czas(w['t0'])).total_seconds() < 12 * 3600)
     for z in zdarzenia(grupuj(R), now):
         znane = next((w for w in zyw if to_samo(w, z)), None)
@@ -342,13 +366,26 @@ def liczby(t):
 SLOWNIE = {'one': '1', 'two': '2', 'three': '3', 'four': '4', 'five': '5', 'six': '6', 'seven': '7', 'eight': '8', 'nine': '9', 'ten': '10'}
 
 
+# Nazwa, której nie ma dosłownie w tytułach, ale wynika z innego słowa w nich („Trump” → „Donald Trump”).
+WYNIKA = {'trump': 'donald president white house', 'korea': 'south north korean', 'seoul': 'south korea korean', 'kospi': 'south korea korean', 'pyongyang': 'north korea korean', 'fed': 'federal reserve', 'un': 'united nations security council',
+          'us': 'united states america american americans washington', 'uk': 'united kingdom britain british', 'britain': 'united kingdom british', 'eu': 'european union europe', 'ecb': 'european central bank', 'boj': 'bank japan', 'boe': 'bank england',
+          'pboc': 'people bank china', 'opec': 'opec+', 'france': 'french', 'french': 'france', 'switzerland': 'swiss', 'swiss': 'switzerland', 'spain': 'spanish', 'poland': 'polish', 'netherlands': 'dutch', 'irgc': 'iran revolutionary guard guards corps'}
+
+
+def znane_nazwy(zr):
+    S = set(re.findall(r'[a-z]+', re.sub(r'\bu\.s\.', 'us', re.sub(r'\bu\.n\.', 'un', re.sub(r'\bu\.k\.', 'uk', zr)))))
+    return S | {x for s in S for x in WYNIKA.get(s, '').split()} | {a for a, k in KRAJ.items() if k in {KRAJ.get(s, s) for s in S}} | {KRAJ[s] for s in S if s in KRAJ}
+
+
 def blad_tekstu(w, tytuly):
     """Powód odrzucenia tekstu albo None. Liczby i nazwy własne muszą być w tytułach, kierunek zgodny, bez kopiowania i bez słów zakazanych."""
     if not isinstance(w, dict) or not all(isinstance(w.get(k), str) and w[k].strip() for k in SCH_T['required']):
         return 'brak pola'
     pl, en, zr = w['pl_tytul'] + ' ' + w['pl'], w['en_tytul'] + ' ' + w['en'], ' | '.join(tytuly)
-    if not (12 <= len(w['pl_tytul']) <= 110 and 12 <= len(w['en_tytul']) <= 110 and 30 <= len(w['pl']) <= 340 and 30 <= len(w['en']) <= 340):
-        return 'zła długość'
+    for k in SCH_T['required']:
+        lo, hi = (12, 110) if 'tytul' in k else (30, 340)
+        if not lo <= len(w[k]) <= hi:
+            return f'zła długość: „{k}” ma {len(w[k])} znaków, a powinno mieć od {lo} do {hi - 20}'
     m = ZAKAZ.search(pl + ' ' + en)
     if m:
         return f'niedozwolone słowo „{m[0]}”'
@@ -361,9 +398,9 @@ def blad_tekstu(w, tytuly):
             return f'liczba spoza tytułów ({kto}): {sorted(obce)[0]}'
     if liczby(pl) != liczby(en):
         return 'inne liczby po polsku i po angielsku'
-    zl = zr.lower(); zn = re.sub(r'[^a-z0-9]', '', zl)
+    zl = zr.lower(); zn = re.sub(r'[^a-z0-9]', '', zl); znane = znane_nazwy(zl)
     for m in re.finditer(r'(?<![.!?“"] )(?<!^)\b[A-Z][a-zA-Z]{2,}\b', w['en']):   # nazwy własne w środku zdania
-        if m[0].lower()[:5] not in zn and m[0] not in ('The', 'United', 'States', 'American', 'European', 'Union', 'President', 'January', 'December'):
+        if m[0].lower()[:5] not in zn and m[0].lower() not in znane and m[0] not in ('The', 'United', 'States', 'American', 'European', 'Union', 'President', 'January', 'December'):
             return f'nazwa spoza tytułów: {m[0]}'
     if GORA.search(en) and not DOL.search(en) and DOL.search(zr) and not GORA.search(zr) or DOL.search(en) and not GORA.search(en) and GORA.search(zr) and not DOL.search(zr):
         return 'odwrotny kierunek'
@@ -371,8 +408,9 @@ def blad_tekstu(w, tytuly):
         s = re.findall(r'\w+', t.lower())
         for k in ('en_tytul', 'en'):
             e = ' ' + ' '.join(re.findall(r'\w+', w[k].lower())) + ' '
-            if any(' ' + ' '.join(s[i:i + 8]) + ' ' in e for i in range(len(s) - 7)):
-                return 'przepisany tytuł'
+            f = next((x for x in (' '.join(s[i:i + 8]) for i in range(len(s) - 7)) if ' ' + x + ' ' in e), None)
+            if f:
+                return f'skopiowany fragment „{f}” w polu „{k}”: napisz to innymi słowami i w innej kolejności'
     return None
 
 
@@ -431,7 +469,7 @@ def reakcja(s, t0, now):
     krok = max(1, len(po) // 24); lin = [0.0] + [round((x[1] / baza - 1) * 100, 2) for x in po[krok - 1::krok]]
     if lin[-1] != round(zm * 100, 2):
         lin.append(round(zm * 100, 2))
-    return {'zm': round(zm * 100, 2), 'sila': 2 if sila >= 2 else 1 if sila >= 1 else 0, 'do': iso(dt.datetime.fromtimestamp(po[-1][0], UTC)), 'h': round((po[-1][0] - przed[-1][0]) / 3600, 1), 'lin': lin}
+    return {'zm': round(zm * 100, 2), 's': round(sila, 2), 'sila': 2 if sila >= 2 else 1 if sila >= 1 else 0, 'do': iso(dt.datetime.fromtimestamp(po[-1][0], UTC)), 'h': round((po[-1][0] - t0.timestamp()) / 3600, 1), 'lin': lin}
 
 
 def analiza(W, now, wez=swiece, log=print):
@@ -448,7 +486,7 @@ def analiza(W, now, wez=swiece, log=print):
             if s:
                 S[k] = s; r = reakcja(s, now - dt.timedelta(hours=23.5), now)
                 if r:
-                    dob[k] = {'zm': r['zm'], 'sila': r['sila'], 'do': r['do']}
+                    dob[k] = {k2: r[k2] for k2 in ('zm', 's', 'sila', 'do')}
     for w in W:
         r = {k: reakcja(S[k], czas(w['t0']), now) for k in TEM[w['temat']][4] if k in S}
         w['r'] = {k: v for k, v in r.items() if v} or ({} if S else w.get('r', {}))
@@ -474,15 +512,20 @@ def zapisz(p, d):
 
 def zdjecia(W):
     """Każda wiadomość dostaje zdjęcie tematu; sąsiednie wiadomości nie powtarzają zdjęcia, gdy temat ma kilka."""
-    uz = collections.Counter(w.get('foto') for w in W if w.get('foto'))
+    sa = {f for t in TEMATY for f in t[5]} | {f for _, f in FOTO_M}; uz = collections.Counter(w.get('foto') for w in W if w.get('foto') in sa)
     for w in W:
-        if not w.get('foto'):
-            f = min(TEM[w['temat']][5], key=lambda x: uz[x]); w['foto'] = f; uz[f] += 1
+        if w.get('foto') not in sa:
+            f = min([f for r, f in FOTO_M if r.search(w.get('en_tytul') or '')] + list(TEM[w['temat']][5]), key=lambda x: uz[x]); w['foto'] = f; uz[f] += 1
+
+
+def nazwy(W):
+    """Nazwy tematów z wyjaśnieniami i nazwy rynków po polsku i angielsku — strona bierze je z pliku, więc nowy temat nie wymaga zmian strony."""
+    return {'tem': {k: [TEM[k][1], TEM[k][2], TEM[k][7], TEM[k][8]] for k in sorted({w['temat'] for w in W})}, 'ryn': {k: list(v[1:]) for k, v in RYNKI.items()}}
 
 
 def gotowe(W, dob, now, stan):
     W = sorted((w for w in W if w.get('temat') in TEM), key=lambda w: w['t0'], reverse=True)[:MAX_RAZEM]; zdjecia(W)
-    return {'at': iso(now), 'stan': stan, 'w': W, 'doba': dob}
+    return dict(nazwy(W), at=iso(now), stan=stan, w=W, doba=dob)
 
 
 def main(a):
@@ -505,7 +548,7 @@ def main(a):
             log = []; print(f'[{z["temat"]}] {z["tytuly"][0][:90]}'); t = napisz(z, log=lambda x: (log.append(x.strip()), print(x)))
             if t:
                 nap += 1
-                W.append(dict({k: z[k] for k in ('temat', 't0', 't1', 'red', 'klucz')}, id=hashlib.sha256((z['t0'] + ' '.join(z['klucz'])).encode()).hexdigest()[:10], **t)); print('  OK:', t['pl_tytul'])
+                W.append(dict({k: z[k] for k in ('temat', 't0', 't1', 'red', 'klucz')}, v=WER_TEKSTU, id=hashlib.sha256((z['t0'] + ' '.join(z['klucz'])).encode()).hexdigest()[:10], **t)); print('  OK:', t['pl_tytul'])
             else:
                 zle.append([z['temat'], (log or ['?'])[-1][:240]])
         zapisz(PLIK, gotowe(W, analiza(W, now), now, {'nowe': nap, 'odrzucone': zle, 's': round(time.time() - start)}))
@@ -515,7 +558,7 @@ def main(a):
             W = [w for w in d['w'] if czas(w.get('t1')) and (now - czas(w['t1'])).total_seconds() < ZYCIE_H * 3600]
             dob = analiza(W, now)
             if dob:
-                zapisz(a[1], {'at': d['at'], 'ceny': iso(now), 'doba': dob, 'w': [{k: v for k, v in w.items() if k != 'klucz'} for w in W]}); print(f'reakcje: {len(W)} wiadomości, {len(dob)} rynków')
+                zapisz(a[1], dict(nazwy(W), at=d['at'], ceny=iso(now), doba=dob, w=[{k: v for k, v in w.items() if k != 'klucz'} for w in W])); print(f'reakcje: {len(W)} wiadomości, {len(dob)} rynków')
     else:
         print(__doc__)
 

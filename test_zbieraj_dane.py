@@ -90226,7 +90226,7 @@ class TestV843Wiadomosci(unittest.TestCase):
         with mock.patch.object(self.w, 'MOCNE', frozenset([self.w.skrot('redakcja0.example')])):
             szum = [(self.NOW - datetime.timedelta(hours=1), f's{i}.example', f'Local story number{i} about garden{i} flowers{i} village{i}') for i in range(40)]
             R = self.wpisy(self.TYT) + szum; z, n = self.w.plan(R, [], self.NOW); self.assertEqual((len(z), len(n)), (0, 1))
-            stara = dict({k: n[0][k] for k in ('temat', 't0', 't1', 'red', 'klucz')}, pl='x', red=2, t1='2026-12-30T06:00Z')
+            stara = dict({k: n[0][k] for k in ('temat', 't0', 't1', 'red', 'klucz')}, pl='x', v=self.w.WER_TEKSTU, red=2, t1='2026-12-30T06:00Z')
             z, n = self.w.plan(R, [stara], self.NOW); self.assertEqual((len(z), len(n), z[0]['red'], z[0]['t1'], z[0]['pl']), (1, 0, 3, '2026-12-30T06:30Z', 'x'))
             z, _ = self.w.plan(szum, [dict(stara, t1='2026-12-28T06:00Z'), 'śmieć', {'temat': 'nieznany'}, dict(stara, klucz=None)], self.NOW); self.assertEqual(z, [])
         a = {'temat': 'konflikt', 't0': '2026-12-30T00:00Z', 'klucz': ['cuba', 'council', 'security']}
@@ -90243,7 +90243,7 @@ class TestV843Wiadomosci(unittest.TestCase):
         self.assertIn('nazwa spoza', b(en='A tanker sailing through Hormuz was hit, said Iran and its navy commander.'))
         self.assertIn('niedozwolone', b(pl='Warto kupić ropę, bo tankowiec został trafiony w cieśninie Ormuz.'))
         self.assertIn('niedozwolone', b(en='Reuters says a tanker was hit by a projectile near Hormuz.'))
-        self.assertEqual(b(en='Oil tanker struck by unknown projectile in Strait of Hormuz, reports say.'), 'przepisany tytuł')
+        self.assertEqual(b(en='Oil tanker struck by unknown projectile in Strait of Hormuz, reports say.')[:19], 'skopiowany fragment')
         self.assertEqual(b(pl=''), 'brak pola'); self.assertEqual(b(pl='A tanker was hit by a projectile near Hormuz today.', pl_tytul='Tanker hit near Hormuz'), 'zły język')
         self.assertEqual(self.w.blad_tekstu({'pl_tytul': 'Dolar najsłabszy od miesięcy', 'pl': 'Dolar spadł do najniższego poziomu od 22 miesięcy, piszą redakcje.', 'en_tytul': 'Dollar at its weakest in months', 'en': 'The dollar dropped to its lowest in 22 months, media say.'},
                                             ['Dollar hits 22-month high', 'Dollar climbs to 22-month high', 'Dollar rises to highest in 22 months']), 'odwrotny kierunek')
@@ -90308,6 +90308,77 @@ class TestV843Wiadomosci(unittest.TestCase):
         self.assertEqual(miedz(39506), []); self.assertEqual(len(miedz(30000)), 1)
 
 
+
+
+class TestV846WiadomosciNaStronie(unittest.TestCase):
+    """v846: sekcja wiadomości na dole strony Global — zdjęcia tematów w repozytorium, nazwy w pliku, wpięcie w stronę i kontrola dzienna."""
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    NOW = datetime.datetime(2026, 12, 30, 8, 0, tzinfo=datetime.timezone.utc)
+
+    @classmethod
+    def setUpClass(cls):
+        import importlib.util
+        import sys
+        sys.path.insert(0, os.path.join(cls.ROOT, 'narzedzia'))
+        s = importlib.util.spec_from_file_location('v846_kontrola', os.path.join(cls.ROOT, 'narzedzia', 'kontrola.py')); cls.k = importlib.util.module_from_spec(s); s.loader.exec_module(cls.k)
+        import wiadomosci
+        cls.w = wiadomosci
+
+    def test_zdjecia_tematow(self):
+        for x in self.w.TEMATY + [('miejsca', 0, 0, 0, 0, [f for _, f in self.w.FOTO_M])]:
+            for f in x[5]:
+                p = os.path.join(self.ROOT, 'img', 'wiad', f + '.webp'); self.assertTrue(os.path.exists(p), f'{x[0]}: brak zdjęcia {f}')
+                with open(p, 'rb') as g:
+                    b = g.read()
+                self.assertEqual((b[:4], b[8:12]), (b'RIFF', b'WEBP'), f); self.assertLess(len(b), 90_000, f)
+                self.assertNotIn(b'EXIF', b, f); self.assertNotIn(b'XMP ', b, f)   # zdjęcia bez ukrytych danych (autor, miejsce, aparat)
+
+    def test_zdjecie_z_miejsca(self):
+        W = [{'temat': 'konflikt', 'en_tytul': t} for t in ('Cuba accuses US of naval blockade', 'Cuba tensions grow', 'Oil tanker hit near Iran', 'Iran warns shippers', 'Markets calm', 'Russia halts gas exports')]
+        self.w.zdjecia(W); self.assertEqual([x['foto'] for x in W], ['hawana', 'okret', 'tankowiec', 'teheran', 'bialy-dom', 'moskwa'], 'to samo miejsce drugi raz: zdjęcie tematu')
+
+    def test_zdjecie_ktorego_juz_nie_ma(self):
+        W = [{'temat': 'konflikt', 'foto': 'stare', 'en_tytul': 'x'}, {'temat': 'konflikt', 'foto': 'bialy-dom', 'en_tytul': 'x'}]; self.w.zdjecia(W); self.assertEqual([x['foto'] for x in W], ['okret', 'bialy-dom'])
+
+    def test_nazwy_wynikajace_z_tytulow(self):
+        D = {'pl_tytul': 'Koreańskie służby o kradzieży', 'pl': 'Służby z Seulu podały, że hakerzy z Północy ukradli kryptowaluty.', 'en_tytul': 'Crypto theft blamed on hackers', 'en': 'Officials in South Korea say hackers from North Korea stole crypto.'}
+        T = ['Seoul: Pyongyang stole crypto', 'Hackers of Pyongyang took crypto, says Seoul', 'Crypto theft by Pyongyang']
+        self.assertIsNone(self.w.blad_tekstu(D, T)); self.assertIn('nazwa spoza tytułów: Japan', self.w.blad_tekstu(dict(D, en='Officials in Japan say hackers stole crypto from exchanges.'), T))
+        S = self.w.znane_nazwy('u.s. tariffs: trump warns iranian banks'); self.assertTrue({'donald', 'american', 'iran', 'washington'} <= S); self.assertFalse({'china', 'putin', 'federal'} & S)
+        self.assertRegex(self.w.blad_tekstu(dict(D, pl='Ł' * 400), T), 'zła długość: „pl” ma 400 znaków'); self.assertRegex(self.w.blad_tekstu(dict(D, pl_tytul='Łąka'), T), '„pl_tytul” ma 4 ')
+
+    def test_ten_sam_spor_raz(self):
+        a = {'temat': 'konflikt', 't0': '2026-12-29T08:00Z', 't1': '2026-12-30T05:00Z', 'red': 76, 'v': self.w.WER_TEKSTU, 'klucz': ['council', 'cuba', 'security', 'un', 'strik', 'discuss']}
+        b = dict(a, t0='2026-12-29T19:30Z', t1='2026-12-30T06:00Z', red=62, klucz=['cuba', 'spar', 'diplomat', 'airstrik', 'nation', 'unit'])
+        self.assertTrue(self.w.to_samo(a, b)); self.assertFalse(self.w.to_samo(a, dict(b, t0='2026-12-29T20:30Z'))); self.assertFalse(self.w.to_samo(dict(a, temat='ropa'), dict(b, temat='ropa')))
+        szum = [(self.NOW - datetime.timedelta(hours=1), f's{i}.example', f'Local story number{i} about garden{i} flowers{i} village{i}') for i in range(40)]
+        z, n = self.w.plan(szum, [b, a], self.NOW); self.assertEqual([(x['red'], x['t0'], x['t1']) for x in z], [(76, '2026-12-29T08:00Z', '2026-12-30T06:00Z')]); self.assertEqual(self.w.plan(szum, [dict(a, v=1)], self.NOW)[0], [], 'tekst według starych zasad pisze się od nowa')
+
+    def test_nazwy_w_pliku(self):
+        d = self.w.gotowe([{'temat': 'ormuz', 't0': '2026-12-30T04:00Z', 't1': '2026-12-30T05:00Z'}], {}, self.NOW, {})
+        self.assertEqual(list(d['tem']), ['ormuz']); self.assertEqual(d['tem']['ormuz'][:2], ['Bliski Wschód', 'Middle East']); self.assertEqual(d['ryn']['zloto'], ['Złoto', 'Gold']); self.assertEqual(set(d['ryn']), set(self.w.RYNKI))
+
+    def _wiad(self, **k):
+        return dict({'temat': 'ormuz', 't0': '2026-12-30T04:00Z', 't1': '2026-12-30T06:00Z', 'pl_tytul': 'Tytuł', 'pl': 'Treść', 'en_tytul': 'Title', 'en': 'Text', 'foto': 'tankowiec', 'r': {'ropa': {}}}, **k)
+
+    def test_kontrola_dzienna(self):
+        def spr(j, body=b'<section id="g-wiad">', st=200):
+            R = {'strona': {}, 'uwagi': []}; self.k.wiad_kontrola(body, R, lambda u: (st, json.dumps(j).encode() if not isinstance(j, bytes) else j, 1), self.NOW); return R['uwagi']
+        ok = {'at': '2026-12-30T07:20Z', 'w': [self._wiad()]}
+        self.assertEqual(spr(ok), []); self.assertEqual(spr(b'<html>', b'bez sekcji'), [])
+        self.assertIn('plik sprzed 8 h', spr(dict(ok, at='2026-12-30T00:00Z'))[0])
+        self.assertIn('żadnej nowej', spr(dict(ok, w=[self._wiad(t0='2026-12-29T04:00Z')]))[0])
+        self.assertIn('ukryta', spr(dict(ok, w=[self._wiad(t0='2026-12-27T04:00Z', t1='2026-12-27T04:00Z')]))[0])
+        self.assertIn('niedozwolonym', spr(dict(ok, w=[self._wiad(pl='Warto kupić złoto.')]))[0]); self.assertIn('bez jednego języka', spr(dict(ok, w=[self._wiad(en='')]))[0])
+        self.assertIn('bez reakcji', spr(dict(ok, w=[self._wiad(r={})]))[0]); self.assertIn('brak zdjęć: nieznane', spr(dict(ok, w=[self._wiad(foto='nieznane')]))[0])
+        self.assertIn('nieczytelny', spr(b'<html>')[0])
+
+    def test_wpiecie(self):
+        with open(os.path.join(self.ROOT, 'index.html'), encoding='utf-8') as f:
+            h = f.read()
+        self.assertEqual(h.count('id="g-wiad"'), 1); self.assertIn("srvJSON('ai-wiad').then(j=>{wiaApply(j);})", h)
+        with open(os.path.join(self.ROOT, 'narzedzia', 'kontrola.py'), encoding='utf-8') as f:
+            self.assertIn('        wiad_kontrola(body, R)', f.read())
 
 
 class TestV613IndexNow(unittest.TestCase):
