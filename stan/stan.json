@@ -151,6 +151,12 @@
      "odcisk": "31cb516ccb212c684177",
      "grupa": "krypto",
      "link": "https://t.me/capitalflowia/66"
+    },
+    "zaklady-waluty": {
+     "kiedy": "2026-12-30T11:14:20.726305+00:00",
+     "odcisk": "712806182b3d06dc3427",
+     "grupa": "waluty",
+     "link": "https://t.me/capitalflowia/68"
     }
    },
    "posty": [
@@ -218,15 +224,13 @@
      "kiedy": "2026-12-30T10:11:51.894469+00:00",
      "co": "eth-wykres",
      "link": "https://t.me/capitalflowia/66"
+    },
+    {
+     "kiedy": "2026-12-30T11:14:20.726287+00:00",
+     "co": "zaklady-waluty",
+     "link": "https://t.me/capitalflowia/68"
     }
-   ],
-   "zamiar": {
-    "tekst": "🇬🇧 Net bets of hedge funds against the dollar. Highest: Brazilian real, +15.7% of open contracts. Lowest: Canadian dollar, −16.8%.\n💡 Big funds are often wrong too. Their bets show the mood, not the future.\n\n🇵🇱 Zakłady funduszy hedgingowych wobec dolara. Najwyżej: Real brazylijski, +15,7% otwartych kontraktów. Najniżej: Dolar kanadyjski, −16,8%.\n💡 Duże fundusze też często się mylą. Ich zakłady pokazują nastrój, a nie przyszłość.\n\n📅 21.12.2026\nNot investment advice · To nie porada inwestycyjna\n\n#Forex #Waluty #Trading #HedgeFunds #Dollar\n\n🌐 CapitalFlowAI\nInstagram | X | Discord",
-    "kiedy": "2026-12-30T11:14:18.062391+00:00",
-    "co": "zaklady-waluty",
-    "odcisk": "712806182b3d06dc3427",
-    "grupa": "waluty"
-   }
+   ]
   },
   "x": {
    "tematy": {
