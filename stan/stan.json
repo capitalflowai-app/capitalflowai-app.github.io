@@ -632,6 +632,13 @@
      "co": "2026-12-31-0743-us-puts-a-15-tariff-on-refined-copper-fr",
      "link": "https://www.instagram.com/p/Dhm4iuim405/",
      "nowina": 1
+    },
+    {
+     "kiedy": "2026-12-31T11:06:09.111260+00:00",
+     "co": "2026-12-31-strona-ropa-f6d05bc7a1-oil-prices-rise-after-houthi-attacks-on-riya",
+     "link": "6b3637166fcef7f14c7cade4",
+     "nowina": 1,
+     "strona": 1
     }
    ],
    "relacje": {
@@ -657,13 +664,6 @@
     ],
     "czeka": [],
     "zle": 0
-   },
-   "zamiar": {
-    "tekst": "🇬🇧 Oil prices rise after Houthi attacks on Riyadh.\n📊 Since the first reports: Brent oil +2.9%, Natural gas (US) −1.5%\n💡 Oil feeds into the price of fuel, transport and almost every product. Dearer oil lifts inflation and the income of exporters; cheaper oil does the opposite.\n\n🇵🇱 Ceny ropy rosną po atakach Huti na Rijad.\n📊 Od pierwszych doniesień: Ropa Brent +2,9%, Gaz ziemny (USA) −1,5%\n💡 Ropa wchodzi w cenę paliw, transportu i niemal każdego towaru. Droższa podbija inflację i zyski eksporterów, tańsza działa odwrotnie.\n\n📅 31.12.2026, 11:05 UTC\ncapitalflowai-app.github.io\nNot investment advice · To nie porada inwestycyjna\n\n📲 X + Telegram: @capitalflowia · Discord: discord.gg/Tf5AcJsfjF\n#Oil #Energy #Commodities #Ropa #Surowce",
-    "kiedy": "2026-12-31T11:05:56.559639+00:00",
-    "co": "2026-12-31-strona-ropa-f6d05bc7a1-oil-prices-rise-after-houthi-attacks-on-riya",
-    "nowina": 1,
-    "strona": 1
    }
   },
   "discord": {
@@ -822,6 +822,13 @@
  "buffer": {
   "2026-12-29": 84,
   "2026-12-30": 44,
-  "2026-12-31": 22
+  "2026-12-31": 23
+ },
+ "trwa": {
+  "6b3637166fcef7f14c7cade4": {
+   "portal": "instagram",
+   "co": "2026-12-31-strona-ropa-f6d05bc7a1-oil-prices-rise-after-houthi-attacks-on-riya",
+   "kiedy": "2026-12-31T11:06:09.111241+00:00"
+  }
  }
 }
