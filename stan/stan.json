@@ -610,7 +610,13 @@
      "co": "rezerwy-walut",
      "link": "https://twitter.com/Capitalflowia/status/2138655893755490618"
     }
-   ]
+   ],
+   "zamiar": {
+    "tekst": "🇬🇧 US bans Chinese cars until at least 2042\n🇵🇱 USA zakazują chińskich aut co najmniej do 2042 roku\n\n31.12.2026 · Not investment advice · To nie porada inwestycyjna\n#China #Chiny",
+    "kiedy": "2026-12-31T16:50:05.277405+00:00",
+    "co": "2026-12-31-1643-us-bans-chinese-cars-until-at-least-2042",
+    "nowina": 1
+   }
   },
   "instagram": {
    "tematy": {
@@ -948,7 +954,7 @@
  "buffer": {
   "2026-12-29": 84,
   "2026-12-30": 44,
-  "2026-12-31": 40
+  "2026-12-31": 42
  },
  "trwa": {
   "6b3676a9e2ea5b48365ce21f": {
