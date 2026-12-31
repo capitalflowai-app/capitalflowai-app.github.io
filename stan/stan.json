@@ -535,7 +535,7 @@
      "kiedy": "2026-12-31T07:18:43.131465+00:00",
      "odcisk": "d10270fb1603578577e8",
      "grupa": "waluty",
-     "link": "6b3601c8bb0f54f22dba7c09"
+     "link": "https://www.instagram.com/p/DhmrIEYkfIP/"
     }
    },
    "posty": [
@@ -586,7 +586,7 @@
     {
      "kiedy": "2026-12-31T07:18:43.131459+00:00",
      "co": "rezerwy",
-     "link": "6b3601c8bb0f54f22dba7c09"
+     "link": "https://www.instagram.com/p/DhmrIEYkfIP/"
     }
    ],
    "relacje": {
@@ -608,11 +608,14 @@
      "6b3601d52d966fc1e30ccc23",
      "6b3601ddbb0f54f22dba8042"
     ],
-    "czeka": [
-     "6b3601d52d966fc1e30ccc23",
-     "6b3601ddbb0f54f22dba8042"
-    ],
+    "czeka": [],
     "zle": 0
+   },
+   "zamiar": {
+    "tekst": "🇬🇧 The US is putting a 15% tariff on imported refined copper, the pure metal used to make wires. Copper prices jumped after the news.\n\n🇵🇱 USA nakładają 15% cła na import miedzi rafinowanej, czyli czystego metalu, z którego robi się przewody. Ceny miedzi po tej wiadomości skoczyły.\n\n📅 31.12.2026\ncapitalflowai-app.github.io\nNot investment advice · To nie porada inwestycyjna\n\n📲 X + Telegram: @capitalflowia · Discord: discord.gg/Tf5AcJsfjF\n#Copper #Miedź #Tariffs #Cła #Commodities",
+    "kiedy": "2026-12-31T09:15:39.604362+00:00",
+    "co": "2026-12-31-0743-us-puts-a-15-tariff-on-refined-copper-fr",
+    "nowina": 1
    }
   },
   "discord": {
@@ -758,13 +761,6 @@
  "buffer": {
   "2026-12-29": 84,
   "2026-12-30": 44,
-  "2026-12-31": 9
- },
- "trwa": {
-  "6b3601c8bb0f54f22dba7c09": {
-   "portal": "instagram",
-   "co": "rezerwy",
-   "kiedy": "2026-12-31T07:18:43.131444+00:00"
-  }
+  "2026-12-31": 11
  }
 }
