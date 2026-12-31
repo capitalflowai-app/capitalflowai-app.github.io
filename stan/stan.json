@@ -223,6 +223,12 @@
      "odcisk": "b0837598fc499cc01227",
      "grupa": "nauka",
      "link": "https://t.me/capitalflowia/96"
+    },
+    "pkb": {
+     "kiedy": "2026-12-31T12:06:24.939517+00:00",
+     "odcisk": "7f7c218b368750b85dfa",
+     "grupa": "gospodarka",
+     "link": "https://t.me/capitalflowia/98"
     }
    },
    "posty": [
@@ -357,15 +363,13 @@
      "kiedy": "2026-12-31T11:05:49.457553+00:00",
      "co": "slowko",
      "link": "https://t.me/capitalflowia/96"
+    },
+    {
+     "kiedy": "2026-12-31T12:06:24.939495+00:00",
+     "co": "pkb",
+     "link": "https://t.me/capitalflowia/98"
     }
-   ],
-   "zamiar": {
-    "tekst": "🇬🇧 Economies in a year. Fastest here: China, +4.5%. Slowest: France, −0.2%. US +2.3%, Poland +3.6%.\n💡 In a growing economy companies usually earn more and work is easier to find. Stocks can still fall.\n\n🇵🇱 Gospodarki przez rok. Najszybciej: Chiny, +4,5%. Najwolniej: Francja, −0,2%. USA +2,3%, Polska +3,6%.\n💡 Gdy gospodarka rośnie, firmy zwykle zarabiają więcej i łatwiej o pracę. Akcje i tak mogą spadać.\n\n📅 Q3 2026\nNot investment advice · To nie porada inwestycyjna\n\n#Economy #Gospodarka #GDP #PKB #Finance\n\n🌐 CapitalFlowAI\nInstagram | X | Discord",
-    "kiedy": "2026-12-31T12:06:22.420447+00:00",
-    "co": "pkb",
-    "odcisk": "7f7c218b368750b85dfa",
-    "grupa": "gospodarka"
-   }
+   ]
   },
   "x": {
    "tematy": {
