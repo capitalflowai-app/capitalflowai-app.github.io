@@ -451,6 +451,12 @@
      "odcisk": "dd7790deac2d4d9f2974",
      "grupa": "przeplywy",
      "link": "https://twitter.com/Capitalflowia/status/2138583950389862445"
+    },
+    "strach": {
+     "kiedy": "2026-12-31T12:29:12.300662+00:00",
+     "odcisk": "8749d38609430a6a710b",
+     "grupa": "krypto",
+     "link": "https://twitter.com/Capitalflowia/status/2138613438091776234"
     }
    },
    "posty": [
@@ -541,15 +547,13 @@
      "kiedy": "2026-12-31T10:32:02.222041+00:00",
      "co": "regiony",
      "link": "https://twitter.com/Capitalflowia/status/2138583950389862445"
+    },
+    {
+     "kiedy": "2026-12-31T12:29:12.300643+00:00",
+     "co": "strach",
+     "link": "https://twitter.com/Capitalflowia/status/2138613438091776234"
     }
-   ],
-   "zamiar": {
-    "tekst": "🇬🇧 Crypto mood: 10/100, a month ago 19. Panic selling is a classic way to lose money.\n🇵🇱 Nastroje w krypto: 10/100, miesiąc temu 19. Sprzedaż w panice to klasyczny sposób na stratę.\n\n30.12.2026 · Not investment advice · To nie porada inwestycyjna\n#Crypto #Kryptowaluty",
-    "kiedy": "2026-12-31T12:29:08.228030+00:00",
-    "co": "strach",
-    "odcisk": "8749d38609430a6a710b",
-    "grupa": "krypto"
-   }
+   ]
   },
   "instagram": {
    "tematy": {
@@ -863,7 +867,7 @@
  "buffer": {
   "2026-12-29": 84,
   "2026-12-30": 44,
-  "2026-12-31": 27
+  "2026-12-31": 28
  },
  "trwa": {
   "6b3637166fcef7f14c7cade4": {
