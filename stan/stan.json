@@ -217,6 +217,12 @@
      "odcisk": "094bdd8de450a22a56ee",
      "grupa": "gospodarka",
      "link": "https://t.me/capitalflowia/94"
+    },
+    "slowko": {
+     "kiedy": "2026-12-31T11:05:49.457566+00:00",
+     "odcisk": "b0837598fc499cc01227",
+     "grupa": "nauka",
+     "link": "https://t.me/capitalflowia/96"
     }
    },
    "posty": [
@@ -346,15 +352,13 @@
      "kiedy": "2026-12-31T10:12:39.387633+00:00",
      "co": "bezrobocie",
      "link": "https://t.me/capitalflowia/94"
+    },
+    {
+     "kiedy": "2026-12-31T11:05:49.457553+00:00",
+     "co": "slowko",
+     "link": "https://t.me/capitalflowia/96"
     }
-   ],
-   "zamiar": {
-    "tekst": "🇬🇧 Interest rate: the price of money set by a central bank. Loans and deposits follow it. Example: 3.75% (is the main rate in Poland now).\n💡 When it falls, loan payments usually get smaller and deposits pay less.\n\n🇵🇱 Stopa procentowa: cena pieniądza, którą ustala bank centralny. Podążają za nią kredyty i lokaty. Przykład: 3,75% (wynosi teraz główna stopa w Polsce).\n💡 Gdy spada, raty zwykle maleją, a lokaty dają mniej.\n\n📅 31.12.2026\nNot investment advice · To nie porada inwestycyjna\n\n#FinancialLiteracy #EdukacjaFinansowa #Investing #Finanse #MoneyTips\n\n🌐 CapitalFlowAI\nInstagram | X | Discord",
-    "kiedy": "2026-12-31T11:05:47.298658+00:00",
-    "co": "slowko",
-    "odcisk": "b0837598fc499cc01227",
-    "grupa": "nauka"
-   }
+   ]
   },
   "x": {
    "tematy": {
