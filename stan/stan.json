@@ -370,6 +370,12 @@
      "odcisk": "0590911628dde40afcfb",
      "grupa": "przeplywy",
      "link": "https://twitter.com/Capitalflowia/status/2138356452079120817"
+    },
+    "etf-krypto": {
+     "kiedy": "2026-12-31T07:18:27.294686+00:00",
+     "odcisk": "8749d38609430a6a710b",
+     "grupa": "krypto",
+     "link": "https://twitter.com/Capitalflowia/status/2138535235507666991"
     }
    },
    "posty": [
@@ -437,15 +443,13 @@
      "kiedy": "2026-12-30T19:28:03.020624+00:00",
      "co": "sektory",
      "link": "https://twitter.com/Capitalflowia/status/2138356452079120817"
+    },
+    {
+     "kiedy": "2026-12-31T07:18:27.294668+00:00",
+     "co": "etf-krypto",
+     "link": "https://twitter.com/Capitalflowia/status/2138535235507666991"
     }
-   ],
-   "zamiar": {
-    "tekst": "🇬🇧 US crypto ETFs: +$84M on Dec 30, −$2.31B over 22 sessions. Big flows can move prices.\n🇵🇱 ETF-y na krypto w USA: +84 mln $ (30 gru), −2,31 mld $ przez 22 sesji. To może ruszyć cenami.\n\n30.12.2026 · Not investment advice · To nie porada inwestycyjna\n#Crypto #Kryptowaluty",
-    "kiedy": "2026-12-31T07:18:23.624691+00:00",
-    "co": "etf-krypto",
-    "odcisk": "8749d38609430a6a710b",
-    "grupa": "krypto"
-   }
+   ]
   },
   "instagram": {
    "tematy": {
@@ -694,6 +698,6 @@
  "buffer": {
   "2026-12-29": 84,
   "2026-12-30": 44,
-  "2026-12-31": 2
+  "2026-12-31": 3
  }
 }
