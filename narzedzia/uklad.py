@@ -53,7 +53,7 @@ LINKI = {'CapitalFlowAI': 'https://' + STRONA, 'Instagram': 'https://www.instagr
 def _pierwsze(w):
     """Dzieli wiersz po pierwszym zdaniu. Skroty (r., mld., U.S.) nie koncza zdania."""
     for m in re.finditer(r'[.!?](?=\s+[^a-ząćęłńóśźż\s])', w):
-        if not re.search(r'(?:\b(?:\w|mld|mln|tys|proc|np|vs|godz|St|No|Inc))\.$', w[:m.end()]):
+        if not re.search(r'(?:\b(?:\w|mld|mln|tys|proc|np|vs|ws|św|im|dr|prof|ok|min|godz|St|No|Inc|Mr|Dr|Sen|Gov))\.$', w[:m.end()]):
             return w[:m.end()], w[m.end():]
     return w, ''
 

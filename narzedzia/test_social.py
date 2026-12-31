@@ -227,6 +227,7 @@ if __name__ == '__main__':
     for p in S.PLAN:
         assert not S.zly_tekst(p, PRAWDZIWE['uklad'].PORTALE[p]('ropa', X)) and not S.zly_tekst(p, PRAWDZIWE['nowina'].tekst(N_, p)), p
         assert S.zly_tekst(p, PRAWDZIWE['uklad'].PORTALE[p]('ropa', {**X, 'en': 'None', 'xen': 'nan'})) and S.zly_tekst(p, 'bez zastrzezenia'), p
+    assert uklad._pierwsze('Spotkanie ws. Iranu dzis. Potem') == ('Spotkanie ws. Iranu dzis.', ' Potem'), 'skrot konczy zdanie'
     # wiadomosci ze strony: wybor i teksty na prawdziwym ukladzie danych
     ZS, t_ = ZE_STRONY, dt.datetime(2026, 12, 31, 9, tzinfo=dt.timezone.utc)
     W = lambda id_, temat='fed', tyt='Fed signals more rate hikes', zm=-1.2, sila=1, **k: {'temat': temat, 't0': '2026-12-31T05:00Z', 'red': 5, 'id': id_, 'en_tytul': tyt, 'pl_tytul': 'Iraq i Fed', 'en': 'A.', 'pl': 'B.', 'foto': 'a-1', 'r': {'spx': {'zm': zm, 'sila': sila, 's': 1, 'h': 3.2}}, **k}
