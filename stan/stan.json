@@ -416,6 +416,12 @@
      "odcisk": "8749d38609430a6a710b",
      "grupa": "krypto",
      "link": "https://twitter.com/Capitalflowia/status/2138535235507666991"
+    },
+    "regiony": {
+     "kiedy": "2026-12-31T10:32:02.222062+00:00",
+     "odcisk": "dd7790deac2d4d9f2974",
+     "grupa": "przeplywy",
+     "link": "https://twitter.com/Capitalflowia/status/2138583950389862445"
     }
    },
    "posty": [
@@ -501,15 +507,13 @@
      "co": "2026-12-31-0743-us-puts-a-15-tariff-on-refined-copper-fr",
      "link": "https://twitter.com/Capitalflowia/status/2138579104274256220",
      "nowina": 1
+    },
+    {
+     "kiedy": "2026-12-31T10:32:02.222041+00:00",
+     "co": "regiony",
+     "link": "https://twitter.com/Capitalflowia/status/2138583950389862445"
     }
-   ],
-   "zamiar": {
-    "tekst": "🇬🇧 Stock funds, 5 sessions. Most money in: India (+$114M). Out: Japan (−$54M).\n🇵🇱 Fundusze akcji, 5 sesji. Najwięcej wpłynęło: Indie (+114 mln $). Odpłynęło: Japonia (−54 mln $).\n\n30.12.2026 · Not investment advice · To nie porada inwestycyjna\n#ETF #Inwestowanie",
-    "kiedy": "2026-12-31T10:31:56.917463+00:00",
-    "co": "regiony",
-    "odcisk": "dd7790deac2d4d9f2974",
-    "grupa": "przeplywy"
-   }
+   ]
   },
   "instagram": {
    "tematy": {
@@ -796,7 +800,7 @@
  "buffer": {
   "2026-12-29": 84,
   "2026-12-30": 44,
-  "2026-12-31": 19
+  "2026-12-31": 20
  },
  "trwa": {
   "6b361d3e897ea29066f9dff2": {
