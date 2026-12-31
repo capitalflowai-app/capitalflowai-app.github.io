@@ -33,10 +33,10 @@
      "link": "https://t.me/capitalflowia/7"
     },
     "etf-krypto": {
-     "kiedy": "2026-12-28T17:55:00+00:00",
-     "odcisk": "005551d525660e589321",
+     "kiedy": "2026-12-31T13:03:54.234133+00:00",
+     "odcisk": "8749d38609430a6a710b",
      "grupa": "krypto",
-     "link": "https://t.me/capitalflowia/20"
+     "link": "https://t.me/capitalflowia/102"
     },
     "rezerwy-walut": {
      "kiedy": "2026-12-28T17:53:00+00:00",
@@ -375,15 +375,13 @@
      "link": "https://t.me/capitalflowia/100",
      "nowina": 1,
      "strona": 1
+    },
+    {
+     "kiedy": "2026-12-31T13:03:54.234114+00:00",
+     "co": "etf-krypto",
+     "link": "https://t.me/capitalflowia/102"
     }
-   ],
-   "zamiar": {
-    "tekst": "🇬🇧 US crypto ETFs on Dec 30: +$84M in one day. Over 22 sessions: −$2.31B.\n💡 These funds buy coins when money comes in and sell them when it leaves. Big flows can move the price.\n\n🇵🇱 ETF-y na krypto w USA, 30 gru: +84 mln USD w jeden dzień. Bilans z 22 sesji: −2,31 mld USD.\n💡 Te fundusze kupują monety, gdy pieniądze napływają, i sprzedają je, gdy odpływają. To może ruszyć ceną.\n\n📅 30.12.2026\nNot investment advice · To nie porada inwestycyjna\n\n#Crypto #Kryptowaluty #Bitcoin #ETF #Ethereum\n\n🌐 CapitalFlowAI\nInstagram | X | Discord",
-    "kiedy": "2026-12-31T13:03:51.626848+00:00",
-    "co": "etf-krypto",
-    "odcisk": "8749d38609430a6a710b",
-    "grupa": "krypto"
-   }
+   ]
   },
   "x": {
    "tematy": {
