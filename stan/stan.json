@@ -494,6 +494,12 @@
      "odcisk": "acad85623cdd02f03dfd",
      "grupa": "stopy",
      "link": "https://www.instagram.com/p/DhlA1XnlDw7/"
+    },
+    "rezerwy": {
+     "kiedy": "2026-12-31T07:18:43.131465+00:00",
+     "odcisk": "d10270fb1603578577e8",
+     "grupa": "waluty",
+     "link": "6b3601c8bb0f54f22dba7c09"
     }
    },
    "posty": [
@@ -540,6 +546,11 @@
      "kiedy": "2026-12-30T15:49:56.735694+00:00",
      "co": "stopy",
      "link": "https://www.instagram.com/p/DhlA1XnlDw7/"
+    },
+    {
+     "kiedy": "2026-12-31T07:18:43.131459+00:00",
+     "co": "rezerwy",
+     "link": "6b3601c8bb0f54f22dba7c09"
     }
    ],
    "relacje": {
@@ -561,13 +572,6 @@
     ],
     "czeka": [],
     "zle": 0
-   },
-   "zamiar": {
-    "tekst": "🇬🇧 China holds $3,738B in reserves. The biggest change in 12 months: Japan, −$190.1B.\n💡 Big reserves help a country defend its currency in a crisis, and with it the savings people hold in it.\n\n🇵🇱 Chiny: 3 738 mld USD rezerw. Największa zmiana przez 12 miesięcy: Japonia, −190,1 mld USD.\n💡 Duże rezerwy pomagają bronić waluty w kryzysie, a razem z nią oszczędności, które ludzie w niej trzymają.\n\n📅 11.2026\ncapitalflowai-app.github.io\nNot investment advice · To nie porada inwestycyjna\n\n📲 X + Telegram: @capitalflowia · Discord: discord.gg/Tf5AcJsfjF\n#CentralBanks #Gospodarka #Gold #Waluty #Economy",
-    "kiedy": "2026-12-31T07:18:30.563784+00:00",
-    "co": "rezerwy",
-    "odcisk": "d10270fb1603578577e8",
-    "grupa": "waluty"
    }
   },
   "discord": {
@@ -702,6 +706,13 @@
  "buffer": {
   "2026-12-29": 84,
   "2026-12-30": 44,
-  "2026-12-31": 3
+  "2026-12-31": 4
+ },
+ "trwa": {
+  "6b3601c8bb0f54f22dba7c09": {
+   "portal": "instagram",
+   "co": "rezerwy",
+   "kiedy": "2026-12-31T07:18:43.131444+00:00"
+  }
  }
 }
