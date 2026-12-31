@@ -672,7 +672,7 @@
      "kiedy": "2026-12-31T15:37:23.740871+00:00",
      "odcisk": "a51b8c65119f7ba98b3a",
      "grupa": "stopy",
-     "link": "6b3676a9e2ea5b48365ce21f"
+     "link": "https://www.instagram.com/p/DhnkMViEXG4/"
     }
    },
    "posty": [
@@ -741,7 +741,7 @@
     {
      "kiedy": "2026-12-31T15:37:23.740865+00:00",
      "co": "inflacja",
-     "link": "6b3676a9e2ea5b48365ce21f"
+     "link": "https://www.instagram.com/p/DhnkMViEXG4/"
     }
    ],
    "relacje": {
@@ -971,13 +971,6 @@
  "buffer": {
   "2026-12-29": 84,
   "2026-12-30": 44,
-  "2026-12-31": 43
- },
- "trwa": {
-  "6b3676a9e2ea5b48365ce21f": {
-   "portal": "instagram",
-   "co": "inflacja",
-   "kiedy": "2026-12-31T15:37:23.740840+00:00"
-  }
+  "2026-12-31": 44
  }
 }
