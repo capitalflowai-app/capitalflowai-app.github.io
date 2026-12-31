@@ -696,7 +696,15 @@
      "co": "sektory",
      "link": "https://discord.com/channels/1447949591860482151/1448260251617984542/1587883671078174932"
     }
-   ]
+   ],
+   "zamiar": {
+    "tekst": "🇬🇧 US crypto ETFs on Dec 30: +$84M in one day. Over 22 sessions: −$2.31B.\n💡 These funds buy coins when money comes in and sell them when it leaves. Big flows can move the price.\n\n🇵🇱 ETF-y na krypto w USA, 30 gru: +84 mln USD w jeden dzień. Bilans z 22 sesji: −2,31 mld USD.\n💡 Te fundusze kupują monety, gdy pieniądze napływają, i sprzedają je, gdy odpływają. To może ruszyć ceną.\n\n📅 30.12.2026\nhttps://capitalflowai-app.github.io\nNot investment advice · To nie porada inwestycyjna\n\n📲 https://instagram.com/capitalflowia · https://x.com/capitalflowia · https://t.me/capitalflowia\n#Crypto #Kryptowaluty #Bitcoin #ETF #Ethereum",
+    "kiedy": "2026-12-31T07:36:56.416786+00:00",
+    "co": "etf-krypto",
+    "odcisk": "8749d38609430a6a710b",
+    "grupa": "krypto",
+    "wszyscy": 1
+   }
   }
  },
  "bledy": {},
