@@ -784,6 +784,12 @@
      "odcisk": "dd7790deac2d4d9f2974",
      "grupa": "przeplywy",
      "link": "https://discord.com/channels/1447949591860482151/1448260251617984542/1588151392395075716"
+    },
+    "strach": {
+     "kiedy": "2026-12-31T14:07:01.253120+00:00",
+     "odcisk": "8749d38609430a6a710b",
+     "grupa": "krypto",
+     "link": "https://discord.com/channels/1447949591860482151/1448260251617984542/1588196780313411696"
     }
    },
    "posty": [
@@ -874,16 +880,13 @@
      "kiedy": "2026-12-31T11:06:38.928236+00:00",
      "co": "regiony",
      "link": "https://discord.com/channels/1447949591860482151/1448260251617984542/1588151392395075716"
+    },
+    {
+     "kiedy": "2026-12-31T14:07:01.253103+00:00",
+     "co": "strach",
+     "link": "https://discord.com/channels/1447949591860482151/1448260251617984542/1588196780313411696"
     }
-   ],
-   "zamiar": {
-    "tekst": "🇬🇧 The crypto mood index is at 10 out of 100. A month ago: 19. The lower the number, the more fear.\n💡 Many people buy when everyone is greedy and sell in a panic. That is how money is often lost.\n\n🇵🇱 Wskaźnik nastroju w krypto: 10 na 100. Miesiąc temu: 19. Im niżej, tym więcej strachu.\n💡 Wielu ludzi kupuje, gdy wszyscy są chciwi, a sprzedaje w panice. Tak często traci się pieniądze.\n\n📅 30.12.2026\nhttps://capitalflowai-app.github.io\nNot investment advice · To nie porada inwestycyjna\n\n📲 https://instagram.com/capitalflowia · https://x.com/capitalflowia · https://t.me/capitalflowia\n#Crypto #Kryptowaluty #Bitcoin #FearAndGreed #Investing",
-    "kiedy": "2026-12-31T14:06:58.149725+00:00",
-    "co": "strach",
-    "odcisk": "8749d38609430a6a710b",
-    "grupa": "krypto",
-    "wszyscy": 1
-   }
+   ]
   }
  },
  "bledy": {},
