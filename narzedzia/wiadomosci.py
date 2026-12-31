@@ -136,7 +136,7 @@ FOTO_M = [(re.compile(w, re.I), f) for w, f in (
 WZ = [(t[0], re.compile(t[3], re.I)) for t in TEMATY]
 TEM_WZ = dict(WZ)
 OGOLNE = frozenset('us usa trump american president government world market stock price official minister country state national international report global china'.split())
-ODRZUC = re.compile(r'\bnba\b|\bnfl\b|\bmlb\b|\bnhl\b|\bncaa\b|warriors|lakers|celtics|playoff|touchdown|quarterback|free agent|james bond|horoscope|recipe|silver alert|\bobituar|lottery|\bmovie\b|\bnetflix\b|celebrity|'
+ODRZUC = re.compile(r'\bnba\b|\bnfl\b|\bmlb\b|\bnhl\b|\bncaa\b|warriors|lakers|celtics|playoff|touchdown|quarterback|free agent|james bond|horoscope|recipe|silver alert|\bobituar|lottery|\bmovies?\b|box office|\bfilms?\b|\bnetflix\b|celebrity|'
                     r'price prediction|should you buy|stocks? to (?:buy|watch)|best (?:stocks|crypto)|\btop \d+\b|\d+ (?:reasons|things|stocks|ways)|\bhow to\b|here.s (?:why|what|how)|\bopinion\b|editorial|letters?:|\bpodcast\b|'
                     r'check (?:rates|price)|rates? of (?:24k|22k)|gold rate today|price today|press release|class action|shareholder alert|investor alert|law firm|market (?:size|report|share|research|forecast)|\bcagr\b|webinar|sponsored|'
                     r'\bquiz\b|\bphotos?:|\bwatch:|\bvideo:|year in review|biggest stories|of the year|in pictures|\bcricket\b|premier league|\bsoccer\b|football', re.I)
@@ -172,7 +172,7 @@ SYSTEM = ('Jesteś redaktorem serwisu o rynkach. Dostajesz tytuły artykułów r
 PUSTE = re.compile(r'\bnie (?:podano|ujawniono|są znane)\b|\bbrak (?:dalszych |innych |dodatkowych )?(?:informacji|szczegółów)\b|\bno (?:further |other |additional |specific )?(?:details|information)\b|\bnot (?:been )?(?:provided|disclosed|specified|released)\b|\bremains? unclear\b', re.I)
 BYLY = re.compile(r'\bformer\b|\bex-|\bby(?:ły|łego|łemu|łym|ła|łej|łą|li|łych)\s+(?:wice)?(?:prezyden|premier|szef|minist|dyrek|sekret|dorad|przewodnicz|gubern|prezes|sędzi)\w*', re.I)
 KALKI = tuple((re.compile(r'\b' + a + r'\b', re.I), b) for a, b in (
-    ('w kubie', 'na Kubie'), ('hormuz', 'Ormuz'), ('tanker', 'tankowiec'), ('tankera', 'tankowca'), ('tankerowi', 'tankowcowi'), ('tankerem', 'tankowcem'), ('tankerze', 'tankowcu'), ('tankery', 'tankowce'), ('tankerów', 'tankowców'), ('tankerom', 'tankowcom'),
+    ('w kubie', 'na Kubie'), ('iraq', 'Irak'), ('houthis?', 'Huti'), ('hormuz', 'Ormuz'), ('tanker', 'tankowiec'), ('tankera', 'tankowca'), ('tankerowi', 'tankowcowi'), ('tankerem', 'tankowcem'), ('tankerze', 'tankowcu'), ('tankery', 'tankowce'), ('tankerów', 'tankowców'), ('tankerom', 'tankowcom'),
     ('tankerami', 'tankowcami'), ('tankerach', 'tankowcach'), ('minuty (?:z posiedzenia )?fed', 'zapis dyskusji Fed'), ('minut (?:z posiedzenia )?fed', 'zapisu dyskusji Fed'), ('minutami (?:z posiedzenia )?fed', 'zapisem dyskusji Fed'), ('minutach (?:z posiedzenia )?fed', 'zapisie dyskusji Fed')))
 
 
