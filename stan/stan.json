@@ -235,6 +235,12 @@
      "odcisk": "f8ce7017bf62a9258e17",
      "grupa": "gospodarka",
      "link": "https://t.me/capitalflowia/104"
+    },
+    "place": {
+     "kiedy": "2026-12-31T16:29:49.435970+00:00",
+     "odcisk": "c2ecc795b086db13cc58",
+     "grupa": "gospodarka",
+     "link": "https://t.me/capitalflowia/110"
     }
    },
    "posty": [
@@ -403,15 +409,13 @@
      "link": "https://t.me/capitalflowia/108",
      "nowina": 1,
      "strona": 1
+    },
+    {
+     "kiedy": "2026-12-31T16:29:49.435950+00:00",
+     "co": "place",
+     "link": "https://t.me/capitalflowia/110"
     }
-   ],
-   "zamiar": {
-    "tekst": "🇬🇧 Wages in Poland rose 6.3% in a year and prices 3.5%. In 4 of 12 places shown prices rose faster than wages.\n💡 A raise smaller than inflation means you can really buy less than a year ago.\n\n🇵🇱 Płace w Polsce wzrosły przez rok o 6,3%, a ceny o 3,5%. W 4 z 12 pokazanych miejsc ceny rosły szybciej niż płace.\n💡 Podwyżka niższa niż inflacja oznacza, że naprawdę można kupić mniej niż rok temu.\n\n📅 Q3 2026\nNot investment advice · To nie porada inwestycyjna\n\n#Wages #Zarobki #Inflation #Praca #Economy\n\n🌐 CapitalFlowAI\nInstagram | X | Discord",
-    "kiedy": "2026-12-31T16:29:47.234022+00:00",
-    "co": "place",
-    "odcisk": "c2ecc795b086db13cc58",
-    "grupa": "gospodarka"
-   }
+   ]
   },
   "x": {
    "tematy": {
