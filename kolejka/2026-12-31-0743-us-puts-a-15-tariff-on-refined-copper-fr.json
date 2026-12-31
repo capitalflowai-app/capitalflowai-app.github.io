@@ -1,0 +1,35 @@
+{
+ "czas": "2026-12-31T07:43:22.111918+00:00",
+ "flagi": [
+  "us"
+ ],
+ "en": {
+  "tytul": "US puts a 15% tariff on refined copper from January 1",
+  "punkty": [
+   "Trump signed the decision on Wednesday, December 30.",
+   "A year after the start, the rate doubles to 30%.",
+   "Copper prices jumped after the news."
+  ],
+  "dlaczego": "Copper is in cables, homes, cars and electronics. A tariff is a tax on imports, so companies may pass part of the cost on to buyers.",
+  "tekst": "The US is putting a 15% tariff on imported refined copper, the pure metal used to make wires. Copper prices jumped after the news."
+ },
+ "pl": {
+  "tytul": "USA: 15% cła na miedź rafinowaną od 1 stycznia",
+  "punkty": [
+   "Trump podpisał decyzję w środę, 30 grudnia.",
+   "Rok po starcie stawka rośnie dwukrotnie, do 30%.",
+   "Po tej wiadomości ceny miedzi mocno skoczyły."
+  ],
+  "dlaczego": "Miedź jest w kablach, domach, autach i elektronice. Cło to podatek od importu, więc firmy mogą przerzucić część kosztu na kupujących.",
+  "tekst": "USA nakładają 15% cła na import miedzi rafinowanej, czyli czystego metalu, z którego robi się przewody. Ceny miedzi po tej wiadomości skoczyły."
+ },
+ "hasztagi": [
+  "Copper",
+  "Miedź",
+  "Tariffs",
+  "Cła",
+  "Commodities"
+ ],
+ "data": "2026-12-31",
+ "wszyscy": false
+}
