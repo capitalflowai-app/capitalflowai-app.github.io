@@ -1,4 +1,4 @@
-{"v": 1, "at": "2026-12-31T12:37:39+00:00",
+{"v": 1, "at": "2026-12-31T14:43:51+00:00",
 "p": {
 "aukcje/last/*/accepted_bln": {"w": 100},
 "aukcje/last/*/btc": {"w": 100},
@@ -1403,7 +1403,7 @@
 "rwa/issuer/p/*/np": {"w": 3},
 "rwa/issuer/p/*/nx": {"w": 7},
 "rwa/issuer/p/*/oz": {"w": 7},
-"rwa/issuer/p/*/pkt": {"w": 5},
+"rwa/issuer/p/*/pkt": {"w": 7},
 "rwa/issuer/p/*/px": {"w": 7},
 "rwa/issuer/p/*/px_at": {"w": 7},
 "rwa/issuer/p/*/read": {"w": 100},
@@ -1413,7 +1413,7 @@
 "rwa/issuer/p/*/v": {"w": 100},
 "rwa/issuer/p/*/vb": {"w": 100},
 "rwa/issuer/p/*/zakres": {"w": 29},
-"rwa/issuer/p/*/zr": {"w": 5},
+"rwa/issuer/p/*/zr": {"w": 7},
 "rwa/issuer/seg/*/n": {"w": 100},
 "rwa/issuer/seg/*/v": {"w": 100},
 "rwa/onchain/p/*/full": {"w": 100},
