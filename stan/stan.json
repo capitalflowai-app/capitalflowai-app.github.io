@@ -466,15 +466,15 @@
      "kiedy": "2026-12-31T07:18:27.294668+00:00",
      "co": "etf-krypto",
      "link": "https://twitter.com/Capitalflowia/status/2138535235507666991"
+    },
+    {
+     "kiedy": "2026-12-31T08:41:42.468386+00:00",
+     "co": "2026-12-30-strona-ormuz-4833a72984-trump-calls-cabinet-meeting-on-iran-before-n",
+     "link": "https://twitter.com/Capitalflowia/status/2138556186551001443",
+     "nowina": 1,
+     "strona": 1
     }
-   ],
-   "zamiar": {
-    "tekst": "🇬🇧 Trump calls cabinet meeting on Iran before new Congress\n🇵🇱 Trump zwołuje spotkanie kabinetu ws. Iranu przed nowym Kongresem\n\n31.12.2026 · Not investment advice · To nie porada inwestycyjna\n#Oil #Geopolitics",
-    "kiedy": "2026-12-31T08:41:38.292258+00:00",
-    "co": "2026-12-30-strona-ormuz-4833a72984-trump-calls-cabinet-meeting-on-iran-before-n",
-    "nowina": 1,
-    "strona": 1
-   }
+   ]
   },
   "instagram": {
    "tematy": {
@@ -747,7 +747,7 @@
  "buffer": {
   "2026-12-29": 84,
   "2026-12-30": 44,
-  "2026-12-31": 8
+  "2026-12-31": 9
  },
  "trwa": {
   "6b3601c8bb0f54f22dba7c09": {
