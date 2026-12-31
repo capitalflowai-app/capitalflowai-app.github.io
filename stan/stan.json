@@ -732,11 +732,15 @@
      "6b363723897ea290660513a5",
      "6b36372f1ce30ac4b76c9cd4"
     ],
-    "czeka": [
-     "6b363723897ea290660513a5",
-     "6b36372f1ce30ac4b76c9cd4"
-    ],
+    "czeka": [],
     "zle": 0
+   },
+   "zamiar": {
+    "tekst": "🇬🇧 Prices in November compared with a year earlier. US: 3.7%, Euro area: 3.7%.\n💡 Savings that grow more slowly than prices buy less every year.\n\n🇵🇱 Ceny, listopad 2026, w porównaniu z tym samym miesiącem rok wcześniej. USA: 3,7%, strefa euro: 3,7%.\n💡 Oszczędności, które rosną wolniej niż ceny, co roku kupują mniej.\n\n📅 11.2026\ncapitalflowai-app.github.io\nNot investment advice · To nie porada inwestycyjna\n\n📲 X + Telegram: @capitalflowia · Discord: discord.gg/Tf5AcJsfjF\n#Inflation #Inflacja #Savings #Oszczędzanie #Economy",
+    "kiedy": "2026-12-31T15:37:10.548813+00:00",
+    "co": "inflacja",
+    "odcisk": "a51b8c65119f7ba98b3a",
+    "grupa": "stopy"
    }
   },
   "discord": {
@@ -917,6 +921,6 @@
  "buffer": {
   "2026-12-29": 84,
   "2026-12-30": 44,
-  "2026-12-31": 35
+  "2026-12-31": 37
  }
 }
