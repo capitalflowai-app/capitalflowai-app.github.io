@@ -1,0 +1,36 @@
+{
+ "czas": "2026-12-31T16:43:20.075883+00:00",
+ "flagi": [
+  "us",
+  "cn"
+ ],
+ "en": {
+  "tytul": "US bans Chinese cars until at least 2042",
+  "punkty": [
+   "Trump signed the law on Wednesday. It can be extended later.",
+   "It covers import, production and sale, also for cars linked to Russia, Iran and North Korea.",
+   "US lawmakers cite security and jobs. China objects."
+  ],
+  "dlaczego": "Less competition can mean fewer cheap cars for US buyers. Chinese makers may look harder for customers elsewhere, including Europe.",
+  "tekst": "The US has closed its market to Chinese cars by law. Tariffs above 100% were already keeping most of them out."
+ },
+ "pl": {
+  "tytul": "USA zakazują chińskich aut co najmniej do 2042 roku",
+  "punkty": [
+   "Trump podpisał ustawę w środę. Zakaz można później przedłużyć.",
+   "Obejmuje import, produkcję i sprzedaż, także aut powiązanych z Rosją, Iranem i Koreą Północną.",
+   "Politycy w USA mówią o bezpieczeństwie i miejscach pracy. Chiny protestują."
+  ],
+  "dlaczego": "Mniejsza konkurencja może oznaczać mniej tanich aut dla kupujących w USA. Chińskie firmy mogą mocniej szukać klientów gdzie indziej, także w Europie.",
+  "tekst": "USA zamknęły swój rynek dla chińskich aut ustawą. Już wcześniej większość z nich zatrzymywały cła powyżej 100%."
+ },
+ "hasztagi": [
+  "China",
+  "Chiny",
+  "Cars",
+  "Motoryzacja",
+  "Trade"
+ ],
+ "data": "2026-12-31",
+ "wszyscy": false
+}
