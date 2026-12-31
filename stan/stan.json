@@ -726,6 +726,12 @@
      "odcisk": "8749d38609430a6a710b",
      "grupa": "krypto",
      "link": "https://discord.com/channels/1447949591860482151/1448260251617984542/1588098626167640094"
+    },
+    "regiony": {
+     "kiedy": "2026-12-31T11:06:38.928254+00:00",
+     "odcisk": "dd7790deac2d4d9f2974",
+     "grupa": "przeplywy",
+     "link": "https://discord.com/channels/1447949591860482151/1448260251617984542/1588151392395075716"
     }
    },
    "posty": [
@@ -811,15 +817,13 @@
      "link": "https://discord.com/channels/1447949591860482151/1448260251617984542/1588146543268208772",
      "nowina": 1,
      "strona": 1
+    },
+    {
+     "kiedy": "2026-12-31T11:06:38.928236+00:00",
+     "co": "regiony",
+     "link": "https://discord.com/channels/1447949591860482151/1448260251617984542/1588151392395075716"
     }
-   ],
-   "zamiar": {
-    "tekst": "🇬🇧 Selected stock funds, from Dec 23 to Dec 30. Most money in: India, +$114M. Most money out: Japan, −$54M.\n💡 When money leaves a region, its stocks and currency often come under pressure.\n\n🇵🇱 Wybrane fundusze akcji, od 23 gru do 30 gru. Największy napływ: Indie, +114 mln USD. Największy odpływ: Japonia, −54 mln USD.\n💡 Gdy pieniądze odpływają z regionu, jego akcje i waluta często są pod presją.\n\n📅 30.12.2026\nhttps://capitalflowai-app.github.io\nNot investment advice · To nie porada inwestycyjna\n\n📲 https://instagram.com/capitalflowia · https://x.com/capitalflowia · https://t.me/capitalflowia\n#ETF #Inwestowanie #Investing #Giełda #StockMarket",
-    "kiedy": "2026-12-31T11:06:36.809102+00:00",
-    "co": "regiony",
-    "odcisk": "dd7790deac2d4d9f2974",
-    "grupa": "przeplywy"
-   }
+   ]
   }
  },
  "bledy": {},
