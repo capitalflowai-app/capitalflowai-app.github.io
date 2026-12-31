@@ -581,7 +581,14 @@
      "nowina": 1,
      "strona": 1
     }
-   ]
+   ],
+   "zamiar": {
+    "tekst": "🇬🇧 The dollar is 56.3% of world currency reserves, the euro 20.6%. Its swings touch loans everywhere.\n🇵🇱 Dolar to 56,3% rezerw walutowych świata, euro 20,6%. Jego wahania czuć w kredytach wszędzie.\n\nQ3 2026 · Not investment advice · To nie porada inwestycyjna\n#Dollar #Waluty",
+    "kiedy": "2026-12-31T15:17:50.607902+00:00",
+    "co": "rezerwy-walut",
+    "odcisk": "1e21186c6fe98dc9551e",
+    "grupa": "waluty"
+   }
   },
   "instagram": {
    "tematy": {
@@ -906,6 +913,6 @@
  "buffer": {
   "2026-12-29": 84,
   "2026-12-30": 44,
-  "2026-12-31": 32
+  "2026-12-31": 34
  }
 }
