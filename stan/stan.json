@@ -495,14 +495,14 @@
      "link": "https://twitter.com/Capitalflowia/status/2138556186551001443",
      "nowina": 1,
      "strona": 1
+    },
+    {
+     "kiedy": "2026-12-31T10:12:47.339739+00:00",
+     "co": "2026-12-31-0743-us-puts-a-15-tariff-on-refined-copper-fr",
+     "link": "https://twitter.com/Capitalflowia/status/2138579104274256220",
+     "nowina": 1
     }
-   ],
-   "zamiar": {
-    "tekst": "🇬🇧 US puts a 15% tariff on refined copper from January 1\n🇵🇱 USA: 15% cła na miedź rafinowaną od 1 stycznia\n\n31.12.2026 · Not investment advice · To nie porada inwestycyjna\n#Copper #Miedź",
-    "kiedy": "2026-12-31T10:12:42.509045+00:00",
-    "co": "2026-12-31-0743-us-puts-a-15-tariff-on-refined-copper-fr",
-    "nowina": 1
-   }
+   ]
   },
   "instagram": {
    "tematy": {
@@ -789,7 +789,7 @@
  "buffer": {
   "2026-12-29": 84,
   "2026-12-30": 44,
-  "2026-12-31": 16
+  "2026-12-31": 17
  },
  "trwa": {
   "6b361d3e897ea29066f9dff2": {
