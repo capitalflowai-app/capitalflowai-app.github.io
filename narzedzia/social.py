@@ -27,6 +27,9 @@ PLAN = {'telegram': {'okna': [(h, h + 1) for h in range(8, 23)], 'dzien': 10, 'p
         'discord': {'okna': [(8.5, 12), (12, 15), (15, 18), (18, 21.5)], 'dzien': 4, 'przerwa': 2, 'temat': 68, 'klucz': 'DISCORD_KEY'}}
 ZA_ZGODA = ('discord',)  # te portale czekaja na plik ZGODA
 NOWINY = {'x': {'dzien': 3, 'godz': (8, 22)}, 'instagram': {'dzien': 1, 'godz': (10, 16)}, 'discord': {'dzien': 2, 'godz': (8, 21)}}  # na Telegram wiadomosci wysyla od razu Mac
+# wiadomosci z dolu strony Global (ze_strony.py, Peter 31.12.2026): „dzien” liczy je razem z wiadomosciami z Maca, „co” to najmniej godzin miedzy nimi, „odstep” od kazdego innego posta
+STRONA = {'telegram': {'dzien': 3, 'godz': (9, 22), 'co': 3.5, 'odstep': .3}, 'x': {'dzien': 3, 'godz': (9, 22), 'co': 4, 'odstep': .7},
+          'instagram': {'dzien': 2, 'godz': (12, 21), 'co': 20, 'odstep': 1.5}, 'discord': {'dzien': 3, 'godz': (10, 21), 'co': 20, 'odstep': 1.5}}
 PILNE = {'dzien': 6, 'godz': (7, 23), 'wiek': 6}  # zrzuty wykresow od Petera: ida od razu, poza rytmem i limitem wiadomosci
 # darmowy Buffer: 600 zapytan na dobe i 1000 na kanal w 30 dni (dwa kanaly = 2000). Jeden post to okolo 3 zapytania, relacja 1. Blisko limitu postow jest mniej, zeby nigdy nie stanac.
 BUFOR = {'doba': 450, 'oszczednie': 1650, 'stop': 1900}
@@ -171,7 +174,8 @@ def mozna(p, s, zajete=()):
     o = okno(p, t)
     if not o or q.get('pauza', '') > teraz().isoformat() or zgoda(p) == set():
         return False
-    cz = [lok(x['kiedy']) for x in q['posty'] if not x.get('nowina')] + list(zajete)
+    # przez Buffera (X, Instagram) wiadomosc ze strony zajmuje miejsce jednego zwyklego posta, zeby nie przekroczyc darmowego limitu zapytan
+    cz = [lok(x['kiedy']) for x in q['posty'] if not x.get('nowina') or x.get('strona') and p in P.USLUGI] + list(zajete)
     return (not any(w_oknie(o, x, t.date()) for x in cz) and sum(x.date() == t.date() for x in cz) < limit(p, s)
             and all(abs((t - x).total_seconds()) > PLAN[p]['przerwa'] * 3600 for x in cz))
 
@@ -182,7 +186,7 @@ def nowina_dla(p, s):
         return
     t, q = teraz().astimezone(PL), s['portale'][p]
     dzis = [x for x in q['posty'] if x.get('nowina') and lok(x['kiedy']).date() == t.date()]
-    zwykle = NOWINY[p]['godz'][0] <= t.hour < NOWINY[p]['godz'][1] and sum(not x.get('pilne') for x in dzis) < NOWINY[p]['dzien'] and not any(godz_od(x['kiedy']) < 1.5 for x in q['posty'])
+    zwykle = NOWINY[p]['godz'][0] <= t.hour < NOWINY[p]['godz'][1] and sum(not x.get('pilne') and not x.get('strona') for x in dzis) < NOWINY[p]['dzien'] and not any(godz_od(x['kiedy']) < 1.5 for x in q['posty'])
     pilne = PILNE['godz'][0] <= t.hour < PILNE['godz'][1] and sum(bool(x.get('pilne')) for x in dzis) < PILNE['dzien']
     ok, w = zgoda(p), []
     for f in sorted(KOL.glob('*.json'), reverse=True):
@@ -197,6 +201,31 @@ def nowina_dla(p, s):
     return min(w, key=lambda x: (not x[1].get('pilne'), not x[1].get('wszyscy')), default=None)  # zrzut Petera, potem najwazniejsza, potem najnowsza
 
 
+def pora_strony(p, s):
+    """Czy portal moze teraz dostac wiadomosc z dolu strony Global (bez internetu)."""
+    c, q, t = STRONA[p], s['portale'][p], teraz().astimezone(PL)
+    if not limit(p, s) or zgoda(p) == set() or max(q.get('pauza', ''), q.get('strona', '')) > teraz().isoformat():
+        return False
+    return (c['godz'][0] <= t.hour < c['godz'][1] and sum(bool(x.get('nowina') and not x.get('pilne')) and lok(x['kiedy']).date() == t.date() for x in q['posty']) < c['dzien']
+            and not any(godz_od(x['kiedy']) < (c['co'] if x.get('strona') else c['odstep']) for x in q['posty']))
+
+
+def strona_dla(p, s, naprawde):
+    """Najwazniejsza swieza wiadomosc ze strony, ktorej ten portal jeszcze nie mial. Gdy zadna sie nie nadaje, nastepna proba za 45 minut."""
+    if not pora_strony(p, s):
+        return
+    import ze_strony
+    swoje = [x for x in s['portale'][p]['posty'] if x.get('strona')]
+    try:
+        n = ze_strony.wybierz([x['co'] for x in swoje] + [f.stem for f in KOL.glob('*.json')], {x['co'].split('-')[4] for x in swoje if godz_od(x['kiedy']) < 12})
+        if n and f'{n[0]}/{p}' not in s['bledy'] and (zgoda(p) is None or n[0] in zgoda(p)):
+            return n
+    except Exception as e:  # strona nie odpowiada: zwykle posty ida dalej
+        loguj(f'{p}: wiadomosci ze strony: {e}'[:240])
+    if naprawde:
+        s['portale'][p]['strona'] = (teraz() + dt.timedelta(minutes=45)).isoformat()
+
+
 def klucze():
     return {'telegram': bool(P.klucz('TELEGRAM_KEY')), 'buffer': bool(P.klucz('BUFFER_KEY')), 'discord': bool(P.klucz('DISCORD_KEY'))}
 
@@ -205,13 +234,13 @@ def pora():
     s = czytaj()
     if PROBA.exists() or any(not swieze(z) for z in (s.get('trwa') or {}).values()) or os.environ.get('GITHUB_ACTIONS') and s['klucze'].get('jest') != klucze():
         return True
-    return any(P.klucz(PLAN[p]['klucz']) and not stoi(p) and (s['portale'][p].get('zamiar') or mozna(p, s) or nowina_dla(p, s)) for p in PLAN)
+    return any(P.klucz(PLAN[p]['klucz']) and not stoi(p) and (s['portale'][p].get('zamiar') or mozna(p, s) or nowina_dla(p, s) or pora_strony(p, s)) for p in PLAN)
 
 
 # --- jeden przebieg ---
 def wpis(s, p, z, link):
     q = s['portale'][p]
-    q['posty'] = (q['posty'] + [{'kiedy': teraz().isoformat(), 'co': z['co'], 'link': link, **{y: 1 for y in ('nowina', 'pilne') if z.get(y)}}])[-80:]
+    q['posty'] = (q['posty'] + [{'kiedy': teraz().isoformat(), 'co': z['co'], 'link': link, **{y: 1 for y in ('nowina', 'pilne', 'strona') if z.get(y)}}])[-80:]
     if not z.get('nowina'):
         q['tematy'][z['co']] = {'kiedy': teraz().isoformat(), 'odcisk': z['odcisk'], 'grupa': z['grupa'], 'link': link}
     q.pop('pauza', None), q.pop('blad', None)
@@ -403,7 +432,7 @@ def przebieg(naprawde):
             if stoi(p) or naprawde and not (P.klucz(PLAN[p]['klucz']) and dokoncz(s, p)):
                 continue
             k, zajete = None, []
-            n = nowina_dla(p, s)
+            n = nowina_dla(p, s) or strona_dla(p, s, naprawde)
             if not n and not mozna(p, s):
                 continue
             try:
@@ -430,6 +459,8 @@ def przebieg(naprawde):
                         nowina.karty(d, plik)
                         gotowe[nr] = 1
                     t = nowina.tekst(d, p)
+                    if co := zly_tekst(p, t):
+                        raise ValueError(co)
                 except Exception as e:
                     s['bledy'][f'{nr}/{p}'] = {'ile': 1, 'od': teraz().isoformat(), 'kiedy': teraz().isoformat(), 'co': f'{type(e).__name__}: {e}'[:200]}
                     loguj(f'{p}: pominieta wiadomosc {nr}: {e}'[:240])
@@ -438,7 +469,7 @@ def przebieg(naprawde):
                 ob = [plik.with_name(f'{nr}.png'), plik.with_name(f'{nr}-pl.png')]
                 if naprawde:
                     wsz = p == 'discord' and bool(d.get('wszyscy') or {h.lower() for h in d.get('hasztagi') or []} & sens.KRYPTO)
-                    if wyslij(s, p, {'co': nr, 'nowina': 1, **({'wszyscy': 1} if wsz else {}), **({'pilne': 1} if d.get('pilne') else {})}, t, ob, k) and p == 'instagram':
+                    if wyslij(s, p, {'co': nr, 'nowina': 1, **({'wszyscy': 1} if wsz else {}), **{y: 1 for y in ('pilne', 'strona') if d.get(y)}}, t, ob, k) and p == 'instagram':
                         relacje(s, k, nr, ob, sens.DZIALY.get(d.get('dzial'), sens.DZIALY['nowina']))
                 else:
                     print(f'--- {p}: wiadomosc {nr}\n{t}')

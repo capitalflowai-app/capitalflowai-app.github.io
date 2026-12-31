@@ -4,11 +4,13 @@ Zrzut to wiadomosc z polem "obraz" (data:image/jpeg;base64,...), "wymiar" [szero
 """
 import datetime as dt
 
-import grafiki_telegram as g, sens, tematy as t, uklad
+import grafiki_telegram as g, sens, tematy as t, uklad, ze_strony
 
 
 def karty(d, plik):
     """d: tresc z wiadomosc.py plus "data" (RRRR-MM-DD). Nazw zrodel nie pokazujemy (Peter, 30.12.2026)."""
+    if d.get('strona'):
+        return ze_strony.karty(d, plik)
     if d.get('obraz'):
         return karty_zrzut(d, plik)
     dz = dt.date.fromisoformat(d['data'])
@@ -50,5 +52,5 @@ def tekst(d, portal):
         a, b = (f'{d[j]["tekst"]}\n🔼 {d[j]["punkty"][0]}\n🔽 {d[j]["punkty"][1]}' for j in ('en', 'pl'))
         s = f'🇬🇧 {a}\n\n🇵🇱 {b}\n\n' + uklad.koniec(portal, f'{dz}, {d["czas_wykresu"]}', h[:5])
         return uklad.linki_discord(s) if portal == 'discord' else s
-    s = f'🇬🇧 {d["en"]["tekst"]}\n\n🇵🇱 {d["pl"]["tekst"]}\n\n' + uklad.koniec(portal, dz, h[:5])
+    s = f'🇬🇧 {d["en"]["tekst"]}\n\n🇵🇱 {d["pl"]["tekst"]}\n\n' + uklad.koniec(portal, f'{dz}, {d["czas_cen"]}' if d.get('czas_cen') else dz, h[:5])
     return uklad.linki_discord(s) if portal == 'discord' else s

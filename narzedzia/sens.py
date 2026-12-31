@@ -120,7 +120,7 @@ STYL = """
 
 
 # Nazw zrodel nie pokazujemy (Peter, 30.12.2026). Wyjatek: drobny podpis na grafice tam, gdzie kaze licencja albo gdzie warunkow nie udalo sie sprawdzic.
-PODPIS = ('Binance Vision', 'CC BY', 'Alternative.me', 'European Central Bank', 'Europejski Bank Centralny', 'ECB', 'Eurostat', 'OECD', 'BIS', 'IMF', 'MFW', 'CoinGecko', 'ICI', 'TradingView')
+PODPIS = ('Binance Vision', 'CC BY', 'Alternative.me', 'European Central Bank', 'Europejski Bank Centralny', 'ECB', 'Eurostat', 'OECD', 'BIS', 'IMF', 'MFW', 'CoinGecko', 'ICI', 'TradingView', 'GDELT')
 
 
 def podpis(t):

@@ -8,6 +8,7 @@ os.environ['TELEGRAM_KEY'] = os.environ['BUFFER_KEY'] = os.environ['DISCORD_KEY'
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import portale as P, sens, social as S, uklad
 import nowina as _nowina
+import ze_strony as ZE_STRONY
 
 PRAWDZIWE = {'uklad': uklad, 'nowina': _nowina, 'sens': sens}  # symulacja podstawia wlasne, a uklady sprawdzamy na prawdziwych
 
@@ -137,6 +138,16 @@ def symulacja(ziarno, dni=14, awarie=True, zgoda='discord\n'):
                 plik.with_name(plik.name + q).write_bytes(b'x')
         sys.modules['relacja'] = types.SimpleNamespace(rysuj=lambda o, dzial: o)
         sys.modules['nowina'] = types.SimpleNamespace(karty=karty, tekst=lambda d, p: f'{d["tytul"]} {uklad.NIE_PORADA}')
+
+        def wybierz(byly, tematy=()):  # co 3 godziny nowa wiadomosc na stronie, czasem strona nie odpowiada
+            if psuj(.1):
+                raise ValueError('nie pobrano')
+            o = int(zegar[0].timestamp() // 10800)
+            for k in range(o, o - 4, -1):
+                n_ = f'2026-01-01-strona-tem{k % 4}-s{k}'
+                if n_ not in byly and f'tem{k % 4}' not in tematy:
+                    return n_, {'tytul': f's{k}', 'strona': 1}
+        sys.modules['ze_strony'] = types.SimpleNamespace(wybierz=wybierz)
         koniec = zegar[0] + dt.timedelta(days=dni)
         przerwa_od = zegar[0] + dt.timedelta(days=5)
         nr = 0
@@ -170,13 +181,18 @@ def symulacja(ziarno, dni=14, awarie=True, zgoda='discord\n'):
                 assert p == 'discord' and not zgoda.strip() or 'discord t' in zgoda or f'w{q}' in w_ and w_[f'w{q}'].minute <= 20, ('zrzut nie wyszedl od razu', p, q)
     grupy = {n: t['grupa'] for n, t in T.items()}
     for n, w in OZNACZONE:  # @everyone: zawsze krypto i najwazniejsze wiadomosci, nigdy reszta
-        assert w == (int(n[1:]) % 5 == 0 if n[0] == 'w' else grupy[n] == 'krypto'), ('oznaczenie', n, w)
+        assert w == (int(n[1:]) % 5 == 0 if n[0] == 'w' else n[0] != 's' and grupy[n] == 'krypto'), ('oznaczenie', n, w)
     return wyslane
 
 
 def sprawdz(w, opis, awarie):
     for p, x in w.items():
-        dane = [(c, t) for c, t in x if not t.startswith('w')]
+        dane = [(c, t) for c, t in x if t[0] not in 'ws']
+        ze_str = [c for c, t in x if t[0] == 's']
+        for a, b in zip(ze_str, ze_str[1:]):
+            assert (b - a).total_seconds() >= S.STRONA[p]['co'] * 3600 - 1, (opis, p, 'wiadomosci ze strony za czesto', a, b)
+        assert max(collections.Counter(c.astimezone(S.PL).date() for c in ze_str).values(), default=0) <= S.STRONA[p]['dzien'], (opis, p, 'za duzo wiadomosci ze strony')
+        assert awarie or len(ze_str) >= 7, (opis, p, 'za malo wiadomosci ze strony', len(ze_str))
         ile = collections.Counter(t for _, t in x)
         assert max(ile.values()) == 1, (opis, p, 'powtorka', ile.most_common(2))
         dni = collections.Counter(c.astimezone(S.PL).date() for c, _ in dane)
@@ -211,6 +227,18 @@ if __name__ == '__main__':
     for p in S.PLAN:
         assert not S.zly_tekst(p, PRAWDZIWE['uklad'].PORTALE[p]('ropa', X)) and not S.zly_tekst(p, PRAWDZIWE['nowina'].tekst(N_, p)), p
         assert S.zly_tekst(p, PRAWDZIWE['uklad'].PORTALE[p]('ropa', {**X, 'en': 'None', 'xen': 'nan'})) and S.zly_tekst(p, 'bez zastrzezenia'), p
+    # wiadomosci ze strony: wybor i teksty na prawdziwym ukladzie danych
+    ZS, t_ = ZE_STRONY, dt.datetime(2026, 12, 31, 9, tzinfo=dt.timezone.utc)
+    W = lambda id_, temat='fed', tyt='Fed signals more rate hikes', zm=-1.2, sila=1, **k: {'temat': temat, 't0': '2026-12-31T05:00Z', 'red': 5, 'id': id_, 'en_tytul': tyt, 'pl_tytul': 'Iraq i Fed', 'en': 'A.', 'pl': 'B.', 'foto': 'a-1', 'r': {'spx': {'zm': zm, 'sila': sila, 's': 1, 'h': 3.2}}, **k}
+    J_ = lambda *w: {'ceny': '2026-12-31T08:16Z', 'at': '2026-12-31T07:00Z', 'ryn': {'spx': ['Akcje USA', 'US stocks']}, 'tem': {k: ['F', 'F', 'Czemu.', 'Why.'] for k in ('fed', 'ormuz')}, 'w': list(w)}
+    n_, d_ = ZS.wybierz([], teraz=t_, j=J_(W('a1')))
+    assert n_ == '2026-12-31-strona-fed-a1-fed-signals-more-rate-hikes' and d_['pl']['tytul'] == 'Irak i Fed' and 'US stocks −1.2%' in d_['en']['tekst'] and 'Akcje USA −1,2%' in d_['pl']['tekst'], d_
+    for p in S.PLAN:
+        assert not S.zly_tekst(p, PRAWDZIWE['nowina'].tekst(d_, p)), p
+    for zle in (W('a', red=3), W('a', foto='fed'), W('a', sila=0), W('a', 'ormuz'), W('a', t0='2026-12-30T12:00Z'), W('a', tyt='Irandu Vaanam Box Office Success'), W('a', tyt='Trump announces HUGE swap'), W('a', tyt='US stocks rise on Fed')):
+        assert not ZS.wybierz([], teraz=t_, j=J_(zle)), zle
+    assert not ZS.wybierz([], teraz=t_, j=J_(W('a', tyt='Shares down after Fed minutes, oil drops'), {**W('b', red=1), 'r': {'ropa': {'zm': 3.2, 'sila': 2, 'h': 3}}})), 'sprzeczna z cena'
+    assert not ZS.wybierz([n_], teraz=t_, j=J_(W('a1'))) and not ZS.wybierz(['2026-12-31-0743-fed-signals-rate-hikes-ahead'], teraz=t_, j=J_(W('b'))) and not ZS.wybierz([], {'fed'}, teraz=t_, j=J_(W('b'))), 'powtorka'
     # zadnych nazw zrodel w tekstach; na grafice tylko podpis, ktorego wymaga licencja (Peter, 30.12.2026)
     for p in S.PLAN:
         for t_ in (PRAWDZIWE['uklad'].PORTALE[p]('ropa', X), PRAWDZIWE['nowina'].tekst(N_, p), PRAWDZIWE['nowina'].tekst({**N_, 'obraz': 'x', 'czas_wykresu': '12:30', **{j: {**N_[j], 'punkty': ['a', 'b']} for j in ('en', 'pl')}}, p)):
