@@ -1,9 +1,9 @@
 {
- "at": "2026-12-31T07:37:29+00:00",
+ "at": "2026-12-31T12:37:39+00:00",
  "strona": {
   "http": 200,
-  "bajty": 3166461,
-  "ms": 199,
+  "bajty": 3166462,
+  "ms": 248,
   "ok": true,
   "angielski": "plik ok",
   "ochrona": "tylko własne skrypty",
@@ -11,7 +11,7 @@
   "wiadomosci": "24 wiadomości, plik sprzed 0.8 h"
  },
  "meta": {
-  "at": "2026-12-31T07:33:36+00:00",
+  "at": "2026-12-31T12:34:10+00:00",
   "wiek_min": 3,
   "zrodla": 336,
   "bez_odpowiedzi": [
@@ -19,41 +19,38 @@
    "polska2_sdds",
    "polska_dlug_of",
    "rosja_bis",
-   "rwa-emitenci",
-   "surowce_ceny"
+   "rwa-emitenci"
   ],
   "errors": [
    "BIS: HTTP Error 503: Service Unavailable",
-   "surowce eia: HTTP Error 403: Forbidden",
    "Tokenizowane aktywa — dane emitentów: Centrifuge Protocol: HTTPError: HTTP Error 403: Forbidden"
   ],
   "notes": [
    "Świat dziennie: Nasdaq niedostępny od 2026-11-10T22:08:05Z (126 prób) — następna próba po 2026-12-31T04:01:03Z",
-   "Świat dziennie: ceny dnia z zapasowego dostawcy (massive), kalendarz sesji do 2026-12-30",
-   "prąd i CO2: strefa PL: The read operation timed out — dane z zapasu"
+   "Świat dziennie: ceny dnia z zapasowego dostawcy (massive), kalendarz sesji do 2026-12-30"
   ],
   "czas": {
-   "s": 147,
+   "s": 112,
    "top": [
-    [
-     "prad",
-     32
-    ],
     [
      "wieloryby",
      20
     ],
     [
-     "wieloryby-btc",
-     12
+     "inflacja",
+     16
     ],
     [
-     "dzwignia2",
-     10
+     "azja2",
+     13
     ],
     [
      "trendy",
-     9
+     12
+    ],
+    [
+     "wieloryby-btc",
+     11
     ]
    ]
   },
@@ -70,106 +67,104 @@
  "pliki": {
   "etf": {
    "http": 200,
-   "bajty": 28081,
-   "wiek_min": 44,
+   "bajty": 28082,
+   "wiek_min": 43,
    "czesci_bez_odpowiedzi": []
   },
   "trendy": {
    "http": 200,
-   "bajty": 66703,
+   "bajty": 66663,
    "wiek_min": 3,
    "czesci_bez_odpowiedzi": []
   },
   "oecd": {
    "http": 200,
    "bajty": 20482,
-   "wiek_min": 13,
+   "wiek_min": 314,
    "czesci_bez_odpowiedzi": []
   },
   "rynki": {
    "http": 200,
    "bajty": 36580,
-   "wiek_min": 34,
+   "wiek_min": 13,
    "czesci_bez_odpowiedzi": []
   },
   "dzwignia": {
    "http": 200,
-   "bajty": 76287,
-   "wiek_min": 3,
+   "bajty": 76068,
+   "wiek_min": 13,
    "czesci_bez_odpowiedzi": []
   },
   "wieloryby": {
    "http": 200,
-   "bajty": 154874,
+   "bajty": 159729,
    "wiek_min": 3,
    "czesci_bez_odpowiedzi": []
   },
   "energia": {
    "http": 200,
    "bajty": 7266,
-   "wiek_min": 64,
+   "wiek_min": 3,
    "czesci_bez_odpowiedzi": []
   },
   "surowce": {
    "http": 200,
-   "bajty": 153085,
-   "wiek_min": 43,
-   "czesci_bez_odpowiedzi": [
-    "ceny"
-   ]
+   "bajty": 153093,
+   "wiek_min": 42,
+   "czesci_bez_odpowiedzi": []
   },
   "surowce-hist": {
    "http": 200,
    "bajty": 367702,
-   "wiek_min": 43,
+   "wiek_min": 42,
    "czesci_bez_odpowiedzi": []
   },
   "usa-makro": {
    "http": 200,
    "bajty": 5363,
-   "wiek_min": 104,
+   "wiek_min": 43,
    "czesci_bez_odpowiedzi": []
   },
   "bilans-usa": {
    "http": 200,
    "bajty": 26024,
-   "wiek_min": 420,
+   "wiek_min": 720,
    "czesci_bez_odpowiedzi": []
   },
   "krypto": {
    "http": 200,
-   "bajty": 44633,
-   "wiek_min": 54,
+   "bajty": 44735,
+   "wiek_min": 53,
    "czesci_bez_odpowiedzi": []
   },
   "krypto-top10": {
    "http": 200,
-   "bajty": 33606,
-   "wiek_min": 42,
+   "bajty": 33569,
+   "wiek_min": 41,
    "czesci_bez_odpowiedzi": []
   },
   "cmc": {
    "http": 200,
-   "bajty": 447,
+   "bajty": 451,
    "wiek_min": 3,
    "czesci_bez_odpowiedzi": []
   },
   "instytucje": {
    "http": 200,
    "bajty": 15505,
-   "wiek_min": 54,
+   "wiek_min": 13,
    "czesci_bez_odpowiedzi": []
   },
   "tic": {
    "http": 200,
    "bajty": 28153,
-   "wiek_min": 915,
+   "wiek_min": 1215,
    "czesci_bez_odpowiedzi": []
   },
   "cm": {
    "http": 200,
    "bajty": 80179,
-   "wiek_min": 34,
+   "wiek_min": 13,
    "czesci_bez_odpowiedzi": []
   },
   "fred": {
@@ -181,7 +176,7 @@
   "cftc": {
    "http": 200,
    "bajty": 19361,
-   "wiek_min": 228,
+   "wiek_min": 165,
    "czesci_bez_odpowiedzi": []
   },
   "ceny": {
@@ -192,44 +187,44 @@
   },
   "indeksy": {
    "http": 200,
-   "bajty": 190138,
-   "wiek_min": 44,
+   "bajty": 190298,
+   "wiek_min": 43,
    "czesci_bez_odpowiedzi": []
   },
   "ceny-krypto": {
    "http": 200,
    "bajty": 196212,
-   "wiek_min": 34,
+   "wiek_min": 13,
    "czesci_bez_odpowiedzi": []
   },
   "snb": {
    "http": 200,
-   "bajty": 10147,
-   "wiek_min": 607,
+   "bajty": 10145,
+   "wiek_min": 185,
    "czesci_bez_odpowiedzi": []
   },
   "ici": {
    "http": 200,
    "bajty": 9741,
-   "wiek_min": 203,
+   "wiek_min": 504,
    "czesci_bez_odpowiedzi": []
   },
   "fed": {
    "http": 200,
-   "bajty": 14530,
+   "bajty": 14528,
    "wiek_min": 3,
    "czesci_bez_odpowiedzi": []
   },
   "lancuch": {
    "http": 200,
-   "bajty": 9357,
+   "bajty": 9353,
    "wiek_min": 3,
    "czesci_bez_odpowiedzi": []
   },
   "wycena": {
    "http": 200,
    "bajty": 25221,
-   "wiek_min": 132,
+   "wiek_min": 71,
    "czesci_bez_odpowiedzi": []
   },
   "insider": {
@@ -241,91 +236,91 @@
   "nastroj": {
    "http": 200,
    "bajty": 1527,
-   "wiek_min": 279,
+   "wiek_min": 215,
    "czesci_bez_odpowiedzi": []
   },
   "stres": {
    "http": 200,
    "bajty": 18613,
-   "wiek_min": 289,
+   "wiek_min": 225,
    "czesci_bez_odpowiedzi": []
   },
   "aukcje": {
    "http": 200,
    "bajty": 11653,
-   "wiek_min": 289,
+   "wiek_min": 225,
    "czesci_bez_odpowiedzi": []
   },
   "swiat-dzien": {
    "http": 200,
-   "bajty": 7888407,
+   "bajty": 7888452,
    "wiek_min": 3,
    "czesci_bez_odpowiedzi": []
   },
   "swiat-dziennik": {
    "http": 200,
    "bajty": 128324,
-   "wiek_min": 2,
+   "wiek_min": 1,
    "czesci_bez_odpowiedzi": []
   },
   "surowce-dziennik": {
    "http": 200,
    "bajty": 41852,
-   "wiek_min": 2,
+   "wiek_min": 1,
    "czesci_bez_odpowiedzi": []
   },
   "premie": {
    "http": 200,
-   "bajty": 26962,
+   "bajty": 26963,
    "wiek_min": 3,
    "czesci_bez_odpowiedzi": []
   },
   "dolar": {
    "http": 200,
    "bajty": 36445,
-   "wiek_min": 42,
+   "wiek_min": 41,
    "czesci_bez_odpowiedzi": []
   },
   "stopy": {
    "http": 200,
-   "bajty": 13687,
-   "wiek_min": 309,
+   "bajty": 13706,
+   "wiek_min": 240,
    "czesci_bez_odpowiedzi": []
   },
   "jpx": {
    "http": 200,
    "bajty": 28775,
-   "wiek_min": 696,
+   "wiek_min": 272,
    "czesci_bez_odpowiedzi": []
   },
   "rwa": {
    "http": 200,
-   "bajty": 92123,
-   "wiek_min": 157,
+   "bajty": 92274,
+   "wiek_min": 82,
    "czesci_bez_odpowiedzi": []
   },
   "zloto-krypto": {
    "http": 200,
-   "bajty": 30504,
-   "wiek_min": 2,
+   "bajty": 30505,
+   "wiek_min": 1,
    "czesci_bez_odpowiedzi": []
   },
   "szlaki": {
    "http": 200,
-   "bajty": 34757,
-   "wiek_min": 3,
+   "bajty": 34761,
+   "wiek_min": 53,
    "czesci_bez_odpowiedzi": []
   },
   "polska": {
    "http": 200,
    "bajty": 17233,
-   "wiek_min": 143,
+   "wiek_min": 72,
    "czesci_bez_odpowiedzi": []
   },
   "surowce-raporty": {
    "http": 200,
    "bajty": 9054,
-   "wiek_min": 2223,
+   "wiek_min": 2523,
    "czesci_bez_odpowiedzi": []
   },
   "dzis": {
@@ -336,140 +331,140 @@
   },
   "fundusze": {
    "http": 200,
-   "bajty": 1025297,
+   "bajty": 1025294,
    "wiek_min": 3,
    "czesci_bez_odpowiedzi": []
   },
   "obce": {
    "http": 200,
-   "bajty": 95527,
-   "wiek_min": 3,
+   "bajty": 95645,
+   "wiek_min": 53,
    "czesci_bez_odpowiedzi": []
   },
   "krypto-top10-logo": {
    "http": 200,
-   "bajty": 279669,
-   "wiek_min": 42,
+   "bajty": 285830,
+   "wiek_min": 41,
    "czesci_bez_odpowiedzi": []
   },
   "eer": {
    "http": 200,
    "bajty": 2171,
-   "wiek_min": 145,
+   "wiek_min": 84,
    "czesci_bez_odpowiedzi": []
   },
   "meksyk": {
    "http": 200,
    "bajty": 18775,
-   "wiek_min": 13,
+   "wiek_min": 314,
    "czesci_bez_odpowiedzi": []
   },
   "kursy": {
    "http": 200,
    "bajty": 7799,
-   "wiek_min": 34,
+   "wiek_min": 334,
    "czesci_bez_odpowiedzi": []
   },
   "bis": {
    "http": 200,
    "bajty": 21846,
-   "wiek_min": 12477,
+   "wiek_min": 12777,
    "czesci_bez_odpowiedzi": []
   },
   "rezerwy": {
    "http": 200,
    "bajty": 4507,
-   "wiek_min": 1290,
+   "wiek_min": 148,
    "czesci_bez_odpowiedzi": []
   },
   "cofer": {
    "http": 200,
    "bajty": 940,
-   "wiek_min": 915,
+   "wiek_min": 1215,
    "czesci_bez_odpowiedzi": []
   },
   "bilans": {
    "http": 200,
    "bajty": 56254,
-   "wiek_min": 915,
+   "wiek_min": 1215,
    "czesci_bez_odpowiedzi": []
   },
   "safe": {
    "http": 200,
    "bajty": 1939,
-   "wiek_min": 915,
+   "wiek_min": 1215,
    "czesci_bez_odpowiedzi": []
   },
   "ue": {
    "http": 200,
    "bajty": 65868,
-   "wiek_min": 915,
+   "wiek_min": 1215,
    "czesci_bez_odpowiedzi": []
   },
   "kanada": {
    "http": 200,
    "bajty": 1673,
-   "wiek_min": 799,
+   "wiek_min": 1099,
    "czesci_bez_odpowiedzi": []
   },
   "korea": {
    "http": 200,
    "bajty": 1397,
-   "wiek_min": 915,
+   "wiek_min": 1215,
    "czesci_bez_odpowiedzi": []
   },
   "spw": {
    "http": 200,
    "bajty": 10910,
-   "wiek_min": 84,
+   "wiek_min": 384,
    "czesci_bez_odpowiedzi": []
   },
   "pip": {
    "http": 200,
    "bajty": 2076,
-   "wiek_min": 915,
+   "wiek_min": 1215,
    "czesci_bez_odpowiedzi": []
   },
   "fundusze-przeplywy": {
    "http": 200,
-   "bajty": 22120,
+   "bajty": 22121,
    "wiek_min": 3,
    "czesci_bez_odpowiedzi": []
   },
   "zboza-dzien": {
    "http": 200,
-   "bajty": 126273,
-   "wiek_min": 73,
+   "bajty": 126313,
+   "wiek_min": 3,
    "czesci_bez_odpowiedzi": []
   },
   "metale": {
    "http": 200,
-   "bajty": 120477,
-   "wiek_min": 3,
+   "bajty": 120481,
+   "wiek_min": 303,
    "czesci_bez_odpowiedzi": []
   },
   "azja2": {
    "http": 200,
-   "bajty": 12286,
-   "wiek_min": 23,
+   "bajty": 12285,
+   "wiek_min": 3,
    "czesci_bez_odpowiedzi": []
   },
   "korea-dzien": {
    "http": 200,
    "bajty": 20723,
-   "wiek_min": 23,
+   "wiek_min": 74,
    "czesci_bez_odpowiedzi": []
   },
   "brazylia-akcje": {
    "http": 200,
    "bajty": 1962,
-   "wiek_min": 74,
+   "wiek_min": 13,
    "czesci_bez_odpowiedzi": []
   },
   "ng-dziennik": {
    "http": 200,
-   "bajty": 114354,
-   "wiek_min": 2,
+   "bajty": 114599,
+   "wiek_min": 1,
    "czesci_bez_odpowiedzi": []
   },
   "ng-ceny": {
@@ -481,13 +476,13 @@
   "cykl": {
    "http": 200,
    "bajty": 528,
-   "wiek_min": 379,
+   "wiek_min": 680,
    "czesci_bez_odpowiedzi": []
   },
   "dzis-hist": {
    "http": 200,
    "bajty": 4152,
-   "wiek_min": 319,
+   "wiek_min": 619,
    "czesci_bez_odpowiedzi": []
   },
   "tygodnie": {
@@ -499,25 +494,25 @@
   "fw-dziennik": {
    "http": 200,
    "bajty": 13842,
-   "wiek_min": 2,
+   "wiek_min": 1,
    "czesci_bez_odpowiedzi": []
   },
   "porty": {
    "http": 200,
    "bajty": 63603,
-   "wiek_min": 2147,
+   "wiek_min": 2448,
    "czesci_bez_odpowiedzi": []
   },
   "lng": {
    "http": 200,
-   "bajty": 37631,
-   "wiek_min": 3,
+   "bajty": 37635,
+   "wiek_min": 303,
    "czesci_bez_odpowiedzi": []
   },
   "rosja": {
    "http": 200,
    "bajty": 5576,
-   "wiek_min": 349,
+   "wiek_min": 649,
    "czesci_bez_odpowiedzi": [
     "bis"
    ]
@@ -551,18 +546,18 @@
   "ceny-mies": {
    "http": 200,
    "bajty": 6819,
-   "wiek_min": 17029,
+   "wiek_min": 17329,
    "czesci_bez_odpowiedzi": []
   },
   "strach-hist": {
    "http": 200,
    "bajty": 28752,
-   "wiek_min": 319,
+   "wiek_min": 619,
    "czesci_bez_odpowiedzi": []
   },
   "polska-2": {
    "http": 200,
-   "bajty": 48883,
+   "bajty": 48899,
    "wiek_min": 3,
    "czesci_bez_odpowiedzi": [
     "sdds"
@@ -579,7 +574,7 @@
   },
   "gieldy": {
    "http": 200,
-   "bajty": 42303,
+   "bajty": 42311,
    "wiek_min": 42,
    "czesci_bez_odpowiedzi": []
   },
@@ -592,151 +587,151 @@
   "target": {
    "http": 200,
    "bajty": 6936,
-   "wiek_min": 768,
+   "wiek_min": 1068,
    "czesci_bez_odpowiedzi": []
   },
   "mica": {
    "http": 200,
    "bajty": 1456,
-   "wiek_min": 941,
+   "wiek_min": 1241,
    "czesci_bez_odpowiedzi": []
   },
   "etf-zapas": {
    "http": 200,
    "bajty": 14694,
-   "wiek_min": 228,
+   "wiek_min": 165,
    "czesci_bez_odpowiedzi": []
   },
   "soma-sklad": {
    "http": 200,
    "bajty": 6509,
-   "wiek_min": 145,
+   "wiek_min": 74,
    "czesci_bez_odpowiedzi": []
   },
   "eurosystem": {
    "http": 200,
    "bajty": 15207,
-   "wiek_min": 145,
+   "wiek_min": 74,
    "czesci_bez_odpowiedzi": []
   },
   "hedge": {
    "http": 200,
    "bajty": 1983,
-   "wiek_min": 23,
+   "wiek_min": 324,
    "czesci_bez_odpowiedzi": []
   },
   "rezerwy-fed": {
    "http": 200,
    "bajty": 4099,
-   "wiek_min": 526,
+   "wiek_min": 826,
    "czesci_bez_odpowiedzi": []
   },
   "dealerzy": {
    "http": 200,
    "bajty": 3959,
-   "wiek_min": 839,
+   "wiek_min": 1139,
    "czesci_bez_odpowiedzi": []
   },
   "aukcje-kto": {
    "http": 200,
    "bajty": 15653,
-   "wiek_min": 799,
+   "wiek_min": 1099,
    "czesci_bez_odpowiedzi": []
   },
   "japonia-kto": {
    "http": 200,
    "bajty": 10969,
-   "wiek_min": 799,
+   "wiek_min": 1099,
    "czesci_bez_odpowiedzi": []
   },
   "usa-kto": {
    "http": 200,
    "bajty": 6848,
-   "wiek_min": 3734,
+   "wiek_min": 4034,
    "czesci_bez_odpowiedzi": []
   },
   "emisje-usa": {
    "http": 200,
    "bajty": 1029,
-   "wiek_min": 668,
+   "wiek_min": 968,
    "czesci_bez_odpowiedzi": []
   },
   "emisje-ue": {
    "http": 200,
    "bajty": 6850,
-   "wiek_min": 369,
+   "wiek_min": 670,
    "czesci_bez_odpowiedzi": []
   },
   "emisje-gb": {
    "http": 200,
    "bajty": 1049,
-   "wiek_min": 992,
+   "wiek_min": 1292,
    "czesci_bez_odpowiedzi": []
   },
   "norwegia": {
    "http": 200,
    "bajty": 3266,
-   "wiek_min": 94,
+   "wiek_min": 394,
    "czesci_bez_odpowiedzi": []
   },
   "dlug-panstw": {
    "http": 200,
    "bajty": 4389,
-   "wiek_min": 7265,
+   "wiek_min": 7565,
    "czesci_bez_odpowiedzi": []
   },
   "mieszkania": {
    "http": 200,
    "bajty": 9238,
-   "wiek_min": 34,
+   "wiek_min": 334,
    "czesci_bez_odpowiedzi": []
   },
   "mieszkania-chiny": {
    "http": 200,
    "bajty": 1969,
-   "wiek_min": 2939,
+   "wiek_min": 3240,
    "czesci_bez_odpowiedzi": []
   },
   "wycena-gield": {
    "http": 200,
    "bajty": 7798,
-   "wiek_min": 3,
+   "wiek_min": 304,
    "czesci_bez_odpowiedzi": []
   },
   "oznaki-recesji": {
    "http": 200,
    "bajty": 9273,
-   "wiek_min": 698,
+   "wiek_min": 273,
    "czesci_bez_odpowiedzi": []
   },
   "handel-swiatowy": {
    "http": 200,
    "bajty": 6608,
-   "wiek_min": 94,
+   "wiek_min": 23,
    "czesci_bez_odpowiedzi": []
   },
   "upadlosci": {
    "http": 200,
    "bajty": 2368,
-   "wiek_min": 2592,
+   "wiek_min": 2892,
    "czesci_bez_odpowiedzi": []
   },
   "zyski-firm": {
    "http": 200,
    "bajty": 2901,
-   "wiek_min": 6903,
+   "wiek_min": 3,
    "czesci_bez_odpowiedzi": []
   },
   "zyski-usa": {
    "http": 200,
    "bajty": 3042,
-   "wiek_min": 6903,
+   "wiek_min": 7204,
    "czesci_bez_odpowiedzi": []
   },
   "place": {
    "http": 200,
    "bajty": 4723,
-   "wiek_min": 1113,
+   "wiek_min": 1413,
    "czesci_bez_odpowiedzi": []
   },
   "gpw": {
@@ -748,175 +743,175 @@
   "oszczednosci": {
    "http": 200,
    "bajty": 4081,
-   "wiek_min": 723,
+   "wiek_min": 1023,
    "czesci_bez_odpowiedzi": []
   },
   "pozwolenia": {
    "http": 200,
    "bajty": 3598,
-   "wiek_min": 723,
+   "wiek_min": 1023,
    "czesci_bez_odpowiedzi": []
   },
   "wydajnosc": {
    "http": 200,
    "bajty": 4540,
-   "wiek_min": 714,
+   "wiek_min": 1014,
    "czesci_bez_odpowiedzi": []
   },
   "polprzewodniki": {
    "http": 200,
    "bajty": 1954,
-   "wiek_min": 678,
+   "wiek_min": 978,
    "czesci_bez_odpowiedzi": []
   },
   "sprzedaz-detaliczna": {
    "http": 200,
    "bajty": 4424,
-   "wiek_min": 1397,
+   "wiek_min": 253,
    "czesci_bez_odpowiedzi": []
   },
   "kredyty-lokaty": {
    "http": 200,
-   "bajty": 10262,
-   "wiek_min": 1373,
+   "bajty": 10271,
+   "wiek_min": 225,
    "czesci_bez_odpowiedzi": []
   },
   "rachunek-biezacy": {
    "http": 200,
    "bajty": 4107,
-   "wiek_min": 5697,
+   "wiek_min": 5997,
    "czesci_bez_odpowiedzi": []
   },
   "ankieta-bankow": {
    "http": 200,
    "bajty": 5284,
-   "wiek_min": 1200,
+   "wiek_min": 53,
    "czesci_bez_odpowiedzi": []
   },
   "przemysl": {
    "http": 200,
    "bajty": 7718,
-   "wiek_min": 228,
+   "wiek_min": 528,
    "czesci_bez_odpowiedzi": []
   },
   "sezon": {
    "http": 200,
    "bajty": 6287,
-   "wiek_min": 299,
+   "wiek_min": 599,
    "czesci_bez_odpowiedzi": []
   },
   "centra-danych": {
    "http": 200,
    "bajty": 5764,
-   "wiek_min": 971,
+   "wiek_min": 1272,
    "czesci_bez_odpowiedzi": []
   },
   "budzet-usa": {
    "http": 200,
    "bajty": 6745,
-   "wiek_min": 971,
+   "wiek_min": 1272,
    "czesci_bez_odpowiedzi": []
   },
   "odsetki-ue": {
    "http": 200,
    "bajty": 2061,
-   "wiek_min": 971,
+   "wiek_min": 1272,
    "czesci_bez_odpowiedzi": []
   },
   "krzywe": {
    "http": 200,
    "bajty": 5465,
-   "wiek_min": 125,
+   "wiek_min": 74,
    "czesci_bez_odpowiedzi": []
   },
   "stable-emitenci": {
    "http": 200,
-   "bajty": 14008,
-   "wiek_min": 54,
+   "bajty": 14010,
+   "wiek_min": 53,
    "czesci_bez_odpowiedzi": []
   },
   "inflacja": {
    "http": 200,
    "bajty": 20115,
-   "wiek_min": 178,
+   "wiek_min": 3,
    "czesci_bez_odpowiedzi": []
   },
   "koniunktura": {
    "http": 200,
    "bajty": 12714,
-   "wiek_min": 248,
+   "wiek_min": 185,
    "czesci_bez_odpowiedzi": []
   },
   "gospodarki": {
    "http": 200,
    "bajty": 25748,
-   "wiek_min": 258,
+   "wiek_min": 559,
    "czesci_bez_odpowiedzi": []
   },
   "odczyty": {
    "http": 200,
    "bajty": 4026,
-   "wiek_min": 13,
+   "wiek_min": 74,
    "czesci_bez_odpowiedzi": []
   },
   "prad": {
    "http": 200,
-   "bajty": 10844,
-   "wiek_min": 1,
+   "bajty": 11284,
+   "wiek_min": 10,
    "czesci_bez_odpowiedzi": []
   },
   "niepewnosc": {
    "http": 200,
    "bajty": 40868,
-   "wiek_min": 104,
+   "wiek_min": 43,
    "czesci_bez_odpowiedzi": []
   },
   "kalendarz": {
    "http": 200,
    "bajty": 2799,
-   "wiek_min": 104,
+   "wiek_min": 43,
    "czesci_bez_odpowiedzi": []
   },
   "kalendarz2": {
    "http": 200,
-   "bajty": 1517,
-   "wiek_min": 145,
+   "bajty": 1342,
+   "wiek_min": 84,
    "czesci_bez_odpowiedzi": []
   },
   "nowcasty": {
    "http": 200,
    "bajty": 2651,
-   "wiek_min": 74,
+   "wiek_min": 13,
    "czesci_bez_odpowiedzi": []
   },
   "usdt-skarbiec": {
    "http": 200,
-   "bajty": 7361,
-   "wiek_min": 13,
+   "bajty": 7365,
+   "wiek_min": 23,
    "czesci_bez_odpowiedzi": []
   },
   "europa-fundusze": {
    "http": 200,
    "bajty": 23686,
-   "wiek_min": 238,
+   "wiek_min": 175,
    "czesci_bez_odpowiedzi": []
   },
   "plynnosc-usa": {
    "http": 200,
    "bajty": 15524,
-   "wiek_min": 13,
+   "wiek_min": 74,
    "czesci_bez_odpowiedzi": []
   },
   "skarb-usa": {
    "http": 200,
    "bajty": 5703,
-   "wiek_min": 74,
+   "wiek_min": 13,
    "czesci_bez_odpowiedzi": []
   },
   "usda-eksport": {
    "http": 200,
    "bajty": 19100,
-   "wiek_min": 74,
+   "wiek_min": 13,
    "czesci_bez_odpowiedzi": []
   },
   "premie-stable": {
@@ -927,44 +922,44 @@
   },
   "energia-usa": {
    "http": 200,
-   "bajty": 6342,
-   "wiek_min": 13,
+   "bajty": 6343,
+   "wiek_min": 130,
    "czesci_bez_odpowiedzi": []
   },
   "dzwignia2": {
    "http": 200,
-   "bajty": 24800,
-   "wiek_min": 3,
+   "bajty": 24806,
+   "wiek_min": 53,
    "czesci_bez_odpowiedzi": []
   },
   "indie": {
    "http": 200,
-   "bajty": 46996,
-   "wiek_min": 3,
+   "bajty": 47043,
+   "wiek_min": 53,
    "czesci_bez_odpowiedzi": []
   },
   "chiny-tw": {
    "http": 200,
-   "bajty": 15092,
-   "wiek_min": 3,
+   "bajty": 15230,
+   "wiek_min": 13,
    "czesci_bez_odpowiedzi": []
   },
   "interwencje": {
    "http": 200,
    "bajty": 42275,
-   "wiek_min": 135,
+   "wiek_min": 74,
    "czesci_bez_odpowiedzi": []
   },
   "defi2": {
    "http": 200,
    "bajty": 8423,
-   "wiek_min": 329,
+   "wiek_min": 629,
    "czesci_bez_odpowiedzi": []
   },
   "eth-lancuch": {
    "http": 200,
-   "bajty": 16018,
-   "wiek_min": 3,
+   "bajty": 16019,
+   "wiek_min": 53,
    "czesci_bez_odpowiedzi": []
   },
   "ucits-przeplywy": {
@@ -975,164 +970,164 @@
   },
   "kanada-dlug": {
    "http": 200,
-   "bajty": 29839,
-   "wiek_min": 3,
+   "bajty": 29847,
+   "wiek_min": 13,
    "czesci_bez_odpowiedzi": []
   },
   "fred2": {
    "http": 200,
    "bajty": 67132,
-   "wiek_min": 13,
+   "wiek_min": 130,
    "czesci_bez_odpowiedzi": []
   },
   "kapitalizacje": {
    "http": 200,
-   "bajty": 6495,
+   "bajty": 6517,
    "wiek_min": 3,
    "czesci_bez_odpowiedzi": []
   },
   "krypto-firmy": {
    "http": 200,
    "bajty": 30458,
-   "wiek_min": 23,
+   "wiek_min": 324,
    "czesci_bez_odpowiedzi": []
   },
   "fed-ddp": {
    "http": 200,
    "bajty": 35498,
-   "wiek_min": 3,
+   "wiek_min": 13,
    "czesci_bez_odpowiedzi": []
   },
   "short-eu": {
    "http": 200,
-   "bajty": 132867,
-   "wiek_min": 178,
+   "bajty": 132865,
+   "wiek_min": 114,
    "czesci_bez_odpowiedzi": []
   },
   "ropa-swiat": {
    "http": 200,
    "bajty": 64183,
-   "wiek_min": 23,
+   "wiek_min": 324,
    "czesci_bez_odpowiedzi": []
   },
   "iip": {
    "http": 200,
    "bajty": 114562,
-   "wiek_min": 597,
+   "wiek_min": 897,
    "czesci_bez_odpowiedzi": []
   },
   "usa-pakiet": {
    "http": 200,
    "bajty": 15707,
-   "wiek_min": 23,
+   "wiek_min": 3,
    "czesci_bez_odpowiedzi": []
   },
   "surowce-247": {
    "http": 200,
-   "bajty": 2076,
+   "bajty": 2071,
    "wiek_min": 23,
    "czesci_bez_odpowiedzi": []
   },
   "wygasanie": {
    "http": 200,
-   "bajty": 47128,
-   "wiek_min": 54,
+   "bajty": 46560,
+   "wiek_min": 33,
    "czesci_bez_odpowiedzi": []
   },
   "waluty": {
    "http": 200,
-   "bajty": 31065,
-   "wiek_min": 84,
+   "bajty": 31078,
+   "wiek_min": 23,
    "czesci_bez_odpowiedzi": []
   },
   "zloto-uk": {
    "http": 200,
    "bajty": 2487,
-   "wiek_min": 23,
+   "wiek_min": 324,
    "czesci_bez_odpowiedzi": []
   },
   "hl-aave": {
    "http": 200,
    "bajty": 2433,
-   "wiek_min": 23,
+   "wiek_min": 74,
    "czesci_bez_odpowiedzi": []
   },
   "wieloryby-plany": {
    "http": 200,
-   "bajty": 50669,
+   "bajty": 51326,
    "wiek_min": 3,
    "czesci_bez_odpowiedzi": []
   },
   "wieloryby-plany-stan": {
    "http": 200,
-   "bajty": 243805,
+   "bajty": 249484,
    "wiek_min": 3,
    "czesci_bez_odpowiedzi": []
   },
   "likwidacje": {
    "http": 200,
-   "bajty": 2411,
+   "bajty": 2619,
    "wiek_min": 3,
    "czesci_bez_odpowiedzi": []
   },
   "narzedzia-at": {
    "http": 200,
    "bajty": 3263,
-   "wiek_min": 1110,
+   "wiek_min": 1411,
    "czesci_bez_odpowiedzi": []
   },
   "nastroje": {
    "http": 200,
-   "bajty": 11660,
-   "wiek_min": 3,
+   "bajty": 11661,
+   "wiek_min": 53,
    "czesci_bez_odpowiedzi": []
   },
   "sec-13f": {
    "http": 200,
    "bajty": 7013,
-   "wiek_min": 23,
+   "wiek_min": 324,
    "czesci_bez_odpowiedzi": []
   },
   "nastroje-gosp": {
    "http": 200,
    "bajty": 5803,
-   "wiek_min": 23,
+   "wiek_min": 124,
    "czesci_bez_odpowiedzi": []
   },
   "em2": {
    "http": 200,
-   "bajty": 24378,
-   "wiek_min": 23,
+   "bajty": 24421,
+   "wiek_min": 124,
    "czesci_bez_odpowiedzi": []
   },
   "klimat": {
    "http": 200,
-   "bajty": 20214,
-   "wiek_min": 23,
+   "bajty": 20193,
+   "wiek_min": 148,
    "czesci_bez_odpowiedzi": []
   },
   "zmiennosc": {
    "http": 200,
    "bajty": 20257,
-   "wiek_min": 279,
+   "wiek_min": 215,
    "czesci_bez_odpowiedzi": []
   },
   "wieloryby-btc": {
    "http": 200,
-   "bajty": 23767,
-   "wiek_min": 3,
+   "bajty": 23573,
+   "wiek_min": 13,
    "czesci_bez_odpowiedzi": []
   },
   "wiadomosci": {
    "http": 200,
-   "bajty": 3649,
-   "wiek_min": 54,
+   "bajty": 3650,
+   "wiek_min": 175,
    "czesci_bez_odpowiedzi": []
   },
   "pieniadz": {
    "http": 200,
    "bajty": 7212,
-   "wiek_min": 92,
+   "wiek_min": 392,
    "czesci_bez_odpowiedzi": []
   },
   "krypto-dzien": {
@@ -1144,7 +1139,7 @@
   "krypto-dziennik": {
    "http": 200,
    "bajty": 62336,
-   "wiek_min": 2,
+   "wiek_min": 1,
    "czesci_bez_odpowiedzi": []
   },
   "robots.txt": {
@@ -1169,12 +1164,12 @@
   }
  },
  "actions": {
-  "przebiegi_24h": 144,
+  "przebiegi_24h": 142,
   "wg_wyniku": {
-   "success": 144
+   "success": 142
   },
-  "ostatni": "2026-12-31T07:33:25Z",
-  "najdluzszy_min": 17.6,
+  "ostatni": "2026-12-31T12:33:57Z",
+  "najdluzszy_min": 11.2,
   "ostatnia_porazka": null,
   "porazki_z_rzedu": 0,
   "udane_po_porazce": null,
@@ -1185,91 +1180,91 @@
   {
    "zrodlo": "rynki (kursy EBC, rentowności)",
    "status": "✅",
-   "wiek_min": 34,
-   "data": "2026-12-31T07:03:18+00:00",
+   "wiek_min": 13,
+   "data": "2026-12-31T12:24:08+00:00",
    "uwaga": ""
   },
   {
    "zrodlo": "wieloryby (salda portfeli giełd)",
    "status": "✅",
    "wiek_min": 3,
-   "data": "2026-12-31T07:33:36+00:00",
+   "data": "2026-12-31T12:34:10+00:00",
    "uwaga": ""
   },
   {
    "zrodlo": "dźwignia (giełdy pochodnych)",
    "status": "✅",
    "wiek_min": 23,
-   "data": "2026-12-31T07:13:32+00:00",
+   "data": "2026-12-31T12:14:02+00:00",
    "uwaga": ""
   },
   {
    "zrodlo": "premie krypto (minuty giełd)",
    "status": "✅",
-   "wiek_min": 5,
-   "data": "2026-12-31T07:32",
+   "wiek_min": 4,
+   "data": "2026-12-31T12:33",
    "uwaga": ""
   },
   {
    "zrodlo": "TGA (Fiscal Data, dziennie)",
    "status": "✅",
-   "wiek_min": 1897,
+   "wiek_min": 2197,
    "data": "2026-12-29",
    "uwaga": ""
   },
   {
    "zrodlo": "ETF krypto (SoSoValue, dziennie)",
    "status": "✅",
-   "wiek_min": 457,
+   "wiek_min": 757,
    "data": "2026-12-30",
    "uwaga": ""
   },
   {
    "zrodlo": "FRED dzienne (RRPONTSYD)",
    "status": "✅",
-   "wiek_min": 457,
+   "wiek_min": 757,
    "data": "2026-12-30",
    "uwaga": ""
   },
   {
    "zrodlo": "EIA ceny dzienne (publikowane co tydzień)",
    "status": "✅",
-   "wiek_min": 1897,
+   "wiek_min": 2197,
    "data": "2026-12-29",
    "uwaga": ""
   },
   {
    "zrodlo": "CFTC (raport tygodniowy)",
    "status": "✅",
-   "wiek_min": 3337,
+   "wiek_min": 3637,
    "data": "2026-12-28",
    "uwaga": ""
   },
   {
    "zrodlo": "FRED tygodniowe (WALCL)",
    "status": "✅",
-   "wiek_min": 10537,
+   "wiek_min": 10837,
    "data": "2026-12-23",
    "uwaga": ""
   },
   {
    "zrodlo": "TIC (miesięcznie)",
    "status": "✅",
-   "wiek_min": 86857,
+   "wiek_min": 87157,
    "data": "2026-10",
    "uwaga": ""
   },
   {
    "zrodlo": "OECD (miesięcznie)",
    "status": "✅",
-   "wiek_min": 43657,
+   "wiek_min": 43957,
    "data": "2026-11",
    "uwaga": ""
   },
   {
    "zrodlo": "BLS (miesięcznie)",
    "status": "✅",
-   "wiek_min": 43657,
+   "wiek_min": 43957,
    "data": "2026-11",
    "uwaga": ""
   },
@@ -1277,356 +1272,356 @@
    "zrodlo": "szanse decyzji Fed (rynek zakładów)",
    "status": "✅",
    "wiek_min": 2,
-   "data": "2026-12-31T07:34:40+00:00",
+   "data": "2026-12-31T12:35:30+00:00",
    "uwaga": ""
   },
   {
    "zrodlo": "wycena BTC — MVRV, średnia cena zakupu (dziennie)",
    "status": "✅",
-   "wiek_min": 457,
+   "wiek_min": 757,
    "data": "2026-12-30",
    "uwaga": ""
   },
   {
    "zrodlo": "SOPR BTC (źródło opóźnia 7 dni)",
    "status": "✅",
-   "wiek_min": 9097,
+   "wiek_min": 9397,
    "data": "2026-12-24",
    "uwaga": ""
   },
   {
    "zrodlo": "kursy dolara Ameryki Łacińskiej (co godzinę)",
    "status": "✅",
-   "wiek_min": 42,
-   "data": "2026-12-31T06:55:03+00:00",
+   "wiek_min": 41,
+   "data": "2026-12-31T11:55:57+00:00",
    "uwaga": ""
   },
   {
    "zrodlo": "Fundusze USA: napływy (tydzień do środy, publ. w środę)",
    "status": "✅",
-   "wiek_min": 10537,
+   "wiek_min": 10837,
    "data": "2026-12-23",
    "uwaga": ""
   },
   {
    "zrodlo": "Fundusze USA: rynek pieniężny (tydzień do środy, publ. w czwartek)",
    "status": "✅",
-   "wiek_min": 10537,
+   "wiek_min": 10837,
    "data": "2026-12-23",
    "uwaga": ""
   },
   {
    "zrodlo": "surowce: ropa i gaz dziennie (strona dzienna T+1, API co tydzień)",
-   "status": "✅",
-   "wiek_min": 1897,
+   "status": "ℹ️",
+   "wiek_min": 2197,
    "data": "2026-12-29",
-   "uwaga": ""
+   "uwaga": "zgodnie z kalendarzem publikacji (święto w USA): spodziewany najnowszy dzień 2026-12-29; próg 36 h 00 min (godziny robocze) przekroczony z powodu przerwy"
   },
   {
    "zrodlo": "surowce: złoto dziennie (LBMA PM wyliczona)",
    "status": "✅",
-   "wiek_min": 457,
+   "wiek_min": 757,
    "data": "2026-12-30",
    "uwaga": ""
   },
   {
    "zrodlo": "surowce: złoto teraz (notowanie co godzinę)",
    "status": "✅",
-   "wiek_min": 43,
-   "data": "2026-12-31T06:54:00+00:00",
+   "wiek_min": 42,
+   "data": "2026-12-31T11:55:00+00:00",
    "uwaga": ""
   },
   {
    "zrodlo": "surowce: zapasy w USA (tydzień do piątku, publ. w środę)",
    "status": "✅",
-   "wiek_min": 7657,
+   "wiek_min": 7957,
    "data": "2026-12-25",
    "uwaga": ""
   },
   {
    "zrodlo": "surowce: ceny miesięczne (publ. ok. 2. dnia roboczego)",
    "status": "✅",
-   "wiek_min": 43657,
+   "wiek_min": 43957,
    "data": "2026-11",
    "uwaga": ""
   },
   {
    "zrodlo": "surowce: pozycje funduszy (publ. w środę i w piątek)",
    "status": "✅",
-   "wiek_min": 3337,
+   "wiek_min": 3637,
    "data": "2026-12-28",
    "uwaga": ""
   },
   {
    "zrodlo": "surowce: pozycje funduszy — USA, 30 rynków + fundusze indeksowe + indeks (publ. w środę i w piątek)",
    "status": "✅",
-   "wiek_min": 3337,
+   "wiek_min": 3637,
    "data": "2026-12-28",
    "uwaga": ""
   },
   {
    "zrodlo": "surowce: złoto w funduszach (tony; po sesji w USA)",
    "status": "✅",
-   "wiek_min": 457,
+   "wiek_min": 757,
    "data": "2026-12-30",
    "uwaga": ""
   },
   {
    "zrodlo": "surowce: złoto banków centralnych (miesięcznie; każdy kraj ze swoim miesiącem)",
    "status": "ℹ️",
-   "wiek_min": 43657,
+   "wiek_min": 43957,
    "data": "2026-11",
    "uwaga": "bez progu (MFW publikuje kraje w różnych dniach); dane starsze niż 120 dni: GH 2026-07, IQ 2026-08, KG 2026-06, UZ 2026-07"
   },
   {
    "zrodlo": "szlaki: ruch statków w 8 cieśninach (dziennie, publ. we wtorek)",
    "status": "✅",
-   "wiek_min": 4777,
+   "wiek_min": 5077,
    "data": "2026-12-27",
    "uwaga": ""
   },
   {
    "zrodlo": "szlaki: wskaźnik presji w łańcuchach dostaw (miesięcznie, publ. ok. 4. dnia roboczego)",
    "status": "✅",
-   "wiek_min": 43657,
+   "wiek_min": 43957,
    "data": "2026-11",
    "uwaga": ""
   },
   {
    "zrodlo": "szlaki: indeks cen surowców (tydzień do środy, publ. ok. tydzień później)",
    "status": "✅",
-   "wiek_min": 20617,
+   "wiek_min": 20917,
    "data": "2026-12-16",
    "uwaga": ""
   },
   {
    "zrodlo": "porty: świat wg ładunku (dziennie, publ. raz w tygodniu)",
    "status": "✅",
-   "wiek_min": 7657,
+   "wiek_min": 7957,
    "data": "2026-12-25",
    "uwaga": ""
   },
   {
    "zrodlo": "porty: 20 dużych portów (dziennie, publ. raz w tygodniu)",
    "status": "✅",
-   "wiek_min": 7657,
+   "wiek_min": 7957,
    "data": "2026-12-25",
    "uwaga": ""
   },
   {
    "zrodlo": "gaz i LNG: Świnoujście, dobowa wysyłka z terminalu (doba gazowa)",
    "status": "✅",
-   "wiek_min": 457,
+   "wiek_min": 757,
    "data": "2026-12-30",
    "uwaga": ""
   },
   {
    "zrodlo": "gaz i LNG: terminale UE razem, dobowa wysyłka (doba kompletna)",
    "status": "✅",
-   "wiek_min": 1897,
+   "wiek_min": 2197,
    "data": "2026-12-29",
    "uwaga": ""
   },
   {
    "zrodlo": "gaz i LNG: import LNG do UE27 wg pochodzenia (miesięcznie)",
    "status": "✅",
-   "wiek_min": 86857,
+   "wiek_min": 87157,
    "data": "2026-10",
    "uwaga": ""
   },
   {
    "zrodlo": "gaz i LNG: import LNG do Polski (miesięcznie)",
    "status": "✅",
-   "wiek_min": 43657,
+   "wiek_min": 43957,
    "data": "2026-11",
    "uwaga": ""
   },
   {
    "zrodlo": "gaz i LNG: zapasy gazu w magazynach UE27 (miesięcznie)",
    "status": "✅",
-   "wiek_min": 86857,
+   "wiek_min": 87157,
    "data": "2026-10",
    "uwaga": ""
   },
   {
    "zrodlo": "gaz i LNG: zapasy gazu w magazynach Polski (miesięcznie)",
    "status": "✅",
-   "wiek_min": 43657,
+   "wiek_min": 43957,
    "data": "2026-11",
    "uwaga": ""
   },
   {
    "zrodlo": "zmienność: VIX (S&P 500, 30 dni; dni robocze USA)",
    "status": "✅",
-   "wiek_min": 1897,
+   "wiek_min": 2197,
    "data": "2026-12-29",
    "uwaga": ""
   },
   {
    "zrodlo": "zmienność: VIX 3M (S&P 500, 3 miesiące; dni robocze USA)",
    "status": "✅",
-   "wiek_min": 1897,
+   "wiek_min": 2197,
    "data": "2026-12-29",
    "uwaga": ""
   },
   {
    "zrodlo": "zmienność: Nasdaq 100 (dni robocze USA)",
    "status": "✅",
-   "wiek_min": 1897,
+   "wiek_min": 2197,
    "data": "2026-12-29",
    "uwaga": ""
   },
   {
    "zrodlo": "zmienność: rynki wschodzące (dni robocze USA)",
    "status": "✅",
-   "wiek_min": 1897,
+   "wiek_min": 2197,
    "data": "2026-12-29",
    "uwaga": ""
   },
   {
    "zrodlo": "zmienność: ropa (dni robocze USA)",
    "status": "✅",
-   "wiek_min": 1897,
+   "wiek_min": 2197,
    "data": "2026-12-29",
    "uwaga": ""
   },
   {
    "zrodlo": "zmienność: złoto (dni robocze USA)",
    "status": "✅",
-   "wiek_min": 1897,
+   "wiek_min": 2197,
    "data": "2026-12-29",
    "uwaga": ""
   },
   {
    "zrodlo": "put/call: wskaźniki dzienne giełdy opcji USA (sesje USA)",
    "status": "✅",
-   "wiek_min": 457,
+   "wiek_min": 757,
    "data": "2026-12-30",
    "uwaga": ""
   },
   {
    "zrodlo": "indeks stresu finansowego USA (dni robocze, opóźnienie 2 dni)",
    "status": "✅",
-   "wiek_min": 3337,
+   "wiek_min": 3637,
    "data": "2026-12-28",
    "uwaga": ""
   },
   {
    "zrodlo": "Rosja: handel UE z Rosją (miesięcznie)",
    "status": "✅",
-   "wiek_min": 86857,
+   "wiek_min": 87157,
    "data": "2026-10",
    "uwaga": ""
   },
   {
    "zrodlo": "Rosja: należności banków świata (kwartalnie)",
    "status": "✅",
-   "wiek_min": 263977,
+   "wiek_min": 264277,
    "data": "2026-Q2",
    "uwaga": ""
   },
   {
    "zrodlo": "Rosja: handel Rosji wg partnerów (miesięcznie)",
    "status": "✅",
-   "wiek_min": 174697,
+   "wiek_min": 174997,
    "data": "2026-08",
    "uwaga": ""
   },
   {
    "zrodlo": "Rosja: rezerwy walutowe (miesięcznie)",
    "status": "✅",
-   "wiek_min": 43657,
+   "wiek_min": 43957,
    "data": "2026-11",
    "uwaga": ""
   },
   {
    "zrodlo": "Rosja: złoto banku centralnego w tonach (miesięcznie)",
    "status": "✅",
-   "wiek_min": 43657,
+   "wiek_min": 43957,
    "data": "2026-11",
    "uwaga": ""
   },
   {
    "zrodlo": "Rosja: rezerwy co tydzień",
    "status": "✅",
-   "wiek_min": 19177,
+   "wiek_min": 19477,
    "data": "2026-12-18",
    "uwaga": ""
   },
   {
    "zrodlo": "Rosja: kurs rubla",
    "status": "✅",
-   "wiek_min": 457,
+   "wiek_min": 757,
    "data": "2026-12-31",
    "uwaga": ""
   },
   {
    "zrodlo": "Rosja: pieniądz w obiegu",
    "status": "✅",
-   "wiek_min": 43657,
+   "wiek_min": 43957,
    "data": "2026-12-01",
    "uwaga": ""
   },
   {
    "zrodlo": "Rosja: bilans płatniczy (kwartalnie)",
    "status": "✅",
-   "wiek_min": 263977,
+   "wiek_min": 264277,
    "data": "2026-Q2",
    "uwaga": ""
   },
   {
    "zrodlo": "Polska: indeksy giełdy w Warszawie (dziennie)",
    "status": "✅",
-   "wiek_min": 457,
+   "wiek_min": 757,
    "data": "2026-12-30",
    "uwaga": ""
   },
   {
    "zrodlo": "Polska: krzywa rentowności obligacji skarbowych (dziennie)",
    "status": "✅",
-   "wiek_min": 457,
+   "wiek_min": 757,
    "data": "2026-12-30",
    "uwaga": ""
   },
   {
    "zrodlo": "Polska: przepływy do funduszy inwestycyjnych (miesięcznie)",
    "status": "✅",
-   "wiek_min": 43657,
+   "wiek_min": 43957,
    "data": "2026-11-30",
    "uwaga": ""
   },
   {
    "zrodlo": "Polska: członkowie giełdy w obrotach akcjami (miesięcznie)",
    "status": "✅",
-   "wiek_min": 43657,
+   "wiek_min": 43957,
    "data": "2026-11-30",
    "uwaga": ""
   },
   {
    "zrodlo": "Polska: inwestycje bezpośrednie według kraju (kwartalnie)",
    "status": "✅",
-   "wiek_min": 263977,
+   "wiek_min": 264277,
    "data": "2026-06-30",
    "uwaga": ""
   },
   {
    "zrodlo": "Polska: wypłaty z budżetu UE 2021–2027 (dziennie w dni robocze)",
    "status": "✅",
-   "wiek_min": 10127,
+   "wiek_min": 10427,
    "data": "2026-12-24",
    "uwaga": ""
   },
   {
    "zrodlo": "Polska: kto trzyma dług skarbowy (struktura posiadaczy, miesięcznie)",
    "status": "✅",
-   "wiek_min": 86857,
+   "wiek_min": 87157,
    "data": "2026-10",
    "uwaga": ""
   },
   {
    "zrodlo": "Polska: sprzedaż obligacji detalicznych (miesięcznie)",
    "status": "✅",
-   "wiek_min": 43657,
+   "wiek_min": 43957,
    "data": "2026-11",
    "uwaga": ""
   },
@@ -1640,14 +1635,14 @@
   {
    "zrodlo": "Czechy: kto trzyma obligacje skarbowe (miesięcznie)",
    "status": "✅",
-   "wiek_min": 86857,
+   "wiek_min": 87157,
    "data": "2026-10",
    "uwaga": ""
   },
   {
    "zrodlo": "Węgry: kto trzyma obligacje skarbowe (miesięcznie)",
    "status": "✅",
-   "wiek_min": 86857,
+   "wiek_min": 87157,
    "data": "2026-10",
    "uwaga": ""
   },
@@ -1668,63 +1663,63 @@
   {
    "zrodlo": "Historia nastrojów krypto",
    "status": "✅",
-   "wiek_min": 457.48333333333335,
+   "wiek_min": 757.6500000000001,
    "data": "2026-12-30",
    "uwaga": ""
   },
   {
    "zrodlo": "Polska 2: dług zagraniczny i pozycja inwestycyjna (kwartalnie)",
    "status": "✅",
-   "wiek_min": 263977,
+   "wiek_min": 264277,
    "data": "2026-Q2",
    "uwaga": ""
   },
   {
    "zrodlo": "Polska 2: oficjalne rezerwy i złoto (miesięcznie)",
    "status": "✅",
-   "wiek_min": 43657,
+   "wiek_min": 43957,
    "data": "2026-11",
    "uwaga": ""
   },
   {
    "zrodlo": "Polska 2: indeks cen konsumpcyjnych od 1999 (miesięcznie)",
    "status": "✅",
-   "wiek_min": 43657,
+   "wiek_min": 43957,
    "data": "2026-11",
    "uwaga": ""
   },
   {
    "zrodlo": "Polska 2: depozyty i kredyty banków (miesięcznie)",
    "status": "✅",
-   "wiek_min": 86857,
+   "wiek_min": 87157,
    "data": "2026-10",
    "uwaga": ""
   },
   {
    "zrodlo": "Polska 2: WIBID i WIBOR (dziennie)",
    "status": "✅",
-   "wiek_min": 1897,
+   "wiek_min": 2197,
    "data": "2026-12-29",
    "uwaga": ""
   },
   {
    "zrodlo": "Polska 2: WIRON i POLSTR (dziennie)",
    "status": "✅",
-   "wiek_min": 1897,
+   "wiek_min": 2197,
    "data": "2026-12-29",
    "uwaga": ""
   },
   {
    "zrodlo": "Polska 2: ceny mieszkań (kwartalnie)",
    "status": "✅",
-   "wiek_min": 131497,
+   "wiek_min": 131797,
    "data": "2026-Q3",
    "uwaga": ""
   },
   {
    "zrodlo": "Polska 2: inflacja CPI, odczyt urzędowy (miesięcznie)",
    "status": "✅",
-   "wiek_min": 43657,
+   "wiek_min": 43957,
    "data": "2026-11",
    "uwaga": ""
   },
@@ -1732,132 +1727,132 @@
    "zrodlo": "Giełdy: salda i przepływy netto giełd scentralizowanych (szacunek z portfeli)",
    "status": "✅",
    "wiek_min": 77,
-   "data": "2026-12-31T06:19:30+00:00",
+   "data": "2026-12-31T11:19:56+00:00",
    "uwaga": ""
   },
   {
    "zrodlo": "DEX: obrót ostatniej pełnej doby UTC",
    "status": "✅",
-   "wiek_min": 457,
+   "wiek_min": 757,
    "data": "2026-12-30",
    "uwaga": ""
   },
   {
    "zrodlo": "Kontrakty na łańcuchu: otwarte pozycje",
    "status": "✅",
-   "wiek_min": 42,
-   "data": "2026-12-31T06:54:41+00:00",
+   "wiek_min": 44,
+   "data": "2026-12-31T11:52:55+00:00",
    "uwaga": ""
   },
   {
    "zrodlo": "surowce: podaż ropy OPEC+ (raport miesięczny — szacunek i prognoza)",
    "status": "✅",
-   "wiek_min": 32137,
+   "wiek_min": 32437,
    "data": "2026-12-08",
    "uwaga": ""
   },
   {
    "zrodlo": "surowce: bilans zbóż świata i USA (raport miesięczny)",
    "status": "✅",
-   "wiek_min": 29257,
+   "wiek_min": 29557,
    "data": "2026-12-10",
    "uwaga": ""
   },
   {
    "zrodlo": "surowce: uran — średnia branżowa z końca miesiąca",
    "status": "✅",
-   "wiek_min": 43657,
+   "wiek_min": 43957,
    "data": "2026-11-30",
    "uwaga": ""
   },
   {
    "zrodlo": "zboża: indeks dzienny (dni robocze, dane z poprzedniego dnia roboczego)",
    "status": "✅",
-   "wiek_min": 1897,
+   "wiek_min": 2197,
    "data": "2026-12-29",
    "uwaga": ""
   },
   {
    "zrodlo": "zboża: indeks frachtu (tygodniowo, środa, dane za wtorek)",
    "status": "✅",
-   "wiek_min": 1897,
+   "wiek_min": 2197,
    "data": "2026-12-29",
    "uwaga": ""
   },
   {
    "zrodlo": "żywność: podindeksy cen FAO (miesięcznie, publ. ok. 1. piątku)",
    "status": "✅",
-   "wiek_min": 43657,
+   "wiek_min": 43957,
    "data": "2026-11",
    "uwaga": ""
   },
   {
    "zrodlo": "zboża i rzepak w UE: ceny tygodniowe (czwartek, tydzień do niedzieli)",
    "status": "✅",
-   "wiek_min": 14857,
+   "wiek_min": 15157,
    "data": "2026-12-20",
    "uwaga": ""
   },
   {
    "zrodlo": "nawozy w UE (miesięcznie, publ. ok. 10. dnia)",
    "status": "✅",
-   "wiek_min": 43657,
+   "wiek_min": 43957,
    "data": "2026-11",
    "uwaga": ""
   },
   {
    "zrodlo": "Meksyk: obligacje rządu u nierezydentów (dziennie, opóźnienie ok. 1,5 tygodnia)",
    "status": "✅",
-   "wiek_min": 17737,
+   "wiek_min": 18037,
    "data": "2026-12-18",
    "uwaga": ""
   },
   {
    "zrodlo": "Polska: nierezydenci w obligacjach skarbowych (miesięcznie)",
    "status": "✅",
-   "wiek_min": 86857,
+   "wiek_min": 87157,
    "data": "2026-10",
    "uwaga": ""
   },
   {
    "zrodlo": "Korea Płd.: inwestorzy zagraniczni w akcjach i obligacjach (komunikat miesięczny)",
    "status": "✅",
-   "wiek_min": 43657,
+   "wiek_min": 43957,
    "data": "2026-11",
    "uwaga": ""
   },
   {
    "zrodlo": "Kursy efektywne walut (dziennie, wydanie co kilka dni)",
    "status": "✅",
-   "wiek_min": 13417,
+   "wiek_min": 13717,
    "data": "2026-12-21",
    "uwaga": ""
   },
   {
    "zrodlo": "Korea: zakupy zagranicy na giełdzie (dzień po dniu)",
    "status": "✅",
-   "wiek_min": 457,
+   "wiek_min": 757,
    "data": "2026-12-30",
    "uwaga": ""
   },
   {
    "zrodlo": "Brazylia: zakupy zagranicy na giełdzie (bieżący miesiąc)",
    "status": "✅",
-   "wiek_min": 3337,
+   "wiek_min": 3637,
    "data": "2026-12-28",
    "uwaga": ""
   },
   {
    "zrodlo": "MFW PIP — Polska jako emitent (półrocze)",
    "status": "✅",
-   "wiek_min": 524617,
+   "wiek_min": 524917,
    "data": "2025-S2",
    "uwaga": ""
   },
   {
    "zrodlo": "MFW PIP — 20 największych par (półrocze)",
    "status": "✅",
-   "wiek_min": 524617,
+   "wiek_min": 524917,
    "data": "2025-S2",
    "uwaga": ""
   },
@@ -1879,69 +1874,69 @@
    "zrodlo": "Dźwignia — krzywa terminowa Deribit (BTC, ETH)",
    "status": "✅",
    "wiek_min": 23,
-   "data": "2026-12-31T07:13:43+00:00",
+   "data": "2026-12-31T12:14:08+00:00",
    "uwaga": ""
   },
   {
    "zrodlo": "Dźwignia — Coinbase USA (kontrakty BTC, ETH)",
    "status": "✅",
    "wiek_min": 23,
-   "data": "2026-12-31T07:13:46+00:00",
+   "data": "2026-12-31T12:14:10+00:00",
    "uwaga": ""
   },
   {
    "zrodlo": "Dźwignia — basis Deribit vs OKX (ten sam termin)",
    "status": "✅",
    "wiek_min": null,
-   "data": "BTC: 6 terminów, największa różnica 0.06 pp (tolerancja 1.00); ETH: 6 terminów, największa różnica 0.12 pp (tolerancja 1.00)",
+   "data": "BTC: 6 terminów, największa różnica 0.03 pp (tolerancja 1.00); ETH: 6 terminów, największa różnica 0.05 pp (tolerancja 1.00)",
    "uwaga": ""
   },
   {
    "zrodlo": "Dźwignia — Bitget (BTC, ETH)",
    "status": "✅",
    "wiek_min": 23,
-   "data": "2026-12-31T07:13:49+00:00",
+   "data": "2026-12-31T12:14:12+00:00",
    "uwaga": ""
   },
   {
    "zrodlo": "Dźwignia — Gate (BTC, ETH, likwidacje)",
    "status": "✅",
    "wiek_min": 23,
-   "data": "2026-12-31T07:13:32+00:00",
+   "data": "2026-12-31T12:14:02+00:00",
    "uwaga": ""
   },
   {
    "zrodlo": "Dźwignia — KuCoin (BTC, ETH)",
    "status": "✅",
    "wiek_min": 23,
-   "data": "2026-12-31T07:13:32+00:00",
+   "data": "2026-12-31T12:14:02+00:00",
    "uwaga": ""
   },
   {
    "zrodlo": "Dźwignia — MEXC (BTC, ETH)",
    "status": "✅",
    "wiek_min": 23,
-   "data": "2026-12-31T07:13:48+00:00",
+   "data": "2026-12-31T12:14:13+00:00",
    "uwaga": ""
   },
   {
    "zrodlo": "Dźwignia — HTX (BTC, ETH)",
    "status": "✅",
    "wiek_min": 23,
-   "data": "2026-12-31T07:13:54+00:00",
+   "data": "2026-12-31T12:14:18+00:00",
    "uwaga": ""
   },
   {
    "zrodlo": "Dźwignia — suma otwartych pozycji, wobec poprzedniego zestawu giełd (informacja)",
    "status": "✅",
    "wiek_min": null,
-   "data": "BTC: 11 giełd 11.47 mld USD (2026-12-31), poprzednio 5 giełd 5.91 mld USD (2026-10-12); ETH: 11 giełd 5.29 mld USD (2026-12-31), poprzednio 5 giełd 4.22 mld USD (2026-10-12)",
+   "data": "BTC: 11 giełd 11.65 mld USD (2026-12-31), poprzednio 5 giełd 5.91 mld USD (2026-10-12); ETH: 11 giełd 5.28 mld USD (2026-12-31), poprzednio 5 giełd 4.22 mld USD (2026-10-12)",
    "uwaga": ""
   },
   {
    "zrodlo": "metale: giełda w Londynie — ceny i zapasy (dziennie, publ. wieczorem UTC)",
    "status": "✅",
-   "wiek_min": 457,
+   "wiek_min": 757,
    "data": "2026-12-30",
    "uwaga": ""
   },
@@ -1962,14 +1957,14 @@
   {
    "zrodlo": "metale: giełda w Szanghaju — zapasy w magazynach (tygodniowo)",
    "status": "✅",
-   "wiek_min": 7657,
+   "wiek_min": 7957,
    "data": "2026-12-25",
    "uwaga": ""
   },
   {
    "zrodlo": "metale: raport tygodniowy o zapasach miedzi (Londyn, USA, Chiny)",
    "status": "✅",
-   "wiek_min": 9097,
+   "wiek_min": 9397,
    "data": "2026-12-24",
    "uwaga": ""
   },
@@ -1977,7 +1972,7 @@
    "zrodlo": "Fundusze ETF (USA) — fundusze z ostatnią sesją (State Street, iShares)",
    "status": "✅",
    "wiek_min": null,
-   "data": "94 z 94 (100%) — oczekiwana sesja: iShares 2026-12-29, State Street 2026-12-29",
+   "data": "94 z 94 (100%) — oczekiwana sesja: iShares 2026-12-29, State Street 2026-12-30",
    "uwaga": ""
   },
   {
@@ -1990,8 +1985,8 @@
   {
    "zrodlo": "Polska: złoto w zł/g (dni robocze w Polsce)",
    "status": "✅",
-   "wiek_min": 457,
-   "data": "2026-12-30",
+   "wiek_min": 0,
+   "data": "2026-12-31",
    "uwaga": ""
   },
   {
@@ -2011,399 +2006,399 @@
   {
    "zrodlo": "Polska: ceny na stacjach na tle UE (poniedziałki, pobierane w nocy)",
    "status": "✅",
-   "wiek_min": 3337,
+   "wiek_min": 3637,
    "data": "2026-12-28",
    "uwaga": ""
   },
   {
    "zrodlo": "Polska: pszenica (tydzień do niedzieli, publ. w czwartek)",
    "status": "✅",
-   "wiek_min": 14857,
+   "wiek_min": 15157,
    "data": "2026-12-20",
    "uwaga": ""
   },
   {
    "zrodlo": "Japonia: kto handluje akcjami na giełdzie (tydzień)",
    "status": "✅",
-   "wiek_min": 17737,
+   "wiek_min": 18037,
    "data": "2026-12-18",
    "uwaga": ""
   },
   {
    "zrodlo": "TRENDY krypto — ostatni dzień z wynikiem sygnałów",
    "status": "✅",
-   "wiek_min": 3337,
+   "wiek_min": 3637,
    "data": "2026-12-28",
    "uwaga": ""
   },
   {
    "zrodlo": "TRENDY świat — ostatnia sesja z wynikiem sygnałów",
    "status": "✅",
-   "wiek_min": 457,
+   "wiek_min": 757,
    "data": "2026-12-30",
    "uwaga": ""
   },
   {
    "zrodlo": "TRENDY surowce — ostatni dzień z wynikiem reguł w cieniu",
    "status": "✅",
-   "wiek_min": 457,
+   "wiek_min": 757,
    "data": "2026-12-30",
    "uwaga": ""
   },
   {
    "zrodlo": "TRENDY surowce — ceny 7 funduszy surowcowych (sesja w USA; reguły w cieniu)",
    "status": "✅",
-   "wiek_min": 457,
+   "wiek_min": 757,
    "data": "2026-12-30",
    "uwaga": ""
   },
   {
    "zrodlo": "TRENDY surowce — NAV i jednostki 3 funduszy surowcowych (reguły w cieniu)",
    "status": "✅",
-   "wiek_min": 457,
+   "wiek_min": 757,
    "data": "2026-12-30",
    "uwaga": ""
   },
   {
    "zrodlo": "TRENDY nowe grupy — ostatni dzień z wynikiem reguł w cieniu",
    "status": "✅",
-   "wiek_min": 457,
+   "wiek_min": 757,
    "data": "2026-12-30",
    "uwaga": ""
   },
   {
    "zrodlo": "TRENDY nowe grupy — fundusze: ostatni dzień z wynikiem reguł w cieniu",
    "status": "✅",
-   "wiek_min": 457,
+   "wiek_min": 757,
    "data": "2026-12-30",
    "uwaga": ""
   },
   {
    "zrodlo": "TRENDY nowe grupy — rynek polski: ostatni dzień z wynikiem reguł w cieniu",
    "status": "✅",
-   "wiek_min": 457,
+   "wiek_min": 757,
    "data": "2026-12-30",
    "uwaga": ""
   },
   {
    "zrodlo": "TRENDY nowe grupy — metale: ostatni dzień z wynikiem reguł w cieniu",
    "status": "✅",
-   "wiek_min": 3337,
+   "wiek_min": 3637,
    "data": "2026-12-28",
    "uwaga": ""
   },
   {
    "zrodlo": "TRENDY nowe grupy — zboża: ostatni dzień z wynikiem reguł w cieniu",
    "status": "✅",
-   "wiek_min": 457,
+   "wiek_min": 757,
    "data": "2026-12-30",
    "uwaga": ""
   },
   {
    "zrodlo": "TRENDY nowe grupy — ceny 14 funduszy wyników (sesja w USA; reguły w cieniu)",
    "status": "✅",
-   "wiek_min": 457,
+   "wiek_min": 757,
    "data": "2026-12-30",
    "uwaga": ""
   },
   {
    "zrodlo": "TRENDY najnowsze źródła — ostatni dzień z wynikiem reguł w cieniu",
    "status": "✅",
-   "wiek_min": 457,
+   "wiek_min": 757,
    "data": "2026-12-30",
    "uwaga": ""
   },
   {
    "zrodlo": "tokenizowane aktywa RWA (co 3 h)",
    "status": "✅",
-   "wiek_min": 157,
-   "data": "2026-12-31T04:59:41+00:00",
+   "wiek_min": 82,
+   "data": "2026-12-31T11:14:45+00:00",
    "uwaga": ""
   },
   {
    "zrodlo": "tokenizowane aktywa — odczyt własny z łańcucha (co 3 h)",
    "status": "✅",
-   "wiek_min": 157,
-   "data": "2026-12-31T04:59:41+00:00",
+   "wiek_min": 82,
+   "data": "2026-12-31T11:14:45+00:00",
    "uwaga": ""
   },
   {
    "zrodlo": "tokenizowane aktywa — dane emitentów (co 3 h)",
    "status": "✅",
-   "wiek_min": 157,
-   "data": "2026-12-31T04:59:41+00:00",
+   "wiek_min": 82,
+   "data": "2026-12-31T11:14:45+00:00",
    "uwaga": ""
   },
   {
    "zrodlo": "TARGET: salda krajów strefy euro (EBC, miesięcznie)",
    "status": "✅",
-   "wiek_min": 86857,
+   "wiek_min": 87157,
    "data": "2026-10",
    "uwaga": ""
   },
   {
    "zrodlo": "Rejestry MiCA: wykaz firm z licencją CASP (plik zmieniany nieregularnie)",
    "status": "✅",
-   "wiek_min": 12379,
+   "wiek_min": 12679,
    "data": "2026-12-22",
    "uwaga": ""
   },
   {
    "zrodlo": "Rejestry MiCA: wykaz emitentów tokenów powiązanych z walutą (EMT)",
    "status": "✅",
-   "wiek_min": 12379,
+   "wiek_min": 12679,
    "data": "2026-12-22",
    "uwaga": ""
   },
   {
    "zrodlo": "Portfel papierów Fed: skład (tygodniowo, stan na środę)",
    "status": "✅",
-   "wiek_min": 10537,
+   "wiek_min": 10837,
    "data": "2026-12-23",
    "uwaga": ""
   },
   {
    "zrodlo": "Bilans Eurosystemu: główne pozycje (tygodniowo, stan na piątek)",
    "status": "✅",
-   "wiek_min": 7657,
+   "wiek_min": 7957,
    "data": "2026-12-25",
    "uwaga": ""
   },
   {
    "zrodlo": "Fundusze hedgingowe w USA: aktywa (kwartalnie)",
    "status": "✅",
-   "wiek_min": 131497,
+   "wiek_min": 131797,
    "data": "2026-09-30",
    "uwaga": ""
   },
   {
    "zrodlo": "USA: rezerwy banków w Fed (tygodniowo, stan na środę)",
    "status": "✅",
-   "wiek_min": 10537,
+   "wiek_min": 10837,
    "data": "2026-12-23",
    "uwaga": ""
   },
   {
    "zrodlo": "USA: obligacje u głównych dealerów (tygodniowo)",
    "status": "✅",
-   "wiek_min": 20617,
+   "wiek_min": 20917,
    "data": "2026-12-16",
    "uwaga": ""
   },
   {
    "zrodlo": "USA: kto kupuje na aukcjach (dwa razy w miesiącu)",
    "status": "✅",
-   "wiek_min": 22057,
+   "wiek_min": 22357,
    "data": "2026-12-15",
    "uwaga": ""
   },
   {
    "zrodlo": "Japonia: kto inwestuje za granicą (miesięcznie)",
    "status": "✅",
-   "wiek_min": 43657,
+   "wiek_min": 43957,
    "data": "2026-11-30",
    "uwaga": ""
   },
   {
    "zrodlo": "USA: kto kupuje akcje i obligacje (kwartalnie)",
    "status": "✅",
-   "wiek_min": 131497,
+   "wiek_min": 131797,
    "data": "2026-09-30",
    "uwaga": ""
   },
   {
    "zrodlo": "USA: nowe akcje i obligacje firm (miesięcznie)",
    "status": "✅",
-   "wiek_min": 43657,
+   "wiek_min": 43957,
    "data": "2026-11-30",
    "uwaga": ""
   },
   {
    "zrodlo": "Strefa euro i kraje UE: nowe akcje i obligacje firm (miesięcznie)",
    "status": "✅",
-   "wiek_min": 43657,
+   "wiek_min": 43957,
    "data": "2026-11-30",
    "uwaga": ""
   },
   {
    "zrodlo": "Wielka Brytania: nowe akcje i obligacje firm (miesięcznie)",
    "status": "✅",
-   "wiek_min": 43657,
+   "wiek_min": 43957,
    "data": "2026-11-30",
    "uwaga": ""
   },
   {
    "zrodlo": "Norwegia: zakupy państwowego funduszu (kwartalnie)",
    "status": "✅",
-   "wiek_min": 131497,
+   "wiek_min": 131797,
    "data": "2026-09-30",
    "uwaga": ""
   },
   {
    "zrodlo": "Dług państw (dwa razy w roku)",
    "status": "✅",
-   "wiek_min": 131497,
+   "wiek_min": 131797,
    "data": "2026-09-30",
    "uwaga": ""
   },
   {
    "zrodlo": "Ceny mieszkań (kwartalnie)",
    "status": "✅",
-   "wiek_min": 131497,
+   "wiek_min": 131797,
    "data": "2026-09-30",
    "uwaga": ""
   },
   {
    "zrodlo": "Ceny mieszkań w Chinach (miesięcznie)",
    "status": "✅",
-   "wiek_min": 43657,
+   "wiek_min": 43957,
    "data": "2026-11-30",
    "uwaga": ""
   },
   {
    "zrodlo": "Wycena giełd (kwartalnie)",
    "status": "✅",
-   "wiek_min": 131497,
+   "wiek_min": 131797,
    "data": "2026-09-30",
    "uwaga": ""
   },
   {
    "zrodlo": "USA: oznaki recesji (miesięcznie)",
    "status": "✅",
-   "wiek_min": 43657,
+   "wiek_min": 43957,
    "data": "2026-11-30",
    "uwaga": ""
   },
   {
    "zrodlo": "Handel światowy (miesięcznie)",
    "status": "✅",
-   "wiek_min": 86857,
+   "wiek_min": 87157,
    "data": "2026-10-31",
    "uwaga": ""
   },
   {
    "zrodlo": "Upadłości firm w Europie (kwartalnie)",
    "status": "✅",
-   "wiek_min": 131497,
+   "wiek_min": 131797,
    "data": "2026-09-30",
    "uwaga": ""
   },
   {
    "zrodlo": "Zyski firm w Europie (kwartalnie)",
    "status": "✅",
-   "wiek_min": 263977,
+   "wiek_min": 264277,
    "data": "2026-06-30",
    "uwaga": ""
   },
   {
    "zrodlo": "Zyski firm w USA (kwartalnie)",
    "status": "✅",
-   "wiek_min": 131497,
+   "wiek_min": 131797,
    "data": "2026-09-30",
    "uwaga": ""
   },
   {
    "zrodlo": "Płace a inflacja (kwartalnie)",
    "status": "✅",
-   "wiek_min": 131497,
+   "wiek_min": 131797,
    "data": "2026-09-30",
    "uwaga": ""
   },
   {
    "zrodlo": "Polska: indeksy i notowania giełdy (dziennie)",
    "status": "✅",
-   "wiek_min": 457,
+   "wiek_min": 757,
    "data": "2026-12-30",
    "uwaga": ""
   },
   {
    "zrodlo": "Oszczędności i inwestycje firm (kwartalnie)",
    "status": "✅",
-   "wiek_min": 263977,
+   "wiek_min": 264277,
    "data": "2026-06-30",
    "uwaga": ""
   },
   {
    "zrodlo": "Pozwolenia na budowę (miesięcznie)",
    "status": "✅",
-   "wiek_min": 174697,
+   "wiek_min": 174997,
    "data": "2026-08-31",
    "uwaga": ""
   },
   {
    "zrodlo": "Wydajność i koszt pracy (kwartalnie)",
    "status": "✅",
-   "wiek_min": 131497,
+   "wiek_min": 131797,
    "data": "2026-09-30",
    "uwaga": ""
   },
   {
    "zrodlo": "Półprzewodniki (miesięcznie)",
    "status": "✅",
-   "wiek_min": 43657,
+   "wiek_min": 43957,
    "data": "2026-11-30",
    "uwaga": ""
   },
   {
    "zrodlo": "Sprzedaż detaliczna (miesięcznie)",
    "status": "✅",
-   "wiek_min": 86857,
+   "wiek_min": 87157,
    "data": "2026-10-31",
    "uwaga": ""
   },
   {
    "zrodlo": "Kredyty i lokaty (miesięcznie)",
    "status": "✅",
-   "wiek_min": 86857,
+   "wiek_min": 87157,
    "data": "2026-10-31",
    "uwaga": ""
   },
   {
    "zrodlo": "Rachunek bieżący krajów (dwa razy w roku)",
    "status": "✅",
-   "wiek_min": 131497,
+   "wiek_min": 131797,
    "data": "2026-09-30",
    "uwaga": ""
   },
   {
    "zrodlo": "Ankieta banków (kwartalnie)",
    "status": "✅",
-   "wiek_min": 131497,
+   "wiek_min": 131797,
    "data": "2026-09-30",
    "uwaga": ""
   },
   {
    "zrodlo": "Przemysł: produkcja i ceny (miesięcznie)",
    "status": "✅",
-   "wiek_min": 86857,
+   "wiek_min": 87157,
    "data": "2026-10-31",
    "uwaga": ""
   },
   {
    "zrodlo": "Cykl i sezonowość bitcoina (codziennie)",
    "status": "✅",
-   "wiek_min": 457,
+   "wiek_min": 757,
    "data": "2026-12-30",
    "uwaga": ""
   },
   {
    "zrodlo": "Centra danych w USA (miesięcznie)",
    "status": "✅",
-   "wiek_min": 86857,
+   "wiek_min": 87157,
    "data": "2026-10-31",
    "uwaga": ""
   },
   {
    "zrodlo": "Budżet USA i odsetki (miesięcznie)",
    "status": "✅",
-   "wiek_min": 43657,
+   "wiek_min": 43957,
    "data": "2026-11-30",
    "uwaga": ""
   },
   {
    "zrodlo": "Odsetki od długu w Unii (kwartalnie)",
    "status": "✅",
-   "wiek_min": 263977,
+   "wiek_min": 264277,
    "data": "2026-06-30",
    "uwaga": ""
   },
@@ -2411,125 +2406,125 @@
    "zrodlo": "Stablecoiny — raport Circle (USDC, EURC)",
    "status": "✅",
    "wiek_min": 53,
-   "data": "2026-12-31 06:44 UTC",
+   "data": "2026-12-31 11:44 UTC",
    "uwaga": ""
   },
   {
    "zrodlo": "USDT skarbiec — odczyt sieci Ethereum",
    "status": "✅",
-   "wiek_min": 13,
-   "data": "2026-12-31 07:23 UTC",
+   "wiek_min": 23,
+   "data": "2026-12-31 12:14 UTC",
    "uwaga": ""
   },
   {
    "zrodlo": "USDT skarbiec — odczyt sieci Tron",
    "status": "✅",
-   "wiek_min": 13,
-   "data": "2026-12-31 07:23 UTC",
+   "wiek_min": 53,
+   "data": "2026-12-31 11:43 UTC",
    "uwaga": ""
   },
   {
    "zrodlo": "Dźwignia 2 — odczyt statystyk dziennych giełdy OKX",
    "status": "✅",
-   "wiek_min": 3,
-   "data": "2026-12-31 07:33 UTC",
+   "wiek_min": 53,
+   "data": "2026-12-31 11:43 UTC",
    "uwaga": ""
   },
   {
    "zrodlo": "Dźwignia 2 — odczyt stanów Bitfinex",
    "status": "✅",
-   "wiek_min": 3,
-   "data": "2026-12-31 07:33 UTC",
+   "wiek_min": 53,
+   "data": "2026-12-31 11:43 UTC",
    "uwaga": ""
   },
   {
    "zrodlo": "Ethereum — odczyt kolejek stakingu",
    "status": "✅",
-   "wiek_min": 309,
-   "data": "2026-12-31 02:28 UTC",
+   "wiek_min": 240,
+   "data": "2026-12-31 08:36 UTC",
    "uwaga": ""
   },
   {
    "zrodlo": "Ethereum — odczyt spalania i podaży",
    "status": "✅",
-   "wiek_min": 3,
-   "data": "2026-12-31 07:33 UTC",
+   "wiek_min": 53,
+   "data": "2026-12-31 11:43 UTC",
    "uwaga": ""
   },
   {
    "zrodlo": "Sieci L2 — odczyt aktywności",
    "status": "✅",
-   "wiek_min": 64,
-   "data": "2026-12-31 06:33 UTC",
+   "wiek_min": 175,
+   "data": "2026-12-31 09:42 UTC",
    "uwaga": ""
   },
   {
    "zrodlo": "Sieci L2 — odczyt drugiego źródła TVL",
    "status": "✅",
-   "wiek_min": 64,
-   "data": "2026-12-31 06:33 UTC",
+   "wiek_min": 175,
+   "data": "2026-12-31 09:42 UTC",
    "uwaga": ""
   },
   {
    "zrodlo": "Fundusze ETF — odczyt kursów walut",
    "status": "✅",
-   "wiek_min": 475,
-   "data": "2026-12-30 23:41 UTC",
+   "wiek_min": 53,
+   "data": "2026-12-31 11:43 UTC",
    "uwaga": ""
   },
   {
    "zrodlo": "Fundusze ETF — odczyt zestawienia funduszy",
    "status": "✅",
-   "wiek_min": 13,
-   "data": "2026-12-31 07:23 UTC",
+   "wiek_min": 64,
+   "data": "2026-12-31 11:33 UTC",
    "uwaga": ""
   },
   {
    "zrodlo": "Fundusze ETF — pliki historii funduszy",
    "status": "✅",
-   "wiek_min": 9311,
-   "data": "najstarszy plik sprzed 6 d 11 h",
+   "wiek_min": 9611,
+   "data": "najstarszy plik sprzed 6 d 16 h",
    "uwaga": ""
   },
   {
    "zrodlo": "Hyperliquid — ranking kont (pobranie)",
    "status": "✅",
-   "wiek_min": 23,
+   "wiek_min": 324,
    "data": "2026-12-31 07:13 UTC",
    "uwaga": ""
   },
   {
    "zrodlo": "Hyperliquid — ranking kont (plik wydawcy)",
    "status": "✅",
-   "wiek_min": 23,
+   "wiek_min": 323,
    "data": "2026-12-31 07:14 UTC",
    "uwaga": ""
   },
   {
    "zrodlo": "Pożyczki DeFi (Aave) (pobranie)",
    "status": "✅",
-   "wiek_min": 145,
-   "data": "2026-12-31 05:12 UTC",
+   "wiek_min": 74,
+   "data": "2026-12-31 11:23 UTC",
    "uwaga": ""
   },
   {
    "zrodlo": "Wieloryby — pozycje kont",
    "status": "✅",
-   "wiek_min": 44,
-   "data": "2026-12-31 06:53 UTC",
+   "wiek_min": 43,
+   "data": "2026-12-31 11:53 UTC",
    "uwaga": ""
   },
   {
    "zrodlo": "Wieloryby — zlecenia czekające",
    "status": "✅",
    "wiek_min": 3,
-   "data": "2026-12-31 07:33 UTC",
+   "data": "2026-12-31 12:34 UTC",
    "uwaga": ""
   },
   {
    "zrodlo": "DeFi 2 — opłaty i przychody protokołów (doba danych)",
    "status": "✅",
-   "wiek_min": 457,
+   "wiek_min": 757,
    "data": "2026-12-30",
    "uwaga": ""
   },
@@ -2543,36 +2538,36 @@
   {
    "zrodlo": "DeFi 2 — lista włamań (pobranie)",
    "status": "✅",
-   "wiek_min": 329,
+   "wiek_min": 629,
    "data": "2026-12-31 02:07 UTC",
    "uwaga": ""
   },
   {
    "zrodlo": "DeFi 2 — opcje na zdecentralizowanych giełdach (doba danych)",
    "status": "✅",
-   "wiek_min": 457,
+   "wiek_min": 757,
    "data": "2026-12-30",
    "uwaga": ""
   },
   {
    "zrodlo": "Indie — odczyt wyceny indeksów",
    "status": "✅",
-   "wiek_min": 3,
-   "data": "sesja 2026-12-30 · sprawdzone 2026-12-31 07:33 UTC",
+   "wiek_min": 53,
+   "data": "sesja 2026-12-30 · sprawdzone 2026-12-31 11:43 UTC",
    "uwaga": ""
   },
   {
    "zrodlo": "Indie — odczyt pozycji w kontraktach",
    "status": "✅",
-   "wiek_min": 3,
-   "data": "sesja 2026-12-30 · sprawdzone 2026-12-31 07:33 UTC",
+   "wiek_min": 53,
+   "data": "sesja 2026-12-30 · sprawdzone 2026-12-31 11:43 UTC",
    "uwaga": ""
   },
   {
    "zrodlo": "Indie — odczyt dostaw akcji",
    "status": "✅",
-   "wiek_min": 3,
-   "data": "sesja 2026-12-30 · sprawdzone 2026-12-31 07:33 UTC",
+   "wiek_min": 53,
+   "data": "sesja 2026-12-31 · sprawdzone 2026-12-31 11:43 UTC",
    "uwaga": ""
   },
   {
@@ -2620,119 +2615,119 @@
   {
    "zrodlo": "Krzywa rentowności USA (dni robocze)",
    "status": "✅",
-   "wiek_min": 457,
+   "wiek_min": 757,
    "data": "2026-12-30",
    "uwaga": ""
   },
   {
    "zrodlo": "Krzywa rentowności Niemiec (dni robocze)",
    "status": "✅",
-   "wiek_min": 457,
+   "wiek_min": 757,
    "data": "2026-12-30",
    "uwaga": ""
   },
   {
    "zrodlo": "Krzywa rentowności Japonii (dni robocze)",
    "status": "✅",
-   "wiek_min": 4777,
+   "wiek_min": 5077,
    "data": "2026-12-25",
    "uwaga": ""
   },
   {
    "zrodlo": "Krzywa rentowności strefy euro (dni robocze)",
    "status": "✅",
-   "wiek_min": 1897,
+   "wiek_min": 2197,
    "data": "2026-12-29",
    "uwaga": ""
   },
   {
    "zrodlo": "Krzywa rentowności Kanady (dni robocze)",
    "status": "✅",
-   "wiek_min": 1897,
+   "wiek_min": 2197,
    "data": "2026-12-29",
    "uwaga": ""
   },
   {
    "zrodlo": "BIS: luka kredytowa (kwartalnie)",
    "status": "✅",
-   "wiek_min": 263977,
+   "wiek_min": 264277,
    "data": "2026-Q2",
    "uwaga": ""
   },
   {
    "zrodlo": "BIS: obsługa długu (kwartalnie)",
    "status": "✅",
-   "wiek_min": 263977,
+   "wiek_min": 264277,
    "data": "2026-Q2",
    "uwaga": ""
   },
   {
    "zrodlo": "BIS: ceny mieszkań (kwartalnie)",
    "status": "✅",
-   "wiek_min": 131497,
+   "wiek_min": 131797,
    "data": "2026-Q3",
    "uwaga": ""
   },
   {
    "zrodlo": "BIS: należności banków wobec rynków wschodzących (kwartalnie)",
    "status": "✅",
-   "wiek_min": 263977,
+   "wiek_min": 264277,
    "data": "2026-Q2",
    "uwaga": ""
   },
   {
    "zrodlo": "BIS: emisje obligacji międzynarodowych (kwartalnie)",
    "status": "✅",
-   "wiek_min": 131497,
+   "wiek_min": 131797,
    "data": "2026-Q3",
    "uwaga": ""
   },
   {
    "zrodlo": "BIS: płynność globalna (kwartalnie)",
    "status": "✅",
-   "wiek_min": 263977,
+   "wiek_min": 264277,
    "data": "2026-Q2",
    "uwaga": ""
   },
   {
    "zrodlo": "BIS: aktywa banków centralnych (miesięcznie)",
    "status": "✅",
-   "wiek_min": 86857,
+   "wiek_min": 87157,
    "data": "2026-10",
    "uwaga": ""
   },
   {
    "zrodlo": "Inflacja r/r (miesięcznie, najnowszy miesiąc)",
    "status": "✅",
-   "wiek_min": 43657,
-   "data": "2026-11",
+   "wiek_min": 0,
+   "data": "2026-12",
    "uwaga": ""
   },
   {
    "zrodlo": "Koniunktura: zaufanie konsumentów i firm (miesięcznie)",
    "status": "✅",
-   "wiek_min": 43657,
+   "wiek_min": 43957,
    "data": "2026-11",
    "uwaga": ""
   },
   {
    "zrodlo": "Gospodarki świata: PKB (kwartalnie)",
    "status": "✅",
-   "wiek_min": 131497,
+   "wiek_min": 131797,
    "data": "2026-Q3",
    "uwaga": ""
   },
   {
    "zrodlo": "Gospodarki świata: bezrobocie (miesięcznie)",
    "status": "✅",
-   "wiek_min": 43657,
+   "wiek_min": 43957,
    "data": "2026-11",
    "uwaga": ""
   },
   {
    "zrodlo": "odczyty do kalendarza",
    "status": "✅",
-   "wiek_min": 86857,
+   "wiek_min": 87157,
    "data": "2026-10",
    "uwaga": ""
   },
@@ -2746,7 +2741,7 @@
   {
    "zrodlo": "Prąd i CO2: cena uprawnień do emisji (dziennie, także w weekend)",
    "status": "✅",
-   "wiek_min": 457,
+   "wiek_min": 757,
    "data": "2026-12-30",
    "uwaga": ""
   },
@@ -2754,784 +2749,784 @@
    "zrodlo": "Prąd w Europie: ceny w 15 strefach (dziś i jutro)",
    "status": "✅",
    "wiek_min": 0,
-   "data": "2026-12-31",
+   "data": "2027-01-01",
    "uwaga": ""
   },
   {
    "zrodlo": "Prąd w Europie: miks produkcji Niemiec, Polski i Francji (co 2 h na kraj)",
    "status": "✅",
-   "wiek_min": 352,
-   "data": "2026-12-31T01:45:00+00:00",
+   "wiek_min": 547,
+   "data": "2026-12-31T03:30:00+00:00",
    "uwaga": ""
   },
   {
    "zrodlo": "Prąd w Polsce: przepływy z sąsiadami (co godzinę)",
    "status": "✅",
-   "wiek_min": 292,
-   "data": "2026-12-31T02:45:00+00:00",
+   "wiek_min": 112,
+   "data": "2026-12-31T10:45:00+00:00",
    "uwaga": ""
   },
   {
    "zrodlo": "Prąd w Wielkiej Brytanii: miks i emisyjność (co 30 min)",
    "status": "✅",
-   "wiek_min": 20,
-   "data": "2026-12-31T07:16:32+00:00",
+   "wiek_min": 22,
+   "data": "2026-12-31T12:15:37+00:00",
    "uwaga": ""
   },
   {
    "zrodlo": "Stres i niepewność: stres systemowy CISS (strefa euro; dni robocze)",
    "status": "✅",
-   "wiek_min": 4777,
+   "wiek_min": 5077,
    "data": "2026-12-25",
    "uwaga": ""
   },
   {
    "zrodlo": "Stres i niepewność: niepewność polityki USA (EPU)",
    "status": "✅",
-   "wiek_min": 457,
+   "wiek_min": 757,
    "data": "2026-12-30",
    "uwaga": ""
   },
   {
    "zrodlo": "Stres i niepewność: ryzyko geopolityczne (GPR)",
    "status": "✅",
-   "wiek_min": 3337,
+   "wiek_min": 3637,
    "data": "2026-12-28",
    "uwaga": ""
   },
   {
    "zrodlo": "Kalendarz: terminarz Rezerwy Federalnej (pobranie)",
    "status": "✅",
-   "wiek_min": 104,
-   "data": "2026-12-31T05:52:46+00:00",
+   "wiek_min": 43,
+   "data": "2026-12-31T11:53:49+00:00",
    "uwaga": ""
   },
   {
    "zrodlo": "Kalendarz: terminarz PKB i inflacji PCE USA (pobranie)",
    "status": "✅",
-   "wiek_min": 104,
-   "data": "2026-12-31T05:52:46+00:00",
+   "wiek_min": 43,
+   "data": "2026-12-31T11:53:49+00:00",
    "uwaga": ""
   },
   {
    "zrodlo": "Kalendarz: terminarz sprzedaży i budownictwa USA (pobranie)",
    "status": "✅",
-   "wiek_min": 104,
-   "data": "2026-12-31T05:52:46+00:00",
+   "wiek_min": 43,
+   "data": "2026-12-31T11:53:49+00:00",
    "uwaga": ""
   },
   {
    "zrodlo": "Kalendarz: terminarz statystyk strefy euro (pobranie)",
    "status": "✅",
-   "wiek_min": 104,
-   "data": "2026-12-31T05:52:46+00:00",
+   "wiek_min": 43,
+   "data": "2026-12-31T11:53:49+00:00",
    "uwaga": ""
   },
   {
    "zrodlo": "Kalendarz: terminarz posiedzeń EBC (pobranie)",
    "status": "✅",
-   "wiek_min": 104,
-   "data": "2026-12-31T05:52:46+00:00",
+   "wiek_min": 43,
+   "data": "2026-12-31T11:53:49+00:00",
    "uwaga": ""
   },
   {
    "zrodlo": "Kalendarz 2: terminy inflacji i zatrudnienia USA (pobranie)",
    "status": "✅",
-   "wiek_min": 145,
-   "data": "2026-12-31T05:12:20+00:00",
+   "wiek_min": 84,
+   "data": "2026-12-31T11:13:21+00:00",
    "uwaga": ""
   },
   {
    "zrodlo": "Kalendarz 2: kalendarz danych Polski (pobranie)",
    "status": "✅",
-   "wiek_min": 145,
-   "data": "2026-12-31T05:12:20+00:00",
+   "wiek_min": 84,
+   "data": "2026-12-31T11:13:21+00:00",
    "uwaga": ""
   },
   {
    "zrodlo": "Kalendarz 2: terminy decyzji banku Anglii (pobranie)",
    "status": "✅",
-   "wiek_min": 145,
-   "data": "2026-12-31T05:12:20+00:00",
+   "wiek_min": 84,
+   "data": "2026-12-31T11:13:21+00:00",
    "uwaga": ""
   },
   {
    "zrodlo": "Kalendarz 2: terminy posiedzeń banku Japonii (pobranie)",
    "status": "✅",
-   "wiek_min": 145,
-   "data": "2026-12-31T05:12:20+00:00",
+   "wiek_min": 84,
+   "data": "2026-12-31T11:13:21+00:00",
    "uwaga": ""
   },
   {
    "zrodlo": "Nowcasty: szacunek PKB USA (pobranie)",
    "status": "✅",
-   "wiek_min": 74,
-   "data": "2026-12-31T06:22:56+00:00",
+   "wiek_min": 13,
+   "data": "2026-12-31T12:24:08+00:00",
    "uwaga": ""
   },
   {
    "zrodlo": "Nowcasty: szacunek PKB USA (rytm aktualizacji)",
    "status": "✅",
-   "wiek_min": 10537,
+   "wiek_min": 10837,
    "data": "2026-12-23",
    "uwaga": ""
   },
   {
    "zrodlo": "Nowcasty: szacunek inflacji CPI USA (pobranie)",
    "status": "✅",
-   "wiek_min": 74,
-   "data": "2026-12-31T06:22:56+00:00",
+   "wiek_min": 13,
+   "data": "2026-12-31T12:24:08+00:00",
    "uwaga": ""
   },
   {
    "zrodlo": "Nowcasty: szacunek inflacji CPI USA (rytm aktualizacji)",
    "status": "✅",
-   "wiek_min": 457,
+   "wiek_min": 757,
    "data": "2026-12-30",
    "uwaga": ""
   },
   {
    "zrodlo": "Europa fundusze: napływy do funduszy (pobranie)",
    "status": "✅",
-   "wiek_min": 238,
-   "data": "2026-12-31T03:38:41+00:00",
+   "wiek_min": 175,
+   "data": "2026-12-31T09:42:30+00:00",
    "uwaga": ""
   },
   {
    "zrodlo": "Europa fundusze: napływy do funduszy (rytm publikacji)",
    "status": "✅",
-   "wiek_min": 86857,
+   "wiek_min": 87157,
    "data": "2026-10",
    "uwaga": ""
   },
   {
    "zrodlo": "Europa fundusze: oszczędności gospodarstw domowych (pobranie)",
    "status": "✅",
-   "wiek_min": 238,
-   "data": "2026-12-31T03:38:41+00:00",
+   "wiek_min": 175,
+   "data": "2026-12-31T09:42:30+00:00",
    "uwaga": ""
   },
   {
    "zrodlo": "Europa fundusze: oszczędności gospodarstw domowych (rytm publikacji)",
    "status": "✅",
-   "wiek_min": 263977,
+   "wiek_min": 264277,
    "data": "2026-Q2",
    "uwaga": ""
   },
   {
    "zrodlo": "Płynność USA: stopy SOFR (pobranie)",
    "status": "✅",
-   "wiek_min": 13,
-   "data": "2026-12-31T07:23:30+00:00",
+   "wiek_min": 74,
+   "data": "2026-12-31T11:23:32+00:00",
    "uwaga": ""
   },
   {
    "zrodlo": "Płynność USA: SOFR (najnowszy dzień)",
    "status": "✅",
-   "wiek_min": 1897,
+   "wiek_min": 2197,
    "data": "2026-12-29",
    "uwaga": ""
   },
   {
    "zrodlo": "Płynność USA: operacje repo Fed (pobranie)",
    "status": "✅",
-   "wiek_min": 13,
-   "data": "2026-12-31T07:23:30+00:00",
+   "wiek_min": 74,
+   "data": "2026-12-31T11:23:32+00:00",
    "uwaga": ""
   },
   {
    "zrodlo": "Płynność USA: operacje repo (najnowszy dzień)",
    "status": "✅",
-   "wiek_min": 457,
+   "wiek_min": 757,
    "data": "2026-12-30",
    "uwaga": ""
   },
   {
    "zrodlo": "Płynność USA: wolumeny repo (pobranie)",
    "status": "✅",
-   "wiek_min": 13,
-   "data": "2026-12-31T07:23:30+00:00",
+   "wiek_min": 74,
+   "data": "2026-12-31T11:23:32+00:00",
    "uwaga": ""
   },
   {
    "zrodlo": "Płynność USA: wolumeny repo (najnowszy dzień)",
    "status": "✅",
-   "wiek_min": 3337,
+   "wiek_min": 3637,
    "data": "2026-12-28",
    "uwaga": ""
   },
   {
    "zrodlo": "Skarb USA: wpływy dzienne — cła i podatki (pobranie)",
    "status": "✅",
-   "wiek_min": 74,
-   "data": "2026-12-31T06:22:56+00:00",
+   "wiek_min": 13,
+   "data": "2026-12-31T12:24:08+00:00",
    "uwaga": ""
   },
   {
    "zrodlo": "Skarb USA: wpływy dzienne (rytm publikacji)",
    "status": "✅",
-   "wiek_min": 1897,
+   "wiek_min": 2197,
    "data": "2026-12-29",
    "uwaga": ""
   },
   {
    "zrodlo": "Skarb USA: emisje i umorzenia długu (pobranie)",
    "status": "✅",
-   "wiek_min": 74,
-   "data": "2026-12-31T06:22:56+00:00",
+   "wiek_min": 13,
+   "data": "2026-12-31T12:24:08+00:00",
    "uwaga": ""
   },
   {
    "zrodlo": "Skarb USA: dług dzienny (rytm publikacji)",
    "status": "✅",
-   "wiek_min": 1897,
+   "wiek_min": 2197,
    "data": "2026-12-29",
    "uwaga": ""
   },
   {
    "zrodlo": "Skarb USA: wykupy papierów z rynku (pobranie)",
    "status": "✅",
-   "wiek_min": 74,
-   "data": "2026-12-31T06:22:56+00:00",
+   "wiek_min": 13,
+   "data": "2026-12-31T12:24:08+00:00",
    "uwaga": ""
   },
   {
    "zrodlo": "Skarb USA: wykupy (rytm operacji)",
    "status": "✅",
-   "wiek_min": 11977,
+   "wiek_min": 12277,
    "data": "2026-12-22",
    "uwaga": ""
   },
   {
    "zrodlo": "Eksport zbóż USA (pobranie)",
    "status": "✅",
-   "wiek_min": 74,
-   "data": "2026-12-31T06:22:56+00:00",
+   "wiek_min": 13,
+   "data": "2026-12-31T12:24:08+00:00",
    "uwaga": ""
   },
   {
    "zrodlo": "Eksport zbóż USA (rytm publikacji tygodniowej)",
    "status": "✅",
-   "wiek_min": 19177,
+   "wiek_min": 19477,
    "data": "2026-12-17",
    "uwaga": ""
   },
   {
    "zrodlo": "Energia USA: raport ropy (pobranie)",
    "status": "✅",
-   "wiek_min": 13,
-   "data": "2026-12-31T07:23:30+00:00",
+   "wiek_min": 130,
+   "data": "2026-12-31T10:27:10+00:00",
    "uwaga": ""
   },
   {
    "zrodlo": "Energia USA: raport ropy (rytm publikacji)",
    "status": "✅",
-   "wiek_min": 7657,
+   "wiek_min": 7957,
    "data": "2026-12-25",
    "uwaga": ""
   },
   {
    "zrodlo": "Energia USA: stopniodni (pobranie)",
    "status": "✅",
-   "wiek_min": 13,
-   "data": "2026-12-31T07:23:30+00:00",
+   "wiek_min": 130,
+   "data": "2026-12-31T10:27:10+00:00",
    "uwaga": ""
   },
   {
    "zrodlo": "Energia USA: stopniodni (rytm publikacji)",
    "status": "✅",
-   "wiek_min": 3337,
-   "data": "2026-12-28",
+   "wiek_min": 2197,
+   "data": "2026-12-29",
    "uwaga": ""
   },
   {
    "zrodlo": "Azja: kontrakty w Japonii wg typu inwestora (pobranie)",
    "status": "✅",
-   "wiek_min": 218,
-   "data": "2026-12-31 03:58 UTC",
+   "wiek_min": 148,
+   "data": "2026-12-31 10:09 UTC",
    "uwaga": ""
   },
   {
    "zrodlo": "Azja: kontrakty w Japonii wg typu inwestora (data danych)",
    "status": "✅",
-   "wiek_min": 17737,
+   "wiek_min": 18037,
    "data": "2026-12-18",
    "uwaga": ""
   },
   {
    "zrodlo": "Azja: stan posiadania zagranicy w Korei (pobranie)",
    "status": "✅",
-   "wiek_min": 23,
+   "wiek_min": 324,
    "data": "2026-12-31 07:13 UTC",
    "uwaga": ""
   },
   {
    "zrodlo": "Azja: stan posiadania zagranicy w Korei (data danych)",
    "status": "✅",
-   "wiek_min": 43657,
+   "wiek_min": 43957,
    "data": "2026-11",
    "uwaga": ""
   },
   {
    "zrodlo": "Azja: Shenzhen i ETF Chin (pobranie)",
    "status": "✅",
-   "wiek_min": 64,
-   "data": "2026-12-31 06:33 UTC",
+   "wiek_min": 3,
+   "data": "2026-12-31 12:34 UTC",
    "uwaga": ""
   },
   {
    "zrodlo": "Azja: Shenzhen i ETF Chin (data danych)",
    "status": "✅",
-   "wiek_min": 457,
-   "data": "2026-12-30",
+   "wiek_min": 0,
+   "data": "2026-12-31",
    "uwaga": ""
   },
   {
    "zrodlo": "Azja: Shenzhen i ETF Chin — lista ETF (data danych)",
    "status": "✅",
-   "wiek_min": 457,
+   "wiek_min": 757,
    "data": "2026-12-30",
    "uwaga": ""
   },
   {
    "zrodlo": "Brazylia: fundusze (wpłaty i wypłaty) (pobranie)",
    "status": "✅",
-   "wiek_min": 23,
+   "wiek_min": 324,
    "data": "2026-12-31 07:13 UTC",
    "uwaga": ""
   },
   {
    "zrodlo": "Brazylia: fundusze (wpłaty i wypłaty) (data danych)",
    "status": "✅",
-   "wiek_min": 3337,
+   "wiek_min": 3637,
    "data": "2026-12-28",
    "uwaga": ""
   },
   {
    "zrodlo": "Chiny: krzywa rentowności (pobranie)",
    "status": "✅",
-   "wiek_min": 125,
-   "data": "2026-12-31T05:32:28+00:00",
+   "wiek_min": 104,
+   "data": "2026-12-31T10:53:18+00:00",
    "uwaga": ""
   },
   {
    "zrodlo": "Chiny: krzywa rentowności (rytm sesji)",
    "status": "✅",
-   "wiek_min": 457,
-   "data": "2026-12-30",
+   "wiek_min": 0,
+   "data": "2026-12-31",
    "uwaga": ""
   },
   {
    "zrodlo": "Chiny: Shibor (pobranie)",
    "status": "✅",
-   "wiek_min": 309,
-   "data": "2026-12-31T02:28:05+00:00",
+   "wiek_min": 240,
+   "data": "2026-12-31T08:36:47+00:00",
    "uwaga": ""
   },
   {
    "zrodlo": "Chiny: Shibor (rytm sesji)",
    "status": "✅",
-   "wiek_min": 457,
-   "data": "2026-12-30",
+   "wiek_min": 0,
+   "data": "2026-12-31",
    "uwaga": ""
   },
   {
    "zrodlo": "Tajwan: put/call i pozycje (pobranie)",
    "status": "✅",
-   "wiek_min": 3,
-   "data": "2026-12-31T07:33:36+00:00",
+   "wiek_min": 43,
+   "data": "2026-12-31T11:53:49+00:00",
    "uwaga": ""
   },
   {
    "zrodlo": "Tajwan: put/call i pozycje — put/call (rytm sesji)",
    "status": "✅",
-   "wiek_min": 457,
+   "wiek_min": 757,
    "data": "2026-12-30",
    "uwaga": ""
   },
   {
    "zrodlo": "Tajwan: put/call i pozycje — pozycje (rytm sesji)",
    "status": "✅",
-   "wiek_min": 457,
+   "wiek_min": 757,
    "data": "2026-12-30",
    "uwaga": ""
   },
   {
    "zrodlo": "Chiny: indeks CSI 300 (pobranie)",
    "status": "✅",
-   "wiek_min": 125,
-   "data": "2026-12-31T05:32:28+00:00",
+   "wiek_min": 104,
+   "data": "2026-12-31T10:53:18+00:00",
    "uwaga": ""
   },
   {
    "zrodlo": "Chiny: indeks CSI 300 (rytm sesji)",
    "status": "✅",
-   "wiek_min": 457,
-   "data": "2026-12-30",
+   "wiek_min": 0,
+   "data": "2026-12-31",
    "uwaga": ""
   },
   {
    "zrodlo": "Interwencje i rezerwy: Japonia (pobranie)",
    "status": "✅",
-   "wiek_min": 688,
-   "data": "2026-12-30T20:08:58+00:00",
+   "wiek_min": 253,
+   "data": "2026-12-31T08:24:04+00:00",
    "uwaga": ""
   },
   {
    "zrodlo": "Interwencje i rezerwy: Japonia (rytm publikacji)",
    "status": "✅",
-   "wiek_min": 3337,
+   "wiek_min": 3637,
    "data": "2026-12-28",
    "uwaga": ""
   },
   {
    "zrodlo": "Interwencje i rezerwy: Hongkong (pobranie)",
    "status": "✅",
-   "wiek_min": 135,
-   "data": "2026-12-31T05:22:26+00:00",
+   "wiek_min": 74,
+   "data": "2026-12-31T11:23:32+00:00",
    "uwaga": ""
   },
   {
    "zrodlo": "Interwencje i rezerwy: Hongkong (rytm publikacji)",
    "status": "✅",
-   "wiek_min": 457,
+   "wiek_min": 757,
    "data": "2026-12-30",
    "uwaga": ""
   },
   {
    "zrodlo": "Interwencje i rezerwy: Argentyna (pobranie)",
    "status": "✅",
-   "wiek_min": 135,
-   "data": "2026-12-31T05:22:26+00:00",
+   "wiek_min": 74,
+   "data": "2026-12-31T11:23:32+00:00",
    "uwaga": ""
   },
   {
    "zrodlo": "Interwencje i rezerwy: Argentyna (rytm publikacji)",
    "status": "✅",
-   "wiek_min": 3337,
+   "wiek_min": 3637,
    "data": "2026-12-28",
    "uwaga": ""
   },
   {
    "zrodlo": "Interwencje i rezerwy: Brazylia (pobranie)",
    "status": "✅",
-   "wiek_min": 135,
-   "data": "2026-12-31T05:22:26+00:00",
+   "wiek_min": 74,
+   "data": "2026-12-31T11:23:32+00:00",
    "uwaga": ""
   },
   {
    "zrodlo": "Interwencje i rezerwy: Brazylia (rytm publikacji)",
    "status": "✅",
-   "wiek_min": 1897,
+   "wiek_min": 2197,
    "data": "2026-12-29",
    "uwaga": ""
   },
   {
    "zrodlo": "Interwencje i rezerwy: Kanada (pobranie)",
    "status": "✅",
-   "wiek_min": 688,
-   "data": "2026-12-30T20:08:58+00:00",
+   "wiek_min": 253,
+   "data": "2026-12-31T08:24:04+00:00",
    "uwaga": ""
   },
   {
    "zrodlo": "Interwencje i rezerwy: Kanada (rytm publikacji)",
    "status": "✅",
-   "wiek_min": 65257,
+   "wiek_min": 65557,
    "data": "2026-11-15",
    "uwaga": ""
   },
   {
    "zrodlo": "Interwencje i rezerwy: oczekiwania w Brazylii (pobranie)",
    "status": "✅",
-   "wiek_min": 506,
-   "data": "2026-12-30T23:11:06+00:00",
+   "wiek_min": 74,
+   "data": "2026-12-31T11:23:32+00:00",
    "uwaga": ""
   },
   {
    "zrodlo": "Interwencje i rezerwy: oczekiwania w Brazylii (rytm publikacji)",
    "status": "✅",
-   "wiek_min": 9097,
+   "wiek_min": 9397,
    "data": "2026-12-24",
    "uwaga": ""
   },
   {
    "zrodlo": "Kanada: aukcje obligacji (pobranie)",
    "status": "✅",
-   "wiek_min": 160,
-   "data": "2026-12-31T04:57:15+00:00",
+   "wiek_min": 205,
+   "data": "2026-12-31T09:12:14+00:00",
    "uwaga": ""
   },
   {
    "zrodlo": "Kanada: aukcje obligacji (rytm danych)",
    "status": "✅",
-   "wiek_min": 19177,
+   "wiek_min": 19477,
    "data": "2026-12-17",
    "uwaga": ""
   },
   {
    "zrodlo": "Kanada: posiadacze długu rządu (pobranie)",
    "status": "✅",
-   "wiek_min": 3,
+   "wiek_min": 304,
    "data": "2026-12-31T07:33:36+00:00",
    "uwaga": ""
   },
   {
    "zrodlo": "Kanada: posiadacze długu rządu (rytm danych)",
    "status": "✅",
-   "wiek_min": 10537,
+   "wiek_min": 10837,
    "data": "2026-12-23",
    "uwaga": ""
   },
   {
    "zrodlo": "Kanada: stawka CORRA (pobranie)",
    "status": "✅",
-   "wiek_min": 64,
-   "data": "2026-12-31T06:33:03+00:00",
+   "wiek_min": 175,
+   "data": "2026-12-31T09:42:30+00:00",
    "uwaga": ""
   },
   {
    "zrodlo": "Kanada: stawka CORRA (rytm danych)",
    "status": "✅",
-   "wiek_min": 1897,
+   "wiek_min": 2197,
    "data": "2026-12-29",
    "uwaga": ""
   },
   {
    "zrodlo": "Kanada: bilans Banku Kanady (pobranie)",
    "status": "✅",
-   "wiek_min": 3,
+   "wiek_min": 304,
    "data": "2026-12-31T07:33:36+00:00",
    "uwaga": ""
   },
   {
    "zrodlo": "Kanada: bilans Banku Kanady (rytm danych)",
    "status": "✅",
-   "wiek_min": 10537,
+   "wiek_min": 10837,
    "data": "2026-12-23",
    "uwaga": ""
   },
   {
    "zrodlo": "Kanada: ropociągi (Keystone, Trans Mountain) (pobranie)",
    "status": "✅",
-   "wiek_min": 753,
+   "wiek_min": 1053,
    "data": "2026-12-30T19:04:01+00:00",
    "uwaga": ""
   },
   {
    "zrodlo": "Kanada: ropociągi (Keystone, Trans Mountain) (rytm danych)",
    "status": "✅",
-   "wiek_min": 131497,
+   "wiek_min": 131797,
    "data": "2026-09",
    "uwaga": ""
   },
   {
    "zrodlo": "FRED 2: serie (pobranie)",
    "status": "✅",
-   "wiek_min": 13,
-   "data": "2026-12-31T07:23:30+00:00",
+   "wiek_min": 130,
+   "data": "2026-12-31T10:27:10+00:00",
    "uwaga": ""
   },
   {
    "zrodlo": "FRED 2: serie (rytm publikacji)",
    "status": "✅",
-   "wiek_min": 26377,
+   "wiek_min": 26677,
    "data": "2026-12-12",
    "uwaga": ""
   },
   {
    "zrodlo": "Kapitalizacje: USA (pobranie)",
    "status": "✅",
-   "wiek_min": 359,
+   "wiek_min": 659,
    "data": "2026-12-31T01:37:46+00:00",
    "uwaga": ""
   },
   {
    "zrodlo": "Kapitalizacje: USA (rytm danych)",
    "status": "✅",
-   "wiek_min": 457,
+   "wiek_min": 757,
    "data": "2026-12-30",
    "uwaga": ""
   },
   {
    "zrodlo": "Kapitalizacje: Europa (7 krajów) (pobranie)",
    "status": "✅",
-   "wiek_min": 1237,
-   "data": "2026-12-30T11:00:08+00:00",
+   "wiek_min": 84,
+   "data": "2026-12-31T11:13:21+00:00",
    "uwaga": ""
   },
   {
    "zrodlo": "Kapitalizacje: Europa (7 krajów) (rytm danych)",
    "status": "✅",
-   "wiek_min": 43657,
+   "wiek_min": 43957,
    "data": "2026-11-30",
    "uwaga": ""
   },
   {
    "zrodlo": "Kapitalizacje: Japonia (pobranie)",
    "status": "✅",
-   "wiek_min": 678,
-   "data": "2026-12-30T20:18:56+00:00",
+   "wiek_min": 240,
+   "data": "2026-12-31T08:36:47+00:00",
    "uwaga": ""
   },
   {
    "zrodlo": "Kapitalizacje: Japonia (rytm danych)",
    "status": "✅",
-   "wiek_min": 43657,
+   "wiek_min": 43957,
    "data": "2026-11-30",
    "uwaga": ""
   },
   {
    "zrodlo": "Kapitalizacje: Azja, Szwajcaria, Brazylia i Meksyk (pobranie)",
    "status": "✅",
-   "wiek_min": 145,
-   "data": "2026-12-31T05:12:20+00:00",
+   "wiek_min": 84,
+   "data": "2026-12-31T11:13:21+00:00",
    "uwaga": ""
   },
   {
    "zrodlo": "Kapitalizacje: Azja, Szwajcaria, Brazylia i Meksyk (rytm danych)",
    "status": "✅",
-   "wiek_min": 457,
-   "data": "2026-12-30",
+   "wiek_min": 0,
+   "data": "2026-12-31",
    "uwaga": ""
   },
   {
    "zrodlo": "Skarbce spółek — BTC w spółkach publicznych (pobranie)",
    "status": "✅",
-   "wiek_min": 23,
+   "wiek_min": 324,
    "data": "2026-12-31 07:13 UTC",
    "uwaga": ""
   },
   {
    "zrodlo": "Skarbce spółek — ETH w spółkach publicznych (pobranie)",
    "status": "✅",
-   "wiek_min": 23,
+   "wiek_min": 324,
    "data": "2026-12-31 07:13 UTC",
    "uwaga": ""
   },
   {
    "zrodlo": "Wnioski o fundusze krypto w kolejce urzędu (pobranie)",
    "status": "✅",
-   "wiek_min": 915,
+   "wiek_min": 1215,
    "data": "2026-12-30 16:22 UTC",
    "uwaga": ""
   },
   {
    "zrodlo": "Fed: banki komercyjne w USA (tygodniowo) (pobranie)",
    "status": "✅",
-   "wiek_min": 563,
-   "data": "2026-12-30T22:14:04+00:00",
+   "wiek_min": 140,
+   "data": "2026-12-31T10:16:49+00:00",
    "uwaga": ""
   },
   {
    "zrodlo": "Fed: banki komercyjne w USA (tygodniowo) (rytm danych)",
    "status": "✅",
-   "wiek_min": 20617,
+   "wiek_min": 20917,
    "data": "2026-12-16",
    "uwaga": ""
   },
   {
    "zrodlo": "Fed: papiery komercyjne (pobranie)",
    "status": "✅",
-   "wiek_min": 563,
-   "data": "2026-12-30T22:14:04+00:00",
+   "wiek_min": 140,
+   "data": "2026-12-31T10:16:49+00:00",
    "uwaga": ""
   },
   {
    "zrodlo": "Fed: papiery komercyjne (rytm danych)",
    "status": "✅",
-   "wiek_min": 10537,
+   "wiek_min": 10837,
    "data": "2026-12-23",
    "uwaga": ""
   },
   {
    "zrodlo": "Fed: papiery komercyjne (rytm stawek)",
    "status": "✅",
-   "wiek_min": 1897,
+   "wiek_min": 2197,
    "data": "2026-12-29",
    "uwaga": ""
   },
   {
    "zrodlo": "Fed: ankieta dealerów (fundusze hedgingowe) (pobranie)",
    "status": "✅",
-   "wiek_min": 753,
+   "wiek_min": 1053,
    "data": "2026-12-30T19:04:01+00:00",
    "uwaga": ""
   },
   {
    "zrodlo": "Fed: ankieta dealerów (fundusze hedgingowe) (rytm danych)",
    "status": "✅",
-   "wiek_min": 19177,
+   "wiek_min": 19477,
    "data": "2026-12-17",
    "uwaga": ""
   },
   {
    "zrodlo": "Fed: ankieta kredytowa banków (pobranie)",
    "status": "✅",
-   "wiek_min": 753,
+   "wiek_min": 1053,
    "data": "2026-12-30T19:04:01+00:00",
    "uwaga": ""
   },
   {
    "zrodlo": "Fed: ankieta kredytowa banków (rytm danych)",
    "status": "✅",
-   "wiek_min": 83977,
+   "wiek_min": 84277,
    "data": "2026-11-02",
    "uwaga": ""
   },
   {
    "zrodlo": "Krótka sprzedaż — Wielka Brytania (pobranie)",
    "status": "✅",
-   "wiek_min": 218,
-   "data": "2026-12-31 03:58 UTC",
+   "wiek_min": 148,
+   "data": "2026-12-31 10:09 UTC",
    "uwaga": ""
   },
   {
    "zrodlo": "Krótka sprzedaż — Wielka Brytania (data pozycji)",
    "status": "✅",
-   "wiek_min": 1897,
+   "wiek_min": 2197,
    "data": "2026-12-29",
    "uwaga": ""
   },
   {
    "zrodlo": "Krótka sprzedaż — Szwecja (pobranie)",
    "status": "✅",
-   "wiek_min": 178,
-   "data": "2026-12-31 04:39 UTC",
+   "wiek_min": 114,
+   "data": "2026-12-31 10:43 UTC",
    "uwaga": ""
   },
   {
    "zrodlo": "Krótka sprzedaż — Szwecja (data pozycji)",
    "status": "✅",
-   "wiek_min": 457,
+   "wiek_min": 757,
    "data": "2026-12-30",
    "uwaga": ""
   },
   {
    "zrodlo": "Rynki prognoz — cena BTC i ETH (pobranie)",
    "status": "✅",
-   "wiek_min": 3,
-   "data": "2026-12-31 07:33 UTC",
+   "wiek_min": 53,
+   "data": "2026-12-31 11:43 UTC",
    "uwaga": ""
   },
   {
    "zrodlo": "Uwaga detalu — odsłony artykułów (pobranie)",
    "status": "✅",
-   "wiek_min": 23,
+   "wiek_min": 324,
    "data": "2026-12-31 07:13 UTC",
    "uwaga": ""
   },
   {
    "zrodlo": "Uwaga detalu — odsłony artykułów (dzień danych)",
    "status": "✅",
-   "wiek_min": 457,
+   "wiek_min": 757,
    "data": "2026-12-30",
    "uwaga": ""
   },
   {
    "zrodlo": "Indeks sezonu altcoinów (pobranie)",
    "status": "✅",
-   "wiek_min": 125,
-   "data": "2026-12-31 05:32 UTC",
+   "wiek_min": 64,
+   "data": "2026-12-31 11:33 UTC",
    "uwaga": ""
   },
   {
@@ -3544,120 +3539,120 @@
   {
    "zrodlo": "Ropa świata — bilans krajów (sprawdzenie źródła)",
    "status": "✅",
-   "wiek_min": 23,
+   "wiek_min": 324,
    "data": "2026-12-31 07:13 UTC",
    "uwaga": ""
   },
   {
    "zrodlo": "Ropa świata — bilans krajów (ostatni miesiąc danych)",
    "status": "✅",
-   "wiek_min": 86857,
+   "wiek_min": 87157,
    "data": "2026-10",
    "uwaga": ""
   },
   {
    "zrodlo": "Ropa świata — zapasy w Europie (sprawdzenie źródła)",
    "status": "✅",
-   "wiek_min": 23,
+   "wiek_min": 324,
    "data": "2026-12-31 07:13 UTC",
    "uwaga": ""
   },
   {
    "zrodlo": "Ropa świata — zapasy UE27 (ostatni miesiąc danych)",
    "status": "✅",
-   "wiek_min": 174697,
+   "wiek_min": 174997,
    "data": "2026-08",
    "uwaga": ""
   },
   {
    "zrodlo": "Złoto Wielkiej Brytanii (sprawdzenie źródła)",
    "status": "✅",
-   "wiek_min": 23,
+   "wiek_min": 324,
    "data": "2026-12-31 07:13 UTC",
    "uwaga": ""
   },
   {
    "zrodlo": "Złoto Wielkiej Brytanii (ostatni miesiąc danych)",
    "status": "✅",
-   "wiek_min": 86857,
+   "wiek_min": 87157,
    "data": "2026-10",
    "uwaga": ""
   },
   {
    "zrodlo": "USA zadłużenie gospodarstw (pobranie)",
    "status": "✅",
-   "wiek_min": 23,
+   "wiek_min": 324,
    "data": "2026-12-31 07:13 UTC",
    "uwaga": ""
   },
   {
    "zrodlo": "USA zadłużenie gospodarstw (data danych)",
    "status": "✅",
-   "wiek_min": 131497,
+   "wiek_min": 131797,
    "data": "2026-09-30",
    "uwaga": ""
   },
   {
    "zrodlo": "USA stopy hipoteczne (pobranie)",
    "status": "✅",
-   "wiek_min": 218,
-   "data": "2026-12-31 03:58 UTC",
+   "wiek_min": 148,
+   "data": "2026-12-31 10:09 UTC",
    "uwaga": ""
   },
   {
    "zrodlo": "USA stopy hipoteczne (data danych)",
    "status": "✅",
-   "wiek_min": 9097,
+   "wiek_min": 9397,
    "data": "2026-12-24",
    "uwaga": ""
   },
   {
    "zrodlo": "USA niepewność handlowa (pobranie)",
    "status": "✅",
-   "wiek_min": 94,
-   "data": "2026-12-31 06:02 UTC",
+   "wiek_min": 3,
+   "data": "2026-12-31 12:34 UTC",
    "uwaga": ""
   },
   {
    "zrodlo": "USA niepewność handlowa (data danych)",
    "status": "✅",
-   "wiek_min": 457,
+   "wiek_min": 757,
    "data": "2026-12-30",
    "uwaga": ""
   },
   {
    "zrodlo": "USA przewozy (pobranie)",
    "status": "✅",
-   "wiek_min": 668,
-   "data": "2026-12-30 20:29 UTC",
+   "wiek_min": 240,
+   "data": "2026-12-31 08:36 UTC",
    "uwaga": ""
   },
   {
    "zrodlo": "USA przewozy (data danych)",
    "status": "✅",
-   "wiek_min": 86857,
+   "wiek_min": 87157,
    "data": "2026-10",
    "uwaga": ""
   },
   {
    "zrodlo": "Waluty świata — kursy wobec dolara (pobranie)",
    "status": "✅",
-   "wiek_min": 218,
-   "data": "2026-12-31 03:58 UTC",
+   "wiek_min": 148,
+   "data": "2026-12-31 10:09 UTC",
    "uwaga": ""
   },
   {
    "zrodlo": "Waluty świata — kursy wobec dolara (dzień danych)",
    "status": "✅",
-   "wiek_min": 457,
-   "data": "2026-12-30",
+   "wiek_min": 0,
+   "data": "2026-12-31",
    "uwaga": ""
   },
   {
    "zrodlo": "Waluty świata — kurs centralny juana (pobranie)",
    "status": "✅",
-   "wiek_min": 84,
-   "data": "2026-12-31 06:12 UTC",
+   "wiek_min": 23,
+   "data": "2026-12-31 12:14 UTC",
    "uwaga": ""
   },
   {
@@ -3670,50 +3665,50 @@
   {
    "zrodlo": "Waluty świata — gilty i inflacja oczekiwana (pobranie)",
    "status": "✅",
-   "wiek_min": 218,
-   "data": "2026-12-31 03:58 UTC",
+   "wiek_min": 148,
+   "data": "2026-12-31 10:09 UTC",
    "uwaga": ""
   },
   {
    "zrodlo": "Waluty świata — gilty i inflacja oczekiwana (dzień danych)",
    "status": "⚠️",
-   "wiek_min": 19177,
+   "wiek_min": 19477,
    "data": "2026-12-17",
    "uwaga": "dzień danych starszy niż zwykle — źródło nie dopisuje notowań albo zbieracz czyta stary plik; najwyżej uwaga"
   },
   {
    "zrodlo": "Pozycje instytucji USA (13F) (sprawdzenie)",
    "status": "✅",
-   "wiek_min": 23,
+   "wiek_min": 324,
    "data": "2026-12-31 07:13 UTC",
    "uwaga": ""
   },
   {
    "zrodlo": "Pozycje instytucji USA (13F) (dzień danych)",
    "status": "✅",
-   "wiek_min": 131497,
+   "wiek_min": 131797,
    "data": "2026-09-30",
    "uwaga": ""
   },
   {
    "zrodlo": "Niedostarczone akcje USA (sprawdzenie)",
    "status": "✅",
-   "wiek_min": 23,
+   "wiek_min": 324,
    "data": "2026-12-31 07:13 UTC",
    "uwaga": ""
   },
   {
    "zrodlo": "Niedostarczone akcje USA (dzień danych)",
    "status": "✅",
-   "wiek_min": 43657,
+   "wiek_min": 43957,
    "data": "2026-11-30",
    "uwaga": ""
   },
   {
    "zrodlo": "USA nastroje konsumentów (pobranie)",
    "status": "✅",
-   "wiek_min": 188,
-   "data": "2026-12-31 04:29 UTC",
+   "wiek_min": 124,
+   "data": "2026-12-31 10:32 UTC",
    "uwaga": ""
   },
   {
@@ -3726,141 +3721,141 @@
   {
    "zrodlo": "USA oczekiwana inflacja gospodarstw (pobranie)",
    "status": "✅",
-   "wiek_min": 23,
+   "wiek_min": 324,
    "data": "2026-12-31 07:13 UTC",
    "uwaga": ""
   },
   {
    "zrodlo": "USA oczekiwana inflacja gospodarstw (data danych)",
    "status": "✅",
-   "wiek_min": 43657,
+   "wiek_min": 43957,
    "data": "2026-11",
    "uwaga": ""
   },
   {
    "zrodlo": "Strefa euro oczekiwana inflacja (pobranie)",
    "status": "✅",
-   "wiek_min": 723,
-   "data": "2026-12-30 19:34 UTC",
+   "wiek_min": 293,
+   "data": "2026-12-31 07:43 UTC",
    "uwaga": ""
   },
   {
    "zrodlo": "Strefa euro oczekiwana inflacja (data danych)",
    "status": "✅",
-   "wiek_min": 86857,
+   "wiek_min": 87157,
    "data": "2026-10",
    "uwaga": ""
   },
   {
    "zrodlo": "USA zadłużenie marżowe (pobranie)",
    "status": "✅",
-   "wiek_min": 23,
+   "wiek_min": 324,
    "data": "2026-12-31 07:13 UTC",
    "uwaga": ""
   },
   {
    "zrodlo": "USA zadłużenie marżowe (data danych)",
    "status": "✅",
-   "wiek_min": 43657,
+   "wiek_min": 43957,
    "data": "2026-11",
    "uwaga": ""
   },
   {
    "zrodlo": "RPA (pobranie)",
    "status": "✅",
-   "wiek_min": 188,
-   "data": "2026-12-31 04:29 UTC",
+   "wiek_min": 124,
+   "data": "2026-12-31 10:32 UTC",
    "uwaga": ""
   },
   {
    "zrodlo": "RPA (data danych)",
    "status": "✅",
-   "wiek_min": 1897,
-   "data": "2026-12-29",
+   "wiek_min": 757,
+   "data": "2026-12-30",
    "uwaga": ""
   },
   {
    "zrodlo": "RPA inflacja (data danych)",
    "status": "✅",
-   "wiek_min": 43657,
+   "wiek_min": 43957,
    "data": "2026-11",
    "uwaga": ""
   },
   {
    "zrodlo": "Indie płynność banków (pobranie)",
    "status": "✅",
-   "wiek_min": 34,
+   "wiek_min": 334,
    "data": "2026-12-31 07:03 UTC",
    "uwaga": ""
   },
   {
    "zrodlo": "Indie płynność banków (data danych)",
    "status": "✅",
-   "wiek_min": 457,
+   "wiek_min": 757,
    "data": "2026-12-30",
    "uwaga": ""
   },
   {
    "zrodlo": "Izrael fundusze (pobranie)",
    "status": "✅",
-   "wiek_min": 23,
+   "wiek_min": 324,
    "data": "2026-12-31 07:13 UTC",
    "uwaga": ""
   },
   {
    "zrodlo": "Izrael fundusze (data danych)",
    "status": "✅",
-   "wiek_min": 43657,
+   "wiek_min": 43957,
    "data": "2026-11",
    "uwaga": ""
   },
   {
    "zrodlo": "Przekazy migrantów (pobranie)",
    "status": "✅",
-   "wiek_min": 723,
+   "wiek_min": 1023,
    "data": "2026-12-30 19:34 UTC",
    "uwaga": ""
   },
   {
    "zrodlo": "Przekazy migrantów (data danych)",
    "status": "✅",
-   "wiek_min": 524617,
+   "wiek_min": 524917,
    "data": "2025-12",
    "uwaga": ""
   },
   {
    "zrodlo": "Pogoda: El Niño (ONI) (pobranie)",
    "status": "✅",
-   "wiek_min": 23,
+   "wiek_min": 324,
    "data": "2026-12-31 07:13 UTC",
    "uwaga": ""
   },
   {
    "zrodlo": "Pogoda: El Niño (ONI) (data danych)",
    "status": "✅",
-   "wiek_min": 86857,
+   "wiek_min": 87157,
    "data": "2026-10",
    "uwaga": ""
   },
   {
    "zrodlo": "Pogoda: susza w USA (pobranie)",
    "status": "✅",
-   "wiek_min": 23,
+   "wiek_min": 324,
    "data": "2026-12-31 07:13 UTC",
    "uwaga": ""
   },
   {
    "zrodlo": "Pogoda: susza w USA (data danych)",
    "status": "✅",
-   "wiek_min": 11977,
+   "wiek_min": 12277,
    "data": "2026-12-22",
    "uwaga": ""
   },
   {
    "zrodlo": "Pogoda: Ren w Kaub (pobranie)",
    "status": "✅",
-   "wiek_min": 218,
-   "data": "2026-12-31 03:58 UTC",
+   "wiek_min": 148,
+   "data": "2026-12-31 10:09 UTC",
    "uwaga": ""
   },
   {
@@ -3873,36 +3868,36 @@
   {
    "zrodlo": "Pogoda: Missisipi (pobranie)",
    "status": "✅",
-   "wiek_min": 349,
-   "data": "2026-12-31 01:47 UTC",
+   "wiek_min": 283,
+   "data": "2026-12-31 07:53 UTC",
    "uwaga": ""
   },
   {
    "zrodlo": "Pogoda: Missisipi (data danych)",
    "status": "✅",
-   "wiek_min": 1897,
+   "wiek_min": 2197,
    "data": "2026-12-29",
    "uwaga": ""
   },
   {
    "zrodlo": "Pogoda: temperatura świata (pobranie)",
    "status": "✅",
-   "wiek_min": 23,
+   "wiek_min": 324,
    "data": "2026-12-31 07:13 UTC",
    "uwaga": ""
   },
   {
    "zrodlo": "Pogoda: temperatura świata (data danych)",
    "status": "✅",
-   "wiek_min": 3337,
+   "wiek_min": 3637,
    "data": "2026-12-28",
    "uwaga": ""
   },
   {
    "zrodlo": "Pogoda: pas kukurydzy USA (pobranie)",
    "status": "✅",
-   "wiek_min": 218,
-   "data": "2026-12-31 03:58 UTC",
+   "wiek_min": 148,
+   "data": "2026-12-31 10:09 UTC",
    "uwaga": ""
   },
   {
@@ -4013,11 +4008,11 @@
      "✅"
     ],
     [
-     "suma emitentów a podaż z drugiego źródła: różnica dziś +6.67% (norma +6.58%, mediana 30 dni) — odchylenie od mediany 0.09 pkt proc. (progi 2)",
+     "suma emitentów a podaż z drugiego źródła: różnica dziś +6.63% (norma +6.58%, mediana 30 dni) — odchylenie od mediany 0.05 pkt proc. (progi 2)",
      "✅"
     ],
     [
-     "USDC: raport Circle a lista monet: różnica dziś +0.01% (norma +0.09%, mediana 30 dni) — odchylenie od mediany 0.07 pkt proc. (progi 1)",
+     "USDC: raport Circle a lista monet: różnica dziś +0.13% (norma +0.09%, mediana 30 dni) — odchylenie od mediany 0.04 pkt proc. (progi 1)",
      "✅"
     ]
    ]
@@ -4039,8 +4034,8 @@
      "✅"
     ],
     [
-     "stosunek kont long/short różni się od dzwignia.json (BTC: 1,4 i 1,44; ETH: 1,55 i 1,58)",
-     "ℹ️"
+     "stosunek kont long/short zgodny z dzwignia.json",
+     "✅"
     ]
    ]
   },
@@ -4223,23 +4218,23 @@
      "✅"
     ],
     [
-     "Miks DE 2026-12-31: odnawialne 50.8% (bez serii źródła do porównania)",
-     "ℹ️"
-    ],
-    [
-     "Miks PL 2026-12-31: odnawialne 40.7% z podziału wobec 40.7% z serii źródła — różnica 0.0 pkt proc.",
+     "Miks DE 2026-12-31: odnawialne 81.8% z podziału wobec 83.1% z serii źródła — różnica 1.3 pkt proc.",
      "✅"
     ],
     [
-     "Miks FR 2026-12-31: odnawialne 30.1% z podziału wobec 30.1% z serii źródła — różnica 0.0 pkt proc.",
+     "Miks PL 2026-12-31: odnawialne 45.7% z podziału wobec 45.7% z serii źródła — różnica 0.0 pkt proc.",
      "✅"
     ],
     [
-     "Przepływy Polski 2026-12-31T02:45:00+00:00: saldo -1529 MW (eksport; tylko informacja)",
+     "Miks FR 2026-12-31: odnawialne 39.2% z podziału wobec 39.2% z serii źródła — różnica 0.0 pkt proc.",
+     "✅"
+    ],
+    [
+     "Przepływy Polski 2026-12-31T10:45:00+00:00: saldo +484 MW (import; tylko informacja)",
      "ℹ️"
     ],
     [
-     "Wielka Brytania 2026-12-31T04:30Z: emisyjność 46 gCO2/kWh, skala „low” (tylko informacja)",
+     "Wielka Brytania 2026-12-31T09:30Z: emisyjność 50 gCO2/kWh, skala „low” (tylko informacja)",
      "ℹ️"
     ]
    ],
@@ -4262,7 +4257,7 @@
    "spojnosc": [],
    "wiersze": [
     [
-     "terminy w następnych 14 dniach: 7 (w tym wagi 3: 1)",
+     "terminy w następnych 14 dniach: 8 (w tym wagi 3: 1)",
      "✅"
     ],
     [
@@ -4276,7 +4271,7 @@
    "spojnosc": [],
    "wiersze": [
     [
-     "terminy: FRED 2, GUS 2, BoE 1, BoJ 1",
+     "terminy: FRED 2, GUS 3, BoE 1, BoJ 1",
      "✅"
     ]
    ],
@@ -4591,19 +4586,19 @@
    "spojnosc": [],
    "wiersze": [
     [
-     "BTC: suma opcji 1.25 razy suma jednej giełdy z pliku dźwigni",
+     "BTC: suma opcji 1.23 razy suma jednej giełdy z pliku dźwigni",
      "✅"
     ],
     [
-     "ETH: suma opcji 1.51 razy suma jednej giełdy z pliku dźwigni",
+     "ETH: suma opcji 1.49 razy suma jednej giełdy z pliku dźwigni",
      "✅"
     ],
     [
-     "Opcje krypto: 4 z 4 monet, najstarszy odczyt sprzed 0.9 h (XRP)",
+     "Opcje krypto: 4 z 4 monet, najstarszy odczyt sprzed 0.6 h (XRP)",
      "✅"
     ],
     [
-     "Statystyka wygaśnięć: 8 rynków, policzona 2 h temu",
+     "Statystyka wygaśnięć: 8 rynków, policzona 7 h temu",
      "✅"
     ],
     [
@@ -4657,31 +4652,24 @@
     ]
    ]
   },
-  "kapitalizacja_blad": "HTTP Error 429: Too Many Requests",
   "kapitalizacja": {
-   "status": "?",
-   "dzis_pct": null,
-   "mediana_pct": null,
+   "status": "✅",
+   "dzis_pct": 3.474,
+   "mediana_pct": 3.388,
    "dni": 30,
-   "opis": "brak odczytu",
-   "cmc_pct": null
+   "opis": "odchylenie od mediany 0.09 pkt proc. (progi 2 / 5)",
+   "cmc_pct": -1.841
   },
   "ceny": {
    "bitcoin": {
-    "a": 51202.34,
-    "b": 51150.633991617164,
-    "roznica_pct": 0.101,
-    "zapas": [
-     "A"
-    ]
+    "a": 50924.0,
+    "b": 50916.5203760863,
+    "roznica_pct": 0.015
    },
    "ethereum": {
-    "a": 1646.08,
-    "b": 1645.602604472387,
-    "roznica_pct": 0.029,
-    "zapas": [
-     "A"
-    ]
+    "a": 1636.59,
+    "b": 1638.74909915944,
+    "roznica_pct": 0.132
    }
   },
   "tga": {
@@ -4695,15 +4683,15 @@
    "opis": "próg stały 1% (stan na środę = saldo zamknięcia tego dnia)"
   },
   "stablecoiny": {
-   "a": 278694287202.0,
-   "b": 262730313425.972,
-   "roznica_pct": 6.076,
+   "a": 278614369503.0,
+   "b": 262730717087.61575,
+   "roznica_pct": 6.046,
    "odstep_h": 0.8,
    "data": "2026-12-31",
    "status": "✅",
    "mediana_pct": 5.839,
    "dni": 30,
-   "opis": "odchylenie od mediany 0.24 pkt proc. (progi 2)"
+   "opis": "odchylenie od mediany 0.21 pkt proc. (progi 2)"
   },
   "ust10": {
    "porownane": 9,
@@ -4761,7 +4749,7 @@
     {
      "bank": "Bank Norwegii",
      "zrodlo": "Norges Bank",
-     "data": "2026-12-29",
+     "data": "2026-12-30",
      "strona": 4.5,
      "fred": 4.5,
      "zgodne": true,
@@ -4823,11 +4811,12 @@
     },
     {
      "bank": "Bank Indonezji",
-     "brak": "nie odczytano źródła — BI: brak stóp",
-     "powod": "odczyt",
-     "bledy": [
-      "BI: brak stóp"
-     ]
+     "zrodlo": "BI",
+     "data": "2026-12-21",
+     "strona": 6.25,
+     "fred": 6.25,
+     "zgodne": true,
+     "zmiana": null
     },
     {
      "bank": "Bank Meksyku",
@@ -4912,7 +4901,7 @@
     {
      "bank": "Bank Izraela",
      "zrodlo": "BoI",
-     "data": "2026-12-30",
+     "data": "2026-12-31",
      "strona": 3.25,
      "fred": 3.25,
      "zgodne": true,
@@ -5003,9 +4992,15 @@
   },
   "indeksy": {
    "n": 24,
-   "swieze": 23,
-   "najnowsza": "2026-12-30",
-   "opoznione": [],
+   "swieze": 22,
+   "najnowsza": "2026-12-31",
+   "opoznione": [
+    [
+     "AEX",
+     "2026-12-29",
+     2
+    ]
+   ],
    "stare": [],
    "puste": [
     [
@@ -5014,7 +5009,7 @@
     ]
    ],
    "przyszle": [],
-   "wszystkie": 1,
+   "wszystkie": 0,
    "zmiany": [
     [
      "GSPC",
@@ -5176,8 +5171,8 @@
      1
     ]
    ],
-   "n_gl": 17,
-   "najnowsza_gl": "2026-12-30",
+   "n_gl": 18,
+   "najnowsza_gl": "2026-12-31",
    "grupy_stoja": [],
    "luki_odp": []
   },
@@ -5188,7 +5183,7 @@
      "s": "GSPC",
      "nazwa": "S&P 500",
      "at": "2026-12-31T04:00:16+00:00",
-     "wyd_at": "2026-12-31T06:53:15+00:00",
+     "wyd_at": "2026-12-31T09:52:34+00:00",
      "n": 31,
      "zgodne": 31,
      "ost": "2026-12-30",
@@ -5203,7 +5198,7 @@
      "s": "IXIC",
      "nazwa": "Nasdaq Composite",
      "at": "2026-12-30T22:00:51+00:00",
-     "wyd_at": "2026-12-31T06:53:15+00:00",
+     "wyd_at": "2026-12-31T09:52:34+00:00",
      "n": 31,
      "zgodne": 31,
      "ost": "2026-12-30",
@@ -5218,7 +5213,7 @@
      "s": "DJI",
      "nazwa": "Dow Jones",
      "at": "2026-12-30T22:00:51+00:00",
-     "wyd_at": "2026-12-31T06:53:15+00:00",
+     "wyd_at": "2026-12-31T09:52:34+00:00",
      "n": 31,
      "zgodne": 31,
      "ost": "2026-12-30",
@@ -5232,8 +5227,8 @@
     {
      "s": "N225",
      "nazwa": "Nikkei 225",
-     "at": "2026-12-30T07:18:16+00:00",
-     "wyd_at": "2026-12-31T06:53:15+00:00",
+     "at": "2026-12-31T09:53:59+00:00",
+     "wyd_at": "2026-12-31T09:52:34+00:00",
      "n": 32,
      "zgodne": 32,
      "ost": "2026-12-30",
@@ -5362,7 +5357,7 @@
      "zaleglosc": 0,
      "strona_do": null,
      "nieaktualny": false,
-     "ms": 614
+     "ms": 865
     },
     "ETHA": {
      "status": "✅",
@@ -5384,16 +5379,16 @@
      "zaleglosc": 0,
      "strona_do": null,
      "nieaktualny": false,
-     "ms": 660
+     "ms": 421
     }
    },
    "zapis_dni": 53,
    "status": "✅"
   },
   "premie": {
-   "opis": "USA BTC -0.01% (przez USDC -0.03%, różnica 0.02 pkt proc.); Korea BTC +0.66% (kurs z 2026-12-30); kurs KRW/USD 2026-12-30: wprost 1333.396, w pliku rynki 1333.400 (różnica 0.000%)",
+   "opis": "USA BTC -0.01% (przez USDC -0.04%, różnica 0.03 pkt proc.); Korea BTC +0.83% (kurs z 2026-12-30); kurs KRW/USD 2026-12-30: wprost 1333.396, w pliku rynki 1333.400 (różnica 0.000%)",
    "uwagi": [],
-   "cb_usdc_pp": 0.02,
+   "cb_usdc_pp": 0.025,
    "fx_gap_pct": 0.0003
   },
   "dolar": {
@@ -5440,15 +5435,15 @@
    "luki": {
     "ar": {
      "status": "✅",
-     "wiek_dni": 0.5
+     "wiek_dni": 0.7
     },
     "ve": {
      "status": "✅",
-     "wiek_dni": 0.2
+     "wiek_dni": 0.4
     },
     "bo": {
      "status": "✅",
-     "wiek_dni": 0.3
+     "wiek_dni": 0.5
     }
    }
   },
@@ -5556,9 +5551,7 @@
      "ℹ️"
     ]
    ],
-   "czesci_bez_odpowiedzi": [
-    "ceny"
-   ]
+   "czesci_bez_odpowiedzi": []
   },
   "szlaki": {
    "spojnosc": [],
@@ -5772,11 +5765,11 @@
      "ℹ️"
     ],
     [
-     "przepływ 30 dni ponad 50% salda (saldo ≥ 10 mln USD): Poloniex, HashKey Exchange, VALR, OSL Exchange — poza sumą 30 dni",
+     "przepływ 30 dni ponad 50% salda (saldo ≥ 10 mln USD): Poloniex, HashKey Exchange, OSL Exchange, VALR — poza sumą 30 dni",
      "ℹ️"
     ],
     [
-     "suma sald między dobami 2026-12-30 → 2026-12-31: +1,9%",
+     "suma sald między dobami 2026-12-30 → 2026-12-31: +1,2%",
      "✅"
     ],
     [
@@ -5822,7 +5815,7 @@
    "spojnosc": [],
    "wiersze": [
     [
-     "złoto w Polsce 2026-12-30 (zł/g) vs cena w USD z 2026-12-29 × kurs USD/PLN: +0,90% (próg 3%)",
+     "złoto w Polsce 2026-12-31 (zł/g) vs cena w USD z 2026-12-30 × kurs USD/PLN: -0,30% (próg 3%)",
      "✅"
     ],
     [
@@ -5853,11 +5846,11 @@
   },
   "rwa": {
    "status": "✅",
-   "opis": "zmiana 7 dni produktów z listy: własna -0.17% vs źródło +0.02% (różnica 0.19 pkt proc.) ✅; ℹ️ produkty spoza listy z wartością 0 (próg 20) — źródło nie podaje ich wartości od 2026-10-05 (87 dni, stan trwały); bez bieżącej wyceny 0,0% sumy — bez uwagi; produkty spoza listy: z bieżącą wartością 0, bez bieżącej wyceny 0 ✅; skoków sumy ponad 25% w tygodniu: brak ✅",
+   "opis": "zmiana 7 dni produktów z listy: własna +0.16% vs źródło +0.12% (różnica 0.03 pkt proc.) ✅; ℹ️ produkty spoza listy z wartością 0 (próg 20) — źródło nie podaje ich wartości od 2026-10-05 (87 dni, stan trwały); bez bieżącej wyceny 0,0% sumy — bez uwagi; produkty spoza listy: z bieżącą wartością 0, bez bieżącej wyceny 0 ✅; skoków sumy ponad 25% w tygodniu: brak ✅",
    "uwagi": [],
-   "c7_api": 0.019,
-   "c7_own": -0.17,
-   "c7_roznica_pp": 0.189,
+   "c7_api": 0.125,
+   "c7_own": 0.158,
+   "c7_roznica_pp": 0.033,
    "skoki": []
   },
   "rwa-lancuch": {
@@ -5871,7 +5864,7 @@
   },
   "rwa-emitenci": {
    "status": "⚠️",
-   "opis": "w sumach wg emitentów: 14 z 14 produktów, 12.5 mld USD; inny zakres niż ostatnio znana (opisane na stronie): Centrifuge Protocol 742 mln USD vs ostatnio znana 1482 mln (0.50×); Hamilton Lane Senior Credit Opportunities Securitize Fund 7 mln USD vs ostatnio znana 4 mln (1.57×); Hastra 363 mln USD vs ostatnio znana 593 mln (0.61×); Ondo Global Markets 1543 mln USD vs ostatnio znana 966 mln (1.60×) ℹ️; xStocks: reszta listy emitenta poza odczytem (554 tokeny) najwyżej 5.61 mln USD (0.460% wartości) ℹ️; xStocks: pominięte tokeny bez dowodu rezerw u emitenta — 5 tokenów (np. BATSx, IRDMx, KVUEx), w obiegu łącznie 1055.55 — najwyżej 74.6 tys. USD (0.006% wartości), odczyt 2026-12-31 04:59 UTC ℹ️; ostatni odczyt niepełny ⚠️",
+   "opis": "w sumach wg emitentów: 14 z 14 produktów, 12.5 mld USD; inny zakres niż ostatnio znana (opisane na stronie): Centrifuge Protocol 742 mln USD vs ostatnio znana 1482 mln (0.50×); Hamilton Lane Senior Credit Opportunities Securitize Fund 7 mln USD vs ostatnio znana 4 mln (1.57×); Hastra 362 mln USD vs ostatnio znana 593 mln (0.61×); MatrixDock XAUM 84 mln USD vs ostatnio znana 65 mln (1.28×) ℹ️; xStocks: reszta listy emitenta poza odczytem (554 tokeny) najwyżej 5.60 mln USD (0.462% wartości) ℹ️; xStocks: pominięte tokeny bez dowodu rezerw u emitenta — 4 tokeny (np. IRDMx, KVUEx, MKTXx), w obiegu łącznie 769.941 — najwyżej 41.4 tys. USD (0.003% wartości), odczyt 2026-12-31 11:14 UTC ℹ️; ostatni odczyt niepełny ⚠️",
    "uwagi": [
     "tokenizowane aktywa (dane emitentów): ostatni odczyt niepełny — Centrifuge Protocol: HTTPError: HTTP Error 403: Forbidden — poprzedni odczyt (stan 2026-12-11T12:00:00+00:00) (poprzednie odczyty z ich stanem; tylko uwaga)"
    ],
@@ -5879,35 +5872,36 @@
    "zakres": [
     "Centrifuge Protocol 742 mln USD vs ostatnio znana 1482 mln (0.50×)",
     "Hamilton Lane Senior Credit Opportunities Securitize Fund 7 mln USD vs ostatnio znana 4 mln (1.57×)",
-    "Hastra 363 mln USD vs ostatnio znana 593 mln (0.61×)",
+    "Hastra 362 mln USD vs ostatnio znana 593 mln (0.61×)",
+    "MatrixDock XAUM 84 mln USD vs ostatnio znana 65 mln (1.28×)",
     "Ondo Global Markets 1543 mln USD vs ostatnio znana 966 mln (1.60×)",
     "Securitize Tokenized AAA CLO Fund 366 mln USD vs ostatnio znana 104 mln (3.53×)",
     "Spiko 3990 mln USD vs ostatnio znana 2625 mln (1.52×)",
     "VanEck Treasury Fund 73 mln USD vs ostatnio znana 59 mln (1.26×)",
-    "xStocks 1219 mln USD vs ostatnio znana 438 mln (2.78×)"
+    "xStocks 1212 mln USD vs ostatnio znana 438 mln (2.77×)"
    ],
    "wypadly": []
   }
  },
  "uwagi": [
-  "część automatu „bis” nie działa od 23.12.2026, 16:41 (7 dni 15 godz., nieudanych przebiegów z rzędu: 964) — automat nie naprawił tego sam; jeśli trwa dłużej niż 3 dni: uruchom naprawę (np. Claude) z plikiem kontrola/ostatnia.md albo poproś osobę techniczną (zadanie: „napraw część bis”)",
+  "część automatu „bis” nie działa od 23.12.2026, 16:41 (7 dni 20 godz., nieudanych przebiegów z rzędu: 994) — automat nie naprawił tego sam; jeśli trwa dłużej niż 3 dni: uruchom naprawę (np. Claude) z plikiem kontrola/ostatnia.md albo poproś osobę techniczną (zadanie: „napraw część bis”)",
   "kontrola zakładek CRYPTO: Giełdy: Obrót na giełdach zdecentralizowanych (blok) — napis-błąd w tekście: Obrót na giełdach zdecentrali…: „% · 179 mln USD Pancake Infinity +20,3% 3,4%”",
   "źródła bez odpowiedzi w ostatnim przebiegu: polska_dlug_of, rosja_bis",
   "błąd zbieracza: Tokenizowane aktywa — dane emitentów: Centrifuge Protocol: HTTPError: HTTP Error 403: Forbidden",
-  "bis.json sprzed 207 godz. 57 min (limit 48 godz.)",
+  "bis.json sprzed 212 godz. 57 min (limit 48 godz.)",
   "bis2.json: części bez odpowiedzi: ids, lbs",
   "Nowa wersja strony nie działa i nie udało się wrócić do poprzedniej (testy poprzedniej wersji nie przeszły (test_zbieraj_dane.py)) (2026-12-26): strona w przeglądarce nie działa: GLOBAL: rysowanie wykresów (1, w 5 panelach) (narysowanych wykresów 1, zwykle co najmniej 40 — dane mogły się nie wczytać)",
   "pojedyncze kraje albo pozycje w tyle za resztą pliku (12) — sprawdzić u wydawcy: inflacja/c/AE (2026-06-30, reszta zwykle 2026-11-30); surowce/banki/kr/KG (2026-06-30, reszta zwykle 2026-11-30); ue/rows/HR (2026-06-30, reszta zwykle 2026-10-31); bis2/cbta/rows/ID (2026-07-31, reszta zwykle 2026-10-31); inflacja/c/KW (2026-07-31, reszta zwykle 2026-11-30); surowce/banki/kr/GH (2026-07-31, reszta zwykle 2026-11-30); surowce/banki/kr/UZ (2026-07-31, reszta zwykle 2026-11-30); bis2/cbta/rows/KR (2026-08-31, reszta zwykle 2026-10-31); surowce/banki/kr/IQ (2026-08-31, reszta zwykle 2026-11-30); inflacja/c/NZ (2026-09-30, reszta zwykle 2026-11-30); surowce/banki/kr/KW (2026-09-30, reszta zwykle 2026-11-30); stopy/rows/IN (2026-12-04, reszta zwykle 2026-12-30)",
   "źródła odpowiadają, ale nie przybywa danych (13): chiny-tw/hk/h zniknęło z pliku (ostatnia data 2026-12-23, 8 dni temu); etf-zapas/snap/ARKB zniknęło z pliku (ostatnia data 2026-12-14, 17 dni temu); obce/hk/d zniknęło z pliku (ostatnia data 2026-12-24, 7 dni temu); obce/hk/empty zniknęło z pliku (ostatnia data 2026-12-25, 6 dni temu); obce/tw/d zniknęło z pliku (ostatnia data 2026-12-24, 7 dni temu); stable-emitenci/hist/usdt zniknęło z pliku (ostatnia data 2026-12-22, 9 dni temu); surowce/pozycje/ice zniknęło z pliku (ostatnia data 2026-12-15, 16 dni temu); surowce/pozycje/iceab zniknęło z pliku (ostatnia data 2026-10-27, 65 dni temu); …",
-  "awarie dłuższe niż tydzień w ostatnich 60 dniach: 6 (cel: najwyżej 5) — obce_th 30,0 d; polska2_knf 10,6 d; bis 7,7 d (trwa); rosja_bis 7,6 d (trwa); bis2_ids 7,3 d (trwa); bis2_lbs 7,3 d (trwa)",
-  "nagły skok liczby (1; sprawdzone szeregi: 1226) — zła jednostka, podział albo wypłata funduszu, zmiana u wydawcy albo prawdziwy ruch: interwencje/hk/s[1] 2026-12-28: 54208 → 89516 (3.8× największej wcześniejszej zmiany)",
+  "awarie dłuższe niż tydzień w ostatnich 60 dniach: 7 (cel: najwyżej 5) — obce_th 30,0 d; polska2_knf 10,6 d; bis 7,9 d (trwa); rosja_bis 7,8 d (trwa); bis2_ids 7,5 d (trwa); bis2_lbs 7,5 d (trwa); polska_dlug_of 7,2 d (trwa)",
+  "nagły skok liczby (1; sprawdzone szeregi: 1225) — zła jednostka, podział albo wypłata funduszu, zmiana u wydawcy albo prawdziwy ruch: interwencje/hk/s[1] 2026-12-28: 54208 → 89516 (3.8× największej wcześniejszej zmiany)",
   "sec-13f.ftd.dni: ostatni dzień 2026-11-30 (31 dni temu), choć plik jest świeży — sprawdzić, czy wydawca nie przeniósł danych",
-  "Waluty świata — gilty i inflacja oczekiwana (dzień danych): 2026-12-17 — 13 d 7 h temu (dzień danych starszy niż zwykle — źródło nie dopisuje notowań albo zbieracz czyta stary plik; najwyżej uwaga)",
+  "Waluty świata — gilty i inflacja oczekiwana (dzień danych): 2026-12-17 — 13 d 12 h temu (dzień danych starszy niż zwykle — źródło nie dopisuje notowań albo zbieracz czyta stary plik; najwyżej uwaga)",
   "tokenizowane aktywa (dane emitentów): ostatni odczyt niepełny — Centrifuge Protocol: HTTPError: HTTP Error 403: Forbidden — poprzedni odczyt (stan 2026-12-11T12:00:00+00:00) (poprzednie odczyty z ich stanem; tylko uwaga)"
  ],
  "bledy": [],
  "zakladki": {
-  "at": "2026-12-31T07:37:34Z",
+  "at": "2026-12-31T12:37:44Z",
   "stan": "ok",
   "oceny": [
    {
@@ -5920,7 +5914,7 @@
    {
     "z": "GLOBAL",
     "p": "✅",
-    "n": "rysowanie wykresów (253, w 6 panelach)",
+    "n": "rysowanie wykresów (254, w 6 panelach)",
     "t": "wykresy",
     "u": ""
    },
@@ -5934,7 +5928,7 @@
    {
     "z": "GLOBAL",
     "p": "✅",
-    "n": "czas pierwszego widoku (0,7 s)",
+    "n": "czas pierwszego widoku (1,0 s)",
     "t": "czas",
     "u": ""
    },
@@ -6032,7 +6026,7 @@
    {
     "z": "GLOBAL",
     "p": "✅",
-    "n": "+ − ⟲ Odświeżone 7 s temu Ostatni odc… › Zagranica → Indie 459 mln…",
+    "n": "+ − ⟲ Odświeżone 7 s temu Ostatni odc… › Zagranica → Indie 269 mln…",
     "t": "przełącznik",
     "u": ""
    },
@@ -7152,13 +7146,6 @@
    {
     "z": "CRYPTO",
     "p": "✅",
-    "n": "Sektory krypto (chipy) › DeFi",
-    "t": "przełącznik",
-    "u": ""
-   },
-   {
-    "z": "CRYPTO",
-    "p": "✅",
     "n": "Sektory krypto (chipy) › AI",
     "t": "przełącznik",
     "u": ""
@@ -7166,14 +7153,14 @@
    {
     "z": "CRYPTO",
     "p": "✅",
-    "n": "Sektory krypto (chipy) › Memecoiny",
+    "n": "Sektory krypto (chipy) › DeFi",
     "t": "przełącznik",
     "u": ""
    },
    {
     "z": "CRYPTO",
     "p": "✅",
-    "n": "Sektory krypto (chipy) › Stablecoiny • 0,0%",
+    "n": "Sektory krypto (chipy) › Memecoiny",
     "t": "przełącznik",
     "u": ""
    },
@@ -7188,6 +7175,13 @@
     "z": "CRYPTO",
     "p": "✅",
     "n": "Sektory krypto (chipy) › DePIN",
+    "t": "przełącznik",
+    "u": ""
+   },
+   {
+    "z": "CRYPTO",
+    "p": "✅",
+    "n": "Sektory krypto (chipy) › Stablecoiny • 0,0%",
     "t": "przełącznik",
     "u": ""
    },
@@ -7222,35 +7216,35 @@
    {
     "z": "CRYPTO",
     "p": "✅",
-    "n": "Kapitał w krypto › BTC +50,4 mld USD ›",
+    "n": "Kapitał w krypto › BTC +48,1 mld USD ›",
     "t": "przełącznik",
     "u": ""
    },
    {
     "z": "CRYPTO",
     "p": "✅",
-    "n": "Kapitał w krypto › ETH +8,52 mld USD ›",
+    "n": "Kapitał w krypto › ETH +7,95 mld USD ›",
     "t": "przełącznik",
     "u": ""
    },
    {
     "z": "CRYPTO",
     "p": "✅",
-    "n": "Kapitał w krypto › L1/L2 +746 mln USD ›",
+    "n": "Kapitał w krypto › L1/L2 +1,37 mld USD ›",
     "t": "przełącznik",
     "u": ""
    },
    {
     "z": "CRYPTO",
     "p": "✅",
-    "n": "Kapitał w krypto › DeFi +406 mln USD ›",
+    "n": "Kapitał w krypto › AI +331 mln USD ›",
     "t": "przełącznik",
     "u": ""
    },
    {
     "z": "CRYPTO",
     "p": "✅",
-    "n": "Kapitał w krypto › AI +281 mln USD ›",
+    "n": "Kapitał w krypto › DeFi +323 mln USD ›",
     "t": "przełącznik",
     "u": ""
    },
@@ -8234,7 +8228,7 @@
     "plik": "krypto",
     "zmiana": "pusty",
     "opis": "plik „krypto”: plik pusty ({})",
-    "czas_s": 18.1,
+    "czas_s": 22.6,
     "oceny": [
      {
       "p": "✅",
@@ -8268,7 +8262,7 @@
     "plik": "rynki",
     "zmiana": "brak",
     "opis": "plik „rynki”: plik nie istnieje (HTTP 404)",
-    "czas_s": 18.0,
+    "czas_s": 22.4,
     "oceny": [
      {
       "p": "✅",
@@ -8302,7 +8296,7 @@
     "plik": "trendy",
     "zmiana": "puste_listy",
     "opis": "plik „trendy”: plik bez wierszy (wszystkie listy puste)",
-    "czas_s": 18.0,
+    "czas_s": 22.9,
     "oceny": [
      {
       "p": "✅",
@@ -8336,7 +8330,7 @@
     "plik": "swiat-dziennik",
     "zmiana": "ucięty",
     "opis": "plik „swiat-dziennik”: plik niepełny (ucięty w połowie)",
-    "czas_s": 18.0,
+    "czas_s": 22.5,
     "oceny": [
      {
       "p": "✅",
@@ -8370,7 +8364,7 @@
     "plik": "krypto-dziennik",
     "zmiana": "ucięty",
     "opis": "plik „krypto-dziennik”: plik niepełny (ucięty w połowie)",
-    "czas_s": 17.5,
+    "czas_s": 22.4,
     "oceny": [
      {
       "p": "✅",
@@ -8404,7 +8398,7 @@
     "plik": "ceny",
     "zmiana": "puste_listy",
     "opis": "plik „ceny”: plik bez wierszy (wszystkie listy puste)",
-    "czas_s": 17.5,
+    "czas_s": 22.2,
     "oceny": [
      {
       "p": "✅",
@@ -8438,7 +8432,7 @@
     "plik": "meta",
     "zmiana": "stary",
     "opis": "plik „meta”: plik z datami sprzed 14 dni",
-    "czas_s": 13.8,
+    "czas_s": 16.4,
     "oceny": [
      {
       "p": "✅",
@@ -8474,24 +8468,24 @@
    }
   ],
   "czas": {
-   "podstawowy_s": 43.4,
-   "potwierdzenie_s": 13.8,
-   "wykresy_s": 14.3,
-   "komputer_s": 10.8,
-   "razem_s": 149.8
+   "podstawowy_s": 43.8,
+   "potwierdzenie_s": 16.4,
+   "wykresy_s": 15.9,
+   "komputer_s": 13.9,
+   "razem_s": 174.1
   },
   "wynik_podstawowy": {
    "wykresy": {
-    "global": 253,
+    "global": 254,
     "crypto": 52,
     "trendy": 48
    },
    "kroki": 267,
-   "zapytania": 544
+   "zapytania": 540
   },
   "widok": {
-   "global": 1.4,
-   "crypto": 0.7,
+   "global": 2.1,
+   "crypto": 0.6,
    "trendy": 0.1
   },
   "potwierdzenie": true
@@ -8499,23 +8493,25 @@
  "przegladarka": {
   "stan": "ok",
   "ok": true,
-  "czas_s": 5.0,
-  "bajty": 6893291,
-  "svg": 1658,
+  "czas_s": 6.0,
+  "bajty": 6901757,
+  "svg": 1659,
   "wykresy": 37,
   "artefakty": [],
   "artefakty_n": 0,
   "bledy": [],
-  "zasoby": [],
+  "zasoby": [
+   "https://api.coingecko.com/api/v3/global"
+  ],
   "inne": [],
   "nieczytelne": 0
  },
  "przegladarka_lekka": {
   "stan": "ok",
   "ok": true,
-  "czas_s": 4.0,
-  "bajty": 5981741,
-  "svg": 1570,
+  "czas_s": 4.1,
+  "bajty": 5990507,
+  "svg": 1571,
   "wykresy": 24,
   "artefakty": [],
   "artefakty_n": 0,
@@ -8531,82 +8527,82 @@
    {
     "czesc": "bis",
     "od": "2026-12-23T15:41:56+00:00",
-    "ost": "2026-12-31T07:33:36+00:00",
-    "n": 964,
+    "ost": "2026-12-31T12:34:10+00:00",
+    "n": 994,
     "do": null,
-    "h": 183.9,
+    "h": 188.9,
     "bez": false
    },
    {
     "czesc": "bis2_ids",
     "od": "2026-12-24T00:35:16+00:00",
-    "ost": "2026-12-31T07:23:30+00:00",
-    "n": 174,
+    "ost": "2026-12-31T12:24:08+00:00",
+    "n": 179,
     "do": null,
-    "h": 175.0,
+    "h": 180.0,
     "bez": true
    },
    {
     "czesc": "bis2_lbs",
     "od": "2026-12-24T00:35:16+00:00",
-    "ost": "2026-12-31T07:23:30+00:00",
-    "n": 174,
+    "ost": "2026-12-31T12:24:08+00:00",
+    "n": 179,
     "do": null,
-    "h": 175.0,
+    "h": 180.0,
     "bez": true
    },
    {
     "czesc": "polska2_sdds",
     "od": "2026-12-30T22:14:04+00:00",
-    "ost": "2026-12-31T07:33:36+00:00",
-    "n": 56,
+    "ost": "2026-12-31T12:34:10+00:00",
+    "n": 86,
     "do": null,
-    "h": 9.3,
+    "h": 14.3,
     "bez": true
    },
    {
     "czesc": "polska_dlug_of",
     "od": "2026-12-24T08:05:09+00:00",
-    "ost": "2026-12-31T07:33:36+00:00",
-    "n": 545,
+    "ost": "2026-12-31T12:34:10+00:00",
+    "n": 575,
     "do": null,
-    "h": 167.5,
+    "h": 172.5,
     "bez": true
    },
    {
     "czesc": "rosja_bis",
     "od": "2026-12-23T16:49:11+00:00",
-    "ost": "2026-12-31T07:33:36+00:00",
-    "n": 960,
+    "ost": "2026-12-31T12:34:10+00:00",
+    "n": 990,
     "do": null,
-    "h": 182.7,
+    "h": 187.7,
     "bez": true
    },
    {
     "czesc": "rwa-emitenci",
     "od": "2026-12-30T16:37:22+00:00",
-    "ost": "2026-12-31T07:33:36+00:00",
-    "n": 89,
+    "ost": "2026-12-31T12:34:10+00:00",
+    "n": 119,
     "do": null,
-    "h": 14.9,
+    "h": 19.9,
     "bez": false
    },
    {
     "czesc": "surowce_ceny",
-    "od": "2026-12-31T07:33:36+00:00",
-    "ost": "2026-12-31T07:33:36+00:00",
-    "n": 1,
+    "od": "2026-12-31T11:33:33+00:00",
+    "ost": "2026-12-31T12:24:08+00:00",
+    "n": 4,
     "do": null,
-    "h": 0.0,
+    "h": 1.0,
     "bez": true
    },
    {
     "czesc": "surowce_zapasy",
     "od": "2026-12-30T19:04:01+00:00",
-    "ost": "2026-12-31T06:43:08+00:00",
-    "n": 12,
+    "ost": "2026-12-31T11:53:49+00:00",
+    "n": 17,
     "do": null,
-    "h": 12.5,
+    "h": 17.5,
     "bez": true
    }
   ],
@@ -8628,36 +8624,12 @@
     "h": 1.0
    },
    {
-    "czesc": "gieldy",
-    "od": "2026-12-29T19:49:14+00:00",
-    "ost": "2026-12-30T07:37:27+00:00",
-    "n": 70,
-    "do": "2026-12-30T07:50:01+00:00",
-    "h": 12.0
-   },
-   {
     "czesc": "gpw_ix",
     "od": "2026-12-30T19:14:08+00:00",
     "ost": "2026-12-30T19:24:17+00:00",
     "n": 2,
     "do": "2026-12-30T20:18:56+00:00",
     "h": 1.1
-   },
-   {
-    "czesc": "insider",
-    "od": "2026-12-30T09:41:14+00:00",
-    "ost": "2026-12-30T09:41:14+00:00",
-    "n": 1,
-    "do": "2026-12-30T09:51:16+00:00",
-    "h": 0.2
-   },
-   {
-    "czesc": "kalendarz2_dane_pl",
-    "od": "2026-12-30T00:58:06+00:00",
-    "ost": "2026-12-30T08:01:28+00:00",
-    "n": 41,
-    "do": "2026-12-30T08:01:28+00:00",
-    "h": 7.1
    },
    {
     "czesc": "kalendarz2_dane_pl",
@@ -8669,10 +8641,10 @@
    },
    {
     "czesc": "lancuch",
-    "od": "2026-12-31T07:13:32+00:00",
-    "ost": "2026-12-31T07:13:32+00:00",
+    "od": "2026-12-31T11:43:42+00:00",
+    "ost": "2026-12-31T11:43:42+00:00",
     "n": 1,
-    "do": "2026-12-31T07:23:30+00:00",
+    "do": "2026-12-31T11:53:49+00:00",
     "h": 0.2
    },
    {
@@ -8694,10 +8666,18 @@
    {
     "czesc": "prad_mx",
     "od": "2026-12-31T05:22:26+00:00",
-    "ost": "2026-12-31T05:42:35+00:00",
+    "ost": "2026-12-31T05:52:46+00:00",
     "n": 3,
     "do": "2026-12-31T05:52:46+00:00",
     "h": 0.5
+   },
+   {
+    "czesc": "prad_mx",
+    "od": "2026-12-31T10:16:49+00:00",
+    "ost": "2026-12-31T11:03:20+00:00",
+    "n": 6,
+    "do": "2026-12-31T11:13:21+00:00",
+    "h": 0.9
    },
    {
     "czesc": "short_se",
@@ -8733,11 +8713,11 @@
    },
    {
     "czesc": "usp_tp",
-    "od": "2026-12-31T05:52:46+00:00",
-    "ost": "2026-12-31T05:52:46+00:00",
-    "n": 1,
-    "do": "2026-12-31T06:02:46+00:00",
-    "h": 0.2
+    "od": "2026-12-31T12:03:56+00:00",
+    "ost": "2026-12-31T12:24:08+00:00",
+    "n": 3,
+    "do": "2026-12-31T12:34:10+00:00",
+    "h": 0.5
    },
    {
     "czesc": "wiadomosci",
@@ -8750,37 +8730,37 @@
   ],
   "zniknely": [],
   "uwagi": [
-   "część automatu „rwa-emitenci” nie działa od 30.12.2026, 17:37 (14 godz., nieudanych przebiegów z rzędu: 89) — automat ponawia sam; dane tej części mają swój wiek na stronie"
+   "część automatu „rwa-emitenci” nie działa od 30.12.2026, 17:37 (19 godz., nieudanych przebiegów z rzędu: 119) — automat ponawia sam; dane tej części mają swój wiek na stronie"
   ],
   "bledy": [
-   "część automatu „bis” nie działa od 23.12.2026, 16:41 (7 dni 15 godz., nieudanych przebiegów z rzędu: 964) — automat nie naprawił tego sam; jeśli trwa dłużej niż 3 dni: uruchom naprawę (np. Claude) z plikiem kontrola/ostatnia.md albo poproś osobę techniczną (zadanie: „napraw część bis”)"
+   "część automatu „bis” nie działa od 23.12.2026, 16:41 (7 dni 20 godz., nieudanych przebiegów z rzędu: 994) — automat nie naprawił tego sam; jeśli trwa dłużej niż 3 dni: uruchom naprawę (np. Claude) z plikiem kontrola/ostatnia.md albo poproś osobę techniczną (zadanie: „napraw część bis”)"
   ]
  },
  "zuzycie": {
   "plany": [
    {
     "k": "cg",
-    "tekst": "CoinGecko (Demo) — zapytań w tym miesiącu: 6 465, prognoza na miesiąc ok. 6 611 z limitu 10 000 (66%)",
+    "tekst": "CoinGecko (Demo) — zapytań w tym miesiącu: 6 516, prognoza na miesiąc ok. 6 618 z limitu 10 000 (66%)",
     "znak": "✅"
    },
    {
     "k": "cmc",
-    "tekst": "CoinMarketCap (Basic) — zapytań w tym miesiącu: 3 579, prognoza na miesiąc ok. 3 660 z limitu 15 000 (24%); według dostawcy w miesiącu: 3 301 z 15 000 (22%, stan 31.12.2026, 07:02)",
+    "tekst": "CoinMarketCap (Basic) — zapytań w tym miesiącu: 3 611, prognoza na miesiąc ok. 3 667 z limitu 15 000 (24%); według dostawcy w miesiącu: 3 337 z 15 000 (22%, stan 31.12.2026, 13:03)",
     "znak": "✅"
    },
    {
     "k": "td",
-    "tekst": "Twelve Data (Basic) — kredytów wczoraj (doba UTC): 360 z limitu 800 (45%); w bieżącej dobie (od północy UTC): 119",
+    "tekst": "Twelve Data (Basic) — kredytów wczoraj (doba UTC): 360 z limitu 800 (45%); w bieżącej dobie (od północy UTC): 194",
     "znak": "✅"
    },
    {
     "k": "fmp",
-    "tekst": "FMP (darmowy) — zapytań wczoraj (doba UTC): 9 z limitu 250 (4%); w bieżącej dobie (od północy UTC): 1",
+    "tekst": "FMP (darmowy) — zapytań wczoraj (doba UTC): 9 z limitu 250 (4%); w bieżącej dobie (od północy UTC): 5",
     "znak": "✅"
    },
    {
     "k": "ms",
-    "tekst": "Massive (darmowy) — zapytań wczoraj (doba UTC): 11 z limitu 7 200 (0%); w bieżącej dobie (od północy UTC): 7",
+    "tekst": "Massive (darmowy) — zapytań wczoraj (doba UTC): 11 z limitu 7 200 (0%); w bieżącej dobie (od północy UTC): 8",
     "znak": "✅"
    },
    {
@@ -8799,15 +8779,6 @@
    "cykl"
   ]
  },
- "przejsciowe": [
-  "zgodność kapitalizacji: brak odczytu (HTTP Error 429: Too Many Requests)",
-  "źródła bez odpowiedzi w ostatnim przebiegu: polska2_sdds, rwa-emitenci, surowce_ceny",
-  "błąd zbieracza: BIS: HTTP Error 503: Service Unavailable",
-  "błąd zbieracza: surowce eia: HTTP Error 403: Forbidden",
-  "część automatu „rwa-emitenci” nie działa od 30.12.2026, 17:37 (14 godz., nieudanych przebiegów z rzędu: 89) — automat ponawia sam; dane tej części mają swój wiek na stronie",
-  "surowce.json: części bez odpowiedzi: ceny",
-  "polska-2.json: części bez odpowiedzi: sdds"
- ],
  "github_ostrz": {
   "sprawdzone": 6,
   "znalezione": [],
@@ -8824,7 +8795,13 @@
   "uwagi": []
  },
  "zewnetrzne": [
-  "część automatu „bis” nie działa od 23.12.2026, 16:41 (7 dni 15 godz., nieudanych przebiegów z rzędu: 964) — automat nie naprawił tego sam; jeśli trwa dłużej niż 3 dni: uruchom naprawę (np. Claude) z plikiem kontrola/ostatnia.md albo poproś osobę techniczną (zadanie: „napraw część bis”)"
+  "część automatu „bis” nie działa od 23.12.2026, 16:41 (7 dni 20 godz., nieudanych przebiegów z rzędu: 994) — automat nie naprawił tego sam; jeśli trwa dłużej niż 3 dni: uruchom naprawę (np. Claude) z plikiem kontrola/ostatnia.md albo poproś osobę techniczną (zadanie: „napraw część bis”)"
+ ],
+ "przejsciowe": [
+  "źródła bez odpowiedzi w ostatnim przebiegu: polska2_sdds, rwa-emitenci",
+  "błąd zbieracza: BIS: HTTP Error 503: Service Unavailable",
+  "część automatu „rwa-emitenci” nie działa od 30.12.2026, 17:37 (19 godz., nieudanych przebiegów z rzędu: 119) — automat ponawia sam; dane tej części mają swój wiek na stronie",
+  "polska-2.json: części bez odpowiedzi: sdds"
  ],
  "historia_n": 30,
  "wynik": "UWAGA",
@@ -8833,7 +8810,7 @@
    "kontrola zakładek CRYPTO: Giełdy: Obrót na giełdach zdecentralizowanych blok — napis-błąd w tekście: Obrót na giełdach zdecentrali…: „% · USD Pancake Infinity ”",
    "źródła bez odpowiedzi w ostatnim przebiegu: polska_dlug_of, rosja_bis",
    "błąd zbieracza: Tokenizowane aktywa — dane emitentów: Centrifuge Protocol: HTTPError: HTTP Error Forbidden",
-   "awarie dłuższe niż tydzień w ostatnich dniach: cel: najwyżej — obce_th ; polska _knf ; bis trwa ; rosja_bis trwa ; bis _ids trwa ; bis _lbs trwa",
+   "awarie dłuższe niż tydzień w ostatnich dniach: cel: najwyżej — obce_th ; polska _knf ; bis trwa ; rosja_bis trwa ; bis _ids trwa ; bis _lbs trwa ; polska_dlug_of trwa",
    "sec f.ftd. : ostatni , choć plik jest świeży — sprawdzić, czy wydawca nie przeniósł danych",
    "tokenizowane aktywa dane emitentów : ostatni odczyt niepełny — Centrifuge Protocol: HTTPError: HTTP Error Forbidden — poprzedni odczyt stan poprzednie odczyty z ich stanem; tylko uwaga"
   ],
