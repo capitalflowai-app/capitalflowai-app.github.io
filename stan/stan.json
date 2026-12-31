@@ -843,6 +843,12 @@
      "odcisk": "8749d38609430a6a710b",
      "grupa": "krypto",
      "link": "https://discord.com/channels/1447949591860482151/1448260251617984542/1588196780313411696"
+    },
+    "gotowka": {
+     "kiedy": "2026-12-31T17:10:18.055893+00:00",
+     "odcisk": "35b321d04b892c0a750e",
+     "grupa": "przeplywy",
+     "link": "https://discord.com/channels/1447949591860482151/1448260251617984542/1588242908014714990"
     }
    },
    "posty": [
@@ -944,15 +950,13 @@
      "co": "2026-12-31-1643-us-bans-chinese-cars-until-at-least-2042",
      "link": "https://discord.com/channels/1447949591860482151/1448260251617984542/1588237851743621142",
      "nowina": 1
+    },
+    {
+     "kiedy": "2026-12-31T17:10:18.055872+00:00",
+     "co": "gotowka",
+     "link": "https://discord.com/channels/1447949591860482151/1448260251617984542/1588242908014714990"
     }
-   ],
-   "zamiar": {
-    "tekst": "🇬🇧 $8.08 trillion sits in US money market funds, up $102B since Nov 24. It is cash that investors parked for a short time.\n💡 When cash pays well, many investors prefer to wait instead of taking risk.\n\n🇵🇱 W funduszach rynku pieniężnego w USA leży 8,08 bln USD, o 102 mld więcej niż 24 lis. To gotówka odłożona przez inwestorów na krótki czas.\n💡 Gdy gotówka dobrze zarabia, wielu inwestorów woli czekać, niż ryzykować.\n\n📅 23.12.2026\nhttps://capitalflowai-app.github.io\nNot investment advice · To nie porada inwestycyjna\n\n📲 https://instagram.com/capitalflowia · https://x.com/capitalflowia · https://t.me/capitalflowia\n#Savings #Oszczędzanie #WallStreet #Investing #Finanse",
-    "kiedy": "2026-12-31T17:10:15.540823+00:00",
-    "co": "gotowka",
-    "odcisk": "35b321d04b892c0a750e",
-    "grupa": "przeplywy"
-   }
+   ]
   }
  },
  "bledy": {},
