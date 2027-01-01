@@ -589,6 +589,12 @@
      "odcisk": "843a18c4d853813698ed",
      "grupa": "krypto",
      "link": "https://twitter.com/Capitalflowia/status/2139047546462818324"
+    },
+    "ropa": {
+     "kiedy": "2027-01-01T19:29:39.667489+00:00",
+     "odcisk": "7b46332b7559070540db",
+     "grupa": "surowce",
+     "link": "https://twitter.com/Capitalflowia/status/2139081637417619862"
     }
    },
    "posty": [
@@ -745,16 +751,14 @@
      "co": "2027-01-01-1835-trump-says-no-strike-on-iran-is-imminent",
      "link": "https://twitter.com/Capitalflowia/status/2139071106732450179",
      "nowina": 1
+    },
+    {
+     "kiedy": "2027-01-01T19:29:39.667469+00:00",
+     "co": "ropa",
+     "link": "https://twitter.com/Capitalflowia/status/2139081637417619862"
     }
    ],
-   "strona": "2027-01-01T18:55:22.425777+00:00",
-   "zamiar": {
-    "tekst": "🇬🇧 Brent oil: $88.09 a barrel, −11.8% in a month. Dearer oil means dearer fuel and transport.\n🇵🇱 Ropa Brent: 88,09 $ za baryłkę, −11,8% w miesiąc. Droższa ropa to droższe paliwo i transport.\n\n29.12.2026 · Not investment advice · To nie porada inwestycyjna\n#Oil #Ropa",
-    "kiedy": "2027-01-01T19:29:35.822089+00:00",
-    "co": "ropa",
-    "odcisk": "7b46332b7559070540db",
-    "grupa": "surowce"
-   }
+   "strona": "2027-01-01T18:55:22.425777+00:00"
   },
   "instagram": {
    "tematy": {
@@ -1215,6 +1219,6 @@
   "2026-12-29": 84,
   "2026-12-30": 44,
   "2026-12-31": 44,
-  "2027-01-01": 46
+  "2027-01-01": 47
  }
 }
