@@ -947,7 +947,7 @@
     ],
     "zle": 0
    },
-   "strona": "2027-01-01T16:08:48.606266+00:00"
+   "strona": "2027-01-01T17:59:13.413652+00:00"
   },
   "discord": {
    "tematy": {
@@ -1175,7 +1175,14 @@
      "link": "https://discord.com/channels/1447949591860482151/1448260251617984542/1588563500182143016"
     }
    ],
-   "strona": "2027-01-01T17:41:39.612425+00:00"
+   "strona": "2027-01-01T17:41:39.612425+00:00",
+   "zamiar": {
+    "tekst": "🇬🇧 Foreign holders own $9,326B of US government debt. Japan is first with $1,094B, −$106B in a year.\n💡 If big holders sell US debt, its yield can rise, and loans can get dearer far beyond the US.\n\n🇵🇱 Zagranica ma 9 326 mld USD długu rządu USA. Pierwsza jest Japonia: 1 094 mld USD, −106 mld USD w rok.\n💡 Gdy wielcy posiadacze sprzedają dług USA, jego rentowność może rosnąć, a kredyty drożeć także poza USA.\n\n📅 10.2026\nhttps://capitalflowai-app.github.io\nNot investment advice · To nie porada inwestycyjna\n\n📲 https://instagram.com/capitalflowia · https://x.com/capitalflowia · https://t.me/capitalflowia\n#Bonds #Obligacje #Economy #Finanse #WallStreet",
+    "kiedy": "2027-01-01T17:14:15.564160+00:00",
+    "co": "dlug-usa",
+    "odcisk": "b028183e2f56dc0944ea",
+    "grupa": "obligacje"
+   }
   }
  },
  "bledy": {},
