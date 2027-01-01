@@ -1,0 +1,36 @@
+{
+ "czas": "2027-01-01T08:21:59.180607+00:00",
+ "flagi": [
+  "us",
+  "ir"
+ ],
+ "en": {
+  "tytul": "Oil jumps on reports that the US is weighing new strikes on Iran",
+  "punkty": [
+   "Prices rose sharply on Thursday, the last trading day of 2026.",
+   "US media say Trump is considering new strikes. He has not made a final decision.",
+   "Iran says its forces are ready to respond to any attack."
+  ],
+  "dlaczego": "Much of the Gulf's oil leaves by sea through the Strait of Hormuz. When that route looks less safe, oil, fuel and transport can get dearer.",
+  "tekst": "Oil ended 2026 with a sharp rise after reports about possible US strikes on Iran. Ships near the Strait of Hormuz are still being attacked."
+ },
+ "pl": {
+  "tytul": "Ropa mocno drożeje po doniesieniach o możliwych atakach USA na Iran",
+  "punkty": [
+   "Ceny wyraźnie wzrosły w czwartek, w ostatnim dniu handlu w 2026 roku.",
+   "Media w USA piszą, że Trump rozważa nowe ataki. Ostatecznej decyzji nie podjął.",
+   "Iran twierdzi, że jego wojsko jest gotowe odpowiedzieć na każdy atak."
+  ],
+  "dlaczego": "Duża część ropy z Zatoki płynie przez cieśninę Ormuz. Gdy ta droga wydaje się mniej bezpieczna, mogą drożeć ropa, paliwo i transport.",
+  "tekst": "Ropa zakończyła 2026 rok mocnym wzrostem po doniesieniach o możliwych atakach USA na Iran. Statki w rejonie cieśniny Ormuz nadal są atakowane."
+ },
+ "hasztagi": [
+  "Oil",
+  "Ropa",
+  "Iran",
+  "Energy",
+  "Hormuz"
+ ],
+ "data": "2026-12-31",
+ "wszyscy": false
+}
