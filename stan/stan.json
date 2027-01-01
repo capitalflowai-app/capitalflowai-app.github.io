@@ -785,11 +785,15 @@
      "6b3676b62d966fc1e341f2d5",
      "6b3676c0bb0f54f22df09748"
     ],
-    "czeka": [
-     "6b3676b62d966fc1e341f2d5",
-     "6b3676c0bb0f54f22df09748"
-    ],
+    "czeka": [],
     "zle": 0
+   },
+   "zamiar": {
+    "tekst": "🇬🇧 US sector funds, from Dec 23 to Dec 30. Most money in: Technology, +$718M. Most money out: Finance, −$1,032M.\n💡 This shows where investors put money now. It does not promise that prices there will rise.\n\n🇵🇱 Fundusze sektorów w USA, od 23 gru do 30 gru. Największy napływ: Technologia, +718 mln USD. Największy odpływ: Finanse, −1 032 mln USD.\n💡 Widać, gdzie inwestorzy wpłacają pieniądze teraz. To nie obietnica, że ceny tam wzrosną.\n\n📅 30.12.2026\ncapitalflowai-app.github.io\nNot investment advice · To nie porada inwestycyjna\n\n📲 X + Telegram: @capitalflowia · Discord: discord.gg/Tf5AcJsfjF\n#WallStreet #Giełda #ETF #Investing #Inwestowanie",
+    "kiedy": "2027-01-01T07:06:09.257680+00:00",
+    "co": "sektory",
+    "odcisk": "b9747fbc6b174db16016",
+    "grupa": "przeplywy"
    }
   },
   "discord": {
