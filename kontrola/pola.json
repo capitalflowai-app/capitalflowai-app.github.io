@@ -1,4 +1,4 @@
-{"v": 1, "at": "2027-01-01T18:52:42+00:00",
+{"v": 1, "at": "2027-01-01T22:21:13+00:00",
 "p": {
 "aukcje/last/*/accepted_bln": {"w": 100},
 "aukcje/last/*/btc": {"w": 100},
@@ -1969,7 +1969,7 @@
 "wieloryby/transfery/*/blk": {"w": 100},
 "wieloryby/transfery/*/dir": {"w": 100},
 "wieloryby/transfery/*/exch": {"w": 100},
-"wieloryby/transfery/*/li": {"w": 97},
+"wieloryby/transfery/*/li": {"w": 98},
 "wieloryby/transfery/*/t": {"w": 100},
 "wieloryby/transfery/*/token": {"w": 100},
 "wieloryby/transfery/*/tx": {"w": 100},
