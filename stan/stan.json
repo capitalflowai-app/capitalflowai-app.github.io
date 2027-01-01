@@ -656,7 +656,14 @@
      "nowina": 1
     }
    ],
-   "strona": "2027-01-01T08:53:09.607248+00:00"
+   "strona": "2027-01-01T10:23:05.984643+00:00",
+   "zamiar": {
+    "tekst": "🇬🇧 Foreigners hold $9,326B of US debt, Japan the most: $1,094B. If they sell, loans can get dearer.\n🇵🇱 Zagranica ma 9 326 mld USD długu USA, najwięcej Japonia: 1 094 mld. Gdy sprzedaje, kredyty mogą drożeć.\n\n10.2026 · Not investment advice · To nie porada inwestycyjna\n#Bonds",
+    "kiedy": "2027-01-01T09:38:16.848072+00:00",
+    "co": "dlug-usa",
+    "odcisk": "b028183e2f56dc0944ea",
+    "grupa": "obligacje"
+   }
   },
   "instagram": {
    "tematy": {
@@ -1050,7 +1057,7 @@
   "2026-12-29": 84,
   "2026-12-30": 44,
   "2026-12-31": 44,
-  "2027-01-01": 14
+  "2027-01-01": 16
  },
  "trwa": {
   "6b376ea47dc5efb273225448": {
