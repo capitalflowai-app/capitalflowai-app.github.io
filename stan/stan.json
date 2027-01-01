@@ -530,6 +530,12 @@
      "odcisk": "7a5f30582d761d3f6e43",
      "grupa": "krypto",
      "link": "https://twitter.com/Capitalflowia/status/2138894513066127477"
+    },
+    "dlug-usa": {
+     "kiedy": "2027-01-01T09:38:21.491627+00:00",
+     "odcisk": "b028183e2f56dc0944ea",
+     "grupa": "obligacje",
+     "link": "https://twitter.com/Capitalflowia/status/2138932828062560666"
     }
    },
    "posty": [
@@ -654,16 +660,14 @@
      "co": "2027-01-01-0821-us-raises-tariffs-on-canadian-cars-from-",
      "link": "https://twitter.com/Capitalflowia/status/2138921591027143003",
      "nowina": 1
+    },
+    {
+     "kiedy": "2027-01-01T09:38:21.491608+00:00",
+     "co": "dlug-usa",
+     "link": "https://twitter.com/Capitalflowia/status/2138932828062560666"
     }
    ],
-   "strona": "2027-01-01T10:23:05.984643+00:00",
-   "zamiar": {
-    "tekst": "🇬🇧 Foreigners hold $9,326B of US debt, Japan the most: $1,094B. If they sell, loans can get dearer.\n🇵🇱 Zagranica ma 9 326 mld USD długu USA, najwięcej Japonia: 1 094 mld. Gdy sprzedaje, kredyty mogą drożeć.\n\n10.2026 · Not investment advice · To nie porada inwestycyjna\n#Bonds",
-    "kiedy": "2027-01-01T09:38:16.848072+00:00",
-    "co": "dlug-usa",
-    "odcisk": "b028183e2f56dc0944ea",
-    "grupa": "obligacje"
-   }
+   "strona": "2027-01-01T10:23:05.984643+00:00"
   },
   "instagram": {
    "tematy": {
@@ -1057,7 +1061,7 @@
   "2026-12-29": 84,
   "2026-12-30": 44,
   "2026-12-31": 44,
-  "2027-01-01": 16
+  "2027-01-01": 17
  },
  "trwa": {
   "6b376ea47dc5efb273225448": {
