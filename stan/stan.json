@@ -567,6 +567,12 @@
      "odcisk": "8749d38609430a6a710b",
      "grupa": "krypto",
      "link": "https://twitter.com/Capitalflowia/status/2138969852723310781"
+    },
+    "kalendarz": {
+     "kiedy": "2027-01-01T14:48:31.498523+00:00",
+     "odcisk": "8f89609f600815af545c",
+     "grupa": "kalendarz",
+     "link": "https://twitter.com/Capitalflowia/status/2139010887121813910"
     }
    },
    "posty": [
@@ -707,16 +713,14 @@
      "kiedy": "2027-01-01T12:05:28.208864+00:00",
      "co": "etf-btc",
      "link": "https://twitter.com/Capitalflowia/status/2138969852723310781"
+    },
+    {
+     "kiedy": "2027-01-01T14:48:31.498503+00:00",
+     "co": "kalendarz",
+     "link": "https://twitter.com/Capitalflowia/status/2139010887121813910"
     }
    ],
-   "strona": "2027-01-01T15:33:15.881286+00:00",
-   "zamiar": {
-    "tekst": "🇬🇧 Next date for your calendar: Euro area inflation, Jan 6, 11:00 Polish time. Prices can jump then.\n🇵🇱 Najbliższa ważna data: inflacja w strefie euro, 6 sty, 11:00. Ceny mogą wtedy skoczyć.\n\n01.01.2027 · Not investment advice · To nie porada inwestycyjna\n#EconomicCalendar",
-    "kiedy": "2027-01-01T14:48:27.723535+00:00",
-    "co": "kalendarz",
-    "odcisk": "8f89609f600815af545c",
-    "grupa": "kalendarz"
-   }
+   "strona": "2027-01-01T15:33:15.881286+00:00"
   },
   "instagram": {
    "tematy": {
@@ -1153,6 +1157,6 @@
   "2026-12-29": 84,
   "2026-12-30": 44,
   "2026-12-31": 44,
-  "2027-01-01": 31
+  "2027-01-01": 32
  }
 }
