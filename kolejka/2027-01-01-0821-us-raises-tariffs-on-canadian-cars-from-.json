@@ -1,0 +1,36 @@
+{
+ "czas": "2027-01-01T08:21:52.168132+00:00",
+ "flagi": [
+  "us",
+  "ca"
+ ],
+ "en": {
+  "tytul": "US raises tariffs on Canadian cars from 25% to 35%",
+  "punkty": [
+   "Trump signed the order on Thursday. It also covers key car parts.",
+   "It starts within a week of official publication. Trump had earlier threatened 50%.",
+   "The US cites national security. Canada calls the move unjustified and says it is ready to respond."
+  ],
+  "dlaczego": "A tariff is a tax on imports. It can make cars and repairs in the US dearer and squeeze the profits of carmakers on both sides of the border.",
+  "tekst": "The US is raising its tax on cars imported from Canada. Car parts often cross this border before a car is finished, so costs can add up."
+ },
+ "pl": {
+  "tytul": "USA podnoszą cła na auta z Kanady z 25% do 35%",
+  "punkty": [
+   "Trump podpisał decyzję w czwartek. Obejmuje ona też najważniejsze części do aut.",
+   "Start w ciągu tygodnia od urzędowej publikacji. Wcześniej Trump groził cłem 50%.",
+   "USA mówią o bezpieczeństwie kraju. Kanada uważa cła za nieuzasadnione i jest gotowa odpowiedzieć."
+  ],
+  "dlaczego": "Cło to podatek od importu. Auta i naprawy w USA mogą przez nie podrożeć, a zyski producentów po obu stronach granicy mogą zmaleć.",
+  "tekst": "USA podnoszą podatek od aut sprowadzanych z Kanady. Części często przekraczają tę granicę, zanim auto jest gotowe, więc koszty mogą się sumować."
+ },
+ "hasztagi": [
+  "Tariffs",
+  "Cła",
+  "Canada",
+  "Kanada",
+  "Cars"
+ ],
+ "data": "2027-01-01",
+ "wszyscy": false
+}
