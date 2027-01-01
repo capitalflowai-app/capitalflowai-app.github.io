@@ -1,0 +1,36 @@
+{
+ "czas": "2027-01-01T18:35:18.039603+00:00",
+ "flagi": [
+  "us",
+  "ir"
+ ],
+ "en": {
+  "tytul": "Trump says no strike on Iran is imminent",
+  "punkty": [
+   "He said it on Thursday, after reports that he was considering new attacks. He did not rule them out.",
+   "Iran's foreign minister says the country is ready for war if it is attacked.",
+   "Trump and Qatar's emir spoke by phone about easing tensions and safe shipping."
+  ],
+  "dlaczego": "Oil reacts to news from this region because tankers pass through the Strait of Hormuz. Dearer oil can raise fuel and transport costs. Calmer news can ease them.",
+  "tekst": "Trump says no attack on Iran is imminent, but he does not rule one out. For oil, this is one of the most important regions in the world."
+ },
+ "pl": {
+  "tytul": "Trump: atak na Iran nie jest teraz bliski",
+  "punkty": [
+   "Powiedział to w czwartek, po doniesieniach, że rozważa nowe ataki. Nie wykluczył ich.",
+   "Szef MSZ Iranu mówi, że kraj jest gotowy do wojny, jeśli zostanie zaatakowany.",
+   "Trump i emir Kataru rozmawiali przez telefon o łagodzeniu napięć i bezpiecznej żegludze."
+  ],
+  "dlaczego": "Ropa reaguje na wieści z tego regionu, bo tankowce płyną przez cieśninę Ormuz. Droższa ropa może podnosić ceny paliw i transportu, a spokój może je obniżać.",
+  "tekst": "Trump mówi, że atak na Iran nie jest teraz bliski, ale go nie wyklucza. Dla ropy to jeden z najważniejszych regionów świata."
+ },
+ "hasztagi": [
+  "Oil",
+  "Ropa",
+  "Iran",
+  "Energy",
+  "Hormuz"
+ ],
+ "data": "2027-01-01",
+ "wszyscy": false
+}
