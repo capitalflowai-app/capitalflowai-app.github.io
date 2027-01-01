@@ -462,7 +462,7 @@
      "link": "https://t.me/capitalflowia/132"
     }
    ],
-   "strona": "2027-01-01T14:41:38.024326+00:00"
+   "strona": "2027-01-01T15:33:15.692656+00:00"
   },
   "x": {
    "tematy": {
@@ -709,7 +709,14 @@
      "link": "https://twitter.com/Capitalflowia/status/2138969852723310781"
     }
    ],
-   "strona": "2027-01-01T14:41:38.212793+00:00"
+   "strona": "2027-01-01T15:33:15.881286+00:00",
+   "zamiar": {
+    "tekst": "🇬🇧 Next date for your calendar: Euro area inflation, Jan 6, 11:00 Polish time. Prices can jump then.\n🇵🇱 Najbliższa ważna data: inflacja w strefie euro, 6 sty, 11:00. Ceny mogą wtedy skoczyć.\n\n01.01.2027 · Not investment advice · To nie porada inwestycyjna\n#EconomicCalendar",
+    "kiedy": "2027-01-01T14:48:27.723535+00:00",
+    "co": "kalendarz",
+    "odcisk": "8f89609f600815af545c",
+    "grupa": "kalendarz"
+   }
   },
   "instagram": {
    "tematy": {
@@ -1146,6 +1153,6 @@
   "2026-12-29": 84,
   "2026-12-30": 44,
   "2026-12-31": 44,
-  "2027-01-01": 29
+  "2027-01-01": 31
  }
 }
