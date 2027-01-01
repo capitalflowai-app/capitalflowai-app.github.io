@@ -10,10 +10,11 @@ ADRES = 'https://capitalflowai-app.github.io/'
 WIEK, REDAKCJE = 14, 4
 RYNKOWE = {'fed', 'banki', 'inflacja', 'gieldy', 'chipy', 'ropa', 'cla', 'krypto', 'zloto', 'waluty', 'gospodarka', 'surowce', 'chiny', 'miedz', 'gaz', 'dlug', 'bank'}  # reszta (polityka, wojny) tylko przy ruchu cen duzo wiekszym niz zwykle
 ZLE = re.compile(r"box office|\bfilm|\bmovie|\bkill|\bdead\b|\bdeath|\bdies\b|\bdied\b|assassin|massacre|\bbodies|\brape|suicide|funeral|celebrit|football|\bmatch\b|horoscope", re.I)
+WAZNE_CLA = re.compile(r'\bUS\b|U\.S\.|Trump|China|\bEU\b|Europe|copper|steel|alumini?um|\boil\b|chip|\bcars?\b|\bauto', re.I)  # cla miedzy mniejszymi krajami nie tlumacza ruchu cen obok
 SKROTY = {'NATO', 'OPEC', 'BRICS', 'ASEAN', 'SWIFT', 'NAFTA', 'USMCA', 'TSMC', 'MSCI', 'ESMA', 'MICA'}
 UP, DN = re.compile(r'\b(rise|rises|rising|gain|gains|jump|jumps|surge|surges|soar|soars|climb|climbs|rally|rallies|higher|up)\b', re.I), re.compile(r'\b(fall|falls|falling|drop|drops|slip|slips|slide|slides|plunge|plunges|tumble|tumbles|lower|down|losses|worst|sink|sinks)\b', re.I)
 RYNEK = {'ropa': r'\boil\b|crude|brent', 'zloto': r'\bgold\b', 'spx': r'stocks|shares|wall street', 'btc': r'bitcoin|crypto', 'chipy': r'chip|nvidia', 'miedz': r'copper', 'gaz': r'natural gas'}
-POPRAWKI = {'Iraq': 'Irak', 'Houthi': 'Huti', 'Houthis': 'Huti'}  # nazwy, ktore zostaja po angielsku w polskim tekscie
+POPRAWKI = {'US stocks': 'Akcje w USA', 'Iraq': 'Irak', 'Houthi': 'Huti', 'Houthis': 'Huti'}  # nazwy, ktore zostaja po angielsku w polskim tekscie
 HASZ = {'fed': 'Fed InterestRates Dollar StopyProcentowe Finanse', 'banki': 'CentralBanks InterestRates Economy StopyProcentowe Finanse', 'inflacja': 'Inflation Economy Money Inflacja Finanse', 'gieldy': 'StockMarket Stocks Investing Gielda Inwestowanie',
         'chipy': 'AI Semiconductors StockMarket Gielda SztucznaInteligencja', 'ropa': 'Oil Energy Commodities Ropa Surowce', 'ormuz': 'Oil Geopolitics Energy Ropa Rynki', 'cla': 'Tariffs Trade Economy Cla Gospodarka', 'krypto': 'Bitcoin Crypto Blockchain Kryptowaluty Finanse',
         'zloto': 'Gold Commodities Investing Zloto Surowce', 'konflikt': 'Geopolitics Markets WorldNews Rynki Geopolityka', 'ukraina': 'Ukraine Geopolitics Markets Ukraina Rynki', 'chiny': 'China Economy Markets Chiny Gospodarka'}
@@ -44,7 +45,8 @@ def sprzeczne(w, W=()):
         for m, z in RYNEK.items():
             if k and re.search(z, t, re.I):
                 r = w['r'].get(m) or next((x['r'][m] for x in sorted(W, key=lambda x: abs(czas(x) - czas(w))) if m in x['r'] and abs(czas(x) - czas(w)) <= 3 * 3600), None)
-                if r and r['zm'] * k < -.2:
+                pr = re.search(r'(\d+(?:\.\d+)?)(?:-\d+(?:\.\d+)?)?%', t)  # „ropa drozeje o 5%”, a od pierwszych doniesien jest inna liczba: czytelnik widzi dwie rozne
+                if r and (r['zm'] * k < -.2 or pr and abs(abs(r['zm']) - float(pr[1])) > 1):
                     return True
     return False
 
@@ -60,7 +62,7 @@ def dobre(j, teraz):
             continue
         wiek, sila, t = (teraz - czas(w['t0'])).total_seconds() / 3600, max(x['sila'] for x in w['r'].values()), w['en_tytul']
         if (0 <= wiek <= WIEK and w['red'] >= REDAKCJE and sila >= (1 if w['temat'] in RYNKOWE else 2) and str(w.get('foto')).startswith('a-') and not ZLE.search(t + ' ' + w['en'])
-                and not {x for x in re.findall(r'\b[A-Z]{4,}\b', t)} - SKROTY and max(len(t), len(w['pl_tytul'])) <= 95 and not sprzeczne(w, j['w'])):
+                and not {x for x in re.findall(r'\b[A-Z]{4,}\b', t)} - SKROTY and max(len(t), len(w['pl_tytul'])) <= 95 and not sprzeczne(w, j['w']) and (w['temat'] != 'cla' or WAZNE_CLA.search(t))):
             r.append((2 * sila + min(w['red'], 30) / 15 + (w['temat'] in RYNKOWE) - wiek / 6, w))
     return [w for _, w in sorted(r, key=lambda x: -x[0])]
 

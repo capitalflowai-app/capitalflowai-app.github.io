@@ -231,14 +231,15 @@ if __name__ == '__main__':
     # wiadomosci ze strony: wybor i teksty na prawdziwym ukladzie danych
     ZS, t_ = ZE_STRONY, dt.datetime(2026, 12, 31, 9, tzinfo=dt.timezone.utc)
     W = lambda id_, temat='fed', tyt='Fed signals more rate hikes', zm=-1.2, sila=1, **k: {'temat': temat, 't0': '2026-12-31T05:00Z', 'red': 5, 'id': id_, 'en_tytul': tyt, 'pl_tytul': 'Iraq i Fed', 'en': 'A.', 'pl': 'B.', 'foto': 'a-1', 'r': {'spx': {'zm': zm, 'sila': sila, 's': 1, 'h': 3.2}}, **k}
-    J_ = lambda *w: {'ceny': '2026-12-31T08:16Z', 'at': '2026-12-31T07:00Z', 'ryn': {'spx': ['Akcje USA', 'US stocks']}, 'tem': {k: ['F', 'F', 'Czemu.', 'Why.'] for k in ('fed', 'ormuz')}, 'w': list(w)}
+    J_ = lambda *w: {'ceny': '2026-12-31T08:16Z', 'at': '2026-12-31T07:00Z', 'ryn': {'spx': ['Akcje USA', 'US stocks']}, 'tem': {k: ['F', 'F', 'Czemu.', 'Why.'] for k in ('fed', 'ormuz', 'cla')}, 'w': list(w)}
     n_, d_ = ZS.wybierz([], teraz=t_, j=J_(W('a1')))
     assert n_ == '2026-12-31-strona-fed-a1-fed-signals-more-rate-hikes' and d_['pl']['tytul'] == 'Irak i Fed' and 'US stocks −1.2%' in d_['en']['tekst'] and 'Akcje USA −1,2%' in d_['pl']['tekst'], d_
     for p in S.PLAN:
         assert not S.zly_tekst(p, PRAWDZIWE['nowina'].tekst(d_, p)), p
-    for zle in (W('a', red=3), W('a', foto='fed'), W('a', sila=0), W('a', 'ormuz'), W('a', t0='2026-12-30T12:00Z'), W('a', tyt='Irandu Vaanam Box Office Success'), W('a', tyt='Trump announces HUGE swap'), W('a', tyt='US stocks rise on Fed')):
+    for zle in (W('a', red=3), W('a', foto='fed'), W('a', sila=0), W('a', 'ormuz'), W('a', t0='2026-12-30T12:00Z'), W('a', tyt='Irandu Vaanam Box Office Success'), W('a', tyt='Trump announces HUGE swap'), W('a', tyt='US stocks rise on Fed'), W('a', 'cla', 'India cuts tariffs on UK spirits'), W('a', tyt='US stocks drop 5-6% on Fed')):
         assert not ZS.wybierz([], teraz=t_, j=J_(zle)), zle
     assert not ZS.wybierz([], teraz=t_, j=J_(W('a', tyt='Shares down after Fed minutes, oil drops'), {**W('b', red=1), 'r': {'ropa': {'zm': 3.2, 'sila': 2, 'h': 3}}})), 'sprzeczna z cena'
+    assert ZS.wybierz([], teraz=t_, j=J_(W('a', 'cla', 'Trump raises tariffs on Canadian cars to 35%'))), 'wazne cla przechodza'
     assert not ZS.wybierz([n_], teraz=t_, j=J_(W('a1'))) and not ZS.wybierz(['2026-12-31-0743-fed-signals-rate-hikes-ahead'], teraz=t_, j=J_(W('b'))) and not ZS.wybierz([], {'fed'}, teraz=t_, j=J_(W('b'))), 'powtorka'
     # zadnych nazw zrodel w tekstach; na grafice tylko podpis, ktorego wymaga licencja (Peter, 30.12.2026)
     for p in S.PLAN:
