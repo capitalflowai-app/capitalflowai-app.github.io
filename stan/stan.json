@@ -507,6 +507,12 @@
      "odcisk": "1e21186c6fe98dc9551e",
      "grupa": "waluty",
      "link": "https://twitter.com/Capitalflowia/status/2138655893755490618"
+    },
+    "btc-gieldy": {
+     "kiedy": "2027-01-01T07:06:05.699612+00:00",
+     "odcisk": "7a5f30582d761d3f6e43",
+     "grupa": "krypto",
+     "link": "https://twitter.com/Capitalflowia/status/2138894513066127477"
     }
    },
    "posty": [
@@ -620,15 +626,13 @@
      "co": "2026-12-31-1643-us-bans-chinese-cars-until-at-least-2042",
      "link": "https://twitter.com/Capitalflowia/status/2138679108313767979",
      "nowina": 1
+    },
+    {
+     "kiedy": "2027-01-01T07:06:05.699593+00:00",
+     "co": "btc-gieldy",
+     "link": "https://twitter.com/Capitalflowia/status/2138894513066127477"
     }
-   ],
-   "zamiar": {
-    "tekst": "🇬🇧 1,153,012 BTC sit on 7 big exchanges, +16,832 in 30 days. Coins there are easy to sell fast.\n🇵🇱 1 153 012 BTC leży na 7 dużych giełdach, +16 832 przez 30 dni. Tam łatwo je szybko sprzedać.\n\n31.12.2026 · Not investment advice · To nie porada inwestycyjna\n#Bitcoin #Kryptowaluty",
-    "kiedy": "2027-01-01T07:06:01.416907+00:00",
-    "co": "btc-gieldy",
-    "odcisk": "7a5f30582d761d3f6e43",
-    "grupa": "krypto"
-   }
+   ]
   },
   "instagram": {
    "tematy": {
@@ -984,6 +988,6 @@
   "2026-12-29": 84,
   "2026-12-30": 44,
   "2026-12-31": 44,
-  "2027-01-01": 2
+  "2027-01-01": 3
  }
 }
