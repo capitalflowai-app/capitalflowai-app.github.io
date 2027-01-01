@@ -793,6 +793,12 @@
      "kiedy": "2027-01-01T07:06:22.441656+00:00",
      "co": "sektory",
      "link": "https://www.instagram.com/p/DhpOmktkcen/"
+    },
+    {
+     "kiedy": "2027-01-01T09:15:27.311123+00:00",
+     "co": "2027-01-01-0821-us-raises-tariffs-on-canadian-cars-from-",
+     "link": "6b376ea47dc5efb273225448",
+     "nowina": 1
     }
    ],
    "relacje": {
@@ -824,12 +830,6 @@
     ],
     "czeka": [],
     "zle": 0
-   },
-   "zamiar": {
-    "tekst": "🇬🇧 The US is raising its tax on cars imported from Canada. Car parts often cross this border before a car is finished, so costs can add up.\n\n🇵🇱 USA podnoszą podatek od aut sprowadzanych z Kanady. Części często przekraczają tę granicę, zanim auto jest gotowe, więc koszty mogą się sumować.\n\n📅 01.01.2027\ncapitalflowai-app.github.io\nNot investment advice · To nie porada inwestycyjna\n\n📲 X + Telegram: @capitalflowia · Discord: discord.gg/Tf5AcJsfjF\n#Tariffs #Cła #Canada #Kanada #Cars",
-    "kiedy": "2027-01-01T09:15:13.581845+00:00",
-    "co": "2027-01-01-0821-us-raises-tariffs-on-canadian-cars-from-",
-    "nowina": 1
    }
   },
   "discord": {
@@ -1039,6 +1039,13 @@
   "2026-12-29": 84,
   "2026-12-30": 44,
   "2026-12-31": 44,
-  "2027-01-01": 11
+  "2027-01-01": 12
+ },
+ "trwa": {
+  "6b376ea47dc5efb273225448": {
+   "portal": "instagram",
+   "co": "2027-01-01-0821-us-raises-tariffs-on-canadian-cars-from-",
+   "kiedy": "2027-01-01T09:15:27.311102+00:00"
+  }
  }
 }
