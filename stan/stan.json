@@ -683,7 +683,14 @@
      "nowina": 1
     }
    ],
-   "strona": "2027-01-01T11:29:44.009536+00:00"
+   "strona": "2027-01-01T12:50:20.146892+00:00",
+   "zamiar": {
+    "tekst": "🇬🇧 US bitcoin ETFs: −$1.9B in 22 sessions. Money came in on 9 days. Inflows mean these funds buy bitcoin.\n🇵🇱 ETF-y na bitcoina w USA: −1,9 mld $ w 22 sesji, napływ w 9 dni. Napływ oznacza zakupy bitcoina.\n\n30.12.2026 · Not investment advice · To nie porada inwestycyjna\n#Bitcoin",
+    "kiedy": "2027-01-01T12:05:23.565730+00:00",
+    "co": "etf-btc",
+    "odcisk": "8749d38609430a6a710b",
+    "grupa": "krypto"
+   }
   },
   "instagram": {
    "tematy": {
@@ -1108,7 +1115,7 @@
   "2026-12-29": 84,
   "2026-12-30": 44,
   "2026-12-31": 44,
-  "2027-01-01": 25
+  "2027-01-01": 27
  },
  "trwa": {
   "6b37881f4ded4d9c91e4cb3f": {
