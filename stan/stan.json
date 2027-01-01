@@ -725,7 +725,7 @@
      "link": "https://twitter.com/Capitalflowia/status/2139010887121813910"
     }
    ],
-   "strona": "2027-01-01T15:33:15.881286+00:00"
+   "strona": "2027-01-01T16:22:48.284530+00:00"
   },
   "instagram": {
    "tematy": {
@@ -912,13 +912,17 @@
      "6b37882c57624d7ef7b09546",
      "6b3788377dc5efb2732c326a"
     ],
-    "czeka": [
-     "6b37882c57624d7ef7b09546",
-     "6b3788377dc5efb2732c326a"
-    ],
+    "czeka": [],
     "zle": 0
    },
-   "strona": "2027-01-01T16:08:48.606266+00:00"
+   "strona": "2027-01-01T16:08:48.606266+00:00",
+   "zamiar": {
+    "tekst": "🇬🇧 Selected stock funds, from Dec 24 to Dec 31. Most money in: China, +$157M. Most money out: Japan, −$54M.\n💡 When money leaves a region, its stocks and currency often come under pressure.\n\n🇵🇱 Wybrane fundusze akcji, od 24 gru do 31 gru. Największy napływ: Chiny, +157 mln USD. Największy odpływ: Japonia, −54 mln USD.\n💡 Gdy pieniądze odpływają z regionu, jego akcje i waluta często są pod presją.\n\n📅 31.12.2026\ncapitalflowai-app.github.io\nNot investment advice · To nie porada inwestycyjna\n\n📲 X + Telegram: @capitalflowia · Discord: discord.gg/Tf5AcJsfjF\n#ETF #Inwestowanie #Investing #Giełda #StockMarket",
+    "kiedy": "2027-01-01T15:38:03.932932+00:00",
+    "co": "regiony",
+    "odcisk": "637e1bb3fb1c4e3d679d",
+    "grupa": "przeplywy"
+   }
   },
   "discord": {
    "tematy": {
@@ -1162,6 +1166,6 @@
   "2026-12-29": 84,
   "2026-12-30": 44,
   "2026-12-31": 44,
-  "2027-01-01": 32
+  "2027-01-01": 34
  }
 }
