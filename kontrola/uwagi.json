@@ -37,14 +37,14 @@
 "ost": "2026-12-30T07:31:00+00:00"
 },
 "Krótka sprzedaż w Europie short-eu.json : uk: historia: ostatni punkt to nie dane bieżące": {
-"n": 1,
+"n": 2,
 "od": "2027-01-01T07:34:29+00:00",
-"ost": "2027-01-01T07:34:29+00:00"
+"ost": "2027-01-01T17:37:30+00:00"
 },
 "Nowa wersja strony nie działa i nie udało się wrócić do poprzedniej testy poprzedniej wersji nie przeszły test_zbieraj_dane.py : strona w przeglądarce nie działa: GLOBAL: rysowanie wykresów w panelach narysowanych wykresów zwykle co najmnie": {
-"n": 59,
+"n": 60,
 "od": "2026-12-26T16:52:11+00:00",
-"ost": "2027-01-01T15:09:21+00:00"
+"ost": "2027-01-01T17:37:30+00:00"
 },
 "Polska: ceny hurtowe paliw obowiązywania wt–sob : dane z — próg godziny robocze — najwyżej uwaga; spodziewana publikacja — zaległa święto albo przerwa źródła?": {
 "n": 9,
@@ -67,14 +67,14 @@
 "ost": "2026-12-30T19:43:37+00:00"
 },
 "Tajwan: put/call i pozycje pobranie : dane z — pobranie starsze niż odczyt co — dane mogą być nieaktualne; najwyżej uwaga": {
-"n": 2,
+"n": 3,
 "od": "2027-01-01T12:36:53+00:00",
-"ost": "2027-01-01T15:09:21+00:00"
+"ost": "2027-01-01T17:37:30+00:00"
 },
 "Waluty świata — gilty i inflacja oczekiwana danych : — danych starszy niż zwykle — źródło nie dopisuje notowań albo zbieracz czyta stary plik; najwyżej uwaga": {
-"n": 38,
+"n": 39,
 "od": "2026-12-28T01:13:51+00:00",
-"ost": "2027-01-01T15:09:21+00:00"
+"ost": "2027-01-01T17:37:30+00:00"
 },
 "awarie dłuższe niż tydzień w ostatnich dniach: cel: najwyżej — obce_th ; polska _knf ; bis trwa ; rosja_bis trwa ; bis _ids trwa ; bis _lbs trwa": {
 "n": 2,
@@ -82,24 +82,24 @@
 "ost": "2026-12-31T07:37:29+00:00"
 },
 "awarie dłuższe niż tydzień w ostatnich dniach: cel: najwyżej — obce_th ; polska _knf ; bis trwa ; rosja_bis trwa ; bis _ids trwa ; bis _lbs trwa ; polska_dlug_of trwa": {
-"n": 9,
+"n": 10,
 "od": "2026-12-31T12:37:39+00:00",
-"ost": "2027-01-01T15:09:21+00:00"
+"ost": "2027-01-01T17:37:30+00:00"
 },
 "bis json: części bez odpowiedzi: ids, lbs": {
-"n": 87,
+"n": 88,
 "od": "2026-12-24T06:04:57+00:00",
-"ost": "2027-01-01T15:09:21+00:00"
+"ost": "2027-01-01T17:37:30+00:00"
 },
 "bis.json sprzed limit": {
-"n": 91,
+"n": 92,
 "od": "2026-12-24T16:50:26+00:00",
-"ost": "2027-01-01T15:09:21+00:00"
+"ost": "2027-01-01T17:37:30+00:00"
 },
 "brazylia-akcje.json sprzed limit": {
-"n": 2,
+"n": 3,
 "od": "2027-01-01T12:36:53+00:00",
-"ost": "2027-01-01T15:09:21+00:00"
+"ost": "2027-01-01T17:37:30+00:00"
 },
 "błąd zbieracza: Giełda w Warszawie ix : CEEplus…: <urlopen error timed out>": {
 "n": 1,
@@ -111,10 +111,20 @@
 "od": "2026-12-28T19:47:35+00:00",
 "ost": "2026-12-30T18:27:36+00:00"
 },
+"błąd zbieracza: NSDL: brak w tabeli": {
+"n": 1,
+"od": "2027-01-01T17:37:30+00:00",
+"ost": "2027-01-01T17:37:30+00:00"
+},
+"błąd zbieracza: Polska dług zagraniczny i rezerwy : GUS SDDS: sektory długu ≠ dług brutto USD w Q": {
+"n": 1,
+"od": "2027-01-01T17:37:30+00:00",
+"ost": "2027-01-01T17:37:30+00:00"
+},
 "błąd zbieracza: Rosja bis: HTTP Error Service Unavailable": {
-"n": 11,
+"n": 12,
 "od": "2026-12-25T22:40:32+00:00",
-"ost": "2026-12-30T01:53:55+00:00"
+"ost": "2027-01-01T17:37:30+00:00"
 },
 "błąd zbieracza: Sieć Bitcoin: fees: <urlopen error timed out>; zapas: pominięte — mempool.space nie odpowiada <urlopen error timed out> ; mempool: pominięte — mempool.space ni": {
 "n": 1,
@@ -122,9 +132,9 @@
 "ost": "2026-12-30T19:43:37+00:00"
 },
 "błąd zbieracza: Skarb USA L: HTTP Error Not Found": {
-"n": 3,
+"n": 4,
 "od": "2027-01-01T01:55:55+00:00",
-"ost": "2027-01-01T15:09:21+00:00"
+"ost": "2027-01-01T17:37:30+00:00"
 },
 "błąd zbieracza: Tokenizowane aktywa — dane emitentów: Centrifuge Protocol: HTTPError: HTTP Error Forbidden": {
 "n": 7,
@@ -137,9 +147,9 @@
 "ost": "2026-12-31T14:43:51+00:00"
 },
 "błąd zbieracza: Tokenizowane aktywa — dane emitentów: Centrifuge Protocol: URLError: <urlopen error [Errno ] No address associated with hostname>": {
-"n": 7,
+"n": 8,
 "od": "2026-12-31T17:30:46+00:00",
-"ost": "2027-01-01T15:09:21+00:00"
+"ost": "2027-01-01T17:37:30+00:00"
 },
 "błąd zbieracza: Tokenizowane aktywa — dane emitentów: Mantle Index Four Fund: TimeoutError: The read operation timed out": {
 "n": 1,
@@ -162,14 +172,14 @@
 "ost": "2026-12-29T18:50:39+00:00"
 },
 "część automatu „bis” nie działa od , nieudanych przebiegów z rzędu: — automat nie naprawił tego sam; jeśli trwa dłużej niż : uruchom naprawę np. Claude z plikiem kontrola/ostatnia.md albo poproś osobę techniczną zadanie: „napraw część bis”": {
-"n": 91,
+"n": 92,
 "od": "2026-12-24T16:50:26+00:00",
-"ost": "2027-01-01T15:09:21+00:00"
+"ost": "2027-01-01T17:37:30+00:00"
 },
 "część automatu „rwa-emitenci” nie działa od , nieudanych przebiegów z rzędu: — automat nie naprawił tego sam; jeśli trwa dłużej niż : uruchom naprawę np. Claude z plikiem kontrola/ostatnia.md albo poproś osobę techniczną zadanie: „napraw cz": {
-"n": 7,
+"n": 8,
 "od": "2026-12-31T17:30:46+00:00",
-"ost": "2027-01-01T15:09:21+00:00"
+"ost": "2027-01-01T17:37:30+00:00"
 },
 "gieldy.json sprzed limit": {
 "n": 3,
@@ -192,9 +202,9 @@
 "ost": "2026-12-30T07:31:00+00:00"
 },
 "nagły skok liczby ; sprawdzone szeregi: — zła jednostka, podział albo wypłata funduszu, zmiana u wydawcy albo prawdziwy ruch: eth-lancuch/wal/hist[ ] → × największej wcześniejszej zmiany": {
-"n": 4,
+"n": 5,
 "od": "2027-01-01T01:55:55+00:00",
-"ost": "2027-01-01T15:09:21+00:00"
+"ost": "2027-01-01T17:37:30+00:00"
 },
 "nagły skok liczby ; sprawdzone szeregi: — zła jednostka, podział albo wypłata funduszu, zmiana u wydawcy albo prawdziwy ruch: eth-lancuch/wal/hist[ ] → × największej wcześniejszej zmiany ; ceny/q/SPY/ [ ] e → e × największej wcześniejszej z": {
 "n": 1,
@@ -207,9 +217,9 @@
 "ost": "2026-12-31T14:43:51+00:00"
 },
 "pojedyncze kraje albo pozycje w tyle za resztą pliku — sprawdzić u wydawcy: inflacja/c/AE reszta zwykle ; surowce/banki/kr/KG reszta zwykle ; ue/rows/HR reszta zwykle ; bis cbta/rows/ID reszta zwykle ; inflacja/c/KW reszta zwykle ; surowce/": {
-"n": 105,
+"n": 106,
 "od": "2026-12-23T17:45:37+00:00",
-"ost": "2027-01-01T15:09:21+00:00"
+"ost": "2027-01-01T17:37:30+00:00"
 },
 "pola, które nagle opustoszały — plik jest świeży, ale brakuje części liczb zmiana u wydawcy albo błąd odczytu : indeksy/ix/*: brak — dane ma wpisów, zwykle od": {
 "n": 2,
@@ -217,9 +227,9 @@
 "ost": "2026-12-30T07:31:00+00:00"
 },
 "polska json: części bez odpowiedzi: knf": {
-"n": 4,
+"n": 5,
 "od": "2027-01-01T01:55:55+00:00",
-"ost": "2027-01-01T15:09:21+00:00"
+"ost": "2027-01-01T17:37:30+00:00"
 },
 "polska json: części bez odpowiedzi: sdds": {
 "n": 4,
@@ -247,14 +257,9 @@
 "ost": "2026-12-30T08:11:53+00:00"
 },
 "surowce: ropa i gaz dziennie strona dzienna T API co tydzień : dane z — próg godziny robocze — najwyżej uwaga; spodziewana publikacja": {
-"n": 119,
+"n": 120,
 "od": "2026-12-21T15:31:47+00:00",
-"ost": "2027-01-01T15:09:21+00:00"
-},
-"szlaki.json: części bez odpowiedzi: cies": {
-"n": 2,
-"od": "2026-12-29T12:38:55+00:00",
-"ost": "2026-12-29T15:13:51+00:00"
+"ost": "2027-01-01T17:37:30+00:00"
 },
 "tokenizowane aktywa dane emitentów : ostatni odczyt niepełny — Centrifuge Protocol: HTTPError: HTTP Error Forbidden — poprzedni odczyt stan poprzednie odczyty z ich stanem; tylko uwaga": {
 "n": 7,
@@ -267,9 +272,9 @@
 "ost": "2026-12-31T14:43:51+00:00"
 },
 "tokenizowane aktywa dane emitentów : ostatni odczyt niepełny — Centrifuge Protocol: URLError: <urlopen error [Errno ] No address associated with hostname> — poprzedni odczyt stan ; Centrifuge Protocol: stan emitenta starszy niż — poza sumam": {
-"n": 2,
+"n": 3,
 "od": "2027-01-01T12:36:53+00:00",
-"ost": "2027-01-01T15:09:21+00:00"
+"ost": "2027-01-01T17:37:30+00:00"
 },
 "tokenizowane aktywa dane emitentów : ostatni odczyt niepełny — Centrifuge Protocol: URLError: <urlopen error [Errno ] No address associated with hostname> — poprzedni odczyt stan ; Ondo Global Markets: wykres emitenta stoi od — w sumach lic": {
 "n": 4,
@@ -287,9 +292,9 @@
 "ost": "2026-12-31T21:57:54+00:00"
 },
 "tokenizowane aktywa dane emitentów : po już nie liczone wg emitenta: Centrifuge Protocol — odczyt nieudany, stan za stary albo źródło v znów podaje bieżącą wartość tylko uwaga": {
-"n": 2,
+"n": 3,
 "od": "2027-01-01T12:36:53+00:00",
-"ost": "2027-01-01T15:09:21+00:00"
+"ost": "2027-01-01T17:37:30+00:00"
 },
 "tokenizowane aktywa dane emitentów : xStocks — pominięte tokeny bez dowodu rezerw mogą być warte do USD wartości produktu : emitent może nie publikować dowodu dla tokenów w obiegu; produkt dalej w sumach tylko uwaga": {
 "n": 155,
@@ -321,6 +326,11 @@
 "od": "2027-01-01T01:55:55+00:00",
 "ost": "2027-01-01T15:09:21+00:00"
 },
+"zbieracz zgłasza błędy w kolejnych dniach kontroli BIS: HTTP Error Service Unavailable; surowce eia: HTTP Error Forbidden — strona i publikacja działają; jeśli trwa dłużej niż : uruchom naprawę np. Claude z plikiem kontrola/ostatnia.md albo": {
+"n": 1,
+"od": "2027-01-01T17:37:30+00:00",
+"ost": "2027-01-01T17:37:30+00:00"
+},
 "zboża i rzepak w UE: ceny tygodniowe czwartek, tydzień do niedzieli : dane z — próg — najwyżej uwaga; spodziewana publikacja — zaległa przerwa u źródła?": {
 "n": 22,
 "od": "2026-12-28T01:13:51+00:00",
@@ -330,6 +340,11 @@
 "n": 4,
 "od": "2026-12-29T14:05:44+00:00",
 "ost": "2026-12-30T18:27:36+00:00"
+},
+"źródła bez odpowiedzi w ostatnim przebiegu: polska _sdds, polska_dlug_det, polska_dlug_of, polska_dlug_pos, rosja_bis": {
+"n": 1,
+"od": "2027-01-01T17:37:30+00:00",
+"ost": "2027-01-01T17:37:30+00:00"
 },
 "źródła bez odpowiedzi w ostatnim przebiegu: polska _sdds, polska_dlug_of, rosja_bis": {
 "n": 4,
@@ -352,9 +367,9 @@
 "ost": "2026-12-29T18:50:39+00:00"
 },
 "źródła odpowiadają, ale nie przybywa danych : chiny-tw/hk/ zniknęło z pliku ostatnia data ; etf-zapas/snap/ARKB zniknęło z pliku ostatnia data ; obce/hk/ zniknęło z pliku ostatnia data ; obce/hk/empty zniknęło z pliku ostatnia data ; obce/t": {
-"n": 38,
+"n": 39,
 "od": "2026-12-28T01:13:51+00:00",
-"ost": "2027-01-01T15:09:21+00:00"
+"ost": "2027-01-01T17:37:30+00:00"
 }
 },
 "v": 1
