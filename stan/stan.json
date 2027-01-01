@@ -772,7 +772,7 @@
      "kiedy": "2027-01-01T11:04:09.442724+00:00",
      "odcisk": "8749d38609430a6a710b",
      "grupa": "krypto",
-     "link": "6b37881f4ded4d9c91e4cb3f"
+     "link": "https://www.instagram.com/p/Dhpqt6SFLID/"
     }
    },
    "posty": [
@@ -857,7 +857,7 @@
     {
      "kiedy": "2027-01-01T11:04:09.442719+00:00",
      "co": "etf-krypto",
-     "link": "6b37881f4ded4d9c91e4cb3f"
+     "link": "https://www.instagram.com/p/Dhpqt6SFLID/"
     }
    ],
    "relacje": {
@@ -1130,13 +1130,6 @@
   "2026-12-29": 84,
   "2026-12-30": 44,
   "2026-12-31": 44,
-  "2027-01-01": 28
- },
- "trwa": {
-  "6b37881f4ded4d9c91e4cb3f": {
-   "portal": "instagram",
-   "co": "etf-krypto",
-   "kiedy": "2027-01-01T11:04:09.442696+00:00"
-  }
+  "2027-01-01": 29
  }
 }
