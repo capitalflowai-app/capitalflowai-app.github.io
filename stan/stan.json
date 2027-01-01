@@ -735,6 +735,12 @@
      "odcisk": "b9747fbc6b174db16016",
      "grupa": "przeplywy",
      "link": "https://www.instagram.com/p/DhpOmktkcen/"
+    },
+    "etf-krypto": {
+     "kiedy": "2027-01-01T11:04:09.442724+00:00",
+     "odcisk": "8749d38609430a6a710b",
+     "grupa": "krypto",
+     "link": "6b37881f4ded4d9c91e4cb3f"
     }
    },
    "posty": [
@@ -815,6 +821,11 @@
      "co": "2027-01-01-0821-us-raises-tariffs-on-canadian-cars-from-",
      "link": "https://www.instagram.com/p/DhpdSPYkTha/",
      "nowina": 1
+    },
+    {
+     "kiedy": "2027-01-01T11:04:09.442719+00:00",
+     "co": "etf-krypto",
+     "link": "6b37881f4ded4d9c91e4cb3f"
     }
    ],
    "relacje": {
@@ -849,14 +860,7 @@
     "czeka": [],
     "zle": 0
    },
-   "strona": "2027-01-01T11:48:53.881056+00:00",
-   "zamiar": {
-    "tekst": "🇬🇧 US crypto ETFs on Dec 30: +$84M in one day. Over 22 sessions: −$2.31B.\n💡 These funds buy coins when money comes in and sell them when it leaves. Big flows can move the price.\n\n🇵🇱 ETF-y na krypto w USA, 30 gru: +84 mln USD w jeden dzień. Bilans z 22 sesji: −2,31 mld USD.\n💡 Te fundusze kupują monety, gdy pieniądze napływają, i sprzedają je, gdy odpływają. To może ruszyć ceną.\n\n📅 30.12.2026\ncapitalflowai-app.github.io\nNot investment advice · To nie porada inwestycyjna\n\n📲 X + Telegram: @capitalflowia · Discord: discord.gg/Tf5AcJsfjF\n#Crypto #Kryptowaluty #Bitcoin #ETF #Ethereum",
-    "kiedy": "2027-01-01T11:03:56.442363+00:00",
-    "co": "etf-krypto",
-    "odcisk": "8749d38609430a6a710b",
-    "grupa": "krypto"
-   }
+   "strona": "2027-01-01T11:48:53.881056+00:00"
   },
   "discord": {
    "tematy": {
@@ -1071,6 +1075,13 @@
   "2026-12-29": 84,
   "2026-12-30": 44,
   "2026-12-31": 44,
-  "2027-01-01": 19
+  "2027-01-01": 20
+ },
+ "trwa": {
+  "6b37881f4ded4d9c91e4cb3f": {
+   "portal": "instagram",
+   "co": "etf-krypto",
+   "kiedy": "2027-01-01T11:04:09.442696+00:00"
+  }
  }
 }
