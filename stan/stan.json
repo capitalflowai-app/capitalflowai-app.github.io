@@ -902,7 +902,7 @@
     ],
     "zle": 0
    },
-   "strona": "2027-01-01T14:22:36.965919+00:00"
+   "strona": "2027-01-01T15:09:09.927083+00:00"
   },
   "discord": {
    "tematy": {
@@ -1119,7 +1119,14 @@
      "link": "https://discord.com/channels/1447949591860482151/1448260251617984542/1588517713918173204"
     }
    ],
-   "strona": "2027-01-01T14:41:38.248660+00:00"
+   "strona": "2027-01-01T14:41:38.248660+00:00",
+   "zamiar": {
+    "tekst": "🇬🇧 The dollar makes up 56.33% of the world’s currency reserves, the euro 20.60%. The dollar’s change in a quarter: −0.48 percentage points.\n💡 The bigger the dollar’s share, the more its swings affect prices, loans and savings everywhere.\n\n🇵🇱 Dolar to 56,33% rezerw walutowych świata, a euro 20,60%. Zmiana udziału dolara w kwartał: −0,48 pkt proc.\n💡 Im większy udział dolara, tym mocniej jego wahania wpływają na ceny, kredyty i oszczędności na świecie.\n\n📅 Q3 2026\nhttps://capitalflowai-app.github.io\nNot investment advice · To nie porada inwestycyjna\n\n📲 https://instagram.com/capitalflowia · https://x.com/capitalflowia · https://t.me/capitalflowia\n#Dollar #Waluty #CentralBanks #Economy #Finanse",
+    "kiedy": "2027-01-01T14:24:11.094406+00:00",
+    "co": "rezerwy-walut",
+    "odcisk": "1e21186c6fe98dc9551e",
+    "grupa": "waluty"
+   }
   }
  },
  "bledy": {},
