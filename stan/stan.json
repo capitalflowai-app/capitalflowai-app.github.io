@@ -989,6 +989,12 @@
      "odcisk": "3d24a2e318af551e3c2d",
      "grupa": "przeplywy",
      "link": "https://discord.com/channels/1447949591860482151/1448260251617984542/1588517713918173204"
+    },
+    "rezerwy-walut": {
+     "kiedy": "2027-01-01T14:24:12.994806+00:00",
+     "odcisk": "1e21186c6fe98dc9551e",
+     "grupa": "waluty",
+     "link": "https://discord.com/channels/1447949591860482151/1448260251617984542/1588563500182143016"
     }
    },
    "posty": [
@@ -1117,16 +1123,14 @@
      "kiedy": "2027-01-01T11:22:16.764580+00:00",
      "co": "zagranica-usa",
      "link": "https://discord.com/channels/1447949591860482151/1448260251617984542/1588517713918173204"
+    },
+    {
+     "kiedy": "2027-01-01T14:24:12.994787+00:00",
+     "co": "rezerwy-walut",
+     "link": "https://discord.com/channels/1447949591860482151/1448260251617984542/1588563500182143016"
     }
    ],
-   "strona": "2027-01-01T14:41:38.248660+00:00",
-   "zamiar": {
-    "tekst": "🇬🇧 The dollar makes up 56.33% of the world’s currency reserves, the euro 20.60%. The dollar’s change in a quarter: −0.48 percentage points.\n💡 The bigger the dollar’s share, the more its swings affect prices, loans and savings everywhere.\n\n🇵🇱 Dolar to 56,33% rezerw walutowych świata, a euro 20,60%. Zmiana udziału dolara w kwartał: −0,48 pkt proc.\n💡 Im większy udział dolara, tym mocniej jego wahania wpływają na ceny, kredyty i oszczędności na świecie.\n\n📅 Q3 2026\nhttps://capitalflowai-app.github.io\nNot investment advice · To nie porada inwestycyjna\n\n📲 https://instagram.com/capitalflowia · https://x.com/capitalflowia · https://t.me/capitalflowia\n#Dollar #Waluty #CentralBanks #Economy #Finanse",
-    "kiedy": "2027-01-01T14:24:11.094406+00:00",
-    "co": "rezerwy-walut",
-    "odcisk": "1e21186c6fe98dc9551e",
-    "grupa": "waluty"
-   }
+   "strona": "2027-01-01T14:41:38.248660+00:00"
   }
  },
  "bledy": {},
