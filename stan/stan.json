@@ -621,7 +621,14 @@
      "link": "https://twitter.com/Capitalflowia/status/2138679108313767979",
      "nowina": 1
     }
-   ]
+   ],
+   "zamiar": {
+    "tekst": "🇬🇧 1,153,012 BTC sit on 7 big exchanges, +16,832 in 30 days. Coins there are easy to sell fast.\n🇵🇱 1 153 012 BTC leży na 7 dużych giełdach, +16 832 przez 30 dni. Tam łatwo je szybko sprzedać.\n\n31.12.2026 · Not investment advice · To nie porada inwestycyjna\n#Bitcoin #Kryptowaluty",
+    "kiedy": "2027-01-01T07:06:01.416907+00:00",
+    "co": "btc-gieldy",
+    "odcisk": "7a5f30582d761d3f6e43",
+    "grupa": "krypto"
+   }
   },
   "instagram": {
    "tematy": {
@@ -976,6 +983,7 @@
  "buffer": {
   "2026-12-29": 84,
   "2026-12-30": 44,
-  "2026-12-31": 44
+  "2026-12-31": 44,
+  "2027-01-01": 2
  }
 }
