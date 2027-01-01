@@ -815,7 +815,7 @@
      "kiedy": "2027-01-01T15:38:16.840970+00:00",
      "odcisk": "637e1bb3fb1c4e3d679d",
      "grupa": "przeplywy",
-     "link": "6b37c85e7dc5efb2734b3b8b"
+     "link": "https://www.instagram.com/p/DhqJFnBm2Rp/"
     }
    },
    "posty": [
@@ -905,7 +905,7 @@
     {
      "kiedy": "2027-01-01T15:38:16.840965+00:00",
      "co": "regiony",
-     "link": "6b37c85e7dc5efb2734b3b8b"
+     "link": "https://www.instagram.com/p/DhqJFnBm2Rp/"
     }
    ],
    "relacje": {
@@ -1202,13 +1202,6 @@
   "2026-12-29": 84,
   "2026-12-30": 44,
   "2026-12-31": 44,
-  "2027-01-01": 40
- },
- "trwa": {
-  "6b37c85e7dc5efb2734b3b8b": {
-   "portal": "instagram",
-   "co": "regiony",
-   "kiedy": "2027-01-01T15:38:16.840943+00:00"
-  }
+  "2027-01-01": 41
  }
 }
