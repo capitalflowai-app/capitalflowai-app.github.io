@@ -689,6 +689,12 @@
      "odcisk": "a51b8c65119f7ba98b3a",
      "grupa": "stopy",
      "link": "https://www.instagram.com/p/DhnkMViEXG4/"
+    },
+    "sektory": {
+     "kiedy": "2027-01-01T07:06:22.441664+00:00",
+     "odcisk": "b9747fbc6b174db16016",
+     "grupa": "przeplywy",
+     "link": "6b3750644ded4d9c91cf5d46"
     }
    },
    "posty": [
@@ -758,6 +764,11 @@
      "kiedy": "2026-12-31T15:37:23.740865+00:00",
      "co": "inflacja",
      "link": "https://www.instagram.com/p/DhnkMViEXG4/"
+    },
+    {
+     "kiedy": "2027-01-01T07:06:22.441656+00:00",
+     "co": "sektory",
+     "link": "6b3750644ded4d9c91cf5d46"
     }
    ],
    "relacje": {
@@ -787,13 +798,6 @@
     ],
     "czeka": [],
     "zle": 0
-   },
-   "zamiar": {
-    "tekst": "🇬🇧 US sector funds, from Dec 23 to Dec 30. Most money in: Technology, +$718M. Most money out: Finance, −$1,032M.\n💡 This shows where investors put money now. It does not promise that prices there will rise.\n\n🇵🇱 Fundusze sektorów w USA, od 23 gru do 30 gru. Największy napływ: Technologia, +718 mln USD. Największy odpływ: Finanse, −1 032 mln USD.\n💡 Widać, gdzie inwestorzy wpłacają pieniądze teraz. To nie obietnica, że ceny tam wzrosną.\n\n📅 30.12.2026\ncapitalflowai-app.github.io\nNot investment advice · To nie porada inwestycyjna\n\n📲 X + Telegram: @capitalflowia · Discord: discord.gg/Tf5AcJsfjF\n#WallStreet #Giełda #ETF #Investing #Inwestowanie",
-    "kiedy": "2027-01-01T07:06:09.257680+00:00",
-    "co": "sektory",
-    "odcisk": "b9747fbc6b174db16016",
-    "grupa": "przeplywy"
    }
   },
   "discord": {
@@ -992,6 +996,13 @@
   "2026-12-29": 84,
   "2026-12-30": 44,
   "2026-12-31": 44,
-  "2027-01-01": 3
+  "2027-01-01": 4
+ },
+ "trwa": {
+  "6b3750644ded4d9c91cf5d46": {
+   "portal": "instagram",
+   "co": "sektory",
+   "kiedy": "2027-01-01T07:06:22.441636+00:00"
+  }
  }
 }
