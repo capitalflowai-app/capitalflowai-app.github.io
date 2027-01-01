@@ -739,15 +739,15 @@
      "kiedy": "2027-01-01T17:14:11.845044+00:00",
      "co": "btc-strefy",
      "link": "https://twitter.com/Capitalflowia/status/2139047546462818324"
+    },
+    {
+     "kiedy": "2027-01-01T18:47:49.703140+00:00",
+     "co": "2027-01-01-1835-trump-says-no-strike-on-iran-is-imminent",
+     "link": "https://twitter.com/Capitalflowia/status/2139071106732450179",
+     "nowina": 1
     }
    ],
-   "strona": "2027-01-01T18:55:22.425777+00:00",
-   "zamiar": {
-    "tekst": "🇬🇧 Trump says no strike on Iran is imminent\n🇵🇱 Trump: atak na Iran nie jest teraz bliski\n\n01.01.2027 · Not investment advice · To nie porada inwestycyjna\n#Oil #Ropa",
-    "kiedy": "2027-01-01T18:47:44.869697+00:00",
-    "co": "2027-01-01-1835-trump-says-no-strike-on-iran-is-imminent",
-    "nowina": 1
-   }
+   "strona": "2027-01-01T18:55:22.425777+00:00"
   },
   "instagram": {
    "tematy": {
@@ -1208,6 +1208,6 @@
   "2026-12-29": 84,
   "2026-12-30": 44,
   "2026-12-31": 44,
-  "2027-01-01": 43
+  "2027-01-01": 44
  }
 }
