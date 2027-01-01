@@ -546,6 +546,12 @@
      "odcisk": "b028183e2f56dc0944ea",
      "grupa": "obligacje",
      "link": "https://twitter.com/Capitalflowia/status/2138932828062560666"
+    },
+    "etf-btc": {
+     "kiedy": "2027-01-01T12:05:28.208884+00:00",
+     "odcisk": "8749d38609430a6a710b",
+     "grupa": "krypto",
+     "link": "https://twitter.com/Capitalflowia/status/2138969852723310781"
     }
    },
    "posty": [
@@ -681,16 +687,14 @@
      "co": "2027-01-01-0821-oil-jumps-on-reports-that-the-us-is-weig",
      "link": "https://twitter.com/Capitalflowia/status/2138958961923465709",
      "nowina": 1
+    },
+    {
+     "kiedy": "2027-01-01T12:05:28.208864+00:00",
+     "co": "etf-btc",
+     "link": "https://twitter.com/Capitalflowia/status/2138969852723310781"
     }
    ],
-   "strona": "2027-01-01T12:50:20.146892+00:00",
-   "zamiar": {
-    "tekst": "🇬🇧 US bitcoin ETFs: −$1.9B in 22 sessions. Money came in on 9 days. Inflows mean these funds buy bitcoin.\n🇵🇱 ETF-y na bitcoina w USA: −1,9 mld $ w 22 sesji, napływ w 9 dni. Napływ oznacza zakupy bitcoina.\n\n30.12.2026 · Not investment advice · To nie porada inwestycyjna\n#Bitcoin",
-    "kiedy": "2027-01-01T12:05:23.565730+00:00",
-    "co": "etf-btc",
-    "odcisk": "8749d38609430a6a710b",
-    "grupa": "krypto"
-   }
+   "strona": "2027-01-01T12:50:20.146892+00:00"
   },
   "instagram": {
    "tematy": {
@@ -1115,7 +1119,7 @@
   "2026-12-29": 84,
   "2026-12-30": 44,
   "2026-12-31": 44,
-  "2027-01-01": 27
+  "2027-01-01": 28
  },
  "trwa": {
   "6b37881f4ded4d9c91e4cb3f": {
