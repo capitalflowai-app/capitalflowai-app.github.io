@@ -730,7 +730,14 @@
      "link": "https://twitter.com/Capitalflowia/status/2139010887121813910"
     }
    ],
-   "strona": "2027-01-01T17:24:49.966222+00:00"
+   "strona": "2027-01-01T17:24:49.966222+00:00",
+   "zamiar": {
+    "tekst": "🇬🇧 Bitcoin: $49,315. Several chart tools point to $48,320, $50,865, $47,326. A description, not a forecast.\n🇵🇱 Bitcoin: 49 315 $. Kilka narzędzi wskazuje: 48 320, 50 865, 47 326 $. To opis, nie prognoza.\n\n01.01.2027 · Not investment advice · To nie porada inwestycyjna\n#Bitcoin",
+    "kiedy": "2027-01-01T17:14:06.653112+00:00",
+    "co": "btc-strefy",
+    "odcisk": "843a18c4d853813698ed",
+    "grupa": "krypto"
+   }
   },
   "instagram": {
    "tematy": {
@@ -1180,7 +1187,7 @@
   "2026-12-29": 84,
   "2026-12-30": 44,
   "2026-12-31": 44,
-  "2027-01-01": 37
+  "2027-01-01": 39
  },
  "trwa": {
   "6b37c85e7dc5efb2734b3b8b": {
