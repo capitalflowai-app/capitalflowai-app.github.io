@@ -69,10 +69,10 @@
      "link": "https://t.me/capitalflowia/122"
     },
     "btc-likwidacje": {
-     "kiedy": "2026-12-28T17:55:00+00:00",
-     "odcisk": "",
+     "kiedy": "2027-01-01T11:22:03.644386+00:00",
+     "odcisk": "26b01677ed12433fc8d1",
      "grupa": "krypto",
-     "link": "https://t.me/capitalflowia/27"
+     "link": "https://t.me/capitalflowia/126"
     },
     "gieldy": {
      "kiedy": "2027-01-01T10:21:11.898285+00:00",
@@ -440,16 +440,14 @@
      "kiedy": "2027-01-01T10:21:11.898264+00:00",
      "co": "gieldy",
      "link": "https://t.me/capitalflowia/124"
+    },
+    {
+     "kiedy": "2027-01-01T11:22:03.644365+00:00",
+     "co": "btc-likwidacje",
+     "link": "https://t.me/capitalflowia/126"
     }
    ],
-   "strona": "2027-01-01T11:29:43.972898+00:00",
-   "zamiar": {
-    "tekst": "🇬🇧 Big bitcoin traders on one exchange. The largest group of bets on a rise would be wiped out at $35–40k, of bets on a fall at $55–60k.\n💡 With borrowed money, even a small move against you can wipe out the whole position.\n\n🇵🇱 Duzi gracze na bitcoinie, dane z jednej giełdy. Najwięcej pozycji na wzrost przepadłoby przy 35–40 tys. USD, a na spadek przy 55–60 tys. USD.\n💡 Gdy gra się na kredyt, nawet mały ruch ceny w złą stronę może wyzerować całą pozycję.\n\n📅 01.01.2027, 11:21 UTC\nNot investment advice · To nie porada inwestycyjna\n\n#Bitcoin #Kryptowaluty #BTC #Trading #Crypto\n\n🌐 CapitalFlowAI\nInstagram | X | Discord",
-    "kiedy": "2027-01-01T11:22:01.460471+00:00",
-    "co": "btc-likwidacje",
-    "odcisk": "26b01677ed12433fc8d1",
-    "grupa": "krypto"
-   }
+   "strona": "2027-01-01T11:29:43.972898+00:00"
   },
   "x": {
    "tematy": {
