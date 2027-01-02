@@ -1,0 +1,269 @@
+# Próba zadań: wszystko naprawdę, ale zapis trafia do kosza na maszynie. Zniknie po przełączeniu.
+name: "Próba zadań"
+on:
+  push:
+    branches: ["proba"]
+    paths: ["start/proba-zadania"]
+permissions: {}
+concurrency:
+  group: "proba-zadania"
+  cancel-in-progress: false
+jobs:
+  kontrola:
+    env:
+      PROBA: "1"
+    runs-on: "ubuntu-24.04"
+    timeout-minutes: 12
+    permissions:
+      contents: "read"
+      actions: "read"
+    steps:
+      - uses: "actions/checkout@v7"
+        with:
+          repository: "capitalflowai-app/silnik"
+          ssh-key: "${{ secrets.SILNIK_KEY }}"
+      - uses: "actions/setup-python@v7"
+        with:
+          python-version: "3.12"
+      - id: "o1"
+        run: "python3 uruchom/wykonaj.py kontrola kontrola"
+        env:
+          S_GITHUB_TOKEN: "${{ github.token }}"
+          V: "${{ toJSON(vars) }}"
+          U: "${{ toJSON(steps) }}"
+          J: "${{ job.status }}"
+      - if: "always()"
+        run: "python3 uruchom/wykonaj.py zapisz kontrola kontrola"
+        env:
+          S_GITHUB_TOKEN: "${{ github.token }}"
+          K: "${{ secrets.SILNIK_KEY }}"
+          J: "${{ job.status }}"
+  archiwum:
+    env:
+      PROBA: "1"
+    runs-on: "ubuntu-24.04"
+    timeout-minutes: 15
+    permissions:
+      contents: "read"
+    steps:
+      - uses: "actions/checkout@v7"
+        with:
+          repository: "capitalflowai-app/silnik"
+          ssh-key: "${{ secrets.SILNIK_KEY }}"
+      - uses: "actions/setup-python@v7"
+        with:
+          python-version: "3.12"
+      - id: "o1"
+        run: "python3 uruchom/wykonaj.py archiwum archiwum"
+        env:
+          S_FRED_KEY: "${{ secrets.FRED_KEY }}"
+          V: "${{ toJSON(vars) }}"
+          U: "${{ toJSON(steps) }}"
+          J: "${{ job.status }}"
+      - if: "always()"
+        run: "python3 uruchom/wykonaj.py zapisz archiwum archiwum"
+        env:
+          S_FRED_KEY: "${{ secrets.FRED_KEY }}"
+          K: "${{ secrets.SILNIK_KEY }}"
+          J: "${{ job.status }}"
+  wersje:
+    env:
+      PROBA: "1"
+    runs-on: "ubuntu-24.04"
+    timeout-minutes: 45
+    permissions:
+      contents: "read"
+      actions: "read"
+    steps:
+      - uses: "actions/checkout@v7"
+        with:
+          repository: "capitalflowai-app/silnik"
+          ssh-key: "${{ secrets.SILNIK_KEY }}"
+      - uses: "actions/setup-python@v7"
+        with:
+          python-version: "3.12"
+      - id: "o1"
+        run: "python3 uruchom/wykonaj.py wersje pilnuj"
+        env:
+          S_GITHUB_TOKEN: "${{ github.token }}"
+          V: "${{ toJSON(vars) }}"
+          U: "${{ toJSON(steps) }}"
+          J: "${{ job.status }}"
+      - if: "always()"
+        run: "python3 uruchom/wykonaj.py zapisz wersje pilnuj"
+        env:
+          S_GITHUB_TOKEN: "${{ github.token }}"
+          K: "${{ secrets.SILNIK_KEY }}"
+          J: "${{ job.status }}"
+  wh_listy:
+    env:
+      PROBA: "1"
+    runs-on: "ubuntu-24.04"
+    timeout-minutes: 20
+    permissions:
+      contents: "read"
+    steps:
+      - uses: "actions/checkout@v7"
+        with:
+          repository: "capitalflowai-app/silnik"
+          ssh-key: "${{ secrets.SILNIK_KEY }}"
+      - uses: "actions/setup-python@v7"
+        with:
+          python-version: "3.12"
+      - id: "o1"
+        run: "python3 uruchom/wykonaj.py wh_listy listy"
+        env:
+          V: "${{ toJSON(vars) }}"
+          U: "${{ toJSON(steps) }}"
+          J: "${{ job.status }}"
+      - if: "always()"
+        run: "python3 uruchom/wykonaj.py zapisz wh_listy listy"
+        env:
+          K: "${{ secrets.SILNIK_KEY }}"
+          J: "${{ job.status }}"
+  wh_listy_pdf:
+    env:
+      PROBA: "1"
+    runs-on: "ubuntu-24.04"
+    timeout-minutes: 10
+    permissions:
+      contents: "read"
+    steps:
+      - uses: "actions/checkout@v7"
+        with:
+          repository: "capitalflowai-app/silnik"
+          ssh-key: "${{ secrets.SILNIK_KEY }}"
+      - uses: "actions/setup-python@v7"
+        with:
+          python-version: "3.12"
+      - id: "o1"
+        run: "python3 uruchom/wykonaj.py wh_listy_pdf listy"
+        env:
+          V: "${{ toJSON(vars) }}"
+          U: "${{ toJSON(steps) }}"
+          J: "${{ job.status }}"
+      - if: "always()"
+        run: "python3 uruchom/wykonaj.py zapisz wh_listy_pdf listy"
+        env:
+          K: "${{ secrets.SILNIK_KEY }}"
+          J: "${{ job.status }}"
+  wiadomosci:
+    env:
+      PROBA: "1"
+    runs-on: "ubuntu-24.04"
+    timeout-minutes: 55
+    permissions:
+      contents: "read"
+    steps:
+      - uses: "actions/checkout@v7"
+        with:
+          repository: "capitalflowai-app/silnik"
+          ssh-key: "${{ secrets.SILNIK_KEY }}"
+      - uses: "actions/setup-python@v7"
+        with:
+          python-version: "3.12"
+      - id: "o1"
+        run: "python3 uruchom/wykonaj.py wiadomosci redakcja"
+        env:
+          V: "${{ toJSON(vars) }}"
+          U: "${{ toJSON(steps) }}"
+          J: "${{ job.status }}"
+      - id: "u1"
+        uses: "actions/cache@v6"
+        continue-on-error: true
+        with:
+          path: ".wiadomosci-pamiec"
+          key: "wiadomosci-${{ github.run_id }}"
+          restore-keys: "wiadomosci-"
+        if: "always() && steps.o1.outputs.dalej == 'tak'"
+      - id: "o2"
+        run: "python3 uruchom/wykonaj.py wiadomosci redakcja"
+        if: "always()"
+        env:
+          V: "${{ toJSON(vars) }}"
+          U: "${{ toJSON(steps) }}"
+          J: "${{ job.status }}"
+      - id: "model"
+        uses: "actions/cache/restore@v6"
+        continue-on-error: true
+        with:
+          path: "${{ runner.temp }}/ai/model.gguf"
+          key: "model-c16841621efe93c7"
+        if: "always() && steps.o2.outputs.dalej == 'tak'"
+      - id: "o3"
+        run: "python3 uruchom/wykonaj.py wiadomosci redakcja"
+        if: "always()"
+        env:
+          V: "${{ toJSON(vars) }}"
+          U: "${{ toJSON(steps) }}"
+          J: "${{ job.status }}"
+      - id: "u3"
+        uses: "actions/cache/save@v6"
+        continue-on-error: true
+        with:
+          path: "${{ runner.temp }}/ai/model.gguf"
+          key: "model-c16841621efe93c7"
+        if: "always() && steps.o3.outputs.dalej == 'tak'"
+      - id: "o4"
+        run: "python3 uruchom/wykonaj.py wiadomosci redakcja"
+        if: "always()"
+        env:
+          V: "${{ toJSON(vars) }}"
+          U: "${{ toJSON(steps) }}"
+          J: "${{ job.status }}"
+      - id: "oko"
+        uses: "actions/cache@v6"
+        continue-on-error: true
+        with:
+          path: "${{ runner.temp }}/oko"
+          key: "oko-ef14a954f3d57e18"
+        if: "always() && steps.o4.outputs.dalej == 'tak'"
+      - id: "o5"
+        run: "python3 uruchom/wykonaj.py wiadomosci redakcja"
+        if: "always()"
+        env:
+          V: "${{ toJSON(vars) }}"
+          U: "${{ toJSON(steps) }}"
+          J: "${{ job.status }}"
+      - if: "always()"
+        run: "python3 uruchom/wykonaj.py zapisz wiadomosci redakcja"
+        env:
+          K: "${{ secrets.SILNIK_KEY }}"
+          J: "${{ job.status }}"
+  raport-ai:
+    env:
+      PROBA: "1"
+    runs-on: "ubuntu-24.04"
+    timeout-minutes: 75
+    permissions:
+      contents: "read"
+      issues: "read"
+    steps:
+      - uses: "actions/checkout@v7"
+        with:
+          repository: "capitalflowai-app/silnik"
+          ssh-key: "${{ secrets.SILNIK_KEY }}"
+      - uses: "actions/setup-python@v7"
+        with:
+          python-version: "3.12"
+      - id: "o1"
+        run: "python3 uruchom/wykonaj.py raport-ai raport"
+        env:
+          S_GITHUB_TOKEN: "${{ github.token }}"
+          S_ANTHROPIC_API_KEY: "${{ secrets.ANTHROPIC_API_KEY }}"
+          S_CLAUDE_API_KEY: "${{ secrets.CLAUDE_API_KEY }}"
+          S_ANTHROPIC_KEY: "${{ secrets.ANTHROPIC_KEY }}"
+          S_API_KEY: "${{ secrets.API_KEY }}"
+          V: "${{ toJSON(vars) }}"
+          U: "${{ toJSON(steps) }}"
+          J: "${{ job.status }}"
+      - if: "always()"
+        run: "python3 uruchom/wykonaj.py zapisz raport-ai raport"
+        env:
+          S_GITHUB_TOKEN: "${{ github.token }}"
+          S_ANTHROPIC_API_KEY: "${{ secrets.ANTHROPIC_API_KEY }}"
+          S_CLAUDE_API_KEY: "${{ secrets.CLAUDE_API_KEY }}"
+          S_ANTHROPIC_KEY: "${{ secrets.ANTHROPIC_KEY }}"
+          S_API_KEY: "${{ secrets.API_KEY }}"
+          K: "${{ secrets.SILNIK_KEY }}"
+          J: "${{ job.status }}"

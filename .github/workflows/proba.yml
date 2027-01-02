@@ -1,15 +1,37 @@
 name: Próba
-on:
-  push:
-    branches: [proba]
+# Próba nowej budowy: nic nie publikuje i niczego nie wysyła. Zniknie po przełączeniu.
+on: {push: {branches: [proba], paths: ['start/proba']}, schedule: [{cron: '33 1-23/2 * * *'}]}
 permissions: {}
 concurrency:
   group: proba
   cancel-in-progress: false
 jobs:
+  zgraj:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          repository: capitalflowai-app/silnik
+          ssh-key: ${{ secrets.SILNIK_KEY }}
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - run: python3 uruchom/wykonaj.py proba zgraj
+        env:
+          J: ${{ job.status }}
+      - run: python3 uruchom/wykonaj.py zapisz proba zgraj
+        if: always()
+        env:
+          K: ${{ secrets.SILNIK_KEY }}
+          J: ${{ job.status }}
   zbuduj:
+    needs: zgraj
+    if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 40
+    env:
+      PROBA: '1'
     steps:
       - uses: actions/checkout@v7
         with:
