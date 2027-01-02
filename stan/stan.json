@@ -1107,13 +1107,17 @@
      "6b38ddab392b2fb2d33ca250",
      "6b38ddb55491fab350ad8f6c"
     ],
-    "czeka": [
-     "6b38ddab392b2fb2d33ca250",
-     "6b38ddb55491fab350ad8f6c"
-    ],
+    "czeka": [],
     "zle": 0
    },
-   "strona": "2027-01-01T19:55:56.168954+00:00"
+   "strona": "2027-01-01T19:55:56.168954+00:00",
+   "zamiar": {
+    "tekst": "🇬🇧 $8.09 trillion sits in US money market funds, up $13B since Dec 2. It is cash that investors parked for a short time.\n💡 When cash pays well, many investors prefer to wait instead of taking risk.\n\n🇵🇱 W funduszach rynku pieniężnego w USA leży 8,09 bln USD, o 13 mld więcej niż 2 gru. To gotówka odłożona przez inwestorów na krótki czas.\n💡 Gdy gotówka dobrze zarabia, wielu inwestorów woli czekać, niż ryzykować.\n\n📅 30.12.2026\ncapitalflowai-app.github.io\nNot investment advice · To nie porada inwestycyjna\n\n📲 X + Telegram: @capitalflowia · Discord: discord.gg/Tf5AcJsfjF\n#Savings #Oszczędzanie #WallStreet #Investing #Finanse",
+    "kiedy": "2027-01-02T15:36:10.428115+00:00",
+    "co": "gotowka",
+    "odcisk": "83915f74ae9bce69d1b0",
+    "grupa": "przeplywy"
+   }
   },
   "discord": {
    "tematy": {
@@ -1421,7 +1425,7 @@
   "2026-12-30": 44,
   "2026-12-31": 44,
   "2027-01-01": 47,
-  "2027-01-02": 32
+  "2027-01-02": 34
  },
  "alarm": []
 }
