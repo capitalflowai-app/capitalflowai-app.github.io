@@ -873,7 +873,7 @@
      "kiedy": "2027-01-02T07:13:46.493186+00:00",
      "odcisk": "5979a44c83264ec291c3",
      "grupa": "krypto",
-     "link": "6b38a3a07dc5efb273aa9c33"
+     "link": "https://www.instagram.com/p/Dhr0JsuleaH/"
     }
    },
    "posty": [
@@ -968,7 +968,7 @@
     {
      "kiedy": "2027-01-02T07:13:46.493181+00:00",
      "co": "strach",
-     "link": "6b38a3a07dc5efb273aa9c33"
+     "link": "https://www.instagram.com/p/Dhr0JsuleaH/"
     }
    ],
    "relacje": {
@@ -1006,13 +1006,16 @@
      "6b38a3ad5491fab3509430d0",
      "6b38a3b54ded4d9c9161a189"
     ],
-    "czeka": [
-     "6b38a3ad5491fab3509430d0",
-     "6b38a3b54ded4d9c9161a189"
-    ],
+    "czeka": [],
     "zle": 0
    },
-   "strona": "2027-01-01T19:55:56.168954+00:00"
+   "strona": "2027-01-01T19:55:56.168954+00:00",
+   "zamiar": {
+    "tekst": "🇬🇧 The war with Iran is back: new US and Israeli strikes, and Iranian missiles in reply. For your wallet, the key question is whether oil can still leave the Gulf safely.\n\n🇵🇱 Wojna z Iranem wróciła: nowe uderzenia USA i Izraela oraz irańskie rakiety w odpowiedzi. Dla portfela najważniejsze jest to, czy ropa może bezpiecznie wypływać z Zatoki.\n\n📅 02.01.2027\ncapitalflowai-app.github.io\nNot investment advice · To nie porada inwestycyjna\n\n📲 X + Telegram: @capitalflowia · Discord: discord.gg/Tf5AcJsfjF\n#Oil #Ropa #Iran #Markets #Gospodarka",
+    "kiedy": "2027-01-02T09:13:19.609887+00:00",
+    "co": "2027-01-02-0743-us-and-israel-strike-iran-again-iran-fir",
+    "nowina": 1
+   }
   },
   "discord": {
    "tematy": {
@@ -1285,14 +1288,7 @@
   "2026-12-30": 44,
   "2026-12-31": 44,
   "2027-01-01": 47,
-  "2027-01-02": 9
+  "2027-01-02": 11
  },
- "alarm": [],
- "trwa": {
-  "6b38a3a07dc5efb273aa9c33": {
-   "portal": "instagram",
-   "co": "strach",
-   "kiedy": "2027-01-02T07:13:46.493162+00:00"
-  }
- }
+ "alarm": []
 }
