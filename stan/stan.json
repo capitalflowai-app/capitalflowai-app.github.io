@@ -809,7 +809,14 @@
      "nowina": 1
     }
    ],
-   "strona": "2027-01-01T18:55:22.425777+00:00"
+   "strona": "2027-01-01T18:55:22.425777+00:00",
+   "zamiar": {
+    "tekst": "🇬🇧 Net bets of big funds. Highest: Gold +28.2%, lowest: Silver −3.3%.\n🇵🇱 Zakłady dużych funduszy. Najwyżej: Złoto +28,2%, najniżej: Srebro −3,3%.\n\n28.12.2026 · Not investment advice · To nie porada inwestycyjna\n#Gold #Złoto",
+    "kiedy": "2027-01-02T10:24:20.786620+00:00",
+    "co": "zaklady-surowce",
+    "odcisk": "624ca4fd567c9411ddf7",
+    "grupa": "surowce"
+   }
   },
   "instagram": {
    "tematy": {
@@ -1315,7 +1322,7 @@
   "2026-12-30": 44,
   "2026-12-31": 44,
   "2027-01-01": 47,
-  "2027-01-02": 17
+  "2027-01-02": 19
  },
  "alarm": [],
  "trwa": {
