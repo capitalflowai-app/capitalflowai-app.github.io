@@ -1365,7 +1365,15 @@
      "link": "https://discord.com/channels/1447949591860482151/1448260251617984542/1588879941108367511"
     }
    ],
-   "strona": "2027-01-01T20:34:10.126339+00:00"
+   "strona": "2027-01-01T20:34:10.126339+00:00",
+   "zamiar": {
+    "tekst": "🇬🇧 Bitcoin is at $46,905. The nearest zones where several chart tools agree: $47,876, $45,932, $49,337.\n💡 Many orders often wait in such zones, so the price can slow down or speed up there. Not a forecast.\n\n🇵🇱 Bitcoin kosztuje 46 905 USD. Najbliższe strefy, na które wskazuje kilka narzędzi naraz: 47 876, 45 932, 49 337 USD.\n💡 W takich strefach często czeka dużo zleceń, więc cena może tam zwolnić albo przyspieszyć. To nie prognoza.\n\n📅 02.01.2027, 14:04 UTC\nhttps://capitalflowai-app.github.io\nNot investment advice · To nie porada inwestycyjna\n\n📲 https://instagram.com/capitalflowia · https://x.com/capitalflowia · https://t.me/capitalflowia\n#Bitcoin #Kryptowaluty #BTC #Trading #Crypto",
+    "kiedy": "2027-01-02T14:04:16.596380+00:00",
+    "co": "btc-strefy",
+    "odcisk": "81b889617fe2811a3ab0",
+    "grupa": "krypto",
+    "wszyscy": 1
+   }
   }
  },
  "bledy": {},
