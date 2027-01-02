@@ -1166,6 +1166,12 @@
      "odcisk": "7a5f30582d761d3f6e43",
      "grupa": "krypto",
      "link": "https://discord.com/channels/1447949591860482151/1448260251617984542/1588822180588814397"
+    },
+    "kalendarz": {
+     "kiedy": "2027-01-02T11:21:38.523244+00:00",
+     "odcisk": "8f89609f600815af545c",
+     "grupa": "kalendarz",
+     "link": "https://discord.com/channels/1447949591860482151/1448260251617984542/1588879941108367511"
     }
    },
    "posty": [
@@ -1328,16 +1334,14 @@
      "link": "https://discord.com/channels/1447949591860482151/1448260251617984542/1588873604135657532",
      "nowina": 1,
      "strona": 1
+    },
+    {
+     "kiedy": "2027-01-02T11:21:38.523226+00:00",
+     "co": "kalendarz",
+     "link": "https://discord.com/channels/1447949591860482151/1448260251617984542/1588879941108367511"
     }
    ],
-   "strona": "2027-01-01T20:34:10.126339+00:00",
-   "zamiar": {
-    "tekst": "🇬🇧 Next: Euro area inflation, Jan 6 at 11:00 Polish time.\n💡 Prices can jump at these hours. If you know the date, the move is less of a surprise.\n\n🇵🇱 Najbliżej: inflacja w strefie euro, 6 sty o 11:00.\n💡 W tych godzinach ceny potrafią skoczyć. Kto zna datę, tego taki ruch rzadziej zaskoczy.\n\n📅 02.01.2027\nhttps://capitalflowai-app.github.io\nNot investment advice · To nie porada inwestycyjna\n\n📲 https://instagram.com/capitalflowia · https://x.com/capitalflowia · https://t.me/capitalflowia\n#EconomicCalendar #Giełda #Fed #Investing #Finanse",
-    "kiedy": "2027-01-02T11:21:36.191147+00:00",
-    "co": "kalendarz",
-    "odcisk": "8f89609f600815af545c",
-    "grupa": "kalendarz"
-   }
+   "strona": "2027-01-01T20:34:10.126339+00:00"
   }
  },
  "bledy": {},
