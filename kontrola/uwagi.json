@@ -27,14 +27,14 @@
 "ost": "2027-01-01T12:36:53+00:00"
 },
 "Indie płynność banków pobranie : UTC — pobranie starsze niż zwykle — źródło nie odpowiada albo zbieracz nie odświeżył części; najwyżej uwaga": {
-"n": 4,
+"n": 5,
 "od": "2027-01-01T22:21:13+00:00",
-"ost": "2027-01-02T12:38:24+00:00"
+"ost": "2027-01-02T13:54:47+00:00"
 },
 "Interwencje i rezerwy: oczekiwania w Brazylii rytm publikacji : dane z — ostatni odczyt sprzed próg z testu wstecznego rytmu publikacji": {
-"n": 3,
+"n": 4,
 "od": "2027-01-02T01:59:52+00:00",
-"ost": "2027-01-02T12:38:24+00:00"
+"ost": "2027-01-02T13:54:47+00:00"
 },
 "Krótka sprzedaż w Europie short-eu.json : uk: historia: ostatni punkt to nie dane bieżące": {
 "n": 4,
@@ -42,9 +42,9 @@
 "ost": "2027-01-01T22:21:13+00:00"
 },
 "Nowa wersja strony nie działa i nie udało się wrócić do poprzedniej testy poprzedniej wersji nie przeszły test_zbieraj_dane.py : strona w przeglądarce nie działa: GLOBAL: rysowanie wykresów w panelach narysowanych wykresów zwykle co najmnie": {
-"n": 65,
+"n": 66,
 "od": "2026-12-26T16:52:11+00:00",
-"ost": "2027-01-02T12:38:24+00:00"
+"ost": "2027-01-02T13:54:47+00:00"
 },
 "Polska: indeksy i notowania giełdy dziennie : starsze niż — notowania z indeksy: WIG-BANKI, WIG-BUDOW, WIG-CHEMIA, WIG-ENERG": {
 "n": 8,
@@ -52,19 +52,19 @@
 "ost": "2026-12-30T22:14:13+00:00"
 },
 "Prąd w Europie: miks produkcji Niemiec, Polski i Francji co na kraj : dane z — dane pobrane dawniej niż : DE — najwyżej uwaga limit zapytań źródła: jedno na przebieg": {
-"n": 36,
+"n": 37,
 "od": "2026-12-26T06:32:14+00:00",
-"ost": "2027-01-02T12:38:24+00:00"
+"ost": "2027-01-02T13:54:47+00:00"
 },
 "Tajwan: put/call i pozycje pobranie : dane z — pobranie starsze niż odczyt co — dane mogą być nieaktualne; najwyżej uwaga": {
-"n": 8,
+"n": 9,
 "od": "2027-01-01T12:36:53+00:00",
-"ost": "2027-01-02T12:38:24+00:00"
+"ost": "2027-01-02T13:54:47+00:00"
 },
 "Waluty świata — gilty i inflacja oczekiwana danych : — danych starszy niż zwykle — źródło nie dopisuje notowań albo zbieracz czyta stary plik; najwyżej uwaga": {
-"n": 44,
+"n": 45,
 "od": "2026-12-28T01:13:51+00:00",
-"ost": "2027-01-02T12:38:24+00:00"
+"ost": "2027-01-02T13:54:47+00:00"
 },
 "awarie dłuższe niż tydzień w ostatnich dniach: cel: najwyżej — obce_th ; polska _knf ; bis trwa ; rosja_bis trwa ; bis _ids trwa ; bis _lbs trwa": {
 "n": 2,
@@ -72,24 +72,24 @@
 "ost": "2026-12-31T07:37:29+00:00"
 },
 "awarie dłuższe niż tydzień w ostatnich dniach: cel: najwyżej — obce_th ; polska _knf ; bis trwa ; rosja_bis trwa ; bis _ids trwa ; bis _lbs trwa ; polska_dlug_of trwa": {
-"n": 15,
+"n": 16,
 "od": "2026-12-31T12:37:39+00:00",
-"ost": "2027-01-02T12:38:24+00:00"
+"ost": "2027-01-02T13:54:47+00:00"
 },
 "bis json: części bez odpowiedzi: ids, lbs": {
-"n": 91,
+"n": 92,
 "od": "2026-12-24T06:04:57+00:00",
-"ost": "2027-01-02T12:38:24+00:00"
+"ost": "2027-01-02T13:54:47+00:00"
 },
 "bis.json sprzed limit": {
-"n": 97,
+"n": 98,
 "od": "2026-12-24T16:50:26+00:00",
-"ost": "2027-01-02T12:38:24+00:00"
+"ost": "2027-01-02T13:54:47+00:00"
 },
 "brazylia-akcje.json sprzed limit": {
-"n": 8,
+"n": 9,
 "od": "2027-01-01T12:36:53+00:00",
-"ost": "2027-01-02T12:38:24+00:00"
+"ost": "2027-01-02T13:54:47+00:00"
 },
 "błąd zbieracza: Brazylia giełda: HTTP Error Forbidden": {
 "n": 1,
@@ -116,6 +116,11 @@
 "od": "2027-01-01T17:37:30+00:00",
 "ost": "2027-01-01T17:37:30+00:00"
 },
+"błąd zbieracza: Polska dług oferta obligacji : <urlopen error timed out>": {
+"n": 1,
+"od": "2027-01-02T13:54:47+00:00",
+"ost": "2027-01-02T13:54:47+00:00"
+},
 "błąd zbieracza: Polska dług zagraniczny i rezerwy : GUS SDDS: sektory długu ≠ dług brutto USD w Q": {
 "n": 1,
 "od": "2027-01-01T17:37:30+00:00",
@@ -132,9 +137,9 @@
 "ost": "2027-01-02T07:13:53+00:00"
 },
 "błąd zbieracza: Rynki wschodzące in: RBI: brak daty tabeli": {
-"n": 1,
+"n": 2,
 "od": "2027-01-02T12:38:24+00:00",
-"ost": "2027-01-02T12:38:24+00:00"
+"ost": "2027-01-02T13:54:47+00:00"
 },
 "błąd zbieracza: Sieć Bitcoin: fees: <urlopen error timed out>; zapas: pominięte — mempool.space nie odpowiada <urlopen error timed out> ; mempool: pominięte — mempool.space ni": {
 "n": 1,
@@ -157,9 +162,9 @@
 "ost": "2026-12-31T14:43:51+00:00"
 },
 "błąd zbieracza: Tokenizowane aktywa — dane emitentów: Centrifuge Protocol: URLError: <urlopen error [Errno ] No address associated with hostname>": {
-"n": 13,
+"n": 14,
 "od": "2026-12-31T17:30:46+00:00",
-"ost": "2027-01-02T12:38:24+00:00"
+"ost": "2027-01-02T13:54:47+00:00"
 },
 "błąd zbieracza: USDT skarbiec tron: HTTP Error Too Many Requests — limit darmowego planu: zwykle mija sam automat ponawia ; jeśli trwa dłużej niż : uruchom naprawę np. Claude z plikiem kontrola/ostatnia.md albo poproś osobę techniczną": {
 "n": 1,
@@ -172,14 +177,14 @@
 "ost": "2026-12-31T14:43:51+00:00"
 },
 "część automatu „bis” nie działa od , nieudanych przebiegów z rzędu: — automat nie naprawił tego sam; jeśli trwa dłużej niż : uruchom naprawę np. Claude z plikiem kontrola/ostatnia.md albo poproś osobę techniczną zadanie: „napraw część bis”": {
-"n": 97,
+"n": 98,
 "od": "2026-12-24T16:50:26+00:00",
-"ost": "2027-01-02T12:38:24+00:00"
+"ost": "2027-01-02T13:54:47+00:00"
 },
 "część automatu „rwa-emitenci” nie działa od , nieudanych przebiegów z rzędu: — automat nie naprawił tego sam; jeśli trwa dłużej niż : uruchom naprawę np. Claude z plikiem kontrola/ostatnia.md albo poproś osobę techniczną zadanie: „napraw cz": {
-"n": 13,
+"n": 14,
 "od": "2026-12-31T17:30:46+00:00",
-"ost": "2027-01-02T12:38:24+00:00"
+"ost": "2027-01-02T13:54:47+00:00"
 },
 "część automatu „rynki_ust” nie działa od , nieudanych przebiegów z rzędu: — automat nie naprawił tego sam; jeśli trwa dłużej niż : uruchom naprawę np. Claude z plikiem kontrola/ostatnia.md albo poproś osobę techniczną zadanie: „napraw część": {
 "n": 2,
@@ -187,9 +192,9 @@
 "ost": "2027-01-02T07:13:53+00:00"
 },
 "część automatu „spw” nie działa od , nieudanych przebiegów z rzędu: — automat nie naprawił tego sam; jeśli trwa dłużej niż : uruchom naprawę np. Claude z plikiem kontrola/ostatnia.md albo poproś osobę techniczną zadanie: „napraw część spw”": {
-"n": 2,
+"n": 3,
 "od": "2027-01-02T07:13:53+00:00",
-"ost": "2027-01-02T12:38:24+00:00"
+"ost": "2027-01-02T13:54:47+00:00"
 },
 "em json: części bez odpowiedzi: in": {
 "n": 1,
@@ -197,9 +202,9 @@
 "ost": "2027-01-01T22:21:13+00:00"
 },
 "kapitalizacja krypto: różnica źródeł dziś wobec normy — odchylenie od mediany pkt proc. progi / ; CoinMarketCap wobec CoinGecko też odstaje: norma": {
-"n": 1,
+"n": 2,
 "od": "2027-01-02T12:38:24+00:00",
-"ost": "2027-01-02T12:38:24+00:00"
+"ost": "2027-01-02T13:54:47+00:00"
 },
 "kontrola zakładek CRYPTO: Giełdy: Obrót na giełdach zdecentralizowanych blok — napis-błąd w tekście: Obrót na giełdach zdecentrali…: „% · USD Pancake Infinity ”": {
 "n": 7,
@@ -212,9 +217,9 @@
 "ost": "2027-01-02T01:59:52+00:00"
 },
 "nagły skok liczby ; sprawdzone szeregi: — zła jednostka, podział albo wypłata funduszu, zmiana u wydawcy albo prawdziwy ruch: eth-lancuch/wal/hist[ ] → × największej wcześniejszej zmiany": {
-"n": 10,
+"n": 11,
 "od": "2027-01-01T01:55:55+00:00",
-"ost": "2027-01-02T12:38:24+00:00"
+"ost": "2027-01-02T13:54:47+00:00"
 },
 "nagły skok liczby ; sprawdzone szeregi: — zła jednostka, podział albo wypłata funduszu, zmiana u wydawcy albo prawdziwy ruch: eth-lancuch/wal/hist[ ] → × największej wcześniejszej zmiany ; ceny/q/SPY/ [ ] e → e × największej wcześniejszej z": {
 "n": 1,
@@ -227,9 +232,9 @@
 "ost": "2026-12-31T14:43:51+00:00"
 },
 "pojedyncze kraje albo pozycje w tyle za resztą pliku — sprawdzić u wydawcy: inflacja/c/AE reszta zwykle ; surowce/banki/kr/KG reszta zwykle ; ue/rows/HR reszta zwykle ; bis cbta/rows/ID reszta zwykle ; inflacja/c/KW reszta zwykle ; surowce/": {
-"n": 111,
+"n": 112,
 "od": "2026-12-23T17:45:37+00:00",
-"ost": "2027-01-02T12:38:24+00:00"
+"ost": "2027-01-02T13:54:47+00:00"
 },
 "polska json: części bez odpowiedzi: knf": {
 "n": 6,
@@ -252,14 +257,14 @@
 "ost": "2026-12-31T18:46:33+00:00"
 },
 "spw.json sprzed limit": {
-"n": 2,
+"n": 3,
 "od": "2027-01-02T07:13:53+00:00",
-"ost": "2027-01-02T12:38:24+00:00"
+"ost": "2027-01-02T13:54:47+00:00"
 },
 "surowce: ropa i gaz dziennie strona dzienna T API co tydzień : dane z — próg godziny robocze — najwyżej uwaga; spodziewana publikacja": {
-"n": 125,
+"n": 126,
 "od": "2026-12-21T15:31:47+00:00",
-"ost": "2027-01-02T12:38:24+00:00"
+"ost": "2027-01-02T13:54:47+00:00"
 },
 "tokenizowane aktywa dane emitentów : ostatni odczyt niepełny — Centrifuge Protocol: HTTPError: HTTP Error Forbidden — poprzedni odczyt stan poprzednie odczyty z ich stanem; tylko uwaga": {
 "n": 7,
@@ -272,9 +277,9 @@
 "ost": "2026-12-31T14:43:51+00:00"
 },
 "tokenizowane aktywa dane emitentów : ostatni odczyt niepełny — Centrifuge Protocol: URLError: <urlopen error [Errno ] No address associated with hostname> — poprzedni odczyt stan ; Centrifuge Protocol: stan emitenta starszy niż — poza sumam": {
-"n": 8,
+"n": 9,
 "od": "2027-01-01T12:36:53+00:00",
-"ost": "2027-01-02T12:38:24+00:00"
+"ost": "2027-01-02T13:54:47+00:00"
 },
 "tokenizowane aktywa dane emitentów : ostatni odczyt niepełny — Centrifuge Protocol: URLError: <urlopen error [Errno ] No address associated with hostname> — poprzedni odczyt stan ; Ondo Global Markets: wykres emitenta stoi od — w sumach lic": {
 "n": 4,
@@ -317,9 +322,9 @@
 "ost": "2027-01-02T07:13:53+00:00"
 },
 "zbieracz zgłasza błędy w kolejnych dniach kontroli BIS: HTTP Error Service Unavailable; BIS stopy: HTTP Error Service Unavailable; plik zbiorczy: plik sprzed — strona i publikacja działają; jeśli trwa dłużej niż : uruchom naprawę np. Claude": {
-"n": 1,
+"n": 2,
 "od": "2027-01-02T12:38:24+00:00",
-"ost": "2027-01-02T12:38:24+00:00"
+"ost": "2027-01-02T13:54:47+00:00"
 },
 "zbieracz zgłasza błędy w kolejnych dniach kontroli BIS: HTTP Error Service Unavailable; Skarb USA L: HTTP Error Not Found — strona i publikacja działają; jeśli trwa dłużej niż : uruchom naprawę np. Claude z plikiem kontrola/ostatnia.md albo": {
 "n": 5,
@@ -347,9 +352,9 @@
 "ost": "2026-12-30T18:27:36+00:00"
 },
 "źródła bez odpowiedzi w ostatnim przebiegu: brazylia_ak, em _in, polska _knf, polska _sdds, polska_dlug_det, polska_dlug_of, polska_dlug_pos, rosja_bis": {
-"n": 2,
+"n": 3,
 "od": "2027-01-02T01:59:52+00:00",
-"ost": "2027-01-02T12:38:24+00:00"
+"ost": "2027-01-02T13:54:47+00:00"
 },
 "źródła bez odpowiedzi w ostatnim przebiegu: polska _sdds, polska_dlug_det, polska_dlug_of, polska_dlug_pos, rosja_bis": {
 "n": 2,
@@ -372,9 +377,9 @@
 "ost": "2026-12-31T01:44:03+00:00"
 },
 "źródła odpowiadają, ale nie przybywa danych : chiny-tw/hk/ zniknęło z pliku ostatnia data ; etf-zapas/snap/ARKB zniknęło z pliku ostatnia data ; obce/hk/ zniknęło z pliku ostatnia data ; obce/hk/empty zniknęło z pliku ostatnia data ; obce/t": {
-"n": 44,
+"n": 45,
 "od": "2026-12-28T01:13:51+00:00",
-"ost": "2027-01-02T12:38:24+00:00"
+"ost": "2027-01-02T13:54:47+00:00"
 }
 },
 "v": 1
