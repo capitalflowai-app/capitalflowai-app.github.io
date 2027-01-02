@@ -153,10 +153,10 @@
      "link": "https://t.me/capitalflowia/152"
     },
     "zaklady-waluty": {
-     "kiedy": "2026-12-30T11:14:20.726305+00:00",
-     "odcisk": "712806182b3d06dc3427",
+     "kiedy": "2027-01-02T12:20:37.535365+00:00",
+     "odcisk": "624ca4fd567c9411ddf7",
      "grupa": "waluty",
-     "link": "https://t.me/capitalflowia/68"
+     "link": "https://t.me/capitalflowia/156"
     },
     "sol-wykres": {
      "kiedy": "2026-12-30T12:18:12.210645+00:00",
@@ -509,16 +509,14 @@
      "link": "https://t.me/capitalflowia/154",
      "nowina": 1,
      "strona": 1
+    },
+    {
+     "kiedy": "2027-01-02T12:20:37.535349+00:00",
+     "co": "zaklady-waluty",
+     "link": "https://t.me/capitalflowia/156"
     }
    ],
-   "strona": "2027-01-01T21:33:39.397285+00:00",
-   "zamiar": {
-    "tekst": "🇬🇧 Net bets of hedge funds against the dollar. Highest: Mexican peso, +8.6% of open contracts. Lowest: Canadian dollar, −18.1%.\n💡 Big funds are often wrong too. Their bets show the mood, not the future.\n\n🇵🇱 Zakłady funduszy hedgingowych wobec dolara. Najwyżej: Peso meksykańskie, +8,6% otwartych kontraktów. Najniżej: Dolar kanadyjski, −18,1%.\n💡 Duże fundusze też często się mylą. Ich zakłady pokazują nastrój, a nie przyszłość.\n\n📅 28.12.2026\nNot investment advice · To nie porada inwestycyjna\n\n#Forex #Waluty #Trading #HedgeFunds #Dollar\n\n🌐 CapitalFlowAI\nInstagram | X | Discord",
-    "kiedy": "2027-01-02T12:20:35.366145+00:00",
-    "co": "zaklady-waluty",
-    "odcisk": "624ca4fd567c9411ddf7",
-    "grupa": "waluty"
-   }
+   "strona": "2027-01-01T21:33:39.397285+00:00"
   },
   "x": {
    "tematy": {
