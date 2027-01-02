@@ -1309,7 +1309,14 @@
      "nowina": 1
     }
    ],
-   "strona": "2027-01-01T20:34:10.126339+00:00"
+   "strona": "2027-01-01T20:34:10.126339+00:00",
+   "zamiar": {
+    "tekst": "🇬🇧 Explosions in Tehran and Mashhad: reports of attacks.\n📊 Since the first reports: Brent oil +5.2%, US stocks −0.8%\n💡 A large share of the world’s oil passes through this region. When the risk to supply rises, oil usually gets dearer and capital looks for shelter in gold and the dollar.\n\n🇵🇱 Eksplozje w Teheranie i Mashhadzie: doniesienia o atakach.\n📊 Od pierwszych doniesień: Ropa Brent +5,2%, Akcje USA −0,8%\n💡 Tamtędy płynie duża część światowej ropy. Gdy rośnie ryzyko przerw w dostawach, rynek zwykle płaci za ropę więcej, a kapitał szuka schronienia w złocie i dolarze.\n\n📅 02.01.2027, 10:55 UTC\nhttps://capitalflowai-app.github.io\nNot investment advice · To nie porada inwestycyjna\n\n📲 https://instagram.com/capitalflowia · https://x.com/capitalflowia · https://t.me/capitalflowia\n#Oil #Geopolitics #Energy #Ropa #Rynki",
+    "kiedy": "2027-01-02T10:56:25.427788+00:00",
+    "co": "2027-01-01-strona-ormuz-4b143ad6ff-explosions-in-tehran-and-mashhad-reports-of",
+    "nowina": 1,
+    "strona": 1
+   }
   }
  },
  "bledy": {},
