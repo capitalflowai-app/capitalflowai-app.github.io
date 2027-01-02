@@ -47978,7 +47978,7 @@ class StraznikV354(unittest.TestCase):
         n = {max(a.split('.')[:-1], key=len) for a in re.findall(r'https://([a-z0-9.-]+)', csp)}
         for p in glob.glob(os.path.join(self.root, '.github', 'workflows', '*.yml')):
             n |= {x.lower().replace('_', '') for x in re.findall(r'secrets\.([A-Z]+(?:_[A-Z]+)*?)_(?:KEY|TOKEN)\b', self.rd('.github', 'workflows', os.path.basename(p)))}
-        n -= {'capitalflowai', 'goatcounter', 'google', 'docs', 'github', 'telegram', 'buffer', 'discord', 'home', 'data-api'}
+        n -= {'capitalflowai', 'goatcounter', 'google', 'docs', 'github', 'telegram', 'buffer', 'discord', 'home', 'data-api', 'silnik'}   # nazwa prywatnego repozytorium (klucz w zadaniu próby), nie dostawca
         self.assertGreaterEqual(len(n), 15, sorted(n))
         for f in (('README.md',), ('UTRZYMANIE_DANYCH.md',), ('docs', 'ODTWORZENIE.md')):
             t = self.rd(*f).lower()

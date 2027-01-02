@@ -1,0 +1,176 @@
+name: Próba
+# Próba nowej budowy: nic nie publikuje i niczego nie wysyła. Zniknie po przełączeniu.
+on: {push: {branches: [proba], paths: ['start/proba']}, schedule: [{cron: '33 1-23/2 * * *'}]}
+permissions: {}
+concurrency:
+  group: proba-budowa
+  cancel-in-progress: false
+jobs:
+  zgraj:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          repository: capitalflowai-app/silnik
+          ssh-key: ${{ secrets.SILNIK_KEY }}
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - run: python3 uruchom/wykonaj.py proba zgraj
+        env:
+          J: ${{ job.status }}
+      - run: python3 uruchom/wykonaj.py zapisz proba zgraj
+        if: always()
+        env:
+          K: ${{ secrets.SILNIK_KEY }}
+          J: ${{ job.status }}
+  zbuduj:
+    needs: zgraj
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      PROBA: '1'
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          repository: capitalflowai-app/silnik
+          ssh-key: ${{ secrets.SILNIK_KEY }}
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: capitalflowai-app/silnik
+          ref: wiad-foto
+          path: foto
+          ssh-key: ${{ secrets.SILNIK_KEY }}
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - run: python3 uruchom/wykonaj.py strona zbuduj
+        id: a
+        env:
+          V: ${{ toJSON(vars) }}
+          U: ${{ toJSON(steps) }}
+          J: ${{ job.status }}
+      - uses: actions/cache/restore@v6
+        if: steps.a.outputs.dalej == 'tak'
+        with:
+          path: pamiec-danych
+          key: dane-${{ github.run_id }}
+          restore-keys: dane-
+      - run: python3 uruchom/wykonaj.py strona zbuduj
+        id: b
+        if: always()
+        env:
+          S_SEC_CONTACT: ${{ secrets.SEC_CONTACT }}
+          S_SOSOVALUE_KEY: ${{ secrets.SOSOVALUE_KEY }}
+          S_COINGECKO_KEY: ${{ secrets.COINGECKO_KEY }}
+          S_FINNHUB_KEY: ${{ secrets.FINNHUB_KEY }}
+          S_TWELVEDATA_KEY: ${{ secrets.TWELVEDATA_KEY }}
+          S_COINMARKETCAP_KEY: ${{ secrets.COINMARKETCAP_KEY }}
+          S_FRED_KEY: ${{ secrets.FRED_KEY }}
+          S_EIA_KEY: ${{ secrets.EIA_KEY }}
+          S_BLS_KEY: ${{ secrets.BLS_KEY }}
+          S_BEA_KEY: ${{ secrets.BEA_KEY }}
+          S_EODHD: ${{ secrets.EODHD }}
+          S_EODHD_KEY: ${{ secrets.EODHD_KEY }}
+          S_MASSIVEPOLYGON: ${{ secrets.MASSIVEPOLYGON }}
+          S_MASSIVE_KEY: ${{ secrets.MASSIVE_KEY }}
+          S_TIINGO: ${{ secrets.TIINGO }}
+          S_TIINGO_KEY: ${{ secrets.TIINGO_KEY }}
+          S_FINANCIALMODELINGPREP: ${{ secrets.FINANCIALMODELINGPREP }}
+          S_FMP_KEY: ${{ secrets.FMP_KEY }}
+          S_ALPHAVANTAGE: ${{ secrets.ALPHAVANTAGE }}
+          S_ALPHAVANTAGE_KEY: ${{ secrets.ALPHAVANTAGE_KEY }}
+          S_ETHERSCAN: ${{ secrets.ETHERSCAN }}
+          S_ETHERSCAN_KEY: ${{ secrets.ETHERSCAN_KEY }}
+          S_CRYPTOPANIC: ${{ secrets.CRYPTOPANIC }}
+          S_CRYPTOPANIC_KEY: ${{ secrets.CRYPTOPANIC_KEY }}
+          S_CENSUS_KEY: ${{ secrets.CENSUS_KEY }}
+          S_COINALYZE_KEY: ${{ secrets.COINALYZE_KEY }}
+          S_BANXICO_TOKEN: ${{ secrets.BANXICO_TOKEN }}
+          S_EVDS_KEY: ${{ secrets.EVDS_KEY }}
+          V: ${{ toJSON(vars) }}
+          U: ${{ toJSON(steps) }}
+          J: ${{ job.status }}
+      - run: python3 uruchom/wykonaj.py strona zbuduj
+        id: c
+        if: always()
+        env:
+          S_SEC_CONTACT: ${{ secrets.SEC_CONTACT }}
+          S_SOSOVALUE_KEY: ${{ secrets.SOSOVALUE_KEY }}
+          S_COINGECKO_KEY: ${{ secrets.COINGECKO_KEY }}
+          S_FINNHUB_KEY: ${{ secrets.FINNHUB_KEY }}
+          S_TWELVEDATA_KEY: ${{ secrets.TWELVEDATA_KEY }}
+          S_COINMARKETCAP_KEY: ${{ secrets.COINMARKETCAP_KEY }}
+          S_FRED_KEY: ${{ secrets.FRED_KEY }}
+          S_EIA_KEY: ${{ secrets.EIA_KEY }}
+          S_BLS_KEY: ${{ secrets.BLS_KEY }}
+          S_BEA_KEY: ${{ secrets.BEA_KEY }}
+          S_EODHD: ${{ secrets.EODHD }}
+          S_EODHD_KEY: ${{ secrets.EODHD_KEY }}
+          S_MASSIVEPOLYGON: ${{ secrets.MASSIVEPOLYGON }}
+          S_MASSIVE_KEY: ${{ secrets.MASSIVE_KEY }}
+          S_TIINGO: ${{ secrets.TIINGO }}
+          S_TIINGO_KEY: ${{ secrets.TIINGO_KEY }}
+          S_FINANCIALMODELINGPREP: ${{ secrets.FINANCIALMODELINGPREP }}
+          S_FMP_KEY: ${{ secrets.FMP_KEY }}
+          S_ALPHAVANTAGE: ${{ secrets.ALPHAVANTAGE }}
+          S_ALPHAVANTAGE_KEY: ${{ secrets.ALPHAVANTAGE_KEY }}
+          S_ETHERSCAN: ${{ secrets.ETHERSCAN }}
+          S_ETHERSCAN_KEY: ${{ secrets.ETHERSCAN_KEY }}
+          S_CRYPTOPANIC: ${{ secrets.CRYPTOPANIC }}
+          S_CRYPTOPANIC_KEY: ${{ secrets.CRYPTOPANIC_KEY }}
+          S_CENSUS_KEY: ${{ secrets.CENSUS_KEY }}
+          S_COINALYZE_KEY: ${{ secrets.COINALYZE_KEY }}
+          S_BANXICO_TOKEN: ${{ secrets.BANXICO_TOKEN }}
+          S_EVDS_KEY: ${{ secrets.EVDS_KEY }}
+          V: ${{ toJSON(vars) }}
+          U: ${{ toJSON(steps) }}
+          J: ${{ job.status }}
+      - run: python3 uruchom/wykonaj.py proba porownaj
+        if: always()
+        env:
+          V: ${{ toJSON(vars) }}
+          U: ${{ toJSON(steps) }}
+          J: ${{ job.status }}
+      - run: python3 uruchom/wykonaj.py zapisz strona zbuduj
+        if: always()
+        env:
+          S_SEC_CONTACT: ${{ secrets.SEC_CONTACT }}
+          S_SOSOVALUE_KEY: ${{ secrets.SOSOVALUE_KEY }}
+          S_COINGECKO_KEY: ${{ secrets.COINGECKO_KEY }}
+          S_FINNHUB_KEY: ${{ secrets.FINNHUB_KEY }}
+          S_TWELVEDATA_KEY: ${{ secrets.TWELVEDATA_KEY }}
+          S_COINMARKETCAP_KEY: ${{ secrets.COINMARKETCAP_KEY }}
+          S_FRED_KEY: ${{ secrets.FRED_KEY }}
+          S_EIA_KEY: ${{ secrets.EIA_KEY }}
+          S_BLS_KEY: ${{ secrets.BLS_KEY }}
+          S_BEA_KEY: ${{ secrets.BEA_KEY }}
+          S_EODHD: ${{ secrets.EODHD }}
+          S_EODHD_KEY: ${{ secrets.EODHD_KEY }}
+          S_MASSIVEPOLYGON: ${{ secrets.MASSIVEPOLYGON }}
+          S_MASSIVE_KEY: ${{ secrets.MASSIVE_KEY }}
+          S_TIINGO: ${{ secrets.TIINGO }}
+          S_TIINGO_KEY: ${{ secrets.TIINGO_KEY }}
+          S_FINANCIALMODELINGPREP: ${{ secrets.FINANCIALMODELINGPREP }}
+          S_FMP_KEY: ${{ secrets.FMP_KEY }}
+          S_ALPHAVANTAGE: ${{ secrets.ALPHAVANTAGE }}
+          S_ALPHAVANTAGE_KEY: ${{ secrets.ALPHAVANTAGE_KEY }}
+          S_ETHERSCAN: ${{ secrets.ETHERSCAN }}
+          S_ETHERSCAN_KEY: ${{ secrets.ETHERSCAN_KEY }}
+          S_CRYPTOPANIC: ${{ secrets.CRYPTOPANIC }}
+          S_CRYPTOPANIC_KEY: ${{ secrets.CRYPTOPANIC_KEY }}
+          S_CENSUS_KEY: ${{ secrets.CENSUS_KEY }}
+          S_COINALYZE_KEY: ${{ secrets.COINALYZE_KEY }}
+          S_BANXICO_TOKEN: ${{ secrets.BANXICO_TOKEN }}
+          S_EVDS_KEY: ${{ secrets.EVDS_KEY }}
+          K: ${{ secrets.SILNIK_KEY }}
+          J: ${{ job.status }}
+      - run: python3 uruchom/wykonaj.py zapisz proba porownaj
+        if: always()
+        env:
+          K: ${{ secrets.SILNIK_KEY }}
+          J: ${{ job.status }}
