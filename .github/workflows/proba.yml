@@ -1,0 +1,32 @@
+name: Próba
+on:
+  push:
+    branches: [proba]
+permissions: {}
+concurrency:
+  group: proba
+  cancel-in-progress: false
+jobs:
+  dostep:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          repository: capitalflowai-app/silnik
+          ssh-key: ${{ secrets.SILNIK_KEY }}
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - run: python3 uruchom/wykonaj.py proba dostep
+        env:
+          S: ${{ toJSON(secrets) }}
+          V: ${{ toJSON(vars) }}
+          J: ${{ job.status }}
+      - run: python3 uruchom/wykonaj.py zapisz proba dostep
+        if: always()
+        env:
+          S: ${{ toJSON(secrets) }}
+          K: ${{ secrets.SILNIK_KEY }}
+          J: ${{ job.status }}
