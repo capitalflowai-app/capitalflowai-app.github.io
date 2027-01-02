@@ -854,7 +854,14 @@
      "strona": 1
     }
    ],
-   "strona": "2027-01-01T18:55:22.425777+00:00"
+   "strona": "2027-01-01T18:55:22.425777+00:00",
+   "zamiar": {
+    "tekst": "🇬🇧 Bitcoin, 4-hour chart: triangle. Lines: $45,161 and $50,929. Not a forecast.\n🇵🇱 Bitcoin, wykres 4-godzinny: trójkąt. Linie: 45 161 $ i 50 929 $. To opis, nie prognoza.\n\n02.01.2027 · Not investment advice · To nie porada inwestycyjna\n#Bitcoin #Kryptowaluty",
+    "kiedy": "2027-01-02T14:35:00.329149+00:00",
+    "co": "btc-wykres",
+    "odcisk": "fb8a335481811bdb109c",
+    "grupa": "krypto"
+   }
   },
   "instagram": {
    "tematy": {
@@ -1398,7 +1405,7 @@
   "2026-12-30": 44,
   "2026-12-31": 44,
   "2027-01-01": 47,
-  "2027-01-02": 29
+  "2027-01-02": 31
  },
  "alarm": []
 }
