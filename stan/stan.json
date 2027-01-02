@@ -1005,7 +1005,7 @@
     {
      "kiedy": "2027-01-02T09:13:32.635200+00:00",
      "co": "2027-01-02-0743-us-and-israel-strike-iran-again-iran-fir",
-     "link": "6b38bfb25491fab350a04d50",
+     "link": "https://www.instagram.com/p/DhsB26ZHPqh/",
      "nowina": 1
     }
    ],
@@ -1046,13 +1046,17 @@
      "6b38bfbf85d68a419cb0a4a7",
      "6b38bfc6392b2fb2d32f0247"
     ],
-    "czeka": [
-     "6b38bfbf85d68a419cb0a4a7",
-     "6b38bfc6392b2fb2d32f0247"
-    ],
+    "czeka": [],
     "zle": 0
    },
-   "strona": "2027-01-01T19:55:56.168954+00:00"
+   "strona": "2027-01-01T19:55:56.168954+00:00",
+   "zamiar": {
+    "tekst": "🇬🇧 Explosions in Tehran and Mashhad: reports of attacks.\n📊 Since the first reports: Brent oil +5.8%, US stocks −0.8%\n💡 A large share of the world’s oil passes through this region. When the risk to supply rises, oil usually gets dearer and capital looks for shelter in gold and the dollar.\n\n🇵🇱 Eksplozje w Teheranie i Mashhadzie: doniesienia o atakach.\n📊 Od pierwszych doniesień: Ropa Brent +5,8%, Akcje USA −0,8%\n💡 Tamtędy płynie duża część światowej ropy. Gdy rośnie ryzyko przerw w dostawach, rynek zwykle płaci za ropę więcej, a kapitał szuka schronienia w złocie i dolarze.\n\n📅 02.01.2027, 11:19 UTC\ncapitalflowai-app.github.io\nNot investment advice · To nie porada inwestycyjna\n\n📲 X + Telegram: @capitalflowia · Discord: discord.gg/Tf5AcJsfjF\n#Oil #Geopolitics #Energy #Ropa #Rynki",
+    "kiedy": "2027-01-02T11:20:59.897243+00:00",
+    "co": "2027-01-01-strona-ormuz-4b143ad6ff-explosions-in-tehran-and-mashhad-reports-of",
+    "nowina": 1,
+    "strona": 1
+   }
   },
   "discord": {
    "tematy": {
@@ -1338,14 +1342,7 @@
   "2026-12-30": 44,
   "2026-12-31": 44,
   "2027-01-01": 47,
-  "2027-01-02": 20
+  "2027-01-02": 22
  },
- "alarm": [],
- "trwa": {
-  "6b38bfb25491fab350a04d50": {
-   "portal": "instagram",
-   "co": "2027-01-02-0743-us-and-israel-strike-iran-again-iran-fir",
-   "kiedy": "2027-01-02T09:13:32.635156+00:00"
-  }
- }
+ "alarm": []
 }
