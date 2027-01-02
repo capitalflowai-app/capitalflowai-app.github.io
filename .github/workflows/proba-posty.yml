@@ -1,0 +1,45 @@
+# Próba postów: rysuje wszystkie tematy, niczego nie wysyła (zadanie nie dostaje kluczy portali, zapis trafia do kosza na maszynie). Zniknie po przełączeniu.
+name: "Próba postów"
+on:
+  push:
+    branches: ["proba"]
+    paths: ["start/proba-posty"]
+permissions: {}
+concurrency:
+  group: "proba-posty"
+  cancel-in-progress: false
+jobs:
+  publikuj:
+    env:
+      PROBA: "1"
+    runs-on: "ubuntu-24.04"
+    timeout-minutes: 30
+    permissions:
+      contents: "read"
+    steps:
+      - uses: "actions/checkout@v7"
+        with:
+          repository: "capitalflowai-app/silnik"
+          ssh-key: "${{ secrets.SILNIK_KEY }}"
+          persist-credentials: false
+      - uses: "actions/checkout@v7"
+        with:
+          repository: "capitalflowai-app/silnik"
+          ref: "social"
+          path: "social"
+          ssh-key: "${{ secrets.SILNIK_KEY }}"
+      - uses: "actions/setup-python@v7"
+        with:
+          python-version: "3.12"
+      - run: "touch social/PROBA"
+      - id: "o1"
+        run: "python3 uruchom/wykonaj.py social publikuj"
+        env:
+          V: "${{ toJSON(vars) }}"
+          U: "${{ toJSON(steps) }}"
+          J: "${{ job.status }}"
+      - if: "always()"
+        run: "python3 uruchom/wykonaj.py zapisz social publikuj"
+        env:
+          K: "${{ secrets.SILNIK_KEY }}"
+          J: "${{ job.status }}"
