@@ -1330,7 +1330,14 @@
      "strona": 1
     }
    ],
-   "strona": "2027-01-01T20:34:10.126339+00:00"
+   "strona": "2027-01-01T20:34:10.126339+00:00",
+   "zamiar": {
+    "tekst": "🇬🇧 Next: Euro area inflation, Jan 6 at 11:00 Polish time.\n💡 Prices can jump at these hours. If you know the date, the move is less of a surprise.\n\n🇵🇱 Najbliżej: inflacja w strefie euro, 6 sty o 11:00.\n💡 W tych godzinach ceny potrafią skoczyć. Kto zna datę, tego taki ruch rzadziej zaskoczy.\n\n📅 02.01.2027\nhttps://capitalflowai-app.github.io\nNot investment advice · To nie porada inwestycyjna\n\n📲 https://instagram.com/capitalflowia · https://x.com/capitalflowia · https://t.me/capitalflowia\n#EconomicCalendar #Giełda #Fed #Investing #Finanse",
+    "kiedy": "2027-01-02T11:21:36.191147+00:00",
+    "co": "kalendarz",
+    "odcisk": "8f89609f600815af545c",
+    "grupa": "kalendarz"
+   }
   }
  },
  "bledy": {},
