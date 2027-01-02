@@ -1,0 +1,37 @@
+{
+ "czas": "2027-01-02T07:43:31.105167+00:00",
+ "flagi": [
+  "us",
+  "il",
+  "ir"
+ ],
+ "en": {
+  "tytul": "US and Israel strike Iran again, Iran fires back",
+  "punkty": [
+   "The attack began late on Friday. Israel says it hit commanders, missile sites and air defences.",
+   "Iran answered with missiles at Israel and at Gulf states that host US bases.",
+   "Trump threatens to destroy Iran's infrastructure if it hits energy sites in the region."
+  ],
+  "dlaczego": "A lot of the world's oil leaves through the Gulf. When that route is at risk, fuel can get more expensive, and with it transport and food.",
+  "tekst": "The war with Iran is back: new US and Israeli strikes, and Iranian missiles in reply. For your wallet, the key question is whether oil can still leave the Gulf safely."
+ },
+ "pl": {
+  "tytul": "USA i Izrael znów uderzyły na Iran, Iran odpowiada",
+  "punkty": [
+   "Atak zaczął się w piątek późnym wieczorem. Izrael: celem dowódcy, wyrzutnie rakiet i obrona powietrzna.",
+   "Iran odpowiedział rakietami na Izrael i państwa Zatoki, w których są bazy USA.",
+   "Trump grozi zniszczeniem infrastruktury Iranu, jeśli ten zaatakuje obiekty energetyczne w regionie."
+  ],
+  "dlaczego": "Przez Zatokę Perską płynie dużo ropy dla świata. Gdy ta droga jest zagrożona, paliwo może drożeć, a z nim transport i żywność.",
+  "tekst": "Wojna z Iranem wróciła: nowe uderzenia USA i Izraela oraz irańskie rakiety w odpowiedzi. Dla portfela najważniejsze jest to, czy ropa może bezpiecznie wypływać z Zatoki."
+ },
+ "hasztagi": [
+  "Oil",
+  "Ropa",
+  "Iran",
+  "Markets",
+  "Gospodarka"
+ ],
+ "data": "2027-01-02",
+ "wszyscy": true
+}
