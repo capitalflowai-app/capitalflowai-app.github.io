@@ -849,6 +849,12 @@
      "odcisk": "637e1bb3fb1c4e3d679d",
      "grupa": "przeplywy",
      "link": "https://www.instagram.com/p/DhqJFnBm2Rp/"
+    },
+    "strach": {
+     "kiedy": "2027-01-02T07:13:46.493186+00:00",
+     "odcisk": "5979a44c83264ec291c3",
+     "grupa": "krypto",
+     "link": "6b38a3a07dc5efb273aa9c33"
     }
    },
    "posty": [
@@ -939,6 +945,11 @@
      "kiedy": "2027-01-01T15:38:16.840965+00:00",
      "co": "regiony",
      "link": "https://www.instagram.com/p/DhqJFnBm2Rp/"
+    },
+    {
+     "kiedy": "2027-01-02T07:13:46.493181+00:00",
+     "co": "strach",
+     "link": "6b38a3a07dc5efb273aa9c33"
     }
    ],
    "relacje": {
@@ -977,14 +988,7 @@
     "czeka": [],
     "zle": 0
    },
-   "strona": "2027-01-01T19:55:56.168954+00:00",
-   "zamiar": {
-    "tekst": "🇬🇧 The crypto mood index is at 19 out of 100. A month ago: 12. The lower the number, the more fear.\n💡 Many people buy when everyone is greedy and sell in a panic. That is how money is often lost.\n\n🇵🇱 Wskaźnik nastroju w krypto: 19 na 100. Miesiąc temu: 12. Im niżej, tym więcej strachu.\n💡 Wielu ludzi kupuje, gdy wszyscy są chciwi, a sprzedaje w panice. Tak często traci się pieniądze.\n\n📅 01.01.2027\ncapitalflowai-app.github.io\nNot investment advice · To nie porada inwestycyjna\n\n📲 X + Telegram: @capitalflowia · Discord: discord.gg/Tf5AcJsfjF\n#Crypto #Kryptowaluty #Bitcoin #FearAndGreed #Investing",
-    "kiedy": "2027-01-02T07:13:34.032482+00:00",
-    "co": "strach",
-    "odcisk": "5979a44c83264ec291c3",
-    "grupa": "krypto"
-   }
+   "strona": "2027-01-01T19:55:56.168954+00:00"
   },
   "discord": {
    "tematy": {
@@ -1240,9 +1244,16 @@
   "2026-12-30": 44,
   "2026-12-31": 44,
   "2027-01-01": 47,
-  "2027-01-02": 3
+  "2027-01-02": 4
  },
  "alarm": [
   "telegram: od 01.01 17:16 nie bylo posta, a powinien"
- ]
+ ],
+ "trwa": {
+  "6b38a3a07dc5efb273aa9c33": {
+   "portal": "instagram",
+   "co": "strach",
+   "kiedy": "2027-01-02T07:13:46.493162+00:00"
+  }
+ }
 }
