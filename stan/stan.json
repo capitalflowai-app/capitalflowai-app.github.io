@@ -135,10 +135,10 @@
      "link": "https://t.me/capitalflowia/146"
     },
     "btc-wykres": {
-     "kiedy": "2026-12-30T08:14:09.118371+00:00",
-     "odcisk": "9634622601d94c9ff0ef",
+     "kiedy": "2027-01-02T09:30:26.204865+00:00",
+     "odcisk": "fb8a335481811bdb109c",
      "grupa": "krypto",
-     "link": "https://t.me/capitalflowia/62"
+     "link": "https://t.me/capitalflowia/148"
     },
     "zaklady-surowce": {
      "kiedy": "2026-12-30T09:12:40.969977+00:00",
@@ -487,16 +487,14 @@
      "kiedy": "2027-01-02T08:26:30.068038+00:00",
      "co": "ropa",
      "link": "https://t.me/capitalflowia/146"
+    },
+    {
+     "kiedy": "2027-01-02T09:30:26.204843+00:00",
+     "co": "btc-wykres",
+     "link": "https://t.me/capitalflowia/148"
     }
    ],
-   "strona": "2027-01-01T21:33:39.397285+00:00",
-   "zamiar": {
-    "tekst": "🇬🇧 Bitcoin on the 4-hour chart: triangle. Price $47,016, the pattern lines are now at $45,134 and $50,979.\n💡 Many read a close above $50,979 as strength and below $45,134 as weakness. In our tests such patterns were right 49 times out of 100, like a coin toss.\n\n🇵🇱 Bitcoin na wykresie 4-godzinnym: trójkąt. Cena 47 016 $, linie formacji są teraz przy 45 134 $ i 50 979 $.\n💡 Zamknięcie nad 50 979 $ wielu czyta jako siłę, pod 45 134 $ jako słabość. W naszych testach takie formacje miały rację 49 razy na 100, czyli jak rzut monetą.\n\n📅 02.01.2027, 09:30 UTC\nNot investment advice · To nie porada inwestycyjna\n\n#Bitcoin #Kryptowaluty #BTC #Trading #Crypto\n\n🌐 CapitalFlowAI\nInstagram | X | Discord",
-    "kiedy": "2027-01-02T09:30:24.080880+00:00",
-    "co": "btc-wykres",
-    "odcisk": "fb8a335481811bdb109c",
-    "grupa": "krypto"
-   }
+   "strona": "2027-01-01T21:33:39.397285+00:00"
   },
   "x": {
    "tematy": {
