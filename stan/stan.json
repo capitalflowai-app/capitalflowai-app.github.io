@@ -958,6 +958,12 @@
      "odcisk": "5979a44c83264ec291c3",
      "grupa": "krypto",
      "link": "https://www.instagram.com/p/Dhr0JsuleaH/"
+    },
+    "gotowka": {
+     "kiedy": "2027-01-02T15:36:23.348312+00:00",
+     "odcisk": "83915f74ae9bce69d1b0",
+     "grupa": "przeplywy",
+     "link": "6b39196d7dc5efb273e12679"
     }
    },
    "posty": [
@@ -1066,6 +1072,11 @@
      "link": "https://www.instagram.com/p/DhsQeI0oHXK/",
      "nowina": 1,
      "strona": 1
+    },
+    {
+     "kiedy": "2027-01-02T15:36:23.348307+00:00",
+     "co": "gotowka",
+     "link": "6b39196d7dc5efb273e12679"
     }
    ],
    "relacje": {
@@ -1110,14 +1121,7 @@
     "czeka": [],
     "zle": 0
    },
-   "strona": "2027-01-01T19:55:56.168954+00:00",
-   "zamiar": {
-    "tekst": "🇬🇧 $8.09 trillion sits in US money market funds, up $13B since Dec 2. It is cash that investors parked for a short time.\n💡 When cash pays well, many investors prefer to wait instead of taking risk.\n\n🇵🇱 W funduszach rynku pieniężnego w USA leży 8,09 bln USD, o 13 mld więcej niż 2 gru. To gotówka odłożona przez inwestorów na krótki czas.\n💡 Gdy gotówka dobrze zarabia, wielu inwestorów woli czekać, niż ryzykować.\n\n📅 30.12.2026\ncapitalflowai-app.github.io\nNot investment advice · To nie porada inwestycyjna\n\n📲 X + Telegram: @capitalflowia · Discord: discord.gg/Tf5AcJsfjF\n#Savings #Oszczędzanie #WallStreet #Investing #Finanse",
-    "kiedy": "2027-01-02T15:36:10.428115+00:00",
-    "co": "gotowka",
-    "odcisk": "83915f74ae9bce69d1b0",
-    "grupa": "przeplywy"
-   }
+   "strona": "2027-01-01T19:55:56.168954+00:00"
   },
   "discord": {
    "tematy": {
@@ -1425,7 +1429,14 @@
   "2026-12-30": 44,
   "2026-12-31": 44,
   "2027-01-01": 47,
-  "2027-01-02": 34
+  "2027-01-02": 35
  },
- "alarm": []
+ "alarm": [],
+ "trwa": {
+  "6b39196d7dc5efb273e12679": {
+   "portal": "instagram",
+   "co": "gotowka",
+   "kiedy": "2027-01-02T15:36:23.348284+00:00"
+  }
+ }
 }
