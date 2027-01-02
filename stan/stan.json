@@ -882,7 +882,13 @@
      "link": "https://twitter.com/Capitalflowia/status/2139369892826517679"
     }
    ],
-   "strona": "2027-01-01T18:55:22.425777+00:00"
+   "strona": "2027-01-01T18:55:22.425777+00:00",
+   "zamiar": {
+    "tekst": "🇬🇧 Oil climbs in weekend trading as Iran threatens Gulf oil terminals\n🇵🇱 Ropa drożeje w handlu weekendowym, Iran grozi terminalom w Zatoce\n\n02.01.2027 · Not investment advice · To nie porada inwestycyjna\n#Oil #Ropa",
+    "kiedy": "2027-01-02T16:54:16.412475+00:00",
+    "co": "2027-01-02-1643-oil-climbs-in-weekend-trading-as-iran-th",
+    "nowina": 1
+   }
   },
   "instagram": {
    "tematy": {
@@ -1439,7 +1445,7 @@
   "2026-12-30": 44,
   "2026-12-31": 44,
   "2027-01-01": 47,
-  "2027-01-02": 37
+  "2027-01-02": 39
  },
  "alarm": [],
  "trwa": {
