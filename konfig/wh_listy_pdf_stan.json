@@ -1,16 +1,16 @@
 {
  "Bybit": {
-  "dzien": "2027-01-01",
+  "dzien": "2027-01-02",
   "powod": "brak nowszego niż 2026-12-01",
   "status": "brak"
  },
  "Bybit BTC": {
-  "dzien": "2027-01-01",
+  "dzien": "2027-01-02",
   "powod": "lista z najnowszego przyjętego raportu (2026-12-01, 25 portfeli)",
   "status": "brak"
  },
  "KuCoin": {
-  "dzien": "2027-01-01",
+  "dzien": "2027-01-02",
   "powod": "audyt z 2026-12-31 jest, link do raportu jeszcze niepodany",
   "status": "czeka"
  },
