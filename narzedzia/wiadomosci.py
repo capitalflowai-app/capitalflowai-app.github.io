@@ -37,6 +37,7 @@ MIN_REDAKCJI = 3     # różnych redakcji i różnych tytułów
 PROBY = 3
 WER_TEKSTU = 3       # po zmianie zasad pisania podnieść o 1: stare teksty napiszą się od nowa
 PISZ_S = 30 * 60       # po tylu sekundach pisania reszta zdarzeń czeka na następny przebieg
+KONIEC_S = 32 * 60     # v856: po tylu przerywa się też zdarzenie w toku (krok ma 34 minuty, a na końcu są jeszcze ceny); przerwany krok tracił wszystkie teksty
 UTC = dt.timezone.utc
 
 # rynek: (kontrakt notowany całą dobę, nazwa PL, nazwa EN)
@@ -417,7 +418,25 @@ def bez_powtorek(W):
     return [w for w in W if any(w is x for x in zost)]
 
 
-def plan(R, stare, now):
+def ten_sam(a, b):
+    x, y = set(a['klucz']), set(b['klucz'])
+    return a['temat'] == b['temat'] and (a['t0'] == b['t0'] or len(x & y) >= 3 and len(x & y) / max(1, min(len(x), len(y))) >= .5)
+
+
+def odrzucone_dawniej(d, now):
+    """Zapisany plik → zdarzenia, których teksty kontrola odrzuciła w ostatniej dobie: {temat, t0, klucz, n razy, at ostatnio}."""
+    o = (d.get('stan') if isinstance(d.get('stan'), dict) else {}).get('odrz')
+    return [x for x in (o if isinstance(o, list) else []) if isinstance(x, dict) and x.get('temat') in TEM and isinstance(x.get('klucz'), list) and czas(x.get('t0')) and czas(x.get('at'))
+            and isinstance(x.get('n'), int) and 0 < x['n'] and (now - czas(x['at'])).total_seconds() < 86400]
+
+
+def odlozone(odrz, z, now):
+    """v856: tekst odrzucony we wszystkich próbach zwykle odpada też za godzinę, a zabiera czas i miejsce nowym zdarzeniom. Następna szansa po 2, 4, 8, potem 12 godzinach."""
+    x = next((x for x in odrz if ten_sam(x, z)), None)
+    return x is not None and (now - czas(x['at'])).total_seconds() < min(2 ** x['n'], 12) * 3600 - 1800
+
+
+def plan(R, stare, now, odrz=()):
     """Tytuły + zapisane wiadomości → (wiadomości dalej żywe, zdarzenia do napisania). Znane zdarzenie dostaje nowszy czas i liczbę redakcji, tekst zostaje."""
     zyw = [dict(w) for w in stare if isinstance(w, dict) and w.get('v') == WER_TEKSTU and w.get('temat') in TEM and czas(w.get('t0')) and czas(w.get('t1')) and isinstance(w.get('klucz'), list) and (now - czas(w['t1'])).total_seconds() < ZYCIE_H * 3600 and aktualna(dict(w, r={}), now)]
     razem = []
@@ -433,7 +452,7 @@ def plan(R, stare, now):
         znane = next((w for w in zyw if to_samo(w, z)), None)
         if znane:
             znane['t1'] = max(znane['t1'], z['t1']); znane['red'] = max(znane['red'], z['red'])
-        elif len(nowe) < MAX_NOWYCH and na_temat[z['temat']] < (1 if z['temat'] in ('indie', 'spolki') else 3) and not any(to_samo(n, z) for n in nowe):
+        elif not odlozone(odrz, z, now) and len(nowe) < MAX_NOWYCH and na_temat[z['temat']] < (1 if z['temat'] in ('indie', 'spolki') else 3) and not any(to_samo(n, z) for n in nowe):
             nowe.append(z); na_temat[z['temat']] += 1
     return zyw, nowe
 
@@ -513,9 +532,11 @@ def _model(system, tresc, schemat, temp, ask, max_t):
     return json.loads(j['content'])
 
 
-def _ask(d):
+def _ask(d, limit=400):
+    if limit < 5:
+        raise TimeoutError('koniec czasu')
     try:
-        return json.loads(_pobierz(URL, json.dumps(d).encode(), 400))
+        return json.loads(_pobierz(URL, json.dumps(d).encode(), min(400, limit)))
     except urllib.error.HTTPError as e:
         raise RuntimeError(f'model {e.code}: ' + re.sub(r'\s+', ' ', e.read().decode('utf-8', 'replace'))[:200]) from None
 
@@ -630,27 +651,30 @@ def gotowe(W, dob, now, stan):
 def main(a):
     now = dt.datetime.now(UTC)
     if len(a) == 2 and a[0] == 'plan':
-        pam = wczytaj(PAMIEC); zyw, nowe = plan(zbierz(now, pamiec=pam), wczytaj(PLIK).get('w') or [], now); zapisz(PAMIEC, pam)
-        zapisz(a[1], {'zyw': zyw, 'nowe': nowe}); print(f'żywych {len(zyw)}, do napisania {len(nowe)}')
+        pam, d = wczytaj(PAMIEC), wczytaj(PLIK); odrz = odrzucone_dawniej(d, now); zyw, nowe = plan(zbierz(now, pamiec=pam), d.get('w') or [], now, odrz); zapisz(PAMIEC, pam)
+        zapisz(a[1], {'zyw': zyw, 'nowe': nowe, 'odrz': odrz}); print(f'żywych {len(zyw)}, do napisania {len(nowe)}, odrzuconych w ostatniej dobie {len(odrz)}')
         for z in nowe:
             print(f'- [{z["temat"]}] {z["red"]} redakcji, {z["pkt"]} pkt: {z["tytuly"][0][:110]}')
         if os.environ.get('GITHUB_OUTPUT'):
             with open(os.environ['GITHUB_OUTPUT'], 'a') as f:
                 f.write(f'nowe={len(nowe)}\n')
     elif len(a) == 2 and a[0] == 'pisz':
-        p = wczytaj(a[1]); W, zle, nap, start = list(p.get('zyw') or []), [], 0, time.time()
+        p = wczytaj(a[1]); W, zle, odrz, nap, start = list(p.get('zyw') or []), [], list(p.get('odrz') or []), 0, time.time(); zostalo = lambda: start + KONIEC_S - time.time()   # noqa: E731
         if not p:
             raise RuntimeError('brak planu')
         for z in p.get('nowe') or []:
             if time.time() - start > PISZ_S:
                 print('koniec czasu pisania — reszta w następnym przebiegu'); break
-            log = []; print(f'[{z["temat"]}] {z["tytuly"][0][:90]}'); t = napisz(z, log=lambda x: (log.append(x.strip()), print(x)))
+            log = []; print(f'[{z["temat"]}] {z["tytuly"][0][:90]}'); t = napisz(z, ask=lambda q: _ask(q, zostalo()), log=lambda x: (log.append(x.strip()), print(x))); y = next((x for x in odrz if ten_sam(x, z)), None)
+            if not t and zostalo() < 5:
+                print('koniec czasu w trakcie pisania — to zdarzenie w następnym przebiegu'); break
+            odrz = [x for x in odrz if x is not y]
             if t:
                 nap += 1
                 W.append(dict({k: z[k] for k in ('temat', 't0', 't1', 'red', 'klucz')}, v=WER_TEKSTU, id=hashlib.sha256((z['t0'] + ' '.join(z['klucz'])).encode()).hexdigest()[:10], **t)); print('  OK:', t['pl_tytul'])
             else:
-                zle.append([z['temat'], (log or ['?'])[-1][:240]])
-        zapisz(PLIK, gotowe(W, analiza(W, now), now, {'nowe': nap, 'odrzucone': zle, 's': round(time.time() - start)}))
+                zle.append([z['temat'], (log or ['?'])[-1][:240]]); odrz.append({'temat': z['temat'], 't0': z['t0'], 'klucz': z['klucz'], 'n': (y['n'] if y else 0) + 1, 'at': iso(now)})
+        zapisz(PLIK, gotowe(W, analiza(W, now), now, {'nowe': nap, 'odrzucone': zle, 'odrz': odrz, 's': round(time.time() - start)}))
     elif len(a) == 2 and a[0] == 'reakcje':
         d = wczytaj(a[1])
         if d.get('w'):

@@ -90156,6 +90156,62 @@ class TestV842BezJavaScriptu(TestV612StronySeo):
             R = {'strona': {}, 'uwagi': []}; k.bez_js_kontrola(tresc.encode(), R, T(g)); self.assertEqual(len(R['uwagi']), 1 if opis else 0, opis); self.assertIn(opis or 'opis i data', R['strona']['bez_js'])
 
 
+# ===================== v856: WIADOMOŚCI — ODRZUCONE ZDARZENIE CZEKA, PISANIE KOŃCZY SIĘ PRZED LIMITEM KROKU =====================
+class TestV856WiadomosciCzas(unittest.TestCase):
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    NOW = datetime.datetime(2027, 1, 2, 12, 20, tzinfo=datetime.timezone.utc)
+
+    def setUp(self):
+        import importlib.util
+        s = importlib.util.spec_from_file_location('v856_wiadomosci', os.path.join(self.ROOT, 'narzedzia', 'wiadomosci.py')); self.w = importlib.util.module_from_spec(s); s.loader.exec_module(self.w)
+
+    def zd(self, temat, t0, *klucz): return {'temat': temat, 't0': t0, 't1': t0, 'red': 5, 'pkt': 9, 'klucz': list(klucz), 'tytuly': [' '.join(klucz)]}
+
+    def test_odlozone(self):
+        w, a = self.w, self.zd('cla', '2027-01-02T05:00Z', 'canada', 'tariff', 'cars', 'parts')
+        o = lambda n, h: [dict({k: a[k] for k in ('temat', 't0', 'klucz')}, n=n, at=w.iso(self.NOW - datetime.timedelta(hours=h)))]   # noqa: E731
+        for n, h, czeka in ((1, 1, True), (1, 1.6, False), (2, 3, True), (2, 3.6, False), (3, 7, True), (3, 7.6, False), (9, 11, True), (9, 11.6, False)):
+            self.assertIs(w.odlozone(o(n, h), a, self.NOW), czeka, (n, h))
+        self.assertTrue(w.odlozone(o(1, 1), self.zd('cla', '2027-01-02T04:30Z', 'canada', 'tariff', 'cars', 'trump'), self.NOW), 'to samo zdarzenie z innym początkiem')
+        self.assertFalse(w.odlozone(o(1, 1), self.zd('cla', '2027-01-02T06:00Z', 'china', 'tariff', 'copper', 'refined'), self.NOW), 'inne zdarzenie z tego tematu'); self.assertFalse(w.odlozone([], a, self.NOW))
+
+    def test_plan_bierze_nastepne_zdarzenie_zamiast_odrzuconego(self):
+        w = self.w; Z = [self.zd('indie', '2027-01-02T05:00Z', 'india', 'rbi', 'rupee', 'reserves'), self.zd('indie', '2027-01-02T08:00Z', 'india', 'sensex', 'nifty', 'record')]
+        with mock.patch.object(w, 'grupuj', lambda R: R), mock.patch.object(w, 'zdarzenia', lambda G, now: Z):
+            self.assertEqual([z['klucz'][1] for z in w.plan([], [], self.NOW)[1]], ['rbi'])
+            odrz = [dict({k: Z[0][k] for k in ('temat', 't0', 'klucz')}, n=1, at='2027-01-02T11:20Z')]; self.assertEqual([z['klucz'][1] for z in w.plan([], [], self.NOW, odrz)[1]], ['sensex'])
+
+    def test_pamiec_odrzuconych(self):
+        x = {'temat': 'cla', 't0': '2027-01-02T05:00Z', 'klucz': ['a'], 'n': 2, 'at': '2027-01-02T09:00Z'}; f = lambda o: self.w.odrzucone_dawniej({'stan': o}, self.NOW)   # noqa: E731
+        self.assertEqual(f({'odrz': [x, 'śmieć', dict(x, temat='nieznany'), dict(x, n=0), dict(x, n='2'), dict(x, klucz=None), dict(x, t0='?'), dict(x, at='2027-01-01T09:00Z')]}), [x])
+        for zly in ({}, None, [], {'odrz': None}, {'odrz': {'a': 1}}): self.assertEqual(f(zly), [])
+
+    def pisz(self, nowe, odrz, model, trwa):
+        w = self.w; zeg = [1000.0]
+
+        def ask(d, limit=400):
+            if limit < 5: raise TimeoutError('koniec czasu')
+            zeg[0] += min(trwa, limit)
+            if trwa > limit: raise TimeoutError('timed out')
+            return {'content': model}
+        with tempfile.TemporaryDirectory() as t, mock.patch.object(w, 'PLIK', os.path.join(t, 'ai', 'w.json')), mock.patch.object(w, '_ask', ask), mock.patch.object(w, 'analiza', lambda W, now: {}), \
+                mock.patch.object(w, 'zdjecia', lambda W, kat=None: None), mock.patch.object(w.time, 'time', lambda: zeg[0]), mock.patch('sys.stdout', io.StringIO()):
+            w.zapisz(os.path.join(t, 'p.json'), {'zyw': [], 'nowe': nowe, 'odrz': odrz}); w.main(['pisz', os.path.join(t, 'p.json')]); return w.wczytaj(w.PLIK), zeg[0] - 1000
+
+    def test_pisanie_konczy_sie_przed_limitem_i_zapisuje(self):
+        Z = [self.zd('cla', '2027-01-02T05:00Z', 'canada', 'tariff', 'cars'), self.zd('gaz', '2027-01-02T06:00Z', 'gas', 'europe', 'cold'), self.zd('indie', '2027-01-02T07:00Z', 'india', 'rbi', 'rupee')]
+        j, s = self.pisz(Z, [dict({k: Z[0][k] for k in ('temat', 't0', 'klucz')}, n=2, at='2027-01-02T05:20Z')], 'to nie json', 230)   # 3 próby po 230 s = 690 s na zdarzenie
+        self.assertLessEqual(s, self.w.KONIEC_S); self.assertEqual([x[0] for x in j['stan']['odrzucone']], ['cla', 'gaz'], 'przerwane zdarzenie nie jest odrzucone')
+        self.assertEqual([(x['temat'], x['n']) for x in j['stan']['odrz']], [('cla', 3), ('gaz', 1)]); self.assertEqual(j['stan']['nowe'], 0)
+        y = open(os.path.join(self.ROOT, '.github', 'workflows', 'wiadomosci.yml'), encoding='utf-8').read(); m = re.search(r'wiadomosci\.py pisz [^\n]*\n\s+timeout-minutes: (\d+)', y); self.assertGreaterEqual(int(m[1]) * 60 - self.w.KONIEC_S, 90, 'zapas na ceny i zapis')
+
+    def test_udany_tekst_znika_z_odrzuconych(self):
+        Z = [self.zd('cla', '2027-01-02T05:00Z', 'canada', 'tariff', 'cars')]; odrz = [dict({k: Z[0][k] for k in ('temat', 't0', 'klucz')}, n=1, at='2027-01-02T05:20Z')]
+        T = {'pl_tytul': 'a', 'pl': 'b', 'en_tytul': 'c', 'en': 'd'}
+        with mock.patch.object(self.w, 'napisz', lambda z, ask=None, log=None: T): j, _ = self.pisz(Z, odrz, '', 1)
+        self.assertEqual((j['stan']['nowe'], j['stan']['odrz'], j['w'][0]['pl_tytul']), (1, [], 'a'))
+
+
 # ===================== v843: WIADOMOŚCI RYNKOWE (narzedzia/wiadomosci.py) + UWAGI KONTROLI Z 30.12.2026 =====================
 class TestV843Wiadomosci(unittest.TestCase):
     """Samodzielna redakcja: wybór zdarzeń, kontrola tekstów z modelu, reakcja cen; do tego salda giełd pod nową nazwą pola i trzy fałszywe alarmy kontroli."""
