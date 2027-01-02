@@ -129,10 +129,10 @@
      "link": "https://t.me/capitalflowia/140"
     },
     "ropa": {
-     "kiedy": "2026-12-29T12:27:43.431103+00:00",
-     "odcisk": "9f73886b17902564c425",
+     "kiedy": "2027-01-02T08:26:30.068059+00:00",
+     "odcisk": "7b46332b7559070540db",
      "grupa": "surowce",
-     "link": "https://t.me/capitalflowia/58"
+     "link": "https://t.me/capitalflowia/146"
     },
     "btc-wykres": {
      "kiedy": "2026-12-30T08:14:09.118371+00:00",
@@ -482,16 +482,14 @@
      "link": "https://t.me/capitalflowia/144",
      "nowina": 1,
      "strona": 1
+    },
+    {
+     "kiedy": "2027-01-02T08:26:30.068038+00:00",
+     "co": "ropa",
+     "link": "https://t.me/capitalflowia/146"
     }
    ],
-   "strona": "2027-01-01T21:33:39.397285+00:00",
-   "zamiar": {
-    "tekst": "🇬🇧 Brent oil costs $88.09 a barrel, −11.8% in a month. US oil (WTI): $80.90.\n💡 Dearer oil raises the price of fuel and transport, and with time also of food and other goods.\n\n🇵🇱 Ropa Brent kosztuje 88,09 USD za baryłkę, −11,8% przez miesiąc. Ropa z USA (WTI): 80,90 USD.\n💡 Droższa ropa podnosi ceny paliwa i transportu, a z czasem także jedzenia i innych towarów.\n\n📅 29.12.2026\nNot investment advice · To nie porada inwestycyjna\n\n#Oil #Ropa #Energy #Paliwo #Economy\n\n🌐 CapitalFlowAI\nInstagram | X | Discord",
-    "kiedy": "2027-01-02T08:26:27.567124+00:00",
-    "co": "ropa",
-    "odcisk": "7b46332b7559070540db",
-    "grupa": "surowce"
-   }
+   "strona": "2027-01-01T21:33:39.397285+00:00"
   },
   "x": {
    "tematy": {
