@@ -600,6 +600,12 @@
      "odcisk": "7b46332b7559070540db",
      "grupa": "surowce",
      "link": "https://twitter.com/Capitalflowia/status/2139081637417619862"
+    },
+    "btc-likwidacje": {
+     "kiedy": "2027-01-02T07:13:31.170540+00:00",
+     "odcisk": "b2a782a3d178e0b997e0",
+     "grupa": "krypto",
+     "link": "https://twitter.com/Capitalflowia/status/2139258769330561288"
     }
    },
    "posty": [
@@ -761,16 +767,14 @@
      "kiedy": "2027-01-01T19:29:39.667469+00:00",
      "co": "ropa",
      "link": "https://twitter.com/Capitalflowia/status/2139081637417619862"
+    },
+    {
+     "kiedy": "2027-01-02T07:13:31.170523+00:00",
+     "co": "btc-likwidacje",
+     "link": "https://twitter.com/Capitalflowia/status/2139258769330561288"
     }
    ],
-   "strona": "2027-01-01T18:55:22.425777+00:00",
-   "zamiar": {
-    "tekst": "🇬🇧 Bitcoin, one exchange: big bets on a rise are hit hardest at $40–45k, on a fall at $55–60k.\n🇵🇱 Bitcoin, jedna giełda: gra na wzrost przepada najmocniej przy 40–45 tys. $, na spadek przy 55–60 tys. $.\n\n02.01.2027 · Not investment advice · To nie porada inwestycyjna\n#Bitcoin",
-    "kiedy": "2027-01-02T07:13:27.303254+00:00",
-    "co": "btc-likwidacje",
-    "odcisk": "b2a782a3d178e0b997e0",
-    "grupa": "krypto"
-   }
+   "strona": "2027-01-01T18:55:22.425777+00:00"
   },
   "instagram": {
    "tematy": {
@@ -1232,7 +1236,7 @@
   "2026-12-30": 44,
   "2026-12-31": 44,
   "2027-01-01": 47,
-  "2027-01-02": 2
+  "2027-01-02": 3
  },
  "alarm": [
   "telegram: od 01.01 17:16 nie bylo posta, a powinien"
