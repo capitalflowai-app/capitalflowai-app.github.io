@@ -3,7 +3,7 @@ name: Próba
 on: {push: {branches: [proba], paths: ['start/proba']}, schedule: [{cron: '33 1-23/2 * * *'}]}
 permissions: {}
 concurrency:
-  group: proba
+  group: proba-budowa
   cancel-in-progress: false
 jobs:
   zgraj:
