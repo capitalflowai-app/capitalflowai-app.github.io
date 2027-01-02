@@ -1,6 +1,9 @@
 name: Próba
 # Próba nowej budowy: nic nie publikuje i niczego nie wysyła. Zniknie po przełączeniu.
-on: {push: {branches: [proba], paths: ['start/proba']}, schedule: [{cron: '33 1-23/2 * * *'}]}
+on:
+  workflow_dispatch:   # v855: zwykle budzi ją budzik.py po przebiegu „Strona i dane” (co 2 godziny); harmonogram GitHuba bywa pomijany
+  push: {branches: [proba], paths: ['start/proba']}
+  schedule: [{cron: '33 1-23/2 * * *'}]
 permissions: {}
 concurrency:
   group: proba-budowa
