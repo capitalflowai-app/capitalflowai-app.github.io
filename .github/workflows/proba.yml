@@ -21,12 +21,9 @@ jobs:
           python-version: '3.12'
       - run: python3 uruchom/wykonaj.py proba dostep
         env:
-          S: ${{ toJSON(secrets) }}
-          V: ${{ toJSON(vars) }}
           J: ${{ job.status }}
       - run: python3 uruchom/wykonaj.py zapisz proba dostep
         if: always()
         env:
-          S: ${{ toJSON(secrets) }}
           K: ${{ secrets.SILNIK_KEY }}
           J: ${{ job.status }}
