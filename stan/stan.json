@@ -141,10 +141,10 @@
      "link": "https://t.me/capitalflowia/148"
     },
     "zaklady-surowce": {
-     "kiedy": "2026-12-30T09:12:40.969977+00:00",
-     "odcisk": "712806182b3d06dc3427",
+     "kiedy": "2027-01-02T10:24:19.276915+00:00",
+     "odcisk": "624ca4fd567c9411ddf7",
      "grupa": "surowce",
-     "link": "https://t.me/capitalflowia/64"
+     "link": "https://t.me/capitalflowia/150"
     },
     "eth-wykres": {
      "kiedy": "2026-12-30T10:11:51.894486+00:00",
@@ -492,16 +492,14 @@
      "kiedy": "2027-01-02T09:30:26.204843+00:00",
      "co": "btc-wykres",
      "link": "https://t.me/capitalflowia/148"
+    },
+    {
+     "kiedy": "2027-01-02T10:24:19.276897+00:00",
+     "co": "zaklady-surowce",
+     "link": "https://t.me/capitalflowia/150"
     }
    ],
-   "strona": "2027-01-01T21:33:39.397285+00:00",
-   "zamiar": {
-    "tekst": "🇬🇧 Net bets of big funds on metals and oil. Highest: Gold, +28.2% of open contracts. Lowest: Silver, −3.3%.\n💡 When almost everyone bets the same way, one surprise can turn the price sharply.\n\n🇵🇱 Zakłady dużych funduszy: metale i ropa. Najwyżej: Złoto, +28,2% otwartych kontraktów. Najniżej: Srebro, −3,3%.\n💡 Gdy prawie wszyscy stawiają na to samo, jedna niespodzianka może gwałtownie odwrócić cenę.\n\n📅 28.12.2026\nNot investment advice · To nie porada inwestycyjna\n\n#Gold #Złoto #Commodities #Surowce #Investing\n\n🌐 CapitalFlowAI\nInstagram | X | Discord",
-    "kiedy": "2027-01-02T10:24:16.694428+00:00",
-    "co": "zaklady-surowce",
-    "odcisk": "624ca4fd567c9411ddf7",
-    "grupa": "surowce"
-   }
+   "strona": "2027-01-01T21:33:39.397285+00:00"
   },
   "x": {
    "tematy": {
