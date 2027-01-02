@@ -171,10 +171,10 @@
      "link": "https://t.me/capitalflowia/72"
     },
     "fed-bilans": {
-     "kiedy": "2026-12-30T14:20:01.591162+00:00",
-     "odcisk": "c7b34b5c18158d002a1a",
+     "kiedy": "2027-01-02T14:18:52.528452+00:00",
+     "odcisk": "8749d38609430a6a710b",
      "grupa": "obligacje",
-     "link": "https://t.me/capitalflowia/74"
+     "link": "https://t.me/capitalflowia/160"
     },
     "stable": {
      "kiedy": "2026-12-30T15:27:58.799908+00:00",
@@ -519,16 +519,14 @@
      "kiedy": "2027-01-02T13:22:11.055635+00:00",
      "co": "sol-wykres",
      "link": "https://t.me/capitalflowia/158"
+    },
+    {
+     "kiedy": "2027-01-02T14:18:52.528434+00:00",
+     "co": "fed-bilans",
+     "link": "https://t.me/capitalflowia/160"
     }
    ],
-   "strona": "2027-01-01T21:33:39.397285+00:00",
-   "zamiar": {
-    "tekst": "🇬🇧 The Fed, the US central bank, owns assets worth $6.75 trillion. In a year: +$110B.\n💡 When the Fed buys assets, more money reaches the markets. When it cuts them, money gets scarcer.\n\n🇵🇱 Fed, bank centralny USA, ma aktywa warte 6,75 bln USD. Przez rok: +110 mld USD.\n💡 Gdy Fed kupuje aktywa, na rynki trafia więcej pieniędzy. Gdy je zmniejsza, pieniędzy jest mniej.\n\n📅 30.12.2026\nNot investment advice · To nie porada inwestycyjna\n\n#Fed #Gospodarka #CentralBanks #Finanse #Economy\n\n🌐 CapitalFlowAI\nInstagram | X | Discord",
-    "kiedy": "2027-01-02T14:18:49.937212+00:00",
-    "co": "fed-bilans",
-    "odcisk": "8749d38609430a6a710b",
-    "grupa": "obligacje"
-   }
+   "strona": "2027-01-01T21:33:39.397285+00:00"
   },
   "x": {
    "tematy": {
