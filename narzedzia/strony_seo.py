@@ -737,11 +737,11 @@ ADR_EN = {'przeplywy-etf-bitcoin': 'bitcoin-etf-flows', 'przeplywy-etf-ether': '
 TXT = {'pl': {'nd': 'Dane chwilowo niedostępne — aktualne liczby są na pełnej stronie.', 'go': 'Otwórz pełną kartę z wykresami', 'akt': 'Dane z dnia', 'spr': 'Sprawdzone', 'home': 'Strona główna',
               'hub_t': 'Kalkulatory i dane dla inwestora — CapitalFlowAI', 'hub_h': 'Kalkulatory i dane dla inwestora', 'hub_n': 'Policz i sprawdź', 'hub_l': 'Liczby na dziś',
               'hub_d': 'Bezpłatne narzędzia i dane: odkładanie co miesiąc, podatek, IKE, IKZE i OKI, inflacja, kurs złotego, obligacje skarbowe, fundusze ETF, złoto, stopy procentowe, bitcoin i nastroje rynku. Dane z oficjalnych źródeł, każda liczba z datą.',
-              'disc': 'Obserwacja, nie prognoza. To nie jest porada inwestycyjna ani rekomendacja.', 'inne': 'Inne tematy', 'lng': 'English version'},
+              'disc': 'Obserwacja, nie prognoza. To nie jest porada inwestycyjna ani rekomendacja. © 2027 CapitalFlowAI. Wszelkie prawa zastrzeżone.', 'inne': 'Inne tematy', 'lng': 'English version'},
        'en': {'nd': 'Data temporarily unavailable — current figures are on the full page.', 'go': 'Open the full card with charts', 'akt': 'Data as of', 'spr': 'Checked', 'home': 'Home',
               'hub_t': 'Calculators and data for investors — CapitalFlowAI', 'hub_h': 'Calculators and data for investors', 'hub_n': 'Calculate and check', 'hub_l': 'Today’s numbers',
               'hub_d': 'Free tools and data: monthly investing, Polish investment tax and IKE, IKZE, OKI accounts, inflation, the zloty exchange rate, treasury bonds, ETFs, gold, interest rates, bitcoin and market mood. Data from official sources, every number dated.',
-              'disc': 'Observation, not a forecast. This is not investment advice or a recommendation.', 'inne': 'Other topics', 'lng': 'Wersja polska'}}
+              'disc': 'Observation, not a forecast. This is not investment advice or a recommendation. © 2027 CapitalFlowAI. All rights reserved.', 'inne': 'Other topics', 'lng': 'Wersja polska'}}
 CSS = ('summary{cursor:pointer;padding:8px 0;font-weight:600}body{margin:0;font:16px/1.55 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#0b0d12;color:#e8eaf0}'
        'main{max-width:760px;margin:0 auto;padding:24px 18px 48px}a{color:#4da3ff}h1{font-size:26px;line-height:1.25;margin:.4em 0}'
        'table{border-collapse:collapse;width:100%;margin:14px 0}td{padding:8px 6px;border-bottom:1px solid #262b36}td:last-child{text-align:right;font-weight:600;white-space:nowrap}'

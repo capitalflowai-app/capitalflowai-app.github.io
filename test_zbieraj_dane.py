@@ -90418,6 +90418,71 @@ class TestV846WiadomosciNaStronie(unittest.TestCase):
             self.assertIn('        wiad_kontrola(body, R)', f.read())
 
 
+class TestV853Poprawki(unittest.TestCase):
+    """v853: wiadomości bez powtórek, bez angielskich słów, bez kwot w rupiach i bez sprzeczności z ceną; obligacje USA w pierwszych dniach roku."""
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    NOW = datetime.datetime(2027, 1, 2, 8, 0, tzinfo=datetime.timezone.utc)
+
+    @classmethod
+    def setUpClass(cls):
+        import importlib.util
+        s = importlib.util.spec_from_file_location('v853_w', os.path.join(cls.ROOT, 'narzedzia', 'wiadomosci.py')); cls.w = importlib.util.module_from_spec(s); s.loader.exec_module(cls.w)
+
+    def test_tytul_sprzeczny_z_cena_w_innym_temacie(self):
+        s = self.w.sprzeczna; r = lambda zm, sila=2, k='ropa': {k: {'zm': zm, 'sila': sila}}   # noqa: E731
+        t = 'World shares down after hawkish Fed minutes, oil drops'
+        self.assertTrue(s(t, r(4.5))); self.assertFalse(s(t, r(-4.5))); self.assertFalse(s(t, r(.2, 0)), 'zwykłe wahanie'); self.assertFalse(s(t, {}), 'brak ceny to nie sprzeczność')
+        self.assertTrue(s(t, r(1.4, 1, 'spx'))); self.assertTrue(s('Gold prices jump as dollar weakens', r(-1.6, 1, 'zloto'))); self.assertFalse(s('Gold faces worst year since 2013', r(1.6, 1, 'zloto')))
+        w = {'temat': 'fed', 'en_tytul': t, 't0': self.w.iso(self.NOW - datetime.timedelta(hours=3)), 'r': {}}
+        self.assertFalse(self.w.aktualna(w, self.NOW, r(4.5)), 'ropy nie ma w reakcjach tematu „fed” — liczy się zmiana dobowa'); self.assertTrue(self.w.aktualna(w, self.NOW, r(-4.5))); self.assertTrue(self.w.aktualna(w, self.NOW))
+
+    def test_bez_powtorek(self):
+        w = lambda i, t, red, h, tem='ormuz': {'id': i, 'pl_tytul': t, 'red': red, 't0': self.w.iso(self.NOW - datetime.timedelta(hours=h)), 'temat': tem}   # noqa: E731
+        W = [w(1, 'Iran oskarża Izrael o zabójstwo naukowca zajmującego się bronią chemiczną', 9, 2), w(2, 'Trump podnosi cła na kanadyjskie samochody do 35%', 23, 3, 'cla'), w(3, 'Iran oskarża Izrael o zabójstwo naukowca pod Teheranem', 30, 4),
+             w(4, 'Trump podnosi cła na kanadyjskie samochody i części do 35%', 5, 5, 'cla'), w(5, 'Iran zaprzecza wysyłaniu broni na Kubę po oskarżeniach USA', 13, 6)]
+        self.assertEqual([x['id'] for x in self.w.bez_powtorek(W)], [2, 3, 5])
+        W = [w(1, 'Dolar blisko 22-miesięcznego maksimum przed publikacją zapisu dyskusji z posiedzenia Fed', 9, 2, 'dolar'), w(2, 'Ceny złota blisko miesięcznego minimum przed publikacją zapisu dyskusji Fed', 9, 3, 'zloto')]
+        self.assertEqual(len(self.w.bez_powtorek(W)), 2, 'dwa różne rynki przed tym samym wydarzeniem')
+
+    def test_jezyk_i_rupie(self):
+        p = self.w.po_polsku
+        self.assertEqual(p('US stocks kończą 2026 rok spadkiem'), 'Akcje w USA kończą 2026 rok spadkiem'); self.assertEqual(p('U.S. stocks zakończyły rok'), 'Akcje w USA zakończyły rok')
+        self.assertEqual(p("Iran ostrzega USA: 'Załadowany i zablokowany'"), "Iran ostrzega USA: 'W pełnej gotowości'")
+        T = ['Delhi police bust Rs 8,000-crore crypto fraud network, 23 arrested', 'Crypto fraud network busted in Delhi, 23 held', 'Police in Delhi arrest 23 in crypto fraud case']
+        d = {'pl_tytul': 'W Delhi rozbito siatkę oszustów', 'pl': 'Śledczy z Delhi zatrzymali 23 osoby podejrzane o wyłudzanie kryptowalut.', 'en_tytul': 'Delhi breaks up a fraud ring', 'en': 'Investigators in Delhi detained 23 people suspected of stealing crypto.'}
+        self.assertIsNone(self.w.blad_tekstu(d, T)); self.assertIn('angielskie słowo', self.w.blad_tekstu(dict(d, pl='Delhi Police zatrzymała 23 osoby podejrzane o wyłudzanie kryptowalut, także w innych miastach.'), T))
+        self.assertIn('rupiach', self.w.blad_tekstu(dict(d, pl='Śledczy z Delhi zatrzymali 23 osoby. Wyłudzono 80 miliardów rupii w kryptowalutach.'), T)); self.assertIsNone(self.w.RUPIE.search('nowe banknoty 10 i 20 rupii'))
+        for x in ('Nowe zasady banku od stycznia', 'Trendy na rynku', 'Ceny energii w końcu spadły', 'Andrzej Kowalski'):
+            self.assertIsNone(self.w.OBCE.search(x), x)
+        z = {'temat': 'hack', 'en_tytul': 'Fraud case in India', 't0': self.w.iso(self.NOW), 'r': {}}; self.assertTrue(self.w.aktualna(z, self.NOW)); self.assertFalse(self.w.aktualna(dict(z, pl='Oszustwo na kwotę 92,54 miliarda rupii.'), self.NOW), 'zapisany tekst z przeliczoną kwotą znika ze strony')
+
+    def test_tematy_spoza_rynkow(self):
+        for t in ('Ford pleads with Carney after deadly home invasion', 'Nvidia chief had affair with saleswoman', 'Mike Waltz becomes White House press secretary', 'RBI to issue new banknotes'):
+            self.assertTrue(self.w.ODRZUC.search(t), t)
+        for t in ('Russian invasion enters fifth year', 'Foreign affairs ministers meet in Tehran', 'Fed chair appointed by president'):
+            self.assertFalse(self.w.ODRZUC.search(t), t)
+
+    def test_skarb_usa_przed_pierwszym_notowaniem(self):
+        import io
+        import urllib.error
+        def brak(kod):
+            return urllib.error.HTTPError('https://example.test/2027.xml', kod, 'x', {}, io.BytesIO(b''))
+        D = datetime.date
+        with mock.patch.object(zd, 'get', side_effect=brak(404)):
+            self.assertIsNone(zd.ust_rok('https://example.test/{y}.xml', 2027, D(2027, 1, 2)))
+            for rok, dz in ((2026, D(2027, 1, 2)), (2027, D(2027, 1, 11)), (2027, D(2027, 2, 2))):
+                with self.assertRaises(urllib.error.HTTPError, msg=f'{rok} {dz}'):
+                    zd.ust_rok('https://example.test/{y}.xml', rok, dz)
+        with mock.patch.object(zd, 'get', side_effect=brak(503)), self.assertRaises(urllib.error.HTTPError):
+            zd.ust_rok('https://example.test/{y}.xml', 2027, D(2027, 1, 2))
+        with mock.patch.object(zd, 'get', return_value=(200, '<feed/>')) as g:
+            self.assertEqual(zd.ust_rok('https://example.test/{y}.xml', 2027, D(2027, 1, 5)), '<feed/>'); self.assertEqual(g.call_args[0][0], 'https://example.test/2027.xml')
+
+    def test_podstrony_z_zastrzezeniem_praw(self):
+        s = open(os.path.join(self.ROOT, 'narzedzia', 'strony_seo.py'), encoding='utf-8').read()
+        self.assertEqual((s.count('© 2027 CapitalFlowAI. Wszelkie prawa zastrzeżone.'), s.count('© 2027 CapitalFlowAI. All rights reserved.')), (1, 1))
+
+
 class TestV851WlasneZdjecia(unittest.TestCase):
     """v851: każda wiadomość ma własne zdjęcie, które pokazuje to, o czym jest (polecenie właściciela 30.12.2026) — tylko domena publiczna i CC0, bez powtórek, wszystko samo."""
     ROOT = os.path.dirname(os.path.abspath(__file__))

@@ -34220,7 +34220,7 @@ test('v439 Top 100: nowe dane pliku czyszczą pamięć wachlarzy; brak pliku / p
 test('v440b: kontrola zakładek — nazwa „PancakeSwap Infinity” nie jest napisem-błędem, prawdziwe „Infinity” i „NaN” nadal są', () => {
   if (typeof fs.existsSync !== 'function') return;   /* pod jsc atrapa fs oddaje tylko index.html — wzorzec sprawdza node */
   const src = fs.readFileSync(path.join(__dirname, 'narzedzia', 'kontrola_zakladki.js'), 'utf8');
-  const m = /var ART = (\/.*\/g);/.exec(src); assert.ok(m, 'wyrażenie ART w pliku');
+  const m = /var ART = (\/.*\/gu?);/.exec(src); assert.ok(m, 'wyrażenie ART w pliku');
   const hit = (s) => { const re = new Function('return ' + m[1])(); return re.test(s); };
   assert.ok(!hit('399 mln USD PancakeSwap Infinity +36,1% 4,6%'), 'nazwa giełdy zdecentralizowanej');
   assert.ok(hit('zmiana Infinity%') && hit('Wolumen: Infinity') && hit('PancakeSwap NaN') && hit('Infinity mln USD'), 'prawdziwe napisy-błędy');
@@ -43305,6 +43305,17 @@ test('v833: stopka — linki do naszych kont w nowej karcie, kody QR tylko po kl
   for (const [q, u] of [[Q[0], 'https://www.instagram.com/capitalflowia/'], [Q[1], 'https://x.com/Capitalflowia'], [Q[2], 'https://t.me/capitalflowia'], [Q[3], 'https://discord.gg/Tf5AcJsfjF']]) assert.equal(v833Qr(q[2]), u);
   assert.ok(html.includes('@media (max-width:1280px){.trp:not([hidden])~.srcfoot{margin-top:0;'), 'węższe okno: stopka TRENDÓW we własnym wierszu');
   assert.ok(html.includes('.soc-qr svg{display:block;width:148px;height:148px;') && html.includes('background:#fff}'), '148 px = 4 px na pole');
+});
+
+test('v853: stopka — zastrzeżenie praw po polsku i po angielsku; kontrola nie bierze nazwy giełdy za błąd', () => {
+  const f0 = html.indexOf('<footer class="srcfoot" id="srcfoot">'), foot = html.slice(f0, html.indexOf('</footer>', f0)), D = v96src.I18N;
+  assert.equal(foot.split('<span class="srcfoot-c" id="prawa" data-i18n="foot.c"></span>').length, 2);
+  assert.deepEqual([D.pl['foot.c'], D.en['foot.c']], ['© 2027 CapitalFlowAI. Wszelkie prawa zastrzeżone.', '© 2027 CapitalFlowAI. All rights reserved.']);
+  if (typeof fs.existsSync !== 'function') return;   /* pod jsc atrapa fs oddaje tylko index.html — wzorzec sprawdza node */
+  const src = fs.readFileSync(path.join(__dirname, 'narzedzia', 'kontrola_zakladki.js'), 'utf8'), m = /var ART = (\/.*\/gu);/.exec(src); assert.ok(m);
+  const zle = t => (t.match(eval(m[1])) || []).length;
+  for (const t of ['PancakeSwap Infinity +4,2%', '179 mln USD Pancake Infinity +20,3% 3,4%', 'Uniswap V3, Pancake Infinity, Aerodrome']) assert.equal(zle(t), 0, t);
+  for (const t of ['Zmiana: Infinity', '+Infinity%', 'Obrót Infinity mln', '−Infinity', 'NaN%', 'undefined', '∞', 'cena null']) assert.equal(zle(t), 1, t);
 });
 
 test('v833: przycisk „Kody QR” pokazuje i chowa, Escape i kliknięcie obok chowają', () => {

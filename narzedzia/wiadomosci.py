@@ -139,6 +139,7 @@ OGOLNE = frozenset('us usa trump american president government world market stoc
 ODRZUC = re.compile(r'\bnba\b|\bnfl\b|\bmlb\b|\bnhl\b|\bncaa\b|warriors|lakers|celtics|playoff|touchdown|quarterback|free agent|james bond|horoscope|recipe|silver alert|\bobituar|lottery|\bmovies?\b|box office|\bfilms?\b|\bnetflix\b|celebrity|'
                     r'price prediction|should you buy|stocks? to (?:buy|watch)|best (?:stocks|crypto)|\btop \d+\b|\d+ (?:reasons|things|stocks|ways)|\bhow to\b|here.s (?:why|what|how)|\bopinion\b|editorial|letters?:|\bpodcast\b|'
                     r'check (?:rates|price)|rates? of (?:24k|22k)|gold rate today|price today|press release|class action|shareholder alert|investor alert|law firm|market (?:size|report|share|research|forecast)|\bcagr\b|webinar|sponsored|'
+                    r'home invasion|press secretary|\b(?:love |extramarital )?affairs? with\b|\bromance\b|\bdivorce|\bgirlfriend\b|\bboyfriend\b|\bcurrency notes?\b|\bbanknotes?\b|'   # v853: kronika, życie prywatne, wzory banknotów
                     r'\bquiz\b|\bphotos?:|\bwatch:|\bvideo:|year in review|biggest stories|of the year|in pictures|\bcricket\b|premier league|\bsoccer\b|football', re.I)
 # redakcje pominięte (objęte zakazem w UE, strony z komunikatami i treścią reklamową) i te, które liczą się podwójnie; skróty zamiast nazw — właściciel nie ujawnia źródeł
 POMIN = frozenset((
@@ -172,8 +173,14 @@ SYSTEM = ('Jesteś redaktorem serwisu o rynkach. Dostajesz tytuły artykułów r
 PUSTE = re.compile(r'\bnie (?:podano|ujawniono|są znane)\b|\bbrak (?:dalszych |innych |dodatkowych )?(?:informacji|szczegółów)\b|\bno (?:further |other |additional |specific )?(?:details|information)\b|\bnot (?:been )?(?:provided|disclosed|specified|released)\b|\bremains? unclear\b', re.I)
 BYLY = re.compile(r'\bformer\b|\bex-|\bby(?:ły|łego|łemu|łym|ła|łej|łą|li|łych)\s+(?:wice)?(?:prezyden|premier|szef|minist|dyrek|sekret|dorad|przewodnicz|gubern|prezes|sędzi)\w*', re.I)
 KALKI = tuple((re.compile(r'\b' + a + r'\b', re.I), b) for a, b in (
+    (r'u\.?s\.? stocks', 'akcje w USA'), (r'załadowan\w+ i zablokowan\w+', 'w pełnej gotowości'),
     ('w kubie', 'na Kubie'), ('iraq', 'Irak'), ('houthis?', 'Huti'), ('hormuz', 'Ormuz'), ('tanker', 'tankowiec'), ('tankera', 'tankowca'), ('tankerowi', 'tankowcowi'), ('tankerem', 'tankowcem'), ('tankerze', 'tankowcu'), ('tankery', 'tankowce'), ('tankerów', 'tankowców'), ('tankerom', 'tankowcom'),
     ('tankerami', 'tankowcami'), ('tankerach', 'tankowcach'), ('minuty (?:z posiedzenia )?fed', 'zapis dyskusji Fed'), ('minut (?:z posiedzenia )?fed', 'zapisu dyskusji Fed'), ('minutami (?:z posiedzenia )?fed', 'zapisem dyskusji Fed'), ('minutach (?:z posiedzenia )?fed', 'zapisie dyskusji Fed')))
+
+
+# v853: angielskie słowa w polskim tekście i kwoty w rupiach (lakh, crore): model przelicza je źle nawet stukrotnie
+OBCE = re.compile(r'\b(?:stocks?|shares?|rogue|agents|amid|struggles?|surges?|prices|tensions|year|end|the|and|with|box office|travel|police|strikes|markets|rates|hikes?)\b', re.I)
+RUPIE = re.compile(r'\d[\d.,]*\s*(?:mln|mld|bln|bilion|miliard|milion|million|billion|trillion)\w*\s*rup|(?:₹|\brs\.?|rupees?)\s*\d[\d.,]*\s*(?:million|billion|trillion)|\b(?:lakh|crore)s?\b', re.I)
 
 
 def po_polsku(t):
@@ -366,15 +373,48 @@ def cenowa(temat, tytuly):
     return temat in CENOWE and sum(bool(GORA.search(t) or DOL.search(t)) for t in tytuly) >= max(1, len(tytuly) / 2)
 
 
-def aktualna(w, now):
-    """Czy wiadomość można jeszcze pokazać: ruch cen nie starszy niż CENA_ZYCIE_H i zgodny z tym, co rynek zrobił od tamtej chwili."""
+# v853: rynek nazwany w tytule i jego kierunek („oil drops”, „gold prices jump”) — także w wiadomości o czym innym
+MOWI = tuple((k, re.compile(r'\b(?:' + n + r')\b(?: prices?| futures)?(?: \w+ly)? (?:(?:is|are|keeps?|continues? to|extends?) )?(\w+)', re.I)) for k, n in (
+    ('ropa', 'oil|crude|brent'), ('zloto', 'gold'), ('btc', 'bitcoin'), ('spx', '(?:us|world|global) (?:stocks|shares)|wall street|s&p 500')))
+
+
+def sprzeczna(t, r):
+    """Czy tytuł mówi o rynku coś odwrotnego niż jego cena (r = reakcje i zmiany dobowe; zwykłe wahanie, siła 0, to nie sprzeczność)."""
+    for k, n in MOWI:
+        m = n.search(t); x = r.get(k) if m else None
+        if x and x.get('sila'):
+            g, d = bool(GORA.search(m[1])) or m[1].lower() == 'up', bool(DOL.search(m[1])) or m[1].lower() == 'down'
+            if g != d and (x['zm'] > 0) != g:
+                return True
+    return False
+
+
+def aktualna(w, now, dob=None):
+    """Czy wiadomość można jeszcze pokazać: ruch cen nie starszy niż CENA_ZYCIE_H i zgodny z tym, co rynek zrobił od tamtej chwili; bez kwot w rupiach i bez tematów odrzucanych."""
     t = str(w.get('en_tytul') or '')
+    if sprzeczna(t, dict(dob or {}, **(w.get('r') or {}))) or ODRZUC.search(t) or RUPIE.search(' '.join(str(w.get(k) or '') for k in SCH_T['required'])):
+        return False
     if not cenowa(w.get('temat'), [t]):
         return True
     if (now - czas(w['t0'])).total_seconds() > CENA_ZYCIE_H * 3600:
         return False
     r, g, d = (w.get('r') or {}).get(TEM[w['temat']][4][0]), bool(GORA.search(t)), bool(DOL.search(t))
     return not (r and r['sila'] and g != d and w['temat'] not in ODWROTNE and (r['zm'] > 0) != g)
+
+
+def rdzenie(t):
+    """Początki słów tytułu (5 liter), bez spójników i lat."""
+    return {x[:5] for x in re.findall(r'[^\W_]{3,}|\d+', str(t).lower()) if x not in ('przed', 'przez', 'oraz', 'jest', 'które', 'który', 'dla', 'nad', 'pod', 'nowe', 'nowy', 'usa', '2026', '2027')}
+
+
+def bez_powtorek(W):
+    """v853: dwie wiadomości o prawie takim samym tytule → zostaje ta, o której pisze więcej redakcji (przy remisie nowsza). Kolejność bez zmian."""
+    zost = []
+    for w in sorted(W, key=lambda w: (w.get('red') or 0, w['t0']), reverse=True):
+        a = rdzenie(w.get('pl_tytul'))
+        if not any(len(a & b) >= 4 and len(a & b) / max(1, min(len(a), len(b))) >= (.6 if x.get('temat') == w.get('temat') else .8) for x in zost for b in (rdzenie(x.get('pl_tytul')),)):
+            zost.append(w)
+    return [w for w in W if any(w is x for x in zost)]
 
 
 def plan(R, stare, now):
@@ -426,6 +466,12 @@ def blad_tekstu(w, tytuly):
         lo, hi = (12, 100) if 'tytul' in k else (30, 340)
         if not lo <= len(w[k]) <= hi:
             return f'zła długość: „{k}” ma {len(w[k])} znaków, a powinno mieć od {lo} do {hi - 20}'
+    m = OBCE.search(pl)
+    if m:
+        return f'angielskie słowo „{m[0]}” w polskim tekście: napisz je po polsku'
+    m = RUPIE.search(pl + ' ' + en)
+    if m:
+        return f'kwota w rupiach („{m[0]}”): pomiń ją'
     m = ZAKAZ.search(pl + ' ' + en)
     if m:
         return f'niedozwolone słowo „{m[0]}”'
@@ -446,7 +492,7 @@ def blad_tekstu(w, tytuly):
         return 'inne liczby po polsku i po angielsku'
     zl = zr.lower(); zn = re.sub(r'[^a-z0-9]', '', zl); znane = znane_nazwy(zl)
     for m in re.finditer(r'(?<![.!?“"] )(?<!^)\b[A-Z][a-zA-Z]{2,}\b', w['en']):   # nazwy własne w środku zdania
-        if m[0].lower()[:5] not in zn and m[0].lower() not in znane and m[0] not in ('The', 'United', 'States', 'American', 'European', 'Union', 'President', 'January', 'December'):
+        if m[0].lower()[:5] not in zn and m[0].lower() not in znane and not (m[0] in ('CEO', 'CFO') and re.search(r'chief|\bboss\b|\bhead\b|\bc[ef]o\b', zl)) and m[0] not in ('The', 'United', 'States', 'American', 'European', 'Union', 'President', 'January', 'December'):
             return f'nazwa spoza tytułów: {m[0]}'
     if GORA.search(en) and not DOL.search(en) and DOL.search(zr) and not GORA.search(zr) or DOL.search(en) and not GORA.search(en) and GORA.search(zr) and not DOL.search(zr):
         return 'odwrotny kierunek'
@@ -611,7 +657,7 @@ def main(a):
             W = [w for w in d['w'] if w.get('temat') in TEM and czas(w.get('t1')) and (now - czas(w['t1'])).total_seconds() < ZYCIE_H * 3600]; zdjecia(W, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(a[1]))), 'img', 'wiad'))
             for w in W:   # v848: poprawki językowe także w tekstach już zapisanych
                 w.update({k: po_polsku(w[k]) for k in ('pl_tytul', 'pl') if isinstance(w.get(k), str)})
-            dob = analiza(W, now); W = [w for w in W if aktualna(w, now)]   # v850
+            dob = analiza(W, now); W = bez_powtorek([w for w in W if aktualna(w, now, dob)])   # v850, v853
             if dob:
                 zapisz(a[1], dict(nazwy(W), at=d['at'], ceny=iso(now), doba=dob, w=[{k: v for k, v in w.items() if k not in ('klucz', 'fp')} for w in W])); print(f'reakcje: {len(W)} wiadomości, {len(dob)} rynków')
     else:

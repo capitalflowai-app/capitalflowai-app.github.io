@@ -17733,6 +17733,16 @@ def fx_dates(d0):
             '1D': (d0 - datetime.timedelta(days=1)).isoformat(), '1T': (d0 - datetime.timedelta(days=7)).isoformat()}
 
 
+def ust_rok(url, rok, today):
+    """v853: roczny plik Skarbu USA. Plik nowego roku powstaje dopiero po pierwszym notowaniu: do 10 stycznia brak pliku bieżącego roku (404) = jeszcze brak notowań → None; każdy inny błąd idzie dalej."""
+    try:
+        return get(url.format(y=rok), timeout=60)[1]
+    except Exception as e:  # noqa
+        if rok == today.year and today.month == 1 and today.day <= 10 and getattr(e, 'code', None) == 404:
+            return None
+        raise
+
+
 def ust_parse(xml_text):
     """Plik XML Skarbu USA (krzywa rentowności) → [[dzień, rentowność 10L], …] rosnąco — jak gUst() na stronie."""
     import xml.etree.ElementTree as ET
@@ -17935,7 +17945,7 @@ def build_rynki(prev=None, today=None):
                 except Exception as e:  # noqa
                     META['notes'].append(mask(f'{RYNKI_PX["ust"]}: koniec roku {y - 2} (odniesienie 1R na początku roku) niedostępny: {str(e)[:80]}'))
             old = tail + old
-        cur = ust_parse(get(UST_URL.format(y=y), timeout=60)[1])
+        x = ust_rok(UST_URL, y, today); cur = ust_parse(x) if x else []
         return old + [r for r in cur if not old or r[0] > old[-1][0]]
 
     def buba():
@@ -43461,8 +43471,9 @@ def build_krzywe(prev=None, today=None):
         od_us = lim.isoformat()
         nom, rea = {}, {}
         for year in range(lim.year, today.year + 1):
-            n = krz_ust_wiersze(get(UST_URL.format(y=year), timeout=60)[1], KRZ_UST_MAP)
-            r = krz_ust_wiersze(get(UST_REAL_URL.format(y=year), timeout=60)[1], KRZ_UST_R_MAP)
+            x, xr = ust_rok(UST_URL, year, today), ust_rok(UST_REAL_URL, year, today)
+            n = krz_ust_wiersze(x, KRZ_UST_MAP) if x else {}
+            r = krz_ust_wiersze(xr, KRZ_UST_R_MAP) if xr else {}
             nom.update((d, v) for d, v in n.items() if d >= od_us)
             rea.update((d, v) for d, v in r.items() if d >= od_us)
         rows['us'] = nom
