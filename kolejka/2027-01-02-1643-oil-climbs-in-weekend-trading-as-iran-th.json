@@ -1,0 +1,35 @@
+{
+ "czas": "2027-01-02T16:43:56.179455+00:00",
+ "flagi": [
+  "ir"
+ ],
+ "en": {
+  "tytul": "Oil climbs in weekend trading as Iran threatens Gulf oil terminals",
+  "punkty": [
+   "The price rose after the new US and Israeli strikes on Iran.",
+   "Iran threatens to stop oil from being loaded in the Gulf.",
+   "Weekend trading is small. The main oil exchanges are closed until the new week."
+  ],
+  "dlaczego": "Oil is in the price of petrol, heating and transport. When it gets more expensive, everyday shopping can cost more too.",
+  "tekst": "Oil got more expensive in weekend trading after the strikes on Iran. Tehran threatens the Gulf's oil terminals, the ports where tankers are filled."
+ },
+ "pl": {
+  "tytul": "Ropa drożeje w handlu weekendowym, Iran grozi terminalom w Zatoce",
+  "punkty": [
+   "Cena wzrosła po nowych uderzeniach USA i Izraela na Iran.",
+   "Iran grozi zatrzymaniem załadunku ropy w Zatoce Perskiej.",
+   "Handel w weekend jest mały. Główne giełdy ropy są zamknięte do nowego tygodnia."
+  ],
+  "dlaczego": "Ropa jest w cenie paliwa, ogrzewania i transportu. Gdy drożeje, więcej mogą kosztować też codzienne zakupy.",
+  "tekst": "Ropa podrożała w handlu weekendowym po uderzeniach na Iran. Teheran grozi terminalom naftowym w Zatoce, czyli portom, w których napełnia się tankowce."
+ },
+ "hasztagi": [
+  "Oil",
+  "Ropa",
+  "Iran",
+  "Energy",
+  "Gospodarka"
+ ],
+ "data": "2027-01-02",
+ "wszyscy": false
+}
