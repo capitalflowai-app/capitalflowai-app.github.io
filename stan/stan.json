@@ -835,16 +835,16 @@
      "kiedy": "2027-01-02T10:24:25.047179+00:00",
      "co": "zaklady-surowce",
      "link": "https://twitter.com/Capitalflowia/status/2139306809726771520"
+    },
+    {
+     "kiedy": "2027-01-02T12:20:48.997905+00:00",
+     "co": "2027-01-01-strona-ukraina-ef86c5aebe-missile-alerts-across-ukraine-after-new-year",
+     "link": "https://twitter.com/Capitalflowia/status/2139336102997643509",
+     "nowina": 1,
+     "strona": 1
     }
    ],
-   "strona": "2027-01-01T18:55:22.425777+00:00",
-   "zamiar": {
-    "tekst": "🇬🇧 Missile alerts across Ukraine after New Year ceasefire ends\n🇵🇱 Alarmy rakietowe w całej Ukrainie po zakończeniu rozejmu noworocznego\n\n02.01.2027 · Not investment advice · To nie porada inwestycyjna\n#Ukraine #Geopolitics",
-    "kiedy": "2027-01-02T12:20:45.454181+00:00",
-    "co": "2027-01-01-strona-ukraina-ef86c5aebe-missile-alerts-across-ukraine-after-new-year",
-    "nowina": 1,
-    "strona": 1
-   }
+   "strona": "2027-01-01T18:55:22.425777+00:00"
   },
   "instagram": {
    "tematy": {
@@ -1377,7 +1377,7 @@
   "2026-12-30": 44,
   "2026-12-31": 44,
   "2027-01-01": 47,
-  "2027-01-02": 27
+  "2027-01-02": 28
  },
  "alarm": [],
  "trwa": {
