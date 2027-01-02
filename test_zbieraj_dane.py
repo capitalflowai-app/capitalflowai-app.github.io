@@ -88578,11 +88578,11 @@ class BudzikV574(unittest.TestCase):
                 raise OSError('TAJNY')
             return [self.r(400)]
         with mock.patch.object(Z, 'przebiegi_wf', runs), mock.patch.object(Z, 'uruchom', lambda wf, t: poszly.append(wf) or 204), mock.patch('sys.stdout', out):
-            self.assertEqual(self.budzik.main({'GH_TOKEN': 'TAJNY'}, self.NOW), 0); self.assertEqual(poszly, ['naprawa-ai.yml', 'social.yml', 'wiadomosci.yml']); self.assertNotIn('TAJNY', out.getvalue())
-            self.assertEqual([self.budzik.main(e, self.NOW) for e in ({}, {'GH_TOKEN': 'x', 'BUDZIK_OFF': '1'})], [0, 0]); self.assertEqual(len(poszly), 3)
+            self.assertEqual(self.budzik.main({'GH_TOKEN': 'TAJNY'}, self.NOW), 0); self.assertEqual(poszly, ['naprawa-ai.yml', 'social.yml', 'wiadomosci.yml', 'proba.yml']); self.assertNotIn('TAJNY', out.getvalue())
+            self.assertEqual([self.budzik.main(e, self.NOW) for e in ({}, {'GH_TOKEN': 'x', 'BUDZIK_OFF': '1'})], [0, 0]); self.assertEqual(len(poszly), 4)
         with mock.patch.object(Z, 'przebiegi_wf', lambda *a: []), mock.patch.object(Z, 'uruchom', lambda wf, t: poszly.append(wf) or 204), mock.patch('sys.stdout', out):
             self.budzik.main({'GH_TOKEN': 'x'}, self.NOW)
-        self.assertEqual(poszly[3:], ['wersje.yml', 'naprawa-ai.yml', 'social.yml', 'wiadomosci.yml'])
+        self.assertEqual(poszly[4:], ['wersje.yml', 'naprawa-ai.yml', 'social.yml', 'wiadomosci.yml', 'proba.yml'])
 
     def test_przeplyw(self):
         W = lambda n: open(os.path.join(self.ROOT, '.github', 'workflows', n), encoding='utf-8').read()  # noqa: E731
