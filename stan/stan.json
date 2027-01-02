@@ -974,13 +974,17 @@
      "6b37c86b392b2fb2d3c2ad2f",
      "6b37c87485d68a419c443761"
     ],
-    "czeka": [
-     "6b37c86b392b2fb2d3c2ad2f",
-     "6b37c87485d68a419c443761"
-    ],
+    "czeka": [],
     "zle": 0
    },
-   "strona": "2027-01-01T19:55:56.168954+00:00"
+   "strona": "2027-01-01T19:55:56.168954+00:00",
+   "zamiar": {
+    "tekst": "🇬🇧 The crypto mood index is at 19 out of 100. A month ago: 12. The lower the number, the more fear.\n💡 Many people buy when everyone is greedy and sell in a panic. That is how money is often lost.\n\n🇵🇱 Wskaźnik nastroju w krypto: 19 na 100. Miesiąc temu: 12. Im niżej, tym więcej strachu.\n💡 Wielu ludzi kupuje, gdy wszyscy są chciwi, a sprzedaje w panice. Tak często traci się pieniądze.\n\n📅 01.01.2027\ncapitalflowai-app.github.io\nNot investment advice · To nie porada inwestycyjna\n\n📲 X + Telegram: @capitalflowia · Discord: discord.gg/Tf5AcJsfjF\n#Crypto #Kryptowaluty #Bitcoin #FearAndGreed #Investing",
+    "kiedy": "2027-01-02T07:13:34.032482+00:00",
+    "co": "strach",
+    "odcisk": "5979a44c83264ec291c3",
+    "grupa": "krypto"
+   }
   },
   "discord": {
    "tematy": {
